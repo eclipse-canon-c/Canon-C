@@ -48680,3 +48680,197 @@ What it shows:
 - **The closed records took their notes as they were**: 34, beside each
   mention of `limits.h`, as the author chose; the record checks passed on
   them.
+
+---
+
+## VERIFY-141: Pre-registration — core/primitives/checked.h to Tier 0, Its Size Multiplications by Its Fallback at a 20-bit size_t
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-141 |
+| **Date**       | 2026-11-28 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 0227064 (VERIFY-140's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #124, `2` #159, `7` #37, `8` #183, `9` #41, `11` #16, `13` #19, `14` #29, `15` #8, `16` #5 and `17` #10, at 0227064, all green; and `12` #10, which this push does not start. |
+| **Scope**      | `core/primitives/checked.h`: its include of `sizes.h` dropped; `checked_mul` and `checked_mul_isize` by their fallback where `size_t`, `ptrdiff_t`, has neither 16, 32 nor 64 bits. `core/primitives/sizes.h`'s docblock and its `#error`'s message. Three tests, their checks moved: `types_test.c`, `ptr_test.c`, `sizes_test.c`; `CMakeLists.txt`. `tools/tier_check.sh`'s lists; `tools/msp430/` (its pins, its probe, its README); `tools/dspic/README.md`; the `msp430` job's comment. The README's tiers, CHEATSHEET, `docs/architectures.md`, `implementation-defined.md` and `verification.md`; in this file, an update to VERIFY-001. No proof and no analyzer's pin changes; of the counts the jobs print, MSP430's tests and the tier checks' headers do. |
+| **Category**   | Item 20 of the to-do list, as the author chose on 2026-11-28: the second of three records, as VERIFY-140's What follows put it. Its one addition, the fallback at a partial width, is this record's, not the author's: "What was decided". |
+
+### What was decided
+
+VERIFY-140's What follows, from the author's choices for item 20: this
+record takes `checked.h` to Tier 0, its include of `sizes.h` dropped,
+and measures it at 16 bits, at MSP430, AVR and dsPIC, with the headers
+that then need no Tier 1 header; the tests of the type limits move to
+`types_test.c`.
+
+One thing more, found here and not put to the author. To say what the
+`msp430` job's large model would do with `checked_test`, its `size_t`
+and `ptrdiff_t` of 20 bits (`__int20`, GCC's `PSImode`), GCC 9.3's
+source was read where it expands `__builtin_mul_overflow`, which
+`checked_mul` and `checked_mul_isize` use on GCC. In that mode
+`expand_mul_overflow` has no way to check a product: there is no
+multiply-with-overflow pattern, no high-part multiply, no mode of twice
+the width (`genmodes.c` gives a 2× wider mode only at exactly twice the
+precision, 40) and none of half (10 bits). Its last branch multiplies
+and reports no overflow. Taken to Tier 0 as it was, `checked.h` would
+compile at that target, which `sizes.h` refused until now, and
+multiply unchecked there: the silent breakage the tiers turn into a
+refusal. So `checked_mul` takes its fallback, the path WP proves,
+wherever `size_t` has neither 16, 32 nor 64 bits, and
+`checked_mul_isize` wherever `ptrdiff_t` has not; and the MSP430 probe
+prints what the builtin reports at each model, so that CI measures the
+reading. The author may choose otherwise at the close: the builtin
+kept, and the large model's failures pinned; or something else.
+
+### What changes
+
+- **`checked.h`** includes no more than `types.h`: its limits are
+  `types.h`'s, and it uses no size of `sizes.h`'s. A comment takes the
+  include's line, and no line of its code moves: `CHECKED_ASSERT_RESULT`
+  passes `__LINE__` to the contract handler, so a moved line changes the
+  code of every unit that expands it, and the embedded job's sizes.
+  `checked_mul` uses the builtin only where `SIZE_MAX` is 2^16 − 1,
+  2^32 − 1 or 2^64 − 1, and `checked_mul_isize` only where `PTRDIFF_MAX`
+  is that of 16, 32 or 64 bits; each test is on the line of the `#if` it
+  extends. The values are tested only where defined, CONTRIBUTING's rule
+  for guards: an analyzer that reads no system header sees the builtin's
+  choice, as before. The detection section's note, line for line, and
+  `checked_mul`'s `@remark`, in place, say so; a comment at the file's
+  end says why. Addition and subtraction keep the builtin at any width:
+  GCC expands them in `PSImode` with no wider mode, by MSP430's
+  `addpsi3`, `subpsi3` and `cbranchpsi4`.
+- **`sizes.h`**: its docblock names `checked.h` among the Tier 0 headers,
+  and what includes no more than them (`slice.h`, `borrow.h`, the
+  hashmap's core). Its `#error`'s message names `ptr` where it named
+  `slice` among the headers that use the sizes (`slice.h` has been below
+  Tier 1 since VERIFY-096 measured it), and ends its Tier 0 list with
+  `checked.h`; its first words, which the tier checks find, as before,
+  and its line, 112.
+- **The tests**: `types_test.c` takes the checks of the integer limits,
+  the size limits and the platform information: 30 at run time, the
+  pointer's size admitting 2 bytes too, and 18 at compile time, by a
+  negative array size as `types.h`'s own checks, since it includes
+  `types.h` alone. `ptr_test.c` takes the tags', 8 at run time and 2 at
+  compile time.
+  `sizes_test.c` keeps its 57 of `sizes.h`'s and no longer includes
+  `ptr.h`, nor its CMake entry the root. Still 61 tests.
+- **The tier check**, `tools/tier_check.sh`: `checked.h` in Tier 0's
+  list, out of Tier 1's.
+- **MSP430**, `tools/msp430/`: no pin holds `checked_test` and
+  `hashmap_separate_test` not built at every model and build type; one
+  pins `checked_test` not built at the small model's Debug, its `-O0`
+  code too large for the model's one region. The probe prints what
+  `__builtin_mul_overflow` reports of `SIZE_MAX * 2` in `size_t` and
+  `PTRDIFF_MAX * 2` in `ptrdiff_t`, its operands `volatile`, so that it
+  is the code GCC emits that answers. The README says both, and so does
+  the job's comment.
+- **The documents**: the README's tiers (Tier 0's list; the tests that
+  pass at MSP430; what Tier 1 covers, and why `checked.h` was there);
+  CHEATSHEET; `docs/architectures.md` and `tools/dspic/README.md`, dsPIC's
+  counts since; `implementation-defined.md`; `verification.md`; in this
+  file, VERIFY-001's update: at a partial width the builtin and the
+  fallback are not the same operation.
+
+### Measured here
+
+- **Every translation unit, preprocessed in both trees**, the old
+  54bfa7c's: VERIFY-140's 186 units, at its eight toolchains and three
+  configurations. The same output for every unit but the three tests
+  whose checks moved; Clang's `hashmap_fmt` unit has one blank line more
+  (`-P`'s layout), not a token. At AVR, nine units that stopped at
+  `sizes.h`'s `#error` now preprocess: `checked.h`, `semantics/borrow.h`,
+  the hashmap's `hashmap.h` and `hashmap_defn.h` after their setup,
+  `checked_test.c`, `hashmap_separate_defs.c`, and Eva's `checked.c`,
+  `borrow.c` and `hashmap.c`. With `SIZE_MAX` and `PTRDIFF_MAX` made
+  20-bit values, `checked_mul` and `checked_mul_isize` preprocess to their
+  fallback and `checked_add` to the builtin; at each toolchain here, to
+  the builtin.
+- **The tier check at AVR**, `tools/avr_tier_check.sh`'s defaults: "80
+  headers: 31 compile, 47 refused by Tier 1, 2 other", and "OK";
+  `checked.h` refused by the `f64` check at the stock compiler, and
+  compiling without it.
+- **Every test at AVR**: avr-gcc 7.3 for the ATmega2560, a 16-bit `int`
+  and `size_t`, in a scratch copy without the `f64` check, as the tier
+  check makes it, with the MSP430 job's warnings and define, at `-O0`,
+  `-Os`, `-O2` and `-O3`: 18 tests compile where 16 did, `checked_test`
+  and `hashmap_separate_test` the two. The 16 are MSP430's 18 but
+  `compare_test`, a constant of which overflows AVR's 4-byte `double`,
+  and `parse_test`, avr-libc having no `strtoll`; without the warnings,
+  those two compile too. Linked and run under simavr 1.6 (Ubuntu's
+  package, installed here for this), the output on a USART:
+  `checked_test` "505 passed, 0 failed" at `-Os`, `-O2` and `-O3`, and
+  with `CANON_CHECKED_FORCE_FALLBACK` at `-O1`, `-O2`, `-O3` and `-Os`
+  (at `-O0` it does not link: avr-gcc keeps the strings in the 8 KB of
+  RAM); `hashmap_separate_test` passes at all four levels, and with the
+  fallback; `types_test`'s moved checks pass, its `sizeof(f64)` check
+  failing as the scratch copy's 4-byte `double` makes it, as in the old
+  tree.
+- **The tests' sizes at MSP430, estimated** by Clang 18's experimental
+  MSP430 target, objects only, as `llvm-size` has them: `checked_test`
+  at `-O0` 58,402 bytes (text 39,958, read-only data 18,440), where
+  `compare_test`, the largest that passes at the small model's Debug,
+  has 45,896; the small model's region, 0x0500 to 0xFFBF, is 64,192
+  bytes, for code, data, stack and newlib's `printf`. At `-Os`,
+  `checked_test` has 847 bytes, fewer than twelve of the 18 that pass
+  there.
+- **GCC 9.3's source**, `releases/gcc-9.3.0` (`internal-fn.c`,
+  `genmodes.c`, `optabs-query.c`, and `config/msp430/`'s
+  `msp430-modes.def`, `msp430.md` and `msp430.h`), read: for a
+  `PSImode` result, `expand_arith_overflow` calls `expand_mul_overflow`
+  in that mode (`WORD_REGISTER_OPERATIONS` makes 16 bits its least
+  precision), and there each strategy above fails and the last branch
+  computes the product and jumps past the overflow, as "What was
+  decided" says. At 16, 32 and 64 bits a half mode exists, or a 2×
+  wider one with a library call. The probe, compiled here by GCC at
+  x86-64 and at `-m32` and run: "yes", "yes"; compiled by avr-gcc.
+- **The builds**: CMake at Debug with GCC and at Release with Clang, 61
+  tests each, all passed: `ptr_test` "484 passed, 0 failed" (476 in the
+  old tree), `sizes_test` "57 passed" (95), `types_test` "all assertions
+  passed", `checked_test` "505 passed".
+- **MISRA**, the misra job's command, Ubuntu's cppcheck 2.13.0: the same
+  56 findings in each tree, the 4.1s at `sizes.h:112` and `types.h:102`
+  among them; `misra.py report`: "as pinned: 57 real finding(s) in 32
+  file and rule pair(s)".
+- **The static-analysis job's steps**: its cppcheck over `test/`, no
+  finding in either tree; clang-tidy with the project's checks over the
+  three tests, `checked_test.c` and the hashmap's two files, none; its
+  CERT checks over the same, "0 finding(s) in the library's code".
+- **The coverage job's MC/DC**, GCC 14 with its flags, its tests and its
+  eight cover programs, in each tree: "MC/DC 2066 / 2232", and every
+  file's row the same.
+- **Frama-C 25's `-print`, in both trees**: VERIFY-140's 41 units and 30
+  programs, the same code and annotations, `frama-c-priority-queue`
+  stopping as before.
+- **The rest of `2`'s tools, in the new tree**: `embedded_compile_check.sh`,
+  "227 / 227 compiled" at each of its 18 targets and levels; `size.py
+  run`: #159's size and build-cost notices, the times aside, "as
+  pinned: 57 rows, 798 figures" and "418582 tokens" among them;
+  `metrics.py run`: #159's three notices; `finite_math_check.py`: #159's
+  two; `tools/readme/examples.py`: `17` #10's notice.
+- **`8`'s checks**, all thirteen: "0 problem(s)", `msp430.py check` with
+  42 pins. `which_workflows.py`: 1 to 9, 11 and 13 to 17; for `13` and
+  `16`, 18 units; for `9`, the pointer, aorai and smoke probes; for
+  `14`, 18 programs.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 9, 11 and 13 to 17 run**, `9` with its pointer, aorai and smoke probes, and no other: not `10`, not `12`, not 9's other probes. | another set | H |
+| T2 | **The rest of the builds, the platforms, the analysis and the records hold**: every job of `1`, `2`, `3`, `8` and `17` green, and every notice as #124, #159, #183 and `17` #10 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but for those T3 to T5 name. Among them misra's "real 57; canary 3; total 60" and "as pinned: 57 real finding(s) in 32 file and rule pair(s)", the coverage job's "MC/DC 2066 / 2232" and its eight programs', "as pinned: 57 rows, 798 figures", the metrics' three, and each platform's and compiler's 61 tests, as pinned; and in misra's log, its 4.1 at `core/primitives/sizes.h:112`. | another notice, a failure, or the 4.1 elsewhere | H: every unit preprocessed the same here at every toolchain here, but the three tests, which pass with GCC and Clang. MSVC's, Apple's, MSP430's, XC-DSC's and CompCert's preprocessing is not measured here |
+| T3 | **The tier checks at 16 bits**: `embedded`'s at AVR, "80 headers: 31 compile, 47 refused by Tier 1, 2 other; 0 check(s) failed"; both of `dspic`'s, "80 headers: 33 compile, 47 refused by Tier 1, 0 other; 0 check(s) failed": `checked.h` and `semantics/borrow.h` compile where they were refused. | another count, or a check failed | H at AVR, measured here; M–H at dsPIC: XC-DSC, GCC 8.3 beneath, has not compiled `checked.h` |
+| T4 | **MSP430's small model**: "msp430 probe: int 2 bytes (INT_MAX 32767), long 4, size_t 2 (SIZE_MAX 65535), pointer 2, double 8, char unsigned; __builtin_mul_overflow reports SIZE_MAX * 2 overflowing in size_t: yes, PTRDIFF_MAX * 2 in ptrdiff_t: yes"; "msp430 small Debug: 61 tests, 19 passed, 0 failed, 42 not built; as pinned", `checked_test` not built by the linker, the region overflowed; Release, RelWithDebInfo and MinSizeRel, "61 tests, 20 passed, 0 failed, 41 not built; as pinned", `checked_test` and `hashmap_separate_test` among those passed; its two other notices as #159's. | another notice, or the job failing | M: that `checked_test` does not fit at `-O0` is Clang's objects' estimate, not TI's GCC's, and newlib's part is not measured; TI's GCC has compiled neither test, avr-gcc 7.3 both, with the same warnings |
+| T5 | **MSP430's large model**: "msp430 probe: int 2 bytes (INT_MAX 32767), long 4, size_t 4 (SIZE_MAX 1048575), pointer 4, double 8, char unsigned; __builtin_mul_overflow reports SIZE_MAX * 2 overflowing in size_t: no, PTRDIFF_MAX * 2 in ptrdiff_t: no"; at each build type "61 tests, 20 passed, 0 failed, 41 not built; as pinned", `checked_test` and `hashmap_separate_test` among those passed; its two other notices as #159's. | another notice, or the job failing | M–H: the two noes are GCC 9.3's source, read here, and TI's GCC is Mitto Systems' 9.3.1.11, not run here; `checked_test`'s additions and subtractions keep the builtin at 20 bits, and the fallbacks run there, which nothing has run |
+| T6 | **The proofs hold**: every job of `4`, `5`, `6`, `7`, `9`, `11`, `14` and `15` that runs green, and every notice as their last runs printed it, word for word, the times aside: #124 for `4` to `6`; for `7`, `11`, `14` and `15`, #37, #16, #29 and #8; `9` #41's for its pointer, aorai and smoke probes. | another notice, or a failure | H: Frama-C 25 prints each unit and program the same in both trees; CI's is Frama-C 29 |
+| T7 | **13 and 16 at 18 units**: "18 unit(s)", those `which_workflows.py` names, in #19's order; every job green; each unit's notices as #19's and #5's, the times aside, and what moves with the provers' limits, as VERIFY-140 found: each prover's split of the goals it does not prove between Timeout, Unknown and Failed, which goals at the edge of a limit it proves, every list of slow goals, and `16`'s slowest failure, its time and its prover. `13`'s total: "18 of 27 units: 69038 goals, Terminating and Unreachable 2929 of them; proved by WP itself 57478", "by none 650", "proved, with Terminating and Unreachable, 68388 / 69038", #19's units summed; its counts by three, two and one prover, and its distinct names, aside. | another notice, or a failure | M–H: as T6; the figures set aside moved between #17 and #19 |
+
+**Not predicted**: the times; the figures T7 sets aside; by how much
+`checked_test`'s `-O0` code overflows the small model's region.
+
+### What follows
+
+T1 to T7 scored, and the record closes. If T5's probe says no, CI has
+measured the reading, and the fallback stays where it is; if it says
+yes, TI's GCC checks a 20-bit product after all, the close says so, and
+the author chooses whether `checked_mul` keeps the fallback there. Then
+VERIFY-142: `util/time.h` renamed `util/stopwatch.h`, and the check of
+the headers' names, with its list of known clashes.
