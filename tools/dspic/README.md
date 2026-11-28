@@ -48,4 +48,6 @@ fetch, the digest or the archive. Every figure was as the record expected:
 without a message; of the 80 headers, 30 compile, 49 are refused by Tier
 1, and `util/time.h` did not compile, the check's `-I util` making its
 `<time.h>` itself (VERIFY-110 dropped it). `probe.pinned` is run 1's
-output. VERIFY-108 enforces both: a difference fails the job.
+output. VERIFY-108 enforces both: a difference fails the job. Since
+VERIFY-141, which took `checked.h` to Tier 0, 33 compile and 47 are
+refused.

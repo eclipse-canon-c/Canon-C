@@ -276,7 +276,7 @@ canon_c_test(
 canon_c_test(
     NAME     sizes_test
     SRC      test/core/primitives/sizes_test.c
-    INCLUDES core/primitives .
+    INCLUDES core/primitives
 )
 
 canon_c_test(

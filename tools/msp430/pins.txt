@@ -20,7 +20,6 @@ arena_test                 all     all     not-built
 array_test                 all     all     not-built
 bitset_test                all     all     not-built
 borrow_test                all     all     not-built
-checked_test               all     all     not-built
 const_correctness_test     all     all     not-built
 deque_test                 all     all     not-built
 dynstring_test             all     all     not-built
@@ -29,7 +28,6 @@ file_test                  all     all     not-built
 filter_test                all     all     not-built
 find_test                  all     all     not-built
 hashmap_multi_test         all     all     not-built
-hashmap_separate_test      all     all     not-built
 hashmap_test               all     all     not-built
 header_combination_test    all     all     not-built
 impl_defined_test          all     all     not-built
@@ -57,6 +55,12 @@ stringbuf_test             all     all     not-built
 unique_test                all     all     not-built
 vec_fmt_test               all     all     not-built
 vec_test                   all     all     not-built
+
+# The small model's one region, 0x0500 to 0xFFBF, holds code, data and
+# stack: at -O0, checked_test's 505 checks and the text of each do not fit
+# it (VERIFY-141, which took checked.h to Tier 0; estimated by Clang's
+# MSP430 objects, 58 KB before newlib's).
+checked_test               small   Debug   not-built
 
 # util/time.h calls clock_gettime, which newlib declares not under
 # -std=c99 (as Cortex-M's newlib, tools/cortexm/pins.txt).

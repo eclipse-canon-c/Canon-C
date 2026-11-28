@@ -25,7 +25,11 @@ RelWithDebInfo (`-O2`) and MinSizeRel (`-Os`), with
 `CANON_LIFETIME_NO_ATOMICS` defined: MSP430 has no 64-bit atomic. A test
 passes when it exits with status 0 within 300 s. Before the tests, a probe
 checks that the simulator carries a program's output and its exit status,
-and prints the model's type sizes as the target has them; a file probe
+and prints the model's type sizes as the target has them, and whether
+GCC's `__builtin_mul_overflow` reports `SIZE_MAX * 2` and `PTRDIFF_MAX * 2`
+overflowing in `size_t` and `ptrdiff_t`, its operands `volatile`
+(VERIFY-141: `checked.h`'s `checked_mul` and `checked_mul_isize` use it
+only where those types have 16, 32 or 64 bits); a file probe
 writes a line to a named file, to `tmpnam()`'s name and to a `tmpfile()`,
 and reads each back, every step on `stderr`, to show how far a file's I/O
 goes under the simulator, failing nothing. There newlib's `tmpfile()` does
@@ -68,5 +72,8 @@ tests Tier 1 refuses, and `time_test` (newlib declares no `clock_gettime`
 under `-std=c99`). Three tests whose own arithmetic failed at a 16-bit
 `int` were fixed instead, as the author chose. `diag_test` and
 `log_test`, which timed out inside newlib's `tmpfile()`, VERIFY-097's
-probe found, run with `tmpfile.c`'s since VERIFY-098. The predictions and
-their scores are in `docs/deviations.md`.
+probe found, run with `tmpfile.c`'s since VERIFY-098. Since VERIFY-141,
+which took `checked.h` to Tier 0, Tier 1 refuses 40: `checked_test` and
+`hashmap_separate_test` build, `checked_test` but at the small model's
+Debug, whose one region its code does not fit. The predictions and their
+scores are in `docs/deviations.md`.

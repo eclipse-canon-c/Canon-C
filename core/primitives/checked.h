@@ -100,14 +100,14 @@
  *       which provides guarded versions with require_msg precondition checks.
  *       Include ptr.h if you need alignment utilities.
  *
- * @sa types.h, sizes.h, contract.h, ptr.h
+ * @sa types.h, contract.h, ptr.h
  */
 
 #ifndef CANON_CORE_PRIMITIVES_CHECKED_H
 #define CANON_CORE_PRIMITIVES_CHECKED_H
 
 #include "types.h"
-#include "sizes.h"     /* Tier 1, until checked.h is run at 16 bits (VERIFY-140) */
+/* Tier 0 since VERIFY-141: its limits are types.h's, and it needs no size of sizes.h. */
 
 /* ============================================================================
  * Compiler Builtin Detection
@@ -118,9 +118,9 @@
  * code to prove. This also applies when a downstream build explicitly
  * wants to verify or measure the fallback path via -DCANON_CHECKED_FORCE_FALLBACK.
  *
- * NOTE: This guard applies only to add/sub/mul. Division and modulo have
- * no compiler builtin equivalent — they are implemented directly in C
- * under all build configurations.
+ * Division and modulo have no builtin, and are C in every build. And
+ * checked_mul and checked_mul_isize use theirs only at a 16-, 32- or 64-bit
+ * size_t and ptrdiff_t (VERIFY-141; why, at this file's end).
  * ========================================================================= */
 
 #if defined(__GNUC__) || defined(__clang__)
@@ -489,7 +489,7 @@ static inline bool checked_sub_u64(u64 a, u64 b, u64* result) {
  *
  * @pre result != NULL (asserted in debug builds; UB in release if violated)
  *
- * @remark Uses __builtin_mul_overflow on GCC/Clang (1-2 instructions)
+ * @remark Uses __builtin_mul_overflow on GCC/Clang (1-2 instructions) where size_t has 16, 32 or 64 bits (VERIFY-141)
  * @remark Fallback: if a == 0 or b == 0, returns true with result = 0;
  *         otherwise checks via division after multiply (unsigned — no UB)
  *
@@ -527,7 +527,7 @@ static inline bool checked_sub_u64(u64 a, u64 b, u64* result) {
  */
 static inline bool checked_mul(usize a, usize b, usize* result) {
     CHECKED_ASSERT_RESULT(result);
-#if CANON_HAS_BUILTIN_OVERFLOW
+#if CANON_HAS_BUILTIN_OVERFLOW && !(defined(SIZE_MAX) && (SIZE_MAX != 0xFFFFU) && (SIZE_MAX != 0xFFFFFFFFU) && (SIZE_MAX != 0xFFFFFFFFFFFFFFFFU))   /* VERIFY-141 */
     return !__builtin_mul_overflow(a, b, result);
 #else
     if ((a == 0u) || (b == 0u)) {
@@ -805,7 +805,7 @@ static inline bool checked_sub_isize(isize a, isize b, isize* result) {
  */
 static inline bool checked_mul_isize(isize a, isize b, isize* result) {
     CHECKED_ASSERT_RESULT(result);
-#if CANON_HAS_BUILTIN_OVERFLOW
+#if CANON_HAS_BUILTIN_OVERFLOW && !(defined(PTRDIFF_MAX) && (PTRDIFF_MAX != 0x7FFF) && (PTRDIFF_MAX != 0x7FFFFFFF) && (PTRDIFF_MAX != 0x7FFFFFFFFFFFFFFF))   /* VERIFY-141 */
     return !__builtin_mul_overflow(a, b, result);
 #else
     if ((a == 0) || (b == 0)) {
@@ -1278,5 +1278,24 @@ static inline bool checked_mod_isize(isize a, isize b, isize* result) {
  * #include "core/primitives/ptr.h"
  * usize aligned_offset = align_up(arena->offset, 16);
  */
+
+/* ============================================================================
+ * Multiplication at a partial width (VERIFY-141)
+ *
+ * checked_mul uses __builtin_mul_overflow only where size_t has 16, 32 or
+ * 64 bits, and checked_mul_isize only where ptrdiff_t does. At another
+ * width the type is of a partial integer mode, as MSP430X's 20-bit size_t
+ * and ptrdiff_t (__int20) at its large model, and there GCC's builtin
+ * reports no overflow: GCC 9.3's expand_mul_overflow (internal-fn.c) finds
+ * for 20 bits no mode of twice the width, no high-part multiply and no mode
+ * of half of it, and multiplies unchecked. Each takes its fallback there,
+ * the verified path; the msp430 job's probe prints what the builtin reports
+ * at each model. Addition and subtraction need no wider mode, at any width,
+ * and keep the builtin. The widths are tested only where SIZE_MAX
+ * and PTRDIFF_MAX are defined (CONTRIBUTING's rule for guards), so that an
+ * analyzer that reads no system header sees CANON_HAS_BUILTIN_OVERFLOW's
+ * choice; and on one line each, so that no line below them moves:
+ * CHECKED_ASSERT_RESULT passes __LINE__ to the contract handler.
+ * ========================================================================= */
 
 #endif /* CANON_CORE_PRIMITIVES_CHECKED_H */

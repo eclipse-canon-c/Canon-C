@@ -401,7 +401,7 @@ void copy(u8* dst, const u8* src, usize n) {
 
 > Header: `checked.h` (`checked_add`, `checked_sub`, `checked_mul`,
 > `checked_div`, `checked_mod`, signed/typed variants). Pulls in `types.h`
-> and `sizes.h`, so:
+> alone (Tier 0 since VERIFY-141), so:
 > ```c
 > #include "core/primitives/checked.h"
 > ```

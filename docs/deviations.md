@@ -63,6 +63,17 @@ The CI coverage job uses `-DCANON_CHECKED_FORCE_FALLBACK` and
 `-DCANON_BITS_FORCE_FALLBACK` to measure the fallback path, keeping
 the coverage and verification evidence streams aligned.
 
+**Update (2026-11-28, VERIFY-141) — not at every width.** Where
+`size_t` and `ptrdiff_t` are of a partial integer mode, as MSP430X's
+20-bit ones at its large model, GCC's `__builtin_mul_overflow` reports
+no overflow: GCC 9.3's `expand_mul_overflow` (`internal-fn.c`) finds for
+20 bits no mode of twice the width, no high-part multiply and no mode of
+half of it, and multiplies unchecked. The Rationale's equivalence fails
+there, unseen until `checked.h` left Tier 1. `checked_mul` takes the
+fallback, the verified path, wherever `size_t` has neither 16, 32 nor 64
+bits, and `checked_mul_isize` wherever `ptrdiff_t` has not; the `msp430`
+job's probe prints what the builtin reports at each model.
+
 ---
 
 ## VERIFY-002: Manually Discharged Goals (checked.h)

@@ -182,8 +182,8 @@ be given finite bounds. MSVC defines no such macro, and is not checked.
 
 **C**: where a quoted `#include` looks is implementation-defined (6.10.2p3,
 J.3.11). **Canon-C**'s headers include their siblings by name:
-`core/primitives/`'s headers include `"types.h"`, `checked.h` includes
-`"sizes.h"`, and the generic modules include their own fragments
+`core/primitives/`'s headers include `"types.h"`, and the generic
+modules include their own fragments
 (`_mangle.h`, `_impl.h`, `_decl.h`, `_defn.h`). Everything else is included
 from the root, as in `"core/arena.h"`, so the root must be on the include
 path (README, "Usage").

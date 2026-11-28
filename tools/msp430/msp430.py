@@ -103,18 +103,34 @@ SUPPORT = ('toolchain.cmake', 'pins.txt', 'README.md', 'tmpfile.c')
 TMPFILE = os.path.join(HERE, 'tmpfile.c')
 PIN = re.compile(r'^(\w+)\s+(all|small|large)\s+(\S+)\s+(not-built|fails|times-out)'
                  r'(?:\s+(\d+))?$')
+# VERIFY-141: whether GCC's __builtin_mul_overflow reports SIZE_MAX * 2 and
+# PTRDIFF_MAX * 2 overflowing in size_t and ptrdiff_t, their operands
+# volatile, so that it is the code GCC emits that answers, not a constant it
+# folds. checked.h's checked_mul and checked_mul_isize use the builtin only
+# where those types have 16, 32 or 64 bits.
 PROBE = r'''#include <limits.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 
 int main(void)
 {
+    volatile size_t su = SIZE_MAX, two_u = 2;
+    volatile ptrdiff_t ps = PTRDIFF_MAX, two_s = 2;
+    size_t ru;
+    ptrdiff_t rs;
+    int ovf_u = __builtin_mul_overflow(su, two_u, &ru);
+    int ovf_s = __builtin_mul_overflow(ps, two_s, &rs);
+
     printf("msp430 probe: int %u bytes (INT_MAX %ld), long %u, "
-           "size_t %u (SIZE_MAX %lu), pointer %u, double %u, char %s\n",
+           "size_t %u (SIZE_MAX %lu), pointer %u, double %u, char %s; "
+           "__builtin_mul_overflow reports SIZE_MAX * 2 overflowing in "
+           "size_t: %s, PTRDIFF_MAX * 2 in ptrdiff_t: %s\n",
            (unsigned)sizeof(int), (long)INT_MAX, (unsigned)sizeof(long),
            (unsigned)sizeof(size_t), (unsigned long)SIZE_MAX,
            (unsigned)sizeof(void *), (unsigned)sizeof(double),
-           (CHAR_MIN == 0) ? "unsigned" : "signed");
+           (CHAR_MIN == 0) ? "unsigned" : "signed",
+           ovf_u ? "yes" : "no", ovf_s ? "yes" : "no");
     return 3;
 }
 '''

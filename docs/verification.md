@@ -1129,6 +1129,10 @@ The 30 functions split into two groups by verification approach:
 `checked_sub_isize`, `checked_mul_isize`. These functions use compiler
 builtins (`__builtin_*_overflow`) on GCC/Clang with portable fallback
 paths for verification under `__FRAMAC__` (see VERIFY-001).
+`checked_mul` takes the fallback also wherever `size_t` has neither 16,
+32 nor 64 bits, and `checked_mul_isize` wherever `ptrdiff_t` has not, as
+at MSP430X's large model, where GCC's builtin reports no overflow
+(VERIFY-141).
 
 **UB-detecting division and modulo (12 functions):** `checked_div`,
 `checked_div_u8/u16/u32/u64`, `checked_div_isize`, `checked_mod`,

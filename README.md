@@ -1072,8 +1072,9 @@ For what Canon-C intentionally omits, established C libraries exist:
 > **Tier 0** — 8-bit bytes and the C99 exact-width integer types,
 > enforced in `types.h` and inherited by every header through inclusion.
 > The Tier 0 subset — `types.h`, `bits.h`, `compare.h`, `scope.h`,
-> `contract.h` — works on any conforming target, including
-> 16-bit-`size_t` MCUs. `types.h` also requires a 64-bit `double`
+> `contract.h` and, since VERIFY-141, `checked.h` — works on any
+> conforming target, including 16-bit-`size_t` MCUs. `types.h` also
+> requires a 64-bit `double`
 > (`f64`); a 32-bit `double` does not conform anyway, since C requires
 > `DBL_DIG` of at least 10. AVR's GCC has a 32-bit `double` by default,
 > so on AVR Tier 0 needs `-mdouble=64` (GCC 10 and later); an older or
@@ -1093,25 +1094,32 @@ For what Canon-C intentionally omits, established C libraries exist:
 > `compare.h`, `contract.h`, `scope.h`, `slice.h`, `ownership.h`,
 > `option.h`, `result.h`, `error.h`, `fold.h`, `parse.h`, `lifetime.h`,
 > `random.h`, `diag.h` and `log.h`, and the AUTOSAR integration's, pass
-> there: every test that builds (VERIFY-098); each test that does not
-> build is pinned with the reason (`tools/msp430/pins.txt`, VERIFY-097).
+> there: every test that builds (VERIFY-098). Since VERIFY-141 so do
+> `checked.h`'s, but at the small model's `-O0`, where its code does not
+> fit the model's 64 KB, and that of the hashmap declared and defined
+> apart (`hashmap_decl.h`, `hashmap_defn.h`). Each test that does not build is
+> pinned with the reason (`tools/msp430/pins.txt`, VERIFY-097).
 > Tier 0 means "freestanding plus
 > stub-capable libc headers": `contract.h` pulls in `<stdio.h>` and
 > `<stdlib.h>` for its default panic handler — swap the handler as
 > described above and stdio is never reached.
 >
 > **Tier 1** — `size_t` >= 32 bits, enforced in `sizes.h` beside the
-> size literals that need it. Covers `sizes.h`, `checked.h`, `ptr.h`,
-> and everything built on them: arenas, pools, collections. (`slice.h`
-> includes only Tier 0 headers; its test passes at MSP430X's 16- and
-> 20-bit `size_t`s, VERIFY-096.) On
+> size literals that need it. Covers `sizes.h`, `ptr.h`, and everything
+> built on them: arenas, pools, and every collection but the hashmap's
+> core (`hashmap.h`, `hashmap_decl.h`, `hashmap_defn.h`). (`slice.h`,
+> `borrow.h` and that core include only Tier 0 headers; `slice.h`'s test
+> passes at MSP430X's 16- and 20-bit `size_t`s, VERIFY-096.) On
 > a 16-bit-`size_t` target the size literals (`CANON_GB`) would wrap to
 > 0 under well-defined unsigned arithmetic and silently zero every
 > capacity constant; the guard turns that silent breakage into a named
-> compile-time refusal. (`checked.h`'s arithmetic is itself
-> width-correct, and its `CANON_*SIZE_*` limits are `types.h`'s — it
-> sits at Tier 1 only because it still includes `sizes.h`, until it is
-> run at 16 bits.)
+> compile-time refusal. (`checked.h`, whose `CANON_*SIZE_*` limits are
+> `types.h`'s, sat at Tier 1 until VERIFY-141, for its include of
+> `sizes.h` alone. Its arithmetic is width-correct; GCC's
+> `__builtin_mul_overflow` is not at a 20-bit `size_t`, MSP430X's large
+> model's, where it reports no overflow. `checked_mul` takes its fallback
+> wherever `size_t` has neither 16, 32 nor 64 bits, and
+> `checked_mul_isize` wherever `ptrdiff_t` has not.)
 >
 > **Tier 2** — hosted libc: a working `malloc`, retargeted stdio, OS
 > clocks. Covers `memory.h`, `data/convenience/`, file I/O, logging,

@@ -48,10 +48,10 @@
  * into silently-zero constants is a footgun, not a configuration.
  *
  * 16-bit size_t targets retain use of the Tier-0 subset: types.h, bits.h,
- * compare.h, scope.h, and contract.h. (checked.h is conceptually Tier 0,
- * its limits being types.h's, but it still includes this header and so
- * rides Tier 1 until it is measured at 16 bits.) See the README's
- * bare-metal section for the tier model.
+ * compare.h, scope.h, contract.h and, since VERIFY-141, checked.h, whose
+ * limits are types.h's; and what includes no more than those, such as
+ * slice.h, borrow.h and the hashmap's core. See the README's bare-metal
+ * section for the tier model.
  *
  * Override pattern (define BEFORE including this header):
  * ────────────────────────────────────────────────────────────────────────────
@@ -104,16 +104,16 @@
  * exact-width types — so every conforming toolchain, including every
  * 16-bit one, defines it and the guard still fires exactly where it must.
  *
- * The message below is limits.h's, byte for byte (VERIFY-140): the tier
- * checks find a refusal by its first words, and cppcheck's rule 4.1 reads
- * its line splices by their offsets (MISRA-TOOL-001).
+ * The tier checks find a refusal by the message's first words; cppcheck's
+ * rule 4.1 reads its line splices by their offsets (MISRA-TOOL-001), and
+ * VERIFY-141, which changed its Tier 0 list, measured it again.
  * ========================================================================= */
 #if defined(SIZE_MAX) && (SIZE_MAX < 0xFFFFFFFF)
 #  error "Canon-C platform contract (Tier 1): the size literals and \
 capacity constants below (and every header that uses them: arena, pool, \
-slice, collections) require size_t >= 32 bits. On this target, use the \
-Tier 0 subset only: types.h, bits.h, compare.h, scope.h, contract.h \
-(exact-width limit macros come from <stdint.h>). See the README's \
+ptr, collections) require size_t >= 32 bits. On this target, use the \
+Tier 0 subset only: types.h, bits.h, compare.h, scope.h, contract.h, \
+checked.h (the integer limits are types.h's). See the README's \
 bare-metal section."
 #endif
 

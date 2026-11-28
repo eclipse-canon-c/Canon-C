@@ -40,8 +40,8 @@ trap 'rm -rf "$OUT"' EXIT
 FAILS=0
 
 TIER0=(core/primitives/types.h core/primitives/bits.h core/primitives/compare.h
-       core/scope.h core/primitives/contract.h)
-TIER1=(core/primitives/sizes.h core/primitives/checked.h core/primitives/ptr.h
+       core/scope.h core/primitives/contract.h core/primitives/checked.h)
+TIER1=(core/primitives/sizes.h core/primitives/ptr.h
        core/memory.h core/arena.h core/pool.h core/region.h data/stringbuf.h)
 
 compile() {  # dir header [flag...] -> sets $OUT/err; returns the compiler's status

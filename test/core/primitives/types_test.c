@@ -22,6 +22,11 @@
  *   - usize / isize platform-width correctness
  *   - Signedness: signed types accept negative values, unsigned wrap
  *   - bool / true / false behave correctly
+ *   - The integer type limits (CANON_U8_MAX .. CANON_I64_MAX), the size
+ *     type limits (CANON_USIZE_MAX, CANON_ISIZE_MAX, CANON_ISIZE_MIN) and
+ *     the platform information (CANON_POINTER_SIZE, CANON_BITS_PER_BYTE,
+ *     CANON_POINTER_BITS), true at 16 bits too: limits_test.c's, then
+ *     sizes_test.c's, until VERIFY-141
  *
  * MSVC suppressions (declared in CMakeLists.txt):
  *   /wd4146 — unary minus applied to unsigned type (deliberate wrap-around test)
@@ -44,6 +49,38 @@ static int g_failed = 0;
             g_failed++;                                             \
         }                                                           \
     } while (0)
+
+/* ── Compile-time checks: the limits are <stdint.h>'s ─────────────────────── */
+/* A negative array size stops the build where a check fails, as types.h's
+ * own checks do; no header beyond types.h is needed (VERIFY-141). */
+#define TYPES_TEST_STATIC(cond, name) typedef char types_test_##name##_[(cond) ? 1 : -1]
+
+/* Integer limits match standard header values */
+TYPES_TEST_STATIC(CANON_U8_MAX  == UINT8_MAX,  u8_max_matches_uint8_max);
+TYPES_TEST_STATIC(CANON_U16_MAX == UINT16_MAX, u16_max_matches_uint16_max);
+TYPES_TEST_STATIC(CANON_U32_MAX == UINT32_MAX, u32_max_matches_uint32_max);
+TYPES_TEST_STATIC(CANON_U64_MAX == UINT64_MAX, u64_max_matches_uint64_max);
+
+TYPES_TEST_STATIC(CANON_I8_MIN  == INT8_MIN,   i8_min_matches_int8_min);
+TYPES_TEST_STATIC(CANON_I8_MAX  == INT8_MAX,   i8_max_matches_int8_max);
+TYPES_TEST_STATIC(CANON_I16_MIN == INT16_MIN,  i16_min_matches_int16_min);
+TYPES_TEST_STATIC(CANON_I16_MAX == INT16_MAX,  i16_max_matches_int16_max);
+TYPES_TEST_STATIC(CANON_I32_MIN == INT32_MIN,  i32_min_matches_int32_min);
+TYPES_TEST_STATIC(CANON_I32_MAX == INT32_MAX,  i32_max_matches_int32_max);
+TYPES_TEST_STATIC(CANON_I64_MIN == INT64_MIN,  i64_min_matches_int64_min);
+TYPES_TEST_STATIC(CANON_I64_MAX == INT64_MAX,  i64_max_matches_int64_max);
+
+/* Size type limits match standard header values */
+TYPES_TEST_STATIC(CANON_USIZE_MAX == SIZE_MAX,    usize_max_matches_size_max);
+TYPES_TEST_STATIC(CANON_ISIZE_MAX == PTRDIFF_MAX, isize_max_matches_ptrdiff_max);
+TYPES_TEST_STATIC(CANON_ISIZE_MIN == PTRDIFF_MIN, isize_min_matches_ptrdiff_min);
+
+/* Platform info */
+TYPES_TEST_STATIC(CANON_BITS_PER_BYTE == 8, bits_per_byte_is_8);
+TYPES_TEST_STATIC(CANON_POINTER_SIZE  == sizeof(void*),
+                  pointer_size_matches_sizeof_voidptr);
+TYPES_TEST_STATIC(CANON_POINTER_BITS  == sizeof(void*) * 8,
+                  pointer_bits_is_pointer_size_times_8);
 
 /* ── Size tests ──────────────────────────────────────────────────────────── */
 
@@ -201,6 +238,80 @@ static void test_usize_isize_semantics(void)
     EXPECT(diff == 3);
 }
 
+/* ── Integer type limit values ───────────────────────────────────────────── */
+
+static void test_integer_limits(void)
+{
+    /* Unsigned: check known exact values */
+    EXPECT(CANON_U8_MAX  == 255U);
+    EXPECT(CANON_U16_MAX == 65535U);
+    EXPECT(CANON_U32_MAX == 4294967295UL);
+    EXPECT(CANON_U64_MAX == 18446744073709551615ULL);
+
+    /* Signed minimums and maximums */
+    EXPECT(CANON_I8_MIN  == -128);
+    EXPECT(CANON_I8_MAX  ==  127);
+    EXPECT(CANON_I16_MIN == -32768);
+    EXPECT(CANON_I16_MAX ==  32767);
+    EXPECT(CANON_I32_MIN == (-2147483647 - 1));
+    EXPECT(CANON_I32_MAX ==   2147483647);
+    EXPECT(CANON_I64_MIN == (-9223372036854775807LL - 1));
+    EXPECT(CANON_I64_MAX ==   9223372036854775807LL);
+
+    /* MAX + 1 wraps to 0: load into a typed variable first so the increment
+     * is a runtime operation — avoids MSVC C4310 "cast truncates constant". */
+    {
+        u8  v8  = CANON_U8_MAX;  v8++;  EXPECT(v8  == 0U);
+        u16 v16 = CANON_U16_MAX; v16++; EXPECT(v16 == 0U);
+        u32 v32 = CANON_U32_MAX; v32++; EXPECT(v32 == 0U);
+        u64 v64 = CANON_U64_MAX; v64++; EXPECT(v64 == 0ULL);
+    }
+
+    /* Signed: MAX - MIN == -1 as unsigned difference */
+    EXPECT((u8) ((u8) CANON_I8_MAX  - (u8) CANON_I8_MIN)  == 0xFFU);
+    EXPECT((u16)((u16)CANON_I16_MAX - (u16)CANON_I16_MIN) == 0xFFFFU);
+    EXPECT((u32)((u32)CANON_I32_MAX - (u32)CANON_I32_MIN) == 0xFFFFFFFFU);
+    EXPECT((u64)((u64)CANON_I64_MAX - (u64)CANON_I64_MIN) == 0xFFFFFFFFFFFFFFFFULL);
+}
+
+/* ── Size type limits ────────────────────────────────────────────────────── */
+
+static void test_size_limits(void)
+{
+    /* USIZE_MAX is at least 2^16-1 (C99 guarantees SIZE_MAX >= 65535) */
+    EXPECT(CANON_USIZE_MAX >= 65535U);
+
+    /* ISIZE_MAX is positive, ISIZE_MIN is negative */
+    EXPECT(CANON_ISIZE_MAX > (isize)0);
+    EXPECT(CANON_ISIZE_MIN < (isize)0);
+
+    /* ISIZE_MAX + 1 as usize == high bit of platform word */
+    {
+        usize one_past_max = (usize)CANON_ISIZE_MAX + (usize)1;
+        EXPECT(one_past_max > (usize)CANON_ISIZE_MAX);
+    }
+
+    /* USIZE_MAX >= ISIZE_MAX (the unsigned range covers the signed range) */
+    EXPECT(CANON_USIZE_MAX >= (usize)CANON_ISIZE_MAX);
+}
+
+/* ── Platform info constants ─────────────────────────────────────────────── */
+
+static void test_platform_info(void)
+{
+    EXPECT(CANON_BITS_PER_BYTE == (usize)8);
+    EXPECT(CANON_POINTER_SIZE  == sizeof(void*));
+    EXPECT(CANON_POINTER_BITS  == sizeof(void*) * 8);
+
+    /* Pointer size is 2 or 4 at 16 bits (MSP430X's large model keeps its
+     * 20-bit pointers in 4), 4 at 32 and 8 at 64 */
+    EXPECT(CANON_POINTER_SIZE == (usize)2 || CANON_POINTER_SIZE == (usize)4 ||
+           CANON_POINTER_SIZE == (usize)8);
+
+    /* Pointer bits matches */
+    EXPECT(CANON_POINTER_BITS == CANON_POINTER_SIZE * CANON_BITS_PER_BYTE);
+}
+
 /* ── Entry point ─────────────────────────────────────────────────────────── */
 
 int main(void)
@@ -219,6 +330,10 @@ int main(void)
     test_float_arithmetic();
     test_bool();
     test_usize_isize_semantics();
+
+    test_integer_limits();
+    test_size_limits();
+    test_platform_info();
 
     if (g_failed == 0) {
         printf("OK  types_test  (all assertions passed)\n");

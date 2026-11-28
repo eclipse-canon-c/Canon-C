@@ -73,6 +73,7 @@
  *   PTR_OFFSET_OF()       — offset matches manual layout
  *   PTR_CONTAINER_OF()    — recover struct from member pointer
  *   ALIGN_MAX()           — picks the larger value
+ *   CANON_PTR_TAG_*       — the tag bits and masks (VERIFY-141)
  *
  * Note on ALIGN_OF()
  * ───────────────────────────────────────────────────────────────────────────
@@ -836,6 +837,62 @@ static CANON_MAYBE_UNUSED void test_align_max(void) {
 }
 
 /* =========================================================================
+ * Pointer tagging constants (sizes_test.c's until VERIFY-141)
+ * ====================================================================== */
+
+/* Pointer tag bits are 1, 2, or 3 */
+static_require(CANON_PTR_TAG_BITS >= 1, ptr_tag_bits_at_least_1);
+static_require(CANON_PTR_TAG_BITS <= 3, ptr_tag_bits_at_most_3);
+
+static CANON_MAYBE_UNUSED void test_ptr_tag(void) {
+    uintptr_t tag_mask  = CANON_PTR_TAG_MASK;
+    uintptr_t addr_mask = CANON_PTR_ADDR_MASK;
+
+    /* Tag mask has exactly CANON_PTR_TAG_BITS low bits set */
+    EXPECT(tag_mask == (uintptr_t)(((uintptr_t)1 << CANON_PTR_TAG_BITS) - 1));
+
+    /* Addr mask is the bitwise complement of tag mask */
+    EXPECT(addr_mask == ~tag_mask);
+
+    /* Tag mask and addr mask are disjoint */
+    EXPECT((tag_mask & addr_mask) == (uintptr_t)0);
+
+    /* Together they cover all bits */
+    EXPECT((tag_mask | addr_mask) == (uintptr_t)~(uintptr_t)0);
+
+    /* TAG_BITS is consistent with platform pointer size */
+#if UINTPTR_MAX == UINT64_MAX
+    EXPECT(CANON_PTR_TAG_BITS == 3);
+#elif UINTPTR_MAX == UINT32_MAX
+    EXPECT(CANON_PTR_TAG_BITS == 2);
+#else
+    EXPECT(CANON_PTR_TAG_BITS == 1);
+#endif
+
+    /* Round-trip: strip tags, re-apply, recover original */
+    {
+        /* Construct a fake "tagged pointer" with all tag bits set */
+        uintptr_t fake_ptr = (uintptr_t)0xABCDEF00UL | tag_mask;
+        uintptr_t tag      = fake_ptr & tag_mask;
+        uintptr_t addr     = fake_ptr & addr_mask;
+        uintptr_t rebuilt  = addr | tag;
+        EXPECT(rebuilt == fake_ptr);
+        EXPECT((addr & tag_mask) == (uintptr_t)0);  /* addr has no tag bits */
+    }
+
+    /* A naturally aligned pointer loses no address bits when masked */
+    {
+        /* Use the address of a local variable as a naturally aligned pointer */
+        int dummy = 0;
+        uintptr_t raw  = (uintptr_t)(void*)&dummy;
+        uintptr_t stripped = raw & addr_mask;
+        /* The low CANON_PTR_TAG_BITS of a naturally aligned pointer are 0,
+         * so stripping them is a no-op */
+        EXPECT((raw & tag_mask) == (uintptr_t)0 || stripped <= raw);
+    }
+}
+
+/* =========================================================================
  * Fuzz harness
  *
  * Tests invariants with arbitrary byte input. Contract violations are not
@@ -971,6 +1028,7 @@ int main(void) {
     test_offset_of();
     test_container_of();
     test_align_max();
+    test_ptr_tag();
 
     printf("\nptr_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;
