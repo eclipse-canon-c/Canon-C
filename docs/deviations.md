@@ -48456,6 +48456,7 @@ What it shows:
 | **ID**         | VERIFY-140 |
 | **Date**       | 2026-11-28 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-28 — Scored: T1 to T3 MATCH, T4 MISS. CLOSED: three of four ("Scored", below). The split held at every compiler, analyzer and prover: 479 jobs green, and every notice of `1` to `9`, `11`, `12`, `14`, `15` and `17` as their last runs printed it. T4 missed on figures of `13` and `16` that move with the provers' time limits, not on the change. Item 20's first step is done. The Status above is the record as committed. |
 | **Baseline**   | ace0ec7 (VERIFY-139's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #123, `2` #158 and `8` #182, at ace0ec7, all green. For the workflows that did not run there, each one's last run, green: `7` #36, `11` #15, `14` #28 and `15` #7, at fd36206; `9` #40 at fd36206, and #36 at e9f39de for the four probes #40 skipped (`g4`, `g13`, `char`, `evaerror`); `12` #9 at 5ba6712; `13` #17 and `16` #3 at a7b4d87, the last to run all 27 units (#18 and #4, at fd36206, ran three, as #17 and #3 had them); `17` #9 at f109c1e. By their own filters, nothing they read has changed since. |
 | **Scope**      | `core/primitives/limits.h`, split and removed: `core/primitives/types.h`, `core/primitives/ptr.h`, and `core/primitives/sizes.h`, new. The other 14 headers, three tests and two coverage drivers that included it; `test/core/primitives/limits_test.c`, renamed `sizes_test.c`; `CMakeLists.txt`. The pins and tools that name either: `tools/misra/pins.txt`, `tools/size/pins.txt`, `tools/msp430/` (its pins, script and README), `tools/tier_check.sh`, `tools/idioms/catalogue.json`. Comments in `.github/workflows/analysis.yml`. The documents that name them. Here: MCDC-003's and MISRA-TOOL-001's sites, the Overview's list of files renamed or removed, and bracketed notes in the closed records beside each mention of `limits.h`. No check of a test, no proof, and no count of a pin changes. |
 | **Category**   | Item 20 of the to-do list, as the author chose on 2026-11-28: the first of three records. VERIFY-141 takes `checked.h` to Tier 0, measured at 16 bits; VERIFY-142 renames `util/time.h` and adds a check of the headers' names. |
@@ -48633,3 +48634,49 @@ headers that then need no Tier 1 header measured at 16 bits (MSP430, AVR,
 dsPIC); the tests of the type limits moved to `types_test.c`. Then
 VERIFY-142: `util/time.h` renamed `util/stopwatch.h`, and the check of
 the headers' names, with its list of known clashes.
+
+### Scored (2026-11-28)
+
+The push of 764dcba, b667350 and 0227064 started sixteen workflows, `1`
+to `9` and `11` to `17`, each green at its first attempt: `17` #10 and
+`8` #183 in under a minute, `3` #124 in 6, `13` #19 in 53, `6` #124 the
+last, in 84. Of their 485 jobs, 479 ran, all green; six of `9`'s probes
+were skipped, as at #40, their filters naming no file the push changed.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 9 and 11 to 17 ran, 9's closed experiments, and no other. |
+| T2 | **MATCH.** Every job of `1`, `2`, `3`, `8` and `17` green, and every notice as #123, #158, #182 and `17` #9 printed it, word for word, the times aside, and `embedded`'s report of them wholly: misra's "real 57; canary 3; total 60" and "as pinned: 57 real finding(s) in 32 file and rule pair(s)" among them, the tier checks' "80 headers" at AVR and dsPIC, "as pinned: 57 rows, 798 figures", and each platform's and compiler's 61 tests. In misra's log, "core/primitives/sizes.h:112:10: style: misra violation (use --rule-texts=<file> to get proper output) [misra-c2012-4.1]" and the pin's line "core/primitives/sizes.h 4.1: 1  MISRA-TOOL-001"; no line of it names `limits.h`. |
+| T3 | **MATCH.** Every job of `4` to `7`, `9`, `11`, `12`, `14` and `15` that ran green, and every notice as their last runs printed it, word for word, the times aside: #123's for `4` to `6`; #36's, #15's, #28's and #7's for `7`, `11`, `14` and `15`; `12` #9's; `9` #40's, and #36's for `g4`, `g13`, `char` and `evaerror`. |
+| T4 | **MISS.** "27 unit(s)", in #17's order, at both; every job green; `13`'s total "27 of 27 units: 77138 goals" and "76456 / 77138", as predicted. But not every notice as #17's and #3's, the times and CVC5's goals over 30 s aside: in 15 of the 81 jobs of one prover each (eight of Alt-Ergo's, seven of Z3's, none of CVC5's) the goals not proved split otherwise between Timeout, Unknown and Failed (`frama-c-vec`'s Alt-Ergo: Timeout 77, Unknown 34, where #17 had 99 and 12), and in one of them, `frama-c-diag`'s Z3, a goal #17 timed out was proved: 3037 of 3071, and the total's "by all three provers alone 8302; by two 349" 8303 and 348; three units' lists of slow goals changed at Alt-Ergo and Z3, not only at CVC5; and `16`'s `frama-c-bitset` named its slowest failure's prover otherwise, "(Alt-Ergo:2.6.3)" where #3 had "(qed)". |
+
+Three of four. Not predicted, and as they fell: `13`'s 110 jobs in 53
+minutes, `frama-c-vec`'s Alt-Ergo the longest, at 51; CVC5's 27 notices
+#17's, the times aside.
+
+**Closed.** `core/primitives/limits.h` is gone: its integer type limits
+and platform information are `types.h`'s, its sizes and the Tier 1
+`#error` `sizes.h`'s, its tags `ptr.h`'s, and no file of
+`core/primitives` has a C library header's name. Every compiler, analyzer
+and prover that CI runs saw the same code as before it: 479 jobs green,
+and every notice that does not move with a prover's time limit as it
+was. The close changes nothing but this record.
+
+What it shows:
+
+- **A split that changes no code shows in no notice.** Measured here
+  first, unit by unit and toolchain by toolchain; then in CI, by every
+  job that compiles, analyzes or proves the library. MISRA's one finding
+  in the moved message moved with it, to `sizes.h:112`.
+- **`13` at all 27 units does not repeat its figures at the provers'
+  limits.** How many of a prover's unproved goals time out, stop as
+  unknown or fail moves from run to run, as do the slow lists of every
+  prover; `frama-c-diag` holds a goal at the edge of Z3's limit, proved
+  this time. #17 and #18 agreed on three units; 27 at once did not.
+  WP's own counts, every proof job's pins, and the total's goals and
+  "proved" held. A prediction of `13` at many units sets those figures
+  aside with the times, as `embedded`'s report is; and `16`'s slowest
+  failure with them.
+- **The closed records took their notes as they were**: 34, beside each
+  mention of `limits.h`, as the author chose; the record checks passed on
+  them.
