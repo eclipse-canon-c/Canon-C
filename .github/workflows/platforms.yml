@@ -642,7 +642,8 @@ jobs:
   #    those below Tier 1. tools/msp430/msp430.py builds each model at the
   #    four build types, after a probe that the simulator carries a
   #    program's output and exit status (which prints, too, what GCC's
-  #    __builtin_mul_overflow reports in size_t and ptrdiff_t, VERIFY-141)
+  #    __builtin_mul_overflow reports in size_t and ptrdiff_t, VERIFY-141),
+  #    an assembler probe (CMPA's most negative 20-bit immediate, VERIFY-142)
   #    and a file probe, and holds the outcomes against
   #    tools/msp430/pins.txt: report-only at VERIFY-096's run, enforced
   #    since VERIFY-097.

@@ -306,6 +306,34 @@ def probe(model, out):
     return lines[0]
 
 
+# VERIFY-142: binutils' MSP430 assembler checks ADDA's, CMPA's and SUBA's
+# immediates against -0x7ffff, not -0x80000, until 2.45, so it rejects the
+# most negative 20-bit value: the large model's PTRDIFF_MIN, which GCC
+# compares against as an immediate (checked_test, VERIFY-141). Each is
+# assembled by the model's GCC, the second as a control.
+ASM_PROBE = ('CMPA #-524288, R12', 'CMPA #-524287, R12')
+
+
+def asm_probe(model, out):
+    """Each of ASM_PROBE's instructions through the model's assembler:
+    "assembles", or "rejected" and the assembler's first message."""
+    d = os.path.abspath(os.path.join(out, 'probe-' + model))
+    os.makedirs(d, exist_ok=True)
+    said = []
+    for i, insn in enumerate(ASM_PROBE):
+        src, obj = os.path.join(d, f'asm{i}.s'), os.path.join(d, f'asm{i}.o')
+        with open(src, 'w', encoding='utf-8') as f:
+            f.write(f'\t.text\n\t{insn}\n')
+        r = sh([GCC, *MODELS[model]['flags'].split(), '-c', src, '-o', obj])
+        if r.returncode == 0:
+            said.append(f'{insn}: assembles')
+        else:
+            msg = [re.sub(r'^.*?Error: ', '', line) for line in (r.stdout + r.stderr).splitlines()
+                   if 'Error: ' in line]
+            said.append(f'{insn}: rejected, "{msg[0] if msg else "no message"}"')
+    return 'msp430 assembler: ' + '; '.join(said)
+
+
 def support(model, out):
     """tmpfile.c compiled for the model: the object, and the link flags that
     put it in each test in place of newlib's tmpfile()."""
@@ -393,14 +421,17 @@ def configure_and_build(model, build, out, env):
 
 
 def why_not_built(b, name, env):
-    """The first errors of the test's own build: the compiler's, or the
-    linker's, an overflowed memory region among them."""
+    """The first errors of the test's own build: the compiler's, the
+    assembler's (its "Error:", VERIFY-142), or the linker's, an overflowed
+    memory region among them."""
     r = sh(['cmake', '--build', b, '--target', name], env=env)
     out = []
     for line in (r.stdout + r.stderr).splitlines():
-        if (re.search(r'error:|undefined reference|will not fit in region|overflowed by', line)
+        if (re.search(r'error:|Error: |undefined reference|will not fit in region|overflowed by',
+                      line)
                 and not re.search(r'collect2|ld returned|\*\*\*', line)):
             line = re.sub(r'^\S*/ld: ', '', rel(line.strip()))
+            line = re.sub(r'^\S+\.s:\d+: ', 'assembler: ', line)
             if line not in out:
                 out.append(line)
     return out[:3] or ['(no error line found)']
@@ -558,6 +589,9 @@ def main(argv):
         line = probe(model, OUT)
         print(line)
         print(f'::notice title=msp430 {model} probe::{line}')
+        line = asm_probe(model, OUT)
+        print(line)
+        print(f'::notice title=msp430 {model} assembler::{line}')
         steps, how = file_probe(model, OUT)
         print(f'--- {model}: file probe ---')
         shown('\n'.join(steps) or '(no step printed)')

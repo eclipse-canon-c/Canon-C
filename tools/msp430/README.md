@@ -29,7 +29,11 @@ and prints the model's type sizes as the target has them, and whether
 GCC's `__builtin_mul_overflow` reports `SIZE_MAX * 2` and `PTRDIFF_MAX * 2`
 overflowing in `size_t` and `ptrdiff_t`, its operands `volatile`
 (VERIFY-141: `checked.h`'s `checked_mul` and `checked_mul_isize` use it
-only where those types have 16, 32 or 64 bits); a file probe
+only where those types have 16, 32 or 64 bits); an assembler probe
+assembles `CMPA #-524288, R12` and, as a control, `CMPA #-524287, R12`
+(VERIFY-142: binutils checks ADDA's, CMPA's and SUBA's immediates against
+-0x7ffff until 2.45, and so rejects the large model's `PTRDIFF_MIN`); a
+file probe
 writes a line to a named file, to `tmpnam()`'s name and to a `tmpfile()`,
 and reads each back, every step on `stderr`, to show how far a file's I/O
 goes under the simulator, failing nothing. There newlib's `tmpfile()` does
@@ -75,5 +79,6 @@ under `-std=c99`). Three tests whose own arithmetic failed at a 16-bit
 probe found, run with `tmpfile.c`'s since VERIFY-098. Since VERIFY-141,
 which took `checked.h` to Tier 0, Tier 1 refuses 40: `checked_test` and
 `hashmap_separate_test` build, `checked_test` but at the small model's
-Debug, whose one region its code does not fit. The predictions and their
-scores are in `docs/deviations.md`.
+Debug, whose one region its code does not fit, and at the large model,
+whose assembler rejects its comparisons with `PTRDIFF_MIN` (VERIFY-142).
+The predictions and their scores are in `docs/deviations.md`.

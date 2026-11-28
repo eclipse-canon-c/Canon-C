@@ -62,6 +62,12 @@ vec_test                   all     all     not-built
 # MSP430 objects, 58 KB before newlib's).
 checked_test               small   Debug   not-built
 
+# The large model's assembler rejects checked_test.c's code: GCC compares a
+# 20-bit value with PTRDIFF_MIN, -0x80000, as CMPA's immediate, and binutils
+# checks ADDA's, CMPA's and SUBA's immediates against -0x7ffff until 2.45
+# (VERIFY-141's run; VERIFY-142 probes the assembler).
+checked_test               large   all     not-built
+
 # util/time.h calls clock_gettime, which newlib declares not under
 # -std=c99 (as Cortex-M's newlib, tools/cortexm/pins.txt).
 time_test                  all     all     not-built

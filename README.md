@@ -1094,10 +1094,13 @@ For what Canon-C intentionally omits, established C libraries exist:
 > `compare.h`, `contract.h`, `scope.h`, `slice.h`, `ownership.h`,
 > `option.h`, `result.h`, `error.h`, `fold.h`, `parse.h`, `lifetime.h`,
 > `random.h`, `diag.h` and `log.h`, and the AUTOSAR integration's, pass
-> there: every test that builds (VERIFY-098). Since VERIFY-141 so do
-> `checked.h`'s, but at the small model's `-O0`, where its code does not
-> fit the model's 64 KB, and that of the hashmap declared and defined
-> apart (`hashmap_decl.h`, `hashmap_defn.h`). Each test that does not build is
+> there: every test that builds (VERIFY-098). Since VERIFY-141 so does
+> that of the hashmap declared and defined apart (`hashmap_decl.h`,
+> `hashmap_defn.h`), and `checked.h`'s at the small model, but at its
+> `-O0`, where its code does not fit the model's 64 KB. At the large model
+> TI's assembler rejects `checked.h`'s test: GCC compares a 20-bit value
+> with `PTRDIFF_MIN`, -0x80000, as `CMPA`'s immediate, which binutils'
+> MSP430 assembler refuses until 2.45 (VERIFY-142). Each test that does not build is
 > pinned with the reason (`tools/msp430/pins.txt`, VERIFY-097).
 > Tier 0 means "freestanding plus
 > stub-capable libc headers": `contract.h` pulls in `<stdio.h>` and
