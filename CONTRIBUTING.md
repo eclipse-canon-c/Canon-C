@@ -59,7 +59,7 @@ requirement it introduces — at its origin, once.
 - Tier 1 (`size_t` >= 32 bits) is enforced in `sizes.h`, beside the size
   literals that need it.
 - Tier 2 (hosted libc: working malloc, retargeted stdio, OS clocks —
-  memory.h, data/convenience, file.h, log, parse.h, time.h) is enforced
+  memory.h, data/convenience, file.h, log, parse.h, stopwatch.h) is enforced
   by documentation at origin, not guards: hosted-ness is a runtime/link
   property the preprocessor cannot test (`__STDC_HOSTED__` tracks a
   compilation mode — newlib bare-metal reports 1 — not whether malloc
@@ -105,6 +105,21 @@ grep -rn '#include <limits.h>' --include='*.h' --include='*.c' .
 grep -rnE '\b(CHAR_BIT|SCHAR_MIN|SCHAR_MAX|UCHAR_MAX|CHAR_MIN|CHAR_MAX|MB_LEN_MAX|SHRT_MIN|SHRT_MAX|USHRT_MAX|INT_MIN|INT_MAX|UINT_MAX|LONG_MIN|LONG_MAX|ULONG_MAX|LLONG_MIN|LLONG_MAX|ULLONG_MAX)\b' \
   --include='*.h' --include='*.c' .
 ```
+
+### Header names
+
+A header found by its bare name, under `-I` for its directory, shadows
+the system header of that name: `limits.h` did (above), and `util/time.h`
+shadowed `<time.h>` under `-I util` (VERIFY-110) until VERIFY-143 renamed
+it `util/stopwatch.h`. No header of the library takes the name of a C
+library header (C89 to C23), of a POSIX one, or of a common platform's
+(glibc's, the BSDs', MSVC's, Windows'): `tools/header_names.py` holds the
+names and checks every header (job `8 · Records`). Three known clashes
+remain, listed in the tool with the header each clashes with:
+`core/memory.h` (`<memory.h>`), `semantics/error.h` (glibc's `<error.h>`)
+and `algo/search/search.h` (POSIX's `<search.h>`). The list only shrinks:
+a header renamed, its entry is removed, as the check then requires;
+adding one is a decision, recorded in `docs/deviations.md`.
 
 ---
 

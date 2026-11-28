@@ -28,8 +28,10 @@ import sys
 import tempfile
 
 WARN = ['-std=c99', '-Wall', '-Wextra', '-Wpedantic', '-Werror']
-# Not -I util: under it, util/time.h's <time.h> is util/time.h itself, and
-# the system's is never read (CMakeLists.txt's time_test has no util).
+# Not -I util: under it, util/time.h's <time.h> was util/time.h itself, and
+# the system's was never read. VERIFY-143 renamed it util/stopwatch.h, and
+# tools/header_names.py keeps every header's name off the C library's; the
+# list is left as it was measured.
 INC = []
 for d in ('.', 'core/primitives', 'core', 'semantics', 'data', 'algo'):
     INC += ['-I', d]

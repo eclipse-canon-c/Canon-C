@@ -68,6 +68,6 @@ checked_test               small   Debug   not-built
 # (VERIFY-141's run; VERIFY-142 probes the assembler).
 checked_test               large   all     not-built
 
-# util/time.h calls clock_gettime, which newlib declares not under
+# util/stopwatch.h calls clock_gettime, which newlib declares not under
 # -std=c99 (as Cortex-M's newlib, tools/cortexm/pins.txt).
-time_test                  all     all     not-built
+stopwatch_test             all     all     not-built

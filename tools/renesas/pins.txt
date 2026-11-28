@@ -15,10 +15,10 @@
 #
 # TEST              VARIANTS  BUILDS  OUTCOME
 
-# util/time.h calls clock_gettime and the test nanosleep, which newlib
+# util/stopwatch.h calls clock_gettime and the test nanosleep, which newlib
 # declares only where _POSIX_TIMERS is defined, which it is not here, at
 # PowerPC either (as on Cortex-M and MSP430).
-time_test           all       all     not-built
+stopwatch_test      all       all     not-built
 
 # rx, the RX600's FPU: GCC's RX port compiles with -ffinite-math-only
 # wherever it uses the FPU, its default for the RX600 ("the FPU

@@ -30,9 +30,10 @@ TARGET_FLAGS=${TARGET_FLAGS:--mmcu=$MCU}
 F64_FLAGS=${F64_FLAGS:-}
 TITLE=${TITLE:-avr}
 WARN="-std=c99 -Wall -Wextra -Wpedantic -Werror"
-# Not -I util: under it, util/time.h's <time.h> is util/time.h itself, and
-# the C library's is never read (VERIFY-110; CMakeLists.txt's time_test has
-# no util either).
+# Not -I util: under it, util/time.h's <time.h> was util/time.h itself, and
+# the C library's was never read (VERIFY-110). VERIFY-143 renamed it
+# util/stopwatch.h, and tools/header_names.py keeps every header's name off
+# the C library's; the list is left as it was measured.
 INC="-I . -I core/primitives -I core -I semantics -I data -I algo"
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT

@@ -74,7 +74,7 @@ since handled:
   `_hm_lifetime_next_id_`, built only with `CANON_LIFETIME_DEBUG`, which the
   step does not build, was found by a search of the headers and renamed
   `hm_lifetime_next_id_`. Cppcheck's MISRA addon had reported none of them.
-- **`_POSIX_C_SOURCE`** (DCL37-C). `util/time.h` defines it, as POSIX asks
+- **`_POSIX_C_SOURCE`** (DCL37-C). `util/stopwatch.h` defines it, as POSIX asks
   an application that wants `clock_gettime` to do; MISRA-DEV-011 argues it
   for rule 21.1, and its lines carry `NOLINT(cert-dcl37-c)` citing that
   record.

@@ -13,8 +13,8 @@
  * SPDX-License-Identifier: MIT AND CC0-1.0
  **************************************************************************/
 
-#ifndef CANON_UTIL_TIME_H
-#define CANON_UTIL_TIME_H
+#ifndef CANON_UTIL_STOPWATCH_H
+#define CANON_UTIL_STOPWATCH_H
 
 /* clock_gettime and CLOCK_MONOTONIC require _POSIX_C_SOURCE >= 199309L.
  * Under strict -std=c99, glibc hides these symbols unless the feature-test
@@ -42,7 +42,7 @@
 #endif
 
 /**
- * @file util/time.h
+ * @file util/stopwatch.h
  * @brief Lightweight, high-resolution monotonic stopwatch
  *
  * Measures time intervals using monotonic clocks — unaffected by system time
@@ -213,4 +213,4 @@ static inline f64 stopwatch_elapsed_sec(borrowed(const Stopwatch*) sw) {
     return (f64)stopwatch_elapsed_ns(sw) / 1e9;
 }
 
-#endif /* CANON_UTIL_TIME_H */
+#endif /* CANON_UTIL_STOPWATCH_H */

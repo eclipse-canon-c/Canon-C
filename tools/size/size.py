@@ -172,7 +172,7 @@ def headers():
             stem = os.path.basename(r)[:-2]
             if any(stem.endswith(f) for f in FRAGMENTS):
                 continue
-            if r == 'util/time.h':        # needs an OS clock (README, Tier 2)
+            if r == 'util/stopwatch.h':        # needs an OS clock (README, Tier 2)
                 continue
             found.append(r)
     return sorted(set(found) | set(GENERIC))

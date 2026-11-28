@@ -33,5 +33,5 @@ util/file.h                   15.1         5  MISRA-DEV-019
 util/file.h                   22.8         1  MISRA-DEV-027
 util/log/log.h                5.7          1  MISRA-TOOL-006
 util/parse.h                  22.9         1  MISRA-DEV-027
+util/stopwatch.h              21.10        1  MISRA-DEV-026
 util/str/str_split.h          15.4         1  MISRA-DEV-020
-util/time.h                   21.10        1  MISRA-DEV-026

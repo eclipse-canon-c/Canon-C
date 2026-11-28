@@ -691,8 +691,8 @@ canon_c_test(
 )
 
 canon_c_test(
-    NAME time_test   
-    SRC test/util/time_test.c   
+    NAME stopwatch_test   
+    SRC test/util/stopwatch_test.c   
     INCLUDES core/primitives core .
 )
 

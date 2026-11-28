@@ -10,9 +10,9 @@
 # Ubuntu's newlib, whose printf has no C99 formats: the library no longer
 # prints a size with %zu.
 #
-# util/time.h needs clock_gettime and CLOCK_MONOTONIC, and the test
+# util/stopwatch.h needs clock_gettime and CLOCK_MONOTONIC, and the test
 # nanosleep: no C library here has them (the README's Tier 2).
-time_test          all     all  all       all                        not-built
+stopwatch_test     all     all  all       all                        not-built
 # File I/O (Tier 2) through semihosting: picolibc's has no rename; with
 # newlib, rename through QEMU's semihosting fails (ENOSYS), and with it
 # file_write_all_atomic, and impl_defined_test's five checks of rename.

@@ -13,7 +13,8 @@
 # list is empty.
 #
 # Left out, each for a stated reason:
-#   util/time.h, test/util/time_test.c  — need an OS clock (README, Tier 2)
+#   util/stopwatch.h,
+#   test/util/stopwatch_test.c          — need an OS clock (README, Tier 2)
 #   test/concurrency/*                  — need pthreads
 #   *_impl.h, *_mangle.h                — template fragments, reached through
 #                                         the headers that include them
@@ -56,7 +57,7 @@ WARN="-std=c99 -Wall -Wextra -Wpedantic -Werror"
 
 mapfile -t HEADERS < <(find core semantics data algo util -name '*.h' \
   | grep -vE '_(impl|mangle)\.h$' \
-  | grep -vE '^util/time\.h$' \
+  | grep -vE '^util/stopwatch\.h$' \
   | grep -vE '^data/hashmap/hashmap(_decl|_defn|_range|_fmt)?\.h$' | sort)
 HASHMAP=(hashmap hashmap_decl hashmap_defn hashmap_range hashmap_fmt)
 CONFIGS=("" "-DCANON_NO_GNU_EXTENSIONS")
@@ -86,7 +87,7 @@ hashmap_tu() {
   printf '#include "data/hashmap/%s.h"\ntypedef int canon_tu_not_empty_;\n' "$1"
 }
 mapfile -t TESTS < <(find test -name '*_test.c' \
-  | grep -vE '^test/concurrency/|^test/util/time_test\.c$' | sort)
+  | grep -vE '^test/concurrency/|^test/util/stopwatch_test\.c$' | sort)
 
 if [ "${#HEADERS[@]}" -eq 0 ] || [ "${#TESTS[@]}" -eq 0 ] || [ "${#TARGETS[@]}" -eq 0 ]; then
   echo "FAIL: empty header, test or target list"; exit 1

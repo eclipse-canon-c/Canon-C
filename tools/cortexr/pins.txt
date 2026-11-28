@@ -9,10 +9,10 @@
 #
 # TEST              CORES  BUILDS  OUTCOME
 
-# util/time.h needs clock_gettime and CLOCK_MONOTONIC, and the test
+# util/stopwatch.h needs clock_gettime and CLOCK_MONOTONIC, and the test
 # nanosleep: picolibc has neither (the README's Tier 2), as on Cortex-M
 # and bare-metal AArch64.
-time_test           all    all     not-built
+stopwatch_test      all    all     not-built
 # File I/O (Tier 2) through semihosting: picolibc's has no rename, as on
 # Cortex-M (tools/cortexm/pins.txt) and bare-metal AArch64.
 file_test           all    all     not-built

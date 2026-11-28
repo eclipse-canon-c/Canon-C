@@ -590,7 +590,7 @@ Their shapes, now that there are enough entries to see them:
   the design does not follow: a `void *` generic interface, `goto` to one
   cleanup label, a caller's byte buffer kept as a typed array. A scope
   deviation is a hosted convenience that exists to use what a guideline
-  forbids: `util/time.h`, `util/file.h`. Verification-only code is code
+  forbids: `util/stopwatch.h`, `util/file.h`. Verification-only code is code
   that only Frama-C sees: declarations under `__FRAMAC__`.
 - **The tool's findings that are not violations** come in three shapes:
   a false positive shown from the tool itself (MISRA-TOOL-001 to 003, 005,

@@ -581,7 +581,7 @@ conditions, and should not be read as per-header coverage gaps.
 Headers at 100% MC/DC:
 
 `bits.h`, `checked.h`, `compare.h`, `ptr.h`, `error.h`, `str_view.h`,
-`time.h`, `map_impl.h`, `filter_impl.h`, `find_impl.h`, `reverse_impl.h`,
+`stopwatch.h` (`time.h` until VERIFY-143), `map_impl.h`, `filter_impl.h`, `find_impl.h`, `reverse_impl.h`,
 `search_impl.h`, `any_all_impl.h`, `unique_impl.h`
 
 The `checked.h` 100% MC/DC result holds at the new 96/96 condition-outcome

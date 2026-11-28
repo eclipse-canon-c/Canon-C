@@ -10,8 +10,9 @@ name: "8 · Records"
 # (VERIFY-088), the Cortex-M pins against the tests (VERIFY-089), the
 # MSP430 pins against the tests (VERIFY-096), the bare-metal AArch64 pins
 # against the tests (VERIFY-099), the Cortex-R pins against the tests
-# (VERIFY-113), the Renesas pins against the tests (VERIFY-101) and the
-# workflow-size guard.
+# (VERIFY-113), the Renesas pins against the tests (VERIFY-101), the
+# headers' names against the C library's, POSIX's and common platforms'
+# (VERIFY-143) and the workflow-size guard.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -35,6 +36,13 @@ on:
       - 'tools/aarch64/**'
       - 'tools/cortexr/**'
       - 'tools/renesas/**'
+      - 'tools/header_names.py'
+      - 'core/**'
+      - 'semantics/**'
+      - 'data/**'
+      - 'algo/**'
+      - 'util/**'
+      - 'integrations/**'
   pull_request:
     branches: [ "master" ]
   workflow_dispatch:
@@ -139,6 +147,13 @@ jobs:
         # CMakeLists.txt, and no two for the same test, variant and build
         # type.
         run: python3 tools/renesas/renesas.py check
+      - name: "No header has a C library's, POSIX's or a common platform's name (VERIFY-143)"
+        # A header found by its bare name under -I shadows the system's of
+        # that name (VERIFY-110, VERIFY-140). tools/header_names.py fails on
+        # such a name that its list of known clashes does not hold, and on
+        # an entry of that list that no longer clashes: the list only
+        # shrinks. It runs on any change to the library's folders.
+        run: python3 tools/header_names.py
 
   # -------------------------------------------------------------------------
   # Workflow size guard (VERIFY-047). GitHub runs no workflow file of 500 KB

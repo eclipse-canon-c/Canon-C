@@ -273,7 +273,7 @@ them as they are.
   support `fseek` to `SEEK_END`, and `file_read_all_arena` reads in chunks
   when it fails; it may carry null characters appended at its end, which
   POSIX and Windows do not add.
-- **`util/time.h`'s clocks**: `QueryPerformanceCounter` on Windows,
+- **`util/stopwatch.h`'s clocks**: `QueryPerformanceCounter` on Windows,
   `clock_gettime(CLOCK_MONOTONIC)` elsewhere, with the system's resolution
   and origin.
 - **How floating expressions are evaluated** (`FLT_EVAL_METHOD`, J.3.6):

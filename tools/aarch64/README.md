@@ -69,7 +69,7 @@ and build types it holds for, what the test does there (`not-built`;
 not name must pass. An outcome other than its pin's is a difference; with
 `ENFORCE` (in the script) a difference fails the job, unless the run is
 `--report-only`. Three tests are not built, at both cores and every build
-type, as with picolibc on Cortex-M: `time_test` (picolibc declares
+type, as with picolibc on Cortex-M: `stopwatch_test` (picolibc declares
 `clock_gettime` and `nanosleep` only where `_POSIX_TIMERS` is defined,
 which it is not on bare metal), and `file_test` and `impl_defined_test`
 (picolibc's semihosting has no `rename`).

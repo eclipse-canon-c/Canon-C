@@ -189,7 +189,7 @@ variants and build types it holds for, what the test does there
 the pins do not name must pass. An outcome other than its pin's is a
 difference; with `ENFORCE` (in the script) a difference fails the job,
 unless the run is `--report-only`. At every variant and build type,
-`time_test` is not built: its `clock_gettime` and `nanosleep` newlib
+`stopwatch_test` is not built: its `clock_gettime` and `nanosleep` newlib
 declares only where `_POSIX_TIMERS` is defined, which it is not here, as
 on Cortex-M and MSP430. At `rx`, finite math's: `compare_test`,
 `parse_test`, `impl_defined_test`'s NaN lines, and `random_test`, which
@@ -279,4 +279,4 @@ big-endian, of the variant's floating-point ABI by their GNU attribute
 
 At both variants and each build type, 57 of the 61 tests pass:
 `stringbuf_test`'s `%ls` fails as at `rx-be`, the data being big-endian,
-and `time_test` is not built, as everywhere here.
+and `stopwatch_test` is not built, as everywhere here.

@@ -14,8 +14,8 @@
  **************************************************************************/
 
 /**
- * @file time_test.c
- * @brief Unit tests for util/time.h
+ * @file stopwatch_test.c
+ * @brief Unit tests for util/stopwatch.h
  *
  * Coverage
  * ───────────────────────────────────────────────────────────────────────────
@@ -47,7 +47,7 @@
  */
 
 #define CANON_CONTRACT_IMPL
-#include "util/time.h"
+#include "util/stopwatch.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -272,6 +272,6 @@ int main(void) {
     RUN(struct_size);
     RUN(independent_instances);
 
-    printf("\ntime_test: %d passed, %d failed\n", g_pass, g_fail);
+    printf("\nstopwatch_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;
 }

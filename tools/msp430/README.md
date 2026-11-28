@@ -72,7 +72,7 @@ lines) are that script's.
 
 **Runs.** VERIFY-096's run 1 was report-only, the toolchain not run
 before it. Its measure is the pins (VERIFY-097), enforced since: the 42
-tests Tier 1 refuses, and `time_test` (newlib declares no `clock_gettime`
+tests Tier 1 refuses, and `stopwatch_test` (newlib declares no `clock_gettime`
 under `-std=c99`). Three tests whose own arithmetic failed at a 16-bit
 `int` were fixed instead, as the author chose. `diag_test` and
 `log_test`, which timed out inside newlib's `tmpfile()`, VERIFY-097's

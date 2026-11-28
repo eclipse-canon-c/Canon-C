@@ -32,7 +32,7 @@ every function a header defines, as if a program called each one.
   over `void *` and its typed functions for `u32`.
 - The separate-compilation forms (`_decl.h`, `_defn.h`) give the same
   functions as the header-only form, and are not measured apart.
-  `util/time.h` needs an operating system's clock and is not measured.
+  `util/stopwatch.h` needs an operating system's clock and is not measured.
 
 **Targets**: Cortex-M0+ and Cortex-M4 (hard float), with newlib, by
 arm-none-eabi-gcc; RISC-V RV32IMAC with picolibc, by riscv64-unknown-elf-gcc.

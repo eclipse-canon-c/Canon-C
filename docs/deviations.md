@@ -16,6 +16,9 @@ it:
   factor and Tier 1 `#error` are `sizes.h`'s; its pointer-tagging
   constants are `ptr.h`'s. Its test, `test/core/primitives/limits_test.c`,
   is `sizes_test.c`.
+- `util/time.h`: renamed `util/stopwatch.h` by VERIFY-143, so that no
+  header of the library has the name of the C library's `<time.h>`. Its
+  test, `test/util/time_test.c`, is `stopwatch_test.c`.
 
 ---
 
@@ -8377,7 +8380,7 @@ job.
 |----------------|-------|
 | **ID**         | MISRA-DEV-007 |
 | **Date**       | 2026-07-18 |
-| **Scope**      | Instantiation machinery (`algo/*` and `data/hashmap/*` template headers) and internal helper-macro cleanup (`bits.h`, `checked.h`, `util/time.h`) — 30 sites at baseline (CI #1169) |
+| **Scope**      | Instantiation machinery (`algo/*` and `data/hashmap/*` template headers) and internal helper-macro cleanup (`bits.h`, `checked.h`, `util/time.h`, `util/stopwatch.h` since VERIFY-143) — 30 sites at baseline (CI #1169) |
 | **Category**   | MISRA rule deviation (Advisory) |
 
 **Description**: Rule 20.5 (Advisory) recommends against `#undef`. The
@@ -8496,17 +8499,17 @@ which takes the owner's address into its ID. The misra job's command
 without this suppression finds 11 Rule 11.6 casts at VERIFY-059's
 baseline (ptr.h 7, memory.h 3, lifetime.h 1) and 17 after it, the six
 added in ptr.h.
-## MISRA-DEV-011: Rule 21.1 — _POSIX_C_SOURCE feature-test macro protocol (util/time.h)
+## MISRA-DEV-011: Rule 21.1 — _POSIX_C_SOURCE feature-test macro protocol (util/stopwatch.h)
 
 | ID | Date | Scope | Category |
 |----|------|-------|----------|
-| MISRA-DEV-011 | 2026-07-19 | util/time.h lines 23-29 (3 directives) | Per-site deviation (inline suppressions) |
+| MISRA-DEV-011 | 2026-07-19 | util/stopwatch.h lines 23-29 (3 directives; `util/time.h` until VERIFY-143 renamed it) | Per-site deviation (inline suppressions) |
 
-**Description**: Rule 21.1 forbids `#define` or `#undef` of reserved identifiers. util/time.h defines (and, when a caller has already set a lower value, `#undef`s and redefines) `_POSIX_C_SOURCE 199309L` before any system-header inclusion.
+**Description**: Rule 21.1 forbids `#define` or `#undef` of reserved identifiers. util/stopwatch.h defines (and, when a caller has already set a lower value, `#undef`s and redefines) `_POSIX_C_SOURCE 199309L` before any system-header inclusion.
 
-**Rationale**: This is the protocol POSIX itself mandates for the identifier: `_POSIX_C_SOURCE` is a feature-test macro whose entire documented interface is that *application code* defines it before including system headers (POSIX.1-2017 §2.2.1). Under strict `-std=c99`, glibc hides `clock_gettime` and `CLOCK_MONOTONIC` unless the macro is set to at least 199309L; without it, util/time.h's monotonic clock cannot be declared at all on POSIX hosts. The `#undef`/redefine arm exists only to raise a caller's insufficient value and preserves any caller value ≥ 199309L. Renaming is impossible by definition — the identifier's reservedness is precisely what makes it the libc control knob. The 2026-07-19 sweep removed every *project-owned* reserved-identifier macro (rule 21.1 count → 0 outside this file); these three directives are the sole principled remainder.
+**Rationale**: This is the protocol POSIX itself mandates for the identifier: `_POSIX_C_SOURCE` is a feature-test macro whose entire documented interface is that *application code* defines it before including system headers (POSIX.1-2017 §2.2.1). Under strict `-std=c99`, glibc hides `clock_gettime` and `CLOCK_MONOTONIC` unless the macro is set to at least 199309L; without it, util/stopwatch.h's monotonic clock cannot be declared at all on POSIX hosts. The `#undef`/redefine arm exists only to raise a caller's insufficient value and preserves any caller value ≥ 199309L. Renaming is impossible by definition — the identifier's reservedness is precisely what makes it the libc control knob. The 2026-07-19 sweep removed every *project-owned* reserved-identifier macro (rule 21.1 count → 0 outside this file); these three directives are the sole principled remainder.
 
-**Mitigation**: The block is `#ifndef _WIN32`-guarded and confined to a Tier 2 utility header outside the verified core. Each of the three directives carries an individual inline `cppcheck-suppress` citing this record, so any *new* 21.1 finding anywhere in the tree surfaces in CI rather than being absorbed by a rule-wide suppression. util/time.h's behavior is exercised by the test suite on Linux, macOS (both POSIX arm) and MSVC/MinGW (the `_WIN32` arm) across the CI matrix.
+**Mitigation**: The block is `#ifndef _WIN32`-guarded and confined to a Tier 2 utility header outside the verified core. Each of the three directives carries an individual inline `cppcheck-suppress` citing this record, so any *new* 21.1 finding anywhere in the tree surfaces in CI rather than being absorbed by a rule-wide suppression. util/stopwatch.h's behavior is exercised by the test suite on Linux, macOS (both POSIX arm) and MSVC/MinGW (the `_WIN32` arm) across the CI matrix.
 
 **CERT C (2026-11-13, VERIFY-077).** CERT's DCL37-C, "Do not declare or
 define a reserved identifier", covers the same three directives as rule
@@ -9038,13 +9041,13 @@ that does not end.
 
 **Mitigation**: none in the code; pinned, as MISRA-DEV-019.
 
-## MISRA-DEV-026: Rule 21.10 — `util/time.h`
+## MISRA-DEV-026: Rule 21.10 — `util/stopwatch.h`
 
 | ID | Date | Scope | Category |
 |----|------|-------|----------|
-| MISRA-DEV-026 | 2026-11-11 | 1 site: `util/time.h:41`, `#include <time.h>` | Required rule; scope deviation (VERIFY-068) |
+| MISRA-DEV-026 | 2026-11-11 | 1 site: `util/stopwatch.h:41` (`util/time.h:41` until VERIFY-143 renamed it), `#include <time.h>` | Required rule; scope deviation (VERIFY-068) |
 
-**Description**: `util/time.h` wraps the C library's clocks, or Windows'.
+**Description**: `util/stopwatch.h` wraps the C library's clocks, or Windows'.
 Rule 21.10 forbids the time and date functions.
 
 **Rationale**: wrapping them is what the header is for. A program bound by

@@ -85,7 +85,7 @@ the campaign's close; counted 2026-11-03 at f855a66, every
 | 21.3 | 13 | 9 | MISRA-DEV-015 | `mem_alloc`/`mem_free` wrappers and dynstring's allocation |
 | 21.6 | 6 | 6 | MISRA-DEV-016 | `<stdio.h>` at the two documented entry points |
 | 2.3 | 5 | 5 | MISRA-DEV-017 | the C99 static-assertion idiom — being declared *is* the assertion |
-| 21.1 | 3 | 3 | MISRA-DEV-011 | the `_POSIX_C_SOURCE` feature-test protocol in `util/time.h` |
+| 21.1 | 3 | 3 | MISRA-DEV-011 | the `_POSIX_C_SOURCE` feature-test protocol in `util/stopwatch.h` |
 | 1.2 | 2 | 0 | MISRA-DEV-018 | compiler atomic intrinsics for lifetime tokens, under `CANON_LIFETIME_DEBUG` |
 
 > **Note (2026-11-03): the table was stale.** Until today it gave the

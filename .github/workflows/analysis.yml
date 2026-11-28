@@ -537,7 +537,7 @@ jobs:
           echo "  Deviations documented in: docs/deviations.md"
           echo "  (MISRA-DEV-001..010 project-wide, applied as the"
           echo "  command-line suppressions above; MISRA-DEV-011 inline at"
-          echo "  util/time.h; MISRA-DEV-012 inline at 119 template-"
+          echo "  util/stopwatch.h; MISRA-DEV-012 inline at 119 template-"
           echo "  machinery macros; MISRA-DEV-014..018 inline at 43"
           echo "  design-identity sites; MISRA-CFG-001 tool."
           echo "  MISRA-DEV-013 is SUPERSEDED — MISRA-SCAN-001 removed the"
@@ -2128,9 +2128,10 @@ jobs:
           # headers path-qualified from the repo root ("data/bitset.h"), so
           # `-I .` covers them; only nine primitives are included bare
           # (bits.h, checked.h, ptr.h, ...), which is what the other three
-          # entries are for. Adding `-I util` breaks the build: it puts
-          # util/time.h ahead of the system <time.h> on the search path, so
-          # `struct timespec` never gets declared and time_test fails to
+          # entries are for. Adding `-I util` broke the build until
+          # VERIFY-143 renamed util/time.h util/stopwatch.h: it put that
+          # header ahead of the system <time.h> on the search path, so
+          # `struct timespec` was never declared and its test failed to
           # compile. Verified with GCC under exactly these flags before this
           # job was written: 53/53 translation units compile and run.
 
@@ -2235,7 +2236,7 @@ jobs:
   #   arm-linux, -U__REDIRECT -U__REDIRECT_NTH: configure defines both, at
   #   ARM, without the alias by which glibc gives a 64-bit time_t its
   #   functions, and Ubuntu 24.04's GCC for armhf defines _TIME_BITS=64, so
-  #   time_test called the 32-bit clock_gettime and read a clock that went
+  #   stopwatch_test called the 32-bit clock_gettime and read a clock that went
   #   back. core/primitives on the quote path, as in the compcert job. An
   #   outcome other than the pin fails the job, as a failed fetch,
   #   configure or build does; continue-on-error keeps it from the
@@ -2282,7 +2283,7 @@ jobs:
             emulator: qemu-riscv64 -L /usr/riscv64-linux-gnu
             options: ""
             pin: "61 / 61 compiled, 61 ran"
-          # rv32-linux: not lifetime_token_test and time_test, for what
+          # rv32-linux: not lifetime_token_test and stopwatch_test, for what
           # picolibc does not have (pthread.h; CLOCK_MONOTONIC, without
           # _POSIX_TIMERS); not header_combination_test, impl_defined_test
           # and parse_test, whose sys/errno.h declares a thread-local errno
@@ -2293,7 +2294,7 @@ jobs:
             toolprefix: ""       # the build step writes riscv32-gcc and riscv32-ar
             emulator: ""         # compiled only
             options: ""
-            pin: "55 / 61 compiled to objects; nothing linked or run; not compiled: lifetime_token_test compare_test header_combination_test impl_defined_test parse_test time_test"
+            pin: "55 / 61 compiled to objects; nothing linked or run; not compiled: lifetime_token_test compare_test header_combination_test impl_defined_test parse_test stopwatch_test"
     steps:
       - uses: actions/checkout@v6
 
@@ -2526,7 +2527,7 @@ jobs:
         # or, on an M-profile board, -kernel. layout: picolibc's linker
         # script, its memory inside QEMU's. start: armv6, the entry above.
         # pin: the outcome VERIFY-116's run measured (VERIFY-117): not
-        # lifetime_token_test and time_test, for what picolibc does not
+        # lifetime_token_test and stopwatch_test, for what picolibc does not
         # have (pthread.h; CLOCK_MONOTONIC, without _POSIX_TIMERS); not
         # impl_defined_test and file_test, which call rename, which
         # picolibc's semihosting does not give; not compare_test and
@@ -2544,7 +2545,7 @@ jobs:
             load: loader
             layout: -Wl,--defsym=__flash=0x0,--defsym=__flash_size=0x1000000,--defsym=__ram=0x1000000,--defsym=__ram_size=0x1000000,--defsym=__stack_size=0x40000
             start: ""
-            pin: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test time_test"
+            pin: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
           - config: armv7a-eabi
             target: arm-eabi
             gcc: -mcpu=cortex-a9 -mfpu=vfpv3-d16 -mfloat-abi=softfp -mthumb
@@ -2552,7 +2553,7 @@ jobs:
             load: loader
             layout: -Wl,--defsym=__flash=0x0,--defsym=__flash_size=0x1000000,--defsym=__ram=0x1000000,--defsym=__ram_size=0x1000000,--defsym=__stack_size=0x40000
             start: ""
-            pin: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test time_test"
+            pin: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
           - config: armv7r-eabihf
             target: armv7r-eabihf
             gcc: -mcpu=cortex-r5 -mfpu=vfpv3-d16 -mfloat-abi=hard -mthumb
@@ -2560,7 +2561,7 @@ jobs:
             load: loader
             layout: -Wl,--defsym=__flash=0x0,--defsym=__flash_size=0x1000000,--defsym=__ram=0x1000000,--defsym=__ram_size=0x1000000,--defsym=__stack_size=0x40000
             start: ""
-            pin: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test time_test"
+            pin: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
           - config: armv7m-eabihf
             target: armv7m-eabihf
             gcc: -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb
@@ -2570,7 +2571,7 @@ jobs:
             # where picolibc's script puts them, as on mps2-an386.
             layout: -Wl,--defsym=__flash_size=0x400000,--defsym=__ram_size=0x400000,--defsym=__stack_size=0x40000
             start: ""
-            pin: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test time_test"
+            pin: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
           - config: armv6-eabihf
             target: armv6-eabihf
             gcc: -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -marm
@@ -2578,7 +2579,7 @@ jobs:
             load: loader
             layout: -Wl,--defsym=__flash=0x0,--defsym=__flash_size=0x1000000,--defsym=__ram=0x1000000,--defsym=__ram_size=0x1000000,--defsym=__stack_size=0x40000
             start: armv6
-            pin: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test time_test"
+            pin: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
     steps:
       - uses: actions/checkout@v6
 
@@ -2907,14 +2908,14 @@ jobs:
         env:
           # Held since VERIFY-120: not lifetime_token_test
           # (pthread_barrier_t, which newlib gives only with
-          # _POSIX_BARRIERS) and time_test (CLOCK_MONOTONIC, only with
+          # _POSIX_BARRIERS) and stopwatch_test (CLOCK_MONOTONIC, only with
           # _POSIX_TIMERS); not impl_defined_test and file_test, whose
           # rename() newlib builds on link, which psim's system calls do
           # not have; stringbuf_test failing as at the powerpc job, its %ls
           # on big-endian data. VERIFY-119's run 1 gave this with
           # contract_test and diag_test failing too, which canon_func.h
           # (below) corrects.
-          PIN: "57 / 61 built, 56 ran; not built: lifetime_token_test impl_defined_test file_test time_test; did not run: stringbuf_test"
+          PIN: "57 / 61 built, 56 ran; not built: lifetime_token_test impl_defined_test file_test stopwatch_test; did not run: stringbuf_test"
         run: |
           export PATH="$HOME/gcc-toolchain/$TARGET/bin:$PATH"
           ccomp="$HOME/compcert-ppc-eabi/bin/ccomp"
