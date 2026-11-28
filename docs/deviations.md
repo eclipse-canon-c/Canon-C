@@ -48701,6 +48701,7 @@ What it shows:
 | **ID**         | VERIFY-141 |
 | **Date**       | 2026-11-28 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-28 — Scored: T1 to T4, T6 and T7 MATCH, T5 MISS. CLOSED: six of seven ("Scored", below). `checked.h` is Tier 0, and passes at every 16-bit `size_t` CI runs. At MSP430's large model the probe measured the reading, GCC's `__builtin_mul_overflow` reporting no overflow at 20 bits; and TI's assembler refused `checked_test` at every build type, for a bound of its own: it rejects `CMPA #-524288`. 417 of 418 jobs green. The Status above is the record as committed. |
 | **Baseline**   | 0227064 (VERIFY-140's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #124, `2` #159, `7` #37, `8` #183, `9` #41, `11` #16, `13` #19, `14` #29, `15` #8, `16` #5 and `17` #10, at 0227064, all green; and `12` #10, which this push does not start. |
 | **Scope**      | `core/primitives/checked.h`: its include of `sizes.h` dropped; `checked_mul` and `checked_mul_isize` by their fallback where `size_t`, `ptrdiff_t`, has neither 16, 32 nor 64 bits. `core/primitives/sizes.h`'s docblock and its `#error`'s message. Three tests, their checks moved: `types_test.c`, `ptr_test.c`, `sizes_test.c`; `CMakeLists.txt`. `tools/tier_check.sh`'s lists; `tools/msp430/` (its pins, its probe, its README); `tools/dspic/README.md`; the `msp430` job's comment. The README's tiers, CHEATSHEET, `docs/architectures.md`, `implementation-defined.md` and `verification.md`; in this file, an update to VERIFY-001. No proof and no analyzer's pin changes; of the counts the jobs print, MSP430's tests and the tier checks' headers do. |
 | **Category**   | Item 20 of the to-do list, as the author chose on 2026-11-28: the second of three records, as VERIFY-140's What follows put it. Its one addition, the fallback at a partial width, is this record's, not the author's: "What was decided". |
@@ -48885,3 +48886,52 @@ yes, TI's GCC checks a 20-bit product after all, the close says so, and
 the author chooses whether `checked_mul` keeps the fallback there. Then
 VERIFY-142: `util/time.h` renamed `util/stopwatch.h`, and the check of
 the headers' names, with its list of known clashes.
+
+### Scored (2026-11-28)
+
+The push of 35df59a, 00742fb and edd005b started fifteen workflows, `1`
+to `9`, `11` and `13` to `17`, each at its first attempt: `8` #184 and
+`17` #11 in under a minute, `3` #125 in 5, `2` #160 in 8, `13` #20 in
+57, `6` #125 the last, in 89. Of their 430 jobs, 418 ran: 417 green,
+and `2`'s `msp430 (large)` failed. Twelve of `9`'s probes were skipped,
+their filters naming no file the push changed.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 9, 11 and 13 to 17 ran, `9` with its pointer, aorai and smoke probes alone; not `10`, not `12`. |
+| T2 | **MATCH.** Every job of `1`, `3`, `8` and `17`, and of `2` but the one T5 scores, green; every notice as #124, #159, #183 and `17` #10 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but for T3's and T4's: misra's "real 57; canary 3; total 60" and "as pinned: 57 real finding(s) in 32 file and rule pair(s)", and in its log the 4.1 at `core/primitives/sizes.h:112`; the coverage job's "MC/DC 2066 / 2232"; "as pinned: 57 rows, 798 figures"; the metrics' three; each platform's and compiler's 61 tests, as pinned. T2 is "the rest", as its words say: `msp430 (large)`'s failure is T5's to score. |
+| T3 | **MATCH.** `embedded`'s "80 headers: 31 compile, 47 refused by Tier 1, 2 other; 0 check(s) failed"; both of `dspic`'s, "80 headers: 33 compile, 47 refused by Tier 1, 0 other; 0 check(s) failed". |
+| T4 | **MATCH.** The small model's probe word for word, "...: yes, PTRDIFF_MAX * 2 in ptrdiff_t: yes"; Debug "61 tests, 19 passed, 0 failed, 42 not built; as pinned", `checked_test` not built for "section `.text' will not fit in region `RAM'"; Release, RelWithDebInfo and MinSizeRel "61 tests, 20 passed, 0 failed, 41 not built; as pinned"; the file and memory probes as #159's. |
+| T5 | **MISS.** The probe word for word, "...: no, PTRDIFF_MAX * 2 in ptrdiff_t: no": CI's measure of the reading. But at each build type "61 tests, 19 passed, 0 failed, 42 not built; 1 difference(s): checked_test (pinned passes, not-built)", and the job failed. TI's assembler refused `checked_test.c`'s code, "Error: expected value of first argument of cmpa to fit into 20-bits", five times at Debug, twice at Release and at RelWithDebInfo, once at MinSizeRel: the build logs of the job's artifact, which the author fetched, since the job's log said "(no error line found)", searching for "error:" where the assembler writes "Error:". `hashmap_separate_test` passed at all four. |
+| T6 | **MATCH.** Every job of `4`, `5`, `6`, `7`, `11`, `14` and `15`, and of `9`'s pointer, aorai and smoke probes, green, and every notice as #124, #37, #16, #29, #8 and `9` #41 printed it, word for word, the times aside. |
+| T7 | **MATCH.** "18 unit(s)", in #19's order; every job green; every figure as #19's and #5's but those set aside. In 20 of the 54 jobs of one prover each, the split of the unproved goals moved; in two more, `frama-c-range`'s and `frama-c-vec-range`'s CVC5, two goals and one at CVC5's limit were proved; five units' slow lists changed; `16`'s `frama-c-bitset` named "(qed)" for its slowest failure. `13`'s total "18 of 27 units: 69038 goals, Terminating and Unreachable 2929 of them; proved by WP itself 57478", "by none 650", "proved, with Terminating and Unreachable, 68388 / 69038", as predicted; by three, two and one prover 7543, 299 and 139, where #19's units summed 7541, 300 and 140. |
+
+Six of seven. Not predicted, and as they fell: `13`'s 74 jobs in 57
+minutes; `msp430 (large)`'s four legs in 1.7 to 1.9 minutes each.
+
+**Closed.** `checked.h` is Tier 0: it includes `types.h` alone, it
+compiles at AVR's and dsPIC's 16-bit `size_t`, and its test passes at
+MSP430's small model, but at Debug, where it does not fit. At the large
+model, a 20-bit `size_t`, the probe measured what GCC 9.3's source said:
+its `__builtin_mul_overflow` cannot check a product of that width, so
+`checked_mul`'s and `checked_mul_isize`'s fallback there is a fix. There
+too TI's assembler rejects `CMPA #-524288`, and with it `checked_test`;
+VERIFY-142 pins that, with the reason, and probes the assembler. The
+close changes nothing but this record.
+
+What it shows:
+
+- **A reading of a compiler's source, measured.** `expand_mul_overflow`
+  has no strategy for a 20-bit product and reports none; the probe, its
+  operands `volatile`, printed "no" at 20 bits and "yes" at 16.
+- **A toolchain is more than its compiler.** T5 weighed GCC's code and the
+  regions' sizes, not the assembler. binutils' MSP430 assembler checks the
+  immediates of ADDA, CMPA and SUBA against -0x7ffff, not -0x80000, in
+  every release from 2.32 to 2.44, and so rejects the most negative 20-bit
+  value; 2.45 fixed it (their sources, read after the run; Ubuntu's
+  binutils-msp430 2.40.50, installed for this, rejects `CMPA #-524288` and
+  assembles `CMPA #-524287`). GCC compares a 20-bit `ptrdiff_t` with its
+  minimum by that instruction: valid code, refused.
+- **The job's diagnosis did not know the assembler's word.** It searched
+  for "error:" and found nothing; the artifact's logs held the answer.
+  VERIFY-142 widens the search.
