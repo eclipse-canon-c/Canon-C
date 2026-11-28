@@ -49051,3 +49051,124 @@ What it shows:
   test will build.
 - **The search for an error is part of the measure.** One word, "Error:",
   made VERIFY-141's log say nothing of the cause; the job reads it now.
+
+---
+
+## VERIFY-143: Pre-registration — util/time.h Renamed util/stopwatch.h, and a Check of the Headers' Names
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-143 |
+| **Date**       | 2026-11-28 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 26e2000 (VERIFY-142's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #126, `2` #161, `8` #185 and `17` #12, at 26e2000, all green. |
+| **Scope**      | `util/time.h` renamed `util/stopwatch.h`, its guard `CANON_UTIL_STOPWATCH_H`; its test renamed `test/util/stopwatch_test.c`, `stopwatch_test` in `CMakeLists.txt` and in every pin that names it: the Cortex-M, AArch64, Cortex-R, Renesas and MSP430 pins, and the CompCert jobs' in `analysis.yml`; `tools/misra/pins.txt`; the exclusions of `tools/size/size.py` and `tools/embedded_compile_check.sh`; comments of `tools/tier_check.sh`, `tools/finite_math_check.py` and `analysis.yml`; the documents that name them. New: `tools/header_names.py`, a step of `8 · Records`, which now runs on any change to the library's folders too; CONTRIBUTING's rule. In this file: the Overview's list, and the sites of MISRA-DEV-007, -011 and -026. No code changes but the guard's name and the name the test prints. |
+| **Category**   | Item 20 of the to-do list, its last step, as the author chose on 2026-11-28: the third of its three records, as VERIFY-140's What follows put it (VERIFY-142, which VERIFY-141's run brought, came between). |
+
+### What was decided
+
+Item 20's choices, 2026-11-28: `util/time.h` takes the name its API
+already has, `util/stopwatch.h` (`Stopwatch`, `stopwatch_start`,
+`stopwatch_elapsed_ns`, ...); and a CI check of the headers' names, with
+a list of known clashes that only shrinks.
+
+For this record the author chose further: the test renamed too,
+`stopwatch_test`, as `limits_test` became `sizes_test`; the closed
+records explained by one note in the Overview's list, not one beside
+each of their 144 mentions of `util/time.h` and `time_test`; the living
+deviations' sites updated; and the names that count as clashes: the C
+library's, C89 to C23, POSIX's, and a short list of common platforms'
+(glibc's, the BSDs', MSVC's, Windows'). Three known clashes are listed,
+each with the header it clashes with: `core/memory.h` (`<memory.h>`),
+`semantics/error.h` (glibc's `<error.h>`) and `algo/search/search.h`
+(POSIX's `<search.h>`). Their renames are not this record's.
+
+### What changes
+
+- **The header**, renamed by `git mv`, its guard
+  `CANON_UTIL_STOPWATCH_H`, its `@file`: no line moves, so MISRA-DEV-011's
+  three directives and MISRA-DEV-026's site, line 41, hold.
+- **The test**, renamed by `git mv`: it includes `util/stopwatch.h` and
+  prints "stopwatch_test: N passed, M failed"; its CMake entry
+  `stopwatch_test`, where `time_test`'s was, so that CMake's order, and
+  with it each job's list of the tests it names, keeps its place.
+- **The pins and the tools**: `stopwatch_test` for `time_test` in the
+  Cortex-M, AArch64, Cortex-R, Renesas and MSP430 pins, and in the
+  CompCert jobs' (rv32-linux's; the five bare-metal Arm targets'; the
+  PowerPC job's), each where `time_test` was: those lists are sorted by
+  path, and `test/util/stopwatch_test.c` sorts as `time_test.c` did among
+  them. `util/stopwatch.h 21.10` in the misra pins, in their path order.
+  `size.py` and `embedded_compile_check.sh` leave out `util/stopwatch.h`
+  and its test, for the OS clock they need, as they left out
+  `util/time.h`'s. The comments that said why `-I util` is not used say
+  what was, and keep the lists as measured.
+- **The check**, `tools/header_names.py`: every `.h` under `core`,
+  `semantics`, `data`, `algo`, `util` and `integrations`; a name, in any
+  case, of the C library's, POSIX's or the common list's that its `KNOWN`
+  does not hold fails it, and so does an entry of `KNOWN` that no longer
+  clashes. `8 · Records` runs it, and runs on a change to those folders
+  too; the workflows' map and CONTRIBUTING say so, and CONTRIBUTING has
+  the rule.
+- **The documents**: the README, CONTRIBUTING, `architectures.md`,
+  `cert-cwe.md`, `code-size.md`, `decision-families.md`,
+  `implementation-defined.md`, `misra-campaign.md`, `traceability.md` and
+  the tools' READMEs name `util/stopwatch.h` and `stopwatch_test`; where a
+  sentence tells what was measured of `util/time.h` (dsPIC's VERIFY-107
+  and VERIFY-110), it keeps the name and gives the new one. In this
+  file, the Overview's list gains `util/time.h`, and MISRA-DEV-007, -011
+  and -026 name `util/stopwatch.h` and say until when it was
+  `util/time.h`.
+
+### Measured here
+
+- **Every translation unit, preprocessed in both trees**, the old
+  612d6e1's, the renamed files mapped to their new names, at VERIFY-140's
+  eight toolchains and three configurations. Without `-I util`, the
+  include path of every build CI makes: the same output for every unit
+  but two, `util/stopwatch.h` alone and its test, whose `__FILE__`
+  strings name the new path, and the test its new name too. With
+  `-I util`, as the comparison's own path has it: `util/stopwatch.h`, its
+  test and `lifetime_token_test.c` now read the C library's `<time.h>`,
+  for which `util/time.h` was read in its place, and GCC with the
+  project's warnings refuses `util/time.h` there ("storage size of 'ts'
+  isn't known", "implicit declaration of function 'clock_gettime'") and
+  compiles `util/stopwatch.h`: the shadowing the rename ends.
+- **The builds**: CMake at Debug with GCC and at Release with Clang, 61
+  tests each, all passed; `stopwatch_test` "224 passed, 0 failed".
+- **MISRA**, the misra job's command, cppcheck 2.13.0: the same 56
+  findings in each tree, the path aside, 21.10 at `util/stopwatch.h:41`;
+  `misra.py report`: "util/stopwatch.h 21.10: 1  MISRA-DEV-026" and "as
+  pinned: 57 real finding(s) in 32 file and rule pair(s)".
+- **The check** in the new tree: "header names: 114 headers under core,
+  semantics, data, algo, util, integrations; 3 known clash(es):
+  core/memory.h, semantics/error.h, algo/search/search.h; 0 problem(s)".
+  In the old tree, the tool copied in: "PROBLEM: util/time.h: the name of
+  the C library's <time.h>, and not in KNOWN", and it fails.
+- **The rest of `2`'s, `3`'s and `17`'s tools, in the new tree**:
+  `embedded_compile_check.sh`, "227 / 227 compiled" at each of its 18
+  targets and levels; `tier_check.sh`, "80 headers: 31 compile, 47
+  refused by Tier 1, 2 other", and "OK"; `size.py run`, #161's size and
+  build-cost notices, the times aside, "as pinned: 57 rows, 798 figures"
+  among them; `metrics.py run`, #161's three; `finite_math_check.py`,
+  #161's two; `tools/readme/examples.py`, `17` #12's; the coverage job's
+  MC/DC, GCC 14 with its flags, "MC/DC 2066 / 2232", `util/stopwatch.h`'s
+  row 2 of 2 as `util/time.h`'s was.
+- **`8`'s checks**, the fourteen: "0 problem(s)". `which_workflows.py`:
+  `1` to `6`, `8` and `17`; for `9`, `13`, `14` and `16`, none.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6, 8 and 17 run**, and no other. | another set | H |
+| T2 | **Everything holds, but a name**: every job of `1` to `6`, `8` and `17` green, and every notice as #126, #161, #185 and `17` #12 printed it, word for word, the times aside, and `embedded`'s report of them wholly, `time_test` read as `stopwatch_test`, at its place: in the not-built lists of the Cortex-M, AArch64, Cortex-R, Renesas and PowerPC jobs, and in the CompCert jobs' outcomes, rv32-linux's, the five bare-metal Arm targets' and ppc-eabi's. Misra's "real 57; canary 3; total 60" and "as pinned: 57 real finding(s) in 32 file and rule pair(s)" among them, and in its log "util/stopwatch.h 21.10: 1  MISRA-DEV-026". | another notice, a failure, or a list in another order | H: the output preprocessed here is the old one but for two units' strings, and each list is ordered by CMake's entries or by path, which the rename keeps |
+| T3 | **The check, in CI**: `8 · Records`'s new step passes, and its log says "header names: 114 headers under core, semantics, data, algo, util, integrations; 3 known clash(es): core/memory.h, semantics/error.h, algo/search/search.h; 0 problem(s)". | another line, or the step failing | H |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 to T3 scored, and the record closes, and with it item 20. The three
+known clashes stay listed until each is renamed, each a decision of its
+own (item 24 holds `error.h`'s, issue #11). Then the to-do list's next
+item, 23: CompCert under each named build configuration.
