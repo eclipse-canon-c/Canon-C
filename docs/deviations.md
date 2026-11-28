@@ -48935,3 +48935,85 @@ What it shows:
 - **The job's diagnosis did not know the assembler's word.** It searched
   for "error:" and found nothing; the artifact's logs held the answer.
   VERIFY-142 widens the search.
+
+---
+
+## VERIFY-142: Pre-registration — MSP430's Large Model: checked_test Pinned for Its Assembler, and the Assembler Probed
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-142 |
+| **Date**       | 2026-11-28 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | edd005b (VERIFY-141's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #125, `2` #160, `8` #184 and `17` #11, at edd005b; all green but `2`'s `msp430 (large)`, which failed on `checked_test`. |
+| **Scope**      | `tools/msp430/`: its pins (`checked_test` not built at the large model), `msp430.py` (an assembler probe; the error finder reads the assembler's "Error:"), its README; the `msp430` job's comment; the README's MSP430 paragraph and `docs/architectures.md`'s MSP430X row. No code of the library and no test changes. |
+| **Category**   | VERIFY-141's T5, as the author chose on 2026-11-28: the failure pinned with its reason, and the assembler probed. Item 20's last step, `util/time.h`'s rename, is VERIFY-143. |
+
+### What was decided
+
+VERIFY-141's run failed at MSP430's large model, where `checked_test` did
+not build at any build type. The job's build logs, which the author
+fetched, gave the reason: TI's assembler rejects `CMPA #-524288`, an
+instruction GCC emits to compare a 20-bit `ptrdiff_t` with its minimum,
+-0x80000 (`checked_div_isize`, `checked_mod_isize`, and
+`checked_mul_isize`'s fallback compare with `CANON_ISIZE_MIN`). It is
+binutils' bound: the immediates of ADDA, CMPA and SUBA are checked
+against -0x7ffff, not -0x80000, from 2.32 to 2.44 at least; 2.45 fixed
+it. The author chose, of three ways, to pin the test as not built at the
+large model, with that reason, and to have the job's probe assemble the
+instruction, so that CI measures the assembler itself; not to rewrite
+`checked.h`'s comparisons, which GCC can fold back and users' code would
+still meet. The author also chose that a report to TI be drafted, for the
+upstream reports (item 9c of the to-do list).
+
+### What changes
+
+- **The pins**: `checked_test` not built at the large model, at every
+  build type, with the reason.
+- **`msp430.py`**: after the probe, an assembler probe assembles, through
+  the model's GCC, `CMPA #-524288, R12` and, as a control,
+  `CMPA #-524287, R12`, and prints each as "assembles" or "rejected" with
+  the assembler's message, in a notice. The error finder, which looked
+  for "error:", reads the assembler's "Error: " too, its temporary
+  file's name and line put as "assembler:".
+- **The documents**: the tool's README (the probe; what Tier 1 refuses
+  since VERIFY-141), the job's comment, the README's MSP430 paragraph
+  (`checked.h`'s test at the large model), and `docs/architectures.md`'s
+  MSP430X row.
+
+### Measured here
+
+- **The assembler**: Ubuntu's binutils-msp430 2.40.50 (installed for
+  VERIFY-141's close), at `-mcpu=msp430x`: "Error: expected value of
+  first argument of cmpa to fit into 20-bits" for `CMPA #-524288, R12`,
+  and for `ADDA` and `SUBA` with it; `CMPA #-524287`, `CMPA #1048575`,
+  `CMPA #524287`, `MOVA #-524288` and `CMP.W #-32768` assemble. The
+  bound, `n < - (0x7ffff)`, in `gas/config/tc-msp430.c` of every release
+  branch from 2.32 to 2.44, and `n < -0x80000` from 2.45 (a public
+  mirror's copies, read).
+- **The new probe**, run here with that assembler in GCC's place, at
+  both models: "msp430 assembler: CMPA #-524288, R12: rejected, "expected
+  value of first argument of cmpa to fit into 20-bits"; CMPA #-524287,
+  R12: assembles".
+- **The error finder** on VERIFY-141's Debug build log, the artifact's:
+  "assembler: Error: expected value of first argument of cmpa to fit into
+  20-bits", once, where it found nothing.
+- **`msp430.py check`**: "43 pins, 61 tests in CMakeLists.txt; 0
+  problem(s)". `which_workflows.py`: `1` to `6`, `8` and `17`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6, 8 and 17 run**, and no other. | another set | H |
+| T2 | **The rest holds**: every job of `1`, `3`, `4`, `5`, `6`, `8` and `17`, and of `2` but its two `msp430` jobs, green, and every notice as #125, #160, #184 and `17` #11 printed it, word for word, the times aside, and `embedded`'s report of them wholly. | another notice, or a failure | H: no code, test or pin that these jobs read changes |
+| T3 | **The small model**: its notices as #160's, and one more, "msp430 assembler: CMPA #-524288, R12: rejected, "expected value of first argument of cmpa to fit into 20-bits"; CMPA #-524287, R12: assembles"; the job green. | another notice, or the job failing | H: the message is the one TI's assembler gave in #160 |
+| T4 | **The large model**: the same assembler notice; at each build type "61 tests, 19 passed, 0 failed, 42 not built; as pinned", `checked_test`'s reason in the log "assembler: Error: expected value of first argument of cmpa to fit into 20-bits"; the probe, file probe and memory probe as #160's; the job green. | another notice, or the job failing | H: #160's legs, the pin added |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 to T4 scored, and the record closes. Then VERIFY-143: `util/time.h`
+renamed `util/stopwatch.h`, and the check of the headers' names, with its
+list of known clashes.
