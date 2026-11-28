@@ -48945,6 +48945,7 @@ What it shows:
 | **ID**         | VERIFY-142 |
 | **Date**       | 2026-11-28 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-28 — Scored: T1 to T4 MATCH. CLOSED: four of four ("Scored", below). Every job green, 144 of 144. TI's assembler, probed, rejects `CMPA #-524288` and assembles `CMPA #-524287` at both models; `checked_test` is pinned at the large model with that reason, which the job's log now names. The Status above is the record as committed. |
 | **Baseline**   | edd005b (VERIFY-141's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #125, `2` #160, `8` #184 and `17` #11, at edd005b; all green but `2`'s `msp430 (large)`, which failed on `checked_test`. |
 | **Scope**      | `tools/msp430/`: its pins (`checked_test` not built at the large model), `msp430.py` (an assembler probe; the error finder reads the assembler's "Error:"), its README; the `msp430` job's comment; the README's MSP430 paragraph and `docs/architectures.md`'s MSP430X row. No code of the library and no test changes. |
 | **Category**   | VERIFY-141's T5, as the author chose on 2026-11-28: the failure pinned with its reason, and the assembler probed. Item 20's last step, `util/time.h`'s rename, is VERIFY-143. |
@@ -49017,3 +49018,36 @@ upstream reports (item 9c of the to-do list).
 T1 to T4 scored, and the record closes. Then VERIFY-143: `util/time.h`
 renamed `util/stopwatch.h`, and the check of the headers' names, with its
 list of known clashes.
+
+### Scored (2026-11-28)
+
+The push of 57592ed, f0db7ff and 26e2000 started eight workflows, `1`
+to `6`, `8` and `17`, each green at its first attempt: `8` #185 and
+`17` #12 in under a minute, `3` #126 in 6, `2` #161 in 10, `6` #126 the
+last, in 85. Of their 144 jobs, all ran, and all are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6, 8 and 17 ran, and no other. |
+| T2 | **MATCH.** Every job of `1`, `3` to `6`, `8` and `17`, and of `2` but its two `msp430` jobs, green, and every notice as #125, #160, #184 and `17` #11 printed it, word for word, the times aside, and `embedded`'s report of them wholly. |
+| T3 | **MATCH.** The small model's notices as #160's, and "msp430 assembler: CMPA #-524288, R12: rejected, "expected value of first argument of cmpa to fit into 20-bits"; CMPA #-524287, R12: assembles", word for word; the job green. |
+| T4 | **MATCH.** The large model's: the same assembler notice; at each build type "61 tests, 19 passed, 0 failed, 42 not built; as pinned"; in the log, for `checked_test`, "assembler: Error: expected value of first argument of cmpa to fit into 20-bits"; the probe, file probe and memory probe as #160's; the job green. |
+
+Four of four. Not predicted, and as they fell: the MSP430 legs in 2.0
+to 2.4 minutes each, where #160's took 1.6 to 1.9.
+
+**Closed.** CI measures TI's assembler itself now: it rejects the most
+negative 20-bit immediate of CMPA, which binutils' bound excluded until
+2.45, and `checked_test`'s failure at the large model is pinned with
+that reason, the job's log naming it. The close changes nothing but
+this record.
+
+What it shows:
+
+- **A pin with its reason measured beside it.** The pin says why
+  `checked_test` does not build; the probe shows, in every run, that the
+  reason still holds. If TI's toolchain takes binutils 2.45's bound, the
+  probe will say "assembles", and the pin will fail as a difference: the
+  test will build.
+- **The search for an error is part of the measure.** One word, "Error:",
+  made VERIFY-141's log say nothing of the cause; the job reads it now.
