@@ -49840,6 +49840,7 @@ What it shows:
 | **ID**         | VERIFY-148 |
 | **Date**       | 2026-11-29 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-29 — Scored: T1, T3 and T4 MATCH, T2 MISS. CLOSED: three of four ("Scored", below). 143 jobs, 142 green; `compcert (aarch64-macos)` failed its pin: under CompCert 3.18, 19 of its 60 tests stop with a bus error (status 138). That is CompCert 3.18's own bug, AArch64's new function prelude storing through a stack pointer 8 mod 16 when the frame's outgoing-argument area is 8 mod 16, as Apple's ABI makes it for a variadic call with one argument on the stack: CompCert's issue #614, fixed on master on 2026-11-24 (494c597, #617), after the release. `x86_64-macos` holds its pin under 3.18. The Status above is the record as committed. |
 | **Baseline**   | 53eafc4 (VERIFY-147's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #131, `2` #166 and `8` #190, at 53eafc4, all green. |
 | **Scope**      | `analysis.yml`'s `compcert-macos`, both legs, `aarch64-macos` on `macos-latest` and `x86_64-macos` on `macos-15-intel`: CompCert 3.18 for 3.17, as VERIFY-147 moved the Linux jobs. The opam switch of its prerequisites, its cache key and `coq-compcert.3.18 --deps-only`; the archive and its SHA-256, opam's; the build cache's key; `ARCHIVE` written by the build and checked by the test step, where `ccomp -version` was; the job's comment. `verification.md`'s and `architectures.md`'s rows for it, and `status.md`. No code of the library and no test changes. |
 | **Category**   | Item 22 of the to-do list, its second step, as the author chose on 2026-11-29: after the five Linux jobs, macOS, then Cygwin, then FreeBSD, a record each. |
@@ -49900,3 +49901,63 @@ Rocq opam chooses (for 3.17 here it chose Coq 8.16.1, VERIFY-123).
 
 T1 to T4 scored, and the record closes. Then `compcert-cygwin`, then
 `compcert-bsd`, each its own record.
+
+### Scored (2026-11-29)
+
+The push of b917089, 46a04fd and 74c9edf started seven workflows, `1` to
+`6` and `8`, each green at its first attempt: `8` #191 in under a
+minute, `2` #167 in 8, `3` #132 in 26, `6` #132 the last, in 89. Of
+their 143 jobs, all ran; 142 are green, and `compcert (aarch64-macos)`
+failed, `continue-on-error` keeping `3` green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6 and 8 ran, and no other. |
+| T2 | **MISS.** Every other job green, and every other notice as #131, #166 and #190 printed it, word for word, the times aside, and `embedded`'s report of them wholly, `x86_64-macos`'s among them, "60 / 61 compiled, 60 ran; not compiled: lifetime_token_test; as pinned", and both diagnosis notices. But `aarch64-macos`: "60 / 61 compiled, 41 ran; not compiled: lifetime_token_test; did not run: reverse_test sort_test memory_test lifetime_test region_test array_test smallvec_test deque_test hashmap_multi_test hashmap_test priority_queue_test stringbuf_test vec_test const_correctness_test impl_defined_test option_test file_test intern_test log_test; not the pin", each of the 19 "Bus error: 10", status 138, before it printed a line; the job failed. |
+| T3 | **MATCH.** At each leg, Homebrew's opam installed the prerequisites, Rocq 9.2.0 with them, in 12 and 16 minutes, and the leg built 3.18 from the archive, "OK", in 4 and 6. |
+| T4 | **MATCH.** Each test step printed "The CompCert C verified compiler, version 3.17", and its check of `ARCHIVE` passed; `aarch64-macos`'s failed after it, at its pin. |
+
+Three of four. The two legs' caches were saved by the green leg alone:
+`aarch64-macos`'s are not, its job having failed.
+
+**Why T2 missed.** CompCert 3.18 changed AArch64's function prelude
+("AArch64: shorten function preludes by using pre-indexed store-pair
+instructions", #583; `aarch64/Asmexpand.ml`). It lowers the stack
+pointer in two steps, first by the frame's size less the offset of its
+back link, then by that offset, and stores the back link and the return
+address between the two, through the stack pointer. The back link's
+offset is the outgoing-argument area, aligned to 8 by
+`aarch64/Stacklayout.v`: where that area is 8 mod 16, the store goes
+through a stack pointer 8 mod 16, and AArch64 faults on it, which macOS
+gives as SIGBUS. Under Apple's ABI every variadic argument is passed on
+the stack, so a function whose largest variadic call passes one, a
+`printf` with one value, has that area at 8. CompCert's issue #614;
+Xavier Leroy fixed it on master on 2026-11-24 (494c597, "AArch64: make
+sure SP is 16-aligned at all times during Pallocframe", #617), aligning
+the area to 16, three months after 3.18 and with no release since. 3.17's
+prelude lowered the stack pointer by the whole frame before any store.
+The record had read 3.18's Changelog and its front end, not this.
+`aarch64-linux` (VERIFY-147) passes under QEMU: AAPCS64 passes variadic
+arguments in registers, so such an area needs a call with more than
+eight arguments of a kind on the stack; whether the library has one, and
+whether QEMU's user mode checks the stack pointer's alignment, is not
+measured.
+
+**Closed.** `compcert-macos` builds CompCert 3.18 at both legs. At
+`x86_64-macos` the pin holds; at `aarch64-macos` it does not, and the
+reason is CompCert 3.18's, already fixed upstream but in no release.
+What the leg should build until a release has the fix is the author's
+decision, a record of its own. The close changes nothing but this
+record.
+
+What it shows:
+
+- **A verified compiler's guarantee stops where its model of the machine
+  stops.** CompCert's proof says the program's behaviour is kept; its
+  model of AArch64 has no rule that a store through an unaligned stack
+  pointer faults, so a prelude can be proved and still crash. The
+  hardware, not the proof, found it.
+- **An emulator can keep a fault from showing.** Where a test runs under
+  QEMU and not on the processor, a check the processor makes may not be
+  made; which of the CI's emulated targets that hides anything from is a
+  question for a probe.
