@@ -2169,8 +2169,12 @@ jobs:
               # A test may have a second source, X_defs.c beside X_test.c,
               # linked in as CMake does (separate_compilation_test, VERIFY-049).
               extra=(); d="${t%_test.c}_defs.c"; [ -f "$d" ] && extra=("$d")
+              # Preprocessed, its line markers dropped as it is written
+              # (VERIFY-145: a grep reading a file into cmp -s, which stops
+              # at the first difference, wrote on into a closed pipe).
               for s in "$t" "${extra[@]}"; do
-                ccomp "${flags[@]}" -E "$s" > "$out/$(basename "$s" .c).i" 2> /dev/null || true
+                ccomp "${flags[@]}" -E "$s" 2> /dev/null \
+                  | grep -v -E '^# [0-9]+ "' > "$out/$(basename "$s" .c).i" || true
               done
               if ccomp "${flags[@]}" -o "$out/$n" "$t" "${extra[@]}" \
                    > "$out/$n.log" 2>&1; then
@@ -2228,6 +2232,7 @@ jobs:
 
           # otherwise CONFIG: the tests whose sources ccomp preprocessed,
           # line markers aside, otherwise than with no flag; "none" if none.
+          # The markers were dropped as the sources were written.
           otherwise() {
             local list=() t n s b same
             while IFS= read -r t; do
@@ -2235,8 +2240,7 @@ jobs:
               for s in "$t" "${t%_test.c}_defs.c"; do
                 [ -f "$s" ] || continue
                 b=$(basename "$s" .c)
-                cmp -s <(grep -v -E '^# [0-9]+ "' "ccomp-out/$1/$b.i") \
-                       <(grep -v -E '^# [0-9]+ "' "ccomp-out/default/$b.i") || same=0
+                cmp -s "ccomp-out/$1/$b.i" "ccomp-out/default/$b.i" || same=0
               done
               [ "$same" = 1 ] || list+=("$n")
             done < <(find test -name '*_test.c' | sort)
@@ -3978,7 +3982,13 @@ jobs:
   #   workflow's result. A last step compiles every test as the test step
   #   does, but without the header, and says how many compiled and where
   #   each log's first error is, in CompCert's forms or the preprocessor's;
-  #   it fails nothing (the author's choice of 2026-11-27).
+  #   it fails nothing (the author's choice of 2026-11-27). At x86_64-bsd,
+  #   one more, since VERIFY-145: the test step's build and run under the
+  #   configurations GitHub issue #9 names, none of the three flags,
+  #   CANON_NO_GNU_EXTENSIONS alone and the two FORCE_FALLBACK flags alone,
+  #   with ccomp's preprocessing under each compared, as compcert's at
+  #   x86_64-linux (VERIFY-144); measured, it fails nothing either (the
+  #   author's choices of 2026-11-29).
   # -------------------------------------------------------------------------
   compcert-bsd:
     name: compcert (${{ matrix.target }})
@@ -4426,6 +4436,145 @@ jobs:
           fi
           echo "::notice title=compcert $TARGET without the header::$compiled / $total compiled; first errors: $where"
 
+      - name: Compile and run the test suite under the other configurations
+        # VERIFY-145, the author's choices of 2026-11-29: at x86_64-bsd,
+        # the configurations GitHub issue #9 names, beside the test step's,
+        # which sets the three flags: none of them, CANON_NO_GNU_EXTENSIONS
+        # alone, and the two FORCE_FALLBACK flags alone. Each test built
+        # and run as the test step builds and runs it, the header given
+        # first; and each test's sources preprocessed by ccomp under each,
+        # and under the three flags, and compared with their preprocessing
+        # with no flag, as compcert compares them at x86_64-linux
+        # (VERIFY-144). Here the flags change the code: configure has
+        # FreeBSD's Clang preprocess with -U__GNUC__ alone, __clang__ stays
+        # defined, and checked.h and bits.h then call builtins. Measured,
+        # not pinned: the step fails nothing.
+        if: matrix.target == 'x86_64-bsd' && always() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
+        continue-on-error: true
+        run: |
+          set +e
+          vm=freebsd-vm/vm
+          ccomp="\$HOME/cc/compcert/bin/ccomp"
+          # The test step's options but its three flags, and the header.
+          INCLUDES=(
+            -iquote core/primitives -I core -I semantics -I .
+            -I integrations/autosar -I test/integrations/autosar/stubs
+            -include "\$HOME/canon/ccomp-out/canon_bsd.h"
+          )
+          # In FreeBSD: pp.sh CONFIGURATION OPTION..., each test's sources
+          # preprocessed by ccomp, their line markers dropped as they are
+          # written; and otherwise.sh CONFIGURATION, the tests whose sources
+          # are not, so written, those with no flag ("none" if none).
+          "$vm" 'cat > canon/ccomp-out/pp.sh' <<'PP'
+          cfg=$1; shift
+          mkdir -p "ccomp-out/pp/$cfg"
+          for s in $(find test -name '*_test.c' -o -name '*_defs.c' | sort); do
+            b=$(basename "$s" .c)
+            "$HOME/cc/compcert/bin/ccomp" "$@" -E "$s" 2> /dev/null \
+              | grep -v -E '^# [0-9]+ "' > "ccomp-out/pp/$cfg/$b.i"
+          done
+          PP
+          "$vm" 'cat > canon/ccomp-out/otherwise.sh' <<'OTHERWISE'
+          list=""
+          for t in $(find test -name '*_test.c' | sort); do
+            n=$(basename "$t" .c); same=1
+            for s in "$t" "${t%_test.c}_defs.c"; do
+              [ -f "$s" ] || continue
+              b=$(basename "$s" .c)
+              cmp -s "ccomp-out/pp/$1/$b.i" "ccomp-out/pp/default/$b.i" || same=0
+            done
+            [ "$same" = 1 ] || list="$list $n"
+          done
+          if [ -n "$list" ]; then echo "${list# }"; else echo none; fi
+          OTHERWISE
+          # As in the test step: the names first, no input for the helper.
+          mapfile -t tests < <(find test -name '*_test.c' | sort)
+          # build CONFIGURATION TITLE FLAG...: every test built and run as
+          # the test step does it, its sources preprocessed, and the notice:
+          # what compiled and ran, and of the logs of the tests not
+          # compiled, each builtin CompCert does not know that they name
+          # ("use of unknown builtin", cparser/Elab.ml), with how many name
+          # it, and how many name none.
+          build() {
+            local cfg=$1 title=$2; shift 2
+            local flags=(-fall "$@" "${INCLUDES[@]}")
+            "$vm" "cd canon && sh ccomp-out/pp.sh $cfg ${flags[*]}" < /dev/null
+            [ "$cfg" = all ] && return 0
+            mkdir -p "ccomp-out/$cfg"
+            "$vm" "mkdir -p canon/ccomp-out/$cfg" < /dev/null
+            local total=0 compiled=0 ran=0 failed_compile=() failed_run=() status=()
+            local t n extra d libs rc
+            for t in "${tests[@]}"; do
+              total=$((total + 1))
+              n=$(basename "$t" .c)
+              extra=""; d="${t%_test.c}_defs.c"; [ -f "$d" ] && extra=" $d"
+              libs=""
+              if grep -qE '^[[:space:]]*#[[:space:]]*include[[:space:]]*<pthread\.h>' "$t"; then
+                libs=" -lpthread"
+              fi
+              if "$vm" "cd canon && $ccomp ${flags[*]} -o ccomp-out/$cfg/$n $t$extra$libs" \
+                   < /dev/null > "ccomp-out/$cfg/$n.log" 2>&1; then
+                compiled=$((compiled + 1))
+                rc=0
+                "$vm" "cd canon && timeout 600 ./ccomp-out/$cfg/$n" < /dev/null \
+                  > "ccomp-out/$cfg/$n.run.log" 2>&1 || rc=$?
+                if [ "$rc" -eq 0 ]; then
+                  ran=$((ran + 1))
+                else
+                  failed_run+=("$n"); status+=("$rc")
+                fi
+              else
+                failed_compile+=("$n")
+              fi
+            done
+            local line="$compiled / $total compiled, $ran ran"
+            [ ${#failed_compile[@]} -gt 0 ] && line="$line; not compiled: ${failed_compile[*]}"
+            [ ${#failed_run[@]} -gt 0 ] && line="$line; did not run: ${failed_run[*]}"
+            local named=() none=0 found b
+            for n in "${failed_compile[@]}"; do
+              found=$(grep -oE "use of unknown builtin '[^']+'" "ccomp-out/$cfg/$n.log" \
+                | sed -E "s/^use of unknown builtin '([^']+)'$/\1/" | sort -u)
+              if [ -n "$found" ]; then
+                while IFS= read -r b; do named+=("$b"); done <<< "$found"
+              else
+                none=$((none + 1))
+              fi
+            done
+            if [ ${#named[@]} -gt 0 ]; then
+              line="$line; unknown builtins: $(printf '%s\n' "${named[@]}" | sort | uniq -c \
+                | awk '{ printf "%s%s in %s", (NR > 1 ? ", " : ""), $2, $1 }')"
+            fi
+            [ "$none" -gt 0 ] && line="$line; naming no unknown builtin: $none"
+            echo "CompCert at $TARGET, $cfg (INFORMATIONAL): $line"
+            echo "::notice title=$title::$line"   # VERIFY-145
+            # Of each log, the lines that name an error, or its first 15 if
+            # none does, as in the test step.
+            local errs k=0
+            for n in "${failed_compile[@]}"; do
+              echo "--- $cfg, $n: not compiled ---"
+              errs=$(grep -m 12 -E 'error|undefined' "ccomp-out/$cfg/$n.log" || true)
+              [ -n "$errs" ] || errs=$(head -15 "ccomp-out/$cfg/$n.log")
+              printf '%s\n' "$errs" | sed 's/^/    /'
+            done
+            for n in "${failed_run[@]}"; do
+              echo "--- $cfg, $n: did not run, status ${status[$k]} ---"
+              tail -15 "ccomp-out/$cfg/$n.run.log" | sed 's/^/    /'
+              k=$((k + 1))
+            done
+          }
+          build all "" \
+            -DCANON_NO_GNU_EXTENSIONS \
+            -DCANON_CHECKED_FORCE_FALLBACK \
+            -DCANON_BITS_FORCE_FALLBACK
+          build default "compcert $TARGET (no flag)"
+          build no-gnu "compcert $TARGET (CANON_NO_GNU_EXTENSIONS)" \
+            -DCANON_NO_GNU_EXTENSIONS
+          build fallback "compcert $TARGET (FORCE_FALLBACK)" \
+            -DCANON_CHECKED_FORCE_FALLBACK \
+            -DCANON_BITS_FORCE_FALLBACK
+          otherwise() { "$vm" "cd canon && sh ccomp-out/otherwise.sh $1" < /dev/null; }
+          echo "::notice title=compcert $TARGET preprocessing::tests ccomp preprocesses otherwise than with no flag: with CANON_NO_GNU_EXTENSIONS, $(otherwise no-gnu); with the two FORCE_FALLBACK flags, $(otherwise fallback); with all three, $(otherwise all)"   # VERIFY-145
+
       - name: Upload the ccomp logs
         if: always()
         uses: actions/upload-artifact@v6
@@ -4434,6 +4583,9 @@ jobs:
           path: |
             ccomp-out/*.log
             ccomp-out/plain/*.log
+            ccomp-out/default/*.log
+            ccomp-out/no-gnu/*.log
+            ccomp-out/fallback/*.log
           retention-days: 90
           if-no-files-found: ignore
 

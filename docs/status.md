@@ -68,7 +68,9 @@ Every CompCert job builds the tests with the same three flags,
 `CANON_NO_GNU_EXTENSIONS`, `CANON_CHECKED_FORCE_FALLBACK` and
 `CANON_BITS_FORCE_FALLBACK`. At x86-64 Linux, `compcert` also builds them
 with none of the three, with the first alone and with the other two alone,
-since VERIFY-144: the configurations GitHub issue #9 names.
+since VERIFY-144: the configurations GitHub issue #9 names. At FreeBSD
+(`x86_64-bsd`), `compcert-bsd` does the same since VERIFY-145: there the
+flags change the code, FreeBSD's preprocessor being Clang.
 
 In the GCC jobs on bare metal, each test runs at four levels of
 optimization (`-O0`, `-O2`, `-O3`, `-Os`). Each pinned exception, and
