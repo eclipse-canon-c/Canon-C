@@ -49971,6 +49971,7 @@ What it shows:
 | **ID**         | VERIFY-149 |
 | **Date**       | 2026-11-29 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-29 — Scored: T1 to T3 MATCH, T4 MISS. CLOSED: three of four ("Scored", below). Every job green, 143 of 143. At `aarch64-macos`, 41 of 61 as pinned, and the check names 19 functions storing through a stack pointer not 16-aligned, each the `main` of one of the 19 tests that stop, and no other test's; 43 functions that leave it unaligned between two instructions, in 38 tests, run. At `aarch64-linux`, one function stores so, `diag_test`'s `main`, and `diag_test` runs under QEMU: QEMU's user mode does not make the check the processor makes. The Status above is the record as committed. |
 | **Baseline**   | 74c9edf (VERIFY-148's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #132, `2` #167 and `8` #191, at 74c9edf, all green, but `compcert (aarch64-macos)`, failed, as VERIFY-148's close says. |
 | **Scope**      | `analysis.yml`'s `compcert-macos`: `aarch64-macos`'s pin, VERIFY-148's run's outcome, with the reason beside it. A new local action, `.github/actions/compcert-prelude` (`action.yml`, `prelude.py`), and two steps at `aarch64-macos` and at `compcert-targets`'s `aarch64-linux`: each test compiled to assembly by ccomp with the test step's flags, then the action, which reports each function whose prelude stores through a stack pointer not 16-aligned; both fail nothing. The two jobs' log uploads take the assembly too. `status.md`, `verification.md`'s and `architectures.md`'s macOS rows, the workflows' map. No code of the library and no test changes. |
 | **Category**   | Item 22 of the to-do list, between its second and third steps: VERIFY-148's finding, as the author chose on 2026-11-29. |
@@ -50073,3 +50074,53 @@ T1 to T4 scored, and the record closes. Then `compcert-cygwin`, then
 `compcert-bsd`, each its own record. When a CompCert release has #617,
 the record that moves the jobs to it gives `aarch64-macos` 60 back, and
 the prelude check says whether it stays needed.
+
+### Scored (2026-11-29)
+
+The push of e8e9d49, 61e9533 and 1e7c821 started seven workflows, `1` to
+`6` and `8`, each green at its first attempt: `8` #192 in under a
+minute, `2` #168 in 10, `3` #133 in 20, `6` #133 the last, in 80. Of
+their 143 jobs, all ran, and all are green, `compcert (aarch64-macos)`
+among them, its caches saved this time.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6 and 8 ran, and no other. |
+| T2 | **MATCH.** Every job green, and every notice as #132, #167 and #191 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but `aarch64-macos`'s "60 / 61 compiled, 41 ran; not compiled: lifetime_token_test; did not run: [the 19]; as pinned" and the two new prelude notices. GitHub's own line at `aarch64-macos`, "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times", is in both runs. |
+| T3 | **MATCH.** "19 of 382 functions store through a stack pointer not 16-aligned, in 19 test(s)": the `main` of each of the 19 that stop, and of no other; "43 leave it unaligned between two instructions, in 38 test(s)"; no prelude unread. Each `main` lowers the stack pointer by 8 mod 16 before its store, `array_test`'s by 680, `const_correctness_test`'s by 920, `deque_test`'s by 648. |
+| T4 | **MISS.** "1 of 385 functions store through a stack pointer not 16-aligned, in 1 test(s): diag_test (main); 0 leave it unaligned between two instructions, in 0 test(s)", its `main` lowering the stack pointer by 5816 before its store; and `diag_test` ran, "61 / 61 compiled, 61 ran; as pinned". |
+
+Three of four. Not predicted, and as they fell: `aarch64-macos` took 20
+min, its prerequisites and CompCert built cold again, its caches lost to
+VERIFY-148's failure.
+
+**What T3 and T4 say together.** At Apple silicon the functions the check
+names as storing through an unaligned stack pointer are exactly the
+crashes, test for test, and the 43 that leave it unaligned only between
+two instructions do not crash: the processor checks the store's base, as
+VERIFY-149 read the Arm architecture. So `diag_test`'s `main` at
+`aarch64-linux`, which the check names too, would stop on an AArch64
+processor that checks the stack pointer's alignment, as Linux has it
+checked; under QEMU's user mode it runs. T4 missed on the library: an
+outgoing-argument area 8 mod 16 under AAPCS64, a call from `diag_test`'s
+`main` with a stack slot of its own, which VERIFY-149 had not searched
+for.
+
+**Closed.** `aarch64-macos` is held to 41 of 61 under CompCert 3.18, the
+19 named, and the prelude check, at both AArch64 legs, names the functions
+whose prelude stores through an unaligned stack pointer: 19 at macOS, the
+19 that stop; one at Linux, `diag_test`'s `main`, which QEMU runs. What
+`aarch64-linux`'s evidence should rest on, now that QEMU is known to skip
+this check, is the author's decision, a record of its own. The close
+changes nothing but this record.
+
+What it shows:
+
+- **The check and the crashes agree, test for test.** Read from the
+  assembly, without running it, the check named the 19 tests the
+  processor stopped, and no other: a fault predicted from code, then
+  seen.
+- **QEMU's user mode is not the processor.** It ran a store through an
+  unaligned stack pointer that Apple's processor faults on, so a test
+  green under QEMU is green under QEMU's checks. Where else that holds,
+  for the other emulated targets, is a question for a probe.
