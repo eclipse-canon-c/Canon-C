@@ -49213,3 +49213,128 @@ What it shows:
   `<time.h>` only under `-I util`, which no build CI makes uses, so no job
   could see it. The check now fails on a new header of such a name, and on
   a listed clash that is gone, so the list only shrinks.
+
+---
+
+## VERIFY-144: Pre-registration — CompCert at x86-64 under Each Configuration Issue #9 Names, Its Preprocessing Compared
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-144 |
+| **Date**       | 2026-11-29 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 93c0dce (VERIFY-143's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #127, `2` #162, `8` #186 and `17` #13, at 93c0dce, all green. |
+| **Scope**      | `analysis.yml`'s `compcert` job: its test step builds and runs the suite under four configurations, the three flags together as before, then none of them, `CANON_NO_GNU_EXTENSIONS` alone and the two `FORCE_FALLBACK` flags alone, a notice for each; ccomp preprocesses each test under each, and one more notice names the tests whose preprocessed code is not the one without flags; its log upload takes each configuration's folder; its comment on the `FORCE_FALLBACK` flags corrected, and its header. The README's sentence on the fallbacks, `verification.md`'s table of builds and its sentence on the verified tools, `architectures.md`'s x86-64 row, `status.md`, the workflows' map. No code of the library and no test changes. |
+| **Category**   | Item 23 of the to-do list, its first step, as the author chose on 2026-11-29: the configurations GitHub issue #9 names, at x86_64-linux, in one job. Its second step, x86_64-bsd's default configuration, is a record of its own. |
+
+### What was decided
+
+Item 23 comes from issue #9, "CompCert CI evaluation stream: portability
+evidence under a formally verified compiler", and its one work item still
+open: "Decide the target matrix: which CompCert backends to exercise (e.g.
+x86-64, ARM, RISC-V, PowerPC) and which Canon-C build configurations
+(default; `CANON_NO_GNU_EXTENSIONS`; `CANON_CHECKED_FORCE_FALLBACK` /
+`CANON_BITS_FORCE_FALLBACK`)", its deliverable a "CI job (optional,
+labeled) green across the chosen target matrix". The backends are item
+9b's, run by VERIFY-114 to VERIFY-139. Every CompCert job builds the tests
+with the three flags together, a configuration the work item does not
+name, and no job has built them under any it names.
+
+The author chose, on 2026-11-29: the `compcert` job at x86_64-linux builds
+and runs the suite under each configuration the work item names, after
+its build with the three flags, in one job, so that the job compares what
+ccomp preprocesses under each; and, as a record of its own, x86_64-bsd's
+default configuration next, since FreeBSD's preprocessor is Clang, under
+which the flags change the code (below). The other targets keep the three
+flags.
+
+### What changes
+
+- **The step.** A function, `build`, runs one configuration: each test,
+  with its `_defs.c` where it has one, built by ccomp with `-fall`, the
+  configuration's flags and the include set as before, and run; each of
+  its sources preprocessed by ccomp (`-E`). The build with the three flags
+  runs first, its command line as before but for its output's folder, its
+  notice "compcert: N / 61 compiled, M ran" as before; then no flag
+  ("compcert (no flag)"), `CANON_NO_GNU_EXTENSIONS` alone ("compcert
+  (CANON_NO_GNU_EXTENSIONS)"), and the two `FORCE_FALLBACK` flags alone
+  ("compcert (FORCE_FALLBACK)"), each with its notice. Then one notice,
+  "compcert preprocessing", names for each of the three configurations
+  with a flag the tests whose preprocessed sources, line markers aside,
+  are not those without flags: what a flag changes, CompCert compiles. A
+  failure under any configuration fails the job, which `continue-on-error`
+  keeps from the workflow's result, as before. The logs uploaded are each
+  configuration's.
+- **The comment.** It said that ccomp's preprocessing keeps `__GNUC__`
+  defined, so that without the flags `checked.h` and `bits.h` would take
+  builtins ccomp does not have. CompCert 3.17's `configure` gives its
+  preprocessor `-U__GNUC__` at every target but Wind River Diab's, and
+  `-U__clang__` too at macOS; `checked.h` and `bits.h` take builtins only
+  under `__GNUC__` or `__clang__`. The comment now says so, and why the
+  flags stay: they make the choice explicit, whatever the preprocessor,
+  and at FreeBSD, whose preprocessor is Clang, `__clang__` stays defined.
+- **The documents.** `verification.md`'s table of builds names the four
+  configurations, and its sentence on the verified tools "the
+  configurations it builds"; `architectures.md`'s x86-64 row and
+  `status.md` name them; the README's sentence on the fallbacks says that
+  `compcert` builds without the flags too; the workflows' map, that the
+  job prints a notice for each configuration and one for their
+  preprocessing; the job's header, that it builds under four.
+
+### Measured here
+
+- **ccomp's preprocessing, emulated.** GCC 13.3, the runner's, given what
+  CompCert 3.17's sources give it at x86_64-linux: `configure`'s `-m64
+  -U__GNUC__ -U__SIZEOF_INT128__ -E`; `driver/Frontend.ml`'s `-std=c99`,
+  its predefined macros (`__COMPCERT__` and the rest), `wchar_t`'s macro
+  (`int`) and CompCert's own include directory (`runtime/include`); then
+  the job's options. Every test and `_defs.c`, 63 sources, under each of
+  the four configurations. Line markers aside, the two `FORCE_FALLBACK`
+  flags change no source, with `CANON_NO_GNU_EXTENSIONS` or without it;
+  `CANON_NO_GNU_EXTENSIONS` changes one, `test/semantics/diag_test.c`.
+  Without the flag it gains 384 lines: its four tests of `DIAG_PUSH_FMT`,
+  which `diag.h` defines only without `CANON_NO_GNU_EXTENSIONS`, for its
+  `, ##__VA_ARGS__`, and glibc's `<wchar.h>`, which one of them includes.
+  After preprocessing they are plain C: no statement expression, `typeof`,
+  attribute, `asm` or builtin; the comma that `##` removes, GCC's
+  preprocessor removed. `<wchar.h>` is compiled by ccomp today, in
+  `stringbuf_test`.
+- **The step, with a stand-in for ccomp**: `-E` as above, the build by
+  GCC with the same `-D`, `-I` and `-iquote` options, run in a copy of the
+  tree: the four notices, each "61 / 61 compiled, 61 ran", and "tests
+  ccomp preprocesses otherwise than with no flag: with
+  CANON_NO_GNU_EXTENSIONS, diag_test; with the two FORCE_FALLBACK flags,
+  none; with all three, diag_test"; the step's exit 0. With a stand-in
+  refusing `diag_test` without `CANON_NO_GNU_EXTENSIONS`: "60 / 61
+  compiled, 60 ran" at no flag and at the two `FORCE_FALLBACK` flags,
+  `diag_test` listed with the refusal, the other two configurations' as
+  before, the same preprocessing notice, and the step's exit 1. ShellCheck
+  at "warning": the old step's one finding, SC2046 at its `eval` line,
+  and no other.
+- **The rest.** `which_workflows.py`: `1` to `6`, `8` and `17`; for `9`,
+  `13`, `14` and `16`, none. `8`'s fifteen checks pass: the roll-calls'
+  summary with no problem, each other "0 problem(s)", "header names: 114
+  headers" among them; `analysis.yml` is 225,327 bytes, under the
+  workflow-size check's 491,520 of warning.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6, 8 and 17 run**, and no other. | another set | H |
+| T2 | **Everything else holds**: every job of `1` to `6`, `8` and `17` green, and every notice as #127, #162, #186 and `17` #13 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but `compcert`'s four new notices. Its first notice as before: "61 / 61 compiled, 61 ran". | another notice, a failure, or the first notice changed | H: no input of any other job changes, and the first build's code and options are as before |
+| T3 | **`CANON_NO_GNU_EXTENSIONS` alone**: "compcert (CANON_NO_GNU_EXTENSIONS): 61 / 61 compiled, 61 ran". | another count | H: the code ccomp compiles is the three flags' |
+| T4 | **No flag, and the two `FORCE_FALLBACK` alone**: "compcert (no flag): 61 / 61 compiled, 61 ran" and "compcert (FORCE_FALLBACK): 61 / 61 compiled, 61 ran"; the job green. | another count at either, or the job failing | M–H: `diag_test`'s four `DIAG_PUSH_FMT` tests compiled by CompCert for the first time; plain C after preprocessing, and as the GCC and Clang jobs run them |
+| T5 | **The preprocessing**: "compcert preprocessing: tests ccomp preprocesses otherwise than with no flag: with CANON_NO_GNU_EXTENSIONS, diag_test; with the two FORCE_FALLBACK flags, none; with all three, diag_test". | another list | H: CompCert's own options, emulated at the runner's GCC |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 to T5 scored, and the record closes. Then item 23's second step, the
+author's choice: x86_64-bsd's default configuration, a record of its own.
+There FreeBSD's cc preprocesses, Clang, and `__clang__` stays defined, so
+without the flags `checked.h` takes `__builtin_add_overflow` and its kin,
+`bits.h` its builtins and `ptr.h` its attributes, which ccomp may refuse.
+When it closes, issue #9's work item has its configurations measured,
+and its checkbox is the author's to tick.
