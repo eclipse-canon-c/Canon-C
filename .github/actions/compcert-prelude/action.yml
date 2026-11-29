@@ -1,0 +1,38 @@
+# .github/actions/compcert-prelude/action.yml
+#
+# Reads the AArch64 assembly ccomp wrote for each test, one file per test
+# source, and reports each function whose prelude stores through a stack
+# pointer not 16-aligned (VERIFY-149, the author's choice of 2026-11-29).
+#
+# CompCert 3.18's AArch64 prelude lowers the stack pointer in two steps and
+# stores the back link and the return address between them; where the
+# frame's outgoing-argument area is 8 mod 16, the stack pointer is too
+# between the two. CompCert's issue #614, fixed on its master by #617 on
+# 2026-11-24, after the release. At aarch64-macos 19 tests stop with a bus
+# error under 3.18 (VERIFY-148); at aarch64-linux the tests run under QEMU.
+# prelude.py says which functions, in which tests, store so, whatever the
+# processor or the emulator checks. It fails nothing.
+#
+# The calling job MUST run actions/checkout@v6 first: a local action needs
+# the repository checked out.
+
+name: "CompCert's AArch64 preludes"
+description: "Report the functions whose prelude, in ccomp's AArch64 assembly, stores through a stack pointer not 16-aligned"
+
+inputs:
+  target:
+    description: "CompCert's target, for the notice's title"
+    required: true
+  asm-dir:
+    description: "The folder of ccomp's assembly, NAME.s for each test source"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Read each function's prelude
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+        ASM_DIR: ${{ inputs.asm-dir }}
+      run: python3 "$GITHUB_ACTION_PATH/prelude.py" "$TARGET" "$ASM_DIR"

@@ -35,7 +35,7 @@ summary as an annotation, for example:
 
     frama-c-stack: proved 5714 / 5783 (pin 5714 / 5783); unproved 69: inherited 69, own 0; 0 difference(s)
 
-`misra` (its count, and since VERIFY-068 the count against its pins), `coverage` (the MC/DC total and each cover file's row), `compcert` (since VERIFY-144 one per configuration, and one for their preprocessing), `compcert-targets`, `compcert-bare`, `compcert-ppc`, `compcert-armeb`, `compcert-macos`, `compcert-cygwin` and `compcert-bsd` (since VERIFY-145, at `x86_64-bsd`, one more per configuration, and one for their preprocessing),
+`misra` (its count, and since VERIFY-068 the count against its pins), `coverage` (the MC/DC total and each cover file's row), `compcert` (since VERIFY-144 one per configuration, and one for their preprocessing), `compcert-targets` (since VERIFY-149, at `aarch64-linux`, one more for the functions' preludes in ccomp's assembly, read by `.github/actions/compcert-prelude`, as at `aarch64-macos`), `compcert-bare`, `compcert-ppc`, `compcert-armeb`, `compcert-macos`, `compcert-cygwin` and `compcert-bsd` (since VERIFY-145, at `x86_64-bsd`, one more per configuration, and one for their preprocessing),
 `embedded`, the AVR check and, since VERIFY-070, the code size and build cost (one notice per target, one for the build, and since its run 2 one for the pins) do the same. Annotations are on the run's
 summary page and readable through the GitHub API, so a run can be scored
 without opening logs. The full log and the uploaded `wp-*` artifacts are

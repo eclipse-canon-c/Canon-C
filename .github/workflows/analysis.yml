@@ -2536,12 +2536,50 @@ jobs:
             exit 1
           fi
 
+      - name: Compile each test to assembly with ccomp (VERIFY-149)
+        # At aarch64-linux alone: the assembly the next step reads, from the
+        # test step's flags. It fails nothing.
+        if: always() && matrix.target == 'aarch64-linux'
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set +e
+          ccomp="$HOME/compcert-$TARGET/bin/ccomp"
+          mkdir -p ccomp-out/asm
+          CCOMP_FLAGS=(
+            -fall
+            -DCANON_NO_GNU_EXTENSIONS
+            -DCANON_CHECKED_FORCE_FALLBACK
+            -DCANON_BITS_FORCE_FALLBACK
+            -iquote core/primitives -I core -I semantics -I .
+            -I integrations/autosar -I test/integrations/autosar/stubs
+          )
+          while IFS= read -r t; do
+            for src in "$t" "${t%_test.c}_defs.c"; do
+              [ -f "$src" ] || continue
+              b=$(basename "$src" .c)
+              "$ccomp" "${CCOMP_FLAGS[@]}" -S -o "ccomp-out/asm/$b.s" "$src" \
+                > "ccomp-out/asm/$b.log" 2>&1 || echo "not compiled to assembly: $src"
+            done
+          done < <(find test -name '*_test.c' | sort)
+          exit 0
+
+      - name: Read each function's prelude (VERIFY-149)
+        if: always() && matrix.target == 'aarch64-linux'
+        uses: ./.github/actions/compcert-prelude
+        with:
+          target: ${{ matrix.target }}
+          asm-dir: ccomp-out/asm
+
       - name: Upload the target's CompCert logs
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: compcert-logs-${{ matrix.target }}
-          path: ccomp-out/*.log
+          path: |
+            ccomp-out/*.log
+            ccomp-out/asm/*
           retention-days: 90
           if-no-files-found: ignore
 
@@ -3360,9 +3398,20 @@ jobs:
           # format through vsnprintf stopped by a signal at Intel
           # (VERIFY-123, diagnosed by VERIFY-124), the test step's header
           # answers.
+          #
+          # At Apple silicon under CompCert 3.18, 41 of them run, held since
+          # VERIFY-149: 19 stop with a bus error, CompCert 3.18's own. Its
+          # AArch64 prelude stores the back link and the return address
+          # through a stack pointer 8 mod 16 where the frame's
+          # outgoing-argument area is 8 mod 16, as Apple's ABI makes it for
+          # a variadic call with one argument on the stack: CompCert's issue
+          # #614, fixed on its master by #617 (2026-11-24), in no release
+          # (VERIFY-148). The record that moves to a release with the fix
+          # gives this leg 60 back. The prelude steps below say which
+          # functions store so.
           - target: aarch64-macos
             runner: macos-latest
-            pin: "60 / 61 compiled, 60 ran; not compiled: lifetime_token_test"
+            pin: "60 / 61 compiled, 41 ran; not compiled: lifetime_token_test; did not run: reverse_test sort_test memory_test lifetime_test region_test array_test smallvec_test deque_test hashmap_multi_test hashmap_test priority_queue_test stringbuf_test vec_test const_correctness_test impl_defined_test option_test file_test intern_test log_test"
           - target: x86_64-macos
             runner: macos-15-intel
             pin: "60 / 61 compiled, 60 ran; not compiled: lifetime_token_test"
@@ -3601,12 +3650,51 @@ jobs:
           for f in "$d"/link-*.log "$d/va.out"; do echo "--- ${f##*/}"; sed 's/^/    /' "$f"; done
           echo "::notice title=compcert $TARGET diagnosis::NAN gives: $nan; __nan links at$links; $darwin; $sizes; $result"
 
+      - name: Compile each test to assembly with ccomp (VERIFY-149)
+        # At aarch64-macos alone: the assembly the next step reads, from the
+        # test step's flags and its header. It fails nothing.
+        if: always() && matrix.target == 'aarch64-macos'
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set +e
+          ccomp="$HOME/compcert-$TARGET/bin/ccomp"
+          mkdir -p ccomp-out/asm
+          CCOMP_FLAGS=(
+            -fall
+            -DCANON_NO_GNU_EXTENSIONS
+            -DCANON_CHECKED_FORCE_FALLBACK
+            -DCANON_BITS_FORCE_FALLBACK
+            -iquote core/primitives -I core -I semantics -I .
+            -I integrations/autosar -I test/integrations/autosar/stubs
+            -include "$PWD/ccomp-out/canon_macos.h"
+          )
+          while IFS= read -r t; do
+            for src in "$t" "${t%_test.c}_defs.c"; do
+              [ -f "$src" ] || continue
+              b=$(basename "$src" .c)
+              "$ccomp" "${CCOMP_FLAGS[@]}" -S -o "ccomp-out/asm/$b.s" "$src" \
+                > "ccomp-out/asm/$b.log" 2>&1 || echo "not compiled to assembly: $src"
+            done
+          done < <(find test -name '*_test.c' | sort)
+          exit 0
+
+      - name: Read each function's prelude (VERIFY-149)
+        if: always() && matrix.target == 'aarch64-macos'
+        uses: ./.github/actions/compcert-prelude
+        with:
+          target: ${{ matrix.target }}
+          asm-dir: ccomp-out/asm
+
       - name: Upload the target's CompCert logs
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: compcert-logs-${{ matrix.target }}
-          path: ccomp-out/*.log
+          path: |
+            ccomp-out/*.log
+            ccomp-out/asm/*
           retention-days: 90
           if-no-files-found: ignore
 
