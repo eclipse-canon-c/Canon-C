@@ -49830,3 +49830,73 @@ What it shows:
 - **A verified compiler's upgrade changed no outcome.** 3.18 changed code
   generation at four back ends; every test compiled and ran as under
   3.17, as CompCert's theorem says a defined program must.
+
+---
+
+## VERIFY-148: Pre-registration — CompCert 3.18 at macOS, Both Legs
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-148 |
+| **Date**       | 2026-11-29 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 53eafc4 (VERIFY-147's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #131, `2` #166 and `8` #190, at 53eafc4, all green. |
+| **Scope**      | `analysis.yml`'s `compcert-macos`, both legs, `aarch64-macos` on `macos-latest` and `x86_64-macos` on `macos-15-intel`: CompCert 3.18 for 3.17, as VERIFY-147 moved the Linux jobs. The opam switch of its prerequisites, its cache key and `coq-compcert.3.18 --deps-only`; the archive and its SHA-256, opam's; the build cache's key; `ARCHIVE` written by the build and checked by the test step, where `ccomp -version` was; the job's comment. `verification.md`'s and `architectures.md`'s rows for it, and `status.md`. No code of the library and no test changes. |
+| **Category**   | Item 22 of the to-do list, its second step, as the author chose on 2026-11-29: after the five Linux jobs, macOS, then Cygwin, then FreeBSD, a record each. |
+
+### What was decided
+
+VERIFY-147 records the author's choices: the eight CompCert jobs move to
+3.18 in four records, and the pin is the archive, since the 3.18 release
+prints "version 3.17". This is the second: macOS, whose job builds
+CompCert as `compcert-targets` does, on Homebrew's opam.
+
+### What changes
+
+- **The prerequisites.** The opam switch's cache key
+  `opam-macOS-ARCH-ocaml-4.14.2-compcert-3.18-deps-v1`, and `opam
+  install coq-compcert.3.18 --deps-only`.
+- **The build.** The archive `v3.18.tar.gz` and its SHA-256, opam's; the
+  build cache's key `compcert-3.18-TARGET-build-v1`; after `make install`,
+  the archive's URL and SHA-256 written into `ARCHIVE` in the build's
+  folder.
+- **The test step** prints `ccomp -version`, then fails unless `ARCHIVE`
+  names that archive, as at Linux. Its header for Apple's headers, the
+  pins and the diagnosis step are as they were.
+- **The documents.** `verification.md`'s and `architectures.md`'s rows
+  for `compcert-macos` name 3.18; `status.md`, 3.18 at macOS since
+  VERIFY-148.
+
+### Measured here
+
+- **What 3.18 changes that the legs reach**, as VERIFY-147 measured it:
+  `configure`'s options for `aarch64-macos` and `x86_64-macos` the same as
+  3.17's, among them `-U__GNUC__ -U__clang__`; the driver's macros and
+  CompCert's headers the same; the builtins the same; the front end
+  changed for bit fields alone, which the library has none of. Code
+  generation changed at AArch64 (branch relaxation, its preludes) and
+  x86-64 (jump tables), both legs' back ends.
+- **The checks.** The test step's check is VERIFY-147's, which ran here
+  with a stand-in ccomp: it passes with the build's `ARCHIVE`, and fails
+  with none and with a 3.17 build's. ShellCheck at "warning", each
+  changed step against its old one: no finding, before or after.
+- **The rest.** `which_workflows.py`: `1` to `6` and `8`; for `9`, `13`,
+  `14`, `16` and `17`, none. `8`'s fifteen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6 and 8 run**, and no other. | another set | H |
+| T2 | **Everything holds**: every job of `1` to `6` and `8` green, and every notice as #131, #166 and #190 printed it, word for word, the times aside, and `embedded`'s report of them wholly, the two macOS legs' among them: "60 / 61 compiled, 60 ran; not compiled: lifetime_token_test; as pinned" at each, and each diagnosis notice as before. | another notice, or a failure | M–H: AArch64's and x86-64's code generation changed, under a compiler proved to keep a defined program's behaviour; its front end, its options and its headers as before |
+| T3 | **3.18 installed and built**: at each leg, Homebrew's opam installs `coq-compcert.3.18`'s prerequisites within the step's 120 minutes, and the leg builds 3.18 from the archive, its SHA-256 "OK". | an install, a fetch or a build failing | M–H: opam's package, as at Linux, but on Homebrew's opam and macOS |
+| T4 | **The release calls itself 3.17**: each test step prints "The CompCert C verified compiler, version 3.17", and its check of `ARCHIVE` passes. | another version printed, or the check failing | H |
+
+**Not predicted**: the times, the switches and the builds cold; which
+Rocq opam chooses (for 3.17 here it chose Coq 8.16.1, VERIFY-123).
+
+### What follows
+
+T1 to T4 scored, and the record closes. Then `compcert-cygwin`, then
+`compcert-bsd`, each its own record.
