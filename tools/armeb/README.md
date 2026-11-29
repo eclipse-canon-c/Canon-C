@@ -70,7 +70,7 @@ atomic of `lifetime.h` lock-free (LDREXD and STREXD), so that no test is
 linked with libatomic and `lifetime_test` holds LDREXD. A notice per leg
 says how many binaries hold the atomic inline.
 
-**CompCert.** `analysis.yml`'s `compcert-armeb` builds CompCert 3.17 for
+**CompCert.** `analysis.yml`'s `compcert-armeb` builds CompCert 3.18 for
 its `armeb-linux` configuration (Armv7-A, big-endian, the hard-float
 ABI) with this toolchain, which preprocesses, assembles and links for
 it, compiles each test with ccomp, and runs it under `qemu-armeb` in the

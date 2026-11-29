@@ -2039,7 +2039,7 @@ jobs:
           # claim about a SPECIFIC compiler. A key that does not track the
           # version would restore a stale toolchain after an upstream
           # release with nothing to signal the change.
-          key: opam-Linux-ocaml-4.14.2-compcert-3.17-v1
+          key: opam-Linux-ocaml-4.14.2-compcert-3.18-v1
 
       - name: Install OCaml and opam
         run: |
@@ -2060,19 +2060,25 @@ jobs:
           opam switch create compcert 4.14.2 --yes
           eval $(opam env --switch=compcert)
           opam repository add coq-released https://coq.inria.fr/opam/released --yes
-          opam install coq-compcert.3.17 --yes
+          opam install coq-compcert.3.18 --yes
 
       - name: Record CompCert version (provenance for the licensing record)
-        # Also a pin check: if ccomp reports anything other than the pinned
-        # version, the cache key and the install line have drifted apart and
-        # the evidence claim is about a compiler nobody chose.
+        # Also a pin check: if the switch holds anything other than the
+        # pinned version, the cache key and the install line have drifted
+        # apart and the evidence claim is about a compiler nobody chose.
+        # CompCert 3.18's release prints "version 3.17": its VERSION file
+        # was bumped after the v3.18 tag, the tree opam's archive holds,
+        # whose SHA-256 opam checked as it installed it (VERIFY-147). So the
+        # check is opam's: the package installed in the switch.
         run: |
           eval $(opam env --switch=compcert)
           ccomp -version
-          if ! ccomp -version | grep -q "version 3.17"; then
-            echo "FAIL: ccomp is not the pinned 3.17 — cache key and install"
-            echo "      line have drifted. Reconcile both before trusting"
-            echo "      this run as portability evidence."
+          installed=$(opam list --installed --short --columns=package coq-compcert)
+          echo "opam: $installed"
+          if [ "$installed" != coq-compcert.3.18 ]; then
+            echo "FAIL: the switch does not hold the pinned coq-compcert.3.18 — cache"
+            echo "      key and install line have drifted. Reconcile both before"
+            echo "      trusting this run as portability evidence."
             exit 1
           fi
 
@@ -2096,15 +2102,15 @@ jobs:
           #                               popcount instead of the builtins.
           #
           # The two FORCE_FALLBACK flags are the SAME ones the coverage job
-          # uses. ccomp has GCC preprocess with -U__GNUC__ (CompCert 3.17's
-          # configure, at every target but Diab's), and checked.h and bits.h
-          # take their builtins only under __GNUC__ or __clang__: so at a
-          # target whose preprocessor is GCC, as here, they take their
-          # portable C99 paths with or without the flags. The flags make the
-          # choice explicit, whatever the preprocessor: at FreeBSD, whose
-          # preprocessor is Clang, __clang__ stays defined. (Until VERIFY-144
-          # this comment said that __GNUC__ stays defined under ccomp, which
-          # configure's -U__GNUC__ contradicts.)
+          # uses. ccomp has GCC preprocess with -U__GNUC__ (CompCert's
+          # configure, 3.17's and 3.18's, at every target but Diab's), and
+          # checked.h and bits.h take their builtins only under __GNUC__ or
+          # __clang__: so at a target whose preprocessor is GCC, as here,
+          # they take their portable C99 paths with or without the flags.
+          # The flags make the choice explicit, whatever the preprocessor: at
+          # FreeBSD, whose preprocessor is Clang, __clang__ stays defined.
+          # (Until VERIFY-144 this comment said that __GNUC__ stays defined
+          # under ccomp, which configure's -U__GNUC__ contradicts.)
           #
           # The configurations (VERIFY-144): issue #9's work item names
           # three, "default; CANON_NO_GNU_EXTENSIONS;
@@ -2280,7 +2286,7 @@ jobs:
   #   continue-on-error. Its permission covers compiling the library "across
   #   CompCert's supported targets".
   #
-  #   CompCert 3.17 from the archive opam's coq-compcert.3.17 names, checked
+  #   CompCert 3.18 from the archive opam's coq-compcert.3.18 names, checked
   #   against opam's SHA-256, configured for one of its targets with Ubuntu's
   #   cross toolchain (configure's -toolprefix), and built in the opam
   #   switch the compcert job caches, as opam builds it for x86_64; the build
@@ -2375,7 +2381,7 @@ jobs:
           # The version, the target, and this job's build recipe, its last
           # part: bump it with any change to the build step below, as the
           # compcert job bumps its key with its pin.
-          key: compcert-3.17-${{ matrix.target }}-build-v1
+          key: compcert-3.18-${{ matrix.target }}-build-v1
 
       - name: Install OCaml and opam
         if: steps.target-cache.outputs.cache-hit != 'true'
@@ -2389,7 +2395,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ~/.opam
-          key: opam-Linux-ocaml-4.14.2-compcert-3.17-v1
+          key: opam-Linux-ocaml-4.14.2-compcert-3.18-v1
 
       - name: Install CompCert's prerequisites, as the compcert job does
         if: steps.target-cache.outputs.cache-hit != 'true' && steps.opam-cache.outputs.cache-hit != 'true'
@@ -2398,9 +2404,9 @@ jobs:
           opam switch create compcert 4.14.2 --yes
           eval "$(opam env --switch=compcert)"
           opam repository add coq-released https://coq.inria.fr/opam/released --yes
-          opam install coq-compcert.3.17 --yes
+          opam install coq-compcert.3.18 --yes
 
-      - name: Build CompCert 3.17 for the target
+      - name: Build CompCert 3.18 for the target
         if: steps.target-cache.outputs.cache-hit != 'true'
         timeout-minutes: 90
         env:
@@ -2408,9 +2414,9 @@ jobs:
           TOOLPREFIX: ${{ matrix.toolprefix }}
         run: |
           eval "$(opam env --switch=compcert)"
-          # opam's coq-compcert.3.17: its archive and its SHA-256.
-          url=https://github.com/AbsInt/CompCert/archive/v3.17.tar.gz
-          sha256=671425695c92d6c3a44d9f0833a803a9fa6b9199675a0b10dfdc131a0e2abffa
+          # opam's coq-compcert.3.18: its archive and its SHA-256.
+          url=https://github.com/AbsInt/CompCert/archive/v3.18.tar.gz
+          sha256=564b312b3ed3162f02605f0108feb555bd28fe7a80b97ea269c546bcc60c1cf0
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/compcert.tar.gz" "$url"
           echo "$sha256  $RUNNER_TEMP/compcert.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/compcert-src"
@@ -2436,6 +2442,9 @@ jobs:
             -use-external-Flocq -use-external-MenhirLib -ignore-coq-version "${extra[@]}"
           make -j"$(nproc)"
           make install
+          # The archive this build is of, for the test step to check:
+          # CompCert 3.18 prints "version 3.17" (VERIFY-147).
+          echo "$url $sha256" > "$prefix/ARCHIVE"
 
       - name: Compile and run the test suite with ccomp
         shell: bash
@@ -2447,8 +2456,13 @@ jobs:
         run: |
           ccomp="$HOME/compcert-$TARGET/bin/ccomp"
           "$ccomp" -version
-          if ! "$ccomp" -version | grep -q "version 3.17"; then
-            echo "FAIL: ccomp is not the pinned 3.17"; exit 1
+          # CompCert 3.18's release prints "version 3.17": its VERSION file
+          # was bumped after the v3.18 tag, the tree opam's archive holds
+          # (VERIFY-147). So the pin check is the build's own record of the
+          # archive it was built from, checked against opam's SHA-256 then.
+          archive="https://github.com/AbsInt/CompCert/archive/v3.18.tar.gz 564b312b3ed3162f02605f0108feb555bd28fe7a80b97ea269c546bcc60c1cf0"
+          if [ "$(cat "$(dirname "$(dirname "$ccomp")")/ARCHIVE" 2> /dev/null)" != "$archive" ]; then
+            echo "FAIL: ccomp is not built from the pinned 3.18 archive"; exit 1
           fi
           # The compcert job's flags, and its reasons; then the target's
           # options. ccomp passes -D and -U to the preprocessor after
@@ -2539,7 +2553,7 @@ jobs:
   #   docs/compcert-licensing.md, the same `if:` guard and the same
   #   continue-on-error.
   #
-  #   CompCert 3.17 built as compcert-targets builds it, for five of its ARM
+  #   CompCert 3.18 built as compcert-targets builds it, for five of its ARM
   #   configurations with no operating system, Ubuntu's arm-none-eabi GCC
   #   (13.2) preprocessing, assembling and linking for it, with picolibc
   #   1.8.6. CompCert's ARM back end does every floating-point operation on
@@ -2593,7 +2607,7 @@ jobs:
         # picolibc's semihosting does not give; not compare_test and
         # parse_test, which include <math.h>, as no header of the library
         # does: picolibc's math.h gives CompCert INFINITY and NAN as GCC's
-        # __builtin_inff and __builtin_nanf, which CompCert 3.17 refuses
+        # __builtin_inff and __builtin_nanf, which CompCert refuses (3.18 as 3.17)
         # ("use of unknown builtin", compare_test), and its ARM
         # machine/math.h defines sqrt and fabs as GNU inline functions of
         # asm with VFP operands, which CompCert's extended asm does not take.
@@ -2660,7 +2674,7 @@ jobs:
           # The version, the configuration, and this job's build recipe, its
           # last part: bump it with any change to the build step below or to
           # the configuration's gcc flags, which the cached tools hold.
-          key: compcert-3.17-bare-${{ matrix.config }}-build-v1
+          key: compcert-3.18-bare-${{ matrix.config }}-build-v1
 
       - name: Install OCaml and opam
         if: steps.target-cache.outputs.cache-hit != 'true'
@@ -2674,7 +2688,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ~/.opam
-          key: opam-Linux-ocaml-4.14.2-compcert-3.17-v1
+          key: opam-Linux-ocaml-4.14.2-compcert-3.18-v1
 
       - name: Install CompCert's prerequisites, as the compcert job does
         if: steps.target-cache.outputs.cache-hit != 'true' && steps.opam-cache.outputs.cache-hit != 'true'
@@ -2683,9 +2697,9 @@ jobs:
           opam switch create compcert 4.14.2 --yes
           eval "$(opam env --switch=compcert)"
           opam repository add coq-released https://coq.inria.fr/opam/released --yes
-          opam install coq-compcert.3.17 --yes
+          opam install coq-compcert.3.18 --yes
 
-      - name: Build CompCert 3.17 for the configuration
+      - name: Build CompCert 3.18 for the configuration
         if: steps.target-cache.outputs.cache-hit != 'true'
         timeout-minutes: 90
         env:
@@ -2694,9 +2708,9 @@ jobs:
           GCC_FLAGS: ${{ matrix.gcc }}
         run: |
           eval "$(opam env --switch=compcert)"
-          # opam's coq-compcert.3.17: its archive and its SHA-256.
-          url=https://github.com/AbsInt/CompCert/archive/v3.17.tar.gz
-          sha256=671425695c92d6c3a44d9f0833a803a9fa6b9199675a0b10dfdc131a0e2abffa
+          # opam's coq-compcert.3.18: its archive and its SHA-256.
+          url=https://github.com/AbsInt/CompCert/archive/v3.18.tar.gz
+          sha256=564b312b3ed3162f02605f0108feb555bd28fe7a80b97ea269c546bcc60c1cf0
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/compcert.tar.gz" "$url"
           echo "$sha256  $RUNNER_TEMP/compcert.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/compcert-src"
@@ -2719,6 +2733,9 @@ jobs:
             -use-external-Flocq -use-external-MenhirLib -ignore-coq-version
           make -j"$(nproc)"
           make install
+          # The archive this build is of, for the test step to check:
+          # CompCert 3.18 prints "version 3.17" (VERIFY-147).
+          echo "$url $sha256" > "$prefix/ARCHIVE"
 
       - name: Build and run the test suite with ccomp
         shell: bash
@@ -2733,8 +2750,13 @@ jobs:
         run: |
           ccomp="$HOME/compcert-bare-$CONFIG/bin/ccomp"
           "$ccomp" -version
-          if ! "$ccomp" -version | grep -q "version 3.17"; then
-            echo "FAIL: ccomp is not the pinned 3.17"; exit 1
+          # CompCert 3.18's release prints "version 3.17": its VERSION file
+          # was bumped after the v3.18 tag, the tree opam's archive holds
+          # (VERIFY-147). So the pin check is the build's own record of the
+          # archive it was built from, checked against opam's SHA-256 then.
+          archive="https://github.com/AbsInt/CompCert/archive/v3.18.tar.gz 564b312b3ed3162f02605f0108feb555bd28fe7a80b97ea269c546bcc60c1cf0"
+          if [ "$(cat "$(dirname "$(dirname "$ccomp")")/ARCHIVE" 2> /dev/null)" != "$archive" ]; then
+            echo "FAIL: ccomp is not built from the pinned 3.18 archive"; exit 1
           fi
           read -r -a gcc <<< "$GCC_FLAGS"
           read -r -a machine <<< "$QEMU_MACHINE"
@@ -2842,7 +2864,7 @@ jobs:
   #   docs/compcert-licensing.md, the same `if:` guard and the same
   #   continue-on-error.
   #
-  #   CompCert 3.17 built as compcert-bare builds it, for its ppc-eabi
+  #   CompCert 3.18 built as compcert-bare builds it, for its ppc-eabi
   #   configuration: 32-bit PowerPC, big-endian, the embedded ABI, with the
   #   FPU. The toolchain platforms.yml's powerpc job builds from Ubuntu's
   #   source packages with tools/renesas/build.sh (binutils 2.42, GCC
@@ -2914,7 +2936,7 @@ jobs:
           # The version, the toolchain that built its runtime library, and
           # this job's build recipe, its last part: bump it with any change
           # to the build step below.
-          key: compcert-3.17-ppc-eabi-${{ steps.key.outputs.versions }}-${{ hashFiles('tools/renesas/build.sh') }}-build-v1
+          key: compcert-3.18-ppc-eabi-${{ steps.key.outputs.versions }}-${{ hashFiles('tools/renesas/build.sh') }}-build-v1
 
       - name: Install OCaml and opam
         if: steps.target-cache.outputs.cache-hit != 'true'
@@ -2928,7 +2950,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ~/.opam
-          key: opam-Linux-ocaml-4.14.2-compcert-3.17-v1
+          key: opam-Linux-ocaml-4.14.2-compcert-3.18-v1
 
       - name: Install CompCert's prerequisites, as the compcert job does
         if: steps.target-cache.outputs.cache-hit != 'true' && steps.opam-cache.outputs.cache-hit != 'true'
@@ -2937,16 +2959,16 @@ jobs:
           opam switch create compcert 4.14.2 --yes
           eval "$(opam env --switch=compcert)"
           opam repository add coq-released https://coq.inria.fr/opam/released --yes
-          opam install coq-compcert.3.17 --yes
+          opam install coq-compcert.3.18 --yes
 
-      - name: Build CompCert 3.17 for ppc-eabi
+      - name: Build CompCert 3.18 for ppc-eabi
         if: steps.target-cache.outputs.cache-hit != 'true'
         timeout-minutes: 90
         run: |
           eval "$(opam env --switch=compcert)"
-          # opam's coq-compcert.3.17: its archive and its SHA-256.
-          url=https://github.com/AbsInt/CompCert/archive/v3.17.tar.gz
-          sha256=671425695c92d6c3a44d9f0833a803a9fa6b9199675a0b10dfdc131a0e2abffa
+          # opam's coq-compcert.3.18: its archive and its SHA-256.
+          url=https://github.com/AbsInt/CompCert/archive/v3.18.tar.gz
+          sha256=564b312b3ed3162f02605f0108feb555bd28fe7a80b97ea269c546bcc60c1cf0
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/compcert.tar.gz" "$url"
           echo "$sha256  $RUNNER_TEMP/compcert.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/compcert-src"
@@ -2962,6 +2984,9 @@ jobs:
             -use-external-Flocq -use-external-MenhirLib -ignore-coq-version
           make -j"$(nproc)"
           make install
+          # The archive this build is of, for the test step to check:
+          # CompCert 3.18 prints "version 3.17" (VERIFY-147).
+          echo "$url $sha256" > "$prefix/ARCHIVE"
 
       - name: Build and run the test suite with ccomp
         shell: bash
@@ -2980,8 +3005,13 @@ jobs:
           export PATH="$HOME/gcc-toolchain/$TARGET/bin:$PATH"
           ccomp="$HOME/compcert-ppc-eabi/bin/ccomp"
           "$ccomp" -version
-          if ! "$ccomp" -version | grep -q "version 3.17"; then
-            echo "FAIL: ccomp is not the pinned 3.17"; exit 1
+          # CompCert 3.18's release prints "version 3.17": its VERSION file
+          # was bumped after the v3.18 tag, the tree opam's archive holds
+          # (VERIFY-147). So the pin check is the build's own record of the
+          # archive it was built from, checked against opam's SHA-256 then.
+          archive="https://github.com/AbsInt/CompCert/archive/v3.18.tar.gz 564b312b3ed3162f02605f0108feb555bd28fe7a80b97ea269c546bcc60c1cf0"
+          if [ "$(cat "$(dirname "$(dirname "$ccomp")")/ARCHIVE" 2> /dev/null)" != "$archive" ]; then
+            echo "FAIL: ccomp is not built from the pinned 3.18 archive"; exit 1
           fi
           # What the powerpc job links each test with at ppc, given to
           # ccomp: an -Wl, option as it is, a file as it is, any other
@@ -3076,7 +3106,7 @@ jobs:
   #   docs/compcert-licensing.md, the same `if:` guard and the same
   #   continue-on-error.
   #
-  #   CompCert 3.17 built as compcert-ppc builds it, for its armeb-linux
+  #   CompCert 3.18 built as compcert-ppc builds it, for its armeb-linux
   #   configuration: Armv7-A, big-endian, the hard-float ABI, Linux. The
   #   toolchain platforms.yml's armeb job builds from Ubuntu's source
   #   packages with tools/armeb/build.sh (binutils 2.42, GCC 13.3.0, glibc
@@ -3144,7 +3174,7 @@ jobs:
           # The version, the toolchain that built its runtime library, and
           # this job's build recipe, its last part: bump it with any change
           # to the build step below.
-          key: compcert-3.17-armeb-linux-${{ steps.key.outputs.versions }}-${{ hashFiles('tools/armeb/build.sh') }}-build-v1
+          key: compcert-3.18-armeb-linux-${{ steps.key.outputs.versions }}-${{ hashFiles('tools/armeb/build.sh') }}-build-v1
 
       - name: Install OCaml and opam
         if: steps.target-cache.outputs.cache-hit != 'true'
@@ -3158,7 +3188,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: ~/.opam
-          key: opam-Linux-ocaml-4.14.2-compcert-3.17-v1
+          key: opam-Linux-ocaml-4.14.2-compcert-3.18-v1
 
       - name: Install CompCert's prerequisites, as the compcert job does
         if: steps.target-cache.outputs.cache-hit != 'true' && steps.opam-cache.outputs.cache-hit != 'true'
@@ -3167,16 +3197,16 @@ jobs:
           opam switch create compcert 4.14.2 --yes
           eval "$(opam env --switch=compcert)"
           opam repository add coq-released https://coq.inria.fr/opam/released --yes
-          opam install coq-compcert.3.17 --yes
+          opam install coq-compcert.3.18 --yes
 
-      - name: Build CompCert 3.17 for armeb-linux
+      - name: Build CompCert 3.18 for armeb-linux
         if: steps.target-cache.outputs.cache-hit != 'true'
         timeout-minutes: 90
         run: |
           eval "$(opam env --switch=compcert)"
-          # opam's coq-compcert.3.17: its archive and its SHA-256.
-          url=https://github.com/AbsInt/CompCert/archive/v3.17.tar.gz
-          sha256=671425695c92d6c3a44d9f0833a803a9fa6b9199675a0b10dfdc131a0e2abffa
+          # opam's coq-compcert.3.18: its archive and its SHA-256.
+          url=https://github.com/AbsInt/CompCert/archive/v3.18.tar.gz
+          sha256=564b312b3ed3162f02605f0108feb555bd28fe7a80b97ea269c546bcc60c1cf0
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/compcert.tar.gz" "$url"
           echo "$sha256  $RUNNER_TEMP/compcert.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/compcert-src"
@@ -3192,6 +3222,9 @@ jobs:
             -use-external-Flocq -use-external-MenhirLib -ignore-coq-version
           make -j"$(nproc)"
           make install
+          # The archive this build is of, for the test step to check:
+          # CompCert 3.18 prints "version 3.17" (VERIFY-147).
+          echo "$url $sha256" > "$prefix/ARCHIVE"
 
       - name: Compile and run the test suite with ccomp
         shell: bash
@@ -3203,8 +3236,13 @@ jobs:
           export PATH="$HOME/gcc-toolchain/$TARGET/bin:$PATH"
           ccomp="$HOME/compcert-armeb-linux/bin/ccomp"
           "$ccomp" -version
-          if ! "$ccomp" -version | grep -q "version 3.17"; then
-            echo "FAIL: ccomp is not the pinned 3.17"; exit 1
+          # CompCert 3.18's release prints "version 3.17": its VERSION file
+          # was bumped after the v3.18 tag, the tree opam's archive holds
+          # (VERIFY-147). So the pin check is the build's own record of the
+          # archive it was built from, checked against opam's SHA-256 then.
+          archive="https://github.com/AbsInt/CompCert/archive/v3.18.tar.gz 564b312b3ed3162f02605f0108feb555bd28fe7a80b97ea269c546bcc60c1cf0"
+          if [ "$(cat "$(dirname "$(dirname "$ccomp")")/ARCHIVE" 2> /dev/null)" != "$archive" ]; then
+            echo "FAIL: ccomp is not built from the pinned 3.18 archive"; exit 1
           fi
           sysroot="$HOME/gcc-toolchain/$TARGET/$TARGET/libc"
           # The compcert job's flags, and its reasons.

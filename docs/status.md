@@ -50,7 +50,9 @@ With GCC, Clang, MSVC or a vendor's compiler:
 | dsPIC33, PIC24 | bare metal, 16-bit `size_t` | Microchip's XC-DSC | build (Tier 0) | — |
 | ARC | bare metal: EM, HS, ARC700 | GCC 13.3, newlib | build | — |
 
-With CompCert 3.17, the formally verified compiler (informational):
+With CompCert, the formally verified compiler (informational), 3.18 on
+Linux and bare metal since VERIFY-147, and 3.17 at macOS, Cygwin and
+FreeBSD until their own records:
 
 | target | the tests |
 |--------|-----------|
