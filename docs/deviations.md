@@ -49390,3 +49390,128 @@ What it shows:
 - **What a configuration reaches, its preprocessing shows.** The
   comparison names the tests a flag changes before their outcomes can:
   here one, its outcome the same.
+
+---
+
+## VERIFY-145: Pre-registration — CompCert at FreeBSD under Each Configuration Issue #9 Names, Measured
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-145 |
+| **Date**       | 2026-11-29 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | fcefb08 (VERIFY-144's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #128, `2` #163, `8` #187 and `17` #14, at fcefb08, all green. |
+| **Scope**      | `analysis.yml`'s `compcert-bsd` job: a step at `x86_64-bsd` only, after the step without the header, that builds and runs the suite as the test step does under the three configurations issue #9 names, none of the three flags, `CANON_NO_GNU_EXTENSIONS` alone and the two `FORCE_FALLBACK` flags alone, a notice for each; ccomp preprocesses each test's sources in FreeBSD under each and under the three flags, and one more notice names the tests whose preprocessed code is not the one without flags; measured, not pinned: the step fails nothing; the logs uploaded with the job's; the job's header. `compcert`'s comparison: the line markers dropped as each source is written, and files compared. `architectures.md`'s `x86_64-bsd` row, `verification.md`'s `compcert-bsd` row, `status.md`, the workflows' map. No code of the library and no test changes. |
+| **Category**   | Item 23 of the to-do list, its second step, as the author chose on 2026-11-29: at `x86_64-bsd`, the three configurations issue #9 names, measured first, to be pinned by a record of their own. |
+
+### What was decided
+
+VERIFY-144 measured issue #9's configurations at x86_64-linux, where
+ccomp has GCC preprocess with `-U__GNUC__` and the two `FORCE_FALLBACK`
+flags change no test. At FreeBSD, `configure` has FreeBSD's cc
+preprocess, Clang, with `-U__GNUC__` alone, and `__clang__` stays
+defined: `checked.h` and `bits.h` then take their builtins unless the
+flags are set. On 2026-11-29 the author chose, for this record: at
+`x86_64-bsd`, all three configurations issue #9 names, as at x86_64-linux,
+each built and run, with the preprocessing compared; and measured first:
+the step reports and fails nothing, and a record of its own pins what CI
+shows, as VERIFY-136 and VERIFY-137 did for the target itself.
+`x86_32-bsd` keeps the three flags alone.
+
+### What changes
+
+- **The step.** "Compile and run the test suite under the other
+  configurations", at `x86_64-bsd`, after the step without the header,
+  and run where the test step ran, whatever its outcome. It writes two
+  scripts into FreeBSD: `pp.sh`, which has ccomp preprocess each test's
+  sources (`-E`) and drops their line markers as it writes them, and
+  `otherwise.sh`, which names the tests whose preprocessed sources are
+  not those with no flag. Then `pp.sh` under the three flags, and, for
+  each of no flag, `CANON_NO_GNU_EXTENSIONS` alone and the two
+  `FORCE_FALLBACK` flags alone, `pp.sh` and every test built and run as
+  the test step builds and runs it (its header given first, `-lpthread`
+  where a test includes `<pthread.h>`, `timeout 600`), and a notice:
+  "compcert x86_64-bsd (no flag)", "(CANON_NO_GNU_EXTENSIONS)" and
+  "(FORCE_FALLBACK)", each "C / 61 compiled, R ran", the tests not
+  compiled and not run named as the test step names them, and, of the
+  logs of the tests not compiled, each builtin they name as CompCert's
+  "use of unknown builtin" names it, with how many name it, and how many
+  name none. Last, "compcert x86_64-bsd preprocessing", in
+  `compcert`'s form. Each failure's error lines are in the log, as the
+  test step prints them, and each configuration's logs are uploaded.
+- **`compcert`'s comparison.** Each source's line markers dropped as
+  ccomp's `-E` writes it, and the files compared: no `grep` writes into
+  `cmp -s`, whose early stop gave VERIFY-144's run its two "Broken pipe"
+  lines.
+- **The documents**: the job's header; `architectures.md`'s
+  `x86_64-bsd` row and `verification.md`'s `compcert-bsd` row, that the
+  configurations are measured there, not pinned; `status.md`; the
+  workflows' map, on the notices.
+
+### Measured here
+
+- **ccomp's preprocessing at `x86_64-bsd`, emulated**, as for
+  VERIFY-138: Clang 18 for FreeBSD 15.1, FreeBSD 15.1's `/usr/include`
+  assembled from its sources (VERIFY-134), `configure`'s `-m64
+  -U__GNUC__ -U__SIZEOF_INT128__ -E`, the driver's `-std=c99`, its
+  macros and its include directory; then the job's options and its header
+  first. Every test and `_defs.c`, 63 sources, under each of the four
+  configurations. Line markers aside: `CANON_NO_GNU_EXTENSIONS` changes
+  one test, `diag_test`, as at x86_64-linux (`ptr.h`'s `PACKED`,
+  `CACHE_ALIGNED` and `ALIGNAS`, which it also changes under
+  `__clang__`, are used by no code of the library and no test: what
+  VERIFY-144's What follows said of `ptr.h`'s attributes does not
+  hold). The two `FORCE_FALLBACK` flags change 40 tests, 41 sources:
+  every test that holds `checked.h`'s or `bits.h`'s functions.
+- **What those 40 call without the flags**: `__builtin_add_overflow`,
+  `__builtin_sub_overflow` and `__builtin_mul_overflow` (39 of them,
+  `checked.h`'s), and `__builtin_popcountll` (6, `bits.h`'s:
+  `bits_test`, `bitset_test`, `hashmap_multi_test`, `hashmap_test`,
+  `hashmap_separate_test` and `borrow_test`); and `__builtin_bswap16`,
+  `32` and `64`, `__builtin_clzll` and `__builtin_ctzll`, which CompCert
+  has. CompCert 3.17's sources: `driver/Frontend.ml` gives the parser's
+  environment `C2C.builtins` alone, `cfrontend/C2C.ml`'s generic list
+  and `x86/CBuiltins.ml`'s, neither with the four; and
+  `cparser/Elab.ml` refuses a call of any other `__builtin_` name, "use
+  of unknown builtin '%s'", an error, as it elaborates the call, used or
+  not. So those 40 do not compile, with no flag or with
+  `CANON_NO_GNU_EXTENSIONS` alone.
+- **The 21 others.** Their code with no flag is their code with the two
+  `FORCE_FALLBACK` flags alone, and of 20 of them their code with the
+  three; `diag_test` gains its `DIAG_PUSH_FMT` tests, three at FreeBSD
+  (the fourth is glibc's), which VERIFY-144's run compiled and ran under
+  CompCert at x86_64-linux, and which FreeBSD's Clang runs in the
+  `freebsd` job.
+- **The step, with stand-ins**: the helper as a shell in a fake FreeBSD
+  home, a copy of the tree in it; ccomp as the emulation above for `-E`,
+  and otherwise refusing a call of a `__builtin_` name CompCert's lists
+  do not hold, in Elab.ml's words, its "executable" exiting 0. The test
+  step's notice "61 / 61 compiled, 61 ran; as pinned", then the four
+  notices predicted below, word for word, and each refusal's lines in the
+  log. ShellCheck at "warning": no finding in the step, `pp.sh` or
+  `otherwise.sh`. `compcert`'s step, changed, with its stand-in:
+  VERIFY-144's five notices.
+- **The rest.** `which_workflows.py`: `1` to `6` and `8`; for `9`,
+  `13`, `14`, `16` and `17`, none. `8`'s fifteen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6 and 8 run**, and no other. | another set | H |
+| T2 | **Everything else holds**: every job of `1` to `6` and `8` green, and every notice as #128, #163 and #187 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but `x86_64-bsd`'s four new ones; `compcert`'s five as #128's. | another notice, or a failure | H |
+| T3 | **No broken pipe**: `compcert`'s test step's log has no "write error". | the line again | H: no pipe into `cmp` is left |
+| T4 | **The two `FORCE_FALLBACK` flags alone**: "compcert x86_64-bsd (FORCE_FALLBACK): 61 / 61 compiled, 61 ran". | another count | H: the three flags' code but for `diag_test`'s `DIAG_PUSH_FMT` tests, as at x86_64-linux |
+| T5 | **No flag, and `CANON_NO_GNU_EXTENSIONS` alone**: "compcert x86_64-bsd (no flag): 21 / 61 compiled, 21 ran; not compiled: any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test file_test intern_test str_join_test str_split_test str_test str_view_test; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 6, __builtin_sub_overflow in 39", and the same after "compcert x86_64-bsd (CANON_NO_GNU_EXTENSIONS):". | another count or list, at either | M–H: CompCert's sources read, its preprocessing emulated with Clang 18, not FreeBSD's 19 |
+| T6 | **The preprocessing**: "compcert x86_64-bsd preprocessing: tests ccomp preprocesses otherwise than with no flag: with CANON_NO_GNU_EXTENSIONS, diag_test; with the two FORCE_FALLBACK flags, any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test file_test intern_test str_join_test str_split_test str_test str_view_test; with all three, any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test diag_test file_test intern_test str_join_test str_split_test str_test str_view_test". | another list | H: the library's own conditions decide it |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 to T6 scored, and the record closes. Then a record pins
+`x86_64-bsd`'s three outcomes as CI gives them, and with it item 23 and
+issue #9's work item have their configurations measured at both
+preprocessors CompCert uses, GCC and Clang; the checkbox is the author's
+to tick.
