@@ -64,6 +64,12 @@ With CompCert 3.17, the formally verified compiler (informational):
 | FreeBSD (`x86_64-bsd`), its own C library | run, 61 of 61 (with a header given to CompCert first, `architectures.md` says which and why) |
 | FreeBSD at 32 bits (`x86_32-bsd`), on 64-bit FreeBSD's 32-bit libraries | run, 61 of 61 (with a header given to CompCert first, `architectures.md` says which and why) |
 
+Every CompCert job builds the tests with the same three flags,
+`CANON_NO_GNU_EXTENSIONS`, `CANON_CHECKED_FORCE_FALLBACK` and
+`CANON_BITS_FORCE_FALLBACK`. At x86-64 Linux, `compcert` also builds them
+with none of the three, with the first alone and with the other two alone,
+since VERIFY-144: the configurations GitHub issue #9 names.
+
 In the GCC jobs on bare metal, each test runs at four levels of
 optimization (`-O0`, `-O2`, `-O3`, `-Os`). Each pinned exception, and
 why, is in the job's pins file or matrix, and in its record.

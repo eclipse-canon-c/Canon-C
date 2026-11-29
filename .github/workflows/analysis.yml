@@ -1994,7 +1994,10 @@ jobs:
   #
   #   Compiles and runs the test suite with ccomp, the formally verified C
   #   compiler, as portability evidence: the sources are accepted by a
-  #   compiler whose translation is proved to preserve semantics.
+  #   compiler whose translation is proved to preserve semantics. Since
+  #   VERIFY-144 under four configurations: the three flags every CompCert
+  #   job sets, none, and each that issue #9 names, alone (the step says
+  #   which, and why).
   #
   #   LICENSING — read docs/compcert-licensing.md before enabling this.
   #   CompCert's non-commercial release is used here as a CI-only evaluation
@@ -2093,13 +2096,25 @@ jobs:
           #                               popcount instead of the builtins.
           #
           # The two FORCE_FALLBACK flags are the SAME ones the coverage job
-          # uses. They are needed here for a reason worth stating: ccomp
-          # delegates preprocessing to the system cpp, so __GNUC__ is defined
-          # while the headers are preprocessed and the builtin branches are
-          # selected — but ccomp itself does not implement
-          # __builtin_add_overflow and friends. Forcing the fallback selects
-          # the paths that are portable C99, which is what this job is
-          # evidence about.
+          # uses. ccomp has GCC preprocess with -U__GNUC__ (CompCert 3.17's
+          # configure, at every target but Diab's), and checked.h and bits.h
+          # take their builtins only under __GNUC__ or __clang__: so at a
+          # target whose preprocessor is GCC, as here, they take their
+          # portable C99 paths with or without the flags. The flags make the
+          # choice explicit, whatever the preprocessor: at FreeBSD, whose
+          # preprocessor is Clang, __clang__ stays defined. (Until VERIFY-144
+          # this comment said that __GNUC__ stays defined under ccomp, which
+          # configure's -U__GNUC__ contradicts.)
+          #
+          # The configurations (VERIFY-144): issue #9's work item names
+          # three, "default; CANON_NO_GNU_EXTENSIONS;
+          # CANON_CHECKED_FORCE_FALLBACK / CANON_BITS_FORCE_FALLBACK". The
+          # suite is built and run under each, after the build every
+          # CompCert job makes, the three flags together, whose notice is
+          # the one this job has always printed. Each test is also
+          # preprocessed by ccomp (-E) under each configuration, and the
+          # tests whose preprocessed code, line markers aside, is not the
+          # default's are named: what a flag changes, CompCert compiles.
           #
           # -fall enables CompCert's optional features (struct passing and
           # return by value, bit-fields, etc). Canon-C passes bytes_t, str_t
@@ -2116,11 +2131,7 @@ jobs:
           # VERIFY-140 split that header into types.h, sizes.h and ptr.h
           # and removed it; the quote path stays. With glibc the tests'
           # preprocessed code is the same either way.
-          CCOMP_FLAGS=(
-            -fall
-            -DCANON_NO_GNU_EXTENSIONS
-            -DCANON_CHECKED_FORCE_FALLBACK
-            -DCANON_BITS_FORCE_FALLBACK
+          INCLUDES=(
             -iquote core/primitives -I core -I semantics -I .
             -I integrations/autosar -I test/integrations/autosar/stubs
           )
@@ -2135,9 +2146,6 @@ jobs:
           # compile. Verified with GCC under exactly these flags before this
           # job was written: 53/53 translation units compile and run.
 
-          mkdir -p ccomp-out
-          COMPILED=0; RAN=0; FAILED_COMPILE=(); FAILED_RUN=()
-
           # The test suite is the compile surface rather than the headers
           # themselves: Canon-C is header-only, and several headers are not
           # standalone translation units by design — hashmap needs
@@ -2146,49 +2154,96 @@ jobs:
           # Commit 15 header-combination work). The tests ARE complete TUs,
           # they instantiate what they use, and together they include every
           # public header.
-          while IFS= read -r t; do
-            n=$(basename "$t" .c)
-            # A test may have a second source, X_defs.c beside X_test.c,
-            # linked in as CMake does (separate_compilation_test, VERIFY-049).
-            extra=(); d="${t%_test.c}_defs.c"; [ -f "$d" ] && extra=("$d")
-            if ccomp "${CCOMP_FLAGS[@]}" -o "ccomp-out/$n" "$t" "${extra[@]}" \
-                 > "ccomp-out/$n.log" 2>&1; then
-              COMPILED=$((COMPILED+1))
-              if "./ccomp-out/$n" > "ccomp-out/$n.run.log" 2>&1; then
-                RAN=$((RAN+1))
-              else
-                FAILED_RUN+=("$n")
-              fi
-            else
-              FAILED_COMPILE+=("$n")
-            fi
-          done < <(find test -name '*_test.c' | sort)
-
           TOTAL=$(find test -name '*_test.c' | wc -l)
-          echo "==============================================="
-          echo "  CompCert portability evidence (INFORMATIONAL)"
-          echo "==============================================="
-          echo "  translation units:  ${TOTAL}"
-          echo "  compiled by ccomp:  ${COMPILED}"
-          echo "  ran successfully:   ${RAN}"
-          echo "::notice title=compcert::${COMPILED} / ${TOTAL} compiled, ${RAN} ran"   # VERIFY-050
+          FAILED_ANY=0
 
-          if [ ${#FAILED_COMPILE[@]} -gt 0 ]; then
-            echo ""
-            echo "  did not compile (${#FAILED_COMPILE[@]}):"
-            for n in "${FAILED_COMPILE[@]}"; do
-              echo "    --- $n ---"
-              sed 's/^/      /' "ccomp-out/$n.log" | head -15
-            done
-          fi
-          if [ ${#FAILED_RUN[@]} -gt 0 ]; then
-            echo ""
-            echo "  compiled but failed at runtime (${#FAILED_RUN[@]}):"
-            for n in "${FAILED_RUN[@]}"; do
-              echo "    --- $n ---"
-              sed 's/^/      /' "ccomp-out/$n.run.log" | tail -15
-            done
-          fi
+          # build CONFIG TITLE FLAG...: every test built by ccomp with the
+          # flags, and run; each source preprocessed by ccomp; the notice.
+          build() {
+            local cfg=$1 title=$2; shift 2
+            local flags=(-fall "$@" "${INCLUDES[@]}") out="ccomp-out/$cfg"
+            mkdir -p "$out"
+            COMPILED=0; RAN=0; FAILED_COMPILE=(); FAILED_RUN=()
+            while IFS= read -r t; do
+              n=$(basename "$t" .c)
+              # A test may have a second source, X_defs.c beside X_test.c,
+              # linked in as CMake does (separate_compilation_test, VERIFY-049).
+              extra=(); d="${t%_test.c}_defs.c"; [ -f "$d" ] && extra=("$d")
+              for s in "$t" "${extra[@]}"; do
+                ccomp "${flags[@]}" -E "$s" > "$out/$(basename "$s" .c).i" 2> /dev/null || true
+              done
+              if ccomp "${flags[@]}" -o "$out/$n" "$t" "${extra[@]}" \
+                   > "$out/$n.log" 2>&1; then
+                COMPILED=$((COMPILED+1))
+                if "./$out/$n" > "$out/$n.run.log" 2>&1; then
+                  RAN=$((RAN+1))
+                else
+                  FAILED_RUN+=("$n")
+                fi
+              else
+                FAILED_COMPILE+=("$n")
+              fi
+            done < <(find test -name '*_test.c' | sort)
+
+            echo "==============================================="
+            echo "  CompCert portability evidence (INFORMATIONAL)"
+            echo "  configuration: $cfg (${*:-no flag})"
+            echo "==============================================="
+            echo "  translation units:  ${TOTAL}"
+            echo "  compiled by ccomp:  ${COMPILED}"
+            echo "  ran successfully:   ${RAN}"
+            echo "::notice title=${title}::${COMPILED} / ${TOTAL} compiled, ${RAN} ran"   # VERIFY-050, VERIFY-144
+
+            if [ ${#FAILED_COMPILE[@]} -gt 0 ]; then
+              echo ""
+              echo "  did not compile (${#FAILED_COMPILE[@]}):"
+              for n in "${FAILED_COMPILE[@]}"; do
+                echo "    --- $n ---"
+                sed 's/^/      /' "$out/$n.log" | head -15
+              done
+            fi
+            if [ ${#FAILED_RUN[@]} -gt 0 ]; then
+              echo ""
+              echo "  compiled but failed at runtime (${#FAILED_RUN[@]}):"
+              for n in "${FAILED_RUN[@]}"; do
+                echo "    --- $n ---"
+                sed 's/^/      /' "$out/$n.run.log" | tail -15
+              done
+            fi
+            if [ ${#FAILED_COMPILE[@]} -gt 0 ] || [ ${#FAILED_RUN[@]} -gt 0 ]; then
+              FAILED_ANY=1
+            fi
+          }
+
+          build all compcert \
+            -DCANON_NO_GNU_EXTENSIONS \
+            -DCANON_CHECKED_FORCE_FALLBACK \
+            -DCANON_BITS_FORCE_FALLBACK
+          build default "compcert (no flag)"
+          build no-gnu "compcert (CANON_NO_GNU_EXTENSIONS)" \
+            -DCANON_NO_GNU_EXTENSIONS
+          build fallback "compcert (FORCE_FALLBACK)" \
+            -DCANON_CHECKED_FORCE_FALLBACK \
+            -DCANON_BITS_FORCE_FALLBACK
+
+          # otherwise CONFIG: the tests whose sources ccomp preprocessed,
+          # line markers aside, otherwise than with no flag; "none" if none.
+          otherwise() {
+            local list=() t n s b same
+            while IFS= read -r t; do
+              n=$(basename "$t" .c); same=1
+              for s in "$t" "${t%_test.c}_defs.c"; do
+                [ -f "$s" ] || continue
+                b=$(basename "$s" .c)
+                cmp -s <(grep -v -E '^# [0-9]+ "' "ccomp-out/$1/$b.i") \
+                       <(grep -v -E '^# [0-9]+ "' "ccomp-out/default/$b.i") || same=0
+              done
+              [ "$same" = 1 ] || list+=("$n")
+            done < <(find test -name '*_test.c' | sort)
+            if [ ${#list[@]} -eq 0 ]; then echo none; else echo "${list[*]}"; fi
+          }
+          echo "::notice title=compcert preprocessing::tests ccomp preprocesses otherwise than with no flag: with CANON_NO_GNU_EXTENSIONS, $(otherwise no-gnu); with the two FORCE_FALLBACK flags, $(otherwise fallback); with all three, $(otherwise all)"   # VERIFY-144
+
           echo "==============================================="
           echo "  This stream is informational — see"
           echo "  docs/compcert-licensing.md for what it does and"
@@ -2197,8 +2252,9 @@ jobs:
 
           # Non-zero exit still surfaces in the log; continue-on-error keeps
           # the run green, per the licensing record's "optional /
-          # informational" requirement.
-          if [ ${#FAILED_COMPILE[@]} -gt 0 ] || [ ${#FAILED_RUN[@]} -gt 0 ]; then
+          # informational" requirement. A failure under any configuration
+          # fails the job.
+          if [ "$FAILED_ANY" = 1 ]; then
             exit 1
           fi
 
@@ -2207,7 +2263,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: compcert-logs
-          path: ccomp-out/*.log
+          path: ccomp-out/**/*.log
           retention-days: 90
           if-no-files-found: ignore
 

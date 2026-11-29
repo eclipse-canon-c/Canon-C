@@ -310,7 +310,8 @@ build uses compiler builtins unless
 `-DCANON_CHECKED_FORCE_FALLBACK` and `-DCANON_BITS_FORCE_FALLBACK` are set
 (an MSVC build takes checked.h's fallback and bits.h's MSVC intrinsics).
 The coverage job sets both flags, so MC/DC is measured on the proved
-paths; the CompCert jobs set both and keep the checks on; the GCC and
+paths; the CompCert jobs set both and keep the checks on, and at x86-64
+`compcert` builds the tests without them too (VERIFY-144); the GCC and
 Clang default, sanitizer and fuzz builds use the builtins.
 `docs/verification.md`, "The proved configuration", lists the known
 differences, the tools the proofs trust, and which run-time errors they

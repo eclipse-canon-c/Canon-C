@@ -848,7 +848,7 @@ enforced since VERIFY-108.
 |-------|---------------|--------------|
 | the proof jobs | as above | the contracts, in this configuration |
 | `coverage` | GCC 14, Debug, `-DCANON_NO_REQUIRE` and both `FORCE_FALLBACK` flags | MC/DC of the proved paths (`docs/traceability.md`) |
-| `compcert` | CompCert 3.17 on x86_64, `-fall -DCANON_NO_GNU_EXTENSIONS` and both `FORCE_FALLBACK` flags; `require` on | the portable C99 paths compile under CompCert, a verified compiler, and pass the tests; informational (`continue-on-error`) and on the upstream repository only, so a failure blocks nothing |
+| `compcert` | CompCert 3.17 on x86_64, `-fall -DCANON_NO_GNU_EXTENSIONS` and both `FORCE_FALLBACK` flags ("`compcert`'s flags" below); since VERIFY-144 also with none of the three, with `CANON_NO_GNU_EXTENSIONS` alone and with the two `FORCE_FALLBACK` flags alone, each test also preprocessed by ccomp under each and compared with its preprocessing without flags; `require` on | the portable C99 paths compile under CompCert, a verified compiler, and pass the tests; informational (`continue-on-error`) and on the upstream repository only, so a failure blocks nothing |
 | `compcert-targets` | CompCert 3.17 built for `arm-linux`, `aarch64-linux`, `ppc-linux`, `x86_32-linux` and `rv64-linux` with Ubuntu's cross toolchains, the tests run under qemu-user (natively at x86); and for `rv32-linux`, the tests compiled to objects with picolibc's headers; `compcert`'s flags, and at `arm-linux` `-U__REDIRECT -U__REDIRECT_NTH` | the same paths compile under CompCert at five more of its Linux targets and pass the tests there, 61 of 61, and 55 of 61 compile at a sixth, RISC-V 32, where picolibc's headers keep six from it; each target held to its pin (VERIFY-115); informational, as `compcert` |
 | `compcert-bare` | CompCert 3.17 built for `arm-eabihf` and `arm-eabi` (Cortex-A9), `armv7r-eabihf` (Cortex-R5F), `armv7m-eabihf` (Cortex-M7) and `armv6-eabihf` (ARM1176), with Ubuntu's `arm-none-eabi` GCC and picolibc; each test built by ccomp and run on QEMU's model of the core through semihosting; `compcert`'s flags, and `errno` through `canon_errno` | the same paths build under CompCert at five of its bare-metal Arm configurations and pass the tests there, 55 of 61 at each, the six others kept by what the tests include (`<math.h>`, threads) or picolibc on bare metal does not give; each held to its pin (VERIFY-117); informational, as `compcert` |
 | `compcert-ppc` | CompCert 3.17 built for `ppc-eabi`: 32-bit PowerPC, big-endian, the embedded ABI with the FPU, with the `powerpc` job's GCC 13.3 and newlib 4.4, built from Ubuntu's source packages; each test built by ccomp, linked as `powerpc` links its tests at `ppc`, and run under psim, GDB's PowerPC simulator; `compcert`'s flags | the same paths build under CompCert on bare-metal PowerPC and pass the tests there: 56 of 61 run, held to that (VERIFY-120), each other named with its reason, newlib's `__func__` undone for ccomp by a header given with `-include`; informational, as `compcert` |
@@ -1067,8 +1067,8 @@ the C it is written in.
 
 - **CompCert**, a compiler proved in Coq to preserve the meaning of the C it
   accepts. The `compcert` job builds and runs the tests with it, as
-  information: its result blocks nothing, and the configuration it builds
-  is not the proved one (issue #12 lists the differences).
+  information: its result blocks nothing, and the configurations it builds
+  are not the proved one (issue #12 lists the differences).
 - **Eva**, Frama-C's analyzer by abstract interpretation, is designed to be
   sound but is not itself proved, as WP is not. It needs a whole program,
   starting from a `main()`, so the proof jobs, whose units are headers, do
