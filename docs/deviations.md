@@ -49677,3 +49677,113 @@ What it shows:
   of the library's: its builtin paths are what `__clang__` selects, and
   CompCert has not those builtins. The pin makes the outcome a fact CI
   checks, so that a change in it, either way, is seen.
+
+---
+
+## VERIFY-147: Pre-registration — CompCert 3.18 in the Five Linux Jobs, Its Archive the Pin
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-147 |
+| **Date**       | 2026-11-29 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | e318937 (VERIFY-146's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #130, `2` #165 and `8` #189, at e318937, all green. |
+| **Scope**      | `analysis.yml`'s five CompCert jobs on Linux, `compcert`, `compcert-targets`, `compcert-bare`, `compcert-ppc` and `compcert-armeb`: CompCert 3.18 for 3.17. Their opam switch's cache key and `coq-compcert.3.18`; the four that build for a target, the archive opam's 3.18 names, its SHA-256, their build caches' keys, and a record of the archive written into each build, `ARCHIVE`, which their test steps check where they checked `ccomp -version`; `compcert`'s version step, opam's installed package for that check; the jobs' comments. `verification.md`'s and `architectures.md`'s rows for them, `status.md`, `tools/armeb/README.md`. `compcert-macos`, `compcert-cygwin` and `compcert-bsd` stay at 3.17. No code of the library and no test changes. |
+| **Category**   | Item 22 of the to-do list, its first step, as the author chose on 2026-11-29: the five Linux jobs first, then macOS, Cygwin and FreeBSD, a record each; the pin, the archive, not ccomp's own words. |
+
+### What was decided
+
+CompCert 3.18 was tagged on 2026-08-27, and opam's `coq-compcert.3.18`
+is dated 2026-08-31. Eight jobs pin 3.17. On 2026-11-29 the author chose
+to move them in four records: the five Linux jobs, which share one opam
+switch, first; then `compcert-macos`, `compcert-cygwin` and
+`compcert-bsd`, one record each, since each builds Rocq and CompCert its
+own way.
+
+And how the jobs check what they built. CompCert 3.18's release calls
+itself 3.17 (below), and each job today fails unless ccomp says "version
+3.17". The author chose: the archive is the pin. The jobs that build
+from the archive check its SHA-256, as they did, and their test steps
+check the build's record of it; `compcert`, which opam builds, checks
+the package opam installed; ccomp's own "version 3.17" is printed and
+recorded, with the reason beside it.
+
+### What changes
+
+- **`compcert`.** Its switch's cache key
+  `opam-Linux-ocaml-4.14.2-compcert-3.18-v1`, and `opam install
+  coq-compcert.3.18`. Its version step prints `ccomp -version` as before,
+  then opam's installed package, "opam: coq-compcert.3.18", and fails if
+  the switch holds another: opam checked the archive's SHA-256, the one
+  its opam file gives, as it installed it.
+- **`compcert-targets`, `compcert-bare`, `compcert-ppc` and
+  `compcert-armeb`.** The same switch and package; the archive
+  `v3.18.tar.gz` and its SHA-256, `564b312b...60c1cf0`, opam's; their
+  build caches' keys `compcert-3.18-...`. Each build writes, after `make
+  install`, the archive's URL and SHA-256 into `ARCHIVE` in its folder,
+  which the cache keeps; each test step prints `ccomp -version`, then
+  fails unless `ARCHIVE` names that archive.
+- **The comments** of the five jobs name 3.18; `compcert`'s note on
+  `-U__GNUC__`, "CompCert's configure, 3.17's and 3.18's"; `compcert-bare`'s
+  on picolibc's builtins, "which CompCert refuses (3.18 as 3.17)".
+- **The documents.** `verification.md`'s and `architectures.md`'s rows
+  for the five jobs (and `rv32-linux`'s) name 3.18, and `architectures.md`'s
+  two notes on the builtins CompCert refuses say "3.18 as 3.17";
+  `status.md`, which version where; `tools/armeb/README.md`.
+
+### Measured here
+
+- **The release.** The tag `v3.18` is 14d6160, "Changelog rewording", of
+  2026-08-27. opam's `coq-compcert.3.18` names
+  `https://github.com/AbsInt/CompCert/archive/v3.18.tar.gz`, SHA-256
+  `564b312b3ed3162f02605f0108feb555bd28fe7a80b97ea269c546bcc60c1cf0`; that
+  archive, which the proxy here refuses, rebuilt from the tag (`git
+  archive --format=tar.gz --prefix=CompCert-3.18/`, gzip `-cn`): the same
+  SHA-256. So the archive is the tag's tree.
+- **Its version.** The tag's `VERSION` says `version=3.17`; master
+  changed it to 3.18 on 2026-09-03 (8135de0, "Update CompCert version to
+  match latest release"), after the tag. The Makefile writes
+  `driver/Version.ml` from `VERSION`, and `CommonOptions.ml` prints it:
+  every ccomp built from the 3.18 release says "The CompCert C verified
+  compiler, version 3.17".
+- **What 3.18 changes that the jobs reach.** `configure`'s preprocessor
+  options at every target, `driver/Frontend.ml` (the predefined macros,
+  the include directory) and `runtime/`: the same as 3.17's. The
+  builtins, `C2C.ml`'s and each back end's `CBuiltins.ml`: the same. In
+  `cparser`, `Elab.ml` refuses an alignment attribute on a bit field, and
+  threads the typing environment through initializers; `Cutil.ml` and
+  `PackedStructs.ml`, bit fields' alignment. The library and its tests
+  have no bit field. The rest is code generation (branch relaxation at
+  AArch64 and PowerPC, AArch64's preludes, x86-64's jump tables, the
+  alignment of global variables) and the proofs. opam's dependencies:
+  Rocq below 9.3, OCaml from 4.05 with no upper bound, menhir not
+  20260122, Flocq 4.
+- **The checks.** The four test steps' check, run with a stand-in ccomp
+  that prints 3.18's "version 3.17": it passes with the build's
+  `ARCHIVE`, and fails with none, and with a 3.17 build's. ShellCheck at
+  "warning", each changed step against its old one: as before, the one
+  finding of three of them, SC2046 at their `eval` lines.
+- **The rest.** `which_workflows.py`: `1` to `6` and `8`; for `9`, `13`,
+  `14`, `16` and `17`, none. `8`'s fifteen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6 and 8 run**, and no other. | another set | H |
+| T2 | **Everything holds**: every job of `1` to `6` and `8` green, and every notice as #130, #165 and #189 printed it, word for word, the times aside, and `embedded`'s report of them wholly, the five Linux CompCert jobs' among them, each as pinned or as before. | another notice, or a failure | M–H: code generation changes at four back ends, under a compiler proved to keep a defined program's behaviour; the front end changes only for bit fields and initializers |
+| T3 | **3.18 installed and built**: opam installs `coq-compcert.3.18` wherever one of the five jobs finds no cached switch, and each of the four builds 3.18 for its target from the archive, its SHA-256 checked. | an install or a build failing | M–H: opam's package, not built here |
+| T4 | **The release calls itself 3.17**: `compcert`'s version step prints "The CompCert C verified compiler, version 3.17" and "opam: coq-compcert.3.18", and passes; each of the four test steps prints "version 3.17", and its check of `ARCHIVE` passes. | another version printed, or a check failing | H: the tag's `VERSION`, and its archive's SHA-256 rebuilt |
+
+**Not predicted**: the times, the switches and the builds cold; which
+Rocq opam chooses.
+
+### What follows
+
+T1 to T4 scored, and the record closes. Then `compcert-macos`,
+`compcert-cygwin` and `compcert-bsd`, each its own record, as the author
+chose. Whether to tell CompCert's maintainers, or opam's, that the 3.18
+release calls itself 3.17 is the author's: master has had the right
+`VERSION` since 2026-09-03, and a report would go on to-do item 9c's
+list.
