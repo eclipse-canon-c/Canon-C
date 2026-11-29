@@ -49400,6 +49400,7 @@ What it shows:
 | **ID**         | VERIFY-145 |
 | **Date**       | 2026-11-29 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-29 — Scored: T1 to T6 MATCH. CLOSED: six of six ("Scored", below). Every job green, 143 of 143. At `x86_64-bsd`, CompCert compiles and runs the 61 tests with the two `FORCE_FALLBACK` flags alone; with no flag, or with `CANON_NO_GNU_EXTENSIONS` alone, 21 of 61, the 40 others refused at elaboration, each call of `checked.h`'s and `bits.h`'s builtins CompCert does not have an error: "use of unknown builtin". The Status above is the record as committed. |
 | **Baseline**   | fcefb08 (VERIFY-144's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #128, `2` #163, `8` #187 and `17` #14, at fcefb08, all green. |
 | **Scope**      | `analysis.yml`'s `compcert-bsd` job: a step at `x86_64-bsd` only, after the step without the header, that builds and runs the suite as the test step does under the three configurations issue #9 names, none of the three flags, `CANON_NO_GNU_EXTENSIONS` alone and the two `FORCE_FALLBACK` flags alone, a notice for each; ccomp preprocesses each test's sources in FreeBSD under each and under the three flags, and one more notice names the tests whose preprocessed code is not the one without flags; measured, not pinned: the step fails nothing; the logs uploaded with the job's; the job's header. `compcert`'s comparison: the line markers dropped as each source is written, and files compared. `architectures.md`'s `x86_64-bsd` row, `verification.md`'s `compcert-bsd` row, `status.md`, the workflows' map. No code of the library and no test changes. |
 | **Category**   | Item 23 of the to-do list, its second step, as the author chose on 2026-11-29: at `x86_64-bsd`, the three configurations issue #9 names, measured first, to be pinned by a record of their own. |
@@ -49515,3 +49516,50 @@ T1 to T6 scored, and the record closes. Then a record pins
 issue #9's work item have their configurations measured at both
 preprocessors CompCert uses, GCC and Clang; the checkbox is the author's
 to tick.
+
+### Scored (2026-11-29)
+
+The push of 0041a8c, 4135e16 and cd37962 started seven workflows, `1` to
+`6` and `8`, each green at its first attempt: `8` #188 in under a
+minute, `3` #129 and `2` #164 in 9, `6` #129 the last, in 88. Of their
+143 jobs, all ran, and all are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6 and 8 ran, and no other. |
+| T2 | **MATCH.** Every job green, and every notice as #128, #163 and #187 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but `x86_64-bsd`'s four new ones; `compcert`'s five as #128's. |
+| T3 | **MATCH.** `compcert`'s log has no "write error". |
+| T4 | **MATCH.** "compcert x86_64-bsd (FORCE_FALLBACK): 61 / 61 compiled, 61 ran". |
+| T5 | **MATCH.** Both, word for word: "compcert x86_64-bsd (no flag): 21 / 61 compiled, 21 ran; not compiled: [the 40, as predicted]; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 6, __builtin_sub_overflow in 39", and the same after "compcert x86_64-bsd (CANON_NO_GNU_EXTENSIONS):". |
+| T6 | **MATCH.** Word for word, the two lists as predicted. |
+
+Six of six. Not predicted, and as they fell: the `x86_64-bsd` job took
+9 min 21 s, the new step 4 min 3 s of it. ccomp's errors are where
+the emulation put them, its own form: "core/primitives/checked.h:233:
+error: use of unknown builtin '__builtin_add_overflow'", one for each
+call, and at `bits.h`'s "core/primitives/bits.h:406: error: use of
+unknown builtin '__builtin_popcountll'".
+
+**Closed.** At `x86_64-bsd`, under FreeBSD's Clang, the flags decide
+what CompCert compiles: with the two `FORCE_FALLBACK` flags, alone or
+with `CANON_NO_GNU_EXTENSIONS`, all 61 tests compile and run; without
+them, the 40 tests that hold `checked.h`'s or `bits.h`'s functions do not
+compile, since those functions call `__builtin_add_overflow`, its two kin
+and `__builtin_popcountll`, which CompCert does not have and refuses at
+elaboration, whether or not the function is used. `CANON_NO_GNU_EXTENSIONS`
+changes `diag_test` alone, there as at x86_64-linux. Measured, not yet
+held: a record of its own pins the three outcomes. The close changes
+nothing but this record.
+
+What it shows:
+
+- **Which flag a target needs, its preprocessor decides.** At every
+  target whose preprocessor is GCC, ccomp undefines `__GNUC__` and the
+  `FORCE_FALLBACK` flags change nothing (VERIFY-144); at FreeBSD, whose
+  preprocessor is Clang, they are what lets 40 tests compile. The
+  library's builtin paths are chosen by `__GNUC__` or `__clang__`, which
+  say what preprocesses, not what compiles.
+- **An unused function is still compiled.** CompCert refuses an unknown
+  builtin as it elaborates the call, before it drops unused statics: a
+  header's inline function no test calls stops every test that includes
+  it.
