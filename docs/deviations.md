@@ -49961,3 +49961,115 @@ What it shows:
   QEMU and not on the processor, a check the processor makes may not be
   made; which of the CI's emulated targets that hides anything from is a
   question for a probe.
+
+---
+
+## VERIFY-149: Pre-registration — Apple Silicon's Outcome under CompCert 3.18 Held, and Each AArch64 Prelude Read
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-149 |
+| **Date**       | 2026-11-29 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 74c9edf (VERIFY-148's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #132, `2` #167 and `8` #191, at 74c9edf, all green, but `compcert (aarch64-macos)`, failed, as VERIFY-148's close says. |
+| **Scope**      | `analysis.yml`'s `compcert-macos`: `aarch64-macos`'s pin, VERIFY-148's run's outcome, with the reason beside it. A new local action, `.github/actions/compcert-prelude` (`action.yml`, `prelude.py`), and two steps at `aarch64-macos` and at `compcert-targets`'s `aarch64-linux`: each test compiled to assembly by ccomp with the test step's flags, then the action, which reports each function whose prelude stores through a stack pointer not 16-aligned; both fail nothing. The two jobs' log uploads take the assembly too. `status.md`, `verification.md`'s and `architectures.md`'s macOS rows, the workflows' map. No code of the library and no test changes. |
+| **Category**   | Item 22 of the to-do list, between its second and third steps: VERIFY-148's finding, as the author chose on 2026-11-29. |
+
+### What was decided
+
+VERIFY-148's run found, at `aarch64-macos`, CompCert 3.18's issue #614:
+its AArch64 prelude stores the back link and the return address through a
+stack pointer 8 mod 16 where the frame's outgoing-argument area is 8 mod
+16, and 19 tests stop with a bus error. Upstream fixed it on 2026-11-24
+(#617), in no release. The author chose, on 2026-11-29:
+
+- **the leg's outcome held**, the 19 named and the bug cited, as
+  FreeBSD's 21 of 61 is held; the record that moves the job to a release
+  with the fix gives the leg 60 back;
+- **a check of the preludes at both AArch64 legs**, `aarch64-macos` and
+  `aarch64-linux`, where the tests run under QEMU and pass: which
+  functions, in which tests, store through an unaligned stack pointer,
+  read from ccomp's assembly, whatever the processor or the emulator
+  checks; reported, failing nothing.
+
+### What changes
+
+- **The pin.** `aarch64-macos`: "60 / 61 compiled, 41 ran; not compiled:
+  lifetime_token_test; did not run: reverse_test sort_test memory_test
+  lifetime_test region_test array_test smallvec_test deque_test
+  hashmap_multi_test hashmap_test priority_queue_test stringbuf_test
+  vec_test const_correctness_test impl_defined_test option_test file_test
+  intern_test log_test", VERIFY-148's run's line; the matrix's comment
+  says why. `x86_64-macos`'s pin is as it was.
+- **The check.** `prelude.py TARGET ASM-DIR` reads, for each function in
+  each `.s` file, its code from its label to its `stp x15, x30`: the
+  `sub sp, sp` before the store, summed (`movz`/`movk` into `x16` and
+  `sub sp, sp, x16` too, as `Asmgen.addimm64` emits for a frame beyond 24
+  bits), is how far the stack pointer is lowered at the store. If that is
+  not a multiple of 16 the store's base is unaligned: "store through a
+  stack pointer not 16-aligned", which AArch64 faults on. If it is, but a
+  pre-indexed store leaves the stack pointer unaligned, until the next
+  `sub`: "leave it unaligned between two instructions". A test's
+  `_defs.c` counts as the test. The notice: how many of how many
+  functions store so, in which tests and functions; how many leave it
+  between two instructions, in how many tests; and how many functions
+  had no prelude it could read, if any.
+- **The steps.** At each AArch64 leg, after the test step and whatever
+  its outcome: every test source compiled with `-S` by ccomp, the test
+  step's flags and, at macOS, its header; then the action on that
+  folder. Both fail nothing.
+- **The documents.** `status.md`'s macOS row, `verification.md`'s and
+  `architectures.md`'s rows: Apple silicon's 41 of 61 under 3.18, held,
+  and why; the workflows' map, the new notice.
+
+### Measured here
+
+- **The bug, in CompCert's sources.** 3.18's `aarch64/Asmexpand.ml`,
+  `Pallocframe`: `stp x15, x30, [sp, #-sz1]!` when `sz1`, the frame less
+  the back link's offset, is at most 512, else `sub sp, sp, #sz1` and
+  `stp x15, x30, [sp, #0]`; then `sub sp, sp, #sz2`, the offset. The
+  offset is `align (4 * bound_outgoing) 8` (`Stacklayout.v`). The Arm
+  architecture's pseudocode checks the stack pointer's alignment on the
+  base register, before a pre-indexed store adds its offset
+  (`CheckSPAlignment`), as read here, not run: so the frame above 512
+  bytes stores through an unaligned stack pointer, and the smaller frame
+  only leaves it unaligned between two instructions; T3 puts that reading
+  to the test. Upstream's #617 aligns the offset to 16. 3.17's prelude
+  lowered the stack pointer by the whole frame first. Apple's ABI passes
+  every variadic argument on the stack, so a function whose largest
+  variadic call passes one value has the offset at 8; AAPCS64, Linux's,
+  passes them in registers.
+- **`prelude.py`**, on assembly written here in CompCert's forms
+  (`TargetPrinter.ml`: Darwin's `_name` and `L12`, ELF's `.L12`): a frame
+  of 1032 bytes lowered by `sub sp, sp, #1024` and `#8` before `stp x15,
+  x30, [sp, #0]`, found storing; a pre-indexed `[sp, #-40]!`, found
+  between two instructions; `[sp, #-32]!`, aligned; a frame lowered
+  through `movz`/`movk x16` and `sub sp, sp, x16, uxtx`, found storing; a
+  `_defs.s` counted as its test; a string literal's label, not counted as
+  a function; a missing folder, a notice and exit 0.
+- **The steps, with a stand-in ccomp** writing one function per source:
+  63 sources compiled to assembly at each leg's flags, the action's
+  notice as its input gives it, both steps' exit 0. ShellCheck at
+  "warning": no finding.
+- **The rest.** `which_workflows.py`: `1` to `6` and `8`; for `9`, `13`,
+  `14`, `16` and `17`, none. `8`'s fifteen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6 and 8 run**, and no other. | another set | H |
+| T2 | **Everything else holds**: every job of `1` to `6` and `8` green, `compcert (aarch64-macos)` among them, and every notice as #132, #167 and #191 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but `aarch64-macos`'s "60 / 61 compiled, 41 ran; not compiled: lifetime_token_test; did not run: [the 19]; as pinned" and the two new prelude notices. | another notice, or a failure | H: the same compiler, built again cold, and the same code |
+| T3 | **What the 19 share**: at `aarch64-macos`, each of the 19 tests that stop is among those named as storing through a stack pointer not 16-aligned; no function without a prelude read. | one of the 19 not named, or a prelude not read | M–H: the bug read in CompCert's sources, the check on assembly written here, not ccomp's |
+| T4 | **None at Linux**: at `aarch64-linux`, "0 of N functions store through a stack pointer not 16-aligned, in 0 test(s); 0 leave it unaligned between two instructions, in 0 test(s)". | any function either way | M: AAPCS64 needs a call with an odd number of 8-byte stack slots, more than eight arguments of a kind, which no function of the library was searched for |
+
+**Not predicted**: how many functions, and which, at `aarch64-macos`; the
+times.
+
+### What follows
+
+T1 to T4 scored, and the record closes. Then `compcert-cygwin`, then
+`compcert-bsd`, each its own record. When a CompCert release has #617,
+the record that moves the jobs to it gives `aarch64-macos` 60 back, and
+the prelude check says whether it stays needed.
