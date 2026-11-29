@@ -49573,6 +49573,7 @@ What it shows:
 | **ID**         | VERIFY-146 |
 | **Date**       | 2026-11-29 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-29 — Scored: T1 to T3 MATCH. CLOSED: three of three ("Scored", below). Every job green, 143 of 143. At `x86_64-bsd`, the three configurations' outcomes are held: 61 of 61 with the two `FORCE_FALLBACK` flags, 21 of 61 without them, each "as pinned". With this close, item 23 is done. The Status above is the record as committed. |
 | **Baseline**   | cd37962 (VERIFY-145's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #129, `2` #164 and `8` #188, at cd37962, all green. |
 | **Scope**      | `analysis.yml`'s `compcert-bsd` job: at `x86_64-bsd`, the matrix pins the three outcomes VERIFY-145's run gave, `pin_default`, `pin_no_gnu` and `pin_fallback`, given to the job as `PIN_DEFAULT`, `PIN_NO_GNU` and `PIN_FALLBACK`; the step after the one without the header compares each configuration's outcome with its pin, gives its notice "as pinned", "no pin yet" or "not the pin", as the test step does, and fails the job when an outcome is not its pin, no longer `continue-on-error`; its comment and the job's header. `architectures.md`'s `x86_64-bsd` row, `verification.md`'s `compcert-bsd` row and `status.md`: the outcomes, and that they are held. No code of the library and no test changes. |
 | **Category**   | Item 23 of the to-do list, its last step: VERIFY-145's What follows, the author's choice of 2026-11-29 to measure first and pin after. |
@@ -49642,3 +49643,37 @@ Clang, and each outcome held: 61 of 61 under each at x86_64-linux; at
 without them. Ticking its checkbox, and closing the issue if nothing in
 it is open, is the author's. Then the to-do list's next item, 22:
 CompCert 3.17 → 3.18 in every CompCert job.
+
+### Scored (2026-11-29)
+
+The push of f208f76, 3755a19 and e318937 started seven workflows, `1` to
+`6` and `8`, each green at its first attempt: `8` #189 in under a
+minute, `2` #165 and `3` #130 in 10, `6` #130 the last, in 88. Of their
+143 jobs, all ran, and all are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6 and 8 ran, and no other. |
+| T2 | **MATCH.** Every job green, and every notice as #129, #164 and #188 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but `x86_64-bsd`'s three outcome notices. |
+| T3 | **MATCH.** The three, word for word, each "; as pinned": "compcert x86_64-bsd (no flag)" and "(CANON_NO_GNU_EXTENSIONS)", "21 / 61 compiled, 21 ran" with VERIFY-145's 40 and its builtins, and "(FORCE_FALLBACK)", "61 / 61 compiled, 61 ran"; the preprocessing notice as #129's; the job green. |
+
+Three of three. Not predicted, and as it fell: the `x86_64-bsd` job
+took 9 min 46 s.
+
+**Closed.** At `x86_64-bsd`, the configurations issue #9 names are held
+to what VERIFY-145's run measured: 61 of 61 with the two
+`FORCE_FALLBACK` flags, alone or with `CANON_NO_GNU_EXTENSIONS`, and 21
+of 61 without them; an outcome not as pinned fails the job, as the
+test step's does. With this close, item 23 is done: at x86_64-linux,
+under GCC's preprocessing, 61 of 61 under each configuration
+(VERIFY-144); at `x86_64-bsd`, under Clang's, the three outcomes above
+(VERIFY-145, VERIFY-146). Issue #9's work item has its configurations
+measured at both of CompCert's preprocessors, and ticking it is the
+author's. The close changes nothing but this record.
+
+What it shows:
+
+- **A measured failure, held, is evidence too.** 21 of 61 is no defect
+  of the library's: its builtin paths are what `__clang__` selects, and
+  CompCert has not those builtins. The pin makes the outcome a fact CI
+  checks, so that a change in it, either way, is seen.
