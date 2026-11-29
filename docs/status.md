@@ -70,7 +70,10 @@ Every CompCert job builds the tests with the same three flags,
 with none of the three, with the first alone and with the other two alone,
 since VERIFY-144: the configurations GitHub issue #9 names. At FreeBSD
 (`x86_64-bsd`), `compcert-bsd` does the same since VERIFY-145: there the
-flags change the code, FreeBSD's preprocessor being Clang.
+flags change the code, FreeBSD's preprocessor being Clang. With the two
+`FORCE_FALLBACK` flags all 61 tests compile and run; without them 21 do,
+CompCert refusing the builtins the other 40 reach (held since
+VERIFY-146).
 
 In the GCC jobs on bare metal, each test runs at four levels of
 optimization (`-O0`, `-O2`, `-O3`, `-Os`). Each pinned exception, and

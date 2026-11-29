@@ -3987,8 +3987,8 @@ jobs:
   #   configurations GitHub issue #9 names, none of the three flags,
   #   CANON_NO_GNU_EXTENSIONS alone and the two FORCE_FALLBACK flags alone,
   #   with ccomp's preprocessing under each compared, as compcert's at
-  #   x86_64-linux (VERIFY-144); measured, it fails nothing either (the
-  #   author's choices of 2026-11-29).
+  #   x86_64-linux (VERIFY-144); measured by VERIFY-145 (the author's
+  #   choices of 2026-11-29), and its three outcomes held since VERIFY-146.
   # -------------------------------------------------------------------------
   compcert-bsd:
     name: compcert (${{ matrix.target }})
@@ -4003,6 +4003,12 @@ jobs:
           # and its run's outcome; held since VERIFY-137.
           - target: x86_64-bsd
             pin: "61 / 61 compiled, 61 ran"
+            # Under the configurations GitHub issue #9 names, the step after
+            # the one without the header: VERIFY-145's predictions and its
+            # run's outcomes; held since VERIFY-146.
+            pin_default: "21 / 61 compiled, 21 ran; not compiled: any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test file_test intern_test str_join_test str_split_test str_test str_view_test; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 6, __builtin_sub_overflow in 39"
+            pin_no_gnu: "21 / 61 compiled, 21 ran; not compiled: any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test file_test intern_test str_join_test str_split_test str_test str_view_test; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 6, __builtin_sub_overflow in 39"
+            pin_fallback: "61 / 61 compiled, 61 ran"
           # Every test, as under FreeBSD's Clang at -m32: VERIFY-138's
           # prediction and its run's outcome; held since VERIFY-139.
           - target: x86_32-bsd
@@ -4018,6 +4024,9 @@ jobs:
       # freebsd job's pin (ci.yml).
       FREEBSD_SHA256: e4ca4db889f8559c9b9dfcacc70405c038476f4b6d41649b152d3809a2ed9e1f
       PIN: ${{ matrix.pin }}
+      PIN_DEFAULT: ${{ matrix.pin_default }}
+      PIN_NO_GNU: ${{ matrix.pin_no_gnu }}
+      PIN_FALLBACK: ${{ matrix.pin_fallback }}
     steps:
       - uses: actions/checkout@v6
       - name: Enable KVM
@@ -4447,10 +4456,12 @@ jobs:
         # with no flag, as compcert compares them at x86_64-linux
         # (VERIFY-144). Here the flags change the code: configure has
         # FreeBSD's Clang preprocess with -U__GNUC__ alone, __clang__ stays
-        # defined, and checked.h and bits.h then call builtins. Measured,
-        # not pinned: the step fails nothing.
+        # defined, and checked.h and bits.h then call builtins. VERIFY-145
+        # measured the three outcomes, and they are held since VERIFY-146:
+        # each is pinned in the matrix, and an outcome not as pinned fails
+        # the job, as the test step's does. The preprocessing is reported,
+        # not pinned.
         if: matrix.target == 'x86_64-bsd' && always() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
-        continue-on-error: true
         run: |
           set +e
           vm=freebsd-vm/vm
@@ -4494,7 +4505,8 @@ jobs:
           # what compiled and ran, and of the logs of the tests not
           # compiled, each builtin CompCert does not know that they name
           # ("use of unknown builtin", cparser/Elab.ml), with how many name
-          # it, and how many name none.
+          # it, and how many name none; then whether that is its pin.
+          NOT_PINNED=()
           build() {
             local cfg=$1 title=$2; shift 2
             local flags=(-fall "$@" "${INCLUDES[@]}")
@@ -4545,8 +4557,17 @@ jobs:
                 | awk '{ printf "%s%s in %s", (NR > 1 ? ", " : ""), $2, $1 }')"
             fi
             [ "$none" -gt 0 ] && line="$line; naming no unknown builtin: $none"
-            echo "CompCert at $TARGET, $cfg (INFORMATIONAL): $line"
-            echo "::notice title=$title::$line"   # VERIFY-145
+            local pin held
+            case $cfg in
+              default)  pin=$PIN_DEFAULT ;;
+              no-gnu)   pin=$PIN_NO_GNU ;;
+              fallback) pin=$PIN_FALLBACK ;;
+            esac
+            if [ -z "$pin" ]; then held="no pin yet"
+            elif [ "$line" = "$pin" ]; then held="as pinned"
+            else held="not the pin"; NOT_PINNED+=("$cfg: $pin"); fi
+            echo "CompCert at $TARGET, $cfg (INFORMATIONAL): $line; $held"
+            echo "::notice title=$title::$line; $held"   # VERIFY-145, VERIFY-146
             # Of each log, the lines that name an error, or its first 15 if
             # none does, as in the test step.
             local errs k=0
@@ -4574,6 +4595,12 @@ jobs:
             -DCANON_BITS_FORCE_FALLBACK
           otherwise() { "$vm" "cd canon && sh ccomp-out/otherwise.sh $1" < /dev/null; }
           echo "::notice title=compcert $TARGET preprocessing::tests ccomp preprocesses otherwise than with no flag: with CANON_NO_GNU_EXTENSIONS, $(otherwise no-gnu); with the two FORCE_FALLBACK flags, $(otherwise fallback); with all three, $(otherwise all)"   # VERIFY-145
+          if [ ${#NOT_PINNED[@]} -gt 0 ]; then
+            for n in "${NOT_PINNED[@]}"; do
+              echo "FAIL: compcert $TARGET, $n (pinned)"
+            done
+            exit 1
+          fi
 
       - name: Upload the ccomp logs
         if: always()
