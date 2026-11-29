@@ -49687,6 +49687,7 @@ What it shows:
 | **ID**         | VERIFY-147 |
 | **Date**       | 2026-11-29 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-29 — Scored: T1 to T4 MATCH. CLOSED: four of four ("Scored", below). Every job green, 143 of 143, and every notice as before. The five Linux CompCert jobs, 14 jobs with their matrices, run CompCert 3.18, opam's with Rocq 9.2.0; each ccomp says "version 3.17", as the release's `VERSION` does, and each check of the archive or of opam's package passes. The Status above is the record as committed. |
 | **Baseline**   | e318937 (VERIFY-146's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #130, `2` #165 and `8` #189, at e318937, all green. |
 | **Scope**      | `analysis.yml`'s five CompCert jobs on Linux, `compcert`, `compcert-targets`, `compcert-bare`, `compcert-ppc` and `compcert-armeb`: CompCert 3.18 for 3.17. Their opam switch's cache key and `coq-compcert.3.18`; the four that build for a target, the archive opam's 3.18 names, its SHA-256, their build caches' keys, and a record of the archive written into each build, `ARCHIVE`, which their test steps check where they checked `ccomp -version`; `compcert`'s version step, opam's installed package for that check; the jobs' comments. `verification.md`'s and `architectures.md`'s rows for them, `status.md`, `tools/armeb/README.md`. `compcert-macos`, `compcert-cygwin` and `compcert-bsd` stay at 3.17. No code of the library and no test changes. |
 | **Category**   | Item 22 of the to-do list, its first step, as the author chose on 2026-11-29: the five Linux jobs first, then macOS, Cygwin and FreeBSD, a record each; the pin, the archive, not ccomp's own words. |
@@ -49787,3 +49788,45 @@ chose. Whether to tell CompCert's maintainers, or opam's, that the 3.18
 release calls itself 3.17 is the author's: master has had the right
 `VERSION` since 2026-09-03, and a report would go on to-do item 9c's
 list.
+
+### Scored (2026-11-29)
+
+The push of de893c9, a99d7fa and 53eafc4 started seven workflows, `1` to
+`6` and `8`, each green at its first attempt: `8` #190 in under a
+minute, `2` #166 in 8, `3` #131 in 21, `6` #131 the last, in 84. Of
+their 143 jobs, all ran, and all are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6 and 8 ran, and no other. |
+| T2 | **MATCH.** Every job green, and every notice as #130, #165 and #189 printed it, word for word, the times aside, and `embedded`'s report of them wholly: the five Linux CompCert jobs' too, each as pinned or as before. |
+| T3 | **MATCH.** opam installed `coq-compcert.3.18` in each of the 14 jobs, none finding a switch cached under the new key; each of the 13 that build for a target built 3.18 from the archive, its SHA-256 "OK". |
+| T4 | **MATCH.** `compcert`'s version step: "The CompCert C verified compiler, version 3.17", then "opam: coq-compcert.3.18", and it passed. Each of the 13 test steps: "The CompCert C verified compiler, version 3.17", and its check of `ARCHIVE` passed. |
+
+Four of four. Not predicted, and as they fell: opam chose Rocq 9.2.0
+(`rocq-core`, `rocq-runtime` and `rocq-stdlib` 9.2.0, `coq` and
+`coq-core` 9.2.0 above them), Flocq 4.2.2, menhir and `coq-menhirlib`
+20260209, dune 3.23.1, zarith 1.14. With every cache cold, `compcert`
+took 21 min where it took 7 min 30 s, and the 13 others between 12 and
+20 min; `3` #131 ended with `compcert`.
+
+**Closed.** The five Linux CompCert jobs, `compcert`, `compcert-targets`,
+`compcert-bare`, `compcert-ppc` and `compcert-armeb`, run CompCert 3.18,
+and every outcome they held under 3.17 holds under it: at each of their
+14 targets and configurations, as pinned. Their pin is the archive opam's
+`coq-compcert.3.18` names, checked by its SHA-256 where a job builds it,
+and by opam's installed package where opam does; ccomp's own "version
+3.17" is printed beside it, the release's `VERSION`. `compcert-macos`,
+`compcert-cygwin` and `compcert-bsd` stay at 3.17 until their records.
+The close changes nothing but this record.
+
+What it shows:
+
+- **What a compiler says of itself is not its provenance.** The 3.18
+  release prints "version 3.17"; the check that read that string would
+  have failed every job on the right compiler, and passed one on the
+  wrong. The archive's SHA-256, and the record of it a build keeps, say
+  what was built.
+- **A verified compiler's upgrade changed no outcome.** 3.18 changed code
+  generation at four back ends; every test compiled and ran as under
+  3.17, as CompCert's theorem says a defined program must.
