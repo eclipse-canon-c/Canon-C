@@ -51,8 +51,8 @@ With GCC, Clang, MSVC or a vendor's compiler:
 | ARC | bare metal: EM, HS, ARC700 | GCC 13.3, newlib | build | — |
 
 With CompCert, the formally verified compiler (informational), 3.18 on
-Linux and bare metal since VERIFY-147, and 3.17 at macOS, Cygwin and
-FreeBSD until their own records:
+Linux and bare metal since VERIFY-147 and at macOS since VERIFY-148, and
+3.17 at Cygwin and FreeBSD until their own records:
 
 | target | the tests |
 |--------|-----------|

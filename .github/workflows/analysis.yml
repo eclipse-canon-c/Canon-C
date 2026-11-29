@@ -3316,7 +3316,7 @@ jobs:
   #   docs/compcert-licensing.md, the same `if:` guard and the same
   #   continue-on-error.
   #
-  #   CompCert 3.17 built for its two macOS configurations, each on its own
+  #   CompCert 3.18 built for its two macOS configurations, each on its own
   #   runner, as compcert-targets builds it for Linux: aarch64-macos on
   #   macos-latest (Apple silicon) and x86_64-macos on macos-15-intel,
   #   GitHub's last Intel image, which it retires with macOS 15 in fall
@@ -3381,7 +3381,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/compcert-${{ matrix.target }}
-          key: compcert-3.17-${{ matrix.target }}-build-v1
+          key: compcert-3.18-${{ matrix.target }}-build-v1
 
       - name: Restore the opam switch of CompCert's prerequisites
         id: opam-cache
@@ -3389,7 +3389,7 @@ jobs:
         uses: actions/cache@v5
         with:
           path: ~/.opam
-          key: opam-${{ runner.os }}-${{ runner.arch }}-ocaml-4.14.2-compcert-3.17-deps-v1
+          key: opam-${{ runner.os }}-${{ runner.arch }}-ocaml-4.14.2-compcert-3.18-deps-v1
 
       - name: Install opam, GMP and pkg-config from Homebrew
         if: steps.target-cache.outputs.cache-hit != 'true'
@@ -3403,18 +3403,18 @@ jobs:
           opam switch create compcert 4.14.2 --yes
           eval "$(opam env --switch=compcert)"
           opam repository add coq-released https://coq.inria.fr/opam/released --yes
-          opam install coq-compcert.3.17 --deps-only --yes
+          opam install coq-compcert.3.18 --deps-only --yes
 
-      - name: Build CompCert 3.17 for the target
+      - name: Build CompCert 3.18 for the target
         if: steps.target-cache.outputs.cache-hit != 'true'
         timeout-minutes: 90
         env:
           TARGET: ${{ matrix.target }}
         run: |
           eval "$(opam env --switch=compcert)"
-          # opam's coq-compcert.3.17: its archive and its SHA-256.
-          url=https://github.com/AbsInt/CompCert/archive/v3.17.tar.gz
-          sha256=671425695c92d6c3a44d9f0833a803a9fa6b9199675a0b10dfdc131a0e2abffa
+          # opam's coq-compcert.3.18: its archive and its SHA-256.
+          url=https://github.com/AbsInt/CompCert/archive/v3.18.tar.gz
+          sha256=564b312b3ed3162f02605f0108feb555bd28fe7a80b97ea269c546bcc60c1cf0
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/compcert.tar.gz" "$url"
           echo "$sha256  $RUNNER_TEMP/compcert.tar.gz" | shasum -a 256 -c -
           mkdir -p "$RUNNER_TEMP/compcert-src"
@@ -3429,6 +3429,9 @@ jobs:
             -use-external-Flocq -use-external-MenhirLib -ignore-coq-version
           make -j"$(sysctl -n hw.ncpu)"
           make install
+          # The archive this build is of, for the test step to check:
+          # CompCert 3.18 prints "version 3.17" (VERIFY-147).
+          echo "$url $sha256" > "$prefix/ARCHIVE"
 
       - name: Compile and run the test suite with ccomp
         shell: bash
@@ -3439,8 +3442,13 @@ jobs:
         run: |
           ccomp="$HOME/compcert-$TARGET/bin/ccomp"
           "$ccomp" -version
-          if ! "$ccomp" -version | grep -q "version 3.17"; then
-            echo "FAIL: ccomp is not the pinned 3.17"; exit 1
+          # CompCert 3.18's release prints "version 3.17": its VERSION file
+          # was bumped after the v3.18 tag, the tree opam's archive holds
+          # (VERIFY-147). So the pin check is the build's own record of the
+          # archive it was built from, checked against opam's SHA-256 then.
+          archive="https://github.com/AbsInt/CompCert/archive/v3.18.tar.gz 564b312b3ed3162f02605f0108feb555bd28fe7a80b97ea269c546bcc60c1cf0"
+          if [ "$(cat "$(dirname "$(dirname "$ccomp")")/ARCHIVE" 2> /dev/null)" != "$archive" ]; then
+            echo "FAIL: ccomp is not built from the pinned 3.18 archive"; exit 1
           fi
           mkdir -p ccomp-out
           # A header given first to every file (VERIFY-125), for two things
