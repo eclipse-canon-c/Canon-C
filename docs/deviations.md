@@ -49223,6 +49223,7 @@ What it shows:
 | **ID**         | VERIFY-144 |
 | **Date**       | 2026-11-29 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-29 — Scored: T1 to T5 MATCH. CLOSED: five of five ("Scored", below). Every job green, 144 of 144. At x86-64 Linux, CompCert compiles and runs the 61 tests under each configuration issue #9 names, as under the three flags together; its own preprocessing says what was emulated here: the two `FORCE_FALLBACK` flags change no test, `CANON_NO_GNU_EXTENSIONS` one, `diag_test`. The Status above is the record as committed. |
 | **Baseline**   | 93c0dce (VERIFY-143's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #127, `2` #162, `8` #186 and `17` #13, at 93c0dce, all green. |
 | **Scope**      | `analysis.yml`'s `compcert` job: its test step builds and runs the suite under four configurations, the three flags together as before, then none of them, `CANON_NO_GNU_EXTENSIONS` alone and the two `FORCE_FALLBACK` flags alone, a notice for each; ccomp preprocesses each test under each, and one more notice names the tests whose preprocessed code is not the one without flags; its log upload takes each configuration's folder; its comment on the `FORCE_FALLBACK` flags corrected, and its header. The README's sentence on the fallbacks, `verification.md`'s table of builds and its sentence on the verified tools, `architectures.md`'s x86-64 row, `status.md`, the workflows' map. No code of the library and no test changes. |
 | **Category**   | Item 23 of the to-do list, its first step, as the author chose on 2026-11-29: the configurations GitHub issue #9 names, at x86_64-linux, in one job. Its second step, x86_64-bsd's default configuration, is a record of its own. |
@@ -49338,3 +49339,54 @@ without the flags `checked.h` takes `__builtin_add_overflow` and its kin,
 `bits.h` its builtins and `ptr.h` its attributes, which ccomp may refuse.
 When it closes, issue #9's work item has its configurations measured,
 and its checkbox is the author's to tick.
+
+### Scored (2026-11-29)
+
+The push of 0598b8e, d60941c and fcefb08 started eight workflows, `1`
+to `6`, `8` and `17`, each green at its first attempt: `17` #14 and `8`
+#187 in under a minute, `3` #128 and `2` #163 in 8, `6` #128 the last,
+in 88. Of their 144 jobs, all ran, and all are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6, 8 and 17 ran, and no other. |
+| T2 | **MATCH.** Every job green, and every notice as #127, #162, #186 and `17` #13 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but `compcert`'s four new ones. Its first notice as before: "61 / 61 compiled, 61 ran". |
+| T3 | **MATCH.** "compcert (CANON_NO_GNU_EXTENSIONS): 61 / 61 compiled, 61 ran". |
+| T4 | **MATCH.** "compcert (no flag): 61 / 61 compiled, 61 ran" and "compcert (FORCE_FALLBACK): 61 / 61 compiled, 61 ran"; the job green. |
+| T5 | **MATCH.** "compcert preprocessing: tests ccomp preprocesses otherwise than with no flag: with CANON_NO_GNU_EXTENSIONS, diag_test; with the two FORCE_FALLBACK flags, none; with all three, diag_test". |
+
+Five of five. Not predicted, and as they fell: the `compcert` job took
+7 min 30 s, its test step 6 min 42 s where #127's took 1 min 44 s, and
+`3` #128 ended with it.
+
+Not predicted either, and seen in the step's log: "grep: write error:
+Broken pipe", twice, between the last configuration's notice and the
+preprocessing notice. They are the comparison's own. `cmp -s` stops at
+the first difference it reads, and the `grep` that strips line markers
+from `diag_test`'s preprocessed source, 78 KB of it, more than a pipe
+holds, writes on into a closed pipe: once with `CANON_NO_GNU_EXTENSIONS`,
+once with the three flags. The lists are as they would be without it;
+the stand-in's run here did not show it. The job's next change compares
+files, the markers stripped first.
+
+**Closed.** At x86-64 Linux, `compcert` builds and runs the suite under
+each configuration issue #9's work item names, after its build with the
+three flags: 61 of 61 compiled and run under each. ccomp's own
+preprocessing says what the emulation here said: the two `FORCE_FALLBACK`
+flags change no test's code, since ccomp has GCC preprocess with
+`-U__GNUC__`; `CANON_NO_GNU_EXTENSIONS` changes `diag_test` alone, whose
+four `DIAG_PUSH_FMT` tests CompCert compiles and runs. Item 23's first
+step is done; its second, x86_64-bsd's default configuration, is the next
+record. The close changes nothing but this record.
+
+What it shows:
+
+- **A reason written as a fact, and measured.** Since the job was
+  written, its comment said that `__GNUC__` stays defined under ccomp, and
+  that the flags were needed for it. CompCert's `configure` said
+  otherwise, and the run shows it: here the flags change nothing. They
+  stay, the choice made explicit, and needed where the preprocessor is
+  Clang.
+- **What a configuration reaches, its preprocessing shows.** The
+  comparison names the tests a flag changes before their outcomes can:
+  here one, its outcome the same.
