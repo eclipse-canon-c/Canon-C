@@ -49563,3 +49563,82 @@ What it shows:
   builtin as it elaborates the call, before it drops unused statics: a
   header's inline function no test calls stops every test that includes
   it.
+
+---
+
+## VERIFY-146: Pre-registration — FreeBSD's Three Configurations Held to VERIFY-145's Outcomes
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-146 |
+| **Date**       | 2026-11-29 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | cd37962 (VERIFY-145's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #129, `2` #164 and `8` #188, at cd37962, all green. |
+| **Scope**      | `analysis.yml`'s `compcert-bsd` job: at `x86_64-bsd`, the matrix pins the three outcomes VERIFY-145's run gave, `pin_default`, `pin_no_gnu` and `pin_fallback`, given to the job as `PIN_DEFAULT`, `PIN_NO_GNU` and `PIN_FALLBACK`; the step after the one without the header compares each configuration's outcome with its pin, gives its notice "as pinned", "no pin yet" or "not the pin", as the test step does, and fails the job when an outcome is not its pin, no longer `continue-on-error`; its comment and the job's header. `architectures.md`'s `x86_64-bsd` row, `verification.md`'s `compcert-bsd` row and `status.md`: the outcomes, and that they are held. No code of the library and no test changes. |
+| **Category**   | Item 23 of the to-do list, its last step: VERIFY-145's What follows, the author's choice of 2026-11-29 to measure first and pin after. |
+
+### What was decided
+
+On 2026-11-29 the author chose that VERIFY-145's step at `x86_64-bsd`
+measure first, failing nothing, and that a record of its own pin what CI
+shows, as VERIFY-136 and VERIFY-137 did for the target itself. This is
+that record. The three outcomes, as VERIFY-145's run printed them, word
+for word, are the pins. The preprocessing notice stays reported, not
+pinned, as `compcert`'s at x86_64-linux.
+
+### What changes
+
+- **The pins**, in `x86_64-bsd`'s entry of the matrix: `pin_default`
+  and `pin_no_gnu`, each "21 / 61 compiled, 21 ran; not compiled:
+  [VERIFY-145's 40]; unknown builtins: __builtin_add_overflow in 39,
+  __builtin_mul_overflow in 39, __builtin_popcountll in 6,
+  __builtin_sub_overflow in 39", and `pin_fallback`, "61 / 61 compiled,
+  61 ran". `x86_32-bsd`'s entry has none, and the step does not run
+  there.
+- **The step.** Each configuration's line compared with its pin, the
+  notice "LINE; as pinned", or "; no pin yet" without one, or "; not the
+  pin". After the preprocessing notice, each outcome not its pin is
+  printed, "FAIL: compcert x86_64-bsd, CONFIGURATION: PIN (pinned)", and
+  the step exits 1, which fails the job; the job's `continue-on-error`
+  keeps the workflow's result, as for the test step's pin. The step's own
+  `continue-on-error` is gone.
+- **The documents.** `architectures.md`'s and `verification.md`'s rows
+  give the outcomes, 61 of 61 with the two `FORCE_FALLBACK` flags and 21
+  of 61 without them, held since VERIFY-146; `status.md` says so in
+  plain words.
+
+### Measured here
+
+- **The step, with VERIFY-145's stand-ins** (the helper as a shell in a
+  fake FreeBSD home, ccomp's preprocessing emulated, its refusal of
+  unknown builtins in Elab.ml's words): with the three pins as the matrix
+  holds them, the three notices "...; as pinned", the preprocessing notice
+  as VERIFY-145's run gave it, and the step's exit 0. With
+  `PIN_FALLBACK` set to "60 / 61 compiled, 60 ran": that notice "61 / 61
+  compiled, 61 ran; not the pin", "FAIL: compcert x86_64-bsd, fallback: 60
+  / 61 compiled, 60 ran (pinned)", and the step's exit 1. ShellCheck at
+  "warning": no finding.
+- **The rest.** `which_workflows.py`: `1` to `6` and `8`; for `9`,
+  `13`, `14`, `16` and `17`, none. `8`'s fifteen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6 and 8 run**, and no other. | another set | H |
+| T2 | **Everything else holds**: every job of `1` to `6` and `8` green, and every notice as #129, #164 and #188 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but `x86_64-bsd`'s three outcome notices. | another notice, or a failure | H |
+| T3 | **The three held**: "compcert x86_64-bsd (no flag): 21 / 61 compiled, 21 ran; not compiled: any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test file_test intern_test str_join_test str_split_test str_test str_view_test; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 6, __builtin_sub_overflow in 39; as pinned", the same after "compcert x86_64-bsd (CANON_NO_GNU_EXTENSIONS):", and "compcert x86_64-bsd (FORCE_FALLBACK): 61 / 61 compiled, 61 ran; as pinned"; the preprocessing notice as #129's; the job green. | another line, or the job failing | H: VERIFY-145's run measured these lines, and nothing they depend on changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 to T3 scored, and the record closes, and with it item 23. Issue #9's
+work item then has its configurations measured at x86_64-linux and at
+`x86_64-bsd`, one target for each preprocessor CompCert uses, GCC and
+Clang, and each outcome held: 61 of 61 under each at x86_64-linux; at
+`x86_64-bsd`, 61 of 61 with the two `FORCE_FALLBACK` flags and 21 of 61
+without them. Ticking its checkbox, and closing the issue if nothing in
+it is open, is the author's. Then the to-do list's next item, 22:
+CompCert 3.17 → 3.18 in every CompCert job.
