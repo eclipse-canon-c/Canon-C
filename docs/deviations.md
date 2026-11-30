@@ -50402,6 +50402,7 @@ What it shows:
 | **ID**         | VERIFY-152 |
 | **Date**       | 2026-11-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-30 — Scored: T1 to T3 MATCH. CLOSED: three of three ("Scored", below). `mingw (Debug)` green again, 61 of 61, `contract_test` passing, under the same mingw-w64 r757 and GCC 16.2.0 that stopped it in VERIFY-151's run; `mingw (Release)` 61 of 61; every other job green, and every notice as before. The Status above is the record as committed. |
 | **Baseline**   | 1c77502 (VERIFY-151's change; its close, a record, is pushed with this): `2`, `3`, `4`, `5` and `6` #135 or #170, `8` #194, green; `1` #135 failed on `mingw (Debug)` alone. |
 | **Scope**      | `CMakeLists.txt`: under MinGW, `contract_test` and `borrow_test` built with `__USE_MINGW_SETJMP_NON_SEH`, the reason beside it. `ci.yml`: the `mingw` job's comment. No code of the library and no test changes; no other compiler's build changes. |
 | **Category**   | An outside change: MSYS2's mingw-w64 r757, whose `setjmp` stops `contract_test` at `-O0` (VERIFY-151's close). The author chose, on 2026-11-30: work around it, and report it upstream. |
@@ -50470,3 +50471,32 @@ T1 to T3 scored, and the record closes. The report to mingw-w64 is the
 author's to file; when mingw-w64 is fixed and MSYS2 ships it, a record
 takes the switch out. Then item 22's last steps: `compcert-cygwin` to
 3.18, then `compcert-bsd`.
+
+### Scored (2026-11-30)
+
+The push of 901fbd6, f15bcc9 and 64cb151 started seven workflows, `1` to
+`6` and `8`, each green at its first attempt: `8` #195 in under a
+minute, `2` #171 in 8, `3` #136 in 9, `1` #136 in 20, `6` #136 the last,
+in 82. Of their 144 jobs, all ran, and all are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6 and 8 ran, and no other. |
+| T2 | **MATCH.** `mingw (Debug)`: "100% tests passed" of 61, "contract_test ... Passed", `borrow_test` too; `mingw (Release)` the same. Both installed mingw-w64's CRT and headers at 14.0.0.r757.g7dceb7d77 and GCC 16.2.0, as VERIFY-151's run, which `mingw (Debug)` failed. |
+| T3 | **MATCH.** Every other job green, and every notice as #135, #170 and #194 printed it, word for word, the times aside, and `embedded`'s report of them wholly. |
+
+Three of three. Not predicted, and as it fell: MSYS2's packages did not
+move between the two runs, so the run tells the switch's effect apart
+from mingw-w64's: the same r757 that stopped `contract_test` at `-O0`
+runs it with the switch.
+
+**Closed.** Under MinGW, `contract_test` and `borrow_test` are built with
+`__USE_MINGW_SETJMP_NON_SEH`, and `mingw (Debug)` runs the 61 tests again
+under mingw-w64 r757. The report to mingw-w64 is drafted, for the author
+to file. The close changes nothing but this record.
+
+What it shows:
+
+- **The cause was the one the assembly named.** With every package as in
+  the failing run, the switch alone, which takes the frame out of
+  `setjmp`'s call, makes the test pass.
