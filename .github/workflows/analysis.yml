@@ -2307,10 +2307,20 @@ jobs:
   #   outcome other than the pin fails the job, as a failed fetch,
   #   configure or build does; continue-on-error keeps it from the
   #   workflow's result.
+  #
+  #   aarch64-linux twice since VERIFY-150, the author's choice of
+  #   2026-11-29: under qemu-user, and natively on GitHub's arm64 runner
+  #   (ubuntu-24.04-arm, as platforms.yml's build-arm64 since VERIFY-043),
+  #   CompCert built there with its own opam switch. QEMU's user mode does
+  #   not check the stack pointer's alignment, which the processor does: at
+  #   aarch64-linux, CompCert 3.18's prelude stores through a stack pointer
+  #   8 mod 16 in diag_test's main, and QEMU runs it (VERIFY-149). The native
+  #   leg is measured first: with no pin, its outcome is reported, and fails
+  #   nothing.
   # -------------------------------------------------------------------------
   compcert-targets:
-    name: compcert (${{ matrix.target }})
-    runs-on: ubuntu-24.04
+    name: compcert (${{ matrix.leg || matrix.target }})
+    runs-on: ${{ matrix.runner || 'ubuntu-24.04' }}
     if: github.repository == 'eclipse-canon-c/Canon-C'
     continue-on-error: true
     strategy:
@@ -2318,7 +2328,10 @@ jobs:
       matrix:
         include:
           # options: ccomp's, after the compcert job's flags. pin: the
-          # notice the target is held to (VERIFY-115).
+          # notice the target is held to (VERIFY-115); none, the outcome
+          # reported and failing nothing (VERIFY-150). leg, runner and
+          # native: a second leg of a target, its runner, built there with
+          # its own opam switch (VERIFY-150).
           - target: arm-linux
             packages: gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user
             toolprefix: arm-linux-gnueabihf-
@@ -2331,6 +2344,15 @@ jobs:
             emulator: qemu-aarch64 -L /usr/aarch64-linux-gnu
             options: ""
             pin: "61 / 61 compiled, 61 ran"
+          - target: aarch64-linux
+            leg: aarch64-linux-native
+            runner: ubuntu-24.04-arm
+            native: true
+            packages: ""
+            toolprefix: ""
+            emulator: ""
+            options: ""
+            pin: ""
           - target: ppc-linux
             packages: gcc-powerpc-linux-gnu libc6-dev-powerpc-cross qemu-user
             toolprefix: powerpc-linux-gnu-
@@ -2367,6 +2389,8 @@ jobs:
       - name: Install the target's toolchain
         # From the Actions cache, or from Canonical's archive before Azure's
         # mirror (VERIFY-093); the limit fails a stalled install in 30 minutes.
+        # None at a native leg: the runner's own GCC.
+        if: matrix.packages != ''
         timeout-minutes: 30
         uses: ./.github/actions/apt-install
         with:
@@ -2381,7 +2405,7 @@ jobs:
           # The version, the target, and this job's build recipe, its last
           # part: bump it with any change to the build step below, as the
           # compcert job bumps its key with its pin.
-          key: compcert-3.18-${{ matrix.target }}-build-v1
+          key: compcert-3.18-${{ matrix.leg || matrix.target }}-build-v1
 
       - name: Install OCaml and opam
         if: steps.target-cache.outputs.cache-hit != 'true'
@@ -2390,8 +2414,9 @@ jobs:
           sudo apt-get install -y opam m4 pkg-config
 
       - name: Restore the opam switch the compcert job caches
+        # Not at a native leg: that switch is built for x86_64.
         id: opam-cache
-        if: steps.target-cache.outputs.cache-hit != 'true'
+        if: steps.target-cache.outputs.cache-hit != 'true' && !matrix.native
         uses: actions/cache/restore@v5
         with:
           path: ~/.opam
@@ -2437,7 +2462,8 @@ jobs:
           fi
           cd "$RUNNER_TEMP/compcert-src" || exit 1
           # opam's flags for x86_64, but -prefix, -toolprefix and the target,
-          # and no Coq development or clightgen.
+          # and no Coq development or clightgen. At a native leg no
+          # toolprefix: the runner's GCC.
           ./configure "$TARGET" -toolprefix "$TOOLPREFIX" -prefix "$prefix" \
             -use-external-Flocq -use-external-MenhirLib -ignore-coq-version "${extra[@]}"
           make -j"$(nproc)"
@@ -2450,6 +2476,7 @@ jobs:
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
+          LEG: ${{ matrix.leg || matrix.target }}
           EMULATOR: ${{ matrix.emulator }}
           OPTIONS: ${{ matrix.options }}
           PIN: ${{ matrix.pin }}
@@ -2513,9 +2540,11 @@ jobs:
           fi
           [ ${#failed_compile[@]} -gt 0 ] && line="$line; not compiled: ${failed_compile[*]}"
           [ ${#failed_run[@]} -gt 0 ] && line="$line; did not run: ${failed_run[*]}"
-          if [ "$line" = "$PIN" ]; then held="as pinned"; else held="not the pin"; fi
-          echo "CompCert at $TARGET (INFORMATIONAL): $line; $held"
-          echo "::notice title=compcert $TARGET::$line; $held"   # VERIFY-050
+          if [ -z "$PIN" ]; then held="no pin yet"
+          elif [ "$line" = "$PIN" ]; then held="as pinned"
+          else held="not the pin"; fi
+          echo "CompCert at $LEG (INFORMATIONAL): $line; $held"
+          echo "::notice title=compcert $LEG::$line; $held"   # VERIFY-050, VERIFY-150
           # Of each log, the lines that name an error, or its first 15 if
           # none does (VERIFY-117): warnings come first in a log, and the
           # logs' artifact is not read where a run is scored. Read into a
@@ -2530,15 +2559,15 @@ jobs:
           for n in "${failed_run[@]}"; do
             echo "--- $n: did not run ---"; tail -15 "ccomp-out/$n.run.log" | sed 's/^/    /'
           done
-          # Held to the target's pin (VERIFY-115).
-          if [ "$held" != "as pinned" ]; then
+          # Held to the target's pin (VERIFY-115); with none, reported.
+          if [ "$held" = "not the pin" ]; then
             echo "FAIL: compcert $TARGET is pinned to: $PIN"
             exit 1
           fi
 
       - name: Compile each test to assembly with ccomp (VERIFY-149)
-        # At aarch64-linux alone: the assembly the next step reads, from the
-        # test step's flags. It fails nothing.
+        # At aarch64-linux alone, under QEMU and native: the assembly the
+        # next step reads, from the test step's flags. It fails nothing.
         if: always() && matrix.target == 'aarch64-linux'
         shell: bash
         env:
@@ -2569,14 +2598,14 @@ jobs:
         if: always() && matrix.target == 'aarch64-linux'
         uses: ./.github/actions/compcert-prelude
         with:
-          target: ${{ matrix.target }}
+          target: ${{ matrix.leg || matrix.target }}
           asm-dir: ccomp-out/asm
 
       - name: Upload the target's CompCert logs
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: compcert-logs-${{ matrix.target }}
+          name: compcert-logs-${{ matrix.leg || matrix.target }}
           path: |
             ccomp-out/*.log
             ccomp-out/asm/*
