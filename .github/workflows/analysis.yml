@@ -2314,9 +2314,12 @@ jobs:
   #   CompCert built there with its own opam switch. QEMU's user mode does
   #   not check the stack pointer's alignment, which the processor does: at
   #   aarch64-linux, CompCert 3.18's prelude stores through a stack pointer
-  #   8 mod 16 in diag_test's main, and QEMU runs it (VERIFY-149). The native
-  #   leg is measured first: with no pin, its outcome is reported, and fails
-  #   nothing.
+  #   8 mod 16 in diag_test's main, and QEMU runs it (VERIFY-149). QEMU's
+  #   AArch64 translator has a hook for the check and leaves it empty, for
+  #   speed (gen_check_sp_alignment, target/arm/tcg/translate-a64.c, in
+  #   Ubuntu's QEMU 8.2.2). The native leg, measured first (VERIFY-150), is
+  #   held to its pin since VERIFY-151: there diag_test stops with a bus
+  #   error.
   # -------------------------------------------------------------------------
   compcert-targets:
     name: compcert (${{ matrix.leg || matrix.target }})
@@ -2344,6 +2347,14 @@ jobs:
             emulator: qemu-aarch64 -L /usr/aarch64-linux-gnu
             options: ""
             pin: "61 / 61 compiled, 61 ran"
+          # On an Arm processor, 60 of them run, held since VERIFY-151:
+          # diag_test stops with a bus error, CompCert 3.18's own. Its main's
+          # prelude stores the back link and the return address through a
+          # stack pointer 8 mod 16, its outgoing-argument area being 8 mod
+          # 16: CompCert's issue #614, fixed on its master by #617
+          # (2026-11-24), in no release (VERIFY-149, VERIFY-150). The leg
+          # above runs it, QEMU leaving the check out. The record that moves
+          # to a release with the fix gives this leg 61 back.
           - target: aarch64-linux
             leg: aarch64-linux-native
             runner: ubuntu-24.04-arm
@@ -2352,7 +2363,7 @@ jobs:
             toolprefix: ""
             emulator: ""
             options: ""
-            pin: ""
+            pin: "61 / 61 compiled, 60 ran; did not run: diag_test"
           - target: ppc-linux
             packages: gcc-powerpc-linux-gnu libc6-dev-powerpc-cross qemu-user
             toolprefix: powerpc-linux-gnu-
@@ -2559,9 +2570,10 @@ jobs:
           for n in "${failed_run[@]}"; do
             echo "--- $n: did not run ---"; tail -15 "ccomp-out/$n.run.log" | sed 's/^/    /'
           done
-          # Held to the target's pin (VERIFY-115); with none, reported.
+          # Held to the target's pin (VERIFY-115); with none, reported. The
+          # leg named, as in the notice (VERIFY-151).
           if [ "$held" = "not the pin" ]; then
-            echo "FAIL: compcert $TARGET is pinned to: $PIN"
+            echo "FAIL: compcert $LEG is pinned to: $PIN"
             exit 1
           fi
 
