@@ -187,6 +187,11 @@ jobs:
   #    memory safety remains covered by the MSVC /W4 /WX build and by
   #    Valgrind on Linux.
   #
+  #    contract_test longjmps out of its contract handler: under MinGW it
+  #    is built with mingw-w64's __USE_MINGW_SETJMP_NON_SEH, since
+  #    mingw-w64's r757 setjmp fails at -O0 (VERIFY-152); CMakeLists.txt
+  #    says why.
+  #
   #    Notes on the invocation:
   #      - Ninja is used (the path of least resistance inside the msys2
   #        shell). It is a single-config generator, so the build type is
