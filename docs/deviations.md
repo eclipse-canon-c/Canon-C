@@ -50849,3 +50849,99 @@ What it shows:
 
 - **Unchanged inputs, unchanged outputs.** 3.18's preprocessing,
   headers and builtins at BSD are 3.17's, and so is every notice.
+
+---
+
+## VERIFY-156: Pre-registration — GCC's Static Analyzer on Every Test, Report Only
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-156 |
+| **Date**       | 2026-11-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | efc7208 (VERIFY-155's change; the closes of VERIFY-154 and VERIFY-155, records, are pushed with this): `1` and `3` to `6` #138, `2` #173 and `8` #197, at efc7208, all green; `17` #14, at fcefb08, its last run. |
+| **Scope**      | `analysis.yml`: a job, `gcc-analyzer`, report only; the workflow's header comment. The README's badge for it, and its note on what blocks nothing, which VERIFY-157's badge shares; the workflows' map and `verification.md`'s table. No code of the library and no test changes. Pushed with VERIFY-157 and VERIFY-158. |
+| **Category**   | To-do item '41, its first part: the compiler analyzers the author added on 2026-11-30 and asked for "at next run", measured first. |
+
+### What was decided
+
+On 2026-11-30 the author added to the to-do list the compilers' own
+analyzers, `gcc -fanalyzer`, MSVC's `/analyze` and the full Clang Static
+Analyzer, and asked for them at the next run. GCC's and MSVC's go in now,
+each in a record of its own; Clang's waits for a reading of which of its
+checks clang-tidy already runs. Each is measured first: it reports what
+it finds and fails nothing, and a record after it pins the findings, each
+argued, as the `misra` job pins its own.
+
+### What changes
+
+- **The job**, `gcc -fanalyzer`, on `ubuntu-24.04`: GCC 14 from Ubuntu's
+  archive, as the `coverage` job installs it; CMake configured in Debug
+  with the compile commands written; each test, with its `_defs.c`,
+  compiled as CMake compiles it, with `-fanalyzer` and `-Wno-error` added,
+  its object discarded, several at once, each under 20 minutes at most.
+  A finding is a file, a line and a kind of `-Wanalyzer-`; met in several
+  tests, a header's counts once. The log lists each, with the test it
+  was met in; the notice gives "N finding(s) in F file(s): L in the
+  library's headers, T in the tests; " then each kind and its count, the
+  most first, and the files that could not be analyzed, if any.
+- **The README**: a badge, "GCC -fanalyzer", with clang-tidy's and
+  Cppcheck's, linked to the workflow; its note says that GCC's and MSVC's
+  analyzers report and block nothing yet.
+- **The documents**: the workflows' map and `verification.md`'s table of
+  builds name the job, report only.
+
+### Measured here
+
+- **The step, as the changed file holds it**, with GCC 14.2.0 (Ubuntu's
+  `gcc-14` 14.2.0-4ubuntu2~24.04.1, the package the job installs), from
+  a copy of the tree configured as the job configures it: 63 files
+  analyzed, the 61 tests and two `_defs.c`, none failing, in 36 seconds
+  on 8 CPUs; ten findings, word for word:
+
+  ```
+  core/primitives/checked.h:531: malloc-leak: leak of ‘mem_alloc_array_checked(8, 2305843009213693953)’ [CWE-401] (in test/core/memory_test.c)
+  data/hashmap/hashmap_impl.h:361: out-of-bounds: stack-based buffer overflow [CWE-121] (in test/data/hashmap_test.c)
+  data/hashmap/hashmap_impl.h:362: out-of-bounds: stack-based buffer overflow [CWE-121] (in test/data/hashmap_test.c)
+  data/hashmap/hashmap_impl.h:363: out-of-bounds: stack-based buffer overflow [CWE-121] (in test/data/hashmap_test.c)
+  data/hashmap/hashmap_impl.h:416: allocation-size: allocated buffer size is not a multiple of the pointee's size [CWE-131] (in test/data/hashmap_test.c)
+  data/hashmap/hashmap_impl.h:453: use-of-uninitialized-value: use of uninitialized value ‘*map.len’ [CWE-457] (in test/data/hashmap_test.c)
+  test/core/primitives/contract_test.c:117: out-of-bounds: buffer over-read [CWE-126] (in test/core/primitives/contract_test.c)
+  test/data/convenience/dynstring_test.c:120: null-dereference: dereference of NULL ‘s.data’ [CWE-476] (in test/data/convenience/dynstring_test.c)
+  test/util/file_test.c:169: null-argument: use of NULL ‘got’ where non-null expected [CWE-476] (in test/util/file_test.c)
+  test/util/file_test.c:389: null-argument: use of NULL ‘rd.value’ where non-null expected [CWE-476] (in test/util/file_test.c)
+  ```
+
+  and the notice "10 finding(s) in 63 file(s): 6 in the library's
+  headers, 4 in the tests; out-of-bounds 4, null-argument 2,
+  allocation-size 1, malloc-leak 1, null-dereference 1,
+  use-of-uninitialized-value 1". A first look, not yet a reading: the
+  hashmap's five lines are its loop that empties the slots, the cast of
+  the caller's buffer to slots, and `hashmap_len`, each met in
+  `hashmap_test`, which hands the map buffers of its own on the stack;
+  the leak is of `mem_alloc_array_checked(8, 2^61 + 1)`, whose product
+  overflows, so that no memory is allocated; the tests' four follow a
+  check that failed into a use of what was checked. The record that
+  pins them reads and argues each.
+- **The step's shell**: ShellCheck at "warning", no finding.
+- **The workflow, read back against efc7208's**: two jobs added,
+  `gcc-analyzer` and `msvc-analyze`; no other job changed.
+- **The rest.** `which_workflows.py`: `1` to `6`, `8` and `17`; for `9`,
+  `13`, `14` and `16`, none. `8`'s fifteen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6, 8 and 17 run**, and no other. | another set | H |
+| T2 | **`gcc -fanalyzer`**: GCC 14.2.0; the ten findings listed as here and the notice word for word: "10 finding(s) in 63 file(s): 6 in the library's headers, 4 in the tests; out-of-bounds 4, null-argument 2, allocation-size 1, malloc-leak 1, null-dereference 1, use-of-uninitialized-value 1"; the job green. | another finding, count or file, or the job failing | M–H: the compiler, its package and the flags as here; the analyzer is deterministic for a given input |
+| T3 | **Everything else holds**: every other job of `1` to `6` and `8` green, and every notice as #138, #173 and #197 printed it, word for word, the times aside, and `embedded`'s report of them wholly; `msvc /analyze` as VERIFY-157 says, `17` as VERIFY-158 says. | another notice, or a failure | H: no other job's input changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 to T3 scored, and the record closes. Then a record reads each of the
+ten, fixes what is the library's or a test's to fix, argues what is not,
+and pins the rest, so that a new finding fails the job.
