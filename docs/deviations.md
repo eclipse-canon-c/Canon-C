@@ -50859,6 +50859,7 @@ What it shows:
 | **ID**         | VERIFY-156 |
 | **Date**       | 2026-11-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-30 — Scored: T1 to T3 MATCH. CLOSED: three of three ("Scored", below). `gcc -fanalyzer` green, with the package measured here: its ten findings line for line as here, and its notice word for word. Every other job green, and every notice as before; `msvc /analyze` and `17` as VERIFY-157 and VERIFY-158 score them. The Status above is the record as committed. |
 | **Baseline**   | efc7208 (VERIFY-155's change; the closes of VERIFY-154 and VERIFY-155, records, are pushed with this): `1` and `3` to `6` #138, `2` #173 and `8` #197, at efc7208, all green; `17` #14, at fcefb08, its last run. |
 | **Scope**      | `analysis.yml`: a job, `gcc-analyzer`, report only; the workflow's header comment. The README's badge for it, and its note on what blocks nothing, which VERIFY-157's badge shares; the workflows' map and `verification.md`'s table. No code of the library and no test changes. Pushed with VERIFY-157 and VERIFY-158. |
 | **Category**   | To-do item '41, its first part: the compiler analyzers the author added on 2026-11-30 and asked for "at next run", measured first. |
@@ -50945,6 +50946,35 @@ argued, as the `misra` job pins its own.
 T1 to T3 scored, and the record closes. Then a record reads each of the
 ten, fixes what is the library's or a test's to fix, argues what is not,
 and pins the rest, so that a new finding fails the job.
+
+### Scored (2026-11-30)
+
+The push of a3a60a0, 2019916, 8877878, 9c836ab, 7b4b74b, 6747285 and
+7e5120e started eight workflows, `1` to `6`, `8` and `17`, each green at
+its first attempt: `8` #198 and `17` #15 in under a minute, `2` #174 in
+8, `3` #139 in 15, `5` #139 in 16, `1` #139 in 24, `4` #139 in 54, `6`
+#139 the last, in 89. Of their 147 jobs, all ran, and all are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6, 8 and 17 ran, and no other. |
+| T2 | **MATCH.** `gcc -fanalyzer`: "gcc-14 (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0", the package measured here, already on the runner; 63 files analyzed, none failing; the ten findings, each with the test it was met in, line for line as listed here; the notice word for word: "10 finding(s) in 63 file(s): 6 in the library's headers, 4 in the tests; out-of-bounds 4, null-argument 2, allocation-size 1, malloc-leak 1, null-dereference 1, use-of-uninitialized-value 1"; the job green. |
+| T3 | **MATCH.** Every other job of `1` to `6` and `8` green, and every notice as #138, #173 and #197 printed it, word for word, the times aside, and `embedded`'s report of them wholly; `msvc /analyze` as VERIFY-157 scores it, `17` as VERIFY-158 does. |
+
+Three of three. Not predicted, and as they fell: the job took 28
+seconds, its analysis of the 63 files 14 of them; here it took 36.
+
+**Closed.** In CI, GCC's analyzer finds what it found here: ten
+findings, six in two of the library's headers, four in three tests. The
+record that pins them reads each. The close changes nothing but this
+record.
+
+What it shows:
+
+- **The analyzer is as deterministic as the record assumed.** The same
+  package, flags and input, here and on the runner, gave the same ten
+  findings at the same lines: a pin of each can hold until the code it
+  points at changes.
 
 ---
 
