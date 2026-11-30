@@ -3747,8 +3747,9 @@ jobs:
   #   docs/compcert-licensing.md, the same `if:` guard and the same
   #   continue-on-error.
   #
-  #   CompCert 3.17 built for x86_64-cygwin under Cygwin, on GitHub's
-  #   Windows runner, natively: the author's choice of 2026-11-25, as are
+  #   CompCert 3.18 (since VERIFY-153; 3.17 before) built for x86_64-cygwin
+  #   under Cygwin, on GitHub's Windows runner, natively: the author's
+  #   choice of 2026-11-25, as are
   #   Cygwin installed by the Cygwin project's own action, as the cygwin
   #   job installs it (ci.yml), whose tests under Cygwin's GCC are this
   #   job's baseline (VERIFY-127), and opam built from its release, Cygwin's
@@ -3760,7 +3761,9 @@ jobs:
   #   3.24's own build fails under Cygwin); zarith's DLL, which findlib
   #   under Cygwin installs off every DLL search path, put on OCaml's own,
   #   ld.conf, and a program linked with it run, before Coq (VERIFY-130);
-  #   CompCert comes from opam's archive and its digest.
+  #   CompCert comes from opam's archive and its digest, which the build
+  #   writes beside ccomp and the test step checks, CompCert 3.18's
+  #   release printing "version 3.17" (VERIFY-147).
   #   Cygwin's GCC preprocesses, assembles and links for ccomp, with
   #   configure's options for Cygwin, and the tests run natively.
   #
@@ -3849,7 +3852,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: D:\cc-compcert.tar
-          key: compcert-3.17-x86_64-cygwin-build-v1
+          key: compcert-3.18-x86_64-cygwin-build-v1
 
       - name: Restore opam and CompCert's prerequisites
         id: deps-cache
@@ -3857,7 +3860,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: D:\cc-deps.tar
-          key: opam-2.6.1-cygwin-ocaml-${{ steps.tools.outputs.ocaml }}-dune-3.22.2-compcert-3.17-deps-v1
+          key: opam-2.6.1-cygwin-ocaml-${{ steps.tools.outputs.ocaml }}-dune-3.22.2-compcert-3.18-deps-v1
 
       - name: Unpack what the cache gave
         run: |
@@ -3939,7 +3942,7 @@ jobs:
             grep -qxF "$d" "$ldconf" || { echo "$d" >> "$ldconf"; echo "ld.conf += $d"; }
           done
           probe after
-          opam install coq-compcert.3.17 --deps-only
+          opam install coq-compcert.3.18 --deps-only
           # What opam chose, for the record; neither line can fail the step.
           opam list --installed --columns=name,version \
             ocaml ocaml-system dune ocamlfind zarith menhir coq coq-core coq-stdlib coq-flocq coq-menhirlib \
@@ -3966,9 +3969,9 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: D:\cc-deps.tar
-          key: opam-2.6.1-cygwin-ocaml-${{ steps.tools.outputs.ocaml }}-dune-3.22.2-compcert-3.17-deps-v1
+          key: opam-2.6.1-cygwin-ocaml-${{ steps.tools.outputs.ocaml }}-dune-3.22.2-compcert-3.18-deps-v1
 
-      - name: Build CompCert 3.17 for the target
+      - name: Build CompCert 3.18 for the target
         if: steps.target-cache.outputs.cache-hit != 'true'
         timeout-minutes: 120
         run: |
@@ -3976,9 +3979,9 @@ jobs:
           eval "$(opam env --switch=compcert)"
           coqc --version | sed -n 1p
           menhir --version
-          # opam's coq-compcert.3.17: its archive and its SHA-256.
-          url=https://github.com/AbsInt/CompCert/archive/v3.17.tar.gz
-          sha256=671425695c92d6c3a44d9f0833a803a9fa6b9199675a0b10dfdc131a0e2abffa
+          # opam's coq-compcert.3.18: its archive and its SHA-256.
+          url=https://github.com/AbsInt/CompCert/archive/v3.18.tar.gz
+          sha256=564b312b3ed3162f02605f0108feb555bd28fe7a80b97ea269c546bcc60c1cf0
           mkdir -p /cygdrive/d/cc-build/compcert
           cd /cygdrive/d/cc-build
           curl -fsSL --retry 3 -o compcert.tar.gz "$url"
@@ -3992,6 +3995,9 @@ jobs:
             -use-external-Flocq -use-external-MenhirLib -ignore-coq-version
           make -j4
           make install
+          # The archive this build is of, for the test step to check:
+          # CompCert 3.18 prints "version 3.17" (VERIFY-147).
+          echo "$url $sha256" > /cygdrive/d/cc/compcert/ARCHIVE
           tar -C /cygdrive/d -cf /cygdrive/d/cc-compcert.tar cc/compcert
 
       - name: Save CompCert built for the target
@@ -3999,14 +4005,19 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: D:\cc-compcert.tar
-          key: compcert-3.17-x86_64-cygwin-build-v1
+          key: compcert-3.18-x86_64-cygwin-build-v1
 
       - name: Compile and run the test suite with ccomp
         run: |
           ccomp=/cygdrive/d/cc/compcert/bin/ccomp
           "$ccomp" -version
-          if ! "$ccomp" -version | grep -q "version 3.17"; then
-            echo "FAIL: ccomp is not the pinned 3.17"; exit 1
+          # CompCert 3.18's release prints "version 3.17": its VERSION file
+          # was bumped after the v3.18 tag, the tree opam's archive holds
+          # (VERIFY-147). So the check is of the build's ARCHIVE, the
+          # archive it was built from, checked against opam's SHA-256 then.
+          archive="https://github.com/AbsInt/CompCert/archive/v3.18.tar.gz 564b312b3ed3162f02605f0108feb555bd28fe7a80b97ea269c546bcc60c1cf0"
+          if [ "$(cat "$(dirname "$(dirname "$ccomp")")/ARCHIVE" 2> /dev/null)" != "$archive" ]; then
+            echo "FAIL: ccomp is not built from the pinned 3.18 archive"; exit 1
           fi
           mkdir -p ccomp-out
           # The header given first to every file (the job's comment says

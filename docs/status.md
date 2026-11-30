@@ -9,7 +9,7 @@ and those files differ, they are right and this page is wrong; please say
 so in an issue. A record that changes a fact stated here updates this
 page with it.
 
-*Written for VERIFY-118, 2026-11-24; brought up to date by VERIFY-119 to VERIFY-151.*
+*Written for VERIFY-118, 2026-11-24; brought up to date by VERIFY-119 to VERIFY-153.*
 
 ## The words used
 
@@ -51,8 +51,8 @@ With GCC, Clang, MSVC or a vendor's compiler:
 | ARC | bare metal: EM, HS, ARC700 | GCC 13.3, newlib | build | — |
 
 With CompCert, the formally verified compiler (informational), 3.18 on
-Linux and bare metal since VERIFY-147 and at macOS since VERIFY-148, and
-3.17 at Cygwin and FreeBSD until their own records:
+Linux and bare metal since VERIFY-147, at macOS since VERIFY-148 and
+under Cygwin since VERIFY-153, and 3.17 at FreeBSD until its own record:
 
 | target | the tests |
 |--------|-----------|
