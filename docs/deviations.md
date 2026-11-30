@@ -50705,3 +50705,91 @@ what is missing.
 T1 to T3 scored, and the record closes. A probe of Rocq 9.2 under Cygwin,
 and a report to Rocq if it shows a fault of theirs, are put on the to-do
 list.
+
+---
+
+## VERIFY-155: Pre-registration — CompCert 3.18 on FreeBSD
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-155 |
+| **Date**       | 2026-11-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 35b40fe, as VERIFY-154's. |
+| **Scope**      | `analysis.yml`'s `compcert-bsd`, both legs, `x86_64-bsd` and `x86_32-bsd`: CompCert 3.18 for 3.17, from opam's archive and its SHA-256; the archive written beside `ccomp` and checked by the test step, for the version check; its two cache keys; opam's list of what it chose, Rocq's packages added; its comment. `architectures.md`'s two rows, `verification.md`'s row and `status.md`'s sentence. Each leg's pins as before. No code of the library and no test changes. Pushed with VERIFY-154, which changes `compcert-cygwin` alone. |
+| **Category**   | Item 22 of the to-do list, its last step, as the author chose on 2026-11-29: Linux first, then by host, the build checked by its archive. Pushed with VERIFY-154, two jobs apart, as the author left to Claude on 2026-11-30. |
+
+### What was decided
+
+Item 22 moves every CompCert job from 3.17 to 3.18, each host in a record
+of its own, the build checked by the archive it was built from, CompCert
+3.18's release printing "version 3.17" (VERIFY-147). FreeBSD is the last.
+Asked whether records could be pushed together, the author left it to
+Claude on 2026-11-30; this record goes with VERIFY-154, their jobs and
+their inputs apart, so that each job's outcome is its own record's.
+
+### What changes
+
+- **The build.** opam's `coq-compcert.3.18` archive and its SHA-256, for
+  3.17's, checked on the runner and unpacked in FreeBSD, as before; its
+  prerequisites from `coq-compcert.3.18 --deps-only`; after `gmake
+  install`, the archive's address and digest written through the job's
+  `vm` helper to `cc/compcert/ARCHIVE`, inside the cached tree.
+- **The check.** The test step's "version 3.17" check becomes the
+  archive's, read through `vm`, as at Linux, macOS and Cygwin.
+- **The caches.** `compcert-3.18-<target>-freebsd-15.1-build-v1` and
+  `opam-freebsd-15.1-amd64-ocaml-4.14.2-compcert-3.18-deps-v1`: built
+  cold, once.
+- **The record of opam's choices** lists Rocq's runtime, core and stdlib
+  too, the packages Coq 9.2 is made of.
+- **The comment and the documents.** The job's comment, its note on
+  `<math.h>` (CompCert refuses those builtins, 3.18 as 3.17);
+  `architectures.md`'s two FreeBSD rows, `verification.md`'s row, and
+  `status.md`'s sentence, now every host on 3.18, with its line on the
+  records that brought it up to date.
+
+### Measured here
+
+- **What could change the outcomes**, 3.17's sources against 3.18's:
+  `configure`'s BSD sections, the driver's `Frontend.ml` (its predefined
+  macros and its preprocessing) and CompCert's own headers
+  (`runtime/include`) are identical. Neither release has
+  `__builtin_add_overflow`, `__builtin_sub_overflow`,
+  `__builtin_mul_overflow` or `__builtin_popcountll` (`C2C.ml`, x86's
+  `CBuiltins.ml`), whose refusal makes the two 21-of-61 pins at
+  `x86_64-bsd`. 3.18's changes at x86-32 and x86-64 are fixes: the memory
+  model's alignment of 64-bit chunks, made the x86-32 ABI's; `Pjmptbl`'s
+  index zero-extended (#595); global variables' minimal alignment (#581).
+  At `x86_32-linux`, 3.18 runs the 61 tests, as 3.17 did (VERIFY-147).
+- **opam's choices for 3.17 in FreeBSD** (#119's run of `compcert-bsd`):
+  Coq 9.1.1, dune 3.23.1, Flocq 4.2.2, menhir 20260209, with OCaml 4.14.2
+  built by opam. 3.18's bound admits Rocq 9.2.0, which Linux's jobs built
+  (VERIFY-147).
+- **The test step, as the changed file holds it**, with VERIFY-145's
+  stand-ins for the `vm` helper, FreeBSD's home and `ccomp` (Clang 18
+  preprocessing with FreeBSD 15.1's headers, and "version 3.17" as 3.18's
+  release prints it), the tree as now: with 3.18's `ARCHIVE`, "61 / 61
+  compiled, 61 ran; as pinned", exit 0; with no `ARCHIVE`, and with
+  3.17's, "FAIL: ccomp is not built from the pinned 3.18 archive", exit 1.
+  The build's line that writes `ARCHIVE`, through the stand-in `vm`:
+  3.18's address and digest, as the test step reads them.
+- **The steps**: ShellCheck as in VERIFY-154: the same findings, none new.
+- **The workflow, read back against 35b40fe's**: in `compcert-bsd`, its
+  four cache keys, its prerequisites' install, its build step's name and
+  script and its test step's script differ, and no other value.
+- **The rest**, as VERIFY-154's.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **`x86_64-bsd` on 3.18**: the prerequisites and CompCert 3.18 built in FreeBSD, the archive's SHA-256 "OK", "version 3.17" printed, its `ARCHIVE` checked; then its six notices as #137 printed them, word for word: "61 / 61 compiled, 61 ran; as pinned"; without the header, "0 / 61 compiled; first errors: /usr/include/stdio.h:135 in 61"; the two configurations without the `FORCE_FALLBACK` flags, "21 / 61 compiled, 21 ran; not compiled: [the 40]; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 6, __builtin_sub_overflow in 39; as pinned"; with them, "61 / 61 compiled, 61 ran; as pinned"; and the preprocessing notice; the job green. | a failed install or build, another notice, or the job failing | M–H: CompCert's preprocessing at BSD and its builtins as 3.17's; 3.18's changes at x86-64 fixes |
+| T2 | **`x86_32-bsd` on 3.18**: built the same way; its two notices as #137 printed them: "61 / 61 compiled, 61 ran; as pinned" and, without the header, "0 / 61 compiled; first errors: /usr/include/stdio.h:135 in 61"; the job green. | as T1 | M–H: as T1; at `x86_32-linux` 3.18 runs the 61 |
+
+**Not predicted**: the times, the prerequisites and CompCert built cold
+in FreeBSD; which Coq or Rocq opam chooses there.
+
+### What follows
+
+T1 and T2 scored, and the record closes, and with it item 22: every
+CompCert job on 3.18.
