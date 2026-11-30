@@ -50264,6 +50264,7 @@ What it shows:
 | **ID**         | VERIFY-151 |
 | **Date**       | 2026-11-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-30 — Scored: T1 MATCH, T2 MISS, T3 MATCH. CLOSED: two of three ("Scored", below). The native leg held: "61 / 61 compiled, 60 ran; did not run: diag_test; as pinned", its log's "Bus error" again. T2 missed on one job this record did not touch, `ci.yml`'s `mingw (Debug)`: `contract_test` stopped with 0xC0000028, STATUS_BAD_STACK, MSYS2 having moved mingw-w64's headers and CRT from r598 to r757 between the two runs, a change whose `setjmp` gives Windows' unwinder a target frame GCC's `-O0` code does not have. VERIFY-152 works around it. The Status above is the record as committed. |
 | **Baseline**   | 9217e0b (VERIFY-150's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #134, `2` #169 and `8` #193, at 9217e0b, all green. |
 | **Scope**      | `analysis.yml`'s `compcert-targets`: the native leg's pin, VERIFY-150's run's outcome, with the reason beside it; the test step's failure line naming the leg, as its notice does; the job's comment. `architectures.md`'s, `verification.md`'s and `status.md`'s rows, `status.md`'s line on the records that brought it up to date, and the workflows' map, which VERIFY-150 left without the native leg. No code of the library and no test changes. |
 | **Category**   | Item 22 of the to-do list, between its second and third steps: VERIFY-150's outcome held, as its What follows says. |
@@ -50338,3 +50339,56 @@ the cache #134 saved.
 
 T1 to T3 scored, and the record closes. Then `compcert-cygwin` to 3.18,
 then `compcert-bsd`, item 22's last steps.
+
+### Scored (2026-11-30)
+
+The push of 999de39, fbee968 and 1c77502 started seven workflows, `1` to
+`6` and `8`, each at its first attempt: `8` #194 in under a minute, `2`
+#170 in 8, `3` #135 in 9, `1` #135 in 19, `6` #135 the last, in 85. Six
+are green; `1` #135 failed on one job. Of the 144 jobs, all ran, and 143
+are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6 and 8 ran, and no other. |
+| T2 | **MISS.** Every notice as #134, #169 and #193 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but the native leg's "as pinned"; every job green but one, `mingw (Debug)` in `ci.yml`, which this record did not touch: 60 of 61 tests passed, and `contract_test` ended with "Exit code 0xc0000028", Windows' STATUS_BAD_STACK. |
+| T3 | **MATCH.** "compcert aarch64-linux-native: 61 / 61 compiled, 60 ran; did not run: diag_test; as pinned", the log's "Bus error" of `diag_test` again, "timeout: the monitored command dumped core" in its own; its prelude notice as before; the job green. |
+
+Two of three. Not predicted, and as they fell: the native leg's build
+came from the cache #134 saved, and the leg took 3 and a half minutes,
+where it took 16 cold.
+
+**What T2's miss was.** Between VERIFY-150's run and this one, three
+hours apart on the same runner image, MSYS2 moved mingw-w64's CRT and
+headers in the `mingw` jobs from 14.0.0.r598.ge3d18511f to
+14.0.0.r757.g7dceb7d77, its GCC staying at 16.2.0. Among the 159
+upstream commits between them is 9138400f, "headers: Fix and improve
+setjmp() and longjmp() macros in setjmp.h", 2026-10-12. At x86-64 with
+SEH, GCC 14 and later, `setjmp(BUF)` was `_setjmp((BUF),
+__builtin_frame_address(0))` and is `_setjmp((BUF),
+__builtin_stack_address())`. `longjmp`, given a frame, unwinds through
+Windows' unwinder to the function whose frame it is, and stops with
+STATUS_BAD_STACK if it walks past it. Where GCC keeps a frame pointer, as
+at `-O0`, that function's frame, as the unwinder computes it, is the
+frame pointer (`.seh_setframe %rbp, 0`), and the stack pointer lies below
+it by the function's allocation: so the unwinder walks past it. At `-O2`,
+without a frame pointer, the two are the same, and `mingw (Release)`
+passed. GCC's own frame layout for SEH says why the old form held: it
+keeps `__builtin_frame_address(0)` at that frame, for MinGW's `setjmp`.
+`contract_test` is the one test that longjmps in that job (out of its
+contract handler); `borrow_test` does only under `CANON_LIFETIME_DEBUG`,
+which the job does not set.
+
+**Closed.** At `aarch64-linux` on an Arm processor, CompCert 3.18's
+outcome is held: 60 of 61 run, `diag_test` stopping on its issue #614.
+T2 missed on a change outside the repository, which VERIFY-152 works
+around, as the author chose on 2026-11-30. The close changes nothing but
+this record.
+
+What it shows:
+
+- **The pin holds where the fault is the processor's.** The bus error is
+  the store's, at each run; the leg reads the same from its cache.
+- **A toolchain that updates on each run can fail a run whose change did
+  not touch it.** The `mingw` jobs install MSYS2's current packages each
+  time; the same code passed at 05:29 and failed at 08:49.
