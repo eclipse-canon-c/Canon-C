@@ -50392,3 +50392,81 @@ What it shows:
 - **A toolchain that updates on each run can fail a run whose change did
   not touch it.** The `mingw` jobs install MSYS2's current packages each
   time; the same code passed at 05:29 and failed at 08:49.
+
+---
+
+## VERIFY-152: Pre-registration — MinGW's setjmp Since mingw-w64 r757: contract_test Without Windows' Unwinding
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-152 |
+| **Date**       | 2026-11-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 1c77502 (VERIFY-151's change; its close, a record, is pushed with this): `2`, `3`, `4`, `5` and `6` #135 or #170, `8` #194, green; `1` #135 failed on `mingw (Debug)` alone. |
+| **Scope**      | `CMakeLists.txt`: under MinGW, `contract_test` and `borrow_test` built with `__USE_MINGW_SETJMP_NON_SEH`, the reason beside it. `ci.yml`: the `mingw` job's comment. No code of the library and no test changes; no other compiler's build changes. |
+| **Category**   | An outside change: MSYS2's mingw-w64 r757, whose `setjmp` stops `contract_test` at `-O0` (VERIFY-151's close). The author chose, on 2026-11-30: work around it, and report it upstream. |
+
+### What was decided
+
+VERIFY-151's run failed `mingw (Debug)` on `contract_test`, STATUS_BAD_STACK,
+from mingw-w64 r757's `setjmp`, which MSYS2 installed between that run and
+the one before (VERIFY-151's close). Three ways were put to the author: a
+workaround in the build, waiting for mingw-w64 with the job red, or holding
+MSYS2's packages at r598. The author chose the first, and a report to
+mingw-w64; the workaround goes once mingw-w64 is fixed.
+
+### What changes
+
+- **The build.** Under MinGW (CMake's `MINGW`), `contract_test` and
+  `borrow_test`, the two tests that longjmp, are compiled with
+  `__USE_MINGW_SETJMP_NON_SEH`, mingw-w64's own switch, in its headers at
+  r598 and at r757 alike. With it, at x86-64, `setjmp(BUF)` is
+  `_setjmp((BUF), NULL)`, and `longjmp`, given no frame, restores the
+  registers without unwinding, which is all C's `longjmp` asks: C code has
+  no handlers to run. `borrow_test` longjmps only under
+  `CANON_LIFETIME_DEBUG`, which no MinGW job sets; it is named so that a
+  MinGW build with that flag does not meet the same failure. Every other
+  test, compiler and platform builds as before.
+- **The comment.** `CMakeLists.txt` says why, beside the switch; the
+  `mingw` job's comment points to it.
+
+### Measured here
+
+- **The failure, from the assembly**, with Ubuntu's MinGW-w64 GCC 13.2 for
+  x86-64 and a `setjmp.h`, written here, that transcribes each revision's
+  x86-64 `setjmp` (r757's for GCC before 14, the stack pointer read by an
+  `asm`, the value GCC 14's `__builtin_stack_address()` gives); no
+  downloaded file built. In `contract_test` all 29 calls to `_setjmp`
+  are in functions whose frame, at `-O0`, is the frame pointer
+  (`.seh_setframe %rbp, 0`), the stack pointer 48 or 64 bytes below it.
+  With r598's form, `_setjmp` is given the frame pointer: the frame. With
+  r757's, the stack pointer: not the frame, at each of the 29. At `-O2`
+  with r757's, no frame pointer: the frame is the stack pointer, the
+  value given, as `mingw (Release)` found. With the switch, at `-O0` and
+  `-O2`: `NULL`. Wine, to run them, does not start in this sandbox.
+- **The change**, configured with that compiler (`CMAKE_SYSTEM_NAME
+  Windows`, Debug, as the job): the switch in `contract_test`'s and
+  `borrow_test`'s compile commands and in no other; both built under
+  `-Wall -Wextra -Wpedantic -Werror`; `contract_test`'s 29 calls given
+  `NULL`. Configured for Linux: the switch in no command.
+- **The rest.** `which_workflows.py`: `1` to `6` and `8`; for `9`, `13`,
+  `14` and `16`, none. `8`'s fifteen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6 and 8 run**, and no other. | another set | H |
+| T2 | **`mingw (Debug)` green again**: 61 of 61 tests pass, `contract_test` among them; `mingw (Release)` as before, 61 of 61. | a test failing in either | H: mingw-w64's switch, at r598 and r757, gives `NULL`, and its `longjmp` unwinds only when given a frame |
+| T3 | **Everything else holds**: every other job of `1` to `6` and `8` green, and every notice as #135, #170 and #194 printed it, word for word, the times aside, and `embedded`'s report of them wholly. | another notice, or a failure | H: no other job's input changes |
+
+**Not predicted**: the times; whether MSYS2's packages move again before
+the run.
+
+### What follows
+
+T1 to T3 scored, and the record closes. The report to mingw-w64 is the
+author's to file; when mingw-w64 is fixed and MSYS2 ships it, a record
+takes the switch out. Then item 22's last steps: `compcert-cygwin` to
+3.18, then `compcert-bsd`.
