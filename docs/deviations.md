@@ -51153,6 +51153,7 @@ What it shows:
 | **ID**         | VERIFY-159 |
 | **Date**       | 2026-11-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-01 — Scored: T1 to T4 MATCH. CLOSED: four of four ("Scored", below). Both analyzers as pinned: `gcc -fanalyzer`'s four findings line for line as here, `msvc /analyze`'s eighteen line for line as #139's, and neither found anything outside the repository. Every other job green, and every notice as before. The Status above is the record as committed. |
 | **Baseline**   | 7e5120e (VERIFY-158's change; the closes of VERIFY-156 to VERIFY-158, records, are pushed with this): `1` and `3` to `6` #139, `2` #174, `8` #198 and `17` #15, all green; `gcc -fanalyzer`'s ten findings and `msvc /analyze`'s eighteen, as VERIFY-156 and VERIFY-157 scored them. |
 | **Scope**      | `analysis.yml`'s `gcc-analyzer`: both `FORCE_FALLBACK` flags; each finding placed in the library, the tests or outside the repository; a table of the findings; a last step comparing them with their pins. Its `msvc-analyze`: the parser reads every path; the same three places, table and last step. The two jobs' comments and the workflow's header. `tools/analyzers/`: `pins.py`, `pins.txt` and a README. `records.yml`: a step checking the pins, and its trigger. `test/data/hashmap_test.c`: `test_init_valid`'s map zeroed before its init. The README's note, the workflows' map, `verification.md`'s two rows and `status.md`'s row and date line. No code of the library changes. |
 | **Category**   | To-do item '41: the record VERIFY-156 and VERIFY-157 announced, which reads each finding, fixes what is the library's or a test's to fix, argues what is not, and pins the rest, so that a new finding fails the job. |
@@ -51338,3 +51339,35 @@ T1 to T4 scored, and the record closes. The tests' kind goes on the
 to-do list: a sweep after which a failed expectation stops before the use
 of what it checked, and its four pins go. Then the full Clang Static
 Analyzer, as item '41 says.
+
+### Scored (2026-12-01)
+
+The push of a6e57d0, 2f991f2, 8ee9975, 12af819 and 9befefe started eight
+workflows, `1` to `6`, `8` and `17`, each green at its first attempt:
+`17` #16 and `8` #199 in under a minute, `2` #175 in 8, `3` #140 in 10,
+`5` #140 in 16, `1` #140 in 20, `4` #140 in 52, `6` #140 the last, in 85.
+Of their 147 jobs, all ran, and all are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6, 8 and 17 ran, and no other. |
+| T2 | **MATCH.** `gcc -fanalyzer`: "gcc-14 (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0"; the configure with both flags; the four findings listed as here, line for line; the notice word for word: "4 finding(s) in 63 file(s): 0 in the library's headers, 4 in the tests, 0 outside the repository; null-argument 2, null-dereference 1, out-of-bounds 1"; its pins' notice: "as pinned: 4 finding(s) in the repository, 3 file and kind pair(s)"; the job green. |
+| T3 | **MATCH.** `msvc /analyze`: "The C compiler identification is MSVC 19.52.37029.0", #139's; the build exited 0; the eighteen findings at the files, lines and codes #139 listed, their messages too, the byte counts included; the notice "18 finding(s): 0 in the library's headers, 18 in the tests, 0 outside the repository; C6262 15, C6011 3; build exit 0"; its pins' notice: "as pinned: 18 finding(s) in the repository, 4 file and kind pair(s)"; the job green. |
+| T4 | **MATCH.** Every other job of `1` to `6` and `8` green, and every notice as #139, #174 and #198 printed it, word for word, the times aside, and `embedded`'s report of them wholly; `17` #16's as #15 printed it; `8`'s new check: "pins: 7 pair(s), 22 finding(s); 0 problem(s)". |
+
+Four of four. Not predicted, and as it fell: MSVC's parser, reading for
+the first time the paths it passed over before, found nothing outside the
+repository, in Visual Studio's headers or the SDK's. The two jobs took 27
+and 53 seconds.
+
+**Closed.** Every finding of the two analyzers in the repository is argued
+and pinned, by file and kind, and a new one fails its job: GCC's four and
+MSVC's eighteen, none a defect of the library's. The tests' kind is item
+'44 of the to-do list. The close changes nothing but this record.
+
+What it shows:
+
+- **The pins hold from run to run.** Each analyzer gave this run what it
+  gave the last, finding for finding, MSVC under the same compiler; so a
+  difference in a later run is a finding new or gone, not the tools
+  wavering.
