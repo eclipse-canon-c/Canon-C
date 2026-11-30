@@ -50624,3 +50624,84 @@ What it shows:
 - **A prediction that rests on a solver's choice should say so.**
   VERIFY-153 left "which Coq opam chooses" unpredicted, and its T3 rested
   on it.
+
+---
+
+## VERIFY-154: Pre-registration — CompCert 3.18 Under Cygwin, Coq Pinned at 8.16.1
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-154 |
+| **Date**       | 2026-11-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 35b40fe (VERIFY-153's change; its close, a record, is pushed with this): `1` and `3` to `6` #137, `2` #172 and `8` #196, green, `compcert (x86_64-cygwin)` failing within `3` #137, which `continue-on-error` keeps from the workflow's result (VERIFY-153's close). |
+| **Scope**      | `analysis.yml`'s `compcert-cygwin`: Coq pinned at 8.16.1 in opam's switch, the reason beside it; its prerequisites' cache key naming the pin; its comment. `verification.md`'s and `status.md`'s rows. No code of the library and no test changes. Pushed with VERIFY-155, which changes `compcert-bsd` alone. |
+| **Category**   | Item 22 of the to-do list, its third step finished: VERIFY-153's run. The author left the way to Claude on 2026-11-30 ("you decide"), and was told of it before this record. |
+
+### What was decided
+
+VERIFY-153 moved `compcert-cygwin` to CompCert 3.18. In its run opam,
+given 3.18's bound on Coq, `< 9.3~` where 3.17's was `< 9.2~`, chose Rocq
+9.2.0 under Cygwin, where for 3.17 it had chosen Coq 8.16.1; rocq-core
+9.2.0's own build failed, and CompCert 3.18 was not built (VERIFY-153's
+close). dune is pinned in this job at 3.22.2 for the same kind of reason,
+its own build failing under Cygwin from 3.23 (VERIFY-129). Coq is pinned
+the same way, at 8.16.1: the version this job built and ran CompCert 3.17
+with, and one that 3.18's `configure` names as supported. Rocq 9.2 under
+Cygwin is a probe of its own, and a report to Rocq once the probe shows
+what is missing.
+
+### What changes
+
+- **The pin.** `opam pin add --no-action coq 8.16.1`, after dune's, with
+  its reason beside it. The rest as VERIFY-153 has it: 3.18's archive and
+  digest, its `ARCHIVE` and the test step's check of it.
+- **The cache key** of the prerequisites names the pin:
+  `…-dune-3.22.2-coq-8.16.1-compcert-3.18-deps-v1`. VERIFY-153's run saved
+  nothing under its key, its install having failed.
+- **The comment and the documents**: the job's comment, `verification.md`'s
+  row and `status.md`'s sentence name the pin.
+
+### Measured here
+
+- **VERIFY-153's run**: opam's plan for `coq-compcert.3.18 --deps-only`, 15
+  packages: Coq 9.2.0 and Rocq's runtime, core and stdlib at 9.2.0, Flocq
+  4.2.2, menhir 20260209, dune 3.22.2 as pinned, and conf-clang, which
+  Flocq asks for. rocq-runtime 9.2.0 installed; rocq-core 9.2.0 stopped at
+  `dune build -p rocq-core`, its rule for `theories/Ltac2/Array.vo`
+  depending on `/cygdrive/d/cc/opam-root/compcert/lib/rocq-runtime/rocqworker.exe`:
+  "Error: File unavailable".
+- **Rocq 9.2.0's sources**, its tag `V9.2.0`: `topbin/dune` installs the
+  worker for rocq-runtime as `(rocqworker.exe as rocqworker)`, in its
+  `libexec` section. Whether dune under Cygwin installs it without the
+  `.exe` that the rule names is not measured here: a question for the
+  probe.
+- **Coq 8.16.1 with 3.18**: 3.18's opam bound, `>= "8.15.0" & < "9.3~"`,
+  admits it; its `configure` lists `8.16.1` among the versions it calls
+  "good"; Flocq 4.2.2 and menhir 20260209, which opam chose with it at
+  #114, satisfy 3.18's bounds, as 3.17's.
+- **The step**: ShellCheck at "warning", each of the two jobs' shell
+  steps against 35b40fe's: the same findings, none new.
+- **The workflow, read back against 35b40fe's**: in `compcert-cygwin`, the
+  prerequisites' two keys and their install step differ, and no other
+  value.
+- **The rest.** `which_workflows.py`: `1` to `6` and `8`; for `9`, `13`,
+  `14` and `16`, none. `8`'s fifteen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6 and 8 run**, and no other. | another set | H |
+| T2 | **Cygwin on 3.18**: `compcert (x86_64-cygwin)` builds opam and the prerequisites with Coq 8.16.1, `configure` saying "version 8.16.1 -- good!", then CompCert 3.18 from the archive, its SHA-256 "OK"; prints "version 3.17", passes its check of `ARCHIVE`, and gives "61 / 61 compiled, 61 ran; as pinned"; the job green. | a failed install or build, another outcome, or the job failing | M–H: the prerequisites as at #114, which built 3.17 here; 3.18's changes at this target are fixes (VERIFY-153) |
+| T3 | **Everything else holds**: every job of `1` to `6` and `8` green, and every notice as #137, #172 and #196 printed it, word for word, the times aside, and `embedded`'s report of them wholly; but for `compcert (x86_64-cygwin)`, which T2 says, and the two `compcert-bsd` legs, which VERIFY-155 says. | another notice, or a failure | H: no other job's input changes |
+
+**Not predicted**: the times, the prerequisites and CompCert built cold
+(34 minutes at #114).
+
+### What follows
+
+T1 to T3 scored, and the record closes. A probe of Rocq 9.2 under Cygwin,
+and a report to Rocq if it shows a fault of theirs, are put on the to-do
+list.
