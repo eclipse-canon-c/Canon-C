@@ -51087,6 +51087,7 @@ What it shows:
 | **ID**         | VERIFY-158 |
 | **Date**       | 2026-11-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-30 — Scored: T1 MATCH. CLOSED: one of one ("Scored", below). `17 · README examples` #15 green, its notice word for word as #14 printed it. The Status above is the record as committed. |
 | **Baseline**   | efc7208, as VERIFY-156's; `17` #14, at fcefb08, its last run. |
 | **Scope**      | `README.md`: three "planned" badges, Infer, Perforce QAC and Klocwork, among the static analyzers'. No other file. Pushed with VERIFY-156 and VERIFY-157. |
 | **Category**   | The author's choice of 2026-11-30: Infer, Helix QAC and Klocwork marked planned, as the README marks Polyspace, LDRA and the rest. |
@@ -51122,3 +51123,23 @@ now Perforce QAC, the badge's name.
 ### What follows
 
 T1 scored, and the record closes. The badges change when a tool runs.
+
+### Scored (2026-11-30)
+
+Pushed with VERIFY-156, whose close gives the run.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** `17 · README examples` #15 green, its notice as #14 printed it, word for word: "Usage built with gcc and clang and run, "first even: 8" and exit 0: 2 of 2; 7 examples compiled in their scaffolds with gcc and clang at -O0 and -O2: 28 of 28; 0 failed". |
+
+One of one.
+
+**Closed.** The README marks Infer, Perforce QAC and Klocwork as
+planned, beside the badges of the two analyzers that now run. The close
+changes nothing but this record.
+
+What it shows:
+
+- **A change to the README is checked as one to the code is.** Its
+  examples' check ran on the badges' change, and found the examples as
+  before.
