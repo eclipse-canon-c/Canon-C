@@ -9,7 +9,7 @@ and those files differ, they are right and this page is wrong; please say
 so in an issue. A record that changes a fact stated here updates this
 page with it.
 
-*Written for VERIFY-118, 2026-11-24; brought up to date by VERIFY-119 to VERIFY-153.*
+*Written for VERIFY-118, 2026-11-24; brought up to date by VERIFY-119 to VERIFY-154.*
 
 ## The words used
 
@@ -52,7 +52,8 @@ With GCC, Clang, MSVC or a vendor's compiler:
 
 With CompCert, the formally verified compiler (informational), 3.18 on
 Linux and bare metal since VERIFY-147, at macOS since VERIFY-148 and
-under Cygwin since VERIFY-153, and 3.17 at FreeBSD until its own record:
+under Cygwin since VERIFY-153 (with Coq pinned at 8.16.1 since
+VERIFY-154), and 3.17 at FreeBSD until its own record:
 
 | target | the tests |
 |--------|-----------|

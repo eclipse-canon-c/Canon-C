@@ -3757,8 +3757,9 @@ jobs:
   #   opam 2.6.1's full archive, its digest GitHub's, is built with Cygwin's
   #   OCaml; its switch takes that OCaml (ocaml-system) and CompCert's
   #   prerequisites alone (--deps-only), as at macOS, Coq among them, built
-  #   under Cygwin, and dune pinned at 3.22.2 (VERIFY-129: 3.23's and
-  #   3.24's own build fails under Cygwin); zarith's DLL, which findlib
+  #   under Cygwin, dune pinned at 3.22.2 (VERIFY-129: 3.23's and 3.24's
+  #   own build fails under Cygwin) and Coq at 8.16.1 (VERIFY-154: Rocq
+  #   9.2.0's own build fails under Cygwin); zarith's DLL, which findlib
   #   under Cygwin installs off every DLL search path, put on OCaml's own,
   #   ld.conf, and a program linked with it run, before Coq (VERIFY-130);
   #   CompCert comes from opam's archive and its digest, which the build
@@ -3769,7 +3770,8 @@ jobs:
   #
   #   Each stage is cached apart, as a tar archive of Cygwin's own tar, so
   #   that a run stopped at one keeps those before it: opam with its root,
-  #   keyed by opam's version, OCaml's, dune's pin and CompCert's; then
+  #   keyed by opam's version, OCaml's, dune's and Coq's pins and
+  #   CompCert's; then
   #   CompCert, keyed by its version and target.
   #
   #   Each test is compiled and linked by ccomp with the compcert job's
@@ -3860,7 +3862,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: D:\cc-deps.tar
-          key: opam-2.6.1-cygwin-ocaml-${{ steps.tools.outputs.ocaml }}-dune-3.22.2-compcert-3.18-deps-v1
+          key: opam-2.6.1-cygwin-ocaml-${{ steps.tools.outputs.ocaml }}-dune-3.22.2-coq-8.16.1-compcert-3.18-deps-v1
 
       - name: Unpack what the cache gave
         run: |
@@ -3906,6 +3908,12 @@ jobs:
           # #15340), and 3.24.2's rules read the same; 3.22.2 is where a
           # maintainer of opam's pinned it, "the latest working version".
           opam pin add --no-action dune 3.22.2
+          # Coq at 8.16.1, which opam chose here for CompCert 3.17 and which
+          # 3.18's configure supports. For 3.18 opam chose Rocq 9.2.0, whose
+          # own build fails under Cygwin: a rule of rocq-core's needs
+          # lib/rocq-runtime/rocqworker.exe, which the installed
+          # rocq-runtime did not provide (VERIFY-153's run, VERIFY-154).
+          opam pin add --no-action coq 8.16.1
           # zarith first, its build shown. Coq's bytecode link found no
           # dllzarith.so in VERIFY-129's run: Cygwin's OCaml names stub
           # DLLs .so, findlib under Cygwin takes only a .dll for one, and
@@ -3969,7 +3977,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: D:\cc-deps.tar
-          key: opam-2.6.1-cygwin-ocaml-${{ steps.tools.outputs.ocaml }}-dune-3.22.2-compcert-3.18-deps-v1
+          key: opam-2.6.1-cygwin-ocaml-${{ steps.tools.outputs.ocaml }}-dune-3.22.2-coq-8.16.1-compcert-3.18-deps-v1
 
       - name: Build CompCert 3.18 for the target
         if: steps.target-cache.outputs.cache-hit != 'true'
