@@ -45,6 +45,9 @@ on one page: [`docs/status.md`](docs/status.md).
 ![Coverity](https://img.shields.io/badge/Coverity-planned-lightgrey)
 ![PVS-Studio](https://img.shields.io/badge/PVS--Studio-planned-lightgrey)
 ![SonarQube](https://img.shields.io/badge/SonarQube-planned-lightgrey)
+![Infer](https://img.shields.io/badge/Infer-planned-lightgrey)
+![Perforce QAC](https://img.shields.io/badge/Perforce%20QAC-planned-lightgrey)
+![Klocwork](https://img.shields.io/badge/Klocwork-planned-lightgrey)
 
 <!-- Guidelines -->
 ### Guidelines
