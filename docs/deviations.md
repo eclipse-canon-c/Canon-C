@@ -51371,3 +51371,183 @@ What it shows:
   gave the last, finding for finding, MSVC under the same compiler; so a
   difference in a later run is a finding new or gone, not the tools
   wavering.
+
+---
+
+## VERIFY-160: Pre-registration — Clang's Static Analyzer, Every Default Checker, Its Findings Pinned
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-160 |
+| **Date**       | 2026-12-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 9befefe (VERIFY-159's change; its close, a record, is pushed with this): `1` and `3` to `6` #140, `2` #175, `8` #199 and `17` #16, all green; `gcc -fanalyzer` and `msvc /analyze` as pinned. |
+| **Scope**      | `analysis.yml`: a job, `clang-analyzer` ("clang --analyze"), and the workflow's header. `tools/analyzers/`: `pins.py` knows `clang`, `pins.txt` four lines more, its README. The README's badge and note, the workflows' map, a row of `verification.md`, `status.md`'s row and date line. No code of the library or of the tests changes. |
+| **Category**   | To-do item '41, its last step: the full Clang Static Analyzer, once it is known which of its checks clang-tidy already runs. |
+
+### What was decided
+
+- **Every checker Clang's analyzer enables by default for C.** Clang 18
+  enables 46, the checkers that model the C library and the language
+  counted (listed below), where the static analysis job's clang-tidy runs
+  eight (`.clang-tidy`: six of `core`, `deadcode.DeadStores` and
+  `security.insecureAPI.strcpy`, the first seven among the 46). The others
+  include `unix.Malloc` (leaks,
+  double frees, use after free), `core.StackAddressEscape`,
+  `core.NonNullParamChecker`, `core.BitwiseShift`, `nullability`'s and the
+  C library's argument checks. Not the `alpha` checkers, which Clang does
+  not count as finished, nor `optin`'s.
+- **The code GCC's analyzer reads**: both `FORCE_FALLBACK` flags, the
+  code the proofs are of (VERIFY-159). Without them Clang finds two more,
+  on paths a builtin it does not evaluate opens, as GCC did (measured
+  below).
+- **Each test file on its own.** The library is header-only: a test's file
+  holds every function of the library it calls, and Clang analyzes them
+  through the test's calls. Its cross-file analysis can bring in only a
+  function with external linkage defined in another file, and in the
+  repository those are the two `_defs.c` files' (measured below: nothing
+  more found).
+- **Not each header's functions on their own.** Clang's
+  `-analyzer-opt-analyze-headers` starts an analysis at every function of
+  every header, its arguments unknown. Measured: four findings more, each
+  a `map->slots` read after `require_msg(map != NULL, ...)`, the analyzer
+  letting the contract's handler return, which `contract.h` says it must
+  not ("Called when a contract is violated. Must not return."). Every
+  `require_msg` would yield findings of that kind.
+- **Pinned from the first run**, not reported first: the job's own step
+  was run here, twice, with the package the job installs, and gave the
+  same four findings; GCC's analyzer gave in CI what it gave here
+  (VERIFY-156, VERIFY-159).
+
+### The four findings, read
+
+| # | finding | read | now |
+|---|---------|------|-----|
+| C1 | `util/str/intern.h:141`, `core.DivideZero`, in `intern_test.c` | `index = hash % pool->capacity`. The path: `fixture_init` zeroes the fixture, so `capacity` is 0; `intern_pool_init`'s allocation of the entries is let fail, and it returns before writing `capacity` or `arena`; the test goes on, `fixture_init`'s result unread, as the fixture's comment says most tests there do; `intern_string`'s `require_msg(pool->arena != NULL, ...)` fails, and the analyzer lets the handler, called through `canon_contract_handler`, a function pointer, return, so the division follows with `capacity` 0. A pool whose init succeeded has `capacity` above 0 (`intern_pool_init` requires it), and a handler as `contract.h` requires never returns (the default one aborts). No input reaches it. | pinned |
+| C2 | `test/core/pool_test.c:305`, `core.StackAddressEscape` | `test_init_arena_alloc_fails_after_guard` calls `pool_init(&g_pool, &small_arena, 16, 4)`, which fails at its reservation, as the test means it to. But `pool_init` has by then written four of the pool's fields, `pool->arena` among them: after the test returns, the global `g_pool` holds the address of the test's local arena. The next test, `test_alloc_returns_non_null`, initializes `g_pool` again before it reads it. What the analyzer shows is `pool.h`'s: its prose says "@post On failure: pool is untouched", while `pool_init` writes `arena`, `object_size`, `capacity` and `used` before `arena_alloc`, whose failure is the last of its four ways to return false. Its ACSL contract allows the writes (`assigns *pool, *arena`; its clause for failure speaks of the arena's offset only), so the proofs hold, and the prose does not. Which of the two is changed is a record of its own: changing the code moves the core proof job's goals. | pinned |
+| C3 | `test/data/convenience/dynstring_test.c:172`, `core.NonNullParamChecker` | `EXPECT(s.data != NULL)` goes on, and `strcmp(s.data, "Hello")` follows: the tests' kind (VERIFY-159), at another site of the file of GCC's G8. | pinned |
+| C4 | `test/data/stringbuf_test.c:316`, `core.NonNullParamChecker` | On the path where an earlier expectation fails, `stringbuf_as_str` gives a NULL `ptr`; `EXPECT(sv.ptr != NULL)` goes on, and `memcmp(sv.ptr, "test", 4)` follows: the tests' kind. | pinned |
+
+So none is a defect of the library's code: C1 is a path only a returning
+handler opens, C3 and C4 are the tests' kind, which to-do item '44 sweeps.
+C2 is a defect of `pool.h`'s prose against its code, which the tests do
+not trip on.
+
+### What changes
+
+- **`clang-analyzer`** ("clang --analyze"), after `msvc-analyze`:
+  `ubuntu-24.04`; Clang 18 installed (`apt-get install -y clang-18`) and
+  its version printed; CMake configured with `clang-18`, Debug, the
+  compile commands exported and both `FORCE_FALLBACK` flags; then each
+  entry's command run with `--analyze --analyzer-output text`, its object
+  left out, in parallel, as `gcc-analyzer` runs its own. A finding is a
+  line `file:line:col: warning: message [checker]`; it is placed in the
+  library, the tests or outside the repository; the notice "N finding(s)
+  in F file(s): L in the library's headers, T in the tests, O outside the
+  repository; " then each checker and its count, and "not analyzed" for a
+  file whose analysis fails; the table `clang-findings.tsv`; and the last
+  step, "The findings against their pins (VERIFY-160)", `pins.py report
+  clang`. The workflow's header names the three analyzers.
+- **`tools/analyzers/`**: `pins.py` knows `clang`; `pins.txt` four lines,
+  each naming this record: `clang` `pool_test.c` `core.StackAddressEscape`
+  1, `dynstring_test.c` `core.NonNullParamChecker` 1, `stringbuf_test.c`
+  `core.NonNullParamChecker` 1, `util/str/intern.h` `core.DivideZero` 1;
+  the table realigned; the README names the job and Clang's version.
+- **The documents**: a badge, "Clang Static Analyzer", beside GCC's and
+  MSVC's, and the README's note naming the three; the workflows' map; a
+  row of `verification.md` for `clang-analyzer`; `status.md`'s row for the
+  analyzers and its date line.
+
+### Measured here
+
+- **Clang 18.1.3**, Ubuntu's `clang-18`, 1:18.1.3-1ubuntu1, the candidate
+  of noble-updates that the job installs. Its enabled checkers, by
+  `-analyzer-list-enabled-checkers`, 46: `apiModeling.Errno`,
+  `apiModeling.TrustNonnull`, `apiModeling.TrustReturnsNonnull`,
+  `apiModeling.llvm.CastValue`, `apiModeling.llvm.ReturnValue`,
+  `core.BitwiseShift`, `core.CallAndMessageModeling`,
+  `core.CallAndMessage`, `core.DivideZero`, `core.DynamicTypePropagation`,
+  `core.NonNullParamChecker`, `core.NonnilStringConstants`,
+  `core.NullDereference`, `core.StackAddrEscapeBase`,
+  `core.StackAddressEscape`, `core.UndefinedBinaryOperatorResult`,
+  `core.VLASize`, `core.builtin.BuiltinFunctions`,
+  `core.builtin.NoReturnFunctions`, `core.uninitialized.ArraySubscript`,
+  `core.uninitialized.Assign`, `core.uninitialized.Branch`,
+  `core.uninitialized.CapturedBlockVariable`,
+  `core.uninitialized.UndefReturn`, `deadcode.DeadStores`,
+  `nullability.NullabilityBase`, `nullability.NullPassedToNonnull`,
+  `nullability.NullReturnedFromNonnull`,
+  `security.insecureAPI.SecuritySyntaxChecker`,
+  `security.insecureAPI.UncheckedReturn`, `security.insecureAPI.getpw`,
+  `security.insecureAPI.gets`, `security.insecureAPI.mkstemp`,
+  `security.insecureAPI.mktemp`, `security.insecureAPI.vfork`, `unix.API`,
+  `unix.cstring.CStringModeling`, `unix.DynamicMemoryModeling`,
+  `unix.Errno`, `unix.Malloc`, `unix.MallocSizeof`,
+  `unix.MismatchedDeallocator`, `unix.StdCLibraryFunctions`, `unix.Vfork`,
+  `unix.cstring.BadSizeArg`, `unix.cstring.NullArg`.
+- **The job's step, as the changed file holds it**, from a copy of the
+  tree configured as the job configures it: 63 files analyzed, none
+  failing, in 24 seconds on two CPUs; four findings:
+
+  ```
+  test/core/pool_test.c:305: core.StackAddressEscape: Address of stack memory associated with local variable 'small_arena' is still referred to by the global variable 'g_pool' upon returning to the caller.  This will be a dangling reference (in test/core/pool_test.c)
+  test/data/convenience/dynstring_test.c:172: core.NonNullParamChecker: Null pointer passed to 1st parameter expecting 'nonnull' (in test/data/convenience/dynstring_test.c)
+  test/data/stringbuf_test.c:316: core.NonNullParamChecker: Null pointer passed to 1st parameter expecting 'nonnull' (in test/data/stringbuf_test.c)
+  util/str/intern.h:141: core.DivideZero: Division by zero (in test/util/intern_test.c)
+  ```
+
+  the notice "4 finding(s) in 63 file(s): 1 in the library's headers, 3
+  in the tests, 0 outside the repository; core.NonNullParamChecker 2,
+  core.DivideZero 1, core.StackAddressEscape 1"; the table's four lines;
+  `pins.py report clang`: "as pinned: 4 finding(s) in the repository, 4
+  file and kind pair(s)", exit 0. Run again: the same, line for line.
+- **Without the two flags**: six findings, these four and two more:
+  `test/core/memory_test.c:270`, `unix.Malloc`, on the path of GCC's G1;
+  and `test/data/convenience/dynvec_test.c:342`, `core.NullDereference`,
+  where `dynvec_int_extend` is let fail at `checked_add`, whose builtin's
+  result the analyzer does not know, and the test, its expectations
+  failed, reads `v.data[i]`.
+- **clang-tidy 18.1.3** on `intern_test.c`, as the static analysis job
+  runs it, in either build: no finding, though `core.DivideZero` is among
+  its eight.
+- **Each header's functions on their own**
+  (`-Xclang -analyzer-opt-analyze-headers`): eight findings, these four
+  and four in `data/hashmap/hashmap_impl.h`, at lines 438, 607, 650 and
+  817, `core.NullDereference`, each in a function whose `require_msg(map
+  != NULL, ...)` comes before it.
+- **Clang's cross-file analysis** on the two tests whose `_defs.c` defines
+  functions they call: each `_defs.c` made an AST, its external
+  definitions mapped by `clang-extdef-mapping-18` (2 for
+  `hashmap_separate_defs.c`, 102 for `separate_compilation_defs.c`), and
+  each test analyzed with `experimental-enable-naive-ctu-analysis` and
+  without. `separate_compilation_test.c` imported one AST,
+  `hashmap_separate_test.c` none, its two reached through pointers; no
+  finding either way.
+- **The steps' shell**: ShellCheck at "warning", on the job's four run
+  steps, no finding.
+- **The workflow, read back against 9befefe's**: one job added,
+  `clang-analyzer`; no job changed; no other key.
+- **The README's examples**: `tools/readme/examples.py` on the changed
+  README, as `17` #16 printed it, word for word.
+- **The rest.** `which_workflows.py`: `1` to `6`, `8` and `17`; for `9`,
+  `13`, `14` and `16`, none. `8`'s sixteen checks pass, `pins.py check`
+  among them ("pins: 11 pair(s), 26 finding(s); 0 problem(s)"), and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6, 8 and 17 run**, and no other. | another set | H |
+| T2 | **`clang --analyze`**: "Ubuntu clang version 18.1.3 (1ubuntu1)"; 63 files analyzed, none failing; the four findings listed as here; the notice word for word, "4 finding(s) in 63 file(s): 1 in the library's headers, 3 in the tests, 0 outside the repository; core.NonNullParamChecker 2, core.DivideZero 1, core.StackAddressEscape 1"; its pins' notice, "as pinned: 4 finding(s) in the repository, 4 file and kind pair(s)"; the job green. | another finding, count or notice, or the job failing | H: the package, flags, step and input as here, and two runs here alike; each file is analyzed alone, so the runner's CPUs change nothing |
+| T3 | **Everything else holds**: every other job of `1` to `6` and `8` green, and every notice as #140, #175 and #199 printed it, word for word, the times aside, and `embedded`'s report of them wholly, `gcc -fanalyzer`'s and `msvc /analyze`'s with them; `17` #17's as #16 printed it; `8`'s check of the pins: "pins: 11 pair(s), 26 finding(s); 0 problem(s)". | another notice, or a failure | H: no code is changed, and no job but the one added |
+
+**Not predicted**: the new job's time.
+
+### What follows
+
+T1 to T3 scored, and the record closes: item '41 is then done, three
+compilers' analyzers on every test, each finding argued and pinned. C2
+goes on the to-do list for a record of its own: `pool_init` made to keep
+its prose's promise, writing the pool only once its reservation is made,
+or the prose made to say what the code does.
