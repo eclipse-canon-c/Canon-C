@@ -50743,6 +50743,7 @@ What it shows:
 | **ID**         | VERIFY-155 |
 | **Date**       | 2026-11-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-30 — Scored: T1 and T2 MATCH. CLOSED: two of two ("Scored", below). At FreeBSD opam chose Rocq 9.2.0 for 3.18 and built it; CompCert 3.18 built at both legs from the archive and checked by it; every notice word for word as 3.17's. With it item 22 is done: every CompCert job on 3.18. The Status above is the record as committed. |
 | **Baseline**   | 35b40fe, as VERIFY-154's. |
 | **Scope**      | `analysis.yml`'s `compcert-bsd`, both legs, `x86_64-bsd` and `x86_32-bsd`: CompCert 3.18 for 3.17, from opam's archive and its SHA-256; the archive written beside `ccomp` and checked by the test step, for the version check; its two cache keys; opam's list of what it chose, Rocq's packages added; its comment. `architectures.md`'s two rows, `verification.md`'s row and `status.md`'s sentence. Each leg's pins as before. No code of the library and no test changes. Pushed with VERIFY-154, which changes `compcert-cygwin` alone. |
 | **Category**   | Item 22 of the to-do list, its last step, as the author chose on 2026-11-29: Linux first, then by host, the build checked by its archive. Pushed with VERIFY-154, two jobs apart, as the author left to Claude on 2026-11-30. |
@@ -50821,3 +50822,30 @@ in FreeBSD; which Coq or Rocq opam chooses there.
 
 T1 and T2 scored, and the record closes, and with it item 22: every
 CompCert job on 3.18.
+
+### Scored (2026-11-30)
+
+Pushed with VERIFY-154, whose close gives the run.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** `compcert (x86_64-bsd)`, its caches cold: opam's choices Rocq 9.2.0 (`coq`, `coq-core`, `rocq-core`, `rocq-runtime` and `rocq-stdlib` at 9.2.0), Flocq 4.2.2, menhir 20260209, dune 3.23.1 and OCaml 4.14.2; "compcert.tar.gz: OK"; `configure`'s "Testing Rocq... version 9.2 -- good!"; "version 3.17"; its `ARCHIVE` checked; its six notices as #137 printed them, word for word; the job green. |
+| T2 | **MATCH.** `compcert (x86_32-bsd)`, built the same way, with the same choices; its two notices as #137 printed them; the job green. |
+
+Two of two. Not predicted, and as they fell: `x86_64-bsd` took 15
+minutes and `x86_32-bsd` 20, each building the prerequisites and
+CompCert cold in FreeBSD. opam chose Rocq 9.2.0, as at Linux, which
+3.18's `configure` calls "good". `x86_32-bsd` saved its CompCert; the
+prerequisites' cache, which the two legs share, was saved by
+`x86_64-bsd`, `x86_32-bsd` finding it being made ("Unable to reserve
+cache").
+
+**Closed.** At FreeBSD, CompCert 3.18 gives at both legs what 3.17 gave.
+Item 22 is done: every CompCert job, at every host, builds CompCert 3.18
+from opam's archive and checks the archive it was built from. The close
+changes nothing but this record.
+
+What it shows:
+
+- **Unchanged inputs, unchanged outputs.** 3.18's preprocessing,
+  headers and builtins at BSD are 3.17's, and so is every notice.
