@@ -50254,3 +50254,87 @@ What it shows:
   says so, for speed. A test green under QEMU at AArch64 is green without
   the stack pointer's alignment check; which other checks QEMU leaves out
   at the other emulated targets is the to-do list's probe.
+
+---
+
+## VERIFY-151: Pre-registration — CompCert at AArch64 Linux on an Arm Processor, Its Outcome Pinned
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-151 |
+| **Date**       | 2026-11-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 9217e0b (VERIFY-150's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #134, `2` #169 and `8` #193, at 9217e0b, all green. |
+| **Scope**      | `analysis.yml`'s `compcert-targets`: the native leg's pin, VERIFY-150's run's outcome, with the reason beside it; the test step's failure line naming the leg, as its notice does; the job's comment. `architectures.md`'s, `verification.md`'s and `status.md`'s rows, `status.md`'s line on the records that brought it up to date, and the workflows' map, which VERIFY-150 left without the native leg. No code of the library and no test changes. |
+| **Category**   | Item 22 of the to-do list, between its second and third steps: VERIFY-150's outcome held, as its What follows says. |
+
+### What was decided
+
+VERIFY-150 ran the tests under CompCert 3.18 at `aarch64-linux` on an
+Arm processor, GitHub's arm64 runner, beside QEMU: "61 / 61 compiled, 60
+ran; did not run: diag_test", `diag_test` stopping with a bus error where
+its `main`'s prelude stores through a stack pointer 8 mod 16, CompCert's
+issue #614. Its What follows: "A record after it pins the native leg's
+outcome as CI gives it." For the same bug at Apple silicon the author
+chose, on 2026-11-29, to pin the crash and name the bug (VERIFY-149);
+this record does so at the native leg.
+
+### What changes
+
+- **The pin.** The native leg's `pin`, "61 / 61 compiled, 60 ran; did not
+  run: diag_test", and beside it the reason: CompCert 3.18's issue #614,
+  fixed on its master by #617, in no release; the QEMU leg runs
+  `diag_test`, QEMU leaving the check out; the record that moves to a
+  release with the fix gives the leg 61 back. An outcome other than the
+  pin fails the job, as at every other leg, and `continue-on-error` keeps
+  that from the workflow's result.
+- **The failure line.** "FAIL: compcert LEG is pinned to: ...", the leg
+  where it named the target, which two legs now share; the leg named as
+  in the notice since VERIFY-150. At every other leg the leg is the
+  target, and the line's words are as before.
+- **The job's comment**: the native leg held to its pin since this
+  record, and QEMU's hook for the check, empty, as its source has it.
+- **The documents.** `architectures.md`'s, `verification.md`'s and
+  `status.md`'s rows: on the processor 60 of 61, held, and why. The
+  workflows' map names the native leg, which VERIFY-150 left out.
+  `status.md`'s line on the records that brought it up to date names
+  VERIFY-151; it stopped at VERIFY-139, though VERIFY-144 to VERIFY-150
+  changed the page.
+
+### Measured here
+
+- **The test step, as the changed file holds it, with VERIFY-150's
+  stand-in ccomp**, whose `diag_test` stops on SIGBUS and whose other
+  tests exit 0, and the native leg's pin, read from the matrix:
+  "compcert aarch64-linux-native: 61 / 61 compiled, 60 ran; did not run:
+  diag_test; as pinned", exit 0. With a stand-in whose `diag_test` exits
+  0 too: "61 / 61 compiled, 61 ran; not the pin", then "FAIL: compcert
+  aarch64-linux-native is pinned to: 61 / 61 compiled, 60 ran; did not
+  run: diag_test", exit 1. At the QEMU leg's name and pin, with
+  `diag_test` stopping: "FAIL: compcert aarch64-linux is pinned to: 61 /
+  61 compiled, 61 ran", as before. ShellCheck at "warning": no finding.
+- **The workflow, read back against 9217e0b's**: two values differ, the
+  native leg's pin and the test step's script; seven legs, each with its
+  name, runner and keys as before.
+- **QEMU's source**, its tag v8.2.2: `gen_check_sp_alignment` in
+  `target/arm/tcg/translate-a64.c`, empty, as VERIFY-150's close quotes
+  it.
+- **The rest.** `which_workflows.py`: `1` to `6` and `8`; for `9`, `13`,
+  `14` and `16`, none. `8`'s fifteen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6 and 8 run**, and no other. | another set | H |
+| T2 | **Everything else holds**: every job of `1` to `6` and `8` green, and every notice as #134, #169 and #193 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but the native leg's test notice, its "no pin yet" now "as pinned". | another notice, or a failure | H: no other leg's input changes but the failure line, which a leg as pinned does not print |
+| T3 | **The native leg held**: "compcert aarch64-linux-native: 61 / 61 compiled, 60 ran; did not run: diag_test; as pinned", the log's "Bus error" of `diag_test` again, its prelude notice as before; the job green. | another line, another signal, or the job failing | H: the same compiler, code and runner; the store faults at every run |
+
+**Not predicted**: the times; whether the native leg's build comes from
+the cache #134 saved.
+
+### What follows
+
+T1 to T3 scored, and the record closes. Then `compcert-cygwin` to 3.18,
+then `compcert-bsd`, item 22's last steps.
