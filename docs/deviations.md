@@ -50985,6 +50985,7 @@ What it shows:
 | **ID**         | VERIFY-157 |
 | **Date**       | 2026-11-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-30 — Scored: T1 MATCH. CLOSED: one of one ("Scored", below). `msvc /analyze` green, under Visual Studio 18 2026 and MSVC 19.52, the build exiting 0: 18 findings, all in the tests, none in the library's headers: fifteen C6262, a function's stack frame over 16 KB, and three C6011, a pointer dereferenced on a path where it may be NULL. The Status above is the record as committed. |
 | **Baseline**   | efc7208, as VERIFY-156's. |
 | **Scope**      | `analysis.yml`: a job, `msvc-analyze`, report only, its build's log uploaded. The README's badge for it; the workflows' map and `verification.md`'s table, with VERIFY-156's. No code of the library and no test changes. Pushed with VERIFY-156 and VERIFY-158. |
 | **Category**   | To-do item '41, its second part, as VERIFY-156 says. |
@@ -51035,6 +51036,47 @@ this run measures; the times.
 
 T1 scored, and the record closes. Then a record reads and pins what
 `/analyze` finds, with VERIFY-156's, or apart if the two are many.
+
+### Scored (2026-11-30)
+
+Pushed with VERIFY-156, whose close gives the run.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** The configure: "Building for: Visual Studio 18 2026", "The C compiler identification is MSVC 19.52.37029.0"; the build of the tests with `/analyze` exited 0; the notice "18 finding(s): 0 in the library's headers, 18 in the tests; C6262 15, C6011 3; build exit 0", each of the 18 listed in the log; the job green. |
+
+One of one. Not predicted, and as they fell: the job took 54 seconds,
+the build and the parser 25 of them. The findings, as the log lists
+them:
+
+- **C6262, fifteen**: "Function uses 'N' bytes of stack", over
+  `/analyze`'s 16 KB: `test/util/file_test.c`'s function at line 196,
+  22,580 bytes, and fourteen of `test/util/intern_test.c`'s, 16,448 to
+  16,488 bytes each.
+- **C6011, three**: "Dereferencing NULL pointer": `v->data` at lines 71
+  and 74 of `test/data/convenience/dynvec_test.c`, and `r` at line 114
+  of `test/util/parse_test.c`.
+
+The build's log, uploaded, was not read: the storage it is served from
+is not reachable from here. So whether it holds a warning the parser
+passed over was not checked, and the parser can pass one over: a path
+is read up to its first parenthesis, so a header under `C:\Program
+Files (x86)`, where Windows' SDK and its C library's headers are, is
+not read; and a header on another drive than the workspace's, as Visual
+Studio's own are, would stop it. The record that pins the findings
+makes the parser read both, and count apart what is outside the
+repository.
+
+**Closed.** MSVC's code analysis builds every test with the project's
+flags and finds eighteen things, all in the tests. The record that pins
+GCC's findings pins these. The close changes nothing but this record.
+
+What it shows:
+
+- **The two analyzers look at different things.** No finding is in both
+  lists. Fifteen of MSVC's are about stack size, which GCC's analyzer
+  does not check; none of GCC's six in the library's headers is among
+  MSVC's.
 
 ---
 
