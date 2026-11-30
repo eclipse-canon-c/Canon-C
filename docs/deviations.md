@@ -51005,3 +51005,48 @@ this run measures; the times.
 
 T1 scored, and the record closes. Then a record reads and pins what
 `/analyze` finds, with VERIFY-156's, or apart if the two are many.
+
+---
+
+## VERIFY-158: Pre-registration — Infer, Perforce QAC and Klocwork Planned in the README
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-158 |
+| **Date**       | 2026-11-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | efc7208, as VERIFY-156's; `17` #14, at fcefb08, its last run. |
+| **Scope**      | `README.md`: three "planned" badges, Infer, Perforce QAC and Klocwork, among the static analyzers'. No other file. Pushed with VERIFY-156 and VERIFY-157. |
+| **Category**   | The author's choice of 2026-11-30: Infer, Helix QAC and Klocwork marked planned, as the README marks Polyspace, LDRA and the rest. |
+
+### What was decided
+
+On 2026-11-30 the author added Infer (to-do item '43), and Perforce's two
+analyzers, as tools the project plans to run, and asked that the README
+say so as it does for the others: a "planned" badge names a tool the
+project plans to run on Canon-C and that has not run yet. Helix QAC is
+now Perforce QAC, the badge's name.
+
+### What changes
+
+- **`README.md`**: "Infer", "Perforce QAC" and "Klocwork", each "planned",
+  after SonarQube's.
+
+### Measured here
+
+- **`tools/readme/examples.py`** on the changed README: "Usage built with
+  gcc and clang and run, "first even: 8" and exit 0: 2 of 2; 7 examples
+  compiled in their scaffolds with gcc and clang at -O0 and -O2: 28 of
+  28; 0 failed", as `17` #14 printed it.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **`17 · README examples` green**, its notice as #14 printed it, word for word: "Usage built with gcc and clang and run, "first even: 8" and exit 0: 2 of 2; 7 examples compiled in their scaffolds with gcc and clang at -O0 and -O2: 28 of 28; 0 failed". | another notice, or a failure | H: no example changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 scored, and the record closes. The badges change when a tool runs.
