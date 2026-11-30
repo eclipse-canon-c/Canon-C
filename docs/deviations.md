@@ -50134,6 +50134,7 @@ What it shows:
 | **ID**         | VERIFY-150 |
 | **Date**       | 2026-11-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-30 — Scored: T1 to T4 MATCH. CLOSED: four of four ("Scored", below). Every job green, 144 of 144, and every notice as before but the new leg's two. On GitHub's arm64 runner, CompCert 3.18 built there, `diag_test` stops with a bus error, as VERIFY-149's check of its `main` said it would: "61 / 61 compiled, 60 ran; did not run: diag_test". The leg's prelude notice is the QEMU leg's, word for word. QEMU's own source says why QEMU runs it: its AArch64 translator leaves the stack pointer's alignment check out, for speed. The Status above is the record as committed. |
 | **Baseline**   | 1e7c821 (VERIFY-149's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #133, `2` #168 and `8` #192, at 1e7c821, all green. |
 | **Scope**      | `analysis.yml`'s `compcert-targets`: a second `aarch64-linux` leg, `aarch64-linux-native`, on GitHub's arm64 runner `ubuntu-24.04-arm`, CompCert 3.18 built there from the archive with its own opam switch, the tests run on the processor, the prelude check as at the QEMU leg; measured first, with no pin. For it: the job's name, runner and build cache's key from the leg; the toolchain step skipped where a leg has no packages; the compcert job's opam switch not restored at a native leg; the test step's notice titled by the leg, and "no pin yet" where a leg has none, failing nothing; the log upload named by the leg. The job's comment. `architectures.md`'s, `verification.md`'s and `status.md`'s rows. Every other leg as before. No code of the library and no test changes. |
 | **Category**   | Item 22 of the to-do list, between its second and third steps: VERIFY-149's finding, as the author chose on 2026-11-29. |
@@ -50204,3 +50205,52 @@ leg's outcome as CI gives it. Then `compcert-cygwin`, then
 `compcert-bsd`, item 22's last steps. Which other checks QEMU's user mode
 skips at the other emulated targets is a question for a probe, put on
 the to-do list.
+
+### Scored (2026-11-30)
+
+The push of 8e61577, c9cb439 and 9217e0b started seven workflows, `1` to
+`6` and `8`, each green at its first attempt: `8` #193 in under a
+minute, `2` #169 in 9, `3` #134 in 16, `6` #134 the last, in 85. Of
+their 144 jobs, all ran, and all are green, `compcert
+(aarch64-linux-native)` among them.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6 and 8 ran, and no other. |
+| T2 | **MATCH.** Every job green, and every notice as #133, #168 and #192 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but the new leg's two. |
+| T3 | **MATCH.** On `ubuntu-24.04-arm`, the native leg installed the prerequisites, built 3.18 from the archive, its SHA-256 "OK", printed "version 3.17", passed its check of `ARCHIVE`, and gave "61 / 61 compiled, 60 ran; did not run: diag_test; no pin yet", titled "compcert aarch64-linux-native"; the job green. |
+| T4 | **MATCH.** "1 of 385 functions store through a stack pointer not 16-aligned, in 1 test(s): diag_test (main); 0 leave it unaligned between two instructions, in 0 test(s)", titled "compcert aarch64-linux-native preludes", the QEMU leg's word for word, `diag_test`'s `main` lowering the stack pointer by 5816 before its store, as there. |
+
+Four of four. Not predicted, and as they fell: the native leg took 16
+minutes, cold: its opam switch 10, OCaml 4.14.2 built from its source and
+Rocq 9.2.0, as at the other Linux jobs since VERIFY-147; CompCert's build
+2 and a half; the tests under 2. Its build is cached, under
+`compcert-3.18-aarch64-linux-native-build-v1`. Of the signal, the log
+says "Bus error", and `diag_test`'s own log "timeout: the monitored
+command dumped core".
+
+**Why QEMU runs it.** The runner's QEMU is Ubuntu's 8.2.2
+(1:8.2.2+ds-0ubuntu1.18). Its AArch64 translator,
+`target/arm/tcg/translate-a64.c`, calls a hook before each load and store
+through the stack pointer, `gen_check_sp_alignment`, and the hook is
+empty: its comment says that "we omit these checks for the sake of guest
+program performance". So QEMU runs at `aarch64-linux` what an Arm
+processor stops, as Apple's stops it at macOS; the check of the preludes
+names it either way.
+
+**Closed.** At `aarch64-linux`, on an Arm processor, under CompCert 3.18,
+60 of 61 tests run: `diag_test` stops on CompCert's issue #614, as
+VERIFY-149's check had named it from the assembly before a processor ran
+it. The QEMU leg runs all 61. The record after this one pins the native
+leg's outcome. The close changes nothing but this record.
+
+What it shows:
+
+- **A fault named from the code, before it was seen.** At Apple silicon
+  the check named the crashes after VERIFY-148 had seen them; at Linux it
+  named `diag_test`'s `main` first, and the processor stopped there, and
+  nowhere else.
+- **QEMU's user mode leaves the check out by design.** Its own source
+  says so, for speed. A test green under QEMU at AArch64 is green without
+  the stack pointer's alignment check; which other checks QEMU leaves out
+  at the other emulated targets is the to-do list's probe.
