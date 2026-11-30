@@ -1,0 +1,12 @@
+# The compilers' analyzers' findings in the repository, by analyzer, file
+# and kind (VERIFY-159): how many, and the record in docs/deviations.md
+# that argues them. A count changes only with a record that says why.
+#
+# analyzer  file                                     kind              count  record
+gcc         test/core/primitives/contract_test.c     out-of-bounds         1  VERIFY-159
+gcc         test/data/convenience/dynstring_test.c   null-dereference      1  VERIFY-159
+gcc         test/util/file_test.c                    null-argument         2  VERIFY-159
+msvc        test/data/convenience/dynvec_test.c      C6011                 2  VERIFY-159
+msvc        test/util/file_test.c                    C6262                 1  VERIFY-159
+msvc        test/util/intern_test.c                  C6262                14  VERIFY-159
+msvc        test/util/parse_test.c                   C6011                 1  VERIFY-159

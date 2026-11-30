@@ -147,7 +147,7 @@ static void test_buffer_size(void)
 static void test_init_valid(void)
 {
     hashmap_slot buf[8];  /* aligned for the slots (VERIFY-054) */
-    hashmap m;
+    hashmap m = {0};      /* read below even if init fails, as in init_map (VERIFY-159) */
     result__Bool_Error r = hashmap_init(&m, bytes_from(buf, sizeof(buf)), 8, NULL);
     EXPECT(result__Bool_Error_is_ok(r));
     EXPECT(hashmap_len(&m)      == 0);

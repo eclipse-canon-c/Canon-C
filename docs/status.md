@@ -9,7 +9,7 @@ and those files differ, they are right and this page is wrong; please say
 so in an issue. A record that changes a fact stated here updates this
 page with it.
 
-*Written for VERIFY-118, 2026-11-24; brought up to date by VERIFY-119 to VERIFY-155.*
+*Written for VERIFY-118, 2026-11-24; brought up to date by VERIFY-119 to VERIFY-159.*
 
 ## The words used
 
@@ -91,6 +91,7 @@ why, is in the job's pins file or matrix, and in its record.
 | Rules across functions | Frama-C's Aorai (the order of calls) and MetAcsl (who may call what) | `verification.md` |
 | Coverage | MC/DC of the proved paths, GCC 14 | `traceability.md` |
 | Guidelines | MISRA C:2012 with Cppcheck's addon, every finding pinned and argued; CERT C and CWE with clang-tidy | `misra-campaign.md`, `cert-cwe.md` |
+| Compilers' analyzers | GCC's `-fanalyzer` and MSVC's `/analyze` on every test; every finding in the repository pinned and argued, a new one failing the job | `verification.md`, `tools/analyzers/` |
 | Memory and undefined behaviour at run time | AddressSanitizer, UndefinedBehaviorSanitizer, ThreadSanitizer, Valgrind, fuzzing | `verification.md` |
 | C standards | written to C99; tested at C11, C17 and C23 too | `verification.md` |
 | The README's examples | built and run as shown | `.github/workflows/README.md` |

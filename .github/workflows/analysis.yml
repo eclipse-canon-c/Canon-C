@@ -1,7 +1,7 @@
 name: "3 · Static analysis & coverage"
-# clang-tidy and Cppcheck, GCC's -fanalyzer and MSVC's /analyze (report
-# only), MISRA C:2012 (advisory), MC/DC and branch coverage (GCC 14), and
-# CompCert at x86-64 and at eighteen other
+# clang-tidy and Cppcheck, GCC's -fanalyzer and MSVC's /analyze (each
+# finding pinned), MISRA C:2012 (advisory), MC/DC and branch coverage
+# (GCC 14), and CompCert at x86-64 and at eighteen other
 # configurations, at Linux, on macOS, under Cygwin, in FreeBSD and on
 # bare metal (informational, upstream only).
 # Map: .github/workflows/README.md.
@@ -284,8 +284,8 @@ jobs:
             "${{ github.workspace }}/test"
 
   # -------------------------------------------------------------------------
-  # 2b. GCC's static analyzer, -fanalyzer — REPORT ONLY, measured first
-  #     (VERIFY-156)
+  # 2b. GCC's static analyzer, -fanalyzer — its findings PINNED (VERIFY-156,
+  #     measured first; pinned since VERIFY-159)
   #
   #   Every test, with its _defs.c, compiled by GCC 14 as CMake compiles it
   #   in Debug (compile_commands.json), with -fanalyzer added and
@@ -294,10 +294,17 @@ jobs:
   #   NULL dereferenced, memory leaked or freed twice, accesses out of
   #   bounds, values used uninitialized. The notice counts the distinct
   #   findings (a file, a line and a kind: a header's finding met in
-  #   several tests counts once), in the library's headers and in the
-  #   tests, by kind; the log lists each. It fails nothing yet: a record
-  #   after this one pins the findings, each argued, as the misra job pins
-  #   its own.
+  #   several tests counts once), in the library's headers, in the tests
+  #   and outside the repository, by kind; the log lists each.
+  #
+  #   The code analyzed is checked.h's and bits.h's portable fallback, as
+  #   Frama-C proves it and the coverage and CompCert jobs build it
+  #   (CANON_CHECKED_FORCE_FALLBACK, CANON_BITS_FORCE_FALLBACK): the
+  #   analyzer does not evaluate __builtin_mul_overflow, and with it
+  #   followed paths no input reaches (VERIFY-159). The last step compares
+  #   the findings in the repository, by file and kind, with
+  #   tools/analyzers/pins.txt, whose each line names the record that argues
+  #   them; a difference fails the job.
   # -------------------------------------------------------------------------
   gcc-analyzer:
     name: gcc -fanalyzer
@@ -310,9 +317,11 @@ jobs:
           sudo apt-get install -y gcc-14
           gcc-14 --version | sed -n 1p
       - name: Configure for the tests' compile commands
+        # The two FORCE_FALLBACK flags: the code Frama-C proves (VERIFY-159).
         run: |
           cmake -S . -B build -DCMAKE_C_COMPILER=gcc-14 \
-            -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+            -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DCMAKE_C_FLAGS="-DCANON_CHECKED_FORCE_FALLBACK -DCANON_BITS_FORCE_FALLBACK"
       - name: Analyze each test with -fanalyzer
         shell: bash
         run: |
@@ -322,8 +331,14 @@ jobs:
           db, root = sys.argv[1], os.path.realpath(sys.argv[2])
           DIAG = re.compile(r'^(?P<file>[^:\n]+):(?P<line>\d+):\d+: warning: '
                             r'(?P<msg>.*?) \[-Wanalyzer-(?P<kind>[a-z0-9-]+)\]$', re.M)
-          def rel(directory, path):
-              return os.path.relpath(os.path.realpath(os.path.join(directory, path)), root)
+          def place(directory, path):
+              # The file from the repository's root, and where it is: the
+              # library, the tests, or outside the repository (a system's).
+              full = os.path.realpath(os.path.join(directory, path))
+              r = os.path.relpath(full, root)
+              if r == os.pardir or r.startswith(os.pardir + os.sep):
+                  return full, 'outside'
+              return r, ('test' if r.startswith('test' + os.sep) else 'lib')
           def analyze(e):
               args = shlex.split(e['command'])
               args[args.index('-o') + 1] = os.devnull
@@ -338,18 +353,21 @@ jobs:
               results = list(pool.map(analyze, entries))
           found, failed = {}, []
           for e, rc, err in results:
-              unit = rel(e['directory'], e['file'])
+              unit = place(e['directory'], e['file'])[0]
               if rc != 0:
                   failed.append(unit)
               for m in DIAG.finditer(err):
-                  key = (rel(e['directory'], m['file']), int(m['line']), m['kind'])
-                  found.setdefault(key, (m['msg'], unit))
-          for (path, line, kind), (msg, unit) in sorted(found.items()):
-              print(f"{path}:{line}: {kind}: {msg} (in {unit})")
+                  path, where = place(e['directory'], m['file'])
+                  found.setdefault((path, int(m['line']), m['kind']), (m['msg'], unit, where))
+          with open('gcc-findings.tsv', 'w') as out:
+              for (path, line, kind), (msg, unit, where) in sorted(found.items()):
+                  print(f"{path}:{line}: {kind}: {msg} (in {unit})")
+                  out.write(f"{where}\t{path}\t{line}\t{kind}\n")
           kinds = collections.Counter(k for _, _, k in found)
-          tests = sum(1 for p, _, _ in found if p.startswith('test' + os.sep))
+          wheres = collections.Counter(w for _, _, w in found.values())
           line = (f"{len(found)} finding(s) in {len(entries)} file(s): "
-                  f"{len(found) - tests} in the library's headers, {tests} in the tests")
+                  f"{wheres['lib']} in the library's headers, {wheres['test']} in the tests, "
+                  f"{wheres['outside']} outside the repository")
           if kinds:
               line += '; ' + ', '.join(f"{k} {n}" for k, n in
                                        sorted(kinds.items(), key=lambda kv: (-kv[1], kv[0])))
@@ -358,19 +376,29 @@ jobs:
           print(line)
           print(f"::notice title=gcc -fanalyzer::{line}")
           PY
+      - name: "The findings against their pins (VERIFY-159)"
+        # Each finding in the repository is argued in docs/deviations.md, and
+        # tools/analyzers/pins.txt holds them by file and kind, each with its
+        # record. A difference fails the job.
+        run: python3 -I tools/analyzers/pins.py report gcc gcc-findings.tsv
 
   # -------------------------------------------------------------------------
-  # 2c. MSVC's code analysis, /analyze — REPORT ONLY, measured first
-  #     (VERIFY-157)
+  # 2c. MSVC's code analysis, /analyze — its findings PINNED (VERIFY-157,
+  #     measured first; pinned since VERIFY-159)
   #
   #   The tests built by MSVC as the build job builds them on Windows, in
   #   Debug, with /analyze added through CFLAGS, and /analyze:WX-, so that
   #   the analysis's warnings are reported and not turned into errors by the
   #   project's /WX. The notice counts the distinct findings (a file, a line
   #   and a warning code: C6xxx, C26xxx and C28xxx are code analysis's), in
-  #   the library's headers and in the tests, by code, and gives the build's
-  #   exit status; the log lists each. It fails nothing yet: a record after
-  #   this one pins what it finds.
+  #   the library's headers, in the tests and outside the repository (a
+  #   header of Visual Studio's or of Windows' SDK), by code, and gives the
+  #   build's exit status; the log lists each. MSVC places a finding in a
+  #   function a macro defines at the line that expands the macro: one in
+  #   a DEFINE_ macro's function is at the test's line that instantiates it.
+  #   The last step compares the findings in the repository, by file and
+  #   code, with tools/analyzers/pins.txt, whose each line names the record
+  #   that argues them; a difference fails the job.
   # -------------------------------------------------------------------------
   msvc-analyze:
     name: msvc /analyze
@@ -394,20 +422,37 @@ jobs:
           log, root, rc = sys.argv[1], os.path.realpath(sys.argv[2]), sys.argv[3]
           # MSBuild's line for a warning, with or without its node's "N>":
           # FILE(LINE[,COL]): warning CODE: MESSAGE [PROJECT]
-          WARN = re.compile(r'^\s*(?:\d+>)?\s*(?P<file>[^\r\n(]+?)\((?P<line>\d+)(?:,\d+)?\)\s*:\s*'
+          # The file may hold parentheses, as "Program Files (x86)" does: the
+          # line is the first "(N)" or "(N,M)" that a ": warning C..." follows.
+          WARN = re.compile(r'^\s*(?:\d+>)?\s*(?P<file>[^\r\n]+?)\((?P<line>\d+)(?:,\d+)?\)\s*:\s*'
                             r'warning\s+(?P<code>C(?:6|26|28)\d{3})\s*:\s*(?P<msg>.*?)'
                             r'(?:\s+\[[^\]]+\])?\s*$', re.M)
+          def place(path):
+              # The file from the repository's root, and where it is: the
+              # library, the tests, or outside the repository, on the
+              # workspace's drive or another (Visual Studio's own is C:).
+              full = os.path.realpath(path.strip())
+              try:
+                  r = os.path.relpath(full, root)
+              except ValueError:
+                  return full, 'outside'
+              if r == os.pardir or r.startswith(os.pardir + os.sep):
+                  return full, 'outside'
+              r = r.replace(os.sep, '/')
+              return r, ('test' if r.startswith('test/') else 'lib')
           text = open(log, encoding='utf-8', errors='replace').read()
           found = {}
           for m in WARN.finditer(text):
-              path = os.path.relpath(os.path.realpath(m['file'].strip()), root)
-              found.setdefault((path, int(m['line']), m['code']), m['msg'])
-          for (path, line, code), msg in sorted(found.items()):
-              print(f"{path}:{line}: {code}: {msg}")
+              path, where = place(m['file'])
+              found.setdefault((path, int(m['line']), m['code']), (m['msg'], where))
+          with open('msvc-findings.tsv', 'w') as out:
+              for (path, line, code), (msg, where) in sorted(found.items()):
+                  print(f"{path}:{line}: {code}: {msg}")
+                  out.write(f"{where}\t{path}\t{line}\t{code}\n")
           codes = collections.Counter(c for _, _, c in found)
-          tests = sum(1 for p, _, _ in found if p.startswith('test' + os.sep))
-          line = (f"{len(found)} finding(s): {len(found) - tests} in the library's headers, "
-                  f"{tests} in the tests")
+          wheres = collections.Counter(w for _, w in found.values())
+          line = (f"{len(found)} finding(s): {wheres['lib']} in the library's headers, "
+                  f"{wheres['test']} in the tests, {wheres['outside']} outside the repository")
           if codes:
               line += '; ' + ', '.join(f"{c} {n}" for c, n in
                                        sorted(codes.items(), key=lambda kv: (-kv[1], kv[0])))
@@ -415,6 +460,12 @@ jobs:
           print(line)
           print(f"::notice title=msvc /analyze::{line}")
           PY
+      - name: "The findings against their pins (VERIFY-159)"
+        # Each finding in the repository is argued in docs/deviations.md, and
+        # tools/analyzers/pins.txt holds them by file and code, each with its
+        # record. A difference fails the job.
+        shell: bash
+        run: python -I tools/analyzers/pins.py report msvc msvc-findings.tsv
       - name: Upload the build's log
         if: always()
         uses: actions/upload-artifact@v6

@@ -4,7 +4,8 @@ name: "8 · Records"
 # machine models' pins checked against x86_64's (VERIFY-060), the prover
 # agreement's units checked against the proof jobs (VERIFY-065), Eva's
 # programs checked against the units (VERIFY-066), the misra job's pins
-# checked against their records (VERIFY-068), the size pins checked
+# checked against their records (VERIFY-068), the compilers' analyzers'
+# pins checked against their records (VERIFY-159), the size pins checked
 # (VERIFY-070), MetAcsl's units checked against the proof units
 # (VERIFY-086), the smoke tests' pins checked against the units
 # (VERIFY-088), the Cortex-M pins against the tests (VERIFY-089), the
@@ -27,6 +28,7 @@ on:
       - 'tools/agreement/**'
       - 'tools/eva/**'
       - 'tools/misra/**'
+      - 'tools/analyzers/**'
       - 'tools/size/**'
       - 'tools/metrics/**'
       - 'tools/metacsl/**'
@@ -102,6 +104,12 @@ jobs:
         # file and rule, and names the record in docs/deviations.md that
         # argues them; the record must exist.
         run: python3 tools/misra/misra.py check
+      - name: "The analyzers' pins name their records (VERIFY-159)"
+        # Each line of tools/analyzers/pins.txt pins the findings of one
+        # compiler's analyzer in one file and of one kind, and names the
+        # record in docs/deviations.md that argues them; the record and the
+        # file must exist.
+        run: python3 tools/analyzers/pins.py check
       - name: "The size pins are well formed (VERIFY-070)"
         # tools/size/pins.txt holds each header's code size and build
         # cost; its rows must be size.py's columns, and its headers exist.

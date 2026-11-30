@@ -93,8 +93,9 @@ on one page: [`docs/status.md`](docs/status.md).
 > WP's, which runs in several workflows, links to the workflow map. Why3 and
 > the three provers run in every proof job; their badges link to the one
 > that runs each prover alone. CompCert's jobs are informational: their
-> results block nothing. GCC's and MSVC's analyzers report what they find
-> and block nothing yet (VERIFY-156, VERIFY-157).
+> results block nothing. GCC's and MSVC's analyzers run on every test, and
+> each of their findings is pinned and argued: a new one fails the job
+> (VERIFY-156, VERIFY-157, VERIFY-159).
 >
 > "Planned" badges name tools the project plans to run on Canon-C; none
 > has run yet.
