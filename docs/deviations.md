@@ -51143,3 +51143,198 @@ What it shows:
 - **A change to the README is checked as one to the code is.** Its
   examples' check ran on the badges' change, and found the examples as
   before.
+
+---
+
+## VERIFY-159: Pre-registration — The Compilers' Analyzers' Findings Read, Argued and Pinned
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-159 |
+| **Date**       | 2026-11-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 7e5120e (VERIFY-158's change; the closes of VERIFY-156 to VERIFY-158, records, are pushed with this): `1` and `3` to `6` #139, `2` #174, `8` #198 and `17` #15, all green; `gcc -fanalyzer`'s ten findings and `msvc /analyze`'s eighteen, as VERIFY-156 and VERIFY-157 scored them. |
+| **Scope**      | `analysis.yml`'s `gcc-analyzer`: both `FORCE_FALLBACK` flags; each finding placed in the library, the tests or outside the repository; a table of the findings; a last step comparing them with their pins. Its `msvc-analyze`: the parser reads every path; the same three places, table and last step. The two jobs' comments and the workflow's header. `tools/analyzers/`: `pins.py`, `pins.txt` and a README. `records.yml`: a step checking the pins, and its trigger. `test/data/hashmap_test.c`: `test_init_valid`'s map zeroed before its init. The README's note, the workflows' map, `verification.md`'s two rows and `status.md`'s row and date line. No code of the library changes. |
+| **Category**   | To-do item '41: the record VERIFY-156 and VERIFY-157 announced, which reads each finding, fixes what is the library's or a test's to fix, argues what is not, and pins the rest, so that a new finding fails the job. |
+
+### What was decided
+
+Reading the ten findings and the eighteen led to three choices, Claude's,
+each measured:
+
+- **GCC's analyzer reads the code Frama-C proves.** Five of its ten
+  findings lie on paths no input reaches, which it follows because it
+  does not evaluate `__builtin_mul_overflow`, the builtin `checked_mul`
+  calls in GCC's build. With `CANON_CHECKED_FORCE_FALLBACK` and
+  `CANON_BITS_FORCE_FALLBACK`, `checked.h` and `bits.h` are their
+  portable C, the code the proofs are of, which the `coverage` job and
+  the CompCert jobs build too; the analyzer evaluates it, and the five
+  are gone, with no finding new.
+- **The tests' findings of one kind are pinned, not fixed one by one.**
+  A test's `EXPECT` records a failure and goes on; where the next line
+  uses what it checked, the failing path dereferences NULL or passes it
+  on. Fixing GCC's three sites of the kind and MSVC's one brought up
+  three more of it (measured below): GCC's analyzer explores a file's
+  paths within a budget, and a fixed site lets it reach another. The
+  kind is the to-do list's, for a sweep of the tests of its own.
+- **Every finding in the repository is pinned.** By analyzer, file and
+  kind, in `tools/analyzers/pins.txt`, each with this record; a
+  difference fails the job, as `tools/misra/` pins the `misra` job's.
+  Findings outside the repository, in a header of the system's, are
+  listed and counted, and not pinned.
+
+### The findings, read
+
+GCC's ten, as VERIFY-156 listed them, in the build as it was:
+
+| # | finding | read | now |
+|---|---------|------|-----|
+| G1 | `checked.h:531`, malloc-leak, in `memory_test.c` | `mem_alloc_array_checked(8, 2^61 + 1)`: the product overflows, `checked_mul` returns false, and nothing is allocated. The analyzer follows the path where it returns true, the allocation made, and the test, its expectation failed, dropping the pointer. No input reaches it. | gone, with the flags |
+| G2–G4 | `hashmap_impl.h:361` to `363`, out-of-bounds, in `hashmap_test.c` | `test_init_buf_too_small` gives `hashmap_init` 4 bytes for 8 slots, and the size check refuses them. The analyzer, not knowing `checked_mul`'s product, lets the 4 bytes pass and follows `empty_slots_` writing beyond them. No input reaches it. | gone, with the flags |
+| G5 | `hashmap_impl.h:416`, allocation-size, in `hashmap_test.c` | The same path: the 4 bytes taken as slots. | gone, with the flags |
+| G6 | `hashmap_impl.h:453`, use-of-uninitialized-value `*map.len`, in `hashmap_test.c` | `test_init_valid` reads its map after `hashmap_init`, on the path where the init refuses: with the builtin, at its size check; with the flags, at its alignment check, the analyzer not knowing that an array of slots is aligned for them. No input reaches it; but the test reads a map that a refused init leaves unwritten, which `init_map`, the test's own helper, guards against by zeroing it first. | fixed: the test zeroes its map, as `init_map` does |
+| G7 | `contract_test.c:117`, out-of-bounds (over-read) | The test's handler copies the caller's `__func__` with `strncpy` and a bound of 255; `strncpy` stops at the terminating NUL. The analyzer knows `__func__`'s size, not its contents, and lets the copy read on. Reproduced in five lines (below). GCC's. | pinned |
+| G8 | `dynstring_test.c:120`, null-dereference `s.data` | `EXPECT(s.data != NULL)` goes on, and the next lines read `s.data[0]`; on the path where `malloc` returns NULL, a NULL dereference, after the test's FAIL line. The tests' kind. | pinned |
+| G9, G10 | `file_test.c:169` and `389`, null-argument | `EXPECT(option_charp_is_some(rd))` goes on; `option_charp_unwrap` of a None calls the contract handler through `canon_contract_handler`, a function pointer the analyzer cannot follow, so it lets the handler return and `unwrap` return the None's NULL to `strcmp`. In the test the handler is the default one, which aborts. The tests' kind. | pinned |
+
+MSVC's eighteen, as VERIFY-157 listed them:
+
+| # | finding | read | now |
+|---|---------|------|-----|
+| M1–M15 | C6262, a function's stack frame over `/analyze`'s default 16 KB: fourteen of `intern_test.c`'s functions, 16,448 to 16,488 bytes, and `file_test.c`'s at line 196, 22,580 bytes | Each of the fourteen holds a `TestFixture`, whose arena's backing is 16 KB, on its stack; `round_trip_large` holds 10 KB of content and a 12 KB arena. The tests' choice, well within the 1 MB a Windows program's stack has by MSVC's default; no function of the library's headers is found with such a frame. | pinned |
+| M16, M17 | C6011, "Dereferencing NULL pointer 'v->data'", at `dynvec_test.c:71` and `74` | The two lines are `DEFINE_DYNVEC(int)` and `DEFINE_DYNVEC(Point)`: MSVC places a finding in a function that a macro defines at the line that expands it, so these are `dynvec.h`'s, one per instantiation. MSVC's line names neither the function nor the header. By reading: the macro's one function that compares `v->data` with NULL is `extend`, which then may grow and writes at `&v->data[v->len]`. MSVC analyzes a function alone, and does not see that `grow`, when it returns true, has just stored a non-NULL buffer in `v->data`; without growth, `need` is at most `cap` and at least 1, so `cap` is not 0 and, by the invariant `dynvec.h` states ("data != NULL when cap > 0") and each of its functions that sets `cap` keeps, `data` is not NULL. No input reaches it. MSVC's. | pinned |
+| M18 | C6011, "Dereferencing NULL pointer 'r'", at `parse_test.c:114` | `EXPECT(r == s)` goes on, and the next line reads `*r`. `parse_skip_ws` returns its argument when that is NULL, so MSVC lets `r` be NULL, and on the failing path the read follows. The tests' kind. | pinned |
+
+So of the 28, seven are reported in the library's code, and none is a
+defect there: G1 to G5 lie on paths no input reaches, followed because
+GCC's analyzer does not evaluate a builtin, and M16 and M17 on one that
+MSVC, analyzing a function alone, cannot exclude. G6, reported in a
+header, was the test's, and is fixed. The tests hold the rest: the
+tests' kind (G8 to G10, M18), their stack frames (M1 to M15) and GCC's
+reading of `__func__` (G7).
+
+### What changes
+
+- **`gcc -fanalyzer`.** CMake configured with both `FORCE_FALLBACK`
+  flags, so that the compile commands carry them. Each finding is placed:
+  in the library (a file of the repository outside `test/`), in the tests,
+  or outside the repository; the notice counts the three: "N finding(s)
+  in F file(s): L in the library's headers, T in the tests, O outside the
+  repository; " then each kind and its count. The findings are written to
+  a table, `gcc-findings.tsv` (where, file, line, kind), and a last step,
+  "The findings against their pins (VERIFY-159)", runs `pins.py report
+  gcc` on it.
+- **`msvc /analyze`.** The parser reads a path holding parentheses, as
+  `C:\Program Files (x86)\` does, where the one before read none: the line
+  number is the first "(N)" or "(N,M)" a ": warning C..." follows. A path
+  on another drive than the workspace's, as Visual Studio's own headers
+  are on `C:`, is outside the repository, where the one before stopped on
+  it. The same three places, the paths in the repository with "/", the
+  notice "N finding(s): L in the library's headers, T in the tests, O
+  outside the repository; " then each code and "build exit", a table,
+  `msvc-findings.tsv`, and the same last step, `pins.py report msvc`.
+- **`tools/analyzers/pins.py`**: `report ANALYZER FINDINGS` compares a
+  table's findings in the repository, by file and kind, with `pins.txt`:
+  each pair with its count and record, then each difference (a count not
+  its pin's, a finding with no pin, a pin with no finding), and a notice,
+  "as pinned: N finding(s) in the repository, P file and kind pair(s)" or
+  "not as pinned: ..."; exit 1 on a difference, 2 on a table it cannot
+  read. `check`: each line well formed, its file existing, its record a
+  heading of this file. Written on `tools/misra/misra.py`'s pattern.
+- **`tools/analyzers/pins.txt`**: seven pairs, 22 findings, each naming
+  this record: `gcc` `contract_test.c` out-of-bounds 1,
+  `dynstring_test.c` null-dereference 1, `file_test.c` null-argument 2;
+  `msvc` `dynvec_test.c` C6011 2, `file_test.c` C6262 1, `intern_test.c`
+  C6262 14, `parse_test.c` C6011 1.
+- **`8 · Records`**: "The analyzers' pins name their records
+  (VERIFY-159)" runs `pins.py check`; `tools/analyzers/**` starts it.
+- **`hashmap_test.c`**: `test_init_valid`'s map is `{0}` before
+  `hashmap_init`, as `init_map` zeroes its own.
+- **The documents**: the README's note (the analyzers' findings pinned
+  and argued, a new one failing the job), the workflows' map,
+  `verification.md`'s two rows, `status.md`'s row for the analyzers and
+  its date line.
+
+### Measured here
+
+- **GCC's step, as the changed file holds it**, with GCC 14.2.0 (Ubuntu's
+  `gcc-14` 14.2.0-4ubuntu2~24.04.1, the job's package), from a copy of the
+  tree configured as the job configures it: 63 files analyzed, none
+  failing, in 32 seconds; four findings:
+
+  ```
+  test/core/primitives/contract_test.c:117: out-of-bounds: buffer over-read [CWE-126] (in test/core/primitives/contract_test.c)
+  test/data/convenience/dynstring_test.c:120: null-dereference: dereference of NULL ‘s.data’ [CWE-476] (in test/data/convenience/dynstring_test.c)
+  test/util/file_test.c:169: null-argument: use of NULL ‘got’ where non-null expected [CWE-476] (in test/util/file_test.c)
+  test/util/file_test.c:389: null-argument: use of NULL ‘rd.value’ where non-null expected [CWE-476] (in test/util/file_test.c)
+  ```
+
+  the notice "4 finding(s) in 63 file(s): 0 in the library's headers, 4
+  in the tests, 0 outside the repository; null-argument 2,
+  null-dereference 1, out-of-bounds 1"; the table's four lines; and
+  `pins.py report gcc`: "as pinned: 4 finding(s) in the repository, 3
+  file and kind pair(s)", exit 0.
+- **What each change does alone**, the same way: the flags with the test
+  as it was, five findings, G6 among them, at the alignment check; the
+  test's change without the flags, nine, G1 to G5 among them. So the
+  flags take away G1 to G5 and the test's change G6.
+- **Fixing the tests' kind site by site**, the flags given: `s.data`
+  tested before its byte at `dynstring_test.c:120`, `unwrap` only when
+  `is_some` at `file_test.c:169` and `389`, `r` tested before `*r` at
+  `parse_test.c:114`. GCC's analyzer then found three others of the kind:
+  `dynstring_test.c:139`, `file_test.c:189` and `214`. Undone. The tests
+  hold 80 expectations that a pointer is not NULL and 106 that an option
+  holds a value (by `grep`); how many a use follows is not counted.
+- **G7 reproduced**: a handler copying its argument with `strncpy(buf, f,
+  sizeof buf - 1)`, called with `__func__` and with a string literal.
+  GCC 14.2.0's analyzer: "out-of-bounds read from byte 9 till byte 254
+  but '__func__' ends at byte 9" for the first, nothing for the second.
+- **MSVC's parser, as the changed file holds it**, under Windows' rules
+  for paths (Python's `ntpath`), on a log in MSBuild's form: #139's
+  eighteen findings, each as MSBuild prints it with its node and project,
+  the first again as a summary repeats it, a C4100 warning, a C6031 in the
+  SDK's `stdio.h` under `C:\Program Files (x86)\` and a C28251 in Visual
+  Studio's `vcruntime_string.h` on `C:`. "20 finding(s): 0 in the
+  library's headers, 18 in the tests, 2 outside the repository; C6262
+  15, C6011 3, C28251 1, C6031 1; build exit 0"; the table; `pins.py
+  report msvc`: "as pinned: 18 finding(s) in the repository, 4 file and
+  kind pair(s)", exit 0. The parser before, on the same log: stopped by
+  "ValueError: path is on mount 'C:', start on mount 'D:'".
+- **`pins.py`**: a table with a finding unpinned, a count changed and a
+  pin with no finding, "not as pinned: 3 difference(s)", exit 1; a line
+  not of four cells, a table missing, an analyzer not known: exit 2.
+- **The test**: `hashmap_test` built and run, "OK hashmap_test (all
+  assertions passed)"; clang-tidy 18.1.3 as the static analysis job runs
+  it, exit 0; Cppcheck 2.13.0 as the job runs it, on the file, no finding.
+- **The steps' shell**: ShellCheck at "warning", on the five changed or
+  added steps of the two jobs and `8`'s new step, no finding.
+- **The workflows, read back against 7e5120e's**: in `analysis.yml`,
+  `gcc-analyzer`'s configure and analysis scripts and a step added,
+  `msvc-analyze`'s build script and a step added, and no other value;
+  in `records.yml`, a path and a step added.
+- **The README's examples**: `tools/readme/examples.py` on the changed
+  README, as `17` #15 printed it, word for word.
+- **The rest.** `which_workflows.py`: `1` to `6`, `8` and `17`; for `9`,
+  `13`, `14` and `16`, none. `8`'s sixteen checks pass, `pins.py check`
+  among them ("pins: 7 pair(s), 22 finding(s); 0 problem(s)"), and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6, 8 and 17 run**, and no other. | another set | H |
+| T2 | **`gcc -fanalyzer`**: GCC 14.2.0; the four findings listed as here; the notice word for word, "4 finding(s) in 63 file(s): 0 in the library's headers, 4 in the tests, 0 outside the repository; null-argument 2, null-dereference 1, out-of-bounds 1"; its pins' notice, "as pinned: 4 finding(s) in the repository, 3 file and kind pair(s)"; the job green. | another finding, count or notice, or the job failing | H: the package, flags, step and input as here; the analyzer gave in CI what it gave here (VERIFY-156) |
+| T3 | **`msvc /analyze`**: the configure names MSVC; the build exits 0; the eighteen findings in the repository at the files, lines and codes #139 listed; the notice's "0 in the library's headers, 18 in the tests"; its pins' notice, "as pinned: 18 finding(s) in the repository, 4 file and kind pair(s)"; the job green. | another finding in the repository, the build failing, another pins' notice, or the job failing | M–H: what MSVC reads is #139's, but for a zeroed map in a function it found nothing in; `windows-latest`'s MSVC can change between runs |
+| T4 | **Everything else holds**: every other job of `1` to `6` and `8` green, and every notice as #139, #174 and #198 printed it, word for word, the times aside, and `embedded`'s report of them wholly; `17`'s as #15 printed it; `8`'s new check passing. | another notice, or a failure | H: the test's change zeroes a map before an init that writes each of its fields |
+
+**Not predicted**: what MSVC's parser finds outside the repository, read
+there for the first time, and so the notice's count of it and its codes;
+the times.
+
+### What follows
+
+T1 to T4 scored, and the record closes. The tests' kind goes on the
+to-do list: a sweep after which a failed expectation stops before the use
+of what it checked, and its four pins go. Then the full Clang Static
+Analyzer, as item '41 says.
