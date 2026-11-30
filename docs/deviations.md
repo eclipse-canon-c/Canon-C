@@ -50510,6 +50510,7 @@ What it shows:
 | **ID**         | VERIFY-153 |
 | **Date**       | 2026-11-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-30 — Scored: T1 and T2 MATCH, T3 MISS. CLOSED: two of three ("Scored", below). Every job green but `compcert (x86_64-cygwin)`, and every notice as before. Under Cygwin, given 3.18's bound on Coq, opam chose Rocq 9.2.0, whose own build failed there: a rule of rocq-core's needs `lib/rocq-runtime/rocqworker.exe`, which the installed rocq-runtime did not provide. CompCert 3.18 was not built. VERIFY-154 pins Coq at 8.16.1, the version this job built 3.17 with. The Status above is the record as committed. |
 | **Baseline**   | 64cb151 (VERIFY-152's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #136, `2` #171 and `8` #195, at 64cb151, all green. |
 | **Scope**      | `analysis.yml`'s `compcert-cygwin`: CompCert 3.18 for 3.17, from opam's archive and its SHA-256; the archive written beside `ccomp` and checked by the test step, for the version check; its two cache keys; its comment. `architectures.md`'s, `verification.md`'s and `status.md`'s rows. Its pin, "61 / 61 compiled, 61 ran", as before. No code of the library and no test changes. |
 | **Category**   | Item 22 of the to-do list, its third step, as the author chose on 2026-11-29: Linux first, then by host, the build checked by its archive. |
@@ -50580,3 +50581,46 @@ it was built from, as VERIFY-147 does. This record is Cygwin's.
 
 T1 to T3 scored, and the record closes. Then `compcert-bsd` to 3.18, item
 22's last step.
+
+### Scored (2026-11-30)
+
+The push of fee1138, 7a20fbd and 35b40fe started seven workflows, `1` to
+`6` and `8`, each green at its first attempt: `8` #196 in under a
+minute, `2` #172 in 10, `1` #137 in 20, `3` #137 in 23, `6` #137 the
+last, in 88. Of their 144 jobs, all ran, and 143 are green;
+`compcert (x86_64-cygwin)` failed, which `continue-on-error` keeps from
+`3`'s result.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6 and 8 ran, and no other. |
+| T2 | **MATCH.** Every job green but `compcert (x86_64-cygwin)`, and every notice as #136, #171 and #195 printed it, word for word, the times aside, and `embedded`'s report of them wholly. |
+| T3 | **MISS.** The job built opam 2.6.1 and began the prerequisites, zarith's DLL put on `ld.conf` and the probe run after it, as before. opam's plan for `coq-compcert.3.18 --deps-only`, 15 packages, took Coq 9.2.0 and Rocq's runtime, core and stdlib at 9.2.0, where 3.17's had taken Coq 8.16.1. rocq-runtime 9.2.0 installed; rocq-core 9.2.0 stopped, its rule for `theories/Ltac2/Array.vo` depending on `/cygdrive/d/cc/opam-root/compcert/lib/rocq-runtime/rocqworker.exe`: "Error: File unavailable". The step failed, opam's exit code 31, and the steps after it were skipped: no CompCert built, no test compiled, no notice. |
+
+Two of three. Not predicted, and as it fell: the job stopped after 23
+minutes, and saved nothing to the caches, its prerequisites' step having
+failed.
+
+**Why T3 missed.** VERIFY-153 read 3.18's bounds and what opam had chosen
+for 3.17 under Cygwin, Coq 8.16.1, and took that choice to hold. It did
+not ask why opam had chosen 8.16.1 there, Coq 8.17 to 9.1 being admitted
+too, nor what it would choose with 9.2 admitted. Given 3.18's `< 9.3~`,
+opam chose Rocq 9.2.0, the newest, as at Linux; and Rocq 9.2.0's own
+build does not complete under Cygwin. Rocq's runtime installs its worker
+as `(rocqworker.exe as rocqworker)`, in its `libexec` section (Rocq
+9.2.0's `topbin/dune`); what it installed under Cygwin, and why
+rocq-core's rule names `rocqworker.exe` there, the run does not show.
+
+**Closed.** Under Cygwin, CompCert 3.18 is not built: opam's choice for
+it there, Rocq 9.2.0, does not build. VERIFY-154, pushed with this close,
+pins Coq at 8.16.1. The close changes nothing but this record.
+
+What it shows:
+
+- **A dependency's bound is a choice made for the job.** 3.18 widened
+  Coq's bound by one version, and opam took that version; under Cygwin it
+  does not build. Pinning what a fragile platform builds, as dune is
+  pinned there, is the job's answer.
+- **A prediction that rests on a solver's choice should say so.**
+  VERIFY-153 left "which Coq opam chooses" unpredicted, and its T3 rested
+  on it.
