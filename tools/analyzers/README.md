@@ -1,15 +1,18 @@
 # The compilers' analyzers' pins
 
-Two jobs of `3 · Static analysis & coverage` (`analysis.yml`) run a
+Three jobs of `3 · Static analysis & coverage` (`analysis.yml`) run a
 compiler's own analyzer on every test: `gcc -fanalyzer`, GCC 14's static
-analyzer (VERIFY-156), and `msvc /analyze`, MSVC's code analysis
-(VERIFY-157). Each lists what it finds and writes it as a table: where
-each finding is (the library, the tests, or outside the repository, a
-system's header), its file, its line and its kind (GCC's `-Wanalyzer-`
-kind, or MSVC's warning code). Since VERIFY-159, each finding in the
-repository is argued in `docs/deviations.md`, and `pins.txt` holds them
-by analyzer, file and kind: how many, and the record that argues them.
-Findings outside the repository are listed by the job and not pinned.
+analyzer (VERIFY-156), `msvc /analyze`, MSVC's code analysis
+(VERIFY-157), and `clang --analyze`, Clang 18's static analyzer with
+every checker it enables by default for C (VERIFY-160). Each lists what
+it finds and writes it as a table: where each finding is (the library,
+the tests, or outside the repository, a system's header), its file, its
+line and its kind (GCC's `-Wanalyzer-` kind, MSVC's warning code, or
+Clang's checker). Since VERIFY-159 (Clang's since VERIFY-160), each
+finding in the repository is argued in `docs/deviations.md`, and
+`pins.txt` holds them by analyzer, file and kind: how many, and the
+record that argues them. Findings outside the repository are listed by
+the job and not pinned.
 
     python3 tools/analyzers/pins.py report ANALYZER FINDINGS   a job's findings against the pins
     python3 tools/analyzers/pins.py check                       each pin names a record that exists
@@ -27,9 +30,10 @@ a function that a macro defines at the line that expands the macro: one in
 a `DEFINE_` macro's function is pinned at the test that instantiates it.
 
 The pins are GCC 14.2.0's (Ubuntu's `gcc-14`, the job's runner,
-ubuntu-24.04) and MSVC 19.52's (Visual Studio 2026, `windows-latest` as
-VERIFY-157 measured it). Another version can find otherwise; a change of
-version that changes a pin is a record's.
+ubuntu-24.04), MSVC 19.52's (Visual Studio 2026, `windows-latest` as
+VERIFY-157 measured it) and Clang 18.1.3's (Ubuntu's `clang-18`,
+ubuntu-24.04). Another version can find otherwise; a change of version
+that changes a pin is a record's.
 
 No claim that an analyzer finds everything: each reports what its own
 analysis reaches.

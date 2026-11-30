@@ -38,6 +38,7 @@ on one page: [`docs/status.md`](docs/status.md).
 [![Cppcheck](https://img.shields.io/badge/Cppcheck-CI-green)](https://github.com/eclipse-canon-c/Canon-C/actions/workflows/analysis.yml)
 [![GCC -fanalyzer](https://img.shields.io/badge/GCC%20--fanalyzer-CI-green)](https://github.com/eclipse-canon-c/Canon-C/actions/workflows/analysis.yml)
 [![MSVC /analyze](https://img.shields.io/badge/MSVC%20%2Fanalyze-CI-green)](https://github.com/eclipse-canon-c/Canon-C/actions/workflows/analysis.yml)
+[![Clang Static Analyzer](https://img.shields.io/badge/Clang%20Static%20Analyzer-CI-green)](https://github.com/eclipse-canon-c/Canon-C/actions/workflows/analysis.yml)
 ![Polyspace](https://img.shields.io/badge/Polyspace-planned-lightgrey)
 ![LDRA](https://img.shields.io/badge/LDRA-planned-lightgrey)
 ![Astrée](https://img.shields.io/badge/Astr%C3%A9e-planned-lightgrey)
@@ -93,9 +94,9 @@ on one page: [`docs/status.md`](docs/status.md).
 > WP's, which runs in several workflows, links to the workflow map. Why3 and
 > the three provers run in every proof job; their badges link to the one
 > that runs each prover alone. CompCert's jobs are informational: their
-> results block nothing. GCC's and MSVC's analyzers run on every test, and
-> each of their findings is pinned and argued: a new one fails the job
-> (VERIFY-156, VERIFY-157, VERIFY-159).
+> results block nothing. GCC's, MSVC's and Clang's analyzers run on every
+> test, and each of their findings is pinned and argued: a new one fails
+> the job (VERIFY-156, VERIFY-157, VERIFY-159, VERIFY-160).
 >
 > "Planned" badges name tools the project plans to run on Canon-C; none
 > has run yet.

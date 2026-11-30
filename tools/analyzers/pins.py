@@ -2,12 +2,13 @@
 """
 pins.py -- the compilers' analyzers' findings against their pins (VERIFY-159).
 
-Two jobs of 3 · Static analysis & coverage (analysis.yml) run a compiler's
-own analyzer on every test: `gcc -fanalyzer` (VERIFY-156) and `msvc
-/analyze` (VERIFY-157). Each writes its findings as a table, one line per
-finding: where it is ("lib", the library; "test", the tests; "outside", a
-header outside the repository, a system's), its file, its line and its
-kind (GCC's -Wanalyzer- kind, or MSVC's warning code). Since VERIFY-159
+Three jobs of 3 · Static analysis & coverage (analysis.yml) run a
+compiler's own analyzer on every test: `gcc -fanalyzer` (VERIFY-156),
+`msvc /analyze` (VERIFY-157) and `clang --analyze` (VERIFY-160). Each
+writes its findings as a table, one line per finding: where it is ("lib",
+the library; "test", the tests; "outside", a header outside the
+repository, a system's), its file, its line and its kind (GCC's
+-Wanalyzer- kind, MSVC's warning code, or Clang's checker). Since VERIFY-159
 each finding in the repository is argued in docs/deviations.md, and
 tools/analyzers/pins.txt holds them by analyzer, file and kind: how many,
 and the record that argues them. Findings outside the repository are the
@@ -41,7 +42,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 PINS = os.path.join(HERE, 'pins.txt')
 DEVIATIONS = os.path.join(ROOT, 'docs', 'deviations.md')
-ANALYZERS = ('gcc', 'msvc')
+ANALYZERS = ('gcc', 'msvc', 'clang')    # clang since VERIFY-160
 WHERE = ('lib', 'test', 'outside')
 RECORD = re.compile(r'^VERIFY-\d{3}$')
 ENFORCE = True    # VERIFY-159

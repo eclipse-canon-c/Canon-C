@@ -1,6 +1,6 @@
 name: "3 · Static analysis & coverage"
-# clang-tidy and Cppcheck, GCC's -fanalyzer and MSVC's /analyze (each
-# finding pinned), MISRA C:2012 (advisory), MC/DC and branch coverage
+# clang-tidy and Cppcheck, the static analyzers of GCC, MSVC and Clang
+# (each finding pinned), MISRA C:2012 (advisory), MC/DC and branch coverage
 # (GCC 14), and CompCert at x86-64 and at eighteen other
 # configurations, at Linux, on macOS, under Cygwin, in FreeBSD and on
 # bare metal (informational, upstream only).
@@ -474,6 +474,110 @@ jobs:
           path: build.log
           retention-days: 90
           if-no-files-found: ignore
+
+  # -------------------------------------------------------------------------
+  # 2d. Clang's static analyzer, clang --analyze — its findings PINNED
+  #     (VERIFY-160)
+  #
+  #   Every test, with its _defs.c, as CMake compiles it in Debug with
+  #   Clang 18 (compile_commands.json), analyzed by clang --analyze with
+  #   every checker Clang enables by default for C, where the static
+  #   analysis job's clang-tidy runs eight (.clang-tidy): the core checks,
+  #   unix's (leaks, double frees, use after free, the C library's
+  #   arguments), nullability's, deadcode's and security.insecureAPI's.
+  #   The code analyzed is the proved code, as gcc-analyzer's (both
+  #   FORCE_FALLBACK flags). Each test file is analyzed on its own: the
+  #   library is header-only, so a test's file holds every library function
+  #   it calls, and Clang's cross-file analysis, measured on the two tests
+  #   whose _defs.c defines what they call, found nothing more (VERIFY-160).
+  #   The notice counts the distinct findings (a file, a line and a
+  #   checker) in the library's headers, in the tests and outside the
+  #   repository, by checker; the log lists each. The last step compares
+  #   the findings in the repository, by file and checker, with
+  #   tools/analyzers/pins.txt, whose each line names the record that
+  #   argues them; a difference fails the job.
+  # -------------------------------------------------------------------------
+  clang-analyzer:
+    name: clang --analyze
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Clang 18
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18
+          clang-18 --version | sed -n 1p
+      - name: Configure for the tests' compile commands
+        # The two FORCE_FALLBACK flags: the code Frama-C proves (VERIFY-159).
+        run: |
+          cmake -S . -B build -DCMAKE_C_COMPILER=clang-18 \
+            -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+            -DCMAKE_C_FLAGS="-DCANON_CHECKED_FORCE_FALLBACK -DCANON_BITS_FORCE_FALLBACK"
+      - name: Analyze each test with clang --analyze
+        shell: bash
+        run: |
+          python3 -I - build/compile_commands.json "$GITHUB_WORKSPACE" <<'PY'
+          import collections, json, os, re, shlex, subprocess, sys
+          from concurrent.futures import ThreadPoolExecutor
+          db, root = sys.argv[1], os.path.realpath(sys.argv[2])
+          DIAG = re.compile(r'^(?P<file>[^:\n]+):(?P<line>\d+):\d+: warning: '
+                            r'(?P<msg>.*?) \[(?P<kind>[A-Za-z0-9_.]+)\]$', re.M)
+          def place(directory, path):
+              # The file from the repository's root, and where it is: the
+              # library, the tests, or outside the repository (a system's).
+              full = os.path.realpath(os.path.join(directory, path))
+              r = os.path.relpath(full, root)
+              if r == os.pardir or r.startswith(os.pardir + os.sep):
+                  return full, 'outside'
+              return r, ('test' if r.startswith('test' + os.sep) else 'lib')
+          def analyze(e):
+              # The compile command with its object left out: the analyzer
+              # writes its findings as text and no object.
+              args = shlex.split(e['command'])
+              i = args.index('-o')
+              del args[i:i + 2]
+              args.remove('-c')
+              args = (args[:1] + ['--analyze', '--analyzer-output', 'text']
+                      + args[1:] + ['-o', os.devnull])
+              try:
+                  r = subprocess.run(args, cwd=e['directory'],
+                                     capture_output=True, text=True, timeout=1800)
+                  return e, r.returncode, r.stderr
+              except subprocess.TimeoutExpired:
+                  return e, 'timeout', ''
+          entries = json.load(open(db))
+          with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
+              results = list(pool.map(analyze, entries))
+          found, failed = {}, []
+          for e, rc, err in results:
+              unit = place(e['directory'], e['file'])[0]
+              if rc != 0:
+                  failed.append(unit)
+              for m in DIAG.finditer(err):
+                  path, where = place(e['directory'], m['file'])
+                  found.setdefault((path, int(m['line']), m['kind']), (m['msg'], unit, where))
+          with open('clang-findings.tsv', 'w') as out:
+              for (path, line, kind), (msg, unit, where) in sorted(found.items()):
+                  print(f"{path}:{line}: {kind}: {msg} (in {unit})")
+                  out.write(f"{where}\t{path}\t{line}\t{kind}\n")
+          kinds = collections.Counter(k for _, _, k in found)
+          wheres = collections.Counter(w for _, _, w in found.values())
+          line = (f"{len(found)} finding(s) in {len(entries)} file(s): "
+                  f"{wheres['lib']} in the library's headers, {wheres['test']} in the tests, "
+                  f"{wheres['outside']} outside the repository")
+          if kinds:
+              line += '; ' + ', '.join(f"{k} {n}" for k, n in
+                                       sorted(kinds.items(), key=lambda kv: (-kv[1], kv[0])))
+          if failed:
+              line += '; not analyzed: ' + ' '.join(sorted(failed))
+          print(line)
+          print(f"::notice title=clang --analyze::{line}")
+          PY
+      - name: "The findings against their pins (VERIFY-160)"
+        # Each finding in the repository is argued in docs/deviations.md, and
+        # tools/analyzers/pins.txt holds them by file and checker, each with
+        # its record. A difference fails the job.
+        run: python3 -I tools/analyzers/pins.py report clang clang-findings.tsv
 
   # -------------------------------------------------------------------------
   # 7. MISRA C:2012 advisory analysis (Linux only)
