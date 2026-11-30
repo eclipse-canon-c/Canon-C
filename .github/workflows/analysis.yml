@@ -1,6 +1,7 @@
 name: "3 · Static analysis & coverage"
-# clang-tidy and Cppcheck, MISRA C:2012 (advisory), MC/DC and branch
-# coverage (GCC 14), and CompCert at x86-64 and at eighteen other
+# clang-tidy and Cppcheck, GCC's -fanalyzer and MSVC's /analyze (report
+# only), MISRA C:2012 (advisory), MC/DC and branch coverage (GCC 14), and
+# CompCert at x86-64 and at eighteen other
 # configurations, at Linux, on macOS, under Cygwin, in FreeBSD and on
 # bare metal (informational, upstream only).
 # Map: .github/workflows/README.md.
@@ -281,6 +282,147 @@ jobs:
             -I "${{ github.workspace }}/integrations/autosar" `
             -I "${{ github.workspace }}/test/integrations/autosar/stubs" `
             "${{ github.workspace }}/test"
+
+  # -------------------------------------------------------------------------
+  # 2b. GCC's static analyzer, -fanalyzer — REPORT ONLY, measured first
+  #     (VERIFY-156)
+  #
+  #   Every test, with its _defs.c, compiled by GCC 14 as CMake compiles it
+  #   in Debug (compile_commands.json), with -fanalyzer added and
+  #   -Wno-error, so that what the analyzer finds is reported, not turned
+  #   into a failed compile. The analyzer follows paths within each file:
+  #   NULL dereferenced, memory leaked or freed twice, accesses out of
+  #   bounds, values used uninitialized. The notice counts the distinct
+  #   findings (a file, a line and a kind: a header's finding met in
+  #   several tests counts once), in the library's headers and in the
+  #   tests, by kind; the log lists each. It fails nothing yet: a record
+  #   after this one pins the findings, each argued, as the misra job pins
+  #   its own.
+  # -------------------------------------------------------------------------
+  gcc-analyzer:
+    name: gcc -fanalyzer
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install GCC 14
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-14
+          gcc-14 --version | sed -n 1p
+      - name: Configure for the tests' compile commands
+        run: |
+          cmake -S . -B build -DCMAKE_C_COMPILER=gcc-14 \
+            -DCMAKE_BUILD_TYPE=Debug -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+      - name: Analyze each test with -fanalyzer
+        shell: bash
+        run: |
+          python3 -I - build/compile_commands.json "$GITHUB_WORKSPACE" <<'PY'
+          import collections, json, os, re, shlex, subprocess, sys
+          from concurrent.futures import ThreadPoolExecutor
+          db, root = sys.argv[1], os.path.realpath(sys.argv[2])
+          DIAG = re.compile(r'^(?P<file>[^:\n]+):(?P<line>\d+):\d+: warning: '
+                            r'(?P<msg>.*?) \[-Wanalyzer-(?P<kind>[a-z0-9-]+)\]$', re.M)
+          def rel(directory, path):
+              return os.path.relpath(os.path.realpath(os.path.join(directory, path)), root)
+          def analyze(e):
+              args = shlex.split(e['command'])
+              args[args.index('-o') + 1] = os.devnull
+              try:
+                  r = subprocess.run(args + ['-fanalyzer', '-Wno-error'], cwd=e['directory'],
+                                     capture_output=True, text=True, timeout=1200)
+                  return e, r.returncode, r.stderr
+              except subprocess.TimeoutExpired:
+                  return e, 'timeout', ''
+          entries = json.load(open(db))
+          with ThreadPoolExecutor(os.cpu_count() or 2) as pool:
+              results = list(pool.map(analyze, entries))
+          found, failed = {}, []
+          for e, rc, err in results:
+              unit = rel(e['directory'], e['file'])
+              if rc != 0:
+                  failed.append(unit)
+              for m in DIAG.finditer(err):
+                  key = (rel(e['directory'], m['file']), int(m['line']), m['kind'])
+                  found.setdefault(key, (m['msg'], unit))
+          for (path, line, kind), (msg, unit) in sorted(found.items()):
+              print(f"{path}:{line}: {kind}: {msg} (in {unit})")
+          kinds = collections.Counter(k for _, _, k in found)
+          tests = sum(1 for p, _, _ in found if p.startswith('test' + os.sep))
+          line = (f"{len(found)} finding(s) in {len(entries)} file(s): "
+                  f"{len(found) - tests} in the library's headers, {tests} in the tests")
+          if kinds:
+              line += '; ' + ', '.join(f"{k} {n}" for k, n in
+                                       sorted(kinds.items(), key=lambda kv: (-kv[1], kv[0])))
+          if failed:
+              line += '; not analyzed: ' + ' '.join(sorted(failed))
+          print(line)
+          print(f"::notice title=gcc -fanalyzer::{line}")
+          PY
+
+  # -------------------------------------------------------------------------
+  # 2c. MSVC's code analysis, /analyze — REPORT ONLY, measured first
+  #     (VERIFY-157)
+  #
+  #   The tests built by MSVC as the build job builds them on Windows, in
+  #   Debug, with /analyze added through CFLAGS, and /analyze:WX-, so that
+  #   the analysis's warnings are reported and not turned into errors by the
+  #   project's /WX. The notice counts the distinct findings (a file, a line
+  #   and a warning code: C6xxx, C26xxx and C28xxx are code analysis's), in
+  #   the library's headers and in the tests, by code, and gives the build's
+  #   exit status; the log lists each. It fails nothing yet: a record after
+  #   this one pins what it finds.
+  # -------------------------------------------------------------------------
+  msvc-analyze:
+    name: msvc /analyze
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure with /analyze
+        shell: bash
+        env:
+          CFLAGS: /analyze /analyze:WX-
+        run: cmake -S . -B build
+      - name: Build each test with /analyze
+        shell: bash
+        run: |
+          set +e
+          cmake --build build --config Debug --parallel > build.log 2>&1
+          rc=$?
+          set -e
+          python -I - build.log "$GITHUB_WORKSPACE" "$rc" <<'PY'
+          import collections, os, re, sys
+          log, root, rc = sys.argv[1], os.path.realpath(sys.argv[2]), sys.argv[3]
+          # MSBuild's line for a warning, with or without its node's "N>":
+          # FILE(LINE[,COL]): warning CODE: MESSAGE [PROJECT]
+          WARN = re.compile(r'^\s*(?:\d+>)?\s*(?P<file>[^\r\n(]+?)\((?P<line>\d+)(?:,\d+)?\)\s*:\s*'
+                            r'warning\s+(?P<code>C(?:6|26|28)\d{3})\s*:\s*(?P<msg>.*?)'
+                            r'(?:\s+\[[^\]]+\])?\s*$', re.M)
+          text = open(log, encoding='utf-8', errors='replace').read()
+          found = {}
+          for m in WARN.finditer(text):
+              path = os.path.relpath(os.path.realpath(m['file'].strip()), root)
+              found.setdefault((path, int(m['line']), m['code']), m['msg'])
+          for (path, line, code), msg in sorted(found.items()):
+              print(f"{path}:{line}: {code}: {msg}")
+          codes = collections.Counter(c for _, _, c in found)
+          tests = sum(1 for p, _, _ in found if p.startswith('test' + os.sep))
+          line = (f"{len(found)} finding(s): {len(found) - tests} in the library's headers, "
+                  f"{tests} in the tests")
+          if codes:
+              line += '; ' + ', '.join(f"{c} {n}" for c, n in
+                                       sorted(codes.items(), key=lambda kv: (-kv[1], kv[0])))
+          line += f"; build exit {rc}"
+          print(line)
+          print(f"::notice title=msvc /analyze::{line}")
+          PY
+      - name: Upload the build's log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: msvc-analyze-log
+          path: build.log
+          retention-days: 90
+          if-no-files-found: ignore
 
   # -------------------------------------------------------------------------
   # 7. MISRA C:2012 advisory analysis (Linux only)
