@@ -50634,6 +50634,7 @@ What it shows:
 | **ID**         | VERIFY-154 |
 | **Date**       | 2026-11-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-11-30 — Scored: T1 to T3 MATCH. CLOSED: three of three ("Scored", below). Under Cygwin, Coq pinned at 8.16.1, the prerequisites and CompCert 3.18 built, `configure` saying "version 8.16.1 -- good!", the archive checked: "61 / 61 compiled, 61 ran; as pinned". Every other job green, and every notice as before. The Status above is the record as committed. |
 | **Baseline**   | 35b40fe (VERIFY-153's change; its close, a record, is pushed with this): `1` and `3` to `6` #137, `2` #172 and `8` #196, green, `compcert (x86_64-cygwin)` failing within `3` #137, which `continue-on-error` keeps from the workflow's result (VERIFY-153's close). |
 | **Scope**      | `analysis.yml`'s `compcert-cygwin`: Coq pinned at 8.16.1 in opam's switch, the reason beside it; its prerequisites' cache key naming the pin; its comment. `verification.md`'s and `status.md`'s rows. No code of the library and no test changes. Pushed with VERIFY-155, which changes `compcert-bsd` alone. |
 | **Category**   | Item 22 of the to-do list, its third step finished: VERIFY-153's run. The author left the way to Claude on 2026-11-30 ("you decide"), and was told of it before this record. |
@@ -50705,6 +50706,33 @@ what is missing.
 T1 to T3 scored, and the record closes. A probe of Rocq 9.2 under Cygwin,
 and a report to Rocq if it shows a fault of theirs, are put on the to-do
 list.
+
+### Scored (2026-11-30)
+
+The push of d0aab2e, ba805a5, f6f8d73, 9d88182 and efc7208 started seven
+workflows, `1` to `6` and `8`, each green at its first attempt: `8` #197
+in under a minute, `2` #173 in 9, `1` #138 in 30, `3` #138 in 31, `6`
+#138 the last, in 77. Of their 144 jobs, all ran, and all are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6 and 8 ran, and no other. |
+| T2 | **MATCH.** `compcert (x86_64-cygwin)`, its caches cold: "coq is now pinned to version 8.16.1"; opam's choices Coq 8.16.1, Flocq 4.2.2, menhir 20260209, dune 3.22.2 and zarith 1.14, as at #114; "compcert.tar.gz: OK"; `configure`'s "Testing Coq... version 8.16.1 -- good!"; "The CompCert C verified compiler, version 3.17"; its check of `ARCHIVE` passed; "61 / 61 compiled, 61 ran; as pinned"; the job green. |
+| T3 | **MATCH.** Every other job green, and every notice as #137, #172 and #196 printed it, word for word, the times aside, and `embedded`'s report of them wholly; the two `compcert-bsd` legs' as VERIFY-155 scores them. |
+
+Three of three. Not predicted, and as they fell: the job took 30
+minutes, its prerequisites and CompCert built cold, and saved both
+caches.
+
+**Closed.** Under Cygwin, CompCert 3.18 runs the 61 tests, as 3.17 did,
+with Coq pinned at 8.16.1. Rocq 9.2 there is the to-do list's probe. The
+close changes nothing but this record.
+
+What it shows:
+
+- **The pin is the measurement's answer.** With 3.17's prerequisites,
+  3.18's fixes for the Win64 ABI and x86-64 change no test's outcome
+  under Cygwin.
 
 ---
 
