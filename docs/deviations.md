@@ -50500,3 +50500,83 @@ What it shows:
 - **The cause was the one the assembly named.** With every package as in
   the failing run, the switch alone, which takes the frame out of
   `setjmp`'s call, makes the test pass.
+
+---
+
+## VERIFY-153: Pre-registration — CompCert 3.18 Under Cygwin
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-153 |
+| **Date**       | 2026-11-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 64cb151 (VERIFY-152's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #136, `2` #171 and `8` #195, at 64cb151, all green. |
+| **Scope**      | `analysis.yml`'s `compcert-cygwin`: CompCert 3.18 for 3.17, from opam's archive and its SHA-256; the archive written beside `ccomp` and checked by the test step, for the version check; its two cache keys; its comment. `architectures.md`'s, `verification.md`'s and `status.md`'s rows. Its pin, "61 / 61 compiled, 61 ran", as before. No code of the library and no test changes. |
+| **Category**   | Item 22 of the to-do list, its third step, as the author chose on 2026-11-29: Linux first, then by host, the build checked by its archive. |
+
+### What was decided
+
+Item 22 moves every CompCert job from 3.17 to 3.18. The author chose, on
+2026-11-29, the Linux jobs first (VERIFY-147), then each host in a record
+of its own: macOS (VERIFY-148), then Cygwin, then FreeBSD; and, CompCert
+3.18's release printing "version 3.17", the build checked by the archive
+it was built from, as VERIFY-147 does. This record is Cygwin's.
+
+### What changes
+
+- **The build.** opam's `coq-compcert.3.18` archive and its SHA-256,
+  `564b312b…c1cf0`, for 3.17's; its prerequisites from
+  `coq-compcert.3.18 --deps-only`; after `make install`, the archive's
+  address and digest written to `ARCHIVE` beside `bin/`, inside the cached
+  tree. opam 2.6.1, Cygwin's OCaml, dune's pin at 3.22.2 and zarith's DLL
+  on `ld.conf`, as before.
+- **The check.** The test step's "version 3.17" check becomes the
+  archive's, as at Linux and macOS: `ARCHIVE` must name 3.18's archive
+  and digest, or the job fails before any test.
+- **The caches.** `compcert-3.18-x86_64-cygwin-build-v1`, and the
+  prerequisites' key with `compcert-3.18`: both built cold, once.
+- **The documents.** `architectures.md`'s and `verification.md`'s Cygwin
+  rows, and `status.md`'s sentence on which hosts are on 3.18, with its
+  line on the records that brought it up to date.
+
+### Measured here
+
+- **The two releases' opam files** (Rocq's opam repository): 3.18 widens
+  Coq's bound from `< 9.2~` to `< 9.3~` and drops OCaml's `< 5~`; menhir,
+  Flocq and MenhirLib as 3.17's. opam's file gives the SHA-256 above. In
+  the last run that built the prerequisites cold under Cygwin (#114, at
+  26e51c9), opam chose Coq 8.16.1, Flocq 4.2.2, menhir 20260209, zarith
+  1.14, with Cygwin's OCaml 4.14.2 and dune 3.22.2. 3.18's `configure`
+  names Coq 8.15.0 to 8.20.1 as supported, 8.16.1 among them.
+- **3.18's changes for this target**, from its changelog: at x86 and the
+  Win64 ABI, which x86-64 Cygwin follows, callee-save XMM registers made
+  consistent (#584); at x86-64, `Pjmptbl`'s index zero-extended (#595);
+  a minimal safe alignment for global variables (#581). Each a fix.
+- **The test step, as the changed file holds it, with a stand-in `ccomp`**
+  printing "version 3.17", as 3.18's release does: with 3.18's `ARCHIVE`,
+  "61 / 61 compiled, 61 ran; as pinned", exit 0; with no `ARCHIVE`, and
+  with 3.17's, "FAIL: ccomp is not built from the pinned 3.18 archive",
+  exit 1. ShellCheck at "warning": the build step's two findings, SC2164
+  at its two `cd` lines, as before the change; no other.
+- **The workflow, read back against 64cb151's**: the values that differ
+  are `compcert-cygwin`'s four cache keys, its prerequisites' install,
+  its build step's name and script, and its test step's script.
+- **The rest.** `which_workflows.py`: `1` to `6` and `8`; for `9`, `13`,
+  `14` and `16`, none. `8`'s fifteen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6 and 8 run**, and no other. | another set | H |
+| T2 | **Everything else holds**: every job of `1` to `6` and `8` green but `compcert (x86_64-cygwin)`'s outcome, which T3 says, and every notice as #136, #171 and #195 printed it, word for word, the times aside, and `embedded`'s report of them wholly. | another notice, or a failure | H: no other job's input changes |
+| T3 | **Cygwin on 3.18**: `compcert (x86_64-cygwin)` builds opam and the prerequisites, then CompCert 3.18 from the archive, its SHA-256 "OK", prints "version 3.17", passes its check of `ARCHIVE`, and gives "61 / 61 compiled, 61 ran; as pinned"; the job green. | a failed install or build, another outcome, or the job failing | M–H: 3.17 ran the 61 here; 3.18's changes at this target are fixes; opam's choices for 3.17 satisfy 3.18's bounds, and its `configure` supports the Coq opam chose then |
+
+**Not predicted**: the times, the prerequisites and CompCert built cold
+(34 minutes at #114); which Coq opam chooses.
+
+### What follows
+
+T1 to T3 scored, and the record closes. Then `compcert-bsd` to 3.18, item
+22's last step.
