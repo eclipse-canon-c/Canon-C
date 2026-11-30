@@ -50124,3 +50124,83 @@ What it shows:
   unaligned stack pointer that Apple's processor faults on, so a test
   green under QEMU is green under QEMU's checks. Where else that holds,
   for the other emulated targets, is a question for a probe.
+
+---
+
+## VERIFY-150: Pre-registration — CompCert at AArch64 Linux on an Arm Processor, beside QEMU
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-150 |
+| **Date**       | 2026-11-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 1e7c821 (VERIFY-149's change; its close, a record, is pushed with this): `1`, `3`, `4`, `5` and `6` #133, `2` #168 and `8` #192, at 1e7c821, all green. |
+| **Scope**      | `analysis.yml`'s `compcert-targets`: a second `aarch64-linux` leg, `aarch64-linux-native`, on GitHub's arm64 runner `ubuntu-24.04-arm`, CompCert 3.18 built there from the archive with its own opam switch, the tests run on the processor, the prelude check as at the QEMU leg; measured first, with no pin. For it: the job's name, runner and build cache's key from the leg; the toolchain step skipped where a leg has no packages; the compcert job's opam switch not restored at a native leg; the test step's notice titled by the leg, and "no pin yet" where a leg has none, failing nothing; the log upload named by the leg. The job's comment. `architectures.md`'s, `verification.md`'s and `status.md`'s rows. Every other leg as before. No code of the library and no test changes. |
+| **Category**   | Item 22 of the to-do list, between its second and third steps: VERIFY-149's finding, as the author chose on 2026-11-29. |
+
+### What was decided
+
+VERIFY-149's check named, at `aarch64-linux`, one function whose CompCert
+3.18 prelude stores through a stack pointer 8 mod 16, `diag_test`'s
+`main`, and `diag_test` ran under QEMU; at Apple silicon the same check
+named exactly the tests that stop. The author chose, on 2026-11-29: a
+native leg beside QEMU's, on GitHub's arm64 runner, which
+`platforms.yml`'s `build-arm64` has used since VERIFY-043, both kept so
+that their difference shows; and now, before item 22's Cygwin and
+FreeBSD steps. As for FreeBSD's configurations (VERIFY-145), the new leg
+is measured first, and a record after it pins what CI shows.
+
+### What changes
+
+- **The leg.** In `compcert-targets`' matrix, `target: aarch64-linux`
+  again, with `leg: aarch64-linux-native`, `runner: ubuntu-24.04-arm`,
+  `native: true`, no packages, no toolprefix, no emulator, no options,
+  no pin.
+- **What the leg needs.** The job's name `compcert (LEG)` and its runner
+  from the matrix, `ubuntu-24.04` where an entry names none, so every
+  other leg's name and runner are as they were. The toolchain step runs
+  only where a leg has packages. The compcert job's opam switch, built
+  for x86_64, is not restored at a native leg: the prerequisites are
+  installed there, as at a leg that finds no switch. The build cache's
+  key and the logs' artifact are named by the leg. The test step titles
+  its notice by the leg, and gives "no pin yet" where the leg has no pin,
+  failing nothing; with a pin, as before.
+- **The prelude steps** run at both `aarch64-linux` legs, each titled by
+  its leg.
+- **The documents.** `architectures.md`'s and `verification.md`'s rows
+  for `compcert-targets`, and `status.md`'s, name the native leg and
+  why.
+
+### Measured here
+
+- **The test step, with a stand-in ccomp** whose `diag_test` stops on
+  SIGBUS and whose other tests exit 0: with no pin, "compcert
+  aarch64-linux-native: 61 / 61 compiled, 60 ran; did not run: diag_test;
+  no pin yet", exit 0; with the QEMU leg's pin, "... not the pin", exit
+  1; with that line as its pin, "... as pinned", exit 0. ShellCheck at
+  "warning": no finding.
+- **The job's matrix**, read back: seven legs, every leg but the new one
+  with its name, runner and keys as before.
+- **The rest.** `which_workflows.py`: `1` to `6` and `8`; for `9`, `13`,
+  `14`, `16` and `17`, none. `8`'s fifteen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6 and 8 run**, and no other. | another set | H |
+| T2 | **Everything else holds**: every job of `1` to `6` and `8` green, and every notice as #133, #168 and #192 printed it, word for word, the times aside, and `embedded`'s report of them wholly, but the new leg's two. | another notice, or a failure | H: every other leg's name, keys and steps as before |
+| T3 | **On the processor, `diag_test` stops**: the native leg installs the prerequisites, builds 3.18 from the archive, its SHA-256 "OK", prints "version 3.17", passes its check of `ARCHIVE`, and gives "compcert aarch64-linux-native: 61 / 61 compiled, 60 ran; did not run: diag_test; no pin yet"; the job green. | another line, or the job failing | M–H: Linux has the processor check the stack pointer's alignment at EL0, and `diag_test`'s `main` stores through an unaligned one (VERIFY-149); the build on an arm64 runner not tried here |
+| T4 | **The same preludes**: "compcert aarch64-linux-native preludes: 1 of 385 functions store through a stack pointer not 16-aligned, in 1 test(s): diag_test (main); 0 leave it unaligned between two instructions, in 0 test(s)", as the QEMU leg's. | another line | M–H: the same compiler and target, the runner's GCC and glibc headers for the cross ones |
+
+**Not predicted**: the times, the leg's switch and build cold; which Rocq
+opam chooses; what the log says of the signal.
+
+### What follows
+
+T1 to T4 scored, and the record closes. A record after it pins the native
+leg's outcome as CI gives it. Then `compcert-cygwin`, then
+`compcert-bsd`, item 22's last steps. Which other checks QEMU's user mode
+skips at the other emulated targets is a question for a probe, put on
+the to-do list.
