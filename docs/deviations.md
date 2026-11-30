@@ -50945,3 +50945,63 @@ argued, as the `misra` job pins its own.
 T1 to T3 scored, and the record closes. Then a record reads each of the
 ten, fixes what is the library's or a test's to fix, argues what is not,
 and pins the rest, so that a new finding fails the job.
+
+---
+
+## VERIFY-157: Pre-registration — MSVC's Code Analysis on Every Test, Report Only
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-157 |
+| **Date**       | 2026-11-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | efc7208, as VERIFY-156's. |
+| **Scope**      | `analysis.yml`: a job, `msvc-analyze`, report only, its build's log uploaded. The README's badge for it; the workflows' map and `verification.md`'s table, with VERIFY-156's. No code of the library and no test changes. Pushed with VERIFY-156 and VERIFY-158. |
+| **Category**   | To-do item '41, its second part, as VERIFY-156 says. |
+
+### What was decided
+
+As VERIFY-156: MSVC's `/analyze`, in a record of its own, measured first,
+reporting and failing nothing until a record pins what it finds.
+
+### What changes
+
+- **The job**, `msvc /analyze`, on `windows-latest`: CMake configured as
+  the Windows build configures it, with `/analyze /analyze:WX-` in
+  `CFLAGS`, which CMake puts before its own initial flags at the first
+  configure, so that the project's `/W4 /WX` and its suppressions stand;
+  `/analyze:WX-` keeps code analysis's warnings from being made errors by
+  `/WX`. The tests built in Debug, in parallel, the build's output kept.
+  A finding is a file, a line and a code of code analysis's (C6xxx,
+  C26xxx, C28xxx); met in several tests, a header's counts once. The log
+  lists each; the notice gives "N finding(s): L in the library's headers,
+  T in the tests; " then each code and its count, the most first, and
+  "build exit" with the build's status. The build's log is uploaded.
+- **The README**: a badge, "MSVC /analyze", beside GCC's.
+
+### Measured here
+
+- **The step's parser**, as the changed file holds it, on a log written
+  here in MSBuild's form, under Windows' rules for paths (Python's
+  `ntpath`): a header's finding met in two projects counted once; a line
+  with a node's "3>" before it read; a drive letter in lower case read
+  as the workspace's; a C4100 warning not counted: "3 finding(s): 2 in
+  the library's headers, 1 in the tests; C28182 1, C6386 1, C6387 1;
+  build exit 0".
+- **Not measured: MSVC itself.** There is no Windows here; the job's
+  first run measures what `/analyze` finds.
+- **The step's shell**: ShellCheck at "warning", no finding.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **`msvc /analyze` green**: the configure names MSVC; the build of the tests with `/analyze` exits 0; the notice in the form above, "...; build exit 0", each of its findings listed in the log. | the job failing, the build failing, or no notice | M: a first measurement; `/analyze:WX-` keeps the project's `/WX` from making its warnings errors |
+
+**Not predicted**: how many findings, of which codes and where, which
+this run measures; the times.
+
+### What follows
+
+T1 scored, and the record closes. Then a record reads and pins what
+`/analyze` finds, with VERIFY-156's, or apart if the two are many.
