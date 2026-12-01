@@ -83,6 +83,19 @@ static int g_failed = 0;
         }                                                             \
     } while (0)
 
+/* An expectation whose failure ends the test, for one that the next lines
+ * build on: a failing run stops at its FAIL line rather than read through
+ * what it found NULL (VERIFY-165). */
+#define EXPECT_OR_RETURN(cond)                                        \
+    do {                                                              \
+        if (!(cond)) {                                                \
+            fprintf(stderr, "FAIL %s:%d  %s\n",                      \
+                    __FILE__, __LINE__, #cond);                       \
+            g_failed++;                                               \
+            return;                                                   \
+        }                                                             \
+    } while (0)
+
 /* ── helper: call stringbuf_append_fmt_va through a wrapper ─────────────── */
 static bool fmt_va_helper(StringBuf* sb, const char* fmt, ...)
 {
@@ -312,7 +325,7 @@ static void test_views(void)
     /* stringbuf_as_str */
     str_t sv = stringbuf_as_str(&sb);
     EXPECT(sv.len == 4);
-    EXPECT(sv.ptr != NULL);
+    EXPECT_OR_RETURN(sv.ptr != NULL);
     EXPECT(memcmp(sv.ptr, "test", 4) == 0);
 
     str_t empty_sv = stringbuf_as_str(NULL);

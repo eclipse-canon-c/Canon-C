@@ -89,6 +89,21 @@ static int g_fail = 0;
         }                                                           \
     } while (0)
 
+/* An expectation whose failure ends the test, for one that the next lines
+ * build on: a failing run stops at its FAIL line rather than read through
+ * what it found wrong (VERIFY-165). */
+#define EXPECT_OR_RETURN(expr)                                      \
+    do {                                                            \
+        if (expr) {                                                 \
+            g_pass++;                                               \
+        } else {                                                    \
+            g_fail++;                                               \
+            fprintf(stderr, "FAIL  %s:%d  %s\n",                   \
+                    __FILE__, __LINE__, #expr);                     \
+            return;                                                 \
+        }                                                           \
+    } while (0)
+
 /* =========================================================================
  * Helper: approximate float equality
  * ====================================================================== */
@@ -110,7 +125,7 @@ TEST(skip_ws_null) {
 TEST(skip_ws_empty) {
     const char* s = "";
     const char* r = parse_skip_ws(s);
-    EXPECT(r == s);
+    EXPECT_OR_RETURN(r == s);
     EXPECT(*r == '\0');
 }
 

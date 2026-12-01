@@ -79,6 +79,19 @@ static int g_failed = 0;
         }                                                             \
     } while (0)
 
+/* An expectation whose failure ends the test, for one that the next lines
+ * build on: a failing run stops at its FAIL line rather than read through
+ * what it found NULL (VERIFY-165). */
+#define EXPECT_OR_RETURN(cond)                                        \
+    do {                                                              \
+        if (!(cond)) {                                                \
+            fprintf(stderr, "FAIL %s:%d  %s\n",                      \
+                    __FILE__, __LINE__, #cond);                       \
+            g_failed++;                                               \
+            return;                                                   \
+        }                                                             \
+    } while (0)
+
 /* ── helper: variadic wrapper for dynstring_append_fmt ──────────────────── */
 static bool fmt_helper(DynString* s, const char* fmt, ...)
 {
@@ -114,7 +127,7 @@ static void test_init(void)
 static void test_with_capacity(void)
 {
     DynString s = dynstring_with_capacity(128);
-    EXPECT(s.data != NULL);
+    EXPECT_OR_RETURN(s.data != NULL);
     EXPECT(s.len  == 0);
     EXPECT(s.cap  == 128);
     EXPECT(s.data[0] == '\0');
@@ -133,7 +146,7 @@ static void test_with_capacity(void)
 static void test_from(void)
 {
     DynString s = dynstring_from("Hello");
-    EXPECT(s.data != NULL);
+    EXPECT_OR_RETURN(s.data != NULL);
     EXPECT(s.len  == 5);
     EXPECT(s.cap  == 6); /* strlen + 1 */
     EXPECT(strcmp(s.data, "Hello") == 0);
@@ -168,7 +181,7 @@ static void test_append(void)
     /* First append triggers initial allocation */
     EXPECT(dynstring_append(&s, "Hello"));
     EXPECT(s.len  == 5);
-    EXPECT(s.data != NULL);
+    EXPECT_OR_RETURN(s.data != NULL);
     EXPECT(strcmp(s.data, "Hello") == 0);
     EXPECT(s.data[5] == '\0');
 
@@ -571,6 +584,7 @@ static void test_append_from_self(void)
     dynstring_free(&s);
 
     s = dynstring_from("abcdefg");
+    EXPECT_OR_RETURN(dynstring_len(&s) == 7);     /* the + 2 below needs it */
     EXPECT(dynstring_append_n(&s, dynstring_str(&s) + 2, 3));
     EXPECT(strcmp(dynstring_str(&s), "abcdefgcde") == 0);
     dynstring_free(&s);
@@ -597,7 +611,7 @@ static void test_append_char_grows(void)
     for (int i = 0; i < 40; i++) {
         EXPECT(dynstring_append_char(&s, (char)('a' + (i % 26))));
     }
-    EXPECT(dynstring_len(&s) == 43);
+    EXPECT_OR_RETURN(dynstring_len(&s) == 43);
     EXPECT(dynstring_str(&s)[43] == '\0');
     EXPECT(strncmp(dynstring_str(&s), "abcabcd", 7) == 0);
     dynstring_free(&s);
