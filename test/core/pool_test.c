@@ -283,6 +283,7 @@ static void test_init_arena_alloc_fails_after_guard(void)
     Arena     small_arena;
     void*     throwaway;
     bool      ok;
+    Pool      before;
 
     memset(small_raw, 0xAB, sizeof(small_raw));
     arena_init(&small_arena, small_buf, 65); /* capacity 65, aligned base */
@@ -296,6 +297,16 @@ static void test_init_arena_alloc_fails_after_guard(void)
     EXPECT_NOT_NULL(throwaway);
     EXPECT(arena_used(&small_arena) == 1);   /* pad was 0 — window is open */
 
+    /* The pool's fields set to values the call below would not write, so
+     * that a write to any of them shows (VERIFY-161). */
+    g_pool.arena       = &g_arena;
+    g_pool.object_size = 3u;
+    g_pool.capacity    = 7u;
+    g_pool.used        = 5u;
+    g_pool.base_mark   = 11u;
+    g_pool.end_mark    = 13u;
+    before = g_pool;
+
     /* needed = 16 * 4 = 64. raw remaining = 65 - 1 = 64 → guard passes.
      * arena_alloc: 1 + 15 + 64 = 80 > 65 → NULL → pool_init false at L309. */
     ok = pool_init(&g_pool, &small_arena, 16, 4);
@@ -303,6 +314,14 @@ static void test_init_arena_alloc_fails_after_guard(void)
     /* Only the 1-byte throwaway was consumed; the failed reservation left
      * the arena offset untouched. */
     EXPECT(arena_used(&small_arena) == 1);
+    /* And the pool: a pool_init that fails writes none of its fields, as
+     * its @post says (VERIFY-161). */
+    EXPECT(g_pool.arena       == before.arena);
+    EXPECT(g_pool.object_size == before.object_size);
+    EXPECT(g_pool.capacity    == before.capacity);
+    EXPECT(g_pool.used        == before.used);
+    EXPECT(g_pool.base_mark   == before.base_mark);
+    EXPECT(g_pool.end_mark    == before.end_mark);
 }
 
 /* ── pool_alloc ──────────────────────────────────────────────────────────── */

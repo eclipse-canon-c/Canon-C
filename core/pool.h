@@ -362,11 +362,6 @@ static inline bool pool_init(
         return false;
     }
 
-    pool->arena       = arena;
-    pool->object_size = aligned_size;
-    pool->capacity    = max_objects;
-    pool->used        = 0;
-
     /* Reserve the entire region upfront. arena_alloc inserts alignment
      * padding BEFORE the returned pointer, so base_mark is captured from
      * the RETURNED region (the post-pad data start), not from arena_mark
@@ -374,6 +369,13 @@ static inline bool pool_init(
      * calculation in pool_alloc, and end_mark mutually consistent. */
     region = arena_alloc(arena, needed);
     if (!region) { return false; }
+
+    /* The pool is written only once its reservation is made, so that a
+     * pool_init that fails leaves it untouched, as @post says (VERIFY-161). */
+    pool->arena       = arena;
+    pool->object_size = aligned_size;
+    pool->capacity    = max_objects;
+    pool->used        = 0;
 
     const isize region_off = (u8*)region - arena->buffer;
     pool->base_mark = (ArenaMark)region_off;

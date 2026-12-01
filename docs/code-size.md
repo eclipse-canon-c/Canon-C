@@ -78,16 +78,21 @@ and `from_ptr`, store values of the type where they called `memset`, and
 22 to 32 bytes fewer at both levels, `array.h` 22 to 30 fewer at `-Os` and
 10 to 16 more at `-O2`. VERIFY-091, which prints a size without `%zu`,
 moved only tokens: `diag.h`'s 38 more, `data/hashmap/hashmap_fmt.h`'s 10;
-at the twelve settings their bytes are the same.
+at the twelve settings their bytes are the same. `core/pool.h`'s is
+VERIFY-161's, whose `pool_init` writes the pool only once its reservation
+is made: the same bytes at four settings (`-Os` as shipped at all three
+targets, and RV32IMAC's `-Os` with checks off); 4 and 6 more at `-Os` with
+checks off on the Cortex-Ms, and 4 more on Cortex-M4 at `-O2` as shipped;
+2 to 16 fewer at the other five.
 In bytes, at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 44,642 | 28,652 | 75,298 | 41,964 |
-| cortex-m4 | 44,536 | 29,028 | 71,198 | 40,546 |
-| rv32imac | 54,628 | 33,070 | 90,020 | 48,062 |
+| cortex-m0plus | 44,642 | 28,656 | 75,286 | 41,962 |
+| cortex-m4 | 44,536 | 29,034 | 71,202 | 40,538 |
+| rv32imac | 54,628 | 33,070 | 90,004 | 48,054 |
 
 The run-time checks are about a third of the code at `-Os`: on Cortex-M4,
 15,508 of 44,536 bytes. `require()` stays on in release builds by design
@@ -110,7 +115,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `core/arena.h` | 22 | 1,142 | 1,078 | 1,444 | 428 | 1,982 | 8,984 |
 | `core/memory.h` | 27 | 1,406 | 1,314 | 1,682 | 654 | 1,650 | 7,297 |
 | `core/ownership.h` | 0 | 0 | 0 | 0 | 0 | 0 | 309 |
-| `core/pool.h` | 21 | 1,132 | 1,010 | 1,294 | 512 | 2,800 | 10,628 |
+| `core/pool.h` | 21 | 1,132 | 1,010 | 1,294 | 518 | 2,804 | 10,628 |
 | `core/primitives/bits.h` | 18 | 548 | 724 | 860 | 724 | 780 | 719 |
 | `core/primitives/checked.h` | 30 | 1,056 | 612 | 742 | 612 | 634 | 2,110 |
 | `core/primitives/compare.h` | 24 | 752 | 690 | 752 | 690 | 856 | 1,295 |

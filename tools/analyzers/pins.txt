@@ -11,7 +11,7 @@ msvc        test/data/convenience/dynvec_test.c     C6011                       
 msvc        test/util/file_test.c                   C6262                         1  VERIFY-159
 msvc        test/util/intern_test.c                 C6262                        14  VERIFY-159
 msvc        test/util/parse_test.c                  C6011                         1  VERIFY-159
-clang       test/core/pool_test.c                   core.StackAddressEscape       1  VERIFY-160
+clang       test/core/pool_test.c                   core.StackAddressEscape       1  VERIFY-161
 clang       test/data/convenience/dynstring_test.c  core.NonNullParamChecker      1  VERIFY-160
 clang       test/data/stringbuf_test.c              core.NonNullParamChecker      1  VERIFY-160
 clang       util/str/intern.h                       core.DivideZero               1  VERIFY-160
