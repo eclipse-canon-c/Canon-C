@@ -51861,3 +51861,207 @@ the same ten warnings as #31's, word for word.
 **Closed.** Eva's pins name the pool program's four library calls where
 they now are, and `14` is green again: item '45 of the to-do list is done.
 The close changes nothing but this record.
+
+---
+
+## VERIFY-163: Pre-registration — A Contract's Handler, Then abort(): The Call Does Not Return
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-163 |
+| **Date**       | 2026-12-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 734a9cd (VERIFY-162's change; its close, a record, is pushed with this): `2` #178, `8` #202 and `14` #32 there; `1` and `3` to `6` #142, `7` #39, `9` #43, `11` #18, `15` #10 and `17` #18 on cae662d; `13` and `16` last ran this record's 21 units at #21 and #7 (`frama-c-pool`, cae662d), #20 and #6 (sixteen, edd005b) and #19 and #5 (`frama-c-diag`, `-slice`, `-option` and `-result`, 0227064). All green. |
+| **Scope**      | `core/primitives/contract.h`: a function, `contract_fail_`, declared not to return, through which the contract macros call the handler, and three notes of its documentation. `test/data/bitset_test.c`: its handler leaves by `longjmp`. `CMakeLists.txt`: `bitset_test` takes MinGW's `setjmp` switch. `tools/analyzers/pins.txt`: three findings gone. `tools/size/pins.txt` and `docs/code-size.md`: as measured. `tools/misra/pins.txt`, MISRA-DEV-025, `docs/misra-campaign.md` and the `misra` job's summary: a second Rule 21.8 in `contract.h`. |
+| **Category**   | To-do item '46: the author's choice of 2026-12-01, "Noreturn wrapper". |
+
+### What was decided
+
+- **The author's: a function that calls the handler and then stops the
+  program.** `contract.h` says a handler "must not return", and the macros
+  called it through `canon_contract_handler`, a pointer: a compiler, and
+  each analyzer, let the call return and ran on into the code the contract
+  guards. The macros now call `contract_fail_`, which calls the handler
+  and then `abort()`, and is declared not to return. A handler that
+  returns is stopped there, where it was undefined what followed.
+- **`abort()`**, as the default handler ends: `contract.h` already
+  includes `<stdlib.h>` and calls it. A build without a C library is to-do
+  item '34's, for both.
+- **How each compiler is told**: GCC and Clang by the attribute, MSVC by
+  the declspec, another compiler at C11 or later by `_Noreturn`; under
+  `CANON_NO_GNU_EXTENSIONS` by `_Noreturn` alone, and at C99 not at all,
+  as CompCert, whose preprocessing undefines `__GNUC__` at every target
+  the CI builds for (VERIFY-144) and runs at C99 (`-std=c99`, the default
+  of CompCert 3.18's driver, `driver/Clflags.ml`). The conditions are
+  those `contract.h` already tests, and no new one: a case for CompCert,
+  tried here first, added a configuration that Cppcheck, which checks
+  twelve per file, took in place of `__FRAMAC__`'s, so that the `misra`
+  job no longer read `semantics/diag.h`'s Frama-C-only declarations, and
+  their two findings, both 21.2, went unseen: measured, below.
+- **Frama-C reads what it read.** Under `__FRAMAC__` the macros call the
+  handler directly, as before, and `contract_fail_` is not defined: the
+  proofs build without the checks (`CANON_NO_REQUIRE`), and Eva reads the
+  handler's value and the default handler's `ensures \false`. Measured
+  below: Frama-C's input is the same, line for line. Bringing the function
+  under Frama-C, with its own goals in every unit, is left for later.
+- **No test of the stop itself.** Seeing `abort()` end a test takes a
+  child process or a `SIGABRT` handler, which the suite's platforms do not
+  share: bare metal, Windows, the simulators. Measured here instead, below:
+  the one test whose handler returned now stops at it.
+- **`bitset_test`'s handler leaves by `longjmp`.** Its F1 check
+  (VERIFY-020) let its handler return and `bitset_init` run on; it now
+  jumps back, as `contract_test`'s and `borrow_test`'s handlers do, and
+  `bitset_test` takes the switch those two take under MinGW-w64
+  (VERIFY-152). The capacity that fails is read from a `volatile`, so that
+  no compiler folds the failing guard and finds the rest of `bitset_init`
+  unreachable after a call that does not return (MSVC reports unreachable
+  code at `/W4`, C4702, and its builds use `/WX`).
+
+### What changes
+
+- **`core/primitives/contract.h`**: `CANON_CONTRACT_NORETURN_`, the
+  declaration for each compiler; `contract_fail_`, under `#ifndef
+  __FRAMAC__`; `CANON_INVOKE_HANDLER_`, which every contract macro
+  expands, calls `contract_fail_`, or under Frama-C the handler as before.
+  The typedef's "Must not return", the portability note and the note on
+  `CANON_NO_GNU_EXTENSIONS` say what changed, each in as many lines as
+  before; every new line is after `contract_set_handler`, below the code
+  Frama-C reads.
+- **`test/data/bitset_test.c`**: the F1 check, as above; `<setjmp.h>`.
+- **`CMakeLists.txt`**: `bitset_test` in MinGW's list, and its comment.
+- **`tools/analyzers/pins.txt`**: GCC's `null-argument` in
+  `test/util/file_test.c` (2, VERIFY-159's G9 and G10) and Clang's
+  `core.DivideZero` in `util/str/intern.h` (1, VERIFY-160's C1) taken out;
+  the header says why.
+- **`tools/size/pins.txt`**: pinned anew with `size.py pin` from the run
+  below; **`docs/code-size.md`**: its tables, from `size.py table`, a
+  sentence in its list of which record moved which row, the checks' share
+  and the build cost's most tokens.
+- **MISRA**: `tools/misra/pins.txt`, `contract.h`'s 21.8 from 1 to 2;
+  MISRA-DEV-025 deviates both sites, its rationale saying why the second
+  is there; `docs/misra-campaign.md`'s count, 58, and its step; the
+  `misra` job's summary text in `analysis.yml`.
+
+### Measured here
+
+- **The tests**, built with CMake: GCC 13.3 and Clang 18.1.3, Debug and
+  Release, 61 of 61; GCC 14.2 and Clang 18.1.3 at C11, C17 and C23 in
+  Debug with the sanitizers, as `2`'s `c-standards` job builds them, 61 of
+  61 each; with `CANON_NO_GNU_EXTENSIONS`, at strict C99, C11 and C23 with
+  GCC 14 and C11 and C23 with Clang, in Release, 61 of 61 each, the
+  preprocessor giving `_Noreturn` at C11 and C23 and nothing at C99, and
+  no warning under `-Werror`. Under `-D__FRAMAC__`, no `contract_fail_`.
+  These runs, the analyzers', the size step and those under QEMU below
+  used the `contract.h` that still had the case for CompCert; MISRA,
+  Cppcheck and the comparison of Frama-C's input ran on the final one. For every compiler but CompCert the two
+  are the same code: preprocessed alike with GCC, with and without
+  `CANON_NO_GNU_EXTENSIONS`, at C99, C11 and C23, as MSVC (`_MSC_VER`, no
+  `__GNUC__`) and under `__FRAMAC__`.
+- **The stop.** With `bitset_test.c` as committed, whose handler returns,
+  and `contract.h` changed: `bitset_test` stops, "Subprocess aborted", at
+  its F1 check, where it passed before. With the change, 61 of 61, as
+  above.
+- **Frama-C's input.** Every header under `core`, `semantics`, `data`,
+  `algo`, `util`, `integrations` and `vmacros`, and every Eva program, 168
+  files, preprocessed with `-D__FRAMAC__` as committed and as changed,
+  under four configurations: as the proofs build (`CANON_NO_REQUIRE` and
+  `NDEBUG`), the default, `CANON_STRICT`, and as the proofs build with
+  `-CC`, whose comments it keeps. Their code and their ACSL, line by line
+  with each line's file and number, other comments aside: the same in 672
+  of 672, 64 of them, the same files in both trees, not preprocessed alone.
+- **The analyzers**, CI's steps as their jobs run them, from a copy of the
+  changed tree: `gcc -fanalyzer`, "2 finding(s) in 63 file(s): 0 in the
+  library's headers, 2 in the tests, 0 outside the repository;
+  null-dereference 1, out-of-bounds 1", G9 and G10, `file_test.c`'s two
+  `null-argument`, gone, and no other change; `clang --analyze`, "3
+  finding(s) in 63 file(s): 0 in the library's headers, 3 in the tests, 0
+  outside the repository; core.NonNullParamChecker 2,
+  core.StackAddressEscape 1", C1, `intern.h`'s division by zero, gone, and
+  no other change. Each the path through a handler that, called through
+  the pointer, could return: now it ends at `contract_fail_`. With the pins
+  changed, "as pinned: 2 finding(s) in the repository, 2 file and kind
+  pair(s)" and "as pinned: 3 finding(s) in the repository, 3 file and kind
+  pair(s)".
+- **The size step** (`size.py run`), as the `embedded` job runs it: 349 of
+  798 figures differ from the pins, in 44 rows' bytes and 48 rows' tokens;
+  as shipped, the code is smaller: at `-Os` by 6.5 to 9.8 per cent, at
+  `-O2` by 22.7 to 24.4. The totals:
+
+  ```
+  cortex-m0plus: 51 headers with code, 856 functions at -Os as shipped; -Os 41728 bytes as shipped, 28636 with checks off; -O2 57294 bytes as shipped, 41966 with checks off
+  cortex-m4: 51 headers with code, 856 functions at -Os as shipped; -Os 41398 bytes as shipped, 29034 with checks off; -O2 55028 bytes as shipped, 40542 with checks off
+  rv32imac: 51 headers with code, 856 functions at -Os as shipped; -Os 49298 bytes as shipped, 33052 with checks off; -O2 68026 bytes as shipped, 48036 with checks off
+  ```
+
+  and the build cost: "56 headers alone: 421126 tokens of Canon-C after
+  preprocessing, the most 25324 (data/hashmap/hashmap_range.h)". Pinned
+  anew: as pinned.
+- **The README's examples** (`examples.py`), as `17` runs them: as before,
+  "2 of 2; ... 28 of 28; 0 failed", in both trees.
+- **clang-tidy and its CERT checks**, as `3`'s `static-analysis` job runs
+  them: no error; "clang-tidy's CERT C checks: 0 finding(s) in the
+  library's code; the tests' own code is not checked".
+- **Cppcheck**, as `3`'s `static-analysis` job runs it on Linux (2.13.0,
+  the runner's): 65 of 65 files, no finding.
+- **MISRA**, the `misra` job's command (Cppcheck 2.13.0): "real 58; canary
+  3; total 61", and against the pins as changed, "as pinned: 58 real
+  finding(s) in 32 file and rule pair(s)"; the one new finding the second
+  21.8, at `contract.h:414`. With the case for CompCert first tried: "real
+  56; canary 3; total 59", `diag.h`'s two 21.2 at lines 78 and 85 not
+  reported: of `diag.h`'s configurations Cppcheck checks twelve, and
+  `__COMPCERT__`'s had taken the place of `__FRAMAC__`'s.
+- **The embedded checks**, as `2`'s `embedded` job runs them: the compile
+  check, 227 of 227 units at each of its six targets and three levels; the
+  AVR tier check, "80 headers: 31 compile, 47 refused by Tier 1, 2 other",
+  no check failing. **Finite math** (`finite_math_check.py`), with GCC and
+  Clang: "80 headers under -ffinite-math-only: 56 compile, 24 refused by
+  the finite-math #error; with CANON_ALLOW_FINITE_MATH: 80 compile; 0
+  check(s) failed", as before.
+- **Under QEMU**, with the runner's packages: Cortex-M (`cortexm.py`) at
+  both CPUs with newlib and picolibc, Cortex-R (`cortexr.py`) at both
+  cores, and bare-metal AArch64 (`aarch64.py`) at both cores, each at the
+  four build types: every notice as #178 printed it, the times aside, 36
+  of 36; `option_test`'s pinned failure, GCC 13.2's wrong code at `-O2`
+  and `-Os`, as pinned.
+- **Clang on each header's own functions** (`-analyzer-opt-analyze-headers`,
+  as VERIFY-160 measured it; not the job's measure): with `contract.h` as
+  committed, 8 findings, 5 in the library's headers, the four
+  `core.NullDereference` of `hashmap_impl.h` and C1; with the change, 3,
+  the three the job pins.
+- **Not measured here**: MSVC, its builds at `/W4 /WX` and `/analyze`;
+  CompCert; TI's MSP430-GCC; Microchip's XC-DSC; the Renesas and PowerPC
+  toolchains `2` builds; the Arm GNU Toolchain 15.3; Apple's, FreeBSD's,
+  Cygwin's and MSYS2's compilers; and Frama-C, whose input is the same.
+- **The rest.** `which_workflows.py`: `1` to `9`, `11` and `13` to `17`;
+  `13`'s and `16`'s units 21 of the 27, `9`'s probes `pointer`, `aorai`
+  and `smoke`, and `14`'s programs including a changed file 21 of the 27,
+  five of them reading macro bodies. `8`'s seventeen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 9, 11 and 13 to 17 run**, and no other. | another set | H |
+| T2 | **The tests**: every job of `1` and `2` but MSVC's (T6) green, every pinned target as pinned, and every notice as #142 and #178 printed it, word for word, the times aside, but `embedded`'s figures, T3's. | a failure, or another notice | M–H: run here, the Linux builds with GCC and Clang in every C standard and both extension settings, Cortex-M with Ubuntu's toolchain, Cortex-R and bare-metal AArch64 under QEMU, each notice as #178's, and the embedded, AVR and finite-math checks; not run, macOS, FreeBSD, Cygwin, MinGW, musl, the qemu-user targets, armeb, MSP430, Renesas, PowerPC, ARC, dsPIC and the Arm GNU Toolchain 15.3's legs |
+| T3 | **The size step**: "as pinned: 57 rows, 798 figures", and the three targets' lines and the build cost's as above, word for word, the times aside. | another figure, or a difference | H: the step run here gives CI's figures |
+| T4 | **`gcc -fanalyzer` and `clang --analyze`**: their notices and their pins' notices as above, word for word. | another finding, count or notice | H: their steps run here, with their packages |
+| T5 | **`msvc /analyze`**: its notice and its pins' notice as #142's, word for word: the eighteen findings, none on a path through a failed contract. | another finding or notice | M–H: not run here; its fifteen C6262 are stack frames, M16 and M17 `dynvec.h`'s `extend`, which calls no handler, and M18 a test's `EXPECT` |
+| T6 | **MSVC's builds** (`1`'s `build` and `lifetime-debug` with `cl`, Debug and Release, `/W4 /WX`) green, their tests 61 of 61. | a failure | M: not run here; a call that does not return can make code that follows it unreachable, which MSVC reports at `/W4` in an optimized build: no contract in the library or the tests fails where code follows it, and `bitset_test`'s failing argument is read at run time |
+| T7 | **MISRA**: its notices "real 58; canary 3; total 61" and "as pinned: 58 real finding(s) in 32 file and rule pair(s)": the one new finding the second 21.8 in `contract.h`, at `contract_fail_`'s `abort()`. | another count, finding or notice | H: the job's command run here |
+| T8 | **The CompCert jobs**: each as pinned, its notices as #142's, word for word. | another notice, or a failure | M: not run here; under CompCert `contract_fail_` is a plain `static inline` function, and the AArch64 jobs count the functions of each test's code: if CompCert keeps it as a function where it is called rather than inline it, as it inlines what is declared `inline`, those counts grow |
+| T9 | **Frama-C's workflows**: `4` to `7`, `11`, `14`, `15` and `16`, and `9`'s three probes, every notice as each unit's, program's or probe's last run printed it, word for word, the times aside; `13`'s check of each of its 21 units against its pins passing. `13`'s single-prover runs and its total are not predicted. | another notice, or a failure | H: their input is the same, line for line; `14`'s programs compiled with GCC, which build with `CANON_NO_REQUIRE`, run here: "27 of 27 programs compile with gcc and return 0 under ASan and UBSan" |
+| T10 | **Everything else holds**: every other job of the fifteen workflows green, and every notice as each workflow's last run printed it, word for word, the times aside, and `embedded`'s time report wholly; `8`'s checks passing. | another notice, or a failure | M–H: run here, Cppcheck on Linux, clang-tidy, the README's examples and `8`'s checks; not run, Cppcheck on macOS and Windows (2.19), the coverage job, whose MC/DC counts conditions, of which `contract_fail_` has none, Valgrind and the fuzzing build |
+
+**Not predicted**: `13`'s single-prover totals and its total; the times;
+the warnings of `eva total`'s upload.
+
+### What follows
+
+T1 to T10 scored, and the record closes: item '46 done if they hold. The
+tests' habit, item '44, is next: of the six findings it named, GCC's two
+in `file_test.c` are gone with this change, and four remain, GCC's in
+`dynstring_test.c`, Clang's two and MSVC's M18. And `clang --analyze`
+could read each header's own functions: measured above, with the change
+that finds nothing more; a candidate for the to-do list, for the author
+to place.
