@@ -17,6 +17,9 @@
 # diag.c's block is VERIFY-091's prediction: its library call moved from semantics/diag.h's
 # line 1020 to 1041 with the usize formats put before it, measured here with Frama-C 25 at
 # x86_64, msvc_x86_64 and ppc_32; the rest of the block as before.
+# pool.c's block is VERIFY-162's: its four library calls, each two lines later in
+# core/pool.h, where VERIFY-161 put a comment above them in pool_init; as 14 · Eva #31
+# gave them at the ten models, the rest of the block as before.
 
 checked @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 62/0/0; functions 31/31
 
@@ -66,10 +69,10 @@ pool @ aarch64_linux_gnu: end reached, fails {0; 1; 2}; alarms 0; program calls:
   call: Unknown: tools/eva/programs/pool.c:43 main: precondition of pool_reset: pool ≡ \null ∨ pool_invariant(pool)
   call: Unknown: tools/eva/programs/pool.c:44 main: precondition of pool_alloc: pool_invariant(pool)
   call: Unknown: tools/eva/programs/pool.c:45 main: precondition of pool_reset_secure: pool ≡ \null ∨ pool_invariant(pool)
-  library call: Unknown: core/pool.h:452 pool_alloc_zero: precondition of pool_alloc: pool_invariant(pool)
-  library call: Unknown: core/pool.h:488 pool_try_alloc: precondition of pool_alloc: pool_invariant(pool)
-  library call: Unknown: core/pool.h:532 pool_try_alloc_zero: precondition of pool_alloc_zero: pool_invariant(pool)
-  library call: Unknown: core/pool.h:816 pool_reset_secure: precondition of pool_reset: pool ≡ \null ∨ pool_invariant(pool)
+  library call: Unknown: core/pool.h:454 pool_alloc_zero: precondition of pool_alloc: pool_invariant(pool)
+  library call: Unknown: core/pool.h:490 pool_try_alloc: precondition of pool_alloc: pool_invariant(pool)
+  library call: Unknown: core/pool.h:534 pool_try_alloc_zero: precondition of pool_alloc_zero: pool_invariant(pool)
+  library call: Unknown: core/pool.h:818 pool_reset_secure: precondition of pool_reset: pool ≡ \null ∨ pool_invariant(pool)
 
 region @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 0 unknown; preconditions 57/1/0; functions 20/139
   call: Unknown: tools/eva/programs/region.c:41 main: precondition of region_end: ∀ ℤ k; 0 ≤ k < r->num_hooks ∧ r->cleanups[k].fn ≢ \null ⇒ region_hook_rule(r, k)
