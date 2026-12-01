@@ -51593,6 +51593,7 @@ What it shows:
 | **ID**         | VERIFY-161 |
 | **Date**       | 2026-12-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-01 — Scored: T1 to T8 and T10 MATCH, T9 MISS. CLOSED: nine of ten ("Scored", below). The change held wherever it ran: the tests green, `pool_test`'s new checks among them; the size, the analyzers and every proof at every model as predicted. `14 · Eva` failed at its ten models on one thing: the pool program's pins name four lines of `core/pool.h`, and each is now two lines later, below the comment the change put in `pool_init`; Eva's results are otherwise as pinned. VERIFY-162 pins the four lines anew. The Status above is the record as committed. |
 | **Baseline**   | ed75cc0 (VERIFY-160's change; its close, a record, is pushed with this): `1` and `3` to `6` #141, `2` #176, `8` #200 and `17` #17, all green. The other workflows this change starts last ran on edd005b, all green: `7` #38, `9` #42, `11` #17, `13` #20, `14` #30, `15` #9 and `16` #6. |
 | **Scope**      | `core/pool.h`: `pool_init`'s four writes moved after its reservation. `test/core/pool_test.c`: the test of the failing reservation checks the pool too. `tools/size/pins.txt`: eight of `core/pool.h`'s figures; `docs/code-size.md`: its tables and a sentence. `tools/analyzers/pins.txt`: Clang's pin in `pool_test.c` names this record. |
 | **Category**   | To-do item '45: VERIFY-160's C2, `pool.h`'s prose against its code. On 2026-12-01 the author chose that the code change, to keep the prose's promise. |
@@ -51720,3 +51721,60 @@ as pinned. If part 4 of `pool_init`'s postcondition is proved at some
 model now, T6 to T8 miss, and a record pins it there as proved. The
 "untouched" promise as a clause of `pool_init`'s contract, which WP
 would then prove, is left for later.
+
+### Scored (2026-12-01)
+
+The push of 5ba8b53, 4397f49 and cae662d started fifteen workflows, `1` to
+`9`, `11` and `13` to `17`, each at its first attempt: `17` #18 and `8`
+#201 in under a minute, `9` #43 in 5, `2` #177, `14` #31 and `3` #142 in
+10, `5` #142 in 17, `1` #142 in 19, `16` #7 in 20, `15` #10 in 28, `13` #21
+in 35, `4` #142 in 54, `7` #39 in 63, `11` #18 in 70 and `6` #142 the last,
+in 88. Fourteen are green; `14` #31 failed, at its ten `eva @` jobs. Of the
+349 jobs, 327 are green, those ten red, and twelve skipped: the twelve
+probes of `9` that #42 skipped too.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 9, 11 and 13 to 17 ran, and no other. |
+| T2 | **MATCH.** Every job of `1` and `2` green, `pool_test` with its new checks among them wherever it runs, and every CompCert job as pinned; every notice as #141 and #176 printed it, word for word, the times aside, but `embedded`'s figures, T3's. |
+| T3 | **MATCH.** "as pinned: 57 rows, 798 figures", and the three targets' lines word for word as predicted, RV32IMAC's: "-Os 54628 bytes as shipped, 33070 with checks off; -O2 90004 bytes as shipped, 48054 with checks off"; the build cost's line as before, its times aside. |
+| T4 | **MATCH.** `gcc -fanalyzer` and `clang --analyze`: their notices and their pins' notices as #141's, word for word; Clang's C2 at `test/core/pool_test.c:324`, "Address of stack memory associated with local variable 'small_arena' is still referred to by the global variable 'g_pool' upon returning to the caller", its pin naming VERIFY-161. |
+| T5 | **MATCH.** `msvc /analyze`: its notice and its pins' notice as #141's, word for word. |
+| T6 | **MATCH.** `frama-c-pool`: "proved 4067 / 4101; unproved 34; failed/invalid/stepout 0", its roll-call passing, so part 4 of `pool_init`'s postcondition is still among the 34; every other unit's notice as #141's. |
+| T7 | **MATCH.** `frama-c-pool` as pinned at the nine models: "proved 4069 / 4101" at the five ILP32 and three LP64 models, "proved 4067 / 4101" at LLP64's, each job green; every other unit's notice as #17's. |
+| T8 | **MATCH.** `agreement frama-c-pool`: "Against its pins: 0 difference(s)", the 34 unproved "the 34 names its job pins". |
+| T9 | **MISS.** At each of `14`'s ten models, the pool program "not as pinned": the same four open preconditions of library calls, each two lines later in `core/pool.h`, its 452, 488, 532 and 816 now 454, 490, 534 and 818, the calls themselves unchanged; its line as pinned, word for word, "end reached, fails {0; 1; 2}; alarms 0; program calls: 0 invalid, 24 unknown; library calls: 0 invalid, 4 unknown; checks not confirmed at lines 26,35; preconditions 75/28/0; functions 38/146". The rest of T9 held: `pointer-probe (frama-c-pool)`, "pointer_value proved 52 / 54; unproved 2: typed_cast_ptr_align_down_assert_rte_pointer_value typed_cast_ptr_align_up_assert_rte_pointer_value"; `smoke frama-c-pool`, "smoke tests 774, passed 760, failed 14 (call 7, dead code 7); as pinned"; `15`'s `core` as #9's. |
+| T10 | **MATCH**, counting the ten `eva @` jobs under T9, the pool program being the only thing in them not as pinned ("pins: 26 of 27 programs as pinned at x86_64; not: pool", and so at each model): every other job green, and every notice as each workflow's last run printed it, word for word, the times aside, and `embedded`'s time report wholly; but those that follow from what the push changed: `13`'s and `16`'s "Which units the push can affect", "1 unit(s): ["frama-c-pool"]", as the record measured, `13`'s total of that one unit, and `eva total`'s "26 as pinned" at each model, from T9. Its upload's ten warnings as #30's, `pool.h`'s four at their new lines. `8`'s checks pass. |
+
+Nine of ten. Not predicted, and as it fell: `13`'s single-prover runs of
+`frama-c-pool`, each prover's total as before (Alt-Ergo 4039, Z3 4063 and
+CVC5 4061 of 4101), but WP's own simplifier, Qed, now proving 3342 goals,
+three more than #20's 3339, three that each prover proved alone before
+(534, from 537); by two provers 26, by one 6 and by none 34, as before.
+
+**Closed.** `pool_init` keeps its prose's promise: a call that fails
+leaves the pool untouched, which `pool_test` checks in every job that runs
+the tests, and every proof is as pinned at every model, part 4 of the
+postcondition still unproved. Item '45 is done once VERIFY-162, the next
+record, has pinned Eva's four lines anew; until then `14` fails on them.
+The close changes nothing but this record.
+
+What it shows:
+
+- **A pin that names a line moves with every line above it.** Eva's pins
+  give each open property its file and line, so a change that adds lines
+  to a header moves each pinned line below them, though nothing Eva finds
+  changes: two lines of comment in `pool_init` moved four lines in each of
+  the ten models' pins. `which_workflows.py` named the pool program as
+  including the changed file, and its own note says that such a
+  program's pins can change; the prediction weighed the change's effect
+  on what Eva finds, not on where. `git grep -E 'pool\.h:[0-9]+'` lists
+  the forty lines, and would have before the push. A record that changes
+  a header's lines now greps the repository's pins for them before it
+  predicts.
+- **What was measured here held exactly.** The tests, the size step and
+  the two analyzers run here gave CI's results, figure for figure and line
+  for line; the miss is in what was not run here, and read only in part.
+- **The writes' order is worth three goals to Qed.** With the pool written
+  after the reservation, WP's simplifier proves three goals that needed a
+  prover before; what is proved, and what is not, is the same.
