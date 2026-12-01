@@ -125,7 +125,8 @@ TEST(skip_ws_null) {
 TEST(skip_ws_empty) {
     const char* s = "";
     const char* r = parse_skip_ws(s);
-    EXPECT_OR_RETURN(r == s);
+    EXPECT_OR_RETURN(r != NULL);   /* what the read below needs (VERIFY-166) */
+    EXPECT(r == s);
     EXPECT(*r == '\0');
 }
 
