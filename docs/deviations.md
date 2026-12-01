@@ -52206,6 +52206,7 @@ changes nothing but this record.
 | **ID**         | VERIFY-165 |
 | **Date**       | 2026-12-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-02 — Scored: T1 to T3 and T5 MATCH, T4 MISS. CLOSED: four of five ("Scored", below). GCC's and Clang's analyzers find none of the tests' kind, and every test passes as before. MSVC's `/analyze` still reports M18, the read of `*r` in `parse_test.c`'s `skip_ws_empty`, sixteen lines lower, through the new `EXPECT_OR_RETURN(r == s)`: its path was not the failed expectation's, and with its pin taken out the job fails. VERIFY-166 has the test check `r` against NULL first. The Status above is the record as committed. |
 | **Baseline**   | 4b6379b (VERIFY-164's change; its close, a record, is pushed with this): `1` to `6` #144 and `8` #204, all green. |
 | **Scope**      | `test/data/convenience/dynstring_test.c`, `test/data/stringbuf_test.c` and `test/util/parse_test.c`: an expectation whose failure ends the test, `EXPECT_OR_RETURN`, at seven sites. `tools/analyzers/pins.txt`: the four findings of the tests' kind taken out. No library code changes. |
 | **Category**   | To-do item '44, the tests' habit (VERIFY-159), in the order the author chose on 2026-12-01: after '46. |
@@ -52287,3 +52288,39 @@ T1 to T5 scored, and the record closes: item '44 done if they hold, no
 analyzer finding a test's use of what a failed expectation checked. Next
 on the to-do list is '14, the workflows that run on changes to files they
 do not read.
+
+### Scored (2026-12-02)
+
+The push of 9ccb2c6, eb7018f and 8d771d9 started seven workflows, each at
+its first attempt: `8` #205 in under a minute, `2` #181 in 10, `3` #145 in
+11, `5` #145 in 17, `1` #145 in 22, `4` #145 in 54 and `6` #145 the last,
+in 87. Six are green; `3` #145 failed, at its `msvc /analyze` job. Of the
+147 jobs, all ran, and 146 are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6 and 8 ran, and no other. |
+| T2 | **MATCH.** Every job of `1` and `2` green, and every notice as #144 and #180 printed it, word for word, the times aside, and `embedded`'s time report wholly. |
+| T3 | **MATCH.** `gcc -fanalyzer` and `clang --analyze`: "as pinned: 1 finding(s) in the repository, 1 file and kind pair(s)" each, and "1 finding(s) in 63 file(s): 0 in the library's headers, 1 in the tests, 0 outside the repository; out-of-bounds 1" and "...; core.StackAddressEscape 1". |
+| T4 | **MISS.** `msvc /analyze`: "18 finding(s): 0 in the library's headers, 18 in the tests, 0 outside the repository; C6262 15, C6011 3; build exit 0", and "not as pinned: 1 difference(s): test/util/parse_test.c C6011: 1 finding(s), no pin". The finding is M18 itself, "test/util/parse_test.c:129: C6011: Dereferencing NULL pointer 'r'. : Lines: 126, 127, 128, 129": the read of `*r` in `skip_ws_empty`, sixteen lines lower below the new macro, its path through line 128, `EXPECT_OR_RETURN(r == s)`, on the side that goes on. |
+| T5 | **MATCH.** Every other job of the seven workflows green, and every notice as #144 and #204 printed it, word for word, the times aside; `8`'s checks passing. |
+
+Four of five.
+
+**Closed.** The tests stop at a failed expectation that the next lines
+build on, at the seven sites; GCC's and Clang's analyzers find none of
+the tests' kind, and nothing else moved. The MSVC job fails on M18, which
+this change did not remove. The close changes nothing but this record.
+
+What it shows:
+
+- **M18 was not the tests' kind.** VERIFY-159 read it as a read after a
+  failed `EXPECT(r == s)`, and this record predicted it gone with that
+  expectation's failing path. MSVC's path is the other one: where `r ==
+  s`, it still lets `r` be NULL, as it may let `s`, though `s` holds a
+  string literal's address. The neighbouring tests, which read `*r` with
+  no check at all, it does not report, so the comparison with `s` seems
+  to be what brings NULL in. A check of `r` against NULL is what the read
+  needs, and what VERIFY-166 adds.
+- **The other six sites held**, and with them GCC's and Clang's last
+  findings of the kind.
