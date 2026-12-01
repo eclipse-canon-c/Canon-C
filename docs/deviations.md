@@ -51583,3 +51583,140 @@ What it shows:
   are of the tests' kind, which GCC's and MSVC's found at other sites;
   C2, a header's prose that its code does not keep, none of the other
   analyzers had shown, nor clang-tidy's eight checks.
+
+---
+
+## VERIFY-161: Pre-registration — pool_init Writes the Pool Only Once Its Reservation Is Made
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-161 |
+| **Date**       | 2026-12-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | ed75cc0 (VERIFY-160's change; its close, a record, is pushed with this): `1` and `3` to `6` #141, `2` #176, `8` #200 and `17` #17, all green. The other workflows this change starts last ran on edd005b, all green: `7` #38, `9` #42, `11` #17, `13` #20, `14` #30, `15` #9 and `16` #6. |
+| **Scope**      | `core/pool.h`: `pool_init`'s four writes moved after its reservation. `test/core/pool_test.c`: the test of the failing reservation checks the pool too. `tools/size/pins.txt`: eight of `core/pool.h`'s figures; `docs/code-size.md`: its tables and a sentence. `tools/analyzers/pins.txt`: Clang's pin in `pool_test.c` names this record. |
+| **Category**   | To-do item '45: VERIFY-160's C2, `pool.h`'s prose against its code. On 2026-12-01 the author chose that the code change, to keep the prose's promise. |
+
+### What was decided
+
+- **The code, not the prose**: the author's choice. `pool.h` says
+  "@post On failure: pool is untouched; arena offset unchanged", and
+  `pool_init` wrote `arena`, `object_size`, `capacity` and `used` before
+  `arena_alloc`, whose failure is the last of its four ways to return
+  false. Those four writes now follow the reservation; the code before it
+  only reads.
+- **A test, not a new clause of the contract.** The ACSL contract allows
+  the writes (`assigns *pool, *arena`) and says nothing of the pool on
+  failure. A clause saying the pool is untouched would add goals, which
+  cannot be measured here; the test of the failing reservation checks it
+  instead, at run time, in every job that runs the tests. The clause can
+  come later.
+- **Made without measuring the proofs first.** WP proves each function
+  from its body and the contracts of the functions it calls, so
+  `pool_init`'s goals are the only ones the change can move, and only in
+  the one unit that proves it: `frama-c-pool`, since no other header
+  includes `pool.h`. Its goals cannot be measured here: the Frama-C here is
+  25.0, without WP, and no longer reads the library (it stops at
+  `checked.h`'s C11 `_Static_assert`). A probe in `9 · Probes` was
+  considered and left: a change to its workflow's file starts every probe.
+  So the proof jobs' predictions are medium. The goal that can move is
+  `pool_init`'s postcondition, part 4, unproved at every model since
+  VERIFY-066: the same statements give the same goals, but the order of
+  the writes and the call is part of each goal's formula.
+
+### What changes
+
+- **`core/pool.h`**: the four writes moved after `if (!region) { return
+  false; }`, under a comment saying why; nothing else.
+- **`test/core/pool_test.c`**: `test_init_arena_alloc_fails_after_guard`
+  sets the pool's six fields to values the call would not write, keeps a
+  copy, and after the failed `pool_init` checks each field against it.
+- **`tools/size/pins.txt`**: `core/pool.h`'s eight figures that the
+  change moves, pinned anew with `size.py pin`. **`docs/code-size.md`**:
+  its row and the three targets' totals, which `size.py table` writes from
+  the pins, and a sentence in its list of which record moved which row.
+- **`tools/analyzers/pins.txt`**: Clang's `core.StackAddressEscape` in
+  `pool_test.c`, still 1, names this record, which reads it again.
+
+### C2, read again
+
+Clang still finds `core.StackAddressEscape` in `pool_test.c`, at line
+324, the test's last, where it was at 305. Its path is now the one where
+`pool_init` succeeds: `EXPECT(!ok)` is assumed to fail, and each field
+check then finds the field changed, so the test's local arena stays in
+the global `g_pool`. That path needs `arena_alloc` to place 64 bytes after
+a pad of 15 in an arena of 65 bytes holding one already, which no input
+reaches, and the test's own checks would fail on it. On the path that
+runs, the failure path, `pool_init` no longer writes the pool. The change
+was expected to take the finding away; it does not.
+
+### Measured here
+
+- **The tests**, built with CMake in Debug with the host's GCC: 61 of 61 pass,
+  `pool_test`'s new checks among them. With `pool.h` as committed and the
+  new test, `pool_test` fails at four checks, `arena`, `object_size`,
+  `capacity` and `used`: the fields the call wrote; it never wrote
+  `base_mark` and `end_mark` on that path.
+- **The analyzers' steps**, as their jobs run them, from a copy of the
+  changed tree: `gcc -fanalyzer`, the same four findings and notice, as
+  pinned; `clang --analyze`, the same four findings but C2's line, 324,
+  the same notice, as pinned.
+- **The size step** (`size.py run`), as the `embedded` job runs it. With
+  `pool.h` as committed: "as pinned: 57 rows, 798 figures", CI's notice,
+  so the toolchains here, Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2,
+  `libnewlib-arm-none-eabi` 4.4.0.20231231-2, `picolibc-*` 1.8.6-2 and
+  `gcc-riscv64-unknown-elf` 13.2.0-11ubuntu1+12, the runner's packages,
+  give CI's figures. With the change, eight of `core/pool.h`'s twelve
+  figures differ: Cortex-M0+ `-Os` checks off 638 to 642, `-O2` as
+  shipped 3108 to 3096, `-O2` checks off 1066 to 1064; Cortex-M4 `-Os`
+  checks off 512 to 518, `-O2` as shipped 2800 to 2804, `-O2` checks off
+  954 to 946; RV32IMAC `-O2` as shipped 3768 to 3752, `-O2` checks off 958
+  to 950. Pinned anew, the step gives "as pinned: 57 rows, 798 figures"
+  and these totals:
+
+  ```
+  cortex-m0plus: 51 headers with code, 855 functions at -Os as shipped; -Os 44642 bytes as shipped, 28656 with checks off; -O2 75286 bytes as shipped, 41962 with checks off
+  cortex-m4: 51 headers with code, 855 functions at -Os as shipped; -Os 44536 bytes as shipped, 29034 with checks off; -O2 71202 bytes as shipped, 40538 with checks off
+  rv32imac: 51 headers with code, 855 functions at -Os as shipped; -Os 54628 bytes as shipped, 33070 with checks off; -O2 90004 bytes as shipped, 48054 with checks off
+  ```
+
+  `size.py table` on the new pins gives `docs/code-size.md`'s tables as
+  changed, row for row.
+- **MISRA**: the `misra` job's Cppcheck command on `core/pool.h` alone,
+  before and after: the same findings by file and rule, none in
+  `pool.h`.
+- **clang-tidy and Cppcheck** as the static analysis job runs them, on
+  `pool_test.c`, before and after: no finding.
+- **Not measured here**: the proofs (above) and Eva, which the Frama-C here
+  no longer reads either.
+- **The rest.** `which_workflows.py`: `1` to `9`, `11` and `13` to `17`;
+  `13`'s and `16`'s unit `frama-c-pool`, `14`'s program `pool`, and `9`'s
+  probes `pointer`, `aorai` and `smoke`, the last two of which run nothing
+  at their steps (#42). `8`'s sixteen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 9, 11 and 13 to 17 run**, and no other. | another set | H |
+| T2 | **The tests**: every job of `1` and `2` green and every CompCert job as pinned, `pool_test`'s new checks passing wherever it runs; their notices as #141's and #176's, word for word, the times aside, but for T3's. | a failure, or another notice | H: the change gives each field the value it gave before, on every path that returns true |
+| T3 | **The size step**: "as pinned: 57 rows, 798 figures", and the three targets' lines as above, word for word; the build cost's line as before, its times aside. | another figure, or a difference | H: the step run here gives CI's figures |
+| T4 | **`gcc -fanalyzer` and `clang --analyze`**: their notices and their pins' notices as #141's, word for word; Clang's C2 at line 324. | another finding, count or notice | H: their steps run here, with their packages |
+| T5 | **`msvc /analyze`**: its notice and its pins' notice as #141's, word for word. | another finding or notice | M–H: not run here; MSVC found nothing in `pool.h` or `pool_test.c` before |
+| T6 | **`4 · Proofs: core/`**, `frama-c-pool`: "proved 4067 / 4101; unproved 34", the same 34 by name, part 4 of `pool_init`'s postcondition among them; every other unit's notice as #141's. | another count or name, or the job failing | M: not measured; if part 4 is now proved, the job fails on its roll-call, and a record pins it as proved |
+| T7 | **`11 · Proofs: machine models`**, `frama-c-pool` at the nine models: as pinned, "proved 4069 / 4101" at the five ILP32 and three LP64 models and "proved 4067 / 4101" at LLP64's, part 4 unproved at each; every other unit's as #17's. | another count or name at a model, or a job failing | M: as T6, at each model |
+| T8 | **`13 · Prover agreement`**, `frama-c-pool`: its check against its pins passes. The three single-prover runs' totals and categories are not predicted. | a difference from its pins | M: as T6, for each prover alone |
+| T9 | **The pool unit elsewhere**: `9`'s `pointer-probe (frama-c-pool)`, "pointer_value proved 52 / 54; unproved 2: typed_cast_ptr_align_down_assert_rte_pointer_value typed_cast_ptr_align_up_assert_rte_pointer_value"; `14`'s `pool` program at the ten models as pinned; `16`'s `smoke frama-c-pool`, "smoke tests 774, passed 760, failed 14 (call 7, dead code 7); as pinned", the times aside; `15`'s `core` part as #9's. | another notice, or a failure | M–H: `pool_init`'s statements, calls and pointer expressions are the same; their order is not |
+| T10 | **Everything else holds**: every other job of the fifteen workflows green, and every notice as each workflow's last run printed it, word for word, the times aside, and `embedded`'s time report wholly; `8`'s checks passing. | another notice, or a failure | H: no other code changes |
+
+**Not predicted**: `13`'s single-prover totals for `frama-c-pool`; the
+times.
+
+### What follows
+
+T1 to T10 scored, and the record closes: item '45 done if the proofs hold
+as pinned. If part 4 of `pool_init`'s postcondition is proved at some
+model now, T6 to T8 miss, and a record pins it there as proved. The
+"untouched" promise as a clause of `pool_init`'s contract, which WP
+would then prove, is left for later.
