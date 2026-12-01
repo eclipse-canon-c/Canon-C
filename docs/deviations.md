@@ -52129,6 +52129,7 @@ What it shows:
 | **ID**         | VERIFY-164 |
 | **Date**       | 2026-12-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-01 — Scored: T1 to T3 MATCH. CLOSED: three of three ("Scored", below). Both `mingw` jobs configure, build and pass 61 of 61, `bitset_test` among them; every other job as before. Item '46 is done. The Status above is the record as committed. |
 | **Baseline**   | 3435ff4 (VERIFY-163's change; its close, a record, is pushed with this): `1` #143 failed at its two `mingw` jobs, at CMake's configure; `2` #179, `3` to `6` #143 and `8` #203 green. |
 | **Scope**      | `CMakeLists.txt`: the MinGW block's list back to `contract_test` and `borrow_test`, and a block after `bitset_test`'s target giving it the same switch. No code changes. |
 | **Category**   | VERIFY-163's T2 miss; to-do item '46's last step. |
@@ -52175,3 +52176,23 @@ What it shows:
 T1 to T3 scored, and the record closes: item '46 is done if they hold.
 Next on the to-do list is '44, the tests' habit of using what a failed
 expectation checked.
+
+### Scored (2026-12-01)
+
+The push of 90b367f, 1954a41 and 4b6379b started seven workflows, each
+green at its first attempt: `8` #204 in under a minute, `3` #144 in 9, `2`
+#180 in 10, `5` #144 in 17, `1` #144 in 20, `4` #144 in 54 and `6` #144
+the last, in 89. Of their 147 jobs, all ran, and all are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6 and 8 ran, and no other. |
+| T2 | **MATCH.** `mingw (Debug)` and `mingw (Release)` green: "100% tests passed out of 61" in each, `bitset_test` "Passed". |
+| T3 | **MATCH.** Every other job of the seven workflows green, and every notice as #143, #179 and #203 printed it, word for word, the times aside, and `embedded`'s time report wholly; `8`'s checks passing. |
+
+Three of three.
+
+**Closed.** MinGW's tests build and pass with `bitset_test`'s switch, and
+with `contract.h` as VERIFY-163 changed it, which MSYS2's GCC 16.2 now
+compiles under `-Werror`: item '46 of the to-do list is done. The close
+changes nothing but this record.
