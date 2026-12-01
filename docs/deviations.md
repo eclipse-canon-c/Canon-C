@@ -52119,3 +52119,59 @@ What it shows:
   `/W4 /WX`, its analysis and the CompCert jobs, the medium predictions,
   are green and as before; CompCert's AArch64 counts of functions did not
   move, as they would have if it had kept `contract_fail_` as a function.
+
+---
+
+## VERIFY-164: Pre-registration — bitset_test's MinGW Switch After Its Target
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-164 |
+| **Date**       | 2026-12-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 3435ff4 (VERIFY-163's change; its close, a record, is pushed with this): `1` #143 failed at its two `mingw` jobs, at CMake's configure; `2` #179, `3` to `6` #143 and `8` #203 green. |
+| **Scope**      | `CMakeLists.txt`: the MinGW block's list back to `contract_test` and `borrow_test`, and a block after `bitset_test`'s target giving it the same switch. No code changes. |
+| **Category**   | VERIFY-163's T2 miss; to-do item '46's last step. |
+
+### What changes
+
+- **`CMakeLists.txt`**: the block that gives MinGW's tests that `longjmp`
+  the switch `__USE_MINGW_SETJMP_NON_SEH` (VERIFY-152) names
+  `contract_test` and `borrow_test` again, the targets made before it, and
+  its comment points to the next; right after `bitset_test`'s target, a
+  block of its own gives `bitset_test` the switch under MinGW.
+
+### Measured here
+
+- **The configure, as MinGW's.** CMake given `-DMINGW=1`, the variable it
+  sets when it finds MinGW-w64, on the tree as pushed: it stops, "CMake
+  Error at CMakeLists.txt:396 (target_compile_definitions): Cannot specify
+  compile definitions for target "bitset_test" which is not built by this
+  project", CI's error at CI's line. On the tree as changed: "Configuring
+  done", and the switch on the compile commands of `contract_test.c`,
+  `borrow_test.c` and `bitset_test.c`, and no other.
+- **The tests on Linux**, GCC in Debug, where neither block is read: 61 of
+  61.
+- **Not measured here**: MinGW itself, MSYS2's GCC 16.2 and its mingw-w64
+  headers, under which `bitset_test`, whose handler leaves by `longjmp`
+  since VERIFY-163, needs the switch at `-O0` as `contract_test` did
+  (VERIFY-151, 152); and `contract.h` as VERIFY-163 changed it, which no
+  MinGW build has compiled yet.
+- **The rest.** `which_workflows.py`: `1` to `6` and `8`. `8`'s seventeen
+  checks pass, and `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6 and 8 run**, and no other. | another set | H |
+| T2 | **`mingw (Debug)` and `mingw (Release)`** green, 61 of 61 tests passing in each, `bitset_test` among them. | a failure | M–H: the configure measured as MinGW's here; the tests not run under MinGW since VERIFY-163's change, which MSYS2's GCC 16.2 has not compiled, and `bitset_test`'s `longjmp` from its handler is the case the switch was made for |
+| T3 | **Everything else holds**: every other job of the seven workflows green, and every notice as #143, #179 and #203 printed it, word for word, the times aside, and `embedded`'s time report wholly; `8`'s checks passing. | another notice, or a failure | H: nothing else they read changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 to T3 scored, and the record closes: item '46 is done if they hold.
+Next on the to-do list is '44, the tests' habit of using what a failed
+expectation checked.
