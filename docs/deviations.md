@@ -51381,6 +51381,7 @@ What it shows:
 | **ID**         | VERIFY-160 |
 | **Date**       | 2026-12-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-01 — Scored: T1 to T3 MATCH. CLOSED: three of three ("Scored", below). `clang --analyze` green under Clang 18.1.3, its four findings line for line as here and as pinned; every other job green, and every notice as before. Item '41 is done. The Status above is the record as committed. |
 | **Baseline**   | 9befefe (VERIFY-159's change; its close, a record, is pushed with this): `1` and `3` to `6` #140, `2` #175, `8` #199 and `17` #16, all green; `gcc -fanalyzer` and `msvc /analyze` as pinned. |
 | **Scope**      | `analysis.yml`: a job, `clang-analyzer` ("clang --analyze"), and the workflow's header. `tools/analyzers/`: `pins.py` knows `clang`, `pins.txt` four lines more, its README. The README's badge and note, the workflows' map, a row of `verification.md`, `status.md`'s row and date line. No code of the library or of the tests changes. |
 | **Category**   | To-do item '41, its last step: the full Clang Static Analyzer, once it is known which of its checks clang-tidy already runs. |
@@ -51551,3 +51552,34 @@ compilers' analyzers on every test, each finding argued and pinned. C2
 goes on the to-do list for a record of its own: `pool_init` made to keep
 its prose's promise, writing the pool only once its reservation is made,
 or the prose made to say what the code does.
+
+### Scored (2026-12-01)
+
+The push of 43ec2d9, 9c14878 and ed75cc0 started eight workflows, `1` to
+`6`, `8` and `17`, each green at its first attempt: `17` #17 and `8` #200
+in under a minute, `2` #176 in 8, `3` #141 in 10, `5` #141 in 17, `1`
+#141 in 19, `4` #141 in 54, `6` #141 the last, in 85. Of their 148 jobs,
+all ran, and all are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6, 8 and 17 ran, and no other. |
+| T2 | **MATCH.** `clang --analyze`: "Ubuntu clang version 18.1.3 (1ubuntu1)"; the configure with both flags; 63 files analyzed, none failing; the four findings listed as here, line for line; the notice word for word: "4 finding(s) in 63 file(s): 1 in the library's headers, 3 in the tests, 0 outside the repository; core.NonNullParamChecker 2, core.DivideZero 1, core.StackAddressEscape 1"; its pins' notice: "as pinned: 4 finding(s) in the repository, 4 file and kind pair(s)"; the job green. |
+| T3 | **MATCH.** Every other job of `1` to `6` and `8` green, and every notice as #140, #175 and #199 printed it, word for word, the times aside, and `embedded`'s report of them wholly, `gcc -fanalyzer`'s and `msvc /analyze`'s with them; `17` #17's as #16 printed it; `8`'s check of the pins: "pins: 11 pair(s), 26 finding(s); 0 problem(s)". |
+
+Three of three. Not predicted, and as it fell: the new job took 28
+seconds.
+
+**Closed.** Three compilers' analyzers run on every test, GCC's, MSVC's
+and Clang's, each of their findings in the repository argued and pinned,
+a new one failing its job: item '41 of the to-do list is done. C2,
+`pool_init`'s failure path against its prose, is the next record's: on
+2026-12-01 the author chose that the code change, to keep the prose's
+promise. The close changes nothing but this record.
+
+What it shows:
+
+- **Each analyzer reaches what the others do not.** Of Clang's four, two
+  are of the tests' kind, which GCC's and MSVC's found at other sites;
+  C2, a header's prose that its code does not keep, none of the other
+  analyzers had shown, nor clang-tidy's eight checks.
