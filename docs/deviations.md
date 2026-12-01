@@ -51877,6 +51877,7 @@ The close changes nothing but this record.
 | **ID**         | VERIFY-163 |
 | **Date**       | 2026-12-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-01 — Scored: T1 and T3 to T10 MATCH, T2 MISS. CLOSED: nine of ten ("Scored", below). The change held wherever it ran: the analyzers' three handler findings gone, the code as shipped smaller by the bytes predicted, MISRA's 58, MSVC's builds and its analysis, the CompCert jobs, and every proof, Eva program and smoke test as before. The miss is in `CMakeLists.txt`, not in `contract.h`: the MinGW block named `bitset_test` before its target is made, so CMake stopped at its configure in both `mingw` jobs, and no MinGW test ran. VERIFY-164 gives `bitset_test` its switch after its target. The Status above is the record as committed. |
 | **Baseline**   | 734a9cd (VERIFY-162's change; its close, a record, is pushed with this): `2` #178, `8` #202 and `14` #32 there; `1` and `3` to `6` #142, `7` #39, `9` #43, `11` #18, `15` #10 and `17` #18 on cae662d; `13` and `16` last ran this record's 21 units at #21 and #7 (`frama-c-pool`, cae662d), #20 and #6 (sixteen, edd005b) and #19 and #5 (`frama-c-diag`, `-slice`, `-option` and `-result`, 0227064). All green. |
 | **Scope**      | `core/primitives/contract.h`: a function, `contract_fail_`, declared not to return, through which the contract macros call the handler, and three notes of its documentation. `test/data/bitset_test.c`: its handler leaves by `longjmp`. `CMakeLists.txt`: `bitset_test` takes MinGW's `setjmp` switch. `tools/analyzers/pins.txt`: three findings gone. `tools/size/pins.txt` and `docs/code-size.md`: as measured. `tools/misra/pins.txt`, MISRA-DEV-025, `docs/misra-campaign.md` and the `misra` job's summary: a second Rule 21.8 in `contract.h`. |
 | **Category**   | To-do item '46: the author's choice of 2026-12-01, "Noreturn wrapper". |
@@ -52071,3 +52072,50 @@ in `file_test.c` are gone with this change, and four remain, GCC's in
 could read each header's own functions: measured above, with the change
 that finds nothing more; a candidate for the to-do list, for the author
 to place.
+
+### Scored (2026-12-01)
+
+The push of ccb3d51, a0af17e and 3435ff4 started fifteen workflows, `1` to
+`9`, `11` and `13` to `17`, each at its first attempt: `17` #19 and `8`
+#203 in under a minute, `9` #44 in 5, `2` #179 in 8, `3` #143 in 10, `14`
+#33 in 12, `5` #143 in 17, `1` #143 in 20, `16` #8 in 26, `15` #11 in 34,
+`4` #143 in 54, `13` #22 in 56, `7` #40 in 61, `11` #19 in 72 and `6` #143
+the last, in 78. Fourteen are green; `1` #143 failed, at its two `mingw`
+jobs. Of the 449 jobs, 435 are green, those two red, and twelve skipped:
+the twelve probes of `9` that #43 skipped too.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 9, 11 and 13 to 17 ran, and no other. |
+| T2 | **MISS.** `mingw (Debug)` and `mingw (Release)` failed at CMake's configure: "CMake Error at CMakeLists.txt:396 (target_compile_definitions): Cannot specify compile definitions for target "bitset_test" which is not built by this project". The block that gives MinGW's tests their `setjmp` switch, to which this record added `bitset_test`, comes before `bitset_test`'s target is made, so no test was built or run under MinGW. Every other job of `1` and `2` green, every pinned target as pinned, and every notice as #142 and #178 printed it, word for word, the times aside, but `embedded`'s figures, T3's. |
+| T3 | **MATCH.** "as pinned: 57 rows, 798 figures", and the three targets' lines and the build cost's word for word as predicted, Cortex-M4's: "-Os 41398 bytes as shipped, 29034 with checks off; -O2 55028 bytes as shipped, 40542 with checks off"; the times aside. |
+| T4 | **MATCH.** `gcc -fanalyzer`: "as pinned: 2 finding(s) in the repository, 2 file and kind pair(s)" and "2 finding(s) in 63 file(s): 0 in the library's headers, 2 in the tests, 0 outside the repository; null-dereference 1, out-of-bounds 1"; `clang --analyze`: "as pinned: 3 finding(s) in the repository, 3 file and kind pair(s)" and "3 finding(s) in 63 file(s): 0 in the library's headers, 3 in the tests, 0 outside the repository; core.NonNullParamChecker 2, core.StackAddressEscape 1". |
+| T5 | **MATCH.** `msvc /analyze`: its notice and its pins' notice as #142's, word for word, "as pinned: 18 finding(s) in the repository, 4 file and kind pair(s)". |
+| T6 | **MATCH.** MSVC's builds, `build` and `lifetime-debug` with `cl`, Debug and Release, green. |
+| T7 | **MATCH.** "real 58; canary 3; total 61" and "as pinned: 58 real finding(s) in 32 file and rule pair(s)". |
+| T8 | **MATCH.** Every CompCert job green and as pinned, its notices as #142's, word for word: at AArch64, "1 of 385 functions store through a stack pointer not 16-aligned" at Linux and "19 of 382" at macOS, as before. |
+| T9 | **MATCH.** `4` to `7`, `11`, `14`, `15` and `16`, and `9`'s three probes: every notice as each unit's, program's or probe's last run printed it, word for word, the times aside; `13`: each of its 21 units "Against its pins: 0 difference(s)". |
+| T10 | **MATCH**, counting the two `mingw` jobs under T2: every other job green, and every notice as each workflow's last run printed it, word for word, the times aside, and `embedded`'s time report wholly; but those that follow from what the push changed, as the record measured: `13`'s and `16`'s "Which units the push can affect", 21 units, and `13`'s total of them. `8`'s checks pass. |
+
+Nine of ten. Not predicted, and as it fell: `13`'s single-prover runs,
+whose slow goals and categories moved by a goal or two at five units, as
+their timeouts fell, each unit's check against its pins passing.
+
+**Closed.** Every contract calls the handler through `contract_fail_`,
+which does not return and stops a handler that returns: wherever the CI
+built the tests but under MinGW, every test passes, and the analyzers,
+the size and MISRA are as predicted. Item '46 is done once VERIFY-164, the
+next record, has built and run MinGW's tests. The close changes nothing
+but this record.
+
+What it shows:
+
+- **A block for a platform not built here is not measured by a build
+  here.** `if(MINGW)` runs only under MinGW-w64, and no configuration built
+  here was MinGW's. CMake given `-DMINGW=1` here, on the tree as pushed,
+  stops with CI's error at the same line: a record that changes such a
+  block now configures it so before it predicts.
+- **The change to `contract.h` held wherever it ran.** MSVC's builds at
+  `/W4 /WX`, its analysis and the CompCert jobs, the medium predictions,
+  are green and as before; CompCert's AArch64 counts of functions did not
+  move, as they would have if it had kept `contract_fail_` as a function.
