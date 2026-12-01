@@ -52196,3 +52196,94 @@ Three of three.
 with `contract.h` as VERIFY-163 changed it, which MSYS2's GCC 16.2 now
 compiles under `-Werror`: item '46 of the to-do list is done. The close
 changes nothing but this record.
+
+---
+
+## VERIFY-165: Pre-registration — A Test Stops at a Failed Expectation That the Next Lines Build On
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-165 |
+| **Date**       | 2026-12-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 4b6379b (VERIFY-164's change; its close, a record, is pushed with this): `1` to `6` #144 and `8` #204, all green. |
+| **Scope**      | `test/data/convenience/dynstring_test.c`, `test/data/stringbuf_test.c` and `test/util/parse_test.c`: an expectation whose failure ends the test, `EXPECT_OR_RETURN`, at seven sites. `tools/analyzers/pins.txt`: the four findings of the tests' kind taken out. No library code changes. |
+| **Category**   | To-do item '44, the tests' habit (VERIFY-159), in the order the author chose on 2026-12-01: after '46. |
+
+### What was decided
+
+- **The helper**: `EXPECT_OR_RETURN`, beside each file's own `EXPECT`
+  (every test file defines its own), which counts and prints a failure as
+  `EXPECT` does, and then returns from the test. In a function that
+  returns a value it does not compile, which keeps it to the tests.
+- **Where**: wherever an analyzer's path runs from a failed expectation
+  into a use of what it checked, until none does. The four pinned: G8 and
+  C3 in `dynstring_test.c`'s `test_with_capacity` and `test_append`, C4 in
+  `stringbuf_test.c`'s `test_views`, M18 in `parse_test.c`'s
+  `skip_ws_empty`. `test_from` in `dynstring_test.c`, the same shape
+  between the two, with them. Then GCC's analyzer, its budget no longer
+  spent on those paths (VERIFY-159), found two more in the file, both
+  converted: `test_append_char_grows` read index 43 of a string whose
+  length it had just found wrong, and `test_append_from_self` passed
+  `dynstring_str(&s) + 2` with no check that `dynstring_from` had
+  allocated, so that GCC reports the read in `dynstring.h`, in
+  `dynstring_append_n`, of `"" + 2`. It now checks the length, 7, first.
+- **Not the whole habit.** The tests hold many more expectations of the
+  same shape (VERIFY-159 counted 80 that a pointer is not NULL and 106 that
+  an option holds a value); no analyzer reports a path through the rest,
+  those on options ending at the handler since VERIFY-163. They stay as
+  they are; the helper is there for them.
+
+### What changes
+
+- **The three test files**: the macro, and the seven sites, as above;
+  `test_append_from_self` gains one expectation, of the length before
+  the `+ 2`.
+- **`tools/analyzers/pins.txt`**: GCC's `null-dereference` in
+  `dynstring_test.c` (G8, VERIFY-159), MSVC's `C6011` in `parse_test.c`
+  (M18, VERIFY-159), and Clang's two `core.NonNullParamChecker`, in
+  `dynstring_test.c` and `stringbuf_test.c` (C3 and C4, VERIFY-160), taken
+  out; the header says why. What remains: GCC's G7, MSVC's fifteen stack
+  frames and two in `dynvec_test.c`, and Clang's C2.
+
+### Measured here
+
+- **The analyzers**, CI's steps as their jobs run them, from a copy of the
+  changed tree: `gcc -fanalyzer`, "1 finding(s) in 63 file(s): 0 in the
+  library's headers, 1 in the tests, 0 outside the repository;
+  out-of-bounds 1", G7, `contract_test.c`'s; `clang --analyze`, "1
+  finding(s) in 63 file(s): 0 in the library's headers, 1 in the tests, 0
+  outside the repository; core.StackAddressEscape 1", C2, `pool_test.c`'s.
+  Against the pins as changed, "as pinned: 1 finding(s) in the repository,
+  1 file and kind pair(s)" each. With the first five sites alone, GCC's
+  were three, the two above and G7: `dynstring_test.c:614` and
+  `dynstring.h:707`, out-of-bounds each, read of `""` past its end.
+- **The tests**, GCC in Debug and Clang in Release: 61 of 61.
+- **clang-tidy and Cppcheck**, as `3`'s `static-analysis` job runs them on
+  the tests: no error, and Cppcheck 65 of 65 files with no finding.
+- **Not measured here**: MSVC's `/analyze`. Its M18 is the read of `*r`
+  after `EXPECT(r == s)` failed; MSVC analyzes each function alone, and
+  on that path the function now returns, while on the other `r` is `s`, a
+  string literal.
+- **The rest.** `which_workflows.py`: `1` to `6` and `8`. The coverage
+  job's MC/DC leaves the tests out. `8`'s seventeen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6 and 8 run**, and no other. | another set | H |
+| T2 | **The tests**: every job of `1` and `2` green, and every notice as #144 and #180 printed it, word for word, the times aside, and `embedded`'s time report wholly. | a failure, or another notice | H: a test whose expectations hold runs as before |
+| T3 | **`gcc -fanalyzer` and `clang --analyze`**: their notices and their pins' notices as above, word for word. | another finding, count or notice | H: their steps run here |
+| T4 | **`msvc /analyze`**: "as pinned: 17 finding(s) in the repository, 3 file and kind pair(s)" and "17 finding(s): 0 in the library's headers, 17 in the tests, 0 outside the repository; C6262 15, C6011 2; build exit 0". | another finding, count or notice | M–H: not run here; M18's path now returns before the read |
+| T5 | **Everything else holds**: every other job of the seven workflows green, and every notice as #144 and #204 printed it, word for word, the times aside; `8`'s checks passing. | another notice, or a failure | H: no library code changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 to T5 scored, and the record closes: item '44 done if they hold, no
+analyzer finding a test's use of what a failed expectation checked. Next
+on the to-do list is '14, the workflows that run on changes to files they
+do not read.
