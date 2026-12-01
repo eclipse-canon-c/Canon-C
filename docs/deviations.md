@@ -51788,6 +51788,7 @@ What it shows:
 | **ID**         | VERIFY-162 |
 | **Date**       | 2026-12-01 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-01 — Scored: T1 to T3 MATCH. CLOSED: three of three ("Scored", below). `14 · Eva` green at its ten models, 27 of 27 programs as pinned at each; `2` and `8` as their last runs. Item '45 is done. The Status above is the record as committed. |
 | **Baseline**   | cae662d (VERIFY-161's change; its close, a record, is pushed with this): `14` #31 failed at its ten models, the pool program alone not as pinned; `2` #177 and `8` #201 green. |
 | **Scope**      | `tools/eva/pins/`, the ten models' pins: in the pool program's block, its four library calls' lines in `core/pool.h`, each two later; a comment in each file's header saying so. No code changes. |
 | **Category**   | VERIFY-161's T9 miss; to-do item '45's last step. |
@@ -51841,3 +51842,22 @@ What it shows:
 
 T1 to T3 scored, and the record closes: item '45 is done. Next on the
 to-do list is '46, the contract handler's noreturn wrapper.
+
+### Scored (2026-12-01)
+
+The push of 44ee587, a92eba9 and 734a9cd started three workflows, each
+green at its first attempt: `8` #202 in under a minute, `14` #32 in 9 and
+`2` #178 in 10. Of their 66 jobs, all ran, and all are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 2, 8 and 14 ran, and no other. |
+| T2 | **MATCH.** Every job of `14` green; at each of the ten models "pins: 27 of 27 programs as pinned at" the model, the pool program's notice as #31 printed it but its last words, now "as pinned"; every other notice as #31 printed it, word for word, the times aside, but `eva total`'s ten lines, each ending "27 as pinned". |
+| T3 | **MATCH.** Every job of `2` green and its notices as #177 printed them, word for word, the times aside, and `embedded`'s time report wholly; `8`'s checks passing. |
+
+Three of three. Not predicted, and as it fell: `eva total`'s upload gave
+the same ten warnings as #31's, word for word.
+
+**Closed.** Eva's pins name the pool program's four library calls where
+they now are, and `14` is green again: item '45 of the to-do list is done.
+The close changes nothing but this record.
