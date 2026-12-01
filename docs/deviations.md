@@ -52324,3 +52324,51 @@ What it shows:
   needs, and what VERIFY-166 adds.
 - **The other six sites held**, and with them GCC's and Clang's last
   findings of the kind.
+
+---
+
+## VERIFY-166: Pre-registration — skip_ws_empty Checks Its Pointer Before It Reads
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-166 |
+| **Date**       | 2026-12-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 8d771d9 (VERIFY-165's change; its close, a record, is pushed with this): `3` #145 failed at `msvc /analyze`, M18 not pinned; `1` and `4` to `6` #145, `2` #181 and `8` #205 green. |
+| **Scope**      | `test/util/parse_test.c`: `skip_ws_empty` ends at a NULL `r` before it compares and reads it. No library code changes. |
+| **Category**   | VERIFY-165's T4 miss; to-do item '44's last step. |
+
+### What changes
+
+- **`test/util/parse_test.c`**: in `skip_ws_empty`,
+  `EXPECT_OR_RETURN(r == s)` becomes `EXPECT_OR_RETURN(r != NULL)`, then
+  `EXPECT(r == s)`, before `EXPECT(*r == '\0')`, as before.
+  `tools/analyzers/pins.txt` stays as VERIFY-165 left it, M18 out.
+
+### Measured here
+
+- **The test**, GCC in Debug and Clang in Release: `parse_test` passes.
+- **GCC's and Clang's analyzers** on `parse_test.c`, as their jobs run
+  them: no finding, as before.
+- **Not measured here**: MSVC's `/analyze`, whose M18 this is. After
+  `EXPECT_OR_RETURN(r != NULL)`, the side that goes on has `r` checked
+  against NULL, which is what MSVC's analysis tracks; the comparison with
+  `s` follows the check.
+- **The rest.** `which_workflows.py`: `1` to `6` and `8`. `8`'s seventeen
+  checks pass, and `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6 and 8 run**, and no other. | another set | H |
+| T2 | **`msvc /analyze`**: "as pinned: 17 finding(s) in the repository, 3 file and kind pair(s)" and "17 finding(s): 0 in the library's headers, 17 in the tests, 0 outside the repository; C6262 15, C6011 2; build exit 0". | another finding, count or notice | M–H: not run here; VERIFY-165's miss shows that MSVC lets the comparison bring NULL in, and here a NULL check comes first |
+| T3 | **Everything else holds**: every other job of the seven workflows green, and every notice as #145, #181 and #205 printed it, word for word, the times aside, and `embedded`'s time report wholly; `8`'s checks passing. | another notice, or a failure | H: one test's check, which holds |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 to T3 scored, and the record closes: item '44 done if they hold. If
+MSVC still reports the read, M18 is pinned again, with what this record
+measured. Next on the to-do list is '14.
