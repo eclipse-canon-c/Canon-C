@@ -9026,10 +9026,12 @@ the caller knows.
 
 | ID | Date | Scope | Category |
 |----|------|-------|----------|
-| MISRA-DEV-025 | 2026-11-11 | 1 site: `core/primitives/contract.h:266`, `contract_default_handler` | Required rule; design deviation (VERIFY-068) |
+| MISRA-DEV-025 | 2026-11-11 | 2 sites: `core/primitives/contract.h:266`, `contract_default_handler`; and, since VERIFY-163, `contract.h:414`, `contract_fail_` | Required rule; design deviation (VERIFY-068, VERIFY-163) |
 
 **Description**: the default contract handler prints the contract that
-failed to `stderr`, and calls `abort`.
+failed to `stderr`, and calls `abort`. Since VERIFY-163, every contract
+calls the handler through `contract_fail_`, which calls `abort` if the
+handler returns.
 
 **Rationale**: a contract handler must not return: the callers' code, and
 the proofs, rely on it. In a hosted program, `abort` is C's abnormal end.
@@ -9037,7 +9039,11 @@ The handler is a default only: `contract_set_handler` replaces it, and a
 program bound by MISRA installs its own, which brings the system to its
 safe state (for AUTOSAR, part d of the project's item 2 plans one that
 reports to the Development Error Tracer). Under Frama-C, the body is a loop
-that does not end.
+that does not end. `contract_fail_`'s `abort` is reached only after a
+handler that returns, which the contract forbids: a program whose handler
+does not return never reaches it, and one whose handler returns is stopped
+there, rather than run on into the code its contract guards. It is not
+defined under Frama-C.
 
 **Mitigation**: none in the code; pinned, as MISRA-DEV-019.
 

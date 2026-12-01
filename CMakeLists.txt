@@ -379,9 +379,10 @@ canon_c_test(
     FUZZABLE
 )
 
-# Under MinGW-w64, the two tests that longjmp, contract_test and (under
-# CANON_LIFETIME_DEBUG) borrow_test, take mingw-w64's own switch
-# __USE_MINGW_SETJMP_NON_SEH (VERIFY-152). mingw-w64's headers since its
+# Under MinGW-w64, the tests that longjmp, contract_test, bitset_test
+# (since VERIFY-163) and (under CANON_LIFETIME_DEBUG) borrow_test, take
+# mingw-w64's own switch __USE_MINGW_SETJMP_NON_SEH (VERIFY-152).
+# mingw-w64's headers since its
 # commit 9138400f (r757, in MSYS2 from 2026-11-30) make setjmp give the
 # CRT the stack pointer as the frame longjmp unwinds to, where they gave
 # __builtin_frame_address(0). Where GCC keeps a frame pointer, as at -O0,
@@ -391,7 +392,7 @@ canon_c_test(
 # without unwinding, which is all C's longjmp asks. To be removed once
 # mingw-w64 is fixed.
 if(MINGW)
-    foreach(t IN ITEMS contract_test borrow_test)
+    foreach(t IN ITEMS contract_test bitset_test borrow_test)
         target_compile_definitions(${t} PRIVATE __USE_MINGW_SETJMP_NON_SEH)
     endforeach()
 endif()

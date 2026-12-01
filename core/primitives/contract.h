@@ -92,10 +92,10 @@
  *   #include "core/primitives/contract.h"
  *
  * CANON_NO_GNU_EXTENSIONS (define to disable compiler-specific extensions)
- *   Disables __builtin_unreachable(), __assume(0), and #pragma message.
- *   Use when targeting strictly conforming C99 or compilers that do not
- *   support these extensions. The unreachable() macro degrades gracefully
- *   to a safe no-op hint (the panic call still fires in debug builds).
+ *   Disables __builtin_unreachable(), __assume(0), #pragma message and the
+ *   noreturn attribute or declspec (C11's _Noreturn stays). For strictly
+ *   conforming C99, or compilers without these extensions: unreachable()
+ *   degrades to a no-op hint (the panic call still fires in debug builds).
  *
  * Enforcement matrix:
  * ────────────────────────────────────────────────────────────────────────────
@@ -138,7 +138,7 @@
  * Portability:
  * ────────────────────────────────────────────────────────────────────────────
  * - Requires C99 or later (__FILE__, __LINE__, __func__ are C99 guaranteed)
- * - Uses standard abort() for termination
+ * - Uses standard abort() to stop, also after a handler that returns
  * - Compiler-specific hints (__builtin_unreachable, __assume) are used where
  *   available and guarded by CANON_NO_GNU_EXTENSIONS for strict builds
  * - NDEBUG macro follows standard convention (same as assert.h)
@@ -205,7 +205,7 @@
 /**
  * @brief Contract violation handler function type
  *
- * Called when a contract is violated. Must not return.
+ * Called on a contract's violation. Must not return; if it does, abort() runs.
  *
  * @param file Source file where violation occurred
  * @param line Line number of violation
@@ -368,13 +368,68 @@ static inline void contract_set_handler(contract_handler_fn handler) {
 #endif
 
 /**
+ * @brief Internal macro: how each compiler is told that a function does not
+ *        return
+ *
+ * GCC and Clang take the attribute, MSVC the declspec, and another compiler
+ * at C11 or later the keyword; under CANON_NO_GNU_EXTENSIONS only the
+ * keyword, and at C99 nothing (VERIFY-163). The conditions are those of
+ * CANON_UNREACHABLE_HINT and static_require, and no others.
+ */
+#if !defined(CANON_NO_GNU_EXTENSIONS) && defined(__GNUC__)
+    #define CANON_CONTRACT_NORETURN_ __attribute__((noreturn))
+#elif !defined(CANON_NO_GNU_EXTENSIONS) && defined(_MSC_VER)
+    #define CANON_CONTRACT_NORETURN_ __declspec(noreturn)
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+    #define CANON_CONTRACT_NORETURN_ _Noreturn
+#else
+    #define CANON_CONTRACT_NORETURN_
+#endif
+
+#ifndef __FRAMAC__
+/**
+ * @brief A contract's violation: the handler, then abort() if it returns
+ *
+ * Every contract macro calls the handler through this function. A handler
+ * must not return; one that does is stopped here by abort(), rather than
+ * left to run on into the code its contract guards. Declared not to
+ * return, so that the compilers, and their analyzers, end each failed
+ * contract's path at the call (VERIFY-163).
+ *
+ * Under Frama-C (__FRAMAC__) the macros call the handler directly, as
+ * before this function: the proofs build without the checks
+ * (CANON_NO_REQUIRE), and Eva reads the handler's value and the default
+ * handler's `ensures \false`.
+ *
+ * @note Never returns
+ */
+static inline CANON_CONTRACT_NORETURN_ void contract_fail_(
+    const char* file,
+    int         line,
+    const char* func,
+    const char* expr,
+    const char* msg
+) {
+    canon_contract_handler(file, line, func, expr, msg);
+    abort();
+}
+#endif
+
+/**
  * @brief Internal macro: invoke the current contract handler
  *
- * Reads canon_contract_handler directly — the same variable in all
- * translation units through standard extern linkage.
+ * Calls the handler in canon_contract_handler — the same variable in all
+ * translation units through standard extern linkage — through
+ * contract_fail_(), which stops the program if the handler returns; under
+ * Frama-C, the handler directly, as before VERIFY-163.
  */
-#define CANON_INVOKE_HANDLER_(expr_str, msg) \
-    canon_contract_handler(__FILE__, __LINE__, __func__, expr_str, msg)
+#ifdef __FRAMAC__
+    #define CANON_INVOKE_HANDLER_(expr_str, msg) \
+        canon_contract_handler(__FILE__, __LINE__, __func__, expr_str, msg)
+#else
+    #define CANON_INVOKE_HANDLER_(expr_str, msg) \
+        contract_fail_(__FILE__, __LINE__, __func__, expr_str, msg)
+#endif
 
 /* ============================================================================
  * Core Contract Macros

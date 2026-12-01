@@ -63,6 +63,7 @@
 
 #include "data/bitset.h"
 
+#include <setjmp.h>
 #include <string.h>
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -544,12 +545,22 @@ static void test_bitset_cbytes_accessor(void)
  * is still exposed, and that is stated in VERIFY-020 F1 rather than papered
  * over by a green test. */
 #ifndef CANON_NO_REQUIRE
-static int g_f1_fired = 0;
+/* The handler leaves by longjmp: one that returns is stopped by abort()
+ * since VERIFY-163, as contract.h says a handler must not return. */
+static jmp_buf g_f1_jmp;
+static volatile int g_f1_fired = 0;
 static void f1_handler(const char* file, int line, const char* func,
                        const char* expr, const char* msg) {
     (void)file; (void)line; (void)func; (void)expr; (void)msg;
     g_f1_fired = 1;
+    longjmp(g_f1_jmp, 1);
 }
+
+static u64    g_f1_words[BITSET_WORD_COUNT(64)];
+static Bitset g_f1_bs;
+/* Read at run time, so that no compiler folds the failing guard and finds
+ * the rest of bitset_init unreachable after the call that does not return. */
+static volatile usize g_f1_zero = 0;
 #endif
 
 static void test_f1_capacity_overflow_guard(void)
@@ -557,19 +568,19 @@ static void test_f1_capacity_overflow_guard(void)
 #ifdef CANON_NO_REQUIRE
     /* Guard compiles out; nothing to assert. Documented above. */
 #else
-    u64 words[BITSET_WORD_COUNT(64)];
-    Bitset bs;
-    usize n = 0;
-
     contract_set_handler(f1_handler);
     g_f1_fired = 0;
-    bitset_init(&bs, words, n - 1u);      /* underflows to USIZE_MAX */
+    if (setjmp(g_f1_jmp) == 0) {
+        bitset_init(&g_f1_bs, g_f1_words, g_f1_zero - 1u);   /* underflows to USIZE_MAX */
+    }
     EXPECT(g_f1_fired == 1);
 
     /* The bound itself: USIZE_MAX - 63 is the first REJECTED capacity, and
      * the guard must not fire on ordinary sizes. */
     g_f1_fired = 0;
-    bitset_init(&bs, words, 64);
+    if (setjmp(g_f1_jmp) == 0) {
+        bitset_init(&g_f1_bs, g_f1_words, 64);
+    }
     EXPECT(g_f1_fired == 0);
 
     contract_set_handler(NULL);

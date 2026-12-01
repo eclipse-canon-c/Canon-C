@@ -1,12 +1,13 @@
 # The compilers' analyzers' findings in the repository, by analyzer, file
 # and kind (VERIFY-159; Clang's since VERIFY-160): how many, and the record
 # in docs/deviations.md that argues them. A count changes only with a
-# record that says why.
+# record that says why: since VERIFY-163, whose contracts call the handler
+# through a function that does not return, GCC's two in file_test.c and
+# Clang's one in intern.h are gone.
 #
 # analyzer  file                                    kind                      count  record
 gcc         test/core/primitives/contract_test.c    out-of-bounds                 1  VERIFY-159
 gcc         test/data/convenience/dynstring_test.c  null-dereference              1  VERIFY-159
-gcc         test/util/file_test.c                   null-argument                 2  VERIFY-159
 msvc        test/data/convenience/dynvec_test.c     C6011                         2  VERIFY-159
 msvc        test/util/file_test.c                   C6262                         1  VERIFY-159
 msvc        test/util/intern_test.c                 C6262                        14  VERIFY-159
@@ -14,4 +15,3 @@ msvc        test/util/parse_test.c                  C6011                       
 clang       test/core/pool_test.c                   core.StackAddressEscape       1  VERIFY-161
 clang       test/data/convenience/dynstring_test.c  core.NonNullParamChecker      1  VERIFY-160
 clang       test/data/stringbuf_test.c              core.NonNullParamChecker      1  VERIFY-160
-clang       util/str/intern.h                       core.DivideZero               1  VERIFY-160
