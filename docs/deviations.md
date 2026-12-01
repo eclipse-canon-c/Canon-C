@@ -51778,3 +51778,66 @@ What it shows:
 - **The writes' order is worth three goals to Qed.** With the pool written
   after the reservation, WP's simplifier proves three goals that needed a
   prover before; what is proved, and what is not, is the same.
+
+---
+
+## VERIFY-162: Pre-registration — Eva's Pins Follow core/pool.h's Lines
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-162 |
+| **Date**       | 2026-12-01 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | cae662d (VERIFY-161's change; its close, a record, is pushed with this): `14` #31 failed at its ten models, the pool program alone not as pinned; `2` #177 and `8` #201 green. |
+| **Scope**      | `tools/eva/pins/`, the ten models' pins: in the pool program's block, its four library calls' lines in `core/pool.h`, each two later; a comment in each file's header saying so. No code changes. |
+| **Category**   | VERIFY-161's T9 miss; to-do item '45's last step. |
+
+### What changes
+
+- **The ten files of `tools/eva/pins/`**: in the pool program's block,
+  `core/pool.h:452`, `:488`, `:532` and `:816` become `:454`, `:490`,
+  `:534` and `:818`; the rest of the block as it was. At the end of each
+  file's header, three lines of comment: the block is this record's, the
+  four calls each two lines later, where VERIFY-161 put a comment above
+  them in `pool_init`, as `14` #31 gave them at the ten models.
+
+### Measured here
+
+- **The new lines are CI's.** `14` #31's log gives, at each of the ten
+  models, the pool program's difference from its pins, one hunk: these
+  four lines, 452, 488, 532 and 816 to 454, 490, 534 and 818, and no
+  other, the same at each model ("pins: 26 of 27 programs as pinned at
+  x86_64; not: pool", and so at the others). Each file as changed differs
+  from the one committed in those four lines and its comment, and in
+  nothing else.
+- **The calls are the same.** Lines 454, 490, 534 and 818 of `core/pool.h`
+  hold the statements that 452, 488, 532 and 816 held before VERIFY-161:
+  `p = pool_alloc(pool);` in `pool_alloc_zero` and in `pool_try_alloc`,
+  `p = pool_alloc_zero(pool);` in `pool_try_alloc_zero`, and
+  `pool_reset(pool);` in `pool_reset_secure`. The change put two lines
+  into `pool_init` (seven in, five out), above all four.
+- **No other pin names a line of `core/pool.h`.** `git grep -E
+  'pool\.h:[0-9]+'`, the records aside, lists these forty lines and no
+  other.
+- **Not measured here**: Eva, which the Frama-C here (25.0) no longer
+  reads.
+- **The rest.** `which_workflows.py`: `2`, `8` and `14`; `14`'s programs
+  including a changed file: none, and `14` runs every program at every
+  model whatever the push changes. `2` runs because its filter skips only
+  documentation (to-do item '14). `8`'s sixteen checks pass, and
+  `record_coverage.py --strict --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **2, 8 and 14 run**, and no other. | another set | H |
+| T2 | **`14 · Eva`**: every job green; at each of the ten models "pins: 27 of 27 programs as pinned at" the model, and the pool program's notice as #31 printed it but its last words, now "as pinned"; every other notice as #31 printed it, word for word, the times aside, but `eva total`'s ten lines, each ending "27 as pinned". | a failure, or another notice | H: the four lines are those #31 printed at each model, and Eva does not read its pins |
+| T3 | **Everything else holds**: every job of `2` green and its notices as #177 printed them, word for word, the times aside, and `embedded`'s time report wholly; `8`'s checks passing. | another notice, or a failure | H: nothing they read changes |
+
+**Not predicted**: the times; the warnings of `eva total`'s upload.
+
+### What follows
+
+T1 to T3 scored, and the record closes: item '45 is done. Next on the
+to-do list is '46, the contract handler's noreturn wrapper.
