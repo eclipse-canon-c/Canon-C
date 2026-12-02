@@ -52416,6 +52416,7 @@ What it shows:
 | **ID**         | VERIFY-167 |
 | **Date**       | 2026-12-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-02 — Scored: T1 to T3 MATCH. CLOSED: three of three ("Scored", below). GitHub read the six lists, each of 1 to 6 starting for its own file, and all 148 jobs ran green with every notice as before; `frama-c-arena-32` read `proofs-core.yml` alone and found the same 33 names. What the lists leave out shows at the first push that tells them from the old filters, VERIFY-168's. The Status above is the record as committed. |
 | **Baseline**   | 217192b (VERIFY-166's change; its close, a record, is pushed with this): `1` and `3` to `6` #146, `2` #182 and `8` #206, all green; `17` #19 (3435ff4), green. |
 | **Scope**      | The `on:` blocks of workflows 1 to 6 (`ci.yml`, `platforms.yml`, `analysis.yml`, `proofs-core.yml`, `proofs-semantics.yml`, `proofs-data.yml`): each `paths-ignore` becomes `paths`, the files its jobs read, for push and for pull_request, and each can be started by hand. `frama-c-arena-32`'s advisory coupling check reads `proofs-core.yml` alone. The workflow map; the README's and `docs/verification.md`'s "every push". No library code, test or job changes. |
 | **Category**   | To-do item '14, with the opposite gap the author placed in it on 2026-12-02. |
@@ -52568,3 +52569,31 @@ a new file cannot leave it out, as `compcert-ppc` and `compcert-armeb`
 did. Its push changes `records.yml`, a script of `tools/` and this file,
 which the new lists say start `8` alone, and the old `1` to `6` as well:
 the first push to tell them apart.
+
+### Scored (2026-12-02)
+
+The push of 5e38247, 73b999c and 2b6b6f7 started eight workflows, each
+green at its first attempt: `17` #20 and `8` #207 in under a minute, `3`
+#147 and `2` #183 in 9, `5` #147 in 18, `1` #147 in 21, `4` #147 in 54
+and `6` #147 the last, in 84. Of their 148 jobs, all ran, and all are
+green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6, 8 and 17 ran, and no other. |
+| T2 | **MATCH.** The eight workflows' 148 jobs green, and every notice as #146, #182, #206 and #19 printed it, word for word, the times aside, and `embedded`'s time report wholly: 148 jobs of 148 alike; `8`'s checks passing. |
+| T3 | **MATCH.** `frama-c-arena-32`'s log: "coupling check: this job's baseline matches the 64-bit job's CHECKS array (33 names).", as #146 printed it, its file now `WF=.github/workflows/proofs-core.yml`. |
+
+Three of three.
+
+**Closed.** Workflows 1 to 6 start on lists of the files their jobs
+read; GitHub read each, and each started for its own file, as the
+record said both its lists and the old filters would. Every job ran as
+before. The close changes nothing but this record.
+
+What it shows:
+
+- **The lists are in force, not yet seen at work.** This push changed
+  each workflow's own file. The first push to tell the lists from the old
+  filters is VERIFY-168's, which changes `records.yml`, a script of
+  `tools/` and this file: by the lists, `8` alone runs.
