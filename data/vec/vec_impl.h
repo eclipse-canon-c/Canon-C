@@ -151,10 +151,10 @@
      * the local-variable address, making cross-TU collisions vanishingly
      * unlikely.
      *
-     * No thread-safety guarantee: if a single TU's vec constructors are
-     * called concurrently from multiple threads, the counter may race and
-     * collide. Callers needing concurrent construction must externally
-     * synchronize — the same constraint applies to every Canon-C container.
+     * Thread safety: the counter is core/primitives/lifetime.h's, atomic
+     * where CANON_LIFETIME_ATOMIC_IDS is 1. Its plain fallback (0) can
+     * collide under concurrent constructors; callers on that fallback
+     * synchronize construction themselves (docs/thread-safety.md, section 3).
      *
      * REGION_ID_STATIC (0) is reserved; the counter starts at 1 and the
      * id derivation never produces 0 (the address term is always non-zero

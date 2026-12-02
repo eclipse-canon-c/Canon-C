@@ -149,9 +149,9 @@ construction) that the current design explicitly excludes.
 > `canon_lifetime_next_id_` in `core/primitives/lifetime.h`. Its increment
 > is atomic at three of its four ladder levels (C11, GCC and Clang, MSVC);
 > the fourth, a plain increment, is not race-free (`docs/thread-safety.md`
-> §3). The container headers' comments that still say the counter "may
-> race and collide" describe that fourth level only; they are owed a
-> correction with each file's next change.
+> §3). The container headers' comments that said the counter "may race
+> and collide" described that fourth level only; VERIFY-172 corrected
+> them (2026-12-02).
 
 The same shape applies to any future substrate extension whose
 semantics differ from what's in the OWN-001 §3 contract table:

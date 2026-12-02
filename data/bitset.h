@@ -413,9 +413,9 @@ typedef struct {
      * produce different ids, so borrows captured before close cannot
      * silently re-validate against the post-init Bitset.
      *
-     * No thread-safety guarantee: if a single TU's bitset_init or
-     * bitset_close are invoked concurrently, the counter may race and
-     * collide. Same constraint as every other Canon-C container.
+     * Thread safety: the counter is lifetime.h's, atomic where
+     * CANON_LIFETIME_ATOMIC_IDS is 1. Its plain fallback (0) can collide
+     * under concurrent init or close (docs/thread-safety.md, section 3).
      *
      * REGION_ID_STATIC (0) is reserved; the counter starts at 1 and the
      * id derivation never produces 0 defensively.

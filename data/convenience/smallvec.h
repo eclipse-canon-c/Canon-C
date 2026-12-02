@@ -230,11 +230,11 @@
      * most once per instance so this issue rarely manifested in practice,
      * but the contract is now ironclad regardless.
      *
-     * No thread-safety guarantee: if a single TU's constructors or
-     * restamps are invoked concurrently, the counter may race and
-     * collide. Callers needing concurrent construction must externally
-     * synchronize — the same constraint applies to every Canon-C
-     * container.
+     * Thread safety: the counter is core/primitives/lifetime.h's, atomic
+     * where CANON_LIFETIME_ATOMIC_IDS is 1. Its plain fallback (0) can
+     * collide under concurrent constructors or restamps; callers on that
+     * fallback synchronize construction themselves
+     * (docs/thread-safety.md, section 3).
      *
      * REGION_ID_STATIC (0) is reserved; the counter starts at 1 and the
      * id derivation never produces 0 defensively.

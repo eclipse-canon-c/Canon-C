@@ -5282,16 +5282,20 @@ unaided; VERIFY-029/030 say so and Table 5 carries the footnote.
 | **Status**             | Verified (with documented residuals)            |
 | **Baseline commit**    | b785d52 (Canon-C CI #1322, first run at the final code state) → name-identical 50045d2 (#1324) → enforced by the commit carrying VERIFY-035 |
 | **Functions**          | 29 contracted and proved in place (`stringbuf_printf` is a name alias) |
-| **Proof obligations**  | 4767 / 4848 discharged automatically (98.33%)   |
-| **Unproved**           | 81 — all inherited (arena.h's 79 + borrow.h's 2 memcmp-danglingness), **0 own**; VERIFY-035; **0 Failed, 0 Invalid, 0 Stepout** |
+| **Proof obligations**  | 4809 / 4846 discharged automatically (99.24%) since VERIFY-059; 4767 / 4848 (98.33%) at VERIFY-035 |
+| **Unproved**           | 37 — all inherited (arena.h's 33 + borrow.h's 4), **0 own**, since VERIFY-039's G13 (the notes below); 81 at VERIFY-035 (arena.h's 79 + borrow.h's 2 memcmp-danglingness); **0 Failed, 0 Invalid, 0 Stepout** |
 | **Prover setup**       | Alt-Ergo 2.6.3 + Z3 4.15.2 + CVC5 1.2.1        |
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast` |
-| **CI enforcement**     | Yes — pinned `4767 / 4848` + zero Failed/Invalid/Stepout + exact count 81 + by-name roll-call (set equality) |
+| **CI enforcement**     | Yes — pinned `4809 / 4846` + zero Failed/Invalid/Stepout + exact count 37 + by-name roll-call (set equality); `4767 / 4848` and 81 at VERIFY-035 |
 | **Trusted axiom**      | `vsnprintf` (`__FRAMAC__`-only): `term`, ISO C's guarantee only, true on glibc and musl; `sep`, the `restrict` pair for the format's first byte. The project's third. |
 | **MC/DC coverage**     | 98.55% (136/138 condition outcomes, 2 justified — see MCDC-016) |
 | **CI artifact**        | `wp-proof-stringbuf`                            |
-| **Job runtime**        | ~70 min                                          |
+| **Job runtime**        | ~35 min (35m 23s at `6 · Proofs: data/` #147, 2026-12-02); ~70 min at VERIFY-035 |
+
+> **Note (2026-12-02, VERIFY-172).** Until today this table gave
+> VERIFY-035's pins, and the notes below each step since; it now gives the
+> job's, and the notes stay as the history.
 
 > **Note (2026-10-20, VERIFY-039).** Since a79b69d the job pins 4795 / 4832
 > with 37 unproved, all inherited (first run CI #1369, held at CI #1373):

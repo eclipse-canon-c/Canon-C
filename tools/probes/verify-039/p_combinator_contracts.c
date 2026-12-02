@@ -16,9 +16,9 @@
 /* VERIFY-039 G11 -- docs/deviations.md: the combinators' contracts claim,
  * for every callback, what only some callbacks give. G11's decision
  * recommends contracts that claim only what holds for every callback their
- * preconditions admit. WP 29 has not run on that shape and WP 25 cannot
- * stand in for it, so this probe carries the shape, for
- * the g11-probe job (now in .github/workflows/probes.yml) to run before any surface is repaired.
+ * preconditions admit. WP 29 had not run on that shape, and WP 25 cannot
+ * stand in for it, so this probe carried the shape; the g11-probe job (now
+ * in .github/workflows/probes.yml) has run it since 665e786 (2026-10-16).
  *
  * The real shipped macro bodies, at three instantiations: option<int> as
  * vmacros/vdrivers/option_verify.h instantiates it, result<int, VErr> as

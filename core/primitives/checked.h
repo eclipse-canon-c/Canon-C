@@ -95,7 +95,7 @@
  *   (C99 modulo truncates toward zero; use explicit modulo policy if needed)
  * - Very tight loops where the failure case is impossible (profile first)
  *
- * @note Alignment helpers (align_up, align_down, is_aligned, is_ptr_aligned)
+ * @note Alignment helpers (align_up, align_down, is_aligned, ptr_is_aligned)
  *       have been removed from this file. They live in core/primitives/ptr.h,
  *       which provides guarded versions with require_msg precondition checks.
  *       Include ptr.h if you need alignment utilities.

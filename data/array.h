@@ -103,18 +103,18 @@
  *   size calculations
  * - No platform-specific code
  *
- * CANON_PANIC:
+ * Panics (no CANON_PANIC):
  * ----------------------------------------------------------------------------
- * This header includes semantics/option/option.h, which defines CANON_PANIC
- * if it has not already been defined. CANON_PANIC is invoked by option unwrap()
- * and expect() on None. If you need a custom panic handler (e.g. for embedded
- * or certified builds), define CANON_PANIC before including this header:
+ * This header includes semantics/option/option.h, whose unwrap() and expect()
+ * on None are contract violations, reported through the one handler in
+ * core/primitives/contract.h. For a custom panic handler (e.g. for embedded
+ * or certified builds), install one at program start:
  *
- *   #define CANON_PANIC(msg) do { log_fatal(msg); system_reset(); } while(0)
- *   #include "data/array.h"
+ *   contract_set_handler(my_handler);   // its signature: see contract.h
+ *   // Defining CANON_PANIC does nothing: option.h dropped it on 2026-04-12.
  *
- * The default behaviour is assert(0) in debug builds and abort() in release.
- * See semantics/option/option.h for full documentation.
+ * The default handler prints a diagnostic to stderr and calls abort(). See
+ * semantics/option/option.h, "Panic behaviour", for full documentation.
  *
  * Thread-safety:
  * ----------------------------------------------------------------------------
