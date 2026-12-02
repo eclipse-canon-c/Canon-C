@@ -37,11 +37,13 @@ sys.path.insert puts first there, the files spec_from_file_location
 loads, and a shell script's "$(dirname "$0")/..."; every repository file
 a named C file includes, for a proof unit of tools/agreement/agreement.py
 with its job's flags (unit_deps), for any other with the library's
-folders and its own; and CMakeLists.txt where a step runs cmake. LATER
-names the workflows it leaves out for now (9 · Probes, VERIFY-170). It
-cannot see a file a script opens by a name it builds, a module imported
-inside a function, nor what a build includes beyond the named files': a
-list names those from reading the code.
+folders and its own; and CMakeLists.txt where a step runs cmake. A job
+that a `changes` job starts by FILTERS, as 9 · Probes's closed experiments
+are, has in its entry there what its steps name and their scripts import,
+but not what those include (VERIFY-170). It cannot see a file a script
+opens by a name it builds, a module imported inside a function, nor what a
+build includes beyond the named files': a list names those from reading
+the code.
 """
 import fnmatch
 import glob
@@ -84,11 +86,6 @@ def matches(path, patterns):
 # The include folders of a named C file that is no proof unit, besides its
 # own: the library's (VERIFY-169).
 INCLUDE = ('core/primitives', 'core', 'semantics', 'data', '.')
-# The workflows `check` leaves out for now, and why (VERIFY-169).
-LATER = {
-    '.github/workflows/probes.yml': 'VERIFY-170: its probes read more than its changes '
-                                    "job's filters name, and an edit to it runs every probe",
-}
 # A step's path written from the workspace's root, read as the path itself.
 WORKSPACE = ('${{ github.workspace }}/', '${GITHUB_WORKSPACE}/', '$GITHUB_WORKSPACE/')
 WORD = re.compile(r'[A-Za-z0-9_.{},*/-]+')
@@ -261,7 +258,8 @@ def c_includes(path, tree):
 
 
 def workflow_reads(d, wf, tree, units, agreement, deps):
-    """{file: the jobs that read it} for a workflow, and {job: its files}."""
+    """{file: the jobs that read it} for a workflow, and {job: the files its
+    steps name and their scripts import, before any include}."""
     read, per_job, builds = {wf: {'the workflow itself'}}, {}, False
     for job, body in (d.get('jobs') or {}).items():
         named = set()
@@ -278,6 +276,7 @@ def workflow_reads(d, wf, tree, units, agreement, deps):
             for t in texts:
                 named |= tree.named(t) | tree.imports(t, None)
         named = tree.follow(named)
+        per_job[job] = set(named)
         for p in sorted(named):
             if p in units:
                 for unit in units[p]:
@@ -288,12 +287,28 @@ def workflow_reads(d, wf, tree, units, agreement, deps):
                 if p not in deps:
                     deps[p] = c_includes(p, tree)
                 named |= deps[p]
-        per_job[job] = named
         for p in named:
             read.setdefault(p, set()).add(job)
     if builds:
         read.setdefault('CMakeLists.txt', set()).add('its cmake steps')
     return read, per_job
+
+
+def gate_filters(d):
+    """{job: (KEY, its FILTERS entry)} for the jobs a `changes` job starts by
+    FILTERS[KEY], as 9 · Probes does (VERIFY-170)."""
+    filters = None
+    for st in ((d.get('jobs') or {}).get('changes') or {}).get('steps') or []:
+        if 'FILTERS' in (st.get('env') or {}):
+            filters = json.loads(st['env']['FILTERS'])
+    if filters is None:
+        return {}
+    out = {}
+    for job, body in d['jobs'].items():
+        m = re.search(r'needs\.changes\.outputs\.([A-Za-z0-9_]+)', str(body.get('if') or ''))
+        if m:
+            out[job] = (m.group(1), filters.get(m.group(1), []))
+    return out
 
 
 def check():
@@ -309,7 +324,7 @@ def check():
             d = yaml.safe_load(f)
         on = d.get('on', d.get(True))
         paths = ((on or {}).get('push') or {}).get('paths') if isinstance(on, dict) else None
-        if not paths or wf in LATER:
+        if not paths:
             continue
         count += 1
         if 'pull_request' in on and ((on['pull_request'] or {}).get('paths') != paths):
@@ -320,12 +335,14 @@ def check():
             if not matches(p, paths):
                 problems.append(f'{wf}: {p} is not in its paths, read by '
                                 + ', '.join(sorted(read[p])))
+        for job, (key, pats) in sorted(gate_filters(d).items()):
+            for p in sorted(per_job.get(job, set()) | {wf}):
+                if not any(fnmatch.fnmatch(p, q) for q in pats):
+                    problems.append(f'{wf}: {p} is not in FILTERS["{key}"], named by {job}')
     print(f'workflow lists: {count} workflows, {total} files their jobs read '
           f'against their paths: {len(problems)} problem(s)')
     for p in problems:
         print('  ' + p)
-    for wf, why in LATER.items():
-        print(f'  left out for now: {wf}, {why}')
     return 1 if problems else 0
 
 

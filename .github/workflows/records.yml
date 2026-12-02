@@ -176,8 +176,8 @@ jobs:
         # reads, as far as its steps say, that its workflow's paths leave
         # out, and on a pull_request list that is not push's: a job that
         # comes to read a new file cannot leave it out, as compcert-ppc and
-        # compcert-armeb did (VERIFY-119, VERIFY-121). 9 · Probes waits for
-        # VERIFY-170.
+        # compcert-armeb did (VERIFY-119, VERIFY-121). A probe of 9 · Probes
+        # is held, in its FILTERS entry, to what its steps name (VERIFY-170).
         run: python3 tools/which_workflows.py check
 
   # -------------------------------------------------------------------------

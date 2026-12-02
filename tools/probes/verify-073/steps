@@ -1,4 +1,6 @@
-# The steps of diagpush_probe.py that run; the others post that they did not.
-# VERIFY-073 run 1c: wp, agree and eva measure diag_push.patch, the change
-# run 2 makes. variants and caller measured run 1b's variants.
-wp agree eva
+# The steps of diagpush_probe.py that run, any number a line; a step the
+# file does not name posts that it did not run. VERIFY-073: variants and
+# caller at runs 1 and 1b; wp, agree and eva since, its change applied.
+# Closed (VERIFY-170): none. semantics/diag.h has changed since
+# (VERIFY-087 run 2, VERIFY-091, VERIFY-140), and diag_push.patch neither
+# applies to it nor is found applied, so the steps that use it would fail.
