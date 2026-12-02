@@ -53415,3 +53415,161 @@ What it shows:
 - **Still open from '24**: issue #11's path (a), next; hashmap's 22
   MC/DC outcomes; VERIFY-039's paper and the rest of its audit; the
   str_view primitives, for the `util/` layer.
+
+---
+
+## VERIFY-173: Pre-registration — Issue #11: The One Error Set Grows, `ERR_EMPTY` and `file.h`'s `errno`
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-173 |
+| **Date**       | 2026-12-03 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | b3f474b (VERIFY-172's change; its close, a record, is pushed with this). The last runs of the fourteen workflows this push starts, each at b3f474b and green: `1` #148, `2` #184, `3` #149, `4`, `5` and `6` #148, `7` #42, `8` #212, `9` #47, `13` #24, `14` #35, `15` #13, `16` #10, `17` #22. |
+| **Scope**      | `semantics/error.h`: `ERR_EMPTY` (104), `error_message`'s case for it, the guide. The pops of an empty container return it: `vec`'s `pop` and `remove`, `deque`'s `pop_front` and `pop_back`, `stack`'s `pop`, `queue`'s `dequeue`, code, contracts and the two drivers. `util/file.h` reads `errno` after a failed `fopen` or `rename`. Their tests; Eva's `error.c`. Twelve proof pins, the size and metrics pins. `docs/design-decisions.md` (API-002), `RELEASES.md`, the verification documents; a comment of `tools/renesas/pins.txt`. |
+| **Category**   | To-do item '24: issue #11, path (a), as VERIFY-172 left it. |
+
+### What was found
+
+VERIFY-172 found issue #11 open as filed: `error.h`'s guide recommended a
+domain enum per subsystem, which no module defines, every `Result` the
+library returns being at `Error`; a pop from an empty container returned
+`ERR_INVALID_STATE`; and `util/file.h` returned `ERR_IO_FAILED` for every
+failure to open or move a file, where `ERR_NOT_FOUND` and `ERR_PERMISSION`
+exist.
+
+### What was decided
+
+- **By the author, 2026-12-02: path (a)**, the one shared set grows. A
+  recurring case with no precise code gets one, in the gap of its range;
+  no module defines an enum of its own; the guide says so
+  (`docs/design-decisions.md`, API-002).
+- **By the author, 2026-12-02: the pops change, and the change is
+  noted.** `ERR_EMPTY` (104, the resources' range): a container holds no
+  element to take or read. `RELEASES.md` lists what a caller of v1.3.0
+  sees otherwise, under "Since v1.3.0"; v1.3.0 is not changed.
+- **By the author, 2026-12-02: `errno` where defined.** C99 names none of
+  `ENOENT`, `EACCES` and `EPERM`, so `file.h` reads each where it is
+  defined: `ENOENT` is `ERR_NOT_FOUND`, the other two `ERR_PERMISSION`,
+  anything else, or a C library that sets none, `ERR_IO_FAILED`, as
+  before. Windows' `MoveFileExA` reports through `GetLastError`, and its
+  failure stays `ERR_IO_FAILED`.
+- **The tests follow the C library, not a platform list.** `file_test`
+  writes into a directory that does not exist, and expects what `file.h`
+  makes of the `errno` the C library's own `fopen` gives for that path:
+  `ERR_NOT_FOUND` where it gives `ENOENT`, as a hosted one does;
+  `ERR_IO_FAILED` where it gives none, as GDB's RX simulator, whose `open`
+  carries no `errno`, likely does. The tests pass at every platform, and
+  `file_test`'s pins stay as they are. A `file.h` that read no `errno`
+  fails them wherever the C library gives `ENOENT`.
+
+### What changes
+
+- **`semantics/error.h`**: `ERR_EMPTY` after `ERR_NOT_FOUND`, and its
+  message, "Container is empty"; the design note and the extension guide
+  (one set, a code in its range's gap, no enum of a module's own); the gap
+  examples, 105-199.
+- **The pops** (`data/vec/vec_impl.h`, `data/deque/deque_impl.h`,
+  `data/stack.h`, `data/queue.h`): `ERR_EMPTY` where they returned
+  `ERR_INVALID_STATE`, in their code, their ACSL and their `@post`;
+  `vec_verify.h` and `deque_verify.h` transcribe them. One line for one,
+  so that no line moves.
+- **`util/file.h`**: `<errno.h>`; `file_error_from_errno_`; `errno` set to
+  0 before `fopen` in `file_write_all` and before `rename` in
+  `file_write_all_atomic`, and read after a failure; the documentation.
+- **Tests**: `error_test` checks `ERR_EMPTY` (its message, apart from
+  `ERR_UNKNOWN`'s; `is_ok`, `in_range`, 104, unique) and probes the gap at
+  105; the four containers' tests expect `ERR_EMPTY`; `file_test`'s two
+  missing-directory tests. **`tools/eva/programs/error.c`** lists
+  `ERR_EMPTY`.
+- **Pins**: twelve proof pins +2 (T2); `tools/size/pins.txt` and
+  `tools/metrics/pins.txt` at this tree's measures (T7).
+- **Documents**: API-002 in `docs/design-decisions.md`, and its row in
+  `docs/misra-campaign.md`; `RELEASES.md`'s "Since v1.3.0";
+  `docs/verification.md`'s card (77152 / 76470 / 682) and the nine units'
+  sections and rows; `docs/traceability.md`'s proof table (74000 / 73318 /
+  682); `docs/code-size.md`'s tables; in `tools/renesas/pins.txt`'s comment,
+  `file_test`'s three failing lines, each one later for the `<errno.h>`
+  its tests include (113, 170, 187).
+
+### Measured here
+
+- **The tests**: 61 of 61 pass with GCC and with Clang, `-Werror`;
+  `file_test` 40 checks, 38 before. With `file.h`'s `ENOENT` never matched,
+  its two new checks fail.
+- **Size** (`tools/size/size.py`, the toolchains of CI's job): at the base,
+  the job's notices word for word; at this tree, 56 differences, now the
+  pins. Tokens: each header that includes `error.h` 8 more, `file.h` 106,
+  421376 in all. Bytes: `error.h` 8 to 24 more; `file.h` 66 to 226 more and
+  a 24th function; at RV32IMAC, `vec.h` and `deque.h` 4 more and
+  `stack.h` and `queue.h` 2, whose empty containers load 104, which the
+  compressed `c.li` that loaded 5 cannot. 857 functions at `-Os`.
+- **Metrics** (Frama-C 25's, which matched the pins at the base):
+  `error_message` 23, `file_error_from_errno_` 4; 859 functions, the band
+  2 to 5 521, 9052 statements.
+- **MISRA** (Cppcheck 2.13.0, as CI): 58 real findings in 32 file and rule
+  pairs, as pinned.
+- **The static-analysis job's Linux steps**: clang-tidy's and Cppcheck's
+  output as at the base; CERT, 0 in the library's code.
+- **`gcc -fanalyzer` and `clang --analyze`**, as their jobs run them: the
+  same findings at both trees, as pinned.
+- **Coverage**, as the job runs it: the base gives #149's 2066 / 2232; this
+  tree 2071 / 2238. `util/file.h` 18/42 to 23/48: `file_error_from_errno_`'s
+  three decisions, six outcomes, three covered (`ENOENT` true, `EACCES` and
+  `EPERM` false), and two outcomes the missing-directory tests cover first,
+  `file_write_all`'s failed `fopen` and `file_write_all_atomic`'s failed
+  temporary file.
+- **Eva** (Frama-C 25, x86_64), the nine programs that include `error.h`:
+  each one's line the same at both trees; eight as pinned, and
+  `priority_queue` not finishing under Frama-C 25 at either.
+- **WP cannot run here** (Frama-C 25's package has no WP). Its count is
+  read from CI: `frama-c-error`'s 65 are Terminating 4, Unreachable 4, Qed
+  35 and Alt-Ergo 22 (13 #24), and `error_message` has 22 returns. Under
+  `-wp-split` a function's postcondition is split by the paths to its
+  return (VERIFY-034), and so is its frame: hashmap's
+  `typed_cast_hashmap_remove_assigns_normal_part022`, and error_code's
+  record `typed_error_code_assigns`, a frame goal of a function that
+  writes nothing (13 #24). The three other functions, of one or three
+  paths each, cannot hold 35 goals: Qed's 35 are `error_message`'s 22
+  frame parts and 13 others, Alt-Ergo's 22 its postcondition's parts. So a
+  23rd return adds two goals, a part of each.
+- **16**: `frama-c-error`'s 25 smoke tests are all dead code, `error_message`'s
+  22 returns and one of each other function (16 #10).
+- **`which_workflows.py`**: fourteen workflows, `1` to `9` and `13` to `17`;
+  `10`, `11` and `12` skip. `13` and `16` on all 27 units: `data/queue.h`
+  is a header no unit includes. In `9`, the pointer, Aorai and smoke
+  probes.
+- **`8`'s steps**: the eighteen pass; `record_coverage.py --strict
+  --complete`.
+
+### Predictions
+
+The baselines are each workflow's last run, in the Baseline above; a
+notice is compared word for word, the times aside.
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **The fourteen run**, `1` to `9` and `13` to `17`, and no other; in `9`, `changes` and the pointer, Aorai and smoke probes' 57 jobs, the others skipped; `13` and `16` on all 27 units. | another set | H |
+| T2 | **`frama-c-error`** green: "wp_error_output.txt: proved 67 / 67; unproved 0; failed/invalid/stepout 0", its log's summary Qed 36 and Alt-Ergo 23, Terminating and Unreachable 4 each, "59 goals scheduled". | another line | M: the two goals are read from CI's counts, not measured |
+| T3 | **The other eleven pins, +2 each**, every unproved count and name as at #148 and #42: `frama-c-diag` 3073 / 3073, `frama-c-vec` 5505 / 5598, `frama-c-deque` 1655 / 1667, `frama-c-priority-queue` 4682 / 4720, `frama-c-vec-range` 5185 / 5230, `frama-c-vec-fmt` 5261 / 5308, `frama-c-stack` 5744 / 5813, `frama-c-hashmap` 4740 / 4786; -CC's `vec`, `deque` and `vec_struct` green. | another line, a name | M: as T2, each unit proving `error_message` with `-wp-split` |
+| T4 | **`4`, and the rest of `5`, `6` and `7`**: every job green, every notice as at #148 and #42. | a failure, another notice | H: their units do not include `error.h` |
+| T5 | **`13`**: its first job "27 unit(s)" and no "pinned names" line; its 110 jobs green; in each of the nine units' 27 runs, WP's report 2 goals more than at #24, and at least 24 of them proving 2 more; at least 50 of the other 54 proving as many as at #24; no run off those by more than three. | a failure, another count | M: T2's, and VERIFY-171's T4 for the rest |
+| T6 | **`16`**: its first job "27 unit(s)"; each unit's job green, its failed smoke tests its pins; the nine one smoke test more, passed: `frama-c-error` 26, `-diag` 120, `-vec` 1022, `-deque` 305, `-priority-queue` 852, `-vec-range` 892, `-vec-fmt` 1001, `-stack` 1090, `-hashmap` 694; the other 18 as at #10; the slowest failure's prover aside. | a failure, another count | M–H: a dead-code smoke test per return |
+| T7 | **The measures**: `2`'s `embedded` "as pinned: 57 rows, 798 figures", 421376 tokens (the most 25332, `hashmap_range.h`), and at `-Os` and `-O2`, as shipped and with checks off: rv32imac 857 functions, 49410 / 33164 and 68266 / 48288; cortex-m4 41484 / 29120 and 55174 / 40676; cortex-m0plus 41814 / 28726 and 57460 / 42128. `metrics`: "as pinned, 859 functions", the bands 220, 521, 106, 11 and 1, 9052 statements, `error_message` first at 23. | another figure | H: measured here, the base giving CI's |
+| T8 | **`1` and `2`**: every job green; each test passes where it passed and fails where it failed, `file_test` at Cortex-M with newlib (1) and at RX (3); every other notice as at #148 and #184; `embedded`'s time report aside. | a failure, another notice | H: the new checks' expectation follows the C library's `errno` |
+| T9 | **`3`**: every job green; MISRA "as pinned: 58 real finding(s) in 32 file and rule pair(s)"; the three analyzers as pinned and the static-analysis job as at #149; the coverage job "MC/DC 2071 / 2238", the cover TUs as before. | a failure, another notice | H: measured here, but MSVC's |
+| T10 | **CompCert**: every leg green and as pinned; the AArch64 preludes one function more, `file_test`'s `missing_dir_error`: "1 of 386" at `aarch64-linux` and its native leg, "19 of 383" at `aarch64-macos`, the rest of each line as at #149. | another line | M: ccomp inlines a function declared `inline` or called once, and this one is called twice; not run here |
+| T11 | **`14`**: every job green, every notice as at #35. | a failure, another notice | M–H: Eva measured here; MdR's totals not |
+| T12 | **`9`, `15` and `17`**: green, every notice as at #47, #13 and #22. | a failure, another notice | H: `error_message` has no pointer value and no write |
+| T13 | **`8`**: its two jobs green, its checks passing, no notice. | a failure, a notice | H: run here on this tree |
+
+**Not predicted**: the times; `13`'s notices word for word; MSVC's
+`/analyze`, not run here, beyond its job's "as pinned".
+
+### What follows
+
+T1 to T13 scored, and the record closes. If T2 misses, the twelve jobs
+fail on their proved-goal lines alone, and the close moves the pins to the
+lines measured, as VERIFY-034 did. '24 keeps hashmap's 22 MC/DC outcomes,
+an MCDC record; VERIFY-039's paper and the rest of its audit; the
+str_view primitives, for the `util/` layer.
