@@ -52334,6 +52334,7 @@ What it shows:
 | **ID**         | VERIFY-166 |
 | **Date**       | 2026-12-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-02 — Scored: T1 to T3 MATCH. CLOSED: three of three ("Scored", below). With `r` checked against NULL before `skip_ws_empty` compares and reads it, MSVC's `/analyze` no longer reports M18: its job prints the seventeen findings pinned, and passes. Every other job as before. Item '44 is done. The Status above is the record as committed. |
 | **Baseline**   | 8d771d9 (VERIFY-165's change; its close, a record, is pushed with this): `3` #145 failed at `msvc /analyze`, M18 not pinned; `1` and `4` to `6` #145, `2` #181 and `8` #205 green. |
 | **Scope**      | `test/util/parse_test.c`: `skip_ws_empty` ends at a NULL `r` before it compares and reads it. No library code changes. |
 | **Category**   | VERIFY-165's T4 miss; to-do item '44's last step. |
@@ -52372,3 +52373,36 @@ What it shows:
 T1 to T3 scored, and the record closes: item '44 done if they hold. If
 MSVC still reports the read, M18 is pinned again, with what this record
 measured. Next on the to-do list is '14.
+
+### Scored (2026-12-02)
+
+The push of 464031e, eb3ccd6 and 217192b started seven workflows, each
+green at its first attempt: `8` #206 in under a minute, `2` #182 in 8, `3`
+#146 in 10, `5` #146 in 16, `1` #146 in 19, `4` #146 in 54 and `6` #146
+the last, in 83. Of their 147 jobs, all ran, and all are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 6 and 8 ran, and no other. |
+| T2 | **MATCH.** `msvc /analyze`: "as pinned: 17 finding(s) in the repository, 3 file and kind pair(s)" and "17 finding(s): 0 in the library's headers, 17 in the tests, 0 outside the repository; C6262 15, C6011 2; build exit 0", word for word. |
+| T3 | **MATCH.** Every other job of the seven workflows green, and every notice as #145, #181 and #205 printed it, word for word, the times aside, and `embedded`'s time report wholly; `8`'s checks passing. |
+
+Three of three.
+
+**Closed.** `skip_ws_empty` ends at a NULL `r` before it compares and
+reads it, and MSVC's analyzer no longer reports the read; nothing else
+moved. Item '44 of the to-do list is done: no analyzer of the three
+reports a test's use of what a failed expectation checked. The close
+changes nothing but this record.
+
+What it shows:
+
+- **A test's guard names what the next line needs.** VERIFY-165's
+  `EXPECT_OR_RETURN(r == s)` implied that `r` was not NULL only through
+  `s`; MSVC did not follow that, and `EXPECT_OR_RETURN(r != NULL)` says it
+  outright.
+- **What the analyzers still report** is argued and pinned, and none of
+  it is of the tests' kind: GCC's G7 (VERIFY-159), Clang's C2 (VERIFY-160,
+  read again in VERIFY-161), and MSVC's fifteen large stack frames and
+  its two NULL reads in `dynvec.h`'s `extend`, which it places at the
+  lines of `dynvec_test.c` that expand the macro (VERIFY-159).
