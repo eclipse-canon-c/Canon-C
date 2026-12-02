@@ -13,7 +13,8 @@ name: "8 · Records"
 # against the tests (VERIFY-099), the Cortex-R pins against the tests
 # (VERIFY-113), the Renesas pins against the tests (VERIFY-101), the
 # headers' names against the C library's, POSIX's and common platforms'
-# (VERIFY-143) and the workflow-size guard.
+# (VERIFY-143), the lists of workflows 1 to 6 against what their jobs
+# read (VERIFY-168) and the workflow-size guard.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -21,7 +22,7 @@ on:
     paths:
       - 'docs/deviations.md'
       - '.github/workflows/**'
-      - 'vmacros/vdrivers/cc_pins/*.txt'
+      - 'vmacros/vdrivers/**'
       - 'tools/record_coverage.py'
       - 'tools/machdeps/pins/*.txt'
       - 'tools/machdeps/check_pins.py'
@@ -39,6 +40,16 @@ on:
       - 'tools/cortexr/**'
       - 'tools/renesas/**'
       - 'tools/header_names.py'
+      - 'tools/which_workflows.py'
+      # The scripts of tools/ that workflows 1 to 6 run, whose imports
+      # which_workflows.py check follows (VERIFY-168); those above too.
+      - 'tools/armeb/**'
+      - 'tools/cert/**'
+      - 'tools/dspic/**'
+      - 'tools/avr_tier_check.sh'
+      - 'tools/embedded_compile_check.sh'
+      - 'tools/finite_math_check.py'
+      - 'tools/tier_check.sh'
       - 'core/**'
       - 'semantics/**'
       - 'data/**'
@@ -162,6 +173,14 @@ jobs:
         # an entry of that list that no longer clashes: the list only
         # shrinks. It runs on any change to the library's folders.
         run: python3 tools/header_names.py
+      - name: "The workflows' lists name what their jobs read (VERIFY-168)"
+        # Workflows 1 to 6 start on the files their jobs read, and on no
+        # other (VERIFY-167). tools/which_workflows.py check fails on a file
+        # a job reads, as far as its steps say, that its workflow's paths
+        # leave out, and on a pull_request list that is not push's: a job
+        # that comes to read a new file cannot leave it out, as
+        # compcert-ppc and compcert-armeb did (VERIFY-119, VERIFY-121).
+        run: python3 tools/which_workflows.py check
 
   # -------------------------------------------------------------------------
   # Workflow size guard (VERIFY-047). GitHub runs no workflow file of 500 KB
