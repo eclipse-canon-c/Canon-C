@@ -52768,6 +52768,7 @@ What it shows:
 | **ID**         | VERIFY-169 |
 | **Date**       | 2026-12-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-02 — Scored: T1 to T3 MATCH. CLOSED: three of three ("Scored", below). `3`, `7`, `8` and `17` ran, each for its own file; the check held sixteen workflows' lists, 400 files, and left `9 · Probes` to VERIFY-170; all 38 jobs green, every notice as before. The Status above is the record as committed. |
 | **Baseline**   | 04791d0 (VERIFY-168's change; its close, a record, is pushed with this): `8` #208, green; `3` #147 (2b6b6f7), `7` #40 (3435ff4) and `17` #20 (2b6b6f7), green. |
 | **Scope**      | `tools/which_workflows.py check`: every workflow with push paths but `9 · Probes`, held for VERIFY-170; matrix values put in; imports followed at a module's top level only; every named C file's includes. The lists of `3`, `7`, `8` and `17`. The workflow map. No library code, test or job step changes. |
 | **Category**   | To-do item '14, its third step: the other workflows' lists. |
@@ -52882,3 +52883,28 @@ T1 to T3 scored, and the record closes. VERIFY-170 is 9's: its list and
 its filters, each probe's inputs measured since its last run, every probe
 run, and `probes.yml` out of `LATER`. Then '14 is done but `13`'s
 `affected`, which is the author's to place.
+
+### Scored (2026-12-02)
+
+The push of 4e9a3d6, ef77ff3 and a22aef3 started four workflows, each
+green at its first attempt: `8` #209 and `17` #21 in under a minute, `3`
+#148 in 9 and `7` #41 the last, in 59. Of their 38 jobs, all ran, and all
+are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 3, 7, 8 and 17 ran, and no other. |
+| T2 | **MATCH.** "workflow lists: 16 workflows, 400 files their jobs read against their paths: 0 problem(s)" and "left out for now: .github/workflows/probes.yml, VERIFY-170: its probes read more than its changes job's filters name, and an edit to it runs every probe", word for word, and its step passed. |
+| T3 | **MATCH.** The four workflows' 38 jobs green, and every notice as #147, #40, #208 and #20 printed it, word for word, the times aside: 38 jobs of 38 alike; `8`'s other seventeen checks passing. |
+
+Three of three.
+
+**Closed.** Every workflow with a list but `9` is held to what its jobs
+read, and the four lists the check found short name what those jobs read.
+The close changes nothing but this record.
+
+What it shows:
+
+- **The check finds what reading by hand missed.** VERIFY-167's own list
+  for `3` left out a driver its coverage job includes; the check's
+  reading of every named C file's includes found it.
