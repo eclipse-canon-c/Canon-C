@@ -52918,6 +52918,7 @@ What it shows:
 | **ID**         | VERIFY-170 |
 | **Date**       | 2026-12-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-02 — Scored: T1 to T6 MATCH. CLOSED: six of six ("Scored", below). `8` and `9` ran, and in `9` all 79 jobs; the check held seventeen workflows' lists, 564 files, and left none out; every probe green with its notices as at its last run, and `diagpush`'s five "not run" as predicted. The Status above is the record as committed. |
 | **Baseline**   | a22aef3 (VERIFY-169's change; its close, a record, is pushed with this): `8` #209, green. `9`'s probes at their last runs: #44 (3435ff4, 2026-12-01) `aorai`, `smoke`, `pointer`; #41 (0227064, 2026-11-28) `g4`, `g13`, `char`, `evaerror`, `order`; #36 (e9f39de, 2026-11-17) `g11`, `g19`, `count`, `round3`, `diagpush`, `vecrange`; each green. |
 | **Scope**      | `tools/which_workflows.py check` holds `9 · Probes` too, each probe's FILTERS entry to what its steps name. `probes.yml`: `tools/machdeps/check.c` in its list and `char`'s entry, `core/primitives/*` in `char`'s, `g4`'s and `g11`'s. `tools/probes/verify-073/steps`: the diag_push probe closed. The records step's and the workflow map's words. No library code, test or job step changes. |
 | **Category**   | To-do item '14, its last step: 9's lists. |
@@ -53015,3 +53016,40 @@ workflow starts on the files its jobs read, as far as `8` can tell, and
 `8` holds each to them. Left, for the author to place: `13`'s
 `agreement.py affected`, which maps the pins' files to no unit
 (VERIFY-169).
+
+### Scored (2026-12-02)
+
+The push of 81071b4, fd30cb4 and add7e7a started two workflows, each
+green at its first attempt: `8` #210 in under a minute and `9` #45 in 39,
+`g11-probe` the last of its jobs. Of their 81 jobs, all ran, and all are
+green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 8 and 9 ran, and no other; in 9, all 79 jobs, the `changes` job and every probe's. |
+| T2 | **MATCH.** "workflow lists: 17 workflows, 564 files their jobs read against their paths: 0 problem(s)", one line, word for word, and its step passed. |
+| T3 | **MATCH.** The 44 jobs of the probes that run no prover, `aorai`'s 4, `smoke`'s 27, `order`'s 9, `order-probe-report`, `vecrange`, `evaerror` and `count`, green, and every notice as #44, #41 and #36 printed it, word for word, the times aside. `vecrange` posts none; its output is as at #36. |
+| T4 | **MATCH.** The 33 jobs of the probes that run provers, `g4`, `g11`, `g13`, `g19`, `round3`, `char`'s two models and `pointer`'s 26 units, green, and every notice as at their last runs, word for word, the times aside. `g4` and `char` post none: `g4`'s output is as at #41, 4 / 7 proved; `char`'s models prove 3539 / 3570 and 3537 / 3570, as at #41, and leave the same goals unproved. |
+| T5 | **MATCH.** `diagpush-probe` green, with five notices: "variants: not run; tools/probes/verify-073/steps names no step", and so for caller, wp, agree and eva. |
+| T6 | **MATCH.** 8's two jobs green, its other seventeen checks passing, no notice, as #209. |
+
+Six of six.
+
+**Closed.** `9 · Probes` is held too: each probe starts on what its steps
+name and their scripts import. `8` holds all seventeen workflows' lists to
+what their jobs read, and with that, to-do item '14 is done. The close
+changes nothing but this record.
+
+What it shows:
+
+- **The probes are as they were.** Every probe ran, six of them for the
+  first time since 2026-11-17, and each gave what its last run gave, as
+  its inputs, measured unchanged, said it would. Below the notices, the
+  provers moved within the same results: which of Alt-Ergo, CVC5 and Z3
+  proved each of `char`'s goals, and one of the 33 goals its aarch64
+  model leaves, `typed_cast_mem_align_to_normal_ensures_part3`, printed
+  as a Timeout where #41 printed Unknown. No probe counts either.
+- **Left, for the author to place**: `13 · Prover agreement` holds each
+  unit's result to the names its proof job pins, but a change to those
+  pins alone starts no unit: `agreement.py affected` maps the proof
+  workflows to none (VERIFY-169).
