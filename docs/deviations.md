@@ -53053,3 +53053,152 @@ What it shows:
   unit's result to the names its proof job pins, but a change to those
   pins alone starts no unit: `agreement.py affected` maps the proof
   workflows to none (VERIFY-169).
+
+---
+
+## VERIFY-171: Pre-registration — 13 · Prover Agreement Runs the Units Whose Pinned Names Change
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-171 |
+| **Date**       | 2026-12-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | add7e7a (VERIFY-170's change; its close, a record, is pushed with this): `8` #210 and `9` #45, green. The last runs of what this push starts: `13`'s units at #22 (3435ff4, 2026-12-01), 21 of them, #20 (edd005b) `frama-c-checked` and #19 (0227064) the other five; `16`'s at #8, #6 and #5, the same; `14` #33 and `15` #11 (3435ff4); `9`'s six probes at #45; each green. Nothing `13` to `16` read has changed since 3435ff4 but what this change changes. |
+| **Scope**      | `tools/agreement/agreement.py`: `affected` runs the units whose pinned names a push changes; `check` holds `13`'s list to where those names are read, and reads them at `HEAD` as at a push's base. `prover-agreement.yml`: its list, and its first job passes the push's base. `tools/which_workflows.py` passes its BASE. The two READMEs. No library code, test, proof job or pin changes. |
+| **Category**   | To-do item '50, from VERIFY-169 and 170. |
+
+### What was found
+
+`13`'s gate holds each unit's goals that no prover proves alone to the
+names its proof job pins (VERIFY-065), which `tools/record_coverage.py`
+reads from the three proof workflows, and `frama-c-stack`'s from the -CC
+vec family's pin file, `vmacros/vdrivers/cc_pins/vec.txt`. Neither the
+proof workflows nor the reader was in `13`'s list, and
+`agreement.py affected` mapped none of them to a unit, nor `cc_pins/`,
+which its list covers: a change to a unit's pinned names alone left the
+unit unchecked against them until another change ran it (VERIFY-169).
+
+Over the 161 pushes since 2026-11-08 (VERIFY-167's 157 and the four
+since), the pinned names changed at two, d1d4d2e (7 names,
+`frama-c-diag`) and 778a730 (3 names, `frama-c-array` and
+`frama-c-diag`), and `13` ran those units at both, their code having
+changed with them. The gap has not been hit; this closes it before it is.
+
+### What was decided
+
+- **By the author, 2026-12-02**: '50 next, before '24.
+- **A unit runs when its pinned names change.** On a change to a proof
+  workflow, a -CC pin file or `tools/record_coverage.py`, the first job
+  reads the names pinned at the push's base, with the base's own
+  `record_coverage.py`, from git, and those in the tree, with the tree's;
+  the units whose jobs gained or lost a name run (`frama-c-stack` for the
+  vec family's, as its gate reads them; `frama-c-priority-queue` with
+  `frama-c-memory`'s first `CHECKS`, as its job compares them). Each side
+  is read by its own commit's reader, so a change to the reader is a
+  change to the names it reads. A change that leaves every name as it was
+  runs no unit.
+- **Failing that comparison, every unit**: a base not given, not fetched,
+  or one whose reader cannot read it. A manual run, with no base, runs
+  every unit already.
+- **`13`'s list** gains the three proof workflows and
+  `tools/record_coverage.py`; `cc_pins/` is under `vmacros/vdrivers/**`.
+  `8`'s workflow check cannot see these reads (an import inside a
+  function, files a script reads by a glob), so `agreement.py check`
+  holds them: every source of the pinned names under `13`'s paths, and the
+  names read at `HEAD` as the first job reads a push's base.
+- **In `agreement.py`**, beside the rule for which units run, which stays
+  in one place. A change to `agreement.py` starts every workflow that
+  reads it: this push runs `13` and `16` on all 27 units, `14` and `15`
+  whole and six of `9`'s probes, about an hour, as a full run of `13`
+  takes.
+- **Left as it is**: GitHub keeps one run of a workflow waiting behind a
+  running one, and a newer push replaces it, so a push while `13` runs
+  could drop the units the waiting run would have run. `13` now starts at
+  more pushes (below), but none of its 22 runs has been cancelled, nor
+  any proof workflow's since 2026-11-05.
+
+### What changes
+
+- **`tools/agreement/agreement.py`**: `READER`, `CC_PINS` and
+  `PIN_SOURCES`; `pinned_at` and `pinned_since`; `affected(files, before)`
+  and its `--before REV`; in `check`, the sources against the push paths,
+  and the names read at `HEAD`; its docstring.
+- **`.github/workflows/prover-agreement.yml`**: its list; its first job's
+  `affected --before "$BEFORE"`; its "WHICH UNITS" comment.
+- **`tools/which_workflows.py`**: given BASE HEAD, it passes BASE; with
+  `--files`, a change to the pinned names' sources lists every unit.
+- **`tools/agreement/README.md`** and **the workflow map**: row 13, with a
+  "Runs when", and row 16's words.
+
+### Measured here
+
+- **Thirteen cuts**, each alone in a scratch tree at 608dca0, with
+  `affected --before HEAD`: a name of `frama-c-checked`'s
+  `EXPECTED_GOAL_1` renamed, `frama-c-checked`; a name out of
+  `frama-c-memory`'s first `CHECKS`, `frama-c-priority-queue` and
+  `frama-c-memory`; a name moved from `frama-c-bits`'s `CHECKS` to
+  `frama-c-ptr`'s, those two; a name out of `cc_pins/vec.txt`,
+  `frama-c-stack`; out of `cc_pins/deque.txt`, no unit (`13` runs no -CC
+  family's); a comment in `proofs-data.yml`, none; the reader reading no
+  `INHERITED` array, `frama-c-stringbuf` and `frama-c-borrow`, the two
+  jobs with one (37 names); a comment in the reader, none; a name in
+  `frama-c-arena-32`'s list, which the reader does not read, none; two
+  names swapped, none; `bits.h` and the moved name, `bits.h`'s users and
+  the two. No base: every unit; a base not fetched: every unit.
+- **In a shallow clone, as CI checks out** (the head at depth 1, the base
+  fetched at depth 1): add7e7a against a22aef3, with a proof workflow
+  among the files, "pinned names: 0 pinned otherwise than at a22aef3…;
+  units: none", `[]`. At d1d4d2e against a11ae90, `frama-c-diag`, 7
+  names; at 778a730 against e9f39de, `frama-c-array` and `frama-c-diag`,
+  3: the two pushes above, each side read by its own commit's reader.
+- **The check**: "agreement check: 27 units against their jobs, 55
+  included files and 11 sources of the pinned names against 11 push
+  paths, 214 pinned names read at HEAD as at a push's base: 0
+  problem(s)". Three cuts, each reported, exit 1: the list without
+  `tools/record_coverage.py`; without `proofs-data.yml`; `HEAD`'s reader
+  without `git_source`.
+- **`which_workflows.py`**, given a commit that moves a name from
+  `frama-c-bits`'s `CHECKS` to `frama-c-ptr`'s: "13 units: frama-c-bits
+  frama-c-ptr". Its check: "workflow lists: 17 workflows, 564 files their
+  jobs read against their paths: 0 problem(s)".
+- **The 161 pushes**: the new list starts `13` at 27, four more than its
+  old list (bb3a456, de6d4df, ff4850b, 2b6b6f7), each changing proof
+  workflows and no pinned name: the first job alone would have run.
+- **`13` run twice on the same units**: #15 and #17 each ran all 27, 25
+  of them with no file they include changed between, nor the script or
+  the setup. Of those 25 units' 75 runs, 72 proved as many goals; CVC5
+  alone, at `frama-c-hashmap`, `frama-c-range` and `frama-c-vec-range`,
+  one or two goals more or fewer. And 28 of their 100 jobs posted other
+  notices: 23 runs, in how the goals not proved split between Timeout and
+  Unknown, and 5 sorts, in which proofs took over 30 s. So `13`'s notices
+  are not predicted word for word, its counts are (T4).
+- **`8`'s steps**: the eighteen pass; `record_coverage.py --strict
+  --complete`.
+- **The rest.** `which_workflows.py`: `8`, `9` (`evaerror`, `diagpush`,
+  `vecrange`, `order`, `aorai`, `smoke`), `13` (27 units), `14`, `15` and
+  `16` (27 units).
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **8, 9, 13, 14, 15 and 16 run**, and no other; in `9`, `changes` and the six probes' 44 jobs. | another set | H |
+| T2 | **13's first job** posts "27 unit(s): [\"frama-c-vec\", …, \"frama-c-error\"]", every unit in the run order, and its log no "pinned names" line: `agreement.py` and the workflow, both changed, run every unit before the pinned names are read. | another notice, a "pinned names" line | H |
+| T3 | **13's gate holds**: its 110 jobs green, each unit's goals that no prover proves alone its job's pinned names, and those one or two prove its pins, the slow left out. | a failure | M–H: inputs as at each unit's last run, but a goal can change provers, as one of `frama-c-hashmap`'s did at #12 (VERIFY-077, Y7); green at every run since |
+| T4 | **13's counts**: of the 81 runs, at least 75 prove as many goals as at their unit's last run, and none differs by more than three. | fewer, or more | M: from #15 and #17 |
+| T5 | **8 holds**: its two jobs green, its checks passing, no notice; "agreement check: 27 units against their jobs, 55 included files and 11 sources of the pinned names against 11 push paths, 214 pinned names read at HEAD as at a push's base: 0 problem(s)" and "workflow lists: 17 workflows, 564 files their jobs read against their paths: 0 problem(s)", word for word. | a failure, a notice, another line | H: run here on this tree |
+| T6 | **9's six probes**: green, every notice as #45 printed it, word for word, the times aside. | a failure, another notice | H: run there today, inputs as then |
+| T7 | **14 · Eva**: its 14 jobs green, every notice as #33 printed it, word for word, the times aside. | a failure, another notice | H: inputs as at #33; #29 and #30 printed the same |
+| T8 | **15 · MetAcsl**: its three parts green, every notice as #11 printed it, word for word, the times aside. | a failure, another notice | M–H: inputs as at #11; #8 and #9 printed the same |
+| T9 | **16 · Smoke tests**: its first job posts "27 unit(s): […]", every unit in the run order; each unit's job green, its failed smoke tests its pins, and every notice as at the unit's last run, word for word, the times aside. | a failure, another notice | M–H: inputs as at each unit's last run; each unit's slowest failure Qed's, but one Alt-Ergo's in 0.13 s of its 2 |
+
+**Not predicted**: the times; `13`'s notices word for word, and its
+total's.
+
+### What follows
+
+T1 to T9 scored, and the record closes, with to-do item '50. In CI, the
+comparison of pinned names first runs at the next push that changes a
+proof workflow, a -CC pin file or the reader and forces no full run; until
+then it is measured here, and `8`'s check reads the names at every push
+as the comparison reads a push's base.
