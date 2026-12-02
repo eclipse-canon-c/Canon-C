@@ -53246,3 +53246,129 @@ What it shows:
 - **The comparison of pinned names** first runs in CI at the next push
   that changes them and forces no full run; `8` read the 214 names at
   `HEAD` as a push's base is read.
+
+---
+
+## VERIFY-172: Pre-registration — The Old Backlog's Stale Text Corrected: Comments Only, No Line Moved
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-172 |
+| **Date**       | 2026-12-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | ff39184 (VERIFY-171's change; its close, a record, is pushed with this). The last runs of the fifteen workflows this push starts: `1` #147, `2` #183, `4`, `5` and `6` #147 (2b6b6f7); `3` #148, `7` #41 and `17` #21 (a22aef3); `11` #19 (3435ff4); `8` #211, `13` #23, `14` #34, `15` #12 and `16` #9 (ff39184); `9`'s `aorai` and `smoke` at #46 (ff39184), its `g4`, `g11`, `pointer` and `char` at #45 (add7e7a); each green. Nothing they read has changed since but what this change changes. |
+| **Scope**      | Comments in nine C files and two documents: `data/array.h` (CANON_PANIC), `core/primitives/checked.h` (`ptr_is_aligned`), six container headers' comments on their counter, the G11 probe's header; `docs/decision-families.md`'s note and `docs/verification.md`'s stringbuf card. No code, contract, test, pin or workflow changes, and no line of code moves. |
+| **Category**   | To-do item '24, the old backlog's leftovers: the stale text its check found. |
+
+### What was found
+
+To-do item '24 asked that each of the old backlog's leftovers be checked
+against the tree, and only what is still open kept. Checked 2026-12-02:
+
+- **Issue #11** (`error.h`): open as filed. `error.h`'s guide still
+  recommends a domain enum, which no module defines; `vec`'s pop and last
+  on an empty vec return `ERR_INVALID_STATE`, and `util/file.h` returns
+  `ERR_IO_FAILED` where `ERR_NOT_FOUND` and `ERR_PERMISSION` exist.
+- **The str_view primitives**: in no record or issue. Not about WP: the
+  author has not started the `util/` and `algo/` layers. What the tree
+  shows is `util/str/str_view.h`'s `str_view_t` repeating
+  `core/slice.h`'s `str_t`.
+- **The doc fixes**, each still stale. `data/array.h` told a user to
+  define `CANON_PANIC` to customise a panic; `option.h` dropped it on
+  2026-04-12 (73e117f), and nothing reads it. `checked.h`'s note named
+  `is_ptr_aligned`, which `ptr.h` calls `ptr_is_aligned`.
+  `docs/verification.md`'s stringbuf card gave VERIFY-035's pins, 4767 /
+  4848 with 81 unproved, above four notes that give each step since, to
+  the job's 4809 / 4846 with 37.
+- **Hashmap's 22 MC/DC cases**: open. `hashmap_impl.h` is at 72 / 94 at
+  `3` #148, its 22 missed outcomes not analysed, in no MCDC record.
+- **The "counter may race" comments**: six container headers,
+  `stringbuf.h`, `bitset.h`, `vec_impl.h`, `smallvec.h`, `dynvec.h` and
+  `dynstring.h`, said their counter "may race and collide" under
+  concurrent construction. Since 5b45aeb (2026-08-17) each draws its token
+  from `core/primitives/lifetime.h`'s one generator, atomic at three of its
+  four levels; `arena.h`'s, `pool.h`'s and deque's comments had been
+  corrected, and `docs/decision-families.md`'s note of 2026-11-03 listed
+  the rest as owed, each with its file's next change.
+- **VERIFY-039**: still OPEN. Of the five comments it owed, four have been
+  made (VERIFY-040, and G13's round); the fifth, the G11 probe's header,
+  still said WP 29 had not run its contracts, which the probe has done
+  since 665e786. Also owed: the paper's corrections, with the paper's
+  update, outside this repository, and the rest of its audit.
+
+### What was decided
+
+- **By the author, 2026-12-02**: the stale text corrected now, in one
+  push. VERIFY-039 had each comment wait for its file's next substantive
+  change, since a change to a header runs nearly every workflow; that
+  missed three of its five, and the stale comments had spread to nine
+  files.
+- **Comments only, no line moved**: each block replaced by one of as many
+  lines, so that every pin that names a line (Eva's, the analyzers', the
+  coverage job's) names the same code as before.
+- **By the author, 2026-12-02: issue #11 takes path (a)**: the general set
+  grows where a recurring case has no precise code (`ERR_EMPTY`, and
+  `file.h`'s precise codes), and `error.h`'s guide says so. Its own
+  record, after this one.
+- **The str_view primitives** wait for the `util/` layer; hashmap's 22
+  outcomes, an MCDC record of their own.
+
+### What changes
+
+- **`data/array.h`**: its "CANON_PANIC" paragraph becomes "Panics (no
+  CANON_PANIC)": a panic is a contract violation, reported through
+  `contract.h`'s handler, which `contract_set_handler` sets.
+- **`core/primitives/checked.h`**: `is_ptr_aligned` → `ptr_is_aligned`.
+- **`data/stringbuf.h`, `data/bitset.h`, `data/vec/vec_impl.h` and
+  `data/convenience/{smallvec,dynvec,dynstring}.h`**: the counter is
+  `lifetime.h`'s, atomic where `CANON_LIFETIME_ATOMIC_IDS` is 1; its plain
+  fallback can collide (`docs/thread-safety.md`, section 3).
+- **`tools/probes/verify-039/p_combinator_contracts.c`**: its header, the
+  probe run since 665e786.
+- **`docs/decision-families.md`**: the note of 2026-11-03, the comments
+  corrected. **`docs/verification.md`**: the stringbuf card's table at the
+  job's pins, and a note.
+
+### Measured here
+
+- **The nine C files**: each with as many lines as at HEAD, and its text
+  identical with every comment that is not ACSL blanked, ACSL included: no
+  code, contract or line moved.
+- **MISRA's rule 3.1**, `//` inside a comment, which `array.h`'s new
+  example has, as its quick start had: suppressed (MISRA-DEV-004).
+- **Nine tests**, `array`, `stringbuf`, `bitset`, `vec`, `smallvec`,
+  `dynvec`, `dynstring`, `checked` and `lifetime`, build with `-Werror` and
+  pass.
+- **`which_workflows.py`**: fifteen workflows, `1` to `9`, `11` and `13`
+  to `17`; `10` and `12` skip. `13` and `16` on all 27 units; in `9`,
+  `g4`, `g11`, `pointer`, `char`, `aorai` and `smoke`.
+- **`8`'s steps**: the eighteen pass; `record_coverage.py --strict
+  --complete`.
+
+### Predictions
+
+The baselines are each workflow's last run, in the Baseline above; a
+notice is compared word for word, the times aside.
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **The fifteen run**, `1` to `9`, `11` and `13` to `17`, and no other; in `9`, `changes` and the six probes' 61 jobs, the others skipped; `13` and `16` on all 27 units. | another set | H |
+| T2 | **`1` and `2`**: every job green, every notice as at #147 and #183; `embedded`'s time report aside. | a failure, another notice | H: the compilers read the same code |
+| T3 | **`3`**: every job green, every notice as at #148: MISRA, the analyzers, CompCert's, the coverage job's 2066 / 2232. | a failure, another notice | H |
+| T4 | **`4`, `5`, `6` and `7`**: every job green, every notice as at #147 and #41. | a failure, another notice | H: Frama-C reads the same code and contracts |
+| T5 | **`11`**: every job green, every notice as at #19. | a failure, another notice | H |
+| T6 | **`9`**: the six probes green, every notice as at #46 and #45. | a failure, another notice | H |
+| T7 | **`13`**: its first job "27 unit(s)", its 110 jobs green; of its 81 runs, at least 75 prove as many goals as at #23, and none differs by more than three. | a failure, fewer, more | M–H for green, M for the counts: VERIFY-171's T4 and #12 |
+| T8 | **`14` and `15`**: every job green, every notice as at #34 and #12. | a failure, another notice | H |
+| T9 | **`16`**: its first job "27 unit(s)", every unit's job green, its failed smoke tests its pins, every notice as at #9, the slowest failure's prover aside (VERIFY-171, T9). | a failure, another notice | M–H |
+| T10 | **`17`**: green, its notices as at #21. | a failure, another notice | H |
+| T11 | **`8`**: its two jobs green, its checks passing, no notice. | a failure, a notice | H: run here on this tree |
+
+**Not predicted**: the times; `13`'s notices word for word.
+
+### What follows
+
+T1 to T11 scored, and the record closes. '24 keeps what is still open:
+issue #11's path (a), the next record; hashmap's 22 MC/DC outcomes, an
+MCDC record; VERIFY-039's paper and the rest of its audit; the str_view
+primitives, for the `util/` layer.
