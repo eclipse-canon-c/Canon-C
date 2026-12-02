@@ -53256,6 +53256,7 @@ What it shows:
 | **ID**         | VERIFY-172 |
 | **Date**       | 2026-12-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-02 — Scored: T1 to T11 MATCH. CLOSED: eleven of eleven ("Scored", below). The fifteen workflows ran, their 471 jobs green; every notice as at its last run but the words the predictions set aside, which follow the clock, and `13`'s, whose counts held to one goal. The Status above is the record as committed. |
 | **Baseline**   | ff39184 (VERIFY-171's change; its close, a record, is pushed with this). The last runs of the fifteen workflows this push starts: `1` #147, `2` #183, `4`, `5` and `6` #147 (2b6b6f7); `3` #148, `7` #41 and `17` #21 (a22aef3); `11` #19 (3435ff4); `8` #211, `13` #23, `14` #34, `15` #12 and `16` #9 (ff39184); `9`'s `aorai` and `smoke` at #46 (ff39184), its `g4`, `g11`, `pointer` and `char` at #45 (add7e7a); each green. Nothing they read has changed since but what this change changes. |
 | **Scope**      | Comments in nine C files and two documents: `data/array.h` (CANON_PANIC), `core/primitives/checked.h` (`ptr_is_aligned`), six container headers' comments on their counter, the G11 probe's header; `docs/decision-families.md`'s note and `docs/verification.md`'s stringbuf card. No code, contract, test, pin or workflow changes, and no line of code moves. |
 | **Category**   | To-do item '24, the old backlog's leftovers: the stale text its check found. |
@@ -53372,3 +53373,45 @@ T1 to T11 scored, and the record closes. '24 keeps what is still open:
 issue #11's path (a), the next record; hashmap's 22 MC/DC outcomes, an
 MCDC record; VERIFY-039's paper and the rest of its audit; the str_view
 primitives, for the `util/` layer.
+
+### Scored (2026-12-02)
+
+The push of a3c4cf3, 84b4c6b and b3f474b started fifteen workflows, each
+green at its first attempt: `8` and `17` in under a minute, and `6` the
+last, in 88 minutes. Their 471 jobs that ran are green; `9` skipped its
+other nine probes.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 9, 11 and 13 to 17 ran, and no other; in 9, `changes` and the six probes' 61 jobs, the other nine probes skipped; 13 and 16 on all 27 units. |
+| T2 | **MATCH.** 1's 37 jobs and 2's 50 green; 37 notices of 37 as at #147, and 49 of 50 as at #183, the fiftieth `embedded`'s, whose time report named another header as the slowest to compile. |
+| T3 | **MATCH.** 3's 28 jobs green, 28 notices of 28 as at #148, the coverage job's 2066 / 2232 among them. |
+| T4 | **MATCH.** 4's 14 jobs, 5's 5, 6's 11 and 7's 7 green, every notice as at #147 and #41. |
+| T5 | **MATCH.** 11's 99 jobs green, 99 notices of 99 as at #19. |
+| T6 | **MATCH.** 9's 62 jobs green, 62 notices of 62 as at #46 and #45. |
+| T7 | **MATCH.** 13's first job "27 unit(s)", its 110 jobs green; 80 of its 81 runs proved as many goals as at #23, and the 81st, CVC5 alone at `frama-c-vec-range`, one more (5160 of 5228). |
+| T8 | **MATCH.** 14's 14 jobs and 15's 3 green, every notice as at #34 and #12. |
+| T9 | **MATCH.** 16's first job "27 unit(s)", its 28 jobs green, each unit's failures its pins; 25 units' notices as at #9, and `frama-c-borrow`'s and `frama-c-vec-fmt`'s with the same counts and another prover named for the slowest failure (Qed where #9 named Alt-Ergo, CVC5 where it named Qed), which the prediction set aside. |
+| T10 | **MATCH.** 17 green, its notice as at #21. |
+| T11 | **MATCH.** 8's two jobs green, its 21 steps passing, no notice. |
+
+Eleven of eleven.
+
+**Closed.** The old backlog's stale text is corrected: `array.h`'s
+panics, `checked.h`'s helper, the six counters, `decision-families.md`'s
+note, the stringbuf card, and the G11 probe's header, the last of the
+comments VERIFY-039 owed. No code, contract or line moved, and none of
+the fifteen workflows saw a difference. The close changes nothing but
+this record.
+
+What it shows:
+
+- **A comment-only change, shown harmless here, ran harmless there.** The
+  nine files' code and contracts were identical with their comments
+  blanked, and every workflow gave what it gave before, up to the words
+  that follow the clock: the slowest header to compile, and the prover
+  named for a smoke test's slowest failure, another at two units this
+  time, as at one in VERIFY-171.
+- **Still open from '24**: issue #11's path (a), next; hashmap's 22
+  MC/DC outcomes; VERIFY-039's paper and the rest of its audit; the
+  str_view primitives, for the `util/` layer.
