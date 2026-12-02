@@ -52908,3 +52908,110 @@ What it shows:
 - **The check finds what reading by hand missed.** VERIFY-167's own list
   for `3` left out a driver its coverage job includes; the check's
   reading of every named C file's includes found it.
+
+---
+
+## VERIFY-170: Pre-registration — 9 · Probes Starts Each Probe on What Its Steps Name
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-170 |
+| **Date**       | 2026-12-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | a22aef3 (VERIFY-169's change; its close, a record, is pushed with this): `8` #209, green. `9`'s probes at their last runs: #44 (3435ff4, 2026-12-01) `aorai`, `smoke`, `pointer`; #41 (0227064, 2026-11-28) `g4`, `g13`, `char`, `evaerror`, `order`; #36 (e9f39de, 2026-11-17) `g11`, `g19`, `count`, `round3`, `diagpush`, `vecrange`; each green. |
+| **Scope**      | `tools/which_workflows.py check` holds `9 · Probes` too, each probe's FILTERS entry to what its steps name. `probes.yml`: `tools/machdeps/check.c` in its list and `char`'s entry, `core/primitives/*` in `char`'s, `g4`'s and `g11`'s. `tools/probes/verify-073/steps`: the diag_push probe closed. The records step's and the workflow map's words. No library code, test or job step changes. |
+| **Category**   | To-do item '14, its last step: 9's lists. |
+
+### What was decided
+
+- **By the author, 2026-12-02**: a probe starts on what its steps name.
+  9 holds closed experiments (VERIFY-039 to VERIFY-087), each started
+  only when its own files change (VERIFY-050); its FILTERS entry gains
+  what its steps name and their scripts import, as the check reads them,
+  and not every header those include. A probe that read every file under
+  it would rerun on most library changes, and need re-pinning when a
+  finding moved.
+- **The check** holds every workflow with a list, 9 among them
+  (VERIFY-169 left it out), and each job a `changes` job starts by
+  FILTERS to its entry there, as the job's `fnmatch` reads it: what its
+  steps name and their scripts import, but no include.
+- **The diag_push probe closed.** Its steps file named `wp agree eva`,
+  which apply `diag_push.patch` to a copy of the checkout. VERIFY-073's
+  change is in `semantics/diag.h`, which has changed since (VERIFY-087
+  run 2, VERIFY-091, VERIFY-140); the patch neither applies to it nor is
+  found applied, measured here, and the probe fails on just that. Its
+  FILTERS entry names no file of `diag.h`, so it has not run since #36.
+  Like the closed probes of VERIFY-079, 084, 085 and 087, its steps file
+  now names no step.
+
+### What changes
+
+- **`tools/which_workflows.py`**: `LATER` gone; `gate_filters`, and the
+  gated jobs held to their entries; `workflow_reads` keeps what each job
+  names before includes; its docstring.
+- **`.github/workflows/probes.yml`**: its list gains
+  `tools/machdeps/check.c`; FILTERS: `char` gains `tools/machdeps/check.c`
+  and `core/primitives/*`, `g4` and `g11` gain `core/primitives/*`, which
+  their steps pass with `-I`.
+- **`tools/probes/verify-073/steps`**: no step, and why.
+- **`records.yml`**: its step's comment. **The workflow map**: row 8, the
+  diag_push probe in its row, the note.
+
+### Measured here
+
+- **The check**: "workflow lists: 17 workflows, 564 files their jobs read
+  against their paths: 0 problem(s)", and nothing left out. Before the
+  lists' change, with 9 held: 26 problems, `check.c` in 9's list and
+  `char`'s entry, and `core/primitives/`'s eight headers in `char`'s,
+  `g4`'s and `g11`'s.
+- **Six cuts in 9, one at a time**, each reported, exit 1: `char`'s entry
+  without `check.c` (1); 9's list without it (1); `g4`'s, then `g11`'s,
+  without `core/primitives/*` (8 each); `g13`'s without its script (1);
+  `evaerror`'s without `probes.yml` (1). And VERIFY-169's seven and
+  VERIFY-168's eleven, each reported still.
+- **Each probe's inputs since its last run**, its C files preprocessed as
+  Frama-C would (`-D__FRAMAC__`, ACSL comments kept, the others blanked)
+  at that run's commit and now, compared line by line as (file, line,
+  text): since #41, `g4`'s, `g13`'s, `char`'s (`core/arena.h`) and
+  `evaerror`'s (`tools/eva/programs/arena.c`) identical; since #36,
+  `g11`'s probe and six drivers, `g19`'s, `count`'s
+  (`vmacros/vdrivers/vec_verify.h`), `round3`'s and `vecrange`'s
+  identical, and `data/priority_queue.h`, which `g11` counts, the same
+  code with lines moved in `core/primitives/compare.h`, which its notice
+  does not name; `diagpush`'s `diag.h`, different. The tools they run,
+  `tools/eva/eva.py`, `tools/agreement/` and the probes' own, are
+  unchanged since, and the Frama-C setup since #36. `aorai`, `smoke`,
+  `order` and `vecrange` run no Frama-C step: their steps files name
+  none. `pointer`'s 26 units are as at #44: no library file has changed
+  since 3435ff4.
+- **`diag_push.patch` at HEAD**: `git apply --check` fails both ways
+  (`semantics/diag.h:21` forward, `:250` reverse); at e9f39de it is found
+  applied. `diagpush_probe.py`, run here with the steps file as changed,
+  posts "variants: not run; tools/probes/verify-073/steps names no step",
+  and so for each step.
+- **8's steps**: the eighteen pass; `record_coverage.py --strict
+  --complete`.
+- **The rest.** `which_workflows.py`: `8` and `9`. In 9, the `changes`
+  job sets all fourteen probes, each entry naming `probes.yml`: its 79
+  jobs run, as at #36.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **8 and 9 run**, and no other; in 9, all 79 jobs, every probe. | another set | H |
+| T2 | **The check**: "workflow lists: 17 workflows, 564 files their jobs read against their paths: 0 problem(s)", one line, and its step passes. | another line, a failure | H: run here on this tree |
+| T3 | **The probes that run no prover**: `aorai`'s, `smoke`'s and `order`'s parts, `order-probe-report`, `vecrange`, `evaerror` (Eva) and `count` (Qed alone), green, and every notice as at their last runs, #44, #41 and #36, word for word, the times aside. | a failure, another notice | H: inputs and tools as then |
+| T4 | **The probes that run provers**: `g4`, `g11`, `g13`, `g19`, `round3`, `char`'s two models and `pointer`'s 26 units, green, and every notice as at their last runs, word for word, the times aside. | a failure, another notice | M–H: inputs as then, but a goal near a prover's time limit can move |
+| T5 | **`diagpush-probe`**: green, with five notices, "variants: not run; tools/probes/verify-073/steps names no step", and so for caller, wp, agree and eva. | another notice, a failure | H: run here |
+| T6 | **8 holds**: its two jobs green, its other seventeen checks passing, no notice, as #209. | a failure, a notice | H |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 to T6 scored, and the record closes; with it, to-do item '14: every
+workflow starts on the files its jobs read, as far as `8` can tell, and
+`8` holds each to them. Left, for the author to place: `13`'s
+`agreement.py affected`, which maps the pins' files to no unit
+(VERIFY-169).
