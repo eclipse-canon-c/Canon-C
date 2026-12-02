@@ -53063,6 +53063,7 @@ What it shows:
 | **ID**         | VERIFY-171 |
 | **Date**       | 2026-12-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-02 — Scored: T1 to T8 MATCH, T9 MISS. CLOSED: eight of nine ("Scored", below). The six workflows ran, their 202 jobs green; `13` ran all 27 units and its gate held, 78 of its 81 runs proving as many goals as at their unit's last run and three one goal more or fewer. T9 missed on one word: `16`'s `frama-c-borrow` named Alt-Ergo for its slowest failure, where its last runs named Qed, its failures as pinned. The Status above is the record as committed. |
 | **Baseline**   | add7e7a (VERIFY-170's change; its close, a record, is pushed with this): `8` #210 and `9` #45, green. The last runs of what this push starts: `13`'s units at #22 (3435ff4, 2026-12-01), 21 of them, #20 (edd005b) `frama-c-checked` and #19 (0227064) the other five; `16`'s at #8, #6 and #5, the same; `14` #33 and `15` #11 (3435ff4); `9`'s six probes at #45; each green. Nothing `13` to `16` read has changed since 3435ff4 but what this change changes. |
 | **Scope**      | `tools/agreement/agreement.py`: `affected` runs the units whose pinned names a push changes; `check` holds `13`'s list to where those names are read, and reads them at `HEAD` as at a push's base. `prover-agreement.yml`: its list, and its first job passes the push's base. `tools/which_workflows.py` passes its BASE. The two READMEs. No library code, test, proof job or pin changes. |
 | **Category**   | To-do item '50, from VERIFY-169 and 170. |
@@ -53202,3 +53203,46 @@ comparison of pinned names first runs at the next push that changes a
 proof workflow, a -CC pin file or the reader and forces no full run; until
 then it is measured here, and `8`'s check reads the names at every push
 as the comparison reads a push's base.
+
+### Scored (2026-12-02)
+
+The push of 89c3c93, dd12abb and ff39184 started six workflows, each
+green at its first attempt: `8` #211 and `9` #46 in a minute, `14` #34 in
+11, `16` #9 in 27, `15` #12 in 35, and `13` #23 the last, in 52. Their 202
+jobs that ran are green; `9` skipped its other eight probes.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 8, 9, 13, 14, 15 and 16 ran, and no other; in 9, `changes` and the six probes' 44 jobs, the other eight probes skipped. |
+| T2 | **MATCH.** "27 unit(s): [\"frama-c-vec\", …, \"frama-c-error\"]", every unit in the run order, and no "pinned names" line in the job's log. |
+| T3 | **MATCH.** 13's 110 jobs green. |
+| T4 | **MATCH.** 78 of the 81 runs proved as many goals as at their unit's last run; three, one goal more or fewer: Z3 alone at `frama-c-diag` 3035 of 3071 (3036 at #22), CVC5 alone at `frama-c-range` 2624 of 2652 (2623) and at `frama-c-vec-range` 5159 of 5228 (5158). |
+| T5 | **MATCH.** 8's two jobs green, its 21 steps passing, no notice; both lines word for word. |
+| T6 | **MATCH.** `changes` and the six probes' 44 jobs green, every notice as #45 printed it: 45 jobs of 45 alike. |
+| T7 | **MATCH.** 14's 14 jobs green, every notice as #33 printed it: 14 of 14. |
+| T8 | **MATCH.** 15's three parts green, every notice as #11 printed it: 3 of 3. |
+| T9 | **MISS.** The first job posted "27 unit(s): […]" in the run order, and the 27 units' jobs are green, each unit's failed smoke tests its pins; 26 posted their notices as at their last runs. `frama-c-borrow` posted "the slowest failure 0.13 s (Alt-Ergo:2.6.3) of 2", where #8, #6, #5 and #3 printed "0.01 s (qed)"; its counts as they were: 320 smoke tests, 310 passed, 10 failed (call 5, dead code 5), as pinned. |
+
+Eight of nine.
+
+**Closed.** A change to the names a proof job pins now runs that unit in
+`13`: its first job compares them before and after the push, and `8`
+holds `13`'s list to where they are read. With this, to-do item '50 is
+done. The close changes nothing but this record.
+
+What it shows:
+
+- **T9's miss is a time naming a prover.** WP's report gives each smoke
+  test every prover's result, and `smoke.py` names the quickest that
+  proves `\false`. At `str_equal`'s call of `memcmp`
+  (`core/slice.h:672`), Qed took 0.95 s this time, 0.01 s at #8, so
+  Alt-Ergo's 0.13 s was named, and was the unit's slowest failure. The
+  ten failures are those pinned. #5 printed Alt-Ergo's 0.13 s for
+  `frama-c-bitset` the same way. A prediction of `16`'s notices sets that
+  prover aside with the times.
+- **`13`'s notices moved as measured**: 30 of its 110 jobs posted other
+  notices than at their units' last runs, as 28 of 100 did between #15
+  and #17; its counts held to one goal.
+- **The comparison of pinned names** first runs in CI at the next push
+  that changes them and forces no full run; `8` read the 214 names at
+  `HEAD` as a push's base is read.
