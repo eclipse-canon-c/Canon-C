@@ -46,6 +46,7 @@
 
 #define CANON_CONTRACT_IMPL
 #include "util/file.h"
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -392,6 +393,51 @@ TEST(overwrite) {
 }
 
 /* =========================================================================
+ * A directory on the path that does not exist (issue #11, VERIFY-173).
+ * file.h reads the errno its fopen leaves: ENOENT, which a hosted C
+ * library gives here, as ERR_NOT_FOUND, and anything else, or none (GDB's
+ * RX simulator leaves none), as ERR_IO_FAILED. Each test asks the C
+ * library first, with its own fopen of the path, and expects what file.h
+ * makes of the answer. The atomic write fails at its temporary file, in
+ * the same directory.
+ * ====================================================================== */
+
+static const char* TEST_NO_DIR = "canon_test_no_such_dir/f.tmp";
+
+/* The error file.h gives for a write to TEST_NO_DIR, from the errno of the
+ * C library's own fopen; ERR_OK if the fopen succeeds, which no test
+ * expects. */
+static Error missing_dir_error(void) {
+    errno = 0;
+    FILE* f = fopen(TEST_NO_DIR, "wb");
+    const int e = errno;
+    if (f != NULL) {
+        (void)fclose(f);
+        (void)remove(TEST_NO_DIR);
+        return ERR_OK;
+    }
+#if defined(ENOENT)
+    if (e == ENOENT) { return ERR_NOT_FOUND; }
+#endif
+    (void)e;
+    return ERR_IO_FAILED;
+}
+
+TEST(write_missing_dir) {
+    const Error want = missing_dir_error();
+    result_usize_Error r = file_write_all(TEST_NO_DIR, "x");
+    EXPECT((want != ERR_OK) && result_usize_Error_is_err(r) &&
+           (result_usize_Error_unwrap_err(r) == want));
+}
+
+TEST(atomic_missing_dir) {
+    const Error want = missing_dir_error();
+    result_usize_Error r = file_write_all_atomic(TEST_NO_DIR, "x");
+    EXPECT((want != ERR_OK) && result_usize_Error_is_err(r) &&
+           (result_usize_Error_unwrap_err(r) == want));
+}
+
+/* =========================================================================
  * Entry point
  * ====================================================================== */
 
@@ -424,6 +470,10 @@ int main(void) {
 
     /* Edge cases */
     RUN(overwrite);
+
+    /* errno's cause (issue #11) */
+    RUN(write_missing_dir);
+    RUN(atomic_missing_dir);
 
     cleanup_test_files();
 

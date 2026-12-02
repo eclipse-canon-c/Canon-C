@@ -374,7 +374,7 @@ each was established after a specific failure:
 | Why is finding X acceptable? | `deviations.md` — MISRA-DEV-001..018, MISRA-SCAN-001, MISRA-CFG-001 |
 | What does WP prove, and what does it not? | `verification.md`, `deviations.md` VERIFY-001..055 |
 | What is the coverage, and when did it move? | `traceability.md` — including the History table |
-| Why is the API shaped this way? | `design-decisions.md` — API-001, OWN-001..003 |
+| Why is the API shaped this way? | `design-decisions.md` — API-001..002, OWN-001..003 |
 | What happened across the campaign? | this file |
 
 There is no CHANGELOG. The change record is the CI history: every landed

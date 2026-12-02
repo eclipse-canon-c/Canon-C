@@ -421,7 +421,7 @@ linkage void stack_##type##_push_unchecked( \
  * \
  * @post Returns Err(ERR_INVALID_ARG)   if s == NULL, out == NULL, \
  *       or s->items == NULL \
- * @post Returns Err(ERR_INVALID_STATE) if stack is empty \
+ * @post Returns Err(ERR_EMPTY) if stack is empty         \
  * \
  * Performance: \
  * - Time:  O(1) \
@@ -437,7 +437,7 @@ linkage void stack_##type##_push_unchecked( \
     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;                                                                                                                                                                                                                                                                                                                    \
     behavior empty:                                                                                                                                                                                                                                                                                                                                                                           \
     assumes s != \null && out != \null && s->items != \null && s->len == 0;                                                                                                                                                                                                                                                                                                                   \
-    ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_STATE;                                                                                                                                                                                                                                                                                                                  \
+    ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;                                                                                                                                                                                                                                                                                                                          \
     behavior ok:                                                                                                                                                                                                                                                                                                                                                                              \
     assumes s != \null && out != \null && s->items != \null && s->len > 0;                                                                                                                                                                                                                                                                                                                    \
     ensures \result.is_ok == \true;                                                                                                                                                                                                                                                                                                                                                           \

@@ -93,20 +93,26 @@ at each setting. With checks off, five rows are 4 or 8 bytes smaller:
 those of `option.h`, `bitset.h`, `range.h`, `hashmap.h` and `str.h`, whose
 Options' and Results' `expect`, which calls the handler whatever the
 checks, is in them. Each header that includes `contract.h` brings 53
-tokens more.
+tokens more. VERIFY-173 (issue #11) moved six rows' bytes: `error.h` 8
+to 24 more, `error_message`'s case for `ERR_EMPTY`; `file.h` 66 to 226
+more and a 24th function, `file_error_from_errno_`, which reads errno's
+cause; and on RV32IMAC only, 2 or 4 more for `vec.h`, `deque.h`,
+`stack.h` and `queue.h`, whose empty containers return 104, `ERR_EMPTY`,
+too large for the compressed `c.li` that loaded 5. And 19 rows' tokens:
+each header that includes `error.h` brings 8 more, `file.h` 106 in all.
 In bytes, at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 41,728 | 28,636 | 57,294 | 41,966 |
-| cortex-m4 | 41,398 | 29,034 | 55,028 | 40,542 |
-| rv32imac | 49,298 | 33,052 | 68,026 | 48,036 |
+| cortex-m0plus | 41,814 | 28,726 | 57,460 | 42,128 |
+| cortex-m4 | 41,484 | 29,120 | 55,174 | 40,676 |
+| rv32imac | 49,410 | 33,164 | 68,266 | 48,288 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 12,364 of 41,398 bytes, and about a quarter at `-O2`, 14,486 of
-55,028 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202).
+Cortex-M4, 12,364 of 41,484 bytes, and about a quarter at `-O2`, 14,498 of
+55,174 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202).
 `require()` stays on in release builds by design
 (`core/primitives/contract.h`); a program whose contracts are proved can
 turn it off with `CANON_NO_REQUIRE`.
@@ -118,7 +124,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `algo/any_all/any_all.h` | 4 | 424 | 400 | 572 | 188 | 488 | 8,635 |
 | `algo/filter/filter.h` | 2 | 364 | 352 | 466 | 180 | 400 | 10,577 |
 | `algo/find/find.h` | 3 | 396 | 376 | 506 | 176 | 396 | 8,634 |
-| `algo/fold/fold.h` | 2 | 272 | 268 | 330 | 114 | 284 | 4,708 |
+| `algo/fold/fold.h` | 2 | 272 | 268 | 330 | 114 | 284 | 4,716 |
 | `algo/map/map.h` | 4 | 484 | 476 | 638 | 188 | 496 | 7,537 |
 | `algo/reverse/reverse.h` | 4 | 488 | 468 | 634 | 210 | 668 | 10,717 |
 | `algo/search/search.h` | 11 | 1,392 | 1,312 | 1,668 | 496 | 1,894 | 10,220 |
@@ -143,28 +149,28 @@ turn it off with `CANON_NO_REQUIRE`.
 | `data/bitset.h` | 48 | 2,098 | 2,324 | 2,578 | 1,802 | 3,186 | 12,353 |
 | `data/convenience/dynstring.h` | 23 | 832 | 800 | 1,182 | 800 | 1,528 | 9,170 |
 | `data/convenience/dynvec.h` | 21 | 478 | 442 | 578 | 442 | 528 | 8,982 |
-| `data/convenience/smallvec.h` | 24 | 898 | 840 | 1,064 | 756 | 1,068 | 15,040 |
-| `data/deque/deque.h` | 24 | 1,126 | 1,102 | 1,192 | 828 | 1,354 | 4,198 |
-| `data/hashmap/hashmap.h` | 52 | 3,076 | 3,210 | 3,314 | 2,228 | 3,684 | 9,754 |
-| `data/hashmap/hashmap_fmt.h` | 1 | 256 | 244 | 344 | 188 | 460 | 18,500 |
-| `data/hashmap/hashmap_range.h` | 2 | 268 | 276 | 294 | 198 | 316 | 25,324 |
-| `data/priority_queue.h` | 26 | 1,404 | 1,356 | 1,786 | 842 | 2,274 | 11,695 |
-| `data/queue.h` | 14 | 156 | 128 | 180 | 94 | 730 | 4,522 |
+| `data/convenience/smallvec.h` | 24 | 898 | 840 | 1,064 | 756 | 1,068 | 15,048 |
+| `data/deque/deque.h` | 24 | 1,126 | 1,102 | 1,196 | 828 | 1,354 | 4,206 |
+| `data/hashmap/hashmap.h` | 52 | 3,076 | 3,210 | 3,314 | 2,228 | 3,684 | 9,762 |
+| `data/hashmap/hashmap_fmt.h` | 1 | 256 | 244 | 344 | 188 | 460 | 18,508 |
+| `data/hashmap/hashmap_range.h` | 2 | 268 | 276 | 294 | 198 | 316 | 25,332 |
+| `data/priority_queue.h` | 26 | 1,404 | 1,356 | 1,786 | 842 | 2,274 | 11,703 |
+| `data/queue.h` | 14 | 156 | 128 | 180 | 94 | 730 | 4,530 |
 | `data/range.h` | 31 | 1,084 | 1,124 | 1,272 | 854 | 1,396 | 4,338 |
-| `data/stack.h` | 14 | 278 | 250 | 354 | 140 | 580 | 13,990 |
+| `data/stack.h` | 14 | 278 | 250 | 354 | 140 | 580 | 13,998 |
 | `data/stringbuf.h` | 29 | 1,104 | 1,016 | 1,254 | 756 | 1,212 | 12,232 |
-| `data/vec/vec.h` | 37 | 1,298 | 1,266 | 1,410 | 1,170 | 1,724 | 13,529 |
-| `data/vec/vec_fmt.h` | 2 | 122 | 108 | 184 | 108 | 136 | 16,951 |
-| `data/vec/vec_range.h` | 1 | 160 | 166 | 168 | 166 | 298 | 15,549 |
+| `data/vec/vec.h` | 37 | 1,298 | 1,266 | 1,414 | 1,170 | 1,724 | 13,537 |
+| `data/vec/vec_fmt.h` | 2 | 122 | 108 | 184 | 108 | 136 | 16,959 |
+| `data/vec/vec_range.h` | 1 | 160 | 166 | 168 | 166 | 298 | 15,557 |
 | `semantics/borrow.h` | 24 | 520 | 588 | 620 | 462 | 722 | 5,143 |
-| `semantics/diag.h` | 13 | 734 | 708 | 884 | 686 | 774 | 2,093 |
-| `semantics/error.h` | 4 | 286 | 306 | 376 | 306 | 302 | 365 |
+| `semantics/diag.h` | 13 | 734 | 708 | 884 | 686 | 774 | 2,101 |
+| `semantics/error.h` | 4 | 302 | 326 | 390 | 326 | 310 | 373 |
 | `semantics/option/option.h` | 16 | 530 | 600 | 590 | 442 | 638 | 1,152 |
-| `semantics/result/result.h` | 17 | 698 | 760 | 560 | 566 | 804 | 1,519 |
-| `util/file.h` | 23 | 1,666 | 1,668 | 1,794 | 1,166 | 2,464 | 13,618 |
-| `util/log/log.h` | 5 | 282 | 298 | 346 | 298 | 572 | 1,931 |
-| `util/log/log_macros.h` | 0 | 0 | 0 | 0 | 0 | 0 | 1,931 |
-| `util/parse.h` | 56 | 2,860 | 3,002 | 3,262 | 2,312 | 3,032 | 3,979 |
+| `semantics/result/result.h` | 17 | 698 | 760 | 560 | 566 | 804 | 1,527 |
+| `util/file.h` | 24 | 1,736 | 1,734 | 1,884 | 1,232 | 2,602 | 13,724 |
+| `util/log/log.h` | 5 | 282 | 298 | 346 | 298 | 572 | 1,939 |
+| `util/log/log_macros.h` | 0 | 0 | 0 | 0 | 0 | 0 | 1,939 |
+| `util/parse.h` | 56 | 2,860 | 3,002 | 3,262 | 2,312 | 3,032 | 3,987 |
 | `util/random.h` | 8 | 876 | 868 | 1,290 | 656 | 1,600 | 1,238 |
 | `util/str/intern.h` | 6 | 626 | 650 | 852 | 406 | 936 | 13,013 |
 | `util/str/str.h` | 28 | 1,538 | 1,574 | 1,984 | 928 | 2,230 | 9,592 |

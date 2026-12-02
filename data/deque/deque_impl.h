@@ -788,7 +788,7 @@ linkage void fn(borrowed(DequeType*) d, type item) { \
  *      require it; it claims nothing about the other elements.
  *
  * @post Returns Err(ERR_INVALID_ARG)   if d == NULL, out == NULL, or d->buffer == NULL
- * @post Returns Err(ERR_INVALID_STATE) if d->size == 0
+ * @post Returns Err(ERR_EMPTY)         if d->size == 0
  * @post On Ok: *out holds removed element, head advanced, size decremented
  *
  * Lifetime (CANON_LIFETIME_DEBUG): does NOT touch lt. In-place mutation only.
@@ -815,7 +815,7 @@ linkage void fn(borrowed(DequeType*) d, type item) { \
     && d->size == 0;                                                             \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false;                                             \
-    ensures \result.val.err == ERR_INVALID_STATE;                                \
+    ensures \result.val.err == ERR_EMPTY;                                        \
                                                                                  \
     behavior ok:                                                                 \
     assumes d != \null && out != \null && d->buffer != \null                     \
@@ -833,7 +833,7 @@ linkage void fn(borrowed(DequeType*) d, type item) { \
     disjoint behaviors; */                                                       \
 linkage result__Bool_Error fn(borrowed(DequeType*) d, borrowed(type*) out) { \
     if (!d || !out || !d->buffer) { return result__Bool_Error_err(ERR_INVALID_ARG); } \
-    if (d->size == 0) { return result__Bool_Error_err(ERR_INVALID_STATE); } \
+    if (d->size == 0) { return result__Bool_Error_err(ERR_EMPTY); }         \
     *out = d->buffer[d->head]; \
     d->head = (d->head + 1) % d->capacity; \
     d->size--; \
@@ -853,7 +853,7 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, borrowed(type*) out) { \
  *      require it; it claims nothing about the other elements.
  *
  * @post Returns Err(ERR_INVALID_ARG)   if d == NULL, out == NULL, or d->buffer == NULL
- * @post Returns Err(ERR_INVALID_STATE) if d->size == 0
+ * @post Returns Err(ERR_EMPTY)         if d->size == 0
  * @post On Ok: *out holds removed element, tail decremented, size decremented
  *
  * Lifetime (CANON_LIFETIME_DEBUG): does NOT touch lt. In-place mutation only.
@@ -880,7 +880,7 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, borrowed(type*) out) { \
     && d->size == 0;                                                             \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false;                                             \
-    ensures \result.val.err == ERR_INVALID_STATE;                                \
+    ensures \result.val.err == ERR_EMPTY;                                        \
                                                                                  \
     behavior ok:                                                                 \
     assumes d != \null && out != \null && d->buffer != \null                     \
@@ -899,7 +899,7 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, borrowed(type*) out) { \
     disjoint behaviors; */                                                       \
 linkage result__Bool_Error fn(borrowed(DequeType*) d, borrowed(type*) out) { \
     if (!d || !out || !d->buffer) { return result__Bool_Error_err(ERR_INVALID_ARG); } \
-    if (d->size == 0) { return result__Bool_Error_err(ERR_INVALID_STATE); } \
+    if (d->size == 0) { return result__Bool_Error_err(ERR_EMPTY); }         \
     d->tail = (d->tail == 0) ? d->capacity - 1 : d->tail - 1; \
     *out = d->buffer[d->tail]; \
     d->size--; \

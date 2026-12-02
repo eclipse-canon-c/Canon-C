@@ -13,9 +13,21 @@ Combined verification status across all annotated headers:
 |----------------------|--------------------------------------------------------------------------------|
 | **Headers verified** | 25 (checked.h, bits.h, compare.h, ptr.h, slice.h, memory.h, arena.h, pool.h, region.h, error.h, option, result, borrow.h, diag.h, vec, deque, bitset, priority_queue.h, range.h, stringbuf.h, vec_range.h, vec_fmt.h, stack.h, array.h, hashmap) — lifetime.h is a 25th unit of narrower scope, see VERIFY-021 |
 | **Functions**        | 512 annotated and verified (371 + priority_queue.h's 41 + range.h's 15 + stringbuf.h's 29 + vec_range.h's 1 + vec_fmt.h's 2 + stack.h's 14 + array.h's 20 + hashmap's 19; lifetime.h's 1 counted separately) |
-| **Total obligations**| 77134 (summed over the 25 verification units and the order of compare.h's comparators; substrate goals are re-emitted in each downstream unit, so this counts goal-instances, not distinct obligations) |
-| **Proved automatic** | 76452 (99.12%)                                                                 |
+| **Total obligations**| 77152 (summed over the 25 verification units and the order of compare.h's comparators; substrate goals are re-emitted in each downstream unit, so this counts goal-instances, not distinct obligations) |
+| **Proved automatic** | 76470 (99.12%)                                                                 |
 | **Unproved**         | 682 (each filed by name in `docs/deviations.md`; see per-header sections)      |
+
+*Recomputed 2026-12-03 (VERIFY-173, the pins it predicts).* `error.h`
+gains a code, `ERR_EMPTY`, and `error_message` a case for it: one path
+more to its return, on which its postcondition and its frame each gain a
+part, both proved (VERIFY-034's rule: under `-wp-split`, a part per path).
+Each unit whose closure includes `error.h` proves `error_message` again,
+and nine units move, +2 each: error.h 67 / 67, diag.h 3073 / 3073, vec
+5505 / 5598, deque 1655 / 1667, priority_queue.h 4682 / 4720, vec_range.h
+5185 / 5230, vec_fmt.h 5261 / 5308, stack.h 5744 / 5813 and hashmap
+4740 / 4786; -CC's vec, deque and vec_struct move as their units do. +18
+obligations, +18 proved, no unproved goal added or closed. The card
+previously read 25 / 512 / 77134 / 76452 / 682.
 
 *Recomputed 2026-11-18 (VERIFY-087 run 2, enforced from its run 3).*
 Two units move: array.h from 2863 / 2887 to 2856 / 2878, and diag.h
@@ -3519,12 +3531,12 @@ the 23 own goals split across category 1 (19) / category 2 (4).
 | **Status**             | Fully verified — 100% automatic                |
 | **Baseline commit**    | ca9732d (Canon-C CI #1036)                      |
 | **Functions**          | 4 of 4 annotated and proved                    |
-| **Proof obligations**  | 65 / 65 discharged automatically (100%)         |
+| **Proof obligations**  | 67 / 67 discharged automatically (100%) since VERIFY-173; 65 / 65 before |
 | **Residuals**          | 0                                               |
 | **Prover setup**       | Alt-Ergo 2.6.3 + Z3 4.15.2 + CVC5 1.2.1        |
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120` (default Typed model) |
-| **CI enforcement**     | Yes — 65/65 required, 0 unproved allowed        |
+| **CI enforcement**     | Yes — 67/67 required, 0 unproved allowed        |
 | **MC/DC coverage**     | 100% (trivial — no condition outcomes to miss)  |
 | **CI artifact**        | `wp-proof-error` (full per-goal breakdown)      |
 
@@ -3534,6 +3546,14 @@ the 23 own goals split across category 1 (19) / category 2 (4).
 > translation unit that included this header. The contract is unchanged, and
 > the per-property goal counts are identical (measured locally); the pin
 > holds at 65 / 65.
+
+> **Note (2026-12-03, VERIFY-173).** `ERR_EMPTY` (104) is new, for a
+> container that holds no element to take or read (issue #11), and
+> `error_message` has a case for it, its 23rd return. Under `-wp-split` its
+> postcondition and its frame each have a part per path to the return
+> (VERIFY-034's rule), so the unit gains two goals, both proved: the pin
+> VERIFY-173 predicts is 67 / 67, Alt-Ergo 23 and Qed 36. The prover
+> breakdown below is CI #1154's snapshot, at 22 returns.
 
 error.h is the first verified header of the semantics/ layer and the
 first header since compare.h (VERIFY-005) to prove fully automatically
@@ -3622,7 +3642,7 @@ WP emits one advisory on `error_message`:
   'error_message' returning pointer type.
 ```
 
-This is advisory, **not a residual** — the header proves 65/65 with the
+This is advisory, **not a residual** — the header proves 67/67 with the
 warning present. It is the same WP pedantry about pointer-returning
 functions already noted for ptr.h and slice.h (`bytes_at`, the align
 functions): `assigns \nothing` does not specify the provenance (`\from`)
@@ -3677,7 +3697,8 @@ frama-c -wp -wp-rte \
   semantics/error.h
 ```
 
-Expected output: `Proved goals: 65 / 65` with 0 unproved goals.
+Expected output: `Proved goals: 67 / 67` with 0 unproved goals (65 / 65
+before VERIFY-173).
 
 
 ---
@@ -4333,6 +4354,10 @@ unproved goals, the pin since VERIFY-039 G14 and G17 (`2439 / 2458` with
 > of a residual at the memset site or of 3073 / 3074, it describes the
 > header before VERIFY-087.
 
+> **Note (2026-12-03, VERIFY-173).** The job pins 3073 / 3073, every goal
+> proved: `error_message`'s case for `ERR_EMPTY`, which this unit proves with
+> `error.h`, a part of its postcondition and one of its frame.
+
 diag.h is the fifth semantics/ module verified and the third verified
 **in place** (after error.h and borrow.h) — completing the semantics/
 layer. Its 13 `static inline` functions are annotated in place; the
@@ -4497,10 +4522,10 @@ frama-c \
   semantics/diag.h
 ```
 
-Expected output: `Proved goals: 3071 / 3071`, the pin since VERIFY-087's
-run 3 (`3073 / 3074` with 1 documented unproved goal from VERIFY-073;
-`3050 / 3058` with 8 from VERIFY-039 G14; `3050 / 3060` with 10 when
-enforced, VERIFY-017).
+Expected output: `Proved goals: 3073 / 3073`, the pin since VERIFY-173
+(`3071 / 3071` since VERIFY-087's run 3; `3073 / 3074` with 1 documented
+unproved goal from VERIFY-073; `3050 / 3058` with 8 from VERIFY-039 G14;
+`3050 / 3060` with 10 when enforced, VERIFY-017).
 
 
 ---
@@ -4732,8 +4757,9 @@ frama-c \
   vmacros/vdrivers/vec_verify.h
 ```
 
-Expected output: `Proved goals: 5503 / 5596` with the 93 documented unproved
-goals, the pin since VERIFY-059 (`5483 / 5576` since VERIFY-058;
+Expected output: `Proved goals: 5505 / 5598` with the 93 documented unproved
+goals, the pin since VERIFY-173 (`5503 / 5596` since VERIFY-062,
+`5495 / 5588` since VERIFY-059, `5483 / 5576` since VERIFY-058;
 `5475 / 5568` since the VERIFY-008 overlap
 fix, CI #1380; `5481 / 5574`
 since VERIFY-040 round 2's score, `5475 / 5569` with 94 since round 1,
@@ -4787,6 +4813,12 @@ VERIFY-018), 0 Failed. Wall time ~3h05m (CI #1247;
 > `swap` admits `a == b`, the call `test_swap_self` makes, and states each
 > side of the exchange as one conjunction (d0dea31). Both are proved, deque
 > has no own residual, and the five's block is retired.
+
+> **Note (2026-12-03, VERIFY-173).** The job pins 1655 / 1667 with the same
+> 12 unproved: `error_message`'s case for `ERR_EMPTY`, a part of its
+> postcondition and one of its frame, both proved. `pop_front` and
+> `pop_back` on an empty deque return `ERR_EMPTY`, where they returned
+> `ERR_INVALID_STATE`, and their contracts say so, with no goal added.
 
 deque is the **fourth driver-verified Shape-B module** (after option,
 result and vec) and the **second data/-layer module**. WP runs over
@@ -5154,6 +5186,9 @@ coverage-stream record.
 > 4680 / 4718 with the same 38 unproved: the results of ptr.h's two bounds
 > checks, twelve goals, all proved.
 
+> **Note (2026-12-03, VERIFY-173).** The job pins 4682 / 4720 with the same
+> 38 unproved: `error_message`'s case for `ERR_EMPTY`, two goals, both proved.
+
 priority_queue.h is the **first in-place (Shape A) data/-layer module**. Its
 central operation calls a **caller-supplied function pointer** from inside
 its loops — region.h and the option/result combinators call function
@@ -5383,12 +5418,12 @@ promise success.
 | **Status**             | Verified (with documented residuals)            |
 | **Baseline commit**    | 4d62cd8 (Canon-C CI #1384) → name-identical a78d00e (#1385) → enforced at 101b4a2 (#1386) |
 | **Functions**          | 1 (`vec_int_extend_from_range`, from `IMPL_VEC_EXTEND_FROM_RANGE`), contracted in the macro body |
-| **Proof obligations**  | 5183 / 5228 discharged automatically (99.14%) since VERIFY-079; 5179 / 5224 since VERIFY-059; 5167 / 5212 since VERIFY-058, 5159 / 5204 before |
+| **Proof obligations**  | 5185 / 5230 discharged automatically (99.14%) since VERIFY-173; 5183 / 5228 since VERIFY-079; 5179 / 5224 since VERIFY-059; 5167 / 5212 since VERIFY-058, 5159 / 5204 before |
 | **Unproved**           | 45 — all inherited or fresh (arena.h's 33 and range.h's 8, two shared, and result at (Bool, Error)'s 6), **0 own**; VERIFY-041; **0 Failed, 0 Invalid, 0 Stepout** |
 | **Prover setup**       | Alt-Ergo 2.6.3 + Z3 4.15.2 + CVC5 1.2.1        |
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast`, preprocessed with `-CC` |
-| **CI enforcement**     | Yes — pinned `5183 / 5228` (VERIFY-079) + zero Failed/Invalid + exact count 45 + by-name roll-call (set equality) |
+| **CI enforcement**     | Yes — pinned `5185 / 5230` (VERIFY-173) + zero Failed/Invalid + exact count 45 + by-name roll-call (set equality) |
 | **MC/DC coverage**     | 90.5% (38/42, measured from `vmacros/coverage/vec_range_cover.c`), 4 justified, each dead at a type — see MCDC-017 |
 | **CI artifact**        | `wp-proof-vec-range`                            |
 | **Job runtime**        | ~40 min                                          |
@@ -5439,12 +5474,12 @@ as predicted. Run 2, on the fixed code, left no own residual.
 | **Status**             | Verified (with documented residuals)            |
 | **Baseline commit**    | cf28c02 (Canon-C CI #1388) → name-identical re-run of the job (workflow run 40592358164) → enforced at 270494a (#1389) |
 | **Functions**          | 2 (`vec_int_to_stringbuf`, `vec_int_to_stringbuf_cb`), contracted in the macro bodies |
-| **Proof obligations**  | 5259 / 5306 discharged automatically (99.11%) since VERIFY-059; 5247 / 5294 since VERIFY-058, 5239 / 5286 before |
+| **Proof obligations**  | 5261 / 5308 discharged automatically (99.11%) since VERIFY-173; 5259 / 5306 since VERIFY-059; 5247 / 5294 since VERIFY-058, 5239 / 5286 before |
 | **Unproved**           | 47 — 43 inherited or fresh (stringbuf.h's 37 and result at (Bool, Error)'s 6), **4 own**, all of `to_stringbuf_cb`, under VERIFY-042's two blocks; **0 Failed, 0 Invalid, 0 Stepout** |
 | **Prover setup**       | Alt-Ergo 2.6.3 + Z3 4.15.2 + CVC5 1.2.1        |
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast`, preprocessed with `-CC` |
-| **CI enforcement**     | Yes — pinned `5259 / 5306` (VERIFY-059) + zero Failed/Invalid + exact count 47 + by-name roll-call (set equality) |
+| **CI enforcement**     | Yes — pinned `5261 / 5308` (VERIFY-173) + zero Failed/Invalid + exact count 47 + by-name roll-call (set equality) |
 | **MC/DC coverage**     | 100% (26/26, measured from `vmacros/coverage/vec_fmt_cover.c`) — see MCDC-018 |
 | **CI artifact**        | `wp-proof-vec-fmt`                              |
 | **Job runtime**        | ~45 min                                          |
@@ -5496,13 +5531,13 @@ through an unlisted pointer, as at `region_end`.
 | **Status**             | Verified (all residuals inherited)              |
 | **Baseline commit**    | 497a011 (run 1, Frama-C stack #1) → f5cc32d (run 2, #2, the pins) → enforced from run 3 |
 | **Functions**          | 14 (`stack_int_*`), contracted in the macro body |
-| **Proof obligations**  | 5742 / 5811 discharged automatically (98.81%) since VERIFY-062, 5734 / 5803 since VERIFY-059, 5722 / 5791 since VERIFY-058, 5714 / 5783 before; the stack's own all proved (190 before VERIFY-062, not recounted since) |
+| **Proof obligations**  | 5744 / 5813 discharged automatically (98.81%) since VERIFY-173, 5742 / 5811 since VERIFY-062, 5734 / 5803 since VERIFY-059, 5722 / 5791 since VERIFY-058, 5714 / 5783 before; the stack's own all proved (190 before VERIFY-062, not recounted since) |
 | **Unproved**           | 69, **all inherited**: cc-vec's 69 names exactly (`vmacros/vdrivers/cc_pins/vec.txt`); **0 own**; 0 Failed, 0 Invalid |
 | **Prover setup**       | Alt-Ergo 2.6.3 + Z3 4.15.2 + CVC5 1.2.1        |
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast`, preprocessed with `-CC` |
 | **Driver**             | `vmacros/vdrivers/stack_verify.h`: cc-vec's driver verbatim, plus `DEFINE_STACK(static inline, int)` |
-| **CI enforcement**     | Yes, in `.github/workflows/proofs-data.yml` (job `frama-c-stack`): pinned `5742 / 5811` (VERIFY-062) + empty own set + the 69 inherited names (set equality) |
+| **CI enforcement**     | Yes, in `.github/workflows/proofs-data.yml` (job `frama-c-stack`): pinned `5744 / 5813` (VERIFY-173) + empty own set + the 69 inherited names (set equality) |
 | **MC/DC coverage**     | 5/6, one outcome dead (`peek`'s `!last` true), measured from `vmacros/coverage/stack_cover.c` — see MCDC-019 in VERIFY-049 |
 | **CI artifact**        | `wp-proof-stack`                                |
 | **Job runtime**        | ~1 h                                            |
@@ -5585,14 +5620,14 @@ itself, which WP proves past `memcmp`'s call, so of nothing ("Past
 | **Status**             | Verified (6 own residuals, each filed by name); a defect found after VERIFY-055's enforcement repaired by VERIFY-056 (the note below) |
 | **Baseline commit**    | VERIFY-055: 173b7a2 (run 1) → 978e4de (run 2) → enforced from run 3. VERIFY-056: 8152928 (run 1) → 2bad3cd (run 2, the same line and names) → enforced from run 3 |
 | **Functions**          | 19, at `u64 → int`: 13 public (`buffer_size`, `init`, `clear`, `len`, `capacity`, `is_empty`, `load_factor`, `insert`, `get`, `get_or_null`, `contains_key`, `remove`, `iter_next`), four helpers (`hm_home`, `hm_wrap`, `_hm_normalize_hash`, `empty_slots_`) and the two lifetime no-ops; loop annotations in every loop |
-| **Proof obligations**  | 4738 / 4784 discharged automatically (99.04%); 4585 / 4640 at VERIFY-055 |
+| **Proof obligations**  | 4740 / 4786 discharged automatically (99.04%) since VERIFY-173; 4738 / 4784 at VERIFY-056; 4585 / 4640 at VERIFY-055 |
 | **Unproved**           | 46: **40 inherited** (bits.h's 12, checked.h's 2, slice.h's 8 memcmp-danglingness, result's 6 at `(Bool, Error)`, and option's 6 and result's 6 at `hashmap_val_t`) and **6 own**; 0 Failed, 0 Invalid, 0 Stepout |
 | **Own residuals**      | 2 masks (`hm_home`, `hm_wrap`: `x & (capacity - 1u) < capacity`), filed under VERIFY-039's fixed-width block; 4 frame goals of `insert` and `remove`, filed under VERIFY-056's block on the frames of the probe loops. The probe distance bound, VERIFY-055's block of 13, retired at VERIFY-056 |
 | **Prover setup**       | Alt-Ergo 2.6.3 + Z3 4.15.2 + CVC5 1.2.1        |
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast`, preprocessed with `-CC` |
 | **Driver**             | `vmacros/vdrivers/hashmap_verify.h`: `hashmap.h` at `u64 → int`, with the quick start's hash and equality functions, each contracted |
-| **CI enforcement**     | Yes, in `.github/workflows/proofs-data.yml` (job `frama-c-hashmap`): pinned `4738 / 4784` + the 46 unproved names (`PIN_NAMES`, set equality); fails on any Failed, Invalid or Stepout goal |
+| **CI enforcement**     | Yes, in `.github/workflows/proofs-data.yml` (job `frama-c-hashmap`): pinned `4740 / 4786` (VERIFY-173) + the 46 unproved names (`PIN_NAMES`, set equality); fails on any Failed, Invalid or Stepout goal |
 | **MC/DC coverage**     | `hashmap_impl.h` 72/94 (76.6%; 65/92 before VERIFY-056's fix and tests), measured in place from the tests; the 22 missed outcomes are not analysed (no MCDC record), and the coverage job's per-line step prints them. `hashmap_range.h` 16/16 and `hashmap_fmt.h` 17/18, outside the unit |
 | **CI artifact**        | `wp-proof-hashmap`                              |
 
@@ -5774,11 +5809,11 @@ VERIFY-050 the pins are in `proofs-core.yml`, `proofs-semantics.yml` and
 
 | Header       | Status           | Proved    | Notes                                                                  |
 |--------------|------------------|-----------|------------------------------------------------------------------------|
-| error.h          | ✅ Verified  | 65/65   | 100% automatic, 0 residuals; default Typed model; calibration baseline for the layer |
+| error.h          | ✅ Verified  | 67/67   | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); 100% automatic, 0 residuals; default Typed model; calibration baseline for the layer |
 | option (driver)  | ✅ Verified  | 222/228 | First driver-verified Shape-B module (VERIFY-014); 6 residuals at CI #1373, the run-time checks that a callback is a valid function, unproved because WP 29 does not implement `\valid_function`; 189/223 with 34 when enforced (2 inherited + 32 own), of which VERIFY-039 G11 and G14 closed 28 that did not hold for every admitted callback or were false as written; default Typed model; MCDC-006; cover TU `option_cover.c` |
 | result (driver)  | ✅ Verified  | 207/213 | Second driver-verified Shape-B module and first union-typed module (VERIFY-015); 6 residuals at CI #1373, the run-time checks that a callback is a valid function; 185/215 with 30 when enforced (2 inherited + 28 own), of which VERIFY-039 G11 and G14 closed 24 that did not hold for every admitted callback or were false as written; union-model standing hypothesis (all union goals proved); default Typed model; MCDC-007 (clean 28/28); cover TU `result_cover.c` |
 | borrow.h         | ✅ Verified  | 2451/2465 | Fourth semantics/ module, second verified in place (VERIFY-016): 24 non-macro functions annotated in place, `DEFINE_BORROWED_SLICE` parked per `docs/vmacros.md` (the slice.h/DEFINE_SLICE structure, first in semantics/); 14 residuals at CI #1373: 10 inherited (slice.h's 8 memcmp-danglingness goals and checked.h's 2) + 4 own (memcmp danglingness at `borrowed_bytes_eq` and at `borrowed_str_eq`'s call to `str_equal`); the 12 danglingness goals true since VERIFY-039 G13's repair and filed under VERIFY-008 Category 3, checked.h's 2 under VERIFY-039's block on fixed-width arithmetic; 19 when enforced (17 inherited + 2 own memcmp-danglingness residuals) — no new residual class; Typed+Cast; verified config `CANON_LIFETIME` off (OWN-001 §7); MCDC-008 (36/38 ceiling post-Commit-9 surface, first named-assert closure) |
-| diag.h           | ✅ Verified  | 3071/3071 | Fifth semantics/ module, third verified in place — layer complete (VERIFY-017): 13 functions annotated in place, the four `DIAG_*` call-site macros parked per `docs/vmacros.md`; no residual since VERIFY-087, which made `diag_init` an initializer where it called `memset`, whose precondition, false in WP's typed model, was the last own residual and made WP's proofs past it of nothing; 1 own libc byte-view residual from VERIFY-073, which made the overflow shift a loop of frame copies and the earlier frames' postconditions whole (8 at CI #1373, the memmove's 7 among them) and none inherited, the contract.h handler pair, false as written, having closed at VERIFY-039 G14; 10 when enforced (2 inherited, the handler pair — smallest inherited surface of any residual-carrying header — + 8 own) — no new residual class; Typed+Cast originated by diag.h's own casts; two documented trusted stdio axioms (`-variadic-no-translation`); MCDC-009 (84/86 ceiling, second named-assert closure + first libc-environmental permanent outcome) |
+| diag.h           | ✅ Verified  | 3073/3073 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved).  Fifth semantics/ module, third verified in place — layer complete (VERIFY-017): 13 functions annotated in place, the four `DIAG_*` call-site macros parked per `docs/vmacros.md`; no residual since VERIFY-087, which made `diag_init` an initializer where it called `memset`, whose precondition, false in WP's typed model, was the last own residual and made WP's proofs past it of nothing; 1 own libc byte-view residual from VERIFY-073, which made the overflow shift a loop of frame copies and the earlier frames' postconditions whole (8 at CI #1373, the memmove's 7 among them) and none inherited, the contract.h handler pair, false as written, having closed at VERIFY-039 G14; 10 when enforced (2 inherited, the handler pair — smallest inherited surface of any residual-carrying header — + 8 own) — no new residual class; Typed+Cast originated by diag.h's own casts; two documented trusted stdio axioms (`-variadic-no-translation`); MCDC-009 (84/86 ceiling, second named-assert closure + first libc-environmental permanent outcome) |
 
 **The semantics/ layer is complete.** diag.h shipped as the fifth and
 final semantics/ module (see its section above, VERIFY-017): 13
@@ -5821,21 +5856,21 @@ discipline) recorded for deque.
 
 | Header       | Status           | Proved    | Notes                                                                  |
 |--------------|------------------|-----------|------------------------------------------------------------------------|
-| vec (driver) | ✅ Verified  | 5503/5596 | VERIFY-062's pin (+8, the pointer NULL exactly when the capacity is 0, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved).  Third driver-verified Shape-B module, first data/-layer module, first driver on Typed+Cast (VERIFY-018, enforced CI #1154; ratcheted CI #1202 and CI #1247/43a46b1 for the F4 closure; baseline CI #1152; report-only #1150–#1151): 37 generated functions via the DEFINE_VEC_STRUCTS/FUNCTIONS split (F3); 93 residuals at CI #1375: memory.h's 31 and arena.h's 2, inherited, option's 6 and result's 6 at (Bool, Error), the run-time checks on the callbacks' pointers since VERIFY-039 G11, and 48 own, each filed by name (VERIFY-039 batch 1), `swap`'s proved since VERIFY-040 round 1 and `extend`'s frame stated as postconditions since round 2; 94 at CI #1374; 95 at CI #1373; 184 at VERIFY-035 (5337/5521), 196 at CI #1247, each step since in the job's pin comment: 123 inherited byte-identically (largest TU to date; 91 core = arena.h's set verbatim, 32 option mod prefix) + 73 subject-side (53 own across 4 categories incl. the new macro-body-loop class (g) forward-flagged for deque, + 20 fresh result(Bool, Error) instantiation, the F4 pair having been removed by contract at CI #1247 — VERIFY-018 Correction note 2026-07-16 and DEMONSTRATED note 2026-08-17); zero own fn-pointer-dispatch goals; MCDC-010 (155/158 ceiling, U1/U2 WP-corroborated infeasible + U3 heap-environmental; third attribution variant); facade views measured but not yet WP-driven (follow-up); `_range`/`_fmt` extensions deferred |
-| deque (driver) | ✅ Verified  | 1653/1665 | Fourth driver-verified Shape-B module, second data/-layer module, first data/-layer driver on plain **Typed** (VERIFY-019, enforced CI #1238; baseline #1234; name-stable #1237; re-confirmed #1239–#1240): 24 generated functions via the DEFINE_DEQUE_STRUCTS/FUNCTIONS split (VERIFY-018 F3's checklist item, landed CI #1225 with byte-identical expansion verified first); **zero core-substrate inheritance** — the first module whose inherited surface is SMALLER than its predecessor's, composability tested in the converse direction; 12 residuals at CI #1374: option's 6 and result's 6 at (Bool, Error), the run-time checks on the callbacks' pointers since VERIFY-039 G11, and no own, `swap`'s five proved since VERIFY-040 round 1; 17 at CI #1373, 5 of them own, `swap`'s, true and filed under VERIFY-039's block on a struct stored from an initialised local; 67 when enforced: 2 handler + 32 option (inheritance) + 28 fresh result(Bool, Error) + 5 own (swap cluster only); class (g) macro-body-loop **withdrawn** before the run (a ring shifts nothing); **memory-model invariant** (VERIFY-019-M); closed VERIFY-018 F4; MCDC-011 (82/82, 100%, zero justification rows) |
+| vec (driver) | ✅ Verified  | 5505/5598 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-062's (+8, the pointer NULL exactly when the capacity is 0, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved).  Third driver-verified Shape-B module, first data/-layer module, first driver on Typed+Cast (VERIFY-018, enforced CI #1154; ratcheted CI #1202 and CI #1247/43a46b1 for the F4 closure; baseline CI #1152; report-only #1150–#1151): 37 generated functions via the DEFINE_VEC_STRUCTS/FUNCTIONS split (F3); 93 residuals at CI #1375: memory.h's 31 and arena.h's 2, inherited, option's 6 and result's 6 at (Bool, Error), the run-time checks on the callbacks' pointers since VERIFY-039 G11, and 48 own, each filed by name (VERIFY-039 batch 1), `swap`'s proved since VERIFY-040 round 1 and `extend`'s frame stated as postconditions since round 2; 94 at CI #1374; 95 at CI #1373; 184 at VERIFY-035 (5337/5521), 196 at CI #1247, each step since in the job's pin comment: 123 inherited byte-identically (largest TU to date; 91 core = arena.h's set verbatim, 32 option mod prefix) + 73 subject-side (53 own across 4 categories incl. the new macro-body-loop class (g) forward-flagged for deque, + 20 fresh result(Bool, Error) instantiation, the F4 pair having been removed by contract at CI #1247 — VERIFY-018 Correction note 2026-07-16 and DEMONSTRATED note 2026-08-17); zero own fn-pointer-dispatch goals; MCDC-010 (155/158 ceiling, U1/U2 WP-corroborated infeasible + U3 heap-environmental; third attribution variant); facade views measured but not yet WP-driven (follow-up); `_range`/`_fmt` extensions deferred |
+| deque (driver) | ✅ Verified  | 1655/1667 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved).  Fourth driver-verified Shape-B module, second data/-layer module, first data/-layer driver on plain **Typed** (VERIFY-019, enforced CI #1238; baseline #1234; name-stable #1237; re-confirmed #1239–#1240): 24 generated functions via the DEFINE_DEQUE_STRUCTS/FUNCTIONS split (VERIFY-018 F3's checklist item, landed CI #1225 with byte-identical expansion verified first); **zero core-substrate inheritance** — the first module whose inherited surface is SMALLER than its predecessor's, composability tested in the converse direction; 12 residuals at CI #1374: option's 6 and result's 6 at (Bool, Error), the run-time checks on the callbacks' pointers since VERIFY-039 G11, and no own, `swap`'s five proved since VERIFY-040 round 1; 17 at CI #1373, 5 of them own, `swap`'s, true and filed under VERIFY-039's block on a struct stored from an initialised local; 67 when enforced: 2 handler + 32 option (inheritance) + 28 fresh result(Bool, Error) + 5 own (swap cluster only); class (g) macro-body-loop **withdrawn** before the run (a ring shifts nothing); **memory-model invariant** (VERIFY-019-M); closed VERIFY-018 F4; MCDC-011 (82/82, 100%, zero justification rows) |
 | bitset       | ✅ Verified | 4986/5060 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+2, ptr.h's in_object calls, proved).  Fifth driver-verified module, third data/-layer module (VERIFY-020; enforced CI #1260, ratcheted CI #1265, gate wired at CI #1285): 32 functions contracted in place behind an interposition driver; 74 residuals at CI #1375: memory.h's 31, bits.h's 12, borrow.h's 4 and option's 6 at `usize`, inherited, + 21 own, each filed by name (VERIFY-039 batch 3), `bitset_init`'s two proved since VERIFY-040 round 1 and `bitset_assign`'s two since round 2; 76 at CI #1374; 78 at CI #1373; 163 when enforced, 71 own, the largest own set among the driver-verified modules then; F4 specification-strength inheritance; MCDC-012 (134/138 since VERIFY-040 round 2, 130/134 before) |
-| priority_queue.h | ✅ Verified | 4680/4718 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+23, the in_object calls of ptr.h and the queue, proved).  First in-place (Shape A) data/-layer module; its core operation calls a caller-supplied function pointer from inside its loops. Comparator proved as a **verified configuration**: a `calls` clause over compare.h's 24 built-ins makes `pq_cmp_`'s frame a theorem, not an axiom; caller-supplied comparators are outside the proof. Heap order NOT claimed (built-ins ensure only -1..1). 38 residuals at CI #1375: memory.h's 31 + result's 6, the run-time checks on the callbacks' pointers, + 1 own, the comparator's `\valid_function` check, the three copies between a caller's memory and the buffer proved since VERIFY-040 round 2, `regions_overlap` stated by `\separated`; 41 at CI #1373; 77 at VERIFY-035 (4521/4598); 71 when enforced (43 inherited + 22 result + 6 own), two of the six own being same-buffer slot goals, not pointer order, which VERIFY-039 G21 closed. Enforced at CI #1290, name-identical to #1289 (VERIFY-022). MC/DC 81/82, graduated to the per-line allowlist (MCDC-014). |
+| priority_queue.h | ✅ Verified | 4682/4720 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+23, the in_object calls of ptr.h and the queue, proved).  First in-place (Shape A) data/-layer module; its core operation calls a caller-supplied function pointer from inside its loops. Comparator proved as a **verified configuration**: a `calls` clause over compare.h's 24 built-ins makes `pq_cmp_`'s frame a theorem, not an axiom; caller-supplied comparators are outside the proof. Heap order NOT claimed (built-ins ensure only -1..1). 38 residuals at CI #1375: memory.h's 31 + result's 6, the run-time checks on the callbacks' pointers, + 1 own, the comparator's `\valid_function` check, the three copies between a caller's memory and the buffer proved since VERIFY-040 round 2, `regions_overlap` stated by `\separated`; 41 at CI #1373; 77 at VERIFY-035 (4521/4598); 71 when enforced (43 inherited + 22 result + 6 own), two of the six own being same-buffer slot goals, not pointer order, which VERIFY-039 G21 closed. Enforced at CI #1290, name-identical to #1289 (VERIFY-022). MC/DC 81/82, graduated to the per-line allowlist (MCDC-014). |
 | range.h      | ✅ Verified | 2644/2652 | Module 18 and the **first prospective test of the saturation claim** (VERIFY-028 pre-registered, VERIFY-029 scored runs 1–2 and pre-registered run 3, VERIFY-030 enforced at CI #1317, name-identical to #1315/#1316). Shape A in place; thin driver interposes a contracted `option_isize` (F3 guard). Exact `range_count` proved over the whole `isize` domain. 8 residuals at CI #1373, **all inherited** (option's 6 run-time checks + checked.h's 2), **0 own**; 36 when enforced (32 option + 2 handler + 2 checked), VERIFY-039 G11 and G14 closing 28. F1/F2a/F2b/F3/F4 found by reading before the prover ran; **F5** a buffer overflow in `vec_range.h` downstream of F1. P1 (zero new arguments) held; P6 failed at run 2 — closed by a no-wraparound rewrite + two proved lemmas. MC/DC 61/62, 1 justified (MCDC-015). |
 | stringbuf.h  | ✅ Verified | 4809/4846 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved).  Module 19 and the **second prospective test of the saturation claim** (VERIFY-031 pre-registered; VERIFY-032 scored run 2; VERIFY-033/034 closed A2 through arena.h's frame; VERIFY-035 enforced). 29 functions in place, Typed+Cast, no driver, first module with variadic definitions; 37 inherited at CI #1373 (arena.h 33 + borrow.h 4), **0 own**; 81 when enforced (arena.h 79 + borrow.h 2); zero new argument blocks; third trusted axiom (`vsnprintf`). Defects G1/G2/G3/G5/G6 fixed. MCDC-016 (136/138, two environmental rows). |
-| vec_range.h  | ✅ Verified | 5183/5228 | VERIFY-079's pin (+4, the assertion `kept`'s four parts, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, proved).  Module 20 (VERIFY-041): in-place contracts under `-CC`, one clause in a driver; 45 unproved, none own. MCDC-017, 38/42. |
-| vec_fmt.h    | ✅ Verified | 5259/5306 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, proved).  Module 21 (VERIFY-042): in-place contracts under `-CC`; 47 unproved, 4 own, filed under VERIFY-042's two blocks. MCDC-018, 26/26. |
-| stack.h      | ✅ Verified | 5742/5811 | VERIFY-062's pin (+8, vec's pointer NULL exactly when its capacity is 0, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, proved).  Module 22 (VERIFY-049): 14 macro-body contracts under `-CC`, enforced from run 3; 69 unproved, all cc-vec's, none own. MCDC-019, 5/6. |
+| vec_range.h  | ✅ Verified | 5185/5230 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-079's (+4, the assertion `kept`'s four parts, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, proved).  Module 20 (VERIFY-041): in-place contracts under `-CC`, one clause in a driver; 45 unproved, none own. MCDC-017, 38/42. |
+| vec_fmt.h    | ✅ Verified | 5261/5308 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, proved).  Module 21 (VERIFY-042): in-place contracts under `-CC`; 47 unproved, 4 own, filed under VERIFY-042's two blocks. MCDC-018, 26/26. |
+| stack.h      | ✅ Verified | 5744/5813 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-062's (+8, vec's pointer NULL exactly when its capacity is 0, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, proved).  Module 22 (VERIFY-049): 14 macro-body contracts under `-CC`, enforced from run 3; 69 unproved, all cc-vec's, none own. MCDC-019, 5/6. |
 | array.h      | ✅ Verified | 2856/2878 | Module 23 (VERIFY-052): 20 macro-body contracts under `-CC`, enforced from run 3; 22 unproved, 16 inherited and 6 own, filed under VERIFY-017's byte-view block and VERIFY-008 Category 3: VERIFY-052's 24, as it predicted them by name, less the two `memset` preconditions VERIFY-087 removed, `zero` and `from_ptr` storing values of the element type. MCDC-020, 43/46 (42/46 before VERIFY-087). |
 | queue.h      | Reviewed (light) | — | Wraps deque's verified functions; no WP unit of its own (VERIFY-051). |
 | convenience/dynvec.h | Reviewed (light), not WP-verified | — | Heap vector (VERIFY-053). Not WP-verified by design: heap allocation is where WP's reasoning is weakest (VERIFY-008 Category 1). Fixed: unchecked byte-count products (heap overflow) and `extend` from its own buffer (use after free). Evidence: tests, fuzzing, sanitizers, Valgrind. |
 | convenience/smallvec.h | Reviewed (light), not WP-verified | — | Inline-first vector (VERIFY-053). Fixed: a pointer into `init`'s dead stack frame, which the tests had patched around; the quick start's missing vec requirement; `as_vec`'s empty view. Evidence as dynvec. |
 | convenience/dynstring.h | Reviewed (light), not WP-verified | — | Heap string builder (VERIFY-053). Fixed: appending its own text (use after free) and `reserve` leaving it unterminated. Evidence as dynvec; MC/DC 91/120. |
-| hashmap      | ✅ Verified | 4738/4784 | Module 24 (VERIFY-054 fixed it first; VERIFY-055 proved it; VERIFY-056 repaired a defect found after that, `remove` on a full map at capacities 1 and 2): 19 functions contracted in place under `-CC`, a shape invariant per map; enforced from VERIFY-056's run 3; 46 unproved, 40 inherited and 6 own (two masks, VERIFY-039's fixed-width block; four frame goals, VERIFY-056's block). The Robin Hood order, and so what `get` returns, is not claimed; `hashmap_range.h` and `hashmap_fmt.h` are outside the unit. |
+| hashmap      | ✅ Verified | 4740/4786 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved).  Module 24 (VERIFY-054 fixed it first; VERIFY-055 proved it; VERIFY-056 repaired a defect found after that, `remove` on a full map at capacities 1 and 2): 19 functions contracted in place under `-CC`, a shape invariant per map; enforced from VERIFY-056's run 3; 46 unproved, 40 inherited and 6 own (two masks, VERIFY-039's fixed-width block; four frame goals, VERIFY-056's block). The Robin Hood order, and so what `get` returns, is not claimed; `hashmap_range.h` and `hashmap_fmt.h` are outside the unit. |
 
 ### algo/ (longer term)
 

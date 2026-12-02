@@ -1043,24 +1043,33 @@ and after the paragraphs below say where a reading here no longer holds.
 | arena.h    | 25        |              3570 | 3537 (99.08%) | 33       | VERIFY-009/12/23/33/58/59 |
 | pool.h     | 21        |              4101 | 4067 (99.17%) | 34       | VERIFY-010/12/23/33/58/59 |
 | region.h   | 12        |              3744 | 3705 (98.96%) | 39       | VERIFY-011/12/23/33/58/59 |
-| error.h    | 4         |                65 | 65 (100.00%) | 0        | VERIFY-013   |
+| error.h    | 4         |                67 | 67 (100.00%) | 0        | VERIFY-013/173 |
 | option     | 16        |               228 | 222 (97.37%) | 6        | VERIFY-014   |
 | result     | 17        |               213 | 207 (97.18%) | 6        | VERIFY-015   |
 | borrow.h   | 24        |              2465 | 2451 (99.43%) | 14       | VERIFY-016   |
-| diag.h     | 13        |              3071 | 3071 (100.00%) | 0        | VERIFY-017/73/87 |
-| vec        | 37        |              5596 | 5503 (98.34%) | 93       | VERIFY-018/23/33/40/58/59/62 |
-| deque      | 24        |              1665 | 1653 (99.28%) | 12       | VERIFY-019/40/62 |
+| diag.h     | 13        |              3073 | 3073 (100.00%) | 0        | VERIFY-017/73/87/173 |
+| vec        | 37        |              5598 | 5505 (98.34%) | 93       | VERIFY-018/23/33/40/58/59/62/173 |
+| deque      | 24        |              1667 | 1655 (99.28%) | 12       | VERIFY-019/40/62/173 |
 | bitset     | 32        |              5060 | 4986 (98.54%) | 74       | VERIFY-020/23/40/58/59 |
 | lifetime.h | 1         |                 4 | 4 (100.00%)  | 0        | VERIFY-021   |
-| priority_queue.h | 41  |              4718 | 4680 (99.19%) | 38       | VERIFY-022/40/58/59 |
+| priority_queue.h | 41  |              4720 | 4682 (99.19%) | 38       | VERIFY-022/40/58/59/173 |
 | range.h    | 15        |              2652 | 2644 (99.70%) | 8        | VERIFY-028/29/30 |
 | stringbuf.h | 29       |              4846 | 4809 (99.24%) | 37       | VERIFY-031..35, 58, 59 |
-| vec_range.h | 1        |              5228 | 5183 (99.14%) | 45       | VERIFY-041/58/59/62/79 |
-| vec_fmt.h  | 2         |              5306 | 5259 (99.11%) | 47       | VERIFY-042/58/59/62 |
-| stack.h    | 14        |              5811 | 5742 (98.81%) | 69       | VERIFY-049/58/59/62 |
+| vec_range.h | 1        |              5230 | 5185 (99.14%) | 45       | VERIFY-041/58/59/62/79/173 |
+| vec_fmt.h  | 2         |              5308 | 5261 (99.11%) | 47       | VERIFY-042/58/59/62/173 |
+| stack.h    | 14        |              5813 | 5744 (98.81%) | 69       | VERIFY-049/58/59/62/173 |
 | array.h    | 20        |              2878 | 2856 (99.24%) | 22       | VERIFY-052/87 |
-| hashmap    | 19        |              4784 | 4738 (99.04%) | 46       | VERIFY-054/55/56 |
-| **Total**  | **513**   | **73982**         | **73300 (99.08%)**| **682**  |              |
+| hashmap    | 19        |              4786 | 4740 (99.04%) | 46       | VERIFY-054/55/56/173 |
+| **Total**  | **513**   | **74000**         | **73318 (99.08%)**| **682**  |              |
+
+*Brought to the pins again 2026-12-03 (VERIFY-173, the pins it
+predicts).* Nine rows move, +2 obligations and +2 proved each: error.h,
+diag.h, vec, deque, priority_queue.h, vec_range.h, vec_fmt.h, stack.h and
+hashmap, each unit whose closure includes `error.h`. `error.h` gains
+`ERR_EMPTY` (issue #11), and `error_message` a case for it; on that path
+its postcondition and its frame each gain a part, both proved. The total is
+74000 obligations, 73318 proved and 682 unproved, from 73982, 73300 and
+682.
 
 *Brought to the pins again 2026-11-18 (VERIFY-087, run 3).* Two rows
 move: array.h, 2887 obligations to 2878, 2863 proved to 2856, 24

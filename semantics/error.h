@@ -48,7 +48,8 @@
  * - Simple flat enum (no hierarchies).
  * - Zero runtime cost for error representation.
  * - Consistent messages via error_message().
- * - Easy to extend: add new codes before ERR_COUNT.
+ * - One shared set: a recurring case with no precise code gets one, in
+ *   the gap of its range (issue #11, docs/design-decisions.md, API-002).
  * - Thread-safe pure functions.
  * - Generic enough for cross-domain use.
  * - Brief messages -- add context at call sites.
@@ -64,9 +65,9 @@
  *   400+:    Generic / miscellaneous
  *
  * -- Extension guide ----------------------------------------------------------
- * 1. Add new code before ERR_COUNT in the enum below.
+ * Every module returns this one Error; none defines an enum of its own.
+ * 1. Add the new code in its range's gap, before the next range begins.
  * 2. Add a matching case in error_message().
- * 3. (Optional) Define a domain-specific enum (e.g. ErrorJson) for subsystems.
  *
  * -- Typical use --------------------------------------------------------------
  *
@@ -93,10 +94,10 @@
  * ERR_OK (0) represents success. It is rarely used as the error variant of a
  * Result type; its primary use is as a direct return value or sentinel.
  *
- * Add new domain-specific codes before ERR_COUNT. Keep the list small and
- * general-purpose; prefer a separate enum for highly domain-specific errors.
+ * A recurring case with no precise code gets one, in the gap of its range
+ * (issue #11). Keep the list small and general-purpose.
  *
- * Note: intentional gaps exist between ranges (e.g. 6-99, 106-199) to allow
+ * Note: intentional gaps exist between ranges (e.g. 6-99, 105-199) to allow
  * future codes to be added within each range without breaking ABI. Gap values
  * are NOT valid error codes -- error_in_range() returns true for them because
  * it checks the integer range, not enum membership. error_message() returns
@@ -118,6 +119,7 @@ typedef enum {
     ERR_BUFFER_TOO_SMALL,     /* Provided buffer too small to hold the result   */
     ERR_CAPACITY_EXCEEDED,    /* Fixed container or resource is full            */
     ERR_NOT_FOUND,            /* Requested key, item, or resource not found     */
+    ERR_EMPTY,                /* Container holds no element to take or read     */
 
     /* I/O and system errors (200-299) */
     ERR_IO_FAILED      = 200, /* File, network, or device I/O error             */
@@ -175,6 +177,7 @@ static inline const char *error_message(Error e) {
         case ERR_BUFFER_TOO_SMALL:  return "Buffer too small";
         case ERR_CAPACITY_EXCEEDED: return "Capacity exceeded";
         case ERR_NOT_FOUND:         return "Not found";
+        case ERR_EMPTY:             return "Container is empty";
         case ERR_IO_FAILED:         return "I/O operation failed";
         case ERR_PERMISSION:        return "Permission denied";
         case ERR_TIMEOUT:           return "Operation timed out";
@@ -208,7 +211,7 @@ static inline bool error_is_ok(Error e) {
  * @brief Returns true if the integer value of e falls within [ERR_OK, ERR_COUNT).
  *
  * This checks the integer range only -- it does NOT verify that e is a named,
- * assigned enum member. Gap values between ranges (e.g. 6-99, 106-199) pass
+ * assigned enum member. Gap values between ranges (e.g. 6-99, 105-199) pass
  * this check even though they are not defined error codes. For those values,
  * error_message() returns "Unknown error" via the default branch.
  *

@@ -860,7 +860,7 @@ static inline void deque_int_push_back_unchecked(deque_int* d, int item);
               && d->size == 0;
       assigns \nothing;
       ensures \result.is_ok == \false;
-      ensures \result.val.err == ERR_INVALID_STATE;
+      ensures \result.val.err == ERR_EMPTY;
 
     behavior ok:
       assumes d != \null && out != \null && d->buffer != \null
@@ -895,7 +895,7 @@ static inline result__Bool_Error deque_int_pop_front(deque_int* d, int* out);
               && d->size == 0;
       assigns \nothing;
       ensures \result.is_ok == \false;
-      ensures \result.val.err == ERR_INVALID_STATE;
+      ensures \result.val.err == ERR_EMPTY;
 
     behavior ok:
       assumes d != \null && out != \null && d->buffer != \null

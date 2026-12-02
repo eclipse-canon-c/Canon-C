@@ -31,7 +31,7 @@
  *   - Iterator: iter_init(), iter_next()
  *   - Slice: slice_init(), slice_get()
  *   - NULL-guard paths: ERR_INVALID_ARG on NULL vec or NULL out-param
- *   - Error codes: ERR_CAPACITY_EXCEEDED, ERR_INVALID_STATE, ERR_OUT_OF_RANGE
+ *   - Error codes: ERR_CAPACITY_EXCEEDED, ERR_EMPTY, ERR_OUT_OF_RANGE
  *   - CANON_LIFETIME_DEBUG: open on init/empty/alloc/arena_alloc, close on
  *     free, swap exchanges tokens, in-place mutations preserve id
  *
@@ -279,7 +279,7 @@ static void test_pop_empty_returns_err(void)
     int out = 0;
     result__Bool_Error r = vec_int_pop(&v, &out);
     EXPECT(!result__Bool_Error_is_ok(r));
-    EXPECT(result__Bool_Error_unwrap_err(r) == ERR_INVALID_STATE);
+    EXPECT(result__Bool_Error_unwrap_err(r) == ERR_EMPTY);
 }
 
 static void test_pop_null_returns_err(void)
@@ -510,7 +510,7 @@ static void test_remove_empty_returns_err(void)
     int out = 0;
     result__Bool_Error r = vec_int_remove(&v, 0, &out);
     EXPECT(!result__Bool_Error_is_ok(r));
-    EXPECT(result__Bool_Error_unwrap_err(r) == ERR_INVALID_STATE);
+    EXPECT(result__Bool_Error_unwrap_err(r) == ERR_EMPTY);
 }
 
 /* ── remove_option() ─────────────────────────────────────────────────────── */

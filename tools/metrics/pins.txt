@@ -654,7 +654,7 @@ semantics/diag.h             diag_root_code                                 2
 semantics/error.h            error_code                                     1
 semantics/error.h            error_in_range                                 3
 semantics/error.h            error_is_ok                                    1
-semantics/error.h            error_message                                 22
+semantics/error.h            error_message                                 23
 semantics/option/option.h    option_u32_and_then                            2
 semantics/option/option.h    option_u32_combine_with                        3
 semantics/option/option.h    option_u32_eq                                  4
@@ -705,6 +705,7 @@ shared:result__Bool_Error    result__Bool_Error_or_else                     2
 shared:result__Bool_Error    result__Bool_Error_unwrap                      2
 shared:result__Bool_Error    result__Bool_Error_unwrap_err                  2
 shared:result__Bool_Error    result__Bool_Error_unwrap_or                   2
+util/file.h                  file_error_from_errno_                         4
 util/file.h                  file_exists                                    3
 util/file.h                  file_read_all                                  4
 util/file.h                  file_read_all_arena                           10

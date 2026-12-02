@@ -198,8 +198,9 @@ jobs:
           # VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (5475 / 5568 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5483 / 5576 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
           # VERIFY-062 measured: +8 goals, all proved (5495 / 5588 before): 5507 / 5600 at run 1 (366832e, vec_init's conditional), 5503 / 5596 at run 2 (ba39dea, its if), held at run 3 (12ee338); enforced from run 4.
-          if [ "${PROVED_COUNT}" != "5503 / 5596" ]; then
-            echo "FAIL: proved-goal summary changed (baseline: 5503 / 5596)."
+          # VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (5503 / 5596 before).
+          if [ "${PROVED_COUNT}" != "5505 / 5598" ]; then
+            echo "FAIL: proved-goal summary changed (baseline: 5505 / 5598)."
             echo "      The goal surface drifted — reclassify in VERIFY-018,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -511,8 +512,11 @@ jobs:
           # conjunctions, one for each side, and admits a == b (H1): its
           # ten goals become two, both proved, five of the ten proved
           # before (17 and 1656 / 1673 before).
+          # VERIFY-173 predicted: error_message's case for ERR_EMPTY, a part
+          # of its postcondition and one of its frame, both proved (12 and
+          # 1653 / 1665 before).
           EXPECTED_UNPROVED=12
-          EXPECTED_PROVED="1653 / 1665"
+          EXPECTED_PROVED="1655 / 1667"
           # Pre-registered arm counts (see banner). Printed against observed
           # in every run; they do not gate until ENFORCE=1.
           # 0 since VERIFY-039 G14 (2 before: the invariant's establishment
@@ -1984,7 +1988,7 @@ jobs:
             # that attempt and not in the re-run, a goal at the 120 s
             # limit. VERIFY-039 G21.)
             # ===============================================================
-            EXPECTED_PROVED="4680 / 4718"   # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (4668 / 4706 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +23 goals, ptr.h's two in_object calls and the queue's fifteen calls, in 21 goals as WP 25 splits them, all proved (4645 / 4683 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-008 overlap fix predicted: mem_regions_overlap's goals 37 -> 31, all proved (4651 / 4689 before); VERIFY-040 round 2 predicted: regions_overlap stated by \\separated, the three copies' preconditions prove, and push_result's assertion of its slot's step is added and proved (VERIFY-039 G21 predicted: three assertions added and proved, and the two slot goals prove: 4647 / 4688; G18 predicted: memory.h's two frames prove, no goal added or removed, as in memory.h's unit: 4642 / 4685; G14 to G17 predicted: 22 goals removed and 11 added: 4640 / 4685; G11 (Bool, Error) predicted: 4636 / 4696, 56 goals added, all proved, and 14 closed; G12: 4566 / 4640; G3, CI #1344: 4526 / 4602; VERIFY-036 F4: 4523 / 4599; VERIFY-036 F1: 4521 / 4597)
+            EXPECTED_PROVED="4682 / 4720"   # VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (4680 / 4718 before); VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (4668 / 4706 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +23 goals, ptr.h's two in_object calls and the queue's fifteen calls, in 21 goals as WP 25 splits them, all proved (4645 / 4683 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-008 overlap fix predicted: mem_regions_overlap's goals 37 -> 31, all proved (4651 / 4689 before); VERIFY-040 round 2 predicted: regions_overlap stated by \\separated, the three copies' preconditions prove, and push_result's assertion of its slot's step is added and proved (VERIFY-039 G21 predicted: three assertions added and proved, and the two slot goals prove: 4647 / 4688; G18 predicted: memory.h's two frames prove, no goal added or removed, as in memory.h's unit: 4642 / 4685; G14 to G17 predicted: 22 goals removed and 11 added: 4640 / 4685; G11 (Bool, Error) predicted: 4636 / 4696, 56 goals added, all proved, and 14 closed; G12: 4566 / 4640; G3, CI #1344: 4526 / 4602; VERIFY-036 F4: 4523 / 4599; VERIFY-036 F1: 4521 / 4597)
             EXPECTED_UNPROVED=38   # VERIFY-040 round 2 predicted: 41 -> 38 (VERIFY-039 G21 predicted: 43 -> 41; G18 predicted: 45 -> 43; G14 to G17 predicted: 60 -> 45; G11 (Bool, Error) predicted: 74 -> 60; G12: 76 -> 74; VERIFY-036 F1 ratchet, CI #1326: 76, was 77)
             PIN_NAMES=(
             "typed_cast_result_Bool_Error_and_then_assert_rte_function_pointer"
@@ -2390,7 +2394,7 @@ jobs:
             # A pinned name that starts proving is a RATCHET; a new name is a
             # finding. Neither is ever absorbed silently.
             # ===============================================================
-            EXPECTED_PROVED="5183 / 5228"   # VERIFY-079 predicted: +4 goals, the assertion kept's four parts in vec_int_extend_from_range, all proved (5179 / 5224 before), as its probe measured them (9 · Probes #25); VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5167 / 5212 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (5159 / 5204 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-041 runs 2 and 3 (run 1: 4869 / 4916, 47)
+            EXPECTED_PROVED="5185 / 5230"   # VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (5183 / 5228 before); VERIFY-079 predicted: +4 goals, the assertion kept's four parts in vec_int_extend_from_range, all proved (5179 / 5224 before), as its probe measured them (9 · Probes #25); VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5167 / 5212 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (5159 / 5204 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-041 runs 2 and 3 (run 1: 4869 / 4916, 47)
             EXPECTED_UNPROVED=45
             PIN_NAMES=(
             "typed_cast_align_down_ensures"
@@ -2605,7 +2609,7 @@ jobs:
             # A pinned name that starts proving is a RATCHET; a new name is a
             # finding. Neither is ever absorbed silently.
             # ===============================================================
-            EXPECTED_PROVED="5259 / 5306"   # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5247 / 5294 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (5239 / 5286 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-042 runs 1 and 2
+            EXPECTED_PROVED="5261 / 5308"   # VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (5259 / 5306 before); VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5247 / 5294 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (5239 / 5286 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3; VERIFY-042 runs 1 and 2
             EXPECTED_UNPROVED=47
             PIN_NAMES=(
             "typed_cast_align_down_ensures"
@@ -2951,7 +2955,7 @@ jobs:
         run: |
           eval $(opam env --switch=frama-c)
           ENFORCE=1   # VERIFY-049: enforced at run 3; pins from run 2 (Frama-C stack #2, f5cc32d)
-          PIN_PROVED="5742 / 5811"   # VERIFY-062 measured: +8 goals, all proved (5734 / 5803 before): 5746 / 5815 at run 1 (366832e, vec_init's conditional), 5742 / 5811 at run 2 (ba39dea, its if), held at run 3 (12ee338); enforced from run 4; VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5722 / 5791 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (5714 / 5783 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3
+          PIN_PROVED="5744 / 5813"   # VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (5742 / 5811 before); VERIFY-062 measured: +8 goals, all proved (5734 / 5803 before): 5746 / 5815 at run 1 (366832e, vec_init's conditional), 5742 / 5811 at run 2 (ba39dea, its if), held at run 3 (12ee338); enforced from run 4; VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (5722 / 5791 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3; VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (5714 / 5783 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3
           OUT=wp_stack_output.txt
           set +e
           frama-c -wp -wp-rte \
@@ -3169,7 +3173,7 @@ jobs:
         run: |
           eval $(opam env --switch=frama-c)
           ENFORCE=1   # VERIFY-056: enforced from run 3; pins from runs 1 and 2 (8152928, 2bad3cd), identical
-          PIN_PROVED="4738 / 4784"
+          PIN_PROVED="4740 / 4786"   # VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (4738 / 4784 before)
           PIN_NAMES=(
             "typed_cast_bits_bswap16_assert_rte_signed_overflow"
             "typed_cast_bits_bswap32_ensures"

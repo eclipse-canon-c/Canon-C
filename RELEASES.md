@@ -12,3 +12,17 @@ Only versions ≥ v1.2.0 are considered semantically frozen.
 
 No released code has been retroactively changed.
 Only documentation and classification have been clarified.
+
+## Since v1.3.0
+
+Changes on `master` that a caller of v1.3.0 can observe, each with its
+record; v1.3.0 itself is not changed.
+
+- **`ERR_EMPTY` (104)** is a new `Error`: a container holds no element to
+  take or read. The pops of an empty container return it, where they
+  returned `ERR_INVALID_STATE`: `vec`'s `pop` and `remove`, `deque`'s
+  `pop_front` and `pop_back`, `stack`'s `pop` and `queue`'s `dequeue`
+  (`docs/design-decisions.md`, API-002; VERIFY-173).
+- **`util/file.h`'s `file_write_all` and `file_write_all_atomic`** return
+  `ERR_NOT_FOUND` or `ERR_PERMISSION` where the C library's `errno` says
+  so, and `ERR_IO_FAILED` otherwise, as before (API-002; VERIFY-173).

@@ -43,9 +43,9 @@ random_test         rx        Release,RelWithDebInfo,MinSizeRel  times-out
 # other, lseek, link and unlink among them, returns with its first
 # argument where its result would be, which newlib takes for success:
 # remove() and rename() return 0 and do nothing, and fseek() returns 0
-# and does not move. So file_test's remove (its line 112), and
-# file_read_all_arena, which sizes a file with fseek and ftell (169,
-# 186); and impl_defined_test's two renames (289, 290, 299 and 301; with
+# and does not move. So file_test's remove (its line 113), and
+# file_read_all_arena, which sizes a file with fseek and ftell (170,
+# 187); and impl_defined_test's two renames (289, 290, 299 and 301; with
 # rx's five NaN lines, its nine). diag_test and log_test, whose
 # tmpfile() is written, rewound and read back, pass with
 # tools/msp430/tmpfile.c's, which each RX test links.

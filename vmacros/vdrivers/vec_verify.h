@@ -828,7 +828,7 @@ static inline void vec_int_push_unchecked(borrowed(vec_int*) v, int item);
     behavior empty:
       assumes v != \null && out != \null && v->items != \null && v->len == 0;
       assigns \nothing;
-      ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_STATE;
+      ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;
     behavior ok:
       assumes v != \null && out != \null && v->items != \null && v->len > 0;
       assigns v->len, *out;
@@ -917,7 +917,7 @@ static inline result__Bool_Error vec_int_insert(borrowed(vec_int*) v, usize i, i
     behavior empty:
       assumes v != \null && out != \null && v->items != \null && v->len == 0;
       assigns \nothing;
-      ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_STATE;
+      ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;
     behavior out_of_range:
       assumes v != \null && out != \null && v->items != \null
            && v->len > 0 && i >= v->len;

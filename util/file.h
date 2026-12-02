@@ -19,6 +19,7 @@
 #include <stdbool.h>
 /* cppcheck-suppress misra-c2012-21.6 ; MISRA-DEV-016 */
 #include <stdio.h>
+#include <errno.h>
 #if defined(_WIN32)
     /* MoveFileExA and MOVEFILE_REPLACE_EXISTING, for
        file_write_all_atomic (VERIFY-074) */
@@ -231,12 +232,41 @@ static inline option_charp file_read_all(
    ──────────────────────────────────────────────────────────────────────────── */
 
 /**
+ * @brief The Error for a failed fopen or rename, from the errno it left
+ *
+ * C99 requires neither fopen nor rename to set errno; POSIX and Windows'
+ * C library do. ENOENT (a directory on the path is missing, or the file
+ * to move) gives ERR_NOT_FOUND; EACCES and EPERM give ERR_PERMISSION; any
+ * other value, or a C library that names none of the three, ERR_IO_FAILED
+ * (issue #11; docs/design-decisions.md, API-002).
+ *
+ * @param e errno, read right after the call failed
+ */
+static inline Error file_error_from_errno_(int e) {
+    Error err = ERR_IO_FAILED;
+#if defined(ENOENT)
+    if (e == ENOENT) { err = ERR_NOT_FOUND; }
+#endif
+#if defined(EACCES)
+    if (e == EACCES) { err = ERR_PERMISSION; }
+#endif
+#if defined(EPERM)
+    if (e == EPERM) { err = ERR_PERMISSION; }
+#endif
+    (void)e;
+    return err;
+}
+
+/**
  * @brief Writes entire content to file (binary mode)
  *
  * @param path    Null-terminated file path (must not be NULL — contract)
  * @param content Null-terminated content to write (must not be NULL — contract)
  * @return Ok(bytes written) on success
- *         Err(ERR_IO_FAILED) on file open or write failure
+ *         Err(ERR_NOT_FOUND) if the file cannot be opened because a
+ *         directory on its path is missing, Err(ERR_PERMISSION) if access
+ *         is denied, where errno says so (file_error_from_errno_)
+ *         Err(ERR_IO_FAILED) on another open failure, or a write failure
  */
 static inline result_usize_Error file_write_all(
     borrowed(const char*) path,
@@ -245,8 +275,9 @@ static inline result_usize_Error file_write_all(
     require_msg(path    != NULL, "file_write_all: path is NULL");
     require_msg(content != NULL, "file_write_all: content is NULL");
 
+    errno = 0;
     FILE* f = fopen(path, "wb");
-    if (!f) { return result_usize_Error_err(ERR_IO_FAILED); }
+    if (!f) { return result_usize_Error_err(file_error_from_errno_(errno)); }
 
     usize len = str_len(content);
     result_usize_Error r;
@@ -289,7 +320,11 @@ static inline result_usize_Error file_write_all(
  * @param content Null-terminated content to write (must not be NULL — contract)
  * @return Ok(bytes written) on success
  *         Err(ERR_BUFFER_TOO_SMALL) if path is too long for temp buffer
- *         Err(ERR_IO_FAILED) on write or move failure
+ *         file_write_all's error, writing the temporary file
+ *         Err(ERR_NOT_FOUND) or Err(ERR_PERMISSION) where errno gives the
+ *         move's failure so (file_error_from_errno_), else Err(ERR_IO_FAILED);
+ *         on Windows, whose MoveFileExA reports through GetLastError and not
+ *         errno, a failed move is Err(ERR_IO_FAILED)
  */
 static inline result_usize_Error file_write_all_atomic(
     borrowed(const char*) path,
@@ -320,9 +355,11 @@ static inline result_usize_Error file_write_all_atomic(
         return result_usize_Error_err(ERR_IO_FAILED);
     }
 #else
+    errno = 0;
     if (rename(tmp, path) != 0) {
+        Error err = file_error_from_errno_(errno);
         (void)remove(tmp);
-        return result_usize_Error_err(ERR_IO_FAILED);
+        return result_usize_Error_err(err);
     }
 #endif
 

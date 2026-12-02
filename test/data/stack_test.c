@@ -24,7 +24,7 @@
  *   - stack_int_try_push()        — bool variant, success + full + NULL
  *   - stack_int_push_unchecked()  — unchecked variant, success
  *   - stack_int_pop()             — LIFO order, empty stack
- *                                         (ERR_INVALID_STATE), NULL args
+ *                                         (ERR_EMPTY), NULL args
  *   - stack_int_pop_option()      — Some / None
  *   - stack_int_peek()            — present / empty, non-destructive
  *   - stack_int_peek_option()     — Some / None, non-destructive
@@ -231,7 +231,7 @@ static void test_pop_empty(void)
     int out = 999;
     result__Bool_Error r = stack_int_pop(&s, &out);
     EXPECT(!result__Bool_Error_is_ok(r));
-    EXPECT(result__Bool_Error_unwrap_err(r) == ERR_INVALID_STATE);
+    EXPECT(result__Bool_Error_unwrap_err(r) == ERR_EMPTY);
     EXPECT(out == 999); /* not written */
 }
 

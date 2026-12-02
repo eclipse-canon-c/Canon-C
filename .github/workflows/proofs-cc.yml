@@ -157,8 +157,12 @@ jobs:
           # vec_init's conditional): 5556 / 5625 and 5554 / 5623; run 2
           # (ba39dea, its if): 5552 / 5621 and 5550 / 5619. Held at run 3
           # (12ee338, CC #21); enforced from run 4.
-          - { family: vec,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "5552 / 5621", unproved: 69  }
-          - { family: deque,  model: "Typed",      budget: 300, driver_job: frama-c-deque,  proved: "1653 / 1665", unproved: 12  }
+          # VERIFY-173 predicted pins: vec, deque and vec_struct +2 each,
+          # error_message's case for ERR_EMPTY, a part of its postcondition
+          # and one of its frame, both proved. Before: vec 5552 / 5621,
+          # deque 1653 / 1665, vec_struct 5550 / 5619.
+          - { family: vec,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "5554 / 5623", unproved: 69  }
+          - { family: deque,  model: "Typed",      budget: 300, driver_job: frama-c-deque,  proved: "1655 / 1667", unproved: 12  }
           # vec_struct: VERIFY-037/038 — vec and option at a struct type (Rec).
           # First pinned as a prediction (38404b9); measured at CC #27; ratcheted
           # with VERIFY-039 G1 at CC #28, which also corrected one
@@ -169,7 +173,8 @@ jobs:
           # VERIFY-040 round 3: predicted pin, as cc-vec's. Before:
           # 5488 / 5581 and 93.
           # VERIFY-062: as cc-vec's, run 2's line (5542 / 5611 before).
-          - { family: vec_struct, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "5550 / 5619", unproved: 69  }
+          # VERIFY-173: as cc-vec's, +2 (5550 / 5619 before).
+          - { family: vec_struct, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "5552 / 5621", unproved: 69  }
     steps:
       - uses: actions/checkout@v6
 

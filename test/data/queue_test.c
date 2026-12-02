@@ -24,7 +24,7 @@
  *   - queue_int_try_enqueue()       — bool variant, success + full + NULL
  *   - queue_int_enqueue_unchecked() — unchecked variant, success + wraparound
  *   - queue_int_dequeue()           — FIFO order, empty queue
- *                                           (ERR_INVALID_STATE), NULL args
+ *                                           (ERR_EMPTY), NULL args
  *   - queue_int_dequeue_option()    — Some / None
  *   - queue_int_peek()              — present / empty, non-destructive
  *   - queue_int_peek_option()       — Some / None, non-destructive
@@ -258,7 +258,7 @@ static void test_dequeue_empty(void)
     int out = 999;
     result__Bool_Error r = queue_int_dequeue(&q, &out);
     EXPECT(!result__Bool_Error_is_ok(r));
-    EXPECT(result__Bool_Error_unwrap_err(r) == ERR_INVALID_STATE);
+    EXPECT(result__Bool_Error_unwrap_err(r) == ERR_EMPTY);
     EXPECT(out == 999); /* out must not be written */
 }
 

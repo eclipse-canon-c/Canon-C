@@ -922,3 +922,65 @@ variants, which is the access those callers should have had.
 through a genuinely `const`-qualified pointer. Reintroducing a mutable
 return on a const parameter breaks the build rather than silently
 restoring the hole.
+
+## API-002 — One error vocabulary, grown where a recurring case has none
+
+This entry records how the library's error codes grow (issue #11): every
+module returns `semantics/error.h`'s one `Error`, and a case that recurs
+with no precise code gets one, in the gap of its range. `error.h`'s guide
+had offered a domain enum per subsystem instead.
+
+| Field          | Value                                                             |
+| -------------- | ----------------------------------------------------------------- |
+| Status         | Shipped (VERIFY-173)                                              |
+| Scope          | `semantics/error.h`; the pops of `data/vec`, `data/deque`, `data/stack.h` and `data/queue.h`; `util/file.h` |
+| Category       | A — Public API shape. See `docs/decision-families.md`.            |
+| Cross-refs     | Issue #11; VERIFY-172, which found it open; VERIFY-173, the change and its pins; `RELEASES.md`, "Since v1.3.0". |
+
+### The question
+
+`error.h`'s extension guide gave two ways to grow: a code added before
+`ERR_COUNT`, or a domain-specific enum (`ErrorJson`, say) for a
+subsystem. No module of the library defines such an enum; each `Result`
+it returns is at `Error`. Two cases had no precise code and took a vague
+one: a pop from an empty container returned `ERR_INVALID_STATE`, and
+`util/file.h` returned `ERR_IO_FAILED` for every failure to open or move a
+file, where `ERR_NOT_FOUND` and `ERR_PERMISSION` exist.
+
+### The decision
+
+Decided by the author, 2026-12-02: the one shared set grows (issue #11,
+path (a)).
+
+- **A recurring case with no precise code gets one**, in the gap of its
+  range, before the next range begins: a code keeps its number, and a
+  range its meaning. `ERR_EMPTY` (104, in the resources' range) is the
+  first: a container holds no element to take or read.
+- **No domain enum.** A second error type would need a `Result` for each
+  pair of types and a conversion at each boundary between modules; the
+  guide's third step is gone.
+- **A module returns the most precise code it can know.** The pops return
+  `ERR_EMPTY`. `util/file.h` reads `errno` after a failed `fopen` or
+  `rename`: `ENOENT` gives `ERR_NOT_FOUND`, `EACCES` and `EPERM`
+  `ERR_PERMISSION`, and anything else, or a C library that sets none,
+  `ERR_IO_FAILED`, as before. C99 names none of the three, so each is
+  read where it is defined; Windows' `MoveFileExA` reports through
+  `GetLastError`, not `errno`, and its failure stays `ERR_IO_FAILED`.
+
+### Compatibility
+
+A caller that compared a pop's error with `ERR_INVALID_STATE` compares it
+with `ERR_EMPTY`; one that took `util/file.h`'s `ERR_IO_FAILED` for every
+failure may now be given `ERR_NOT_FOUND` or `ERR_PERMISSION`. Both are
+changes since v1.3.0, which is not changed (`RELEASES.md`). No code's
+number changes: 104 was a gap value, for which `error_message` gave
+"Unknown error".
+
+### Verification
+
+`error_message` gains a case, a path more to its return: in each unit
+that proves it, its postcondition and its frame gain a part on that path,
+both proved (VERIFY-173). The pops' contracts state `ERR_EMPTY` where they
+stated `ERR_INVALID_STATE`, with no goal added. `test/util/file_test.c`
+writes into a directory that does not exist, and expects what `file.h`
+makes of the `errno` the C library's own `fopen` gives for that path.

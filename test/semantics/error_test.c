@@ -100,6 +100,11 @@ static void test_message_named_codes(void) {
     EXPECT(error_message(ERR_NOT_FOUND)         != NULL);
     EXPECT(strlen(error_message(ERR_NOT_FOUND)) > 0);
 
+    /* issue #11: ERR_EMPTY has a message of its own */
+    EXPECT(error_message(ERR_EMPTY)             != NULL);
+    EXPECT(strlen(error_message(ERR_EMPTY))     > 0);
+    EXPECT(strcmp(error_message(ERR_EMPTY), error_message(ERR_UNKNOWN)) != 0);
+
     /* I/O / system (200-204) */
     EXPECT(error_message(ERR_IO_FAILED)         != NULL);
     EXPECT(strlen(error_message(ERR_IO_FAILED)) > 0);
@@ -165,9 +170,9 @@ static void test_message_gap_values(void) {
     EXPECT(error_message(raw(99))  != NULL);
     EXPECT(strcmp(error_message(raw(99)), "Unknown error") == 0);
 
-    /* Gaps in resource range: 104-199 */
-    EXPECT(error_message(raw(104)) != NULL);
-    EXPECT(strcmp(error_message(raw(104)), "Unknown error") == 0);
+    /* Gaps in resource range: 105-199 (104 is ERR_EMPTY since issue #11) */
+    EXPECT(error_message(raw(105)) != NULL);
+    EXPECT(strcmp(error_message(raw(105)), "Unknown error") == 0);
     EXPECT(error_message(raw(150)) != NULL);
     EXPECT(strcmp(error_message(raw(150)), "Unknown error") == 0);
     EXPECT(error_message(raw(199)) != NULL);
@@ -217,6 +222,7 @@ static void test_is_ok(void) {
     EXPECT(!error_is_ok(ERR_BUFFER_TOO_SMALL));
     EXPECT(!error_is_ok(ERR_CAPACITY_EXCEEDED));
     EXPECT(!error_is_ok(ERR_NOT_FOUND));
+    EXPECT(!error_is_ok(ERR_EMPTY));
     EXPECT(!error_is_ok(ERR_IO_FAILED));
     EXPECT(!error_is_ok(ERR_PERMISSION));
     EXPECT(!error_is_ok(ERR_TIMEOUT));
@@ -253,6 +259,7 @@ static void test_in_range(void) {
     EXPECT(error_in_range(ERR_BUFFER_TOO_SMALL));
     EXPECT(error_in_range(ERR_CAPACITY_EXCEEDED));
     EXPECT(error_in_range(ERR_NOT_FOUND));
+    EXPECT(error_in_range(ERR_EMPTY));
     EXPECT(error_in_range(ERR_IO_FAILED));
     EXPECT(error_in_range(ERR_PERMISSION));
     EXPECT(error_in_range(ERR_TIMEOUT));
@@ -270,7 +277,7 @@ static void test_in_range(void) {
     EXPECT(error_in_range(raw(6)));
     EXPECT(error_in_range(raw(50)));
     EXPECT(error_in_range(raw(99)));
-    EXPECT(error_in_range(raw(104)));
+    EXPECT(error_in_range(raw(105)));
     EXPECT(error_in_range(raw(150)));
     EXPECT(error_in_range(raw(199)));
     EXPECT(error_in_range(raw(205)));
@@ -307,6 +314,7 @@ static void test_error_code(void) {
     EXPECT(error_code(ERR_BUFFER_TOO_SMALL)  == 101);
     EXPECT(error_code(ERR_CAPACITY_EXCEEDED) == 102);
     EXPECT(error_code(ERR_NOT_FOUND)         == 103);
+    EXPECT(error_code(ERR_EMPTY)             == 104);
 
     /* I/O / system: anchored at 200 */
     EXPECT(error_code(ERR_IO_FAILED)         == 200);
@@ -350,6 +358,7 @@ static void test_enum_uniqueness(void) {
     EXPECT(error_code(ERR_BUFFER_TOO_SMALL)  != error_code(ERR_OUT_OF_MEMORY));
     EXPECT(error_code(ERR_CAPACITY_EXCEEDED) != error_code(ERR_BUFFER_TOO_SMALL));
     EXPECT(error_code(ERR_NOT_FOUND)         != error_code(ERR_CAPACITY_EXCEEDED));
+    EXPECT(error_code(ERR_EMPTY)             != error_code(ERR_NOT_FOUND));
 
     /* Gap between resource range and I/O range */
     EXPECT(error_code(ERR_IO_FAILED)         != error_code(ERR_NOT_FOUND));

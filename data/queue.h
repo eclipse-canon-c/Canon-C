@@ -365,7 +365,7 @@ linkage void queue_##type##_enqueue_unchecked( \
  *      would overwrite an element still queued (VERIFY-051) \
  * \
  * @post Returns Err(ERR_INVALID_ARG)   if q == NULL, out == NULL, or q->buffer == NULL \
- * @post Returns Err(ERR_INVALID_STATE) if queue is empty \
+ * @post Returns Err(ERR_EMPTY) if queue is empty         \
  * \
  * Performance: \
  * - Time:  O(1) — ring buffer head advance \

@@ -1065,7 +1065,7 @@ linkage void fn(borrowed(VecType*) v, type item) { \
  * @pre the vector, if v is non-NULL, does not overlap its own buffer (VERIFY-039 G4)
  *
  * @post Returns Err(ERR_INVALID_ARG)   if v == NULL, out == NULL, or v->items == NULL
- * @post Returns Err(ERR_INVALID_STATE) if v->len == 0
+ * @post Returns Err(ERR_EMPTY)         if v->len == 0
  * @post On Ok: v->len decremented by 1, *out holds removed element
  *
  * Lifetime (CANON_LIFETIME_DEBUG): does NOT touch lt. In-place mutation only.
@@ -1089,7 +1089,7 @@ linkage void fn(borrowed(VecType*) v, type item) { \
     behavior empty:                                                              \
     assumes v != \null && out != \null && v->items != \null && v->len == 0;      \
     assigns \nothing;                                                            \
-    ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_STATE;     \
+    ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;             \
     behavior ok:                                                                 \
     assumes v != \null && out != \null && v->items != \null && v->len > 0;       \
     assigns v->len, *out;                                                        \
@@ -1102,7 +1102,7 @@ linkage void fn(borrowed(VecType*) v, type item) { \
     disjoint behaviors; */                                                       \
 linkage result__Bool_Error fn(borrowed(VecType*) v, borrowed(type*) out) { \
     if (!v || !out || !v->items) { return result__Bool_Error_err(ERR_INVALID_ARG); } \
-    if (v->len == 0) { return result__Bool_Error_err(ERR_INVALID_STATE); } \
+    if (v->len == 0) { return result__Bool_Error_err(ERR_EMPTY); }         \
     *out = v->items[--v->len]; \
     return result__Bool_Error_ok(true); \
 }
@@ -1261,7 +1261,7 @@ linkage result__Bool_Error fn(borrowed(VecType*) v, usize i, type item) { \
  * @pre the vector, if v is non-NULL, does not overlap its own buffer (VERIFY-039 G4)
  *
  * @post Returns Err(ERR_INVALID_ARG)   if v, v->items, or out is NULL
- * @post Returns Err(ERR_INVALID_STATE) if v->len == 0
+ * @post Returns Err(ERR_EMPTY)         if v->len == 0
  * @post Returns Err(ERR_OUT_OF_RANGE)  if i >= v->len
  * @post On Ok: *out holds removed element, elements [i+1..len) shifted left by 1
  *
@@ -1286,7 +1286,7 @@ linkage result__Bool_Error fn(borrowed(VecType*) v, usize i, type item) { \
     behavior empty:                                                              \
     assumes v != \null && out != \null && v->items != \null && v->len == 0;      \
     assigns \nothing;                                                            \
-    ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_STATE;     \
+    ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;             \
     behavior out_of_range:                                                       \
     assumes v != \null && out != \null && v->items != \null                      \
     && v->len > 0 && i >= v->len;                                                \
@@ -1306,7 +1306,7 @@ linkage result__Bool_Error fn(borrowed(VecType*) v, usize i, type item) { \
     disjoint behaviors; */                                                       \
 linkage result__Bool_Error fn(borrowed(VecType*) v, usize i, borrowed(type*) out) { \
     if (!v || !v->items || !out) { return result__Bool_Error_err(ERR_INVALID_ARG); } \
-    if (v->len == 0) { return result__Bool_Error_err(ERR_INVALID_STATE); }         \
+    if (v->len == 0) { return result__Bool_Error_err(ERR_EMPTY); }                 \
     if (i >= v->len) { return result__Bool_Error_err(ERR_OUT_OF_RANGE); }         \
     *out = v->items[i]; \
     if (i < v->len - 1) { \

@@ -58,7 +58,9 @@ jobs:
         # introduces a residual, this wrapper must be updated AND a VERIFY-013
         # category added to docs/deviations.md before the count is changed.
         # (2026-07-16 retrofit): Failed gated at zero explicitly; Proved
-        # line pinned hard (65 / 65).
+        # line pinned hard (65 / 65). VERIFY-173 predicted: 67 / 67,
+        # error_message's case for ERR_EMPTY, a part of its postcondition and
+        # one of its frame, both proved (Alt-Ergo 23, Qed 36).
         run: |
           eval $(opam env --switch=frama-c)
           set +e
@@ -132,8 +134,8 @@ jobs:
             exit 1
           fi
           PROVED_COUNT=$(echo "${PROVED_LINE}" | grep -oP '\d+ / \d+' | head -1 || true)
-          if [ "${PROVED_COUNT}" != "65 / 65" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 65 / 65)."
+          if [ "${PROVED_COUNT}" != "67 / 67" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 67 / 67)."
             echo "      The goal surface drifted — a VERIFY-013 category is"
             echo "      required in docs/deviations.md before this pin moves."
             exit 1
@@ -937,8 +939,10 @@ jobs:
       - uses: ./.github/actions/framac-setup
       - name: "WP: semantics/diag.h"
         # diag.h — Typed+Cast, 120s / -wp-split, -variadic-no-translation.
-        # Expected: 3071 / 3071, every goal proved, none unproved
-        # (VERIFY-087, measured by its run 2 and enforced from its run 3):
+        # Expected: 3073 / 3073, every goal proved, none unproved: VERIFY-173
+        # predicted two goals more than VERIFY-087's 3071 / 3071, error_message's
+        # case for ERR_EMPTY, both proved; none unproved since VERIFY-087
+        # (measured by its run 2 and enforced from its run 3):
         # the last own, diag_init's memset, went with the memset; the 2
         # inherited closed at G14 (VERIFY-039), the 7 at the memmove at
         # VERIFY-073. Also
@@ -950,10 +954,10 @@ jobs:
         # to (Timeout|Unknown).
         run: |
           eval $(opam env --switch=frama-c)
-          # ---- ENFORCEMENT VALUES: pinned at 1965b23 (2026-07-08), re-pinned by VERIFY-039 G14, VERIFY-073 and VERIFY-087 ----
+          # ---- ENFORCEMENT VALUES: pinned at 1965b23 (2026-07-08), re-pinned by VERIFY-039 G14, VERIFY-073, VERIFY-087 and VERIFY-173 ----
           ENFORCE=1   # VERIFY-087 run 3; report-only at its run 2, which measured diag_init's fix
           EXPECTED_UNPROVED=0   # VERIFY-087 run 2 measured: 1 -> 0, diag_init's memset gone (VERIFY-073 run 1c measured: 8 -> 1; VERIFY-039 G14: 10 -> 8)
-          EXPECTED_PROVED="3071 / 3071"   # VERIFY-087 run 2 measured (778a730) (3073 / 3074 before: VERIFY-073 run 1c, the shift a loop, the frames kept whole; 3050 / 3058 before that)
+          EXPECTED_PROVED="3073 / 3073"   # VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (3071 / 3071 before: VERIFY-087 run 2 measured (778a730); 3073 / 3074 before that: VERIFY-073 run 1c, the shift a loop, the frames kept whole; 3050 / 3058 before that)
           WP_MODEL="Typed+Cast"         # diag.h's own casts force it
           # ------------------------------------------------------------------
           FAILURES=0

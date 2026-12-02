@@ -24,7 +24,7 @@
  *   - Push: push_front(), push_back() — success and ERR_CAPACITY_EXCEEDED
  *   - Push: try_push_front(), try_push_back() — bool variants
  *   - Push: push_front_unchecked(), push_back_unchecked() — unchecked variants
- *   - Pop:  pop_front(), pop_back()  — success and ERR_INVALID_STATE
+ *   - Pop:  pop_front(), pop_back()  — success and ERR_EMPTY
  *   - Pop option: pop_front_option(), pop_back_option()
  *   - Peek: peek_front(), peek_back() — non-mutating
  *   - Peek option: peek_front_option(), peek_back_option()
@@ -398,7 +398,7 @@ static void test_pop_front_empty_returns_err(void)
     int out = 0;
     result__Bool_Error r = deque_int_pop_front(&d, &out);
     EXPECT(!result__Bool_Error_is_ok(r));
-    EXPECT(result__Bool_Error_unwrap_err(r) == ERR_INVALID_STATE);
+    EXPECT(result__Bool_Error_unwrap_err(r) == ERR_EMPTY);
 }
 
 static void test_pop_back_empty_returns_err(void)
@@ -410,7 +410,7 @@ static void test_pop_back_empty_returns_err(void)
     int out = 0;
     result__Bool_Error r = deque_int_pop_back(&d, &out);
     EXPECT(!result__Bool_Error_is_ok(r));
-    EXPECT(result__Bool_Error_unwrap_err(r) == ERR_INVALID_STATE);
+    EXPECT(result__Bool_Error_unwrap_err(r) == ERR_EMPTY);
 }
 
 /* ── NULL guard on push/pop ──────────────────────────────────────────────── */
