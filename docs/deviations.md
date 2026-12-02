@@ -52406,3 +52406,165 @@ What it shows:
   read again in VERIFY-161), and MSVC's fifteen large stack frames and
   its two NULL reads in `dynvec.h`'s `extend`, which it places at the
   lines of `dynvec_test.c` that expand the macro (VERIFY-159).
+
+---
+
+## VERIFY-167: Pre-registration — Each of Workflows 1 to 6 Starts on the Files Its Jobs Read
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-167 |
+| **Date**       | 2026-12-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 217192b (VERIFY-166's change; its close, a record, is pushed with this): `1` and `3` to `6` #146, `2` #182 and `8` #206, all green; `17` #19 (3435ff4), green. |
+| **Scope**      | The `on:` blocks of workflows 1 to 6 (`ci.yml`, `platforms.yml`, `analysis.yml`, `proofs-core.yml`, `proofs-semantics.yml`, `proofs-data.yml`): each `paths-ignore` becomes `paths`, the files its jobs read, for push and for pull_request, and each can be started by hand. `frama-c-arena-32`'s advisory coupling check reads `proofs-core.yml` alone. The workflow map; the README's and `docs/verification.md`'s "every push". No library code, test or job changes. |
+| **Category**   | To-do item '14, with the opposite gap the author placed in it on 2026-12-02. |
+
+### What was wrong
+
+- **1 to 6 started on files they do not read.** Their filters left out
+  documentation, `probes.yml` and `smoke.yml` (VERIFY-080, VERIFY-088)
+  and, but for `2`'s, `tools/`; any other file started all six. Over the
+  157 pushes from 6710543 (2026-11-08) to 217192b (2026-12-02), `4`
+  started at 108, and at 94 of them the push changed no file its jobs
+  read, as they read today; `5` at 89 of its 108, `6` at 88 of 108, `1`
+  at 70 of 108, `2` at 76 of 135, `3` at 32 of 108. Of `4`'s 94, 85
+  changed another workflow's file, most often `analysis.yml` (42),
+  `platforms.yml` (23) or `records.yml` (14); the others, the tests or
+  `tools/`. VERIFY-166's push, a test's change, ran the three proof
+  workflows' 30 jobs, 728 of its 937 runner-minutes, and its last
+  workflow, `6`, ended 83 minutes after the push; `1`, the last that read
+  the change, after 19.
+- **3 left out files it reads.** `compcert-ppc` runs
+  `tools/renesas/build.sh` and `renesas.py`, which imports
+  `tools/msp430/msp430.py` and `tools/cortexm/cortexm.py` and links
+  `tools/msp430/tmpfile.c`; `compcert-armeb` runs `tools/armeb/build.sh`
+  (VERIFY-119 and VERIFY-121 named both, "item 14's kind"); the misra,
+  static-analysis and analyzer jobs run `tools/misra/`, `tools/cert/` and
+  `tools/analyzers/`. `3` left out all of `tools/`, so a push of those
+  files alone started none of these jobs. No push has yet: each push since
+  VERIFY-119 that changed one of them changed another file that started
+  `3`. In the 157, the two pushes that the new lists start `3` at and the
+  old did not, f3fca2e (`msp430.py`, `tmpfile.c`) and acdb587
+  (`renesas/build.sh`), came four and three days before `compcert-ppc`
+  was made to read them.
+
+### What was decided
+
+- **The rule**: each of 1 to 6 starts on the files its jobs read, and on
+  no other: its `paths`, the same for push and for pull_request. A job
+  reads what it compiles, proves or runs, what a step or a script it runs
+  opens or imports, and the actions it uses; and each workflow reads its
+  own file. No job of the six reads Markdown, so each list ends with
+  `'!**.md'`: in GitHub's `paths`, a later pattern with `!` takes back
+  what an earlier one matched.
+- **Lists, not exclusions**: a list names what the workflow reads, as 7
+  to 17 do; an exclusion must name everything else, and `paths-ignore`
+  has no way to let back in the files of `tools/` that `3` reads.
+  A new folder starts nothing until a list names it: VERIFY-168's check
+  is for that ("What follows").
+- **Folders where a job reads most of one** (`tools/renesas/**`), **files
+  where it reads one or two** (`tools/msp430/msp430.py`, in `3`). The
+  three proof workflows each name `vmacros/vdrivers/**`, though each reads
+  its own drivers: they change seldom (3 of the 157 pushes changed
+  `vmacros/`), and a new unit's driver needs no edit.
+- **By hand**: each of 1 to 6 gains `workflow_dispatch`, as 7 to 17 have,
+  so a workflow that starts less often can be started at any commit. A
+  change in a runner's image now shows at the next push that starts the
+  workflow, or a start by hand.
+
+### What changes
+
+- **`ci.yml`** (`1`): `CMakeLists.txt`, `core/`, `semantics/`, `data/`,
+  `algo/`, `util/`, `integrations/`, `test/`, and its own file.
+- **`platforms.yml`** (`2`): those, and of `tools/`, `aarch64/`,
+  `armeb/`, `cortexm/`, `cortexr/`, `dspic/`, `metrics/`, `msp430/`,
+  `renesas/` and `size/`, with `avr_tier_check.sh`,
+  `embedded_compile_check.sh`, `finite_math_check.py` and
+  `tier_check.sh`; the `apt-install` and `framac-setup` actions; its own
+  file.
+- **`analysis.yml`** (`3`): `1`'s, and `vmacros/coverage/` (the coverage
+  job's units), `canary/` (misra), `.clang-tidy`; of `tools/`,
+  `analyzers/`, `cert/`, `misra/`, `armeb/` and `renesas/`, with
+  `msp430/msp430.py`, `msp430/tmpfile.c` and `cortexm/cortexm.py`; the
+  `apt-install` and `compcert-prelude` actions; its own file.
+- **`proofs-core.yml`** (`4`): `core/`, `vmacros/vdrivers/`, the
+  `framac-setup` action, its own file.
+- **`proofs-semantics.yml`** (`5`): `core/`, `semantics/`, and the same.
+- **`proofs-data.yml`** (`6`): `core/`, `semantics/`, `data/`, and the
+  same; and `proofs-core.yml`, whose `frama-c-memory` CHECKS
+  `frama-c-priority-queue`'s ARM B reads, with `proofs-semantics.yml` and
+  `tools/record_coverage.py`, through which `frama-c-vec-range`'s and
+  `frama-c-vec-fmt`'s P2 read every proof job's pins.
+- **Every list** ends with `'!**.md'`; each comment says what the list
+  holds, and that a file a job comes to read goes in both.
+- **`frama-c-arena-32`** (`proofs-core.yml`): its coupling check joined
+  the three proof workflows and parsed the 64-bit arena job's CHECKS from
+  the first, `proofs-core.yml`; it reads that file alone.
+- **The documents**: the workflow map's first line ("What runs, on which
+  pushes"), its rows 1 to 6 ("Runs when …"), and three of its notes on
+  where a new thing goes; the README's "Verification status" and
+  `docs/verification.md`'s first paragraph, the proofs enforced "on every
+  push to master that can change it".
+
+### Measured here
+
+- **What each job reads**, from its steps: the scripts of `tools/` it
+  runs and the files they import, the actions it uses, and the build's
+  inputs, `CMakeLists.txt` with the library's folders and `test/`; the
+  proof jobs' units by `gcc -M` with each job's include folders, with
+  and without `__FRAMAC__`: `4`'s include `core/` alone, `5`'s `core/` and
+  `semantics/`, `6`'s those and `data/`, with their drivers in
+  `vmacros/vdrivers/`; none includes `algo/`, `util/`, `integrations/`
+  or `test/`. `vmacros/coverage/` is built only by `3`'s coverage job
+  (`ENABLE_COVERAGE_TUS`).
+- **The replay**, over the 157 pushes (993 runs): `which_workflows.py`'s
+  matcher, with the filters each pushed commit held, gives the workflows
+  that ran at every one of them. With the new lists, `1` would have
+  started at 38, `2` at 59, `3` at 78, f3fca2e and acdb587 among them, `4`
+  at 14, `5` at 19, `6` at 20; 60 pushes would have started none of the
+  six, against 22. The wait for a push's last workflow, from the runs' own
+  times: median 84 minutes, 13 with the new lists; mean 63 and 25. The
+  lists are applied as they read today, to pushes some of whose jobs came
+  later.
+- **Examples**, `which_workflows.py --files`: a test with this file, `1`,
+  `2`, `3` and `8`; an Eva pin, `8` and `14`, no longer `2`;
+  `tools/renesas/build.sh`, `2`, `3` and `8`; `tools/msp430/pins.txt`, `2`
+  and `8`; a `data/` header, `6` of the proof workflows, with `1` to `3`
+  and the others that watch `data/`; a `semantics/` header, `5` and `6`;
+  `core/arena.h`, all three; `CMakeLists.txt`, `1`, `2` and `3`;
+  `records.yml` with a tool and this file, `8` alone;
+  `logo_transparent.png`, none.
+- **The files**: each parses (PyYAML 6), its push and pull_request lists
+  equal, and equal to the lists measured above; `frama-c-arena-32`'s parse
+  of `proofs-core.yml` alone gives the same 33 names as of the three
+  joined. Each file stays far below the 480 KB warning (`analysis.yml`
+  266,645 bytes).
+- **The rest.** `which_workflows.py`: `1` to `6`, `8` and `17`; each of 1
+  to 6 for its own file, `17` for the README. `8`'s seventeen checks pass,
+  and `record_coverage.py --strict --complete`.
+- **Not measured here**: GitHub's reading of the lists.
+  `which_workflows.py` reads them as GitHub's documentation says, and has
+  matched every push; an exception (`'!**.md'`) is new to the
+  repository's filters, and this push cannot show it ("What follows").
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **1 to 6, 8 and 17 run**, and no other. | another set | H: each of 1 to 6 names its own file; `which_workflows.py` |
+| T2 | **Everything holds**: the eight workflows' 148 jobs green, and every notice as #146, #182, #206 and #19 printed it, word for word, the times aside, and `embedded`'s time report wholly; `8`'s checks passing. | a failure, another notice | H: no job's steps change but an advisory check's file |
+| T3 | **`frama-c-arena-32`'s log**: "coupling check: this job's baseline matches the 64-bit job's CHECKS array (33 names).", as #146 printed it. | another line | H: the same 33 names, measured |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 to T3 scored, and the record closes. This push cannot tell the new
+lists from the old: it changes each workflow's own file, which both
+read. VERIFY-168, next, gives `8 · Records` a check that each of 1 to 6
+names in its `paths` what its jobs read, so that a job that comes to read
+a new file cannot leave it out, as `compcert-ppc` and `compcert-armeb`
+did. Its push changes `records.yml`, a script of `tools/` and this file,
+which the new lists say start `8` alone, and the old `1` to `6` as well:
+the first push to tell them apart.
