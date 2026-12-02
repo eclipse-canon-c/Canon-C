@@ -26,8 +26,14 @@ runs on every push that can change it, in `13 · Prover agreement`
   macros, and the units that include a changed file run. A change to
   `agreement.py`, to the workflow or to the Frama-C setup, or to a header
   under `core/`, `semantics/`, `data/` or `vmacros/vdrivers/` that no unit
-  includes, runs every unit. A change to a unit's pins runs that unit. A
-  manual run runs every unit.
+  includes, runs every unit. A change to a unit's pins runs that unit: its
+  pin file here, or the names its proof job pins (below, the gate), which
+  `tools/record_coverage.py` reads from the three proof workflows and the
+  -CC families' pin files (`vmacros/vdrivers/cc_pins/`). On a change to one
+  of these, the first job compares the names pinned before the push with
+  those after it, each read by its own commit's `record_coverage.py`, and
+  the units whose names differ run; failing that comparison, every unit
+  (VERIFY-171). A manual run runs every unit.
 - **The pins.** `pins/UNIT.txt` lists the goals that one or two provers
   prove, one per line: `one PROVER NAME` or `two PROVER+PROVER NAME`. A goal
   not listed is proved by WP itself, by all three provers, or by none. A
@@ -46,8 +52,10 @@ runs on every push that can change it, in `13 · Prover agreement`
 - **The check.** `agreement.py check`, in `8 · Records`, fails when a unit's
   file, memory model, preprocessing or extra options here differ from its
   proof job's, when a proof job has no unit here (but `frama-c-arena-32`
-  and `frama-c-win64`, which prove these units at other machine models), or
-  when a unit includes a file outside the workflow's push paths.
+  and `frama-c-win64`, which prove these units at other machine models),
+  when a unit includes a file outside the workflow's push paths, when a
+  source of the pinned names is outside them, or when the pinned names
+  cannot be read at `HEAD` as the first job reads them at a push's base.
 
 A new verified unit needs its entry in `UNITS` and `ORDER`, and its pin
 file once its first run has posted its names.
@@ -56,7 +64,7 @@ file once its first run has posted its names.
     python3 tools/agreement/agreement.py unit frama-c-arena DIR
     python3 tools/agreement/agreement.py total DIR
     python3 tools/agreement/agreement.py deps [UNIT]
-    python3 tools/agreement/agreement.py affected FILE...
+    python3 tools/agreement/agreement.py affected [--before REV] FILE...
     python3 tools/agreement/agreement.py check
 
 Results are posted as notices, which the GitHub API returns. The artifacts

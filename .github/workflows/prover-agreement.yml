@@ -18,8 +18,13 @@ name: "13 · Prover agreement"
 # macros, and runs the units that include a changed file. A change to the
 # script, this file or the Frama-C setup, or to a header under the watched
 # folders that no unit includes, runs every unit; a change to a unit's pins
-# runs that unit; a manual run runs every unit. 8 · Records checks that the
-# script's flags are the proof jobs' and that every file a unit includes is
+# runs that unit: its pin file, or the names its proof job pins, which
+# tools/record_coverage.py reads from the proof workflows and the -CC
+# families' pin files. On a change to one of these, the names pinned before
+# the push and after it are compared, each read by its own commit's reader,
+# and the units whose names differ run (VERIFY-171). A manual run runs every
+# unit. 8 · Records checks that the script's flags are the proof jobs', and
+# that every file a unit includes, and every source of the pinned names, is
 # under the paths below.
 #
 # THE GATE: in each unit, the goals no prover proves alone must be the names
@@ -40,6 +45,10 @@ on:
       - 'data/**'
       - 'vmacros/vdrivers/**'
       - 'tools/agreement/**'
+      - 'tools/record_coverage.py'
+      - '.github/workflows/proofs-core.yml'
+      - '.github/workflows/proofs-semantics.yml'
+      - '.github/workflows/proofs-data.yml'
       - '.github/actions/framac-setup/**'
       - '.github/workflows/prover-agreement.yml'
   workflow_dispatch:
@@ -71,7 +80,7 @@ jobs:
              && git fetch -q --no-tags --depth=1 origin "$BEFORE"; then
             mapfile -t files < <(git diff --no-renames --name-only "$BEFORE" "$GITHUB_SHA")
             printf 'changed: %s\n' "${files[@]}"
-            units=$(python3 tools/agreement/agreement.py affected "${files[@]}")
+            units=$(python3 tools/agreement/agreement.py affected --before "$BEFORE" "${files[@]}")
           else
             echo "A manual run, or no base to compare with: every unit."
             units=$(python3 tools/agreement/agreement.py affected --all)

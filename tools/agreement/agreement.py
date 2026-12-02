@@ -46,18 +46,26 @@ as slow.
         The repository files each unit includes, as the compiler lists them
         with the unit's own flags, with and without Frama-C's macros.
 
-    agreement.py affected --all | FILE...
+    agreement.py affected --all | [--before REV] FILE...
         The JSON list of the units a change to FILEs can affect, longest
         first: those that include a changed file; every unit if the change
         is to this script, the workflow, the Frama-C setup, or a header
         under the watched folders that no unit includes; a unit whose pins
-        changed. Used by the workflow's first job.
+        changed: its pin file here, or the names its proof job pins. Those
+        names are read from the proof workflows and the -CC families' pin
+        files by tools/record_coverage.py; on a change to any of these, the
+        names pinned at REV and now are compared, each read by its own
+        commit's reader, and the units whose names differ run; with no REV,
+        or one that cannot be read, every unit (VERIFY-171). Used by the
+        workflow's first job.
 
     agreement.py check
         For 8 · Records: each unit's file, memory model, preprocessing and
         extra options here are those of its proof job's command; every proof
         job but those at other machine models has a unit here; every file a
-        unit includes is under the workflow's push paths; the run order lists
+        unit includes, and every source of its pinned names, is under the
+        workflow's push paths; the pinned names can be read at HEAD as the
+        workflow's first job reads them at a push's base; the run order lists
         every unit once; and, once pins exist, every unit has them.
 
 The units are the pointer probe's 26 (tools/probes/verify-057), with
@@ -67,6 +75,7 @@ compare.h's 24 comparators, are its extra options. frama-c-arena-32,
 frama-c-win64, the -CC families and the machine-model jobs are left out.
 """
 import glob
+import importlib.util
 import json
 import os
 import re
@@ -74,6 +83,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 ENFORCE = True    # since VERIFY-065's third run: a difference fails the unit's job
@@ -86,6 +96,11 @@ PROOF_WORKFLOWS = ['.github/workflows/proofs-core.yml', '.github/workflows/proof
                    '.github/workflows/proofs-data.yml']
 WATCHED = ('core/', 'semantics/', 'data/', 'vmacros/vdrivers/')
 FORCING = ('tools/agreement/agreement.py', WORKFLOW, '.github/actions/framac-setup/')
+# Where the names each unit's proof job pins are read from, and their reader:
+# a change to one runs the units whose pinned names it changes (VERIFY-171).
+READER = 'tools/record_coverage.py'
+CC_PINS = 'vmacros/vdrivers/cc_pins/'
+PIN_SOURCES = tuple(PROOF_WORKFLOWS) + (CC_PINS, READER)
 
 CORE = '-I core/primitives -I core -I . -DCANON_NO_REQUIRE -DNDEBUG'
 SEM = '-I core/primitives -I core -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG'
@@ -388,6 +403,50 @@ def pinned_residuals(unit):
     return {n for n, units in pins.items() if key in units}
 
 
+def pinned_at(rev):
+    """The names the proof jobs pin at commit REV, {name: jobs}, read from git
+    by REV's own tools/record_coverage.py. Raises if REV, or its reader,
+    cannot be read."""
+    text = subprocess.run(['git', 'show', f'{rev}:{READER}'], cwd=ROOT, check=True,
+                          capture_output=True, encoding='utf-8').stdout
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, 'record_coverage_then.py')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(text)
+        spec = importlib.util.spec_from_file_location('record_coverage_then', path)
+        reader = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(reader)
+    here = os.getcwd()
+    try:
+        os.chdir(ROOT)
+        return reader.pinned_names(reader.git_source(rev))
+    finally:
+        os.chdir(here)
+
+
+def pinned_since(before):
+    """The units whose pinned names differ between commit BEFORE and the
+    tree, and those names: BEFORE's as pinned_at reads them, the tree's as
+    the tree's tools/record_coverage.py does. Raises if BEFORE, or its
+    reader, cannot be read."""
+    if not before:
+        raise ValueError('no commit to compare with')
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import record_coverage   # noqa: E402, the records' own reader of the pins
+    then = pinned_at(before)
+    here = os.getcwd()
+    try:
+        os.chdir(ROOT)
+        now = record_coverage.pinned_names()
+    finally:
+        os.chdir(here)
+    names = record_coverage.pending_names(now, then)
+    keys = set()
+    for n in names:
+        keys |= now.get(n, set()) ^ then.get(n, set())   # the jobs that pin it, or no longer do
+    return {u for u in UNITS if RESIDUALS_OF.get(u, u) in keys}, names
+
+
 def read_pins(unit):
     """{name: (kind, provers)} and the names listed slow, or None without a pin file."""
     path = os.path.join(PINS, unit + '.txt')
@@ -599,16 +658,20 @@ def unit_deps(unit):
     return found
 
 
-def affected(files):
-    """The units a change to files can affect, in the run order."""
+def affected(files, before=None):
+    """The units a change to files can affect, in the run order; BEFORE, the
+    commit the change is from, for the names the proof jobs pin."""
     deps = {u: unit_deps(u) for u in UNITS}
-    hit = set()
+    hit, pinned = set(), False
     for f in files:
         f = f.strip()
         if not f:
             continue
         if f.startswith(FORCING):
             return list(ORDER)
+        if f.startswith(PIN_SOURCES):
+            pinned = True
+            continue
         pin = re.match(r'^tools/agreement/pins/(frama-c-[a-z0-9-]+)\.txt$', f)
         if pin:
             if pin.group(1) in UNITS:
@@ -619,6 +682,15 @@ def affected(files):
             hit |= users
         elif f.endswith('.h') and f.startswith(WATCHED):
             return list(ORDER)   # a header no unit includes today: run every unit
+    if pinned:
+        try:
+            units, names = pinned_since(before)
+        except Exception as e:   # no commit to compare with, or one not read: every unit
+            print(f'pinned names: not compared ({str(e).rstrip(".")}); every unit', file=sys.stderr)
+            return list(ORDER)
+        print(f'pinned names: {len(names)} pinned otherwise than at {before}; units: '
+              + (' '.join(u for u in ORDER if u in units) or 'none'), file=sys.stderr)
+        hit |= units
     return [u for u in ORDER if u in hit]
 
 
@@ -735,6 +807,18 @@ def check():
     for f in seen:
         if not f.startswith(WATCHED):
             problems.append(f'{f} is included but not under {", ".join(WATCHED)}: affected() would miss a new header there')
+    sources = list(PROOF_WORKFLOWS) + sorted(
+        os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, CC_PINS, '*.txt'))) + [READER]
+    for f in sources:
+        if not os.path.exists(os.path.join(ROOT, f)):
+            problems.append(f'{f}: a source of the pinned names, not found')
+        elif not any(matches(f, p) for p in paths):
+            problems.append(f'{f}, a source of the pinned names, is not under {WORKFLOW}\'s push paths')
+    try:   # as the workflow's first job reads a push's base: the reader's own, from git
+        at_head = len(pinned_at('HEAD'))
+    except Exception as e:
+        at_head = 0
+        problems.append(f'the pinned names at HEAD, read as at a push\'s base: {str(e).rstrip(".")}')
     if os.path.isdir(PINS):
         for unit in UNITS:
             try:
@@ -744,8 +828,9 @@ def check():
                 problems.append(str(e))
     for p in problems:
         print(f'::error title=agreement check::{p}')
-    print(f'agreement check: {len(UNITS)} units against their jobs, {len(seen)} included files against '
-          f'{len(paths)} push paths: {len(problems)} problem(s)')
+    print(f'agreement check: {len(UNITS)} units against their jobs, {len(seen)} included files and '
+          f'{len(sources)} sources of the pinned names against {len(paths)} push paths, '
+          f'{at_head} pinned names read at HEAD as at a push\'s base: {len(problems)} problem(s)')
     return 1 if problems else 0
 
 
@@ -762,7 +847,13 @@ def main():
             print(u + ': ' + ' '.join(sorted(unit_deps(u))))
         return 0
     if a and a[0] == 'affected':
-        print(json.dumps(list(ORDER) if a[1:] == ['--all'] else affected(a[1:])))
+        if a[1:] == ['--all']:
+            print(json.dumps(list(ORDER)))
+            return 0
+        before = None
+        if len(a) >= 3 and a[1] == '--before':
+            before, a = a[2], a[:1] + a[3:]
+        print(json.dumps(affected(a[1:], before)))
         return 0
     if a == ['check']:
         return check()

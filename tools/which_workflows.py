@@ -14,7 +14,9 @@ C7). Needs PyYAML.
 
 After the workflows it lists what reads the changed files inside them
 (VERIFY-080): the units 13 · Prover agreement proves
-(tools/agreement/agreement.py affected), the probes 9 · Probes starts (its
+(tools/agreement/agreement.py affected; on a change to the names the proof
+jobs pin, those whose names differ from BASE's, VERIFY-171, and with
+--files every unit), the probes 9 · Probes starts (its
 changes job's filters), the Eva programs, 14 · Eva's, that include a
 changed file, and the units 16 · Smoke tests runs (tools/smoke/smoke.py
 affected, VERIFY-088). A program whose unit is preprocessed with -CC reads the
@@ -349,9 +351,11 @@ def check():
 def main(argv):
     if argv == ['check']:
         return check()
+    base = None
     if len(argv) >= 2 and argv[0] == '--files':
         files = argv[1:]
     elif len(argv) == 2:
+        base = argv[0]
         files = subprocess.run(['git', 'diff', '--name-only', argv[0], argv[1]],
                                capture_output=True, text=True,
                                check=True).stdout.split()
@@ -373,7 +377,7 @@ def main(argv):
         else:
             runs = True
         print(('runs   ' if runs else 'skips  ') + d.get('name', wf))
-    readers(files)
+    readers(files, base)
     return 0
 
 
@@ -385,12 +389,13 @@ def load(path):
     return mod
 
 
-def readers(files):
-    """What reads the changed files inside the workflows: 13's units, 9's
-    probes, 14's programs, those reading macro bodies marked, and 16's
-    units."""
+def readers(files, base=None):
+    """What reads the changed files inside the workflows: 13's units (for
+    the names the proof jobs pin, those that differ from BASE's; every unit
+    with no BASE), 9's probes, 14's programs, those reading macro bodies
+    marked, and 16's units."""
     agreement = load(os.path.join('tools', 'agreement', 'agreement.py'))
-    print('13 units: ' + (' '.join(agreement.affected(files)) or 'none'))
+    print('13 units: ' + (' '.join(agreement.affected(files, base)) or 'none'))
     with open(os.path.join('.github', 'workflows', 'probes.yml')) as f:
         d = yaml.safe_load(f)
     step = next(s for s in d['jobs']['changes']['steps'] if s.get('id') == 'f')
