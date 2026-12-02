@@ -5,25 +5,25 @@ name: "4 · Proofs: core/"
 on:
   push:
     branches: [ "master" ]
-    # Documentation-only pushes change nothing a gate measures; skip them.
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
-      - 'LICENSE*'
-      - '.gitignore'
-      - '.github/workflows/probes.yml'   # 9 · Probes only: nothing here reads it (VERIFY-080)
-      - '.github/workflows/smoke.yml'    # 16 · Smoke tests only: nothing here reads it (VERIFY-088)
-      - 'tools/**'
+    # The files its jobs read, and only those (VERIFY-167): core/, all
+    # that its units include; the drivers, compare-order's among them;
+    # the Frama-C setup. A file a job comes to read goes in both lists,
+    # push's and pull_request's. No job here reads Markdown.
+    paths:
+      - 'core/**'
+      - 'vmacros/vdrivers/**'
+      - '.github/actions/framac-setup/**'
+      - '.github/workflows/proofs-core.yml'
+      - '!**.md'
   pull_request:
     branches: [ "master" ]
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
-      - 'LICENSE*'
-      - '.gitignore'
-      - '.github/workflows/probes.yml'   # 9 · Probes only: nothing here reads it (VERIFY-080)
-      - '.github/workflows/smoke.yml'    # 16 · Smoke tests only: nothing here reads it (VERIFY-088)
-      - 'tools/**'
+    paths:   # as push's
+      - 'core/**'
+      - 'vmacros/vdrivers/**'
+      - '.github/actions/framac-setup/**'
+      - '.github/workflows/proofs-core.yml'
+      - '!**.md'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -2126,8 +2126,7 @@ jobs:
           # out of this workflow and compare it with the baseline embedded
           # above. Advisory only — a formatting change could defeat the
           # parse, and a parse failure must not masquerade as a proof result.
-          cat .github/workflows/proofs-{core,semantics,data}.yml > /tmp/proofs_all.yml   # VERIFY-050: one file per layer
-          WF=/tmp/proofs_all.yml
+          WF=.github/workflows/proofs-core.yml   # the 64-bit job's file, and the only one read here (VERIFY-167)
           awk '/wp_arena_output.txt/{f=1} f&&/CHECKS=\(/{g=1;next} g&&/^ *\)/{exit} g{print}' "$WF" \
             | tr -d '" ' | grep -E '^typed_cast_' | sort -u > res64_from_wf.txt || true
           if [ -s res64_from_wf.txt ]; then

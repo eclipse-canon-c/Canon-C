@@ -14,23 +14,66 @@ name: "2 · Platforms"
 on:
   push:
     branches: [ "master" ]
-    # Documentation-only pushes change nothing a gate measures; skip them.
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
-      - 'LICENSE*'
-      - '.gitignore'
-      - '.github/workflows/probes.yml'   # 9 · Probes only: nothing here reads it (VERIFY-080)
-      - '.github/workflows/smoke.yml'    # 16 · Smoke tests only: nothing here reads it (VERIFY-088)
+    # The files its jobs read, and only those (VERIFY-167): the build,
+    # the library's folders and the tests; the scripts of tools/ its
+    # jobs run, and what those import; the actions it uses. A file a job
+    # comes to read goes in both lists, push's and pull_request's. No
+    # job here reads Markdown.
+    paths:
+      - 'CMakeLists.txt'
+      - 'core/**'
+      - 'semantics/**'
+      - 'data/**'
+      - 'algo/**'
+      - 'util/**'
+      - 'integrations/**'
+      - 'test/**'
+      - 'tools/aarch64/**'                  # aarch64
+      - 'tools/armeb/**'                    # armeb
+      - 'tools/cortexm/**'                  # cortex-m; msp430.py and the runners below import cortexm.py
+      - 'tools/cortexr/**'                  # cortex-r
+      - 'tools/dspic/**'                    # dspic
+      - 'tools/metrics/**'                  # metrics
+      - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py and renesas.py import msp430.py
+      - 'tools/renesas/**'                  # renesas, powerpc; arc builds its GCC with build.sh
+      - 'tools/size/**'                     # embedded; metrics.py imports size.py
+      - 'tools/avr_tier_check.sh'           # embedded
+      - 'tools/embedded_compile_check.sh'   # embedded, arc
+      - 'tools/finite_math_check.py'        # finite-math
+      - 'tools/tier_check.sh'               # dspic; avr_tier_check.sh runs it
+      - '.github/actions/apt-install/**'
+      - '.github/actions/framac-setup/**'   # metrics
+      - '.github/workflows/platforms.yml'
+      - '!**.md'
   pull_request:
     branches: [ "master" ]
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
-      - 'LICENSE*'
-      - '.gitignore'
-      - '.github/workflows/probes.yml'   # 9 · Probes only: nothing here reads it (VERIFY-080)
-      - '.github/workflows/smoke.yml'    # 16 · Smoke tests only: nothing here reads it (VERIFY-088)
+    paths:   # as push's
+      - 'CMakeLists.txt'
+      - 'core/**'
+      - 'semantics/**'
+      - 'data/**'
+      - 'algo/**'
+      - 'util/**'
+      - 'integrations/**'
+      - 'test/**'
+      - 'tools/aarch64/**'
+      - 'tools/armeb/**'
+      - 'tools/cortexm/**'
+      - 'tools/cortexr/**'
+      - 'tools/dspic/**'
+      - 'tools/metrics/**'
+      - 'tools/msp430/**'
+      - 'tools/renesas/**'
+      - 'tools/size/**'
+      - 'tools/avr_tier_check.sh'
+      - 'tools/embedded_compile_check.sh'
+      - 'tools/finite_math_check.py'
+      - 'tools/tier_check.sh'
+      - '.github/actions/apt-install/**'
+      - '.github/actions/framac-setup/**'
+      - '.github/workflows/platforms.yml'
+      - '!**.md'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

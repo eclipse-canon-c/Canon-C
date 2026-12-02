@@ -4,25 +4,27 @@ name: "5 · Proofs: semantics/"
 on:
   push:
     branches: [ "master" ]
-    # Documentation-only pushes change nothing a gate measures; skip them.
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
-      - 'LICENSE*'
-      - '.gitignore'
-      - '.github/workflows/probes.yml'   # 9 · Probes only: nothing here reads it (VERIFY-080)
-      - '.github/workflows/smoke.yml'    # 16 · Smoke tests only: nothing here reads it (VERIFY-088)
-      - 'tools/**'
+    # The files its jobs read, and only those (VERIFY-167): semantics/
+    # and core/, all that its units include; the drivers; the Frama-C
+    # setup. A file a job comes to read goes in both lists, push's and
+    # pull_request's. No job here reads Markdown.
+    paths:
+      - 'core/**'
+      - 'semantics/**'
+      - 'vmacros/vdrivers/**'
+      - '.github/actions/framac-setup/**'
+      - '.github/workflows/proofs-semantics.yml'
+      - '!**.md'
   pull_request:
     branches: [ "master" ]
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
-      - 'LICENSE*'
-      - '.gitignore'
-      - '.github/workflows/probes.yml'   # 9 · Probes only: nothing here reads it (VERIFY-080)
-      - '.github/workflows/smoke.yml'    # 16 · Smoke tests only: nothing here reads it (VERIFY-088)
-      - 'tools/**'
+    paths:   # as push's
+      - 'core/**'
+      - 'semantics/**'
+      - 'vmacros/vdrivers/**'
+      - '.github/actions/framac-setup/**'
+      - '.github/workflows/proofs-semantics.yml'
+      - '!**.md'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

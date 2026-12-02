@@ -225,8 +225,8 @@ written once and replayed under new goal names at each layer above.
 
 The substrate is not hypothetical. Some of the headers are
 formally verified using Frama-C WP with ACSL contracts, and CI enforces
-the proof state on every push to master — any drift in the named
-residual goals fails the build.
+the proof state on every push to master that can change it — any
+drift in the named residual goals fails the build.
 
 The tools that do the proving (Frama-C, WP, Why3, Alt-Ergo, Z3, CVC5 and,
 for twelve goals, Coq) are trusted, not themselves proved.

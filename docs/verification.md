@@ -4,7 +4,8 @@
 
 This document records the formal verification status of Canon-C library
 headers. Verification is performed using Frama-C WP (Weakest Precondition)
-with ACSL contracts, enforced in CI on every push to master.
+with ACSL contracts, enforced in CI on every push to master that can
+change it.
 
 Combined verification status across all annotated headers:
 

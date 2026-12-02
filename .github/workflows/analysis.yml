@@ -8,25 +8,63 @@ name: "3 · Static analysis & coverage"
 on:
   push:
     branches: [ "master" ]
-    # Documentation-only pushes change nothing a gate measures; skip them.
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
-      - 'LICENSE*'
-      - '.gitignore'
-      - '.github/workflows/probes.yml'   # 9 · Probes only: nothing here reads it (VERIFY-080)
-      - '.github/workflows/smoke.yml'    # 16 · Smoke tests only: nothing here reads it (VERIFY-088)
-      - 'tools/**'
+    # The files its jobs read, and only those (VERIFY-167): the build,
+    # the library's folders and the tests, with the coverage job's units,
+    # the misra job's canary and clang-tidy's configuration; the scripts
+    # of tools/ its jobs run, and what those import; the actions it uses.
+    # A file a job comes to read goes in both lists, push's and
+    # pull_request's. No job here reads Markdown.
+    paths:
+      - 'CMakeLists.txt'
+      - 'core/**'
+      - 'semantics/**'
+      - 'data/**'
+      - 'algo/**'
+      - 'util/**'
+      - 'integrations/**'
+      - 'test/**'
+      - 'vmacros/coverage/**'                   # coverage
+      - 'canary/**'                             # misra
+      - '.clang-tidy'                           # static-analysis
+      - 'tools/analyzers/**'                    # gcc-analyzer, msvc-analyze, clang-analyzer
+      - 'tools/cert/**'                         # static-analysis
+      - 'tools/misra/**'                        # misra
+      - 'tools/armeb/**'                        # compcert-armeb
+      - 'tools/renesas/**'                      # compcert-ppc: build.sh, and renesas.py's link
+      - 'tools/msp430/msp430.py'                # compcert-ppc: renesas.py imports it
+      - 'tools/msp430/tmpfile.c'                # compcert-ppc
+      - 'tools/cortexm/cortexm.py'              # compcert-ppc: renesas.py imports it
+      - '.github/actions/apt-install/**'
+      - '.github/actions/compcert-prelude/**'
+      - '.github/workflows/analysis.yml'
+      - '!**.md'
   pull_request:
     branches: [ "master" ]
-    paths-ignore:
-      - 'docs/**'
-      - '**.md'
-      - 'LICENSE*'
-      - '.gitignore'
-      - '.github/workflows/probes.yml'   # 9 · Probes only: nothing here reads it (VERIFY-080)
-      - '.github/workflows/smoke.yml'    # 16 · Smoke tests only: nothing here reads it (VERIFY-088)
-      - 'tools/**'
+    paths:   # as push's
+      - 'CMakeLists.txt'
+      - 'core/**'
+      - 'semantics/**'
+      - 'data/**'
+      - 'algo/**'
+      - 'util/**'
+      - 'integrations/**'
+      - 'test/**'
+      - 'vmacros/coverage/**'
+      - 'canary/**'
+      - '.clang-tidy'
+      - 'tools/analyzers/**'
+      - 'tools/cert/**'
+      - 'tools/misra/**'
+      - 'tools/armeb/**'
+      - 'tools/renesas/**'
+      - 'tools/msp430/msp430.py'
+      - 'tools/msp430/tmpfile.c'
+      - 'tools/cortexm/cortexm.py'
+      - '.github/actions/apt-install/**'
+      - '.github/actions/compcert-prelude/**'
+      - '.github/workflows/analysis.yml'
+      - '!**.md'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
