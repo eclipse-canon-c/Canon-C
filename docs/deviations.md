@@ -52597,3 +52597,135 @@ What it shows:
   each workflow's own file. The first push to tell the lists from the old
   filters is VERIFY-168's, which changes `records.yml`, a script of
   `tools/` and this file: by the lists, `8` alone runs.
+
+---
+
+## VERIFY-168: Pre-registration — 8 · Records Holds Workflows 1 to 6 to the Files Their Jobs Read
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-168 |
+| **Date**       | 2026-12-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 2b6b6f7 (VERIFY-167's change; its close, a record, is pushed with this): `1` and `3` to `6` #147, `2` #183, `8` #207 and `17` #20, all green. |
+| **Scope**      | `tools/which_workflows.py`: a `check`, which fails on a file a job of 1 to 6 reads, as far as its steps say, that its workflow's `paths` leave out. `records.yml`: a step that runs it, and its own list grown by what the check reads. The workflow map. No library code, test, or job of 1 to 7 or 9 to 17 changes. |
+| **Category**   | To-do item '14, its second step: holding VERIFY-167's lists. |
+
+### What was decided
+
+- **A check, not a generator.** The lists stay written by hand from
+  reading the jobs (VERIFY-167); the check holds them to what can be read
+  off the steps, and fails on a file a list leaves out. A job that comes
+  to read a new file then cannot leave it out of its workflow's list
+  unseen, as `compcert-ppc` and `compcert-armeb` did (VERIFY-119,
+  VERIFY-121).
+- **What it sees**, for each of 1 to 6: the workflow's own file; the
+  files of each local action a job uses; each repository path a job's
+  steps, environment or matrix name, outside comments and echo and printf
+  lines, a folder, or a path cut at a `$`, standing for each of its files
+  but Markdown; what those scripts import or run from the repository,
+  followed on: Python's modules on a path `sys.path.insert` puts first,
+  the files `spec_from_file_location` loads, a shell script's
+  `"$(dirname "$0")/..."`; for a file that is a proof unit of
+  `tools/agreement/agreement.py`, every repository file it includes
+  (`unit_deps`, `gcc -M` with the job's flags, with and without
+  `__FRAMAC__`); and `CMakeLists.txt` where a step runs `cmake`. And each
+  workflow's pull_request list must be its push's.
+- **What it cannot see**: a file a script opens by a name it builds, such
+  as `tools/msp430/tmpfile.c`, which `renesas.py` links for `compcert-ppc`
+  as `msp430.TMPFILE`; and what a build includes beyond a proof unit's.
+  A list names those from reading the code, as VERIFY-167 did.
+- **In `which_workflows.py`**, which reads the filters already and loads
+  `agreement.py`; `check` is its third mode, `LISTED` its six workflows.
+- **8's own list** grows by what the check reads: `which_workflows.py`;
+  the scripts of `tools/` that 1 to 6 run and 8 did not watch
+  (`armeb/`, `cert/`, `dspic/`, `avr_tier_check.sh`,
+  `embedded_compile_check.sh`, `finite_math_check.py`, `tier_check.sh`);
+  and all of `vmacros/vdrivers/`, for its `-CC` pins alone: the drivers
+  are units, whose includes `agreement.py check` has read since
+  VERIFY-065, with no driver starting 8.
+- **1 to 6 only.** The others' lists were made under their own records.
+  Run on them, the same rules report files that `7` (its report reads
+  the three proof workflows' pins), `9` (`char-probe` reads
+  `tools/machdeps/check.c`), `13` and `14` (`agreement.py` imports
+  `tools/record_coverage.py` in `pinned_residuals`) read and leave out,
+  and `8` and `17` start on every pull request, with no list for it. Each
+  is to be read before it is listed: "What follows".
+
+### What changes
+
+- **`tools/which_workflows.py`**: `check`, with `LISTED`, the rules above
+  and one line of result, then a line per problem; exit 1 on any. Its
+  docstring says what the check sees and what it cannot.
+- **`.github/workflows/records.yml`**: the step "The workflows' lists name
+  what their jobs read (VERIFY-168)", after the headers' names; the
+  header's list of gates; push's list: `tools/which_workflows.py`,
+  `tools/armeb/**`, `tools/cert/**`, `tools/dspic/**`,
+  `tools/avr_tier_check.sh`, `tools/embedded_compile_check.sh`,
+  `tools/finite_math_check.py`, `tools/tier_check.sh`, and
+  `vmacros/vdrivers/**` for `vmacros/vdrivers/cc_pins/*.txt`.
+- **The workflow map**: row 8 names the check; the note on a job that
+  comes to read a new file says that 8 fails on it, and what 8 cannot
+  see.
+
+### Measured here
+
+- **The check**, on this tree: "workflow lists: 6 workflows, 154 files
+  their jobs read against their paths: 0 problem(s)", in 1.5 seconds.
+  `1`'s jobs read 3 files by its rules (its file, `CMakeLists.txt`,
+  `lifetime_token_test.c`), `2`'s 20, `3`'s 36, `4`'s 16, `5`'s 23,
+  `6`'s 56.
+- **Eleven lists cut, one at a time**, each reported, exit 1:
+  - `3` without the CompCert jobs' scripts: 5 problems,
+    `tools/armeb/build.sh` (`compcert-armeb`), and for `compcert-ppc`
+    `tools/renesas/build.sh`, `renesas.py`, and through `renesas.py`'s
+    imports `msp430/msp430.py` and `cortexm/cortexm.py`: the gap of
+    VERIFY-119 and VERIFY-121, which the check would have reported when
+    the jobs came;
+  - `3` without `misra/`, `cert/` and `analyzers/`: 3;
+  - `6` without `semantics/`: 10, the headers of `semantics/` its units
+    include;
+  - `4` without its own file: 1;
+  - `1`'s pull_request list without `test/**`: 1, "pull_request's paths
+    are not push's";
+  - `2` without the Frama-C setup: 1 (`metrics`);
+  - `1` without `CMakeLists.txt`: 1 ("its cmake steps");
+  - `6` without `tools/record_coverage.py`: 1, imported in a step's Python
+    (`frama-c-vec-range`, `frama-c-vec-fmt`);
+  - `6` without the other two proof workflows: 2, which
+    `frama-c-priority-queue`'s `cat .github/workflows/proofs-{core,semantics,data}.yml`
+    names;
+  - `2` without `tools/tier_check.sh`: 1, for `dspic`, and for `embedded`
+    through `avr_tier_check.sh`'s `"$(dirname "$0")/tier_check.sh"`;
+  - `5` without the drivers: 2, `option_verify.h` and `result_verify.h`.
+- **8's steps**, run here as its jobs run them: the eighteen pass, the new
+  one among them; `record_coverage.py --strict --complete`.
+- **The rest.** `which_workflows.py`: `8` alone. With the filters before
+  VERIFY-167, 217192b's, the same files would start `1` to `6` and `8`.
+- **Not measured here**: PyYAML on the runner, which `which_workflows.py`
+  imports: `tools/machdeps/compare.py` imports it in `10`'s drift check
+  on the same image, `ubuntu-24.04`, green at #11.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **8 runs**, and no other. | another set | H: `which_workflows.py` with VERIFY-167's lists; the first push that tells them from the old filters, which would start 1 to 6 too |
+| T2 | **The check**: "workflow lists: 6 workflows, 154 files their jobs read against their paths: 0 problem(s)", and its step passes. | another line, or a failure | H: run here on this tree; M for PyYAML, seen on the image but not in this job |
+| T3 | **Everything else holds**: `8`'s two jobs green, its other seventeen checks passing, and no notice, as #207. | a failure, a notice | H |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 to T3 scored, and the record closes. If T1 holds, the lists are seen
+at work: a push of `records.yml`, a script and this file, which started
+the six until VERIFY-167, starts `8` alone. Next for '14: the other
+workflows' lists, each read before it is listed, then held by the same
+check (`LISTED` grows): `7`'s report of the three proof workflows' pins;
+`9`'s `char-probe` and `tools/machdeps/check.c`, which neither `9`'s
+list nor its `changes` job's filter for the probe names; whether `13`'s
+and `14`'s jobs reach `pinned_residuals`; and the pull-request lists of
+`8` and `17`. `7`'s steps name its drivers through `${{ matrix.family }}`,
+which the check reads as the whole folder: the matrix is to be read
+first.
