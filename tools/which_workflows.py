@@ -23,25 +23,30 @@ changed header can change its Eva pins too, as VERIFY-079's run 2 found:
 the list marks those programs, and a record pre-registering such a change
 predicts their pins.
 
-`check`, for 8 · Records (VERIFY-168): the workflows of LISTED, whose
-`paths` name the files their jobs read and no other (VERIFY-167), each
-have the same list for push and pull_request, and in it every file their
-jobs read, as far as their steps say: the workflow's own file; the files
-of each local action a job uses; each repository path a job's steps,
-environment or matrix name, outside comments and echo and printf lines,
-a folder, or a path cut at a `$`, standing for each of its files but
+`check`, for 8 · Records (VERIFY-168, VERIFY-169): every workflow whose
+push has `paths`, which name the files its jobs read and no other
+(VERIFY-167), has the same list for pull_request where it runs on one,
+and in it every file its jobs read, as far as their steps say: the
+workflow's own file; the files of each local action a job uses; each
+repository path a job's steps, environment or matrix name, outside
+comments and echo and printf lines, with the matrix's values put in, a
+folder, or a path cut at a `$`, standing for each of its files but
 Markdown; what those scripts import or run from the repository, followed
-on: Python's modules on a path sys.path.insert puts first, the files
-spec_from_file_location loads, and a shell script's "$(dirname "$0")/...";
-for a named file that is a proof unit of tools/agreement/agreement.py,
-every repository file it includes (unit_deps); and CMakeLists.txt where a
-step runs cmake. It cannot see a file a script opens by a name it builds,
-nor what a build includes beyond a proof unit's: a list names those from
-reading the code.
+on: Python's modules, imported at a module's top level, on a path
+sys.path.insert puts first there, the files spec_from_file_location
+loads, and a shell script's "$(dirname "$0")/..."; every repository file
+a named C file includes, for a proof unit of tools/agreement/agreement.py
+with its job's flags (unit_deps), for any other with the library's
+folders and its own; and CMakeLists.txt where a step runs cmake. LATER
+names the workflows it leaves out for now (9 · Probes, VERIFY-170). It
+cannot see a file a script opens by a name it builds, a module imported
+inside a function, nor what a build includes beyond the named files': a
+list names those from reading the code.
 """
 import fnmatch
 import glob
 import importlib.util
+import itertools
 import json
 import os
 import re
@@ -76,10 +81,14 @@ def matches(path, patterns):
     return hit
 
 
-# The workflows whose `paths` name the files their jobs read, and no other
-# (VERIFY-167); `check` holds each to its jobs (VERIFY-168).
-LISTED = ('ci.yml', 'platforms.yml', 'analysis.yml',
-          'proofs-core.yml', 'proofs-semantics.yml', 'proofs-data.yml')
+# The include folders of a named C file that is no proof unit, besides its
+# own: the library's (VERIFY-169).
+INCLUDE = ('core/primitives', 'core', 'semantics', 'data', '.')
+# The workflows `check` leaves out for now, and why (VERIFY-169).
+LATER = {
+    '.github/workflows/probes.yml': 'VERIFY-170: its probes read more than its changes '
+                                    "job's filters name, and an edit to it runs every probe",
+}
 # A step's path written from the workspace's root, read as the path itself.
 WORKSPACE = ('${{ github.workspace }}/', '${GITHUB_WORKSPACE}/', '$GITHUB_WORKSPACE/')
 WORD = re.compile(r'[A-Za-z0-9_.{},*/-]+')
@@ -156,12 +165,16 @@ class Tree:
         return out
 
     def imports(self, text, here):
-        """What a Python text imports from the repository: modules on the
-        paths sys.path.insert puts first (and in its own folder, `here`), and
-        the files spec_from_file_location loads."""
+        """What a Python text imports from the repository: modules imported
+        at its top level from the paths sys.path.insert puts first there (and
+        its own folder, `here`), and the files spec_from_file_location loads."""
         out, dirs = set(), ([here] if here is not None else [])
-        for s in code(text):
-            m = re.search(r'sys\.path\.insert\(\s*0\s*,\s*(.+)\)\s*$', s)
+        for line in text.splitlines():
+            s = line.strip()
+            if not s or s.startswith('#'):
+                continue
+            top = not line[:1].isspace()
+            m = re.search(r'sys\.path\.insert\(\s*0\s*,\s*(.+)\)\s*$', s) if top else None
             if m:
                 arg = m.group(1)
                 parts = [a or b for a, b in QUOTED.findall(arg)]
@@ -175,7 +188,7 @@ class Tree:
                 p = '/'.join(a or b for a, b in QUOTED.findall(m.group(1)))
                 if p in self.known:
                     out.add(p)
-            m = re.match(r'(?:import\s+([A-Za-z_]\w*)|from\s+([A-Za-z_]\w*)\s+import\b)', s)
+            m = re.match(r'(?:import\s+([A-Za-z_]\w*)|from\s+([A-Za-z_]\w*)\s+import\b)', s) if top else None
             if m:
                 mod = m.group(1) or m.group(2)
                 for d in dirs:
@@ -207,56 +220,112 @@ class Tree:
         return seen
 
 
+def combos(strategy):
+    """The matrix's combinations, as far as they can be read: its lists'
+    product, then each `include` entry (alone where there are no lists)."""
+    m = (strategy or {}).get('matrix')
+    if not isinstance(m, dict):
+        return [{}]
+    keys = [k for k, v in m.items() if k not in ('include', 'exclude') and isinstance(v, list)]
+    out = [dict(zip(keys, vals)) for vals in itertools.product(*(m[k] for k in keys))] if keys else []
+    out += [inc for inc in m.get('include') or [] if isinstance(inc, dict)]
+    return out or [{}]
+
+
+def put(text, combo):
+    """text with ${{ matrix.KEY }} replaced by the combination's value."""
+    def value(m):
+        v = combo.get(m.group(1))
+        return str(v) if isinstance(v, (str, int, float)) else m.group(0)
+    return re.sub(r'\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}', value, text)
+
+
+def c_includes(path, tree):
+    """The repository files a C file includes, read from its text: each
+    `#include "..."` found in the including file's folder or the library's,
+    under every #if alike, to the end."""
+    seen, todo = set(), [path]
+    while todo:
+        p = todo.pop()
+        with open(p, encoding='utf-8', errors='replace') as f:
+            names = re.findall(r'^[ \t]*#[ \t]*include[ \t]*"([^"]+)"', f.read(), re.M)
+        for name in names:
+            for d in (os.path.dirname(p),) + INCLUDE:
+                q = os.path.normpath(os.path.join(d, name)).replace(os.sep, '/')
+                if q in tree.known:
+                    if q not in seen:
+                        seen.add(q)
+                        todo.append(q)
+                    break
+    return seen
+
+
+def workflow_reads(d, wf, tree, units, agreement, deps):
+    """{file: the jobs that read it} for a workflow, and {job: its files}."""
+    read, per_job, builds = {wf: {'the workflow itself'}}, {}, False
+    for job, body in (d.get('jobs') or {}).items():
+        named = set()
+        for combo in combos(body.get('strategy')):
+            texts = [put(t, combo) for t in strings(body.get('env'))]
+            texts += [put(t, combo) for t in strings(body.get('strategy'))]
+            for step in body.get('steps') or []:
+                uses = step.get('uses') or ''
+                if uses.startswith('./'):
+                    named |= tree.folder(uses[2:])
+                run = put(step.get('run') or '', combo)
+                texts += [run] + [put(t, combo) for t in strings(step.get('env'))]
+                builds |= any(re.search(r'(^|[\s;&|(])cmake\s', s) for s in code(run))
+            for t in texts:
+                named |= tree.named(t) | tree.imports(t, None)
+        named = tree.follow(named)
+        for p in sorted(named):
+            if p in units:
+                for unit in units[p]:
+                    if unit not in deps:
+                        deps[unit] = agreement.unit_deps(unit)
+                    named |= deps[unit]
+            elif p.endswith(('.c', '.h')):
+                if p not in deps:
+                    deps[p] = c_includes(p, tree)
+                named |= deps[p]
+        per_job[job] = named
+        for p in named:
+            read.setdefault(p, set()).add(job)
+    if builds:
+        read.setdefault('CMakeLists.txt', set()).add('its cmake steps')
+    return read, per_job
+
+
 def check():
     tree = Tree()
     agreement = load(os.path.join('tools', 'agreement', 'agreement.py'))
     units = {}
     for unit, (path, _, _) in agreement.UNITS.items():
         units.setdefault(path, []).append(unit)
-    deps, problems, total = {}, [], 0
-    for name in LISTED:
-        wf = '.github/workflows/' + name
+    deps, problems, total, count = {}, [], 0, 0
+    for wf in sorted(glob.glob('.github/workflows/*.yml')):
+        wf = wf.replace(os.sep, '/')
         with open(wf, encoding='utf-8') as f:
             d = yaml.safe_load(f)
-        on = d.get('on', d.get(True)) or {}
-        paths = (on.get('push') or {}).get('paths')
-        if not paths:
-            problems.append(f'{wf}: no paths for push')
+        on = d.get('on', d.get(True))
+        paths = ((on or {}).get('push') or {}).get('paths') if isinstance(on, dict) else None
+        if not paths or wf in LATER:
             continue
-        if (on.get('pull_request') or {}).get('paths') != paths:
+        count += 1
+        if 'pull_request' in on and ((on['pull_request'] or {}).get('paths') != paths):
             problems.append(f"{wf}: pull_request's paths are not push's")
-        read, builds = {wf: {'the workflow itself'}}, False
-        for job, body in (d.get('jobs') or {}).items():
-            named = set()
-            texts = list(strings(body.get('env'))) + list(strings(body.get('strategy')))
-            for step in body.get('steps') or []:
-                uses = step.get('uses') or ''
-                if uses.startswith('./'):
-                    named |= tree.folder(uses[2:])
-                run = step.get('run') or ''
-                texts += [run] + list(strings(step.get('env')))
-                builds |= any(re.search(r'(^|[\s;&|(])cmake\s', s) for s in code(run))
-            for t in texts:
-                named |= tree.named(t) | tree.imports(t, None)
-            named = tree.follow(named)
-            for p in sorted(named):
-                for unit in units.get(p, []):
-                    if unit not in deps:
-                        deps[unit] = agreement.unit_deps(unit)
-                    named |= deps[unit]
-            for p in named:
-                read.setdefault(p, set()).add(job)
-        if builds:
-            read.setdefault('CMakeLists.txt', set()).add('its cmake steps')
+        read, per_job = workflow_reads(d, wf, tree, units, agreement, deps)
         total += len(read)
         for p in sorted(read):
             if not matches(p, paths):
                 problems.append(f'{wf}: {p} is not in its paths, read by '
                                 + ', '.join(sorted(read[p])))
-    print(f'workflow lists: {len(LISTED)} workflows, {total} files their jobs read '
+    print(f'workflow lists: {count} workflows, {total} files their jobs read '
           f'against their paths: {len(problems)} problem(s)')
     for p in problems:
         print('  ' + p)
+    for wf, why in LATER.items():
+        print(f'  left out for now: {wf}, {why}')
     return 1 if problems else 0
 
 

@@ -24,6 +24,7 @@ on:
       - 'integrations/**'
       - 'test/**'
       - 'vmacros/coverage/**'                   # coverage
+      - 'vmacros/vdrivers/result_verify.h'      # coverage: result_cover.c includes it (VERIFY-169)
       - 'canary/**'                             # misra
       - '.clang-tidy'                           # static-analysis
       - 'tools/analyzers/**'                    # gcc-analyzer, msvc-analyze, clang-analyzer
@@ -50,6 +51,7 @@ on:
       - 'integrations/**'
       - 'test/**'
       - 'vmacros/coverage/**'
+      - 'vmacros/vdrivers/result_verify.h'
       - 'canary/**'
       - '.clang-tidy'
       - 'tools/analyzers/**'

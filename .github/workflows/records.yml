@@ -13,51 +13,48 @@ name: "8 · Records"
 # against the tests (VERIFY-099), the Cortex-R pins against the tests
 # (VERIFY-113), the Renesas pins against the tests (VERIFY-101), the
 # headers' names against the C library's, POSIX's and common platforms'
-# (VERIFY-143), the lists of workflows 1 to 6 against what their jobs
-# read (VERIFY-168) and the workflow-size guard.
+# (VERIFY-143), every workflow's list against what its jobs read
+# (VERIFY-168, VERIFY-169) and the workflow-size guard.
 # Map: .github/workflows/README.md.
 on:
   push:
     branches: [ "master" ]
+    # What its checks read (VERIFY-169): the records; every workflow; the
+    # tests' list in CMakeLists.txt, which the pins of the platforms'
+    # runners name; the files the misra and analyzer pins name, in the
+    # library and test/; and what which_workflows.py check reads besides,
+    # the scripts and C files the workflows name, canary/'s among them,
+    # with what they import and include. pull_request's list is the same.
     paths:
       - 'docs/deviations.md'
       - '.github/workflows/**'
-      - 'vmacros/vdrivers/**'
-      - 'tools/record_coverage.py'
-      - 'tools/machdeps/pins/*.txt'
-      - 'tools/machdeps/check_pins.py'
-      - 'tools/agreement/**'
-      - 'tools/eva/**'
-      - 'tools/misra/**'
-      - 'tools/analyzers/**'
-      - 'tools/size/**'
-      - 'tools/metrics/**'
-      - 'tools/metacsl/**'
-      - 'tools/smoke/**'
-      - 'tools/cortexm/**'
-      - 'tools/msp430/**'
-      - 'tools/aarch64/**'
-      - 'tools/cortexr/**'
-      - 'tools/renesas/**'
-      - 'tools/header_names.py'
-      - 'tools/which_workflows.py'
-      # The scripts of tools/ that workflows 1 to 6 run, whose imports
-      # which_workflows.py check follows (VERIFY-168); those above too.
-      - 'tools/armeb/**'
-      - 'tools/cert/**'
-      - 'tools/dspic/**'
-      - 'tools/avr_tier_check.sh'
-      - 'tools/embedded_compile_check.sh'
-      - 'tools/finite_math_check.py'
-      - 'tools/tier_check.sh'
+      - 'CMakeLists.txt'
       - 'core/**'
       - 'semantics/**'
       - 'data/**'
       - 'algo/**'
       - 'util/**'
       - 'integrations/**'
+      - 'test/**'
+      - 'canary/**'
+      - 'vmacros/**'
+      - 'tools/**'
   pull_request:
     branches: [ "master" ]
+    paths:
+      - 'docs/deviations.md'
+      - '.github/workflows/**'
+      - 'CMakeLists.txt'
+      - 'core/**'
+      - 'semantics/**'
+      - 'data/**'
+      - 'algo/**'
+      - 'util/**'
+      - 'integrations/**'
+      - 'test/**'
+      - 'canary/**'
+      - 'vmacros/**'
+      - 'tools/**'
   workflow_dispatch:
 
 concurrency:
@@ -174,12 +171,13 @@ jobs:
         # shrinks. It runs on any change to the library's folders.
         run: python3 tools/header_names.py
       - name: "The workflows' lists name what their jobs read (VERIFY-168)"
-        # Workflows 1 to 6 start on the files their jobs read, and on no
-        # other (VERIFY-167). tools/which_workflows.py check fails on a file
-        # a job reads, as far as its steps say, that its workflow's paths
-        # leave out, and on a pull_request list that is not push's: a job
-        # that comes to read a new file cannot leave it out, as
-        # compcert-ppc and compcert-armeb did (VERIFY-119, VERIFY-121).
+        # Each workflow starts on the files its jobs read (VERIFY-167,
+        # VERIFY-169). tools/which_workflows.py check fails on a file a job
+        # reads, as far as its steps say, that its workflow's paths leave
+        # out, and on a pull_request list that is not push's: a job that
+        # comes to read a new file cannot leave it out, as compcert-ppc and
+        # compcert-armeb did (VERIFY-119, VERIFY-121). 9 · Probes waits for
+        # VERIFY-170.
         run: python3 tools/which_workflows.py check
 
   # -------------------------------------------------------------------------

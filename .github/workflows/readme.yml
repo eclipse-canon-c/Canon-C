@@ -28,6 +28,15 @@ on:
       - '.github/workflows/readme.yml'
   pull_request:
     branches: [ "master" ]
+    paths:   # as push's (VERIFY-169)
+      - 'README.md'
+      - 'core/**'
+      - 'semantics/**'
+      - 'data/**'
+      - 'algo/**'
+      - 'util/**'
+      - 'tools/readme/**'
+      - '.github/workflows/readme.yml'
   workflow_dispatch:
 
 permissions:

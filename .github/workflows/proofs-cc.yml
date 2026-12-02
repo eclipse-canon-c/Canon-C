@@ -60,6 +60,10 @@ on:
       - 'vmacros/vdrivers/cc_pins/*.txt'
       - '.github/workflows/proofs-cc.yml'
       - '.github/actions/framac-setup/**'
+      # The driver jobs' pins, which frama-c-cc's report reads (VERIFY-169).
+      - '.github/workflows/proofs-core.yml'
+      - '.github/workflows/proofs-semantics.yml'
+      - '.github/workflows/proofs-data.yml'
   workflow_dispatch:
 
 concurrency:
