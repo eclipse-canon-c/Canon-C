@@ -52607,6 +52607,7 @@ What it shows:
 | **ID**         | VERIFY-168 |
 | **Date**       | 2026-12-02 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-02 — Scored: T1 to T3 MATCH. CLOSED: three of three ("Scored", below). The push started `8` alone, where the filters before VERIFY-167 would have started 1 to 6 too: VERIFY-167's lists seen at work. `which_workflows.py check` found the 154 files the six workflows' jobs read all in their lists, PyYAML on the runner. The Status above is the record as committed. |
 | **Baseline**   | 2b6b6f7 (VERIFY-167's change; its close, a record, is pushed with this): `1` and `3` to `6` #147, `2` #183, `8` #207 and `17` #20, all green. |
 | **Scope**      | `tools/which_workflows.py`: a `check`, which fails on a file a job of 1 to 6 reads, as far as its steps say, that its workflow's `paths` leave out. `records.yml`: a step that runs it, and its own list grown by what the check reads. The workflow map. No library code, test, or job of 1 to 7 or 9 to 17 changes. |
 | **Category**   | To-do item '14, its second step: holding VERIFY-167's lists. |
@@ -52729,3 +52730,31 @@ and `14`'s jobs reach `pinned_residuals`; and the pull-request lists of
 `8` and `17`. `7`'s steps name its drivers through `${{ matrix.family }}`,
 which the check reads as the whole folder: the matrix is to be read
 first.
+
+### Scored (2026-12-02)
+
+The push of 6b108a9, e4d1d67 and 04791d0 started one workflow, `8` #208,
+green at its first attempt in under a minute. Of its two jobs, both ran,
+and both are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 8 ran, and no other. The same files, under the filters before VERIFY-167, would have started 1 to 6 too. |
+| T2 | **MATCH.** "workflow lists: 6 workflows, 154 files their jobs read against their paths: 0 problem(s)", word for word, and its step passed, in a second. |
+| T3 | **MATCH.** `8`'s two jobs green, its other seventeen checks passing, and no notice, as #207. |
+
+Three of three.
+
+**Closed.** `8` holds workflows 1 to 6 to the files their jobs read. The
+push showed VERIFY-167's lists at work: a change to `records.yml`, a
+script and the records started `8` alone, for 17 seconds, where until
+VERIFY-167 it would have started the six as well, whose last, `6`, ended
+83 and 84 minutes after the two pushes before. The close changes nothing
+but this record.
+
+What it shows:
+
+- **The other workflows' lists are next.** Run on them, the same rules
+  report files that `7`, `9`, `13` and `14` read and leave out, and `8`
+  and `17` have no list for pull requests ("What follows" above); each is
+  read before it is listed.
