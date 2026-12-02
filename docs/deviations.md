@@ -52758,3 +52758,127 @@ What it shows:
   report files that `7`, `9`, `13` and `14` read and leave out, and `8`
   and `17` have no list for pull requests ("What follows" above); each is
   read before it is listed.
+
+---
+
+## VERIFY-169: Pre-registration — Every Workflow's List Held to Its Jobs, 9's Next
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-169 |
+| **Date**       | 2026-12-02 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 04791d0 (VERIFY-168's change; its close, a record, is pushed with this): `8` #208, green; `3` #147 (2b6b6f7), `7` #40 (3435ff4) and `17` #20 (2b6b6f7), green. |
+| **Scope**      | `tools/which_workflows.py check`: every workflow with push paths but `9 · Probes`, held for VERIFY-170; matrix values put in; imports followed at a module's top level only; every named C file's includes. The lists of `3`, `7`, `8` and `17`. The workflow map. No library code, test or job step changes. |
+| **Category**   | To-do item '14, its third step: the other workflows' lists. |
+
+### What was found
+
+VERIFY-168's rules, run on every workflow with three changes (below),
+found five gaps:
+
+- **3's list left out a file its coverage job reads.**
+  `vmacros/coverage/result_cover.c` includes
+  `vmacros/vdrivers/result_verify.h`. VERIFY-167 listed
+  `vmacros/coverage/**` and not the driver, and VERIFY-168's check
+  followed only the proof units' includes. No push has changed the driver
+  without another file that starts `3`.
+- **7's report reads the driver jobs' pins**, joining the three proof
+  workflows (`cat .github/workflows/proofs-{core,semantics,data}.yml`), as
+  `6`'s `frama-c-priority-queue` does; its list left them out. At three of
+  the 157 pushes VERIFY-167 replayed, bb3a456, de6d4df and ff4850b, they
+  changed and `7` did not start: its report, not a gate, stayed a run
+  behind.
+- **8's checks read what its list left out**: the pins checks of the
+  platforms' runners read the tests' list in `CMakeLists.txt`; the
+  analyzers' pins name files in `test/`; and VERIFY-168's check reads
+  the scripts and C files the workflows name, in `tools/`,
+  `vmacros/coverage/`, `test/` and `canary/`. And `8` and `17` ran on
+  every pull request, with no list for it.
+- **9's probes read more than its `changes` job's filters name.**
+  `char-probe` proves `tools/machdeps/check.c`, which neither `9`'s list
+  nor its filter names; `g4-probe`, `g11-probe` and `char-probe` include
+  headers their filters leave out, `core/primitives/` among them. An edit
+  to `probes.yml` runs every probe, some for the first time since their
+  inputs changed (`g11`, `g19`, `count`, `round3`, `diagpush` and
+  `vecrange` last ran on 2026-11-17): that is VERIFY-170's, with each
+  probe's inputs measured since its last run.
+- **13's agree step reads the pins too.** Each unit's agreement is held
+  to the names its proof job pins, which `record_coverage.py`'s
+  `pinned_names` reads from the three proof workflows, imported inside a
+  function. Listing them would start `13` and run no unit:
+  `agreement.py affected` maps neither file to one (`[]`, measured). A
+  change to `affected`, its own record, for later.
+
+### What was decided
+
+- **Every workflow with a list is held**, but those `LATER` names, each
+  with its reason: `probes.yml`, for VERIFY-170.
+- **Where a workflow runs on pull requests, push's list is theirs.** `8`
+  and `17` gain one; 7 and 9 to 16 run on push alone, as before.
+- **Matrix values put in.** `7`'s steps name its drivers through
+  `${{ matrix.family }}`, which VERIFY-168's rules read as the whole
+  folder; with each combination's values, each family's own driver.
+- **Imports at a module's top level only.** VERIFY-168's rules followed
+  an import anywhere: `agreement.py` imports `record_coverage.py` inside
+  `pinned_residuals`, which would have put it in the lists of `14` and
+  `9`, whose jobs never call that function. Not followed now, it joins
+  the reads the check cannot see, as `13`'s is.
+- **Every named C file's includes**: a proof unit's by `unit_deps`, as
+  before; any other's read from its text, each `#include "..."` found in
+  its folder or the library's, under every `#if` alike.
+- **8's list** names folders, not its checks' files one by one: the
+  records, every workflow, `CMakeLists.txt`, the library's six folders,
+  `test/`, `canary/`, `vmacros/` and `tools/`. It ran at every one of the
+  157 pushes, and still would.
+
+### What changes
+
+- **`tools/which_workflows.py`**: `check` as decided; `LATER`; `INCLUDE`,
+  the library's include folders; its docstring.
+- **`analysis.yml`** (`3`): `vmacros/vdrivers/result_verify.h`, push's and
+  pull_request's.
+- **`proofs-cc.yml`** (`7`): the three proof workflows.
+- **`records.yml`** (`8`): the list above for push and pull_request,
+  where 34 entries stood; its comments.
+- **`readme.yml`** (`17`): pull_request's list, push's.
+- **The workflow map**: rows 3, 7, 8 and 17, and the note on a job that
+  comes to read a new file.
+
+### Measured here
+
+- **The check**: "workflow lists: 16 workflows, 400 files their jobs read
+  against their paths: 0 problem(s)", then "left out for now:
+  .github/workflows/probes.yml, VERIFY-170: its probes read more than its
+  changes job's filters name, and an edit to it runs every probe". By
+  workflow: `1` 5, `2` 20, `3` 69, `4` 16, `5` 23, `6` 56, `7` 49, `8`
+  36, `10` 49, `11` 56, `12` 3, `13` 3, `14` 7, `15` 3, `16` 3, `17` 2.
+- **Seven lists cut, one at a time**, each reported, exit 1: `3` without
+  the driver (1 problem); `7` without the proof workflows (3); `17`, then
+  `8`, on every pull request (1 each); `7` without its `-CC` drivers (7,
+  one a family, by the matrix's values); `14` without `agreement.py`,
+  which `eva.py` imports at its top level (1); `8` without `tools/**`
+  (17). And VERIFY-168's eleven cuts, each reported still.
+- **8's steps**: the eighteen pass; `record_coverage.py --strict
+  --complete`.
+- **The replay** of the 157 pushes: `7`'s list starts it at three more,
+  above; `3`'s at none more; `8`'s at all of them, as before.
+- **The rest.** `which_workflows.py`: `3`, `7`, `8` and `17`, each for its
+  own file, `8` for this one too.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **3, 7, 8 and 17 run**, and no other. | another set | H |
+| T2 | **The check**: "workflow lists: 16 workflows, 400 files their jobs read against their paths: 0 problem(s)" and "left out for now: .github/workflows/probes.yml, VERIFY-170: its probes read more than its changes job's filters name, and an edit to it runs every probe", and its step passes. | another line, a failure | H: run here on this tree |
+| T3 | **Everything else holds**: the four workflows' 38 jobs green, and every notice as #147, #40, #208 and #20 printed it, word for word, the times aside; `8`'s other seventeen checks passing. | a failure, another notice | H: no job's steps change but `8`'s check; `7`'s inputs as at #40 |
+
+**Not predicted**: the times.
+
+### What follows
+
+T1 to T3 scored, and the record closes. VERIFY-170 is 9's: its list and
+its filters, each probe's inputs measured since its last run, every probe
+run, and `probes.yml` out of `LATER`. Then '14 is done but `13`'s
+`affected`, which is the author's to place.
