@@ -54148,3 +54148,271 @@ What it shows:
 
 - **A count measured once holds.** WP's goals are generated, not found:
   #151 gave #150's line, part for part, and the 46 names again.
+
+---
+
+## VERIFY-177: Pre-registration — CANON_FREESTANDING: Canon-C Without a C Library, and the Headers That Need None, Held in CI
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-177 |
+| **Date**       | 2026-12-03 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 58b67a0 (VERIFY-176's change; its close, a record, is pushed with this): `6` #151, `7` #45, `8` #217 and `13` #27 there; `1` #151, `2` #187, `3` #153, `9` #49, `14` #37, `15` #15, `16` #12 and `17` #24 at eb3dc66 (VERIFY-175's change); `4` and `5` #149 at 02398c3 (VERIFY-173's); `11` #20 at b3f474b. `13` and `16` last ran the 22 units of F7, and `9` its probes `g4`, `g11`, `g13` and `char`, at the runs F7 names. All green. Nothing they read has changed since but what this change changes. |
+| **Scope**      | `core/primitives/contract.h`: `CANON_FREESTANDING`, under which it includes neither `<stdio.h>` nor `<stdlib.h>`, has no default handler, and stops a failed contract at `__builtin_trap()` or in an endless loop. `core/primitives/checked.h`: its debug check is `contract.h`'s under the macro. `core/primitives/memops.h`, new: `memcpy`, `memmove`, `memset` and `memcmp`, `<string.h>`'s, or declared under the macro; `core/memory.h`, `data/array.h`, `semantics/borrow.h` and `semantics/diag.h` include it for `<string.h>`, a line each. `tools/freestanding/`, new, and `2 · Platforms`' job `freestanding`: the headers a build without a C library can use, held. What the new header moves: `tools/size/pins.txt` (a row), `tools/misra/pins.txt` (four 21.2) and MISRA-DEV-028. Documents: the README's bare-metal section, `docs/code-size.md`, `docs/misra-campaign.md`, `docs/decision-families.md`, `docs/verification.md`, `docs/architectures.md`, `docs/status.md`, the CI map, and the `misra` job's summary text. |
+| **Category**   | To-do item '34. Decided with the author (2026-12-03): what a freestanding build has, "Headers + 4 functions"; how `contract.h` does without a C library, "Macro; you supply handler". |
+
+### What was decided
+
+- **The author's: what a freestanding build has.** C99's freestanding
+  headers, `<float.h>`, `<iso646.h>`, `<limits.h>`, `<stdarg.h>`,
+  `<stdbool.h>`, `<stddef.h>` and `<stdint.h>` (4p6), and from its
+  environment `memcpy`, `memmove`, `memset` and `memcmp`, which GCC
+  requires of a freestanding environment in any case (its manual, "C
+  Language"), since it may call them of its own. Canon-C declares those
+  four itself.
+- **The author's: a macro.** `CANON_FREESTANDING` leaves out `<stdio.h>`,
+  `<stdlib.h>` and the default handler, which prints with `fprintf` and
+  stops with `abort()`. The program installs its own handler; one that
+  returns is stopped by `__builtin_trap()`, or an endless loop.
+- **Within those, mine:**
+  - With no handler installed, a failed contract stops at once. The
+    handler is a null pointer until the program installs one, and
+    `contract_set_handler(NULL)`, which restores the default handler where
+    there is one, installs none.
+  - The stop is `__builtin_trap()` where `contract.h` already uses GCC's
+    extensions (`CANON_UNREACHABLE_HINT`'s conditions), else `for (;;) { }`.
+    GCC and Clang compile the trap to the target's trap instruction, or,
+    on a target that has none, to a call of `abort()`, which the program
+    then provides: the README says so.
+  - **Frama-C reads what it read.** The default handler's body under
+    Frama-C is a loop, which needs no library, and the proofs and Eva read
+    its contract: the macro leaves the handler out only where `__FRAMAC__`
+    is not defined. Every line Frama-C reads in `contract.h` keeps its
+    number, as VERIFY-163 kept them: the header's notes on the link errors
+    and on the handler's storage say the same things in fewer lines; the
+    notes before the default handler, the handler's definition and
+    `contract_set_handler` make room for their `#if`s in the lines they
+    had; and the rest comes after `contract_set_handler`'s last line, 343.
+    Measured below.
+  - `checked.h`'s debug check of its result pointer is, under the macro,
+    `contract.h`'s `require_msg`, which it includes for it: there is no
+    `<assert.h>`.
+  - The four are declared in a header of their own,
+    `core/primitives/memops.h`, which in a hosted build is `<string.h>`.
+    The headers that call those four alone of `<string.h>`, `memory.h`,
+    `array.h`, `borrow.h` and `diag.h`, include it in its place, a line for
+    a line, so that no line of theirs moves, Eva's pins on `diag.h` among
+    them. `slice.h` and `stringbuf.h` call `strlen` too, and keep
+    `<string.h>`.
+  - The check is a job of `2 · Platforms`, as the tier checks and the
+    finite-math check are: the runner's GCC and Clang, at x86-64 and i386.
+    The item's "-nostdlib" is a link; the job reads what a link without
+    the C library would need, each object's undefined symbols, without
+    linking. Compiled only, but for `contract.h`'s stop, which it runs.
+
+### What changes
+
+- **`core/primitives/contract.h`**: under `CANON_FREESTANDING`, no
+  `<stdio.h>` or `<stdlib.h>`; no `contract_default_handler` but under
+  Frama-C; `canon_contract_handler` `NULL` in the unit that sets
+  `CANON_CONTRACT_IMPL`; `contract_set_handler` stores what it is given;
+  `contract_fail_` calls the handler if there is one, then stops at
+  `__builtin_trap()`, or loops. The flag's note among the others, the
+  typedef's, the default handler's, `contract_set_handler`'s,
+  `contract_fail_`'s, and Examples 6 and 7.
+- **`core/primitives/checked.h`**: `CHECKED_ASSERT_RESULT` is
+  `require_msg` under `CANON_FREESTANDING` too, including `contract.h`;
+  its note. No line from 181 on moves.
+- **`core/primitives/memops.h`**, new: `<string.h>`; or under
+  `CANON_FREESTANDING`, `<stddef.h>` and the four declarations, with C99's
+  types.
+- **`core/memory.h`, `data/array.h`, `semantics/borrow.h`,
+  `semantics/diag.h`**: `#include "core/primitives/memops.h"` where
+  `#include <string.h>` was.
+- **`tools/freestanding/`**, new: `freestanding.py`, the check, whose four
+  parts its docstring gives; `handler.c`, the program its fourth part
+  runs; `pins.txt`, what it holds: each public header `freestanding`, or
+  `refused` with the C library header it is refused at and what its code
+  calls of the C library, and the compiler's helpers.
+- **`.github/workflows/platforms.yml`**: the job `freestanding`; its folder
+  in both lists of paths (VERIFY-167); the workflow's note.
+- **MISRA**: `tools/misra/pins.txt`, `memops.h`'s four 21.2;
+  MISRA-DEV-028, which argues them; `docs/misra-campaign.md`'s count, 62,
+  and its step; `docs/decision-families.md`'s count of deviations; the
+  `misra` job's summary text in `analysis.yml`.
+- **`tools/size/pins.txt`**: `memops.h`'s row, pinned with `size.py pin`
+  from the run below; **`docs/code-size.md`**: its tables, from `size.py
+  table`, and a sentence on the row.
+- **Documents**: the README's bare-metal section, **Freestanding**, new,
+  with what each header that needs a C library calls of it; the stdio
+  paragraph and Tier 0's sentence point to it, and a note says that
+  `checked.h` uses `<assert.h>` in a debug build, which the list of headers
+  that need no mitigation left out. `docs/verification.md`'s table of
+  jobs, `docs/architectures.md`'s "Compiled for", `docs/status.md`'s
+  other checks, and the CI map's row for `2` and its "Where a new thing
+  goes".
+
+### Measured here
+
+- **The check itself**, `freestanding.py` as the job runs it, with the
+  runner's compilers here, Ubuntu's GCC 13.3.0 and Clang 18.1.3: for
+  each, "86 headers: 38 freestanding, 48 refused, at x86-64 and i386;
+  contract.h's stop: 16 of 16 runs as expected; 0 check(s) failed", in
+  about a minute for both. The 38: all nine of
+  `core/primitives/`, `memops.h` among them, `core/ownership.h` and
+  `core/scope.h`; `semantics/error.h` and the option and result modules,
+  each in its three forms; the deque in its three, the queue and
+  `data/range.h`; `util/random.h`; and in `algo/` the nine `_decl.h` and
+  the `_defn.h` of any_all, find, fold, map and search. On the base, the
+  same check with GCC: 8 of 85 compile, `bits.h`, `compare.h`,
+  `lifetime.h`, `sizes.h`, `types.h`, `scope.h`, `error.h` and
+  `result_decl.h`, `contract.h`'s `<stdio.h>` refusing every header that
+  includes it; and `handler.c`, the macro not read, stops at `abort()`,
+  status -6, where the change stops it at the trap. The 38's code calls
+  nothing but the four and, at i386, libgcc's `__udivdi3` and `__umoddi3`
+  (`checked_div_u64`, `checked_mod_u64`), and with GCC `__ctzdi2`
+  (`bits_ctz`, at i386) and `__popcountdi2` (`bits_popcount`, at both
+  targets); `abort` nowhere: at x86 both compilers give
+  `__builtin_trap()` an instruction, `ud2`.
+- **The check, checked.** In a copy with four changes at once,
+  `<stdio.h>` in `error.h`, `contract_fail_`'s `__builtin_trap()` taken
+  out, a function that is not among the four called in `range.h`, and
+  `slice.h` pinned freestanding, it fails on each it can see: `error.h`
+  and the freestanding headers that include it refused at `<stdio.h>`,
+  against their pins; with GCC, the units that call the handler refused,
+  "'noreturn' function does return"; `slice.h` "refused <string.h>,
+  pinned freestanding". In another, with the call in `range.h` and
+  `contract_fail_`'s test of a null handler taken out: in part 2 the call
+  "not pinned", in part 3 `vec_range.h`'s calls not as pinned, and in
+  part 4, with no handler, "status -11, not SIGILL".
+- **What holds back the rest**, in a copy given more from the
+  environment: with `strlen` declared too, and `slice.h` and
+  `stringbuf.h` taking it from `memops.h`, 49 of the 86 compile; with
+  `malloc`, `realloc` and `free` too, for `<stdlib.h>` in `memory.h` and
+  `data/convenience/`'s three, 76. The ten left need stdio (eight),
+  `errno` and `strtod` (`parse.h`), or a clock (`stopwatch.h`).
+- **Frama-C's input.** Every header under `core`, `semantics`, `data`,
+  `algo`, `util`, `integrations` and `vmacros`, and every Eva program, 168
+  files, preprocessed with `-D__FRAMAC__` as committed and as changed,
+  under four configurations, as VERIFY-163 did (as the proofs build, the
+  default, `CANON_STRICT`, and as the proofs build with `-CC`): code and
+  ACSL, line by line with each line's file and number, other comments
+  aside, the same in 672 of 672, 64 of them the same files in both trees,
+  not preprocessed alone; and `memops.h`'s four, new.
+- **The compilers' input.** Those 168 files and the 72 of `test/`, and
+  `memops.h`, preprocessed with GCC under twelve configurations: as is,
+  `NDEBUG`, `CANON_NO_REQUIRE` with `NDEBUG`, `CANON_STRICT`,
+  `CANON_NO_GNU_EXTENSIONS`, C11, C23, C11 with `CANON_NO_GNU_EXTENSIONS`,
+  as MSVC (`_MSC_VER`, no `__GNUC__`), as CompCert (`__COMPCERT__`, no
+  `__GNUC__`), `CANON_LIFETIME_DEBUG`, and the two `FORCE_FALLBACK` flags.
+  Of the 2892, 694 the same line for line (207 of them not preprocessed
+  alone, old and new alike), 2186 the same code with only `contract.h`'s
+  lines after `contract_set_handler` moved, `contract_fail_`'s, and 12
+  `memops.h`'s, new. Every compiler's code is the same, token for token.
+- **MISRA**, the `misra` job's command (Cppcheck 2.13.0): "real 62;
+  canary 3; total 65", and with the pins as changed "as pinned: 62 real
+  finding(s) in 33 file and rule pair(s)". The base's 58, rule, file and
+  line, but `contract.h`'s second 21.8, which `contract_fail_`'s comment
+  moved from line 414 to 437; and four new, 21.2 at `memops.h`'s lines 43
+  to 46. The configurations Cppcheck checks, twelve per file, moved with
+  the macro in every header that includes `contract.h`, and no finding
+  came or went with them. A first `memops.h`, its declarations before
+  `<string.h>`'s `#include`, gave a 20.1 too: the includes come first now.
+- **The tests' Cppcheck**, as `3`'s `static-analysis` job runs it on
+  Linux: with the change and the step as it was, 162 warnings and exit 1,
+  in the configurations that define `CANON_FREESTANDING`: 154
+  `nullPointerRedundantCheck`, every check of a contract read as one that
+  may fall through, 6 `ctunullpointer` and 2 `arrayIndexOutOfBoundsCond`.
+  Cppcheck reads neither an endless loop nor `__builtin_trap()` as a call
+  that does not return (a file of two functions shows it; with
+  `--library=gnu` it reads the trap so), where it reads `abort()` so. No
+  test is built without a C library: the step takes
+  `-UCANON_FREESTANDING`, on Linux and macOS and on Windows. With it, exit
+  0 and no warning, as at the base; the configurations it checks moved in
+  six files, as the `misra` job's did, none with a warning.
+- **clang-tidy and its CERT checks**, as `3`'s `static-analysis` job runs
+  them: no error, the output the same at both trees; "clang-tidy's CERT C
+  checks: 0 finding(s) in the library's code; the tests' own code is not
+  checked", 5418 in the tests' own code at both.
+- **The analyzers**, CI's steps as their jobs run them: `gcc -fanalyzer`,
+  "1 finding(s) in 63 file(s): 0 in the library's headers, 1 in the tests,
+  0 outside the repository; out-of-bounds 1" and "as pinned: 1 finding(s)
+  in the repository, 1 file and kind pair(s)"; `clang --analyze`, the same
+  but "core.StackAddressEscape 1": each as #153's.
+- **The size step** (`size.py run`), as the `embedded` job runs it: every
+  figure as pinned but `memops.h`'s row, new, "measured, no pin": no
+  function, 0 bytes at the twelve settings, 4 tokens, the unit's own; the
+  three targets' lines word for word as #187's; the build cost "57 headers
+  alone: 421347 tokens of Canon-C after preprocessing, the most 25321
+  (data/hashmap/hashmap_range.h)". Pinned with `size.py pin` from that
+  run, the row added and no other line changed; run again, "as pinned: 58
+  rows, 812 figures".
+- **The metrics step**: "metrics: 859 functions of 57 of 57 headers, as
+  shipped (NDEBUG)", the bands and the 9050 statements as #187's; "as
+  pinned, 859 functions".
+- **The compile checks**, as `2` runs them: `embedded`'s, "6 targets x 3
+  levels, 229 units each (85 headers, with and without
+  CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed", 227 and 84 at #187;
+  the AVR tier check, "81 headers: 32 compile, 47 refused by Tier 1, 2
+  other; 0 check(s) failed", 80 and 31 at #187; finite math, with each
+  compiler, "81 headers under -ffinite-math-only: 57 compile, 24 refused
+  by the finite-math #error; with CANON_ALLOW_FINITE_MATH: 81 compile; 0
+  check(s) failed", 80, 56 and 80 at #187. `memops.h` is a header more in
+  each, compiling where `<string.h>` is.
+- **The tests**, built with CMake at `-Werror`, without the sanitizers:
+  61 of 61 with GCC 13.3 and with Clang 18.1, Debug and Release; with GCC
+  and `CANON_NO_GNU_EXTENSIONS`, Release; with GCC 14.2 at C23, Debug; with
+  Clang at C11 and `CANON_NO_GNU_EXTENSIONS`, Release.
+- **The README's examples** (`examples.py`), as `17` runs them: as #24,
+  "2 of 2; ... 28 of 28; 0 failed".
+- **Not measured here**: MSVC, its builds and `/analyze`; Cppcheck 2.19,
+  on macOS and Windows; CompCert; TI's MSP430-GCC; Microchip's XC-DSC;
+  the toolchains `2` builds from sources; the Arm GNU Toolchain 15.3;
+  Apple's, FreeBSD's, Cygwin's and MSYS2's compilers; QEMU's runs; the
+  coverage job; and Frama-C, whose input is the same.
+- **The rest.** `which_workflows.py`: `1` to `9`, `11` and `13` to `17`;
+  `10` and `12` skip. `13`'s and `16`'s units 22 of the 27, all but
+  `bits`, `compare`, `compare-order`, `lifetime` and `error`, which include
+  none of the changed files; `9`'s probes `g4`, `g11`, `g13`, `pointer`,
+  `char`, `aorai` and `smoke`; `14`'s programs including a changed file 22
+  of the 27, five of them reading macro bodies. `8`'s eighteen checks
+  pass, `record_coverage.py --strict --complete` among them, and "workflow
+  lists: 17 workflows, 572 files their jobs read against their paths: 0
+  problem(s)"; "header names: 115 headers ...", 114 at #217.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **Fifteen run**, `1` to `9`, `11` and `13` to `17`; `10` and `12` skip. `13`'s and `16`'s first jobs "22 unit(s)", the 27 but `bits`, `compare`, `compare-order`, `lifetime` and `error`; in `9`, `changes` and the probes `g4`, `g11`, `g13`, `pointer`, `char`, `aorai` and `smoke`, the others skipped; `14`'s programs as above. | another set, a unit, a probe | H |
+| F2 | **`2`'s `freestanding`**: green, its two notices, "freestanding gcc" and "freestanding clang", each "86 headers: 38 freestanding, 48 refused, at x86-64 and i386; contract.h's stop: 16 of 16 runs as expected; 0 check(s) failed". | a failure, another notice | H: run here with the runner's GCC and Clang; on the runner the job needs nothing more, `-m32` compiling with each compiler's own headers alone |
+| F3 | **`2`'s counts of headers and figures**: `embedded`'s notices as #187's but "as pinned: 58 rows, 812 figures", "57 headers alone: 421347 tokens of Canon-C after preprocessing, the most 25321 (data/hashmap/hashmap_range.h)", "81 headers: 32 compile, 47 refused by Tier 1, 2 other; 0 check(s) failed" and "6 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed", the times aside; `arc`'s "3 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed"; `finite-math`'s two "81 headers under -ffinite-math-only: 57 compile, 24 refused by the finite-math #error; with CANON_ALLOW_FINITE_MATH: 81 compile; 0 check(s) failed"; `dspic`'s two "81 headers: 34 compile, 47 refused by Tier 1, 0 other; 0 check(s) failed", its other notices as #187's; `metrics`' "metrics: 859 functions of 57 of 57 headers, ...", its other notices as #187's. | another figure or notice | H, `arc`'s and `dspic`'s M–H: not run here; `memops.h` is `<string.h>` there, which newlib and XC-DSC's library have |
+| F4 | **The tests**: every other job of `1` and `2` green, every pinned target as pinned, and every notice as #151 and #187 printed it, word for word, the times aside. | a failure, another notice | H: every compiler's code is the same, token for token, and the builds run here pass; the jobs not run here read the same code |
+| F5 | **MISRA**: its notices "real 62; canary 3; total 65" and "as pinned: 62 real finding(s) in 33 file and rule pair(s)"; the four new findings `memops.h`'s 21.2, at lines 43 to 46. | another count, finding or notice | H: the job's command run here |
+| F6 | **`3`'s other jobs**: `static-analysis` green at its three legs, its notices as #153's, "clang-tidy's CERT C checks: 0 finding(s) in the library's code; ..." on Linux; `coverage`, `gcc -fanalyzer`, `clang --analyze`, `msvc /analyze` and the CompCert jobs green and as pinned, every notice as #153 printed it, word for word, the times aside. | a failure, another notice | H for the Linux steps and the analyzers, run here; M–H for the coverage job, MSVC's and CompCert's, not run here, whose code is the same, token for token; M–H for macOS's and Windows' Cppcheck, 2.19, not run here, which `-UCANON_FREESTANDING` keeps off the configurations that define the macro |
+| F7 | **Frama-C's workflows**: `4` to `7`, `11`, `14`, `15` and `16`, and `9`'s seven probes, every job green and every notice as each one's last run printed it (`4` and `5` #149, `6` #151, `7` #45, `11` #20, `14` #37, `15` #15; `16`'s units #11 and `frama-c-hashmap` #12; in `9`, `pointer`, `aorai` and `smoke` #49, `g4`, `g11` and `char` #47, `g13` #45), word for word, the times and `16`'s slowest failure aside; `13`'s 22 units each "Against its pins: 0 difference(s)". `13`'s single-prover runs and its total are not predicted. | a failure, another notice | H: their input is the same, line for line |
+| F8 | **`8`**: its two jobs green, no notice. | a failure, a notice | H: run here |
+| F9 | **`17`**: its job green, its notice as #24's. | a failure, another notice | H: run here |
+
+**Not predicted**: the times; `13`'s single-prover runs, their slow goals
+and timeouts, and its total.
+
+### What follows
+
+F1 to F9 scored, and the record closes: item '34 is done if they hold.
+Its list puts the next question to the author. Two of the C library's
+functions hold back most of the 48: `strlen`, which `core/slice.h`'s
+`str_from_cstr` calls, and through `slice.h` eleven headers, the array,
+`borrow.h` and the hashmap's core among them; and `malloc` and `free`,
+which `core/memory.h`'s heap wrappers call, and through `memory.h` 26,
+the arena, the pool and the vec among them. Measured here, a build that
+had those three from its environment as well would use 76 of the 86.
+Whether a freestanding build takes `strlen` from its environment too, or
+Canon-C counts the length itself under the macro; and whether
+`memory.h`'s heap wrappers are left out of such a build, or take
+`malloc` and `free` from it: each is the author's, a new item for the
+author to place. A 32-bit kernel that links no libgcc would want
+`checked_div_u64` and `checked_mod_u64` left uncalled, or the helpers its
+own: the README says which. Whatever moves the list, the job holds it,
+the pins and the README's table moving with it.
