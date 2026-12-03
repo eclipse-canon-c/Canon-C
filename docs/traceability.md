@@ -1094,16 +1094,17 @@ and after the paragraphs below say where a reading here no longer holds.
 | vec_fmt.h  | 2         |              5308 | 5261 (99.11%) | 47       | VERIFY-042/58/59/62/173 |
 | stack.h    | 14        |              5813 | 5744 (98.81%) | 69       | VERIFY-049/58/59/62/173 |
 | array.h    | 20        |              2878 | 2856 (99.24%) | 22       | VERIFY-052/87 |
-| hashmap    | 19        |              4778 | 4732 (99.04%) | 46       | VERIFY-054/55/56/173/175 |
-| **Total**  | **513**   | **73992**         | **73310 (99.08%)**| **682**  |              |
+| hashmap    | 19        |              4777 | 4731 (99.04%) | 46       | VERIFY-054/55/56/173/175/176 |
+| **Total**  | **513**   | **73991**         | **73309 (99.08%)**| **682**  |              |
 
-*Brought to the pins again 2026-12-03 (VERIFY-175, the pin it
-predicts).* One row moves, hashmap, 4786 obligations to 4778 and 4740
-proved to 4732, its 46 unproved the same names. `hashmap_insert`'s
-`is_new_key`, never false, is removed; under `-wp-split` its test had
-split each goal ending past it in two, and the false side's parts, eight,
-each proved, go with it. The total is 73992 obligations, 73310 proved and
-682 unproved, from 74000, 73318 and 682.
+*Brought to the pins again 2026-12-03 (VERIFY-176, the pin VERIFY-175's
+run measured).* One row moves, hashmap, 4786 obligations to 4777 and 4740
+proved to 4731, its 46 unproved the same names. `hashmap_insert`'s
+`is_new_key`, never false, is removed (VERIFY-175); under `-wp-split` its
+test had split each goal past it in two, and the false side's parts,
+nine, each proved, go with it: VERIFY-175 predicted eight, the default
+exits clause's part not in its count. The total is 73991 obligations,
+73309 proved and 682 unproved, from 74000, 73318 and 682.
 
 *Brought to the pins again 2026-12-03 (VERIFY-173, the pins it
 predicts).* Nine rows move, +2 obligations and +2 proved each: error.h,
