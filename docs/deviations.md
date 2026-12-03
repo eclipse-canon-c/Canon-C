@@ -53721,3 +53721,122 @@ What it shows:
 - **The leg's pin now says what VERIFY-173's change did there**, and the
   documents with it. A library header that gains an include is checked
   against each CompCert leg's causes, which its pin's comment names.
+
+---
+
+## MCDC-021: Pre-registration — hashmap_impl.h at 72/94: Keys That Never Met, Nineteen Outcomes Tested and Three Dead
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | MCDC-021 |
+| **Date**       | 2026-12-03 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | def4fa5 (VERIFY-174's change; its close, a record, is pushed with this): `3` #151 and `8` #214 there, `1` #149 and `2` #185 at 02398c3; each green. Nothing they read has changed since but what this change changes. |
+| **Scope**      | `test/data/hashmap_test.c`: five tests, and its hash function no longer turns a hash of 0 into 1, which hashmap does itself. Documents: `docs/traceability.md`'s coverage card, its table and a note on the file; `docs/verification.md`'s and `docs/vmacros.md`'s hashmap rows, and in `docs/vmacros.md` the vec, deque and hashmap rows at VERIFY-173's pins, which its sweep missed; the comment of the coverage job's hashmap step. No library code, contract or pin changes. |
+| **Category**   | To-do item '24: hashmap's 22 missed MC/DC outcomes, in no MCDC record since VERIFY-056. |
+
+### What was found
+
+`hashmap_impl.h` stood at 72 / 94 in the coverage job's table, measured in
+place from `hashmap_test`, the TU the job selects (the per-line step's
+dump, and the same compile here). Most of the 22 misses have one cause:
+the tests' keys never met. The test hash multiplies the key by an odd
+constant, and the home slot is its low bits, so sequential keys, and the
+stress test's `13i + 7`, each took a home of their own. No probe went
+past another key, no insert took a slot from one, no lookup stopped at
+one nearer its home, and no two keys shared a hash.
+
+| Line | Function | Decision | Missed outcome | Disposition |
+|------|----------|----------|----------------|-------------|
+| 336 | `hm_normalize_hash` | `h == 0u` | a hash of 0 (gcov calls it the false outcome) | tested: the test hash had turned 0 into 1 itself |
+| 371 | `buffer_size` | `!checked_mul(...)` | true, the product overflows | tested: `buffer_size(USIZE_MAX)`, which its contract allows |
+| 404 | `init` | `(required == 0u) \|\| ...` | `required == 0u` true | tested, a domain guard: a power of two beyond the 2^30 `init` requires, before any slot (on 32 bits, 2^30 slots overflow too) |
+| 476 | `load_factor` | `capacity == 0u` | true | tested, a domain guard: a map of capacity 0, which no `init` makes |
+| 544 | `insert` | the probe's `i < capacity` | false, the probe runs out | **dead**: `insert` probes only below its load cap, so an empty slot exists, and a probe of `capacity` steps reaches every slot |
+| 550 | `insert` | `is_new_key` | false | **dead**: the variable is never assigned false |
+| 556 | `insert` | `hash == ... && EQ(...)` | `EQ` false, one hash and two keys | tested |
+| 579 | `insert` | `slot->psl < psl` | true, Robin Hood's steal | tested |
+| 619, 662, 732 | `get`, `get_or_null`, `remove` | the probe's `i < capacity` | false | tested: a full map, which capacities 1 and 2 allow, and a missing key |
+| 623, 666, 736 | the same | `slot->psl < psl` | true, the early stop | tested |
+| 625 | `get` | `hash == h && EQ(...)` | `EQ` false | tested |
+| 668, 738 | `get_or_null`, `remove` | `hash == h && EQ(...)` | `hash == h` false, and `EQ` false | tested |
+| 786 | `remove` | `len > 0u` | false | **dead** through the API: a key found means `len` is at least 1; the invariant admits otherwise, which only a write to the map's `len` makes (VERIFY-056) |
+| 829, 830 | `iter_next` | `if (key_out)`, `if (val_out)` | false, a NULL output | tested: its contract allows either NULL |
+
+Nineteen are tested and three dead. `hashmap_fmt.h`'s one miss, at 17 /
+18, is `load_factor`'s guard again: `to_stringbuf`'s `capacity > 0` false,
+tested with the same map.
+
+### What was decided
+
+- **The domain guards are tested with an input the domain excludes**, as
+  VERIFY-031's policy has it: the function touches no slot. The map of
+  capacity 0 points its slots at a real buffer, so that `iter_next`'s
+  requirement holds in `to_stringbuf`, and it finds none to visit.
+- **The three dead outcomes stay**, each the ceiling with its reason, as
+  MCDC-015's J1 and MCDC-019's miss do: no test writes the map's `len`
+  or fills its slots behind the API. `is_new_key`, never false, is a
+  variable `insert` does not need; removing it changes code under proof,
+  and is not this record's.
+- **The keys are chosen by their home slot**, and the test says how: the
+  multiplier's low three bits are 101, so at capacity 8 a key's home is
+  5 × key mod 8, and at capacity 2 its parity. Two keys share a whole
+  hash only through hashmap's own normalisation: key 0 hashes to 0, made
+  1, and the multiplier's inverse, computed by Newton's iteration, hashes
+  to 1.
+
+### What changes
+
+- **`test/data/hashmap_test.c`**: `hash_u64` returns the product;
+  `test_domain_guards`, `test_probe_order`, `test_equal_hashes`,
+  `test_full_map_missing_key` and `test_iter_null_outputs`, each called
+  once from `main`.
+- **`docs/traceability.md`**: the coverage card at #151 and this change,
+  the table at this change's figures (VERIFY-062's until now), a note, and
+  a paragraph on `hashmap_impl.h`. **`docs/verification.md`** and
+  **`docs/vmacros.md`**: hashmap's coverage, 91 / 94; `docs/vmacros.md`'s
+  vec, deque and hashmap rows at VERIFY-173's pins.
+- **`.github/workflows/analysis.yml`**: the hashmap step's comment.
+
+### Measured here
+
+- **The coverage job's steps** (GCC 14.2.0, its flags and exclusions), on
+  def4fa5's tree: #151's figures, lines 2986 / 3070, functions 760 / 764,
+  branches 1816 / 1971, MC/DC 2071 / 2238. On this tree: lines 2996,
+  branches 1836, MC/DC 2091 / 2238; `hashmap_impl.h` 91 / 94, its misses
+  at 544, 550 and 786, and `hashmap_fmt.h` 18 / 18; no other row moves.
+- **The tests**: 61 of 61 with GCC and with Clang, `-Werror`;
+  `hashmap_test` also with ASan and UBSan, with `CANON_LIFETIME_DEBUG`, at
+  `-m32`, and as Clang's C99 with `-pedantic`; the fuzz target builds and
+  runs 20000 inputs.
+- **The static-analysis job's Linux steps**: clang-tidy's and Cppcheck's
+  output as at the base; CERT, 0 in the library's code. **`gcc -fanalyzer`
+  and `clang --analyze`**, as their jobs run them: the same findings, as
+  pinned.
+- **The hashmap step's dump** (`gcov-14 --conditions --all-blocks`, its
+  `grep` and `awk`): at the base, #151's twenty lines word for word; on
+  this tree, `hashmap_impl.h`'s three, at the `.gcov` file's lines 677,
+  688 and 999 (the source's 544, 550 and 786).
+- **`which_workflows.py`**: `1`, `2`, `3` and `8`; the others skip.
+- **`8`'s steps**: the eighteen pass; `record_coverage.py --strict
+  --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| M1 | **`1`, `2`, `3` and `8` run**, and no other. | another set | H |
+| M2 | **The coverage job**: "MC/DC 2091 / 2238; …", its cover TUs as at #151; the table's `hashmap_impl.h` 91 / 94 and `hashmap_fmt.h` 18 / 18, no other row moved; lines 2996 / 3070, functions 760 / 764, branches 1836 / 1971. | another figure | H: measured here with the job's steps, which give #151's at the base |
+| M3 | **The hashmap step's dump**: under "Condition outcomes not fully covered in hashmap_impl.h", "677:", "688:" and "999:condition outcomes covered 1/2", and no other; none in `hashmap_fmt.h` or `hashmap_range.h`. | another line | H: the base gives #151's dump |
+| M4 | **`1` and `2`**: every job green, `hashmap_test` passing wherever it ran, every notice as at #149 and #185; `embedded`'s time report aside. | a failure, another notice | H: no expectation rests on a platform's own behaviour; the float `to_stringbuf` prints is not read |
+| M5 | **`3`'s other jobs**: green, every notice as at #151, MSVC's `/analyze` and the CompCert legs among them, the AArch64 preludes at 386, 386 and 383 functions. | a failure, another notice | M–H: MSVC's analysis is not run here; ccomp inlines a static function called once, as each new test is |
+| M6 | **`8`**: its two jobs green, no notice. | a failure, a notice | H: run here on this tree |
+
+**Not predicted**: the times.
+
+### What follows
+
+M1 to M6 scored, and the record closes, with `hashmap_impl.h` at its
+ceiling, 91 / 94. '24 keeps VERIFY-039's paper and the rest of its audit,
+and the str_view primitives, for the `util/` layer. `is_new_key`, never
+false, is left for the author to keep or remove.
