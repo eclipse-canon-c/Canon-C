@@ -44,8 +44,8 @@
 |--------------------|--------------------------------------------------------------|
 | **Date**           | 2026-12-03                                                   |
 | **Version**        | v1.3.0                                                       |
-| **Commit**         | def4fa5 (VERIFY-174); MCDC-021's change, its tests only, measured here with the job's steps |
-| **CI run**         | `3 · Static analysis & coverage` #151, run on def4fa5        |
+| **Commit**         | df04e9e (MCDC-021); VERIFY-175's change, `hashmap_insert`'s `is_new_key` removed, measured here with the job's steps |
+| **CI run**         | `3 · Static analysis & coverage` #152, run on df04e9e        |
 | **CI job**         | `coverage` in `.github/workflows/analysis.yml`               |
 | **Branch**         | master                                                       |
 | **Compiler**       | GCC 14.2.0                                                   |
@@ -55,7 +55,7 @@
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
 | **Test binaries**  | ctest registers 61 tests, and the coverage run leaves out four, so runs 57: `contract_test`, the two integration guards and `hashmap_multi_test`; 8 Shape-B cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover` |
-| **Results**        | MC/DC 2071 / 2238 (92.5%) at #151, from the job's annotation; 2091 / 2238 (93.4%) at MCDC-021's change, measured here; lines, functions and branches in the results table below, and how they were read in the note under it |
+| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; lines, functions and branches in the results table below, and how they were read in the note under it |
 
 > **Note (2026-11-01).** Until today this card described CI #1317
 > (9f7a9d0, 2026-09-29), and the notes below brought it forward one run at
@@ -270,10 +270,21 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 97.6%      | 2996       | 3070       |
+| Lines      | 97.6%      | 2995       | 3069       |
 | Functions  | 99.5%      | 760        | 764        |
-| Branches   | 93.2%      | 1836       | 1971       |
-| MC/DC      | 93.4%      | 2091       | 2238       |
+| Branches   | 93.2%      | 1835       | 1969       |
+| MC/DC      | 93.5%      | 2090       | 2236       |
+
+> **Brought up to VERIFY-175's change, 2026-12-03.** At df04e9e, #152's
+> coverage job read MCDC-021's figures, as it predicted: lines 2996 / 3070,
+> functions 760 / 764, branches 1836 / 1971 and MC/DC 2091 / 2238.
+> VERIFY-175 removes `hashmap_insert`'s `is_new_key`, never false, and
+> with it a line, its declaration, and a decision, its test, whose false
+> outcome no test could take. Measured with the job's steps, one row
+> moves, `hashmap_impl.h` 91 / 94 → 90 / 92: lines −1, branches −2 and
+> MC/DC −2 in total, one outcome covered and one not, the functions as
+> they were. The card above names #152 and this change; its next run
+> confirms them.
 
 > **Brought up to MCDC-021's change, 2026-12-03.** The table read
 > VERIFY-062's figures until now. At def4fa5, #151's coverage job read
@@ -882,18 +893,20 @@ by methodology):
   the denominator because `stringbuf_test` never called them. The
   coverage job's eighteenth per-line step prints the file on every run.
 
-- **hashmap_impl.h: 96.8% (91/94)** — the ceiling under MCDC-021, measured
-  in place from `hashmap_test` (72/94 before it). The tests had never made
+- **hashmap_impl.h: 97.8% (90/92)** — the ceiling, measured in place from
+  `hashmap_test`: 91/94 under MCDC-021 (72/94 before it), 90/92 since
+  VERIFY-175. The tests had never made
   two keys meet: a multiplicative hash gave each of their keys a home slot
   of its own, so no probe went past another key, no insert took a slot
   from one, and no lookup stopped early. MCDC-021's tests choose keys by
   their home slot, give two keys one hash, fill a map of capacity 2 and
   look in it for a missing key, and drive the guards that reject a size
-  or a map the domain excludes. The three misses are dead: `insert`'s
-  probe running out, since an empty slot exists whenever it probes;
-  `is_new_key` false, a variable never assigned false; and `remove`'s
-  `len > 0` false, since through the API a key found means `len` is at
-  least 1 (VERIFY-056). `hashmap_fmt.h` is at 18/18 with them.
+  or a map the domain excludes. The two misses are dead: `insert`'s
+  probe running out, since an empty slot exists whenever it probes; and
+  `remove`'s `len > 0` false, since through the API a key found means
+  `len` is at least 1 (VERIFY-056). A third, `insert`'s `is_new_key`
+  false, a variable never assigned false, went with the variable
+  (VERIFY-175). `hashmap_fmt.h` is at 18/18 with them.
 
 Headers absent from the MC/DC table:
 
@@ -1081,8 +1094,16 @@ and after the paragraphs below say where a reading here no longer holds.
 | vec_fmt.h  | 2         |              5308 | 5261 (99.11%) | 47       | VERIFY-042/58/59/62/173 |
 | stack.h    | 14        |              5813 | 5744 (98.81%) | 69       | VERIFY-049/58/59/62/173 |
 | array.h    | 20        |              2878 | 2856 (99.24%) | 22       | VERIFY-052/87 |
-| hashmap    | 19        |              4786 | 4740 (99.04%) | 46       | VERIFY-054/55/56/173 |
-| **Total**  | **513**   | **74000**         | **73318 (99.08%)**| **682**  |              |
+| hashmap    | 19        |              4778 | 4732 (99.04%) | 46       | VERIFY-054/55/56/173/175 |
+| **Total**  | **513**   | **73992**         | **73310 (99.08%)**| **682**  |              |
+
+*Brought to the pins again 2026-12-03 (VERIFY-175, the pin it
+predicts).* One row moves, hashmap, 4786 obligations to 4778 and 4740
+proved to 4732, its 46 unproved the same names. `hashmap_insert`'s
+`is_new_key`, never false, is removed; under `-wp-split` its test had
+split each goal ending past it in two, and the false side's parts, eight,
+each proved, go with it. The total is 73992 obligations, 73310 proved and
+682 unproved, from 74000, 73318 and 682.
 
 *Brought to the pins again 2026-12-03 (VERIFY-173, the pins it
 predicts).* Nine rows move, +2 obligations and +2 proved each: error.h,

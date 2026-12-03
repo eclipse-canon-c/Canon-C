@@ -13,9 +13,20 @@ Combined verification status across all annotated headers:
 |----------------------|--------------------------------------------------------------------------------|
 | **Headers verified** | 25 (checked.h, bits.h, compare.h, ptr.h, slice.h, memory.h, arena.h, pool.h, region.h, error.h, option, result, borrow.h, diag.h, vec, deque, bitset, priority_queue.h, range.h, stringbuf.h, vec_range.h, vec_fmt.h, stack.h, array.h, hashmap) — lifetime.h is a 25th unit of narrower scope, see VERIFY-021 |
 | **Functions**        | 512 annotated and verified (371 + priority_queue.h's 41 + range.h's 15 + stringbuf.h's 29 + vec_range.h's 1 + vec_fmt.h's 2 + stack.h's 14 + array.h's 20 + hashmap's 19; lifetime.h's 1 counted separately) |
-| **Total obligations**| 77152 (summed over the 25 verification units and the order of compare.h's comparators; substrate goals are re-emitted in each downstream unit, so this counts goal-instances, not distinct obligations) |
-| **Proved automatic** | 76470 (99.12%)                                                                 |
+| **Total obligations**| 77144 (summed over the 25 verification units and the order of compare.h's comparators; substrate goals are re-emitted in each downstream unit, so this counts goal-instances, not distinct obligations) |
+| **Proved automatic** | 76462 (99.12%)                                                                 |
 | **Unproved**         | 682 (each filed by name in `docs/deviations.md`; see per-header sections)      |
+
+*Recomputed 2026-12-03 (VERIFY-175, the pin it predicts).*
+`hashmap_insert`'s `is_new_key`, assigned `true` and never changed, is
+removed: `len` grows whenever the probe reaches an empty slot. Its test
+was a branch on the way to that return, so under `-wp-split` each goal
+that ends there had a part for each side: the six postconditions, and two
+of the frame's checks after it, the call's result and the return value.
+The parts on the false side, which `is_new_key = 1` contradicts, go with
+it, each proved before. One unit moves, hashmap, 4740 / 4786 to 4732 /
+4778, its 46 unproved the same names. −8 obligations, −8 proved. The
+card previously read 25 / 512 / 77152 / 76470 / 682.
 
 *Recomputed 2026-12-03 (VERIFY-173, the pins it predicts).* `error.h`
 gains a code, `ERR_EMPTY`, and `error_message` a case for it: one path
@@ -5620,15 +5631,15 @@ itself, which WP proves past `memcmp`'s call, so of nothing ("Past
 | **Status**             | Verified (6 own residuals, each filed by name); a defect found after VERIFY-055's enforcement repaired by VERIFY-056 (the note below) |
 | **Baseline commit**    | VERIFY-055: 173b7a2 (run 1) → 978e4de (run 2) → enforced from run 3. VERIFY-056: 8152928 (run 1) → 2bad3cd (run 2, the same line and names) → enforced from run 3 |
 | **Functions**          | 19, at `u64 → int`: 13 public (`buffer_size`, `init`, `clear`, `len`, `capacity`, `is_empty`, `load_factor`, `insert`, `get`, `get_or_null`, `contains_key`, `remove`, `iter_next`), four helpers (`hm_home`, `hm_wrap`, `_hm_normalize_hash`, `empty_slots_`) and the two lifetime no-ops; loop annotations in every loop |
-| **Proof obligations**  | 4740 / 4786 discharged automatically (99.04%) since VERIFY-173; 4738 / 4784 at VERIFY-056; 4585 / 4640 at VERIFY-055 |
+| **Proof obligations**  | 4732 / 4778 discharged automatically (99.04%) since VERIFY-175 (`insert`'s `is_new_key` removed, and the eight parts its dead branch split off); 4740 / 4786 at VERIFY-173; 4738 / 4784 at VERIFY-056; 4585 / 4640 at VERIFY-055 |
 | **Unproved**           | 46: **40 inherited** (bits.h's 12, checked.h's 2, slice.h's 8 memcmp-danglingness, result's 6 at `(Bool, Error)`, and option's 6 and result's 6 at `hashmap_val_t`) and **6 own**; 0 Failed, 0 Invalid, 0 Stepout |
 | **Own residuals**      | 2 masks (`hm_home`, `hm_wrap`: `x & (capacity - 1u) < capacity`), filed under VERIFY-039's fixed-width block; 4 frame goals of `insert` and `remove`, filed under VERIFY-056's block on the frames of the probe loops. The probe distance bound, VERIFY-055's block of 13, retired at VERIFY-056 |
 | **Prover setup**       | Alt-Ergo 2.6.3 + Z3 4.15.2 + CVC5 1.2.1        |
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast`, preprocessed with `-CC` |
 | **Driver**             | `vmacros/vdrivers/hashmap_verify.h`: `hashmap.h` at `u64 → int`, with the quick start's hash and equality functions, each contracted |
-| **CI enforcement**     | Yes, in `.github/workflows/proofs-data.yml` (job `frama-c-hashmap`): pinned `4740 / 4786` (VERIFY-173) + the 46 unproved names (`PIN_NAMES`, set equality); fails on any Failed, Invalid or Stepout goal |
-| **MC/DC coverage**     | `hashmap_impl.h` 91/94 (96.8%) since MCDC-021, measured in place from the tests (72/94 before it, 65/92 before VERIFY-056's fix and tests); the three missed outcomes are dead (MCDC-021), and the coverage job's per-line step prints them. `hashmap_range.h` 16/16 and `hashmap_fmt.h` 18/18 (17/18 before MCDC-021), outside the unit |
+| **CI enforcement**     | Yes, in `.github/workflows/proofs-data.yml` (job `frama-c-hashmap`): pinned `4732 / 4778` (VERIFY-175) + the 46 unproved names (`PIN_NAMES`, set equality); fails on any Failed, Invalid or Stepout goal |
+| **MC/DC coverage**     | `hashmap_impl.h` 90/92 (97.8%) since VERIFY-175, measured in place from the tests (91/94 at MCDC-021, 72/94 before it, 65/92 before VERIFY-056's fix and tests); the two missed outcomes are dead (MCDC-021), and the coverage job's per-line step prints them; VERIFY-175 removed the third, `is_new_key` false, with the variable. `hashmap_range.h` 16/16 and `hashmap_fmt.h` 18/18 (17/18 before MCDC-021), outside the unit |
 | **CI artifact**        | `wp-proof-hashmap`                              |
 
 > **Correction (2026-11-03): a defect in `remove`.** Found by an independent
@@ -5870,7 +5881,7 @@ discipline) recorded for deque.
 | convenience/dynvec.h | Reviewed (light), not WP-verified | — | Heap vector (VERIFY-053). Not WP-verified by design: heap allocation is where WP's reasoning is weakest (VERIFY-008 Category 1). Fixed: unchecked byte-count products (heap overflow) and `extend` from its own buffer (use after free). Evidence: tests, fuzzing, sanitizers, Valgrind. |
 | convenience/smallvec.h | Reviewed (light), not WP-verified | — | Inline-first vector (VERIFY-053). Fixed: a pointer into `init`'s dead stack frame, which the tests had patched around; the quick start's missing vec requirement; `as_vec`'s empty view. Evidence as dynvec. |
 | convenience/dynstring.h | Reviewed (light), not WP-verified | — | Heap string builder (VERIFY-053). Fixed: appending its own text (use after free) and `reserve` leaving it unterminated. Evidence as dynvec; MC/DC 91/120. |
-| hashmap      | ✅ Verified | 4740/4786 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved).  Module 24 (VERIFY-054 fixed it first; VERIFY-055 proved it; VERIFY-056 repaired a defect found after that, `remove` on a full map at capacities 1 and 2): 19 functions contracted in place under `-CC`, a shape invariant per map; enforced from VERIFY-056's run 3; 46 unproved, 40 inherited and 6 own (two masks, VERIFY-039's fixed-width block; four frame goals, VERIFY-056's block). The Robin Hood order, and so what `get` returns, is not claimed; `hashmap_range.h` and `hashmap_fmt.h` are outside the unit. |
+| hashmap      | ✅ Verified | 4732/4778 | VERIFY-175's pin (−8, `insert`'s `is_new_key`, never false, removed, and with it the parts its dead branch split off, six postconditions' and two of the frame's, each proved); VERIFY-173's before it (+2, `error_message`'s case for `ERR_EMPTY`, proved).  Module 24 (VERIFY-054 fixed it first; VERIFY-055 proved it; VERIFY-056 repaired a defect found after that, `remove` on a full map at capacities 1 and 2): 19 functions contracted in place under `-CC`, a shape invariant per map; enforced from VERIFY-056's run 3; 46 unproved, 40 inherited and 6 own (two masks, VERIFY-039's fixed-width block; four frame goals, VERIFY-056's block). The Robin Hood order, and so what `get` returns, is not claimed; `hashmap_range.h` and `hashmap_fmt.h` are outside the unit. |
 
 ### algo/ (longer term)
 

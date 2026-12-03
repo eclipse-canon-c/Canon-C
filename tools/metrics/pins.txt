@@ -413,7 +413,7 @@ data/hashmap/hashmap.h       hashmap_empty_slots_                           2
 data/hashmap/hashmap.h       hashmap_get                                    9
 data/hashmap/hashmap.h       hashmap_get_or_null                            9
 data/hashmap/hashmap.h       hashmap_init                                   8
-data/hashmap/hashmap.h       hashmap_insert                                12
+data/hashmap/hashmap.h       hashmap_insert                                11
 data/hashmap/hashmap.h       hashmap_is_empty                               2
 data/hashmap/hashmap.h       hashmap_iter_next                              8
 data/hashmap/hashmap.h       hashmap_len                                    2

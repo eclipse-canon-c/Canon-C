@@ -100,7 +100,10 @@ cause; and on RV32IMAC only, 2 or 4 more for `vec.h`, `deque.h`,
 `stack.h` and `queue.h`, whose empty containers return 104, `ERR_EMPTY`,
 too large for the compressed `c.li` that loaded 5. And 19 rows' tokens:
 each header that includes `error.h` brings 8 more, `file.h` 106 in all.
-In bytes, at `-Os` as shipped unless the column says otherwise.
+VERIFY-175, which removed `hashmap_insert`'s `is_new_key`, a variable
+never false, moved only tokens, 11 fewer in each of the three hashmap
+rows; the compilers had already left the variable out, and at the twelve
+settings the bytes are the same. In bytes, at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
@@ -151,9 +154,9 @@ turn it off with `CANON_NO_REQUIRE`.
 | `data/convenience/dynvec.h` | 21 | 478 | 442 | 578 | 442 | 528 | 8,982 |
 | `data/convenience/smallvec.h` | 24 | 898 | 840 | 1,064 | 756 | 1,068 | 15,048 |
 | `data/deque/deque.h` | 24 | 1,126 | 1,102 | 1,196 | 828 | 1,354 | 4,206 |
-| `data/hashmap/hashmap.h` | 52 | 3,076 | 3,210 | 3,314 | 2,228 | 3,684 | 9,762 |
-| `data/hashmap/hashmap_fmt.h` | 1 | 256 | 244 | 344 | 188 | 460 | 18,508 |
-| `data/hashmap/hashmap_range.h` | 2 | 268 | 276 | 294 | 198 | 316 | 25,332 |
+| `data/hashmap/hashmap.h` | 52 | 3,076 | 3,210 | 3,314 | 2,228 | 3,684 | 9,751 |
+| `data/hashmap/hashmap_fmt.h` | 1 | 256 | 244 | 344 | 188 | 460 | 18,497 |
+| `data/hashmap/hashmap_range.h` | 2 | 268 | 276 | 294 | 198 | 316 | 25,321 |
 | `data/priority_queue.h` | 26 | 1,404 | 1,356 | 1,786 | 842 | 2,274 | 11,703 |
 | `data/queue.h` | 14 | 156 | 128 | 180 | 94 | 730 | 4,530 |
 | `data/range.h` | 31 | 1,084 | 1,124 | 1,272 | 854 | 1,396 | 4,338 |
@@ -185,7 +188,7 @@ twelve settings, Cortex-M0+ and RV32 at `-O2` and with checks off among
 them, are in the pins.
 
 **Build cost.** Each header alone, with what it needs, brings at most
-25,324 tokens of Canon-C (`data/hashmap/hashmap_range.h`, with the hashmap,
+25,321 tokens of Canon-C (`data/hashmap/hashmap_range.h`, with the hashmap,
 the vectors it needs and Option), and each compiles at `-O2` in a few
 hundredths of a second.
 

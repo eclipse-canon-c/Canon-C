@@ -2297,13 +2297,14 @@ jobs:
           fi
       - name: "Debug: per-line MC/DC detail for hashmap"
         # Added with VERIFY-056; VERIFY-055 omitted it. hashmap is Shape A,
-        # measured in place: hashmap_impl.h 91/94 since MCDC-021 (72/94 at
-        # VERIFY-056, 65/92 before its fix and tests), hashmap_range.h
-        # 16/16, hashmap_fmt.h 18/18 (17/18 before MCDC-021). The three
-        # misses are dead (MCDC-021): insert's probe running out, which an
-        # empty slot always ends first; is_new_key false, never assigned;
-        # and remove's len guard's false outcome, len 0 with the key found
-        # (VERIFY-056). The three headers are also compiled into
+        # measured in place: hashmap_impl.h 90/92 since VERIFY-175 (91/94
+        # at MCDC-021, 72/94 at VERIFY-056, 65/92 before its fix and tests),
+        # hashmap_range.h 16/16, hashmap_fmt.h 18/18 (17/18 before
+        # MCDC-021). The two misses are dead (MCDC-021): insert's probe
+        # running out, which an empty slot always ends first, and remove's
+        # len guard's false outcome, len 0 with the key found (VERIFY-056);
+        # VERIFY-175 removed a third, insert's is_new_key, never false.
+        # The three headers are also compiled into
         # hashmap_multi_test and the separate-compilation test; this step
         # reads hashmap_test's data, the unit's own tests. Report-only,
         # like the steps above. Never fails.

@@ -529,7 +529,7 @@ HASHMAP_LINKAGE result__Bool_Error HM_INSERT_(
     incoming.key      = *key;
     incoming.value    = *val;
 
-    bool is_new_key = true;
+    /* An equal key ends the probe first: reaching an empty slot adds a key. */
 
     /*@ loop invariant 0 <= i <= map->capacity;
     loop invariant probe_idx < map->capacity;
@@ -547,9 +547,9 @@ HASHMAP_LINKAGE result__Bool_Error HM_INSERT_(
         if (!slot->occupied) {
             /* Empty slot — place incoming here */
             *slot = incoming;
-            if (is_new_key) { map->len++; }
+            map->len++;
             HM_LIFETIME_RESTAMP_(map);
-            return result__Bool_Error_ok(is_new_key);
+            return result__Bool_Error_ok(true);
         }
 
         /* Key already present — update value */
