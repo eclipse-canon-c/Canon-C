@@ -53731,6 +53731,7 @@ What it shows:
 | **ID**         | MCDC-021 |
 | **Date**       | 2026-12-03 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-03 — Scored: M1 to M6 MATCH. CLOSED: six of six ("Scored", below). `hashmap_impl.h` is at its ceiling, 91 / 94, and `hashmap_fmt.h` at 18 / 18; MC/DC 2091 / 2238. The Status above is the record as committed. |
 | **Baseline**   | def4fa5 (VERIFY-174's change; its close, a record, is pushed with this): `3` #151 and `8` #214 there, `1` #149 and `2` #185 at 02398c3; each green. Nothing they read has changed since but what this change changes. |
 | **Scope**      | `test/data/hashmap_test.c`: five tests, and its hash function no longer turns a hash of 0 into 1, which hashmap does itself. Documents: `docs/traceability.md`'s coverage card, its table and a note on the file; `docs/verification.md`'s and `docs/vmacros.md`'s hashmap rows, and in `docs/vmacros.md` the vec, deque and hashmap rows at VERIFY-173's pins, which its sweep missed; the comment of the coverage job's hashmap step. No library code, contract or pin changes. |
 | **Category**   | To-do item '24: hashmap's 22 missed MC/DC outcomes, in no MCDC record since VERIFY-056. |
@@ -53840,3 +53841,36 @@ M1 to M6 scored, and the record closes, with `hashmap_impl.h` at its
 ceiling, 91 / 94. '24 keeps VERIFY-039's paper and the rest of its audit,
 and the str_view primitives, for the `util/` layer. `is_new_key`, never
 false, is left for the author to keep or remove.
+
+### Scored (2026-12-03)
+
+The push of a436383, a86ca20 and df04e9e started four workflows, each
+green at its first attempt: `8` #215 in 15 seconds, `2` #186 in 9
+minutes, `3` #152 in 10, and `1` #150 the last, in 19. All 117 of their
+jobs are green.
+
+| # | scored |
+|---|--------|
+| M1 | **MATCH.** `1`, `2`, `3` and `8` ran, and no other. |
+| M2 | **MATCH.** "MC/DC 2091 / 2238; …", the notice differing from #151's in that number alone; the table's `hashmap_impl.h` 91 / 94 and `hashmap_fmt.h` 18 / 18, no other row moved; lines 2996 / 3070, functions 760 / 764, branches 1836 / 1971. |
+| M3 | **MATCH.** Under "Condition outcomes not fully covered in hashmap_impl.h", "677:", "688:" and "999:condition outcomes covered 1/2", and no other; nothing under `hashmap_range.h` or `hashmap_fmt.h`. |
+| M4 | **MATCH.** `1`'s 37 jobs and `2`'s 50 green, 37 notices of 37 as at #149 and 50 of 50 as at #185. |
+| M5 | **MATCH.** `3`'s other 27 jobs green, 27 notices of 27 as at #151: MSVC's `/analyze` as pinned, and the AArch64 preludes at 386, 386 and 383 functions. |
+| M6 | **MATCH.** `8`'s two jobs green, no notice. |
+
+Six of six.
+
+**Closed.** `hashmap_impl.h` is at its ceiling, 91 / 94: the three misses
+are dead, `insert`'s probe running out, `is_new_key` false and `remove`'s
+`len > 0` false. `hashmap_fmt.h` is at 18 / 18. The close changes nothing
+but this record.
+
+What it shows:
+
+- **A suite can run every function and never exercise the hash table.**
+  Each key had a home slot of its own, so the 22 misses were the paths
+  that only keys meeting take. A key chosen by its home slot reaches each
+  of them; the multiplier's low bits say where.
+- **The measurement here is the job's.** The coverage steps run on the
+  base gave #151's figures, and the hashmap step's dump its twenty lines;
+  on this tree they gave #152's, word for word.
