@@ -53642,6 +53642,7 @@ What it shows:
 | **ID**         | VERIFY-174 |
 | **Date**       | 2026-12-03 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-03 — Scored: T1 to T4 MATCH. CLOSED: four of four ("Scored", below). `3` and `8` ran, every job green: CompCert at rv32-linux "as pinned" at 54 of 61, the other 27 jobs of `3` as at #150. The Status above is the record as committed. |
 | **Baseline**   | 02398c3 (VERIFY-173's change; its close, a record, is pushed with this): `3` #150, green, its `compcert (rv32-linux)` job red, and `8` #213, green. |
 | **Scope**      | `.github/workflows/analysis.yml`: the `rv32-linux` leg's pin and its comment. `docs/verification.md`, `docs/architectures.md` and `docs/status.md`: the leg's count. No code, test or other pin changes. |
 | **Category**   | VERIFY-173's T9 and T10: the leg its change left red. |
@@ -53695,3 +53696,28 @@ workflow green.
 ### What follows
 
 T1 to T4 scored, and the record closes, with every job of `3` green again.
+
+### Scored (2026-12-03)
+
+The push of 236f9de, 3d34091 and def4fa5 started two workflows, each green
+at its first attempt: `8` #214 in 12 seconds, `3` #151 in 10 minutes. All
+30 of their jobs are green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** `3` and `8` ran, and no other. |
+| T2 | **MATCH.** `compcert (rv32-linux)` green: "54 / 61 compiled to objects; nothing linked or run; not compiled: lifetime_token_test compare_test header_combination_test impl_defined_test file_test parse_test stopwatch_test; as pinned". |
+| T3 | **MATCH.** `3`'s other 27 jobs green, 27 notices of 27 as at #150. |
+| T4 | **MATCH.** `8`'s two jobs green, no notice. |
+
+Four of four.
+
+**Closed.** Every job of `3` is green again; CompCert at rv32-linux
+compiles 54 of the 61 tests, `file_test` among the four that picolibc's
+thread-local `errno` keeps out. The close changes nothing but this record.
+
+What it shows:
+
+- **The leg's pin now says what VERIFY-173's change did there**, and the
+  documents with it. A library header that gains an include is checked
+  against each CompCert leg's causes, which its pin's comment names.
