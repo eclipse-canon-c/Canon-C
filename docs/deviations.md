@@ -53884,6 +53884,7 @@ What it shows:
 | **ID**         | VERIFY-175 |
 | **Date**       | 2026-12-03 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-03 — Scored: V1 and V5 to V8 MATCH, V2 to V4 MISS. CLOSED: five of eight ("Scored", below). The twelve workflows ran; of their 219 jobs that ran, 218 are green and one is red: `frama-c-hashmap`, its 46 unproved the pinned names, its count 4731 / 4777, one goal fewer than the pin predicted. WP removed nine parts, not eight: the default `exits \false` WP 29 gives every function with a body is checked at each call, and the two calls past the branch gave it a part on the dead side. `16`'s smoke tests went from 694 to 692, both passing: WP places a dead-code smoke test where the flow is not straight, not one per return. VERIFY-176 pins the count. The Status above is the record as committed. |
 | **Baseline**   | df04e9e (MCDC-021's change; its close, a record, is pushed with this): `1` #150, `2` #186, `3` #152 and `8` #215 there; `6` #149, `7` #43, `9` #48, `13` #25, `14` #36, `15` #14, `16` #11 and `17` #23 at 02398c3 (VERIFY-173's change); each green. Nothing they read has changed since but what this change changes. |
 | **Scope**      | `data/hashmap/hashmap_impl.h`: `hashmap_insert`'s `is_new_key`, set `true` and never changed, removed; the line that declared it holds a comment, so no line after it moves. The pins it moves: `frama-c-hashmap`'s proved line, `hashmap_insert`'s cyclomatic complexity, the three hashmap headers' tokens. Documents: `docs/verification.md`'s card and hashmap section, `docs/traceability.md`'s proof table, coverage card, results and note on `hashmap_impl.h`, `docs/vmacros.md`'s hashmap row, `docs/code-size.md`'s three token figures and its build cost, which VERIFY-173's sweep left at 25,324, and the comment of the coverage job's hashmap step. |
 | **Category**   | To-do item '24: MCDC-021's third dead outcome, `is_new_key` false. Decided with the author (2026-12-03): remove the variable. |
@@ -54019,3 +54020,52 @@ the freestanding check, comes next. For '35, the four frame goals are now
 placed, by derivation: each is a probe loop's `loop assigns` checked
 against the function's frame, the loop that names the slots through
 `map->capacity`, as VERIFY-056 suspected. Reading their text stays '35's.
+
+### Scored (2026-12-03)
+
+The push of 091c28b, 4f831e4 and eb3dc66 started twelve workflows, each
+at its first attempt, the last `6` #150 after 84 minutes. Of their 231
+jobs, 219 ran and 12 were skipped, `9`'s other probes; 218 are green,
+and one, `6`'s `frama-c-hashmap`, is red.
+
+| # | scored |
+|---|--------|
+| V1 | **MATCH.** `1`, `2`, `3`, `6`, `7`, `8`, `9` and `13` to `17` ran, and no other; `13`'s and `16`'s first jobs "1 unit(s): ["frama-c-hashmap"]"; in `9`, `changes` and the pointer, Aorai and smoke probes' 57 jobs, the other 12 skipped. |
+| V2 | **MISS.** "proved 4731 / 4777 (pin 4732 / 4778); unproved 46: own 6, inherited 40; failed/invalid/stepout 0; 1 difference(s)", the log's "NAMES SAME: the 46 pinned names.", and the job red on the count alone: nine goals fewer, not eight, each of them proved. `6`'s ten other jobs green, their notices as at #149. |
+| V3 | **MISS.** The six jobs green; each run's prover total within three of #25's less eight (Alt-Ergo 4716, CVC5 4722, Z3 4722, of 4777); the agreement's sets as at #25, by one 9, by two 15, by all three 457, by none the 46, and 0 difference(s) from its pins. But WP's report has 4553 goals with Qed 4026, not 4554 and 4027, and the total reads "1 of 27 units: 4777 goals", neither 4778 nor "1 of 1". |
+| V4 | **MISS.** The two jobs green, "frama-c-hashmap: smoke tests 692, passed 682, failed 10 (call 4, dead code 6); as pinned": two smoke tests fewer, both of them passing. |
+| V5 | **MATCH.** `3`'s 28 jobs green, 27 notices of 28 as at #152 and the coverage job's "MC/DC 2090 / 2236; …", its cover TUs as there; in the table `hashmap_impl.h` 90 / 92 and the total, no other row; lines 2995 / 3069, functions 760 / 764, branches 1835 / 1969; the hashmap step's dump "677:" and "995:condition outcomes covered 1/2", and no other. |
+| V6 | **MATCH.** `2`'s 50 jobs green, 48 notices of 50 as at #186; `embedded` "as pinned: 57 rows, 798 figures", 421343 tokens, the most 25321 (`data/hashmap/hashmap_range.h`), each byte figure #186's; `metrics` "as pinned, 859 functions", the bands 220, 521, 106, 11 and 1, 9050 statements, `hashmap_insert` ninth at 11. |
+| V7 | **MATCH.** Every job green and every notice as at its baseline: `1` 37 of 37, `7` 7 of 7, `9` 70 of 70, `14` 14 of 14, `15` 3 of 3, `17` 1 of 1. |
+| V8 | **MATCH.** `8`'s two jobs green, no notice. |
+
+Five of eight.
+
+**Closed.** `is_new_key` is gone, and `insert`'s tests, coverage, size,
+metrics and every other pin came out as predicted. The count of its
+proof goals was one off: `frama-c-hashmap` is at 4731 / 4777 with its 46
+names, which VERIFY-176 pins. The close changes nothing but this record.
+
+What it shows:
+
+- **WP checks the default exits clause at every call.** WP 29 gives each
+  function with a body `exits \false` (G19's reading of its source), and
+  that obligation exists only at calls, under each callee's own
+  `exits \false`. So its parts follow the paths to the calls, as a
+  postcondition's follow the paths to the return. The two calls past
+  the branch, the restamp and the result's constructor, gave it a part
+  on the dead side: the ninth goal. The derivation counted the
+  postconditions and the frame, and not this clause.
+- **A dead-code smoke test goes where the flow is not straight.** WP's
+  `WpReached` puts one on each store, call or return whose predecessor is
+  a branch or a call, or that an empty branch reaches: not one per
+  return, as V4 assumed. `map->len++`, the branch's then side, had one,
+  and so had the restamp call that the empty else reached; now a store
+  precedes each. Read so, `error.h`'s 25 were `error_message`'s 22 and
+  `error_in_range`'s three, the first store of each of its branches, and
+  none in `error_is_ok` or `error_code`: not one per function, as
+  VERIFY-173 described them.
+- **The derivation held where it was checked.** The part numbers it gave
+  are the ones CI pins, and the parts it named are the ones that went:
+  the 46 unproved kept their names, and Qed's count fell by nine, as WP's
+  report did.
