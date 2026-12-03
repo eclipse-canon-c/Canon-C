@@ -54069,3 +54069,56 @@ What it shows:
   are the ones CI pins, and the parts it named are the ones that went:
   the 46 unproved kept their names, and Qed's count fell by nine, as WP's
   report did.
+
+---
+
+## VERIFY-176: Pre-registration — frama-c-hashmap Pinned at 4731 / 4777, the Count VERIFY-175's Run Measured
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-176 |
+| **Date**       | 2026-12-03 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | eb3dc66 (VERIFY-175's change; its close, a record, is pushed with this): `6` #150, `7` #44, `8` #216 and `13` #26, each green but `6`, red at `frama-c-hashmap` alone, on its count. Nothing they read has changed since but what this change changes. |
+| **Scope**      | `.github/workflows/proofs-data.yml`: `frama-c-hashmap`'s `PIN_PROVED`, "4731 / 4777", the line #150 measured; its 46 names stay. Documents, from the count VERIFY-175 predicted to the one #150 measured: `docs/verification.md`'s card and hashmap section, `docs/traceability.md`'s proof table and its note, `docs/vmacros.md`'s hashmap row. |
+| **Category**   | VERIFY-175's V2 miss. Its V3 and V4 need no change: `13` holds names and `16` its failed tests, and both are green. |
+
+### What changes
+
+#150's `frama-c-hashmap` read "proved 4731 / 4777 (pin 4732 / 4778)",
+"NAMES SAME: the 46 pinned names", red on the count alone. The nine parts
+that went are VERIFY-175's eight and the default `exits \false`'s part on
+the dead side (its close). The pin takes the measure:
+
+```
+-          PIN_PROVED="4732 / 4778"   # VERIFY-175 predicted: -8 goals, …
++          PIN_PROVED="4731 / 4777"   # VERIFY-176: VERIFY-175's run (#150) measured -9 goals, …
+```
+
+The documents VERIFY-175 brought to its predicted count go to the
+measured one, with the ninth part's reason: the card 77143 obligations
+and 76461 proved, the traceability total 73991 and 73309, hashmap 4731 /
+4777 in each.
+
+### Measured here
+
+- **`which_workflows.py`**: `6`, `7`, `8` and `13`; the others skip. `13`
+  on no unit, no pinned name changed; `9`, `14` and `16` would have none.
+- **`8`'s steps**: the eighteen pass; `record_coverage.py --strict
+  --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| W1 | **Four run**, `6`, `7`, `8` and `13`, and no other; `13`'s first job "0 unit(s): []", its three other jobs skipped. | another set, a unit | H |
+| W2 | **`6`**: its eleven jobs green; `frama-c-hashmap` "proved 4731 / 4777 (pin 4731 / 4777); unproved 46: own 6, inherited 40; failed/invalid/stepout 0; 0 difference(s)", its own six and its differences as at #150; every other notice as at #150. | a failure, another line | H: #150 measured it, and nothing WP reads has changed |
+| W3 | **`7`**: its seven jobs green, without notices, as at #44. | a failure, a notice | H |
+| W4 | **`8`**: its two jobs green, no notice. | a failure, a notice | H: run here on this tree |
+
+**Not predicted**: the times.
+
+### What follows
+
+W1 to W4 scored, and the record closes. '34, the freestanding check, is
+next.
