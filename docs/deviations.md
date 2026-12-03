@@ -53425,6 +53425,7 @@ What it shows:
 | **ID**         | VERIFY-173 |
 | **Date**       | 2026-12-03 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-03 — Scored: T1 to T8 and T11 to T13 MATCH, T9 and T10 MISS. CLOSED: eleven of thirteen ("Scored", below). The fourteen workflows ran green; of their 368 jobs that ran, 367 are green and one is red, which its workflow does not count: CompCert at rv32-linux, where `file_test` no longer compiles, `util/file.h` now including an `errno.h` that declares a thread-local `errno`, which CompCert's C does not have. The two goals per unit held: the twelve pins, `13`'s 27 runs and `16`'s nine units moved as predicted. The Status above is the record as committed. |
 | **Baseline**   | b3f474b (VERIFY-172's change; its close, a record, is pushed with this). The last runs of the fourteen workflows this push starts, each at b3f474b and green: `1` #148, `2` #184, `3` #149, `4`, `5` and `6` #148, `7` #42, `8` #212, `9` #47, `13` #24, `14` #35, `15` #13, `16` #10, `17` #22. |
 | **Scope**      | `semantics/error.h`: `ERR_EMPTY` (104), `error_message`'s case for it, the guide. The pops of an empty container return it: `vec`'s `pop` and `remove`, `deque`'s `pop_front` and `pop_back`, `stack`'s `pop`, `queue`'s `dequeue`, code, contracts and the two drivers. `util/file.h` reads `errno` after a failed `fopen` or `rename`. Their tests; Eva's `error.c`. Twelve proof pins, the size and metrics pins. `docs/design-decisions.md` (API-002), `RELEASES.md`, the verification documents; a comment of `tools/renesas/pins.txt`. |
 | **Category**   | To-do item '24: issue #11, path (a), as VERIFY-172 left it. |
@@ -53573,3 +53574,61 @@ fail on their proved-goal lines alone, and the close moves the pins to the
 lines measured, as VERIFY-034 did. '24 keeps hashmap's 22 MC/DC outcomes,
 an MCDC record; VERIFY-039's paper and the rest of its audit; the
 str_view primitives, for the `util/` layer.
+
+### Scored (2026-12-03)
+
+The push of 72aa317, d1c03b3 and 02398c3 started fourteen workflows, each
+green at its first attempt: `8` and `17` in under a minute, and `6` the
+last, in 89 minutes. Of their 368 jobs that ran, 367 are green; the
+368th, `3`'s `compcert (rv32-linux)`, is red, which its
+`continue-on-error` keeps from the workflow's result. `9` skipped its
+other probes' 12 jobs.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** 1 to 9 and 13 to 17 ran, and no other; in 9, `changes` and the pointer, Aorai and smoke probes' 57 jobs (26, 4 and 27), the other probes' 12 skipped; 13 and 16 on all 27 units. |
+| T2 | **MATCH.** `frama-c-error` green, "wp_error_output.txt: proved 67 / 67; unproved 0; failed/invalid/stepout 0"; its log's summary Qed 36 and Alt-Ergo 23, Terminating and Unreachable 4 each, "59 goals scheduled". |
+| T3 | **MATCH.** The eleven moved as predicted, each notice differing from #148's in its two numbers alone: `frama-c-diag` 3073 / 3073, `frama-c-vec` 5505 / 5598, `frama-c-deque` 1655 / 1667, `frama-c-priority-queue` 4682 / 4720, `frama-c-vec-range` 5185 / 5230, `frama-c-vec-fmt` 5261 / 5308, `frama-c-stack` 5744 / 5813, `frama-c-hashmap` 4740 / 4786; every unproved count and name as it was. -CC's seven jobs green, among them `vec`, `deque` and `vec_struct`. |
+| T4 | **MATCH.** 4's 14 jobs, 5's other three and 6's other four green, every notice as at #148; 7's seven, as at #42. |
+| T5 | **MATCH.** The first job "27 unit(s)", and no "pinned names" line; 110 jobs green. In each of the nine units' 27 runs, WP's report 2 goals more than at #24; 26 of the runs proved 2 more, and the 27th, CVC5 alone at `frama-c-vec-range`, 1 more (5161 of 5230). 53 of the other 54 proved as many as at #24, and CVC5 alone at `frama-c-range` one fewer (2623 of 2652). At `frama-c-error`: Qed 36, and all three provers alone 23. |
+| T6 | **MATCH.** The first job "27 unit(s)"; 28 jobs green, each unit's failures its pins. The nine one smoke test more, passed: `frama-c-error` 26, `-diag` 120, `-vec` 1022, `-deque` 305, `-priority-queue` 852, `-vec-range` 892, `-vec-fmt` 1001, `-stack` 1090, `-hashmap` 694; the other 18 as at #10. `frama-c-vec-fmt` named Qed for its slowest failure, where #10 named CVC5, which the prediction set aside. |
+| T7 | **MATCH.** `embedded`: "as pinned: 57 rows, 798 figures", 421376 tokens, the most 25332 (`hashmap_range.h`), and the twelve sizes predicted, 857 functions at each target. `metrics`: "as pinned, 859 functions", the bands 220, 521, 106, 11 and 1, 9052 statements, `error_message` first at 23. |
+| T8 | **MATCH.** 1's 37 jobs and 2's 50 green; 37 notices of 37 as at #148, and 48 of 50 as at #184, the other two T7's. `file_test` failed 1 check at Cortex-M with newlib and 3 at RX, and passed at rh850, as pinned. |
+| T9 | **MISS.** 27 of 3's 28 jobs green, and one red: `compcert (rv32-linux)`, "54 / 61 compiled to objects; nothing linked or run; not compiled: lifetime_token_test compare_test header_combination_test impl_defined_test file_test parse_test stopwatch_test; not the pin". The rest as predicted: MISRA "as pinned: 58 real finding(s) in 32 file and rule pair(s)", the three analyzers as pinned, the static-analysis job as at #149, the coverage job "MC/DC 2071 / 2238". |
+| T10 | **MISS.** The rv32-linux leg, as T9. The other legs green and as pinned, and the AArch64 preludes as predicted: "1 of 386" at `aarch64-linux` and its native leg, "19 of 383" at `aarch64-macos`. |
+| T11 | **MATCH.** 14's 14 jobs green, 14 notices of 14 as at #35. |
+| T12 | **MATCH.** 9's 58 jobs that ran green, their notices as at #47; 15's three as at #13; 17's one as at #22. |
+| T13 | **MATCH.** 8's two jobs green, no notice. |
+
+Eleven of thirteen.
+
+**Closed.** Issue #11's path (a) is in: one shared `Error`, grown where
+a recurring case has no precise code. The pops of an empty container
+return `ERR_EMPTY`, and `util/file.h` returns `ERR_NOT_FOUND` and
+`ERR_PERMISSION` where the C library's `errno` says so. The close changes
+nothing but this record.
+
+What it shows:
+
+- **The two goals, read from CI's counts and not measured, held.** Under
+  `-wp-split`, WP 29 splits a function's frame by the paths to its return,
+  as it does its postcondition, even where the function writes nothing:
+  `error_message`'s 23rd return gave each of the nine units a part of
+  each, Qed proving the frame's and each prover alone the
+  postcondition's. The smoke tests have a dead-code test per return.
+- **T9 and T10 miss on one cause.** At rv32-linux the tests compile
+  against picolibc's headers, whose `sys/errno.h` declares `extern
+  __thread int errno`, and CompCert's C has no `__thread`: the reason the
+  leg's pin gives for `header_combination_test`, `impl_defined_test` and
+  `parse_test`. `util/file.h` now includes `<errno.h>`, and `file_test`
+  joins them. The record measured what the C library gives at run time,
+  for the tests, but not what each CompCert leg's headers do with a new
+  include; the leg's pin names its headers' causes, and a change to a
+  library header's includes is checked against them.
+- **One job was red under a green workflow.** The CompCert legs are
+  informational (`continue-on-error`), so the run's result stays green; a
+  push is scored by its jobs.
+- **Next**: the leg's pin, which `file_test` now fails, VERIFY-174. '24
+  keeps hashmap's 22 MC/DC outcomes, an MCDC record; VERIFY-039's paper
+  and the rest of its audit; the str_view primitives, for the `util/`
+  layer.
