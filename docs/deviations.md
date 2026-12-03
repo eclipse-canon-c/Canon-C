@@ -53874,3 +53874,148 @@ What it shows:
 - **The measurement here is the job's.** The coverage steps run on the
   base gave #151's figures, and the hashmap step's dump its twenty lines;
   on this tree they gave #152's, word for word.
+
+---
+
+## VERIFY-175: Pre-registration — hashmap_insert's is_new_key Removed: a Variable Never False, and the Eight Proof Goals Its Branch Split Off
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-175 |
+| **Date**       | 2026-12-03 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | df04e9e (MCDC-021's change; its close, a record, is pushed with this): `1` #150, `2` #186, `3` #152 and `8` #215 there; `6` #149, `7` #43, `9` #48, `13` #25, `14` #36, `15` #14, `16` #11 and `17` #23 at 02398c3 (VERIFY-173's change); each green. Nothing they read has changed since but what this change changes. |
+| **Scope**      | `data/hashmap/hashmap_impl.h`: `hashmap_insert`'s `is_new_key`, set `true` and never changed, removed; the line that declared it holds a comment, so no line after it moves. The pins it moves: `frama-c-hashmap`'s proved line, `hashmap_insert`'s cyclomatic complexity, the three hashmap headers' tokens. Documents: `docs/verification.md`'s card and hashmap section, `docs/traceability.md`'s proof table, coverage card, results and note on `hashmap_impl.h`, `docs/vmacros.md`'s hashmap row, `docs/code-size.md`'s three token figures and its build cost, which VERIFY-173's sweep left at 25,324, and the comment of the coverage job's hashmap step. |
+| **Category**   | To-do item '24: MCDC-021's third dead outcome, `is_new_key` false. Decided with the author (2026-12-03): remove the variable. |
+
+### What changes
+
+`insert` reaches an empty slot only when its key is not in the map: an
+equal key ends the probe first, and after a swap the probe carries a key
+the map already counts. So the map gains one key there, whatever the
+probe did on the way, and the variable that said so was never false.
+MCDC-021 found its false outcome dead and left it to the author, who
+chose to remove it.
+
+```c
+-    bool is_new_key = true;
++    /* An equal key ends the probe first: reaching an empty slot adds a key. */
+ ...
+-            if (is_new_key) { map->len++; }
++            map->len++;
+             HM_LIFETIME_RESTAMP_(map);
+-            return result__Bool_Error_ok(is_new_key);
++            return result__Bool_Error_ok(true);
+```
+
+The file keeps its 843 lines, so the line Eva's pins name,
+`hashmap_impl.h:692`, is the same call. No contract changes, and no test:
+the behaviour is the same, and the compilers had already left the
+variable out (below).
+
+### How the proof goals were counted
+
+WP does not run here (Frama-C 25's package has no WP). The count is
+derived from WP's own rules as its source has them (Frama-C 29 to 31, as
+ocaml.org publishes it: `wp_parameters.ml`, `Splitter.ml`, `cfgWP.ml`,
+`cfgCalculus.ml`), and checked against the names CI pins:
+
+- `-wp-split` splits at `if`s alone (`SplitBranch`; conjunctions are
+  `-wp-split-conj`'s, off). A goal is a set of targets: a property, such
+  as a postcondition at the return, or a check of the frame at a write (an
+  assignment, a call's result, a loop's `loop assigns`). At each `if`, a
+  target live on both sides takes a part for each side, ordered by the
+  branches' tags, and the parts are numbered target by target in
+  statement order. Checks true as written, such as a callee's
+  `assigns \nothing`, make one part between them, numbered first; a
+  declaration initialised by an expression, not a call, makes no check.
+- These rules give the part numbers of the four frame goals the proof job
+  pins, and of three goals of `insert` the agreement pins. `insert`'s
+  frame on its normal exit has 30 parts, the 18th its loop's
+  `loop assigns`; on an exit through a call 28, the 10th the same check.
+  `remove`'s frame has 123 parts on its normal exit and 65 on an exit
+  through a call, and both its pinned ones, part 022 and part 12, are the third of the four paths into its shift loop's
+  check, the key found: the one path that reaches it. `room`'s first
+  postcondition has 8 parts, the 5th the slot taken and the 6th the dead
+  branch, which is why VERIFY-055's local run proved part 6 between the
+  parts 5 and 7 it did not. `insert`'s loop invariant 7, preserved, has
+  four parts, and its parts 1 and 3, the two the agreement pins as hard,
+  are the two through Robin Hood's swap.
+- The dead branch, `if (is_new_key)`, stands before the return from the
+  empty slot, and each target made past it is split in two there: the
+  six postconditions (`invalid`'s one, `full`'s two, `room`'s three), and
+  on the normal exit the frame's checks of the call's result and of
+  `__retres`. On the false side `is_new_key` is 0, which its declaration's
+  `= 1` contradicts, and Qed proves those eight. On an exit through a call
+  nothing past the branch is checked but the callees' `assigns \nothing`,
+  which are true as written. No runtime-error check reads the variable
+  (RTE, Frama-C 25's: `insert`'s 21 annotations and the unit's 282 the
+  same before and after, kind by kind); smoke tests are not split by
+  branches; Terminating and Unreachable are not counted by path.
+- So the unit loses 8 goals, all proved: 4732 / 4778. The dead parts come
+  after the ones the pins name, `room`'s part 5 and the loops' checks, so
+  the 46 unproved keep their names.
+
+### Measured here
+
+- **The coverage job's steps** (GCC 14.2.0, its flags and exclusions): on
+  df04e9e's tree, #152's figures, lines 2996 / 3070, functions 760 / 764,
+  branches 1836 / 1971 and MC/DC 2091 / 2238. On this tree: lines
+  2995 / 3069, branches 1835 / 1969, MC/DC 2090 / 2236, the functions as
+  they were; `hashmap_impl.h` 90 / 92 (97.8%), its misses at 544 and 786;
+  no other row moves. **The hashmap step's dump**: at the base #152's
+  three lines, 677, 688 and 999; on this tree two, 677 and 995 (the
+  source's 544 and 786).
+- **The tests**: 61 of 61 with GCC and with Clang, `-Werror`;
+  `hashmap_test` also with ASan and UBSan (GCC and Clang), with
+  `CANON_LIFETIME_DEBUG`, at `-m32`, at `-O2` with `NDEBUG`, and as Clang's
+  C99 with `-pedantic`; the fuzz target builds and runs 20000 inputs.
+- **`2`'s measures**, with its tools, which on the base give #186's
+  notices word for word: `size.py`, every byte figure the same at the
+  twelve settings, and the tokens 11 fewer for `hashmap.h` (9751),
+  `hashmap_fmt.h` (18497) and `hashmap_range.h` (25321), 421343 in all
+  (421376); `metrics.py`, 859 functions, the bands as before, 9050
+  statements (9052), `hashmap_insert` at 11 (12), ninth of the ten most
+  complex where it was eighth.
+- **Frama-C 25**: the unit, normalised, has the same statements but the
+  declaration and the `if`; RTE as above; Eva on the hashmap program, as
+  pinned at x86_64; Aorai's three hashmap cases, their notices as at #36.
+- **MISRA** (the `misra` job's Cppcheck command): 58 real findings and the
+  canary's 3, the output the same at both trees, line for line. **The
+  static-analysis job's Linux steps**: clang-tidy's, CERT's and Cppcheck's
+  output the same at both trees. **`gcc -fanalyzer` and
+  `clang --analyze`**, as their jobs run them: as pinned, one finding
+  each.
+- **`which_workflows.py`**: `1`, `2`, `3`, `6`, `7`, `8`, `9` and `13` to
+  `17`; `4`, `5`, `10`, `11` and `12` skip. `13` and `16` on
+  `frama-c-hashmap` alone, no pinned name changed; in `9`, the pointer,
+  Aorai and smoke probes; in `14`, the hashmap program the one that
+  includes a changed file.
+- **`8`'s steps**: the eighteen pass; `record_coverage.py --strict
+  --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| V1 | **Twelve run**, `1`, `2`, `3`, `6`, `7`, `8`, `9` and `13` to `17`, and no other; `13`'s and `16`'s first jobs "1 unit(s)", `frama-c-hashmap`; in `9`, `changes` and the pointer, Aorai and smoke probes' 57 jobs, the others skipped. | another set | H |
+| V2 | **`6`**: `frama-c-hashmap` "proved 4732 / 4778 (pin 4732 / 4778); unproved 46: own 6, inherited 40; failed/invalid/stepout 0; 0 difference(s)", the 46 names as pinned; every other job and notice as at #149. | another line, a name | M–H: derived from WP's source, not run here; the same derivation gives the part numbers CI pins |
+| V3 | **`13`**: its six jobs green; in each of the three runs WP's report 8 goals fewer than at #25, 4554, with Qed 4027, Terminating 106 and Unreachable 118, and proving 8 fewer, give or take three; the agreement: 4778 goals, by WP itself 4027, by none the 46 the job pins, by one, two and three provers within three of #25's counts, and 0 difference(s) from its pins; the total, 1 of 1 units, the same counts. | a failure, another count | M–H: V2's |
+| V4 | **`16`**: its two jobs green; "frama-c-hashmap: smoke tests 694, passed 684, failed 10 (call 4, dead code 6); as pinned", the slowest failure aside. | a failure, another count | H: a dead-code smoke test per return, and none split |
+| V5 | **`3`**: every job green; the coverage job "MC/DC 2090 / 2236; …", its cover TUs as at #152; the table's `hashmap_impl.h` 90 / 92 and no other row moved; lines 2995 / 3069, functions 760 / 764, branches 1835 / 1969; the hashmap step's dump "677:" and "995:condition outcomes covered 1/2" and no other; every other notice as at #152, MISRA, the analyzers, MSVC's `/analyze` and the CompCert legs among them. | a failure, another figure or notice | H: measured here with the job's steps, but MSVC's |
+| V6 | **`2`**: every job green; `embedded` "as pinned: 57 rows, 798 figures", 421343 tokens, the most 25321 (`data/hashmap/hashmap_range.h`), each byte figure as at #186; `metrics` "as pinned, 859 functions", the bands 220, 521, 106, 11 and 1, 9050 statements, `hashmap_insert` ninth at 11; every other notice as at #186; the times aside. | a failure, another figure | H: measured here, the base giving #186's |
+| V7 | **`1`, `7`, `9`, `14`, `15` and `17`**: every job green, every notice as at #150, #43, #48, #36, #14 and #23. | a failure, another notice | M–H: Eva and Aorai measured here, E-ACSL and MdR not; MetAcsl counts its checks by property, and no property goes |
+| V8 | **`8`**: its two jobs green, no notice. | a failure, a notice | H: run here on this tree |
+
+**Not predicted**: the times; `13`'s slow proofs and each prover's
+timeouts, word for word.
+
+### What follows
+
+V1 to V8 scored, and the record closes. '24 closes with it, split by the
+author's choice: VERIFY-039's paper and the rest of its audit, and the
+str_view primitives for the `util/` layer, each an item of its own; '34,
+the freestanding check, comes next. For '35, the four frame goals are now
+placed, by derivation: each is a probe loop's `loop assigns` checked
+against the function's frame, the loop that names the slots through
+`map->capacity`, as VERIFY-056 suspected. Reading their text stays '35's.
