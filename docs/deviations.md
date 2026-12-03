@@ -54079,6 +54079,7 @@ What it shows:
 | **ID**         | VERIFY-176 |
 | **Date**       | 2026-12-03 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-03 — Scored: W1 to W4 MATCH. CLOSED: four of four ("Scored", below). `frama-c-hashmap` reads "proved 4731 / 4777 (pin 4731 / 4777)", its 46 names as pinned, and is green; the four workflows' 21 jobs that ran are green. The Status above is the record as committed. |
 | **Baseline**   | eb3dc66 (VERIFY-175's change; its close, a record, is pushed with this): `6` #150, `7` #44, `8` #216 and `13` #26, each green but `6`, red at `frama-c-hashmap` alone, on its count. Nothing they read has changed since but what this change changes. |
 | **Scope**      | `.github/workflows/proofs-data.yml`: `frama-c-hashmap`'s `PIN_PROVED`, "4731 / 4777", the line #150 measured; its 46 names stay. Documents, from the count VERIFY-175 predicted to the one #150 measured: `docs/verification.md`'s card and hashmap section, `docs/traceability.md`'s proof table and its note, `docs/vmacros.md`'s hashmap row. |
 | **Category**   | VERIFY-175's V2 miss. Its V3 and V4 need no change: `13` holds names and `16` its failed tests, and both are green. |
@@ -54122,3 +54123,28 @@ and 76461 proved, the traceability total 73991 and 73309, hashmap 4731 /
 
 W1 to W4 scored, and the record closes. '34, the freestanding check, is
 next.
+
+### Scored (2026-12-03)
+
+The push of 81aa890, be963dd and 58b67a0 started four workflows, each
+green at its first attempt: `13` #27 in 9 seconds, `8` #217 in 18, `7`
+#45 in 64 minutes and `6` #151 the last, in 84. Of their 24 jobs, 21 ran,
+all green, and 3 were skipped, `13`'s.
+
+| # | scored |
+|---|--------|
+| W1 | **MATCH.** `6`, `7`, `8` and `13` ran, and no other; `13`'s first job "0 unit(s): []", its three other jobs skipped. |
+| W2 | **MATCH.** `6`'s eleven jobs green; `frama-c-hashmap` "proved 4731 / 4777 (pin 4731 / 4777); unproved 46: own 6, inherited 40; failed/invalid/stepout 0; 0 difference(s)", the log's "NAMES SAME: the 46 pinned names."; its notices otherwise #150's, and the ten other jobs' as at #150. |
+| W3 | **MATCH.** `7`'s seven jobs green, without notices, as at #44. |
+| W4 | **MATCH.** `8`'s two jobs green, no notice. |
+
+Four of four.
+
+**Closed.** `frama-c-hashmap` is pinned at the count VERIFY-175's change
+gives, 4731 / 4777, and every document that names it says so. '24 is done;
+'34 is next. The close changes nothing but this record.
+
+What it shows:
+
+- **A count measured once holds.** WP's goals are generated, not found:
+  #151 gave #150's line, part for part, and the 46 names again.
