@@ -9,8 +9,9 @@ name: "2 · Platforms"
 # bare-metal 32-bit PowerPC under GDB's simulators, with toolchains built
 # from Ubuntu's source packages, as is ARC's, for which the headers and
 # tests are compiled; the platform tiers for dsPIC and PIC24's core, with
-# Microchip's XC-DSC, fetched from Microchip; and finite math, refused,
-# with GCC and Clang. Map: .github/workflows/README.md.
+# Microchip's XC-DSC, fetched from Microchip; finite math, refused, and the
+# headers a build without a C library can use, each with GCC and Clang.
+# Map: .github/workflows/README.md.
 on:
   push:
     branches: [ "master" ]
@@ -40,6 +41,7 @@ on:
       - 'tools/avr_tier_check.sh'           # embedded
       - 'tools/embedded_compile_check.sh'   # embedded, arc
       - 'tools/finite_math_check.py'        # finite-math
+      - 'tools/freestanding/**'             # freestanding; freestanding.py imports tools/size/size.py
       - 'tools/tier_check.sh'               # dspic; avr_tier_check.sh runs it
       - '.github/actions/apt-install/**'
       - '.github/actions/framac-setup/**'   # metrics
@@ -68,6 +70,7 @@ on:
       - 'tools/avr_tier_check.sh'
       - 'tools/embedded_compile_check.sh'
       - 'tools/finite_math_check.py'
+      - 'tools/freestanding/**'
       - 'tools/tier_check.sh'
       - '.github/actions/apt-install/**'
       - '.github/actions/framac-setup/**'
@@ -1058,6 +1061,32 @@ jobs:
       - name: Finite math refused, with GCC and Clang
         timeout-minutes: 10
         run: python3 -I tools/finite_math_check.py
+
+  # -------------------------------------------------------------------------
+  # 1o2. Freestanding — the headers a build without a C library can use
+  #      (VERIFY-177)
+  #
+  #    A freestanding build has C99's freestanding headers, and from its
+  #    environment memcpy, memmove, memset and memcmp, which GCC requires
+  #    of it (core/primitives/memops.h). With CANON_FREESTANDING,
+  #    contract.h asks for no more: no <stdio.h>, <stdlib.h> or default
+  #    handler, the program installing its own. With the runner's GCC and
+  #    Clang, tools/freestanding/freestanding.py compiles every public
+  #    header with -ffreestanding and the compiler's own headers alone, at
+  #    x86-64 and i386: those pinned freestanding compile, and call nothing
+  #    but the four and the compiler's helpers pinned; every other is
+  #    refused, at the C library header pinned for it, and calls, compiled
+  #    hosted, the C library's functions pinned (tools/freestanding/
+  #    pins.txt). Then contract.h's stop at run time, after a handler that
+  #    returns and with none. Compile only, but for that.
+  # -------------------------------------------------------------------------
+  freestanding:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: The headers a build without a C library can use, with GCC and Clang
+        timeout-minutes: 15
+        run: python3 -I tools/freestanding/freestanding.py
 
   # -------------------------------------------------------------------------
   # 1p. 32-bit PowerPC, bare metal, under GDB's simulator (VERIFY-119)

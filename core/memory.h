@@ -16,7 +16,7 @@
 #ifndef CANON_CORE_MEMORY_H
 #define CANON_CORE_MEMORY_H
 
-#include <string.h>                     /* memcpy, memmove, memset, memcmp */
+#include "core/primitives/memops.h"    /* memcpy, memmove, memset, memcmp */
 #include <stdint.h>                     /* uintptr_t */
 #include <stdlib.h>                     /* malloc, free */
 

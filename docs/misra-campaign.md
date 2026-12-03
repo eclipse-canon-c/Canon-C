@@ -5,11 +5,11 @@ This document exists because the per-record files (`deviations.md`,
 X?"* but not *"what happened here, and what is it worth?"* Sixteen commits
 moved the advisory count from 1672 to 53, and a reader arriving cold cannot
 reconstruct from the records alone what that number means. (The count is
-**58** today: 54 from VERIFY-031, 55 from VERIFY-044, 60 and 66 from
+**62** today: 54 from VERIFY-031, 55 from VERIFY-044, 60 and 66 from
 VERIFY-054, unmoved by VERIFY-055, 57 from VERIFY-068, which fixed ten
-and classified every other finding, and 58 from VERIFY-163; see "Current
-count" below and the dated notes at the end. Every "53" below describes
-the campaign's close.)
+and classified every other finding, 58 from VERIFY-163, and 62 from
+VERIFY-177; see "Current count" below and the dated notes at the end.
+Every "53" below describes the campaign's close.)
 
 It is written to be read by someone deciding whether to trust this work.
 
@@ -48,7 +48,7 @@ kept in two segments for that reason:
 
 ```
 pre-2026-07-25 surface (114 headers):  1672 → 108
-corrected surface       (86 headers):    98 →  53 → 54 → 55 → 60 → 66 → 57 → 58
+corrected surface       (86 headers):    98 →  53 → 54 → 55 → 60 → 66 → 57 → 58 → 62
 ```
 
 The steps after 53 are not part of the campaign. The first is VERIFY-031's
@@ -217,22 +217,22 @@ now excluded from the coverage *run*, and untouched files stop moving.
   the rules and is not a qualified checker. For certification, a qualified
   tool (Polyspace, LDRA, PC-lint, Parasoft) is required. The workflow says
   this at the job that produces the number.
-- **Not a defect-free library.** It claims that 58 findings remain (53 at
+- **Not a defect-free library.** It claims that 62 findings remain (53 at
   the campaign's close; 54 with VERIFY-031's axiom declaration; 55 since
   VERIFY-044; 66 since VERIFY-054; 57 since VERIFY-068; 58 since
-  VERIFY-163, see the note under the next heading), each one
+  VERIFY-163; 62 since VERIFY-177, see the note under the next heading), each one
   classified, and that the instrument producing that number is itself tested
   — the `canary/misra_canary.h` carries three intentional violations and the
   job fails if they are not detected, because a silently-broken addon
   otherwise reports a fake-green zero.
-- **Not that the remaining 58 are a backlog.** See below.
+- **Not that the remaining 62 are a backlog.** See below.
 
 ---
 
 ## The remaining 53, and why they are not a to-do list
 
-**Current count: 58** (2026-12-01; the `misra` job's annotation reads
-`real 58`). Six steps from the 53 described here:
+**Current count: 62** (2026-12-03; the `misra` job's annotation reads
+`real 62`). Seven steps from the 53 described here:
 - 54 (2026-10-02, VERIFY-031): one more 21.2, so the `21.2 x2` block below
   is `x3`.
 - 55 (2026-10-29, VERIFY-044): `CANON_RESULT(_Bool, Error)` replaced
@@ -268,10 +268,16 @@ now excluded from the coverage *run*, and untouched files stop moving.
   second 21.8 in `contract.h`, deviated with the first (MISRA-DEV-025).
   The 58 are 20 deviations and the same 38 findings that are not
   violations. Predicted from a local scan.
+- 62 (2026-12-03, VERIFY-177): `CANON_FREESTANDING`, a build without a
+  C library. `core/primitives/memops.h` declares the four functions such
+  a build takes from its environment, `memcpy`, `memmove`, `memset` and
+  `memcmp`, and Cppcheck reads them under the macro: four 21.2, deviated
+  (MISRA-DEV-028). The 62 are 24 deviations and the same 38 findings
+  that are not violations. Predicted from a local scan.
 
 The blocks below, and the rest of this section, describe the 53 at the
-campaign's close; VERIFY-068's table gives each of the 57, and
-VERIFY-163 the 58th.
+campaign's close; VERIFY-068's table gives each of the 57, VERIFY-163
+the 58th, and VERIFY-177 the 59th to the 62nd.
 
 The largest blocks, from the CI #1202 report:
 

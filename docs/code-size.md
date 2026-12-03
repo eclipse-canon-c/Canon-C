@@ -103,7 +103,10 @@ each header that includes `error.h` brings 8 more, `file.h` 106 in all.
 VERIFY-175, which removed `hashmap_insert`'s `is_new_key`, a variable
 never false, moved only tokens, 11 fewer in each of the three hashmap
 rows; the compilers had already left the variable out, and at the twelve
-settings the bytes are the same. In bytes, at `-Os` as shipped unless the column says otherwise.
+settings the bytes are the same. VERIFY-177 added `core/primitives/memops.h`'s
+row, which a hosted build reads as `<string.h>`: no function, and the 4
+tokens every unit has of its own; `CANON_FREESTANDING`, which no setting
+here defines, moved no other figure. In bytes, at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
@@ -142,6 +145,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `core/primitives/compare.h` | 24 | 752 | 690 | 752 | 690 | 856 | 1,295 |
 | `core/primitives/contract.h` | 3 | 212 | 216 | 268 | 216 | 236 | 362 |
 | `core/primitives/lifetime.h` | 0 | 0 | 0 | 0 | 0 | 0 | 106 |
+| `core/primitives/memops.h` | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
 | `core/primitives/ptr.h` | 21 | 880 | 832 | 1,096 | 218 | 840 | 4,122 |
 | `core/primitives/sizes.h` | 0 | 0 | 0 | 0 | 0 | 0 | 90 |
 | `core/primitives/types.h` | 0 | 0 | 0 | 0 | 0 | 0 | 90 |
@@ -183,7 +187,8 @@ turn it off with `CANON_NO_REQUIRE`.
 | Result<_Bool, Error>, shared | 17 | 604 | 608 | 640 | 410 | 640 | – |
 
 Headers with 0 functions are types and macros only, or, for
-`core/primitives/lifetime.h`, code under `CANON_LIFETIME_DEBUG` alone. The
+`core/primitives/lifetime.h`, code under `CANON_LIFETIME_DEBUG` alone, and
+for `core/primitives/memops.h`, `<string.h>`. The
 twelve settings, Cortex-M0+ and RV32 at `-O2` and with checks off among
 them, are in the pins.
 

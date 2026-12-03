@@ -43,14 +43,9 @@
  *   // In all other .c files:
  *   #include "core/primitives/contract.h"
  *
- * If CANON_CONTRACT_IMPL is defined in zero translation units:
- *   → linker error: undefined reference to canon_contract_handler
- *
- * If CANON_CONTRACT_IMPL is defined in two or more translation units:
- *   → linker error: duplicate symbol canon_contract_handler
- *
- * Both failure modes are loud and immediate at link time.
- * The contract is self-enforcing — no runtime behavior is silently wrong.
+ * Defined in zero translation units: linker error, undefined reference to
+ * canon_contract_handler; in two or more: duplicate symbol. Both failure
+ * modes are loud and immediate: no runtime behavior is silently wrong.
  *
  * Build configuration flags:
  * ────────────────────────────────────────────────────────────────────────────
@@ -97,6 +92,13 @@
  *   conforming C99, or compilers without these extensions: unreachable()
  *   degrades to a no-op hint (the panic call still fires in debug builds).
  *
+ * CANON_FREESTANDING (define for a build without a C library)
+ *   Leaves out <stdio.h>, <stdlib.h> and the default handler, which prints
+ *   and calls abort(): the program installs its own. Until it does, and
+ *   after one that returns, a violation stops at __builtin_trap(), or in an
+ *   endless loop under CANON_NO_GNU_EXTENSIONS or another compiler. Frama-C
+ *   reads the default handler still. README, "Freestanding" (VERIFY-177).
+ *
  * Enforcement matrix:
  * ────────────────────────────────────────────────────────────────────────────
  *
@@ -138,7 +140,7 @@
  * Portability:
  * ────────────────────────────────────────────────────────────────────────────
  * - Requires C99 or later (__FILE__, __LINE__, __func__ are C99 guaranteed)
- * - Uses standard abort() to stop, also after a handler that returns
+ * - Stops with abort(), also after a handler that returns; freestanding: above
  * - Compiler-specific hints (__builtin_unreachable, __assume) are used where
  *   available and guarded by CANON_NO_GNU_EXTENSIONS for strict builds
  * - NDEBUG macro follows standard convention (same as assert.h)
@@ -163,11 +165,9 @@
  *
  * Handler storage:
  * ────────────────────────────────────────────────────────────────────────────
- * canon_contract_handler is a plain extern variable. The TU that defines
- * CANON_CONTRACT_IMPL emits the definition; all other TUs see the extern
- * declaration. contract_set_handler() writes directly to that variable —
- * no indirection, no tricks. All TUs share the same handler through
- * standard C extern linkage.
+ * canon_contract_handler is a plain extern variable, defined in the TU that
+ * defines CANON_CONTRACT_IMPL and shared by all TUs through C's extern
+ * linkage; contract_set_handler() writes it directly, with no indirection.
  *
  * Typical use cases:
  * ────────────────────────────────────────────────────────────────────────────
@@ -191,12 +191,12 @@
 #define CANON_CORE_PRIMITIVES_CONTRACT_H
 
 #include "types.h"
+#ifndef CANON_FREESTANDING
 /* cppcheck-suppress misra-c2012-21.6 ; MISRA-DEV-016 */
 #include <stdio.h>
 #include <stdlib.h>
-/* C23 defines unreachable() here; contract.h must see it before deciding
- * whether to define its own (see canon_unreachable below). */
-#include <stddef.h>
+#endif
+#include <stddef.h>  /* where C23 defines unreachable(): see canon_unreachable */
 
 /* ============================================================================
  * Contract Violation Handler
@@ -205,7 +205,7 @@
 /**
  * @brief Contract violation handler function type
  *
- * Called on a contract's violation. Must not return; if it does, abort() runs.
+ * Called on a contract's violation. Must not return: one that does is stopped.
  *
  * @param file Source file where violation occurred
  * @param line Line number of violation
@@ -224,18 +224,18 @@ typedef void (*contract_handler_fn)(
 /**
  * @brief Default contract violation handler
  *
- * Prints diagnostic information to stderr and calls abort().
- * This is the default handler used if no custom handler is installed.
+ * Prints diagnostic information to stderr and calls abort(). This is the
+ * default handler used if no custom handler is installed. A freestanding
+ * build (CANON_FREESTANDING) leaves it out: the program installs its own.
  *
- * @note Not thread-safe (uses fprintf)
- * @note Never returns
+ * @note Not thread-safe (uses fprintf). Never returns.
  *
  * Formal verification: under Frama-C (__FRAMAC__ defined), the stdio
- * body is replaced with a non-terminating loop. The contract states
- * `ensures \false` and `exits \false`, which WP proves because the loop
- * has no exit, and `terminates \false`: the handler need not terminate.
- * See the file-level "Formal verification" note.
- */
+ * body is replaced with a non-terminating loop, which needs no library and
+ * stays in a freestanding build. The contract states `ensures \false` and
+ * `exits \false`, which WP proves because the loop has no exit, and
+ * `terminates \false`: the handler need not terminate. */
+#if !defined(CANON_FREESTANDING) || defined(__FRAMAC__)
 /*@
   terminates \false;
   assigns \nothing;
@@ -279,17 +279,17 @@ static inline void contract_default_handler(
     while (1) { }
 #endif
 }
+#endif
 
 /* ============================================================================
  * Handler storage
  * ============================================================================
  *
  * canon_contract_handler is a plain extern variable shared across all
- * translation units through standard C extern linkage.
- *
- * Exactly one translation unit must define CANON_CONTRACT_IMPL before
- * including this header. That TU emits the variable definition. All
- * other TUs see the extern declaration and link against the same slot.
+ * translation units through standard C extern linkage. Exactly one of
+ * them defines CANON_CONTRACT_IMPL before including this header, and
+ * emits the definition; the others link against the same slot. It holds
+ * contract_default_handler, or in a freestanding build no handler (NULL).
  *
  * contract_set_handler() writes directly to this variable — no indirection.
  * It is NOT thread-safe. Call once during program initialization, before
@@ -302,14 +302,15 @@ static inline void contract_default_handler(
 extern contract_handler_fn canon_contract_handler;
 
 #ifdef CANON_CONTRACT_IMPL
-    /**
-     * @brief The global contract violation handler
-     *
-     * Defined in the translation unit that sets CANON_CONTRACT_IMPL.
-     * Initialized to contract_default_handler.
-     * Write through contract_set_handler() only.
-     */
+    /* The global contract violation handler, defined in the translation
+     * unit that sets CANON_CONTRACT_IMPL: contract_default_handler, or in
+     * a freestanding build none, until the program installs its own.
+     * Write through contract_set_handler() only. */
+    #if defined(CANON_FREESTANDING) && !defined(__FRAMAC__)
+    contract_handler_fn canon_contract_handler = NULL;
+    #else
     contract_handler_fn canon_contract_handler = contract_default_handler;
+    #endif
 #endif
 
 /**
@@ -320,7 +321,8 @@ extern contract_handler_fn canon_contract_handler;
  * before spawning threads.
  *
  * @param handler Function to call on contract violations (must not return).
- *                Passing NULL restores the default handler.
+ *                Passing NULL restores the default handler; in a
+ *                freestanding build, which has none, it leaves none.
  *
  * Example:
  * ```c
@@ -330,17 +332,20 @@ extern contract_handler_fn canon_contract_handler;
  *     cleanup_and_exit(1);
  * }
  *
- * int main(void) {
- *     contract_set_handler(my_handler);
- *     // ...
- * }
+ * int main(void) { contract_set_handler(my_handler); ... }
  * ```
  */
+#if !defined(CANON_FREESTANDING) || defined(__FRAMAC__)
 static inline void contract_set_handler(contract_handler_fn handler) {
     canon_contract_handler = handler
         ? handler
         : contract_default_handler;
 }
+#else
+static inline void contract_set_handler(contract_handler_fn handler) {
+    canon_contract_handler = handler;
+}
+#endif
 
 /* ============================================================================
  * Internal Helper Macros
@@ -396,6 +401,14 @@ static inline void contract_set_handler(contract_handler_fn handler) {
  * return, so that the compilers, and their analyzers, end each failed
  * contract's path at the call (VERIFY-163).
  *
+ * A freestanding build (CANON_FREESTANDING) has no abort(). There the
+ * handler is called if the program has installed one, and then
+ * __builtin_trap() stops it: GCC and Clang compile it to the target's trap
+ * instruction (x86's ud2), or, on a target that has none, to a call of
+ * abort(), which the program must then provide. Under
+ * CANON_NO_GNU_EXTENSIONS, and for other compilers, an endless loop stops
+ * it instead (VERIFY-177).
+ *
  * Under Frama-C (__FRAMAC__) the macros call the handler directly, as
  * before this function: the proofs build without the checks
  * (CANON_NO_REQUIRE), and Eva reads the handler's value and the default
@@ -410,8 +423,19 @@ static inline CANON_CONTRACT_NORETURN_ void contract_fail_(
     const char* expr,
     const char* msg
 ) {
+#ifdef CANON_FREESTANDING
+    if (canon_contract_handler != NULL) {
+        canon_contract_handler(file, line, func, expr, msg);
+    }
+#if !defined(CANON_NO_GNU_EXTENSIONS) && defined(__GNUC__)
+    __builtin_trap();
+#else
+    for (;;) { }
+#endif
+#else
     canon_contract_handler(file, line, func, expr, msg);
     abort();
+#endif
 }
 #endif
 
@@ -813,10 +837,14 @@ void embedded_init(void) {
 // Strictly conforming C99 (no compiler extensions):
 //   gcc -DCANON_NO_GNU_EXTENSIONS -o myapp main.c
 
+// Freestanding (no C library; install a handler, as in Example 5):
+//   gcc -ffreestanding -DCANON_FREESTANDING -c module.c
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Example 7: Restore default handler
 // ─────────────────────────────────────────────────────────────────────────────
 contract_set_handler(NULL);  // NULL restores contract_default_handler
+                             // (freestanding: there is none, so none)
 */
 
 #endif /* CANON_CORE_PRIMITIVES_CONTRACT_H */

@@ -21,7 +21,7 @@
 #include "semantics/error.h"          /* Error, ERR_OK */
 
 /* Standard library headers required by this file */
-#include <string.h>  /* memcpy */
+#include "core/primitives/memops.h"  /* memcpy */
 /* cppcheck-suppress misra-c2012-21.6 ; MISRA-DEV-016 */
 #include <stdio.h>   /* FILE, fprintf, snprintf */
 

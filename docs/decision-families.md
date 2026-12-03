@@ -571,11 +571,11 @@ either.
 The MISRA records live in `docs/deviations.md`, alongside the
 unproved-goal entries cross-referenced from VERIFY-NNN. Four prefixes:
 
-- **MISRA-DEV-NNN** (27 to date): a deviation, code that does not follow
+- **MISRA-DEV-NNN** (28 to date): a deviation, code that does not follow
   a guideline on purpose, with its rationale. MISRA-DEV-001 to 018 are
   suppressed in the `misra` job, by rule or at their sites (MISRA-DEV-013
   is superseded); MISRA-DEV-019 to 027 are counted and pinned
-  (VERIFY-068).
+  (VERIFY-068), as is MISRA-DEV-028 (VERIFY-177).
 - **MISRA-TOOL-NNN** (7, VERIFY-068): a finding of the checker's that is
   not a violation, with the evidence, from the tool's dump or its addon's
   source.

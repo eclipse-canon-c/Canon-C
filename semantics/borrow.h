@@ -21,7 +21,7 @@
 #include "core/primitives/checked.h"    /* checked_mul                  */
 #include "core/slice.h"                 /* str_t, cbytes_t, slice_##type */
 #include "core/ownership.h"             /* borrowed(T) annotation style  */
-#include <string.h>                     /* memcmp — used by borrowed_bytes_eq */
+#include "core/primitives/memops.h"    /* memcmp — used by borrowed_bytes_eq */
 
 #ifdef CANON_LIFETIME_DEBUG
     #include "core/primitives/lifetime.h"  /* lifetime_t, region_id_t */

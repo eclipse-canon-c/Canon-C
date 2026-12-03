@@ -1019,9 +1019,10 @@ For what Canon-C intentionally omits, established C libraries exist:
 > handler in `core/primitives/contract.h` uses `fprintf` — replace it
 > once at startup with `contract_set_handler()` pointing to your UART
 > or fault handler, and stdio is never reached again from the entire
-> core layer. The second entry point is rendering functions that use
-> `FILE*`. `diag_print()` and `log.h` use `fprintf` — avoid these on
-> bare-metal. Use `diag_render()` instead: it writes the same output
+> core layer; with no C library at all, define `CANON_FREESTANDING`
+> (**Freestanding**, below). The second entry point is rendering
+> functions that use `FILE*`. `diag_print()` and `log.h` use `fprintf` —
+> avoid these on bare-metal. Use `diag_render()` instead: it writes the same output
 > into a caller-supplied `char[]` buffer with no `FILE*` dependency,
 > and the caller sends that buffer to UART, CAN, flash, or whatever
 > the platform provides. Everything else in Canon-C that includes
@@ -1069,7 +1070,55 @@ For what Canon-C intentionally omits, established C libraries exist:
 > not even freestanding ones, and is safe on any target including
 > bare-metal and freestanding environments with no libc. All other
 > `core/` headers include `contract.h` — they require the handler
-> replacement described above.
+> replacement described above. (`checked.h` in a debug build uses
+> `<assert.h>`, unless `contract.h` was included before it, or
+> `CANON_FREESTANDING` is defined: then the contract handler.)
+>
+> **Freestanding: no C library** (VERIFY-177)
+> A program with no C library at all, a kernel or a boot loader, defines
+> `CANON_FREESTANDING` before it includes any Canon-C header. It has
+> C99's freestanding headers, and from its environment `memcpy`,
+> `memmove`, `memset` and `memcmp`, which GCC requires of a freestanding
+> environment in any case; `core/primitives/memops.h` declares those
+> four. `contract.h` then includes neither `<stdio.h>` nor `<stdlib.h>`,
+> and has no default handler: the program installs its own with
+> `contract_set_handler()`. Until it does, and after a handler that
+> returns, a failed contract stops at `__builtin_trap()`, which GCC and
+> Clang compile to the target's trap instruction, or, on a target that
+> has none, to a call of `abort()`, which the program must then provide;
+> under `CANON_NO_GNU_EXTENSIONS`, and with another compiler, in an
+> endless loop. Under Frama-C nothing changes.
+>
+> The job `freestanding` (`2 · Platforms`) compiles every public header
+> with `-ffreestanding`, `CANON_FREESTANDING` and the compiler's own
+> headers alone, with GCC and Clang, at x86-64 and i386, and holds what
+> it finds (`tools/freestanding/pins.txt`). 38 of the 86 compile: all of
+> `core/primitives/`, `core/ownership.h` and `core/scope.h`;
+> `semantics/error.h` and the option and result modules; the deque, the
+> queue and `data/range.h`; `util/random.h`; and in `algo/`, every
+> module's `_decl.h`, and the `_defn.h` of any_all, find, fold, map and
+> search. They call nothing but those four and the compiler's helpers:
+> at i386, `checked_div_u64` and `checked_mod_u64` call `__udivdi3` and
+> `__umoddi3`; with GCC, `bits_popcount` calls `__popcountdi2` where the
+> target has no popcount instruction (x86-64's baseline, i386), and at
+> i386 `bits_ctz` calls `__ctzdi2`. Link libgcc, as GCC asks of a
+> freestanding program, or, for `bits.h`, define
+> `CANON_BITS_FORCE_FALLBACK`. The other 48 need a C library: each is
+> refused at the C library header it includes, and its code calls, of
+> the C library, as the job finds it:
+>
+> | headers | calls |
+> |---------|-------|
+> | `core/slice.h`, through `str_from_cstr`; `data/array.h`, `semantics/borrow.h`, the hashmap's `hashmap.h`, `hashmap_decl.h` and `hashmap_defn.h`, and `algo/`'s `any_all.h`, `find.h`, `fold.h`, `map.h` and `search.h`, through `slice.h` | `strlen` |
+> | `core/memory.h`, through its heap wrappers, and the 25 headers that include it: `arena.h`, `pool.h`, `region.h`, `bitset.h`, `priority_queue.h`, `stack.h`, `vec.h`, `vec_decl.h`, `vec_defn.h`, `vec_range.h`, `smallvec.h`, `hashmap_range.h`, `util/str/`'s five, and in `algo/` the headers and `_defn.h` of filter, reverse, sort and unique | `malloc`, `free`, `strlen` |
+> | `data/convenience/dynvec.h` | `malloc`, `realloc`, `free`, `strlen` |
+> | `data/convenience/dynstring.h` | `malloc`, `realloc`, `free`, `strlen`, `vsnprintf` |
+> | `data/stringbuf.h`, `data/vec/vec_fmt.h`, `data/hashmap/hashmap_fmt.h` | `malloc`, `free`, `strlen`, `vsnprintf` |
+> | `semantics/diag.h` | `fprintf`, `snprintf` |
+> | `util/log/log.h`, `util/log/log_macros.h` | `vfprintf`, `fputs`, `fputc`, `fflush`, `stdout`, `stderr` |
+> | `util/file.h` | `fopen`, `fclose`, `fread`, `fwrite`, `fseek`, `ftell`, `ferror`, `remove`, `rename`, `errno`, `malloc`, `free`, `strlen` |
+> | `util/parse.h` | `strtod`, `strtoll`, `strtoull`, `errno` |
+> | `util/stopwatch.h` | `clock_gettime` |
 >
 > **Platform tiers**
 >
@@ -1114,7 +1163,8 @@ For what Canon-C intentionally omits, established C libraries exist:
 > Tier 0 means "freestanding plus
 > stub-capable libc headers": `contract.h` pulls in `<stdio.h>` and
 > `<stdlib.h>` for its default panic handler — swap the handler as
-> described above and stdio is never reached.
+> described above and stdio is never reached; with `CANON_FREESTANDING`
+> it pulls in neither (**Freestanding**, above).
 >
 > **Tier 1** — `size_t` >= 32 bits, enforced in `sizes.h` beside the
 > size literals that need it. Covers `sizes.h`, `ptr.h`, and everything

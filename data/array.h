@@ -16,7 +16,7 @@
 #ifndef CANON_DATA_ARRAY_H
 #define CANON_DATA_ARRAY_H
 
-#include <string.h>
+#include "core/primitives/memops.h"   /* memcmp */
 
 #include "core/primitives/types.h"
 #include "core/primitives/sizes.h"
