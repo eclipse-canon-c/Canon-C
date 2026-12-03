@@ -53632,3 +53632,66 @@ What it shows:
   keeps hashmap's 22 MC/DC outcomes, an MCDC record; VERIFY-039's paper
   and the rest of its audit; the str_view primitives, for the `util/`
   layer.
+
+---
+
+## VERIFY-174: Pre-registration — CompCert at rv32-linux: `file_test` Joins the Tests picolibc's `errno` Keeps Out
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-174 |
+| **Date**       | 2026-12-03 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 02398c3 (VERIFY-173's change; its close, a record, is pushed with this): `3` #150, green, its `compcert (rv32-linux)` job red, and `8` #213, green. |
+| **Scope**      | `.github/workflows/analysis.yml`: the `rv32-linux` leg's pin and its comment. `docs/verification.md`, `docs/architectures.md` and `docs/status.md`: the leg's count. No code, test or other pin changes. |
+| **Category**   | VERIFY-173's T9 and T10: the leg its change left red. |
+
+### What was found
+
+At #150, CompCert's `rv32-linux` leg compiled 54 of the 61 tests, not
+55: `file_test` no longer compiles, ccomp stopping at picolibc's
+`sys/errno.h`, line 62, "syntax error after 'extern' and before
+'__thread'". `util/file.h` includes `<errno.h>` since VERIFY-173, and
+picolibc declares a thread-local `errno`, which CompCert's C does not
+have: the reason the leg's pin gives for `header_combination_test`,
+`impl_defined_test` and `parse_test`. The leg is held to its pin
+(VERIFY-115), so its job failed, and its `continue-on-error` kept the
+workflow green.
+
+### What was decided
+
+- **By the author, 2026-12-03: the pin moves, `file_test` joining the
+  three.** The leg compiles against picolibc's headers, standing in for a
+  32-bit RISC-V Linux C library Ubuntu does not have; the other way, the
+  leg compiling `errno` without `__thread`, was not taken.
+
+### What changes
+
+- **`.github/workflows/analysis.yml`**: the `rv32-linux` pin, "54 / 61
+  compiled to objects; nothing linked or run; not compiled:
+  lifetime_token_test compare_test header_combination_test
+  impl_defined_test file_test parse_test stopwatch_test", #150's line;
+  its comment names `file_test` and why.
+- **`docs/verification.md`**, **`docs/architectures.md`** and
+  **`docs/status.md`**: 54 of 61 at RISC-V 32, where they said 55.
+
+### Measured here
+
+- **The pin is #150's line**, word for word, in the order the job lists
+  the tests (`find test -name '*_test.c' | sort`).
+- **`which_workflows.py`**: `3` and `8`; the others skip.
+- **`8`'s steps**: the eighteen pass; `record_coverage.py --strict
+  --complete`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **`3` and `8` run**, and no other. | another set | H |
+| T2 | **`compcert (rv32-linux)` green**: "54 / 61 compiled to objects; nothing linked or run; not compiled: lifetime_token_test compare_test header_combination_test impl_defined_test file_test parse_test stopwatch_test; as pinned". | a failure, another line | H: the sources and toolchain of #150 |
+| T3 | **`3`'s other 27 jobs green**, every notice as at #150. | a failure, another notice | H: no source changes |
+| T4 | **`8`**: its two jobs green, its checks passing, no notice. | a failure, a notice | H: run here on this tree |
+
+### What follows
+
+T1 to T4 scored, and the record closes, with every job of `3` green again.
