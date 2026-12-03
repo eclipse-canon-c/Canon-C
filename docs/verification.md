@@ -5628,7 +5628,7 @@ itself, which WP proves past `memcmp`'s call, so of nothing ("Past
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast`, preprocessed with `-CC` |
 | **Driver**             | `vmacros/vdrivers/hashmap_verify.h`: `hashmap.h` at `u64 → int`, with the quick start's hash and equality functions, each contracted |
 | **CI enforcement**     | Yes, in `.github/workflows/proofs-data.yml` (job `frama-c-hashmap`): pinned `4740 / 4786` (VERIFY-173) + the 46 unproved names (`PIN_NAMES`, set equality); fails on any Failed, Invalid or Stepout goal |
-| **MC/DC coverage**     | `hashmap_impl.h` 72/94 (76.6%; 65/92 before VERIFY-056's fix and tests), measured in place from the tests; the 22 missed outcomes are not analysed (no MCDC record), and the coverage job's per-line step prints them. `hashmap_range.h` 16/16 and `hashmap_fmt.h` 17/18, outside the unit |
+| **MC/DC coverage**     | `hashmap_impl.h` 91/94 (96.8%) since MCDC-021, measured in place from the tests (72/94 before it, 65/92 before VERIFY-056's fix and tests); the three missed outcomes are dead (MCDC-021), and the coverage job's per-line step prints them. `hashmap_range.h` 16/16 and `hashmap_fmt.h` 18/18 (17/18 before MCDC-021), outside the unit |
 | **CI artifact**        | `wp-proof-hashmap`                              |
 
 > **Correction (2026-11-03): a defect in `remove`.** Found by an independent

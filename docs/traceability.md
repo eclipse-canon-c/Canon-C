@@ -42,10 +42,10 @@
 
 | Field              | Value                                                        |
 |--------------------|--------------------------------------------------------------|
-| **Date**           | 2026-11-03                                                   |
+| **Date**           | 2026-12-03                                                   |
 | **Version**        | v1.3.0                                                       |
-| **Commit**         | 2bad3cd (VERIFY-056 run 2)                                   |
-| **CI run**         | `3 · Static analysis & coverage`, run on 2bad3cd             |
+| **Commit**         | def4fa5 (VERIFY-174); MCDC-021's change, its tests only, measured here with the job's steps |
+| **CI run**         | `3 · Static analysis & coverage` #151, run on def4fa5        |
 | **CI job**         | `coverage` in `.github/workflows/analysis.yml`               |
 | **Branch**         | master                                                       |
 | **Compiler**       | GCC 14.2.0                                                   |
@@ -54,8 +54,8 @@
 | **Tool**           | gcov-14 --conditions (MC/DC) + lcov (branch)                |
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
-| **Test binaries**  | ctest registers 58 tests (the coverage run leaves out four: `contract_test`, the two integration guards and `hashmap_multi_test`); 8 Shape-B cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover` |
-| **Results**        | MC/DC 2030 / 2198 (92.4%), from the job's annotation; lines, functions and branches in the results table below, and how they were read in the note under it |
+| **Test binaries**  | ctest registers 61 tests, and the coverage run leaves out four, so runs 57: `contract_test`, the two integration guards and `hashmap_multi_test`; 8 Shape-B cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover` |
+| **Results**        | MC/DC 2071 / 2238 (92.5%) at #151, from the job's annotation; 2091 / 2238 (93.4%) at MCDC-021's change, measured here; lines, functions and branches in the results table below, and how they were read in the note under it |
 
 > **Note (2026-11-01).** Until today this card described CI #1317
 > (9f7a9d0, 2026-09-29), and the notes below brought it forward one run at
@@ -270,10 +270,19 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 97.3%      | 2933       | 3014       |
-| Functions  | 99.6%      | 753        | 756        |
-| Branches   | 92.0%      | 1777       | 1932       |
-| MC/DC      | 92.4%      | 2032       | 2200       |
+| Lines      | 97.6%      | 2996       | 3070       |
+| Functions  | 99.5%      | 760        | 764        |
+| Branches   | 93.2%      | 1836       | 1971       |
+| MC/DC      | 93.4%      | 2091       | 2238       |
+
+> **Brought up to MCDC-021's change, 2026-12-03.** The table read
+> VERIFY-062's figures until now. At def4fa5, #151's coverage job read
+> lines 2986 / 3070, functions 760 / 764, branches 1816 / 1971 and MC/DC
+> 2071 / 2238, and the job's steps run here on its tree give the same.
+> MCDC-021's tests, measured with those steps, move two rows,
+> `hashmap_impl.h` 72 / 94 → 91 / 94 and `hashmap_fmt.h` 17 / 18 → 18 / 18:
+> lines +10, branches +20 and MC/DC +20, the functions as they were. The
+> card above names #151 and this change; its next run confirms them.
 
 > **Brought up to 366832e, ba39dea and 12ee338 (VERIFY-062), 2026-11-08.**
 > The coverage job's logs read the same at all three: lines 2933 / 3014,
@@ -872,6 +881,19 @@ by methodology):
   demonstrated defects (G1, G2, G3, G5), and four functions were outside
   the denominator because `stringbuf_test` never called them. The
   coverage job's eighteenth per-line step prints the file on every run.
+
+- **hashmap_impl.h: 96.8% (91/94)** — the ceiling under MCDC-021, measured
+  in place from `hashmap_test` (72/94 before it). The tests had never made
+  two keys meet: a multiplicative hash gave each of their keys a home slot
+  of its own, so no probe went past another key, no insert took a slot
+  from one, and no lookup stopped early. MCDC-021's tests choose keys by
+  their home slot, give two keys one hash, fill a map of capacity 2 and
+  look in it for a missing key, and drive the guards that reject a size
+  or a map the domain excludes. The three misses are dead: `insert`'s
+  probe running out, since an empty slot exists whenever it probes;
+  `is_new_key` false, a variable never assigned false; and `remove`'s
+  `len > 0` false, since through the API a key found means `len` is at
+  least 1 (VERIFY-056). `hashmap_fmt.h` is at 18/18 with them.
 
 Headers absent from the MC/DC table:
 

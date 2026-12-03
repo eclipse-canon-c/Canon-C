@@ -53,11 +53,16 @@
 #include <stdbool.h>
 #include <string.h>
 
+/* An odd multiplier: the hash is a bijection on u64, 0 only at key 0, and
+ * hashmap normalises that 0 to 1 itself, the hash of the multiplier's
+ * inverse (MCDC-021). Its low three bits are 101, so a key's home slot at
+ * capacity 8 is 5 * key mod 8, and at capacity 2 the key's parity. */
+#define HASH_MULT 11400714819323198485ULL
+
 static u64 hash_u64(const u64* key, void* ctx)
 {
     (void)ctx;
-    u64 h = *key * 11400714819323198485ULL;
-    return h == 0 ? 1 : h;
+    return *key * HASH_MULT;
 }
 
 static bool eq_u64(const u64* a, const u64* b, void* ctx)
@@ -1009,6 +1014,153 @@ static void test_remove_full_small(void)
     }
 }
 
+/* ── MCDC-021: the paths no test above takes ──────────────────────────── */
+
+/* Guards that reject what the documented domain excludes, each tested with
+   such an input, as VERIFY-031's policy has it: no slot is touched.
+   buffer_size's product overflows; init's capacity, a power of two beyond
+   the 2^30 its contract allows, overflows it too; and load_factor and
+   to_stringbuf guard a map of capacity 0, which no init makes. Its slots
+   point at a real buffer, so that iter_next's requirement holds, and it
+   finds no slot to visit. */
+static void test_domain_guards(void)
+{
+    hashmap_slot b[1];
+    hashmap m;
+    hashmap z = {0};
+    const usize top = (usize)1 << (sizeof(usize) * 8u - 1u);
+    char text[64];
+    StringBuf sb;
+
+    EXPECT(hashmap_buffer_size(CANON_USIZE_MAX) == 0u);
+    result__Bool_Error r = hashmap_init(&m, bytes_from(b, sizeof(b)), top, NULL);
+    EXPECT(result__Bool_Error_is_err(r));
+    EXPECT(result__Bool_Error_unwrap_err(r) == ERR_BUFFER_TOO_SMALL);
+
+    z.slots = b;
+    EXPECT(hashmap_load_factor(&z) == 0.0);
+    stringbuf_init_buffer(&sb, text, sizeof text);
+    EXPECT(hashmap_to_stringbuf(&sb, &z));
+    EXPECT(strstr(stringbuf_str(&sb), "hashmap { len=0, cap=0, load=") != NULL);
+}
+
+/* Robin Hood's steal, and each lookup's early stop. At capacity 8, keys 1
+   and 9 share home 5, and key 6's home is 6. Inserted in the order 1, 6, 9,
+   9 passes 1 at slot 5 and takes slot 6 from 6, which is nearer its home
+   than 9 is to its own; 6 moves to slot 7. Key 17, missing, has home 5
+   too: each lookup stops at slot 7, whose key is one slot from its home
+   where 17 would be two. 9 is found past 1, whose hash is not its own. */
+static void test_probe_order(void)
+{
+    hashmap_slot buf[8];
+    hashmap m;
+    init_map(&m, buf, sizeof(buf), 8);
+    const u64 k1 = 1, k6 = 6, k9 = 9, k17 = 17;
+    int v = 0;
+
+    EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m, &k1, &v)));
+    EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m, &k6, &v)));
+    EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m, &k9, &v)));
+    EXPECT(hashmap_len(&m) == 3u);
+    EXPECT(m.slots[5].occupied && m.slots[5].key == k1);
+    EXPECT(m.slots[6].occupied && m.slots[6].key == k9);
+    EXPECT(m.slots[7].occupied && m.slots[7].key == k6);
+
+    EXPECT(!hashmap_contains_key(&m, &k17));
+    EXPECT(hashmap_get_or_null(&m, &k17) == NULL);
+    result_hashmap_val_t_Error r = hashmap_remove(&m, &k17);
+    EXPECT(result_hashmap_val_t_Error_is_err(r));
+    EXPECT(result_hashmap_val_t_Error_unwrap_err(r) == ERR_NOT_FOUND);
+
+    EXPECT(hashmap_get_or_null(&m, &k9) != NULL);
+    EXPECT(result_hashmap_val_t_Error_is_ok(hashmap_remove(&m, &k9)));
+    EXPECT(hashmap_len(&m) == 2u);
+    EXPECT(hashmap_contains_key(&m, &k1));
+    EXPECT(hashmap_contains_key(&m, &k6));
+    EXPECT(!hashmap_contains_key(&m, &k9));
+}
+
+/* Two keys with one hash: key 0 hashes to 0, which hashmap makes 1, and the
+   multiplier's inverse hashes to 1. Each lookup of the inverse meets key 0
+   at home 1, its hash equal and its key not; insert places the inverse past
+   it, where each lookup then finds it. */
+static void test_equal_hashes(void)
+{
+    hashmap_slot buf[8];
+    hashmap m;
+    init_map(&m, buf, sizeof(buf), 8);
+    const u64 k0 = 0;
+    u64 inv = HASH_MULT;   /* Newton's iteration: correct to 3 bits, then 6, 12, 24, 48, 96 */
+    for (int i = 0; i < 5; i++) { inv *= 2u - HASH_MULT * inv; }
+    int v0 = 10;
+    int v1 = 11;
+
+    EXPECT(inv * HASH_MULT == 1u);
+    EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m, &k0, &v0)));
+    EXPECT(m.slots[1].occupied && m.slots[1].hash == 1u);
+    EXPECT(!hashmap_contains_key(&m, &inv));
+    EXPECT(hashmap_get_or_null(&m, &inv) == NULL);
+    EXPECT(result_hashmap_val_t_Error_is_err(hashmap_remove(&m, &inv)));
+
+    EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m, &inv, &v1)));
+    EXPECT(hashmap_len(&m) == 2u);
+    option_hashmap_val_t o = hashmap_get(&m, &inv);
+    EXPECT(option_hashmap_val_t_is_some(o));
+    EXPECT(option_hashmap_val_t_unwrap(o) == 11);
+    int* p = hashmap_get_or_null(&m, &inv);
+    EXPECT_NOT_NULL(p);
+    EXPECT(*p == 11);
+    result_hashmap_val_t_Error r = hashmap_remove(&m, &inv);
+    EXPECT(result_hashmap_val_t_Error_is_ok(r));
+    EXPECT(result_hashmap_val_t_Error_unwrap(r) == 11);
+    EXPECT(hashmap_contains_key(&m, &k0));
+}
+
+/* A full map, which only capacities 1 and 2 allow: the probe for a missing
+   key visits every slot, and each lookup's loop runs out. At capacity 2,
+   keys 2 and 4 share home 0, 4 one slot from it, and 6, missing, has home
+   0 too. */
+static void test_full_map_missing_key(void)
+{
+    hashmap_slot b[2];
+    hashmap m;
+    init_map(&m, b, sizeof(b), 2);
+    const u64 k2 = 2, k4 = 4, k6 = 6;
+    int v = 0;
+
+    EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m, &k2, &v)));
+    EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m, &k4, &v)));
+    EXPECT(hashmap_len(&m) == 2u);
+    EXPECT(!hashmap_contains_key(&m, &k6));
+    EXPECT(hashmap_get_or_null(&m, &k6) == NULL);
+    result_hashmap_val_t_Error r = hashmap_remove(&m, &k6);
+    EXPECT(result_hashmap_val_t_Error_is_err(r));
+    EXPECT(result_hashmap_val_t_Error_unwrap_err(r) == ERR_NOT_FOUND);
+    EXPECT(hashmap_len(&m) == 2u);
+}
+
+/* iter_next with one of its outputs NULL, which its contract allows. */
+static void test_iter_null_outputs(void)
+{
+    hashmap_slot buf[4];
+    hashmap m;
+    init_map(&m, buf, sizeof(buf), 4);
+    const u64 k = 3;
+    int v = 30;
+    usize it = 0;
+    const u64* kp = NULL;
+    const int* vp = NULL;
+
+    EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m, &k, &v)));
+    EXPECT(hashmap_iter_next(&m, &it, NULL, &vp));
+    EXPECT_NOT_NULL(vp);
+    EXPECT(*vp == 30);
+    it = 0;
+    EXPECT(hashmap_iter_next(&m, &it, &kp, NULL));
+    EXPECT_NOT_NULL(kp);
+    EXPECT(*kp == 3u);
+}
+
 int main(void)
 {
     (void)hashmap_suppress_unused;
@@ -1071,6 +1223,13 @@ int main(void)
     test_misaligned_buffer_refused();
     test_load_cap_small();
     test_remove_full_small();
+
+    /* MCDC-021 */
+    test_domain_guards();
+    test_probe_order();
+    test_equal_hashes();
+    test_full_map_missing_key();
+    test_iter_null_outputs();
 
 #ifdef CANON_LIFETIME_DEBUG
     test_lifetime_init_opens_token();
