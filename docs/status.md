@@ -59,7 +59,7 @@ at FreeBSD since VERIFY-155:
 |--------|-----------|
 | x86-64, x86, 32-bit Arm, AArch64, PowerPC 32 and RISC-V 64 Linux | run, 61 of 61 at each (at 32-bit Arm with two options, `architectures.md` says which and why), all but x86 under QEMU; AArch64 also on an Arm processor since VERIFY-150, as QEMU does not make every check a processor makes (VERIFY-149): there 60 of 61, pinned, one test stopping on a CompCert 3.18 bug, fixed upstream after the release, which QEMU lets through (VERIFY-151) |
 | bare-metal Arm: Cortex-A9 (both floating-point ABIs), Cortex-R5F, Cortex-M7, ARM1176, with picolibc | run, 55 of 61 at each, pinned: the six use what picolibc on bare metal does not have, or its `<math.h>`, which CompCert cannot compile and which no header of the library includes |
-| RISC-V 32, picolibc's headers | build, 55 of 61, pinned |
+| RISC-V 32, picolibc's headers | build, 54 of 61, pinned |
 | bare-metal PowerPC 32 (`ppc-eabi`), with newlib | run, 56 of 61, pinned: the five use what newlib on bare metal or GDB's simulator does not have, or print `%ls` on big-endian data |
 | big-endian 32-bit Arm Linux (`armeb-linux`), with glibc | run, 61 of 61 |
 | macOS on Apple silicon and Intel (`aarch64-macos`, `x86_64-macos`) | run, 60 of 61 at Intel (with a header given to CompCert first, `architectures.md` says which and why), pinned: one test needs POSIX barriers, which macOS does not have; at Apple silicon, 41 of 61 under CompCert 3.18, pinned: 19 tests stop on a CompCert 3.18 bug, fixed upstream after the release (VERIFY-148, VERIFY-149) |

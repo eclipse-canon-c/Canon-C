@@ -2724,16 +2724,18 @@ jobs:
             pin: "61 / 61 compiled, 61 ran"
           # rv32-linux: not lifetime_token_test and stopwatch_test, for what
           # picolibc does not have (pthread.h; CLOCK_MONOTONIC, without
-          # _POSIX_TIMERS); not header_combination_test, impl_defined_test
-          # and parse_test, whose sys/errno.h declares a thread-local errno
-          # (__thread), nor compare_test, whose RISC-V machine/math.h holds
-          # statement expressions: CompCert's C has neither.
+          # _POSIX_TIMERS); not header_combination_test, impl_defined_test,
+          # file_test and parse_test, whose sys/errno.h declares a
+          # thread-local errno (__thread), file_test's through util/file.h
+          # since VERIFY-173 (VERIFY-174), nor compare_test, whose RISC-V
+          # machine/math.h holds statement expressions: CompCert's C has
+          # neither.
           - target: rv32-linux
             packages: gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf
             toolprefix: ""       # the build step writes riscv32-gcc and riscv32-ar
             emulator: ""         # compiled only
             options: ""
-            pin: "55 / 61 compiled to objects; nothing linked or run; not compiled: lifetime_token_test compare_test header_combination_test impl_defined_test parse_test stopwatch_test"
+            pin: "54 / 61 compiled to objects; nothing linked or run; not compiled: lifetime_token_test compare_test header_combination_test impl_defined_test file_test parse_test stopwatch_test"
     steps:
       - uses: actions/checkout@v6
 
