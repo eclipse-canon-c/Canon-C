@@ -55237,3 +55237,67 @@ What it shows:
 - **No line Frama-C reads moved, and no proof moved.** `13`'s hashmap unit
   is as pinned, and every proof job's notice is its last run's: the
   change reached only 32-bit MSVC.
+
+---
+
+## VERIFY-181: Pre-registration — The README's Certification Badges: EN 50716 for Rail, IEC 60880 and IEC 62138 for Nuclear
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-181 |
+| **Date**       | 2026-12-04 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and with VERIFY-182; neither has run in CI. |
+| **Baseline**   | b6078e0 (VERIFY-180's change; its close, a record, is pushed with this): `8` #221 and `17` #28 there, green. Nothing they read has changed since but what this change and VERIFY-182's change. |
+| **Scope**      | `README.md`: the "Production & Certification" badges, EN 50128's renamed EN 50716, and IEC 60880's and IEC 62138's added after it, "Configurable" as the others; the note on "Configurable" badges, two sentences on what the three name. |
+| **Category**   | To-do item '63. Decided with the author (2026-12-04): both nuclear standards, "Configurable" as the others. |
+
+### What was decided
+
+- **The author's: rail's badge renamed, nuclear's two added, all
+  "Configurable".** CENELEC's EN 50716:2023 is the railway software
+  standard in place of EN 50128 and of EN 50657, its rolling-stock
+  counterpart. IEC 60880 and IEC 62138 are the two standards for the
+  software of a nuclear power plant's instrumentation and control systems
+  important to safety: the first for category A functions, the second for
+  categories B and C (their titles, as BSI lists them). "Configurable", as
+  the six others: a standard one can use Canon-C under, not a
+  certification and not a CI result, as the note under the badges says.
+- **Within that, mine:**
+  - The nuclear badges follow rail's; IEC 61508's and ECSS-E-ST-40C's keep
+    their places. Each badge is a shields.io static badge of the others'
+    form, `IEC60880-Configurable-lightblue` and the like.
+  - The note on "Configurable" badges gains two sentences, on what EN
+    50716 replaced and what the two nuclear standards cover, since a
+    reader who knows EN 50128 may not know its successor.
+  - No other text in the repository names EN 50128; none needed changing.
+
+### What changes
+
+- **`README.md`**: the badge `EN 50128` becomes `EN 50716`; `IEC 60880`
+  and `IEC 62138` follow it; the "Configurable" note, two sentences.
+
+### Measured here
+
+- **What reads it.** `which_workflows.py` on this change alone: `17`
+  runs, and `8` for this record; no workflow, tool or check reads the
+  badges or the note. `17`'s examples are the README's code blocks, and
+  the change touches none: its lines are the badges and the note, outside
+  every block.
+- **Nothing else names the old standard.** A search of the repository but
+  the records for "50128", "50716", "60880" and "62138" finds the one
+  badge.
+- **Not measured here**: how GitHub and shields.io render the three
+  badges, which CI does not check.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| B1 | **`17`**: its job green, its notice #28's, word for word. **`8`**: its two jobs green, no notice. | a failure, another notice, a notice | H: `17`'s examples unchanged; `8`'s checks run here on the records as committed |
+
+### What follows
+
+- **If it holds**, '63 is done: the README names the railway standard in
+  force and the two nuclear ones, "Configurable" as the others. The
+  safety-manual issue the author drafted names the same standards.
+- **Next**: VERIFY-182, pushed with this.
