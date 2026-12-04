@@ -55301,3 +55301,122 @@ What it shows:
   force and the two nuclear ones, "Configurable" as the others. The
   safety-manual issue the author drafted names the same standards.
 - **Next**: VERIFY-182, pushed with this.
+
+---
+
+## VERIFY-182: Pre-registration — 64-bit MSVC's Population Count Takes the Portable Code: __popcnt64 Is Unpredictable Without POPCNT
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-182 |
+| **Date**       | 2026-12-04 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and with VERIFY-181; neither has run in CI. |
+| **Baseline**   | b6078e0 (VERIFY-180's change; its close and VERIFY-181, records, and VERIFY-181's change, the README's badges, are pushed with this): `1` #155, `2` #191, `3` #157, `6` #155, `7` #49, `8` #221, `9` #53, `13` #31, `14` #41, `15` #19, `16` #16 and `17` #28 there, all green. `4` and `5` last ran at #152, `11` at #23 and `12` at #11, and `9`'s probes `g4`, `g11` and `char` at #52, `13`'s and `16`'s units `frama-c-bitset` and `frama-c-bits` at #30 and #15, all at 2fbce3d, green. Nothing they read has changed since but what this change and VERIFY-181's change. |
+| **Scope**      | `core/primitives/bits.h`: `bits_popcount` takes its portable code under MSVC too, the `#elif CANON_BITS_MSVC` branch and its `__popcnt64` gone; the portability note and the function's remark. Documents: the README's note on what an MSVC build takes, `docs/verification.md`'s row for the builds. |
+| **Category**   | To-do item '54, found doing '30 (VERIFY-179). Decided with the author (2026-12-04): "Portable popcount". |
+
+### What was decided
+
+- **The author's: the portable count at MSVC.** Microsoft, of `__popcnt64`:
+  "If you run code that uses these intrinsics on hardware that doesn't
+  support the `popcnt` instruction, the results are unpredictable", and a
+  program is to ask `__cpuid` first ("__popcnt16, __popcnt, __popcnt64").
+  x86-64's baseline has no POPCNT, and MSVC's default x64 target is that
+  baseline; GCC's builtin, at it, calls libgcc's helper instead
+  (`tools/freestanding/pins.txt` records the call). So under 64-bit MSVC
+  `bits_popcount` now takes the portable count, as under 32-bit MSVC since
+  VERIFY-179. Not taken: `__popcnt64` under `/arch:AVX`, which Microsoft's
+  documentation does not say implies POPCNT; a check of the processor at
+  run time; or keeping it, with the requirement documented.
+- **Within that, mine:**
+  - Only the population count changes. `bits_clz` and `bits_ctz` keep
+    `_BitScanReverse64` and `_BitScanForward64`, BSR and BSF, which every
+    x86-64 processor has, and the byte swaps keep `_byteswap_*`.
+  - The portable count is the SWAR code Frama-C proves, its contract `0 <=
+    \result <= 64`, and the one every build without builtins already runs:
+    32-bit MSVC's, CompCert's, the coverage job's and those built with
+    `CANON_BITS_FORCE_FALLBACK`.
+  - **No line Frama-C reads moves.** The branch's two lines and the
+    fallback's comment become the `#else` and a comment of three lines on
+    why MSVC takes it. Measured below.
+
+### What changes
+
+- **`core/primitives/bits.h`**: in `bits_popcount`, `#elif
+  CANON_BITS_MSVC` and its `return (u32)__popcnt64(value);` gone, the
+  `#else` and the comment in their lines; the portability note, line 64,
+  and the function's remark, line 382, say so.
+- **Documents**: the README's note on what an MSVC build takes;
+  `docs/verification.md`'s row for `build` and the other shipped builds.
+
+### Measured here
+
+- **What 64-bit MSVC selects, without MSVC.** `bits.h` built with GCC as
+  MSVC at x64 sees it: `__GNUC__` undefined, `_MSC_VER` and `_M_X64`
+  defined, MSVC's intrinsics stood in for by GCC's builtins. Preprocessed,
+  `bits_popcount` is `return (u32)__popcnt64(value);` as committed and the
+  portable count as changed; `bits_clz` and `bits_ctz` call
+  `_BitScanReverse64` and `_BitScanForward64` at both. Built and run,
+  `bits_popcount`, `bits_clz` and `bits_ctz` agree with a bit-by-bit count
+  on 2,101,378 values, at both trees: 0 and all ones, each single bit and
+  its complement, each pair of bits, and 2^20 values of a 64-bit LCG with
+  their shifts.
+- **Frama-C's input.** Every header and Eva program, preprocessed with
+  `-D__FRAMAC__` under VERIFY-177's four configurations: 676 of 676 the
+  same, line for line. `bits.h` alone, preprocessed with
+  `__FRAMAC__` and MSVC x64's two macros, as the Coq job's `msvc_x86_64`
+  model may read it: the same, line for line.
+- **The compilers' input.** Those files and the tests, under VERIFY-179's
+  fifteen configurations: of 3615,
+  3589 the same, line for line. The other 26, the thirteen units whose
+  preprocessed text holds `bits_popcount`, under 64-bit MSVC's two
+  configurations, with and without `CANON_LIFETIME_DEBUG`: one difference
+  each, line 408's `return (u32)__popcnt64(value);` replaced by the
+  portable count's four lines, 411 to 414. 32-bit MSVC's input, which took
+  the portable count already, is the same.
+- **MISRA**, the `misra` job's command (Cppcheck 2.13.0): "real 63; canary
+  3; total 66", the 66 findings as at VERIFY-180's change, rule, file, line
+  and column, and the 940 file configurations Cppcheck checked the same;
+  none is in `bits.h`.
+- **The tests' Cppcheck, clang-tidy and its CERT checks**, as `3`'s
+  `static-analysis` job runs them on Linux: exit 0, no warning and no
+  error, each output the same as at VERIFY-180's change, Cppcheck's 731
+  configurations among it.
+- **The rest.** `which_workflows.py`, for the push with VERIFY-181's
+  change: `1` to `9` and `11` to `17` run; `10` skips. `13`'s and `16`'s
+  units: `frama-c-bitset`, `frama-c-hashmap` and `frama-c-bits`. `9`'s
+  probes `g4`, `g11`, `pointer`, `char`, `aorai` and `smoke`; `14`'s
+  programs including a changed file, `bits`, `bitset` and `hashmap`.
+  `8`'s eighteen checks pass on both records and both changes,
+  `record_coverage.py --strict --complete` among them, and "workflow
+  lists: 17 workflows, 572 files their jobs read against their paths: 0
+  problem(s)".
+- **Not measured here**: MSVC, its build at `/W4 /WX`, its `/analyze` and
+  the count's speed under it; Cppcheck 2.19, on macOS and Windows; Frama-C,
+  Why3, the provers and Coq, whose input is the same; QEMU's runs; the
+  toolchains `2` builds from sources and the vendor compilers, whose input
+  is the same.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| X1 | **Sixteen run**, `1` to `9` and `11` to `17`; `10` skips. `13`'s and `16`'s first jobs "3 unit(s): ["frama-c-bitset", "frama-c-hashmap", "frama-c-bits"]"; in `9`, `changes` and the probes `g4`, `g11`, `pointer`, `char`, `aorai` and `smoke`, the others skipped. | another set, a unit, a probe | H |
+| X2 | **`1`**: every job green, every notice #155's, word for word, `win32`'s included, MSVC's version aside. At its MSVC x64 legs, in `build` and `lifetime-debug`, `bits_popcount` is the portable count, and `bits_test` passes. | a failure, another notice | M–H: MSVC is not run here; the same code builds at `/W4 /WX` under MSVC at x86 (`win32`, #155), and the selection MSVC makes at x64, simulated here, passes |
+| X3 | **`2`**: every job green, every notice #191's, word for word, the times aside. | a failure, another notice | H: GCC's, Clang's and the vendors' input the same |
+| X4 | **`3`**: every job green, every notice #157's, word for word, the times aside: `misra`'s "real 63; canary 3; total 66" and "as pinned: 63 real finding(s) in 33 file and rule pair(s)", its findings #157's, rule, file, line and column; `static-analysis` at its three legs, the coverage job, the analyzers, `msvc /analyze` with its findings as pinned, and the CompCert jobs. | a failure, another notice or finding | H for the Linux steps, run here; M–H for `msvc /analyze`, which now reads the portable count at x64, and for Cppcheck 2.19 on macOS and Windows |
+| X5 | **Frama-C's and Coq's workflows**: `4`, `5`, `6`, `7`, `11`, `12`, `14`, `15` and `16`, and `9`'s six probes, every job green and every notice its last run's, word for word, the times and `16`'s slowest failure aside: `4` and `5` #152, `6` #155, `7` #49, `11` #23, `12` #11, `14` #41, `15` #19, `16`'s units as at #16 and #15, `9`'s probes as at #53 and #52. `13`'s three units each "Against its pins: 0 difference(s)". | a failure, another notice | H: their input the same, line for line |
+
+**Not predicted here**: `8`'s and `17`'s results, which VERIFY-181's B1
+predicts; the times; MSVC's version; `13`'s single-prover runs, their slow
+goals and timeouts, and its total.
+
+### What follows
+
+- **If it holds**, '54 is done: no build of Canon-C runs `__popcnt64`, and
+  64-bit MSVC counts bits with the code the proofs cover.
+- **Not measured, and not predicted**: the count's speed under MSVC, a
+  few instructions where `__popcnt64` was one.
+- **Next, from the sheet**: '33, rebuilding `tools/idioms/catalogue.json`,
+  whose own self-test fails today; then '35, reading hashmap's four frame
+  goals.
