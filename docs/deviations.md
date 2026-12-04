@@ -55247,6 +55247,7 @@ What it shows:
 | **ID**         | VERIFY-181 |
 | **Date**       | 2026-12-04 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and with VERIFY-182; neither has run in CI. |
+| **Status update** | 2026-12-04 — Scored: B1 MATCH. CLOSED: one of one ("Scored", below). Pushed with VERIFY-182, whose sixteen workflows ran green: `17` #29 and `8` #222 among them, as predicted. '63 is done. The Status above is the record as committed. |
 | **Baseline**   | b6078e0 (VERIFY-180's change; its close, a record, is pushed with this): `8` #221 and `17` #28 there, green. Nothing they read has changed since but what this change and VERIFY-182's change. |
 | **Scope**      | `README.md`: the "Production & Certification" badges, EN 50128's renamed EN 50716, and IEC 60880's and IEC 62138's added after it, "Configurable" as the others; the note on "Configurable" badges, two sentences on what the three name. |
 | **Category**   | To-do item '63. Decided with the author (2026-12-04): both nuclear standards, "Configurable" as the others. |
@@ -55301,6 +55302,23 @@ What it shows:
   force and the two nuclear ones, "Configurable" as the others. The
   safety-manual issue the author drafted names the same standards.
 - **Next**: VERIFY-182, pushed with this.
+
+### Scored (2026-12-04)
+
+Pushed with VERIFY-182, in 5cb7890, b4d5bad, d5746ce, ab753a2 and
+c64ffe3: sixteen workflows, and all 355 of their jobs that ran green;
+VERIFY-182's close scores the rest.
+
+| # | scored |
+|---|--------|
+| B1 | **MATCH.** `17`'s job green, its notice #28's, word for word; `8`'s two jobs green, no notice. |
+
+One of one.
+
+**Closed.** The README names EN 50716 for rail, and IEC 60880 and IEC
+62138 for nuclear, "Configurable" as the six others, and the note under
+the badges says what the three cover. '63 is done. The close changes
+nothing but this record.
 
 ---
 
