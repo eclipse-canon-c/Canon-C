@@ -1,7 +1,7 @@
 {
  "meta": {
   "tool_version": "1",
-  "substrate_commit": "f4c713b",
+  "substrate_commit": "c64ffe3",
   "clang": "Ubuntu clang version 18.1.3 (1ubuntu1)",
   "workflow": ".github/workflows/proofs-core.yml .github/workflows/proofs-semantics.yml .github/workflows/proofs-data.yml"
  },
@@ -58,6 +58,23 @@
    "features": 7
   },
   {
+   "job": "frama-c-compare-order",
+   "files": [
+    "vmacros/vdrivers/compare_order_verify.h"
+   ],
+   "cpp": [
+    "-I",
+    "core/primitives",
+    "-I",
+    "core",
+    "-I",
+    ".",
+    "-DCANON_NO_REQUIRE",
+    "-DNDEBUG"
+   ],
+   "features": 7
+  },
+  {
    "job": "frama-c-ptr",
    "files": [
     "core/primitives/ptr.h"
@@ -72,7 +89,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 28
+   "features": 30
   },
   {
    "job": "frama-c-slice",
@@ -89,7 +106,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 27
+   "features": 28
   },
   {
    "job": "frama-c-memory",
@@ -106,7 +123,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 46
+   "features": 48
   },
   {
    "job": "frama-c-arena",
@@ -123,7 +140,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 48
+   "features": 49
   },
   {
    "job": "frama-c-pool",
@@ -140,7 +157,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 48
+   "features": 49
   },
   {
    "job": "frama-c-region",
@@ -174,7 +191,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 48
+   "features": 49
   },
   {
    "job": "frama-c-lifetime",
@@ -267,7 +284,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 29
+   "features": 31
   },
   {
    "job": "frama-c-diag",
@@ -349,7 +366,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 55
+   "features": 56
   },
   {
    "job": "frama-c-priority-queue",
@@ -370,7 +387,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 54
+   "features": 55
   },
   {
    "job": "frama-c-range",
@@ -454,7 +471,7 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 52
+   "features": 53
   },
   {
    "job": "frama-c-stack",
@@ -498,7 +515,29 @@
     "-DCANON_NO_REQUIRE",
     "-DNDEBUG"
    ],
-   "features": 39
+   "features": 37
+  },
+  {
+   "job": "frama-c-hashmap",
+   "files": [
+    "vmacros/vdrivers/hashmap_verify.h"
+   ],
+   "cpp": [
+    "-CC",
+    "-I",
+    "core/primitives",
+    "-I",
+    "core",
+    "-I",
+    "semantics",
+    "-I",
+    "data",
+    "-I",
+    ".",
+    "-DCANON_NO_REQUIRE",
+    "-DNDEBUG"
+   ],
+   "features": 43
   }
  ],
  "verified_closure": [
@@ -511,6 +550,7 @@
   "core/primitives/compare.h",
   "core/primitives/contract.h",
   "core/primitives/lifetime.h",
+  "core/primitives/memops.h",
   "core/primitives/ptr.h",
   "core/primitives/sizes.h",
   "core/primitives/types.h",
@@ -521,6 +561,9 @@
   "data/deque/deque_defn.h",
   "data/deque/deque_impl.h",
   "data/deque/deque_mangle.h",
+  "data/hashmap/hashmap.h",
+  "data/hashmap/hashmap_impl.h",
+  "data/hashmap/hashmap_mangle.h",
   "data/priority_queue.h",
   "data/range.h",
   "data/stack.h",
@@ -544,7 +587,9 @@
   "semantics/result/result_mangle.h",
   "vmacros/vdrivers/array_verify.h",
   "vmacros/vdrivers/bitset_verify.h",
+  "vmacros/vdrivers/compare_order_verify.h",
   "vmacros/vdrivers/deque_verify.h",
+  "vmacros/vdrivers/hashmap_verify.h",
   "vmacros/vdrivers/option_verify.h",
   "vmacros/vdrivers/range_verify.h",
   "vmacros/vdrivers/result_verify.h",
@@ -556,6 +601,8 @@
  "A": {
   "acsl-builtin:\\at": [
    "frama-c-bitset",
+   "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-region",
    "frama-c-stringbuf",
    "frama-c-vec-fmt",
@@ -582,6 +629,7 @@
    "frama-c-array",
    "frama-c-bitset",
    "frama-c-borrow",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -594,7 +642,8 @@
    "frama-c-vec-range"
   ],
   "acsl-builtin:\\exists": [
-   "frama-c-diag"
+   "frama-c-diag",
+   "frama-c-hashmap"
   ],
   "acsl-builtin:\\false": [
    "frama-c-arena",
@@ -605,6 +654,7 @@
    "frama-c-checked",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -627,6 +677,7 @@
    "frama-c-bitset",
    "frama-c-borrow",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -676,6 +727,7 @@
    "frama-c-array",
    "frama-c-bitset",
    "frama-c-borrow",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -688,17 +740,12 @@
    "frama-c-vec-range"
   ],
   "acsl-builtin:\\let": [
-   "frama-c-arena",
-   "frama-c-arena-32",
    "frama-c-bits",
    "frama-c-bitset",
-   "frama-c-pool",
-   "frama-c-region",
-   "frama-c-stack",
-   "frama-c-stringbuf",
-   "frama-c-vec",
-   "frama-c-vec-fmt",
-   "frama-c-vec-range"
+   "frama-c-hashmap"
+  ],
+  "acsl-builtin:\\max": [
+   "frama-c-hashmap"
   ],
   "acsl-builtin:\\min": [
    "frama-c-bitset",
@@ -717,9 +764,11 @@
    "frama-c-bitset",
    "frama-c-borrow",
    "frama-c-compare",
+   "frama-c-compare-order",
    "frama-c-deque",
    "frama-c-diag",
    "frama-c-error",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -744,6 +793,7 @@
    "frama-c-deque",
    "frama-c-diag",
    "frama-c-error",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -757,6 +807,22 @@
    "frama-c-vec-fmt",
    "frama-c-vec-range"
   ],
+  "acsl-builtin:\\object_pointer": [
+   "frama-c-arena",
+   "frama-c-arena-32",
+   "frama-c-bitset",
+   "frama-c-borrow",
+   "frama-c-memory",
+   "frama-c-pool",
+   "frama-c-priority-queue",
+   "frama-c-ptr",
+   "frama-c-region",
+   "frama-c-stack",
+   "frama-c-stringbuf",
+   "frama-c-vec",
+   "frama-c-vec-fmt",
+   "frama-c-vec-range"
+  ],
   "acsl-builtin:\\old": [
    "frama-c-arena",
    "frama-c-arena-32",
@@ -764,6 +830,7 @@
    "frama-c-bitset",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-option",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -785,9 +852,11 @@
    "frama-c-borrow",
    "frama-c-checked",
    "frama-c-compare",
+   "frama-c-compare-order",
    "frama-c-deque",
    "frama-c-diag",
    "frama-c-error",
+   "frama-c-hashmap",
    "frama-c-lifetime",
    "frama-c-memory",
    "frama-c-option",
@@ -810,6 +879,7 @@
    "frama-c-bitset",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -828,6 +898,7 @@
    "frama-c-borrow",
    "frama-c-checked",
    "frama-c-deque",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -852,6 +923,7 @@
    "frama-c-checked",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -871,6 +943,7 @@
    "frama-c-array",
    "frama-c-bitset",
    "frama-c-deque",
+   "frama-c-hashmap",
    "frama-c-option",
    "frama-c-priority-queue",
    "frama-c-range",
@@ -888,8 +961,10 @@
    "frama-c-bitset",
    "frama-c-borrow",
    "frama-c-compare",
+   "frama-c-compare-order",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -926,9 +1001,11 @@
    "frama-c-borrow",
    "frama-c-checked",
    "frama-c-compare",
+   "frama-c-compare-order",
    "frama-c-deque",
    "frama-c-diag",
    "frama-c-error",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -954,6 +1031,7 @@
    "frama-c-checked",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -982,6 +1060,7 @@
    "frama-c-checked",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -1010,6 +1089,7 @@
    "frama-c-checked",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -1035,6 +1115,7 @@
    "frama-c-checked",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -1059,9 +1140,11 @@
    "frama-c-borrow",
    "frama-c-checked",
    "frama-c-compare",
+   "frama-c-compare-order",
    "frama-c-deque",
    "frama-c-diag",
    "frama-c-error",
+   "frama-c-hashmap",
    "frama-c-lifetime",
    "frama-c-memory",
    "frama-c-option",
@@ -1086,6 +1169,7 @@
    "frama-c-borrow",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -1132,6 +1216,7 @@
    "frama-c-borrow",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -1153,6 +1238,7 @@
    "frama-c-array",
    "frama-c-bitset",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -1169,6 +1255,7 @@
    "frama-c-array",
    "frama-c-bitset",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -1187,6 +1274,7 @@
    "frama-c-borrow",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -1208,8 +1296,10 @@
    "frama-c-borrow",
    "frama-c-checked",
    "frama-c-compare",
+   "frama-c-compare-order",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -1233,6 +1323,7 @@
    "frama-c-borrow",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -1290,6 +1381,7 @@
    "frama-c-arena-32",
    "frama-c-bits",
    "frama-c-bitset",
+   "frama-c-hashmap",
    "frama-c-lifetime",
    "frama-c-memory",
    "frama-c-pool",
@@ -1318,18 +1410,30 @@
   ],
   "c:floating point": [
    "frama-c-compare",
+   "frama-c-compare-order",
+   "frama-c-hashmap",
    "frama-c-priority-queue"
   ],
   "c:indirect call": [
+   "frama-c-arena",
+   "frama-c-arena-32",
    "frama-c-array",
    "frama-c-bitset",
+   "frama-c-borrow",
    "frama-c-deque",
+   "frama-c-diag",
+   "frama-c-hashmap",
+   "frama-c-memory",
    "frama-c-option",
+   "frama-c-pool",
    "frama-c-priority-queue",
+   "frama-c-ptr",
    "frama-c-range",
    "frama-c-region",
    "frama-c-result",
+   "frama-c-slice",
    "frama-c-stack",
+   "frama-c-stringbuf",
    "frama-c-vec",
    "frama-c-vec-fmt",
    "frama-c-vec-range"
@@ -1355,6 +1459,7 @@
    "frama-c-array",
    "frama-c-bitset",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -1380,6 +1485,7 @@
    "frama-c-borrow",
    "frama-c-checked",
    "frama-c-deque",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -1396,6 +1502,7 @@
    "frama-c-arena",
    "frama-c-arena-32",
    "frama-c-bitset",
+   "frama-c-hashmap",
    "frama-c-lifetime",
    "frama-c-memory",
    "frama-c-pool",
@@ -1410,6 +1517,7 @@
   ],
   "c:union": [
    "frama-c-deque",
+   "frama-c-hashmap",
    "frama-c-priority-queue",
    "frama-c-result",
    "frama-c-stack",
@@ -1425,6 +1533,7 @@
    "frama-c-borrow",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -1452,6 +1561,7 @@
    "frama-c-borrow",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -1475,6 +1585,7 @@
    "frama-c-borrow",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -1498,6 +1609,7 @@
    "frama-c-borrow",
    "frama-c-deque",
    "frama-c-diag",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-option",
    "frama-c-pool",
@@ -1519,6 +1631,7 @@
    "frama-c-array",
    "frama-c-bitset",
    "frama-c-borrow",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -1533,7 +1646,6 @@
   "libc:memcpy": [
    "frama-c-arena",
    "frama-c-arena-32",
-   "frama-c-array",
    "frama-c-bitset",
    "frama-c-diag",
    "frama-c-memory",
@@ -1550,7 +1662,6 @@
    "frama-c-arena",
    "frama-c-arena-32",
    "frama-c-bitset",
-   "frama-c-diag",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -1564,9 +1675,7 @@
   "libc:memset": [
    "frama-c-arena",
    "frama-c-arena-32",
-   "frama-c-array",
    "frama-c-bitset",
-   "frama-c-diag",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",
@@ -1586,6 +1695,7 @@
    "frama-c-array",
    "frama-c-bitset",
    "frama-c-borrow",
+   "frama-c-hashmap",
    "frama-c-memory",
    "frama-c-pool",
    "frama-c-priority-queue",

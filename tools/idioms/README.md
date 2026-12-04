@@ -28,8 +28,8 @@ instances of known ones.
 
 builds `catalogue.json` from **every Frama-C job in the CI workflow**, each with
 its own translation unit and preprocessor flags, so the catalogue covers exactly
-what CI verifies (22 jobs, 21 units at the first build; 26 jobs at f4c713b,
-below). Each entry lists the jobs it comes from.
+what CI verifies (22 jobs, 21 units at the first build; 26 jobs at f4c713b
+and 28 at c64ffe3, below). Each entry lists the jobs it comes from.
 At 2d36ca1 (CI #1375): 42 ACSL features, 22 C features and 8 family features,
 over the 41 repository files the verified units include. The first build, at
 6290f4a (CI #1337), had 37 ACSL features; VERIFY-039 G11's repair of option's
@@ -57,6 +57,22 @@ unit has a job: at 955d49c (VERIFY-049, the commit only), at 2acb55c
 22 C and 9 family features. `frama-c-hashmap` is not in it yet: VERIFY-055
 measured hashmap against it. (Added 2026-11-03; read from
 `catalogue.json` as each of those commits holds it.)
+
+It was not rebuilt again until VERIFY-183 (2026-12-04, to-do item '33).
+Meanwhile `frama-c-hashmap` got its job (VERIFY-055, 173b7a2) and
+`frama-c-compare-order` its (VERIFY-084, ba0ebd2); ptr.h's contracts wrote
+`\object_pointer` (VERIFY-058), which fourteen units read; and slice.h and
+stringbuf.h came to include `core/primitives/memops.h` (VERIFY-178). None
+of it reached the catalogue, whose only edit, VERIFY-140's, renamed
+`limits.h` in its file list by hand. So the self-test failed 22 of its
+checks: the in-vocabulary program, the out-of-vocabulary one at its three
+checks, and 17 of the verified units, measured as *P*, each counted
+something as new, memops.h, `\object_pointer` or hashmap's files; and the
+catalogue did not rebuild as committed. At c64ffe3 it covers 28 jobs and
+56 files, with 44 ACSL, 22 C and 9 family features: the two kinds added
+are `\object_pointer` and `\max`, hashmap's, and the six files memops.h,
+hashmap's `hashmap.h`, `hashmap_impl.h` and `hashmap_mangle.h`, and the
+two new units' drivers. Every check of the self-test passes.
 
     python3 tools/idioms/extract.py crosscheck
 
