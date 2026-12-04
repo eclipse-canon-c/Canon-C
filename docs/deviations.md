@@ -54769,3 +54769,190 @@ What it shows:
 - **A runner can fail without a cause in the code.** The lost job's input
   was #21's, and its re-run took its usual 27 minutes to the same result;
   the records count it, as before, at its second attempt.
+
+---
+
+## VERIFY-179: Pre-registration — 32-bit Windows With MSVC: a Win32 Leg, bits.h's Intrinsics at x64 Only, and lifetime.h's Increment at x86
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-179 |
+| **Date**       | 2026-12-04 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 4ee6257 (VERIFY-178's change; its close, a record, is pushed with this): `1` #153, `2` #189, `3` #155, `4` and `5` #151, `6` #153, `7` #47, `8` #219, `9` #51, `11` #22, `13` #29, `14` #39, `15` #17, `16` #14 and `17` #26 there, all green, `11`'s at its second attempt; `12` last at #10 (0227064), green, nothing it reads changed since. Nothing they read has changed since but what this change changes. |
+| **Scope**      | `.github/workflows/ci.yml`: a job, `win32`, Release and Debug: the runner's Visual Studio with `-A Win32`, CMake's compiler checked to be MSVC at X86 with 4-byte pointers, a probe of the data model, the tests, and a notice per leg. `core/primitives/bits.h`: MSVC's intrinsics at x64 only (`_M_X64`), the portable code at x86 and ARM64. `core/primitives/lifetime.h`: under MSVC at x86, the lifetime ids' 64-bit increment a loop of `_InterlockedCompareExchange64`, named with the x64 one by `CANON_LIFETIME_INC64_`, its MISRA-DEV-018 suppression with it; no line Frama-C reads moved. MISRA-DEV-018's scope. Documents: the README's note on the MSVC build, `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, `docs/thread-safety.md`, `docs/implementation-defined.md`, the CI map's row for `1`, and `ci.yml`'s header. |
+| **Category**   | To-do item '30, placed by the author after '53. Decided with the author (2026-12-04): the ids at x86 by "Compare-and-swap loop"; MSVC x64's `__popcnt64` on a CPU without `popcnt`, found here, "A separate item, later": '54, for the author to place. |
+
+### What was decided
+
+- **The author's: a compare-and-swap loop at x86.** 32-bit MSVC has no
+  `_InterlockedIncrement64`, which `lifetime.h`'s ids take under
+  `CANON_LIFETIME_DEBUG` and `lifetime_test` turns on; its build would stop
+  there. At x86 the increment is `_InterlockedCompareExchange64`, which x86
+  has, in a loop, as Windows' own `InterlockedIncrement64` is there, and
+  the ids stay race-free, `CANON_LIFETIME_ATOMIC_IDS` 1, as at x64. Not
+  taken: the plain increment of level 4, not race-free.
+- **The author's: x64's popcount, later.** Microsoft says `__popcnt64`'s
+  results are "unpredictable" on a processor without the `popcnt`
+  instruction, which x64 does not guarantee; GCC's builtin calls libgcc's
+  helper there instead. It is item '54, for the author to place; this
+  change leaves x64's code as it is.
+- **Within those, mine:**
+  - What fails at Win32 is read from Microsoft's documentation, MSVC not
+    being here: `_BitScanForward64` and `_BitScanReverse64` are x64's and
+    ARM64's; `__popcnt64` is "Advanced Bit Manipulation in 64-bit mode",
+    and not among ARM64's intrinsics; `_InterlockedIncrement64` is ARM's,
+    x64's and ARM64's, and x86's list has `_InterlockedCompareExchange64`.
+    `bits.h`'s MSVC branch calls the first three, in `bits_popcount`,
+    `bits_clz` and `bits_ctz`, and `lifetime.h`'s level 3 the fourth.
+  - `bits.h` takes MSVC's intrinsics where all of them exist, at x64
+    (`_M_X64`, which ARM64EC defines too); at x86 and ARM64 its portable
+    code, the code Frama-C proves, byte swaps included, which `_byteswap_*`
+    did at both. Windows on Arm64 is not built here ('17 plans it); it
+    takes the portable code too, `__popcnt64` not being one of its
+    intrinsics.
+  - `lifetime.h` names the increment `CANON_LIFETIME_INC64_`: at x64, ARM
+    and ARM64, `_InterlockedIncrement64`, the line's tokens after
+    preprocessing as they were; at x86, `canon_lifetime_inc64_cas_`, which
+    reads the counter and swaps in its successor until no other thread got
+    there first, and returns the new value, as the intrinsic does. Its
+    `_InterlockedCompareExchange64` is an intrinsic of the deviation's kind,
+    a third site of MISRA-DEV-018, with its own suppression, and the
+    deviation says so.
+  - **No line Frama-C reads moves.** The helper's eleven lines and the
+    ladder's one more are paid for by the contract's comment below them,
+    whose narrow column, on `assigns` and on the result, now runs the
+    file's width, the same words. Measured below.
+  - The job: as `cygwin` and `freebsd`, a notice per leg with the
+    compiler, its data model and what CTest passed. It fails unless CMake
+    found MSVC at X86 with 4-byte pointers, so that a leg that built for
+    x64 cannot pass for Win32. The probe is built by the same generator at
+    the same platform and prints `int`, `long`, `long long`, `void *`,
+    `wchar_t` and `long double`'s sizes; where a `uint64_t` and a `double`
+    sit in a struct after a `char`; `char`'s sign; and whether `_M_IX86`
+    is defined. CTest 4, the runner's, prints "100% tests passed out of
+    61" when none fails, so the summary is read in that form as in the
+    older one; and the probe's line, which MSVC's C library writes with
+    CRLF in text mode, is read without its CR.
+  - MSVC at `/W4 /WX` refuses a 64-bit value converted to a 32-bit
+    `size_t` (C4244), which an x64 build never meets. GCC at `-m32` with
+    `-Wconversion` stands in for it here, and finds no conversion at all,
+    at `-m64` or `-m32`, Debug or Release: the narrowing a 32-bit `size_t`
+    brings is not in the code the tests build.
+
+### What changes
+
+- **`.github/workflows/ci.yml`**: the job `win32` (1f), after `freebsd`,
+  needing `build`: Release and Debug on `windows-latest`, CMake's Visual
+  Studio generator with `-A Win32`, sanitizers off; the compiler checked;
+  the probe; the build; the tests and the notice. The header names it.
+- **`core/primitives/bits.h`**: `#if defined(_MSC_VER) && defined(_M_X64)`
+  where `#if defined(_MSC_VER)` was, at line 108, and the portability note
+  on line 64.
+- **`core/primitives/lifetime.h`**: the ladder's level 3 in the note above
+  the selection, a line more; in the selection's level 3, `CANON_LIFETIME_INC64_`
+  and, at x86, `canon_lifetime_inc64_cas_`, eleven lines; at the id
+  function's level 3, `CANON_LIFETIME_INC64_(&counter_)` for
+  `_InterlockedIncrement64(&counter_)`, the same line; the contract's
+  comment reflowed, twelve lines fewer, the same words.
+- **MISRA-DEV-018**: the MSVC site's form at x86, a third site.
+- **Documents**: the README's note on what an MSVC build takes;
+  `docs/architectures.md`'s "Tested on", a row; `docs/status.md`'s x86
+  row; `docs/verification.md`'s jobs and what an MSVC build takes;
+  `docs/thread-safety.md`'s ladder; `docs/implementation-defined.md`, where
+  the tests run and the counter's increment; the CI map's row for `1`.
+
+### Measured here
+
+- **Frama-C's input.** Every header under `core`, `semantics`, `data`,
+  `algo`, `util`, `integrations` and `vmacros`, and every Eva program, 169
+  files, preprocessed with `-D__FRAMAC__` as committed and as changed,
+  under VERIFY-177's four configurations: code and ACSL, line by line with
+  each line's file and number, other comments aside, the same in 676 of
+  676, 64 of them the same files in both trees, not preprocessed alone.
+  `lifetime.h`'s contract stays at line 322, and every line after it where
+  it was.
+- **The compilers' input.** Those 169 files and the 72 of `test/`,
+  preprocessed with GCC under VERIFY-177's twelve configurations, but its
+  MSVC one, which defined `_MSC_VER` and no architecture, split in two, at
+  x64 (`_M_X64`) and at x86 (`_M_IX86`), each with and without
+  `CANON_LIFETIME_DEBUG`, an empty `<intrin.h>` given: fifteen. Of the
+  3615, 3510 the same, line for line (240 of them not preprocessed alone,
+  old and new alike), MSVC's at x64 among them; 105 differ, all at x86, 15
+  without `CANON_LIFETIME_DEBUG` and 90 with it, and in each only in
+  `bits.h`, its portable code where the intrinsics were, and in
+  `lifetime.h`, the helper and its call.
+- **MISRA**, the `misra` job's command (Cppcheck 2.13.0): "real 63;
+  canary 3; total 66", and with the pins "as pinned: 63 real finding(s) in
+  33 file and rule pair(s)"; the 66 findings #155's, rule, file, line and
+  column. The configurations Cppcheck checks moved, as a new macro moves
+  them, in eight files, `bits.h`, `lifetime.h`, the deque's three, the
+  queue's and the hashmap's `hashmap.h` and `hashmap_defn.h`: nine in and
+  eight out, `lifetime.h`'s new one with `_M_IX86`, among them; no finding
+  came or went.
+- **The tests' Cppcheck**, as `3`'s `static-analysis` job runs it on Linux:
+  exit 0 and no warning, as at the base. The configurations it checks
+  moved in 30 files, 31 in and 29 out, 731 where there were 729; those
+  with `_MSC_VER` and `_M_IX86` among the new ones.
+- **clang-tidy and its CERT checks**, as that job runs them: the output
+  the same as the base's, byte for byte, CERT's "0 finding(s) in the
+  library's code" among it.
+- **The tests**, built with CMake at `-Werror`, without the sanitizers:
+  61 of 61 with GCC 13.3, Debug and Release; with Clang 18.1, Release;
+  and with GCC at `-m32`, as `build-32bit` builds them, Release and
+  Debug.
+- **`-Wconversion`**, GCC's stand-in for MSVC's C4244: every test and the
+  headers they include built with GCC 13.3 and `-Wconversion
+  -Wno-sign-conversion`, at `-m64` Release and at `-m32` Release and
+  Debug, on the base, whose input to GCC is the change's: no warning at
+  any; at `-m32` Debug, 61 of 61 tests pass.
+- **The job's steps**, run here with stand-ins where Windows is needed:
+  its check of CMake's compiler passes on an MSVC at X86 with 4-byte
+  pointers and fails, "MSVC does not target X86", on one at x64; its probe
+  compiled with GCC prints, at `-m32`, "int 4, long 4, long long 8, void *
+  4, wchar_t 4, long double 12; uint64_t at 4 in a struct, double at 4;
+  char signed; not _M_IX86", i386's System V ABI, and at `-m64` "... uint64_t
+  at 8 in a struct, double at 8 ..."; its notice reads CTest's summary in
+  both forms, with CRLF line ends: "61 of 61", "58 of 61", "60 of 61"; and
+  the probe's and the compiler's lines with CRLF, as MSVC's C library
+  writes them in text mode, without their CR.
+- **Not measured here**: MSVC, at x86 and x64; Cppcheck 2.19; CompCert;
+  the toolchains of `2`; QEMU's runs; and Frama-C, whose input is the same.
+  Nor the steps whose compilers read what they read before, line for line
+  (`size`, `metrics`, the embedded, AVR and finite-math checks, the
+  analyzers, `freestanding`, the README's examples): as #155, #189 and
+  #26 printed them.
+- **The rest.** `which_workflows.py`: `1` to `9` and `11` to `17`; `10`
+  skips. `12 · Coq: bits.h` runs, `bits.h` being one of its paths, its
+  last run #10. `13`'s and `16`'s units `frama-c-bitset`, `frama-c-hashmap`,
+  `frama-c-region`, `frama-c-bits` and `frama-c-lifetime`; `9`'s probes
+  `g4`, `g11`, `pointer`, `char`, `aorai` and `smoke`; `14`'s programs
+  including a changed file 5 of the 27, `hashmap` reading macro bodies.
+  `8`'s eighteen checks pass, `record_coverage.py --strict --complete`
+  among them, and "workflow lists: 17 workflows, 572 files their jobs
+  read against their paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| W1 | **Sixteen run**, `1` to `9` and `11` to `17`; `10` skips. `13`'s and `16`'s first jobs "5 unit(s)", `frama-c-bitset`, `frama-c-hashmap`, `frama-c-region`, `frama-c-bits` and `frama-c-lifetime`; in `9`, `changes` and the probes `g4`, `g11`, `pointer`, `char`, `aorai` and `smoke`, the others skipped. | another set, a unit, a probe | H |
+| W2 | **`1`'s `win32`**: both legs green, and their notices "win32 Release: MSVC …, X86; int 4, long 4, long long 8, void * 4, wchar_t 2, long double 8; uint64_t at 8 in a struct, double at 8; char signed; _M_IX86; 61 of 61 tests passed" and the same for Debug, MSVC's version aside (19.52.37029.0 at #153's MSVC legs). | a failure; another model, another count | M: MSVC is not run here. What stops a Win32 build as it stands, read from Microsoft's documentation, is changed; GCC at `-m32` with `-Wconversion` finds no narrowing for MSVC's C4244 to refuse; the rest of the code is what the x64 legs build at `/W4 /WX`, and what the i386 legs run |
+| W3 | **`1`'s other jobs and `2`'s**: green, every notice as #153 and #189 printed it, word for word, the times aside. | a failure, another notice | H: GCC's and Clang's input is the same, line for line; MSVC's at x64 the same, token for token |
+| W4 | **`3`**: every job green and every notice as #155 printed it, word for word, the times aside: `misra`'s "real 63; canary 3; total 66" and "as pinned: 63 real finding(s) in 33 file and rule pair(s)", its findings #155's, rule, file, line and column; `static-analysis` at its three legs; the coverage job, the analyzers, `msvc /analyze` and the CompCert jobs. | a failure, another notice or finding | H for the Linux steps, run here; M–H for macOS's and Windows' Cppcheck 2.19, `msvc /analyze` and CompCert, not run here, which read what they read, but for the new configurations a Cppcheck may take |
+| W5 | **Frama-C's workflows**: `4` to `7`, `11`, `12`, `14`, `15` and `16`, and `9`'s six probes, every job green and every notice as each one's last run printed it (`4` and `5` #151, `6` #153, `7` #47, `11` #22, `12` #10, `14` #39, `15` #17, `16` #14, `9` #51), word for word, the times and `16`'s slowest failure aside; `13`'s five units each "Against its pins: 0 difference(s)". `13`'s single-prover runs and its total are not predicted. | a failure, another notice | H: their input is the same, line for line |
+| W6 | **`8`**: its two jobs green, no notice. | a failure, a notice | H: run here |
+| W7 | **`17`**: its job green, its notice as #26's. | a failure, another notice | H: its input is the same |
+
+**Not predicted**: the times; MSVC's version; `13`'s single-prover runs,
+their slow goals and timeouts, and its total.
+
+### What follows
+
+W1 to W7 scored, and the record closes: item '30 is done if they hold,
+the tests running on Windows' own 32-bit ABI as on Linux's and FreeBSD's.
+Its data model, 4-byte pointers with a `uint64_t` and a `double` aligned
+to 8 and an 8-byte `long double`, is one the proofs already have, at
+`arm_linux_gnueabihf`, but for `char`'s sign and `wchar_t`'s size. '54,
+MSVC x64's `__popcnt64` on a processor without `popcnt`, is the author's
+to place.
