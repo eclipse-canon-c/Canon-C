@@ -55472,3 +55472,99 @@ What it shows:
   under MSVC's macros, which the Coq job's MSVC model may read, were the
   same line for line: the change reached 64-bit MSVC's input alone, and
   every proof job's notice is its last run's.
+
+---
+
+## VERIFY-183: Pre-registration — The Idioms Catalogue Rebuilt: Two Units, Two ACSL Built-ins and Six Files It Had Missed
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-183 |
+| **Date**       | 2026-12-04 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | c64ffe3 (VERIFY-182's change; VERIFY-181's and VERIFY-182's closes, records, are pushed with this): `8` #222 there, green. Nothing it reads has changed since but the records. |
+| **Scope**      | `tools/idioms/catalogue.json`, rebuilt by `tools/idioms/extract.py catalogue` from the proof jobs as they stand at c64ffe3; `tools/idioms/README.md`, the catalogue's history. |
+| **Category**   | To-do item '33, found while measuring VERIFY-140. |
+
+### What was found
+
+The catalogue is the list of specification shapes the verified units use,
+against which the paper's n(*P*) counts what a program *P* uses that they
+never have (tool's README, §4.3). Its README says it "is rebuilt with each
+unit's pre-registration". It was last rebuilt at f4c713b, VERIFY-055's
+pre-registration, before `frama-c-hashmap` had a job; its one edit since,
+VERIFY-140's, renamed `limits.h` in its file list by hand. Since then:
+
+- `frama-c-hashmap` (VERIFY-055, 173b7a2) and `frama-c-compare-order`
+  (VERIFY-084, ba0ebd2) became proof jobs;
+- ptr.h's contracts wrote `\object_pointer` (VERIFY-058), which fourteen
+  units now read, and hashmap's wrote `\max`;
+- `core/slice.h` and `data/stringbuf.h` came to include
+  `core/primitives/memops.h` (VERIFY-178).
+
+None of it is in the catalogue. Its self-test, which no workflow runs,
+fails 22 of its 35 checks as committed: the in-vocabulary program, the
+out-of-vocabulary one at its three checks, and 17 of the 27 units it
+measures as *P*, each count something as new; and the catalogue does not
+rebuild as committed.
+
+### What was decided
+
+- **Mine: the tool rebuilds it, as it is.** `extract.py catalogue`, with
+  `--commit c64ffe3`, the commit whose code it reads, which this push does
+  not change. No feature is edited by hand; the tool is not changed.
+- **The README's history** says what was missed, when, and what the
+  rebuild adds, in the paragraph that lists the earlier builds.
+- **Not done: holding the catalogue in CI.** The self-test takes 22
+  seconds with the runner's clang 18, but in a workflow it would make
+  every new proof unit, ACSL built-in or included file rebuild the
+  catalogue in the same push, and the workflow's paths would have to name
+  every file the proofs read, under VERIFY-168's check. That is the
+  author's to choose: item '64, for the author to place.
+
+### What changes
+
+- **`tools/idioms/catalogue.json`**: rebuilt at c64ffe3: 28 jobs, 56
+  files, 44 ACSL, 22 C and 9 family features, where it had 26 jobs, 50
+  files and 42 ACSL features.
+- **`tools/idioms/README.md`**: the jobs at each build, and a paragraph on
+  this one.
+
+### Measured here
+
+- **The rebuild**, from a copy of the tree at c64ffe3, with Ubuntu's clang
+  18.1.3, the version the catalogue names: "catalogue: 44 A, 22 B, 9 C
+  features over 28 units", in 6 seconds. Against the committed one: the
+  jobs `frama-c-compare-order` and `frama-c-hashmap` added; in A,
+  `\object_pointer`, listed for fourteen units, and `\max`, for
+  `frama-c-hashmap`; B and C the same kinds; in the files the verified
+  units include, `core/primitives/memops.h`, `data/hashmap/hashmap.h`,
+  `hashmap_impl.h` and `hashmap_mangle.h`,
+  `vmacros/vdrivers/compare_order_verify.h` and `hashmap_verify.h`; nothing
+  removed.
+- **The self-test**, `tools/idioms/tests/test_extract.py`: as committed,
+  "22 FAILURE(S)", 13 of 35 checks ok; with the rebuilt catalogue, "ALL
+  TESTS PASSED", 35 of 35, in 22 seconds, the cross-check with Appendix B's
+  map among them.
+- **What reads it.** `which_workflows.py`: `8` runs, for the records; every
+  other workflow skips, none reading `tools/idioms/`. `8`'s eighteen checks pass on the record
+  and the change, `record_coverage.py --strict --complete` among them.
+- **Not measured here**: n(*P*) for any program outside the repository;
+  the paper's §4.3 test, which this catalogue would be frozen for, is not
+  run.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| I1 | **`8` alone runs**, its two jobs green, no notice; every other workflow skips. | another workflow runs, a failure, a notice | H: `which_workflows.py`; `8`'s checks run here on the records as committed |
+
+### What follows
+
+- **If it holds**, '33 is done: the catalogue is the proof jobs' as they
+  stand, and its self-test passes.
+- **'64, for the author**: whether CI holds the catalogue to the proof
+  jobs, by running the self-test in `8`, so that it cannot fall behind
+  again unseen.
+- **Next, from the sheet**: '35, a probe that prints hashmap's four frame
+  goals, which VERIFY-175 placed by WP's source but no one has read.
