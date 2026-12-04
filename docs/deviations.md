@@ -54784,6 +54784,7 @@ What it shows:
 | **ID**         | VERIFY-179 |
 | **Date**       | 2026-12-04 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-04 — Scored: W1 and W3 to W7 MATCH; W2 MISS. CLOSED: six of seven ("Scored", below). The sixteen workflows ran; of their 374 jobs, 365 ran and 9 were skipped, `9`'s other probes, and 363 of the 365 were green. The other two are `win32`'s. Its Release leg failed, at 59 and then 58 of 61: `hashmap_init` refused, at random, a `hashmap_slot` array that 32-bit MSVC's stack, aligned to 4 only, put 4 past a multiple of 8. Its Debug leg did not end, and was cancelled twice. Every other notice is its baseline's; the data model in `win32`'s notices is the one predicted. The fix is VERIFY-180. The Status above is the record as committed. |
 | **Baseline**   | 4ee6257 (VERIFY-178's change; its close, a record, is pushed with this): `1` #153, `2` #189, `3` #155, `4` and `5` #151, `6` #153, `7` #47, `8` #219, `9` #51, `11` #22, `13` #29, `14` #39, `15` #17, `16` #14 and `17` #26 there, all green, `11`'s at its second attempt; `12` last at #10 (0227064), green, nothing it reads changed since. Nothing they read has changed since but what this change changes. |
 | **Scope**      | `.github/workflows/ci.yml`: a job, `win32`, Release and Debug: the runner's Visual Studio with `-A Win32`, CMake's compiler checked to be MSVC at X86 with 4-byte pointers, a probe of the data model, the tests, and a notice per leg. `core/primitives/bits.h`: MSVC's intrinsics at x64 only (`_M_X64`), the portable code at x86 and ARM64. `core/primitives/lifetime.h`: under MSVC at x86, the lifetime ids' 64-bit increment a loop of `_InterlockedCompareExchange64`, named with the x64 one by `CANON_LIFETIME_INC64_`, its MISRA-DEV-018 suppression with it; no line Frama-C reads moved. MISRA-DEV-018's scope. Documents: the README's note on the MSVC build, `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, `docs/thread-safety.md`, `docs/implementation-defined.md`, the CI map's row for `1`, and `ci.yml`'s header. |
 | **Category**   | To-do item '30, placed by the author after '53. Decided with the author (2026-12-04): the ids at x86 by "Compare-and-swap loop"; MSVC x64's `__popcnt64` on a CPU without `popcnt`, found here, "A separate item, later": '54, for the author to place. |
@@ -54961,3 +54962,61 @@ to 8 and an 8-byte `long double`, is one the proofs already have, at
 `arm_linux_gnueabihf`, but for `char`'s sign and `wchar_t`'s size. '54,
 MSVC x64's `__popcnt64` on a processor without `popcnt`, is the author's
 to place.
+
+### Scored (2026-12-04)
+
+The push of 3c14b4d, 9052b03 and 2fbce3d started sixteen workflows, `17`
+#27 the first to end, in 14 seconds, and `6` #154 the last of the green
+ones, in 85 minutes. Of their 374 jobs, 365 ran and 9 were skipped, `9`'s
+other probes; 363 were green. The other two are `1`'s `win32` legs. Release
+failed in a minute. Debug built, and its test step was still running after
+114 minutes, when the author cancelled it; re-run with the failed jobs,
+Release failed again, and Debug was cancelled after 13 minutes of the same.
+
+| # | scored |
+|---|--------|
+| W1 | **MATCH.** `1` to `9` and `11` to `17` ran, and no other; `13`'s and `16`'s first jobs "5 unit(s): ["frama-c-bitset", "frama-c-hashmap", "frama-c-region", "frama-c-bits", "frama-c-lifetime"]"; in `9`, `changes` and the probes `g4`, `g11`, `pointer`, `char`, `aorai` and `smoke`, 62 jobs, and the other nine skipped. |
+| W2 | **MISS.** Neither leg green. Release's notice is the one predicted up to its count: "win32 Release: MSVC 19.52.37029.0, X86; int 4, long 4, long long 8, void * 4, wchar_t 2, long double 8; uint64_t at 8 in a struct, double at 8; char signed; _M_IX86; 59 of 61 tests passed", and at the second attempt "58 of 61". Both legs compiled at `/W4 /WX`, as predicted, and in Release `lifetime_test`, with the ids' compare-and-swap loop, passed. What failed: `hashmap_test` and `hashmap_separate_test`, at both attempts, and `hashmap_multi_test` at the second, each because `hashmap_init` returned an error for a `hashmap_slot` array declared on the stack (the tests print no error code; the cause is below). `hashmap_test` then stopped on the contract check of the next call (exit 0xc0000409). The Debug leg gave no notice: its test step wrote CTest's output to a file it printed only at the end, so what it waited on is not seen. |
+| W3 | **MATCH.** `1`'s 37 other jobs green, every notice #153's; `2`'s 51 jobs green, every notice #189's, the times aside, among them the build cost's slowest header, 0.04 s for `hashmap_range.h` where #189's was `any_all.h`'s 0.03 s. |
+| W4 | **MATCH.** `3`'s 28 jobs green, every notice #155's: `misra`'s "real 63; canary 3; total 66" and "as pinned: 63 real finding(s) in 33 file and rule pair(s)", its log's findings #155's, rule, file, line and column; `static-analysis` at its three legs, the coverage job, the analyzers, `msvc /analyze` and the CompCert jobs. |
+| W5 | **MATCH.** Every job green, and every notice its baseline's: `4` 14 of 14 and `5` 5 of 5 as at #151, `6` 11 of 11 as at #153, `7` 7 of 7 as at #47, `11` 99 of 99 as at #22 (`frama-c-arena @ rv32_ilp32` as at its second attempt there), `12`'s one job green and silent, as at #10, `14` 14 of 14 as at #39, `15` 3 of 3 as at #17, `16`'s five units as at #14; in `9`, the six probes' 61 jobs as at #51. `13`'s five units each "Against its pins: 0 difference(s)". |
+| W6 | **MATCH.** `8`'s two jobs green, no notice. |
+| W7 | **MATCH.** `17`'s job green, its notice #26's. |
+
+Six of seven.
+
+**Closed.** 32-bit Windows with MSVC builds Canon-C at `/W4 /WX`, with the
+data model predicted, and in Release passes 58 or 59 of its 61 tests; the
+others fail on a fact the prediction did not read, the alignment of
+32-bit MSVC's stack. '30 is not done: the fix, the author's choice, is VERIFY-180.
+The close changes nothing but this record.
+
+What it shows:
+
+- **The data model was right; its consequence was not drawn.** The probe
+  printed "uint64_t at 8 in a struct", as predicted. Microsoft's
+  documentation, which this record read for the intrinsics, also says
+  that "Data types that are larger than 4 bytes are not automatically
+  aligned on the stack when you use the x86 compiler", whose stack is
+  aligned to 4 ("Conflicts with the x86 Compiler"). `hashmap_init`
+  refuses a buffer that is not at a multiple of its slot's alignment
+  (VERIFY-054), which a slot's 64-bit hash makes 8 there; a local
+  `hashmap_slot` array sits at 8 or at 4, wherever the stack happens to
+  be. `test_init_valid`'s array was at 8 and passed; `test_insert_new_key`'s,
+  the next to call `hashmap_init` on a valid buffer, declared the same
+  way, was at 4 and was refused.
+- **So it failed by chance, and differently each time.** Two tests at the
+  first attempt, three at the second, in a leg built from the same
+  commit: the tests that fail depend on where the stack starts, not on
+  the code.
+- **GCC at `-m32` could not have shown it.** i386's System V ABI aligns a
+  `uint64_t` in a struct at 4, so there the check asks 4 and any array
+  passes. The local stand-in was chosen for MSVC's conversions; for its
+  alignment there was none.
+- **A test that never ends costs more than one that fails.** The Debug
+  leg ran for 114 minutes, and then 13 more, with nothing in its log: the
+  step had no time limit and kept CTest's output in a file. Most likely it
+  waited on the `abort()` after the failed check, which MSVC's Debug C
+  library reports in a dialog box ("Abort, Retry, Ignore") that no one
+  answers on a runner; that is inferred, not seen. VERIFY-180 gives the
+  MSVC legs' tests a time limit and shows `win32`'s output as it runs.
