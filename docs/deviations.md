@@ -54500,6 +54500,7 @@ What it shows:
 | **ID**         | VERIFY-178 |
 | **Date**       | 2026-12-04 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-04 — Scored: G1 to G8 MATCH. CLOSED: eight of eight ("Scored", below). The fifteen workflows ran, all green; of their 481 jobs, 473 ran, all green, one of them at its second attempt, after GitHub's runner lost contact with the first, and 8 were skipped, `9`'s other probes. `freestanding` reads 74 of 86 headers freestanding with GCC and with Clang, at x86-64 and i386; MISRA reads 63, the new 21.2 at `memops.h`'s line 47. Every other notice is its baseline's. The Status above is the record as committed. |
 | **Baseline**   | 780dbff (VERIFY-177's change; its close, a record, is pushed with this): `1` #152, `2` #188, `3` #154, `4` and `5` #150, `6` #152, `7` #46, `8` #218, `9` #50, `11` #21, `13` #28, `14` #38, `15` #16, `16` #13 and `17` #25 there, all green. `13` and `16` ran 22 units there, the 27 but `bits`, `compare`, `compare-order`, `lifetime` and `error`, whose last runs were green; `9` its probes `g4`, `g11`, `g13`, `pointer`, `char`, `aorai` and `smoke`. Nothing they read has changed since but what this change changes. |
 | **Scope**      | `core/primitives/memops.h`: `strlen` declared under `CANON_FREESTANDING`, with the four; `core/slice.h` and `data/stringbuf.h` include it for `<string.h>`, a line each. Under the macro, no heap: `core/memory.h` without `<stdlib.h>`, `mem_alloc`, `mem_free`, `mem_alloc_array_checked`, `mem_alloc_type` and `mem_alloc_array`; the vec without `vec_<type>_alloc` and `vec_<type>_free`, `IMPL_VEC_ALLOC` and `IMPL_VEC_FREE` (`data/vec/vec_impl.h`) defining nothing and `DECLARE_VEC` (`data/vec/vec_decl.h`) declaring neither; `util/str/str.h` without `str_alloc_copy`, `str_alloc_concat`, `str_alloc_sub` and `str_free`, `util/str/str_join.h` without `str_alloc_join`, and `util/file.h` without `file_read_all`. `tools/freestanding/`: `strlen` among what the environment provides, the hashmap unit's own two functions out of part 2's count as they are out of part 3's, and the pins as measured, 74 of 86. What moves with them: `tools/misra/pins.txt` (a fifth 21.2) and MISRA-DEV-028. Documents: the README's **Freestanding** and **malloc / free**, `docs/misra-campaign.md`, `docs/verification.md`, `docs/architectures.md`, `docs/status.md`, the CI map, the job's note in `platforms.yml`, and the `misra` job's summary text. |
 | **Category**   | To-do item '53, the question VERIFY-177's "What follows" put to the author; placed by the author next, before '30. Decided with the author (2026-12-04): `strlen`, "From the environment"; the heap, "Leave the heap out". |
@@ -54720,3 +54721,51 @@ need it for what they are for: growing on the heap (`data/convenience/`),
 formatting and printing (`<stdio.h>`), parsing numbers with `errno`
 (`parse.h`) and reading a clock (`stopwatch.h`). Whatever moves the
 list, the job holds it, the pins and the README's table moving with it.
+
+### Scored (2026-12-04)
+
+The push of 3631279, 58ceb41 and 4ee6257 started fifteen workflows, `17`
+#26 the first, in 14 seconds, and `6` #153 the last of the first
+attempts, in 88 minutes. Of their 481 jobs, 473 ran and 8 were skipped,
+`9`'s other probes. 472 were green at their first attempt. The other,
+`11`'s `frama-c-arena @ rv32_ilp32`, ended after 48 minutes, where it
+takes 27, with GitHub's "The hosted runner lost communication with the
+server", no result and no log; re-run by the author on the same commit,
+it was green in 27 minutes, its notice #21's.
+
+| # | scored |
+|---|--------|
+| G1 | **MATCH.** `1` to `9`, `11` and `13` to `17` ran, and no other; `13`'s and `16`'s first jobs "27 unit(s)", every unit; in `9`, `changes` and the probes `g4`, `g11`, `g13`, `pointer`, `char`, `aorai` and `smoke`, 63 jobs, and the other eight skipped. |
+| G2 | **MATCH.** `freestanding` green, its notices "freestanding gcc" and "freestanding clang", each "86 headers: 74 freestanding, 12 refused, at x86-64 and i386; contract.h's stop: 16 of 16 runs as expected; 0 check(s) failed". |
+| G3 | **MATCH.** `1`'s 37 jobs green, every notice #152's; `2`'s 50 other jobs green, every notice #188's. |
+| G4 | **MATCH.** "real 63; canary 3; total 66" and "as pinned: 63 real finding(s) in 33 file and rule pair(s)"; the log's 66 findings #154's 65, rule, file, line and column, and `memops.h`'s 21.2 at line 47, column 8, as measured here. |
+| G5 | **MATCH.** `3`'s 27 other jobs green, every notice #154's: `static-analysis` at its three legs, the coverage job, the analyzers, `msvc /analyze` and the CompCert jobs. |
+| G6 | **MATCH**, one job at its second attempt. Every job green, and every notice its baseline's: `4` 14 of 14 and `5` 5 of 5 as at #150, `6` 11 of 11 as at #152, `7` 7 of 7 as at #46, `11` 99 of 99 as at #21, `14` 14 of 14 as at #38, `15` 3 of 3 as at #16; `16`'s 22 units as at #13, and `bits`, `compare`, `compare-order`, `lifetime` and `error` as at #11; in `9`, the seven probes' 62 jobs as at #50. `13`'s 27 units each "Against its pins: 0 difference(s)". `11`'s `frama-c-arena @ rv32_ilp32` is the job above: its first attempt gave no result to score, and its second "proved 3539 / 3570 (pin 3539 / 3570, ilp32); unproved 31; failed/invalid/stepout 0", as #21. |
+| G7 | **MATCH.** `8`'s two jobs green, no notice. |
+| G8 | **MATCH.** `17`'s job green, its notice #25's. |
+
+Eight of eight.
+
+**Closed.** A build without a C library can use 74 of Canon-C's 86
+public headers, where it could use 38: it takes `strlen` from its
+environment, with the four, and has no heap. `2 · Platforms`' job
+`freestanding` holds the 74, and what each of the 12 others needs of a C
+library. '53 is done, and with it '34. The close changes nothing but
+this record.
+
+What it shows:
+
+- **Two decisions let the rest in.** `strlen` from the environment
+  brought `slice.h` and the headers that include it; the heap left out
+  brought `memory.h` and the headers that include it, the arena, the
+  pool, the region, the vec and the hashmap among them, once the vec's
+  and `util/str/`'s allocating functions went with it.
+- **What a freestanding build lacks, it lacks undeclared.** A call of a
+  left-out function is a call of an undeclared one, which the job's three
+  broken copies showed the check refusing, each against its pins.
+- **No line moved, and nothing else did.** Frama-C's and the compilers'
+  input the same, line for line; every proof, test, analyzer and figure as
+  before; MISRA's one new finding the declaration the author chose.
+- **A runner can fail without a cause in the code.** The lost job's input
+  was #21's, and its re-run took its usual 27 minutes to the same result;
+  the records count it, as before, at its second attempt.
