@@ -919,6 +919,13 @@ static void test_misaligned_buffer_refused(void)
     EXPECT(result__Bool_Error_unwrap_err(r) == ERR_INVALID_ARG);
     r = hashmap_init(&m, bytes_from(raw, 8 * sizeof(hashmap_slot)), 8, NULL);
     EXPECT(result__Bool_Error_is_ok(r));
+#if defined(_MSC_VER) && defined(_M_IX86)
+    /* VERIFY-180: 32-bit MSVC keeps its stack at 4, so there a slot's 8
+       counts as 4: a buffer 4 bytes past an 8 is taken, as a slot array on
+       that stack may be placed. */
+    r = hashmap_init(&m, bytes_from(raw + 4, 8 * sizeof(hashmap_slot)), 8, NULL);
+    EXPECT(result__Bool_Error_is_ok(r));
+#endif
 }
 
 /* H2: the cap is capacity - capacity / 4 entries: 75% from capacity 4 on;

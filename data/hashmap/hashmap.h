@@ -57,7 +57,8 @@
  * // The buffer holds capacity slots and must be aligned for hashmap_slot:
  * // hashmap_init refuses a misaligned one with ERR_INVALID_ARG (VERIFY-054).
  * // An array of hashmap_slot is aligned; so is malloc's result. A u8 array
- * // is not, in general.
+ * // is not, in general. At 32-bit MSVC, which keeps its stack at 4 bytes
+ * // and may put a hashmap_slot array there, 8 counts as 4 (VERIFY-180).
  * // 100 elements at 75% load: bits_next_power_of_two(100 * 4 / 3 + 1) = 256
  * hashmap_slot buf[256];                                  // stack or static
  * // or: void* buf = malloc(hashmap_buffer_size(256));    // heap
@@ -197,7 +198,8 @@
  * Sizing:
  *   hashmap_buffer_size(capacity)  → usize
  *     Returns the byte count for a flat buffer that can hold `capacity` slots.
- *     The buffer must also be aligned for hashmap_slot (see the quick start).
+ *     The buffer must also be aligned for hashmap_slot (see the quick start;
+ *     at 32-bit MSVC, 8 counts as 4).
  *
  * Lifecycle:
  *   hashmap_init(&map, buf, capacity, ctx)  → result__Bool_Error

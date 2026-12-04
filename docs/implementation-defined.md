@@ -102,6 +102,15 @@ ranges do not overlap; and an object of type `T` sits at a multiple of
 `T`'s alignment. Naming a region needs less: distinct pointers give distinct
 integers, which C guarantees wherever `uintptr_t` exists (7.18.1.4).
 
+32-bit MSVC places some objects below their type's alignment: it aligns a
+64-bit member at 8 in a struct, but keeps its stack at 4 bytes and aligns
+no local beyond that unless the program asks, so a local whose type is
+aligned at 8 there may sit at a multiple of 4 only. Its own code reads
+such a local where it sits. `hashmap_init`, the one function that refuses
+an object the caller made for its alignment, counts a slot's 8 as 4 there
+(VERIFY-180, after VERIFY-179's `win32` legs, where a local array of slots
+was refused when it fell at 4).
+
 **GCC says**: "A cast from pointer to integer discards most-significant bits
 if the pointer representation is larger than the integer type,
 sign-extends if the pointer representation is smaller than the integer
@@ -117,13 +126,18 @@ define.
 **MSVC says**: if the integral type is the same size as the pointer,
 "the conversion simply causes the integral value to be treated as a
 pointer (an unsigned integer)", and a pointer converted to an integral type
-as wide "behaves like an unsigned value in the conversion".
+as wide "behaves like an unsigned value in the conversion". Of 32-bit x86:
+"Data types that are larger than 4 bytes are not automatically aligned on
+the stack when you use the x86 compiler", which keeps "a 4 byte aligned
+stack" ("Conflicts with the x86 Compiler").
 
 **Not supported**: segmented and capability-based targets (CHERI, for
 one), where a pointer is not an address.
 
 **Checked**: `impl_defined_test`'s `flat_addresses`, `address_to_pointer`,
-`alignment_divides` and `objects_disjoint`. **Not proved**: the contracts
+`alignment_divides` (on static objects, which 32-bit MSVC aligns as their
+types ask) and `objects_disjoint`; at 32-bit MSVC, `hashmap_test` checks
+that a buffer at 4 past a multiple of 8 is taken (VERIFY-180). **Not proved**: the contracts
 state these functions' results in the converted addresses, and take the
 conversion as this section describes it. WP cannot prove that the round
 trip through `uintptr_t` keeps an address's bounds, and leaves those goals

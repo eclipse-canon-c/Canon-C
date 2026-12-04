@@ -5676,7 +5676,9 @@ errors, and termination.
 
 **Defects found before the prover ran** (VERIFY-054):
 - `hashmap_init` accepted a buffer misaligned for its slots. It now
-  refuses one with `ERR_INVALID_ARG`.
+  refuses one with `ERR_INVALID_ARG`. At 32-bit MSVC, whose stack keeps 4
+  bytes, a slot's 8 counts as 4 (VERIFY-180); the proofs read the other
+  branch, which every other compiler takes.
 - Two maps in one file, the separate-compilation recipe and
   `hashmap_range.h` were documented and never compiled. Each is now built
   by a test.

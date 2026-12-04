@@ -129,4 +129,21 @@
 #define HM_LIFETIME_OPEN_    HASHMAP_FN(lifetime_open_)
 #define HM_LIFETIME_RESTAMP_ HASHMAP_FN(lifetime_restamp_)
 
+/* ============================================================================
+ * The alignment hashmap_init asks of the caller's buffer
+ * ============================================================================
+ * The slot's, read when used from hashmap_impl.h's HASHMAP_FN(slot_align_)
+ * (VERIFY-054). 32-bit MSVC aligns a 64-bit member at 8 in a struct, but
+ * keeps its stack at 4 and aligns no local beyond that unless asked to
+ * (Microsoft, "Conflicts with the x86 Compiler"): a slot array on its stack
+ * may sit at 4, where MSVC's own code reads it. There 8 counts as 4; an
+ * alignment asked for, 16 and up, is kept (VERIFY-180).
+ * ========================================================================= */
+#if defined(_MSC_VER) && defined(_M_IX86)
+#   define HM_SLOT_ALIGN_ ((offsetof(HASHMAP_FN(slot_align_), s_) == 8u) ? \
+                           (size_t)4u : offsetof(HASHMAP_FN(slot_align_), s_))
+#else
+#   define HM_SLOT_ALIGN_ offsetof(HASHMAP_FN(slot_align_), s_)
+#endif
+
 #endif /* CANON_DATA_HASHMAP_MANGLE_H */

@@ -137,7 +137,9 @@ jobs:
         run: cmake --build "${{ steps.strings.outputs.build-output-dir }}" --config ${{ matrix.build_type }}
       - name: Test
         working-directory: ${{ steps.strings.outputs.build-output-dir }}
-        run: ctest --build-config ${{ matrix.build_type }} --output-on-failure
+        # A test is stopped after 300 s: MSVC's Debug C library reports a
+        # failed check's abort() in a dialog no one answers (VERIFY-180).
+        run: ctest --build-config ${{ matrix.build_type }} --output-on-failure --timeout 300
 
   # -------------------------------------------------------------------------
   # 1b. 32-bit build + test — Linux GCC -m32
@@ -629,7 +631,14 @@ jobs:
   #    sanitizers off as there. The job checks that CMake's compiler is
   #    MSVC at X86 with 4-byte pointers; a probe built the same way prints
   #    the data model; a notice per leg gives the compiler, the model and
-  #    what CTest passed.
+  #    what CTest passed. Its stack keeps 4 bytes: a local array of hashmap
+  #    slots, aligned at 8 by their 64-bit hash, may sit at 4, which
+  #    hashmap_init refused until VERIFY-180 counted 8 as 4 there. The
+  #    Debug leg did not end in two hours, most likely on the abort() that
+  #    followed, which MSVC's Debug C library reports in a dialog box no
+  #    one answers on a runner. CTest now stops a test after 300 s, as in
+  #    the build and lifetime-debug jobs, and its output is shown as it
+  #    runs (VERIFY-180).
   # -------------------------------------------------------------------------
   win32:
     needs: build
@@ -697,8 +706,8 @@ jobs:
       - name: Test
         run: |
           rc=0
-          (cd build && ctest --build-config ${{ matrix.build_type }} --output-on-failure) > ctest.log 2>&1 || rc=$?
-          cat ctest.log
+          # Shown as it runs, and a test stopped after 300 s (VERIFY-180).
+          (cd build && ctest --build-config ${{ matrix.build_type }} --output-on-failure --timeout 300) 2>&1 | tee ctest.log || rc=$?
           # CTest's summary: "N% tests passed, F tests failed out of T", or
           # with none failed, as the runner's CTest 4 prints it, "100% tests
           # passed out of T".
@@ -1058,4 +1067,6 @@ jobs:
         run: cmake --build "${{ steps.strings.outputs.build-output-dir }}" --config ${{ matrix.build_type }}
       - name: Test
         working-directory: ${{ steps.strings.outputs.build-output-dir }}
-        run: ctest --build-config ${{ matrix.build_type }} --output-on-failure
+        # A test is stopped after 300 s: MSVC's Debug C library reports a
+        # failed check's abort() in a dialog no one answers (VERIFY-180).
+        run: ctest --build-config ${{ matrix.build_type }} --output-on-failure --timeout 300

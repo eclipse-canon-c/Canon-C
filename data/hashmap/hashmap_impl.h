@@ -405,11 +405,11 @@ HASHMAP_LINKAGE result__Bool_Error HM_INIT_(
         return result__Bool_Error_err(ERR_BUFFER_TOO_SMALL);
     }
 
-    /* VERIFY-054 H1: the slots are accessed as HASHMAP_SLOT_NAME, so the
-       buffer must be aligned for it. A byte buffer is not, in general; one
-       accepted here made the first insert undefined. Tested by address
-       value, which C defines for any pointer. */
-    if (((uintptr_t)buf.ptr % (uintptr_t)offsetof(HASHMAP_FN(slot_align_), s_)) != 0u) {
+    /* VERIFY-054 H1: the slots are accessed as HASHMAP_SLOT_NAME, so the buffer
+       must be aligned for it: HM_SLOT_ALIGN_ (hashmap_mangle.h), 8 counting as 4
+       at 32-bit MSVC (VERIFY-180). A byte buffer is not, in general; one accepted
+       here made the first insert undefined. Tested by address value, which C defines for any pointer. */
+    if (((uintptr_t)buf.ptr % (uintptr_t)HM_SLOT_ALIGN_) != 0u) {
         return result__Bool_Error_err(ERR_INVALID_ARG);
     }
 
