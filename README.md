@@ -85,7 +85,9 @@ on one page: [`docs/status.md`](docs/status.md).
 ![DO-178C Level C/D](https://img.shields.io/badge/DO--178C-Configurable-lightblue)
 ![ISO26262 ASIL C/B](https://img.shields.io/badge/ISO26262-Configurable-lightblue)
 ![IEC 62304](https://img.shields.io/badge/IEC62304-Configurable-lightblue)
-![EN 50128](https://img.shields.io/badge/EN50128-Configurable-lightblue)
+![EN 50716](https://img.shields.io/badge/EN50716-Configurable-lightblue)
+![IEC 60880](https://img.shields.io/badge/IEC60880-Configurable-lightblue)
+![IEC 62138](https://img.shields.io/badge/IEC62138-Configurable-lightblue)
 ![IEC 61508 SIL2](https://img.shields.io/badge/IEC61508%20SIL2-Configurable-lightblue)
 ![ECSS-E-ST-40C](https://img.shields.io/badge/ECSS--E--ST--40C-Configurable-lightblue)
 
@@ -103,7 +105,11 @@ on one page: [`docs/status.md`](docs/status.md).
 >
 > "Configurable" badges name tools and standards you can use Canon-C with.
 > They are not CI results and not certifications — what CI checks, and what
-> its proofs rest on, is in `docs/verification.md`.
+> its proofs rest on, is in `docs/verification.md`. EN 50716 (CENELEC,
+> 2023) is the railway software standard, in place of EN 50128 and EN
+> 50657. IEC 60880 and IEC 62138 cover the software of a nuclear power
+> plant's instrumentation and control systems important to safety, the
+> first for category A functions, the second for categories B and C.
 >
 > "Guidelines" badges name a guideline and what Canon-C does about it, each
 > linking to the document that says so. MISRA C:2012: CI checks the library
