@@ -55329,6 +55329,7 @@ nothing but this record.
 | **ID**         | VERIFY-182 |
 | **Date**       | 2026-12-04 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and with VERIFY-181; neither has run in CI. |
+| **Status update** | 2026-12-04 — Scored: X1 to X5 MATCH. CLOSED: five of five ("Scored", below). The sixteen workflows ran; of their 364 jobs, 355 ran and 9 were skipped, `9`'s other probes, and all 355 were green. At MSVC's x64 legs `bits_test` passed with the portable count, at Release and Debug; every notice is its baseline's. '54 is done. The Status above is the record as committed. |
 | **Baseline**   | b6078e0 (VERIFY-180's change; its close and VERIFY-181, records, and VERIFY-181's change, the README's badges, are pushed with this): `1` #155, `2` #191, `3` #157, `6` #155, `7` #49, `8` #221, `9` #53, `13` #31, `14` #41, `15` #19, `16` #16 and `17` #28 there, all green. `4` and `5` last ran at #152, `11` at #23 and `12` at #11, and `9`'s probes `g4`, `g11` and `char` at #52, `13`'s and `16`'s units `frama-c-bitset` and `frama-c-bits` at #30 and #15, all at 2fbce3d, green. Nothing they read has changed since but what this change and VERIFY-181's change. |
 | **Scope**      | `core/primitives/bits.h`: `bits_popcount` takes its portable code under MSVC too, the `#elif CANON_BITS_MSVC` branch and its `__popcnt64` gone; the portability note and the function's remark. Documents: the README's note on what an MSVC build takes, `docs/verification.md`'s row for the builds. |
 | **Category**   | To-do item '54, found doing '30 (VERIFY-179). Decided with the author (2026-12-04): "Portable popcount". |
@@ -55438,3 +55439,36 @@ goals and timeouts, and its total.
 - **Next, from the sheet**: '33, rebuilding `tools/idioms/catalogue.json`,
   whose own self-test fails today; then '35, reading hashmap's four frame
   goals.
+
+### Scored (2026-12-04)
+
+The push of 5cb7890, b4d5bad, d5746ce, ab753a2 and c64ffe3 started
+sixteen workflows, `17` #29 the first to end, in 12 seconds, and `6` #156
+the last, in 77 minutes. Of their 364 jobs, 355 ran and 9 were skipped,
+`9`'s other probes; all 355 were green.
+
+| # | scored |
+|---|--------|
+| X1 | **MATCH.** `1` to `9` and `11` to `17` ran, and `10` did not; `13`'s and `16`'s first jobs "3 unit(s): ["frama-c-bitset", "frama-c-hashmap", "frama-c-bits"]"; in `9`, `changes` and the probes `g4`, `g11`, `pointer`, `char`, `aorai` and `smoke`, 62 jobs, and the other nine skipped. |
+| X2 | **MATCH.** `1`'s 39 jobs green, every notice #155's, word for word, `win32`'s included, MSVC 19.52.37029.0 again. At the MSVC x64 legs `bits_test` passed, with the other 60: at `build`'s `cl` legs in 0.01 s at Release and 1.13 s at Debug, and at `lifetime-debug`'s `clang` Debug leg in 1.40 s, where #155's took 0.03, 0.82 and 0.21 s. The count's speed was not predicted. |
+| X3 | **MATCH.** `2`'s 51 jobs green, every notice #191's. |
+| X4 | **MATCH.** `3`'s 28 jobs green, every notice #157's: `misra`'s "real 63; canary 3; total 66" and "as pinned: 63 real finding(s) in 33 file and rule pair(s)", its log's findings #157's, rule, file, line and column; `static-analysis` at its three legs, the coverage job, the analyzers, `msvc /analyze`, its findings as pinned, and the CompCert jobs. |
+| X5 | **MATCH.** Every job green, every notice its last run's: `4` 14 of 14 and `5` 5 of 5 as at #152, `6` 11 of 11 as at #155, `7` 7 of 7 as at #49, `11` 99 of 99 as at #23, `12`'s one job green and silent as at #11, `14` 14 of 14 as at #41, `15` 3 of 3 as at #19, `16`'s three units as at #16 and #15, and `9`'s six probes, 61 jobs, as at #53 and #52. `13`'s three units each "Against its pins: 0 difference(s)". |
+
+Five of five.
+
+**Closed.** No build of Canon-C runs `__popcnt64`: 64-bit MSVC counts bits
+with the portable code the proofs cover, as 32-bit MSVC does, and keeps
+its intrinsics for the leading and trailing zeros and the byte swaps. '54
+is done. The close changes nothing but this record.
+
+What it shows:
+
+- **MSVC's x64 build took the portable count as its x86 build had:** at
+  `/W4 /WX`, at both build types, and with `/analyze`'s findings as
+  pinned. The simulation here, GCC choosing what MSVC at x64 chooses,
+  chose the same code.
+- **The proofs never read the intrinsic.** Frama-C's input, and `bits.h`'s
+  under MSVC's macros, which the Coq job's MSVC model may read, were the
+  same line for line: the change reached 64-bit MSVC's input alone, and
+  every proof job's notice is its last run's.
