@@ -55030,6 +55030,7 @@ What it shows:
 | **ID**         | VERIFY-180 |
 | **Date**       | 2026-12-04 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-04 — Scored: V1 to V7 MATCH. CLOSED: seven of seven ("Scored", below). The twelve workflows ran; of their 234 jobs, 222 ran and 12 were skipped, `9`'s other probes, and all 222 were green. `win32`'s two legs passed 61 of 61, their notices word for word as predicted, each test step in 3 seconds. Every other notice is its baseline's. '30 is done. The Status above is the record as committed. |
 | **Baseline**   | 2fbce3d (VERIFY-179's change; its close, a record, is pushed with this): `1` #154, `2` #190, `3` #156, `4` and `5` #152, `6` #154, `7` #48, `8` #220, `9` #52, `11` #23, `12` #11, `13` #30, `14` #40, `15` #18, `16` #15 and `17` #27 there, all green but `1`'s two `win32` legs, VERIFY-179's miss: Release failed, 59 and then 58 of 61, and Debug did not end. Nothing they read has changed since but what this change changes. |
 | **Scope**      | `data/hashmap/hashmap_mangle.h`: `HM_SLOT_ALIGN_`, the alignment `hashmap_init` asks of the caller's buffer, the slot's as before, but 4 where that is 8 under 32-bit MSVC (`_MSC_VER` and `_M_IX86`). `data/hashmap/hashmap_impl.h`: `hashmap_init`'s test reads it, on its line, 412, and the comment above says so in its four lines. `test/data/hashmap_test.c`: under 32-bit MSVC, a buffer 4 past a multiple of 8 taken. `.github/workflows/ci.yml`: CTest's `--timeout 300` in `build`, `lifetime-debug` and `win32`, `win32`'s test output shown as it runs, and its note. Documents: `data/hashmap/hashmap.h`'s notes on the buffer, `docs/implementation-defined.md`'s section on pointers, `docs/architectures.md`'s `win32` row, `docs/verification.md`'s hashmap defects. |
 | **Category**   | To-do item '30, VERIFY-179's miss. Decided with the author (2026-12-04): "Accept MSVC x86's 4". |
@@ -55198,3 +55199,41 @@ their slow goals and timeouts, and its total.
   types ask; on the stack, where an 8 may fall at 4 or not, a check could
   only pass by chance. The one function that depends on it,
   `hashmap_init`, is tested at 4 directly.
+
+### Scored (2026-12-04)
+
+The push of da42460, 8770bc9 and b6078e0 started twelve workflows, `8`
+#221 the first to end, in 12 seconds, and `6` #155 the last, in 84
+minutes. Of their 234 jobs, 222 ran and 12 were skipped, `9`'s other
+probes; all 222 were green.
+
+| # | scored |
+|---|--------|
+| V1 | **MATCH.** `1`, `2`, `3`, `6` to `9` and `13` to `17` ran, and no other; `13`'s and `16`'s first jobs "1 unit(s): ["frama-c-hashmap"]"; in `9`, `changes` and the probes `pointer`, `aorai` and `smoke`, 58 jobs, and the other twelve skipped. |
+| V2 | **MATCH.** Both legs green, their notices "win32 Release: MSVC 19.52.37029.0, X86; int 4, long 4, long long 8, void * 4, wchar_t 2, long double 8; uint64_t at 8 in a struct, double at 8; char signed; _M_IX86; 61 of 61 tests passed" and the same for Debug. No test was stopped by the time limit: each leg's test step took 3 seconds, its slowest test 0.34 s in Debug and 0.35 s in Release, and the log now shows each test as it ends, `hashmap_test`, `hashmap_multi_test` and `hashmap_separate_test` among them, passed. |
+| V3 | **MATCH.** `1`'s 37 other jobs green, every notice #154's. |
+| V4 | **MATCH.** `2`'s 51 jobs green, every notice #190's, the times aside, among them the build cost's slowest header, `any_all.h` again. |
+| V5 | **MATCH.** `3`'s 28 jobs green, every notice #156's: `misra`'s "real 63; canary 3; total 66" and "as pinned: 63 real finding(s) in 33 file and rule pair(s)", its log's findings #156's, rule, file, line and column; `static-analysis` at its three legs, the coverage job, the analyzers, `msvc /analyze` and the CompCert jobs. |
+| V6 | **MATCH.** Every job green, every notice its last run's: `6` 11 of 11 as at #154, `7` 7 of 7 as at #48, `14` 14 of 14 as at #40, `15` 3 of 3 as at #18, `16`'s hashmap unit as at #15, and `9`'s three probes, 57 jobs, as at #52. `13`'s unit "Against its pins: 0 difference(s)". |
+| V7 | **MATCH.** `8`'s two jobs green, no notice; `17`'s job green, its notice #27's. |
+
+Seven of seven.
+
+**Closed.** 32-bit Windows with MSVC builds Canon-C and passes 61 of 61
+tests at Release and Debug, with the data model its probe prints; under
+it, `hashmap_init` takes the 4 that MSVC's stack gives a local slot array,
+and a test checks that at every run. The jobs whose tests MSVC runs now
+stop a test after 300 seconds. '30 is done. The close changes nothing but
+this record.
+
+What it shows:
+
+- **The fix was the whole cause.** VERIFY-179's three failing tests, and
+  the Debug leg that never ended, are green with nothing else changed:
+  the one difference between MSVC's x86 and its x64, for these tests, was
+  where its stack puts an 8-aligned local.
+- **The simulation stood in for MSVC.** GCC at `-m32 -malign-double`, with
+  MSVC's two macros, reproduced the refusal and the fix here; MSVC agreed.
+- **No line Frama-C reads moved, and no proof moved.** `13`'s hashmap unit
+  is as pinned, and every proof job's notice is its last run's: the
+  change reached only 32-bit MSVC.
