@@ -9,7 +9,7 @@ and those files differ, they are right and this page is wrong; please say
 so in an issue. A record that changes a fact stated here updates this
 page with it.
 
-*Written for VERIFY-118, 2026-11-24; brought up to date by VERIFY-119 to VERIFY-160, VERIFY-177 and VERIFY-178.*
+*Written for VERIFY-118, 2026-11-24; brought up to date by VERIFY-119 to VERIFY-160, and VERIFY-177 to VERIFY-179.*
 
 ## The words used
 
@@ -32,7 +32,7 @@ With GCC, Clang, MSVC or a vendor's compiler:
 | family | target | compilers | the tests | proved at its type sizes |
 |--------|--------|-----------|-----------|--------------------------|
 | x86-64 | Linux (glibc), Linux (musl), Windows, Windows under Cygwin, FreeBSD, macOS (Intel) | GCC, Clang, MSVC, MinGW, Cygwin's GCC, FreeBSD's Clang, Apple Clang | run, all pass; also with sanitizers, Valgrind and fuzzing | every unit; at Windows' type sizes, `core/` |
-| x86 | Linux, 32-bit; FreeBSD, on its 32-bit libraries | GCC; FreeBSD's Clang | run, all pass | `core/arena.h` |
+| x86 | Linux, 32-bit; FreeBSD, on its 32-bit libraries; Windows, 32-bit (since VERIFY-179) | GCC; FreeBSD's Clang; MSVC | run, all pass | `core/arena.h` |
 | AArch64 | Linux; macOS (Apple silicon) | GCC, Clang; Apple Clang | run, all pass | `core/` (Linux) |
 | AArch64, bare metal | Cortex-A78AE, Cortex-R82 | GCC, picolibc | run, exceptions pinned | planned |
 | 32-bit Arm | Linux (Armv7-A) | GCC | run, all pass | `core/` |

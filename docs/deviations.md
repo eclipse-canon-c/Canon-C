@@ -8788,12 +8788,17 @@ build can define the library's I/O-free subset; `core/` requires stdio only in
 
 | ID | Date | Scope | Category |
 |----|------|-------|----------|
-| MISRA-DEV-018 | 2026-08 | 2 sites in `core/primitives/lifetime.h`, both inside `CANON_LIFETIME_DEBUG` | Correctness-required deviation |
+| MISRA-DEV-018 | 2026-08 | 2 sites in `core/primitives/lifetime.h`, both inside `CANON_LIFETIME_DEBUG`; at x86, the MSVC site's compare-and-swap loop, a third (VERIFY-179) | Correctness-required deviation |
 
 **Description**: Rule 1.2 ("language extensions should not be used", advisory)
 is deviated at two sites in `canon_lifetime_next_id_()`: GCC/Clang's
 `__atomic_fetch_add(..., __ATOMIC_RELAXED)` and MSVC's
 `_InterlockedIncrement64()`. Both are compiler intrinsics rather than ISO C99.
+At x86, which has no `_InterlockedIncrement64()`, the MSVC site calls
+`canon_lifetime_inc64_cas_()`, a loop of `_InterlockedCompareExchange64()`,
+an intrinsic of the same kind, as Windows' own `InterlockedIncrement64` is
+there: a third site, with its own suppression (VERIFY-179, 2026-12-04; the
+author's choice over the plain increment).
 
 **Rationale**: this is the only deviation in the campaign taken because the
 conforming alternative is *incorrect*, not because it is inconvenient.
@@ -8830,8 +8835,8 @@ optimiser is what keeps the counter in a register across the loop. A
 debug-only safety mechanism that is intact in a debug build and 9% corrupt in
 an optimised one is the worst available failure profile.
 
-**Mitigation**: two per-site inline suppressions, never a command-line or
-blanket suppression — the campaign's standing constraint, so the misra job's
+**Mitigation**: per-site inline suppressions, two and since VERIFY-179
+three, never a command-line or blanket suppression — the campaign's standing constraint, so the misra job's
 canary continues to fire. Both sites are inside `#ifdef CANON_LIFETIME_DEBUG`
 and are therefore absent from every default build and from every WP job (all
 run with `CANON_LIFETIME` off, so no proof baseline is affected). Both are

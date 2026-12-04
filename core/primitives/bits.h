@@ -61,7 +61,7 @@
  * ────────────────────────────────────────────────────────────────────────────
  * - Requires C99 or later (inline functions, stdint.h)
  * - GCC/Clang builtins: detected via __GNUC__ (covers both compilers)
- * - MSVC builtins: detected via _MSC_VER, requires <intrin.h>
+ * - MSVC intrinsics: at x64 only (_M_X64), from <intrin.h>; else the fallbacks
  * - Fallback implementations use only standard C bitwise operations
  * - No platform-specific assembly or intrinsics in fallbacks
  * - Undefined behavior avoided (no shifts >= type width)
@@ -105,7 +105,7 @@
     #define CANON_BITS_GNUC 0
 #endif
 
-#if defined(_MSC_VER)
+#if defined(_MSC_VER) && defined(_M_X64)  /* x86: no _BitScan*64; ARM64: no __popcnt64 */
     #define CANON_BITS_MSVC 1
     #if !defined(__FRAMAC__)
         /* Frama-C models no MSVC intrinsic, its libc has no <intrin.h>, and

@@ -26,9 +26,10 @@ behaviour turned out to be one of three kinds:
 `test/integration/impl_defined_test.c` checks each assumption a running
 program can check. It runs wherever CI runs the tests: Linux on x86-64,
 AArch64, i386, 32-bit Arm, and big-endian s390x and 32-bit PowerPC, with
-glibc and with musl; macOS; Windows with MSVC and with MinGW-w64's GCC,
-and under Cygwin with Cygwin's (VERIFY-126); FreeBSD with its Clang, at
-x86-64 (VERIFY-133) and at i386 on its 32-bit libraries (VERIFY-137);
+glibc and with musl; macOS; Windows with MSVC, at x64 and since VERIFY-179
+at x86, and with MinGW-w64's GCC, and under Cygwin with Cygwin's
+(VERIFY-126); FreeBSD with its Clang, at x86-64 (VERIFY-133) and at i386
+on its 32-bit libraries (VERIFY-137);
 with GCC, Clang and CompCert. CI's Windows jobs named `clang` build with MSVC
 (VERIFY-074), so Clang is not run on Windows. On Cortex-M0+ and Cortex-M4
 it runs under QEMU with newlib, where its five checks of `rename` fail
@@ -209,7 +210,8 @@ implementation-defined (6.7.3p6, J.3.10). **Canon-C**: where C11's
 `volatile u8 *`, so that the compiler keeps the stores even when nothing
 reads the buffer again. Under `CANON_LIFETIME_DEBUG` with MSVC, the
 lifetime token's counter is a `volatile long long` incremented by
-`_InterlockedIncrement64`. **GCC**'s manual takes a store through a
+`_InterlockedIncrement64`, or at x86, which has none, by
+`_InterlockedCompareExchange64` in a loop (VERIFY-179). **GCC**'s manual takes a store through a
 `volatile` pointer, as in `*dst = *src;`, as a write, and settles the less
 clear case, a read whose value is unused. **Not checked**:
 a test that reads the buffer back makes the stores necessary, so it cannot

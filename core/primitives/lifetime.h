@@ -191,7 +191,8 @@ typedef u64 region_id_t;
    ── The ladder ────────────────────────────────────────────────────────────
      1. C11 <stdatomic.h>            standard, preferred when available
      2. GCC/Clang __atomic builtins  C99-compatible; MISRA-DEV-018
-     3. MSVC _InterlockedIncrement64 C99-compatible; MISRA-DEV-018
+     3. MSVC _InterlockedIncrement64 C99-compatible; MISRA-DEV-018 (at x86,
+        which lacks it, _InterlockedCompareExchange64 in a loop: VERIFY-179)
      4. plain increment              fallback; NOT race-free, see contract
 
    Levels 2 and 3 are compiler extensions and are therefore disabled by
@@ -231,6 +232,17 @@ typedef u64 region_id_t;
 #   include <intrin.h>
 #   define CANON_LIFETIME_ATOMIC_IDS 1
 #   define CANON_LIFETIME_ATOMIC_LEVEL_ 3
+#   if defined(_M_IX86)  /* x86 has no _InterlockedIncrement64: compare-and-swap */
+#       define CANON_LIFETIME_INC64_ canon_lifetime_inc64_cas_
+static inline long long canon_lifetime_inc64_cas_(volatile long long* p_) {
+    long long old_;
+    /* cppcheck-suppress misra-c2012-1.2 ; MISRA-DEV-018 */
+    do { old_ = *p_; } while (_InterlockedCompareExchange64(p_, old_ + 1, old_) != old_);
+    return old_ + 1;
+}
+#   else
+#       define CANON_LIFETIME_INC64_ _InterlockedIncrement64
+#   endif
 #else
     /* Level 4: no atomics available. Construction must be serialised. */
 #   define CANON_LIFETIME_ATOMIC_IDS 0
@@ -270,46 +282,34 @@ typedef u64 region_id_t;
  *
  * What is claimed, and what is deliberately not:
  *
- *   assigns  — NOT WRITTEN, and not writable. `counter_` is a
- *                             function-local static, so it does not exist in
- *                             the file scope where a function contract is
- *                             parsed: Frama-C reports "unbound logic variable
- *                             counter_" and refuses the whole specification.
- *                             The three available responses were:
- *                               (1) `assigns \nothing` — FALSE, and precisely
- *                                   the historical defect this arc exists to
- *                                   correct. Rejected outright.
- *                               (2) hoist `counter_` to file scope under
- *                                   __FRAMAC__ — makes the clause writable by
- *                                   verifying a DIFFERENT program than the one
- *                                   that ships. Rejected: the project verifies
- *                                   the shipped source, never a copy.
- *                               (3) write no clause. WP then assumes the
- *                                   weakest frame (\everything), which is
- *                                   sound and claims nothing false.
- *                             (3) is taken. The absence is deliberate and is
- *                             the honest position: the tool cannot express the
- *                             true frame here, so no frame is claimed. The
- *                             effect is witnessed at runtime instead, by
- *                             test_counter_advances in
- *                             test/core/primitives/lifetime_test.c.
+ *   assigns  — NOT WRITTEN, and not writable. `counter_` is a function-local
+ *      static, so it does not exist in the file scope where a function
+ *      contract is parsed: Frama-C reports "unbound logic variable counter_"
+ *      and refuses the whole specification. The three available responses were:
+ *        (1) `assigns \nothing` — FALSE, and precisely the historical defect
+ *            this arc exists to correct. Rejected outright.
+ *        (2) hoist `counter_` to file scope under __FRAMAC__ — makes the
+ *            clause writable by verifying a DIFFERENT program than the one
+ *            that ships. Rejected: the project verifies the shipped source,
+ *            never a copy.
+ *        (3) write no clause. WP then assumes the weakest frame
+ *            (\everything), which is sound and claims nothing false.
+ *      (3) is taken. The absence is deliberate and is the honest position:
+ *      the tool cannot express the true frame here, so no frame is claimed.
+ *      The effect is witnessed at runtime instead, by test_counter_advances
+ *      in test/core/primitives/lifetime_test.c.
  *
- *                             This is a SPECIFICATION-STRENGTH limit, the same
- *                             family as VERIFY-020 F4 — a ceiling in what can
- *                             be stated rather than in what a prover can
- *                             discharge. Predicted as a naming problem in the
- *                             prereg (ARM B); the prediction was right that
- *                             this is where run 0 would break and wrong about
- *                             why. Recorded as a refutation.
+ *      This is a SPECIFICATION-STRENGTH limit, the same family as VERIFY-020
+ *      F4 — a ceiling in what can be stated rather than in what a prover can
+ *      discharge. Predicted as a naming problem in the prereg (ARM B); the
+ *      prediction was right that this is where run 0 would break and wrong
+ *      about why. Recorded as a refutation.
  *
- *   \result != REGION_ID_STATIC
- *                           — the property with teeth. Handing out 0 would
- *                             mark the owner as static-lifetime, so every
- *                             borrow over it would stop expiring: the
- *                             instrument would fail OPEN. The guard below is
- *                             what makes this hold, and it holds independently
- *                             of how the memory model interprets the
- *                             pointer-to-integer cast.
+ *   \result != REGION_ID_STATIC — the property with teeth. Handing out 0
+ *      would mark the owner as static-lifetime, so every borrow over it would
+ *      stop expiring: the instrument would fail OPEN. The guard below is what
+ *      makes this hold, and it holds independently of how the memory model
+ *      interprets the pointer-to-integer cast.
  *
  *   Distinctness of ids is NOT claimed and is not claimable here: it is a
  *   property over a SEQUENCE of calls, and a WP contract speaks about one.
@@ -337,7 +337,7 @@ static inline region_id_t canon_lifetime_next_id_(const void* owner_) {
 #elif CANON_LIFETIME_ATOMIC_IDS && (CANON_LIFETIME_ATOMIC_LEVEL_ == 3)
     static volatile long long counter_ = 1;
     /* cppcheck-suppress misra-c2012-1.2 ; MISRA-DEV-018 */
-    const region_id_t c_ = (region_id_t)(_InterlockedIncrement64(&counter_) - 1);
+    const region_id_t c_ = (region_id_t)(CANON_LIFETIME_INC64_(&counter_) - 1);
 #else
     /* Level 4. Not race-free: see docs/thread-safety.md. Callers must
        serialise construction under CANON_LIFETIME_DEBUG on this path. */

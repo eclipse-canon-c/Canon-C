@@ -125,7 +125,7 @@ profile, and it is why this is written up rather than quietly patched.
    |-------|-----------|------|
    | 1 | C11 `<stdatomic.h>`, `atomic_fetch_add_explicit(..., memory_order_relaxed)` | 1 |
    | 2 | GCC/Clang `__atomic_fetch_add(..., __ATOMIC_RELAXED)` — MISRA-DEV-018 | 1 |
-   | 3 | MSVC `_InterlockedIncrement64()` — MISRA-DEV-018 | 1 |
+   | 3 | MSVC `_InterlockedIncrement64()`; at x86, which has none, `_InterlockedCompareExchange64()` in a loop (VERIFY-179) — MISRA-DEV-018 | 1 |
    | 4 | plain increment — **not race-free** | 0 |
 
    **The ladder has four rungs rather than one for a reason worth stating.**

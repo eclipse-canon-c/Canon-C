@@ -1,7 +1,8 @@
 name: "1 · Build & test"
 # Builds and runs the test suite: Linux, Windows (MSVC, MinGW, Cygwin),
 # FreeBSD and macOS (Apple silicon and Intel), Release and Debug with
-# sanitizers; i386, on Linux and on FreeBSD's 32-bit libraries;
+# sanitizers; i386, on Linux and on FreeBSD's 32-bit libraries, and
+# 32-bit Windows with MSVC;
 # Valgrind; libFuzzer; the lifetime token under concurrency and the
 # lifetime-debug build. Start here.
 # Map of every workflow: .github/workflows/README.md (VERIFY-050).
@@ -613,6 +614,102 @@ jobs:
           cd freebsd-vm || exit 0
           if [ -f console.log ]; then tail -n 80 console.log; fi
           if [ -x vm ]; then ./vm 'tail -n 60 /var/log/nuageinit.log' || true; fi
+
+  # -------------------------------------------------------------------------
+  # 1f. 32-bit Windows build + test — MSVC, Win32 (VERIFY-179)
+  #
+  #    The other 32-bit x86: Windows' with MSVC, where the 32-bit runs
+  #    above are Linux's and FreeBSD's. Its ABI is its own: MSVC aligns a
+  #    uint64_t or a double in a struct to 8, where i386's System V ABI
+  #    aligns them to 4, and its calling conventions are Windows'. It has
+  #    no 64-bit bit-scan, popcount or interlocked-increment intrinsics:
+  #    bits.h takes MSVC's intrinsics at x64 only, and lifetime.h's ids,
+  #    at x86, a compare-and-swap loop (VERIFY-179). The runner's Visual
+  #    Studio with -A Win32, /W4 /WX as the build job's MSVC leg,
+  #    sanitizers off as there. The job checks that CMake's compiler is
+  #    MSVC at X86 with 4-byte pointers; a probe built the same way prints
+  #    the data model; a notice per leg gives the compiler, the model and
+  #    what CTest passed.
+  # -------------------------------------------------------------------------
+  win32:
+    needs: build
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Release, Debug]
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure CMake (Win32), and check the compiler
+        run: |
+          cmake -B build -A Win32 \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DENABLE_SANITIZERS=OFF \
+            -S .
+          cc=$(ls build/CMakeFiles/*/CMakeCCompiler.cmake)
+          grep -E 'CMAKE_C_COMPILER_ID |CMAKE_C_COMPILER_VERSION |MSVC_C_ARCHITECTURE_ID|CMAKE_C_SIZEOF_DATA_PTR ' "$cc"
+          grep -q 'set(CMAKE_C_COMPILER_ID "MSVC")' "$cc" || { echo "::error::the C compiler is not MSVC"; exit 1; }
+          grep -qE 'set\(MSVC_C_ARCHITECTURE_ID "?X86"?\)' "$cc" || { echo "::error::MSVC does not target X86"; exit 1; }
+          grep -q 'set(CMAKE_C_SIZEOF_DATA_PTR "4")' "$cc" || { echo "::error::pointers are not 4 bytes"; exit 1; }
+          sed -nE 's/^set\(CMAKE_C_COMPILER_VERSION "([^"]*)"\)$/\1/p' "$cc" > compiler.txt
+      - name: Probe the data model
+        run: |
+          mkdir -p probe
+          cat > probe/CMakeLists.txt <<'PROBE'
+          cmake_minimum_required(VERSION 3.16)
+          project(model C)
+          add_executable(model model.c)
+          PROBE
+          cat > probe/model.c <<'PROBE'
+          #include <limits.h>
+          #include <stddef.h>
+          #include <stdint.h>
+          #include <stdio.h>
+
+          typedef struct { char c; uint64_t t; } u64_at_;
+          typedef struct { char c; double t; } f64_at_;
+
+          int main(void)
+          {
+              printf("int %u, long %u, long long %u, void * %u, wchar_t %u, "
+                     "long double %u; uint64_t at %u in a struct, double at %u; char %s",
+                     (unsigned)sizeof(int), (unsigned)sizeof(long),
+                     (unsigned)sizeof(long long), (unsigned)sizeof(void *),
+                     (unsigned)sizeof(wchar_t), (unsigned)sizeof(long double),
+                     (unsigned)offsetof(u64_at_, t), (unsigned)offsetof(f64_at_, t),
+                     (CHAR_MIN < 0) ? "signed" : "unsigned");
+          #if defined(_M_IX86)
+              printf("; _M_IX86\n");
+          #else
+              printf("; not _M_IX86\n");
+          #endif
+              return 0;
+          }
+          PROBE
+          cmake -S probe -B probe/build -A Win32 > probe/configure.log
+          cmake --build probe/build --config Release > probe/build.log
+          ./probe/build/Release/model.exe | tee probe/model.txt
+      - name: Build
+        run: cmake --build build --config ${{ matrix.build_type }}
+      - name: Test
+        run: |
+          rc=0
+          (cd build && ctest --build-config ${{ matrix.build_type }} --output-on-failure) > ctest.log 2>&1 || rc=$?
+          cat ctest.log
+          # CTest's summary: "N% tests passed, F tests failed out of T", or
+          # with none failed, as the runner's CTest 4 prints it, "100% tests
+          # passed out of T".
+          summary=$(grep -E '^[0-9]+% tests passed(, [0-9]+ tests? failed)? out of [0-9]+' ctest.log | tail -n 1 || true)
+          total=$(printf '%s\n' "$summary" | sed -nE 's/.* out of ([0-9]+).*/\1/p')
+          failed=$(printf '%s\n' "$summary" | sed -nE 's/^[0-9]+% tests passed, ([0-9]+) tests? failed.*/\1/p')
+          passed=$(( ${total:-0} - ${failed:-0} ))
+          # No title, as cygwin's: the leg is in the message. The probe's
+          # stdout is MSVC's C library's, in text mode: CRLF, the CR dropped.
+          echo "::notice::win32 ${{ matrix.build_type }}: MSVC $(tr -d '\r' < compiler.txt), X86; $(tr -d '\r' < probe/model.txt); $passed of ${total:-0} tests passed"
+          exit "$rc"
 
   # -------------------------------------------------------------------------
   # 3. Valgrind — Linux only
