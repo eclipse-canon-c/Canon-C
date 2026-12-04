@@ -149,7 +149,7 @@ static inline bool str_join(
     dest[pos] = '\0';
     return true;
 }
-
+#ifndef CANON_FREESTANDING   /* no heap in a freestanding build */
 /* ────────────────────────────────────────────────────────────────────────────
    Allocating join — heap allocated result
    ──────────────────────────────────────────────────────────────────────────── */
@@ -199,7 +199,7 @@ static inline option_charp str_alloc_join(
     mem_free(buffer);
     return option_charp_none();
 }
-
+#endif /* CANON_FREESTANDING */
 /* ────────────────────────────────────────────────────────────────────────────
    Split + rejoin helpers
    ──────────────────────────────────────────────────────────────────────────── */

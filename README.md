@@ -1038,19 +1038,21 @@ For what Canon-C intentionally omits, established C libraries exist:
 >
 > **malloc / free**
 > `core/memory.h` includes `<stdlib.h>` and provides `mem_alloc()` /
-> `mem_free()` as explicit wrappers over `malloc` / `free`.
+> `mem_free()` as explicit wrappers over `malloc` / `free` (not under
+> `CANON_FREESTANDING`, which has no heap: **Freestanding**, below).
 > `core/arena.h` and `core/pool.h` include `memory.h` but never call
 > `malloc` — they operate entirely on caller-supplied buffers. The heap
 > dependency is only active if your code calls `mem_alloc()`,
 > `mem_alloc_type()`, or `mem_alloc_array()` directly, or a function that
 > calls them: vec's heap constructor and destructor,
-> `vec_<type>_alloc()` and `vec_<type>_free()`, and `util/str/`'s
+> `vec_<type>_alloc()` and `vec_<type>_free()`; `util/str/`'s
 > `str_alloc_copy()`, `str_alloc_concat()`, `str_alloc_sub()`,
-> `str_alloc_join()` and `str_free()`. Everything in `data/convenience/`
-> (dynvec, smallvec, dynstring) uses heap allocation internally. The
-> library calls the heap nowhere else; `region_end()` calls the cleanup
-> hooks you registered, which may be `free`. In the 27 proof units,
-> `15 · MetAcsl` checks this at every call (VERIFY-086).
+> `str_alloc_join()` and `str_free()`; and `util/file.h`'s
+> `file_read_all()`, through `str_alloc_copy()`. Everything in
+> `data/convenience/` (dynvec, smallvec, dynstring) uses heap allocation
+> internally. The library calls the heap nowhere else; `region_end()`
+> calls the cleanup hooks you registered, which may be `free`. In the 27
+> proof units, `15 · MetAcsl` checks this at every call (VERIFY-086).
 >
 > On bare-metal, if you avoid those functions and `data/convenience/`, no
 > `malloc` is ever reached. If you do need heap allocation, `#define
@@ -1074,13 +1076,14 @@ For what Canon-C intentionally omits, established C libraries exist:
 > `<assert.h>`, unless `contract.h` was included before it, or
 > `CANON_FREESTANDING` is defined: then the contract handler.)
 >
-> **Freestanding: no C library** (VERIFY-177)
+> **Freestanding: no C library** (VERIFY-177, VERIFY-178)
 > A program with no C library at all, a kernel or a boot loader, defines
 > `CANON_FREESTANDING` before it includes any Canon-C header. It has
 > C99's freestanding headers, and from its environment `memcpy`,
 > `memmove`, `memset` and `memcmp`, which GCC requires of a freestanding
-> environment in any case; `core/primitives/memops.h` declares those
-> four. `contract.h` then includes neither `<stdio.h>` nor `<stdlib.h>`,
+> environment in any case, and `strlen`, which C23 requires of a
+> freestanding implementation; `core/primitives/memops.h` declares those
+> five. `contract.h` then includes neither `<stdio.h>` nor `<stdlib.h>`,
 > and has no default handler: the program installs its own with
 > `contract_set_handler()`. Until it does, and after a handler that
 > returns, a failed contract stops at `__builtin_trap()`, which GCC and
@@ -1089,36 +1092,46 @@ For what Canon-C intentionally omits, established C libraries exist:
 > under `CANON_NO_GNU_EXTENSIONS`, and with another compiler, in an
 > endless loop. Under Frama-C nothing changes.
 >
+> Nor has such a build a heap. `core/memory.h` includes no `<stdlib.h>`
+> and has no `mem_alloc()`, `mem_free()`, `mem_alloc_array_checked()`,
+> `mem_alloc_type()` or `mem_alloc_array()`; the vec no
+> `vec_<type>_alloc()` or `vec_<type>_free()`; `util/str/` no
+> `str_alloc_copy()`, `str_alloc_concat()`, `str_alloc_sub()`,
+> `str_alloc_join()` or `str_free()`; and `util/file.h` no
+> `file_read_all()`. None is declared, so a call of one does not compile,
+> or, with a compiler that only warns of an undeclared function, does not
+> link. Memory comes from the program: arenas, pools and regions on its
+> buffers, and vecs on a buffer of its own (`vec_<type>_init()`) or an
+> arena's (`vec_<type>_arena_alloc()`), as MISRA C:2012's Directive 4.12,
+> no dynamic memory allocation, would have it.
+>
 > The job `freestanding` (`2 · Platforms`) compiles every public header
 > with `-ffreestanding`, `CANON_FREESTANDING` and the compiler's own
 > headers alone, with GCC and Clang, at x86-64 and i386, and holds what
-> it finds (`tools/freestanding/pins.txt`). 38 of the 86 compile: all of
-> `core/primitives/`, `core/ownership.h` and `core/scope.h`;
-> `semantics/error.h` and the option and result modules; the deque, the
-> queue and `data/range.h`; `util/random.h`; and in `algo/`, every
-> module's `_decl.h`, and the `_defn.h` of any_all, find, fold, map and
-> search. They call nothing but those four and the compiler's helpers:
-> at i386, `checked_div_u64` and `checked_mod_u64` call `__udivdi3` and
+> it finds (`tools/freestanding/pins.txt`). 74 of the 86 compile: all of
+> `core/` and `algo/`; `semantics/` but `diag.h`; `data/` but the six
+> below; and in `util/`, `random.h` and `util/str/`'s five. They call
+> nothing but those five functions and the compiler's helpers: at i386,
+> `checked_div_u64` and `checked_mod_u64` call `__udivdi3` and
 > `__umoddi3`; with GCC, `bits_popcount` calls `__popcountdi2` where the
 > target has no popcount instruction (x86-64's baseline, i386), and at
 > i386 `bits_ctz` calls `__ctzdi2`. Link libgcc, as GCC asks of a
 > freestanding program, or, for `bits.h`, define
-> `CANON_BITS_FORCE_FALLBACK`. The other 48 need a C library: each is
+> `CANON_BITS_FORCE_FALLBACK`. The other 12 need a C library: each is
 > refused at the C library header it includes, and its code calls, of
 > the C library, as the job finds it:
 >
-> | headers | calls |
-> |---------|-------|
-> | `core/slice.h`, through `str_from_cstr`; `data/array.h`, `semantics/borrow.h`, the hashmap's `hashmap.h`, `hashmap_decl.h` and `hashmap_defn.h`, and `algo/`'s `any_all.h`, `find.h`, `fold.h`, `map.h` and `search.h`, through `slice.h` | `strlen` |
-> | `core/memory.h`, through its heap wrappers, and the 25 headers that include it: `arena.h`, `pool.h`, `region.h`, `bitset.h`, `priority_queue.h`, `stack.h`, `vec.h`, `vec_decl.h`, `vec_defn.h`, `vec_range.h`, `smallvec.h`, `hashmap_range.h`, `util/str/`'s five, and in `algo/` the headers and `_defn.h` of filter, reverse, sort and unique | `malloc`, `free`, `strlen` |
-> | `data/convenience/dynvec.h` | `malloc`, `realloc`, `free`, `strlen` |
-> | `data/convenience/dynstring.h` | `malloc`, `realloc`, `free`, `strlen`, `vsnprintf` |
-> | `data/stringbuf.h`, `data/vec/vec_fmt.h`, `data/hashmap/hashmap_fmt.h` | `malloc`, `free`, `strlen`, `vsnprintf` |
-> | `semantics/diag.h` | `fprintf`, `snprintf` |
-> | `util/log/log.h`, `util/log/log_macros.h` | `vfprintf`, `fputs`, `fputc`, `fflush`, `stdout`, `stderr` |
-> | `util/file.h` | `fopen`, `fclose`, `fread`, `fwrite`, `fseek`, `ftell`, `ferror`, `remove`, `rename`, `errno`, `malloc`, `free`, `strlen` |
-> | `util/parse.h` | `strtod`, `strtoll`, `strtoull`, `errno` |
-> | `util/stopwatch.h` | `clock_gettime` |
+> | headers | refused at | calls |
+> |---------|------------|-------|
+> | `data/convenience/dynvec.h` | `<stdlib.h>` | `malloc`, `realloc`, `free` |
+> | `data/convenience/smallvec.h` | `<stdlib.h>` | `malloc`, `free` |
+> | `data/convenience/dynstring.h` | `<stdlib.h>` | `malloc`, `realloc`, `free`, `vsnprintf` |
+> | `data/stringbuf.h`, `data/vec/vec_fmt.h`, `data/hashmap/hashmap_fmt.h` | `<stdio.h>` | `vsnprintf` |
+> | `semantics/diag.h` | `<stdio.h>` | `fprintf`, `snprintf` |
+> | `util/log/log.h`, `util/log/log_macros.h` | `<stdio.h>` | `vfprintf`, `fputs`, `fputc`, `fflush`, `stdout`, `stderr` |
+> | `util/file.h` | `<stdio.h>` | `fopen`, `fclose`, `fread`, `fwrite`, `fseek`, `ftell`, `ferror`, `remove`, `rename`, `errno` |
+> | `util/parse.h` | `<errno.h>` | `strtod`, `strtoll`, `strtoull`, `errno` |
+> | `util/stopwatch.h` | `<time.h>` | `clock_gettime` |
 >
 > **Platform tiers**
 >

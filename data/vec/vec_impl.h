@@ -404,6 +404,9 @@ linkage VecType fn(void) { \
  * @note Caller must call fn_free() when done.
  * @note Capacity is FIXED — no automatic growth.
  *       For auto-growing vectors, use data/convenience/dynvec.h.
+ * @note A freestanding build (CANON_FREESTANDING) has no heap: there the
+ *       macro expands to nothing, and DECLARE_VEC declares no fn_alloc
+ *       (README, "Freestanding").
  *
  * Lifetime (CANON_LIFETIME_DEBUG): routes through fn_init, which opens the
  * lifetime. Both success and OOM paths return a lifetime-open struct
@@ -414,6 +417,9 @@ linkage VecType fn(void) { \
  * - Space: O(capacity * sizeof(type))
  */
 /* NOLINTBEGIN(bugprone-macro-parentheses): MISRA-DEV-012 */
+#ifdef CANON_FREESTANDING
+#define IMPL_VEC_ALLOC(linkage, VecType, fn_alloc, fn_empty, fn_init, type)
+#else
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define IMPL_VEC_ALLOC(linkage, VecType, fn_alloc, fn_empty, fn_init, type) \
 /*@ allocates \result.items;                                                     \
@@ -438,6 +444,7 @@ linkage VecType fn_alloc(usize capacity) { \
     if (!buf) { return (fn_empty)(); } \
     return (fn_init)(buf, capacity); \
 }
+#endif /* CANON_FREESTANDING */
 /* NOLINTEND(bugprone-macro-parentheses) */
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -467,10 +474,16 @@ linkage VecType fn_alloc(usize capacity) { \
  * next read. The close happens unconditionally — even on NULL items, the
  * struct is considered destroyed from the caller's point of view.
  *
+ * A freestanding build (CANON_FREESTANDING) has no heap: there the macro
+ * expands to nothing, and DECLARE_VEC declares no fn (README, "Freestanding").
+ *
  * Performance:
  * - Time:  O(1)
  * - Space: O(1)
  */
+#ifdef CANON_FREESTANDING
+#define IMPL_VEC_FREE(linkage, VecType, fn, fn_lt_close)
+#else
 #define IMPL_VEC_FREE(linkage, VecType, fn, fn_lt_close) \
 /*@ requires v == \null || ((\valid_read(v) && v->len <= v->capacity && v->capacity <= CANON_VEC_MAX_CAPACITY / sizeof(*v->items) && (v->items == \null <==> v->capacity == 0) && (v->capacity > 0 ==> \valid_read(v->items + (0 .. v->capacity - 1)))) && \valid(v) && (v->capacity > 0 ==> \valid(v->items + (0 .. v->capacity - 1))) && \separated(v, v->items + (0 .. v->capacity - 1))); \
     requires (v != \null && v->items != \null) ==> \freeable(v->items);          \
@@ -494,6 +507,7 @@ linkage void fn(dropped(VecType*) v) { \
     v->capacity = 0; \
     fn_lt_close(v); \
 }
+#endif /* CANON_FREESTANDING */
 
 /* ════════════════════════════════════════════════════════════════════════════
    IMPL_VEC_ARENA_ALLOC — arena allocation constructor

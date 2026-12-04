@@ -15,11 +15,11 @@
 
 #ifndef CANON_CORE_MEMORY_H
 #define CANON_CORE_MEMORY_H
-
 #include "core/primitives/memops.h"    /* memcpy, memmove, memset, memcmp */
 #include <stdint.h>                     /* uintptr_t */
+#ifndef CANON_FREESTANDING
 #include <stdlib.h>                     /* malloc, free */
-
+#endif
 #include "core/primitives/types.h"      /* u8, usize, bool, CANON_USIZE_MAX */
 #include "core/primitives/sizes.h"      /* CANON_DEFAULT_ALIGN */
 #include "core/primitives/contract.h"   /* require_msg, ensure_msg */
@@ -60,9 +60,9 @@
  * overflow when the caller computes count*sizeof(T) with a hand-rolled
  * multiplication. The mem_alloc_array(Type, count) macro is now a thin
  * wrapper that supplies sizeof(Type) and the typed cast; its arithmetic
- * happens inside the verified function.
- *
- * Prefer arena_alloc() for temporary, scoped allocations.
+ * happens inside the verified function. Prefer arena_alloc() for temporary,
+ * scoped allocations. A freestanding build (CANON_FREESTANDING) has none of
+ * these, functions or macros, and no <stdlib.h>: no heap (README).
  *
  * Relationship to ptr.h and checked.h:
  * ────────────────────────────────────────────────────────────────────────────
@@ -213,9 +213,9 @@ static inline bool mem_regions_overlap(const void* a, const void* b, usize size)
     const uintptr_t ub = (uintptr_t)b;
     return (ua <= ub) ? ((ub - ua) < size) : ((ua - ub) < size);
 }
-
+#ifndef CANON_FREESTANDING
 /* ════════════════════════════════════════════════════════════════════════════
-   Heap allocation
+   Heap allocation: none in a freestanding build (CANON_FREESTANDING)
    ════════════════════════════════════════════════════════════════════════════ */
 
 /**
@@ -336,7 +336,7 @@ static inline void* mem_alloc_array_checked(usize element_size, usize count) {
     if (!checked_mul(element_size, count, &total)) { return NULL; }
     return mem_alloc(total);
 }
-
+#endif /* CANON_FREESTANDING */
 /* ════════════════════════════════════════════════════════════════════════════
    Alignment utilities
    ════════════════════════════════════════════════════════════════════════════ */
@@ -1149,6 +1149,8 @@ static inline void mem_secure_zero_bytes(bytes_t b) {
 /** @brief Returns true if two same-type objects are byte-equal */
 #define mem_equal_type(a, b)            mem_equal((a), (b), sizeof(*(a)))
 
+#ifndef CANON_FREESTANDING   /* the heap's two: none in a freestanding build */
+
 /**
  * @brief Allocates one object of Type on the heap
  *
@@ -1186,5 +1188,7 @@ static inline void mem_secure_zero_bytes(bytes_t b) {
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define mem_alloc_array(Type, count) \
     ((Type*)mem_alloc_array_checked(sizeof(Type), (count)))
+
+#endif /* CANON_FREESTANDING */
 
 #endif /* CANON_CORE_MEMORY_H */

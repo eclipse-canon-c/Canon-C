@@ -142,7 +142,7 @@ static inline int str_ncompare(
     while ((m > 1u) && *pa && (*pa == *pb)) { pa++; pb++; m--; }
     return (int)(unsigned char)*pa - (int)(unsigned char)*pb;
 }
-
+#ifndef CANON_FREESTANDING   /* no heap in a freestanding build */
 /* ────────────────────────────────────────────────────────────────────────────
    Owned strings — heap allocation (caller must free with str_free)
    ──────────────────────────────────────────────────────────────────────────── */
@@ -228,7 +228,7 @@ static inline option_charp str_alloc_sub(
 static inline void str_free(char* s) {
     mem_free(s);
 }
-
+#endif /* CANON_FREESTANDING */
 /* ────────────────────────────────────────────────────────────────────────────
    Borrowed strings — zero-allocation, caller provides buffer
    ──────────────────────────────────────────────────────────────────────────── */

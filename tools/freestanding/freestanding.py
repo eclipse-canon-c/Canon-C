@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """freestanding.py: the headers a build without a C library can use (to-do
-item '34, VERIFY-177). Run from the repository root; 2 · Platforms' job
-freestanding runs it.
+item '34, VERIFY-177 and VERIFY-178). Run from the repository root; 2 ·
+Platforms' job freestanding runs it.
 
 A freestanding build has C99's freestanding headers, <float.h>, <iso646.h>,
 <limits.h>, <stdarg.h>, <stdbool.h>, <stddef.h> and <stdint.h> (C99 4p6),
 and from its environment memcpy, memmove, memset and memcmp, which GCC
-requires of it (its manual, "C Language"); core/primitives/memops.h declares
-them. With CANON_FREESTANDING defined, contract.h asks for nothing more: no
+requires of it (its manual, "C Language"), and strlen, which C23 requires
+of a freestanding implementation; core/primitives/memops.h declares the
+five. With CANON_FREESTANDING defined, contract.h asks for nothing more: no
 <stdio.h>, no <stdlib.h>, and no default handler, the program installing
-its own. For each compiler:
+its own. And there is no heap: memory.h has no <stdlib.h>, mem_alloc,
+mem_free, mem_alloc_array_checked or their two macros, the vec no
+vec_T_alloc or vec_T_free, util/str no str_alloc_* or str_free, and
+util/file.h no file_read_all. For each compiler:
 
   Part 1  every public header, alone, at x86-64 and at i386 (-m32), with
           -ffreestanding, the compiler's own headers only (-nostdinc, and
@@ -22,11 +26,12 @@ its own. For each compiler:
           tools/size/size.py instantiates it, every function its unit
           defines kept (their addresses taken), at both targets, at -O0 and
           -O2, with -fno-stack-protector and -fno-pic, so that the calls are
-          the code's: it calls memops.h's four, canon_contract_handler, and
+          the code's: it calls memops.h's five, canon_contract_handler, and
           the compiler's helpers pinned for that compiler and target, and
-          nothing else.
+          nothing else but the unit's own canon_tu_ functions, the hash and
+          equality the hashmap's program supplies.
   Part 3  each other one, compiled likewise but hosted, at x86-64 and -O0:
-          the C library's functions it calls, beyond the four and libgcc's
+          the C library's functions it calls, beyond the five and libgcc's
           helpers, are those pinned for it, by glibc's names (errno is
           __errno_location).
   Part 4  contract.h's stop, at run time, at x86-64, at -O0 and -O2, with
@@ -71,7 +76,7 @@ for _d in ('.', 'core/primitives', 'core', 'semantics', 'data', 'algo', 'util',
            'integrations/autosar', 'test/integrations/autosar/stubs'):
     INC += ['-I', _d]
 FREE = {'float.h', 'iso646.h', 'limits.h', 'stdarg.h', 'stdbool.h', 'stddef.h', 'stdint.h'}
-ENV = {'memcpy', 'memmove', 'memset', 'memcmp'}
+ENV = {'memcpy', 'memmove', 'memset', 'memcmp', 'strlen'}
 OWN = {'canon_contract_handler'}
 TARGETS = [('x86_64', []), ('i386', ['-m32'])]
 LEVELS = ['-O0', '-O2']
@@ -318,12 +323,13 @@ def check_compiler(comp, gcc, headers, pins, tmp, cache, measured):
                     print(f'FAIL: {h} {lvl}: {first_error(err)}'); fails += 1
                     continue
                 for s in nm(obj, 'u') - ENV - OWN:
-                    found.setdefault(s, set()).add(h)
+                    if not s.startswith('canon_tu_'):   # the unit's own, the hashmap's hash and eq
+                        found.setdefault(s, set()).add(h)
         measured['helpers'][(comp.name, tname)] = set(found)
         for s in sorted(found):
             print(f'  {s}: {", ".join(sorted(found[s]))}')
         if not found:
-            print('  nothing beyond the four')
+            print('  nothing beyond the five')
         if pins is not None:
             want = pins[1].get((comp.name, tname))
             if want is None:
@@ -406,7 +412,7 @@ def main(argv):
         for h in headers:
             st, at, calls = measured['headers'][h]
             print(f'{h:<34} freestanding' if st == 'freestanding'
-                  else f'{h:<34} refused       {at:<13} {" ".join(sorted(calls)) or "-"}')
+                  else f'{h:<34} refused       {at or "?":<13} {" ".join(sorted(calls)) or "-"}')
         for (name, t), found in sorted(measured['helpers'].items()):
             print(f'helpers {name:<5} {t:<6} {" ".join(sorted(found)) or "none"}')
         return 0

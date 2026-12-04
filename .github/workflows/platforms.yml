@@ -1064,21 +1064,23 @@ jobs:
 
   # -------------------------------------------------------------------------
   # 1o2. Freestanding — the headers a build without a C library can use
-  #      (VERIFY-177)
+  #      (VERIFY-177, VERIFY-178)
   #
   #    A freestanding build has C99's freestanding headers, and from its
   #    environment memcpy, memmove, memset and memcmp, which GCC requires
-  #    of it (core/primitives/memops.h). With CANON_FREESTANDING,
+  #    of it, and strlen, which C23 requires of a freestanding
+  #    implementation (core/primitives/memops.h). With CANON_FREESTANDING,
   #    contract.h asks for no more: no <stdio.h>, <stdlib.h> or default
-  #    handler, the program installing its own. With the runner's GCC and
-  #    Clang, tools/freestanding/freestanding.py compiles every public
-  #    header with -ffreestanding and the compiler's own headers alone, at
-  #    x86-64 and i386: those pinned freestanding compile, and call nothing
-  #    but the four and the compiler's helpers pinned; every other is
-  #    refused, at the C library header pinned for it, and calls, compiled
-  #    hosted, the C library's functions pinned (tools/freestanding/
-  #    pins.txt). Then contract.h's stop at run time, after a handler that
-  #    returns and with none. Compile only, but for that.
+  #    handler, the program installing its own; and there is no heap.
+  #    With the runner's GCC and Clang, tools/freestanding/freestanding.py
+  #    compiles every public header with -ffreestanding and the compiler's
+  #    own headers alone, at x86-64 and i386: those pinned freestanding
+  #    compile, and call nothing but the five and the compiler's helpers
+  #    pinned; every other is refused, at the C library header pinned for
+  #    it, and calls, compiled hosted, the C library's functions pinned
+  #    (tools/freestanding/pins.txt). Then contract.h's stop at run time,
+  #    after a handler that returns and with none. Compile only, but for
+  #    that.
   # -------------------------------------------------------------------------
   freestanding:
     runs-on: ubuntu-24.04

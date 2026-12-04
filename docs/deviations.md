@@ -9081,29 +9081,31 @@ marks them: the test is the caller's.
 
 **Mitigation**: none in the code; pinned, as MISRA-DEV-019.
 
-## MISRA-DEV-028: Rule 21.2 — the four functions a freestanding build takes from its environment
+## MISRA-DEV-028: Rule 21.2 — the functions a freestanding build takes from its environment
 
 | ID | Date | Scope | Category |
 |----|------|-------|----------|
-| MISRA-DEV-028 | 2026-12-03 | 4 sites: `core/primitives/memops.h:43` to `:46` (`memcpy`, `memmove`, `memset`, `memcmp`) | Required rule; design deviation (VERIFY-177) |
+| MISRA-DEV-028 | 2026-12-03 | 5 sites: `core/primitives/memops.h:43` to `:47` (`memcpy`, `memmove`, `memset`, `memcmp`; `strlen` since 2026-12-04) | Required rule; design deviation (VERIFY-177, VERIFY-178) |
 
 **Description**: under `#ifdef CANON_FREESTANDING`, `memops.h` declares
-`memcpy`, `memmove`, `memset` and `memcmp`. Rule 21.2 forbids declaring a
-reserved identifier.
+`memcpy`, `memmove`, `memset`, `memcmp` and `strlen`. Rule 21.2 forbids
+declaring a reserved identifier.
 
 **Rationale**: a freestanding build has no `<string.h>` (C99 4p6), and its
-environment provides these four all the same: GCC requires it to (its
+environment provides the first four all the same: GCC requires it to (its
 manual, "C Language"), since the compiler may call them of its own. The
 author chose, on 2026-12-03 (to-do item '34), that Canon-C declare them
-rather than ask the build for a `<string.h>` of its own. Each declaration
-is compatible with the standard's prototype (C99 7.21.2.1, 7.21.2.2,
-7.21.6.1, 7.21.4.1; a parameter's `restrict` does not count, 6.7.5.3p15),
-so a program that has a `<string.h>` as well reads the same functions. A
-hosted build, without the macro, reads `<string.h>`, and no declaration of
-the library's.
+rather than ask the build for a `<string.h>` of its own; and on
+2026-12-04 (item '53, VERIFY-178), that such a build take `strlen` from
+its environment too, which C23 requires of a freestanding implementation
+(clause 4). Each declaration is compatible with the standard's prototype
+(C99 7.21.2.1, 7.21.2.2, 7.21.6.1, 7.21.4.1, 7.21.6.3; a parameter's
+`restrict` does not count, 6.7.5.3p15), so a program that has a
+`<string.h>` as well reads the same functions. A hosted build, without the
+macro, reads `<string.h>`, and no declaration of the library's.
 
 **Mitigation**: `2 · Platforms`' job `freestanding` (`tools/freestanding/`)
-holds each header a freestanding build can use to calling these four, and
+holds each header a freestanding build can use to calling these five, and
 the compiler's helpers it pins, and nothing else; pinned, as MISRA-DEV-019.
 
 ## MISRA-TOOL-001: Rule 4.1 — a line splice in `#error`, read as an escape

@@ -199,7 +199,7 @@ done:
     (void)fclose(f);
     return result;
 }
-
+#ifndef CANON_FREESTANDING   /* no heap in a freestanding build */
 /* ────────────────────────────────────────────────────────────────────────────
    Reading — heap-backed (persistent data)
    ──────────────────────────────────────────────────────────────────────────── */
@@ -226,7 +226,7 @@ static inline option_charp file_read_all(
 
     return str_alloc_copy(option_charp_unwrap(tmp));
 }
-
+#endif /* CANON_FREESTANDING */
 /* ────────────────────────────────────────────────────────────────────────────
    Writing
    ──────────────────────────────────────────────────────────────────────────── */

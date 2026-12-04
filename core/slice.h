@@ -107,7 +107,7 @@
  * ────────────────────────────────────────────────────────────────────────────
  * - Requires C99 or later (designated initializers, inline functions,
  *   stdint.h, stdbool.h via types.h)
- * - <string.h> for memcmp / strlen — standard since C89
+ * - memcmp / strlen from memops.h: <string.h>'s, standard since C89
  * - No platform-specific code
  *
  * Typical use cases:
@@ -135,7 +135,7 @@
 #ifndef CANON_CORE_SLICE_H
 #define CANON_CORE_SLICE_H
 
-#include <string.h>
+#include "core/primitives/memops.h"   /* memcmp, strlen */
 
 #include "core/primitives/types.h"
 #include "core/primitives/contract.h"

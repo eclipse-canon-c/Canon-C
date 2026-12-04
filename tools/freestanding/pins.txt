@@ -1,10 +1,10 @@
-# What tools/freestanding/freestanding.py finds (VERIFY-177, to-do item '34),
+# What tools/freestanding/freestanding.py finds (VERIFY-177 and VERIFY-178),
 # with the ubuntu-24.04 runner's GCC 13.3 and Clang 18.1. For each public
 # header: "freestanding", when it compiles with -ffreestanding,
 # CANON_FREESTANDING and the compiler's own headers alone, at x86-64 and
 # i386; else "refused", the C library header it is refused at, and the C
 # library's functions its code calls, compiled hosted, beyond memops.h's
-# four and libgcc's helpers, by glibc's names ("-": none). Then the
+# five and libgcc's helpers, by glibc's names ("-": none). Then the
 # compiler's helpers the freestanding headers call, by compiler and target
 # ("none": none): at i386, checked_div_u64 and checked_mod_u64 call
 # __udivdi3 and __umoddi3; with GCC, bits_ctz calls __ctzdi2 at i386, and
@@ -12,37 +12,37 @@
 # Written from `freestanding.py measure`; a difference fails the job.
 #
 # header                           status        at            calls
-algo/any_all/any_all.h             refused       <string.h>    strlen
+algo/any_all/any_all.h             freestanding
 algo/any_all/any_all_decl.h        freestanding
 algo/any_all/any_all_defn.h        freestanding
-algo/filter/filter.h               refused       <stdlib.h>    free malloc strlen
+algo/filter/filter.h               freestanding
 algo/filter/filter_decl.h          freestanding
-algo/filter/filter_defn.h          refused       <stdlib.h>    free malloc strlen
-algo/find/find.h                   refused       <string.h>    strlen
+algo/filter/filter_defn.h          freestanding
+algo/find/find.h                   freestanding
 algo/find/find_decl.h              freestanding
 algo/find/find_defn.h              freestanding
-algo/fold/fold.h                   refused       <string.h>    strlen
+algo/fold/fold.h                   freestanding
 algo/fold/fold_decl.h              freestanding
 algo/fold/fold_defn.h              freestanding
-algo/map/map.h                     refused       <string.h>    strlen
+algo/map/map.h                     freestanding
 algo/map/map_decl.h                freestanding
 algo/map/map_defn.h                freestanding
-algo/reverse/reverse.h             refused       <stdlib.h>    free malloc strlen
+algo/reverse/reverse.h             freestanding
 algo/reverse/reverse_decl.h        freestanding
-algo/reverse/reverse_defn.h        refused       <stdlib.h>    free malloc strlen
-algo/search/search.h               refused       <string.h>    strlen
+algo/reverse/reverse_defn.h        freestanding
+algo/search/search.h               freestanding
 algo/search/search_decl.h          freestanding
 algo/search/search_defn.h          freestanding
-algo/sort/sort.h                   refused       <stdlib.h>    free malloc strlen
+algo/sort/sort.h                   freestanding
 algo/sort/sort_decl.h              freestanding
-algo/sort/sort_defn.h              refused       <stdlib.h>    free malloc strlen
-algo/unique/unique.h               refused       <stdlib.h>    free malloc strlen
+algo/sort/sort_defn.h              freestanding
+algo/unique/unique.h               freestanding
 algo/unique/unique_decl.h          freestanding
-algo/unique/unique_defn.h          refused       <stdlib.h>    free malloc strlen
-core/arena.h                       refused       <stdlib.h>    free malloc strlen
-core/memory.h                      refused       <stdlib.h>    free malloc strlen
+algo/unique/unique_defn.h          freestanding
+core/arena.h                       freestanding
+core/memory.h                      freestanding
 core/ownership.h                   freestanding
-core/pool.h                        refused       <stdlib.h>    free malloc strlen
+core/pool.h                        freestanding
 core/primitives/bits.h             freestanding
 core/primitives/checked.h          freestanding
 core/primitives/compare.h          freestanding
@@ -52,28 +52,28 @@ core/primitives/memops.h           freestanding
 core/primitives/ptr.h              freestanding
 core/primitives/sizes.h            freestanding
 core/primitives/types.h            freestanding
-core/region.h                      refused       <stdlib.h>    free malloc strlen
+core/region.h                      freestanding
 core/scope.h                       freestanding
-core/slice.h                       refused       <string.h>    strlen
-data/array.h                       refused       <string.h>    strlen
-data/bitset.h                      refused       <stdlib.h>    free malloc strlen
-data/convenience/dynstring.h       refused       <stdlib.h>    free malloc realloc strlen vsnprintf
-data/convenience/dynvec.h          refused       <stdlib.h>    free malloc realloc strlen
-data/convenience/smallvec.h        refused       <stdlib.h>    free malloc strlen
+core/slice.h                       freestanding
+data/array.h                       freestanding
+data/bitset.h                      freestanding
+data/convenience/dynstring.h       refused       <stdlib.h>    free malloc realloc vsnprintf
+data/convenience/dynvec.h          refused       <stdlib.h>    free malloc realloc
+data/convenience/smallvec.h        refused       <stdlib.h>    free malloc
 data/deque/deque.h                 freestanding
 data/deque/deque_decl.h            freestanding
 data/deque/deque_defn.h            freestanding
-data/priority_queue.h              refused       <stdlib.h>    free malloc strlen
+data/priority_queue.h              freestanding
 data/queue.h                       freestanding
 data/range.h                       freestanding
-data/stack.h                       refused       <string.h>    free malloc strlen
-data/stringbuf.h                   refused       <stdio.h>     free malloc strlen vsnprintf
-data/vec/vec.h                     refused       <string.h>    free malloc strlen
-data/vec/vec_decl.h                refused       <stdlib.h>    free malloc strlen
-data/vec/vec_defn.h                refused       <stdlib.h>    free malloc strlen
-data/vec/vec_fmt.h                 refused       <stdlib.h>    free malloc strlen vsnprintf
-data/vec/vec_range.h               refused       <stdlib.h>    free malloc strlen
-semantics/borrow.h                 refused       <string.h>    strlen
+data/stack.h                       freestanding
+data/stringbuf.h                   refused       <stdio.h>     vsnprintf
+data/vec/vec.h                     freestanding
+data/vec/vec_decl.h                freestanding
+data/vec/vec_defn.h                freestanding
+data/vec/vec_fmt.h                 refused       <stdio.h>     vsnprintf
+data/vec/vec_range.h               freestanding
+semantics/borrow.h                 freestanding
 semantics/diag.h                   refused       <stdio.h>     fprintf snprintf
 semantics/error.h                  freestanding
 semantics/option/option.h          freestanding
@@ -82,22 +82,22 @@ semantics/option/option_defn.h     freestanding
 semantics/result/result.h          freestanding
 semantics/result/result_decl.h     freestanding
 semantics/result/result_defn.h     freestanding
-util/file.h                        refused       <stdio.h>     __errno_location fclose ferror fopen fread free fseek ftell fwrite malloc remove rename strlen
+util/file.h                        refused       <stdio.h>     __errno_location fclose ferror fopen fread fseek ftell fwrite remove rename
 util/log/log.h                     refused       <stdio.h>     fflush fputc fputs stderr stdout vfprintf
 util/log/log_macros.h              refused       <stdio.h>     fflush fputc fputs stderr stdout vfprintf
 util/parse.h                       refused       <errno.h>     __errno_location strtod strtoll strtoull
 util/random.h                      freestanding
 util/stopwatch.h                   refused       <time.h>      clock_gettime
-util/str/intern.h                  refused       <stdlib.h>    free malloc strlen
-util/str/str.h                     refused       <stdlib.h>    free malloc strlen
-util/str/str_join.h                refused       <stdlib.h>    free malloc strlen
-util/str/str_split.h               refused       <stdlib.h>    free malloc strlen
-util/str/str_view.h                refused       <stdlib.h>    free malloc strlen
-data/hashmap/hashmap.h             refused       <string.h>    strlen
-data/hashmap/hashmap_decl.h        refused       <string.h>    strlen
-data/hashmap/hashmap_defn.h        refused       <string.h>    strlen
-data/hashmap/hashmap_range.h       refused       <string.h>    free malloc strlen
-data/hashmap/hashmap_fmt.h         refused       <string.h>    free malloc strlen vsnprintf
+util/str/intern.h                  freestanding
+util/str/str.h                     freestanding
+util/str/str_join.h                freestanding
+util/str/str_split.h               freestanding
+util/str/str_view.h                freestanding
+data/hashmap/hashmap.h             freestanding
+data/hashmap/hashmap_decl.h        freestanding
+data/hashmap/hashmap_defn.h        freestanding
+data/hashmap/hashmap_range.h       freestanding
+data/hashmap/hashmap_fmt.h         refused       <stdio.h>     vsnprintf
 helpers clang i386   __udivdi3 __umoddi3
 helpers clang x86_64 none
 helpers gcc   i386   __ctzdi2 __popcountdi2 __udivdi3 __umoddi3

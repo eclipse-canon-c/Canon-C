@@ -19,7 +19,7 @@
 #include <stdarg.h>
 /* cppcheck-suppress misra-c2012-21.6 ; MISRA-DEV-016 */
 #include <stdio.h>
-#include <string.h>
+#include "core/primitives/memops.h"   /* strlen */
 
 #include "core/primitives/types.h"
 #include "core/primitives/sizes.h"
@@ -114,12 +114,12 @@ extern int vsnprintf(char *s, size_t n, const char *format, va_list arg);
  * Portability:
  * ────────────────────────────────────────────────────────────────────────────
  * - Requires C99 or later (vsnprintf, va_copy, inline)
- * - Uses <stdarg.h>, <stdio.h>, <string.h> — no Canon-C replacements exist
+ * - Uses <stdarg.h>, <stdio.h>, memops.h — no Canon-C replacements exist
  * - No platform-specific code
  *
  * - <stdarg.h>: va_list/va_start/va_end are compiler ABI intrinsics — not a library concern
  * - <stdio.h>:  vsnprintf is the only way to implement printf-style formatting — no Canon-C substitute
- * - <string.h>: strlen required by stringbuf_append(const char*) — stringbuf_append_str(str_t)
+ * - memops.h:   strlen required by stringbuf_append(const char*) — stringbuf_append_str(str_t)
  *               avoids it entirely if you prefer length-explicit call sites
  *
  * va_list double-pass contract:

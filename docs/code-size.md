@@ -106,7 +106,8 @@ rows; the compilers had already left the variable out, and at the twelve
 settings the bytes are the same. VERIFY-177 added `core/primitives/memops.h`'s
 row, which a hosted build reads as `<string.h>`: no function, and the 4
 tokens every unit has of its own; `CANON_FREESTANDING`, which no setting
-here defines, moved no other figure. In bytes, at `-Os` as shipped unless the column says otherwise.
+here defines, moved no other figure. Nor did VERIFY-178, which under that
+macro leaves out the heap and takes `strlen` from the environment. In bytes, at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
