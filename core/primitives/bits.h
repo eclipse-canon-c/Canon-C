@@ -61,7 +61,7 @@
  * ────────────────────────────────────────────────────────────────────────────
  * - Requires C99 or later (inline functions, stdint.h)
  * - GCC/Clang builtins: detected via __GNUC__ (covers both compilers)
- * - MSVC intrinsics: at x64 only (_M_X64), from <intrin.h>; else the fallbacks
+ * - MSVC intrinsics: at x64 only (_M_X64), from <intrin.h>, but not popcount's; else the fallbacks
  * - Fallback implementations use only standard C bitwise operations
  * - No platform-specific assembly or intrinsics in fallbacks
  * - Undefined behavior avoided (no shifts >= type width)
@@ -379,7 +379,7 @@ static inline u64 bits_insert(u64 dst, u64 src, u32 start, u32 count) {
  * @return Number of set bits (0-64)
  *
  * @remark With GCC/Clang builtins: 1 instruction (popcnt)
- * @remark With MSVC builtins: 1 instruction (__popcnt64)
+ * @remark With MSVC: the fallback; __popcnt64 is unpredictable without POPCNT
  * @remark Without builtins: ~20 instructions (parallel bit counting)
  *
  * @note The fallback uses the SWAR (SIMD Within A Register) parallel
@@ -404,10 +404,10 @@ static inline u64 bits_insert(u64 dst, u64 src, u32 start, u32 count) {
 static inline u32 bits_popcount(u64 value) {
 #if CANON_BITS_GNUC
     return (u32)__builtin_popcountll(value);
-#elif CANON_BITS_MSVC
-    return (u32)__popcnt64(value);
 #else
-    /* Parallel bit counting (SWAR algorithm) */
+    /* MSVC too, since VERIFY-182: its __popcnt64 is "unpredictable" on a CPU
+     * without POPCNT, which x86-64 does not guarantee; GCC's builtin calls
+     * libgcc's helper there. Parallel bit counting (SWAR algorithm). */
     u64 v = value - ((value >> 1) & 0x5555555555555555ULL);
     v = (v & 0x3333333333333333ULL) + ((v >> 2) & 0x3333333333333333ULL);
     v = (v + (v >> 4)) & 0x0F0F0F0F0F0F0F0FULL;

@@ -323,7 +323,9 @@ portable fallbacks of `checked.h` and `bits.h`, where a GCC or Clang
 build uses compiler builtins unless
 `-DCANON_CHECKED_FORCE_FALLBACK` and `-DCANON_BITS_FORCE_FALLBACK` are set
 (an MSVC build takes checked.h's fallback and, at x64, bits.h's MSVC
-intrinsics; at 32-bit x86, which lacks them, bits.h's fallback too).
+intrinsics but for the population count, whose `__popcnt64` gives
+unpredictable results on a processor without POPCNT (VERIFY-182); at
+32-bit x86, which lacks them, bits.h's fallback throughout).
 The coverage job sets both flags, so MC/DC is measured on the proved
 paths; the CompCert jobs set both and keep the checks on, and at x86-64
 `compcert` builds the tests without them too (VERIFY-144); the GCC and
