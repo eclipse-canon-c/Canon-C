@@ -55020,3 +55020,181 @@ What it shows:
   library reports in a dialog box ("Abort, Retry, Ignore") that no one
   answers on a runner; that is inferred, not seen. VERIFY-180 gives the
   MSVC legs' tests a time limit and shows `win32`'s output as it runs.
+
+---
+
+## VERIFY-180: Pre-registration — 32-bit MSVC's Stack Keeps 4 Bytes: hashmap_init Counts a Slot's 8 as 4 There, and the MSVC Legs' Tests Get a Time Limit
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-180 |
+| **Date**       | 2026-12-04 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 2fbce3d (VERIFY-179's change; its close, a record, is pushed with this): `1` #154, `2` #190, `3` #156, `4` and `5` #152, `6` #154, `7` #48, `8` #220, `9` #52, `11` #23, `12` #11, `13` #30, `14` #40, `15` #18, `16` #15 and `17` #27 there, all green but `1`'s two `win32` legs, VERIFY-179's miss: Release failed, 59 and then 58 of 61, and Debug did not end. Nothing they read has changed since but what this change changes. |
+| **Scope**      | `data/hashmap/hashmap_mangle.h`: `HM_SLOT_ALIGN_`, the alignment `hashmap_init` asks of the caller's buffer, the slot's as before, but 4 where that is 8 under 32-bit MSVC (`_MSC_VER` and `_M_IX86`). `data/hashmap/hashmap_impl.h`: `hashmap_init`'s test reads it, on its line, 412, and the comment above says so in its four lines. `test/data/hashmap_test.c`: under 32-bit MSVC, a buffer 4 past a multiple of 8 taken. `.github/workflows/ci.yml`: CTest's `--timeout 300` in `build`, `lifetime-debug` and `win32`, `win32`'s test output shown as it runs, and its note. Documents: `data/hashmap/hashmap.h`'s notes on the buffer, `docs/implementation-defined.md`'s section on pointers, `docs/architectures.md`'s `win32` row, `docs/verification.md`'s hashmap defects. |
+| **Category**   | To-do item '30, VERIFY-179's miss. Decided with the author (2026-12-04): "Accept MSVC x86's 4". |
+
+### What was decided
+
+- **The author's: 32-bit MSVC's 4 is accepted.** MSVC at x86 aligns a
+  64-bit member at 8 in a struct, so a slot, whose hash is a `u64`, asks
+  8; but its stack is aligned to 4, and "Data types that are larger than
+  4 bytes are not automatically aligned on the stack when you use the x86
+  compiler" (Microsoft, "Conflicts with the x86 Compiler"). A local
+  `hashmap_slot` array, the buffer the quick start declares, therefore
+  sits at 8 or at 4 by where the stack is, and `hashmap_init` refused it
+  when at 4: VERIFY-179's `win32` legs. Under 32-bit MSVC, `hashmap_init`
+  now counts a slot's 8 as 4. Not taken: keeping 8, with the tests, and
+  every program using a map at 32-bit MSVC, declaring the buffer with an
+  alignment of 8; or keeping 8 and pinning the failures.
+- **Within that, mine:**
+  - Only 8 counts as 4, and only under `_MSC_VER` with `_M_IX86`. What MSVC
+    reads where its stack puts it, the check takes; an alignment a program
+    asks for, 16 and up, with `__declspec(align(16))` on a key, say, MSVC
+    gives its locals by aligning the stack at run time, and the check
+    keeps it. A buffer 1, 2 or 3 past a multiple of 4 is still refused:
+    VERIFY-054's test, at 1, is unchanged.
+  - The macro, `HM_SLOT_ALIGN_`, sits in `hashmap_mangle.h` with the other
+    macros that read `HASHMAP_FN` when they are used; `hashmap_mangle.h` has
+    no line of code, so no line of `hashmap_impl.h` moves. Its expansion
+    elsewhere than under 32-bit MSVC is `offsetof(HASHMAP_FN(slot_align_),
+    s_)`, the tokens line 412 had: every other compiler, and Frama-C, reads
+    the same tokens on the same lines. Measured below.
+  - The test that refuses a buffer at 1 takes, under 32-bit MSVC, one 4
+    past its static array's start, so each `win32` leg tests the new branch
+    at every run, not only when its stack puts a local array at 4.
+  - **A time limit on the tests**, where MSVC runs them: `build`'s and
+    `lifetime-debug`'s matrices, which have MSVC legs, and `win32`. A test
+    that has not ended after 300 seconds is stopped and counted failed,
+    by name, where VERIFY-179's Debug leg held its job for two hours with
+    nothing in its log; at #154 no test took a second at any of those
+    legs that ended. `win32`'s step pipes CTest's output through `tee`, so its
+    log shows each test as it ends, not only at the end. Not done: keeping
+    MSVC's Debug C library from opening its dialog on `abort()`
+    (`_set_abort_behavior`), which each test would have to call; a test
+    that stops there now fails, named, after 300 seconds.
+
+### What changes
+
+- **`data/hashmap/hashmap_mangle.h`**: `HM_SLOT_ALIGN_`, at the end, under
+  its banner: `offsetof(HASHMAP_FN(slot_align_), s_)`, or under
+  `_MSC_VER` with `_M_IX86`, 4 where that is 8.
+- **`data/hashmap/hashmap_impl.h`**: line 412 tests the buffer's address
+  against `HM_SLOT_ALIGN_`; the comment above it, its four lines, says
+  what that is.
+- **`test/data/hashmap_test.c`**: `test_misaligned_buffer_refused`, under
+  `_MSC_VER` with `_M_IX86`, takes a buffer 4 past its array's start.
+- **`.github/workflows/ci.yml`**: `--timeout 300` on `build`'s,
+  `lifetime-debug`'s and `win32`'s `ctest`, with a note; `win32`'s output
+  through `tee`; its header's note.
+- **Documents**: `data/hashmap/hashmap.h`'s quick start and sizing note;
+  `docs/implementation-defined.md`, section 3, what 32-bit MSVC places
+  below its type's alignment, Microsoft's words, and what checks it;
+  `docs/architectures.md`'s `win32` row; `docs/verification.md`'s first of
+  hashmap's defects.
+
+### Measured here
+
+- **The failure, and the fix, without MSVC.** GCC at `-m32` with
+  `-malign-double` aligns a 64-bit member at 8 in a struct, as MSVC does,
+  where i386's ABI aligns it at 4: the slot's alignment there is 8, as in
+  `win32`'s probe. A program instantiating the hashmap as `hashmap_test`
+  does, built that way with `_MSC_VER` and `_M_IX86` defined, and calling
+  `hashmap_init` on a buffer 4 past a multiple of 8, the place MSVC's stack
+  may give a local array: as committed, refused, as at `win32`; as
+  changed, `HM_SLOT_ALIGN_` 4, the buffer taken, five inserts and their
+  gets right, and a buffer 2 past refused. Without the two macros, as
+  changed, `HM_SLOT_ALIGN_` 8 and the buffer refused. `hashmap_test` and
+  `hashmap_multi_test`, built that way with `-Wall -Wextra -Werror`, pass;
+  the program builds with `-Wconversion` too, warning-free.
+- **Frama-C's input.** Every header under `core`, `semantics`, `data`,
+  `algo`, `util`, `integrations` and `vmacros`, and every Eva program,
+  preprocessed with `-D__FRAMAC__` as committed and as changed, under the
+  four configurations of VERIFY-177: of 676, 668 the same, line for line,
+  each line with its file and number; the other 8, the two that
+  instantiate the hashmap, Eva's `hashmap.c` and the hashmap's
+  verification driver, under the four, the same tokens on the same lines,
+  only the columns of one line differing: `hashmap_impl.h`'s 412, where
+  `HM_SLOT_ALIGN_` is shorter than what it replaces. No pin names that
+  line; Eva's one pin in `hashmap_impl.h` is at line 692.
+- **The compilers' input.** Those files and the 72 of `test/`,
+  preprocessed with GCC under VERIFY-179's fifteen configurations: of
+  3615, 3525 the same, line for line. Of the other 90: the five units
+  that instantiate the hashmap but `hashmap_test.c`, under the thirteen
+  configurations that are not 32-bit MSVC's, MSVC x64's among them, the
+  same tokens on the same lines, the columns of line 412 aside;
+  `hashmap_test.c` under those thirteen, the same tokens, its lines after
+  the new test seven further down, and the line numbers its `EXPECT`s
+  print with them; under 32-bit MSVC's two, with and without
+  `CANON_LIFETIME_DEBUG`, the six units' line 412 tests against the new
+  expression, and `hashmap_test.c` has its new lines.
+- **MISRA**, the `misra` job's command (Cppcheck 2.13.0): "real 63; canary
+  3; total 66", the 66 findings as committed, rule, file, line and column,
+  and the 940 file configurations Cppcheck checked the same, among them
+  `hashmap.h`'s under `_MSC_VER` and `_M_IX86`, which reads the new
+  expression and gives no finding.
+- **The tests' Cppcheck**, as `3`'s `static-analysis` job runs it on Linux:
+  exit 0 and no warning; its 731 configurations the same, and its output
+  but one progress line, "42/65 files checked", at 73% where it read 72%,
+  `hashmap_test.c` being longer.
+- **clang-tidy and its CERT checks**, as `3`'s `static-analysis` job runs
+  them: no error, the output the same at both trees; "clang-tidy's CERT C
+  checks: 0 finding(s) in the library's code; the tests' own code is not
+  checked", 5418 in the tests' own code at both.
+- **The analyzers**, CI's steps as their jobs run them: `gcc -fanalyzer`,
+  "1 finding(s) in 63 file(s): 0 in the library's headers, 1 in the tests,
+  0 outside the repository; out-of-bounds 1" and "as pinned: 1 finding(s)
+  in the repository, 1 file and kind pair(s)"; `clang --analyze`, the same
+  but "core.StackAddressEscape 1": each as #156's.
+- **The tests**, built with CMake at `-Werror`, without the sanitizers, and
+  run by CTest with `--timeout 300`, as CI's MSVC legs now run them: 61 of
+  61 with GCC 13.3, Debug and Release, with Clang 18.1, Release, and with
+  GCC at `-m32`, Release and Debug. The slowest takes 0.31 s here; at #154,
+  0.34 s at MSVC's Debug legs and 0.65 s at macOS's.
+- **The rest.** `which_workflows.py`: `1`, `2`, `3`, `6` to `9` and `13`
+  to `17` run; `4`, `5`, `10`, `11` and `12` skip. `13`'s and `16`'s
+  units: `frama-c-hashmap`. `9`'s probes `pointer`, `aorai` and `smoke`;
+  `14`'s programs including a changed file, `hashmap`, which reads the
+  annotations in macro bodies too. `8`'s eighteen checks pass,
+  `record_coverage.py --strict --complete` among them, and "workflow
+  lists: 17 workflows, 572 files their jobs read against their paths: 0
+  problem(s)".
+- **Not measured here**: MSVC, at x86 and at x64, and its `/analyze`;
+  MSVC's Debug C library's dialog; Cppcheck 2.19, on macOS and Windows;
+  CompCert; the toolchains `2` builds from sources and the vendor
+  compilers; Apple's, FreeBSD's, Cygwin's and MSYS2's compilers; QEMU's
+  runs; the coverage job; and Frama-C, whose input is the same tokens on
+  the same lines.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| V1 | **Twelve run**, `1`, `2`, `3`, `6` to `9` and `13` to `17`; `4`, `5`, `10`, `11` and `12` skip. `13`'s and `16`'s first jobs "1 unit(s): ["frama-c-hashmap"]"; in `9`, `changes` and the probes `pointer`, `aorai` and `smoke`, the others skipped. | another set, a unit, a probe | H |
+| V2 | **`1`'s `win32`**: both legs green, and their notices "win32 Release: MSVC …, X86; int 4, long 4, long long 8, void * 4, wchar_t 2, long double 8; uint64_t at 8 in a struct, double at 8; char signed; _M_IX86; 61 of 61 tests passed" and the same for Debug, MSVC's version aside (19.52.37029.0 at #154); no test stopped by the time limit. | a failure, another model, another count | M: the one cause of #154's failures is changed, and the change measured here in a simulation of MSVC's layout, where it takes what MSVC's stack gives; but MSVC is not run here, and #154's Debug leg never showed its tests' results |
+| V3 | **`1`'s other 37 jobs**: green, every notice #154's, word for word. | a failure, another notice | H: their compilers read the same tokens on the same lines, but in `hashmap_test.c`, where only line numbers move; the time limit is far above any test's time |
+| V4 | **`2`**: every job green, every notice #190's, word for word, the times aside. | a failure, another notice | H: GCC's and Clang's input the same tokens on the same lines |
+| V5 | **`3`**: every job green, every notice #156's, word for word, the times aside: `misra`'s "real 63; canary 3; total 66" and "as pinned: 63 real finding(s) in 33 file and rule pair(s)", its findings #156's, rule, file, line and column; `static-analysis` at its three legs, the coverage job, the analyzers, `msvc /analyze` and the CompCert jobs. | a failure, another notice or finding | H for the Linux steps, run here; M–H for macOS's and Windows' Cppcheck 2.19, `msvc /analyze` and CompCert, not run here, which read the same tokens but for the configurations a Cppcheck may take |
+| V6 | **Frama-C's workflows**: `6`, `7`, `14`, `15` and `16`, and `9`'s three probes, every job green and every notice its last run's (`6` #154, `7` #48, `14` #40, `15` #18, `16` #15, `9` #52), word for word, the times and `16`'s slowest failure aside; `13`'s unit "Against its pins: 0 difference(s)". `13`'s single-prover runs and its total are not predicted. | a failure, another notice | H: their input the same tokens on the same lines, the columns of one line aside |
+| V7 | **`8`** and **`17`**: `8`'s two jobs green, no notice; `17`'s job green, its notice #27's. | a failure, a notice, another notice | H: `8` run here; `17`'s input unchanged |
+
+**Not predicted**: the times; MSVC's version; `13`'s single-prover runs,
+their slow goals and timeouts, and its total.
+
+### What follows
+
+- **If it holds**, '30 is done: Canon-C built and tested on 32-bit Windows
+  with MSVC, at Release and Debug, 61 of 61 each, with the model the probe
+  prints, and `hashmap_init` taking what MSVC's stack gives it.
+- **If a `win32` leg fails again**, its log now shows each test as it
+  ends, and a test that does not end is stopped at 300 seconds and named:
+  the next record starts from what it says.
+- **Next, from the sheet**: the README's certification badges ('63: EN
+  50716 for rail, IEC 60880 and IEC 62138 for nuclear, as the author
+  chose), and MSVC x64's `__popcnt64` on a processor without `popcnt`
+  ('54), whose fix is the author's to choose.
+- **Not planned**: a check of where 32-bit MSVC puts an automatic object.
+  `impl_defined_test` checks static objects, which it aligns as their
+  types ask; on the stack, where an 8 may fall at 4 or not, a check could
+  only pass by chance. The one function that depends on it,
+  `hashmap_init`, is tested at 4 directly.
