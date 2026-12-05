@@ -3,7 +3,8 @@ name: "9 · Probes (closed experiments)"
 # VERIFY-050: G4, G11, G13, G19, Count and Round 3; and VERIFY-057's pointer
 # probe, VERIFY-060's char probe, VERIFY-066's Eva error probe, VERIFY-073's
 # diag_push probe, VERIFY-079's vec_range probe, VERIFY-084's order probe
-# VERIFY-085's Aorai probe and VERIFY-087's smoke-test probe, added since. Each is an experiment, not a gate; its result is scored in
+# VERIFY-085's Aorai probe, VERIFY-087's smoke-test probe and VERIFY-184's
+# hashmap frame probe, added since. Each is an experiment, not a gate; its result is scored in
 # docs/deviations.md. Each job still runs only when its own paths change, as
 # its workflow did: the `changes` job compares the push with the commit it
 # moved master from and sets one output per probe. A manual run runs them
@@ -54,6 +55,7 @@ on:
       - 'tools/probes/verify-084/**'
       - 'tools/probes/verify-085/**'
       - 'tools/probes/verify-087/**'
+      - 'tools/probes/verify-184/**'
       - 'tools/aorai/**'
       - 'tools/eva/programs/hashmap.c'
       - 'tools/eva/programs/stringbuf.c'
@@ -93,6 +95,7 @@ jobs:
       order: ${{ steps.f.outputs.order }}
       aorai: ${{ steps.f.outputs.aorai }}
       smoke: ${{ steps.f.outputs.smoke }}
+      hmframe: ${{ steps.f.outputs.hmframe }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -101,7 +104,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
-          FILTERS: '{"g4": ["tools/probes/verify-039/p_frame_typed.c", ".github/workflows/probes.yml", "core/memory.h", ".github/actions/framac-setup/**", "core/primitives/*"], "g11": ["tools/probes/verify-039/p_combinator_contracts.c", "tools/probes/verify-039/g11_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/*"], "g13": ["tools/probes/verify-039/p_dangling_calls.c", "tools/probes/verify-039/p_dangling_forms.c", "tools/probes/verify-039/g13_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/memory.h", "core/slice.h", "semantics/borrow.h"], "g19": ["tools/probes/verify-039/p_loop_frame_bhv.c", "tools/probes/verify-039/g19_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "count": ["tools/probes/verify-040/count_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "round3": ["tools/probes/verify-040/round3_probe.py", "tools/probes/verify-040/p_padding_lemmas.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "pointer": ["tools/probes/verify-057/pointer_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "char": ["tools/machdeps/flip_char.py", "tools/machdeps/machdep_aarch64_linux_gnu.yaml", "core/arena.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/machdeps/check.c", "core/primitives/*"], "evaerror": ["tools/probes/verify-066/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/arena.h", "tools/eva/eva.py", "tools/eva/programs/arena.c", "tools/eva/programs/eva_program.h", "tools/agreement/agreement.py"], "diagpush": ["tools/probes/verify-073/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/diag.c", "tools/eva/programs/eva_program.h"], "vecrange": ["tools/probes/verify-079/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py"], "order": ["tools/probes/verify-084/**", "vmacros/vdrivers/compare_order_verify.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/compare.h", "core/primitives/types.h", "tools/agreement/agreement.py", ".github/workflows/proofs-machdeps.yml", "tools/machdeps/machdep_cortex_m4.yaml", "tools/machdeps/machdep_rv64_lp64.yaml"], "aorai": ["tools/probes/verify-085/**", "tools/aorai/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/hashmap.c", "tools/eva/programs/stringbuf.c", "tools/eva/programs/bitset.c", "tools/eva/programs/eva_program.h", "core/**", "semantics/**", "data/hashmap/**", "data/stringbuf.h", "data/bitset.h", "vmacros/vdrivers/hashmap_verify.h", "vmacros/vdrivers/bitset_verify.h"], "smoke": ["tools/probes/verify-087/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"]}'
+          FILTERS: '{"g4": ["tools/probes/verify-039/p_frame_typed.c", ".github/workflows/probes.yml", "core/memory.h", ".github/actions/framac-setup/**", "core/primitives/*"], "g11": ["tools/probes/verify-039/p_combinator_contracts.c", "tools/probes/verify-039/g11_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/*"], "g13": ["tools/probes/verify-039/p_dangling_calls.c", "tools/probes/verify-039/p_dangling_forms.c", "tools/probes/verify-039/g13_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/memory.h", "core/slice.h", "semantics/borrow.h"], "g19": ["tools/probes/verify-039/p_loop_frame_bhv.c", "tools/probes/verify-039/g19_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "count": ["tools/probes/verify-040/count_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "round3": ["tools/probes/verify-040/round3_probe.py", "tools/probes/verify-040/p_padding_lemmas.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "pointer": ["tools/probes/verify-057/pointer_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "char": ["tools/machdeps/flip_char.py", "tools/machdeps/machdep_aarch64_linux_gnu.yaml", "core/arena.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/machdeps/check.c", "core/primitives/*"], "evaerror": ["tools/probes/verify-066/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/arena.h", "tools/eva/eva.py", "tools/eva/programs/arena.c", "tools/eva/programs/eva_program.h", "tools/agreement/agreement.py"], "diagpush": ["tools/probes/verify-073/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/diag.c", "tools/eva/programs/eva_program.h"], "vecrange": ["tools/probes/verify-079/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py"], "order": ["tools/probes/verify-084/**", "vmacros/vdrivers/compare_order_verify.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/compare.h", "core/primitives/types.h", "tools/agreement/agreement.py", ".github/workflows/proofs-machdeps.yml", "tools/machdeps/machdep_cortex_m4.yaml", "tools/machdeps/machdep_rv64_lp64.yaml"], "aorai": ["tools/probes/verify-085/**", "tools/aorai/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/hashmap.c", "tools/eva/programs/stringbuf.c", "tools/eva/programs/bitset.c", "tools/eva/programs/eva_program.h", "core/**", "semantics/**", "data/hashmap/**", "data/stringbuf.h", "data/bitset.h", "vmacros/vdrivers/hashmap_verify.h", "vmacros/vdrivers/bitset_verify.h"], "smoke": ["tools/probes/verify-087/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "hmframe": ["tools/probes/verify-184/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/hashmap_verify.h"]}'
         run: |
           python3 - <<'PY'
           import json, os, subprocess, fnmatch
@@ -1251,5 +1254,70 @@ jobs:
         with:
           name: smoke-probe-${{ matrix.unit }}
           path: smoke_probe_out
+          if-no-files-found: warn
+          retention-days: 90
+
+  # -------------------------------------------------------------------------
+  # hashmap's frame probe (VERIFY-184)
+  #
+  # VERIFY-184: an experiment, not a gate. It runs when the probe, this
+  # file, the toolchain pins or the files the hashmap unit reads change, and
+  # on demand.
+  #
+  # QUESTION: frama-c-hashmap pins four goals of hashmap_insert's and
+  # hashmap_remove's frames that no prover proves; its log names them and
+  # prints no goal's text. VERIFY-175 placed them, from WP's source, as the
+  # check of a loop's `loop assigns`, whose slots are bounded by
+  # map->capacity in the loop's state, against the function's frame,
+  # bounded by it at the entry. What do the four state, and does a loop
+  # invariant that map->capacity and map->slots keep their entry values
+  # let them be proved?
+  #
+  # PROBE: tools/probes/verify-184/hmframe_probe.py runs WP as the unit's
+  # job does, on the two functions alone, with -wp-print, twice: on the
+  # frames of the tree as committed (C), then on the frames and loop
+  # invariants of a copy in which each of the two loops states that
+  # invariant (A). WP 29 prints titles, not names; the probe pairs them by
+  # part. The file steps says whether it runs; when it does not, the job
+  # skips Frama-C's setup and posts that it did not run. Report-only: it
+  # fails only if a run gives no summary or no per-goal report, or is
+  # stopped at its limit, or the copy cannot be made. Its files are its
+  # artifact, hmframe-probe. Its predictions and their scores are
+  # VERIFY-184's, in docs/deviations.md.
+  # -------------------------------------------------------------------------
+  hmframe-probe:
+    needs: changes
+    if: needs.changes.outputs.hmframe == 'true'
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    # Each WP run is stopped after 60 minutes, and a run whose selection
+    # fails runs again without it; setup can take 47 minutes when its cache
+    # misses (VERIFY-060 run 1).
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v6
+      - name: "Whether the file steps says run"
+        id: named
+        run: python3 tools/probes/verify-184/hmframe_probe.py named >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/framac-setup
+        if: ${{ steps.named.outputs.run == 'true' }}
+      - name: "hashmap's four frame goals (tools/probes/verify-184/hmframe_probe.py)"
+        run: |
+          if [ "${{ steps.named.outputs.run }}" = true ]; then
+            eval $(opam env --switch=frama-c)
+            frama-c -version
+          fi
+          python3 tools/probes/verify-184/hmframe_probe.py run vmacros/vdrivers/hashmap_verify.h
+      - name: Upload the probe's output (hashmap's frame probe)
+        if: ${{ always() && steps.named.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: hmframe-probe
+          path: |
+            hmframe_out/C
+            hmframe_out/A/wp.txt
+            hmframe_out/A/goals.json
+            hmframe_out/A/tree/data/hashmap/hashmap_impl.h
           if-no-files-found: warn
           retention-days: 90
