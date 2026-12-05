@@ -212,8 +212,9 @@ int main(void) {
     for (unsigned i = 0; i < sizeof buf; i++)
         buf[i] = (unsigned char)i;
     unsigned n = sizeof tests / sizeof tests[0];
-    /* The machine the kernel, or QEMU, says this process runs on: an arm64
-     * kernel says armv8l to 32-bit code it runs itself; QEMU names its own. */
+    /* The machine the kernel, or QEMU, says this process runs on: to 32-bit
+     * Arm code, QEMU says armv7l, and an arm64 kernel running it itself
+     * aarch64, or armv8l under linux32 (VERIFY-188's run 1). */
     struct utsname u;
     put("arch " ARCH ", uname ");
     put(uname(&u) == 0 ? u.machine : "?");

@@ -15,8 +15,9 @@ a processor make where one is at hand?
 written out in assembly, at an address that instruction may require
 aligned. Each runs in a child process, which catches SIGBUS, SIGSEGV and
 SIGILL and reports the signal and its `si_code`, or `ok` and the value it
-read. The first line gives the machine `uname` names: an arm64 kernel says
-`armv8l` to 32-bit code it runs itself, where QEMU names its own.
+read. The first line gives the machine `uname` names: to 32-bit Arm code,
+QEMU says `armv7l`, and an arm64 kernel running it itself `aarch64`, or
+`armv8l` under `linux32` (run 1).
 
 | target | tests |
 |--------|-------|
@@ -49,5 +50,25 @@ The file `steps` says whether it runs (`run`).
     python3 tools/probes/verify-188/align_probe.py named
     python3 tools/probes/verify-188/align_probe.py run x86_64
 
-**Runs.** Run 1, VERIFY-188. The predictions and their scores are in
-`docs/deviations.md`.
+**What run 1 found** (VERIFY-188). GitHub's Arm runner is a Neoverse N2,
+with FEAT_LSE2. Where a processor is at hand, QEMU 8.2.2 makes each check
+tried but one, AArch64's on the stack pointer, which VERIFY-150 found:
+
+| target | access | under QEMU | on the processor |
+|--------|--------|------------|------------------|
+| aarch64 | `ldr x`, `ldp x`, `ldar x` and `ldxr x` at +1; `ldxr w` at +2; `ldadd w` at +1 | completes | completes |
+| aarch64 | `ldadd w` at +14, across a 16-byte boundary | SIGBUS | SIGBUS |
+| aarch64 | a store through `sp - 8` | completes | SIGBUS |
+| arm | `ldr` and `ldrh` at +1 | completes | completes |
+| arm | `ldrd`, `ldm`, `ldrex` and `vldr d` at +2 | SIGBUS | SIGBUS |
+| ppc | `lwz`, `lhz` and `lfd` at +1; `lwarx` at +2 | completes; SIGBUS | none at hand |
+| s390x | `l` and `lg` at +1; `cs` at +2, `csg` at +4 | completes; SIGILL | none at hand |
+| riscv64 | `lw` and `ld` at +1; `lr.w` and `amoadd.w` at +2 | completes; SIGBUS | none at hand |
+| x86_64 | `mov q`, `lock xadd l` and `lock cmpxchg q` at +1 | not run | completes |
+
+The processor runs 32-bit Arm code itself: since VERIFY-189,
+`2 · Platforms`' `armhf-native` runs armhf's tests on it.
+
+**Runs.** Run 1, VERIFY-188. Run 2, VERIFY-189: the probe as run 1 ran
+it, this README and a comment in `align_probe.c` corrected on `uname`. The
+predictions and their scores are in `docs/deviations.md`.

@@ -1,16 +1,17 @@
 name: "2 · Platforms"
 # Portability beyond the build matrix: musl, Linux AArch64, C11 to C23,
-# 32-bit Arm, big-endian s390x and 32-bit PowerPC under qemu, and 32-bit
-# Arm with big-endian data, its toolchain built from Ubuntu's source
-# packages; the embedded compile checks (Cortex-M, RISC-V, AVR), the tests
-# on Cortex-M0+ and Cortex-M4 under QEMU, on MSP430X under the GDB
-# simulator, on bare-metal AArch64 (Cortex-A78AE, Cortex-R82) and on
-# Cortex-R5F and Cortex-R52 under QEMU, and on Renesas RH850 and RX and
-# bare-metal 32-bit PowerPC under GDB's simulators, with toolchains built
-# from Ubuntu's source packages, as is ARC's, for which the headers and
-# tests are compiled; the platform tiers for dsPIC and PIC24's core, with
-# Microchip's XC-DSC, fetched from Microchip; finite math, refused, and the
-# headers a build without a C library can use, each with GCC and Clang.
+# 32-bit Arm, big-endian s390x and 32-bit PowerPC under qemu, 32-bit Arm
+# on GitHub's Arm processor too, and 32-bit Arm with big-endian data, its
+# toolchain built from Ubuntu's source packages; the embedded compile
+# checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+ and Cortex-M4
+# under QEMU, on MSP430X under the GDB simulator, on bare-metal AArch64
+# (Cortex-A78AE, Cortex-R82) and on Cortex-R5F and Cortex-R52 under QEMU,
+# and on Renesas RH850 and RX and bare-metal 32-bit PowerPC under GDB's
+# simulators, with toolchains built from Ubuntu's source packages, as is
+# ARC's, for which the headers and tests are compiled; the platform tiers
+# for dsPIC and PIC24's core, with Microchip's XC-DSC, fetched from
+# Microchip; finite math, refused, and the headers a build without a C
+# library can use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -502,6 +503,81 @@ jobs:
             *" lifetime_test "*) ;;
             *) echo "::error::lifetime_test holds no LDREXD"; exit 1 ;;
           esac
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure --no-tests=error
+
+  # -------------------------------------------------------------------------
+  # 1f5. 32-bit Arm on an Arm processor — armhf's tests on GitHub's Arm
+  #      runner, run by its processor in its 32-bit state (VERIFY-189)
+  #
+  #    armhf, above, runs the tests under QEMU; here the same tests, built
+  #    by the same Ubuntu cross compiler in its build for arm64, run on the
+  #    Arm runner's processor. VERIFY-188 found that processor, a Neoverse
+  #    N2, runs 32-bit Arm code, and faults there the misaligned accesses
+  #    QEMU faults. The tests are linked with glibc, as armhf's are; the
+  #    runner has no 32-bit glibc of its own, so each runs through the
+  #    dynamic loader of libc6-armhf-cross, CMake's emulator here, with
+  #    that package's libraries. No qemu-user is installed. A step fails
+  #    if binfmt_misc has a QEMU handler, which would run the tests under
+  #    QEMU, or if the processor cannot start the loader, as a processor
+  #    without a 32-bit state cannot; its notice names the processor. Each
+  #    build type also with CANON_LIFETIME=debug, its 64-bit atomic LDREXD
+  #    and STREXD on the processor. --no-tests=error, as at armhf.
+  # -------------------------------------------------------------------------
+  armhf-native:
+    runs-on: ubuntu-24.04-arm
+    env:
+      LOADER: /usr/arm-linux-gnueabihf/lib/ld-linux-armhf.so.3
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Release, Debug]
+        lifetime: ["off", "debug"]   # quoted: YAML 1.1 reads a bare off as false
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install the armhf cross toolchain
+        # From the Actions cache, or from Ubuntu's ports archive: at the Arm
+        # runner neither of apt-install's mirrors holds arm64 files, so apt
+        # fetches them and checks them. The limit fails a stalled install in
+        # 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: armhf-native
+          packages: gcc-arm-linux-gnueabihf libc6-dev-armhf-cross
+      - name: Show the compiler's version
+        run: arm-linux-gnueabihf-gcc --version | head -1
+      - name: Configure CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_SYSTEM_NAME=Linux \
+            -DCMAKE_SYSTEM_PROCESSOR=arm \
+            -DCMAKE_C_COMPILER=arm-linux-gnueabihf-gcc \
+            "-DCMAKE_CROSSCOMPILING_EMULATOR=$LOADER;--library-path;/usr/arm-linux-gnueabihf/lib" \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCANON_LIFETIME=${{ matrix.lifetime }} \
+            -S .
+      - name: Build
+        run: cmake --build build -j
+      - name: Check the tests run on the processor, not under QEMU
+        run: |
+          # binfmt_misc hands a binary it matches to the interpreter it
+          # names: with a QEMU handler for 32-bit Arm, QEMU would run them.
+          q=$(ls /proc/sys/fs/binfmt_misc 2>/dev/null | grep -i qemu || true)
+          if [ -n "$q" ]; then
+            echo "::error::binfmt_misc has QEMU handlers ($(echo $q)): the tests would not run on the processor"; exit 1
+          fi
+          # The loader is a 32-bit program, which the kernel starts on the
+          # processor: one without a 32-bit state cannot.
+          if ! v=$("$LOADER" --version 2>&1); then
+            echo "::error::the processor does not start 32-bit Arm code: $(head -1 <<< "$v")"; exit 1
+          fi
+          head -1 <<< "$v"
+          cpu=$(awk -F': *' '/^CPU implementer/ && !i++ { a = $2 } /^CPU part/ && !p++ { b = $2 } END { print "implementer " a ", part " b }' /proc/cpuinfo)
+          grep -m1 '^Features' /proc/cpuinfo || true
+          # No title, as big-endian-32's: the leg is in the message.
+          echo "::notice::armhf-native ${{ matrix.build_type }} ${{ matrix.lifetime }}: on the processor, CPU $cpu, not under QEMU; $(file -b build/bitset_test | cut -d, -f1-2)"
       - name: Test
         working-directory: build
         run: ctest --output-on-failure --no-tests=error
