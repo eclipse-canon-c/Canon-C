@@ -309,7 +309,9 @@ its last slot occupied. Six of the block's goals were false through it,
 and the argument for the other seven was wrong. VERIFY-056 fixed the code
 and stated the loop invariant the argument lacked: nine of the goals are
 proved, the block is retired, and the four frame goals left are filed
-under a block of their own.
+under a block of their own. Those four were read at VERIFY-184 and are
+proved since VERIFY-187: each loop's frame counts the slots at the
+function's entry.
 
 The proofs cover the code as Frama-C sees it, which is close to a
 shipped build but not the same. They are made at Frama-C's x86_64 machine

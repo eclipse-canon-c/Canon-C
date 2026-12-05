@@ -85,5 +85,7 @@ in each but WP's and the three provers', and one for each later run against
 the first, the goals whose class changes.
 
 **Runs.** Run 1, VERIFY-184: `run C A`, the frames. Run 2, VERIFY-185:
-`run C B BA every`. Run 3, VERIFY-186: `run C B alone every`. The
+`run C B BA every`. Run 3, VERIFY-186: `run C B alone every`. Closed at
+VERIFY-187, which puts B's term in `hashmap_impl.h`: `steps` names
+nothing, and the copies' edits no longer apply to the tree. The
 predictions and their scores are in `docs/deviations.md`.

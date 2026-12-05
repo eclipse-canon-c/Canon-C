@@ -539,7 +539,7 @@ HASHMAP_LINKAGE result__Bool_Error HM_INSERT_(
     loop invariant HASHMAP_FN(shape_)(map);
         loop invariant HASHMAP_FN(dist_)(map);
     loop invariant map->len == \at(map->len, Pre);
-    loop assigns i, probe_idx, psl, incoming, map->slots[0 .. map->capacity - 1];
+    loop assigns i, probe_idx, psl, incoming, map->slots[0 .. \at(map->capacity, Pre) - 1];
     loop variant map->capacity - i; */
     for (usize i = 0; i < map->capacity; i++) {
         HASHMAP_SLOT_NAME* slot = &map->slots[probe_idx];
@@ -757,7 +757,7 @@ HASHMAP_LINKAGE HM_RES_T_ HM_REMOVE_(
     loop invariant HASHMAP_FN(shape_)(map);
         loop invariant HASHMAP_FN(dist_)(map);
     loop invariant map->len == \at(map->len, Pre);
-    loop assigns i, curr, map->slots[0 .. map->capacity - 1];
+    loop assigns i, curr, map->slots[0 .. \at(map->capacity, Pre) - 1];
     loop variant map->capacity - 1 - i; */
     for (usize i = 0u; i < (map->capacity - 1u); i++) {
         usize next = hm_wrap(curr + 1u, map->capacity);

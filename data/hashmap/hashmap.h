@@ -306,11 +306,11 @@
  * admits capacities up to 2^30, which the code does not itself refuse.
  * WP left 15 of the unit's own goals unproved at VERIFY-055, and the
  * argument for 13 of them was found wrong after the unit was enforced: six,
- * in remove, were false through the defect above. Since VERIFY-056, which
- * fixed remove and stated insert's loop invariant, six stay unproved: the
- * two bit masks and four frame goals of insert and remove, each argued by
- * hand in docs/deviations.md. hashmap_range.h and hashmap_fmt.h are not in
- * the unit: they are tested, not proved.
+ * in remove, were false through the defect above. VERIFY-056 fixed remove
+ * and stated insert's loop invariant; since VERIFY-187, which counts each
+ * probe loop's frame at the entry, two stay unproved, the bit masks, each
+ * argued by hand in docs/deviations.md. hashmap_range.h and hashmap_fmt.h
+ * are not in the unit: they are tested, not proved.
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * DESIGN NOTES

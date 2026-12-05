@@ -8,4 +8,6 @@
 # VERIFY-184 run 1: run C A (the frames; A with the loop invariants).
 # VERIFY-185 run 2: run C B BA every.
 # VERIFY-186 run 3: run C B alone every.
-run C B alone every
+# VERIFY-187: closed. hashmap_impl.h counts each loop's frame at the entry,
+# as B did, so the copies' edits no longer apply: the probe runs nothing.
+none

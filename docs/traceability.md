@@ -1094,8 +1094,15 @@ and after the paragraphs below say where a reading here no longer holds.
 | vec_fmt.h  | 2         |              5308 | 5261 (99.11%) | 47       | VERIFY-042/58/59/62/173 |
 | stack.h    | 14        |              5813 | 5744 (98.81%) | 69       | VERIFY-049/58/59/62/173 |
 | array.h    | 20        |              2878 | 2856 (99.24%) | 22       | VERIFY-052/87 |
-| hashmap    | 19        |              4777 | 4731 (99.04%) | 46       | VERIFY-054/55/56/173/175/176 |
-| **Total**  | **513**   | **73991**         | **73309 (99.08%)**| **682**  |              |
+| hashmap    | 19        |              4777 | 4735 (99.12%) | 42       | VERIFY-054/55/56/173/175/176/187 |
+| **Total**  | **513**   | **73991**         | **73313 (99.08%)**| **678**  |              |
+
+*Brought to the pins again 2026-12-05 (VERIFY-187, the pins it predicts).*
+One row moves, hashmap, 4731 proved to 4735 and 46 unproved to 42: each of
+its two probe loops counts its frame at the function's entry, and the four
+frame goals of `insert` and `remove` are proved; no goal is added. The
+total is 73991 obligations, 73313 proved and 678 unproved, from 73991,
+73309 and 682.
 
 *Brought to the pins again 2026-12-03 (VERIFY-176, the pin VERIFY-175's
 run measured).* One row moves, hashmap, 4786 obligations to 4777 and 4740
