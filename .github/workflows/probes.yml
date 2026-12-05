@@ -3,8 +3,8 @@ name: "9 · Probes (closed experiments)"
 # VERIFY-050: G4, G11, G13, G19, Count and Round 3; and VERIFY-057's pointer
 # probe, VERIFY-060's char probe, VERIFY-066's Eva error probe, VERIFY-073's
 # diag_push probe, VERIFY-079's vec_range probe, VERIFY-084's order probe
-# VERIFY-085's Aorai probe, VERIFY-087's smoke-test probe and VERIFY-184's
-# hashmap frame probe, added since. Each is an experiment, not a gate; its result is scored in
+# VERIFY-085's Aorai probe, VERIFY-087's smoke-test probe, VERIFY-184's
+# hashmap frame probe and VERIFY-188's alignment probe, added since. Each is an experiment, not a gate; its result is scored in
 # docs/deviations.md. Each job still runs only when its own paths change, as
 # its workflow did: the `changes` job compares the push with the commit it
 # moved master from and sets one output per probe. A manual run runs them
@@ -18,6 +18,7 @@ on:
       - '.github/workflows/probes.yml'
       - 'core/memory.h'
       - '.github/actions/framac-setup/**'
+      - '.github/actions/apt-install/**'
       - 'tools/probes/verify-039/p_combinator_contracts.c'
       - 'tools/probes/verify-039/g11_probe.py'
       - 'tools/probes/verify-039/p_dangling_calls.c'
@@ -56,6 +57,7 @@ on:
       - 'tools/probes/verify-085/**'
       - 'tools/probes/verify-087/**'
       - 'tools/probes/verify-184/**'
+      - 'tools/probes/verify-188/**'
       - 'tools/aorai/**'
       - 'tools/eva/programs/hashmap.c'
       - 'tools/eva/programs/stringbuf.c'
@@ -96,6 +98,7 @@ jobs:
       aorai: ${{ steps.f.outputs.aorai }}
       smoke: ${{ steps.f.outputs.smoke }}
       hmframe: ${{ steps.f.outputs.hmframe }}
+      align: ${{ steps.f.outputs.align }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -104,7 +107,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
-          FILTERS: '{"g4": ["tools/probes/verify-039/p_frame_typed.c", ".github/workflows/probes.yml", "core/memory.h", ".github/actions/framac-setup/**", "core/primitives/*"], "g11": ["tools/probes/verify-039/p_combinator_contracts.c", "tools/probes/verify-039/g11_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/*"], "g13": ["tools/probes/verify-039/p_dangling_calls.c", "tools/probes/verify-039/p_dangling_forms.c", "tools/probes/verify-039/g13_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/memory.h", "core/slice.h", "semantics/borrow.h"], "g19": ["tools/probes/verify-039/p_loop_frame_bhv.c", "tools/probes/verify-039/g19_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "count": ["tools/probes/verify-040/count_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "round3": ["tools/probes/verify-040/round3_probe.py", "tools/probes/verify-040/p_padding_lemmas.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "pointer": ["tools/probes/verify-057/pointer_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "char": ["tools/machdeps/flip_char.py", "tools/machdeps/machdep_aarch64_linux_gnu.yaml", "core/arena.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/machdeps/check.c", "core/primitives/*"], "evaerror": ["tools/probes/verify-066/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/arena.h", "tools/eva/eva.py", "tools/eva/programs/arena.c", "tools/eva/programs/eva_program.h", "tools/agreement/agreement.py"], "diagpush": ["tools/probes/verify-073/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/diag.c", "tools/eva/programs/eva_program.h"], "vecrange": ["tools/probes/verify-079/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py"], "order": ["tools/probes/verify-084/**", "vmacros/vdrivers/compare_order_verify.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/compare.h", "core/primitives/types.h", "tools/agreement/agreement.py", ".github/workflows/proofs-machdeps.yml", "tools/machdeps/machdep_cortex_m4.yaml", "tools/machdeps/machdep_rv64_lp64.yaml"], "aorai": ["tools/probes/verify-085/**", "tools/aorai/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/hashmap.c", "tools/eva/programs/stringbuf.c", "tools/eva/programs/bitset.c", "tools/eva/programs/eva_program.h", "core/**", "semantics/**", "data/hashmap/**", "data/stringbuf.h", "data/bitset.h", "vmacros/vdrivers/hashmap_verify.h", "vmacros/vdrivers/bitset_verify.h"], "smoke": ["tools/probes/verify-087/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "hmframe": ["tools/probes/verify-184/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/hashmap_verify.h"]}'
+          FILTERS: '{"g4": ["tools/probes/verify-039/p_frame_typed.c", ".github/workflows/probes.yml", "core/memory.h", ".github/actions/framac-setup/**", "core/primitives/*"], "g11": ["tools/probes/verify-039/p_combinator_contracts.c", "tools/probes/verify-039/g11_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/*"], "g13": ["tools/probes/verify-039/p_dangling_calls.c", "tools/probes/verify-039/p_dangling_forms.c", "tools/probes/verify-039/g13_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/memory.h", "core/slice.h", "semantics/borrow.h"], "g19": ["tools/probes/verify-039/p_loop_frame_bhv.c", "tools/probes/verify-039/g19_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "count": ["tools/probes/verify-040/count_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "round3": ["tools/probes/verify-040/round3_probe.py", "tools/probes/verify-040/p_padding_lemmas.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "pointer": ["tools/probes/verify-057/pointer_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "char": ["tools/machdeps/flip_char.py", "tools/machdeps/machdep_aarch64_linux_gnu.yaml", "core/arena.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/machdeps/check.c", "core/primitives/*"], "evaerror": ["tools/probes/verify-066/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/arena.h", "tools/eva/eva.py", "tools/eva/programs/arena.c", "tools/eva/programs/eva_program.h", "tools/agreement/agreement.py"], "diagpush": ["tools/probes/verify-073/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/diag.c", "tools/eva/programs/eva_program.h"], "vecrange": ["tools/probes/verify-079/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py"], "order": ["tools/probes/verify-084/**", "vmacros/vdrivers/compare_order_verify.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/compare.h", "core/primitives/types.h", "tools/agreement/agreement.py", ".github/workflows/proofs-machdeps.yml", "tools/machdeps/machdep_cortex_m4.yaml", "tools/machdeps/machdep_rv64_lp64.yaml"], "aorai": ["tools/probes/verify-085/**", "tools/aorai/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/hashmap.c", "tools/eva/programs/stringbuf.c", "tools/eva/programs/bitset.c", "tools/eva/programs/eva_program.h", "core/**", "semantics/**", "data/hashmap/**", "data/stringbuf.h", "data/bitset.h", "vmacros/vdrivers/hashmap_verify.h", "vmacros/vdrivers/bitset_verify.h"], "smoke": ["tools/probes/verify-087/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "hmframe": ["tools/probes/verify-184/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/hashmap_verify.h"], "align": ["tools/probes/verify-188/**", ".github/workflows/probes.yml", ".github/actions/apt-install/**"]}'
         run: |
           python3 - <<'PY'
           import json, os, subprocess, fnmatch
@@ -1319,5 +1322,73 @@ jobs:
             hmframe_out/A/wp.txt
             hmframe_out/A/goals.json
             hmframe_out/A/tree/data/hashmap/hashmap_impl.h
+          if-no-files-found: warn
+          retention-days: 90
+
+  # -------------------------------------------------------------------------
+  # Alignment probe (VERIFY-188)
+  #
+  # VERIFY-188: an experiment, not a gate. It runs when the probe or this
+  # file changes, and on demand.
+  #
+  # QUESTION: which alignment checks does QEMU's user mode make at each
+  # target the CI emulates, and which does a processor make where one is at
+  # hand? VERIFY-150 found one QEMU leaves out: on GitHub's arm64 runner, a
+  # store through a stack pointer that is not 16-byte aligned stops with a
+  # bus error that QEMU's AArch64 translator never raises.
+  #
+  # PROBE: tools/probes/verify-188/align_probe.c makes the accesses an
+  # architecture may require aligned, one a test, each in a child process
+  # that reports its fault or the value it read. align_probe.py builds it
+  # static and runs it: on ubuntu-24.04, under qemu-aarch64, qemu-arm,
+  # qemu-ppc, qemu-s390x and qemu-riscv64, Ubuntu's QEMU as the CI's tests
+  # use it, and on the x86-64 processor; on ubuntu-24.04-arm, on the Arm
+  # processor and under qemu-aarch64, and 32-bit Arm on the processor,
+  # where it runs 32-bit code, and under qemu-arm. Report-only: it fails
+  # only if a build fails or a run does not finish. The file steps says
+  # whether it runs. Its files are its artifacts. Its predictions and their
+  # scores are VERIFY-188's, in docs/deviations.md.
+  # -------------------------------------------------------------------------
+  align-probe:
+    needs: changes
+    if: needs.changes.outputs.align == 'true'
+    name: "align-probe (${{ matrix.leg }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Runners pinned, not ubuntu-latest: see the runner note in
+          # ci.yml (VERIFY-039, runner pin).
+          - leg: x86_64
+            runner: ubuntu-24.04
+            packages: qemu-user gcc-aarch64-linux-gnu libc6-dev-arm64-cross gcc-arm-linux-gnueabihf libc6-dev-armhf-cross gcc-powerpc-linux-gnu libc6-dev-powerpc-cross gcc-s390x-linux-gnu libc6-dev-s390x-cross gcc-riscv64-linux-gnu libc6-dev-riscv64-cross
+          - leg: aarch64
+            runner: ubuntu-24.04-arm
+            packages: qemu-user gcc-arm-linux-gnueabihf libc6-dev-armhf-cross
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: "Whether the file steps says run"
+        id: named
+        run: python3 tools/probes/verify-188/align_probe.py named >> "$GITHUB_OUTPUT"
+      - name: Install the compilers and qemu-user
+        # From the Actions cache, or from Canonical's archive before Azure's
+        # mirror (VERIFY-093); at the Arm runner, whose files neither holds,
+        # apt fetches them from Ubuntu's ports archive.
+        if: ${{ steps.named.outputs.run == 'true' }}
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: align-probe-${{ matrix.leg }}
+          packages: ${{ matrix.packages }}
+      - name: "Alignment checks, ${{ matrix.leg }} (tools/probes/verify-188/align_probe.py)"
+        run: python3 tools/probes/verify-188/align_probe.py run ${{ matrix.leg }}
+      - name: Upload the probe's output (alignment probe)
+        if: ${{ always() && steps.named.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v6
+        with:
+          name: align-probe-${{ matrix.leg }}
+          path: align_out
           if-no-files-found: warn
           retention-days: 90

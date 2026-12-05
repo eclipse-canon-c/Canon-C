@@ -1,0 +1,5 @@
+# Whether align_probe.py runs: "run", or anything else for no. A push that
+# changes the probe, or probes.yml, starts its job; the job installs the
+# compilers and qemu-user, and runs, only if this says run.
+# VERIFY-188 run 1: run.
+run
