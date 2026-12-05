@@ -56418,6 +56418,7 @@ atomicity, not ordering.
 | **ID**         | VERIFY-189 |
 | **Date**       | 2026-12-05 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-05 — Scored: B1 to B6 MATCH. CLOSED: six of six ("Scored", below). `2` #194, `8` #229 and `9` #60 ran, each green at its first attempt. `armhf-native`'s four legs ran armhf's 61 tests each on GitHub's Arm runner's processor, a Neoverse N2, in its 32-bit state, through the armhf loader, and every test passed. '36 is done, and '28's first half with it. The Status above is the record as committed. |
 | **Baseline**   | 3c53f67 (VERIFY-188's probe; its close is pushed with this): `8` #228 and `9` #59 there, green. `2` last ran at 9239430, VERIFY-187's push: #193, green at its first attempt, 51 jobs. Nothing it reads has changed since but what this push changes. |
 | **Scope**      | `.github/workflows/platforms.yml`: the job `armhf-native`, four legs, its comment and the header; the workflow map's row 2; `docs/architectures.md`'s row for 32-bit Arm; `docs/verification.md`, its list of what is tested and its table's row of platform jobs; `tools/probes/verify-188/`: `README.md`, run 1's findings and what it said of `uname` corrected, and the same in a comment of `align_probe.c`. No file of the library changes. |
 | **Category**   | To-do item '36, the author's answer to VERIFY-188 (2026-12-05); and '28's first half, the armhf tests on an Armv8-A core. |
@@ -56525,3 +56526,28 @@ package, which the notices print.
 - **If a test fails on the processor and passes under QEMU**, that test
   makes an access or a call QEMU treats otherwise; the next record reads
   it.
+
+### Scored (2026-12-05)
+
+The push of 1ff11db, 52ed583 and 4c9c594 started three workflows, each
+green at its first attempt: `8` #229, in 17 seconds; `9` #60, in 45
+seconds; and `2` #194, in 8 minutes. `armhf-native`'s legs took 26 to 39
+seconds each, their installs included, and ctest 0.37 to 0.46 seconds.
+
+| # | scored |
+|---|--------|
+| B1 | **MATCH.** `2`, `8` and `9` alone ran. In `2`, all 55 jobs, `armhf-native`'s four legs among them; in `9`, `changes` and `align-probe`'s two legs, the other probes' jobs skipped. |
+| B2 | **MATCH.** The four legs green. In each, the check step found no QEMU handler, and the processor started the loader: "ld.so (Ubuntu GLIBC 2.39-0ubuntu8) stable release version 2.39."; ctest: "100% tests passed, 0 tests failed out of 61". The compiler and the C library as at `armhf` in the same run: GCC 13.3.0 (13.3.0-6ubuntu2~24.04.1cross1) and `libc6-armhf-cross` 2.39-0ubuntu8cross1. |
+| B3 | **MATCH.** Each leg's notice: "armhf-native BUILD LIFETIME: on the processor, CPU implementer 0x41, part 0xd49, not under QEMU; ELF 32-bit LSB pie executable, ARM". |
+| B4 | **MATCH.** `2`'s other 51 jobs green, each with its notices as at #193, times aside. |
+| B5 | **MATCH.** `align-probe`'s two legs green, each test's outcome as at #59, the 32-bit run on the processor among them. Not predicted: the x86-64 leg's processor, this time an Intel Xeon Platinum 8573C, where #59's was an AMD EPYC 9V74. |
+| B6 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Six of six.
+
+**Closed.** '36 is done. The CI runs armhf's tests on an Arm processor, in
+its 32-bit state, next to QEMU's runs, and each passes there in all four
+legs, the debug legs' 64-bit atomic, LDREXD and STREXD, on the processor.
+With it, '28's first half: armhf's tests on an Armv8-A core, here an
+Armv9.0-A one that keeps the 32-bit state. '28 keeps its other two parts,
+an `-march=armv8-a` build and CompCert on Cortex-R52.
