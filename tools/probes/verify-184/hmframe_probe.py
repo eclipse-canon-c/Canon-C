@@ -54,6 +54,15 @@ the loop's invariants there at its entry only.
         Each run is stopped after 60 minutes; its files go to
         hmframe_out/<run>.
 
+        With "alone" in steps, each run runs three times instead, each
+        prover alone and without -wp-print, as 13 · Prover agreement runs
+        a unit (tools/agreement/agreement.py), into hmframe_out/<run>-<prover>;
+        its goals are sorted as the agreement sorts them, proved by WP with
+        no prover, by all three provers, by two, by one or by none, with
+        the proofs over 30 s; and each later run's classes are set against
+        the first run's. A notice for each run, and one for each later run
+        against the first.
+
         WP 29 prints a goal's title, "Assigns ... in 'f' (k/n)", and not
         its name. A printed frame goal is paired with part k of the frame
         goal of f, normal or exit, whose parts in the per-goal report
@@ -116,6 +125,9 @@ VARIANTS = {
     'BA': ("each loop's frame counted at the entry, and map->capacity and "
            'map->slots at their entry values', True, True),
 }
+PROVERS = ('alt-ergo', 'z3', 'cvc5')
+PNAMES = {'alt-ergo': 'Alt-Ergo', 'z3': 'Z3', 'cvc5': 'CVC5'}
+SLOW = 30.0         # seconds: a proof the agreement leaves out (tools/agreement/agreement.py)
 LIMIT = 60 * 60     # seconds a run
 CUT = 3800          # the runner cuts an annotation at 4096 characters
 
@@ -203,19 +215,21 @@ def make_copy(run, driver):
     return root, changed
 
 
-def command(driver, props, goals):
+def command(driver, props, goals, prover=None):
     cmd = ['frama-c', '-wp', '-wp-rte',
            '-wp-model', 'Typed+Cast',
-           '-wp-prover', 'alt-ergo,z3,cvc5',
+           '-wp-prover', prover or ','.join(PROVERS),
            '-wp-timeout', '120',
            '-wp-split',
            '-wp-fct', ','.join(FUNCS)]
     if props:
         cmd.append('-wp-prop=' + props)
-    return cmd + ['-wp-print', '-wp-report-json', goals, '-cpp-extra-args=' + CPP, driver]
+    # A prover alone runs as the agreement runs it, without -wp-print.
+    return cmd + ([] if prover else ['-wp-print']) + [
+        '-wp-report-json', goals, '-cpp-extra-args=' + CPP, driver]
 
 
-def wp(run, root, driver, props):
+def wp(run, root, driver, props, prover=None):
     d = os.path.abspath(os.path.join(OUT, run))
     os.makedirs(d, exist_ok=True)
     log, goals = os.path.join(d, 'wp.txt'), os.path.join(d, 'goals.json')
@@ -224,7 +238,7 @@ def wp(run, root, driver, props):
         for stale in (log, goals):
             if os.path.exists(stale):
                 os.remove(stale)
-        cmd = command(driver, attempt, goals)
+        cmd = command(driver, attempt, goals, prover)
         print(f'\n=== {run}, in {root}: ' + ' '.join(cmd), flush=True)
         start, stopped = time.time(), False
         with open(log, 'w') as fh:
@@ -484,6 +498,93 @@ def tally(gs):
     return f'{len(valid)} proved, {len(qed)} of them by Qed alone'
 
 
+def proofs(path):
+    """goal -> (passed, {prover that succeeded: its time}), from a per-goal
+    report, as tools/agreement/agreement.py reads one."""
+    data = load_json(path)
+    goals = {}
+    for rec in data if isinstance(data, list) else []:
+        if not isinstance(rec, dict) or 'goal' not in rec:
+            continue
+        succ = {}
+        for q in rec.get('provers') or []:
+            if isinstance(q, dict) and (q.get('success') or 0) > 0:
+                name = str(q.get('prover', '?')).lower()
+                key = next((PNAMES[k] for k in PROVERS if name.startswith(k)),
+                           'Qed' if name.startswith('qed') else name)
+                succ[key] = float(q.get('time') or 0.0)
+        passed = rec.get('passed') is True or str(rec.get('verdict', '')).lower() == 'valid'
+        goals[str(rec['goal'])] = (passed, succ)
+    return goals
+
+
+def sort_alone(have):
+    """Each goal's class, as the agreement sorts a unit's: wp (proved with
+    no prover), three, two:P+Q, one:P, none; and its proofs over SLOW s."""
+    cls, slow = {}, {}
+    smt_names = set(PNAMES.values())
+    for g in sorted(set().union(*[set(x) for x in have.values()])):
+        smt, by_wp = {}, 0
+        for prover, goals in have.items():
+            if g not in goals:
+                continue
+            ok, succ = goals[g]
+            if ok and PNAMES[prover] in succ:
+                smt[PNAMES[prover]] = succ[PNAMES[prover]]
+            elif ok:
+                by_wp += 1
+        over = {n: t for n, t in smt.items() if t > SLOW}
+        if over:
+            slow[g] = over
+        names = '+'.join(sorted(smt))
+        cls[g] = ('three' if len(smt) == 3 else f'two:{names}' if len(smt) == 2
+                  else f'one:{names}' if len(smt) == 1 else 'wp' if by_wp else 'none')
+    return cls, slow
+
+
+def alone(run, root, driver, props, failed):
+    """The run three times, each prover alone; its goals sorted."""
+    have = {}
+    for prover in PROVERS:
+        name = f'{run}-{prover}'
+        data = wp(name, root, driver, props, prover)
+        if data['stopped']:
+            failed.append(f'{name}: stopped after {LIMIT // 60} minutes')
+        if data['summary'] is None or data['report'] is None:
+            failed.append(f'{name}: no summary or no per-goal report (exit status {data["status"]})')
+            for line in data['lines'][-20:]:
+                shown('    ' + line)
+            return None
+        print(f'{name}: proved {data["summary"]}')
+        have[prover] = proofs(os.path.join(OUT, name, 'goals.json'))
+    cls, slow = sort_alone(have)
+    count = {}
+    for c in cls.values():
+        count[c] = count.get(c, 0) + 1
+    print(f'\n##### {run}, each prover alone: {len(cls)} goals; '
+          + ', '.join(f'{k} {v}' for k, v in sorted(count.items())))
+    for c in sorted(count):
+        if c not in ('wp', 'three'):
+            print(f'{run}: {c}: ' + ' '.join(short(g) for g, x in sorted(cls.items()) if x == c))
+    print(f'{run}: proofs over {SLOW:.0f} s: '
+          + (' '.join(f'{short(g)} ' + ','.join(f'{n} {t:.0f}s' for n, t in sorted(v.items()))
+                      for g, v in sorted(slow.items())) or 'none'))
+    return cls, slow, count
+
+
+def alone_notice(run, res):
+    cls, slow, count = res
+    rows = [f'{c}: ' + ' '.join(short(g) for g, x in sorted(cls.items()) if x == c)
+            for c in sorted(count) if c not in ('wp', 'three')]
+    notice(f'hmframe probe {run} alone',
+           f'{run}, {VARIANTS[run][0]}, each prover alone (as the agreement runs it): '
+           f'{len(cls)} goals; ' + ', '.join(f'{k} {v}' for k, v in sorted(count.items()))
+           + '\n' + '\n'.join(rows)
+           + f'\nproofs over {SLOW:.0f} s: '
+           + (' '.join(f'{short(g)} ' + ','.join(f'{n} {t:.0f}s' for n, t in sorted(v.items()))
+                       for g, v in sorted(slow.items())) or 'none'))
+
+
 def main(argv):
     if argv[:1] == ['named']:
         print(f'run={"true" if enabled() else "false"}')
@@ -498,6 +599,8 @@ def main(argv):
     w = words()
     runs = [r for r in VARIANTS if r in w] or ['C', 'A']
     every = 'every' in w
+    if 'alone' in w:
+        return main_alone(runs, driver, every)
     print(f'runs: {" ".join(runs)}; ' + ('every goal of the two functions' if every
                                          else 'the frames, and in A and BA the loop invariants'))
     os.makedirs(OUT, exist_ok=True)
@@ -557,6 +660,45 @@ def main(argv):
                + ''.join(f'\nnot proved: {g["title"]} | {provers(g) or "-"}' for g in unproved_changed)
                + f'; printed goals no prover proves: {len(bad)}'
                + ''.join(f'\n{line_of(g, None)}' for g in bad))
+    for f in failed:
+        print(f'::error title=hmframe probe::{f}')
+    return 1 if failed else 0
+
+
+def main_alone(runs, driver, every):
+    """steps with "alone": each run three times, each prover alone, as
+    13 · Prover agreement runs a unit; its goals sorted as the agreement
+    sorts them; and each later run's classes against the first run's."""
+    print(f'runs: {" ".join(runs)}, each prover alone; '
+          + ('every goal of the two functions' if every else 'the selection of each'))
+    os.makedirs(OUT, exist_ok=True)
+    failed, results = [], {}
+    for run in runs:
+        root = '.'
+        if run != 'C':
+            try:
+                root, _ = make_copy(run, driver)
+            except (OSError, RuntimeError) as e:
+                failed.append(f'{run}: no copy ({e})')
+                continue
+        res = alone(run, root, driver, selection(run, every), failed)
+        if res:
+            results[run] = res
+    for run, res in results.items():
+        alone_notice(run, res)
+    if len(results) > 1:
+        first = next(iter(results))
+        base = results[first][0]
+        for run, (cls, slow, _) in list(results.items())[1:]:
+            moved = [(g, base.get(g, 'absent'), c) for g, c in sorted(cls.items())
+                     if base.get(g, 'absent') != c]
+            gone = [g for g in sorted(base) if g not in cls]
+            text = (f'{run} against {first}, each prover alone: {len(moved)} goal(s) of '
+                    f'{len(cls)} change class' + (f', {len(gone)} gone' if gone else '')
+                    + ''.join(f'\n{short(g)}: {a} -> {b}' for g, a, b in moved)
+                    + ''.join(f'\n{short(g)}: gone' for g in gone))
+            print('\n' + text)
+            notice(f'hmframe probe {run} against {first}', text)
     for f in failed:
         print(f'::error title=hmframe probe::{f}')
     return 1 if failed else 0

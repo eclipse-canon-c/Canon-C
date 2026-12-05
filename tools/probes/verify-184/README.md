@@ -40,13 +40,21 @@ puts its own `-I .` before the arguments it is given (its manual: the
 default command is `gcc -C -E -I .`), so an `-I` to a copy would lose to
 the tree's own `data/`. A run is stopped after 60 minutes.
 
+**What run 2 found** (VERIFY-185). `B` proves every goal of the two
+functions, 823 of 823, the four by Qed alone; so does `BA`, 849 of 849.
+
 **The file `steps`** says whether it runs (`run`), which runs (`C`, `A`,
 `B`, `BA`; `C` and `A` where it names none), and on what: with `every`,
 every goal of the two functions; without it, the frames
 (`-wp-prop=@assigns`), with the loop invariants in `A` and `BA`
 (`-wp-prop=@assigns,@invariant`), and a run whose `-wp-prop` gives an
-error, no summary or no goal runs again on every goal. When it does not
-say run, the job skips Frama-C's setup and posts that it did not run.
+error, no summary or no goal runs again on every goal. With `alone`, each
+run runs three times instead, each prover alone and without `-wp-print`,
+as `13 · Prover agreement` runs a unit, and its goals are sorted as the
+agreement sorts them: proved by WP with no prover, by all three provers, by
+two, by one or by none, with the proofs over 30 s; each later run's classes
+are set against the first run's. When it does not say run, the job skips
+Frama-C's setup and posts that it did not run.
 
 **Names.** WP 29 prints a goal's title, `Assigns (file ..., line ...) in
 'f' (k/n)`, not its name, which only the per-goal report
@@ -72,6 +80,10 @@ holds `C`'s files and `A`'s.
     python3 tools/probes/verify-184/hmframe_probe.py named
     python3 tools/probes/verify-184/hmframe_probe.py run vmacros/vdrivers/hashmap_verify.h
 
+With `alone`, the notices are one for each run, its classes and the goals
+in each but WP's and the three provers', and one for each later run against
+the first, the goals whose class changes.
+
 **Runs.** Run 1, VERIFY-184: `run C A`, the frames. Run 2, VERIFY-185:
-`run C B BA every`. The predictions and their scores are in
-`docs/deviations.md`.
+`run C B BA every`. Run 3, VERIFY-186: `run C B alone every`. The
+predictions and their scores are in `docs/deviations.md`.
