@@ -55595,6 +55595,7 @@ close changes nothing but this record.
 | **ID**         | VERIFY-184 |
 | **Date**       | 2026-12-05 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-05 — Scored: F1 to F7 MATCH, F8 MISS, F9 MATCH. CLOSED: eight of nine ("Scored", below). `8` #224 and `9` #55 alone ran, their 82 jobs green; the other probes' 79 jobs gave their last runs' notices. The four are read: each asks that the loop's slots, counted by `map->capacity` as the memory after the loop's own havoc holds it, lie in the frame's, counted at the entry; A's invariants, which WP assumes in this goal at the loop's entry only, change nothing. The Status above is the record as committed. |
 | **Baseline**   | d0ba2d8 (VERIFY-183's change; its close is pushed with this): `8` #223 there, green. `9 · Probes` #54 (c64ffe3), #51 (4ee6257), #46 (ff39184) and #45 (add7e7a), the last run of each probe, all green. `6` #156 (c64ffe3): `frama-c-hashmap` "proved 4731 / 4777 (pin 4731 / 4777); unproved 46: own 6, inherited 40; failed/invalid/stepout 0; 0 difference(s)". |
 | **Scope**      | `tools/probes/verify-184/` (new: `hmframe_probe.py`, `steps`, `README.md`); `.github/workflows/probes.yml`: the job `hmframe-probe`, its filter, its output, its path and the header; the workflow map's row 9. No file of the library changes. |
 | **Category**   | To-do item '35: the four goals of the hashmap block "The frames of insert and remove across their probe loops (4)", whose root cause reads "not read". |
@@ -55761,3 +55762,39 @@ without it if not); which prover proves which goal.
 - **If F8 fails**, C's text says which repair to try next, the loop's
   frame stated at the entry or `exits \false` on the callees: another run
   of this probe, its copy changed.
+
+### Scored (2026-12-05)
+
+The push of 396a145, 721b7e0 and db17258 started two workflows: `8` #224,
+which ended in 11 seconds, and `9` #55, in 37 minutes. `hmframe-probe`
+took 10 minutes 31 seconds: its setup hit its caches, in 30 seconds; C ran
+284 seconds and A 312.
+
+| # | scored |
+|---|--------|
+| F1 | **MATCH.** `8` and `9` alone ran. In `9`, `changes` and every probe's jobs, 80, `hmframe-probe` among them. |
+| F2 | **MATCH.** `8`'s two jobs green, neither with a notice. `9`'s other 79 jobs green, each with its notices as at its last run, #54, #51, #46 or #45, times aside: 79 the same, none different. |
+| F3 | **MATCH.** `hmframe-probe` green, with its four notices. C and A each gave a summary and a per-goal report; neither was stopped; the copy was made, its lines 542, 543, 762 and 763 added. WP took `-wp-prop=@assigns` and `-wp-prop=@assigns,@invariant` as given. |
+| F4 | **MATCH.** C proved 268 of 272. The four were not proved, each a timeout in the per-goal report: Alt-Ergo timed out at 120 s, CVC5 answered unknown, and Z3 timed out on insert's and ran out of memory on remove's. Nothing Failed, Invalid or Stepout. |
+| F5 | **MATCH.** Each of the four pairs with one printed goal. Remove's 188 frame goals paired by part and count, its frames in 123 and 65 parts; insert's 56 by order, its two frames both in 28 parts, the exit's first in both lists. WP printed the provers of all 244, and their results agree with their names' verdicts, the four's timeouts among them. |
+| F6 | **MATCH.** "Effect at line 544" for insert's two, its probe loop's `for`; "Effect at line 762" for remove's two, its shift loop's. |
+| F7 | **MATCH.** Each asks `(x <= x_2) \/ included(a, x_1, a_2, 1)` (remove's two: `x_5` and `a_9`): the loop's slots, `x_1 = 5 * x` cells from the slots' base `a`, lie in the frame, which Qed has reduced to the loop's count `x` being at most the frame's, or else in `map->len`'s one cell. `x` is `map->capacity` read in `Mint_0`; the frame's count is read in `Mint_1`, the memory at the entry, on which the precondition is stated; and `havoc(Mint_undef_0, Mint_1, a, x_1) = Mint_0`: `Mint_0` is the memory after the loop's havoc, whose region is counted by `x` itself. |
+| F8 | **MISS.** A proved 383 of 387; not proved, the four, their text C's but for the effect's line, 546 in the copy. The added invariants are not among their hypotheses: the goal takes the loop's invariants at its entry, in `Mint_1`, where `map->capacity == \at(map->capacity, Pre)` reads one value twice and Qed drops it, and none in `Mint_0`. |
+| F9 | **MATCH.** Every other goal of A's selection proved, among them the 26 that cite the added lines 542, 543, 762 and 763, establishment and preservation in parts: 23 by Qed alone, 3 by Alt-Ergo. |
+
+Eight of nine.
+
+**Closed.** The four are read. Each is its loop's `loop assigns` checked
+against the function's frame, as VERIFY-175 derived. WP reads the loop's
+count, `map->capacity`, in the memory its own havoc produces, a memory
+defined over a region counted by that same count. Nothing among the
+hypotheses keeps the map out of the slots' block past the count at the
+entry: with the map placed just past those slots, in the same block, the
+havoc can give `map->capacity` a larger value and the region with it, and
+the goal is false. So no prover proves them at any timeout; that is read
+from their text, not run. An invariant cannot reach them, since WP assumes
+the loop's invariants in this goal at the entry only, as A shows. The
+repair is the loop's frame counted in a memory the havoc does not define,
+`map->slots[0 .. \at(map->capacity, Pre) - 1]`, as `empty_slots_`'s loop
+counts its slots by its parameter: VERIFY-185, another run of this probe.
+The close changes nothing but this record.
