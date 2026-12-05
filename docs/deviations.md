@@ -55808,6 +55808,7 @@ The close changes nothing but this record.
 | **ID**         | VERIFY-185 |
 | **Date**       | 2026-12-05 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-05 — Scored: G1 to G8 MATCH. CLOSED: eight of eight ("Scored", below). `8` #225 and `9` #56 ran, `hmframe-probe` alone of the probes, all green. B, each loop's frame counted at the entry, proves every goal of the two functions, 823 of 823, the four by Qed alone; the repair is its one term in each loop. The Status above is the record as committed. |
 | **Baseline**   | db17258 (VERIFY-184's change; its close is pushed with this): `9` #55 there, green, `hmframe-probe` among its jobs; `8` #224, green. |
 | **Scope**      | `tools/probes/verify-184/`: `hmframe_probe.py` (the runs B and BA, the runs and the selection read from `steps`, the text of every goal not proved), `steps` (run 2) and `README.md`. No file of the library or the workflows changes. |
 | **Category**   | To-do item '35, after VERIFY-184's run 1. |
@@ -55909,3 +55910,32 @@ whether Qed alone proves the four in B.
   invariants in each loop.
 - **If both fail**, the goals not proved are in the log, in full, for the
   next try.
+
+### Scored (2026-12-05)
+
+The push of 3648cba, 21daa70 and daa0bcf started two workflows: `8` #225,
+which ended in 14 seconds, and `9` #56, in 12 minutes 31 seconds.
+`hmframe-probe` took 12 minutes 13 seconds: its setup hit its caches, in
+28 seconds; C ran 432 seconds, B 139 and BA 129.
+
+| # | scored |
+|---|--------|
+| G1 | **MATCH.** `8` and `9` alone ran. In `9`, `changes` and `hmframe-probe` ran, and the other probes' jobs skipped. |
+| G2 | **MATCH.** `8`'s two jobs green, neither with a notice. `hmframe-probe` green, with five notices: C's three, B's and BA's. |
+| G3 | **MATCH.** C proved 819 of the two functions' 823 goals. Not proved, the four, timeouts in the per-goal report; nothing Failed, Invalid or Stepout. |
+| G4 | **MATCH.** The notices give the four with run 1's titles, effects and conclusions, none proved: Alt-Ergo timed out; CVC5 answered unknown, or timed out on remove's part 12; Z3 timed out, or ran out of memory on insert's two. In the log the full text is run 1's but for one hypothesis that the conclusion does not use: run 1 typed `map->len` in `Mint_0`, `is_uint64(Mint_0[a_2])` and remove's `Mint_0[a_9]`, and run 2 does not. So the selection does change a goal's text, though not here its conclusion: the confidence's reason was not quite right. |
+| G5 | **MATCH.** B proved the four, each by Qed alone, as `Prove: true.`, in 13 to 33 ms, with every other frame goal of the two functions. |
+| G6 | **MATCH.** B proved 823 of 823. Of the 26 goals that cite its two lines, Qed alone proved 22; the other four, parts of the loops' own frames, insert's 8 and 9 and remove's 12 and 16, CVC5 or Alt-Ergo proved, each in 2.5 s at most. |
+| G7 | **MATCH.** BA proved 849 of 849. Of the 52 goals that cite its six lines, Qed alone proved 45; the same four parts of the loops' frames Z3 proved, each in under 40 ms. |
+| G8 | **MATCH.** B 823 goals, as C; BA 849, B's and 26 more. |
+
+Eight of eight.
+
+**Closed.** Counting each loop's frame at the function's entry,
+`map->slots[0 .. \at(map->capacity, Pre) - 1]`, proves the four, and every
+other goal of `hashmap_insert` and `hashmap_remove` still proves: the
+frame's check becomes a comparison of one term with itself, and the
+loop's writes keep their bound through the havoc, which no longer spans a
+region it defines. A's invariants are not needed. The repair is B's one
+term in each of the two loops: VERIFY-186, in `hashmap_impl.h`. The close
+changes nothing but this record.
