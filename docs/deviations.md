@@ -56551,3 +56551,99 @@ legs, the debug legs' 64-bit atomic, LDREXD and STREXD, on the processor.
 With it, '28's first half: armhf's tests on an Armv8-A core, here an
 Armv9.0-A one that keeps the 32-bit state. '28 keeps its other two parts,
 an `-march=armv8-a` build and CompCert on Cortex-R52.
+
+---
+
+## VERIFY-190: Pre-registration — Clang's Analyzer on Each Header's Own Functions Too: -analyzer-opt-analyze-headers in the clang-analyzer Job
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-190 |
+| **Date**       | 2026-12-05 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 0544f0d (VERIFY-189's close): `8` #230 there, green. `3` last ran at 9239430, VERIFY-187's push: #159, green at its first attempt, 28 jobs, `clang --analyze` among them with Clang 1:18.1.3-1ubuntu1. Nothing `3` reads has changed since but what this push changes. |
+| **Scope**      | `.github/workflows/analysis.yml`: the `clang-analyzer` job's analysis step, one option, and the job's comment; `docs/verification.md`, the job's row; `tools/analyzers/README.md`, its first paragraph. No file of the library or its tests changes, nor `tools/analyzers/pins.txt`. |
+| **Category**   | To-do item '49, from VERIFY-160 and VERIFY-163. |
+
+### What is missing
+
+The job analyzes each test's file with `clang --analyze`: a function of
+the library is analyzed where a test's call reaches it, with the
+arguments the test passes. Clang's `-analyzer-opt-analyze-headers` starts
+an analysis at each function of the headers too, its arguments unknown.
+VERIFY-160 measured it: eight findings where the job had four, the four
+more in `hashmap_impl.h`, each past a `require_msg` whose handler
+returned. VERIFY-163, whose contracts call the handler through a function
+that does not return, measured it again: three, the job's own then. The
+job was left as it was, and '49 put on the list.
+
+### What is decided
+
+- **The option, `-Xclang -analyzer-opt-analyze-headers`**, in the job's
+  analysis of each test: an analysis starts at each function of the
+  headers the test includes, its arguments unknown, besides where the
+  test's calls reach it. The pins stay as they are; a new finding fails
+  the job, as before.
+- **Nothing else in the job changes**: its configuration (Debug, both
+  `FORCE_FALLBACK` flags), its checkers, Clang's default ones for C, its
+  notices and its comparison with the pins.
+
+### What changes
+
+- **`analysis.yml`**: the option in the analysis step's command, with a
+  comment; the job's header comment (2d) says what it adds, and names this
+  record.
+- **The docs**: `verification.md`'s row for the job, which also said one
+  finding was in the library's headers, gone since VERIFY-163; and
+  `tools/analyzers/README.md`'s first paragraph.
+
+### Measured here
+
+Ubuntu 24.04's `clang-18`, 1:18.1.3-1ubuntu1, the version the job used at
+#159; the job's configuration, its `compile_commands.json` 63 files; the
+job's script, taken from the workflow as YAML reads it, on two
+processors.
+
+- **As the job stands**: "1 finding(s) in 63 file(s): 0 in the library's
+  headers, 1 in the tests, 0 outside the repository; core.StackAddressEscape
+  1", `pool_test.c`'s; the pins: "as pinned: 1 finding(s) in the
+  repository, 1 file and kind pair(s)"; 26 seconds.
+- **With the change**, the job's script as edited: the same table of
+  findings, byte for byte, and the same two notices; 28 seconds.
+- **What the option adds**, by `-analyzer-display-progress`: the analyses
+  that start at a function of a header, path by path, 0 as the job stands,
+  where such a function is analyzed only inside a test's, and 4879 with
+  the option, at 751 functions; those that start in the 63 files, 860 and
+  856.
+- **A control**: a copy of the tree whose contracts call the handler
+  directly, as before VERIFY-163, so that its call can return. As the job
+  stands, 2 findings: `intern.h`'s `core.DivideZero` at line 141, and
+  `pool_test.c`'s. With the option, 6: those two and `hashmap_impl.h`'s
+  four `core.NullDereference`, at lines 438, 607, 650 and 817, the four
+  VERIFY-160 found. The option reaches what it found then; the tree as it
+  is gives it nothing more.
+- **The workflows**: `which_workflows.py` for this push: `3` and `8` run,
+  and no other. Its check: 17 workflows, 0 problems. `8`'s checks on the
+  record and the change.
+
+Not here: the job's time on the runner.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| C1 | **The workflows**: `3` and `8` run, and no other; in `3`, its 28 jobs. | another set | H: `which_workflows.py` |
+| C2 | **`clang --analyze`**: green, its notices "1 finding(s) in 63 file(s): 0 in the library's headers, 1 in the tests, 0 outside the repository; core.StackAddressEscape 1" and "as pinned: 1 finding(s) in the repository, 1 file and kind pair(s)". | another notice, or a failure | H: the same Clang, configuration and script, measured here |
+| C3 | **`3`'s other 27 jobs**: each green, its notices as at #159, times aside. | a failure, or another notice | H: nothing they read changes but the workflow's text |
+| C4 | **`8`**: green, no notice. | a failure, or a notice | H: its checks pass here |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If C2 holds**, '49 is done: the job analyzes each header's functions
+  from their entries too, and finds nothing more in the library as it is.
+  A change that let a contract's handler return again would show there,
+  as the control shows.
+- **If it finds more**, each new finding is read before anything is
+  pinned, as VERIFY-159 read GCC's.
