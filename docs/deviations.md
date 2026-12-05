@@ -56408,3 +56408,120 @@ processor too, next to QEMU's runs, as VERIFY-189 pre-registers; memory
 ordering gets no probe, since Canon-C's only state shared between threads
 is the debug mode's token counter, a relaxed atomic add, which needs
 atomicity, not ordering.
+
+---
+
+## VERIFY-189: Pre-registration — armhf's Tests on GitHub's Arm Processor, in Its 32-bit State, Next to QEMU's Runs
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-189 |
+| **Date**       | 2026-12-05 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 3c53f67 (VERIFY-188's probe; its close is pushed with this): `8` #228 and `9` #59 there, green. `2` last ran at 9239430, VERIFY-187's push: #193, green at its first attempt, 51 jobs. Nothing it reads has changed since but what this push changes. |
+| **Scope**      | `.github/workflows/platforms.yml`: the job `armhf-native`, four legs, its comment and the header; the workflow map's row 2; `docs/architectures.md`'s row for 32-bit Arm; `docs/verification.md`, its list of what is tested and its table's row of platform jobs; `tools/probes/verify-188/`: `README.md`, run 1's findings and what it said of `uname` corrected, and the same in a comment of `align_probe.c`. No file of the library changes. |
+| **Category**   | To-do item '36, the author's answer to VERIFY-188 (2026-12-05); and '28's first half, the armhf tests on an Armv8-A core. |
+
+### What is missing
+
+VERIFY-188 found that GitHub's Arm runner, a Neoverse N2, runs 32-bit Arm
+code itself, and that at each 32-bit access it tried, it does as QEMU
+does. The CI runs armhf's tests under QEMU alone (`armhf`, VERIFY-112). A
+test green there is green under QEMU's translator; no 32-bit Arm test of
+the library has run on a processor.
+
+### What is decided
+
+- **A job, `armhf-native`**, in `2 · Platforms`, after `armeb`: on
+  `ubuntu-24.04-arm`, armhf's four legs, Release and Debug, each with
+  `CANON_LIFETIME` off and debug; the same tests, built by the same Ubuntu
+  cross compiler in its build for arm64, GCC 13.3.0
+  (13.3.0-6ubuntu2~24.04.1cross1, the version VERIFY-188's run installed
+  on both runners), with armhf's CMake configuration; each test run by
+  the runner's processor, in its 32-bit state.
+- **How a test runs there.** The tests are linked with glibc, as armhf's
+  are, and the Arm runner has no 32-bit glibc installed. Each runs through
+  the dynamic loader of `libc6-armhf-cross`,
+  `/usr/arm-linux-gnueabihf/lib/ld-linux-armhf.so.3 --library-path
+  /usr/arm-linux-gnueabihf/lib`, given to CMake as its emulator, where
+  armhf gives `qemu-arm`: the kernel starts the loader, a 32-bit program,
+  on the processor, and the loader the test.
+- **What fails it**, besides a build or a test: a QEMU handler in
+  `binfmt_misc`, which would run the tests under QEMU; and the processor
+  not starting the loader, as a processor without a 32-bit state cannot.
+  No qemu-user is installed. A leg's notice: "armhf-native BUILD
+  LIFETIME: on the processor, CPU implementer I, part P, not under QEMU;"
+  and `file`'s first two fields for `bitset_test`.
+- **`armhf` stays** as it is, with its checks of the binaries: Armv7-A,
+  Thumb-2, hard float, no libatomic, LDREXD in `lifetime_test`. The native
+  legs build the same binaries and do not check them again.
+- **The probe's README** gets run 1's table, and what it and a comment in
+  `align_probe.c` said of `uname` is corrected; `steps` unchanged, so `9`
+  runs `align-probe` a second time.
+- **Not here**: an `-march=armv8-a` build, '28's other way; CompCert on
+  Cortex-R52, its second half.
+
+### What changes
+
+- **`platforms.yml`**: the job `armhf-native` and its comment, 1f5; the
+  header's list.
+- **The docs**: the workflow map's row 2; `architectures.md`'s 32-bit Arm
+  row; `verification.md`'s list of what is tested, and its table's row of
+  platform jobs.
+- **`tools/probes/verify-188/`**: `README.md`; `align_probe.c`, a comment
+  of three lines where two were.
+
+### Measured here
+
+On an x86-64 processor, with no Arm processor; Ubuntu 24.04's
+`gcc-arm-linux-gnueabihf` (13.3.0-6ubuntu2~24.04.1cross1) and
+`libc6-armhf-cross` (2.39-0ubuntu8cross1), the versions VERIFY-188's run
+installed on both runners, and QEMU 8.2.2 standing in for the processor.
+
+- **Two legs' build and tests**, Release with `CANON_LIFETIME` off and
+  Debug with debug, configured as the job configures them but with
+  `qemu-arm` before the loader: in each, 61 tests of 61 passed, each
+  started as `qemu-arm <loader> --library-path
+  /usr/arm-linux-gnueabihf/lib <test>`.
+- **The check step**, its script as YAML reads it: with the loader as it
+  is, which this processor cannot start, it fails: "the processor does not
+  start 32-bit Arm code: … cannot execute binary file: Exec format error".
+  With the loader started through `qemu-arm`, it prints "ld.so (Ubuntu
+  GLIBC 2.39-0ubuntu8) stable release version 2.39."; with an Arm
+  `/proc/cpuinfo` too (implementer 0x41, part 0xd49), its notice is
+  "armhf-native Release off: on the processor, CPU implementer 0x41, part
+  0xd49, not under QEMU; ELF 32-bit LSB pie executable, ARM"; with a QEMU
+  handler in a stand-in for `binfmt_misc`, it fails, naming the handler.
+- **The probe**: `align_probe.c` built by the six compilers, as the legs
+  build it, with no diagnostic.
+- **The workflows**: `which_workflows.py` for this push: `2`, `8` and `9`
+  run, and no other; in `9`, the alignment probe alone. Its check: 17
+  workflows, 0 problems. `8`'s checks on the record and the change.
+
+Not here: the Arm processor, and so the native legs' runs.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| B1 | **The workflows**: `2`, `8` and `9` run, and no other. In `2`, all 55 jobs, `armhf-native`'s four legs among them; in `9`, `changes` and `align-probe`'s two legs, the other probes' jobs skipped. | another set | H: `which_workflows.py` |
+| B2 | **`armhf-native`'s four legs green.** In each, the check step finds no QEMU handler and the processor starts the loader, "ld.so (Ubuntu GLIBC 2.39-0ubuntu8) stable release version 2.39."; ctest passes 61 tests of 61. | a failure, a test failed, or another count | M–H: VERIFY-188's run started 32-bit code on that runner, and the tests pass under QEMU through the same loader here; at 32-bit Arm, the processor faulted no access QEMU completes among those tried, but the tests make others |
+| B3 | **Their notices**: "armhf-native BUILD LIFETIME: on the processor, CPU implementer 0x41, part 0xd49, not under QEMU; ELF 32-bit LSB pie executable, ARM", for each leg's build type and lifetime. | another notice | M: the processor VERIFY-188's Arm leg ran on; GitHub may give a job another |
+| B4 | **`2`'s other 51 jobs**: each green, its notices as at #193, times aside. | a failure, or another notice | H: nothing they read changes but the workflow's text |
+| B5 | **`9`**: `align-probe`'s two legs green, each test's outcome as at #59, the 32-bit run on the processor among them. | another outcome, or a failure | H: the same probe, a comment aside |
+| B6 | **`8`**: green, no notice. | a failure, or a notice | H: its checks pass here |
+
+**Not predicted**: the times; in `9`, the processors' models and QEMU's
+package, which the notices print.
+
+### What follows
+
+- **If B2 holds**, the CI runs armhf's tests on an Arm processor, in its
+  32-bit state, next to QEMU's runs: '36 is done, and '28's first half
+  with it, an Armv8-A core running armhf's tests.
+- **If the processor cannot start the loader**, as one without a 32-bit
+  state cannot, the leg fails by design: whether to keep it is then the
+  author's.
+- **If a test fails on the processor and passes under QEMU**, that test
+  makes an access or a call QEMU treats otherwise; the next record reads
+  it.
