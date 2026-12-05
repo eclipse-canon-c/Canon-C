@@ -28779,7 +28779,7 @@ written, so *A* is 35 cumulative and 20 in force, *V* 23 and 17, *S* 12
 and 3. The retired block stays counted in *V*'s cumulative figure, as
 VERIFY-055 counted it.
 
-#### The frames of insert and remove across their probe loops (4)
+#### The frames of insert and remove across their probe loops (0 — RETIRED at VERIFY-187; was 4)
 
 | # | Goal | Units |
 |---|---|---|
@@ -28824,6 +28824,21 @@ and try what they show: an `exits \false` clause on the callees, if the
 exit parts are WP's allowance for a call that may not return, or a loop
 frame stated against `\at(map->capacity, Pre)`. A change with its own
 prediction.
+
+**Coverage update (2026-12-05, VERIFY-187) — this argument is RETIRED.**
+VERIFY-184 read the four, through a probe that prints them,
+`hmframe-probe`: each is its loop's `loop assigns` checked against the
+frame, and asks `(x <= x_2) \/ included(a, x_1, a_2, 1)`. The loop's count
+`x`, `map->capacity`, is read in the memory the loop's own havoc produces,
+a havoc over the region `x` counts; the frame's, `x_2`, at the entry.
+Nothing among the hypotheses ties the two, so no prover could prove them;
+an invariant keeping `map->capacity` did not reach them, since WP assumes a
+loop's invariants there at its entry only. VERIFY-187 counts each loop's
+frame at the entry, `map->slots[0 .. \at(map->capacity, Pre) - 1]`, the
+second repair the retirement note named: the four are proved, by Qed, at
+`6` #157, 4735 / 4777, with every other goal of the two functions
+(VERIFY-185, VERIFY-186). The root cause is read; the manual argument
+stands as written. Rows kept for legibility.
 
 **Two gaps VERIFY-055 left, which the author asked about (2026-11-03).**
 - *No per-line MC/DC step for hashmap.* Every other verified header has
@@ -56091,6 +56106,7 @@ but this record.
 | **ID**         | VERIFY-187 |
 | **Date**       | 2026-12-05 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-05 — Scored: R1 to R10 MATCH. CLOSED: ten of ten ("Scored", below). Twelve workflows ran, each green at its first attempt. `frama-c-hashmap` proves 4735 / 4777, its own residuals the two masks; the agreement finds no difference from its pins; every other job gave its last run's notices. The hashmap block on the frames of insert and remove is retired with this close. '35 is done. The Status above is the record as committed. |
 | **Baseline**   | e58d035 (VERIFY-186's change; its close is pushed with this): `9` #57 and `8` #226 there, green. The other workflows this push starts last ran at c64ffe3, VERIFY-182's push, each green at its first attempt: `1` #156, `2` #192, `3` #158, `6` #156, `7` #50, `13` #32, `14` #42, `15` #20, `16` #17 and `17` #29; and `9` #54 for its probes but the hmframe one. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `data/hashmap/hashmap_impl.h`, the two probe loops' `loop assigns`; `data/hashmap/hashmap.h`, a comment; `frama-c-hashmap`'s pins in `.github/workflows/proofs-data.yml`; `tools/agreement/pins/frama-c-hashmap.txt`; `tools/probes/verify-184/` (`steps`, `README.md`), the probe closed; `docs/verification.md`, `docs/traceability.md`, `docs/vmacros.md` and `README.md`, the counts. |
 | **Category**   | To-do item '35: the repair VERIFY-185 found and VERIFY-186 measured, each prover alone. |
@@ -56180,3 +56196,39 @@ and E-ACSL; QEMU and the vendor compilers, whose input is the same.
   repair, and its rows kept.
 - **If R4 fails**, the agreement's notice names each goal that moved; its
   pin is the next record's.
+
+### Scored (2026-12-05)
+
+The push of c4e7951, bce62a5 and 9239430 started twelve workflows, each
+green at its first attempt: `8` #227, in 14 seconds; `17` #30, 9 seconds;
+`9` #58, 5 minutes 34 seconds; `2` #193, 7 minutes 50 seconds; `3` #159,
+8 minutes 53 seconds; `14` #43, 9 minutes 41 seconds; `16` #18, 19
+minutes; `1` #157, 19 minutes 33 seconds; `13` #33, 26 minutes 27
+seconds; `15` #21, 33 minutes 25 seconds; `7` #51, 62 minutes; and `6`
+#157, 76 minutes 43 seconds, `frama-c-hashmap` among its jobs in 38
+minutes 26 seconds. Against the baselines, 223 jobs gave the same
+notices, times aside; the others are the ten below.
+
+| # | scored |
+|---|--------|
+| R1 | **MATCH.** `1`, `2`, `3`, `6`, `7`, `8`, `9`, `13`, `14`, `15`, `16` and `17` ran; `4`, `5`, `10`, `11` and `12` did not. In `6`, all eleven data/ units' jobs; in `13` and `16`, `frama-c-hashmap` alone, their unit lists naming it; in `9`, the pointer, Aorai, smoke and hmframe probes, the other probes' jobs skipped. |
+| R2 | **MATCH.** "proved 4735 / 4777 (pin 4735 / 4777); unproved 42: own 2, inherited 40; failed/invalid/stepout 0; 0 difference(s)", its own two `hm_home_ensures` and `hm_wrap_ensures`. |
+| R3 | **MATCH.** `6`'s other ten jobs green, each with its notices as at #156, times aside. |
+| R4 | **MATCH.** `frama-c-hashmap` green, against its pins 0 difference(s). Not predicted: each prover alone proved 4720 (Alt-Ergo), 4726 (CVC5) and 4727 (Z3) of 4777, from #32's 4716, 4722 and 4722, the +4, +4 and +5 run 3 measured in the two functions; Qed 7 more, the four and three parts of the loops' frames. Its two-prover list names part18 where #32's named part20, as run 3 sorted them. |
+| R5 | **MATCH.** "smoke tests 692, passed 682, failed 10 (call 4, dead code 6); as pinned", the slowest failure 0.01 s, by Qed. |
+| R6 | **MATCH.** `15`'s three parts, core, data and semantics, green, their notices as at #20. |
+| R7 | **MATCH.** `14`'s jobs green, their notices as at #42, times aside; E-ACSL's among them, hashmap not instrumented in 300 s. |
+| R8 | **MATCH.** The pointer probe's 26 units as at #54, hashmap's "pointer_value proved 141 / 145" with the same four unproved; the Aorai probe's four parts, the smoke probe's 27 units and the hmframe probe posted that they did not run. |
+| R9 | **MATCH.** `1`'s, `2`'s, `3`'s, `7`'s and `17`'s jobs green, their notices as at c64ffe3, times aside. |
+| R10 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Ten of ten.
+
+**Closed.** '35 is done. hashmap's four frame goals, pinned unproved since
+VERIFY-056 and unread until VERIFY-184, are proved: each probe loop counts
+its frame at the function's entry, which WP's check of a loop's frame
+needs, since it reads the loop's own count in the memory the loop's havoc
+produces. The unit's own residuals are its two masks. With this close, the
+block "The frames of insert and remove across their probe loops" is
+retired, its heading 0 and a coverage update after its retirement note,
+its rows kept.
