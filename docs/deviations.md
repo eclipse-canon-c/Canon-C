@@ -56242,6 +56242,7 @@ its rows kept.
 | **ID**         | VERIFY-188 |
 | **Date**       | 2026-12-05 |
 | **Status**     | PREDICTED. This record is committed before its probe, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-05 — Scored: A1 to A5 MATCH, A6 to A9 MISS. CLOSED: five of nine ("Scored", below). `8` #228 and `9` #59 ran, all green, every probe's jobs among them. Under QEMU, each target as measured here. GitHub's Arm processor, a Neoverse N2 with FEAT_LSE2, completes the misaligned exclusives and load-acquire that QEMU completes: at AArch64 the two differ only at the stack pointer's check, VERIFY-150's. It runs 32-bit Arm code itself, `uname` saying `aarch64` there, and at each 32-bit test does as QEMU does. The Status above is the record as committed. |
 | **Baseline**   | 9239430 (VERIFY-187's change; its close is pushed with this): `8` #227 and `9` #58 there, green. Each probe's last run: #58 for the pointer, Aorai, smoke and hmframe probes; #55 (db17258) for the others, which since read nothing that changed. |
 | **Scope**      | `tools/probes/verify-188/` (new: `align_probe.c`, `align_probe.py`, `steps`, `README.md`); `.github/workflows/probes.yml`: the job `align-probe`, two legs, its filter, its output, its paths, `apt-install`'s among them, and the header; the workflow map's row 9. No file of the library changes. |
 | **Category**   | To-do item '36, from VERIFY-149 and VERIFY-150. |
@@ -56358,3 +56359,52 @@ prints.
 - **For the author, then**: whether to run 32-bit Arm on the processor in
   the CI, if A8 holds, and whether memory ordering is worth a probe of its
   own.
+
+### Scored (2026-12-05)
+
+The push of ff03b09, 49060e7 and 3c53f67 started two workflows: `8` #228,
+which ended in 22 seconds, and `9` #59, in 38 minutes 37 seconds, its
+longest job `g11-probe`, 38 minutes 23 seconds. `align-probe` took 83
+seconds on x86-64 and 27 on the Arm runner, install and builds included.
+
+| # | scored |
+|---|--------|
+| A1 | **MATCH.** `8` and `9` alone ran. In `9`, all 82 of its jobs: `changes`, the other probes' 79, and `align-probe`'s two legs; none skipped. |
+| A2 | **MATCH.** `8`'s two jobs green, neither with a notice. `9`'s 80 other jobs green, each with its last run's notices, times aside: #58's for the pointer, Aorai, smoke and hmframe probes, #55's or earlier for the others. |
+| A3 | **MATCH.** The x86-64 leg green, with six notices. Under QEMU, the five targets' 26 tests each as measured here: at aarch64, each `ok` but `ldadd w` at +14, SIGBUS (BUS_ADRALN); at arm, uname `armv7l`, `ldr` and `ldrh` `ok`, `ldrd`, `ldm`, `ldrex` and `vldr d` SIGBUS (BUS_ADRALN); at ppc, `lwarx` alone SIGBUS (BUS_ADRALN); at s390x, `cs` and `csg` SIGILL (ILL_ILLOPN); at riscv64, `lr.w` and `amoadd.w` SIGBUS (BUS_ADRALN). Its QEMU was Ubuntu's 1:8.2.2+ds-0ubuntu1.20, two updates after the 1.18 measured here, which the record called the runner's. |
+| A4 | **MATCH.** On the x86-64 processor, an AMD EPYC 9V74, all three `ok`. |
+| A5 | **MATCH.** The Arm leg green, with four notices. Under `qemu-aarch64` and `qemu-arm` on the Arm host, Ubuntu's same 1.20, each of the 14 tests as under QEMU on x86-64, uname `aarch64` and `armv7l`. |
+| A6 | **MISS.** The processor is Arm's Neoverse N2 (implementer 0x41, part 0xd49), `uscat`, FEAT_LSE2, and `atomics` among its features. As predicted: `ok`, `ldr x`, `ldp x` and `ldadd w` at +1; SIGBUS (BUS_ADRALN), `ldadd w` at +14 and the store through `sp - 8`. But `ldxr x` at +1 and `ldxr w` at +2 are `ok` too, as under QEMU. So QEMU leaves out one of these checks, the stack pointer's, VERIFY-150's, not two. The reason, the architecture's alignment rule for exclusives, does not hold on this processor, which has FEAT_LSE2: it completes both, as QEMU, which emulates FEAT_LSE2, does. Arm's manual on exclusives under FEAT_LSE2 was not read. |
+| A7 | **MISS.** `ldar x` at +1 on the processor: `ok`, as under QEMU. The reason had `nAA` backwards. With FEAT_LSE2, `SCTLR_EL1.nAA` governs a load-acquire whose bytes cross a 16-byte boundary, which faults where it is clear; one within 16 bytes, as this one is, it does not fault (`SCTLR_EL1`'s description in Arm's register pages). Whether Linux sets it is still not read: no test here crosses. |
+| A8 | **MISS, in its `uname` alone.** The 32-bit program ran on the processor: `binfmt_misc` held no QEMU handler, and the program finished its six tests. But its `uname` said `aarch64`, not `armv8l`. Linux says `armv8l` to a 32-bit process under the `PER_LINUX32` personality, which `linux32` sets, and does not set that personality from a program's ELF class; QEMU says `armv7l`, so `uname` told the two apart all the same. The probe's README and a comment in its source say what the record said; VERIFY-189 corrects them. |
+| A9 | **MISS.** 32-bit Arm on the processor: `ok`, `ldr` and `ldrh`; SIGBUS (BUS_ADRALN), `ldrd`, `ldm`, `ldrex` and `vldr d`: each as under QEMU. The kernel fixed up neither `ldrd` nor `ldm`, as the reason expected of a kernel built with its compat alignment fixups; the runner's kernel configuration was not read. |
+
+Five of nine.
+
+'36's table, at each target: whether the access completes, or the signal
+it raises.
+
+| target | access | under QEMU 8.2.2 | on the processor |
+|--------|--------|------------------|------------------|
+| AArch64 | `ldr x`, `ldp x`, `ldar x` and `ldxr x` at +1; `ldxr w` at +2; `ldadd w` at +1 | completes | completes (Neoverse N2) |
+| AArch64 | `ldadd w` at +14, across a 16-byte boundary | SIGBUS | SIGBUS |
+| AArch64 | a store through `sp - 8` | completes | SIGBUS |
+| 32-bit Arm | `ldr` and `ldrh` at +1 | completes | completes (Neoverse N2, its 32-bit state) |
+| 32-bit Arm | `ldrd`, `ldm`, `ldrex` and `vldr d` at +2 | SIGBUS | SIGBUS |
+| PowerPC 32 | `lwz`, `lhz` and `lfd` at +1 | completes | none at hand |
+| PowerPC 32 | `lwarx` at +2 | SIGBUS | none at hand |
+| s390x | `l` and `lg` at +1 | completes | none at hand |
+| s390x | `cs` at +2, `csg` at +4 | SIGILL | none at hand |
+| RISC-V 64 | `lw` and `ld` at +1 | completes | none at hand |
+| RISC-V 64 | `lr.w` and `amoadd.w` at +2 | SIGBUS | none at hand |
+| x86-64 | `mov q`, `lock xadd l` and `lock cmpxchg q` at +1 | not run | completes (AMD EPYC 9V74) |
+
+**Closed.** '36's first question has its table. Where a processor is at
+hand, QEMU leaves out one of the checks tried, AArch64's stack pointer's,
+which VERIFY-150 found, and the CI runs AArch64 on the processor too, in
+`build-arm64`. At PowerPC, s390x and RISC-V, QEMU's checks are the CI's.
+The author's answers (2026-12-05): the armhf tests run on the Arm
+processor too, next to QEMU's runs, as VERIFY-189 pre-registers; memory
+ordering gets no probe, since Canon-C's only state shared between threads
+is the debug mode's token counter, a relaxed atomic add, which needs
+atomicity, not ordering.
