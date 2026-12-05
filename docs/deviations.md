@@ -55949,6 +55949,7 @@ changes nothing but this record.
 | **ID**         | VERIFY-186 |
 | **Date**       | 2026-12-05 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-05 — Scored: K1 to K4 MATCH, K5 and K6 MISS. CLOSED: four of six ("Scored", below). `8` #226 and `9` #57 ran, `hmframe-probe` alone of the probes, all green. C, each prover alone, is the agreement's pins. B moves ten goals' classes: the four from no prover to WP itself, three parts of the loops' frames from three provers to WP itself, and three of remove's `valid_ensures` parts between two provers and three, one of them, part 23, outside the slow lists. The Status above is the record as committed. |
 | **Baseline**   | daa0bcf (VERIFY-185's change; its close is pushed with this): `9` #56 there, green, `hmframe-probe` among its jobs; `8` #225, green. `13` #32 (c64ffe3), the last run of `frama-c-hashmap`'s agreement: no difference from its pins. |
 | **Scope**      | `tools/probes/verify-184/`: `hmframe_probe.py` (a mode that runs each prover alone and sorts the goals as the agreement does), `steps` (run 3) and `README.md`. No file of the library or the workflows changes. |
 | **Category**   | To-do item '35, before the repair VERIFY-185 found. |
@@ -56051,3 +56052,32 @@ three provers, which the agreement does not list.
   no `loop assigns`.
 - **If K5 or K6 fails**, the pins B needs are in B's notice, for that
   record to set.
+
+### Scored (2026-12-05)
+
+The push of 41b5873, 2c78371 and e58d035 started two workflows: `8` #226,
+which ended in 15 seconds, and `9` #57, in 25 minutes 57 seconds.
+`hmframe-probe` took 25 minutes 46 seconds: its setup hit its caches, in
+30 seconds; its six runs took 207, 399 and 336 seconds for C, with
+Alt-Ergo, Z3 and CVC5 alone, and 60, 279 and 229 for B.
+
+| # | scored |
+|---|--------|
+| K1 | **MATCH.** `8` and `9` alone ran. In `9`, `changes` and `hmframe-probe` ran, and the other probes' jobs skipped. |
+| K2 | **MATCH.** `8`'s two jobs green, neither with a notice. `hmframe-probe` green, with its three notices, C's, B's and B's against C's; its longest run, C with Z3 alone, 399 seconds. |
+| K3 | **MATCH.** C's 823 goals: WP itself 675, three provers 137, two 6, one 1, none 4. Compared as the agreement compares a unit, the pins' slow goals and this run's proofs over 30 s left out, its goals one or two provers prove are the pins' four: remove's `loop_invariant_7_preserved_part3`, Alt-Ergo alone; insert's `room_ensures_part5` and remove's `valid_ensures_part21` and `part23`, Alt-Ergo and CVC5. Left out: insert's `loop_invariant_7_preserved_part1` and `part3`, pinned one Alt-Ergo and here Alt-Ergo and CVC5, its CVC5 proof 89 s, and remove's `valid_ensures_part20`. No prover alone proves the four. |
+| K4 | **MATCH.** The four move from no prover to WP itself in B. |
+| K5 | **MISS.** The four parts of the loops' frames that needed a prover in run 2's B, insert's `loop_assigns_part8` and `part9` and remove's `loop_assigns_2_part12` and `part16`, change no class. In B the three provers prove each alone; in C they needed a prover too, not Qed. Run 3 does not print C's goals, so why is not read. Three other parts moved the other way, from three provers to WP itself: insert's `loop_assigns_part2` and `part4` and remove's `loop_assigns_2_part04`. |
+| K6 | **MISS.** Besides the four, one goal leaves the agreement's listed classes outside the slow lists: remove's `valid_ensures_part23`, pinned two Alt-Ergo+CVC5, which Z3 also proves in B. The other two moves are among slow goals: remove's `valid_ensures_part18`, from three provers to two, its CVC5 proof 66 s, and `part20`, from two to three; the pins list both slow. |
+
+Four of six.
+
+**Closed.** B can go in. With each loop's frame counted at the entry,
+every goal of the two functions is proved by some prover alone, and the
+four by WP itself; Alt-Ergo alone proves all 823, in 60 seconds. Compared
+as the agreement compares a unit, one pinned goal moves:
+`typed_cast_hashmap_remove_valid_ensures_part23`, from two provers to
+three, which the pins must drop in the same push. VERIFY-187 puts B's term
+in `hashmap_impl.h`, with that pin, `frama-c-hashmap`'s count and names,
+the hashmap block retired and the probe closed. The close changes nothing
+but this record.
