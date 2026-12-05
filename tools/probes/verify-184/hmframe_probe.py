@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 hmframe_probe.py -- VERIFY-184's probe (to-do item '35): the text of the
-four frame goals of frama-c-hashmap that no prover proves, and one
-candidate repair.
+four frame goals of frama-c-hashmap that no prover proves (run 1, with
+VERIFY-184), and the repairs tried in copies (runs 1 and 2, VERIFY-185).
 
 The goals, as the proof job pins them:
 
@@ -18,7 +18,10 @@ their text. VERIFY-175 placed them, by WP's source, as the check of a loop's
 `loop assigns` against the function's frame: insert's probe loop and
 remove's shift loop, the two loops that name the slots through
 map->capacity, a field of the map, where empty_slots_'s proved loop names
-them through its parameter.
+them through its parameter. Run 1 read them (VERIFY-184): WP counts the
+loop's slots by map->capacity as the memory after the loop's own havoc
+holds it, a memory defined over the region that count counts, and assumes
+the loop's invariants there at its entry only.
 
     python3 tools/probes/verify-184/hmframe_probe.py named
         prints run=true or run=false, from the file steps next to this
@@ -29,23 +32,27 @@ them through its parameter.
         WP as frama-c-hashmap does (Typed+Cast, -wp-rte, -wp-split,
         Alt-Ergo, Z3 and CVC5 at 120 s, its preprocessing under -CC), on
         hashmap_insert and hashmap_remove alone (-wp-fct), with -wp-print,
-        twice:
+        once for each run the file steps names:
 
-          C  the tree as committed, on the two functions' frames
-             (-wp-prop=@assigns);
-          A  a copy of what the unit reads, core/, semantics/, data/ and
-             DRIVER, under hmframe_out/A/tree, in which each of the two
-             loops states too that map->capacity and map->slots keep their
-             values at the function's entry, on the frames and the loop
-             invariants (-wp-prop=@assigns,@invariant).
+          C   the tree as committed;
+          A   a copy in which each of the two loops states too that
+              map->capacity and map->slots keep their values at the
+              function's entry;
+          B   a copy in which each of the two loops counts its frame at the
+              function's entry, map->slots[0 .. \\at(map->capacity, Pre) - 1];
+          BA  a copy with both.
 
-        A runs in the copy, with C's arguments: Frama-C's preprocessing
-        puts its own `-I .` before the arguments it is given, so an -I to
-        the copy would lose to the tree's own data/. A run with -wp-prop
-        that exits with an error, or gives no summary or no goal, runs
-        again without it, on every goal of the two functions. Each run is
-        stopped after 60 minutes. Each run's files go to hmframe_out/C and
-        hmframe_out/A.
+        A copy is of what the unit reads, core/, semantics/, data/ and
+        DRIVER, under hmframe_out/<run>/tree, and WP runs from its root with
+        C's arguments: Frama-C's preprocessing puts its own `-I .` before
+        the arguments it is given, so an -I to the copy would lose to the
+        tree's own data/. With "every" in steps, each run is on every goal
+        of the two functions; without it, C and B on their frames
+        (-wp-prop=@assigns), A and BA on their frames and loop invariants
+        (-wp-prop=@assigns,@invariant), and a run whose -wp-prop exits with
+        an error, or gives no summary or no goal, runs again on every goal.
+        Each run is stopped after 60 minutes; its files go to
+        hmframe_out/<run>.
 
         WP 29 prints a goal's title, "Assigns ... in 'f' (k/n)", and not
         its name. A printed frame goal is paired with part k of the frame
@@ -56,14 +63,17 @@ them through its parameter.
         for one of the four not paired, or paired against that check, every
         printed frame goal with its part number is shown. The log gets each
         run's summary, the goals not proved, each function's printed frame
-        goals with their names, and the full text of the goals paired with
-        the four; in A, the goals of the lines it adds as well. Four
-        notices give the same, cut. Report-only: it scores nothing, and
-        exits 1 only if a run gives no summary or no per-goal report, or is
-        stopped at its limit, or A's copy cannot be made.
+        goals with their names, the full text of the goals paired with the
+        four and of every printed goal not proved, and in a copy the goals
+        of the lines it adds or changes. Notices: C's summary, and for each
+        function its two of the four as WP printed them; one for each
+        other run. Report-only: it scores nothing, and exits 1 only if a run
+        gives no summary or no per-goal report, or is stopped at its limit,
+        or a copy cannot be made.
 
 Run from the repository's root, with frama-c on PATH.
 """
+import difflib
 import json
 import os
 import re
@@ -94,6 +104,18 @@ LOOPS = ['    loop assigns i, probe_idx, psl, incoming, map->slots[0 .. map->cap
          '    loop assigns i, curr, map->slots[0 .. map->capacity - 1];\n']
 ADDED = ['    loop invariant map->capacity == \\at(map->capacity, Pre);\n',
          '    loop invariant map->slots == \\at(map->slots, Pre);\n']
+FRAME = ('map->slots[0 .. map->capacity - 1];',
+         'map->slots[0 .. \\at(map->capacity, Pre) - 1];')
+# Each run: what it is, whether its copy adds ADDED, whether it counts the
+# loops' frames at the entry.
+VARIANTS = {
+    'C': ('the tree as committed', False, False),
+    'A': ('each loop with map->capacity and map->slots at their entry values', True, False),
+    'B': ("each loop's frame counted at the entry, "
+          'map->slots[0 .. \\at(map->capacity, Pre) - 1]', False, True),
+    'BA': ("each loop's frame counted at the entry, and map->capacity and "
+           'map->slots at their entry values', True, True),
+}
 LIMIT = 60 * 60     # seconds a run
 CUT = 3800          # the runner cuts an annotation at 4096 characters
 
@@ -109,12 +131,24 @@ def shown(line):
     print('| ' + line if line.lstrip().startswith(('::', '##[')) else line)
 
 
-def enabled():
+def words():
+    """The file steps' words, comments aside: "run" for it to run; the runs,
+    among C, A, B and BA (C and A where it names none); "every" for every
+    goal of the two functions."""
     if not os.path.exists(STEPS):
-        return True
+        return ['run']
     with open(STEPS) as f:
-        words = [w for line in f for w in line.split('#', 1)[0].split()]
-    return 'run' in words
+        return [w for line in f for w in line.split('#', 1)[0].split()]
+
+
+def enabled():
+    return 'run' in words()
+
+
+def selection(run, every):
+    if every:
+        return None
+    return '@assigns,@invariant' if VARIANTS[run][1] else '@assigns'
 
 
 def short(g):
@@ -135,10 +169,12 @@ def load_json(path):
         return None
 
 
-def make_copy(driver):
-    """hmframe_out/A/tree: what the unit reads, the two loops' invariants
-    added to its hashmap_impl.h. Returns the added lines' numbers there."""
-    root = os.path.join(OUT, 'A', 'tree')
+def make_copy(run, driver):
+    """hmframe_out/<run>/tree: what the unit reads, its hashmap_impl.h edited
+    as the run says. Returns the root and the numbers of the lines the copy
+    adds or changes there."""
+    _, invariants, frame = VARIANTS[run]
+    root = os.path.join(OUT, run, 'tree')
     if os.path.isdir(root):
         shutil.rmtree(root)
     for d in COPIED:
@@ -147,21 +183,24 @@ def make_copy(driver):
     shutil.copy2(driver, os.path.join(root, driver))
     path = os.path.join(root, IMPL)
     with open(path) as f:
-        text = f.read()
+        old = f.read()
+    text = old
     for loop in LOOPS:
-        if text.count(loop) != 1:
+        if text.count(loop) != 1 or loop.count(FRAME[0]) != 1:
             raise RuntimeError(f'{IMPL}: the loop annotation "{loop.strip()}" occurs '
                                f'{text.count(loop)} times, not once')
-        text = text.replace(loop, ''.join(ADDED) + loop)
+        new = loop.replace(FRAME[0], FRAME[1]) if frame else loop
+        text = text.replace(loop, (''.join(ADDED) if invariants else '') + new)
     with open(path, 'w') as f:
         f.write(text)
-    lines = text.split('\n')
-    added = [i for i, line in enumerate(lines, 1) if line + '\n' in ADDED]
-    print(f'A: {path}, with before each of the two loops\' `loop assigns`:')
-    for line in ADDED:
-        print('    ' + line.strip())
-    print(f'A: the added lines are {", ".join(map(str, added))} of its {IMPL}')
-    return root, added
+    a, b = old.split('\n'), text.split('\n')
+    changed = [j + 1 for op, _, _, j1, j2 in
+               difflib.SequenceMatcher(None, a, b, autojunk=False).get_opcodes()
+               if op in ('insert', 'replace') for j in range(j1, j2)]
+    print(f'{run}: {path}: {VARIANTS[run][0]}; the lines it adds or changes:')
+    for j in changed:
+        print(f'    {j}: {b[j - 1].strip()}')
+    return root, changed
 
 
 def command(driver, props, goals):
@@ -412,11 +451,12 @@ def show_frames(run, data):
     return found, hows
 
 
-def show_added(data, added):
-    """A's printed goals that cite a line the copy adds."""
-    rx = re.compile(r'line (' + '|'.join(map(str, added)) + r')\)')
+def show_changed(run, data, changed):
+    """A copy's printed goals that cite a line it adds or changes."""
+    rx = re.compile(r'line (' + '|'.join(map(str, changed)) + r')\)')
     gs = [g for g in data['printed'] if rx.search(g['title'])]
-    print(f'\nA: printed goals citing the added lines ({", ".join(map(str, added))}): {len(gs)}')
+    print(f'\n{run}: printed goals citing the lines the copy adds or changes '
+          f'({", ".join(map(str, changed))}): {len(gs)}')
     for g in gs:
         print(f'  {g["title"]}')
         print(f'       effect: {effect(g) or "-"}')
@@ -424,6 +464,24 @@ def show_added(data, added):
             print(f'       provers: {provers(g)}')
         print(f'       prove: {conclusion(g)[:240]}')
     return gs
+
+
+def show_unproved(run, data):
+    """Every printed goal whose provers, as WP printed them, prove nothing."""
+    gs = [g for g in data['printed'] if printed_verdict(g) not in (None, 'valid')]
+    print(f'\n{run}: printed goals no prover proves: {len(gs)}')
+    for g in gs:
+        print(f'\n----- {run}: Goal {g["title"]}:')
+        for line in g['body']:
+            shown(line)
+    return gs
+
+
+def tally(gs):
+    """How many of the printed goals are proved, and by Qed alone."""
+    valid = [g for g in gs if printed_verdict(g) == 'valid']
+    qed = [g for g in valid if re.search(r'^\s*Prover Qed returns Valid', '\n'.join(g['body']), re.M)]
+    return f'{len(valid)} proved, {len(qed)} of them by Qed alone'
 
 
 def main(argv):
@@ -437,17 +495,24 @@ def main(argv):
     if not enabled():
         notice('hmframe probe', 'not run: tools/probes/verify-184/steps does not say run')
         return 0
+    w = words()
+    runs = [r for r in VARIANTS if r in w] or ['C', 'A']
+    every = 'every' in w
+    print(f'runs: {" ".join(runs)}; ' + ('every goal of the two functions' if every
+                                         else 'the frames, and in A and BA the loop invariants'))
     os.makedirs(OUT, exist_ok=True)
     failed, results = [], {}
-    try:
-        tree, added = make_copy(driver)
-    except (OSError, RuntimeError) as e:
-        failed.append(f'A: no copy ({e})')
-        tree, added = None, []
-    for run, root, props in (('C', '.', '@assigns'), ('A', tree, '@assigns,@invariant')):
-        if root is None:
-            continue
-        data = wp(run, root, driver, props)
+    for run in runs:
+        changed = []
+        if run == 'C':
+            root = '.'
+        else:
+            try:
+                root, changed = make_copy(run, driver)
+            except (OSError, RuntimeError) as e:
+                failed.append(f'{run}: no copy ({e})')
+                continue
+        data = wp(run, root, driver, selection(run, every))
         if data['stopped']:
             failed.append(f'{run}: stopped after {LIMIT // 60} minutes')
         if data['summary'] is None:
@@ -459,40 +524,39 @@ def main(argv):
             failed.append(f'{run}: no per-goal report')
         unp = show_run(run, data)
         found, hows = show_frames(run, data)
-        extra = show_added(data, added) if run == 'A' else None
-        results[run] = (data, unp, found, hows, extra)
-    if 'C' in results:
-        data, unp, found, hows, _ = results['C']
+        extra = show_changed(run, data, changed) if changed else []
+        bad = show_unproved(run, data)
+        results[run] = (data, unp, found, hows, extra, bad, changed)
+    for run, (data, unp, found, hows, extra, bad, changed) in results.items():
         used = data['used']
-        notice('hmframe probe C',
-               f'C, as committed ({"-wp-prop=" + used if used else "every goal"}): proved '
-               f'{data["summary"]}; not proved in {", ".join(FUNCS)}: '
-               + (' '.join(short(n) for n in unp) or 'none'))
-        for f in FUNCS:
-            rows = []
-            for target, mine in found[f]:
-                if not mine:
-                    rows.append(f'{target}: no printed goal')
-                for i, g, p in mine:
-                    rows.append(f'{target}' + (f' ({p[1]}, by {p[2]})' if p else ' (not paired)')
-                                + f' = [{i}] ' + line_of(g, f))
-            notice(f'hmframe probe C {f}',
-                   f'{f}: {hows[f]}. The goals WP printed for the two of the four that '
-                   f'are its, title | effect | provers | conclusion (full text in the log):\n'
-                   + '\n'.join(rows))
-    if 'A' in results:
-        data, unp, found, hows, extra = results['A']
-        used = data['used']
+        sel = '-wp-prop=' + used if used else 'every goal'
+        head = (f'{run}, {VARIANTS[run][0]} ({sel}): proved {data["summary"]}; not proved in '
+                f'{", ".join(FUNCS)}: ' + (' '.join(short(n) for n in unp) or 'none'))
+        if run == 'C':
+            notice('hmframe probe C', head)
+            for f in FUNCS:
+                rows = []
+                for target, mine in found[f]:
+                    if not mine:
+                        rows.append(f'{target}: no printed goal')
+                    for i, g, p in mine:
+                        rows.append(f'{target}' + (f' ({p[1]}, by {p[2]})' if p else ' (not paired)')
+                                    + f' = [{i}] ' + line_of(g, f))
+                notice(f'hmframe probe C {f}',
+                       f'{f}: {hows[f]}. The goals WP printed for the two of the four that '
+                       f'are its, title | effect | provers | conclusion (full text in the log):\n'
+                       + '\n'.join(rows))
+            continue
         verdict = {short(n): v for f in FUNCS for n, v, _, _ in frame_names(data, f)}
-        notice('hmframe probe A',
-               f'A, the two loops with map->capacity and map->slots at their entry values '
-               f'({"-wp-prop=" + used if used else "every goal"}): proved {data["summary"]}; '
-               f'not proved in {", ".join(FUNCS)}: ' + (' '.join(short(n) for n in unp) or 'none')
-               + '; the four: ' + ', '.join(f'{t} {verdict.get(t, "not in the report")}'
-                                            for f in FUNCS for t in NAMES[f])
-               + f'; printed goals citing the added lines ({", ".join(map(str, added))}): '
-               + str(len(extra)) + ''.join(f'\n{g["title"]}' + (f' | {provers(g)}' if provers(g) else '')
-                                           for g in extra))
+        unproved_changed = [g for g in extra if printed_verdict(g) != 'valid']
+        notice(f'hmframe probe {run}',
+               head + '; the four: ' + ', '.join(f'{t} {verdict.get(t, "not in the report")}'
+                                                 for f in FUNCS for t in NAMES[f])
+               + f'; printed goals citing the lines the copy adds or changes '
+               f'({", ".join(map(str, changed))}): {len(extra)}, {tally(extra)}'
+               + ''.join(f'\nnot proved: {g["title"]} | {provers(g) or "-"}' for g in unproved_changed)
+               + f'; printed goals no prover proves: {len(bad)}'
+               + ''.join(f'\n{line_of(g, None)}' for g in bad))
     for f in failed:
         print(f'::error title=hmframe probe::{f}')
     return 1 if failed else 0

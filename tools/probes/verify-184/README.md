@@ -9,29 +9,44 @@ map->slots[0 .. map->capacity - 1]`:
     typed_cast_hashmap_remove_assigns_exit_part12
     typed_cast_hashmap_remove_assigns_normal_part022
 
-The job's log names them; it prints no goal's text, and no one has read
-it. VERIFY-175 placed them, from WP's source, as the check of a loop's
-`loop assigns` against the function's frame, on the normal exit and on an
-exit through a call: insert's probe loop and remove's shift loop, the two
-loops whose `loop assigns` names the slots through `map->capacity`, a field
-of the map, which the loop's state need not share with the function's
-entry, where the frame is read. This probe prints the four as WP states
-them, and tries one repair.
+The job's log names them; it prints no goal's text. VERIFY-175 placed
+them, from WP's source, as the check of a loop's `loop assigns` against the
+function's frame, on the normal exit and on an exit through a call:
+insert's probe loop and remove's shift loop, the two loops whose `loop
+assigns` names the slots through `map->capacity`, a field of the map. This
+probe prints the four as WP states them, and tries repairs in copies.
+
+**What run 1 read** (VERIFY-184). Each of the four asks `(x <= x_2) \/
+included(a, x_1, a_2, 1)`: that the loop's slots, `5 * x` cells, lie in the
+frame's. The loop's count `x` is `map->capacity` as the memory after the
+loop's havoc holds it, and that memory is defined by a havoc over the
+region `x` counts; the frame's count is read at the entry. WP assumes the
+loop's invariants in this goal at the loop's entry only, so an invariant
+that keeps `map->capacity` changes nothing (run `A`).
 
 | run | what |
 |-----|------|
-| `C` | the tree as committed: the two functions' frames (`-wp-prop=@assigns`) |
-| `A` | a copy of what the unit reads, `core/`, `semantics/`, `data/` and the driver, in which each of the two loops states too that `map->capacity` and `map->slots` keep their values at the function's entry (`loop invariant map->capacity == \at(map->capacity, Pre);` and the same of `map->slots`): the frames and the loop invariants (`-wp-prop=@assigns,@invariant`) |
+| `C` | the tree as committed |
+| `A` | a copy in which each of the two loops states too that `map->capacity` and `map->slots` keep their values at the function's entry (`loop invariant map->capacity == \at(map->capacity, Pre);` and the same of `map->slots`) |
+| `B` | a copy in which each of the two loops counts its frame at the function's entry: `map->slots[0 .. \at(map->capacity, Pre) - 1]` |
+| `BA` | a copy with both |
 
-WP runs as the unit's job runs it: Typed+Cast, `-wp-rte`, `-wp-split`,
-Alt-Ergo, Z3 and CVC5 at 120 s, the unit's preprocessing under `-CC`; on
-the two functions alone (`-wp-fct`), with `-wp-print`. `A` runs from the
-copy's root with `C`'s arguments, because Frama-C's preprocessing puts its
-own `-I .` before the arguments it is given (its manual: the default
-command is `gcc -C -E -I .`), so an `-I` to a copy would lose to the
-tree's own `data/`. A run whose `-wp-prop` gives an error, no summary or
-no goal runs again on every goal of the two functions. A run is stopped
-after 60 minutes.
+A copy is of what the unit reads, `core/`, `semantics/`, `data/` and the
+driver. WP runs as the unit's job runs it: Typed+Cast, `-wp-rte`,
+`-wp-split`, Alt-Ergo, Z3 and CVC5 at 120 s, the unit's preprocessing under
+`-CC`; on the two functions alone (`-wp-fct`), with `-wp-print`. A copy
+runs from its root with `C`'s arguments, because Frama-C's preprocessing
+puts its own `-I .` before the arguments it is given (its manual: the
+default command is `gcc -C -E -I .`), so an `-I` to a copy would lose to
+the tree's own `data/`. A run is stopped after 60 minutes.
+
+**The file `steps`** says whether it runs (`run`), which runs (`C`, `A`,
+`B`, `BA`; `C` and `A` where it names none), and on what: with `every`,
+every goal of the two functions; without it, the frames
+(`-wp-prop=@assigns`), with the loop invariants in `A` and `BA`
+(`-wp-prop=@assigns,@invariant`), and a run whose `-wp-prop` gives an
+error, no summary or no goal runs again on every goal. When it does not
+say run, the job skips Frama-C's setup and posts that it did not run.
 
 **Names.** WP 29 prints a goal's title, `Assigns (file ..., line ...) in
 'f' (k/n)`, not its name, which only the per-goal report
@@ -44,20 +59,19 @@ paired, or paired against that check, every printed frame goal with its
 part number is shown.
 
 **Output.** The log has each run's summary, the goals of the two functions
-not proved, each function's printed frame goals with their names, and the
-full text of the goals paired with the four; for `A`, the goals of the
-lines it adds too. Four notices give the same, cut: `C`'s summary, one for
-each function with its two goals' title, effect, provers and conclusion,
-and `A`'s summary, with the four's verdicts and the goals of its added
-lines. It scores nothing: it fails only if a run gives no summary or no
-per-goal report, or is stopped at its limit, or the copy cannot be made.
-Its files are its artifact, `hmframe-probe`.
-
-The file `steps` says whether it runs (`run`); otherwise the job skips
-Frama-C's setup and posts that it did not run.
+not proved, each function's printed frame goals with their names, the full
+text of the goals paired with the four and of every printed goal no prover
+proves, and in a copy the goals of the lines it adds or changes. Notices,
+cut: `C`'s summary and, for each function, its two of the four as WP
+printed them; for each other run, its summary, the four's verdicts, the
+goals of its lines and the goals no prover proves. It scores nothing: it
+fails only if a run gives no summary or no per-goal report, or is stopped
+at its limit, or a copy cannot be made. Its artifact, `hmframe-probe`,
+holds `C`'s files and `A`'s.
 
     python3 tools/probes/verify-184/hmframe_probe.py named
     python3 tools/probes/verify-184/hmframe_probe.py run vmacros/vdrivers/hashmap_verify.h
 
-**Runs.** Run 1: `run`. The predictions and their scores are VERIFY-184's,
-in `docs/deviations.md`.
+**Runs.** Run 1, VERIFY-184: `run C A`, the frames. Run 2, VERIFY-185:
+`run C B BA every`. The predictions and their scores are in
+`docs/deviations.md`.
