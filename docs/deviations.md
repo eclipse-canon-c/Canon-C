@@ -55585,3 +55585,179 @@ One of one.
 c64ffe3, and its self-test passes, 35 of 35. No workflow reads it, as
 predicted; whether CI should is the author's item '64. '33 is done. The
 close changes nothing but this record.
+
+---
+
+## VERIFY-184: Pre-registration — The Four Frame Goals of frama-c-hashmap, Printed: What WP Asks of Insert's and Remove's Loops, and One Repair Tried in a Copy
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-184 |
+| **Date**       | 2026-12-05 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | d0ba2d8 (VERIFY-183's change; its close is pushed with this): `8` #223 there, green. `9 · Probes` #54 (c64ffe3), #51 (4ee6257), #46 (ff39184) and #45 (add7e7a), the last run of each probe, all green. `6` #156 (c64ffe3): `frama-c-hashmap` "proved 4731 / 4777 (pin 4731 / 4777); unproved 46: own 6, inherited 40; failed/invalid/stepout 0; 0 difference(s)". |
+| **Scope**      | `tools/probes/verify-184/` (new: `hmframe_probe.py`, `steps`, `README.md`); `.github/workflows/probes.yml`: the job `hmframe-probe`, its filter, its output, its path and the header; the workflow map's row 9. No file of the library changes. |
+| **Category**   | To-do item '35: the four goals of the hashmap block "The frames of insert and remove across their probe loops (4)", whose root cause reads "not read". |
+
+### What is missing
+
+`frama-c-hashmap` pins 46 goals that no prover proves. Six are the unit's
+own, and four of those are parts of the frames of `hashmap_insert` and
+`hashmap_remove`, `assigns map->len, map->slots[0 .. map->capacity - 1]`:
+
+- `typed_cast_hashmap_insert_assigns_exit_part10`
+- `typed_cast_hashmap_insert_assigns_normal_part18`
+- `typed_cast_hashmap_remove_assigns_exit_part12`
+- `typed_cast_hashmap_remove_assigns_normal_part022`
+
+Their block's root cause reads "not read". The job runs WP without
+`-wp-print`, so neither its log nor its artifact holds a goal's text, and
+WP does not run here. What is known of the four is derived:
+
+- **VERIFY-175, from WP 29's source.** `-wp-split` splits at `if`s; a
+  frame's parts are its checks, at each write, call and loop, on each
+  path. Insert's 18th part on its normal exit, and its 10th on an exit
+  through a call, are its probe loop's `loop assigns` checked against the
+  frame; remove's part 022 of 123 and part 12 of 65 its shift loop's, on
+  the one path that reaches it, the key found.
+- **The source.** Both loops name the slots through `map->capacity`,
+  read in the loop's state, where the frame reads it at the entry; neither
+  loop says the two are equal. Each states
+  `loop invariant map->len == \at(map->len, Pre);`, proved, and nothing of
+  `map->capacity` or `map->slots`. `empty_slots_`'s loop, whose frame is
+  proved, names the slots through its parameter.
+- **The block's argument**: neither function writes either field, every
+  slot lies apart from the map (`HASHMAP_FN(shape_)`, required and kept
+  by both loops), and the functions they call `assigns \nothing`; so the
+  range is the same at every point as at the entry. Its retirement: read
+  the four, then try `exits \false` on the callees, or the loop's frame
+  stated against `\at(map->capacity, Pre)`.
+
+### What is decided
+
+- **A probe that prints them**, `tools/probes/verify-184/hmframe_probe.py`,
+  the job `hmframe-probe` of `9 · Probes`. WP runs as `frama-c-hashmap`
+  runs it: Typed+Cast, `-wp-rte`, `-wp-split`, Alt-Ergo, Z3 and CVC5 at
+  120 s, the unit's preprocessing under `-CC`; on `hashmap_insert` and
+  `hashmap_remove` alone (`-wp-fct`), with `-wp-print`, which puts each
+  goal's text in the log, as VERIFY-040's count probe and VERIFY-039's G19
+  probe printed theirs. Twice:
+  - **C**, the tree as committed: the two functions' frames
+    (`-wp-prop=@assigns`);
+  - **A**, a copy of what the unit reads, `core/`, `semantics/`, `data/`
+    and the driver, in which each of the two loops states, before its
+    `loop assigns`, `loop invariant map->capacity == \at(map->capacity, Pre);`
+    and the same of `map->slots`: the frames and the loop invariants
+    (`-wp-prop=@assigns,@invariant`). It runs from the copy's root with
+    C's arguments.
+- **Names.** WP 29 prints a goal's title, "Assigns (file F, line L) in
+  'f' (k/n)", and not its name, which only the per-goal report gives. A
+  printed frame goal pairs with part k of the frame of f, normal or exit,
+  whose parts in the report number n; where both number n, by the order
+  of the two lists, if it agrees with every pairing by part. Where WP
+  prints a goal's provers, their result is checked against its name's
+  verdict; for one of the four not paired, or paired against that check,
+  every printed frame goal with its part number is shown.
+- **What it posts.** Four notices: C's summary and its goals not proved;
+  one for each function, with its two goals' title, effect, provers and
+  conclusion, and how its goals paired; A's summary, the four's verdicts
+  and the goals A's added lines give. The log has every printed frame goal
+  of both runs with its name, and the four's full text.
+- **Report-only.** It fails only if a run gives no summary or no per-goal
+  report, or is stopped at its limit, 60 minutes, or the copy cannot be
+  made. A run whose `-wp-prop` exits with an error, or gives no summary or
+  no goal, runs again on every goal of the two functions. `steps`: `run`.
+- **Not tried yet**: `exits \false` on the callees, which the exit parts
+  would need only if they were WP's allowance for a call that may not
+  return, where VERIFY-175 reads them as the same loop's check on that
+  path; nor the loop's frame stated at the entry, which changes the
+  loop's own `loop assigns` goals. Either waits on what C prints.
+
+### Measured here
+
+With gcc 13.3.0 and Python 3.12; no Frama-C 29, WP or prover:
+
+- **WP's output, as the probe reads it**, from `9` #45's notices.
+  VERIFY-040's count probe printed frame goals as "Assigns (file
+  wp_B_vec_verify.h, line 1011) in 'vec_int_extend'" and, split, "... (1/2)",
+  a behaviour's as "Assigns for 'ok' (...)", their effects as "Call Effect
+  at line 1143" and "Call Result at line 1143", and their provers as
+  "Prover Qed returns Valid"; VERIFY-039's G19 probe a loop's frame as
+  "Loop assigns (file ..., line 83) (2/2)", with "Effect at line 88" and
+  "Prover Alt-Ergo 2.6.3 returns Timeout". `frama-c-hashmap` at `6` #156:
+  the "[wp] [Timeout] NAME" lines its step reads, and the 46 names.
+- **Why A runs in a copy.** Frama-C's user manual gives its default
+  preprocessing command as `gcc -C -E -I .`, with the extra arguments
+  after it. With gcc and the unit's arguments after a leading `-I .`, the
+  driver's `#include "data/hashmap/hashmap.h"` reads
+  `./data/hashmap/hashmap.h` even with `-I hmframe_out/A` among them;
+  without the leading `-I .`, the copy. Run from the copy's root with C's
+  arguments, it reads the copy.
+- **What the unit reads.** `gcc -E -H`, the unit's arguments and
+  `-D__FRAMAC__`: 19 files of the repository besides the driver, under
+  `core/`, `semantics/` and `data/hashmap/`. In the copy's
+  `hashmap_impl.h` the lines added are 542 and 543, before the probe
+  loop's `loop assigns`, now 544, and 762 and 763, before the shift
+  loop's, now 764.
+- **The probe**, against a stand-in for `frama-c` that preprocesses the
+  driver as Frama-C's default command does and prints goals in the shapes
+  above, a per-goal report and a summary: C read the tree, A the copy with
+  its four lines; each function's printed frame goals paired with the
+  report's names, by part and count, and by order where a function's two
+  frames have as many parts; an order that pairs wrongly caught by the
+  printed provers' results, the four then shown with every printed goal
+  of their part numbers; `-wp-prop` rejected, or giving no goal, run again
+  without it; no summary, an error; a run past its limit stopped, with its
+  process group, an error; `steps` without `run`, the notice and exit 0;
+  a copy that cannot be made, an error, C still run; no argument, exit 2.
+- **What the other probes read.** Since each probe's last run, nothing
+  its filter names has changed but `probes.yml`. Preprocessed as Frama-C
+  would (`gcc -C -E -I .`, `-D__FRAMAC__`, each probe's arguments), plain
+  comments set aside: round3's header, G19's and G13's programs and the
+  Eva error probe's `arena.c` read the same code and annotations as at
+  their last runs. The count probe's driver, as committed and as at
+  bd9466e, differs in two functions it does not read, `vec_int_pop` and
+  `vec_int_remove`, which return `ERR_EMPTY` since VERIFY-173, and in the
+  `Error` enum, which gained it.
+- `8`'s checks on the record and the change, `record_coverage.py
+  --strict --complete` among them; `which_workflows.py check`.
+
+Not here: Frama-C 29, WP and the provers; the four goals' text.
+
+### The workflows
+
+`tools/which_workflows.py`: `8` and `9` run, and no other. In `9` every
+probe, since each watches `probes.yml`, as each edit of it does: `g4`,
+`g11`, `g13`, `g19`, `count`, `round3`, `pointer`, `char`, `evaerror`,
+`diagpush`, `vecrange`, `order`, `aorai`, `smoke` and `hmframe`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **`8` and `9` run**, and no other; in `9`, `changes` and every probe's jobs, `hmframe-probe` among them. | another set | H: `which_workflows.py` |
+| F2 | **`8` is green**, its two jobs with no notice. **`9`'s other probes give their last runs' notices**, times aside: #54's for `g4`, `g11`, `pointer`, `char`, `aorai` and `smoke`, #51's for `g13`, #46's for `evaerror`, `diagpush`, `vecrange` and `order` with its report, #45's for `count`, `g19` and `round3`; the order probe's nine parts, the Aorai probe's four, the smoke probe's 27 and the diag_push probe's steps posting that they did not run. | a failure, or another notice | H: what they read is as at those runs, but the count probe's driver, in two functions it does not count |
+| F3 | **`hmframe-probe` is green**, with its four notices: each run gives a summary and a per-goal report, neither is stopped, the copy is made. | a failure, or a notice missing | M–H: the reader tested on WP's shapes as `9` #45 printed them; WP 29 not run here |
+| F4 | **C: the goals of the two functions not proved are the four**, nothing Failed, Invalid or Stepout. | another set | H: the job pins these four among the two functions' goals, under the same options |
+| F5 | **Each of the four pairs with one printed goal**, by part and count or by an order that agrees; where WP prints the provers, their results agree with the names' verdicts. | one of the four not paired, or paired against its provers | M: titles and provers' lines as #45 printed them; that the report lists frame goals in the print's order is not measured |
+| F6 | **Each of the four is its loop's check**: its effect, as WP prints it, a line of its loop's annotation or `for`: insert's two at 534 to 544, remove's two at 755 to 762; not a store in a loop's body, a call, or a store after the loop. | an effect at another line, or none | M: VERIFY-175's derivation from WP's source |
+| F7 | **What each of the four asks is an inclusion of the slots' range, as the loop names it, in the frame's**, the range's bound, `map->capacity`, or its base, `map->slots`, read in a memory state other than the entry's (the goal's full text, in the log). | another conclusion: a validity, a separation, `\false`, or one state only | M: the source; what WP's text makes of the havoc is not read |
+| F8 | **A: the four are proved.** | one of the four not proved | L–M: WP takes a loop's invariants as hypotheses in the loop's state; whether the loop's check against the frame is made there is not read from the source |
+| F9 | **A: every other goal of its selection proved**, the added invariants' among them, established and preserved, which its printed goals cite at the copy's lines 542, 543, 762 and 763. | a goal not proved, or no goal citing those lines | M: each loop's `map->len == \at(map->len, Pre)`, of the same form, is proved in the job, and neither loop writes the map's fields |
+
+**Not predicted**: the times; each run's totals; how many parts each
+frame has; whether WP 29 takes `-wp-prop=@assigns` (the probe runs again
+without it if not); which prover proves which goal.
+
+### What follows
+
+- F1 to F9 scored. The hashmap block's root cause is then written from
+  C's text: what each of the four asks, in WP's words.
+- **If F8 and F9 hold**, the repair is A's two lines in each loop of
+  `hashmap_impl.h`, a change with its own record: `frama-c-hashmap`'s
+  count and pins, with the agreement's, the smoke tests' and every other
+  job that reads `hashmap_impl.h`. The block retires, and the probe closes
+  with `steps` naming nothing.
+- **If F8 fails**, C's text says which repair to try next, the loop's
+  frame stated at the entry or `exits \false` on the callees: another run
+  of this probe, its copy changed.
