@@ -56232,3 +56232,129 @@ produces. The unit's own residuals are its two masks. With this close, the
 block "The frames of insert and remove across their probe loops" is
 retired, its heading 0 and a coverage update after its retirement note,
 its rows kept.
+
+---
+
+## VERIFY-188: Pre-registration — The Alignment Checks QEMU's User Mode Makes at Each Emulated Target, and GitHub's Arm Processor; Run 1, a Probe
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-188 |
+| **Date**       | 2026-12-05 |
+| **Status**     | PREDICTED. This record is committed before its probe, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 9239430 (VERIFY-187's change; its close is pushed with this): `8` #227 and `9` #58 there, green. Each probe's last run: #58 for the pointer, Aorai, smoke and hmframe probes; #55 (db17258) for the others, which since read nothing that changed. |
+| **Scope**      | `tools/probes/verify-188/` (new: `align_probe.c`, `align_probe.py`, `steps`, `README.md`); `.github/workflows/probes.yml`: the job `align-probe`, two legs, its filter, its output, its paths, `apt-install`'s among them, and the header; the workflow map's row 9. No file of the library changes. |
+| **Category**   | To-do item '36, from VERIFY-149 and VERIFY-150. |
+
+### What is missing
+
+The CI runs Canon-C's tests under QEMU's user mode at 32-bit Arm,
+big-endian Arm, 32-bit PowerPC and s390x (`2 · Platforms`), and CompCert's
+at 32-bit Arm, AArch64, 32-bit PowerPC and RISC-V (`3`'s CompCert legs). A test
+green under QEMU is green under the checks QEMU makes. VERIFY-150 found
+one it does not make: on GitHub's arm64 runner, CompCert's `diag_test`
+stops with a bus error, a store through a stack pointer that is not 16-byte
+aligned, which QEMU 8.2.2's AArch64 translator leaves unchecked "for the
+sake of guest program performance". Which other checks QEMU leaves out,
+at which target, has not been asked. Misaligned accesses come first: the
+same source says QEMU's choice is "in line with general QEMU practice
+regarding misaligned accesses".
+
+### What is decided
+
+- **A probe, `align-probe`**, in `9 · Probes`. `align_probe.c` makes the
+  accesses an architecture may require aligned, each an instruction
+  written out in assembly so that no compiler picks another, at a
+  misaligned address, each in a child process that catches SIGBUS, SIGSEGV
+  and SIGILL and reports the signal and its `si_code`, or `ok` and the
+  value read; its first line gives the machine `uname` names. At aarch64:
+  `ldr x`, `ldp x` and `ldar x` at +1, `ldxr x` at +1 and `ldxr w` at +2,
+  `ldadd w` (LSE) at +1 and at +14, across a 16-byte boundary, and a store
+  through `sp - 8`. At 32-bit Arm: `ldr` and `ldrh` at +1, `ldrd`, `ldm`,
+  `ldrex` and `vldr d` at +2. At ppc: `lwz`, `lhz` and `lfd` at +1, `lwarx`
+  at +2. At s390x: `l` and `lg` at +1, `cs` at +2 and `csg` at +4. At
+  riscv64: `lw` and `ld` at +1, `lr.w` and `amoadd.w` at +2. At x86-64, the
+  reference: `mov q`, `lock xadd l` and `lock cmpxchg q` at +1.
+- **Two legs**, each a job. On `ubuntu-24.04`: built static by each
+  target's GCC from Ubuntu's archive, and run under `qemu-aarch64`,
+  `qemu-arm`, `qemu-ppc`, `qemu-s390x` and `qemu-riscv64`, Ubuntu's QEMU as
+  the CI's tests use it; and on the x86-64 processor. On
+  `ubuntu-24.04-arm`, the processor at hand: AArch64 on it and under
+  `qemu-aarch64`; 32-bit Arm on it, where it runs 32-bit code, and under
+  `qemu-arm`. The 32-bit run's notice names any QEMU handler
+  `binfmt_misc` has, and `uname` tells the two apart: an arm64 kernel says
+  `armv8l` to 32-bit code it runs itself, QEMU `armv7l`.
+- **Report-only**: it fails only if a build fails or a run does not
+  finish; a 32-bit run the processor cannot start is reported. `steps`:
+  `run`.
+- **Not in run 1**: big-endian Arm, whose toolchain `2 · Platforms` builds
+  from Ubuntu's sources in its job; its QEMU is `qemu-arm`'s translator with
+  the data's byte order swapped. Memory ordering, the other
+  half of "and the like", which needs a litmus test, not a fault.
+- **The packages** come through `apt-install`. At the Arm runner neither
+  of its mirrors holds arm64 files, so it leaves them to apt, which fetches
+  them from Ubuntu's ports archive and checks them.
+
+### What changes
+
+- **`tools/probes/verify-188/`**: the probe, its driver, `steps` and its
+  README.
+- **`probes.yml`**: the job `align-probe`, its filter `align`, its output,
+  `tools/probes/verify-188/**` and `.github/actions/apt-install/**` in its
+  paths, which the lists check asked for, and the header's list of probes.
+- **The workflow map's row 9**: the probe, and when it fails.
+
+### Measured here
+
+With Ubuntu 24.04.5's packages: GCC 13.3.0 for each target and
+`qemu-user` 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.18), the CI runner's Ubuntu
+and QEMU; an Intel Xeon x86-64 processor. No Arm processor.
+
+- **Under QEMU**, `align_probe.py run x86_64`, as the leg runs it:
+  - aarch64, uname `aarch64`: `ok`: `ldr x`, `ldp x` and `ldar x` at +1,
+    `ldxr x` at +1, `ldxr w` at +2, `ldadd w` at +1, the store through
+    `sp - 8`; SIGBUS (BUS_ADRALN): `ldadd w` at +14.
+  - arm, uname `armv7l`: `ok`: `ldr`, `ldrh`; SIGBUS (BUS_ADRALN): `ldrd`,
+    `ldm`, `ldrex`, `vldr d`; in Thumb, GCC's default there, and in Arm
+    state alike.
+  - ppc: `ok`: `lwz`, `lhz`, `lfd`; SIGBUS (BUS_ADRALN): `lwarx`.
+  - s390x: `ok`: `l`, `lg`; SIGILL (ILL_ILLOPN): `cs`, `csg`.
+  - riscv64: `ok`: `lw`, `ld`; SIGBUS (BUS_ADRALN): `lr.w`, `amoadd.w`.
+- **On the x86-64 processor**: `ok`, all three.
+- **The Arm leg's paths**, run here on x86-64: a 32-bit binary the
+  processor cannot start is reported, "could not start: [Errno 8] Exec
+  format error", and not failed.
+- **The workflows**: `which_workflows.py`: `8` and `9` run, and no other;
+  in `9` every probe, since each watches `probes.yml`, and `align`. Its
+  check: 17 workflows, 0 problems. `8`'s checks on the record and the
+  change.
+
+Not here: an Arm processor; QEMU on an Arm host.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| A1 | **`8` and `9` run**, and no other; in `9`, `changes`, every probe's jobs, and `align-probe`'s two legs. | another set | H: `which_workflows.py` |
+| A2 | **`8` green, with no notice; `9`'s other probes give their last runs' notices**, times aside: #58's for the pointer, Aorai, smoke and hmframe probes, #55's or earlier for the others. | a failure, or another notice | H: what they read is as at those runs |
+| A3 | **The x86-64 leg is green, with six notices; under QEMU each target as measured here**, test by test. | a failure, or another outcome | H: the same QEMU, the same compilers, static binaries |
+| A4 | **On the x86-64 processor, all three `ok`.** | a fault | H: x86-64 checks no alignment for these, `lock` within a cache line |
+| A5 | **The Arm leg is green, with four notices; under `qemu-aarch64` and `qemu-arm` on the Arm host, each test as under QEMU on x86-64.** | a failure, or another outcome | M–H: the same QEMU and translator; only the host's code under it differs |
+| A6 | **AArch64 on the processor**: `ok`: `ldr x`, `ldp x`, `ldadd w` at +1; SIGBUS (BUS_ADRALN): `ldxr x` at +1, `ldxr w` at +2, `ldadd w` at +14, and the store through `sp - 8`. QEMU then leaves out two of AArch64's checks, the exclusives' alignment and the stack pointer's. | another outcome for one of them | M: the Arm architecture requires an exclusive access aligned, and the stack pointer when Linux sets SA0, as VERIFY-150's bus error showed; FEAT_LSE2, mandatory from Armv8.4, lets an atomic be misaligned within 16 bytes |
+| A7 | **`ldar x` at +1 on the processor: SIGBUS (BUS_ADRALN)**, where QEMU completes it. | `ok` | L–M: with FEAT_LSE2, a load-acquire within 16 bytes faults only if `SCTLR_EL1.nAA` is clear, and Linux is not read here to set it |
+| A8 | **32-bit Arm runs on the Arm processor**, uname `armv8l`, with no QEMU handler in `binfmt_misc` in its way. | it cannot start, or QEMU runs it | L–M: an arm64 kernel runs 32-bit code where the processor has AArch32 at EL0, which not every Armv9 core keeps |
+| A9 | **Where it runs, 32-bit Arm on the processor**: `ok`: `ldr`, `ldrh`, `ldrd`, `ldm`; SIGBUS: `ldrex`, `vldr d`. QEMU, which faults all four, is then the stricter at `ldrd` and `ldm`. | another outcome | L: the processor faults the four; an arm64 kernel built with its compat alignment fixups, as Linux has had since 6.1, emulates `ldrd` and `ldm`, and not `ldrex` or VFP's loads |
+
+**Not predicted**: the times; the processor's model, which the notice
+prints.
+
+### What follows
+
+- **When scored**, '36's first question has its table: at each emulated
+  target, which of these checks QEMU makes and which the processor makes
+  where one is at hand. The CI already runs AArch64 on the processor too
+  (`2`'s `build-arm64`), so a check QEMU leaves out there is not left out
+  of the CI.
+- **For the author, then**: whether to run 32-bit Arm on the processor in
+  the CI, if A8 holds, and whether memory ordering is worth a probe of its
+  own.
