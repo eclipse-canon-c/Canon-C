@@ -4,7 +4,9 @@ Three jobs of `3 · Static analysis & coverage` (`analysis.yml`) run a
 compiler's own analyzer on every test: `gcc -fanalyzer`, GCC 14's static
 analyzer (VERIFY-156), `msvc /analyze`, MSVC's code analysis
 (VERIFY-157), and `clang --analyze`, Clang 18's static analyzer with
-every checker it enables by default for C (VERIFY-160). Each lists what
+every checker it enables by default for C (VERIFY-160), which since
+VERIFY-190 also starts at each function of the headers a test includes,
+its arguments unknown. Each lists what
 it finds and writes it as a table: where each finding is (the library,
 the tests, or outside the repository, a system's header), its file, its
 line and its kind (GCC's `-Wanalyzer-` kind, MSVC's warning code, or

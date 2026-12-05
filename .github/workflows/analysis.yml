@@ -525,7 +525,7 @@ jobs:
 
   # -------------------------------------------------------------------------
   # 2d. Clang's static analyzer, clang --analyze — its findings PINNED
-  #     (VERIFY-160)
+  #     (VERIFY-160, VERIFY-190)
   #
   #   Every test, with its _defs.c, as CMake compiles it in Debug with
   #   Clang 18 (compile_commands.json), analyzed by clang --analyze with
@@ -538,6 +538,9 @@ jobs:
   #   library is header-only, so a test's file holds every library function
   #   it calls, and Clang's cross-file analysis, measured on the two tests
   #   whose _defs.c defines what they call, found nothing more (VERIFY-160).
+  #   Since VERIFY-190 the analysis also starts at each function of the
+  #   headers a test includes (-analyzer-opt-analyze-headers), its
+  #   arguments unknown, not only where the test's calls reach it.
   #   The notice counts the distinct findings (a file, a line and a
   #   checker) in the library's headers, in the tests and outside the
   #   repository, by checker; the log lists each. The last step compares
@@ -585,7 +588,10 @@ jobs:
               i = args.index('-o')
               del args[i:i + 2]
               args.remove('-c')
-              args = (args[:1] + ['--analyze', '--analyzer-output', 'text']
+              # Each header's own functions too, each from its entry with
+              # its arguments unknown (VERIFY-190).
+              args = (args[:1] + ['--analyze', '--analyzer-output', 'text',
+                                  '-Xclang', '-analyzer-opt-analyze-headers']
                       + args[1:] + ['-o', os.devnull])
               try:
                   r = subprocess.run(args, cwd=e['directory'],
