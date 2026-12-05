@@ -55798,3 +55798,114 @@ repair is the loop's frame counted in a memory the havoc does not define,
 `map->slots[0 .. \at(map->capacity, Pre) - 1]`, as `empty_slots_`'s loop
 counts its slots by its parameter: VERIFY-185, another run of this probe.
 The close changes nothing but this record.
+
+---
+
+## VERIFY-185: Pre-registration — The hmframe Probe's Run 2: Each Loop's Frame Counted at the Entry, in Copies, on Every Goal of Insert and Remove
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-185 |
+| **Date**       | 2026-12-05 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | db17258 (VERIFY-184's change; its close is pushed with this): `9` #55 there, green, `hmframe-probe` among its jobs; `8` #224, green. |
+| **Scope**      | `tools/probes/verify-184/`: `hmframe_probe.py` (the runs B and BA, the runs and the selection read from `steps`, the text of every goal not proved), `steps` (run 2) and `README.md`. No file of the library or the workflows changes. |
+| **Category**   | To-do item '35, after VERIFY-184's run 1. |
+
+### What run 1 read
+
+Each of the four asks `(x <= x_2) \/ included(a, x_1, a_2, 1)`: the loop's
+slots, `x_1 = 5 * x` cells, lie in the frame. `x`, the loop's count, is
+`map->capacity` read in `Mint_0`, the memory after the loop's havoc, which
+is defined over the region `x` itself counts:
+`havoc(Mint_undef_0, Mint_1, a, x_1) = Mint_0`. The frame's count is read in
+`Mint_1`, the memory at the entry. Nothing among the hypotheses keeps the
+map out of the slots' block past that count, so the goal does not follow
+from them (VERIFY-184's close). A's invariants changed nothing: WP assumes
+the loop's invariants in this goal at the entry only.
+
+`empty_slots_`'s loop, `loop assigns j, slots[0 .. capacity - 1];`, counts
+its frame by its parameters, which no havoc defines, and its frame is
+proved. The two loops of the four are the only ones in `hashmap_impl.h`
+whose `loop assigns` reads a field of the map; the others assign
+locals, and `hashmap_iter_next`'s `*iter` through its parameter.
+
+### What is decided
+
+- **Run 2 of the probe**, as VERIFY-184's What follows set it: copies in
+  which each of the two loops counts its frame where no havoc defines it,
+  at the function's entry, `map->slots[0 .. \at(map->capacity, Pre) - 1]`,
+  as each loop already reads `\at(map->len, Pre)` in its invariants:
+  - **B**: that alone;
+  - **BA**: that and A's two invariants, which would give the loop's
+    writes their bound directly, if B leaves any goal unproved;
+  - **C**: the tree as committed, for the comparison.
+- **On every goal of the two functions**, not the frames alone: the
+  loop's frame is the region the loop's havoc spans, which every goal on a
+  path through the loop reads.
+- **The probe**: `steps` names the runs, among C, A, B and BA, and the
+  selection, `every` for every goal; each copy is under
+  `hmframe_out/<run>/tree`; the log gets the full text of every printed
+  goal whose provers prove nothing, and the goals of the lines a copy adds
+  or changes; a copy's notice gives its summary, the four's verdicts, the
+  goals of its lines, and the goals no prover proves. Run 1's runs still
+  run, from `run C A`, A's notice in a copy's form.
+- **Not changed**: `probes.yml`, whose every edit re-runs every probe. Its
+  artifact holds C's files and A's, so B's and BA's are in the log alone.
+
+### What changes
+
+- **`hmframe_probe.py`**: the runs B and BA; the runs and the selection
+  from `steps`; the goals not proved and the goals of a copy's lines.
+- **`steps`**: `run C B BA every`, run 1's line kept as a comment.
+- **`README.md`**: what run 1 read, the four runs, `steps`, run 2.
+
+### Measured here
+
+With gcc 13.3.0 and Python 3.12; no Frama-C, WP or prover:
+
+- **The copies.** B's `hashmap_impl.h` differs from the tree's in lines
+  542 and 760 alone, the two `loop assigns`; BA's adds lines 542, 543, 762
+  and 763 and changes 544 and 764.
+- **The probe**, against a stand-in for `frama-c` that preprocesses the
+  driver as Frama-C's default command does and prints goals in the shapes
+  WP 29 printed in run 1, at the lines of the copy it runs in: each run
+  read its own copy; the runs and the selection read from `steps`; five
+  notices, C's three, B's and BA's; a goal the stand-in leaves unproved in
+  B shown with its title, provers and conclusion in B's notice and in full
+  in the log; `run C A`, C's three notices and A's, in a copy's form.
+- **`\at(..., Pre)` in these loops' annotations** is already Frama-C's
+  input: each loop's `loop invariant map->len == \at(map->len, Pre);`.
+- **The workflows**: `which_workflows.py`: `8` and `9` run, and no other;
+  in `9`, `hmframe-probe` alone. Its check: 17 workflows, 0 problems. `8`'s
+  checks on the record and the change.
+
+Not here: WP and the provers; the goals' text in B and BA.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| G1 | **`8` and `9` run**, and no other; in `9`, `changes` and `hmframe-probe` alone. | another set | H: `which_workflows.py` |
+| G2 | **Both green**: `8`'s two jobs with no notice; `hmframe-probe` with five notices, C's three, B's and BA's. | a failure, or a notice missing | M–H: the runs as run 1's, on more goals; each run stopped at 60 minutes, where `frama-c-hashmap` runs all 4777 of its goals in 43 |
+| G3 | **C: not proved, the four alone**, of every goal of the two functions; nothing Failed, Invalid or Stepout. | another set | H: `frama-c-hashmap` has the same |
+| G4 | **C's two notices for the functions give the four as run 1 printed them**: the same titles, effects and conclusions, none proved; the provers' lines aside. | another goal or text | H: the same input and options; the selection changes no goal's text |
+| G5 | **B: the four proved**, with every other frame goal of the two functions. | one of them not proved | M–H: the loop's count is then read in `Mint_1`, the frame's term, and Qed has reduced the goal to a comparison of the two |
+| G6 | **B: every goal of the two functions proved.** | a goal not proved | M: each write in a loop must then lie below the entry's count, which needs `map->capacity` kept by the havoc; that follows from the region the havoc spans, now fixed, and the slots' separation from the map at the entry, the precondition's |
+| G7 | **BA: every goal of the two functions proved.** | a goal not proved | M–H: A's invariants, proved in run 1, give the writes their bound in the loop's own memory |
+| G8 | **The runs' goals**: B as many as C; BA as many as B and 26 more, A's invariants', as run 1 counted them. | other counts | M–H: the change adds no property; invariants add hypotheses, not targets |
+
+**Not predicted**: the times; the totals; which prover proves which goal;
+whether Qed alone proves the four in B.
+
+### What follows
+
+- **If G5 and G6 hold**, the repair is B's one term in each loop:
+  VERIFY-186 changes the two `loop assigns` in `hashmap_impl.h`;
+  `frama-c-hashmap` proves the four, its pins lose them, and every job
+  that reads the header runs; the hashmap block retires, and the probe
+  closes with `steps` naming nothing.
+- **If G6 fails and G7 holds**, the repair is BA's: the term and the two
+  invariants in each loop.
+- **If both fail**, the goals not proved are in the log, in full, for the
+  next try.
