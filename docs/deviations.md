@@ -55482,6 +55482,7 @@ What it shows:
 | **ID**         | VERIFY-183 |
 | **Date**       | 2026-12-04 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-05 — Scored: I1 MATCH. CLOSED: one of one ("Scored", below). `8` #223 alone ran, its two jobs green, no notice. '33 is done. The Status above is the record as committed. |
 | **Baseline**   | c64ffe3 (VERIFY-182's change; VERIFY-181's and VERIFY-182's closes, records, are pushed with this): `8` #222 there, green. Nothing it reads has changed since but the records. |
 | **Scope**      | `tools/idioms/catalogue.json`, rebuilt by `tools/idioms/extract.py catalogue` from the proof jobs as they stand at c64ffe3; `tools/idioms/README.md`, the catalogue's history. |
 | **Category**   | To-do item '33, found while measuring VERIFY-140. |
@@ -55568,3 +55569,19 @@ rebuild as committed.
   again unseen.
 - **Next, from the sheet**: '35, a probe that prints hashmap's four frame
   goals, which VERIFY-175 placed by WP's source but no one has read.
+
+### Scored (2026-12-05)
+
+The push of 846376a, fa1dd8d, 9e1ae1e and d0ba2d8 started one workflow,
+`8` #223, which ended in 13 seconds.
+
+| # | scored |
+|---|--------|
+| I1 | **MATCH.** `8` alone ran, its two jobs, `record-coverage` and `workflow-size`, green, neither with an annotation; every other workflow skipped. |
+
+One of one.
+
+**Closed.** The idioms catalogue is the proof jobs' as they stand at
+c64ffe3, and its self-test passes, 35 of 35. No workflow reads it, as
+predicted; whether CI should is the author's item '64. '33 is done. The
+close changes nothing but this record.
