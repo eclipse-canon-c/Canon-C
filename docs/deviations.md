@@ -55939,3 +55939,115 @@ loop's writes keep their bound through the havoc, which no longer spans a
 region it defines. A's invariants are not needed. The repair is B's one
 term in each of the two loops: VERIFY-186, in `hashmap_impl.h`. The close
 changes nothing but this record.
+
+---
+
+## VERIFY-186: Pre-registration — The hmframe Probe's Run 3: Insert and Remove, as Committed and With Each Loop's Frame Counted at the Entry, Each Prover Alone
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-186 |
+| **Date**       | 2026-12-05 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | daa0bcf (VERIFY-185's change; its close is pushed with this): `9` #56 there, green, `hmframe-probe` among its jobs; `8` #225, green. `13` #32 (c64ffe3), the last run of `frama-c-hashmap`'s agreement: no difference from its pins. |
+| **Scope**      | `tools/probes/verify-184/`: `hmframe_probe.py` (a mode that runs each prover alone and sorts the goals as the agreement does), `steps` (run 3) and `README.md`. No file of the library or the workflows changes. |
+| **Category**   | To-do item '35, before the repair VERIFY-185 found. |
+
+### Why the repair waits on a run
+
+VERIFY-185's B, each loop's frame counted at the entry,
+`map->slots[0 .. \at(map->capacity, Pre) - 1]`, proves every goal of
+`hashmap_insert` and `hashmap_remove`. Put in `hashmap_impl.h`, it also
+starts `13 · Prover agreement` on `frama-c-hashmap`, which proves the unit
+three times, each prover alone. The goals no prover proves alone must be
+the proof job's pins, and the goals one or two provers prove must be those
+of `tools/agreement/pins/frama-c-hashmap.txt`: "a goal that loses or gains
+a prover, or a new goal that only one prover proves, fails the unit's job"
+(`tools/agreement/README.md`). Its proofs over 30 s, and the goals its
+pins list slow, are left out.
+
+Run 2 cannot say what the agreement would find: with three provers, WP
+stops the other two once one succeeds. And B changes more than the four.
+Four parts of the loops' own frames, insert's `loop assigns` parts 8 and 9
+of 9 and remove's second loop's parts 12 and 16 of 17, which must now show
+a write below the entry's count, were proved by CVC5 or Alt-Ergo, where
+the other 22 goals of B's two lines needed none; and the region every goal
+through the two loops reads is now a fixed term. So the repair would go
+in on a guess about one of its jobs.
+
+### What is decided
+
+- **Run 3 of the probe**, before the repair: C and B, every goal of the
+  two functions, each three times, each prover alone, as
+  `tools/agreement/agreement.py` runs a unit (`-wp-prover` one prover, no
+  `-wp-print`, otherwise run 2's options).
+- **Sorted as the agreement sorts them**, from each run's per-goal report:
+  proved by WP with no prover, by all three provers, by two, by one, or by
+  none; with the proofs over 30 s. Each run's classes in a notice, and B's
+  against C's in another: the goals whose class changes.
+- **Not read by the probe**: the agreement's pins. It reports what it
+  measures; the comparison with the pins is this record's, below, and the
+  probe needs no file its filter does not name.
+- **Not changed**: `probes.yml`.
+
+### What changes
+
+- **`hmframe_probe.py`**: with `alone` in `steps`, each run three times,
+  each prover alone, into `hmframe_out/<run>-<prover>`; the goals sorted;
+  three notices for two runs.
+- **`steps`**: `run C B alone every`.
+- **`README.md`**: what run 2 found; the mode; run 3.
+
+### Measured here
+
+With Python 3.12; no Frama-C, WP or prover:
+
+- **The mode**, against a stand-in for `frama-c` that writes a per-goal
+  report in the shape the agreement reads, each prover's success and time:
+  six runs into their own directories, C's in the tree and B's in its
+  copy; the goals sorted as `agreement.py`'s `sort_goals` sorts them,
+  wp, three, two, one, none, and a proof over 30 s listed; three notices,
+  C's, B's and B's against C's, listing each goal whose class changes, from
+  none to wp, from wp to two, and so on.
+- **The agreement's pins for the two functions**:
+  `one Alt-Ergo` for insert's and remove's `loop_invariant_7_preserved_part3`;
+  `two Alt-Ergo+CVC5` for insert's `loop_invariant_7_preserved_part1` and
+  `room_ensures_part5` and remove's `valid_ensures_part20`, `part21` and
+  `part23`; slow, ten goals of the two, among them three of these, insert's
+  `loop_invariant_7_preserved_part1` and `part3` and remove's
+  `valid_ensures_part20`. Compared as the agreement compares them, slow
+  goals aside, four: remove's `loop_invariant_7_preserved_part3`, one
+  Alt-Ergo; insert's `room_ensures_part5`, remove's `valid_ensures_part21`
+  and `part23`, two Alt-Ergo+CVC5.
+- **The workflows**: `which_workflows.py`: `8` and `9` run, and no other;
+  in `9`, `hmframe-probe` alone. Its check: 17 workflows, 0 problems. `8`'s
+  checks on the record and the change.
+
+Not here: WP and the provers, each alone.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| K1 | **`8` and `9` run**, and no other; in `9`, `changes` and `hmframe-probe` alone. | another set | H: `which_workflows.py` |
+| K2 | **Both green**: `8`'s two jobs with no notice; `hmframe-probe` with three notices, C's, B's and B's against C's; each of its six runs under its 60 minutes. | a failure, or a notice missing | M–H: the agreement proves the whole unit with each prover in 13 to 28 minutes |
+| K3 | **C, compared as the agreement compares a unit, is its pins**: the goals one or two provers prove, slow ones aside, the four above; no prover proves the four goals of the frames, alone. | another class for one of them, another goal listed, or another goal no prover proves | M–H: `13` #32 found the same at c64ffe3, on the whole unit; only a proof's time near 30 s can move a goal in or out of the comparison |
+| K4 | **B against C: the four move from no prover to WP itself.** | one of them otherwise | H: Qed proved each in run 2's B, as `Prove: true.` |
+| K5 | **The four parts of the loops' own frames that needed a prover in run 2's B are proved by WP itself in C, and by all three provers, each alone, in B.** | another class for one of them | L–M: in C the write's bound and the loop's frame read the same term, which Qed closes; in B, CVC5 and Alt-Ergo proved them in 2.5 s at most, and Z3 was not seen |
+| K6 | **No other goal of the two functions enters or leaves the agreement's listed classes, one or two provers, or no prover, between C and B**, slow ones aside. | another goal does | M: the region the havoc spans is the same in every execution; but it is now a fixed term, and a hard goal's proof may move |
+
+**Not predicted**: the times; the summaries; moves between WP itself and
+three provers, which the agreement does not list.
+
+### What follows
+
+- **The repair, VERIFY-187**: B's one term in each of the two loops of
+  `hashmap_impl.h`, with every pin it moves measured here:
+  `frama-c-hashmap` at 4735 / 4777, its 46 pinned names less the four; the
+  agreement's pins as B's classes give them; the hashmap block retired;
+  the probe closed, `steps` naming nothing, since its copies' edits no
+  longer apply. MetAcsl's and the smoke tests' proofs read the two terms,
+  and are that record's to predict; the builds, the analyzers and Eva read
+  no `loop assigns`.
+- **If K5 or K6 fails**, the pins B needs are in B's notice, for that
+  record to set.
