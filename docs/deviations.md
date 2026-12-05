@@ -56081,3 +56081,102 @@ three, which the pins must drop in the same push. VERIFY-187 puts B's term
 in `hashmap_impl.h`, with that pin, `frama-c-hashmap`'s count and names,
 the hashmap block retired and the probe closed. The close changes nothing
 but this record.
+
+---
+
+## VERIFY-187: Pre-registration — hashmap's Probe Loops Count Their Frames at the Entry: the Four Frame Goals Proved, With Every Pin They Move
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-187 |
+| **Date**       | 2026-12-05 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | e58d035 (VERIFY-186's change; its close is pushed with this): `9` #57 and `8` #226 there, green. The other workflows this push starts last ran at c64ffe3, VERIFY-182's push, each green at its first attempt: `1` #156, `2` #192, `3` #158, `6` #156, `7` #50, `13` #32, `14` #42, `15` #20, `16` #17 and `17` #29; and `9` #54 for its probes but the hmframe one. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `data/hashmap/hashmap_impl.h`, the two probe loops' `loop assigns`; `data/hashmap/hashmap.h`, a comment; `frama-c-hashmap`'s pins in `.github/workflows/proofs-data.yml`; `tools/agreement/pins/frama-c-hashmap.txt`; `tools/probes/verify-184/` (`steps`, `README.md`), the probe closed; `docs/verification.md`, `docs/traceability.md`, `docs/vmacros.md` and `README.md`, the counts. |
+| **Category**   | To-do item '35: the repair VERIFY-185 found and VERIFY-186 measured, each prover alone. |
+
+### What changes
+
+- **`hashmap_impl.h`**: in each probe loop's `loop assigns`, insert's at
+  line 542 and remove's shift loop's at 760, the slots' range
+  `map->slots[0 .. map->capacity - 1]` becomes
+  `map->slots[0 .. \at(map->capacity, Pre) - 1]`. WP read the loop's count
+  in the memory its own havoc produces, a memory defined over the region
+  that count spans, and could not compare it with the frame's, read at the
+  entry (VERIFY-184). Counted at the entry, as `empty_slots_`'s loop counts
+  its slots by its parameter, the frame's check compares one term with
+  itself. No line moves.
+- **`frama-c-hashmap`'s pins**: `PIN_PROVED` 4735 / 4777, from 4731 /
+  4777; `PIN_NAMES` 42, the four removed, its own two the masks,
+  `hm_home_ensures` and `hm_wrap_ensures`.
+- **The agreement's pins for the unit**, as VERIFY-186's run 3 sorted
+  insert and remove with the change: remove's `valid_ensures_part23` and
+  `part20` leave `two Alt-Ergo+CVC5`, Z3 proving them too; `part18` enters
+  it, Z3 no longer proving it. `part18` and `part20` are slow, left out of
+  the comparison; `part23` is not.
+- **The probe closes**: `steps` names nothing, since the copies' edits no
+  longer apply to the tree; its job posts that it did not run.
+- **The counts**: `verification.md`'s card, 76465 proved and 678
+  unproved, with its note; hashmap's section and row there; its row in
+  `traceability.md`, the total 73313 and 678; `vmacros.md`'s row; the
+  README's paragraph on hashmap's blocks; `hashmap.h`'s comment, in its
+  same seven lines.
+- **Not changed here**: the hashmap block, "The frames of insert and
+  remove across their probe loops (4)", which retires at this record's
+  close, when CI has proved the four. Until then the four are pending in
+  `record_coverage.py`, as `--pending-from` allows a push that ratchets
+  the pins.
+
+### Measured here
+
+- **What CI measured with the change**, in copies: VERIFY-185's B, this
+  change exactly, proved 823 of the two functions' 823 goals, the four by
+  Qed; VERIFY-186, each prover alone: Alt-Ergo 823, Z3 817, CVC5 822;
+  against the tree as committed, ten goals change class, of which the
+  agreement compares one, `part23`.
+- **Frama-C's input**, preprocessed as Frama-C would under VERIFY-177's
+  four configurations, plain comments set aside: 676 unit-configurations,
+  674 the same, line for line. The other two, the hashmap driver and Eva's
+  hashmap program under `-CC`, which keeps comments, differ in the two
+  `loop assigns` lines alone, besides `hashmap.h`'s five changed comment
+  lines, both 18682 lines long.
+- **The compilers' input**, under VERIFY-179's fifteen configurations: of
+  3615, 3615 the same, line for line.
+- **The workflows**: `which_workflows.py` for this push: `1`, `2`, `3`,
+  `6`, `7`, `8`, `9`, `13`, `14`, `15`, `16` and `17` run; `4`, `5`,
+  `10`, `11` and `12` skip. The pinned names: four pinned otherwise than
+  at e58d035, all `frama-c-hashmap`'s; in `13` and `16`, `frama-c-hashmap`
+  alone; in `9`, the pointer, Aorai, smoke and hmframe probes; in `14`,
+  hashmap's program among those including a changed file. Its check: 17
+  workflows, 0 problems.
+- `8`'s checks on the record and the change.
+
+Not here: Frama-C, Why3 and the provers on the whole unit; MetAcsl, Eva
+and E-ACSL; QEMU and the vendor compilers, whose input is the same.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| R1 | **The workflows**: `1`, `2`, `3`, `6`, `7`, `8`, `9`, `13`, `14`, `15`, `16` and `17` run; `4`, `5`, `10`, `11` and `12` skip. In `6`, every data/ unit's job, as each edit of `proofs-data.yml` starts them; in `13` and `16`, `frama-c-hashmap` alone; in `9`, the pointer, Aorai, smoke and hmframe probes. | another set | H: `which_workflows.py` |
+| R2 | **`frama-c-hashmap`**: "proved 4735 / 4777 (pin 4735 / 4777); unproved 42: own 2, inherited 40; failed/invalid/stepout 0; 0 difference(s)", its own two `hm_home_ensures` and `hm_wrap_ensures`. | another line, or a difference | H: B proved every goal of insert and remove; the unit's other functions read the same contracts |
+| R3 | **`6`'s other data/ units**: each green, its notices as at `6` #156, times aside. | a failure, or another notice | H: their input is the same, line for line |
+| R4 | **`13`, `frama-c-hashmap`**: green, against its pins 0 difference(s); the goals no prover proves alone the job's 42. Its per-prover runs and totals are not predicted. | a difference, or a failure | M–H: run 3 sorted insert and remove with the change, and the rest of the unit reads the same input; a proof's time near 30 s or 120 s can move a goal |
+| R5 | **`16`, `frama-c-hashmap`**: "smoke tests 692, passed 682, failed 10 (call 4, dead code 6); as pinned", the slowest failure's prover aside. | another count, or a failure | M–H: the change adds no hypothesis, and a point the old havoc left reachable stays reachable |
+| R6 | **`15`**: each part green, differences from the pins 0, its notices as at `15` #20, times aside. | a difference, or a failure | M–H: its rules' checks are proved by WP in the same unit, where only the two loops' frames move |
+| R7 | **`14`**: each program as pinned, its notices as at `14` #42, times aside; E-ACSL's among them, hashmap not instrumented in 300 s. | another result, or a failure | M–H: Eva does not read a loop's frame, and E-ACSL leaves assigns clauses untranslated; but hashmap's 300 s is a time |
+| R8 | **`9`**: the pointer probe's units as at #54, hashmap's "pointer_value proved 141 / 145" with the same four unproved; the Aorai, smoke and hmframe probes post that they did not run. | another notice, or a failure | M: get's and get_or_null's pointer checks, which the change does not reach, are among the four, but insert's and remove's may read the loop's havoc |
+| R9 | **`1`, `2`, `3`, `7` and `17`**: each job green, its notices as at c64ffe3, times aside. | a failure, or another notice | H: the compilers' input is the same, line for line, and no unit of `7` reads hashmap |
+| R10 | **`8`**: green, no notice. | a failure, or a notice | H: its checks pass here |
+
+**Not predicted**: the times; `13`'s single-prover runs and their totals;
+`16`'s slowest failure's prover.
+
+### What follows
+
+- **If R2 and R4 hold**, '35 is done: hashmap's four frame goals, never
+  read until VERIFY-184, are proved. The close retires their block
+  ("0 — RETIRED at VERIFY-187; was 4"), with what VERIFY-184 read and the
+  repair, and its rows kept.
+- **If R4 fails**, the agreement's notice names each goal that moved; its
+  pin is the next record's.
