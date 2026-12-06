@@ -56982,3 +56982,68 @@ overflow to prove (two goals of `bits.h`, seven of `checked.h`). Next for
 makes the reads count a Tier 1 unit refused at a model whose `size_t` has
 fewer than 32 bits as refused by design, not as a failed read, so that
 their step stops failing there, with its "exit code 5" annotation.
+
+---
+
+## VERIFY-193: Pre-registration — Vendors' Compilers for the Architectures Already Tested, Named in docs/architectures.md: IAR, Arm Compiler for Embedded 6, Green Hills, TI's tiarmclang, Renesas' CC-RX, CC-RH and CC-RL, Synopsys MetaWare
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-193 |
+| **Date**       | 2026-12-06 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 02cdbb0 (VERIFY-192's change; its close is pushed with this): `8` #234 there, green. |
+| **Scope**      | `docs/architectures.md`, "Waiting for a compiler": a paragraph and a table after Diab's. Nothing else. |
+| **Category**   | The author's request (2026-12-06): the commercial compilers noted, as the to-do list's "Commercial compilers" row waits for them. |
+
+### What is missing
+
+"Waiting for a compiler" lists the architectures whose only C compilers
+are commercial, and names a vendor's compiler only where its architecture
+waits: HighTec's and TASKING's for TriCore, Wind River's Diab for
+CompCert's `ppc-eabi-diab`, CodeWarrior and Cosmic for NXP S12, CrossCore
+for SHARC+. The vendors' compilers for the architectures already tested,
+with GCC, Clang or CompCert, are named nowhere: IAR, Keil's (Arm Compiler
+for Embedded 6) and Green Hills', which the author asked about, are not
+in the docs, the README or the records.
+
+### What is decided
+
+- **A table of six**, each with its vendor, its architectures among those
+  here, and what would let it in under the section's rule, a licence that
+  does not expire or a copy CI can fetch itself: IAR Embedded Workbench;
+  Arm Compiler for Embedded 6, Keil MDK's, and its FuSa edition; Green
+  Hills C/C++; TI's Arm Code Generation Tools (`tiarmclang`); Renesas'
+  CC-RX, CC-RH and CC-RL; Synopsys MetaWare. None is run; the table says
+  how each is had, not how Canon-C fares with it.
+- **What stays out**: compilers that are GCC underneath (QNX's `qcc`,
+  Microchip's XC32, NXP's S32 Design Studio), and compilers for desktops
+  and servers. TI's C2000 compiler is for a core with 16-bit bytes, not
+  supported, and C29x's is planned already.
+- **HighTec's and TASKING's free editions** were read for VERIFY-105, and
+  the sentence after the table says so.
+
+### What changes
+
+- **`docs/architectures.md`**: the paragraph, the table and that sentence.
+
+### Measured here
+
+- Before the change, `IAR`, `Keil` and `Green Hills` appear in none of
+  `docs/architectures.md`, `README.md` and `docs/deviations.md`; `HighTec`
+  and `TASKING` in the first and the third.
+- **The workflows**: `which_workflows.py` for this push: `8` alone. `8`'s
+  checks on the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **The workflows**: `8` alone runs. | another set | H: `which_workflows.py` |
+| F2 | **`8`**: green, no notice. | a failure, or a notice | H: its checks pass here |
+
+### What follows
+
+- **When one of these comes with a licence that does not expire, or as a
+  copy CI can fetch**, it gets a record of its own, and its row moves to
+  the table its job then fills. The to-do list's row names each.
