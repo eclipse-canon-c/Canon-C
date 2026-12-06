@@ -57212,6 +57212,7 @@ phase C.
 | **ID**         | VERIFY-195 |
 | **Date**       | 2026-12-06 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-06 — Scored: H1, H3, H5, H7 and H9 MATCH; H2, H4, H6 and H8 MISS. CLOSED: five of nine ("Scored", below). Fourteen workflows ran, each at its first attempt; twelve green, `5` #154 and `2` #195 red. `diag_print` is proved at both models: x86_64 3077 / 3077, four goals more than its pin, which failed `5`'s gate, and msp430_small 3081 / 3081. `2`'s red: one armhf-native leg on a GitHub Arm runner that cannot start 32-bit Arm code. VERIFY-196 pins diag at 3077 / 3077 and, as the author answered, ends such a leg green with a notice. The Status above is the record as committed. |
 | **Baseline**   | 9dcfdde (VERIFY-194's change; its close is pushed with this): `8` #236 and `10` #14 there, green. Each other workflow this push starts last ran green at its first attempt: `1` #157, `2` #194, `3` #160, `5` #153, `6` #157, `7` #51, `14` #43, `15` #21, `17` #30; `13`'s frama-c-diag last at #29 and `16`'s at #14 (4ee6257); `9`'s four probes each at its last run. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `semantics/diag.h`: `diag_print` reads `d->depth` once, into a local, before its loop, whose invariant, variant and condition use it; its contract is unchanged, and no line of the file moves. `tools/size/pins.txt`: `diag.h`'s row. `docs/code-size.md`: that row, the three targets' totals, and a sentence on this record. |
 | **Category**   | To-do item '18, phase B's finding: VERIFY-194's G7, and the author's answer (2026-12-06). |
@@ -57293,3 +57294,39 @@ Not here: WP and CompCert.
 - **If H2 and H3 hold**, `diag_print` is proved at both models, and the
   units below Tier 1 leave at MSP430X's small model no goal of their own
   that x86_64 or ILP32 proves. Then phase C.
+
+### Scored (2026-12-06)
+
+The push of 959e367, 873e0ab and fa3f5c9 started fourteen workflows, each
+at its first attempt: twelve green, and `5` #154 and `2` #195 red. The
+last, `6` #158, finished 1 hour 28 minutes after the push.
+
+| # | scored |
+|---|--------|
+| H1 | **MATCH.** The fourteen ran, and not `4`, `11` or `12`; `13` and `16` on frama-c-diag alone; `9` on its four probes, 59 jobs; `14`'s jobs ran its programs at each model, diag's among them, as each of its runs does. |
+| H2 | **MISS.** frama-c-diag: "proved 3077 / 3077; unproved 0", four goals more than its pin, so its gate failed: "FAIL: proved count 3077 / 3077 != pinned 3073 / 3073". `5`'s other four as at #153. |
+| H3 | **MATCH.** `10` green; diag at msp430_small 3081 / 3081, "unproved 0, the same names"; the eleven other proof jobs and the `machdeps` job as at #14. Not predicted: 3081, four goals more than at x86_64, as before the change. |
+| H4 | **MISS.** `13` green; its first job "1 unit(s): ["frama-c-diag"]"; the agreement with no difference from its pins. But each prover's count holds the four goals more: Alt-Ergo 3073 / 3077, Z3 3042 / 3077, CVC5 3074 / 3077, with the timeouts and failures of #29 (4; 5 and 30; 3). WP's own simplifier, Qed, proves 2632 goals, 2628 at #29: the four are its. |
+| H5 | **MATCH.** `16` green; "frama-c-diag: smoke tests 120, passed 120, failed 0; as pinned". |
+| H6 | **MISS.** `2` red: armhf-native (Release, debug) ran on a runner whose processor could not start the loader, "cannot execute binary file: Exec format error"; it was in Azure's eastus, the three other legs in eastus2, on the Neoverse N2 (implementer 0x41, part 0xd49) as at #194. `embedded`: "as pinned: 58 rows, 812 figures", the totals and tokens as measured here; `metrics`: "statements 9051 in all", its other lines as at #194; every other job as at #194. |
+| H7 | **MATCH.** `3`'s 28 jobs as at #160, notice for notice. |
+| H8 | **MISS.** `1`, `6`, `7`, `15` and `17` as at their last runs, notice for notice; `9`'s 59 probe jobs as at #59; `14`'s Eva jobs as at #43, but its E-ACSL notice: "e-acsl checks: 1934 inserted in the 11 instrumented programs", 1936 at #43. |
+| H9 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Five of nine.
+
+The change adds four goals at both models, each proved by Qed: 3073 to
+3077 at x86_64, 3077 to 3081 at msp430_small; which four is not read. The
+E-ACSL count falls by two: E-ACSL checks the loop's invariant and variant
+as the program runs, and with the depth in a local they read no memory
+whose validity it checks. The failed leg's log stops at the loader, before
+`/proc/cpuinfo` is read: its processor is not known. GitHub's
+`ubuntu-24.04-arm` runners were Neoverse N2s at each of #194's legs and at
+three of #195's; one of #195's was not, and could not run 32-bit code.
+
+**Closed.** `diag_print` reads the depth once, and its loop is proved at
+x86_64 and at MSP430X's 16-bit model, every goal; the twelve units below
+Tier 1 at that model leave none of their own. VERIFY-196 brings diag's pin
+to 3077 / 3077 and, as the author answered (2026-12-06), ends an
+armhf-native leg green, with a notice naming its processor, where the
+runner cannot start 32-bit Arm code.
