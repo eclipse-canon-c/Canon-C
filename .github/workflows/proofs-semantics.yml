@@ -939,9 +939,11 @@ jobs:
       - uses: ./.github/actions/framac-setup
       - name: "WP: semantics/diag.h"
         # diag.h — Typed+Cast, 120s / -wp-split, -variadic-no-translation.
-        # Expected: 3073 / 3073, every goal proved, none unproved: VERIFY-173
-        # predicted two goals more than VERIFY-087's 3071 / 3071, error_message's
-        # case for ERR_EMPTY, both proved; none unproved since VERIFY-087
+        # Expected: 3077 / 3077, every goal proved, none unproved: VERIFY-195
+        # measured four goals more, each proved, when diag_print came to read
+        # the depth once before its loop; 3073 / 3073 before, VERIFY-173's two
+        # goals more than VERIFY-087's 3071 / 3071, error_message's case for
+        # ERR_EMPTY, both proved; none unproved since VERIFY-087
         # (measured by its run 2 and enforced from its run 3):
         # the last own, diag_init's memset, went with the memset; the 2
         # inherited closed at G14 (VERIFY-039), the 7 at the memmove at
@@ -954,10 +956,10 @@ jobs:
         # to (Timeout|Unknown).
         run: |
           eval $(opam env --switch=frama-c)
-          # ---- ENFORCEMENT VALUES: pinned at 1965b23 (2026-07-08), re-pinned by VERIFY-039 G14, VERIFY-073, VERIFY-087 and VERIFY-173 ----
+          # ---- ENFORCEMENT VALUES: pinned at 1965b23 (2026-07-08), re-pinned by VERIFY-039 G14, VERIFY-073, VERIFY-087, VERIFY-173 and VERIFY-196 ----
           ENFORCE=1   # VERIFY-087 run 3; report-only at its run 2, which measured diag_init's fix
           EXPECTED_UNPROVED=0   # VERIFY-087 run 2 measured: 1 -> 0, diag_init's memset gone (VERIFY-073 run 1c measured: 8 -> 1; VERIFY-039 G14: 10 -> 8)
-          EXPECTED_PROVED="3073 / 3073"   # VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (3071 / 3071 before: VERIFY-087 run 2 measured (778a730); 3073 / 3074 before that: VERIFY-073 run 1c, the shift a loop, the frames kept whole; 3050 / 3058 before that)
+          EXPECTED_PROVED="3077 / 3077"   # VERIFY-195 measured (fa3f5c9): +4 goals, diag_print's depth read once, each proved; pinned by VERIFY-196 (3073 / 3073 before: VERIFY-173 predicted: +2 goals, error_message's case for ERR_EMPTY, a part of its postcondition and one of its frame, both proved (3071 / 3071 before: VERIFY-087 run 2 measured (778a730); 3073 / 3074 before that: VERIFY-073 run 1c, the shift a loop, the frames kept whole; 3050 / 3058 before that))
           WP_MODEL="Typed+Cast"         # diag.h's own casts force it
           # ------------------------------------------------------------------
           FAILURES=0

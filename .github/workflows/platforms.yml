@@ -520,10 +520,14 @@ jobs:
   #    dynamic loader of libc6-armhf-cross, CMake's emulator here, with
   #    that package's libraries. No qemu-user is installed. A step fails
   #    if binfmt_misc has a QEMU handler, which would run the tests under
-  #    QEMU, or if the processor cannot start the loader, as a processor
-  #    without a 32-bit state cannot; its notice names the processor. Each
-  #    build type also with CANON_LIFETIME=debug, its 64-bit atomic LDREXD
-  #    and STREXD on the processor. --no-tests=error, as at armhf.
+  #    QEMU. Where the processor cannot start the loader, as one without a
+  #    32-bit state cannot, the leg ends there, green, its notice naming the
+  #    processor and saying the tests did not run: GitHub's Arm runners are
+  #    not all such processors (VERIFY-195 met one in eastus), and armhf's
+  #    legs run the tests under QEMU at every push (VERIFY-196, the author's
+  #    answer). Each build type also with CANON_LIFETIME=debug, its 64-bit
+  #    atomic LDREXD and STREXD on the processor. --no-tests=error, as at
+  #    armhf.
   # -------------------------------------------------------------------------
   armhf-native:
     runs-on: ubuntu-24.04-arm
@@ -561,6 +565,7 @@ jobs:
       - name: Build
         run: cmake --build build -j
       - name: Check the tests run on the processor, not under QEMU
+        id: native
         run: |
           # binfmt_misc hands a binary it matches to the interpreter it
           # names: with a QEMU handler for 32-bit Arm, QEMU would run them.
@@ -568,17 +573,22 @@ jobs:
           if [ -n "$q" ]; then
             echo "::error::binfmt_misc has QEMU handlers ($(echo $q)): the tests would not run on the processor"; exit 1
           fi
-          # The loader is a 32-bit program, which the kernel starts on the
-          # processor: one without a 32-bit state cannot.
-          if ! v=$("$LOADER" --version 2>&1); then
-            echo "::error::the processor does not start 32-bit Arm code: $(head -1 <<< "$v")"; exit 1
-          fi
-          head -1 <<< "$v"
           cpu=$(awk -F': *' '/^CPU implementer/ && !i++ { a = $2 } /^CPU part/ && !p++ { b = $2 } END { print "implementer " a ", part " b }' /proc/cpuinfo)
           grep -m1 '^Features' /proc/cpuinfo || true
+          # The loader is a 32-bit program, which the kernel starts on the
+          # processor: one without a 32-bit state cannot, and the leg ends
+          # here, green, its notice saying so (VERIFY-196).
           # No title, as big-endian-32's: the leg is in the message.
+          if ! v=$("$LOADER" --version 2>&1); then
+            echo "::notice::armhf-native ${{ matrix.build_type }} ${{ matrix.lifetime }}: not run: the processor, CPU $cpu, does not start 32-bit Arm code ($(head -1 <<< "$v" | sed 's/.*: //')); armhf's legs run these tests under QEMU"
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          head -1 <<< "$v"
+          echo "run=true" >> "$GITHUB_OUTPUT"
           echo "::notice::armhf-native ${{ matrix.build_type }} ${{ matrix.lifetime }}: on the processor, CPU $cpu, not under QEMU; $(file -b build/bitset_test | cut -d, -f1-2)"
       - name: Test
+        if: steps.native.outputs.run == 'true'
         working-directory: build
         run: ctest --output-on-failure --no-tests=error
 

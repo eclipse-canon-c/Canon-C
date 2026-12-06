@@ -1082,7 +1082,7 @@ and after the paragraphs below say where a reading here no longer holds.
 | option     | 16        |               228 | 222 (97.37%) | 6        | VERIFY-014   |
 | result     | 17        |               213 | 207 (97.18%) | 6        | VERIFY-015   |
 | borrow.h   | 24        |              2465 | 2451 (99.43%) | 14       | VERIFY-016   |
-| diag.h     | 13        |              3073 | 3073 (100.00%) | 0        | VERIFY-017/73/87/173 |
+| diag.h     | 13        |              3077 | 3077 (100.00%) | 0        | VERIFY-017/73/87/173/195/196 |
 | vec        | 37        |              5598 | 5505 (98.34%) | 93       | VERIFY-018/23/33/40/58/59/62/173 |
 | deque      | 24        |              1667 | 1655 (99.28%) | 12       | VERIFY-019/40/62/173 |
 | bitset     | 32        |              5060 | 4986 (98.54%) | 74       | VERIFY-020/23/40/58/59 |
@@ -1095,7 +1095,14 @@ and after the paragraphs below say where a reading here no longer holds.
 | stack.h    | 14        |              5813 | 5744 (98.81%) | 69       | VERIFY-049/58/59/62/173 |
 | array.h    | 20        |              2878 | 2856 (99.24%) | 22       | VERIFY-052/87 |
 | hashmap    | 19        |              4777 | 4735 (99.12%) | 42       | VERIFY-054/55/56/173/175/176/187 |
-| **Total**  | **513**   | **73991**         | **73313 (99.08%)**| **678**  |              |
+| **Total**  | **513**   | **73995**         | **73317 (99.08%)**| **678**  |              |
+
+*Brought to the pins again 2026-12-06 (VERIFY-196, the pin VERIFY-195
+measured).* One row moves, diag.h, 3073 obligations to 3077, each proved:
+`diag_print` reads the depth once, before its loop, so that its loop is
+proved where `size_t` is `unsigned int` too (VERIFY-194, VERIFY-195). The
+total is 73995 obligations, 73317 proved and 678 unproved, from 73991,
+73313 and 678.
 
 *Brought to the pins again 2026-12-05 (VERIFY-187, the pins it predicts).*
 One row moves, hashmap, 4731 proved to 4735 and 46 unproved to 42: each of
