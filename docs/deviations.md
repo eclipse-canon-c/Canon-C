@@ -56680,6 +56680,7 @@ and without it, of the library's, `intern.h`'s alone.
 | **ID**         | VERIFY-191 |
 | **Date**       | 2026-12-06 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-06 — Scored: D1 to D8 and D10 MATCH, D9 MISS. CLOSED: nine of ten ("Scored", below). `10` #12 and `8` #233 ran, each green at its first attempt. `make-machdep` wrote MSP430X's small model from TI's GCC with every value predicted, and the reads took it as predicted: `ptr.h`, `memory.h`, `arena.h`, `pool.h` and `region.h` refused by `sizes.h`'s Tier 1 `#error`, the other five parsed. D9: Frama-C 29's `gcc_x86_16` has a `ptrdiff_t` of `int`, not `long`. The author's answer: the 16-bit proofs cover the units below Tier 1, `core/`'s five first. The Status above is the record as committed. |
 | **Baseline**   | 9f11985 (VERIFY-190's close): `8` #232 there, green. `10` last ran at ba0ebd2: #11, 2026-11-16, green at its first attempt, with no annotation. Since then core/ has changed, its last change c64ffe3 (VERIFY-182), where `11` #24 proved the ten units at its nine models, green at its first attempt; nothing else `10` reads has changed but what this push changes. TI's MSP430-GCC 9.3.1.11 last ran at 4c9c594, in `2` #194's `msp430` job, green. |
 | **Scope**      | `.github/workflows/machdeps.yml`: the job's environment (TI's package and its SHA-256), three steps (the package's cache, its fetch, the model's generation), Frama-C's `gcc_x86_16` added to the models of its own the job prints, and the header comment; `.github/workflows/README.md`, workflow 10's row. No file of `tools/machdeps/` changes, so `11` does not run, and the model is not committed. |
 | **Category**   | To-do item '18, phase A: proofs by data model, a 16-bit model first (`docs/architectures.md`, "Proved at", the plan the author chose on 2026-11-23). |
@@ -56808,3 +56809,29 @@ times.
 - **If no model is written**, the log says why, and phase A runs again with
   that fixed. **If D7 finds another set**, each unit is read before phase
   B.
+
+### Scored (2026-12-06)
+
+The push of cd05fde and 779f975 started two workflows, each green at its
+first attempt: `8` #233, in 16 seconds, and `10` #12, in 2 minutes 49
+seconds. The MSP430 steps took 11 seconds: the package's cache 3, its
+unpacking 8, `make-machdep` under one.
+
+| # | scored |
+|---|--------|
+| D1 | **MATCH.** `8` and `10` alone ran. |
+| D2 | **MATCH.** "/home/runner/work/_temp/msp430-gcc.tar.bz2: OK", and "msp430-elf-gcc (Mitto Systems Limited - msp430-gcc 9.3.1.11) 9.3.1". Not predicted: the package came from the cache `2`'s `msp430` job saved, its key `msp430-gcc-b60851b6…`; nothing was fetched from TI. |
+| D3 | **MATCH.** `make-machdep` wrote the model, with `--check`, its 62 fields those of each of the seven: `sizeof_short`, `sizeof_int` and `sizeof_ptr` 2, `sizeof_long` 4, `sizeof_longlong` 8, `sizeof_double` and `sizeof_longdouble` 8; `size_t` "unsigned int", `ptrdiff_t` and `intptr_t` "int", `uintptr_t` "unsigned int"; `char_is_unsigned` and `little_endian` true; `compiler` "gcc"; `version` the line of D2. |
+| D4 | **MATCH.** The ten alignments 2, `alignof_str` 1. |
+| D5 | **MATCH.** Green: the seven "SAME", then "NEW: machdep_msp430_small.yaml was generated, and is not committed", and "compare.py: 7 committed, 0 differ or missing". |
+| D6 | **MATCH.** Each value as predicted, `int32_t probe_type_int32 = 0L` among them. |
+| D7 | **MATCH.** "FAIL: msp430_small: not parsed: ptr.h memory.h arena.h pool.h region.h", each one's errors `sizes.h`'s `#error` at its line 112; `checked.h`, `bits.h`, `compare.h`, `slice.h` and `lifetime.h` parsed. Not predicted: the warnings below, at this model alone. |
+| D8 | **MATCH.** `check.c`'s lines and the parses at the other twelve as at #11, line for line; the mode control's three lines; "check.sh: 5 failed"; the job green, its one annotation "Process completed with exit code 5." |
+| D9 | **MISS.** Frama-C 29's `gcc_x86_16`: `sizeof_int` 2, `sizeof_ptr` 4 and `size_t` "unsigned int", as predicted; but `ptrdiff_t` "int", where Frama-C 25's is a `long`, with `intptr_t` "long". |
+| D10 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Nine of ten.
+
+Not predicted, in the model: `wchar_t` "long", 4 bytes (`__SIZEOF_WCHAR_T__` 4), `wint_t` "unsigned int", `ssize_t` "int", `time_t` "long", `int_fast32_t` "long"; `bufsiz` 256, `rand_max` 32767; `errno` newlib's values, as at the Cortex-M4 model; `host_name_max`, `path_max`, `posix_version`, `tty_name_max` and `wordsize` empty, as there; 275 macros. Among them, TI's GCC 9 defines `__has_include(STR)` as `__has_include__(STR)`, and `__has_include_next` alike, macros that GCC 10 replaced by operators. Frama-C's preprocessing, the host's GCC 13, warns when the model's definitions replace its own: over the ten units at this model, "undefining "__has_include"" 15 times, and "undefining "__has_include_next"" as often, each time with GCC's note on `-Wno-unknown-warning-option` that comes with any diagnostic; at no other model did `check.sh` count a warning. No unit of the library uses `__has_include`; whether the committed model keeps them is phase C's.
+
+**Closed.** Phase A of '18 is done. MSP430X's small model, generated from the compiler the `msp430` job runs, gives that compiler's sizes, alignments and types, as `2` measures them, and Frama-C reads `check.c` at it as predicted. Frama-C's own 16-bit models are not this data model: their pointers have 32 bits. Five of the ten `core/` units refuse its 16-bit `size_t` by design. The author's answer (2026-12-06): the 16-bit proofs cover the units below Tier 1, `core/`'s five first (`checked.h`, `bits.h`, `compare.h` with its order proof, `slice.h`, `lifetime.h`), then the six other units whose includes stay below Tier 1 (`error.h`, `option.h`, `result.h`, `borrow.h`, `diag.h`, the hashmap's driver); Tier 1's units keep ILP32 as their smallest model. VERIFY-192, phase B, proves `core/`'s five at the model, report-only.
