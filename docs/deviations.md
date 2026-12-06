@@ -57555,3 +57555,121 @@ TI's compiler, and the twelve units below Tier 1 to the pins of the 16-bit
 class, weekly and when what they read changes; the first scheduled run is
 due on Sunday 2026-12-13 at 02:41 UTC. '18's second part, every unit at one
 ILP32 model, is VERIFY-198: the author chose Cortex-M4 (2026-12-06).
+
+---
+
+## VERIFY-198: Pre-registration — '18's Second Part, Phase A: the Sixteen Units of semantics/ and data/ Proved at Cortex-M4, Report-Only, Beside Their x86_64 Pins
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-198 |
+| **Date**       | 2026-12-06 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 9767334 (VERIFY-197's change; its close is pushed with this): `8` #239, `10` #16, `11` #25, `12` #13 and `14` #45 there, green. The sixteen units' x86_64 proofs last ran at f58a90b, `5` #155 and `6` #159, green. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `.github/workflows/machdeps.yml`: the job `wp-cortex-m4`, the sixteen units at Cortex-M4, report-only; its paths, `data/` whole, the eight drivers it did not read and `tools/record_coverage.py`; the header. `docs/architectures.md`, `docs/verification.md`, `.github/workflows/README.md`. |
+| **Category**   | To-do item '18, second part, phase A; the author's answer (2026-12-06): Cortex-M4. |
+
+### What is missing
+
+'18's second part is every unit at one ILP32 model. `11` proves `core/`'s
+units at five ILP32 models, Cortex-M4 among them; the sixteen units of
+`semantics/` and `data/` are proved at x86_64 alone, where `size_t` is
+`unsigned long`, a pointer has 64 bits and `char` is signed. At Cortex-M4
+`size_t` is `unsigned int`, `uint32_t` is `unsigned long`, `char` is
+unsigned, and an enum takes the smallest type that holds its values.
+
+### What is decided
+
+- **The model: Cortex-M4**, as the author answered:
+  `tools/machdeps/machdep_cortex_m4.yaml`, read with
+  `-enums gcc-short-enums`, as `11`'s cortex_m4 jobs read it.
+- **The sixteen units**, each by its x86_64 job's command with the model
+  added: `error.h`, `option.h`'s and `result.h`'s drivers, `borrow.h` and
+  `diag.h`; the vec, the deque, the bitset, the priority queue, the range,
+  vec-range, vec-fmt, stringbuf, the stack, the array and the hashmap. The
+  file or driver, the memory model, the includes, and `-CC` or
+  `-variadic-no-translation` where that job has them, are its job's. Not
+  here: `7`'s families, the same code under its macro-body contracts.
+- **Report-only**: each job prints its proved line and its unproved goals
+  beside the names its x86_64 job pins, as `tools/record_coverage.py`
+  reads them (the stack's job pins cc-vec's), and a notice with two
+  counts: the names x86_64 leaves that are proved here, and the names
+  unproved here only. Nothing is gated; the pins are phase B's, from runs
+  that agree.
+- **Its place: `10`**, beside `wp-msp430`, for VERIFY-197's reason: `11`'s
+  99 jobs would run on each change to `semantics/` and `data/`. So `10`
+  also runs on each change under `data/`, as `6` does, on the eight
+  drivers it did not read and on `tools/record_coverage.py`; and weekly.
+  The x86_64 pins `record_coverage.py` reads are not among its paths: a
+  pin changed there is read at the next run, a week later at most.
+- **Time limits**: at least twice each job's time at `5` #155 and `6` #159:
+  120 minutes for `semantics/`'s five, the range and the array; 240 for
+  the vec, the deque, vec-range, vec-fmt and stringbuf; 300 for the
+  bitset, the stack and the hashmap; 330 for the priority queue, its x86_64
+  job's. Those times sum to 8 hours 9 minutes, the vec's 89 the longest:
+  each run of `10` takes about that much more runner time, and about the
+  vec's time from end to end.
+
+### What changes
+
+- **`machdeps.yml`**: as above.
+- **The docs**: `architectures.md`, the Cortex-M4 row of "Proved at", a
+  sentence and the plan; `verification.md`, a paragraph; the workflow
+  map's row 10.
+
+### Measured here
+
+- **The two steps after WP**, taken from the workflow as YAML reads them
+  and run here on the x86_64 outputs of `5` #155 and `6` #159, from their
+  jobs' logs (the stack's built from cc-vec's pin: its log, as the
+  array's and the hashmap's, does not print WP's unproved lines): for each
+  of fourteen units, "the same unproved names" and "0 proved here, 0
+  unproved here only". With the arena pair (below) taken out and a name
+  put in, the diff's three lines and "2 proved here, 1 unproved here only";
+  with no WP output, "proved none" and "?" for both counts.
+- **What ILP32 changes in `core/`**: at each of `11`'s five ILP32 models,
+  each `core/` unit has x86_64's total, and leaves x86_64's names but the
+  first part of `arena_alloc_zero`'s and `arena_alloc_aligned_zero`'s
+  zeroing postcondition, the arena pair, which follows `char`'s signedness
+  (`docs/verification.md`). x86_64's jobs of the vec, vec-fmt, vec-range
+  and stringbuf pin the pair, and so does cc-vec's pin.
+- **What MSP430's 16-bit model did to six of them** (`10` #13 to #16):
+  `error`, `option`, `result` and `borrow` left x86_64's names; the
+  hashmap too, but bswap16's overflow, which only a 16-bit `int` removes
+  (`bits` keeps it at ILP32); `diag` proved every goal, 3081 / 3081, four
+  goals more than at x86_64, which no record has read.
+- **Frama-C 25's RTE, as a proxy**: `diag.h` has 55 assertions at its
+  x86_64, gcc_x86_32, ppc_32 and x86_16 alike.
+- **Code the data model selects**, in what the sixteen read: `diag.h`'s
+  format of a `usize`, `%llu` where `size_t` is wider than 32 bits and
+  `%lu` elsewhere; `ptr.h`'s tag bits, which `11` proves at ILP32. No
+  shift by 32 or more but `bits.h`'s, on `u64`s.
+- **The workflows**: `which_workflows.py` for this push: `8` and `10` run,
+  and no other. Its check: 17 workflows, 0 problems; `10`'s jobs read 18
+  of `data/`'s 29 files, those `6`'s read.
+
+Not here: Frama-C 29 and WP.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| K1 | **The workflows**: `8` and `10` run, and no other. | another set | H: `which_workflows.py` |
+| K2 | **`10`'s `machdeps` job and `wp-msp430`'s twelve**: green, as at #16, line for line and notice for notice. | another line or notice, or a red job | H: nothing they read changes |
+| K3 | **`wp-cortex-m4`'s sixteen jobs**: green, each within its limit, each with WP's summary and "failed/invalid/stepout 0". | a red or cancelled job, no summary, or a Failed, Invalid or Stepout verdict | M: none at x86_64 |
+| K4 | **The totals**: x86_64's: `error` 67, `option` 228, `result` 213, `borrow` 2465, the vec 5598, the deque 1667, the bitset 5060, the priority queue 4720, the range 2652, vec-range 5230, vec-fmt 5308, stringbuf 4846, the stack 5813, the array 2878, the hashmap 4777; `diag` 3077, or 3081 as at MSP430. | another total | M: so for `core/` at each ILP32 model; diag's four unread |
+| K5 | **`semantics/`'s names and the hashmap's**: `error` and `diag` prove every goal; `option`, `result`, `borrow` and the hashmap leave x86_64's names, 6, 6, 14 and 42: "0 proved here, 0 unproved here only". | another name | M: so at MSP430, but for the 16-bit `int`'s one |
+| K6 | **The pair's units**: the vec, vec-fmt, vec-range, stringbuf and the stack leave x86_64's names but the arena pair: "2 proved here, 0 unproved here only"; with K4, 5507 / 5598, 5263 / 5308, 5187 / 5230, 4811 / 4846 and 5746 / 5813. | another name | M: the pair follows `char`'s signedness in `core/` |
+| K7 | **The other five**: the deque, the bitset, the priority queue, the range and the array leave x86_64's names: "0 proved here, 0 unproved here only". | another name | M |
+| K8 | **`8`**: green, no notice. | a failure, or a notice | H: its checks pass here |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If K3 holds**, phase B pins the sixteen at Cortex-M4 from runs that
+  agree, this one and the scheduled run of 2026-12-13 at least, checks
+  the pins with `check_pins.py`, and gates `wp-cortex-m4` as `wp-msp430`
+  is. With it, '18 is done.
+- **A name unproved here only** is a gap, as `diag_print`'s was at MSP430:
+  read first, then fixed or argued, before any pin.
