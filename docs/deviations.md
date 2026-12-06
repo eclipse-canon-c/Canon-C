@@ -57340,6 +57340,7 @@ runner cannot start 32-bit Arm code.
 | **ID**         | VERIFY-196 |
 | **Date**       | 2026-12-06 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-06 — Scored: I1 to I5 MATCH. CLOSED: five of five ("Scored", below). Six workflows ran, each green at its first attempt. frama-c-diag passes its gate at 3077 / 3077. Two armhf-native legs landed on processors that do not start 32-bit Arm code, CPU implementer 0x41, part 0xd84, and ended green with their notices; the other two ran on the Neoverse N2. The Status above is the record as committed. |
 | **Baseline**   | fa3f5c9 (VERIFY-195's change; its close is pushed with this): `5` #154 red, its frama-c-diag at 3077 / 3077 against a pin of 3073 / 3073; `2` #195 red, one armhf-native leg on a processor that does not start 32-bit Arm code; `6` #158, `7` #52, `13` #34 and `8` #237 green. Nothing these read has changed since but what this push changes. |
 | **Scope**      | `.github/workflows/proofs-semantics.yml`: frama-c-diag's pin and its comments. `.github/workflows/platforms.yml`: armhf-native's check step and its comment, and its test step's condition. `docs/verification.md` and `docs/traceability.md`: diag's figures, the table's total, a dated note. |
 | **Category**   | VERIFY-195's H2 and H6; the author's answer on armhf-native (2026-12-06). |
@@ -57407,3 +57408,27 @@ a 32-bit state; the times.
 - **A leg that reports "not run"** names its processor, which the failed
   leg of #195 could not: the next such runner tells which processor
   GitHub gives without a 32-bit state.
+
+### Scored (2026-12-06)
+
+The push of 9ef4523, 69acc73 and f58a90b started six workflows, each green
+at its first attempt: `8` #238 and `13` #35 in seconds, `2` #196 in 9
+minutes, `5` #155 in 16, `7` #53 in 62, and `6` #159 in 1 hour 28 minutes.
+
+| # | scored |
+|---|--------|
+| I1 | **MATCH.** `2`, `5`, `6`, `7`, `8` and `13` alone ran; `13`'s first job "0 unit(s): []", and none of its units ran. |
+| I2 | **MATCH.** frama-c-diag "proved 3077 / 3077; unproved 0", its gate passing; `5`'s other four as at #154. |
+| I3 | **MATCH.** `2` green. armhf-native (Release, off) and (Release, debug) on the Neoverse N2, "on the processor, CPU implementer 0x41, part 0xd49, not under QEMU; ELF 32-bit LSB pie executable, ARM", their tests passing; (Debug, off) and (Debug, debug) "not run: the processor, CPU implementer 0x41, part 0xd84, does not start 32-bit Arm code (Exec format error); armhf's legs run these tests under QEMU". Every other job's notices as at #195. |
+| I4 | **MATCH.** `6` and `7` as at #158 and #52, notice for notice. |
+| I5 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Five of five.
+
+Part 0xd84 is Arm's Neoverse V3, which has no 32-bit state: GitHub's
+`ubuntu-24.04-arm` runners are now Neoverse N2s and V3s, and a leg runs
+armhf's tests natively only on the first. Two of four legs did here.
+
+**Closed.** frama-c-diag is gated at 3077 / 3077, and an armhf-native leg
+on a processor without a 32-bit state ends green, its notice naming the
+processor. '18's phase B is done; phase C is VERIFY-197.
