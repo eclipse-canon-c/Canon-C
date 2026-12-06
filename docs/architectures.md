@@ -297,8 +297,9 @@ the hashmap's driver). Tier 1's units have ILP32 as their smallest model,
 where every unit is to be proved. Those proofs run weekly, or when the
 layer they prove changes, not at each push. The model is MSP430X's small
 memory model, `int`, `size_t` and pointers of 16 bits, generated from TI's
-GCC (VERIFY-191); `core/`'s five are proved there, report-only, since
-VERIFY-192 (`machdeps.yml`). And models for
+GCC (VERIFY-191). The units below Tier 1 are proved there, report-only
+(`machdeps.yml`): `core/`'s five since VERIFY-192, each goal but those
+ILP32 leaves too; the six others since VERIFY-194. And models for
 bare-metal AArch64, Cortex-R52, SPARC LEON3, TriCore and PowerPC e200,
 generated from their compilers as the seven are: TriCore's from the
 community GCC, e200's from NXP's.
