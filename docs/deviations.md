@@ -56845,6 +56845,7 @@ Not predicted, in the model: `wchar_t` "long", 4 bytes (`__SIZEOF_WCHAR_T__` 4),
 | **ID**         | VERIFY-192 |
 | **Date**       | 2026-12-06 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-06 — Scored: E1 to E5, E7 and E8 MATCH, E6 MISS. CLOSED: seven of eight ("Scored", below). `10` #13 and `8` #234 ran, each green at its first attempt. At MSP430X's 16-bit model, `core/`'s six proof jobs below Tier 1 prove every goal but those ILP32's pins leave: `compare`, `compare-order`, `lifetime` and `slice` as at ILP32; `bits` 744 / 755 and `checked` 1746 / 1748, with fewer goals where a `u16`'s arithmetic is unsigned. E6: `checked` has seven goals fewer, not three. The Status above is the record as committed. |
 | **Baseline**   | 779f975 (VERIFY-191's change; its close is pushed with this): `10` #12 and `8` #233 there, green. `11` last ran at c64ffe3: #24, green at its first attempt, where the six units of this record were proved at its nine models as their pins say. Nothing these jobs read has changed since but what this push changes. |
 | **Scope**      | `.github/workflows/machdeps.yml`: a job, `wp-msp430`, six jobs after the `machdeps` job; the workflow's paths, `core/**` and the order driver added; the header comment. `.github/workflows/README.md`, workflow 10's row; `docs/architectures.md`, the plan of proofs by data model, as the author answered. No file of `core/` or `tools/machdeps/` changes, so `11` does not run. |
 | **Category**   | To-do item '18, phase B: the author's answer to VERIFY-191 (2026-12-06), the units below Tier 1 at the 16-bit model, `core/`'s five first. |
@@ -56942,3 +56943,42 @@ beyond those above; the times.
   of `11` if they go there. And the six other units below Tier 1.
 - **If a job gives no summary**, its log says why, and phase B runs again
   with that fixed.
+
+### Scored (2026-12-06)
+
+The push of 2e6cc3f, d696f3b and 02cdbb0 started two workflows, each green
+at its first attempt: `8` #234, in 13 seconds, and `10` #13, in 12 minutes
+19 seconds: the `machdeps` job in 2 minutes 29 seconds, then the six proof
+jobs together, from 46 seconds (`compare`) to 9 minutes 46 seconds
+(`bits`).
+
+| # | scored |
+|---|--------|
+| E1 | **MATCH.** `8` and `10` alone ran; in `10`, the seven jobs. |
+| E2 | **MATCH.** The `machdeps` job green; the model as #12's, its 62 fields; `compare.py`'s lines as there; `check.sh`'s as there but for the names of Frama-C's temporary files, and the order of the five lines that hold them; "check.sh: 5 failed"; its one annotation "Process completed with exit code 5." |
+| E3 | **MATCH.** The six green. Each log gives the model's name, `machdep_msp430_small`, its version, `int` and pointers of 2 bytes, and a WP summary; no Failed, Failure, Invalid or Stepout verdict; each notice as predicted. |
+| E4 | **MATCH.** `compare` 208 / 208, `compare-order` 3156 / 3156, `lifetime` 4 / 4. |
+| E5 | **MATCH.** `slice` 390 / 398, "the same unproved names". |
+| E6 | **MISS.** `checked`: 1748 goals, seven fewer than ILP32's 1755, not three; proved 1746 / 1748, its unproved goals the two of ILP32, as predicted. |
+| E7 | **MATCH.** `bits`: 755 goals; `typed_bits_bswap16_assert_rte_signed_overflow` not among them; the eleven other names unproved again; proved 744 / 755. Not predicted: `bits_bswap16`'s postcondition, where `value << 8` wraps before the cast, proved. |
+| E8 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Seven of eight.
+
+E6's other four goals are not read. The logs name only the goals left
+unproved; the three Frama-C 25 gave are those a promotion removes, and
+Frama-C 29 removes four more, which a list of every goal's name, at this
+model and at ILP32, would show. They are goals that do not exist at a
+16-bit `int`, not goals left unproved.
+
+**Closed.** At MSP430X's small model, `int`, `size_t` and pointers of 16
+bits, each of `core/`'s six proof jobs below Tier 1 proves every goal it
+has but those ILP32's pins leave unproved: no property of those units was
+found false at a 16-bit `int`. The 16-bit model has fewer goals, not
+more: where a `u16` promotes to `unsigned int`, its arithmetic has no
+overflow to prove (two goals of `bits.h`, seven of `checked.h`). Next for
+'18: the six other units below Tier 1 (`error.h`, `option.h`, `result.h`,
+`borrow.h`, `diag.h`, the hashmap's driver), then phase C. Phase C also
+makes the reads count a Tier 1 unit refused at a model whose `size_t` has
+fewer than 32 bits as refused by design, not as a failed read, so that
+their step stops failing there, with its "exit code 5" annotation.
