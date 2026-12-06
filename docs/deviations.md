@@ -57202,3 +57202,94 @@ unproved at ILP32 or x86_64; `diag.h` leaves seventeen, in `diag_print`.
 The author's answer (2026-12-06): `diag_print` reads the depth once,
 before its loop, with no new duty for its callers (VERIFY-195). Then
 phase C.
+
+---
+
+## VERIFY-195: Pre-registration — diag_print Reads the Depth Once: Its Loop Proved Where size_t Is unsigned int, as at MSP430X's 16-bit Model
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-195 |
+| **Date**       | 2026-12-06 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 9dcfdde (VERIFY-194's change; its close is pushed with this): `8` #236 and `10` #14 there, green. Each other workflow this push starts last ran green at its first attempt: `1` #157, `2` #194, `3` #160, `5` #153, `6` #157, `7` #51, `14` #43, `15` #21, `17` #30; `13`'s frama-c-diag last at #29 and `16`'s at #14 (4ee6257); `9`'s four probes each at its last run. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `semantics/diag.h`: `diag_print` reads `d->depth` once, into a local, before its loop, whose invariant, variant and condition use it; its contract is unchanged, and no line of the file moves. `tools/size/pins.txt`: `diag.h`'s row. `docs/code-size.md`: that row, the three targets' totals, and a sentence on this record. |
+| **Category**   | To-do item '18, phase B's finding: VERIFY-194's G7, and the author's answer (2026-12-06). |
+
+### What is missing
+
+At MSP430X's small model `diag_print` leaves seventeen goals unproved that
+x86_64 proves (VERIFY-194): its loop's invariant and variant, and a
+frame's read. Its loop calls `fprintf`, whose axiom assigns `*stream`, and
+reads `d->depth` at each turn. Frama-C's `FILE` holds two `unsigned
+int`s; where `usize`, the type of `d->depth`, is `unsigned int` too, WP
+cannot show that `fprintf` left `d->depth` alone, since nothing says the
+`Diag` and the stream do not overlap. At x86_64 the types differ, and the
+proof rests on that alone.
+
+### What is decided
+
+- **The depth read once**, as the author chose: `usize n;` beside
+  `usize i;`, and `n = d->depth;` after the checks for a null `Diag`, a
+  null stream and an empty chain; the loop runs while `i < n`, its
+  invariant `0 <= i <= n`, its variant `n - i`. The frames printed are
+  those present at entry. The contract is unchanged, and no caller gains
+  a duty.
+- **No line moves**: the declaration and the read take the function's two
+  blank lines, so every later line of `diag.h` keeps its number: Eva's
+  pins name its line 1041.
+- **The size pins**: `diag.h`'s row as measured here with the runner's
+  packages, and `docs/code-size.md` with it.
+
+### What changes
+
+- **`semantics/diag.h`**: `diag_print`, as above.
+- **`tools/size/pins.txt`** and **`docs/code-size.md`**: as above.
+
+### Measured here
+
+- **The code size**, by `tools/size/size.py run` with Ubuntu's
+  `gcc-arm-none-eabi` 15:13.2.rel1-2, `libnewlib-arm-none-eabi`
+  4.4.0.20231231-2, `gcc-riscv64-unknown-elf` 13.2.0-11ubuntu1+12 and
+  `picolibc-riscv64-unknown-elf` 1.8.6-2, the runner's. At the base, "as
+  pinned: 58 rows, 812 figures". With the change, 11 differences, all of
+  `diag.h`'s row: 4 bytes fewer at eight settings, 12 fewer at RV32IMAC's
+  `-Os` as shipped and with checks off, the same at Cortex-M0+'s `-O2`;
+  7 tokens more, 2108. Pinned with `size.py pin`; `size.py table` gives
+  the page's rows. The totals: Cortex-M0+ `-Os` 41810 bytes as shipped
+  and 28722 with checks off, `-O2` 57460 and 42128; Cortex-M4 41480,
+  29116, 55170 and 40672; RV32IMAC 49398, 33152, 68262 and 48284; the
+  tokens of the 57 headers alone, 421354.
+- **The metrics**, by Frama-C 25's (Ubuntu's `frama-c-base`, in C11
+  mode): `diag_print`'s cyclomatic complexity 8 before and after, as its
+  pin says; its statements 34 and 35.
+- **The workflows**: `which_workflows.py` for this push: `1`, `2`, `3`,
+  `5`, `6`, `7`, `8`, `9`, `10`, `13`, `14`, `15`, `16` and `17` run;
+  `4`, `11` and `12` do not. `13`'s and `16`'s units: frama-c-diag;
+  `14`'s programs: diag; `9`'s probes: pointer, aorai, smoke and hmframe.
+  Its check: 17 workflows, 0 problems. `8`'s checks on the record and the
+  change.
+
+Not here: WP and CompCert.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| H1 | **The workflows**: those fourteen run, and `4`, `11` and `12` do not; `13` and `16` on frama-c-diag alone, `14` on diag, `9` on its four probes. | another set | H: `which_workflows.py` |
+| H2 | **`5`**: green; frama-c-diag "proved 3073 / 3073; unproved 0", its gate passing; the other four as at #153. | another line, or a red job | M: the depth's read moves out of the loop's condition, one read for one, and the loop's goals keep their parts |
+| H3 | **`10`**: green; `diag` at msp430_small proves every goal, "the same names"; the eleven other proof jobs and the `machdeps` job as at #14. | a goal of `diag_print` unproved, or another line | M: no goal reads `d->depth` after `fprintf` now; the total, 3073 to 3077, not predicted |
+| H4 | **`13`**: green; its first job "1 unit(s): ["frama-c-diag"]"; frama-c-diag alone with each prover as at #29, Alt-Ergo 3069 / 3073, Z3 3038 / 3073, CVC5 3070 / 3073; the agreement with no difference from its pins. | another count, or a difference | M for the agreement, which names none of `diag_print`'s goals; L for Z3's count, whose timeouts vary |
+| H5 | **`16`**: green; "1 unit(s): ["frama-c-diag"]"; "frama-c-diag: smoke tests 120, passed 120, failed 0; as pinned". | another count | M: a statement where the flow is straight places no smoke test |
+| H6 | **`2`**: green. `embedded`: "as pinned: 58 rows, 812 figures", the totals and tokens measured here; `metrics`: "as pinned, 859 functions", "statements 9051 in all", its other lines as at #194. Every other job's notices as at #194. | another figure or notice | H for the size: measured here, the base giving CI's; M for the statements, Frama-C 25's count |
+| H7 | **`3`**: green; every notice as at #160: MC/DC 2090 / 2236, MISRA's 63 findings in 33 pairs, the three analyzers' pins, clang-tidy's 0, CompCert's legs as pinned. | another notice, or a red job | M: `diag_print`'s decisions are the same; CompCert's prelude check reads functions whose frames this can move |
+| H8 | **`1`, `6`, `7`, `9`, `14`, `15` and `17`**: green; their notices as at their last runs (`9`'s four probes each as at its own). | a failure, or another notice | M: the code prints the same, and Eva's pins name no line it moves |
+| H9 | **`8`**: green, no notice. | a failure, or a notice | H: its checks pass here |
+
+**Not predicted**: `diag`'s total at msp430_small; the times.
+
+### What follows
+
+- **If H2 and H3 hold**, `diag_print` is proved at both models, and the
+  units below Tier 1 leave at MSP430X's small model no goal of their own
+  that x86_64 or ILP32 proves. Then phase C.
