@@ -57076,6 +57076,7 @@ row names them. None is run.
 | **ID**         | VERIFY-194 |
 | **Date**       | 2026-12-06 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-06 — Scored: G1 to G6, G8 and G9 MATCH, G7 MISS. CLOSED: eight of nine ("Scored", below). `10` #14 and `8` #236 ran, each green at its first attempt. At MSP430X's 16-bit model, `error`, `option`, `result`, `borrow` and the hashmap's driver prove every goal but those their x86_64 jobs leave; `diag` leaves seventeen more, all in `diag_print`, where WP cannot keep `*stream` apart from `d->depth` once both are `unsigned int`. The author's answer: `diag_print` reads the depth once (VERIFY-195). The Status above is the record as committed. |
 | **Baseline**   | f16c288 (VERIFY-193's change; its close is pushed with this): `8` #235 there, green. `10` last ran at 02cdbb0: #13, green at its first attempt, `core/`'s six proof jobs as VERIFY-192's close says. The six units' x86_64 jobs last ran in `5` #153, at c64ffe3, and `6` #157, at 9239430, each green at its first attempt; nothing they read has changed since. |
 | **Scope**      | `.github/workflows/machdeps.yml`: `wp-msp430`'s matrix, six entries; its WP step's includes, a key `incs` for the units whose x86_64 command has other ones; its summary and notice, beside the names a unit's x86_64 job pins where it has no ILP32 pins; its name; the workflow's paths; the header comment. `.github/workflows/README.md`, workflow 10's row; `docs/architectures.md`, the plan's last sentence. No file of `core/`, `semantics/`, `data/` or `tools/machdeps/` changes, so neither `5`, `6` nor `11` runs. |
 | **Category**   | To-do item '18, phase B, its second part: the author's answer to VERIFY-191. |
@@ -57157,3 +57158,47 @@ Not here: WP.
 - **Then phase C**: the model committed, its target in `generate.sh`; the
   pins of the 16-bit class; the proofs' place and schedule; and the reads
   counting Tier 1's refusals at a 16-bit `size_t` as by design.
+
+### Scored (2026-12-06)
+
+The push of be0d059, a5403c4 and 9dcfdde started two workflows, each green
+at its first attempt: `8` #236, in 13 seconds, and `10` #14, in 36 minutes
+34 seconds: the `machdeps` job in 2 minutes 21 seconds, then the twelve
+proof jobs together, from 34 seconds (`lifetime`) to 34 minutes 8 seconds
+(the hashmap's); `diag`'s took 32 minutes 22 seconds, where its x86_64
+job takes about 5.
+
+| # | scored |
+|---|--------|
+| G1 | **MATCH.** `8` and `10` alone ran; in `10`, the thirteen jobs. |
+| G2 | **MATCH.** The `machdeps` job green; the model as #13's, field for field; `compare.py`'s lines and `check.sh`'s as there, temporary files' names aside; "check.sh: 5 failed"; its one annotation. |
+| G3 | **MATCH.** `core/`'s six as at #13: the same proved lines and unproved names, `bits_clear`'s postcondition given Unknown where #13 gave Timeout; each notice "the same names" but `bits`', "other names". |
+| G4 | **MATCH.** The six new jobs green, each with a WP summary; failed/invalid/stepout 0. |
+| G5 | **MATCH.** `error` 67 / 67; `option` 222 / 228 and `result` 207 / 213, each "the same names", the six calls through function pointers. |
+| G6 | **MATCH.** `borrow` 2444 / 2458, its fourteen names; seven goals fewer than x86_64's 2465, as `checked.h`'s at 16 bits. |
+| G7 | **MISS.** `diag` 3060 / 3077: seventeen goals unproved, all of `diag_print`: its loop invariant `print_i_bounds` preserved, eight parts; its loop variant's decrease, eight parts; and `assert_rte_mem_access_3`, the read of a frame after `fprintf`. And four goals more than x86_64's 3073. |
+| G8 | **MATCH.** The hashmap's driver 4727 / 4768, 41 names: its x86_64 job's 42 but `typed_bits_bswap16_assert_rte_signed_overflow`. |
+| G9 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Eight of nine.
+
+G7's seventeen are not 16-bit arithmetic. `diag_print`'s loop calls
+`fprintf`, whose axiom in `diag.h` assigns `*stream`, and reads
+`d->depth` at each turn and a frame through `d`. Frama-C's `FILE` is a
+struct of two `unsigned int`s, and at this model `usize`, the type of
+`d->depth`, is `unsigned int` too. WP's typed memory keeps objects of two
+types apart, but two of the same type only where it is told they do not
+overlap, and `diag_print`'s contract does not say that of the `Diag` and
+the stream: after `fprintf`, WP cannot show `d->depth` unchanged, and the
+loop's bound, its variant and a frame's index go with it. At x86_64
+`size_t` is `unsigned long`, a type `FILE` does not have, so the types
+alone keep them apart. By the same reading the seventeen would fail at
+any model where `size_t` is `unsigned int`, every ILP32 one among them,
+where `diag.h` is not proved. Not read: G7's four goals more.
+
+**Closed.** Phase B's runs are done: the twelve units below Tier 1 at
+MSP430X's small model. Eleven prove every goal but those their pins leave
+unproved at ILP32 or x86_64; `diag.h` leaves seventeen, in `diag_print`.
+The author's answer (2026-12-06): `diag_print` reads the depth once,
+before its loop, with no new duty for its callers (VERIFY-195). Then
+phase C.
