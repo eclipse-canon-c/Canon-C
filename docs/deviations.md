@@ -56670,3 +56670,141 @@ test's calls reach it, and finds nothing more in the library as it is. A
 change that let a contract's handler return again would show there: the
 control in "Measured here" found `hashmap_impl.h`'s four with the option,
 and without it, of the library's, `intern.h`'s alone.
+
+---
+
+## VERIFY-191: Pre-registration — A 16-bit Machine Model: MSP430X's Small Memory Model, Generated from TI's GCC and Read in `10 · Machine models`
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-191 |
+| **Date**       | 2026-12-06 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 9f11985 (VERIFY-190's close): `8` #232 there, green. `10` last ran at ba0ebd2: #11, 2026-11-16, green at its first attempt, with no annotation. Since then core/ has changed, its last change c64ffe3 (VERIFY-182), where `11` #24 proved the ten units at its nine models, green at its first attempt; nothing else `10` reads has changed but what this push changes. TI's MSP430-GCC 9.3.1.11 last ran at 4c9c594, in `2` #194's `msp430` job, green. |
+| **Scope**      | `.github/workflows/machdeps.yml`: the job's environment (TI's package and its SHA-256), three steps (the package's cache, its fetch, the model's generation), Frama-C's `gcc_x86_16` added to the models of its own the job prints, and the header comment; `.github/workflows/README.md`, workflow 10's row. No file of `tools/machdeps/` changes, so `11` does not run, and the model is not committed. |
+| **Category**   | To-do item '18, phase A: proofs by data model, a 16-bit model first (`docs/architectures.md`, "Proved at", the plan the author chose on 2026-11-23). |
+
+### What is missing
+
+`docs/architectures.md` plans proofs by data model: "A 16-bit model,
+`int` and `size_t` of 16 bits as MSP430's, where `size_t` arithmetic
+differs most from x86-64's: the ten `core/` units first, then every unit;
+and every unit at one ILP32 model." The proofs run at x86_64 and at nine
+models besides (VERIFY-060), each of 32 or 64 bits. No model of 16 bits is
+among them.
+
+Frama-C ships two, `x86_16` and `gcc_x86_16`. As Frama-C 25 gives them
+here (below), their `int` and `size_t` have 16 bits, but their pointers 32,
+and their `ptrdiff_t` is a `long`: 16-bit x86's far pointers, not MSP430's
+data model, where `int`, `size_t`, `ptrdiff_t` and pointers all have 16
+bits. The CI runs the tests at a 16-bit `int` with TI's MSP430-GCC, in
+`2`'s `msp430` job (VERIFY-096). A model generated from that compiler, as
+the seven of `tools/machdeps/` are from theirs, is the model of the target
+the tests run at.
+
+### What is decided
+
+- **Phase A generates the model and reads it; nothing is committed.** In
+  `10`, after the seven: TI's package, fetched as the `msp430` job fetches
+  it (the same URL, SHA-256 and cache key), and `make-machdep` with the
+  compiler and the flags of that job's small model, `-mcpu=msp430x
+  -msmall`, in a wrapper named `gcc`, as `generate.sh` makes the seven. The
+  model is printed in the log, and the drift check and the reads take it as
+  they take a generated model with no committed copy: `compare.py` reports
+  it as new; `check.sh` reads `check.c` at it and parses the ten units.
+- **Report-only.** The fetch and the generation continue on error, as the
+  reads do. The drift check stays enforced for the seven; the MSP430
+  model's absence or failure does not fail the job.
+- **Not in `tools/machdeps/` yet.** `generate.sh`, `packages.txt` and the
+  README there stay as they are: a change under `tools/machdeps/` starts
+  `11`'s 99 jobs. Phase C moves the model there, once it has been read.
+- **Frama-C's own 16-bit model printed beside it:** `gcc_x86_16` is added
+  to the four models of Frama-C's the job prints, so that the log carries
+  Frama-C 29's beside MSP430's.
+
+### What changes
+
+- **`machdeps.yml`**: the job's environment, `TI_URL` and `TI_SHA256`,
+  those of `platforms.yml`'s `msp430` job, the two to change together; the
+  steps "Cache TI's MSP430 toolchain's package", "Fetch TI's MSP430
+  toolchain, its checksum checked" and "Generate MSP430's small model",
+  between the generation of the seven and the drift check; `gcc_x86_16` in
+  the step that prints Frama-C's models; the header comment.
+- **The workflow map**: workflow 10's row.
+
+### Measured here
+
+- **The units below Tier 1.** `sizes.h` refuses a `size_t` below 32 bits
+  (Tier 1's `#error`, its line 112). Of the ten units `check.sh` parses,
+  five include it, by `gcc -M` here: `ptr.h`, `memory.h`, `arena.h`,
+  `pool.h` and `region.h`. `checked.h`, `bits.h`, `compare.h`, `slice.h`
+  and `lifetime.h` do not. At MSP430's small model, `2` #194 built and
+  passed the tests of these five, at each of the four build types but
+  `checked_test` at Debug (pinned: its code does not fit the model's one
+  region), and built none of the other five.
+- **Frama-C 25 at its own 16-bit models** (Ubuntu's `frama-c-base`
+  20220511, here). `check.c` at `x86_16` and `gcc_x86_16`: `short` and
+  `int` 2 bytes, `long` 4, `long long` 8, `size_t` 2 (`unsigned int`); and
+  pointers 4, `ptrdiff_t` and `intptr_t` `long`, `long double` 16,
+  `int32_t` `long`. The ten units at `gcc_x86_16`, with `check.sh`'s flags:
+  `checked.h`, `bits.h`, `compare.h`, `slice.h` and `lifetime.h` parse,
+  with no warning; `ptr.h`, `memory.h`, `arena.h`, `pool.h` and `region.h`
+  stop at `sizes.h`'s `#error`. Those five parse at no model of Frama-C
+  25: at `gcc_x86_32` each stops at `ptr.h`'s static assertion, a C11
+  keyword Frama-C 25 reads only with `-c11`, and which Frama-C 29 reads. So
+  of their result, only the `#error` at 16 bits says something.
+- **Clang 18's MSP430 target** (Ubuntu's `clang-18` 1:18.1.3, here),
+  which follows the same ABI: every alignment above a byte 2,
+  `__BIGGEST_ALIGNMENT__` 2; `int`, `size_t`, `ptrdiff_t` and pointers 2
+  bytes, `long double` 8; little-endian. Its `char` is signed where TI's
+  GCC's is unsigned, and its `wchar_t` an `int`: it is not the compiler,
+  and a model made from it would not be this one.
+- **TI's GCC at the small model, from `2` #194's log**: `__SIZEOF_INT__`
+  2, `__SIZEOF_LONG__` 4, `__SIZEOF_POINTER__` 2, `__SIZEOF_SIZE_T__` 2,
+  `__SIZE_MAX__` 0xffffU, `__SIZEOF_DOUBLE__` 8, `__SIZEOF_LONG_DOUBLE__`
+  8, `char` unsigned; newlib 2.4.0.
+- **The workflows**: `which_workflows.py` for this push: `8` and `10` run,
+  and no other. Its check: 17 workflows, 0 problems. `8`'s checks on the
+  record and the change.
+
+Not here: Frama-C 29's `make-machdep`, and TI's compiler, which run in CI
+only.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| D1 | **The workflows**: `8` and `10` run, and no other. | another set | H: `which_workflows.py` |
+| D2 | **TI's compiler in `10`**: the fetch step's checksum "OK", and the wrapper's first line "msp430-elf-gcc (Mitto Systems Limited - msp430-gcc 9.3.1.11) 9.3.1". | a failed fetch, or another version | H: the package of `2` #194 |
+| D3 | **`make-machdep` at MSP430's small model**: it writes the model, with `--check`. In it: `sizeof_short`, `sizeof_int` and `sizeof_ptr` 2, `sizeof_long` 4, `sizeof_longlong` 8, `sizeof_double` and `sizeof_longdouble` 8; `size_t` "unsigned int", `ptrdiff_t` and `intptr_t` "int", `uintptr_t` "unsigned int"; `char_is_unsigned` and `little_endian` true; `compiler` "gcc", and `version` the line of D2. | no model, or another of these values | M that it writes it: the procedure that made the seven, three with a bare-metal C library; H for the values: TI's GCC at `2` #194 |
+| D4 | **The model's alignments**: `alignof_short`, `_int`, `_long`, `_longlong`, `_ptr`, `_float`, `_double`, `_longdouble`, `_fun` and `_aligned` 2; `alignof_str` 1. | another value | M: Clang's MSP430 target here, the same ABI |
+| D5 | **The drift check**: green; "SAME" for each of the seven, then "NEW: machdep_msp430_small.yaml was generated, and is not committed", and "compare.py: 7 committed, 0 differ or missing". | a model that differs or is missing, or no NEW line | H: the seven's compilers as at #11, the model as at D3 |
+| D6 | **`check.c` at `msp430_small`**: sizes `short` 2, `int` 2, `long` 4, `long long` 8, pointer 2, `size_t` 2, `uintptr_t` 2, `long double` 8, both enums 2, `CHAR_MIN` 0; alignments of `long long`, `double` and a pointer 2; macros `__FRAMAC__`, the host's `__x86_64__`, `__CHAR_UNSIGNED__`, `__SIZEOF_LONG__` 4, `__SIZEOF_POINTER__` 2, `__GNUC__` 9, little-endian, `__STDC_VERSION__` 201710L; typedefs `ptrdiff_t` `int`, `size_t` `unsigned int`, `int32_t` `long`, `uint32_t` `unsigned long`, `intptr_t` `int`, `uintptr_t` `unsigned int`. | another value, or `check.c` not read | M: the model's values (D3, D4) as Frama-C reads the other models'; `int32_t` a `long`, no `int` having 32 bits, as at Frama-C 25's `gcc_x86_16` |
+| D7 | **The ten units at `msp430_small`**: "FAIL: msp430_small: not parsed: ptr.h memory.h arena.h pool.h region.h", `sizes.h`'s Tier 1 `#error` among each one's errors; `checked.h`, `bits.h`, `compare.h`, `slice.h` and `lifetime.h` parse. | another set, or another error | H for the five refused: `sizes.h`'s `#error` at a 16-bit `SIZE_MAX`, at TI's GCC and Frama-C 25's `gcc_x86_16`; M for the five parsed: Frama-C 25 parses them at `gcc_x86_16`, and TI's GCC compiles their tests |
+| D8 | **The reads at the other models**: `check.c`'s lines as at #11; "all 10 units parsed" at each of the twelve; "all 10 units print the same code outside and in GCC mode" at `x86_64`, `ppc_32` and `cortex_m4`. The step: "check.sh: 5 failed", report-only. The job green, with one annotation, the step's failure: "Process completed with exit code 5." | another line, another count, a red job, or another annotation | H for the parses: `11` #24 at the latest core/; M for the mode control, core/ changed since #11 |
+| D9 | **Frama-C 29's `gcc_x86_16`**, printed: `sizeof_int` 2, `sizeof_ptr` 4, `size_t` "unsigned int", `ptrdiff_t` "long". | another | M: Frama-C 25's here |
+| D10 | **`8`**: green, no notice. | a failure, or a notice | H: its checks pass here |
+
+**Not predicted**: the model's other fields (`wchar_t`, `wint_t`,
+`ssize_t`, `time_t`, the C library's constants); the warnings `check.sh`
+shows at each model; whether the package comes from the cache; the
+times.
+
+### What follows
+
+- **If D3 and D7 hold**, the model is read, and '18 goes on with the
+  author's answer to the question below; then phase B, the proofs at the
+  model, report-only, of the units that parse there; and phase C, the model
+  committed in `tools/machdeps/`, its target in `generate.sh`, and the
+  proofs' schedule, weekly or when the layer they prove changes, as the
+  plan says.
+- **A question for the author, at the close.** The plan proves "the ten
+  `core/` units first" at a model where `int` and `size_t` have 16 bits.
+  Five of the ten refuse that `size_t` by design, Tier 1's `#error`: at
+  this model, the proofs can cover `checked.h`, `bits.h`, `compare.h`,
+  `slice.h` and `lifetime.h`, and then the other units below Tier 1, those
+  whose tests pass at MSP430's small model. The units of Tier 1 have as
+  their smallest data model ILP32, the plan's second part.
+- **If no model is written**, the log says why, and phase A runs again with
+  that fixed. **If D7 finds another set**, each unit is read before phase
+  B.
