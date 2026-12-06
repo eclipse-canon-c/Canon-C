@@ -107,19 +107,22 @@ settings the bytes are the same. VERIFY-177 added `core/primitives/memops.h`'s
 row, which a hosted build reads as `<string.h>`: no function, and the 4
 tokens every unit has of its own; `CANON_FREESTANDING`, which no setting
 here defines, moved no other figure. Nor did VERIFY-178, which under that
-macro leaves out the heap and takes `strlen` from the environment. In bytes, at `-Os` as shipped unless the column says otherwise.
+macro leaves out the heap and takes `strlen` from the environment.
+VERIFY-195, whose `diag_print` reads the depth once before its loop,
+moved `diag.h`'s row: 4 bytes fewer at eight settings, 12 fewer at
+RV32IMAC's `-Os`, the same at Cortex-M0+'s `-O2`, and 7 tokens more. In bytes, at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 41,814 | 28,726 | 57,460 | 42,128 |
-| cortex-m4 | 41,484 | 29,120 | 55,174 | 40,676 |
-| rv32imac | 49,410 | 33,164 | 68,266 | 48,288 |
+| cortex-m0plus | 41,810 | 28,722 | 57,460 | 42,128 |
+| cortex-m4 | 41,480 | 29,116 | 55,170 | 40,672 |
+| rv32imac | 49,398 | 33,152 | 68,262 | 48,284 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 12,364 of 41,484 bytes, and about a quarter at `-O2`, 14,498 of
-55,174 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202).
+Cortex-M4, 12,364 of 41,480 bytes, and about a quarter at `-O2`, 14,498 of
+55,170 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202).
 `require()` stays on in release builds by design
 (`core/primitives/contract.h`); a program whose contracts are proved can
 turn it off with `CANON_NO_REQUIRE`.
@@ -171,7 +174,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `data/vec/vec_fmt.h` | 2 | 122 | 108 | 184 | 108 | 136 | 16,959 |
 | `data/vec/vec_range.h` | 1 | 160 | 166 | 168 | 166 | 298 | 15,557 |
 | `semantics/borrow.h` | 24 | 520 | 588 | 620 | 462 | 722 | 5,143 |
-| `semantics/diag.h` | 13 | 734 | 708 | 884 | 686 | 774 | 2,101 |
+| `semantics/diag.h` | 13 | 730 | 704 | 872 | 682 | 770 | 2,108 |
 | `semantics/error.h` | 4 | 302 | 326 | 390 | 326 | 310 | 373 |
 | `semantics/option/option.h` | 16 | 530 | 600 | 590 | 442 | 638 | 1,152 |
 | `semantics/result/result.h` | 17 | 698 | 760 | 560 | 566 | 804 | 1,527 |

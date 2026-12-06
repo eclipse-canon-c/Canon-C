@@ -790,17 +790,17 @@ typedef unsigned long diag_usize_fmt_;
 static inline void diag_print(const Diag *d, FILE *stream)
 {
     usize i;
-
+    usize n;   /* d->depth, read once: fprintf writes *stream (VERIFY-195) */
     if ((d == NULL) || (stream == NULL) || (d->depth == 0u)) {
         return;
     }
-
+    n = d->depth;
     /*@
-      loop invariant print_i_bounds: 0 <= i <= d->depth;
+      loop invariant print_i_bounds: 0 <= i <= n;
       loop assigns i, *stream;
-      loop variant d->depth - i;
+      loop variant n - i;
     */
-    for (i = 0u; i < d->depth; i++) {
+    for (i = 0u; i < n; i++) {
         const DiagFrame *f = &d->frames[i];
         (void)fprintf(stream,
                 DIAG_FRAME_FMT_ "\n",
