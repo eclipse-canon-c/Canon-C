@@ -56835,3 +56835,110 @@ Nine of ten.
 Not predicted, in the model: `wchar_t` "long", 4 bytes (`__SIZEOF_WCHAR_T__` 4), `wint_t` "unsigned int", `ssize_t` "int", `time_t` "long", `int_fast32_t` "long"; `bufsiz` 256, `rand_max` 32767; `errno` newlib's values, as at the Cortex-M4 model; `host_name_max`, `path_max`, `posix_version`, `tty_name_max` and `wordsize` empty, as there; 275 macros. Among them, TI's GCC 9 defines `__has_include(STR)` as `__has_include__(STR)`, and `__has_include_next` alike, macros that GCC 10 replaced by operators. Frama-C's preprocessing, the host's GCC 13, warns when the model's definitions replace its own: over the ten units at this model, "undefining "__has_include"" 15 times, and "undefining "__has_include_next"" as often, each time with GCC's note on `-Wno-unknown-warning-option` that comes with any diagnostic; at no other model did `check.sh` count a warning. No unit of the library uses `__has_include`; whether the committed model keeps them is phase C's.
 
 **Closed.** Phase A of '18 is done. MSP430X's small model, generated from the compiler the `msp430` job runs, gives that compiler's sizes, alignments and types, as `2` measures them, and Frama-C reads `check.c` at it as predicted. Frama-C's own 16-bit models are not this data model: their pointers have 32 bits. Five of the ten `core/` units refuse its 16-bit `size_t` by design. The author's answer (2026-12-06): the 16-bit proofs cover the units below Tier 1, `core/`'s five first (`checked.h`, `bits.h`, `compare.h` with its order proof, `slice.h`, `lifetime.h`), then the six other units whose includes stay below Tier 1 (`error.h`, `option.h`, `result.h`, `borrow.h`, `diag.h`, the hashmap's driver); Tier 1's units keep ILP32 as their smallest model. VERIFY-192, phase B, proves `core/`'s five at the model, report-only.
+
+---
+
+## VERIFY-192: Pre-registration — core/'s Units Below Tier 1 Proved at MSP430X's 16-bit Model, Report-Only ('18, Phase B)
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-192 |
+| **Date**       | 2026-12-06 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 779f975 (VERIFY-191's change; its close is pushed with this): `10` #12 and `8` #233 there, green. `11` last ran at c64ffe3: #24, green at its first attempt, where the six units of this record were proved at its nine models as their pins say. Nothing these jobs read has changed since but what this push changes. |
+| **Scope**      | `.github/workflows/machdeps.yml`: a job, `wp-msp430`, six jobs after the `machdeps` job; the workflow's paths, `core/**` and the order driver added; the header comment. `.github/workflows/README.md`, workflow 10's row; `docs/architectures.md`, the plan of proofs by data model, as the author answered. No file of `core/` or `tools/machdeps/` changes, so `11` does not run. |
+| **Category**   | To-do item '18, phase B: the author's answer to VERIFY-191 (2026-12-06), the units below Tier 1 at the 16-bit model, `core/`'s five first. |
+
+### What is missing
+
+VERIFY-191 generated MSP430X's small model, `int`, `size_t` and pointers
+of 16 bits, from TI's GCC, and read it: five of the ten `core/` units
+parse there, and the other five refuse its `size_t` by design, Tier 1's
+`#error`. Nothing is proved at it yet. The author's answer: the 16-bit
+proofs cover the units below Tier 1, `core/`'s five first (`checked.h`,
+`bits.h`, `compare.h` with its order proof, `slice.h`, `lifetime.h`),
+then the six other units whose includes stay below Tier 1.
+
+### What is decided
+
+- **`core/`'s five, at the model, in six jobs**: `checked.h`, `bits.h`,
+  `compare.h`, its order proof (`compare_order_verify.h`), `slice.h` and
+  `lifetime.h`, each with its command of `11 · Proofs: machine models`,
+  its matrix entry copied from there, and `-machdep` the model the
+  `machdeps` job generated, downloaded from that job's artifact. The job,
+  `wp-msp430`, runs after the `machdeps` job, in `10`.
+- **Report-only.** Each job prints its proved line, its unproved goals by
+  name, and those beside the unit's ILP32 pins, and writes a notice; none
+  is gated. Pins come with phase C, with the model committed, and with the
+  proofs' place and schedule.
+- **`10` also runs when `core/` or the order driver changes**, the paths
+  `11` has for them: its jobs now prove those units, and the plan says
+  such proofs run "when the layer they prove changes". `which_workflows.py
+  check` asks for it.
+- **Not in `11` yet**: a change to `proofs-machdeps.yml` or under
+  `tools/machdeps/` starts its 99 jobs.
+- **The plan in `docs/architectures.md`** says what the author answered.
+
+### What changes
+
+- **`machdeps.yml`**: the job `wp-msp430`; the paths `core/**` and
+  `vmacros/vdrivers/compare_order_verify.h`; the header comment.
+- **The workflow map**: workflow 10's row.
+- **`docs/architectures.md`**: the plan of proofs by data model.
+
+### Measured here
+
+- **The units below Tier 1**, by `agreement.py`'s reader of a unit's
+  includes, with and without Frama-C's macros: of the 27 proof jobs'
+  units, 12 do not include `sizes.h`: `checked`, `bits`, `compare`,
+  `compare-order`, `slice`, `lifetime`; `error`, `option`, `result`,
+  `borrow`, `diag`, `hashmap`. The other 15 do.
+- **What a 16-bit `int` changes in the goals**, by Frama-C 25's RTE plugin
+  (Ubuntu's `frama-c-base`, here), at `gcc_x86_32` and at `gcc_x86_16`,
+  whose `int` has 16 bits, as MSP430's. A `u16` promotes to `int` where
+  `int` has 32 bits, and to `unsigned int` where it has 16, whose
+  arithmetic has no overflow to assert. So at 16 bits three of
+  `checked.h`'s assertions are not generated, `checked_sub_u16`'s two
+  bounds of `a - b` and `checked_div_u16`'s bound of `a / b`; and two of
+  `bits.h`'s, both of `bits_bswap16`'s `value << 8`: its left operand's
+  sign, and its bound, the goal ILP32's pins leave unproved. The other
+  assertions are the same but for their bounds; `compare.h`'s 24 at both.
+  Frama-C 25 is not Frama-C 29: at `gcc_x86_64` it gives `checked.h` two
+  assertions fewer than at 32 bits, where Frama-C 29's totals at ILP32 and
+  LP64 are the same. So of its counts, only what a promotion changes is
+  taken here.
+- **The workflows**: `which_workflows.py` for this push: `8` and `10` run,
+  and no other. Its check: 17 workflows, 0 problems; without the two
+  paths, 11, each a file the new job reads. `8`'s checks on the record and
+  the change.
+
+Not here: WP, which Ubuntu's `frama-c-base` does not ship, and Frama-C 29.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| E1 | **The workflows**: `8` and `10` run, and no other; in `10`, seven jobs, `machdeps` and `wp-msp430`'s six. | another set | H: `which_workflows.py` |
+| E2 | **The `machdeps` job as at #12**: green; the model as #12's, field for field; `compare.py`'s and `check.sh`'s lines as there, "check.sh: 5 failed"; its one annotation "Process completed with exit code 5." | another line, or a red job | H: nothing it reads has changed |
+| E3 | **Each `wp-msp430` job**: green; in its log, the model's name and a WP summary, "[wp] Proved goals: …", and no Failed, Failure, Invalid or Stepout verdict; its notice, titled "frama-c-UNIT @ msp430_small", "proved … (ILP32 pin …); unproved …; failed/invalid/stepout 0; report-only". | a red job, no summary, or such a verdict | M: the commands of `11`, at a model Frama-C read in VERIFY-191 |
+| E4 | **`compare`, `compare-order` and `lifetime`**: proved 208 / 208, 3156 / 3156 and 4 / 4, as at ILP32. | another line | M: no arithmetic of theirs on a type narrower than `int`; `compare.h`'s assertions the same at both widths, by Frama-C 25 here |
+| E5 | **`slice`**: proved 390 / 398, its unproved goals the eight of ILP32, `memcmp`'s danglingness. | another line, or other names | M: its arithmetic is on `usize`, an `unsigned int` at both |
+| E6 | **`checked`**: 1752 goals, three fewer than ILP32's 1755; its unproved goals the two of ILP32; so proved 1750 / 1752. | another total, or other names | L: the three assertions not generated (above), if Frama-C 29 generates them as Frama-C 25 does |
+| E7 | **`bits`**: 755 goals, two fewer than ILP32's 757; `typed_bits_bswap16_assert_rte_signed_overflow` not among them, and the other eleven names of ILP32's pins unproved again. | another total, or one of the eleven proved | L: as E6 |
+| E8 | **`8`**: green, no notice. | a failure, or a notice | H: its checks pass here |
+
+**Not predicted**: whether `bits_bswap16`'s postcondition is proved at a
+16-bit `int`, where `value << 8` wraps before the cast; any unproved goal
+beyond those above; the times.
+
+### What follows
+
+- **Each goal unproved here and proved at ILP32 is read**: a property
+  false at a 16-bit `int`, which is a finding for the library, or a
+  prover's limit, which is pinned with its reason.
+- **Then phase C**: the model committed in `tools/machdeps/`, with its
+  target in `generate.sh`; the pins of a 16-bit class; the proofs' place
+  and schedule, weekly or when the layer they prove changes, and one run
+  of `11` if they go there. And the six other units below Tier 1.
+- **If a job gives no summary**, its log says why, and phase B runs again
+  with that fixed.
