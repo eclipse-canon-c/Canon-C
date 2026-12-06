@@ -57330,3 +57330,80 @@ Tier 1 at that model leave none of their own. VERIFY-196 brings diag's pin
 to 3077 / 3077 and, as the author answered (2026-12-06), ends an
 armhf-native leg green, with a notice naming its processor, where the
 runner cannot start 32-bit Arm code.
+
+---
+
+## VERIFY-196: Pre-registration — frama-c-diag Pinned at 3077 / 3077, and an armhf-native Leg on a Processor Without a 32-bit State Ends Green With a Notice
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-196 |
+| **Date**       | 2026-12-06 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | fa3f5c9 (VERIFY-195's change; its close is pushed with this): `5` #154 red, its frama-c-diag at 3077 / 3077 against a pin of 3073 / 3073; `2` #195 red, one armhf-native leg on a processor that does not start 32-bit Arm code; `6` #158, `7` #52, `13` #34 and `8` #237 green. Nothing these read has changed since but what this push changes. |
+| **Scope**      | `.github/workflows/proofs-semantics.yml`: frama-c-diag's pin and its comments. `.github/workflows/platforms.yml`: armhf-native's check step and its comment, and its test step's condition. `docs/verification.md` and `docs/traceability.md`: diag's figures, the table's total, a dated note. |
+| **Category**   | VERIFY-195's H2 and H6; the author's answer on armhf-native (2026-12-06). |
+
+### What is missing
+
+VERIFY-195 changed `diag_print`, and frama-c-diag proves 3077 goals of
+3077 at x86_64, four more than its pin of 3073 / 3073, each proved by Qed:
+its gate failed on the count. And one of armhf-native's four legs ran on a
+GitHub Arm runner whose processor did not start the 32-bit loader, so the
+check failed the leg, as it was written to.
+
+### What is decided
+
+- **frama-c-diag pinned at 3077 / 3077**, as `5` #154 measured; unproved
+  0, as before. The two pages that give diag's figures follow, and the
+  traceability table's total: 73995 obligations, 73317 proved.
+- **armhf-native, as the author answered**: the check reads the processor
+  first; where it does not start the loader, the leg ends there, green,
+  with a notice "not run: the processor, CPU …, does not start 32-bit Arm
+  code (…); armhf's legs run these tests under QEMU", and its test step is
+  skipped. A QEMU handler in `binfmt_misc` still fails the leg.
+
+### What changes
+
+- **`proofs-semantics.yml`**: `EXPECTED_PROVED="3077 / 3077"`, the comments
+  with its history.
+- **`platforms.yml`**: armhf-native's check step, an `id`, the processor
+  read before the loader, the notice and an output `run`; the test step
+  runs where `run` is true; the job's comment.
+- **`docs/verification.md`**, **`docs/traceability.md`**: as above.
+
+### Measured here
+
+- **The check step**, taken from the workflow as YAML reads it and run
+  here with the leg's values, on this x86-64 machine, which does not start
+  32-bit Arm code: "::notice::armhf-native Release debug: not run: the
+  processor, CPU implementer , part , does not start 32-bit Arm code (Exec
+  format error); armhf's legs run these tests under QEMU", `run=false`,
+  exit 0. With a loader that starts (`/bin/true` in its place): `run=true`
+  and the leg's notice, exit 0. This machine has no `CPU implementer`
+  line, hence the blanks.
+- **The workflows**: `which_workflows.py` for this push: `2`, `5`, `6`, `7`,
+  `8` and `13` run, and no other; `13` on no unit. Its check: 17
+  workflows, 0 problems. `8`'s checks on the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| I1 | **The workflows**: `2`, `5`, `6`, `7`, `8` and `13` run, and no other; `13`'s first job finds no unit, and none of its units runs. | another set | H: `which_workflows.py` |
+| I2 | **`5`**: green; frama-c-diag "proved 3077 / 3077; unproved 0", its gate passing; the other four as at #154. | another line, or a red job | H: measured at #154 |
+| I3 | **`2`**: green. Each armhf-native leg green, with one of two notices: "on the processor, CPU implementer 0x41, part 0xd49, not under QEMU; ELF 32-bit LSB pie executable, ARM", its tests passing, or "not run: …", its tests skipped. Every other job's notices as at #195. | a red job, or another notice | H: either branch ends the leg green, as measured here; the other jobs read nothing changed |
+| I4 | **`6` and `7`**: green, their notices as at #158 and #52. | a failure, or another notice | H: nothing they prove has changed |
+| I5 | **`8`**: green, no notice. | a failure, or a notice | H: its checks pass here |
+
+**Not predicted**: how many armhf-native legs land on a processor without
+a 32-bit state; the times.
+
+### What follows
+
+- **If I2 and I3 hold**, '18's phase B is done, and phase C is next: the
+  model committed, the 16-bit class's pins, the proofs' place and
+  schedule, and the reads counting Tier 1's refusals as by design.
+- **A leg that reports "not run"** names its processor, which the failed
+  leg of #195 could not: the next such runner tells which processor
+  GitHub gives without a 32-bit state.
