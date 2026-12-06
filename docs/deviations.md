@@ -56561,6 +56561,7 @@ an `-march=armv8-a` build and CompCert on Cortex-R52.
 | **ID**         | VERIFY-190 |
 | **Date**       | 2026-12-05 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-06 — Scored: C1 to C4 MATCH. CLOSED: four of four ("Scored", below). `3` #160 and `8` #231 ran, each green at its first attempt. `clang --analyze` ran with `-analyzer-opt-analyze-headers`, Clang 18.1.3, and found what it found without it: one finding, as pinned. '49 is done. The Status above is the record as committed. |
 | **Baseline**   | 0544f0d (VERIFY-189's close): `8` #230 there, green. `3` last ran at 9239430, VERIFY-187's push: #159, green at its first attempt, 28 jobs, `clang --analyze` among them with Clang 1:18.1.3-1ubuntu1. Nothing `3` reads has changed since but what this push changes. |
 | **Scope**      | `.github/workflows/analysis.yml`: the `clang-analyzer` job's analysis step, one option, and the job's comment; `docs/verification.md`, the job's row; `tools/analyzers/README.md`, its first paragraph. No file of the library or its tests changes, nor `tools/analyzers/pins.txt`. |
 | **Category**   | To-do item '49, from VERIFY-160 and VERIFY-163. |
@@ -56647,3 +56648,25 @@ Not here: the job's time on the runner.
   as the control shows.
 - **If it finds more**, each new finding is read before anything is
   pinned, as VERIFY-159 read GCC's.
+
+### Scored (2026-12-06)
+
+The push of 202ae60 and e952455 started two workflows, each green at its
+first attempt: `8` #231, in 17 seconds, and `3` #160, in 10 minutes 39
+seconds. `clang --analyze` took 42 seconds, its install included.
+
+| # | scored |
+|---|--------|
+| C1 | **MATCH.** `3` and `8` alone ran; in `3`, its 28 jobs. |
+| C2 | **MATCH.** `clang --analyze` green, its notices "1 finding(s) in 63 file(s): 0 in the library's headers, 1 in the tests, 0 outside the repository; core.StackAddressEscape 1" and "as pinned: 1 finding(s) in the repository, 1 file and kind pair(s)". Its log shows the option in the script it ran, and "Ubuntu clang version 18.1.3 (1ubuntu1)". |
+| C3 | **MATCH.** `3`'s other 27 jobs green, each with its notices as at #159, times aside. |
+| C4 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Four of four.
+
+**Closed.** '49 is done. The job starts an analysis at each function of
+the headers a test includes, its arguments unknown, as well as where the
+test's calls reach it, and finds nothing more in the library as it is. A
+change that let a contract's handler return again would show there: the
+control in "Measured here" found `hashmap_impl.h`'s four with the option,
+and without it, of the library's, `intern.h`'s alone.
