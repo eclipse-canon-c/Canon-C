@@ -827,6 +827,16 @@ gap, now closed: `diag_print`'s loop was proved at x86_64 only because
 `size_t` and the fields of Frama-C's `FILE` had different types, and it
 reads the depth once since VERIFY-195.
 
+**The units of semantics/ and data/ at Cortex-M4 ('18, VERIFY-198).** The
+ILP32 model of '18's second part is Cortex-M4, read with
+`-enums gcc-short-enums`, at which `11 · Proofs: machine models` proves
+core/'s units. The sixteen units proved at x86_64 alone, `semantics/`'s
+five and `data/`'s eleven, are proved there by their x86_64 commands with
+the model added (`wp-cortex-m4`, `10 · Machine models`, run weekly and when
+what they read changes), report-only: each job prints its proved line and
+its unproved goals beside the names its x86_64 job pins. Their pins are to
+come from its runs.
+
 What these proofs rest on, and what they do not show:
 - **The model files are trusted.** A size or an alignment `make-machdep`
   got wrong would make a proof at that model wrong too. The files were

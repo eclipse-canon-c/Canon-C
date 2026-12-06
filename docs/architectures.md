@@ -267,7 +267,7 @@ measured where the list says so:
 | machine model | data model, byte order | what is proved | job |
 |---------------|------------------------|----------------|-----|
 | x86-64 (Frama-C's default) | LP64, little | all 26 units | `proofs-core.yml`, `proofs-semantics.yml`, `proofs-data.yml` |
-| Cortex-M4, short enums | ILP32, little | the ten `core/` units | `proofs-machdeps.yml` |
+| Cortex-M4, short enums | ILP32, little | the ten `core/` units; since VERIFY-198 the sixteen of `semantics/` and `data/` too, report-only | `proofs-machdeps.yml`; `wp-cortex-m4` (`machdeps.yml`), weekly and when they change |
 | RISC-V 32, bare metal | ILP32, little | the ten `core/` units | `proofs-machdeps.yml` |
 | RISC-V 64, bare metal | LP64, little | the ten `core/` units | `proofs-machdeps.yml` |
 | 32-bit Arm, Linux | ILP32, little | the ten `core/` units | `proofs-machdeps.yml` |
@@ -299,10 +299,14 @@ enforced since VERIFY-197 on the pins of the 16-bit class, weekly and when
 what they read changes, not at each push. The proofs found one gap,
 `diag_print`'s loop, whose proof at x86-64 rested on `size_t` and the
 stream's fields having different types; `diag_print` reads the depth once
-since VERIFY-195.
+since VERIFY-195. The ILP32 model is Cortex-M4, as the author chose on
+2026-12-06, where `proofs-machdeps.yml` proves the `core/` units; since
+VERIFY-198, `machdeps.yml`'s `wp-cortex-m4` proves there the sixteen units
+of `semantics/` and `data/` too, report-only, beside the goals their x86-64
+jobs leave.
 
-*Planned:* every unit at one ILP32 model; and models for
-bare-metal AArch64, Cortex-R52, SPARC LEON3, TriCore and PowerPC e200,
+*Planned:* the sixteen units' pins at Cortex-M4, from those runs, and their
+gate; and models for bare-metal AArch64, Cortex-R52, SPARC LEON3, TriCore and PowerPC e200,
 generated from their compilers as the eight are: TriCore's from the
 community GCC, e200's from NXP's.
 
