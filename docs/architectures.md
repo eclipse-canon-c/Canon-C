@@ -286,9 +286,19 @@ twelve goals the provers leave (`coq.yml`), and Eva runs the 26 programs of
 
 *Planned:* proofs by data model, as the author chose on 2026-11-23. A
 16-bit model, `int` and `size_t` of 16 bits as MSP430's, where `size_t`
-arithmetic differs most from x86-64's: the ten `core/` units first, then
-every unit; and every unit at one ILP32 model. Those proofs run weekly,
-or when the layer they prove changes, not at each push. And models for
+arithmetic differs most from x86-64's: the units below Tier 1, as the
+author chose on 2026-12-06, since Tier 1 refuses a `size_t` below 32 bits
+by design (the units of 15 of the 27 proof jobs, five of the ten `core/`
+ones: `ptr.h`, `memory.h`, `arena.h`, `pool.h`, `region.h`). `core/`'s
+five first (`checked.h`, `bits.h`, `compare.h` with its order proof,
+`slice.h`, `lifetime.h`), then the six other units whose includes stay
+below Tier 1 (`error.h`, `option.h`, `result.h`, `borrow.h`, `diag.h`, and
+the hashmap's driver). Tier 1's units have ILP32 as their smallest model,
+where every unit is to be proved. Those proofs run weekly, or when the
+layer they prove changes, not at each push. The model is MSP430X's small
+memory model, `int`, `size_t` and pointers of 16 bits, generated from TI's
+GCC (VERIFY-191); `core/`'s five are proved there, report-only, since
+VERIFY-192 (`machdeps.yml`). And models for
 bare-metal AArch64, Cortex-R52, SPARC LEON3, TriCore and PowerPC e200,
 generated from their compilers as the seven are: TriCore's from the
 community GCC, e200's from NXP's.

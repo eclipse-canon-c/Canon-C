@@ -16,7 +16,10 @@ name: "10 · Machine models"
 # bits, from TI's MSP430-GCC 9.3.1.11, the compiler of platforms.yml's
 # msp430 job, fetched as that job fetches it, its SHA-256 pinned. The model
 # is not committed: the drift check reports it as new, and the reads take
-# it with the others. Its steps are report-only.
+# it with the others. Its steps are report-only. Since VERIFY-192 (phase B)
+# the job wp-msp430 proves core/'s units below Tier 1 at that model,
+# report-only, in six jobs after this one; so the workflow also runs when
+# core/ or the order driver changes, as 11 · Proofs: machine models does.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -25,6 +28,8 @@ on:
       - '.github/workflows/machdeps.yml'
       - 'tools/machdeps/**'
       - '.github/actions/framac-setup/**'
+      - 'core/**'
+      - 'vmacros/vdrivers/compare_order_verify.h'
   workflow_dispatch:
 
 permissions:
@@ -121,3 +126,84 @@ jobs:
         with:
           name: machdeps
           path: out/
+
+  wp-msp430:
+    # VERIFY-192 ('18, phase B): core/'s units below Tier 1 proved at the
+    # MSP430 model the machdeps job generates, report-only: checked.h,
+    # bits.h, compare.h and its order proof, slice.h and lifetime.h. Tier 1's
+    # five (ptr.h, memory.h, arena.h, pool.h, region.h) refuse a 16-bit
+    # size_t by design (VERIFY-191). Each job runs its unit's command of
+    # proofs-machdeps.yml, its matrix entry copied from there, with the model
+    # the machdeps job uploads, and prints its proved line and unproved goals
+    # beside the unit's ILP32 pins; nothing is gated.
+    name: "frama-c-${{ matrix.unit.name }} @ msp430_small (VERIFY-192, report-only)"
+    needs: machdeps
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.unit.minutes }}
+    strategy:
+      fail-fast: false
+      matrix:
+        unit:
+          - { name: checked,  file: core/primitives/checked.h,  wp_model: "",                     defs: "", extra: "", minutes: 120 }
+          - { name: bits,     file: core/primitives/bits.h,     wp_model: "",                     defs: "", extra: "", minutes: 120 }
+          - { name: compare,  file: core/primitives/compare.h,  wp_model: "-wp-model Typed+Cast", defs: "", extra: "", minutes: 120 }
+          - { name: compare-order, file: vmacros/vdrivers/compare_order_verify.h, wp_model: "-wp-model Typed+Cast", defs: "", extra: "-inline-calls algo_cmp_u8,algo_cmp_u8_desc,algo_cmp_u16,algo_cmp_u16_desc,algo_cmp_u32,algo_cmp_u32_desc,algo_cmp_u64,algo_cmp_u64_desc,algo_cmp_i8,algo_cmp_i8_desc,algo_cmp_i16,algo_cmp_i16_desc,algo_cmp_i32,algo_cmp_i32_desc,algo_cmp_i64,algo_cmp_i64_desc,algo_cmp_usize,algo_cmp_usize_desc,algo_cmp_isize,algo_cmp_isize_desc,algo_cmp_f32,algo_cmp_f32_desc,algo_cmp_f64,algo_cmp_f64_desc -remove-inlined algo_cmp_u8,algo_cmp_u8_desc,algo_cmp_u16,algo_cmp_u16_desc,algo_cmp_u32,algo_cmp_u32_desc,algo_cmp_u64,algo_cmp_u64_desc,algo_cmp_i8,algo_cmp_i8_desc,algo_cmp_i16,algo_cmp_i16_desc,algo_cmp_i32,algo_cmp_i32_desc,algo_cmp_i64,algo_cmp_i64_desc,algo_cmp_usize,algo_cmp_usize_desc,algo_cmp_isize,algo_cmp_isize_desc,algo_cmp_f32,algo_cmp_f32_desc,algo_cmp_f64,algo_cmp_f64_desc", minutes: 120 }
+          - { name: slice,    file: core/slice.h,               wp_model: "-wp-model Typed+Cast", defs: "", extra: "", minutes: 120 }
+          - { name: lifetime, file: core/primitives/lifetime.h, wp_model: "-wp-model Typed",      defs: "-DCANON_LIFETIME_DEBUG -DCANON_LIFETIME_NO_ATOMICS", extra: "", minutes: 120 }
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/framac-setup
+      - name: "The model the machdeps job generated"
+        uses: actions/download-artifact@v7
+        with:
+          name: machdeps
+          path: out
+      - name: "WP: ${{ matrix.unit.file }} at MSP430's small model (report-only)"
+        env:
+          WP_MODEL: ${{ matrix.unit.wp_model }}
+          DEFS: ${{ matrix.unit.defs }}
+          EXTRA: ${{ matrix.unit.extra }}
+          UNIT: ${{ matrix.unit.file }}
+        run: |
+          eval $(opam env --switch=frama-c)
+          set +e
+          grep -E '^(machdep_name|version|sizeof_int|sizeof_ptr|size_t):' out/machdep_msp430_small.yaml
+          # The unit's command of proofs-machdeps.yml, at this model.
+          # shellcheck disable=SC2086
+          frama-c -wp -wp-rte -machdep out/machdep_msp430_small.yaml ${WP_MODEL} \
+            -wp-prover alt-ergo,z3,cvc5 \
+            -wp-timeout 120 \
+            -wp-split ${EXTRA} \
+            -cpp-extra-args=" -I core/primitives -I core -I . ${DEFS} -DCANON_NO_REQUIRE -DNDEBUG" \
+            "${UNIT}" 2>&1 | tee wp_output.txt
+          echo "WP exit status: ${PIPESTATUS[0]}"
+          exit 0
+      - name: "The proved line, and the unproved goals by name, beside the ILP32 pins"
+        if: always()
+        env:
+          PIN: tools/machdeps/pins/${{ matrix.unit.name }}.ilp32.txt
+        run: |
+          echo "== ${{ matrix.unit.name }} at msp430_small"
+          grep -E "^\[wp\] Proved goals:" wp_output.txt || echo "NO WP SUMMARY"
+          grep -E "^\[wp\] \[(Timeout|Unknown|Failed|Failure|Invalid|Stepout)\]" wp_output.txt \
+            | sed -E 's/^\[wp\] \[([A-Za-z]+)\] (Goal )?([^ ]+).*/UNPROVED \3 \1/' | sort || true
+          { grep -E '^typed' "${PIN}" || true; } | sort > ilp32_names.txt
+          { grep -E "^\[wp\] \[(Timeout|Unknown)\]" wp_output.txt || true; } \
+            | sed -E 's/^\[wp\] \[[A-Za-z]+\] (Goal )?([^ ]+).*/\2/' | sort -u > got_names.txt
+          echo "== beside ${PIN}, $(grep -E '^proved ' "${PIN}"): < unproved there only, > here only"
+          diff ilp32_names.txt got_names.txt && echo "the same unproved names"
+          exit 0
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: wp-${{ matrix.unit.name }}-msp430_small
+          path: wp_output.txt
+          retention-days: 90
+      - name: "Result annotation (VERIFY-050)"
+        if: always()
+        run: |
+          P=$(grep -E "^\[wp\] Proved goals:" wp_output.txt | tail -1 | grep -oE "[0-9]+ / [0-9]+" || true)
+          U=$(grep -cE "^\[wp\] \[(Timeout|Unknown)\]" wp_output.txt || true)
+          B=$(grep -cE "^\[wp\] \[(Failed|Failure|Invalid|Stepout)\]" wp_output.txt || true)
+          W=$(grep -E '^proved ' "tools/machdeps/pins/${{ matrix.unit.name }}.ilp32.txt" | sed 's/^proved //' || true)
+          echo "::notice title=frama-c-${{ matrix.unit.name }} @ msp430_small::proved ${P:-none} (ILP32 pin ${W:-?}); unproved ${U:-?}; failed/invalid/stepout ${B:-?}; report-only"
