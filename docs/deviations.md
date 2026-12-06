@@ -57442,6 +57442,7 @@ processor. '18's phase B is done; phase C is VERIFY-197.
 | **ID**         | VERIFY-197 |
 | **Date**       | 2026-12-06 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-06 — Scored: J1 to J6 MATCH. CLOSED: six of six ("Scored", below). `8` #239, `10` #16, `11` #25, `12` #13 and `14` #45 ran, each green at its first attempt. MSP430X's small model regenerates the same from TI's GCC, `check.sh` lists Tier 1's five as refused by design, and the twelve units below Tier 1 pass their gates on the pins of the 16-bit class. '18's 16-bit part is done. The Status above is the record as committed. |
 | **Baseline**   | f58a90b (VERIFY-196's change; its close is pushed with this): `2` #196, `5` #155, `6` #159, `7` #53, `13` #35 and `8` #238 there, green. `10` last ran at fa3f5c9, #15, green, its twelve proof jobs report-only; `14` there too, #44. `11` and `12` last ran at c64ffe3, #24 and #12, each green at its first attempt. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `tools/machdeps/`: the MSP430 model committed, `machdep_msp430_small.yaml`; `generate.sh`'s eighth target; `check.sh`, Tier 1's refusals counted as by design; the twelve pins of the 16-bit class, `pins/<unit>.ip16.txt`; `check_pins.py`, that class; its README. `.github/workflows/machdeps.yml`: TI's toolchain fetched before the generation, enforced, and put on `PATH`; the separate generation step gone; `wp-msp430` on the committed model, gated on the class's pins, beside the `machdeps` job rather than after it; a weekly run; `tools/record_coverage.py` out of its paths; the header. `docs/architectures.md`, `docs/verification.md`, `.github/workflows/README.md`. |
 | **Category**   | To-do item '18, phase C. |
@@ -57531,3 +57532,26 @@ Not here: Frama-C 29, WP and TI's compiler.
   and when what they read changes. '18 keeps its second part, every unit
   at one ILP32 model.
 - **Within a week**, the first scheduled run, which no push starts.
+
+### Scored (2026-12-06)
+
+The push of 0629809, 7fe43ec and 9767334 started five workflows, each green
+at its first attempt: `8` #239 in 13 seconds, `12` #13 and `14` #45 in 11
+minutes each, `10` #16 in 39, and `11` #25 in 1 hour 8 minutes.
+
+| # | scored |
+|---|--------|
+| J1 | **MATCH.** `8`, `10`, `11`, `12` and `14` alone ran. |
+| J2 | **MATCH.** TI's package from the cache, "OK" at its checksum; "generate.sh: 8 targets, 0 failed"; the drift check "SAME" for each of the eight, 62 fields each, and "compare.py: 8 committed, 0 differ or missing"; "== msp430_small: 5 units parsed; refused by Tier 1, by design (a size_t below 32 bits): ptr.h memory.h arena.h pool.h region.h", the model's reads now among the committed models', the others as at #15; "check.sh: 0 failed"; no annotation. |
+| J3 | **MATCH.** The twelve gates "PASS", each notice at its pin, failed/invalid/stepout 0: `checked` 1746 / 1748, `bits` 744 / 755, `compare` 208 / 208, `compare-order` 3156 / 3156, `slice` 390 / 398, `lifetime` 4 / 4, `error` 67 / 67, `option` 222 / 228, `result` 207 / 213, `borrow` 2444 / 2458, `diag` 3081 / 3081, the hashmap's 4727 / 4768. |
+| J4 | **MATCH.** `11`'s 99 jobs green, notice for notice as at #24. |
+| J5 | **MATCH.** `12` as at #12, and `14`'s fourteen jobs as at #44, notice for notice. |
+| J6 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Six of six.
+
+**Closed.** '18's 16-bit part is done: MSP430X's small model is held to
+TI's compiler, and the twelve units below Tier 1 to the pins of the 16-bit
+class, weekly and when what they read changes; the first scheduled run is
+due on Sunday 2026-12-13 at 02:41 UTC. '18's second part, every unit at one
+ILP32 model, is VERIFY-198: the author chose Cortex-M4 (2026-12-06).
