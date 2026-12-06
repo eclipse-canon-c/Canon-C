@@ -1,0 +1,11 @@
+# frama-c-option at MSP430X's small model, msp430_small, whose int, size_t and
+# pointers have 16 bits: the ip16 class ('18, VERIFY-197).
+# What VERIFY-194's and VERIFY-195's runs (10 #14, #15) gave, alike.
+# The proved line, then each unproved goal (Timeout or Unknown).
+proved 222 / 228
+typed_option_int_and_then_assert_rte_function_pointer
+typed_option_int_combine_with_assert_rte_function_pointer
+typed_option_int_eq_assert_rte_function_pointer_part2
+typed_option_int_filter_assert_rte_function_pointer
+typed_option_int_map_assert_rte_function_pointer
+typed_option_int_or_else_assert_rte_function_pointer

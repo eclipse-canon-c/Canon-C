@@ -9,7 +9,10 @@
 #   2. Each of the ten core/ units is parsed and typed at the model, with its
 #      proof job's preprocessing flags, without running WP; the warnings
 #      Frama-C gives are counted and shown, once each, and the errors of a
-#      unit that does not parse are shown.
+#      unit that does not parse are shown. A unit that stops at sizes.h's
+#      Tier 1 #error, which refuses a size_t below 32 bits, is refused by
+#      design, not a failed read: it is listed, and not counted (VERIFY-197;
+#      at MSP430's small model, the five units of Tier 1).
 # The Cortex-M4 model is also read with -enums gcc-short-enums, the enum
 # layout of arm-none-eabi.
 #   3. The mode control. A model is in Frama-C's GCC mode when its compiler
@@ -74,6 +77,7 @@ UNITS=(
 for m in "${MODELS[@]}"; do
   IFS='|' read -r name args <<< "$m"
   bad=""
+  tier1=""
   logs=()
   badlogs=()
   for u in "${UNITS[@]}"; do
@@ -83,15 +87,23 @@ for m in "${MODELS[@]}"; do
     # shellcheck disable=SC2086
     if ! frama-c $args -cpp-extra-args="${BASE} ${extra} -DCANON_NO_REQUIRE -DNDEBUG" \
          "$file" > "$log" 2>&1; then
-      bad="${bad} $(basename "$file")"
-      badlogs+=("$log")
-      FAILS=$((FAILS + 1))
+      if grep -q 'Canon-C platform contract (Tier 1)' "$log"; then
+        tier1="${tier1} $(basename "$file")"
+      else
+        bad="${bad} $(basename "$file")"
+        badlogs+=("$log")
+        FAILS=$((FAILS + 1))
+      fi
     fi
   done
-  if [ -z "$bad" ]; then
+  parsed=$(( ${#UNITS[@]} - $(wc -w <<< "${bad}${tier1}") ))
+  if [ -z "$bad" ] && [ -z "$tier1" ]; then
     echo "== ${name}: all ${#UNITS[@]} units parsed"
+  elif [ -z "$bad" ]; then
+    echo "== ${name}: ${parsed} units parsed; refused by Tier 1, by design (a size_t below 32 bits):${tier1}"
   else
     echo "FAIL: ${name}: not parsed:${bad}"
+    [ -z "$tier1" ] || echo "   refused by Tier 1, by design:${tier1}"
     for log in "${badlogs[@]}"; do
       echo "-- ${log##*/}: the errors"
       grep -i -E -A6 "error|failure|abort" "$log" | head -24 | sed 's/^/   /'

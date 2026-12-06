@@ -18,6 +18,7 @@ wrong.
 | `machdep_rv64_linux_gnu.yaml` | RV64 Linux | `riscv64-linux-gnu-gcc` |
 | `machdep_aarch64_linux_gnu.yaml` | AArch64 Linux | `aarch64-linux-gnu-gcc` |
 | `machdep_ppc32_linux_gnu.yaml` | 32-bit PowerPC Linux, big-endian | `powerpc-linux-gnu-gcc`; its macros with `-std=c11` |
+| `machdep_msp430_small.yaml` | MSP430X, small memory model: `int`, `size_t` and pointers of 16 bits | TI's `msp430-elf-gcc` 9.3.1.11 `-mcpu=msp430x -msmall`, the compiler and flags of `platforms.yml`'s `msp430` job |
 
 The PowerPC model's predefined macros are taken in ISO C mode. In GNU mode
 that compiler predefines `bool`, `vector`, `pixel` and `_Bool` as
@@ -33,13 +34,26 @@ which states the same ABI on every fact the core units use, and at its
 The proofs at Cortex-M4 also pass `-enums gcc-short-enums`, the enum layout
 of `arm-none-eabi`, which no field of a model states.
 
+The MSP430 model ('18, VERIFY-191 to VERIFY-197) is of the one compiler here
+that is not an Ubuntu package: `machdeps.yml` fetches TI's MSP430-GCC as
+`platforms.yml`'s `msp430` job does, its SHA-256 pinned, and puts it on
+`PATH` before `generate.sh` runs. Frama-C's own 16-bit models, `x86_16` and
+`gcc_x86_16`, have 32-bit pointers, unlike MSP430's. The model keeps what
+`make-machdep` gave, the two macros TI's GCC 9 defines for `__has_include`
+among them, which Frama-C's preprocessing redefines with a warning and
+which no unit of the library uses. At this model, `sizes.h`'s Tier 1
+`#error` refuses the five units of Tier 1 among the ten `check.sh` parses
+(`ptr.h`, `memory.h`, `arena.h`, `pool.h`, `region.h`): `check.sh` lists
+them as refused by design, and does not count them as failed reads.
+
 **How these files were made.** The first five were generated in CI by
 `10 · Machine models` #1 (VERIFY-060, phase A) and copied from its log, which
 prints each in full; the job's artifact cannot be downloaded in the session
 that committed them. One field was changed: `compiler`, which read the path
 of the wrapper `generate.sh` then used and now reads `gcc`. The AArch64
 model was copied, unchanged, from `10 · Machine models` #2's log (phase A2),
-and the PowerPC one from #3's (phase A3). A model is in Frama-C's GCC mode
+the PowerPC one from #3's (phase A3), and the MSP430 one from #15's
+(VERIFY-197; #12 to #15 gave it alike). A model is in Frama-C's GCC mode
 when that field is `gcc`, as Frama-C's `gcc_x86_32` and `gcc_x86_64` are;
 its default `x86_64`, at which most proofs run, reads `generic` (Frama-C
 29), and its `ppc_32` reads `clang`. `generate.sh` names each wrapper `gcc`,
@@ -57,8 +71,11 @@ targets' C library headers, installed without the packages apt recommends.
 The proofs at these models are `.github/workflows/proofs-machdeps.yml`,
 enforced on `pins/<unit>.<class>.txt`: for each core/ unit and class of
 models (ilp32, lp64, llp64), the proved line and the unproved goals, which
-phase B's three runs gave alike at every model of the class.
-`check_pins.py` checks that each of those goals is one the unit's x86_64 job
-pins. The char probe (`.github/workflows/probes.yml`) proves arena at copies
+phase B's three runs gave alike at every model of the class. The proofs at
+the MSP430 model are `machdeps.yml`'s job `wp-msp430`, enforced on the pins
+of the 16-bit class, `pins/<unit>.ip16.txt`: for each unit below Tier 1,
+`core/`'s six and six of `semantics/` and `data/`, what VERIFY-192, 194 and
+195's runs gave alike. `check_pins.py` checks that each goal a pin of either
+leaves unproved is one the unit's x86_64 job pins. The char probe (`.github/workflows/probes.yml`) proves arena at copies
 made by `flip_char.py`: a model with only the signedness of `char`
 changed.

@@ -1,0 +1,5 @@
+# frama-c-diag at MSP430X's small model, msp430_small, whose int, size_t and
+# pointers have 16 bits: the ip16 class ('18, VERIFY-197).
+# What VERIFY-195's run (10 #15), after diag_print came to read the depth once gave, alike.
+# The proved line, then each unproved goal (Timeout or Unknown).
+proved 3081 / 3081

@@ -1,0 +1,7 @@
+# frama-c-checked at MSP430X's small model, msp430_small, whose int, size_t and
+# pointers have 16 bits: the ip16 class ('18, VERIFY-197).
+# What VERIFY-192's, VERIFY-194's and VERIFY-195's runs (10 #13, #14, #15) gave, alike.
+# The proved line, then each unproved goal (Timeout or Unknown).
+proved 1746 / 1748
+typed_checked_add_overflow_ensures
+typed_checked_add_u64_overflow_ensures

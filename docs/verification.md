@@ -808,6 +808,25 @@ No goal x86_64 proves is unproved at a model. `tools/machdeps/check_pins.py`
 (`8 · Records`) checks that each goal a model leaves unproved is one the
 unit's x86_64 job pins, and so is argued where that one is.
 
+**The units below Tier 1 at a 16-bit model ('18, VERIFY-191 to
+VERIFY-197).** MSP430X's small memory model, `int`, `size_t` and pointers
+of 16 bits, is generated from TI's MSP430-GCC, the compiler of the
+`msp430` job, and committed with the others. Tier 1 refuses its `size_t`
+by design, so the units proved there are those below Tier 1: core/'s
+`checked.h`, `bits.h`, `compare.h` and its order, `slice.h` and
+`lifetime.h`, and `error.h`, `option.h`'s and `result.h`'s drivers,
+`borrow.h`, `diag.h` and the hashmap's driver, each by its x86_64 command
+with the model added (`wp-msp430`, `10 · Machine models`, run weekly and
+when what they read changes). Each is enforced on the pins of the 16-bit
+class, `tools/machdeps/pins/<unit>.ip16.txt`, and leaves x86_64's or
+ILP32's unproved goals or fewer: no goal they prove is unproved there. A
+16-bit `int` gives fewer goals: a `u16` promotes to `unsigned int`, whose
+arithmetic has no overflow to prove (`bits.h` two fewer, `checked.h`
+seven, and the units that include them likewise). The model found one
+gap, now closed: `diag_print`'s loop was proved at x86_64 only because
+`size_t` and the fields of Frama-C's `FILE` had different types, and it
+reads the depth once since VERIFY-195.
+
 What these proofs rest on, and what they do not show:
 - **The model files are trusted.** A size or an alignment `make-machdep`
   got wrong would make a proof at that model wrong too. The files were

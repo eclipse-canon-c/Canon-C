@@ -1,0 +1,11 @@
+# frama-c-result at MSP430X's small model, msp430_small, whose int, size_t and
+# pointers have 16 bits: the ip16 class ('18, VERIFY-197).
+# What VERIFY-194's and VERIFY-195's runs (10 #14, #15) gave, alike.
+# The proved line, then each unproved goal (Timeout or Unknown).
+proved 207 / 213
+typed_result_int_VErr_and_then_assert_rte_function_pointer
+typed_result_int_VErr_eq_assert_rte_function_pointer
+typed_result_int_VErr_eq_assert_rte_function_pointer_2
+typed_result_int_VErr_map_assert_rte_function_pointer
+typed_result_int_VErr_map_err_assert_rte_function_pointer
+typed_result_int_VErr_or_else_assert_rte_function_pointer

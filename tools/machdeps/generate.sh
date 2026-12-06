@@ -2,7 +2,9 @@
 # tools/machdeps/generate.sh OUTDIR
 #
 # VERIFY-060, phases A to B: generate the Frama-C machine models
-# ("machdeps") of the seven targets the core/ proofs are to run at. Frama-C
+# ("machdeps") of the seven targets the core/ proofs are to run at, and
+# since VERIFY-197 an eighth, MSP430X's small memory model, where int,
+# size_t and pointers have 16 bits ('18's 16-bit proofs). Frama-C
 # ships none for Arm or RISC-V; since Frama-C 28 its make-machdep script
 # derives one from a C compiler by compiling small test files, without
 # running anything on the target
@@ -10,9 +12,14 @@
 #
 # The three bare-metal targets take the embedded job's compilers and flags
 # (tools/embedded_compile_check.sh), and the four Linux targets the default
-# configuration of Ubuntu's cross toolchains. make-machdep takes one
-# compiler command; each target's compiler and flags go in a small wrapper
-# named gcc, in a directory of its own put first on PATH. The flags are then
+# configuration of Ubuntu's cross toolchains. MSP430's takes TI's
+# MSP430-GCC 9.3.1.11 and the small model's flags of platforms.yml's msp430
+# job: not an Ubuntu package, it is fetched by machdeps.yml as that job
+# fetches it, its SHA-256 pinned, and found on PATH (VERIFY-191, VERIFY-197).
+#
+# make-machdep takes one compiler command; each target's compiler and flags
+# go in a small wrapper named gcc, in a directory of its own put first on
+# PATH. The flags are then
 # not read as make-machdep's options, and the model's `compiler` field is
 # "gcc", which Frama-C reads as GCC mode (phase A, VERIFY-060: a wrapper
 # named otherwise gave its path there, and Frama-C's GCC mode is
@@ -47,6 +54,7 @@ TARGETS=(
   "rv64_linux_gnu|riscv64-linux-gnu-gcc|"
   "aarch64_linux_gnu|aarch64-linux-gnu-gcc|"
   "ppc32_linux_gnu|powerpc-linux-gnu-gcc||-std=c11"
+  "msp430_small|msp430-elf-gcc|-mcpu=msp430x -msmall"
 )
 
 FAILS=0

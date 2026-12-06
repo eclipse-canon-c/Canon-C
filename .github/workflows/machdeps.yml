@@ -3,25 +3,25 @@ name: "10 · Machine models"
 # model for Arm or RISC-V. This job generates the seven the core/ proofs of
 # proofs-machdeps.yml use (Cortex-M4, RV32 and RV64 bare metal; 32-bit Arm,
 # RV64, AArch64 and big-endian 32-bit PowerPC Linux) with Frama-C 29's
-# make-machdep and the cross-compilers of tools/machdeps/packages.txt,
-# compares each with its committed copy in tools/machdeps/ (the drift check),
-# and reads what Frama-C sees at each, and at its own x86_64, gcc_x86_32,
-# ppc_32 and msvc_x86_64: sizes, alignments, typedefs and compiler macros
-# (tools/machdeps/check.c), whether each core/ unit parses, and whether a
-# unit's code changes in GCC mode. The drift check is a gate since phase C:
-# a model that no longer regenerates the same fails the job, and is
-# regenerated, reviewed and committed again. The reads stay report-only.
-# Since VERIFY-191 (to-do item '18, phase A) the job also generates a model
-# of MSP430X's small memory model, where int, size_t and pointers have 16
-# bits, from TI's MSP430-GCC 9.3.1.11, the compiler of platforms.yml's
-# msp430 job, fetched as that job fetches it, its SHA-256 pinned. The model
-# is not committed: the drift check reports it as new, and the reads take
-# it with the others. Its steps are report-only. Since VERIFY-192 (phase B)
-# the job wp-msp430 proves core/'s units below Tier 1 at that model,
-# report-only, in six jobs after this one, and since VERIFY-194 the six
-# other units below Tier 1 too; so the workflow also runs when what those
-# units read changes (core/, semantics/, data/hashmap/ and their drivers),
-# and the reader of their x86_64 pins, tools/record_coverage.py.
+# make-machdep and the cross-compilers of tools/machdeps/packages.txt, and
+# since VERIFY-197 an eighth, MSP430X's small memory model, where int,
+# size_t and pointers have 16 bits, from TI's MSP430-GCC 9.3.1.11, the
+# compiler of platforms.yml's msp430 job, fetched as that job fetches it,
+# its SHA-256 pinned (VERIFY-191). It compares each with its committed copy
+# in tools/machdeps/ (the drift check), and reads what Frama-C sees at
+# each, and at its own x86_64, gcc_x86_32, ppc_32 and msvc_x86_64: sizes,
+# alignments, typedefs and compiler macros (tools/machdeps/check.c),
+# whether each core/ unit parses (at the MSP430 model, the five of Tier 1
+# refused by design), and whether a unit's code changes in GCC mode. The
+# drift check is a gate since phase C: a model that no longer regenerates
+# the same fails the job, and is regenerated, reviewed and committed again.
+# The reads stay report-only.
+# The job wp-msp430 proves at the MSP430 model the units below Tier 1,
+# which refuses a size_t below 32 bits ('18: VERIFY-192, VERIFY-194), gated
+# since VERIFY-197 by the pins of the 16-bit class, ip16, as 11's jobs are
+# by theirs. So the workflow also runs when what those units read changes
+# (core/, semantics/, data/hashmap/ and their drivers), and weekly, as the
+# plan of proofs by data model says (docs/architectures.md).
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -37,7 +37,8 @@ on:
       - 'vmacros/vdrivers/option_verify.h'
       - 'vmacros/vdrivers/result_verify.h'
       - 'vmacros/vdrivers/hashmap_verify.h'
-      - 'tools/record_coverage.py'
+  schedule:
+    - cron: '41 2 * * 0'   # Sundays at 02:41 UTC (VERIFY-197)
   workflow_dispatch:
 
 permissions:
@@ -82,18 +83,12 @@ jobs:
             echo "-- Frama-C's own machdep_${m}.yaml:"
             cat "${share}/machdeps/machdep_${m}.yaml" || true
           done
-      - name: "Generate the seven models"
-        continue-on-error: true   # a model it fails to make is MISSING at the drift check
-        run: |
-          eval $(opam env --switch=frama-c)
-          tools/machdeps/generate.sh out
       - name: "Cache TI's MSP430 toolchain's package (VERIFY-191)"
         uses: actions/cache@v5
         with:
           path: ${{ runner.temp }}/msp430-gcc.tar.bz2
           key: msp430-gcc-${{ env.TI_SHA256 }}
-      - name: "Fetch TI's MSP430 toolchain, its checksum checked"
-        continue-on-error: true   # report-only: the model is not committed (VERIFY-191)
+      - name: "Fetch TI's MSP430 toolchain, its checksum checked, and put it on PATH"
         timeout-minutes: 15
         run: |
           pkg="$RUNNER_TEMP/msp430-gcc.tar.bz2"
@@ -101,22 +96,12 @@ jobs:
           echo "$TI_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/msp430-gcc"
           tar -xjf "$pkg" -C "$RUNNER_TEMP/msp430-gcc" --strip-components=1
-      - name: "Generate MSP430's small model, 16-bit int, size_t and pointers (VERIFY-191, not committed)"
-        # As generate.sh makes the seven: the compiler and its flags, those of
-        # the msp430 job's small model, in a wrapper named gcc first on PATH.
-        continue-on-error: true   # report-only: the model is not committed
+          echo "$RUNNER_TEMP/msp430-gcc/bin" >> "$GITHUB_PATH"
+      - name: "Generate the eight models"
+        continue-on-error: true   # a model it fails to make is MISSING at the drift check
         run: |
           eval $(opam env --switch=frama-c)
-          bin=out/bin/msp430_small
-          mkdir -p "$bin"
-          printf '#!/bin/sh\nexec %s -mcpu=msp430x -msmall "$@"\n' \
-            "$RUNNER_TEMP/msp430-gcc/bin/msp430-elf-gcc" > "$bin/gcc"
-          chmod +x "$bin/gcc"
-          "$bin/gcc" --version | head -1
-          PATH="$bin:$PATH" frama-c-script make-machdep -v --compiler gcc --check \
-            -o out/machdep_msp430_small.yaml
-          echo "-- machdep_msp430_small.yaml:"
-          cat out/machdep_msp430_small.yaml
+          tools/machdeps/generate.sh out
       - name: "Drift check: each committed model regenerates the same (enforced)"
         run: python3 tools/machdeps/compare.py tools/machdeps out
       - name: "What Frama-C sees at each model, whether each core/ unit parses, and the mode control"
@@ -136,21 +121,18 @@ jobs:
           path: out/
 
   wp-msp430:
-    # '18, phase B: the units below Tier 1 proved at the MSP430 model the
-    # machdeps job generates, report-only. VERIFY-192: core/'s, checked.h,
-    # bits.h, compare.h and its order proof, slice.h and lifetime.h, their
-    # matrix entries copied from proofs-machdeps.yml. VERIFY-194: the six
-    # other units whose includes stay below Tier 1, error.h, option.h's and
-    # result.h's drivers, borrow.h, diag.h and the hashmap's driver, each
-    # with its x86_64 job's command (proofs-semantics.yml, proofs-data.yml):
-    # incs, its preprocessing's includes, and -CC for the hashmap's. Tier 1's
-    # units (ptr.h, memory.h, arena.h, pool.h, region.h among them) refuse a
-    # 16-bit size_t by design (VERIFY-191). Each job prints its proved line
-    # and its unproved goals beside the unit's ILP32 pins, or for a unit
-    # proved at x86_64 alone, beside the names its x86_64 job pins, as
-    # tools/record_coverage.py reads them; nothing is gated.
-    name: "frama-c-${{ matrix.unit.name }} @ msp430_small (report-only)"
-    needs: machdeps
+    # '18: the units below Tier 1 proved at MSP430X's small model, the
+    # committed tools/machdeps/machdep_msp430_small.yaml, whose 16-bit size_t
+    # Tier 1 refuses (VERIFY-191): core/'s, checked.h, bits.h, compare.h and
+    # its order proof, slice.h and lifetime.h, their matrix entries copied
+    # from proofs-machdeps.yml (VERIFY-192); and six of semantics/ and data/,
+    # error.h, option.h's and result.h's drivers, borrow.h, diag.h and the
+    # hashmap's driver, each with its x86_64 job's command (proofs-semantics
+    # .yml, proofs-data.yml): incs, its preprocessing's includes, and -CC for
+    # the hashmap's (VERIFY-194). Gated since VERIFY-197, as 11's jobs are,
+    # by the pins of the 16-bit class, tools/machdeps/pins/<unit>.ip16.txt:
+    # the proved line, and the unproved goals by name.
+    name: "frama-c-${{ matrix.unit.name }} @ msp430_small (VERIFY-197, enforced)"
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.unit.minutes }}
     strategy:
@@ -172,12 +154,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
-      - name: "The model the machdeps job generated"
-        uses: actions/download-artifact@v7
-        with:
-          name: machdeps
-          path: out
-      - name: "WP: ${{ matrix.unit.file }} at MSP430's small model (report-only)"
+      - name: "WP: ${{ matrix.unit.file }} at MSP430's small model (VERIFY-197, enforced)"
         env:
           INCS: ${{ matrix.unit.incs || '-I core/primitives -I core -I .' }}
           WP_MODEL: ${{ matrix.unit.wp_model }}
@@ -187,11 +164,10 @@ jobs:
         run: |
           eval $(opam env --switch=frama-c)
           set +e
-          grep -E '^(machdep_name|version|sizeof_int|sizeof_ptr|size_t):' out/machdep_msp430_small.yaml
           # The unit's command of proofs-machdeps.yml, or of its x86_64 job,
           # at this model.
           # shellcheck disable=SC2086
-          frama-c -wp -wp-rte -machdep out/machdep_msp430_small.yaml ${WP_MODEL} \
+          frama-c -wp -wp-rte -machdep tools/machdeps/machdep_msp430_small.yaml ${WP_MODEL} \
             -wp-prover alt-ergo,z3,cvc5 \
             -wp-timeout 120 \
             -wp-split ${EXTRA} \
@@ -199,38 +175,41 @@ jobs:
             "${UNIT}" 2>&1 | tee wp_output.txt
           echo "WP exit status: ${PIPESTATUS[0]}"
           exit 0
-      - name: "The proved line, and the unproved goals by name, beside the unit's pins"
+      - name: "The proved line, and the unproved goals by name"
         if: always()
-        env:
-          PIN: tools/machdeps/pins/${{ matrix.unit.name }}.ilp32.txt
-          JOB: frama-c-${{ matrix.unit.name }}
         run: |
           echo "== ${{ matrix.unit.name }} at msp430_small"
           grep -E "^\[wp\] Proved goals:" wp_output.txt || echo "NO WP SUMMARY"
           grep -E "^\[wp\] \[(Timeout|Unknown|Failed|Failure|Invalid|Stepout)\]" wp_output.txt \
             | sed -E 's/^\[wp\] \[([A-Za-z]+)\] (Goal )?([^ ]+).*/UNPROVED \3 \1/' | sort || true
-          # Names as tools/record_coverage.py writes them: typed_cast_ read as typed_.
-          if [ -f "${PIN}" ]; then
-            ref="${PIN}, $(grep -E '^proved ' "${PIN}")"
-            { grep -E '^typed' "${PIN}" || true; } > ref_names.txt
-          else
-            ref="the names ${JOB}'s x86_64 job pins (tools/record_coverage.py)"
-            python3 -B - "${JOB}" > ref_names.txt <<'PY'
-          import sys
-          sys.path.insert(0, 'tools')
-          import record_coverage
-          job = sys.argv[1]
-          for name, jobs in record_coverage.pinned_names().items():
-              if job in jobs:
-                  print(name)
-          PY
-          fi
-          sed -E 's/^typed_cast_/typed_/' ref_names.txt | sort -u > ref_sorted.txt
+      - name: "Gate: the pins of the 16-bit class (VERIFY-197, enforced)"
+        env:
+          PIN: tools/machdeps/pins/${{ matrix.unit.name }}.ip16.txt
+        run: |
+          want=$(grep -E '^proved ' "${PIN}" | sed 's/^proved //')
+          got=$(grep -E "^\[wp\] Proved goals:" wp_output.txt | tail -1 | grep -oE "[0-9]+ / [0-9]+" || true)
+          { grep -E '^typed' "${PIN}" || true; } | sort > want_names.txt
           { grep -E "^\[wp\] \[(Timeout|Unknown)\]" wp_output.txt || true; } \
-            | sed -E 's/^\[wp\] \[[A-Za-z]+\] (Goal )?([^ ]+).*/\2/; s/^typed_cast_/typed_/' | sort -u > got_names.txt
-          echo "== beside ${ref}: < unproved there only, > here only"
-          diff ref_sorted.txt got_names.txt && echo "the same unproved names"
-          exit 0
+            | sed -E 's/^\[wp\] \[[A-Za-z]+\] (Goal )?([^ ]+).*/\2/' | sort -u > got_names.txt
+          bad=$(grep -cE "^\[wp\] \[(Failed|Failure|Invalid|Stepout)\]" wp_output.txt || true)
+          fail=0
+          if [ "${got}" != "${want}" ]; then
+            echo "FAIL: proved ${got:-none}, pinned ${want} (${PIN})"
+            fail=1
+          fi
+          if [ "${bad:-0}" != 0 ]; then
+            echo "FAIL: ${bad} Failed, Invalid or Stepout verdict(s)"
+            fail=1
+          fi
+          if ! diff want_names.txt got_names.txt > names.diff; then
+            echo "FAIL: the unproved goals are not ${PIN}'s (< pinned, > this run):"
+            cat names.diff
+            fail=1
+          fi
+          if [ "${fail}" = 0 ]; then
+            echo "PASS: proved ${got}, and the $(wc -l < got_names.txt) unproved goals of ${PIN}"
+          fi
+          exit "${fail}"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -239,16 +218,9 @@ jobs:
           retention-days: 90
       - name: "Result annotation (VERIFY-050)"
         if: always()
-        env:
-          PIN: tools/machdeps/pins/${{ matrix.unit.name }}.ilp32.txt
         run: |
           P=$(grep -E "^\[wp\] Proved goals:" wp_output.txt | tail -1 | grep -oE "[0-9]+ / [0-9]+" || true)
           U=$(grep -cE "^\[wp\] \[(Timeout|Unknown)\]" wp_output.txt || true)
           B=$(grep -cE "^\[wp\] \[(Failed|Failure|Invalid|Stepout)\]" wp_output.txt || true)
-          if [ -f "${PIN}" ]; then
-            W="ILP32 pin $(grep -E '^proved ' "${PIN}" | sed 's/^proved //')"
-          else
-            W="x86_64 pins $(wc -l < ref_sorted.txt 2>/dev/null || echo '?') names"
-          fi
-          if diff -q ref_sorted.txt got_names.txt > /dev/null 2>&1; then S="the same names"; else S="other names"; fi
-          echo "::notice title=frama-c-${{ matrix.unit.name }} @ msp430_small::proved ${P:-none} (${W}); unproved ${U:-?}, ${S}; failed/invalid/stepout ${B:-?}; report-only"
+          W=$(grep -E '^proved ' "tools/machdeps/pins/${{ matrix.unit.name }}.ip16.txt" | sed 's/^proved //' || true)
+          echo "::notice title=frama-c-${{ matrix.unit.name }} @ msp430_small::proved ${P:-none} (pin ${W:-?}, ip16); unproved ${U:-?}; failed/invalid/stepout ${B:-?}"

@@ -277,31 +277,33 @@ measured where the list says so:
 | PowerPC 32 (Frama-C's `ppc_32`) | ILP32, big | the ten `core/` units | `proofs-machdeps.yml` |
 | x86-64, Windows (Frama-C's `msvc_x86_64`) | LLP64, little | the ten `core/` units | `proofs-machdeps.yml`, and `memory.h` and `bits.h` again in `frama-c-win64` |
 | x86, 32-bit (Frama-C's `gcc_x86_32`) | ILP32, little | `core/arena.h` only | `frama-c-arena-32` (`proofs-core.yml`) |
+| MSP430X, small memory model (TI's GCC) | `int`, `size_t` and pointers of 16 bits, `long` of 32; little | the units below Tier 1, twelve jobs: `checked.h`, `bits.h`, `compare.h` and its order proof, `slice.h`, `lifetime.h`, `error.h`, `option.h`, `result.h`, `borrow.h`, `diag.h`, the hashmap | `wp-msp430` (`machdeps.yml`), weekly and when they change |
 
-The seven models of `tools/machdeps/` are generated from the targets'
+The eight models of `tools/machdeps/` are generated from the targets'
 compilers and checked against them for drift (`machdeps.yml`). At x86-64
 and the nine models of `proofs-machdeps.yml`, Coq also proves `bits.h`'s
 twelve goals the provers leave (`coq.yml`), and Eva runs the 26 programs of
 `tools/eva/` (`eva.yml`), each result pinned.
 
-*Planned:* proofs by data model, as the author chose on 2026-11-23. A
-16-bit model, `int` and `size_t` of 16 bits as MSP430's, where `size_t`
-arithmetic differs most from x86-64's: the units below Tier 1, as the
-author chose on 2026-12-06, since Tier 1 refuses a `size_t` below 32 bits
-by design (the units of 15 of the 27 proof jobs, five of the ten `core/`
-ones: `ptr.h`, `memory.h`, `arena.h`, `pool.h`, `region.h`). `core/`'s
-five first (`checked.h`, `bits.h`, `compare.h` with its order proof,
-`slice.h`, `lifetime.h`), then the six other units whose includes stay
-below Tier 1 (`error.h`, `option.h`, `result.h`, `borrow.h`, `diag.h`, and
-the hashmap's driver). Tier 1's units have ILP32 as their smallest model,
-where every unit is to be proved. Those proofs run weekly, or when the
-layer they prove changes, not at each push. The model is MSP430X's small
-memory model, `int`, `size_t` and pointers of 16 bits, generated from TI's
-GCC (VERIFY-191). The units below Tier 1 are proved there, report-only
-(`machdeps.yml`): `core/`'s five since VERIFY-192, each goal but those
-ILP32 leaves too; the six others since VERIFY-194. And models for
+Proofs by data model, as the author chose on 2026-11-23: a 16-bit model,
+`int` and `size_t` of 16 bits as MSP430's, where `size_t` arithmetic
+differs most from x86-64's, then every unit at one ILP32 model. At the
+16-bit model, the units below Tier 1, as the author chose on 2026-12-06,
+since Tier 1 refuses a `size_t` below 32 bits by design (the units of 15
+of the 27 proof jobs, five of the ten `core/` ones: `ptr.h`, `memory.h`,
+`arena.h`, `pool.h`, `region.h`); Tier 1's units have ILP32 as their
+smallest model. Done (VERIFY-191 to VERIFY-197): the model is MSP430X's
+small memory model, generated from TI's GCC, and the twelve units below
+Tier 1 are proved there, each goal but those x86-64 or ILP32 leaves too,
+enforced since VERIFY-197 on the pins of the 16-bit class, weekly and when
+what they read changes, not at each push. The proofs found one gap,
+`diag_print`'s loop, whose proof at x86-64 rested on `size_t` and the
+stream's fields having different types; `diag_print` reads the depth once
+since VERIFY-195.
+
+*Planned:* every unit at one ILP32 model; and models for
 bare-metal AArch64, Cortex-R52, SPARC LEON3, TriCore and PowerPC e200,
-generated from their compilers as the seven are: TriCore's from the
+generated from their compilers as the eight are: TriCore's from the
 community GCC, e200's from NXP's.
 
 ## Waiting for a compiler
