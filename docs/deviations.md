@@ -57066,3 +57066,94 @@ Embedded 6 with its FuSa edition, Green Hills C/C++, TI's `tiarmclang`,
 Renesas' CC-RX, CC-RH and CC-RL, and Synopsys MetaWare, each with how it is
 had and what would let it in, and the to-do list's "Commercial compilers"
 row names them. None is run.
+
+---
+
+## VERIFY-194: Pre-registration — The Six Other Units Below Tier 1 Proved at MSP430X's 16-bit Model, Report-Only ('18, Phase B): error.h, option.h's and result.h's Drivers, borrow.h, diag.h, the Hashmap's Driver
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-194 |
+| **Date**       | 2026-12-06 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | f16c288 (VERIFY-193's change; its close is pushed with this): `8` #235 there, green. `10` last ran at 02cdbb0: #13, green at its first attempt, `core/`'s six proof jobs as VERIFY-192's close says. The six units' x86_64 jobs last ran in `5` #153, at c64ffe3, and `6` #157, at 9239430, each green at its first attempt; nothing they read has changed since. |
+| **Scope**      | `.github/workflows/machdeps.yml`: `wp-msp430`'s matrix, six entries; its WP step's includes, a key `incs` for the units whose x86_64 command has other ones; its summary and notice, beside the names a unit's x86_64 job pins where it has no ILP32 pins; its name; the workflow's paths; the header comment. `.github/workflows/README.md`, workflow 10's row; `docs/architectures.md`, the plan's last sentence. No file of `core/`, `semantics/`, `data/` or `tools/machdeps/` changes, so neither `5`, `6` nor `11` runs. |
+| **Category**   | To-do item '18, phase B, its second part: the author's answer to VERIFY-191. |
+
+### What is missing
+
+VERIFY-192 proved `core/`'s five units below Tier 1 at MSP430X's small
+model: each goal but those ILP32 leaves too. The author's answer named six
+more, the other units whose includes stay below Tier 1: `error.h`, the
+drivers of `option.h` and `result.h`, `borrow.h`, `diag.h` and the
+hashmap's driver. They are proved at x86_64 only (`proofs-semantics.yml`,
+`proofs-data.yml`), at no other model.
+
+### What is decided
+
+- **Six matrix entries**, each with its x86_64 job's command: its file,
+  its WP model, its preprocessing's includes (`incs`, with `-CC` for the
+  hashmap's), its extra option (`-variadic-no-translation` for `diag.h`),
+  and its time limit (the hashmap's 300 minutes, as at x86_64).
+- **Report-only, as `core/`'s**: each prints its proved line and its
+  unproved goals, beside the names its x86_64 job pins, as
+  `tools/record_coverage.py`, the records' own reader of the pins, gives
+  them; no ILP32 pins exist for these units, which `11` does not prove.
+  Names are compared as that reader writes them, `typed_cast_` read as
+  `typed_`; the notice says "the same names" or "other names".
+- **`core/`'s six keep their entries**; their names are compared the same
+  way, beside their ILP32 pins.
+- **`10`'s paths** gain what the six read, by `which_workflows.py`:
+  `semantics/**`, `data/hashmap/**`, the three drivers, and
+  `tools/record_coverage.py`.
+
+### What changes
+
+- **`machdeps.yml`**: as above.
+- **The workflow map**: workflow 10's row.
+- **`docs/architectures.md`**: the plan's last sentence.
+
+### Measured here
+
+- **The x86_64 pins**, by `tools/record_coverage.py`: `error.h` no name;
+  the drivers of `option.h` and `result.h` six each, every one a call
+  through a function pointer; `borrow.h` fourteen, `memcmp`'s and
+  `str_equal`'s danglingness and `checked.h`'s two; `diag.h` none; the
+  hashmap's 42, of which `bits.h`'s twelve, `bswap16`'s signed overflow
+  among them, `checked.h`'s two, and the two masks. Their proved lines:
+  67 / 67, 222 / 228, 207 / 213, 2451 / 2465, 3073 / 3073 and
+  4735 / 4777.
+- **The summary and notice steps**, run here from the workflow's text on
+  a made-up WP output, at `option`, `checked`, `error` and `hashmap`: each
+  reads its reference, ILP32's or x86_64's, compares the names, and writes
+  its notice.
+- **The workflows**: `which_workflows.py` for this push: `8` and `10` run,
+  and no other. Its check: 17 workflows, 0 problems; without the new
+  paths, 18. `8`'s checks on the record and the change.
+
+Not here: WP.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| G1 | **The workflows**: `8` and `10` run, and no other; in `10`, thirteen jobs, `machdeps` and `wp-msp430`'s twelve. | another set | H: `which_workflows.py` |
+| G2 | **The `machdeps` job as at #13**: green, the same model, the same lines but for temporary files' names, "check.sh: 5 failed", one annotation. | another line, or a red job | H: nothing it reads has changed |
+| G3 | **`core/`'s six as at #13**: the same proved lines and unproved names; each notice "the same names" but `bits`', "other names", ILP32's `bswap16` name not unproved here. | another line or name | M: the same commands at the same model |
+| G4 | **The six new jobs**: green, each with a WP summary and no Failed, Failure, Invalid or Stepout verdict. | a red job, no summary, or such a verdict | M: their x86_64 commands, at a model core/'s units were proved at |
+| G5 | **`error`, `option` and `result`**: `error` proves every goal; `option`'s and `result`'s unproved goals are the six names their x86_64 jobs pin, "the same names". | a goal unproved in `error`, or other names | M: calls through function pointers, which no model changes |
+| G6 | **`borrow`**: its unproved goals the fourteen names its x86_64 job pins. | other names | M: `checked.h`'s two and `slice.h`'s danglingness were left at this model as at ILP32 (VERIFY-192) |
+| G7 | **`diag`**: every goal proved. | a goal unproved | L: its formatting's counts are `int`s, which have 16 bits here |
+| G8 | **The hashmap's driver**: its unproved goals the 42 names its x86_64 job pins but `typed_bits_bswap16_assert_rte_signed_overflow`, 41. | other names | L: `bits.h`'s goals in its unit as in `bits.h`'s own (VERIFY-192) |
+| G9 | **`8`**: green, no notice. | a failure, or a notice | H: its checks pass here |
+
+**Not predicted**: the six new units' totals; the times.
+
+### What follows
+
+- **Each goal unproved here and proved at x86_64 is read**, as for
+  `core/`'s: a property false at a 16-bit `int`, a finding for the
+  library, or a prover's limit, pinned with its reason.
+- **Then phase C**: the model committed, its target in `generate.sh`; the
+  pins of the 16-bit class; the proofs' place and schedule; and the reads
+  counting Tier 1's refusals at a 16-bit `size_t` as by design.
