@@ -56992,6 +56992,7 @@ their step stops failing there, with its "exit code 5" annotation.
 | **ID**         | VERIFY-193 |
 | **Date**       | 2026-12-06 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-06 — Scored: F1 and F2 MATCH. CLOSED: two of two ("Scored", below). `8` #235 ran alone, green at its first attempt, with no notice. The vendors' compilers for the architectures already tested are named in `docs/architectures.md`, each waiting under the section's rule. The Status above is the record as committed. |
 | **Baseline**   | 02cdbb0 (VERIFY-192's change; its close is pushed with this): `8` #234 there, green. |
 | **Scope**      | `docs/architectures.md`, "Waiting for a compiler": a paragraph and a table after Diab's. Nothing else. |
 | **Category**   | The author's request (2026-12-06): the commercial compilers noted, as the to-do list's "Commercial compilers" row waits for them. |
@@ -57047,3 +57048,21 @@ in the docs, the README or the records.
 - **When one of these comes with a licence that does not expire, or as a
   copy CI can fetch**, it gets a record of its own, and its row moves to
   the table its job then fills. The to-do list's row names each.
+
+### Scored (2026-12-06)
+
+The push of e946700, 87b95c0 and f16c288 started one workflow, `8` #235,
+green at its first attempt, in 18 seconds.
+
+| # | scored |
+|---|--------|
+| F1 | **MATCH.** `8` alone ran. |
+| F2 | **MATCH.** Its two jobs green, neither with a notice. |
+
+Two of two.
+
+**Closed.** The table names IAR Embedded Workbench, Arm Compiler for
+Embedded 6 with its FuSa edition, Green Hills C/C++, TI's `tiarmclang`,
+Renesas' CC-RX, CC-RH and CC-RL, and Synopsys MetaWare, each with how it is
+had and what would let it in, and the to-do list's "Commercial compilers"
+row names them. None is run.
