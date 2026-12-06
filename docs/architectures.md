@@ -350,6 +350,28 @@ installs on. What it would check beyond `ppc-eabi`: Diab's preprocessor,
 its C library's headers, and its assembler and linker with CompCert's
 code; CompCert's code for PowerPC EABI is the same.
 
+Vendors' compilers wait too where their architectures do not. Each
+architecture below is tested here with GCC, Clang or CompCert; these
+compilers, each with its own type sizes, extensions, preprocessor and
+defects, are not, and they wait under the same rule: a licence that does
+not expire, or a copy CI can fetch itself, its checksum pinned. Listed on
+2026-12-06 at the author's request (VERIFY-193); none has been run here,
+and what the table says of each is how it is had, not how Canon-C fares
+with it.
+
+| compiler | its vendor | its architectures among those here | what would let it in |
+|----------|------------|------------------------------------|----------------------|
+| IAR Embedded Workbench, and its build tools | IAR | Arm, RISC-V, RH850, RL78, MSP430 and AVR, among others; its functional-safety editions certified | a licence that does not expire; IAR's build tools for Linux would run on a GitHub runner |
+| Arm Compiler for Embedded 6 (`armclang`), Keil MDK's compiler, and its FuSa edition, the one qualified for functional safety | Arm | Cortex-M, Cortex-R and Cortex-A | a licence that does not expire; whether a free edition is one CI can fetch is to be checked |
+| Green Hills C/C++ (MULTI) | Green Hills Software | Arm, PowerPC, RH850 and TriCore, among others | a licence and a runner it installs on; sold through its sales team |
+| TI's Arm Code Generation Tools (`tiarmclang`) | Texas Instruments | TI's Arm devices, Hercules' Cortex-R among them | free from TI: whether CI can fetch it as it fetches TI's MSP430 GCC is to be checked |
+| CC-RX, CC-RH and CC-RL | Renesas | RX, RH850 and RL78 | a licence that does not expire, Renesas' free editions being limited; for RL78, whether CC-RL gives a 64-bit `double`, whose lack in GCC keeps RL78 out (below), is to be checked |
+| MetaWare (`ccac`) | Synopsys | ARC | a licence and a runner it installs on |
+
+HighTec's and TASKING's, for TriCore, are above; their free editions were
+read for VERIFY-105 (the sources below): neither is a copy CI can fetch
+under the rule.
+
 ## Not supported
 
 None of Canon-C compiles on these: every header includes
