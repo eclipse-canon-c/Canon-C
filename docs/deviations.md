@@ -57725,6 +57725,7 @@ pins of phase B come after. VERIFY-199 is the probe.
 | **ID**         | VERIFY-199 |
 | **Date**       | 2026-12-07 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-07 — Scored: M1, M3, M5, M6 and M8 MATCH; M2, M4, M7, M9 and M10 MISS. CLOSED: five of ten ("Scored", below). `8` #241 and `9` #62 ran, each green at its first attempt, `9`'s 84 jobs. The read: at Cortex-M4 the mask's shift count is reduced modulo 2^32, and Z3 fails on the goal; the range's fields share the items' memory. Neither first repair holds: no prover proves the lemma, and neither P nor F proves part 3 at Cortex-M4. The Status above is the record as committed. |
 | **Baseline**   | f0d073e (VERIFY-198's change; its close is pushed with this): `8` #240 and `10` #17 there, green. `9 · Probes` #61 (fa3f5c9), #60 (4c9c594) and #59 (3c53f67), the last run of each probe, all green. `13 · Prover agreement`'s pins for the two units: `tools/agreement/pins/frama-c-bitset.txt` and `frama-c-vec-range.txt`. |
 | **Scope**      | `tools/probes/verify-199/` (new: `m4gap_probe.py`, `steps`, `README.md`); `.github/workflows/probes.yml`: the job `m4gap-probe`, its filter, its output, its path and the header; the workflow map's row 9. No file of the library changes. |
 | **Category**   | To-do item '18, second part: VERIFY-198's two goals; the author's answer (2026-12-07): probe a repair, then apply it. |
@@ -57875,3 +57876,61 @@ parts invariant 5 has in P; whether WP 29 takes `@ensures` in `-wp-prop`
   Cortex-M4, and the probe closes with `steps` naming nothing.
 - **If L or P fails**, F, U and the read's text say what to try next:
   another run of this probe.
+
+### Scored (2026-12-07)
+
+The push of ecbad83, 4c56ae5 and 8802814 started two workflows, each green
+at its first attempt: `8` #241 in 14 seconds, and `9` #62 in 48 minutes,
+its 84 jobs; `m4gap-probe`'s mask job took 15 minutes, its range job 48.
+
+| # | scored |
+|---|--------|
+| M1 | **MATCH.** `8` #241 and `9` #62 alone ran; in `9`, `changes`, every probe's jobs and `m4gap-probe`'s two, 84. |
+| M2 | **MISS.** `8`'s two jobs green, neither with a notice. `9`'s other probes give their last runs' notices word for word but one: the align probe's x86_64 notice names the runner's processor, an AMD EPYC 9V74 where #60's named an Intel Xeon Platinum 8573C, its findings #60's. The prediction set times aside, and not the processor. The diag_push and vecrange probes' warnings that they found nothing to upload are #59's. |
+| M3 | **MATCH.** Both jobs green, four notices each; every run gave a summary and a per-goal report, none was stopped, and the four copies were made. |
+| M4 | **MISS.** The sets as predicted: at x86_64 every goal proved, 6 / 6 and 157 / 157; at Cortex-M4 all but the targets, 5 / 6 and 156 / 157. But the mask's verdict is Unknown, not a timeout: Alt-Ergo and CVC5 answer Unknown at once, and Z3 fails, out of memory. The range's part 3 is a timeout. |
+| M5 | **MATCH.** Three files for each target at each model, one a prover, and the two models' differ. |
+| M6 | **MATCH.** At x86_64 the targets' classes are 13's: the mask's one:Z3, the range's parts 3 and 4 one:Alt-Ergo, as are `fits_ok`'s part 10 and the `room` behaviour's second ensures, part 12. At Cortex-M4 the mask's and part 3 none. |
+| M7 | **MISS.** With the lemma, `bitset_mask_of_ensures_2` is proved by the three provers at both models, and no other goal of the function changes class; but no prover proves the lemma, at either model: Alt-Ergo and CVC5 do not, and Z3 fails. |
+| M8 | **MATCH.** U at x86_64: C's classes, goal for goal. |
+| M9 | **MISS.** P at x86_64: C's classes, parts 3 and 4 one:Alt-Ergo; at Cortex-M4, part 3 one:Z3, in 111 s of the 120, and part 4 none. |
+| M10 | **MISS.** `range_kept` proved at both models: by WP alone at x86_64, and at Cortex-M4 two parts by WP, one by CVC5 and Z3 and one by the three. But part 3 at Cortex-M4 is still none, and part 4 none with it. |
+
+Five of ten.
+
+**Read.**
+
+- **The mask.** WP gives the two models the same goal but for the shift
+  count and `i`'s type: at x86_64, `Let x = to_uint64(i % 64). Assume {
+  Type: is_uint64(i). Have: x <= 63. } Prove: to_uint64(lsl(1, x)) != 0`;
+  at Cortex-M4, `x = to_uint32(i % 64)` and `is_uint32(i)`. The count is
+  reduced modulo 2^32 there, `i % 64` being computed in `size_t`'s 32
+  bits, and on that goal Z3 fails, out of memory, where at x86_64 it
+  proves it in 98 ms. WP's library states `to_uint64(lsl(1, y)) = lsl(1,
+  y)` for `0 <= y < 64` (`is_uint64_lsl1_inf`, which the files print),
+  whose trigger both goals match. U converts the
+  count to `u64` after the reduction, and gives Cortex-M4 C's goal again,
+  as its classes show: the conversion must come before the `%`. The
+  lemma, a goal of no model, is proved by no prover, though every prover
+  proves the clause from it.
+- **The range.** The two models' files for part 3 differ in the range's
+  fields, `sint32` and in the items' chunk at Cortex-M4
+  (`is_sint32_chunk`), `sint64` at x86_64, and in what follows from that;
+  WP states the range's separation from the items as a hypothesis at
+  both. At Cortex-M4 the goals of invariants 4 and 5 sit near the limit:
+  in C, part 4 takes Z3 104 s, and invariant 4's parts 3 and 4 lose CVC5;
+  in P, part 3 takes Z3 111 s and part 4 none. Stating invariant 5 at the
+  entry step, or the step's frame, does not bring part 3 under the limit:
+  its goal still rewrites the new item's value through a product with the
+  step. At Cortex-M4 WP alone proves `fits_ok`'s part 10, which needs
+  Alt-Ergo at x86_64: there `isize` and `int` are one type, and the item's
+  fit is the identity.
+
+**Closed.** Neither first repair holds: the lemma is not proved, and the
+range's part 3 stays unproved at Cortex-M4 with either annotation. The
+read points at the next two. For the mask, the count computed in 64 bits,
+`(u64)i % 64`, which gives Cortex-M4 x86_64's goal but for `i`'s bound.
+For the range, P with an assertion after the store stating the new item
+by the entry's values, so that invariant 5's preservation takes the new
+item from it and the old ones from `kept`, with no product to rewrite.
+VERIFY-200 is the probe's second run, with those two.
