@@ -58064,3 +58064,91 @@ each leave part 3 unproved at Cortex-M4, where the goals of invariants 4
 and 5 sit near the limit. The author's answer (2026-12-07): apply W; keep
 the range's goal as unproved at Cortex-M4 alone, argued in the record,
 and go on to phase B. VERIFY-201 applies W and closes the probe.
+
+---
+
+## VERIFY-201: Pre-registration — bitset_mask_of's Shift Count Computed in 64 Bits (the Probe's W), and the Cortex-M4 Gap Probe Closed
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-201 |
+| **Date**       | 2026-12-07 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 2543f22 (VERIFY-200's change; its close is pushed with this): `8` #242 and `9` #63 there, green. The workflows this push starts last ran green: `1` #158, `3` #161, `15` #22, `16` #19 and `17` #31 at fa3f5c9; `2` #196, `6` #159, `7` #53 and `13` #35 at f58a90b; `14` #45 at 9767334; `10` #17 at f0d073e; `9`'s pointer, aorai and smoke probes at #62 (8802814), its hmframe and m4gap probes at #63. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `data/bitset.h`: `bitset_mask_of`'s shift count computed in 64 bits, and its comment. `tools/size/pins.txt` and `docs/code-size.md`: the bitset's tokens. `docs/verification.md`: the Cortex-M4 paragraph. `tools/probes/verify-199/steps` and `README.md`: the probe closed. `.github/workflows/README.md`: row 9. |
+| **Category**   | To-do item '18, second part: VERIFY-200's W; the author's answer (2026-12-07): apply W, argue the range's goal, go on to phase B. |
+
+### What is missing
+
+At Cortex-M4, `bitset_mask_of`'s `\result != 0` is unproved (VERIFY-198):
+`i % 64` is computed in a 32-bit `size_t`, and on the count reduced modulo
+2^32 Z3 fails, the one prover that proves the clause at x86_64. The
+probe's W, the count computed in 64 bits, has Z3 prove it at Cortex-M4 as
+at x86_64, and at x86_64 is the tree's function (VERIFY-200).
+
+### What is decided
+
+- **W in the library**: `return (u64)1 << ((u64)i % BITSET_BITS_PER_WORD);`,
+  with the comment that says why. At x86_64 the cast is the identity, and
+  Frama-C reads the function as before; at a 32-bit `size_t` the `%` is
+  `u64`'s.
+- **The range's goal is argued, not repaired**, as the author chose: part
+  3 of the preservation of `vec_int_extend_from_range`'s invariant 5
+  stays unproved at Cortex-M4. Phase B pins it there, the one name of
+  that model the x86_64 pins do not name, with its argument (VERIFY-199
+  and VERIFY-200's "Read"): the same code as at x86_64, where Alt-Ergo
+  proves it; the range is the function's own copy, which the stores to
+  the items cannot reach.
+- **The probe is closed**: its `steps` name nothing, and its two jobs,
+  which this push starts, post that they did not run.
+- **The pins**: the size pins' bitset row takes its 3 new tokens; no byte
+  changes. `13`'s pins stay, since W's goal at x86_64 is the tree's.
+
+### Measured here
+
+- **Code size**: `tools/size/size.py run` in a copy with W, at the three
+  targets, both levels and both settings: one difference from the pins,
+  `data/bitset.h`'s tokens, 12356 where 12353 are pinned.
+- **Compilers**: a unit calling `bitset_mask_of`, with `-std=c11 -Wall
+  -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wcast-qual
+  -Werror` at `-O0`, `-Os` and `-O2`, by gcc and Clang for x86_64 and
+  i686, `arm-none-eabi-gcc` for Cortex-M4 and Cortex-M0+, and
+  `riscv64-unknown-elf-gcc` for RV32IMAC with picolibc: no warning. No
+  32-bit target calls a 64-bit division helper, at `-O0` either.
+- **MISRA**: Cppcheck 2.13.0, the misra job's, with its options, on
+  `data/bitset.h` before and after: the same 47 findings, none in
+  `bitset.h`.
+- **Frama-C 25's kernel** reads the function, at its 32-bit `ppc_32`, as
+  `(u64)1 << (u64)i % (unsigned long long)((usize)64)`, and at x86_64 as
+  before, `(u64)1 << i % (usize)64` (VERIFY-200).
+- **The workflows**: `which_workflows.py`: `1`, `2`, `3`, `6`, `7`, `8`,
+  `9`, `10`, `13`, `14`, `15`, `16` and `17` run; `4`, `5`, `11` and `12`
+  skip. In `9`, the pointer, aorai, smoke, hmframe and m4gap probes; in
+  `13` and `16`, `frama-c-bitset`; in `14`, the bitset program. Its check:
+  17 workflows, 0 problems.
+- `8`'s checks on the record and the change.
+
+Not here: Frama-C 29, WP and the provers on the whole units; the
+platforms' runners.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| P1 | **The workflows**: `1`, `2`, `3`, `6`, `7`, `8`, `9`, `10`, `13`, `14`, `15`, `16` and `17` run, and no other; in `9`, `changes` and the pointer, aorai, smoke, hmframe and m4gap probes' jobs. | another set | H: `which_workflows.py` |
+| P2 | **`10`**: the bitset at Cortex-M4 4986 / 5060, "0 proved here, 0 unproved here only"; its fifteen other units, the `machdeps` job and `wp-msp430`'s twelve as at #17, notice for notice. | another line or notice | M: W's probe; vec-range's goals near the limit |
+| P3 | **`6`, `7` and `13`**: each as at its last run, notice for notice, times aside: the bitset 4986 / 5060 at x86_64, its 74 names; `13`'s `frama-c-bitset` as pinned. | another line, name or class | H: W's goal at x86_64 is the tree's |
+| P4 | **`2`**: green; its size check as pinned, with the bitset's 12356 tokens; its other notices #196's, times and runners' processors aside, the armhf-native leg's among them (VERIFY-196). | a failure, or another notice | M–H: the size run here |
+| P5 | **`1`, `3`, `14`, `15`, `16` and `17`**: each green, its notices its last run's, times aside; `3`'s MISRA findings as pinned. | a failure, or another notice | M–H: the compilers and Cppcheck here |
+| P6 | **`9`**: the pointer, aorai and smoke probes' notices #62's, times aside; hmframe's and m4gap's two, that they did not run. | another notice | H |
+| P7 | **`8`**: green, no notice. | a failure, or a notice | H |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **Phase B**, VERIFY-202: the sixteen's pins at Cortex-M4 from runs that
+  agree, this push's `10` and the scheduled run of 2026-12-13 at least,
+  with vec-range's part 3 the one name the x86_64 pins do not name, its
+  argument recorded; `check_pins.py` taught the class; `wp-cortex-m4`
+  gated as `wp-msp430` is.
