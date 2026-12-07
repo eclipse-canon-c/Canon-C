@@ -2,23 +2,25 @@
 
 `2 · Platforms`' job `embedded` compiles the tests for Cortex-M0+ and
 Cortex-M4 (`tools/embedded_compile_check.sh`); the job `cortex-m` runs
-them there (VERIFY-089). Each test of `CMakeLists.txt` is built with
-`arm-none-eabi-gcc`, with newlib or picolibc, and run under
-`qemu-system-arm` through semihosting, which carries its output and its
-exit status to the host. A test passes when it exits with status 0.
+them there (VERIFY-089), and on Cortex-M7 (VERIFY-206). Each test of
+`CMakeLists.txt` is built with `arm-none-eabi-gcc`, with newlib or
+picolibc, and run under `qemu-system-arm` through semihosting, which
+carries its output and its exit status to the host. A test passes when it exits with status 0.
 
 | CPU | flags | QEMU board |
 |-----|-------|------------|
 | `m0plus` | `-mcpu=cortex-m0plus -mthumb -mfloat-abi=soft` | `microbit`, whose Cortex-M0 runs the same Armv6-M code; its nRF51's SRAM and flash given 4 MB each |
 | `m4` | `-mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16` | `mps2-an386` |
+| `m7` | `-mcpu=cortex-m7 -mthumb -mfloat-abi=hard -mfpu=fpv5-d16` | `mps2-an500`, which `compcert-bare` runs CompCert's code on; its memory where `mps2-an386` has it |
 
-On both, enums are short and `int32_t` is `long`, which no hosted target
+On each, enums are short and `int32_t` is `long`, which no hosted target
 has. The Cortex-M0+ has no FPU, and Armv6-M faults on an unaligned
 access, which QEMU models; the Cortex-M4's FPU is single precision, so
-that a `double` is computed in software there too. Each is built at the
+that a `double` is computed in software there too; the Cortex-M7's is
+double precision, a `double` in hardware. Each is built at the
 four build types of CMake: Debug (`-O0`), Release (`-O3`),
 RelWithDebInfo (`-O2`) and MinSizeRel (`-Os`), with
-`CANON_LIFETIME_NO_ATOMICS` defined: neither CPU has the lock-free 64-bit
+`CANON_LIFETIME_NO_ATOMICS` defined: no Cortex-M has the lock-free 64-bit
 atomic that `CANON_LIFETIME_DEBUG`'s counter needs otherwise (the README's
 bare-metal section). The script checks that the binaries are the CPU's,
 from their ELF attributes, and names the C library and whether its printf
@@ -53,5 +55,8 @@ before it ran; run 2 enforced for Ubuntu's toolchain, with
 `CANON_LIFETIME_NO_ATOMICS`, and the Arm GNU Toolchain's first measure,
 report-only; run 3 the Arm GNU Toolchain's legs enforced, pinned as run 2
 measured them. VERIFY-091 took the library's `%zu` out, and with it the
-pins of `diag_test` and `hashmap_test` with Ubuntu's newlib. The
-predictions and their scores are in `docs/deviations.md`.
+pins of `diag_test` and `hashmap_test` with Ubuntu's newlib. VERIFY-206
+added the Cortex-M7, its legs held from their first run to the pins the
+other two CPUs hold: with Ubuntu's toolchain as measured before the run,
+with the Arm GNU Toolchain's as predicted. The predictions and their
+scores are in `docs/deviations.md`.

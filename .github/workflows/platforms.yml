@@ -808,7 +808,9 @@ jobs:
   #    under qemu-system-arm through semihosting, which carries its output
   #    and exit status to the host: Cortex-M0+ code (Armv6-M, soft float,
   #    which faults on an unaligned access) on QEMU's micro:bit, whose
-  #    Cortex-M0 runs it, and Cortex-M4 with hard float on mps2-an386. Each
+  #    Cortex-M0 runs it, and Cortex-M4 with hard float on mps2-an386; and
+  #    since VERIFY-206 Cortex-M7, its doubles in hardware (FPv5-D16), on
+  #    mps2-an500, which compcert-bare runs CompCert's code on. Each
   #    at Debug, Release, RelWithDebInfo and MinSizeRel, with
   #    CANON_LIFETIME_NO_ATOMICS defined. The tests that do not pass there
   #    are pinned, each with its reason (tools/cortexm/pins.txt).
@@ -826,11 +828,12 @@ jobs:
       fail-fast: false
       matrix:
         toolchain: [ubuntu]
-        cpu: [m0plus, m4]
+        cpu: [m0plus, m4, m7]
         libc: [newlib, picolibc]
         include:
           - { toolchain: arm-15.3.rel2, cpu: m0plus, libc: newlib }
           - { toolchain: arm-15.3.rel2, cpu: m4, libc: newlib }
+          - { toolchain: arm-15.3.rel2, cpu: m7, libc: newlib }
     env:
       TOOLCHAIN: ${{ matrix.toolchain }}
       # The Arm GNU Toolchain 15.3.Rel2's x86_64 package for arm-none-eabi,

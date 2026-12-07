@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-cortexm.py -- the test suite on Cortex-M0+ and Cortex-M4 under QEMU
-(VERIFY-089).
+cortexm.py -- the test suite on Cortex-M0+, Cortex-M4 and Cortex-M7 under
+QEMU (VERIFY-089; Cortex-M7, VERIFY-206).
 
 `2 · Platforms`' job `embedded` compiles the tests for Cortex-M; this runs
 them there. Each test of CMakeLists.txt is built with arm-none-eabi-gcc,
@@ -17,8 +17,11 @@ GCC and newlib), named with --toolchain:
              access, and QEMU models it.
     m4       -mcpu=cortex-m4, hard float (FPv4-SP: doubles in software),
              on mps2-an386.
+    m7       -mcpu=cortex-m7, hard float (FPv5-D16: doubles in hardware),
+             on mps2-an500, which compcert-bare runs CompCert's code on,
+             its memory where mps2-an386 has it.
 
-On both, enums are short and int32_t is long. Each is built at the four
+On each, enums are short and int32_t is long. Each is built at the four
 build types of CMake: Debug (-O0), Release (-O3), RelWithDebInfo (-O2) and
 MinSizeRel (-Os), with CANON_LIFETIME_NO_ATOMICS defined: a Cortex-M has
 no lock-free 64-bit atomic, which CANON_LIFETIME_DEBUG's counter needs
@@ -81,6 +84,14 @@ CPUS = {
                   'Tag_FP_arch': 'VFPv4-D16', 'Tag_ABI_VFP_args': 'VFP registers'},
         'absent': (),
     },
+    'm7': {
+        'flags': '-mcpu=cortex-m7 -mthumb -mfloat-abi=hard -mfpu=fpv5-d16',
+        'qemu': ['qemu-system-arm', '-M', 'mps2-an500'],
+        'board': 'mps2-an500, a Cortex-M7 with FPv5-D16',
+        'attrs': {'Tag_CPU_arch': 'v7E-M', 'Tag_ABI_enum_size': 'small',
+                  'Tag_FP_arch': 'FPv5/FP-D16 for ARMv8', 'Tag_ABI_VFP_args': 'VFP registers'},
+        'absent': (),
+    },
 }
 LIBCS = ('newlib', 'picolibc')
 # The toolchains, and the C libraries each has.
@@ -94,7 +105,7 @@ DEFINES = '-DCANON_LIFETIME_NO_ATOMICS'
 BUILDS = ('Debug', 'Release', 'RelWithDebInfo', 'MinSizeRel')
 SUPPORT = ('toolchain.cmake', 'startup.c', 'cortexm.ld', 'pins.txt')
 FAIL_LINE = re.compile(r'^FAIL\b')
-PIN = re.compile(r'^(\w+)\s+(\S+)\s+(all|m0plus|m4)\s+(all|newlib|picolibc)\s+(\S+)\s+'
+PIN = re.compile(r'^(\w+)\s+(\S+)\s+(all|m0plus|m4|m7)\s+(all|newlib|picolibc)\s+(\S+)\s+'
                  r'(not-built|fails)(?:\s+(\d+))?$')
 
 

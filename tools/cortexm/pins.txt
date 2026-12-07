@@ -1,6 +1,6 @@
 # tools/cortexm/pins.txt -- the tests that do not pass on Cortex-M under
 # QEMU (tools/cortexm/cortexm.py, VERIFY-089). Each line: the test, the
-# toolchains (all, ubuntu, arm-15.3.rel2), the CPUs (all, m0plus, m4), the
+# toolchains (all, ubuntu, arm-15.3.rel2), the CPUs (all, m0plus, m4, m7), the
 # C libraries (all, newlib, picolibc), the build types (all, or a list of
 # Debug, Release, RelWithDebInfo and MinSizeRel), and what the test does
 # there: "not-built", or "fails N", N the lines of its output that begin

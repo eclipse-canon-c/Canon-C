@@ -49,6 +49,7 @@ here for them.
 | 32-bit Arm, big-endian (Armv7-A, Thumb-2, hard float; BE8) | Linux, glibc 2.39 | GCC 13.3.0, with binutils 2.42 and glibc 2.39, built from Ubuntu's source packages (`tools/armeb/build.sh`) | `armeb` (`platforms.yml`, `tools/armeb/`), under qemu-user (`qemu-armeb`) in the toolchain's sysroot, also with `CANON_LIFETIME=debug`; its data big-endian and its instructions little-endian (BE8), each binary checked; as at `armhf`, `char` unsigned, a `uint64_t` in a struct aligned to 8, and the 64-bit atomic of `lifetime.h` lock-free, no test linked with libatomic; `time_t` and `off_t` of 32 bits, glibc's default, where Ubuntu's GCC for armhf makes them 64 (VERIFY-121) |
 | Cortex-M0+ (Armv6-M, soft float) | bare metal: newlib; picolibc | GCC 13.2 (Ubuntu's `arm-none-eabi`), with newlib and picolibc; GCC 15.3 (the Arm GNU Toolchain 15.3.Rel2), with its newlib | `cortex-m` (`platforms.yml`, `tools/cortexm/`), under QEMU's micro:bit, whose Cortex-M0 runs Armv6-M code, its memory enlarged; at `-O0`, `-O2`, `-O3` and `-Os`; the tests that do not pass pinned with the reason |
 | Cortex-M4 (Armv7E-M, hard float) | bare metal: newlib; picolibc | the same | `cortex-m`, under QEMU's mps2-an386 |
+| Cortex-M7 (Armv7E-M, hard float, FPv5's double precision) | bare metal: newlib; picolibc | the same | `cortex-m`, under QEMU's mps2-an500, since VERIFY-206 |
 | MSP430X, 16-bit `int` | bare metal: newlib 2.4 (TI's) | GCC 9.3.1 (TI's MSP430-GCC-OPENSOURCE 9.3.1.2, Mitto Systems' build) | `msp430` (`platforms.yml`, `tools/msp430/`), under the GDB simulator the toolchain ships; the small memory model (16-bit `size_t`) and the large (20-bit); at `-O0`, `-O2`, `-O3` and `-Os`; the tests below Tier 1 only, which refuses both `size_t`s; the tests that do not pass pinned with the reason (VERIFY-097), `checked.h`'s at the large model among them, whose assembler rejects `CMPA #-524288` (VERIFY-142) |
 | Cortex-R5F (Armv7-R) and Cortex-R52 (Armv8-R AArch32), hard float | bare metal: picolibc 1.8.6 | GCC 13.2 (Ubuntu's `arm-none-eabi`, with picolibc's specs) | `cortex-r` (`platforms.yml`, `tools/cortexr/`), on QEMU 8.2's models of both cores, on its empty machine, the MPU off; the R5F's tests in Supervisor mode, the R52's at EL2, where it starts; at `-O0`, `-O2`, `-O3` and `-Os`; the tests that do not pass pinned with the reason, GCC 13.2's wrong code among them (VERIFY-113) |
 | AArch64, bare metal: Cortex-A78AE (Armv8.2-A) and Cortex-R82 (Armv8-R) | bare metal: picolibc 1.8.6 | GCC 13.3 (Ubuntu's `aarch64-linux-gnu`, with picolibc's specs) | `aarch64` (`platforms.yml`, `tools/aarch64/`), under QEMU 8.2's virt board; QEMU models neither core, so each is compiled for with its `-mcpu` and run on QEMU's `max` CPU, which has the instructions of both, at EL1 with the MMU off; at `-O0`, `-O2`, `-O3` and `-Os`; the tests that do not pass pinned with the reason (VERIFY-099) |
@@ -221,8 +222,7 @@ and passes there too (VERIFY-138).
 - PowerPC 64, big-endian, Linux, under qemu-user.
 - SPARC LEON3 and LEON4 first, the cores of European spacecraft, with
   GCC on QEMU's `leon3_generic`; then MIPS (PIC32) and Xtensa (ESP32)
-  under QEMU. And Cortex-M7 with GCC in `cortex-m`, on QEMU's
-  `mps2-an500`, which `compcert-bare` runs already.
+  under QEMU.
 - TriCore (AURIX TC2xx and TC3xx) with the community port of GCC 13.3 and
   newlib (NoMore201/tricore-gcc-toolchain), built from its sources, their
   checksums pinned, the tests on QEMU's TriCore models: the author's
