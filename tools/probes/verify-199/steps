@@ -1,7 +1,8 @@
 # What m4gap_probe.py runs. "run" for it to run, or anything else for no;
-# the versions, among L and U (mask) and P and F (range), C always (every
-# version where it names none). A push that changes what the probe reads,
+# the versions, among L, U and W (mask) and P, F and A (range), C always
+# (every version where it names none). A push that changes what the probe reads,
 # the library's files among them, starts its two jobs; a job sets Frama-C
 # up and runs only if this says run.
 # VERIFY-199 run 1: run, every version.
-run
+# VERIFY-200 run 2: run W A (C, and the two new versions).
+run W A

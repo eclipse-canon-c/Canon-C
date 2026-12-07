@@ -36,7 +36,14 @@ copies, at both models, each prover alone.
           P   range: loop invariant 5 stated with the step at the entry,
               \\at(r.step, Pre), where it reads r.step;
           F   range: after the assertion kept, an assertion that the store
-              leaves the step, range_kept: r.step == \\at(r.step, LoopCurrent).
+              leaves the step, range_kept: r.step == \\at(r.step, LoopCurrent);
+          W   mask (run 2, VERIFY-200): the shift count computed in 64 bits,
+              (u64)i % BITSET_BITS_PER_WORD, so that Cortex-M4's goal is
+              x86_64's but for i's bound (code; at x86_64 the cast is the
+              identity);
+          A   range (run 2, VERIFY-200): P, and after kept an assertion
+              stating the new item by the entry's values, stored:
+              v->items[v->len + i] == \\at(r.current, Pre) + i * \\at(r.step, Pre).
 
         C runs first, once with the three provers together, -wp-print and
         -wp-out at each model: the read. Its log gets the function's printed
@@ -103,6 +110,10 @@ INV5 = '        ==> v->items[v->len + k] == \\at(r.current, Pre) + k * r.step;  
 INV5_P = '        ==> v->items[v->len + k] == \\at(r.current, Pre) + k * \\at(r.step, Pre); \\\n'
 KEPT = '                == \\at(v->items[v->len + k], LoopCurrent); */                  \\\n'
 RANGE_KEPT = '        /*@ assert range_kept: r.step == \\at(r.step, LoopCurrent); */        \\\n'
+MASK_W = ('static inline u64 bitset_mask_of(usize i) '
+          '{ return (u64)1 << ((u64)i % BITSET_BITS_PER_WORD); }')
+STORED = ('        /*@ assert stored: v->items[v->len + i]                                \\\n'
+          '            == \\at(r.current, Pre) + i * \\at(r.step, Pre); */                \\\n')
 
 PARTS = {
     'mask': {
@@ -120,6 +131,8 @@ PARTS = {
                   '0 <= k < 64 ==> (u64)((u64)1 << k) != 0',
                   [(LEMMA_AT, LEMMA_AT + LEMMA)]),
             'U': ('the shift count converted to u64 (code: a diagnostic)', [(MASK, MASK_U)]),
+            'W': ('the shift count computed in 64 bits, (u64)i % BITSET_BITS_PER_WORD (code)',
+                  [(MASK, MASK_W)]),
         },
         'lemma': {'L': 'bitset_mask_nonzero'},
     },
@@ -140,6 +153,9 @@ PARTS = {
             'F': ('after kept, an assertion that the store leaves the step, range_kept: '
                   'r.step == \\at(r.step, LoopCurrent)',
                   [(KEPT, KEPT + RANGE_KEPT)]),
+            'A': ('P, and after kept an assertion stating the new item by the entry\'s values, '
+                  'stored: v->items[v->len + i] == \\at(r.current, Pre) + i * \\at(r.step, Pre)',
+                  [(INV5, INV5_P), (KEPT, KEPT + STORED)]),
         },
         'lemma': {},
     },

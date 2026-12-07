@@ -27,6 +27,8 @@ and `unsigned long` at x86_64; why that costs Z3 the proof is not read.
 | range | `C` | the tree as committed |
 | range | `P` | loop invariant 5 stated with the step at the entry, `\at(r.step, Pre)`, where it reads `r.step` |
 | range | `F` | after the assertion `kept`, an assertion that the store leaves the step: `range_kept: r.step == \at(r.step, LoopCurrent)` |
+| mask | `W` | run 2: the shift count computed in 64 bits, `(u64)i % BITSET_BITS_PER_WORD`, so that Cortex-M4's goal is x86_64's but for `i`'s bound: a code change; at x86_64 the cast is the identity |
+| range | `A` | run 2: `P`, and after `kept` an assertion stating the new item by the entry's values, `stored: v->items[v->len + i] == \at(r.current, Pre) + i * \at(r.step, Pre)` |
 
 WP runs as the unit's job runs it: Typed+Cast, `-wp-rte`, `-wp-split`,
 120 s, the unit's preprocessing (under `-CC` for the range). On the
@@ -77,5 +79,10 @@ files but the copies.
     python3 tools/probes/verify-199/m4gap_probe.py run mask
     python3 tools/probes/verify-199/m4gap_probe.py run range
 
-**Runs.** Run 1, VERIFY-199: `run`, every version. The predictions and
-their scores are in `docs/deviations.md`.
+**Runs.** Run 1, VERIFY-199: `run`, every version then, `C`, `L`, `U`,
+`P` and `F`. The read: at Cortex-M4 the mask's count is `to_uint32(i %
+64)`, reduced modulo 2^32, where x86_64's is `to_uint64(i % 64)`, and Z3
+fails on it, out of memory; the range's fields share the items' memory.
+No prover proves the lemma, and neither `P` nor `F` proves the range's
+part 3 at Cortex-M4. Run 2, VERIFY-200: `run W A`, `C` and the two new
+versions. The predictions and their scores are in `docs/deviations.md`.
