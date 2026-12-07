@@ -57944,6 +57944,7 @@ VERIFY-200 is the probe's second run, with those two.
 | **ID**         | VERIFY-200 |
 | **Date**       | 2026-12-07 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-07 — Scored: N1 to N6 MATCH; N7 and N8 MISS. CLOSED: six of eight ("Scored", below). `8` #242 and `9` #63 ran, each green at its first attempt, `9`'s only `m4gap-probe`. W, the mask's count computed in 64 bits, has Z3 prove `bitset_mask_of`'s `\result != 0` at Cortex-M4 as at x86_64, and leaves the machine code as it is. A proves its new assertion, but not part 3 of the range's invariant 5 at Cortex-M4, nor part 4 with it. The Status above is the record as committed. |
 | **Baseline**   | 8802814 (VERIFY-199's change; its close is pushed with this): `8` #241 and `9` #62 there, green; #62's `m4gap-probe` jobs are the probe's run 1. |
 | **Scope**      | `tools/probes/verify-199/`: `m4gap_probe.py`, two versions, W and A; `steps`, `run W A`; `README.md`. No other file. |
 | **Category**   | To-do item '18, second part: the probe's run 2, as VERIFY-199's close reads run 1. |
@@ -58023,3 +58024,43 @@ behaviour's second ensures among them, which reads invariant 5.
   goals too.
 - **If W or A fails**, the author chooses between another try and that
   goal pinned at Cortex-M4 as argued, in phase B.
+
+### Scored (2026-12-07)
+
+The push of b450a3c, d7c3dbd and 2543f22 started two workflows, each green
+at its first attempt: `8` #242 in 18 seconds, and `9` #63 in 32 minutes,
+its `m4gap-probe` jobs alone, the mask's in 8 minutes and the range's in
+32.
+
+| # | scored |
+|---|--------|
+| N1 | **MATCH.** `8` #242 and `9` #63 alone ran; in `9`, `changes` and `m4gap-probe`'s two jobs, every other probe's jobs skipped. |
+| N2 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+| N3 | **MATCH.** Both jobs green, three notices each; every run gave a summary and a per-goal report, none was stopped, and the copies were made. |
+| N4 | **MATCH.** C's reads 6 / 6 and 5 / 6, 157 / 157 and 156 / 157; alone, `bitset_mask_of_ensures_2` one:Z3 at x86_64 and none at Cortex-M4, the range's part 3 one:Alt-Ergo and none. |
+| N5 | **MATCH.** W at x86_64: C's classes, goal for goal. |
+| N6 | **MATCH.** W at Cortex-M4: `bitset_mask_of_ensures_2` one:Z3, as at x86_64; no other goal of the function changes class. |
+| N7 | **MISS.** `stored` proved, every part, at both models: two parts by WP alone and two by the three provers at x86_64, two by WP alone and two by Alt-Ergo and Z3 at Cortex-M4. But invariant 5's preservation is not: at Cortex-M4 its parts 3 and 4 none; at x86_64 they stay one:Alt-Ergo, as in C. |
+| N8 | **MISS.** At Cortex-M4 `stored`'s parts 3 and 4 by two provers, Z3 in 92 and 90 s, and invariant 5's parts 3 and 4 by none; at x86_64 invariant 5's parts 3 and 4 by Alt-Ergo alone. |
+
+Six of eight.
+
+**Read.**
+
+- **W** gives Cortex-M4 x86_64's goal but for `i`'s bound, and Z3 proves
+  it there as at x86_64. Measured here with `tools/size/size.py` at the
+  three targets, in a copy with W: every function's machine code as
+  pinned, at both levels and both settings; the bitset's row differs in
+  its tokens alone, 12356 where 12353 are pinned, the cast's three.
+- **A**: the new item stated after the store is proved at both models,
+  yet invariant 5's preservation at Cortex-M4 stays unproved, and its
+  part 4 with it, where C has Z3 prove part 4. So the goal's difficulty
+  there is neither the new item's value nor the step read after the
+  store; what it is, run 2 does not read, since A's runs print no goal.
+  Three annotations (P, F, A) have now been tried on it.
+
+**Closed.** The mask has its repair, W. The range has none: P, F and A
+each leave part 3 unproved at Cortex-M4, where the goals of invariants 4
+and 5 sit near the limit. The author's answer (2026-12-07): apply W; keep
+the range's goal as unproved at Cortex-M4 alone, argued in the record,
+and go on to phase B. VERIFY-201 applies W and closes the probe.
