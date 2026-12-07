@@ -58541,6 +58541,7 @@ this record). Next on the list, '26, Armv8-M: VERIFY-205.
 | **ID**         | VERIFY-205 |
 | **Date**       | 2026-12-07 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-08 — Scored: T1 to T5 MATCH. CLOSED: five of five ("Scored", below). The push started `2`, `8` and `17`, each green at its first attempt; `embedded`'s check compiled every header and test for the Cortex-M33 and the Cortex-M55, with newlib and with picolibc, at each level, as measured here. '26 is done, as the plan has it. The Status above is the record as committed. |
 | **Baseline**   | 64d1279 (VERIFY-204's change; its close is pushed with this): `3` #164 and `8` #246 there, green. `2` last ran at 50bae9d, #198, green, `embedded`'s compile check "6 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed"; `17` at df59506, #32, green. Nothing either reads has changed since but what this push changes. |
 | **Scope**      | `tools/embedded_compile_check.sh`: four targets, Cortex-M33 and Cortex-M55, each with newlib and with picolibc, and its comment. `.github/workflows/platforms.yml`: `embedded`'s comment. `docs/architectures.md`: two rows of "Compiled for", and the plan's entry gone; `docs/status.md`: a row; `docs/verification.md`, `README.md`'s bare-metal section and `docs/autosar-classic.md`: the cores compiled for. |
 | **Category**   | To-do item '26, "Armv8-M (Cortex-M33, Cortex-M55)", as `docs/architectures.md` plans it: "compiled as the Cortex-M entries are". |
@@ -58611,3 +58612,26 @@ With Ubuntu 24.04's packages `embedded` installs, `arm-none-eabi-gcc`
   Cortex-M55 (`mps3-an547`), which `cortex-m` could run them on, if the
   author wants it.
 - **'18's phase B** after the scheduled run of `10` on 2026-12-13.
+
+### Scored (2026-12-08)
+
+The push of bfe179f, 7b19235 and 39b1b68 started three workflows, each
+green at its first attempt: `2` #199 in 10 minutes 14 seconds, `8` #247
+in 16 seconds, `17` #33 in 12 seconds; their 150 annotations all
+notices.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** `2` #199, `8` #247 and `17` #33 ran, and no other. |
+| T2 | **MATCH.** `embedded` green, its check "10 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed", in 7 minutes 5 seconds; its other notices #198's. |
+| T3 | **MATCH.** `2`'s 58 other jobs green, their notices #198's, times aside, but `armhf-native (Release, debug)`'s, which follows its runner: a Neoverse V3 (part 0xd84) took it this time, which does not start 32-bit code, so that its notice says "not run", the leg green, where #198's ran on an N2; no annotation of another level. |
+| T4 | **MATCH.** `17`'s notice #32's. |
+| T5 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Five of five.
+
+**Closed.** The library's headers and tests compile for Armv8-M, the
+Cortex-M33 and the Cortex-M55, with newlib and with picolibc, under the
+project's warning flags, at `-O0`, `-Os` and `-O2`: '26 is done, as the
+plan has it. Running the tests there is not in the plan. Next, '11's
+Cortex-M7: VERIFY-206.
