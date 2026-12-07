@@ -58181,3 +58181,96 @@ invariant 5, argued (VERIFY-200's close). The misses are the
 predictions' wording: `13` and `16` are predicted by their pins from now
 on. Phase B takes its pins from runs that agree: `10` #18, the first with
 W, and the scheduled run of 2026-12-13.
+
+---
+
+## VERIFY-202: Pre-registration — armhf's Tests Built for Armv8-A's 32-bit State, Under qemu-user's max CPU ('28)
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-202 |
+| **Date**       | 2026-12-07 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | df59506 (VERIFY-201's change; its close is pushed with this): `2` #197 and `8` #243 there, green; #197's four `armhf` legs Armv7-A, 61 of 61 each. |
+| **Scope**      | `.github/workflows/platforms.yml`: the job `armhf-v8`, four legs. `docs/architectures.md`, a row; `docs/verification.md`, two places; `docs/status.md`, the 32-bit Arm row, and the MSP430X row's proofs, stale since VERIFY-197; `.github/workflows/README.md`, row 2. |
+| **Category**   | To-do item '28, its first open part: "an -march=armv8-a build". |
+
+### What is missing
+
+'28 asks for armhf's tests on an Armv8-A core, "QEMU_CPU=cortex-a53, or
+an -march=armv8-a leg". VERIFY-189 ran them on an Armv9 core's 32-bit
+state, GitHub's Neoverse N2, built for Ubuntu's Armv7-A baseline. No leg
+builds them for Armv8-A's 32-bit state, AArch32. And QEMU 8.2's
+`qemu-arm` has no Cortex-A53: `qemu-arm -cpu help` lists arm926 to
+cortex-a15, cortex-r5, r5f and r52, the Cortex-Ms and `max`, which runs
+Armv8-A's 32-bit instructions.
+
+### What is decided
+
+- **A job, `armhf-v8`**, in `platforms.yml`: armhf's four legs, Release
+  and Debug, each also with `CANON_LIFETIME=debug`, built with
+  `-march=armv8-a -mfpu=neon-fp-armv8 -mfloat-abi=hard` and run under
+  `qemu-arm -cpu max`, with Ubuntu's packages, as armhf's.
+- **Its checks**: `bitset_test` tagged Armv8, the Application profile,
+  Armv8's FP and NEON, and the hard-float ABI; `main` Thumb code; every
+  test linked with `libc.so.6`, none with `libatomic`, none holding the
+  EABI's division helpers; `deque_test` dividing in hardware, and
+  `lifetime_test` holding the 64-bit atomic inline (LDREXD), as at armhf.
+  Its notice counts the binaries that divide in hardware and those that
+  hold LDREXD.
+- **A control**: `deque_test` under `qemu-arm -cpu cortex-a9`, an Armv7
+  core without the divider, must end with SIGILL, exit status 132, and
+  under `max` with 0: the binaries are not Armv7-A's, and QEMU's CPU is
+  the one they run on.
+- **Its own cache**, `armhf-v8`, not armhf's: two jobs saving one key
+  collide, as `1`'s mingw jobs did at #159.
+- **Not here**: the Armv8-A build on the Arm runner, and '28's other
+  half, CompCert on Cortex-R52.
+
+### Measured here
+
+With Ubuntu 24.04's `arm-linux-gnueabihf-gcc` 13.3.0, glibc 2.39's
+`libc6-dev-armhf-cross` and qemu-user 8.2.2 (`+ds-0ubuntu1.18`; #197's
+runner had `.20`):
+
+- **The four legs**, built as the job builds them and run with `ctest`
+  under `qemu-arm -cpu max`: 61 of 61 tests pass in each.
+- **The binaries**: `Tag_CPU_arch: v8`, `Tag_FP_arch: FP for ARMv8`,
+  `Tag_Advanced_SIMD_arch: NEON for ARMv8`, VFP registers; `main` Thumb.
+  Dividing in hardware (UDIV, SDIV): 8, 9, 21 and 22 of the 61 binaries
+  (Release off, Release debug, Debug off, Debug debug); none holds the
+  EABI's division helpers, none is linked with `libatomic`; LDREXD in 1,
+  24, 1 and 24, as armhf's notices count them at #197. Armhf's own build
+  (Release off), for comparison: `Tag_CPU_arch: v7`, no UDIV or SDIV, 24
+  calls to the EABI's division helpers. In the Armv8-A build's binaries,
+  no instruction Armv8 alone has (LDA and STL and their exclusives, VSEL,
+  VMAXNM, VMINNM, VRINT, VCVTA/N/P/M, SEVL, DMB ISHLD, CRC32): GCC 13
+  uses none for this code.
+- **The control**: `deque_test` of each leg ends with 132 under
+  `cortex-a9` and under `cortex-a8`, and with 0 under `cortex-a15`, an
+  Armv7 core with the divider, and under `max`.
+- **The job's two check steps**, taken from the workflow as YAML reads
+  them and run on the four builds: exit 0, the notices below, and
+  "deque_test: exit status 132 under cortex-a9, 0 under max".
+- `which_workflows.py`: `2` and `8` run; its check, 17 workflows, 0
+  problems. `8`'s checks on the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Q1 | **`2` and `8` run**, and no other. | another set | H: `which_workflows.py` |
+| Q2 | **`armhf-v8`'s four legs green**, 61 of 61 tests each, each with its notice: "armhf-v8 BT LT: Armv8-A's 32-bit state, Thumb-2, FP and NEON for Armv8, hard float; N of 61 test binaries divide in hardware, 0 hold the EABI's division helpers; 0 linked with libatomic, M with the 64-bit atomic inline (LDREXD)", N 8, 9, 21 and 22 and M 1, 24, 1 and 24 for Release off, Release debug, Debug off and Debug debug. | a failure, or another figure | H: the same packages here |
+| Q3 | **The control, in each leg**: "deque_test: exit status 132 under cortex-a9, 0 under max". | another status | H: the same QEMU, but for its build |
+| Q4 | **`2`'s other jobs**: green, their notices #197's, times aside, and the armhf-native legs' as their runners allow (VERIFY-196): "on the processor" from a Neoverse N2, "not run" from a V3. | a failure, or another notice | M–H |
+| Q5 | **`8`**: green, no notice. | a failure, or a notice | H |
+
+**Not predicted**: the times; which runners the armhf-native legs get.
+
+### What follows
+
+- **'28's other half**: CompCert on Cortex-R52, Armv8-R's 32-bit state,
+  for which CompCert has no target of its name: a record of its own,
+  read first. `qemu-arm` has a `cortex-r52` CPU, which `cortex-r` runs
+  bare metal under `qemu-system-arm`.
+- **'18's phase B** after the scheduled run of `10` on 2026-12-13.
