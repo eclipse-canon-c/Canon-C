@@ -58645,6 +58645,7 @@ Cortex-M7: VERIFY-206.
 | **ID**         | VERIFY-206 |
 | **Date**       | 2026-12-08 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-08 — Scored: U1 to U6 MATCH. CLOSED: six of six ("Scored", below). The push started `2`, `3`, `8` and `17`, each green at its first attempt. The tests run on QEMU's Cortex-M7 in three legs, each build type as pinned: Ubuntu's toolchain as measured here, the Arm GNU Toolchain's as predicted. '11's Cortex-M7 part is done. The Status above is the record as committed. |
 | **Baseline**   | 39b1b68 (VERIFY-205's change; its close is pushed with this): `2` #199, `8` #247 and `17` #33 there, green; `cortex-m`'s six legs as pinned at #199. `3` last ran at 64d1279, #164, green. Nothing these read has changed since but what this push changes. |
 | **Scope**      | `tools/cortexm/cortexm.py`: the CPU `m7`, which a pin may name; `tools/cortexm/pins.txt` and `README.md`: the CPU named. `.github/workflows/platforms.yml`: `cortex-m`'s matrix, three legs more, and its comment. The documents that name the cores the tests run on: `README.md`'s bare-metal section, `docs/architectures.md` (a row, and the plan's sentence gone), `docs/status.md`, `docs/verification.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `.github/workflows/README.md`. |
 | **Category**   | To-do item '11, its last part: "plus GCC on Cortex-M7 in the cortex-m job", which `docs/architectures.md` plans on QEMU's `mps2-an500`. |
@@ -58721,3 +58722,27 @@ Not here: the Arm GNU Toolchain, Arm's download, which the job fetches.
   ships no SPARC GCC for bare metal, so where it comes from is the
   author's choice first.
 - **'18's phase B** after the scheduled run of `10` on 2026-12-13.
+
+### Scored (2026-12-08)
+
+The push of f58c714, 4583c35 and a7d4e4f started four workflows, each
+green at its first attempt: `2` #200 in 14 minutes 10 seconds, `3` #165
+in 11 minutes 10 seconds, `8` #248 in 14 seconds, `17` #34 in 16
+seconds; their 210 annotations all notices.
+
+| # | scored |
+|---|--------|
+| U1 | **MATCH.** `2` #200, `3` #165, `8` #248 and `17` #34 ran, and no other. |
+| U2 | **MATCH.** `cortex-m (m7, newlib)` and `cortex-m (m7, picolibc)` green, in 1 minute 10 seconds and 1 minute 5 seconds, each build type's notice the line measured here, "as pinned". |
+| U3 | **MATCH.** `cortex-m (m7, newlib, arm-15.3.rel2)` green, in 49 seconds, at each build type "61 tests, 58 passed, 2 failed (impl_defined_test 5, file_test 1), 1 not built (stopwatch_test); as pinned": `option_test` passes at every one. |
+| U4 | **MATCH.** `2`'s 59 other jobs green, their notices #199's, times aside, but `armhf-native (Release, debug)`'s, which follows its runner: an N2 this time, where #199's had a V3, so that it ran; no annotation of another level. |
+| U5 | **MATCH.** `3`'s 29 jobs green, their notices #164's, times aside, GitHub's note of the macOS runners' queues among them; no annotation of another level. |
+| U6 | **MATCH.** `17`'s notice #33's; `8`'s two jobs green, neither with a notice. |
+
+Six of six.
+
+**Closed.** The tests run on a core with a double-precision FPU, the
+Cortex-M7 on QEMU's `mps2-an500`, held to the pins the other two CPUs
+hold, with both toolchains: '11's Cortex-M7 part is done. Next, '11's
+first part, SPARC LEON, with GCC and newlib built from Ubuntu's source
+packages, the author's choice of 2026-12-08: VERIFY-207.
