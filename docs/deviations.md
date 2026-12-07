@@ -58074,6 +58074,7 @@ and go on to phase B. VERIFY-201 applies W and closes the probe.
 | **ID**         | VERIFY-201 |
 | **Date**       | 2026-12-07 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-07 — Scored: P1, P2, P4, P6 and P7 MATCH; P3 and P5 MISS. CLOSED: five of seven ("Scored", below). The push started thirteen workflows, each green at its first attempt. At Cortex-M4 the bitset proves every goal its x86_64 job proves, 4986 / 5060, and the fifteen other units are as at #17. The two misses are the predictions' wording: `13` and `16` choose their units by what a push changes, so their notices are not their last runs'; both pass on the bitset's pins. The Status above is the record as committed. |
 | **Baseline**   | 2543f22 (VERIFY-200's change; its close is pushed with this): `8` #242 and `9` #63 there, green. The workflows this push starts last ran green: `1` #158, `3` #161, `15` #22, `16` #19 and `17` #31 at fa3f5c9; `2` #196, `6` #159, `7` #53 and `13` #35 at f58a90b; `14` #45 at 9767334; `10` #17 at f0d073e; `9`'s pointer, aorai and smoke probes at #62 (8802814), its hmframe and m4gap probes at #63. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `data/bitset.h`: `bitset_mask_of`'s shift count computed in 64 bits, and its comment. `tools/size/pins.txt` and `docs/code-size.md`: the bitset's tokens. `docs/verification.md`: the Cortex-M4 paragraph. `tools/probes/verify-199/steps` and `README.md`: the probe closed. `.github/workflows/README.md`: row 9. |
 | **Category**   | To-do item '18, second part: VERIFY-200's W; the author's answer (2026-12-07): apply W, argue the range's goal, go on to phase B. |
@@ -58152,3 +58153,31 @@ platforms' runners.
   with vec-range's part 3 the one name the x86_64 pins do not name, its
   argument recorded; `check_pins.py` taught the class; `wp-cortex-m4`
   gated as `wp-msp430` is.
+
+### Scored (2026-12-07)
+
+The push of 0d0fc28, 1b13520 and df59506 started thirteen workflows, each
+green at its first attempt; the longest, `6` #160 and `10` #18, took 1
+hour 28 minutes each.
+
+| # | scored |
+|---|--------|
+| P1 | **MATCH.** `1` #159, `2` #197, `3` #162, `6` #160, `7` #54, `8` #243, `9` #64, `10` #18, `13` #36, `14` #46, `15` #23, `16` #20 and `17` #32 ran, and no other; in `9`, `changes` and the pointer, aorai, smoke, hmframe and m4gap probes' jobs. |
+| P2 | **MATCH.** The bitset at Cortex-M4 4986 / 5060, "0 proved here, 0 unproved here only", where #17 had 4985 and one; `10`'s 28 other notices #17's: the fifteen units, vec-range's 5186 / 5230 with its part 3 among them, `wp-msp430`'s twelve and the `machdeps` job's. |
+| P3 | **MISS.** `6`'s eleven notices and `7`'s seven are #159's and #53's, times aside: the bitset 4986 / 5060 at x86_64, its 74 names. `13`'s are not #35's: `13` chooses its units by what a push changes, and #35 had none, where #36 has `frama-c-bitset`, each prover alone and the agreement, "Against its pins: 0 difference(s)". The prediction named the last run where it meant the pins. |
+| P4 | **MATCH.** `2` green; its size check "as pinned: 58 rows, 812 figures", 421357 tokens in all, the bitset's 3 more; its other notices #196's, times aside, but the armhf-native legs', which follow their runners: three Neoverse N2s (part 0xd49) ran the tests this time, and one V3 (0xd84) could not, where #196 had two of each. |
+| P5 | **MISS.** `1`'s 39 notices, `3`'s 28, `14`'s 14, `15`'s 3 and `17`'s one are their last runs', times aside, `3`'s MISRA findings as pinned. `16`'s are not #19's: like `13`, it chooses its units by what a push changes, #19's the diag, #20's the bitset, "smoke tests 911, passed 894, failed 17 (call 8, dead code 9); as pinned". `1` also has a warning #158 did not: its mingw Debug job could not save its MSYS2 cache while the Release job reserved the same key; both green. `14`'s ten warnings, the SARIF upload's fingerprints, are #45's. |
+| P6 | **MATCH.** The pointer, aorai and smoke probes' notices #62's, hmframe's #63's; m4gap's two, "not run: tools/probes/verify-199/steps does not say run". |
+| P7 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Five of seven.
+
+**Closed.** `bitset_mask_of` computes its shift count in 64 bits, and at
+Cortex-M4 the bitset proves every goal its x86_64 job proves; at x86_64
+nothing moved but its three tokens. The sixteen units of `semantics/`
+and `data/` now prove at Cortex-M4 every goal their x86_64 jobs prove but
+one, part 3 of the preservation of `vec_int_extend_from_range`'s
+invariant 5, argued (VERIFY-200's close). The misses are the
+predictions' wording: `13` and `16` are predicted by their pins from now
+on. Phase B takes its pins from runs that agree: `10` #18, the first with
+W, and the scheduled run of 2026-12-13.
