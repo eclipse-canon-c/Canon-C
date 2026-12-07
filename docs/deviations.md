@@ -58301,3 +58301,126 @@ Armv7-A's, a Cortex-A9, without the divider, refusing them. '28's first
 open part is done; its other half, CompCert on the Cortex-R52, is
 VERIFY-203. '18's phase B, which VERIFY-201 numbered 202, takes the
 number free after `10`'s scheduled run of 2026-12-13.
+
+---
+
+## VERIFY-203: Pre-registration — CompCert on the Cortex-R52, Armv8-R's 32-bit State: Its Armv7-R Code, Run 1 Measuring ('28)
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-203 |
+| **Date**       | 2026-12-07 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 50bae9d (VERIFY-202's change; its close is pushed with this): `2` #198 and `8` #244 there, green. `3` last ran at df59506, #162, green: `compcert-bare`'s five legs each "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test; as pinned". Nothing `3` reads has changed since but what this push changes. |
+| **Scope**      | `.github/workflows/analysis.yml`: `compcert-bare`'s leg `armv8r-eabihf`, with no pin; its step reporting a leg with no pin, as `compcert-targets`' and `compcert-bsd`'s do; the job's comment and the file's header. `docs/architectures.md`, the bare-metal CompCert row and the paragraph on CompCert's ARM back end; `docs/verification.md`, `compcert-bare`'s row; `docs/status.md`, CompCert's row for bare-metal Arm; `.github/workflows/README.md`, row 3. |
+| **Category**   | To-do item '28, its other half: "CompCert on Cortex-R52". The first record of CompCert at that core: run 1 measures. |
+
+### What is missing
+
+'28 asks for CompCert on the Cortex-R52, Armv8-R's 32-bit state,
+AArch32, where `cortex-r` runs GCC's code (VERIFY-113). `compcert-bare`
+runs CompCert's on the Cortex-R5F, Armv7-R, and on no Armv8 core. And
+CompCert 3.18 has no Armv8 configuration: its ARM models are `armv6`,
+`armv6t2`, `armv7a`, `armv7r` and `armv7m` (its `configure`). Armv8-R's
+32-bit state runs Armv7-R's code, so CompCert's code for the R52 is its
+`armv7r-eabihf` code.
+
+### What is decided
+
+- **A leg, `armv8r-eabihf`**, in `compcert-bare`: configure's
+  `armv7r-eabihf`, its tools, the `arm-none-eabi-gcc` that preprocesses,
+  assembles and links for ccomp, given the R52's flags, `cortex-r`'s:
+  `-mcpu=cortex-r52 -mfpu=neon-fp-armv8 -mfloat-abi=hard -mthumb`; the
+  tests on QEMU's `cortex-r52`, on its empty machine, through the generic
+  loader, in the R5F leg's memory. The tools hold the flags, so the leg
+  builds CompCert for itself, under cache entries of its own:
+  `compcert-3.18-bare-armv8r-eabihf-build-v1`, and the packages'
+  `compcert-bare-armv8r-eabihf`.
+- **No pin: run 1 measures.** CI measures CompCert first, as since
+  VERIFY-114 (the author's choice of 2026-11-23): nothing of CompCert is
+  built here; run 1 reports against the pin predicted below, and the next
+  record holds it. `compcert-bare`'s step, which failed a leg whose
+  outcome was not its pin, reports a leg with no pin, "no pin yet", as
+  `compcert-targets` and `compcert-bsd` do; a leg with a pin is held to
+  it as before.
+- **ccomp as at every leg**: the same flags, no `-mthumb`, so that ccomp
+  emits ARM-state code, as at the R5F; the libraries GCC links are Thumb.
+- **Not here**: the binaries' attributes and the mode, which `cortex-r`'s
+  probe prints for GCC's code (at the R52, Hyp mode, EL2); the R52's pin.
+
+### Read, in the sources
+
+- **CompCert 3.18's `configure`**: at ARM, the models `armv6`,
+  `armv6t2`, `armv7a`, `armv7r` and `armv7m`, a bare `arm-` meaning
+  `armv7a`; the preprocessor's options `-U__GNUC__`, the two `__REDIRECT`
+  macros and `-E`; `cc`, `casm`, `clinker` and `cprepro` the tool
+  prefix's `gcc`.
+- **Its `driver/Clflags.ml`**: `option_mthumb = ref (Configuration.model
+  = "armv7m")`, Thumb at `armv7m` alone unless `-mthumb` is given.
+
+### Measured here
+
+With Ubuntu 24.04's packages `compcert-bare` installs,
+`arm-none-eabi-gcc` 13.2.1 (`13.2.rel1-2`), picolibc 1.8.6 and
+`qemu-system-arm` 8.2.2 (`+ds-0ubuntu1.18`):
+
+- **The libraries**: given the R52's flags, GCC links the same five files
+  as given the R5F's, byte for byte (a link's `-Wl,-t`): picolibc's
+  `thumb/v7+fp/hard` start file, `libc.a`, `libm.a` and `libsemihost.a`,
+  and GCC's `libgcc.a` of that multilib.
+- **The macros**, under ccomp's `-std=c99 -U__GNUC__`: 430 predefined at
+  the R52's flags, 419 at the R5F's; 15 the R52's alone (`__ARM_ARCH` 8,
+  `__ARM_ARCH_8R__`, `__ARM_FP` 14, `__ARM_NEON` and its two,
+  `__ARM_FEATURE_CRC32`, `_FMA` and `_NUMERIC_MAXMIN`, and six
+  `__FP_FAST_FMA`), 4 the R5F's alone (`__ARM_ARCH` 7, `__ARM_ARCH_7R__`,
+  `__ARM_FP` 12, `__ARM_FEATURE_COPROC`). No file of the library or its
+  tests reads an `__ARM_` macro.
+- **The preprocessing**: each test and each `_defs.c`, 63 files,
+  preprocessed as ccomp would at `armv7r-eabihf` (configure's options,
+  `-std=c99` and the `__COMPCERT__` and `__STDC_NO_*` macros, the jobs'
+  three flags, include paths and `canon_errno`; GCC's own headers
+  standing for CompCert's), under both flags: 61 alike, byte for byte,
+  line markers aside. `compare_test` and `parse_test`
+  differ: at the R52's flags picolibc's `machine/math.h` also defines
+  `ceil`, `floor`, `nearbyint`, `rint`, `round`, `trunc` and `fma`, and
+  their `float` versions, as GNU inline functions of `asm` (VRINT, VFMA).
+  Those two include `<math.h>`, and are not built at the R5F.
+- **Armv7-R code on the R52**: GCC's code for the R5F (`-O1`, the jobs'
+  three flags), in ARM state and in Thumb, linked as `compcert-bare`
+  links, with the R52's flags, and run as it runs, under QEMU's
+  `cortex-r52`; and for comparison linked with the R5F's and run under
+  its `cortex-r5f`: 57 of 61 run, at both cores in both states;
+  `lifetime_token_test` and `stopwatch_test` do not compile, and
+  `file_test` and `impl_defined_test` do not link (`rename`), as in the
+  pin. A program built so reads its mode: Hyp (0x1a) at the R52,
+  Supervisor (0x13) at the R5F.
+- **The job's step**, taken from the workflow as YAML reads it and run on
+  a copy of the tree, with a stand-in for ccomp (GCC compiling Armv7-R
+  ARM-state code with ccomp's preprocessing flags, and linking with the
+  leg's): at `armv8r-eabihf`, exit 0 and "57 / 61 built, 57 ran; not
+  built: lifetime_token_test impl_defined_test file_test stopwatch_test;
+  no pin yet", GCC taking `<math.h>`; at `armv7r-eabihf`, with its pin,
+  "not the pin" and exit 1, as before the change.
+- `which_workflows.py`: `3` and `8` run; its check, 17 workflows, 0
+  problems. `8`'s checks on the record and the change.
+
+Not here: CompCert, at either core.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| R1 | **`3` and `8` run**, and no other. | another set | H: `which_workflows.py` |
+| R2 | **`compcert (armv8r-eabihf)` green**: CompCert 3.18 built for `armv7r-eabihf`, its tools given the R52's flags, and its notice the R5F's line, "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test; no pin yet". | a failure, or another line | M–H: the same C and the same libraries as at the R5F, and Armv7-R code running at the R52 here; CompCert not built here |
+| R3 | **`compcert-bare`'s five other legs** as pinned, their notices #162's. | a failure, or another notice | H: their builds cached; the step's change does not reach a pinned leg |
+| R4 | **`3`'s other jobs**: green, their notices #162's, times aside, and GitHub's note of the macOS runners' queues where it posts one; no annotation of another level in `3`. | a failure, another notice, or a warning or error | M–H |
+| R5 | **`8`**: green, no notice. | a failure, or a notice | H |
+
+**Not predicted**: the times; whether the opam switch the leg builds on
+comes from the `compcert` job's cache.
+
+### What follows
+
+- **The R52's pin**: run 1's line, held by the next record; with it, '28
+  is done.
+- **'18's phase B** after the scheduled run of `10` on 2026-12-13.
