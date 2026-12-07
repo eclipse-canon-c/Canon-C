@@ -30,11 +30,14 @@
 # (hashmap_tu below, VERIFY-069), and through the tests that use them
 # (hashmap_test.c, hashmap_multi_test.c, hashmap_separate_test.c).
 #
-# Targets (VERIFY-046; picolibc and RISC-V added by VERIFY-048). Each entry
-# is a compiler and its flags; every one is run at -O0, -Os and -O2. A job
-# may give a list of its own in CANON_COMPILE_TARGETS, one entry a line, and
-# the title of its notice in CANON_COMPILE_TITLE: the `arc` job does
-# (VERIFY-106). Without them, the list below and `embedded`.
+# Targets (VERIFY-046; picolibc and RISC-V added by VERIFY-048; Armv8-M by
+# VERIFY-205: Cortex-M33, with FPv5's single precision, and Cortex-M55,
+# Armv8.1-M with MVE and double precision, each with the FPU and MVE its
+# -mcpu gives under -mfpu=auto). Each entry is a compiler and its flags;
+# every one is run at -O0, -Os and -O2. A job may give a list of its own in
+# CANON_COMPILE_TARGETS, one entry a line, and the title of its notice in
+# CANON_COMPILE_TITLE: the `arc` job does (VERIFY-106). Without them, the
+# list below and `embedded`.
 set -u
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
@@ -42,8 +45,12 @@ trap 'rm -rf "$OUT"' EXIT
 TARGETS=(
   "arm-none-eabi-gcc -mcpu=cortex-m0plus -mthumb"
   "arm-none-eabi-gcc -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16"
+  "arm-none-eabi-gcc -mcpu=cortex-m33 -mthumb -mfloat-abi=hard -mfpu=auto"
+  "arm-none-eabi-gcc -mcpu=cortex-m55 -mthumb -mfloat-abi=hard -mfpu=auto"
   "arm-none-eabi-gcc --specs=picolibc.specs -mcpu=cortex-m0plus -mthumb"
   "arm-none-eabi-gcc --specs=picolibc.specs -mcpu=cortex-m4 -mthumb -mfloat-abi=hard -mfpu=fpv4-sp-d16"
+  "arm-none-eabi-gcc --specs=picolibc.specs -mcpu=cortex-m33 -mthumb -mfloat-abi=hard -mfpu=auto"
+  "arm-none-eabi-gcc --specs=picolibc.specs -mcpu=cortex-m55 -mthumb -mfloat-abi=hard -mfpu=auto"
   "riscv64-unknown-elf-gcc --specs=picolibc.specs -march=rv32imac -mabi=ilp32"
   "riscv64-unknown-elf-gcc --specs=picolibc.specs -march=rv64imac -mabi=lp64 -mcmodel=medany"
 )

@@ -936,8 +936,9 @@ For what Canon-C intentionally omits, established C libraries exist:
 > below).
 >
 > CI compiles every other public header, and every test but the
-> pthread concurrency test and `stopwatch.h`'s, for Cortex-M0+ and Cortex-M4
-> with `arm-none-eabi-gcc` and both newlib and picolibc, and for RISC-V
+> pthread concurrency test and `stopwatch.h`'s, for Cortex-M0+ and Cortex-M4,
+> and Armv8-M's Cortex-M33 and Cortex-M55 (since VERIFY-205), with
+> `arm-none-eabi-gcc` and both newlib and picolibc, and for RISC-V
 > RV32 and RV64 with picolibc, under the project's warning flags (job
 > `embedded`). The hashmap headers, which need a key type defined,
 > are compiled through the tests that define one. On Cortex-M0+ and

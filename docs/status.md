@@ -39,6 +39,7 @@ With GCC, Clang, MSVC or a vendor's compiler:
 | 32-bit Arm, big-endian | Linux (Armv7-A, BE8) | GCC 13.3, glibc 2.39, built from Ubuntu's source packages | run, all pass | `core/` |
 | Arm Cortex-R, bare metal | Cortex-R5F, Cortex-R52 | GCC, picolibc | run, exceptions pinned | planned (R52) |
 | Arm Cortex-M, bare metal | Cortex-M0+, Cortex-M4 | GCC 13.2 and 15.3, newlib, picolibc | run, exceptions pinned | `core/` (Cortex-M4) |
+| Arm Cortex-M, Armv8-M, bare metal | Cortex-M33, Cortex-M55 (since VERIFY-205) | GCC 13.2, newlib, picolibc | build | — |
 | PowerPC 32, big-endian | Linux | GCC | run, all pass | `core/` |
 | PowerPC 32, big-endian, bare metal | with its FPU and without | GCC 13.3, newlib | run, exceptions pinned | — |
 | s390x, big-endian | Linux | GCC | run, all pass | — |

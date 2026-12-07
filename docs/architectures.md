@@ -239,6 +239,8 @@ and passes there too (VERIFY-138).
 |--------------|-----------|----------|---------------|-----|
 | Cortex-M0+ (Armv6-M) | newlib; picolibc | GCC (`arm-none-eabi`) | every header, as is and with `CANON_NO_GNU_EXTENSIONS`, and every test, at `-O0`, `-Os` and `-O2` | `embedded` (`platforms.yml`, `tools/embedded_compile_check.sh`) |
 | Cortex-M4 (Armv7E-M, hard float) | newlib; picolibc | GCC (`arm-none-eabi`) | the same | `embedded` |
+| Cortex-M33 (Armv8-M Mainline, hard float, FPv5 single precision) | newlib; picolibc | GCC (`arm-none-eabi`) | the same, since VERIFY-205 | `embedded` |
+| Cortex-M55 (Armv8.1-M Mainline, MVE, hard float with double precision) | newlib; picolibc | GCC (`arm-none-eabi`) | the same, since VERIFY-205 | `embedded` |
 | RISC-V 32 (RV32IMAC), bare metal | picolibc | GCC (`riscv64-unknown-elf`) | the same | `embedded` |
 | RISC-V 64 (RV64IMAC), bare metal | picolibc | GCC (`riscv64-unknown-elf`) | the same | `embedded` |
 | RISC-V 32 (RV32GC), no Linux C library in Ubuntu | picolibc's headers | CompCert 3.18 (`rv32-linux`), `riscv64-unknown-elf-gcc -march=rv32gc` preprocessing and assembling | every test, to an object, nothing linked or run: 54 of 61, held to that (VERIFY-115, VERIFY-174); not `lifetime_token_test` and `stopwatch_test`, for what picolibc does not have (`pthread.h`; `CLOCK_MONOTONIC`, without `_POSIX_TIMERS`), nor five whose picolibc headers CompCert's C does not take (a thread-local `errno`, `file_test`'s through `util/file.h` since VERIFY-173; statement expressions in RISC-V's `machine/math.h`); informational | `compcert-targets` (`analysis.yml`) |
@@ -250,7 +252,6 @@ and passes there too (VERIFY-138).
 *Planned*, each compiled as the Cortex-M entries are, with code size
 measured where the list says so:
 
-- Armv8-M (Cortex-M33, Cortex-M55). Cortex-M7 is planned tested (above).
 - PowerPC e200 with VLE (NXP MPC5xxx), with NXP's GCC 4.9.4 and its VLE
   patches, built from their sources once NXP's own are found and the
   patches checked against them; compiled only, since no emulator runs

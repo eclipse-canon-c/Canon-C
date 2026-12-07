@@ -178,8 +178,9 @@ onto those.
   adapter uses, as the specifications give them. They are not an AUTOSAR
   implementation, and CI has no AUTOSAR stack: a project's own headers, DET
   and ECU are not checked here.
-- **The bare-metal targets** (Cortex-M0+, Cortex-M4, RV32, RV64) compile the
-  test at -O0, -Os and -O2 (`2 · Platforms`, the embedded job).
+- **The bare-metal targets** (Cortex-M0+, Cortex-M4, Cortex-M33, Cortex-M55,
+  RV32, RV64) compile the test at -O0, -Os and -O2 (`2 · Platforms`, the
+  embedded job).
 - **MISRA C:2012**: the misra job reads the adapter through
   `test/integrations/autosar/misra_adapter.h`, which gives it a `ModuleId`.
 - **Cppcheck and clang-tidy** read the test with the adapter; CompCert

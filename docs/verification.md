@@ -912,7 +912,8 @@ VERIFY-119): the tests on 32-bit PowerPC, big-endian, with the FPU and
 without, with the same toolchain built for it, each that does not pass
 pinned with the reason (the same file).
 Compiled, with nothing run
-(`embedded`): the same two with newlib and picolibc, where enums are short
+(`embedded`): the same two, and since VERIFY-205 Armv8-M's Cortex-M33 and
+Cortex-M55, with newlib and picolibc, where enums are short
 and `int32_t` is `long`; RV32 and RV64 with picolibc; and AVR, at a 16-bit
 `size_t`, for the platform tiers. And (`arc`, VERIFY-106) ARC's ARCv2 EM
 and HS and ARCompact ARC700, with GCC and newlib built from Ubuntu's
