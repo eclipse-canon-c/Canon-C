@@ -58635,3 +58635,89 @@ Cortex-M33 and the Cortex-M55, with newlib and with picolibc, under the
 project's warning flags, at `-O0`, `-Os` and `-O2`: '26 is done, as the
 plan has it. Running the tests there is not in the plan. Next, '11's
 Cortex-M7: VERIFY-206.
+
+---
+
+## VERIFY-206: Pre-registration — The Tests on Cortex-M7 Under QEMU, in `cortex-m`, Held From Their First Run ('11)
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-206 |
+| **Date**       | 2026-12-08 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 39b1b68 (VERIFY-205's change; its close is pushed with this): `2` #199, `8` #247 and `17` #33 there, green; `cortex-m`'s six legs as pinned at #199. `3` last ran at 64d1279, #164, green. Nothing these read has changed since but what this push changes. |
+| **Scope**      | `tools/cortexm/cortexm.py`: the CPU `m7`, which a pin may name; `tools/cortexm/pins.txt` and `README.md`: the CPU named. `.github/workflows/platforms.yml`: `cortex-m`'s matrix, three legs more, and its comment. The documents that name the cores the tests run on: `README.md`'s bare-metal section, `docs/architectures.md` (a row, and the plan's sentence gone), `docs/status.md`, `docs/verification.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `.github/workflows/README.md`. |
+| **Category**   | To-do item '11, its last part: "plus GCC on Cortex-M7 in the cortex-m job", which `docs/architectures.md` plans on QEMU's `mps2-an500`. |
+
+### What is missing
+
+`cortex-m` runs the tests on Cortex-M0+ and Cortex-M4, and on no core
+with a double-precision FPU. The Cortex-M7, Armv7E-M with FPv5-D16, runs
+CompCert's code in `compcert-bare`, on QEMU's `mps2-an500`, and nothing
+GCC builds.
+
+### What is decided
+
+- **A CPU, `m7`**: `-mcpu=cortex-m7 -mthumb -mfloat-abi=hard
+  -mfpu=fpv5-d16`, on `mps2-an500`, whose 4 MB of code at 0 and 4 MB of
+  RAM at 0x20000000 are where `cortexm.ld` and picolibc's script put
+  them, as at `mps2-an386`; the start file the M4's, which enables the
+  FPU. Its binaries checked to be the CPU's: `Tag_CPU_arch` v7E-M,
+  `Tag_FP_arch` "FPv5/FP-D16 for ARMv8", arguments in the VFP registers,
+  small enums.
+- **Three legs**, as the other two CPUs have them: Ubuntu's toolchain
+  with newlib and with picolibc, and the Arm GNU Toolchain 15.3.Rel2 with
+  its newlib.
+- **Held from their first run** to the pins the other two CPUs hold,
+  each of which names every CPU: Ubuntu's legs as measured here before
+  the run, the Arm GNU Toolchain's as predicted. A pin may name `m7`.
+
+### Measured here
+
+With Ubuntu 24.04's packages the job installs, the runner's: GCC
+13.2.1, newlib 4.4.0, picolibc 1.8.6, QEMU 8.2.2 (`+ds-0ubuntu1.20`).
+
+- **`cortexm.py run m7 newlib` and `run m7 picolibc`**, as the job runs
+  them, on a copy of the tree: exit 0, each build type as pinned, its
+  line, times aside, the M4's at #199 but for the CPU's name. With
+  newlib, at Debug and Release, "61 tests, 58 passed, 2 failed
+  (impl_defined_test 5, file_test 1), 1 not built (stopwatch_test); as
+  pinned", and at RelWithDebInfo and MinSizeRel, "61 tests, 57 passed, 3
+  failed (option_test 1, impl_defined_test 5, file_test 1), 1 not built
+  (stopwatch_test); as pinned". With picolibc, at Debug and Release, "61
+  tests, 58 passed, 0 failed, 3 not built (impl_defined_test, file_test,
+  stopwatch_test); as pinned", and at RelWithDebInfo and MinSizeRel, "61
+  tests, 57 passed, 1 failed (option_test 1), 3 not built
+  (impl_defined_test, file_test, stopwatch_test); as pinned".
+- **The binaries**: `Tag_CPU_arch` v7E-M, `Tag_FP_arch` "FPv5/FP-D16
+  for ARMv8", `Tag_ABI_VFP_args` "VFP registers", `Tag_ABI_enum_size`
+  small; the multilib, newlib's and picolibc's alike,
+  `thumb/v7e-m+dp/hard`.
+- `cortexm.py check`: "6 pins, 61 tests in CMakeLists.txt; 0 problem(s)".
+- `which_workflows.py`: `2`, `3`, `8` and `17` run, `3` because
+  `compcert-ppc` runs `renesas.py`, which imports `cortexm.py`; its
+  check, 17 workflows, 0 problems. `8`'s checks on the record and the
+  change.
+
+Not here: the Arm GNU Toolchain, Arm's download, which the job fetches.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| U1 | **`2`, `3`, `8` and `17` run**, and no other. | another set | H: `which_workflows.py` |
+| U2 | **`cortex-m (m7, newlib)` and `cortex-m (m7, picolibc)` green**, each build type's notice the line measured here, "as pinned". | a failure, or another line | H: measured with the runner's packages |
+| U3 | **`cortex-m (m7, newlib, arm-15.3.rel2)` green**, each build type's notice the M4's at #199 with "m7": "61 tests, 58 passed, 2 failed (impl_defined_test 5, file_test 1), 1 not built (stopwatch_test); as pinned", `option_test` passing at every build type. | a failure, or another line | M–H: GCC 15.3 as at the M4 and the M0+; not run here |
+| U4 | **`2`'s 59 other jobs**: green, their notices #199's, times aside, and the processor `armhf-native`'s legs name, which follows the runner; no annotation of another level in `2`. | a failure, another notice, or a warning or error | M–H |
+| U5 | **`3`**: green, its notices #164's, times aside, and GitHub's note of the macOS runners' queues where it posts one; no annotation of another level. | a failure, another notice, or a warning or error | M–H |
+| U6 | **`17`** and **`8`**: green; `17`'s notice #33's, `8` with none. | a failure, or another notice | H |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **'11's Cortex-M7 done**, if U2 and U3 hold. Then '11's first part,
+  SPARC LEON3 and LEON4, with GCC on QEMU's `leon3_generic`: Ubuntu
+  ships no SPARC GCC for bare metal, so where it comes from is the
+  author's choice first.
+- **'18's phase B** after the scheduled run of `10` on 2026-12-13.
