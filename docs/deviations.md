@@ -58463,6 +58463,7 @@ with it, '28 is done.
 | **ID**         | VERIFY-204 |
 | **Date**       | 2026-12-07 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-07 — Scored: S1 to S4 MATCH. CLOSED: four of four ("Scored", below). The push started `3` and `8`, each green at its first attempt; `compcert (armv8r-eabihf)` took CompCert from its cache and held its pin. '28 is done. The Status above is the record as committed. |
 | **Baseline**   | e3ec505 (VERIFY-203's change; its close is pushed with this): `3` #163 and `8` #245 there, green; `compcert (armv8r-eabihf)` "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test; no pin yet", its CompCert saved to the cache. |
 | **Scope**      | `.github/workflows/analysis.yml`: `armv8r-eabihf`'s pin, and the job's comment. `docs/architectures.md`, `docs/verification.md` and `docs/status.md`: the Cortex-R52's line under CompCert, held. |
 | **Category**   | To-do item '28, its last step: the pin VERIFY-203 said the next record holds. |
@@ -58509,3 +58510,24 @@ R5F's line.
   on the Cortex-R52.
 - **'18's phase B** after the scheduled run of `10` on 2026-12-13; '26,
   Armv8-M, next on the list.
+
+### Scored (2026-12-07)
+
+The push of 11b1216, fd70654 and 64d1279 started two workflows, each
+green at its first attempt: `3` #164 in 8 minutes 22 seconds, `8` #246 in
+17 seconds; their 48 annotations all notices.
+
+| # | scored |
+|---|--------|
+| S1 | **MATCH.** `3` #164 and `8` #246 ran, and no other. |
+| S2 | **MATCH.** `compcert (armv8r-eabihf)` green in 2 minutes 50 seconds, its CompCert restored from `compcert-3.18-bare-armv8r-eabihf-build-v1` and its four build steps skipped: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test; as pinned". |
+| S3 | **MATCH.** `3`'s 28 other jobs green, their notices #163's, times aside, GitHub's note of the macOS runners' queues among them; no annotation of another level. |
+| S4 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Four of four.
+
+**Closed.** CompCert's run at the Cortex-R52 is held to its line, as the
+five other bare-metal legs are to theirs. With it '28 is done: armhf's
+tests in Armv8's 32-bit state, on a processor (VERIFY-189) and built for
+Armv8-A (VERIFY-202), and CompCert on the Cortex-R52 (VERIFY-203 and
+this record). Next on the list, '26, Armv8-M: VERIFY-205.
