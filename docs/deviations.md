@@ -57934,3 +57934,92 @@ For the range, P with an assertion after the store stating the new item
 by the entry's values, so that invariant 5's preservation takes the new
 item from it and the old ones from `kept`, with no product to rewrite.
 VERIFY-200 is the probe's second run, with those two.
+
+---
+
+## VERIFY-200: Pre-registration — The Cortex-M4 Gap Probe, Run 2: the Mask's Count in 64 Bits, and the Range's New Item Stated After the Store
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-200 |
+| **Date**       | 2026-12-07 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 8802814 (VERIFY-199's change; its close is pushed with this): `8` #241 and `9` #62 there, green; #62's `m4gap-probe` jobs are the probe's run 1. |
+| **Scope**      | `tools/probes/verify-199/`: `m4gap_probe.py`, two versions, W and A; `steps`, `run W A`; `README.md`. No other file. |
+| **Category**   | To-do item '18, second part: the probe's run 2, as VERIFY-199's close reads run 1. |
+
+### What is missing
+
+Run 1 read the two goals and tried four versions (VERIFY-199, "Scored"):
+no prover proves the lemma L, U changes nothing, and neither P nor F
+proves the range's part 3 at Cortex-M4. The read says where each goal
+differs between the models: the mask's count is `to_uint32(i % 64)` at
+Cortex-M4 and `to_uint64(i % 64)` at x86_64, and Z3 fails on the first,
+out of memory; the range's fields are in the items' memory at Cortex-M4,
+and its goals there sit near the limit.
+
+### What is decided
+
+- **W** (mask): `return (u64)1 << ((u64)i % BITSET_BITS_PER_WORD);`, the
+  count computed in 64 bits. At Cortex-M4 the `%` is then `u64`'s, and
+  the goal x86_64's but for `i`'s bound, `is_uint32(i)`; at x86_64 the
+  cast is the identity, and Frama-C reads the function as committed. A
+  code change: if it holds, its machine code is measured before it is
+  applied.
+- **A** (range): P's invariant 5, stated with the entry's values, and
+  after `kept` an assertion stating the new item by them,
+  `stored: v->items[v->len + i] == \at(r.current, Pre) + i * \at(r.step, Pre)`.
+  The invariant's preservation then takes the old items from `kept` and
+  the invariant at the loop's start, and the new one from `stored`, with
+  nothing to rewrite through a product; `stored` reads only the stored
+  item and the values at the loop's start (invariants 2 and 4, and
+  `range_next`'s result).
+- **`steps`**: `run W A`. Each part runs C, its read and its classes
+  again, as a control at the same commit, and its new version.
+- **The workflows**: only the probe's files change, so `9` runs
+  `changes` and `m4gap-probe`'s two jobs, and skips the other probes.
+
+### Measured here
+
+- **The probe**, against VERIFY-199's stand-in, taught W and A: each part
+  runs C and its new version, three notices each, exit 0; W changes line
+  475 of `data/bitset.h`, A lines 206, 219 and 220 of
+  `data/vec/vec_range.h`, the macro's lines still continued.
+- **Frama-C 25's kernel** parses and types both copies. It reads W's
+  shift, at its 32-bit `ppc_32`, as
+  `(u64)1 << (u64)i % (unsigned long long)((usize)64)`, the `%` in 64
+  bits, and at x86_64 as the tree's `(u64)1 << i % (usize)64`. It reads
+  A's `stored`, and invariant 5 with `\at(r.step,Pre)`.
+- `8`'s checks on the record and the change; `which_workflows.py`: `8`
+  and `9` run, and in `9` only `m4gap`; its check, 17 workflows, 0
+  problems.
+
+Not here: Frama-C 29, WP and the provers.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| N1 | **`8` and `9` run**, and no other; in `9`, `changes` and `m4gap-probe`'s two jobs, every other probe's jobs skipped. | another set | H: `which_workflows.py` |
+| N2 | **`8` green**, no notice. | a failure, or a notice | H |
+| N3 | **`m4gap-probe`'s two jobs green**, three notices each: every run gives a summary and a per-goal report, none is stopped, the copies are made. | a failure, or a notice missing | M–H: run 1 |
+| N4 | **C, as at run 1**: the reads 6 / 6 and 5 / 6 (mask), 157 / 157 and 156 / 157 (range); alone, `bitset_mask_of_ensures_2` one:Z3 at x86_64 and none at Cortex-M4, the range's part 3 one:Alt-Ergo and none. | another line or class | M: goals near the limit at Cortex-M4 |
+| N5 | **W at x86_64**: C's classes, goal for goal. | another class | H: the same function, as Frama-C reads it |
+| N6 | **W at Cortex-M4**: `bitset_mask_of_ensures_2` proved, Z3 among its provers; no other goal of the function changes class. | the clause not proved, or another class | M: x86_64's goal but for `i`'s bound |
+| N7 | **A**: `stored` proved, every part, at both models; and invariant 5's preservation, every part, at both models. | a part not proved | M |
+| N8 | **A, by how many**: every part of `stored` and of invariant 5's preservation proved by the three provers or by WP alone, at both models. | a part proved by one or two provers | L–M |
+
+**Not predicted**: the times; A's other goals' classes, the `room`
+behaviour's second ensures among them, which reads invariant 5.
+
+### What follows
+
+- **If N6 holds**, W is the mask's repair: its machine code measured
+  with `tools/size/size.py` at the three targets, then the change in the
+  library, with the full units at both models, `6`'s and `10`'s; `13`'s
+  pins stay, W's goal at x86_64 being C's.
+- **If N7 holds**, A is the range's, with `13`'s pins for vec-range
+  rewritten from this run's x86_64 classes, since A changes x86_64's
+  goals too.
+- **If W or A fails**, the author chooses between another try and that
+  goal pinned at Cortex-M4 as argued, in phase B.
