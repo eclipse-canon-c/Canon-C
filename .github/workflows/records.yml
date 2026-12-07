@@ -12,6 +12,7 @@ name: "8 · Records"
 # MSP430 pins against the tests (VERIFY-096), the bare-metal AArch64 pins
 # against the tests (VERIFY-099), the Cortex-R pins against the tests
 # (VERIFY-113), the Renesas pins against the tests (VERIFY-101), the
+# SPARC LEON3 pins against the tests (VERIFY-207), the
 # headers' names against the C library's, POSIX's and common platforms'
 # (VERIFY-143), every workflow's list against what its jobs read
 # (VERIFY-168, VERIFY-169) and the workflow-size guard.
@@ -163,6 +164,12 @@ jobs:
         # CMakeLists.txt, and no two for the same test, variant and build
         # type.
         run: python3 tools/renesas/renesas.py check
+      - name: "The LEON pins name the suite's tests (VERIFY-207)"
+        # tools/leon/pins.txt holds the tests that do not pass on SPARC
+        # LEON3 under QEMU: each line well formed and naming a test of
+        # CMakeLists.txt, and no two for the same test, core and build
+        # type.
+        run: python3 tools/leon/leon.py check
       - name: "No header has a C library's, POSIX's or a common platform's name (VERIFY-143)"
         # A header found by its bare name under -I shadows the system's of
         # that name (VERIFY-110, VERIFY-140). tools/header_names.py fails on

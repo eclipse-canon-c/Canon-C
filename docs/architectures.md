@@ -56,6 +56,7 @@ here for them.
 | Renesas RH850 (V850E3V5), with its FPU and without | bare metal: newlib 4.4 | GCC 13.3.0, built from Ubuntu's source packages (`tools/renesas/build.sh`) | `renesas` (`platforms.yml`, `tools/renesas/`), under GDB 15.1's V850 simulator, built from the same packages; Renesas' RH850 ABI, where an 8-byte object is aligned to 4; at `-O0`, `-O2`, `-O3` and `-Os`; each test linked with the `_open` newlib's V850 port gets wrong (`open.c`); the tests that do not pass pinned with the reason (VERIFY-101) |
 | Renesas RX (RX600), with its FPU, without it, and without it with big-endian data | bare metal: newlib 4.4 | GCC 13.3.0, built from Ubuntu's source packages (`tools/renesas/build.sh`), with `-m64bit-doubles` (GCC's `double` for RX has 32 bits otherwise, which `types.h` refuses) | `renesas`, under GDB 15.1's RX simulator, built from the same packages; plain `char` unsigned, an 8-byte object aligned to 4; at `-O0` (without `-g`, at which GCC 13.3's RX port stops with an internal error), `-O2`, `-O3` and `-Os`; each test linked with the MSP430 job's `tmpfile()` (`tools/msp430/tmpfile.c`), since the simulator has no `lseek`, and the big-endian ones with crt files whose arrays are data; with the FPU, GCC compiles with finite math, and the checks of NaN and infinity fail; without it, linked with the libraries built without it, which GCC's driver does not pick, each binary checked to hold none of its instructions (VERIFY-111); the tests that do not pass pinned with the reason (VERIFY-102) |
 | PowerPC 32, big-endian, bare metal, with its FPU and without | bare metal: newlib 4.4 | GCC 13.3.0, built from Ubuntu's source packages (`tools/renesas/build.sh`) | `powerpc` (`platforms.yml`, `tools/renesas/`), under psim, GDB 15.1's PowerPC simulator, built from the same packages, which models a 604; plain `char` unsigned, an 8-byte object aligned to 8; at `-O0`, `-O2`, `-O3` and `-Os`; each test linked with the MSP430 job's `tmpfile()`, psim's `lseek` failing, with a start file of its own (`psim_start.S`), libgloss's defining an `__atexit` that newlib 4.4 defines too, and with the linker's script ending each section of data on a word, as psim maps a program section by section (below); the tests that do not pass pinned with the reason (VERIFY-119) |
+| SPARC LEON3 (SPARC V8, big-endian, register windows, a trap on any unaligned access; hard float) | bare metal: newlib 4.4 | GCC 13.3.0 (`sparc-elf`, `-mcpu=leon3`), built from Ubuntu's source packages (`tools/renesas/build.sh`), the author's choice of 2026-12-08 | `leon` (`platforms.yml`, `tools/leon/`), under QEMU 8.2's `leon3_generic`, with a start file of its own (the trap table, the register windows' traps, `ta 3`'s flush), newlib's system calls on the UART, no file system, and the exit status as a line of the output; plain `char` signed, a `long double` of 8 bytes; at `-O0`, `-O2`, `-O3` and `-Os`; the tests that do not pass pinned with the reason: no file system, newlib's printf there without `long long` and without wide strings, and the SDIV of Ubuntu's QEMU 8.2.2, which divides by a negative divisor as unsigned (QEMU's issue 2319) (VERIFY-207) |
 
 On Cortex-M, and on Cortex-R5F and Cortex-R52, GCC 13.2 compiles one
 check of `option_test` wrong at `-O2` and `-Os`, and GCC 15.3 compiles it
@@ -220,9 +221,10 @@ and passes there too (VERIFY-138).
 
 - AArch64 on Windows, MSVC's ARM64 compiler on GitHub's Windows Arm runner.
 - PowerPC 64, big-endian, Linux, under qemu-user.
-- SPARC LEON3 and LEON4 first, the cores of European spacecraft, with
-  GCC on QEMU's `leon3_generic`; then MIPS (PIC32) and Xtensa (ESP32)
-  under QEMU.
+- MIPS (PIC32) and Xtensa (ESP32) under QEMU. On SPARC, beside LEON3
+  (above, VERIFY-207): ERC32 (SPARC V7, `-mcpu=v7`) on the simulator GDB
+  has of it, which `leon`'s toolchain build gives; LEON4 runs LEON3's
+  code, and QEMU has no model of it.
 - TriCore (AURIX TC2xx and TC3xx) with the community port of GCC 13.3 and
   newlib (NoMore201/tricore-gcc-toolchain), built from its sources, their
   checksums pinned, the tests on QEMU's TriCore models: the author's
@@ -257,7 +259,6 @@ measured where the list says so:
   patches checked against them; compiled only, since no emulator runs
   VLE code.
 - Xtensa (ESP32).
-- SPARC LEON3 and LEON4.
 - MIPS (PIC32).
 - WebAssembly (wasm32).
 - 8051 and STM8, with SDCC: Tier 0, once `f64` is optional. SDCC has no

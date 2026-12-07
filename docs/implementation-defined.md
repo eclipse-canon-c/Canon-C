@@ -43,7 +43,10 @@ linked there with the `_open` that newlib's V850 port gets wrong
 simulator, which carries no `link` or `unlink`, of which newlib makes
 `rename`: there `rename` returns 0 and does nothing, and the four checks
 of what it leaves fail, and with the FPU, under the finite math GCC then
-compiles with, its five checks of NaN (`tools/renesas/pins.txt`); RV32 and RV64 compile it and do not run it; on MSP430X it is not built, since it includes Tier 1 headers,
+compiles with, its five checks of NaN (`tools/renesas/pins.txt`); on
+SPARC LEON3 it runs under QEMU, with no file system, where its six lines
+of a file written and renamed fail (`tools/leon/pins.txt`, VERIFY-207);
+RV32 and RV64 compile it and do not run it; on MSP430X it is not built, since it includes Tier 1 headers,
 which refuse that target's `size_t`.
 
 Clauses are C99's. "GCC says" quotes GCC's manual, "C Implementation-Defined

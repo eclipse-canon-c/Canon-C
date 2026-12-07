@@ -962,7 +962,11 @@ For what Canon-C intentionally omits, established C libraries exist:
 > not pass. On bare-metal 32-bit PowerPC, big-endian, they are built with
 > the same GCC and newlib, built for it, and run under GDB's PowerPC
 > simulator, with the FPU and without (job `powerpc`, VERIFY-119); the
-> same file names those that do not pass. On RISC-V they are compiled,
+> same file names those that do not pass. On SPARC LEON3, big-endian, with
+> register windows, they are built with the same GCC and newlib, built
+> for `sparc-elf`, and run on QEMU's `leon3_generic` at the four build
+> types (job `leon`, VERIFY-207); `tools/leon/pins.txt` names those that
+> do not pass. On RISC-V they are compiled,
 > not run, and so on ARC
 > (ARCv2 EM and HS, and ARCompact), with GCC 13.3 built from Ubuntu's
 > source packages (job `arc`, VERIFY-106): neither GDB nor QEMU has an

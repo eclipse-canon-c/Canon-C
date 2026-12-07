@@ -163,7 +163,8 @@ onto those.
   the tests: Linux on x86-64, AArch64, i386, 32-bit Arm, s390x and 32-bit
   PowerPC, with glibc and musl; Cortex-M0+, Cortex-M4 and Cortex-M7 under
   QEMU, and
-  Cortex-R5F and Cortex-R52 on QEMU's models of them (VERIFY-113); macOS;
+  Cortex-R5F and Cortex-R52 on QEMU's models of them (VERIFY-113), and
+  SPARC LEON3 on QEMU's (VERIFY-207); macOS;
   Windows with MSVC and MinGW-w64's GCC, and under Cygwin with Cygwin's
   (VERIFY-126); FreeBSD with its Clang, at x86-64 (VERIFY-133) and at
   i386 on its 32-bit libraries (VERIFY-137). The first gives

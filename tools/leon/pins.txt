@@ -1,0 +1,44 @@
+# tools/leon/pins.txt -- the tests that do not pass on SPARC LEON3 under
+# QEMU (tools/leon/leon.py, VERIFY-207). Each line: the test, the cores
+# (all, leon3), the build types (all, or a list of Debug, Release,
+# RelWithDebInfo and MinSizeRel), and what the test does there:
+# "not-built", "fails N" (N the lines of its output that begin with FAIL),
+# or "times-out". A test no line names must pass. The lines are measures:
+# VERIFY-207's, before its run 1, with the toolchain and QEMU the job has.
+#
+# TEST              CORES  BUILDS  OUTCOME
+#
+# util/stopwatch.h calls clock_gettime, which newlib declares only where
+# _POSIX_TIMERS is defined, which it is not here (as on Cortex-M, MSP430
+# and the Renesas cores).
+stopwatch_test      all    all     not-built
+#
+# Ubuntu's QEMU 8.2.2 divides by an SDIV's divisor as unsigned: a negative
+# divisor gives 0 (10 / -2 = 0, the probe's line). QEMU's issue 2319, fixed
+# in 8.2.6 and 9.1 ("target/sparc: use signed denominator in sdiv helper"),
+# not in Ubuntu's 8.2.2. checked_test's divisions and remainders of isize
+# by a negative constant run as SDIV at -O0, its twenty lines 740 to 892;
+# at the other build types GCC folds them, and the test passes.
+checked_test        leon3  Debug   fails 20
+#
+# There is no file system (leon3.c): a file cannot be opened. scope_test's
+# test_real_file writes one and reads it back (240, 244, 251); file_test
+# writes one (110, 111, 124), then stops on a result unwrapped; and
+# impl_defined_test's file lines, its writes and its rename (276, 277, 288,
+# 289, 298, 299). The tests' tmpfile() is a stream in memory, as at
+# MSP430, RX and PowerPC (tools/msp430/tmpfile.c), and log_test and
+# diag_test, which write one, pass.
+scope_test          all    all     fails 3
+file_test           all    all     fails 3
+impl_defined_test   all    all     fails 6
+#
+# newlib for sparc-elf is built without long long in printf (its default
+# there: _WANT_IO_LONG_LONG undefined), so that %llu takes the first word
+# of its unsigned long long, on SPARC, big-endian, the high one: the key 3
+# prints as 0 (hashmap_test.c:867, its own %llu). And without multibyte
+# support (_MB_CAPABLE undefined), %ls reads a wide string as one of char,
+# whose first byte, big-endian, is 0: stringbuf_append_fmt's "%ls"
+# succeeds and appends nothing (stringbuf_test.c:558), as at rx-be and
+# PowerPC (tools/renesas/pins.txt).
+hashmap_test        all    all     fails 1
+stringbuf_test      all    all     fails 1

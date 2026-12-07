@@ -910,7 +910,11 @@ source packages, each that does not pass pinned with the reason
 (`tools/renesas/pins.txt`). Run under GDB's PowerPC simulator (`powerpc`,
 VERIFY-119): the tests on 32-bit PowerPC, big-endian, with the FPU and
 without, with the same toolchain built for it, each that does not pass
-pinned with the reason (the same file).
+pinned with the reason (the same file). Run under QEMU on SPARC LEON3
+(`leon`, VERIFY-207): the tests with the same toolchain built for
+`sparc-elf`, big-endian, with register windows and a trap on any
+unaligned access, each that does not pass pinned with the reason
+(`tools/leon/pins.txt`).
 Compiled, with nothing run
 (`embedded`): the same two, and since VERIFY-205 Armv8-M's Cortex-M33 and
 Cortex-M55, with newlib and picolibc, where enums are short
@@ -946,6 +950,7 @@ enforced since VERIFY-108.
 | `aarch64` | bare-metal AArch64 under QEMU: Ubuntu's GCC 13.3 with picolibc, compiled for Cortex-A78AE and Cortex-R82 and run on QEMU's `max` CPU (QEMU models neither core); CMake's four build types | the tests with no operating system, of the code GCC generates for each core; each that does not pass pinned with the reason |
 | `cortex-r` | bare-metal Cortex-R5F and Cortex-R52 on QEMU 8.2's models of both, on its empty machine: Ubuntu's GCC 13.2 with picolibc, Thumb-2 and the hard-float ABI; CMake's four build types | the tests with no operating system on Arm's 32-bit real-time cores, Armv7-R and Armv8-R AArch32, the R52's at EL2; each that does not pass pinned with the reason (`tools/cortexr/pins.txt`, VERIFY-113) |
 | `renesas` | RH850 and RX under GDB's V850 and RX simulators: GCC 13.3 and newlib 4.4 built from Ubuntu's source packages; RH850 under Renesas' RH850 ABI, with the FPU and without; the RX600 with `-m64bit-doubles`, with the FPU (and so finite math), without it, and without it with big-endian data, those two linked with the libraries built without the FPU (VERIFY-111); CMake's four build types, RX's Debug without `-g` | the tests where an 8-byte object is aligned to 4, with plain `char` signed (RH850) and unsigned (RX), on big-endian data with no operating system (RX); that the binaries without the FPU hold none of its instructions, and their libraries none, where GCC's own hold some; each that does not pass pinned with the reason |
+| `leon` | SPARC LEON3 under QEMU's `leon3_generic`: GCC 13.3 and newlib 4.4 built from Ubuntu's source packages for `sparc-elf`, `-mcpu=leon3`; a start file, system calls and a linker script of its own (VERIFY-207); CMake's four build types | the tests on big-endian SPARC V8 with no operating system, its register windows and its traps on unaligned access, plain `char` signed, each binary checked to be 32-bit big-endian SPARC; each that does not pass pinned with the reason |
 | `powerpc` | 32-bit PowerPC under psim, GDB's PowerPC simulator: GCC 13.3 and newlib 4.4 built from Ubuntu's source packages, with the FPU and without; a start file of its own and the linker's script with each section of data ending on a word, for psim (VERIFY-119); CMake's four build types | the tests on big-endian data with no operating system, an 8-byte object aligned to 8, plain `char` unsigned, at either floating-point ABI, each binary checked to be of the variant's; each that does not pass pinned with the reason |
 | `c-standards` | C11, C17 and C23 with GCC 14 and Clang, Debug, sanitizers on | the tests at those standards, where the C11 arms are compiled (`_Alignof(max_align_t)`, `_Static_assert`) |
 | `embedded` | Cortex-M, RV32, RV64 and AVR, bare metal | that the headers and tests compile there; nothing runs |
