@@ -57715,3 +57715,163 @@ jobs prove but those two, and the arena pair besides where those pin it.
 The author's answer (2026-12-07): probe a repair of each at both models,
 each prover alone, as VERIFY-079 probed `kept`, then apply what proves; the
 pins of phase B come after. VERIFY-199 is the probe.
+
+---
+
+## VERIFY-199: Pre-registration — The Two Goals Cortex-M4 Leaves: Read at Both Models, and Repairs Tried in Copies, Each Prover Alone
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-199 |
+| **Date**       | 2026-12-07 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | f0d073e (VERIFY-198's change; its close is pushed with this): `8` #240 and `10` #17 there, green. `9 · Probes` #61 (fa3f5c9), #60 (4c9c594) and #59 (3c53f67), the last run of each probe, all green. `13 · Prover agreement`'s pins for the two units: `tools/agreement/pins/frama-c-bitset.txt` and `frama-c-vec-range.txt`. |
+| **Scope**      | `tools/probes/verify-199/` (new: `m4gap_probe.py`, `steps`, `README.md`); `.github/workflows/probes.yml`: the job `m4gap-probe`, its filter, its output, its path and the header; the workflow map's row 9. No file of the library changes. |
+| **Category**   | To-do item '18, second part: VERIFY-198's two goals; the author's answer (2026-12-07): probe a repair, then apply it. |
+
+### What is missing
+
+At Cortex-M4 two goals stay unproved that x86_64 proves, each proved there
+by one prover alone (VERIFY-198, "Read"):
+
+- `typed_cast_bitset_mask_of_ensures_2`, `bitset_mask_of`'s
+  `\result != 0`: Z3 alone at x86_64;
+- `typed_cast_vec_int_extend_from_range_loop_invariant_5_preserved_part3`:
+  Alt-Ergo alone at x86_64, as part 4, which Cortex-M4 still proves.
+
+Neither has been read. The jobs' logs name them and print no goal's
+text, and WP does not run here. The cause of the range's is derived from
+the types, and the mask's is not known.
+
+### What is decided
+
+- **A probe**, `tools/probes/verify-199/m4gap_probe.py`, the job
+  `m4gap-probe` of `9 · Probes`, one job a part: `mask`
+  (`bitset_mask_of`, in `vmacros/vdrivers/bitset_verify.h`) and `range`
+  (`vec_int_extend_from_range`, in `vmacros/vdrivers/vec_range_verify.h`).
+  WP runs as the unit's job runs it: Typed+Cast, `-wp-rte`, `-wp-split`,
+  120 s, the unit's preprocessing, under `-CC` for the range; on the
+  function alone (`-wp-fct`); the range's on its invariants, assertions
+  and postconditions (`-wp-prop=@invariant,@assert,@ensures`), what its
+  versions can change. At x86_64, Frama-C's default, and at Cortex-M4 as
+  `10`'s `wp-cortex-m4` jobs run it.
+- **The read.** The tree as committed (C), at each model, the three
+  provers together, with `-wp-print` and `-wp-out`: the log gets the
+  files WP wrote for each target, the differences between the two
+  models' files, and the mask's printed goals, whose title gives the
+  clause's line. The range's goals all carry one line, the macro's, so
+  its titles do not tell them apart, and its files are named by goal.
+- **The versions**, in copies of what the unit reads (`core/`,
+  `semantics/`, `data/` and the driver), each run from its root
+  (VERIFY-184):
+  - **L**: a lemma before the function, `bitset_mask_nonzero`:
+    `\forall integer k; 0 <= k < 64 ==> (u64)((u64)1 << k) != 0`. A lemma
+    reads no memory and no machine model's type, so its goal is the same
+    at both models; `\result != 0` is then its instance.
+  - **U**: the shift count converted to `u64`, as `size_t` is at x86_64.
+    A code change, so a diagnostic, not a repair: whether the count's type
+    is what the model changes.
+  - **P**: loop invariant 5 stated with the step at the entry,
+    `\at(r.step, Pre)`, where it reads `r.step`. Invariant 2 already says
+    the two are equal; so stated, invariant 5 reads nothing of the range
+    after the store.
+  - **F**: after the assertion `kept`, an assertion that the store
+    leaves the step, `range_kept: r.step == \at(r.step, LoopCurrent)`: the
+    range's frame as a goal of its own, as `kept` states the items'
+    (VERIFY-079).
+- **Each prover alone.** C and each version, at each model, three times,
+  each prover alone, as `13 · Prover agreement` runs a unit; in L, the
+  lemma also alone (`-wp-prop=bitset_mask_nonzero`, without `-wp-fct`,
+  which may leave it out). The goals sorted as the agreement sorts them:
+  by WP with no prover, by all three provers, by two, by one, by none, and
+  the proofs over 30 s; each version's against C's at the same model, and
+  each version's two models against each other.
+- **What it posts.** Four notices a part: C's read at both models (its
+  summary, the goals not proved, the targets' verdicts, the printed
+  target, the lines in which the two models' files differ), and one for
+  each version, its classes at each model.
+- **Report-only.** It fails only if a run gives no summary or no per-goal
+  report, or is stopped at its limit, 60 minutes, or a copy cannot be
+  made; the lemma's run alone, which may select no goal, is reported and
+  not failed when WP exits 0 without a summary. A run whose `-wp-prop`
+  gives an error, no summary or no goal runs again on every goal of the
+  function. `steps`: `run`, every version.
+- **Not here**: a repair in the library, and the full units' runs with
+  it at both models and in `13`: VERIFY-200's, with the repairs this
+  probe finds.
+
+### Measured here
+
+With gcc 13.3.0, Python 3.12 and Ubuntu's Frama-C 25 kernel, which parses
+and has no WP:
+
+- **The probe**, against a stand-in for `frama-c` that preprocesses the
+  driver as Frama-C's default command does (`gcc -C -E -I .` and the
+  unit's arguments) and prints WP's shapes, as VERIFY-184's probe read
+  them from `9` #45, with a per-goal report and files under `-wp-out`:
+  each part's four notices; the classes sorted; each version against C,
+  and the models against each other; the read's differences; `steps`
+  without `run`, the notice and exit 0; the lemma's run selecting no goal,
+  reported and not failed; a copy that cannot be made, an error, the other
+  versions still run; WP exiting with an error, an error for each run; a
+  bad part, exit 2.
+- **The copies.** L adds lines 330 to 332 of `data/bitset.h`, and the
+  clause moves from line 473 to 476; U changes line 475; P changes line
+  206 of `data/vec/vec_range.h`, and F adds line 219, inside the macro,
+  its line still continued. Frama-C 25's kernel parses and types the six,
+  C and the copies, and reads in each copy what it adds: the lemma, the
+  assertion, and the invariant with `\at(r.step,Pre)`.
+- **13's pins.** `frama-c-bitset.txt`: `one Z3
+  typed_cast_bitset_mask_of_ensures_2`. `frama-c-vec-range.txt`: `one
+  Alt-Ergo` for invariant 5's preserved parts 3 and 4, `fits_ok`'s part 10
+  and the `room` behaviour's second ensures, part 12; `slow Alt-Ergo` for
+  `kept`'s part 4.
+- **What the other probes read.** Since each probe's last run, #61 for
+  aorai, hmframe, pointer and smoke, #60 for align and #59 for the others,
+  nothing their filters name has changed but `probes.yml`. The library
+  file changed since #59, `semantics/diag.h` (VERIFY-195), is read by no
+  probe whose last run is #59 but the diag_push probe, whose steps name
+  nothing; the probes that read it last ran at #61, after it changed.
+- `8`'s checks on the record and the change, `record_coverage.py
+  --strict --complete` among them; `which_workflows.py check`.
+
+Not here: Frama-C 29, WP and the provers; the two goals' text.
+
+### The workflows
+
+`tools/which_workflows.py`: `8` and `9` run, and no other. In `9` every
+probe, since each watches `probes.yml`: `g4`, `g11`, `g13`, `g19`,
+`count`, `round3`, `pointer`, `char`, `evaerror`, `diagpush`, `vecrange`,
+`order`, `aorai`, `smoke`, `hmframe`, `align` and `m4gap`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| M1 | **`8` and `9` run**, and no other; in `9`, `changes` and every probe's jobs, 84, #59's 82 and `m4gap-probe`'s two. | another set | H: `which_workflows.py` |
+| M2 | **`8` green**, no notice. **`9`'s other probes give their last runs' notices**, times aside: #61's for aorai, hmframe, pointer and smoke, #60's for align, #59's for g4, g11, g13, g19, count, round3, char, evaerror, diagpush, vecrange and order with its report. | a failure, or another notice | H: what they read is as at those runs |
+| M3 | **`m4gap-probe`'s two jobs green**, four notices each: every run gives a summary and a per-goal report, none is stopped, the copies are made. | a failure, or a notice missing | M: the stand-in; WP 29 not run here |
+| M4 | **The read, C, the three provers together**: at x86_64 every goal of each selection proved; at Cortex-M4 all but the target, `bitset_mask_of_ensures_2` and the range's part 3, each a timeout. | another set | H–M: `6` #159 and `10` #17 on the same goals; a lighter load could bring a proof under 120 s |
+| M5 | **The read's files**: for each target WP wrote a file at each model, and the two models' differ. | none found, or alike | M: `-wp-out`'s layout not read from WP's source |
+| M6 | **C alone**: at x86_64, the targets' classes are 13's, `bitset_mask_of_ensures_2` one:Z3, the range's parts 3 and 4 one:Alt-Ergo; at Cortex-M4, the mask's and part 3 none. | another class | M–H: 13's pins; times near the limit |
+| M7 | **L**: the lemma proved at both models, by the same provers, Z3 among them; `bitset_mask_of_ensures_2` proved at both by the three provers; no other goal of the function changes class. | the lemma or the clause not proved, or proved by fewer | M: whether WP keeps the lemma among the clause's hypotheses under `-wp-fct` is not read |
+| M8 | **U at x86_64**: C's classes, goal for goal. | another class | H: there the count is already a `u64`'s type |
+| M9 | **P**: invariant 5's preservation proved at both models, every part, its parts 3 and 4 with Alt-Ergo among their provers; its classes the same at both models. | a part not proved, or classes that differ by model | M: the range's fields no longer read after the store |
+| M10 | **F**: `range_kept` proved at both models; with it, part 3 at Cortex-M4 proved, Alt-Ergo among its provers. | either not proved | L–M |
+
+**Not predicted**: the times; U at Cortex-M4, the diagnostic, which
+reads either way; the lemma's provers besides Z3; the totals; how many
+parts invariant 5 has in P; whether WP 29 takes `@ensures` in `-wp-prop`
+(the probe runs again without it if not).
+
+### What follows
+
+- M1 to M10 scored. The read's text says what each goal asks at each
+  model.
+- **If M7 and M9 hold**, the repairs are L and P, in the library: a
+  change with its own record, VERIFY-200, with the full units at both
+  models, `6`'s and `10`'s, and `13`'s pins for the bitset and vec-range
+  rewritten from this probe's classes. Then phase B pins the sixteen at
+  Cortex-M4, and the probe closes with `steps` naming nothing.
+- **If L or P fails**, F, U and the read's text say what to try next:
+  another run of this probe.
