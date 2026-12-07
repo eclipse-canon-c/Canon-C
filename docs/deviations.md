@@ -58746,3 +58746,121 @@ Cortex-M7 on QEMU's `mps2-an500`, held to the pins the other two CPUs
 hold, with both toolchains: '11's Cortex-M7 part is done. Next, '11's
 first part, SPARC LEON, with GCC and newlib built from Ubuntu's source
 packages, the author's choice of 2026-12-08: VERIFY-207.
+
+---
+
+## VERIFY-207: Pre-registration — The Tests on SPARC LEON3 Under QEMU, With GCC and Newlib Built From Ubuntu's Sources ('11)
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-207 |
+| **Date**       | 2026-12-08 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | a7d4e4f (VERIFY-206's change; its close is pushed with this): `2` #200, `3` #165, `8` #248 and `17` #34 there, green. Nothing these read has changed since but what this push changes. |
+| **Scope**      | `tools/leon/`, new: `leon.py`, the runner; `start.S`, `leon3.c` and `leon3.ld`, the support; `qemu.sh`, `toolchain.cmake`, `pins.txt`, `README.md`. `.github/workflows/platforms.yml`: the job `leon`, `tools/leon/**` in its lists, its header. `.github/workflows/records.yml`: the LEON pins' check. `tools/msp430/tmpfile.c`: its comment, which names who links it. `README.md`'s bare-metal section, `docs/architectures.md` (a row; the plan), `docs/status.md`, `docs/verification.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `.github/workflows/README.md`. |
+| **Category**   | To-do item '11, its first part: "SPARC LEON first (aerospace)", which `docs/architectures.md` plans "with GCC on QEMU's `leon3_generic`"; the compiler from Ubuntu's source packages, the author's choice of 2026-12-08. |
+
+### What is missing
+
+The project runs its tests on no SPARC: LEON3, SPARC V8 with register
+windows, 32-bit and big-endian, which traps on any unaligned access, is
+the processor of Europe's spacecraft. No package ships a compiler for it
+on bare metal, and nothing here starts a program on it.
+
+### What is decided
+
+- **The toolchain**: `tools/renesas/build.sh`, unchanged, for
+  `sparc-elf`: binutils 2.42, GCC 13.3.0 (C) and newlib 4.4.0 from the
+  release tarballs of Ubuntu's `binutils-source`, `gcc-13-source`,
+  `newlib-source` and `gdb-source`, as the `renesas` and `powerpc` jobs
+  build theirs (the author's choice, in place of the LEON vendor's BCC2);
+  in the Actions cache, an entry of its own,
+  `gcc-sparc-elf-<versions>-<build.sh's hash>`.
+- **The core**: `-mcpu=leon3`, the FPU (hard float) and CASA, with
+  `CANON_LIFETIME_NO_ATOMICS`: a 64-bit atomic is not lock-free there.
+- **The run**: QEMU's `leon3_generic`, `-m 64M`, on its own boot code,
+  which enables the UART and jumps to the program. Nothing in newlib
+  starts a program there, so `tools/leon/` has its support: `start.S`,
+  the trap table, the window overflow and underflow traps, `ta 3`'s
+  flush of the windows (newlib's `setjmp`), and any other trap ending the
+  run with its type and PC and exit status 70; `leon3.c`, newlib's
+  system calls by their POSIX names, as newlib's SPARC port calls them:
+  the output on the first APBUART, a heap, no input and no file system,
+  `_exit` writing "canon-leon exit N"; `leon3.ld`, the RAM at
+  0x40000000; and `qemu.sh`, which turns that line into the exit status,
+  QEMU's own being 0. The tests' `tmpfile()` is `tools/msp430/tmpfile.c`'s,
+  a stream in memory, as at MSP430, RX and PowerPC. A probe prints the
+  processor's facts first.
+- **Held from run 1** to `tools/leon/pins.txt`, measured here before it
+  with the same toolchain and QEMU, and checked by `8`.
+- **Not here**: ERC32, which GDB's simulator, built with the toolchain,
+  runs; LEON4, which runs LEON3's code and which QEMU does not model; a
+  file system in memory, which the three tests of files would want.
+
+### Measured here
+
+With Ubuntu 24.04's packages, as the job installs them:
+`binutils-source` 2.42-4ubuntu2.11, `gcc-13-source`
+13.3.0-6ubuntu2~24.04.1, `newlib-source` 4.4.0.20231231-2, `gdb-source`
+15.1-1ubuntu1~24.04.1, `qemu-system-sparc` 8.2.2+ds-0ubuntu1.20.
+
+- **The toolchain**: `build.sh sparc-elf` exits 0 in 13 minutes 24
+  seconds, on two processors; GCC's multilibs for `sparc-elf` the eight
+  of `msoft-float`, `mcpu=v8` and `mflat`, `-mcpu=leon3` taking the
+  first, `.`; its `*lib` spec empty, so that the link names newlib's C
+  library (`toolchain.cmake`); newlib's system calls without the
+  underscore (`MISSING_SYSCALL_NAMES`), and its `newlib.h` without
+  `_WANT_IO_LONG_LONG`, `_WANT_IO_C99_FORMATS` and `_MB_CAPABLE`.
+- **The support**: a program that prints a double, longjmps out of
+  forty nested calls, past the windows' overflows, and mallocs, runs and
+  exits with its status, 5; an unaligned load of an address GCC cannot
+  see traps (0x07) and ends with exit status 70.
+- **The probe**: "PSR impl 15 version 3, 8 register windows (WIM 0x02),
+  FPU version 0, SDIV 10 / -2 = 0, byte order big-endian, long 4,
+  pointer 4, long double 8, char signed, 64-bit atomic lock-free 1".
+- **SDIV.** QEMU 8.2.2 divides by an SDIV's divisor as unsigned: with a
+  negative one the quotient is 0 (10 / -2, -10 / -2, 7 / -2, 42 / -1,
+  -42 / -1, 1 / -1 all 0; 10 / 2 and -10 / 2 right). QEMU's issue 2319,
+  fixed in 8.2.6 and 9.1, "target/sparc: use signed denominator in sdiv
+  helper"; Ubuntu's 8.2.2 does not have the fix.
+- **`leon.py run leon3`**, on a copy of the tree, enforced: exit 0, in
+  31 seconds. Debug: "61 tests, 54 passed, 6 failed (checked_test 20,
+  scope_test 3, hashmap_test 1, impl_defined_test 6, stringbuf_test 1,
+  file_test 3), 1 not built (stopwatch_test); as pinned"; Release,
+  RelWithDebInfo and MinSizeRel: "61 tests, 55 passed, 5 failed
+  (scope_test 3, hashmap_test 1, impl_defined_test 6, stringbuf_test 1,
+  file_test 3), 1 not built (stopwatch_test); as pinned". The pins'
+  reasons (`pins.txt`): `checked_test`'s twenty divisions and remainders
+  by a negative `isize`, SDIV at -O0 and folded at the other build types;
+  `scope_test`, `file_test` and `impl_defined_test`, the files they
+  write, which no file system takes; `hashmap_test`'s `%llu` and
+  `stringbuf_test`'s `%ls`, which newlib's printf there does not have,
+  and which on big-endian data read the high word, as at rx-be and
+  PowerPC. Without `tmpfile.c`'s `tmpfile()`, `log_test` failed ten lines
+  too; with it, it passes.
+- `leon.py check`: "7 pins, 61 tests in CMakeLists.txt; 0 problem(s)".
+- `which_workflows.py`: `2`, `3`, `8` and `17` run, `3` because
+  `compcert-ppc` compiles `tools/msp430/tmpfile.c`, `17` for the README;
+  its check, 17 workflows, 666 files, 0 problems. `8`'s checks on the
+  record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| V1 | **`2`, `3`, `8` and `17` run**, and no other. | another set | H: `which_workflows.py` |
+| V2 | **`leon` green**: the toolchain built, its cache missed; the probe's notice the line measured here; each build type's notice the line measured here, "as pinned". | a failure, or another line | H: the same sources and QEMU, measured here |
+| V3 | **`2`'s 62 other jobs**: green, their notices #200's, times aside, and the processor `armhf-native`'s legs name, which follows the runner; no annotation of another level in `2`. | a failure, another notice, or a warning or error | M–H |
+| V4 | **`3`'s 29 jobs**: green, their notices #165's, times aside, and GitHub's note of the macOS runners' queues where it posts one; no annotation of another level. | a failure, another notice, or a warning or error | M–H |
+| V5 | **`17`** and **`8`**: green; `17`'s notice #34's; `8` with none, its LEON check run. | a failure, or another notice | H |
+
+**Not predicted**: the times, the toolchain's build among them.
+
+### What follows
+
+- **'11's SPARC**: ERC32 on GDB's simulator, which the toolchain build
+  gives, if the author wants it; then MIPS (PIC32) and Xtensa (ESP32)
+  under QEMU.
+- **QEMU's SDIV**: when Ubuntu's QEMU has the fix, the probe's line and
+  `checked_test` at Debug change, and the pin goes.
+- **'18's phase B** after the scheduled run of `10` on 2026-12-13.
