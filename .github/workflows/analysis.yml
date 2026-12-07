@@ -3042,11 +3042,11 @@ jobs:
   #   (CPACR) and goes on to picolibc's _start.
   #
   #   Each configuration is held to its pin (VERIFY-117), the notice
-  #   VERIFY-116's run measured. An outcome other than the pin fails the
-  #   job, as a failed fetch, configure or build does; continue-on-error
-  #   keeps it from the workflow's result. A leg with no pin is reported,
-  #   as in compcert-targets: armv8r-eabihf's first run measures it
-  #   (VERIFY-203).
+  #   VERIFY-116's run measured; armv8r-eabihf since VERIFY-204, to the
+  #   notice of its first run, VERIFY-203's. An outcome other than the pin
+  #   fails the job, as a failed fetch, configure or build does;
+  #   continue-on-error keeps it from the workflow's result. A leg with no
+  #   pin is reported, as in compcert-targets.
   # -------------------------------------------------------------------------
   compcert-bare:
     name: compcert (${{ matrix.config }})
@@ -3073,7 +3073,8 @@ jobs:
         # machine/math.h defines sqrt and fabs as GNU inline functions of
         # asm with VFP operands, which CompCert's extended asm does not take.
         # armv8r-eabihf: configure's armv7r-eabihf, its tools given the
-        # R52's flags, so its own build and cache; no pin yet (VERIFY-203).
+        # R52's flags, so its own build and cache; its pin the outcome
+        # VERIFY-203's run measured (VERIFY-204), the R5F's.
         include:
           - config: armv7a-eabihf
             target: arm-eabihf
@@ -3106,7 +3107,7 @@ jobs:
             load: loader
             layout: -Wl,--defsym=__flash=0x0,--defsym=__flash_size=0x1000000,--defsym=__ram=0x1000000,--defsym=__ram_size=0x1000000,--defsym=__stack_size=0x40000
             start: ""
-            pin: ""
+            pin: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
           - config: armv7m-eabihf
             target: armv7m-eabihf
             gcc: -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb
