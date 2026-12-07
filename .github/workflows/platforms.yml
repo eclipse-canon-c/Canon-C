@@ -390,6 +390,122 @@ jobs:
         run: ctest --output-on-failure --no-tests=error
 
   # -------------------------------------------------------------------------
+  # 1f3b. 32-bit Arm, Armv8-A — armhf's tests built for an Armv8-A core's
+  #       32-bit state, run under qemu-user's max CPU ('28, VERIFY-202)
+  #
+  #    armhf, above, builds for Ubuntu's baseline, Armv7-A with VFPv3-D16;
+  #    here the same tests are built with -march=armv8-a -mfpu=neon-fp-armv8
+  #    -mfloat-abi=hard, for the AArch32 state of an Armv8-A core (Cortex-A53,
+  #    A57, A72 and the like), and run under qemu-arm -cpu max. QEMU 8.2's
+  #    qemu-arm has no Cortex-A53 (qemu-arm -cpu help): its max is the CPU
+  #    that runs Armv8-A's 32-bit instructions. As measured for VERIFY-202,
+  #    the binaries are tagged Armv8 with its FP and NEON; they divide in
+  #    hardware (UDIV, SDIV), where armhf's call __aeabi_uidiv, and GCC 13
+  #    emits no instruction for this code that Armv8 alone has. The job checks
+  #    the tags and the divides, and, as a control that QEMU's CPU is the one
+  #    the tests run on, that an Armv7 core without the divider, Cortex-A9,
+  #    refuses deque_test, which divides, with SIGILL. As at armhf: each build
+  #    type also with CANON_LIFETIME=debug, no test linked with libatomic,
+  #    lifetime_test holding the 64-bit atomic inline (LDREXD).
+  # -------------------------------------------------------------------------
+  armhf-v8:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Release, Debug]
+        lifetime: ["off", "debug"]   # quoted: YAML 1.1 reads a bare off as false
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install the armhf cross toolchain and qemu-user
+        # From the Actions cache, or from Canonical's archive before Azure's
+        # mirror (VERIFY-093); the limit fails a stalled install in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: armhf-v8
+          packages: gcc-arm-linux-gnueabihf libc6-dev-armhf-cross qemu-user
+      - name: Show the compiler's and qemu's versions
+        run: |
+          arm-linux-gnueabihf-gcc --version | head -1
+          qemu-arm --version | head -1
+      - name: Configure CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_SYSTEM_NAME=Linux \
+            -DCMAKE_SYSTEM_PROCESSOR=arm \
+            -DCMAKE_C_COMPILER=arm-linux-gnueabihf-gcc \
+            "-DCMAKE_C_FLAGS=-march=armv8-a -mfpu=neon-fp-armv8 -mfloat-abi=hard" \
+            "-DCMAKE_CROSSCOMPILING_EMULATOR=qemu-arm;-cpu;max;-L;/usr/arm-linux-gnueabihf" \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCANON_LIFETIME=${{ matrix.lifetime }} \
+            -S .
+      - name: Build
+        run: cmake --build build -j
+      - name: Check the binaries are Armv8-A's 32-bit state, how they divide, and where the 64-bit atomic is
+        run: |
+          file build/bitset_test
+          file build/bitset_test | grep -q "ELF 32-bit LSB.*ARM, EABI5"
+          attrs=$(arm-linux-gnueabihf-readelf -A build/bitset_test)
+          echo "$attrs"
+          for want in "Tag_CPU_arch: v8" "Tag_CPU_arch_profile: Application" \
+                      "Tag_FP_arch: FP for ARMv8" "Tag_Advanced_SIMD_arch: NEON for ARMv8" \
+                      "Tag_ABI_VFP_args: VFP registers"; do
+            grep -q "$want" <<< "$attrs" || { echo "::error::bitset_test lacks $want"; exit 1; }
+          done
+          # As at armhf: a Thumb function's address is odd.
+          syms=$(arm-linux-gnueabihf-readelf -s build/bitset_test)
+          main=$(awk '$4 == "FUNC" && $8 == "main" && !n++ { print $2 }' <<< "$syms")
+          case "$main" in
+            *[13579bdf]) echo "main at 0x$main: Thumb code" ;;
+            *) echo "::error::bitset_test's main, at 0x$main, is not Thumb code"; exit 1 ;;
+          esac
+          # Read whole, not piped into grep -q (armhf's reason).
+          all=0; need=""; inline=""; div=""; helper=""
+          for f in $(find build -maxdepth 1 -type f -perm -u+x -name '*_test' | sort); do
+            all=$((all + 1))
+            dyn=$(arm-linux-gnueabihf-readelf -d "$f")
+            grep -q 'NEEDED.*libc\.so\.6' <<< "$dyn" || { echo "::error::${f#build/}: no libc.so.6 in readelf -d"; exit 1; }
+            if grep -q 'NEEDED.*libatomic' <<< "$dyn"; then need="$need ${f#build/}"; fi
+            dis=$(arm-linux-gnueabihf-objdump -d "$f")
+            if grep -qw ldrexd <<< "$dis"; then inline="$inline ${f#build/}"; fi
+            if grep -qE '[[:space:]](udiv|sdiv)[[:space:]]' <<< "$dis"; then div="$div ${f#build/}"; fi
+            if grep -qE '<__aeabi_u?idiv(mod)?>:' <<< "$dis"; then helper="$helper ${f#build/}"; fi
+          done
+          echo "linked with libatomic:$need"
+          echo "the 64-bit atomic inline (LDREXD):$inline"
+          echo "divide in hardware (UDIV, SDIV):$div"
+          echo "hold __aeabi_uidiv or __aeabi_idiv:$helper"
+          echo "::notice::armhf-v8 ${{ matrix.build_type }} ${{ matrix.lifetime }}: Armv8-A's 32-bit state, Thumb-2, FP and NEON for Armv8, hard float; $(echo "$div" | wc -w) of $all test binaries divide in hardware, $(echo "$helper" | wc -w) hold the EABI's division helpers; $(echo "$need" | wc -w) linked with libatomic, $(echo "$inline" | wc -w) with the 64-bit atomic inline (LDREXD)"
+          if [ -n "$need" ]; then echo "::error::linked with libatomic:$need"; exit 1; fi
+          if [ -n "$helper" ]; then echo "::error::the EABI's division helpers in:$helper"; exit 1; fi
+          case " $div " in
+            *" deque_test "*) ;;
+            *) echo "::error::deque_test divides in no hardware instruction: the control below has nothing to refuse"; exit 1 ;;
+          esac
+          case " $inline " in
+            *" lifetime_test "*) ;;
+            *) echo "::error::lifetime_test holds no LDREXD"; exit 1 ;;
+          esac
+      - name: "A control: Cortex-A9, an Armv7 core without the divider, refuses deque_test"
+        run: |
+          # qemu-user ends with the guest's signal: SIGILL is 4, so 132.
+          set +e
+          qemu-arm -cpu cortex-a9 -L /usr/arm-linux-gnueabihf build/deque_test > /dev/null 2>&1
+          a9=$?
+          qemu-arm -cpu max -L /usr/arm-linux-gnueabihf build/deque_test > /dev/null 2>&1
+          max=$?
+          set -e
+          echo "deque_test: exit status $a9 under cortex-a9, $max under max"
+          if [ "$a9" -ne 132 ] || [ "$max" -ne 0 ]; then
+            echo "::error::deque_test: exit status $a9 under cortex-a9 (132, SIGILL, expected) and $max under max (0 expected)"
+            exit 1
+          fi
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure --no-tests=error
+
+  # -------------------------------------------------------------------------
   # 1f4. 32-bit Arm, big-endian — Linux armeb, GCC and glibc built from
   #      Ubuntu's source packages, run under qemu-user (VERIFY-121)
   #

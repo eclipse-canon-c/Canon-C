@@ -35,7 +35,7 @@ With GCC, Clang, MSVC or a vendor's compiler:
 | x86 | Linux, 32-bit; FreeBSD, on its 32-bit libraries; Windows, 32-bit (since VERIFY-179) | GCC; FreeBSD's Clang; MSVC | run, all pass | `core/arena.h` |
 | AArch64 | Linux; macOS (Apple silicon) | GCC, Clang; Apple Clang | run, all pass | `core/` (Linux) |
 | AArch64, bare metal | Cortex-A78AE, Cortex-R82 | GCC, picolibc | run, exceptions pinned | planned |
-| 32-bit Arm | Linux (Armv7-A) | GCC | run, all pass | `core/` |
+| 32-bit Arm | Linux (Armv7-A; and Armv8-A's 32-bit state, under QEMU, since VERIFY-202) | GCC | run, all pass | `core/` |
 | 32-bit Arm, big-endian | Linux (Armv7-A, BE8) | GCC 13.3, glibc 2.39, built from Ubuntu's source packages | run, all pass | `core/` |
 | Arm Cortex-R, bare metal | Cortex-R5F, Cortex-R52 | GCC, picolibc | run, exceptions pinned | planned (R52) |
 | Arm Cortex-M, bare metal | Cortex-M0+, Cortex-M4 | GCC 13.2 and 15.3, newlib, picolibc | run, exceptions pinned | `core/` (Cortex-M4) |
@@ -43,7 +43,7 @@ With GCC, Clang, MSVC or a vendor's compiler:
 | PowerPC 32, big-endian, bare metal | with its FPU and without | GCC 13.3, newlib | run, exceptions pinned | — |
 | s390x, big-endian | Linux | GCC | run, all pass | — |
 | RISC-V 32 and 64, bare metal | — | GCC, picolibc | build | `core/` |
-| MSP430X, 16-bit `int` | bare metal | TI's GCC, newlib | run where a 16-bit `size_t` allows (below Tier 1), every one that builds passes | planned (a 16-bit model) |
+| MSP430X, 16-bit `int` | bare metal | TI's GCC, newlib | run where a 16-bit `size_t` allows (below Tier 1), every one that builds passes | the twelve units below Tier 1 (since VERIFY-197) |
 | Renesas RH850 | bare metal, with and without its FPU | GCC 13.3, newlib | run, exceptions pinned | — |
 | Renesas RX | bare metal, with its FPU, without it, big-endian data | GCC 13.3, newlib | run, exceptions pinned | — |
 | AVR | bare metal, 16-bit `size_t` | avr-gcc | build (Tier 0) | — |
