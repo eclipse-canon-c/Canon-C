@@ -3,7 +3,8 @@ name: "3 · Static analysis & coverage"
 # (each finding pinned), MISRA C:2012 (advisory), MC/DC and branch coverage
 # (GCC 14), and CompCert at x86-64 and at eighteen other
 # configurations, at Linux, on macOS, under Cygwin, in FreeBSD and on
-# bare metal (informational, upstream only).
+# bare metal, where Armv7-R's runs on two cores (informational, upstream
+# only).
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -3003,20 +3004,29 @@ jobs:
   #   continue-on-error.
   #
   #   CompCert 3.18 built as compcert-targets builds it, for five of its ARM
-  #   configurations with no operating system, Ubuntu's arm-none-eabi GCC
-  #   (13.2) preprocessing, assembling and linking for it, with picolibc
-  #   1.8.6. CompCert's ARM back end does every floating-point operation on
-  #   the VFP, double precision included, and has no software floating
-  #   point: each core has a double-precision FPU (so no Cortex-M0+, M3 or
-  #   M4). Each test is built, compiled and linked, by ccomp, and run on
-  #   QEMU 8.2's model of the core through semihosting, as the cortex-r job
-  #   runs its tests:
+  #   configurations with no operating system, one of them twice, Ubuntu's
+  #   arm-none-eabi GCC (13.2) preprocessing, assembling and linking for
+  #   it, with picolibc 1.8.6. CompCert's ARM back end does every
+  #   floating-point operation on the VFP, double precision included, and
+  #   has no software floating point: each core has a double-precision FPU
+  #   (so no Cortex-M0+, M3 or M4). Each test is built, compiled and
+  #   linked, by ccomp, and run on QEMU 8.2's model of the core through
+  #   semihosting, as the cortex-r job runs its tests:
   #
   #     armv7a-eabihf  arm-eabihf     Cortex-A9   the hard-float ABI
   #     armv7a-eabi    arm-eabi       Cortex-A9   the base ABI: floating-
   #                                               point arguments in core
   #                                               registers (softfp)
   #     armv7r-eabihf  armv7r-eabihf  Cortex-R5F
+  #     armv8r-eabihf  armv7r-eabihf  Cortex-R52  Armv8-R's 32-bit state,
+  #                                               for which CompCert has
+  #                                               no configuration: its
+  #                                               Armv7-R code, the GCC
+  #                                               it is built with given
+  #                                               the R52's flags; the
+  #                                               tests run at EL2, where
+  #                                               the R52 starts
+  #                                               (VERIFY-203)
   #     armv7m-eabihf  armv7m-eabihf  Cortex-M7 with FPv5-D16, mps2-an500
   #     armv6-eabihf   armv6-eabihf   ARM1176, ARM state only
   #
@@ -3034,7 +3044,9 @@ jobs:
   #   Each configuration is held to its pin (VERIFY-117), the notice
   #   VERIFY-116's run measured. An outcome other than the pin fails the
   #   job, as a failed fetch, configure or build does; continue-on-error
-  #   keeps it from the workflow's result.
+  #   keeps it from the workflow's result. A leg with no pin is reported,
+  #   as in compcert-targets: armv8r-eabihf's first run measures it
+  #   (VERIFY-203).
   # -------------------------------------------------------------------------
   compcert-bare:
     name: compcert (${{ matrix.config }})
@@ -3060,6 +3072,8 @@ jobs:
         # ("use of unknown builtin", compare_test), and its ARM
         # machine/math.h defines sqrt and fabs as GNU inline functions of
         # asm with VFP operands, which CompCert's extended asm does not take.
+        # armv8r-eabihf: configure's armv7r-eabihf, its tools given the
+        # R52's flags, so its own build and cache; no pin yet (VERIFY-203).
         include:
           - config: armv7a-eabihf
             target: arm-eabihf
@@ -3085,6 +3099,14 @@ jobs:
             layout: -Wl,--defsym=__flash=0x0,--defsym=__flash_size=0x1000000,--defsym=__ram=0x1000000,--defsym=__ram_size=0x1000000,--defsym=__stack_size=0x40000
             start: ""
             pin: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
+          - config: armv8r-eabihf
+            target: armv7r-eabihf
+            gcc: -mcpu=cortex-r52 -mfpu=neon-fp-armv8 -mfloat-abi=hard -mthumb
+            qemu: -M none -cpu cortex-r52 -m 64M
+            load: loader
+            layout: -Wl,--defsym=__flash=0x0,--defsym=__flash_size=0x1000000,--defsym=__ram=0x1000000,--defsym=__ram_size=0x1000000,--defsym=__stack_size=0x40000
+            start: ""
+            pin: ""
           - config: armv7m-eabihf
             target: armv7m-eabihf
             gcc: -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb
@@ -3276,7 +3298,9 @@ jobs:
           line="$built / $total built, $ran ran"
           [ ${#failed_build[@]} -gt 0 ] && line="$line; not built: ${failed_build[*]}"
           [ ${#failed_run[@]} -gt 0 ] && line="$line; did not run: ${failed_run[*]}"
-          if [ "$line" = "$PIN" ]; then held="as pinned"; else held="not the pin"; fi
+          if [ -z "$PIN" ]; then held="no pin yet"
+          elif [ "$line" = "$PIN" ]; then held="as pinned"
+          else held="not the pin"; fi
           echo "CompCert at $CONFIG (INFORMATIONAL): $line; $held"
           echo "::notice title=compcert $CONFIG::$line; $held"   # VERIFY-050
           # Of each log, the lines that name an error, or its first 15 if
@@ -3290,8 +3314,9 @@ jobs:
           for n in "${failed_run[@]}"; do
             echo "--- $n: did not run ---"; tail -15 "ccomp-out/$n.run.log" | sed 's/^/    /'
           done
-          # Held to the configuration's pin (VERIFY-117).
-          if [ "$held" != "as pinned" ]; then
+          # Held to the configuration's pin (VERIFY-117); with none,
+          # reported (VERIFY-203).
+          if [ "$held" = "not the pin" ]; then
             echo "FAIL: compcert $CONFIG is pinned to: $PIN"
             exit 1
           fi
