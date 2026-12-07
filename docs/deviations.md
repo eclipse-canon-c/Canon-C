@@ -58191,6 +58191,7 @@ W, and the scheduled run of 2026-12-13.
 | **ID**         | VERIFY-202 |
 | **Date**       | 2026-12-07 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-07 — Scored: Q1 to Q5 MATCH. CLOSED: five of five ("Scored", below). The push started `2` and `8`, each green at its first attempt. In each of `armhf-v8`'s four legs, armhf's tests, built for Armv8-A's 32-bit state, pass 61 of 61 under qemu-user's `max` CPU, the binaries as measured here, and the Cortex-A9 refuses `deque_test`. The Status above is the record as committed. |
 | **Baseline**   | df59506 (VERIFY-201's change; its close is pushed with this): `2` #197 and `8` #243 there, green; #197's four `armhf` legs Armv7-A, 61 of 61 each. |
 | **Scope**      | `.github/workflows/platforms.yml`: the job `armhf-v8`, four legs. `docs/architectures.md`, a row; `docs/verification.md`, two places; `docs/status.md`, the 32-bit Arm row, and the MSP430X row's proofs, stale since VERIFY-197; `.github/workflows/README.md`, row 2. |
 | **Category**   | To-do item '28, its first open part: "an -march=armv8-a build". |
@@ -58274,3 +58275,29 @@ runner had `.20`):
   read first. `qemu-arm` has a `cortex-r52` CPU, which `cortex-r` runs
   bare metal under `qemu-system-arm`.
 - **'18's phase B** after the scheduled run of `10` on 2026-12-13.
+
+### Scored (2026-12-07)
+
+The push of 9dbedc8, 161f5f1 and 50bae9d started two workflows, each
+green at its first attempt: `2` #198 in 7 minutes 47 seconds, `8` #244 in
+14 seconds; their 149 annotations all notices. The runner's packages:
+qemu-user 8.2.2 (`+ds-0ubuntu1.20`) and `gcc-13-arm-linux-gnueabihf`
+13.3.0 (`-6ubuntu2~24.04.1cross1`).
+
+| # | scored |
+|---|--------|
+| Q1 | **MATCH.** `2` #198 and `8` #244 ran, and no other. |
+| Q2 | **MATCH.** The four legs green, "100% tests passed, 0 tests failed out of 61" in each, and each notice as predicted: 8, 9, 21 and 22 of 61 binaries dividing in hardware, and 1, 24, 1 and 24 holding LDREXD, for Release off, Release debug, Debug off and Debug debug; none holding the EABI's division helpers, none linked with `libatomic`. |
+| Q3 | **MATCH.** In each leg, "deque_test: exit status 132 under cortex-a9, 0 under max". |
+| Q4 | **MATCH.** `2`'s 55 other jobs green, their notices #197's, times aside, but `armhf-native (Debug, off)`'s, which follows its runner: a Neoverse N2 (part 0xd49) ran its tests this time, where #197's had a V3 (0xd84), so that all four legs ran "on the processor". |
+| Q5 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Five of five.
+
+**Closed.** armhf's tests run built for Armv8-A's 32-bit state now:
+`-march=armv8-a`, FP and NEON for Armv8, 61 of 61 under qemu-user's
+`max` in each leg, and the control shows that the binaries are not
+Armv7-A's, a Cortex-A9, without the divider, refusing them. '28's first
+open part is done; its other half, CompCert on the Cortex-R52, is
+VERIFY-203. '18's phase B, which VERIFY-201 numbered 202, takes the
+number free after `10`'s scheduled run of 2026-12-13.
