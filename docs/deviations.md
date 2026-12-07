@@ -58453,3 +58453,59 @@ to lines 171 and 183, eight errors in all.
 the R52's flags for GCC and run by QEMU's model at EL2, passes the 55
 tests it builds, as on the R5F. VERIFY-204 holds the leg to that line;
 with it, '28 is done.
+
+---
+
+## VERIFY-204: Pre-registration — CompCert on the Cortex-R52 Held to Its Pin ('28)
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-204 |
+| **Date**       | 2026-12-07 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | e3ec505 (VERIFY-203's change; its close is pushed with this): `3` #163 and `8` #245 there, green; `compcert (armv8r-eabihf)` "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test; no pin yet", its CompCert saved to the cache. |
+| **Scope**      | `.github/workflows/analysis.yml`: `armv8r-eabihf`'s pin, and the job's comment. `docs/architectures.md`, `docs/verification.md` and `docs/status.md`: the Cortex-R52's line under CompCert, held. |
+| **Category**   | To-do item '28, its last step: the pin VERIFY-203 said the next record holds. |
+
+### What is missing
+
+`compcert-bare`'s leg `armv8r-eabihf` has no pin: its run reports its
+line, and no line fails it. Its first run, VERIFY-203's, measured it: the
+R5F's line.
+
+### What is decided
+
+- **The pin**: that run's line, "55 / 61 built, 55 ran; not built:
+  lifetime_token_test compare_test impl_defined_test file_test
+  parse_test stopwatch_test", the five other legs' pin, word for word. An
+  outcome other than it fails the leg, as at the others;
+  `continue-on-error` keeps it from the workflow's result.
+- **The cache key stays**: the pin is not in the build the key covers.
+- **The step's rule stays**: a leg with no pin is reported; none is
+  without one now.
+
+### Measured here
+
+- The pin, as YAML reads it, is #163's notice without "; no pin yet",
+  character for character, and the R5F's pin.
+- `which_workflows.py`: `3` and `8` run; its check, 17 workflows, 0
+  problems. `8`'s checks on the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| S1 | **`3` and `8` run**, and no other. | another set | H: `which_workflows.py` |
+| S2 | **`compcert (armv8r-eabihf)` green**, its CompCert from the cache entry #163 saved, no build: "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test; as pinned". | a build, a failure, or another line | H: the same code and tools as at #163 |
+| S3 | **`3`'s 28 other jobs**: green, their notices #163's, times aside, and GitHub's note of the macOS runners' queues where it posts one; no annotation of another level in `3`. | a failure, another notice, or a warning or error | M–H |
+| S4 | **`8`**: green, no notice. | a failure, or a notice | H |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **'28 done**, if S2 holds: armhf's tests in Armv8's 32-bit state, on a
+  processor (VERIFY-189) and built for Armv8-A (VERIFY-202), and CompCert
+  on the Cortex-R52.
+- **'18's phase B** after the scheduled run of `10` on 2026-12-13; '26,
+  Armv8-M, next on the list.
