@@ -58531,3 +58531,83 @@ five other bare-metal legs are to theirs. With it '28 is done: armhf's
 tests in Armv8's 32-bit state, on a processor (VERIFY-189) and built for
 Armv8-A (VERIFY-202), and CompCert on the Cortex-R52 (VERIFY-203 and
 this record). Next on the list, '26, Armv8-M: VERIFY-205.
+
+---
+
+## VERIFY-205: Pre-registration — Armv8-M Compiled: Cortex-M33 and Cortex-M55, With Newlib and Picolibc ('26)
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-205 |
+| **Date**       | 2026-12-07 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 64d1279 (VERIFY-204's change; its close is pushed with this): `3` #164 and `8` #246 there, green. `2` last ran at 50bae9d, #198, green, `embedded`'s compile check "6 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed"; `17` at df59506, #32, green. Nothing either reads has changed since but what this push changes. |
+| **Scope**      | `tools/embedded_compile_check.sh`: four targets, Cortex-M33 and Cortex-M55, each with newlib and with picolibc, and its comment. `.github/workflows/platforms.yml`: `embedded`'s comment. `docs/architectures.md`: two rows of "Compiled for", and the plan's entry gone; `docs/status.md`: a row; `docs/verification.md`, `README.md`'s bare-metal section and `docs/autosar-classic.md`: the cores compiled for. |
+| **Category**   | To-do item '26, "Armv8-M (Cortex-M33, Cortex-M55)", as `docs/architectures.md` plans it: "compiled as the Cortex-M entries are". |
+
+### What is missing
+
+The project compiles for Cortex-M0+ (Armv6-M) and Cortex-M4 (Armv7E-M),
+and runs its tests there, and for no Armv8-M core: neither Armv8-M
+Mainline's Cortex-M33, with TrustZone's security extension and FPv5's
+single precision, nor Armv8.1-M Mainline's Cortex-M55, with MVE (Helium)
+and double precision. `docs/architectures.md` plans both, "compiled as
+the Cortex-M entries are".
+
+### What is decided
+
+- **Four targets** in the check's list, compiled as the Cortex-M entries
+  are: every header, as is and with `CANON_NO_GNU_EXTENSIONS`, and every
+  test, at `-O0`, `-Os` and `-O2`, under the project's warning flags.
+  `-mcpu=cortex-m33` and `-mcpu=cortex-m55`, each `-mthumb
+  -mfloat-abi=hard -mfpu=auto`, the FPU and MVE the `-mcpu` gives; each
+  with newlib and with picolibc. The list's other six stay as they are.
+- **No code size** at these cores: the plan names none.
+- **Not run**: the plan compiles them.
+
+### Measured here
+
+With Ubuntu 24.04's packages `embedded` installs, `arm-none-eabi-gcc`
+13.2.1 (`13.2.rel1-2`), newlib 4.4.0, picolibc 1.8.6, and
+`riscv64-unknown-elf-gcc` 13.2.0 with its picolibc:
+
+- **The check as CI runs it**, its list as committed, on a copy of the
+  tree: the ten targets, 229 of 229 units compiled at each at each level,
+  "OK", in 6 minutes 43 seconds. Its notice, from its count: "10 targets
+  x 3 levels, 229 units each (85 headers, with and without
+  CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed".
+- **What GCC makes of the flags.** At the M33, `__ARM_ARCH` 8 and
+  `__ARM_ARCH_8M_MAIN__`, `__ARM_FP` 4 (single precision),
+  `__ARM_FEATURE_CMSE` and `_DSP`: under `-mfpu=auto` what
+  `-mfpu=fpv5-sp-d16` gives, the same macros and multilib. At the M55, the
+  same but `__ARM_FP` 14 (half, single and double) and
+  `__ARM_FEATURE_MVE` 3 (integer and floating-point vectors). At both, as
+  at the M4, a 64-bit atomic is not always lock-free
+  (`__GCC_ATOMIC_LLONG_LOCK_FREE` 1). The multilibs, newlib's and
+  picolibc's alike: `thumb/v8-m.main+fp/hard` at the M33, and
+  `thumb/v8-m.main+dp/hard` at the M55, Armv8-M's with double precision,
+  not the `thumb/v8.1-m.main+mve/hard` both also ship. For a compile that
+  is all one: each C library's include paths are the same at every core.
+- `which_workflows.py`: `2`, `8` and `17` run (`17` for the README); its
+  check, 17 workflows, 0 problems. `8`'s checks on the record and the
+  change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **`2`, `8` and `17` run**, and no other. | another set | H: `which_workflows.py` |
+| T2 | **`embedded` green**, the check's notice "10 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed"; its other notices #198's, times aside. | a failure, or another notice | H: run here as CI runs it |
+| T3 | **`2`'s 58 other jobs**: green, their notices #198's, times aside, and the processor `armhf-native`'s legs name, which follows the runner; no annotation of another level in `2`. | a failure, another notice, or a warning or error | M–H |
+| T4 | **`17`**: green, its notice #32's. | a failure, or another notice | H: the README's examples are not changed |
+| T5 | **`8`**: green, no notice. | a failure, or a notice | H |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **'26 done**, if T2 holds, as the plan has it. Running the tests there
+  is not in the plan: QEMU 8.2 has a Cortex-M33 (`mps2-an505`) and a
+  Cortex-M55 (`mps3-an547`), which `cortex-m` could run them on, if the
+  author wants it.
+- **'18's phase B** after the scheduled run of `10` on 2026-12-13.
