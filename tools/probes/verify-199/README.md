@@ -85,4 +85,10 @@ files but the copies.
 fails on it, out of memory; the range's fields share the items' memory.
 No prover proves the lemma, and neither `P` nor `F` proves the range's
 part 3 at Cortex-M4. Run 2, VERIFY-200: `run W A`, `C` and the two new
-versions. The predictions and their scores are in `docs/deviations.md`.
+versions. `W` has Z3 prove the mask's goal at Cortex-M4 as at x86_64, and
+leaves the machine code as it is; `A` proves its assertion and not part 3.
+**Closed** by VERIFY-201, which puts `W` in `data/bitset.h`: the range's
+goal stays unproved at Cortex-M4 alone, argued, as the author chose.
+`steps` names nothing; since `W` is in the tree, the mask's `L`, `U` and
+`W` no longer apply to it. The predictions and their scores are in
+`docs/deviations.md`.

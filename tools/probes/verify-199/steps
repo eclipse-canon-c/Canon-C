@@ -5,4 +5,6 @@
 # up and runs only if this says run.
 # VERIFY-199 run 1: run, every version.
 # VERIFY-200 run 2: run W A (C, and the two new versions).
-run W A
+# VERIFY-201: closed. W is in data/bitset.h; the range's goal is argued
+# (docs/deviations.md, VERIFY-200's close). It names no step.
+none

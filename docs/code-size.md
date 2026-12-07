@@ -110,7 +110,9 @@ here defines, moved no other figure. Nor did VERIFY-178, which under that
 macro leaves out the heap and takes `strlen` from the environment.
 VERIFY-195, whose `diag_print` reads the depth once before its loop,
 moved `diag.h`'s row: 4 bytes fewer at eight settings, 12 fewer at
-RV32IMAC's `-Os`, the same at Cortex-M0+'s `-O2`, and 7 tokens more. In bytes, at `-Os` as shipped unless the column says otherwise.
+RV32IMAC's `-Os`, the same at Cortex-M0+'s `-O2`, and 7 tokens more.
+VERIFY-201, whose `bitset_mask_of` computes its shift count in 64 bits,
+moved `bitset.h`'s row by its cast's 3 tokens, and no byte. In bytes, at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
@@ -157,7 +159,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `core/scope.h` | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
 | `core/slice.h` | 22 | 648 | 746 | 638 | 612 | 882 | 1,614 |
 | `data/array.h` | 20 | 590 | 570 | 720 | 312 | 654 | 6,552 |
-| `data/bitset.h` | 48 | 2,098 | 2,324 | 2,578 | 1,802 | 3,186 | 12,353 |
+| `data/bitset.h` | 48 | 2,098 | 2,324 | 2,578 | 1,802 | 3,186 | 12,356 |
 | `data/convenience/dynstring.h` | 23 | 832 | 800 | 1,182 | 800 | 1,528 | 9,170 |
 | `data/convenience/dynvec.h` | 21 | 478 | 442 | 578 | 442 | 528 | 8,982 |
 | `data/convenience/smallvec.h` | 24 | 898 | 840 | 1,064 | 756 | 1,068 | 15,048 |

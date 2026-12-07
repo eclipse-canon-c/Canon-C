@@ -467,12 +467,16 @@ static inline usize bitset_word_of(usize i) { return i / BITSET_BITS_PER_WORD; }
 /** @brief Bit mask for bit i within its word */
 /* `\result != 0` is load-bearing, not decoration: bitset_set's postcondition
    reduces to (x | m) & m != 0, which is unprovable without it. -wp-rte also
-   emits a shift-count obligation here, discharged by i % 64 <= 63. */
+   emits a shift-count obligation here, discharged by i % 64 <= 63. The
+   count is computed in 64 bits, (u64)i % 64: where size_t has 32 bits,
+   i % 64 in size_t gives WP a count reduced modulo 2^32, on which Z3, the
+   one prover that proves `\result != 0` here, fails (VERIFY-199 to 201).
+   The machine code is the same either way (tools/size/size.py). */
 /*@ assigns \nothing;
     ensures \result == (u64)((u64)1 << (i % 64));
     ensures \result != 0;
 */
-static inline u64 bitset_mask_of(usize i) { return (u64)1 << (i % BITSET_BITS_PER_WORD); }
+static inline u64 bitset_mask_of(usize i) { return (u64)1 << ((u64)i % BITSET_BITS_PER_WORD); }
 
 /**
  * @brief Clears padding bits in the last word to maintain the invariant
