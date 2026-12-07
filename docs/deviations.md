@@ -57565,6 +57565,7 @@ ILP32 model, is VERIFY-198: the author chose Cortex-M4 (2026-12-06).
 | **ID**         | VERIFY-198 |
 | **Date**       | 2026-12-06 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-07 — Scored: K1 to K5 and K8 MATCH; K6 and K7 MISS. CLOSED: six of eight ("Scored", below). `8` #240 and `10` #17 ran, each green at its first attempt. At Cortex-M4 the sixteen units prove every goal their x86_64 jobs prove, and the arena pair besides where those pin it, but two, each of which one prover alone proves at x86_64: `bitset_mask_of`'s `\result != 0`, and part 3 of the preservation of `vec_int_extend_from_range`'s loop invariant 5. The Status above is the record as committed. |
 | **Baseline**   | 9767334 (VERIFY-197's change; its close is pushed with this): `8` #239, `10` #16, `11` #25, `12` #13 and `14` #45 there, green. The sixteen units' x86_64 proofs last ran at f58a90b, `5` #155 and `6` #159, green. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `.github/workflows/machdeps.yml`: the job `wp-cortex-m4`, the sixteen units at Cortex-M4, report-only; its paths, `data/` whole, the eight drivers it did not read and `tools/record_coverage.py`; the header. `docs/architectures.md`, `docs/verification.md`, `.github/workflows/README.md`. |
 | **Category**   | To-do item '18, second part, phase A; the author's answer (2026-12-06): Cortex-M4. |
@@ -57673,3 +57674,44 @@ Not here: Frama-C 29 and WP.
   is. With it, '18 is done.
 - **A name unproved here only** is a gap, as `diag_print`'s was at MSP430:
   read first, then fixed or argued, before any pin.
+
+### Scored (2026-12-07)
+
+The push of a325a7d, 8633610 and f0d073e started two workflows, each green
+at its first attempt: `8` #240 in 13 seconds, and `10` #17 in 1 hour 27
+minutes, the vec's job the longest of its 29, 87 minutes. The sixteen jobs
+at Cortex-M4 took 8 hours 1 minute in all, where their x86_64 jobs took 8
+hours 9.
+
+| # | scored |
+|---|--------|
+| K1 | **MATCH.** `8` #240 and `10` #17 alone ran. |
+| K2 | **MATCH.** The `machdeps` job's log is #16's but for the runner's own lines, its temporary names, identifiers and speeds, and where two lines of standard error fall among the others: "generate.sh: 8 targets, 0 failed", "SAME" eight times, "compare.py: 8 committed, 0 differ or missing", Tier 1's five refused by design, "check.sh: 0 failed". `wp-msp430`'s twelve notices are #16's. |
+| K3 | **MATCH.** The sixteen jobs green, the vec's the longest, 87 minutes of its 240; each with WP's summary and "failed/invalid/stepout 0". Every annotation of the run is a notice. |
+| K4 | **MATCH.** Every total x86_64's; `diag`'s 3081, as at MSP430. |
+| K5 | **MATCH.** `error` 67 / 67 and `diag` 3081 / 3081; `option` 222 / 228, `result` 207 / 213, `borrow` 2451 / 2465 and the hashmap 4735 / 4777, each "0 proved here, 0 unproved here only". |
+| K6 | **MISS.** The vec 5507 / 5598, vec-fmt 5263 / 5308, stringbuf 4811 / 4846 and the stack 5746 / 5813, each "2 proved here, 0 unproved here only", the arena pair; but vec-range 5186 / 5230, "2 proved here, 1 unproved here only": part 3 of the preservation of `vec_int_extend_from_range`'s loop invariant 5, a timeout. |
+| K7 | **MISS.** The deque 1655 / 1667, the priority queue 4682 / 4720, the range 2644 / 2652 and the array 2856 / 2878, each "0 proved here, 0 unproved here only"; but the bitset 4985 / 5060, "0 proved here, 1 unproved here only": `bitset_mask_of`'s second ensures, `\result != 0`, a timeout. |
+| K8 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Six of eight.
+
+**Read.** Both names rest on one prover at x86_64, as `13 · Prover
+agreement` pins them: Z3 alone proves `bitset_mask_of`'s `\result != 0`
+(`tools/agreement/pins/frama-c-bitset.txt`), and Alt-Ergo alone parts 3 and
+4 of the preservation of `vec_int_extend_from_range`'s invariant 5
+(`frama-c-vec-range.txt`, VERIFY-079). At Cortex-M4 that prover runs out of
+WP's 120 seconds. Neither is a fault of the code: the mask is
+`1 << (i % 64)` in a `u64`, never 0; the range is the function's own copy,
+which the vector's stores cannot reach. In the range's goal the model
+matters: `isize` is `int` at Cortex-M4, so WP's typed memory keeps the
+range's fields with the vector's `int` items, and a store to an item must
+be shown to leave the range's step alone; at x86_64 `isize` is `long`,
+kept apart. In the mask's, the shift count is `unsigned int` at Cortex-M4
+and `unsigned long` at x86_64; why that costs Z3 the proof is not read.
+
+**Closed.** At Cortex-M4 the sixteen units prove every goal their x86_64
+jobs prove but those two, and the arena pair besides where those pin it.
+The author's answer (2026-12-07): probe a repair of each at both models,
+each prover alone, as VERIFY-079 probed `kept`, then apply what proves; the
+pins of phase B come after. VERIFY-199 is the probe.
