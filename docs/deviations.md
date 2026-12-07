@@ -58311,6 +58311,7 @@ number free after `10`'s scheduled run of 2026-12-13.
 | **ID**         | VERIFY-203 |
 | **Date**       | 2026-12-07 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-07 — Scored: R1 to R5 MATCH. CLOSED: five of five ("Scored", below). The push started `3` and `8`, each green at its first attempt. CompCert 3.18, configured for `armv7r-eabihf` with the R52's flags in its tools, was built on the leg's first run, and QEMU's Cortex-R52 ran the tests it built: 55 of 61, the R5F's line, the six not built for the R5F's reasons. The Status above is the record as committed. |
 | **Baseline**   | 50bae9d (VERIFY-202's change; its close is pushed with this): `2` #198 and `8` #244 there, green. `3` last ran at df59506, #162, green: `compcert-bare`'s five legs each "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test; as pinned". Nothing `3` reads has changed since but what this push changes. |
 | **Scope**      | `.github/workflows/analysis.yml`: `compcert-bare`'s leg `armv8r-eabihf`, with no pin; its step reporting a leg with no pin, as `compcert-targets`' and `compcert-bsd`'s do; the job's comment and the file's header. `docs/architectures.md`, the bare-metal CompCert row and the paragraph on CompCert's ARM back end; `docs/verification.md`, `compcert-bare`'s row; `docs/status.md`, CompCert's row for bare-metal Arm; `.github/workflows/README.md`, row 3. |
 | **Category**   | To-do item '28, its other half: "CompCert on Cortex-R52". The first record of CompCert at that core: run 1 measures. |
@@ -58424,3 +58425,31 @@ comes from the `compcert` job's cache.
 - **The R52's pin**: run 1's line, held by the next record; with it, '28
   is done.
 - **'18's phase B** after the scheduled run of `10` on 2026-12-13.
+
+### Scored (2026-12-07)
+
+The push of 79084e3, 02159e8 and e3ec505 started two workflows, each
+green at its first attempt: `3` #163 in 10 minutes 6 seconds, `8` #245 in
+23 seconds; their 48 annotations all notices.
+
+| # | scored |
+|---|--------|
+| R1 | **MATCH.** `3` #163 and `8` #245 ran, and no other. |
+| R2 | **MATCH.** `compcert (armv8r-eabihf)` green, in 5 minutes 34 seconds: its packages from Canonical's archive, `qemu-system-arm` 8.2.2 (`+ds-0ubuntu1.20`) among them; the `compcert` job's opam switch from the cache; CompCert configured "Hardware model armv7r", "Application binary interface hardfloat", its tools `arm-none-eabi-gcc -mcpu=cortex-r52 -mfpu=neon-fp-armv8 -mfloat-abi=hard -mthumb --specs=picolibc.specs`, and built in 2 minutes 15 seconds; its notice "55 / 61 built, 55 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test; no pin yet". Its build and its packages saved to the cache. |
+| R3 | **MATCH.** The five other legs as pinned, their notices #162's. |
+| R4 | **MATCH.** `3`'s 23 other jobs green, their notices #162's, times aside, GitHub's note of the macOS runners' queues among them; no annotation of another level. |
+| R5 | **MATCH.** `8`'s two jobs green, neither with a notice. |
+
+Five of five.
+
+**Read.** The six tests are not built at the R52 for the R5F's reasons,
+the job's log printing the same errors but for `parse_test`'s: there,
+after picolibc's `machine/math.h` at its lines 70 and 82, as at the R5F,
+its lines 91 to 122, the functions the R52's flags add (as measured
+here), fill the twelve lines the job prints, where the R5F's list goes on
+to lines 171 and 183, eight errors in all.
+
+**Closed.** CompCert runs on the Cortex-R52: its Armv7-R code, built with
+the R52's flags for GCC and run by QEMU's model at EL2, passes the 55
+tests it builds, as on the R5F. VERIFY-204 holds the leg to that line;
+with it, '28 is done.
