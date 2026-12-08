@@ -10,10 +10,11 @@ name: "2 · Platforms"
 # GDB's simulators, on SPARC LEON3 under QEMU and ERC32 under GDB's
 # simulator, and on MIPS, PIC32MX's M4K and Mongoose-V's R3000, under
 # QEMU, with toolchains built from Ubuntu's source packages, as is ARC's,
-# for which the headers and tests are compiled; the platform tiers
-# for dsPIC and PIC24's core, with Microchip's XC-DSC, fetched from
-# Microchip; finite math, refused, and the headers a build without a C
-# library can use, each with GCC and Clang.
+# for which the headers and tests are compiled; the tests on ESP8266's
+# Xtensa core under QEMU, with Ubuntu's own compiler and picolibc; the
+# platform tiers for dsPIC and PIC24's core, with Microchip's XC-DSC,
+# fetched from Microchip; finite math, refused, and the headers a build
+# without a C library can use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -40,9 +41,10 @@ on:
       - 'tools/leon/**'                     # leon
       - 'tools/metrics/**'                  # metrics
       - 'tools/mips/**'                     # mips
-      - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py, renesas.py, leon.py and mips.py import msp430.py
+      - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py, renesas.py, leon.py, mips.py and xtensa.py import msp430.py
       - 'tools/renesas/**'                  # renesas, powerpc; arc, leon and mips build their GCC with build.sh
       - 'tools/size/**'                     # embedded; metrics.py imports size.py
+      - 'tools/xtensa/**'                   # xtensa
       - 'tools/avr_tier_check.sh'           # embedded
       - 'tools/embedded_compile_check.sh'   # embedded, arc
       - 'tools/finite_math_check.py'        # finite-math
@@ -74,6 +76,7 @@ on:
       - 'tools/msp430/**'
       - 'tools/renesas/**'
       - 'tools/size/**'
+      - 'tools/xtensa/**'
       - 'tools/avr_tier_check.sh'
       - 'tools/embedded_compile_check.sh'
       - 'tools/finite_math_check.py'
@@ -1543,5 +1546,51 @@ jobs:
           path: |
             mips_out/*.json
             mips_out/*.build.log
+          if-no-files-found: warn
+          retention-days: 90
+
+  # -------------------------------------------------------------------------
+  # 1s. Xtensa: ESP8266's core, the LX106, under QEMU (VERIFY-210)
+  #
+  #    Little-endian, the CALL0 ABI (no register windows), no FPU, no
+  #    divide instruction, a trap on any unaligned access. Ubuntu's own
+  #    compiler and C library for it, gcc-xtensa-lx106 (GCC 13.2.0) and
+  #    picolibc-xtensa-lx106-elf (picolibc 1.8.6): the author's choice of
+  #    2026-12-08, ESP32's core being in neither Ubuntu nor QEMU 8.2. That
+  #    libgcc lacks 24 routines (division, 64-bit multiply and division,
+  #    soft float); tools/xtensa/xtensa.py builds twenty from GCC's own
+  #    lib1funcs.S, in the release tarball gcc-13-source ships, and four
+  #    from tools/xtensa/libgcc.c, then builds each test at the four build
+  #    types and runs it on QEMU's sim machine with the lx106 CPU, linked
+  #    with tools/xtensa/'s start file (the reset vector, the stack, the
+  #    vectors), picolibc's streams and system calls through QEMU's
+  #    semihosting (the output, the host's files, the exit status) and
+  #    linker script. The outcomes are held against tools/xtensa/pins.txt,
+  #    enforced from run 1: the pins were measured before it with the same
+  #    packages.
+  # -------------------------------------------------------------------------
+  xtensa:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install QEMU, the LX106's GCC and picolibc, and GCC's sources
+        # Without the packages apt recommends, from the Actions cache first
+        # (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: xtensa
+          packages: qemu-system-misc gcc-xtensa-lx106 binutils-xtensa-lx106 picolibc-xtensa-lx106-elf gcc-13-source
+      - name: The tests on ESP8266's LX106 under QEMU
+        timeout-minutes: 60
+        run: python3 tools/xtensa/xtensa.py run lx106
+      - name: Upload the builds' logs and summaries
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: xtensa
+          path: |
+            xtensa_out/*.json
+            xtensa_out/*.build.log
           if-no-files-found: warn
           retention-days: 90

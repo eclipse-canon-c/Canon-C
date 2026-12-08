@@ -36,7 +36,8 @@ and Cortex-M7 it runs under QEMU with newlib, where its five checks of `rename` 
 through QEMU's semihosting, and is not built with picolibc, which has no
 `rename` (`tools/cortexm/pins.txt`), nor on bare-metal AArch64 and
 Cortex-R, with picolibc too (`tools/aarch64/pins.txt`,
-`tools/cortexr/pins.txt`); on Renesas RH850 it runs under
+`tools/cortexr/pins.txt`), nor on ESP8266's LX106, with picolibc too
+(`tools/xtensa/pins.txt`, VERIFY-210); on Renesas RH850 it runs under
 GDB's V850 simulator and passes, `rename` among its checks, each test
 linked there with the `_open` that newlib's V850 port gets wrong
 (`tools/renesas/open.c`); on Renesas RX it runs under GDB's RX

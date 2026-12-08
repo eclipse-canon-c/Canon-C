@@ -1,0 +1,20 @@
+# tools/xtensa/pins.txt -- the tests that do not pass on ESP8266's core,
+# the LX106, under QEMU's sim machine (tools/xtensa/xtensa.py,
+# VERIFY-210). Each line: the test, the cores (all, lx106), the build
+# types (all, or a list of Debug, Release, RelWithDebInfo and MinSizeRel),
+# and what the test does there: "not-built", "fails N" (N the lines of its
+# output that begin with FAIL), or "times-out". A test no line names must
+# pass. The lines are measures: each record's, before its run 1, with the
+# compiler, picolibc and QEMU the job has.
+#
+# TEST              CORES  BUILDS  OUTCOME
+#
+# util/stopwatch.h calls clock_gettime, which picolibc declares only where
+# _POSIX_TIMERS is defined, which it is not here (as on Cortex-M, MSP430,
+# the Renesas cores, SPARC and MIPS).
+stopwatch_test      all    all     not-built
+#
+# picolibc has no rename, which util/file.h's file_write_all_atomic calls
+# (file.h:359), as on Cortex-M with picolibc (tools/cortexm/pins.txt).
+file_test           all    all     not-built
+impl_defined_test   all    all     not-built

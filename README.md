@@ -971,7 +971,11 @@ For what Canon-C intentionally omits, established C libraries exist:
 > MIPS I, big-endian, they are built with the same GCC and newlib, built
 > for `mips-elf`, and run on QEMU's `malta` at the four build types,
 > through its semihosting (job `mips`, VERIFY-209); `tools/mips/pins.txt`
-> names those that do not pass. On RISC-V they are compiled,
+> names those that do not pass. On ESP8266's Xtensa core, the LX106, they
+> are built with Ubuntu's own GCC and picolibc for it, and run on QEMU's
+> `sim` machine at the four build types, through its semihosting (job
+> `xtensa`, VERIFY-210); `tools/xtensa/pins.txt` names those that do not
+> pass. On RISC-V they are compiled,
 > not run, and so on ARC
 > (ARCv2 EM and HS, and ARCompact), with GCC 13.3 built from Ubuntu's
 > source packages (job `arc`, VERIFY-106): neither GDB nor QEMU has an
