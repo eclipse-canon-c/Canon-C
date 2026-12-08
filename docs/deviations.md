@@ -58756,6 +58756,7 @@ packages, the author's choice of 2026-12-08: VERIFY-207.
 | **ID**         | VERIFY-207 |
 | **Date**       | 2026-12-08 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-08 — Scored: V1 to V5 MATCH. CLOSED: five of five ("Scored", below). The push started `2`, `3`, `8` and `17`, each green at its first attempt. `leon` built the toolchain from Ubuntu's sources in 11 minutes 37 seconds, cached it, and ran the tests on QEMU's LEON3: the probe's line and each build type's as measured here, as pinned. The Status above is the record as committed. |
 | **Baseline**   | a7d4e4f (VERIFY-206's change; its close is pushed with this): `2` #200, `3` #165, `8` #248 and `17` #34 there, green. Nothing these read has changed since but what this push changes. |
 | **Scope**      | `tools/leon/`, new: `leon.py`, the runner; `start.S`, `leon3.c` and `leon3.ld`, the support; `qemu.sh`, `toolchain.cmake`, `pins.txt`, `README.md`. `.github/workflows/platforms.yml`: the job `leon`, `tools/leon/**` in its lists, its header. `.github/workflows/records.yml`: the LEON pins' check. `tools/msp430/tmpfile.c`: its comment, which names who links it. `README.md`'s bare-metal section, `docs/architectures.md` (a row; the plan), `docs/status.md`, `docs/verification.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `.github/workflows/README.md`. |
 | **Category**   | To-do item '11, its first part: "SPARC LEON first (aerospace)", which `docs/architectures.md` plans "with GCC on QEMU's `leon3_generic`"; the compiler from Ubuntu's source packages, the author's choice of 2026-12-08. |
@@ -58864,3 +58865,28 @@ With Ubuntu 24.04's packages, as the job installs them:
 - **QEMU's SDIV**: when Ubuntu's QEMU has the fix, the probe's line and
   `checked_test` at Debug change, and the pin goes.
 - **'18's phase B** after the scheduled run of `10` on 2026-12-13.
+
+### Scored (2026-12-08)
+
+The push of c19f223, f9dd870 and ac2d668 started four workflows, each
+green at its first attempt: `2` #201 in 13 minutes 31 seconds, `3` #166
+in 10 minutes 1 second, `8` #249 in 15 seconds, `17` #35 in 10 seconds;
+their 215 annotations all notices.
+
+| # | scored |
+|---|--------|
+| V1 | **MATCH.** `2` #201, `3` #166, `8` #249 and `17` #35 ran, and no other. |
+| V2 | **MATCH.** `leon` green in 13 minutes 25 seconds: its packages from Canonical's archive; the toolchain's cache missed, the toolchain built in 11 minutes 37 seconds and saved; GCC 13.3.0 and QEMU 8.2.2 (`+ds-0ubuntu1.20`); the probe's notice and each build type's the lines measured here, "as pinned", the tests in 28 seconds. |
+| V3 | **MATCH.** `2`'s 62 other jobs green, their notices #200's, times aside, but two `armhf-native` legs', (Debug, off) and (Release, off), which follow their runners: Neoverse V3s this time, which do not start 32-bit code, so that they say "not run", where #200's ran on N2s; no annotation of another level. |
+| V4 | **MATCH.** `3`'s 29 jobs green, their notices #165's, times aside, GitHub's note of the macOS runners' queues among them; no annotation of another level. |
+| V5 | **MATCH.** `17`'s notice #34's; `8`'s two jobs green, neither with a notice, its log's "leon check: 7 pins, 61 tests in CMakeLists.txt; 0 problem(s)". |
+
+Five of five.
+
+**Closed.** The tests run on SPARC: LEON3, big-endian, with register
+windows and a trap on any unaligned access, on QEMU's model of it, with
+GCC and newlib built from Ubuntu's sources, each test that does not pass
+pinned with its reason; among them QEMU's own SDIV, whose quotient by a
+negative divisor is 0 in Ubuntu's 8.2.2, as the probe prints at each run.
+Next, ERC32, which the author's note of 2026-12-04 takes in with LEON:
+VERIFY-208.
