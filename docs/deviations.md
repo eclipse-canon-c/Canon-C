@@ -58890,3 +58890,135 @@ pinned with its reason; among them QEMU's own SDIV, whose quotient by a
 negative divisor is 0 in Ubuntu's 8.2.2, as the probe prints at each run.
 Next, ERC32, which the author's note of 2026-12-04 takes in with LEON:
 VERIFY-208.
+
+---
+
+## VERIFY-208: Pre-registration — The Tests on ERC32, SPARC V7, Under GDB's Simulator, in `leon` ('11)
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-208 |
+| **Date**       | 2026-12-08 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | ac2d668 (VERIFY-207's change; its close is pushed with this): `2` #201, `3` #166, `8` #249 and `17` #35 there, green. Nothing these read has changed since but what this push changes. |
+| **Scope**      | `tools/leon/`: `leon.py`, a second core, `erc32`; `start.S` and `leon3.c`, renamed `sys.c`, built for ERC32 with `-DCANON_ERC32` (the MEC's set-up, its UART); `erc32.ld` and `sis.sh`, new; `toolchain.cmake` (the core's linker script and script), `qemu.sh` (a comment), `pins.txt` (a pin; the header), `README.md`. `.github/workflows/platforms.yml`: ERC32's step in `leon`, the job's comment, the workflow's header. `.github/workflows/records.yml`: the LEON check's comments. `tools/msp430/tmpfile.c`: its comment. `README.md`'s bare-metal section, `docs/architectures.md` (a row; the plan), `docs/status.md` (the row; "What is missing", which VERIFY-207 left saying that SPARC LEON was to be tested), `docs/verification.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `.github/workflows/README.md`. |
+| **Category**   | To-do item '11: the gap review's note of 2026-12-04, which takes ERC32 (SPARC V7, GCC's `-mcpu=v7`) in with LEON; VERIFY-207's "What follows". |
+
+### What is missing
+
+VERIFY-207 runs the tests on LEON3, SPARC V8. ERC32, the SPARC V7
+processor before LEON, runs none: it has no multiply or divide
+instructions, so that GCC's `-mcpu=v7` calls libgcc's routines for them,
+and its memory controller, UARTs and timers are the MEC's, not LEON's
+AMBA devices. The simulator GDB has of it, SIS (`sparc-elf-run`), came
+with `leon`'s toolchain, built in VERIFY-207's run 1, and nothing runs on
+it.
+
+### What is decided
+
+- **The core**: `erc32`, `-mcpu=v7`: SPARC V7 with the FPU (hard float),
+  the same toolchain, its libraries GCC's first multilib, `.`, as at
+  LEON3; with `CANON_LIFETIME_NO_ATOMICS`, as at LEON3.
+- **The run**: SIS, `sparc-elf-run -dumbio`, its console given a batch
+  file, `go 0x02000000` and `quit`: the program loaded where it is
+  linked, in 4 MB of RAM at 0x02000000 (`erc32.ld`), and started at its
+  trap table's reset entry, as a boot PROM jumps. `go` sets the MEC up as
+  a boot PROM does (GDB's `sim/erc32/erc32.c`, `boot_init`: no wait
+  states, the watchdog off, 4 MB of RAM), and `start.S`, built with
+  `-DCANON_ERC32`, does the same first, so that the program does not need
+  it. `sys.c` writes to the MEC's UART A, at 0x01f800e0, which `-dumbio`
+  carries to the standard output; `sis.sh` turns `_exit`'s line into the
+  exit status, SIS's own being 0. The rest is LEON3's support: the trap
+  table, the windows' traps, `ta 3`'s flush, no file system, the tests'
+  `tmpfile()` in memory; `leon3.c`, the system calls, becomes `sys.c`,
+  both cores'.
+- **One job**: ERC32's is a step of `leon`, after LEON3's, whatever
+  LEON3's outcome, on the toolchain restored once; the job's artifact,
+  `leon`, holds both cores' summaries and logs.
+- **Held from run 1** to `tools/leon/pins.txt`, measured here before it
+  with the same toolchain: LEON3's pins but QEMU's SDIV, an instruction
+  V7 does not have, and one of SIS's own (below).
+- **Not here**: LEON4, which QEMU does not model; the libraries without
+  the FPU (`-msoft-float`), which the multilibs carry; a file system in
+  memory.
+
+### Read, in the sources
+
+- **SIS's ordered compare.** GDB 15.1's `sim/erc32/exec.c`, FCMPEs and
+  FCMPEd: when the operands are unordered, a NaN among them, it sets the
+  FSR's trap type to an IEEE 754 exception and the FPU's state to an
+  exception pending, whatever the FSR's trap enable mask. In SPARC V8 an
+  FCMPE with a NaN raises the invalid exception, which traps only when
+  the trap enable mask enables it, and is otherwise noted in the FSR's
+  exception fields. The trap is deferred, as an FPU's is: SIS takes it,
+  0x08, at the next FP operation.
+- **SIS's `go`** (`sim/erc32/func.c`): at an address other than 0 and
+  before any instruction has run, it calls `boot_init`, above, which also
+  sets the PSR (implementation 1, version 1), WIM and the stack; `run`
+  resets the processor to 0, where there is no PROM.
+
+### Measured here
+
+With VERIFY-207's toolchain, built here from the same four source
+packages, whose versions Ubuntu's index still gives (`binutils-source`
+2.42-4ubuntu2.11, `gcc-13-source` 13.3.0-6ubuntu2~24.04.1,
+`newlib-source` 4.4.0.20231231-2, `gdb-source` 15.1-1ubuntu1~24.04.1),
+and `qemu-system-sparc` 1:8.2.2+ds-0ubuntu1.20:
+
+- **The core**: `-mcpu=v7` links the libraries of `.`, as `-mcpu=leon3`
+  does; `__sparc_v8__` and `__leon__` undefined, `__GCC_ATOMIC_INT_LOCK_FREE`
+  1 (LEON3's 2), `__GCC_ATOMIC_LLONG_LOCK_FREE` 1. Its 60 test binaries
+  at Debug, and at MinSizeRel, hold no V8 multiply or divide
+  instruction, and call libgcc's `.umul`, `.div`, `.rem` and their kin
+  (in `checked_test`'s binary at Debug, 60 calls); LEON3's hold 273, and 184.
+- **SIS**: `go 0x02000000` from a batch file (`-c`), with `-dumbio`,
+  runs the program and returns to SIS's console, which `quit` ends, exit
+  status 0. A program linked with a `start.S` that leaves the MEC as it
+  is runs to its end too (20 million iterations of a loop, then
+  `printf`, exit status 0): `go`'s `boot_init`.
+- **The FPU's trap**: `random_test` ends at each build type with trap
+  0x08 (fp_exception), exit status 70, no line of its output before it:
+  its `random_f32_range(&r, NaN, 1.0f)` compares the bounds with `<`, an
+  FCMPES. The FSR at the trap, 0x00006F20: trap type 1 (IEEE 754
+  exception), fcc 3 (unordered), the trap enable mask 0. QEMU's LEON3
+  passes the test.
+- **The probe**: "PSR impl 1 version 1, 8 register windows (WIM 0x02),
+  FPU version 0, SDIV 10 / -2 = none (V7), byte order big-endian, long 4,
+  pointer 4, long double 8, char signed, 64-bit atomic lock-free 1".
+- **`leon.py run erc32`**, on a copy of the tree, enforced: exit 0, in
+  31 seconds; at each build type, "61 tests, 54 passed, 6 failed
+  (scope_test 3, hashmap_test 1, impl_defined_test 6, stringbuf_test 1,
+  file_test 3, random_test 0), 1 not built (stopwatch_test); as pinned".
+  `leon.py run leon3` on the same tree: exit 0, in 31 seconds, its
+  probe's line and each build type's VERIFY-207's, as pinned.
+- `leon.py check`: "8 pins, 61 tests in CMakeLists.txt; 0 problem(s)".
+- `which_workflows.py`: `2`, `3`, `8` and `17` run, as at VERIFY-207 and
+  for the same reasons: `3` because `compcert-ppc` compiles
+  `tools/msp430/tmpfile.c`, whose comment changes; `17` for the README.
+  Its check, 17 workflows, 666 files, 0 problems. `8`'s checks on the
+  record and the change.
+- The toolchain's cache key is #201's, `gcc-sparc-elf-dd6d7b5996635ca7-…`:
+  the four packages' versions above are those #201's job installed, and
+  `tools/renesas/build.sh` is unchanged.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| W1 | **`2`, `3`, `8` and `17` run**, and no other. | another set | H: `which_workflows.py` |
+| W2 | **`leon`'s toolchain from the cache**: the entry #201 saved, `gcc-sparc-elf-dd6d7b5996635ca7-…`, restored, and the build skipped. | a miss, or the build run | M–H: its key's inputs unchanged; an entry can be evicted |
+| W3 | **`leon` green, both cores as measured here**: LEON3's step, its probe's notice and each build type's #201's; then ERC32's, its probe's notice the line measured here, and each build type's the line measured here, "as pinned". | a failure, a step skipped, or another line | H: the same toolchain, sources and simulators, measured here |
+| W4 | **`2`'s 62 other jobs**: green, their notices #201's, times aside, and the processor `armhf-native`'s legs name, which follows the runner; no annotation of another level in `2`. | a failure, another notice, or a warning or error | M–H |
+| W5 | **`3`'s 29 jobs**: green, their notices #166's, times aside, and GitHub's note of the macOS runners' queues where it posts one; no annotation of another level. | a failure, another notice, or a warning or error | M–H |
+| W6 | **`17`** and **`8`**: green; `17`'s notice #35's; `8` with none, its log's LEON check "8 pins, 61 tests in CMakeLists.txt; 0 problem(s)". | a failure, another notice, or another line | H |
+
+**Not predicted**: the times; whether apt's cache entry for `leon` is
+hit, which follows the runner's image.
+
+### What follows
+
+- **'11's rest**: MIPS (PIC32), with Mongoose-V, which the same note
+  takes in, and Xtensa (ESP32), under QEMU.
+- **SIS's compare and QEMU's SDIV**: when the simulator `leon` runs has
+  the fix, the pin goes, and with QEMU's the probe's line changes.
+- **'18's phase B** after the scheduled run of `10` on 2026-12-13.
