@@ -59237,3 +59237,162 @@ ROMs QEMU's `malta` wants for its default devices are in packages the
 job does not install; `qemu.sh`'s `-nic none -vga none`, measured here
 without them, is what let run 1 start. '11's MIPS part is done; its last,
 Xtensa (ESP32).
+
+---
+
+## VERIFY-210: Pre-registration — The Tests on ESP8266's Xtensa Core, the LX106, Under QEMU, in a New Job `xtensa` ('11)
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-210 |
+| **Date**       | 2026-12-08 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 3805f11 (VERIFY-209's change; its close is pushed with this): `2` #203, `8` #251 and `17` #37 there, green. Nothing these read has changed since but what this push changes. |
+| **Scope**      | `tools/xtensa/`, new: `xtensa.py`, the runner; `start.S`, `sys.c`, `libgcc.c` and `xtensa.ld`, the support; `qemu.sh`, `toolchain.cmake`, `pins.txt`, `README.md`. `.github/workflows/platforms.yml`: the job `xtensa`, `tools/xtensa/**` in its lists and the comment of `tools/msp430/**`'s entry, its header. `.github/workflows/records.yml`: the Xtensa pins' check, its header. `README.md`'s bare-metal section, `docs/architectures.md` (a row; the plan), `docs/status.md` (a row), `docs/verification.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `.github/workflows/README.md`. |
+| **Category**   | To-do item '11, its last part: "Xtensa (ESP32)", which `docs/architectures.md` plans under QEMU; ESP8266's core in ESP32's place, the author's choice of 2026-12-08. |
+
+### What is missing
+
+The project runs its tests on no Xtensa. ESP32's core, the LX6, with
+register windows and an FPU, is in neither Ubuntu's compilers nor QEMU
+8.2, only in Espressif's own tools. ESP8266's, the LX106, is in both:
+Ubuntu ships `gcc-xtensa-lx106` and `picolibc-xtensa-lx106-elf`, and QEMU
+has an `lx106` CPU.
+
+### What is decided
+
+- **The core and its tools**: ESP8266's LX106, with Ubuntu's own
+  compiler, GCC 13.2.0, and picolibc 1.8.6 for it. The author's choice of
+  2026-12-08, asked here between it, a windowed Xtensa built from
+  Ubuntu's sources on QEMU's `fsf` core, and ESP32 with Espressif's own
+  GCC and fork of QEMU, downloaded. picolibc's specs given by their path,
+  `--specs=/usr/lib/xtensa-lx106-elf/picolibc.specs`, which the compiler
+  does not find by name.
+- **libgcc's missing routines**, which the choice was asked without:
+  Ubuntu's libgcc for the LX106 lacks 24, and nothing that divides or
+  prints links without them, picolibc's printf among it. Twenty are
+  built in the job from GCC's own sources: the 16 members of
+  `libgcc/config/xtensa/lib1funcs.S` that give them, with the two files
+  of its soft float it includes, from the release tarball Ubuntu's
+  `gcc-13-source` installs (GCC 13.3.0; the compiler is 13.2.0),
+  assembled by the compiler with its own definition of the core, which
+  GCC's `xtensa-config-builtin.h` reads from its `__XCHAL_*` macros. The
+  other four, the 64-bit multiply and divisions, which GCC's own build
+  takes from `libgcc2.c`, are `libgcc.c`'s, through the routines libgcc
+  does have, `__udivmoddi4` and `__divmoddi4`, and `__umulsidi3`. They
+  are linked in picolibc's group with libgcc and libc (`--oslib`), and
+  `xtensa.py` prints how many of the 24 Ubuntu's libgcc lacks.
+- **The run**: QEMU's `sim` machine, the `lx106` CPU, `-m 128M`,
+  semihosting on. QEMU loads the program, then resets the processor,
+  which starts at the core's reset vector, 0x50000000, in the machine's
+  system ROM: `start.S` puts a jump there to its own start, which sets
+  the stack, which picolibc's start does not, VECBASE at its vector table
+  and PS (exceptions to the user vector, interrupts off), then jumps to
+  picolibc's `_start` (`--crt0=hosted`: `exit` with `main`'s status).
+  `sys.c`: standard input, output and error one unbuffered stream; open,
+  read, write, lseek, close and exit through SIMCALL, open's `O_EXCL`
+  given as Linux's, QEMU handing the flags to the host's open as they
+  come; unlink, fstat, stat, times and gettimeofday fail with ENOSYS,
+  QEMU's semihosting having none of them; any exception ends the run, its
+  cause, EPC1 and EXCVADDR on the output, with exit status 70.
+  `xtensa.ld`: the program in system RAM at 0x60000000, the vectors first,
+  each object's literals before its code, which L32R reaches only
+  backwards, the stack at the top of 64 MB.
+- **Held from run 1** to `tools/xtensa/pins.txt`, measured here with the
+  same packages: `stopwatch_test` not built (no `_POSIX_TIMERS`), and
+  `file_test` and `impl_defined_test` not built: picolibc has no
+  `rename`, as at Cortex-M with picolibc.
+- **Not here**: ESP32 (above); the ESP8266's own ROM and devices, which
+  QEMU's `sim` machine does not model; `remove`, which QEMU's semihosting
+  cannot do.
+
+### Read, in the sources
+
+- **QEMU 8.2.2's `sim` machine** (`hw/xtensa/sim.c`): the kernel's ELF
+  loaded and PC set to its entry, then the machine reset, which sets PC to
+  the core's reset vector: a program's own entry is not where it starts.
+  The LX106 (`target/xtensa/core-lx106/core-isa.h`): little-endian, no
+  register windows, MUL16 and MUL32 but no DIV32, unaligned loads and
+  stores trapping, VECBASE relocatable (0x40000000 at reset), the reset
+  vector at 0x50000000; the kernel, user and double exception vectors at
+  VECBASE + 0x30, 0x50 and 0x70.
+- **QEMU's semihosting of Xtensa** (`target/xtensa/xtensa-semi.c`):
+  SIMCALL's calls exit, read, write, open, close, lseek, select_one, the
+  arguments and memset; open's flags given to the host's open as they
+  are.
+- **GCC 13.3's libgcc for Xtensa** (`libgcc/config/xtensa/t-xtensa`,
+  `lib1funcs.S`, `xtensa-config-builtin.h`): the members of
+  `lib1funcs.S`, each by its `L_` macro, and the core's options from the
+  compiler's own macros.
+
+### Measured here
+
+With Ubuntu's `gcc-xtensa-lx106` 13.2.0-6ubuntu1+14,
+`binutils-xtensa-lx106` 2.41-6ubuntu1+6, `picolibc-xtensa-lx106-elf`
+1.8.6-2, `qemu-system-misc` 1:8.2.2+ds-0ubuntu1.20 and `gcc-13-source`
+13.3.0-6ubuntu2~24.04.1, installed without apt's recommended packages:
+
+- **The compiler**: one multilib; `__XTENSA_CALL0_ABI__`,
+  `__XTENSA_EL__`, `__XTENSA_SOFT_FLOAT__`, `__XCHAL_HAVE_DIV32` 0,
+  `__XCHAL_HAVE_MUL32` 1, `__CHAR_UNSIGNED__` 1,
+  `__GCC_ATOMIC_INT_LOCK_FREE` 1 (no S32C1I) and
+  `__GCC_ATOMIC_LLONG_LOCK_FREE` 1. picolibc's specs by name: "cannot
+  read spec file 'picolibc.specs'".
+- **Its libgcc**: 94 members, without `__divsi3`, `__udivsi3`,
+  `__umodsi3`, `__umulsidi3`, `__muldi3`, `__divdi3`, `__udivdi3`,
+  `__umoddi3`, `__addsf3`, `__subsf3`, `__mulsf3`, `__adddf3`,
+  `__subdf3`, `__muldf3`, `__divdf3`, `__fixunssfsi`, `__fixdfsi`,
+  `__fixunsdfsi`, `__floatsisf`, `__floatunsisf`, `__floatsidf`,
+  `__floatunsidf`, `__truncdfsf2` and `__extendsfdf2`; with `__mulsi3`,
+  `__modsi3`, `__moddi3`, `__udivmoddi4`, `__divmoddi4`, `__divsf3` and
+  the compares. A program that calls printf does not link: "undefined
+  reference to `__umoddi3'", then `__udivdi3`, `__divsi3`,
+  `__umulsidi3`.
+- **QEMU's `sim` machine with the `lx106`**: its system ROM at
+  0x50000000, 64 MB, and its system RAM at 0x60000000, 128 MB. A program
+  without a reset vector of its own never starts: the processor executes
+  `ill` at 0x50000000 and loops on the double exception vector. picolibc's
+  start's first instruction is `addi a1, a1, -16`, on a stack it does not
+  set.
+- **Ubuntu's QEMU packages without the recommended ones**: the `sim`
+  machine needs no ROM file, unlike `malta` (VERIFY-209).
+- **picolibc's `fgets`**, at the end of a file with no newline, returns
+  NULL though it has read the characters before it: the probe reads its
+  file back with `fread`. Neither the library nor its tests call
+  `fgets`.
+- **The probe**: "byte order little-endian, long 4, pointer 4, long
+  double 8, char unsigned, 64-bit atomic lock-free 1, 2^60 / 7 =
+  164703072086692425, 1.0 / 3 = 0.3333333333, a file through semihosting
+  yes, remove no". The libgcc line: "Ubuntu's libgcc lacks 24 of the 24
+  routines built here (16 members of GCC's lib1funcs.S, and libgcc.c)".
+- **An exception**: an unaligned load ends the run, "canon-xtensa:
+  exception 9 at 0x600001e6, address 0x600007dd", exit status 70.
+- **`xtensa.py run lx106`**, on a copy of the tree, enforced: exit 0, in
+  49 seconds; at each build type, "61 tests, 58 passed, 0 failed, 3 not
+  built (impl_defined_test, file_test, stopwatch_test); as pinned". The
+  binaries ELF32, little-endian, Tensilica Xtensa. `file_test` and
+  `impl_defined_test`: "undefined reference to `rename'"
+  (`util/file.h:359`); `stopwatch_test`: "implicit declaration of
+  function 'clock_gettime'".
+- `xtensa.py check`: "xtensa check: 3 pins, 61 tests in CMakeLists.txt;
+  0 problem(s)".
+- `which_workflows.py`: `2`, `8` and `17` run; its check, 17 workflows,
+  670 files, 0 problems.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Y1 | **`2`, `8` and `17` run**, and no other. | another set | H: `which_workflows.py` |
+| Y2 | **`xtensa`'s set-up**: its packages at the versions above, GCC 13.2.0 and QEMU 8.2.2 (`+ds-0ubuntu1.20`); the libgcc line "Ubuntu's libgcc lacks 24 of the 24 routines built here (16 members of GCC's lib1funcs.S, and libgcc.c)"; the probe's notice the line measured here. | a failure, another version, or another line | H: the same packages, measured here |
+| Y3 | **`xtensa`'s tests**: green, each build type's notice the line measured here, "as pinned". | a failure, or another line | H: the same |
+| Y4 | **`2`'s 64 other jobs**: green, their notices #203's, times aside, and the processor `armhf-native`'s legs name, which follows the runner; no annotation of another level in `2`. | a failure, another notice, or a warning or error | M–H |
+| Y5 | **`17`** and **`8`**: green; `17`'s notice #37's; `8` with none, its log's "xtensa check: 3 pins, 61 tests in CMakeLists.txt; 0 problem(s)". | a failure, another notice, or another line | H |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **'11** is done with it: SPARC, MIPS and Xtensa, and Cortex-M7. ESP32
+  waits for a way to it that is not Espressif's own tools.
+- **'18's phase B** after the scheduled run of `10` on 2026-12-13.
