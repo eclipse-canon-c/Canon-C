@@ -59247,6 +59247,7 @@ Xtensa (ESP32).
 | **ID**         | VERIFY-210 |
 | **Date**       | 2026-12-08 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-08 — Scored: Y1 to Y5 MATCH. CLOSED: five of five ("Scored", below). The push started `2`, `8` and `17`, each green at its first attempt. `xtensa` installed Ubuntu's packages, built the 24 routines its libgcc lacks, and ran the tests on QEMU's `sim` machine with the `lx106` CPU: the probe's and each build type's lines as measured here, as pinned. The Status above is the record as committed. |
 | **Baseline**   | 3805f11 (VERIFY-209's change; its close is pushed with this): `2` #203, `8` #251 and `17` #37 there, green. Nothing these read has changed since but what this push changes. |
 | **Scope**      | `tools/xtensa/`, new: `xtensa.py`, the runner; `start.S`, `sys.c`, `libgcc.c` and `xtensa.ld`, the support; `qemu.sh`, `toolchain.cmake`, `pins.txt`, `README.md`. `.github/workflows/platforms.yml`: the job `xtensa`, `tools/xtensa/**` in its lists and the comment of `tools/msp430/**`'s entry, its header. `.github/workflows/records.yml`: the Xtensa pins' check, its header. `README.md`'s bare-metal section, `docs/architectures.md` (a row; the plan), `docs/status.md` (a row), `docs/verification.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `.github/workflows/README.md`. |
 | **Category**   | To-do item '11, its last part: "Xtensa (ESP32)", which `docs/architectures.md` plans under QEMU; ESP8266's core in ESP32's place, the author's choice of 2026-12-08. |
@@ -59396,3 +59397,28 @@ With Ubuntu's `gcc-xtensa-lx106` 13.2.0-6ubuntu1+14,
 - **'11** is done with it: SPARC, MIPS and Xtensa, and Cortex-M7. ESP32
   waits for a way to it that is not Espressif's own tools.
 - **'18's phase B** after the scheduled run of `10` on 2026-12-13.
+
+### Scored (2026-12-08)
+
+The push of 6f946b7, 13fa1e8 and ac7e6b4 started three workflows, each
+green at its first attempt: `2` #204 in 9 minutes 46 seconds, `8` #252
+in 14 seconds, `17` #38 in 13 seconds; their 187 annotations all
+notices.
+
+| # | scored |
+|---|--------|
+| Y1 | **MATCH.** `2` #204, `8` #252 and `17` #38 ran, and no other. |
+| Y2 | **MATCH.** `xtensa`'s packages from Canonical's archive, apt's cache entry missed and saved, at the versions above (`gcc-xtensa-lx106` 13.2.0-6ubuntu1+14, `binutils-xtensa-lx106` 2.41-6ubuntu1+6, `picolibc-xtensa-lx106-elf` 1.8.6-2, `qemu-system-misc` 1:8.2.2+ds-0ubuntu1.20, `gcc-13-source` 13.3.0-6ubuntu2~24.04.1); "xtensa-lx106-elf-gcc (13.2.0-6ubuntu1+14) 13.2.0", "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)"; the libgcc line "Ubuntu's libgcc lacks 24 of the 24 routines built here (16 members of GCC's lib1funcs.S, and libgcc.c)"; the probe's notice the line measured here. |
+| Y3 | **MATCH.** `xtensa` green in 1 minute 10 seconds, its tests' step 28 seconds: each build type's notice "61 tests, 58 passed, 0 failed, 3 not built (impl_defined_test, file_test, stopwatch_test); as pinned", the line measured here, times aside. The artifact `xtensa`, 8 files. |
+| Y4 | **MATCH.** `2`'s 64 other jobs green, their notices #203's, times aside, among them the build cost's slowest header, `any_all.h` where #203's was `bits.h`; and the `armhf-native` legs', which follow their runners: all four on an N2 this time, (Release, debug) among them, which ran its tests. No annotation of another level. |
+| Y5 | **MATCH.** `17`'s notice #37's; `8`'s two jobs green, neither with a notice, its log's "xtensa check: 3 pins, 61 tests in CMakeLists.txt; 0 problem(s)". |
+
+Five of five.
+
+**Closed.** The tests run on ESP8266's Xtensa core, the LX106, on QEMU's
+`sim` machine, with Ubuntu's own compiler and picolibc for it and the 24
+routines its libgcc lacks built from GCC's own sources and `libgcc.c`: 58
+of 61 pass at each build type, the three others not built, as at
+Cortex-M with picolibc. '11 is done: Cortex-M7, SPARC (LEON3, ERC32), MIPS
+(PIC32MX's M4K, Mongoose-V's R3000) and Xtensa (ESP8266's LX106); ESP32
+waits for a way to it that is not Espressif's own tools.
