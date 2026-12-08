@@ -58,6 +58,8 @@ here for them.
 | PowerPC 32, big-endian, bare metal, with its FPU and without | bare metal: newlib 4.4 | GCC 13.3.0, built from Ubuntu's source packages (`tools/renesas/build.sh`) | `powerpc` (`platforms.yml`, `tools/renesas/`), under psim, GDB 15.1's PowerPC simulator, built from the same packages, which models a 604; plain `char` unsigned, an 8-byte object aligned to 8; at `-O0`, `-O2`, `-O3` and `-Os`; each test linked with the MSP430 job's `tmpfile()`, psim's `lseek` failing, with a start file of its own (`psim_start.S`), libgloss's defining an `__atexit` that newlib 4.4 defines too, and with the linker's script ending each section of data on a word, as psim maps a program section by section (below); the tests that do not pass pinned with the reason (VERIFY-119) |
 | SPARC LEON3 (SPARC V8, big-endian, register windows, a trap on any unaligned access; hard float) | bare metal: newlib 4.4 | GCC 13.3.0 (`sparc-elf`, `-mcpu=leon3`), built from Ubuntu's source packages (`tools/renesas/build.sh`), the author's choice of 2026-12-08 | `leon` (`platforms.yml`, `tools/leon/`), under QEMU 8.2's `leon3_generic`, with a start file of its own (the trap table, the register windows' traps, `ta 3`'s flush), newlib's system calls on the UART, no file system, and the exit status as a line of the output; plain `char` signed, a `long double` of 8 bytes; at `-O0`, `-O2`, `-O3` and `-Os`; the tests that do not pass pinned with the reason: no file system, newlib's printf there without `long long` and without wide strings, and the SDIV of Ubuntu's QEMU 8.2.2, which divides by a negative divisor as unsigned (QEMU's issue 2319) (VERIFY-207) |
 | SPARC ERC32 (SPARC V7: no multiply or divide instructions; big-endian, register windows, a trap on any unaligned access; hard float) | bare metal: newlib 4.4 | the same GCC 13.3.0, `-mcpu=v7` | `leon`, since VERIFY-208, under SIS, GDB 15.1's simulator of ERC32 (`sparc-elf-run`), which the toolchain's build gives, with LEON3's start file and system calls built for it (the MEC's watchdog off and its 4 MB of RAM, its UART) and a linker script of its own; at `-O0`, `-O2`, `-O3` and `-Os`; the tests that do not pass pinned with the reason: LEON3's but the SDIV, which V7 does not have, and `random_test`, which SIS ends: it takes the FPU's IEEE exception trap on an ordered compare (FCMPE) with a NaN, whatever the FSR's trap enable mask |
+| MIPS M4K, PIC32MX's core (MIPS32 release 2, little-endian, no FPU: soft float) | bare metal: newlib 4.4 | GCC 13.3.0 (`mips-elf`, `-march=m4k -EL -msoft-float`), built from Ubuntu's source packages (`tools/renesas/build.sh`), the author's choice of 2026-12-08, in place of Microchip's XC32 | `mips` (`platforms.yml`, `tools/mips/`), since VERIFY-209, under QEMU 8.2's `malta` with a 4KEm, the M4K's kin, the program as its kernel, with a start file of its own (Status, the exception vector, `$gp`, the stack) and newlib's system calls through QEMU's semihosting, UHI: the output, the host's files, the exit status; any exception ends a run, with exit status 70; plain `char` signed, a `long double` of 8 bytes; at `-O0`, `-O2`, `-O3` and `-Os`; the tests that do not pass pinned with the reason: `rename`, which newlib for `mips-elf` makes of `link`, which QEMU 8.2's UHI does not have |
+| MIPS R3000, Mongoose-V's instruction set (MIPS I, big-endian, the R3010's FPU: hard float) | bare metal: newlib 4.4 | the same GCC 13.3.0, `-march=r3000 -EB` | `mips`, since VERIFY-209, on QEMU's `malta` with a 24Kf, which runs MIPS I's code, QEMU having no R3000, with the same files; the same pins, and newlib's `%ls` without multibyte support, big-endian, as at SPARC |
 
 On Cortex-M, and on Cortex-R5F and Cortex-R52, GCC 13.2 compiles one
 check of `option_test` wrong at `-O2` and `-Os`, and GCC 15.3 compiles it
@@ -222,9 +224,9 @@ and passes there too (VERIFY-138).
 
 - AArch64 on Windows, MSVC's ARM64 compiler on GitHub's Windows Arm runner.
 - PowerPC 64, big-endian, Linux, under qemu-user.
-- MIPS (PIC32) and Xtensa (ESP32) under QEMU. On SPARC, beside LEON3
-  and ERC32 (above, VERIFY-207, VERIFY-208): LEON4 runs LEON3's code,
-  and QEMU has no model of it.
+- Xtensa (ESP32) under QEMU. On SPARC, beside LEON3 and ERC32 (above,
+  VERIFY-207, VERIFY-208): LEON4 runs LEON3's code, and QEMU has no model
+  of it.
 - TriCore (AURIX TC2xx and TC3xx) with the community port of GCC 13.3 and
   newlib (NoMore201/tricore-gcc-toolchain), built from its sources, their
   checksums pinned, the tests on QEMU's TriCore models: the author's
@@ -259,7 +261,6 @@ measured where the list says so:
   patches checked against them; compiled only, since no emulator runs
   VLE code.
 - Xtensa (ESP32).
-- MIPS (PIC32).
 - WebAssembly (wasm32).
 - 8051 and STM8, with SDCC: Tier 0, once `f64` is optional. SDCC has no
   64-bit `double` (it reads `double` as `float`), so `types.h` refuses it

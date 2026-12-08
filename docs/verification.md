@@ -915,7 +915,11 @@ pinned with the reason (the same file). Run under QEMU on SPARC LEON3
 same job, VERIFY-208): the tests with the same toolchain built for
 `sparc-elf`, big-endian, with register windows and a trap on any
 unaligned access, each that does not pass pinned with the reason
-(`tools/leon/pins.txt`).
+(`tools/leon/pins.txt`). Run under QEMU on MIPS (`mips`, VERIFY-209):
+the tests on PIC32MX's M4K, little-endian, without an FPU, and on
+Mongoose-V's R3000, MIPS I, big-endian, with one, with the same
+toolchain built for `mips-elf`, through QEMU's semihosting, each that
+does not pass pinned with the reason (`tools/mips/pins.txt`).
 Compiled, with nothing run
 (`embedded`): the same two, and since VERIFY-205 Armv8-M's Cortex-M33 and
 Cortex-M55, with newlib and picolibc, where enums are short
@@ -952,6 +956,7 @@ enforced since VERIFY-108.
 | `cortex-r` | bare-metal Cortex-R5F and Cortex-R52 on QEMU 8.2's models of both, on its empty machine: Ubuntu's GCC 13.2 with picolibc, Thumb-2 and the hard-float ABI; CMake's four build types | the tests with no operating system on Arm's 32-bit real-time cores, Armv7-R and Armv8-R AArch32, the R52's at EL2; each that does not pass pinned with the reason (`tools/cortexr/pins.txt`, VERIFY-113) |
 | `renesas` | RH850 and RX under GDB's V850 and RX simulators: GCC 13.3 and newlib 4.4 built from Ubuntu's source packages; RH850 under Renesas' RH850 ABI, with the FPU and without; the RX600 with `-m64bit-doubles`, with the FPU (and so finite math), without it, and without it with big-endian data, those two linked with the libraries built without the FPU (VERIFY-111); CMake's four build types, RX's Debug without `-g` | the tests where an 8-byte object is aligned to 4, with plain `char` signed (RH850) and unsigned (RX), on big-endian data with no operating system (RX); that the binaries without the FPU hold none of its instructions, and their libraries none, where GCC's own hold some; each that does not pass pinned with the reason |
 | `leon` | SPARC LEON3 under QEMU's `leon3_generic`, and ERC32 under GDB's simulator of it, SIS: GCC 13.3 and newlib 4.4 built from Ubuntu's source packages for `sparc-elf`, `-mcpu=leon3` and `-mcpu=v7`; a start file, system calls and linker scripts of its own (VERIFY-207, VERIFY-208); CMake's four build types | the tests on big-endian SPARC V8 and V7 with no operating system, its register windows and its traps on unaligned access, plain `char` signed, each binary checked to be 32-bit big-endian SPARC; each that does not pass pinned with the reason |
+| `mips` | MIPS under QEMU's `malta`: PIC32MX's M4K on a 4KEm and Mongoose-V's R3000 on a 24Kf; GCC 13.3 and newlib 4.4 built from Ubuntu's source packages for `mips-elf`, `-march=m4k -EL -msoft-float` and `-march=r3000 -EB`; a start file, system calls through QEMU's semihosting (UHI) and a linker script of its own (VERIFY-209); CMake's four build types | the tests on MIPS32 release 2, little-endian, with soft float, and on MIPS I, big-endian, with the FPU, with no operating system, an exception (an unaligned access among them) ending a run, plain `char` signed, each binary checked to be 32-bit MIPS of the core's byte order and instruction set; each that does not pass pinned with the reason |
 | `powerpc` | 32-bit PowerPC under psim, GDB's PowerPC simulator: GCC 13.3 and newlib 4.4 built from Ubuntu's source packages, with the FPU and without; a start file of its own and the linker's script with each section of data ending on a word, for psim (VERIFY-119); CMake's four build types | the tests on big-endian data with no operating system, an 8-byte object aligned to 8, plain `char` unsigned, at either floating-point ABI, each binary checked to be of the variant's; each that does not pass pinned with the reason |
 | `c-standards` | C11, C17 and C23 with GCC 14 and Clang, Debug, sanitizers on | the tests at those standards, where the C11 arms are compiled (`_Alignof(max_align_t)`, `_Static_assert`) |
 | `embedded` | Cortex-M, RV32, RV64 and AVR, bare metal | that the headers and tests compile there; nothing runs |

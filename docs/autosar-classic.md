@@ -165,7 +165,8 @@ onto those.
   QEMU, and
   Cortex-R5F and Cortex-R52 on QEMU's models of them (VERIFY-113), and
   SPARC LEON3 on QEMU's (VERIFY-207) and ERC32 on GDB's simulator of it
-  (VERIFY-208); macOS;
+  (VERIFY-208), and MIPS's M4K and R3000 on QEMU's `malta` (VERIFY-209);
+  macOS;
   Windows with MSVC and MinGW-w64's GCC, and under Cygwin with Cygwin's
   (VERIFY-126); FreeBSD with its Clang, at x86-64 (VERIFY-133) and at
   i386 on its 32-bit libraries (VERIFY-137). The first gives

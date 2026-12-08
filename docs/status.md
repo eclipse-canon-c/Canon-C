@@ -41,6 +41,7 @@ With GCC, Clang, MSVC or a vendor's compiler:
 | Arm Cortex-M, bare metal | Cortex-M0+, Cortex-M4, Cortex-M7 (since VERIFY-206) | GCC 13.2 and 15.3, newlib, picolibc | run, exceptions pinned | `core/` (Cortex-M4) |
 | Arm Cortex-M, Armv8-M, bare metal | Cortex-M33, Cortex-M55 (since VERIFY-205) | GCC 13.2, newlib, picolibc | build | — |
 | SPARC, bare metal | LEON3 (since VERIFY-207), ERC32 (since VERIFY-208) | GCC 13.3, newlib, built from Ubuntu's sources | run, exceptions pinned | — |
+| MIPS, bare metal | PIC32MX's M4K, Mongoose-V's R3000 (since VERIFY-209) | GCC 13.3, newlib, built from Ubuntu's sources | run, exceptions pinned | — |
 | PowerPC 32, big-endian | Linux | GCC | run, all pass | `core/` |
 | PowerPC 32, big-endian, bare metal | with its FPU and without | GCC 13.3, newlib | run, exceptions pinned | — |
 | s390x, big-endian | Linux | GCC | run, all pass | — |

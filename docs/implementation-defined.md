@@ -46,7 +46,10 @@ of what it leaves fail, and with the FPU, under the finite math GCC then
 compiles with, its five checks of NaN (`tools/renesas/pins.txt`); on
 SPARC LEON3 and ERC32 it runs under QEMU and GDB's simulator, with no
 file system, where its six lines of a file written and renamed fail
-(`tools/leon/pins.txt`, VERIFY-207, VERIFY-208);
+(`tools/leon/pins.txt`, VERIFY-207, VERIFY-208); on MIPS's M4K and R3000
+it runs under QEMU, through its semihosting, whose `link`, of which
+newlib makes `rename`, QEMU 8.2 does not have: its five lines of a
+rename fail (`tools/mips/pins.txt`, VERIFY-209);
 RV32 and RV64 compile it and do not run it; on MSP430X it is not built, since it includes Tier 1 headers,
 which refuse that target's `size_t`.
 
