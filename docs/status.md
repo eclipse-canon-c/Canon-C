@@ -40,7 +40,7 @@ With GCC, Clang, MSVC or a vendor's compiler:
 | Arm Cortex-R, bare metal | Cortex-R5F, Cortex-R52 | GCC, picolibc | run, exceptions pinned | planned (R52) |
 | Arm Cortex-M, bare metal | Cortex-M0+, Cortex-M4, Cortex-M7 (since VERIFY-206) | GCC 13.2 and 15.3, newlib, picolibc | run, exceptions pinned | `core/` (Cortex-M4) |
 | Arm Cortex-M, Armv8-M, bare metal | Cortex-M33, Cortex-M55 (since VERIFY-205) | GCC 13.2, newlib, picolibc | build | — |
-| SPARC, bare metal | LEON3 (since VERIFY-207) | GCC 13.3, newlib, built from Ubuntu's sources | run, exceptions pinned | — |
+| SPARC, bare metal | LEON3 (since VERIFY-207), ERC32 (since VERIFY-208) | GCC 13.3, newlib, built from Ubuntu's sources | run, exceptions pinned | — |
 | PowerPC 32, big-endian | Linux | GCC | run, all pass | `core/` |
 | PowerPC 32, big-endian, bare metal | with its FPU and without | GCC 13.3, newlib | run, exceptions pinned | — |
 | s390x, big-endian | Linux | GCC | run, all pass | — |
@@ -113,8 +113,9 @@ or a test that starts passing, is seen at once.
 - **Automotive**: Infineon TriCore (AURIX), to be tested with the
   community port of GCC on QEMU, and NXP's PowerPC e200 with VLE, to be
   built with NXP's GCC. Planned, in `architectures.md`.
-- **Aerospace**: SPARC LEON, to be tested on QEMU first among the targets
-  planned next.
+- **Aerospace**: the proofs at SPARC LEON3's type sizes, whose model is
+  planned, in `architectures.md`; the tests run on LEON3 under QEMU and
+  on ERC32 under GDB's simulator (VERIFY-207, VERIFY-208).
 - **Proofs beyond `core/`** at a 32-bit model, and at a 16-bit model,
   which there is none of yet.
 - **Commercial compilers** (TriCore's, Wind River's Diab, S12's, SHARC+'s):

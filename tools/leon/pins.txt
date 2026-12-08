@@ -1,10 +1,12 @@
-# tools/leon/pins.txt -- the tests that do not pass on SPARC LEON3 under
-# QEMU (tools/leon/leon.py, VERIFY-207). Each line: the test, the cores
-# (all, leon3), the build types (all, or a list of Debug, Release,
+# tools/leon/pins.txt -- the tests that do not pass on SPARC: LEON3 under
+# QEMU (VERIFY-207), and ERC32 under GDB's simulator of it (VERIFY-208)
+# (tools/leon/leon.py). Each line: the test, the cores (all, leon3,
+# erc32), the build types (all, or a list of Debug, Release,
 # RelWithDebInfo and MinSizeRel), and what the test does there:
 # "not-built", "fails N" (N the lines of its output that begin with FAIL),
 # or "times-out". A test no line names must pass. The lines are measures:
-# VERIFY-207's, before its run 1, with the toolchain and QEMU the job has.
+# each record's, before its run 1, with the toolchain and the simulators
+# the job has.
 #
 # TEST              CORES  BUILDS  OUTCOME
 #
@@ -21,7 +23,7 @@ stopwatch_test      all    all     not-built
 # at the other build types GCC folds them, and the test passes.
 checked_test        leon3  Debug   fails 20
 #
-# There is no file system (leon3.c): a file cannot be opened. scope_test's
+# There is no file system (sys.c): a file cannot be opened. scope_test's
 # test_real_file writes one and reads it back (240, 244, 251); file_test
 # writes one (110, 111, 124), then stops on a result unwrapped; and
 # impl_defined_test's file lines, its writes and its rename (276, 277, 288,
@@ -42,3 +44,12 @@ impl_defined_test   all    all     fails 6
 # PowerPC (tools/renesas/pins.txt).
 hashmap_test        all    all     fails 1
 stringbuf_test      all    all     fails 1
+#
+# GDB's ERC32 simulator, SIS, raises an IEEE exception trap on an FCMPE
+# (the compare GCC makes of <, <=, > and >=) with a NaN operand, whatever
+# the FSR's trap enable mask, which start.S leaves 0: a SPARC FPU then only
+# notes the invalid operation (sim/erc32/exec.c, FCMPEs and FCMPEd). The
+# trap, deferred, is taken at the next FP operation: random_test's
+# random_f32_range(NaN, ...) checks its bounds with <, and the run ends,
+# trap 0x08, exit status 70, before a check fails. QEMU's LEON3 passes it.
+random_test         erc32  all     fails 0

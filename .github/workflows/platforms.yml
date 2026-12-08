@@ -7,9 +7,9 @@ name: "2 · Platforms"
 # Cortex-M7 under QEMU, on MSP430X under the GDB simulator, on bare-metal
 # AArch64 (Cortex-A78AE, Cortex-R82) and on Cortex-R5F and Cortex-R52
 # under QEMU, on Renesas RH850 and RX and bare-metal 32-bit PowerPC under
-# GDB's simulators, and on SPARC LEON3 under QEMU, with toolchains built
-# from Ubuntu's source packages, as is ARC's, for which the headers and
-# tests are compiled; the platform tiers
+# GDB's simulators, and on SPARC LEON3 under QEMU and ERC32 under GDB's
+# simulator, with toolchains built from Ubuntu's source packages, as is
+# ARC's, for which the headers and tests are compiled; the platform tiers
 # for dsPIC and PIC24's core, with Microchip's XC-DSC, fetched from
 # Microchip; finite math, refused, and the headers a build without a C
 # library can use, each with GCC and Clang.
@@ -1380,10 +1380,12 @@ jobs:
           retention-days: 90
 
   # -------------------------------------------------------------------------
-  # 1q. SPARC LEON3 under QEMU (VERIFY-207)
+  # 1q. SPARC: LEON3 under QEMU (VERIFY-207), ERC32 under GDB's simulator
+  #     (VERIFY-208)
   #
   #    The processor of Europe's spacecraft: SPARC V8, 32-bit, big-endian,
-  #    with register windows, and a trap on any unaligned access.
+  #    with register windows, and a trap on any unaligned access; and ERC32,
+  #    the SPARC V7 before it, with no multiply or divide instructions.
   #    tools/renesas/build.sh, unchanged, builds binutils 2.42, GCC 13.3.0
   #    (C) and newlib 4.4.0 for sparc-elf from the same release tarballs of
   #    Ubuntu's source packages as the powerpc and renesas jobs' toolchains
@@ -1394,9 +1396,14 @@ jobs:
   #    (the trap table, the register windows' traps and `ta 3`'s flush),
   #    newlib's system calls (the UART, a heap, no file system) and linker
   #    script; tools/leon/qemu.sh turns the line _exit writes into the exit
-  #    status, QEMU's own being 0. The outcomes are held against
-  #    tools/leon/pins.txt, enforced from run 1: the pins were measured
-  #    before it with the same toolchain and QEMU.
+  #    status, QEMU's own being 0. ERC32, -mcpu=v7, runs on the simulator
+  #    the same build gives, GDB 15.1's SIS (sparc-elf-run), with the same
+  #    files, built with -DCANON_ERC32 (the MEC's watchdog off, its RAM,
+  #    its UART), its own linker script and tools/leon/sis.sh: a step of
+  #    this job, after LEON3's, whatever LEON3's outcome, on the toolchain
+  #    restored once. The outcomes are held against tools/leon/pins.txt,
+  #    enforced from each core's run 1: the pins were measured before it
+  #    with the same toolchain and simulators.
   # -------------------------------------------------------------------------
   leon:
     runs-on: ubuntu-24.04
@@ -1432,15 +1439,24 @@ jobs:
           cd "$RUNNER_TEMP/gcc-build"
           sh "$GITHUB_WORKSPACE/tools/renesas/build.sh" "$TARGET" "$HOME/gcc-toolchain/$TARGET"
       - name: The tests on SPARC LEON3 under QEMU
+        id: leon3
         timeout-minutes: 60
         run: |
           export PATH="$HOME/gcc-toolchain/$TARGET/bin:$PATH"
           python3 tools/leon/leon.py run leon3
+      - name: The tests on ERC32 under GDB's simulator
+        # Whatever LEON3's outcome, so that each core reports; not when a
+        # step before LEON3's failed, the toolchain then missing.
+        if: ${{ success() || steps.leon3.outcome == 'failure' }}
+        timeout-minutes: 60
+        run: |
+          export PATH="$HOME/gcc-toolchain/$TARGET/bin:$PATH"
+          python3 tools/leon/leon.py run erc32
       - name: Upload the builds' logs and summaries
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: leon-leon3
+          name: leon
           path: |
             leon_out/*.json
             leon_out/*.build.log

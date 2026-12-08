@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # qemu.sh ELF -- runs a test on QEMU's leon3_generic (tools/leon/leon.py,
 # VERIFY-207): its UART on the standard output, and the program's exit
-# status, which _exit writes as "canon-leon exit N" (tools/leon/leon3.c),
+# status, which _exit writes as "canon-leon exit N" (tools/leon/sys.c),
 # as this script's: QEMU's own is 0 whatever the program did. 99 when no
 # such line comes, as when QEMU stops on an error of its own.
 set -u

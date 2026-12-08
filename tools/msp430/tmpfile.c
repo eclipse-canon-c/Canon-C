@@ -8,9 +8,9 @@
  * (tools/renesas/renesas.py, VERIFY-102): GDB's RX simulator has no lseek,
  * so a file's stream does not rewind there; and the powerpc job's
  * variants, and the tests compcert-ppc compiles (VERIFY-119), as lseek
- * fails under GDB's PowerPC simulator; and the leon job's LEON3, which has
- * no file system under QEMU (tools/leon/leon.py, VERIFY-207). Nothing else
- * links it. */
+ * fails under GDB's PowerPC simulator; and the leon job's LEON3 and ERC32,
+ * which have no file system under QEMU and GDB's simulator
+ * (tools/leon/leon.py, VERIFY-207, VERIFY-208). Nothing else links it. */
 #include <stddef.h>
 #include <stdio.h>
 

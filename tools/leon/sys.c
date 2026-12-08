@@ -1,15 +1,18 @@
 /*
- * leon3.c -- newlib's system calls for the tests on LEON3 under QEMU's
- * leon3_generic (tools/leon/leon.py, VERIFY-207). newlib for sparc-elf
- * calls them by their POSIX names, write and the rest, where other ports
- * call _write; _exit keeps its underscore.
+ * sys.c -- newlib's system calls for the tests on SPARC
+ * (tools/leon/leon.py): LEON3 under QEMU's leon3_generic (VERIFY-207), and
+ * ERC32 under GDB's simulator of it, built with -DCANON_ERC32
+ * (VERIFY-208). newlib for sparc-elf calls them by their POSIX names,
+ * write and the rest, where other ports call _write; _exit keeps its
+ * underscore.
  *
- * The output goes to the first APBUART, at 0x80000100, which QEMU
- * carries to its standard output; there is no input and no file system,
- * so that a file cannot be opened (ENOSYS). The heap runs from the end of
- * the program to 1 MB below the top of RAM, where the stack is. _exit
- * writes "canon-leon exit N" on a line of its own, which tools/leon/qemu.sh
- * turns into QEMU's exit status, and stops QEMU (start.S).
+ * The output goes to LEON3's first APBUART, at 0x80000100, or to ERC32's
+ * UART A, in the MEC, at 0x01f800e0, which the simulator carries to its
+ * standard output; there is no input and no file system, so that a file
+ * cannot be opened (ENOSYS). The heap runs from the end of the program to
+ * 1 MB below the top of RAM, where the stack is. _exit writes
+ * "canon-leon exit N" on a line of its own, which tools/leon/qemu.sh and
+ * sis.sh turn into the exit status, and stops the run (start.S).
  */
 #include <errno.h>
 #include <stddef.h>
@@ -20,7 +23,11 @@
 #include <sys/times.h>
 #include <sys/types.h>
 
-#define UART_DATA ((volatile uint32_t *)0x80000100u)
+#if defined(CANON_ERC32)
+#define UART_DATA ((volatile uint32_t *)0x01f800e0u)  /* the MEC's UART A */
+#else
+#define UART_DATA ((volatile uint32_t *)0x80000100u)  /* the first APBUART */
+#endif
 
 extern char end[];
 extern char __stack_top[];

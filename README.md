@@ -965,8 +965,9 @@ For what Canon-C intentionally omits, established C libraries exist:
 > same file names those that do not pass. On SPARC LEON3, big-endian, with
 > register windows, they are built with the same GCC and newlib, built
 > for `sparc-elf`, and run on QEMU's `leon3_generic` at the four build
-> types (job `leon`, VERIFY-207); `tools/leon/pins.txt` names those that
-> do not pass. On RISC-V they are compiled,
+> types, and on ERC32, SPARC V7, under GDB's simulator of it (job `leon`,
+> VERIFY-207, VERIFY-208); `tools/leon/pins.txt` names those that do not
+> pass. On RISC-V they are compiled,
 > not run, and so on ARC
 > (ARCv2 EM and HS, and ARCompact), with GCC 13.3 built from Ubuntu's
 > source packages (job `arc`, VERIFY-106): neither GDB nor QEMU has an

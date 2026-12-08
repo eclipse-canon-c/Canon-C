@@ -1,34 +1,44 @@
 #!/usr/bin/env python3
 """
-leon.py -- the test suite on SPARC LEON3, the processor of Europe's
-spacecraft, on QEMU's model of it (VERIFY-207).
+leon.py -- the test suite on SPARC: LEON3, the processor of Europe's
+spacecraft, on QEMU's model of it (VERIFY-207), and ERC32, the one before
+it, on GDB's simulator of it, SIS (VERIFY-208).
 
 SPARC V8: 32-bit, big-endian, register windows, and a trap on any
 unaligned access. No package ships a compiler for it on bare metal, but
 Ubuntu ships the sources of one, and tools/renesas/build.sh builds
 binutils 2.42, GCC 13.3.0 (C) and newlib 4.4.0 for sparc-elf from them,
 as for the Renesas cores: the author's choice of 2026-12-08, in place of
-the LEON vendor's toolchain. Each test of CMakeLists.txt is built with
-it and run on qemu-system-sparc's leon3_generic, on QEMU's own boot code,
-with the support files here:
+the LEON vendor's toolchain; the build gives GDB 15.1's simulator of
+ERC32 too, sparc-elf-run. Each test of CMakeLists.txt is built with it
+and run, with the support files here:
 
-    start.S   the trap table, the window traps, `ta 3`'s flush, the set-up
-    leon3.c   newlib's system calls: the UART for the output, a heap, no
+    start.S   the trap table, the window traps, `ta 3`'s flush, the set-up;
+              at ERC32, the MEC's too (the watchdog off, 4 MB of RAM)
+    sys.c     newlib's system calls: the UART for the output, a heap, no
               file system, _exit's status as a line of the output
     leon3.ld  64 MB of RAM at 0x40000000, the trap table first
-    qemu.sh   QEMU, and the program's exit status from that line, since
-              QEMU's own is 0 whatever the program did
+    erc32.ld  4 MB of RAM at 0x02000000, the trap table first
+    qemu.sh   QEMU's leon3_generic, on its own boot code, and the program's
+              exit status from that line, QEMU's own being 0
+    sis.sh    SIS, from the trap table's reset entry, and the exit status
+              the same way
 
-    leon3   -mcpu=leon3: SPARC V8 with the FPU (hard float) and CASA
+    leon3   -mcpu=leon3: SPARC V8 with the FPU (hard float) and CASA, on
+            QEMU (qemu.sh)
+    erc32   -mcpu=v7: SPARC V7, no multiply or divide instructions, with
+            the FPU, on SIS (sis.sh); the support files built with
+            -DCANON_ERC32
 
 Built at the four build types of CMake: Debug (-O0), Release (-O3),
 RelWithDebInfo (-O2) and MinSizeRel (-Os), with CANON_LIFETIME_NO_ATOMICS
-defined: LEON3 has no lock-free 64-bit atomic, which CANON_LIFETIME_DEBUG's
-counter needs otherwise. A test passes when it exits with status 0, within
-TIMEOUT seconds. Before the tests, a probe checks that QEMU and qemu.sh
-carry a program's output and its exit status, and prints the processor's
-version (PSR), its register windows and FPU, the type sizes and the byte
-order.
+defined: neither has a lock-free 64-bit atomic, which
+CANON_LIFETIME_DEBUG's counter needs otherwise. A test passes when it
+exits with status 0, within TIMEOUT seconds. Before the tests, a probe
+checks that the simulator and its script carry a program's output and its
+exit status, and prints the processor's version (PSR), its register
+windows and FPU, SDIV's quotient of 10 by -2 at V8, the type sizes and the
+byte order.
 
 The tests that do not pass are pinned, with the reason, in pins.txt: each
 line a test, the cores and build types it holds for, and what the test
@@ -39,7 +49,7 @@ run, unless the run is --report-only. A run that cannot configure, whose
 probe fails, that finds no test, builds none, or builds a binary that is
 not 32-bit big-endian SPARC compiled with the core's flags, always fails.
 
-    python3 tools/leon/leon.py run CORE [BUILD...] [--report-only]
+    python3 tools/leon/leon.py run CORE [BUILD...] [--report-only]   (leon3, erc32)
     python3 tools/leon/leon.py check
 
 "run" writes its builds and its summaries to leon_out/, run from the
@@ -68,24 +78,28 @@ import msp430   # noqa: E402
 PINS = os.path.join(HERE, 'pins.txt')
 OUT = 'leon_out'
 ENFORCE = True        # from VERIFY-207's run 1: its pins measured before it
-TIMEOUT = 120         # seconds a test, under QEMU
+TIMEOUT = 120         # seconds a test, under the simulator
 PINNED_TIMEOUT = 60   # seconds a test pinned to time out
 SHOWN = 6             # differences named in a notice
 
 GCC = 'sparc-elf-gcc'
 READELF = 'sparc-elf-readelf'
-QEMU_SYSTEM = 'qemu-system-sparc'
 CORES = {
-    'leon3': {'flags': '-mcpu=leon3', 'machine': 'leon3_generic'},
+    'leon3': {'flags': '-mcpu=leon3', 'board': '', 'ld': 'leon3.ld', 'run': 'qemu.sh',
+              'simulator': 'qemu-system-sparc', 'version': ['qemu-system-sparc', '--version'],
+              'what': "QEMU's leon3_generic"},
+    'erc32': {'flags': '-mcpu=v7', 'board': '-DCANON_ERC32', 'ld': 'erc32.ld',
+              'run': 'sis.sh', 'simulator': 'sparc-elf-run', 'version': None,
+              'what': "GDB's ERC32 simulator, SIS"},
 }
 DEFINES = '-DCANON_LIFETIME_NO_ATOMICS'
 BUILDS = cortexm.BUILDS
-SUPPORT = ('start.S', 'leon3.c', 'leon3.ld', 'qemu.sh', 'toolchain.cmake', 'pins.txt',
-           'README.md')
+SUPPORT = ('start.S', 'sys.c', 'leon3.ld', 'erc32.ld', 'qemu.sh', 'sis.sh',
+           'toolchain.cmake', 'pins.txt', 'README.md')
 # The tests' tmpfile(), in memory (fmemopen), as at MSP430, RX and PowerPC:
-# there is no file system here (leon3.c).
+# there is no file system here (sys.c).
 TMPFILE_C = os.path.join(ROOT, 'tools', 'msp430', 'tmpfile.c')
-PIN = re.compile(r'^(\w+)\s+(all|leon3)\s+(\S+)\s+(not-built|fails|times-out)'
+PIN = re.compile(r'^(\w+)\s+(all|leon3|erc32)\s+(\S+)\s+(not-built|fails|times-out)'
                  r'(?:\s+(\d+))?$')
 PROBE = r'''#include <stdint.h>
 #include <stdio.h>
@@ -96,7 +110,7 @@ int main(void)
     static const unsigned char order[4] = {1, 2, 3, 4};
     uint32_t psr, wim, fsr, word;
     unsigned windows = 0;
-    int quotient, dividend = 10, divisor = -2;
+    int quotient = 0, dividend = 10, divisor = -2;
 
     __asm__ volatile ("rd %%psr, %0" : "=r"(psr));
     __asm__ volatile ("rd %%wim, %0" : "=r"(wim));
@@ -105,14 +119,24 @@ int main(void)
     windows = 8;
     /* SDIV with a negative divisor: QEMU 8.2's divides by it as unsigned,
        and gives 0 here (QEMU's issue 2319, fixed in 8.2.6 and 9.1). */
+#if defined(__sparc_v8__)
     __asm__ volatile ("sra %1, 31, %%g1\n\twr %%g1, %%y\n\tnop\n\tnop\n\tnop\n\t"
                       "sdiv %1, %2, %0" : "=r"(quotient) : "r"(dividend), "r"(divisor) : "g1");
+#else
+    (void)dividend;
+    (void)divisor;
+#endif
     memcpy(&word, order, 4);
     printf("leon probe: PSR impl %lu version %lu, %u register windows (WIM 0x%02lx), "
-           "FPU version %lu, SDIV 10 / -2 = %d, byte order %s, long %u, pointer %u, "
+           "FPU version %lu, SDIV 10 / -2 = %s, byte order %s, long %u, pointer %u, "
            "long double %u, char %s, 64-bit atomic lock-free %d\n",
            (unsigned long)(psr >> 28), (unsigned long)((psr >> 24) & 0xfu), windows,
-           (unsigned long)wim, (unsigned long)((fsr >> 17) & 7u), quotient,
+           (unsigned long)wim, (unsigned long)((fsr >> 17) & 7u),
+#if defined(__sparc_v8__)
+           quotient == -5 ? "-5" : quotient == 0 ? "0" : "?",
+#else
+           "none (V7)",
+#endif
            word == 0x01020304u ? "big-endian" : word == 0x04030201u ? "little-endian" : "?",
            (unsigned)sizeof(long), (unsigned)sizeof(void *), (unsigned)sizeof(long double),
 #if defined(__CHAR_UNSIGNED__)
@@ -130,9 +154,9 @@ sh, rel, shown, described = cortexm.sh, cortexm.rel, cortexm.shown, cortexm.desc
 run_test, why_not_built = msp430.run_test, msp430.why_not_built
 
 
-def qemu():
-    """The command before a binary."""
-    return ['bash', os.path.join(HERE, 'qemu.sh')]
+def runner(core):
+    """The command before a binary: the core's script."""
+    return ['bash', os.path.join(HERE, CORES[core]['run'])]
 
 
 def read_pins():
@@ -172,9 +196,11 @@ def expected(pins, test, core, build):
     return (m[0]['outcome'], m[0]['fails']) if m else ('passes', None)
 
 
-def versions():
+def versions(core):
     out = []
-    for cmd in ([GCC, '--version'], [QEMU_SYSTEM, '--version']):
+    for cmd in ([GCC, '--version'], CORES[core]['version']):
+        if cmd is None:
+            continue
         r = sh(cmd)
         out.append(r.stdout.splitlines()[0] if r.returncode == 0 and r.stdout
                    else f'{cmd[0]}: not found')
@@ -197,33 +223,34 @@ def facts(core):
 
 
 def support(core, out):
-    """start.S, leon3.c and tools/msp430/tmpfile.c compiled for the core,
-    with leon3.ld beside them."""
+    """start.S, sys.c and tools/msp430/tmpfile.c compiled for the core, its
+    board's define with them, and its linker script beside them, link.ld."""
     d = os.path.abspath(os.path.join(out, 'support', core))
     os.makedirs(d, exist_ok=True)
-    for src in (os.path.join(HERE, 'start.S'), os.path.join(HERE, 'leon3.c'), TMPFILE_C):
-        r = sh([GCC, *CORES[core]['flags'].split(), '-std=c99', '-O2', '-Wall', '-Wextra',
-                '-Werror', '-c', src, '-o',
+    for src in (os.path.join(HERE, 'start.S'), os.path.join(HERE, 'sys.c'), TMPFILE_C):
+        r = sh([GCC, *CORES[core]['flags'].split(), *CORES[core]['board'].split(), '-std=c99',
+                '-O2', '-Wall', '-Wextra', '-Werror', '-c', src, '-o',
                 os.path.join(d, os.path.splitext(os.path.basename(src))[0] + '.o')])
         if r.returncode != 0:
             shown(r.stdout + r.stderr)
             raise RuntimeError(f'{core}: {rel(src)} does not compile')
-    shutil.copy(os.path.join(HERE, 'leon3.ld'), os.path.join(d, 'leon3.ld'))
+    shutil.copy(os.path.join(HERE, CORES[core]['ld']), os.path.join(d, 'link.ld'))
     return d
 
 
 def link_flags(sup):
     """The tests' link: toolchain.cmake's, which reads CANON_LEON_SUPPORT;
     the C library by name, as CMAKE_C_STANDARD_LIBRARIES gives it there."""
-    return ['-nostartfiles', '-T', os.path.join(sup, 'leon3.ld'),
-            os.path.join(sup, 'start.o'), os.path.join(sup, 'leon3.o'),
+    return ['-nostartfiles', '-T', os.path.join(sup, 'link.ld'),
+            os.path.join(sup, 'start.o'), os.path.join(sup, 'sys.o'),
             os.path.join(sup, 'tmpfile.o'), '-Wl,--wrap=tmpfile']
 
 
 def probe(core, out, sup):
     """Build and run a program that prints the processor's facts and exits
-    with PROBE_STATUS: QEMU and qemu.sh must carry both, or no test's
-    result means anything. Returns its line of output."""
+    with PROBE_STATUS: the simulator and the core's script must carry
+    both, or no test's result means anything. Returns its line of
+    output."""
     d = os.path.abspath(os.path.join(out, 'probe-' + core))
     os.makedirs(d, exist_ok=True)
     src, elf = os.path.join(d, 'probe.c'), os.path.join(d, 'probe')
@@ -234,12 +261,12 @@ def probe(core, out, sup):
     if r.returncode != 0:
         shown(r.stdout + r.stderr)
         raise RuntimeError(f'{core}: the probe does not build')
-    got = run_test({'command': qemu() + [elf], 'cwd': d}, 60)
+    got = run_test({'command': runner(core) + [elf], 'cwd': d}, 60)
     lines = [line for line in got['tail'] if line.startswith('leon probe:')]
     if got['outcome'] == 'times-out' or got['rc'] != PROBE_STATUS or not lines:
         shown('\n'.join(got['tail']))
-        raise RuntimeError(f'{core}: under QEMU the probe exits with {got["rc"]}, not '
-                           f'{PROBE_STATUS}, or prints no line: QEMU does not carry a '
+        raise RuntimeError(f'{core}: the probe exits with {got["rc"]}, not {PROBE_STATUS}, '
+                           f'or prints no line: {CORES[core]["run"]} does not carry a '
                            f'program\'s output and exit status')
     if 'byte order big-endian' not in lines[0]:
         raise RuntimeError(f'{core}: the probe did not run big-endian: {lines[0]}')
@@ -250,7 +277,7 @@ def environment(core, sup):
     env = dict(os.environ)
     env['CANON_LEON_FLAGS'] = (CORES[core]['flags'] + ' ' + DEFINES).strip()
     env['CANON_LEON_SUPPORT'] = sup
-    env['CANON_LEON_QEMU'] = ';'.join(qemu())
+    env['CANON_LEON_RUN'] = ';'.join(runner(core))
     return env
 
 
@@ -403,16 +430,16 @@ def main(argv):
         print(__doc__)
         return 2
     core, builds = args[1], args[2:] or list(BUILDS)
-    for v in versions():
+    for v in versions(core):
         print(v)
     print(f'C library and core: {facts(core)}')
     print(f'Core: {core}; flags: {CORES[core]["flags"]} {DEFINES}'.rstrip())
-    print(f'QEMU: {QEMU_SYSTEM} -M {CORES[core]["machine"]}, through ' + ' '.join(qemu()))
+    print(f'Run on {CORES[core]["what"]}, through ' + ' '.join(runner(core)))
     pins, problems = read_pins()
     os.makedirs(OUT, exist_ok=True)
     all_diffs = list(problems)
     try:
-        for name in (GCC, QEMU_SYSTEM, READELF, 'bash'):
+        for name in (GCC, CORES[core]['simulator'], READELF, 'bash'):
             if not shutil.which(name):
                 raise RuntimeError(f'{name} must be on the PATH')
         sup = support(core, OUT)
