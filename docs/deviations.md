@@ -59717,3 +59717,147 @@ changes. The one goal Cortex-M4 leaves that x86_64 proves is argued
 above, and the gate holds its name. The first scheduled run with both
 gates is due on Sunday 2026-12-13 at 02:41 UTC. '16's rest: AVR under
 simavr.
+
+---
+
+## VERIFY-213: Pre-registration — The Tests on AVR, an ATmega1284P, Under simavr, With Ubuntu 26.04's avr-gcc at -mdouble=64, in a New Job `avr` on `ubuntu-26.04` ('16)
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-213 |
+| **Date**       | 2026-12-09 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | d2836a9 (VERIFY-212's change; its close is pushed with this): `8` #254, `10` #20, `11` #26 and `17` #40 there, green. The other workflows this push starts last ran green: `1` #159 at df59506, `2` #205 at 2123e2f. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `tools/avr/`, new: `avr.py`, the runner, on `tools/riscv/riscv.py`'s pattern; `support.c`, `toolchain.cmake`, `pins.txt`, `README.md`. `.github/workflows/platforms.yml`: the job `avr`, on `ubuntu-26.04`, `tools/avr/**` in its lists and the comment of `tools/msp430/**`'s entry, its header. `.github/workflows/records.yml`: the AVR pins' check, its header. `.github/workflows/ci.yml`: the runner note, which names the one job on `ubuntu-26.04`. `.github/workflows/README.md`, `README.md`, `docs/architectures.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `docs/status.md`, `docs/verification.md`. |
+| **Category**   | To-do item '16, its second part: AVR under simavr, which `docs/architectures.md` plans; the author's answer (2026-12-09): Ubuntu 26.04's packages, on the `ubuntu-26.04` runner. |
+
+### What is missing
+
+The `embedded` job checks the platform tiers on AVR with Ubuntu 24.04's
+avr-gcc 7.3, whose `double` has 32 bits: `types.h` refuses it, and no
+test of the library runs on AVR. `docs/architectures.md` plans the tests
+under simavr. No avr-gcc of Ubuntu 24.04's has the README's way past the
+refusal, `-mdouble=64` (GCC 10 and later).
+
+### What is decided
+
+- **The toolchain, the author's answer (2026-12-09)**: Ubuntu 26.04's
+  packages, `gcc-avr` (GCC 14.3), `avr-libc` 2.2.1 and `simavr` 1.6,
+  installed by `apt-install` on GitHub's `ubuntu-26.04` runner, pinned by
+  that label: the one job on that image. The others were avr-gcc 14 and
+  avr-libc 2.2 built on `ubuntu-24.04` from Ubuntu's source packages, as
+  for SPARC and MIPS, and AVR left compiled only. `ci.yml`'s runner note
+  and the workflows' README name the one job: a pinned image, never
+  `ubuntu-latest`, moved for this job alone, by this record (VERIFY-039's
+  rule).
+- **The MCU**: the ATmega1284P, `-mmcu=atmega1284p -mdouble=64`, with
+  `CANON_LIFETIME_NO_ATOMICS` (AVR has no atomic): of the cores simavr
+  models, the one with the most RAM, 16 KB, which holds a program's
+  constants on AVR. At `-O0` `compare_test` takes 9246 bytes of it
+  before its stack, more than an ATmega2560's 8 KB (below). One leg, at
+  CMake's four build types.
+- **The run**: simavr, `-m atmega1284p -f 16000000`. avr-libc's `stdout`
+  and `stderr` are null until a program gives them a stream, and its
+  `exit` ends in a loop with interrupts off, which simavr does not stop:
+  `tools/avr/support.c`, linked into each test with `-Wl,--wrap=exit
+  -Wl,--wrap=abort`, gives both a stream on USART0, which simavr prints,
+  before `main`, and at the end prints "canon-avr: exit N" or "canon-avr:
+  abort", then sleeps with interrupts off, where simavr ends the run.
+  `avr.py` reads the status from that line, 134 for an abort; a test that
+  prints neither fails.
+- **The runner**: `avr.py`, `riscv.py`'s steps with the MCU's facts: the
+  probe prints the type sizes, the RAM and flash, and a NaN's
+  comparisons; each binary checked to be AVR's `avr51`, compiled with the
+  MCU's flags. Enforced from run 1.
+- **Held from run 1** to `tools/avr/pins.txt`, 48 lines measured here
+  with the same packages: the forty tests Tier 1 refuses, MSP430X's
+  forty; `scope_test`, `diag_test` and `log_test` not built, avr-libc
+  having no files; `parse_test`, no `strtoll`; `stopwatch_test`, no
+  `clock_gettime`; `checked_test` at `-O0`, its data past the RAM;
+  `compare_test` failing six checks at `-O0`, and `random_test` one at
+  each build type: libf7's `!=` (below).
+- **libf7's `!=`, pinned and documented, not worked around**: the
+  README's bare-metal section says what it does and where. `compare.h`
+  keeps its `x != x`, the library's own and proved; a change of it is the
+  author's (What follows).
+- **Not here**: AVR's other cores, which simavr models with less RAM,
+  the `embedded` job's ATmega328P among them; ARC, '16's last part.
+
+### Measured here
+
+- **The packages**: Ubuntu 26.04's, fetched from its archive (`resolute`
+  and `resolute-updates`) by apt, against its signed index, and
+  extracted here: `gcc-avr` 1:14.2.0-2build1, "avr-gcc (GCC) 14.3.0";
+  `avr-libc` 1:2.2.1-1build1; `binutils-avr` 2.43.50.20250108-1build1.
+  `simavr` 1.6+dfsg-3build2, Ubuntu 24.04's, the version 26.04 has.
+  Ubuntu 24.04's `gcc-avr` is 1:7.3.0+Atmel3.7.0-1, which has no
+  `-mdouble=64`.
+- **The compiler**: `__SIZEOF_DOUBLE__` 4 and `__DBL_DIG__` 6 by default,
+  8 and 15 at `-mdouble=64`; `__SIZEOF_LONG_DOUBLE__` 8 either way;
+  `__AVR_ARCH__` 51; `RAMEND` 0x40FF, `FLASHEND` 0x1FFFF.
+- **simavr**: USART0's output on its standard error, a line at a time,
+  in green, each control character, the line's end among them, as ".";
+  its "Loaded" lines on its standard output. A program that returns from
+  `main` through avr-libc's `exit` runs until it is stopped (20 seconds
+  tried). With `support.c`, a `return 3`, an `exit(5)` and an `abort()`
+  print their lines and end the run, simavr's own status 0.
+- **The probe**: "avr probe: int 2, long 4, long long 8, pointer 2,
+  size_t 2 (SIZE_MAX 65535), double 8 (DBL_DIG 15), long double 8, char
+  signed; RAM 0x100 to 0x40ff, flash to 0x1ffff; a NaN: != itself 0, ==
+  itself 0, != 1.0 0, < 1.0 0, isnan 1".
+- **`avr.py run atmega1284p`**, on a copy of the tree, enforced: exit 0,
+  in 55 seconds; "61 tests, 13 passed, 2 failed (compare_test 6,
+  random_test 1), 46 not built; as pinned" at Debug; "61 tests, 15
+  passed, 1 failed (random_test 1), 45 not built; as pinned" at Release,
+  RelWithDebInfo and MinSizeRel. The binaries "ELF32, 2's complement,
+  little endian, Atmel AVR 8-bit microcontroller, 0x33, avr:51". With
+  `random_test`'s pin taken out, at MinSizeRel: "1 difference(s):
+  random_test (pinned passes, fails 1)", exit 1.
+- **libf7's `!=`**: `__nedf2` is `__f7_ne_impl`, which returns the low
+  bit of `__f7_cmp`'s result, 0 for unordered operands, where it returns
+  INT8_MIN; GCC's trunk has `f7_ne` as `1 & f7_cmp (aa, bb)`
+  (`libgcc/config/avr/libf7/libf7.h`). In a short program at `-O0` and
+  `-O2`, of a NaN: `!=` itself and `!=` 1.0, 0; `==`, `<`, `<=`, `>` and
+  `>=`, 0; `isnan` and `__builtin_isunordered`, 1, by `__unorddf2`; a
+  `float` NaN's `!=` itself, 1. `compare_test` calls `__nedf2` at `-O0`
+  only: at `-O2`, `-O3` and `-Os` it calls no comparison of `double`,
+  GCC deciding them at compile time. `random_test` calls it at each build
+  type.
+- **RAM**: data and bss at `-O0`, `compare_test` 9246 bytes,
+  `error_test` 8026, the others under 4600; at `-Os` each under 2800.
+  `checked_test` at `-O0`: "section `.data' is not within region
+  `data'".
+- `avr.py check`: "avr check: 48 pins, 61 tests in CMakeLists.txt; 0
+  problem(s)".
+- `which_workflows.py`: `1`, `2`, `8` and `17` run, `1` for `ci.yml`'s
+  note; its check, 17 workflows, 705 files, 0 problems.
+- `8`'s checks on the record and the change.
+
+Not here: the `ubuntu-26.04` image, its CMake 4.4 (Ubuntu 24.04's 3.28.3
+here) and its Python.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| B1 | **The workflows**: `1`, `2`, `8` and `17` run, and no other. | another set | H: `which_workflows.py` |
+| B2 | **`avr`**: green at its first attempt, on `ubuntu-26.04`; its packages at the versions above, `apt-install`'s entry `avr` missed and saved; "avr-gcc (GCC) 14.3.0". | a failure, or another version | M–H: the first job on that image |
+| B3 | **`avr`'s five notices**: the probe's line and each build type's, the lines measured here, "as pinned", times aside. | another line | M–H: the same packages, another CMake |
+| B4 | **`2`'s 67 other jobs**: green, their notices #205's, times aside, the `armhf-native` legs' following their runners; no annotation of another level in `2`. | a failure, another notice, or a warning or error | M–H |
+| B5 | **`1`'s 39 jobs**: green, their notices #159's, times aside; GitHub's macOS queue note where it gives it, and, where it comes, the `mingw` jobs' warning that one could not save the MSYS2 cache the other was saving, which #159 had and #158 did not; no other annotation of another level. | a failure, another notice, or another warning or error | M–H: the Windows and Cygwin images move on their own |
+| B6 | **`8`** and **`17`**: green; `8` with no notice, its log's "avr check: 48 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; `17`'s notice #40's. | a failure, another notice, or another line | H |
+
+**Not predicted**: the times, and the version of the `ubuntu-26.04`
+image.
+
+### What follows
+
+- **If B2 and B3 hold**, '16's AVR part is done: the tests below Tier 1
+  run on an 8-bit AVR, held to their pins. Its last part, ARC, waits for
+  a simulator CI can run.
+- **libf7's `!=`**: `algo_cmp_f64` and `algo_cmp_f64_desc` find a NaN by
+  `x != x`, which GCC 14.3 for AVR at `-mdouble=64` answers wrong at run
+  time. Whether `compare.h` finds a NaN by `isnan` instead, which GCC
+  compiles there to the unordered test libf7 gets right, is the author's
+  to decide: `compare.h` is proved, and its proofs would measure the
+  change too. A report to GCC is the author's too.
