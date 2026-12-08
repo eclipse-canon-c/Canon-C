@@ -59432,6 +59432,7 @@ waits for a way to it that is not Espressif's own tools.
 | **ID**         | VERIFY-211 |
 | **Date**       | 2026-12-08 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-08 — Scored: Z1 to Z5 MATCH. CLOSED: five of five ("Scored", below). The push started `2`, `8` and `17`, each green at its first attempt. `riscv`'s two legs installed Ubuntu's packages and ran the tests on QEMU's `virt` machine: each core's probe and build types' lines as measured here, as pinned. The Status above is the record as committed. |
 | **Baseline**   | ac7e6b4 (VERIFY-210's change; its close is pushed with this): `2` #204, `8` #252 and `17` #38 there, green. Nothing these read has changed since but what this push changes. |
 | **Scope**      | `tools/riscv/`, new: `riscv.py`, the runner, on `tools/cortexr/cortexr.py`'s pattern; `qemu.sh`, `toolchain.cmake`, `pins.txt`, `README.md`. `.github/workflows/platforms.yml`: the job `riscv`, `tools/riscv/**` in its lists and the comment of `tools/msp430/**`'s entry, its header. `.github/workflows/records.yml`: the RISC-V pins' check, its header. `README.md`'s bare-metal section and its section on GCC 13.2 at `-O2` and `-Os`, `docs/architectures.md` (a row; the plan), `docs/status.md` (the row), `docs/verification.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `.github/workflows/README.md`. |
 | **Category**   | To-do item '16, its first part: "Run what's only compiled", RISC-V bare metal, which `docs/architectures.md` plans under QEMU. |
@@ -59531,3 +59532,26 @@ With Ubuntu's `gcc-riscv64-unknown-elf` 13.2.0-11ubuntu1+12,
   at its Tier 0, the tests a 16-bit `size_t` builds; ARC waits for a
   simulator CI can run.
 - **'18's phase B** after the scheduled run of `10` on 2026-12-13.
+
+### Scored (2026-12-08)
+
+The push of 431e790, 74a72b6 and 2123e2f started three workflows, each
+green at its first attempt: `2` #205 in 8 minutes 6 seconds, `8` #253 in
+21 seconds, `17` #39 in 10 seconds; their 197 annotations all notices.
+
+| # | scored |
+|---|--------|
+| Z1 | **MATCH.** `2` #205, `8` #253 and `17` #39 ran, and no other. |
+| Z2 | **MATCH.** `riscv (rv32)` green in 1 minute 8 seconds: its packages from Canonical's archive, apt's cache entry missed and saved, at the versions above ("riscv64-unknown-elf-gcc (13.2.0-11ubuntu1+12) 13.2.0", "QEMU emulator version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)", picolibc 1.8.6-2); its probe's notice and each build type's the lines measured here, "as pinned", times aside. |
+| Z3 | **MATCH.** `riscv (rv64)` green in 1 minute 9 seconds, the same packages, its probe's notice and each build type's the lines measured here, "as pinned". Each leg's artifact, 8 files. |
+| Z4 | **MATCH.** `2`'s 65 other jobs green, their notices #204's, times aside, and the `armhf-native` legs', which follow their runners: (Debug, debug) and (Release, debug) on a V3 this time, "not run". No annotation of another level. |
+| Z5 | **MATCH.** `17`'s notice #38's; `8`'s two jobs green, neither with a notice, its log's "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)". |
+
+Five of five.
+
+**Closed.** The tests run on bare-metal RISC-V, RV32IMAC and RV64IMAC,
+on QEMU's `virt` machine through picolibc's semihosting, with the
+`embedded` job's compiler and flags: 58 of 61 pass at `-O0` and `-O3`
+and 57 at `-O2` and `-Os`, where GCC 13.2 compiles `option_test` wrong,
+as on Cortex-M and Cortex-R. '16's rest: AVR under simavr; ARC waits for
+a simulator.
