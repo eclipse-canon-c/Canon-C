@@ -59057,6 +59057,7 @@ Mongoose-V, which the same note takes in.
 | **ID**         | VERIFY-209 |
 | **Date**       | 2026-12-08 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-08 — Scored: X1 to X6 MATCH. CLOSED: six of six ("Scored", below). The push started `2`, `8` and `17`, each green at its first attempt. `mips` built the toolchain from Ubuntu's sources in 12 minutes 36 seconds, cached it, and ran the tests on QEMU's `malta`, the M4K's on a 4KEm and the R3000's on a 24Kf: each core's probe and build types' lines as measured here, as pinned. The Status above is the record as committed. |
 | **Baseline**   | f6226bf (VERIFY-208's change; its close is pushed with this): `2` #202, `8` #250 and `17` #36 there, green. Nothing these read has changed since but what this push changes. |
 | **Scope**      | `tools/mips/`, new: `mips.py`, the runner; `start.S`, `sys.c` and `mips.ld`, the support; `qemu.sh`, `toolchain.cmake`, `pins.txt`, `README.md`. `.github/workflows/platforms.yml`: the job `mips`, `tools/mips/**` in its lists and the comments of two entries beside it, its header. `.github/workflows/records.yml`: the MIPS pins' check, its header. `README.md`'s bare-metal section, `docs/architectures.md` (two rows; the plans), `docs/status.md` (a row), `docs/verification.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `.github/workflows/README.md`. |
 | **Category**   | To-do item '11, its MIPS part: "MIPS (PIC32)", which `docs/architectures.md` plans under QEMU, and Mongoose-V, which the gap review's note of 2026-12-04 takes in with it; the compiler from Ubuntu's source packages, the author's choice of 2026-12-08. |
@@ -59209,3 +59210,30 @@ minutes 37 seconds on two processors, from the four source packages
 
 - **'11's rest**: Xtensa (ESP32) under QEMU.
 - **'18's phase B** after the scheduled run of `10` on 2026-12-13.
+
+### Scored (2026-12-08)
+
+The push of 16838d1, bcb4e4c and 3805f11 started three workflows, each
+green at its first attempt: `2` #203 in 16 minutes 16 seconds, `8` #251
+in 12 seconds, `17` #37 in 15 seconds; their 182 annotations all
+notices.
+
+| # | scored |
+|---|--------|
+| X1 | **MATCH.** `2` #203, `8` #251 and `17` #37 ran, and no other. |
+| X2 | **MATCH.** `mips` green in 16 minutes 12 seconds: its packages from Canonical's archive, without the ROMs apt recommends (`ipxe-qemu`, `seabios`); the toolchain's cache missed on `gcc-mips-elf-dd6d7b5996635ca7-…`, the toolchain built in 12 minutes 36 seconds and saved; `mips-elf-gcc` 13.3.0, the multilibs as here, QEMU 8.2.2 (`+ds-0ubuntu1.20`). |
+| X3 | **MATCH.** The M4K's step, 28 seconds: its probe's notice "PRId 0x00019100, MIPS32 release 2, MMU fixed, FPU no (FIR 0x00000000), MIPS16 yes, byte order little-endian, …, a file through semihosting yes" and each build type's "61 tests, 58 passed, 2 failed (impl_defined_test 5, file_test 1), 1 not built (stopwatch_test); as pinned", the lines measured here. |
+| X4 | **MATCH.** The R3000's step, 26 seconds, after the M4K's: its probe's notice "PRId 0x00019300, MIPS32 release 2, MMU TLB, FPU yes (FIR 0x00739300), MIPS16 yes, byte order big-endian, …" and each build type's "61 tests, 57 passed, 3 failed (impl_defined_test 5, stringbuf_test 1, file_test 1), 1 not built (stopwatch_test); as pinned", the lines measured here. The artifact `mips` holds both cores' 16 files. |
+| X5 | **MATCH.** `2`'s 63 other jobs green, their notices #202's, times aside, among them the build cost's slowest header, `bits.h` where #202's was `hashmap_range.h`; and the `armhf-native` legs', which follow their runners: (Release, debug) on a V3 this time, "not run", (Release, off) on an N2, which ran its tests. No annotation of another level. |
+| X6 | **MATCH.** `17`'s notice #36's; `8`'s two jobs green, neither with a notice, its log's "mips check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)". |
+
+Six of six.
+
+**Closed.** The tests run on MIPS: PIC32MX's M4K, little-endian without
+an FPU, and Mongoose-V's R3000, MIPS I, big-endian with one, on QEMU's
+`malta` through its semihosting, with GCC and newlib built from Ubuntu's
+sources: 58 and 57 of 61 pass at each build type, the rest pinned. The
+ROMs QEMU's `malta` wants for its default devices are in packages the
+job does not install; `qemu.sh`'s `-nic none -vga none`, measured here
+without them, is what let run 1 start. '11's MIPS part is done; its last,
+Xtensa (ESP32).
