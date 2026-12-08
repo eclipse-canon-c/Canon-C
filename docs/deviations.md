@@ -59727,6 +59727,7 @@ simavr.
 | **ID**         | VERIFY-213 |
 | **Date**       | 2026-12-09 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-09 — Scored: B1 to B6 MATCH. CLOSED: six of six ("Scored", below). The push started `1`, `2`, `8` and `17`, each green at its first attempt. `avr`, on `ubuntu-26.04`, installed Ubuntu 26.04's packages at the versions measured here and ran the tests under simavr: its probe's and each build type's lines as measured, as pinned. The Status above is the record as committed. |
 | **Baseline**   | d2836a9 (VERIFY-212's change; its close is pushed with this): `8` #254, `10` #20, `11` #26 and `17` #40 there, green. The other workflows this push starts last ran green: `1` #159 at df59506, `2` #205 at 2123e2f. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `tools/avr/`, new: `avr.py`, the runner, on `tools/riscv/riscv.py`'s pattern; `support.c`, `toolchain.cmake`, `pins.txt`, `README.md`. `.github/workflows/platforms.yml`: the job `avr`, on `ubuntu-26.04`, `tools/avr/**` in its lists and the comment of `tools/msp430/**`'s entry, its header. `.github/workflows/records.yml`: the AVR pins' check, its header. `.github/workflows/ci.yml`: the runner note, which names the one job on `ubuntu-26.04`. `.github/workflows/README.md`, `README.md`, `docs/architectures.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `docs/status.md`, `docs/verification.md`. |
 | **Category**   | To-do item '16, its second part: AVR under simavr, which `docs/architectures.md` plans; the author's answer (2026-12-09): Ubuntu 26.04's packages, on the `ubuntu-26.04` runner. |
@@ -59861,3 +59862,29 @@ image.
   compiles there to the unordered test libf7 gets right, is the author's
   to decide: `compare.h` is proved, and its proofs would measure the
   change too. A report to GCC is the author's too.
+
+### Scored (2026-12-09)
+
+The push of 85a0a86, 8ea985c and 05fe733 started four workflows, each
+green at its first attempt: `1` #160 in 19 minutes 12 seconds, `2` #206
+in 24 minutes 14 seconds, `8` #255 in 14 seconds, `17` #41 in 11
+seconds; of their 215 annotations, 214 notices and one warning, `1`'s.
+
+| # | scored |
+|---|--------|
+| B1 | **MATCH.** `1` #160, `2` #206, `8` #255 and `17` #41 ran, and no other. |
+| B2 | **MATCH.** `avr` green in 1 minute 15 seconds, on `ubuntu-26.04` (the image's 20261129.15.1, Ubuntu 26.04.1). `apt-install`'s entry `avr` not found, then saved; its five files fetched from Canonical's archive: `gcc-avr` 1:14.2.0-2build1, `avr-libc` 1:2.2.1-1build1, `binutils-avr` 2.43.50.20250108-1build1, `simavr` and `libsimavr2` 1.6+dfsg-3build2, the compiler's and binutils' files the archive's `amd64v3` builds, which the image's apt asks for. "avr-gcc (GCC) 14.3.0". |
+| B3 | **MATCH.** Its five notices the lines measured here, "as pinned": the probe's, "... a NaN: != itself 0, == itself 0, != 1.0 0, < 1.0 0, isnan 1"; Debug's "61 tests, 13 passed, 2 failed (compare_test 6, random_test 1), 46 not built"; Release's, RelWithDebInfo's and MinSizeRel's "61 tests, 15 passed, 1 failed (random_test 1), 45 not built". |
+| B4 | **MATCH.** `2`'s 67 other jobs green, their notices #205's, times aside, and the `armhf-native` legs', which follow their runners: three Neoverse N2s (part 0xd49) ran the tests this time, and one V3 (0xd84) could not, where #205 had two of each. No annotation of another level. |
+| B5 | **MATCH.** `1`'s 39 jobs green, their notices #159's, times aside, GitHub's macOS queue note on its four macOS jobs among them. Its one warning is the `mingw` jobs', `mingw (Release)`'s this time: it could not save the MSYS2 cache under a new key while the other was saving it. |
+| B6 | **MATCH.** `8`'s two jobs green, neither with a notice, its log's "avr check: 48 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; `17`'s notice #40's. |
+
+Six of six.
+
+**Closed.** The tests run on AVR, an ATmega1284P under simavr, built
+with Ubuntu 26.04's avr-gcc 14.3 and avr-libc 2.2.1 at `-mdouble=64`, in
+the one job on `ubuntu-26.04`. Sixteen of the tests below Tier 1 build
+there, fifteen at `-O0`, and pass but `random_test`, and `compare_test`
+at `-O0`, where GCC's libf7 answers a NaN's `!=` false. '16 is done but
+ARC, which waits for a simulator CI can run. Whether `compare.h` finds a
+NaN by `isnan` is the author's to decide.
