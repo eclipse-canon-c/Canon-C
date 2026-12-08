@@ -59555,3 +59555,137 @@ on QEMU's `virt` machine through picolibc's semihosting, with the
 and 57 at `-O2` and `-Os`, where GCC 13.2 compiles `option_test` wrong,
 as on Cortex-M and Cortex-R. '16's rest: AVR under simavr; ARC waits for
 a simulator.
+
+---
+
+## VERIFY-212: Pre-registration — '18, Phase B: the Sixteen Units of semantics/ and data/ Held at Cortex-M4 to What #18 and #19 Gave Alike, the One Goal x86_64 Proves Argued
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-212 |
+| **Date**       | 2026-12-08 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 2123e2f (VERIFY-211's change; its close is pushed with this): `2` #205, `8` #253 and `17` #39 there, green; and `10` #19, which the author started there by hand, green. `10` last ran at a push at df59506, #18, and `11` at 9767334, #25, each green. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `tools/machdeps/pins/`: the sixteen pins of the Cortex-M4 class, `<unit>.cortex_m4.txt`, new. `tools/machdeps/check_pins.py`: that class, the stack joined to cc-vec's names, and `ARGUED`, the goals a model leaves that x86_64 proves, each with its record; its README. `.github/workflows/machdeps.yml`: `wp-cortex-m4` gated on those pins as `wp-msp430` is, its report beside the x86_64 names gone, and `tools/record_coverage.py` out of its paths; the header. `.github/workflows/records.yml`: the pins step's comment. `docs/architectures.md`, `docs/verification.md`, `docs/status.md`, `README.md`, `.github/workflows/README.md`. |
+| **Category**   | To-do item '18, second part, phase B; the author's answer (2026-12-08): the second run started by hand, rather than the scheduled run of 2026-12-13. |
+
+### What is missing
+
+At Cortex-M4 the sixteen units of `semantics/` and `data/` prove every
+goal their x86_64 jobs prove but one, argued (VERIFY-198 to VERIFY-201),
+and their jobs are report-only: a goal that stops proving there fails
+nothing, and a goal Cortex-M4 leaves that x86_64 proves shows only as a
+count in a notice.
+
+### What is decided
+
+- **The pins of the Cortex-M4 class, `cortex_m4`**: for each of the
+  sixteen, `tools/machdeps/pins/<unit>.cortex_m4.txt`, the proved line and
+  the goals left unproved by name, as WP prints them, which `10` #18
+  (df59506, the first run with VERIFY-201's W) and #19 (2123e2f) gave
+  alike; #17 gave the fifteen but the bitset alike too. The class is named
+  for its one model: `ilp32` is `11`'s five models, at four of which these
+  units are not proved.
+- **The second run by hand**: VERIFY-201's close named the scheduled run of
+  2026-12-13. The author chose not to wait (2026-12-08) and started `10` by
+  hand on master: #19. Nothing its jobs read had changed since #18.
+- **The gate**: `wp-cortex-m4` as `wp-msp430` is, by the same step: the
+  proved line and the unproved names must be the pin's, with no Failed,
+  Invalid or Stepout verdict; the notice "proved X (pin X, cortex_m4);
+  unproved N; failed/invalid/stepout 0". The report beside the x86_64
+  job's names goes, and `tools/record_coverage.py` with it from `10`'s
+  paths, as VERIFY-197 did for `wp-msp430`: the gate reads the pins, and
+  `check_pins.py`, which `8` runs, joins the pins to x86_64's names.
+- **`check_pins.py`**: the class's sixteen files, 61 in all; the stack's
+  joined to cc-vec's names, which its x86_64 job pins (the `ref` of
+  VERIFY-198's matrix); and `ARGUED`, the goals a model leaves that the
+  unit's x86_64 job proves, each with the record that argues it, which must
+  name it in backticks. One goal is listed, below. An `ARGUED` goal that
+  the pin no longer leaves, or that x86_64 pins too, is a problem, so that
+  the list stays the pins'.
+- **When it runs**: as before, weekly and when what the sixteen read
+  changes. Its jobs are named "VERIFY-212, enforced".
+
+### The goal argued at Cortex-M4 alone
+
+`typed_cast_vec_int_extend_from_range_loop_invariant_5_preserved_part3`,
+of `frama-c-vec-range`: part 3 of the preservation of
+`vec_int_extend_from_range`'s loop invariant 5,
+`\forall integer k; 0 <= k < i ==> v->items[v->len + k] == \at(r.current, Pre) + k * r.step`.
+Argued, not repaired, as the author chose (VERIFY-200's close):
+
+- **The code and the invariant are the same at both models**, and at
+  x86_64 Alt-Ergo proves the goal, as `13`'s pin
+  (`tools/agreement/pins/frama-c-vec-range.txt`, one:Alt-Ergo) holds it.
+- **The model changes the memory, not the claim.** `isize` is `int` at
+  Cortex-M4 and `long` at x86_64, so at Cortex-M4 the range's fields share
+  WP's typed memory with the vector's `int` items (`is_sint32_chunk`,
+  VERIFY-199's read), and the goal must show that the store to the new
+  item leaves the range alone. WP states the range's separation from the
+  items as a hypothesis at both models: `r` is the function's own copy, a
+  parameter, which no pointer the caller passes can reach.
+- **Each fact the goal combines is proved at Cortex-M4 as a goal of its
+  own**: `kept`, the items before the new one unchanged by the store;
+  invariant 2, the step the entry's; invariant 4, the current value; part
+  4 of invariant 5; and in VERIFY-200's copy A, `stored`, the new item
+  `\at(r.current, Pre) + i * \at(r.step, Pre)`, every part. In
+  VERIFY-199's copy P, which states invariant 5 with the entry's step, its
+  part 3 was proved at Cortex-M4, by Z3 in 111 s of the 120.
+- **So the goal is at the provers' limit there, not false**: its
+  neighbours sit near it too (part 4, Z3 in 104 s; invariant 4's parts 3
+  and 4 without CVC5), and three annotations, P, F and A, did not bring
+  part 3 under 120 s.
+
+The gate holds the name: a change that has it proved, or that leaves
+another goal, fails the job, and is read before a pin moves.
+
+### Measured here
+
+- **The runs**: #18's and #19's sixteen jobs give the same proved line and
+  the same unproved names, unit for unit, as their logs' WP lines print
+  them; #17's the same for the fifteen but the bitset, which left W's goal,
+  `typed_cast_bitset_mask_of_ensures_2`. All three green.
+- **Nothing changed between them**: `git diff df59506 2123e2f` is empty on
+  `10`'s paths and on the sources of the x86_64 pins (`proofs-core.yml`,
+  `proofs-semantics.yml`, `proofs-data.yml`, `vmacros/vdrivers/cc_pins/`).
+- **The gate**, taken from the workflow as YAML reads it, the same script
+  as `wp-msp430`'s, run on the WP lines of #18's and #19's sixteen logs:
+  "PASS" for each. On #17's: "PASS" for the fifteen; for the bitset "FAIL:
+  proved 4985 / 5060, pinned 4986 / 5060" and the one name
+  `typed_cast_bitset_mask_of_ensures_2`, exit 1.
+- **`check_pins.py`**: "check_pins.py: 61 files, 1 goal(s) argued, 0
+  problem(s)", the goal above its one "ARGUED" line. In copies, each 1
+  problem and exit 1: the `ARGUED` entry taken out, "NOT PINNED AT
+  x86_64"; the record not naming the goal, "NOT ARGUED"; the goal taken
+  out of the pin, its proved line moved, "STALE ARGUMENT"; a name added to
+  the stack's pin, "NOT PINNED AT x86_64", "cc-vec does not pin it".
+- **The workflows**: `which_workflows.py` for this push: `8`, `10`, `11`
+  and `17` run, and no other; `11` for `tools/machdeps/**`, `17` for
+  `README.md`. Its check: 17 workflows, 0 problems.
+- `8`'s checks on the record and the change.
+
+Not here: Frama-C 29, WP and the provers.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| A1 | **The workflows**: `8`, `10`, `11` and `17` run, and no other. | another set | H: `which_workflows.py` |
+| A2 | **`wp-cortex-m4`'s sixteen jobs**: green, each gate "PASS", each notice at its pin, failed/invalid/stepout 0: `error` 67 / 67, `option` 222 / 228, `result` 207 / 213, `borrow` 2451 / 2465, `diag` 3081 / 3081, the vec 5507 / 5598, the deque 1655 / 1667, the bitset 4986 / 5060, the priority queue 4682 / 4720, the range 2644 / 2652, vec-range 5186 / 5230, vec-fmt 5263 / 5308, stringbuf 4811 / 4846, the stack 5746 / 5813, the array 2856 / 2878, the hashmap 4735 / 4777. | a red job, or another line | M–H: three runs alike, two for the bitset; goals near the limit |
+| A3 | **`10`'s `machdeps` job and `wp-msp430`'s twelve**: green, as at #19, line for line and notice for notice, times aside. | another line or notice, or a red job | H: nothing they read changes |
+| A4 | **`11`**: green, its 99 jobs as at #25, notice for notice. | a failure, or another notice | H: no file its jobs read changes |
+| A5 | **`8`**: green, no notice; its pins step's last line "check_pins.py: 61 files, 1 goal(s) argued, 0 problem(s)". | a failure, a notice, or another line | H: run here |
+| A6 | **`17`**: green, its notice #39's. | a failure, or another notice | H: no example changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If A2 holds**, '18 is done: every unit is proved at one ILP32 model,
+  Cortex-M4, and the units below Tier 1 at the 16-bit model, each held to
+  its pins, weekly and when what it reads changes. The first scheduled run
+  with this gate is due on Sunday 2026-12-13 at 02:41 UTC.
+- **A gate that fails on a goal near the limit** is read before any pin
+  moves: a prover's timeout that flips is not a change in the code, and the
+  pin moves only with a record.
+- '16's rest: AVR under simavr.
