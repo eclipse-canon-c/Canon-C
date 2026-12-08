@@ -15,7 +15,8 @@ name: "8 · Records"
 # SPARC pins against the tests (VERIFY-207), the MIPS pins against the
 # tests (VERIFY-209), the Xtensa pins against the tests (VERIFY-210), the
 # RISC-V pins against the tests (VERIFY-211), the AVR pins against the
-# tests (VERIFY-213), the headers' names against the C library's, POSIX's
+# tests (VERIFY-213), CBMC's harnesses against bits.h's functions
+# (VERIFY-214), the headers' names against the C library's, POSIX's
 # and common platforms' (VERIFY-143), every
 # workflow's list against what its jobs read (VERIFY-168, VERIFY-169) and
 # the workflow-size guard.
@@ -198,6 +199,11 @@ jobs:
         # of CMakeLists.txt, and no two for the same test, MCU and build
         # type.
         run: python3 tools/avr/avr.py check
+      - name: "CBMC's harnesses are bits.h's functions (VERIFY-214)"
+        # tools/cbmc/bits.c holds a harness for each function of
+        # core/primitives/bits.h, which 18 · CBMC checks for every input:
+        # one for each, and none for a function bits.h does not have.
+        run: python3 tools/cbmc/cbmc.py check
       - name: "No header has a C library's, POSIX's or a common platform's name (VERIFY-143)"
         # A header found by its bare name under -I shadows the system's of
         # that name (VERIFY-110, VERIFY-140). tools/header_names.py fails on

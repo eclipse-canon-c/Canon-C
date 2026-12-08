@@ -91,6 +91,7 @@ why, is in the job's pins file or matrix, and in its record.
 | check | how | where |
 |-------|-----|-------|
 | Proofs | Frama-C/WP with three provers (Alt-Ergo, Z3, CVC5), and Coq for the goals of `bits.h` they leave: over 99% of the proof obligations proved automatically, each one left named | `verification.md`, its first table |
+| Bounded model checking | CBMC on `bits.h`'s eighteen functions, each against its full specification for every input, on GCC's builtins and the proved fallback (since VERIFY-214) | `verification.md`, `tools/cbmc/` |
 | No run-time error, by abstract interpretation | Frama-C's Eva, 26 programs, at x86-64 and nine other machine models | `verification.md`, `using-eva.md` |
 | Rules across functions | Frama-C's Aorai (the order of calls) and MetAcsl (who may call what) | `verification.md` |
 | Coverage | MC/DC of the proved paths, GCC 14 | `traceability.md` |

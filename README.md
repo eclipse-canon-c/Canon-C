@@ -76,7 +76,7 @@ on one page: [`docs/status.md`](docs/status.md).
 [![CVC5](https://img.shields.io/badge/CVC5-CI-green)](https://github.com/eclipse-canon-c/Canon-C/actions/workflows/prover-agreement.yml)
 [![Coq](https://img.shields.io/badge/Coq-CI-green)](https://github.com/eclipse-canon-c/Canon-C/actions/workflows/coq.yml)
 [![CompCert](https://img.shields.io/badge/CompCert-CI-green)](https://github.com/eclipse-canon-c/Canon-C/actions/workflows/analysis.yml)
-![CBMC](https://img.shields.io/badge/CBMC-planned-lightgrey)
+[![CBMC](https://img.shields.io/badge/CBMC-CI-green)](https://github.com/eclipse-canon-c/Canon-C/actions/workflows/cbmc.yml)
 ![CPAchecker](https://img.shields.io/badge/CPAchecker-planned-lightgrey)
 ![aiT](https://img.shields.io/badge/aiT-Configurable-lightgrey)
 
@@ -235,7 +235,8 @@ the proof state on every push to master that can change it — any
 drift in the named residual goals fails the build.
 
 The tools that do the proving (Frama-C, WP, Why3, Alt-Ergo, Z3, CVC5 and,
-for twelve goals, Coq) are trusted, not themselves proved.
+for twelve goals, Coq), and CBMC, which checks `bits.h`'s functions for
+every input, are trusted, not themselves proved.
 `docs/verification.md` ("The proved configuration") lists what each proof
 rests on, and the tools that are themselves verified, of which CI uses
 CompCert. `docs/for-future.md` lists what was checked and waits, with why:
@@ -1288,7 +1289,9 @@ configuration not listed in these documents is not checked.
 - **Formal verification**: Frama-C/WP on every verified unit, the ten core/
   units at ten machine models; each of compare.h's 24 comparators proved a
   total order, of its code (VERIFY-084); Coq for the twelve goals of bits.h
-  the provers leave; the three provers' agreement; Eva on a program for each
+  the provers leave; CBMC on bits.h's eighteen functions, each against its
+  full specification for every input (VERIFY-214); the three provers'
+  agreement; Eva on a program for each
   unit at the ten machine models, every result pinned:
   [`docs/verification.md`](docs/verification.md).
 - **Which workflow holds which job**, and where a new one goes:

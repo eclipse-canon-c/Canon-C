@@ -551,6 +551,16 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   it for Coq, and the scripts rest on WP's axioms for its integer and bit
   operations, which `tools/coq/replay.sh` checks are declared in the scripts
   themselves.
+- **bits.h's eighteen functions are checked by CBMC** (VERIFY-214): CBMC
+  5.95.1, Ubuntu 24.04's, in `18 · CBMC`, each function against a full
+  specification of it, written in `tools/cbmc/bits.c` apart from its
+  contract and its code, for every input, on GCC's builtins and on the
+  fallback WP proves, with CBMC's checks of undefined behaviour. Where the
+  contracts give a range (popcount, clz, ctz, ffs, fls), CBMC checks the
+  whole. It shares no code with Frama-C, Why3 or the provers: a second
+  method, bit-precise, over the same functions. It trusts CBMC, its SAT
+  solver (MiniSat 2.2.1) and its models of GCC's builtins, and the
+  preprocessor, the runner's `gcc -E`.
 - **Trusted, not proved:**
   - the Frama-C kernel, its RTE and Variadic plugins, and WP's generation of
     the goals and its memory models;
@@ -1445,6 +1455,18 @@ Expected output: `Proved goals: 1753 / 1755` with exactly 2 timeouts.
 > copies of the twelve, which `frama-c-bitset` and `frama-c-hashmap` pin
 > under WP's Typed+Cast model, stay pinned there.
 
+> **Note (2026-12-09, VERIFY-214).** `18 · CBMC` checks each of the
+> eighteen functions with CBMC 5.95.1 for every input: popcount is the
+> number of 1 bits; clz, ctz, ffs and fls name the highest or lowest 1 bit;
+> each other function computes, bit by bit or byte by byte, what its
+> documentation says. On GCC's builtins and on the fallback WP proves
+> (`CANON_BITS_FORCE_FALLBACK`), with CBMC's checks of signed overflow,
+> undefined shifts, division by zero and bounds. Every harness is verified
+> on both, the slowest the fallback's popcount, about two minutes. A false
+> claim about `bits_clz` is refuted on each, and a fault put in the
+> fallback's `bits_ctz` that keeps every result in its contract's range is
+> refuted too (`tools/cbmc/`).
+
 ### What is proved
 
 - **Functional correctness** for simple bit operations: `bits_test`,
@@ -1454,7 +1476,8 @@ Expected output: `Proved goals: 1753 / 1755` with exactly 2 timeouts.
 
 - **Range and zero properties** for complex algorithms: `bits_clz`,
   `bits_ctz`, `bits_popcount` — range bounds proved, zero behavior
-  proved exactly.
+  proved exactly. Their full specifications, and every other function's,
+  CBMC checks for every input since VERIFY-214 (below).
 
 - **Absence of runtime errors** (`-wp-rte`) for most functions.
 

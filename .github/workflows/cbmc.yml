@@ -1,0 +1,70 @@
+name: "18 · CBMC"
+# VERIFY-214 ('42, its first part): bits.h's eighteen functions under CBMC,
+# the bounded model checker, each against its full specification, for
+# every input. tools/cbmc/bits.c has a harness for each function: its
+# arguments nondeterministic, its WP contract's requires assumed, and what
+# it computes asserted bit by bit; where the contracts state a range
+# (popcount, clz, ctz, ffs, fls), the whole of it. tools/cbmc/cbmc.py runs
+# each harness on GCC's builtins and on the fallback WP proves
+# (CANON_BITS_FORCE_FALLBACK), with CBMC's checks of undefined behaviour,
+# and a false claim that must fail on each. Enforced from run 1: measured
+# before it with the same package, Ubuntu 24.04's cbmc 5.95.1, the
+# author's choice of 2026-12-09. Runs when bits.h, types.h, which it
+# includes, tools/cbmc/ or its own file change, and by hand.
+# Map: .github/workflows/README.md.
+on:
+  push:
+    branches: [ "master" ]
+    # The files its job reads (VERIFY-167): its harnesses and runner, the
+    # header they check and what that includes, and the action it uses.
+    # pull_request's list is the same.
+    paths:
+      - '.github/workflows/cbmc.yml'
+      - '.github/actions/apt-install/**'
+      - 'tools/cbmc/**'
+      - 'core/primitives/bits.h'
+      - 'core/primitives/types.h'
+  pull_request:
+    branches: [ "master" ]
+    paths:
+      - '.github/workflows/cbmc.yml'
+      - '.github/actions/apt-install/**'
+      - 'tools/cbmc/**'
+      - 'core/primitives/bits.h'
+      - 'core/primitives/types.h'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cbmc-bits:
+    name: "cbmc: bits.h (VERIFY-214, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "bits.h's functions under CBMC, on GCC's builtins and the fallback (VERIFY-214, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-bits
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
