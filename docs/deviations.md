@@ -59422,3 +59422,112 @@ of 61 pass at each build type, the three others not built, as at
 Cortex-M with picolibc. '11 is done: Cortex-M7, SPARC (LEON3, ERC32), MIPS
 (PIC32MX's M4K, Mongoose-V's R3000) and Xtensa (ESP8266's LX106); ESP32
 waits for a way to it that is not Espressif's own tools.
+
+---
+
+## VERIFY-211: Pre-registration — The Tests on Bare-Metal RISC-V, 32-Bit and 64-Bit, Under QEMU, in a New Job `riscv` ('16)
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-211 |
+| **Date**       | 2026-12-08 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | ac7e6b4 (VERIFY-210's change; its close is pushed with this): `2` #204, `8` #252 and `17` #38 there, green. Nothing these read has changed since but what this push changes. |
+| **Scope**      | `tools/riscv/`, new: `riscv.py`, the runner, on `tools/cortexr/cortexr.py`'s pattern; `qemu.sh`, `toolchain.cmake`, `pins.txt`, `README.md`. `.github/workflows/platforms.yml`: the job `riscv`, `tools/riscv/**` in its lists and the comment of `tools/msp430/**`'s entry, its header. `.github/workflows/records.yml`: the RISC-V pins' check, its header. `README.md`'s bare-metal section and its section on GCC 13.2 at `-O2` and `-Os`, `docs/architectures.md` (a row; the plan), `docs/status.md` (the row), `docs/verification.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `.github/workflows/README.md`. |
+| **Category**   | To-do item '16, its first part: "Run what's only compiled", RISC-V bare metal, which `docs/architectures.md` plans under QEMU. |
+
+### What is missing
+
+The `embedded` job compiles the headers and tests for RISC-V on bare
+metal, RV32IMAC and RV64IMAC with picolibc, and nothing runs them.
+`docs/architectures.md` plans their run under QEMU.
+
+### What is decided
+
+- **The cores and the tools**: the `embedded` job's: Ubuntu's
+  `riscv64-unknown-elf-gcc` 13.2.0 with picolibc 1.8.6, by picolibc's
+  specs; `rv32`, `-march=rv32imac -mabi=ilp32`, with
+  `CANON_LIFETIME_NO_ATOMICS` (no lock-free 64-bit atomic); `rv64`,
+  `-march=rv64imac -mabi=lp64 -mcmodel=medany`. Nothing to build, and no
+  choice of the author's: the plan names the run, and the packages are
+  the ones the `embedded` job already installs.
+- **The run**: QEMU's `virt` machine, `qemu-system-riscv32` or
+  `qemu-system-riscv64`, no firmware (`-bios none`): QEMU loads the ELF
+  where it is linked, in 64 MB of RAM from 0x80000000, and its reset code
+  jumps to the ELF's entry, picolibc's semihosting start (`--crt0=semihost
+  --oslib=semihost`), which carries the output, the host's files and the
+  exit status; picolibc's linker script, its "flash" and RAM inside
+  QEMU's RAM. No network card. No start file, system calls or linker
+  script of the project's own: picolibc has them all for RISC-V, as for
+  Cortex-R.
+- **The runner**: `riscv.py`, `cortexr.py`'s steps with the RISC-V core's
+  facts: the probe prints the width, `misa` as QEMU has it, the type
+  sizes, an unaligned load and a file's round trip; each binary checked
+  to be RISC-V of the core's width with the soft-float ABI, its
+  `Tag_RISCV_arch` the core's width. A matrix of two legs, as
+  `cortex-r`'s.
+- **Held from run 1** to `tools/riscv/pins.txt`, measured here with the
+  same packages: `stopwatch_test` not built (no `_POSIX_TIMERS`);
+  `file_test` and `impl_defined_test` not built (picolibc has no
+  `rename`); and `option_test` failing one check at `-O2` and `-Os`, GCC
+  13.2's wrong code (VERIFY-089, VERIFY-113): the pins of `cortex-r`,
+  the same.
+- **Not here**: the hard-float ABIs (RV32IMAFC, RV64GC with `lp64d`),
+  which the `embedded` job does not compile either; AVR and ARC, '16's
+  other parts.
+
+### Measured here
+
+With Ubuntu's `gcc-riscv64-unknown-elf` 13.2.0-11ubuntu1+12,
+`picolibc-riscv64-unknown-elf` 1.8.6-2 and `qemu-system-misc`
+1:8.2.2+ds-0ubuntu1.20, installed without apt's recommended packages:
+
+- **The compiler**: `rv32` links picolibc's `rv32imac/ilp32`, `rv64` its
+  `rv64imac/lp64`; at both, `__riscv_mul`, `__riscv_atomic`,
+  `__riscv_compressed`, `__riscv_float_abi_soft`, `__CHAR_UNSIGNED__`,
+  `__SIZEOF_LONG_DOUBLE__` 16 and `__GCC_ATOMIC_INT_LOCK_FREE` 2;
+  `__GCC_ATOMIC_LLONG_LOCK_FREE` 1 at `rv32`, 2 at `rv64`.
+- **The probes**: "__riscv_xlen 32, misa acdfhimsu, long 4, pointer 4,
+  long double 16, char unsigned, 64-bit atomic lock-free 1, an unaligned
+  load 0x04030201, a file through semihosting yes, remove yes" at `rv32`;
+  at `rv64`, "__riscv_xlen 64, misa acdfhimsu, long 8, pointer 8", the
+  rest the same but "64-bit atomic lock-free 2". QEMU's default CPUs have
+  more than the code takes (the FPU's F and D, the hypervisor's H), and
+  carry out the unaligned load.
+- **`riscv.py run rv32`**, on a copy of the tree, enforced: exit 0, in 42
+  seconds; "61 tests, 58 passed, 0 failed, 3 not built
+  (impl_defined_test, file_test, stopwatch_test); as pinned" at Debug and
+  Release; "61 tests, 57 passed, 1 failed (option_test 1), 3 not built
+  (impl_defined_test, file_test, stopwatch_test); as pinned" at
+  RelWithDebInfo and MinSizeRel. **`run rv64`**: exit 0, in 43 seconds,
+  the same four lines. The binaries ELF32 and ELF64, little-endian,
+  RISC-V, "RVC, soft-float ABI", `rv32i2p1_m2p0_a2p1_c2p0_zicsr2p0_zmmul1p0`
+  and its `rv64` twin.
+- **`option_test`**, at `rv32` RelWithDebInfo: "FAIL
+  test/semantics/option_test.c:495 v.x == 6 && v.y == 8"; with
+  `-fno-ipa-sra`, `-fno-ipa-cp`, `-fno-tree-sra` or `-fno-early-inlining`
+  it passes, each alone: the four flags that remove GCC 13.2's wrong code
+  on Cortex-R (VERIFY-113).
+- `riscv.py check`: "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0
+  problem(s)".
+- `which_workflows.py`: `2`, `8` and `17` run; its check, 17 workflows,
+  672 files, 0 problems.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Z1 | **`2`, `8` and `17` run**, and no other. | another set | H: `which_workflows.py` |
+| Z2 | **`riscv (rv32)`**: green, its packages at the versions above, its probe's notice and each build type's the lines measured here, "as pinned". | a failure, another version, or another line | H: the same packages, measured here |
+| Z3 | **`riscv (rv64)`**: the same, with its own lines measured here. | a failure, another version, or another line | H: the same |
+| Z4 | **`2`'s 65 other jobs**: green, their notices #204's, times aside, and the processor `armhf-native`'s legs name, which follows the runner; no annotation of another level in `2`. | a failure, another notice, or a warning or error | M–H |
+| Z5 | **`17`** and **`8`**: green; `17`'s notice #38's; `8` with none, its log's "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)". | a failure, another notice, or another line | H |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **'16's rest**: AVR under simavr, which `docs/architectures.md` plans,
+  at its Tier 0, the tests a 16-bit `size_t` builds; ARC waits for a
+  simulator CI can run.
+- **'18's phase B** after the scheduled run of `10` on 2026-12-13.
