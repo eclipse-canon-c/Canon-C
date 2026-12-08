@@ -58900,6 +58900,7 @@ VERIFY-208.
 | **ID**         | VERIFY-208 |
 | **Date**       | 2026-12-08 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-08 — Scored: W1 to W6 MATCH. CLOSED: six of six ("Scored", below). The push started `2`, `3`, `8` and `17`, each green at its first attempt. `leon` restored the toolchain from the cache and ran the tests on QEMU's LEON3 and then on GDB's ERC32 simulator: each core's probe and build types' lines as measured here, as pinned. The Status above is the record as committed. |
 | **Baseline**   | ac2d668 (VERIFY-207's change; its close is pushed with this): `2` #201, `3` #166, `8` #249 and `17` #35 there, green. Nothing these read has changed since but what this push changes. |
 | **Scope**      | `tools/leon/`: `leon.py`, a second core, `erc32`; `start.S` and `leon3.c`, renamed `sys.c`, built for ERC32 with `-DCANON_ERC32` (the MEC's set-up, its UART); `erc32.ld` and `sis.sh`, new; `toolchain.cmake` (the core's linker script and script), `qemu.sh` (a comment), `pins.txt` (a pin; the header), `README.md`. `.github/workflows/platforms.yml`: ERC32's step in `leon`, the job's comment, the workflow's header. `.github/workflows/records.yml`: the LEON check's comments. `tools/msp430/tmpfile.c`: its comment. `README.md`'s bare-metal section, `docs/architectures.md` (a row; the plan), `docs/status.md` (the row; "What is missing", which VERIFY-207 left saying that SPARC LEON was to be tested), `docs/verification.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `.github/workflows/README.md`. |
 | **Category**   | To-do item '11: the gap review's note of 2026-12-04, which takes ERC32 (SPARC V7, GCC's `-mcpu=v7`) in with LEON; VERIFY-207's "What follows". |
@@ -59022,3 +59023,27 @@ hit, which follows the runner's image.
 - **SIS's compare and QEMU's SDIV**: when the simulator `leon` runs has
   the fix, the pin goes, and with QEMU's the probe's line changes.
 - **'18's phase B** after the scheduled run of `10` on 2026-12-13.
+
+### Scored (2026-12-08)
+
+The push of 66a8ecd, 94ba908 and f6226bf started four workflows, each
+green at its first attempt: `2` #202 in 10 minutes 6 seconds, `3` #167
+in 10 minutes 0 seconds, `8` #250 in 17 seconds, `17` #36 in 14 seconds;
+their 220 annotations all notices.
+
+| # | scored |
+|---|--------|
+| W1 | **MATCH.** `2` #202, `3` #167, `8` #250 and `17` #36 ran, and no other. |
+| W2 | **MATCH.** The toolchain's cache hit on #201's key, `gcc-sparc-elf-dd6d7b5996635ca7-…`, its 32 MB restored in a second; the build skipped. |
+| W3 | **MATCH.** `leon` green in 1 minute 6 seconds. LEON3's step, 21 seconds: its probe's notice and each build type's #201's. ERC32's, 25 seconds: its probe's notice "PSR impl 1 version 1, 8 register windows (WIM 0x02), FPU version 0, SDIV 10 / -2 = none (V7), …" and each build type's "61 tests, 54 passed, 6 failed (scope_test 3, hashmap_test 1, impl_defined_test 6, stringbuf_test 1, file_test 3, random_test 0), 1 not built (stopwatch_test); as pinned", the lines measured here. The artifact `leon` holds both cores' 16 files. |
+| W4 | **MATCH.** `2`'s 62 other jobs green, their notices #201's, times aside, among them the build cost's slowest header, `hashmap_range.h` where #201's was `any_all.h`; and the `armhf-native` legs', which follow their runners: (Debug, off) on an N2 this time, which ran its tests, (Release, off) on a V3 again, "not run". No annotation of another level. |
+| W5 | **MATCH.** `3`'s 29 jobs green, their notices #166's, times aside, GitHub's note of the macOS runners' queues among them; no annotation of another level. |
+| W6 | **MATCH.** `17`'s notice #35's; `8`'s two jobs green, neither with a notice, its log's "leon check: 8 pins, 61 tests in CMakeLists.txt; 0 problem(s)". |
+
+Six of six.
+
+**Closed.** ERC32, SPARC V7, runs the tests on GDB's simulator, a step of
+`leon` after LEON3's, on the toolchain VERIFY-207 built and cached: 54 of
+61 pass at each build type, the rest pinned, `random_test` by SIS's
+compare. '11's SPARC part is done. Next, its MIPS part: PIC32, and
+Mongoose-V, which the same note takes in.
