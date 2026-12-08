@@ -59565,6 +59565,7 @@ a simulator.
 | **ID**         | VERIFY-212 |
 | **Date**       | 2026-12-08 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-09 — Scored: A1 to A6 MATCH. CLOSED: six of six ("Scored", below). The push started `8`, `10`, `11` and `17`, each green at its first attempt. `wp-cortex-m4`'s sixteen jobs, gated, each "PASS" at its pin; `check_pins.py` "61 files, 1 goal(s) argued, 0 problem(s)". The Status above is the record as committed. |
 | **Baseline**   | 2123e2f (VERIFY-211's change; its close is pushed with this): `2` #205, `8` #253 and `17` #39 there, green; and `10` #19, which the author started there by hand, green. `10` last ran at a push at df59506, #18, and `11` at 9767334, #25, each green. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `tools/machdeps/pins/`: the sixteen pins of the Cortex-M4 class, `<unit>.cortex_m4.txt`, new. `tools/machdeps/check_pins.py`: that class, the stack joined to cc-vec's names, and `ARGUED`, the goals a model leaves that x86_64 proves, each with its record; its README. `.github/workflows/machdeps.yml`: `wp-cortex-m4` gated on those pins as `wp-msp430` is, its report beside the x86_64 names gone, and `tools/record_coverage.py` out of its paths; the header. `.github/workflows/records.yml`: the pins step's comment. `docs/architectures.md`, `docs/verification.md`, `docs/status.md`, `README.md`, `.github/workflows/README.md`. |
 | **Category**   | To-do item '18, second part, phase B; the author's answer (2026-12-08): the second run started by hand, rather than the scheduled run of 2026-12-13. |
@@ -59689,3 +59690,30 @@ Not here: Frama-C 29, WP and the provers.
   moves: a prover's timeout that flips is not a change in the code, and the
   pin moves only with a record.
 - '16's rest: AVR under simavr.
+
+### Scored (2026-12-09)
+
+The push of ea23ae4, 8f58fbe and d2836a9 started four workflows, each
+green at its first attempt: `8` #254 in 18 seconds, `10` #20 in 1 hour 27
+minutes 50 seconds, `11` #26 in 1 hour 9 minutes 47 seconds, `17` #40 in
+11 seconds; their 128 annotations all notices.
+
+| # | scored |
+|---|--------|
+| A1 | **MATCH.** `8` #254, `10` #20, `11` #26 and `17` #40 ran, and no other. |
+| A2 | **MATCH.** `wp-cortex-m4`'s sixteen jobs, "VERIFY-212, enforced", green, each gate "PASS: proved X, and the N unproved goals of tools/machdeps/pins/<unit>.cortex_m4.txt", each notice "proved X (pin X, cortex_m4); unproved N; failed/invalid/stepout 0", at the sixteen totals predicted, from `error`'s 67 / 67 to the hashmap's 4735 / 4777; vec-range's 44 with the argued goal among them. |
+| A3 | **MATCH.** The `machdeps` job's log is #19's but for the runner's own lines, its temporary names, identifiers and speeds, and its artifact's size, which moves from run to run (432743 to 432750 bytes, #17 to #20): "generate.sh: 8 targets, 0 failed", "SAME" eight times, "compare.py: 8 committed, 0 differ or missing", "check.sh: 0 failed". `wp-msp430`'s twelve green, their notices #19's, each gate "PASS" on #19's names. The words are VERIFY-198's K2, scored as K2 was: line for line the `machdeps` job, notice for notice `wp-msp430`. The twelve's own WP lines moved as they did between #16 and #17, by the provers' race: two goals Unknown where #19 had Timeout or the reverse, three timeouts named for the other prover, the order of a few lines; not a name, not a count. |
+| A4 | **MATCH.** `11`'s 99 jobs green, their notices #25's. |
+| A5 | **MATCH.** `8`'s two jobs green, neither with a notice; the pins step's last line "check_pins.py: 61 files, 1 goal(s) argued, 0 problem(s)", after "ARGUED: vec-range.cortex_m4: typed_cast_vec_int_extend_from_range_loop_invariant_5_preserved_part3 (frama-c-vec-range proves it; VERIFY-212 argues it)". |
+| A6 | **MATCH.** `17` #40 green, its notice #39's. |
+
+Six of six.
+
+**Closed.** '18 is done: every unit of the library is proved at one
+ILP32 model, Cortex-M4, the ten of `core/` by `11` and the sixteen of
+`semantics/` and `data/` by `10`, each held to its pins, and the units
+below Tier 1 at MSP430X's 16-bit model, weekly and when what they read
+changes. The one goal Cortex-M4 leaves that x86_64 proves is argued
+above, and the gate holds its name. The first scheduled run with both
+gates is due on Sunday 2026-12-13 at 02:41 UTC. '16's rest: AVR under
+simavr.
