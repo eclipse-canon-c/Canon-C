@@ -59888,3 +59888,132 @@ there, fifteen at `-O0`, and pass but `random_test`, and `compare_test`
 at `-O0`, where GCC's libf7 answers a NaN's `!=` false. '16 is done but
 ARC, which waits for a simulator CI can run. Whether `compare.h` finds a
 NaN by `isnan` is the author's to decide.
+
+---
+
+## VERIFY-214: Pre-registration — '42, CBMC's First Part: bits.h's Eighteen Functions Checked for Every Input, Each Against Its Full Specification, on GCC's Builtins and the Proved Fallback, in a New Workflow `18 · CBMC`
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-214 |
+| **Date**       | 2026-12-09 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 05fe733 (VERIFY-213's change; its close is pushed with this): `1` #160, `2` #206, `8` #255 and `17` #41 there, green. Nothing `8` and `17` read has changed since but what this push changes. |
+| **Scope**      | `tools/cbmc/`, new: `bits.c`, the harnesses; `cbmc.py`, the runner; `README.md`. `.github/workflows/cbmc.yml`, new: `18 · CBMC`, its job `cbmc-bits`. `.github/workflows/records.yml`: the harnesses' check, its header. `.github/workflows/README.md`: row 18, row 8, and where a new function of `bits.h` goes. `README.md`: CBMC's badge, planned to CI, and the proofs' paragraphs. `docs/verification.md`, `docs/status.md`. |
+| **Category**   | To-do item '42, its first part; the author's answers (2026-12-09): `bits.h` first, and Ubuntu 24.04's CBMC 5.95.1. |
+
+### What is missing
+
+CBMC is a planned badge: no part of the library has run under it. Some
+of `bits.h`'s contracts state less than its functions compute:
+`bits_popcount`'s, `bits_clz`'s, `bits_ctz`'s, `bits_ffs`'s and
+`bits_fls`'s give a range for a nonzero input, and `bits.h`'s notes on
+popcount and clz say their full specifications are beyond the provers,
+left to testing and fuzzing. Every proof of the library rests on WP's
+goals.
+
+### What is decided
+
+- **The scope, the author's answer (2026-12-09)**: `bits.h` first, its
+  eighteen functions, each against its full specification, on both of
+  its paths, with CBMC's checks of undefined behaviour; the other headers
+  are '42's next parts.
+- **The tool, the author's answer**: CBMC 5.95.1, Ubuntu 24.04's `cbmc`
+  package, installed by `apt-install` on the pinned `ubuntu-24.04`
+  runner. The others were Ubuntu 26.04's 6.6.0, on `ubuntu-26.04`, and
+  Diffblue's release, a download.
+- **The harnesses**, `tools/cbmc/bits.c`: one a function,
+  `harness_<function>`. Its arguments are CBMC's nondeterministic values,
+  its contract's `requires` assumed (`bit < 64`, `start < 64`), and what
+  it computes asserted bit by bit, from a statement written there, not
+  from its `ensures` nor its code; a bit or byte position is
+  nondeterministic too, so that CBMC proves the claim at each one. For
+  popcount, clz, ctz, ffs and fls, the whole: the number of 1 bits, the
+  position of the highest or the lowest 1 bit. For the other thirteen,
+  what their contracts state, stated again apart from them: a second
+  method on the same claims. `bits_insert` at a count of 64 or more as
+  its documentation says, `src << start`.
+- **The paths**: `bits.h` as GCC compiles it, GCC's builtins, which CBMC
+  models; and `-DCANON_BITS_FORCE_FALLBACK`, the portable code, which WP
+  proves.
+- **CBMC's checks**: `--bounds-check --pointer-check
+  --signed-overflow-check --undefined-shift-check --div-by-zero-check`,
+  every loop unwound 65 times, with `--unwinding-assertions`. Not
+  `--conversion-check`, which also reports a conversion to an unsigned
+  type, which C defines, and so reports the cast of `bits_bswap16`'s
+  fallback that its contract states (below); nor
+  `--unsigned-overflow-check`.
+- **The control**: `control_false_claim`, a false claim of `bits_clz`'s,
+  which must be refuted on each path, by its one property.
+- **The runner**: `cbmc.py run tools/cbmc/bits.c`, each harness on each
+  path within 600 s; the job fails on a harness not verified, a control
+  not refuted, or a function without its harness. A notice for each path,
+  "cbmc bits.h PATH: 18 of 18 harnesses verified, one for each of its 18
+  functions; the control refuted; the slowest NAME, N s; M minutes".
+  `cbmc.py check` in `8 · Records`: a harness for each of `bits.h`'s
+  functions, and none for another.
+- **The workflow**: `18 · CBMC`, `cbmc.yml`, its job `cbmc-bits`, run when
+  `bits.h`, `types.h`, `tools/cbmc/`, the apt action or its own file
+  change, on push and pull request, and by hand. Enforced from run 1.
+- **The badge**: CBMC's, CI, linking the workflow. `bits.h` itself is not
+  touched: its notes' "verified by testing and fuzzing" stay true, and a
+  change there starts most of the workflows.
+- **Not here**: the other headers; CBMC's own contracts
+  (`__CPROVER_requires`); its conversion and unsigned overflow checks.
+
+### Measured here
+
+With Ubuntu 24.04's `cbmc` 5.95.1-4ubuntu1, "5.95.1 (cbmc-5.95.1)",
+solving with MiniSat 2.2.1, its preprocessor gcc 13.3.0:
+
+- **`cbmc.py run tools/cbmc/bits.c`**, on a copy of the tree: exit 0, in
+  2 minutes 23 seconds. On both paths each harness "VERIFICATION
+  SUCCESSFUL", 0 of 54 properties failed, and the control refuted, 1 of
+  54; "cbmc bits.h builtins: 18 of 18 harnesses verified, one for each of
+  its 18 functions; the control refuted; the slowest
+  harness_bits_popcount, 7.0 s; 0.2 minutes", and for `fallback` the same
+  with "132.7 s; 2.2 minutes". The fallback's popcount, the SWAR
+  algorithm's multiply, took from 59 s to 133 s across the runs here;
+  every other harness under a second on both paths.
+- **A fault put in**: the fallback's `bits_ctz` adding 15 for its 16,
+  which keeps every result in its contract's range, 0 to 63:
+  `harness_bits_ctz` and `harness_bits_ffs` refuted, "the lowest 1 bit is
+  bit result".
+- **`--conversion-check` added**: the fallback's `bits_bswap16` refuted,
+  "arithmetic overflow on signed to unsigned type conversion in
+  (u16)((signed int)value >> 8 | (signed int)value << 8)": `value`
+  promoted to `int`, its shift above 65535, and the cast back to `u16`,
+  which C defines (modulo 2^16) and the contract states; nothing else on
+  either path. `--unsigned-overflow-check` added: nothing in the
+  functions on either path, the fallback's popcount, whose multiply wraps
+  by design, not run with it.
+- `cbmc.py check`: "cbmc check: 18 functions of core/primitives/bits.h,
+  18 harnesses; 0 problem(s)".
+- `which_workflows.py`: `8`, `17` and `18` run; its check, 18 workflows,
+  714 files, 0 problems.
+- `8`'s checks on the record and the change.
+
+Not here: the runner, and CBMC's times there.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| C1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| C2 | **`18`'s job `cbmc-bits`**: green at its first attempt; `cbmc` 5.95.1-4ubuntu1 installed, `apt-install`'s entry `cbmc` not found, then saved; "cbmc 5.95.1 (cbmc-5.95.1)". | a failure, or another version | H: the package measured here |
+| C3 | **Its two notices**: "cbmc bits.h builtins: 18 of 18 harnesses verified, one for each of its 18 functions; the control refuted", and the same for `fallback`, the slowest `harness_bits_popcount` on each, times aside; in its log, each harness 0 of 54 properties failed and each control 1 of 54. | another line or count | M–H: the solver's time on the fallback's popcount varies, 59 to 133 s here, under the 600 s limit |
+| C4 | **`8`**: green, no notice; its log's "cbmc check: 18 functions of core/primitives/bits.h, 18 harnesses; 0 problem(s)" and "workflow lists: 18 workflows, 714 files their jobs read against their paths: 0 problem(s)". | a failure, a notice, or another line | H: run here |
+| C5 | **`17`**: green, its notice #41's. | a failure, or another notice | H: no example changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If C2 and C3 hold**, `bits.h`'s functions are checked for every
+  input by a second method, the five whose contracts give a range in
+  full. '42's next parts, with harnesses of the same kind: `checked.h`'s
+  thirty functions, each operation's overflow exactly where the exact
+  result does not fit its type; then the other headers of
+  `core/primitives/`.
+- **`compare.h`'s NaN test** under AVR's libf7 (VERIFY-213): the
+  author's to decide.
