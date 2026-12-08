@@ -14,9 +14,10 @@ name: "8 · Records"
 # (VERIFY-113), the Renesas pins against the tests (VERIFY-101), the
 # SPARC pins against the tests (VERIFY-207), the MIPS pins against the
 # tests (VERIFY-209), the Xtensa pins against the tests (VERIFY-210), the
-# headers' names against the C library's, POSIX's and common platforms'
-# (VERIFY-143), every workflow's list against what its jobs read
-# (VERIFY-168, VERIFY-169) and the workflow-size guard.
+# RISC-V pins against the tests (VERIFY-211), the headers' names against
+# the C library's, POSIX's and common platforms' (VERIFY-143), every
+# workflow's list against what its jobs read (VERIFY-168, VERIFY-169) and
+# the workflow-size guard.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -183,6 +184,12 @@ jobs:
         # well formed and naming a test of CMakeLists.txt, and no two for
         # the same test, core and build type.
         run: python3 tools/xtensa/xtensa.py check
+      - name: "The RISC-V pins name the suite's tests (VERIFY-211)"
+        # tools/riscv/pins.txt holds the tests that do not pass on
+        # bare-metal RISC-V, 32-bit and 64-bit, under QEMU's virt machine:
+        # each line well formed and naming a test of CMakeLists.txt, and no
+        # two for the same test, core and build type.
+        run: python3 tools/riscv/riscv.py check
       - name: "No header has a C library's, POSIX's or a common platform's name (VERIFY-143)"
         # A header found by its bare name under -I shadows the system's of
         # that name (VERIFY-110, VERIFY-140). tools/header_names.py fails on

@@ -975,23 +975,26 @@ For what Canon-C intentionally omits, established C libraries exist:
 > are built with Ubuntu's own GCC and picolibc for it, and run on QEMU's
 > `sim` machine at the four build types, through its semihosting (job
 > `xtensa`, VERIFY-210); `tools/xtensa/pins.txt` names those that do not
-> pass. On RISC-V they are compiled,
-> not run, and so on ARC
-> (ARCv2 EM and HS, and ARCompact), with GCC 13.3 built from Ubuntu's
-> source packages (job `arc`, VERIFY-106): neither GDB nor QEMU has an
-> ARC simulator.
+> pass. On bare-metal RISC-V, 32-bit and 64-bit (RV32IMAC and RV64IMAC),
+> they are built with Ubuntu's GCC and picolibc, and run on QEMU's `virt`
+> machine at the four build types, through its semihosting (job `riscv`,
+> VERIFY-211); `tools/riscv/pins.txt` names those that do not pass. On ARC
+> (ARCv2 EM and HS, and ARCompact) they are compiled, not run, with GCC
+> 13.3 built from Ubuntu's source packages (job `arc`, VERIFY-106):
+> neither GDB nor QEMU has an ARC simulator.
 >
 > **GCC 13.2 at `-O2` and `-Os`**
-> On Cortex-M, and on Cortex-R5F and Cortex-R52 (VERIFY-113), GCC 13.2
-> (Ubuntu 24.04's `arm-none-eabi-gcc`, 13.2.rel1) compiles one check of
+> On Cortex-M, on Cortex-R5F and Cortex-R52 (VERIFY-113), and on
+> bare-metal RISC-V, 32-bit and 64-bit (VERIFY-211), GCC 13.2 (Ubuntu
+> 24.04's `arm-none-eabi-gcc`, 13.2.rel1, and `riscv64-unknown-elf-gcc`,
+> 13.2.0) compiles one check of
 > `option_test` wrong at `-O2` and `-Os`: `option_Point_combine_with` of `Some({3,4})` and `Some({3,4})`,
 > with a function that adds two points, gives `Some({3,4})` where it is
 > `Some({6,8})`. In a short program of that call GCC folds it to the
 > wrong constant. With `-fno-ipa-sra` the test passes, and GCC 15.3
 > (the Arm GNU Toolchain 15.3.Rel2) compiles it right; the versions
-> between are not measured. Ubuntu's `riscv64-unknown-elf-gcc` 13.2
-> folds the same short program wrong. With GCC 13.2 for these targets,
-> build with `-fno-ipa-sra`, or use a newer GCC.
+> between are not measured. With GCC 13.2 for these targets, build with
+> `-fno-ipa-sra`, or use a newer GCC.
 >
 > **GCC on Renesas RX: `double` and the FPU**
 > GCC's `double` for RX has 32 bits unless `-m64bit-doubles` is given,

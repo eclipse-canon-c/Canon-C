@@ -5,16 +5,17 @@ name: "2 · Platforms"
 # toolchain built from Ubuntu's source packages; the embedded compile
 # checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+, Cortex-M4 and
 # Cortex-M7 under QEMU, on MSP430X under the GDB simulator, on bare-metal
-# AArch64 (Cortex-A78AE, Cortex-R82) and on Cortex-R5F and Cortex-R52
-# under QEMU, on Renesas RH850 and RX and bare-metal 32-bit PowerPC under
-# GDB's simulators, on SPARC LEON3 under QEMU and ERC32 under GDB's
-# simulator, and on MIPS, PIC32MX's M4K and Mongoose-V's R3000, under
-# QEMU, with toolchains built from Ubuntu's source packages, as is ARC's,
-# for which the headers and tests are compiled; the tests on ESP8266's
-# Xtensa core under QEMU, with Ubuntu's own compiler and picolibc; the
-# platform tiers for dsPIC and PIC24's core, with Microchip's XC-DSC,
-# fetched from Microchip; finite math, refused, and the headers a build
-# without a C library can use, each with GCC and Clang.
+# AArch64 (Cortex-A78AE, Cortex-R82), on Cortex-R5F and Cortex-R52 and on
+# bare-metal RISC-V 32 and 64 under QEMU, on Renesas RH850 and RX and
+# bare-metal 32-bit PowerPC under GDB's simulators, on SPARC LEON3 under
+# QEMU and ERC32 under GDB's simulator, and on MIPS, PIC32MX's M4K and
+# Mongoose-V's R3000, under QEMU, with toolchains built from Ubuntu's
+# source packages, as is ARC's, for which the headers and tests are
+# compiled; the tests on ESP8266's Xtensa core under QEMU, with Ubuntu's
+# own compiler and picolibc; the platform tiers for dsPIC and PIC24's
+# core, with Microchip's XC-DSC, fetched from Microchip; finite math,
+# refused, and the headers a build without a C library can use, each with
+# GCC and Clang.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -41,8 +42,9 @@ on:
       - 'tools/leon/**'                     # leon
       - 'tools/metrics/**'                  # metrics
       - 'tools/mips/**'                     # mips
-      - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py, renesas.py, leon.py, mips.py and xtensa.py import msp430.py
+      - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py, riscv.py, renesas.py, leon.py, mips.py and xtensa.py import msp430.py
       - 'tools/renesas/**'                  # renesas, powerpc; arc, leon and mips build their GCC with build.sh
+      - 'tools/riscv/**'                    # riscv
       - 'tools/size/**'                     # embedded; metrics.py imports size.py
       - 'tools/xtensa/**'                   # xtensa
       - 'tools/avr_tier_check.sh'           # embedded
@@ -75,6 +77,7 @@ on:
       - 'tools/mips/**'
       - 'tools/msp430/**'
       - 'tools/renesas/**'
+      - 'tools/riscv/**'
       - 'tools/size/**'
       - 'tools/xtensa/**'
       - 'tools/avr_tier_check.sh'
@@ -1049,6 +1052,53 @@ jobs:
           path: |
             cortexr_out/*.json
             cortexr_out/*.build.log
+          if-no-files-found: warn
+          retention-days: 90
+
+  # -------------------------------------------------------------------------
+  # 1k3. RISC-V 32 and 64, bare metal, on QEMU's virt machine (VERIFY-211)
+  #
+  #    The embedded job compiles the headers and tests for RISC-V on bare
+  #    metal; this job runs them: Ubuntu's riscv64-unknown-elf-gcc with
+  #    picolibc, the embedded job's flags (-march=rv32imac -mabi=ilp32;
+  #    -march=rv64imac -mabi=lp64 -mcmodel=medany), each test on QEMU's
+  #    virt machine (tools/riscv/qemu.sh), through semihosting, which
+  #    carries a test's output, the host's files and its exit status.
+  #    tools/riscv/riscv.py builds each core at the four build types,
+  #    after a probe that QEMU carries a program's output and exit status,
+  #    and holds the outcomes against tools/riscv/pins.txt, enforced from
+  #    VERIFY-211's run 1: the pins were measured before it with the
+  #    packages this job installs.
+  # -------------------------------------------------------------------------
+  riscv:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        core: [rv32, rv64]
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install QEMU, and Ubuntu's riscv64-unknown-elf GCC and picolibc
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: riscv
+          packages: qemu-system-misc gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf
+      - name: "The tests on bare-metal RISC-V on QEMU: ${{ matrix.core }}"
+        timeout-minutes: 30
+        env:
+          CORE: ${{ matrix.core }}
+        run: python3 tools/riscv/riscv.py run "$CORE"
+      - name: Upload the builds' logs and summaries
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: riscv-${{ matrix.core }}
+          path: |
+            riscv_out/*.json
+            riscv_out/*.build.log
           if-no-files-found: warn
           retention-days: 90
 

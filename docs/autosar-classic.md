@@ -163,7 +163,8 @@ onto those.
   the tests: Linux on x86-64, AArch64, i386, 32-bit Arm, s390x and 32-bit
   PowerPC, with glibc and musl; Cortex-M0+, Cortex-M4 and Cortex-M7 under
   QEMU, and
-  Cortex-R5F and Cortex-R52 on QEMU's models of them (VERIFY-113), and
+  Cortex-R5F and Cortex-R52 on QEMU's models of them (VERIFY-113),
+  bare-metal RISC-V 32 and 64 on QEMU's `virt` machine (VERIFY-211), and
   SPARC LEON3 on QEMU's (VERIFY-207) and ERC32 on GDB's simulator of it
   (VERIFY-208), MIPS's M4K and R3000 on QEMU's `malta` (VERIFY-209), and
   ESP8266's LX106 on QEMU's `sim` machine (VERIFY-210); macOS;

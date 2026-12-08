@@ -1,0 +1,28 @@
+# tools/riscv/pins.txt -- the tests that do not pass on bare-metal RISC-V
+# under QEMU's virt machine (tools/riscv/riscv.py, VERIFY-211). Each line:
+# the test, the cores (all, rv32, rv64), the build types (all, or a list
+# of Debug, Release, RelWithDebInfo and MinSizeRel), and what the test
+# does there: "not-built", "fails N" (N the lines of its output that begin
+# with FAIL), or "times-out". A test no line names must pass. The lines
+# are measures: each record's, before its run 1, with the compiler,
+# picolibc and QEMU the job has.
+#
+# TEST              CORES  BUILDS  OUTCOME
+#
+# util/stopwatch.h calls clock_gettime, which picolibc declares only where
+# _POSIX_TIMERS is defined, which it is not here (as on Cortex-M, Cortex-R
+# and bare-metal AArch64 with picolibc).
+stopwatch_test      all    all     not-built
+#
+# File I/O (Tier 2) through semihosting: picolibc has no rename, as on
+# Cortex-M, Cortex-R and bare-metal AArch64 with it.
+file_test           all    all     not-built
+impl_defined_test   all    all     not-built
+#
+# GCC 13.2 folds option_Point_combine_with(some({3,4}), some({3,4}),
+# point_add) to Some({3,4}) at -O2 and -Os, where it is Some({6,8})
+# (option_test.c:495): the wrong code VERIFY-089 found on Cortex-M and
+# VERIFY-113 on Cortex-R, at both widths here, gone with -fno-ipa-sra,
+# -fno-ipa-cp, -fno-tree-sra or -fno-early-inlining. Ubuntu's
+# riscv64-unknown-elf-gcc is 13.2.0.
+option_test         all    RelWithDebInfo,MinSizeRel  fails 1

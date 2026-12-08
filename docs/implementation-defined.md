@@ -34,10 +34,11 @@ with GCC, Clang and CompCert. CI's Windows jobs named `clang` build with MSVC
 (VERIFY-074), so Clang is not run on Windows. On Cortex-M0+, Cortex-M4
 and Cortex-M7 it runs under QEMU with newlib, where its five checks of `rename` fail
 through QEMU's semihosting, and is not built with picolibc, which has no
-`rename` (`tools/cortexm/pins.txt`), nor on bare-metal AArch64 and
-Cortex-R, with picolibc too (`tools/aarch64/pins.txt`,
-`tools/cortexr/pins.txt`), nor on ESP8266's LX106, with picolibc too
-(`tools/xtensa/pins.txt`, VERIFY-210); on Renesas RH850 it runs under
+`rename` (`tools/cortexm/pins.txt`), nor on bare-metal AArch64,
+Cortex-R and RISC-V, with picolibc too (`tools/aarch64/pins.txt`,
+`tools/cortexr/pins.txt`, `tools/riscv/pins.txt`, VERIFY-211), nor on
+ESP8266's LX106, with picolibc too (`tools/xtensa/pins.txt`,
+VERIFY-210); on Renesas RH850 it runs under
 GDB's V850 simulator and passes, `rename` among its checks, each test
 linked there with the `_open` that newlib's V850 port gets wrong
 (`tools/renesas/open.c`); on Renesas RX it runs under GDB's RX
