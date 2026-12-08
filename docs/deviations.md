@@ -59047,3 +59047,165 @@ Six of six.
 61 pass at each build type, the rest pinned, `random_test` by SIS's
 compare. '11's SPARC part is done. Next, its MIPS part: PIC32, and
 Mongoose-V, which the same note takes in.
+
+---
+
+## VERIFY-209: Pre-registration — The Tests on MIPS, PIC32MX's M4K and Mongoose-V's R3000, Under QEMU, in a New Job `mips` ('11)
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-209 |
+| **Date**       | 2026-12-08 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | f6226bf (VERIFY-208's change; its close is pushed with this): `2` #202, `8` #250 and `17` #36 there, green. Nothing these read has changed since but what this push changes. |
+| **Scope**      | `tools/mips/`, new: `mips.py`, the runner; `start.S`, `sys.c` and `mips.ld`, the support; `qemu.sh`, `toolchain.cmake`, `pins.txt`, `README.md`. `.github/workflows/platforms.yml`: the job `mips`, `tools/mips/**` in its lists and the comments of two entries beside it, its header. `.github/workflows/records.yml`: the MIPS pins' check, its header. `README.md`'s bare-metal section, `docs/architectures.md` (two rows; the plans), `docs/status.md` (a row), `docs/verification.md`, `docs/autosar-classic.md`, `docs/implementation-defined.md`, `.github/workflows/README.md`. |
+| **Category**   | To-do item '11, its MIPS part: "MIPS (PIC32)", which `docs/architectures.md` plans under QEMU, and Mongoose-V, which the gap review's note of 2026-12-04 takes in with it; the compiler from Ubuntu's source packages, the author's choice of 2026-12-08. |
+
+### What is missing
+
+The project runs its tests on no MIPS. PIC32MX, Microchip's 32-bit
+microcontrollers, have MIPS's M4K for their core: MIPS32 release 2,
+little-endian, without an FPU. Mongoose-V, Synova's radiation-hardened
+processor of spacecraft, has the R3000's instruction set, MIPS I, with
+the R3010's FPU. No package ships a compiler for MIPS on bare metal, and
+nothing here starts a program on one.
+
+### What is decided
+
+- **The toolchain**: `tools/renesas/build.sh`, unchanged, for
+  `mips-elf`: binutils 2.42, GCC 13.3.0 (C) and newlib 4.4.0 from the
+  release tarballs of Ubuntu's source packages, as for SPARC. The
+  author's choice of 2026-12-08, asked here between it, Microchip's XC32
+  (PIC32's own compiler, which is not Mongoose-V's) and Ubuntu's Linux
+  cross compiler (no bare metal). Its multilibs give both cores'
+  libraries; in the Actions cache, an entry of its own, as `leon`'s.
+- **The cores**: `m4k`, `-march=m4k -EL -msoft-float`, newlib's
+  `soft-float/el`, on QEMU's 4KEm: MIPS32 release 2 with MIPS16e, a
+  fixed mapping and no FPU, as the M4K, which QEMU does not name.
+  `r3000`, `-march=r3000 -EB`, hard float, newlib's `.`, on QEMU's 24Kf,
+  MIPS32 release 2 with an FPU, QEMU having no R3000: MIPS32 keeps the
+  MIPS I instructions GCC emits; MIPS I's load delay slots, which the
+  assembler fills, cost nothing where loads interlock; and the FPU, at
+  Status.FR 0, keeps MIPS I's pairs of registers. Both with
+  `CANON_LIFETIME_NO_ATOMICS`: neither has a lock-free 64-bit atomic.
+- **The run**: QEMU's `malta`, `-m 64M`, the program as its kernel,
+  which QEMU loads and its own boot code jumps to; semihosting on; no
+  network card and no VGA (`-nic none -vga none`), whose ROMs the job
+  does not install (below).
+  `start.S`: Status (kernel mode, interrupts off, the reset's levels
+  cleared, the vectors in RAM; at `r3000` the FPU on, its control
+  register cleared), the general exception's vector copied to
+  0x80000180, `$gp`, the stack. `sys.c`: newlib's calls through UHI,
+  SDBBP 1, written as its word, which MIPS I's assembler does not know:
+  the output, the host's files where the test runs, the exit status,
+  which is QEMU's; `link` fails with ENOSYS, `times` and `gettimeofday`
+  too; any exception ends the run, its code, EPC and address on the
+  output, with exit status 70. `mips.ld`: the program at 0x80100000, the
+  stack at 0x84000000. The tests' `tmpfile()` is newlib's own, on the
+  host's `/tmp`.
+- **One job, two steps**, as `leon`: the R3000's after the M4K's,
+  whatever the M4K's outcome; the artifact `mips`.
+- **Held from run 1** to `tools/mips/pins.txt`, measured here with the
+  same toolchain and QEMU: `stopwatch_test` not built (no
+  `_POSIX_TIMERS`); `rename`'s lines, in `file_test` and
+  `impl_defined_test`; and `stringbuf_test`'s `%ls` at the R3000,
+  big-endian.
+- **Not here**: PIC32MZ's microAptiv, with its FPU; code in MIPS16e or
+  microMIPS; the chips' own devices, PIC32's and Mongoose-V's, which QEMU
+  does not model; and GDB's MIPS simulator, which the build gives
+  (`mips-elf-run`): a MIPS IV, without MIPS32 release 2's instructions.
+
+### Read, in the sources
+
+- **QEMU 8.2.2's UHI** (`target/mips/tcg/sysemu/mips-semi.c`, and
+  `translate.c`'s `is_uhi`): SDBBP with code 1, semihosting on, is a
+  call, its operation in $25, its arguments in $4 to $6, the result in
+  $2 and errno in $3. It carries out exit, open, close, read, write,
+  lseek, unlink, fstat, the arguments, plog and assert; its open flags
+  are newlib's values. Its list names link, pread and pwrite too, which
+  it does not carry out: an operation it does not know is reported,
+  "Unknown UHI operation", and QEMU aborts.
+- **QEMU's `malta`** (`hw/mips/malta.c`, `load_kernel`): the kernel's ELF
+  loaded where it is linked, in KSEG0; the boot environment, a page of
+  strings, at physical 0x2000; the boot code sets $sp and $a0 to $a3,
+  the last the RAM's size, and jumps to the entry.
+- **newlib 4.4 for `mips-elf`** (`newlib/configure.host`,
+  `libgloss/mips`): long long in printf (`_WANT_IO_LONG_LONG`), which
+  `sparc-elf`'s has not; no multibyte support; no `HAVE_RENAME`, so that
+  `rename` is `link` and `unlink` (`libc/reent/renamer.c`); boards'
+  monitors (IDT, PMON, CFE, LSI) and nothing of UHI.
+- **GCC 13.3** (`gcc/config.gcc`, `config/mips/t-elf`): `mips-elf` by
+  default MIPS I, big-endian, hard float; its multilibs, `-msoft-float`
+  and `-EL`/`-EB`.
+- **Mongoose-V**: the R3000's instruction set, with the R3010's FPU
+  (Synova's announcement, in Military & Aerospace Electronics); in EO-1
+  and New Horizons, among others.
+
+### Measured here
+
+With the toolchain `tools/renesas/build.sh mips-elf` built here, in 18
+minutes 37 seconds on two processors, from the four source packages
+(`binutils-source` 2.42-4ubuntu2.11, `gcc-13-source`
+13.3.0-6ubuntu2~24.04.1, `newlib-source` 4.4.0.20231231-2, `gdb-source`
+15.1-1ubuntu1~24.04.1), and Ubuntu's `qemu-system-mips`
+1:8.2.2+ds-0ubuntu1.20:
+
+- **The toolchain**: `mips-elf-gcc` 13.3.0, its multilibs `.`,
+  `soft-float`, `el`, `soft-float/el` and `soft-float/eb`;
+  `-march=m4k -EL -msoft-float` links `soft-float/el` (`__mips_isa_rev`
+  2, `__GCC_ATOMIC_INT_LOCK_FREE` 2), `-march=r3000 -EB` links `.`
+  (`__mips_isa_rev` undefined, `__GCC_ATOMIC_INT_LOCK_FREE` 1);
+  `__GCC_ATOMIC_LLONG_LOCK_FREE` 1 at both. GCC's `*lib` spec empty, as
+  `sparc-elf`'s: newlib by name.
+- **QEMU's MIPS**: CPUs 4Kc to I7200, no M4K and no R3000 among them;
+  boards `malta`, `mipssim` and `none`.
+- **UHI's link**: a program that calls it ends in "qemu-system-mipsel:
+  Unknown UHI operation 22", QEMU aborted, exit status 134.
+- **QEMU's ROMs**: without the packages apt only recommends, as the job
+  installs `qemu-system-mips`, `ipxe-qemu` and `seabios` are missing, and
+  `malta` stops before the program starts: "failed to find romfile
+  "efi-pcnet.rom"", its default network card's, then, without the card,
+  "vgabios-cirrus.bin", its VGA's. With `-nic none -vga none` the
+  programs run. The runs below are without the two packages.
+- **The probes**: "PRId 0x00019100, MIPS32 release 2, MMU fixed, FPU no
+  (FIR 0x00000000), MIPS16 yes, byte order little-endian, long 4,
+  pointer 4, long double 8, char signed, 64-bit atomic lock-free 1, a
+  file through semihosting yes" at the M4K; at the R3000 "PRId
+  0x00019300, MIPS32 release 2, MMU TLB, FPU yes (FIR 0x00739300), MIPS16
+  yes, byte order big-endian", the rest the same.
+- **An exception**: an unaligned load ends the run at each core,
+  "canon-mips: exception 4 (AdEL) at 0x801000ac, address 0x80103e61" at
+  the M4K, exit status 70.
+- **`mips.py run m4k`**, on a copy of the tree, enforced: exit 0, in 43
+  seconds; at each build type, "61 tests, 58 passed, 2 failed
+  (impl_defined_test 5, file_test 1), 1 not built (stopwatch_test); as
+  pinned". **`run r3000`**: exit 0, in 42 seconds; at each, "61 tests,
+  57 passed, 3 failed (impl_defined_test 5, stringbuf_test 1, file_test
+  1), 1 not built (stopwatch_test); as pinned". The binaries ELF32 of the
+  core's byte order, MIPS, `mips32r2` and `mips1`.
+- **The failures' lines**: `impl_defined_test.c` 288, 289, 290, 298 and
+  299; `file_test.c:273`, then its contract's stop on the result
+  unwrapped; `stringbuf_test.c:558` at the R3000 alone. `hashmap_test`,
+  pinned at SPARC for printf's long long, passes at both.
+- `mips.py check`: "mips check: 4 pins, 61 tests in CMakeLists.txt; 0
+  problem(s)".
+- `which_workflows.py`: `2`, `8` and `17` run; its check, 17 workflows,
+  668 files, 0 problems.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| X1 | **`2`, `8` and `17` run**, and no other. | another set | H: `which_workflows.py` |
+| X2 | **`mips`'s toolchain built**: its cache missed, on the key `gcc-mips-elf-dd6d7b5996635ca7-…`, the toolchain built from Ubuntu's sources and saved; GCC 13.3.0, the multilibs as here, QEMU 8.2.2 (`+ds-0ubuntu1.20`). | a failure, a hit, or another version | H: the same `build.sh` built `sparc-elf` in CI (VERIFY-207), and `mips-elf` here |
+| X3 | **The M4K's step**: green, its probe's notice the line measured here, and each build type's the line measured here, "as pinned". | a failure, or another line | H: the same sources and QEMU, measured here |
+| X4 | **The R3000's step**: green, after the M4K's, its probe's notice and each build type's the lines measured here, "as pinned". | a failure, a step skipped, or another line | H: the same |
+| X5 | **`2`'s 63 other jobs**: green, their notices #202's, times aside, and the processor `armhf-native`'s legs name, which follows the runner; no annotation of another level in `2`. | a failure, another notice, or a warning or error | M–H |
+| X6 | **`17`** and **`8`**: green; `17`'s notice #36's; `8` with none, its log's "mips check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)". | a failure, another notice, or another line | H |
+
+**Not predicted**: the times, the toolchain's build among them.
+
+### What follows
+
+- **'11's rest**: Xtensa (ESP32) under QEMU.
+- **'18's phase B** after the scheduled run of `10` on 2026-12-13.
