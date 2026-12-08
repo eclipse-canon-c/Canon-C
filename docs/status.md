@@ -50,7 +50,7 @@ With GCC, Clang, MSVC or a vendor's compiler:
 | MSP430X, 16-bit `int` | bare metal | TI's GCC, newlib | run where a 16-bit `size_t` allows (below Tier 1), every one that builds passes | the twelve units below Tier 1 (since VERIFY-197) |
 | Renesas RH850 | bare metal, with and without its FPU | GCC 13.3, newlib | run, exceptions pinned | — |
 | Renesas RX | bare metal, with its FPU, without it, big-endian data | GCC 13.3, newlib | run, exceptions pinned | — |
-| AVR | bare metal, 16-bit `size_t` | avr-gcc | build (Tier 0) | — |
+| AVR | bare metal, 16-bit `size_t`: ATmega328P; ATmega1284P (run since VERIFY-213) | avr-gcc 7; Ubuntu 26.04's avr-gcc 14 at `-mdouble=64`, avr-libc | build (Tier 0); run where a 16-bit `size_t` allows (below Tier 1), exceptions pinned | — |
 | dsPIC33, PIC24 | bare metal, 16-bit `size_t` | Microchip's XC-DSC | build (Tier 0) | — |
 | ARC | bare metal: EM, HS, ARC700 | GCC 13.3, newlib | build | — |
 

@@ -52,8 +52,9 @@ file system, where its six lines of a file written and renamed fail
 it runs under QEMU, through its semihosting, whose `link`, of which
 newlib makes `rename`, QEMU 8.2 does not have: its five lines of a
 rename fail (`tools/mips/pins.txt`, VERIFY-209);
-RV32 and RV64 compile it and do not run it; on MSP430X it is not built, since it includes Tier 1 headers,
-which refuse that target's `size_t`.
+RV32 and RV64 compile it and do not run it; on MSP430X and AVR it is not
+built, since it includes Tier 1 headers, which refuse those targets'
+`size_t` (`tools/msp430/pins.txt`, `tools/avr/pins.txt`).
 
 Clauses are C99's. "GCC says" quotes GCC's manual, "C Implementation-Defined
 Behavior"; "MSVC says" quotes Microsoft's C language and C runtime

@@ -16,7 +16,9 @@ name: "1 · Build & test"
 #   Re-enable dr-memory when upstream ships a compatible release.
 #
 # NOTE — the Linux runner is pinned: every Linux job runs on ubuntu-24.04,
-#   never ubuntu-latest (docs/deviations.md, VERIFY-039, runner pin).
+#   never ubuntu-latest (docs/deviations.md, VERIFY-039, runner pin), but
+#   one: 2 · Platforms' avr runs on ubuntu-26.04, pinned too, for the first
+#   avr-gcc of Ubuntu's with a 64-bit double (VERIFY-213).
 #   GitHub moves the ubuntu-latest label to Ubuntu 26.04 between 2026-10-19
 #   and 2026-11-19 (actions/runner-images#14748). While a label migrates,
 #   the image it names can differ from push to push (the misra job's

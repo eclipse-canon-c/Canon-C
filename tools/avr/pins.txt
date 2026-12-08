@@ -1,0 +1,86 @@
+# tools/avr/pins.txt -- the tests that do not pass on AVR, an ATmega1284P
+# under simavr (tools/avr/avr.py, VERIFY-213). Each line: the test, the
+# MCUs (all, atmega1284p), the build types (all, or a list of Debug,
+# Release, RelWithDebInfo and MinSizeRel), and what the test does there:
+# "not-built", "fails N" (N the lines of its output that begin with FAIL),
+# or "times-out". A test no line names must pass. The lines are measures:
+# each record's, before its run 1, with the compiler, avr-libc and simavr
+# the job has (Ubuntu 26.04's).
+#
+# TEST                       MCUS  BUILDS  OUTCOME
+
+# Tier 1: sizes.h's #error refuses a size_t below 32 bits, 16 bits here;
+# each of these includes a Tier 1 header (as at MSP430X's two models,
+# tools/msp430/pins.txt).
+any_all_test               all   all     not-built
+arena_test                 all   all     not-built
+array_test                 all   all     not-built
+bitset_test                all   all     not-built
+borrow_test                all   all     not-built
+const_correctness_test     all   all     not-built
+deque_test                 all   all     not-built
+dynstring_test             all   all     not-built
+dynvec_test                all   all     not-built
+file_test                  all   all     not-built
+filter_test                all   all     not-built
+find_test                  all   all     not-built
+hashmap_multi_test         all   all     not-built
+hashmap_test               all   all     not-built
+header_combination_test    all   all     not-built
+impl_defined_test          all   all     not-built
+intern_test                all   all     not-built
+map_test                   all   all     not-built
+memory_test                all   all     not-built
+pool_test                  all   all     not-built
+priority_queue_test        all   all     not-built
+ptr_test                   all   all     not-built
+queue_test                 all   all     not-built
+range_test                 all   all     not-built
+region_test                all   all     not-built
+reverse_test               all   all     not-built
+search_test                all   all     not-built
+separate_compilation_test  all   all     not-built
+sizes_test                 all   all     not-built
+smallvec_test              all   all     not-built
+sort_test                  all   all     not-built
+stack_test                 all   all     not-built
+str_join_test              all   all     not-built
+str_split_test             all   all     not-built
+str_test                   all   all     not-built
+str_view_test              all   all     not-built
+stringbuf_test             all   all     not-built
+unique_test                all   all     not-built
+vec_fmt_test               all   all     not-built
+vec_test                   all   all     not-built
+
+# avr-libc has no files: no fopen, which scope_test calls, and no
+# tmpfile, ftell or rewind, which diag_test and log_test call. (MSP430X
+# runs the three, on newlib under the GDB simulator, diag_test and
+# log_test with tools/msp430/tmpfile.c's tmpfile() in memory.)
+scope_test                all   all     not-built
+diag_test                  all   all     not-built
+log_test                   all   all     not-built
+
+# util/parse.h calls strtoll and strtoull, which avr-libc 2.2 does not
+# have.
+parse_test                 all   all     not-built
+
+# util/stopwatch.h calls clock_gettime, with a struct timespec, neither of
+# which avr-libc's <time.h> has.
+stopwatch_test             all   all     not-built
+
+# AVR keeps constant data, strings among them, in RAM: at -O0
+# checked_test's .data and .bss end past the ATmega1284P's 16 KB, "not
+# within region `data'", the linker says.
+checked_test              all   Debug   not-built
+
+# A NaN's != is false at run time here: GCC's libf7, which carries
+# -mdouble=64's arithmetic, has __nedf2 return the low bit of its
+# comparison, which is 0 for unordered operands, where C's != is 1
+# (libgcc's config/avr/libf7/libf7.h, f7_ne; the probe prints it).
+# random_test's v64 != v64, of a NaN, calls it at every build type. At
+# -O0, so does algo_cmp_f64's x != x in compare_test's six NaN checks of
+# f64, and misses the NaN; at -O2, -O3 and -Os GCC folds those checks,
+# their operands constants, at compile time, where != is C's.
+compare_test              all   Debug   fails 6
+random_test                all   all     fails 1

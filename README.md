@@ -981,7 +981,11 @@ For what Canon-C intentionally omits, established C libraries exist:
 > pass. On bare-metal RISC-V, 32-bit and 64-bit (RV32IMAC and RV64IMAC),
 > they are built with Ubuntu's GCC and picolibc, and run on QEMU's `virt`
 > machine at the four build types, through its semihosting (job `riscv`,
-> VERIFY-211); `tools/riscv/pins.txt` names those that do not pass. On ARC
+> VERIFY-211); `tools/riscv/pins.txt` names those that do not pass. On
+> AVR, an ATmega1284P, they are built with Ubuntu 26.04's avr-gcc 14 and
+> avr-libc 2.2 at `-mdouble=64`, and run under simavr at the four build
+> types, the tests below Tier 1 (job `avr`, VERIFY-213);
+> `tools/avr/pins.txt` names those that do not pass. On ARC
 > (ARCv2 EM and HS, and ARCompact) they are compiled, not run, with GCC
 > 13.3 built from Ubuntu's source packages (job `arc`, VERIFY-106):
 > neither GDB nor QEMU has an ARC simulator.
@@ -1020,6 +1024,16 @@ For what Canon-C intentionally omits, established C libraries exist:
 > past its buffer. Link the `no-fpu-libs` multilib instead, as the job's
 > `rx-nofpu` and `rx-be` do since VERIFY-111
 > (`tools/renesas/README.md`). Canon-C formats neither.
+>
+> **GCC on AVR: a NaN's `!=`**
+> With `-mdouble=64`, GCC computes AVR's `double` in its own library,
+> libf7. GCC 14.3's (Ubuntu 26.04's avr-gcc) answers `!=` false when an
+> operand is a NaN, where C's `!=` is true (job `avr`, VERIFY-213):
+> `x != x` does not find a NaN at run time, and `algo_cmp_f64` and
+> `algo_cmp_f64_desc` compare a NaN equal to every number, unless GCC
+> decides the comparison at compile time. Its `==`, `<`, `<=`, `>`,
+> `>=`, `isnan` and `isunordered` are right there, and so is `float`'s
+> `!=`.
 >
 > **`CANON_LIFETIME_DEBUG` without 64-bit atomics**
 > The debug mode's token counter is a 64-bit atomic (`lifetime.h`'s
@@ -1204,6 +1218,18 @@ For what Canon-C intentionally omits, established C libraries exist:
 > with `PTRDIFF_MIN`, -0x80000, as `CMPA`'s immediate, which binutils'
 > MSP430 assembler refuses until 2.45 (VERIFY-142). Each test that does not build is
 > pinned with the reason (`tools/msp430/pins.txt`, VERIFY-097).
+> On AVR, the job `avr` (VERIFY-213) builds each test with Ubuntu 26.04's
+> avr-gcc 14 at `-mdouble=64` for an ATmega1284P, and runs those that
+> build under simavr: the tests of `types.h`, `bits.h`, `compare.h`,
+> `contract.h`, `slice.h`, `ownership.h`, `option.h`, `result.h`,
+> `error.h`, `fold.h`, `lifetime.h` and `random.h`, of the hashmap
+> declared and defined apart and of the AUTOSAR integration, and
+> `checked.h`'s but at `-O0`, where its strings do not fit the
+> ATmega1284P's 16 KB of RAM, which holds a program's constants on AVR.
+> They pass but `random_test`, and `compare_test` at `-O0`, for GCC's
+> `!=` of a NaN (the bare-metal section). avr-libc has no files and no
+> `strtoll`, so the tests of `scope.h`, `diag.h`, `log.h` and `parse.h`
+> are not built there.
 > Tier 0 means "freestanding plus
 > stub-capable libc headers": `contract.h` pulls in `<stdio.h>` and
 > `<stdlib.h>` for its default panic handler — swap the handler as

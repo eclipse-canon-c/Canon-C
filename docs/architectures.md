@@ -51,6 +51,7 @@ here for them.
 | Cortex-M4 (Armv7E-M, hard float) | bare metal: newlib; picolibc | the same | `cortex-m`, under QEMU's mps2-an386 |
 | Cortex-M7 (Armv7E-M, hard float, FPv5's double precision) | bare metal: newlib; picolibc | the same | `cortex-m`, under QEMU's mps2-an500, since VERIFY-206 |
 | MSP430X, 16-bit `int` | bare metal: newlib 2.4 (TI's) | GCC 9.3.1 (TI's MSP430-GCC-OPENSOURCE 9.3.1.2, Mitto Systems' build) | `msp430` (`platforms.yml`, `tools/msp430/`), under the GDB simulator the toolchain ships; the small memory model (16-bit `size_t`) and the large (20-bit); at `-O0`, `-O2`, `-O3` and `-Os`; the tests below Tier 1 only, which refuses both `size_t`s; the tests that do not pass pinned with the reason (VERIFY-097), `checked.h`'s at the large model among them, whose assembler rejects `CMPA #-524288` (VERIFY-142) |
+| AVR, ATmega1284P (8-bit, avr51: 16-bit `int`, pointers and `size_t`; a 64-bit `double` at `-mdouble=64`, in GCC's software, libf7) | bare metal: avr-libc 2.2.1 | GCC 14.3.0 (Ubuntu 26.04's `gcc-avr`, on GitHub's `ubuntu-26.04` runner, the author's choice of 2026-12-09; no avr-gcc of Ubuntu 24.04's has a 64-bit `double`) | `avr` (`platforms.yml`, `tools/avr/`), since VERIFY-213, under simavr 1.6, the ATmega1284P being the AVR with the most RAM, 16 KB, of those it models, which holds a program's constants too; each test linked with `tools/avr/support.c`: stdout and stderr on USART0, which simavr prints, and the exit status as a line of it; at `-O0`, `-O2`, `-O3` and `-Os`; the tests below Tier 1 only, which refuses a 16-bit `size_t`; the tests that do not pass pinned with the reason: avr-libc has no files and no `strtoll`, `checked.h`'s test does not fit the RAM at `-O0`, and GCC 14.3's libf7 answers a NaN's `!=` false (the README's bare-metal section) |
 | Cortex-R5F (Armv7-R) and Cortex-R52 (Armv8-R AArch32), hard float | bare metal: picolibc 1.8.6 | GCC 13.2 (Ubuntu's `arm-none-eabi`, with picolibc's specs) | `cortex-r` (`platforms.yml`, `tools/cortexr/`), on QEMU 8.2's models of both cores, on its empty machine, the MPU off; the R5F's tests in Supervisor mode, the R52's at EL2, where it starts; at `-O0`, `-O2`, `-O3` and `-Os`; the tests that do not pass pinned with the reason, GCC 13.2's wrong code among them (VERIFY-113) |
 | RISC-V 32 (RV32IMAC) and RISC-V 64 (RV64IMAC), soft float | bare metal: picolibc 1.8.6 | GCC 13.2 (Ubuntu's `riscv64-unknown-elf`, with picolibc's specs), the `embedded` job's flags | `riscv` (`platforms.yml`, `tools/riscv/`), since VERIFY-211, on QEMU 8.2's `virt` machine, no firmware, the tests in machine mode, through semihosting: the output, the host's files, the exit status; plain `char` unsigned, a `long double` of 16 bytes; at `-O0`, `-O2`, `-O3` and `-Os`; the tests that do not pass pinned with the reason, GCC 13.2's wrong code among them, as on Cortex-M and Cortex-R |
 | AArch64, bare metal: Cortex-A78AE (Armv8.2-A) and Cortex-R82 (Armv8-R) | bare metal: picolibc 1.8.6 | GCC 13.3 (Ubuntu's `aarch64-linux-gnu`, with picolibc's specs) | `aarch64` (`platforms.yml`, `tools/aarch64/`), under QEMU 8.2's virt board; QEMU models neither core, so each is compiled for with its `-mcpu` and run on QEMU's `max` CPU, which has the instructions of both, at EL1 with the MMU off; at `-O0`, `-O2`, `-O3` and `-Os`; the tests that do not pass pinned with the reason (VERIFY-099) |
@@ -77,6 +78,8 @@ VERIFY-110 `compare.h` and `random.h` refuse finite math unless
 GCC 13.3 links the libraries built for the FPU, with finite math and the
 FPU's instructions, whatever the flags; since VERIFY-111 the variants
 without the FPU link those built without it.
+On AVR at `-mdouble=64`, GCC 14.3's libf7 answers `!=` false when an
+operand is a NaN (the README's bare-metal section, VERIFY-213).
 On 32-bit PowerPC under psim, three things are the simulator's
 (`tools/renesas/README.md`): libgloss's start file for it defines an
 `__atexit` that newlib 4.4 defines too, so that no program links; psim
@@ -236,9 +239,9 @@ and passes there too (VERIFY-138).
   checksums pinned, the tests on QEMU's TriCore models: the author's
   decision of 2026-11-23, in place of VERIFY-105's. A vendor's compiler
   joins it when one comes with a licence that does not expire (below).
-- The targets compiled only, run: AVR under simavr, and ARC where a
-  simulator CI can run turns up. RISC-V 32 and 64 on bare metal run under
-  QEMU since VERIFY-211 (above).
+- ARC, compiled only, run where a simulator CI can run turns up. RISC-V
+  32 and 64 on bare metal run under QEMU since VERIFY-211, and AVR under
+  simavr since VERIFY-213 (above).
 - WebAssembly under a runtime.
 - CompCert 3.17 at `ppc-eabi-diab`, which waits for a compiler (below).
 
@@ -254,7 +257,7 @@ and passes there too (VERIFY-138).
 | RISC-V 64 (RV64IMAC), bare metal | picolibc | GCC (`riscv64-unknown-elf`) | the same | `embedded` |
 | RISC-V 32 (RV32GC), no Linux C library in Ubuntu | picolibc's headers | CompCert 3.18 (`rv32-linux`), `riscv64-unknown-elf-gcc -march=rv32gc` preprocessing and assembling | every test, to an object, nothing linked or run: 54 of 61, held to that (VERIFY-115, VERIFY-174); not `lifetime_token_test` and `stopwatch_test`, for what picolibc does not have (`pthread.h`; `CLOCK_MONOTONIC`, without `_POSIX_TIMERS`), nor five whose picolibc headers CompCert's C does not take (a thread-local `errno`, `file_test`'s through `util/file.h` since VERIFY-173; statement expressions in RISC-V's `machine/math.h`); informational | `compcert-targets` (`analysis.yml`) |
 | x86-64 and x86, 32-bit, freestanding | none: C99's freestanding headers, and `memcpy`, `memmove`, `memset`, `memcmp` and `strlen` from the environment; no heap | GCC 13.3 and Clang 18.1 (the runner's), `-ffreestanding`, their own headers alone, `CANON_FREESTANDING` | 74 of the 86 public headers (38 at VERIFY-177), and the other 12 refused, each at the C library header pinned for it (VERIFY-177, VERIFY-178) | `freestanding` (`platforms.yml`, `tools/freestanding/`) |
-| AVR (ATmega328P), 16-bit `size_t` | avr-libc | avr-gcc 7 | Tier 0 only (the README's platform tiers): the refusal of a 32-bit `double`, and with that check removed, Tier 0 compiled and Tier 1 refused | `embedded` (`tools/avr_tier_check.sh`) |
+| AVR (ATmega328P), 16-bit `size_t` | avr-libc | avr-gcc 7 | Tier 0 only (the README's platform tiers): the refusal of a 32-bit `double`, and with that check removed, Tier 0 compiled and Tier 1 refused; at `-mdouble=64`, with Ubuntu 26.04's avr-gcc 14, the tests run on an ATmega1284P since VERIFY-213 (above) | `embedded` (`tools/avr_tier_check.sh`) |
 | dsPIC33 and PIC24's core (XC-DSC's virtual devices `generic-16dsp` and `generic-16bit`), 16-bit `size_t` | Microchip's | Microchip's XC-DSC 4.00, fetched from Microchip, its SHA-256 pinned | Tier 0 only, as on AVR: the refusal of XC-DSC's own 32-bit `double`, and with `-fno-short-double`, Tier 0 compiled and Tier 1 refused; of the 80 headers, 30 compile, 49 are refused by Tier 1, and `util/time.h` (`util/stopwatch.h` since VERIFY-143) did not compile (VERIFY-110: the check's `-I util` hid the C library's `<time.h>`); since VERIFY-141, which took `checked.h` to Tier 0, 33 compile and 47 are refused. Measured at VERIFY-107's run 1, enforced since VERIFY-108, the compiler's figures as pinned (`tools/dspic/probe.pinned`) | `dspic` (`platforms.yml`, `tools/tier_check.sh`, `tools/dspic/`) |
 | ARC: ARCv2 EM (`-mcpu=em4`), ARCv2 HS (`-mcpu=hs38`), ARCompact ARC700 (`-mcpu=arc700`) | newlib 4.4 | GCC 13.3.0 (`arc-elf32`), built from Ubuntu's source packages (`tools/renesas/build.sh`) | the same as Cortex-M's; nothing runs, since neither GDB nor QEMU has an ARC simulator (VERIFY-106) | `arc` (`platforms.yml`, `tools/embedded_compile_check.sh`) |
 

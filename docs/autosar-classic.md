@@ -167,7 +167,8 @@ onto those.
   bare-metal RISC-V 32 and 64 on QEMU's `virt` machine (VERIFY-211), and
   SPARC LEON3 on QEMU's (VERIFY-207) and ERC32 on GDB's simulator of it
   (VERIFY-208), MIPS's M4K and R3000 on QEMU's `malta` (VERIFY-209), and
-  ESP8266's LX106 on QEMU's `sim` machine (VERIFY-210); macOS;
+  ESP8266's LX106 on QEMU's `sim` machine (VERIFY-210), and AVR's
+  ATmega1284P under simavr (VERIFY-213); macOS;
   Windows with MSVC and MinGW-w64's GCC, and under Cygwin with Cygwin's
   (VERIFY-126); FreeBSD with its Clang, at x86-64 (VERIFY-133) and at
   i386 on its 32-bit libraries (VERIFY-137). The first gives

@@ -12,10 +12,11 @@ name: "2 · Platforms"
 # Mongoose-V's R3000, under QEMU, with toolchains built from Ubuntu's
 # source packages, as is ARC's, for which the headers and tests are
 # compiled; the tests on ESP8266's Xtensa core under QEMU, with Ubuntu's
-# own compiler and picolibc; the platform tiers for dsPIC and PIC24's
-# core, with Microchip's XC-DSC, fetched from Microchip; finite math,
-# refused, and the headers a build without a C library can use, each with
-# GCC and Clang.
+# own compiler and picolibc; the tests on AVR's ATmega1284P under simavr,
+# with Ubuntu 26.04's avr-gcc and avr-libc, on the ubuntu-26.04 runner;
+# the platform tiers for dsPIC and PIC24's core, with Microchip's XC-DSC,
+# fetched from Microchip; finite math, refused, and the headers a build
+# without a C library can use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -36,13 +37,14 @@ on:
       - 'test/**'
       - 'tools/aarch64/**'                  # aarch64
       - 'tools/armeb/**'                    # armeb
+      - 'tools/avr/**'                      # avr
       - 'tools/cortexm/**'                  # cortex-m; msp430.py and the runners below import cortexm.py
       - 'tools/cortexr/**'                  # cortex-r
       - 'tools/dspic/**'                    # dspic
       - 'tools/leon/**'                     # leon
       - 'tools/metrics/**'                  # metrics
       - 'tools/mips/**'                     # mips
-      - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py, riscv.py, renesas.py, leon.py, mips.py and xtensa.py import msp430.py
+      - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py, riscv.py, renesas.py, leon.py, mips.py, xtensa.py and avr.py import msp430.py
       - 'tools/renesas/**'                  # renesas, powerpc; arc, leon and mips build their GCC with build.sh
       - 'tools/riscv/**'                    # riscv
       - 'tools/size/**'                     # embedded; metrics.py imports size.py
@@ -69,6 +71,7 @@ on:
       - 'test/**'
       - 'tools/aarch64/**'
       - 'tools/armeb/**'
+      - 'tools/avr/**'
       - 'tools/cortexm/**'
       - 'tools/cortexr/**'
       - 'tools/dspic/**'
@@ -1099,6 +1102,51 @@ jobs:
           path: |
             riscv_out/*.json
             riscv_out/*.build.log
+          if-no-files-found: warn
+          retention-days: 90
+
+  # -------------------------------------------------------------------------
+  # 1k4. AVR, an ATmega1284P, under simavr (VERIFY-213)
+  #
+  #    The embedded job checks the platform tiers on AVR with Ubuntu
+  #    24.04's avr-gcc 7, whose double has 32 bits, which types.h refuses
+  #    (VERIFY-048). This job runs the tests: Ubuntu 26.04's avr-gcc 14 and
+  #    avr-libc 2.2 at -mdouble=64, the flag the README's tiers name, for
+  #    the ATmega1284P, the AVR with the most RAM, 16 KB, of those simavr
+  #    models; each test under simavr, linked with tools/avr/support.c:
+  #    stdout and stderr on USART0, which simavr prints, and the exit
+  #    status as a line of it. tools/avr/avr.py builds the tests at the
+  #    four build types, after a probe that the run carries a program's
+  #    output and status, and holds the outcomes against
+  #    tools/avr/pins.txt, enforced from VERIFY-213's run 1: the pins were
+  #    measured before it with the packages this job installs. The one
+  #    job on ubuntu-26.04, pinned by that label, as the author chose
+  #    (2026-12-09): no avr-gcc of Ubuntu 24.04's has a 64-bit double (the
+  #    runner note in ci.yml).
+  # -------------------------------------------------------------------------
+  avr:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu 26.04's avr-gcc, avr-libc and simavr
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: avr
+          packages: gcc-avr avr-libc simavr
+      - name: "The tests on AVR under simavr: atmega1284p"
+        timeout-minutes: 30
+        run: python3 tools/avr/avr.py run atmega1284p
+      - name: Upload the builds' logs and summaries
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: avr-atmega1284p
+          path: |
+            avr_out/*.json
+            avr_out/*.build.log
           if-no-files-found: warn
           retention-days: 90
 
