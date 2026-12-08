@@ -21,11 +21,11 @@ name: "10 · Machine models"
 # since VERIFY-197 by the pins of the 16-bit class, ip16, as 11's jobs are
 # by theirs. The job wp-cortex-m4 proves at Cortex-M4, the ILP32 model the
 # author chose for '18's second part, the sixteen units of semantics/ and
-# data/, which 11 does not prove, report-only since VERIFY-198. So the
-# workflow also runs when what those units read changes (core/, semantics/,
-# data/ and their drivers, and the reader of their x86_64 pins,
-# tools/record_coverage.py), and weekly, as the plan of proofs by data model
-# says (docs/architectures.md).
+# data/, which 11 does not prove (VERIFY-198), gated since VERIFY-212 by the
+# pins of the Cortex-M4 class, cortex_m4. So the workflow also runs when
+# what those units read changes (core/, semantics/, data/ and their
+# drivers), and weekly, as the plan of proofs by data model says
+# (docs/architectures.md).
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -49,7 +49,6 @@ on:
       - 'vmacros/vdrivers/vec_fmt_verify.h'
       - 'vmacros/vdrivers/stack_verify.h'
       - 'vmacros/vdrivers/array_verify.h'
-      - 'tools/record_coverage.py'
   schedule:
     - cron: '41 2 * * 0'   # Sundays at 02:41 UTC (VERIFY-197)
   workflow_dispatch:
@@ -245,12 +244,13 @@ jobs:
     # core/'s units there; these are the sixteen proved at x86_64 alone,
     # semantics/'s five and data/'s eleven, each with its x86_64 job's
     # command (proofs-semantics.yml, proofs-data.yml), -CC where that job
-    # has it, and a time limit at least twice its time there. Report-only
-    # (VERIFY-198): each job prints its proved line and its unproved goals
-    # beside the names its x86_64 job pins, as tools/record_coverage.py
-    # reads them (the stack's job pins cc-vec's, ref below); nothing is
-    # gated.
-    name: "frama-c-${{ matrix.unit.name }} @ cortex_m4 (VERIFY-198, report-only)"
+    # has it, and a time limit at least twice its time there (VERIFY-198).
+    # Gated since VERIFY-212, as wp-msp430's jobs are, by the pins of the
+    # Cortex-M4 class, tools/machdeps/pins/<unit>.cortex_m4.txt, what #18 and
+    # #19 gave alike: the proved line, and the unproved goals by name. Each
+    # such goal is one the unit's x86_64 job pins too, but one that VERIFY-212
+    # argues (tools/machdeps/check_pins.py, which 8 · Records runs).
+    name: "frama-c-${{ matrix.unit.name }} @ cortex_m4 (VERIFY-212, enforced)"
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.unit.minutes }}
     strategy:
@@ -270,13 +270,13 @@ jobs:
           - { name: vec-range,      file: vmacros/vdrivers/vec_range_verify.h, incs: "-CC -I core/primitives -I core -I semantics -I data -I .", wp_model: "-wp-model Typed+Cast", extra: "",                         minutes: 240 }
           - { name: vec-fmt,        file: vmacros/vdrivers/vec_fmt_verify.h,   incs: "-CC -I core/primitives -I core -I semantics -I data -I .", wp_model: "-wp-model Typed+Cast", extra: "",                         minutes: 240 }
           - { name: stringbuf,      file: data/stringbuf.h,                    incs: "-I core/primitives -I core -I semantics -I .",             wp_model: "-wp-model Typed+Cast", extra: "",                         minutes: 240 }
-          - { name: stack,          file: vmacros/vdrivers/stack_verify.h,     incs: "-CC -I core/primitives -I core -I semantics -I data -I .", wp_model: "-wp-model Typed+Cast", extra: "",                         minutes: 300, ref: cc-vec }
+          - { name: stack,          file: vmacros/vdrivers/stack_verify.h,     incs: "-CC -I core/primitives -I core -I semantics -I data -I .", wp_model: "-wp-model Typed+Cast", extra: "",                         minutes: 300 }
           - { name: array,          file: vmacros/vdrivers/array_verify.h,     incs: "-CC -I core/primitives -I core -I semantics -I data -I .", wp_model: "-wp-model Typed+Cast", extra: "",                         minutes: 120 }
           - { name: hashmap,        file: vmacros/vdrivers/hashmap_verify.h,   incs: "-CC -I core/primitives -I core -I semantics -I data -I .", wp_model: "-wp-model Typed+Cast", extra: "",                         minutes: 300 }
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
-      - name: "WP: ${{ matrix.unit.file }} at Cortex-M4 (VERIFY-198, report-only)"
+      - name: "WP: ${{ matrix.unit.file }} at Cortex-M4 (VERIFY-212, enforced)"
         env:
           INCS: ${{ matrix.unit.incs }}
           WP_MODEL: ${{ matrix.unit.wp_model }}
@@ -296,31 +296,41 @@ jobs:
             "${UNIT}" 2>&1 | tee wp_output.txt
           echo "WP exit status: ${PIPESTATUS[0]}"
           exit 0
-      - name: "The proved line, and the unproved goals by name, beside the x86_64 job's"
+      - name: "The proved line, and the unproved goals by name"
         if: always()
-        env:
-          REF: ${{ matrix.unit.ref || format('frama-c-{0}', matrix.unit.name) }}
         run: |
           echo "== ${{ matrix.unit.name }} at cortex_m4"
           grep -E "^\[wp\] Proved goals:" wp_output.txt || echo "NO WP SUMMARY"
           grep -E "^\[wp\] \[(Timeout|Unknown|Failed|Failure|Invalid|Stepout)\]" wp_output.txt \
             | sed -E 's/^\[wp\] \[([A-Za-z]+)\] (Goal )?([^ ]+).*/UNPROVED \3 \1/' | sort || true
-          # The names REF pins at x86_64, as tools/record_coverage.py reads
-          # them; typed_cast_ read as typed_ on both sides.
-          python3 -B - "${REF}" > ref_names.txt <<'PY'
-          import sys
-          sys.path.insert(0, 'tools')
-          import record_coverage
-          for name, jobs in record_coverage.pinned_names().items():
-              if sys.argv[1] in jobs:
-                  print(name)
-          PY
-          LC_ALL=C sort -u ref_names.txt > ref_sorted.txt
+      - name: "Gate: the pins of the Cortex-M4 class (VERIFY-212, enforced)"
+        env:
+          PIN: tools/machdeps/pins/${{ matrix.unit.name }}.cortex_m4.txt
+        run: |
+          want=$(grep -E '^proved ' "${PIN}" | sed 's/^proved //')
+          got=$(grep -E "^\[wp\] Proved goals:" wp_output.txt | tail -1 | grep -oE "[0-9]+ / [0-9]+" || true)
+          { grep -E '^typed' "${PIN}" || true; } | sort > want_names.txt
           { grep -E "^\[wp\] \[(Timeout|Unknown)\]" wp_output.txt || true; } \
-            | sed -E 's/^\[wp\] \[[A-Za-z]+\] (Goal )?([^ ]+).*/\2/; s/^typed_cast_/typed_/' | LC_ALL=C sort -u > got_names.txt
-          echo "== beside the $(wc -l < ref_sorted.txt) names ${REF} pins at x86_64: < unproved there only, > here only"
-          diff ref_sorted.txt got_names.txt && echo "the same unproved names"
-          exit 0
+            | sed -E 's/^\[wp\] \[[A-Za-z]+\] (Goal )?([^ ]+).*/\2/' | sort -u > got_names.txt
+          bad=$(grep -cE "^\[wp\] \[(Failed|Failure|Invalid|Stepout)\]" wp_output.txt || true)
+          fail=0
+          if [ "${got}" != "${want}" ]; then
+            echo "FAIL: proved ${got:-none}, pinned ${want} (${PIN})"
+            fail=1
+          fi
+          if [ "${bad:-0}" != 0 ]; then
+            echo "FAIL: ${bad} Failed, Invalid or Stepout verdict(s)"
+            fail=1
+          fi
+          if ! diff want_names.txt got_names.txt > names.diff; then
+            echo "FAIL: the unproved goals are not ${PIN}'s (< pinned, > this run):"
+            cat names.diff
+            fail=1
+          fi
+          if [ "${fail}" = 0 ]; then
+            echo "PASS: proved ${got}, and the $(wc -l < got_names.txt) unproved goals of ${PIN}"
+          fi
+          exit "${fail}"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -329,16 +339,9 @@ jobs:
           retention-days: 90
       - name: "Result annotation (VERIFY-050)"
         if: always()
-        env:
-          REF: ${{ matrix.unit.ref || format('frama-c-{0}', matrix.unit.name) }}
         run: |
           P=$(grep -E "^\[wp\] Proved goals:" wp_output.txt | tail -1 | grep -oE "[0-9]+ / [0-9]+" || true)
           U=$(grep -cE "^\[wp\] \[(Timeout|Unknown)\]" wp_output.txt || true)
           B=$(grep -cE "^\[wp\] \[(Failed|Failure|Invalid|Stepout)\]" wp_output.txt || true)
-          R=$(wc -l < ref_sorted.txt 2>/dev/null || echo '?')
-          T='?'; H='?'
-          if [ -n "${P}" ] && [ -f ref_sorted.txt ] && [ -f got_names.txt ]; then
-            T=$(LC_ALL=C comm -23 ref_sorted.txt got_names.txt | wc -l)
-            H=$(LC_ALL=C comm -13 ref_sorted.txt got_names.txt | wc -l)
-          fi
-          echo "::notice title=frama-c-${{ matrix.unit.name }} @ cortex_m4::proved ${P:-none}; unproved ${U:-?}; beside the ${R} names ${REF} pins at x86_64: ${T} proved here, ${H} unproved here only; failed/invalid/stepout ${B:-?}; report-only"
+          W=$(grep -E '^proved ' "tools/machdeps/pins/${{ matrix.unit.name }}.cortex_m4.txt" | sed 's/^proved //' || true)
+          echo "::notice title=frama-c-${{ matrix.unit.name }} @ cortex_m4::proved ${P:-none} (pin ${W:-?}, cortex_m4); unproved ${U:-?}; failed/invalid/stepout ${B:-?}"

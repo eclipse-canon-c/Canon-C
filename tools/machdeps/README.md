@@ -75,7 +75,13 @@ phase B's three runs gave alike at every model of the class. The proofs at
 the MSP430 model are `machdeps.yml`'s job `wp-msp430`, enforced on the pins
 of the 16-bit class, `pins/<unit>.ip16.txt`: for each unit below Tier 1,
 `core/`'s six and six of `semantics/` and `data/`, what VERIFY-192, 194 and
-195's runs gave alike. `check_pins.py` checks that each goal a pin of either
-leaves unproved is one the unit's x86_64 job pins. The char probe (`.github/workflows/probes.yml`) proves arena at copies
+195's runs gave alike. The proofs at Cortex-M4 of the sixteen units of
+`semantics/` and `data/` are its job `wp-cortex-m4`, enforced since
+VERIFY-212 on the pins of the Cortex-M4 class, `pins/<unit>.cortex_m4.txt`:
+what `10` #18 and #19 gave alike. `check_pins.py` checks that each goal
+any of these pins leaves unproved is one the unit's x86_64 job pins (the
+stack's at Cortex-M4, cc-vec's), but the one it lists with the record that
+argues it: part 3 of the preservation of `vec_int_extend_from_range`'s
+loop invariant 5 at Cortex-M4 (VERIFY-212). The char probe (`.github/workflows/probes.yml`) proves arena at copies
 made by `flip_char.py`: a model with only the signedness of `char`
 changed.

@@ -317,8 +317,11 @@ The proofs cover the code as Frama-C sees it, which is close to a
 shipped build but not the same. They are made at Frama-C's x86_64 machine
 model, and the ten core/ units, and the order of compare.h's comparators,
 also at nine more: Cortex-M4, 32-bit Arm, RV32 and RV64, AArch64,
-big-endian 32-bit PowerPC and LLP64 (arena.h also at `gcc_x86_32`);
-elsewhere the library is tested or compiled, not proved.
+big-endian 32-bit PowerPC and LLP64 (arena.h also at `gcc_x86_32`); the
+sixteen units of semantics/ and data/ also at Cortex-M4 (on their pins
+since VERIFY-212), and the units below Tier 1 at MSP430X's 16-bit small
+model (VERIFY-197); elsewhere the library is tested or compiled, not
+proved.
 They
 compile the run-time `require` and `ensure` checks out, and take the
 portable fallbacks of `checked.h` and `bits.h`, where a GCC or Clang

@@ -8,14 +8,26 @@ each class of models (ilp32, lp64, llp64), the proved line and the goals
 left unproved. Since VERIFY-197 the 16-bit class too, ip16, of
 10 · Machine models' proofs at MSP430X's small model: the units below
 Tier 1, which refuses a size_t below 32 bits, core/'s and six of
-semantics/ and data/. This checks that the 45 files are there and read,
+semantics/ and data/. Since VERIFY-212 the Cortex-M4 class too, cortex_m4,
+of its proofs at Cortex-M4 of the sixteen units of semantics/ and data/,
+which 11 does not prove. This checks that the 61 files are there and read,
 and that each goal they leave unproved is one the unit's x86_64 job pins
 too, as tools/record_coverage.py reads the proof workflows. Each x86_64 residual is
 argued in docs/deviations.md (record coverage checks that), so a model's
 residual is argued where the x86_64 one is, and no model adds a residual
 that nothing argues.
 
-Every unit is joined by name. frama-c-bits named a sample of six of its
+But one: a goal a model leaves that its unit's x86_64 job proves is
+allowed only as ARGUED lists it, with the record that argues it, which
+must name it in backticks; an ARGUED goal the pin no longer leaves, or
+that x86_64 pins too, is a problem, so that the list stays the pins'.
+One is listed: part 3 of the preservation of vec_int_extend_from_range's
+loop invariant 5 at Cortex-M4, which Alt-Ergo alone proves at x86_64
+(VERIFY-198 to VERIFY-201, argued in VERIFY-212).
+
+Every unit is joined by name, to its x86_64 job frama-c-<unit>; the
+stack's at Cortex-M4 to cc-vec's pin, whose names its x86_64 job pins.
+frama-c-bits named a sample of six of its
 twelve until VERIFY-061's phase C, and was joined here by prefix; it names
 all twelve since. Exit status: the number of problems found.
 """
@@ -31,8 +43,33 @@ CLASSES = ['ilp32', 'lp64', 'llp64']
 UNITS16 = ['checked', 'bits', 'compare', 'slice', 'lifetime', 'compare-order',
            'error', 'option', 'result', 'borrow', 'diag', 'hashmap']
 CLASS16 = 'ip16'
-PAIRS = [(u, c) for u in UNITS for c in CLASSES] + [(u, CLASS16) for u in UNITS16]
+# The Cortex-M4 class (VERIFY-212): the sixteen units of semantics/ and
+# data/, proved at Cortex-M4 by 10 · Machine models' wp-cortex-m4.
+UNITS_M4 = ['error', 'option', 'result', 'borrow', 'diag', 'vec', 'deque',
+            'bitset', 'priority-queue', 'range', 'vec-range', 'vec-fmt',
+            'stringbuf', 'stack', 'array', 'hashmap']
+CLASS_M4 = 'cortex_m4'
+PAIRS = ([(u, c) for u in UNITS for c in CLASSES] + [(u, CLASS16) for u in UNITS16]
+         + [(u, CLASS_M4) for u in UNITS_M4])
+# The x86_64 pins a unit is joined to, where they are not frama-c-<unit>'s.
+X86_JOB = {('stack', CLASS_M4): 'cc-vec'}
+# (unit, class, goal as pinned): the record that argues it, a goal the
+# model leaves and the unit's x86_64 job proves.
+ARGUED = {
+    ('vec-range', CLASS_M4,
+     'typed_cast_vec_int_extend_from_range_loop_invariant_5_preserved_part3'): 'VERIFY-212',
+}
 HERE = os.path.dirname(os.path.abspath(__file__))
+RECORDS = os.path.join(HERE, '..', '..', 'docs', 'deviations.md')
+
+
+def record_text(rid):
+    """The text of record RID in docs/deviations.md, from its heading to the
+    next record's; '' if it has none."""
+    with open(RECORDS, encoding='utf-8') as fh:
+        text = fh.read()
+    m = re.search(r'(?m)^## ' + re.escape(rid) + r':.*?(?=^## VERIFY-|\Z)', text, re.S)
+    return m.group(0) if m else ''
 
 
 def record_coverage():
@@ -72,8 +109,9 @@ def main():
     rc = record_coverage()
     pins = rc.pinned_names()
     problems = 0
+    argued_seen = 0
     for unit, cls in PAIRS:
-        job = f'frama-c-{unit}'
+        job = X86_JOB.get((unit, cls), f'frama-c-{unit}')
         path = os.path.join(HERE, 'pins', f'{unit}.{cls}.txt')
         if not os.path.exists(path):
             print(f'MISSING: {path}')
@@ -87,12 +125,29 @@ def main():
             continue
         mine = {k for k, units in pins.items() if job in units}
         stray = [n for n in names if rc.norm(n) not in mine]
+        argued = 0
         for n in stray:
-            print(f'NOT PINNED AT x86_64: {unit}.{cls}: {n} ({job} does not pin it)')
-        problems += len(stray)
+            rid = ARGUED.get((unit, cls, n))
+            if rid is None:
+                print(f'NOT PINNED AT x86_64: {unit}.{cls}: {n} ({job} does not pin it)')
+                problems += 1
+            elif f'`{n}`' not in record_text(rid):
+                print(f'NOT ARGUED: {unit}.{cls}: {n} ({rid} does not name it)')
+                problems += 1
+            else:
+                print(f'ARGUED: {unit}.{cls}: {n} ({job} proves it; {rid} argues it)')
+                argued += 1
+        argued_seen += argued
+        for (u, c, n), rid in ARGUED.items():
+            if (u, c) == (unit, cls) and n not in stray:
+                print(f'STALE ARGUMENT: {unit}.{cls}: {n} ({rid}): '
+                      + ('pinned by ' + job if n in names else 'not left by the pin'))
+                problems += 1
         print(f'{unit}.{cls}: proved {proved} / {total}, {len(names)} unproved, '
-              f'{len(names) - len(stray)} of them pinned by {job}')
-    print(f'check_pins.py: {problems} problem(s)')
+              f'{len(names) - len(stray)} of them pinned by {job}'
+              + (f', {argued} argued' if argued else ''))
+    print(f'check_pins.py: {len(PAIRS)} files, {argued_seen} goal(s) argued, '
+          f'{problems} problem(s)')
     return problems
 
 

@@ -827,16 +827,17 @@ gap, now closed: `diag_print`'s loop was proved at x86_64 only because
 `size_t` and the fields of Frama-C's `FILE` had different types, and it
 reads the depth once since VERIFY-195.
 
-**The units of semantics/ and data/ at Cortex-M4 ('18, VERIFY-198).** The
-ILP32 model of '18's second part is Cortex-M4, read with
+**The units of semantics/ and data/ at Cortex-M4 ('18, VERIFY-198 to
+VERIFY-212).** The ILP32 model of '18's second part is Cortex-M4, read with
 `-enums gcc-short-enums`, at which `11 · Proofs: machine models` proves
 core/'s units. The sixteen units proved at x86_64 alone, `semantics/`'s
 five and `data/`'s eleven, are proved there by their x86_64 commands with
 the model added (`wp-cortex-m4`, `10 · Machine models`, run weekly and when
-what they read changes), report-only: each job prints its proved line and
-its unproved goals beside the names its x86_64 job pins. Their pins are to
-come from its runs. At Cortex-M4 the sixteen prove every goal their x86_64
-jobs prove but one (VERIFY-198 to VERIFY-201). `bitset_mask_of` computes
+what they read changes). Each is enforced since VERIFY-212 on the pins of
+the Cortex-M4 class, `tools/machdeps/pins/<unit>.cortex_m4.txt`, what `10`
+#18 and #19 gave alike, and #17 too but for the bitset. At Cortex-M4 the
+sixteen prove every goal their x86_64 jobs prove but one (VERIFY-198 to
+VERIFY-201). `bitset_mask_of` computes
 its shift count in 64 bits since VERIFY-201, which gives a 32-bit
 `size_t` x86_64's goal; before, Z3 failed on the count reduced modulo
 2^32. Part 3 of the preservation of `vec_int_extend_from_range`'s loop
@@ -845,7 +846,9 @@ range's fields share WP's typed memory with the vector's items, and no
 prover proves the goal in 120 s, as three annotations tried by
 `tools/probes/verify-199/` did not change. The code is the same as at
 x86_64, where Alt-Ergo proves it; the range is the function's own copy,
-which the stores to the items cannot reach.
+which the stores to the items cannot reach. `tools/machdeps/check_pins.py`
+allows that goal alone, because VERIFY-212 argues it: every other goal a
+Cortex-M4 pin leaves is one the unit's x86_64 job pins too.
 
 What these proofs rest on, and what they do not show:
 - **The model files are trusted.** A size or an alignment `make-machdep`

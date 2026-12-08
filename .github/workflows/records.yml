@@ -92,7 +92,8 @@ jobs:
       - name: "The machine models' residuals are x86_64's (VERIFY-060)"
         # Each goal tools/machdeps/pins/ leaves unproved at a machine model
         # must be one the unit's x86_64 job pins, so that it is argued where
-        # that one is (tools/machdeps/check_pins.py says how bits is read).
+        # that one is, or one check_pins.py lists with the record that argues
+        # it, one since VERIFY-212 (check_pins.py says how bits is read).
         run: python3 tools/machdeps/check_pins.py
       - name: "The prover agreement's units are the proof jobs' (VERIFY-065)"
         # Each unit's file, memory model, preprocessing and extra options

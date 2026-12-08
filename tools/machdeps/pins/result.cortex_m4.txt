@@ -1,0 +1,11 @@
+# frama-c-result at Cortex-M4, cortex_m4, read with -enums gcc-short-enums:
+# the Cortex-M4 class ('18, VERIFY-212).
+# What 10 #17, #18 and #19 gave alike.
+# The proved line, then each unproved goal (Timeout or Unknown).
+proved 207 / 213
+typed_result_int_VErr_and_then_assert_rte_function_pointer
+typed_result_int_VErr_eq_assert_rte_function_pointer
+typed_result_int_VErr_eq_assert_rte_function_pointer_2
+typed_result_int_VErr_map_assert_rte_function_pointer
+typed_result_int_VErr_map_err_assert_rte_function_pointer
+typed_result_int_VErr_or_else_assert_rte_function_pointer
