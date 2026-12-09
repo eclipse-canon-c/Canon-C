@@ -60190,3 +60190,99 @@ where C leaves them undefined; four runs of the wider multiplications
 with Ubuntu's Z3, and four that no solver tried decides named in
 `cbmc.py`, with WP and the tests. '42's next part: the other headers of
 `core/primitives/`.
+
+---
+
+## VERIFY-216: Pre-registration — '42, CBMC's Third Part: compare.h's Twenty-Four Comparators for Every Pair of Values, Each Result Against the Order It Promises, the Floats' NaN by CBMC's Own Test
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-216 |
+| **Date**       | 2026-12-09 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 2c370d8 (VERIFY-215's change; its close is pushed with this): `8` #257, `17` #43 and `18` #2 there, green. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `tools/cbmc/compare.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the unit, its one path, `portable`, and the repository's root among the include paths, which `compare.h`'s include of `core/primitives/types.h` needs; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-compare`; `compare.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
+| **Category**   | To-do item '42, its third part, the next header of `core/primitives/` (VERIFY-215's close). |
+
+### What is missing
+
+`compare.h`'s contracts give each comparator's result its range, -1 to 1,
+and VERIFY-084 proves each a total order; neither says which order. A
+comparator that put a NaN first, or ordered the integers backwards, would
+meet both. The README and the comments say which: ascending or
+descending, a NaN after every number.
+
+### What is decided
+
+- **The harnesses**, `tools/cbmc/compare.c`, one a comparator: two
+  values of its type, CBMC's nondeterministic ones, passed by pointer as
+  `qsort` passes them, with no context; and which of -1, 0 and 1 it
+  returns. The integers: -1 when the first is below the second, 1 when
+  above, 0 when equal; descending, the reverse. `f32` and `f64`: a NaN
+  after every number and equal to a NaN, found by CBMC's own test of
+  NaN, `__CPROVER_isnanf` and `__CPROVER_isnand`, not by `x != x`; numbers
+  as the integers, -0.0 equal to 0.0 as IEEE 754 compares them;
+  descending, the reverse, a NaN first. Stated with C's comparison
+  operators on the values, not from the comparators' code.
+- **One path**, `portable`: `compare.h` has no builtin. CBMC's checks are
+  `bits.h`'s; the include paths gain the repository's root.
+- **The control**: `control_false_claim`, a false claim of
+  `algo_cmp_f64`'s, that only a number above 1.0 is ordered after it,
+  refuted by its one property.
+- **The job**: `cbmc-compare`, beside the two, with `cbmc-bits`'s
+  `apt-install` entry `cbmc`; `cbmc.yml`'s lists gain `compare.h`.
+  Enforced from run 1.
+- **Not here**: `contract.h`, `ptr.h` and `lifetime.h`, `core/primitives/`'s
+  other headers with functions, '42's next part.
+
+### Measured here
+
+With Ubuntu 24.04's `cbmc` 5.95.1-4ubuntu1 (MiniSat 2.2.1), its
+preprocessor gcc 13.3.0:
+
+- **`cbmc.py run tools/cbmc/compare.c`**, on a copy of the tree: exit 0,
+  in 1.8 seconds. "cbmc compare.h portable: 24 of 24 harnesses verified,
+  one for each of its 24 functions; the control refuted; the slowest
+  harness_algo_cmp_u8, 0.1 s; 0.0 minutes": each harness 0 of 181
+  properties failed, the control 1, every run a tenth of a second.
+- **Faults put in**: `algo_cmp_f64` putting a NaN first, which keeps its
+  result's range and a total order: `harness_algo_cmp_f64` and
+  `harness_algo_cmp_f64_desc` refuted; `algo_cmp_u64` returning 1 for two
+  equal values: `harness_algo_cmp_u64` and `harness_algo_cmp_u64_desc`
+  refuted.
+- **The other units with the root among the include paths**: `checked.c`'s
+  two notices and `bits.c`'s as at `18` #2, the slowest
+  `harness_checked_mul_u16`, 11.7 s and 12.8 s, and
+  `harness_bits_popcount`, 7.7 s and 143.3 s.
+- `cbmc.py check`: "cbmc check: 18 functions of core/primitives/bits.h,
+  18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses;
+  24 functions of core/primitives/compare.h, 24 harnesses; 4 run(s) with
+  Z3, 4 undecided; 0 problem(s)".
+- `which_workflows.py`: `8`, `17` and `18` run; its check, 18 workflows,
+  719 files, 0 problems.
+- `8`'s checks on the record and the change.
+
+Not here: the runner, and the times there.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| E1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| E2 | **`cbmc-compare`**: green at its first attempt, `cbmc` 5.95.1-4ubuntu1 from `apt-install`'s entry `cbmc`; its notice "cbmc compare.h portable: 24 of 24 harnesses verified, one for each of its 24 functions; the control refuted", times aside, and the slowest's name with them: every run a tenth of a second here. In its log each harness 0 of 181 properties failed, the control 1. | a failure, another line, or another count | H: the package measured here |
+| E3 | **`cbmc-bits`** and **`cbmc-checked`**: green, their notices #2's, times aside. | a failure, or another notice | H: the root on the include paths, measured here |
+| E4 | **`8`**: green, no notice; its log's "cbmc check: 18 functions of core/primitives/bits.h, 18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses; 24 functions of core/primitives/compare.h, 24 harnesses; 4 run(s) with Z3, 4 undecided; 0 problem(s)" and "workflow lists: 18 workflows, 719 files their jobs read against their paths: 0 problem(s)". | a failure, a notice, or another line | H: run here |
+| E5 | **`17`**: green, its notice #43's. | a failure, or another notice | H: no example changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If E2 holds**, `compare.h`'s comparators are checked for every pair of
+  values against the order each promises, which neither their contracts
+  nor VERIFY-084's total orders say. '42's next part: `ptr.h`,
+  `contract.h` and `lifetime.h`, the other functions of
+  `core/primitives/`.
+- **`compare.h`'s NaN test** under AVR's libf7 (VERIFY-213): the
+  author's to decide; CBMC's harness for `algo_cmp_f64` holds whatever
+  test it uses, against IEEE 754's NaN.
