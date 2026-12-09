@@ -60823,3 +60823,130 @@ fail exactly where their preconditions are broken: among them what eleven
 of the seventeen goals of its own that WP leaves unproved state, in
 another form, all but `memcmp`'s danglingness. '42's next part is the
 author's to choose.
+
+---
+
+## VERIFY-220: Pre-registration — '42, CBMC's Seventh Part: core/arena.h's Twenty-Three Functions for Any Arena Its Invariant Allows, Release and Debug, Each Allocation Fitting Exactly When Its Block Does, Each Run-Time Check Failing Exactly Where Its Precondition Is Broken
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-220 |
+| **Date**       | 2026-12-10 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | ba70671 (VERIFY-219's change; its close is pushed with this): `8` #261, `17` #47 and `18` #6 there, green. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `tools/cbmc/arena.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the unit, its two paths, `release` and `debug`; `ABSENT`'s entry for `arena_stats`, which a release build leaves out; its docstring; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-arena`; `core/arena.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
+| **Category**   | To-do item '42, its seventh part: `core/arena.h`, the author's choice of 2026-12-10 for the part after `core/memory.h`. |
+
+### What is missing
+
+WP proves `arena.h`'s contracts but 33 goals: the 31 it inherits from
+`memory.h` and two of its own, the zero contents of the blocks
+`arena_alloc_zero` and `arena_alloc_aligned_zero` give. The contracts say
+where a block ends, at the offset, and not that it starts at the address
+the padding aligns, nor that `padding_accum` gains that padding. And the
+proofs build `arena.h` without its checks (`CANON_NO_REQUIRE`) and without
+`CANON_ARENA_DEBUG`: no proof says that a run-time check fails exactly
+where its precondition is broken, and none sees the debug counters or
+`arena_stats`.
+
+### What is decided
+
+- **`tools/cbmc/arena.c`**, one harness a function, each claim stated from
+  `arena.h`'s words, not its code: an allocation fits exactly when the
+  offset, the padding that aligns the address it starts at and the size
+  come to at most the capacity, as integers; then its block starts at
+  that aligned address, the offset moves past it and `padding_accum`
+  gains the padding, and otherwise it gives `NULL` and the arena is as it
+  was, field by field; a zeroing allocation's block is 0 and every other
+  byte as it was. A reset empties the arena; a secure one zeroes every
+  byte used and no other, and leaves an empty arena as it is; a rollback
+  moves the offset and nothing else; the queries and views give the
+  fields, `NULL` handled as each says. Under `CANON_ARENA_DEBUG` an
+  allocation counts itself and raises the peak, a reset clears both, and
+  `arena_stats` gives the fields; under `CANON_LIFETIME_DEBUG`
+  `arena_init` opens a token and a reset gives it an id that is not
+  `REGION_ID_STATIC`, where a rollback leaves it.
+- **The arenas**: any `arena_invariant` allows, a capacity from 1 to
+  `CANON_ARENA_MAX_SIZE`, an offset up to it, any `padding_accum`, any
+  counters and token, the buffer at any address modulo 16 (a skew below
+  16 into its object), the Arena outside it; a size and an alignment any.
+  `arena_reset_secure`'s buffer is in an object of 32 bytes, a constant,
+  `mem_secure_zero` running a loop over the bytes used.
+- **The run-time checks**: each harness gives the inputs that break a
+  precondition `arena.h` checks, a `NULL` arena or buffer, a capacity of 0
+  or above `CANON_ARENA_MAX_SIZE`, an alignment not a power of two, a mark
+  ahead of the offset; the handler checks that a contract fails exactly
+  where one is broken, `ptr.h`'s and `slice.h`'s among them, and a call
+  that returns must have broken none, as in `memory.c`.
+- **Two paths**: `release`, and `debug` (`-DCANON_ARENA_DEBUG
+  -DCANON_LIFETIME_DEBUG`), which alone defines `arena_stats`: `ABSENT`
+  names it on `release`, and the runner checks that source has none.
+- **The control**: a byte always fitting, refuted by its one property on
+  each path.
+- **The job**: `cbmc-arena`, beside the seven, with `apt-install`'s entry
+  `cbmc`. Enforced from run 1.
+- **Not here**: the typed macros, `arena_alloc_type` and the rest; two
+  threads.
+
+### Measured here
+
+With Ubuntu 24.04's `cbmc` 5.95.1-4ubuntu1 (MiniSat 2.2.1), the
+preprocessor gcc 13.3.0:
+
+- **`cbmc.py run tools/cbmc/arena.c`**, on a copy of the tree: exit 0, in
+  1.9 minutes. "cbmc arena.h release: 22 of 22 harnesses verified, one for
+  each of its 23 functions but 1 this path leaves out (arena_stats); the
+  control refuted" and "cbmc arena.h debug: 23 of 23 harnesses verified,
+  one for each of its 23 functions; the control refuted"; "release
+  arena_stats: left out, as the header does (VERIFY-220)". Each harness 0
+  of 642 properties failed on `release` and 0 of 868 on `debug`, the three
+  that zero 643 and 869; the control 1 of 642 and 1 of 868. The slowest,
+  `harness_arena_alloc_aligned_zero`, 18 to 26 seconds; the other aligned
+  ones 8 to 13; the rest under 4.
+- **Faults put in**, each harness alone with the runner's flags, each
+  refuted: `arena_alloc` refusing a block that just fits; not adding the
+  padding to `padding_accum`; taking the padding from the offset, not the
+  address, the fault VERIFY-036 F4 corrected, which only a buffer at an
+  unaligned address shows; `arena_reset_to` with no test of its mark;
+  `arena_reset_secure` zeroing the whole buffer; `arena_reset` keeping the
+  old id, on `debug`; the peak not raised, on `debug`; `arena_free_bytes`
+  giving the end of a full arena; `arena_init` with no test of the largest
+  capacity; `arena_try_alloc` true for a `NULL` out.
+- **The other units**: the runner's code is VERIFY-218's; its tables gain
+  `arena.c`'s entries.
+- `cbmc.py check`: "cbmc check: 18 functions of core/primitives/bits.h,
+  18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses;
+  24 functions of core/primitives/compare.h, 24 harnesses; 21 functions
+  of core/primitives/ptr.h, 21 harnesses; 3 functions of
+  core/primitives/contract.h, 3 harnesses; 2 functions of
+  core/primitives/lifetime.h, 1 harnesses; 27 functions of core/memory.h,
+  27 harnesses; 23 functions of core/arena.h, 23 harnesses; 7 run(s) with
+  Z3, 4 undecided, 1 property set aside, 3 function(s) left out on 5
+  path(s); 0 problem(s)".
+- `which_workflows.py`: `8`, `17` and `18` run; its check, 18 workflows,
+  731 files, 0 problems.
+- `8`'s checks on the record and the change.
+
+Not here: the runner, and the times there.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| I1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| I2 | **`cbmc-arena`**: green at its first attempt, `cbmc` 5.95.1-4ubuntu1 from `apt-install`'s entry `cbmc`; its notices "cbmc arena.h release: 22 of 22 harnesses verified, one for each of its 23 functions but 1 this path leaves out (arena_stats); the control refuted" and "cbmc arena.h debug: 23 of 23 harnesses verified, one for each of its 23 functions; the control refuted", times aside, and the slowest's name with them. In its log "release arena_stats: left out, as the header does (VERIFY-220)"; each harness 0 of 642 properties failed on `release` and 0 of 868 on `debug`, the three that zero 643 and 869; and the control 1 of 642 and 1 of 868. | a failure, another line, or another count | H: the package measured here |
+| I3 | **The seven other CBMC jobs**: green, their notices #6's, times aside, and the slowest's name with them where the runs take seconds or less, `cbmc-compare`'s, `cbmc-ptr`'s, `cbmc-contract`'s and `cbmc-lifetime`'s. | a failure, or another notice | H: the runner's code unchanged |
+| I4 | **`8`**: green, no notice; its log's "cbmc check: …" as above and "workflow lists: 18 workflows, 731 files their jobs read against their paths: 0 problem(s)". | a failure, a notice, or another line | H: run here |
+| I5 | **`17`**: green, its notice #47's. | a failure, or another notice | H: no example changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If I2 holds**, `arena.h`'s twenty-three functions are checked for any
+  arena its invariant allows, release and debug: each allocation fits
+  exactly when its block does and starts at the aligned address, its
+  zeroing ones' blocks are 0, the two goals of its own WP leaves
+  unproved, and each run-time check fails exactly where its precondition
+  is broken. '42's next part, `pool.h` and `region.h` on `arena.h` or
+  another header, is the author's to choose.
