@@ -60659,3 +60659,142 @@ Win32 job tests: `contract.h`'s as built, hosted and freestanding, which no
 proof sees, and `lifetime.h`'s ids at levels 1 and 2, which WP does not
 reach. '42's next part, beyond `core/primitives/`, is the author's to
 choose.
+
+---
+
+## VERIFY-219: Pre-registration — '42, CBMC's Sixth Part: core/memory.h's Twenty-Seven Functions Against What memory.h Says Each Does, on Ranges of Up to 16 Bytes, and Each Run-Time Check Failing Exactly Where Its Precondition Is Broken
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-219 |
+| **Date**       | 2026-12-09 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 6f88e71 (VERIFY-218's change; its close is pushed with this): `8` #260, `17` #46 and `18` #5 there, green. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `tools/cbmc/memory.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the unit, its one path, `hosted`, its flags `--malloc-may-fail --malloc-fail-null`, and one run with Z3; its docstring; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-memory`; `core/memory.h`, `core/slice.h` and `core/primitives/memops.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
+| **Category**   | To-do item '42, its sixth part: `core/memory.h`, the author's choice of 2026-12-09 for the part after `core/primitives/`. |
+
+### What is missing
+
+WP proves `memory.h`'s contracts but 31 goals, 17 of them its own: the
+allocations' `\fresh` and `mem_free`'s `\freeable`, which WP does not
+implement (3); the alignments' results, `mem_align`'s, `mem_align_to`'s and
+`mem_get_alignment`'s (6); `mem_is_aligned`'s two; and `memcmp`'s
+danglingness (6). Most of its contracts give a frame and not what the
+function does: the bytes after `mem_copy`, `mem_move`, `mem_set`,
+`mem_secure_zero`, `mem_swap` and `mem_swap_buf`, and their `bytes_t`
+forms; `mem_compare`'s order, `mem_is_all`'s result. And the proofs build
+without the checks (`CANON_NO_REQUIRE`), so none says that a run-time
+check of `memory.h` fails where its precondition is broken, nor that it
+fails nowhere else.
+
+### What is decided
+
+- **`tools/cbmc/memory.c`**, one harness a function, each claim stated from
+  `memory.h`'s words, not its code: a copy's bytes its source's before the
+  call, a move's too where the two overlap; a fill's the value as a byte,
+  and no byte outside the range written; a swap's each the other's; a
+  comparison by the first byte that differs, as unsigned char, its sign
+  `memcmp`'s; an alignment by shifts and remainders; an allocation `NULL`,
+  or an object of its size, its own, at offset 0; `mem_free` by CBMC's
+  checks of `free` and its record of the objects that may leak, none left;
+  and the `NULL` and empty cases each function names. A byte is checked at
+  any index, inside the range and outside it.
+- **The objects**: 16 bytes, a constant: two ranges in one object, where
+  they may overlap, or in two, at any offsets and of any lengths that fit;
+  `mem_swap_buf`'s three in objects of 8 bytes, with no three ranges in one
+  object. A size `memory.h` refuses before it reads, `mem_swap`'s above
+  `CANON_MEM_SWAP_MAX`, is any; an allocation's size is any, `malloc`
+  failing as it may and above 2^55 bytes, CBMC's largest
+  (`--malloc-may-fail --malloc-fail-null`, the unit's flags); an address
+  is any where the function only computes with it.
+- **The run-time checks**: each harness gives the inputs that break a
+  precondition `memory.h` checks, two ranges that overlap where it copies
+  or swaps, a size above `CANON_MEM_SWAP_MAX`, a scratch too small, a
+  destination slice shorter than its source, an alignment not a power of
+  two; the contract handler checks that a contract fails exactly where one
+  is broken, and ends the path, and a call that returns must have broken
+  none.
+- **One run with Z3**, `harness_mem_alloc_array_checked`: a size times a
+  count, which MiniSat did not decide in five minutes.
+- **One path**, `hosted`: a freestanding build leaves the heap's three out
+  and changes no other function.
+- **The control**: `mem_copy` changing its source, refuted by its one
+  property.
+- **The job**: `cbmc-memory`, beside the six, with `apt-install`'s entry
+  `cbmc z3`. Enforced from run 1.
+- **Not here**: ranges above 16 bytes, but the allocations' and those
+  refused; the macros, `mem_alloc_type`, `mem_alloc_array`,
+  `mem_zero_type` and the rest; `memcmp`'s danglingness.
+
+### Measured here
+
+With Ubuntu 24.04's `cbmc` 5.95.1-4ubuntu1 (MiniSat 2.2.1) and `z3`
+4.8.12-3.1build1, the preprocessor gcc 13.3.0:
+
+- **`cbmc.py run tools/cbmc/memory.c`**, on a copy of the tree: exit 0, in
+  3.9 minutes. "cbmc memory.h hosted: 27 of 27 harnesses verified, one for
+  each of its 27 functions; 1 solved with Z3; the control refuted; the
+  slowest harness_mem_compare, 64.9 s; 3.9 minutes". Each harness 0 of its
+  properties failed: 644 for the six that read no memory, 646 for the two
+  allocations, 647 for the two secure zeroings, 648 for the three scans,
+  650 for the six moves and fills, 652 for `mem_free`, 663 for the three
+  comparisons, and 860 for `mem_copy`, `mem_copy_bytes`, `mem_swap` and
+  `mem_swap_buf`; the control 1 of 860. With Z3, 31 seconds; the
+  comparisons 33 to 65 seconds, `mem_swap` 16, the rest under 10.
+- **The bounds**: `memcpy` within one object whose size CBMC keeps
+  symbolic, MiniSat did not decide in two minutes, even at up to 16 bytes,
+  nor `memmove` at up to 8; Z3 took 29 to 100 seconds at up to 64 and 256
+  bytes. At a constant 16 bytes, MiniSat decided each in a second. CBMC's
+  `memcmp` is a loop, refused by `--unwinding-assertions` above 64 bytes.
+  `mem_swap_buf` at 16 bytes took 223 seconds; at 8, 9.
+- **CBMC, on probes**: its `free` records what it frees, in
+  `__CPROVER_deallocated`, only now and then, and a claim on it fails; its
+  record of the objects that may leak, `__CPROVER_memory_leak`, is empty
+  after `free` and not without it.
+- **Faults put in**, each harness alone with the runner's flags, each
+  refuted: `mem_regions_overlap` counting a range that touches the other;
+  `mem_copy` with no test of overlap, by CBMC's `memcpy` and by "a broken
+  precondition is caught"; `mem_move` by `memcpy`, by CBMC's `memcpy`;
+  `mem_compare` ordering `NULL` after the other pointers; `mem_is_all` not
+  reading the first byte; `mem_swap` with no test of its size, by CBMC's
+  checks of `memcpy`'s regions; `mem_copy_bytes` returning the
+  destination's length; `mem_get_alignment` giving the lowest clear bit;
+  `mem_alloc_array_checked` with a plain product; `mem_free` freeing
+  nothing, by the record of what may leak.
+- **The other units**: the runner's code is VERIFY-218's; its tables gain
+  `memory.c`'s entries.
+- `cbmc.py check`: "cbmc check: 18 functions of core/primitives/bits.h,
+  18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses;
+  24 functions of core/primitives/compare.h, 24 harnesses; 21 functions
+  of core/primitives/ptr.h, 21 harnesses; 3 functions of
+  core/primitives/contract.h, 3 harnesses; 2 functions of
+  core/primitives/lifetime.h, 1 harnesses; 27 functions of core/memory.h,
+  27 harnesses; 7 run(s) with Z3, 4 undecided, 1 property set aside, 2
+  function(s) left out on 4 path(s); 0 problem(s)".
+- `which_workflows.py`: `8`, `17` and `18` run; its check, 18 workflows,
+  729 files, 0 problems.
+- `8`'s checks on the record and the change.
+
+Not here: the runner, and the times there.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| H1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| H2 | **`cbmc-memory`**: green at its first attempt, `cbmc` 5.95.1-4ubuntu1 and `z3` 4.8.12-3.1build1 from `apt-install`'s entry `cbmc z3`; its notice "cbmc memory.h hosted: 27 of 27 harnesses verified, one for each of its 27 functions; 1 solved with Z3; the control refuted", times aside, and the slowest's name with them. In its log each harness 0 of its properties failed, the counts as here, 644 to 860, and the control 1 of 860. | a failure, another line, or another count | H: the packages measured here |
+| H3 | **The six other CBMC jobs**: green, their notices #5's, times aside, and the slowest's name with them where the runs take seconds or less, `cbmc-compare`'s, `cbmc-ptr`'s, `cbmc-contract`'s and `cbmc-lifetime`'s. | a failure, or another notice | H: the runner's code unchanged |
+| H4 | **`8`**: green, no notice; its log's "cbmc check: …" as above and "workflow lists: 18 workflows, 729 files their jobs read against their paths: 0 problem(s)". | a failure, a notice, or another line | H: run here |
+| H5 | **`17`**: green, its notice #46's. | a failure, or another notice | H: no example changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If H2 holds**, `memory.h`'s twenty-seven functions are checked on
+  ranges of up to 16 bytes against what it says each does, and its
+  run-time checks fail exactly where their preconditions are broken:
+  among them what eleven of the seventeen goals of its own that WP leaves
+  unproved state, in another form, all but `memcmp`'s danglingness. '42's
+  next part, the allocators on `memory.h` or another header, is the
+  author's to choose.
