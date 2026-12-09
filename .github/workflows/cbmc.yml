@@ -9,20 +9,29 @@ name: "18 · CBMC"
 # (CANON_BITS_FORCE_FALLBACK), with CBMC's checks of undefined behaviour,
 # and a false claim that must fail on each. Enforced from run 1: measured
 # before it with the same package, Ubuntu 24.04's cbmc 5.95.1, the
-# author's choice of 2026-12-09. Runs when bits.h, types.h, which it
-# includes, tools/cbmc/ or its own file change, and by hand.
-# Map: .github/workflows/README.md.
+# author's choice of 2026-12-09.
+# VERIFY-215 ('42, its second part): checked.h's thirty functions, each
+# operation's result against the exact one, computed twice as wide, and
+# division's and modulo's refusals against where C leaves them undefined
+# (tools/cbmc/checked.c). Solved with MiniSat, CBMC's own, but four runs of
+# the wider multiplications with Ubuntu's Z3, which decides them in
+# seconds, as the author chose (2026-12-09); four that no solver tried
+# decides in minutes are not run, each named in cbmc.py's UNDECIDED.
+# Runs when bits.h, checked.h, the headers they include, tools/cbmc/ or
+# its own file change, and by hand. Map: .github/workflows/README.md.
 on:
   push:
     branches: [ "master" ]
-    # The files its job reads (VERIFY-167): its harnesses and runner, the
-    # header they check and what that includes, and the action it uses.
-    # pull_request's list is the same.
+    # The files its jobs read (VERIFY-167): the harnesses and the runner,
+    # the headers they check and what those include, and the action they
+    # use. pull_request's list is the same.
     paths:
       - '.github/workflows/cbmc.yml'
       - '.github/actions/apt-install/**'
       - 'tools/cbmc/**'
       - 'core/primitives/bits.h'
+      - 'core/primitives/checked.h'
+      - 'core/primitives/contract.h'
       - 'core/primitives/types.h'
   pull_request:
     branches: [ "master" ]
@@ -31,6 +40,8 @@ on:
       - '.github/actions/apt-install/**'
       - 'tools/cbmc/**'
       - 'core/primitives/bits.h'
+      - 'core/primitives/checked.h'
+      - 'core/primitives/contract.h'
       - 'core/primitives/types.h'
   workflow_dispatch:
 
@@ -65,6 +76,33 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cbmc-bits
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-checked:
+    name: "cbmc: checked.h (VERIFY-215, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC and Z3
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc-z3
+          packages: cbmc z3
+      - name: "checked.h's functions under CBMC, on GCC's builtins and the fallback (VERIFY-215, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-checked
           path: cbmc_out/
           if-no-files-found: warn
           retention-days: 90

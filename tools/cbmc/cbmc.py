@@ -1,40 +1,50 @@
 #!/usr/bin/env python3
 """
-cbmc.py -- bits.h's functions under CBMC, the bounded model checker, each
-against its full specification for every input (VERIFY-214).
+cbmc.py -- the headers' functions under CBMC, the bounded model checker,
+each against what it computes, for every input (VERIFY-214, VERIFY-215).
 
-Frama-C's WP proves bits.h's contracts, but some of them state less than
-the functions compute: popcount's, clz's, ctz's, ffs's and fls's give a
-range, and bits.h says their full specification is left to testing and
-fuzzing. CBMC decides a claim about C code by turning it into a SAT
-problem, bit for bit, over every value of its inputs. tools/cbmc/bits.c
-has a harness for each of bits.h's functions, harness_<function>: its
-arguments nondeterministic, its contract's `requires` assumed, and what it
-computes asserted bit by bit. This runs each harness on two paths:
+Frama-C's WP proves the contracts, and CBMC checks the same functions by
+another method: it turns a claim about C code into a SAT problem, bit for
+bit, over every value of its inputs, and decides it. Each unit below is a
+file of harnesses, harness_<function>, one for each function of its
+header: the function's arguments nondeterministic, its contract's
+`requires` assumed, and what it computes asserted from a statement written
+there, not from its `ensures` nor its code (each file says how):
 
-    builtins   bits.h as GCC compiles it: GCC's builtins (CANON_BITS_GNUC),
-               which CBMC models
-    fallback   -DCANON_BITS_FORCE_FALLBACK: the portable code, which WP
-               proves
+    tools/cbmc/bits.c      core/primitives/bits.h's eighteen functions
+                           (VERIFY-214)
+    tools/cbmc/checked.c   core/primitives/checked.h's thirty (VERIFY-215)
 
-with CBMC's checks of undefined behaviour beside the harness's own claims:
-FLAGS. Not --conversion-check, which also reports a conversion to an
-unsigned type, which C defines (modulo), and so reports bits_bswap16's
-fallback, whose cast to u16 of an int above 65535 its contract states;
-nor --unsigned-overflow-check, unsigned arithmetic wrapping by C's rule.
+Each harness runs on two paths, the header as GCC compiles it, its
+builtins, which CBMC models, and with the header's FORCE_FALLBACK macro,
+the portable code WP proves, with CBMC's checks of undefined behaviour
+beside the harness's own claims: FLAGS. Not --conversion-check, which also
+reports a conversion to an unsigned type, which C defines (modulo), and so
+reports bits_bswap16's fallback, whose cast to u16 of an int above 65535
+its contract states; nor --unsigned-overflow-check, unsigned arithmetic
+wrapping by C's rule. CBMC solves with MiniSat, its own; a run SOLVERS
+names solves with Z3, Ubuntu's z3 package, which decides in seconds the
+wider multiplications MiniSat does not in ten minutes (VERIFY-215, the
+author's choice). A run UNDECIDED names is not run: no solver tried
+decides it within minutes, and its record, which must name the harness,
+says which were tried and for how long; WP and the tests hold it.
+
 A harness passes when CBMC says "VERIFICATION SUCCESSFUL", within TIMEOUT
-seconds. control_false_claim, a false claim about bits_clz, must fail on
+seconds. Each unit's control_false_claim, a false claim, must fail on
 each path, with its one property: a run where CBMC finds nothing wrong
-there means nothing. Every function of bits.h must have its harness, and
-every harness a function.
+there means nothing. Every function of a header must have its harness,
+and every harness a function.
 
     python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
-root, and fails on a harness not verified, a control verified, or a
-function without its harness. "check" is 8 · Records': the functions of
-bits.h and the harnesses of bits.c, one for one.
+root, and fails on a harness not verified, a control not refuted, or a
+function without its harness. "check" is 8 · Records': each header's
+functions and its unit's harnesses, one for one; each UNDECIDED and
+SOLVERS entry naming a harness of its unit and a path; and each UNDECIDED
+run's record naming its harness.
 """
 import os
 import re
@@ -50,13 +60,36 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = 'cbmc_out'
 TIMEOUT = 600         # seconds a harness
 CBMC = 'cbmc'
-# Each harness file, and the header whose functions it holds.
-UNITS = {'tools/cbmc/bits.c': 'core/primitives/bits.h'}
 INCLUDES = ['-I', os.path.join(ROOT, 'core', 'primitives'), '-I', os.path.join(ROOT, 'core')]
-PATHS = {'builtins': [], 'fallback': ['-DCANON_BITS_FORCE_FALLBACK']}
+# Each unit: the header whose functions it holds, and its two paths.
+UNITS = {
+    'tools/cbmc/bits.c': {
+        'header': 'core/primitives/bits.h',
+        'paths': {'builtins': [], 'fallback': ['-DCANON_BITS_FORCE_FALLBACK']},
+    },
+    'tools/cbmc/checked.c': {
+        'header': 'core/primitives/checked.h',
+        'paths': {'builtins': [], 'fallback': ['-DCANON_CHECKED_FORCE_FALLBACK']},
+    },
+}
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
          '--undefined-shift-check', '--div-by-zero-check',
          '--unwind', '65', '--unwinding-assertions']
+# The runs solved with Z3 (VERIFY-215): (unit, path, harness).
+SOLVERS = {
+    ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_u32'): ['--z3'],
+    ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_u32'): ['--z3'],
+    ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul'): ['--z3'],
+    ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_u64'): ['--z3'],
+}
+# The runs not run, each with the record that measured them (VERIFY-215).
+UNDECIDED = {
+    ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul'): 'VERIFY-215',
+    ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_u64'): 'VERIFY-215',
+    ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_isize'): 'VERIFY-215',
+    ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_isize'): 'VERIFY-215',
+}
+RECORDS = os.path.join(ROOT, 'docs', 'deviations.md')
 HARNESS = re.compile(r'^void (harness_(\w+))\(void\)', re.M)
 CONTROL = re.compile(r'^void (control_\w+)\(void\)', re.M)
 FUNCTION = re.compile(r'^static inline [^(]*?\b(\w+)\(', re.M)
@@ -69,17 +102,26 @@ def sh(cmd, **kw):
 
 
 def first_line(cmd):
-    r = sh(cmd)
+    try:
+        r = sh(cmd)
+    except OSError:
+        return f'{cmd[0]}: not found'
     text = (r.stdout or r.stderr).strip()
     return text.splitlines()[0] if r.returncode == 0 and text else f'{cmd[0]}: not found'
 
 
-def versions():
-    r = sh(['dpkg-query', '-W', '-f=${Version}', 'cbmc'])
-    package = r.stdout.strip() if r.returncode == 0 else ''
-    return [f'cbmc {first_line([CBMC, "--version"])}',
-            f'cbmc package {package}' if package else 'cbmc package: not installed',
-            f'its preprocessor: {first_line(["gcc", "--version"])}']
+def package(name):
+    r = sh(['dpkg-query', '-W', '-f=${Version}', name])
+    version = r.stdout.strip() if r.returncode == 0 else ''
+    return f'{name} package {version}' if version else f'{name} package: not installed'
+
+
+def versions(unit):
+    out = [f'cbmc {first_line([CBMC, "--version"])}', package('cbmc'),
+           f'its preprocessor: {first_line(["gcc", "--version"])}']
+    if any(k[0] == unit for k in SOLVERS):
+        out += [first_line(['z3', '--version']), package('z3')]
+    return out
 
 
 def functions(header):
@@ -93,15 +135,33 @@ def harnesses(unit):
     return HARNESS.findall(text), CONTROL.findall(text)
 
 
+def record_text(rid):
+    with open(RECORDS, encoding='utf-8') as f:
+        text = f.read()
+    m = re.search(rf'(?ms)^## {re.escape(rid)}:.*?(?=^## VERIFY-|\Z)', text)
+    return m.group(0) if m else ''
+
+
 def problems_of(unit):
-    """A function of the header without its harness, or a harness of no
-    function: the two lists must be the same."""
-    header = UNITS[unit]
+    """A function of the header without its harness, a harness of no
+    function, or a SOLVERS or UNDECIDED entry naming no harness or path of
+    the unit; an UNDECIDED run whose record does not name its harness."""
+    header, paths = UNITS[unit]['header'], UNITS[unit]['paths']
     funcs = functions(header)
     found, _ = harnesses(unit)
     named = [fn for _, fn in found]
+    names = [name for name, _ in found]
     out = [f'{fn}: {header} has it, {unit} has no harness_{fn}' for fn in funcs if fn not in named]
     out += [f'harness_{fn}: {header} has no {fn}' for fn in named if fn not in funcs]
+    for table, what in ((SOLVERS, 'SOLVERS'), (UNDECIDED, 'UNDECIDED')):
+        for u, path, name in table:
+            if u == unit and (path not in paths or name not in names):
+                out.append(f'{what}: {path} {name} is not a path and harness of {unit}')
+    for (u, path, name), rid in UNDECIDED.items():
+        if u == unit and f'`{name}`' not in record_text(rid):
+            out.append(f'UNDECIDED: {path} {name}: {rid} does not name `{name}`')
+        if u == unit and (u, path, name) in SOLVERS:
+            out.append(f'{path} {name}: both in SOLVERS and UNDECIDED')
     return out, funcs, found
 
 
@@ -109,7 +169,8 @@ def run_one(unit, path, name):
     """One harness on one path: (verified, failed and total properties,
     failing properties, seconds), its output written to OUT."""
     start = time.time()
-    cmd = [CBMC, *INCLUDES, *PATHS[path], *FLAGS, '--function', name, os.path.join(ROOT, unit)]
+    cmd = [CBMC, *INCLUDES, *UNITS[unit]['paths'][path], *FLAGS,
+           *SOLVERS.get((unit, path, name), []), '--function', name, os.path.join(ROOT, unit)]
     try:
         r = sh(cmd, timeout=TIMEOUT)
         text, timed_out = r.stdout + r.stderr, False
@@ -118,7 +179,8 @@ def run_one(unit, path, name):
                        for x in (e.stdout, e.stderr))
         timed_out = True
     seconds = round(time.time() - start, 1)
-    with open(os.path.join(OUT, f'{path}-{name}.log'), 'w', encoding='utf-8') as f:
+    stem = os.path.splitext(os.path.basename(unit))[0]
+    with open(os.path.join(OUT, f'{stem}-{path}-{name}.log'), 'w', encoding='utf-8') as f:
         f.write(' '.join(cmd) + '\n\n' + text)
     counts = COUNT.findall(text)
     failed, total = (int(counts[-1][0]), int(counts[-1][1])) if counts else (None, None)
@@ -132,27 +194,35 @@ def run_one(unit, path, name):
 
 
 def run(unit):
-    header = UNITS[unit]
+    header = os.path.basename(UNITS[unit]['header'])
     os.makedirs(OUT, exist_ok=True)
-    for v in versions():
+    for v in versions(unit):
         print(v)
     print('Flags: ' + ' '.join(FLAGS))
     problems, funcs, found = problems_of(unit)
     _, controls = harnesses(unit)
     if not controls:
         problems.append(f'{unit} has no control_ harness')
-    if not shutil.which(CBMC):
-        print(f'::error title=cbmc {os.path.basename(header)}::{CBMC} must be on the PATH')
+    needed = [CBMC] + (['z3'] if any(k[0] == unit for k in SOLVERS) else [])
+    missing = [n for n in needed if not shutil.which(n)]
+    if missing:
+        print(f'::error title=cbmc {header}::{", ".join(missing)} must be on the PATH')
         return 1
-    for path in PATHS:
+    for path in UNITS[unit]['paths']:
         t0 = time.time()
-        verified, rows = 0, []
-        for name, fn in found:
+        verified, rows, undecided, with_z3 = 0, [], [], 0
+        for name, _ in found:
+            if (unit, path, name) in UNDECIDED:
+                undecided.append(name)
+                print(f'{path} {name}: not run, undecided ({UNDECIDED[(unit, path, name)]})')
+                continue
             ok, failed, total, failing, seconds = run_one(unit, path, name)
+            solver = ' '.join(SOLVERS.get((unit, path, name), [])) or 'MiniSat'
+            with_z3 += (unit, path, name) in SOLVERS
             verified += ok
             rows.append((name, ok, seconds))
             print(f'{path} {name}: {"VERIFIED" if ok else "NOT VERIFIED"}, '
-                  f'{failed} of {total} properties failed, {seconds} s')
+                  f'{failed} of {total} properties failed, {solver}, {seconds} s')
             for line in failing[:5]:
                 print('    ' + line)
             if not ok:
@@ -169,36 +239,38 @@ def run(unit):
                                 f'{failed} failed')
         slowest = max(rows, key=lambda r: r[2]) if rows else ('none', True, 0)
         minutes = (time.time() - t0) / 60
-        line = (f'cbmc {os.path.basename(header)} {path}: {verified} of {len(found)} harnesses '
-                f'verified, one for each of its {len(funcs)} functions; the control '
-                f'{"refuted" if len(refuted) == len(controls) else "NOT refuted"}; '
-                f'the slowest {slowest[0]}, {slowest[2]} s; {minutes:.1f} minutes')
+        line = (f'cbmc {header} {path}: {verified} of {len(found) - len(undecided)} harnesses '
+                f'verified, one for each of its {len(funcs)} functions')
+        if undecided:
+            line += f' but {len(undecided)} undecided ({", ".join(undecided)})'
+        if with_z3:
+            line += f'; {with_z3} solved with Z3'
+        line += (f'; the control {"refuted" if len(refuted) == len(controls) else "NOT refuted"}; '
+                 f'the slowest {slowest[0]}, {slowest[2]} s; {minutes:.1f} minutes')
         print(line)
-        print(f'::notice title=cbmc {os.path.basename(header)} {path}::{line}')
+        print(f'::notice title=cbmc {header} {path}::{line}')
     if problems:
         for p in problems:
             print('  ' + p)
-        print(f'::error title=cbmc {os.path.basename(header)}::{len(problems)} problem(s): '
-              + '; '.join(problems[:4]))
+        print(f'::error title=cbmc {header}::{len(problems)} problem(s): ' + '; '.join(problems[:4]))
         return 1
     return 0
 
 
 def check():
-    problems, total_funcs, total_harnesses = [], 0, 0
-    for unit, header in UNITS.items():
+    problems, lines = [], []
+    for unit, spec in UNITS.items():
         p, funcs, found = problems_of(unit)
         problems += p
-        total_funcs += len(funcs)
-        total_harnesses += len(found)
         if not harnesses(unit)[1]:
             problems.append(f'{unit} has no control_ harness')
+        lines.append(f'{len(funcs)} functions of {spec["header"]}, {len(found)} harnesses')
     if not os.path.exists(os.path.join(HERE, 'README.md')):
         problems.append('tools/cbmc/README.md: no such file')
     for p in problems:
         print('  ' + p)
-    print(f'cbmc check: {total_funcs} functions of {", ".join(UNITS.values())}, '
-          f'{total_harnesses} harnesses; {len(problems)} problem(s)')
+    print(f'cbmc check: {"; ".join(lines)}; {len(SOLVERS)} run(s) with Z3, '
+          f'{len(UNDECIDED)} undecided; {len(problems)} problem(s)')
     return 1 if problems else 0
 
 

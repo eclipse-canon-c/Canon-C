@@ -551,16 +551,20 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   it for Coq, and the scripts rest on WP's axioms for its integer and bit
   operations, which `tools/coq/replay.sh` checks are declared in the scripts
   themselves.
-- **bits.h's eighteen functions are checked by CBMC** (VERIFY-214): CBMC
-  5.95.1, Ubuntu 24.04's, in `18 · CBMC`, each function against a full
-  specification of it, written in `tools/cbmc/bits.c` apart from its
-  contract and its code, for every input, on GCC's builtins and on the
-  fallback WP proves, with CBMC's checks of undefined behaviour. Where the
-  contracts give a range (popcount, clz, ctz, ffs, fls), CBMC checks the
-  whole. It shares no code with Frama-C, Why3 or the provers: a second
-  method, bit-precise, over the same functions. It trusts CBMC, its SAT
-  solver (MiniSat 2.2.1) and its models of GCC's builtins, and the
-  preprocessor, the runner's `gcc -E`.
+- **bits.h's eighteen functions and checked.h's thirty are checked by
+  CBMC** (VERIFY-214, VERIFY-215): CBMC 5.95.1, Ubuntu 24.04's, in
+  `18 · CBMC`, each function against a specification of it written in
+  `tools/cbmc/` apart from its contract and its code, for every input, on
+  GCC's builtins and on the fallback WP proves, with CBMC's checks of
+  undefined behaviour. Where bits.h's contracts give a range (popcount,
+  clz, ctz, ffs, fls), CBMC checks the whole; checked.h's results against
+  the exact ones. It shares no code with Frama-C, Why3 or the provers: a
+  second method, bit-precise, over the same functions. It trusts CBMC, its
+  SAT solver (MiniSat 2.2.1) and its models of GCC's builtins, Z3 4.8.12
+  (Ubuntu's) for the four runs of checked.h's wider multiplications it
+  solves, and the preprocessor, the runner's `gcc -E`. Four runs of
+  checked.h's multiplications no solver tried decides; WP and the tests
+  hold them.
 - **Trusted, not proved:**
   - the Frama-C kernel, its RTE and Variadic plugins, and WP's generation of
     the goals and its memory models;
@@ -1280,6 +1284,16 @@ workaround. The verified code is the executed code.
   unsigned variants, and `ok` / `div_by_zero` / `overflow` for the
   signed isize variants (where `overflow` captures the
   `ISIZE_MIN / -1` and `ISIZE_MIN % -1` UB cases).
+
+- **Checked by CBMC too** (VERIFY-215, `18 · CBMC`): each function for
+  every input, on GCC's builtins and on the fallback WP proves. Addition,
+  subtraction and multiplication against the exact result, computed in a
+  type twice as wide; division and modulo against where C leaves them
+  undefined, with CBMC's checks of division by zero and overflow. Four
+  runs are not decided by any solver tried and are left to WP and the
+  tests: the 64-bit fallback's overflow check by division
+  (`checked_mul`, `checked_mul_u64`) and `checked_mul_isize` on both
+  paths (`tools/cbmc/`).
 
 - **Absence of runtime errors** (`-wp-rte`): WP proves that no
   execution of any function can trigger:
