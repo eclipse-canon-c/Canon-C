@@ -60477,3 +60477,159 @@ their contracts do not state, and, in another form, what the four goals
 of `ptr.h`'s own that WP leaves unproved state. CBMC's one false report,
 a negative pointer difference as an overflow, is set aside strictly.
 '42's next part: `contract.h` and `lifetime.h`.
+
+---
+
+## VERIFY-218: Pre-registration — '42, CBMC's Fifth Part: contract.h's Three Functions as Built, Hosted and Freestanding, and lifetime.h's Ids at Three Atomic Levels for Every Value of the Counter; MSVC's x86 Loop Named as Absent
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-218 |
+| **Date**       | 2026-12-09 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 228a72f (VERIFY-217's change; its close is pushed with this): `8` #259, `17` #45 and `18` #4 there, green. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `tools/cbmc/contract.c` and `tools/cbmc/lifetime.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the two units, their paths, lifetime.c's `--nondet-static`; `ABSENT`, the functions a path leaves out, which `run` checks are not in that path's preprocessed source and whose records must name them; a function defined in two branches of an `#if` counted once; `README.md`. `.github/workflows/cbmc.yml`: the jobs `cbmc-contract` and `cbmc-lifetime`; `lifetime.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
+| **Category**   | To-do item '42, its fifth part: `contract.h` and `lifetime.h`, the last of `core/primitives/`'s functions, as VERIFY-217's close named. |
+
+### What is missing
+
+No proof sees `contract.h` as it is built. WP proves
+`contract_default_handler`'s contract on the loop Frama-C's build puts in
+place of its stdio body (`__FRAMAC__`); `contract_fail_`, which every
+contract macro calls, is left out of that build, the macros calling the
+handler directly; `contract_set_handler` has no contract, MetAcsl's rule
+only that it alone writes the handler. WP proves `lifetime.h`'s
+`canon_lifetime_next_id_` at level 4 alone, the plain counter, its one
+`ensures` that the id is not `REGION_ID_STATIC`; levels 1 to 3, the
+atomics most lifetime-debug builds select, no proof reaches, and what the
+id is no contract states.
+
+### What is decided
+
+- **`tools/cbmc/contract.c`**, one harness a function, for any line, any
+  message or none, and any handler: `contract_default_handler` ends in
+  `abort()` on every path and never returns; the handler in place after
+  `contract_set_handler` is the one given, or for `NULL` the default
+  handler in a hosted build and none, `NULL`, in a freestanding one;
+  `contract_fail_` calls the handler in place once, with the arguments as
+  given, then `abort()`, or in a freestanding build `__builtin_trap()`,
+  and never returns, a handler that returns included. Two paths,
+  `hosted` and `freestanding` (`-DCANON_FREESTANDING`).
+- **Stubs**: `contract.c` defines `abort()` and `__builtin_trap()`, each
+  checking that the handler was called as many times as the harness
+  expects, then ending the path, as CBMC's own `abort()` does; CBMC 5.95.1
+  goes on past `__builtin_trap()` (below).
+- **`tools/cbmc/lifetime.c`**: `canon_lifetime_next_id_`, its counter any
+  value by `--nondet-static`, `lifetime.c`'s own flag, and its owner any
+  address, from any 64-bit integer: the id is never `REGION_ID_STATIC`,
+  and it is the counter, advanced by one a call, XOR the owner's address,
+  or 1 where that is 0. Three paths, all `-DCANON_LIFETIME_DEBUG`: `c11`,
+  level 1, at CBMC's own C11; `gnu`, level 2, at `--c99`; `plain`, level
+  4, `-DCANON_LIFETIME_NO_ATOMICS`. One thread.
+- **The controls**: `contract.c`'s, the handler given not in place after
+  `contract_set_handler`; `lifetime.c`'s, two calls on one owner giving
+  two ids, which `lifetime.h` says is false, its guard mapping 0 onto 1:
+  each refuted by its one property, on each path.
+- **The functions a path leaves out**, `cbmc.py`'s `ABSENT`, each named
+  here: `contract_default_handler` on `freestanding`, as `contract.h`'s
+  `#if` does, its harness run on `hosted` alone; and
+  `canon_lifetime_inc64_cas_`, MSVC's compare-and-swap loop at x86,
+  behind `#include <intrin.h>`, on all three, the author's choice of
+  2026-12-09: no harness, the Win32 job's `lifetime_test` running it.
+  `run` checks that each path's source, as `cbmc --preprocess` gives it,
+  has no such name, and fails where it has; `check` fails on a harness of
+  a function no path defines, and on an entry this record does not name.
+  The notice says what a path leaves out.
+- **The jobs**: `cbmc-contract` and `cbmc-lifetime`, beside the four, with
+  `apt-install`'s entry `cbmc`; `cbmc.yml`'s lists gain `lifetime.h`.
+  Enforced from run 1.
+- **Not here**: a freestanding build under `CANON_NO_GNU_EXTENSIONS`,
+  whose `contract_fail_` stops in an endless loop, which no bounded
+  unwinding shows to end; two threads.
+
+### Measured here
+
+With Ubuntu 24.04's `cbmc` 5.95.1-4ubuntu1 (MiniSat 2.2.1), the
+preprocessor gcc 13.3.0:
+
+- **`cbmc.py run tools/cbmc/contract.c`**, on a copy of the tree: exit 0,
+  in 1.5 seconds. "cbmc contract.h hosted: 3 of 3 harnesses verified, one
+  for each of its 3 functions; the control refuted" and "cbmc contract.h
+  freestanding: 2 of 2 harnesses verified, one for each of its 3 functions
+  but 1 this path leaves out (contract_default_handler); the control
+  refuted", each harness 0 of 27 properties failed on `hosted` and 0 of 14
+  on `freestanding`, the control 1 of 27 and 1 of 14; "freestanding
+  contract_default_handler: left out, as the header does (VERIFY-218)".
+- **`cbmc.py run tools/cbmc/lifetime.c`**: exit 0, in 0.6 seconds. "cbmc
+  lifetime.h c11: 1 of 1 harnesses verified, one for each of its 2
+  functions but 1 this path leaves out (canon_lifetime_inc64_cas_); the
+  control refuted", and the same of `gnu` and `plain`; the harness 0 of 9,
+  9 and 3 properties failed, the control 1 of 9, 9 and 3.
+- **CBMC, on probes**: a claim after `abort()` holds, and after
+  `__builtin_trap()` fails, its run going on; a harness's own `abort()` and
+  `__builtin_trap()` are taken in place of CBMC's. Its C is C11
+  (`__STDC_VERSION__` 201112L), and `--c99` gives 199901L: `lifetime.h`'s
+  levels 1 and 2, `CANON_LIFETIME_NO_ATOMICS` level 4, each asserted.
+  `--nondet-static` gives a static local any first value, a claim that it
+  starts at 1 refuted; C11's `atomic_fetch_add_explicit` and GCC's
+  `__atomic_fetch_add` advance a counter by one from any value. An address
+  made from any 64-bit integer is kept through the casts.
+- **Faults put in**, each through `cbmc.py run`, each exit 1 with its
+  error: `contract_fail_` with no `abort()` after the handler:
+  `harness_contract_fail_`, "never returns", refuted; `contract_set_handler`
+  keeping `NULL` in a hosted build: its harness refuted, and
+  `harness_contract_fail_` by the call through `NULL`; a freestanding
+  `contract_fail_` calling the handler without testing it for `NULL`:
+  refuted, the call through `NULL`; `contract_default_handler` with no
+  `abort()`: its harness refuted; `contract_fail_` passing `expr` for
+  `func`: refuted by the handler's claim. In `lifetime.h`, the guard of 0
+  taken out: the harness refuted on each path, and the control then
+  holds, as two calls on one owner can no longer give one id; level 4's
+  counter not advanced: refuted on `plain`; level 2's advanced by two:
+  refuted on `gnu`, its control holding.
+- **The absences**: with `contract_default_handler` defined in a
+  freestanding build too, "freestanding contract_default_handler: DEFINED,
+  as the path should not (VERIFY-218)", a problem; with a harness of
+  `canon_lifetime_inc64_cas_`, `check`'s problem "no path of
+  tools/cbmc/lifetime.c defines canon_lifetime_inc64_cas_".
+- **The other units with the runner changed**: `bits.c`'s, `checked.c`'s,
+  `compare.c`'s and `ptr.c`'s notices as at `18` #4, times aside: the
+  slowest `harness_bits_popcount`, 6.1 s and 138.9 s,
+  `harness_checked_mul_u16`, 11.6 s and 10.1 s, `harness_algo_cmp_u8`,
+  0.1 s, and `harness_ptr_elem`, 21.0 s, where #4's was
+  `harness_ptr_elem_const`, 6.1 s.
+- `cbmc.py check`: "cbmc check: 18 functions of core/primitives/bits.h,
+  18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses;
+  24 functions of core/primitives/compare.h, 24 harnesses; 21 functions
+  of core/primitives/ptr.h, 21 harnesses; 3 functions of
+  core/primitives/contract.h, 3 harnesses; 2 functions of
+  core/primitives/lifetime.h, 1 harnesses; 6 run(s) with Z3, 4 undecided,
+  1 property set aside, 2 function(s) left out on 4 path(s); 0
+  problem(s)"; before this record, 4 problems, one an entry of `ABSENT`
+  that VERIFY-218 does not name.
+- `which_workflows.py`: `8`, `17` and `18` run; its check, 18 workflows,
+  725 files, 0 problems.
+- `8`'s checks on the record and the change.
+
+Not here: the runner, and the times there.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| G1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| G2 | **`cbmc-contract`**: green at its first attempt, `cbmc` 5.95.1-4ubuntu1 from `apt-install`'s entry `cbmc`; its notices "cbmc contract.h hosted: 3 of 3 harnesses verified, one for each of its 3 functions; the control refuted" and "cbmc contract.h freestanding: 2 of 2 harnesses verified, one for each of its 3 functions but 1 this path leaves out (contract_default_handler); the control refuted", times aside, and the slowest's name with them. In its log "freestanding contract_default_handler: left out, as the header does (VERIFY-218)", each harness 0 of 27 properties failed on `hosted` and 0 of 14 on `freestanding`, and the control 1 of 27 and 1 of 14. | a failure, another line, or another count | H: the package measured here |
+| G3 | **`cbmc-lifetime`**: green at its first attempt; its notices "cbmc lifetime.h c11: 1 of 1 harnesses verified, one for each of its 2 functions but 1 this path leaves out (canon_lifetime_inc64_cas_); the control refuted", and the same of `gnu` and `plain`, times aside. In its log `canon_lifetime_inc64_cas_` "left out, as the header does" on each path, the harness 0 of 9, 9 and 3 properties failed, and the control 1 of 9, 9 and 3. | a failure, another line, or another count | H: the package measured here |
+| G4 | **`cbmc-bits`, `cbmc-checked`, `cbmc-compare` and `cbmc-ptr`**: green, their notices #4's, times aside, and the slowest's name with them where the runs take a few seconds or less, `cbmc-compare`'s and `cbmc-ptr`'s. | a failure, or another notice | H: the runner measured here on each |
+| G5 | **`8`**: green, no notice; its log's "cbmc check: …" as above and "workflow lists: 18 workflows, 725 files their jobs read against their paths: 0 problem(s)". | a failure, a notice, or another line | H: run here |
+| G6 | **`17`**: green, its notice #45's. | a failure, or another notice | H: no example changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If G2 and G3 hold**, CBMC checks every function of `core/primitives/`
+  for every input but `canon_lifetime_inc64_cas_`, which only MSVC builds:
+  `contract.h`'s as built, hosted and freestanding, which no proof sees,
+  and `lifetime.h`'s ids at levels 1 and 2, which WP does not reach. '42's
+  next part, beyond `core/primitives/`, is the author's to choose.
