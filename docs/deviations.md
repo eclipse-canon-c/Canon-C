@@ -60487,6 +60487,7 @@ a negative pointer difference as an overflow, is set aside strictly.
 | **ID**         | VERIFY-218 |
 | **Date**       | 2026-12-09 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-09 — Scored: G1 to G6 MATCH. CLOSED: six of six ("Scored", below). The push started `8`, `17` and `18`, each green at its first attempt. `cbmc-contract` verified `contract.h`'s three functions as built, hosted and freestanding, and `cbmc-lifetime` `lifetime.h`'s ids at three atomic levels; each found the function a path leaves out absent there, and refuted its control on each path. The Status above is the record as committed. |
 | **Baseline**   | 228a72f (VERIFY-217's change; its close is pushed with this): `8` #259, `17` #45 and `18` #4 there, green. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `tools/cbmc/contract.c` and `tools/cbmc/lifetime.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the two units, their paths, lifetime.c's `--nondet-static`; `ABSENT`, the functions a path leaves out, which `run` checks are not in that path's preprocessed source and whose records must name them; a function defined in two branches of an `#if` counted once; `README.md`. `.github/workflows/cbmc.yml`: the jobs `cbmc-contract` and `cbmc-lifetime`; `lifetime.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
 | **Category**   | To-do item '42, its fifth part: `contract.h` and `lifetime.h`, the last of `core/primitives/`'s functions, as VERIFY-217's close named. |
@@ -60633,3 +60634,28 @@ Not here: the runner, and the times there.
   `contract.h`'s as built, hosted and freestanding, which no proof sees,
   and `lifetime.h`'s ids at levels 1 and 2, which WP does not reach. '42's
   next part, beyond `core/primitives/`, is the author's to choose.
+
+### Scored (2026-12-09)
+
+The push of 4355b96, 917a838 and 6f88e71 started three workflows, each
+green at its first attempt: `8` #260 in 16 seconds, `17` #46 in 12
+seconds, and `18` #5 in 2 minutes 45 seconds; their twelve annotations all
+notices.
+
+| # | scored |
+|---|--------|
+| G1 | **MATCH.** `8` #260, `17` #46 and `18` #5 ran, and no other. |
+| G2 | **MATCH.** `cbmc-contract` green, in 25 seconds, `cbmc` 5.95.1-4ubuntu1 from `apt-install`'s entry `cbmc`, restored by its key. Its notices as predicted, the slowest `harness_contract_fail_`, 0.3 s, and `harness_contract_set_handler`, 0.0 s. In its log "freestanding contract_default_handler: left out, as the header does (VERIFY-218)", its harness not run there; each harness 0 of 27 properties failed on `hosted` and 0 of 14 on `freestanding`, and the control "refuted, 1 of 27" and "1 of 14". |
+| G3 | **MATCH.** `cbmc-lifetime` green, in 25 seconds; its three notices as predicted. In its log `canon_lifetime_inc64_cas_` "left out, as the header does" on `c11`, `gnu` and `plain`; the harness 0 of 9, 9 and 3 properties failed, and the control 1 of 9, 9 and 3. |
+| G4 | **MATCH.** `cbmc-bits`, `cbmc-checked`, `cbmc-compare` and `cbmc-ptr` green, their notices #4's, times aside: the slowest `harness_bits_popcount`, 6.9 s and 127.9 s, `harness_checked_mul_u16`, 8.0 s and 8.2 s, `harness_algo_cmp_u8`, 0.3 s, and `harness_ptr_elem_const`, 7.4 s, #4's names each. |
+| G5 | **MATCH.** `8`'s two jobs green, neither with a notice; its log's "cbmc check: 18 functions of core/primitives/bits.h, 18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses; 24 functions of core/primitives/compare.h, 24 harnesses; 21 functions of core/primitives/ptr.h, 21 harnesses; 3 functions of core/primitives/contract.h, 3 harnesses; 2 functions of core/primitives/lifetime.h, 1 harnesses; 6 run(s) with Z3, 4 undecided, 1 property set aside, 2 function(s) left out on 4 path(s); 0 problem(s)" and "workflow lists: 18 workflows, 725 files their jobs read against their paths: 0 problem(s)". |
+| G6 | **MATCH.** `17`'s notice #45's. |
+
+Six of six.
+
+**Closed.** CBMC checks every function of `core/primitives/` for every
+input but `canon_lifetime_inc64_cas_`, which only MSVC builds and the
+Win32 job tests: `contract.h`'s as built, hosted and freestanding, which no
+proof sees, and `lifetime.h`'s ids at levels 1 and 2, which WP does not
+reach. '42's next part, beyond `core/primitives/`, is the author's to
+choose.
