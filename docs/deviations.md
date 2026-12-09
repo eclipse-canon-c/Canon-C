@@ -60041,3 +60041,125 @@ input, on GCC's builtins and on the fallback WP proves, in `18 · CBMC`:
 popcount, clz, ctz, ffs and fls against the whole of what they compute,
 which their contracts give as a range, and the other thirteen against
 their contracts' claims, stated apart. '42's next part: `checked.h`.
+
+---
+
+## VERIFY-215: Pre-registration — '42, CBMC's Second Part: checked.h's Thirty Functions for Every Input, Each Result Against the Exact One and Each Refusal Against C's Undefined Cases, Four Wide Multiplications Solved With Z3, Four Runs Undecided
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-215 |
+| **Date**       | 2026-12-09 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 6c2a258 (VERIFY-214's change; its close is pushed with this): `8` #256, `17` #42 and `18` #1 there, green. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `tools/cbmc/checked.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the units, `SOLVERS` and `UNDECIDED`, a run's notice naming them, `check` over both units and each undecided run's record; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-checked`, with Ubuntu's `z3`; `checked.h` and `contract.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
+| **Category**   | To-do item '42, its second part; the author's answer (2026-12-09): Z3 where it decides. |
+
+### What is missing
+
+WP proves `checked.h`'s thirty functions, 1753 of their 1755 goals, and
+the tests run them; no second method checks that each reports an
+overflow exactly where the exact result does not fit its type, nor that
+division and modulo refuse exactly where C leaves them undefined.
+
+### What is decided
+
+- **The harnesses**, `tools/cbmc/checked.c`, one a function. Addition,
+  subtraction and multiplication: the exact result, computed in a type
+  twice as wide (`unsigned __int128` and `__int128` for the 64-bit types,
+  `usize` and `isize` among them at x86_64); the function true exactly
+  when it fits, and then storing it. Division and modulo: false exactly
+  where C leaves the operation undefined, a zero divisor, and for `isize`
+  `CANON_ISIZE_MIN` by -1, with CBMC's checks finding no division by zero
+  nor overflow on any input; the quotient and remainder they store are
+  C's operators', not derived a second time, which no solver here decides
+  (below).
+- **The paths and CBMC's checks**: `bits.h`'s, the fallback
+  `-DCANON_CHECKED_FORCE_FALLBACK`.
+- **The solvers, the author's answer (2026-12-09)**: MiniSat, CBMC's own,
+  for each run but four, which Ubuntu's `z3` 4.8.12 solves:
+  `harness_checked_mul_u32` on both paths, and `harness_checked_mul` and
+  `harness_checked_mul_u64` on GCC's builtins (`cbmc.py`'s `SOLVERS`).
+  The other answer was MiniSat alone, which leaves those four undecided
+  too.
+- **Undecided, not run** (`UNDECIDED`): `harness_checked_mul` and
+  `harness_checked_mul_u64` on the fallback, whose overflow check divides
+  the wrapped product by an operand, and `harness_checked_mul_isize` on
+  both paths. No solver tried decides them within three minutes (below);
+  WP and the tests hold them. `cbmc.py check` requires the record of each
+  to name its harness, as this one does.
+- **The control**: `control_false_claim`, a false claim of
+  `checked_add_u8`'s, refuted on each path by its one property.
+- **The job**: `cbmc-checked`, beside `cbmc-bits`, its `apt-install`
+  entry `cbmc-z3`; `cbmc.yml`'s lists gain `checked.h` and `contract.h`,
+  which it includes. Enforced from run 1.
+- **Not here**: `checked.h` at other data models (CBMC's `--32` and
+  `--16` preprocess with `gcc -m32`, which needs the 32-bit C library's
+  headers, `gcc-multilib`); the undecided runs by other means.
+
+### Measured here
+
+With Ubuntu 24.04's `cbmc` 5.95.1-4ubuntu1 (MiniSat 2.2.1), `z3`
+4.8.12-3.1build1 and `cvc5` 1.1.2-1build1, its preprocessor gcc 13.3.0:
+
+- **`cbmc.py run tools/cbmc/checked.c`**, on a copy of the tree: exit 0,
+  in 43 seconds. "cbmc checked.h builtins: 29 of 29 harnesses verified,
+  one for each of its 30 functions but 1 undecided
+  (harness_checked_mul_isize); 3 solved with Z3; the control refuted; the
+  slowest harness_checked_mul_u16, 11.3 s"; "cbmc checked.h fallback: 27
+  of 27 harnesses verified, one for each of its 30 functions but 3
+  undecided (harness_checked_mul, harness_checked_mul_u64,
+  harness_checked_mul_isize); 1 solved with Z3; the control refuted; the
+  slowest harness_checked_mul_u16, 13.1 s". Each harness 0 of 285
+  properties failed on GCC's builtins and 0 of 358 on the fallback, each
+  control 1. Every MiniSat run but `harness_checked_mul_u16`'s under a
+  second; Z3's from 0.4 s to 6.5 s.
+- **The solvers**: with MiniSat, `harness_checked_mul_u32` on GCC's
+  builtins not decided in 600 s, nor `harness_checked_mul_u64` with one
+  operand below 256 in 90 s on either path. With Z3, the four runs above
+  in 0.4 s to 7 s. Not decided in 180 s: the fallback's
+  `harness_checked_mul` and `harness_checked_mul_u64`, with Z3 and with
+  CVC5; `harness_checked_mul_isize`, on GCC's builtins and on the
+  fallback, with Z3 and with CVC5.
+- **A quotient derived a second time**: `r == a / b`, with MiniSat, not
+  decided in 90 s for 16-bit operands, and for 64-bit ones it ran the
+  machine out of its 7 GB; the defining inequality `q * b <= a < (q + 1)
+  * b` for 64-bit ones, with Z3, not in 180 s. So the harnesses state
+  where division is defined, which CBMC decides in a tenth of a second.
+- **Faults put in**: the fallback's `checked_add_u8` taking a sum of 255
+  for an overflow: `harness_checked_add_u8` refuted, "true exactly when
+  the sum fits"; `checked_div_isize` without its test of
+  `CANON_ISIZE_MIN` by -1: "arithmetic overflow on signed division in a /
+  b", and its harness refuted.
+- **`cbmc.py run tools/cbmc/bits.c`**: its two notices as at `18` #1, the
+  slowest `harness_bits_popcount`, 7.9 s and 140.0 s.
+- `cbmc.py check`: "cbmc check: 18 functions of core/primitives/bits.h,
+  18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses;
+  4 run(s) with Z3, 4 undecided; 0 problem(s)".
+- `which_workflows.py`: `8`, `17` and `18` run; its check, 18 workflows,
+  717 files, 0 problems.
+- `8`'s checks on the record and the change.
+
+Not here: the runner, and the times there.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| D1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| D2 | **`cbmc-checked`**: green at its first attempt; `cbmc` 5.95.1-4ubuntu1 and `z3` 4.8.12-3.1build1 installed, `apt-install`'s entry `cbmc-z3` not found, then saved; "Z3 version 4.8.12 - 64 bit". | a failure, or another version | H: the packages measured here |
+| D3 | **Its two notices**: the lines measured here, times aside, the slowest `harness_checked_mul_u16` on each path; in its log each harness 0 of 285 properties failed on GCC's builtins and 0 of 358 on the fallback, each control 1. | another line or count | M–H: the slowest MiniSat run, 11 s and 13 s here, against Z3's 6.5 s |
+| D4 | **`cbmc-bits`**: green, its two notices `18` #1's, times aside. | a failure, or another notice | H: nothing it runs changes |
+| D5 | **`8`**: green, no notice; its log's "cbmc check: 18 functions of core/primitives/bits.h, 18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses; 4 run(s) with Z3, 4 undecided; 0 problem(s)" and "workflow lists: 18 workflows, 717 files their jobs read against their paths: 0 problem(s)". | a failure, a notice, or another line | H: run here |
+| D6 | **`17`**: green, its notice #42's. | a failure, or another notice | H: no example changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If D2 and D3 hold**, `checked.h`'s functions are checked for every
+  input by a second method, but four runs of its multiplications.
+  '42's next parts: the other headers of `core/primitives/` that compute
+  on integers, and the four runs when a solver decides them.
+- **`compare.h`'s NaN test** under AVR's libf7 (VERIFY-213): the
+  author's to decide.
