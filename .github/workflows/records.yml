@@ -15,8 +15,8 @@ name: "8 · Records"
 # SPARC pins against the tests (VERIFY-207), the MIPS pins against the
 # tests (VERIFY-209), the Xtensa pins against the tests (VERIFY-210), the
 # RISC-V pins against the tests (VERIFY-211), the AVR pins against the
-# tests (VERIFY-213), CBMC's harnesses against bits.h's, checked.h's,
-# compare.h's and ptr.h's functions (VERIFY-214 to VERIFY-217), the headers' names against the C library's, POSIX's
+# tests (VERIFY-213), CBMC's harnesses against core/primitives/'s
+# functions (VERIFY-214 to VERIFY-218), the headers' names against the C library's, POSIX's
 # and common platforms' (VERIFY-143), every
 # workflow's list against what its jobs read (VERIFY-168, VERIFY-169) and
 # the workflow-size guard.
@@ -199,13 +199,14 @@ jobs:
         # of CMakeLists.txt, and no two for the same test, MCU and build
         # type.
         run: python3 tools/avr/avr.py check
-      - name: "CBMC's harnesses are bits.h's, checked.h's, compare.h's and ptr.h's functions (VERIFY-214 to VERIFY-217)"
-        # tools/cbmc/bits.c, checked.c, compare.c and ptr.c hold a harness
-        # for each function of core/primitives/bits.h, checked.h, compare.h
-        # and ptr.h, which 18 · CBMC checks for every input: one for each,
-        # and none for a function the header does not have; each run
-        # tools/cbmc/cbmc.py leaves undecided named in the record that
-        # measured it, and each property it sets aside in its record.
+      - name: "CBMC's harnesses are core/primitives/'s functions (VERIFY-214 to VERIFY-218)"
+        # tools/cbmc/ holds a harness for each function of
+        # core/primitives/'s headers, which 18 · CBMC checks for every
+        # input: one for each, but a function no path defines, and none for
+        # a function the header does not have; each run tools/cbmc/cbmc.py
+        # leaves undecided named in the record that measured it, each
+        # property it sets aside in its record, and each function a path
+        # leaves out in its.
         run: python3 tools/cbmc/cbmc.py check
       - name: "No header has a C library's, POSIX's or a common platform's name (VERIFY-143)"
         # A header found by its bare name under -I shadows the system's of

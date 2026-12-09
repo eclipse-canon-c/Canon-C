@@ -29,8 +29,20 @@ name: "18 · CBMC"
 # runs with Z3. One property CBMC reports false, every negative pointer
 # difference as an overflow, is set aside strictly, as the author chose
 # (2026-12-09): ptr_diff's must fail and every other hold.
-# Runs when bits.h, checked.h, compare.h, ptr.h, the headers they include,
-# tools/cbmc/ or its own file change, and by hand.
+# VERIFY-218 ('42, its fifth part, the last of core/primitives/):
+# contract.h's three functions, hosted and freestanding: the default
+# handler's shipped body ends in abort() on every path, the handler in
+# place is the one given, and contract_fail_ calls it once with the
+# arguments as given, then stops (tools/cbmc/contract.c). lifetime.h's
+# canon_lifetime_next_id_ at the three atomic levels a GCC build reaches,
+# for every value of its counter (--nondet-static) and every owner's
+# address: never REGION_ID_STATIC, and the counter XOR the address
+# (tools/cbmc/lifetime.c). A function a path leaves out is named, and the
+# runner checks the path's source has none: the default handler in a
+# freestanding build, and MSVC's x86 loop, canon_lifetime_inc64_cas_, on
+# every path, as the author chose (2026-12-09).
+# Runs when core/primitives/'s headers with functions, the headers they
+# include, tools/cbmc/ or its own file change, and by hand.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -48,6 +60,7 @@ on:
       - 'core/primitives/ptr.h'
       - 'core/primitives/sizes.h'
       - 'core/primitives/contract.h'
+      - 'core/primitives/lifetime.h'
       - 'core/primitives/types.h'
   pull_request:
     branches: [ "master" ]
@@ -61,6 +74,7 @@ on:
       - 'core/primitives/ptr.h'
       - 'core/primitives/sizes.h'
       - 'core/primitives/contract.h'
+      - 'core/primitives/lifetime.h'
       - 'core/primitives/types.h'
   workflow_dispatch:
 
@@ -176,6 +190,60 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cbmc-ptr
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-contract:
+    name: "cbmc: contract.h (VERIFY-218, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "contract.h's functions, hosted and freestanding under CBMC (VERIFY-218, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/contract.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-contract
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-lifetime:
+    name: "cbmc: lifetime.h (VERIFY-218, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "lifetime.h's ids at three atomic levels under CBMC (VERIFY-218, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/lifetime.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-lifetime
           path: cbmc_out/
           if-no-files-found: warn
           retention-days: 90

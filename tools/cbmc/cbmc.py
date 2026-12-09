@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cbmc.py -- the headers' functions under CBMC, the bounded model checker,
-each against what it computes, for every input (VERIFY-214 to VERIFY-217).
+each against what it computes, for every input (VERIFY-214 to VERIFY-218).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -19,13 +19,20 @@ there, not from its `ensures` nor its code (each file says how):
     tools/cbmc/ptr.c       core/primitives/ptr.h's twenty-one functions,
                            its pointers into an object of any size
                            below 2^56 bytes, CBMC's offsets (VERIFY-217)
+    tools/cbmc/contract.c  core/primitives/contract.h's three functions,
+                           the handler's and its failure's (VERIFY-218)
+    tools/cbmc/lifetime.c  core/primitives/lifetime.h's lifetime ids, for
+                           every value of the counter (VERIFY-218)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
 FORCE_FALLBACK macro, the portable code WP proves; compare.h and ptr.h
-have no builtin, and one path, "portable". Each with CBMC's checks of
-undefined behaviour beside the harness's own claims: FLAGS, and a unit's
-own, ptr.c's of pointer arithmetic. Not --conversion-check, which also
+have no builtin, and one path, "portable". contract.c runs on two, "hosted"
+and "freestanding" (CANON_FREESTANDING); lifetime.c on the three levels of
+lifetime.h's atomic ladder a GCC build reaches, "c11", "gnu" and "plain".
+Each with CBMC's checks of undefined behaviour beside the harness's own
+claims: FLAGS, and a unit's own, ptr.c's of pointer arithmetic and
+lifetime.c's --nondet-static, its counter any value. Not --conversion-check, which also
 reports a conversion to an unsigned type, which C defines (modulo), and so
 reports bits_bswap16's fallback, whose cast to u16 of an int above 65535
 its contract states; nor --unsigned-overflow-check, unsigned arithmetic
@@ -48,6 +55,14 @@ returns negative differences by its contract. CBMC decides each property
 apart, a failed one not assumed after it, so the harness's own claim still
 holds for every pair of pointers. The record must name the property.
 
+A function ABSENT names is one a path leaves out, as its header's #if
+does (VERIFY-218): contract_default_handler in a freestanding build, and
+lifetime.h's canon_lifetime_inc64_cas_, MSVC's at x86, on every path, the
+author's choice. "run" checks that path's source, as CBMC preprocesses
+it, has no such name, and does not run the function's harness there; a
+function every path of its unit leaves out has none. The record must name
+the function.
+
 A harness passes when CBMC says "VERIFICATION SUCCESSFUL", within TIMEOUT
 seconds. Each unit's control_false_claim, a false claim, must fail on
 each path, with its one property: a run where CBMC finds nothing wrong
@@ -58,15 +73,19 @@ and every harness a function.
     python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/compare.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/ptr.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/contract.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/lifetime.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
-root, and fails on a harness not verified, a control not refuted, or a
-function without its harness. "check" is 8 · Records': each header's
-functions and its unit's harnesses, one for one; each UNDECIDED, SOLVERS
-and SET_ASIDE entry naming a harness of its unit and a path; each
-UNDECIDED run's record naming its harness, and each SET_ASIDE property's
-record naming the property.
+root, and fails on a harness not verified, a control not refuted, a
+function without its harness, or a function a path should leave out
+there. "check" is 8 · Records': each header's functions and its unit's
+harnesses, one for one, but those no path defines; each UNDECIDED, SOLVERS
+and SET_ASIDE entry naming a harness of its unit and a path, and each
+ABSENT entry a function of its header and a path; each UNDECIDED run's
+record naming its harness, each SET_ASIDE property's record naming the
+property, and each ABSENT function's record naming the function.
 """
 import os
 import re
@@ -105,6 +124,17 @@ UNITS = {
         'paths': {'portable': []},
         'flags': ['--pointer-overflow-check', '--pointer-primitive-check'],
     },
+    'tools/cbmc/contract.c': {
+        'header': 'core/primitives/contract.h',
+        'paths': {'hosted': [], 'freestanding': ['-DCANON_FREESTANDING']},
+    },
+    'tools/cbmc/lifetime.c': {
+        'header': 'core/primitives/lifetime.h',
+        'paths': {'c11': ['-DCANON_LIFETIME_DEBUG'],
+                  'gnu': ['-DCANON_LIFETIME_DEBUG', '--c99'],
+                  'plain': ['-DCANON_LIFETIME_DEBUG', '-DCANON_LIFETIME_NO_ATOMICS']},
+        'flags': ['--nondet-static'],
+    },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
          '--undefined-shift-check', '--div-by-zero-check',
@@ -129,6 +159,14 @@ UNDECIDED = {
 # (unit, path, harness) -> {property: record}.
 SET_ASIDE = {
     ('tools/cbmc/ptr.c', 'portable', 'harness_ptr_diff'): {'ptr_diff.overflow.1': 'VERIFY-217'},
+}
+# The functions a path leaves out, each with its record (VERIFY-218):
+# (unit, path) -> {function: record}.
+ABSENT = {
+    ('tools/cbmc/contract.c', 'freestanding'): {'contract_default_handler': 'VERIFY-218'},
+    ('tools/cbmc/lifetime.c', 'c11'): {'canon_lifetime_inc64_cas_': 'VERIFY-218'},
+    ('tools/cbmc/lifetime.c', 'gnu'): {'canon_lifetime_inc64_cas_': 'VERIFY-218'},
+    ('tools/cbmc/lifetime.c', 'plain'): {'canon_lifetime_inc64_cas_': 'VERIFY-218'},
 }
 RECORDS = os.path.join(ROOT, 'docs', 'deviations.md')
 HARNESS = re.compile(r'^void (harness_(\w+))\(void\)', re.M)
@@ -166,8 +204,23 @@ def versions(unit):
 
 
 def functions(header):
+    """The header's functions, each once: one defined in two branches of
+    an #if, as contract_set_handler is, counts once."""
     with open(os.path.join(ROOT, header), encoding='utf-8') as f:
-        return FUNCTION.findall(f.read())
+        return list(dict.fromkeys(FUNCTION.findall(f.read())))
+
+
+def nowhere(unit):
+    """The functions every path of the unit leaves out."""
+    left = [set(ABSENT.get((unit, path), {})) for path in UNITS[unit]['paths']]
+    return set.intersection(*left) if left else set()
+
+
+def preprocessed(unit, path):
+    """The unit's source on a path, as CBMC preprocesses it."""
+    r = sh([CBMC, '--preprocess', *INCLUDES, *UNITS[unit]['paths'][path],
+            os.path.join(ROOT, unit)])
+    return r.stdout if r.returncode == 0 else None
 
 
 def harnesses(unit):
@@ -184,17 +237,30 @@ def record_text(rid):
 
 
 def problems_of(unit):
-    """A function of the header without its harness, a harness of no
-    function, or a SOLVERS, UNDECIDED or SET_ASIDE entry naming no harness
-    or path of the unit; an UNDECIDED run whose record does not name its
-    harness, a SET_ASIDE property whose record does not name it."""
+    """A function of the header without its harness, unless no path
+    defines it, a harness of no function or of one no path defines, or a
+    SOLVERS, UNDECIDED or SET_ASIDE entry naming no harness or path of the
+    unit, an ABSENT entry no function of the header or path; an UNDECIDED
+    run whose record does not name its harness, a SET_ASIDE property or an
+    ABSENT function whose record does not name it."""
     header, paths = UNITS[unit]['header'], UNITS[unit]['paths']
     funcs = functions(header)
     found, _ = harnesses(unit)
     named = [fn for _, fn in found]
     names = [name for name, _ in found]
-    out = [f'{fn}: {header} has it, {unit} has no harness_{fn}' for fn in funcs if fn not in named]
+    gone = nowhere(unit)
+    out = [f'{fn}: {header} has it, {unit} has no harness_{fn}' for fn in funcs
+           if fn not in named and fn not in gone]
     out += [f'harness_{fn}: {header} has no {fn}' for fn in named if fn not in funcs]
+    out += [f'harness_{fn}: no path of {unit} defines {fn}' for fn in named if fn in gone]
+    for (u, path), left in ABSENT.items():
+        for fn, rid in left.items():
+            if u != unit:
+                continue
+            if path not in paths or fn not in funcs:
+                out.append(f'ABSENT: {path} {fn} is not a path of {unit} and a function of {header}')
+            if f'`{fn}`' not in record_text(rid):
+                out.append(f'ABSENT: {path} {fn}: {rid} does not name `{fn}`')
     for table, what in ((SOLVERS, 'SOLVERS'), (UNDECIDED, 'UNDECIDED'), (SET_ASIDE, 'SET_ASIDE')):
         for u, path, name in table:
             if u == unit and (path not in paths or name not in names):
@@ -269,7 +335,20 @@ def run(unit):
     for path in UNITS[unit]['paths']:
         t0 = time.time()
         verified, rows, undecided, with_z3, aside = 0, [], [], 0, []
-        for name, _ in found:
+        left = ABSENT.get((unit, path), {})
+        if left:
+            source = preprocessed(unit, path)
+            for fn, rid in left.items():
+                there = source is None or re.search(rf'\b{re.escape(fn)}\b', source)
+                print(f'{path} {fn}: {"DEFINED" if there else "left out"}, '
+                      f'{"as the path should not" if there else "as the header does"} ({rid})')
+                if there:
+                    problems.append(f'{path}: {fn} is in its preprocessed source'
+                                    if source is not None else f'{path}: not preprocessed')
+        for name, fn in found:
+            if fn in left:
+                print(f'{path} {name}: not run, {fn} left out ({left[fn]})')
+                continue
             if (unit, path, name) in UNDECIDED:
                 undecided.append(name)
                 print(f'{path} {name}: not run, undecided ({UNDECIDED[(unit, path, name)]})')
@@ -303,10 +382,12 @@ def run(unit):
                                 f'{failed} failed')
         slowest = max(rows, key=lambda r: r[2]) if rows else ('none', True, 0)
         minutes = (time.time() - t0) / 60
-        line = (f'cbmc {header} {path}: {verified} of {len(found) - len(undecided)} harnesses '
+        line = (f'cbmc {header} {path}: {verified} of {len(rows)} harnesses '
                 f'verified, one for each of its {len(funcs)} functions')
-        if undecided:
-            line += f' but {len(undecided)} undecided ({", ".join(undecided)})'
+        buts = [f'{len(left)} this path leaves out ({", ".join(left)})'] if left else []
+        buts += [f'{len(undecided)} undecided ({", ".join(undecided)})'] if undecided else []
+        if buts:
+            line += ' but ' + ' and '.join(buts)
         if with_z3:
             line += f'; {with_z3} solved with Z3'
         if aside:
@@ -339,8 +420,10 @@ def check():
     for p in problems:
         print('  ' + p)
     aside = sum(len(v) for v in SET_ASIDE.values())
+    left = {fn for v in ABSENT.values() for fn in v}
     print(f'cbmc check: {"; ".join(lines)}; {len(SOLVERS)} run(s) with Z3, '
-          f'{len(UNDECIDED)} undecided, {aside} propert{"y" if aside == 1 else "ies"} set aside; '
+          f'{len(UNDECIDED)} undecided, {aside} propert{"y" if aside == 1 else "ies"} set aside, '
+          f'{len(left)} function(s) left out on {sum(len(v) for v in ABSENT.values())} path(s); '
           f'{len(problems)} problem(s)')
     return 1 if problems else 0
 

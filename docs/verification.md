@@ -551,27 +551,38 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   it for Coq, and the scripts rest on WP's axioms for its integer and bit
   operations, which `tools/coq/replay.sh` checks are declared in the scripts
   themselves.
-- **bits.h's eighteen functions, checked.h's thirty, compare.h's
-  twenty-four and ptr.h's twenty-one are checked by CBMC** (VERIFY-214 to
-  VERIFY-217): CBMC 5.95.1, Ubuntu 24.04's, in `18 · CBMC`, each function
-  against a specification of it written in `tools/cbmc/` apart from its
-  contract and its code, for every input, on GCC's builtins and on the
-  fallback WP proves, with CBMC's checks of undefined behaviour, and for
-  ptr.h of pointer arithmetic. Where bits.h's contracts give a range
-  (popcount, clz, ctz, ffs, fls), CBMC checks the whole; checked.h's
-  results against the exact ones; compare.h's results, whose contracts
-  give a range, against the order each promises; ptr.h's alignments by
-  shifts, and its offsets, differences and ranges by offsets in one object
-  of any size below 2^56 bytes. It shares no code with Frama-C, Why3 or the
-  provers: a second method, bit-precise, over the same functions. It
-  trusts CBMC, its SAT solver (MiniSat 2.2.1) and its models of GCC's
-  builtins and of pointers, Z3 4.8.12 (Ubuntu's) for the six runs it
-  solves, checked.h's wider multiplications and ptr.h's `ptr_elem` and
+- **core/primitives/'s functions are checked by CBMC** (VERIFY-214 to
+  VERIFY-218), bits.h's eighteen, checked.h's thirty, compare.h's
+  twenty-four, ptr.h's twenty-one, contract.h's three and lifetime.h's
+  `canon_lifetime_next_id_`: CBMC 5.95.1, Ubuntu 24.04's, in `18 · CBMC`,
+  each function against a specification of it written in `tools/cbmc/`
+  apart from its contract and its code, for every input, on GCC's
+  builtins and on the fallback WP proves, with CBMC's checks of undefined
+  behaviour, and for ptr.h of pointer arithmetic. Where bits.h's contracts
+  give a range (popcount, clz, ctz, ffs, fls), CBMC checks the whole;
+  checked.h's results against the exact ones; compare.h's results, whose
+  contracts give a range, against the order each promises; ptr.h's
+  alignments by shifts, and its offsets, differences and ranges by offsets
+  in one object of any size below 2^56 bytes. contract.h's as built, hosted
+  and freestanding, which no proof sees: the default handler's stdio body,
+  for which the proofs build a loop, ends in `abort()`, and
+  `contract_fail_`, which the proofs build without, calls the handler once
+  with the arguments as given, then stops. lifetime.h's ids at the three
+  atomic levels a GCC build reaches, where WP proves level 4 alone, for
+  every value of the counter, with one thread. It shares no code with
+  Frama-C, Why3 or the provers: a second method, bit-precise, over the
+  same functions. It trusts CBMC, its SAT solver (MiniSat 2.2.1) and its
+  models of GCC's builtins, of pointers, of `fprintf` and `fflush`, and of
+  the atomic operations, the harnesses' stubs of `abort()` and
+  `__builtin_trap()`, Z3 4.8.12 (Ubuntu's) for the six runs it solves,
+  checked.h's wider multiplications and ptr.h's `ptr_elem` and
   `ptr_elem_const`, and the preprocessor, the runner's `gcc -E`. Four runs
   of checked.h's multiplications no solver tried decides; WP and the tests
   hold them. One property CBMC 5.95.1 reports false, `ptr_diff`'s negative
   differences as a signed overflow, is set aside strictly: it must fail
-  and every other hold (VERIFY-217).
+  and every other hold (VERIFY-217). lifetime.h's
+  `canon_lifetime_inc64_cas_`, MSVC's loop at x86, is in no build CBMC
+  reaches; the Win32 job's `lifetime_test` runs it (VERIFY-218).
 - **Trusted, not proved:**
   - the Frama-C kernel, its RTE and Variadic plugins, and WP's generation of
     the goals and its memory models;
@@ -756,7 +767,9 @@ a macro body").
 -DCANON_LIFETIME_NO_ATOMICS`, lifetime.h's level 4, with no atomics. Levels
 1 to 3 (C11 atomics, GCC builtins, MSVC intrinsics) are what most
 lifetime-debug builds select, level 2 at C99 with GCC or Clang, and none is
-proved; `lifetime-token-concurrency` tests levels 1 and 2. The other units
+proved; `lifetime-token-concurrency` tests levels 1 and 2, and CBMC
+checks levels 1, 2 and 4 with one thread, for every value of the counter
+(VERIFY-218). The other units
 run without `CANON_LIFETIME_DEBUG`, so the containers' lifetime plumbing is
 compiled out of them. A lifetime-debug build's `lt` fields and borrow
 checks (CMake's `CANON_LIFETIME=debug`) are outside the proofs; the
@@ -5944,8 +5957,8 @@ procedure.
 | ptr.h        | ✅ Verified       | 1966/1972 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); before it VERIFY-058's 1954/1960, the full run with checked.h's goals: CI #1373's 1952/1958 and ptr_elem's and ptr_elem_const's two `in_object` calls, proved; 6 documented residuals, all true: checked.h's 2 and `align_up`'s and `align_down`'s formulas (VERIFY-039's fixed-width block), and `align_padding`'s formula and `ptr_align_padding`'s bound (VERIFY-008 Category 2); 16 before VERIFY-039 G14 and G16 closed the handler's pair, two calls and six pointer postconditions, none of which held for every admitted call; own baseline 1729/1739 with 10 (VERIFY-006), not re-measured after VERIFY-023 |
 | types.h      | N/A              |           | Type definitions and their limits  |
 | sizes.h      | N/A              |           | Constant definitions only          |
-| lifetime.h   | ✅ Verified at level 4 only | 4/4 | **Enforced at CI #1275** (VERIFY-021; name-identical #1271/#1273/#1274, pinned 4/4 with 0 unproved). Layout convention plus one `CANON_LIFETIME_DEBUG`-gated function, `canon_lifetime_next_id_`, the single token generator consolidated from eleven private copies at CI #1243–#1245 (5b45aeb → ca909c7). The former N/A disposition — "one function, excluded from every verified configuration" — was retired on 2026-09-02 not by weakening the argument but by satisfying it: rather than annotate an untranslated block, a configuration that TRANSLATES it was added (`frama-c-lifetime`, `CANON_LIFETIME_DEBUG` + `CANON_LIFETIME_NO_ATOMICS`, ladder level 4). **Levels 1–3 remain excluded permanently** — WP has no concurrency model for `atomic_fetch_add_explicit`, `__atomic_fetch_add` or `_InterlockedIncrement64` — and the contract is `#if`-gated on level 4 so it cannot acquire authority over them. Note the asymmetry: the verified path is the only one that is NOT race-free; verification followed the tool's reach, not the risk. Claim is `ensures \result != REGION_ID_STATIC` only. **No `assigns` clause: it cannot be written.** `counter_` is a function-local static and so is not in scope where a function contract is parsed; `assigns \nothing` would be FALSE (the historical defect, two of the eleven superseded copies) and hoisting the variable would verify a different program, so no frame is claimed and WP assumes `\everything` (VERIFY-021 F1, a specification-strength ceiling in the VERIFY-020 F4 family). Instrument integrity only — says nothing about whether callers obey the borrow discipline (issue #7). Zero inherited residuals (closure is `<stdbool.h>` + types.h), so nothing here bears on the composition result. Atomic-ladder deviation: MISRA-DEV-018; concurrency contract: docs/thread-safety.md. MCDC-013 (1/2 outcomes, one platform-dead justification row). Exercised through `lifetime_test.c`, `lifetime_token_test.c`, borrow_test.c and per-container tests. |
-| contract.h   | ✅ Annotated      |           | Handler contract used by ptr.h; since VERIFY-039 G14 it states `terminates \false;` and its loop carries no invariant, so no unit pins a handler goal |
+| lifetime.h   | ✅ Verified at level 4 only | 4/4 | **Enforced at CI #1275** (VERIFY-021; name-identical #1271/#1273/#1274, pinned 4/4 with 0 unproved). Layout convention plus one `CANON_LIFETIME_DEBUG`-gated function, `canon_lifetime_next_id_`, the single token generator consolidated from eleven private copies at CI #1243–#1245 (5b45aeb → ca909c7). The former N/A disposition — "one function, excluded from every verified configuration" — was retired on 2026-09-02 not by weakening the argument but by satisfying it: rather than annotate an untranslated block, a configuration that TRANSLATES it was added (`frama-c-lifetime`, `CANON_LIFETIME_DEBUG` + `CANON_LIFETIME_NO_ATOMICS`, ladder level 4). **Levels 1–3 remain excluded permanently** — WP has no concurrency model for `atomic_fetch_add_explicit`, `__atomic_fetch_add` or `_InterlockedIncrement64` — and the contract is `#if`-gated on level 4 so it cannot acquire authority over them. Note the asymmetry: the verified path is the only one that is NOT race-free; verification followed the tool's reach, not the risk. Claim is `ensures \result != REGION_ID_STATIC` only. **No `assigns` clause: it cannot be written.** `counter_` is a function-local static and so is not in scope where a function contract is parsed; `assigns \nothing` would be FALSE (the historical defect, two of the eleven superseded copies) and hoisting the variable would verify a different program, so no frame is claimed and WP assumes `\everything` (VERIFY-021 F1, a specification-strength ceiling in the VERIFY-020 F4 family). Instrument integrity only — says nothing about whether callers obey the borrow discipline (issue #7). Zero inherited residuals (closure is `<stdbool.h>` + types.h), so nothing here bears on the composition result. Atomic-ladder deviation: MISRA-DEV-018; concurrency contract: docs/thread-safety.md. MCDC-013 (1/2 outcomes, one platform-dead justification row). Exercised through `lifetime_test.c`, `lifetime_token_test.c`, borrow_test.c and per-container tests. CBMC checks levels 1, 2 and 4 with one thread, for every value of the counter: never `REGION_ID_STATIC`, and the counter XOR the owner's address (VERIFY-218). |
+| contract.h   | ✅ Annotated      |           | Handler contract used by ptr.h; since VERIFY-039 G14 it states `terminates \false;` and its loop carries no invariant, so no unit pins a handler goal. CBMC checks the three functions as built, hosted and freestanding, the handler's stdio body and `contract_fail_` included (VERIFY-218) |
 
 ### core/ (complete)
 

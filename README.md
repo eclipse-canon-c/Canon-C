@@ -235,9 +235,9 @@ the proof state on every push to master that can change it — any
 drift in the named residual goals fails the build.
 
 The tools that do the proving (Frama-C, WP, Why3, Alt-Ergo, Z3, CVC5 and,
-for twelve goals, Coq), and CBMC, which checks the functions of `bits.h`,
-`checked.h`, `compare.h` and `ptr.h` for every input, are trusted, not
-themselves proved.
+for twelve goals, Coq), and CBMC, which checks the functions of
+`core/primitives/` for every input, but one only MSVC builds, are trusted,
+not themselves proved.
 `docs/verification.md` ("The proved configuration") lists what each proof
 rests on, and the tools that are themselves verified, of which CI uses
 CompCert. `docs/for-future.md` lists what was checked and waits, with why:
@@ -1290,9 +1290,10 @@ configuration not listed in these documents is not checked.
 - **Formal verification**: Frama-C/WP on every verified unit, the ten core/
   units at ten machine models; each of compare.h's 24 comparators proved a
   total order, of its code (VERIFY-084); Coq for the twelve goals of bits.h
-  the provers leave; CBMC on bits.h's eighteen functions, checked.h's
-  thirty, compare.h's twenty-four and ptr.h's twenty-one, each against
-  what it computes, for every input (VERIFY-214 to VERIFY-217); the three
+  the provers leave; CBMC on core/primitives/'s functions, bits.h's
+  eighteen, checked.h's thirty, compare.h's twenty-four, ptr.h's
+  twenty-one, contract.h's three and lifetime.h's ids, each against what
+  it computes, for every input (VERIFY-214 to VERIFY-218); the three
   provers' agreement; Eva on a program for each
   unit at the ten machine models, every result pinned:
   [`docs/verification.md`](docs/verification.md).
