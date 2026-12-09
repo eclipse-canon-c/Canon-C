@@ -60200,6 +60200,7 @@ with Ubuntu's Z3, and four that no solver tried decides named in
 | **ID**         | VERIFY-216 |
 | **Date**       | 2026-12-09 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-09 — Scored: E1 to E5 MATCH. CLOSED: five of five ("Scored", below). The push started `8`, `17` and `18`, each green at its first attempt. `cbmc-compare` verified each of `compare.h`'s twenty-four comparators for every pair of values against the order it promises, and refuted the control. The Status above is the record as committed. |
 | **Baseline**   | 2c370d8 (VERIFY-215's change; its close is pushed with this): `8` #257, `17` #43 and `18` #2 there, green. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `tools/cbmc/compare.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the unit, its one path, `portable`, and the repository's root among the include paths, which `compare.h`'s include of `core/primitives/types.h` needs; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-compare`; `compare.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
 | **Category**   | To-do item '42, its third part, the next header of `core/primitives/` (VERIFY-215's close). |
@@ -60286,3 +60287,25 @@ Not here: the runner, and the times there.
 - **`compare.h`'s NaN test** under AVR's libf7 (VERIFY-213): the
   author's to decide; CBMC's harness for `algo_cmp_f64` holds whatever
   test it uses, against IEEE 754's NaN.
+
+### Scored (2026-12-09)
+
+The push of 83fff28, ed29979 and 2768b04 started three workflows, each
+green at its first attempt: `8` #258 in 14 seconds, `17` #44 in 15
+seconds, and `18` #3 in 2 minutes 42 seconds; their six annotations all
+notices.
+
+| # | scored |
+|---|--------|
+| E1 | **MATCH.** `8` #258, `17` #44 and `18` #3 ran, and no other. |
+| E2 | **MATCH.** `cbmc-compare` green, in 22 seconds, its two files from `apt-install`'s entry `cbmc`, restored, `cbmc` 5.95.1-4ubuntu1. Its notice "cbmc compare.h portable: 24 of 24 harnesses verified, one for each of its 24 functions; the control refuted", the slowest `harness_algo_cmp_u8`, 0.3 s. In its log each of the 24 harnesses 0 of 181 properties failed, and the control "refuted, 1 of 181". |
+| E3 | **MATCH.** `cbmc-bits` and `cbmc-checked` green, their notices #2's, times aside: the slowest `harness_bits_popcount`, 6.9 s and 128.8 s, and `harness_checked_mul_u16`, 7.6 s and 8.0 s. |
+| E4 | **MATCH.** `8`'s two jobs green, neither with a notice; its log's "cbmc check: 18 functions of core/primitives/bits.h, 18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses; 24 functions of core/primitives/compare.h, 24 harnesses; 4 run(s) with Z3, 4 undecided; 0 problem(s)" and "workflow lists: 18 workflows, 719 files their jobs read against their paths: 0 problem(s)". |
+| E5 | **MATCH.** `17`'s notice #43's. |
+
+Five of five.
+
+**Closed.** CBMC checks `compare.h`'s twenty-four comparators for every
+pair of values against the order each promises, a NaN after every number,
+which neither their contracts nor VERIFY-084's total orders say. '42's
+next part: `ptr.h`, `contract.h` and `lifetime.h`.
