@@ -17,8 +17,13 @@ name: "18 · CBMC"
 # the wider multiplications with Ubuntu's Z3, which decides them in
 # seconds, as the author chose (2026-12-09); four that no solver tried
 # decides in minutes are not run, each named in cbmc.py's UNDECIDED.
-# Runs when bits.h, checked.h, the headers they include, tools/cbmc/ or
-# its own file change, and by hand. Map: .github/workflows/README.md.
+# VERIFY-216 ('42, its third part): compare.h's twenty-four comparators,
+# each result against the order it promises, -1, 0 or 1, for every pair of
+# values, the floats' NaN after every number by CBMC's own test of NaN
+# (tools/cbmc/compare.c); compare.h has no builtin, and one path.
+# Runs when bits.h, checked.h, compare.h, the headers they include,
+# tools/cbmc/ or its own file change, and by hand.
+# Map: .github/workflows/README.md.
 on:
   push:
     branches: [ "master" ]
@@ -31,6 +36,7 @@ on:
       - 'tools/cbmc/**'
       - 'core/primitives/bits.h'
       - 'core/primitives/checked.h'
+      - 'core/primitives/compare.h'
       - 'core/primitives/contract.h'
       - 'core/primitives/types.h'
   pull_request:
@@ -41,6 +47,7 @@ on:
       - 'tools/cbmc/**'
       - 'core/primitives/bits.h'
       - 'core/primitives/checked.h'
+      - 'core/primitives/compare.h'
       - 'core/primitives/contract.h'
       - 'core/primitives/types.h'
   workflow_dispatch:
@@ -103,6 +110,33 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cbmc-checked
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-compare:
+    name: "cbmc: compare.h (VERIFY-216, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "compare.h's comparators under CBMC (VERIFY-216, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/compare.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-compare
           path: cbmc_out/
           if-no-files-found: warn
           retention-days: 90

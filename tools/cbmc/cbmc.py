@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cbmc.py -- the headers' functions under CBMC, the bounded model checker,
-each against what it computes, for every input (VERIFY-214, VERIFY-215).
+each against what it computes, for every input (VERIFY-214 to VERIFY-216).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -14,10 +14,14 @@ there, not from its `ensures` nor its code (each file says how):
     tools/cbmc/bits.c      core/primitives/bits.h's eighteen functions
                            (VERIFY-214)
     tools/cbmc/checked.c   core/primitives/checked.h's thirty (VERIFY-215)
+    tools/cbmc/compare.c   core/primitives/compare.h's twenty-four
+                           comparators (VERIFY-216)
 
-Each harness runs on two paths, the header as GCC compiles it, its
-builtins, which CBMC models, and with the header's FORCE_FALLBACK macro,
-the portable code WP proves, with CBMC's checks of undefined behaviour
+Each harness of bits.c and checked.c runs on two paths, the header as GCC
+compiles it, its builtins, which CBMC models, and with the header's
+FORCE_FALLBACK macro, the portable code WP proves; compare.h has no
+builtin, and one path, "portable". Each with CBMC's checks of undefined
+behaviour
 beside the harness's own claims: FLAGS. Not --conversion-check, which also
 reports a conversion to an unsigned type, which C defines (modulo), and so
 reports bits_bswap16's fallback, whose cast to u16 of an int above 65535
@@ -37,6 +41,7 @@ and every harness a function.
 
     python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/compare.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
@@ -60,7 +65,9 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = 'cbmc_out'
 TIMEOUT = 600         # seconds a harness
 CBMC = 'cbmc'
-INCLUDES = ['-I', os.path.join(ROOT, 'core', 'primitives'), '-I', os.path.join(ROOT, 'core')]
+# compare.h includes "core/primitives/types.h", from the repository's root.
+INCLUDES = ['-I', os.path.join(ROOT, 'core', 'primitives'), '-I', os.path.join(ROOT, 'core'),
+            '-I', ROOT]
 # Each unit: the header whose functions it holds, and its two paths.
 UNITS = {
     'tools/cbmc/bits.c': {
@@ -70,6 +77,10 @@ UNITS = {
     'tools/cbmc/checked.c': {
         'header': 'core/primitives/checked.h',
         'paths': {'builtins': [], 'fallback': ['-DCANON_CHECKED_FORCE_FALLBACK']},
+    },
+    'tools/cbmc/compare.c': {
+        'header': 'core/primitives/compare.h',
+        'paths': {'portable': []},
     },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',

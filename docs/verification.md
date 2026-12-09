@@ -551,14 +551,15 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   it for Coq, and the scripts rest on WP's axioms for its integer and bit
   operations, which `tools/coq/replay.sh` checks are declared in the scripts
   themselves.
-- **bits.h's eighteen functions and checked.h's thirty are checked by
-  CBMC** (VERIFY-214, VERIFY-215): CBMC 5.95.1, Ubuntu 24.04's, in
-  `18 · CBMC`, each function against a specification of it written in
-  `tools/cbmc/` apart from its contract and its code, for every input, on
-  GCC's builtins and on the fallback WP proves, with CBMC's checks of
-  undefined behaviour. Where bits.h's contracts give a range (popcount,
-  clz, ctz, ffs, fls), CBMC checks the whole; checked.h's results against
-  the exact ones. It shares no code with Frama-C, Why3 or the provers: a
+- **bits.h's eighteen functions, checked.h's thirty and compare.h's
+  twenty-four are checked by CBMC** (VERIFY-214 to VERIFY-216): CBMC
+  5.95.1, Ubuntu 24.04's, in `18 · CBMC`, each function against a
+  specification of it written in `tools/cbmc/` apart from its contract and
+  its code, for every input, on GCC's builtins and on the fallback WP
+  proves, with CBMC's checks of undefined behaviour. Where bits.h's
+  contracts give a range (popcount, clz, ctz, ffs, fls), CBMC checks the
+  whole; checked.h's results against the exact ones; compare.h's results,
+  whose contracts give a range, against the order each promises. It shares no code with Frama-C, Why3 or the provers: a
   second method, bit-precise, over the same functions. It trusts CBMC, its
   SAT solver (MiniSat 2.2.1) and its models of GCC's builtins, Z3 4.8.12
   (Ubuntu's) for the four runs of checked.h's wider multiplications it
@@ -1602,6 +1603,14 @@ since VERIFY-039 G15 (`742 / 757` with 15 before it). Coq proves the twelve:
 - **Total order**: that each comparator is reflexive, antisymmetric and
   transitive is proved of its code by `frama-c-compare-order`
   (VERIFY-084; "compare.h's comparators as total orders", below).
+
+- **Which order, by CBMC** (VERIFY-216, `18 · CBMC`): for every pair of
+  values, which of -1, 0 and 1 each comparator returns: the integers'
+  order, ascending or descending; for `f32` and `f64` a NaN after every
+  number and equal to a NaN, found by CBMC's own test of NaN, and -0.0
+  equal to 0.0, as IEEE 754 compares them; descending, the reverse
+  (`tools/cbmc/compare.c`). A total order the contracts and VERIFY-084
+  allow, a NaN first, is refuted there.
 
 - **Absence of runtime errors** (`-wp-rte`): WP proves no execution
   can trigger invalid memory access, signed overflow, division by zero,
