@@ -60051,6 +60051,7 @@ their contracts' claims, stated apart. '42's next part: `checked.h`.
 | **ID**         | VERIFY-215 |
 | **Date**       | 2026-12-09 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-09 — Scored: D1 to D6 MATCH. CLOSED: six of six ("Scored", below). The push started `8`, `17` and `18`, each green at its first attempt. `cbmc-checked` verified every harness run of `checked.h` on both paths, four with Ubuntu's Z3, four left undecided by name, and refuted the control on each. The Status above is the record as committed. |
 | **Baseline**   | 6c2a258 (VERIFY-214's change; its close is pushed with this): `8` #256, `17` #42 and `18` #1 there, green. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `tools/cbmc/checked.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the units, `SOLVERS` and `UNDECIDED`, a run's notice naming them, `check` over both units and each undecided run's record; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-checked`, with Ubuntu's `z3`; `checked.h` and `contract.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
 | **Category**   | To-do item '42, its second part; the author's answer (2026-12-09): Z3 where it decides. |
@@ -60163,3 +60164,29 @@ Not here: the runner, and the times there.
   on integers, and the four runs when a solver decides them.
 - **`compare.h`'s NaN test** under AVR's libf7 (VERIFY-213): the
   author's to decide.
+
+### Scored (2026-12-09)
+
+The push of cfb2ebf, 0454417 and 2c370d8 started three workflows, each
+green at its first attempt: `8` #257 in 14 seconds, `17` #43 in 11
+seconds, and `18` #2 in 2 minutes 46 seconds; their five annotations all
+notices.
+
+| # | scored |
+|---|--------|
+| D1 | **MATCH.** `8` #257, `17` #43 and `18` #2 ran, and no other. |
+| D2 | **MATCH.** `cbmc-checked` green, in 1 minute. `apt-install`'s entry `cbmc-z3` not found, then saved; its three files fetched from Canonical's archive: `cbmc` 5.95.1-4ubuntu1, `minisat` 1:2.2.1-8build1 and `z3` 4.8.12-3.1build1. "Z3 version 4.8.12 - 64 bit". |
+| D3 | **MATCH.** Its two notices the lines measured here, the slowest `harness_checked_mul_u16` on each path, 11.0 s and 11.5 s. In its log 29 harness runs on GCC's builtins each 0 of 285 properties failed and 27 on the fallback each 0 of 358, the four undecided "not run", and each control "refuted, 1" of its run's. |
+| D4 | **MATCH.** `cbmc-bits` green, its two notices #1's, times aside: the slowest `harness_bits_popcount`, 7.2 s and 135.5 s. |
+| D5 | **MATCH.** `8`'s two jobs green, neither with a notice; its log's "cbmc check: 18 functions of core/primitives/bits.h, 18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses; 4 run(s) with Z3, 4 undecided; 0 problem(s)" and "workflow lists: 18 workflows, 717 files their jobs read against their paths: 0 problem(s)". |
+| D6 | **MATCH.** `17`'s notice #42's. |
+
+Six of six.
+
+**Closed.** CBMC checks `checked.h`'s thirty functions for every input,
+on GCC's builtins and on the fallback WP proves: addition, subtraction and
+multiplication against the exact result, division and modulo against
+where C leaves them undefined; four runs of the wider multiplications
+with Ubuntu's Z3, and four that no solver tried decides named in
+`cbmc.py`, with WP and the tests. '42's next part: the other headers of
+`core/primitives/`.
