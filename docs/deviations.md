@@ -60833,6 +60833,7 @@ author's to choose.
 | **ID**         | VERIFY-220 |
 | **Date**       | 2026-12-10 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-10 — Scored: I1 to I5 MATCH. CLOSED: five of five ("Scored", below). The push started `8`, `17` and `18`, each green at its first attempt. `cbmc-arena` verified `arena.h`'s twenty-three functions for any arena its invariant allows, release and debug, found `arena_stats` absent from the release source, and refuted the control on each path. The Status above is the record as committed. |
 | **Baseline**   | ba70671 (VERIFY-219's change; its close is pushed with this): `8` #261, `17` #47 and `18` #6 there, green. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `tools/cbmc/arena.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the unit, its two paths, `release` and `debug`; `ABSENT`'s entry for `arena_stats`, which a release build leaves out; its docstring; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-arena`; `core/arena.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
 | **Category**   | To-do item '42, its seventh part: `core/arena.h`, the author's choice of 2026-12-10 for the part after `core/memory.h`. |
@@ -60950,3 +60951,27 @@ Not here: the runner, and the times there.
   unproved, and each run-time check fails exactly where its precondition
   is broken. '42's next part, `pool.h` and `region.h` on `arena.h` or
   another header, is the author's to choose.
+
+### Scored (2026-12-10)
+
+The push of f2428f9, 7ff0c9e and ee6a1f4 started three workflows, each
+green at its first attempt: `8` #262 in 19 seconds, `17` #48 in 11
+seconds, and `18` #7 in 2 minutes 57 seconds; their fifteen annotations
+all notices.
+
+| # | scored |
+|---|--------|
+| I1 | **MATCH.** `8` #262, `17` #48 and `18` #7 ran, and no other. |
+| I2 | **MATCH.** `cbmc-arena` green, in 1 minute 49 seconds, `cbmc` 5.95.1-4ubuntu1 from `apt-install`'s entry `cbmc`, restored by its key. Its notices as predicted, the slowest `harness_arena_alloc_aligned_zero` on each path, 19.3 s and 17.4 s. In its log "release arena_stats: left out, as the header does (VERIFY-220)", its harness not run there; each harness 0 of 642 properties failed on `release` and 0 of 868 on `debug`, the three that zero 643 and 869, and the control 1 of 642 and 1 of 868. |
+| I3 | **MATCH.** The seven other CBMC jobs green, their notices #6's, times aside: the slowest `harness_bits_popcount`, 6.9 s and 128.5 s, `harness_checked_mul_u16`, 10.9 s and 11.4 s, `harness_mem_compare`, 40.7 s, and on the others #6's names, but `cbmc-contract`'s on `freestanding`, `harness_contract_fail_` where #6's was `harness_contract_set_handler`, each 0.1 s, a name I3 set aside. |
+| I4 | **MATCH.** `8`'s two jobs green, neither with a notice; its log's "cbmc check: 18 functions of core/primitives/bits.h, 18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses; 24 functions of core/primitives/compare.h, 24 harnesses; 21 functions of core/primitives/ptr.h, 21 harnesses; 3 functions of core/primitives/contract.h, 3 harnesses; 2 functions of core/primitives/lifetime.h, 1 harnesses; 27 functions of core/memory.h, 27 harnesses; 23 functions of core/arena.h, 23 harnesses; 7 run(s) with Z3, 4 undecided, 1 property set aside, 3 function(s) left out on 5 path(s); 0 problem(s)" and "workflow lists: 18 workflows, 731 files their jobs read against their paths: 0 problem(s)". |
+| I5 | **MATCH.** `17`'s notice #47's. |
+
+Five of five.
+
+**Closed.** CBMC checks `arena.h`'s twenty-three functions for any arena
+its invariant allows, release and debug: each allocation fits exactly when
+its block does and starts at the aligned address, the zeroing ones'
+blocks are 0, the two goals of its own WP leaves unproved, and each
+run-time check fails exactly where its precondition is broken. '42's next
+part is the author's to choose.
