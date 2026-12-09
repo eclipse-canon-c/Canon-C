@@ -41,8 +41,16 @@ name: "18 · CBMC"
 # runner checks the path's source has none: the default handler in a
 # freestanding build, and MSVC's x86 loop, canon_lifetime_inc64_cas_, on
 # every path, as the author chose (2026-12-09).
-# Runs when core/primitives/'s headers with functions, the headers they
-# include, tools/cbmc/ or its own file change, and by hand.
+# VERIFY-219 ('42, its sixth part, core/memory.h, the author's choice of
+# 2026-12-09): its twenty-seven functions, each against what memory.h says
+# it does, on ranges of up to 16 bytes at any offsets in one object or two
+# (mem_swap_buf's 8), an allocation's size any: a copy's, move's, fill's and
+# swap's bytes, a comparison's sign, an alignment's result, an allocation's
+# object and its freeing; and a contract of memory.h failing exactly where
+# a precondition it checks is broken (tools/cbmc/memory.c), malloc failing
+# as it may. One run with Z3, mem_alloc_array_checked's product.
+# Runs when core/primitives/'s headers with functions, core/memory.h, the
+# headers they include, tools/cbmc/ or its own file change, and by hand.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -61,7 +69,10 @@ on:
       - 'core/primitives/sizes.h'
       - 'core/primitives/contract.h'
       - 'core/primitives/lifetime.h'
+      - 'core/primitives/memops.h'
       - 'core/primitives/types.h'
+      - 'core/memory.h'
+      - 'core/slice.h'
   pull_request:
     branches: [ "master" ]
     paths:
@@ -75,7 +86,10 @@ on:
       - 'core/primitives/sizes.h'
       - 'core/primitives/contract.h'
       - 'core/primitives/lifetime.h'
+      - 'core/primitives/memops.h'
       - 'core/primitives/types.h'
+      - 'core/memory.h'
+      - 'core/slice.h'
   workflow_dispatch:
 
 permissions:
@@ -244,6 +258,33 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cbmc-lifetime
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-memory:
+    name: "cbmc: memory.h (VERIFY-219, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC and Z3
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc-z3
+          packages: cbmc z3
+      - name: "memory.h's functions under CBMC (VERIFY-219, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/memory.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-memory
           path: cbmc_out/
           if-no-files-found: warn
           retention-days: 90

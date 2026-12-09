@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cbmc.py -- the headers' functions under CBMC, the bounded model checker,
-each against what it computes, for every input (VERIFY-214 to VERIFY-218).
+each against what it computes, for every input (VERIFY-214 to VERIFY-219).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -23,24 +23,30 @@ there, not from its `ensures` nor its code (each file says how):
                            the handler's and its failure's (VERIFY-218)
     tools/cbmc/lifetime.c  core/primitives/lifetime.h's lifetime ids, for
                            every value of the counter (VERIFY-218)
+    tools/cbmc/memory.c    core/memory.h's twenty-seven functions, on
+                           ranges in objects of 16 bytes (VERIFY-219)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
 FORCE_FALLBACK macro, the portable code WP proves; compare.h and ptr.h
 have no builtin, and one path, "portable". contract.c runs on two, "hosted"
 and "freestanding" (CANON_FREESTANDING); lifetime.c on the three levels of
-lifetime.h's atomic ladder a GCC build reaches, "c11", "gnu" and "plain".
-Each with CBMC's checks of undefined behaviour beside the harness's own
-claims: FLAGS, and a unit's own, ptr.c's of pointer arithmetic and
-lifetime.c's --nondet-static, its counter any value. Not --conversion-check, which also
+lifetime.h's atomic ladder a GCC build reaches, "c11", "gnu" and "plain";
+memory.c on one, "hosted", a freestanding build leaving the heap's three
+out and changing no other function. Each with CBMC's checks of undefined
+behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
+of pointer arithmetic, lifetime.c's --nondet-static, its counter any
+value, and memory.c's --malloc-may-fail --malloc-fail-null, malloc failing
+as it may. Not --conversion-check, which also
 reports a conversion to an unsigned type, which C defines (modulo), and so
 reports bits_bswap16's fallback, whose cast to u16 of an int above 65535
 its contract states; nor --unsigned-overflow-check, unsigned arithmetic
 wrapping by C's rule. CBMC solves with MiniSat, its own; a run SOLVERS
 names solves with Z3, Ubuntu's z3 package, which decides in seconds the
 wider multiplications MiniSat does not in ten minutes (VERIFY-215, the
-author's choice), and ptr_elem's index times its element size, which
-MiniSat does not in three (VERIFY-217). A run UNDECIDED names is not
+author's choice), ptr_elem's index times its element size, which MiniSat
+does not in three (VERIFY-217), and mem_alloc_array_checked's size times
+count, nor in five (VERIFY-219). A run UNDECIDED names is not
 run: no solver tried decides it within minutes, and its record, which
 must name the harness, says which were tried and for how long; WP and the
 tests hold it.
@@ -75,6 +81,7 @@ and every harness a function.
     python3 tools/cbmc/cbmc.py run tools/cbmc/ptr.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/contract.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/lifetime.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/memory.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
@@ -135,11 +142,17 @@ UNITS = {
                   'plain': ['-DCANON_LIFETIME_DEBUG', '-DCANON_LIFETIME_NO_ATOMICS']},
         'flags': ['--nondet-static'],
     },
+    'tools/cbmc/memory.c': {
+        'header': 'core/memory.h',
+        'paths': {'hosted': []},
+        'flags': ['--malloc-may-fail', '--malloc-fail-null'],
+    },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
          '--undefined-shift-check', '--div-by-zero-check',
          '--unwind', '65', '--unwinding-assertions']
-# The runs solved with Z3 (VERIFY-215, VERIFY-217): (unit, path, harness).
+# The runs solved with Z3 (VERIFY-215, VERIFY-217, VERIFY-219): (unit, path,
+# harness).
 SOLVERS = {
     ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_u32'): ['--z3'],
     ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_u32'): ['--z3'],
@@ -147,6 +160,7 @@ SOLVERS = {
     ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_u64'): ['--z3'],
     ('tools/cbmc/ptr.c', 'portable', 'harness_ptr_elem'): ['--z3'],
     ('tools/cbmc/ptr.c', 'portable', 'harness_ptr_elem_const'): ['--z3'],
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_alloc_array_checked'): ['--z3'],
 }
 # The runs not run, each with the record that measured them (VERIFY-215).
 UNDECIDED = {

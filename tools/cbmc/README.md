@@ -1,11 +1,11 @@
-# CBMC: core/primitives/'s functions for every input
+# CBMC: core/primitives/'s and core/memory.h's functions for every input
 
 Frama-C's WP proves the contracts of `core/primitives/`, and CBMC, the
 bounded model checker, checks the same functions by another method: it
 turns a claim about C code into a SAT problem, bit for bit, over every
 value of its inputs, and decides it. `18 · CBMC` runs it on each function
-of its six headers that have functions, a harness for each (VERIFY-214 to
-VERIFY-218).
+of its six headers that have functions, and of `core/memory.h`, a harness
+for each (VERIFY-214 to VERIFY-219).
 
 | unit | header | what each harness asserts |
 |------|--------|---------------------------|
@@ -15,6 +15,7 @@ VERIFY-218).
 | `ptr.c` | `core/primitives/ptr.h`, twenty-one functions | an alignment by shifts, not by the masks of its code or contract: the least multiple at least a size or an address, the greatest at most, the least padding to one; an offset, a difference and a range by offsets in one object, not by the addresses its code compares; `NULL` where the function takes it; and that no contract of `ptr.h` fails where its `requires` hold, its handler failing the harness. Its pointers point into an object of any size below 2^56 bytes, the offsets CBMC models (VERIFY-217) |
 | `contract.c` | `core/primitives/contract.h`, three functions | the default handler, its body that ships, not the loop the proofs build: it ends in `abort()` on every path and never returns; the handler in place after `contract_set_handler` is the one given, or for `NULL` the default handler in a hosted build and none in a freestanding one; `contract_fail_`, which every contract macro calls and the proofs build without, calls the handler in place once, with the arguments as given, then `abort()`, or in a freestanding build `__builtin_trap()`, and never returns, a handler that returns included (VERIFY-218) |
 | `lifetime.c` | `core/primitives/lifetime.h`, `canon_lifetime_next_id_` | for every value of its counter and every owner's address: never `REGION_ID_STATIC`, and the counter, advanced by one a call, XOR the address, or 1 where that is 0; at the three levels of the atomic ladder a GCC build reaches, with one thread (VERIFY-218) |
+| `memory.c` | `core/memory.h`, twenty-seven functions | what `memory.h` says each does, not its code: a copy's bytes its source's, a move's too where they overlap, a fill's the value as a byte and no other byte written, a swap's each the other's; a comparison by the first byte that differs, as unsigned char; an alignment by shifts and remainders; an allocation `NULL` or an object of its size, its own, at offset 0, and its freeing; the `NULL` and empty cases; and a contract of `memory.h` failing exactly where a precondition it checks is broken. On ranges of up to 16 bytes at any offsets in one object or two (`mem_swap_buf`'s 8), an allocation's size any, `malloc` failing as it may (VERIFY-219) |
 
 Each harness, `harness_<function>`, takes its arguments as CBMC's
 nondeterministic values and assumes its contract's `requires`; a bit or
@@ -30,13 +31,16 @@ runs on two paths; `compare.h` and `ptr.h` have no builtin, and one path,
 | `fallback` | `-DCANON_BITS_FORCE_FALLBACK`, `-DCANON_CHECKED_FORCE_FALLBACK`: the portable code, which WP proves |
 | `hosted`, `freestanding` | `contract.h` with the C library, and without it, `-DCANON_FREESTANDING` |
 | `c11`, `gnu`, `plain` | `lifetime.h` under `-DCANON_LIFETIME_DEBUG`: C11's atomics, at CBMC's own C11; GCC's `__atomic` builtins, at C99 (`--c99`); and level 4's plain counter, `-DCANON_LIFETIME_NO_ATOMICS` |
+| `hosted` (`memory.c`) | `memory.h` with the C library: a freestanding build leaves the heap's three out and changes no other function |
 
 CBMC's checks beside the harnesses' claims: `--bounds-check
 --pointer-check --signed-overflow-check --undefined-shift-check
 --div-by-zero-check`, every loop unwound 65 times and checked to need no
 more; for `ptr.c`, its pointer arithmetic too, `--pointer-overflow-check
 --pointer-primitive-check`; for `lifetime.c`, `--nondet-static`, its
-counter any value. Not `--conversion-check`, which also reports a
+counter any value; for `memory.c`, `--malloc-may-fail --malloc-fail-null`,
+`malloc` failing as it may and above CBMC's largest allocation, 2^55
+bytes. Not `--conversion-check`, which also reports a
 conversion to an unsigned type, which C defines (modulo), and so reports
 `bits_bswap16`'s fallback, whose cast to `u16` of an `int` above 65535 its
 contract states; nor `--unsigned-overflow-check`, unsigned arithmetic
@@ -44,12 +48,14 @@ wrapping by C's rule.
 
 **Solvers.** CBMC solves with MiniSat 2.2.1, its own. Multiplication wider
 than 16 bits is hard for a SAT solver: `harness_checked_mul_u32` did not
-finish in ten minutes. Six runs, `cbmc.py`'s `SOLVERS`, solve with Z3,
+finish in ten minutes. Seven runs, `cbmc.py`'s `SOLVERS`, solve with Z3,
 Ubuntu's `z3` package, which decides each in seconds (VERIFY-215, the
 author's choice): `harness_checked_mul_u32` on both paths, and
 `harness_checked_mul` and `harness_checked_mul_u64` on GCC's builtins;
 `harness_ptr_elem` and `harness_ptr_elem_const`, an index times an
-element size, which MiniSat did not decide in three minutes (VERIFY-217).
+element size, which MiniSat did not decide in three minutes (VERIFY-217);
+`harness_mem_alloc_array_checked`, a size times a count, which MiniSat did
+not decide in five (VERIFY-219).
 Four runs, `UNDECIDED`, are not run: no solver tried, MiniSat, Z3 or
 CVC5, decides them in minutes (VERIFY-215 says which and how long), and WP
 and the tests hold them: the 64-bit fallback's overflow check by
@@ -88,8 +94,8 @@ A harness passes when CBMC says "VERIFICATION SUCCESSFUL" within 600
 seconds. Each control must fail on each path, by its one property: a run
 in which CBMC finds nothing wrong there means nothing. Every function of a
 header must have its harness, but one no path defines, and every harness
-a function: a function added to a header of `core/primitives/` needs one
-here.
+a function: a function added to a header of `core/primitives/` or to
+`core/memory.h` needs one here.
 
     python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
@@ -97,6 +103,7 @@ here.
     python3 tools/cbmc/cbmc.py run tools/cbmc/ptr.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/contract.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/lifetime.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/memory.c
     python3 tools/cbmc/cbmc.py check
 
 `run` writes each harness's output to `cbmc_out/`, run from the
@@ -108,9 +115,10 @@ leaves out named in its.
 
 **Trusted**: CBMC 5.95.1 (Ubuntu 24.04's package), its SAT solver,
 MiniSat 2.2.1, and its models of GCC's builtins, of a pointer, an object
-and an offset in it, of the C library's `fprintf` and `fflush`, and of
-C11's and GCC's atomic operations, with one thread; the stubs of `abort()`
-and `__builtin_trap()` here; Z3 4.8.12 (Ubuntu's) for the runs it solves;
+and an offset in it, of the C library's `fprintf` and `fflush`, `malloc`
+and `free`, and `memcpy`, `memmove`, `memset` and `memcmp`, and of C11's
+and GCC's atomic operations, with one thread; the stubs of `abort()` and
+`__builtin_trap()` here; Z3 4.8.12 (Ubuntu's) for the runs it solves;
 the preprocessor, `gcc -E`. CBMC shares no code with Frama-C, Why3 or the
 provers; Z3 is also one of WP's provers, there 4.15.2, pinned by the
 Frama-C setup.

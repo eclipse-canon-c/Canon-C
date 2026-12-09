@@ -15,8 +15,8 @@ name: "8 · Records"
 # SPARC pins against the tests (VERIFY-207), the MIPS pins against the
 # tests (VERIFY-209), the Xtensa pins against the tests (VERIFY-210), the
 # RISC-V pins against the tests (VERIFY-211), the AVR pins against the
-# tests (VERIFY-213), CBMC's harnesses against core/primitives/'s
-# functions (VERIFY-214 to VERIFY-218), the headers' names against the C library's, POSIX's
+# tests (VERIFY-213), CBMC's harnesses against core/primitives/'s and
+# core/memory.h's functions (VERIFY-214 to VERIFY-219), the headers' names against the C library's, POSIX's
 # and common platforms' (VERIFY-143), every
 # workflow's list against what its jobs read (VERIFY-168, VERIFY-169) and
 # the workflow-size guard.
@@ -199,10 +199,11 @@ jobs:
         # of CMakeLists.txt, and no two for the same test, MCU and build
         # type.
         run: python3 tools/avr/avr.py check
-      - name: "CBMC's harnesses are core/primitives/'s functions (VERIFY-214 to VERIFY-218)"
+      - name: "CBMC's harnesses are core/primitives/'s and core/memory.h's functions (VERIFY-214 to VERIFY-219)"
         # tools/cbmc/ holds a harness for each function of
-        # core/primitives/'s headers, which 18 · CBMC checks for every
-        # input: one for each, but a function no path defines, and none for
+        # core/primitives/'s headers and core/memory.h, which 18 · CBMC
+        # checks for every input: one for each, but a function no path
+        # defines, and none for
         # a function the header does not have; each run tools/cbmc/cbmc.py
         # leaves undecided named in the record that measured it, each
         # property it sets aside in its record, and each function a path
