@@ -551,11 +551,11 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   it for Coq, and the scripts rest on WP's axioms for its integer and bit
   operations, which `tools/coq/replay.sh` checks are declared in the scripts
   themselves.
-- **core/primitives/'s functions, and core/memory.h's and core/arena.h's,
-  are checked by CBMC** (VERIFY-214 to VERIFY-220), bits.h's eighteen,
-  checked.h's thirty, compare.h's twenty-four, ptr.h's twenty-one,
-  contract.h's three, lifetime.h's `canon_lifetime_next_id_`, memory.h's
-  twenty-seven and arena.h's twenty-three:
+- **core/primitives/'s functions, and core/memory.h's, core/arena.h's and
+  core/pool.h's, are checked by CBMC** (VERIFY-214 to VERIFY-221), bits.h's
+  eighteen, checked.h's thirty, compare.h's twenty-four, ptr.h's
+  twenty-one, contract.h's three, lifetime.h's `canon_lifetime_next_id_`,
+  memory.h's twenty-seven, arena.h's twenty-three and pool.h's twenty-one:
   CBMC 5.95.1, Ubuntu 24.04's, in `18 · CBMC`,
   each function against a specification of it written in `tools/cbmc/`
   apart from its contract and its code, for every input, on GCC's
@@ -583,6 +583,17 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   allocation fits exactly when the offset, the padding and the size come
   to at most the capacity, and its block starts at the aligned address;
   and a contract fails exactly where a precondition it checks is broken.
+  pool.h's release and debug: `pool_init` on any arena its invariant
+  allows, for sizes up to 512 bytes and counts up to 32 and either above
+  `CANON_ARENA_MAX_SIZE`, succeeds exactly when the slots fit after the
+  arena's padding, the size rounded and the product as `mem_align` and
+  `checked_mul` give them, its count then at most `CANON_USIZE_MAX` over
+  its slot size, the one goal of pool.h's own WP leaves unproved; the
+  other twenty for any pool of up to 32 slots of up to 512 bytes, an
+  allocation the next slot or `NULL` for a full pool, `pool_get` the slot
+  at an index, a reset emptying the pool and reserving its region again,
+  each id drawn the one `lifetime.h`'s generator gives; and a contract
+  failing exactly where a precondition it checks is broken.
   It shares no code with
   Frama-C, Why3 or the provers: a second method, bit-precise, over the
   same functions. It trusts CBMC, its SAT solver (MiniSat 2.2.1) and its
@@ -5983,7 +5994,7 @@ procedure.
 | slice.h      | ✅ Verified       | 390/398   | 8 documented residuals at CI #1373, memcmp's danglingness at the four functions that call it, true since VERIFY-039 G13 (VERIFY-008 Category 3); 15 before VERIFY-039 G14 and G17 closed seven that did not hold for every admitted call (VERIFY-007/-012); MCDC-002 closed, MC/DC 54/58 |
 | memory.h     | ✅ Verified       | 2856/2887 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+2, ptr.h's in_object calls, proved);  31 documented residuals at CI #1373: 14 inherited (checked.h 2, ptr.h 4, slice.h 8) + 17 own (VERIFY-008 Categories 1 to 3, and `mem_is_aligned`'s two under VERIFY-039's block on a clause the specification omits); 43 at VERIFY-023 (VERIFY-008/-012), each step since in the job's pin comment. CBMC checks the twenty-seven functions on ranges of up to 16 bytes, among them what eleven of the seventeen own residuals state, all but the six of danglingness (VERIFY-219) |
 | arena.h      | ✅ Verified       | 3537/3570 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved);  33 documented residuals at CI #1373: memory.h's 31, inherited, + 2 own, the zero-content `ensures` of `arena_alloc_zero` and `arena_alloc_aligned_zero`, filed under VERIFY-017's byte-view block since VERIFY-039's batch 5 retired VERIFY-009 Cat 2c; formerly 50 (CI #1350), 79 (VERIFY-033/034), 83 (VERIFY-009/-012/-023); VERIFY-036 and VERIFY-039 closed the rest, each step in the job's pin comment; MCDC-003. CBMC checks the twenty-three functions for any arena its invariant allows, release and debug (VERIFY-220) |
-| pool.h       | ✅ Verified       | 4067/4101 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+19, the in_object calls of ptr.h, arena.h and pool.h, proved);  34 documented residuals at CI #1373: arena.h's 33, inherited, + 1 own, VERIFY-010 Cat 2a's division bound; formerly 51 (CI #1350), 91 (VERIFY-033/034), 95 (VERIFY-010/-012/-023); VERIFY-036 and VERIFY-039 closed the rest, each step in the job's pin comment; MCDC-004 |
+| pool.h       | ✅ Verified       | 4067/4101 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+19, the in_object calls of ptr.h, arena.h and pool.h, proved);  34 documented residuals at CI #1373: arena.h's 33, inherited, + 1 own, VERIFY-010 Cat 2a's division bound; formerly 51 (CI #1350), 91 (VERIFY-033/034), 95 (VERIFY-010/-012/-023); VERIFY-036 and VERIFY-039 closed the rest, each step in the job's pin comment; MCDC-004. CBMC checks the twenty-one functions for any pool of up to 32 slots of up to 512 bytes, release and debug, and the division bound in another form (VERIFY-221) |
 | region.h     | ✅ Verified       | 3705/3744 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved);  39 documented residuals at CI #1373: arena.h's 33, inherited, + 6 own, each true for every admitted call (VERIFY-011 Categories 1 and 2, and VERIFY-039's block on what a hook keeps); formerly 73 (CI #1350) with 23 own, 17 of which VERIFY-039 G19 and G20 closed, fourteen of them not holding for every admitted call; 102 (VERIFY-033/034), 106 (VERIFY-011/-012/-023); MCDC-005, whose outcome is reachable through the API (VERIFY-039 G20) |
 | scope.h      | N/A              |           | Macro-only header; DEFER expands at call sites, no static inline functions to verify. scope_test.c locks the exit-method table to regression tests. |
 | ownership.h  | N/A              |           | Annotation macros expand to T (no behavior); DEFINE_OWNED(T)/DEFINE_BORROWED(T) generate verifiable functions per instantiation but follow the DEFINE_SLICE(T) disposition (VERIFY-007 macro-verification rationale). ownership_test.c covers Widget and Complex instantiations. |

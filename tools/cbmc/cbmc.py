@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cbmc.py -- the headers' functions under CBMC, the bounded model checker,
-each against what it computes, for every input (VERIFY-214 to VERIFY-220).
+each against what it computes, for every input (VERIFY-214 to VERIFY-221).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -27,6 +27,9 @@ there, not from its `ensures` nor its code (each file says how):
                            ranges in objects of 16 bytes (VERIFY-219)
     tools/cbmc/arena.c     core/arena.h's twenty-three functions, for any
                            arena its invariant allows (VERIFY-220)
+    tools/cbmc/pool.c      core/pool.h's twenty-one functions, for any
+                           pool of up to 32 slots of up to 512 bytes
+                           (VERIFY-221)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
@@ -35,8 +38,8 @@ have no builtin, and one path, "portable". contract.c runs on two, "hosted"
 and "freestanding" (CANON_FREESTANDING); lifetime.c on the three levels of
 lifetime.h's atomic ladder a GCC build reaches, "c11", "gnu" and "plain";
 memory.c on one, "hosted", a freestanding build leaving the heap's three
-out and changing no other function; arena.c on two, "release" and "debug"
-(CANON_ARENA_DEBUG, CANON_LIFETIME_DEBUG). Each with CBMC's checks of undefined
+out and changing no other function; arena.c and pool.c on two, "release"
+and "debug" (CANON_ARENA_DEBUG, CANON_LIFETIME_DEBUG). Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
 value, and memory.c's --malloc-may-fail --malloc-fail-null, malloc failing
@@ -87,6 +90,7 @@ and every harness a function.
     python3 tools/cbmc/cbmc.py run tools/cbmc/lifetime.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/memory.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/arena.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/pool.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
@@ -154,6 +158,10 @@ UNITS = {
     },
     'tools/cbmc/arena.c': {
         'header': 'core/arena.h',
+        'paths': {'release': [], 'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG']},
+    },
+    'tools/cbmc/pool.c': {
+        'header': 'core/pool.h',
         'paths': {'release': [], 'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG']},
     },
 }

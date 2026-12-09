@@ -57,9 +57,21 @@ name: "18 · CBMC"
 # at the aligned address; resets, rollback, queries and views; and a
 # contract failing exactly where a precondition it checks is broken
 # (tools/cbmc/arena.c). arena_stats is in a debug build alone.
+# VERIFY-221 ('42, its eighth part, core/pool.h, the author's choice of
+# 2026-12-10): its twenty-one functions, release and debug. pool_init on
+# any arena its invariant allows: it succeeds exactly when the slots, the
+# size rounded as mem_align rounds it times the count as checked_mul
+# computes it, fit after the padding that aligns the arena's next address,
+# then reserves them there, and otherwise leaves the pool and the arena as
+# they were; for sizes up to 512 bytes and counts up to 32, and either
+# above CANON_ARENA_MAX_SIZE. The other twenty for any pool of up to 32
+# slots of up to 512 bytes, any of them handed out: an allocation the next
+# slot, or NULL for a full pool; pool_get the slot at an index; the
+# queries, views and resets; and a contract failing exactly where a
+# precondition it checks is broken (tools/cbmc/pool.c).
 # Runs when core/primitives/'s headers with functions, core/memory.h,
-# core/arena.h, the headers they include, tools/cbmc/ or its own file
-# change, and by hand.
+# core/arena.h, core/pool.h, the headers they include, tools/cbmc/ or its
+# own file change, and by hand.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -82,6 +94,7 @@ on:
       - 'core/primitives/types.h'
       - 'core/memory.h'
       - 'core/arena.h'
+      - 'core/pool.h'
       - 'core/slice.h'
   pull_request:
     branches: [ "master" ]
@@ -100,6 +113,7 @@ on:
       - 'core/primitives/types.h'
       - 'core/memory.h'
       - 'core/arena.h'
+      - 'core/pool.h'
       - 'core/slice.h'
   workflow_dispatch:
 
@@ -323,6 +337,33 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cbmc-arena
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-pool:
+    name: "cbmc: pool.h (VERIFY-221, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "pool.h's functions under CBMC, release and debug (VERIFY-221, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/pool.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-pool
           path: cbmc_out/
           if-no-files-found: warn
           retention-days: 90
