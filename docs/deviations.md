@@ -60309,3 +60309,145 @@ Five of five.
 pair of values against the order each promises, a NaN after every number,
 which neither their contracts nor VERIFY-084's total orders say. '42's
 next part: `ptr.h`, `contract.h` and `lifetime.h`.
+
+---
+
+## VERIFY-217: Pre-registration — '42, CBMC's Fourth Part: ptr.h's Twenty-One Functions for Every Input Their Requires Allow, Their Pointers Into an Object of Any Size Below 2^56 Bytes, and One False Report of CBMC's Set Aside Strictly
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-217 |
+| **Date**       | 2026-12-09 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 2768b04 (VERIFY-216's change; its close is pushed with this): `8` #258, `17` #44 and `18` #3 there, green. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `tools/cbmc/ptr.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the unit, its one path, `portable`, and its own checks, of pointer arithmetic; two runs with Z3; `SET_ASIDE`, a property CBMC reports false, which its harness must fail and its record name; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-ptr`; `ptr.h` and `sizes.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
+| **Category**   | To-do item '42, its fourth part: `ptr.h`, the first of the three headers VERIFY-216's close named. |
+
+### What is missing
+
+WP proves `ptr.h`'s contracts, and two of its functions' results are in
+none: `ptr_diff`'s, whose contract has no `ensures`, and `ptr_is_aligned`'s
+for a pointer, its behaviour `nonnull` having none. Four of the six goals
+`frama-c-ptr` leaves unproved are `ptr.h`'s own, true and filed by name
+(VERIFY-039, VERIFY-008): `align_up`'s, `align_down`'s and
+`align_padding`'s results, and `ptr_align_padding`'s bound, below
+`align`. No second method checks `ptr.h` for every input.
+
+### What is decided
+
+- **The harnesses**, `tools/cbmc/ptr.c`, one a function: integers CBMC's
+  nondeterministic values, an alignment 2^s for any s below 64; a pointer
+  `NULL` where the function takes `NULL`, and otherwise into an object
+  `malloc` returns of any size below 2^56 bytes, the offsets CBMC models
+  with its default of eight bits for an object, at any offset its
+  `requires` allow; the pointers of a range or a difference into the same
+  object. What each computes, from a statement written there: an
+  alignment by shifts, not by the masks of its code or contract, the
+  least multiple of `align` at least a size or an address, the greatest
+  at most, and the least padding to one; an offset, a difference and a
+  range by offsets in the object, not by the addresses its code compares;
+  `NULL` for `NULL`. `ptr.h`'s own checks, `require_msg` and `ensure_msg`,
+  call the contract handler, and each harness installs one that fails: no
+  contract of `ptr.h` fails where its `requires` hold.
+- **One path**, `portable`: `ptr.h`'s GNU branch defines macros only.
+  CBMC's checks are `bits.h`'s and, `ptr.c`'s own in `cbmc.py`, those of
+  pointer arithmetic, `--pointer-overflow-check
+  --pointer-primitive-check`.
+- **Two runs with Z3**, `harness_ptr_elem` and `harness_ptr_elem_const`:
+  an index times an element size, and `ptr_elem`'s check of it by
+  division, which MiniSat did not decide in three minutes (below).
+- **A false report, set aside strictly**, the author's choice of
+  2026-12-09: CBMC 5.95.1 reports every negative difference of two
+  pointers as a signed overflow, and `ptr_diff` returns negative
+  differences by its contract. `cbmc.py`'s `SET_ASIDE` names the
+  property, `ptr_diff.overflow.1` of `harness_ptr_diff`: the harness is
+  verified when exactly that property fails and every other holds; should
+  it hold, the run fails until the entry goes; `cbmc.py check` fails
+  unless this record names the property; and the notice says it is set
+  aside.
+- **The control**: `control_false_claim`, `ptr_elem` with an element size
+  of 0, which its `requires` forbid, refuted by its one property, the
+  handler's.
+- **The job**: `cbmc-ptr`, beside the three, with `cbmc-checked`'s
+  `apt-install` entry `cbmc z3`; `cbmc.yml`'s lists gain `ptr.h` and
+  `sizes.h`, which it includes. Enforced from run 1.
+- **Not here**: `contract.h` and `lifetime.h`, '42's next part.
+
+### Measured here
+
+With Ubuntu 24.04's `cbmc` 5.95.1-4ubuntu1 (MiniSat 2.2.1) and `z3`
+4.8.12-3.1build1, the preprocessor gcc 13.3.0:
+
+- **`cbmc.py run tools/cbmc/ptr.c`**, on a copy of the tree: exit 0, in 28
+  seconds. "cbmc ptr.h portable: 21 of 21 harnesses verified, one for
+  each of its 21 functions; 2 solved with Z3; 1 property set aside,
+  CBMC's false report (harness_ptr_diff's ptr_diff.overflow.1;
+  VERIFY-217); the control refuted; the slowest harness_ptr_elem, 13.2 s;
+  0.5 minutes": each harness 0 of 273 properties failed, the five of
+  integers 0 of 271 (`is_power_of_two`, `is_aligned`, `align_up`,
+  `align_down`, `align_padding`), `harness_ptr_diff` 1 of 273, the one
+  set aside, and the control 1 of 271. The two with Z3 took 6 to 44
+  seconds each over eight runs, the slowest either; every other run under
+  a second.
+- **The false report**, measured with CBMC on probes: for two pointers
+  into one object of any size below 2^56 bytes, CBMC's test of an
+  overflow of `p - q` is exactly `p < q`, and the difference it computes
+  is the offsets', both verified; `b - (b + 1)` in an array of four
+  bytes, -1, is reported. CBMC decides each property apart: of two equal
+  claims in a row, the second fails as the first does, and a claim of
+  `harness_ptr_diff` that the difference is never negative is refuted
+  beside the property set aside.
+- **MiniSat on `harness_ptr_elem`**: not decided in three minutes, its
+  objects below 2^56 bytes, nor below 2^32 or 2^16; with objects of at
+  most 1024 bytes, verified in 5 seconds.
+- **Faults put in**, each through `cbmc.py run`, each exit 1 with its
+  error: `ptr_range_in_range` testing its end by addition, `up + len <=
+  ue`, which wraps: `harness_ptr_range_in_range` refuted; `ptr_in_range`
+  including its end: `harness_ptr_in_range` refuted; `align_padding`
+  returning `align` for an aligned size: `harness_align_padding` and
+  `harness_ptr_align_padding` refuted; `ptr_diff`'s arguments swapped:
+  `harness_ptr_diff` refuted by its own claim, beside the property set
+  aside; `harness_ptr_diff` only where `to >= from`, where the property
+  holds: "ptr_diff.overflow.1: set aside (VERIFY-217), but it holds", a
+  problem.
+- **The other units with the runner changed**: `bits.c`'s, `checked.c`'s
+  and `compare.c`'s notices as at `18` #3, times aside: the slowest
+  `harness_bits_popcount`, 8.2 s and 157.9 s, `harness_checked_mul_u16`,
+  13.4 s and 13.5 s, and `harness_algo_cmp_f64`, 0.2 s, where #3's was
+  `harness_algo_cmp_u8`, 0.3 s.
+- `cbmc.py check`: "cbmc check: 18 functions of core/primitives/bits.h,
+  18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses;
+  24 functions of core/primitives/compare.h, 24 harnesses; 21 functions
+  of core/primitives/ptr.h, 21 harnesses; 6 run(s) with Z3, 4 undecided,
+  1 property set aside; 0 problem(s)"; before this record, 1 problem,
+  "SET_ASIDE: portable harness_ptr_diff: VERIFY-217 does not name
+  `ptr_diff.overflow.1`".
+- `which_workflows.py`: `8`, `17` and `18` run; its check, 18 workflows,
+  722 files, 0 problems.
+- `8`'s checks on the record and the change.
+
+Not here: the runner, and the times there.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| F2 | **`cbmc-ptr`**: green at its first attempt, `cbmc` 5.95.1-4ubuntu1 and `z3` 4.8.12-3.1build1 from `apt-install`'s entry `cbmc z3`; its notice "cbmc ptr.h portable: 21 of 21 harnesses verified, one for each of its 21 functions; 2 solved with Z3; 1 property set aside, CBMC's false report (harness_ptr_diff's ptr_diff.overflow.1; VERIFY-217); the control refuted", times aside, and the slowest's name with them. In its log each harness 0 of 273 properties failed, the five of integers 0 of 271, `harness_ptr_diff` 1 of 273 with `ptr_diff.overflow.1` set aside, and the control 1 of 271. | a failure, another line, or another count | H: the packages measured here |
+| F3 | **`cbmc-bits`, `cbmc-checked` and `cbmc-compare`**: green, their notices #3's, times aside, and `cbmc-compare`'s slowest's name with them, its runs a few tenths of a second each. | a failure, or another notice | H: the runner measured here on each |
+| F4 | **`8`**: green, no notice; its log's "cbmc check: 18 functions of core/primitives/bits.h, 18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses; 24 functions of core/primitives/compare.h, 24 harnesses; 21 functions of core/primitives/ptr.h, 21 harnesses; 6 run(s) with Z3, 4 undecided, 1 property set aside; 0 problem(s)" and "workflow lists: 18 workflows, 722 files their jobs read against their paths: 0 problem(s)". | a failure, a notice, or another line | H: run here |
+| F5 | **`17`**: green, its notice #44's. | a failure, or another notice | H: no example changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If F2 holds**, `ptr.h`'s twenty-one functions are checked for every
+  input their `requires` allow, at 64 bits: among them two results their
+  contracts do not state, `ptr_diff`'s and `ptr_is_aligned`'s, and, in
+  another form, what the four goals of `ptr.h`'s own that WP leaves
+  unproved state. '42's next part: `contract.h` and `lifetime.h`, the
+  last of `core/primitives/`'s functions.
+- **The false report** is CBMC's, not `ptr.h`'s. A CBMC that no longer
+  makes it fails `cbmc-ptr` until `SET_ASIDE`'s entry goes; the job's
+  5.95.1 is Ubuntu 24.04's, which the runner's pin keeps.
