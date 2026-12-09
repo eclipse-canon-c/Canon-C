@@ -60669,6 +60669,7 @@ choose.
 | **ID**         | VERIFY-219 |
 | **Date**       | 2026-12-09 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-10 — Scored: H1 to H5 MATCH. CLOSED: five of five ("Scored", below). The push started `8`, `17` and `18`, each green at its first attempt. `cbmc-memory` verified each of `memory.h`'s twenty-seven functions on ranges of up to 16 bytes, its run-time checks failing exactly where their preconditions are broken, and refuted the control. The Status above is the record as committed. |
 | **Baseline**   | 6f88e71 (VERIFY-218's change; its close is pushed with this): `8` #260, `17` #46 and `18` #5 there, green. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `tools/cbmc/memory.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the unit, its one path, `hosted`, its flags `--malloc-may-fail --malloc-fail-null`, and one run with Z3; its docstring; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-memory`; `core/memory.h`, `core/slice.h` and `core/primitives/memops.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
 | **Category**   | To-do item '42, its sixth part: `core/memory.h`, the author's choice of 2026-12-09 for the part after `core/primitives/`. |
@@ -60798,3 +60799,27 @@ Not here: the runner, and the times there.
   unproved state, in another form, all but `memcmp`'s danglingness. '42's
   next part, the allocators on `memory.h` or another header, is the
   author's to choose.
+
+### Scored (2026-12-10)
+
+The push of 2d1eab6, 102067c and ba70671 started three workflows, each
+green at its first attempt: `8` #261 in 17 seconds, `17` #47 in 14
+seconds, and `18` #6 in 3 minutes 15 seconds; their thirteen annotations
+all notices.
+
+| # | scored |
+|---|--------|
+| H1 | **MATCH.** `8` #261, `17` #47 and `18` #6 ran, and no other. |
+| H2 | **MATCH.** `cbmc-memory` green, in 3 minutes 12 seconds, `cbmc` 5.95.1-4ubuntu1 and `z3` 4.8.12-3.1build1 from `apt-install`'s entry `cbmc z3`, restored by its key. Its notice "cbmc memory.h hosted: 27 of 27 harnesses verified, one for each of its 27 functions; 1 solved with Z3; the control refuted", the slowest `harness_mem_compare`, 44.9 s; 2.8 minutes. In its log each harness 0 of its properties failed, the counts as measured, 644 to 860, and the control "refuted, 1 of 860". With Z3, `harness_mem_alloc_array_checked` 21.2 s. |
+| H3 | **MATCH.** The six other CBMC jobs green, their notices #5's, times aside, the slowest's name each #5's: `harness_bits_popcount`, 6.9 s and 127.3 s, `harness_checked_mul_u16`, 10.8 s and 11.4 s, `harness_algo_cmp_u8`, 0.1 s, `harness_ptr_elem_const`, 4.6 s, `harness_contract_fail_` and `harness_contract_set_handler`, and `harness_canon_lifetime_next_id_` on each path. |
+| H4 | **MATCH.** `8`'s two jobs green, neither with a notice; its log's "cbmc check: 18 functions of core/primitives/bits.h, 18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses; 24 functions of core/primitives/compare.h, 24 harnesses; 21 functions of core/primitives/ptr.h, 21 harnesses; 3 functions of core/primitives/contract.h, 3 harnesses; 2 functions of core/primitives/lifetime.h, 1 harnesses; 27 functions of core/memory.h, 27 harnesses; 7 run(s) with Z3, 4 undecided, 1 property set aside, 2 function(s) left out on 4 path(s); 0 problem(s)" and "workflow lists: 18 workflows, 729 files their jobs read against their paths: 0 problem(s)". |
+| H5 | **MATCH.** `17`'s notice #46's. |
+
+Five of five.
+
+**Closed.** CBMC checks `memory.h`'s twenty-seven functions on ranges of
+up to 16 bytes against what it says each does, and its run-time checks
+fail exactly where their preconditions are broken: among them what eleven
+of the seventeen goals of its own that WP leaves unproved state, in
+another form, all but `memcmp`'s danglingness. '42's next part is the
+author's to choose.
