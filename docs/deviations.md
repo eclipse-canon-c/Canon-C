@@ -60975,3 +60975,151 @@ its block does and starts at the aligned address, the zeroing ones'
 blocks are 0, the two goals of its own WP leaves unproved, and each
 run-time check fails exactly where its precondition is broken. '42's next
 part is the author's to choose.
+
+---
+
+## VERIFY-221: Pre-registration — '42, CBMC's Eighth Part: core/pool.h's Twenty-One Functions for Any Pool of Up to 32 Slots of Up to 512 Bytes, Release and Debug, pool_init Reserving Exactly When Its Slots Fit, Each Run-Time Check Failing Exactly Where Its Precondition Is Broken
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-221 |
+| **Date**       | 2026-12-10 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | ee6a1f4 (VERIFY-220's change; its close is pushed with this): `8` #262, `17` #48 and `18` #7 there, green. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `tools/cbmc/pool.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the unit, its two paths, `release` and `debug`; its docstring; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-pool`; `core/pool.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
+| **Category**   | To-do item '42, its eighth part: `core/pool.h`, the author's choice of 2026-12-10 for the part after `core/arena.h`. |
+
+### What is missing
+
+WP proves `pool.h`'s contracts but 34 goals, 4067 of 4101 in
+`frama-c-pool`: the 33 it inherits from `arena.h` and one of its own,
+`pool_init`'s division bound, `capacity <= CANON_USIZE_MAX / object_size`,
+a conjunct of `pool_invariant` (VERIFY-039 G5). `pool_init`'s contract
+states what holds after a success, and that a failure leaves the arena's
+offset; not when it succeeds, nor where its region starts, nor that a
+failure leaves the pool untouched, which its `@post` says in words
+(VERIFY-161). And the proofs build `pool.h` without its checks
+(`CANON_NO_REQUIRE`) and without `CANON_LIFETIME_DEBUG`: no proof says
+that a run-time check fails exactly where its precondition is broken, nor
+where a pool's lifetime ids come from.
+
+### What is decided
+
+- **`tools/cbmc/pool.c`**, one harness a function, each claim stated from
+  `pool.h`'s words, not its code. `pool_init` succeeds exactly when the
+  slots fit after the padding that aligns the arena's next address, as
+  integers, the size rounded as `memory.h`'s `mem_align` rounds it and the
+  product as `checked.h`'s `checked_mul` computes it, which VERIFY-219 and
+  VERIFY-215 check; then its region starts at that aligned address, its
+  slots of the rounded size, as many as asked and none handed out, their
+  count at most `CANON_USIZE_MAX` over the slot size, the division bound,
+  stated, and the arena's offset at the region's end; and a failure leaves
+  the pool and the arena as they were, field by field. An allocation
+  hands out the next slot, at the region's start and the slots before it,
+  or `NULL` for a full pool, the pool otherwise as it was; a zeroing one's
+  slot is 0 and every other byte as it was; a try with a `NULL` out still
+  counts its slot. `pool_get` gives the slot at an index, `NULL` past
+  those handed out, and changes nothing. The queries and views give the
+  fields and the bytes, `NULL` handled as each says. A reset empties the
+  pool and reserves its region again, the arena's offset at its end; a
+  secure one zeroes every byte handed out and no other. Under
+  `CANON_LIFETIME_DEBUG` `pool_init` opens a token, and it and each reset
+  draw the pool's next id from `lifetime.h`'s generator, as `lifetime.c`
+  states it (VERIFY-218), never `REGION_ID_STATIC`; an allocation leaves
+  the id.
+- **The bounds.** `pool_init` on any arena `arena_invariant` allows, its
+  buffer at any address modulo 16, for object sizes up to 512 bytes and
+  counts up to 32, and for any size and count where either is above
+  `CANON_ARENA_MAX_SIZE`, which never fit, the product's overflow among
+  them. The other twenty functions for any pool of up to 32 slots of up to
+  512 bytes such a call makes, any of its slots handed out, and the
+  arena's offset anywhere from the region's start up.
+  `pool_reset_secure`'s arena is in an object of 80 bytes, a constant, its
+  capacity up to 64. The bounds are where MiniSat decides the products:
+  `pool_init`'s claim compares its product with `checked_mul`'s, and
+  `ptr.h`'s `ptr_elem`, which hands each slot out, divides by the slot
+  size. Sizes from 513 bytes and counts from 33, both up to
+  `CANON_ARENA_MAX_SIZE`, are not checked.
+- **The run-time checks**: each harness gives the inputs that break a
+  precondition `pool.h` checks, a `NULL` pool or arena, a size or count of
+  0; the handler checks that a contract fails exactly where one is broken,
+  `ptr.h`'s and `slice.h`'s among them, and a call that returns must have
+  broken none, as in `memory.c` and `arena.c`.
+- **Two paths**: `release`, and `debug` (`-DCANON_ARENA_DEBUG
+  -DCANON_LIFETIME_DEBUG`). Every run with MiniSat, none with Z3.
+- **The control**: a pool always having a slot left, refuted by its one
+  property on each path.
+- **The job**: `cbmc-pool`, beside the eight, with `apt-install`'s entry
+  `cbmc`. Enforced from run 1.
+- **Not here**: the typed macros, `pool_init_type` and the rest; two
+  threads; sizes and counts between the bounds.
+
+### Measured here
+
+With Ubuntu 24.04's `cbmc` 5.95.1-4ubuntu1 (MiniSat 2.2.1), the
+preprocessor gcc 13.3.0:
+
+- **`cbmc.py run tools/cbmc/pool.c`**, on a copy of the tree: exit 0, in
+  2.7 minutes. "cbmc pool.h release: 21 of 21 harnesses verified, one
+  for each of its 21 functions; the control refuted" and "cbmc pool.h
+  debug: 21 of 21 harnesses verified, one for each of its 21 functions;
+  the control refuted". Each harness 0 of 924 properties failed on
+  `release` and 0 of 994 on `debug`, the three that zero 925 and 995;
+  the control 1 of 924 and 1 of 994. The slowest, `harness_pool_init`,
+  41 to 47 seconds; the zeroing allocations 9 to 14; the rest under 5.
+- **The bounds**: at sizes up to 1024 bytes and counts up to 64,
+  `harness_pool_init` took 138 seconds on `release`, against 47 at the
+  bounds.
+- **Faults put in**, each harness alone with the runner's flags, each
+  refuted: `pool_init` taking its region's start from the arena's mark
+  before the padding; writing the pool before its reservation, so that a
+  failure changes it; with no test of its count; multiplying without its
+  overflow check, the product wrapping, refuted with Z3 in 7 seconds
+  where MiniSat's run was killed after minutes; `pool_alloc` not counting
+  its slot; handing out a slot past the last; restamping the id, on
+  `debug`; `pool_get` at the index of the next slot; counting a slot;
+  `pool_try_alloc` not counting a slot for a `NULL` out; `pool_reset` not
+  reserving its region again; keeping the old id, on `debug`, which the
+  claim "not `REGION_ID_STATIC`" alone, as `arena.c` states it, does not
+  refute for a pool `pool_init` makes; `pool_reset_secure` zeroing every
+  slot; `pool_memory_reserved` counting the slots handed out;
+  `pool_as_bytes` over every slot.
+- **The other units**: the runner's code is VERIFY-218's; its tables gain
+  `pool.c`'s entry.
+- `cbmc.py check`: "cbmc check: 18 functions of core/primitives/bits.h,
+  18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses;
+  24 functions of core/primitives/compare.h, 24 harnesses; 21 functions
+  of core/primitives/ptr.h, 21 harnesses; 3 functions of
+  core/primitives/contract.h, 3 harnesses; 2 functions of
+  core/primitives/lifetime.h, 1 harnesses; 27 functions of core/memory.h,
+  27 harnesses; 23 functions of core/arena.h, 23 harnesses; 21 functions
+  of core/pool.h, 21 harnesses; 7 run(s) with Z3, 4 undecided, 1 property
+  set aside, 3 function(s) left out on 5 path(s); 0 problem(s)".
+- `which_workflows.py`: `8`, `17` and `18` run; its check, 18 workflows,
+  733 files, 0 problems.
+- `8`'s checks on the record and the change.
+
+Not here: the runner, and the times there.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| J1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| J2 | **`cbmc-pool`**: green at its first attempt, `cbmc` 5.95.1-4ubuntu1 from `apt-install`'s entry `cbmc`; its notices "cbmc pool.h release: 21 of 21 harnesses verified, one for each of its 21 functions; the control refuted" and "cbmc pool.h debug: 21 of 21 harnesses verified, one for each of its 21 functions; the control refuted", times aside, and the slowest's name with them, `harness_pool_init` on each. In its log each harness 0 of 924 properties failed on `release` and 0 of 994 on `debug`, the three that zero 925 and 995; and the control 1 of 924 and 1 of 994. | a failure, another line, or another count | H: the package measured here |
+| J3 | **The eight other CBMC jobs**: green, their notices #7's, times aside, and the slowest's name with them where the runs take seconds or less, `cbmc-compare`'s, `cbmc-ptr`'s, `cbmc-contract`'s and `cbmc-lifetime`'s. | a failure, or another notice | H: the runner's code unchanged |
+| J4 | **`8`**: green, no notice; its log's "cbmc check: …" as above and "workflow lists: 18 workflows, 733 files their jobs read against their paths: 0 problem(s)". | a failure, a notice, or another line | H: run here |
+| J5 | **`17`**: green, its notice #48's. | a failure, or another notice | H: no example changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If J2 holds**, `pool.h`'s twenty-one functions are checked for any
+  pool of up to 32 slots of up to 512 bytes, release and debug:
+  `pool_init` reserves exactly when its slots fit, at the aligned address,
+  its division bound holding, the one goal of its own WP leaves unproved,
+  in the bounds; each allocation hands out the next slot; each id comes
+  from `lifetime.h`'s generator; and each run-time check fails exactly
+  where its precondition is broken. '42's next part, `region.h` or
+  another header, is the author's to choose.
