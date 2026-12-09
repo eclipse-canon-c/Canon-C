@@ -49,8 +49,17 @@ name: "18 · CBMC"
 # object and its freeing; and a contract of memory.h failing exactly where
 # a precondition it checks is broken (tools/cbmc/memory.c), malloc failing
 # as it may. One run with Z3, mem_alloc_array_checked's product.
-# Runs when core/primitives/'s headers with functions, core/memory.h, the
-# headers they include, tools/cbmc/ or its own file change, and by hand.
+# VERIFY-220 ('42, its seventh part, core/arena.h, the author's choice of
+# 2026-12-10): its twenty-three functions, release and with its debug
+# counters and lifetime token, for any arena its invariant allows, its
+# buffer at any address modulo 16: an allocation fitting exactly when the
+# offset, the padding and the size come to at most the capacity, its block
+# at the aligned address; resets, rollback, queries and views; and a
+# contract failing exactly where a precondition it checks is broken
+# (tools/cbmc/arena.c). arena_stats is in a debug build alone.
+# Runs when core/primitives/'s headers with functions, core/memory.h,
+# core/arena.h, the headers they include, tools/cbmc/ or its own file
+# change, and by hand.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -72,6 +81,7 @@ on:
       - 'core/primitives/memops.h'
       - 'core/primitives/types.h'
       - 'core/memory.h'
+      - 'core/arena.h'
       - 'core/slice.h'
   pull_request:
     branches: [ "master" ]
@@ -89,6 +99,7 @@ on:
       - 'core/primitives/memops.h'
       - 'core/primitives/types.h'
       - 'core/memory.h'
+      - 'core/arena.h'
       - 'core/slice.h'
   workflow_dispatch:
 
@@ -285,6 +296,33 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cbmc-memory
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-arena:
+    name: "cbmc: arena.h (VERIFY-220, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "arena.h's functions under CBMC, release and debug (VERIFY-220, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/arena.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-arena
           path: cbmc_out/
           if-no-files-found: warn
           retention-days: 90

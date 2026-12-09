@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cbmc.py -- the headers' functions under CBMC, the bounded model checker,
-each against what it computes, for every input (VERIFY-214 to VERIFY-219).
+each against what it computes, for every input (VERIFY-214 to VERIFY-220).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -25,6 +25,8 @@ there, not from its `ensures` nor its code (each file says how):
                            every value of the counter (VERIFY-218)
     tools/cbmc/memory.c    core/memory.h's twenty-seven functions, on
                            ranges in objects of 16 bytes (VERIFY-219)
+    tools/cbmc/arena.c     core/arena.h's twenty-three functions, for any
+                           arena its invariant allows (VERIFY-220)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
@@ -33,7 +35,8 @@ have no builtin, and one path, "portable". contract.c runs on two, "hosted"
 and "freestanding" (CANON_FREESTANDING); lifetime.c on the three levels of
 lifetime.h's atomic ladder a GCC build reaches, "c11", "gnu" and "plain";
 memory.c on one, "hosted", a freestanding build leaving the heap's three
-out and changing no other function. Each with CBMC's checks of undefined
+out and changing no other function; arena.c on two, "release" and "debug"
+(CANON_ARENA_DEBUG, CANON_LIFETIME_DEBUG). Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
 value, and memory.c's --malloc-may-fail --malloc-fail-null, malloc failing
@@ -62,9 +65,10 @@ apart, a failed one not assumed after it, so the harness's own claim still
 holds for every pair of pointers. The record must name the property.
 
 A function ABSENT names is one a path leaves out, as its header's #if
-does (VERIFY-218): contract_default_handler in a freestanding build, and
+does (VERIFY-218): contract_default_handler in a freestanding build,
 lifetime.h's canon_lifetime_inc64_cas_, MSVC's at x86, on every path, the
-author's choice. "run" checks that path's source, as CBMC preprocesses
+author's choice, and arena_stats in a release build (VERIFY-220). "run"
+checks that path's source, as CBMC preprocesses
 it, has no such name, and does not run the function's harness there; a
 function every path of its unit leaves out has none. The record must name
 the function.
@@ -82,6 +86,7 @@ and every harness a function.
     python3 tools/cbmc/cbmc.py run tools/cbmc/contract.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/lifetime.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/memory.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/arena.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
@@ -147,6 +152,10 @@ UNITS = {
         'paths': {'hosted': []},
         'flags': ['--malloc-may-fail', '--malloc-fail-null'],
     },
+    'tools/cbmc/arena.c': {
+        'header': 'core/arena.h',
+        'paths': {'release': [], 'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG']},
+    },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
          '--undefined-shift-check', '--div-by-zero-check',
@@ -181,6 +190,7 @@ ABSENT = {
     ('tools/cbmc/lifetime.c', 'c11'): {'canon_lifetime_inc64_cas_': 'VERIFY-218'},
     ('tools/cbmc/lifetime.c', 'gnu'): {'canon_lifetime_inc64_cas_': 'VERIFY-218'},
     ('tools/cbmc/lifetime.c', 'plain'): {'canon_lifetime_inc64_cas_': 'VERIFY-218'},
+    ('tools/cbmc/arena.c', 'release'): {'arena_stats': 'VERIFY-220'},
 }
 RECORDS = os.path.join(ROOT, 'docs', 'deviations.md')
 HARNESS = re.compile(r'^void (harness_(\w+))\(void\)', re.M)

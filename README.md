@@ -236,9 +236,9 @@ drift in the named residual goals fails the build.
 
 The tools that do the proving (Frama-C, WP, Why3, Alt-Ergo, Z3, CVC5 and,
 for twelve goals, Coq), and CBMC, which checks the functions of
-`core/primitives/` for every input, but one only MSVC builds, and those of
-`core/memory.h` on ranges of up to 16 bytes, are trusted, not themselves
-proved.
+`core/primitives/` for every input, but one only MSVC builds, those of
+`core/memory.h` on ranges of up to 16 bytes, and those of `core/arena.h`
+for any arena, are trusted, not themselves proved.
 `docs/verification.md` ("The proved configuration") lists what each proof
 rests on, and the tools that are themselves verified, of which CI uses
 CompCert. `docs/for-future.md` lists what was checked and waits, with why:
@@ -1294,8 +1294,9 @@ configuration not listed in these documents is not checked.
   the provers leave; CBMC on core/primitives/'s functions, bits.h's
   eighteen, checked.h's thirty, compare.h's twenty-four, ptr.h's
   twenty-one, contract.h's three and lifetime.h's ids, each against what
-  it computes, for every input, and core/memory.h's twenty-seven on ranges
-  of up to 16 bytes (VERIFY-214 to VERIFY-219); the three
+  it computes, for every input, core/memory.h's twenty-seven on ranges of
+  up to 16 bytes, and core/arena.h's twenty-three for any arena (VERIFY-214
+  to VERIFY-220); the three
   provers' agreement; Eva on a program for each
   unit at the ten machine models, every result pinned:
   [`docs/verification.md`](docs/verification.md).

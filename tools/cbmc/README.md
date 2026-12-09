@@ -1,11 +1,11 @@
-# CBMC: core/primitives/'s and core/memory.h's functions for every input
+# CBMC: core/primitives/'s, core/memory.h's and core/arena.h's functions
 
 Frama-C's WP proves the contracts of `core/primitives/`, and CBMC, the
 bounded model checker, checks the same functions by another method: it
 turns a claim about C code into a SAT problem, bit for bit, over every
 value of its inputs, and decides it. `18 · CBMC` runs it on each function
-of its six headers that have functions, and of `core/memory.h`, a harness
-for each (VERIFY-214 to VERIFY-219).
+of its six headers that have functions, and of `core/memory.h` and
+`core/arena.h`, a harness for each (VERIFY-214 to VERIFY-220).
 
 | unit | header | what each harness asserts |
 |------|--------|---------------------------|
@@ -16,6 +16,7 @@ for each (VERIFY-214 to VERIFY-219).
 | `contract.c` | `core/primitives/contract.h`, three functions | the default handler, its body that ships, not the loop the proofs build: it ends in `abort()` on every path and never returns; the handler in place after `contract_set_handler` is the one given, or for `NULL` the default handler in a hosted build and none in a freestanding one; `contract_fail_`, which every contract macro calls and the proofs build without, calls the handler in place once, with the arguments as given, then `abort()`, or in a freestanding build `__builtin_trap()`, and never returns, a handler that returns included (VERIFY-218) |
 | `lifetime.c` | `core/primitives/lifetime.h`, `canon_lifetime_next_id_` | for every value of its counter and every owner's address: never `REGION_ID_STATIC`, and the counter, advanced by one a call, XOR the address, or 1 where that is 0; at the three levels of the atomic ladder a GCC build reaches, with one thread (VERIFY-218) |
 | `memory.c` | `core/memory.h`, twenty-seven functions | what `memory.h` says each does, not its code: a copy's bytes its source's, a move's too where they overlap, a fill's the value as a byte and no other byte written, a swap's each the other's; a comparison by the first byte that differs, as unsigned char; an alignment by shifts and remainders; an allocation `NULL` or an object of its size, its own, at offset 0, and its freeing; the `NULL` and empty cases; and a contract of `memory.h` failing exactly where a precondition it checks is broken. On ranges of up to 16 bytes at any offsets in one object or two (`mem_swap_buf`'s 8), an allocation's size any, `malloc` failing as it may (VERIFY-219) |
+| `arena.c` | `core/arena.h`, twenty-three functions | what `arena.h` says each does, for any arena its invariant allows, its buffer at any address modulo 16: an allocation fits exactly when the offset, the padding that aligns its address and the size come to at most the capacity, as integers, and then starts at that aligned address, moves the offset past it and adds the padding to `padding_accum`, and otherwise gives `NULL` and leaves the arena; a reset empties the arena, a secure one zeroing every byte used and no other; a rollback moves the offset alone; the queries and views give the fields; the debug counters and the lifetime token; and a contract failing exactly where a precondition it checks is broken (VERIFY-220) |
 
 Each harness, `harness_<function>`, takes its arguments as CBMC's
 nondeterministic values and assumes its contract's `requires`; a bit or
@@ -32,6 +33,7 @@ runs on two paths; `compare.h` and `ptr.h` have no builtin, and one path,
 | `hosted`, `freestanding` | `contract.h` with the C library, and without it, `-DCANON_FREESTANDING` |
 | `c11`, `gnu`, `plain` | `lifetime.h` under `-DCANON_LIFETIME_DEBUG`: C11's atomics, at CBMC's own C11; GCC's `__atomic` builtins, at C99 (`--c99`); and level 4's plain counter, `-DCANON_LIFETIME_NO_ATOMICS` |
 | `hosted` (`memory.c`) | `memory.h` with the C library: a freestanding build leaves the heap's three out and changes no other function |
+| `release`, `debug` | `arena.h` as built, and with `-DCANON_ARENA_DEBUG -DCANON_LIFETIME_DEBUG`, its counters, `arena_stats` and its lifetime token |
 
 CBMC's checks beside the harnesses' claims: `--bounds-check
 --pointer-check --signed-overflow-check --undefined-shift-check
@@ -75,10 +77,11 @@ decides each property apart, a failed one not assumed after it, so the
 harness's own claim, the offsets' difference, holds for every pair.
 
 **A function a path leaves out.** A header's `#if` can leave a function
-out: `contract_default_handler` in a freestanding build, and
+out: `contract_default_handler` in a freestanding build,
 `canon_lifetime_inc64_cas_`, MSVC's compare-and-swap loop at x86, behind
-`#include <intrin.h>`, on every path a GCC build reaches. `cbmc.py`'s
-`ABSENT` names each, with its record (VERIFY-218): `run` checks that the
+`#include <intrin.h>`, on every path a GCC build reaches, and `arena_stats`
+in a release build. `cbmc.py`'s `ABSENT` names each, with its record
+(VERIFY-218, VERIFY-220): `run` checks that the
 path's source, as CBMC preprocesses it, has no such name, and does not run
 its harness there, and a function every path leaves out has no harness,
 as the author chose for MSVC's loop. The Win32 job's `lifetime_test` runs
@@ -94,8 +97,8 @@ A harness passes when CBMC says "VERIFICATION SUCCESSFUL" within 600
 seconds. Each control must fail on each path, by its one property: a run
 in which CBMC finds nothing wrong there means nothing. Every function of a
 header must have its harness, but one no path defines, and every harness
-a function: a function added to a header of `core/primitives/` or to
-`core/memory.h` needs one here.
+a function: a function added to a header of `core/primitives/`, to
+`core/memory.h` or to `core/arena.h` needs one here.
 
     python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
@@ -104,6 +107,7 @@ a function: a function added to a header of `core/primitives/` or to
     python3 tools/cbmc/cbmc.py run tools/cbmc/contract.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/lifetime.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/memory.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/arena.c
     python3 tools/cbmc/cbmc.py check
 
 `run` writes each harness's output to `cbmc_out/`, run from the
