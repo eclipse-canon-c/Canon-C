@@ -60319,6 +60319,7 @@ next part: `ptr.h`, `contract.h` and `lifetime.h`.
 | **ID**         | VERIFY-217 |
 | **Date**       | 2026-12-09 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-09 — Scored: F1 to F5 MATCH. CLOSED: five of five ("Scored", below). The push started `8`, `17` and `18`, each green at its first attempt. `cbmc-ptr` verified each of `ptr.h`'s twenty-one functions for every input its `requires` allow, set aside CBMC's one false report as decided, and refuted the control. The Status above is the record as committed. |
 | **Baseline**   | 2768b04 (VERIFY-216's change; its close is pushed with this): `8` #258, `17` #44 and `18` #3 there, green. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `tools/cbmc/ptr.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the unit, its one path, `portable`, and its own checks, of pointer arithmetic; two runs with Z3; `SET_ASIDE`, a property CBMC reports false, which its harness must fail and its record name; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-ptr`; `ptr.h` and `sizes.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
 | **Category**   | To-do item '42, its fourth part: `ptr.h`, the first of the three headers VERIFY-216's close named. |
@@ -60451,3 +60452,28 @@ Not here: the runner, and the times there.
 - **The false report** is CBMC's, not `ptr.h`'s. A CBMC that no longer
   makes it fails `cbmc-ptr` until `SET_ASIDE`'s entry goes; the job's
   5.95.1 is Ubuntu 24.04's, which the runner's pin keeps.
+
+### Scored (2026-12-09)
+
+The push of 7adb202, fe41a2b and 228a72f started three workflows, each
+green at its first attempt: `8` #259 in 16 seconds, `17` #45 in 11
+seconds, and `18` #4 in 2 minutes 44 seconds; their seven annotations all
+notices.
+
+| # | scored |
+|---|--------|
+| F1 | **MATCH.** `8` #259, `17` #45 and `18` #4 ran, and no other. |
+| F2 | **MATCH.** `cbmc-ptr` green, in 44 seconds, `cbmc` 5.95.1-4ubuntu1 and `z3` 4.8.12-3.1build1 from `apt-install`'s entry `cbmc z3`, restored by its key. Its notice "cbmc ptr.h portable: 21 of 21 harnesses verified, one for each of its 21 functions; 2 solved with Z3; 1 property set aside, CBMC's false report (harness_ptr_diff's ptr_diff.overflow.1; VERIFY-217); the control refuted", the slowest `harness_ptr_elem_const`, 6.1 s. In its log fifteen harnesses 0 of 273 properties failed, the five of integers 0 of 271, `harness_ptr_diff` 1 of 273 with `ptr_diff.overflow.1` set aside, and the control "refuted, 1 of 271". With Z3, `harness_ptr_elem` 4.9 s and `harness_ptr_elem_const` 6.1 s. |
+| F3 | **MATCH.** `cbmc-bits`, `cbmc-checked` and `cbmc-compare` green, their notices #3's, times aside: the slowest `harness_bits_popcount`, 6.9 s and 128.0 s, `harness_checked_mul_u16`, 8.8 s and 9.2 s, and `harness_algo_cmp_u8`, 0.2 s, #3's name. |
+| F4 | **MATCH.** `8`'s two jobs green, neither with a notice; its log's "cbmc check: 18 functions of core/primitives/bits.h, 18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses; 24 functions of core/primitives/compare.h, 24 harnesses; 21 functions of core/primitives/ptr.h, 21 harnesses; 6 run(s) with Z3, 4 undecided, 1 property set aside; 0 problem(s)" and "workflow lists: 18 workflows, 722 files their jobs read against their paths: 0 problem(s)". |
+| F5 | **MATCH.** `17`'s notice #44's. |
+
+Five of five.
+
+**Closed.** CBMC checks `ptr.h`'s twenty-one functions for every input
+their `requires` allow, their pointers into an object of any size below
+2^56 bytes: among them `ptr_diff`'s and `ptr_is_aligned`'s results, which
+their contracts do not state, and, in another form, what the four goals
+of `ptr.h`'s own that WP leaves unproved state. CBMC's one false report,
+a negative pointer difference as an overflow, is set aside strictly.
+'42's next part: `contract.h` and `lifetime.h`.
