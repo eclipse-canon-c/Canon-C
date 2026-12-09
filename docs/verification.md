@@ -551,21 +551,27 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   it for Coq, and the scripts rest on WP's axioms for its integer and bit
   operations, which `tools/coq/replay.sh` checks are declared in the scripts
   themselves.
-- **bits.h's eighteen functions, checked.h's thirty and compare.h's
-  twenty-four are checked by CBMC** (VERIFY-214 to VERIFY-216): CBMC
-  5.95.1, Ubuntu 24.04's, in `18 · CBMC`, each function against a
-  specification of it written in `tools/cbmc/` apart from its contract and
-  its code, for every input, on GCC's builtins and on the fallback WP
-  proves, with CBMC's checks of undefined behaviour. Where bits.h's
-  contracts give a range (popcount, clz, ctz, ffs, fls), CBMC checks the
-  whole; checked.h's results against the exact ones; compare.h's results,
-  whose contracts give a range, against the order each promises. It shares no code with Frama-C, Why3 or the provers: a
-  second method, bit-precise, over the same functions. It trusts CBMC, its
-  SAT solver (MiniSat 2.2.1) and its models of GCC's builtins, Z3 4.8.12
-  (Ubuntu's) for the four runs of checked.h's wider multiplications it
-  solves, and the preprocessor, the runner's `gcc -E`. Four runs of
-  checked.h's multiplications no solver tried decides; WP and the tests
-  hold them.
+- **bits.h's eighteen functions, checked.h's thirty, compare.h's
+  twenty-four and ptr.h's twenty-one are checked by CBMC** (VERIFY-214 to
+  VERIFY-217): CBMC 5.95.1, Ubuntu 24.04's, in `18 · CBMC`, each function
+  against a specification of it written in `tools/cbmc/` apart from its
+  contract and its code, for every input, on GCC's builtins and on the
+  fallback WP proves, with CBMC's checks of undefined behaviour, and for
+  ptr.h of pointer arithmetic. Where bits.h's contracts give a range
+  (popcount, clz, ctz, ffs, fls), CBMC checks the whole; checked.h's
+  results against the exact ones; compare.h's results, whose contracts
+  give a range, against the order each promises; ptr.h's alignments by
+  shifts, and its offsets, differences and ranges by offsets in one object
+  of any size below 2^56 bytes. It shares no code with Frama-C, Why3 or the
+  provers: a second method, bit-precise, over the same functions. It
+  trusts CBMC, its SAT solver (MiniSat 2.2.1) and its models of GCC's
+  builtins and of pointers, Z3 4.8.12 (Ubuntu's) for the six runs it
+  solves, checked.h's wider multiplications and ptr.h's `ptr_elem` and
+  `ptr_elem_const`, and the preprocessor, the runner's `gcc -E`. Four runs
+  of checked.h's multiplications no solver tried decides; WP and the tests
+  hold them. One property CBMC 5.95.1 reports false, `ptr_diff`'s negative
+  differences as a signed overflow, is set aside strictly: it must fail
+  and every other hold (VERIFY-217).
 - **Trusted, not proved:**
   - the Frama-C kernel, its RTE and Variadic plugins, and WP's generation of
     the goals and its memory models;
@@ -1895,6 +1901,23 @@ unproved list.
   > region's end, and no goal could see it. Both now compare addresses as
   > `uintptr_t` values, and each contract states its result; the twelve
   > goals of the two results are proved in every unit that includes ptr.h.
+
+- **Checked by CBMC too** (VERIFY-217, `18 · CBMC`): each function for
+  every input its `requires` allow, at 64 bits, its pointers into an
+  object of any size below 2^56 bytes, the offsets CBMC models. An
+  alignment by shifts, not by the masks of the code or the contracts: the
+  least multiple at least a size or an address, the greatest at most, the
+  least padding to one; an offset, a difference and a range by offsets in
+  the object; `NULL` where the function takes it; and no contract of ptr.h
+  failing, its handler failing the harness. Two results the contracts do
+  not state are checked there, `ptr_diff`'s, the offsets' difference, and
+  `ptr_is_aligned`'s for a pointer; and, in that other form, what four of
+  the six goals WP leaves unproved state, the four of ptr.h's own:
+  `align_up`'s, `align_down`'s and `align_padding`'s results and
+  `ptr_align_padding`'s bound. One property CBMC 5.95.1 reports false,
+  every negative pointer difference a signed overflow, is set aside
+  strictly; `ptr_diff`'s value is checked for every pair
+  (`tools/cbmc/`).
 
 - **Absence of runtime errors** (`-wp-rte`): WP proves no execution
   can trigger signed overflow, division by zero, invalid shifts, null
