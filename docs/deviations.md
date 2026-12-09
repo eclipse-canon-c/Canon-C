@@ -59898,6 +59898,7 @@ NaN by `isnan` is the author's to decide.
 | **ID**         | VERIFY-214 |
 | **Date**       | 2026-12-09 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-09 — Scored: C1 to C5 MATCH. CLOSED: five of five ("Scored", below). The push started `8`, `17` and `18`, each green at its first attempt. `18 · CBMC`'s first run verified every harness of `bits.h` on both paths and refuted the control on each, with Ubuntu 24.04's CBMC 5.95.1. The Status above is the record as committed. |
 | **Baseline**   | 05fe733 (VERIFY-213's change; its close is pushed with this): `1` #160, `2` #206, `8` #255 and `17` #41 there, green. Nothing `8` and `17` read has changed since but what this push changes. |
 | **Scope**      | `tools/cbmc/`, new: `bits.c`, the harnesses; `cbmc.py`, the runner; `README.md`. `.github/workflows/cbmc.yml`, new: `18 · CBMC`, its job `cbmc-bits`. `.github/workflows/records.yml`: the harnesses' check, its header. `.github/workflows/README.md`: row 18, row 8, and where a new function of `bits.h` goes. `README.md`: CBMC's badge, planned to CI, and the proofs' paragraphs. `docs/verification.md`, `docs/status.md`. |
 | **Category**   | To-do item '42, its first part; the author's answers (2026-12-09): `bits.h` first, and Ubuntu 24.04's CBMC 5.95.1. |
@@ -60017,3 +60018,26 @@ Not here: the runner, and CBMC's times there.
   `core/primitives/`.
 - **`compare.h`'s NaN test** under AVR's libf7 (VERIFY-213): the
   author's to decide.
+
+### Scored (2026-12-09)
+
+The push of d4fda0e, b99c402 and 6c2a258 started three workflows, each
+green at its first attempt: `8` #256 in 19 seconds, `17` #42 in 9
+seconds, and `18 · CBMC` #1, its first run, in 1 minute 56 seconds; their
+three annotations all notices.
+
+| # | scored |
+|---|--------|
+| C1 | **MATCH.** `8` #256, `17` #42 and `18` #1 ran, and no other. |
+| C2 | **MATCH.** `cbmc-bits` green, on `ubuntu-24.04` (the image's 20261129.29.1). `apt-install`'s entry `cbmc` not found, then saved; its two files fetched from Canonical's archive, `cbmc` 5.95.1-4ubuntu1 and `minisat` 1:2.2.1-8build1. "cbmc 5.95.1 (cbmc-5.95.1)", its preprocessor gcc 13.3.0. |
+| C3 | **MATCH.** "cbmc bits.h builtins: 18 of 18 harnesses verified, one for each of its 18 functions; the control refuted; the slowest harness_bits_popcount, 4.6 s" and the `fallback` line the same, "87.7 s". In its log the 36 harness runs each "0 of 54 properties failed", and each control "refuted, 1 of 54". |
+| C4 | **MATCH.** `8`'s two jobs green, neither with a notice; its log's "cbmc check: 18 functions of core/primitives/bits.h, 18 harnesses; 0 problem(s)" and "workflow lists: 18 workflows, 714 files their jobs read against their paths: 0 problem(s)". |
+| C5 | **MATCH.** `17`'s notice #41's. |
+
+Five of five.
+
+**Closed.** CBMC checks each of `bits.h`'s eighteen functions for every
+input, on GCC's builtins and on the fallback WP proves, in `18 · CBMC`:
+popcount, clz, ctz, ffs and fls against the whole of what they compute,
+which their contracts give as a range, and the other thirteen against
+their contracts' claims, stated apart. '42's next part: `checked.h`.
