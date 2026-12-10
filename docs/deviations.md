@@ -62255,3 +62255,102 @@ algorithm's 64-bit multiply against a loop of 64 iterations, is UNKNOWN
 within 300 s of CPU, where CBMC proves it in about two minutes. Zenodo
 published the record on 2026-11-18, the day before the users list's
 announcement.
+
+---
+
+## VERIFY-230: Pre-registration — CPAchecker Held: Its Archive's SHA-256 Pinned and Cached, SV-COMP's 900 s of CPU, Seventeen of bits.h's Harnesses TRUE and the Control FALSE, popcount Measured Again
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-230 |
+| **Date**       | 2026-12-11 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 174054f (VERIFY-229's change; its close is pushed with this): `8` #270 and `19` #1 there, green; `17` #54 and `18` #13 at e76d49f, green, nothing they read changed since. |
+| **Scope**      | `.github/workflows/cpachecker.yml`: the archive's SHA-256 pinned, the Actions cache, the fetch checked by `sha256sum -c`, the run enforced. `tools/cpachecker/cpachecker.py`: 900 s of CPU, `MEASURED`, the version's line, `check`, its record check, and no fetch of its own. `records.yml`: a step, `cpachecker.py check`. `tools/cpachecker/README.md`, `tools/cbmc/README.md`, `.github/workflows/README.md` (rows 8 and 19), `README.md` (the badge, two passages), `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its second part; the author's answer (2026-12-11): every harness SV-COMP's 900 s of CPU, `harness_bits_popcount` measured and held by nothing, the record after pinning what it gives. |
+
+### What is missing
+
+`19 · CPAchecker` holds nothing: its run 1 (VERIFY-229) reported each
+verdict and passed whatever they were, took CPAchecker's archive by the
+MD5 its Zenodo record gives, read at each run, and downloaded it each
+time. `harness_bits_popcount` was UNKNOWN within 300 s of CPU, which
+CPAchecker's analyses, run side by side, shared across about four cores:
+80.5 s of wall time. The README's badge says "planned".
+
+### What is decided
+
+- **The archive**: the one run 1 measured, `CPAchecker-4.3-unix.zip` in
+  Zenodo record 24339049, 161,729,516 bytes, its SHA-256 pinned in
+  `cpachecker.yml`, f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38.
+  The Actions cache keeps it, its key `cpachecker-` and that SHA-256; the
+  job takes it from the cache, or from Zenodo with `curl`, checks it with
+  `sha256sum -c` either way, and unpacks it, as the Arm and TI toolchains'
+  jobs do theirs. `cpachecker.py` no longer fetches.
+- **The time, the author's answer**: SV-COMP's 900 s of CPU a harness,
+  for all the analyses CPAchecker runs side by side, the budget its
+  default configuration is built for; 1800 s of wall time at most.
+- **What holds**: each harness TRUE and the control FALSE, or the run
+  fails, with an error annotation naming the harness; but
+  `harness_bits_popcount`, which `cpachecker.py`'s `MEASURED` names with
+  this record: its verdict at 900 s is reported, in the path's notice,
+  and holds nothing; the record after pins it, the author's answer.
+- **`cpachecker.py check`**, a step of `8 · Records`: each `MEASURED`
+  entry a path and a harness of its unit, and its record naming the
+  harness. `19` does not read the records.
+- **The version's line**: the notice "cpachecker tool" takes the line of
+  `cpachecker --version`, now called with `--heap`, that names CPAchecker
+  and a version, not the launcher's note on the heap (VERIFY-229's T4);
+  every line `--version` prints goes to the log.
+- **The badge**: CPAchecker's, CI, linking its workflow. `README.md`'s
+  trusted tools and its formal verification line, `docs/status.md`'s row
+  "Model checking by a second tool", and `docs/verification.md`'s
+  paragraph name it; `tools/cbmc/README.md` says that a harness changed
+  there changes what `19` checks.
+- **Not here**: `bits.h`'s builtins path, `checked.h`'s and `compare.h`'s
+  units, and CPAchecker's overflow specification.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule; with the change committed:
+
+- **The pin**: run 1's log, `19` #1, "SHA-256
+  f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38" for
+  the 161,729,516 bytes whose MD5 was the record's; the URL the one it
+  downloaded.
+- **`cpachecker.py` against a stand-in launcher**: with
+  `harness_bits_popcount` measured and answered UNKNOWN, "cpachecker
+  bits.h fallback: 17 of 17 held harnesses TRUE; measured, not held:
+  harness_bits_popcount UNKNOWN, ...; the control FALSE; ...", exit 0;
+  with `MEASURED` empty, an error annotation, "harness_bits_popcount:
+  UNKNOWN, where TRUE is held", and exit 1; the version's line taken past
+  the note on the heap.
+- **`cpachecker.py check`**: "cpachecker check: 18 harnesses of
+  tools/cbmc/bits.c; 1 measured; 0 problem(s)"; before this record, "1
+  problem(s)", "VERIFY-230 does not name `harness_bits_popcount`".
+- **`which_workflows.py`**: `8`, `17`, `18` and `19` run; its check, "19
+  workflows, 745 files their jobs read against their paths: 0
+  problem(s)", `cpachecker.py` now among `8`'s.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| U1 | **The workflows**: `8`, `17`, `18` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| U2 | **`8`**: its two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 1 measured; 0 problem(s)", and "workflow lists: 19 workflows, 745 files their jobs read against their paths: 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+| U3 | **`19`'s archive**: the cache has no entry for its key; `curl` fetches the archive from Zenodo, and `sha256sum -c` says "OK"; the cache saves the entry when the job ends. | a cache hit, a failed download, or another checksum | H: the pin is run 1's |
+| U4 | **`19`'s tool**: the notice "cpachecker tool" names CPAchecker 4.3 and Java 25, `JAVA_HOME_25_X64`. | another version or Java, or no version | M: `--version`'s lines not seen yet |
+| U5 | **`19`'s verdicts**: the seventeen held harnesses TRUE and the control FALSE; the job green; the notice "cpachecker bits.h fallback: 17 of 17 held harnesses TRUE; measured, not held: harness_bits_popcount" and its verdict, TRUE or UNKNOWN; no error annotation. | a held harness not TRUE, the control not FALSE, a failure, or popcount FALSE or without a verdict | H: run 1's seventeen took under 10 s of a 300 s limit |
+| U6 | **`18`**: its twelve jobs green, their notices #13's, times aside, and the slowest harness's name aside in `compare.h`'s, `ptr.h`'s, `contract.h`'s, `lifetime.h`'s and `ownership.h`'s jobs, and in `slice.h`'s among its four comparisons. No other annotation. | a failure, another notice, or a slowest in `slice.h`'s not one of the four | M–H: #13's |
+| U7 | **`17`**: green, its notice #54's. | a failure, or another notice | H |
+
+**Not predicted**: `harness_bits_popcount`'s verdict, TRUE or UNKNOWN,
+and its time; the other times; the download's time.
+
+### What follows
+
+- **If U3 to U5 hold**, `19` holds CPAchecker to seventeen of `bits.h`'s
+  harnesses and the control, from a pinned archive, and the record after
+  pins popcount's verdict at 900 s, as the author chose.
+- **Next**: `checked.h` and `compare.h`, `bits.h`'s builtins path, and
+  the overflow specification.
