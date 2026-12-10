@@ -61159,6 +61159,7 @@ is broken. '42's next part is the author's to choose.
 | **ID**         | VERIFY-222 |
 | **Date**       | 2026-12-10 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-10 — Scored: K1 to K5 MATCH. CLOSED: five of five ("Scored", below). The push started `1`, `2`, `3`, `8`, `17` and `18`; five are green, and `1` failed on one job, `mingw (Release)`, VERIFY-223's. `cbmc-region` verified `region.h`'s twelve functions for any Region its invariant allows, on five paths, and refuted the control on each. The Status above is the record as committed. |
 | **Baseline**   | 9f96c35 (VERIFY-221's change; its close is pushed with this): `8` #263, `17` #49 and `18` #8 there, green. Nothing they read has changed since but what this push changes. VERIFY-223's record and change are pushed with this. |
 | **Scope**      | `tools/cbmc/region.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the unit, its five paths, `default`, `ndebug`, `strict`, `no_parent` and `debug`; `ABSENT`'s entry for `region_set_parent`, which `no_parent` leaves out; its docstring; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-region`; `core/region.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
 | **Category**   | To-do item '42, its ninth part: `core/region.h`, the author's choice of 2026-12-10 for the part after `core/pool.h`. |
@@ -61282,6 +61283,34 @@ Not here: the runner, and the times there.
   the arena attached when it was called; and each run-time check fails
   exactly where its precondition is broken. '42's next part, `slice.h`,
   `ownership.h` or a layer beyond `core/`, is the author's to choose.
+
+### Scored (2026-12-10)
+
+The push of 45ab1c4, fc16326, ffd18fd, 2d6e3d0 and 607feac started six
+workflows, each at its first attempt: `8` #264 in 15 seconds, `17` #50 in
+11, `18` #9 in 3 minutes 36 seconds, `2` #207 in 10 minutes, `3` #168 in
+27 and `1` #161 in 50. Five are green; `1` failed on one job, `mingw
+(Release)`, VERIFY-223's M1. Of the 149 jobs, all ran, and 148 are green;
+their 285 annotations are 283 notices, that job's exit code, and its
+warning that it could not save the MSYS2 cache.
+
+| # | scored |
+|---|--------|
+| K1 | **MATCH.** `1` #161, `2` #207, `3` #168, `8` #264, `17` #50 and `18` #9 ran, and no other. |
+| K2 | **MATCH.** `cbmc-region` green, in 3 minutes 33 seconds, `cbmc` 5.95.1-4ubuntu1 from `apt-install`'s entry `cbmc`, restored by its key. Its five notices as predicted, the slowest `harness_region_end` on each path, 34.0 s on `default`, 38.9 s on `ndebug`, 36.0 s on `strict`, 32.5 s on `no_parent` and 38.4 s on `debug`. Its log's line for each harness the one measured here, times aside, the property counts with it, and "no_parent region_set_parent: left out, as the header does (VERIFY-222)". |
+| K3 | **MATCH.** The nine other CBMC jobs green, their notices #8's, times aside, but `cbmc-contract`'s slowest on `hosted`, `harness_contract_fail_`, 0.2 s, where #8's was `harness_contract_default_handler`, a name K3 set aside. |
+| K4 | **MATCH.** `8`'s two jobs green, neither with a notice; its log's "cbmc check: …" as predicted, word for word, and "workflow lists: 18 workflows, 735 files their jobs read against their paths: 0 problem(s)". |
+| K5 | **MATCH.** `17`'s notice #49's. |
+
+Five of five.
+
+**Closed.** CBMC checks `region.h`'s twelve functions for any Region its
+invariant allows, on five paths: `region_end` calls its hooks last first,
+clears their slots and ends, for two hooks that keep the rule, what the
+six goals of its own WP leaves stand for, and resets the arena attached
+when it was called, whatever a hook stores; and each run-time check fails
+exactly where its precondition is broken. '42's next part is the author's
+to choose.
 
 ---
 
