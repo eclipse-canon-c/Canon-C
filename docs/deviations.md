@@ -61960,3 +61960,120 @@ twenty-two and `DEFINE_SLICE`'s fourteen at `i32` and at a struct of
 three bytes, on views of up to 16 bytes, their equalities in full; the
 runner names a macro's functions at its unit's instance. Of `core/`,
 `ownership.h` is left for '42.
+
+---
+
+## VERIFY-228: Pre-registration — core/ownership.h's Eight Functions Under CBMC
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-228 |
+| **Date**       | 2026-12-11 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 50faaef (VERIFY-227's change; its close is pushed with this): `8` #268, `17` #53 and `18` #12 there, green. |
+| **Scope**      | `tools/cbmc/ownership.c`, new: a harness for each of `core/ownership.h`'s eight functions, and the control. `tools/cbmc/cbmc.py`: the unit and its two paths. `.github/workflows/cbmc.yml`: the job `cbmc-ownership`, and `core/ownership.h` in its lists of paths. `records.yml`'s CBMC step, `tools/cbmc/README.md`, `.github/workflows/README.md`, `README.md`, `docs/status.md` and `docs/verification.md`: the unit. |
+| **Category**   | To-do item '42, its eleventh part: `core/ownership.h`, the last header of `core/` (VERIFY-227, "What follows"). |
+
+### What is missing
+
+Every function of `core/ownership.h` is a macro's: `DEFINE_OWNED(type)`
+generates five for each type, `owned_T_wrap`, `_unwrap`, `_borrow`,
+`_is_valid` and `_drop`, and `DEFINE_BORROWED(type)` three,
+`borrowed_T_from`, `_get` and `_is_valid`. No proof covers them:
+`verification.md` lists `ownership.h` as N/A, its macros under VERIFY-007's
+disposition, and `ownership_test.c` tests them at two types. No method
+checked what they compute against `ownership.h`'s words for every input,
+nor that their `require_msg` checks fail exactly on the inputs they
+refuse.
+
+### What is decided
+
+- **One harness a function**, `tools/cbmc/ownership.c`, both macros at
+  `elem`, an `i32`, each claim from `ownership.h`'s words, not its code:
+  a wrapper made from a pointer holds it (`wrap`, `from`); `unwrap`
+  returns the held pointer and marks the wrapper consumed, holding `NULL`,
+  and "calling it twice on the same wrapper is a contract violation";
+  `borrow` and `get` return the held pointer and leave the wrapper as it
+  was; each `_is_valid` is true exactly for a wrapper that holds a pointer
+  that is not `NULL`; `drop` frees the held pointer, once, with the free
+  function given, and `NULL`s it, and leaves a wrapper that holds `NULL`,
+  consumed or made from `NULL`, alone, a second `drop` included.
+- **The inputs**: a held pointer `NULL` or any into an object of 8
+  elements, one past its end included; a wrapper's address `NULL` or a
+  wrapper's; a free function `NULL` or one of two that record their call,
+  so that the one called is checked to be the one given, with the held
+  pointer.
+- **The checks `ownership.h` makes**, all `require_msg`: a `NULL` wrapper
+  given to `unwrap`, `borrow`, `drop` or `get`; a consumed one to
+  `unwrap`; a `NULL` free function to `drop`. Each harness gives those
+  inputs too, and the handler checks that a contract fails exactly where
+  one is broken, as in `memory.c`.
+- **The paths**: `default`; and `no_require` (`-DCANON_NO_REQUIRE`), the
+  build `contract.h` names for "Formal proof done", where `require_msg`
+  checks nothing and each harness gives only what the contracts ask, the
+  first unit on that path. `NDEBUG` and `CANON_STRICT` change nothing
+  here: `ownership.h` has no `ensure_msg`.
+- **The runner**: the unit, at the instance `{'type': 'elem'}`, as
+  VERIFY-227 made it possible; both macros name their parameter `type`.
+  Its code is unchanged.
+- **The control**: `unwrap` leaving the wrapper holding its pointer,
+  refuted by its one property on each path.
+- **The job**: `cbmc-ownership`, beside the eleven, with `apt-install`'s
+  entry `cbmc`. Enforced from run 1.
+- **Not here**: the macros, `CANON_DROP` and `CANON_DROP_IF`, statements,
+  and `owned()`, `borrowed()`, `moved()` and `dropped()`, which expand to
+  their argument, as the macros of `memory.h`, `arena.h` and `pool.h`
+  (VERIFY-219 to VERIFY-221); a free function that frees, for which the
+  two that record their call stand.
+
+### Measured here
+
+With Ubuntu 24.04's CBMC 5.95.1, as `18` installs it:
+
+- **`cbmc.py check`**: "8 functions of core/ownership.h, 8 harnesses",
+  the other eleven headers' figures as before, "0 problem(s)".
+- **`cbmc.py run tools/cbmc/ownership.c`**: on each path "8 of 8
+  harnesses verified, one for each of its 8 functions; the control
+  refuted", each harness in 0.1 or 0.2 s, the unit in 2.5 s. Each harness
+  "0 of 203 properties failed" at `default` and "0 of 190" at
+  `no_require`; the control "refuted, 1 of 203" and "1 of 190 properties
+  failed". One N for every harness: CBMC counts the properties of every
+  function the file defines and of the C library's models a harness
+  reaches, and here every harness reaches the same, `malloc`'s and
+  `vfprintf`'s, where `slice.c`'s reach `memcmp`, `strlen` or neither
+  (VERIFY-227). `no_require` has 13 fewer: `contract_fail_`'s 7, and the
+  6 of `unwrap`'s second check, which reads `o->ptr`.
+- **Fifteen faults planted** in a copy of `ownership.h`, each refuted by
+  its harness at `default`, and the three run at `no_require` there too:
+  `wrap` and `from` holding `NULL`; `unwrap` not consuming (both paths),
+  without its check of a consumed wrapper, and with its two checks
+  swapped, which reads through `NULL`; `borrow` consuming, and without its
+  check; `owned_elem_is_valid` with `||` for `&&`, and true for any
+  wrapper; `drop` freeing `NULL` (both paths), not `NULL`ing, without its
+  check of the free function, which calls through `NULL`, and freeing
+  twice; `get` returning `NULL` (both paths); and `borrowed_elem_is_valid`
+  true for any wrapper.
+- **`which_workflows.py`**: `8`, `17` and `18`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| S1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| S2 | **`18`**: its twelve jobs green. The eleven others' notices #12's, times aside, and the slowest harness's name aside in `compare.h`'s, `ptr.h`'s, `contract.h`'s and `lifetime.h`'s jobs, and in `slice.h`'s among its four comparisons. `cbmc-ownership`: two notices, "cbmc ownership.h default" and "no_require": "8 of 8 harnesses verified, one for each of its 8 functions; the control refuted". No other annotation. | a failure, another notice, or a slowest in `slice.h`'s not one of the four | M–H: the run here; the runner's own speed |
+| S3 | **`cbmc-ownership`'s log**: on each path, each harness "VERIFIED, 0 of N properties failed, MiniSat", N 203 at `default` and 190 at `no_require`, and the control "refuted, 1 of N properties failed". | another count, a harness not verified, or another solver | H: CBMC's counts do not depend on the machine |
+| S4 | **`8`**: its two jobs green, neither with an annotation; its CBMC step "8 functions of core/ownership.h, 8 harnesses" and "0 problem(s)". | a failure, an annotation, or another count | H |
+| S5 | **`17`**: green, its notices #53's. | a failure, or another notice | H |
+
+**Not predicted**: the times, which harness is the slowest in
+`cbmc-ownership`, all eight under a second, and which of the four
+comparisons in `cbmc-slice`.
+
+### What follows
+
+- **If S2 to S4 hold**, `18` checks `core/ownership.h`'s eight functions,
+  and every function of `core/` is under CBMC but MSVC's x86 loop in
+  `lifetime.h`: '42's `core/` is done.
+- **Next**, the author's choice: '42 above `core/`, or CPAchecker ('82),
+  which the author placed right after CBMC.
+- **`slice.h`'s header comment** still waits for a change to `slice.h`.
