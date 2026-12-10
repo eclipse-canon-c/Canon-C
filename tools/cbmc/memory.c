@@ -592,9 +592,11 @@ void harness_mem_equal_bytes(void)
     expect(0);
     const _Bool r = mem_equal_bytes(a, b);
     returned();
-    __CPROVER_assert(r == (a.len == b.len && (a.ptr == b.ptr || (a.ptr != NULL && b.ptr != NULL
-                                                                  && byte_order(a.ptr, b.ptr, a.len) == 0))),
-                     "false for two lengths; true for one pointer, and for two whose bytes are equal");
+    __CPROVER_assert(r == (a.len == b.len && (a.len == 0u || a.ptr == b.ptr
+                                              || (a.ptr != NULL && b.ptr != NULL
+                                                  && byte_order(a.ptr, b.ptr, a.len) == 0))),
+                     "false for two lengths; true for two empty views wherever they point, for one pointer, "
+                     "and for two whose bytes are equal");
 }
 
 void harness_mem_is_zero_bytes(void)

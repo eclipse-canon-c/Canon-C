@@ -31,3 +31,7 @@ record; v1.3.0 itself is not changed.
   the two pointers was null: `bytes_empty()` and `bytes_from(buf, 0)`,
   `str_empty()` and `str_from_cstr("")`. `semantics/borrow.h`'s
   `borrowed_str_eq`, which calls `str_equal`, follows (VERIFY-225).
+- **`core/memory.h`'s `mem_equal_bytes`** does the same for `cbytes_t`:
+  `cbytes_empty()` and `cbytes_from(buf, 0)` are equal, as its comment
+  said; a null pointer with a length still equals no view at another
+  pointer (VERIFY-226).

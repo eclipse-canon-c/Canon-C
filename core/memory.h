@@ -1034,7 +1034,10 @@ static inline void mem_set_bytes(bytes_t b, int value) {
 /**
  * @brief Returns true if two cbytes_t regions are byte-for-byte identical
  *
- * Different lengths → false. Both empty (len == 0, ptr may differ) → true.
+ * Different lengths → false. Both empty (len == 0, ptr may differ) → true:
+ * cbytes_empty() equals cbytes_from(buf, 0), as bytes_equal's views do
+ * (VERIFY-226). A NULL pointer with a length that is not 0 equals nothing
+ * at another pointer, and memcmp is not called on it.
  *
  * @note On the compare path both regions must contain initialized bytes
  *       (ACSL \initialized precondition; the Valgrind CI job enforces
@@ -1062,7 +1065,7 @@ static inline void mem_set_bytes(bytes_t b, int value) {
   behavior one_null:
     assumes a.len == b.len && a.ptr != b.ptr &&
             (a.ptr == \null || b.ptr == \null);
-    ensures \result == \false;
+    ensures \result == \true <==> a.len == 0;
 
   behavior zero_len:
     assumes a.len == b.len && a.ptr != b.ptr &&
@@ -1085,7 +1088,9 @@ static inline void mem_set_bytes(bytes_t b, int value) {
 static inline bool mem_equal_bytes(cbytes_t a, cbytes_t b) {
     if (a.len != b.len) { return false; }
     if (a.ptr == b.ptr) { return true; }            /* covers both-NULL with equal len */
-    if (!a.ptr || !b.ptr) { return false; }
+    /* One pointer null: an empty view there equals any empty view, and a
+     * null with a length equals none (VERIFY-226). */
+    if (!a.ptr || !b.ptr) { return a.len == 0u; }
     if (a.len == 0u) { return true; }
     return memcmp(a.ptr, b.ptr, a.len) == 0;
 }

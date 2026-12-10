@@ -909,11 +909,23 @@ static void test_equal_bytes_both_empty(void)
     EXPECT(mem_equal_bytes(a, b));
 }
 
+static void test_equal_bytes_one_null_empty(void)
+{
+    /* Two empty views, one at NULL and one at a buffer, are equal in
+     * either order: no byte can differ (VERIFY-226). */
+    u8       buf[1] = {0};
+    cbytes_t a      = cbytes_empty();          /* {NULL, 0} */
+    cbytes_t b      = cbytes_from(buf, 0);     /* {buf,  0} */
+    EXPECT(mem_equal_bytes(a, b));
+    EXPECT(mem_equal_bytes(b, a));
+}
+
 /* MC/DC for mem_equal_bytes branches:
  *   (1) a.len != b.len → false
  *   (2) a.ptr == b.ptr → true
- *   (3a) !a.ptr && b.ptr non-NULL
- *   (3b) !b.ptr && a.ptr non-NULL
+ *   (3a) !a.ptr && b.ptr non-NULL: true if the length is 0
+ *        (test_equal_bytes_one_null_empty), false otherwise (below)
+ *   (3b) !b.ptr && a.ptr non-NULL: the same
  *   (4) both empty (already covered)
  *   (5) memcmp path
  *
@@ -1224,6 +1236,7 @@ int main(void)
     test_equal_bytes_different();
     test_equal_bytes_different_lengths();
     test_equal_bytes_both_empty();
+    test_equal_bytes_one_null_empty();
     test_equal_bytes_mcdc();
     test_is_zero_bytes_true();
     test_is_zero_bytes_false();
