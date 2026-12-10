@@ -62101,3 +62101,123 @@ and under `CANON_NO_REQUIRE`; every function of `core/` is under CBMC
 but MSVC's x86 loop in `lifetime.h`. '42 ends at `core/`, the author's
 choice (2026-12-11): CPAchecker ('82) is next, and the layers above
 `core/` can come back later.
+
+---
+
+## VERIFY-229: Pre-registration — '82, CPAchecker's First Part: bits.h's Harnesses Under a Second Model Checker, CPAchecker 4.3 from Its Zenodo Record, in a New Workflow `19 · CPAchecker`; Run 1 Measuring
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-229 |
+| **Date**       | 2026-12-11 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | e76d49f (VERIFY-228's change; its close is pushed with this): `8` #269, `17` #54 and `18` #13 there, green. |
+| **Scope**      | `tools/cpachecker/`, new: `shim.h`, `cpachecker.py` and `README.md`. `.github/workflows/cpachecker.yml`, new: `19 · CPAchecker`, its job `cpachecker-bits`. `.github/workflows/README.md`: row 19. No library, harness, test or other workflow. |
+| **Category**   | To-do item '82, its first part; the author's answers (2026-12-11): CPAchecker right after CBMC, '42 ending at `core/`; its archive from Zenodo; `bits.h`'s harnesses on the proved fallback first. CI measures first, the author's rule for a tool CI downloads. |
+
+### What is missing
+
+`18 · CBMC` checks every function of `core/` by one method, bounded
+model checking: each loop unrolled to a bound, each claim decided by a SAT
+solver. The README shows CPAchecker as planned. No second model checker,
+built apart from CBMC, has checked any of CBMC's claims.
+
+### What is decided
+
+- **The tool, the author's answer**: CPAchecker 4.3, announced on
+  2026-11-19 on the project's users list, its latest release, which is
+  not in Ubuntu's archive. Its archive comes from its Zenodo record,
+  24339049, "CPAchecker Release 4.3 (unix)", whose files cannot change
+  once published: `cpachecker.py fetch` reads the record through Zenodo's
+  API, downloads the one archive it lists, its zip should it list others
+  too, checks it against the MD5 the record gives, prints its size, MD5
+  and SHA-256, and unpacks it. The others were SoSy-Lab's apt repository
+  and the Docker image.
+- **Java**: the runner's Temurin, 25 where the runner has it, else 21.
+  The project's main line asks for 25 since 2026-11-20; 4.3's notes name
+  no version. `cpachecker.py` prints which it took.
+- **The harnesses, the author's answer**: `tools/cbmc/bits.c`, unchanged,
+  on the fallback WP proves (`-DCANON_BITS_FORCE_FALLBACK`): eighteen
+  harnesses and the control, `bits_clz`'s false claim.
+- **The shim**, `tools/cpachecker/shim.h`, included first when
+  `cpachecker.py` preprocesses the unit (`gcc -E -P -std=c99`): a failed
+  `__CPROVER_assert` calls `__assert_fail`, as `assert` does; a failed
+  `__CPROVER_assume` calls `abort()`, as SV-COMP's `assume_abort_if_not`
+  does; `nondet_u16`, `nondet_u32` and `nondet_u64` are SV-COMP's
+  `__VERIFIER_nondet_ushort`, `_uint` and `_ulong`, at x86_64's LP64.
+- **A run**: each harness and the control CPAchecker's entry function in
+  turn (`--entry-function`), with its default configuration, a portfolio
+  it chooses, and its default specification, under which a reachable call
+  of `__assert_fail` is a violation; `--64`, `--timelimit 300s` of CPU
+  time, `--heap 6000M`, and 900 s of wall time at most. Its verdict is
+  CPAchecker's "Verification result", TRUE, FALSE or UNKNOWN, or none.
+  Notices: "cpachecker fetch", the archive; "cpachecker tool",
+  CPAchecker's `--version` and Java's; and "cpachecker bits.h fallback:
+  18 harnesses, N TRUE, N UNKNOWN, N FALSE, N without a verdict; the
+  control V; the slowest NAME, N s; M minutes".
+- **Run 1 measures**: `--report-only`, every verdict reported and none
+  blocking; the job fails only where the fetch does, a failed download or
+  an MD5 not the record's. The next record pins the archive's SHA-256,
+  caches it, and holds the verdicts.
+- **The workflow**: `19 · CPAchecker`, `cpachecker.yml`, its job
+  `cpachecker-bits` on the pinned `ubuntu-24.04` runner, 4.3's solvers
+  asking for Ubuntu 24.04 or later, within 150 minutes; run when
+  `tools/cpachecker/`, `tools/cbmc/bits.c`, `bits.h`, `types.h` or its
+  own file change, on push and pull request alike, and by hand.
+  `which_workflows.py check` holds its lists.
+- **Not here**: `bits.h`'s builtins path; `checked.h`'s and `compare.h`'s
+  units; CPAchecker's overflow specification; the README's badge, which
+  says "planned", and `docs/verification.md`, until a record holds the
+  verdicts; a pointer from `tools/cbmc/README.md`, whose change would
+  start `18`.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule: CI measures first. With gcc
+13.3.0 and Ubuntu 24.04's CBMC 5.95.1:
+
+- **The shimmed source**, `gcc -E -P -std=c99 -include
+  tools/cpachecker/shim.h -DCANON_BITS_FORCE_FALLBACK tools/cbmc/bits.c`:
+  394 lines of C99 without a GNU extension; `gcc -std=c99 -Wall -Wextra
+  -fsyntax-only` reports nothing.
+- **CBMC on the shimmed source**, with `cbmc.py`'s flags: each harness
+  "VERIFICATION SUCCESSFUL", 0 of 54 properties failed,
+  `harness_bits_popcount` in 112 s and the others under a second; the
+  control "VERIFICATION FAILED", 1 of 54, its false claim: what CBMC finds
+  in `bits.c` itself (VERIFY-214). With VERIFY-214's fault, the fallback's
+  `bits_ctz` adding 15 for its 16, `harness_bits_ctz` and
+  `harness_bits_ffs` refuted, as there. The shim changes no claim.
+- **`cpachecker.py` against stand-ins**: `fetch`, given Zenodo's two forms
+  of a record's files, a list and InvenioRDM's entries, unpacks the
+  archive with its launcher executable; given a record of a zip, a tar
+  and a text, takes the zip; given an archive whose MD5 is not the
+  record's, fails, with an error annotation, before unpacking. `run`,
+  given a launcher that answers each verdict, counts each and the
+  control's apart, and exits 0 with `--report-only`, 1 without.
+- **`which_workflows.py`**: `8` and `19` run; its check, at the change
+  committed, "19 workflows, 744 files their jobs read against their
+  paths: 0 problem(s)", `cpachecker.py` and `shim.h` among them.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **The workflows**: `8` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| T2 | **`8`**: its two jobs green, neither with an annotation; "workflow lists: 19 workflows, 744 files their jobs read against their paths: 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+| T3 | **The fetch**: Zenodo's API gives record 24339049, "CPAchecker Release 4.3 (unix)", version 4.3, and in it one zip, `CPAchecker-4.3-unix.zip`, whose MD5 is the record's; the step green, its notice "cpachecker fetch" with the SHA-256; a launcher unpacked, `bin/cpachecker`. | another record, title or file, an MD5 not the record's, or no launcher | M: the record's title from a search; its files not read here |
+| T4 | **The tool**: CPAchecker starts on the runner's Java; the notice "cpachecker tool" begins "CPAchecker 4.3". | no start, or another version | M: 4.3's Java not read here |
+| T5 | **The verdicts**: the control FALSE; no harness FALSE; each of the fifteen without a loop TRUE; `harness_bits_popcount`, `harness_bits_is_power_of_two` and `harness_bits_next_power_of_two`, which count bits in a loop of 64 iterations, TRUE or UNKNOWN. The job green, the notice "cpachecker bits.h fallback" saying so. | the control not FALSE, a harness FALSE or without a verdict, or one of the fifteen not TRUE | L–M: nothing of CPAchecker run here |
+
+**Not predicted**: the times; the archive's size and SHA-256; which
+Java, 25 or 21; which of the three loops' verdicts is TRUE.
+
+### What follows
+
+- **If T3 to T5 hold**, CPAchecker agrees with CBMC on `bits.h`'s
+  fallback, and the next record pins the archive's SHA-256, caches it,
+  holds the verdicts, and shows the badge.
+- **If T5 does not hold**, the verdicts say where the two tools part: a
+  harness FALSE is a counterexample to read, in the job's artifact; an
+  UNKNOWN, a limit to measure.
+- **Next**: `checked.h` and `compare.h`, the builtins path, and the
+  overflow specification.
