@@ -60985,6 +60985,7 @@ part is the author's to choose.
 | **ID**         | VERIFY-221 |
 | **Date**       | 2026-12-10 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-10 — Scored: J1 to J5 MATCH. CLOSED: five of five ("Scored", below). The push started `8`, `17` and `18`, each green at its first attempt. `cbmc-pool` verified `pool.h`'s twenty-one functions for any pool of up to 32 slots of up to 512 bytes, release and debug, and refuted the control on each path. The Status above is the record as committed. |
 | **Baseline**   | ee6a1f4 (VERIFY-220's change; its close is pushed with this): `8` #262, `17` #48 and `18` #7 there, green. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `tools/cbmc/pool.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the unit, its two paths, `release` and `debug`; its docstring; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-pool`; `core/pool.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
 | **Category**   | To-do item '42, its eighth part: `core/pool.h`, the author's choice of 2026-12-10 for the part after `core/arena.h`. |
@@ -61123,3 +61124,28 @@ Not here: the runner, and the times there.
   from `lifetime.h`'s generator; and each run-time check fails exactly
   where its precondition is broken. '42's next part, `region.h` or
   another header, is the author's to choose.
+
+### Scored (2026-12-10)
+
+The push of fe26295, 65768bf and 9f96c35 started three workflows, each
+green at its first attempt: `8` #263 in 18 seconds, `17` #49 in 15
+seconds, and `18` #8 in 3 minutes 51 seconds; their seventeen annotations
+all notices.
+
+| # | scored |
+|---|--------|
+| J1 | **MATCH.** `8` #263, `17` #49 and `18` #8 ran, and no other. |
+| J2 | **MATCH.** `cbmc-pool` green, in 2 minutes 50 seconds, `cbmc` 5.95.1-4ubuntu1 from `apt-install`'s entry `cbmc`, restored by its key. Its notices as predicted, the slowest `harness_pool_init` on each path, 60.6 s and 22.4 s. In its log each harness 0 of 924 properties failed on `release` and 0 of 994 on `debug`, the three that zero 925 and 995, and the control 1 of 924 and 1 of 994. |
+| J3 | **MATCH.** The eight other CBMC jobs green, their notices #7's, times aside: the slowest `harness_bits_popcount`, 5.7 s and 106.7 s, `harness_checked_mul_u16`, 8.7 s and 9.1 s, `harness_mem_compare`, 57.8 s, `harness_arena_alloc_aligned_zero`, 17.7 s and 16.3 s, and on the others #7's names, but `cbmc-contract`'s, `harness_contract_set_handler` on `freestanding` and `harness_contract_default_handler` on `hosted`, 0.0 s and 0.5 s, where #7's was `harness_contract_fail_` on each, names J3 set aside. |
+| J4 | **MATCH.** `8`'s two jobs green, neither with a notice; its log's "cbmc check: 18 functions of core/primitives/bits.h, 18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses; 24 functions of core/primitives/compare.h, 24 harnesses; 21 functions of core/primitives/ptr.h, 21 harnesses; 3 functions of core/primitives/contract.h, 3 harnesses; 2 functions of core/primitives/lifetime.h, 1 harnesses; 27 functions of core/memory.h, 27 harnesses; 23 functions of core/arena.h, 23 harnesses; 21 functions of core/pool.h, 21 harnesses; 7 run(s) with Z3, 4 undecided, 1 property set aside, 3 function(s) left out on 5 path(s); 0 problem(s)" and "workflow lists: 18 workflows, 733 files their jobs read against their paths: 0 problem(s)". |
+| J5 | **MATCH.** `17`'s notice #48's. |
+
+Five of five.
+
+**Closed.** CBMC checks `pool.h`'s twenty-one functions for any pool of
+up to 32 slots of up to 512 bytes, release and debug: `pool_init`
+reserves exactly when its slots fit, at the aligned address, its division
+bound holding, the one goal of its own WP leaves unproved, in the bounds;
+each allocation hands out the next slot; each id comes from `lifetime.h`'s
+generator; and each run-time check fails exactly where its precondition
+is broken. '42's next part is the author's to choose.
