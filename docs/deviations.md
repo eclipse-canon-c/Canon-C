@@ -61690,6 +61690,7 @@ follows").
 | **ID**         | VERIFY-226 |
 | **Date**       | 2026-12-10 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-11 — Scored: Q1 to Q6, Q8 and Q9 MATCH; Q7 MISS. CLOSED: eight of nine ("Scored", below). The push started every workflow but `12`, each green at its first attempt: of its 463 jobs 452 ran, green, and nine probes' eleven were skipped. `mem_equal_bytes` finds two empty views equal wherever they point, as its comment said; of what the workflows measure only the code size moved, as pinned. Q7's miss is a goal of vec-range that CVC5 proved this time in 97 s, near its limit. The Status above is the record as committed. |
 | **Baseline**   | 8aa5f52 (VERIFY-225's change; its close is pushed with this): `1` #163, `2` #209, `3` #170, `4` #154, `5` #156, `6` #161, `7` #55, `8` #266, `9` #65, `10` #21, `11` #27, `13` #37, `14` #47, `15` #24, `16` #21, `17` #51 and `18` #10 there, green; `9`'s g4 probe last at #62 (8802814), green. |
 | **Scope**      | `core/memory.h`: `mem_equal_bytes`, where one pointer is null, returns whether the length is 0, where it returned false; its behavior `one_null` says so; its comment. `test/core/memory_test.c`: a test of two empty views, one at NULL. `tools/cbmc/memory.c`: `harness_mem_equal_bytes`'s claim. `tools/size/pins.txt` and `docs/code-size.md`: `memory.h`'s bytes, and 26 rows' tokens. `RELEASES.md`: the change, under "Since v1.3.0". |
 | **Category**   | VERIFY-225's "What follows": `mem_equal_bytes` has `bytes_equal`'s old code on `cbytes_t`. The author's answer (2026-12-10): fix the code, next, in a record of its own. |
@@ -61780,3 +61781,45 @@ total's distinct names, and the unproved goals' kinds.
   two empty views are equal wherever they point, and a null pointer with
   a length equals no view at another pointer.
 - **Next**, '42's tenth part, VERIFY-227: `core/slice.h` under CBMC.
+
+### Scored (2026-12-11)
+
+The push of 14cd735, f0aa281 and 63667ca started seventeen workflows,
+each green at its first attempt: `8` #267 and `17` #52 in seconds, `18`
+#11 in 3 minutes, `14` #48 in 9, `2` #210 and `3` #171 in 10, `9` #66 in
+12, `5` #157 in 16, `1` #164 in 19, `16` #22 in 28, `15` #25 in 29, `4`
+#155 and `13` #38 in 54, `7` #56 in 62, `11` #28 in 68, `10` #22 in 86
+and `6` #162 in 88. Of their 463 jobs, 452 ran, all green, and eleven
+of `9`'s were skipped. The API gives 939 annotations: `14`'s ten
+warnings, and notices, none of them GitHub's copies this time: where a
+job's notice repeats, its log shows it as often (`14`'s Aorai, and
+`2`'s and `3`'s jobs that post one notice a target).
+
+| # | scored |
+|---|--------|
+| Q1 | **MATCH.** Every workflow but `12` ran, and no other. In `9`, `changes` and the seven probes' 62 jobs: g4's one, g13's one, pointer's 26, aorai's 4, smoke's 27, hmframe's one and m4gap's two. `13`'s and `16`'s first jobs: "11 unit(s)", the eleven in "Measured here"'s order. |
+| Q2 | **MATCH.** `1`'s 39 jobs green, their notices #163's, times aside; neither GitHub's macOS note nor the MSYS2 cache warning; no annotation of another level. |
+| Q3 | **MATCH.** `2`'s 68 jobs green. `embedded`: "as pinned: 58 rows, 812 figures", 421741 tokens, the most 25333, 857 functions at each target, and the twelve totals as predicted, figure for figure. `metrics` #209's. The other notices #209's, times aside, but `armhf-native (Release, off)`'s, which followed its runner; no annotation of another level. |
+| Q4 | **MATCH.** `3`'s 29 jobs green, their notices #170's, times aside; no annotation of another level. |
+| Q5 | **MATCH.** `4`'s 14 jobs, `5`'s 5, `6`'s 11, `7`'s 7, `10`'s 29 and `11`'s 99 green, each notice its #154's, #156's, #161's, #55's, #21's and #27's, notice for notice; `frama-c-memory` "proved 2856 / 2887; unproved 31" at x86_64 and at the nine models. |
+| Q6 | **MATCH.** `16`'s twelve jobs green; each of the eleven units "as pinned", its smoke tests and failures by kind #21's, `frama-c-memory`'s "smoke tests 492, passed 478, failed 14 (call 7, dead code 7)". |
+| Q7 | **MISS.** `13`'s 46 jobs green; each unit "Against its pins: 0 difference(s)"; the total's goals 50877, Terminating and Unreachable 2120, "proved by WP itself 41912; by all three provers alone 5994", by none 540, "proved, with Terminating and Unreachable, 50337 / 50877", as predicted, and no goal passed from Qed to the provers. But the total gives "by two 219; by one 92", where Q7 has 218 and 93, and `frama-c-vec-range`'s CVC5 "proved 5162 / 5230", where #37 has 5161: CVC5 proved `typed_cast_range_skip_advance_ensures_skip_inside_part04`, which at #37 Z3 alone proved, in 97 s, a goal the run finds slow, so that vec-range's "by two" is 19 and its "by one" 17, #37's 18 and 18. Its pins hold (a slow goal is left out of the comparison). The unproved goals' kinds moved in seventeen prover jobs, set aside (VERIFY-225). |
+| Q8 | **MATCH.** `14`'s 14 jobs, `15`'s 3, `17`'s one and `18`'s 10 green, their notices #47's, #24's, #51's and #10's, times aside, `18`'s slowest names even the same, and `cbmc-memory`'s "27 of 27 harnesses verified … the control refuted"; `14`'s ten warnings #47's, message for message. `9`'s 63 jobs green, g4's without an annotation, as at #62, the others' notices #65's. |
+| Q9 | **MATCH.** `8`'s two jobs green, neither with an annotation. |
+
+Eight of nine.
+
+**What Q7's miss was.** It named, as at #37, figures a goal near a
+prover's time limit moves: `13` counts by class the goals a run finds
+slow, which it leaves out of its pins' comparison, and a prover that
+proves such a goal in one run and not in another moves it between "by
+one" and "by two", and its own proved count with it. From now on, `13`'s
+predictions name its pins, its goals and the proved totals, and set aside,
+as times, each prover's proved count and the class counts of a unit whose
+run finds a goal slow.
+
+**Closed.** `mem_equal_bytes` finds two empty views equal wherever they
+point, as `bytes_equal` and `str_equal` do since VERIFY-225; the three
+view comparisons of `core/` agree, and a null pointer with a length
+equals no view at another pointer. WP, CBMC, the tests and the smoke
+tests hold it; only the code size moved, as pinned.
