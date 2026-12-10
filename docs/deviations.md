@@ -62111,6 +62111,7 @@ choice (2026-12-11): CPAchecker ('82) is next, and the layers above
 | **ID**         | VERIFY-229 |
 | **Date**       | 2026-12-11 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-11 — Scored: T1, T2, T3 and T5 MATCH; T4 MISS. CLOSED: four of five ("Scored", below). `8` and `19` ran, green at their first attempt. CPAchecker 4.3, from its Zenodo record with the record's MD5, on Temurin 25, agrees with CBMC on seventeen of `bits.h`'s eighteen harnesses on the proved fallback, TRUE, and finds the control's false claim, FALSE; `harness_bits_popcount` UNKNOWN within 300 s of CPU. T4's miss: the notice began with the launcher's note on the heap, not with CPAchecker's version. The Status above is the record as committed. |
 | **Baseline**   | e76d49f (VERIFY-228's change; its close is pushed with this): `8` #269, `17` #54 and `18` #13 there, green. |
 | **Scope**      | `tools/cpachecker/`, new: `shim.h`, `cpachecker.py` and `README.md`. `.github/workflows/cpachecker.yml`, new: `19 · CPAchecker`, its job `cpachecker-bits`. `.github/workflows/README.md`: row 19. No library, harness, test or other workflow. |
 | **Category**   | To-do item '82, its first part; the author's answers (2026-12-11): CPAchecker right after CBMC, '42 ending at `core/`; its archive from Zenodo; `bits.h`'s harnesses on the proved fallback first. CI measures first, the author's rule for a tool CI downloads. |
@@ -62221,3 +62222,36 @@ Java, 25 or 21; which of the three loops' verdicts is TRUE.
   UNKNOWN, a limit to measure.
 - **Next**: `checked.h` and `compare.h`, the builtins path, and the
   overflow specification.
+
+### Scored (2026-12-11)
+
+The push of d079b60, d9e416c and 174054f started two workflows, each
+green at its first attempt: `8` #270 in 14 s and `19` #1, its first run,
+in 4.2 minutes. Their 3 jobs gave 3 annotations, all notices, all
+`cpachecker-bits`'.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** `8` and `19` ran, and no other. |
+| T2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "workflow lists: 19 workflows, 744 files their jobs read against their paths: 0 problem(s)". |
+| T3 | **MATCH.** Zenodo's API gave record 24339049, "CPAchecker Release 4.3 (unix)", its version field "4.3 (unix)", published 2026-11-18, and in it one file, `CPAchecker-4.3-unix.zip`, 161,729,516 bytes, MD5 bc4c228aac7a44f7be70fc82a02d962f; the download, in 102 s, had the record's MD5, and SHA-256 f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38, in the notice "cpachecker fetch"; unpacked, `CPAchecker-4.3-unix/bin/cpachecker`. |
+| T4 | **MISS.** CPAchecker started on the runner's Temurin 25, "openjdk version "25.0.5.1" 2026-11-17 LTS" (`JAVA_HOME_25_X64`), and gave every verdict; but the notice "cpachecker tool" begins "Running CPAchecker with default heap size (1200M). Specify a larger value with --heap if you have more RAM.", not "CPAchecker 4.3". |
+| T5 | **MATCH.** The control FALSE, "assertion in line 393: Condition "a false claim: the highest 1 bit is bit 64 - result" failed", the line where CBMC fails it in the shimmed source; no harness FALSE; the fifteen without a loop TRUE, in 2.0 to 4.1 s each; `harness_bits_is_power_of_two` TRUE in 3.7 s and `harness_bits_next_power_of_two` in 9.4 s; `harness_bits_popcount` UNKNOWN, "incomplete analysis", in 80.5 s. The job green, its notice "cpachecker bits.h fallback: 18 harnesses, 17 TRUE, 1 UNKNOWN, 0 FALSE, 0 without a verdict; the control FALSE; the slowest harness_bits_popcount, 80.5 s; 2.2 minutes". |
+
+Four of five.
+
+**What T4's miss was.** `cpachecker.py` gives the notice the first line
+`cpachecker --version` prints, and the launcher, called there without
+`--heap`, prints its note on the heap before anything else; the runs
+themselves had `--heap 6000M`. The prediction took the version for the
+first line. What CPAchecker says its version is, the log does not show:
+the archive is the 4.3 record's, unpacked as `CPAchecker-4.3-unix`. The
+next record takes the line that names CPAchecker.
+
+**Closed.** CPAchecker 4.3 agrees with CBMC on `bits.h`'s fallback:
+seventeen of the eighteen harnesses TRUE, each in under 10 s, and the
+control's false claim FALSE. `harness_bits_popcount`, the SWAR
+algorithm's 64-bit multiply against a loop of 64 iterations, is UNKNOWN
+within 300 s of CPU, where CBMC proves it in about two minutes. Zenodo
+published the record on 2026-11-18, the day before the users list's
+announcement.
