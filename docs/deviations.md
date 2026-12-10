@@ -61282,3 +61282,80 @@ Not here: the runner, and the times there.
   the arena attached when it was called; and each run-time check fails
   exactly where its precondition is broken. '42's next part, `slice.h`,
   `ownership.h` or a layer beyond `core/`, is the author's to choose.
+
+---
+
+## VERIFY-223: Pre-registration — MinGW's setjmp Since mingw-w64 r777: VERIFY-152's Workaround Taken Out, the Three Tests That longjmp Built Without __USE_MINGW_SETJMP_NON_SEH
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-223 |
+| **Date**       | 2026-12-10 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 05fe733 (VERIFY-213's change): `1` #160 and `2` #206 there, green; f6226bf (VERIFY-208's): `3` #167, green. Nothing they read has changed since but what this push changes. VERIFY-222's record and change, and VERIFY-221's close, are pushed with this. |
+| **Scope**      | `CMakeLists.txt`: the two blocks that gave `contract_test`, `borrow_test` and `bitset_test` mingw-w64's `__USE_MINGW_SETJMP_NON_SEH` under MinGW, and their comments, taken out. `.github/workflows/ci.yml`: the `mingw` jobs' comment. |
+| **Category**   | An outside change: mingw-w64's fix of its x86-64 `setjmp`, in MSYS2 since r777. VERIFY-152's workaround was to go once mingw-w64 was fixed; the author chose, on 2026-12-10, to take it out now, in a record of its own. |
+
+### What is missing
+
+VERIFY-152 built the three tests that longjmp out of a contract handler
+with `__USE_MINGW_SETJMP_NON_SEH`, after mingw-w64's 9138400f (in r757)
+made x86-64's `setjmp` give the CRT the stack pointer, where it had
+given `__builtin_frame_address(0)`, and `contract_test` stopped at `-O0`
+with `STATUS_BAD_STACK`. mingw-w64 has since reverted that: Martin
+Storsjö's 7e51511 (2026-11-30), "headers: Revert x86_64 setjmp to
+__builtin_frame_address", which says 9138400f "incorrectly claimed that
+x86_64 setjmp functions needs the current stack pointer", and Pali
+Rohár's a0ca9fd and d922a5d (2026-12-02), which keep `_setjmp` outside
+`setjmpex.h` and drop the branches for compilers without SEH. MSYS2's
+recipes stand at r777, 38da246f8, which has all three, and `1` #160
+installed it: "mingw-w64-ucrt-x86_64-crt-14.0.0.r777.g38da246f8-2" and
+its headers, GCC 16.2.0, 61 of 61 tests passing, with the workaround
+still in. Nothing has run them without it.
+
+### What is decided
+
+- **The workaround out**: the two `if(MINGW)` blocks of `CMakeLists.txt`
+  and their comments go; the three tests build under MinGW as everywhere
+  else, `setjmp` giving `__builtin_frame_address(0)` again, as before
+  r757. `ci.yml`'s `mingw` comment says when the switch came and went.
+- **Nothing else**: no test, no header and no other job changes.
+
+### Measured here
+
+- Read in mingw-w64's repository: 9138400f, 7e51511, a0ca9fd and
+  d922a5d, and that 38da246f8 contains them; `mingw-w64-headers/crt/setjmp.h`
+  at 38da246f8 defines, for x86-64 with SEH and without
+  `__USE_MINGW_SETJMP_NON_SEH`, `setjmp(BUF)` as `_setjmp((BUF),
+  __builtin_frame_address(0))`. Read in MSYS2's MINGW-packages: the
+  headers' and CRT's recipes at 14.0.0.r777.g38da246f8.
+- Read in `1` #160's logs: both `mingw` jobs installed r777's CRT,
+  headers and winpthreads at 14.0.0.r777.g38da246f8-2 and GCC 16.2.0,
+  and "100% tests passed out of 61", `contract_test`, `borrow_test` and
+  `bitset_test` among them.
+- `which_workflows.py`, with VERIFY-222's change: `1`, `2`, `3`, `8`,
+  `17` and `18` run; this change alone starts `1`, `2`, `3` and `8`.
+- `8`'s checks on the records and the changes.
+
+Not here: Windows, and so the tests under MinGW.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| M1 | **`mingw (Debug)` and `mingw (Release)`**: green at their first attempt, mingw-w64's CRT and headers at r777 or later, "100% tests passed out of 61", `contract_test`, `borrow_test` and `bitset_test` passing among them, built without the switch; no notice, and, where it comes, the warning that one could not save the MSYS2 cache the other was saving. | a failure, a test failing, a notice, or another warning or error | M–H: mingw-w64's `setjmp` as before r757, under which the three passed, but a later MSYS2 build may differ |
+| M2 | **`1`'s 37 other jobs**: green, their notices #160's, times aside; GitHub's note of the macOS runners' queues where it posts one; no annotation of another level. | a failure, another notice, or a warning or error | M–H: the Windows, FreeBSD and Cygwin images move on their own |
+| M3 | **`2`'s 68 jobs**: green, their notices #206's, times aside, the `armhf-native` legs' following their runners; no annotation of another level. | a failure, another notice, or a warning or error | M–H |
+| M4 | **`3`'s 29 jobs**: green, their notices #167's, times aside, and GitHub's note of the macOS runners' queues where it posts one; no annotation of another level. | a failure, another notice, or a warning or error | M–H |
+| M5 | **`8`**: its ten pin checks that read `CMakeLists.txt` as #263's, "cortexm check: 6 pins, 61 tests in CMakeLists.txt; 0 problem(s)" to "avr check: 48 pins, 61 tests in CMakeLists.txt; 0 problem(s)": the tests it declares as before. | another line | H: run here |
+
+**Not predicted**: the times, and the version of the images.
+
+### What follows
+
+- **If M1 holds**, the three tests that longjmp out of a contract handler
+  run under MinGW as everywhere else, and VERIFY-152's switch is gone with
+  the mingw-w64 bug it worked around. The upstream report drafted for it
+  is not needed: mingw-w64 found and fixed the bug itself.
+- **If a test fails in M1**, the switch goes back in, and a record of its
+  own reads what r777, or the build MSYS2 installed, does at `-O0`.
