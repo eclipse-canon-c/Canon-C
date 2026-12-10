@@ -239,9 +239,10 @@ for twelve goals, Coq), and CBMC, which checks the functions of
 `core/primitives/` for every input, but one only MSVC builds, those of
 `core/memory.h` on ranges of up to 16 bytes, those of `core/arena.h` for
 any arena, those of `core/pool.h` for any pool of up to 32 slots of up to
-512 bytes, those of `core/region.h` for any Region, and those of
-`core/slice.h` on views of up to 16 bytes, are trusted, not themselves
-proved.
+512 bytes, those of `core/region.h` for any Region, those of
+`core/slice.h` on views of up to 16 bytes, and those of
+`core/ownership.h` for wrappers of `NULL` or of a pointer into an object,
+are trusted, not themselves proved.
 `docs/verification.md` ("The proved configuration") lists what each proof
 rests on, and the tools that are themselves verified, of which CI uses
 CompCert. `docs/for-future.md` lists what was checked and waits, with why:
@@ -1300,9 +1301,10 @@ configuration not listed in these documents is not checked.
   it computes, for every input, core/memory.h's twenty-seven on ranges of
   up to 16 bytes, core/arena.h's twenty-three for any arena,
   core/pool.h's twenty-one for any pool of up to 32 slots of up to 512
-  bytes, core/region.h's twelve for any Region, and core/slice.h's
-  thirty-six on views of up to 16 bytes (VERIFY-214 to VERIFY-222,
-  VERIFY-227); the three
+  bytes, core/region.h's twelve for any Region, core/slice.h's
+  thirty-six on views of up to 16 bytes, and core/ownership.h's eight
+  for wrappers of NULL or of a pointer into an object (VERIFY-214 to
+  VERIFY-222, VERIFY-227, VERIFY-228); the three
   provers' agreement; Eva on a program for each
   unit at the ten machine models, every result pinned:
   [`docs/verification.md`](docs/verification.md).

@@ -88,9 +88,21 @@ name: "18 · CBMC"
 # wherever they point, a prefix or suffix found exactly when its bytes are
 # there, a C string's characters before its NUL, and a contract failing
 # exactly where a precondition it checks is broken (tools/cbmc/slice.c).
+# VERIFY-228 ('42, its eleventh part, core/ownership.h, core/'s last): its
+# eight functions, the five DEFINE_OWNED generates and the three
+# DEFINE_BORROWED generates, on two paths: default, and CANON_NO_REQUIRE,
+# where nothing is checked and each harness gives only what the contracts
+# ask. A wrapper made from a pointer holds it; unwrap returns the held
+# pointer and leaves the wrapper consumed, and a second unwrap breaks its
+# contract; borrow and get return it and leave the wrapper as it was;
+# is_valid is true exactly for a wrapper that holds a pointer; drop frees
+# the held pointer once, with the function given, NULLs it, and leaves a
+# wrapper that holds NULL alone; and a contract fails exactly where a
+# precondition it checks is broken (tools/cbmc/ownership.c).
 # Runs when core/primitives/'s headers with functions, core/memory.h,
-# core/arena.h, core/pool.h, core/region.h, core/slice.h, the headers
-# they include, tools/cbmc/ or its own file change, and by hand.
+# core/arena.h, core/pool.h, core/region.h, core/slice.h,
+# core/ownership.h, the headers they include, tools/cbmc/ or its own file
+# change, and by hand.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -116,6 +128,7 @@ on:
       - 'core/pool.h'
       - 'core/region.h'
       - 'core/slice.h'
+      - 'core/ownership.h'
   pull_request:
     branches: [ "master" ]
     paths:
@@ -136,6 +149,7 @@ on:
       - 'core/pool.h'
       - 'core/region.h'
       - 'core/slice.h'
+      - 'core/ownership.h'
   workflow_dispatch:
 
 permissions:
@@ -439,6 +453,33 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cbmc-slice
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-ownership:
+    name: "cbmc: ownership.h (VERIFY-228, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "ownership.h's functions under CBMC, on two paths (VERIFY-228, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/ownership.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-ownership
           path: cbmc_out/
           if-no-files-found: warn
           retention-days: 90

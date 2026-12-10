@@ -2,7 +2,7 @@
 """
 cbmc.py -- the headers' functions under CBMC, the bounded model checker,
 each against what it computes, for every input (VERIFY-214 to VERIFY-222,
-VERIFY-227).
+VERIFY-227, VERIFY-228).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -36,6 +36,9 @@ there, not from its `ensures` nor its code (each file says how):
     tools/cbmc/slice.c     core/slice.h's thirty-six functions, its
                            twenty-two and DEFINE_SLICE's fourteen, on
                            views of up to 16 bytes (VERIFY-227)
+    tools/cbmc/ownership.c core/ownership.h's eight functions,
+                           DEFINE_OWNED's five and DEFINE_BORROWED's
+                           three (VERIFY-228)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
@@ -49,7 +52,9 @@ and "debug" (CANON_ARENA_DEBUG, CANON_LIFETIME_DEBUG); region.c on five,
 "default", "ndebug" (NDEBUG), "strict" (NDEBUG, CANON_STRICT), "no_parent"
 (CANON_NO_REGION_PARENT, which leaves region_set_parent out) and "debug";
 slice.c on three, "default", "ndebug" (NDEBUG) and "odd" (DEFINE_SLICE's
-element a struct of three bytes, where the others have i32).
+element a struct of three bytes, where the others have i32); ownership.c
+on two, "default" and "no_require" (CANON_NO_REQUIRE, which turns
+require_msg, ownership.h's only check, off).
 Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
@@ -91,8 +96,9 @@ A harness passes when CBMC says "VERIFICATION SUCCESSFUL", within TIMEOUT
 seconds. Each unit's control_false_claim, a false claim, must fail on
 each path, with its one property: a run where CBMC finds nothing wrong
 there means nothing. Every function of a header must have its harness,
-and every harness a function: a macro's, DEFINE_SLICE's, at the instance
-its unit names (VERIFY-227).
+and every harness a function: a macro's, DEFINE_SLICE's, DEFINE_OWNED's
+and DEFINE_BORROWED's, at the instance its unit names (VERIFY-227,
+VERIFY-228).
 
     python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
@@ -105,6 +111,7 @@ its unit names (VERIFY-227).
     python3 tools/cbmc/cbmc.py run tools/cbmc/pool.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/region.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/slice.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/ownership.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
@@ -188,6 +195,11 @@ UNITS = {
         'header': 'core/slice.h',
         'instance': {'type': 'elem'},
         'paths': {'default': [], 'ndebug': ['-DNDEBUG'], 'odd': ['-DSLICE_ELEM_ODD']},
+    },
+    'tools/cbmc/ownership.c': {
+        'header': 'core/ownership.h',
+        'instance': {'type': 'elem'},
+        'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']},
     },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',

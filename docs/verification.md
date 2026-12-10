@@ -552,12 +552,13 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   operations, which `tools/coq/replay.sh` checks are declared in the scripts
   themselves.
 - **core/primitives/'s functions, and core/memory.h's, core/arena.h's,
-  core/pool.h's, core/region.h's and core/slice.h's, are checked by
-  CBMC** (VERIFY-214 to VERIFY-222, VERIFY-227), bits.h's eighteen,
-  checked.h's thirty, compare.h's twenty-four, ptr.h's twenty-one,
-  contract.h's three, lifetime.h's `canon_lifetime_next_id_`, memory.h's
-  twenty-seven, arena.h's twenty-three, pool.h's twenty-one, region.h's
-  twelve and slice.h's thirty-six:
+  core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's,
+  are checked by CBMC** (VERIFY-214 to VERIFY-222, VERIFY-227,
+  VERIFY-228), bits.h's eighteen, checked.h's thirty, compare.h's
+  twenty-four, ptr.h's twenty-one, contract.h's three, lifetime.h's
+  `canon_lifetime_next_id_`, memory.h's twenty-seven, arena.h's
+  twenty-three, pool.h's twenty-one, region.h's twelve, slice.h's
+  thirty-six and ownership.h's eight:
   CBMC 5.95.1, Ubuntu 24.04's, in `18 · CBMC`,
   each function against a specification of it written in `tools/cbmc/`
   apart from its contract and its code, for every input, on GCC's
@@ -609,7 +610,15 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   ones wherever they point, the full equality the contracts leave to the
   tests (VERIFY-007); a prefix or suffix found exactly when its bytes are
   there; a C string's characters before its NUL; and a contract failing
-  exactly where a precondition it checks is broken.
+  exactly where a precondition it checks is broken. ownership.h's on two
+  paths, as built and under `CANON_NO_REQUIRE`, the five `DEFINE_OWNED`
+  generates and the three `DEFINE_BORROWED` generates, at `i32`, which no
+  proof covers: a wrapper made from a pointer holds it; `unwrap` returns
+  the held pointer and leaves the wrapper consumed, and a second `unwrap`
+  breaks its contract; `borrow` and `get` return it and leave the wrapper
+  as it was; `drop` frees the held pointer once, with the function given,
+  `NULL`s it, and leaves a wrapper that holds `NULL` alone; and a contract
+  fails exactly where a precondition it checks is broken.
   It shares no code with
   Frama-C, Why3 or the provers: a second method, bit-precise, over the
   same functions. It trusts CBMC, its SAT solver (MiniSat 2.2.1) and its
@@ -6013,7 +6022,7 @@ procedure.
 | pool.h       | ✅ Verified       | 4067/4101 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+19, the in_object calls of ptr.h, arena.h and pool.h, proved);  34 documented residuals at CI #1373: arena.h's 33, inherited, + 1 own, VERIFY-010 Cat 2a's division bound; formerly 51 (CI #1350), 91 (VERIFY-033/034), 95 (VERIFY-010/-012/-023); VERIFY-036 and VERIFY-039 closed the rest, each step in the job's pin comment; MCDC-004. CBMC checks the twenty-one functions for any pool of up to 32 slots of up to 512 bytes, release and debug, and the division bound in another form (VERIFY-221) |
 | region.h     | ✅ Verified       | 3705/3744 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved);  39 documented residuals at CI #1373: arena.h's 33, inherited, + 6 own, each true for every admitted call (VERIFY-011 Categories 1 and 2, and VERIFY-039's block on what a hook keeps); formerly 73 (CI #1350) with 23 own, 17 of which VERIFY-039 G19 and G20 closed, fourteen of them not holding for every admitted call; 102 (VERIFY-033/034), 106 (VERIFY-011/-012/-023); MCDC-005, whose outcome is reachable through the API (VERIFY-039 G20). CBMC checks the twelve functions for any Region, on five paths, `region_end` with two hooks that keep the rule (VERIFY-222) |
 | scope.h      | N/A              |           | Macro-only header; DEFER expands at call sites, no static inline functions to verify. scope_test.c locks the exit-method table to regression tests. |
-| ownership.h  | N/A              |           | Annotation macros expand to T (no behavior); DEFINE_OWNED(T)/DEFINE_BORROWED(T) generate verifiable functions per instantiation but follow the DEFINE_SLICE(T) disposition (VERIFY-007 macro-verification rationale). ownership_test.c covers Widget and Complex instantiations. |
+| ownership.h  | N/A              |           | Annotation macros expand to T (no behavior); DEFINE_OWNED(T)/DEFINE_BORROWED(T) generate verifiable functions per instantiation but follow the DEFINE_SLICE(T) disposition (VERIFY-007 macro-verification rationale). ownership_test.c covers Widget and Complex instantiations. CBMC checks the eight functions at `i32`, on two paths, as built and under `CANON_NO_REQUIRE` (VERIFY-228) |
 
 *Every row of the four tables brought to the pins CI #1373 confirmed
 (2026-10-20, VERIFY-039, the main pass's docs-only sweep), and bitset given
