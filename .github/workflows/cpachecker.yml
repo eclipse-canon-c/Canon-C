@@ -1,0 +1,68 @@
+name: "19 · CPAchecker"
+# VERIFY-229 ('82, its first part, the author's choices of 2026-12-11):
+# CPAchecker, a second model checker beside 18 · CBMC, which reaches its
+# verdicts by other methods (predicate abstraction, k-induction and
+# interpolation, in the portfolio its default configuration chooses), on
+# the harnesses CBMC checks, unchanged: tools/cbmc/bits.c, bits.h's
+# eighteen functions on the fallback WP proves, through
+# tools/cpachecker/shim.h, which writes CBMC's idioms in SV-COMP's.
+# CPAchecker 4.3's archive comes from its Zenodo record, checked against
+# the MD5 the record gives, its SHA-256 printed; Java is the runner's
+# Temurin. Run 1 measures: the job reports each harness's verdict, TRUE,
+# FALSE or UNKNOWN, and blocks on none of them; the next record pins the
+# archive and the verdicts.
+# Runs when tools/cpachecker/, the harnesses it takes, bits.h, the header
+# it includes or its own file change, and by hand.
+# Map: .github/workflows/README.md.
+on:
+  push:
+    branches: [ "master" ]
+    # The files its job reads (VERIFY-167): the runner and the shim, the
+    # harnesses, the header they check and what it includes. pull_request's
+    # list is the same.
+    paths:
+      - '.github/workflows/cpachecker.yml'
+      - 'tools/cpachecker/**'
+      - 'tools/cbmc/bits.c'
+      - 'core/primitives/bits.h'
+      - 'core/primitives/types.h'
+  pull_request:
+    branches: [ "master" ]
+    paths:
+      - '.github/workflows/cpachecker.yml'
+      - 'tools/cpachecker/**'
+      - 'tools/cbmc/bits.c'
+      - 'core/primitives/bits.h'
+      - 'core/primitives/types.h'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cpachecker-bits:
+    name: "cpachecker: bits.h (VERIFY-229, measuring)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
+    # Ubuntu 24.04 or later.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+      - name: "CPAchecker 4.3 from its Zenodo record, checked against the record's MD5"
+        timeout-minutes: 30
+        run: python3 tools/cpachecker/cpachecker.py fetch "$RUNNER_TEMP/cpachecker"
+      - name: "bits.h's harnesses under CPAchecker, on the proved fallback (VERIFY-229, measuring)"
+        run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool "$RUNNER_TEMP/cpachecker" --report-only
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cpachecker-bits
+          path: cpachecker_out/
+          if-no-files-found: warn
+          retention-days: 90
