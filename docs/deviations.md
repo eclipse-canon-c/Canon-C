@@ -61321,6 +61321,7 @@ to choose.
 | **ID**         | VERIFY-223 |
 | **Date**       | 2026-12-10 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-10 — Scored: M1 MISS, M2 to M5 MATCH. CLOSED: four of five ("Scored", below). Without the switch, under mingw-w64 r777, `mingw (Debug)` ran 61 of 61, `contract_test` passing at `-O0` as before r757; `mingw (Release)` failed, `contract_test` stopping at `-O2` with STATUS_BAD_STACK, which no run had shown. The Status above is the record as committed. |
 | **Baseline**   | 05fe733 (VERIFY-213's change): `1` #160 and `2` #206 there, green; f6226bf (VERIFY-208's): `3` #167, green. Nothing they read has changed since but what this push changes. VERIFY-222's record and change, and VERIFY-221's close, are pushed with this. |
 | **Scope**      | `CMakeLists.txt`: the two blocks that gave `contract_test`, `borrow_test` and `bitset_test` mingw-w64's `__USE_MINGW_SETJMP_NON_SEH` under MinGW, and their comments, taken out. `.github/workflows/ci.yml`: the `mingw` jobs' comment. |
 | **Category**   | An outside change: mingw-w64's fix of its x86-64 `setjmp`, in MSYS2 since r777. VERIFY-152's workaround was to go once mingw-w64 was fixed; the author chose, on 2026-12-10, to take it out now, in a record of its own. |
@@ -61388,3 +61389,34 @@ Not here: Windows, and so the tests under MinGW.
   is not needed: mingw-w64 found and fixed the bug itself.
 - **If a test fails in M1**, the switch goes back in, and a record of its
   own reads what r777, or the build MSYS2 installed, does at `-O0`.
+
+### Scored (2026-12-10)
+
+The push is VERIFY-222's, `1` #161, `2` #207, `3` #168 and `8` #264
+among its six workflows, each at its first attempt. `1` failed on one
+job, `mingw (Release)`.
+
+| # | scored |
+|---|--------|
+| M1 | **MISS.** `mingw (Debug)` green, in 1 minute 12 seconds, mingw-w64's CRT and headers at 14.0.0.r777.g38da246f8-2 and GCC 16.2.0: "100% tests passed out of 61", `contract_test`, `borrow_test` and `bitset_test` passing. `mingw (Release)` failed, in 1 minute 34 seconds, under the same packages: "98% tests passed, 1 tests failed out of 61", `borrow_test` and `bitset_test` passing, and `contract_test` ending with "Exit code 0xc0000028", Windows' STATUS_BAD_STACK; its annotations the exit code and the warning that it could not save the MSYS2 cache. |
+| M2 | **MATCH.** `1`'s 37 other jobs green, their notices #160's, times aside; no annotation of another level. |
+| M3 | **MATCH.** `2`'s 68 jobs green, their notices #206's, times aside, but `armhf-native (Debug, debug)`'s, which followed its runner; no annotation of another level. |
+| M4 | **MATCH.** `3`'s 29 jobs green, their notices #167's, times aside; no annotation of another level. |
+| M5 | **MATCH.** `8`'s ten pin checks that read `CMakeLists.txt` as #263's, from "cortexm check: 6 pins, 61 tests in CMakeLists.txt; 0 problem(s)" to "avr check: 48 pins, 61 tests in CMakeLists.txt; 0 problem(s)". |
+
+Four of five.
+
+**What M1's miss was.** mingw-w64's r777 fixed what VERIFY-152 worked
+around: at `-O0`, `contract_test` passes without the switch. At `-O2` it
+now stops, with the same STATUS_BAD_STACK. No run had built it at `-O2`
+with `setjmp` given the frame since VERIFY-163 (2026-12-01), which calls
+every contract's handler through `contract_fail_`, declared not to
+return; `mingw (Release)` passed without the switch at r598 and at r757,
+both before that change. Whether the cause is that route, r777's CRT or
+GCC, this run cannot tell: `contract_test`'s output was lost with it, and
+nothing here runs Windows. `bitset_test`, which longjmps out of its
+handler too, passed at `-O2`.
+
+**Closed.** The `-O0` failure VERIFY-152 worked around is gone at r777;
+the switch goes back in, as this record said, now for the failure at
+`-O2`, whose cause is open.
