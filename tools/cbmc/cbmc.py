@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
 cbmc.py -- the headers' functions under CBMC, the bounded model checker,
-each against what it computes, for every input (VERIFY-214 to VERIFY-222).
+each against what it computes, for every input (VERIFY-214 to VERIFY-222,
+VERIFY-227).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -32,6 +33,9 @@ there, not from its `ensures` nor its code (each file says how):
                            (VERIFY-221)
     tools/cbmc/region.c    core/region.h's twelve functions, for any
                            Region its invariant allows (VERIFY-222)
+    tools/cbmc/slice.c     core/slice.h's thirty-six functions, its
+                           twenty-two and DEFINE_SLICE's fourteen, on
+                           views of up to 16 bytes (VERIFY-227)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
@@ -43,7 +47,9 @@ memory.c on one, "hosted", a freestanding build leaving the heap's three
 out and changing no other function; arena.c and pool.c on two, "release"
 and "debug" (CANON_ARENA_DEBUG, CANON_LIFETIME_DEBUG); region.c on five,
 "default", "ndebug" (NDEBUG), "strict" (NDEBUG, CANON_STRICT), "no_parent"
-(CANON_NO_REGION_PARENT, which leaves region_set_parent out) and "debug".
+(CANON_NO_REGION_PARENT, which leaves region_set_parent out) and "debug";
+slice.c on three, "default", "ndebug" (NDEBUG) and "odd" (DEFINE_SLICE's
+element a struct of three bytes, where the others have i32).
 Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
@@ -85,7 +91,8 @@ A harness passes when CBMC says "VERIFICATION SUCCESSFUL", within TIMEOUT
 seconds. Each unit's control_false_claim, a false claim, must fail on
 each path, with its one property: a run where CBMC finds nothing wrong
 there means nothing. Every function of a header must have its harness,
-and every harness a function.
+and every harness a function: a macro's, DEFINE_SLICE's, at the instance
+its unit names (VERIFY-227).
 
     python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
@@ -97,6 +104,7 @@ and every harness a function.
     python3 tools/cbmc/cbmc.py run tools/cbmc/arena.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/pool.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/region.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/slice.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
@@ -176,6 +184,11 @@ UNITS = {
                   'no_parent': ['-DCANON_NO_REGION_PARENT'],
                   'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG']},
     },
+    'tools/cbmc/slice.c': {
+        'header': 'core/slice.h',
+        'instance': {'type': 'elem'},
+        'paths': {'default': [], 'ndebug': ['-DNDEBUG'], 'odd': ['-DSLICE_ELEM_ODD']},
+    },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
          '--undefined-shift-check', '--div-by-zero-check',
@@ -216,7 +229,8 @@ ABSENT = {
 RECORDS = os.path.join(ROOT, 'docs', 'deviations.md')
 HARNESS = re.compile(r'^void (harness_(\w+))\(void\)', re.M)
 CONTROL = re.compile(r'^void (control_\w+)\(void\)', re.M)
-FUNCTION = re.compile(r'^static inline [^(]*?\b(\w+)\(', re.M)
+# A name a macro builds with ## counts as its instance's (UNITS' 'instance').
+FUNCTION = re.compile(r'^static inline [^(]*?(?<![\w#])((?:\w|##)+)\(', re.M)
 FAILED_PROPERTY = re.compile(r'^\[(.+?)\] (.*): FAILURE$', re.M)
 COUNT = re.compile(r'\*\* (\d+) of (\d+) failed')
 
@@ -248,11 +262,17 @@ def versions(unit):
     return out
 
 
-def functions(header):
+def functions(header, instance=None):
     """The header's functions, each once: one defined in two branches of
-    an #if, as contract_set_handler is, counts once."""
+    an #if, as contract_set_handler is, counts once. A name a macro builds
+    with ##, as DEFINE_SLICE's slice_##type##_from, is its instance's, each
+    of the macro's parameters replaced by the value the unit's 'instance'
+    gives it: slice_elem_from (VERIFY-227)."""
     with open(os.path.join(ROOT, header), encoding='utf-8') as f:
-        return list(dict.fromkeys(FUNCTION.findall(f.read())))
+        names = FUNCTION.findall(f.read())
+    names = [''.join((instance or {}).get(part, part) for part in name.split('##'))
+             if '##' in name else name for name in names]
+    return list(dict.fromkeys(names))
 
 
 def nowhere(unit):
@@ -289,7 +309,7 @@ def problems_of(unit):
     run whose record does not name its harness, a SET_ASIDE property or an
     ABSENT function whose record does not name it."""
     header, paths = UNITS[unit]['header'], UNITS[unit]['paths']
-    funcs = functions(header)
+    funcs = functions(header, UNITS[unit].get('instance'))
     found, _ = harnesses(unit)
     named = [fn for _, fn in found]
     names = [name for name, _ in found]

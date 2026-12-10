@@ -16,7 +16,7 @@ name: "8 · Records"
 # tests (VERIFY-209), the Xtensa pins against the tests (VERIFY-210), the
 # RISC-V pins against the tests (VERIFY-211), the AVR pins against the
 # tests (VERIFY-213), CBMC's harnesses against core/primitives/'s,
-# core/memory.h's, core/arena.h's, core/pool.h's and core/region.h's functions (VERIFY-214 to VERIFY-222), the headers' names against the C library's, POSIX's
+# core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's and core/slice.h's functions (VERIFY-214 to VERIFY-222, VERIFY-227), the headers' names against the C library's, POSIX's
 # and common platforms' (VERIFY-143), every
 # workflow's list against what its jobs read (VERIFY-168, VERIFY-169) and
 # the workflow-size guard.
@@ -199,10 +199,11 @@ jobs:
         # of CMakeLists.txt, and no two for the same test, MCU and build
         # type.
         run: python3 tools/avr/avr.py check
-      - name: "CBMC's harnesses are core/primitives/'s, core/memory.h's, core/arena.h's, core/pool.h's and core/region.h's functions (VERIFY-214 to VERIFY-222)"
+      - name: "CBMC's harnesses are core/primitives/'s, core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's and core/slice.h's functions (VERIFY-214 to VERIFY-222, VERIFY-227)"
         # tools/cbmc/ holds a harness for each function of
         # core/primitives/'s headers, core/memory.h, core/arena.h,
-        # core/pool.h and core/region.h, which 18 · CBMC checks for every input: one for each, but a function no
+        # core/pool.h, core/region.h and core/slice.h (DEFINE_SLICE's at the
+        # instance tools/cbmc/slice.c defines), which 18 · CBMC checks for every input: one for each, but a function no
         # path defines, and none for a function the header does not have;
         # each run tools/cbmc/cbmc.py
         # leaves undecided named in the record that measured it, each
