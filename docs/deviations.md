@@ -61823,3 +61823,117 @@ point, as `bytes_equal` and `str_equal` do since VERIFY-225; the three
 view comparisons of `core/` agree, and a null pointer with a length
 equals no view at another pointer. WP, CBMC, the tests and the smoke
 tests hold it; only the code size moved, as pinned.
+
+---
+
+## VERIFY-227: Pre-registration — core/slice.h's Thirty-Six Functions Under CBMC
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-227 |
+| **Date**       | 2026-12-11 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 63667ca (VERIFY-226's change; its close is pushed with this): `8` #267, `17` #52 and `18` #11 there, green. |
+| **Scope**      | `tools/cbmc/slice.c`, new: a harness for each of `core/slice.h`'s thirty-six functions, and the control. `tools/cbmc/cbmc.py`: the unit, its three paths, and a function a macro builds with `##` named at the instance its unit defines. `.github/workflows/cbmc.yml`: the job `cbmc-slice`. `records.yml`'s CBMC step, `tools/cbmc/README.md`, `.github/workflows/README.md`, `README.md`, `docs/status.md` and `docs/verification.md`: the unit. |
+| **Category**   | To-do item '42, its tenth part: `core/slice.h`, the author's choice (2026-12-10). VERIFY-225 and VERIFY-226 came out of its probe. |
+
+### What is missing
+
+`core/slice.h` has twenty-two functions on `bytes_t`, `cbytes_t` and
+`str_t`, and `DEFINE_SLICE(type)` generates fourteen more for each
+element type. WP proves their contracts, and of the equalities only
+lengths and the same pointer (VERIFY-007): "Full equality validated by
+testing". `DEFINE_SLICE`'s contracts WP proves at `i32`, under `-CC`
+(VERIFY-025). No method checked what the functions compute against
+`slice.h`'s words for every input, nor `DEFINE_SLICE` at an element whose
+size no power of two divides.
+
+### What is decided
+
+- **One harness a function**, `tools/cbmc/slice.c`, each claim from
+  `slice.h`'s words, not its code nor its contract: a view from a pointer
+  and a length is those two, an empty view `NULL` and 0; a sub-view
+  `[start, end)` the bytes from `start` to `end` clamped to the length,
+  or empty where there are none; an element's or a byte's address, or
+  `NULL` out of bounds or for `NULL`; two views equal exactly when their
+  lengths and their bytes are, two empty views wherever they point
+  (VERIFY-225); a prefix or suffix found exactly when it is no longer and
+  its bytes are the view's first or last; a C string's view its
+  characters before the first NUL; and a byte view of elements
+  `sizeof(elem)` bytes each, for any length whose bytes `SIZE_MAX`
+  counts.
+- **The inputs**: views into objects of 16 bytes or 8 elements, at any
+  offset and of any length that fits, their bytes CBMC's
+  nondeterministic ones; two views in one object, where they may overlap,
+  or in two; and, where a function only computes with a view, any length
+  its contract allows. `slice_elem_get`'s destination `NULL` or an
+  element; any index.
+- **The checks `slice.h` makes**: `require_msg` in `bytes_from`,
+  `cbytes_from`, `str_from` and `slice_elem_from`, a null pointer with a
+  length, on every path; `ensure_msg` in `slice_elem_get_unchecked`, a
+  null view or an index out of bounds, unless `NDEBUG`. Each harness
+  gives those inputs too, and the handler checks that a contract fails
+  exactly where one is broken, as in `memory.c`.
+- **The paths**: `default`, `DEFINE_SLICE` at `i32`; `ndebug`
+  (`NDEBUG`), where `slice_elem_get_unchecked` is given only what its
+  contract asks; and `odd` (`-DSLICE_ELEM_ODD`), the element a struct of
+  three bytes.
+- **The runner**: its pattern for a function's name also takes one a
+  macro builds with `##`, `slice_##type##_from`, and a unit's `instance`
+  names it: `{'type': 'elem'}` gives `slice_elem_from`. For the ten
+  headers it had, the pattern finds the names it found.
+- **Not here**: `slice.h`'s header comment, which still calls
+  `DEFINE_SLICE` "documentation only" and "NOT WP-verified", where its
+  own section says VERIFY-025's `-CC` run proves it: a change to
+  `slice.h` starts every workflow but `12`, and it waits for one ("What
+  follows").
+
+### Measured here
+
+With Ubuntu 24.04's CBMC 5.95.1, as `18` installs it:
+
+- **`cbmc.py check`**: "36 functions of core/slice.h, 36 harnesses",
+  the other ten headers' figures as before, "0 problem(s)".
+- **`cbmc.py run tools/cbmc/slice.c`**: on each path "36 of 36 harnesses
+  verified, one for each of its 36 functions; the control refuted", the
+  slowest `harness_str_ends_with`, 36.6, 34.9 and 37.3 s, the paths in
+  2.3, 1.8 and 1.9 minutes. Each harness "0 of N properties failed",
+  N the same on the three paths: 188 for `bytes_equal`, `str_equal`,
+  `str_starts_with` and `str_ends_with`, which take 23 to 37 s; 169 for
+  the four functions that make an empty view; 179 for `str_from_cstr`;
+  171 for the 27 others, each under a second; the control "refuted, 1 of
+  171 properties failed".
+- **Sixteen faults planted** in a copy of `slice.h`, each refuted by its
+  harness, by its own claim or by "a broken precondition is caught":
+  VERIFY-225's old null guard, a comparison one byte short, a clamp one
+  short, `bytes_skip` and `bytes_at` at `>` for `>=`, `bytes_from`
+  without its `require_msg`, `str_from_cstr` one short, a prefix one
+  short, a suffix compared at the front, `str_is_empty` true at length 1,
+  `slice_elem_get` at `>` (at `odd`), `slice_elem_last` one past,
+  `slice_elem_first` for an empty view, `slice_elem_as_bytes` at 4 bytes
+  an element (at `odd`), `slice_elem_get_unchecked` without its
+  `ensure_msg`, and `slice_elem_take` from the second element.
+- **`which_workflows.py`**: `8`, `17` and `18`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| R1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| R2 | **`18`**: its eleven jobs green. The ten others' notices #11's, times aside, the slowest harness's name aside in `compare.h`'s, `ptr.h`'s, `contract.h`'s and `lifetime.h`'s jobs. `cbmc-slice`: three notices, "cbmc slice.h default", "ndebug" and "odd": "36 of 36 harnesses verified, one for each of its 36 functions; the control refuted; the slowest" one of `harness_bytes_equal`, `harness_str_equal`, `harness_str_starts_with` and `harness_str_ends_with`. No other annotation. | a failure, another notice, or another slowest | M–H: the run here; the runner's own speed |
+| R3 | **`cbmc-slice`'s log**: on each path, each harness "VERIFIED, 0 of N properties failed, MiniSat", N 188, 169, 179 or 171 as "Measured here" gives it, and the control "refuted, 1 of 171 properties failed". | another count, a harness not verified, or another solver | H: CBMC's counts do not depend on the machine |
+| R4 | **`8`**: its two jobs green, neither with an annotation; its CBMC step "36 functions of core/slice.h, 36 harnesses" and "0 problem(s)". | a failure, an annotation, or another count | H |
+| R5 | **`17`**: green, its notices #52's. | a failure, or another notice | H |
+
+**Not predicted**: the times, and which of the four comparisons is the
+slowest.
+
+### What follows
+
+- **If R2 to R4 hold**, `18` checks `core/slice.h`'s thirty-six
+  functions for every view up to 16 bytes, its equalities in full, and
+  `core/` has one header left for '42, `ownership.h`.
+- **`slice.h`'s header comment**, to say what its `DEFINE_SLICE` section
+  says, with the next change to `slice.h`.
+- **Next**, '42's eleventh part, `core/ownership.h`, its eight functions;
+  then CPAchecker ('82).
