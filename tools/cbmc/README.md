@@ -1,12 +1,12 @@
-# CBMC: core/primitives/'s, core/memory.h's, core/arena.h's and core/pool.h's functions
+# CBMC: core/primitives/'s, core/memory.h's, core/arena.h's, core/pool.h's and core/region.h's functions
 
 Frama-C's WP proves the contracts of `core/primitives/`, and CBMC, the
 bounded model checker, checks the same functions by another method: it
 turns a claim about C code into a SAT problem, bit for bit, over every
 value of its inputs, and decides it. `18 · CBMC` runs it on each function
 of its six headers that have functions, and of `core/memory.h`,
-`core/arena.h` and `core/pool.h`, a harness for each (VERIFY-214 to
-VERIFY-221).
+`core/arena.h`, `core/pool.h` and `core/region.h`, a harness for each
+(VERIFY-214 to VERIFY-222).
 
 | unit | header | what each harness asserts |
 |------|--------|---------------------------|
@@ -19,6 +19,7 @@ VERIFY-221).
 | `memory.c` | `core/memory.h`, twenty-seven functions | what `memory.h` says each does, not its code: a copy's bytes its source's, a move's too where they overlap, a fill's the value as a byte and no other byte written, a swap's each the other's; a comparison by the first byte that differs, as unsigned char; an alignment by shifts and remainders; an allocation `NULL` or an object of its size, its own, at offset 0, and its freeing; the `NULL` and empty cases; and a contract of `memory.h` failing exactly where a precondition it checks is broken. On ranges of up to 16 bytes at any offsets in one object or two (`mem_swap_buf`'s 8), an allocation's size any, `malloc` failing as it may (VERIFY-219) |
 | `arena.c` | `core/arena.h`, twenty-three functions | what `arena.h` says each does, for any arena its invariant allows, its buffer at any address modulo 16: an allocation fits exactly when the offset, the padding that aligns its address and the size come to at most the capacity, as integers, and then starts at that aligned address, moves the offset past it and adds the padding to `padding_accum`, and otherwise gives `NULL` and leaves the arena; a reset empties the arena, a secure one zeroing every byte used and no other; a rollback moves the offset alone; the queries and views give the fields; the debug counters and the lifetime token; and a contract failing exactly where a precondition it checks is broken (VERIFY-220) |
 | `pool.c` | `core/pool.h`, twenty-one functions | what `pool.h` says each does: `pool_init`, on any arena its invariant allows, its buffer at any address modulo 16, succeeds exactly when the slots, the size rounded up to `CANON_DEFAULT_ALIGN` as `mem_align` rounds it, times the count as `checked_mul` computes it, fit after the padding that aligns the arena's next address, and then reserves them at that aligned address, the arena's offset at their end, and otherwise leaves the pool and the arena as they were; an allocation hands out the next slot, at the region's start and the slots before it, or `NULL` for a full pool, a zeroing one with the slot's bytes 0 and no other byte changed; `pool_get` the slot at an index, `NULL` past those handed out; a reset empties the pool and reserves its region again, a secure one zeroing every byte handed out and no other; the queries and views give the fields and the bytes; the lifetime token; and a contract failing exactly where a precondition it checks is broken. `pool_init` for sizes up to 512 bytes and counts up to 32, and for either above `CANON_ARENA_MAX_SIZE`, which never fits; the others for any pool of up to 32 slots of up to 512 bytes, any of them handed out (VERIFY-221) |
+| `region.c` | `core/region.h`, twelve functions | what `region.h` says each does, for any Region its invariant allows, open or closed, with no arena or one `arena_invariant` allows, and up to `REGION_MAX_CLEANUP` hooks, each slot empty or holding one of two hooks with any context: `region_begin` opens a Region, its id its address; `region_end` calls each hook below `num_hooks`, last first, with its context, clears its slot, resets the arena attached when it was called, whatever a hook stores, as `arena_reset` does, and leaves the Region closed, with no hook and no arena, its id kept; `region_attach_arena`, `region_register` and `region_set_parent` change what they say and nothing else; the queries give the fields, or what each says for `NULL`; `lifetime_assert_valid` and the `region_assert_` pair accept exactly the borrows they say are valid, the pair checking nothing under `NDEBUG` but with `CANON_STRICT`; and a contract failing exactly where a precondition it checks is broken (VERIFY-222) |
 
 Each harness, `harness_<function>`, takes its arguments as CBMC's
 nondeterministic values and assumes its contract's `requires`; a bit or
@@ -36,6 +37,7 @@ runs on two paths; `compare.h` and `ptr.h` have no builtin, and one path,
 | `c11`, `gnu`, `plain` | `lifetime.h` under `-DCANON_LIFETIME_DEBUG`: C11's atomics, at CBMC's own C11; GCC's `__atomic` builtins, at C99 (`--c99`); and level 4's plain counter, `-DCANON_LIFETIME_NO_ATOMICS` |
 | `hosted` (`memory.c`) | `memory.h` with the C library: a freestanding build leaves the heap's three out and changes no other function |
 | `release`, `debug` | `arena.h` and `pool.h` as built, and with `-DCANON_ARENA_DEBUG -DCANON_LIFETIME_DEBUG`, the arena's counters, `arena_stats` and the lifetime tokens |
+| `default`, `ndebug`, `strict`, `no_parent`, `debug` (`region.c`) | `region.h` as built; with `-DNDEBUG`, its `ensure_msg` checks off; with `-DNDEBUG -DCANON_STRICT`, on again; with `-DCANON_NO_REGION_PARENT`, `region_set_parent` left out; and with `-DCANON_ARENA_DEBUG -DCANON_LIFETIME_DEBUG` |
 
 CBMC's checks beside the harnesses' claims: `--bounds-check
 --pointer-check --signed-overflow-check --undefined-shift-check
@@ -100,7 +102,8 @@ seconds. Each control must fail on each path, by its one property: a run
 in which CBMC finds nothing wrong there means nothing. Every function of a
 header must have its harness, but one no path defines, and every harness
 a function: a function added to a header of `core/primitives/`, to
-`core/memory.h`, `core/arena.h` or `core/pool.h` needs one here.
+`core/memory.h`, `core/arena.h`, `core/pool.h` or `core/region.h` needs
+one here.
 
     python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
@@ -111,6 +114,7 @@ a function: a function added to a header of `core/primitives/`, to
     python3 tools/cbmc/cbmc.py run tools/cbmc/memory.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/arena.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/pool.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/region.c
     python3 tools/cbmc/cbmc.py check
 
 `run` writes each harness's output to `cbmc_out/`, run from the

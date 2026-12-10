@@ -238,8 +238,9 @@ The tools that do the proving (Frama-C, WP, Why3, Alt-Ergo, Z3, CVC5 and,
 for twelve goals, Coq), and CBMC, which checks the functions of
 `core/primitives/` for every input, but one only MSVC builds, those of
 `core/memory.h` on ranges of up to 16 bytes, those of `core/arena.h` for
-any arena, and those of `core/pool.h` for any pool of up to 32 slots of up
-to 512 bytes, are trusted, not themselves proved.
+any arena, those of `core/pool.h` for any pool of up to 32 slots of up to
+512 bytes, and those of `core/region.h` for any Region, are trusted, not
+themselves proved.
 `docs/verification.md` ("The proved configuration") lists what each proof
 rests on, and the tools that are themselves verified, of which CI uses
 CompCert. `docs/for-future.md` lists what was checked and waits, with why:
@@ -1296,9 +1297,10 @@ configuration not listed in these documents is not checked.
   eighteen, checked.h's thirty, compare.h's twenty-four, ptr.h's
   twenty-one, contract.h's three and lifetime.h's ids, each against what
   it computes, for every input, core/memory.h's twenty-seven on ranges of
-  up to 16 bytes, core/arena.h's twenty-three for any arena, and
+  up to 16 bytes, core/arena.h's twenty-three for any arena,
   core/pool.h's twenty-one for any pool of up to 32 slots of up to 512
-  bytes (VERIFY-214 to VERIFY-221); the three
+  bytes, and core/region.h's twelve for any Region (VERIFY-214 to
+  VERIFY-222); the three
   provers' agreement; Eva on a program for each
   unit at the ten machine models, every result pinned:
   [`docs/verification.md`](docs/verification.md).

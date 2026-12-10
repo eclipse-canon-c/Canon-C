@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cbmc.py -- the headers' functions under CBMC, the bounded model checker,
-each against what it computes, for every input (VERIFY-214 to VERIFY-221).
+each against what it computes, for every input (VERIFY-214 to VERIFY-222).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -30,6 +30,8 @@ there, not from its `ensures` nor its code (each file says how):
     tools/cbmc/pool.c      core/pool.h's twenty-one functions, for any
                            pool of up to 32 slots of up to 512 bytes
                            (VERIFY-221)
+    tools/cbmc/region.c    core/region.h's twelve functions, for any
+                           Region its invariant allows (VERIFY-222)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
@@ -39,7 +41,10 @@ and "freestanding" (CANON_FREESTANDING); lifetime.c on the three levels of
 lifetime.h's atomic ladder a GCC build reaches, "c11", "gnu" and "plain";
 memory.c on one, "hosted", a freestanding build leaving the heap's three
 out and changing no other function; arena.c and pool.c on two, "release"
-and "debug" (CANON_ARENA_DEBUG, CANON_LIFETIME_DEBUG). Each with CBMC's checks of undefined
+and "debug" (CANON_ARENA_DEBUG, CANON_LIFETIME_DEBUG); region.c on five,
+"default", "ndebug" (NDEBUG), "strict" (NDEBUG, CANON_STRICT), "no_parent"
+(CANON_NO_REGION_PARENT, which leaves region_set_parent out) and "debug".
+Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
 value, and memory.c's --malloc-may-fail --malloc-fail-null, malloc failing
@@ -91,6 +96,7 @@ and every harness a function.
     python3 tools/cbmc/cbmc.py run tools/cbmc/memory.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/arena.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/pool.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/region.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
@@ -164,6 +170,12 @@ UNITS = {
         'header': 'core/pool.h',
         'paths': {'release': [], 'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG']},
     },
+    'tools/cbmc/region.c': {
+        'header': 'core/region.h',
+        'paths': {'default': [], 'ndebug': ['-DNDEBUG'], 'strict': ['-DNDEBUG', '-DCANON_STRICT'],
+                  'no_parent': ['-DCANON_NO_REGION_PARENT'],
+                  'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG']},
+    },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
          '--undefined-shift-check', '--div-by-zero-check',
@@ -199,6 +211,7 @@ ABSENT = {
     ('tools/cbmc/lifetime.c', 'gnu'): {'canon_lifetime_inc64_cas_': 'VERIFY-218'},
     ('tools/cbmc/lifetime.c', 'plain'): {'canon_lifetime_inc64_cas_': 'VERIFY-218'},
     ('tools/cbmc/arena.c', 'release'): {'arena_stats': 'VERIFY-220'},
+    ('tools/cbmc/region.c', 'no_parent'): {'region_set_parent': 'VERIFY-222'},
 }
 RECORDS = os.path.join(ROOT, 'docs', 'deviations.md')
 HARNESS = re.compile(r'^void (harness_(\w+))\(void\)', re.M)
