@@ -61970,6 +61970,7 @@ runner names a macro's functions at its unit's instance. Of `core/`,
 | **ID**         | VERIFY-228 |
 | **Date**       | 2026-12-11 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-11 — Scored: S1 to S5 MATCH. CLOSED: five of five ("Scored", below). `8`, `17` and `18` ran, green at their first attempt; `cbmc-ownership` verified the eight harnesses on each of its two paths, each line of its log as here but the times. The Status above is the record as committed. |
 | **Baseline**   | 50faaef (VERIFY-227's change; its close is pushed with this): `8` #268, `17` #53 and `18` #12 there, green. |
 | **Scope**      | `tools/cbmc/ownership.c`, new: a harness for each of `core/ownership.h`'s eight functions, and the control. `tools/cbmc/cbmc.py`: the unit and its two paths. `.github/workflows/cbmc.yml`: the job `cbmc-ownership`, and `core/ownership.h` in its lists of paths. `records.yml`'s CBMC step, `tools/cbmc/README.md`, `.github/workflows/README.md`, `README.md`, `docs/status.md` and `docs/verification.md`: the unit. |
 | **Category**   | To-do item '42, its eleventh part: `core/ownership.h`, the last header of `core/` (VERIFY-227, "What follows"). |
@@ -62077,3 +62078,26 @@ comparisons in `cbmc-slice`.
 - **Next**, the author's choice: '42 above `core/`, or CPAchecker ('82),
   which the author placed right after CBMC.
 - **`slice.h`'s header comment** still waits for a change to `slice.h`.
+
+### Scored (2026-12-11)
+
+The push of 81d8c80, 59b56b1 and e76d49f started three workflows, each
+green at its first attempt: `17` #54 in 13 s, `8` #269 in 14 s and `18`
+#13 in 4.5 minutes. Their 15 jobs gave 27 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| S1 | **MATCH.** `8`, `17` and `18` ran, and no other. |
+| S2 | **MATCH.** `18`'s twelve jobs green. The eleven others' notices #12's, times aside, but two slowest names, both set aside: `contract.h`'s at `hosted`, `harness_contract_default_handler` where #12 had `harness_contract_fail_`, and `slice.h`'s at `default`, `harness_bytes_equal`, 24.9 s, where #12 had `harness_str_ends_with`, one of the four comparisons, and `harness_str_starts_with` at `ndebug` and `odd` again, 22.8 and 22.4 s. `cbmc-ownership`'s two: "8 of 8 harnesses verified, one for each of its 8 functions; the control refuted", the slowest `harness_owned_elem_wrap`, 0.2 s, on each path; the job in 24 s. No other annotation. |
+| S3 | **MATCH.** `cbmc-ownership`'s log has the 26 lines of the run here, harness for harness and path for path, but the times: each harness "VERIFIED, 0 of N properties failed, MiniSat", N 203 at `default` and 190 at `no_require`, and the control "refuted, 1 of 203" and "1 of 190 properties failed"; CBMC "5.95.1-4ubuntu1", as here. |
+| S4 | **MATCH.** `8`'s two jobs green, neither with an annotation; its CBMC step: "36 functions of core/slice.h, 36 harnesses; 8 functions of core/ownership.h, 8 harnesses; 7 run(s) with Z3, 4 undecided, 1 property set aside, 4 function(s) left out on 6 path(s); 0 problem(s)". |
+| S5 | **MATCH.** `17` green, its notice #53's: "2 of 2", "28 of 28; 0 failed". |
+
+Five of five.
+
+**Closed.** `18` checks `core/ownership.h`'s eight functions,
+`DEFINE_OWNED`'s five and `DEFINE_BORROWED`'s three at `i32`, as built
+and under `CANON_NO_REQUIRE`; every function of `core/` is under CBMC
+but MSVC's x86 loop in `lifetime.h`. '42 ends at `core/`, the author's
+choice (2026-12-11): CPAchecker ('82) is next, and the layers above
+`core/` can come back later.
