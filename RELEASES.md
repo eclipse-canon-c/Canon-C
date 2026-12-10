@@ -26,3 +26,8 @@ record; v1.3.0 itself is not changed.
 - **`util/file.h`'s `file_write_all` and `file_write_all_atomic`** return
   `ERR_NOT_FOUND` or `ERR_PERMISSION` where the C library's `errno` says
   so, and `ERR_IO_FAILED` otherwise, as before (API-002; VERIFY-173).
+- **`core/slice.h`'s `bytes_equal` and `str_equal`** return true for two
+  empty views wherever they point, where they returned false when one of
+  the two pointers was null: `bytes_empty()` and `bytes_from(buf, 0)`,
+  `str_empty()` and `str_from_cstr("")`. `semantics/borrow.h`'s
+  `borrowed_str_eq`, which calls `str_equal`, follows (VERIFY-225).

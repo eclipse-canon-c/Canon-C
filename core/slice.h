@@ -395,7 +395,9 @@ static inline u8* bytes_at(bytes_t b, usize i) {
  * @param a First view
  * @param b Second view
  *
- * @return true iff a.len == b.len and bytewise contents match
+ * @return true iff a.len == b.len and bytewise contents match. Two empty
+ *         views are equal wherever they point: bytes_empty() equals
+ *         bytes_from(buf, 0) (VERIFY-225).
  *
  * @remark The contract proves structural properties (range,
  *         length-mismatch returns false, same-pointer fast path returns
@@ -413,6 +415,9 @@ static inline u8* bytes_at(bytes_t b, usize i) {
  * @note At a zero length with two distinct non-null pointers the function
  *       returns true before memcmp, which libc's contract asks, even for
  *       zero bytes, to be given pointers into blocks (VERIFY-039 G17).
+ * @note A null pointer with a length that is not 0 breaks bytes_invariant
+ *       and is no view: compared with a value at another pointer, the
+ *       function returns false without calling memcmp.
  *
  * @sa str_equal()
  */
@@ -437,7 +442,9 @@ static inline u8* bytes_at(bytes_t b, usize i) {
 static inline bool bytes_equal(bytes_t a, bytes_t b) {
     if (a.len != b.len) { return false; }
     if (a.ptr == b.ptr) { return true; }  /* same pointer — covers two bytes_empty() */
-    if (!a.ptr || !b.ptr) { return false; }
+    /* One pointer null: an empty view there equals any empty view, and a
+     * null with a length, no view, equals none (VERIFY-225). */
+    if (!a.ptr || !b.ptr) { return a.len == 0u; }
     if (a.len == 0u) { return true; }     /* no bytes to compare (VERIFY-039 G17) */
     return memcmp(a.ptr, b.ptr, a.len) == 0;
 }
@@ -632,6 +639,9 @@ static inline bool str_is_empty(str_t s) {
 /**
  * @brief Returns true if a and b have identical contents (O(n))
  *
+ * Two empty views are equal wherever they point: str_empty() equals
+ * str_from_cstr("") (VERIFY-225).
+ *
  * @remark Partial functional spec — see bytes_equal note and VERIFY-007.
  * @note On the compare path both views must contain initialized bytes
  *       (ACSL \initialized precondition; the Valgrind CI job enforces
@@ -643,6 +653,9 @@ static inline bool str_is_empty(str_t s) {
  * @note At a zero length with two distinct non-null pointers the function
  *       returns true before memcmp, which libc's contract asks, even for
  *       zero bytes, to be given pointers into blocks (VERIFY-039 G17).
+ * @note A null pointer with a length that is not 0 breaks str_invariant
+ *       and is no view: compared with a value at another pointer, the
+ *       function returns false without calling memcmp.
  *
  * @sa bytes_equal()
  */
@@ -667,7 +680,9 @@ static inline bool str_is_empty(str_t s) {
 static inline bool str_equal(str_t a, str_t b) {
     if (a.len != b.len) { return false; }
     if (a.ptr == b.ptr) { return true; }
-    if (!a.ptr || !b.ptr) { return false; }
+    /* One pointer null: an empty view there equals any empty view, and a
+     * null with a length, no view, equals none (VERIFY-225). */
+    if (!a.ptr || !b.ptr) { return a.len == 0u; }
     if (a.len == 0u) { return true; }     /* no bytes to compare (VERIFY-039 G17) */
     return memcmp(a.ptr, b.ptr, a.len) == 0;
 }

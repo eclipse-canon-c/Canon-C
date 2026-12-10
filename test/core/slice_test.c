@@ -215,16 +215,27 @@ static void test_bytes_equal_one_null_distinct_ptrs(void)
     /* Equal lengths (both 0), distinct ptrs (one NULL, one non-NULL).
      * Same-pointer fast path does not fire (NULL != buf).
      * Length check does not fire (both 0).
-     * `!a.ptr || !b.ptr` IS true (one side is NULL).
-     * This isolates branch C — the "len equal, one side NULL" defensive
-     * check that catches malformed slices distinct from bytes_empty().
-     * The branch is reachable because bytes_empty() and bytes_from(buf,0)
-     * are both valid API outputs with equal length and distinct ptr state. */
+     * `!a.ptr || !b.ptr` IS true (one side is NULL), each side in turn.
+     * bytes_empty() and bytes_from(buf, 0) are both empty views, and two
+     * empty views are equal wherever they point (VERIFY-225). */
     u8      buf[1] = {0};
     bytes_t a      = bytes_empty();          /* {NULL, 0} */
     bytes_t b      = bytes_from(buf, 0);     /* {buf,  0} */
-    EXPECT(!bytes_equal(a, b));
-    EXPECT(!bytes_equal(b, a));               /* commutative across the OR */
+    EXPECT(bytes_equal(a, b));
+    EXPECT(bytes_equal(b, a));                /* commutative across the OR */
+}
+
+static void test_bytes_equal_null_with_length(void)
+{
+    /* A NULL pointer with a length is no view (bytes_invariant), built
+     * here by hand as no constructor builds it: it equals no view of the
+     * same length at another pointer, in either order, and the guard
+     * returns before memcmp (VERIFY-225). */
+    u8      buf[3]    = {0, 0, 0};
+    bytes_t malformed = { NULL, 3u };
+    bytes_t b         = bytes_from(buf, 3);
+    EXPECT(!bytes_equal(malformed, b));
+    EXPECT(!bytes_equal(b, malformed));
 }
 
 /* ── bytes_t — slicing ───────────────────────────────────────────────────── */
@@ -436,13 +447,28 @@ static void test_str_equal_one_null(void)
 {
     /* Equal lengths (0), one NULL ptr, one non-NULL ptr.
      * Same-pointer fast path does not fire.
-     * `!a.ptr || !b.ptr` IS true.
-     * Branch C of str_equal — symmetric to bytes_equal_one_null. */
+     * `!a.ptr || !b.ptr` IS true, each side in turn.
+     * Two empty views, equal wherever they point (VERIFY-225); the
+     * str_t counterpart of test_bytes_equal_one_null_distinct_ptrs. */
     static const char buf[] = "x";
     str_t a = str_empty();
     str_t b = str_from(buf, 0);
-    EXPECT(!str_equal(a, b));
-    EXPECT(!str_equal(b, a));
+    EXPECT(str_equal(a, b));
+    EXPECT(str_equal(b, a));
+    EXPECT(str_equal(str_empty(), str_from_cstr("")));
+}
+
+static void test_str_equal_null_with_length(void)
+{
+    /* A NULL pointer with a length is no view (str_invariant), built here
+     * by hand: it equals no view of the same length at another pointer,
+     * in either order, before memcmp (VERIFY-225). The str_t counterpart
+     * of test_bytes_equal_null_with_length. */
+    static const char buf[] = "abc";
+    str_t malformed = { NULL, 3u };
+    str_t b         = str_from(buf, 3);
+    EXPECT(!str_equal(malformed, b));
+    EXPECT(!str_equal(b, malformed));
 }
 
 static void test_str_starts_with_true(void)
@@ -879,6 +905,7 @@ int main(void)
     test_bytes_equal_same_null_pointer();
     test_bytes_equal_zero_len_distinct_ptrs();
     test_bytes_equal_one_null_distinct_ptrs();
+    test_bytes_equal_null_with_length();
 
     /* bytes_t — slicing */
     test_bytes_slice_basic();
@@ -912,6 +939,7 @@ int main(void)
     test_str_equal_both_empty();
     test_str_equal_zero_len_distinct_ptrs();
     test_str_equal_one_null();
+    test_str_equal_null_with_length();
     test_str_starts_with_true();
     test_str_starts_with_false();
     test_str_starts_with_empty_prefix();
