@@ -61149,3 +61149,136 @@ bound holding, the one goal of its own WP leaves unproved, in the bounds;
 each allocation hands out the next slot; each id comes from `lifetime.h`'s
 generator; and each run-time check fails exactly where its precondition
 is broken. '42's next part is the author's to choose.
+
+---
+
+## VERIFY-222: Pre-registration — '42, CBMC's Ninth Part: core/region.h's Twelve Functions for Any Region Its Invariant Allows, on Five Paths, region_end Calling Its Hooks Last First and Resetting the Arena Attached When It Was Called, Each Run-Time Check Failing Exactly Where Its Precondition Is Broken
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-222 |
+| **Date**       | 2026-12-10 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 9f96c35 (VERIFY-221's change; its close is pushed with this): `8` #263, `17` #49 and `18` #8 there, green. Nothing they read has changed since but what this push changes. VERIFY-223's record and change are pushed with this. |
+| **Scope**      | `tools/cbmc/region.c`, new: the harnesses. `tools/cbmc/cbmc.py`: the unit, its five paths, `default`, `ndebug`, `strict`, `no_parent` and `debug`; `ABSENT`'s entry for `region_set_parent`, which `no_parent` leaves out; its docstring; `README.md`. `.github/workflows/cbmc.yml`: the job `cbmc-region`; `core/region.h` in its lists; its header. `.github/workflows/records.yml`: the check's name and comment, its header. `.github/workflows/README.md`, `README.md`, `docs/verification.md`, `docs/status.md`. |
+| **Category**   | To-do item '42, its ninth part: `core/region.h`, the author's choice of 2026-12-10 for the part after `core/pool.h`. |
+
+### What is missing
+
+WP proves `region.h`'s contracts but 39 goals, 3705 of 3744 in
+`frama-c-region`: the 33 it inherits from `arena.h` and six of its own.
+Five are `region_end`'s around a hook, which no clause can state of code
+behind a pointer: the check that a hook is a valid function, the slot's
+two stores after it, and the loop's invariant and variant after it; the
+sixth is `region_begin`'s invariant, after the store of a compound
+literal (VERIFY-011, VERIFY-039 G19). The proofs build `region.h` without
+its checks (`CANON_NO_REQUIRE`): no proof says that a run-time check fails
+exactly where its precondition is broken, nor what `region_assert_open`
+and `region_assert_borrow_valid` do under `NDEBUG` and `CANON_STRICT`, nor
+what `CANON_NO_REGION_PARENT` leaves.
+
+### What is decided
+
+- **`tools/cbmc/region.c`**, one harness a function, each claim stated
+  from `region.h`'s words, not its code. A Region is any its invariant
+  allows: any id, open or closed, no arena or one `arena_invariant`
+  allows, as in `arena.c`, a parent of `NULL` or another Region, and up
+  to `REGION_MAX_CLEANUP` hooks, each slot empty or holding one of two
+  hooks with any context, an integer converted to a pointer: one records
+  its context, the other records it and stores another arena in the
+  Region's, which `region_end`'s note allows. Both keep
+  `region_hook_rule`. `region_end` calls each hook found below
+  `num_hooks`, last first, with its context, and no other; clears each
+  one's slot; resets the arena attached when it was called, whatever a
+  hook stores, as `arena.h` says `arena_reset` does, and leaves the other
+  as it was; and leaves the Region closed, with no hook and no arena, its
+  id kept. `region_begin` opens a Region, with no arena and no hook, its
+  id its address, never `REGION_ID_STATIC`. `region_attach_arena`,
+  `region_register` and `region_set_parent` change what they say and
+  nothing else, `region_register` true exactly when a slot is free, the
+  hooks before it as they were. The queries give the fields, or what each
+  says for `NULL`. `lifetime_assert_valid` fails exactly for a borrow
+  that is not `REGION_ID_STATIC` against a source closed or of another
+  id; `region_assert_open` and `region_assert_borrow_valid` likewise where
+  `ensure_msg` checks, and never under `NDEBUG` without `CANON_STRICT`.
+- **The run-time checks**: each harness gives the inputs that break a
+  precondition `region.h` checks, a `NULL` Region, arena, hook or parent,
+  a closed Region or parent; the handler checks that a contract fails
+  exactly where one is broken, and a call that returns must have broken
+  none, as in `memory.c`, `arena.c` and `pool.c`.
+- **Five paths**: `default`; `ndebug` (`-DNDEBUG`); `strict` (`-DNDEBUG
+  -DCANON_STRICT`); `no_parent` (`-DCANON_NO_REGION_PARENT`), where
+  `region_set_parent` is absent, named so in `ABSENT`, and
+  `region_has_parent` is false; and `debug` (`-DCANON_ARENA_DEBUG
+  -DCANON_LIFETIME_DEBUG`), where `region_end`'s reset also clears the
+  arena's counters and draws the arena's next id from `lifetime.h`'s
+  generator, the one `lifetime.c` states (VERIFY-218). Every run with
+  MiniSat, none with Z3.
+- **The control**: a Region having no hook, refuted by its one property
+  on each path.
+- **The job**: `cbmc-region`, beside the nine, with `apt-install`'s entry
+  `cbmc`. Enforced from run 1.
+- **Not here**: hooks other than the two, among them one that registers
+  another or allocates from the arena; two threads; `REGION_MAX_CLEANUP`
+  other than 8.
+
+### Measured here
+
+With Ubuntu 24.04's `cbmc` 5.95.1-4ubuntu1 (MiniSat 2.2.1), the
+preprocessor gcc 13.3.0:
+
+- **`cbmc.py run tools/cbmc/region.c`**, on a copy of the tree: exit 0,
+  in 5.0 minutes. "cbmc region.h default: 12 of 12 harnesses
+  verified, one for each of its 12 functions; the control refuted", the
+  same for `ndebug`, `strict` and `debug`, and "cbmc region.h no_parent:
+  11 of 11 harnesses verified, one for each of its 12 functions but 1
+  this path leaves out (region_set_parent); the control refuted", its log
+  "no_parent region_set_parent: left out, as the header does
+  (VERIFY-222)". On `default` and `strict` each harness 0 of 453
+  properties failed, but `harness_lifetime_assert_valid`'s 451 and
+  `harness_region_end`'s 455, and the control 1 of 441; on `ndebug` 435,
+  433, 437 and 423; on `no_parent` 420, 418, 422 and 408; on `debug` 589,
+  587, 591 and 577. The slowest, `harness_region_end` on each path,
+  48.9 to 62.9 seconds; every other harness under a second.
+- **Faults put in**, each harness alone with the runner's flags, each
+  refuted: `region_begin` leaving the id unset; `region_end` calling the
+  hooks first first; resetting the arena a hook stored, not the one
+  attached when it was called, on `default` and on `debug`; leaving a
+  called hook in its slot; leaving the hook count; leaving the Region
+  open; `region_attach_arena` taking a `NULL` arena; `region_register`
+  filling a slot past the last; dropping the context;
+  `region_set_parent` taking a closed parent;
+  `region_assert_borrow_valid` not comparing the id, on `default` and on
+  `strict`; `lifetime_assert_valid` checking a `REGION_ID_STATIC` borrow;
+  `region_hook_count` giving 1 for `NULL`; and `region_has_parent` true
+  under `CANON_NO_REGION_PARENT`.
+- **The other units**: the runner's code is VERIFY-218's; its tables gain
+  `region.c`'s entries.
+- `cbmc.py check`: "cbmc check: 18 functions of core/primitives/bits.h, 18 harnesses; 30 functions of core/primitives/checked.h, 30 harnesses; 24 functions of core/primitives/compare.h, 24 harnesses; 21 functions of core/primitives/ptr.h, 21 harnesses; 3 functions of core/primitives/contract.h, 3 harnesses; 2 functions of core/primitives/lifetime.h, 1 harnesses; 27 functions of core/memory.h, 27 harnesses; 23 functions of core/arena.h, 23 harnesses; 21 functions of core/pool.h, 21 harnesses; 12 functions of core/region.h, 12 harnesses; 7 run(s) with Z3, 4 undecided, 1 property set aside, 4 function(s) left out on 6 path(s); 0 problem(s)".
+- `which_workflows.py`, with VERIFY-223's change: `1`, `2`, `3`, `8`,
+  `17` and `18` run; its check, 18 workflows, 735 files, 0 problems.
+- `8`'s checks on the records and the changes.
+
+Not here: the runner, and the times there.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| K1 | **The workflows**: `1`, `2`, `3`, `8`, `17` and `18` run, and no other: `8`, `17` and `18` for this change, `1`, `2`, `3` and `8` for VERIFY-223's. | another set | H: `which_workflows.py` |
+| K2 | **`cbmc-region`**: green at its first attempt, `cbmc` 5.95.1-4ubuntu1 from `apt-install`'s entry `cbmc`; its five notices the lines above, times aside, and the slowest's name with them, `harness_region_end` on each path. In its log the property counts above, and "no_parent region_set_parent: left out, as the header does (VERIFY-222)". | a failure, another line, or another count | H: the package measured here |
+| K3 | **The nine other CBMC jobs**: green, their notices #8's, times aside, and the slowest's name with them where the runs take seconds or less, `cbmc-compare`'s, `cbmc-ptr`'s, `cbmc-contract`'s and `cbmc-lifetime`'s. | a failure, or another notice | H: the runner's code unchanged |
+| K4 | **`8`**: green, no notice; its log's "cbmc check: …" as above and "workflow lists: 18 workflows, 735 files their jobs read against their paths: 0 problem(s)". | a failure, a notice, or another line | H: run here |
+| K5 | **`17`**: green, its notice #49's. | a failure, or another notice | H: no example changes |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If K2 holds**, `region.h`'s twelve functions are checked for any
+  Region its invariant allows, on five paths: `region_end` calls its
+  hooks last first, clears their slots and ends, for two hooks that keep
+  the rule, what the six goals of its own WP leaves stand for, and resets
+  the arena attached when it was called; and each run-time check fails
+  exactly where its precondition is broken. '42's next part, `slice.h`,
+  `ownership.h` or a layer beyond `core/`, is the author's to choose.
