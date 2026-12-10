@@ -61503,3 +61503,141 @@ Five of five.
 `__USE_MINGW_SETJMP_NON_SEH` under MinGW again, in both builds, and
 `master` is green. Why `contract_test` stops at `-O2` when `setjmp` gives
 the frame, under r777 and GCC 16.2.0, is to-do item '80.
+
+---
+
+## VERIFY-225: Pre-registration — bytes_equal and str_equal Find Two Empty Views Equal Wherever They Point
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-225 |
+| **Date**       | 2026-12-10 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 73b55bc (VERIFY-224's change; its close is pushed with this): `1` #162, `2` #208, `3` #169 and `8` #265 there, green. The other workflows this push starts last ran green: `17` #50 and `18` #9 at 607feac; `10` #20 and `11` #26 at d2836a9; `6` #160, `7` #54, `14` #46, `15` #23 and `9` #64 at df59506, `9`'s g13 probe at #62 (8802814); `5` #155 at f58a90b; `4` #153 at c64ffe3. `13` and `16` run the units a push changes: of the fifteen this one does, bitset last at #36 and #20 (df59506), hashmap at #33 and #18 (9239430), region at #30 and #15 (2fbce3d), the twelve others at #29 and #14 (4ee6257). Nothing they read has changed since but what this push changes. |
+| **Scope**      | `core/slice.h`: `bytes_equal` and `str_equal`, where one pointer is null, return whether the length is 0, where they returned false; their comments. `test/core/slice_test.c`: the two tests that pinned false expect true; two new ones, of a null pointer with a length. `tools/size/pins.txt` and `docs/code-size.md`: `slice.h`'s and `borrow.h`'s bytes, and 35 rows' tokens. `RELEASES.md`: the change, under "Since v1.3.0". |
+| **Category**   | Found in writing '42's tenth part, `core/slice.h` under CBMC: the header says the two functions compare contents, and for two empty views the code did not. The author's answer (2026-12-10): fix the code. |
+
+### What is missing
+
+`slice.h` says `bytes_equal` returns true "iff a.len == b.len and
+bytewise contents match", and `str_equal` "if a and b have identical
+contents". Two empty views have no byte that could differ, and the API
+makes empty views at a null pointer and elsewhere: `bytes_empty()` and
+`bytes_from(buf, 0)`, `str_empty()` and `str_from_cstr("")`. Given one of
+each, both functions returned false. A CBMC probe here asserts
+`bytes_equal(bytes_empty(), bytes_from(buf, 0))` and
+`str_equal(str_empty(), str_from_cstr(""))`: both fail.
+
+It came from a guard. `a5a8eb11` (2026-02-13), which added the header,
+returned false for a null operand before any test of the length, keeping
+`memcmp` from a null pointer. `39b6a44c` (2026-05-02) pinned the result in
+two tests written to reach that branch, which they call the check "that
+catches malformed slices"; VERIFY-039 G17 (`64f4bd1b`) put its zero-length
+return after the guard. Around them the library compares contents:
+`str_starts_with` and `str_ends_with` find an empty prefix or suffix in any
+view, and `semantics/borrow.h`'s `borrowed_bytes_eq` finds two empty views
+equal, as its contract states, where `borrowed_str_eq`, "content-based via
+str_equal", did not.
+
+### What is decided
+
+- **The change**: in both functions the guard for a null pointer returns
+  `a.len == 0u`: true for two empty views, false for a null pointer with
+  a length, which breaks the type's invariant (`bytes_invariant`,
+  `str_invariant`) and is no view, as before. Nothing else moves: no
+  branch is added, removed or put elsewhere, so the conditions gcov
+  counts, the conditional statements WP splits on and the points of its
+  smoke tests are those of before, and the contracts are unchanged.
+  Moving the zero-length return before the guard, as `borrowed_bytes_eq`
+  has it, would leave the guard unreachable under the contracts: in each
+  of the fifteen proof units that include the header a smoke test that
+  fails, or, with `borrowed_bytes_eq`'s `dead_by_invariant` assertion, a
+  goal more; and two outcomes gcov reaches only with values the contract
+  rules out.
+- **The tests**: `test_bytes_equal_one_null_distinct_ptrs` and
+  `test_str_equal_one_null` expect true, in both orders, the second also
+  of `str_empty()` and `str_from_cstr("")`.
+  `test_bytes_equal_null_with_length` and
+  `test_str_equal_null_with_length` build `{NULL, 3}` by hand and expect
+  false against a view of 3 bytes, in both orders.
+- **What a caller sees**: `RELEASES.md`, under "Since v1.3.0": the two
+  functions, and `borrowed_str_eq`, which calls `str_equal`.
+- **Not here**: `core/memory.h`'s `mem_equal_bytes`, the same code on
+  `cbytes_t`, whose contract states the old result (its behavior
+  `one_null`) and whose comment the new ("Both empty (len == 0, ptr may
+  differ) → true"); and `slice.h` under CBMC ("What follows").
+
+### Measured here
+
+With gcc 13.3.0, the cross compilers of `2`'s `embedded` job, CBMC
+5.95.1, and Ubuntu's gcc-14 14.2.0 and Cppcheck 2.13.0, installed here for
+this, the runners' versions:
+
+- **The tests**, Debug: 61 of 61 pass. The new `slice_test.c` against the
+  old header: 5 assertions fail, the five that now expect true; the four
+  of a null pointer with a length pass with either header.
+- **The probe**, with `18`'s checks and `--unwind 65`: with the old
+  header 2 of its 29 properties fail, the two equalities; with the new,
+  none.
+- **MC/DC**, `3`'s coverage job as its steps run it: "MC/DC 2090 / 2236"
+  and its eight cover TUs' figures, before and after, every file's row
+  the same, `slice.h`'s 54 / 58.
+- **Code size**, `size.py run`: before, "as pinned: 58 rows, 812
+  figures", and its notices #208's but the compile times; after, 53
+  differences: `slice.h`'s twelve figures, 12 to 28 bytes more; six of
+  `borrow.h`'s, those at `-O2`, 4 to 16 more, its `borrowed_str_eq`
+  having `str_equal` inlined; and 35 rows' tokens, 8 more each, `slice.h`
+  and each header that includes it. In all: 421637 tokens, the most
+  25329 (`data/hashmap/hashmap_range.h`); Cortex-M0+ 41830 bytes at `-Os`
+  as shipped, 28742 with checks off, 57480 and 42148 at `-O2`;
+  Cortex-M4 41492, 29128, 55214 and 40716; RV32IMAC 49410, 33164, 68288
+  and 48310. Pinned again with `size.py pin`; `docs/code-size.md`'s
+  tables from `size.py table`, its text where it gives a figure.
+- **MISRA**, `3`'s Cppcheck command on the headers: the same 62 findings
+  before and after, none in `slice.h`.
+- **GCC 14's `-fanalyzer` and Clang 18's `--analyze`** (headers too,
+  VERIFY-190) on `slice_test.c`: no finding before or after.
+- **WP, Eva and MetAcsl** do not run here. On one path of each function,
+  the code they read assigns `a.len == 0u`, a comparison, where it
+  assigned 0: no statement, conditional, call or annotation is added or
+  moved, and on that path, where the lengths are equal and the pointers
+  differ, each of the three postconditions holds whatever the value. No
+  Eva program gives either function, or `borrowed_str_eq`, a null view.
+- **`which_workflows.py`**: every workflow but `12`; in `9` the g13,
+  pointer, aorai, smoke, hmframe and m4gap probes; in `13` and `16` the
+  fifteen units that include `slice.h`, as `agreement.py affected` and
+  `smoke.py affected` list them: vec, bitset, stack, vec-fmt, hashmap,
+  vec-range, region, stringbuf, pool, priority-queue, arena, memory,
+  array, borrow and slice; `14`'s fifteen programs that include it, five
+  of them read with `-CC`, whose macros this does not touch.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| P1 | **The workflows**: every workflow but `12` runs, `1` to `11` and `13` to `18`, and no other; in `9`, `changes` and the g13, pointer, aorai, smoke, hmframe and m4gap probes' jobs; `13`'s and `16`'s first jobs name the fifteen units "Measured here" lists, in its order. | another set, or other units | H: `which_workflows.py`, `agreement.py affected`, `smoke.py affected` |
+| P2 | **`1`**: its 39 jobs green, `slice_test` passing in each that runs the tests; their notices #162's, times aside; GitHub's note of the macOS runners' queues where it posts one, and the mingw jobs' MSYS2 cache warning where it comes; no other annotation. | a failure, a test failing, another notice, or another warning or error | M–H: the tests here; the Windows, FreeBSD and Cygwin images move on their own |
+| P3 | **`2`**: its 68 jobs green. `embedded`: "as pinned: 58 rows, 812 figures"; 421637 tokens, the most 25329 (`data/hashmap/hashmap_range.h`); 857 functions at each target, and in bytes, at `-Os` as shipped and with checks off, then at `-O2`: Cortex-M0+ 41830, 28742, 57480, 42148; Cortex-M4 41492, 29128, 55214, 40716; RV32IMAC 49410, 33164, 68288, 48310. `metrics`: #208's, "as pinned, 859 functions", "statements 9051 in all". The other notices #208's, times aside, the `armhf-native` legs' following their runners; no other annotation. | a failure, another figure, or another notice | M–H: the size run here; Frama-C's Metrics does not run here |
+| P4 | **`3`**: its 29 jobs green, their notices #169's, times aside: "MC/DC 2090 / 2236" and its eight cover TUs' figures, MISRA's 63 real findings, and the three analyzers' findings, as pinned; GitHub's note of the macOS runners' queues where it posts one; no other annotation. | a failure, or another notice | M–H: the coverage job, Cppcheck and the two analyzers here |
+| P5 | **The proofs, `4`, `5`, `6`, `7`, `10` and `11`**: their 14, 5, 11, 7, 29 and 99 jobs green, each notice its last run's, notice for notice (#153, #155, #160, #54, #20 and #26; `7`'s jobs post none); among them `frama-c-slice` "proved 390 / 398; unproved 8", at x86_64, at `10`'s msp430_small and at `11`'s nine models, and `frama-c-borrow` 2451 / 2465. | another figure, another notice, or a failure | M–H: WP does not run here; the goals are the same, and with `-wp-split` as many, since the conditional statements are; `10`'s vec-range at Cortex-M4, near its limit (VERIFY-200) |
+| P6 | **`16`, by its pins**: its sixteen jobs green; each of the fifteen units "as pinned", its smoke tests and their failures by kind as at its last run, `frama-c-slice`'s "smoke tests 92, passed 84, failed 8 (call 4, dead code 4)". | a failure, another count, or a difference | M–H: WP does not run here; its smoke tests' points, the statements after a branch or a call, and the calls and loops, are those of before |
+| P7 | **`13`, by its pins**: its 62 jobs green; each unit "Against its pins: 0 difference(s)", its goals, "by two", "by one", "by none", each prover's proved, and "Proved, with Terminating and Unreachable", as at its last run, `frama-c-slice` 390 / 398; the total "15 of 27 units: 61395 goals, Terminating and Unreachable 2628 of them", by two 251, by one 114, by none 626, "proved, with Terminating and Unreachable, 60769 / 61395". What WP itself proves, Qed, and what the provers prove alone, in each unit's line and each prover's, as there, or with up to four goals a unit passed from the first to the second, sixty in the total: on the guards' paths each function's first postcondition, `\result == \true \|\| \result == \false`, now meets a comparison where Qed had a constant. | a failure, a difference, another figure, or another shift | M: WP does not run here, nor is Qed's way with the comparison read here |
+| P8 | **`14`, `15`, `17` and `18`**: green, their notices their last runs' (#46, #23, #50 and #9), times aside, `14`'s ten warnings, the SARIF upload's fingerprints, among them; in `18`, the slowest harness's name aside in `compare.h`'s, `ptr.h`'s, `contract.h`'s and `lifetime.h`'s jobs. **`9`**: its 62 jobs that run green, their notices their last runs', g13's #62's, the others' #64's; no other annotation. | a failure, another notice, or a warning or error | M–H: the Eva programs give neither function a null view |
+| P9 | **`8`**: its two jobs green, neither with a notice. | a failure, or a notice | H |
+
+**Not predicted**: the times; in `13`, the goals a run finds slow, and
+the total's distinct names; the version of the images.
+
+### What follows
+
+- **If P2 to P9 hold**, `bytes_equal` and `str_equal` compare contents for
+  every view, empty ones too, and of what the workflows measure only the
+  code size has moved.
+- **Next**, '42's tenth part, VERIFY-226: `core/slice.h` under CBMC, its
+  22 functions and `DEFINE_SLICE`'s fourteen, the equalities among them at
+  lengths up to 64 (`memcmp`'s and `strlen`'s loops at `--unwind 65`);
+  the runner to name a macro's functions, whose names `##` builds.
+- **`mem_equal_bytes`**, for the author: the same change, its contract's
+  behaviors `one_null` and `zero_len` with it, the memory unit's goals,
+  `cbmc-memory`'s claim and `memory_test.c`; or its comment, to say what
+  its contract says.
