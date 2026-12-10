@@ -61513,6 +61513,7 @@ the frame, under r777 and GCC 16.2.0, is to-do item '80.
 | **ID**         | VERIFY-225 |
 | **Date**       | 2026-12-10 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-10 — Scored: P1 to P9 MATCH. CLOSED: nine of nine ("Scored", below). The push started every workflow but `12`, each green at its first attempt: of its 483 jobs 471 ran, green, and nine probes' twelve were skipped. `bytes_equal` and `str_equal` find two empty views equal wherever they point; of what the workflows measure only the code size moved, as pinned. The Status above is the record as committed. |
 | **Baseline**   | 73b55bc (VERIFY-224's change; its close is pushed with this): `1` #162, `2` #208, `3` #169 and `8` #265 there, green. The other workflows this push starts last ran green: `17` #50 and `18` #9 at 607feac; `10` #20 and `11` #26 at d2836a9; `6` #160, `7` #54, `14` #46, `15` #23 and `9` #64 at df59506, `9`'s g13 probe at #62 (8802814); `5` #155 at f58a90b; `4` #153 at c64ffe3. `13` and `16` run the units a push changes: of the fifteen this one does, bitset last at #36 and #20 (df59506), hashmap at #33 and #18 (9239430), region at #30 and #15 (2fbce3d), the twelve others at #29 and #14 (4ee6257). Nothing they read has changed since but what this push changes. |
 | **Scope**      | `core/slice.h`: `bytes_equal` and `str_equal`, where one pointer is null, return whether the length is 0, where they returned false; their comments. `test/core/slice_test.c`: the two tests that pinned false expect true; two new ones, of a null pointer with a length. `tools/size/pins.txt` and `docs/code-size.md`: `slice.h`'s and `borrow.h`'s bytes, and 35 rows' tokens. `RELEASES.md`: the change, under "Since v1.3.0". |
 | **Category**   | Found in writing '42's tenth part, `core/slice.h` under CBMC: the header says the two functions compare contents, and for two empty views the code did not. The author's answer (2026-12-10): fix the code. |
@@ -61641,3 +61642,41 @@ the total's distinct names; the version of the images.
   behaviors `one_null` and `zero_len` with it, the memory unit's goals,
   `cbmc-memory`'s claim and `memory_test.c`; or its comment, to say what
   its contract says.
+
+### Scored (2026-12-10)
+
+The push of f48bed4, 83bf2c1 and 8aa5f52 started seventeen workflows,
+each green at its first attempt: `8` #266 and `17` #51 in seconds, `18`
+#10 in 4 minutes, `2` #209 in 9, `14` #47 in 11, `9` #65 in 12, `3` #170
+in 13, `5` #156 in 18, `16` #21 in 26, `1` #163 in 31, `15` #24 in 38,
+`4` #154 in 53, `13` #37 in 56, `7` #55 in 63, `11` #27 in 70, and `6`
+#161 and `10` #21 in 88. Of their 483 jobs, 471 ran, all green, and
+twelve of `9`'s were skipped, probes this push does not choose. The API
+gives 1018 annotations: `14`'s ten warnings, and notices. In nineteen
+jobs it gives a notice two to four times, forty copies more in all,
+where each job's log shows it once (`##[notice]`), `14`'s Aorai job
+aside, whose log shows its ten: GitHub's, set aside here and from now on,
+each job's notices read as its log shows them.
+
+| # | scored |
+|---|--------|
+| P1 | **MATCH.** Every workflow but `12` ran, and no other. In `9`, `changes` and the six probes' 61 jobs: g13's one, pointer's 26, aorai's 4, smoke's 27, hmframe's one and m4gap's two. `13`'s and `16`'s first jobs: "15 unit(s)", the fifteen in "Measured here"'s order. |
+| P2 | **MATCH.** `1`'s 39 jobs green, `slice_test` among the 61 passing (`mingw (Debug)`'s log: "Test #11: slice_test … Passed", "100% tests passed out of 61"); their notices #162's, times aside; neither GitHub's macOS note nor the MSYS2 cache warning this time; no annotation of another level. |
+| P3 | **MATCH.** `2`'s 68 jobs green. `embedded`: "as pinned: 58 rows, 812 figures"; "421637 tokens", "the most 25329 (data/hashmap/hashmap_range.h)"; 857 functions at each target; RV32IMAC 49410, 33164, 68288 and 48310, Cortex-M4 41492, 29128, 55214 and 40716, Cortex-M0+ 41830, 28742, 57480 and 42148, as predicted, figure for figure. `metrics` #208's. The other notices #208's, times aside, but `armhf-native (Release, debug)`'s, which followed its runner; no annotation of another level. |
+| P4 | **MATCH.** `3`'s 29 jobs green, their notices #169's, times aside: "MC/DC 2090 / 2236" and the cover TUs' figures, MISRA's 63 real findings and the analyzers' as pinned; no annotation of another level. |
+| P5 | **MATCH.** `4`'s 14 jobs, `5`'s 5, `6`'s 11, `7`'s 7, `10`'s 29 and `11`'s 99 green, each notice its last run's, notice for notice, GitHub's copies aside; `7`'s jobs post none. `frama-c-slice` "proved 390 / 398; unproved 8" at x86_64, at msp430_small and at the nine models; `frama-c-borrow` 2451 / 2465; vec-range at Cortex-M4 5186 / 5230 as pinned. |
+| P6 | **MATCH.** `16`'s sixteen jobs green; each of the fifteen units "as pinned", its smoke tests and failures by kind as at its last run, `frama-c-slice`'s "smoke tests 92, passed 84, failed 8 (call 4, dead code 4)". |
+| P7 | **MATCH.** `13`'s 62 jobs green; each unit "Against its pins: 0 difference(s)"; goals, "by two", "by one", "by none" and "Proved, with Terminating and Unreachable" as at each unit's last run, and each prover's proved; the total "15 of 27 units: 61395 goals, Terminating and Unreachable 2628 of them; proved by WP itself 50841; by all three provers alone 6935; by two 251; by one 114; by none 626; proved, with Terminating and Unreachable, 60769 / 61395", word for word. No goal passed from Qed to the provers: `frama-c-slice`'s three provers each "Qed 303", as at #29. Beside it: in fourteen prover jobs, the goals a prover did not prove fell otherwise among Timeout, Unknown and Failed (`frama-c-stack`'s Alt-Ergo "Timeout 72; Unknown 15" where #29 had 54 and 33), the proved counts the same; the prediction does not name that split. It is the provers' running out of time, and is set aside as the times are from now on. |
+| P8 | **MATCH.** `14`'s 14 jobs, `15`'s 3, `17`'s one and `18`'s 10 green, their notices #46's, #23's, #50's and #9's, times aside, `18`'s slowest names even the same; `14`'s ten warnings #46's, message for message. `9`'s 62 jobs that ran green, their notices g13's #62's and the others' #64's; no annotation of another level. |
+| P9 | **MATCH.** `8`'s two jobs green, neither with an annotation. |
+
+Nine of nine.
+
+**Closed.** `bytes_equal` and `str_equal` compare contents for every
+view: `bytes_empty()` equals `bytes_from(buf, 0)`, `str_empty()` equals
+`str_from_cstr("")`, and a null pointer with a length equals no view at
+another pointer, without `memcmp`. Every proof, smoke test, MC/DC figure,
+MISRA finding and analyzer finding is as before; only the code size moved,
+as pinned. `core/memory.h`'s `mem_equal_bytes`, the same code under a
+contract that states the old result, is the author's question ("What
+follows").
