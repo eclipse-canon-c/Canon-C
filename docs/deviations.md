@@ -61833,6 +61833,7 @@ tests hold it; only the code size moved, as pinned.
 | **ID**         | VERIFY-227 |
 | **Date**       | 2026-12-11 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-11 — Scored: R1 to R5 MATCH. CLOSED: five of five ("Scored", below). `8`, `17` and `18` ran, green at their first attempt; `cbmc-slice` verified the thirty-six harnesses on each of its three paths, each line of its log as here but the times. The Status above is the record as committed. |
 | **Baseline**   | 63667ca (VERIFY-226's change; its close is pushed with this): `8` #267, `17` #52 and `18` #11 there, green. |
 | **Scope**      | `tools/cbmc/slice.c`, new: a harness for each of `core/slice.h`'s thirty-six functions, and the control. `tools/cbmc/cbmc.py`: the unit, its three paths, and a function a macro builds with `##` named at the instance its unit defines. `.github/workflows/cbmc.yml`: the job `cbmc-slice`. `records.yml`'s CBMC step, `tools/cbmc/README.md`, `.github/workflows/README.md`, `README.md`, `docs/status.md` and `docs/verification.md`: the unit. |
 | **Category**   | To-do item '42, its tenth part: `core/slice.h`, the author's choice (2026-12-10). VERIFY-225 and VERIFY-226 came out of its probe. |
@@ -61937,3 +61938,25 @@ slowest.
   says, with the next change to `slice.h`.
 - **Next**, '42's eleventh part, `core/ownership.h`, its eight functions;
   then CPAchecker ('82).
+
+### Scored (2026-12-11)
+
+The push of 887e816, 6e10e28 and 50faaef started three workflows, each
+green at its first attempt: `17` #53 in 12 s, `8` #268 in 16 s and `18`
+#12 in 9.6 minutes. Their 14 jobs gave 25 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| R1 | **MATCH.** `8`, `17` and `18` ran, and no other. |
+| R2 | **MATCH.** `18`'s eleven jobs green. The ten others' notices #11's, the slowest names even the same. `cbmc-slice`'s three: "36 of 36 harnesses verified, one for each of its 36 functions; the control refuted", the slowest `harness_str_ends_with` at `default`, 47.4 s, and `harness_str_starts_with` at `ndebug` and `odd`, 57.1 and 55.0 s, two of the four comparisons; the paths in 2.9, 3.1 and 3.2 minutes. No other annotation. |
+| R3 | **MATCH.** `cbmc-slice`'s log has the 111 lines of the run here, harness for harness and path for path, but the times: each harness "VERIFIED, 0 of N properties failed, MiniSat", N 188, 169, 179 or 171, and the control "refuted, 1 of 171 properties failed", on each path; CBMC "5.95.1-4ubuntu1", as here. |
+| R4 | **MATCH.** `8`'s two jobs green, neither with an annotation; its CBMC step: "36 functions of core/slice.h, 36 harnesses; 7 run(s) with Z3, 4 undecided, 1 property set aside, 4 function(s) left out on 6 path(s); 0 problem(s)". |
+| R5 | **MATCH.** `17` green, its notice #52's: "2 of 2", "28 of 28; 0 failed". |
+
+Five of five.
+
+**Closed.** `18` checks `core/slice.h`'s thirty-six functions, its
+twenty-two and `DEFINE_SLICE`'s fourteen at `i32` and at a struct of
+three bytes, on views of up to 16 bytes, their equalities in full; the
+runner names a macro's functions at its unit's instance. Of `core/`,
+`ownership.h` is left for '42.
