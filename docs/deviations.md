@@ -61420,3 +61420,63 @@ handler too, passed at `-O2`.
 **Closed.** The `-O0` failure VERIFY-152 worked around is gone at r777;
 the switch goes back in, as this record said, now for the failure at
 `-O2`, whose cause is open.
+
+---
+
+## VERIFY-224: Pre-registration — MinGW's setjmp Switch Back In, for contract_test at -O2 Under mingw-w64 r777
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-224 |
+| **Date**       | 2026-12-10 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 607feac (VERIFY-223's change; its close and VERIFY-222's are pushed with this): `1` #161, `2` #207, `3` #168 and `8` #264 there, all green but `1`'s `mingw (Release)`. Nothing they read has changed since but what this push changes. |
+| **Scope**      | `CMakeLists.txt`: the two blocks that give `contract_test`, `borrow_test` and `bitset_test` mingw-w64's `__USE_MINGW_SETJMP_NON_SEH` under MinGW, back, their code as before VERIFY-223, their comment saying why. `.github/workflows/ci.yml`: the `mingw` jobs' comment. |
+| **Category**   | VERIFY-223's miss: without the switch, under mingw-w64 r777, `mingw (Release)` stops `contract_test` at `-O2`. The author chose, on 2026-12-10: the switch back in, both builds; the `-O2` cause a to-do item ('80). |
+
+### What is missing
+
+`1` #161, VERIFY-223's run: without the switch, under mingw-w64's CRT and
+headers at 14.0.0.r777.g38da246f8-2 and GCC 16.2.0, `mingw (Debug)` ran
+61 of 61, and `mingw (Release)` 60, `contract_test` ending with "Exit
+code 0xc0000028", STATUS_BAD_STACK, at `-O2`. `master` is red on that
+job. `1` #160 ran both jobs under the same r777, the same GCC and the
+switch: 61 of 61 each.
+
+### What is decided
+
+- **The switch back**: `CMakeLists.txt`'s two blocks give the three tests
+  `__USE_MINGW_SETJMP_NON_SEH` under MinGW, in both builds, their code as
+  before VERIFY-223, word for word; their comment says why it went in
+  (r757 at `-O0`, VERIFY-152) and why it is back (r777 at `-O2`,
+  VERIFY-223, the cause open). `ci.yml`'s comment says the same, briefly.
+- **The cause**: not sought here. It is '80 on the list: the route every
+  contract's handler takes since VERIFY-163, r777's CRT or GCC; nothing
+  here runs Windows.
+
+### Measured here
+
+- `git diff 607feac^ HEAD -- CMakeLists.txt`: the comment alone differs;
+  the two `if(MINGW)` blocks are as they were.
+- `which_workflows.py`: `1`, `2`, `3` and `8` run.
+- `8`'s checks on the record and the change.
+
+Not here: Windows.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| N1 | **The workflows**: `1`, `2`, `3` and `8` run, and no other. | another set | H: `which_workflows.py` |
+| N2 | **`mingw (Debug)` and `mingw (Release)`**: green at their first attempt, mingw-w64's CRT and headers at r777 or later, "100% tests passed out of 61", `contract_test`, `borrow_test` and `bitset_test` passing among them; no notice, and, where it comes, the warning that one could not save the MSYS2 cache the other was saving. | a failure, a test failing, a notice, or another warning or error | H: #160, the same packages and the switch, 61 of 61 in each |
+| N3 | **`1`'s 37 other jobs**: green, their notices #161's, times aside; GitHub's note of the macOS runners' queues where it posts one; no annotation of another level. | a failure, another notice, or a warning or error | M–H: the Windows, FreeBSD and Cygwin images move on their own |
+| N4 | **`2`'s 68 jobs**: green, their notices #207's, times aside, the `armhf-native` legs' following their runners; no annotation of another level. | a failure, another notice, or a warning or error | M–H |
+| N5 | **`3`'s 29 jobs**: green, their notices #168's, times aside, and GitHub's note of the macOS runners' queues where it posts one; `8`'s two jobs green, no notice, their log's lines #264's; no annotation of another level. | a failure, another notice or line, or a warning or error | M–H |
+
+**Not predicted**: the times, and the version of the images.
+
+### What follows
+
+- **If N2 holds**, `master` is green again, the three tests built as
+  before VERIFY-223, and '80 holds what is open: why `contract_test`
+  stops at `-O2` when `setjmp` gives the frame, under r777 and GCC 16.2.
