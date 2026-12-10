@@ -61680,3 +61680,103 @@ MISRA finding and analyzer finding is as before; only the code size moved,
 as pinned. `core/memory.h`'s `mem_equal_bytes`, the same code under a
 contract that states the old result, is the author's question ("What
 follows").
+
+---
+
+## VERIFY-226: Pre-registration — mem_equal_bytes Finds Two Empty Views Equal Wherever They Point
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-226 |
+| **Date**       | 2026-12-10 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 8aa5f52 (VERIFY-225's change; its close is pushed with this): `1` #163, `2` #209, `3` #170, `4` #154, `5` #156, `6` #161, `7` #55, `8` #266, `9` #65, `10` #21, `11` #27, `13` #37, `14` #47, `15` #24, `16` #21, `17` #51 and `18` #10 there, green; `9`'s g4 probe last at #62 (8802814), green. |
+| **Scope**      | `core/memory.h`: `mem_equal_bytes`, where one pointer is null, returns whether the length is 0, where it returned false; its behavior `one_null` says so; its comment. `test/core/memory_test.c`: a test of two empty views, one at NULL. `tools/cbmc/memory.c`: `harness_mem_equal_bytes`'s claim. `tools/size/pins.txt` and `docs/code-size.md`: `memory.h`'s bytes, and 26 rows' tokens. `RELEASES.md`: the change, under "Since v1.3.0". |
+| **Category**   | VERIFY-225's "What follows": `mem_equal_bytes` has `bytes_equal`'s old code on `cbytes_t`. The author's answer (2026-12-10): fix the code, next, in a record of its own. |
+
+### What is missing
+
+`mem_equal_bytes`'s comment says "Both empty (len == 0, ptr may differ) →
+true". Its code returned false for two empty views when one pointer was
+null, `cbytes_empty()` and `cbytes_from(buf, 0)`, and its contract said
+so: the behavior `one_null`, one pointer null and the lengths equal,
+ensured `\result == \false`, and `tools/cbmc/memory.c`'s claim (VERIFY-219)
+followed the code. Since VERIFY-225, `bytes_equal` and `str_equal` find
+two such views equal; `mem_equal_bytes` takes the same views as
+`cbytes_t`.
+
+### What is decided
+
+- **The change**, VERIFY-225's: the guard for a null pointer returns
+  `a.len == 0u`, true for two empty views, false for a null pointer with
+  a length, which this function's precondition admits, as before. No
+  branch is added, removed or put elsewhere.
+- **The contract**: `one_null` keeps its assumes and ensures
+  `\result == \true <==> a.len == 0`; the four other behaviors, the
+  requires and `complete` and `disjoint` are unchanged. One clause in
+  place of one: the goals are as many, on the same paths.
+- **The tests**: `test_equal_bytes_one_null_empty`, the two views in
+  both orders, true. The cases with a null pointer and 8 bytes stay
+  false; the MC/DC comment says which is which.
+- **CBMC**: `harness_mem_equal_bytes` claims `a.len == 0u` among the
+  cases where the result is true.
+- **What a caller sees**: `RELEASES.md`, under "Since v1.3.0".
+
+### Measured here
+
+With the tools VERIFY-225 names:
+
+- **The tests**, Debug: 61 of 61 pass. The new `memory_test.c` against
+  the old header: 2 assertions fail, the two the new test makes.
+- **CBMC**, `18`'s `cbmc-memory` as `cbmc.py run tools/cbmc/memory.c`
+  runs it: before and after, "27 of 27 harnesses verified, one for each
+  of its 27 functions; 1 solved with Z3; the control refuted", and
+  `harness_mem_equal_bytes` "0 of 663 properties failed"; the new
+  harness against the old header, 1 of 663, the claim.
+- **MC/DC**, `3`'s coverage job: "MC/DC 2090 / 2236", every file's row as
+  #170's, `memory.h`'s 111 / 126.
+- **Code size**, `size.py run`: 38 differences, `memory.h`'s twelve
+  figures, 6 to 14 bytes more, and 26 rows' tokens, 4 more each,
+  `memory.h` and each header that includes it. In all: 421741 tokens,
+  the most 25333 (`data/hashmap/hashmap_range.h`); Cortex-M0+ 41840
+  bytes at `-Os` as shipped, 28752 with checks off, 57488 and 42156 at
+  `-O2`; Cortex-M4 41498, 29134, 55228 and 40730; RV32IMAC 49416, 33170,
+  68298 and 48320. Pinned with `size.py pin`; `docs/code-size.md` from
+  `size.py table`, and its text's figures.
+- **MISRA**: the same 62 findings as at 8aa5f52. **GCC 14's
+  `-fanalyzer` and Clang 18's `--analyze`** on `memory_test.c`: none,
+  before or after.
+- **WP, Eva and MetAcsl** do not run here; Ubuntu's Frama-C 25.0,
+  installed here to count WP's goals, has no WP. What WP reads changes on
+  the guard's path, in the value assigned and in `one_null`'s
+  postcondition, whose assumes, and with them the paths WP keeps, are
+  the same. Eva's `memory` program compares two views of 16 bytes.
+- **`which_workflows.py`**: every workflow but `12`; in `9` the g4, g13,
+  pointer, aorai, smoke, hmframe and m4gap probes; in `13` and `16` the
+  eleven units that include `memory.h`, in this order: vec, bitset,
+  stack, vec-fmt, vec-range, region, stringbuf, pool, priority-queue,
+  arena and memory.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Q1 | **The workflows**: every workflow but `12` runs, and no other; in `9`, `changes` and the g4, g13, pointer, aorai, smoke, hmframe and m4gap probes' jobs; `13`'s and `16`'s first jobs name the eleven units "Measured here" lists, in its order. | another set, or other units | H |
+| Q2 | **`1`**: its 39 jobs green, `memory_test` passing in each that runs the tests; their notices #163's, times aside; GitHub's note of the macOS runners' queues where it posts one, and the mingw jobs' MSYS2 cache warning where it comes; no other annotation. | a failure, another notice, or another warning or error | M–H |
+| Q3 | **`2`**: its 68 jobs green. `embedded`: "as pinned: 58 rows, 812 figures"; 421741 tokens, the most 25333 (`data/hashmap/hashmap_range.h`); 857 functions at each target; RV32IMAC 49416, 33170, 68298, 48320; Cortex-M4 41498, 29134, 55228, 40730; Cortex-M0+ 41840, 28752, 57488, 42156. `metrics` #209's. The other notices #209's, times aside, the `armhf-native` legs' following their runners; no other annotation. | a failure, another figure, or another notice | M–H: the size run here; Frama-C's Metrics does not run here |
+| Q4 | **`3`**: its 29 jobs green, their notices #170's, times aside: "MC/DC 2090 / 2236" and the cover TUs' figures, MISRA's 63 real findings and the analyzers' as pinned; no other annotation. | a failure, or another notice | M–H |
+| Q5 | **The proofs, `4`, `5`, `6`, `7`, `10` and `11`**: their 14, 5, 11, 7, 29 and 99 jobs green, each notice #154's, #156's, #161's, #55's, #21's and #27's, notice for notice, GitHub's copies aside (VERIFY-225); `frama-c-memory` "proved 2856 / 2887; unproved 31" at x86_64 and at `11`'s nine models. | another figure, another notice, or a failure | M–H: WP does not run here; one postcondition changes, on the paths it had; vec-range at Cortex-M4 near its limit (VERIFY-200) |
+| Q6 | **`16`, by its pins**: its twelve jobs green; each of the eleven units "as pinned", its smoke tests and failures by kind #21's, `frama-c-memory`'s "smoke tests 492, passed 478, failed 14 (call 7, dead code 7)". | a failure, another count, or a difference | M–H: the smoke tests' points are those of before |
+| Q7 | **`13`, by its pins**: its 46 jobs green; each unit "Against its pins: 0 difference(s)", its goals, "by two", "by one", "by none", each prover's proved, and "Proved, with Terminating and Unreachable" #37's, `frama-c-memory` 2856 / 2887; the total "11 of 27 units: 50877 goals, Terminating and Unreachable 2120 of them", by two 218, by one 93, by none 540, "proved, with Terminating and Unreachable, 50337 / 50877". WP itself and the three provers alone as at #37, 41912 and 5994 in the total, or with up to two goals a unit passed from the first to the second: `one_null`'s postcondition on the guard's paths, which Qed had as a constant. The unproved goals' kinds, Timeout, Unknown and Failed, aside (VERIFY-225). | a failure, a difference, another figure, or another shift | M: WP does not run here |
+| Q8 | **`14`, `15`, `17` and `18`**: green, their notices #47's, #24's, #51's and #10's, times aside, `14`'s ten warnings #47's; in `18`, the slowest harness's name aside in `compare.h`'s, `ptr.h`'s, `contract.h`'s and `lifetime.h`'s jobs, and `cbmc-memory`'s "27 of 27 harnesses verified … the control refuted". **`9`**: its 63 jobs that run green, g4's without a notice, as at #62, the others' notices #65's; no other annotation. | a failure, another notice, or a warning or error | M–H: CBMC here |
+| Q9 | **`8`**: its two jobs green, neither with an annotation. | a failure, or an annotation | H |
+
+**Not predicted**: the times; in `13`, the goals a run finds slow, the
+total's distinct names, and the unproved goals' kinds.
+
+### What follows
+
+- **If Q2 to Q9 hold**, the three view comparisons of `core/` agree:
+  two empty views are equal wherever they point, and a null pointer with
+  a length equals no view at another pointer.
+- **Next**, '42's tenth part, VERIFY-227: `core/slice.h` under CBMC.
