@@ -379,6 +379,23 @@ canon_c_test(
     FUZZABLE
 )
 
+# Under MinGW-w64, the tests that longjmp, contract_test and (under
+# CANON_LIFETIME_DEBUG) borrow_test, and bitset_test since VERIFY-163 (its
+# own block, after its target), take mingw-w64's own switch
+# __USE_MINGW_SETJMP_NON_SEH. With it, setjmp gives NULL, and longjmp
+# restores the registers without unwinding, which is all C's longjmp asks.
+# Without it, setjmp gives the frame longjmp unwinds to through Windows'
+# unwinder, which stops with STATUS_BAD_STACK (0xC0000028) where it walks
+# past that frame. It went in for mingw-w64 r757, whose setjmp gave the
+# stack pointer, which fails at -O0 (VERIFY-152); r777 gives the frame
+# again and runs them at -O0, but contract_test then stops at -O2, its
+# cause open (VERIFY-223, VERIFY-224).
+if(MINGW)
+    foreach(t IN ITEMS contract_test borrow_test)
+        target_compile_definitions(${t} PRIVATE __USE_MINGW_SETJMP_NON_SEH)
+    endforeach()
+endif()
+
 canon_c_test(
     NAME diag_test
     SRC  test/semantics/diag_test.c
@@ -524,6 +541,13 @@ canon_c_test(
     INCLUDES core/primitives core semantics data .
     FUZZABLE
 )
+
+# bitset_test longjmps out of its contract handler since VERIFY-163, and
+# takes the switch contract_test and borrow_test take under MinGW-w64
+# (above); here, once its target exists (VERIFY-164).
+if(MINGW)
+    target_compile_definitions(bitset_test PRIVATE __USE_MINGW_SETJMP_NON_SEH)
+endif()
 
 canon_c_test(
     NAME     stringbuf_test

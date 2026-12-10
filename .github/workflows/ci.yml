@@ -203,9 +203,11 @@ jobs:
   #    Valgrind on Linux.
   #
   #    contract_test, bitset_test and, under CANON_LIFETIME_DEBUG,
-  #    borrow_test longjmp out of their contract handlers: mingw-w64's
-  #    setjmp failed there at -O0 from r757 (VERIFY-152) until r777
-  #    (VERIFY-223).
+  #    borrow_test longjmp out of their contract handlers: under MinGW
+  #    they are built with mingw-w64's __USE_MINGW_SETJMP_NON_SEH, for
+  #    r757's setjmp at -O0 (VERIFY-152), and again since contract_test
+  #    stops at -O2 under r777 (VERIFY-223, VERIFY-224); CMakeLists.txt
+  #    says why.
   #
   #    Notes on the invocation:
   #      - Ninja is used (the path of least resistance inside the msys2
