@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229).
+checker (VERIFY-229, VERIFY-230).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -16,44 +16,42 @@ is CPAchecker's entry function in turn:
     tools/cbmc/bits.c   core/primitives/bits.h's eighteen functions, on
                         the fallback WP proves (CANON_BITS_FORCE_FALLBACK)
 
-CPAchecker 4.3, announced on 2026-11-19, is not in Ubuntu's archive.
-"fetch" takes its archive from its Zenodo record, RECORD, whose files
-cannot change once published: it reads the record, downloads the one
-archive the record lists, its zip if it lists others too, checks it
-against the MD5 the record gives, prints its size, MD5 and SHA-256, and
-unpacks it (the author's choice, 2026-12-11). CPAchecker runs on the
-runner's Java: Temurin 25, or 21 where the runner has no 25.
+CPAchecker 4.3 is not in Ubuntu's archive: 19 · CPAchecker takes its
+archive from its Zenodo record, 24339049, its SHA-256 pinned there, the
+one VERIFY-229's run 1 measured against the record's MD5, and keeps it in
+the Actions cache by that SHA-256 (the author's choice, 2026-12-11).
+CPAchecker runs on the runner's Java: Temurin 25, or 21 where the runner
+has no 25.
 
 "run" gives CPAchecker each harness of a unit on each of its paths, with
 its default configuration and specification, "Assertion": no call of
 __assert_fail reachable, which shim.h makes of each failed
-__CPROVER_assert. At x86_64's LP64 (--64), within LIMIT of CPU time and
-HEAP of Java heap a harness. A harness's verdict is CPAchecker's
-"Verification result": TRUE, no failed claim reachable; FALSE, one is;
-UNKNOWN, undecided; or none, CPAchecker having stopped without one. The
-control's must be FALSE.
+__CPROVER_assert. At x86_64's LP64 (--64), within LIMIT of CPU time, for
+all the analyses CPAchecker runs side by side, SV-COMP's 900 s (VERIFY-230,
+the author's choice), and HEAP of Java heap a harness. A harness's verdict
+is CPAchecker's "Verification result": TRUE, no failed claim reachable;
+FALSE, one is; UNKNOWN, undecided; or none, CPAchecker having stopped
+without one.
 
-Run 1 measures (VERIFY-229): with --report-only, "run" reports each
-verdict and exits 0 whatever they are, and the next record pins them.
-Without it, a harness not TRUE or a control not FALSE fails the run.
+Each harness must be TRUE and each control FALSE, but a harness MEASURED
+names: its verdict is reported and holds nothing, until its record's
+successor pins it. With --report-only nothing holds: run 1 measured so
+(VERIFY-229).
 
-    python3 tools/cpachecker/cpachecker.py fetch DIR
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR [--report-only]
+    python3 tools/cpachecker/cpachecker.py check
 
-"run" writes each unit's preprocessed source and each harness's output to
-cpachecker_out/, run from the repository's root.
+DIR is where CPAchecker's archive is unpacked. "run" writes each unit's
+preprocessed source and each harness's output to cpachecker_out/, run from
+the repository's root. "check" is 8 · Records': each MEASURED entry a path
+and a harness of its unit, and its record naming the harness.
 """
 import glob
-import hashlib
-import json
 import os
 import re
 import subprocess
 import sys
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
 
 sys.dont_write_bytecode = True
 
@@ -61,19 +59,22 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SHIM = os.path.join(HERE, 'shim.h')
 OUT = 'cpachecker_out'
-ZENODO = 'https://zenodo.org'
-RECORD = '24339049'      # "CPAchecker Release 4.3 (unix)"
-ARCHIVES = ('.zip', '.tar.bz2', '.tar.gz', '.tar.xz')
 JAVAS = ('25', '21')     # the runner's Temurin, newest first
-LIMIT = '300s'           # CPU time a harness, CPAchecker's --timelimit
+LIMIT = '900s'           # CPU time a harness, CPAchecker's --timelimit: SV-COMP's
 HEAP = '6000M'
-WALL = 900               # seconds a harness, should CPAchecker's own limit not stop it
+WALL = 1800              # seconds a harness, should CPAchecker's own limit not stop it
 UNITS = {
     'tools/cbmc/bits.c': {
         'header': 'core/primitives/bits.h',
         'paths': {'fallback': ['-DCANON_BITS_FORCE_FALLBACK']},
     },
 }
+# The harnesses whose verdict is reported and holds nothing, each with the
+# record that measures it: (unit, path, harness) -> record.
+MEASURED = {
+    ('tools/cbmc/bits.c', 'fallback', 'harness_bits_popcount'): 'VERIFY-230',
+}
+RECORDS = os.path.join(ROOT, 'docs', 'deviations.md')
 PREPROCESS = ['gcc', '-E', '-P', '-std=c99', '-include', SHIM,
               '-I', os.path.join(ROOT, 'core', 'primitives'), '-I', os.path.join(ROOT, 'core'),
               '-I', ROOT]
@@ -87,87 +88,6 @@ def fail(msg):
     print(f'cpachecker: {msg}', flush=True)
     print(f'::error title=cpachecker::{msg}', flush=True)
     sys.exit(1)
-
-
-def get(url, dest=None):
-    """The body at url, or with dest its bytes written there: (size, MD5,
-    SHA-256). Four tries."""
-    req = urllib.request.Request(url, headers={'User-Agent': 'Canon-C CI (tools/cpachecker)',
-                                               'Accept': '*/*' if dest else 'application/json'})
-    last = None
-    for attempt in range(4):
-        try:
-            with urllib.request.urlopen(req, timeout=120) as r:
-                if dest is None:
-                    return r.read()
-                md5, sha, size = hashlib.md5(), hashlib.sha256(), 0
-                with open(dest, 'wb') as f:
-                    while True:
-                        chunk = r.read(1 << 20)
-                        if not chunk:
-                            break
-                        f.write(chunk)
-                        md5.update(chunk)
-                        sha.update(chunk)
-                        size += len(chunk)
-                return size, md5.hexdigest(), sha.hexdigest()
-        except (urllib.error.URLError, OSError) as e:
-            last = e
-            print(f'cpachecker fetch: {url}: {e}; try {attempt + 1} of 4', flush=True)
-            time.sleep(15 * (attempt + 1))
-    fail(f'fetch: {url}: {last}')
-
-
-def record_files(meta):
-    """The files a Zenodo record lists, as its API gives them: a list, or
-    InvenioRDM's entries."""
-    files = meta.get('files') or []
-    if isinstance(files, dict):
-        files = files.get('entries') or []
-        if isinstance(files, dict):
-            files = list(files.values())
-    return files
-
-
-def fetch(dest):
-    meta = json.loads(get(f'{ZENODO}/api/records/{RECORD}'))
-    md = meta.get('metadata') or {}
-    title, version = md.get('title', meta.get('title', '?')), md.get('version', '?')
-    published = md.get('publication_date', '?')
-    files = record_files(meta)
-    print(f'Zenodo record {RECORD}: "{title}", version {version}, published {published}; its files: '
-          + ', '.join(f"{f.get('key')} ({f.get('size')} bytes, {f.get('checksum')})" for f in files),
-          flush=True)
-    archives = [f for f in files if str(f.get('key', '')).endswith(ARCHIVES)]
-    zips = [f for f in archives if str(f['key']).endswith('.zip')]
-    if len(zips) == 1:
-        archives = zips
-    if len(archives) != 1:
-        fail(f'record {RECORD} lists {len(archives)} archive(s), not one zip or one other')
-    key, size, checksum = archives[0]['key'], archives[0].get('size'), archives[0].get('checksum', '')
-    algo, _, want = str(checksum).partition(':')
-    if algo != 'md5' or not want:
-        fail(f'record {RECORD} gives {key} no MD5: "{checksum}"')
-    os.makedirs(dest, exist_ok=True)
-    path = os.path.join(dest, os.path.basename(key))
-    url = f'{ZENODO}/records/{RECORD}/files/{urllib.parse.quote(key)}?download=1'
-    start = time.time()
-    got, md5, sha = get(url, dest=path)
-    if md5 != want.lower():
-        fail(f'{key}: MD5 {md5}, where record {RECORD} gives {want}')
-    if size is not None and got != size:
-        fail(f'{key}: {got} bytes, where record {RECORD} gives {size}')
-    print(f'{key}: {got} bytes in {time.time() - start:.0f} s, MD5 {md5}, the record\'s; '
-          f'SHA-256 {sha}', flush=True)
-    print(f'::notice title=cpachecker fetch::{key} from Zenodo record {RECORD} ("{title}"), '
-          f'{got} bytes, MD5 the record\'s, SHA-256 {sha}', flush=True)
-    unpack = (['unzip', '-q', path, '-d', dest] if key.endswith('.zip')
-              else ['tar', '-xf', path, '-C', dest])
-    r = subprocess.run(unpack, capture_output=True, text=True)
-    if r.returncode != 0:
-        fail(f'{" ".join(unpack[:2])} {key}: exit {r.returncode}: {(r.stderr or r.stdout).strip()[:300]}')
-    os.remove(path)
-    print(f'unpacked: {launcher(dest)}', flush=True)
 
 
 def launcher(tool):
@@ -191,14 +111,23 @@ def java_env():
     return dict(os.environ), 'java', 'the java on PATH'
 
 
-def first_line(cmd, env):
+def output_lines(cmd, env):
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, errors='replace', env=env, timeout=300)
     except (OSError, subprocess.TimeoutExpired) as e:
-        return f'{cmd[0]}: {e}'
+        return [f'{cmd[0]}: {e}']
     lines = [l.strip() for l in (r.stdout + r.stderr).splitlines()
              if l.strip() and not l.startswith('Picked up ')]
-    return lines[0] if lines else f'{cmd[0]}: no output, exit {r.returncode}'
+    return lines or [f'{cmd[0]}: no output, exit {r.returncode}']
+
+
+def version_line(lines):
+    """The line of `cpachecker --version` that names CPAchecker and a
+    version, not the launcher's note on the heap (VERIFY-229's T4)."""
+    for l in lines:
+        if re.search(r'\bCPAchecker\b.*\d', l) and not l.startswith('Running CPAchecker'):
+            return l
+    return lines[0]
 
 
 def run_one(tool, source, workdir, name, env):
@@ -225,22 +154,51 @@ def run_one(tool, source, workdir, name, env):
     return None, (lines[-1] if lines else 'no output'), seconds
 
 
+def entries(unit):
+    """A unit's harnesses and its controls, by their names."""
+    text = open(os.path.join(ROOT, unit), encoding='utf-8').read()
+    return HARNESS.findall(text), CONTROL.findall(text)
+
+
+def problems():
+    """Each MEASURED entry not a path and a harness of a unit, or whose
+    record does not name the harness."""
+    records = open(RECORDS, encoding='utf-8').read()
+    out = []
+    for (unit, path, name), rid in sorted(MEASURED.items()):
+        if unit not in UNITS or path not in UNITS[unit]['paths'] or name not in entries(unit)[0]:
+            out.append(f'MEASURED: {unit} {path} {name} is not a unit, a path of it and a harness of it')
+        part = records.split(f'## {rid}:', 1)
+        if len(part) < 2 or f'`{name}`' not in part[1].split('\n## ', 1)[0]:
+            out.append(f'MEASURED: {path} {name}: {rid} does not name `{name}`')
+    return out
+
+
+def check():
+    out = problems()
+    units = [f'{len(entries(u)[0])} harnesses of {u}' for u in UNITS]
+    print(f'cpachecker check: {"; ".join(units)}; {len(MEASURED)} measured; {len(out)} problem(s)')
+    for p in out:
+        print('  ' + p)
+    return 1 if out else 0
+
+
 def run(unit, tool_dir, report_only):
     if unit not in UNITS:
         fail(f'{unit} is not a unit: {", ".join(UNITS)}')
+    names, controls = entries(unit)
     tool = launcher(tool_dir)
     env, java, where = java_env()
     header = UNITS[unit]['header']
-    version = first_line([tool, '--version'], env)
-    jvm = first_line([java, '-version'], env)
-    print(f'CPAchecker: {version}', flush=True)
+    lines = output_lines([tool, '--version', '--heap', HEAP], env)
+    version = version_line(lines)
+    jvm = output_lines([java, '-version'], env)[0]
+    for l in lines[:10]:
+        print(f'cpachecker --version: {l}', flush=True)
     print(f'Java: {jvm} ({where})', flush=True)
-    print(f'its preprocessor: {first_line(["gcc", "--version"], env)}', flush=True)
+    print(f'its preprocessor: {output_lines(["gcc", "--version"], env)[0]}', flush=True)
     print(f'Options: {" ".join(OPTIONS)}, the default configuration and specification', flush=True)
     print(f'::notice title=cpachecker tool::{version}; Java: {jvm} ({where})', flush=True)
-    text = open(os.path.join(ROOT, unit), encoding='utf-8').read()
-    names = HARNESS.findall(text)
-    controls = CONTROL.findall(text)
     stem = os.path.splitext(os.path.basename(unit))[0]
     short = os.path.basename(header)
     bad = 0
@@ -251,42 +209,45 @@ def run(unit, tool_dir, report_only):
                            capture_output=True, text=True)
         if r.returncode != 0:
             fail(f'gcc -E {unit} ({path}): {(r.stderr or r.stdout).strip()[:300]}')
-        start = time.time()
-        counts, slowest = {'TRUE': 0, 'FALSE': 0, 'UNKNOWN': 0, None: 0}, None
-        for name in names:
+        start, slowest, held, true, measured, controlled = time.time(), None, 0, 0, [], []
+        for name in names + controls:
             verdict, line, seconds = run_one(tool, source, os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')),
                                              name, env)
-            counts[verdict] += 1
+            shown = verdict or 'no verdict'
+            print(f'{path} {name}: {shown}, {seconds} s; {line[:160]}', flush=True)
             if slowest is None or seconds > slowest[1]:
                 slowest = (name, seconds)
-            print(f'{path} {name}: {verdict or "no verdict"}, {seconds} s; {line[:160]}', flush=True)
-            bad += verdict != 'TRUE'
-        controlled = []
-        for name in controls:
-            verdict, line, seconds = run_one(tool, source, os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')),
-                                             name, env)
-            print(f'{path} {name}: {verdict or "no verdict"}, {seconds} s; {line[:160]}', flush=True)
-            controlled.append(verdict or 'no verdict')
-            bad += verdict != 'FALSE'
-        summary = (f'cpachecker {short} {path}: {len(names)} harnesses, {counts["TRUE"]} TRUE, '
-                   f'{counts["UNKNOWN"]} UNKNOWN, {counts["FALSE"]} FALSE, {counts[None]} without a verdict; '
-                   f'the control {", ".join(controlled) or "absent"}; the slowest {slowest[0]}, '
-                   f'{slowest[1]} s; {(time.time() - start) / 60:.1f} minutes' if slowest else
-                   f'cpachecker {short} {path}: no harness')
+            if name in controls:
+                controlled.append(shown)
+                wrong = verdict != 'FALSE'
+            elif (unit, path, name) in MEASURED:
+                measured.append(f'{name} {shown}, {seconds} s')
+                wrong = False
+            else:
+                held += 1
+                true += verdict == 'TRUE'
+                wrong = verdict != 'TRUE'
+            if wrong and not report_only:
+                bad += 1
+                print(f'::error title=cpachecker {short} {path}::{name}: {shown}, where '
+                      f'{"FALSE" if name in controls else "TRUE"} is held: {line[:200]}', flush=True)
+        summary = (f'cpachecker {short} {path}: {true} of {held} held harnesses TRUE; measured, not held: '
+                   f'{"; ".join(measured) or "none"}; the control {", ".join(controlled) or "absent"}; '
+                   f'the slowest {slowest[0]}, {slowest[1]} s; {(time.time() - start) / 60:.1f} minutes'
+                   if slowest else f'cpachecker {short} {path}: no harness')
         print(summary, flush=True)
         print(f'::notice title=cpachecker {short} {path}::{summary}', flush=True)
     if report_only:
-        print('report only (VERIFY-229): the verdicts block nothing', flush=True)
+        print('report only: the verdicts hold nothing', flush=True)
         return 0
     return 1 if bad else 0
 
 
 def main(argv):
-    if len(argv) >= 3 and argv[1] == 'fetch':
-        fetch(argv[2])
-        return 0
     if len(argv) >= 5 and argv[1] == 'run' and argv[3] == '--tool':
         return run(argv[2], argv[4], '--report-only' in argv[5:])
+    if len(argv) == 2 and argv[1] == 'check':
+        return check()
     print(__doc__)
     return 2
 

@@ -6,7 +6,7 @@ SAT solver. CPAchecker reaches its verdicts by other methods, predicate
 abstraction, k-induction and interpolation among them, in a portfolio its
 default configuration chooses, and shares no code with CBMC. Where both
 report a claim true, two tools built apart vouch for it. `19 · CPAchecker`
-runs it on the harnesses CBMC checks, unchanged (VERIFY-229).
+runs it on the harnesses CBMC checks, unchanged (VERIFY-229, VERIFY-230).
 
 | unit | header | path |
 |------|--------|------|
@@ -26,36 +26,42 @@ CBMC, given the shimmed source, finds what it finds in `bits.c`
 (VERIFY-229).
 
 **The tool.** CPAchecker 4.3, announced on 2026-11-19, is not in
-Ubuntu's archive. `fetch` reads its Zenodo record, 24339049, "CPAchecker
-Release 4.3 (unix)", whose files cannot change once published, downloads
-the one archive it lists, checks it against the MD5 the record gives,
-prints its size, MD5 and SHA-256, and unpacks it (the author's choice,
-2026-12-11). It runs on the runner's Java, Temurin 25, or 21 where the
-runner has no 25.
+Ubuntu's archive. The job takes its archive, `CPAchecker-4.3-unix.zip`,
+from its Zenodo record, 24339049, "CPAchecker Release 4.3 (unix)", whose
+files cannot change once published: 161,729,516 bytes, its MD5 the
+record's, as VERIFY-229's run 1 measured, and its SHA-256 pinned in
+`cpachecker.yml` (VERIFY-230). The Actions cache keeps it by that SHA-256,
+and `sha256sum -c` checks it before it is unpacked, from Zenodo or from
+the cache (the author's choices, 2026-12-11). It runs on the runner's
+Java, Temurin 25, or 21 where the runner has no 25.
 
 **A run.** Each harness, and the unit's control, is CPAchecker's entry
 function in turn (`--entry-function`), with its default configuration and
-specification, `--64`, at most 300 s of CPU time and a heap of 6000 MB.
-Its verdict is CPAchecker's "Verification result": TRUE, no failed claim
-reachable; FALSE, one is; UNKNOWN, undecided; or none, CPAchecker having
-stopped without one. A notice for each path: "cpachecker bits.h
-fallback: 18 harnesses, N TRUE, N UNKNOWN, N FALSE, N without a verdict;
-the control VERDICT; the slowest NAME, N s; M minutes", and one naming
-CPAchecker's version and Java's.
+specification, `--64`, a heap of 6000 MB, and SV-COMP's 900 s of CPU
+time, for all the analyses CPAchecker runs side by side (VERIFY-230, the
+author's choice). Its verdict is CPAchecker's "Verification result":
+TRUE, no failed claim reachable; FALSE, one is; UNKNOWN, undecided; or
+none, CPAchecker having stopped without one. Each harness must be TRUE
+and the control FALSE, or the run fails. A notice for each path:
+"cpachecker bits.h fallback: N of N held harnesses TRUE; measured, not
+held: ...; the control FALSE; the slowest NAME, N s; M minutes", and one
+naming CPAchecker's version and Java's.
 
-**Run 1 measures** (VERIFY-229, as the author chose for every tool CI
-downloads: CI measures first). With `--report-only` the job reports each
-verdict and blocks on none; the next record pins the archive's SHA-256
-and the verdicts, and without `--report-only` a harness not TRUE, or a
-control not FALSE, fails the run.
+**Measured, not held.** `cpachecker.py`'s `MEASURED` names a harness
+whose verdict is reported and holds nothing until a record pins it:
+`harness_bits_popcount`, UNKNOWN within 300 s of CPU in run 1, where its
+analyses shared 300 s across about four cores; CBMC proves its claim, the
+SWAR algorithm's 64-bit multiply against a loop of 64 iterations, in
+about two minutes. VERIFY-230 measures it at 900 s, and the record after
+pins it. `cpachecker.py check`, in `8 · Records`, holds each entry to a
+path and a harness of its unit, and its record to naming the harness.
 
-    python3 tools/cpachecker/cpachecker.py fetch DIR
-    python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR --report-only
+    python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR
+    python3 tools/cpachecker/cpachecker.py check
 
 `run` writes each unit's preprocessed source and each harness's output to
-`cpachecker_out/`, run from the repository's root. Nothing of CPAchecker
-is run outside CI.
+`cpachecker_out/`, run from the repository's root; `--report-only` makes
+it hold nothing, as run 1 did. Nothing of CPAchecker is run outside CI.
 
 **Trusted**: CPAchecker 4.3 and its SMT solvers, the Java runtime, the
-preprocessor (`gcc -E`), and Zenodo's copy of the release, held to the
-MD5 its record gives.
+preprocessor (`gcc -E`), and the archive, held to its pinned SHA-256.

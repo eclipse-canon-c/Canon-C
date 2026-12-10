@@ -16,7 +16,8 @@ name: "8 · Records"
 # tests (VERIFY-209), the Xtensa pins against the tests (VERIFY-210), the
 # RISC-V pins against the tests (VERIFY-211), the AVR pins against the
 # tests (VERIFY-213), CBMC's harnesses against core/primitives/'s,
-# core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions (VERIFY-214 to VERIFY-222, VERIFY-227, VERIFY-228), the headers' names against the C library's, POSIX's
+# core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions (VERIFY-214 to VERIFY-222, VERIFY-227, VERIFY-228), CPAchecker's measured
+# harnesses against their units and records (VERIFY-230), the headers' names against the C library's, POSIX's
 # and common platforms' (VERIFY-143), every
 # workflow's list against what its jobs read (VERIFY-168, VERIFY-169) and
 # the workflow-size guard.
@@ -212,6 +213,12 @@ jobs:
         # property it sets aside in its record, and each function a path
         # leaves out in its.
         run: python3 tools/cbmc/cbmc.py check
+      - name: "CPAchecker's measured harnesses are its units' and are named in their records (VERIFY-230)"
+        # 19 · CPAchecker holds each harness it takes to TRUE, but one
+        # tools/cpachecker/cpachecker.py's MEASURED names, whose verdict is
+        # reported until a record pins it: each entry a path and a harness
+        # of its unit, and its record naming the harness.
+        run: python3 tools/cpachecker/cpachecker.py check
       - name: "No header has a C library's, POSIX's or a common platform's name (VERIFY-143)"
         # A header found by its bare name under -I shadows the system's of
         # that name (VERIFY-110, VERIFY-140). tools/header_names.py fails on

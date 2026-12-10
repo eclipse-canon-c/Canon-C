@@ -635,6 +635,20 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   and every other hold (VERIFY-217). lifetime.h's
   `canon_lifetime_inc64_cas_`, MSVC's loop at x86, is in no build CBMC
   reaches; the Win32 job's `lifetime_test` runs it (VERIFY-218).
+- **bits.h's fallback is checked by a second model checker too,
+  CPAchecker 4.3** (VERIFY-229, VERIFY-230, `19 · CPAchecker`), on CBMC's
+  harnesses, unchanged, through `tools/cpachecker/shim.h`, which writes
+  CBMC's idioms in SV-COMP's: each harness and the false claim
+  CPAchecker's entry function in turn, with its default configuration,
+  which runs analyses side by side, k-induction, interpolation, predicate
+  abstraction and value analysis in most cases, not bounded model
+  checking alone, within SV-COMP's 900 s of CPU. Seventeen of the eighteen harnesses are held TRUE and the false
+  claim FALSE; `harness_bits_popcount`, the SWAR algorithm's 64-bit
+  multiply against a loop of 64 iterations, UNKNOWN within 300 s in run
+  1, is measured at 900 s and held by nothing until a record pins it.
+  It trusts CPAchecker 4.3 and its SMT solvers, the Java runtime, the
+  preprocessor, and the archive from its Zenodo record, held to its
+  pinned SHA-256.
 - **Trusted, not proved:**
   - the Frama-C kernel, its RTE and Variadic plugins, and WP's generation of
     the goals and its memory models;

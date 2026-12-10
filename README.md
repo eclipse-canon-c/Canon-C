@@ -77,7 +77,7 @@ on one page: [`docs/status.md`](docs/status.md).
 [![Coq](https://img.shields.io/badge/Coq-CI-green)](https://github.com/eclipse-canon-c/Canon-C/actions/workflows/coq.yml)
 [![CompCert](https://img.shields.io/badge/CompCert-CI-green)](https://github.com/eclipse-canon-c/Canon-C/actions/workflows/analysis.yml)
 [![CBMC](https://img.shields.io/badge/CBMC-CI-green)](https://github.com/eclipse-canon-c/Canon-C/actions/workflows/cbmc.yml)
-![CPAchecker](https://img.shields.io/badge/CPAchecker-planned-lightgrey)
+[![CPAchecker](https://img.shields.io/badge/CPAchecker-CI-green)](https://github.com/eclipse-canon-c/Canon-C/actions/workflows/cpachecker.yml)
 ![aiT](https://img.shields.io/badge/aiT-Configurable-lightgrey)
 
 <!-- Production / Certification -->
@@ -240,9 +240,10 @@ for twelve goals, Coq), and CBMC, which checks the functions of
 `core/memory.h` on ranges of up to 16 bytes, those of `core/arena.h` for
 any arena, those of `core/pool.h` for any pool of up to 32 slots of up to
 512 bytes, those of `core/region.h` for any Region, those of
-`core/slice.h` on views of up to 16 bytes, and those of
+`core/slice.h` on views of up to 16 bytes and those of
 `core/ownership.h` for wrappers of `NULL` or of a pointer into an object,
-are trusted, not themselves proved.
+and CPAchecker, which checks CBMC's harnesses of `bits.h`'s fallback by
+other methods, are trusted, not themselves proved.
 `docs/verification.md` ("The proved configuration") lists what each proof
 rests on, and the tools that are themselves verified, of which CI uses
 CompCert. `docs/for-future.md` lists what was checked and waits, with why:
@@ -1304,8 +1305,10 @@ configuration not listed in these documents is not checked.
   bytes, core/region.h's twelve for any Region, core/slice.h's
   thirty-six on views of up to 16 bytes, and core/ownership.h's eight
   for wrappers of NULL or of a pointer into an object (VERIFY-214 to
-  VERIFY-222, VERIFY-227, VERIFY-228); the three
-  provers' agreement; Eva on a program for each
+  VERIFY-222, VERIFY-227, VERIFY-228); CPAchecker, a second model
+  checker, on CBMC's harnesses of bits.h's fallback, seventeen of the
+  eighteen held true, popcount measured (VERIFY-229, VERIFY-230); the
+  three provers' agreement; Eva on a program for each
   unit at the ten machine models, every result pinned:
   [`docs/verification.md`](docs/verification.md).
 - **Which workflow holds which job**, and where a new one goes:
