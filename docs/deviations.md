@@ -61430,6 +61430,7 @@ the switch goes back in, as this record said, now for the failure at
 | **ID**         | VERIFY-224 |
 | **Date**       | 2026-12-10 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-10 — Scored: N1 to N5 MATCH. CLOSED: five of five ("Scored", below). The push started `1`, `2`, `3` and `8`, each green at its first attempt; with the switch back, both `mingw` jobs ran 61 of 61 under r777, and `master` is green again. The Status above is the record as committed. |
 | **Baseline**   | 607feac (VERIFY-223's change; its close and VERIFY-222's are pushed with this): `1` #161, `2` #207, `3` #168 and `8` #264 there, all green but `1`'s `mingw (Release)`. Nothing they read has changed since but what this push changes. |
 | **Scope**      | `CMakeLists.txt`: the two blocks that give `contract_test`, `borrow_test` and `bitset_test` mingw-w64's `__USE_MINGW_SETJMP_NON_SEH` under MinGW, back, their code as before VERIFY-223, their comment saying why. `.github/workflows/ci.yml`: the `mingw` jobs' comment. |
 | **Category**   | VERIFY-223's miss: without the switch, under mingw-w64 r777, `mingw (Release)` stops `contract_test` at `-O2`. The author chose, on 2026-12-10: the switch back in, both builds; the `-O2` cause a to-do item ('80). |
@@ -61480,3 +61481,25 @@ Not here: Windows.
 - **If N2 holds**, `master` is green again, the three tests built as
   before VERIFY-223, and '80 holds what is open: why `contract_test`
   stops at `-O2` when `setjmp` gives the frame, under r777 and GCC 16.2.
+
+### Scored (2026-12-10)
+
+The push of aec3417, 0500b0a, 6ac3444 and 73b55bc started four
+workflows, each green at its first attempt: `8` #265 in 15 seconds, `2`
+#208 and `3` #169 in 10 minutes, and `1` #162 in 25. Their 138 jobs are
+green, and their 261 annotations all notices.
+
+| # | scored |
+|---|--------|
+| N1 | **MATCH.** `1` #162, `2` #208, `3` #169 and `8` #265 ran, and no other. |
+| N2 | **MATCH.** `mingw (Debug)` and `mingw (Release)` green, in 1 minute 22 seconds and 1 minute 31 seconds, mingw-w64's CRT and headers at 14.0.0.r777.g38da246f8-2 and GCC 16.2.0: "100% tests passed out of 61" in each, `contract_test`, `borrow_test` and `bitset_test` passing; neither with a notice, and this time no warning about the MSYS2 cache. |
+| N3 | **MATCH.** `1`'s 37 other jobs green, their notices #161's, times aside; no annotation of another level. |
+| N4 | **MATCH.** `2`'s 68 jobs green, their notices #207's, times aside, but `armhf-native (Release, debug)`'s and `armhf-native (Release, off)`'s, which followed their runners; no annotation of another level. |
+| N5 | **MATCH.** `3`'s 29 jobs green, their notices #168's, times aside; `8`'s two jobs green, no notice, their log's lines #264's; no annotation of another level. |
+
+Five of five.
+
+**Closed.** The three tests that longjmp out of a contract handler take
+`__USE_MINGW_SETJMP_NON_SEH` under MinGW again, in both builds, and
+`master` is green. Why `contract_test` stops at `-O2` when `setjmp` gives
+the frame, under r777 and GCC 16.2.0, is to-do item '80.
