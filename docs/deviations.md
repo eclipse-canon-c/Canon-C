@@ -62630,6 +62630,7 @@ CBMC leaves out. `cpachecker-checked` takes 1.8 minutes where it took 47.4.
 | **ID**         | VERIFY-233 |
 | **Date**       | 2026-12-11 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-11 — Scored: X1 to X5 MATCH. CLOSED: five of five ("Scored", below). `8` and `19` ran, green at their first attempt. CPAchecker proves all twenty-four of `compare.h`'s comparators TRUE, the four of `f32` and `f64` among them with glibc's tests of NaN, and finds the control's NaN, FALSE. `harness_bits_popcount` used 826.6 s of its 900 s of CPU. The Status above is the record as committed. |
 | **Baseline**   | 9d3893d (VERIFY-232's change; its close is pushed with this): `8` #273, `17` #57 and `19` #4 there, green. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: the unit `tools/cbmc/compare.c`, measured. `tools/cpachecker/shim.h`: `compare.c`'s signed and floating nondeterministic types, and CBMC's tests of NaN. `.github/workflows/cpachecker.yml`: the job `cpachecker-compare`, and `compare.c` and `compare.h` in its lists. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its fifth part: the plan's third unit, bits, then checked, then compare; measured first. |
@@ -62710,3 +62711,27 @@ comparators are TRUE.
   not know, a float it cannot decide, or a limit.
 - **Next**: `bits.h`'s and `checked.h`'s builtins paths, and the overflow
   specification.
+
+### Scored (2026-12-11)
+
+The push of 4c732ed, 75140b2 and 709e075 started two workflows, each
+green at its first attempt: `8` #274 in 19 s and `19` #5 in 8.3 minutes.
+Their 5 jobs gave 6 annotations, all notices, all `19`'s.
+
+| # | scored |
+|---|--------|
+| X1 | **MATCH.** `8` and `19` ran, and no other. |
+| X2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 0 harness(es) and 1 unit(s) measured; 3 undecided; 0 problem(s)", and "workflow lists: 19 workflows, 750 files their jobs read against their paths: 0 problem(s)". |
+| X3 | **MATCH.** In each of the three jobs, "Cache restored from key: cpachecker-f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38", nothing downloaded, `sha256sum -c` "OK", and "not saving cache". |
+| X4 | **MATCH.** `cpachecker-bits` green: "18 of 18 held harnesses TRUE; measured, not held: none; the control FALSE; the slowest harness_bits_popcount, 409.7 s, 826.6 s of CPU; 7.9 minutes". `cpachecker-checked` green: "27 of 27 held harnesses TRUE; measured, not held: none; 3 undecided, not run (VERIFY-231): ...; the control FALSE; the slowest harness_checked_mul_u16, 59.5 s, 64.4 s of CPU; 2.3 minutes". |
+| X5 | **MATCH.** `cpachecker-compare` green in 1.3 minutes: "measured, not held (VERIFY-233): 24 harnesses, 24 TRUE, 0 UNKNOWN, 0 FALSE, 0 without a verdict; the control FALSE; the slowest harness_algo_cmp_u8, 3.7 s, 6.5 s of CPU; 1.0 minutes". The four floating comparators TRUE in 2.4 or 2.5 s each; the control FALSE, "assertion in line 379: Condition "a false claim: only a number above 1.0 is ordered after it" failed". |
+
+Five of five.
+
+**Closed.** CPAchecker proves `compare.h`'s twenty-four comparators as
+CBMC does, the floating ones with glibc's `__isnanf` and `__isnan` for
+CBMC's own tests of NaN, and finds the NaN the control's false claim
+forgets. With `bits.h` and `checked.h`, the three units of
+`core/primitives/` the plan named are under CPAchecker. `harness_bits_popcount`
+used 826.6 s of its 900 s of CPU, where it used 798.4 s in #3 and 734.8 s
+in #4: its margin is the runner's speed.
