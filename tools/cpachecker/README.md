@@ -6,7 +6,7 @@ SAT solver. CPAchecker reaches its verdicts by other methods, predicate
 abstraction, k-induction and interpolation among them, in a portfolio its
 default configuration chooses, and shares no code with CBMC. Where both
 report a claim true, two tools built apart vouch for it. `19 · CPAchecker`
-runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-236).
+runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-237).
 
 | unit | header | path | job |
 |------|--------|------|-----|
@@ -54,8 +54,8 @@ the author's choice). Its verdict is CPAchecker's "Verification result":
 TRUE, no failed claim reachable; FALSE, one is; UNKNOWN, undecided; or
 none, CPAchecker having stopped without one. Each run's CPU time,
 CPAchecker's and its children's, is reported beside its wall time
-(VERIFY-231). Each harness must be TRUE, each set aside FALSE, and the
-control FALSE, or the run fails. A notice for each path, "cpachecker
+(VERIFY-231). Each harness must be TRUE, and each set aside and the
+control FALSE at its claim, or the run fails. A notice for each path, "cpachecker
 bits.h fallback: N of N held harnesses TRUE; measured, not held: ...; the
 control FALSE at its claim; the slowest NAME, N s, N s of CPU; M
 minutes", and one naming CPAchecker's version and Java's.
@@ -63,13 +63,15 @@ minutes", and one naming CPAchecker's version and Java's.
 **Where a FALSE falls.** `shim.h` passes each `__CPROVER_assert`'s
 description to `__assert_fail`, and CPAchecker names it where it finds
 the claim failed: "Condition "..." failed". A FALSE is reported at its
-claim, one of its entry function's, or at the conditions CPAchecker
-names instead, and each verdict's line is shown whole (VERIFY-236).
-`checked.h`'s control was FALSE at `checked.h`'s own assertion in
-`checked_add_u8`, "(result) != (void*)0", which no path from it fails,
-in every run from #3 to #7: it called `checked_add_u8` within its
-claim's condition, and calls it now as `harness_checked_add_u8` does.
-Where a control's FALSE falls is reported, and held by nothing yet.
+claim, one of its entry function's, and at each other condition
+CPAchecker names with it, or at those others, not its claim; each
+verdict's line is shown whole (VERIFY-236). A control, and a harness set
+aside, must be FALSE at its claim (VERIFY-237). `checked.h`'s control is
+FALSE at its claim and, named first, at `checked.h`'s own assertion in
+`checked_add_u8`, "(result) != (void*)0", which no path from it fails: a
+false report beside the right one. Until VERIFY-236 each line was cut at
+160 characters, within that first condition, and VERIFY-235 read it as
+the only one named.
 
 **Measured, not held.** `cpachecker.py`'s `MEASURED` names a harness, and
 a unit's entry the record that measures the whole unit, whose verdicts
@@ -99,9 +101,9 @@ undecided (VERIFY-236, the author's choice).
 **Set aside.** `cpachecker.py`'s `SET_ASIDE` names a harness CPAchecker
 reports FALSE where CBMC verifies it, its false report, with the record
 that measured it. It is run and set aside strictly, as `cbmc.py`'s
-`SET_ASIDE` properties are (VERIFY-217): it must be FALSE, and TRUE, or
-no verdict, fails the run, the entry stale (VERIFY-236, the author's
-choice). `bits.c`'s seven on GCC's builtins that reach `__builtin_clzll`,
+`SET_ASIDE` properties are (VERIFY-217): it must be FALSE at its claim,
+and TRUE, or no verdict, fails the run, the entry stale (VERIFY-236, the
+author's choice; at its claim, VERIFY-237). `bits.c`'s seven on GCC's builtins that reach `__builtin_clzll`,
 `__builtin_ctzll` or `__builtin_bswap16` to `__builtin_bswap64`:
 `harness_bits_clz`, `harness_bits_ctz`, `harness_bits_ffs`,
 `harness_bits_fls`, `harness_bits_bswap16`, `harness_bits_bswap32` and

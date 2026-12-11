@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229 to VERIFY-236).
+checker (VERIFY-229 to VERIFY-237).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -46,26 +46,31 @@ FALSE, one is; UNKNOWN, undecided; or none, CPAchecker having stopped
 without one. Each run's CPU time, CPAchecker's and its children's, is
 reported beside its wall time (VERIFY-231).
 
-Each harness must be TRUE and each control FALSE, but a harness MEASURED
-names, and every harness and control of a unit, or of a path of it, whose
-entry names the record that measures it: their verdicts are reported and
-hold nothing, until the record's successor pins them. With --report-only nothing holds:
-run 1 measured so (VERIFY-229). A harness UNDECIDED names is not run:
-CPAchecker left it UNKNOWN at its 900 s, as the record it names measured,
-and the notice names it, as cbmc.py's undecided runs are (VERIFY-232, the
-author's choice). A harness SET_ASIDE names is CPAchecker's false report,
-FALSE where CBMC verifies it, as the record it names measured; it is run
-and set aside strictly, as cbmc.py's SET_ASIDE properties are: it must be
-FALSE, and TRUE, or no verdict, is a problem, the entry stale (VERIFY-236,
-the author's choice).
+Each harness must be TRUE and each control FALSE at its claim (below),
+but a harness MEASURED names, and every harness and control of a unit, or
+of a path of it, whose entry names the record that measures it: their
+verdicts are reported and hold nothing, until the record's successor pins
+them. With --report-only nothing holds: run 1 measured so (VERIFY-229).
+A harness UNDECIDED names is not run: CPAchecker left it UNKNOWN at its
+900 s, as the record it names measured, and the notice names it, as
+cbmc.py's undecided runs are (VERIFY-232, the author's choice). A harness
+SET_ASIDE names is CPAchecker's false report, FALSE where CBMC verifies
+it, as the record it names measured; it is run and set aside strictly, as
+cbmc.py's SET_ASIDE properties are: it must be FALSE at its claim, and
+TRUE, or no verdict, is a problem, the entry stale (VERIFY-236, the
+author's choice).
 
-Where a FALSE falls is reported beside it: at its claim, the description
-of one of its entry function's __CPROVER_assert, which shim.h passes to
-__assert_fail and CPAchecker names, "Condition "..." failed"; or at the
-conditions CPAchecker names instead. checked.h's control was FALSE at
-checked.h's own assertion in checked_add_u8, "(result) != (void*)0",
-which no path from it fails, from its first run to VERIFY-235's; that is
-reported, and held by nothing yet (VERIFY-236).
+Where a FALSE falls is reported beside it (VERIFY-236), and held
+(VERIFY-237): at its claim, the description of one of its entry
+function's __CPROVER_assert, which shim.h passes to __assert_fail and
+CPAchecker names, "Condition "..." failed", and at each other condition
+CPAchecker names with it; or at those others, not its claim, which fails
+a control or a harness set aside. checked.h's control is FALSE at its
+claim and, named first, at checked.h's own assertion in checked_add_u8,
+"(result) != (void*)0", which no path from it fails: a false report
+beside the right one. Until VERIFY-236 a verdict's line was cut at 160
+characters, within that first condition, and VERIFY-235 read it as the
+only one named.
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR [--report-only]
     python3 tools/cpachecker/cpachecker.py check
@@ -261,16 +266,16 @@ def claims(unit, name):
 
 
 def where(line, own):
-    """Where a FALSE's line puts it: at its claim, one of own, which
-    CPAchecker names, and at each other condition it names; or at those
-    others, not its claim."""
+    """Whether a FALSE's line puts it at its claim, one of own, which
+    CPAchecker names, and the words: at its claim, and at each other
+    condition it names; or at those others, not its claim."""
     named = list(dict.fromkeys(NAMED.findall(line)))
     others = [c for c in named if c not in own]
     if len(others) < len(named):
-        return ' at its claim' + ''.join(f' and at "{c}"' for c in others)
+        return True, ' at its claim' + ''.join(f' and at "{c}"' for c in others)
     if others:
-        return ', at ' + ' and at '.join(f'"{c}"' for c in others) + ', not its claim'
-    return ', at no condition named'
+        return False, ', at ' + ' and at '.join(f'"{c}"' for c in others) + ', not its claim'
+    return False, ', at no condition named'
 
 
 def measured_by(unit, path):
@@ -368,7 +373,8 @@ def run(unit, tool_dir, report_only):
                                                   os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')),
                                                   name, env, limit)
             shown = verdict or 'no verdict'
-            state = shown + (where(line, claims(unit, name)) if verdict == 'FALSE' else '')
+            at_claim, at = where(line, claims(unit, name)) if verdict == 'FALSE' else (False, '')
+            state = shown + at
             of = f' of its {limit.rstrip("s")} s' if limit != LIMIT else ''
             print(f'{path} {name}: {shown}, {seconds} s, {cpu} s of CPU{of}; {line[:SHOWN]}', flush=True)
             if slowest is None or seconds > slowest[1]:
@@ -376,7 +382,7 @@ def run(unit, tool_dir, report_only):
             rid = SET_ASIDE.get((unit, path, name))
             if name in controls:
                 controlled.append(state)
-                wrong = verdict != 'FALSE'
+                wrong = not at_claim
             else:
                 counts[verdict] += 1
                 if whole:
@@ -386,17 +392,17 @@ def run(unit, tool_dir, report_only):
                     wrong = False
                 elif rid:
                     aside.append((name, state))
-                    wrong = verdict != 'FALSE'
+                    wrong = not at_claim
                 else:
                     held += 1
                     true += verdict == 'TRUE'
                     wrong = verdict != 'TRUE'
             if wrong and not report_only and not whole:
                 bad += 1
-                held_as = (f'FALSE is held, CPAchecker\'s false report set aside ({rid})'
+                held_as = (f'FALSE at its claim is held, CPAchecker\'s false report set aside ({rid})'
                            f'{", the entry stale" if verdict == "TRUE" else ""}' if rid and name not in controls
-                           else f'{"FALSE" if name in controls else "TRUE"} is held')
-                print(f'::error title=cpachecker {short} {path}::{name}: {shown}, where {held_as}: '
+                           else 'FALSE at its claim is held' if name in controls else 'TRUE is held')
+                print(f'::error title=cpachecker {short} {path}::{name}: {state}, where {held_as}: '
                       f'{line[:SHOWN]}', flush=True)
         left = (f'{len(undecided)} undecided, not run '
                 f'({", ".join(sorted({UNDECIDED[(unit, path, n)] for n in undecided}))}): {", ".join(undecided)}; '

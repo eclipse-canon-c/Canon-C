@@ -283,10 +283,7 @@ void harness_checked_mod_isize(void)
                      "false exactly when the divisor is 0, or the quotient is -CANON_ISIZE_MIN");
 }
 
-/* False: 200 + 100 does not fit a u8. It calls checked_add_u8 as
- * harness_checked_add_u8 does: called within the claim's condition, its
- * own assertion "(result) != (void*)0" was what CPAchecker reported
- * failed (VERIFY-235, VERIFY-236). */
+/* False: 200 + 100 does not fit a u8. */
 void control_false_claim(void)
 {
     u8 a = nondet_u8(), b = nondet_u8(), r = nondet_u8();

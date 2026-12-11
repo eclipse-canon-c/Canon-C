@@ -636,7 +636,7 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   `canon_lifetime_inc64_cas_`, MSVC's loop at x86, is in no build CBMC
   reaches; the Win32 job's `lifetime_test` runs it (VERIFY-218).
 - **core/primitives/' harnesses are checked by a second model checker
-  too, CPAchecker 4.3** (VERIFY-229 to VERIFY-236, `19 · CPAchecker`), on CBMC's
+  too, CPAchecker 4.3** (VERIFY-229 to VERIFY-237, `19 · CPAchecker`), on CBMC's
   harnesses, unchanged, through `tools/cpachecker/shim.h`, which writes
   CBMC's idioms in SV-COMP's: each harness and the false claim
   CPAchecker's entry function in turn, with its default configuration,
@@ -662,10 +662,11 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   aside strictly, CPAchecker's false reports, each run and held FALSE;
   twenty-six of `checked.h`'s thirty are held TRUE, and its four
   multiplications through `__builtin_mul_overflow` UNKNOWN at 900 s are
-  not run. Where each FALSE falls is reported: `checked.h`'s false claim
-  was FALSE at `checked.h`'s own assertion, "(result) != (void*)0", not
-  at its claim, until VERIFY-236 rewrote it as its harnesses call
-  `checked_add_u8`. It trusts CPAchecker 4.3 and
+  not run. Each false claim, and each harness set aside, is held FALSE
+  at its claim, the condition CPAchecker names (VERIFY-236, VERIFY-237);
+  beside `checked.h`'s false claim it names, first, `checked.h`'s own
+  assertion "(result) != (void*)0", which no path from it fails, a false
+  report. It trusts CPAchecker 4.3 and
   its SMT solvers, the Java runtime, the preprocessor, and the archive from
   its Zenodo record, held to its pinned SHA-256.
 - **Trusted, not proved:**

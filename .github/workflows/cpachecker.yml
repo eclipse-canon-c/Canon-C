@@ -39,8 +39,11 @@ name: "19 · CPAchecker"
 # __builtin_bswap16 to 64, FALSE where CBMC verifies them, set aside
 # strictly (cpachecker.py's SET_ASIDE); checked.h's twenty-six TRUE, and
 # its four multiplications UNKNOWN at 900 s left out, undecided. Where each
-# FALSE falls is reported: checked.h's control was FALSE at checked.h's
-# own assertion, not its claim, in every run before.
+# FALSE falls is reported, each verdict's line whole: checked.h's control
+# is FALSE at its claim and, named first, at checked.h's own assertion, a
+# false report, which a line cut at 160 characters had shown alone.
+# VERIFY-237 holds each control, and each harness set aside, FALSE at its
+# claim.
 # Runs when tools/cpachecker/, the harnesses it takes, bits.h, checked.h,
 # compare.h, the headers they include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
