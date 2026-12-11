@@ -62391,6 +62391,7 @@ with them, the author's answer.
 | **ID**         | VERIFY-231 |
 | **Date**       | 2026-12-11 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-11 — Scored: V1 to V7 MATCH. CLOSED: seven of seven ("Scored", below). `8`, `17`, `18` and `19` ran, green at their first attempt. `19` holds all eighteen of `bits.h`'s harnesses TRUE, `harness_bits_popcount` in 798.4 s of its 900 s of CPU; on `checked.h`'s fallback CPAchecker reads `__int128` and proves 27 of the 30 harnesses TRUE, the three it leaves UNKNOWN at 900 s exactly the three CBMC leaves undecided. The Status above is the record as committed. |
 | **Baseline**   | 6714463 (VERIFY-230's change; its close is pushed with this): `8` #271, `17` #55, `18` #14 and `19` #2 there, green. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: `harness_bits_popcount` out of `MEASURED`; the unit `tools/cbmc/checked.c`, measured; each run's CPU time; `check` for a unit measured. `tools/cpachecker/shim.h`: `checked.c`'s nondeterministic types. `.github/workflows/cpachecker.yml`: the job `cpachecker-checked`, and `checked.c`, `checked.h` and `contract.h` in its lists. `tools/cpachecker/README.md`, `tools/cbmc/README.md`, `.github/workflows/README.md` (row 19), `README.md`, `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its third part: VERIFY-230's popcount pinned, the author's answer ("the record after pins what it gives"); and the next unit of the plan, bits, then checked, then compare, on the proved fallback, measured first. |
@@ -62492,3 +62493,33 @@ of the six multiplications are TRUE; the slowest of `cpachecker-checked`.
   FALSE, or a limit.
 - **Next**: `compare.h`, the builtins paths, and the overflow
   specification.
+
+### Scored (2026-12-11)
+
+The push of 04f6653, 13c38ae and d429d59 started four workflows, each
+green at its first attempt: `8` #272 in 14 s, `17` #56 in 16 s, `18` #15
+in 7.6 minutes and `19` #3 in 47.5 minutes, `cpachecker-checked` the
+last. Their 17 jobs gave 31 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| V1 | **MATCH.** `8`, `17`, `18` and `19` ran, and no other. |
+| V2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 0 harness(es) and 1 unit(s) measured; 0 problem(s)", and "workflow lists: 19 workflows, 748 files their jobs read against their paths: 0 problem(s)". |
+| V3 | **MATCH.** In both jobs, "Cache restored from key: cpachecker-f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38", nothing downloaded, `sha256sum -c` "OK"; at the end, "Cache hit occurred on the primary key ..., not saving cache." |
+| V4 | **MATCH.** `cpachecker-bits` green in 7.9 minutes: "18 of 18 held harnesses TRUE; measured, not held: none; the control FALSE; the slowest harness_bits_popcount, 381.5 s, 798.4 s of CPU; 7.5 minutes". The other seventeen took 2.6 to 12.3 s each, 7.4 to 28.0 s of CPU. |
+| V5 | **MATCH.** `cpachecker-checked` green in 47.4 minutes: "measured, not held (VERIFY-231): 30 harnesses, 27 TRUE, 3 UNKNOWN, 0 FALSE, 0 without a verdict; the control FALSE; the slowest harness_checked_mul_isize, 897.6 s, 902.7 s of CPU". The twelve additions and subtractions and the twelve divisions and remainders TRUE, in 2.5 to 6.0 s each; of the multiplications, `harness_checked_mul_u8` TRUE in 2.8 s, `_u16` in 58.6 s and `_u32` in 2.7 s, and `harness_checked_mul`, `_u64` and `_isize` UNKNOWN, each at its 900 s of CPU, 902.6 to 902.7 s. |
+| V6 | **MATCH.** `18`'s twelve jobs green, their notices #14's, times aside, but two slowest names, both set aside: `contract.h`'s at `hosted`, `harness_contract_fail_` where #14 had `harness_contract_default_handler`, and `ownership.h`'s at `no_require`, `harness_owned_elem_wrap` where #14 had `harness_owned_elem_unwrap`; `slice.h`'s as #14's. No other annotation. |
+| V7 | **MATCH.** `17` green, its notice #55's: "2 of 2", "28 of 28; 0 failed". |
+
+Seven of seven.
+
+**Closed.** CPAchecker 4.3 agrees with CBMC on every harness of
+`bits.h`'s fallback, held, `harness_bits_popcount` using 798.4 s of its
+900 s of CPU. On `checked.h`'s fallback, measured, it reads `__int128` and
+proves twenty-seven of the thirty harnesses TRUE, `harness_checked_mul_u32`
+in 2.7 s, which CBMC decides only with Z3; the three it leaves UNKNOWN at
+SV-COMP's limit, `harness_checked_mul`, `harness_checked_mul_u64` and
+`harness_checked_mul_isize`, the 64-bit multiplications checked against a
+128-bit product, are the three CBMC leaves undecided (VERIFY-215): two
+tools built apart stop at the same claims. They take 45 of the job's 47
+minutes.
