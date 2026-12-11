@@ -63176,6 +63176,7 @@ report. `19` takes 7.7 minutes, where it took 66.4.
 | **ID**         | VERIFY-237 |
 | **Date**       | 2026-12-11 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-11 — Scored: B1, B2, B3 and B5 MATCH; B4 MISS. CLOSED: four of five ("Scored", below). `8`, `18` and `19` ran, green at their first attempt. Each control and each harness set aside is held FALSE at its claim, and was on every path; `checked.h`'s control again also at `checked.h`'s own assertion, named first. B4's miss: `compare.h`'s notice named another slowest, its twenty-five runs within 2.0 to 2.5 s of each other. The Status above is the record as committed. |
 | **Baseline**   | 9c60b810 (VERIFY-236's change; its close is pushed with this): `8` #277, `17` #59, `18` #16 and `19` #8 there, green. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: a control, and a harness `SET_ASIDE` names, must be FALSE at its claim; its docstring. `tools/cbmc/checked.c`: its control's comment back to its first line. `tools/cpachecker/README.md`, `.github/workflows/cpachecker.yml` (its header), `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`: what they said of `checked.h`'s control, corrected. |
 | **Category**   | To-do item '82, its ninth part: VERIFY-236's "What follows", "If H holds, the record after holds each control, and each harness set aside, FALSE at its claim". |
@@ -63249,3 +63250,35 @@ Nothing of CPAchecker, by the author's rule.
   specification, measured, then the allocators.
 - **If B5 fails**, `cpachecker-checked` fails at its control, and the
   record after reads what CPAchecker named there.
+
+### Scored (2026-12-11)
+
+The push of 06f6c889, 97e8f534 and 231bf7ce started three workflows, each
+green at its first attempt: `8` #278 in 20 s, `18` #17 in 7.6 minutes and
+`19` #9 in 9.0 minutes. Their 17 jobs gave 34 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| B1 | **MATCH.** `8`, `18` and `19` ran, and no other. |
+| B2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 0 harness(es) and 0 path(s) measured; 7 undecided; 7 set aside; 1 with more time; 0 problem(s)", and "workflow lists: 19 workflows, 750 files their jobs read against their paths: 0 problem(s)". |
+| B3 | **MATCH.** `18`'s twelve jobs green, their 26 notices #16's but the times and the slowest harness's name in `ownership.h`'s job and in `slice.h`'s, `harness_bytes_equal`, one of its four comparisons. No other annotation. |
+| B4 | **MISS.** `19`'s three jobs green, each with "Cache restored from key: cpachecker-f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38", `sha256sum -c` "OK" and "not saving cache"; no error; the run in 9.0 minutes; seven of its eight notices #8's but the times. `compare.h`'s named another slowest: "cpachecker compare.h portable: 24 of 24 held harnesses TRUE; measured, not held: none; the control FALSE at its claim; the slowest control_false_claim, 2.5 s, 6.1 s of CPU; 0.8 minutes", where #8's named `harness_algo_cmp_u8`, 5.0 s. |
+| B5 | **MATCH.** `checked.h`'s control, on both paths, "the control FALSE at its claim and at "(result) != (void*)0"". |
+
+Four of five.
+
+**What B4's miss was.** `compare.h`'s twenty-five runs took 2.0 to 2.5 s
+each. Its first, `harness_algo_cmp_u8`, the job's first launch of
+CPAchecker, had taken 4.5, 4.3 and 5.0 s in #6 to #8, and was the slowest
+there; here it took 2.3 s, and the control, at 2.5 s, was the slowest.
+Which of `compare.h`'s runs is the slowest is the runner's noise, as
+CBMC's slowest is in `compare.h`'s job and four others; the records after
+set it aside. Every verdict and every control's and harness set aside's
+words were #8's.
+
+**Closed.** Each control, and each harness set aside, is held FALSE at
+its claim, and was on every path; `checked.h`'s control also, named
+first, at `checked.h`'s own assertion, the false report CPAchecker gave
+in both whole lines it has shown of it. CPAchecker holds sixty-nine
+harnesses of `core/primitives/` TRUE on the fallbacks and thirty-seven on
+GCC's builtins, seven set aside and seven left undecided.
