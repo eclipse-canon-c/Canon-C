@@ -19,7 +19,10 @@ name: "19 · CPAchecker"
 # author's answer; the CPU time of each run reported beside its wall time;
 # and a second job, cpachecker-checked: checked.h's thirty harnesses on
 # the fallback WP proves (tools/cbmc/checked.c), measured, held by nothing
-# until the next record pins them.
+# until the next record pins them. Twenty-seven were TRUE; the three 64-bit
+# multiplications, UNKNOWN at their 900 s, the three CBMC leaves undecided.
+# VERIFY-232 holds the twenty-seven and the control, and leaves the three
+# out, undecided, as CBMC's are (the author's choice, 2026-12-11).
 # Runs when tools/cpachecker/, the harnesses it takes, bits.h, checked.h,
 # the headers they include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
@@ -99,7 +102,7 @@ jobs:
           retention-days: 90
 
   cpachecker-checked:
-    name: "cpachecker: checked.h (VERIFY-231, measuring)"
+    name: "cpachecker: checked.h (VERIFY-231, VERIFY-232, enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -126,7 +129,7 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "checked.h's harnesses under CPAchecker, on the proved fallback (VERIFY-231, measuring)"
+      - name: "checked.h's harnesses under CPAchecker, on the proved fallback (VERIFY-231, VERIFY-232, enforced)"
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/checked.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()

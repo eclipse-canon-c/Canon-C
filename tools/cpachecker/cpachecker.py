@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229 to VERIFY-231).
+checker (VERIFY-229 to VERIFY-232).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -17,7 +17,8 @@ is CPAchecker's entry function in turn:
                           the fallback WP proves (CANON_BITS_FORCE_FALLBACK)
     tools/cbmc/checked.c  core/primitives/checked.h's thirty, on the
                           fallback WP proves (CANON_CHECKED_FORCE_FALLBACK),
-                          measured (VERIFY-231)
+                          measured (VERIFY-231), held (VERIFY-232) but
+                          the three UNDECIDED names
 
 CPAchecker 4.3 is not in Ubuntu's archive: 19 · CPAchecker takes its
 archive from its Zenodo record, 24339049, its SHA-256 pinned there, the
@@ -41,7 +42,10 @@ Each harness must be TRUE and each control FALSE, but a harness MEASURED
 names, and every harness and control of a unit whose entry names the
 record that measures it: their verdicts are reported and hold nothing,
 until the record's successor pins them. With --report-only nothing holds:
-run 1 measured so (VERIFY-229).
+run 1 measured so (VERIFY-229). A harness UNDECIDED names is not run:
+CPAchecker left it UNKNOWN at its 900 s, as the record it names measured,
+and the notice names it, as cbmc.py's undecided runs are (VERIFY-232, the
+author's choice).
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR [--report-only]
     python3 tools/cpachecker/cpachecker.py check
@@ -50,7 +54,7 @@ DIR is where CPAchecker's archive is unpacked. "run" writes each unit's
 preprocessed source and each harness's output to cpachecker_out/, run from
 the repository's root. "check" is 8 · Records': each MEASURED entry a path
 and a harness of its unit, and its record naming the harness; each unit
-measured, its record naming it.
+measured, its record naming it; each UNDECIDED entry likewise.
 """
 import glob
 import os
@@ -78,8 +82,16 @@ UNITS = {
     'tools/cbmc/checked.c': {
         'header': 'core/primitives/checked.h',
         'paths': {'fallback': ['-DCANON_CHECKED_FORCE_FALLBACK']},
-        'measured': 'VERIFY-231',
     },
+}
+# The harnesses not run, each with the record that measured it UNKNOWN at
+# 900 s of CPU: (unit, path, harness) -> record. checked.c's 64-bit
+# multiplications, checked against a 128-bit product, which CBMC leaves
+# undecided too (VERIFY-215; cbmc.py's UNDECIDED).
+UNDECIDED = {
+    ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul'): 'VERIFY-231',
+    ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_u64'): 'VERIFY-231',
+    ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_isize'): 'VERIFY-231',
 }
 # The harnesses whose verdict is reported and holds nothing, each with the
 # record that measures it: (unit, path, harness) -> record. bits.c's
@@ -187,11 +199,14 @@ def problems():
     not name it."""
     records = open(RECORDS, encoding='utf-8').read()
     out = []
-    for (unit, path, name), rid in sorted(MEASURED.items()):
-        if unit not in UNITS or path not in UNITS[unit]['paths'] or name not in entries(unit)[0]:
-            out.append(f'MEASURED: {unit} {path} {name} is not a unit, a path of it and a harness of it')
-        if not names_in(records, rid, name):
-            out.append(f'MEASURED: {path} {name}: {rid} does not name `{name}`')
+    for table, entries_ in (('MEASURED', MEASURED), ('UNDECIDED', UNDECIDED)):
+        for (unit, path, name), rid in sorted(entries_.items()):
+            if unit not in UNITS or path not in UNITS[unit]['paths'] or name not in entries(unit)[0]:
+                out.append(f'{table}: {unit} {path} {name} is not a unit, a path of it and a harness of it')
+            if not names_in(records, rid, name):
+                out.append(f'{table}: {path} {name}: {rid} does not name `{name}`')
+    for key in set(MEASURED) & set(UNDECIDED):
+        out.append(f'{key[1]} {key[2]}: both MEASURED and UNDECIDED')
     for unit, entry in UNITS.items():
         if entry.get('measured') and not names_in(records, entry['measured'], unit):
             out.append(f'{unit}: {entry["measured"]}, which measures it, does not name `{unit}`')
@@ -203,7 +218,7 @@ def check():
     units = [f'{len(entries(u)[0])} harnesses of {u}' for u in UNITS]
     whole = sum(1 for e in UNITS.values() if e.get('measured'))
     print(f'cpachecker check: {"; ".join(units)}; {len(MEASURED)} harness(es) and {whole} unit(s) '
-          f'measured; {len(out)} problem(s)')
+          f'measured; {len(UNDECIDED)} undecided; {len(out)} problem(s)')
     for p in out:
         print('  ' + p)
     return 1 if out else 0
@@ -238,7 +253,10 @@ def run(unit, tool_dir, report_only):
         start, slowest, held, true, measured, controlled = time.time(), None, 0, 0, [], []
         counts = {'TRUE': 0, 'FALSE': 0, 'UNKNOWN': 0, None: 0}
         whole = UNITS[unit].get('measured')
-        for name in names + controls:
+        undecided = [n for n in names if (unit, path, n) in UNDECIDED]
+        for name in undecided:
+            print(f'{path} {name}: not run, undecided ({UNDECIDED[(unit, path, name)]})', flush=True)
+        for name in [n for n in names if n not in undecided] + controls:
             verdict, line, seconds, cpu = run_one(tool, source,
                                                   os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')),
                                                   name, env)
@@ -264,7 +282,10 @@ def run(unit, tool_dir, report_only):
                 bad += 1
                 print(f'::error title=cpachecker {short} {path}::{name}: {shown}, where '
                       f'{"FALSE" if name in controls else "TRUE"} is held: {line[:200]}', flush=True)
-        tail = (f'the control {", ".join(controlled) or "absent"}; the slowest {slowest[0]}, '
+        left = (f'{len(undecided)} undecided, not run '
+                f'({", ".join(sorted({UNDECIDED[(unit, path, n)] for n in undecided}))}): {", ".join(undecided)}; '
+                if undecided else '')
+        tail = (f'{left}the control {", ".join(controlled) or "absent"}; the slowest {slowest[0]}, '
                 f'{slowest[1]} s, {slowest[2]} s of CPU; {(time.time() - start) / 60:.1f} minutes'
                 if slowest else '')
         if not slowest:

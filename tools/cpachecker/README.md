@@ -6,12 +6,12 @@ SAT solver. CPAchecker reaches its verdicts by other methods, predicate
 abstraction, k-induction and interpolation among them, in a portfolio its
 default configuration chooses, and shares no code with CBMC. Where both
 report a claim true, two tools built apart vouch for it. `19 · CPAchecker`
-runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-231).
+runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-232).
 
 | unit | header | path | job |
 |------|--------|------|-----|
 | `tools/cbmc/bits.c` | `core/primitives/bits.h`, eighteen functions | `fallback`: `-DCANON_BITS_FORCE_FALLBACK`, the portable code WP proves | `cpachecker-bits`, held |
-| `tools/cbmc/checked.c` | `core/primitives/checked.h`, thirty functions | `fallback`: `-DCANON_CHECKED_FORCE_FALLBACK`, the portable code WP proves | `cpachecker-checked`, measured (VERIFY-231) |
+| `tools/cbmc/checked.c` | `core/primitives/checked.h`, thirty functions | `fallback`: `-DCANON_CHECKED_FORCE_FALLBACK`, the portable code WP proves | `cpachecker-checked`, held (VERIFY-232), but three undecided |
 
 **The shim.** `cpachecker.py` preprocesses a unit with `shim.h` first
 (`gcc -E -P -std=c99 -include shim.h`), which writes CBMC's idioms in
@@ -59,10 +59,19 @@ unit measured counts its verdicts, "measured, not held (VERIFY-NNN): N
 harnesses, N TRUE, N UNKNOWN, N FALSE, N without a verdict; ...". Run 1
 left `harness_bits_popcount` UNKNOWN within 300 s of CPU, its analyses
 sharing them across about four cores; measured again at 900 s, it was
-TRUE, in 328.4 s (VERIFY-230), and is held since VERIFY-231. `checked.c`
-is measured (VERIFY-231). `cpachecker.py check`, in `8 · Records`, holds
-each entry to a path and a harness of its unit, and each record to naming
-what it measures.
+TRUE, in 328.4 s (VERIFY-230), and is held since VERIFY-231. `checked.c`,
+measured (VERIFY-231), is held since VERIFY-232.
+
+**Undecided, not run.** `cpachecker.py`'s `UNDECIDED` names a harness
+CPAchecker left UNKNOWN at its 900 s, with the record that measured it;
+it is not run, and the path's notice names it, as `cbmc.py`'s undecided
+runs are (VERIFY-232, the author's choice): `checked.c`'s
+`harness_checked_mul`, `harness_checked_mul_u64` and
+`harness_checked_mul_isize`, the 64-bit multiplications checked against a
+128-bit product, the three CBMC leaves undecided too (VERIFY-215,
+VERIFY-231). `cpachecker.py check`, in `8 · Records`, holds each entry of
+`MEASURED` and `UNDECIDED` to a path and a harness of its unit, and each
+record to naming what it measures.
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/checked.c --tool DIR
