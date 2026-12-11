@@ -62265,6 +62265,7 @@ announcement.
 | **ID**         | VERIFY-230 |
 | **Date**       | 2026-12-11 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-11 — Scored: U1 to U7 MATCH. CLOSED: seven of seven ("Scored", below). `8`, `17`, `18` and `19` ran, green at their first attempt. `19` holds CPAchecker 4.3, from the pinned archive, to seventeen of `bits.h`'s harnesses TRUE and the control FALSE; measured at SV-COMP's 900 s of CPU, `harness_bits_popcount` is TRUE too, in 328.4 s. The Status above is the record as committed. |
 | **Baseline**   | 174054f (VERIFY-229's change; its close is pushed with this): `8` #270 and `19` #1 there, green; `17` #54 and `18` #13 at e76d49f, green, nothing they read changed since. |
 | **Scope**      | `.github/workflows/cpachecker.yml`: the archive's SHA-256 pinned, the Actions cache, the fetch checked by `sha256sum -c`, the run enforced. `tools/cpachecker/cpachecker.py`: 900 s of CPU, `MEASURED`, the version's line, `check`, its record check, and no fetch of its own. `records.yml`: a step, `cpachecker.py check`. `tools/cpachecker/README.md`, `tools/cbmc/README.md`, `.github/workflows/README.md` (rows 8 and 19), `README.md` (the badge, two passages), `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its second part; the author's answer (2026-12-11): every harness SV-COMP's 900 s of CPU, `harness_bits_popcount` measured and held by nothing, the record after pinning what it gives. |
@@ -62354,3 +62355,29 @@ and its time; the other times; the download's time.
   pins popcount's verdict at 900 s, as the author chose.
 - **Next**: `checked.h` and `compare.h`, `bits.h`'s builtins path, and
   the overflow specification.
+
+### Scored (2026-12-11)
+
+The push of 2abb367, 53ead89 and 6714463 started four workflows, each
+green at its first attempt: `17` #55 and `8` #271 in 14 s, `19` #2 in 7.6
+minutes and `18` #14 in 8.7 minutes. Their 16 jobs gave 29 annotations,
+all notices.
+
+| # | scored |
+|---|--------|
+| U1 | **MATCH.** `8`, `17`, `18` and `19` ran, and no other. |
+| U2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 1 measured; 0 problem(s)", and "workflow lists: 19 workflows, 745 files their jobs read against their paths: 0 problem(s)". |
+| U3 | **MATCH.** "Cache not found for input keys: cpachecker-f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38"; `curl` fetched the archive from Zenodo, and `sha256sum -c` said "CPAchecker-4.3-unix.zip: OK"; when the job ended, "Cache saved with key: cpachecker-f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38". |
+| U4 | **MATCH.** "cpachecker tool": "CPAchecker 4.3 (OpenJDK 64-Bit Server VM 25.0.5.1); Java: openjdk version "25.0.5.1" 2026-11-17 LTS (JAVA_HOME_25_X64)". `--version` printed two notes before that line, "Running CPAchecker with Java heap of size 6000M." and one on the stack. |
+| U5 | **MATCH.** The seventeen held harnesses TRUE, in 2.0 to 9.8 s each, and the control FALSE, at line 393 again; the job green; "cpachecker bits.h fallback: 17 of 17 held harnesses TRUE; measured, not held: harness_bits_popcount TRUE, 328.4 s; the control FALSE; the slowest harness_bits_popcount, 328.4 s; 6.4 minutes"; no error annotation. |
+| U6 | **MATCH.** `18`'s twelve jobs green, their notices #13's, times aside, but two slowest names, both set aside: `ownership.h`'s at `no_require`, `harness_owned_elem_unwrap` where #13 had `harness_owned_elem_wrap`, and `slice.h`'s at `default`, `harness_str_equal`, 43.3 s, where #13 had `harness_bytes_equal`, one of the four comparisons, and `harness_str_starts_with` at `ndebug` and `odd` again. No other annotation. |
+| U7 | **MATCH.** `17` green, its notice #54's: "2 of 2", "28 of 28; 0 failed". |
+
+Seven of seven.
+
+**Closed.** CPAchecker 4.3 agrees with CBMC on all eighteen of `bits.h`'s
+harnesses on the proved fallback, and on the control:
+`harness_bits_popcount`, UNKNOWN within 300 s of CPU, is TRUE within
+SV-COMP's 900 s, in 328.4 s of wall time, measured again as the author
+chose. `19` holds the seventeen; the next record pins popcount's TRUE
+with them, the author's answer.
