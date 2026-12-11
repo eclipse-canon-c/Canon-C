@@ -2,8 +2,8 @@
  * CPAchecker reads (tools/cpachecker/cpachecker.py, VERIFY-229).
  *
  * cpachecker.py preprocesses a unit of tools/cbmc/ with this file first
- * (gcc -E -P -std=c99 -include), so that CPAchecker checks the harnesses
- * CBMC checks, unchanged:
+ * (gcc -E -P -std=c99 -include; -std=c11 on lifetime.c's "c11" path), so
+ * that CPAchecker checks the harnesses CBMC checks, unchanged:
  *
  *   __CPROVER_assert(cond, desc)  a call of __assert_fail(desc, ...) where
  *                                 cond is false, as <assert.h>'s assert
@@ -28,13 +28,17 @@
  *                                 and _long: char is signed at x86_64,
  *                                 int64_t long (VERIFY-233);
  *   nondet_f32, _f64              __VERIFIER_nondet_float and _double;
+ *   nondet_bool, nondet_int       __VERIFIER_nondet_bool and _int, ptr.c's
+ *                                 and contract.c's (VERIFY-240);
  *   __CPROVER_isnanf, _isnand     glibc's __isnanf and __isnan, the
  *                                 tool's own test of NaN, as CBMC's are,
  *                                 not x != x, the test compare.h's
  *                                 comparators make (VERIFY-233).
  *
- * Those are the idioms bits.c, checked.c and compare.c use; a unit that
- * uses others gets theirs when cpachecker.py takes it.
+ * Those are the idioms bits.c, checked.c, compare.c, ptr.c, contract.c and
+ * lifetime.c use, but contract.c's nondet_handler, which returns a handler
+ * and has no SV-COMP name: it stays a function without a body. A unit
+ * that uses others gets theirs when cpachecker.py takes it.
  */
 #ifndef CANON_CPACHECKER_SHIM_H
 #define CANON_CPACHECKER_SHIM_H
@@ -61,6 +65,8 @@ extern int __isnan(double x);
 #define nondet_i64 __VERIFIER_nondet_long
 #define nondet_f32 __VERIFIER_nondet_float
 #define nondet_f64 __VERIFIER_nondet_double
+#define nondet_bool __VERIFIER_nondet_bool
+#define nondet_int __VERIFIER_nondet_int
 
 #define __CPROVER_isnanf(x) __isnanf(x)
 #define __CPROVER_isnand(x) __isnan(x)

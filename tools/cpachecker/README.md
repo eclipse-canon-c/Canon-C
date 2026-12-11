@@ -6,13 +6,21 @@ SAT solver. CPAchecker reaches its verdicts by other methods, predicate
 abstraction, k-induction and interpolation among them, in a portfolio its
 default configuration chooses, and shares no code with CBMC. Where both
 report a claim true, two tools built apart vouch for it. `19 · CPAchecker`
-runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-239).
+runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-240).
 
 | unit | header | path | job |
 |------|--------|------|-----|
 | `tools/cbmc/bits.c` | `core/primitives/bits.h`, eighteen functions | `fallback`: `-DCANON_BITS_FORCE_FALLBACK`, the portable code WP proves; `builtins`: GCC's `__builtin_popcountll`, `_clzll`, `_ctzll` and `_bswap16` to `_bswap64` | `cpachecker-bits`: `fallback` held; `builtins` held (VERIFY-236), but seven set aside |
 | `tools/cbmc/checked.c` | `core/primitives/checked.h`, thirty functions | `fallback`: `-DCANON_CHECKED_FORCE_FALLBACK`, the portable code WP proves; `builtins`: GCC's `__builtin_add_overflow`, `_sub_overflow` and `_mul_overflow` | `cpachecker-checked`: `fallback` held (VERIFY-232), but three undecided; `builtins` held (VERIFY-236), but four undecided |
 | `tools/cbmc/compare.c` | `core/primitives/compare.h`, twenty-four functions | `portable`: its one path, no builtin | `cpachecker-compare`, held (VERIFY-234) |
+| `tools/cbmc/ptr.c` | `core/primitives/ptr.h`, twenty-one functions | `portable`: its one path | `cpachecker-ptr`, measured (VERIFY-240) |
+| `tools/cbmc/contract.c` | `core/primitives/contract.h`, three functions | `hosted`; `freestanding`: `-DCANON_FREESTANDING`, without `contract_default_handler` or its harness | `cpachecker-contract`, measured (VERIFY-240) |
+| `tools/cbmc/lifetime.c` | `core/primitives/lifetime.h`, one function | `c11`: C11's atomics, `-std=c11`; `gnu`: GCC's `__atomic_fetch_add`; `plain`: `-DCANON_LIFETIME_NO_ATOMICS`; each `-DCANON_LIFETIME_DEBUG`. Its counter, a static, starts at 0, where CBMC's `--nondet-static` starts it anywhere | `cpachecker-lifetime`, measured (VERIFY-240) |
+
+A path runs the harnesses and the control its preprocessed source
+defines, and the notice names those it leaves out (VERIFY-240). A claim
+of a control may be in a function of its unit the control names, as
+`ptr.c`'s is in `contract_fails`, the contract handler it sets.
 
 **The shim.** `cpachecker.py` preprocesses a unit with `shim.h` first
 (`gcc -E -P -std=c99 -include shim.h`), which writes CBMC's idioms in

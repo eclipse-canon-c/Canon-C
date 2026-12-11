@@ -26,6 +26,22 @@ is CPAchecker's entry function in turn:
     tools/cbmc/compare.c  core/primitives/compare.h's twenty-four, its one
                           path, no builtin, measured (VERIFY-233), held
                           (VERIFY-234)
+    tools/cbmc/ptr.c      core/primitives/ptr.h's twenty-one, its one
+                          path, measured (VERIFY-240)
+    tools/cbmc/contract.c core/primitives/contract.h's three, hosted and
+                          freestanding (CANON_FREESTANDING), which leaves
+                          contract_default_handler and its harness out,
+                          measured (VERIFY-240)
+    tools/cbmc/lifetime.c core/primitives/lifetime.h's one, at the three
+                          levels of its ladder a GCC build reaches: c11,
+                          C11's atomics (-std=c11), gnu, GCC's __atomic,
+                          and plain (CANON_LIFETIME_NO_ATOMICS), each under
+                          CANON_LIFETIME_DEBUG; its counter, a static,
+                          starts at 0 here, where CBMC's --nondet-static
+                          starts it anywhere; measured (VERIFY-240)
+
+A path runs the harnesses and the control its preprocessed source defines;
+the notice names those it leaves out (VERIFY-240).
 
 CPAchecker 4.3 is not in Ubuntu's archive: 19 · CPAchecker takes its
 archive from its Zenodo record, 24339049, its SHA-256 pinned there, the
@@ -62,8 +78,9 @@ author's choice).
 
 Where a FALSE falls is reported beside it (VERIFY-236), and held
 (VERIFY-237): at its claim, the description of one of its entry
-function's __CPROVER_assert, which shim.h passes to __assert_fail and
-CPAchecker names, "Condition "..." failed", and at each other condition
+function's __CPROVER_assert, or of a function of its unit it names, the
+handler it sets among them (VERIFY-240), which shim.h passes to
+__assert_fail and CPAchecker names, "Condition "..." failed", and at each other condition
 CPAchecker names with it; or at those others, not its claim, which fails
 a control or a harness set aside. checked.h's control is FALSE at its
 claim and, named first, at checked.h's own assertion in checked_add_u8,
@@ -122,6 +139,23 @@ UNITS = {
     'tools/cbmc/compare.c': {
         'header': 'core/primitives/compare.h',
         'paths': {'portable': []},
+    },
+    'tools/cbmc/ptr.c': {
+        'header': 'core/primitives/ptr.h',
+        'paths': {'portable': []},
+        'measured': 'VERIFY-240',
+    },
+    'tools/cbmc/contract.c': {
+        'header': 'core/primitives/contract.h',
+        'paths': {'hosted': [], 'freestanding': ['-DCANON_FREESTANDING']},
+        'measured': 'VERIFY-240',
+    },
+    'tools/cbmc/lifetime.c': {
+        'header': 'core/primitives/lifetime.h',
+        'paths': {'c11': ['-DCANON_LIFETIME_DEBUG', '-std=c11'],
+                  'gnu': ['-DCANON_LIFETIME_DEBUG'],
+                  'plain': ['-DCANON_LIFETIME_DEBUG', '-DCANON_LIFETIME_NO_ATOMICS']},
+        'measured': 'VERIFY-240',
     },
 }
 # The harnesses given more CPU time than LIMIT, each with its limit and the
@@ -184,6 +218,8 @@ VERDICT = re.compile(r'^Verification result: (TRUE|FALSE|UNKNOWN)\b.*$', re.M)
 # names through shim.h's __assert_fail where it finds the claim failed.
 CLAIM = re.compile(r'__CPROVER_assert\([^;]*?,\s*"((?:[^"\\]|\\.)*)"\s*\)\s*;')
 NAMED = re.compile(r'Condition "((?:[^"\\]|\\.)*)" failed')
+# A function a unit defines: its name and its body.
+DEFINITION = re.compile(r'^[A-Za-z_][\w \*]*?\b(\w+)\([^;{]*?\)\s*\n\{\n(.*?)^\}', re.M | re.S)
 SHOWN = 1000             # characters of a verdict's line shown, at most
 # The signed-overflow check, measured (VERIFY-238), held (VERIFY-239):
 # CPAchecker's own configuration for it, with its own specification, and a
@@ -286,12 +322,29 @@ def entries(unit):
     return HARNESS.findall(text), CONTROL.findall(text)
 
 
+def harnesses(n):
+    """n harnesses, or 1 harness."""
+    return f'{n} harness' + ('' if n == 1 else 'es')
+
+
+def defined_in(source, names):
+    """Those of names a preprocessed source defines, and those it does
+    not."""
+    text = open(source, encoding='utf-8').read()
+    here = set(HARNESS.findall(text)) | set(CONTROL.findall(text))
+    return [n for n in names if n in here], [n for n in names if n not in here]
+
+
 def claims(unit, name):
     """An entry function's claims: the description of each __CPROVER_assert
-    in its body."""
+    in its body, and in the body of each function of its unit it names,
+    a handler it sets among them, as ptr.c's control sets contract_fails
+    (VERIFY-240)."""
     text = open(os.path.join(ROOT, unit), encoding='utf-8').read()
-    m = re.search(rf'^void {name}\(void\)\n\{{\n(.*?)^\}}', text, re.M | re.S)
-    return CLAIM.findall(m.group(1)) if m else []
+    bodies = dict(DEFINITION.findall(text))
+    body = bodies.get(name, '')
+    return CLAIM.findall(body) + [c for f, b in bodies.items()
+                                  if f != name and re.search(rf'\b{f}\b', body) for c in CLAIM.findall(b)]
 
 
 def where(line, own):
@@ -354,7 +407,7 @@ def problems():
 
 def check():
     out = problems()
-    units = [f'{len(entries(u)[0])} harnesses of {u}' for u in UNITS]
+    units = [f'{harnesses(len(entries(u)[0]))} of {u}' for u in UNITS]
     whole = sum(1 for u in UNITS for p in UNITS[u]['paths'] if measured_by(u, p))
     print(f'cpachecker check: {"; ".join(units)}; {len(MEASURED)} harness(es) and {whole} path(s) '
           f'measured; {len(UNDECIDED)} undecided; {len(SET_ASIDE)} set aside; {len(LIMITS)} with more time; '
@@ -393,10 +446,13 @@ def run(unit, tool_dir, report_only):
         start, slowest, held, true, measured, controlled, aside = time.time(), None, 0, 0, [], [], []
         counts = {'TRUE': 0, 'FALSE': 0, 'UNKNOWN': 0, None: 0}
         whole = measured_by(unit, path)
-        undecided = [n for n in names if (unit, path, n) in UNDECIDED]
+        here, absent = defined_in(source, names)
+        for name in absent:
+            print(f'{path} {name}: not run, not in this path\'s source', flush=True)
+        undecided = [n for n in here if (unit, path, n) in UNDECIDED]
         for name in undecided:
             print(f'{path} {name}: not run, undecided ({UNDECIDED[(unit, path, name)]})', flush=True)
-        for name in [n for n in names if n not in undecided] + controls:
+        for name in [n for n in here if n not in undecided] + defined_in(source, controls)[0]:
             limit = LIMITS.get((unit, path, name), (LIMIT, None))[0]
             verdict, line, seconds, cpu = run_one(tool, source,
                                                   os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')),
@@ -433,9 +489,10 @@ def run(unit, tool_dir, report_only):
                            else 'FALSE at its claim is held' if name in controls else 'TRUE is held')
                 print(f'::error title=cpachecker {short} {path}::{name}: {state}, where {held_as}: '
                       f'{line[:SHOWN]}', flush=True)
-        left = (f'{len(undecided)} undecided, not run '
-                f'({", ".join(sorted({UNDECIDED[(unit, path, n)] for n in undecided}))}): {", ".join(undecided)}; '
-                if undecided else '')
+        left = (f'{len(absent)} not in this path\'s source: {", ".join(absent)}; ' if absent else '')
+        left += (f'{len(undecided)} undecided, not run '
+                 f'({", ".join(sorted({UNDECIDED[(unit, path, n)] for n in undecided}))}): {", ".join(undecided)}; '
+                 if undecided else '')
         kept = ''
         if aside:
             states = sorted({s for _, s in aside})
@@ -449,7 +506,7 @@ def run(unit, tool_dir, report_only):
         if not slowest:
             summary = f'cpachecker {short} {path}: no harness'
         elif whole:
-            summary = (f'cpachecker {short} {path}: measured, not held ({whole}): {len(names)} harnesses, '
+            summary = (f'cpachecker {short} {path}: measured, not held ({whole}): {harnesses(len(here))}, '
                        f'{counts["TRUE"]} TRUE, {counts["UNKNOWN"]} UNKNOWN, {counts["FALSE"]} FALSE, '
                        f'{counts[None]} without a verdict; {tail}')
         else:
@@ -483,17 +540,22 @@ def overflow(unit, tool_dir):
                            capture_output=True, text=True)
         if r.returncode != 0:
             fail(f'gcc -E {unit} ({path}): {(r.stderr or r.stdout).strip()[:300]}')
+        here, absent = defined_in(source, names)
         with open(source, encoding='utf-8') as f:
             before = f.read().count('\n')
         with open(source, 'a', encoding='utf-8') as f:
             f.write(OVERFLOW_CODE)
         its_line = str(before + 1 + OVERFLOW_CODE.split('\n').index(OVERFLOW_AT))
         start, slowest, control, true, bad = time.time(), None, 'absent', 0, 0
-        undecided = [n for n in names if (unit, path, n) in UNDECIDED]
+        counts = {'TRUE': 0, 'FALSE': 0, 'UNKNOWN': 0, None: 0}
+        whole = measured_by(unit, path)
+        for name in absent:
+            print(f'{path} {name}, signed overflow: not run, not in this path\'s source', flush=True)
+        undecided = [n for n in here if (unit, path, n) in UNDECIDED]
         for name in undecided:
             print(f'{path} {name}, signed overflow: not run, undecided ({UNDECIDED[(unit, path, name)]})',
                   flush=True)
-        for name in [n for n in names if n not in undecided] + [OVERFLOW_CONTROL]:
+        for name in [n for n in here if n not in undecided] + [OVERFLOW_CONTROL]:
             verdict, line, seconds, cpu = run_one(
                 tool, source, os.path.abspath(os.path.join(OUT, f'{stem}-{path}-overflow-{name}')),
                 name, env, LIMIT, OVERFLOW)
@@ -509,19 +571,27 @@ def overflow(unit, tool_dir):
                                    f', at line {", ".join(named)}, not its line' if named else ', at no line named')
                 wrong, state, held_as = not at_line, control, 'FALSE at its line'
             else:
+                counts[verdict] += 1
                 true += verdict == 'TRUE'
                 wrong, state, held_as = verdict != 'TRUE', shown, 'TRUE'
-            if wrong:
+            if wrong and not whole:
                 bad += 1
                 print(f'::error title=cpachecker {short} {path} overflow::{name}: {state}, where {held_as} '
                       f'is held: {line[:SHOWN]}', flush=True)
         failed += bad
-        left = (f'{len(undecided)} undecided, not run '
-                f'({", ".join(sorted({UNDECIDED[(unit, path, n)] for n in undecided}))}): {", ".join(undecided)}; '
-                if undecided else '')
-        summary = (f'cpachecker {short} {path}, signed overflow: {true} of {len(names) - len(undecided)} '
-                   f'held harnesses TRUE; {left}the control {control}; the slowest {slowest[0]}, {slowest[1]} s, '
-                   f'{slowest[2]} s of CPU; {(time.time() - start) / 60:.1f} minutes')
+        left = (f'{len(absent)} not in this path\'s source: {", ".join(absent)}; ' if absent else '')
+        left += (f'{len(undecided)} undecided, not run '
+                 f'({", ".join(sorted({UNDECIDED[(unit, path, n)] for n in undecided}))}): {", ".join(undecided)}; '
+                 if undecided else '')
+        tail = (f'{left}the control {control}; the slowest {slowest[0]}, {slowest[1]} s, {slowest[2]} s of CPU; '
+                f'{(time.time() - start) / 60:.1f} minutes')
+        if whole:
+            summary = (f'cpachecker {short} {path}, signed overflow: measured, not held ({whole}): '
+                       f'{harnesses(len(here) - len(undecided))}, {counts["TRUE"]} TRUE, {counts["UNKNOWN"]} UNKNOWN, '
+                       f'{counts["FALSE"]} FALSE, {counts[None]} without a verdict; {tail}')
+        else:
+            summary = (f'cpachecker {short} {path}, signed overflow: {true} of {len(here) - len(undecided)} '
+                       f'held harnesses TRUE; {tail}')
         print(summary, flush=True)
         print(f'::notice title=cpachecker {short} {path} overflow::{summary}', flush=True)
     return 1 if failed else 0
