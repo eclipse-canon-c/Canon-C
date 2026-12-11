@@ -62838,3 +62838,92 @@ harnesses on the paths WP proves, and their three controls, and leaves
 out only the three runs CBMC leaves out: where CBMC and CPAchecker both
 report a claim true, two tools built apart vouch for it.
 `harness_bits_popcount` used 815.6 s of its 1800 s of CPU.
+
+---
+
+## VERIFY-235: Pre-registration — CPAchecker on GCC's Builtins: bits.h's and checked.h's Harnesses on Their Builtins Paths, Measured
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-235 |
+| **Date**       | 2026-12-11 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 8545213 (VERIFY-234's change; its close is pushed with this): `8` #275, `17` #58 and `19` #6 there, green. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: the path `builtins` of `tools/cbmc/bits.c` and of `tools/cbmc/checked.c`, measured, a unit's entry naming the record that measures a path of it; `check` likewise. `.github/workflows/cpachecker.yml`: its header and two steps' names. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its seventh part: the next of VERIFY-229's "Next", the builtins paths CBMC checks beside the fallbacks; measured first. |
+
+### What is missing
+
+CPAchecker holds `bits.h`'s and `checked.h`'s harnesses on the fallbacks
+WP proves (VERIFY-230 to VERIFY-234). CBMC checks them on GCC's builtins
+too, the path a GCC or Clang build takes (VERIFY-214, VERIFY-215);
+CPAchecker has checked none of them there.
+
+### What is decided
+
+- **The paths**: `builtins`, no flags, `bits.c`'s and `checked.c`'s,
+  after their `fallback` in the same jobs: measured, every verdict
+  reported and none held, until the record after pins them; each unit's
+  entry names this record for its `builtins`. The notices: "cpachecker
+  bits.h builtins: measured, not held (VERIFY-235): 18 harnesses, N TRUE,
+  N UNKNOWN, N FALSE, N without a verdict; ...", and `checked.h`'s.
+- **What the builtins are**: on `bits.h`'s path, `__builtin_popcountll`,
+  `__builtin_clzll`, `__builtin_ctzll`, and `__builtin_bswap16`, `_32`
+  and `_64`, which eight harnesses reach (`harness_bits_popcount`, `_clz`,
+  `_ctz`, `_ffs`, `_fls` and the three `_bswap`) and the control, through
+  `bits_clz`; the other ten reach none. On `checked.h`'s,
+  `__builtin_add_overflow`, `_sub_overflow` and `_mul_overflow`, six calls
+  each; its twelve divisions and remainders reach none. Whether
+  CPAchecker knows them is what this run measures.
+- **Nothing left out**: `harness_checked_mul_isize`, which CBMC leaves
+  undecided on this path (VERIFY-215), CPAchecker runs; `LIMITS` and
+  `UNDECIDED` name `fallback` entries only.
+- **Not here**: CPAchecker's overflow specification; the README, until a
+  record holds these paths.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule. With gcc 13.3.0 and Ubuntu
+24.04's CBMC 5.95.1:
+
+- **The shimmed sources**, without flags: `bits.c` 367 lines, `checked.c`
+  486; `gcc -std=c99 -Wall -Wextra -fsyntax-only` reports nothing.
+- **CBMC on them**, with `cbmc.py`'s flags, its solvers and its undecided
+  run: `bits.c`'s eighteen harnesses "VERIFIED, 0 of 54 properties
+  failed" and the control refuted, 1 of 54; `checked.c`'s twenty-nine
+  run "VERIFIED, 0 of 285", three of them with Z3, `harness_checked_mul_isize`
+  not run, and the control refuted, 1 of 285: harness for harness and
+  count for count what `cbmc.py run` reports on the `builtins` paths.
+- **`cpachecker.py` against a stand-in launcher**: `bits.c` "cpachecker
+  bits.h fallback: 18 of 18 held harnesses TRUE; ..." and "cpachecker
+  bits.h builtins: measured, not held (VERIFY-235): 18 harnesses, ...",
+  exit 0; the builtins' source with six calls of `__builtin_*`, the
+  fallback's with none.
+- **`cpachecker.py check`**: "cpachecker check: 18 harnesses of
+  tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses
+  of tools/cbmc/compare.c; 0 harness(es) and 2 path(s) measured; 3
+  undecided; 1 with more time; 0 problem(s)"; before this record, "2
+  problem(s)", the record not naming the two units.
+- **`which_workflows.py`**: `8` and `19` run; its check, "19 workflows,
+  750 files their jobs read against their paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Z1 | **The workflows**: `8` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| Z2 | **`8`**: its two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 0 harness(es) and 2 path(s) measured; 3 undecided; 1 with more time; 0 problem(s)", and "workflow lists: 19 workflows, 750 files their jobs read against their paths: 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+| Z3 | **`19`**: its three jobs green, each with the cache restored from the pinned key and `sha256sum -c` "OK"; the held paths' notices #6's but the times: `bits.h`'s `fallback` 18 of 18, `checked.h`'s 27 of 27, `compare.h`'s 24 of 24, each control FALSE. | a failure, a cache miss, or another held verdict | H: #6's |
+| Z4 | **`bits.h`'s builtins**: a verdict for each harness and the control, none without; the ten harnesses that reach no builtin TRUE; the control FALSE. | a harness without a verdict, one of the ten not TRUE, or the control not FALSE | L–M: CPAchecker's GCC builtins not known |
+| Z5 | **`checked.h`'s builtins**: a verdict for each harness and the control, none without; the twelve divisions and remainders, which reach no builtin, TRUE; none FALSE; the control FALSE. | a harness without a verdict or FALSE, one of the twelve not TRUE, or the control not FALSE | L–M: CPAchecker's overflow builtins not known |
+
+**Not predicted**: the verdicts of the harnesses that reach a builtin,
+eight of `bits.h`'s and eighteen of `checked.h`'s, beyond Z5's "none
+FALSE"; the times.
+
+### What follows
+
+- **If Z4 and Z5 hold**, the record after holds what the builtins paths
+  measured, a harness CPAchecker cannot decide there pinned or left out
+  as the author chooses.
+- **Next**: CPAchecker's overflow specification, then the allocators.
