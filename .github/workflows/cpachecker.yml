@@ -44,6 +44,11 @@ name: "19 · CPAchecker"
 # false report, which a line cut at 160 characters had shown alone.
 # VERIFY-237 holds each control, and each harness set aside, FALSE at its
 # claim.
+# VERIFY-238: each harness on each path but the undecided under
+# CPAchecker's own signed-overflow analysis too, --predicateAnalysis--
+# overflow, the check CBMC makes with --signed-overflow-check, and a
+# control that overflows: measured, as the author chose (2026-12-11), in a
+# step after each job's check that cannot fail its job.
 # Runs when tools/cpachecker/, the harnesses it takes, bits.h, checked.h,
 # compare.h, the headers they include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
@@ -117,6 +122,12 @@ jobs:
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
       - name: "bits.h's harnesses under CPAchecker, on the proved fallback (VERIFY-229 to VERIFY-231, enforced) and on GCC's builtins (VERIFY-235, VERIFY-236, enforced)"
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool "$RUNNER_TEMP/cpachecker"
+      - name: "bits.h's harnesses under CPAchecker's signed-overflow analysis, both paths (VERIFY-238, measuring)"
+        # Measured: its verdicts hold nothing, and the step cannot fail
+        # its job.
+        timeout-minutes: 120
+        continue-on-error: true
+        run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/bits.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6
@@ -156,6 +167,12 @@ jobs:
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
       - name: "checked.h's harnesses under CPAchecker, on the proved fallback (VERIFY-231, VERIFY-232, enforced) and on GCC's builtins (VERIFY-235, VERIFY-236, enforced)"
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/checked.c --tool "$RUNNER_TEMP/cpachecker"
+      - name: "checked.h's harnesses under CPAchecker's signed-overflow analysis, both paths (VERIFY-238, measuring)"
+        # Measured: its verdicts hold nothing, and the step cannot fail
+        # its job.
+        timeout-minutes: 120
+        continue-on-error: true
+        run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/checked.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6
@@ -195,6 +212,12 @@ jobs:
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
       - name: "compare.h's harnesses under CPAchecker, its one path (VERIFY-233, VERIFY-234, enforced)"
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/compare.c --tool "$RUNNER_TEMP/cpachecker"
+      - name: "compare.h's harnesses under CPAchecker's signed-overflow analysis, its one path (VERIFY-238, measuring)"
+        # Measured: its verdicts hold nothing, and the step cannot fail
+        # its job.
+        timeout-minutes: 120
+        continue-on-error: true
+        run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/compare.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6

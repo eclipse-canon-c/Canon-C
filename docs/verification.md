@@ -636,7 +636,7 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   `canon_lifetime_inc64_cas_`, MSVC's loop at x86, is in no build CBMC
   reaches; the Win32 job's `lifetime_test` runs it (VERIFY-218).
 - **core/primitives/' harnesses are checked by a second model checker
-  too, CPAchecker 4.3** (VERIFY-229 to VERIFY-237, `19 · CPAchecker`), on CBMC's
+  too, CPAchecker 4.3** (VERIFY-229 to VERIFY-238, `19 · CPAchecker`), on CBMC's
   harnesses, unchanged, through `tools/cpachecker/shim.h`, which writes
   CBMC's idioms in SV-COMP's: each harness and the false claim
   CPAchecker's entry function in turn, with its default configuration,
@@ -666,7 +666,11 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   at its claim, the condition CPAchecker names (VERIFY-236, VERIFY-237);
   beside `checked.h`'s false claim it names, first, `checked.h`'s own
   assertion "(result) != (void*)0", which no path from it fails, a false
-  report. It trusts CPAchecker 4.3 and
+  report. Each harness but the undecided is measured under CPAchecker's
+  own signed-overflow analysis too, `--predicateAnalysis--overflow`, the
+  check CBMC makes with `--signed-overflow-check`, beside a control that
+  overflows; none of its verdicts is held yet (VERIFY-238). It trusts
+  CPAchecker 4.3 and
   its SMT solvers, the Java runtime, the preprocessor, and the archive from
   its Zenodo record, held to its pinned SHA-256.
 - **Trusted, not proved:**
