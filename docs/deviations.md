@@ -63292,6 +63292,7 @@ GCC's builtins, seven set aside and seven left undecided.
 | **ID**         | VERIFY-238 |
 | **Date**       | 2026-12-11 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-11 — Scored: C1 to C6 MATCH. CLOSED: six of six ("Scored", below). `8` and `19` ran, green at their first attempt. Under CPAchecker's own signed-overflow analysis every harness run was TRUE on every path, 113 of them, the seven set aside on `bits.h`'s builtins among them, and the control that overflows FALSE at its `a + 1` on all five, each run in about 2 s. The Status above is the record as committed. |
 | **Baseline**   | 231bf7ce (VERIFY-237's change; its close is pushed with this): `8` #278, `18` #17 and `19` #9 there, green. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: "overflow", new, and `run_one` taking a configuration. `.github/workflows/cpachecker.yml`: a step in each job, and its header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its tenth part: the author's choice (2026-12-11), CPAchecker's overflow check next, measured first, on all three headers and every path. |
@@ -63383,3 +63384,32 @@ cannot bound; the times.
 - **If C4 fails**, the step's log, and the artifact's `log.txt` of each
   run, say why, and the record after takes it from there.
 - **Next**: the allocators.
+
+### Scored (2026-12-11)
+
+The push of 1f66750d, 22d91dad and f7fd1ecd started two workflows, each
+green at its first attempt: `8` #279 in 14 s and `19` #10 in 10.7
+minutes. Their 5 jobs gave 13 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| C1 | **MATCH.** `8` and `19` ran, and no other. |
+| C2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 0 harness(es) and 0 path(s) measured; 7 undecided; 7 set aside; 1 with more time; 0 problem(s)", and "workflow lists: 19 workflows, 750 files their jobs read against their paths: 0 problem(s)". |
+| C3 | **MATCH.** `19`'s three jobs green; the check steps' eight notices #9's but the times and `compare.h`'s slowest, `harness_algo_cmp_u8` again, 7.5 s. |
+| C4 | **MATCH.** Each overflow step succeeded, in 1.6, 1.7 and 0.7 minutes, with a notice for each path: "cpachecker bits.h fallback, signed overflow: measured, not held (VERIFY-238): 18 harnesses, 18 TRUE, 0 UNKNOWN, 0 FALSE, 0 without a verdict; the control FALSE; the slowest harness_bits_popcount, 2.6 s, 7.1 s of CPU; 0.8 minutes"; `bits.h`'s `builtins` "18 harnesses, 18 TRUE"; `checked.h`'s `fallback` "27 harnesses, 27 TRUE" with "3 undecided, not run (VERIFY-231)" and `builtins` "26 harnesses, 26 TRUE" with "4 undecided, not run (VERIFY-235)"; `compare.h`'s "24 harnesses, 24 TRUE"; each "0 without a verdict". No annotation but those five and the check's eight. |
+| C5 | **MATCH.** The control FALSE on each of the five paths, "Property violation (no-overflow: integer overflow in line 403)", 374, 543, 494 and 387, each its source's `int b = a + 1;`. |
+| C6 | **MATCH.** No harness FALSE on `bits.h`'s `fallback`, `checked.h`'s `fallback` or `compare.h`'s path: all TRUE. |
+
+Six of six.
+
+**Not predicted.** Every harness was TRUE: 113 runs, none UNKNOWN, the
+`builtins` paths' too, the seven `bits.h` sets aside for their claims
+among them; each run took 1.5 to 2.7 s, `harness_bits_popcount`'s 2.6 s
+where its check takes about 800 s of CPU. The overflow analysis checks
+each signed operation, not the claims, and these harnesses do little
+signed arithmetic.
+
+**Closed.** CPAchecker's own signed-overflow analysis,
+`--predicateAnalysis--overflow`, finds no signed overflow in any harness
+of `core/primitives/` it runs, on any path, and finds the control's, at
+its line. Measured; the record after holds it, as the author chooses.
