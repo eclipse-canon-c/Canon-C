@@ -6,12 +6,12 @@ SAT solver. CPAchecker reaches its verdicts by other methods, predicate
 abstraction, k-induction and interpolation among them, in a portfolio its
 default configuration chooses, and shares no code with CBMC. Where both
 report a claim true, two tools built apart vouch for it. `19 · CPAchecker`
-runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-235).
+runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-236).
 
 | unit | header | path | job |
 |------|--------|------|-----|
-| `tools/cbmc/bits.c` | `core/primitives/bits.h`, eighteen functions | `fallback`: `-DCANON_BITS_FORCE_FALLBACK`, the portable code WP proves; `builtins`: GCC's `__builtin_popcountll`, `_clzll`, `_ctzll` and `_bswap16` to `_bswap64` | `cpachecker-bits`: `fallback` held; `builtins` measured (VERIFY-235) |
-| `tools/cbmc/checked.c` | `core/primitives/checked.h`, thirty functions | `fallback`: `-DCANON_CHECKED_FORCE_FALLBACK`, the portable code WP proves; `builtins`: GCC's `__builtin_add_overflow`, `_sub_overflow` and `_mul_overflow` | `cpachecker-checked`: `fallback` held (VERIFY-232), but three undecided; `builtins` measured (VERIFY-235) |
+| `tools/cbmc/bits.c` | `core/primitives/bits.h`, eighteen functions | `fallback`: `-DCANON_BITS_FORCE_FALLBACK`, the portable code WP proves; `builtins`: GCC's `__builtin_popcountll`, `_clzll`, `_ctzll` and `_bswap16` to `_bswap64` | `cpachecker-bits`: `fallback` held; `builtins` held (VERIFY-236), but seven set aside |
+| `tools/cbmc/checked.c` | `core/primitives/checked.h`, thirty functions | `fallback`: `-DCANON_CHECKED_FORCE_FALLBACK`, the portable code WP proves; `builtins`: GCC's `__builtin_add_overflow`, `_sub_overflow` and `_mul_overflow` | `cpachecker-checked`: `fallback` held (VERIFY-232), but three undecided; `builtins` held (VERIFY-236), but four undecided |
 | `tools/cbmc/compare.c` | `core/primitives/compare.h`, twenty-four functions | `portable`: its one path, no builtin | `cpachecker-compare`, held (VERIFY-234) |
 
 **The shim.** `cpachecker.py` preprocesses a unit with `shim.h` first
@@ -54,11 +54,22 @@ the author's choice). Its verdict is CPAchecker's "Verification result":
 TRUE, no failed claim reachable; FALSE, one is; UNKNOWN, undecided; or
 none, CPAchecker having stopped without one. Each run's CPU time,
 CPAchecker's and its children's, is reported beside its wall time
-(VERIFY-231). Each harness must be TRUE and the control FALSE, or the run
-fails. A notice for each path, "cpachecker bits.h fallback: N of N held
-harnesses TRUE; measured, not held: ...; the control FALSE; the slowest
-NAME, N s, N s of CPU; M minutes", and one naming CPAchecker's version
-and Java's.
+(VERIFY-231). Each harness must be TRUE, each set aside FALSE, and the
+control FALSE, or the run fails. A notice for each path, "cpachecker
+bits.h fallback: N of N held harnesses TRUE; measured, not held: ...; the
+control FALSE at its claim; the slowest NAME, N s, N s of CPU; M
+minutes", and one naming CPAchecker's version and Java's.
+
+**Where a FALSE falls.** `shim.h` passes each `__CPROVER_assert`'s
+description to `__assert_fail`, and CPAchecker names it where it finds
+the claim failed: "Condition "..." failed". A FALSE is reported at its
+claim, one of its entry function's, or at the conditions CPAchecker
+names instead, and each verdict's line is shown whole (VERIFY-236).
+`checked.h`'s control was FALSE at `checked.h`'s own assertion in
+`checked_add_u8`, "(result) != (void*)0", which no path from it fails,
+in every run from #3 to #7: it called `checked_add_u8` within its
+claim's condition, and calls it now as `harness_checked_add_u8` does.
+Where a control's FALSE falls is reported, and held by nothing yet.
 
 **Measured, not held.** `cpachecker.py`'s `MEASURED` names a harness, and
 a unit's entry the record that measures the whole unit, whose verdicts
@@ -70,8 +81,8 @@ sharing them across about four cores; measured again at 900 s, it was
 TRUE, in 328.4 s (VERIFY-230), and is held since VERIFY-231. `checked.c`,
 measured (VERIFY-231), is held since VERIFY-232. `compare.c`, measured
 (VERIFY-233), is held since VERIFY-234. `bits.c`'s and `checked.c`'s
-`builtins` paths are measured (VERIFY-235): a unit's entry may name the
-record that measures a path of it.
+`builtins` paths, measured (VERIFY-235), are held since VERIFY-236; a
+unit's entry may name the record that measures a path of it.
 
 **Undecided, not run.** `cpachecker.py`'s `UNDECIDED` names a harness
 CPAchecker left UNKNOWN at its 900 s, with the record that measured it;
@@ -80,9 +91,26 @@ runs are (VERIFY-232, the author's choice): `checked.c`'s
 `harness_checked_mul`, `harness_checked_mul_u64` and
 `harness_checked_mul_isize`, the 64-bit multiplications checked against a
 128-bit product, the three CBMC leaves undecided too (VERIFY-215,
-VERIFY-231). `cpachecker.py check`, in `8 · Records`, holds each entry of
-`MEASURED` and `UNDECIDED` to a path and a harness of its unit, and each
-record to naming what it measures.
+VERIFY-231); and on GCC's builtins those three and
+`harness_checked_mul_u32`, through `__builtin_mul_overflow`, UNKNOWN there
+at 900 s (VERIFY-235), of which CBMC leaves `harness_checked_mul_isize`
+undecided (VERIFY-236, the author's choice).
+
+**Set aside.** `cpachecker.py`'s `SET_ASIDE` names a harness CPAchecker
+reports FALSE where CBMC verifies it, its false report, with the record
+that measured it. It is run and set aside strictly, as `cbmc.py`'s
+`SET_ASIDE` properties are (VERIFY-217): it must be FALSE, and TRUE, or
+no verdict, fails the run, the entry stale (VERIFY-236, the author's
+choice). `bits.c`'s seven on GCC's builtins that reach `__builtin_clzll`,
+`__builtin_ctzll` or `__builtin_bswap16` to `__builtin_bswap64`:
+`harness_bits_clz`, `harness_bits_ctz`, `harness_bits_ffs`,
+`harness_bits_fls`, `harness_bits_bswap16`, `harness_bits_bswap32` and
+`harness_bits_bswap64`, each FALSE at its claim of what the builtin
+returns (VERIFY-235), which CBMC verifies there (VERIFY-214);
+`harness_bits_popcount`, through `__builtin_popcountll`, is TRUE.
+`cpachecker.py check`, in `8 · Records`, holds each entry of `MEASURED`,
+`UNDECIDED`, `SET_ASIDE` and `LIMITS` to a path and a harness of its unit,
+and each record to naming what it measures.
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/checked.c --tool DIR

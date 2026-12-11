@@ -34,6 +34,13 @@ name: "19 · CPAchecker"
 # VERIFY-235: bits.h's and checked.h's harnesses on GCC's builtins too,
 # the path CBMC checks beside the fallback, in the same jobs after it:
 # measured, held by nothing until the next record pins them.
+# VERIFY-236 holds them, as the author chose (2026-12-11): bits.h's eleven
+# TRUE, and its seven through __builtin_clzll, __builtin_ctzll and
+# __builtin_bswap16 to 64, FALSE where CBMC verifies them, set aside
+# strictly (cpachecker.py's SET_ASIDE); checked.h's twenty-six TRUE, and
+# its four multiplications UNKNOWN at 900 s left out, undecided. Where each
+# FALSE falls is reported: checked.h's control was FALSE at checked.h's
+# own assertion, not its claim, in every run before.
 # Runs when tools/cpachecker/, the harnesses it takes, bits.h, checked.h,
 # compare.h, the headers they include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
@@ -105,7 +112,7 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "bits.h's harnesses under CPAchecker, on the proved fallback (VERIFY-229 to VERIFY-231, enforced) and on GCC's builtins (VERIFY-235, measuring)"
+      - name: "bits.h's harnesses under CPAchecker, on the proved fallback (VERIFY-229 to VERIFY-231, enforced) and on GCC's builtins (VERIFY-235, VERIFY-236, enforced)"
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()
@@ -144,7 +151,7 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "checked.h's harnesses under CPAchecker, on the proved fallback (VERIFY-231, VERIFY-232, enforced) and on GCC's builtins (VERIFY-235, measuring)"
+      - name: "checked.h's harnesses under CPAchecker, on the proved fallback (VERIFY-231, VERIFY-232, enforced) and on GCC's builtins (VERIFY-235, VERIFY-236, enforced)"
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/checked.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()

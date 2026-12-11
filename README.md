@@ -242,8 +242,8 @@ any arena, those of `core/pool.h` for any pool of up to 32 slots of up to
 512 bytes, those of `core/region.h` for any Region, those of
 `core/slice.h` on views of up to 16 bytes and those of
 `core/ownership.h` for wrappers of `NULL` or of a pointer into an object,
-and CPAchecker, which checks CBMC's harnesses of `bits.h`'s fallback by
-other methods, are trusted, not themselves proved.
+and CPAchecker, which checks CBMC's harnesses of `bits.h`, `checked.h`
+and `compare.h` by other methods, are trusted, not themselves proved.
 `docs/verification.md` ("The proved configuration") lists what each proof
 rests on, and the tools that are themselves verified, of which CI uses
 CompCert. `docs/for-future.md` lists what was checked and waits, with why:
@@ -1306,10 +1306,13 @@ configuration not listed in these documents is not checked.
   thirty-six on views of up to 16 bytes, and core/ownership.h's eight
   for wrappers of NULL or of a pointer into an object (VERIFY-214 to
   VERIFY-222, VERIFY-227, VERIFY-228); CPAchecker, a second model
-  checker, on CBMC's harnesses of bits.h's fallback, all eighteen held
-  true, of checked.h's, twenty-seven of thirty held true, the three CBMC
-  leaves undecided left out, and of compare.h's, all twenty-four held
-  true (VERIFY-229 to VERIFY-234); the three provers' agreement; Eva on a program for each
+  checker, on CBMC's harnesses: of bits.h's, all eighteen held true on
+  the fallback and eleven on GCC's builtins, the seven through its clz,
+  ctz and bswap builtins set aside, CPAchecker's false reports; of
+  checked.h's, twenty-seven of thirty held true on the fallback and
+  twenty-six on the builtins, the multiplications it leaves undecided
+  left out; and of compare.h's, all twenty-four held true (VERIFY-229 to
+  VERIFY-236); the three provers' agreement; Eva on a program for each
   unit at the ten machine models, every result pinned:
   [`docs/verification.md`](docs/verification.md).
 - **Which workflow holds which job**, and where a new one goes:

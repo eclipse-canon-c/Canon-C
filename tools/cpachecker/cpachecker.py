@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229 to VERIFY-235).
+checker (VERIFY-229 to VERIFY-236).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -15,12 +15,14 @@ is CPAchecker's entry function in turn:
 
     tools/cbmc/bits.c     core/primitives/bits.h's eighteen functions, on
                           the fallback WP proves (CANON_BITS_FORCE_FALLBACK);
-                          and on GCC's builtins, measured (VERIFY-235)
+                          and on GCC's builtins, measured (VERIFY-235), held
+                          (VERIFY-236) but the seven SET_ASIDE names
     tools/cbmc/checked.c  core/primitives/checked.h's thirty, on the
                           fallback WP proves (CANON_CHECKED_FORCE_FALLBACK),
                           measured (VERIFY-231), held (VERIFY-232) but
                           the three UNDECIDED names; and on GCC's
-                          builtins, measured (VERIFY-235)
+                          builtins, measured (VERIFY-235), held
+                          (VERIFY-236) but the four UNDECIDED names
     tools/cbmc/compare.c  core/primitives/compare.h's twenty-four, its one
                           path, no builtin, measured (VERIFY-233), held
                           (VERIFY-234)
@@ -51,7 +53,19 @@ hold nothing, until the record's successor pins them. With --report-only nothing
 run 1 measured so (VERIFY-229). A harness UNDECIDED names is not run:
 CPAchecker left it UNKNOWN at its 900 s, as the record it names measured,
 and the notice names it, as cbmc.py's undecided runs are (VERIFY-232, the
-author's choice).
+author's choice). A harness SET_ASIDE names is CPAchecker's false report,
+FALSE where CBMC verifies it, as the record it names measured; it is run
+and set aside strictly, as cbmc.py's SET_ASIDE properties are: it must be
+FALSE, and TRUE, or no verdict, is a problem, the entry stale (VERIFY-236,
+the author's choice).
+
+Where a FALSE falls is reported beside it: at its claim, the description
+of one of its entry function's __CPROVER_assert, which shim.h passes to
+__assert_fail and CPAchecker names, "Condition "..." failed"; or at the
+conditions CPAchecker names instead. checked.h's control was FALSE at
+checked.h's own assertion in checked_add_u8, "(result) != (void*)0",
+which no path from it fails, from its first run to VERIFY-235's; that is
+reported, and held by nothing yet (VERIFY-236).
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR [--report-only]
     python3 tools/cpachecker/cpachecker.py check
@@ -60,7 +74,8 @@ DIR is where CPAchecker's archive is unpacked. "run" writes each unit's
 preprocessed source and each harness's output to cpachecker_out/, run from
 the repository's root. "check" is 8 · Records': each MEASURED entry a path
 and a harness of its unit, and its record naming the harness; each unit
-measured, its record naming it; each UNDECIDED and LIMITS entry likewise.
+measured, its record naming it; each UNDECIDED, SET_ASIDE and LIMITS entry
+likewise.
 """
 import glob
 import os
@@ -84,12 +99,10 @@ UNITS = {
     'tools/cbmc/bits.c': {
         'header': 'core/primitives/bits.h',
         'paths': {'fallback': ['-DCANON_BITS_FORCE_FALLBACK'], 'builtins': []},
-        'measured': {'builtins': 'VERIFY-235'},
     },
     'tools/cbmc/checked.c': {
         'header': 'core/primitives/checked.h',
         'paths': {'fallback': ['-DCANON_CHECKED_FORCE_FALLBACK'], 'builtins': []},
-        'measured': {'builtins': 'VERIFY-235'},
     },
     'tools/cbmc/compare.c': {
         'header': 'core/primitives/compare.h',
@@ -106,11 +119,35 @@ LIMITS = {
 # The harnesses not run, each with the record that measured it UNKNOWN at
 # 900 s of CPU: (unit, path, harness) -> record. checked.c's 64-bit
 # multiplications, checked against a 128-bit product, which CBMC leaves
-# undecided too (VERIFY-215; cbmc.py's UNDECIDED).
+# undecided too (VERIFY-215; cbmc.py's UNDECIDED); on GCC's builtins, those
+# and harness_checked_mul_u32, through __builtin_mul_overflow, which CBMC
+# decides there but harness_checked_mul_isize (VERIFY-236, the author's
+# choice).
 UNDECIDED = {
     ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul'): 'VERIFY-231',
     ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_u64'): 'VERIFY-231',
     ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_isize'): 'VERIFY-231',
+    ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul'): 'VERIFY-235',
+    ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_u32'): 'VERIFY-235',
+    ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_u64'): 'VERIFY-235',
+    ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_isize'): 'VERIFY-235',
+}
+# The harnesses set aside strictly, CPAchecker's false reports, each with
+# the record that measured it FALSE where CBMC verifies it: (unit, path,
+# harness) -> record. Each is run and must be FALSE; TRUE, or no verdict,
+# is a problem, the entry stale. bits.c's seven on GCC's builtins that
+# reach __builtin_clzll, __builtin_ctzll or __builtin_bswap16 to
+# __builtin_bswap64, each FALSE at its claim of what the builtin returns,
+# which CBMC verifies there (VERIFY-214, VERIFY-235; VERIFY-236, the
+# author's choice).
+SET_ASIDE = {
+    ('tools/cbmc/bits.c', 'builtins', 'harness_bits_clz'): 'VERIFY-235',
+    ('tools/cbmc/bits.c', 'builtins', 'harness_bits_ctz'): 'VERIFY-235',
+    ('tools/cbmc/bits.c', 'builtins', 'harness_bits_ffs'): 'VERIFY-235',
+    ('tools/cbmc/bits.c', 'builtins', 'harness_bits_fls'): 'VERIFY-235',
+    ('tools/cbmc/bits.c', 'builtins', 'harness_bits_bswap16'): 'VERIFY-235',
+    ('tools/cbmc/bits.c', 'builtins', 'harness_bits_bswap32'): 'VERIFY-235',
+    ('tools/cbmc/bits.c', 'builtins', 'harness_bits_bswap64'): 'VERIFY-235',
 }
 # The harnesses whose verdict is reported and holds nothing, each with the
 # record that measures it: (unit, path, harness) -> record. bits.c's
@@ -128,6 +165,11 @@ def options(limit=LIMIT):
 HARNESS = re.compile(r'^void (harness_\w+)\(void\)', re.M)
 CONTROL = re.compile(r'^void (control_\w+)\(void\)', re.M)
 VERDICT = re.compile(r'^Verification result: (TRUE|FALSE|UNKNOWN)\b.*$', re.M)
+# A claim: the description a __CPROVER_assert gives, the text CPAchecker
+# names through shim.h's __assert_fail where it finds the claim failed.
+CLAIM = re.compile(r'__CPROVER_assert\([^;]*?,\s*"((?:[^"\\]|\\.)*)"\s*\)\s*;')
+NAMED = re.compile(r'Condition "((?:[^"\\]|\\.)*)" failed')
+SHOWN = 1000             # characters of a verdict's line shown, at most
 
 
 def fail(msg):
@@ -210,6 +252,27 @@ def entries(unit):
     return HARNESS.findall(text), CONTROL.findall(text)
 
 
+def claims(unit, name):
+    """An entry function's claims: the description of each __CPROVER_assert
+    in its body."""
+    text = open(os.path.join(ROOT, unit), encoding='utf-8').read()
+    m = re.search(rf'^void {name}\(void\)\n\{{\n(.*?)^\}}', text, re.M | re.S)
+    return CLAIM.findall(m.group(1)) if m else []
+
+
+def where(line, own):
+    """Where a FALSE's line puts it: at its claim, one of own, which
+    CPAchecker names, and at each other condition it names; or at those
+    others, not its claim."""
+    named = list(dict.fromkeys(NAMED.findall(line)))
+    others = [c for c in named if c not in own]
+    if len(others) < len(named):
+        return ' at its claim' + ''.join(f' and at "{c}"' for c in others)
+    if others:
+        return ', at ' + ' and at '.join(f'"{c}"' for c in others) + ', not its claim'
+    return ', at no condition named'
+
+
 def measured_by(unit, path):
     """The record that measures a unit's path, if one does: its entry's
     'measured', the record for every path, or for the paths it names."""
@@ -224,22 +287,25 @@ def names_in(records, rid, name):
 
 
 def problems():
-    """Each MEASURED entry not a path and a harness of a unit, or whose
-    record does not name the harness; each unit measured whose record does
-    not name it."""
+    """Each MEASURED, UNDECIDED, SET_ASIDE or LIMITS entry not a path and a
+    harness of a unit, or whose record does not name the harness; a harness
+    in two of the first three; each unit measured whose record does not
+    name it."""
     records = open(RECORDS, encoding='utf-8').read()
     out = []
-    for table, entries_ in (('MEASURED', MEASURED), ('UNDECIDED', UNDECIDED),
+    for table, entries_ in (('MEASURED', MEASURED), ('UNDECIDED', UNDECIDED), ('SET_ASIDE', SET_ASIDE),
                             ('LIMITS', {k: v[1] for k, v in LIMITS.items()})):
         for (unit, path, name), rid in sorted(entries_.items()):
             if unit not in UNITS or path not in UNITS[unit]['paths'] or name not in entries(unit)[0]:
                 out.append(f'{table}: {unit} {path} {name} is not a unit, a path of it and a harness of it')
             if not names_in(records, rid, name):
                 out.append(f'{table}: {path} {name}: {rid} does not name `{name}`')
-    for key in set(MEASURED) & set(UNDECIDED):
-        out.append(f'{key[1]} {key[2]}: both MEASURED and UNDECIDED')
-    for key in set(LIMITS) & set(UNDECIDED):
-        out.append(f'{key[1]} {key[2]}: both LIMITS and UNDECIDED')
+    for (a, ta), (b, tb) in (((MEASURED, 'MEASURED'), (UNDECIDED, 'UNDECIDED')),
+                             ((MEASURED, 'MEASURED'), (SET_ASIDE, 'SET_ASIDE')),
+                             ((SET_ASIDE, 'SET_ASIDE'), (UNDECIDED, 'UNDECIDED')),
+                             ((LIMITS, 'LIMITS'), (UNDECIDED, 'UNDECIDED'))):
+        for key in sorted(set(a) & set(b)):
+            out.append(f'{key[1]} {key[2]}: both {ta} and {tb}')
     for unit, entry in UNITS.items():
         m = entry.get('measured')
         for path in (m if isinstance(m, dict) else ()):
@@ -257,7 +323,8 @@ def check():
     units = [f'{len(entries(u)[0])} harnesses of {u}' for u in UNITS]
     whole = sum(1 for u in UNITS for p in UNITS[u]['paths'] if measured_by(u, p))
     print(f'cpachecker check: {"; ".join(units)}; {len(MEASURED)} harness(es) and {whole} path(s) '
-          f'measured; {len(UNDECIDED)} undecided; {len(LIMITS)} with more time; {len(out)} problem(s)')
+          f'measured; {len(UNDECIDED)} undecided; {len(SET_ASIDE)} set aside; {len(LIMITS)} with more time; '
+          f'{len(out)} problem(s)')
     for p in out:
         print('  ' + p)
     return 1 if out else 0
@@ -268,17 +335,17 @@ def run(unit, tool_dir, report_only):
         fail(f'{unit} is not a unit: {", ".join(UNITS)}')
     names, controls = entries(unit)
     tool = launcher(tool_dir)
-    env, java, where = java_env()
+    env, java, java_from = java_env()
     header = UNITS[unit]['header']
     lines = output_lines([tool, '--version', '--heap', HEAP], env)
     version = version_line(lines)
     jvm = output_lines([java, '-version'], env)[0]
     for l in lines[:10]:
         print(f'cpachecker --version: {l}', flush=True)
-    print(f'Java: {jvm} ({where})', flush=True)
+    print(f'Java: {jvm} ({java_from})', flush=True)
     print(f'its preprocessor: {output_lines(["gcc", "--version"], env)[0]}', flush=True)
     print(f'Options: {" ".join(options())}, the default configuration and specification', flush=True)
-    print(f'::notice title=cpachecker tool::{version}; Java: {jvm} ({where})', flush=True)
+    print(f'::notice title=cpachecker tool::{version}; Java: {jvm} ({java_from})', flush=True)
     stem = os.path.splitext(os.path.basename(unit))[0]
     short = os.path.basename(header)
     bad = 0
@@ -289,7 +356,7 @@ def run(unit, tool_dir, report_only):
                            capture_output=True, text=True)
         if r.returncode != 0:
             fail(f'gcc -E {unit} ({path}): {(r.stderr or r.stdout).strip()[:300]}')
-        start, slowest, held, true, measured, controlled = time.time(), None, 0, 0, [], []
+        start, slowest, held, true, measured, controlled, aside = time.time(), None, 0, 0, [], [], []
         counts = {'TRUE': 0, 'FALSE': 0, 'UNKNOWN': 0, None: 0}
         whole = measured_by(unit, path)
         undecided = [n for n in names if (unit, path, n) in UNDECIDED]
@@ -301,12 +368,14 @@ def run(unit, tool_dir, report_only):
                                                   os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')),
                                                   name, env, limit)
             shown = verdict or 'no verdict'
+            state = shown + (where(line, claims(unit, name)) if verdict == 'FALSE' else '')
             of = f' of its {limit.rstrip("s")} s' if limit != LIMIT else ''
-            print(f'{path} {name}: {shown}, {seconds} s, {cpu} s of CPU{of}; {line[:160]}', flush=True)
+            print(f'{path} {name}: {shown}, {seconds} s, {cpu} s of CPU{of}; {line[:SHOWN]}', flush=True)
             if slowest is None or seconds > slowest[1]:
                 slowest = (name, seconds, cpu, of)
+            rid = SET_ASIDE.get((unit, path, name))
             if name in controls:
-                controlled.append(shown)
+                controlled.append(state)
                 wrong = verdict != 'FALSE'
             else:
                 counts[verdict] += 1
@@ -315,18 +384,31 @@ def run(unit, tool_dir, report_only):
                 elif (unit, path, name) in MEASURED:
                     measured.append(f'{name} {shown}, {seconds} s, {cpu} s of CPU')
                     wrong = False
+                elif rid:
+                    aside.append((name, state))
+                    wrong = verdict != 'FALSE'
                 else:
                     held += 1
                     true += verdict == 'TRUE'
                     wrong = verdict != 'TRUE'
             if wrong and not report_only and not whole:
                 bad += 1
-                print(f'::error title=cpachecker {short} {path}::{name}: {shown}, where '
-                      f'{"FALSE" if name in controls else "TRUE"} is held: {line[:200]}', flush=True)
+                held_as = (f'FALSE is held, CPAchecker\'s false report set aside ({rid})'
+                           f'{", the entry stale" if verdict == "TRUE" else ""}' if rid and name not in controls
+                           else f'{"FALSE" if name in controls else "TRUE"} is held')
+                print(f'::error title=cpachecker {short} {path}::{name}: {shown}, where {held_as}: '
+                      f'{line[:SHOWN]}', flush=True)
         left = (f'{len(undecided)} undecided, not run '
                 f'({", ".join(sorted({UNDECIDED[(unit, path, n)] for n in undecided}))}): {", ".join(undecided)}; '
                 if undecided else '')
-        tail = (f'{left}the control {", ".join(controlled) or "absent"}; the slowest {slowest[0]}, '
+        kept = ''
+        if aside:
+            states = sorted({s for _, s in aside})
+            kept = (f'{len(aside)} set aside, CPAchecker\'s false reports '
+                    f'({", ".join(sorted({SET_ASIDE[(unit, path, n)] for n, _ in aside}))})'
+                    + (f', each {states[0]}: {", ".join(n for n, _ in aside)}; ' if len(states) == 1
+                       else f': {", ".join(f"{n} {s}" for n, s in aside)}; '))
+        tail = (f'{left}{kept}the control {", ".join(controlled) or "absent"}; the slowest {slowest[0]}, '
                 f'{slowest[1]} s, {slowest[2]} s of CPU{slowest[3]}; {(time.time() - start) / 60:.1f} minutes'
                 if slowest else '')
         if not slowest:
