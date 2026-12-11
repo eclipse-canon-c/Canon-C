@@ -62523,3 +62523,75 @@ SV-COMP's limit, `harness_checked_mul`, `harness_checked_mul_u64` and
 128-bit product, are the three CBMC leaves undecided (VERIFY-215): two
 tools built apart stop at the same claims. They take 45 of the job's 47
 minutes.
+
+---
+
+## VERIFY-232: Pre-registration — CPAchecker Holds checked.h: Twenty-Seven Harnesses TRUE and the Control FALSE, the Three Multiplications Undecided Left Out as CBMC's Are
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-232 |
+| **Date**       | 2026-12-11 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | d429d59 (VERIFY-231's change; its close is pushed with this): `8` #272, `17` #56, `18` #15 and `19` #3 there, green. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: `checked.c` held, no longer measured; `UNDECIDED`, its three harnesses not run, named in the notice and checked by `check`. `.github/workflows/cpachecker.yml`: the job `cpachecker-checked` enforced. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `README.md`, `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its fourth part; the author's answer (2026-12-11): the three left out, as CBMC's undecided runs are. |
+
+### What is missing
+
+`cpachecker-checked` holds nothing: it measured (VERIFY-231) twenty-seven
+of `checked.h`'s thirty harnesses TRUE and the control FALSE, and
+`harness_checked_mul`, `harness_checked_mul_u64` and
+`harness_checked_mul_isize` UNKNOWN, each at its 900 s of CPU: 45 of the
+job's 47 minutes, spent on the three claims CBMC leaves undecided too
+(VERIFY-215).
+
+### What is decided
+
+- **Held**: each of `checked.c`'s harnesses run must be TRUE and its
+  control FALSE, or the job fails, as `cpachecker-bits`' do.
+- **Left out, the author's answer**: `UNDECIDED` names the three, each
+  with VERIFY-231, which measured it UNKNOWN; they are not run, and the
+  path's notice says "3 undecided, not run (VERIFY-231):" and names them,
+  as `cbmc.py`'s undecided runs are. `cpachecker.py check` holds each entry
+  to a path and a harness of its unit and to its record's naming it, and
+  no harness both measured and undecided.
+- **Not here**: `compare.h`, the builtins paths, and CPAchecker's overflow
+  specification.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule; with the change committed:
+
+- **`cpachecker.py` against a stand-in launcher**: `checked.c` "27 of 27
+  held harnesses TRUE; measured, not held: none; 3 undecided, not run
+  (VERIFY-231): harness_checked_mul, harness_checked_mul_u64,
+  harness_checked_mul_isize; the control FALSE; ...", each of the three
+  "not run, undecided (VERIFY-231)" on its line, exit 0.
+- **`cpachecker.py check`**: "cpachecker check: 18 harnesses of
+  tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 0 harness(es)
+  and 0 unit(s) measured; 3 undecided; 0 problem(s)".
+- **`which_workflows.py`**: `8`, `17` and `19` run; its check, "19
+  workflows, 748 files their jobs read against their paths: 0
+  problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| W1 | **The workflows**: `8`, `17` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| W2 | **`8`**: its two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 0 harness(es) and 0 unit(s) measured; 3 undecided; 0 problem(s)", and "workflow lists: 19 workflows, 748 files their jobs read against their paths: 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+| W3 | **`19`'s archive**: in both jobs, the cache restored from the pinned key, nothing downloaded, `sha256sum -c` "OK". | a cache miss, a download, or another checksum | H: #3's |
+| W4 | **`cpachecker-bits`**: green; "18 of 18 held harnesses TRUE; measured, not held: none; the control FALSE", the slowest `harness_bits_popcount`, under 900 s of CPU. | a harness not TRUE, the control not FALSE, a failure, or another slowest | M: popcount used 798.4 s of 900 in #3 |
+| W5 | **`cpachecker-checked`**: green, in under 10 minutes; "27 of 27 held harnesses TRUE; measured, not held: none; 3 undecided, not run (VERIFY-231): harness_checked_mul, harness_checked_mul_u64, harness_checked_mul_isize; the control FALSE", the slowest `harness_checked_mul_u16`. | a harness run not TRUE, the control not FALSE, a failure, another slowest, or 10 minutes or more | H: #3's twenty-seven, `mul_u16` in 58.6 s and the others in 6.0 s at most |
+| W6 | **`17`**: green, its notice #56's. | a failure, or another notice | H |
+
+**Not predicted**: the times and CPU times.
+
+### What follows
+
+- **If W4 and W5 hold**, `19` holds CPAchecker to forty-five of
+  `core/primitives/`' harnesses on their proved fallbacks, and leaves out
+  only what CBMC leaves out.
+- **Next**: `compare.h`, the builtins paths, and the overflow
+  specification.
