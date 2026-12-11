@@ -1306,8 +1306,8 @@ configuration not listed in these documents is not checked.
   thirty-six on views of up to 16 bytes, and core/ownership.h's eight
   for wrappers of NULL or of a pointer into an object (VERIFY-214 to
   VERIFY-222, VERIFY-227, VERIFY-228); CPAchecker, a second model
-  checker, on CBMC's harnesses of bits.h's fallback, seventeen of the
-  eighteen held true, popcount measured (VERIFY-229, VERIFY-230); the
+  checker, on CBMC's harnesses of bits.h's fallback, all eighteen held
+  true, and of checked.h's, measured (VERIFY-229 to VERIFY-231); the
   three provers' agreement; Eva on a program for each
   unit at the ten machine models, every result pinned:
   [`docs/verification.md`](docs/verification.md).

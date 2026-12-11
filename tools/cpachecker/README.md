@@ -6,11 +6,12 @@ SAT solver. CPAchecker reaches its verdicts by other methods, predicate
 abstraction, k-induction and interpolation among them, in a portfolio its
 default configuration chooses, and shares no code with CBMC. Where both
 report a claim true, two tools built apart vouch for it. `19 · CPAchecker`
-runs it on the harnesses CBMC checks, unchanged (VERIFY-229, VERIFY-230).
+runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-231).
 
-| unit | header | path |
-|------|--------|------|
-| `tools/cbmc/bits.c` | `core/primitives/bits.h`, eighteen functions | `fallback`: `-DCANON_BITS_FORCE_FALLBACK`, the portable code WP proves |
+| unit | header | path | job |
+|------|--------|------|-----|
+| `tools/cbmc/bits.c` | `core/primitives/bits.h`, eighteen functions | `fallback`: `-DCANON_BITS_FORCE_FALLBACK`, the portable code WP proves | `cpachecker-bits`, held |
+| `tools/cbmc/checked.c` | `core/primitives/checked.h`, thirty functions | `fallback`: `-DCANON_CHECKED_FORCE_FALLBACK`, the portable code WP proves | `cpachecker-checked`, measured (VERIFY-231) |
 
 **The shim.** `cpachecker.py` preprocesses a unit with `shim.h` first
 (`gcc -E -P -std=c99 -include shim.h`), which writes CBMC's idioms in
@@ -18,12 +19,14 @@ SV-COMP's: a failed `__CPROVER_assert` calls `__assert_fail`, as
 `<assert.h>`'s `assert` does, and CPAchecker's default specification,
 "Assertion", is that no such call is reachable; a failed
 `__CPROVER_assume` calls `abort()`, as SV-COMP's `assume_abort_if_not`
-does, and the path ends there; `nondet_u16`, `nondet_u32` and
-`nondet_u64` are `__VERIFIER_nondet_ushort`, `_uint` and `_ulong`, at
+does, and the path ends there; `nondet_u8`, `nondet_u16`, `nondet_u32`
+and `nondet_u64` are `__VERIFIER_nondet_uchar`, `_ushort`, `_uint` and
+`_ulong`, and `nondet_usize` and `nondet_isize` `_ulong` and `_long`, at
 x86_64's LP64, which CPAchecker is given (`--64`). Those are the idioms
-`bits.c` uses; a unit that uses others gets theirs when it is taken.
-CBMC, given the shimmed source, finds what it finds in `bits.c`
-(VERIFY-229).
+`bits.c` and `checked.c` use; a unit that uses others gets theirs when it
+is taken. CBMC, given the shimmed source, finds what it finds in `bits.c`
+(VERIFY-229) and in `checked.c`'s fallback, property for property
+(VERIFY-231).
 
 **The tool.** CPAchecker 4.3, announced on 2026-11-19, is not in
 Ubuntu's archive. The job takes its archive, `CPAchecker-4.3-unix.zip`,
@@ -41,22 +44,28 @@ specification, `--64`, a heap of 6000 MB, and SV-COMP's 900 s of CPU
 time, for all the analyses CPAchecker runs side by side (VERIFY-230, the
 author's choice). Its verdict is CPAchecker's "Verification result":
 TRUE, no failed claim reachable; FALSE, one is; UNKNOWN, undecided; or
-none, CPAchecker having stopped without one. Each harness must be TRUE
-and the control FALSE, or the run fails. A notice for each path:
-"cpachecker bits.h fallback: N of N held harnesses TRUE; measured, not
-held: ...; the control FALSE; the slowest NAME, N s; M minutes", and one
-naming CPAchecker's version and Java's.
+none, CPAchecker having stopped without one. Each run's CPU time,
+CPAchecker's and its children's, is reported beside its wall time
+(VERIFY-231). Each harness must be TRUE and the control FALSE, or the run
+fails. A notice for each path, "cpachecker bits.h fallback: N of N held
+harnesses TRUE; measured, not held: ...; the control FALSE; the slowest
+NAME, N s, N s of CPU; M minutes", and one naming CPAchecker's version
+and Java's.
 
-**Measured, not held.** `cpachecker.py`'s `MEASURED` names a harness
-whose verdict is reported and holds nothing until a record pins it:
-`harness_bits_popcount`, UNKNOWN within 300 s of CPU in run 1, where its
-analyses shared 300 s across about four cores; CBMC proves its claim, the
-SWAR algorithm's 64-bit multiply against a loop of 64 iterations, in
-about two minutes. VERIFY-230 measures it at 900 s, and the record after
-pins it. `cpachecker.py check`, in `8 · Records`, holds each entry to a
-path and a harness of its unit, and its record to naming the harness.
+**Measured, not held.** `cpachecker.py`'s `MEASURED` names a harness, and
+a unit's entry the record that measures the whole unit, whose verdicts
+are reported and hold nothing until a record pins them; the notice of a
+unit measured counts its verdicts, "measured, not held (VERIFY-NNN): N
+harnesses, N TRUE, N UNKNOWN, N FALSE, N without a verdict; ...". Run 1
+left `harness_bits_popcount` UNKNOWN within 300 s of CPU, its analyses
+sharing them across about four cores; measured again at 900 s, it was
+TRUE, in 328.4 s (VERIFY-230), and is held since VERIFY-231. `checked.c`
+is measured (VERIFY-231). `cpachecker.py check`, in `8 · Records`, holds
+each entry to a path and a harness of its unit, and each record to naming
+what it measures.
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR
+    python3 tools/cpachecker/cpachecker.py run tools/cbmc/checked.c --tool DIR
     python3 tools/cpachecker/cpachecker.py check
 
 `run` writes each unit's preprocessed source and each harness's output to

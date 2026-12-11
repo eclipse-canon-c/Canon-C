@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229, VERIFY-230).
+checker (VERIFY-229 to VERIFY-231).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -13,8 +13,11 @@ preprocessed here with shim.h first, which writes CBMC's idioms in
 SV-COMP's, and each harness_<function> and the unit's control_false_claim
 is CPAchecker's entry function in turn:
 
-    tools/cbmc/bits.c   core/primitives/bits.h's eighteen functions, on
-                        the fallback WP proves (CANON_BITS_FORCE_FALLBACK)
+    tools/cbmc/bits.c     core/primitives/bits.h's eighteen functions, on
+                          the fallback WP proves (CANON_BITS_FORCE_FALLBACK)
+    tools/cbmc/checked.c  core/primitives/checked.h's thirty, on the
+                          fallback WP proves (CANON_CHECKED_FORCE_FALLBACK),
+                          measured (VERIFY-231)
 
 CPAchecker 4.3 is not in Ubuntu's archive: 19 · CPAchecker takes its
 archive from its Zenodo record, 24339049, its SHA-256 pinned there, the
@@ -31,12 +34,14 @@ all the analyses CPAchecker runs side by side, SV-COMP's 900 s (VERIFY-230,
 the author's choice), and HEAP of Java heap a harness. A harness's verdict
 is CPAchecker's "Verification result": TRUE, no failed claim reachable;
 FALSE, one is; UNKNOWN, undecided; or none, CPAchecker having stopped
-without one.
+without one. Each run's CPU time, CPAchecker's and its children's, is
+reported beside its wall time (VERIFY-231).
 
 Each harness must be TRUE and each control FALSE, but a harness MEASURED
-names: its verdict is reported and holds nothing, until its record's
-successor pins it. With --report-only nothing holds: run 1 measured so
-(VERIFY-229).
+names, and every harness and control of a unit whose entry names the
+record that measures it: their verdicts are reported and hold nothing,
+until the record's successor pins them. With --report-only nothing holds:
+run 1 measured so (VERIFY-229).
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR [--report-only]
     python3 tools/cpachecker/cpachecker.py check
@@ -44,11 +49,13 @@ successor pins it. With --report-only nothing holds: run 1 measured so
 DIR is where CPAchecker's archive is unpacked. "run" writes each unit's
 preprocessed source and each harness's output to cpachecker_out/, run from
 the repository's root. "check" is 8 · Records': each MEASURED entry a path
-and a harness of its unit, and its record naming the harness.
+and a harness of its unit, and its record naming the harness; each unit
+measured, its record naming it.
 """
 import glob
 import os
 import re
+import resource
 import subprocess
 import sys
 import time
@@ -68,12 +75,17 @@ UNITS = {
         'header': 'core/primitives/bits.h',
         'paths': {'fallback': ['-DCANON_BITS_FORCE_FALLBACK']},
     },
+    'tools/cbmc/checked.c': {
+        'header': 'core/primitives/checked.h',
+        'paths': {'fallback': ['-DCANON_CHECKED_FORCE_FALLBACK']},
+        'measured': 'VERIFY-231',
+    },
 }
 # The harnesses whose verdict is reported and holds nothing, each with the
-# record that measures it: (unit, path, harness) -> record.
-MEASURED = {
-    ('tools/cbmc/bits.c', 'fallback', 'harness_bits_popcount'): 'VERIFY-230',
-}
+# record that measures it: (unit, path, harness) -> record. bits.c's
+# harness_bits_popcount, measured by VERIFY-230, is held TRUE since
+# VERIFY-231.
+MEASURED = {}
 RECORDS = os.path.join(ROOT, 'docs', 'deviations.md')
 PREPROCESS = ['gcc', '-E', '-P', '-std=c99', '-include', SHIM,
               '-I', os.path.join(ROOT, 'core', 'primitives'), '-I', os.path.join(ROOT, 'core'),
@@ -132,9 +144,10 @@ def version_line(lines):
 
 def run_one(tool, source, workdir, name, env):
     """One entry function: (verdict or None, its line or the last output
-    line, seconds)."""
+    line, seconds, seconds of CPU)."""
     os.makedirs(workdir, exist_ok=True)
     cmd = [tool, *OPTIONS, '--entry-function', name, source]
+    before = resource.getrusage(resource.RUSAGE_CHILDREN)
     start = time.time()
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, errors='replace', env=env,
@@ -145,13 +158,15 @@ def run_one(tool, source, workdir, name, env):
                        for x in (e.stdout, e.stderr))
         text += f'\ncpachecker.py: stopped after {WALL} s\n'
     seconds = round(time.time() - start, 1)
+    after = resource.getrusage(resource.RUSAGE_CHILDREN)
+    cpu = round(after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime, 1)
     with open(os.path.join(workdir, 'log.txt'), 'w', encoding='utf-8') as f:
         f.write(' '.join(cmd) + '\n\n' + text)
     m = VERDICT.search(text)
     if m:
-        return m.group(1), m.group(0).strip(), seconds
+        return m.group(1), m.group(0).strip(), seconds, cpu
     lines = [l.strip() for l in text.splitlines() if l.strip()]
-    return None, (lines[-1] if lines else 'no output'), seconds
+    return None, (lines[-1] if lines else 'no output'), seconds, cpu
 
 
 def entries(unit):
@@ -160,24 +175,35 @@ def entries(unit):
     return HARNESS.findall(text), CONTROL.findall(text)
 
 
+def names_in(records, rid, name):
+    """Whether the record rid names name, in backticks."""
+    part = records.split(f'## {rid}:', 1)
+    return len(part) == 2 and f'`{name}`' in part[1].split('\n## ', 1)[0]
+
+
 def problems():
     """Each MEASURED entry not a path and a harness of a unit, or whose
-    record does not name the harness."""
+    record does not name the harness; each unit measured whose record does
+    not name it."""
     records = open(RECORDS, encoding='utf-8').read()
     out = []
     for (unit, path, name), rid in sorted(MEASURED.items()):
         if unit not in UNITS or path not in UNITS[unit]['paths'] or name not in entries(unit)[0]:
             out.append(f'MEASURED: {unit} {path} {name} is not a unit, a path of it and a harness of it')
-        part = records.split(f'## {rid}:', 1)
-        if len(part) < 2 or f'`{name}`' not in part[1].split('\n## ', 1)[0]:
+        if not names_in(records, rid, name):
             out.append(f'MEASURED: {path} {name}: {rid} does not name `{name}`')
+    for unit, entry in UNITS.items():
+        if entry.get('measured') and not names_in(records, entry['measured'], unit):
+            out.append(f'{unit}: {entry["measured"]}, which measures it, does not name `{unit}`')
     return out
 
 
 def check():
     out = problems()
     units = [f'{len(entries(u)[0])} harnesses of {u}' for u in UNITS]
-    print(f'cpachecker check: {"; ".join(units)}; {len(MEASURED)} measured; {len(out)} problem(s)')
+    whole = sum(1 for e in UNITS.values() if e.get('measured'))
+    print(f'cpachecker check: {"; ".join(units)}; {len(MEASURED)} harness(es) and {whole} unit(s) '
+          f'measured; {len(out)} problem(s)')
     for p in out:
         print('  ' + p)
     return 1 if out else 0
@@ -210,31 +236,46 @@ def run(unit, tool_dir, report_only):
         if r.returncode != 0:
             fail(f'gcc -E {unit} ({path}): {(r.stderr or r.stdout).strip()[:300]}')
         start, slowest, held, true, measured, controlled = time.time(), None, 0, 0, [], []
+        counts = {'TRUE': 0, 'FALSE': 0, 'UNKNOWN': 0, None: 0}
+        whole = UNITS[unit].get('measured')
         for name in names + controls:
-            verdict, line, seconds = run_one(tool, source, os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')),
-                                             name, env)
+            verdict, line, seconds, cpu = run_one(tool, source,
+                                                  os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')),
+                                                  name, env)
             shown = verdict or 'no verdict'
-            print(f'{path} {name}: {shown}, {seconds} s; {line[:160]}', flush=True)
+            print(f'{path} {name}: {shown}, {seconds} s, {cpu} s of CPU; {line[:160]}', flush=True)
             if slowest is None or seconds > slowest[1]:
-                slowest = (name, seconds)
+                slowest = (name, seconds, cpu)
             if name in controls:
                 controlled.append(shown)
                 wrong = verdict != 'FALSE'
-            elif (unit, path, name) in MEASURED:
-                measured.append(f'{name} {shown}, {seconds} s')
-                wrong = False
             else:
-                held += 1
-                true += verdict == 'TRUE'
-                wrong = verdict != 'TRUE'
-            if wrong and not report_only:
+                counts[verdict] += 1
+                if whole:
+                    wrong = False
+                elif (unit, path, name) in MEASURED:
+                    measured.append(f'{name} {shown}, {seconds} s, {cpu} s of CPU')
+                    wrong = False
+                else:
+                    held += 1
+                    true += verdict == 'TRUE'
+                    wrong = verdict != 'TRUE'
+            if wrong and not report_only and not whole:
                 bad += 1
                 print(f'::error title=cpachecker {short} {path}::{name}: {shown}, where '
                       f'{"FALSE" if name in controls else "TRUE"} is held: {line[:200]}', flush=True)
-        summary = (f'cpachecker {short} {path}: {true} of {held} held harnesses TRUE; measured, not held: '
-                   f'{"; ".join(measured) or "none"}; the control {", ".join(controlled) or "absent"}; '
-                   f'the slowest {slowest[0]}, {slowest[1]} s; {(time.time() - start) / 60:.1f} minutes'
-                   if slowest else f'cpachecker {short} {path}: no harness')
+        tail = (f'the control {", ".join(controlled) or "absent"}; the slowest {slowest[0]}, '
+                f'{slowest[1]} s, {slowest[2]} s of CPU; {(time.time() - start) / 60:.1f} minutes'
+                if slowest else '')
+        if not slowest:
+            summary = f'cpachecker {short} {path}: no harness'
+        elif whole:
+            summary = (f'cpachecker {short} {path}: measured, not held ({whole}): {len(names)} harnesses, '
+                       f'{counts["TRUE"]} TRUE, {counts["UNKNOWN"]} UNKNOWN, {counts["FALSE"]} FALSE, '
+                       f'{counts[None]} without a verdict; {tail}')
+        else:
+            summary = (f'cpachecker {short} {path}: {true} of {held} held harnesses TRUE; measured, not held: '
+                       f'{"; ".join(measured) or "none"}; {tail}')
         print(summary, flush=True)
         print(f'::notice title=cpachecker {short} {path}::{summary}', flush=True)
     if report_only:

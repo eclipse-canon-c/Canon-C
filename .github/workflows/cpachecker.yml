@@ -14,21 +14,29 @@ name: "19 · CPAchecker"
 # archive kept in the Actions cache by it; SV-COMP's 900 s of CPU a
 # harness; each harness TRUE and the control FALSE, or the job fails, but
 # harness_bits_popcount, measured again at 900 s and held by nothing until
-# the next record pins it.
-# Runs when tools/cpachecker/, the harnesses it takes, bits.h, the header
-# it includes or its own file change, and by hand.
+# the next record pins it. It was TRUE, in 328.4 s.
+# VERIFY-231: harness_bits_popcount held TRUE with the seventeen, the
+# author's answer; the CPU time of each run reported beside its wall time;
+# and a second job, cpachecker-checked: checked.h's thirty harnesses on
+# the fallback WP proves (tools/cbmc/checked.c), measured, held by nothing
+# until the next record pins them.
+# Runs when tools/cpachecker/, the harnesses it takes, bits.h, checked.h,
+# the headers they include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
 on:
   push:
     branches: [ "master" ]
-    # The files its job reads (VERIFY-167): the runner and the shim, the
-    # harnesses, the header they check and what it includes. pull_request's
-    # list is the same.
+    # The files its jobs read (VERIFY-167): the runner and the shim, the
+    # harnesses, the headers they check and what those include.
+    # pull_request's list is the same.
     paths:
       - '.github/workflows/cpachecker.yml'
       - 'tools/cpachecker/**'
       - 'tools/cbmc/bits.c'
+      - 'tools/cbmc/checked.c'
       - 'core/primitives/bits.h'
+      - 'core/primitives/checked.h'
+      - 'core/primitives/contract.h'
       - 'core/primitives/types.h'
   pull_request:
     branches: [ "master" ]
@@ -36,7 +44,10 @@ on:
       - '.github/workflows/cpachecker.yml'
       - 'tools/cpachecker/**'
       - 'tools/cbmc/bits.c'
+      - 'tools/cbmc/checked.c'
       - 'core/primitives/bits.h'
+      - 'core/primitives/checked.h'
+      - 'core/primitives/contract.h'
       - 'core/primitives/types.h'
   workflow_dispatch:
 
@@ -49,7 +60,7 @@ concurrency:
 
 jobs:
   cpachecker-bits:
-    name: "cpachecker: bits.h (VERIFY-229, VERIFY-230, enforced)"
+    name: "cpachecker: bits.h (VERIFY-229 to VERIFY-231, enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -76,13 +87,52 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "bits.h's harnesses under CPAchecker, on the proved fallback (VERIFY-229, VERIFY-230, enforced)"
+      - name: "bits.h's harnesses under CPAchecker, on the proved fallback (VERIFY-229 to VERIFY-231, enforced)"
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6
         with:
           name: cpachecker-bits
+          path: cpachecker_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cpachecker-checked:
+    name: "cpachecker: checked.h (VERIFY-231, measuring)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
+    # Ubuntu 24.04 or later.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      # CPAchecker 4.3's archive, the one file of Zenodo record 24339049,
+      # "CPAchecker Release 4.3 (unix)": 161,729,516 bytes, its MD5 the
+      # record's (VERIFY-229's run 1), its SHA-256 pinned (VERIFY-230).
+      CPACHECKER_URL: https://zenodo.org/records/24339049/files/CPAchecker-4.3-unix.zip?download=1
+      CPACHECKER_SHA256: f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38
+    steps:
+      - uses: actions/checkout@v6
+      - name: Cache CPAchecker 4.3's archive
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/CPAchecker-4.3-unix.zip
+          key: cpachecker-${{ env.CPACHECKER_SHA256 }}
+      - name: Fetch CPAchecker 4.3, its checksum checked
+        timeout-minutes: 15
+        run: |
+          pkg="$RUNNER_TEMP/CPAchecker-4.3-unix.zip"
+          [ -f "$pkg" ] || curl -fsSL --retry 3 -o "$pkg" "$CPACHECKER_URL"
+          echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/cpachecker"
+          unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
+      - name: "checked.h's harnesses under CPAchecker, on the proved fallback (VERIFY-231, measuring)"
+        run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/checked.c --tool "$RUNNER_TEMP/cpachecker"
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cpachecker-checked
           path: cpachecker_out/
           if-no-files-found: warn
           retention-days: 90

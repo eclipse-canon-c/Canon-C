@@ -14,15 +14,19 @@
  *                                 as SV-COMP's assume_abort_if_not makes
  *                                 it: the paths where cond is false end
  *                                 there;
- *   nondet_u16, _u32, _u64        SV-COMP's __VERIFIER_nondet_ushort,
- *                                 _uint and _ulong, at x86_64's LP64,
- *                                 which cpachecker.py gives CPAchecker
- *                                 (--64): uint16_t, uint32_t and uint64_t
- *                                 are glibc's unsigned short, unsigned int
- *                                 and unsigned long there.
+ *   nondet_u8, _u16, _u32, _u64   SV-COMP's __VERIFIER_nondet_uchar,
+ *                                 _ushort, _uint and _ulong, at x86_64's
+ *                                 LP64, which cpachecker.py gives
+ *                                 CPAchecker (--64): uint8_t, uint16_t,
+ *                                 uint32_t and uint64_t are glibc's
+ *                                 unsigned char, unsigned short, unsigned
+ *                                 int and unsigned long there;
+ *   nondet_usize, _isize          __VERIFIER_nondet_ulong and _long:
+ *                                 size_t and ptrdiff_t are unsigned long
+ *                                 and long there (VERIFY-231).
  *
- * Those are the idioms bits.c uses; a unit that uses others gets theirs
- * when cpachecker.py takes it.
+ * Those are the idioms bits.c and checked.c use; a unit that uses others
+ * gets theirs when cpachecker.py takes it.
  */
 #ifndef CANON_CPACHECKER_SHIM_H
 #define CANON_CPACHECKER_SHIM_H
@@ -35,8 +39,11 @@ extern void abort(void);
     ((cond) ? (void)0 : __assert_fail((desc), __FILE__, __LINE__, __func__))
 #define __CPROVER_assume(cond) ((cond) ? (void)0 : abort())
 
+#define nondet_u8 __VERIFIER_nondet_uchar
 #define nondet_u16 __VERIFIER_nondet_ushort
 #define nondet_u32 __VERIFIER_nondet_uint
 #define nondet_u64 __VERIFIER_nondet_ulong
+#define nondet_usize __VERIFIER_nondet_ulong
+#define nondet_isize __VERIFIER_nondet_long
 
 #endif /* CANON_CPACHECKER_SHIM_H */

@@ -142,10 +142,11 @@ the preprocessor, `gcc -E`. CBMC shares no code with Frama-C, Why3 or the
 provers; Z3 is also one of WP's provers, there 4.15.2, pinned by the
 Frama-C setup.
 
-**A second model checker.** `19 · CPAchecker` gives `bits.c`'s harnesses,
-unchanged, to CPAchecker, which reaches its verdicts by other methods
-(`tools/cpachecker/`, VERIFY-229, VERIFY-230): a harness changed here
-changes what it checks there, and starts both workflows.
+**A second model checker.** `19 · CPAchecker` gives harnesses of this
+directory, unchanged, to CPAchecker, which reaches its verdicts by other
+methods; its units are in `tools/cpachecker/README.md` (VERIFY-229 to
+VERIFY-231). A harness of one of them changed here changes what it checks
+there, and starts both workflows.
 
 **Runs.** From each record's run 1, enforced: measured before it with the
 same packages. The predictions and their scores are in
