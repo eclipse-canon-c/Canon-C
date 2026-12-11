@@ -63423,6 +63423,7 @@ its line. Measured; the record after holds it, as the author chooses.
 | **ID**         | VERIFY-239 |
 | **Date**       | 2026-12-11 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-11 — Scored: D1 to D5 MATCH. CLOSED: five of five ("Scored", below). `8`, `17` and `19` ran, green at their first attempt. CPAchecker's signed-overflow analysis is held: each harness it runs of `bits.h`, `checked.h` and `compare.h` TRUE, the control FALSE at its line. This record's "every harness of `core/primitives/`" means those three headers' ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | f7fd1ecd (VERIFY-238's change; its close is pushed with this): `8` #279 and `19` #10 there, green. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: "overflow" holds what it measured. `.github/workflows/cpachecker.yml`: its three overflow steps, and its header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `README.md`, `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its eleventh part: VERIFY-238's "What follows", held as the author chose (2026-12-11): "Hold it all, enforced". |
@@ -63491,3 +63492,30 @@ Nothing of CPAchecker, by the author's rule.
   overflow beside CBMC, and '82 takes up the allocators, as the author
   chose: CPAchecker on CBMC's harnesses of `memory.h`, `arena.h`,
   `pool.h`, `region.h`, `slice.h` and `ownership.h`, measured first.
+
+### Scored (2026-12-11)
+
+The push of f586fcd8, c513fc6d and d371f1df started three workflows, each
+green at its first attempt: `8` #280 in 14 s, `17` #60 in 11 s and `19`
+#11 in 11.0 minutes. Their 6 jobs gave 14 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| D1 | **MATCH.** `8`, `17` and `19` ran, and no other. |
+| D2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 0 harness(es) and 0 path(s) measured; 7 undecided; 7 set aside; 1 with more time; 0 problem(s)", and "workflow lists: 19 workflows, 750 files their jobs read against their paths: 0 problem(s)". |
+| D3 | **MATCH.** `17` green, its notice #59's: "Usage built with gcc and clang and run, "first even: 8" and exit 0: 2 of 2; 7 examples compiled in their scaffolds with gcc and clang at -O0 and -O2: 28 of 28; 0 failed". |
+| D4 | **MATCH.** `19`'s three jobs green, each with the cache restored from the pinned key and `sha256sum -c` "OK"; the check steps' eight notices #10's but the times; the run in 11.0 minutes. |
+| D5 | **MATCH.** Each overflow step succeeded, in 1.5, 1.8 and 0.6 minutes, with its notices "cpachecker bits.h fallback, signed overflow: 18 of 18 held harnesses TRUE; the control FALSE at its line; the slowest cpachecker_overflow_control, 2.6 s, 6.8 s of CPU; 0.8 minutes", `bits.h`'s `builtins` "18 of 18 held harnesses TRUE; the control FALSE at its line", `checked.h`'s "27 of 27 held harnesses TRUE; 3 undecided, not run (VERIFY-231): harness_checked_mul, harness_checked_mul_u64, harness_checked_mul_isize; the control FALSE at its line" and "26 of 26 held harnesses TRUE; 4 undecided, not run (VERIFY-235): harness_checked_mul, harness_checked_mul_u32, harness_checked_mul_u64, harness_checked_mul_isize; the control FALSE at its line", and `compare.h`'s "24 of 24 held harnesses TRUE; the control FALSE at its line". No annotation but those five and the check's eight. |
+
+Five of five.
+
+**What "`core/primitives/`" meant.** This record, VERIFY-238 and their
+commits speak of "every harness of `core/primitives/`" where they mean
+the harnesses CPAchecker runs, of `bits.h`, `checked.h` and `compare.h`.
+`core/primitives/` has three more headers CBMC checks, `ptr.h`,
+`contract.h` and `lifetime.h` (VERIFY-217, VERIFY-218), which CPAchecker
+does not run yet. The docs these records changed name the three headers.
+
+**Closed.** CPAchecker holds `bits.h`'s, `checked.h`'s and `compare.h`'s
+harnesses free of signed overflow under its own analysis, beside CBMC's
+`--signed-overflow-check`, and finds the control's overflow at its line.
