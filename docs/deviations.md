@@ -62996,6 +62996,7 @@ author chooses.
 | **ID**         | VERIFY-236 |
 | **Date**       | 2026-12-11 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-11 — Scored: A to H MATCH. CLOSED: eight of eight ("Scored", below). `8`, `17`, `18` and `19` ran, green at their first attempt, `19` in 7.7 minutes where #7 took 66.4. CPAchecker's builtins paths are held: `bits.h`'s eleven TRUE and its seven set aside, each FALSE at its claim; `checked.h`'s twenty-six TRUE, its four multiplications left out. Each control is FALSE at its claim, and `checked.h`'s also at `checked.h`'s own assertion, named first: the whole line shows what the cut line hid ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | f5c73895 (VERIFY-235's change; its close is pushed with this): `8` #276 and `19` #7 there, green. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: the `builtins` paths held, `SET_ASIDE` new beside `UNDECIDED`, and `check` likewise; where a FALSE falls reported, and each verdict's line shown whole. `tools/cbmc/checked.c`: its control calls `checked_add_u8` as `harness_checked_add_u8` does. `.github/workflows/cpachecker.yml`: its header and two steps' names. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `README.md`, `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its eighth part: VERIFY-235's "What follows", the builtins paths held as the author chose; and VERIFY-235's finding, `checked.h`'s control FALSE at another assertion than its claim. |
@@ -63113,3 +63114,55 @@ Nothing of CPAchecker, by the author's rule. With gcc 13.3.0 and Ubuntu
 - **If H fails**, the whole line shows what CPAchecker names, and the
   record after takes it from there.
 - **Next**: CPAchecker's overflow specification, then the allocators.
+
+### Scored (2026-12-11)
+
+The push of e98d8faf, ccd8723e and 9c60b810 started four workflows, each
+green at its first attempt: `8` #277 in 17 s, `17` #59 in 12 s, `18` #16
+in 7.2 minutes and `19` #8 in 7.7 minutes. Their 18 jobs gave 35
+annotations, all notices.
+
+| # | scored |
+|---|--------|
+| A | **MATCH.** `8`, `17`, `18` and `19` ran, and no other. |
+| B | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 0 harness(es) and 0 path(s) measured; 7 undecided; 7 set aside; 1 with more time; 0 problem(s)", and "workflow lists: 19 workflows, 750 files their jobs read against their paths: 0 problem(s)". |
+| C | **MATCH.** `17` green, its notice #58's: "Usage built with gcc and clang and run, "first even: 8" and exit 0: 2 of 2; 7 examples compiled in their scaffolds with gcc and clang at -O0 and -O2: 28 of 28; 0 failed". |
+| D | **MATCH.** `18`'s twelve jobs green, their 26 notices #15's but the times and the slowest harness's name in `contract.h`'s and `ownership.h`'s jobs; `checked.h`'s "the control refuted" on both paths. No other annotation. |
+| E | **MATCH.** `19`'s three jobs green, each with "Cache restored from key: cpachecker-f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38", `sha256sum -c` "OK" and "not saving cache". `bits.h`'s `fallback`, `checked.h`'s `fallback` and `compare.h`'s notices #7's but the times and the control's words: "18 of 18 held harnesses TRUE; ...; the control FALSE at its claim; the slowest harness_bits_popcount, 325.3 s, 738.2 s of CPU of its 1800 s; 6.4 minutes", "27 of 27 held harnesses TRUE; ...; 3 undecided, not run (VERIFY-231): ...; the control FALSE at its claim and at "(result) != (void*)0"; ...", and "24 of 24 held harnesses TRUE; ...; the control FALSE at its claim; ...". |
+| F | **MATCH.** "cpachecker bits.h builtins: 11 of 11 held harnesses TRUE; measured, not held: none; 7 set aside, CPAchecker's false reports (VERIFY-235), each FALSE at its claim: harness_bits_clz, harness_bits_ctz, harness_bits_ffs, harness_bits_fls, harness_bits_bswap16, harness_bits_bswap32, harness_bits_bswap64; the control FALSE at its claim; the slowest harness_bits_next_power_of_two, 9.8 s, 23.0 s of CPU; 0.9 minutes". |
+| G | **MATCH.** "cpachecker checked.h builtins: 26 of 26 held harnesses TRUE; measured, not held: none; 4 undecided, not run (VERIFY-235): harness_checked_mul, harness_checked_mul_u32, harness_checked_mul_u64, harness_checked_mul_isize; the control FALSE at its claim and at "(result) != (void*)0"; the slowest harness_checked_mul_u16, 207.0 s, 210.9 s of CPU; 4.4 minutes"; `cpachecker-checked` in 6.4 minutes. |
+| H | **MATCH**, by its letter: on both paths "FALSE at its claim and at "(result) != (void*)0"". What it rested on did not hold (below). |
+
+Eight of eight.
+
+**What H's line showed.** Shown whole, the control's line names two
+conditions on each path, `checked.h`'s assertion first: "Property
+violation (assertion in line 130: Condition "(result) != (void*)0"
+failed in ".../core/primitives/checked.h", line 254, assertion in line
+535: Condition "a false claim: no sum of two u8 overflows" failed in
+".../tools/cbmc/checked.c", line 294)". The 160 characters
+`cpachecker.py` showed before ended within the first condition's file
+name. VERIFY-235's close read them as the FALSE named "not its claim but
+`checked.h`'s own assertion", while saying whether the claim was named
+too was not in the log, and this record's "What is missing" took the
+first reading: that CPAchecker named "(result) != (void*)0", a false
+report, the cut line showed; that it did not name the claim, it did not
+show. No whole line of the control's earlier form exists. The rewrite
+was to take the false report away, by calling `checked_add_u8` as the
+harnesses CPAchecker reports TRUE do, and it did not: H held by its
+letter, on a reason the line refutes. CPAchecker does not name each
+assertion on the way to the one that fails: `harness_bits_clz`'s line
+names "the highest 1 bit is bit 63 - result", not "64 for 0" before it.
+Why it names `checked.h`'s assertion beside the control's claim is not
+measured. The docs this record changed say `checked.h`'s control was
+FALSE "not at its claim"; the record after corrects them.
+
+**Its labels.** Its predictions are lettered A to H, where this file
+numbers a record's predictions under the record's letter, here A1 to A8;
+the record after resumes that, with B1.
+
+**Closed.** CPAchecker holds its builtins paths: `bits.h`'s eleven TRUE
+and its seven set aside strictly, each FALSE at its claim; `checked.h`'s
+twenty-six TRUE, its four multiplications left out. Each control is FALSE
+at its claim, `checked.h`'s also at `checked.h`'s own assertion, a false
+report. `19` takes 7.7 minutes, where it took 66.4.
