@@ -63282,3 +63282,104 @@ first, at `checked.h`'s own assertion, the false report CPAchecker gave
 in both whole lines it has shown of it. CPAchecker holds sixty-nine
 harnesses of `core/primitives/` TRUE on the fallbacks and thirty-seven on
 GCC's builtins, seven set aside and seven left undecided.
+
+---
+
+## VERIFY-238: Pre-registration — CPAchecker's Signed-Overflow Analysis on core/primitives/' Harnesses, Measured on Every Path, beside a Control That Overflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-238 |
+| **Date**       | 2026-12-11 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 231bf7ce (VERIFY-237's change; its close is pushed with this): `8` #278, `18` #17 and `19` #9 there, green. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: "overflow", new, and `run_one` taking a configuration. `.github/workflows/cpachecker.yml`: a step in each job, and its header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its tenth part: the author's choice (2026-12-11), CPAchecker's overflow check next, measured first, on all three headers and every path. |
+
+### What is missing
+
+- CPAchecker checks one property of the harnesses, its default
+  specification's: that no assertion fails. CBMC checks signed overflow
+  too, `--signed-overflow-check` among `cbmc.py`'s flags, and finds none
+  in any harness; no second tool checks that.
+
+### What is decided
+
+- **The analysis**: CPAchecker's own configuration for it,
+  `--predicateAnalysis--overflow`, with that configuration's
+  specification, as CPAchecker 3.0's tutorial gives it (its Sect. 4.10):
+  signed overflow only, as CBMC's flag. `--64`, `--timelimit 900s` and
+  `--heap 6000M`, as the check's runs; `LIMITS`' 1800 s for
+  `harness_bits_popcount` is not applied.
+- **What runs** (the author's choice): each harness of each path but
+  those `UNDECIDED` names, `harness_checked_mul`, `harness_checked_mul_u64`
+  and `harness_checked_mul_isize` on both paths and
+  `harness_checked_mul_u32` on `builtins`; the seven set aside run. The
+  units' controls do not: their claims are assertions, which this
+  specification does not check.
+- **Its control**: appended to each preprocessed source,
+  `cpachecker_overflow_control`, `int a = __VERIFIER_nondet_int(); int b
+  = a + 1; (void)b;`, which overflows where `a` is `INT_MAX`; in
+  `cpachecker.py`, not `tools/cbmc/`, whose harness files stay as they
+  are.
+- **Measured**: every verdict reported and none held, the subcommand
+  exiting 0 but where the preprocessor fails. A notice for each path,
+  titled "cpachecker bits.h fallback overflow": "cpachecker bits.h
+  fallback, signed overflow: measured, not held (VERIFY-238): N
+  harnesses, N TRUE, N UNKNOWN, N FALSE, N without a verdict; [N
+  undecided, not run (...): ...;] the control FALSE; the slowest NAME, N
+  s, N s of CPU; M minutes".
+- **In the workflow**: a step after each job's check, "bits.h's harnesses
+  under CPAchecker's signed-overflow analysis, both paths (VERIFY-238,
+  measuring)", with `continue-on-error: true` and `timeout-minutes: 120`,
+  within the jobs' 150.
+- **The docs**: `tools/cpachecker/README.md`, the workflow map's row 19,
+  `docs/status.md`'s row and `docs/verification.md`'s paragraph; not
+  `README.md`, until a record holds it.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule.
+
+- **The sources it checks**: five, each unit's path preprocessed as the
+  check does and the control appended, 405 lines (`bits.h`'s `fallback`),
+  376 (`builtins`), 545 and 496 (`checked.h`'s) and 389 (`compare.h`'s);
+  `gcc -std=c99 -Wall -Wextra -fsyntax-only` reports nothing.
+- **CBMC 5.95.1 on the control**, with `cbmc.py`'s flags, in
+  `checked.h`'s `fallback` source: "arithmetic overflow on signed + in a
+  + 1: FAILURE", 1 of 359 failed. On the same sources without it, CBMC
+  with those flags, `--signed-overflow-check` among them, fails no
+  property of any harness (VERIFY-235's "Measured here").
+- **`cpachecker.py overflow` against the stand-in launcher**: on each
+  unit, exit 0, the five notices in the form above, "27 harnesses" and
+  "3 undecided, not run (VERIFY-231): harness_checked_mul,
+  harness_checked_mul_u64, harness_checked_mul_isize" on `checked.h`'s
+  `fallback`, "26 harnesses" and "4 undecided, not run (VERIFY-235): ..."
+  on `builtins`; the launcher given `--predicateAnalysis--overflow --64
+  --timelimit 900s --heap 6000M --entry-function NAME` and the source.
+- **`cpachecker.py check`**, its line unchanged; **`which_workflows.py`**,
+  `8` and `19`, and "19 workflows, 750 files their jobs read against
+  their paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| C1 | **The workflows**: `8` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| C2 | **`8`**: its two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 0 harness(es) and 0 path(s) measured; 7 undecided; 7 set aside; 1 with more time; 0 problem(s)", and "workflow lists: 19 workflows, 750 files their jobs read against their paths: 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+| C3 | **`19`'s check**: its three jobs green, the check steps' eight notices #9's, times aside, and the slowest run's name aside in `compare.h`'s (VERIFY-237's B4). | a failure, or another notice | H: nothing they run changed |
+| C4 | **The overflow steps**: each succeeds within its 120 minutes, and gives a notice for each path: `bits.h`'s two "18 harnesses", `checked.h`'s "27 harnesses" with its three undecided and "26 harnesses" with its four, `compare.h`'s "24 harnesses"; each "0 without a verdict". No annotation but those five and the check's eight. | a step failed or cut short, another count, a run without a verdict, or another annotation | M: the configuration as the tutorial gives it; floats and GCC's builtins under predicate analysis untried here |
+| C5 | **The overflow control**: FALSE on each of the five paths. | another verdict on any | M–H: CBMC finds its overflow; the tutorial's run reports one |
+| C6 | **No harness FALSE** on `bits.h`'s `fallback`, `checked.h`'s `fallback` or `compare.h`'s path. | a FALSE there | M: CBMC finds no signed overflow there; CPAchecker's own semantics unmeasured |
+
+**Not predicted**: how many TRUE and how many UNKNOWN; the `builtins`
+paths' FALSE, where builtins CPAchecker does not model return what it
+cannot bound; the times.
+
+### What follows
+
+- **If C4 to C6 hold**, the record after holds what they measured, as the
+  author chooses.
+- **If C4 fails**, the step's log, and the artifact's `log.txt` of each
+  run, say why, and the record after takes it from there.
+- **Next**: the allocators.
