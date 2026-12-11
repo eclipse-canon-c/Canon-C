@@ -62620,3 +62620,93 @@ twenty-seven, and to both controls, and leaves out only the three runs
 CBMC leaves out. `cpachecker-checked` takes 1.8 minutes where it took 47.4.
 `harness_bits_popcount` used 734.8 s of its 900 s of CPU, where it used
 798.4 s in #3.
+
+---
+
+## VERIFY-233: Pre-registration — CPAchecker on compare.h: Its Twenty-Four Comparators, Floats and NaN Among Them, Measured in a Third Job
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-233 |
+| **Date**       | 2026-12-11 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 9d3893d (VERIFY-232's change; its close is pushed with this): `8` #273, `17` #57 and `19` #4 there, green. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: the unit `tools/cbmc/compare.c`, measured. `tools/cpachecker/shim.h`: `compare.c`'s signed and floating nondeterministic types, and CBMC's tests of NaN. `.github/workflows/cpachecker.yml`: the job `cpachecker-compare`, and `compare.c` and `compare.h` in its lists. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its fifth part: the plan's third unit, bits, then checked, then compare; measured first. |
+
+### What is missing
+
+CPAchecker holds `bits.h`'s and `checked.h`'s harnesses (VERIFY-230 to
+VERIFY-232). It has checked none of `compare.h`'s twenty-four
+comparators, which CBMC checks on their one path (VERIFY-216): the
+integers' ten pairs, ascending and descending, and `f32`'s and `f64`'s,
+whose order puts a NaN after every number, found by CBMC's own test of
+NaN, `__CPROVER_isnanf` and `__CPROVER_isnand`, not by `x != x`, the
+test the comparators make.
+
+### What is decided
+
+- **The unit**: `tools/cbmc/compare.c`, unchanged, on its one path,
+  `portable`, no flags, its entry naming this record: measured, every
+  verdict reported and none held, until the record after pins them. Its
+  notice: "cpachecker compare.h portable: measured, not held (VERIFY-233):
+  24 harnesses, N TRUE, N UNKNOWN, N FALSE, N without a verdict; the
+  control V; the slowest NAME, N s, N s of CPU; M minutes".
+- **The shim**: `nondet_i8`, `_i16`, `_i32` and `_i64` are
+  `__VERIFIER_nondet_char`, `_short`, `_int` and `_long`, char being signed
+  and int64_t long at x86_64; `nondet_f32` and `_f64`
+  `__VERIFIER_nondet_float` and `_double`; `__CPROVER_isnanf` and
+  `__CPROVER_isnand` glibc's `__isnanf` and `__isnan`, declared in the
+  shim: a test of NaN the tool makes for itself, as CBMC's are, not
+  `x != x`. Whether CPAchecker knows them is what this run measures.
+- **The job**: `cpachecker-compare`, beside the two, its steps theirs,
+  from the same cached archive; `cpachecker.yml`'s lists gain
+  `tools/cbmc/compare.c` and `core/primitives/compare.h`.
+- **Not here**: the README, until a record holds `compare.h`'s verdicts;
+  the builtins paths and the overflow specification.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule. With gcc 13.3.0 and Ubuntu
+24.04's CBMC 5.95.1:
+
+- **The shimmed source**, `compare.c` on its path: 380 lines, its six
+  tests of NaN calls of `__isnanf` or `__isnan`; `gcc -std=c99 -Wall
+  -Wextra -fsyntax-only` reports nothing.
+- **CBMC on it**, with `cbmc.py`'s flags: each of the twenty-four harnesses
+  "VERIFIED, 0 of 181 properties failed", and the control refuted, 1 of
+  181: harness for harness and count for count what `cbmc.py run
+  tools/cbmc/compare.c` reports. CBMC has `__isnanf` and `__isnan` in its
+  library. With a fault planted in a copy of `compare.h`, `algo_cmp_f64`
+  putting a NaN first, `harness_algo_cmp_f64` and its `_desc` refuted,
+  `harness_algo_cmp_f32` verified: the shimmed NaN test carries the claim.
+- **`cpachecker.py` against a stand-in launcher**: "cpachecker compare.h
+  portable: measured, not held (VERIFY-233): 24 harnesses, ...", exit 0.
+- **`cpachecker.py check`**: "cpachecker check: 18 harnesses of
+  tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses
+  of tools/cbmc/compare.c; 0 harness(es) and 1 unit(s) measured; 3
+  undecided; 0 problem(s)".
+- **`which_workflows.py`**: `8` and `19` run; its check, "19 workflows,
+  750 files their jobs read against their paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| X1 | **The workflows**: `8` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| X2 | **`8`**: its two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 0 harness(es) and 1 unit(s) measured; 3 undecided; 0 problem(s)", and "workflow lists: 19 workflows, 750 files their jobs read against their paths: 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+| X3 | **`19`'s archive**: in each of the three jobs, the cache restored from the pinned key, nothing downloaded, `sha256sum -c` "OK". | a cache miss, a download, or another checksum | H: #4's |
+| X4 | **`cpachecker-bits` and `cpachecker-checked`**: green, their notices #4's but the times: "18 of 18 held harnesses TRUE", the slowest `harness_bits_popcount`, under 900 s of CPU; "27 of 27 held harnesses TRUE", the three undecided not run, the slowest `harness_checked_mul_u16`; each control FALSE. | a failure, another verdict, or another slowest | M–H: #3's and #4's |
+| X5 | **`cpachecker-compare`**: green; a verdict for each harness, none without; the twenty integer comparators TRUE; the four of `f32` and `f64` TRUE or UNKNOWN, none FALSE; the control FALSE. | a failure, a harness without a verdict or FALSE, an integer comparator not TRUE, or the control not FALSE | L–M: CPAchecker's `__isnanf` and `__isnan` not known |
+
+**Not predicted**: the times and CPU times; whether the four floating
+comparators are TRUE.
+
+### What follows
+
+- **If X5 holds**, the record after holds `compare.h`'s verdicts, and
+  CPAchecker covers the three units of `core/primitives/` the plan named.
+- **If it does not**, the notice says where: a test of NaN CPAchecker does
+  not know, a float it cannot decide, or a limit.
+- **Next**: `bits.h`'s and `checked.h`'s builtins paths, and the overflow
+  specification.
