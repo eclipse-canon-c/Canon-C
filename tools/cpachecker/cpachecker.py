@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229 to VERIFY-232).
+checker (VERIFY-229 to VERIFY-233).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -19,6 +19,8 @@ is CPAchecker's entry function in turn:
                           fallback WP proves (CANON_CHECKED_FORCE_FALLBACK),
                           measured (VERIFY-231), held (VERIFY-232) but
                           the three UNDECIDED names
+    tools/cbmc/compare.c  core/primitives/compare.h's twenty-four, its one
+                          path, no builtin, measured (VERIFY-233)
 
 CPAchecker 4.3 is not in Ubuntu's archive: 19 · CPAchecker takes its
 archive from its Zenodo record, 24339049, its SHA-256 pinned there, the
@@ -82,6 +84,11 @@ UNITS = {
     'tools/cbmc/checked.c': {
         'header': 'core/primitives/checked.h',
         'paths': {'fallback': ['-DCANON_CHECKED_FORCE_FALLBACK']},
+    },
+    'tools/cbmc/compare.c': {
+        'header': 'core/primitives/compare.h',
+        'paths': {'portable': []},
+        'measured': 'VERIFY-233',
     },
 }
 # The harnesses not run, each with the record that measured it UNKNOWN at

@@ -23,8 +23,12 @@ name: "19 · CPAchecker"
 # multiplications, UNKNOWN at their 900 s, the three CBMC leaves undecided.
 # VERIFY-232 holds the twenty-seven and the control, and leaves the three
 # out, undecided, as CBMC's are (the author's choice, 2026-12-11).
+# VERIFY-233: a third job, cpachecker-compare: compare.h's twenty-four
+# harnesses (tools/cbmc/compare.c), its one path, measured, held by
+# nothing until the next record pins them; the shim gives CPAchecker
+# glibc's __isnanf and __isnan for CBMC's own tests of NaN.
 # Runs when tools/cpachecker/, the harnesses it takes, bits.h, checked.h,
-# the headers they include or its own file change, and by hand.
+# compare.h, the headers they include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -37,8 +41,10 @@ on:
       - 'tools/cpachecker/**'
       - 'tools/cbmc/bits.c'
       - 'tools/cbmc/checked.c'
+      - 'tools/cbmc/compare.c'
       - 'core/primitives/bits.h'
       - 'core/primitives/checked.h'
+      - 'core/primitives/compare.h'
       - 'core/primitives/contract.h'
       - 'core/primitives/types.h'
   pull_request:
@@ -48,8 +54,10 @@ on:
       - 'tools/cpachecker/**'
       - 'tools/cbmc/bits.c'
       - 'tools/cbmc/checked.c'
+      - 'tools/cbmc/compare.c'
       - 'core/primitives/bits.h'
       - 'core/primitives/checked.h'
+      - 'core/primitives/compare.h'
       - 'core/primitives/contract.h'
       - 'core/primitives/types.h'
   workflow_dispatch:
@@ -136,6 +144,45 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cpachecker-checked
+          path: cpachecker_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cpachecker-compare:
+    name: "cpachecker: compare.h (VERIFY-233, measuring)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
+    # Ubuntu 24.04 or later.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      # CPAchecker 4.3's archive, the one file of Zenodo record 24339049,
+      # "CPAchecker Release 4.3 (unix)": 161,729,516 bytes, its MD5 the
+      # record's (VERIFY-229's run 1), its SHA-256 pinned (VERIFY-230).
+      CPACHECKER_URL: https://zenodo.org/records/24339049/files/CPAchecker-4.3-unix.zip?download=1
+      CPACHECKER_SHA256: f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38
+    steps:
+      - uses: actions/checkout@v6
+      - name: Cache CPAchecker 4.3's archive
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/CPAchecker-4.3-unix.zip
+          key: cpachecker-${{ env.CPACHECKER_SHA256 }}
+      - name: Fetch CPAchecker 4.3, its checksum checked
+        timeout-minutes: 15
+        run: |
+          pkg="$RUNNER_TEMP/CPAchecker-4.3-unix.zip"
+          [ -f "$pkg" ] || curl -fsSL --retry 3 -o "$pkg" "$CPACHECKER_URL"
+          echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/cpachecker"
+          unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
+      - name: "compare.h's harnesses under CPAchecker, its one path (VERIFY-233, measuring)"
+        run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/compare.c --tool "$RUNNER_TEMP/cpachecker"
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cpachecker-compare
           path: cpachecker_out/
           if-no-files-found: warn
           retention-days: 90

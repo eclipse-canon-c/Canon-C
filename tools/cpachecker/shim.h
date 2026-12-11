@@ -23,10 +23,18 @@
  *                                 int and unsigned long there;
  *   nondet_usize, _isize          __VERIFIER_nondet_ulong and _long:
  *                                 size_t and ptrdiff_t are unsigned long
- *                                 and long there (VERIFY-231).
+ *                                 and long there (VERIFY-231);
+ *   nondet_i8, _i16, _i32, _i64   __VERIFIER_nondet_char, _short, _int
+ *                                 and _long: char is signed at x86_64,
+ *                                 int64_t long (VERIFY-233);
+ *   nondet_f32, _f64              __VERIFIER_nondet_float and _double;
+ *   __CPROVER_isnanf, _isnand     glibc's __isnanf and __isnan, the
+ *                                 tool's own test of NaN, as CBMC's are,
+ *                                 not x != x, the test compare.h's
+ *                                 comparators make (VERIFY-233).
  *
- * Those are the idioms bits.c and checked.c use; a unit that uses others
- * gets theirs when cpachecker.py takes it.
+ * Those are the idioms bits.c, checked.c and compare.c use; a unit that
+ * uses others gets theirs when cpachecker.py takes it.
  */
 #ifndef CANON_CPACHECKER_SHIM_H
 #define CANON_CPACHECKER_SHIM_H
@@ -34,6 +42,8 @@
 extern void __assert_fail(const char *assertion, const char *file, unsigned int line,
                           const char *function);
 extern void abort(void);
+extern int __isnanf(float x);
+extern int __isnan(double x);
 
 #define __CPROVER_assert(cond, desc) \
     ((cond) ? (void)0 : __assert_fail((desc), __FILE__, __LINE__, __func__))
@@ -45,5 +55,14 @@ extern void abort(void);
 #define nondet_u64 __VERIFIER_nondet_ulong
 #define nondet_usize __VERIFIER_nondet_ulong
 #define nondet_isize __VERIFIER_nondet_long
+#define nondet_i8 __VERIFIER_nondet_char
+#define nondet_i16 __VERIFIER_nondet_short
+#define nondet_i32 __VERIFIER_nondet_int
+#define nondet_i64 __VERIFIER_nondet_long
+#define nondet_f32 __VERIFIER_nondet_float
+#define nondet_f64 __VERIFIER_nondet_double
+
+#define __CPROVER_isnanf(x) __isnanf(x)
+#define __CPROVER_isnand(x) __isnan(x)
 
 #endif /* CANON_CPACHECKER_SHIM_H */
