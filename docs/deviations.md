@@ -63413,3 +63413,81 @@ signed arithmetic.
 `--predicateAnalysis--overflow`, finds no signed overflow in any harness
 of `core/primitives/` it runs, on any path, and finds the control's, at
 its line. Measured; the record after holds it, as the author chooses.
+
+---
+
+## VERIFY-239: Pre-registration — CPAchecker's Signed-Overflow Analysis Held: Each Harness TRUE, the Control FALSE at Its Line
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-239 |
+| **Date**       | 2026-12-11 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | f7fd1ecd (VERIFY-238's change; its close is pushed with this): `8` #279 and `19` #10 there, green. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: "overflow" holds what it measured. `.github/workflows/cpachecker.yml`: its three overflow steps, and its header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `README.md`, `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its eleventh part: VERIFY-238's "What follows", held as the author chose (2026-12-11): "Hold it all, enforced". |
+
+### What is missing
+
+- VERIFY-238 measured CPAchecker's own signed-overflow analysis on every
+  harness of `core/primitives/` but the undecided, on every path: 113
+  runs TRUE, and the control FALSE at its `a + 1`, "no-overflow: integer
+  overflow in line 403", 374, 543, 494 and 387. Nothing holds it: a
+  harness FALSE there, or the control TRUE, would fail nothing.
+
+### What is decided
+
+- **Held** (the author's choice): each harness run must be TRUE, and the
+  control FALSE at its line, the line of its `int b = a + 1;` in the
+  source CPAchecker reads, which `cpachecker.py` counts as it appends the
+  control and finds in "integer overflow in line N"; otherwise an error,
+  "...: FALSE, where TRUE is held: ..." or "cpachecker_overflow_control:
+  FALSE, at line N, not its line, where FALSE at its line is held: ...",
+  and the subcommand exits 1. The undecided stay out, as before.
+- **Its notice**: "cpachecker bits.h fallback, signed overflow: 18 of 18
+  held harnesses TRUE; the control FALSE at its line; the slowest NAME, N
+  s, N s of CPU; M minutes", `checked.h`'s with its undecided as now.
+- **In the workflow**: each overflow step, "...'s harnesses under
+  CPAchecker's signed-overflow analysis, ... (VERIFY-238, VERIFY-239,
+  enforced)", without `continue-on-error`, within 30 minutes, where each
+  took under 2 in #10.
+- **The docs**: `tools/cpachecker/README.md`, the workflow map's row 19,
+  `docs/status.md`'s row, `docs/verification.md`'s paragraph and
+  `README.md`'s line on CPAchecker, the overflow held.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule.
+
+- **The control's line**, counted as `cpachecker.py` counts it on the
+  five sources preprocessed here: 403, 374, 543, 494 and 387, the lines
+  #10's CPAchecker named.
+- **`cpachecker.py overflow` against the stand-in launcher**: naming the
+  control's line, exit 0 on each unit and "the control FALSE at its line";
+  naming the line after it, "cpachecker_overflow_control: FALSE, at line
+  404, not its line, where FALSE at its line is held: ..." on `bits.h`'s
+  `fallback`, an error on each path, exit 1; a harness FALSE,
+  "harness_checked_add_u8: FALSE, where TRUE is held: ..." and "26 of 27
+  held harnesses TRUE", exit 1.
+- **`cpachecker.py check`**, its line unchanged; **`which_workflows.py`**,
+  `8`, `17` and `19`, and "19 workflows, 750 files their jobs read against
+  their paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| D1 | **The workflows**: `8`, `17` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| D2 | **`8`**: its two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 0 harness(es) and 0 path(s) measured; 7 undecided; 7 set aside; 1 with more time; 0 problem(s)", and "workflow lists: 19 workflows, 750 files their jobs read against their paths: 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+| D3 | **`17`**: green, its notice #59's. | a failure, or another notice | H: no example changed |
+| D4 | **`19`'s check**: its three jobs green, the check steps' eight notices #10's, times aside, and the slowest run's name aside in `compare.h`'s; the run within 15 minutes. | a failure, another notice, or the run longer | H: #10's, in 10.7 minutes |
+| D5 | **The overflow steps, held**: each succeeds, with its notices "cpachecker bits.h fallback, signed overflow: 18 of 18 held harnesses TRUE; the control FALSE at its line; the slowest", `bits.h`'s `builtins` "18 of 18", `checked.h`'s "27 of 27 held harnesses TRUE; 3 undecided, not run (VERIFY-231): harness_checked_mul, harness_checked_mul_u64, harness_checked_mul_isize; the control FALSE at its line" and "26 of 26 held harnesses TRUE; 4 undecided, not run (VERIFY-235): harness_checked_mul, harness_checked_mul_u32, harness_checked_mul_u64, harness_checked_mul_isize; the control FALSE at its line", and `compare.h`'s "24 of 24 held harnesses TRUE; the control FALSE at its line". No annotation but those five and the check's eight. | a step failed, another count or words, or another annotation | H: #10's verdicts and lines, one configuration's |
+
+**Not predicted**: the times, and which run is each path's slowest.
+
+### What follows
+
+- **If D5 holds**, CPAchecker holds `core/primitives/` free of signed
+  overflow beside CBMC, and '82 takes up the allocators, as the author
+  chose: CPAchecker on CBMC's harnesses of `memory.h`, `arena.h`,
+  `pool.h`, `region.h`, `slice.h` and `ownership.h`, measured first.
