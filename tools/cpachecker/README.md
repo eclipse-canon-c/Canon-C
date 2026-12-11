@@ -6,12 +6,12 @@ SAT solver. CPAchecker reaches its verdicts by other methods, predicate
 abstraction, k-induction and interpolation among them, in a portfolio its
 default configuration chooses, and shares no code with CBMC. Where both
 report a claim true, two tools built apart vouch for it. `19 · CPAchecker`
-runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-234).
+runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-235).
 
 | unit | header | path | job |
 |------|--------|------|-----|
-| `tools/cbmc/bits.c` | `core/primitives/bits.h`, eighteen functions | `fallback`: `-DCANON_BITS_FORCE_FALLBACK`, the portable code WP proves | `cpachecker-bits`, held |
-| `tools/cbmc/checked.c` | `core/primitives/checked.h`, thirty functions | `fallback`: `-DCANON_CHECKED_FORCE_FALLBACK`, the portable code WP proves | `cpachecker-checked`, held (VERIFY-232), but three undecided |
+| `tools/cbmc/bits.c` | `core/primitives/bits.h`, eighteen functions | `fallback`: `-DCANON_BITS_FORCE_FALLBACK`, the portable code WP proves; `builtins`: GCC's `__builtin_popcountll`, `_clzll`, `_ctzll` and `_bswap16` to `_bswap64` | `cpachecker-bits`: `fallback` held; `builtins` measured (VERIFY-235) |
+| `tools/cbmc/checked.c` | `core/primitives/checked.h`, thirty functions | `fallback`: `-DCANON_CHECKED_FORCE_FALLBACK`, the portable code WP proves; `builtins`: GCC's `__builtin_add_overflow`, `_sub_overflow` and `_mul_overflow` | `cpachecker-checked`: `fallback` held (VERIFY-232), but three undecided; `builtins` measured (VERIFY-235) |
 | `tools/cbmc/compare.c` | `core/primitives/compare.h`, twenty-four functions | `portable`: its one path, no builtin | `cpachecker-compare`, held (VERIFY-234) |
 
 **The shim.** `cpachecker.py` preprocesses a unit with `shim.h` first
@@ -69,7 +69,9 @@ left `harness_bits_popcount` UNKNOWN within 300 s of CPU, its analyses
 sharing them across about four cores; measured again at 900 s, it was
 TRUE, in 328.4 s (VERIFY-230), and is held since VERIFY-231. `checked.c`,
 measured (VERIFY-231), is held since VERIFY-232. `compare.c`, measured
-(VERIFY-233), is held since VERIFY-234.
+(VERIFY-233), is held since VERIFY-234. `bits.c`'s and `checked.c`'s
+`builtins` paths are measured (VERIFY-235): a unit's entry may name the
+record that measures a path of it.
 
 **Undecided, not run.** `cpachecker.py`'s `UNDECIDED` names a harness
 CPAchecker left UNKNOWN at its 900 s, with the record that measured it;

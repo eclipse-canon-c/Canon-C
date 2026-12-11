@@ -636,7 +636,7 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   `canon_lifetime_inc64_cas_`, MSVC's loop at x86, is in no build CBMC
   reaches; the Win32 job's `lifetime_test` runs it (VERIFY-218).
 - **bits.h's fallback is checked by a second model checker too,
-  CPAchecker 4.3** (VERIFY-229 to VERIFY-234, `19 · CPAchecker`), on CBMC's
+  CPAchecker 4.3** (VERIFY-229 to VERIFY-235, `19 · CPAchecker`), on CBMC's
   harnesses, unchanged, through `tools/cpachecker/shim.h`, which writes
   CBMC's idioms in SV-COMP's: each harness and the false claim
   CPAchecker's entry function in turn, with its default configuration,
@@ -654,7 +654,8 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   its one path, the floating ones with glibc's tests of NaN, are held
   TRUE and its false claim FALSE (VERIFY-233, VERIFY-234).
   `harness_bits_popcount` has 1800 s of CPU of its own, having used 734.8
-  to 826.6 s of 900 (VERIFY-234). It trusts CPAchecker 4.3 and
+  to 826.6 s of 900 (VERIFY-234). `bits.h`'s and `checked.h`'s harnesses
+  on GCC's builtins are measured (VERIFY-235). It trusts CPAchecker 4.3 and
   its SMT solvers, the Java runtime, the preprocessor, and the archive from
   its Zenodo record, held to its pinned SHA-256.
 - **Trusted, not proved:**

@@ -31,6 +31,9 @@ name: "19 · CPAchecker"
 # VERIFY-234 holds them; and gives harness_bits_popcount, which used 734.8
 # to 826.6 s of its 900 s of CPU in three runs, 1800 s of its own
 # (cpachecker.py's LIMITS, the author's choice, 2026-12-11).
+# VERIFY-235: bits.h's and checked.h's harnesses on GCC's builtins too,
+# the path CBMC checks beside the fallback, in the same jobs after it:
+# measured, held by nothing until the next record pins them.
 # Runs when tools/cpachecker/, the harnesses it takes, bits.h, checked.h,
 # compare.h, the headers they include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
@@ -102,7 +105,7 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "bits.h's harnesses under CPAchecker, on the proved fallback (VERIFY-229 to VERIFY-231, enforced)"
+      - name: "bits.h's harnesses under CPAchecker, on the proved fallback (VERIFY-229 to VERIFY-231, enforced) and on GCC's builtins (VERIFY-235, measuring)"
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()
@@ -141,7 +144,7 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "checked.h's harnesses under CPAchecker, on the proved fallback (VERIFY-231, VERIFY-232, enforced)"
+      - name: "checked.h's harnesses under CPAchecker, on the proved fallback (VERIFY-231, VERIFY-232, enforced) and on GCC's builtins (VERIFY-235, measuring)"
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/checked.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()
