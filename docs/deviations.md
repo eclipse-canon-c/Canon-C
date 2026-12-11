@@ -62381,3 +62381,114 @@ harnesses on the proved fallback, and on the control:
 SV-COMP's 900 s, in 328.4 s of wall time, measured again as the author
 chose. `19` holds the seventeen; the next record pins popcount's TRUE
 with them, the author's answer.
+
+---
+
+## VERIFY-231: Pre-registration — CPAchecker: popcount Held TRUE, All Eighteen of bits.h's Harnesses Held; checked.h's Thirty on the Proved Fallback Measured, in a Job of Their Own; Each Run's CPU Time Reported
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-231 |
+| **Date**       | 2026-12-11 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 6714463 (VERIFY-230's change; its close is pushed with this): `8` #271, `17` #55, `18` #14 and `19` #2 there, green. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: `harness_bits_popcount` out of `MEASURED`; the unit `tools/cbmc/checked.c`, measured; each run's CPU time; `check` for a unit measured. `tools/cpachecker/shim.h`: `checked.c`'s nondeterministic types. `.github/workflows/cpachecker.yml`: the job `cpachecker-checked`, and `checked.c`, `checked.h` and `contract.h` in its lists. `tools/cpachecker/README.md`, `tools/cbmc/README.md`, `.github/workflows/README.md` (row 19), `README.md`, `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its third part: VERIFY-230's popcount pinned, the author's answer ("the record after pins what it gives"); and the next unit of the plan, bits, then checked, then compare, on the proved fallback, measured first. |
+
+### What is missing
+
+`19` holds seventeen of `bits.h`'s harnesses and reports the eighteenth,
+`harness_bits_popcount`, TRUE in 328.4 s at 900 s of CPU (VERIFY-230):
+the author chose to pin what it gave. It reports each run's wall time,
+not the CPU time CPAchecker's limit counts, so how near popcount came to
+that limit is not known. CPAchecker has checked none of `checked.h`'s
+harnesses, which CBMC checks, four of whose runs it leaves undecided
+(VERIFY-215).
+
+### What is decided
+
+- **popcount held**: out of `MEASURED`, which is left empty; all
+  eighteen of `bits.h`'s harnesses must be TRUE and the control FALSE.
+- **Each run's CPU time**: CPAchecker's and its children's, taken from
+  `getrusage`'s children before and after the run, reported beside its
+  wall time on each harness's line and for the slowest in the notice,
+  "the slowest NAME, N s, N s of CPU".
+- **`checked.h`'s harnesses**: `tools/cbmc/checked.c`, unchanged, on the
+  fallback WP proves (`-DCANON_CHECKED_FORCE_FALLBACK`), thirty harnesses
+  and the control, its unit's entry naming this record: measured, every
+  verdict reported and none held, until the record after pins them. Its
+  notice: "cpachecker checked.h fallback: measured, not held (VERIFY-231):
+  30 harnesses, N TRUE, N UNKNOWN, N FALSE, N without a verdict; the
+  control V; the slowest NAME, N s, N s of CPU; M minutes". The three runs
+  of the fallback's multiplications CBMC leaves undecided,
+  `harness_checked_mul`, `harness_checked_mul_u64` and
+  `harness_checked_mul_isize`, CPAchecker runs: no harness is left out.
+- **The shim**: `nondet_u8` is `__VERIFIER_nondet_uchar`, `nondet_usize`
+  `__VERIFIER_nondet_ulong` and `nondet_isize` `__VERIFIER_nondet_long`,
+  size_t and ptrdiff_t being unsigned long and long at LP64. `checked.c`'s
+  `__int128` and `unsigned __int128`, the exact results' type, stay as
+  they are: CPAchecker's parser has them or the run says so.
+- **The job**: `cpachecker-checked`, beside `cpachecker-bits`, its steps
+  theirs, from the same cached archive; `cpachecker.yml`'s lists gain
+  `tools/cbmc/checked.c`, `core/primitives/checked.h` and
+  `core/primitives/contract.h`, which `checked.h` includes on one of its
+  branches (`which_workflows.py check`).
+- **`cpachecker.py check`**: also a unit measured, its record naming it.
+- **Not here**: `checked.h`'s and `bits.h`'s builtins paths, `compare.h`,
+  and CPAchecker's overflow specification.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule. With gcc 13.3.0 and Ubuntu
+24.04's CBMC 5.95.1:
+
+- **The shimmed source**, `checked.c` on its fallback: 533 lines, with
+  `checked.c`'s `__int128` and `unsigned __int128`, and glibc's `assert`
+  of `checked.h`'s result pointer, `__extension__ __PRETTY_FUNCTION__`
+  and the attributes of `__assert_fail`; `gcc -std=c99 -Wall -Wextra
+  -fsyntax-only` reports nothing.
+- **CBMC on it**, as `cbmc.py` runs `checked.c`'s fallback: twenty-seven
+  of its harnesses "VERIFIED, 0 of 358 properties failed",
+  `harness_checked_mul_u32` among them with Z3, the three undecided runs
+  not run, and the control refuted, 1 of 358: harness for harness and
+  count for count what `cbmc.py run tools/cbmc/checked.c` reports on the
+  fallback.
+- **`cpachecker.py` against a stand-in launcher**: `bits.c` "18 of 18
+  held harnesses TRUE; measured, not held: none; the control FALSE",
+  exit 0, the CPU time of a run that burned some, 0.3 s, reported;
+  `checked.c` "measured, not held (VERIFY-231): 30 harnesses, 28 TRUE,
+  2 UNKNOWN, ...", exit 0, the stand-in's two UNKNOWN holding nothing.
+- **`cpachecker.py check`**: "cpachecker check: 18 harnesses of
+  tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 0 harness(es)
+  and 1 unit(s) measured; 0 problem(s)"; before this record, "1
+  problem(s)", the record not naming `tools/cbmc/checked.c`.
+- **`which_workflows.py`**: `8`, `17`, `18` and `19` run; its check, "19
+  workflows, 748 files their jobs read against their paths: 0
+  problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| V1 | **The workflows**: `8`, `17`, `18` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| V2 | **`8`**: its two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 0 harness(es) and 1 unit(s) measured; 0 problem(s)", and "workflow lists: 19 workflows, 748 files their jobs read against their paths: 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+| V3 | **`19`'s archive**: in both jobs, the cache restored from the key `cpachecker-` and the pinned SHA-256, nothing downloaded, and `sha256sum -c` "OK". | a cache miss, a download, or another checksum | H: #2 saved it, on `master` |
+| V4 | **`cpachecker-bits`**: green; "18 of 18 held harnesses TRUE; measured, not held: none; the control FALSE", the slowest `harness_bits_popcount`, its CPU time under 900 s. | a harness not TRUE, the control not FALSE, a failure, or another slowest | M: popcount's CPU time in #2 not known |
+| V5 | **`cpachecker-checked`**: green; its notice "cpachecker checked.h fallback: measured, not held (VERIFY-231): 30 harnesses": a verdict for each, none without; none FALSE; the twelve additions and subtractions and the twelve divisions and remainders TRUE; the six multiplications TRUE or UNKNOWN; the control FALSE. | a failure, a harness without a verdict or FALSE, one of the twenty-four not TRUE, or the control not FALSE | L–M: nothing of CPAchecker run here; its `__int128` not known |
+| V6 | **`18`**: its twelve jobs green, their notices #14's, times aside, and the slowest harness's name aside in `compare.h`'s, `ptr.h`'s, `contract.h`'s, `lifetime.h`'s and `ownership.h`'s jobs, and in `slice.h`'s among its four comparisons. No other annotation. | a failure, another notice, or a slowest in `slice.h`'s not one of the four | M–H: #14's |
+| V7 | **`17`**: green, its notice #55's. | a failure, or another notice | H |
+
+**Not predicted**: the times and CPU times, popcount's among them; which
+of the six multiplications are TRUE; the slowest of `cpachecker-checked`.
+
+### What follows
+
+- **If V4 holds**, CPAchecker agrees with CBMC on every harness of
+  `bits.h`'s fallback, and the CPU time says how near popcount comes to
+  its limit.
+- **If V5 holds**, the record after holds `checked.h`'s verdicts, its
+  multiplications as measured, as popcount's were.
+- **If V5 does not**, its notice says where: `__int128`, a harness
+  FALSE, or a limit.
+- **Next**: `compare.h`, the builtins paths, and the overflow
+  specification.
