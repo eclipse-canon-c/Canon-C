@@ -63166,3 +63166,86 @@ and its seven set aside strictly, each FALSE at its claim; `checked.h`'s
 twenty-six TRUE, its four multiplications left out. Each control is FALSE
 at its claim, `checked.h`'s also at `checked.h`'s own assertion, a false
 report. `19` takes 7.7 minutes, where it took 66.4.
+
+---
+
+## VERIFY-237: Pre-registration — CPAchecker's Controls and Set-Aside Harnesses Held FALSE at Their Claims; What Was Read from a Cut Line, Corrected
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-237 |
+| **Date**       | 2026-12-11 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 9c60b810 (VERIFY-236's change; its close is pushed with this): `8` #277, `17` #59, `18` #16 and `19` #8 there, green. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: a control, and a harness `SET_ASIDE` names, must be FALSE at its claim; its docstring. `tools/cbmc/checked.c`: its control's comment back to its first line. `tools/cpachecker/README.md`, `.github/workflows/cpachecker.yml` (its header), `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`: what they said of `checked.h`'s control, corrected. |
+| **Category**   | To-do item '82, its ninth part: VERIFY-236's "What follows", "If H holds, the record after holds each control, and each harness set aside, FALSE at its claim". |
+
+### What is missing
+
+- A control, or a harness set aside, holds FALSE wherever CPAchecker
+  finds it: where is reported since VERIFY-236, and held by nothing.
+- The docs VERIFY-236 changed say `checked.h`'s control was FALSE "not at
+  its claim", as VERIFY-235's close read the line cut at 160 characters;
+  the whole line names its claim, after `checked.h`'s own assertion
+  "(result) != (void*)0" (VERIFY-236's close). The comment VERIFY-236
+  put on the control in `tools/cbmc/checked.c` gives the rewrite a reason
+  that line refutes.
+
+### What is decided
+
+- **At its claim, held**: a control, and a harness `SET_ASIDE` names,
+  must be FALSE at its claim: its line names one of its entry function's
+  claims, and the other conditions it names beside are reported and fail
+  nothing. FALSE at those others alone, or at no condition named, fails
+  the job, an error "...: FALSE, at "...", not its claim, where FALSE at
+  its claim is held: ..." with the line; for a harness set aside, its
+  record too.
+- **`checked.h`'s control**: as VERIFY-236 wrote it, the form its
+  harnesses call `checked_add_u8` in; its comment back to its first line,
+  "False: 200 + 100 does not fit a u8."
+- **The docs**: each passage that said "not at its claim" says what the
+  whole line shows, FALSE at its claim and, named first, at `checked.h`'s
+  own assertion, a false report, which the cut line showed alone. Not
+  `README.md`, whose lines on CPAchecker say nothing of the controls.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule.
+
+- **`cpachecker.py` against the stand-in launcher**: with each control's
+  claim named, and `checked.h`'s with "(result) != (void*)0" beside it,
+  exit 0 and #8's words; with "(result) != (void*)0" alone, the error
+  "control_false_claim: FALSE, at "(result) != (void*)0", not its claim,
+  where FALSE at its claim is held: ..." on each path, exit 1; a harness
+  set aside FALSE at another condition, "harness_bits_ctz: FALSE, at
+  "some other condition", not its claim, where FALSE at its claim is
+  held, CPAchecker's false report set aside (VERIFY-235): ...", exit 1;
+  and TRUE, "... the entry stale", exit 1.
+- **CBMC 5.95.1 on the control**, with `cbmc.py`'s flags: refuted on
+  each path, "1 of 358" and "1 of 285", the one failed property its
+  claim, now at line 291.
+- **`cpachecker.py check`**: its line unchanged, "... 7 undecided; 7 set
+  aside; 1 with more time; 0 problem(s)".
+- **`which_workflows.py`**: `8`, `18` and `19` run; its check, "19
+  workflows, 750 files their jobs read against their paths: 0
+  problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| B1 | **The workflows**: `8`, `18` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| B2 | **`8`**: its two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 0 harness(es) and 0 path(s) measured; 7 undecided; 7 set aside; 1 with more time; 0 problem(s)", and "workflow lists: 19 workflows, 750 files their jobs read against their paths: 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+| B3 | **`18`**: its twelve jobs green, their notices #16's, times aside, and the slowest harness's name aside in `compare.h`'s, `ptr.h`'s, `contract.h`'s, `lifetime.h`'s and `ownership.h`'s jobs, and in `slice.h`'s among its four comparisons. No other annotation. | a failure, another notice, or a slowest in `slice.h`'s not one of the four | H: a comment changed |
+| B4 | **`19`**: its three jobs green, each with the cache restored from the pinned key, `sha256sum -c` "OK" and the cache not saved; its eight notices #8's but the times, each control's words and each set aside's "FALSE at its claim" among them; no error; the run within 15 minutes. | a failure, a cache miss, an error, another notice, or the run longer | H: #8's lines meet the rule now held |
+| B5 | **`checked.h`'s control**, on both paths, "the control FALSE at its claim and at "(result) != (void*)0"", as in #8. | other words on either path | M–H: one whole line of each; CPAchecker's default configuration runs its analyses side by side |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If B4 and B5 hold**, every control and harness set aside is held
+  FALSE at its claim, and the record after takes up CPAchecker's overflow
+  specification, measured, then the allocators.
+- **If B5 fails**, `cpachecker-checked` fails at its control, and the
+  record after reads what CPAchecker named there.
