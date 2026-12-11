@@ -62745,6 +62745,7 @@ in #4: its margin is the runner's speed.
 | **ID**         | VERIFY-234 |
 | **Date**       | 2026-12-11 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-11 — Scored: Y1 to Y7 MATCH. CLOSED: seven of seven ("Scored", below). `8`, `17` and `19` ran, green at their first attempt. `19` holds CPAchecker to sixty-nine harnesses of `core/primitives/` and their three controls: `bits.h`'s eighteen, `harness_bits_popcount` in 815.6 s of its own 1800 s of CPU, `checked.h`'s twenty-seven and `compare.h`'s twenty-four. The Status above is the record as committed. |
 | **Baseline**   | 709e075 (VERIFY-233's change; its close is pushed with this): `8` #274 and `19` #5 there, green; `17` #57 at 9d3893d, green, nothing it reads changed since. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: `compare.c` held, no longer measured; `LIMITS`, a harness's own CPU limit, `harness_bits_popcount` 1800 s, checked by `check`; the wall time a harness, twice its CPU limit. `.github/workflows/cpachecker.yml`: the job `cpachecker-compare` enforced. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `README.md`, `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its sixth part; the author's answer (2026-12-11): popcount given 1800 s, twice SV-COMP's limit, as an exception named in the code. |
@@ -62813,3 +62814,27 @@ Nothing of CPAchecker, by the author's rule; with the change committed:
   leaving out only the three runs CBMC leaves out.
 - **Next**: `bits.h`'s and `checked.h`'s builtins paths, and the overflow
   specification.
+
+### Scored (2026-12-11)
+
+The push of d90b2dc, 79185dd and 8545213 started three workflows, each
+green at its first attempt: `17` #58 in 12 s, `8` #275 in 19 s and `19`
+#6 in 8.1 minutes. Their 6 jobs gave 7 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| Y1 | **MATCH.** `8`, `17` and `19` ran, and no other. |
+| Y2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 0 harness(es) and 0 unit(s) measured; 3 undecided; 1 with more time; 0 problem(s)", and "workflow lists: 19 workflows, 750 files their jobs read against their paths: 0 problem(s)". |
+| Y3 | **MATCH.** In each of the three jobs, "Cache restored from key: cpachecker-f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38", nothing downloaded, `sha256sum -c` "OK", and "not saving cache". |
+| Y4 | **MATCH.** `cpachecker-bits` green: "18 of 18 held harnesses TRUE; measured, not held: none; the control FALSE; the slowest harness_bits_popcount, 397.7 s, 815.6 s of CPU of its 1800 s; 7.8 minutes", popcount run with `--timelimit 1800s`. |
+| Y5 | **MATCH.** `cpachecker-checked` green, its notice #5's but the times: "27 of 27 held harnesses TRUE; ...; 3 undecided, not run (VERIFY-231): ...; the control FALSE; the slowest harness_checked_mul_u16, 47.9 s, 51.7 s of CPU; 1.8 minutes". |
+| Y6 | **MATCH.** `cpachecker-compare` green: "24 of 24 held harnesses TRUE; measured, not held: none; the control FALSE; the slowest harness_algo_cmp_u8, 4.5 s, 7.2 s of CPU; 1.2 minutes". |
+| Y7 | **MATCH.** `17` green, its notice #57's: "2 of 2", "28 of 28; 0 failed". |
+
+Seven of seven.
+
+**Closed.** CPAchecker 4.3 holds sixty-nine of `core/primitives/`'
+harnesses on the paths WP proves, and their three controls, and leaves
+out only the three runs CBMC leaves out: where CBMC and CPAchecker both
+report a claim true, two tools built apart vouch for it.
+`harness_bits_popcount` used 815.6 s of its 1800 s of CPU.
