@@ -63519,3 +63519,135 @@ does not run yet. The docs these records changed name the three headers.
 **Closed.** CPAchecker holds `bits.h`'s, `checked.h`'s and `compare.h`'s
 harnesses free of signed overflow under its own analysis, beside CBMC's
 `--signed-overflow-check`, and finds the control's overflow at its line.
+
+---
+
+## VERIFY-240: Pre-registration — CPAchecker on ptr.h, contract.h and lifetime.h, core/primitives/' Three Other Headers CBMC Checks: Their Harnesses, Controls and Signed Overflow, Measured on CBMC's Paths
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-240 |
+| **Date**       | 2026-12-11 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | d371f1df (VERIFY-239's change; its close is pushed with this): `8` #280, `17` #60 and `19` #11 there, green. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: `tools/cbmc/ptr.c`, `tools/cbmc/contract.c` and `tools/cbmc/lifetime.c`, measured; a path runs what its source defines; a control's claim may be in a function it names; "overflow" reports a measured path. `tools/cpachecker/shim.h`: `nondet_bool` and `nondet_int`. `.github/workflows/cpachecker.yml`: three jobs, its paths and header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its twelfth part: the author's choice (2026-12-11), "Finish core/primitives/ first", measured first. |
+
+### What is missing
+
+- `core/primitives/` has six headers CBMC checks, and CPAchecker runs
+  three, `bits.h`, `checked.h` and `compare.h`. `ptr.h`'s twenty-one
+  functions, `contract.h`'s three and `lifetime.h`'s one are CBMC's alone
+  (VERIFY-217, VERIFY-218).
+
+### What is decided
+
+- **The units, as CBMC takes them** (`cbmc.py`'s `UNITS`):
+  `tools/cbmc/ptr.c` on its one path, `portable`; `tools/cbmc/contract.c`
+  on `hosted` and `freestanding` (`-DCANON_FREESTANDING`); and
+  `tools/cbmc/lifetime.c` at the three levels of `lifetime.h`'s ladder a
+  GCC build reaches, `c11` (`-std=c11`, C11's atomics, as CBMC's own C11
+  takes them), `gnu` (GCC's `__atomic_fetch_add`, at C99) and `plain`
+  (`-DCANON_LIFETIME_NO_ATOMICS`), each `-DCANON_LIFETIME_DEBUG`. Each unit
+  measured whole, its entry `'measured': 'VERIFY-240'`: every verdict
+  reported, none held. Three jobs, `cpachecker-ptr`, `cpachecker-contract`
+  and `cpachecker-lifetime`, whose two steps cannot fail them
+  (`continue-on-error`), within 110 and 30 minutes.
+- **What CBMC's flags check that these runs do not**: CBMC's bounds and
+  pointer checks, and `ptr.c`'s `--pointer-overflow-check` and
+  `--pointer-primitive-check`, are not CPAchecker's specification, which
+  is the harnesses' assertions. `lifetime.c`'s `--nondet-static` has no
+  counterpart: its counter, a static, starts at its initializer, 1, where
+  CBMC starts it anywhere. From 1, CBMC finds no counterexample to
+  `lifetime.c`'s false claim either (measured here): its two calls give
+  two ids there, and a run that starts the counter at 1 cannot refute it.
+- **`contract.c`'s `abort()`**: `contract.c` defines `abort()` and
+  `__builtin_trap()`, each asserting the handler's calls and then ending
+  the path with `__CPROVER_assume(0)`, which `shim.h` writes as a call of
+  `abort()`. On the shimmed source that is a recursion, which CBMC reports
+  in `harness_contract_default_handler` and `harness_contract_fail_`
+  ("abort.recursion ... recursion unwinding assertion: FAILURE", measured
+  here). Whether CPAchecker ends a path at a call of `abort()` the program
+  defines, as SV-COMP's convention has it, or enters it, is measured;
+  those two verdicts are not predicted.
+- **A path runs what its source defines**: the harnesses and the control
+  its preprocessed source defines. `freestanding` leaves out
+  `harness_contract_default_handler`, as CBMC does, and the notice names
+  it: "1 not in this path's source: harness_contract_default_handler".
+- **A control's claim** may be in a function of its unit the control
+  names: `ptr.c`'s, "no contract of ptr.h fails where its requires hold",
+  is in `contract_fails`, the contract handler it sets, and `claims`
+  reads it there. For `bits.c`'s, `checked.c`'s and `compare.c`'s entries
+  it reads what it read.
+- **`shim.h`**: `nondet_bool` and `nondet_int`, `__VERIFIER_nondet_bool`
+  and `_int`; `contract.c`'s `nondet_handler`, which returns a handler,
+  has no SV-COMP name and stays a function without a body. The three held
+  units' preprocessed sources are byte for byte as before (measured here).
+- **The signed-overflow analysis** runs on each of their paths too, and
+  reports a measured path "measured, not held (VERIFY-240): N harnesses,
+  N TRUE, N UNKNOWN, N FALSE, N without a verdict; ...", holding nothing
+  there.
+- **Counts**: "1 harness", not "1 harnesses", in `check` and the notices.
+- **The docs**: `tools/cpachecker/README.md`'s table and a paragraph, the
+  workflow map's row 19, `docs/status.md`'s row and
+  `docs/verification.md`'s paragraph; not `README.md`, until a record
+  holds these.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule. With gcc 13.3.0 and Ubuntu
+24.04's CBMC 5.95.1:
+
+- **The six shimmed sources**: `ptr.c`'s 902 lines; `contract.c`'s 467
+  (`hosted`) and 192 (`freestanding`); `lifetime.c`'s 211 (`c11`), 151
+  (`gnu`) and 151 (`plain`); `gcc -std=c11 -Wall -Wextra -fsyntax-only`
+  reports nothing. Those of `bits.c`, `checked.c` and `compare.c`, with the
+  new `shim.h`, are byte for byte as before.
+- **CBMC on them**, with `cbmc.py`'s flags and each unit's:
+  `ptr.c`'s harnesses "0 of 271" or "0 of 273 failed",
+  `harness_ptr_elem` and `harness_ptr_elem_const` with Z3, as `cbmc.py`
+  runs them, but `harness_ptr_diff`, whose one failed property is
+  `ptr_diff.overflow.1`, the false report `cbmc.py` sets aside
+  (VERIFY-217), and its control "1 of 271 failed";
+  `lifetime.c`'s harness "0 of 9 failed" (`c11`, `gnu`) and "0 of 3"
+  (`plain`), with `--nondet-static` and without; its control "1 of 9" and
+  "1 of 3 failed" with it, "0 of 9" and "0 of 3" without. `contract.c`'s
+  (`hosted`): `harness_contract_set_handler` "0 of 27 failed", the
+  control "1 of 27 failed" at its claim, and the recursion above in the
+  two others.
+- **`cpachecker.py` against the stand-in launcher**: the six new paths'
+  notices in the forms above, "1 not in this path's source:
+  harness_contract_default_handler" on `freestanding`, `ptr.c`'s control
+  "FALSE at its claim" through `contract_fails`; the held units' notices
+  as before; every run exit 0.
+- **`cpachecker.py check`**: "cpachecker check: 18 harnesses of
+  tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of
+  tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of
+  tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 0 harness(es)
+  and 6 path(s) measured; 7 undecided; 7 set aside; 1 with more time; 0
+  problem(s)". **`which_workflows.py`**: `8` and `19`; "19 workflows, 756
+  files their jobs read against their paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| E1 | **The workflows**: `8` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| E2 | **`8`**: its two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 0 harness(es) and 6 path(s) measured; 7 undecided; 7 set aside; 1 with more time; 0 problem(s)", and "workflow lists: 19 workflows, 756 files their jobs read against their paths: 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+| E3 | **The held jobs**: `cpachecker-bits`, `-checked` and `-compare` green, their 13 notices #11's, times aside, and the slowest run's name aside in `compare.h`'s. | a failure, or another notice | H: nothing they run changed |
+| E4 | **The new jobs**: `cpachecker-ptr`, `-contract` and `-lifetime` green, each step finishing within its limit; a tool notice from each, and for each of the six paths a check notice and an overflow notice, each "measured, not held (VERIFY-240)"; no error or warning annotation. | a job red, a step failed or cut short, a notice missing, or an error or warning | M: three headers CPAchecker has not read, `ptr.c`'s pointer arithmetic among them |
+| E5 | **`contract.h`'s control**: on both paths "the control FALSE at its claim". | other words on either path | M–H: a claim on a global pointer, CBMC's verdict on the shimmed source |
+| E6 | **`lifetime.h`'s `plain` path**: "1 harness, 1 TRUE", and "the control TRUE": from the counter's initializer the claim holds. | other words | M–H: CBMC on the shimmed source, without `--nondet-static` |
+| E7 | **`ptr.h`'s control**: "the control FALSE at its claim", the handler `contract_fails` it sets. | other words | M: a call through the handler CPAchecker must follow |
+
+**Not predicted**: `ptr.h`'s and `contract.h`'s harnesses' verdicts;
+`lifetime.h`'s `c11` and `gnu` paths, C11's `_Atomic` and GCC's
+`__atomic_fetch_add` under CPAchecker; the signed-overflow verdicts of the
+new paths; the times.
+
+### What follows
+
+- **The record after** holds what measures well, as the author chooses,
+  and names what does not: `lifetime.h`'s control, which a counter from 1
+  cannot refute, and whatever CPAchecker cannot decide or reports falsely.
+  Then the allocators.
