@@ -62848,6 +62848,7 @@ report a claim true, two tools built apart vouch for it.
 | **ID**         | VERIFY-235 |
 | **Date**       | 2026-12-11 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-11 — Scored: Z1 to Z5 MATCH. CLOSED: five of five ("Scored", below). `8` and `19` ran, green at their first attempt. On GCC's builtins, measured: `bits.h`'s eighteen harnesses, eleven TRUE and seven FALSE, the seven that reach `__builtin_clzll`, `__builtin_ctzll` or `__builtin_bswap16` to `__builtin_bswap64`, which CBMC verifies there; `checked.h`'s thirty, twenty-six TRUE and four multiplications UNKNOWN at 900 s of CPU. `checked.h`'s control was FALSE at `checked.h`'s own assertion, not at its claim, here and in each run of `cpachecker-checked` since #3 ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | 8545213 (VERIFY-234's change; its close is pushed with this): `8` #275, `17` #58 and `19` #6 there, green. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: the path `builtins` of `tools/cbmc/bits.c` and of `tools/cbmc/checked.c`, measured, a unit's entry naming the record that measures a path of it; `check` likewise. `.github/workflows/cpachecker.yml`: its header and two steps' names. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its seventh part: the next of VERIFY-229's "Next", the builtins paths CBMC checks beside the fallbacks; measured first. |
@@ -62927,3 +62928,61 @@ FALSE"; the times.
   measured, a harness CPAchecker cannot decide there pinned or left out
   as the author chooses.
 - **Next**: CPAchecker's overflow specification, then the allocators.
+
+### Scored (2026-12-11)
+
+The push of 44bb4b67, d73e8f60 and f5c73895 started two workflows, each
+green at its first attempt: `8` #276 in 14 s and `19` #7 in 66.4 minutes.
+Their 5 jobs gave 8 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| Z1 | **MATCH.** `8` and `19` ran, and no other. |
+| Z2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 0 harness(es) and 2 path(s) measured; 3 undecided; 1 with more time; 0 problem(s)", and "workflow lists: 19 workflows, 750 files their jobs read against their paths: 0 problem(s)". |
+| Z3 | **MATCH.** In each of the three jobs, "Cache restored from key: cpachecker-f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38", `sha256sum -c` "OK", and "not saving cache". The held paths' notices #6's but the times: `bits.h`'s `fallback` "18 of 18 held harnesses TRUE; measured, not held: none; the control FALSE; the slowest harness_bits_popcount, 385.7 s, 803.1 s of CPU of its 1800 s; 7.5 minutes", `checked.h`'s "27 of 27 ...; the control FALSE; the slowest harness_checked_mul_u16, 46.5 s, 50.2 s of CPU; 1.7 minutes", and `compare.h`'s "24 of 24 ...; the control FALSE; the slowest harness_algo_cmp_u8, 4.3 s, 5.4 s of CPU; 0.9 minutes". |
+| Z4 | **MATCH.** "cpachecker bits.h builtins: measured, not held (VERIFY-235): 18 harnesses, 11 TRUE, 0 UNKNOWN, 7 FALSE, 0 without a verdict; the control FALSE; the slowest harness_bits_next_power_of_two, 13.7 s, 27.6 s of CPU; 1.1 minutes". The ten that reach no builtin TRUE, in 2.4 to 13.7 s; the control FALSE at its claim, "a false claim: the highest 1 bit is bit 64 - result". |
+| Z5 | **MATCH**, by its letter. "cpachecker checked.h builtins: measured, not held (VERIFY-235): 30 harnesses, 26 TRUE, 4 UNKNOWN, 0 FALSE, 0 without a verdict; the control FALSE; the slowest harness_checked_mul_isize, 899.9 s, 902.2 s of CPU; 64.3 minutes". The twelve divisions and remainders TRUE, in 2.0 to 2.1 s; none FALSE; the control FALSE, though not at its claim (below). |
+
+Five of five.
+
+**Not predicted.** Of the eight harnesses of `bits.h` that reach a
+builtin, `harness_bits_popcount` was TRUE, in 3.7 s, and the seven others
+FALSE, each at a claim of its own: `harness_bits_clz`,
+`harness_bits_ctz`, `harness_bits_ffs` and `harness_bits_fls`, which
+reach `__builtin_clzll` or `__builtin_ctzll`, and `harness_bits_bswap16`,
+`harness_bits_bswap32` and `harness_bits_bswap64`. CBMC verifies all
+eighteen on this path ("cbmc bits.h builtins: 18 of 18 harnesses
+verified", #15). Of `checked.h`'s eighteen, the twelve additions and
+subtractions, through `__builtin_add_overflow` and
+`__builtin_sub_overflow`, were TRUE in about 2 s each; of the six
+multiplications, `harness_checked_mul_u8` and `harness_checked_mul_u16`
+TRUE, in 2.5 and 207.7 s, and `harness_checked_mul`,
+`harness_checked_mul_u32`, `harness_checked_mul_u64` and
+`harness_checked_mul_isize` UNKNOWN at about 902 s of CPU each, 60 of the
+path's 64.3 minutes; CBMC decides all but `harness_checked_mul_isize`
+there (#15).
+
+**What `checked.h`'s control's FALSE was.** On both paths, here and in
+each run of `cpachecker-checked` since #3, the control's FALSE named not
+its claim but `checked.h`'s own assertion in `checked_add_u8`,
+"(result) != (void*)0", at line 128 or 130 of the preprocessed source.
+The control passes `&r`, which no path makes a null pointer: that FALSE
+is a false report, and `checked.h`'s control has not shown CPAchecker
+refuting its claim. `bits.h`'s and `compare.h`'s controls named their
+claims in every run. Z3 and Z5 held by their letter, the verdict FALSE;
+what "the control FALSE" was there for, CPAchecker refuting the
+control's claim, held for `bits.h` and `compare.h` only, and
+`cpachecker.py` holds a control FALSE, not FALSE at its claim. The line
+it prints is cut at 160 characters, within the assertion's file name:
+whether CPAchecker named the claim too is not in the log. A false report
+takes nothing from a TRUE: a TRUE says no assertion fails on any path,
+"(result) != (void*)0" in the function a harness calls among them, and
+every harness of `checked.h` passes `&r`; `harness_checked_add_u8` calls
+`checked_add_u8` with the control's arguments. VERIFY-236 takes this up.
+
+**Closed.** On GCC's builtins CPAchecker reports `bits.h`'s harnesses
+TRUE but the seven through `__builtin_clzll`, `__builtin_ctzll` and
+`__builtin_bswap16` to `_bswap64`, FALSE where CBMC verifies them, and
+`checked.h`'s TRUE but four multiplications it leaves UNKNOWN at 900 s.
+Both paths stay measured until the record after holds them, as the
+author chooses.
