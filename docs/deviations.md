@@ -62735,3 +62735,81 @@ forgets. With `bits.h` and `checked.h`, the three units of
 `core/primitives/` the plan named are under CPAchecker. `harness_bits_popcount`
 used 826.6 s of its 900 s of CPU, where it used 798.4 s in #3 and 734.8 s
 in #4: its margin is the runner's speed.
+
+---
+
+## VERIFY-234: Pre-registration — CPAchecker Holds compare.h's Twenty-Four Comparators; popcount Gets 1800 s of CPU of Its Own
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-234 |
+| **Date**       | 2026-12-11 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 709e075 (VERIFY-233's change; its close is pushed with this): `8` #274 and `19` #5 there, green; `17` #57 at 9d3893d, green, nothing it reads changed since. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: `compare.c` held, no longer measured; `LIMITS`, a harness's own CPU limit, `harness_bits_popcount` 1800 s, checked by `check`; the wall time a harness, twice its CPU limit. `.github/workflows/cpachecker.yml`: the job `cpachecker-compare` enforced. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `README.md`, `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its sixth part; the author's answer (2026-12-11): popcount given 1800 s, twice SV-COMP's limit, as an exception named in the code. |
+
+### What is missing
+
+`cpachecker-compare` holds nothing: it measured (VERIFY-233) all
+twenty-four of `compare.h`'s comparators TRUE and the control FALSE.
+`harness_bits_popcount`, held TRUE, used 798.4, 734.8 and 826.6 s of its
+900 s of CPU in `19`'s last three runs: a slower runner could stop it
+UNKNOWN, and fail the job, with nothing in the code changed.
+
+### What is decided
+
+- **`compare.h` held**: each of its harnesses must be TRUE and its
+  control FALSE, or the job fails.
+- **popcount's limit, the author's answer**: `LIMITS` gives
+  `harness_bits_popcount` 1800 s of CPU, with this record; every other
+  harness keeps SV-COMP's 900 s. Its line and the path's notice say "N s
+  of CPU of its 1800 s". `cpachecker.py check` holds each entry to a path
+  and a harness of its unit and to its record's naming it, and no harness
+  both given more time and undecided.
+- **The wall time a harness**: twice its CPU limit, 1800 s for 900 and
+  3600 s for popcount's 1800, should CPAchecker's own limit not stop it;
+  the same 1800 s as before for all others.
+- **Not here**: the builtins paths and CPAchecker's overflow
+  specification.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule; with the change committed:
+
+- **`cpachecker.py` against a stand-in launcher**: `harness_bits_popcount`
+  run with `--timelimit 1800s`, each other harness with `900s`; "cpachecker
+  bits.h fallback: 18 of 18 held harnesses TRUE; ...; the slowest
+  harness_bits_popcount, N s, N s of CPU of its 1800 s; ...", exit 0.
+- **`cpachecker.py check`**: "cpachecker check: 18 harnesses of
+  tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses
+  of tools/cbmc/compare.c; 0 harness(es) and 0 unit(s) measured; 3
+  undecided; 1 with more time; 0 problem(s)"; before this record, "1
+  problem(s)", the record not naming `harness_bits_popcount`.
+- **`which_workflows.py`**: `8`, `17` and `19` run; its check, "19
+  workflows, 750 files their jobs read against their paths: 0
+  problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Y1 | **The workflows**: `8`, `17` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| Y2 | **`8`**: its two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 0 harness(es) and 0 unit(s) measured; 3 undecided; 1 with more time; 0 problem(s)", and "workflow lists: 19 workflows, 750 files their jobs read against their paths: 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+| Y3 | **`19`'s archive**: in each of the three jobs, the cache restored from the pinned key, nothing downloaded, `sha256sum -c` "OK". | a cache miss, a download, or another checksum | H: #5's |
+| Y4 | **`cpachecker-bits`**: green; "18 of 18 held harnesses TRUE; measured, not held: none; the control FALSE", the slowest `harness_bits_popcount`, "of its 1800 s", under 1800 s of CPU. | a harness not TRUE, the control not FALSE, a failure, another slowest, or no "of its 1800 s" | H: popcount used at most 826.6 s in three runs |
+| Y5 | **`cpachecker-checked`**: green, its notice #5's but the times. | a failure, or another verdict or slowest | H |
+| Y6 | **`cpachecker-compare`**: green; "24 of 24 held harnesses TRUE; measured, not held: none; the control FALSE". | a harness not TRUE, the control not FALSE, or a failure | H: #5's, each in under 4 s |
+| Y7 | **`17`**: green, its notice #57's. | a failure, or another notice | H |
+
+**Not predicted**: the times and CPU times; the slowest of
+`cpachecker-compare`, all its harnesses in under 4 s in #5.
+
+### What follows
+
+- **If Y4 to Y6 hold**, `19` holds CPAchecker to sixty-nine of
+  `core/primitives/`' harnesses, `bits.h`'s eighteen, `checked.h`'s
+  twenty-seven and `compare.h`'s twenty-four, and the three controls,
+  leaving out only the three runs CBMC leaves out.
+- **Next**: `bits.h`'s and `checked.h`'s builtins paths, and the overflow
+  specification.
