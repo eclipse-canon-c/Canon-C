@@ -26,7 +26,11 @@ name: "19 · CPAchecker"
 # VERIFY-233: a third job, cpachecker-compare: compare.h's twenty-four
 # harnesses (tools/cbmc/compare.c), its one path, measured, held by
 # nothing until the next record pins them; the shim gives CPAchecker
-# glibc's __isnanf and __isnan for CBMC's own tests of NaN.
+# glibc's __isnanf and __isnan for CBMC's own tests of NaN. All
+# twenty-four were TRUE and the control FALSE.
+# VERIFY-234 holds them; and gives harness_bits_popcount, which used 734.8
+# to 826.6 s of its 900 s of CPU in three runs, 1800 s of its own
+# (cpachecker.py's LIMITS, the author's choice, 2026-12-11).
 # Runs when tools/cpachecker/, the harnesses it takes, bits.h, checked.h,
 # compare.h, the headers they include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
@@ -149,7 +153,7 @@ jobs:
           retention-days: 90
 
   cpachecker-compare:
-    name: "cpachecker: compare.h (VERIFY-233, measuring)"
+    name: "cpachecker: compare.h (VERIFY-233, VERIFY-234, enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -176,7 +180,7 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "compare.h's harnesses under CPAchecker, its one path (VERIFY-233, measuring)"
+      - name: "compare.h's harnesses under CPAchecker, its one path (VERIFY-233, VERIFY-234, enforced)"
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/compare.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()

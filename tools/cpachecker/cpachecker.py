@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229 to VERIFY-233).
+checker (VERIFY-229 to VERIFY-234).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -20,7 +20,8 @@ is CPAchecker's entry function in turn:
                           measured (VERIFY-231), held (VERIFY-232) but
                           the three UNDECIDED names
     tools/cbmc/compare.c  core/primitives/compare.h's twenty-four, its one
-                          path, no builtin, measured (VERIFY-233)
+                          path, no builtin, measured (VERIFY-233), held
+                          (VERIFY-234)
 
 CPAchecker 4.3 is not in Ubuntu's archive: 19 · CPAchecker takes its
 archive from its Zenodo record, 24339049, its SHA-256 pinned there, the
@@ -34,7 +35,8 @@ its default configuration and specification, "Assertion": no call of
 __assert_fail reachable, which shim.h makes of each failed
 __CPROVER_assert. At x86_64's LP64 (--64), within LIMIT of CPU time, for
 all the analyses CPAchecker runs side by side, SV-COMP's 900 s (VERIFY-230,
-the author's choice), and HEAP of Java heap a harness. A harness's verdict
+the author's choice), but a harness LIMITS gives more, and HEAP of Java
+heap a harness. A harness's verdict
 is CPAchecker's "Verification result": TRUE, no failed claim reachable;
 FALSE, one is; UNKNOWN, undecided; or none, CPAchecker having stopped
 without one. Each run's CPU time, CPAchecker's and its children's, is
@@ -56,7 +58,7 @@ DIR is where CPAchecker's archive is unpacked. "run" writes each unit's
 preprocessed source and each harness's output to cpachecker_out/, run from
 the repository's root. "check" is 8 · Records': each MEASURED entry a path
 and a harness of its unit, and its record naming the harness; each unit
-measured, its record naming it; each UNDECIDED entry likewise.
+measured, its record naming it; each UNDECIDED and LIMITS entry likewise.
 """
 import glob
 import os
@@ -75,7 +77,7 @@ OUT = 'cpachecker_out'
 JAVAS = ('25', '21')     # the runner's Temurin, newest first
 LIMIT = '900s'           # CPU time a harness, CPAchecker's --timelimit: SV-COMP's
 HEAP = '6000M'
-WALL = 1800              # seconds a harness, should CPAchecker's own limit not stop it
+WALL = 2                 # times its CPU limit, the wall time a harness, should CPAchecker's not stop it
 UNITS = {
     'tools/cbmc/bits.c': {
         'header': 'core/primitives/bits.h',
@@ -88,8 +90,14 @@ UNITS = {
     'tools/cbmc/compare.c': {
         'header': 'core/primitives/compare.h',
         'paths': {'portable': []},
-        'measured': 'VERIFY-233',
     },
+}
+# The harnesses given more CPU time than LIMIT, each with its limit and the
+# record that gives it: (unit, path, harness) -> (limit, record).
+# harness_bits_popcount used 734.8 to 826.6 s of 900 in three runs; the
+# author gave it twice SV-COMP's limit (VERIFY-234).
+LIMITS = {
+    ('tools/cbmc/bits.c', 'fallback', 'harness_bits_popcount'): ('1800s', 'VERIFY-234'),
 }
 # The harnesses not run, each with the record that measured it UNKNOWN at
 # 900 s of CPU: (unit, path, harness) -> record. checked.c's 64-bit
@@ -109,7 +117,10 @@ RECORDS = os.path.join(ROOT, 'docs', 'deviations.md')
 PREPROCESS = ['gcc', '-E', '-P', '-std=c99', '-include', SHIM,
               '-I', os.path.join(ROOT, 'core', 'primitives'), '-I', os.path.join(ROOT, 'core'),
               '-I', ROOT]
-OPTIONS = ['--64', '--timelimit', LIMIT, '--heap', HEAP]
+def options(limit=LIMIT):
+    return ['--64', '--timelimit', limit, '--heap', HEAP]
+
+
 HARNESS = re.compile(r'^void (harness_\w+)\(void\)', re.M)
 CONTROL = re.compile(r'^void (control_\w+)\(void\)', re.M)
 VERDICT = re.compile(r'^Verification result: (TRUE|FALSE|UNKNOWN)\b.*$', re.M)
@@ -161,21 +172,22 @@ def version_line(lines):
     return lines[0]
 
 
-def run_one(tool, source, workdir, name, env):
+def run_one(tool, source, workdir, name, env, limit=LIMIT):
     """One entry function: (verdict or None, its line or the last output
     line, seconds, seconds of CPU)."""
     os.makedirs(workdir, exist_ok=True)
-    cmd = [tool, *OPTIONS, '--entry-function', name, source]
+    cmd = [tool, *options(limit), '--entry-function', name, source]
+    wall = WALL * int(limit.rstrip('s'))
     before = resource.getrusage(resource.RUSAGE_CHILDREN)
     start = time.time()
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, errors='replace', env=env,
-                           cwd=workdir, timeout=WALL)
+                           cwd=workdir, timeout=wall)
         text = r.stdout + r.stderr
     except subprocess.TimeoutExpired as e:
         text = ''.join(x.decode('utf-8', 'replace') if isinstance(x, bytes) else (x or '')
                        for x in (e.stdout, e.stderr))
-        text += f'\ncpachecker.py: stopped after {WALL} s\n'
+        text += f'\ncpachecker.py: stopped after {wall} s\n'
     seconds = round(time.time() - start, 1)
     after = resource.getrusage(resource.RUSAGE_CHILDREN)
     cpu = round(after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime, 1)
@@ -206,7 +218,8 @@ def problems():
     not name it."""
     records = open(RECORDS, encoding='utf-8').read()
     out = []
-    for table, entries_ in (('MEASURED', MEASURED), ('UNDECIDED', UNDECIDED)):
+    for table, entries_ in (('MEASURED', MEASURED), ('UNDECIDED', UNDECIDED),
+                            ('LIMITS', {k: v[1] for k, v in LIMITS.items()})):
         for (unit, path, name), rid in sorted(entries_.items()):
             if unit not in UNITS or path not in UNITS[unit]['paths'] or name not in entries(unit)[0]:
                 out.append(f'{table}: {unit} {path} {name} is not a unit, a path of it and a harness of it')
@@ -214,6 +227,8 @@ def problems():
                 out.append(f'{table}: {path} {name}: {rid} does not name `{name}`')
     for key in set(MEASURED) & set(UNDECIDED):
         out.append(f'{key[1]} {key[2]}: both MEASURED and UNDECIDED')
+    for key in set(LIMITS) & set(UNDECIDED):
+        out.append(f'{key[1]} {key[2]}: both LIMITS and UNDECIDED')
     for unit, entry in UNITS.items():
         if entry.get('measured') and not names_in(records, entry['measured'], unit):
             out.append(f'{unit}: {entry["measured"]}, which measures it, does not name `{unit}`')
@@ -225,7 +240,7 @@ def check():
     units = [f'{len(entries(u)[0])} harnesses of {u}' for u in UNITS]
     whole = sum(1 for e in UNITS.values() if e.get('measured'))
     print(f'cpachecker check: {"; ".join(units)}; {len(MEASURED)} harness(es) and {whole} unit(s) '
-          f'measured; {len(UNDECIDED)} undecided; {len(out)} problem(s)')
+          f'measured; {len(UNDECIDED)} undecided; {len(LIMITS)} with more time; {len(out)} problem(s)')
     for p in out:
         print('  ' + p)
     return 1 if out else 0
@@ -245,7 +260,7 @@ def run(unit, tool_dir, report_only):
         print(f'cpachecker --version: {l}', flush=True)
     print(f'Java: {jvm} ({where})', flush=True)
     print(f'its preprocessor: {output_lines(["gcc", "--version"], env)[0]}', flush=True)
-    print(f'Options: {" ".join(OPTIONS)}, the default configuration and specification', flush=True)
+    print(f'Options: {" ".join(options())}, the default configuration and specification', flush=True)
     print(f'::notice title=cpachecker tool::{version}; Java: {jvm} ({where})', flush=True)
     stem = os.path.splitext(os.path.basename(unit))[0]
     short = os.path.basename(header)
@@ -264,13 +279,15 @@ def run(unit, tool_dir, report_only):
         for name in undecided:
             print(f'{path} {name}: not run, undecided ({UNDECIDED[(unit, path, name)]})', flush=True)
         for name in [n for n in names if n not in undecided] + controls:
+            limit = LIMITS.get((unit, path, name), (LIMIT, None))[0]
             verdict, line, seconds, cpu = run_one(tool, source,
                                                   os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')),
-                                                  name, env)
+                                                  name, env, limit)
             shown = verdict or 'no verdict'
-            print(f'{path} {name}: {shown}, {seconds} s, {cpu} s of CPU; {line[:160]}', flush=True)
+            of = f' of its {limit.rstrip("s")} s' if limit != LIMIT else ''
+            print(f'{path} {name}: {shown}, {seconds} s, {cpu} s of CPU{of}; {line[:160]}', flush=True)
             if slowest is None or seconds > slowest[1]:
-                slowest = (name, seconds, cpu)
+                slowest = (name, seconds, cpu, of)
             if name in controls:
                 controlled.append(shown)
                 wrong = verdict != 'FALSE'
@@ -293,7 +310,7 @@ def run(unit, tool_dir, report_only):
                 f'({", ".join(sorted({UNDECIDED[(unit, path, n)] for n in undecided}))}): {", ".join(undecided)}; '
                 if undecided else '')
         tail = (f'{left}the control {", ".join(controlled) or "absent"}; the slowest {slowest[0]}, '
-                f'{slowest[1]} s, {slowest[2]} s of CPU; {(time.time() - start) / 60:.1f} minutes'
+                f'{slowest[1]} s, {slowest[2]} s of CPU{slowest[3]}; {(time.time() - start) / 60:.1f} minutes'
                 if slowest else '')
         if not slowest:
             summary = f'cpachecker {short} {path}: no harness'

@@ -6,13 +6,13 @@ SAT solver. CPAchecker reaches its verdicts by other methods, predicate
 abstraction, k-induction and interpolation among them, in a portfolio its
 default configuration chooses, and shares no code with CBMC. Where both
 report a claim true, two tools built apart vouch for it. `19 · CPAchecker`
-runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-233).
+runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-234).
 
 | unit | header | path | job |
 |------|--------|------|-----|
 | `tools/cbmc/bits.c` | `core/primitives/bits.h`, eighteen functions | `fallback`: `-DCANON_BITS_FORCE_FALLBACK`, the portable code WP proves | `cpachecker-bits`, held |
 | `tools/cbmc/checked.c` | `core/primitives/checked.h`, thirty functions | `fallback`: `-DCANON_CHECKED_FORCE_FALLBACK`, the portable code WP proves | `cpachecker-checked`, held (VERIFY-232), but three undecided |
-| `tools/cbmc/compare.c` | `core/primitives/compare.h`, twenty-four functions | `portable`: its one path, no builtin | `cpachecker-compare`, measured (VERIFY-233) |
+| `tools/cbmc/compare.c` | `core/primitives/compare.h`, twenty-four functions | `portable`: its one path, no builtin | `cpachecker-compare`, held (VERIFY-234) |
 
 **The shim.** `cpachecker.py` preprocesses a unit with `shim.h` first
 (`gcc -E -P -std=c99 -include shim.h`), which writes CBMC's idioms in
@@ -48,7 +48,9 @@ Java, Temurin 25, or 21 where the runner has no 25.
 function in turn (`--entry-function`), with its default configuration and
 specification, `--64`, a heap of 6000 MB, and SV-COMP's 900 s of CPU
 time, for all the analyses CPAchecker runs side by side (VERIFY-230, the
-author's choice). Its verdict is CPAchecker's "Verification result":
+author's choice), but a harness `LIMITS` gives more: `harness_bits_popcount`,
+1800 s, having used 734.8 to 826.6 s of 900 in three runs (VERIFY-234,
+the author's choice). Its verdict is CPAchecker's "Verification result":
 TRUE, no failed claim reachable; FALSE, one is; UNKNOWN, undecided; or
 none, CPAchecker having stopped without one. Each run's CPU time,
 CPAchecker's and its children's, is reported beside its wall time
@@ -66,8 +68,8 @@ harnesses, N TRUE, N UNKNOWN, N FALSE, N without a verdict; ...". Run 1
 left `harness_bits_popcount` UNKNOWN within 300 s of CPU, its analyses
 sharing them across about four cores; measured again at 900 s, it was
 TRUE, in 328.4 s (VERIFY-230), and is held since VERIFY-231. `checked.c`,
-measured (VERIFY-231), is held since VERIFY-232. `compare.c` is measured
-(VERIFY-233).
+measured (VERIFY-231), is held since VERIFY-232. `compare.c`, measured
+(VERIFY-233), is held since VERIFY-234.
 
 **Undecided, not run.** `cpachecker.py`'s `UNDECIDED` names a harness
 CPAchecker left UNKNOWN at its 900 s, with the record that measured it;

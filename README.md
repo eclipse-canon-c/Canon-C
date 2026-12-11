@@ -1307,9 +1307,9 @@ configuration not listed in these documents is not checked.
   for wrappers of NULL or of a pointer into an object (VERIFY-214 to
   VERIFY-222, VERIFY-227, VERIFY-228); CPAchecker, a second model
   checker, on CBMC's harnesses of bits.h's fallback, all eighteen held
-  true, and of checked.h's, twenty-seven of thirty held true, the three
-  CBMC leaves undecided left out (VERIFY-229 to VERIFY-232); the three
-  provers' agreement; Eva on a program for each
+  true, of checked.h's, twenty-seven of thirty held true, the three CBMC
+  leaves undecided left out, and of compare.h's, all twenty-four held
+  true (VERIFY-229 to VERIFY-234); the three provers' agreement; Eva on a program for each
   unit at the ten machine models, every result pinned:
   [`docs/verification.md`](docs/verification.md).
 - **Which workflow holds which job**, and where a new one goes:
