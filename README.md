@@ -1311,10 +1311,11 @@ configuration not listed in these documents is not checked.
   ctz and bswap builtins set aside, CPAchecker's false reports; of
   checked.h's, twenty-seven of thirty held true on the fallback and
   twenty-six on the builtins, the multiplications it leaves undecided
-  left out; and of compare.h's, all twenty-four held true (VERIFY-229 to
-  VERIFY-236); the three provers' agreement; Eva on a program for each
-  unit at the ten machine models, every result pinned:
-  [`docs/verification.md`](docs/verification.md).
+  left out; and of compare.h's, all twenty-four held true; and each it
+  runs held free of signed overflow under its own signed-overflow
+  analysis (VERIFY-229 to VERIFY-239); the three provers' agreement; Eva
+  on a program for each unit at the ten machine models, every result
+  pinned: [`docs/verification.md`](docs/verification.md).
 - **Which workflow holds which job**, and where a new one goes:
   [`.github/workflows/README.md`](.github/workflows/README.md).
 

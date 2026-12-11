@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229 to VERIFY-238).
+checker (VERIFY-229 to VERIFY-239).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -77,8 +77,9 @@ under CPAchecker's own signed-overflow analysis, --predicateAnalysis--
 overflow with its configuration's specification, the check CBMC makes
 with --signed-overflow-check; and a control appended to each preprocessed
 source, cpachecker_overflow_control, whose a + 1 overflows where a is
-INT_MAX. Every verdict is reported and none holds: measured (VERIFY-238,
-the author's choice).
+INT_MAX. Measured (VERIFY-238), it is held (VERIFY-239, the author's
+choice): each harness must be TRUE, and the control FALSE at its line,
+"integer overflow in line N" where N is its a + 1's.
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR [--report-only]
     python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/bits.c --tool DIR
@@ -184,12 +185,14 @@ VERDICT = re.compile(r'^Verification result: (TRUE|FALSE|UNKNOWN)\b.*$', re.M)
 CLAIM = re.compile(r'__CPROVER_assert\([^;]*?,\s*"((?:[^"\\]|\\.)*)"\s*\)\s*;')
 NAMED = re.compile(r'Condition "((?:[^"\\]|\\.)*)" failed')
 SHOWN = 1000             # characters of a verdict's line shown, at most
-# The signed-overflow check, measured (VERIFY-238): CPAchecker's own
-# configuration for it, with its own specification, and a control appended
-# to each preprocessed source, whose a + 1 overflows where a is INT_MAX.
+# The signed-overflow check, measured (VERIFY-238), held (VERIFY-239):
+# CPAchecker's own configuration for it, with its own specification, and a
+# control appended to each preprocessed source, whose a + 1 overflows where
+# a is INT_MAX, at the line OVERFLOW_AT is, which its FALSE must name.
 OVERFLOW = ['--predicateAnalysis--overflow']
-OVERFLOW_RECORD = 'VERIFY-238'
 OVERFLOW_CONTROL = 'cpachecker_overflow_control'
+OVERFLOW_AT = '    int b = a + 1;'
+OVERFLOW_LINE = re.compile(r'integer overflow in line (\d+)\b')
 OVERFLOW_CODE = '''
 /* cpachecker.py's control for the signed-overflow check (VERIFY-238). */
 extern int __VERIFIER_nondet_int(void);
@@ -462,8 +465,8 @@ def run(unit, tool_dir, report_only):
 
 def overflow(unit, tool_dir):
     """Each harness of each path of a unit, but those UNDECIDED names, and
-    the overflow control, under CPAchecker's signed-overflow analysis:
-    every verdict reported, none held (VERIFY-238)."""
+    the overflow control, under CPAchecker's signed-overflow analysis: each
+    harness held TRUE, and the control FALSE at its line (VERIFY-239)."""
     if unit not in UNITS:
         fail(f'{unit} is not a unit: {", ".join(UNITS)}')
     names = entries(unit)[0]
@@ -473,16 +476,19 @@ def overflow(unit, tool_dir):
     stem = os.path.splitext(os.path.basename(unit))[0]
     short = os.path.basename(UNITS[unit]['header'])
     os.makedirs(OUT, exist_ok=True)
+    failed = 0
     for path, flags in UNITS[unit]['paths'].items():
         source = os.path.abspath(os.path.join(OUT, f'{stem}-{path}-overflow.i'))
         r = subprocess.run([*PREPROCESS, *flags, os.path.join(ROOT, unit), '-o', source],
                            capture_output=True, text=True)
         if r.returncode != 0:
             fail(f'gcc -E {unit} ({path}): {(r.stderr or r.stdout).strip()[:300]}')
+        with open(source, encoding='utf-8') as f:
+            before = f.read().count('\n')
         with open(source, 'a', encoding='utf-8') as f:
             f.write(OVERFLOW_CODE)
-        start, slowest, control = time.time(), None, 'absent'
-        counts = {'TRUE': 0, 'FALSE': 0, 'UNKNOWN': 0, None: 0}
+        its_line = str(before + 1 + OVERFLOW_CODE.split('\n').index(OVERFLOW_AT))
+        start, slowest, control, true, bad = time.time(), None, 'absent', 0, 0
         undecided = [n for n in names if (unit, path, n) in UNDECIDED]
         for name in undecided:
             print(f'{path} {name}, signed overflow: not run, undecided ({UNDECIDED[(unit, path, name)]})',
@@ -497,20 +503,28 @@ def overflow(unit, tool_dir):
             if slowest is None or seconds > slowest[1]:
                 slowest = (name, seconds, cpu)
             if name == OVERFLOW_CONTROL:
-                control = shown
+                named = list(dict.fromkeys(OVERFLOW_LINE.findall(line)))
+                at_line = verdict == 'FALSE' and its_line in named
+                control = shown + ('' if verdict != 'FALSE' else ' at its line' if at_line else
+                                   f', at line {", ".join(named)}, not its line' if named else ', at no line named')
+                wrong, state, held_as = not at_line, control, 'FALSE at its line'
             else:
-                counts[verdict] += 1
+                true += verdict == 'TRUE'
+                wrong, state, held_as = verdict != 'TRUE', shown, 'TRUE'
+            if wrong:
+                bad += 1
+                print(f'::error title=cpachecker {short} {path} overflow::{name}: {state}, where {held_as} '
+                      f'is held: {line[:SHOWN]}', flush=True)
+        failed += bad
         left = (f'{len(undecided)} undecided, not run '
                 f'({", ".join(sorted({UNDECIDED[(unit, path, n)] for n in undecided}))}): {", ".join(undecided)}; '
                 if undecided else '')
-        summary = (f'cpachecker {short} {path}, signed overflow: measured, not held ({OVERFLOW_RECORD}): '
-                   f'{len(names) - len(undecided)} harnesses, {counts["TRUE"]} TRUE, {counts["UNKNOWN"]} UNKNOWN, '
-                   f'{counts["FALSE"]} FALSE, {counts[None]} without a verdict; {left}the control {control}; '
-                   f'the slowest {slowest[0]}, {slowest[1]} s, {slowest[2]} s of CPU; '
-                   f'{(time.time() - start) / 60:.1f} minutes')
+        summary = (f'cpachecker {short} {path}, signed overflow: {true} of {len(names) - len(undecided)} '
+                   f'held harnesses TRUE; {left}the control {control}; the slowest {slowest[0]}, {slowest[1]} s, '
+                   f'{slowest[2]} s of CPU; {(time.time() - start) / 60:.1f} minutes')
         print(summary, flush=True)
         print(f'::notice title=cpachecker {short} {path} overflow::{summary}', flush=True)
-    return 0
+    return 1 if failed else 0
 
 
 def main(argv):

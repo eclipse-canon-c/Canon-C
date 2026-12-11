@@ -6,7 +6,7 @@ SAT solver. CPAchecker reaches its verdicts by other methods, predicate
 abstraction, k-induction and interpolation among them, in a portfolio its
 default configuration chooses, and shares no code with CBMC. Where both
 report a claim true, two tools built apart vouch for it. `19 · CPAchecker`
-runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-238).
+runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-239).
 
 | unit | header | path | job |
 |------|--------|------|-----|
@@ -73,19 +73,19 @@ false report beside the right one. Until VERIFY-236 each line was cut at
 160 characters, within that first condition, and VERIFY-235 read it as
 the only one named.
 
-**Signed overflow, measured.** `cpachecker.py overflow` runs each harness
-of each path, but those `UNDECIDED` names, under CPAchecker's own
-signed-overflow analysis, `--predicateAnalysis--overflow` with its
-configuration's specification: the check CBMC makes with
-`--signed-overflow-check`. Beside them, a control it appends to each
-preprocessed source, `cpachecker_overflow_control`, whose `a + 1`
-overflows where `a` is `INT_MAX`. Every verdict is reported and none
-holds (VERIFY-238, the author's choice): a notice for each path,
-"cpachecker bits.h fallback, signed overflow: measured, not held
-(VERIFY-238): N harnesses, N TRUE, N UNKNOWN, N FALSE, N without a
-verdict; the control FALSE; the slowest NAME, N s, N s of CPU; M
-minutes". The workflow runs it after each job's check, in a step that
-cannot fail its job, within 120 minutes.
+**Signed overflow.** `cpachecker.py overflow` runs each harness of each
+path, but those `UNDECIDED` names, under CPAchecker's own signed-overflow
+analysis, `--predicateAnalysis--overflow` with its configuration's
+specification: the check CBMC makes with `--signed-overflow-check`.
+Beside them, a control it appends to each preprocessed source,
+`cpachecker_overflow_control`, whose `a + 1` overflows where `a` is
+`INT_MAX`. Measured (VERIFY-238), it is held (VERIFY-239, the author's
+choice): each harness must be TRUE, and the control FALSE at its line,
+"integer overflow in line N" where N is its `a + 1`'s, or the job fails.
+A notice for each path, "cpachecker bits.h fallback, signed overflow: N
+of N held harnesses TRUE; the control FALSE at its line; the slowest
+NAME, N s, N s of CPU; M minutes". The workflow runs it after each job's
+check, within 30 minutes.
 
 **Measured, not held.** `cpachecker.py`'s `MEASURED` names a harness, and
 a unit's entry the record that measures the whole unit, whose verdicts
