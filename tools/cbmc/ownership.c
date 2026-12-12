@@ -185,7 +185,14 @@ void harness_owned_elem_drop(void)
     owned_elem *const o = nondet_bool() ? NULL : w;
     const int given = nondet_int();
     __CPROVER_assume(given >= 0 && given <= 2);
-    void (*const free_fn)(elem *) = given == 1 ? free_one : given == 2 ? free_two : NULL;
+    /* An if, not a conditional: CPAchecker's C front end cannot type
+     * given == 1 ? free_one : given == 2 ? free_two : NULL (VERIFY-243). */
+    void (*free_fn)(elem *) = NULL;
+    if (given == 1) {
+        free_fn = free_one;
+    } else if (given == 2) {
+        free_fn = free_two;
+    }
     const _Bool ok = o != NULL && free_fn != NULL;
     if (!REQUIRES) {
         __CPROVER_assume(ok);

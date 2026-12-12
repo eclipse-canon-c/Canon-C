@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229 to VERIFY-242).
+checker (VERIFY-229 to VERIFY-243).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -49,7 +49,14 @@ is CPAchecker's entry function in turn:
                           core/memory.h's, core/arena.h's, core/pool.h's,
                           core/region.h's, core/slice.h's and
                           core/ownership.h's, on CBMC's paths, measured
-                          (VERIFY-242); memory.c's malloc fails as it may
+                          (VERIFY-242); arena.c's and pool.c's release
+                          held (VERIFY-243) but the UNDECIDED and
+                          CLAIMS_UNDECIDED names; and arena.c's, pool.c's
+                          and region.c's debug without atomics,
+                          debug_plain (CANON_LIFETIME_NO_ATOMICS, as
+                          lifetime.c's plain), measured (VERIFY-243),
+                          where CBMC's debug, GCC's __atomic, stops
+                          CPAchecker; memory.c's malloc fails as it may
                           under CBMC's --malloc-may-fail, not as
                           CPAchecker's may
 
@@ -58,9 +65,11 @@ the notice names those it leaves out (VERIFY-240). An entry that uses a
 primitive of CBMC's own shim.h does not map is not run, and the notice
 names it with them (VERIFY-242). "--budget MINUTES" gives a step a
 budget: past it, no run starts, and the notice names those not run
-(VERIFY-242). A run without a verdict shows the first line that says
-why, CPAchecker's "Error: ..." or a Java exception's, or else its last
-line (VERIFY-241).
+(VERIFY-242); a held run it skips fails the step (VERIFY-243). A run
+without a verdict shows the first line that says why, CPAchecker's
+"Error: ..." or a Java exception's, or else its last line (VERIFY-241),
+and for an exception its first frames (VERIFY-243). A control not
+refuted where it should be shows CPAchecker's warnings (VERIFY-243).
 
 CPAchecker 4.3 is not in Ubuntu's archive: 19 · CPAchecker takes its
 archive from its Zenodo record, 24339049, its SHA-256 pinned there, the
@@ -86,9 +95,12 @@ but a harness MEASURED names, and every harness and control of a unit, or
 of a path of it, whose entry names the record that measures it: their
 verdicts are reported and hold nothing, until the record's successor pins
 them. With --report-only nothing holds: run 1 measured so (VERIFY-229).
-A harness UNDECIDED names is not run: CPAchecker left it UNKNOWN at its
-900 s, as the record it names measured, and the notice names it, as
-cbmc.py's undecided runs are (VERIFY-232, the author's choice). A harness
+A harness UNDECIDED names is not run: CPAchecker left it UNKNOWN, at its
+900 s or as an incomplete analysis, as the record it names measured, and
+the notice names it, as cbmc.py's undecided runs are (VERIFY-232, the
+author's choice). A harness CLAIMS_UNDECIDED names is not run by "run"
+alone: UNKNOWN there, TRUE under the signed-overflow analysis, which
+still runs it (VERIFY-243, the author's choice). A harness
 SET_ASIDE names is CPAchecker's false report, FALSE where CBMC verifies
 it, as the record it names measured; it is run and set aside strictly, as
 cbmc.py's SET_ASIDE properties are: it must be FALSE at its claim, and
@@ -130,8 +142,8 @@ DIR is where CPAchecker's archive is unpacked. "run" and "overflow" write
 each unit's preprocessed source and each harness's output to
 cpachecker_out/, run from the repository's root. "check" is 8 · Records': each MEASURED entry a path
 and a harness of its unit, and its record naming the harness; each unit
-measured, its record naming it; each UNDECIDED, SET_ASIDE and LIMITS entry
-likewise.
+measured, its record naming it; each UNDECIDED, CLAIMS_UNDECIDED,
+SET_ASIDE, OVERFLOW_UNDECIDED and LIMITS entry likewise.
 """
 import glob
 import os
@@ -186,20 +198,27 @@ UNITS = {
     },
     'tools/cbmc/arena.c': {
         'header': 'core/arena.h',
-        'paths': {'release': [], 'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG']},
-        'measured': 'VERIFY-242',
+        'paths': {'release': [], 'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG'],
+                  'debug_plain': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG',
+                                  '-DCANON_LIFETIME_NO_ATOMICS']},
+        'measured': {'debug': 'VERIFY-242', 'debug_plain': 'VERIFY-243'},
     },
     'tools/cbmc/pool.c': {
         'header': 'core/pool.h',
-        'paths': {'release': [], 'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG']},
-        'measured': 'VERIFY-242',
+        'paths': {'release': [], 'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG'],
+                  'debug_plain': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG',
+                                  '-DCANON_LIFETIME_NO_ATOMICS']},
+        'measured': {'debug': 'VERIFY-242', 'debug_plain': 'VERIFY-243'},
     },
     'tools/cbmc/region.c': {
         'header': 'core/region.h',
         'paths': {'default': [], 'ndebug': ['-DNDEBUG'], 'strict': ['-DNDEBUG', '-DCANON_STRICT'],
                   'no_parent': ['-DCANON_NO_REGION_PARENT'],
-                  'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG']},
-        'measured': 'VERIFY-242',
+                  'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG'],
+                  'debug_plain': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG',
+                                  '-DCANON_LIFETIME_NO_ATOMICS']},
+        'measured': {'default': 'VERIFY-242', 'ndebug': 'VERIFY-242', 'strict': 'VERIFY-242',
+                     'no_parent': 'VERIFY-242', 'debug': 'VERIFY-242', 'debug_plain': 'VERIFY-243'},
     },
     'tools/cbmc/slice.c': {
         'header': 'core/slice.h',
@@ -219,13 +238,16 @@ UNITS = {
 LIMITS = {
     ('tools/cbmc/bits.c', 'fallback', 'harness_bits_popcount'): ('1800s', 'VERIFY-234'),
 }
-# The harnesses not run, each with the record that measured it UNKNOWN at
-# 900 s of CPU: (unit, path, harness) -> record. checked.c's 64-bit
-# multiplications, checked against a 128-bit product, which CBMC leaves
-# undecided too (VERIFY-215; cbmc.py's UNDECIDED); on GCC's builtins, those
-# and harness_checked_mul_u32, through __builtin_mul_overflow, which CBMC
+# The harnesses not run, in either check, each with the record that
+# measured it UNKNOWN, at 900 s of CPU or as an incomplete analysis:
+# (unit, path, harness) -> record. checked.c's 64-bit multiplications,
+# checked against a 128-bit product, which CBMC leaves undecided too
+# (VERIFY-215; cbmc.py's UNDECIDED); on GCC's builtins, those and
+# harness_checked_mul_u32, through __builtin_mul_overflow, which CBMC
 # decides there but harness_checked_mul_isize (VERIFY-236, the author's
-# choice).
+# choice). arena.c's two allocations of zero bytes and pool.c's
+# harness_pool_get_const, "incomplete analysis" within 8 s in both checks
+# (VERIFY-242; VERIFY-243, the author's choice).
 UNDECIDED = {
     ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul'): 'VERIFY-231',
     ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_u64'): 'VERIFY-231',
@@ -234,6 +256,24 @@ UNDECIDED = {
     ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_u32'): 'VERIFY-235',
     ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_u64'): 'VERIFY-235',
     ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_isize'): 'VERIFY-235',
+    ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc_zero'): 'VERIFY-242',
+    ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc_aligned_zero'): 'VERIFY-242',
+    ('tools/cbmc/pool.c', 'release', 'harness_pool_get_const'): 'VERIFY-242',
+}
+# The harnesses the claims check does not run, each with the record that
+# measured it UNKNOWN there, and TRUE under the signed-overflow analysis,
+# which still runs it: (unit, path, harness) -> record. arena.c's four
+# other allocations, "incomplete analysis" within 11 s; pool.c's
+# harness_pool_init, UNKNOWN at its 900 s, and its two allocations of zero
+# bytes, within 5 s (VERIFY-242; VERIFY-243, the author's choice).
+CLAIMS_UNDECIDED = {
+    ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc'): 'VERIFY-242',
+    ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc_aligned'): 'VERIFY-242',
+    ('tools/cbmc/arena.c', 'release', 'harness_arena_try_alloc'): 'VERIFY-242',
+    ('tools/cbmc/arena.c', 'release', 'harness_arena_try_alloc_aligned'): 'VERIFY-242',
+    ('tools/cbmc/pool.c', 'release', 'harness_pool_init'): 'VERIFY-242',
+    ('tools/cbmc/pool.c', 'release', 'harness_pool_alloc_zero'): 'VERIFY-242',
+    ('tools/cbmc/pool.c', 'release', 'harness_pool_try_alloc_zero'): 'VERIFY-242',
 }
 # The harnesses set aside strictly, CPAchecker's false reports, each with
 # the record that measured it FALSE where CBMC verifies it: (unit, path,
@@ -300,8 +340,15 @@ DEADLINE = None
 DEFINITION = re.compile(r'^[A-Za-z_][\w \*]*?\b(\w+)\([^;{]*?\)\s*\n\{\n(.*?)^\}', re.M | re.S)
 SHOWN = 1000             # characters of a verdict's line shown, at most
 # Where a run gives no verdict, the first line that says why, if one does
-# (VERIFY-241): CPAchecker's "Error: ..." or a Java exception's.
+# (VERIFY-241): CPAchecker's "Error: ..." or a Java exception's, and for an
+# exception its first two frames, CPAchecker's own first frame and the
+# first exception it says caused it (VERIFY-243).
 ERROR = re.compile(r'^(Error:|Exception in thread|[\w.$]+(Exception|Error)\b)')
+FRAME = re.compile(r'^at [\w.$/<>@-]+\(')
+# CPAchecker's own warnings, shown where a control is not refuted where
+# it should be (VERIFY-243): its log's lines of level WARNING or SEVERE.
+WARNING = re.compile(r', (WARNING|SEVERE)\)$')
+WARNINGS = 8             # of them shown, at most
 # The signed-overflow check, measured (VERIFY-238), held (VERIFY-239):
 # CPAchecker's own configuration for it, with its own specification, and a
 # control appended to each preprocessed source, whose a + 1 overflows where
@@ -368,10 +415,30 @@ def version_line(lines):
     return lines[0]
 
 
+def why(lines):
+    """Why a run gave no verdict: the first line that says, with an
+    exception's frames (VERIFY-243), or else the last line."""
+    found = [i for i, l in enumerate(lines) if ERROR.match(l)]
+    if not found:
+        return lines[-1] if lines else 'no output'
+    i = found[0]
+    frames, cause = [], []
+    for l in lines[i + 1:]:
+        if FRAME.match(l):
+            frames.append(l)
+        elif l.startswith('Caused by: ') and not cause:
+            cause.append(l)
+        elif not l.startswith('... '):
+            break
+    own = [f for f in frames if f.startswith('at org.sosy_lab.')][:1]
+    shown = frames[:2] + [f for f in own if f not in frames[:2]] + cause
+    return ' | '.join([lines[i]] + shown)
+
+
 def run_one(tool, source, workdir, name, env, limit=LIMIT, config=()):
     """One entry function, under the default configuration or config:
-    (verdict or None, its line or the last output line, seconds, seconds
-    of CPU)."""
+    (verdict or None, its line or why it gave none, seconds, seconds of
+    CPU, CPAchecker's warnings)."""
     os.makedirs(workdir, exist_ok=True)
     cmd = [tool, *config, *options(limit), '--entry-function', name, source]
     wall = WALL * int(limit.rstrip('s'))
@@ -390,12 +457,21 @@ def run_one(tool, source, workdir, name, env, limit=LIMIT, config=()):
     cpu = round(after.ru_utime + after.ru_stime - before.ru_utime - before.ru_stime, 1)
     with open(os.path.join(workdir, 'log.txt'), 'w', encoding='utf-8') as f:
         f.write(' '.join(cmd) + '\n\n' + text)
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    warnings = list(dict.fromkeys(l for l in lines if WARNING.search(l)))
     m = VERDICT.search(text)
     if m:
-        return m.group(1), m.group(0).strip(), seconds, cpu
-    lines = [l.strip() for l in text.splitlines() if l.strip()]
-    errors = [l for l in lines if ERROR.match(l)]
-    return None, (errors[0] if errors else lines[-1] if lines else 'no output'), seconds, cpu
+        return m.group(1), m.group(0).strip(), seconds, cpu, warnings
+    return None, why(lines), seconds, cpu, warnings
+
+
+def show_warnings(path, name, warnings, what=''):
+    """A control's CPAchecker warnings, where it is not refuted where it
+    should be (VERIFY-243)."""
+    for w in warnings[:WARNINGS] or ['none']:
+        print(f'{path} {name}{what}: CPAchecker\'s warning: {w[:300]}', flush=True)
+    if len(warnings) > WARNINGS:
+        print(f'{path} {name}{what}: and {len(warnings) - WARNINGS} more warnings', flush=True)
 
 
 def entries(unit):
@@ -478,13 +554,15 @@ def names_in(records, rid, name):
 
 
 def problems():
-    """Each MEASURED, UNDECIDED, SET_ASIDE or LIMITS entry not a path and a
-    harness of a unit, or whose record does not name the harness; a harness
-    in two of the first three; each unit measured whose record does not
-    name it."""
+    """Each MEASURED, UNDECIDED, CLAIMS_UNDECIDED, SET_ASIDE,
+    OVERFLOW_UNDECIDED or LIMITS entry not a path and a harness of a unit,
+    or whose record does not name the harness; a harness in two tables
+    that exclude each other; each unit measured whose record does not name
+    it."""
     records = open(RECORDS, encoding='utf-8').read()
     out = []
-    for table, entries_ in (('MEASURED', MEASURED), ('UNDECIDED', UNDECIDED), ('SET_ASIDE', SET_ASIDE),
+    for table, entries_ in (('MEASURED', MEASURED), ('UNDECIDED', UNDECIDED),
+                            ('CLAIMS_UNDECIDED', CLAIMS_UNDECIDED), ('SET_ASIDE', SET_ASIDE),
                             ('OVERFLOW_UNDECIDED', OVERFLOW_UNDECIDED),
                             ('LIMITS', {k: v[1] for k, v in LIMITS.items()})):
         for (unit, path, name), rid in sorted(entries_.items()):
@@ -492,10 +570,17 @@ def problems():
                 out.append(f'{table}: {unit} {path} {name} is not a unit, a path of it and a harness of it')
             if not names_in(records, rid, name):
                 out.append(f'{table}: {path} {name}: {rid} does not name `{name}`')
+    # A harness undecided in both checks is UNDECIDED's, not both of the
+    # others' (VERIFY-243).
     for (a, ta), (b, tb) in (((MEASURED, 'MEASURED'), (UNDECIDED, 'UNDECIDED')),
                              ((MEASURED, 'MEASURED'), (SET_ASIDE, 'SET_ASIDE')),
                              ((SET_ASIDE, 'SET_ASIDE'), (UNDECIDED, 'UNDECIDED')),
-                             ((LIMITS, 'LIMITS'), (UNDECIDED, 'UNDECIDED'))):
+                             ((LIMITS, 'LIMITS'), (UNDECIDED, 'UNDECIDED')),
+                             ((CLAIMS_UNDECIDED, 'CLAIMS_UNDECIDED'), (UNDECIDED, 'UNDECIDED')),
+                             ((CLAIMS_UNDECIDED, 'CLAIMS_UNDECIDED'), (MEASURED, 'MEASURED')),
+                             ((CLAIMS_UNDECIDED, 'CLAIMS_UNDECIDED'), (SET_ASIDE, 'SET_ASIDE')),
+                             ((CLAIMS_UNDECIDED, 'CLAIMS_UNDECIDED'), (LIMITS, 'LIMITS')),
+                             ((CLAIMS_UNDECIDED, 'CLAIMS_UNDECIDED'), (OVERFLOW_UNDECIDED, 'OVERFLOW_UNDECIDED'))):
         for key in sorted(set(a) & set(b)):
             out.append(f'{key[1]} {key[2]}: both {ta} and {tb}')
     for (unit, path, name), rid in sorted(CONTROLS_OUT.items()):
@@ -520,7 +605,8 @@ def check():
     units = [f'{harnesses(len(entries(u)[0]))} of {u}' for u in UNITS]
     whole = sum(1 for u in UNITS for p in UNITS[u]['paths'] if measured_by(u, p))
     print(f'cpachecker check: {"; ".join(units)}; {len(MEASURED)} harness(es) and {whole} path(s) '
-          f'measured; {len(UNDECIDED)} undecided; {len(SET_ASIDE)} set aside; {len(LIMITS)} with more time; '
+          f'measured; {len(UNDECIDED)} undecided; {len(CLAIMS_UNDECIDED)} left out of the claims check; '
+          f'{len(SET_ASIDE)} set aside; {len(LIMITS)} with more time; '
           f'{len(OVERFLOW_UNDECIDED)} left out of the overflow check; {len(CONTROLS_OUT)} control(s) left out; '
           f'{len(out)} problem(s)')
     for p in out:
@@ -560,9 +646,10 @@ def run(unit, tool_dir, report_only):
         here, absent = defined_in(source, names)
         for name in absent:
             print(f'{path} {name}: not run, not in this path\'s source', flush=True)
-        undecided = [n for n in here if (unit, path, n) in UNDECIDED]
+        why_not = {n: UNDECIDED.get((unit, path, n)) or CLAIMS_UNDECIDED.get((unit, path, n)) for n in here}
+        undecided = [n for n in here if why_not[n]]
         for name in undecided:
-            print(f'{path} {name}: not run, undecided ({UNDECIDED[(unit, path, name)]})', flush=True)
+            print(f'{path} {name}: not run, undecided ({why_not[name]})', flush=True)
         run_controls = defined_in(source, controls)[0]
         for name in [c for c in run_controls if (unit, path, c) in CONTROLS_OUT]:
             print(f'{path} {name}: not run, left out ({CONTROLS_OUT[(unit, path, name)]})', flush=True)
@@ -582,16 +669,24 @@ def run(unit, tool_dir, report_only):
                 else:
                     spent.append(name)
                 print(f'{path} {name}: not run, the budget spent', flush=True)
+                # A held run the budget skips fails the step (VERIFY-243).
+                if not whole and not report_only and (unit, path, name) not in MEASURED:
+                    bad += 1
+                    held_as = ('FALSE at its claim' if name in controls or (unit, path, name) in SET_ASIDE
+                               else 'TRUE')
+                    print(f'::error title=cpachecker {short} {path}::{name}: not run, the budget spent, '
+                          f'where {held_as} is held', flush=True)
                 continue
             limit = LIMITS.get((unit, path, name), (LIMIT, None))[0]
-            verdict, line, seconds, cpu = run_one(tool, source,
-                                                  os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')),
-                                                  name, env, limit)
+            verdict, line, seconds, cpu, warnings = run_one(
+                tool, source, os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')), name, env, limit)
             shown = verdict or 'no verdict'
             at_claim, at = where(line, claims(unit, name)) if verdict == 'FALSE' else (False, '')
             state = shown + at
             of = f' of its {limit.rstrip("s")} s' if limit != LIMIT else ''
             print(f'{path} {name}: {shown}, {seconds} s, {cpu} s of CPU{of}; {line[:SHOWN]}', flush=True)
+            if name in controls and not at_claim:
+                show_warnings(path, name, warnings)
             if slowest is None or seconds > slowest[1]:
                 slowest = (name, seconds, cpu, of)
             rid = SET_ASIDE.get((unit, path, name))
@@ -621,7 +716,7 @@ def run(unit, tool_dir, report_only):
                       f'{line[:SHOWN]}', flush=True)
         left = (f'{len(absent)} not in this path\'s source: {", ".join(absent)}; ' if absent else '')
         left += (f'{len(undecided)} undecided, not run '
-                 f'({", ".join(sorted({UNDECIDED[(unit, path, n)] for n in undecided}))}): {", ".join(undecided)}; '
+                 f'({", ".join(sorted({why_not[n] for n in undecided}))}): {", ".join(undecided)}; '
                  if undecided else '')
         left += (f'{len(foreign)} not run, CBMC\'s own primitives: {listed(foreign)}; ' if foreign else '')
         left += (f'{len(spent)} not run, the budget spent: {listed(spent)}; ' if spent else '')
@@ -699,8 +794,13 @@ def overflow(unit, tool_dir):
             if DEADLINE and time.time() > DEADLINE and name != OVERFLOW_CONTROL:
                 spent.append(name)
                 print(f'{path} {name}, signed overflow: not run, the budget spent', flush=True)
+                # A held run the budget skips fails the step (VERIFY-243).
+                if not whole:
+                    bad += 1
+                    print(f'::error title=cpachecker {short} {path} overflow::{name}: not run, the budget '
+                          f'spent, where TRUE is held', flush=True)
                 continue
-            verdict, line, seconds, cpu = run_one(
+            verdict, line, seconds, cpu, warnings = run_one(
                 tool, source, os.path.abspath(os.path.join(OUT, f'{stem}-{path}-overflow-{name}')),
                 name, env, LIMIT, OVERFLOW)
             shown = verdict or 'no verdict'
@@ -714,6 +814,8 @@ def overflow(unit, tool_dir):
                 control = shown + ('' if verdict != 'FALSE' else ' at its line' if at_line else
                                    f', at line {", ".join(named)}, not its line' if named else ', at no line named')
                 wrong, state, held_as = not at_line, control, 'FALSE at its line'
+                if not at_line:
+                    show_warnings(path, name, warnings, ', signed overflow')
             else:
                 counts[verdict] += 1
                 true += verdict == 'TRUE'

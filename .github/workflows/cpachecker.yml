@@ -64,6 +64,14 @@ name: "19 · CPAchecker"
 # arena.h, pool.h, region.h, slice.h and ownership.h on CBMC's paths, both
 # checks, measured in six jobs whose steps cannot fail them, each within a
 # budget past which no run starts.
+# VERIFY-243, as the author chose (2026-12-12): arena.h's and pool.h's
+# release paths held, both checks, but the harnesses CPAchecker left
+# UNKNOWN, their steps able to fail their jobs again, a held run the
+# budget skips among the failures; a debug path without lifetime.h's
+# atomics beside each debug path, measured, where CPAchecker reaches the
+# debug code; memory.h's source readable, CBMC's own primitives declared
+# in the shim, and ownership.c's, one conditional an if; and where
+# CPAchecker throws, or does not refute a control, the log says more.
 # Runs when tools/cpachecker/, the harnesses it takes, the headers they
 # check, the headers those include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
@@ -445,7 +453,7 @@ jobs:
           retention-days: 90
 
   cpachecker-arena:
-    name: "cpachecker: arena.h (VERIFY-242, measuring)"
+    name: "cpachecker: arena.h (VERIFY-242, VERIFY-243, release enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -472,15 +480,15 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "arena.h's harnesses under CPAchecker, release and debug (VERIFY-242, measuring)"
-        # Measured: its verdicts hold nothing, and the step cannot fail
-        # its job; no run starts after its budget, 75 minutes.
+      - name: "arena.h's harnesses under CPAchecker, release, debug and debug without atomics (VERIFY-242, VERIFY-243, release enforced)"
+        # release held, its runs first: a harness not TRUE, a control not
+        # FALSE at its claim, or a run the budget skips fails the job.
+        # debug and debug_plain measured. No run starts after the budget,
+        # 75 minutes.
         timeout-minutes: 100
-        continue-on-error: true
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/arena.c --tool "$RUNNER_TEMP/cpachecker" --budget 75
-      - name: "arena.h's harnesses under CPAchecker's signed-overflow analysis, release and debug (VERIFY-242, measuring)"
+      - name: "arena.h's harnesses under CPAchecker's signed-overflow analysis, release, debug and debug without atomics (VERIFY-242, VERIFY-243, release enforced)"
         timeout-minutes: 40
-        continue-on-error: true
         run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/arena.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
       - name: Upload each harness's output
         if: always()
@@ -492,7 +500,7 @@ jobs:
           retention-days: 90
 
   cpachecker-pool:
-    name: "cpachecker: pool.h (VERIFY-242, measuring)"
+    name: "cpachecker: pool.h (VERIFY-242, VERIFY-243, release enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -519,15 +527,15 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "pool.h's harnesses under CPAchecker, release and debug (VERIFY-242, measuring)"
-        # Measured: its verdicts hold nothing, and the step cannot fail
-        # its job; no run starts after its budget, 75 minutes.
+      - name: "pool.h's harnesses under CPAchecker, release, debug and debug without atomics (VERIFY-242, VERIFY-243, release enforced)"
+        # release held, its runs first: a harness not TRUE, a control not
+        # FALSE at its claim, or a run the budget skips fails the job.
+        # debug and debug_plain measured. No run starts after the budget,
+        # 75 minutes.
         timeout-minutes: 100
-        continue-on-error: true
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/pool.c --tool "$RUNNER_TEMP/cpachecker" --budget 75
-      - name: "pool.h's harnesses under CPAchecker's signed-overflow analysis, release and debug (VERIFY-242, measuring)"
+      - name: "pool.h's harnesses under CPAchecker's signed-overflow analysis, release, debug and debug without atomics (VERIFY-242, VERIFY-243, release enforced)"
         timeout-minutes: 40
-        continue-on-error: true
         run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/pool.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
       - name: Upload each harness's output
         if: always()
@@ -539,7 +547,7 @@ jobs:
           retention-days: 90
 
   cpachecker-region:
-    name: "cpachecker: region.h (VERIFY-242, measuring)"
+    name: "cpachecker: region.h (VERIFY-242, VERIFY-243, measuring)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -566,13 +574,13 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "region.h's harnesses under CPAchecker, its five paths (VERIFY-242, measuring)"
+      - name: "region.h's harnesses under CPAchecker, its five paths and debug without atomics (VERIFY-242, VERIFY-243, measuring)"
         # Measured: its verdicts hold nothing, and the step cannot fail
         # its job; no run starts after its budget, 75 minutes.
         timeout-minutes: 100
         continue-on-error: true
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/region.c --tool "$RUNNER_TEMP/cpachecker" --budget 75
-      - name: "region.h's harnesses under CPAchecker's signed-overflow analysis, its five paths (VERIFY-242, measuring)"
+      - name: "region.h's harnesses under CPAchecker's signed-overflow analysis, its five paths and debug without atomics (VERIFY-242, VERIFY-243, measuring)"
         timeout-minutes: 40
         continue-on-error: true
         run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/region.c --tool "$RUNNER_TEMP/cpachecker" --budget 20

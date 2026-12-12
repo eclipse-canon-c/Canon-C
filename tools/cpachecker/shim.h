@@ -46,8 +46,11 @@
  * stays a function without a body; and CBMC's own pointer primitives,
  * __CPROVER_OBJECT_SIZE, __CPROVER_POINTER_OFFSET, __CPROVER_same_object
  * and __CPROVER_memory_leak, which memory.c's claims use and SV-COMP has
- * no counterpart for: cpachecker.py does not run an entry that uses one.
- * A unit that uses others gets theirs when cpachecker.py takes it.
+ * no counterpart for: cpachecker.py does not run an entry that uses one,
+ * and they are declared here, with their types at x86_64's LP64, only so
+ * that CPAchecker reads a source that names them, which it refuses while
+ * they are undeclared (VERIFY-242, VERIFY-243). A unit that uses others
+ * gets theirs when cpachecker.py takes it.
  */
 #ifndef CANON_CPACHECKER_SHIM_H
 #define CANON_CPACHECKER_SHIM_H
@@ -57,6 +60,10 @@ extern void __assert_fail(const char *assertion, const char *file, unsigned int 
 extern void abort(void);
 extern int __isnanf(float x);
 extern int __isnan(double x);
+extern unsigned long __CPROVER_OBJECT_SIZE(const void *p);
+extern long __CPROVER_POINTER_OFFSET(const void *p);
+extern _Bool __CPROVER_same_object(const void *p, const void *q);
+extern const void *__CPROVER_memory_leak;
 
 #define __CPROVER_assert(cond, desc) \
     ((cond) ? (void)0 : __assert_fail((desc), __FILE__, __LINE__, __func__))
