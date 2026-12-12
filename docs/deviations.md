@@ -64303,6 +64303,7 @@ and `memory.h`'s copies, is the author's to choose next.
 | **ID**         | VERIFY-244 |
 | **Date**       | 2026-12-12 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-12 — Scored: I1 to I6, I9 and I11 MATCH, I7, I8 and I10 MISS. CLOSED: eight of eleven ("Scored", below). `8`, `18` and `19` ran, green at their first attempt. CPAchecker holds `ownership.h`, and `arena.h`'s and `pool.h`'s `debug_plain` paths as their `release`. `region.c`'s `if`s end its exception: on `default` its control is FALSE at its claim, but five of its harnesses run to the 900 s, and the budget is spent before its other paths. Under predicate analysis `slice.h`'s control is FALSE at its claim, where the default's value analysis found it TRUE, on `default` and `ndebug`, the budget spent before `odd`; `memory.h`'s stays UNKNOWN, CPAchecker's handling of `memcpy` off. The three misses are one budget spent on a unit's first paths, which skips the controls of the rest, and `memory.h`'s `memcpy`. The Status above is the record as committed. |
 | **Baseline**   | 3350de73 (VERIFY-243's change; its close is pushed with this): `8` #284, `18` #18 and `19` #15 there, green. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: `tools/cbmc/ownership.c` held; `tools/cbmc/arena.c`'s and `tools/cbmc/pool.c`'s `debug_plain` held, `UNDECIDED`'s and `CLAIMS_UNDECIDED`'s entries for them; `run --analysis predicate` and `ANALYZED`, `tools/cbmc/slice.c` and `tools/cbmc/memory.c` measured under predicate analysis; each path's controls run first. `tools/cbmc/region.c`: `any_hook` returns through `if`s. `.github/workflows/cpachecker.yml`: the jobs of `arena.h`, `pool.h`, `ownership.h`, `slice.h` and `memory.h`, and its header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its sixteenth part: the author's choices (2026-12-12) after VERIFY-243. |
@@ -64428,3 +64429,84 @@ beside a control's claim; the times.
   conditionals its front end cannot type and `slice.h`'s missed
   counterexample, are the author's to report upstream, if the author
   chooses.
+
+### Scored (2026-12-12)
+
+The push of dca60c79, 2b9a2c34 and 46016c57 started three workflows,
+each green at its first attempt: `8` #285 in 13 s, `18` #19 in 7.7
+minutes and `19` #16 in 96.9 minutes. Their 26 jobs gave 100
+annotations, all notices.
+
+| # | scored |
+|---|--------|
+| I1 | **MATCH.** `8`, `18` and `19` ran, and no other. |
+| I2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 27 harnesses of tools/cbmc/memory.c; 23 harnesses of tools/cbmc/arena.c; 21 harnesses of tools/cbmc/pool.c; 12 harnesses of tools/cbmc/region.c; 36 harnesses of tools/cbmc/slice.c; 8 harnesses of tools/cbmc/ownership.c; 0 harness(es) and 14 path(s) measured; 13 undecided; 14 left out of the claims check; 7 set aside; 1 with more time; 3 left out of the overflow check; 1 control(s) left out; 2 unit(s) measured under another analysis too; 0 problem(s)", and "workflow lists: 19 workflows, 769 files their jobs read against their paths: 0 problem(s)". |
+| I3 | **MATCH.** `18`'s twelve jobs green, their 26 notices #18's, times and slowest names aside. |
+| I4 | **MATCH.** The six held jobs green, their 28 notices #15's, times and slowest names aside. |
+| I5 | **MATCH.** `arena.h`'s and `pool.h`'s jobs green; their `release` and `debug` notices #15's, times and slowest names aside; their four `debug_plain` notices the words quoted, `arena.h`'s control with "a contract fails only where a precondition arena.h checks is broken" beside its claim. `pool.h`'s slowest held runs, `harness_pool_get` on `release` and `harness_pool_reset_secure` on `debug_plain`, took 474.4 and 548.4 s of CPU. |
+| I6 | **MATCH.** `ownership.h`'s job green, its four notices the words quoted, its control on `default` with "a contract of ownership.h fails only where its precondition is broken" beside its claim. |
+| I7 | **MISS.** No run of `region.h`'s ended in "UnsupportedOperationException", and each of its 13 runs on `debug` under the overflow analysis stopped at VERIFY-241's ClassCastException; but its `debug` notice of the claims check is not #15's: "cpachecker region.h debug: measured, not held (VERIFY-242): 0 harnesses, 0 TRUE, 0 UNKNOWN, 0 FALSE, 0 without a verdict; 12 not run, the budget spent: ...; the control not run, the budget spent; none run". |
+| I8 | **MISS.** "the control FALSE at its line" on each of the five paths, and "the control FALSE at its claim" on `default`; on `ndebug`, `strict`, `no_parent` and `debug_plain`, "the control not run, the budget spent". |
+| I9 | **MATCH.** `slice.h`'s and `memory.h`'s jobs green; their default configuration's eight notices #15's, times and slowest names aside, `slice.h`'s control TRUE and `memory.h`'s UNKNOWN again; four notices under predicate analysis, "cpachecker slice.h default, predicate analysis: measured, not held (VERIFY-244): ", and so on `ndebug` and `odd`, and "cpachecker memory.h hosted, predicate analysis: measured, not held (VERIFY-244): " with "3 not run, CBMC's own primitives: harness_mem_alloc, harness_mem_free, harness_mem_alloc_array_checked"; one tool notice from each job. |
+| I10 | **MISS.** "the control FALSE at its claim" on `slice.h`'s `default` and `ndebug`, in 3.4 s each; on `odd`, "the control not run, the budget spent"; on `memory.h`'s `hosted`, "the control UNKNOWN". |
+| I11 | **MATCH.** 100 annotations, all notices; no error or warning; no held run skipped by a budget. |
+
+Eight of eleven.
+
+**What I7's, I8's and I10's misses were.** Two things:
+
+- **One budget, spent on a unit's first paths.** With its exception
+  gone, `region.h`'s claims check runs its harnesses to CPAchecker's 900
+  s: on `default`, five of them, `harness_region_begin`,
+  `harness_region_end`, `harness_region_register`,
+  `harness_region_set_parent` and `harness_region_id`, UNKNOWN at about
+  880 s each, and the step's 75 minutes were spent there, 78.2 minutes in
+  all. Its five other paths ran nothing, their controls neither: VERIFY-244
+  ran each path's controls before that path's harnesses, not before
+  another path's. So too `slice.h`'s predicate analysis: four of its
+  runs on `default` reached 900 s, its budget was spent on `ndebug`, and
+  `odd` ran nothing. Not predicted; the runner's design, not
+  CPAchecker's.
+- **`memory.h`'s `memcpy`.** Under predicate analysis its control is
+  UNKNOWN in 7.4 s, and its warnings say why: "Error: line 856:
+  Unrecognized C code (Memory assignment function called but their
+  handling is disabled. Set cpa.predicate.enableMemoryAssignmentFunctions=true
+  to enable.): memcpy(dest, src, size)". `memops.h` copies with `memcpy`,
+  which CPAchecker's predicate analysis leaves unhandled unless told.
+
+**Not predicted.**
+
+- **`region.h`'s verdicts**: on `default`, the control FALSE at its claim
+  in 12.7 s, `harness_lifetime_assert_valid` TRUE and
+  `harness_region_attach_arena` TRUE in 272.2 s, the five above UNKNOWN.
+  Under the overflow analysis every harness TRUE on each of its five
+  paths without atomics, eleven on `no_parent`, twelve on the others, and
+  the control FALSE at its line.
+- **`slice.h` under predicate analysis**: on `default` 29 TRUE, 5
+  UNKNOWN, `harness_bytes_equal`, `harness_str_equal`,
+  `harness_str_starts_with` and `harness_str_ends_with` at 900 s and
+  `harness_str_from_cstr` in 18.0 s, and 2 FALSE, the two claims the
+  default configuration finds FALSE too, "the element copied, or nothing
+  written out of bounds" and "the element at i"; its control "false:
+  bytes_take keeps every byte" FALSE at its claim, the counterexample the
+  value analysis missed. On `ndebug`, its control FALSE at its claim, then
+  7 TRUE and `harness_bytes_equal` UNKNOWN at 900 s before the budget.
+- **`memory.h` under predicate analysis**: 3 TRUE, 6 UNKNOWN and 3
+  without a verdict, `harness_mem_align_to`, `harness_mem_is_aligned`
+  and `harness_mem_get_alignment`, stopped at the time limit with no
+  verdict line; the budget spent after 12.
+- **The notices' titles**: GitHub reads a comma in a notice's title as
+  the end of the title, so the four notices of the predicate analysis are
+  titled as the default's of their paths, "cpachecker slice.h default"
+  and so on, and only their messages say "predicate analysis"; the
+  record's "titled ", predicate analysis"" holds for the messages alone.
+
+**Closed.** CPAchecker holds `ownership.h`, and `arena.h`'s and
+`pool.h`'s `debug_plain` paths as their `release`. `region.c`'s `if`s
+ended its exception: `region.h`'s control is FALSE at its claim on
+`default`, and every harness TRUE under the overflow analysis, but five
+of its harnesses run to 900 s, and one budget for six paths reaches the
+first. Under predicate analysis `slice.h`'s control is refuted where the
+default's value analysis missed it; `memory.h`'s waits on CPAchecker's
+handling of `memcpy`. How to measure what one budget does not reach, and
+what to hold, is the author's to choose next.
