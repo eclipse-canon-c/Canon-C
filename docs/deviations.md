@@ -64066,3 +64066,146 @@ one for names only CBMC knows, one for a conditional its front end
 cannot type; on `region.h` it throws on all but one harness; and the
 three `debug` paths stop at `lifetime.h`'s atomics. What to hold, and
 what to change so it reads the rest, is the author's to choose next.
+
+---
+
+## VERIFY-243: Pre-registration — CPAchecker Holds arena.h's and pool.h's Release Paths; memory.h's and ownership.c's Sources Made Readable; Debug Paths without Atomics; an Exception's Frames and a Control's Warnings Shown
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-243 |
+| **Date**       | 2026-12-12 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 8e9b6f72 (VERIFY-242's change; its close is pushed with this): `8` #283 and `19` #14 there, green; `18` last ran as #17, on 231bf7ce, green. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: `tools/cbmc/arena.c`'s and `tools/cbmc/pool.c`'s `release` paths held, `UNDECIDED`'s entries for them and `CLAIMS_UNDECIDED`; a `debug_plain` path on `tools/cbmc/arena.c`, `tools/cbmc/pool.c` and `tools/cbmc/region.c`, measured; a held run the budget skips fails; an exception's frames and a control's warnings shown. `tools/cpachecker/shim.h`: CBMC's own pointer primitives declared. `tools/cbmc/ownership.c`: one conditional an `if`. `.github/workflows/cpachecker.yml`: the jobs of `arena.h`, `pool.h` and `region.h`, and its header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its fifteenth part: the author's choices (2026-12-12) after VERIFY-242. |
+
+### What is missing
+
+- VERIFY-242 measured the allocators and held nothing. CPAchecker answers
+  on `arena.h`'s and `pool.h`'s `release` paths, their controls FALSE at
+  their claims; it cannot read `memory.c`'s source, which names CBMC's own
+  primitives undeclared, nor `ownership.c`'s, one conditional its C front
+  end cannot type; on `region.h` it throws, and the log does not say
+  where; `slice.h`'s control is TRUE, and the log does not say why; and
+  the three `debug` paths stop at `lifetime.h`'s atomics, so CPAchecker
+  reaches no debug code.
+
+### What is decided
+
+The author's four answers (2026-12-12), each the recommended one:
+
+- **`arena.h`'s and `pool.h`'s `release` held**, both checks: each
+  harness TRUE and the control FALSE at its claim, or FALSE at its line
+  under the signed-overflow analysis, but the harnesses CPAchecker left
+  UNKNOWN, which are not run. Four of `arena.c`'s and three of `pool.c`'s
+  were UNKNOWN in the claims check alone and TRUE under the overflow
+  analysis, so a new table, `CLAIMS_UNDECIDED`, leaves a harness out of
+  the claims check only: `harness_arena_alloc`,
+  `harness_arena_alloc_aligned`, `harness_arena_try_alloc`,
+  `harness_arena_try_alloc_aligned`, `harness_pool_init`,
+  `harness_pool_alloc_zero` and `harness_pool_try_alloc_zero`.
+  `UNDECIDED`, which leaves a harness out of both, takes those UNKNOWN in
+  both: `harness_arena_alloc_zero`, `harness_arena_alloc_aligned_zero`
+  and `harness_pool_get_const`. Each names VERIFY-242, which measured it,
+  as its close does. Their jobs' steps can fail them again; the budget
+  stays, `release` runs first, and a held run the budget skips fails the
+  step, "not run, the budget spent, where TRUE is held". The jobs are
+  "cpachecker: arena.h (VERIFY-242, VERIFY-243, release enforced)" and
+  `pool.h`'s alike.
+- **Both sources made readable**: `shim.h` declares
+  `__CPROVER_OBJECT_SIZE`, `__CPROVER_POINTER_OFFSET`,
+  `__CPROVER_same_object` and `__CPROVER_memory_leak`, with their types
+  at LP64, so that CPAchecker reads `memory.c`'s source; the three
+  harnesses that use them stay not run. Every unit's preprocessed source
+  gains the four declarations, the held units' too; nothing they run
+  names them. `ownership.c`'s `harness_owned_elem_drop` chooses its free
+  function with an `if` where it had `given == 1 ? free_one : given == 2 ?
+  free_two : NULL`: the same choice, in C CPAchecker's front end can type.
+- **More in the log**: a run without a verdict that throws shows, after
+  the exception's line, its first two frames, CPAchecker's own first
+  frame and the first exception it says caused it, joined by " | "; a
+  control not refuted where it should be, a claims control not FALSE at
+  its claim or the overflow control not FALSE at its line, shows
+  CPAchecker's lines of level WARNING or SEVERE, eight at most, each
+  "NAME: CPAchecker's warning: ...", or "none". The notices keep their
+  forms.
+- **`debug_plain`**, on `arena.c`, `pool.c` and `region.c`:
+  `-DCANON_ARENA_DEBUG -DCANON_LIFETIME_DEBUG
+  -DCANON_LIFETIME_NO_ATOMICS`, `lifetime.h`'s counter at its plain level,
+  as on `lifetime.c`'s `plain`, so that CPAchecker reaches the debug code;
+  a path CBMC does not take, which differs from `debug` in that counter
+  alone. Measured; `debug` stays measured beside it.
+- **What stays measured**: `memory.h`, `region.h`, `slice.h` and
+  `ownership.h`, whole. This record explains neither `region.h`'s
+  exception nor `slice.h`'s TRUE control; it shows more of each.
+- **The docs**: `tools/cpachecker/README.md`'s table and its paragraphs
+  on what is not run, the debug paths, the shim, the undecided and a run
+  without a verdict; the workflow map's row 19, `docs/status.md`'s row
+  and `docs/verification.md`'s paragraph.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule. With gcc 13.3.0 and Ubuntu
+24.04's CBMC 5.95.1:
+
+- **The six sources new or changed, shimmed**: `memory.c`'s `hosted`,
+  `ownership.c`'s two and the three `debug_plain`, 585 to 1797 lines;
+  `gcc -std=c99 -Wall -Wextra -fsyntax-only` reports nothing in any, and
+  none of the three `debug_plain` holds an atomic.
+- **CBMC on them**, with `cbmc.py`'s flags, `memory.c`'s and its Z3 for
+  `harness_mem_alloc_array_checked`, harness by harness, 105 runs: each of
+  the 99 harnesses' `** 0 of N failed`; each of the 6 controls' `** 1 of N
+  failed`, that one its claim. `memory.c`'s and `ownership.c`'s runs give
+  VERIFY-242's counts, property for property: the declarations and the
+  `if` change nothing CBMC finds.
+- **`cbmc.py` on `ownership.c` as changed**: "cbmc ownership.h default:
+  8 of 8 harnesses verified, one for each of its 8 functions; the control
+  refuted" and the same on `no_require`, as before the change,
+  `harness_owned_elem_drop` with 203 and 190 properties, as before.
+- **`cpachecker.py` against the stand-in launcher**: of the old runner's
+  53 notices (8e9b6f72), the 49 this record does not change are the same,
+  times aside; `arena.h`'s and `pool.h`'s `release` notices those H5
+  quotes; on a budget spent at once, "::error title=cpachecker arena.h
+  release::harness_arena_init: not run, the budget spent, where TRUE is
+  held", 17 such on `arena.c`'s `release` and 20 under the overflow
+  analysis, the step exiting 1, none for a measured path; an exception,
+  "Exception in thread "main" java.lang.UnsupportedOperationException |
+  at java.base/java.util.ImmutableCollections.uoe(ImmutableCollections.java:142)
+  | at ... | at org.sosy_lab.cpachecker...."; a control's warnings,
+  "control_false_claim: CPAchecker's warning: ...".
+- **`cpachecker.py check`**: "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 27 harnesses of tools/cbmc/memory.c; 23 harnesses of tools/cbmc/arena.c; 21 harnesses of tools/cbmc/pool.c; 12 harnesses of tools/cbmc/region.c; 36 harnesses of tools/cbmc/slice.c; 8 harnesses of tools/cbmc/ownership.c; 0 harness(es) and 18 path(s) measured; 10 undecided; 7 left out of the claims check; 7 set aside; 1 with more time; 3 left out of the overflow check; 1 control(s) left out; 0 problem(s)". **`which_workflows.py`**: `8`,
+  `18` and `19`; "19 workflows, 769 files their jobs read against their
+  paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| H1 | **The workflows**: `8`, `18` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| H2 | **`8`**: its two jobs green, neither with an annotation, and the two lines above. | a failure, an annotation, or another line | H: run here |
+| H3 | **`18`**: its twelve jobs green, their 26 notices #17's, times and slowest names aside. | a failure, or another notice | H: `cbmc.py` gives `ownership.c`'s as before, here |
+| H4 | **`19`'s held jobs**, the six of VERIFY-241: green, their 28 notices #14's, times aside, and the slowest run's name aside in `compare.h`'s check and in each overflow notice. | a failure, or another notice | M–H: four declarations more in each source, which nothing they run names |
+| H5 | **`arena.h`'s and `pool.h`'s jobs**: green, their `release` notices "cpachecker arena.h release: 16 of 16 held harnesses TRUE; measured, not held: none; 1 not in this path's source: harness_arena_stats; 6 undecided, not run (VERIFY-242): harness_arena_alloc, harness_arena_alloc_aligned, harness_arena_alloc_zero, harness_arena_alloc_aligned_zero, harness_arena_try_alloc, harness_arena_try_alloc_aligned; the control FALSE at its claim", "cpachecker arena.h release, signed overflow: 20 of 20 held harnesses TRUE; 1 not in this path's source: harness_arena_stats; 2 undecided, not run (VERIFY-242): harness_arena_alloc_zero, harness_arena_alloc_aligned_zero; the control FALSE at its line", "cpachecker pool.h release: 17 of 17 held harnesses TRUE; measured, not held: none; 4 undecided, not run (VERIFY-242): harness_pool_init, harness_pool_alloc_zero, harness_pool_try_alloc_zero, harness_pool_get_const; the control FALSE at its claim" and "cpachecker pool.h release, signed overflow: 20 of 20 held harnesses TRUE; 1 undecided, not run (VERIFY-242): harness_pool_get_const; the control FALSE at its line"; the conditions named beside a claim aside. | a failure, or other words | M–H: #14's verdicts; `harness_pool_get` and `harness_pool_reset_secure` used 626.0 and 577.1 s of their 900 s of CPU |
+| H6 | **The three `debug` paths**, both checks: each run there, a control's too, without a verdict, its line VERIFY-241's "java.lang.ClassCastException: class org.sosy_lab.cpachecker.cfa.ast.c.CFunctionCallExpression cannot be cast to class org.sosy_lab.cpachecker.cfa.ast.c.CExpression" and after it its frames, the first of them CPAchecker's own, "at org.sosy_lab.cpachecker.". | a verdict, another exception, or a first frame not CPAchecker's | M–H: a cast fails in the code that makes it, CPAchecker's |
+| H7 | **`memory.h` and `ownership.h`, read**: no run of theirs "Parsing failed"; on `memory.h`'s `hosted` and on both of `ownership.h`'s paths, "the control FALSE at its claim" and "the control FALSE at its line". | a run "Parsing failed", or other words for a control | M: sources CPAchecker reads for the first time |
+| H8 | **`region.h`'s five paths**: their ten notices #14's, times and slowest names aside; each run there that throws shows a frame of CPAchecker's own, "at org.sosy_lab.cpachecker.". | another notice, or a throwing run's line without such a frame | M–H: the same source and CPAchecker; where it throws not predicted |
+| H9 | **`region.h`'s `debug_plain`**: as its `default`: each run of the eleven harnesses that build a Region, and of the control, without a verdict; `harness_lifetime_assert_valid` TRUE, both checks; "the control FALSE at its line". | another outcome | M: the debug code, which CPAchecker has not reached |
+| H10 | **`slice.h`**: its six notices #14's, times and slowest names aside, "the control TRUE" on each path again; after each control's line, at least one "control_false_claim: CPAchecker's warning: " line. | another notice, or no such line | M–H: its source as before; the warnings' words not predicted |
+| H11 | **`arena.h`'s and `pool.h`'s `debug_plain`**: "the control FALSE at its claim" and "the control FALSE at its line" on each. | other words on either | M: the debug code, which CPAchecker has not reached |
+| H12 | **The annotations**: notices only, from every job; no error or warning; no held run skipped by a budget. | an error or a warning annotation | M–H: as H4 to H11 |
+
+**Not predicted**: the verdicts of `memory.h`'s and `ownership.h`'s
+harnesses and of the `debug_plain` paths' harnesses; the conditions
+CPAchecker names beside a control's claim; where `region.h` throws, and
+what `slice.h`'s warnings say; whether a budget is spent on a measured
+path; the times.
+
+### What follows
+
+- **The record after** holds what measures well, as the author chooses:
+  `memory.h`'s and `ownership.h`'s harnesses, and the `debug_plain` paths,
+  where CPAchecker now answers; and, with `region.h`'s frames and
+  `slice.h`'s warnings in hand, says what each is: a fix of ours, a defect
+  of CPAchecker's to report upstream, the author's to send, or a path left
+  measured.
