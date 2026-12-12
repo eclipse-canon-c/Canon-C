@@ -185,7 +185,16 @@ static Hook any_hook(void)
 {
     const unsigned which = nondet_unsigned();
     __CPROVER_assume(which < 3u);
-    return which == 0u ? (Hook)NULL : which == 1u ? hook_record : hook_rearm;
+    /* Ifs, not a conditional: CPAchecker's C front end cannot type
+     * which == 0u ? (Hook)NULL : which == 1u ? hook_record : hook_rearm
+     * (VERIFY-244). */
+    if (which == 0u) {
+        return NULL;
+    }
+    if (which == 1u) {
+        return hook_record;
+    }
+    return hook_rearm;
 }
 
 /* Any context: an integer converted to a pointer, which region.h passes

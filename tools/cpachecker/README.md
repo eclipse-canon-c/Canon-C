@@ -6,7 +6,7 @@ SAT solver. CPAchecker reaches its verdicts by other methods, predicate
 abstraction, k-induction and interpolation among them, in a portfolio its
 default configuration chooses, and shares no code with CBMC. Where both
 report a claim true, two tools built apart vouch for it. `19 · CPAchecker`
-runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-243).
+runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-244).
 
 | unit | header | path | job |
 |------|--------|------|-----|
@@ -16,12 +16,12 @@ runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-243).
 | `tools/cbmc/ptr.c` | `core/primitives/ptr.h`, twenty-one functions | `portable`: its one path | `cpachecker-ptr`, held (VERIFY-241) |
 | `tools/cbmc/contract.c` | `core/primitives/contract.h`, three functions | `hosted`; `freestanding`: `-DCANON_FREESTANDING`, without `contract_default_handler` or its harness | `cpachecker-contract`, held (VERIFY-241), but three overflow runs left out |
 | `tools/cbmc/lifetime.c` | `core/primitives/lifetime.h`, one function | `c11`: C11's atomics, `-std=c11`; `gnu`: GCC's `__atomic_fetch_add`; `plain`: `-DCANON_LIFETIME_NO_ATOMICS`; each `-DCANON_LIFETIME_DEBUG`. Its counter, a static, starts at its initializer, 1, where CBMC's `--nondet-static` starts it anywhere | `cpachecker-lifetime`: `plain` held (VERIFY-241), but its control left out; `c11` and `gnu` measured (VERIFY-240), where CPAchecker stops with an exception |
-| `tools/cbmc/memory.c` | `core/memory.h` | `hosted`; CBMC's `--malloc-may-fail` has no counterpart here | `cpachecker-memory`, measured (VERIFY-242); its source read since `shim.h` declares CBMC's own primitives (VERIFY-243) |
-| `tools/cbmc/arena.c` | `core/arena.h` | `release`; `debug`: `-DCANON_ARENA_DEBUG -DCANON_LIFETIME_DEBUG`; `debug_plain`: those and `-DCANON_LIFETIME_NO_ATOMICS`, a path CBMC does not take (VERIFY-243) | `cpachecker-arena`: `release` held (VERIFY-243), but six undecided; `debug` and `debug_plain` measured (VERIFY-242, VERIFY-243) |
-| `tools/cbmc/pool.c` | `core/pool.h` | `release`; `debug` and `debug_plain`, as `arena.c`'s | `cpachecker-pool`: `release` held (VERIFY-243), but four undecided; `debug` and `debug_plain` measured (VERIFY-242, VERIFY-243) |
-| `tools/cbmc/region.c` | `core/region.h` | `default`; `ndebug`; `strict`: `-DNDEBUG -DCANON_STRICT`; `no_parent`; `debug` and `debug_plain`, as `arena.c`'s | `cpachecker-region`, measured (VERIFY-242, VERIFY-243) |
-| `tools/cbmc/slice.c` | `core/slice.h` | `default`; `ndebug`; `odd`: `-DSLICE_ELEM_ODD` | `cpachecker-slice`, measured (VERIFY-242) |
-| `tools/cbmc/ownership.c` | `core/ownership.h` | `default`; `no_require`: `-DCANON_NO_REQUIRE` | `cpachecker-ownership`, measured (VERIFY-242); its source read since `harness_owned_elem_drop` chooses its free function with an `if` (VERIFY-243) |
+| `tools/cbmc/memory.c` | `core/memory.h` | `hosted`; CBMC's `--malloc-may-fail` has no counterpart here | `cpachecker-memory`, measured (VERIFY-242); its source read since `shim.h` declares CBMC's own primitives (VERIFY-243); measured under predicate analysis too (VERIFY-244) |
+| `tools/cbmc/arena.c` | `core/arena.h` | `release`; `debug`: `-DCANON_ARENA_DEBUG -DCANON_LIFETIME_DEBUG`; `debug_plain`: those and `-DCANON_LIFETIME_NO_ATOMICS`, a path CBMC does not take (VERIFY-243) | `cpachecker-arena`: `release` and `debug_plain` held (VERIFY-243, VERIFY-244), but six undecided on each; `debug` measured (VERIFY-242) |
+| `tools/cbmc/pool.c` | `core/pool.h` | `release`; `debug` and `debug_plain`, as `arena.c`'s | `cpachecker-pool`: `release` and `debug_plain` held (VERIFY-243, VERIFY-244), but four undecided on each; `debug` measured (VERIFY-242) |
+| `tools/cbmc/region.c` | `core/region.h` | `default`; `ndebug`; `strict`: `-DNDEBUG -DCANON_STRICT`; `no_parent`; `debug` and `debug_plain`, as `arena.c`'s | `cpachecker-region`, measured (VERIFY-242, VERIFY-243); its `any_hook` chooses a hook with `if`s (VERIFY-244) |
+| `tools/cbmc/slice.c` | `core/slice.h` | `default`; `ndebug`; `odd`: `-DSLICE_ELEM_ODD` | `cpachecker-slice`, measured (VERIFY-242); and under predicate analysis too (VERIFY-244) |
+| `tools/cbmc/ownership.c` | `core/ownership.h` | `default`; `no_require`: `-DCANON_NO_REQUIRE` | `cpachecker-ownership`, measured (VERIFY-242), its source read since `harness_owned_elem_drop` chooses its free function with an `if` (VERIFY-243); held (VERIFY-244) |
 
 A path runs the harnesses and the control its preprocessed source
 defines, and the notice names those it leaves out (VERIFY-240). An entry
@@ -45,7 +45,19 @@ where CPAchecker 4.3 stops building its model of the program
 `lifetime.c`'s `plain` path, so that CPAchecker reaches the debug code:
 a path CBMC does not take, which differs from `debug` in that counter
 alone, whose plain level CBMC checks on `lifetime.c` (VERIFY-243, the
-author's choice). `debug` stays measured.
+author's choice). `debug` stays measured; `arena.c`'s and `pool.c`'s
+`debug_plain` are held as their `release` is (VERIFY-244).
+
+**Another analysis.** CPAchecker's default configuration selects an
+analysis by what a program holds, and for `slice.c` and `memory.c` it
+selects a value analysis with fallbacks, which takes the object `malloc`
+gives for an unknown value: there `slice.c`'s control is TRUE, a
+counterexample CBMC finds missed, and `memory.c`'s UNKNOWN (VERIFY-243).
+`cpachecker.py run --analysis predicate` runs a unit `ANALYZED` names
+under CPAchecker's predicate analysis, `--predicateAnalysis`, which the
+signed-overflow check runs too and which models `malloc`'s objects:
+`slice.c` and `memory.c`, measured, beside the default, their notices
+titled ", predicate analysis" (VERIFY-244, the author's choice).
 
 **The shim.** `cpachecker.py` preprocesses a unit with `shim.h` first
 (`gcc -E -P -std=c99 -include shim.h`), which writes CBMC's idioms in
@@ -145,7 +157,9 @@ measured (VERIFY-231), is held since VERIFY-232. `compare.c`, measured
 `builtins` paths, measured (VERIFY-235), are held since VERIFY-236; a
 unit's entry may name the record that measures a path of it.
 `arena.c`'s and `pool.c`'s `release` paths, measured (VERIFY-242), are
-held since VERIFY-243.
+held since VERIFY-243, and their `debug_plain` paths, measured
+(VERIFY-243), since VERIFY-244. `ownership.c`, measured (VERIFY-242,
+VERIFY-243), is held since VERIFY-244.
 
 **Undecided, not run.** `cpachecker.py`'s `UNDECIDED` names a harness
 CPAchecker left UNKNOWN, at its 900 s or as an incomplete analysis, with
@@ -167,7 +181,9 @@ under the signed-overflow analysis, which still runs it: on `release`,
 `arena.c`'s four other allocations, "incomplete analysis" within 11 s,
 and `pool.c`'s `harness_pool_init`, UNKNOWN at its 900 s, and its two
 allocations of zero bytes, within 5 s (VERIFY-242; VERIFY-243, the
-author's choice).
+author's choice). On `debug_plain`, the same harnesses, as VERIFY-243
+measured them there, in the same tables (VERIFY-244, the author's
+choice).
 
 **Left out of the overflow check, and controls left out.**
 `OVERFLOW_UNDECIDED` names a harness the signed-overflow analysis does not
@@ -200,12 +216,13 @@ returns (VERIFY-235), which CBMC verifies there (VERIFY-214);
 `harness_bits_popcount`, through `__builtin_popcountll`, is TRUE.
 `cpachecker.py check`, in `8 · Records`, holds each entry of `MEASURED`,
 `UNDECIDED`, `CLAIMS_UNDECIDED`, `SET_ASIDE`, `OVERFLOW_UNDECIDED` and
-`LIMITS` to a path and a harness of its unit, and each record to naming
-what it measures.
+`LIMITS` to a path and a harness of its unit, each entry of `ANALYZED` to
+a unit and an analysis, and each record to naming what it measures.
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/checked.c --tool DIR
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/compare.c --tool DIR
+    python3 tools/cpachecker/cpachecker.py run tools/cbmc/slice.c --tool DIR --analysis predicate
     python3 tools/cpachecker/cpachecker.py check
 
 `run` writes each unit's preprocessed source and each harness's output to

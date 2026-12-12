@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229 to VERIFY-243).
+checker (VERIFY-229 to VERIFY-244).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -56,9 +56,13 @@ is CPAchecker's entry function in turn:
                           debug_plain (CANON_LIFETIME_NO_ATOMICS, as
                           lifetime.c's plain), measured (VERIFY-243),
                           where CBMC's debug, GCC's __atomic, stops
-                          CPAchecker; memory.c's malloc fails as it may
-                          under CBMC's --malloc-may-fail, not as
-                          CPAchecker's may
+                          CPAchecker; arena.c's and pool.c's held
+                          (VERIFY-244) as their release; ownership.c
+                          held (VERIFY-244); slice.c and memory.c
+                          measured under predicate analysis too
+                          (ANALYZED, VERIFY-244); memory.c's malloc
+                          fails as it may under CBMC's --malloc-may-fail,
+                          not as CPAchecker's may
 
 A path runs the harnesses and the control its preprocessed source defines;
 the notice names those it leaves out (VERIFY-240). An entry that uses a
@@ -134,7 +138,14 @@ is not run, and its notice says "left out": lifetime.c's on plain, whose
 claim holds from the counter's initializer (VERIFY-241, the author's
 choice).
 
+"run --analysis NAME" runs a unit ANALYZED names under that configuration
+of ANALYSES, not the default, measured, every harness and the control
+but those of CBMC's own primitives, its notices titled ", NAME analysis":
+slice.c and memory.c under predicate analysis, --predicateAnalysis
+(VERIFY-244, the author's choice).
+
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR [--report-only]
+    python3 tools/cpachecker/cpachecker.py run tools/cbmc/slice.c --tool DIR --analysis predicate
     python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/bits.c --tool DIR
     python3 tools/cpachecker/cpachecker.py check
 
@@ -143,7 +154,8 @@ each unit's preprocessed source and each harness's output to
 cpachecker_out/, run from the repository's root. "check" is 8 · Records': each MEASURED entry a path
 and a harness of its unit, and its record naming the harness; each unit
 measured, its record naming it; each UNDECIDED, CLAIMS_UNDECIDED,
-SET_ASIDE, OVERFLOW_UNDECIDED and LIMITS entry likewise.
+SET_ASIDE, OVERFLOW_UNDECIDED and LIMITS entry likewise; each ANALYZED
+entry a unit and an analysis, its record naming the unit.
 """
 import glob
 import os
@@ -201,14 +213,14 @@ UNITS = {
         'paths': {'release': [], 'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG'],
                   'debug_plain': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG',
                                   '-DCANON_LIFETIME_NO_ATOMICS']},
-        'measured': {'debug': 'VERIFY-242', 'debug_plain': 'VERIFY-243'},
+        'measured': {'debug': 'VERIFY-242'},
     },
     'tools/cbmc/pool.c': {
         'header': 'core/pool.h',
         'paths': {'release': [], 'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG'],
                   'debug_plain': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG',
                                   '-DCANON_LIFETIME_NO_ATOMICS']},
-        'measured': {'debug': 'VERIFY-242', 'debug_plain': 'VERIFY-243'},
+        'measured': {'debug': 'VERIFY-242'},
     },
     'tools/cbmc/region.c': {
         'header': 'core/region.h',
@@ -228,7 +240,6 @@ UNITS = {
     'tools/cbmc/ownership.c': {
         'header': 'core/ownership.h',
         'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']},
-        'measured': 'VERIFY-242',
     },
 }
 # The harnesses given more CPU time than LIMIT, each with its limit and the
@@ -259,6 +270,9 @@ UNDECIDED = {
     ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc_zero'): 'VERIFY-242',
     ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc_aligned_zero'): 'VERIFY-242',
     ('tools/cbmc/pool.c', 'release', 'harness_pool_get_const'): 'VERIFY-242',
+    ('tools/cbmc/arena.c', 'debug_plain', 'harness_arena_alloc_zero'): 'VERIFY-243',
+    ('tools/cbmc/arena.c', 'debug_plain', 'harness_arena_alloc_aligned_zero'): 'VERIFY-243',
+    ('tools/cbmc/pool.c', 'debug_plain', 'harness_pool_get_const'): 'VERIFY-243',
 }
 # The harnesses the claims check does not run, each with the record that
 # measured it UNKNOWN there, and TRUE under the signed-overflow analysis,
@@ -274,6 +288,26 @@ CLAIMS_UNDECIDED = {
     ('tools/cbmc/pool.c', 'release', 'harness_pool_init'): 'VERIFY-242',
     ('tools/cbmc/pool.c', 'release', 'harness_pool_alloc_zero'): 'VERIFY-242',
     ('tools/cbmc/pool.c', 'release', 'harness_pool_try_alloc_zero'): 'VERIFY-242',
+    ('tools/cbmc/arena.c', 'debug_plain', 'harness_arena_alloc'): 'VERIFY-243',
+    ('tools/cbmc/arena.c', 'debug_plain', 'harness_arena_alloc_aligned'): 'VERIFY-243',
+    ('tools/cbmc/arena.c', 'debug_plain', 'harness_arena_try_alloc'): 'VERIFY-243',
+    ('tools/cbmc/arena.c', 'debug_plain', 'harness_arena_try_alloc_aligned'): 'VERIFY-243',
+    ('tools/cbmc/pool.c', 'debug_plain', 'harness_pool_init'): 'VERIFY-243',
+    ('tools/cbmc/pool.c', 'debug_plain', 'harness_pool_alloc_zero'): 'VERIFY-243',
+    ('tools/cbmc/pool.c', 'debug_plain', 'harness_pool_try_alloc_zero'): 'VERIFY-243',
+}
+# The units also measured under another of CPAchecker's configurations
+# than its default, "run --analysis NAME": (unit, analysis) -> record. The
+# default selects its value analysis for slice.c and memory.c, which takes
+# the object malloc gives for an unknown value and finds slice.c's
+# control TRUE and memory.c's UNKNOWN (VERIFY-243); its predicate
+# analysis, which the overflow check runs, models malloc's objects
+# (VERIFY-244, the author's choice). Measured, every harness but those of
+# CBMC's own primitives, under SV-COMP's 900 s.
+ANALYSES = {'predicate': ('--predicateAnalysis',)}
+ANALYZED = {
+    ('tools/cbmc/slice.c', 'predicate'): 'VERIFY-244',
+    ('tools/cbmc/memory.c', 'predicate'): 'VERIFY-244',
 }
 # The harnesses set aside strictly, CPAchecker's false reports, each with
 # the record that measured it FALSE where CBMC verifies it: (unit, path,
@@ -588,6 +622,11 @@ def problems():
             out.append(f'CONTROLS_OUT: {unit} {path} {name} is not a unit, a path of it and a control of it')
         if not names_in(records, rid, name):
             out.append(f'CONTROLS_OUT: {path} {name}: {rid} does not name `{name}`')
+    for (unit, analysis), rid in sorted(ANALYZED.items()):
+        if unit not in UNITS or analysis not in ANALYSES:
+            out.append(f'ANALYZED: {unit} {analysis} is not a unit and an analysis of ANALYSES')
+        elif not names_in(records, rid, unit):
+            out.append(f'ANALYZED: {unit} {analysis}: {rid}, which measures it, does not name `{unit}`')
     for unit, entry in UNITS.items():
         m = entry.get('measured')
         for path in (m if isinstance(m, dict) else ()):
@@ -608,15 +647,21 @@ def check():
           f'measured; {len(UNDECIDED)} undecided; {len(CLAIMS_UNDECIDED)} left out of the claims check; '
           f'{len(SET_ASIDE)} set aside; {len(LIMITS)} with more time; '
           f'{len(OVERFLOW_UNDECIDED)} left out of the overflow check; {len(CONTROLS_OUT)} control(s) left out; '
-          f'{len(out)} problem(s)')
+          f'{len(ANALYZED)} unit(s) measured under another analysis too; {len(out)} problem(s)')
     for p in out:
         print('  ' + p)
     return 1 if out else 0
 
 
-def run(unit, tool_dir, report_only):
+def run(unit, tool_dir, report_only, analysis=None):
+    """Each harness and control of each path of a unit under the default
+    configuration, held or measured as the tables say; or, with analysis,
+    under that configuration of ANALYSES, measured (VERIFY-244)."""
     if unit not in UNITS:
         fail(f'{unit} is not a unit: {", ".join(UNITS)}')
+    if analysis and (unit, analysis) not in ANALYZED:
+        fail(f'{unit} is not measured under {analysis} analysis: {", ".join(f"{u} {a}" for u, a in ANALYZED)}')
+    config = ANALYSES[analysis] if analysis else ()
     names, controls = entries(unit)
     tool = launcher(tool_dir)
     env, java, java_from = java_env()
@@ -628,10 +673,18 @@ def run(unit, tool_dir, report_only):
         print(f'cpachecker --version: {l}', flush=True)
     print(f'Java: {jvm} ({java_from})', flush=True)
     print(f'its preprocessor: {output_lines(["gcc", "--version"], env)[0]}', flush=True)
-    print(f'Options: {" ".join(options())}, the default configuration and specification', flush=True)
-    print(f'::notice title=cpachecker tool::{version}; Java: {jvm} ({java_from})', flush=True)
+    if analysis:
+        print(f'Options: {" ".join(options())} {" ".join(config)}, the default specification; measured '
+              f'({ANALYZED[(unit, analysis)]})', flush=True)
+    else:
+        print(f'Options: {" ".join(options())}, the default configuration and specification', flush=True)
+        print(f'::notice title=cpachecker tool::{version}; Java: {jvm} ({java_from})', flush=True)
     stem = os.path.splitext(os.path.basename(unit))[0]
     short = os.path.basename(header)
+    # Under another analysis, its title and its runs' directories say so;
+    # the tables of the default configuration's verdicts do not apply.
+    titled = f', {analysis} analysis' if analysis else ''
+    tagged = f'-{analysis}' if analysis else ''
     bad = 0
     os.makedirs(OUT, exist_ok=True)
     for path, flags in UNITS[unit]['paths'].items():
@@ -642,11 +695,12 @@ def run(unit, tool_dir, report_only):
             fail(f'gcc -E {unit} ({path}): {(r.stderr or r.stdout).strip()[:300]}')
         start, slowest, held, true, measured, controlled, aside = time.time(), None, 0, 0, [], [], []
         counts = {'TRUE': 0, 'FALSE': 0, 'UNKNOWN': 0, None: 0}
-        whole = measured_by(unit, path)
+        whole = ANALYZED[(unit, analysis)] if analysis else measured_by(unit, path)
         here, absent = defined_in(source, names)
         for name in absent:
             print(f'{path} {name}: not run, not in this path\'s source', flush=True)
-        why_not = {n: UNDECIDED.get((unit, path, n)) or CLAIMS_UNDECIDED.get((unit, path, n)) for n in here}
+        why_not = {n: None if analysis else UNDECIDED.get((unit, path, n)) or CLAIMS_UNDECIDED.get((unit, path, n))
+                   for n in here}
         undecided = [n for n in here if why_not[n]]
         for name in undecided:
             print(f'{path} {name}: not run, undecided ({why_not[name]})', flush=True)
@@ -660,7 +714,9 @@ def run(unit, tool_dir, report_only):
         for name in foreign:
             print(f'{path} {name}: not run, CBMC\'s own primitives: {", ".join(primitives[name])}', flush=True)
         spent = []
-        for name in [n for n in here if n not in undecided] + run_controls:
+        # The controls first, so that a budget spent skips no control
+        # (VERIFY-244).
+        for name in run_controls + [n for n in here if n not in undecided]:
             if name in foreign:
                 continue
             if DEADLINE and time.time() > DEADLINE:
@@ -677,9 +733,10 @@ def run(unit, tool_dir, report_only):
                     print(f'::error title=cpachecker {short} {path}::{name}: not run, the budget spent, '
                           f'where {held_as} is held', flush=True)
                 continue
-            limit = LIMITS.get((unit, path, name), (LIMIT, None))[0]
+            limit = LIMIT if analysis else LIMITS.get((unit, path, name), (LIMIT, None))[0]
             verdict, line, seconds, cpu, warnings = run_one(
-                tool, source, os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')), name, env, limit)
+                tool, source, os.path.abspath(os.path.join(OUT, f'{stem}-{path}{tagged}-{name}')), name, env,
+                limit, config)
             shown = verdict or 'no verdict'
             at_claim, at = where(line, claims(unit, name)) if verdict == 'FALSE' else (False, '')
             state = shown + at
@@ -689,7 +746,7 @@ def run(unit, tool_dir, report_only):
                 show_warnings(path, name, warnings)
             if slowest is None or seconds > slowest[1]:
                 slowest = (name, seconds, cpu, of)
-            rid = SET_ASIDE.get((unit, path, name))
+            rid = None if analysis else SET_ASIDE.get((unit, path, name))
             if name in controls:
                 controlled.append(state)
                 wrong = not at_claim
@@ -732,17 +789,17 @@ def run(unit, tool_dir, report_only):
         tail = (f'{left}{kept}the control {", ".join(controlled) or "absent"}; {slow}; '
                 f'{(time.time() - start) / 60:.1f} minutes')
         if not here and not run_controls:
-            summary = f'cpachecker {short} {path}: no harness'
+            summary = f'cpachecker {short} {path}{titled}: no harness'
         elif whole:
             ran = len([n for n in here if n not in undecided and n not in foreign and n not in spent])
-            summary = (f'cpachecker {short} {path}: measured, not held ({whole}): {harnesses(ran)}, '
+            summary = (f'cpachecker {short} {path}{titled}: measured, not held ({whole}): {harnesses(ran)}, '
                        f'{counts["TRUE"]} TRUE, {counts["UNKNOWN"]} UNKNOWN, {counts["FALSE"]} FALSE, '
                        f'{counts[None]} without a verdict; {tail}')
         else:
             summary = (f'cpachecker {short} {path}: {true} of {held} held harnesses TRUE; measured, not held: '
                        f'{"; ".join(measured) or "none"}; {tail}')
         print(summary, flush=True)
-        print(f'::notice title=cpachecker {short} {path}::{summary}', flush=True)
+        print(f'::notice title=cpachecker {short} {path}{titled}::{summary}', flush=True)
     if report_only:
         print('report only: the verdicts hold nothing', flush=True)
         return 0
@@ -852,8 +909,15 @@ def main(argv):
         i = argv.index('--budget')
         DEADLINE = time.time() + 60 * float(argv[i + 1])
         argv = argv[:i] + argv[i + 2:]
+    analysis = None
+    if '--analysis' in argv:
+        i = argv.index('--analysis')
+        analysis = argv[i + 1]
+        if analysis not in ANALYSES:
+            fail(f'--analysis {analysis}: not one of {", ".join(ANALYSES)}')
+        argv = argv[:i] + argv[i + 2:]
     if len(argv) >= 5 and argv[1] == 'run' and argv[3] == '--tool':
-        return run(argv[2], argv[4], '--report-only' in argv[5:])
+        return run(argv[2], argv[4], '--report-only' in argv[5:], analysis)
     if len(argv) == 5 and argv[1] == 'overflow' and argv[3] == '--tool':
         return overflow(argv[2], argv[4])
     if len(argv) == 2 and argv[1] == 'check':

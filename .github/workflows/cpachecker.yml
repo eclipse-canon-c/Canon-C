@@ -72,6 +72,11 @@ name: "19 · CPAchecker"
 # debug code; memory.h's source readable, CBMC's own primitives declared
 # in the shim, and ownership.c's, one conditional an if; and where
 # CPAchecker throws, or does not refute a control, the log says more.
+# VERIFY-244, as the author chose (2026-12-12): ownership.h held, and
+# arena.h's and pool.h's debug paths without atomics, as their release;
+# region.c's hook chosen by ifs, as ownership.c's free function is; and
+# slice.h and memory.h measured under CPAchecker's predicate analysis
+# too, beside the default, which selects a value analysis for them.
 # Runs when tools/cpachecker/, the harnesses it takes, the headers they
 # check, the headers those include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
@@ -406,12 +411,13 @@ jobs:
           retention-days: 90
 
   cpachecker-memory:
-    name: "cpachecker: memory.h (VERIFY-242, measuring)"
+    name: "cpachecker: memory.h (VERIFY-242, VERIFY-244, measuring)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    # Three measuring steps, of 100, 40 and 100 minutes at most.
+    timeout-minutes: 270
     env:
       # CPAchecker 4.3's archive, the one file of Zenodo record 24339049,
       # "CPAchecker Release 4.3 (unix)": 161,729,516 bytes, its MD5 the
@@ -443,6 +449,13 @@ jobs:
         timeout-minutes: 40
         continue-on-error: true
         run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/memory.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
+      - name: "memory.h's harnesses under CPAchecker's predicate analysis, its one path, hosted (VERIFY-244, measuring)"
+        # Beside the default configuration, which selects a value
+        # analysis here: measured, the step cannot fail its job; no run
+        # starts after its budget, 75 minutes.
+        timeout-minutes: 100
+        continue-on-error: true
+        run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/memory.c --tool "$RUNNER_TEMP/cpachecker" --analysis predicate --budget 75
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6
@@ -453,7 +466,7 @@ jobs:
           retention-days: 90
 
   cpachecker-arena:
-    name: "cpachecker: arena.h (VERIFY-242, VERIFY-243, release enforced)"
+    name: "cpachecker: arena.h (VERIFY-242 to VERIFY-244, release and debug_plain enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -480,14 +493,13 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "arena.h's harnesses under CPAchecker, release, debug and debug without atomics (VERIFY-242, VERIFY-243, release enforced)"
-        # release held, its runs first: a harness not TRUE, a control not
+      - name: "arena.h's harnesses under CPAchecker, release, debug and debug without atomics (VERIFY-242 to VERIFY-244, release and debug_plain enforced)"
+        # release and debug_plain held: a harness not TRUE, a control not
         # FALSE at its claim, or a run the budget skips fails the job.
-        # debug and debug_plain measured. No run starts after the budget,
-        # 75 minutes.
+        # debug measured. No run starts after the budget, 75 minutes.
         timeout-minutes: 100
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/arena.c --tool "$RUNNER_TEMP/cpachecker" --budget 75
-      - name: "arena.h's harnesses under CPAchecker's signed-overflow analysis, release, debug and debug without atomics (VERIFY-242, VERIFY-243, release enforced)"
+      - name: "arena.h's harnesses under CPAchecker's signed-overflow analysis, release, debug and debug without atomics (VERIFY-242 to VERIFY-244, release and debug_plain enforced)"
         timeout-minutes: 40
         run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/arena.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
       - name: Upload each harness's output
@@ -500,7 +512,7 @@ jobs:
           retention-days: 90
 
   cpachecker-pool:
-    name: "cpachecker: pool.h (VERIFY-242, VERIFY-243, release enforced)"
+    name: "cpachecker: pool.h (VERIFY-242 to VERIFY-244, release and debug_plain enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -527,14 +539,13 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "pool.h's harnesses under CPAchecker, release, debug and debug without atomics (VERIFY-242, VERIFY-243, release enforced)"
-        # release held, its runs first: a harness not TRUE, a control not
+      - name: "pool.h's harnesses under CPAchecker, release, debug and debug without atomics (VERIFY-242 to VERIFY-244, release and debug_plain enforced)"
+        # release and debug_plain held: a harness not TRUE, a control not
         # FALSE at its claim, or a run the budget skips fails the job.
-        # debug and debug_plain measured. No run starts after the budget,
-        # 75 minutes.
+        # debug measured. No run starts after the budget, 75 minutes.
         timeout-minutes: 100
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/pool.c --tool "$RUNNER_TEMP/cpachecker" --budget 75
-      - name: "pool.h's harnesses under CPAchecker's signed-overflow analysis, release, debug and debug without atomics (VERIFY-242, VERIFY-243, release enforced)"
+      - name: "pool.h's harnesses under CPAchecker's signed-overflow analysis, release, debug and debug without atomics (VERIFY-242 to VERIFY-244, release and debug_plain enforced)"
         timeout-minutes: 40
         run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/pool.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
       - name: Upload each harness's output
@@ -594,12 +605,13 @@ jobs:
           retention-days: 90
 
   cpachecker-slice:
-    name: "cpachecker: slice.h (VERIFY-242, measuring)"
+    name: "cpachecker: slice.h (VERIFY-242, VERIFY-244, measuring)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    # Three measuring steps, of 100, 40 and 100 minutes at most.
+    timeout-minutes: 270
     env:
       # CPAchecker 4.3's archive, the one file of Zenodo record 24339049,
       # "CPAchecker Release 4.3 (unix)": 161,729,516 bytes, its MD5 the
@@ -631,6 +643,13 @@ jobs:
         timeout-minutes: 40
         continue-on-error: true
         run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/slice.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
+      - name: "slice.h's harnesses under CPAchecker's predicate analysis, its three paths (VERIFY-244, measuring)"
+        # Beside the default configuration, which selects a value
+        # analysis here: measured, the step cannot fail its job; no run
+        # starts after its budget, 75 minutes.
+        timeout-minutes: 100
+        continue-on-error: true
+        run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/slice.c --tool "$RUNNER_TEMP/cpachecker" --analysis predicate --budget 75
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6
@@ -641,7 +660,7 @@ jobs:
           retention-days: 90
 
   cpachecker-ownership:
-    name: "cpachecker: ownership.h (VERIFY-242, measuring)"
+    name: "cpachecker: ownership.h (VERIFY-242, VERIFY-244, enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -668,16 +687,11 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "ownership.h's harnesses under CPAchecker, default and without its requires (VERIFY-242, measuring)"
-        # Measured: its verdicts hold nothing, and the step cannot fail
-        # its job; no run starts after its budget, 75 minutes.
-        timeout-minutes: 100
-        continue-on-error: true
-        run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/ownership.c --tool "$RUNNER_TEMP/cpachecker" --budget 75
-      - name: "ownership.h's harnesses under CPAchecker's signed-overflow analysis, default and without its requires (VERIFY-242, measuring)"
-        timeout-minutes: 40
-        continue-on-error: true
-        run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/ownership.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
+      - name: "ownership.h's harnesses under CPAchecker, default and without its requires (VERIFY-242, VERIFY-244, enforced)"
+        run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/ownership.c --tool "$RUNNER_TEMP/cpachecker"
+      - name: "ownership.h's harnesses under CPAchecker's signed-overflow analysis, default and without its requires (VERIFY-242, VERIFY-244, enforced)"
+        timeout-minutes: 30
+        run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/ownership.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6
