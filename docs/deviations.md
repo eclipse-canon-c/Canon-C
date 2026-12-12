@@ -63708,6 +63708,7 @@ initializer. What of it to hold is the author's to choose.
 | **ID**         | VERIFY-241 |
 | **Date**       | 2026-12-12 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-12 — Scored: F1 to F8 MATCH. CLOSED: eight of eight ("Scored", below). `8`, `17` and `19` ran, green at their first attempt. CPAchecker holds `ptr.h`, `contract.h` and `lifetime.h`'s `plain` path, as the author chose, three of `contract.h`'s overflow runs and `lifetime.h`'s control left out. On `c11` and `gnu` CPAchecker stops with a `ClassCastException` building its model of the program: a defect of CPAchecker 4.3's, not of `lifetime.h` ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | 46848146 (VERIFY-240's change; its close is pushed with this): `8` #281 and `19` #12 there, green. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: `ptr.c` and `contract.c` held, `lifetime.c`'s `plain` path held; `OVERFLOW_UNDECIDED` and `CONTROLS_OUT`, new; a run without a verdict shows why. `.github/workflows/cpachecker.yml`: the three jobs enforced, their names and steps', and its header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `README.md`, `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its thirteenth part: VERIFY-240's "What follows", held as the author chose (2026-12-12). |
@@ -63806,3 +63807,39 @@ Nothing of CPAchecker, by the author's rule.
   `pool.h`, `region.h`, `slice.h` and `ownership.h`, measured first.
 - **F8's lines** say what CPAchecker cannot take on `c11` and `gnu`; the
   record after says what follows from them.
+
+### Scored (2026-12-12)
+
+The push of 545e3008, 1f6725c3 and c5f3fdc4 started three workflows, each
+green at its first attempt: `8` #282 in 19 s, `17` #61 in 9 s and `19`
+#13 in 10.7 minutes. Their 9 jobs gave 29 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| F1 | **MATCH.** `8`, `17` and `19` ran, and no other. |
+| F2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 0 harness(es) and 2 path(s) measured; 7 undecided; 7 set aside; 1 with more time; 3 left out of the overflow check; 1 control(s) left out; 0 problem(s)", and "workflow lists: 19 workflows, 756 files their jobs read against their paths: 0 problem(s)". |
+| F3 | **MATCH.** `17` green, its notice #60's. |
+| F4 | **MATCH.** The held jobs green, their 13 notices #12's but the times and the slowest names set aside; the run in 10.7 minutes. |
+| F5 | **MATCH.** "cpachecker ptr.h portable: 21 of 21 held harnesses TRUE; measured, not held: none; the control FALSE at its claim; the slowest harness_ptr_range_in_range, 147.1 s, 152.3 s of CPU; 4.6 minutes" and "cpachecker ptr.h portable, signed overflow: 21 of 21 held harnesses TRUE; the control FALSE at its line; ...". |
+| F6 | **MATCH.** `contract.h`'s four notices in the words predicted, "3 of 3" and "2 of 2" held, its controls FALSE at their claims, and under the overflow analysis "1 of 1" on each path with its undecided named. |
+| F7 | **MATCH.** "cpachecker lifetime.h plain: 1 of 1 held harnesses TRUE; measured, not held: none; the control left out (VERIFY-241); ..." and "cpachecker lifetime.h plain, signed overflow: 1 of 1 held harnesses TRUE; the control FALSE at its line; ..."; `c11`'s and `gnu`'s four notices #12's but the times. No annotation but the run's 28 notices and `17`'s one. |
+| F8 | **MATCH.** Each of the eight runs on `c11` and `gnu` names a Java exception: "Exception in thread "main" java.lang.ClassCastException: class org.sosy_lab.cpachecker.cfa.ast.c.CFunctionCallExpression cannot be cast to class org.sosy_lab.cpachecker.cfa.ast.c.CExpression ...". |
+
+Eight of eight.
+
+**What F8's lines say.** CPAchecker 4.3 stops while it builds its model of
+the program, its CFA, taking a function call for an expression: the call
+of GCC's `__atomic_fetch_add` that initializes `lifetime.h`'s `c_`, made
+directly on `gnu`, and on `c11` as C11's `atomic_fetch_add_explicit`,
+which GCC's `<stdatomic.h>` makes that call. The overflow control
+appended to those sources stops
+there too, before any analysis. That is a defect of CPAchecker's, where
+the C is GCC's and CBMC checks it; the paths stay measured, and a later
+CPAchecker that builds them shows here.
+
+**Closed.** CPAchecker holds every header of `core/primitives/` CBMC
+checks, as far as it can take each: all their harnesses but seven
+undecided, seven set aside as its false reports, and `lifetime.h`'s
+`c11` and `gnu` paths, which it cannot build; every control at its claim
+but `lifetime.h`'s, which a counter from its initializer cannot refute;
+and the signed-overflow analysis on each, but three of `contract.h`'s.
