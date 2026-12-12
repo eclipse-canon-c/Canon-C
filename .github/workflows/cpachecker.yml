@@ -55,6 +55,11 @@ name: "19 · CPAchecker"
 # contract.h and lifetime.h, on CBMC's paths, as the author chose
 # (2026-12-11): their harnesses and controls, and the signed-overflow
 # analysis, measured, in steps that cannot fail their jobs.
+# VERIFY-241 holds them, as the author chose (2026-12-12): ptr.h's both
+# checks; contract.h's but three overflow runs it measured UNKNOWN, left
+# out; lifetime.h's plain path but its control, which a counter from its
+# initializer cannot refute, left out; lifetime.h's c11 and gnu paths,
+# where CPAchecker stops with an exception, still measured.
 # Runs when tools/cpachecker/, the harnesses it takes, the headers they
 # check, the headers those include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
@@ -237,7 +242,7 @@ jobs:
           retention-days: 90
 
   cpachecker-ptr:
-    name: "cpachecker: ptr.h (VERIFY-240, measuring)"
+    name: "cpachecker: ptr.h (VERIFY-240, VERIFY-241, enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -264,15 +269,10 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "ptr.h's harnesses under CPAchecker, its one path (VERIFY-240, measuring)"
-        # Measured: its verdicts hold nothing, and the step cannot fail
-        # its job.
-        timeout-minutes: 110
-        continue-on-error: true
+      - name: "ptr.h's harnesses under CPAchecker, its one path (VERIFY-240, VERIFY-241, enforced)"
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/ptr.c --tool "$RUNNER_TEMP/cpachecker"
-      - name: "ptr.h's harnesses under CPAchecker's signed-overflow analysis, its one path (VERIFY-240, measuring)"
+      - name: "ptr.h's harnesses under CPAchecker's signed-overflow analysis, its one path (VERIFY-240, VERIFY-241, enforced)"
         timeout-minutes: 30
-        continue-on-error: true
         run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/ptr.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()
@@ -284,7 +284,7 @@ jobs:
           retention-days: 90
 
   cpachecker-contract:
-    name: "cpachecker: contract.h (VERIFY-240, measuring)"
+    name: "cpachecker: contract.h (VERIFY-240, VERIFY-241, enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -311,15 +311,10 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "contract.h's harnesses under CPAchecker, hosted and freestanding (VERIFY-240, measuring)"
-        # Measured: its verdicts hold nothing, and the step cannot fail
-        # its job.
-        timeout-minutes: 110
-        continue-on-error: true
+      - name: "contract.h's harnesses under CPAchecker, hosted and freestanding (VERIFY-240, VERIFY-241, enforced)"
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/contract.c --tool "$RUNNER_TEMP/cpachecker"
-      - name: "contract.h's harnesses under CPAchecker's signed-overflow analysis, hosted and freestanding (VERIFY-240, measuring)"
+      - name: "contract.h's harnesses under CPAchecker's signed-overflow analysis, hosted and freestanding (VERIFY-240, VERIFY-241, enforced)"
         timeout-minutes: 30
-        continue-on-error: true
         run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/contract.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()
@@ -331,7 +326,7 @@ jobs:
           retention-days: 90
 
   cpachecker-lifetime:
-    name: "cpachecker: lifetime.h (VERIFY-240, measuring)"
+    name: "cpachecker: lifetime.h (VERIFY-240, VERIFY-241, plain enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -358,15 +353,10 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "lifetime.h's harnesses under CPAchecker, at its three levels (VERIFY-240, measuring)"
-        # Measured: its verdicts hold nothing, and the step cannot fail
-        # its job.
-        timeout-minutes: 110
-        continue-on-error: true
+      - name: "lifetime.h's harnesses under CPAchecker, at its three levels (VERIFY-240, VERIFY-241, plain enforced)"
         run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/lifetime.c --tool "$RUNNER_TEMP/cpachecker"
-      - name: "lifetime.h's harnesses under CPAchecker's signed-overflow analysis, at its three levels (VERIFY-240, measuring)"
+      - name: "lifetime.h's harnesses under CPAchecker's signed-overflow analysis, at its three levels (VERIFY-240, VERIFY-241, plain enforced)"
         timeout-minutes: 30
-        continue-on-error: true
         run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/lifetime.c --tool "$RUNNER_TEMP/cpachecker"
       - name: Upload each harness's output
         if: always()

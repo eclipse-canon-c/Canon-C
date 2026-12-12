@@ -6,16 +6,16 @@ SAT solver. CPAchecker reaches its verdicts by other methods, predicate
 abstraction, k-induction and interpolation among them, in a portfolio its
 default configuration chooses, and shares no code with CBMC. Where both
 report a claim true, two tools built apart vouch for it. `19 · CPAchecker`
-runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-240).
+runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-241).
 
 | unit | header | path | job |
 |------|--------|------|-----|
 | `tools/cbmc/bits.c` | `core/primitives/bits.h`, eighteen functions | `fallback`: `-DCANON_BITS_FORCE_FALLBACK`, the portable code WP proves; `builtins`: GCC's `__builtin_popcountll`, `_clzll`, `_ctzll` and `_bswap16` to `_bswap64` | `cpachecker-bits`: `fallback` held; `builtins` held (VERIFY-236), but seven set aside |
 | `tools/cbmc/checked.c` | `core/primitives/checked.h`, thirty functions | `fallback`: `-DCANON_CHECKED_FORCE_FALLBACK`, the portable code WP proves; `builtins`: GCC's `__builtin_add_overflow`, `_sub_overflow` and `_mul_overflow` | `cpachecker-checked`: `fallback` held (VERIFY-232), but three undecided; `builtins` held (VERIFY-236), but four undecided |
 | `tools/cbmc/compare.c` | `core/primitives/compare.h`, twenty-four functions | `portable`: its one path, no builtin | `cpachecker-compare`, held (VERIFY-234) |
-| `tools/cbmc/ptr.c` | `core/primitives/ptr.h`, twenty-one functions | `portable`: its one path | `cpachecker-ptr`, measured (VERIFY-240) |
-| `tools/cbmc/contract.c` | `core/primitives/contract.h`, three functions | `hosted`; `freestanding`: `-DCANON_FREESTANDING`, without `contract_default_handler` or its harness | `cpachecker-contract`, measured (VERIFY-240) |
-| `tools/cbmc/lifetime.c` | `core/primitives/lifetime.h`, one function | `c11`: C11's atomics, `-std=c11`; `gnu`: GCC's `__atomic_fetch_add`; `plain`: `-DCANON_LIFETIME_NO_ATOMICS`; each `-DCANON_LIFETIME_DEBUG`. Its counter, a static, starts at 0, where CBMC's `--nondet-static` starts it anywhere | `cpachecker-lifetime`, measured (VERIFY-240) |
+| `tools/cbmc/ptr.c` | `core/primitives/ptr.h`, twenty-one functions | `portable`: its one path | `cpachecker-ptr`, held (VERIFY-241) |
+| `tools/cbmc/contract.c` | `core/primitives/contract.h`, three functions | `hosted`; `freestanding`: `-DCANON_FREESTANDING`, without `contract_default_handler` or its harness | `cpachecker-contract`, held (VERIFY-241), but three overflow runs left out |
+| `tools/cbmc/lifetime.c` | `core/primitives/lifetime.h`, one function | `c11`: C11's atomics, `-std=c11`; `gnu`: GCC's `__atomic_fetch_add`; `plain`: `-DCANON_LIFETIME_NO_ATOMICS`; each `-DCANON_LIFETIME_DEBUG`. Its counter, a static, starts at 0, where CBMC's `--nondet-static` starts it anywhere | `cpachecker-lifetime`: `plain` held (VERIFY-241), but its control left out; `c11` and `gnu` measured (VERIFY-240), where CPAchecker stops with an exception |
 
 A path runs the harnesses and the control its preprocessed source
 defines, and the notice names those it leaves out (VERIFY-240). A claim
@@ -119,6 +119,19 @@ VERIFY-231); and on GCC's builtins those three and
 `harness_checked_mul_u32`, through `__builtin_mul_overflow`, UNKNOWN there
 at 900 s (VERIFY-235), of which CBMC leaves `harness_checked_mul_isize`
 undecided (VERIFY-236, the author's choice).
+
+**Left out of the overflow check, and controls left out.**
+`OVERFLOW_UNDECIDED` names a harness the signed-overflow analysis does not
+run, with the record that measured it UNKNOWN there: `contract.c`'s
+`harness_contract_default_handler` and `harness_contract_fail_` on
+`hosted`, and `harness_contract_fail_` on `freestanding`, "incomplete
+analysis" in about 2 s (VERIFY-240). `CONTROLS_OUT` names a control a
+path cannot refute here, not run, its notice "the control left out
+(VERIFY-241)": `lifetime.c`'s on `plain`, whose claim is false for a
+counter CBMC's `--nondet-static` gives and holds from the counter's
+initializer, 1, where CPAchecker starts it (VERIFY-241, the author's
+choice). A run without a verdict shows the first line that says why,
+CPAchecker's "Error: ..." or a Java exception's (VERIFY-241).
 
 **Set aside.** `cpachecker.py`'s `SET_ASIDE` names a harness CPAchecker
 reports FALSE where CBMC verifies it, its false report, with the record

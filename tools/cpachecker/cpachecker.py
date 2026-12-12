@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229 to VERIFY-239).
+checker (VERIFY-229 to VERIFY-241).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -27,21 +27,27 @@ is CPAchecker's entry function in turn:
                           path, no builtin, measured (VERIFY-233), held
                           (VERIFY-234)
     tools/cbmc/ptr.c      core/primitives/ptr.h's twenty-one, its one
-                          path, measured (VERIFY-240)
+                          path, measured (VERIFY-240), held (VERIFY-241)
     tools/cbmc/contract.c core/primitives/contract.h's three, hosted and
                           freestanding (CANON_FREESTANDING), which leaves
                           contract_default_handler and its harness out,
-                          measured (VERIFY-240)
+                          measured (VERIFY-240), held (VERIFY-241) but the
+                          three OVERFLOW_UNDECIDED names
     tools/cbmc/lifetime.c core/primitives/lifetime.h's one, at the three
                           levels of its ladder a GCC build reaches: c11,
                           C11's atomics (-std=c11), gnu, GCC's __atomic,
                           and plain (CANON_LIFETIME_NO_ATOMICS), each under
                           CANON_LIFETIME_DEBUG; its counter, a static,
                           starts at 0 here, where CBMC's --nondet-static
-                          starts it anywhere; measured (VERIFY-240)
+                          starts it anywhere; measured (VERIFY-240),
+                          plain held but its control, which CONTROLS_OUT
+                          names (VERIFY-241); c11 and gnu measured, where
+                          CPAchecker stops with an exception
 
 A path runs the harnesses and the control its preprocessed source defines;
-the notice names those it leaves out (VERIFY-240).
+the notice names those it leaves out (VERIFY-240). A run without a verdict
+shows the first line that says why, CPAchecker's "Error: ..." or a Java
+exception's, or else its last line (VERIFY-241).
 
 CPAchecker 4.3 is not in Ubuntu's archive: 19 · CPAchecker takes its
 archive from its Zenodo record, 24339049, its SHA-256 pinned there, the
@@ -96,7 +102,12 @@ with --signed-overflow-check; and a control appended to each preprocessed
 source, cpachecker_overflow_control, whose a + 1 overflows where a is
 INT_MAX. Measured (VERIFY-238), it is held (VERIFY-239, the author's
 choice): each harness must be TRUE, and the control FALSE at its line,
-"integer overflow in line N" where N is its a + 1's.
+"integer overflow in line N" where N is its a + 1's. It leaves out the
+harnesses OVERFLOW_UNDECIDED names too, contract.c's three it measured
+UNKNOWN (VERIFY-241, the author's choice). A control CONTROLS_OUT names
+is not run, and its notice says "left out": lifetime.c's on plain, whose
+claim holds from the counter's initializer (VERIFY-241, the author's
+choice).
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR [--report-only]
     python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/bits.c --tool DIR
@@ -143,19 +154,17 @@ UNITS = {
     'tools/cbmc/ptr.c': {
         'header': 'core/primitives/ptr.h',
         'paths': {'portable': []},
-        'measured': 'VERIFY-240',
     },
     'tools/cbmc/contract.c': {
         'header': 'core/primitives/contract.h',
         'paths': {'hosted': [], 'freestanding': ['-DCANON_FREESTANDING']},
-        'measured': 'VERIFY-240',
     },
     'tools/cbmc/lifetime.c': {
         'header': 'core/primitives/lifetime.h',
         'paths': {'c11': ['-DCANON_LIFETIME_DEBUG', '-std=c11'],
                   'gnu': ['-DCANON_LIFETIME_DEBUG'],
                   'plain': ['-DCANON_LIFETIME_DEBUG', '-DCANON_LIFETIME_NO_ATOMICS']},
-        'measured': 'VERIFY-240',
+        'measured': {'c11': 'VERIFY-240', 'gnu': 'VERIFY-240'},
     },
 }
 # The harnesses given more CPU time than LIMIT, each with its limit and the
@@ -198,6 +207,23 @@ SET_ASIDE = {
     ('tools/cbmc/bits.c', 'builtins', 'harness_bits_bswap32'): 'VERIFY-235',
     ('tools/cbmc/bits.c', 'builtins', 'harness_bits_bswap64'): 'VERIFY-235',
 }
+# The harnesses the signed-overflow analysis does not run, each with the
+# record that measured it UNKNOWN there: contract.c's that end in the
+# handler or abort(), "incomplete analysis" in about 2 s (VERIFY-240;
+# VERIFY-241, the author's choice).
+OVERFLOW_UNDECIDED = {
+    ('tools/cbmc/contract.c', 'hosted', 'harness_contract_default_handler'): 'VERIFY-240',
+    ('tools/cbmc/contract.c', 'hosted', 'harness_contract_fail_'): 'VERIFY-240',
+    ('tools/cbmc/contract.c', 'freestanding', 'harness_contract_fail_'): 'VERIFY-240',
+}
+# The controls left out, each with the record that leaves it out: a
+# control a path cannot refute here. lifetime.c's: its claim is false for
+# a counter CBMC's --nondet-static gives, and holds from the counter's
+# initializer, 1, where CPAchecker starts it (VERIFY-240; VERIFY-241, the
+# author's choice).
+CONTROLS_OUT = {
+    ('tools/cbmc/lifetime.c', 'plain', 'control_false_claim'): 'VERIFY-241',
+}
 # The harnesses whose verdict is reported and holds nothing, each with the
 # record that measures it: (unit, path, harness) -> record. bits.c's
 # harness_bits_popcount, measured by VERIFY-230, is held TRUE since
@@ -221,6 +247,9 @@ NAMED = re.compile(r'Condition "((?:[^"\\]|\\.)*)" failed')
 # A function a unit defines: its name and its body.
 DEFINITION = re.compile(r'^[A-Za-z_][\w \*]*?\b(\w+)\([^;{]*?\)\s*\n\{\n(.*?)^\}', re.M | re.S)
 SHOWN = 1000             # characters of a verdict's line shown, at most
+# Where a run gives no verdict, the first line that says why, if one does
+# (VERIFY-241): CPAchecker's "Error: ..." or a Java exception's.
+ERROR = re.compile(r'^(Error:|Exception in thread|[\w.$]+(Exception|Error)\b)')
 # The signed-overflow check, measured (VERIFY-238), held (VERIFY-239):
 # CPAchecker's own configuration for it, with its own specification, and a
 # control appended to each preprocessed source, whose a + 1 overflows where
@@ -313,7 +342,8 @@ def run_one(tool, source, workdir, name, env, limit=LIMIT, config=()):
     if m:
         return m.group(1), m.group(0).strip(), seconds, cpu
     lines = [l.strip() for l in text.splitlines() if l.strip()]
-    return None, (lines[-1] if lines else 'no output'), seconds, cpu
+    errors = [l for l in lines if ERROR.match(l)]
+    return None, (errors[0] if errors else lines[-1] if lines else 'no output'), seconds, cpu
 
 
 def entries(unit):
@@ -381,6 +411,7 @@ def problems():
     records = open(RECORDS, encoding='utf-8').read()
     out = []
     for table, entries_ in (('MEASURED', MEASURED), ('UNDECIDED', UNDECIDED), ('SET_ASIDE', SET_ASIDE),
+                            ('OVERFLOW_UNDECIDED', OVERFLOW_UNDECIDED),
                             ('LIMITS', {k: v[1] for k, v in LIMITS.items()})):
         for (unit, path, name), rid in sorted(entries_.items()):
             if unit not in UNITS or path not in UNITS[unit]['paths'] or name not in entries(unit)[0]:
@@ -393,6 +424,11 @@ def problems():
                              ((LIMITS, 'LIMITS'), (UNDECIDED, 'UNDECIDED'))):
         for key in sorted(set(a) & set(b)):
             out.append(f'{key[1]} {key[2]}: both {ta} and {tb}')
+    for (unit, path, name), rid in sorted(CONTROLS_OUT.items()):
+        if unit not in UNITS or path not in UNITS[unit]['paths'] or name not in entries(unit)[1]:
+            out.append(f'CONTROLS_OUT: {unit} {path} {name} is not a unit, a path of it and a control of it')
+        if not names_in(records, rid, name):
+            out.append(f'CONTROLS_OUT: {path} {name}: {rid} does not name `{name}`')
     for unit, entry in UNITS.items():
         m = entry.get('measured')
         for path in (m if isinstance(m, dict) else ()):
@@ -411,6 +447,7 @@ def check():
     whole = sum(1 for u in UNITS for p in UNITS[u]['paths'] if measured_by(u, p))
     print(f'cpachecker check: {"; ".join(units)}; {len(MEASURED)} harness(es) and {whole} path(s) '
           f'measured; {len(UNDECIDED)} undecided; {len(SET_ASIDE)} set aside; {len(LIMITS)} with more time; '
+          f'{len(OVERFLOW_UNDECIDED)} left out of the overflow check; {len(CONTROLS_OUT)} control(s) left out; '
           f'{len(out)} problem(s)')
     for p in out:
         print('  ' + p)
@@ -452,7 +489,12 @@ def run(unit, tool_dir, report_only):
         undecided = [n for n in here if (unit, path, n) in UNDECIDED]
         for name in undecided:
             print(f'{path} {name}: not run, undecided ({UNDECIDED[(unit, path, name)]})', flush=True)
-        for name in [n for n in here if n not in undecided] + defined_in(source, controls)[0]:
+        run_controls = defined_in(source, controls)[0]
+        for name in [c for c in run_controls if (unit, path, c) in CONTROLS_OUT]:
+            print(f'{path} {name}: not run, left out ({CONTROLS_OUT[(unit, path, name)]})', flush=True)
+            controlled.append(f'left out ({CONTROLS_OUT[(unit, path, name)]})')
+        run_controls = [c for c in run_controls if (unit, path, c) not in CONTROLS_OUT]
+        for name in [n for n in here if n not in undecided] + run_controls:
             limit = LIMITS.get((unit, path, name), (LIMIT, None))[0]
             verdict, line, seconds, cpu = run_one(tool, source,
                                                   os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')),
@@ -551,10 +593,10 @@ def overflow(unit, tool_dir):
         whole = measured_by(unit, path)
         for name in absent:
             print(f'{path} {name}, signed overflow: not run, not in this path\'s source', flush=True)
-        undecided = [n for n in here if (unit, path, n) in UNDECIDED]
+        why = {n: UNDECIDED.get((unit, path, n)) or OVERFLOW_UNDECIDED.get((unit, path, n)) for n in here}
+        undecided = [n for n in here if why[n]]
         for name in undecided:
-            print(f'{path} {name}, signed overflow: not run, undecided ({UNDECIDED[(unit, path, name)]})',
-                  flush=True)
+            print(f'{path} {name}, signed overflow: not run, undecided ({why[name]})', flush=True)
         for name in [n for n in here if n not in undecided] + [OVERFLOW_CONTROL]:
             verdict, line, seconds, cpu = run_one(
                 tool, source, os.path.abspath(os.path.join(OUT, f'{stem}-{path}-overflow-{name}')),
@@ -581,7 +623,7 @@ def overflow(unit, tool_dir):
         failed += bad
         left = (f'{len(absent)} not in this path\'s source: {", ".join(absent)}; ' if absent else '')
         left += (f'{len(undecided)} undecided, not run '
-                 f'({", ".join(sorted({UNDECIDED[(unit, path, n)] for n in undecided}))}): {", ".join(undecided)}; '
+                 f'({", ".join(sorted({why[n] for n in undecided}))}): {", ".join(undecided)}; '
                  if undecided else '')
         tail = (f'{left}the control {control}; the slowest {slowest[0]}, {slowest[1]} s, {slowest[2]} s of CPU; '
                 f'{(time.time() - start) / 60:.1f} minutes')
