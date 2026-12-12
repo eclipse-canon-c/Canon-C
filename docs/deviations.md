@@ -64510,3 +64510,122 @@ first. Under predicate analysis `slice.h`'s control is refuted where the
 default's value analysis missed it; `memory.h`'s waits on CPAchecker's
 handling of `memcpy`. How to measure what one budget does not reach, and
 what to hold, is the author's to choose next.
+
+---
+
+## VERIFY-245: Pre-registration — CPAchecker in a Job per Path where Runs Reach 900 s; Predicate Analysis Told to Handle memcpy; region.h's Signed-Overflow Check Held; Every Path's Controls First
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-245 |
+| **Date**       | 2026-12-12 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 46016c57 (VERIFY-244's change; its close is pushed with this): `8` #285, `18` #19 and `19` #16 there, green. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: `--path`; every path's controls before any path's harnesses; `ANALYSES`' predicate analysis with `cpa.predicate.enableMemoryAssignmentFunctions=true`; `OVERFLOW_HELD`, `tools/cbmc/region.c`'s five paths without atomics; a notice's title escaped. `.github/workflows/cpachecker.yml`: `region.h`'s job a job per path; a job per path for the predicate analysis, out of `slice.h`'s and `memory.h`'s jobs; its header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its seventeenth part: the author's choices (2026-12-12) after VERIFY-244. |
+
+### What is missing
+
+- One budget per step reached only a unit's first paths, where runs reach
+  CPAchecker's 900 s: `region.h`'s claims check measured `default` alone,
+  five of its harnesses UNKNOWN at about 880 s, and `slice.h`'s predicate
+  analysis `default` and part of `ndebug` (VERIFY-244). A budget spent
+  skipped the later paths' controls too.
+- Under predicate analysis `memory.h`'s control is UNKNOWN: CPAchecker's
+  handling of `memcpy` is off unless told.
+- `region.h`'s signed-overflow check is TRUE on every harness of its five
+  paths without atomics, its control FALSE at its line, and holds
+  nothing.
+- GitHub reads a comma in a notice's title as the title's end, so the
+  predicate analysis's notices are titled as the default's.
+
+### What is decided
+
+The author's three answers (2026-12-12), each the recommended one, and
+two fixes of the runner's:
+
+- **A job per path**: `cpachecker.py --path P` runs one path of a unit.
+  `region.h`'s job is a matrix of its six paths, "cpachecker: region.h
+  PATH (VERIFY-242 to VERIFY-245, overflow enforced but on debug)", its
+  claims check measured within a budget of 180 minutes in a step limit of
+  210, its overflow check without a budget; the predicate analysis is a
+  matrix of four jobs, `slice.h`'s three paths and `memory.h`'s `hosted`,
+  "cpachecker: UNIT.h PATH, predicate analysis (VERIFY-244, VERIFY-245,
+  measuring)", 180 minutes within 210, out of `slice.h`'s and `memory.h`'s
+  jobs, whose limits go back to 150 minutes.
+- **`memcpy` handled**: the predicate analysis runs with `--option
+  cpa.predicate.enableMemoryAssignmentFunctions=true`, the option its own
+  error on `memory.c` names (VERIFY-244). The signed-overflow check does
+  not take it.
+- **`region.h`'s signed-overflow check held** on `default`, `ndebug`,
+  `strict`, `no_parent` and `debug_plain`, each harness TRUE and the
+  control FALSE at its line: a new table, `OVERFLOW_HELD`, holds a
+  path's overflow check where the path's claims check is measured.
+  `debug`, where CPAchecker stops at GCC's atomics, stays measured.
+- **Every path's controls first**: before any path's harnesses, each
+  path's controls run, so that a budget spent on one path skips no other
+  path's control (VERIFY-244 ran each path's before its own harnesses
+  only). Their time counts in their path's minutes.
+- **A title escaped**: a notice's title escapes "%", ":" and ",", as
+  GitHub's workflow commands ask, so that ", predicate analysis" stays in
+  it.
+- **The docs**: `tools/cpachecker/README.md`'s table and its paragraphs
+  on a path's runs, another analysis, what is held and the check; the
+  workflow map's row 19, `docs/status.md`'s row and
+  `docs/verification.md`'s paragraph.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule. Against the stand-in
+launcher:
+
+- **Of the old runner's 70 notices** (46016c57), every unit's both
+  checks, 65 the same, times and slowest names aside; the other five
+  `region.h`'s overflow notices on its paths without atomics, now held:
+  "cpachecker region.h default, signed overflow: 12 of 12 held harnesses
+  TRUE; the control FALSE at its line", so on `ndebug`, `strict` and
+  `debug_plain`, and on `no_parent` "11 of 11 held harnesses TRUE; 1 not
+  in this path's source: harness_region_set_parent; the control FALSE at
+  its line".
+- **`--path`**: `region.c` with `--path ndebug` runs `ndebug` alone; with
+  `--path nope`, "--path nope: not a path of tools/cbmc/region.c:
+  default, ndebug, strict, no_parent, debug, debug_plain", exiting 1.
+- **The predicate analysis**: "Options: --64 --timelimit 900s --heap
+  6000M --predicateAnalysis --option
+  cpa.predicate.enableMemoryAssignmentFunctions=true, the default
+  specification; measured (VERIFY-244)", and "::notice title=cpachecker
+  slice.h default%2C predicate analysis::cpachecker slice.h default,
+  predicate analysis: measured, not held (VERIFY-244): ...".
+- **A budget spent on `slice.c`'s first path**, each harness 0.3 s and 3 s
+  given: "the control FALSE at its claim" on all three paths, `ndebug`'s
+  and `odd`'s harnesses all "not run, the budget spent".
+- **`cpachecker.py check`**: "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 27 harnesses of tools/cbmc/memory.c; 23 harnesses of tools/cbmc/arena.c; 21 harnesses of tools/cbmc/pool.c; 12 harnesses of tools/cbmc/region.c; 36 harnesses of tools/cbmc/slice.c; 8 harnesses of tools/cbmc/ownership.c; 0 harness(es) and 14 path(s) measured; 13 undecided; 14 left out of the claims check; 7 set aside; 1 with more time; 3 left out of the overflow check; 1 control(s) left out; 2 unit(s) measured under another analysis too; 5 path(s) whose overflow check alone is held; 0 problem(s)". **`which_workflows.py`**: `8` and
+  `19`; "19 workflows, 769 files their jobs read against their paths: 0
+  problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| J1 | **The workflows**: `8` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| J2 | **`8`**: its two jobs green, neither with an annotation, and the two lines above. | a failure, an annotation, or another line | H: run here |
+| J3 | **`19`'s held jobs**, the six of VERIFY-241 and `arena.h`'s, `pool.h`'s and `ownership.h`'s: green, their 47 notices #16's, times and slowest names aside. | a failure, or another notice | H: nothing they run changes but the order of their controls |
+| J4 | **`slice.h`'s and `memory.h`'s jobs**: green, their eight notices of the default configuration #16's, times and slowest names aside, and one tool notice each. | a failure, or another notice | H: as J3 |
+| J5 | **`region.h`'s six jobs**: green, each with a tool notice and two notices; on its five paths without atomics, the overflow notices those quoted above; on `debug`, its overflow notice #16's, times and slowest names aside. | a failure, or other words | M–H: #16's verdicts, each run within 6 s |
+| J6 | **`region.h`'s claims check**: "the control FALSE at its claim" on its five paths without atomics, "the control no verdict" on `debug`; no path's notice with "not run, the budget spent". | other words for a control, or a run the budget skips | M: on `default` the control FALSE at its claim in 12.7 s and its harnesses within 900 s each; the other paths unmeasured |
+| J7 | **The predicate analysis's four jobs**: green, each a notice titled "cpachecker slice.h default, predicate analysis", and so on `ndebug` and `odd`, and "cpachecker memory.h hosted, predicate analysis", its message "measured, not held (VERIFY-244)", `memory.h`'s with "3 not run, CBMC's own primitives: harness_mem_alloc, harness_mem_free, harness_mem_alloc_array_checked"; no tool notice. | a failure, or another title or form | H: run here |
+| J8 | **Under predicate analysis**: "the control FALSE at its claim" on each of `slice.h`'s three paths and on `memory.h`'s `hosted`. | other words on any | M: `slice.h`'s refuted on two paths in 3.4 s; `memory.h`'s `memcpy` handled for the first time |
+| J9 | **The annotations**: 79, notices only; no error or warning; no held run skipped by a budget. | another count, or an error or a warning annotation | M–H: as J3 to J8 |
+
+**Not predicted**: the verdicts of `region.h`'s harnesses, and of
+`slice.h`'s and `memory.h`'s under predicate analysis with `memcpy`
+handled; whether a predicate analysis job's budget is spent; the times,
+and how long `19` takes.
+
+### What follows
+
+- **The record after** holds what measures well, as the author chooses:
+  `region.h`'s claims on whichever paths they answer, and `slice.h` and
+  `memory.h` under predicate analysis if their controls are refuted
+  there, with what CPAchecker leaves UNKNOWN left out and what it finds
+  FALSE where CBMC proves it named.
