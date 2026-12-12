@@ -63853,6 +63853,7 @@ and the signed-overflow analysis on each, but three of `contract.h`'s.
 | **ID**         | VERIFY-242 |
 | **Date**       | 2026-12-12 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-12 — Scored: G1 to G5 and G8 MATCH, G6 and G7 MISS. CLOSED: six of eight ("Scored", below). `8` and `19` ran, green at their first attempt, no budget spent. CPAchecker answers on `arena.h`'s and `pool.h`'s `release` paths, their controls FALSE at their claims, and on `slice.h`'s three, where its control is TRUE, a counterexample CBMC finds missed. It cannot read `memory.h`'s source, which still names CBMC's own primitives, nor `ownership.c`'s, a conditional its C front end cannot type; on `region.h` it throws on every harness that builds a Region; the three `debug` paths stop at `lifetime.h`'s atomics, as predicted ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | c5f3fdc4 (VERIFY-241's change; its close is pushed with this): `8` #282, `17` #61 and `19` #13 there, green. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: `tools/cbmc/memory.c`, `tools/cbmc/arena.c`, `tools/cbmc/pool.c`, `tools/cbmc/region.c`, `tools/cbmc/slice.c` and `tools/cbmc/ownership.c`, measured; an entry using a primitive of CBMC's own not run; a step's budget. `tools/cpachecker/shim.h`: `nondet_unsigned` and `__CPROVER_r_ok`. `.github/workflows/cpachecker.yml`: six jobs, its paths and header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its fourteenth part: the author's choice (2026-12-11), the allocators, measured first. |
@@ -63976,3 +63977,92 @@ claim; whether a budget is spent; the times.
   and names what does not, as `core/primitives/`' records did; whether
   the `debug` paths are also taken under `CANON_LIFETIME_NO_ATOMICS`, as
   `lifetime.c`'s `plain` path is, is the author's to choose then.
+
+### Scored (2026-12-12)
+
+The push of 4b3524fa, 9d3a66e8 and 8e9b6f72 started two workflows, each
+green at its first attempt: `8` #283 in 13 s and `19` #14 in 39.4
+minutes. Their 14 jobs gave 64 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| G1 | **MATCH.** `8` and `19` ran, and no other. |
+| G2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 27 harnesses of tools/cbmc/memory.c; 23 harnesses of tools/cbmc/arena.c; 21 harnesses of tools/cbmc/pool.c; 12 harnesses of tools/cbmc/region.c; 36 harnesses of tools/cbmc/slice.c; 8 harnesses of tools/cbmc/ownership.c; 0 harness(es) and 17 path(s) measured; 7 undecided; 7 set aside; 1 with more time; 3 left out of the overflow check; 1 control(s) left out; 0 problem(s)", and "workflow lists: 19 workflows, 769 files their jobs read against their paths: 0 problem(s)". |
+| G3 | **MATCH.** The six held jobs green, their 28 notices #13's, the times aside and one slowest name: `compare.h`'s overflow notice names harness_algo_cmp_u8, where #13's named harness_algo_cmp_u32_desc. |
+| G4 | **MATCH.** The six new jobs green, each step succeeding, none near its limit: the longest check `pool.h`'s, 37.0 minutes of its 100, and the longest overflow check `slice.h`'s, 4.9 minutes of its 40. No budget was spent. |
+| G5 | **MATCH.** A tool notice from each job, and a check notice and an overflow notice for each of the fifteen paths, each "measured, not held (VERIFY-242)"; `memory.h`'s two with "3 not run, CBMC's own primitives: harness_mem_alloc, harness_mem_free, harness_mem_alloc_array_checked". No error or warning annotation. |
+| G6 | **MISS.** "the control FALSE at its claim" on two of the twelve paths: `arena.h`'s `release`, with "a contract fails only where a precondition arena.h checks is broken" beside it, and `pool.h`'s. "the control no verdict" on `memory.h`'s `hosted`, `ownership.h`'s two and `region.h`'s four; "the control TRUE" on `slice.h`'s three. |
+| G7 | **MISS.** "the control FALSE at its line" on nine of the twelve: `arena.h`'s and `pool.h`'s `release`, `region.h`'s four and `slice.h`'s three; "the control no verdict" on `memory.h`'s `hosted` and `ownership.h`'s two. |
+| G8 | **MATCH.** Each of the 118 runs on the three `debug` paths, both checks, the controls' too, without a verdict, its line "Exception in thread "main" java.lang.ClassCastException: class org.sosy_lab.cpachecker.cfa.ast.c.CFunctionCallExpression cannot be cast to class org.sosy_lab.cpachecker.cfa.ast.c.CExpression ..."; their six notices "0 TRUE, 0 UNKNOWN, 0 FALSE" and "the control no verdict". |
+
+Six of eight.
+
+**What G6's and G7's misses were.** Three things that keep CPAchecker
+from a source, and one it gets wrong:
+
+- **`memory.h`**: each of the 50 runs on `hosted`, both checks, "Error:
+  Parsing failed (Invalid C code because of undefined identifiers
+  mentioned above.) (CFABuilder.createCFA, SEVERE)". CPAchecker builds
+  its model of the whole source, and the three harnesses `cpachecker.py`
+  does not run still name CBMC's own primitives, the only names in it
+  that nothing declares, as gcc finds. Not running an entry is not
+  enough while the source names them: the runner's oversight, not
+  CPAchecker's.
+- **`ownership.h`**: each of the 36 runs on its two paths, both checks,
+  "Error: Parsing failed (line 515: Type const (void free_fn(elem *))* of
+  declaration and type org.eclipse.cdt.internal.core.dom.parser.ProblemType@...:
+  Failure to determine type of expression of initializer are not
+  assignment compatible: given == 1 ? free_one : given == 2 ? free_two :
+  ((void *)0) ...". `harness_owned_elem_drop`'s `given == 1 ? free_one :
+  given == 2 ? free_two : NULL` is C, a conditional whose null pointer
+  constant takes the other operand's type (C99 6.5.15), which
+  CPAchecker's C front end, Eclipse CDT's, cannot type; one line stops
+  the whole source.
+- **`region.h`**: on its four paths without atomics, each of the 90 runs
+  of its eleven harnesses that build a Region and of its control, both
+  checks, "Exception in thread "main"
+  java.lang.UnsupportedOperationException", with no message;
+  `harness_lifetime_assert_valid`, which builds none, TRUE on each, and
+  the overflow control FALSE at its line. The source builds, and
+  CPAchecker throws analysing what the Region harnesses do; where, each
+  run's output says, which the job uploads and the step's log does not
+  show.
+- **`slice.h`**: "the control TRUE" on each of its three paths:
+  CPAchecker finds no length that `bytes_take` cuts a view to below its
+  own, where CBMC finds one on each. Until that is understood, a TRUE of
+  CPAchecker's on `slice.h` proves nothing. Its two FALSE on `default`
+  and `ndebug` show its model of `slice.c` apart from C the other way:
+  "the element copied, or nothing written out of bounds" in
+  `harness_slice_elem_get` and "the element at i" in
+  `harness_slice_elem_get_unchecked`, claims CBMC proves on every path,
+  both comparing an element's bytes through `same`'s `u8` pointers; FALSE
+  where the element is an `i32`, TRUE on `odd`, where it is three bytes.
+  That is the pattern a memory kept by type gives, an `i32` and its
+  bytes read through a `u8` pointer kept apart; a reading of the
+  pattern, not measured here.
+
+**Not predicted.** Where CPAchecker answers: on `arena.h`'s `release`,
+16 TRUE and 6 UNKNOWN, "incomplete analysis" within 11 s, its six
+allocating harnesses, `harness_arena_alloc`, `harness_arena_alloc_aligned`,
+`harness_arena_alloc_zero`, `harness_arena_alloc_aligned_zero`,
+`harness_arena_try_alloc` and `harness_arena_try_alloc_aligned`; under
+the overflow analysis 20 TRUE and 2 UNKNOWN, `harness_arena_alloc_zero`
+and `harness_arena_alloc_aligned_zero`. On `pool.h`'s `release`, 17 TRUE
+and 4 UNKNOWN, `harness_pool_init` at its 900 s, and
+`harness_pool_alloc_zero`, `harness_pool_try_alloc_zero` and
+`harness_pool_get_const` within 5 s; under the overflow analysis 20 TRUE
+and 1 UNKNOWN, `harness_pool_get_const`. On `slice.h`, 34, 34 and 36 TRUE, the two FALSE above, and
+under the overflow analysis 36 TRUE on each path. `arena.h`'s control
+names, beside its claim, `arena.c`'s handler's "a contract fails only
+where a precondition arena.h checks is broken", which CBMC proves: a
+false report beside the right one, as `checked.h`'s control's
+(VERIFY-236).
+
+**Closed.** CPAchecker on the allocators as they stand: it answers on
+`arena.h`'s and `pool.h`'s `release` paths, each control FALSE at its
+claim, and on `slice.h`'s three, where its control's TRUE leaves its
+TRUE unproven; `memory.h`'s and `ownership.h`'s sources it cannot read,
+one for names only CBMC knows, one for a conditional its front end
+cannot type; on `region.h` it throws on all but one harness; and the
+three `debug` paths stop at `lifetime.h`'s atomics. What to hold, and
+what to change so it reads the rest, is the author's to choose next.
