@@ -64293,3 +64293,138 @@ and which configuration finds `slice.h`'s control TRUE, value analysis
 with fallbacks, which its default selects and which takes `malloc`'s
 object for an unknown value. What to hold, and what to do about `region.h`, `slice.h`
 and `memory.h`'s copies, is the author's to choose next.
+
+---
+
+## VERIFY-244: Pre-registration — CPAchecker Holds ownership.h and arena.h's and pool.h's Debug Paths without Atomics; region.c's Hook Chosen by Ifs; slice.h and memory.h under Predicate Analysis Too
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-244 |
+| **Date**       | 2026-12-12 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 3350de73 (VERIFY-243's change; its close is pushed with this): `8` #284, `18` #18 and `19` #15 there, green. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: `tools/cbmc/ownership.c` held; `tools/cbmc/arena.c`'s and `tools/cbmc/pool.c`'s `debug_plain` held, `UNDECIDED`'s and `CLAIMS_UNDECIDED`'s entries for them; `run --analysis predicate` and `ANALYZED`, `tools/cbmc/slice.c` and `tools/cbmc/memory.c` measured under predicate analysis; each path's controls run first. `tools/cbmc/region.c`: `any_hook` returns through `if`s. `.github/workflows/cpachecker.yml`: the jobs of `arena.h`, `pool.h`, `ownership.h`, `slice.h` and `memory.h`, and its header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its sixteenth part: the author's choices (2026-12-12) after VERIFY-243. |
+
+### What is missing
+
+- VERIFY-243 measured `ownership.h` all TRUE on both paths, both checks,
+  its controls refuted, and `arena.h`'s and `pool.h`'s `debug_plain`
+  paths as their `release`; nothing holds them.
+- `region.h`'s runs throw at a type CPAchecker's C front end could not
+  determine: by our reading `region.c`'s `any_hook`, which every
+  harness that builds a Region reaches through `any_region`, `return
+  which == 0u ? (Hook)NULL : which == 1u ? hook_record : hook_rearm;`,
+  the kind of conditional `ownership.c`'s was.
+- For `slice.h` and `memory.h` CPAchecker's default configuration
+  selects a value analysis, which takes `malloc`'s object for an unknown
+  value: `slice.h`'s control TRUE, a counterexample CBMC finds missed,
+  `memory.h`'s UNKNOWN. No other analysis of CPAchecker's has run their
+  claims.
+
+### What is decided
+
+The author's three answers (2026-12-12), each the recommended one:
+
+- **`ownership.h` held**, both paths, both checks: its `UNITS` entry
+  measures nothing. Its job's steps fail it again, without a budget, as
+  `ptr.h`'s: "cpachecker: ownership.h (VERIFY-242, VERIFY-244,
+  enforced)".
+- **`arena.h`'s and `pool.h`'s `debug_plain` held** as their `release`:
+  each harness TRUE and the control FALSE at its claim, or at its line,
+  but those VERIFY-243 measured UNKNOWN there, the same as on `release`:
+  `UNDECIDED` takes `harness_arena_alloc_zero`,
+  `harness_arena_alloc_aligned_zero` and `harness_pool_get_const` on
+  `debug_plain`, `CLAIMS_UNDECIDED` `harness_arena_alloc`,
+  `harness_arena_alloc_aligned`, `harness_arena_try_alloc`,
+  `harness_arena_try_alloc_aligned`, `harness_pool_init`,
+  `harness_pool_alloc_zero` and `harness_pool_try_alloc_zero`, each
+  naming VERIFY-243, which names each. `debug` stays measured. The jobs:
+  "cpachecker: arena.h (VERIFY-242 to VERIFY-244, release and debug_plain
+  enforced)" and `pool.h`'s alike.
+- **`region.c`'s `any_hook`** returns through `if`s, `NULL`,
+  `hook_record` or `hook_rearm`, the same choice as its conditional, as
+  `ownership.c`'s free function is chosen (VERIFY-243). `region.h` stays
+  measured.
+- **Predicate analysis**: `cpachecker.py run --analysis predicate` runs a
+  unit `ANALYZED` names under CPAchecker's `--predicateAnalysis`, which the
+  signed-overflow check runs too and which models `malloc`'s objects:
+  `slice.c` and `memory.c`, measured, every harness and the control but
+  those of CBMC's own primitives. The default configuration's tables,
+  `UNDECIDED`, `CLAIMS_UNDECIDED`, `SET_ASIDE` and `LIMITS`, do not apply
+  to it; its notices are titled ", predicate analysis", and it gives no
+  tool notice of its own. In `slice.h`'s and `memory.h`'s jobs it is a
+  third step, which cannot fail them, with a budget of 75 minutes in a
+  limit of 100; the jobs' limit is 270 minutes.
+- **Controls first**: on each path a control runs before the harnesses,
+  so that a budget spent skips no control. The notices keep their forms;
+  which run is the slowest may change.
+- **The docs**: `tools/cpachecker/README.md`'s table and its paragraphs
+  on the debug paths, another analysis, what is measured, the undecided
+  and the check; the workflow map's row 19, `docs/status.md`'s row and
+  `docs/verification.md`'s paragraph.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule. With gcc 13.3.0 and Ubuntu
+24.04's CBMC 5.95.1:
+
+- **`cbmc.py` on `region.c`**, as committed and as changed: the same
+  output, times and slowest names aside, each harness's count of
+  properties the same, `harness_region_begin`'s 453 on `default` among
+  them; "cbmc region.h default: 12 of 12 harnesses verified, one for each
+  of its 12 functions; the control refuted", and so on its four other
+  paths.
+- **CBMC on `region.c`'s six shimmed sources**, `debug_plain`'s among
+  them: 77 runs, each of the 71 harnesses' `** 0 of N failed`, each of
+  the 6 controls' `** 1 of N failed`, at "false: a Region has no hook";
+  every count VERIFY-242's and VERIFY-243's, property for property. gcc
+  reports nothing in any, and none holds the conditional.
+- **`cpachecker.py` against the stand-in launcher**: of the old runner's
+  70 notices (3350de73), the 62 this record does not change are the
+  same, times and slowest names aside, the stand-in's runs all taking
+  0.0 s; `ownership.h`'s four and the two `debug_plain` paths' four are
+  those I5 and I6 quote; under `--analysis predicate`, "cpachecker
+  slice.h default, predicate analysis: measured, not held (VERIFY-244):
+  36 harnesses, ..." on each of its paths and "cpachecker memory.h
+  hosted, predicate analysis: measured, not held (VERIFY-244): 24
+  harnesses, ...; 3 not run, CBMC's own primitives: harness_mem_alloc,
+  harness_mem_free, harness_mem_alloc_array_checked; ..."; on
+  `tools/cbmc/bits.c`, "tools/cbmc/bits.c is not measured under predicate
+  analysis: ..." and on `--analysis value` "--analysis value: not one of
+  predicate", each exiting 1.
+- **`cpachecker.py check`**: "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 27 harnesses of tools/cbmc/memory.c; 23 harnesses of tools/cbmc/arena.c; 21 harnesses of tools/cbmc/pool.c; 12 harnesses of tools/cbmc/region.c; 36 harnesses of tools/cbmc/slice.c; 8 harnesses of tools/cbmc/ownership.c; 0 harness(es) and 14 path(s) measured; 13 undecided; 14 left out of the claims check; 7 set aside; 1 with more time; 3 left out of the overflow check; 1 control(s) left out; 2 unit(s) measured under another analysis too; 0 problem(s)". **`which_workflows.py`**: `8`,
+  `18` and `19`; "19 workflows, 769 files their jobs read against their
+  paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| I1 | **The workflows**: `8`, `18` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| I2 | **`8`**: its two jobs green, neither with an annotation, and the two lines above. | a failure, an annotation, or another line | H: run here |
+| I3 | **`18`**: its twelve jobs green, their 26 notices #18's, times and slowest names aside. | a failure, or another notice | H: `cbmc.py` gives `region.c`'s as before, here |
+| I4 | **`19`'s six held jobs of VERIFY-241**: green, their 28 notices #15's, times and slowest names aside. | a failure, or another notice | H: nothing they run changes but the order of the controls |
+| I5 | **`arena.h`'s and `pool.h`'s jobs**: green; their `release` and `debug` notices #15's, times and slowest names aside; their `debug_plain` notices "cpachecker arena.h debug_plain: 17 of 17 held harnesses TRUE; measured, not held: none; 6 undecided, not run (VERIFY-243): harness_arena_alloc, harness_arena_alloc_aligned, harness_arena_alloc_zero, harness_arena_alloc_aligned_zero, harness_arena_try_alloc, harness_arena_try_alloc_aligned; the control FALSE at its claim", "cpachecker arena.h debug_plain, signed overflow: 21 of 21 held harnesses TRUE; 2 undecided, not run (VERIFY-243): harness_arena_alloc_zero, harness_arena_alloc_aligned_zero; the control FALSE at its line", "cpachecker pool.h debug_plain: 17 of 17 held harnesses TRUE; measured, not held: none; 4 undecided, not run (VERIFY-243): harness_pool_init, harness_pool_alloc_zero, harness_pool_try_alloc_zero, harness_pool_get_const; the control FALSE at its claim" and "cpachecker pool.h debug_plain, signed overflow: 20 of 20 held harnesses TRUE; 1 undecided, not run (VERIFY-243): harness_pool_get_const; the control FALSE at its line"; the conditions named beside a claim aside. | a failure, or other words | M–H: #15's verdicts; `harness_pool_get` and `harness_pool_reset_secure` have taken 306.2 to 626.0 s of their 900 s of CPU |
+| I6 | **`ownership.h`'s job**: green, its four notices "cpachecker ownership.h default: 8 of 8 held harnesses TRUE; measured, not held: none; the control FALSE at its claim", "cpachecker ownership.h no_require: 8 of 8 held harnesses TRUE; measured, not held: none; the control FALSE at its claim", "cpachecker ownership.h default, signed overflow: 8 of 8 held harnesses TRUE; the control FALSE at its line" and "cpachecker ownership.h no_require, signed overflow: 8 of 8 held harnesses TRUE; the control FALSE at its line"; the conditions named beside a claim aside. | a failure, or other words | M–H: #15's verdicts, each within 6 s of CPU |
+| I7 | **`region.h`**: no run of its ends in "UnsupportedOperationException"; its `debug` notices #15's, times and slowest names aside, each run there VERIFY-241's ClassCastException. | such a run, or another notice on `debug` | M–H: by our reading the one conditional of its kind in `region.c` and `region.h` |
+| I8 | **`region.h`'s five paths without atomics**: "the control FALSE at its claim" and "the control FALSE at its line" on each. | other words on any | M: CPAchecker analyses its Region harnesses for the first time |
+| I9 | **`slice.h`'s and `memory.h`'s jobs**: green; their default configuration's notices #15's, times and slowest names aside, `slice.h`'s control TRUE and `memory.h`'s UNKNOWN again; and a notice for each of their four paths under predicate analysis, "cpachecker slice.h default, predicate analysis: measured, not held (VERIFY-244): ", and so on `ndebug` and `odd`, and "cpachecker memory.h hosted, predicate analysis: measured, not held (VERIFY-244): ", with "3 not run, CBMC's own primitives: harness_mem_alloc, harness_mem_free, harness_mem_alloc_array_checked"; no tool notice of their own. | another notice, or one missing | H: run here against the stand-in; #15's verdicts |
+| I10 | **Under predicate analysis**, "the control FALSE at its claim" on each of the four. | other words on any | M: it models `malloc`'s objects, and each control's counterexample is a few steps long |
+| I11 | **The annotations**: notices only, from every job; no error or warning; no held run skipped by a budget. | an error or a warning annotation | M–H: as I4 to I10 |
+
+**Not predicted**: the verdicts of `region.h`'s harnesses, and of
+`slice.h`'s and `memory.h`'s under predicate analysis; whether the
+predicate analysis's budget is spent; the conditions CPAchecker names
+beside a control's claim; the times.
+
+### What follows
+
+- **The record after** holds what measures well, as the author chooses:
+  `region.h`, if its harnesses now answer; `slice.h` and `memory.h` under
+  the analysis that refutes their controls, if one does. The defects of
+  CPAchecker's these records found, its stop at GCC's atomics,
+  conditionals its front end cannot type and `slice.h`'s missed
+  counterexample, are the author's to report upstream, if the author
+  chooses.
