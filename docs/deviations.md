@@ -63529,6 +63529,7 @@ harnesses free of signed overflow under its own analysis, beside CBMC's
 | **ID**         | VERIFY-240 |
 | **Date**       | 2026-12-11 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-12 — Scored: E1, E2 and E4 to E7 MATCH; E3 MISS. CLOSED: six of seven ("Scored", below). `8` and `19` ran, green at their first attempt. Measured: `ptr.h`'s twenty-one harnesses TRUE under both checks, its control FALSE at its claim; `contract.h`'s TRUE on both paths, its control FALSE at its claim, three of its overflow runs UNKNOWN; `lifetime.h`'s `plain` harness TRUE and its control TRUE, from the counter's initializer, and its `c11` and `gnu` paths without a verdict, CPAchecker stopping with an exception. E3's miss: the slowest run's name in three overflow notices, runs within about a second of each other. The Status above is the record as committed. |
 | **Baseline**   | d371f1df (VERIFY-239's change; its close is pushed with this): `8` #280, `17` #60 and `19` #11 there, green. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: `tools/cbmc/ptr.c`, `tools/cbmc/contract.c` and `tools/cbmc/lifetime.c`, measured; a path runs what its source defines; a control's claim may be in a function it names; "overflow" reports a measured path. `tools/cpachecker/shim.h`: `nondet_bool` and `nondet_int`. `.github/workflows/cpachecker.yml`: three jobs, its paths and header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its twelfth part: the author's choice (2026-12-11), "Finish core/primitives/ first", measured first. |
@@ -63651,3 +63652,49 @@ new paths; the times.
   and names what does not: `lifetime.h`'s control, which a counter from 1
   cannot refute, and whatever CPAchecker cannot decide or reports falsely.
   Then the allocators.
+
+### Scored (2026-12-12)
+
+The push of 239bb994, 74610edc and 46848146 started two workflows, each
+green at its first attempt: `8` #281 in 15 s and `19` #12 in 10.9
+minutes. Their 8 jobs gave 28 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| E1 | **MATCH.** `8` and `19` ran, and no other. |
+| E2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 0 harness(es) and 6 path(s) measured; 7 undecided; 7 set aside; 1 with more time; 0 problem(s)", and "workflow lists: 19 workflows, 756 files their jobs read against their paths: 0 problem(s)". |
+| E3 | **MISS.** The held jobs green; ten of their 13 notices #11's, times aside. Three overflow notices named another slowest run: `checked.h`'s `fallback`, `harness_checked_add`, 2.3 s, where #11's named `harness_checked_add_isize`, 2.1 s; its `builtins`, `harness_checked_sub_isize`, 2.2 s, where #11's named the control, 2.0 s; and `compare.h`'s, `harness_algo_cmp_isize_desc`, 2.7 s, where #11's named `harness_algo_cmp_u64`, 1.7 s. |
+| E4 | **MATCH.** `cpachecker-ptr`, `-contract` and `-lifetime` green, each step succeeding, in 8.4 and 1.1 minutes, 0.4 and 0.2, and 0.2 and 0.2; a tool notice from each, and a check notice and an overflow notice for each of the six paths, each "measured, not held (VERIFY-240)". No error or warning. |
+| E5 | **MATCH.** `contract.h`'s control, on both paths, "the control FALSE at its claim": "Condition "false: the handler given is not in place" failed". |
+| E6 | **MATCH.** "cpachecker lifetime.h plain: measured, not held (VERIFY-240): 1 harness, 1 TRUE, 0 UNKNOWN, 0 FALSE, 0 without a verdict; the control TRUE; ...". |
+| E7 | **MATCH.** "cpachecker ptr.h portable: measured, not held (VERIFY-240): 21 harnesses, 21 TRUE, 0 UNKNOWN, 0 FALSE, 0 without a verdict; the control FALSE at its claim; the slowest harness_ptr_range_in_range, 265.4 s, 273.6 s of CPU; 8.3 minutes". |
+
+Six of seven.
+
+**What E3's miss was.** Each overflow run takes about 2 s, 1.5 to 2.7
+here, and which of a path's thirty is the slowest is the runner's noise,
+as `compare.h`'s check's is (VERIFY-237's B4). E3 set aside the slowest
+name in `compare.h`'s notice only; the records after set it aside in
+each overflow notice too.
+
+**Not predicted.** `ptr.h`'s harnesses were TRUE in 3.1 to 265.4 s, and
+TRUE under the overflow analysis, `harness_ptr_diff` among them, where
+CBMC reports a signed overflow in its pointer subtraction that `cbmc.py`
+sets aside as its false report (VERIFY-217). `contract.h`'s three
+harnesses on `hosted` and two on `freestanding` were TRUE, and under the
+overflow analysis `harness_contract_default_handler` and
+`harness_contract_fail_` UNKNOWN on `hosted`, `harness_contract_fail_` on
+`freestanding`, "incomplete analysis", in about 2 s each, the overflow
+control FALSE at its line on both. Whether its TRUE runs entered
+`contract.c`'s own `abort()` the log does not say. `lifetime.h`'s `c11`
+and `gnu` paths gave no verdict, in either check, for its harness, its
+control or the overflow control: CPAchecker stopped within about 2 s,
+its last line a Java stack frame, "at
+org.sosy_lab.cpachecker.cmdline.CPAMain.main(CPAMain.java:157)"; its
+message is earlier in its output, which `cpachecker.py` does not show.
+
+**Closed.** CPAchecker checks `ptr.h` as CBMC does, every harness TRUE
+and the control refuted at its claim, both checks; `contract.h` too,
+but three overflow runs it cannot finish; and `lifetime.h` on its plain
+path only, where its control cannot be refuted from the counter's
+initializer. What of it to hold is the author's to choose.
