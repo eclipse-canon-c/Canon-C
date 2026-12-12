@@ -64076,6 +64076,7 @@ what to change so it reads the rest, is the author's to choose next.
 | **ID**         | VERIFY-243 |
 | **Date**       | 2026-12-12 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-12 — Scored: H1 to H3, H5, H6 and H8 to H12 MATCH, H4 and H7 MISS. CLOSED: ten of twelve ("Scored", below). `8`, `18` and `19` ran, green at their first attempt. CPAchecker holds `arena.h`'s and `pool.h`'s `release` paths, both checks. It reads `memory.c`'s and `ownership.c`'s sources now: `ownership.h` all TRUE, its controls refuted; `memory.h`'s control UNKNOWN, as ten of its harnesses. The `debug_plain` paths answer as `release` does. `region.h`'s runs throw at a type CPAchecker's C front end could not determine, by our reading `region.c`'s choice of a hook by a conditional, as `ownership.c`'s was; `slice.h`'s TRUE control comes from the configuration CPAchecker's default selects, value analysis with fallbacks, which takes `malloc`'s result for an unknown value. H4's miss is timing noise. The Status above is the record as committed. |
 | **Baseline**   | 8e9b6f72 (VERIFY-242's change; its close is pushed with this): `8` #283 and `19` #14 there, green; `18` last ran as #17, on 231bf7ce, green. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: `tools/cbmc/arena.c`'s and `tools/cbmc/pool.c`'s `release` paths held, `UNDECIDED`'s entries for them and `CLAIMS_UNDECIDED`; a `debug_plain` path on `tools/cbmc/arena.c`, `tools/cbmc/pool.c` and `tools/cbmc/region.c`, measured; a held run the budget skips fails; an exception's frames and a control's warnings shown. `tools/cpachecker/shim.h`: CBMC's own pointer primitives declared. `tools/cbmc/ownership.c`: one conditional an `if`. `.github/workflows/cpachecker.yml`: the jobs of `arena.h`, `pool.h` and `region.h`, and its header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its fifteenth part: the author's choices (2026-12-12) after VERIFY-242. |
@@ -64209,3 +64210,86 @@ path; the times.
   `slice.h`'s warnings in hand, says what each is: a fix of ours, a defect
   of CPAchecker's to report upstream, the author's to send, or a path left
   measured.
+
+### Scored (2026-12-12)
+
+The push of db3ec1c5, 21ad6ad2 and 3350de73 started three workflows,
+each green at its first attempt: `8` #284 in 17 s, `18` #18 in 8.5
+minutes and `19` #15 in 46.9 minutes. Their 26 jobs gave 96 annotations,
+all notices.
+
+| # | scored |
+|---|--------|
+| H1 | **MATCH.** `8`, `18` and `19` ran, and no other. |
+| H2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 27 harnesses of tools/cbmc/memory.c; 23 harnesses of tools/cbmc/arena.c; 21 harnesses of tools/cbmc/pool.c; 12 harnesses of tools/cbmc/region.c; 36 harnesses of tools/cbmc/slice.c; 8 harnesses of tools/cbmc/ownership.c; 0 harness(es) and 18 path(s) measured; 10 undecided; 7 left out of the claims check; 7 set aside; 1 with more time; 3 left out of the overflow check; 1 control(s) left out; 0 problem(s)", and "workflow lists: 19 workflows, 769 files their jobs read against their paths: 0 problem(s)". |
+| H3 | **MATCH.** `18`'s twelve jobs green, their 26 notices #17's, times and one slowest name aside, `contract.h`'s `hosted`: harness_contract_fail_, where #17's named harness_contract_default_handler. `ownership.h`'s two, as before the change: "8 of 8 harnesses verified, one for each of its 8 functions; the control refuted". |
+| H4 | **MISS.** The six held jobs green, their 28 notices #14's, times aside, but one slowest name H4 did not set aside: `contract.h`'s `hosted` check names harness_contract_default_handler, where #14's named harness_contract_fail_, the two at 4.0 s each this time. `compare.h`'s overflow notice names another slowest run too, set aside. |
+| H5 | **MATCH.** `arena.h`'s and `pool.h`'s jobs green, their four `release` notices the words quoted, `arena.h`'s control with "a contract fails only where a precondition arena.h checks is broken" beside its claim again. `harness_pool_get` TRUE in 390.8 s, where #14 took 617.9 s. |
+| H6 | **MATCH.** Each of the 118 runs on the three `debug` paths without a verdict, its line VERIFY-241's ClassCastException and after it its frames, the first "at org.sosy_lab.cpachecker.cfa.parser.eclipse.c.ASTConverter.convert(ASTConverter.java:3381)". |
+| H7 | **MISS.** No run of `memory.h`'s or `ownership.h`'s "Parsing failed". On both of `ownership.h`'s paths "the control FALSE at its claim", on `default` with "a contract of ownership.h fails only where its precondition is broken" beside it, and "the control FALSE at its line"; on `memory.h`'s `hosted` "the control FALSE at its line", but "the control UNKNOWN", "incomplete analysis" in 3.8 s. |
+| H8 | **MATCH.** `region.h`'s ten notices on its five paths #14's, times and slowest names aside. Each of its runs that throws shows a frame of CPAchecker's own: the 26 on `debug` H6's, and the 90 on its four other paths, as the 23 on `debug_plain`, "Exception in thread "main" java.lang.UnsupportedOperationException", its first frames "at org.sosy_lab.cpachecker.cfa.types.c.CProblemType.getQualifiers(CProblemType.java:35)" and "at org.sosy_lab.cpachecker.cfa.types.c.CType.asUnqualified(CType.java:323)". |
+| H9 | **MATCH.** On `region.h`'s `debug_plain`, as on `default`: the eleven harnesses that build a Region without a verdict, both checks, and the control; `harness_lifetime_assert_valid` TRUE, both checks; "the control FALSE at its line". |
+| H10 | **MATCH.** `slice.h`'s six notices #14's, times and slowest names aside, "the control TRUE" on each path; after each control's line, three "control_false_claim: CPAchecker's warning: " lines. |
+| H11 | **MATCH.** On `arena.h`'s and `pool.h`'s `debug_plain`, "the control FALSE at its claim", `arena.h`'s with "a contract fails only where a precondition arena.h checks is broken" beside it, and "the control FALSE at its line". |
+| H12 | **MATCH.** 96 annotations, all notices; no error or warning; no budget spent, the longest step `pool.h`'s claims check, 44.2 minutes of its 100. |
+
+Ten of twelve.
+
+**What H4's and H7's misses were.**
+
+- **H4** is timing noise, of the kind VERIFY-237's B4 and VERIFY-240's E3
+  were: `contract.h`'s three runs on `hosted` take 2 to 5 s, two of them
+  tied at 4.0 s this time, and the notice names the first.
+- **H7**: `memory.h`'s control, "false: mem_copy changes its source",
+  UNKNOWN. CPAchecker reads its source now, but answers "incomplete
+  analysis", within 4.3 s, on the control and on ten of its harnesses,
+  each copying, moving, setting or swapping bytes: `harness_mem_copy`,
+  `harness_mem_move`, `harness_mem_zero`, `harness_mem_set`,
+  `harness_mem_swap`, `harness_mem_swap_buf`, `harness_mem_copy_bytes`,
+  `harness_mem_move_bytes`, `harness_mem_zero_bytes` and
+  `harness_mem_set_bytes`. The control's warnings name the configuration
+  CPAchecker's default selects, value analysis with fallbacks
+  ("configselection-restart-valueAnalysis-fallbacks.properties"), which
+  says "Return value for unknown and unhandled function call p =
+  malloc(n); is overapproximated." and that the "Type of automaton
+  assumption ... cannot be evaluated", eight lines shown and fifteen more.
+
+**Not predicted.**
+
+- **`memory.h`**: 14 TRUE and the 10 UNKNOWN above; under the overflow
+  analysis all 24 TRUE.
+- **`ownership.h`**: all 8 TRUE on both paths, both checks.
+- **The `debug_plain` paths**: `arena.h`'s 17 TRUE, `harness_arena_stats`
+  among them, and 6 UNKNOWN, the six allocations `release` leaves
+  UNKNOWN, and under the overflow analysis 21 TRUE and the two UNKNOWN
+  there; `pool.h`'s 17 TRUE and 4 UNKNOWN, the four `release` leaves
+  UNKNOWN, `harness_pool_init` at its 900 s again, and under the overflow
+  analysis 20 TRUE and `harness_pool_get_const` UNKNOWN; `region.h`'s as
+  H9 says.
+- **Where `region.h` throws**: in `CProblemType.getQualifiers`, asked for
+  the qualifiers of a type CPAchecker's C front end could not determine.
+  Every harness that builds a Region reaches `region.c`'s `any_hook`,
+  through `any_region`, which returns `which == 0u ? (Hook)NULL : which
+  == 1u ? hook_record : hook_rearm`, the kind of conditional of functions
+  and a null pointer `ownership.c`'s was (VERIFY-242); the one harness
+  that builds none, `harness_lifetime_assert_valid`, is TRUE. There it
+  failed the parse, an initializer's types compared; here, a return
+  value, the type stays undetermined until an analysis asks. A reading
+  of the frames and the source, not measured here.
+- **What `slice.h`'s warnings say**: the same analysis as `memory.h`'s,
+  "configselection-restart-valueAnalysis-fallbacks.properties", and
+  "Return value for unknown and unhandled function call p = malloc(n); is
+  overapproximated." on each path: the configuration that finds the
+  control TRUE, value analysis with fallbacks, takes the object `malloc`
+  gives for an unknown value. Which analysis gave its two FALSE the log
+  does not show.
+
+**Closed.** CPAchecker holds `arena.h`'s and `pool.h`'s `release` paths.
+It reads `memory.c`'s and `ownership.c`'s sources now, `ownership.h`
+answering all TRUE with its controls refuted, `memory.h` with its control
+UNKNOWN; the `debug_plain` paths answer as `release` does. The log says
+where `region.h` throws, at a type its front end could not determine,
+and which configuration finds `slice.h`'s control TRUE, value analysis
+with fallbacks, which its default selects and which takes `malloc`'s
+object for an unknown value. What to hold, and what to do about `region.h`, `slice.h`
+and `memory.h`'s copies, is the author's to choose next.
