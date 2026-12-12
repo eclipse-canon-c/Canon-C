@@ -636,7 +636,7 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   `canon_lifetime_inc64_cas_`, MSVC's loop at x86, is in no build CBMC
   reaches; the Win32 job's `lifetime_test` runs it (VERIFY-218).
 - **core/primitives/' harnesses are checked by a second model checker
-  too, CPAchecker 4.3** (VERIFY-229 to VERIFY-244, `19 · CPAchecker`), on CBMC's
+  too, CPAchecker 4.3** (VERIFY-229 to VERIFY-245, `19 · CPAchecker`), on CBMC's
   harnesses, unchanged, through `tools/cpachecker/shim.h`, which writes
   CBMC's idioms in SV-COMP's: each harness and the false claim
   CPAchecker's entry function in turn, with its default configuration,
@@ -694,9 +694,13 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   `memory.h` CPAchecker's default configuration selects a value analysis,
   which takes `malloc`'s object for an unknown value and finds `slice.h`'s
   false claim TRUE, a counterexample CBMC finds missed (VERIFY-243); they
-  are measured under its predicate analysis too (VERIFY-244). It trusts
-  CPAchecker 4.3 and its SMT solvers, the Java runtime, the preprocessor,
-  and the archive from its Zenodo record, held to its pinned SHA-256.
+  are measured under its predicate analysis too (VERIFY-244), which
+  refutes `slice.h`'s false claim, told to handle `memcpy` (VERIFY-245).
+  `region.h`'s harnesses are TRUE under the signed-overflow analysis on
+  its five paths without atomics, held since VERIFY-245; its claims stay
+  measured, each path in a job of its own. It trusts CPAchecker 4.3 and
+  its SMT solvers, the Java runtime, the preprocessor, and the archive
+  from its Zenodo record, held to its pinned SHA-256.
 - **Trusted, not proved:**
   - the Frama-C kernel, its RTE and Variadic plugins, and WP's generation of
     the goals and its memory models;

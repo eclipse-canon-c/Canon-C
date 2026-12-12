@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229 to VERIFY-244).
+checker (VERIFY-229 to VERIFY-245).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -60,20 +60,27 @@ is CPAchecker's entry function in turn:
                           (VERIFY-244) as their release; ownership.c
                           held (VERIFY-244); slice.c and memory.c
                           measured under predicate analysis too
-                          (ANALYZED, VERIFY-244); memory.c's malloc
+                          (ANALYZED, VERIFY-244); region.c's overflow
+                          check held on its five paths without atomics,
+                          its claims check measured, a job per path
+                          (OVERFLOW_HELD, VERIFY-245); memory.c's malloc
                           fails as it may under CBMC's --malloc-may-fail,
                           not as CPAchecker's may
 
-A path runs the harnesses and the control its preprocessed source defines;
-the notice names those it leaves out (VERIFY-240). An entry that uses a
-primitive of CBMC's own shim.h does not map is not run, and the notice
-names it with them (VERIFY-242). "--budget MINUTES" gives a step a
-budget: past it, no run starts, and the notice names those not run
-(VERIFY-242); a held run it skips fails the step (VERIFY-243). A run
-without a verdict shows the first line that says why, CPAchecker's
-"Error: ..." or a Java exception's, or else its last line (VERIFY-241),
-and for an exception its first frames (VERIFY-243). A control not
-refuted where it should be shows CPAchecker's warnings (VERIFY-243).
+A path runs the harnesses and the control its preprocessed source
+defines; the notice names those it leaves out (VERIFY-240). An entry
+that uses a primitive of CBMC's own shim.h does not map is not run, and
+the notice names it with them (VERIFY-242). "--budget MINUTES" gives a
+step a budget: past it, no run starts, and the notice names those not
+run (VERIFY-242); a held run it skips fails the step (VERIFY-243). Every
+path's controls run before any path's harnesses, so that a budget spent
+skips no control (VERIFY-244, VERIFY-245). "--path P" runs one path of a
+unit, so that a job runs it alone, with a budget of its own
+(VERIFY-245). A run without a verdict shows the first line that says
+why, CPAchecker's "Error: ..." or a Java exception's, or else its last
+line (VERIFY-241), and for an exception its first frames (VERIFY-243). A
+control not refuted where it should be shows CPAchecker's warnings
+(VERIFY-243).
 
 CPAchecker 4.3 is not in Ubuntu's archive: 19 · CPAchecker takes its
 archive from its Zenodo record, 24339049, its SHA-256 pinned there, the
@@ -140,12 +147,15 @@ choice).
 
 "run --analysis NAME" runs a unit ANALYZED names under that configuration
 of ANALYSES, not the default, measured, every harness and the control
-but those of CBMC's own primitives, its notices titled ", NAME analysis":
-slice.c and memory.c under predicate analysis, --predicateAnalysis
-(VERIFY-244, the author's choice).
+but those of CBMC's own primitives, its notices titled ", NAME analysis",
+a comma GitHub reads only escaped (VERIFY-245): slice.c and memory.c
+under predicate analysis, --predicateAnalysis (VERIFY-244, the author's
+choice), told to handle memcpy, memmove and memset (VERIFY-245, the
+author's choice).
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR [--report-only]
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/slice.c --tool DIR --analysis predicate
+    python3 tools/cpachecker/cpachecker.py run tools/cbmc/region.c --tool DIR --path default --budget 180
     python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/bits.c --tool DIR
     python3 tools/cpachecker/cpachecker.py check
 
@@ -155,7 +165,8 @@ cpachecker_out/, run from the repository's root. "check" is 8 · Records': each 
 and a harness of its unit, and its record naming the harness; each unit
 measured, its record naming it; each UNDECIDED, CLAIMS_UNDECIDED,
 SET_ASIDE, OVERFLOW_UNDECIDED and LIMITS entry likewise; each ANALYZED
-entry a unit and an analysis, its record naming the unit.
+entry a unit and an analysis, and each OVERFLOW_HELD entry a unit and a
+path, its record naming the unit.
 """
 import glob
 import os
@@ -302,13 +313,30 @@ CLAIMS_UNDECIDED = {
 # the object malloc gives for an unknown value and finds slice.c's
 # control TRUE and memory.c's UNKNOWN (VERIFY-243); its predicate
 # analysis, which the overflow check runs, models malloc's objects
-# (VERIFY-244, the author's choice). Measured, every harness but those of
-# CBMC's own primitives, under SV-COMP's 900 s.
-ANALYSES = {'predicate': ('--predicateAnalysis',)}
+# (VERIFY-244, the author's choice), and memcpy, memmove and memset once
+# told, as its own error on memory.c says (VERIFY-245, the author's
+# choice). Measured, every harness but those of CBMC's own primitives,
+# under SV-COMP's 900 s.
+ANALYSES = {'predicate': ('--predicateAnalysis', '--option', 'cpa.predicate.enableMemoryAssignmentFunctions=true')}
 ANALYZED = {
     ('tools/cbmc/slice.c', 'predicate'): 'VERIFY-244',
     ('tools/cbmc/memory.c', 'predicate'): 'VERIFY-244',
 }
+# The paths a unit measures whose signed-overflow check is held all the
+# same, each harness TRUE and the control FALSE at its line: (unit, path)
+# -> record. region.c's five paths without GCC's atomics, every harness
+# TRUE there (VERIFY-244; VERIFY-245, the author's choice); its claims
+# check stays measured.
+OVERFLOW_HELD = {
+    ('tools/cbmc/region.c', 'default'): 'VERIFY-245',
+    ('tools/cbmc/region.c', 'ndebug'): 'VERIFY-245',
+    ('tools/cbmc/region.c', 'strict'): 'VERIFY-245',
+    ('tools/cbmc/region.c', 'no_parent'): 'VERIFY-245',
+    ('tools/cbmc/region.c', 'debug_plain'): 'VERIFY-245',
+}
+# "--path P" runs one path of a unit, so that a job runs it alone, with a
+# budget of its own (VERIFY-245).
+ONLY_PATH = None
 # The harnesses set aside strictly, CPAchecker's false reports, each with
 # the record that measured it FALSE where CBMC verifies it: (unit, path,
 # harness) -> record. Each is run and must be FALSE; TRUE, or no verdict,
@@ -574,6 +602,23 @@ def where(line, own):
     return False, ', at no condition named'
 
 
+def paths_of(unit):
+    """The unit's paths, or the one --path names (VERIFY-245)."""
+    paths = UNITS[unit]['paths']
+    if ONLY_PATH is None:
+        return list(paths.items())
+    if ONLY_PATH not in paths:
+        fail(f'--path {ONLY_PATH}: not a path of {unit}: {", ".join(paths)}')
+    return [(ONLY_PATH, paths[ONLY_PATH])]
+
+
+def prop(text):
+    """A workflow command's property, escaped: GitHub ends a title at a
+    comma or a colon (VERIFY-245)."""
+    return (text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+            .replace(':', '%3A').replace(',', '%2C'))
+
+
 def measured_by(unit, path):
     """The record that measures a unit's path, if one does: its entry's
     'measured', the record for every path, or for the paths it names."""
@@ -622,6 +667,11 @@ def problems():
             out.append(f'CONTROLS_OUT: {unit} {path} {name} is not a unit, a path of it and a control of it')
         if not names_in(records, rid, name):
             out.append(f'CONTROLS_OUT: {path} {name}: {rid} does not name `{name}`')
+    for (unit, path), rid in sorted(OVERFLOW_HELD.items()):
+        if unit not in UNITS or path not in UNITS[unit]['paths']:
+            out.append(f'OVERFLOW_HELD: {unit} {path} is not a unit and a path of it')
+        elif not names_in(records, rid, unit):
+            out.append(f'OVERFLOW_HELD: {unit} {path}: {rid}, which holds it, does not name `{unit}`')
     for (unit, analysis), rid in sorted(ANALYZED.items()):
         if unit not in UNITS or analysis not in ANALYSES:
             out.append(f'ANALYZED: {unit} {analysis} is not a unit and an analysis of ANALYSES')
@@ -647,7 +697,8 @@ def check():
           f'measured; {len(UNDECIDED)} undecided; {len(CLAIMS_UNDECIDED)} left out of the claims check; '
           f'{len(SET_ASIDE)} set aside; {len(LIMITS)} with more time; '
           f'{len(OVERFLOW_UNDECIDED)} left out of the overflow check; {len(CONTROLS_OUT)} control(s) left out; '
-          f'{len(ANALYZED)} unit(s) measured under another analysis too; {len(out)} problem(s)')
+          f'{len(ANALYZED)} unit(s) measured under another analysis too; {len(OVERFLOW_HELD)} path(s) whose '
+          f'overflow check alone is held; {len(out)} problem(s)')
     for p in out:
         print('  ' + p)
     return 1 if out else 0
@@ -687,12 +738,32 @@ def run(unit, tool_dir, report_only, analysis=None):
     tagged = f'-{analysis}' if analysis else ''
     bad = 0
     os.makedirs(OUT, exist_ok=True)
-    for path, flags in UNITS[unit]['paths'].items():
+
+    def preprocessed(path, flags):
         source = os.path.abspath(os.path.join(OUT, f'{stem}-{path}.i'))
         r = subprocess.run([*PREPROCESS, *flags, os.path.join(ROOT, unit), '-o', source],
                            capture_output=True, text=True)
         if r.returncode != 0:
             fail(f'gcc -E {unit} ({path}): {(r.stderr or r.stdout).strip()[:300]}')
+        return source
+
+    def run_entry(source, path, name):
+        limit = LIMIT if analysis else LIMITS.get((unit, path, name), (LIMIT, None))[0]
+        return limit, run_one(tool, source, os.path.abspath(os.path.join(OUT, f'{stem}-{path}{tagged}-{name}')),
+                              name, env, limit, config)
+
+    # Every path's controls before any path's harnesses, so that a budget
+    # spent on one path skips no other path's control (VERIFY-245).
+    early = {}
+    for path, flags in paths_of(unit):
+        source = preprocessed(path, flags)
+        for name in defined_in(source, controls)[0]:
+            if (unit, path, name) in CONTROLS_OUT or cbmc_only(unit, name):
+                continue
+            early[(path, name)] = (None if DEADLINE and time.time() > DEADLINE
+                                   else run_entry(source, path, name))
+    for path, flags in paths_of(unit):
+        source = preprocessed(path, flags)
         start, slowest, held, true, measured, controlled, aside = time.time(), None, 0, 0, [], [], []
         counts = {'TRUE': 0, 'FALSE': 0, 'UNKNOWN': 0, None: 0}
         whole = ANALYZED[(unit, analysis)] if analysis else measured_by(unit, path)
@@ -714,12 +785,19 @@ def run(unit, tool_dir, report_only, analysis=None):
         for name in foreign:
             print(f'{path} {name}: not run, CBMC\'s own primitives: {", ".join(primitives[name])}', flush=True)
         spent = []
-        # The controls first, so that a budget spent skips no control
-        # (VERIFY-244).
+        # The controls first, run before any path's harnesses (VERIFY-244,
+        # VERIFY-245); their time counts in their path's minutes.
+        start -= sum(r[1][2] for (p, _), r in early.items() if p == path and r)
         for name in run_controls + [n for n in here if n not in undecided]:
             if name in foreign:
                 continue
-            if DEADLINE and time.time() > DEADLINE:
+            if name in controls:
+                result = early.get((path, name))
+            elif DEADLINE and time.time() > DEADLINE:
+                result = None
+            else:
+                result = run_entry(source, path, name)
+            if result is None:
                 if name in controls:
                     controlled.append('not run, the budget spent')
                 else:
@@ -733,10 +811,7 @@ def run(unit, tool_dir, report_only, analysis=None):
                     print(f'::error title=cpachecker {short} {path}::{name}: not run, the budget spent, '
                           f'where {held_as} is held', flush=True)
                 continue
-            limit = LIMIT if analysis else LIMITS.get((unit, path, name), (LIMIT, None))[0]
-            verdict, line, seconds, cpu, warnings = run_one(
-                tool, source, os.path.abspath(os.path.join(OUT, f'{stem}-{path}{tagged}-{name}')), name, env,
-                limit, config)
+            limit, (verdict, line, seconds, cpu, warnings) = result
             shown = verdict or 'no verdict'
             at_claim, at = where(line, claims(unit, name)) if verdict == 'FALSE' else (False, '')
             state = shown + at
@@ -799,7 +874,7 @@ def run(unit, tool_dir, report_only, analysis=None):
             summary = (f'cpachecker {short} {path}: {true} of {held} held harnesses TRUE; measured, not held: '
                        f'{"; ".join(measured) or "none"}; {tail}')
         print(summary, flush=True)
-        print(f'::notice title=cpachecker {short} {path}{titled}::{summary}', flush=True)
+        print(f'::notice title={prop(f"cpachecker {short} {path}{titled}")}::{summary}', flush=True)
     if report_only:
         print('report only: the verdicts hold nothing', flush=True)
         return 0
@@ -820,7 +895,7 @@ def overflow(unit, tool_dir):
     short = os.path.basename(UNITS[unit]['header'])
     os.makedirs(OUT, exist_ok=True)
     failed = 0
-    for path, flags in UNITS[unit]['paths'].items():
+    for path, flags in paths_of(unit):
         source = os.path.abspath(os.path.join(OUT, f'{stem}-{path}-overflow.i'))
         r = subprocess.run([*PREPROCESS, *flags, os.path.join(ROOT, unit), '-o', source],
                            capture_output=True, text=True)
@@ -834,7 +909,9 @@ def overflow(unit, tool_dir):
         its_line = str(before + 1 + OVERFLOW_CODE.split('\n').index(OVERFLOW_AT))
         start, slowest, control, true, bad = time.time(), None, 'absent', 0, 0
         counts = {'TRUE': 0, 'FALSE': 0, 'UNKNOWN': 0, None: 0}
-        whole = measured_by(unit, path)
+        # Held where OVERFLOW_HELD says, though the path is measured
+        # (VERIFY-245).
+        whole = None if (unit, path) in OVERFLOW_HELD else measured_by(unit, path)
         for name in absent:
             print(f'{path} {name}, signed overflow: not run, not in this path\'s source', flush=True)
         why = {n: UNDECIDED.get((unit, path, n)) or OVERFLOW_UNDECIDED.get((unit, path, n)) for n in here}
@@ -908,6 +985,11 @@ def main(argv):
     if '--budget' in argv:
         i = argv.index('--budget')
         DEADLINE = time.time() + 60 * float(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
+    global ONLY_PATH
+    if '--path' in argv:
+        i = argv.index('--path')
+        ONLY_PATH = argv[i + 1]
         argv = argv[:i] + argv[i + 2:]
     analysis = None
     if '--analysis' in argv:

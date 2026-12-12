@@ -77,6 +77,12 @@ name: "19 · CPAchecker"
 # region.c's hook chosen by ifs, as ownership.c's free function is; and
 # slice.h and memory.h measured under CPAchecker's predicate analysis
 # too, beside the default, which selects a value analysis for them.
+# VERIFY-245, as the author chose (2026-12-12): a job per path where runs
+# reach CPAchecker's 900 s, region.h's six and the predicate analysis's
+# four, each with a budget of its own; the predicate analysis told to
+# handle memcpy; region.h's signed-overflow check held on its five paths
+# without atomics; every path's controls run before any harness, and a
+# notice's title escaped.
 # Runs when tools/cpachecker/, the harnesses it takes, the headers they
 # check, the headers those include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
@@ -416,8 +422,7 @@ jobs:
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
     runs-on: ubuntu-24.04
-    # Three measuring steps, of 100, 40 and 100 minutes at most.
-    timeout-minutes: 270
+    timeout-minutes: 150
     env:
       # CPAchecker 4.3's archive, the one file of Zenodo record 24339049,
       # "CPAchecker Release 4.3 (unix)": 161,729,516 bytes, its MD5 the
@@ -449,13 +454,6 @@ jobs:
         timeout-minutes: 40
         continue-on-error: true
         run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/memory.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
-      - name: "memory.h's harnesses under CPAchecker's predicate analysis, its one path, hosted (VERIFY-244, measuring)"
-        # Beside the default configuration, which selects a value
-        # analysis here: measured, the step cannot fail its job; no run
-        # starts after its budget, 75 minutes.
-        timeout-minutes: 100
-        continue-on-error: true
-        run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/memory.c --tool "$RUNNER_TEMP/cpachecker" --analysis predicate --budget 75
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6
@@ -558,12 +556,20 @@ jobs:
           retention-days: 90
 
   cpachecker-region:
-    name: "cpachecker: region.h (VERIFY-242, VERIFY-243, measuring)"
+    # A job per path: five of region.h's harnesses reach CPAchecker's 900 s
+    # on default, and one budget for six paths reached only the first
+    # (VERIFY-244; VERIFY-245, the author's choice).
+    name: "cpachecker: region.h ${{ matrix.path }} (VERIFY-242 to VERIFY-245, overflow enforced but on debug)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 270
+    strategy:
+      fail-fast: false
+      matrix:
+        # region.c's paths in cpachecker.py's UNITS.
+        path: [default, ndebug, strict, no_parent, debug, debug_plain]
     env:
       # CPAchecker 4.3's archive, the one file of Zenodo record 24339049,
       # "CPAchecker Release 4.3 (unix)": 161,729,516 bytes, its MD5 the
@@ -585,21 +591,23 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "region.h's harnesses under CPAchecker, its five paths and debug without atomics (VERIFY-242, VERIFY-243, measuring)"
+      - name: "region.h's harnesses under CPAchecker, ${{ matrix.path }} (VERIFY-242 to VERIFY-245, measuring)"
         # Measured: its verdicts hold nothing, and the step cannot fail
-        # its job; no run starts after its budget, 75 minutes.
-        timeout-minutes: 100
+        # its job; its control runs first, and no run starts after its
+        # budget, 180 minutes.
+        timeout-minutes: 210
         continue-on-error: true
-        run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/region.c --tool "$RUNNER_TEMP/cpachecker" --budget 75
-      - name: "region.h's harnesses under CPAchecker's signed-overflow analysis, its five paths and debug without atomics (VERIFY-242, VERIFY-243, measuring)"
-        timeout-minutes: 40
-        continue-on-error: true
-        run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/region.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
+        run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/region.c --tool "$RUNNER_TEMP/cpachecker" --path ${{ matrix.path }} --budget 180
+      - name: "region.h's harnesses under CPAchecker's signed-overflow analysis, ${{ matrix.path }} (VERIFY-242 to VERIFY-245, enforced but on debug)"
+        # Held on the five paths without atomics, each harness TRUE and
+        # the control FALSE at its line; debug measured.
+        timeout-minutes: 30
+        run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/region.c --tool "$RUNNER_TEMP/cpachecker" --path ${{ matrix.path }}
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: cpachecker-region
+          name: cpachecker-region-${{ matrix.path }}
           path: cpachecker_out/
           if-no-files-found: warn
           retention-days: 90
@@ -610,8 +618,7 @@ jobs:
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
     runs-on: ubuntu-24.04
-    # Three measuring steps, of 100, 40 and 100 minutes at most.
-    timeout-minutes: 270
+    timeout-minutes: 150
     env:
       # CPAchecker 4.3's archive, the one file of Zenodo record 24339049,
       # "CPAchecker Release 4.3 (unix)": 161,729,516 bytes, its MD5 the
@@ -643,13 +650,6 @@ jobs:
         timeout-minutes: 40
         continue-on-error: true
         run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/slice.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
-      - name: "slice.h's harnesses under CPAchecker's predicate analysis, its three paths (VERIFY-244, measuring)"
-        # Beside the default configuration, which selects a value
-        # analysis here: measured, the step cannot fail its job; no run
-        # starts after its budget, 75 minutes.
-        timeout-minutes: 100
-        continue-on-error: true
-        run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/slice.c --tool "$RUNNER_TEMP/cpachecker" --analysis predicate --budget 75
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6
@@ -697,6 +697,64 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cpachecker-ownership
+          path: cpachecker_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cpachecker-predicate:
+    # slice.h and memory.h under CPAchecker's predicate analysis, beside the
+    # default configuration, which selects a value analysis for them
+    # (VERIFY-244): a job per path, each with a budget of its own, four of
+    # slice.h's runs on default reaching 900 s (VERIFY-245, the author's
+    # choice).
+    name: "cpachecker: ${{ matrix.unit }}.h ${{ matrix.path }}, predicate analysis (VERIFY-244, VERIFY-245, measuring)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
+    # Ubuntu 24.04 or later.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      matrix:
+        # The units cpachecker.py's ANALYZED names, each path of theirs.
+        include:
+          - {unit: slice, path: default}
+          - {unit: slice, path: ndebug}
+          - {unit: slice, path: odd}
+          - {unit: memory, path: hosted}
+    env:
+      # CPAchecker 4.3's archive, the one file of Zenodo record 24339049,
+      # "CPAchecker Release 4.3 (unix)": 161,729,516 bytes, its MD5 the
+      # record's (VERIFY-229's run 1), its SHA-256 pinned (VERIFY-230).
+      CPACHECKER_URL: https://zenodo.org/records/24339049/files/CPAchecker-4.3-unix.zip?download=1
+      CPACHECKER_SHA256: f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38
+    steps:
+      - uses: actions/checkout@v6
+      - name: Cache CPAchecker 4.3's archive
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/CPAchecker-4.3-unix.zip
+          key: cpachecker-${{ env.CPACHECKER_SHA256 }}
+      - name: Fetch CPAchecker 4.3, its checksum checked
+        timeout-minutes: 15
+        run: |
+          pkg="$RUNNER_TEMP/CPAchecker-4.3-unix.zip"
+          [ -f "$pkg" ] || curl -fsSL --retry 3 -o "$pkg" "$CPACHECKER_URL"
+          echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/cpachecker"
+          unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
+      - name: "${{ matrix.unit }}.h's harnesses under CPAchecker's predicate analysis, ${{ matrix.path }} (VERIFY-244, VERIFY-245, measuring)"
+        # Measured: its verdicts hold nothing, and the step cannot fail
+        # its job; its control runs first, and no run starts after its
+        # budget, 180 minutes.
+        timeout-minutes: 210
+        continue-on-error: true
+        run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/${{ matrix.unit }}.c --tool "$RUNNER_TEMP/cpachecker" --analysis predicate --path ${{ matrix.path }} --budget 180
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cpachecker-${{ matrix.unit }}-${{ matrix.path }}-predicate
           path: cpachecker_out/
           if-no-files-found: warn
           retention-days: 90
