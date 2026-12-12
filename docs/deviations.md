@@ -9090,7 +9090,7 @@ marks them: the test is the caller's.
 
 | ID | Date | Scope | Category |
 |----|------|-------|----------|
-| MISRA-DEV-028 | 2026-12-03 | 5 sites: `core/primitives/memops.h:43` to `:47` (`memcpy`, `memmove`, `memset`, `memcmp`; `strlen` since 2026-12-04) | Required rule; design deviation (VERIFY-177, VERIFY-178) |
+| MISRA-DEV-028 | 2026-12-03 | 5 sites: `core/primitives/memops.h:93` to `:97`, `:43` to `:47` until VERIFY-246 lengthened its comment (`memcpy`, `memmove`, `memset`, `memcmp`; `strlen` since 2026-12-04) | Required rule; design deviation (VERIFY-177, VERIFY-178) |
 
 **Description**: under `#ifdef CANON_FREESTANDING`, `memops.h` declares
 `memcpy`, `memmove`, `memset`, `memcmp` and `strlen`. Rule 21.2 forbids

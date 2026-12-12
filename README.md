@@ -563,9 +563,12 @@ This is the **bedrock of Canon-C**:
 - Compile-time numeric limits & alignment constants
 - Pointer arithmetic and alignment utilities
 - Overflow-checked arithmetic
+- Bit manipulation, on compiler builtins with portable fallbacks (`bits.h`)
+- Three-way comparators for the primitive types (`compare.h`)
 - Lifetime token types shared across owning modules
 - Min/max/clamp helpers
 - Explicit contracts and assertions (`require_msg`, `ensure_msg`)
+- The C library's `memcpy`, `memmove`, `memset`, `memcmp` and `strlen`, from `<string.h>` or, in a freestanding build, from the environment (`memops.h`)
 
 **Goal:** Understand primitive building blocks of memory, arithmetic, and pointer safety.
 
