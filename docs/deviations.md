@@ -63843,3 +63843,136 @@ undecided, seven set aside as its false reports, and `lifetime.h`'s
 `c11` and `gnu` paths, which it cannot build; every control at its claim
 but `lifetime.h`'s, which a counter from its initializer cannot refute;
 and the signed-overflow analysis on each, but three of `contract.h`'s.
+
+---
+
+## VERIFY-242: Pre-registration — CPAchecker on the Allocators: memory.h, arena.h, pool.h, region.h, slice.h and ownership.h, Both Checks, Measured on CBMC's Paths within a Budget
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-242 |
+| **Date**       | 2026-12-12 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | c5f3fdc4 (VERIFY-241's change; its close is pushed with this): `8` #282, `17` #61 and `19` #13 there, green. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: `tools/cbmc/memory.c`, `tools/cbmc/arena.c`, `tools/cbmc/pool.c`, `tools/cbmc/region.c`, `tools/cbmc/slice.c` and `tools/cbmc/ownership.c`, measured; an entry using a primitive of CBMC's own not run; a step's budget. `tools/cpachecker/shim.h`: `nondet_unsigned` and `__CPROVER_r_ok`. `.github/workflows/cpachecker.yml`: six jobs, its paths and header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its fourteenth part: the author's choice (2026-12-11), the allocators, measured first. |
+
+### What is missing
+
+- CBMC checks the allocators' six headers, `core/memory.h`, `arena.h`,
+  `pool.h`, `region.h`, `slice.h` and `ownership.h` (VERIFY-219 to
+  VERIFY-222, VERIFY-227, VERIFY-228); CPAchecker checks none of them.
+
+### What is decided
+
+- **The units, as CBMC takes them** (`cbmc.py`'s `UNITS`), each measured
+  whole, `'measured': 'VERIFY-242'`: `memory.c` on `hosted`; `arena.c` and
+  `pool.c` on `release` and `debug` (`-DCANON_ARENA_DEBUG
+  -DCANON_LIFETIME_DEBUG`); `region.c` on `default`, `ndebug`, `strict`,
+  `no_parent` and `debug`; `slice.c` on `default`, `ndebug` and `odd`;
+  `ownership.c` on `default` and `no_require`. Fifteen paths, both checks,
+  every verdict reported and none held.
+- **The three `debug` paths**, `arena.c`'s, `pool.c`'s and `region.c`'s,
+  are run as CBMC takes them, `lifetime.h`'s atomics and all, as
+  `lifetime.c`'s `gnu` path is (VERIFY-241, the author's choice), though
+  CPAchecker 4.3 stops at that call: what it does there is measured, not
+  assumed.
+- **What CBMC's flags do that these runs do not**: CBMC's bounds and
+  pointer checks are not CPAchecker's specification, which is the
+  harnesses' assertions; `memory.c`'s `--malloc-may-fail
+  --malloc-fail-null` has no counterpart: a `malloc` here fails as
+  CPAchecker's may.
+- **CBMC's own primitives**: an entry whose body, or a function of its unit
+  it reaches, uses a `__CPROVER_` name `shim.h` does not map is not run,
+  and the notice names it, "3 not run, CBMC's own primitives: ...":
+  `memory.c`'s `harness_mem_alloc`, `harness_mem_free` and
+  `harness_mem_alloc_array_checked`, whose claims ask CBMC for an object's
+  size, an offset, the same object or a leak (`__CPROVER_OBJECT_SIZE`,
+  `__CPROVER_POINTER_OFFSET`, `__CPROVER_same_object`,
+  `__CPROVER_memory_leak`), which SV-COMP has no counterpart for.
+- **`shim.h`**: `nondet_unsigned`, `region.c`'s, as
+  `__VERIFIER_nondet_uint`; and `__CPROVER_r_ok(p, n)` as `1`, in
+  `arena.c`'s one assumption, that a buffer it allocated is readable,
+  which an object `malloc` gives is. The held units' preprocessed sources
+  are byte for byte as before.
+- **A budget**: `--budget MINUTES` starts no run past it, and the notice
+  names those not run, "N not run, the budget spent: ..." and "the control
+  not run, the budget spent". The six jobs' steps run with 75 and 20
+  minutes, within step limits of 100 and 40, and cannot fail their jobs
+  (`continue-on-error`).
+- **The docs**: `tools/cpachecker/README.md`'s table, a paragraph on
+  what is not run, and its paragraph on the shim, which now names
+  `ptr.c`'s and `contract.c`'s idioms (VERIFY-240) and the allocators';
+  the workflow map's row 19, `docs/status.md`'s row and
+  `docs/verification.md`'s paragraph; not `README.md`, until a record
+  holds these. `tools/cpachecker/README.md` and `cpachecker.py` now say
+  `lifetime.h`'s counter starts at its initializer, 1, where VERIFY-240's
+  text said 0.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule. With gcc 13.3.0 and Ubuntu
+24.04's CBMC 5.95.1:
+
+- **The fifteen shimmed sources**: 576 to 1793 lines; `gcc -std=c99 -Wall
+  -Wextra -fsyntax-only` reports nothing but the implicit declarations
+  of CBMC's pointer primitives in `memory.c`'s.
+- **CBMC on them**, with `cbmc.py`'s flags, `memory.c`'s and its Z3 for
+  `harness_mem_alloc_array_checked`, harness by harness, 312 runs: each
+  of the 297 harnesses' `** 0 of N failed`, `memory.c`'s three that use
+  CBMC's own primitives among them; each of the 15 controls' `** 1 of N
+  failed`, that one its claim: `memory.c`'s "false: mem_copy changes its
+  source", `arena.c`'s "false: a byte always fits" and `pool.c`'s "false:
+  a pool always has a slot left" on both their paths, `region.c`'s
+  "false: a Region has no hook" on its five, `slice.c`'s "false:
+  bytes_take keeps every byte" on its three and `ownership.c`'s "false:
+  unwrap leaves the wrapper holding its pointer" on its two. `shim.h`
+  changes no verdict of CBMC's: `cbmc.py` verifies each of these
+  harnesses and refutes each control, none undecided and nothing set
+  aside.
+- **`lifetime.h`'s atomics**: `arena.c`'s, `pool.c`'s and `region.c`'s
+  `debug` sources each hold the call CPAchecker stops at (VERIFY-241's
+  F8), GCC's `__atomic_fetch_add` initializing `c_` in
+  `canon_lifetime_next_id_`, which `CANON_LIFETIME_DEBUG` brings; the
+  twelve other paths' sources do not.
+- **`cpachecker.py` against the stand-in launcher**: the fifteen paths'
+  notices in the forms above; with `--budget 0.01`, "13 harnesses, ...;
+  23 not run, the budget spent; the control not run, the budget spent"
+  on `slice.c`'s first path and "0 harnesses, ...; 36 not run, the budget
+  spent; ...; none run" on the others; the six held units' notices,
+  both checks, the same as from VERIFY-241's `cpachecker.py`.
+- **`cpachecker.py check`**: "cpachecker check: 18 harnesses of
+  tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of
+  tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of
+  tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 27 harnesses
+  of tools/cbmc/memory.c; 23 harnesses of tools/cbmc/arena.c; 21
+  harnesses of tools/cbmc/pool.c; 12 harnesses of tools/cbmc/region.c; 36
+  harnesses of tools/cbmc/slice.c; 8 harnesses of tools/cbmc/ownership.c;
+  0 harness(es) and 17 path(s) measured; 7 undecided; 7 set aside; 1 with
+  more time; 3 left out of the overflow check; 1 control(s) left out; 0
+  problem(s)". **`which_workflows.py`**: `8` and `19`; "19 workflows, 769
+  files their jobs read against their paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| G1 | **The workflows**: `8` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| G2 | **`8`**: its two jobs green, neither with an annotation, and the two lines above. | a failure, an annotation, or another line | H: run here |
+| G3 | **The held jobs**, the six of VERIFY-241: green, their 28 notices #13's, times aside, and the slowest run's name aside in `compare.h`'s check and in each overflow notice. | a failure, or another notice | H: nothing they run changed |
+| G4 | **The six new jobs**: green, each step succeeding within its limit. | a job red, or a step failed or cut short | M: allocators CPAchecker has not read, within the budget |
+| G5 | **Their notices**: a tool notice from each job, and a check notice and an overflow notice for each of the fifteen paths, each "measured, not held (VERIFY-242)"; `memory.h`'s two naming "3 not run, CBMC's own primitives: harness_mem_alloc, harness_mem_free, harness_mem_alloc_array_checked". No error or warning annotation. | a notice missing or in other words, or an error or warning | M–H: as G4, the forms run here |
+| G6 | **The controls**: on each of the twelve paths without `lifetime.h`'s atomics where it runs, "the control FALSE at its claim". | another verdict, or not at its claim, on any of them | M: CBMC refutes each at its claim; CPAchecker unmeasured on these units |
+| G7 | **The overflow control**: "the control FALSE at its line" on each of those twelve paths. | other words on any | M–H: as on the twelve paths before |
+| G8 | **The three `debug` paths**, both checks: each run there, a control's too, without a verdict, its line naming VERIFY-241's "java.lang.ClassCastException: class org.sosy_lab.cpachecker.cfa.ast.c.CFunctionCallExpression cannot be cast to class org.sosy_lab.cpachecker.cfa.ast.c.CExpression"; their notices "0 TRUE, 0 UNKNOWN, 0 FALSE", and where it runs "the control no verdict". | a verdict, or another line, on any run there | H: the same call, the same CPAchecker |
+
+**Not predicted**: the harnesses' verdicts on the twelve paths, the
+UNKNOWN and the FALSE; the conditions CPAchecker names beside a control's
+claim; whether a budget is spent; the times.
+
+### What follows
+
+- **The record after** holds what measures well, as the author chooses,
+  and names what does not, as `core/primitives/`' records did; whether
+  the `debug` paths are also taken under `CANON_LIFETIME_NO_ATOMICS`, as
+  `lifetime.c`'s `plain` path is, is the author's to choose then.
