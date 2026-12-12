@@ -63698,3 +63698,111 @@ and the control refuted at its claim, both checks; `contract.h` too,
 but three overflow runs it cannot finish; and `lifetime.h` on its plain
 path only, where its control cannot be refuted from the counter's
 initializer. What of it to hold is the author's to choose.
+
+---
+
+## VERIFY-241: Pre-registration — CPAchecker Holds ptr.h, contract.h and lifetime.h's Plain Path: Three Overflow Runs and lifetime.h's Control Left Out, c11 and gnu Still Measured
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-241 |
+| **Date**       | 2026-12-12 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 46848146 (VERIFY-240's change; its close is pushed with this): `8` #281 and `19` #12 there, green. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: `ptr.c` and `contract.c` held, `lifetime.c`'s `plain` path held; `OVERFLOW_UNDECIDED` and `CONTROLS_OUT`, new; a run without a verdict shows why. `.github/workflows/cpachecker.yml`: the three jobs enforced, their names and steps', and its header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `README.md`, `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '82, its thirteenth part: VERIFY-240's "What follows", held as the author chose (2026-12-12). |
+
+### What is missing
+
+- VERIFY-240 measured CPAchecker on `ptr.h`, `contract.h` and `lifetime.h`
+  and held nothing: `ptr.h`'s twenty-one harnesses TRUE under both checks
+  and its control FALSE at its claim; `contract.h`'s TRUE on both paths
+  and its control FALSE at its claim, three overflow runs UNKNOWN;
+  `lifetime.h`'s `plain` harness TRUE and its control TRUE, from the
+  counter's initializer; its `c11` and `gnu` paths without a verdict,
+  each run's last line a Java stack frame.
+
+### What is decided
+
+- **`ptr.h`** (the author's choice, 2026-12-12: "Hold it all"): both
+  checks held on `portable`, each harness TRUE and the control FALSE at
+  its claim, and at its line under the overflow analysis.
+- **`contract.h`** ("Hold the claims, skip the 3"): its claims held on
+  both paths; under the overflow analysis
+  `harness_contract_default_handler` and `harness_contract_fail_` on
+  `hosted` and `harness_contract_fail_` on `freestanding` not run, in
+  `OVERFLOW_UNDECIDED`, new, naming VERIFY-240, which measured them
+  UNKNOWN; the rest held. The notice names them as undecided runs are
+  named: "2 undecided, not run (VERIFY-240): ...".
+- **`lifetime.h`** ("Hold plain, measure c11/gnu"): `plain`'s harness
+  held TRUE, both checks; its control, `control_false_claim`, not run, in
+  `CONTROLS_OUT`, new, naming this record: its claim is false for a
+  counter CBMC's `--nondet-static` gives and holds from the counter's
+  initializer, 1, where CPAchecker starts it. Its notice: "the control
+  left out (VERIFY-241)". `c11` and `gnu` stay measured, the unit's
+  entry `'measured': {'c11': 'VERIFY-240', 'gnu': 'VERIFY-240'}`.
+- **Why a run gives no verdict**: the first line of its output that says
+  why, CPAchecker's "Error: ..." or a Java exception's, where one does;
+  its last line otherwise, as before.
+- **`check`** holds each `OVERFLOW_UNDECIDED` entry to a harness of its
+  unit's path and to its record naming it, and each `CONTROLS_OUT` entry
+  to a control of its unit's path and to its record naming it; its line
+  counts them: "...; 3 left out of the overflow check; 1 control(s) left
+  out; 0 problem(s)".
+- **In the workflow**: the three jobs' steps without
+  `continue-on-error`, the check's without its 110 minutes, the overflow
+  analysis's within 30; the jobs "cpachecker: ptr.h (VERIFY-240,
+  VERIFY-241, enforced)", "cpachecker: contract.h (VERIFY-240,
+  VERIFY-241, enforced)" and "cpachecker: lifetime.h (VERIFY-240,
+  VERIFY-241, plain enforced)".
+- **The docs**: `README.md`'s line on CPAchecker names the three
+  headers; `tools/cpachecker/README.md`'s table and a paragraph, the
+  workflow map's row 19, `docs/status.md`'s row and
+  `docs/verification.md`'s paragraph.
+
+### Measured here
+
+Nothing of CPAchecker, by the author's rule.
+
+- **`cpachecker.py` against the stand-in launcher**: on `ptr.c`, "21 of
+  21 held harnesses TRUE; measured, not held: none; the control FALSE at
+  its claim" and "21 of 21 held harnesses TRUE; the control FALSE at its
+  line"; on `contract.c`'s `hosted` overflow, "1 of 1 held harnesses
+  TRUE; 2 undecided, not run (VERIFY-240): harness_contract_default_handler,
+  harness_contract_fail_; the control FALSE at its line"; on
+  `lifetime.c`'s `plain`, "1 of 1 held harnesses TRUE; measured, not
+  held: none; the control left out (VERIFY-241)". A run whose output has
+  "Error: Parsing failed: ..." before a Java exception and its stack
+  shows the "Error:" line. Each exit 0.
+- **`cpachecker.py check`**: "cpachecker check: 18 harnesses of
+  tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of
+  tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of
+  tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 0 harness(es)
+  and 2 path(s) measured; 7 undecided; 7 set aside; 1 with more time; 3
+  left out of the overflow check; 1 control(s) left out; 0 problem(s)".
+  **`which_workflows.py`**: `8`, `17` and `19`; "19 workflows, 756 files
+  their jobs read against their paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **The workflows**: `8`, `17` and `19` run, and no other. | another set | H: `which_workflows.py` |
+| F2 | **`8`**: its two jobs green, neither with an annotation, and the two lines above, `check`'s and "workflow lists: 19 workflows, 756 files their jobs read against their paths: 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+| F3 | **`17`**: green, its notice #60's. | a failure, or another notice | H: no example changed |
+| F4 | **The held jobs**: `cpachecker-bits`, `-checked` and `-compare` green, their 13 notices #12's, times aside, and the slowest run's name aside in `compare.h`'s check and in each overflow notice; the run within 15 minutes. | a failure, another notice, or the run longer | H: #12's, in 10.9 minutes |
+| F5 | **`ptr.h`, held**: its job green, "cpachecker ptr.h portable: 21 of 21 held harnesses TRUE; measured, not held: none; the control FALSE at its claim; the slowest" and "cpachecker ptr.h portable, signed overflow: 21 of 21 held harnesses TRUE; the control FALSE at its line; the slowest". | a failure, or other words | H: #12's verdicts |
+| F6 | **`contract.h`, held**: its job green, "cpachecker contract.h hosted: 3 of 3 held harnesses TRUE; measured, not held: none; the control FALSE at its claim", "cpachecker contract.h freestanding: 2 of 2 held harnesses TRUE; measured, not held: none; 1 not in this path's source: harness_contract_default_handler; the control FALSE at its claim", "cpachecker contract.h hosted, signed overflow: 1 of 1 held harnesses TRUE; 2 undecided, not run (VERIFY-240): harness_contract_default_handler, harness_contract_fail_; the control FALSE at its line" and "cpachecker contract.h freestanding, signed overflow: 1 of 1 held harnesses TRUE; 1 not in this path's source: harness_contract_default_handler; 1 undecided, not run (VERIFY-240): harness_contract_fail_; the control FALSE at its line". | a failure, or other words | H: #12's verdicts |
+| F7 | **`lifetime.h`**: its job green, "cpachecker lifetime.h plain: 1 of 1 held harnesses TRUE; measured, not held: none; the control left out (VERIFY-241)" and "cpachecker lifetime.h plain, signed overflow: 1 of 1 held harnesses TRUE; the control FALSE at its line"; `c11`'s and `gnu`'s four notices #12's but the times. No annotation in the run but its 28 notices, and `17`'s one. | a failure, other words, or another annotation | H: #12's verdicts |
+| F8 | **Why `c11` and `gnu` stop**: each of their runs' lines begins "Error:" or names a Java exception, not a stack frame. | a line that does neither | M: CPAchecker's words not seen here |
+
+**Not predicted**: what those lines say; the times.
+
+### What follows
+
+- **If F5 to F7 hold**, CPAchecker holds every header of
+  `core/primitives/` CBMC checks, as far as it can take each, and '82
+  takes up the allocators, as the author chose: `memory.h`, `arena.h`,
+  `pool.h`, `region.h`, `slice.h` and `ownership.h`, measured first.
+- **F8's lines** say what CPAchecker cannot take on `c11` and `gnu`; the
+  record after says what follows from them.
