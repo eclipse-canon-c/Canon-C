@@ -64697,3 +64697,151 @@ most of its claims UNKNOWN at about 880 s; under predicate analysis,
 `memcpy` handled, `slice.h`'s and `memory.h`'s controls are refuted, but
 seven FALSE there are claims CBMC proves. What to hold, and at what cost
 in CI time, is the author's to choose next.
+
+---
+
+## VERIFY-246: Pre-registration — memops.h Says What a Caller Gives Its Five, How They Are Verified and Why Not __builtin_memcpy; the README's Foundations Name It, bits.h and compare.h; CPAchecker Again on #17's Input
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-246 |
+| **Date**       | 2026-12-13 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 96c55fe9 (VERIFY-245's change; its close is pushed with this): `8` #286 and `19` #17 there, green. Of the other workflows, each job's last run on master: `1` #164, `2` #210, `3` #171, `4` #155, `5` #157, `6` #162, `7` #56, `10` #22, `11` #28, `14` #48 and `15` #25 at 63667ca1 (VERIFY-226), `17` #61 at c5f3fdc4 and `18` #19 at 46016c57; in `9`, `13` and `16` the units' and probes' jobs as "Predictions" names them. |
+| **Scope**      | `core/primitives/memops.h`'s header comment: three sections in the form of the other headers of `core/primitives/`, what a caller gives the five functions, how they are verified, and why Canon-C calls them and not GCC's `__builtin_` forms; its list of callers made exact. `README.md`'s "1. `core/primitives/` — Foundations": `bits.h`, `compare.h` and `memops.h`. MISRA-DEV-028's sites, `memops.h:93` to `:97`. No code changes. |
+| **Category**   | Documentation: the author's question of 2026-12-13, whether `memops.h` explains itself as the other headers do, and request, after VERIFY-245. |
+
+### What is missing
+
+- `memops.h`'s comment says which five functions of `<string.h>` Canon-C
+  calls, from where, and why a freestanding build declares them. It does
+  not say what a caller must give them, how they are verified, or why
+  Canon-C calls them and not GCC's builtins: what `bits.h`'s and
+  `checked.h`'s comments say of theirs, under "Formal verification" and
+  "Portability".
+- Its list of callers is loose: `array.h` and `borrow.h` call `memcmp`
+  alone, `diag.h` `memcpy` alone, and `slice.h` `memcmp` beside `strlen`.
+- The README's "1. `core/primitives/` — Foundations" describes six of
+  the folder's nine headers: not `bits.h`, `compare.h` or `memops.h`.
+- Whether CPAchecker's verdicts repeat is not measured: each of
+  VERIFY-245's runs ran once, eleven of its TRUE and FALSE in 95.7 to
+  764.6 s of CPU, and most of `region.h`'s and the predicate analysis's
+  UNKNOWN at the 900 s limit.
+
+### What is decided
+
+The author's answer (2026-12-13): the comment, with the next run, and
+`memops.h` in the README's list beside the others.
+
+- **What a caller gives them**: valid pointers, with `n` 0 too (C99
+  7.1.4p1, 7.21.1p2); `n` bytes at each, writable at a destination,
+  readable at a source and at both of `memcmp`'s, and for `strlen` a
+  string (7.1.1p1); for `memcpy`, objects that do not overlap
+  (7.21.2.1p2), where `memmove` copies as if through a temporary array
+  (7.21.2.2p2). `memory.h`'s wrappers keep these for their callers: each
+  returns before the call where a pointer is `NULL` or the size 0, each
+  that calls `memcpy` checks with `require_msg` that the regions do not
+  overlap, and their contracts require the bytes valid.
+- **Formal verification**: no ACSL of its own. WP trusts Frama-C's
+  specifications of the five, its `<string.h>`, and holds each call to
+  their preconditions; the goals it leaves unproved are pinned in their
+  proof jobs: `memcmp`'s danglingness at its nine callers, a predicate WP
+  does not implement ("Past `memcmp`'s call", `docs/verification.md`),
+  and two of `array.h`'s, its elements read as bytes (VERIFY-052). CBMC
+  runs its harnesses through its own models of the functions; CPAchecker
+  runs `memory.h`'s and `slice.h`'s, measured, its predicate analysis
+  told to handle `memcpy` (VERIFY-245); `2`'s job `freestanding` holds
+  each header a freestanding build can use to calling the five.
+- **Why the standard functions, not `__builtin_memcpy`**: GCC recognises
+  `memcpy`, `memset`, `memcmp` and `strlen` as built-in functions unless
+  `-fno-builtin` (its manual, "Builtins for C Library Functions"), and
+  Clang does too: a call by the standard name is expanded inline where the
+  compiler can, and is otherwise a call of the library's function, as one
+  of `__builtin_memcpy` is. The `__builtin_` names would gain nothing in a
+  hosted build and would not spare a freestanding environment the four;
+  they are GNU extensions (MISRA C:2012 Rule 1.2, advisory), and what the
+  tools verify is the standard functions' calls. `-ffreestanding` implies
+  `-fno-builtin` (GCC's manual, "C Dialect Options"): there each call is
+  the environment's function's.
+- **The README**: three lines in the list, "Bit manipulation, on compiler
+  builtins with portable fallbacks (`bits.h`)" and "Three-way comparators
+  for the primitive types (`compare.h`)" after the overflow-checked
+  arithmetic, and last "The C library's `memcpy`, `memmove`, `memset`,
+  `memcmp` and `strlen`, from `<string.h>` or, in a freestanding build,
+  from the environment (`memops.h`)". `bits.h` and `compare.h` are mine
+  to add, the other two headers the list leaves out; the author may take
+  them back.
+- **MISRA-DEV-028**: its five sites move from `memops.h:43` to `:47` to
+  `:93` to `:97`, the file 50 lines longer; its table says so.
+
+The preprocessor removes a comment (C99 5.1.1.2, translation phase 3),
+so no compiler, analyzer or prover reads anything new: what changes is
+the line numbers after the comment in `memops.h`, and the README's after
+its list. `19` runs all the same, `memops.h` among its paths, on what
+#17 read, byte for byte ("Measured here"): its verdicts measured again,
+before the author chooses what it holds.
+
+### Measured here
+
+- **The preprocessed text**: each of the 114 headers of `core/`,
+  `semantics/`, `data/`, `algo/` and `util/`, alone, `gcc -E -P
+  -std=c99`, as shipped, with `NDEBUG`, and with `CANON_FREESTANDING` and
+  `-ffreestanding`: the same before and after, 342 of 342 (297
+  preprocessed without an error). `cpachecker.py`'s preprocessing of the
+  twelve units of `tools/cbmc/`, `shim.h` first, as shipped, with
+  `NDEBUG`, on the debug path without atomics and with
+  `CANON_FREESTANDING`: 48 of 48 the same.
+- **The tests**, Debug: 61 of 61 pass. **The README's examples**,
+  `tools/readme/examples.py`: "Usage built with gcc and clang and run,
+  "first even: 8" and exit 0: 2 of 2; 7 examples compiled in their
+  scaffolds with gcc and clang at -O0 and -O2: 28 of 28; 0 failed".
+- **MISRA**: the misra job's scan with cppcheck 2.13, before and after: the
+  same findings but `memops.h`'s five 21.2, at lines 93 to 97 where they
+  were at 43 to 47. `misra.py report`: "Real findings 63 (pinned 63);
+  canary 3" and "as pinned: 63 real finding(s) in 33 file and rule
+  pair(s)"; 66 in all.
+- **`which_workflows.py`**: every workflow but `12`; in `9` the g4, g11,
+  pointer, char, aorai, smoke, hmframe and m4gap probes; in `13` and
+  `16` the sixteen units that include `memops.h`, in this order: vec,
+  bitset, stack, vec-fmt, hashmap, vec-range, region, stringbuf, pool,
+  priority-queue, arena, memory, array, borrow, diag and slice; in `14`,
+  every program. Its check: "workflow lists: 19 workflows, 769 files
+  their jobs read against their paths: 0 problem(s)". **`cpachecker.py
+  check`**, unchanged: "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 27 harnesses of tools/cbmc/memory.c; 23 harnesses of tools/cbmc/arena.c; 21 harnesses of tools/cbmc/pool.c; 12 harnesses of tools/cbmc/region.c; 36 harnesses of tools/cbmc/slice.c; 8 harnesses of tools/cbmc/ownership.c; 0 harness(es) and 14 path(s) measured; 13 undecided; 14 left out of the claims check; 7 set aside; 1 with more time; 3 left out of the overflow check; 1 control(s) left out; 2 unit(s) measured under another analysis too; 5 path(s) whose overflow check alone is held; 0 problem(s)".
+- **The baselines**: since 63667ca1 nothing a job of `1` to `7`, `9` to
+  `11` or `13` to `16` reads has changed but `README.md`, which `17`
+  reads, and `tools/cbmc/`, which `18` read at #19; the units of `13` and
+  `16` not at #38 and #22, and the probes of `9` not at #66, ran last on
+  files that have not changed since for them. The sixteen units' figures
+  of `13`, summed: 64472 goals, Terminating and Unreachable 2653 of them,
+  proved by WP itself 53473, by none 626, proved 63846.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| K1 | **The workflows**: every workflow but `12` runs, and no other. In `9`, `changes` and the g4, g11, pointer, char, aorai, smoke, hmframe and m4gap probes' jobs, 65 in all; `13`'s and `16`'s first jobs: "16 unit(s): ", the sixteen of "Measured here" in its order. | another set, or other units | H: `which_workflows.py` |
+| K2 | **`1`**: its 39 jobs green, their notices #164's, times aside; GitHub's note of the macOS runners' queues where it posts one, and the mingw jobs' MSYS2 cache warning where it comes; no other annotation. | a failure, another notice, or another warning or error | M–H: the compilers read the same text; a runner's image can bring another version |
+| K3 | **`2`**: its 68 jobs green. `embedded`: "as pinned: 58 rows, 812 figures", "421741 tokens of Canon-C after preprocessing, the most 25333 (data/hashmap/hashmap_range.h)", and its three targets' lines #210's; `metrics` #210's, "859 functions of 57 of 57 headers"; `freestanding`: "86 headers: 74 freestanding, 12 refused, at x86-64 and i386; contract.h's stop: 16 of 16 runs as expected; 0 check(s) failed". The other notices #210's, times aside, the `armhf-native` legs' processor following their runners; no other annotation. | a failure, another figure, or another notice | M–H: the preprocessed text the same |
+| K4 | **`3`**: its 29 jobs green, their notices #171's, times aside: "MC/DC 2090 / 2236" and the cover files' figures, "as pinned: 63 real finding(s) in 33 file and rule pair(s)", "real 63; canary 3; total 66", and the analyzers' as pinned; GitHub's macOS note where it posts one; no other annotation. | a failure, or another notice | M–H: MISRA's scan here |
+| K5 | **The proofs, `4`, `5`, `6`, `7`, `10` and `11`**: their 14, 5, 11, 7, 29 and 99 jobs green, each notice #155's, #157's, #162's, #56's, #22's and #28's, notice for notice; `7`'s jobs without a notice, as at #56. | another figure, another notice, or a failure | M–H: WP reads the same text; a prover near its limit (VERIFY-200) |
+| K6 | **`16`, by its pins**: its 17 jobs green; each of the sixteen units "as pinned", its smoke tests and failures by kind those of #22 for the eleven it ran, of #21 for `frama-c-array`, `frama-c-borrow`, `frama-c-hashmap` and `frama-c-slice`, and of #19 for `frama-c-diag`: "smoke tests 120, passed 120, failed 0; as pinned". | a failure, another count, or a difference | H: the same text |
+| K7 | **`13`, by its pins**: its 66 jobs green; each unit "Against its pins: 0 difference(s)", its goals in WP's report, with Terminating and Unreachable, "Proved by WP itself", "by none" and "Proved, with Terminating and Unreachable" those of #38 for the eleven it ran, of #37 for array, borrow, hashmap and slice, and of #34 for diag; the total: "16 of 27 units: 64472 goals, Terminating and Unreachable 2653 of them; proved by WP itself 53473", and "by none 626; proved, with Terminating and Unreachable, 63846 / 64472". Each prover's count alone, the counts by three, two and one, the slow goals and the total's distinct names aside (VERIFY-226). | a failure, a difference, or another of the figures named | M–H: the same text; the figures summed |
+| K8 | **`14`, `15`, `17` and `18`**: their 14, 3, 1 and 12 jobs green, their notices #48's, #25's, #61's and #19's, times and `18`'s slowest names aside; `14`'s ten warnings #48's, message for message; no other annotation. | a failure, another notice, or another warning or error | M–H |
+| K9 | **`9`**: its 65 jobs that run green; g4's and char's without a notice, as at #66 and #62; g11's fifteen notices #62's, the other probes' #66's; no other annotation. | a failure, another notice, or a warning or error | M–H: g11's fifteen the same at #59 and #62 |
+| K10 | **`19`, what it holds**: its 23 jobs green; the nine held jobs' 47 notices, `slice.h`'s and `memory.h`'s 8 of the default configuration, the tool notices and `region.h`'s 6 of the overflow check #17's, times and slowest names aside; "the control FALSE at its claim" on `region.h`'s five paths without atomics, "the control no verdict" on `debug`, and under predicate analysis on each of its four jobs "the control FALSE at its claim"; no run a budget skips. | a failure, or other words | H: CPAchecker reads what it read at #17 |
+| K11 | **`19`, what it measures, #17's verdicts**: `region.h`'s claims on `default` 2 TRUE and 10 UNKNOWN, `ndebug` 5 and 7, `strict` 3 and 9, `no_parent` 4 and 7, `debug_plain` 2 and 10, and on `debug` 12 without a verdict; under predicate analysis `slice.h`'s `default` and `ndebug` 29 TRUE, 5 UNKNOWN and 2 FALSE each, `odd` 29 TRUE, 6 UNKNOWN and 1 without a verdict, and `memory.h`'s `hosted` 6 TRUE, 10 UNKNOWN, 5 FALSE and 3 without a verdict. | another count on any | M: the same input, but eleven TRUE and FALSE took 95.7 to 764.6 s of CPU at #17, the slowest 15 % short of the limit, and most UNKNOWN reached it |
+| K12 | **`8`**: its two jobs green, neither with an annotation; `cpachecker.py check`'s line and the workflow lists' line those above. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; in `13`, each prover's count alone, the
+counts by three, two and one, the slow goals and the total's distinct
+names; in `19`, the slowest harnesses and how long it takes.
+
+### What follows
+
+- **If K2 to K10 and K12 hold**, the comment, the README's three lines
+  and MISRA-DEV-028's lines changed nothing a tool checks.
+- **K11** is the first measure of CPAchecker's repeatability here: where
+  a verdict moves on the same input, a hold must leave that run out or
+  give it more time. What `19` holds next, and at what cost in CI time,
+  is the author's to choose after it.
