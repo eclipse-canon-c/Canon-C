@@ -6,7 +6,7 @@ SAT solver. CPAchecker reaches its verdicts by other methods, predicate
 abstraction, k-induction and interpolation among them, in a portfolio its
 default configuration chooses, and shares no code with CBMC. Where both
 report a claim true, two tools built apart vouch for it. `19 · CPAchecker`
-runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-241).
+runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-242).
 
 | unit | header | path | job |
 |------|--------|------|-----|
@@ -15,12 +15,26 @@ runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-241).
 | `tools/cbmc/compare.c` | `core/primitives/compare.h`, twenty-four functions | `portable`: its one path, no builtin | `cpachecker-compare`, held (VERIFY-234) |
 | `tools/cbmc/ptr.c` | `core/primitives/ptr.h`, twenty-one functions | `portable`: its one path | `cpachecker-ptr`, held (VERIFY-241) |
 | `tools/cbmc/contract.c` | `core/primitives/contract.h`, three functions | `hosted`; `freestanding`: `-DCANON_FREESTANDING`, without `contract_default_handler` or its harness | `cpachecker-contract`, held (VERIFY-241), but three overflow runs left out |
-| `tools/cbmc/lifetime.c` | `core/primitives/lifetime.h`, one function | `c11`: C11's atomics, `-std=c11`; `gnu`: GCC's `__atomic_fetch_add`; `plain`: `-DCANON_LIFETIME_NO_ATOMICS`; each `-DCANON_LIFETIME_DEBUG`. Its counter, a static, starts at 0, where CBMC's `--nondet-static` starts it anywhere | `cpachecker-lifetime`: `plain` held (VERIFY-241), but its control left out; `c11` and `gnu` measured (VERIFY-240), where CPAchecker stops with an exception |
+| `tools/cbmc/lifetime.c` | `core/primitives/lifetime.h`, one function | `c11`: C11's atomics, `-std=c11`; `gnu`: GCC's `__atomic_fetch_add`; `plain`: `-DCANON_LIFETIME_NO_ATOMICS`; each `-DCANON_LIFETIME_DEBUG`. Its counter, a static, starts at its initializer, 1, where CBMC's `--nondet-static` starts it anywhere | `cpachecker-lifetime`: `plain` held (VERIFY-241), but its control left out; `c11` and `gnu` measured (VERIFY-240), where CPAchecker stops with an exception |
+| `tools/cbmc/memory.c` | `core/memory.h` | `hosted`; CBMC's `--malloc-may-fail` has no counterpart here | `cpachecker-memory`, measured (VERIFY-242) |
+| `tools/cbmc/arena.c` | `core/arena.h` | `release`; `debug`: `-DCANON_ARENA_DEBUG -DCANON_LIFETIME_DEBUG` | `cpachecker-arena`, measured (VERIFY-242) |
+| `tools/cbmc/pool.c` | `core/pool.h` | `release`; `debug`, as `arena.c`'s | `cpachecker-pool`, measured (VERIFY-242) |
+| `tools/cbmc/region.c` | `core/region.h` | `default`; `ndebug`; `strict`: `-DNDEBUG -DCANON_STRICT`; `no_parent`; `debug` | `cpachecker-region`, measured (VERIFY-242) |
+| `tools/cbmc/slice.c` | `core/slice.h` | `default`; `ndebug`; `odd`: `-DSLICE_ELEM_ODD` | `cpachecker-slice`, measured (VERIFY-242) |
+| `tools/cbmc/ownership.c` | `core/ownership.h` | `default`; `no_require`: `-DCANON_NO_REQUIRE` | `cpachecker-ownership`, measured (VERIFY-242) |
 
 A path runs the harnesses and the control its preprocessed source
-defines, and the notice names those it leaves out (VERIFY-240). A claim
-of a control may be in a function of its unit the control names, as
-`ptr.c`'s is in `contract_fails`, the contract handler it sets.
+defines, and the notice names those it leaves out (VERIFY-240). An entry
+that uses a primitive of CBMC's own `shim.h` does not map, in its body
+or a function of its unit it reaches, is not run, and the notice names
+it: `memory.c`'s `harness_mem_alloc`, `harness_mem_free` and
+`harness_mem_alloc_array_checked`, whose claims ask CBMC for an object's
+size, an offset, the same object or a leak (VERIFY-242). A step given
+`--budget MINUTES` starts no run past it, and the notice names those not
+run; the allocators' measuring steps have 75 and 20 minutes, within step
+limits of 100 and 40 (VERIFY-242). A claim of a control may be in a
+function of its unit the control names, as `ptr.c`'s is in
+`contract_fails`, the contract handler it sets.
 
 **The shim.** `cpachecker.py` preprocesses a unit with `shim.h` first
 (`gcc -E -P -std=c99 -include shim.h`), which writes CBMC's idioms in
@@ -33,14 +47,23 @@ and `nondet_u64` are `__VERIFIER_nondet_uchar`, `_ushort`, `_uint` and
 `_ulong`, and `nondet_usize` and `nondet_isize` `_ulong` and `_long`, at
 x86_64's LP64, which CPAchecker is given (`--64`); `nondet_i8` to
 `nondet_i64` are `__VERIFIER_nondet_char`, `_short`, `_int` and `_long`,
-and `nondet_f32` and `nondet_f64` `_float` and `_double`; CBMC's own tests
-of NaN, `__CPROVER_isnanf` and `__CPROVER_isnand`, are glibc's `__isnanf`
-and `__isnan`, the tool's test of NaN, not `x != x`, the one `compare.h`'s
-comparators make (VERIFY-233). Those are the idioms `bits.c`, `checked.c`
-and `compare.c` use; a unit that uses others gets theirs when it is
+and `nondet_f32` and `nondet_f64` `_float` and `_double`; `nondet_bool`
+and `nondet_int`, `ptr.c`'s and `contract.c`'s, are `_bool` and `_int`
+(VERIFY-240), and `nondet_unsigned`, `region.c`'s, `_uint` (VERIFY-242);
+`__CPROVER_r_ok(p, n)`, in `arena.c`'s one assumption, that a buffer it
+allocated is readable, is `1`, which an object `malloc` gives is
+(VERIFY-242); CBMC's own tests of NaN, `__CPROVER_isnanf` and
+`__CPROVER_isnand`, are glibc's `__isnanf` and `__isnan`, the tool's
+test of NaN, not `x != x`, the one `compare.h`'s comparators make
+(VERIFY-233). Those are the idioms the units taken use, but
+`contract.c`'s `nondet_handler`, which returns a handler and has no
+SV-COMP name, and CBMC's own pointer primitives, which `memory.c`'s
+claims use, as above; a unit that uses others gets theirs when it is
 taken. CBMC, given the shimmed source, finds what it finds in `bits.c`
 (VERIFY-229), in `checked.c`'s fallback (VERIFY-231) and in `compare.c`
-(VERIFY-233), property for property.
+(VERIFY-233), property for property, and on the allocators' fifteen
+paths verifies each harness and refutes each control at its claim
+(VERIFY-242).
 
 **The tool.** CPAchecker 4.3, announced on 2026-11-19, is not in
 Ubuntu's archive. The job takes its archive, `CPAchecker-4.3-unix.zip`,

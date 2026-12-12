@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229 to VERIFY-241).
+checker (VERIFY-229 to VERIFY-242).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -38,16 +38,29 @@ is CPAchecker's entry function in turn:
                           C11's atomics (-std=c11), gnu, GCC's __atomic,
                           and plain (CANON_LIFETIME_NO_ATOMICS), each under
                           CANON_LIFETIME_DEBUG; its counter, a static,
-                          starts at 0 here, where CBMC's --nondet-static
-                          starts it anywhere; measured (VERIFY-240),
+                          starts at its initializer, 1, here, where
+                          CBMC's --nondet-static starts it anywhere;
+                          measured (VERIFY-240),
                           plain held but its control, which CONTROLS_OUT
                           names (VERIFY-241); c11 and gnu measured, where
                           CPAchecker stops with an exception
 
+    tools/cbmc/memory.c, arena.c, pool.c, region.c, slice.c, ownership.c
+                          core/memory.h's, core/arena.h's, core/pool.h's,
+                          core/region.h's, core/slice.h's and
+                          core/ownership.h's, on CBMC's paths, measured
+                          (VERIFY-242); memory.c's malloc fails as it may
+                          under CBMC's --malloc-may-fail, not as
+                          CPAchecker's may
+
 A path runs the harnesses and the control its preprocessed source defines;
-the notice names those it leaves out (VERIFY-240). A run without a verdict
-shows the first line that says why, CPAchecker's "Error: ..." or a Java
-exception's, or else its last line (VERIFY-241).
+the notice names those it leaves out (VERIFY-240). An entry that uses a
+primitive of CBMC's own shim.h does not map is not run, and the notice
+names it with them (VERIFY-242). "--budget MINUTES" gives a step a
+budget: past it, no run starts, and the notice names those not run
+(VERIFY-242). A run without a verdict shows the first line that says
+why, CPAchecker's "Error: ..." or a Java exception's, or else its last
+line (VERIFY-241).
 
 CPAchecker 4.3 is not in Ubuntu's archive: 19 · CPAchecker takes its
 archive from its Zenodo record, 24339049, its SHA-256 pinned there, the
@@ -166,6 +179,38 @@ UNITS = {
                   'plain': ['-DCANON_LIFETIME_DEBUG', '-DCANON_LIFETIME_NO_ATOMICS']},
         'measured': {'c11': 'VERIFY-240', 'gnu': 'VERIFY-240'},
     },
+    'tools/cbmc/memory.c': {
+        'header': 'core/memory.h',
+        'paths': {'hosted': []},
+        'measured': 'VERIFY-242',
+    },
+    'tools/cbmc/arena.c': {
+        'header': 'core/arena.h',
+        'paths': {'release': [], 'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG']},
+        'measured': 'VERIFY-242',
+    },
+    'tools/cbmc/pool.c': {
+        'header': 'core/pool.h',
+        'paths': {'release': [], 'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG']},
+        'measured': 'VERIFY-242',
+    },
+    'tools/cbmc/region.c': {
+        'header': 'core/region.h',
+        'paths': {'default': [], 'ndebug': ['-DNDEBUG'], 'strict': ['-DNDEBUG', '-DCANON_STRICT'],
+                  'no_parent': ['-DCANON_NO_REGION_PARENT'],
+                  'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG']},
+        'measured': 'VERIFY-242',
+    },
+    'tools/cbmc/slice.c': {
+        'header': 'core/slice.h',
+        'paths': {'default': [], 'ndebug': ['-DNDEBUG'], 'odd': ['-DSLICE_ELEM_ODD']},
+        'measured': 'VERIFY-242',
+    },
+    'tools/cbmc/ownership.c': {
+        'header': 'core/ownership.h',
+        'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']},
+        'measured': 'VERIFY-242',
+    },
 }
 # The harnesses given more CPU time than LIMIT, each with its limit and the
 # record that gives it: (unit, path, harness) -> (limit, record).
@@ -244,6 +289,13 @@ VERDICT = re.compile(r'^Verification result: (TRUE|FALSE|UNKNOWN)\b.*$', re.M)
 # names through shim.h's __assert_fail where it finds the claim failed.
 CLAIM = re.compile(r'__CPROVER_assert\([^;]*?,\s*"((?:[^"\\]|\\.)*)"\s*\)\s*;')
 NAMED = re.compile(r'Condition "((?:[^"\\]|\\.)*)" failed')
+# CBMC's primitives shim.h maps; any other an entry uses keeps it from
+# CPAchecker (VERIFY-242).
+PRIMITIVE = re.compile(r'\b__CPROVER_\w+')
+SHIMMED = {'__CPROVER_assert', '__CPROVER_assume', '__CPROVER_isnanf', '__CPROVER_isnand', '__CPROVER_r_ok'}
+# A step's budget, "--budget MINUTES": past it, no run starts, and the notice
+# names those not run (VERIFY-242). None: no budget.
+DEADLINE = None
 # A function a unit defines: its name and its body.
 DEFINITION = re.compile(r'^[A-Za-z_][\w \*]*?\b(\w+)\([^;{]*?\)\s*\n\{\n(.*?)^\}', re.M | re.S)
 SHOWN = 1000             # characters of a verdict's line shown, at most
@@ -377,6 +429,28 @@ def claims(unit, name):
                                   if f != name and re.search(rf'\b{f}\b', body) for c in CLAIM.findall(b)]
 
 
+def cbmc_only(unit, name):
+    """The primitives of CBMC's own that an entry function uses, in its body
+    or in a function of its unit it reaches, and shim.h does not map: an
+    entry that uses one is not run (VERIFY-242)."""
+    text = open(os.path.join(ROOT, unit), encoding='utf-8').read()
+    bodies = dict(DEFINITION.findall(text))
+    seen, todo, found = {name}, [name], set()
+    while todo:
+        body = bodies.get(todo.pop(), '')
+        found |= set(PRIMITIVE.findall(body)) - SHIMMED
+        for f in bodies:
+            if f not in seen and re.search(rf'\b{f}\b', body):
+                seen.add(f)
+                todo.append(f)
+    return sorted(found)
+
+
+def listed(names, most=8):
+    """names, the first most of them and how many more."""
+    return ', '.join(names[:most]) + (f' and {len(names) - most} more' if len(names) > most else '')
+
+
 def where(line, own):
     """Whether a FALSE's line puts it at its claim, one of own, which
     CPAchecker names, and the words: at its claim, and at each other
@@ -494,7 +568,21 @@ def run(unit, tool_dir, report_only):
             print(f'{path} {name}: not run, left out ({CONTROLS_OUT[(unit, path, name)]})', flush=True)
             controlled.append(f'left out ({CONTROLS_OUT[(unit, path, name)]})')
         run_controls = [c for c in run_controls if (unit, path, c) not in CONTROLS_OUT]
+        primitives = {n: cbmc_only(unit, n) for n in here + run_controls}
+        foreign = [n for n in here + run_controls if primitives[n]]
+        for name in foreign:
+            print(f'{path} {name}: not run, CBMC\'s own primitives: {", ".join(primitives[name])}', flush=True)
+        spent = []
         for name in [n for n in here if n not in undecided] + run_controls:
+            if name in foreign:
+                continue
+            if DEADLINE and time.time() > DEADLINE:
+                if name in controls:
+                    controlled.append('not run, the budget spent')
+                else:
+                    spent.append(name)
+                print(f'{path} {name}: not run, the budget spent', flush=True)
+                continue
             limit = LIMITS.get((unit, path, name), (LIMIT, None))[0]
             verdict, line, seconds, cpu = run_one(tool, source,
                                                   os.path.abspath(os.path.join(OUT, f'{stem}-{path}-{name}')),
@@ -535,6 +623,8 @@ def run(unit, tool_dir, report_only):
         left += (f'{len(undecided)} undecided, not run '
                  f'({", ".join(sorted({UNDECIDED[(unit, path, n)] for n in undecided}))}): {", ".join(undecided)}; '
                  if undecided else '')
+        left += (f'{len(foreign)} not run, CBMC\'s own primitives: {listed(foreign)}; ' if foreign else '')
+        left += (f'{len(spent)} not run, the budget spent: {listed(spent)}; ' if spent else '')
         kept = ''
         if aside:
             states = sorted({s for _, s in aside})
@@ -542,13 +632,15 @@ def run(unit, tool_dir, report_only):
                     f'({", ".join(sorted({SET_ASIDE[(unit, path, n)] for n, _ in aside}))})'
                     + (f', each {states[0]}: {", ".join(n for n, _ in aside)}; ' if len(states) == 1
                        else f': {", ".join(f"{n} {s}" for n, s in aside)}; '))
-        tail = (f'{left}{kept}the control {", ".join(controlled) or "absent"}; the slowest {slowest[0]}, '
-                f'{slowest[1]} s, {slowest[2]} s of CPU{slowest[3]}; {(time.time() - start) / 60:.1f} minutes'
-                if slowest else '')
-        if not slowest:
+        slow = (f'the slowest {slowest[0]}, {slowest[1]} s, {slowest[2]} s of CPU{slowest[3]}' if slowest
+                else 'none run')
+        tail = (f'{left}{kept}the control {", ".join(controlled) or "absent"}; {slow}; '
+                f'{(time.time() - start) / 60:.1f} minutes')
+        if not here and not run_controls:
             summary = f'cpachecker {short} {path}: no harness'
         elif whole:
-            summary = (f'cpachecker {short} {path}: measured, not held ({whole}): {harnesses(len(here))}, '
+            ran = len([n for n in here if n not in undecided and n not in foreign and n not in spent])
+            summary = (f'cpachecker {short} {path}: measured, not held ({whole}): {harnesses(ran)}, '
                        f'{counts["TRUE"]} TRUE, {counts["UNKNOWN"]} UNKNOWN, {counts["FALSE"]} FALSE, '
                        f'{counts[None]} without a verdict; {tail}')
         else:
@@ -597,7 +689,17 @@ def overflow(unit, tool_dir):
         undecided = [n for n in here if why[n]]
         for name in undecided:
             print(f'{path} {name}, signed overflow: not run, undecided ({why[name]})', flush=True)
-        for name in [n for n in here if n not in undecided] + [OVERFLOW_CONTROL]:
+        primitives = {n: cbmc_only(unit, n) for n in here}
+        foreign = [n for n in here if primitives[n] and n not in undecided]
+        for name in foreign:
+            print(f'{path} {name}, signed overflow: not run, CBMC\'s own primitives: '
+                  f'{", ".join(primitives[name])}', flush=True)
+        spent = []
+        for name in [n for n in here if n not in undecided and n not in foreign] + [OVERFLOW_CONTROL]:
+            if DEADLINE and time.time() > DEADLINE and name != OVERFLOW_CONTROL:
+                spent.append(name)
+                print(f'{path} {name}, signed overflow: not run, the budget spent', flush=True)
+                continue
             verdict, line, seconds, cpu = run_one(
                 tool, source, os.path.abspath(os.path.join(OUT, f'{stem}-{path}-overflow-{name}')),
                 name, env, LIMIT, OVERFLOW)
@@ -625,14 +727,17 @@ def overflow(unit, tool_dir):
         left += (f'{len(undecided)} undecided, not run '
                  f'({", ".join(sorted({why[n] for n in undecided}))}): {", ".join(undecided)}; '
                  if undecided else '')
+        left += (f'{len(foreign)} not run, CBMC\'s own primitives: {listed(foreign)}; ' if foreign else '')
+        left += (f'{len(spent)} not run, the budget spent: {listed(spent)}; ' if spent else '')
+        ran = len(here) - len(undecided) - len(foreign) - len(spent)
         tail = (f'{left}the control {control}; the slowest {slowest[0]}, {slowest[1]} s, {slowest[2]} s of CPU; '
                 f'{(time.time() - start) / 60:.1f} minutes')
         if whole:
             summary = (f'cpachecker {short} {path}, signed overflow: measured, not held ({whole}): '
-                       f'{harnesses(len(here) - len(undecided))}, {counts["TRUE"]} TRUE, {counts["UNKNOWN"]} UNKNOWN, '
+                       f'{harnesses(ran)}, {counts["TRUE"]} TRUE, {counts["UNKNOWN"]} UNKNOWN, '
                        f'{counts["FALSE"]} FALSE, {counts[None]} without a verdict; {tail}')
         else:
-            summary = (f'cpachecker {short} {path}, signed overflow: {true} of {len(here) - len(undecided)} '
+            summary = (f'cpachecker {short} {path}, signed overflow: {true} of {ran} '
                        f'held harnesses TRUE; {tail}')
         print(summary, flush=True)
         print(f'::notice title=cpachecker {short} {path} overflow::{summary}', flush=True)
@@ -640,6 +745,11 @@ def overflow(unit, tool_dir):
 
 
 def main(argv):
+    global DEADLINE
+    if '--budget' in argv:
+        i = argv.index('--budget')
+        DEADLINE = time.time() + 60 * float(argv[i + 1])
+        argv = argv[:i] + argv[i + 2:]
     if len(argv) >= 5 and argv[1] == 'run' and argv[3] == '--tool':
         return run(argv[2], argv[4], '--report-only' in argv[5:])
     if len(argv) == 5 and argv[1] == 'overflow' and argv[3] == '--tool':

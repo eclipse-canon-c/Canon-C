@@ -30,15 +30,24 @@
  *   nondet_f32, _f64              __VERIFIER_nondet_float and _double;
  *   nondet_bool, nondet_int       __VERIFIER_nondet_bool and _int, ptr.c's
  *                                 and contract.c's (VERIFY-240);
+ *   nondet_unsigned               __VERIFIER_nondet_uint, region.c's
+ *                                 (VERIFY-242);
+ *   __CPROVER_r_ok(p, n)          1, in an assumption only: arena.c's, that
+ *                                 a buffer it allocated is readable, which
+ *                                 an object malloc gives is (VERIFY-242);
  *   __CPROVER_isnanf, _isnand     glibc's __isnanf and __isnan, the
  *                                 tool's own test of NaN, as CBMC's are,
  *                                 not x != x, the test compare.h's
  *                                 comparators make (VERIFY-233).
  *
- * Those are the idioms bits.c, checked.c, compare.c, ptr.c, contract.c and
- * lifetime.c use, but contract.c's nondet_handler, which returns a handler
- * and has no SV-COMP name: it stays a function without a body. A unit
- * that uses others gets theirs when cpachecker.py takes it.
+ * Those are the idioms bits.c, checked.c, compare.c, ptr.c, contract.c,
+ * lifetime.c and the allocators' units use, but contract.c's
+ * nondet_handler, which returns a handler and has no SV-COMP name: it
+ * stays a function without a body; and CBMC's own pointer primitives,
+ * __CPROVER_OBJECT_SIZE, __CPROVER_POINTER_OFFSET, __CPROVER_same_object
+ * and __CPROVER_memory_leak, which memory.c's claims use and SV-COMP has
+ * no counterpart for: cpachecker.py does not run an entry that uses one.
+ * A unit that uses others gets theirs when cpachecker.py takes it.
  */
 #ifndef CANON_CPACHECKER_SHIM_H
 #define CANON_CPACHECKER_SHIM_H
@@ -67,6 +76,8 @@ extern int __isnan(double x);
 #define nondet_f64 __VERIFIER_nondet_double
 #define nondet_bool __VERIFIER_nondet_bool
 #define nondet_int __VERIFIER_nondet_int
+#define nondet_unsigned __VERIFIER_nondet_uint
+#define __CPROVER_r_ok(p, n) 1
 
 #define __CPROVER_isnanf(x) __isnanf(x)
 #define __CPROVER_isnand(x) __isnan(x)

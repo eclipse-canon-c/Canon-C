@@ -636,7 +636,7 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   `canon_lifetime_inc64_cas_`, MSVC's loop at x86, is in no build CBMC
   reaches; the Win32 job's `lifetime_test` runs it (VERIFY-218).
 - **core/primitives/' harnesses are checked by a second model checker
-  too, CPAchecker 4.3** (VERIFY-229 to VERIFY-241, `19 · CPAchecker`), on CBMC's
+  too, CPAchecker 4.3** (VERIFY-229 to VERIFY-242, `19 · CPAchecker`), on CBMC's
   harnesses, unchanged, through `tools/cpachecker/shim.h`, which writes
   CBMC's idioms in SV-COMP's: each harness and the false claim
   CPAchecker's entry function in turn, with its default configuration,
@@ -677,7 +677,10 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   `lifetime.h`'s on `plain` but its control, whose claim holds from the
   counter's initializer, where CBMC's `--nondet-static` starts it
   anywhere; its `c11` and `gnu` paths, where CPAchecker stops with an
-  exception, stay measured. It
+  exception, stay measured. The allocators' harnesses, `core/memory.h`'s,
+  `arena.h`'s, `pool.h`'s, `region.h`'s, `slice.h`'s and `ownership.h`'s,
+  are measured on CBMC's paths, both checks, but three of `memory.h`'s,
+  whose claims use CBMC's own pointer primitives (VERIFY-242). It
   trusts CPAchecker 4.3 and
   its SMT solvers, the Java runtime, the preprocessor, and the archive from
   its Zenodo record, held to its pinned SHA-256.
