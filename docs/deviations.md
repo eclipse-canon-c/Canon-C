@@ -64520,6 +64520,7 @@ what to hold, is the author's to choose next.
 | **ID**         | VERIFY-245 |
 | **Date**       | 2026-12-12 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-13 — Scored: J1 to J9 MATCH. CLOSED: nine of nine ("Scored", below). `8` and `19` ran, green at their first attempt, `19` in 180.2 minutes. In a job per path every run started within its budget. `region.h`'s control is FALSE at its claim on each of its five paths without atomics, most of its harnesses UNKNOWN near the 900 s limit, its overflow check held. Under predicate analysis, `memcpy` handled, the controls of `slice.h`'s three paths and `memory.h`'s are FALSE at their claims; `memory.h`'s five FALSE are claims CBMC proves, as `slice.h`'s two. The Status above is the record as committed. |
 | **Baseline**   | 46016c57 (VERIFY-244's change; its close is pushed with this): `8` #285, `18` #19 and `19` #16 there, green. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: `--path`; every path's controls before any path's harnesses; `ANALYSES`' predicate analysis with `cpa.predicate.enableMemoryAssignmentFunctions=true`; `OVERFLOW_HELD`, `tools/cbmc/region.c`'s five paths without atomics; a notice's title escaped. `.github/workflows/cpachecker.yml`: `region.h`'s job a job per path; a job per path for the predicate analysis, out of `slice.h`'s and `memory.h`'s jobs; its header. `tools/cpachecker/README.md`, `.github/workflows/README.md` (row 19), `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '82, its seventeenth part: the author's choices (2026-12-12) after VERIFY-244. |
@@ -64629,3 +64630,70 @@ and how long `19` takes.
   `memory.h` under predicate analysis if their controls are refuted
   there, with what CPAchecker leaves UNKNOWN left out and what it finds
   FALSE where CBMC proves it named.
+
+### Scored (2026-12-13)
+
+The push of 6378f4ee, ce54c970 and 96c55fe9 started two workflows, each
+green at its first attempt: `8` #286 in 16 s and `19` #17 in 180.2
+minutes. Their 23 jobs gave 79 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| J1 | **MATCH.** `8` and `19` ran, and no other. |
+| J2 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 27 harnesses of tools/cbmc/memory.c; 23 harnesses of tools/cbmc/arena.c; 21 harnesses of tools/cbmc/pool.c; 12 harnesses of tools/cbmc/region.c; 36 harnesses of tools/cbmc/slice.c; 8 harnesses of tools/cbmc/ownership.c; 0 harness(es) and 14 path(s) measured; 13 undecided; 14 left out of the claims check; 7 set aside; 1 with more time; 3 left out of the overflow check; 1 control(s) left out; 2 unit(s) measured under another analysis too; 5 path(s) whose overflow check alone is held; 0 problem(s)", and "workflow lists: 19 workflows, 769 files their jobs read against their paths: 0 problem(s)". |
+| J3 | **MATCH.** The nine held jobs green, their 47 notices #16's, times and slowest names aside. |
+| J4 | **MATCH.** `slice.h`'s and `memory.h`'s jobs green, their eight notices of the default configuration #16's, times and slowest names aside, and one tool notice each. |
+| J5 | **MATCH.** `region.h`'s six jobs green, each with a tool notice and two notices; its overflow notices on its five paths without atomics the words quoted, held; on `debug`, #16's. |
+| J6 | **MATCH.** "the control FALSE at its claim" on `region.h`'s five paths without atomics, in 4.3 to 7.3 s; "the control no verdict" on `debug`; no run the budget skipped, the longest claims step `debug_plain`'s, 160.7 minutes of its 210. |
+| J7 | **MATCH.** The four jobs green, their notices titled "cpachecker slice.h default, predicate analysis", and so on `ndebug` and `odd`, and "cpachecker memory.h hosted, predicate analysis", each "measured, not held (VERIFY-244)", `memory.h`'s with "3 not run, CBMC's own primitives: harness_mem_alloc, harness_mem_free, harness_mem_alloc_array_checked"; no tool notice. |
+| J8 | **MATCH.** "the control FALSE at its claim" on each of `slice.h`'s three paths, in 5.9 to 6.9 s, and on `memory.h`'s `hosted`, in 12.8 s. |
+| J9 | **MATCH.** 79 annotations, all notices; no error or warning; no held run skipped by a budget. |
+
+Nine of nine.
+
+**Not predicted.**
+
+- **`region.h`'s claims**, each path's twelve harnesses, eleven on
+  `no_parent`: on its five paths without atomics,
+  `harness_lifetime_assert_valid` TRUE on each;
+  `harness_region_attach_arena` TRUE on four, in 222.6 to 413.0 s, and
+  UNKNOWN on `debug_plain`; `harness_region_register` TRUE on four, in
+  201.8 to 744.9 s, and UNKNOWN on `default`; on `ndebug`
+  `harness_region_assert_open` and `harness_region_assert_borrow_valid`
+  TRUE in 3.2 s, and on `no_parent` `harness_region_has_parent` in 2.3 s.
+  Every other UNKNOWN, in 876.9 to 892.5 s: `default` 2 TRUE and 10
+  UNKNOWN, `ndebug` 5 and 7, `strict` 3 and 9, `no_parent` 4 and 7,
+  `debug_plain` 2 and 10. On `debug` each of its 13 runs stopped at
+  VERIFY-241's ClassCastException, in 1.0 to 2.4 s.
+- **`slice.h` under predicate analysis**, `memcpy` handled: on `default`
+  and `ndebug` 29 TRUE, 5 UNKNOWN, `harness_bytes_equal`,
+  `harness_str_equal`, `harness_str_starts_with` and
+  `harness_str_ends_with` in 897.5 to 901.9 s and `harness_str_from_cstr`
+  in 21.3 and 22.1 s, and the 2 FALSE of VERIFY-244,
+  `harness_slice_elem_get`'s "the element copied, or nothing written out
+  of bounds" and `harness_slice_elem_get_unchecked`'s "the element at i";
+  on `odd` 29 TRUE, the same five UNKNOWN,
+  `harness_slice_elem_get_unchecked` UNKNOWN in 137.4 s, and
+  `harness_slice_elem_get` without a verdict in 44.2 s, its last line
+  "Starting analysis ... (CPAchecker.runAlgorithm, INFO)".
+- **`memory.h` under predicate analysis**: 6 TRUE; 10 UNKNOWN,
+  `harness_mem_zero` and `harness_mem_set` in 3.1 s, the eight others in
+  891.5 to 900.7 s; 3 without a verdict, `harness_mem_align_to`,
+  `harness_mem_is_aligned` and `harness_mem_get_alignment`, stopped at
+  the time limit in 894.2 to 900.1 s; and 5 FALSE, each a claim CBMC
+  proves, as `slice.h`'s two: `harness_mem_copy`'s "each byte its
+  source's", `harness_mem_move`'s and `harness_mem_move_bytes`'s "each
+  byte its source's before the move, overlapping or not", and
+  `harness_mem_swap`'s and `harness_mem_swap_buf`'s "each byte the
+  other's". Each reads bytes a `memcpy` or `memmove` wrote, as
+  `harness_mem_copy_bytes` does, TRUE in 212.4 s; which of CPAchecker's
+  models gives the five is not measured.
+- **The times**: the predicate analysis's `memory.h` job the longest,
+  its step 179.7 minutes of its 210; `19` 180.2 minutes in all.
+
+**Closed.** In a job per path CPAchecker reaches every path: each of
+`region.h`'s controls is refuted, its signed-overflow check held, and
+most of its claims UNKNOWN at about 880 s; under predicate analysis,
+`memcpy` handled, `slice.h`'s and `memory.h`'s controls are refuted, but
+seven FALSE there are claims CBMC proves. What to hold, and at what cost
+in CI time, is the author's to choose next.
