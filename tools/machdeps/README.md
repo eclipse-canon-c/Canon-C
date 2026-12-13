@@ -61,7 +61,9 @@ so that it generates that field itself, and `check.sh` checks that the mode
 changes no unit's code. The job compares each committed model with a fresh
 generation (`compare.py`), and fails if one differs (since phase C): a
 model that no longer regenerates the same is regenerated, reviewed and
-committed again, as these were.
+committed again, as these were. The four Linux models were, from
+`10 · Machine models` #23's log, when Ubuntu's cross-compilers moved to
+`13.3.0-6ubuntu2~24.04.2`: their `version` alone differed (VERIFY-247).
 
 `check.c` and `check.sh` read what Frama-C sees at each model, parse the ten
 core/ units at each, and compare each unit's code outside and in GCC mode.

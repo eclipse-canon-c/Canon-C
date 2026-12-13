@@ -6,7 +6,7 @@ SAT solver. CPAchecker reaches its verdicts by other methods, predicate
 abstraction, k-induction and interpolation among them, in a portfolio its
 default configuration chooses, and shares no code with CBMC. Where both
 report a claim true, two tools built apart vouch for it. `19 · CPAchecker`
-runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-245).
+runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-247).
 
 | unit | header | path | job |
 |------|--------|------|-----|
@@ -16,11 +16,11 @@ runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-245).
 | `tools/cbmc/ptr.c` | `core/primitives/ptr.h`, twenty-one functions | `portable`: its one path | `cpachecker-ptr`, held (VERIFY-241) |
 | `tools/cbmc/contract.c` | `core/primitives/contract.h`, three functions | `hosted`; `freestanding`: `-DCANON_FREESTANDING`, without `contract_default_handler` or its harness | `cpachecker-contract`, held (VERIFY-241), but three overflow runs left out |
 | `tools/cbmc/lifetime.c` | `core/primitives/lifetime.h`, one function | `c11`: C11's atomics, `-std=c11`; `gnu`: GCC's `__atomic_fetch_add`; `plain`: `-DCANON_LIFETIME_NO_ATOMICS`; each `-DCANON_LIFETIME_DEBUG`. Its counter, a static, starts at its initializer, 1, where CBMC's `--nondet-static` starts it anywhere | `cpachecker-lifetime`: `plain` held (VERIFY-241), but its control left out; `c11` and `gnu` measured (VERIFY-240), where CPAchecker stops with an exception |
-| `tools/cbmc/memory.c` | `core/memory.h` | `hosted`; CBMC's `--malloc-may-fail` has no counterpart here | `cpachecker-memory`, measured (VERIFY-242); its source read since `shim.h` declares CBMC's own primitives (VERIFY-243); measured under predicate analysis too (VERIFY-244), in a job of its own (VERIFY-245) |
+| `tools/cbmc/memory.c` | `core/memory.h` | `hosted`; CBMC's `--malloc-may-fail` has no counterpart here | `cpachecker-memory`, measured (VERIFY-242); its source read since `shim.h` declares CBMC's own primitives (VERIFY-243); measured under predicate analysis too (VERIFY-244), in a job of its own (VERIFY-245); held there, but what reached 900 s left out and five set aside, and its signed-overflow check held (VERIFY-247) |
 | `tools/cbmc/arena.c` | `core/arena.h` | `release`; `debug`: `-DCANON_ARENA_DEBUG -DCANON_LIFETIME_DEBUG`; `debug_plain`: those and `-DCANON_LIFETIME_NO_ATOMICS`, a path CBMC does not take (VERIFY-243) | `cpachecker-arena`: `release` and `debug_plain` held (VERIFY-243, VERIFY-244), but six undecided on each; `debug` measured (VERIFY-242) |
 | `tools/cbmc/pool.c` | `core/pool.h` | `release`; `debug` and `debug_plain`, as `arena.c`'s | `cpachecker-pool`: `release` and `debug_plain` held (VERIFY-243, VERIFY-244), but four undecided on each; `debug` measured (VERIFY-242) |
-| `tools/cbmc/region.c` | `core/region.h` | `default`; `ndebug`; `strict`: `-DNDEBUG -DCANON_STRICT`; `no_parent`; `debug` and `debug_plain`, as `arena.c`'s | `cpachecker-region`, a job per path (VERIFY-245): its claims check measured (VERIFY-242, VERIFY-243), its overflow check held but on `debug` (VERIFY-245); its `any_hook` chooses a hook with `if`s (VERIFY-244) |
-| `tools/cbmc/slice.c` | `core/slice.h` | `default`; `ndebug`; `odd`: `-DSLICE_ELEM_ODD` | `cpachecker-slice`, measured (VERIFY-242); and under predicate analysis too (VERIFY-244), a job per path (VERIFY-245) |
+| `tools/cbmc/region.c` | `core/region.h` | `default`; `ndebug`; `strict`: `-DNDEBUG -DCANON_STRICT`; `no_parent`; `debug` and `debug_plain`, as `arena.c`'s | `cpachecker-region`, a job per path (VERIFY-245): its claims check measured (VERIFY-242, VERIFY-243), held but on `debug` (VERIFY-247), what reached 900 s, or a TRUE past 600 s, left out; its overflow check held but on `debug` (VERIFY-245); its `any_hook` chooses a hook with `if`s (VERIFY-244) |
+| `tools/cbmc/slice.c` | `core/slice.h` | `default`; `ndebug`; `odd`: `-DSLICE_ELEM_ODD` | `cpachecker-slice`, measured (VERIFY-242); and under predicate analysis too (VERIFY-244), a job per path (VERIFY-245); held there, but what reached 900 s left out and two set aside on `default` and `ndebug`, and its signed-overflow check held (VERIFY-247) |
 | `tools/cbmc/ownership.c` | `core/ownership.h` | `default`; `no_require`: `-DCANON_NO_REQUIRE` | `cpachecker-ownership`, measured (VERIFY-242), its source read since `harness_owned_elem_drop` chooses its free function with an `if` (VERIFY-243); held (VERIFY-244) |
 
 A path runs the harnesses and the control its preprocessed source
@@ -39,7 +39,8 @@ spent skips no control (VERIFY-244, VERIFY-245). `--path P` runs one
 path of a unit: `region.c`'s six and the predicate analysis's four run
 in jobs of their own, each with 180 minutes within a step limit of 210,
 where one budget for a unit's paths reached only its first (VERIFY-244;
-VERIFY-245, the author's choice). A claim of a control may be in a
+VERIFY-245, the author's choice); held since VERIFY-247, each with 60
+minutes within a step limit of 100. A claim of a control may be in a
 function of its unit the control names, as `ptr.c`'s is in
 `contract_fails`, the contract handler it sets.
 
@@ -69,7 +70,16 @@ comma escaped, which GitHub otherwise reads as the title's end
 (VERIFY-244); `memory.c`'s stays UNKNOWN until the analysis is told to
 handle `memcpy`, as its own error says,
 `cpa.predicate.enableMemoryAssignmentFunctions=true`, which it is since
-VERIFY-245, the author's choice.
+VERIFY-245, the author's choice. Both are held there since VERIFY-247,
+the author's choice, after two runs on the same input gave the same
+verdicts: `ANALYZED_HELD` names the unit, `UNDECIDED_UNDER` the harnesses
+not run there, those that reached 900 s and the few left UNKNOWN or
+without a verdict sooner, and `SET_ASIDE_UNDER` those set aside, each
+held FALSE at its claim, CPAchecker's false reports where CBMC verifies
+the claim: `slice.c`'s `harness_slice_elem_get` and
+`harness_slice_elem_get_unchecked` on `default` and `ndebug`, and
+`memory.c`'s `harness_mem_copy`, `harness_mem_move`, `harness_mem_swap`,
+`harness_mem_swap_buf` and `harness_mem_move_bytes`.
 
 **The shim.** `cpachecker.py` preprocesses a unit with `shim.h` first
 (`gcc -E -P -std=c99 -include shim.h`), which writes CBMC's idioms in
@@ -172,8 +182,11 @@ unit's entry may name the record that measures a path of it.
 held since VERIFY-243, and their `debug_plain` paths, measured
 (VERIFY-243), since VERIFY-244. `ownership.c`, measured (VERIFY-242,
 VERIFY-243), is held since VERIFY-244. `region.c`'s signed-overflow
-check is held on its five paths without atomics since VERIFY-245, its
-claims check measured: `OVERFLOW_HELD`.
+check is held on its five paths without atomics since VERIFY-245, and
+its claims check since VERIFY-247. `slice.c`'s and `memory.c`'s
+signed-overflow checks are held since VERIFY-247, every harness TRUE in
+every run, their claims under the default configuration measured, which
+finds `slice.c`'s control TRUE and `memory.c`'s UNKNOWN: `OVERFLOW_HELD`.
 
 **Undecided, not run.** `cpachecker.py`'s `UNDECIDED` names a harness
 CPAchecker left UNKNOWN, at its 900 s or as an incomplete analysis, with
@@ -197,7 +210,11 @@ and `pool.c`'s `harness_pool_init`, UNKNOWN at its 900 s, and its two
 allocations of zero bytes, within 5 s (VERIFY-242; VERIFY-243, the
 author's choice). On `debug_plain`, the same harnesses, as VERIFY-243
 measured them there, in the same tables (VERIFY-244, the author's
-choice).
+choice). On `region.c`'s five paths without atomics, the harnesses two
+runs on the same input left UNKNOWN at 900 s, and
+`harness_region_register` on `ndebug` and `debug_plain`, TRUE past 600 s
+of CPU in one, CPU times moving between 0.60 and 1.38 times from run to
+run (VERIFY-245, VERIFY-246; VERIFY-247, the author's choice).
 
 **Left out of the overflow check, and controls left out.**
 `OVERFLOW_UNDECIDED` names a harness the signed-overflow analysis does not

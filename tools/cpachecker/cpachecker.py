@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 cpachecker.py -- tools/cbmc/'s harnesses under CPAchecker, a second model
-checker (VERIFY-229 to VERIFY-245).
+checker (VERIFY-229 to VERIFY-247).
 
 CBMC (tools/cbmc/) unrolls each loop to a bound and decides a claim with a
 SAT solver. CPAchecker reaches its verdicts by other methods, predicate
@@ -63,9 +63,14 @@ is CPAchecker's entry function in turn:
                           (ANALYZED, VERIFY-244); region.c's overflow
                           check held on its five paths without atomics,
                           its claims check measured, a job per path
-                          (OVERFLOW_HELD, VERIFY-245); memory.c's malloc
-                          fails as it may under CBMC's --malloc-may-fail,
-                          not as CPAchecker's may
+                          (VERIFY-245); region.c's claims check held on
+                          those five paths, slice.c and memory.c held
+                          under predicate analysis (ANALYZED_HELD) and
+                          their overflow checks held (OVERFLOW_HELD), but
+                          what reached 900 s of CPU, or a TRUE past 600 s,
+                          and CPAchecker's false reports (VERIFY-247);
+                          memory.c's malloc fails as it may under CBMC's
+                          --malloc-may-fail, not as CPAchecker's may
 
 A path runs the harnesses and the control its preprocessed source
 defines; the notice names those it leaves out (VERIFY-240). An entry
@@ -151,6 +156,10 @@ but those of CBMC's own primitives, its notices titled ", NAME analysis",
 a comma GitHub reads only escaped (VERIFY-245): slice.c and memory.c
 under predicate analysis, --predicateAnalysis (VERIFY-244, the author's
 choice), told to handle memcpy, memmove and memset (VERIFY-245, the
+author's choice). A unit ANALYZED_HELD names is held there as the
+default configuration's are, each harness TRUE and the control FALSE at
+its claim, but the harnesses UNDECIDED_UNDER names, not run, and those
+SET_ASIDE_UNDER names, each held FALSE at its claim (VERIFY-247, the
 author's choice).
 
     python3 tools/cpachecker/cpachecker.py run tools/cbmc/bits.c --tool DIR [--report-only]
@@ -166,7 +175,10 @@ and a harness of its unit, and its record naming the harness; each unit
 measured, its record naming it; each UNDECIDED, CLAIMS_UNDECIDED,
 SET_ASIDE, OVERFLOW_UNDECIDED and LIMITS entry likewise; each ANALYZED
 entry a unit and an analysis, and each OVERFLOW_HELD entry a unit and a
-path, its record naming the unit.
+path it measures, its record naming the unit; each ANALYZED_HELD entry
+one ANALYZED names, its record naming the unit, and each UNDECIDED_UNDER
+and SET_ASIDE_UNDER entry a harness of a path of a unit held under that
+analysis, its record naming the harness.
 """
 import glob
 import os
@@ -240,8 +252,7 @@ UNITS = {
                   'debug': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG'],
                   'debug_plain': ['-DCANON_ARENA_DEBUG', '-DCANON_LIFETIME_DEBUG',
                                   '-DCANON_LIFETIME_NO_ATOMICS']},
-        'measured': {'default': 'VERIFY-242', 'ndebug': 'VERIFY-242', 'strict': 'VERIFY-242',
-                     'no_parent': 'VERIFY-242', 'debug': 'VERIFY-242', 'debug_plain': 'VERIFY-243'},
+        'measured': {'debug': 'VERIFY-242'},
     },
     'tools/cbmc/slice.c': {
         'header': 'core/slice.h',
@@ -291,6 +302,11 @@ UNDECIDED = {
 # other allocations, "incomplete analysis" within 11 s; pool.c's
 # harness_pool_init, UNKNOWN at its 900 s, and its two allocations of zero
 # bytes, within 5 s (VERIFY-242; VERIFY-243, the author's choice).
+# region.c's on its five paths without atomics that two runs, on the same
+# input, left UNKNOWN at 900 s of CPU, or found TRUE past 600 s in one,
+# harness_region_register on ndebug and debug_plain, whose CPU times moved
+# between 0.60 and 1.38 times from run to run (VERIFY-245, VERIFY-246;
+# VERIFY-247, the author's choice).
 CLAIMS_UNDECIDED = {
     ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc'): 'VERIFY-242',
     ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc_aligned'): 'VERIFY-242',
@@ -306,6 +322,51 @@ CLAIMS_UNDECIDED = {
     ('tools/cbmc/pool.c', 'debug_plain', 'harness_pool_init'): 'VERIFY-243',
     ('tools/cbmc/pool.c', 'debug_plain', 'harness_pool_alloc_zero'): 'VERIFY-243',
     ('tools/cbmc/pool.c', 'debug_plain', 'harness_pool_try_alloc_zero'): 'VERIFY-243',
+    ('tools/cbmc/region.c', 'default', 'harness_region_begin'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'default', 'harness_region_end'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'default', 'harness_region_register'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'default', 'harness_region_set_parent'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'default', 'harness_region_id'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'default', 'harness_region_is_open'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'default', 'harness_region_has_parent'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'default', 'harness_region_hook_count'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'default', 'harness_region_assert_open'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'default', 'harness_region_assert_borrow_valid'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'ndebug', 'harness_region_begin'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'ndebug', 'harness_region_end'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'ndebug', 'harness_region_register'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'ndebug', 'harness_region_set_parent'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'ndebug', 'harness_region_id'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'ndebug', 'harness_region_is_open'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'ndebug', 'harness_region_has_parent'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'ndebug', 'harness_region_hook_count'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'strict', 'harness_region_begin'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'strict', 'harness_region_end'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'strict', 'harness_region_set_parent'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'strict', 'harness_region_id'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'strict', 'harness_region_is_open'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'strict', 'harness_region_has_parent'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'strict', 'harness_region_hook_count'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'strict', 'harness_region_assert_open'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'strict', 'harness_region_assert_borrow_valid'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'no_parent', 'harness_region_begin'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'no_parent', 'harness_region_end'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'no_parent', 'harness_region_id'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'no_parent', 'harness_region_is_open'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'no_parent', 'harness_region_hook_count'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'no_parent', 'harness_region_assert_open'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'no_parent', 'harness_region_assert_borrow_valid'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'debug_plain', 'harness_region_begin'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'debug_plain', 'harness_region_end'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'debug_plain', 'harness_region_attach_arena'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'debug_plain', 'harness_region_register'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'debug_plain', 'harness_region_set_parent'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'debug_plain', 'harness_region_id'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'debug_plain', 'harness_region_is_open'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'debug_plain', 'harness_region_has_parent'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'debug_plain', 'harness_region_hook_count'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'debug_plain', 'harness_region_assert_open'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'debug_plain', 'harness_region_assert_borrow_valid'): 'VERIFY-247',
 }
 # The units also measured under another of CPAchecker's configurations
 # than its default, "run --analysis NAME": (unit, analysis) -> record. The
@@ -324,15 +385,86 @@ ANALYZED = {
 }
 # The paths a unit measures whose signed-overflow check is held all the
 # same, each harness TRUE and the control FALSE at its line: (unit, path)
-# -> record. region.c's five paths without GCC's atomics, every harness
-# TRUE there (VERIFY-244; VERIFY-245, the author's choice); its claims
-# check stays measured.
+# -> record. region.c's five paths without GCC's atomics were, from
+# VERIFY-245, until VERIFY-247 held their claims check too. slice.c's
+# three and memory.c's one, every harness TRUE there in each run since
+# VERIFY-242's; their claims check under the default configuration stays
+# measured, which finds slice.c's control TRUE and memory.c's UNKNOWN
+# (VERIFY-243; VERIFY-247, the author's choice).
 OVERFLOW_HELD = {
-    ('tools/cbmc/region.c', 'default'): 'VERIFY-245',
-    ('tools/cbmc/region.c', 'ndebug'): 'VERIFY-245',
-    ('tools/cbmc/region.c', 'strict'): 'VERIFY-245',
-    ('tools/cbmc/region.c', 'no_parent'): 'VERIFY-245',
-    ('tools/cbmc/region.c', 'debug_plain'): 'VERIFY-245',
+    ('tools/cbmc/slice.c', 'default'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'ndebug'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'odd'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted'): 'VERIFY-247',
+}
+# The units held under an analysis ANALYZED names, each with the record
+# that holds it: (unit, analysis) -> record. Each harness run there must
+# be TRUE, and the control FALSE at its claim, but those UNDECIDED_UNDER
+# and SET_ASIDE_UNDER name. slice.c and memory.c under predicate analysis,
+# where two runs on the same input gave the same verdicts (VERIFY-245,
+# VERIFY-246; VERIFY-247, the author's choice).
+ANALYZED_HELD = {
+    ('tools/cbmc/slice.c', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'predicate'): 'VERIFY-247',
+}
+# The harnesses a unit held under an analysis does not run there, each
+# with the record that leaves it out: (unit, path, harness, analysis) ->
+# record. Under predicate analysis, slice.c's four that two runs left
+# UNKNOWN at 900 s, and harness_str_from_cstr, UNKNOWN within 30 s; on
+# odd, harness_slice_elem_get, without a verdict within 45 s, and
+# harness_slice_elem_get_unchecked, UNKNOWN within 150 s; memory.c's ten
+# UNKNOWN, two of them within 10 s, and three without a verdict at the
+# time limit (VERIFY-245, VERIFY-246; VERIFY-247, the author's choice).
+UNDECIDED_UNDER = {
+    ('tools/cbmc/slice.c', 'default', 'harness_bytes_equal', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'default', 'harness_str_from_cstr', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'default', 'harness_str_equal', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'default', 'harness_str_starts_with', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'default', 'harness_str_ends_with', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'ndebug', 'harness_bytes_equal', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'ndebug', 'harness_str_from_cstr', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'ndebug', 'harness_str_equal', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'ndebug', 'harness_str_starts_with', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'ndebug', 'harness_str_ends_with', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'odd', 'harness_bytes_equal', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'odd', 'harness_str_from_cstr', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'odd', 'harness_str_equal', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'odd', 'harness_str_starts_with', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'odd', 'harness_str_ends_with', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'odd', 'harness_slice_elem_get', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'odd', 'harness_slice_elem_get_unchecked', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_align_to', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_is_aligned', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_get_alignment', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_zero', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_secure_zero', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_set', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_compare', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_equal', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_is_all', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_is_zero', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_equal_bytes', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_is_zero_bytes', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_secure_zero_bytes', 'predicate'): 'VERIFY-247',
+}
+# The harnesses set aside strictly under an analysis, CPAchecker's false
+# reports there, each with the record that sets it aside: (unit, path,
+# harness, analysis) -> record. Each is run and must be FALSE at its
+# claim, as SET_ASIDE's are. Under predicate analysis, slice.c's two that
+# compare a copied element's bytes with its source's, on default and
+# ndebug, and memory.c's five that compare bytes memcpy or memmove wrote:
+# FALSE where CBMC verifies each (VERIFY-244 to VERIFY-246; VERIFY-247,
+# the author's choice).
+SET_ASIDE_UNDER = {
+    ('tools/cbmc/slice.c', 'default', 'harness_slice_elem_get', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'default', 'harness_slice_elem_get_unchecked', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'ndebug', 'harness_slice_elem_get', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/slice.c', 'ndebug', 'harness_slice_elem_get_unchecked', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_copy', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_move', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_swap', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_swap_buf', 'predicate'): 'VERIFY-247',
+    ('tools/cbmc/memory.c', 'hosted', 'harness_mem_move_bytes', 'predicate'): 'VERIFY-247',
 }
 # "--path P" runs one path of a unit, so that a job runs it alone, with a
 # budget of its own (VERIFY-245).
@@ -637,7 +769,10 @@ def problems():
     OVERFLOW_UNDECIDED or LIMITS entry not a path and a harness of a unit,
     or whose record does not name the harness; a harness in two tables
     that exclude each other; each unit measured whose record does not name
-    it."""
+    it; an OVERFLOW_HELD entry on a path not measured; each ANALYZED_HELD,
+    UNDECIDED_UNDER or SET_ASIDE_UNDER entry not of a unit held under an
+    analysis ANALYZED names, or whose record does not name it
+    (VERIFY-247)."""
     records = open(RECORDS, encoding='utf-8').read()
     out = []
     for table, entries_ in (('MEASURED', MEASURED), ('UNDECIDED', UNDECIDED),
@@ -670,6 +805,8 @@ def problems():
     for (unit, path), rid in sorted(OVERFLOW_HELD.items()):
         if unit not in UNITS or path not in UNITS[unit]['paths']:
             out.append(f'OVERFLOW_HELD: {unit} {path} is not a unit and a path of it')
+        elif not measured_by(unit, path):
+            out.append(f'OVERFLOW_HELD: {unit} {path} is not measured, its overflow check held anyway')
         elif not names_in(records, rid, unit):
             out.append(f'OVERFLOW_HELD: {unit} {path}: {rid}, which holds it, does not name `{unit}`')
     for (unit, analysis), rid in sorted(ANALYZED.items()):
@@ -677,6 +814,21 @@ def problems():
             out.append(f'ANALYZED: {unit} {analysis} is not a unit and an analysis of ANALYSES')
         elif not names_in(records, rid, unit):
             out.append(f'ANALYZED: {unit} {analysis}: {rid}, which measures it, does not name `{unit}`')
+    for (unit, analysis), rid in sorted(ANALYZED_HELD.items()):
+        if (unit, analysis) not in ANALYZED:
+            out.append(f'ANALYZED_HELD: {unit} {analysis} is not measured under that analysis: ANALYZED')
+        elif not names_in(records, rid, unit):
+            out.append(f'ANALYZED_HELD: {unit} {analysis}: {rid}, which holds it, does not name `{unit}`')
+    for table, entries_ in (('UNDECIDED_UNDER', UNDECIDED_UNDER), ('SET_ASIDE_UNDER', SET_ASIDE_UNDER)):
+        for (unit, path, name, analysis), rid in sorted(entries_.items()):
+            if (unit, analysis) not in ANALYZED_HELD:
+                out.append(f'{table}: {unit} {analysis} is not held under that analysis: ANALYZED_HELD')
+            elif path not in UNITS[unit]['paths'] or name not in entries(unit)[0]:
+                out.append(f'{table}: {unit} {path} {name} is not a path and a harness of it')
+            if not names_in(records, rid, name):
+                out.append(f'{table}: {path} {name}: {rid} does not name `{name}`')
+    for key in sorted(set(UNDECIDED_UNDER) & set(SET_ASIDE_UNDER)):
+        out.append(f'{key[1]} {key[2]} {key[3]}: both UNDECIDED_UNDER and SET_ASIDE_UNDER')
     for unit, entry in UNITS.items():
         m = entry.get('measured')
         for path in (m if isinstance(m, dict) else ()):
@@ -698,7 +850,8 @@ def check():
           f'{len(SET_ASIDE)} set aside; {len(LIMITS)} with more time; '
           f'{len(OVERFLOW_UNDECIDED)} left out of the overflow check; {len(CONTROLS_OUT)} control(s) left out; '
           f'{len(ANALYZED)} unit(s) measured under another analysis too; {len(OVERFLOW_HELD)} path(s) whose '
-          f'overflow check alone is held; {len(out)} problem(s)')
+          f'overflow check alone is held; {len(ANALYZED_HELD)} unit(s) held under another analysis, '
+          f'{len(UNDECIDED_UNDER)} left out and {len(SET_ASIDE_UNDER)} set aside there; {len(out)} problem(s)')
     for p in out:
         print('  ' + p)
     return 1 if out else 0
@@ -707,7 +860,8 @@ def check():
 def run(unit, tool_dir, report_only, analysis=None):
     """Each harness and control of each path of a unit under the default
     configuration, held or measured as the tables say; or, with analysis,
-    under that configuration of ANALYSES, measured (VERIFY-244)."""
+    under that configuration of ANALYSES, measured (VERIFY-244), or held
+    where ANALYZED_HELD says (VERIFY-247)."""
     if unit not in UNITS:
         fail(f'{unit} is not a unit: {", ".join(UNITS)}')
     if analysis and (unit, analysis) not in ANALYZED:
@@ -724,9 +878,11 @@ def run(unit, tool_dir, report_only, analysis=None):
         print(f'cpachecker --version: {l}', flush=True)
     print(f'Java: {jvm} ({java_from})', flush=True)
     print(f'its preprocessor: {output_lines(["gcc", "--version"], env)[0]}', flush=True)
+    held_under = ANALYZED_HELD.get((unit, analysis)) if analysis else None
     if analysis:
-        print(f'Options: {" ".join(options())} {" ".join(config)}, the default specification; measured '
-              f'({ANALYZED[(unit, analysis)]})', flush=True)
+        print(f'Options: {" ".join(options())} {" ".join(config)}, the default specification; '
+              + (f'held ({held_under})' if held_under else f'measured ({ANALYZED[(unit, analysis)]})'),
+              flush=True)
     else:
         print(f'Options: {" ".join(options())}, the default configuration and specification', flush=True)
         print(f'::notice title=cpachecker tool::{version}; Java: {jvm} ({java_from})', flush=True)
@@ -752,6 +908,18 @@ def run(unit, tool_dir, report_only, analysis=None):
         return limit, run_one(tool, source, os.path.abspath(os.path.join(OUT, f'{stem}-{path}{tagged}-{name}')),
                               name, env, limit, config)
 
+    def left_out(path, name):
+        """The record that leaves a harness out of this check, if one does."""
+        if analysis:
+            return UNDECIDED_UNDER.get((unit, path, name, analysis))
+        return UNDECIDED.get((unit, path, name)) or CLAIMS_UNDECIDED.get((unit, path, name))
+
+    def set_aside(path, name):
+        """The record that sets a harness aside in this check, if one does."""
+        if analysis:
+            return SET_ASIDE_UNDER.get((unit, path, name, analysis))
+        return SET_ASIDE.get((unit, path, name))
+
     # Every path's controls before any path's harnesses, so that a budget
     # spent on one path skips no other path's control (VERIFY-245).
     early = {}
@@ -766,12 +934,14 @@ def run(unit, tool_dir, report_only, analysis=None):
         source = preprocessed(path, flags)
         start, slowest, held, true, measured, controlled, aside = time.time(), None, 0, 0, [], [], []
         counts = {'TRUE': 0, 'FALSE': 0, 'UNKNOWN': 0, None: 0}
-        whole = ANALYZED[(unit, analysis)] if analysis else measured_by(unit, path)
+        # Under an analysis, measured but where ANALYZED_HELD holds it
+        # (VERIFY-247).
+        whole = ((None if held_under else ANALYZED[(unit, analysis)]) if analysis
+                 else measured_by(unit, path))
         here, absent = defined_in(source, names)
         for name in absent:
             print(f'{path} {name}: not run, not in this path\'s source', flush=True)
-        why_not = {n: None if analysis else UNDECIDED.get((unit, path, n)) or CLAIMS_UNDECIDED.get((unit, path, n))
-                   for n in here}
+        why_not = {n: left_out(path, n) for n in here}
         undecided = [n for n in here if why_not[n]]
         for name in undecided:
             print(f'{path} {name}: not run, undecided ({why_not[name]})', flush=True)
@@ -804,12 +974,12 @@ def run(unit, tool_dir, report_only, analysis=None):
                     spent.append(name)
                 print(f'{path} {name}: not run, the budget spent', flush=True)
                 # A held run the budget skips fails the step (VERIFY-243).
-                if not whole and not report_only and (unit, path, name) not in MEASURED:
+                if not whole and not report_only and (analysis or (unit, path, name) not in MEASURED):
                     bad += 1
-                    held_as = ('FALSE at its claim' if name in controls or (unit, path, name) in SET_ASIDE
+                    held_as = ('FALSE at its claim' if name in controls or set_aside(path, name)
                                else 'TRUE')
-                    print(f'::error title=cpachecker {short} {path}::{name}: not run, the budget spent, '
-                          f'where {held_as} is held', flush=True)
+                    print(f'::error title={prop(f"cpachecker {short} {path}{titled}")}::{name}: not run, the '
+                          f'budget spent, where {held_as} is held', flush=True)
                 continue
             limit, (verdict, line, seconds, cpu, warnings) = result
             shown = verdict or 'no verdict'
@@ -821,7 +991,7 @@ def run(unit, tool_dir, report_only, analysis=None):
                 show_warnings(path, name, warnings)
             if slowest is None or seconds > slowest[1]:
                 slowest = (name, seconds, cpu, of)
-            rid = None if analysis else SET_ASIDE.get((unit, path, name))
+            rid = set_aside(path, name)
             if name in controls:
                 controlled.append(state)
                 wrong = not at_claim
@@ -829,11 +999,11 @@ def run(unit, tool_dir, report_only, analysis=None):
                 counts[verdict] += 1
                 if whole:
                     wrong = False
-                elif (unit, path, name) in MEASURED:
+                elif not analysis and (unit, path, name) in MEASURED:
                     measured.append(f'{name} {shown}, {seconds} s, {cpu} s of CPU')
                     wrong = False
                 elif rid:
-                    aside.append((name, state))
+                    aside.append((name, state, rid))
                     wrong = not at_claim
                 else:
                     held += 1
@@ -844,8 +1014,8 @@ def run(unit, tool_dir, report_only, analysis=None):
                 held_as = (f'FALSE at its claim is held, CPAchecker\'s false report set aside ({rid})'
                            f'{", the entry stale" if verdict == "TRUE" else ""}' if rid and name not in controls
                            else 'FALSE at its claim is held' if name in controls else 'TRUE is held')
-                print(f'::error title=cpachecker {short} {path}::{name}: {state}, where {held_as}: '
-                      f'{line[:SHOWN]}', flush=True)
+                print(f'::error title={prop(f"cpachecker {short} {path}{titled}")}::{name}: {state}, where '
+                      f'{held_as}: {line[:SHOWN]}', flush=True)
         left = (f'{len(absent)} not in this path\'s source: {", ".join(absent)}; ' if absent else '')
         left += (f'{len(undecided)} undecided, not run '
                  f'({", ".join(sorted({why_not[n] for n in undecided}))}): {", ".join(undecided)}; '
@@ -854,11 +1024,11 @@ def run(unit, tool_dir, report_only, analysis=None):
         left += (f'{len(spent)} not run, the budget spent: {listed(spent)}; ' if spent else '')
         kept = ''
         if aside:
-            states = sorted({s for _, s in aside})
+            states = sorted({s for _, s, _ in aside})
             kept = (f'{len(aside)} set aside, CPAchecker\'s false reports '
-                    f'({", ".join(sorted({SET_ASIDE[(unit, path, n)] for n, _ in aside}))})'
-                    + (f', each {states[0]}: {", ".join(n for n, _ in aside)}; ' if len(states) == 1
-                       else f': {", ".join(f"{n} {s}" for n, s in aside)}; '))
+                    f'({", ".join(sorted({r for _, _, r in aside}))})'
+                    + (f', each {states[0]}: {", ".join(n for n, _, _ in aside)}; ' if len(states) == 1
+                       else f': {", ".join(f"{n} {s}" for n, s, _ in aside)}; '))
         slow = (f'the slowest {slowest[0]}, {slowest[1]} s, {slowest[2]} s of CPU{slowest[3]}' if slowest
                 else 'none run')
         tail = (f'{left}{kept}the control {", ".join(controlled) or "absent"}; {slow}; '
@@ -871,8 +1041,8 @@ def run(unit, tool_dir, report_only, analysis=None):
                        f'{counts["TRUE"]} TRUE, {counts["UNKNOWN"]} UNKNOWN, {counts["FALSE"]} FALSE, '
                        f'{counts[None]} without a verdict; {tail}')
         else:
-            summary = (f'cpachecker {short} {path}: {true} of {held} held harnesses TRUE; measured, not held: '
-                       f'{"; ".join(measured) or "none"}; {tail}')
+            summary = (f'cpachecker {short} {path}{titled}: {true} of {held} held harnesses TRUE; measured, '
+                       f'not held: {"; ".join(measured) or "none"}; {tail}')
         print(summary, flush=True)
         print(f'::notice title={prop(f"cpachecker {short} {path}{titled}")}::{summary}', flush=True)
     if report_only:

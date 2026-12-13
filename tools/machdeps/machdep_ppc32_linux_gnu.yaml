@@ -519,7 +519,7 @@ uint_fast16_t: unsigned int
 uint_fast32_t: unsigned int
 uint_fast64_t: unsigned long long
 uintptr_t: unsigned int
-version: powerpc-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
+version: powerpc-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
 wchar_t: long
 weof: (0xffffffffu)
 wint_t: unsigned int
