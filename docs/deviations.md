@@ -64921,3 +64921,163 @@ the drift check needs its four models brought to the new compilers, and
 `frama-c-borrow`'s agreement its three reports. CPAchecker gives the
 same verdicts on the same input, but its CPU times move by up to 38 %,
 which bounds what can be held against a time limit.
+
+---
+
+## VERIFY-247: Pre-registration — CPAchecker Holds What Answered: region.h's Claims, slice.h and memory.h Under Predicate Analysis, and Their Overflow Checks; the Four Linux Machine Models Regenerated for Ubuntu's New Cross-Compilers
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-247 |
+| **Date**       | 2026-12-13 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 18e270d0 (VERIFY-246's change; its close is pushed with this): `19` #18, `8` #287, `9` #67, `11` #29 and `14` #49 there, green; `10` #23 red, its drift check alone; `12` #13 at 9767334c. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`: `region.c`'s claims held on its five paths without atomics, `slice.c` and `memory.c` held under the predicate analysis (`ANALYZED_HELD`, `UNDECIDED_UNDER`, `SET_ASIDE_UNDER`, new), and their signed-overflow checks held (`OVERFLOW_HELD`); `.github/workflows/cpachecker.yml`'s steps held to match, with budgets of 60 minutes; the four Linux models of `tools/machdeps/`, their `version`; the docs that describe both. |
+| **Category**   | To-do item '82, its eighteenth part, and VERIFY-060's drift check: the author's choices (2026-12-13) after VERIFY-246. |
+
+### What is missing
+
+- `19` takes about three hours, nearly all of it in runs that reach
+  CPAchecker's 900 s of CPU: `region.h`'s claims on its six paths and the
+  predicate analysis's four jobs, none of which holds anything. Two runs
+  on the same input, VERIFY-245's and VERIFY-246's, gave the same verdict
+  on all 290 runs, while CPU times moved between 0.60 and 1.38 times.
+- `slice.h`'s and `memory.h`'s signed-overflow checks have given every
+  harness TRUE, and the control FALSE at its line, in every run since
+  VERIFY-242's, and hold nothing.
+- `10 · Machine models`' drift check fails on every run since Ubuntu's
+  cross-compilers moved to `13.3.0-6ubuntu2~24.04.2`: four committed
+  models name `~24.04.1`, their one field that differs (VERIFY-246).
+
+### What is decided
+
+The author's answers (2026-12-13): "Regenerate the four files" and "Hold
+what answered".
+
+- **The rule.** A harness TRUE in both runs is held if its slower run
+  took at most 600 s of CPU, two thirds of the limit, room for the 1.38
+  times seen; a harness left UNKNOWN or without a verdict, or TRUE past
+  600 s, is left out, not run, and its notice names it; a FALSE where
+  CBMC verifies the claim is set aside strictly, run and held FALSE at
+  its claim. Each control is held FALSE at its claim.
+- **`tools/cbmc/region.c`'s claims**, held on `default`, `ndebug`,
+  `strict`, `no_parent` and `debug_plain`; `debug` stays measured. Held
+  TRUE: `harness_lifetime_assert_valid` on each; `harness_region_attach_arena`
+  on the four but `debug_plain` (472.6 s at most); `harness_region_register`
+  on `strict` (585.7 s) and `no_parent` (298.6 s); on `ndebug`
+  `harness_region_assert_open` and `harness_region_assert_borrow_valid`;
+  on `no_parent` `harness_region_has_parent`: fourteen. Left out,
+  `CLAIMS_UNDECIDED`, TRUE under the signed-overflow analysis, which still
+  runs them: on `default`, `harness_region_begin`, `harness_region_end`,
+  `harness_region_register`, `harness_region_set_parent`,
+  `harness_region_id`, `harness_region_is_open`,
+  `harness_region_has_parent`, `harness_region_hook_count`,
+  `harness_region_assert_open` and `harness_region_assert_borrow_valid`;
+  on `ndebug` the first eight of those, `harness_region_register` TRUE
+  past 600 s (654.3 s); on `strict` those ten but
+  `harness_region_register`; on `no_parent` `harness_region_begin`,
+  `harness_region_end`, `harness_region_id`, `harness_region_is_open`,
+  `harness_region_hook_count`, `harness_region_assert_open` and
+  `harness_region_assert_borrow_valid`; on `debug_plain` all but
+  `harness_lifetime_assert_valid`, `harness_region_register` TRUE past
+  600 s (789.2 s): 45 in all. `region.c`'s entries leave
+  `OVERFLOW_HELD`, its five paths held whole.
+- **`tools/cbmc/slice.c` and `tools/cbmc/memory.c` under predicate
+  analysis**, held (`ANALYZED_HELD`). Left out, `UNDECIDED_UNDER`: on
+  each of `slice.c`'s paths `harness_bytes_equal`, `harness_str_equal`,
+  `harness_str_starts_with` and `harness_str_ends_with`, UNKNOWN at
+  900 s, and `harness_str_from_cstr`, UNKNOWN within 30 s; on `odd`
+  `harness_slice_elem_get`, without a verdict within 45 s, and
+  `harness_slice_elem_get_unchecked`, UNKNOWN within 150 s; of
+  `memory.c`'s, `harness_mem_zero` and `harness_mem_set`, UNKNOWN within
+  10 s, `harness_mem_secure_zero`, `harness_mem_compare`,
+  `harness_mem_equal`, `harness_mem_is_all`, `harness_mem_is_zero`,
+  `harness_mem_equal_bytes`, `harness_mem_is_zero_bytes` and
+  `harness_mem_secure_zero_bytes`, UNKNOWN at 900 s, and
+  `harness_mem_align_to`, `harness_mem_is_aligned` and
+  `harness_mem_get_alignment`, without a verdict at the limit: 30 in
+  all. Set aside, `SET_ASIDE_UNDER`: `harness_slice_elem_get` and
+  `harness_slice_elem_get_unchecked` on `default` and `ndebug`, and
+  `harness_mem_copy`, `harness_mem_move`, `harness_mem_swap`,
+  `harness_mem_swap_buf` (511.5 s) and `harness_mem_move_bytes`: 9
+  entries, the seven claims CBMC verifies. Held TRUE: twenty-nine of
+  `slice.c`'s on each path, and six of `memory.c`'s.
+- **Their signed-overflow checks**, `OVERFLOW_HELD`: `slice.c`'s three
+  paths and `memory.c`'s `hosted`, every harness TRUE in every run; their
+  claims under the default configuration stay measured, which finds
+  `slice.c`'s control TRUE and `memory.c`'s UNKNOWN.
+- **The runner.** `ANALYZED_HELD`, `UNDECIDED_UNDER` and
+  `SET_ASIDE_UNDER`, keyed by the analysis; a held notice under an
+  analysis titled as a measured one is, and an error's title naming the
+  analysis; `check` counts them and finds an `OVERFLOW_HELD` entry on a
+  path not measured, an entry under an analysis not held, and a harness
+  both left out and set aside.
+- **The workflow.** `region.h`'s and the predicate analysis's steps held,
+  each with 60 minutes within a step limit of 100 and a job limit of 150;
+  `slice.h`'s and `memory.h`'s overflow steps held; the jobs renamed.
+- **The machine models.** The four Linux models' `version` line, as
+  `10` #23's log printed them generated; the docs that describe the
+  models and CPAchecker.
+
+### Measured here
+
+- **The runner, against a stand-in for CPAchecker's launcher** that
+  answers TRUE, the controls FALSE at their claims, and the nine set
+  aside FALSE at theirs: `region.c` on `default`, "cpachecker region.h
+  default: 2 of 2 held harnesses TRUE; measured, not held: none; 10
+  undecided, not run (VERIFY-247): ...", exit 0, and likewise on
+  `no_parent` and `debug_plain`, 4 and 1 of their held; `slice.c` under
+  predicate analysis on `default`, "29 of 29 held harnesses TRUE; ...; 5
+  undecided, not run (VERIFY-247): ...; 2 set aside, CPAchecker's false
+  reports (VERIFY-247), each FALSE at its claim: harness_slice_elem_get,
+  harness_slice_elem_get_unchecked; the control FALSE at its claim", exit
+  0; `memory.c`'s "6 of 6 held harnesses TRUE"; the overflow checks of
+  `slice.c` and `memory.c` "36 of 36" and "24 of 24 held harnesses TRUE".
+  With `harness_mem_align` UNKNOWN: "::error title=cpachecker memory.h
+  hosted%2C predicate analysis::harness_mem_align: UNKNOWN, where TRUE is
+  held", exit 1; with `harness_mem_swap` TRUE: "the entry stale", exit 1;
+  with `harness_region_attach_arena` UNKNOWN, exit 1 on `default` and 0
+  on `debug`, measured.
+- **`cpachecker.py check`**: "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 27 harnesses of tools/cbmc/memory.c; 23 harnesses of tools/cbmc/arena.c; 21 harnesses of tools/cbmc/pool.c; 12 harnesses of tools/cbmc/region.c; 36 harnesses of tools/cbmc/slice.c; 8 harnesses of tools/cbmc/ownership.c; 0 harness(es) and 9 path(s) measured; 13 undecided; 59 left out of the claims check; 7 set aside; 1 with more time; 3 left out of the overflow check; 1 control(s) left out; 2 unit(s) measured under another analysis too; 4 path(s) whose overflow check alone is held; 2 unit(s) held under another analysis, 30 left out and 9 set aside there; 0 problem(s)".
+- **The models**: the eight `10` #23 generated, copied from its log, the
+  same text as the committed eight once the four `version` lines are
+  changed; `compare.py`: "compare.py: 8 committed, 0 differ or missing".
+- **The held runs' time** at #17 and #18: at most 15.3 minutes a job,
+  `memory.c`'s under predicate analysis; `region.c`'s on `strict` 13.2.
+  At #18 `19`'s longest other job, `pool.h`'s, took 27.0 minutes.
+- **`which_workflows.py`**: `8`, `9`, `10`, `11`, `12`, `14` and `19`;
+  in `9`, char alone. Its check: "workflow lists: 19 workflows, 769
+  files their jobs read against their paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| M1 | **The workflows**: `8`, `9`, `10`, `11`, `12`, `14` and `19` run, and no other; in `9`, `changes` and char's two jobs. | another set | H: `which_workflows.py` |
+| M2 | **`10`**: its 29 jobs green; the drift check's log "compare.py: 8 committed, 0 differ or missing"; the 28 others' notices #23's, times aside. | a failure, a model that differs, or another notice | M–H: the runner's compilers may move again |
+| M3 | **`9`, `11`, `12` and `14`**: green; char's two jobs without a notice, as at #67; `11`'s 99 jobs' notices #29's; `12`'s one job without an annotation, as at #13; `14`'s 14 jobs' notices #49's, times aside, its ten warnings #49's, message for message; no other annotation. | a failure, another notice, or another warning or error | M–H |
+| M4 | **`19`, what was held**: the nine held jobs' 47 notices and the tool notices #18's, times and slowest names aside; `slice.h`'s and `memory.h`'s four claims notices under the default configuration, `region.h`'s two on `debug` and its five of the overflow check #18's. | a failure, or other words | H: the same input |
+| M5 | **`19`, `region.h`'s claims held**: "cpachecker region.h default: 2 of 2 held harnesses TRUE; measured, not held: none; 10 undecided, not run (VERIFY-247): harness_region_begin, harness_region_end, harness_region_register, harness_region_set_parent, harness_region_id, harness_region_is_open, harness_region_has_parent, harness_region_hook_count, harness_region_assert_open, harness_region_assert_borrow_valid; the control FALSE at its claim"; "cpachecker region.h ndebug: 4 of 4 held harnesses TRUE", "8 undecided"; "cpachecker region.h strict: 3 of 3 held harnesses TRUE", "9 undecided"; "cpachecker region.h no_parent: 4 of 4 held harnesses TRUE; measured, not held: none; 1 not in this path's source: harness_region_set_parent; 7 undecided"; "cpachecker region.h debug_plain: 1 of 1 held harnesses TRUE", "11 undecided"; each "the control FALSE at its claim". | another verdict, a failure, or other words | M–H: the verdicts repeated; the slowest held, 585.7 s of CPU, reaches the limit only 1.54 times slower |
+| M6 | **`19`, the predicate analysis held**: "cpachecker slice.h default, predicate analysis: 29 of 29 held harnesses TRUE; measured, not held: none; 5 undecided, not run (VERIFY-247): harness_bytes_equal, harness_str_from_cstr, harness_str_equal, harness_str_starts_with, harness_str_ends_with; 2 set aside, CPAchecker's false reports (VERIFY-247), each FALSE at its claim: harness_slice_elem_get, harness_slice_elem_get_unchecked; the control FALSE at its claim", and so on `ndebug`; on `odd` "29 of 29 held harnesses TRUE" and "7 undecided"; "cpachecker memory.h hosted, predicate analysis: 6 of 6 held harnesses TRUE", "13 undecided", "3 not run, CBMC's own primitives: harness_mem_alloc, harness_mem_free, harness_mem_alloc_array_checked; 5 set aside, CPAchecker's false reports (VERIFY-247), each FALSE at its claim: harness_mem_copy, harness_mem_move, harness_mem_swap, harness_mem_swap_buf, harness_mem_move_bytes; the control FALSE at its claim". | another verdict, a failure, or other words | M–H: `harness_mem_swap_buf`'s FALSE took 511.5 s of CPU at most |
+| M7 | **`19`, the overflow checks held**: "cpachecker slice.h default, signed overflow: 36 of 36 held harnesses TRUE; the control FALSE at its line", and so on `ndebug` and `odd`; "cpachecker memory.h hosted, signed overflow: 24 of 24 held harnesses TRUE; 3 not run, CBMC's own primitives: harness_mem_alloc, harness_mem_free, harness_mem_alloc_array_checked; the control FALSE at its line". | a failure, or other words | H: every run since VERIFY-242's |
+| M8 | **`19` as a whole**: its 21 jobs green, among them "cpachecker: region.h default (VERIFY-242 to VERIFY-247, enforced but on debug)", "cpachecker: slice.h default, predicate analysis (VERIFY-244 to VERIFY-247, enforced)", "cpachecker: slice.h (VERIFY-242, VERIFY-247, overflow enforced)" and "cpachecker: memory.h (VERIFY-242, VERIFY-247, overflow enforced)"; 79 annotations, all notices; no run a budget skips; each job within 45 minutes of its start. | a failure, another count, a skip, or a job past 45 minutes | M–H |
+| M9 | **`8`**: its two jobs green, neither with an annotation; `cpachecker.py check`'s line and the workflow lists' line those above. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; which harness is slowest; how long `19`
+takes as a whole, its jobs waiting on the other workflows' for runners.
+
+### What follows
+
+- **If M4 to M8 hold**, `19` holds what CPAchecker answered, about half
+  an hour a run where it took three, and every run it leaves out is
+  named in a notice. What it leaves out is measured no more; a later
+  record may give those runs more time, as `LIMITS` does
+  `harness_bits_popcount`, if the author chooses.
+- **If M2 holds**, the drift check is green again, and flags the next
+  change of a compiler the same way.
+- **What stays measured** of '82: `lifetime.h`'s `c11` and `gnu` paths
+  and the `debug` paths of `arena.h`, `pool.h` and `region.h`, where
+  CPAchecker 4.3 stops at GCC's atomics, and `slice.h`'s and
+  `memory.h`'s claims under the default configuration, which misses a
+  counterexample; the reports to CPAchecker's authors are the author's
+  to send.
