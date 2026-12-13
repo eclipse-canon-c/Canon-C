@@ -786,23 +786,27 @@ jobs:
           retention-days: 90
 
   # -------------------------------------------------------------------------
-  # 1h. Metrics — each function's complexity, header by header (VERIFY-081)
+  # 1h. Metrics — each function's complexity and statements, header by
+  #     header (VERIFY-081, VERIFY-248)
   #
   #    Frama-C's Metrics plug-in on the units tools/size/size.py measures:
   #    each public header alone, a generic module instantiated for u32, a
   #    function counted for the header whose module defines it, the code
-  #    as shipped (NDEBUG). Each function's cyclomatic complexity is pinned
-  #    (tools/metrics/pins.txt) and compared; its other counts (statements,
-  #    decisions, loops, calls, ...) go to metrics.csv. Nothing is proved:
-  #    the counts are syntactic. Report-only in VERIFY-081's run 1; since
-  #    its run 2, a complexity not as pinned fails the job.
+  #    as shipped (NDEBUG). Each function's cyclomatic complexity and,
+  #    since VERIFY-248, its statements, the length rule 4 of NASA's Power
+  #    of Ten bounds, are pinned (tools/metrics/pins.txt) and compared; its
+  #    other counts (decisions, loops, calls, ...) go to metrics.csv.
+  #    Nothing is proved: the counts are syntactic. A complexity not as
+  #    pinned fails the job since VERIFY-081's run 2 (its run 1 only
+  #    reported); statements not as pinned are reported only, in
+  #    VERIFY-248's run.
   # -------------------------------------------------------------------------
   metrics:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
-      - name: Each function's complexity, header by header (VERIFY-081)
+      - name: Each function's complexity and statements, header by header (VERIFY-081, VERIFY-248)
         run: |
           eval $(opam env --switch=frama-c)
           frama-c -version

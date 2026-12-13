@@ -130,8 +130,9 @@ jobs:
         # cost; its rows must be size.py's columns, and its headers exist.
         run: python3 tools/size/size.py check
       - name: "The metrics pins are well formed (VERIFY-081)"
-        # tools/metrics/pins.txt holds each function's cyclomatic complexity;
-        # its rows must be "header function cyclomatic", and its headers exist.
+        # tools/metrics/pins.txt holds each function's cyclomatic complexity
+        # and statements (VERIFY-248); its rows must be "header function
+        # cyclomatic statements", and its headers exist.
         run: python3 tools/metrics/metrics.py check
       - name: "The smoke tests' pins are the units' (VERIFY-088)"
         # Every unit of agreement.py has its pin file in tools/smoke/pins/,
