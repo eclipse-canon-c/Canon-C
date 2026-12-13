@@ -65765,3 +65765,92 @@ Three of three.
 **Closed.** '13 is done: each of MetAcsl's four rules is seen to refuse a
 break of its kind, the script counts a check whatever its text, and a goal
 WP did not prove that no counted check accounts for fails `15`.
+
+---
+
+## VERIFY-253: Pre-registration — CBMC and CPAchecker Side by Side: What Each Checks, on Which Inputs, and Each Run, Unit by Unit and Path by Path, With Why CPAchecker Leaves Out or Sets Aside What It Does
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-253 |
+| **Date**       | 2026-12-14 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 334ee8d3 (VERIFY-252's change; its close is pushed with this): `8` #293 there, green; `17` #63 at f9a7cbcb, the README's last change, green. The counts are those of `18` #20 (18e270d0) and `19` #19 (62332b49), the last run of each. |
+| **Scope**      | `docs/verification.md`: a section, "CBMC and CPAchecker, side by side", and in the trust list the CPAchecker bullet's title and a sentence pointing to it; `README.md`'s two passages on CPAchecker; `docs/status.md`'s row for the second model checker. No code, workflow or pin. |
+| **Category**   | To-do item '85, from the review of '42 and '82 (the author's call, 2026-12-14). |
+
+### What is missing
+
+- `docs/verification.md` gives CBMC and CPAchecker a bullet each, each the
+  history of its records. Nothing sets out, unit by unit and path by path,
+  which runs both tools hold, which rest on CBMC alone, and why. Read
+  quickly, the second tool is a second check of all the first does.
+- It is not. CPAchecker checks a run's claims, and signed overflow in a
+  run of its own; not out-of-bounds accesses, invalid pointers, undefined
+  shifts or division by zero, which CBMC checks on every run. And of the
+  runs CBMC verifies, it holds about two thirds TRUE.
+- `README.md` still says CPAchecker checks the harnesses of `bits.h`,
+  `checked.h` and `compare.h`, and its "Formal verification" bullet stops
+  at VERIFY-241.
+- '82 was taken up for "proving properties for every input size where
+  CBMC unrolls loops to a bound". On these harnesses that does not arise.
+  Each fixes its sizes for both tools, and each run CBMC verifies has its
+  loops checked to need no more than its 65 unwindings
+  (`--unwinding-assertions`, on every run): CPAchecker's verdicts cover no
+  input CBMC's do not. What it adds is a second verdict, by other
+  methods, from a tool built apart.
+
+### What is decided
+
+- **The section**, after "WP's smoke tests, on each push": what each tool
+  checks; the harnesses' inputs, unit by unit, the same for both; a row a
+  path, CBMC's verdicts beside CPAchecker's, of the claims and of signed
+  overflow, and the totals; the reasons, by letter; what neither covers.
+- **The counts from CI**, `18` #20's and `19` #19's notices, each checked
+  against `cbmc.py`'s and `cpachecker.py`'s tables.
+- **The README and `docs/status.md`** say it in a sentence or two, with
+  the totals, and point to the section.
+- **No check keeps the table in step** with the runners' tables: a record
+  that changes them changes it, as the records change the bullets now.
+
+### Measured here
+
+- **The counts**: a script read `18` #20's 26 notices and `19` #19's 79,
+  and the runners' tables at HEAD. Each path's counts are the section's,
+  and the tables agree with the notices, 0 differences: `cbmc.py`'s
+  `UNDECIDED`, `SOLVERS` and `ABSENT`; `cpachecker.py`'s `UNDECIDED`,
+  `CLAIMS_UNDECIDED`, `SET_ASIDE`, `OVERFLOW_UNDECIDED`, `UNDECIDED_UNDER`
+  and `SET_ASIDE_UNDER`. On CBMC's 26 paths, 446 runs: 442 verified, 4
+  not run; CPAchecker 288 TRUE in its claims check, its predicate
+  analysis for `slice.h` and `memory.h`, and 372 in its signed-overflow
+  check. On its 3 `debug_plain` paths, 56 runs, 35 and 53 TRUE.
+- **The 154 CBMC alone verifies**: 58 on the paths where CPAchecker stops
+  at GCC's atomics, 77 it does not decide, 16 it reports FALSE, set aside,
+  and 3 written in CBMC's own primitives.
+- **Neither workflow's files** have changed since its run: `git log` from
+  18e270d0 and from 62332b49 to HEAD, over `tools/cbmc/`,
+  `tools/cpachecker/`, `core/` and the two workflow files, lists nothing.
+- **`gcc -E`** of `tools/cbmc/lifetime.c` with `shim.h` on `c11`
+  (`-std=c11`): `lifetime.h`'s counter is `__atomic_fetch_add`, as on
+  `gnu`.
+- **`which_workflows.py`**: `8` and `17`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **The workflows**: `8` and `17` run, and no other. | another set | H: `which_workflows.py` |
+| T2 | **`8`**: its two jobs green, neither with an annotation; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check`, and the workflow lists' line, #293's. | a failure, an annotation, or another line | H: run here; no file they read changes but this record's |
+| T3 | **`17`**: its job green, its one notice #63's word for word, "… 28 of 28; 0 failed", and no annotation of another level. | a failure, another notice, a warning or an error | H: the README's code is not touched |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If T1 to T3 hold**, '85 is done: what each model checker checks, and
+  where each reaches, is set out where the proofs are.
+- **'86**, CPAchecker's newest release measured, is next: should it read
+  GCC's atomics, the 58 runs of the paths it stops on could join the 288.
+- **Inputs of any size**, what '82 set out for, would need harnesses that
+  do not fix their sizes, for CPAchecker alone: the author's call, a row
+  of its own if taken.
