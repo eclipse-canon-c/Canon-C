@@ -67,7 +67,7 @@ part's notice counts them ("check rows that name none of their rule's
 names"). Each run also compares the goals WP did not prove, from its
 summary, with the checks counted not proved: a goal more is one no check
 counted accounts for ("goals not proved that no check accounts for"),
-failed when `UNSEEN_ENFORCED`, report-only in VERIFY-251's run.
+failed since VERIFY-252 (`UNSEEN_ENFORCED`; report-only in VERIFY-251's run).
 
 A check is proved when Report gives it "Valid", or "Partially proven":
 proved, with properties of the unit the run does not prove, its loop
@@ -118,10 +118,12 @@ functions MetAcsl and WP must refuse:
 
 `heap.c` includes `core/memory.h`, whose functions keep every rule, as in
 the memory unit. A breaker proved, or a function that keeps the rules not
-proved, is a difference from the pins. The part is report-only in
+proved, is a difference from the pins. The part was report-only in
 VERIFY-250's and VERIFY-251's runs (`REPORT_ONLY`). In VERIFY-250's, WP
 left every break unproved, and the script counted only `handler_kept`'s
-two: see "How a rule's checks are known".
+two: see "How a rule's checks are known". In VERIFY-251's it counted all
+five, the three nameless each "\false" in Report's table. Since VERIFY-252
+a difference fails the part.
 
     python3 tools/metacsl/metacsl.py check
     python3 tools/metacsl/metacsl.py run PART [UNIT...]

@@ -1237,7 +1237,10 @@ What it does not claim:
   checks counted). Since VERIFY-251 a run checks a rule alone, a check
   that names none of its rule's names and that WP did not prove is
   counted as its rule's, and a goal WP did not prove that no check
-  counted accounts for is reported.
+  counted accounts for is reported. VERIFY-251's run counted all five
+  breaks, each refused, and found no unit with a nameless check or a goal
+  unaccounted for; since VERIFY-252 a break not refused, or a goal
+  unaccounted for, fails `15`.
 - **Proofs without hypotheses.** A check "Partially proven" is proved
   with properties of its unit that the run does not prove, its loop
   invariants and its callees' contracts, which the unit's proof job

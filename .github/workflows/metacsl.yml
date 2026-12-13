@@ -37,8 +37,9 @@ name: "15 · MetAcsl: the library's rules across its functions"
 # check it can decide false without them. VERIFY-251: a rule a run, a check
 # row no rule claims that WP did not prove counted as the run's rule's, every
 # such row listed, and the goals WP did not prove compared with the checks
-# counted not proved (UNSEEN_ENFORCED; report-only in its run, as the
-# breakers still are).
+# counted not proved (UNSEEN_ENFORCED). Report-only in VERIFY-251's run,
+# which counted all five breaks; VERIFY-252 enforces the part breakers and
+# the unaccounted goals.
 # ---------------------------------------------------------------------------
 
 on:

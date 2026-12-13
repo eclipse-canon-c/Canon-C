@@ -46,7 +46,7 @@ rule claims that WP did not prove is that rule's; every such row, proved
 or not, is listed in the log. Each run also compares the goals WP did not
 prove, from its summary, with the checks counted not proved: a goal more
 is one no check counted accounts for, given in the part's notice, and
-failed when UNSEEN_ENFORCED (report-only in VERIFY-251's run).
+failed since VERIFY-252 (UNSEEN_ENFORCED; report-only in VERIFY-251's run).
 
 A check is proved when Report gives it "Valid", or "Partially proven":
 proved, with properties of the unit that the run does not prove (its loop
@@ -59,8 +59,8 @@ whose functions break a rule on purpose, each in its own way, and keep the
 others: the fourth part, breakers, runs each of them as it runs a unit
 (BREAKERS), and the pins name the functions it must refuse. A breaker
 proved, or a keeper not proved, is a difference: a rule that does not see
-what it is for, or sees what is not there. Report-only in VERIFY-250's run
-(REPORT_ONLY).
+what it is for, or sees what is not there. Report-only in VERIFY-250's and
+VERIFY-251's runs (REPORT_ONLY); enforced since VERIFY-252.
 
 Each part posts a notice for each rule, its checks by unit and how many
 are proved, and one for the part, with the differences from the pins; the
@@ -130,9 +130,8 @@ RUNS = [('raw', ['heap_raw'], False),
         ('wrappers', ['heap_wrappers'], False),
         ('kept', ['handler_kept'], True),
         ('written', ['handler_written'], True)]
-# A goal WP did not prove that no check counted accounts for: reported,
-# not failed, in VERIFY-251's run.
-UNSEEN_ENFORCED = False
+# A goal WP did not prove that no check counted accounts for fails the part.
+UNSEEN_ENFORCED = True  # since VERIFY-252; report-only in VERIFY-251's run
 HANDLER = 'canon_contract_handler'
 
 # MetAcsl's options for a unit, besides the runs' (run 1b). diag's proof
@@ -171,7 +170,7 @@ BREAKERS = {
 PART_OF.update({name: 'breakers' for name in BREAKERS})
 PARTS = ['core', 'semantics', 'data', 'breakers']
 # Parts whose differences from the pins are reported, not failed.
-REPORT_ONLY = {'breakers'}  # VERIFY-250's and VERIFY-251's runs
+REPORT_ONLY = set()  # since VERIFY-252; the breakers in VERIFY-250's and VERIFY-251's runs
 
 
 def load(name, path):
