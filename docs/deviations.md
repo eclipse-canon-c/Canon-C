@@ -65696,6 +65696,7 @@ and the goals no counted check accounts for fail `15` from then.
 | **ID**         | VERIFY-252 |
 | **Date**       | 2026-12-13 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-14 — Scored: S1 to S3 MATCH. CLOSED: three of three ("Scored", below). `15` and `8` ran, green at their first attempt, every notice #28's. The part `breakers` and the goals no counted check accounts for are enforced; '13 is done. The Status above is the record as committed. |
 | **Baseline**   | 0f7a2b3e (VERIFY-251's change; its close is pushed with this): `15` #28 and `8` #292 there, green. |
 | **Scope**      | `tools/metacsl/metacsl.py`: `REPORT_ONLY` emptied, `UNSEEN_ENFORCED` set; `tools/metacsl/README.md`, `.github/workflows/metacsl.yml`'s header, `docs/verification.md`'s MetAcsl section and the workflow map, to say so. |
 | **Category**   | To-do item '13, MetAcsl's rule-breakers, its last step, as VERIFY-251's "What follows" says. |
@@ -65742,3 +65743,25 @@ and the goals no counted check accounts for fail `15` from then.
 - **If S1 to S3 hold**, '13 is done: MetAcsl's rules are seen to refuse a
   break of each kind, and a break the script cannot attribute still fails
   `15`.
+
+### Scored (2026-12-14)
+
+The push of ea6a33ee, 7019a9a3 and 334ee8d3 started two workflows, each
+green at its first attempt: `15 · MetAcsl` #29 in 33.7 minutes and
+`8 · Records` #293 in 18 s. Their six jobs ran, all green; they gave 20
+annotations, all notices, all `15`'s.
+
+| # | scored |
+|---|--------|
+| S1 | **MATCH.** `15` and `8`, and no other. |
+| S2 | **MATCH.** The four parts green; their 20 notices #28's, word for word but the times; no annotation of another level. |
+| S3 | **MATCH.** `8`'s two jobs green, neither with an annotation; "metacsl check: 27 units and 2 rule-breakers in 4 parts, 4 rules, 108 pinned functions; 0 problem(s)", and the metrics pins', `cpachecker.py check`'s and the workflow lists' lines #292's. |
+
+Three of three.
+
+**Not predicted.** The part data took 32.7 minutes, where #28's took
+26.6; core 4.9, semantics 3.1, breakers 6.7, as in #28.
+
+**Closed.** '13 is done: each of MetAcsl's four rules is seen to refuse a
+break of its kind, the script counts a check whatever its text, and a goal
+WP did not prove that no counted check accounts for fails `15`.
