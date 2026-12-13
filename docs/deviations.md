@@ -65123,3 +65123,122 @@ five paths without atomics, `slice.h` and `memory.h` under the predicate
 analysis, their seven false reports held FALSE at their claims, and
 their signed-overflow checks, in about twenty minutes a run, every run
 it leaves out named in a notice. The drift check is green again.
+
+---
+
+## VERIFY-248: Pre-registration — NASA's Power of Ten, Rule 4 Measured First: Each Function's Statements, as Frama-C's Metrics Counts Them, Pinned Beside Its Complexity and Reported, Not Failed, in This Run
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-248 |
+| **Date**       | 2026-12-13 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 62332b49 (VERIFY-247's change; its close is pushed with this): `8` #288 there, green; `2` #211 at 18e270d0, VERIFY-246's change, green. |
+| **Scope**      | `tools/metrics/` (`metrics.py`, `pins.txt`, `README.md`): each function's statements pinned beside its complexity and compared, reported and not failed in this run (`STATEMENTS_ENFORCED`, new), and two notices; the comment and step name of `.github/workflows/platforms.yml`'s `metrics` job, the comment of `.github/workflows/records.yml`'s metrics step, and the workflow map. |
+| **Category**   | To-do item '83, NASA's Power of Ten, its first part, as its note says: "Rule 4 (functions of about 60 lines) measured first, with Frama-C's Metrics, which CI already runs, and held by a pin as the cyclomatic numbers are." The author called '82 done on 2026-12-13. |
+
+### What is missing
+
+- Holzmann's ten rules for safety-critical code (NASA/JPL's Laboratory
+  for Reliable Software; IEEE Computer, June 2006), "the Power of Ten",
+  have not been checked against Canon-C. Rule 4 bounds a function's
+  length: no longer than a sheet of paper "with one line per statement
+  and one line per declaration", which "typically" means "no more than
+  about 60 lines of code per function".
+- `2 · Platforms`' `metrics` job (VERIFY-081) has each function's
+  statements from Frama-C's Metrics, but reports only their sum,
+  "statements 9051 in all": each function's count goes to `metrics.csv`,
+  an artifact, and only the complexity is pinned.
+
+### What is decided
+
+- **What is measured**: Metrics' count of a function's statements, on
+  the code as Frama-C normalizes it (CIL) and as shipped (NDEBUG), for
+  the 859 functions VERIFY-081's job measures. It is not a count of
+  lines; "Measured here" says what it counts.
+- **The pins**: `tools/metrics/pins.txt` gains a column, each function's
+  statements, written by `metrics.py pin` from the run here; `check`
+  reads its rows as "header function cyclomatic statements".
+- **The comparison**: a function whose statements are not as pinned is
+  a difference, reported in this record's run and not failed
+  (`STATEMENTS_ENFORCED`), as VERIFY-081's run 1 reported the complexity:
+  the pins are Frama-C 25's, and CI runs Frama-C 29. A complexity not as
+  pinned, or a function measured and not pinned or pinned and not
+  measured, still fails the job.
+- **The notices**: two more, "metrics statements", the statements'
+  bands, up to 10, 11 to 20, 21 to 40, 41 to 60 and over 60, and "metrics
+  longest", the ten longest, ranked as the ten most complex are; and
+  "metrics pins: as pinned, 859 functions, complexity and statements".
+  The log's table gives each header's longest function beside its most
+  complex.
+- **Rule 4's verdict** is not this record's: `docs/power-of-ten.md` will
+  assess it with the other nine rules, from what CI measures.
+
+### Measured here
+
+- **With Ubuntu's Frama-C 25 (Manganese)**: 859 functions in 51 rows,
+  each row's functions, statements, highest complexity and most complex
+  function as `2` #211's log printed them with Frama-C 29, and #211's
+  three notices.
+- **Each function's statements**: up to 10, 569; 11 to 20, 172; 21 to
+  40, 97; 41 to 60, 18; over 60, 3; the median 7. The ten longest:
+  `hashmap_remove` (`data/hashmap/hashmap.h`) 71, `error_message`
+  (`semantics/error.h`) 71, `hashmap_insert` 70, `hashmap_to_stringbuf`
+  58, `str_split_to_parts` 55, `algo_merge` 54, `intern_string` 53,
+  `checked_mul_isize` 52, `vec_u32_extend_from_range` 51 and
+  `diag_render` 51; `file_read_stream_`, 51 too, is eleventh, its header
+  after theirs.
+- **What a statement is there**, probed with five small functions: `int
+  f(int x) { return x; }` has one; two initialized declarations and a
+  `return`, three; an empty `void` function, one, its `return`; `if (x)
+  return 1; return 0;`, six; a `switch` of three `return`s, eleven.
+  Frama-C gives a function with several `return`s one, at a label, and
+  makes each `return` an assignment to the result and, unless the label
+  comes next, a `goto` to it, the two in a block. So `error_message`, 27
+  lines of source (`semantics/error.h:168` to `:194`) whose `switch`
+  returns 23 times, is 23 × 3 + 2 = 71 statements. `hashmap_insert` and
+  `hashmap_remove` (`data/hashmap/hashmap_impl.h:505` to `:593` and
+  `:713` to `:791`) have 89 and 79 lines, 49 and 46 of them code, the
+  rest comments, loop annotations and blank lines.
+- **The runner**: against the pins written here, "metrics pins: as
+  pinned, 859 functions, complexity and statements", exit 0, in 9 s on 2
+  cores. With one function's statements changed in its pin, "metrics
+  pins: 1 in statements, report-only: algo/any_all/any_all.h
+  algo_all_slice_u32: statements pinned 18, measured 17", exit 0; with a
+  complexity changed too, exit 1, both listed; with `STATEMENTS_ENFORCED`
+  set, a statement difference alone exits 1; a row removed, "measured,
+  complexity 6 and 26 statements, no pin", and a row added, "pinned,
+  complexity 1 and 1 statements, not measured", each exit 1; a row of
+  three columns, a problem `check` reports, exit 1.
+- **`metrics.py check`**: "metrics pins: 859 functions in 51 rows; 0
+  problem(s)", as before.
+- **`which_workflows.py`**: `2` and `8`. Its check: "workflow lists: 19
+  workflows, 769 files their jobs read against their paths: 0
+  problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| N1 | **The workflows**: `2` and `8` run, and no other. | another set | H: `which_workflows.py` |
+| N2 | **`2`**: its 68 jobs green, with 203 annotations, all notices; the notices of the 67 but `metrics` #211's, times aside, the `armhf-native` legs' processor following their runners. | a failure, another notice, or a warning or error | M–H: the library is unchanged |
+| N3 | **CI's Frama-C 29 gives every function the statements Frama-C 25 gives it here**: "metrics pins: as pinned, 859 functions, complexity and statements". | a difference | M–H: #211 gives each of the 51 rows the sum counted here, but no function's own count was compared |
+| N4 | **The new notices**: "metrics, each function's statements (NASA's Power of Ten, rule 4: no more than about 60 lines, one a statement): up to 10: 569; 11 to 20: 172; 21 to 40: 97; 41 to 60: 18; over 60: 3" and "metrics, the ten longest: hashmap_remove (data/hashmap/hashmap.h) 71; error_message (semantics/error.h) 71; hashmap_insert (data/hashmap/hashmap.h) 70; hashmap_to_stringbuf (data/hashmap/hashmap_fmt.h) 58; str_split_to_parts (util/str/str_join.h) 55; algo_merge (algo/sort/sort.h) 54; intern_string (util/str/intern.h) 53; checked_mul_isize (core/primitives/checked.h) 52; vec_u32_extend_from_range (data/vec/vec_range.h) 51; diag_render (semantics/diag.h) 51". | other words or figures | M–H: as N3 |
+| N5 | **The `metrics` job's other notices #211's**: "metrics: 859 functions of 57 of 57 headers, as shipped (NDEBUG); cyclomatic complexity 1: 220; 2 to 5: 521; 6 to 10: 106; 11 to 20: 11; over 20: 1; statements 9051 in all" and the ten most complex; its log's table the one printed here, line for line. | another notice, or another line | H: #211's figures |
+| N6 | **`8`**: its two jobs green, neither with an annotation; its metrics step "metrics pins: 859 functions in 51 rows; 0 problem(s)"; `cpachecker.py check`'s line and the workflow lists' line #288's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If N3 to N5 hold**, the next record enforces the statements' pins
+  (`STATEMENTS_ENFORCED`), so that a function's length changes only with
+  a record, and writes `docs/power-of-ten.md`, Canon-C assessed rule by
+  rule, rule 4 from these figures, with the README's badge, "assessed",
+  linking to it, as the to-do list's note says.
+- **If N3 misses**, the next record pins CI's figures from the
+  differences its notice lists, and enforces them in the run after.
+- **Rule 4 by this count**: three functions pass 60, `error_message`
+  through how Frama-C normalizes its `switch`; how each stands against
+  "one line per statement and one line per declaration" is the
+  assessment's to say.
