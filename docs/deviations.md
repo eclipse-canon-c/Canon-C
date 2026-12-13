@@ -65284,6 +65284,7 @@ reported, not failed; the next record enforces the pins.
 | **ID**         | VERIFY-249 |
 | **Date**       | 2026-12-13 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-13 — Scored: P1 to P4 MATCH. CLOSED: four of four ("Scored", below). `2`, `8` and `17` ran, green at their first attempt, every notice as before. Each function's statements are enforced, and `docs/power-of-ten.md` and the README's badge are in. The Status above is the record as committed. |
 | **Baseline**   | fdc13539 (VERIFY-248's change; its close is pushed with this): `2` #212 and `8` #289 there, green; `17` #62 at 18e270d0, VERIFY-246's change, green. |
 | **Scope**      | `docs/power-of-ten.md`, new: Canon-C against Holzmann's ten rules; the README's badge for it, "NASA PoT: assessed", and `docs/status.md`'s line on the guidelines; `tools/metrics/metrics.py`'s `STATEMENTS_ENFORCED`, set, with `tools/metrics/README.md`, the comment of `.github/workflows/platforms.yml`'s `metrics` job and the workflow map. |
 | **Category**   | To-do item '83, its second and last part, as its note says: "Holzmann's ten rules, each marked met (with its evidence ...), met in spirit, or broken by design with the reason", then a badge that says assessed and links to the doc, "as MISRA's and CERT's do, not a compliance claim". With VERIFY-248's "What follows": the statements enforced. |
@@ -65396,3 +65397,29 @@ count was made.
   leave: the three locals Cppcheck would narrow, `warn_unused_result` on
   the functions whose result matters, warnings beyond `-Wextra`, and a
   daily run of the analyzers.
+
+### Scored (2026-12-13)
+
+The push of 84e8635e, c529fbff and f9a7cbcb started three workflows, each
+green at its first attempt: `2 · Platforms` #213 in 10.3 minutes,
+`8 · Records` #290 in 15 s and `17 · README examples` #63 in 12 s. Their
+71 jobs ran, all green; they gave 204 annotations, all notices, 203 of
+them `2`'s and one `17`'s.
+
+| # | scored |
+|---|--------|
+| P1 | **MATCH.** `2`, `8` and `17`, and no other. |
+| P2 | **MATCH.** `2`'s 68 jobs green, with 203 annotations, all notices, each job's #212's, times aside; the `armhf-native` legs on the processors #212's had. "metrics pins: as pinned, 859 functions, complexity and statements", in 39 s, now with `STATEMENTS_ENFORCED`. |
+| P3 | **MATCH.** `8`'s two jobs green, neither with an annotation; "metrics pins: 859 functions in 51 rows; 0 problem(s)", `cpachecker.py check`'s line and "workflow lists: 19 workflows, 769 files their jobs read against their paths: 0 problem(s)", #289's. |
+| P4 | **MATCH.** `17`'s job green, its notice #62's, "7 examples compiled in their scaffolds with gcc and clang at -O0 and -O2: 28 of 28; 0 failed" among it. |
+
+Four of four.
+
+**Not predicted.** Nothing.
+
+**Closed.** '83 is done: `docs/power-of-ten.md` assesses Canon-C against
+the ten rules, the README's badge says "assessed" and links to it, and a
+function's statements change only with a record. The author's call
+(2026-12-13): VERIFY-250 revises the document, rule 8's reasons apart,
+`charp` and `pool->arena->buffer` as small deviations rather than design,
+and how to use Canon-C under the rules.
