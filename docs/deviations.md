@@ -65274,3 +65274,125 @@ counts what Frama-C 25 counts here, function for function. 856 of the 859
 have 60 or fewer; `hashmap_remove` and `error_message` have 71, and
 `hashmap_insert` 70. A function whose statements change is still
 reported, not failed; the next record enforces the pins.
+
+---
+
+## VERIFY-249: Pre-registration — NASA's Power of Ten Assessed Rule by Rule: docs/power-of-ten.md and the README's Badge; Each Function's Statements Enforced
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-249 |
+| **Date**       | 2026-12-13 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | fdc13539 (VERIFY-248's change; its close is pushed with this): `2` #212 and `8` #289 there, green; `17` #62 at 18e270d0, VERIFY-246's change, green. |
+| **Scope**      | `docs/power-of-ten.md`, new: Canon-C against Holzmann's ten rules; the README's badge for it, "NASA PoT: assessed", and `docs/status.md`'s line on the guidelines; `tools/metrics/metrics.py`'s `STATEMENTS_ENFORCED`, set, with `tools/metrics/README.md`, the comment of `.github/workflows/platforms.yml`'s `metrics` job and the workflow map. |
+| **Category**   | To-do item '83, its second and last part, as its note says: "Holzmann's ten rules, each marked met (with its evidence ...), met in spirit, or broken by design with the reason", then a badge that says assessed and links to the doc, "as MISRA's and CERT's do, not a compliance claim". With VERIFY-248's "What follows": the statements enforced. |
+
+### What is missing
+
+- No document says how Canon-C stands against the Power of Ten, and the
+  README's guidelines name MISRA C:2012, AUTOSAR Classic and CERT C only.
+- Since VERIFY-248 each function's statements are pinned, but a change to
+  one is reported, not failed; `2` #212 gave every function the pinned
+  figure.
+
+### What is decided
+
+- **The assessment**, as the note plans it: each rule met, met in
+  spirit, or broken by design, with its evidence, where the library falls
+  short what and why, and what CI holds of it. It covers the library's
+  headers, `core/` to `integrations/`; the tests are not assessed. What CI
+  does not hold was counted once, for this record, and the document says
+  so.
+- **The verdicts follow the evidence**: rule 4 met; rules 1, 2, 5, 6, 7
+  and 10 met in spirit; rules 3, 8 and 9 broken by design. The note's
+  evidence for rules 2, 5, 7 and 10 holds, but not as far as "met": WP
+  proves the loops of its units, not `algo/`'s and `util/`'s, and
+  `random.h`'s rejection loops have no bound; the contracts are
+  `core/`'s, `semantics/`' and `data/`'s, and the checks at run time
+  average 0.40 a function; nothing makes a caller outside the library
+  check a result; the warning flags are not every warning, and the
+  analyzers run on each change, not each day. Rule 1, which the note
+  lists among the reasons, holds in spirit: the library has no
+  recursion and no `longjmp`, and one function jumps to its cleanup.
+- **The badge**: "NASA PoT: assessed", green as MISRA's and CERT's are, in
+  the README's guidelines after CERT's, linking to `docs/power-of-ten.md`.
+- **The statements enforced** (`STATEMENTS_ENFORCED`): a function whose
+  statements are not as pinned fails the `metrics` job, as a complexity
+  does since VERIFY-081's run 2.
+
+### Measured here
+
+On the code at this record; the document's last section says how each
+count was made.
+
+- **Rule 1**: GCC 13.3's call graph (`-fcallgraph-info`) of the 57 units
+  `tools/size/size.py` builds, of `util/stopwatch.h`'s and of the AUTOSAR
+  adapter's, with and without `NDEBUG`: no cycle among the library's
+  functions. `goto` in one function, `file_read_all_arena`'s five
+  (MISRA-DEV-019); `setjmp` and `longjmp` in three tests, none in the
+  library. MISRA's rule 17.2 has no finding in `3` #172's `misra` job.
+- **Rule 2**: 108 loops in the library's headers, `do { } while (0)`
+  aside: 37 with a `loop variant`, two of whose decrease WP leaves
+  unproved, pinned (`region_end`'s, `vec_int_to_stringbuf_cb`'s); 3 meant
+  not to end; 8 in iteration macros, `DEFER` and `lifetime.h`'s
+  compare-and-swap retry on MSVC; 60 in functions WP does not prove, 45
+  counting or narrowing, 12 scanning a string, 3 `random.h`'s rejection
+  loops.
+- **Rule 3**: the heap called by `core/memory.h`'s wrappers, a vector's
+  constructor with a capacity and its drop, `str.h` and `str_join.h`, and
+  `data/convenience/`'s three, which call `malloc`, `realloc` and `free`
+  directly; none in a freestanding build, whose 74 headers `2`'s
+  `freestanding` job pins.
+- **Rule 4**: VERIFY-248's figures; `error_message`'s 27 lines, and
+  `hashmap_remove`'s and `hashmap_insert`'s 46 and 49 lines of code among
+  79 and 89.
+- **Rule 5**: 535 ACSL contracts with 820 `requires` and 1358 `ensures`
+  clauses and 97 loop invariants, in `core/`, `semantics/` and `data/`; as
+  GCC compiles the 859 functions, 340 calls to the contract handler as
+  shipped (0.40 a function; none in 635, two or more in 63), 363 in a
+  debug build.
+- **Rule 6**: `nm` on every unit's object, release, debug, and with
+  `CANON_LIFETIME_DEBUG` and `CANON_CONTRACT_IMPL`: `canon_contract_handler`
+  and, in the last, `lifetime.h`'s `counter_`, and no other object.
+  Cppcheck's `variableScope` in `3` #172's `misra` log: `core/region.h:517`
+  and `semantics/diag.h:434` and `:435`.
+- **Rule 7**: MISRA's rule 17.7 has no finding in `3` #172's `misra` job;
+  no function carries `warn_unused_result` or `[[nodiscard]]`.
+- **Rule 8**: 870 macros in 115 headers; 169 with `##`, in 41 headers; 10
+  variadic; 36 stringizing; 529 conditional directives, 278 of them
+  `#ifndef`/`#define` pairs.
+- **Rule 9**: five function pointer types and the callbacks of regions,
+  `ownership.h` and the combinators; no `**` in an expression; 16 lines of
+  two-level member access; one pointer `typedef`, `charp`.
+- **Rule 10**: `-Wall -Wextra -Wpedantic -Werror` in `CMakeLists.txt` and
+  `tools/embedded_compile_check.sh`, `/W4 /WX` for MSVC; no other warning
+  flag in CI; one workflow on a schedule, `10`'s, weekly.
+- **The runner**, enforced: "metrics pins: as pinned, 859 functions,
+  complexity and statements", exit 0; one function's statements changed
+  in its pin, "metrics pins: 1 in statements: algo/any_all/any_all.h
+  algo_all: statements pinned 27, measured 26", exit 1.
+- **The README's examples**, `tools/readme/examples.py` with the badge
+  added: "7 examples compiled in their scaffolds with gcc and clang at -O0
+  and -O2: 28 of 28; 0 failed", as `17` #62's notice.
+- **`which_workflows.py`**: `2`, `8` and `17`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| P1 | **The workflows**: `2`, `8` and `17` run, and no other. | another set | H: `which_workflows.py` |
+| P2 | **`2`**: its 68 jobs green, with 203 annotations, all notices, #212's, times aside, the `armhf-native` legs' processor following their runners; among them "metrics pins: as pinned, 859 functions, complexity and statements", now enforced. | a failure, another notice, or a warning or error | H: the library is unchanged, and #212 gave these figures |
+| P3 | **`8`**: its two jobs green, neither with an annotation; "metrics pins: 859 functions in 51 rows; 0 problem(s)", `cpachecker.py check`'s line and the workflow lists' line #289's. | a failure, an annotation, or another line | H: run here |
+| P4 | **`17`**: its one job green, its notice #62's, "7 examples compiled in their scaffolds with gcc and clang at -O0 and -O2: 28 of 28; 0 failed" among it. | a failure, or another notice | H: run here |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If P1 to P4 hold**, '83 is done: Canon-C is assessed against the
+  Power of Ten, and each function's length is held by a pin.
+- **The gaps the assessment names** are the author's to take up or
+  leave: the three locals Cppcheck would narrow, `warn_unused_result` on
+  the functions whose result matters, warnings beyond `-Wextra`, and a
+  daily run of the analyzers.
