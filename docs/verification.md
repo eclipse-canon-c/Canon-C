@@ -635,8 +635,8 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   and every other hold (VERIFY-217). lifetime.h's
   `canon_lifetime_inc64_cas_`, MSVC's loop at x86, is in no build CBMC
   reaches; the Win32 job's `lifetime_test` runs it (VERIFY-218).
-- **core/primitives/' harnesses are checked by a second model checker
-  too, CPAchecker 4.3** (VERIFY-229 to VERIFY-247, `19 · CPAchecker`), on CBMC's
+- **CBMC's harnesses are checked by a second model checker too,
+  CPAchecker 4.3** (VERIFY-229 to VERIFY-247, `19 · CPAchecker`), on CBMC's
   harnesses, unchanged, through `tools/cpachecker/shim.h`, which writes
   CBMC's idioms in SV-COMP's: each harness and the false claim
   CPAchecker's entry function in turn, with its default configuration,
@@ -704,7 +704,9 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   VERIFY-247, `slice.h`'s twenty-nine on each path and `memory.h`'s six
   are held TRUE, what reached the limit not run, and the seven FALSE
   where CBMC verifies the claim set aside, each held FALSE at its claim;
-  their signed-overflow checks are held, every harness TRUE. It trusts
+  their signed-overflow checks are held, every harness TRUE. "CBMC and
+  CPAchecker, side by side", below, sets out what each checks, and each
+  run, unit by unit and path by path (VERIFY-253). It trusts
   CPAchecker 4.3 and its SMT solvers, the Java runtime, the preprocessor,
   and the archive from its Zenodo record, held to its pinned SHA-256.
 - **Trusted, not proved:**
@@ -1338,6 +1340,190 @@ name disappears, in the same function's code or at a call of the same
 function anywhere in the unit, leaves the count as it was. The check runs
 on the pushes to master that can affect a unit, and on demand; not on
 pull requests.
+
+### CBMC and CPAchecker, side by side
+
+`18 · CBMC` and `19 · CPAchecker` run the same harnesses, `tools/cbmc/`'s,
+one for each function of `core/`'s twelve headers that have functions but
+MSVC's loop in `lifetime.h`, and the two can read as two tools over the
+same ground. They are not (VERIFY-253): CPAchecker checks less of each run
+than CBMC does, on the same inputs, and holds a part of the runs. The
+counts below are those of the last run of each, `18` #20 and `19` #19, on
+the code and the runners' tables as they stand.
+
+**What each checks.**
+
+| | CBMC 5.95.1 (`tools/cbmc/cbmc.py`) | CPAchecker 4.3 (`tools/cpachecker/cpachecker.py`) |
+|-|------------------------------------|---------------------------------------------------|
+| how | bounded model checking: every loop unwound, each claim decided by MiniSat, its SAT solver, or by Z3 for seven runs | the analyses its default configuration chooses, side by side, value analysis, predicate abstraction, k-induction and interpolation among them; for `slice.h` and `memory.h`, its predicate analysis; no loop unwound to a bound |
+| on which inputs | each harness's: every value its nondeterministic arguments take under the `requires` it assumes, within the sizes it fixes (below) | the same harnesses, through `tools/cpachecker/shim.h`, under the same assumptions: the same inputs |
+| loops | unwound 65 times, and checked to need no more (`--unwinding-assertions`): a loop that could run longer on an input the harness gives fails the run, so that "verified" covers every input the harness gives, not a sample of them | taken for any number of iterations; but no loop of these harnesses runs past CBMC's 65 unwindings, as CBMC's checks show: its verdict covers no input CBMC's does not |
+| what | the harness's claims; and on every run, CBMC's checks of out-of-bounds accesses, invalid pointers, signed overflow, undefined shifts and division by zero, for `ptr.h` of pointer arithmetic too | the harness's claims, against its specification "Assertion", in one run; signed overflow, under its own analysis for it, in another; not out-of-bounds accesses, invalid pointers, undefined shifts or division by zero |
+| `lifetime.h`'s counter | any value (`--nondet-static`) | its initializer, 1 |
+| a run's time | 600 s | 900 s of CPU, SV-COMP's; `harness_bits_popcount` 1800 s |
+| what holds | each run verified, and each control refuted, on each path, but as (g) says | each run TRUE, and each control FALSE at its claim, but as the table below says |
+
+**The inputs**, the same for both tools; each harness file says how:
+
+| header | the harnesses' inputs |
+|--------|-----------------------|
+| `bits.h`, `checked.h` | every value of the arguments, a bit or byte position any |
+| `compare.h` | every pair of values, NaNs and -0.0 among them |
+| `ptr.h` | every integer; an alignment 2^s for any s below 64; a pointer `NULL`, or into one object of any size below 2^56 bytes, at any offset its `requires` allow |
+| `contract.h` | every handler and every argument |
+| `lifetime.h` | every owner's address; the counter as above |
+| `memory.h` | ranges in objects of 16 bytes, at any offsets and of any lengths that fit, in one object or two, `mem_swap_buf`'s in objects of 8; a size `mem_swap` refuses, any; an allocation's size any |
+| `arena.h` | any arena its invariant allows, a capacity from 1 to `CANON_ARENA_MAX_SIZE`, its buffer at any address modulo 16; `arena_reset_secure`'s in an object of 32 bytes |
+| `pool.h` | `pool_init`'s: sizes up to 512 bytes and counts up to 32, and either above `CANON_ARENA_MAX_SIZE`; the others': any pool of up to 32 slots of up to 512 bytes, `pool_reset_secure`'s arena in an object of 80 bytes |
+| `region.h` | any Region its invariant allows, with up to `REGION_MAX_CLEANUP` hooks, 8, each slot empty or one of two hooks |
+| `slice.h` | views into objects of 16 bytes or 8 elements, at any offset, of any length that fits; a view a function only computes with, any length its contract allows |
+| `ownership.h` | `NULL`, or a pointer into an object of 8 elements, one past its end included |
+
+Where a harness fixes a size, neither tool says anything of a larger one:
+a copy of 17 bytes, a pool of 33 slots, a Region with more than 8 hooks,
+which a build may allow. There the proofs, for every size but their
+unproved goals, and the tests hold.
+
+**Unit by unit, path by path.** A run is a harness on a path. "Verified"
+is CBMC's verdict; TRUE is CPAchecker's, held: a run held TRUE that is not
+fails `19`. "Not run" is a run the runner skips, as a record measured;
+"set aside", one held FALSE at its claim, CPAchecker's false report;
+"measured", runs reported that hold nothing. The letters give the reasons,
+below.
+
+| header | path | runs | CBMC | CPAchecker: claims | CPAchecker: signed overflow |
+|--------|------|-----:|------|--------------------|-----------------------------|
+| `bits.h` | `fallback` | 18 | 18 verified | 18 TRUE | 18 TRUE |
+|  | `builtins` | 18 | 18 verified | 11 TRUE; 7 set aside (c) | 18 TRUE |
+| `checked.h` | `fallback` | 30 | 27 verified, 1 with Z3; 3 not run (g) | 27 TRUE; 3 not run (b) | 27 TRUE; 3 not run (b) |
+|  | `builtins` | 30 | 29 verified, 3 with Z3; 1 not run (g) | 26 TRUE; 4 not run (b) | 26 TRUE; 4 not run (b) |
+| `compare.h` | `portable` | 24 | 24 verified | 24 TRUE | 24 TRUE |
+| `ptr.h` | `portable` | 21 | 21 verified, 2 with Z3; 1 property set aside (g) | 21 TRUE | 21 TRUE |
+| `contract.h` | `hosted` | 3 | 3 verified | 3 TRUE | 1 TRUE; 2 not run (b) |
+|  | `freestanding` | 2 | 2 verified | 2 TRUE | 1 TRUE; 1 not run (b) |
+| `lifetime.h` | `c11` | 1 | 1 verified | measured, no verdict (a) | measured, no verdict (a) |
+|  | `gnu` | 1 | 1 verified | measured, no verdict (a) | measured, no verdict (a) |
+|  | `plain` | 1 | 1 verified | 1 TRUE, the counter at 1 (f) | 1 TRUE |
+| `memory.h` | `hosted` | 27 | 27 verified, 1 with Z3 | predicate analysis (e): 6 TRUE; 13 not run (b); 5 set aside (c); 3 not run (d) | 24 TRUE; 3 not run (d) |
+| `arena.h` | `release` | 22 | 22 verified | 16 TRUE; 6 not run (b) | 20 TRUE; 2 not run (b) |
+|  | `debug` | 23 | 23 verified | measured, no verdict (a) | measured, no verdict (a) |
+|  | `debug_plain` | 23 | not a path of CBMC's (a) | 17 TRUE; 6 not run (b) | 21 TRUE; 2 not run (b) |
+| `pool.h` | `release` | 21 | 21 verified | 17 TRUE; 4 not run (b) | 20 TRUE; 1 not run (b) |
+|  | `debug` | 21 | 21 verified | measured, no verdict (a) | measured, no verdict (a) |
+|  | `debug_plain` | 21 | not a path of CBMC's (a) | 17 TRUE; 4 not run (b) | 20 TRUE; 1 not run (b) |
+| `region.h` | `default` | 12 | 12 verified | 2 TRUE; 10 not run (b) | 12 TRUE |
+|  | `ndebug` | 12 | 12 verified | 4 TRUE; 8 not run (b) | 12 TRUE |
+|  | `strict` | 12 | 12 verified | 3 TRUE; 9 not run (b) | 12 TRUE |
+|  | `no_parent` | 11 | 11 verified | 4 TRUE; 7 not run (b) | 11 TRUE |
+|  | `debug` | 12 | 12 verified | measured, no verdict (a) | measured, no verdict (a) |
+|  | `debug_plain` | 12 | not a path of CBMC's (a) | 1 TRUE; 11 not run (b) | 12 TRUE |
+| `slice.h` | `default` | 36 | 36 verified | predicate analysis (e): 29 TRUE; 5 not run (b); 2 set aside (c) | 36 TRUE |
+|  | `ndebug` | 36 | 36 verified | predicate analysis (e): 29 TRUE; 5 not run (b); 2 set aside (c) | 36 TRUE |
+|  | `odd` | 36 | 36 verified | predicate analysis (e): 29 TRUE; 7 not run (b) | 36 TRUE |
+| `ownership.h` | `default` | 8 | 8 verified | 8 TRUE | 8 TRUE |
+|  | `no_require` | 8 | 8 verified | 8 TRUE | 8 TRUE |
+| **CBMC's 26 paths** | | **446** | **442 verified; 4 not run** | **288 TRUE** | **372 TRUE** |
+| **CPAchecker's 3 more** | | **56** | | **35 TRUE** | **53 TRUE** |
+
+Each unit's control, a false claim, CBMC refutes on each path; CPAchecker
+holds it FALSE at its claim on each path it holds, but `lifetime.h`'s on
+`plain` (f). Where it only measures, it gives none, or, under its default
+configuration, TRUE for `slice.h`'s and UNKNOWN for `memory.h`'s (e).
+
+So of the 442 runs CBMC verifies, CPAchecker holds 288 TRUE as well, by
+its own methods, `lifetime.h`'s on `plain` for the counter at 1 alone (f):
+there two tools built apart vouch for the claim. The other 154 rest on
+CBMC alone: 58 on the paths where CPAchecker stops at GCC's atomics (a),
+77 it does not decide within its limits (b), 16 it reports FALSE where
+CBMC verifies them (c), and 3 whose claims are written in CBMC's own
+primitives (d). Its signed-overflow analysis holds 372 of the 442 free of
+signed overflow, a second check of CBMC's.
+
+**Why, by letter.**
+
+- **(a) GCC's atomics.** On `lifetime.h`'s `c11` and `gnu` paths, and on
+  the `debug` paths of `arena.h`, `pool.h` and `region.h`, `lifetime.h`'s
+  counter is GCC's `__atomic_fetch_add`, to which C11's atomics expand
+  under GCC too, and CPAchecker 4.3 stops there with an exception, without
+  a verdict (VERIFY-240 to VERIFY-242): those paths stay measured.
+  `debug_plain` is `debug` with the counter's plain level,
+  `-DCANON_LIFETIME_NO_ATOMICS`, so that CPAchecker reaches the debug
+  code: a path CBMC does not take, which differs from `debug` in that
+  counter alone, whose plain level CBMC checks on `lifetime.h`'s `plain`
+  (VERIFY-243).
+- **(b) Not decided.** A run CPAchecker left UNKNOWN at 900 s of CPU, or
+  without a verdict, or ended sooner as an incomplete analysis, is not
+  run; nor is one of `region.h`'s that two runs on the same input left
+  UNKNOWN, or found TRUE past 600 s in one. In the claims check:
+  `checked.h`'s 64-bit multiplications, checked against a 128-bit
+  product, three on the fallback, which CBMC leaves undecided too, and
+  four through `__builtin_mul_overflow`, three of which CBMC decides with
+  Z3 (VERIFY-231, VERIFY-235); all six of `arena.h`'s allocation
+  functions, and `pool.h`'s `pool_init`, its two zeroing allocations and
+  `pool_get_const` (VERIFY-242, VERIFY-243); all but one to four of
+  `region.h`'s on each path, `region_begin` and `region_end` on every one
+  (VERIFY-245 to VERIFY-247); and under the predicate analysis, `slice.h`'s
+  `bytes_equal`, `str_equal`, `str_starts_with`, `str_ends_with` and
+  `str_from_cstr`, on `odd` its two element accesses too, and thirteen of
+  `memory.h`'s (VERIFY-247). In the signed-overflow check: of those,
+  `checked.h`'s, `arena.h`'s two zeroing allocations and
+  `pool_get_const`; and `contract.h`'s runs that end in the handler or in
+  `abort()`, incomplete analyses within about 2 s (VERIFY-240,
+  VERIFY-241). `cpachecker.py`'s `UNDECIDED`, `CLAIMS_UNDECIDED`,
+  `UNDECIDED_UNDER` and `OVERFLOW_UNDECIDED` name each run, with its
+  record.
+- **(c) False reports, set aside.** CPAchecker reports FALSE where CBMC
+  verifies the claim: `bits.h`'s seven through `__builtin_clzll`,
+  `__builtin_ctzll` and `__builtin_bswap16` to `64` (VERIFY-235,
+  VERIFY-236); under the predicate analysis, `slice.h`'s
+  `slice_elem_get` and `slice_elem_get_unchecked` on `default` and
+  `ndebug`, which compare a copied element's bytes with its source's, and
+  `memory.h`'s `mem_copy`, `mem_move`, `mem_swap`, `mem_swap_buf` and
+  `mem_move_bytes`, which compare bytes `memcpy` or `memmove` wrote
+  (VERIFY-244 to VERIFY-247). Each is run and held FALSE at its claim: one
+  CPAchecker stops reporting fails its run until its entry, in
+  `SET_ASIDE` or `SET_ASIDE_UNDER`, goes.
+- **(d) CBMC's own primitives.** `memory.h`'s `mem_alloc`, `mem_free` and
+  `mem_alloc_array_checked` state their claims with CBMC's primitives, an
+  object's size, an offset in it, the same object, a leak, which SV-COMP
+  has no counterpart for: CPAchecker does not run them (VERIFY-242).
+  `memory.h`'s allocations, its freeing and `malloc` failing as it may are
+  CBMC's alone.
+- **(e) Another configuration.** For `slice.h` and `memory.h`,
+  CPAchecker's default configuration selects a value analysis that takes
+  the object `malloc` gives for an unknown value: there `slice.h`'s
+  control is TRUE, a counterexample CBMC finds missed, and `memory.h`'s
+  UNKNOWN (VERIFY-243). Under the default their runs stay measured; their
+  claims are held under the predicate analysis, told to handle `memcpy`,
+  `memmove` and `memset` (VERIFY-244 to VERIFY-247).
+- **(f) The counter's start.** On `plain`, CPAchecker's TRUE is for the
+  counter at its initializer, 1, and CBMC's for any value. `lifetime.h`'s
+  control is false for a counter CBMC's start allows and holds from 1: it
+  is left out (VERIFY-241).
+- **(g) What CBMC leaves.** Four runs no solver tried decides within
+  minutes, `checked_mul` and `checked_mul_u64` on the fallback and
+  `checked_mul_isize` on both paths, are not run (VERIFY-215). One
+  property is set aside strictly, `ptr_diff.overflow.1`: CBMC 5.95.1
+  reports every negative pointer difference as a signed overflow
+  (VERIFY-217). CPAchecker's signed-overflow check holds
+  `harness_ptr_diff` TRUE; what it checks of a pointer difference is not
+  measured here. A function a path leaves out, as its header's `#if`
+  does, has no run there in either tool (`ABSENT`).
+
+**What neither covers.**
+
+- **Larger sizes** than a harness fixes (above).
+- **More than one thread.** Both tools run one;
+  `lifetime-token-concurrency` tests `lifetime.h`'s atomics across threads.
+- **MSVC's loop**, `canon_lifetime_inc64_cas_`, which no GCC build
+  reaches; the Win32 job's `lifetime_test` runs it (VERIFY-218).
+- **Four multiplications**, `checked_mul`, `checked_mul_u64` and
+  `checked_mul_isize` on the fallback and `checked_mul_isize` on the
+  builtins: neither tool decides them; WP and the tests hold them.
+- **A second check of memory safety, shifts and division by zero**: of
+  the two, CBMC alone checks them. WP's run-time-error goals check them in
+  the proof configuration ("What "no run-time error" covers", above).
+- **The layers above `core/`**: neither model checker runs there.
 
 ### Tools that are themselves verified
 
