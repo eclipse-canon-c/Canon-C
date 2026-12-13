@@ -65133,6 +65133,7 @@ it leaves out named in a notice. The drift check is green again.
 | **ID**         | VERIFY-248 |
 | **Date**       | 2026-12-13 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-13 — Scored: N1 to N6 MATCH. CLOSED: six of six ("Scored", below). `2` and `8` ran, green at their first attempt. CI's Frama-C 29 gives every one of the 859 functions the statements Frama-C 25 gave it here, "metrics pins: as pinned, 859 functions, complexity and statements": 856 have 60 or fewer, and the three over 60 are `hashmap_remove` and `error_message`, 71, and `hashmap_insert`, 70. A function whose statements are not as pinned is reported, not yet failed. The Status above is the record as committed. |
 | **Baseline**   | 62332b49 (VERIFY-247's change; its close is pushed with this): `8` #288 there, green; `2` #211 at 18e270d0, VERIFY-246's change, green. |
 | **Scope**      | `tools/metrics/` (`metrics.py`, `pins.txt`, `README.md`): each function's statements pinned beside its complexity and compared, reported and not failed in this run (`STATEMENTS_ENFORCED`, new), and two notices; the comment and step name of `.github/workflows/platforms.yml`'s `metrics` job, the comment of `.github/workflows/records.yml`'s metrics step, and the workflow map. |
 | **Category**   | To-do item '83, NASA's Power of Ten, its first part, as its note says: "Rule 4 (functions of about 60 lines) measured first, with Frama-C's Metrics, which CI already runs, and held by a pin as the cyclomatic numbers are." The author called '82 done on 2026-12-13. |
@@ -65242,3 +65243,34 @@ it leaves out named in a notice. The drift check is green again.
   through how Frama-C normalizes its `switch`; how each stands against
   "one line per statement and one line per declaration" is the
   assessment's to say.
+
+### Scored (2026-12-13)
+
+The push of 0012a602, bb620ce9 and fdc13539 started two workflows, each
+green at its first attempt: `2 · Platforms` #212 in 10.2 minutes and
+`8 · Records` #289 in 13 s. Their 70 jobs ran, all green; they gave 203
+annotations, all notices, all `2`'s. The `metrics` job took 48 s and ran
+Frama-C 29.0 (Copper).
+
+| # | scored |
+|---|--------|
+| N1 | **MATCH.** `2` and `8`, and no other. |
+| N2 | **MATCH.** `2`'s 68 jobs green, with 203 annotations, all notices; the 67 but `metrics` with #211's notices, times aside, but three `armhf-native` legs, whose processors followed their runners: `(Debug, debug)` and `(Release, off)` ran "on the processor, CPU implementer 0x41, part 0xd49, not under QEMU", where #211's runners, part 0xd84, did not start 32-bit Arm code, and `(Debug, off)` the other way. |
+| N3 | **MATCH.** "metrics pins: as pinned, 859 functions, complexity and statements". |
+| N4 | **MATCH.** The two notices, the words quoted. |
+| N5 | **MATCH.** "metrics: 859 functions of 57 of 57 headers, as shipped (NDEBUG); cyclomatic complexity 1: 220; 2 to 5: 521; 6 to 10: 106; 11 to 20: 11; over 20: 1; statements 9051 in all" and the ten most complex, #211's; the log's table, its heading and 51 rows, the one printed here, line for line. |
+| N6 | **MATCH.** `8`'s two jobs green, neither with an annotation; its metrics step "metrics pins: 859 functions in 51 rows; 0 problem(s)"; `cpachecker.py check`'s line and "workflow lists: 19 workflows, 769 files their jobs read against their paths: 0 problem(s)", #288's. |
+
+Six of six.
+
+**Not predicted.**
+
+- **`2`'s time**: 10.2 minutes, its longest job `embedded`'s 10.1, where
+  #211, one of the eighteen workflows its push started, took 23.8.
+
+**Closed.** Rule 4 is measured: each function's statements, as Frama-C's
+Metrics counts them, are pinned beside its complexity, and CI's Frama-C 29
+counts what Frama-C 25 counts here, function for function. 856 of the 859
+have 60 or fewer; `hashmap_remove` and `error_message` have 71, and
+`hashmap_insert` 70. A function whose statements change is still
+reported, not failed; the next record enforces the pins.
