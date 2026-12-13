@@ -65574,6 +65574,7 @@ against a goal unproved that no check accounts for.
 | **ID**         | VERIFY-251 |
 | **Date**       | 2026-12-13 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-13 — Scored: R1 to R6 MATCH. CLOSED: six of six ("Scored", below). `15` and `8` ran, green at their first attempt. The rule-breakers' five breaks are counted, each refused, and the parts of units are as #27's, with no check that names none of its rule's names and no goal WP did not prove that a counted check does not account for. The Status above is the record as committed. |
 | **Baseline**   | 4ef0b690 (VERIFY-250's change; its close is pushed with this): `15` #27 and `8` #291 there, green. |
 | **Scope**      | `tools/metacsl/metacsl.py`: four runs a unit, a rule each (`RUNS`); a check row that names none of its rule's names, WP tried and did not prove, counted as the run's rule's; such rows listed in the log and counted in the part's notice; the goals WP did not prove compared with the checks counted not proved (`UNSEEN_ENFORCED`, report-only). `tools/metacsl/README.md`, `.github/workflows/metacsl.yml`'s header, `docs/verification.md`'s MetAcsl section, the workflow map. |
 | **Category**   | To-do item '13, MetAcsl's rule-breakers, its second step: VERIFY-250's misses. |
@@ -65653,3 +65654,35 @@ part `breakers` beyond its three breaks; their texts.
   `UNSEEN_ENFORCED` set), and '13 is done.
 - **If R3 misses**, the log names the units' nameless checks: what they
   are decides whether the names stay the way a rule's checks are known.
+
+### Scored (2026-12-13)
+
+The push of 9b107730, 69268443 and 0f7a2b3e started two workflows, each
+green at its first attempt: `15 · MetAcsl` #28 in 27.5 minutes and
+`8 · Records` #292 in 15 s. Their six jobs ran, all green; they gave 20
+annotations, all notices, all `15`'s.
+
+| # | scored |
+|---|--------|
+| R1 | **MATCH.** `15` and `8`, and no other. |
+| R2 | **MATCH.** core, semantics and data green; each rule's notice #27's, word for word but the times; each part's own "runs without data 0", "goals not proved that no check accounts for 0", "differences from the pins 0". |
+| R3 | **MATCH.** "check rows that name none of their rule's names 0" in each of the three. |
+| R4 | **MATCH.** "breaker-handler 0/1 (not proved in breaker_writes_handler)" for `handler_written`, "breaker-handler 2/4 (not proved in breaker_sets_handler, breaker_writes_handler)" for `handler_kept`, "breaker-heap 0/1 (not proved in breaker_calls_malloc)" for `heap_raw` and "(not proved in breaker_calls_mem_alloc)" for `heap_wrappers`; "breaker-handler no check" for both heap rules; "breaker-heap 103/103" and "45/45" for the handler rules. |
+| R5 | **MATCH.** The job green; "breakers: 2 programs, 4 rules; runs without data 0; check rows that name none of their rule's names 3; goals not proved that no check accounts for 0; differences from the pins 0". The log lists the three: "Unknown: breaker_writes_handler", "breaker_calls_malloc" and "breaker_calls_mem_alloc", each "user check: \false". |
+| R6 | **MATCH.** `8`'s two jobs green, neither with an annotation; "metacsl check: 27 units and 2 rule-breakers in 4 parts, 4 rules, 108 pinned functions; 0 problem(s)"; the metrics pins', `cpachecker.py check`'s and the workflow lists' lines #291's. |
+
+Six of six.
+
+**Not predicted.**
+
+- **What a break's check is**: "\false", in Report's table, as VERIFY-250's
+  close supposed. One check a breaker in the heap rules, though each calls
+  two functions the rule forbids.
+- **The times**: the parts' four runs a unit took no longer than three
+  did, but in core, where `region_end`'s two heap checks each wait out
+  WP's timeout in a run of their own: data 26.6 minutes (32.9 in #27),
+  semantics 3.1 (3.4), core 4.9 (2.7), breakers 6.7 (6.2).
+
+**Closed.** Each break is refused and counted, and no check of a unit is
+nameless or unaccounted for. VERIFY-252 enforces both: the part `breakers`
+and the goals no counted check accounts for fail `15` from then.
