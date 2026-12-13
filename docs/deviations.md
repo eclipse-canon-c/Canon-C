@@ -64931,6 +64931,7 @@ which bounds what can be held against a time limit.
 | **ID**         | VERIFY-247 |
 | **Date**       | 2026-12-13 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-13 — Scored: M1 to M9 MATCH. CLOSED: nine of nine ("Scored", below). `8`, `9`, `10`, `11`, `12`, `14` and `19` ran, green at their first attempt. The drift check passes again, each of the eight models regenerating the same. `19` took 21.7 minutes where #18 took 174.7: `region.h`'s claims held on its five paths without atomics, fourteen TRUE, and `slice.h` and `memory.h` under the predicate analysis, twenty-nine and six TRUE and the seven false reports FALSE at their claims, with every run they leave out named in its notice; their signed-overflow checks held, every harness TRUE. The slowest held runs took 551.2 and 548.2 s of CPU. The Status above is the record as committed. |
 | **Baseline**   | 18e270d0 (VERIFY-246's change; its close is pushed with this): `19` #18, `8` #287, `9` #67, `11` #29 and `14` #49 there, green; `10` #23 red, its drift check alone; `12` #13 at 9767334c. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`: `region.c`'s claims held on its five paths without atomics, `slice.c` and `memory.c` held under the predicate analysis (`ANALYZED_HELD`, `UNDECIDED_UNDER`, `SET_ASIDE_UNDER`, new), and their signed-overflow checks held (`OVERFLOW_HELD`); `.github/workflows/cpachecker.yml`'s steps held to match, with budgets of 60 minutes; the four Linux models of `tools/machdeps/`, their `version`; the docs that describe both. |
 | **Category**   | To-do item '82, its eighteenth part, and VERIFY-060's drift check: the author's choices (2026-12-13) after VERIFY-246. |
@@ -65081,3 +65082,44 @@ takes as a whole, its jobs waiting on the other workflows' for runners.
   `memory.h`'s claims under the default configuration, which misses a
   counterexample; the reports to CPAchecker's authors are the author's
   to send.
+
+### Scored (2026-12-13)
+
+The push of 99d3336b, c9a67f30 and 62332b49 started seven workflows, each
+green at its first attempt: `8` #288 in 16 s, `9` #68 in 28.9 minutes,
+`10` #25 in 86.7, `11` #30 in 70.5, `12` #14 in 7.5, `14` #50 in 11.4
+and `19` #19 in 21.7. Of their 186 jobs, 169 ran, all green, and
+seventeen of `9`'s were skipped; they gave 515 annotations, 505 notices
+and `14`'s ten warnings.
+
+| # | scored |
+|---|--------|
+| M1 | **MATCH.** `8`, `9`, `10`, `11`, `12`, `14` and `19`, and no other; in `9`, `changes` and char's two jobs. |
+| M2 | **MATCH.** `10`'s 29 jobs green; the drift check's log "compare.py: 8 committed, 0 differ or missing", each of the eight "regenerates the same (62 fields)"; the 28 others' notices #23's. |
+| M3 | **MATCH.** All green; char's two jobs without a notice; `11`'s 99 jobs' notices #29's; `12`'s one job without an annotation; `14`'s 14 jobs' notices #49's, times aside, its ten warnings #49's, message for message; no other annotation. |
+| M4 | **MATCH.** The nine held jobs' 47 notices and the tool notices #18's, times and slowest names aside; `slice.h`'s and `memory.h`'s four claims notices under the default configuration, `region.h`'s two on `debug` and its five of the overflow check #18's. |
+| M5 | **MATCH.** The five notices the words quoted: on `default` 2 of 2, `ndebug` 4 of 4, `strict` 3 of 3, `no_parent` 4 of 4 and `debug_plain` 1 of 1 held harnesses TRUE, 10, 8, 9, 7 and 11 undecided, each "the control FALSE at its claim". |
+| M6 | **MATCH.** The four notices the words quoted: `slice.h`'s 29 of 29 on each path, 5, 5 and 7 undecided, and on `default` and `ndebug` "2 set aside, CPAchecker's false reports (VERIFY-247), each FALSE at its claim"; `memory.h`'s 6 of 6, 13 undecided, 3 not run and 5 set aside; each "the control FALSE at its claim". |
+| M7 | **MATCH.** "36 of 36 held harnesses TRUE; the control FALSE at its line" on `slice.h`'s three paths, and `memory.h`'s "24 of 24 held harnesses TRUE; 3 not run, CBMC's own primitives: harness_mem_alloc, harness_mem_free, harness_mem_alloc_array_checked; the control FALSE at its line". |
+| M8 | **MATCH.** 21 jobs green, the four names quoted among them; 79 annotations, all notices; no run a budget skipped; the longest job `pool.h`'s, 21.7 minutes from its start. |
+| M9 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 27 harnesses of tools/cbmc/memory.c; 23 harnesses of tools/cbmc/arena.c; 21 harnesses of tools/cbmc/pool.c; 12 harnesses of tools/cbmc/region.c; 36 harnesses of tools/cbmc/slice.c; 8 harnesses of tools/cbmc/ownership.c; 0 harness(es) and 9 path(s) measured; 13 undecided; 59 left out of the claims check; 7 set aside; 1 with more time; 3 left out of the overflow check; 1 control(s) left out; 2 unit(s) measured under another analysis too; 4 path(s) whose overflow check alone is held; 2 unit(s) held under another analysis, 30 left out and 9 set aside there; 0 problem(s)"; "workflow lists: 19 workflows, 769 files their jobs read against their paths: 0 problem(s)". |
+
+Nine of nine.
+
+**Not predicted.**
+
+- **`19`'s time**: 21.7 minutes in all, where #18 took 174.7; `region.h`'s
+  jobs 0.8 to 13.4 minutes, the predicate analysis's 1.5 to 16.7, and
+  `pool.h`'s, held since VERIFY-243, now the longest.
+- **The held runs' CPU, a third time**: `harness_region_register` on
+  `strict` TRUE in 551.2 s (585.7 and 459.5 before);
+  `harness_mem_swap_buf` FALSE in 548.2 s, above its two earlier runs,
+  511.5 and 313.4; `harness_region_attach_arena` on `ndebug` 487.1 s,
+  above 435.5 and 409.8. Each within the 600 s the rule allows, the
+  slowest reaching the limit only 1.63 times slower.
+
+**Closed.** CPAchecker holds what it answered: `region.h`'s claims on its
+five paths without atomics, `slice.h` and `memory.h` under the predicate
+analysis, their seven false reports held FALSE at their claims, and
+their signed-overflow checks, in about twenty minutes a run, every run
+it leaves out named in a notice. The drift check is green again.
