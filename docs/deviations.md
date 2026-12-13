@@ -65433,6 +65433,7 @@ and how to use Canon-C under the rules.
 | **ID**         | VERIFY-250 |
 | **Date**       | 2026-12-13 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-13 — Scored: Q1, Q2 and Q6 MATCH; Q3, Q4 and Q5 MISS. CLOSED: three of six ("Scored", below). `15` and `8` ran, green at their first attempt; the part `breakers`, report-only, gave three differences from the pins. MetAcsl and WP refused every break: WP left a goal unproved in each breaker, named for its rule. `metacsl.py` counted only `handler_kept`'s two: it knows a rule's check in Report's table by the names its text gives, and found none at the three other breaks. A break in a unit would have gone unseen the same way; in #27 none does. The Status above is the record as committed. |
 | **Baseline**   | f9a7cbcb (VERIFY-249's change; its close is pushed with this): `8` #290 there, green; `15` #26 at 18e270d0, VERIFY-246's change, green. |
 | **Scope**      | `tools/metacsl/breakers/` (new: `handler.c`, `heap.c`); `tools/metacsl/metacsl.py` (`BREAKERS`, the part `breakers`, `REPORT_ONLY`), `pins.txt` (the breakers' functions) and `README.md`; `.github/workflows/metacsl.yml`'s matrix and header; the workflow map; `docs/verification.md`'s MetAcsl section. `docs/power-of-ten.md`, revised: rule 8's departures each with its reason, rule 9's two small deviations apart from its design, and how a program held to the rules can use the library. |
 | **Category**   | To-do item '13, MetAcsl's rule-breakers, the next on the list. VERIFY-086's close: "no program was written to break a rule, as VERIFY-085's were, and see it refused." With the author's call of 2026-12-13 on `docs/power-of-ten.md`, to go with the next task. |
@@ -65519,3 +65520,47 @@ status Report gives a check not proved.
   break: the next record names it, and the rule's README and
   `docs/verification.md` say what it does not catch, before anything is
   enforced.
+
+### Scored (2026-12-13)
+
+The push of 1b09a96b, 8447a9dc and 4ef0b690 started two workflows, each
+green at its first attempt: `15 · MetAcsl` #27 in 33.9 minutes and
+`8 · Records` #291 in 16 s. Their six jobs ran, all green; they gave 20
+annotations, all notices, all `15`'s.
+
+| # | scored |
+|---|--------|
+| Q1 | **MATCH.** `15` and `8`, and no other. |
+| Q2 | **MATCH.** core, semantics and data green, each with #26's notices, times aside, "differences from the pins 0" among them. |
+| Q3 | **MISS.** `handler_kept` as predicted: "breaker-handler 2/4 (not proved in breaker_sets_handler, breaker_writes_handler); breaker-heap 103/103". But `handler_written`: "breaker-handler no check; breaker-heap 45/45". |
+| Q4 | **MISS.** `heap_raw` and `heap_wrappers`: "breaker-handler no check; breaker-heap no check". |
+| Q5 | **MISS.** The job green, report-only; "breakers: 2 programs, 4 rules; runs without data 0; differences from the pins 3", each "pinned, proved or without a check": `handler_written`'s `breaker_writes_handler`, `heap_raw`'s `breaker_calls_malloc` and `heap_wrappers`' `breaker_calls_mem_alloc`. |
+| Q6 | **MATCH.** `8`'s two jobs green, neither with an annotation; "metacsl check: 27 units and 2 rule-breakers in 4 parts, 4 rules, 108 pinned functions; 0 problem(s)"; the metrics pins', `cpachecker.py check`'s and the workflow lists' lines #290's. |
+
+Three of six.
+
+**What Q3's, Q4's and Q5's misses were.** One cause, in `metacsl.py`, not
+in MetAcsl or WP. The log gives, for each of the three breaks, a goal WP
+left unproved, named for the rule: `breaker-handler`'s run `written`, "WP
+1 / 2", `typed_cast_breaker_writes_handler_check_handler_written_only_by_its`
+(Timeout, Z3); `breaker-heap`'s run `heap`, "WP 1 / 3",
+`typed_cast_breaker_calls_malloc_check_heap_raw_only_in_memory_wrappers`
+(Unknown) and
+`typed_cast_breaker_calls_mem_alloc_check_heap_wrappers_only_where` (Timeout,
+Z3). The rules refused the breaks. But `metacsl.py` knows a rule's check
+in Report's table by its kind and by the names its text gives
+(`canon_contract_handler`; `malloc`, `calloc`, `realloc`, `free`;
+`mem_alloc`, `mem_free`, `mem_alloc_array_checked`), and counted none of
+these: "0 checks, none". A check at a break is one MetAcsl can decide
+false, and its text in the table gives none of those names (the table is
+in the artifact, not in the log). `handler_kept`'s, a postcondition whose
+text kept the handler's name, was counted. So a break in a unit would
+have gone unseen, and `15` green: the rule-breakers found that. In #27
+none does: in each of the 63 runs of the 27 units, WP leaves as many
+goals unproved as the checks counted not proved.
+
+**Not predicted.** Nothing else.
+
+**Closed.** The rules refuse the breaks; the script does not see three of
+them. VERIFY-251 counts a rule's checks without its text, and guards
+against a goal unproved that no check accounts for.
