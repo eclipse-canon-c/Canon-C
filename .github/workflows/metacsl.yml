@@ -32,7 +32,13 @@ name: "15 · MetAcsl: the library's rules across its functions"
 # tools/metacsl/breakers/: two programs whose functions break the rules on
 # purpose, each in its own way, as a unit is run; the pins name the
 # functions MetAcsl and WP must refuse. Report-only in VERIFY-250's run
-# (REPORT_ONLY in metacsl.py).
+# (REPORT_ONLY in metacsl.py). WP refused every break there, but the script
+# knew a rule's check by the names its text gives, and MetAcsl writes a
+# check it can decide false without them. VERIFY-251: a rule a run, a check
+# row no rule claims that WP did not prove counted as the run's rule's, every
+# such row listed, and the goals WP did not prove compared with the checks
+# counted not proved (UNSEEN_ENFORCED; report-only in its run, as the
+# breakers still are).
 # ---------------------------------------------------------------------------
 
 on:

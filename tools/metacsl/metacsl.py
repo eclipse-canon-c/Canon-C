@@ -24,10 +24,11 @@ and WP proves the checks. The rules, tools/metacsl/rules/:
                     the function called is not mem_alloc, mem_free or
                     mem_alloc_array_checked
 
-Each unit of tools/agreement/agreement.py's UNITS is run three times: the
-two heap rules together, handler_kept, and handler_written, which takes the
-handler's address and so runs alone. A handler rule runs only where the
-unit includes contract.h. Each run is a C file of its own, written to
+Each unit of tools/agreement/agreement.py's UNITS is run four times, a
+rule a run (since VERIFY-251; the two heap rules ran together before):
+heap_raw, heap_wrappers, handler_kept, and handler_written, which takes the
+handler's address. A handler rule runs only where the unit includes
+contract.h. Each run is a C file of its own, written to
 metacsl_out/UNIT/RUN/unit.c, that includes the unit's file and then the
 rules, preprocessed with the unit's options. MetAcsl writes checks
 (-meta-checks); WP, at the unit's model and with the unit's extra options
@@ -35,6 +36,17 @@ rules, preprocessed with the unit's options. MetAcsl writes checks
 checks of its own), with Alt-Ergo, Z3 and CVC5 at 120 s, the proof jobs'
 timeout (since run 1b; 10 s in run 1); Report's table then gives each
 check its status.
+
+A rule's check is known by the names its text gives (the handler; malloc
+and its kin; mem_alloc and its kin), and handler_kept's, postconditions,
+by its name too. A check MetAcsl can decide false, at a break, gives none:
+the rule-breakers' three were not counted, though WP did not prove them
+(VERIFY-250). Since VERIFY-251 a run checks one rule, and a check row no
+rule claims that WP did not prove is that rule's; every such row, proved
+or not, is listed in the log. Each run also compares the goals WP did not
+prove, from its summary, with the checks counted not proved: a goal more
+is one no check counted accounts for, given in the part's notice, and
+failed when UNSEEN_ENFORCED (report-only in VERIFY-251's run).
 
 A check is proved when Report gives it "Valid", or "Partially proven":
 proved, with properties of the unit that the run does not prove (its loop
@@ -91,25 +103,36 @@ BUDGET = 240 * 60  # seconds, a part: past it no run starts, so that the
 TIMEOUT = '120'   # seconds, a prover: the proof jobs' (run 1: 10)
 CUT = 4000        # the runner cuts an annotation at 4096 characters
 PROVED = ('Valid', 'Partially proven')
+REFUSED = ('Unknown', 'Invalid')  # tried and not proved: a status WP gave, not Report's untried
 
 # The rules: name, file, and how a row of Report's table is known to be one
 # of its checks, by the property's kind and text. No unit has checks of its
 # own; handler_kept's checks are postconditions, of a text no unit has.
+# A rule's check is known by the names its text gives. A check MetAcsl can
+# decide false, at a break, gives none (VERIFY-250): in a run, a rule each
+# since VERIFY-251, a check row no rule claims that WP did not prove is the
+# run's rule's too (one()).
 RULES = {
     'handler_written': ('tools/metacsl/rules/handler_written.h',
                         lambda k, t: 'check' in k and 'canon_contract_handler' in t),
     'handler_kept': ('tools/metacsl/rules/handler_kept.h',
-                     lambda k, t: 'canon_contract_handler' in t and '\\old' in t),
+                     lambda k, t: 'handler_kept_by_all_but_its_setter' in t
+                     or ('canon_contract_handler' in t and '\\old' in t)),
     'heap_raw': ('tools/metacsl/rules/heap_raw.h',
                  lambda k, t: 'check' in k and re.search(r'\b(malloc|calloc|realloc|free)\b', t) is not None),
     'heap_wrappers': ('tools/metacsl/rules/heap_wrappers.h',
                       lambda k, t: 'check' in k and re.search(
                           r'\b(mem_alloc|mem_free|mem_alloc_array_checked)\b', t) is not None),
 }
-# The runs of a unit, in order. A handler rule needs the handler declared.
-RUNS = [('heap', ['heap_raw', 'heap_wrappers'], False),
+# The runs of a unit, in order, a rule each. A handler rule needs the
+# handler declared.
+RUNS = [('raw', ['heap_raw'], False),
+        ('wrappers', ['heap_wrappers'], False),
         ('kept', ['handler_kept'], True),
         ('written', ['handler_written'], True)]
+# A goal WP did not prove that no check counted accounts for: reported,
+# not failed, in VERIFY-251's run.
+UNSEEN_ENFORCED = False
 HANDLER = 'canon_contract_handler'
 
 # MetAcsl's options for a unit, besides the runs' (run 1b). diag's proof
@@ -148,7 +171,7 @@ BREAKERS = {
 PART_OF.update({name: 'breakers' for name in BREAKERS})
 PARTS = ['core', 'semantics', 'data', 'breakers']
 # Parts whose differences from the pins are reported, not failed.
-REPORT_ONLY = {'breakers'}  # VERIFY-250's run
+REPORT_ONLY = {'breakers'}  # VERIFY-250's and VERIFY-251's runs
 
 
 def load(name, path):
@@ -224,6 +247,9 @@ def check():
     named = {r for _, rules, _ in RUNS for r in rules}
     if named != set(RULES):
         problems.append(f'the runs name {sorted(named)}, the rules are {sorted(RULES)}')
+    for run_name, rules, _ in RUNS:
+        if len(rules) != 1:
+            problems.append(f'the run {run_name} has {len(rules)} rules: a rule a run (VERIFY-251)')
     with open(os.path.join(ROOT, 'core/primitives/contract.h'), encoding='utf-8') as f:
         text = f.read()
     for word in ('#define CANON_CORE_PRIMITIVES_CONTRACT_H', HANDLER, 'contract_set_handler'):
@@ -321,10 +347,11 @@ def one(ag, unit, run, rules, needs_handler, left):
         shown('\n'.join(text.splitlines()[-30:]))
         why = f'stopped after {limit // 60} minutes' if code is None else f'frama-c exit {code}, no table'
         return {r: {'stated': True, 'error': why, 'minutes': round(minutes, 1)} for r in rules}
-    # The rules' rows alone are kept: the whole table, every property of the
-    # unit, is the size of the unit.
-    keep = [x for x in rows if any(RULES[r][1](x.get('property kind') or '', x.get('property') or '')
-                                   for r in rules)]
+    # The rules' rows alone are kept, and the check rows no rule claims
+    # (VERIFY-251): the whole table, every property of the unit, is the size
+    # of the unit.
+    keep = [x for x in rows if 'check' in (x.get('property kind') or '')
+            or any(RULES[r][1](x.get('property kind') or '', x.get('property') or '') for r in rules)]
     with open(os.path.join(d, 'checks.csv'), 'w', newline='', encoding='utf-8') as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()) if rows else ['status'], delimiter='\t')
         w.writeheader()
@@ -334,14 +361,29 @@ def one(ag, unit, run, rules, needs_handler, left):
     # WP's own lines on the goals it did not prove: a timeout, an unknown.
     wp_lines = [ln for ln in text.splitlines()
                 if re.match(r'\[wp\] \[(Timeout|Unknown|Failed|Stepout|Error)\]', ln)]
+    # The check rows no rule claims that WP tried: their text names none of
+    # the rule's names. Those WP did not prove are the run's rule's (a rule a
+    # run); all are listed, so that what the names miss is seen (VERIFY-251).
+    def claimed(x):
+        return any(RULES[r][1](x.get('property kind') or '', x.get('property') or '') for r in rules)
+    unclaimed = [x for x in rows if 'check' in (x.get('property kind') or '') and not claimed(x)
+                 and x.get('status') in PROVED + REFUSED]
+    if unclaimed:
+        print(f'--- {unit}, run {run}: {len(unclaimed)} check row(s) whose text names none of the '
+              f'rule\'s names, {sum(1 for x in unclaimed if x["status"] in PROVED)} proved ---')
+        shown('\n'.join(f'{x["status"]}: {x["function"]}:{x["line"]} {x["property kind"]}: '
+                         f'{x["property"][:140]}' for x in unclaimed[:20]))
     out = {}
     for r in rules:
         mine = [x for x in rows if RULES[r][1](x.get('property kind') or '', x.get('property') or '')]
+        if len(rules) == 1:
+            mine += [x for x in unclaimed if x['status'] in REFUSED]
         st = {}
         for x in mine:
             st[x['status']] = st.get(x['status'], 0) + 1
         bad = [x for x in mine if x['status'] not in PROVED]
         out[r] = {'stated': True, 'checks': len(mine), 'statuses': st,
+                  'unclaimed': len(unclaimed) if r == rules[0] else 0,
                   'proved': sum(st.get(p, 0) for p in PROVED),
                   'hypotheses': st.get('Partially proven', 0),
                   'not_proved': [f'{x["status"]}: {x["function"]}:{x["line"]} {x["property kind"]}: '
@@ -355,6 +397,14 @@ def one(ag, unit, run, rules, needs_handler, left):
     if wp_lines:
         print(f'--- {unit}, run {run}: WP\'s lines on goals not proved ({len(wp_lines)}) ---')
         shown('\n'.join(wp_lines[:200]))
+    # The goals WP did not prove, against the checks counted not proved.
+    counted = sum(len(out[r]['not_proved']) for r in rules)
+    unseen = max(0, (s[1] - s[0]) - counted) if s else 0
+    for r in rules:
+        out[r]['unseen'] = unseen if r == rules[0] else 0
+    if unseen:
+        print(f'--- {unit}, run {run}: {unseen} goal(s) WP did not prove that no check counted '
+              f'accounts for')
     return out
 
 
@@ -412,7 +462,11 @@ def notices(part, results, diffs, minutes):
             msg += f'; not stated (no contract.h): {" ".join(unstated)}'
         lines.append(f'::notice title=metacsl {rule} {part}::{msg[:CUT]}')
     kind = 'programs' if part == 'breakers' else 'units'
+    unseen = sum(s.get('unseen', 0) for unit in results for s in results[unit].values())
+    nameless = sum(s.get('unclaimed', 0) for unit in results for s in results[unit].values())
     msg = (f'{part}: {len(results)} {kind}, {len(RULES)} rules; runs without data {errors}; '
+           f'check rows that name none of their rule\'s names {nameless}; '
+           f'goals not proved that no check accounts for {unseen}; '
            f'differences from the pins {len(diffs)}')
     if diffs:
         msg += ': ' + '; '.join(diffs[:20]) + (f'; and {len(diffs) - 20} more' if len(diffs) > 20 else '')
@@ -422,7 +476,7 @@ def notices(part, results, diffs, minutes):
     # The workflow's next step posts the file; here, the same lines, not
     # posted twice.
     print('\n'.join(line.split('::', 2)[-1] for line in lines))
-    return errors
+    return errors, unseen
 
 
 def run(part, only):
@@ -450,13 +504,15 @@ def run(part, only):
     if diffs:
         print(f'--- {part}: differences from the pins ({len(diffs)}) ---')
         shown('\n'.join(diffs))
-    errors = notices(part, results, diffs, (time.time() - start) / 60)
+    errors, unseen = notices(part, results, diffs, (time.time() - start) / 60)
     if errors:
         print(f'::error title=metacsl {part}::{errors} run(s) of a rule without data')
     enforced = ENFORCE and part not in REPORT_ONLY
     if enforced and diffs:
         print(f'::error title=metacsl {part}::{len(diffs)} difference(s) from tools/metacsl/pins.txt')
-    return 1 if errors or (enforced and diffs) else 0
+    if UNSEEN_ENFORCED and unseen:
+        print(f'::error title=metacsl {part}::{unseen} goal(s) not proved that no check accounts for')
+    return 1 if errors or (enforced and diffs) or (UNSEEN_ENFORCED and unseen) else 0
 
 
 def main(argv):

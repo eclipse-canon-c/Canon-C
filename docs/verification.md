@@ -1229,8 +1229,15 @@ What it does not claim:
 - **A broken rule, before VERIFY-250.** No unit breaks a rule. Since
   VERIFY-250, two programs do, on purpose (`tools/metacsl/breakers/`): a
   write of the handler, its setter called, `malloc` and `free` called, and
-  `mem_alloc` and `mem_free` called where the rules forbid them. Its run
-  reports whether MetAcsl and WP refuse each, against the pins.
+  `mem_alloc` and `mem_free` called where the rules forbid them. WP left
+  each break unproved. But the script knew a rule's check by the names its
+  text gives, and MetAcsl writes the check at a break without them: three
+  of the five were not counted, and a break in a unit would have passed
+  the same way (none does: in each run, WP's goals not proved were the
+  checks counted). Since VERIFY-251 a run checks a rule alone, a check
+  that names none of its rule's names and that WP did not prove is
+  counted as its rule's, and a goal WP did not prove that no check
+  counted accounts for is reported.
 - **Proofs without hypotheses.** A check "Partially proven" is proved
   with properties of its unit that the run does not prove, its loop
   invariants and its callees' contracts, which the unit's proof job

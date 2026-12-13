@@ -38,8 +38,9 @@ configuration (`-DCANON_NO_REQUIRE -DNDEBUG`), as the units do.
 
 `metacsl.py run PART` takes each unit of `tools/agreement/agreement.py`'s
 `UNITS` in the part (core, semantics or data, as the proof workflows
-group them) and runs it three times: the two heap rules, `handler_kept`,
-`handler_written`. Each run is a C file of its own,
+group them) and runs it four times, a rule a run: `heap_raw`,
+`heap_wrappers`, `handler_kept`, `handler_written` (since VERIFY-251; the
+two heap rules ran together before). Each run is a C file of its own,
 `metacsl_out/UNIT/RUN/unit.c`, that includes the unit's file and then the
 run's rules, preprocessed with the unit's options. Then:
 
@@ -53,6 +54,20 @@ unit has checks of its own. The timeout is the proof jobs' (since run 1b;
 10 s in run 1). Report's table gives each its status; the run's directory
 keeps the rules' rows (`checks.csv`) and Frama-C's log,
 `metacsl_out/summary_PART.json` the counts.
+
+**How a rule's checks are known.** By the names a check's text gives
+(`canon_contract_handler`; `malloc` and its kin; `mem_alloc` and its kin),
+and `handler_kept`'s, postconditions, by its name too. MetAcsl writes the
+check it can decide false, at a break, without them: the rule-breakers'
+three were not counted, though WP left each unproved (VERIFY-250), and a
+break in a unit would have gone unseen the same way. Since VERIFY-251 a run
+checks one rule, and a check row no rule claims that WP did not prove is
+that rule's; every such row, proved or not, is listed in the log, and the
+part's notice counts them ("check rows that name none of their rule's
+names"). Each run also compares the goals WP did not prove, from its
+summary, with the checks counted not proved: a goal more is one no check
+counted accounts for ("goals not proved that no check accounts for"),
+failed when `UNSEEN_ENFORCED`, report-only in VERIFY-251's run.
 
 A check is proved when Report gives it "Valid", or "Partially proven":
 proved, with properties of the unit the run does not prove, its loop
@@ -104,7 +119,9 @@ functions MetAcsl and WP must refuse:
 `heap.c` includes `core/memory.h`, whose functions keep every rule, as in
 the memory unit. A breaker proved, or a function that keeps the rules not
 proved, is a difference from the pins. The part is report-only in
-VERIFY-250's run (`REPORT_ONLY`).
+VERIFY-250's and VERIFY-251's runs (`REPORT_ONLY`). In VERIFY-250's, WP
+left every break unproved, and the script counted only `handler_kept`'s
+two: see "How a rule's checks are known".
 
     python3 tools/metacsl/metacsl.py check
     python3 tools/metacsl/metacsl.py run PART [UNIT...]
