@@ -65564,3 +65564,92 @@ goals unproved as the checks counted not proved.
 **Closed.** The rules refuse the breaks; the script does not see three of
 them. VERIFY-251 counts a rule's checks without its text, and guards
 against a goal unproved that no check accounts for.
+
+---
+
+## VERIFY-251: Pre-registration — MetAcsl's Checks Counted Where Their Text Names Nothing: a Rule a Run, a Nameless Check WP Did Not Prove Counted as the Run's Rule's, and the Goals WP Did Not Prove Compared with the Checks Counted
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-251 |
+| **Date**       | 2026-12-13 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 4ef0b690 (VERIFY-250's change; its close is pushed with this): `15` #27 and `8` #291 there, green. |
+| **Scope**      | `tools/metacsl/metacsl.py`: four runs a unit, a rule each (`RUNS`); a check row that names none of its rule's names, WP tried and did not prove, counted as the run's rule's; such rows listed in the log and counted in the part's notice; the goals WP did not prove compared with the checks counted not proved (`UNSEEN_ENFORCED`, report-only). `tools/metacsl/README.md`, `.github/workflows/metacsl.yml`'s header, `docs/verification.md`'s MetAcsl section, the workflow map. |
+| **Category**   | To-do item '13, MetAcsl's rule-breakers, its second step: VERIFY-250's misses. |
+
+### What is missing
+
+- `metacsl.py` knows a rule's check in Report's table by the names its
+  text gives. At a break MetAcsl writes a check it can decide false,
+  whose text gives none: in `15` #27, WP left each of the rule-breakers'
+  three such checks unproved, and the script counted none (VERIFY-250). A
+  break in a unit would have passed `15` green the same way.
+- Nothing compares what WP did not prove with what the script counted.
+
+### What is decided
+
+- **A rule a run**: a unit is run four times, `heap_raw`,
+  `heap_wrappers`, `handler_kept`, `handler_written`; the two heap rules
+  ran together.
+- **A check row no rule claims** is one of kind check whose text names
+  none of its run's rule's names, with a status WP gave: "Valid",
+  "Partially proven", "Unknown" or "Invalid". Those "Unknown" or "Invalid"
+  are counted as the run's rule's, not proved, in their function. Every
+  such row is listed in the log, 20 a run at most, and the part's notice
+  counts them: "check rows that name none of their rule's names".
+- **The goals WP did not prove**, from its summary, against the checks
+  counted not proved, run by run: a goal more is one no check counted
+  accounts for, "goals not proved that no check accounts for" in the
+  part's notice. Reported in this run, not failed (`UNSEEN_ENFORCED`).
+- **The rest stays**: the names still claim the checks they claimed, the
+  parts of units stay enforced, and the part `breakers` stays report-only
+  (`REPORT_ONLY`), until this run shows the breaks counted.
+
+### Measured here
+
+- **`15` #27's logs**: in each of the 63 runs of the 27 units, WP's goals
+  not proved are as many as the checks counted not proved. A goal WP
+  timed out on is "Unknown" in Report's table (`region_end`'s two), and
+  the units' checks have no other status than "Valid", "Partially proven"
+  and "Unknown". WP proves goals beyond the checks counted, 1 to 47 a run,
+  which the logs do not name.
+- **The breaks**, from #27's log: WP left unproved
+  `typed_cast_breaker_writes_handler_check_handler_written_only_by_its`
+  (run `written`), `…breaker_calls_malloc_check_heap_raw_only_in_memory_wrappers`
+  and `…breaker_calls_mem_alloc_check_heap_wrappers_only_where` (run
+  `heap`), each goal named for its rule, each check counted by none.
+- **The runner against a stand-in for Frama-C**, a script that writes
+  Report's table as #27's log suggests, each break a check of text
+  `\false`, "Unknown": the breakers' notices as R4 says, and
+  "breakers: 2 programs, 4 rules; runs without data 0; check rows that
+  name none of their rule's names 3; goals not proved that no check
+  accounts for 0; differences from the pins 0". With a goal WP did not
+  prove and no row, "goals not proved that no check accounts for 1",
+  exit 0; with `UNSEEN_ENFORCED` set, exit 1.
+- **`metacsl.py check`**: "metacsl check: 27 units and 2 rule-breakers in
+  4 parts, 4 rules, 108 pinned functions; 0 problem(s)", as before; it
+  also finds a run of two rules.
+- **`which_workflows.py`**: `15` and `8`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| R1 | **The workflows**: `15` and `8` run, and no other. | another set | H: `which_workflows.py` |
+| R2 | **`15`'s parts of units**: core, semantics and data green; each rule's notice gives each unit #27's checks, proved and not proved, and the functions not proved; each part's own notice "runs without data 0", "goals not proved that no check accounts for 0" and "differences from the pins 0". | a failure, another count, or another function | H: the names separate the heap rules' checks as the runs do now, and #27's 63 runs have no goal unproved that a check counted does not account for |
+| R3 | **No nameless check in a unit**: the parts of units' notices give "check rows that name none of their rule's names 0". | another number | L: the goals WP proves beyond the checks counted, 1 to 47 a run, are not known here; some may be such rows |
+| R4 | **The breaks counted**: in the part `breakers`, `handler_written` gives `breaker-handler` a check not proved in `breaker_writes_handler` and in no other function; `handler_kept`, in `breaker_sets_handler` and `breaker_writes_handler` and in no other; `heap_raw`, `breaker-heap` in `breaker_calls_malloc` and in no other; `heap_wrappers`, in `breaker_calls_mem_alloc` and in no other; `breaker-handler` no check of either heap rule; `breaker-heap` every check of both handler rules proved. | another function, or a breaker without a check | M–H: #27's goals were each unproved and named for its rule; that Report gives the three rows a kind of check and "Unknown" is not seen here |
+| R5 | **The part `breakers`**: its job green, "runs without data 0", "goals not proved that no check accounts for 0" and "differences from the pins 0"; its log lists the three breaks among the check rows that name none of their rule's names. | a failure, a goal unaccounted for, or a difference | M–H: as R4 |
+| R6 | **`8`**: its two jobs green, neither with an annotation; "metacsl check: 27 units and 2 rule-breakers in 4 parts, 4 rules, 108 pinned functions; 0 problem(s)"; the metrics pins', `cpachecker.py check`'s and the workflow lists' lines #291's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; the number of nameless check rows in the
+part `breakers` beyond its three breaks; their texts.
+
+### What follows
+
+- **If R2, R4 and R5 hold**, the next record enforces the part
+  `breakers` and the unaccounted goals (`REPORT_ONLY` emptied,
+  `UNSEEN_ENFORCED` set), and '13 is done.
+- **If R3 misses**, the log names the units' nameless checks: what they
+  are decides whether the names stay the way a rule's checks are known.
