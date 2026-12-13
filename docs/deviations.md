@@ -65686,3 +65686,59 @@ Six of six.
 **Closed.** Each break is refused and counted, and no check of a unit is
 nameless or unaccounted for. VERIFY-252 enforces both: the part `breakers`
 and the goals no counted check accounts for fail `15` from then.
+
+---
+
+## VERIFY-252: Pre-registration — MetAcsl's Rule-Breakers and Its Unaccounted Goals Enforced
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-252 |
+| **Date**       | 2026-12-13 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 0f7a2b3e (VERIFY-251's change; its close is pushed with this): `15` #28 and `8` #292 there, green. |
+| **Scope**      | `tools/metacsl/metacsl.py`: `REPORT_ONLY` emptied, `UNSEEN_ENFORCED` set; `tools/metacsl/README.md`, `.github/workflows/metacsl.yml`'s header, `docs/verification.md`'s MetAcsl section and the workflow map, to say so. |
+| **Category**   | To-do item '13, MetAcsl's rule-breakers, its last step, as VERIFY-251's "What follows" says. |
+
+### What is missing
+
+- In `15` #28 the part `breakers` counted each of the five breaks, refused,
+  and no part had a goal WP did not prove that a counted check does not
+  account for (VERIFY-251). Both are only reported: a break the rules
+  stopped refusing, or a goal unaccounted for, would leave `15` green.
+
+### What is decided
+
+- **The part `breakers` enforced**, as the parts of units are since
+  VERIFY-086's run 2: a difference from the pins fails it.
+- **The goals unaccounted for enforced**, in every part: a goal WP did not
+  prove that no counted check accounts for fails the part.
+
+### Measured here
+
+- **The runner against the stand-in for Frama-C** (VERIFY-251's, as
+  `15` #28 behaved): as pinned, "differences from the pins 0", exit 0;
+  `breaker_calls_malloc`'s check proved, "differences from the pins 1:
+  breaker-heap heap_raw" and "::error title=metacsl breakers::1
+  difference(s) from tools/metacsl/pins.txt", exit 1; a goal WP did not
+  prove and no row, "::error title=metacsl breakers::… goal(s) not proved
+  that no check accounts for", exit 1.
+- **`metacsl.py check`**: "metacsl check: 27 units and 2 rule-breakers in
+  4 parts, 4 rules, 108 pinned functions; 0 problem(s)", as before.
+- **`which_workflows.py`**: `15` and `8`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| S1 | **The workflows**: `15` and `8` run, and no other. | another set | H: `which_workflows.py` |
+| S2 | **`15`**: its four parts green, with #28's notices, times aside, and no annotation of another level. | a failure, another notice, a warning or an error | H: nothing they measure changes, and #28's figures pass what is now enforced |
+| S3 | **`8`**: its two jobs green, neither with an annotation; "metacsl check: 27 units and 2 rule-breakers in 4 parts, 4 rules, 108 pinned functions; 0 problem(s)", and the metrics pins', `cpachecker.py check`'s and the workflow lists' lines #292's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times.
+
+### What follows
+
+- **If S1 to S3 hold**, '13 is done: MetAcsl's rules are seen to refuse a
+  break of each kind, and a break the script cannot attribute still fails
+  `15`.
