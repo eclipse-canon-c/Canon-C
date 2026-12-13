@@ -96,7 +96,7 @@ why, is in the job's pins file or matrix, and in its record.
 | No run-time error, by abstract interpretation | Frama-C's Eva, 26 programs, at x86-64 and nine other machine models | `verification.md`, `using-eva.md` |
 | Rules across functions | Frama-C's Aorai (the order of calls) and MetAcsl (who may call what) | `verification.md` |
 | Coverage | MC/DC of the proved paths, GCC 14 | `traceability.md` |
-| Guidelines | MISRA C:2012 with Cppcheck's addon, every finding pinned and argued; CERT C and CWE with clang-tidy | `misra-campaign.md`, `cert-cwe.md` |
+| Guidelines | MISRA C:2012 with Cppcheck's addon, every finding pinned and argued; CERT C and CWE with clang-tidy; NASA's Power of Ten, assessed rule by rule (since VERIFY-249) | `misra-campaign.md`, `cert-cwe.md`, `power-of-ten.md` |
 | Compilers' analyzers | GCC's `-fanalyzer`, MSVC's `/analyze` and Clang's `--analyze` on every test; every finding in the repository pinned and argued, a new one failing the job | `verification.md`, `tools/analyzers/` |
 | Memory and undefined behaviour at run time | AddressSanitizer, UndefinedBehaviorSanitizer, ThreadSanitizer, Valgrind, fuzzing | `verification.md` |
 | C standards | written to C99; tested at C11, C17 and C23 too | `verification.md` |

@@ -38,6 +38,7 @@ complex function and its longest.
 VERIFY-081 (`docs/deviations.md`) set it up. Its pins were measured with
 Frama-C 25; in its run 1, report-only, CI's Frama-C 29 gave every function
 the same complexity, and since its run 2 a difference fails the job.
-VERIFY-248 pins the statements, measured with Frama-C 25 too; in its run
-a function whose statements are not as pinned is reported, not failed
-(`STATEMENTS_ENFORCED`).
+VERIFY-248 pins the statements, measured with Frama-C 25 too; in its run,
+report-only, CI's Frama-C 29 gave every function the same statements, and
+since VERIFY-249 a difference fails the job (`STATEMENTS_ENFORCED`).
+`docs/power-of-ten.md` uses them for rule 4.

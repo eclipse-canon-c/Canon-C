@@ -1,0 +1,318 @@
+# NASA's Power of Ten
+
+How Canon-C stands against Gerard J. Holzmann's ten rules for
+safety-critical code, "The Power of Ten" (NASA/JPL's Laboratory for
+Reliable Software; IEEE Computer 39(6), June 2006,
+[doi:10.1109/MC.2006.212](https://doi.org/10.1109/MC.2006.212)), rule by
+rule. This is an assessment, not a claim of compliance: each rule is
+marked met, met in spirit, or broken by design, with the evidence, and
+where the library falls short, what and why.
+
+It covers the library: the headers of `core/`, `semantics/`, `data/`,
+`algo/`, `util/` and `integrations/`. The tests are not assessed. Written
+for VERIFY-249 (2026-12-13), from the code at that record: what CI holds is
+said with each rule, and the rest was counted once, for that record, so a
+later change can move it.
+
+## At a glance
+
+| # | The rule, in short | Canon-C |
+|---|--------------------|---------|
+| 1 | Simple control flow: no `goto`, no `setjmp` or `longjmp`, no recursion | Met in spirit |
+| 2 | Every loop has an upper bound a tool can prove | Met in spirit |
+| 3 | No dynamic memory allocation after initialization | Broken by design |
+| 4 | No function longer than a page, about 60 lines | Met |
+| 5 | Two assertions a function, on average | Met in spirit |
+| 6 | Data declared in the smallest scope | Met in spirit |
+| 7 | Return values checked by the caller, parameters by the function | Met in spirit |
+| 8 | The preprocessor kept to includes and simple macros | Broken by design |
+| 9 | Pointers restricted: one level of dereference, no function pointers | Broken by design |
+| 10 | Every warning on, none left; static analyzers, nothing left | Met in spirit |
+
+- **Met**: the rule holds as Holzmann states it.
+- **Met in spirit**: what the rule is for holds, by other means or with
+  the exceptions named below.
+- **Broken by design**: the library departs from the rule on purpose, for
+  the reason given.
+
+## 1. Simple control flow: met in spirit
+
+The rule allows no `goto`, no `setjmp` or `longjmp`, and no recursion,
+direct or through other functions.
+
+- **No recursion.** GCC 13.3's call graph (`-fcallgraph-info`) of each
+  unit `tools/size/size.py` builds, of `util/stopwatch.h` and of the
+  AUTOSAR adapter, with and without `NDEBUG`, has no cycle among the
+  library's functions. A call through a pointer, to a comparator, a hook
+  or the contract handler, is to the caller's function, which the graph
+  does not hold. Merge sort lost its recursion to MISRA C:2012's rule
+  17.2 (VERIFY-068).
+- **No `setjmp` or `longjmp` in the library.** Three tests use them
+  (`contract_test.c`, `borrow_test.c`, `bitset_test.c`): their contract
+  handler jumps back to the test, to check that a `require` fired.
+- **One function uses `goto`**: `util/file.h`'s `file_read_all_arena`,
+  five forward jumps to one label that closes the file
+  (MISRA-DEV-019). MISRA's rules 15.2 and 15.3, which allow only such
+  jumps, hold.
+- A failed `require` leaves its function through the contract handler,
+  which does not return: it aborts, or, in a freestanding build, traps
+  or stops.
+
+**What CI holds**: MISRA's rule 17.2 has no finding in the library and
+rule 15.1 the five, in `util/file.h`, pinned: another fails the `misra`
+job.
+
+## 2. Loops with an upper bound: met in spirit
+
+The rule asks that a tool can prove an upper bound on each loop's
+iterations, and that a loop meant not to end can be proved not to.
+
+The library's headers have 108 loops, the `do { } while (0)` of macros
+aside:
+
+- **37 carry a `loop variant`**: every loop of a function that WP proves,
+  in `core/memory.h`, `core/region.h`, `semantics/diag.h`, and `data/`'s
+  array, bitset, hashmap, priority queue, string buffer and vector
+  (`vec_fmt.h` and `vec_range.h` with it). WP proves 35 of them decrease.
+  The other two call through a pointer in their body, `region_end`'s
+  hooks and `vec_fmt.h`'s callback in `to_stringbuf_cb`, and WP loses the
+  loop's variables across the call (VERIFY-039's G19, VERIFY-042).
+- **3 are meant not to end**: the default handler's body under Frama-C,
+  where it stands for `abort()` and WP proves it does not return
+  (`terminates \false`); `contract_fail_`'s stop in a freestanding build
+  without GNU extensions; and the AUTOSAR adapter's after its safe state.
+- **8 belong to no function of the library**: the iteration macros a
+  caller writes a loop with (`ARRAY_FOR`, `ARRAY_FOR_PTR`,
+  `BITSET_FOR_EACH`, `HASHMAP_FOR_EACH`, and `RANGE_FOR`, defined twice),
+  `DEFER`'s loop, which runs once, and `lifetime.h`'s compare-and-swap
+  retry on MSVC, in a build with `CANON_LIFETIME_DEBUG`.
+- **60 are in functions WP does not prove** (`algo/`, `util/`,
+  `data/convenience/`, the hashmap's formatting and ranges): 45 count up
+  to a length, a capacity or a count, or narrow a range; 12 scan a string
+  to its terminator or a delimiter (`str_len`, `str_compare`, the split,
+  join and trim functions, `parse.h`'s skip of white space), bounded by the
+  string, not by a count set beforehand; and 3 are `util/random.h`'s
+  rejection loops (`random_range`, `random_f32_range`,
+  `random_f64_range`), which draw again until a value falls in range and
+  end with probability one, under no bound at all.
+
+The rule holds where WP proves the loops, and every other loop is bounded
+by its data, but for `random.h`'s three and the compare-and-swap retry,
+which break it by design: an unbiased draw, and an atomic increment.
+
+**What CI holds**: WP's proof jobs prove the 35 variants each time they
+run their units; the two left are pinned by name.
+
+## 3. No allocation after initialization: broken by design
+
+- **A freestanding build allocates nothing.** `2 · Platforms`'
+  `freestanding` job compiles each public header with `CANON_FREESTANDING`:
+  74 of 86 do, and each of them calls only `memops.h`'s five functions,
+  the contract handler and the compiler's helpers (item '34, VERIFY-177 and
+  VERIFY-178). The arena, the pool and the region allocate from memory the
+  caller gives them once.
+- **A hosted build adds the heap**, which a program can call at any time:
+  `core/memory.h`'s `mem_alloc`, `mem_free` and their kin, over `malloc`
+  and `free`; a vector's constructor with a capacity, and its drop;
+  `util/str/`'s copies (`str.h`, `str_join.h`); and `data/convenience/`'s
+  `dynvec`, `dynstring` and `smallvec`, which grow with `realloc`.
+
+The convenience layer is for programs that have a heap. A program held to
+rule 3 uses the arena, the pool and the region, or builds freestanding.
+
+**What CI holds**: the `freestanding` job's pins, each header freestanding
+or refused and what it calls; MISRA's rule 21.3, deviated at each site
+(MISRA-DEV-015).
+
+## 4. Functions of about 60 lines: met
+
+The rule counts a function on paper, "one line per statement and one line
+per declaration", and sets about 60 lines.
+
+- **Measured** by Frama-C's Metrics in `2 · Platforms`' `metrics` job, on
+  the code as shipped (`NDEBUG`), for the 859 functions of the 57 headers
+  it measures (VERIFY-248): 569 have up to 10 statements, 172 from 11 to
+  20, 97 from 21 to 40, 18 from 41 to 60, and 3 more than 60.
+- **The three over 60 are within it in their source.** Frama-C counts the
+  code as it normalizes it: a function with several `return`s gets one, at
+  a label, and each `return` becomes an assignment and, unless the label
+  comes next, a `goto` to it, the two in a block. `semantics/error.h`'s
+  `error_message`, 71 statements, is 27 lines, a `switch` that returns 23
+  times. `hashmap_remove`, 71, and `hashmap_insert`, 70
+  (`data/hashmap/hashmap_impl.h`), have 46 and 49 lines of code, among 79
+  and 89 with their comments and loop annotations.
+- Not measured: `util/stopwatch.h` and `integrations/`, which the job does
+  not build.
+
+**What CI holds**: each function's statements, pinned beside its
+complexity (`tools/metrics/pins.txt`); since VERIFY-249 a change to one
+fails the `metrics` job until a record pins it again.
+
+## 5. Two assertions a function: met in spirit
+
+The rule asks for two assertions a function on average, free of side
+effects, each with a recovery when it fails.
+
+- **Contracts**: `core/`, `semantics/` and `data/` carry 535 ACSL
+  contracts, with 820 `requires` and 1358 `ensures` clauses, about four
+  a contract, and 97 loop invariants. WP proves them in its 27 units, but
+  for the goals each unit's pins name; CBMC and CPAchecker check `core/`'s
+  functions against their harnesses' claims as well.
+- **Checks at run time**: `require` and `require_msg`, on in the code as
+  shipped, and `ensure` and `ensure_msg`, on in a debug build. As GCC
+  compiles the 859 functions, they call the contract handler from 340
+  places as shipped, 0.40 a function, and from 363 in a debug build; 635
+  functions have none, and 63 have two or more. The explicit error
+  returns (`ERR_INVALID_ARG` and the like), the recovery Holzmann asks
+  for, are not counted.
+- `algo/` and `util/` have no contracts: their checks are at run time
+  only.
+
+Where the contracts are, they state and prove more than two assertions a
+function; the count at run time is below two.
+
+**What CI holds**: WP's jobs prove the contracts, CBMC's and CPAchecker's
+check the harnesses' claims. The count at run time is not held.
+
+## 6. The smallest scope: met in spirit
+
+- **One object at file scope**: `canon_contract_handler`, the program's
+  one contract handler, defined in the one translation unit that sets
+  `CANON_CONTRACT_IMPL`. In a build with `CANON_LIFETIME_DEBUG`, one more,
+  `lifetime.h`'s region counter, static in its function. No unit's object,
+  with or without `NDEBUG`, defines another.
+- **Three locals could be narrower**, by Cppcheck's `variableScope` check
+  in the `misra` job: `region_end`'s `h` (`core/region.h:517`) and
+  `diag_push`'s `len` and `i` (`semantics/diag.h:434` and `:435`), each
+  declared at the head of its function.
+
+**What CI holds**: nothing: the `misra` job runs the check, with
+`--enable=style`, but counts only MISRA's findings.
+
+## 7. Return values and parameters: met in spirit
+
+- **In the library, a function's value is used**: MISRA's rule 17.7 has
+  no finding, and the C library's results are checked, CERT's ERR33-C
+  with clang-tidy (none since VERIFY-077).
+- **Errors come back as values**: `Result` and `Option`, and
+  `checked.h`'s arithmetic, which returns whether it overflowed. A caller
+  has to look to get the value.
+- **A caller outside the library is not made to check**: no function
+  carries `warn_unused_result` or `[[nodiscard]]`.
+- **Parameters**: a function checks its pointers and ranges with
+  `require_msg`, or returns `ERR_INVALID_ARG` (`hashmap_insert` checks its
+  three pointers so). In the proved units, the contracts' `requires` say
+  what a caller must pass, and WP checks the library's own calls against
+  them.
+
+**What CI holds**: MISRA's rule 17.7 (another finding fails the `misra`
+job) and CERT's ERR33-C (a finding in the library's code fails its step).
+
+## 8. The preprocessor: broken by design
+
+The rule keeps the preprocessor to including headers and simple macros:
+no token pasting, no variable arguments, every macro a complete
+syntactic unit, and little conditional compilation.
+
+- **870 macros** in the library's 115 headers. 169 paste tokens (`##`), in
+  41 headers: the generic families (`DEFINE_SLICE`, `Option`, `Result`,
+  the vector, deque, hashmap and algorithms, through their `_mangle.h`
+  headers) build each instance's names that way. Ten definitions take
+  variable arguments: `diag.h`'s `DIAG_PUSH_FMT` and `log_macros.h`'s
+  formatted macros. 36 stringize (`#`), `require` among them, to name the
+  failed condition.
+- **Six expand to part of a statement**, a `for` header for the caller's
+  block: `ARRAY_FOR`, `ARRAY_FOR_PTR`, `BITSET_FOR_EACH`,
+  `HASHMAP_FOR_EACH`, `RANGE_FOR` and `DEFER`.
+- **529 conditional directives**: 278 `#ifndef`/`#define` pairs, include
+  guards and defaults a program can override; 251 others choose a
+  configuration (`NDEBUG`, `CANON_FREESTANDING`, `CANON_STRICT`,
+  `CANON_NO_REQUIRE`, `CANON_NO_GNU_EXTENSIONS` and the like), a compiler
+  or a platform.
+
+C has no generics: the families are how Canon-C gives typed containers,
+options and results without `void*` at the user's side.
+
+**What CI holds**: nothing counts the macros. MISRA's rules 20.10 (`#` and
+`##`, MISRA-DEV-003) and 17.1 (`<stdarg.h>`, MISRA-DEV-009) are set aside
+for the whole library, and 20.7 at each site (MISRA-DEV-012).
+
+## 9. Pointers: broken by design
+
+The rule allows one level of dereference, none hidden in a macro or a
+`typedef`, and no function pointers.
+
+- **Function pointers are part of the interface**: comparators and
+  predicates (`algo_cmp_fn`, `algo_pred_fn`), the map functions
+  (`algo_map_fn`, `algo_map_inplace_fn`), the contract handler
+  (`contract_handler_fn`), a region's cleanup hooks, `ownership.h`'s free
+  function, and `Option`'s and `Result`'s combinators (`map`, `and_then`,
+  `filter`, `or_else`, `eq` and the like).
+- **Dereference**: no expression dereferences twice with `**`. Pointers to
+  pointers are out-parameters, each written through once:
+  `arena_try_alloc`, `pool_try_alloc`, `parse.h`'s end pointers, the split
+  and join functions' parts, the hashmap iterator's key and value, and
+  `algo_find`'s element. Member access goes two levels deep at 16 lines,
+  12 of them `pool.h`'s `pool->arena->buffer`.
+- **One `typedef` hides a pointer**: `charp`, `char*` (`util/str/str.h`),
+  to make an `Option` of a string. The generic families' bodies
+  dereference their parameters inside macros, being functions written as
+  macros.
+
+Callbacks are how C gives a generic algorithm its comparison, a program
+its contract handler and a region its cleanups.
+
+**What CI holds**: nothing counts them. MISRA's rules 11.5 (`void*`
+conversions, MISRA-DEV-006) and 18.4 (pointer arithmetic, MISRA-DEV-008)
+are set aside for the whole library.
+
+## 10. Warnings and analyzers: met in spirit
+
+The rule asks for every warning at the compiler's most pedantic setting
+with none left, from the first day, and one or more static analyzers run
+every day, with none left.
+
+- **Warnings**: CI's builds of the tests with GCC and Clang, and the
+  embedded compile checks, use `-Wall -Wextra -Wpedantic -Werror`, and its
+  builds with MSVC `/W4 /WX` (four warnings off, each for a test's
+  purpose, `CMakeLists.txt`): a warning fails the build. They are not
+  every warning the compilers have: `-Wconversion`, `-Wshadow` and the
+  like, and Clang's `-Weverything`, are off.
+- **Analyzers**: Cppcheck 2.13 and 2.19, with its MISRA C:2012 addon;
+  clang-tidy 18, a set of correctness checks and CERT C's; GCC 14's
+  `-fanalyzer`; MSVC's `/analyze`; Clang 18's static analyzer; and Frama-C's
+  Eva and WP, CBMC and CPAchecker. A finding is fixed, or argued in
+  [`deviations.md`](deviations.md) and pinned; a new one fails CI.
+- **When**: on every push and pull request that changes what they read,
+  and by hand. Nothing runs them each day.
+
+None is left unargued, rather than none at all, and the analyzers run on
+each change, rather than each day.
+
+**What CI holds**: the flags, in `CMakeLists.txt` and
+`tools/embedded_compile_check.sh`; the analyzers' pins
+(`tools/analyzers/pins.txt`, the `misra` job's and the CERT step's).
+
+## How the counts were made
+
+For VERIFY-249, on the code at that record:
+
+- **The call graph and the checks at run time**: each unit compiled by GCC
+  13.3 with `-O0 -fkeep-inline-functions -fkeep-static-functions
+  -fcallgraph-info`, with `NDEBUG` and without; a cycle searched for among
+  the library's functions, and each measured function's calls to
+  `contract_fail_` counted by call site.
+- **The loops**: each `for`, `while` and `do` in the headers, comments and
+  strings aside, a `do { } while (0)` not counted, with or without a
+  `loop variant` in the annotation before it; the loops without one read.
+- **The objects**: `nm` on each unit's object, with `NDEBUG`, without, and
+  with `CANON_LIFETIME_DEBUG` and `CANON_CONTRACT_IMPL`.
+- **The macros and contracts**: each `#define` and conditional directive
+  in the headers, continuation lines joined and comments aside; each
+  ACSL annotation and its clauses.
+- **Cppcheck's and MISRA's findings**: the `misra` job's log in
+  `3 · Static analysis & coverage` #172, Cppcheck 2.13.
+
+See also [`misra-campaign.md`](misra-campaign.md) for MISRA C:2012,
+[`cert-cwe.md`](cert-cwe.md) for CERT C, and
+[`verification.md`](verification.md) for what CI checks overall.

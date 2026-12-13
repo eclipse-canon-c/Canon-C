@@ -55,6 +55,7 @@ on one page: [`docs/status.md`](docs/status.md).
 [![MISRA C:2012](https://img.shields.io/badge/MISRA%20C%3A2012-Cppcheck%20addon-green)](docs/misra-campaign.md)
 [![AUTOSAR Classic](https://img.shields.io/badge/AUTOSAR%20Classic-adapter-green)](docs/autosar-classic.md)
 [![CERT C / CWE](https://img.shields.io/badge/CERT%20C%20%2F%20CWE-clang--tidy-green)](docs/cert-cwe.md)
+[![NASA PoT](https://img.shields.io/badge/NASA%20PoT-assessed-green)](docs/power-of-ten.md)
 
 <!-- Formal Verification & Timing Analysis -->
 ### Formal Verification & Timing Analysis

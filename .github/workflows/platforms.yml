@@ -798,8 +798,8 @@ jobs:
   #    other counts (decisions, loops, calls, ...) go to metrics.csv.
   #    Nothing is proved: the counts are syntactic. A complexity not as
   #    pinned fails the job since VERIFY-081's run 2 (its run 1 only
-  #    reported); statements not as pinned are reported only, in
-  #    VERIFY-248's run.
+  #    reported), and statements not as pinned since VERIFY-249
+  #    (VERIFY-248's run only reported).
   # -------------------------------------------------------------------------
   metrics:
     runs-on: ubuntu-24.04

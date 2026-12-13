@@ -28,9 +28,10 @@ function whose complexity changed, or one measured and not pinned, or
 pinned and not measured, is a difference, and fails the job since
 VERIFY-081's run 2 (ENFORCE); its run 1 only reported, and CI's Frama-C 29
 gave every function the complexity its pins, Frama-C 25's, held. A
-function whose statements changed is a difference too, reported and not
-failed in VERIFY-248's run (STATEMENTS_ENFORCED): Frama-C 25 measured
-those pins. The other counts are printed and written to the CSV file, not
+function whose statements changed is a difference too, and fails the job
+since VERIFY-249 (STATEMENTS_ENFORCED): VERIFY-248's run only reported,
+and CI's Frama-C 29 gave every function the statements Frama-C 25 had
+pinned. The other counts are printed and written to the CSV file, not
 pinned. A pinned figure changes only with the change that moves it,
 pinned again with `pin` from that change's run.
 
@@ -56,7 +57,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 PINS = os.path.join(HERE, 'pins.txt')
 ENFORCE = True    # since VERIFY-081's run 2: a difference fails the job; run 1 only reported
-STATEMENTS_ENFORCED = False  # VERIFY-248's run: a function's statements not as pinned is reported only
+STATEMENTS_ENFORCED = True  # since VERIFY-249: statements not as pinned fail the job; VERIFY-248's run only reported
 CUT = 4000        # the runner cuts an annotation at 4096 characters
 
 # Metrics' labels, and the CSV's columns for them.
