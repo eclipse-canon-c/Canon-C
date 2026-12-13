@@ -65423,3 +65423,99 @@ function's statements change only with a record. The author's call
 (2026-12-13): VERIFY-250 revises the document, rule 8's reasons apart,
 `charp` and `pool->arena->buffer` as small deviations rather than design,
 and how to use Canon-C under the rules.
+
+---
+
+## VERIFY-250: Pre-registration — MetAcsl's Rule-Breakers: Two Programs That Break the Library's Rules on Purpose, Run as a Fourth Part of `15 · MetAcsl`, Reported in This Run; docs/power-of-ten.md Revised
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-250 |
+| **Date**       | 2026-12-13 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | f9a7cbcb (VERIFY-249's change; its close is pushed with this): `8` #290 there, green; `15` #26 at 18e270d0, VERIFY-246's change, green. |
+| **Scope**      | `tools/metacsl/breakers/` (new: `handler.c`, `heap.c`); `tools/metacsl/metacsl.py` (`BREAKERS`, the part `breakers`, `REPORT_ONLY`), `pins.txt` (the breakers' functions) and `README.md`; `.github/workflows/metacsl.yml`'s matrix and header; the workflow map; `docs/verification.md`'s MetAcsl section. `docs/power-of-ten.md`, revised: rule 8's departures each with its reason, rule 9's two small deviations apart from its design, and how a program held to the rules can use the library. |
+| **Category**   | To-do item '13, MetAcsl's rule-breakers, the next on the list. VERIFY-086's close: "no program was written to break a rule, as VERIFY-085's were, and see it refused." With the author's call of 2026-12-13 on `docs/power-of-ten.md`, to go with the next task. |
+
+### What is missing
+
+- MetAcsl's four rules (VERIFY-086) have been seen to hold of the 27
+  proof units, never to refuse: no program breaks one, so a rule that
+  refused nothing would pass as well.
+- `docs/power-of-ten.md` (VERIFY-249) gives rule 8 one reason for four
+  kinds of departure, and counts as design two deviations that are not:
+  `charp`, and `pool.h`'s two-level member access. It does not say how a
+  program held to the rules can use the library.
+
+### What is decided
+
+- **Two programs**, `tools/metacsl/breakers/`: `handler.c`, with
+  `breaker_writes_handler` (writes `canon_contract_handler` itself),
+  `breaker_sets_handler` (through `contract_set_handler`) and
+  `keeper_reads_handler` (reads it); `heap.c`, with `core/memory.h` and
+  `breaker_calls_malloc` (`malloc` and `free`) and
+  `breaker_calls_mem_alloc` (`mem_alloc` and `mem_free`). Each break is a
+  function of its own; the rest keeps the rules.
+- **A fourth part**, `breakers`, in `15 · MetAcsl`'s matrix: `metacsl.py
+  run breakers` runs each program as a unit is run, its three runs, at
+  core's options and the memory unit's model, `Typed+Cast` (`BREAKERS`).
+- **The pins name the breaks**: `handler_written` in
+  `breaker_writes_handler`; `handler_kept` in it and in
+  `breaker_sets_handler`, whose write is the setter's, which
+  `handler_written` allows; `heap_raw` in `breaker_calls_malloc`;
+  `heap_wrappers` in `breaker_calls_mem_alloc`. A breaker proved, or a
+  function that keeps the rules not proved, is a difference.
+- **Report-only in this run** (`REPORT_ONLY`): MetAcsl is not here
+  (Frama-C 25 has none, and no WP), so CI measures first; the three parts
+  of units stay enforced.
+- **`docs/power-of-ten.md`**, the author's call: rule 8's departures
+  apart, token pasting that C forces, variable arguments for formatting,
+  half statements for convenience (each with the functions a caller can
+  call instead), conditional compilation for configurations and targets;
+  rule 9's `charp` and two-level member access as two small deviations,
+  known and kept for now; and a section on using Canon-C under the rules.
+
+### Measured here
+
+- **The programs**: each compiles with GCC 13.3 at `-std=c11 -Wall
+  -Wextra -Wpedantic -Werror` and core's options, with and without
+  `__FRAMAC__`, and Frama-C 25 (`-c11`) parses it. Neither WP nor MetAcsl
+  is in this Frama-C.
+- **MetAcsl's help**, in `15` #26's log: `-meta-simpl`, set by default,
+  discards "annotations that are obviously true". The memory unit's heap
+  rules have 0 checks there: the checks at its direct calls of other
+  functions are discarded. One obviously false, at a direct call of
+  `malloc`, is not discarded by that option.
+- **`metacsl.py check`**: "metacsl check: 27 units and 2 rule-breakers in
+  4 parts, 4 rules, 108 pinned functions; 0 problem(s)".
+- **The runner against a stand-in for Frama-C**, a script that writes
+  Report's table as the predictions expect: "breakers: 2 programs, 4
+  rules; runs without data 0; differences from the pins 0", exit 0. With
+  `breaker_calls_malloc`'s checks proved: "differences from the pins 1:
+  breaker-heap heap_raw breaker_calls_malloc: pinned, proved or without a
+  check", exit 0; with `REPORT_ONLY` emptied, exit 1.
+- **`which_workflows.py`**: `15` and `8`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Q1 | **The workflows**: `15` and `8` run, and no other. | another set | H: `which_workflows.py` |
+| Q2 | **`15`'s parts of units**: core, semantics and data green, each with #26's notices, times aside, "differences from the pins 0" among them. | a failure, or another notice | H: their units and rules are unchanged |
+| Q3 | **The handler rules refuse `handler.c`'s breaks**: in the notices of the part `breakers`, `handler_written` gives `breaker-handler` a check not proved in `breaker_writes_handler` and in no other function, and `handler_kept` checks not proved in `breaker_sets_handler` and `breaker_writes_handler` and in no other; `breaker-heap` has every check of both proved. | another function not proved, a breaker proved or without a check | M: what WP does with a write of the handler and a call of its setter, unmeasured here |
+| Q4 | **The heap rules refuse `heap.c`'s breaks**: `heap_raw` gives `breaker-heap` checks not proved in `breaker_calls_malloc` and in no other function, and `heap_wrappers` in `breaker_calls_mem_alloc` and in no other; `breaker-handler` has no check of either. | another function, a breaker proved or without a check | M: a check obviously false at a direct call, which `-meta-simpl` does not discard, but MetAcsl here unmeasured |
+| Q5 | **The part `breakers`**: its job green, "breakers: 2 programs, 4 rules; runs without data 0; differences from the pins 0". | a failure, a run without data, or a difference | M: as Q3 and Q4 |
+| Q6 | **`8`**: its two jobs green, neither with an annotation; "metacsl check: 27 units and 2 rule-breakers in 4 parts, 4 rules, 108 pinned functions; 0 problem(s)"; the metrics pins', `cpachecker.py check`'s and the workflow lists' lines #290's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; the number of checks in each program; the
+status Report gives a check not proved.
+
+### What follows
+
+- **If Q3 to Q5 hold**, the next record enforces the part `breakers`
+  (`REPORT_ONLY` emptied), and `docs/verification.md` says the rules have
+  been seen to refuse each break.
+- **If a breaker is proved or has no check**, the rule does not see that
+  break: the next record names it, and the rule's README and
+  `docs/verification.md` say what it does not catch, before anything is
+  enforced.
