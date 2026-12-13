@@ -84,10 +84,32 @@ stopped (60 minutes a run; no run starts past 240 minutes of a part), and
 when it differs from the pins, a function not proved that they do not
 name or one they name proved.
 
+## The rule-breakers
+
+A rule that holds of every unit has been seen to hold, not to refuse. Two
+programs, `breakers/`, break the rules on purpose, each break in a
+function of its own, and keep them elsewhere (VERIFY-250). The fourth
+part, `breakers`, runs each as a unit is run, its three runs, at core's
+options and the memory unit's model (`BREAKERS`), and the pins name the
+functions MetAcsl and WP must refuse:
+
+| program | function | what it does | the rule it breaks |
+|---------|----------|--------------|--------------------|
+| `handler.c` | `breaker_writes_handler` | writes `canon_contract_handler` itself | `handler_written`, `handler_kept` |
+| `handler.c` | `breaker_sets_handler` | sets it through `contract_set_handler` | `handler_kept` alone: `handler_written` checks the function's own writes |
+| `handler.c` | `keeper_reads_handler` | reads it | none |
+| `heap.c` | `breaker_calls_malloc` | calls `malloc` and `free` itself | `heap_raw` |
+| `heap.c` | `breaker_calls_mem_alloc` | calls `mem_alloc` and `mem_free` | `heap_wrappers` |
+
+`heap.c` includes `core/memory.h`, whose functions keep every rule, as in
+the memory unit. A breaker proved, or a function that keeps the rules not
+proved, is a difference from the pins. The part is report-only in
+VERIFY-250's run (`REPORT_ONLY`).
+
     python3 tools/metacsl/metacsl.py check
     python3 tools/metacsl/metacsl.py run PART [UNIT...]
 
-`15 · MetAcsl` runs the three parts (`.github/workflows/metacsl.yml`),
+`15 · MetAcsl` runs the four parts (`.github/workflows/metacsl.yml`),
 each installing frama-c-metacsl 0.7, MetAcsl's version for Frama-C 29, in
 the Frama-C setup's switch (with `--no-depexts`, since run 1c: see
 `metacsl.yml`), and removing it at the end. Frama-C 25 has no

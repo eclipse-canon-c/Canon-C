@@ -10,9 +10,10 @@ where the library falls short, what and why.
 
 It covers the library: the headers of `core/`, `semantics/`, `data/`,
 `algo/`, `util/` and `integrations/`. The tests are not assessed. Written
-for VERIFY-249 (2026-12-13), from the code at that record: what CI holds is
-said with each rule, and the rest was counted once, for that record, so a
-later change can move it.
+for VERIFY-249 (2026-12-13), from the code at that record, and revised for
+VERIFY-250: what CI holds is said with each rule, and the rest was counted
+once, for VERIFY-249, so a later change can move it. The last section but
+one says how a program held to the rules can use the library.
 
 ## At a glance
 
@@ -214,24 +215,34 @@ The rule keeps the preprocessor to including headers and simple macros:
 no token pasting, no variable arguments, every macro a complete
 syntactic unit, and little conditional compilation.
 
-- **870 macros** in the library's 115 headers. 169 paste tokens (`##`), in
-  41 headers: the generic families (`DEFINE_SLICE`, `Option`, `Result`,
-  the vector, deque, hashmap and algorithms, through their `_mangle.h`
-  headers) build each instance's names that way. Ten definitions take
-  variable arguments: `diag.h`'s `DIAG_PUSH_FMT` and `log_macros.h`'s
-  formatted macros. 36 stringize (`#`), `require` among them, to name the
-  failed condition.
-- **Six expand to part of a statement**, a `for` header for the caller's
-  block: `ARRAY_FOR`, `ARRAY_FOR_PTR`, `BITSET_FOR_EACH`,
-  `HASHMAP_FOR_EACH`, `RANGE_FOR` and `DEFER`.
-- **529 conditional directives**: 278 `#ifndef`/`#define` pairs, include
-  guards and defaults a program can override; 251 others choose a
-  configuration (`NDEBUG`, `CANON_FREESTANDING`, `CANON_STRICT`,
-  `CANON_NO_REQUIRE`, `CANON_NO_GNU_EXTENSIONS` and the like), a compiler
-  or a platform.
+The library's 115 headers define 870 macros. They depart from the rule in
+four ways, each for a reason of its own:
 
-C has no generics: the families are how Canon-C gives typed containers,
-options and results without `void*` at the user's side.
+- **Token pasting, which C forces**: 169 macros paste tokens (`##`), in 41
+  headers. The generic families (`DEFINE_SLICE`, `Option`, `Result`, the
+  vector, deque, hashmap and algorithms, through their `_mangle.h`
+  headers) build each instance's names that way: C has no generics, and
+  the families are how Canon-C gives typed containers, options and
+  results without `void*` at the user's side. 36 macros stringize (`#`),
+  `require` among them, to name the failed condition in its message.
+- **Variable arguments, for formatting**: ten definitions take them,
+  `diag.h`'s `DIAG_PUSH_FMT` and `log_macros.h`'s formatted macros, which
+  pass a format and its arguments on to `snprintf` or to `log_fmt`, itself
+  a function with variable arguments. The unformatted forms, `DIAG_PUSH`
+  and `LOG_INFO` and the like, take none.
+- **Half a statement, for convenience**: six expand to a `for` header for
+  the caller's block: `ARRAY_FOR`, `ARRAY_FOR_PTR`, `BITSET_FOR_EACH`,
+  `HASHMAP_FOR_EACH`, `RANGE_FOR` and `DEFER`. Nothing forces them: each
+  iterates with functions a caller can call in a loop of their own
+  (`bitset_find_first` and `bitset_find_next`, `range_has_next` and
+  `range_next`, the hashmap's `iter_next`), and `DEFER`'s cleanup can be
+  written out.
+- **Conditional compilation, for configurations and targets**: 529
+  directives. 278 are `#ifndef`/`#define` pairs, include guards and
+  defaults a program can override; 251 choose a configuration (`NDEBUG`,
+  `CANON_FREESTANDING`, `CANON_STRICT`, `CANON_NO_REQUIRE`,
+  `CANON_NO_GNU_EXTENSIONS` and the like), a compiler or a platform: the
+  cost of one source for many targets and configurations.
 
 **What CI holds**: nothing counts the macros. MISRA's rules 20.10 (`#` and
 `##`, MISRA-DEV-003) and 17.1 (`<stdarg.h>`, MISRA-DEV-009) are set aside
@@ -242,25 +253,34 @@ for the whole library, and 20.7 at each site (MISRA-DEV-012).
 The rule allows one level of dereference, none hidden in a macro or a
 `typedef`, and no function pointers.
 
+By design:
+
 - **Function pointers are part of the interface**: comparators and
   predicates (`algo_cmp_fn`, `algo_pred_fn`), the map functions
   (`algo_map_fn`, `algo_map_inplace_fn`), the contract handler
   (`contract_handler_fn`), a region's cleanup hooks, `ownership.h`'s free
   function, and `Option`'s and `Result`'s combinators (`map`, `and_then`,
-  `filter`, `or_else`, `eq` and the like).
-- **Dereference**: no expression dereferences twice with `**`. Pointers to
-  pointers are out-parameters, each written through once:
-  `arena_try_alloc`, `pool_try_alloc`, `parse.h`'s end pointers, the split
-  and join functions' parts, the hashmap iterator's key and value, and
-  `algo_find`'s element. Member access goes two levels deep at 16 lines,
-  12 of them `pool.h`'s `pool->arena->buffer`.
-- **One `typedef` hides a pointer**: `charp`, `char*` (`util/str/str.h`),
-  to make an `Option` of a string. The generic families' bodies
-  dereference their parameters inside macros, being functions written as
-  macros.
+  `filter`, `or_else`, `eq` and the like). Callbacks are how C gives a
+  generic algorithm its comparison, a program its contract handler and a
+  region its cleanups.
+- **Pointers to pointers are out-parameters**, C's way to return a second
+  value, each written through once: `arena_try_alloc`, `pool_try_alloc`,
+  `parse.h`'s end pointers, the split and join functions' parts, the
+  hashmap iterator's key and value, and `algo_find`'s element. No
+  expression dereferences twice with `**`.
+- **The generic families' bodies dereference their parameters inside
+  macros**, being functions written as macros (rule 8).
 
-Callbacks are how C gives a generic algorithm its comparison, a program
-its contract handler and a region its cleanups.
+Not by design, two small deviations, known and kept for now:
+
+- **A `typedef` hides a pointer**: `charp`, `char*` (`util/str/str.h`), so
+  that the `Option` family, which pastes its names from one word, can make
+  an `Option` of a string.
+- **Member access goes two levels deep** at 16 lines: 12 of them
+  `pool.h`'s `pool->arena->buffer`, two `borrow.h`'s `b->source_lt`, and
+  two `vec_impl.h`'s iterator, `it->vec`. A local pointer to the arena, the
+  lifetime or the vector would make each one level. `pool.h` is proved by
+  WP, CBMC and CPAchecker, so its change waits for a record of its own.
 
 **What CI holds**: nothing counts them. MISRA's rules 11.5 (`void*`
 conversions, MISRA-DEV-006) and 18.4 (pointer arithmetic, MISRA-DEV-008)
@@ -292,6 +312,38 @@ each change, rather than each day.
 **What CI holds**: the flags, in `CMakeLists.txt` and
 `tools/embedded_compile_check.sh`; the analyzers' pins
 (`tools/analyzers/pins.txt`, the `misra` job's and the CERT step's).
+
+## Using Canon-C under the rules
+
+A program held to the Power of Ten can use Canon-C this way, and keep
+its deviations to the ones it documents:
+
+- **Build freestanding** (`CANON_FREESTANDING`): the library then reaches
+  no heap (rule 3), and refuses the 12 headers that need the hosted C
+  library, `data/convenience/`'s three among them. Allocate from the
+  arena, the pool and the region, given their memory once, at
+  initialization.
+- **Leave out the loops without a bound** (rule 2): `util/random.h`'s
+  `random_range`, `random_i32_range`, `random_f32_range` and
+  `random_f64_range`, which draw again until a value falls in range (its
+  other functions do not loop), and the scans of a string to its
+  terminator; a view with its length (`str_view.h`) is scanned to the
+  length.
+- **Write loops and cleanups out** (rule 8), instead of `ARRAY_FOR`,
+  `BITSET_FOR_EACH`, `HASHMAP_FOR_EACH`, `RANGE_FOR` and `DEFER`, with the
+  functions they call.
+- **Look at every result** (rule 7): `Result`, `Option` and `checked.h`'s
+  overflow flags carry the errors, and nothing in the compiler makes a
+  caller look; an analyzer can, MISRA's rule 17.7 with Cppcheck's addon,
+  as CI checks the library itself.
+- **Document function pointers as a deviation** (rule 9): the contract
+  handler, set once at initialization with `contract_set_handler`, and
+  the comparators, predicates and hooks the program passes. A program can
+  leave out the algorithms that take them and the regions' hooks; it
+  keeps the handler.
+- **The warnings** (rule 10): CI builds the library with `-Wall -Wextra
+  -Wpedantic -Werror`; under stricter flags, `-Wconversion` and the like,
+  it is untested.
 
 ## How the counts were made
 

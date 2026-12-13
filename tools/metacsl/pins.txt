@@ -34,3 +34,13 @@ frama-c-stack handler_kept option_int_and_then option_int_combine_with option_in
 frama-c-vec handler_kept option_int_and_then option_int_combine_with option_int_eq option_int_filter option_int_map option_int_or_else result__Bool_Error_and_then result__Bool_Error_eq result__Bool_Error_map result__Bool_Error_map_err result__Bool_Error_or_else vec_int_fill
 frama-c-vec-fmt handler_kept result__Bool_Error_and_then result__Bool_Error_eq result__Bool_Error_map result__Bool_Error_map_err result__Bool_Error_or_else vec_int_to_stringbuf_cb
 frama-c-vec-range handler_kept option_isize_and_then option_isize_combine_with option_isize_eq option_isize_filter option_isize_map option_isize_or_else result__Bool_Error_and_then result__Bool_Error_eq result__Bool_Error_map result__Bool_Error_map_err result__Bool_Error_or_else
+#
+# The rule-breakers (VERIFY-250; tools/metacsl/breakers/): programs whose
+# functions named here break a rule on purpose, for MetAcsl and WP to
+# refuse; their other functions keep it. breaker_sets_handler writes the
+# handler through its setter, which handler_written allows and
+# handler_kept does not.
+breaker-handler handler_written breaker_writes_handler
+breaker-handler handler_kept breaker_sets_handler breaker_writes_handler
+breaker-heap heap_raw breaker_calls_malloc
+breaker-heap heap_wrappers breaker_calls_mem_alloc

@@ -1226,9 +1226,11 @@ What it does not claim:
   units, at the types each instantiates, in the proof configuration
   (`-DCANON_NO_REQUIRE -DNDEBUG`). `util/str/` and `data/convenience/`,
   which allocate, are not proof units.
-- **A broken rule.** No unit breaks a rule, and none was written to: the
-  check has been seen to hold, not to refuse a write of the handler or a
-  call of `malloc` where the rule forbids it.
+- **A broken rule, before VERIFY-250.** No unit breaks a rule. Since
+  VERIFY-250, two programs do, on purpose (`tools/metacsl/breakers/`): a
+  write of the handler, its setter called, `malloc` and `free` called, and
+  `mem_alloc` and `mem_free` called where the rules forbid them. Its run
+  reports whether MetAcsl and WP refuse each, against the pins.
 - **Proofs without hypotheses.** A check "Partially proven" is proved
   with properties of its unit that the run does not prove, its loop
   invariants and its callees' contracts, which the unit's proof job

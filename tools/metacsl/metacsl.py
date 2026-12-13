@@ -42,6 +42,14 @@ invariants, its callees' contracts), which the unit's proof job does. The
 functions whose checks are not proved are pinned, unit by unit and rule by
 rule, in tools/metacsl/pins.txt, with why.
 
+The rule-breakers (VERIFY-250), tools/metacsl/breakers/, are programs
+whose functions break a rule on purpose, each in its own way, and keep the
+others: the fourth part, breakers, runs each of them as it runs a unit
+(BREAKERS), and the pins name the functions it must refuse. A breaker
+proved, or a keeper not proved, is a difference: a rule that does not see
+what it is for, or sees what is not there. Report-only in VERIFY-250's run
+(REPORT_ONLY).
+
 Each part posts a notice for each rule, its checks by unit and how many
 are proved, and one for the part, with the differences from the pins; the
 log lists each check not proved, and WP's lines on its goals not proved.
@@ -51,7 +59,7 @@ from the pins: a function not proved that they do not name, or one they
 name proved.
 
     python3 tools/metacsl/metacsl.py check        the units, the rules, the pins
-    python3 tools/metacsl/metacsl.py run PART     core, semantics or data
+    python3 tools/metacsl/metacsl.py run PART     core, semantics, data or breakers
     python3 tools/metacsl/metacsl.py run PART UNIT...
 
 Frama-C runs from the repository's root, with PWD set to it; the outputs
@@ -128,7 +136,19 @@ PART_OF = {
     'frama-c-stack': 'data', 'frama-c-stringbuf': 'data', 'frama-c-vec': 'data',
     'frama-c-vec-fmt': 'data', 'frama-c-vec-range': 'data',
 }
-PARTS = ['core', 'semantics', 'data']
+# The rule-breakers (VERIFY-250): name, (file, WP's model, preprocessing),
+# run as a unit is. Each includes what it breaks the rules of, from core/,
+# with core's options and the memory unit's model.
+BREAKERS = {
+    'breaker-handler': ('tools/metacsl/breakers/handler.c', 'Typed+Cast',
+                        '-I core/primitives -I core -I . -DCANON_NO_REQUIRE -DNDEBUG'),
+    'breaker-heap': ('tools/metacsl/breakers/heap.c', 'Typed+Cast',
+                     '-I core/primitives -I core -I . -DCANON_NO_REQUIRE -DNDEBUG'),
+}
+PART_OF.update({name: 'breakers' for name in BREAKERS})
+PARTS = ['core', 'semantics', 'data', 'breakers']
+# Parts whose differences from the pins are reported, not failed.
+REPORT_ONLY = {'breakers'}  # VERIFY-250's run
 
 
 def load(name, path):
@@ -140,6 +160,11 @@ def load(name, path):
 
 def agreement():
     return load('agreement', 'tools/agreement/agreement.py')
+
+
+def spec(ag, unit):
+    """(source, model, preprocessing) of a unit or a rule-breaker."""
+    return BREAKERS[unit] if unit in BREAKERS else ag.UNITS[unit]
 
 
 def shown(text):
@@ -174,7 +199,7 @@ def pins():
 def check():
     ag = agreement()
     problems = []
-    units, mine = set(ag.UNITS), set(PART_OF)
+    units, mine = set(ag.UNITS), set(PART_OF) - set(BREAKERS)
     for u in sorted(units - mine):
         problems.append(f'{u}: a unit of agreement.py that PART_OF does not place')
     for u in sorted(mine - units):
@@ -188,6 +213,14 @@ def check():
     for rule, (path, _) in RULES.items():
         if not os.path.exists(os.path.join(ROOT, path)):
             problems.append(f'{rule}: {path} missing')
+    for name, (path, _, _) in BREAKERS.items():
+        if name in units:
+            problems.append(f'{name}: a rule-breaker named as a unit of agreement.py')
+        if not os.path.exists(os.path.join(ROOT, path)):
+            problems.append(f'{name}: {path} missing')
+    for part in REPORT_ONLY:
+        if part not in PARTS:
+            problems.append(f'REPORT_ONLY: {part} is not a part')
     named = {r for _, rules, _ in RUNS for r in rules}
     if named != set(RULES):
         problems.append(f'the runs name {sorted(named)}, the rules are {sorted(RULES)}')
@@ -200,8 +233,9 @@ def check():
     problems += bad
     for p in problems:
         print('problem:', p)
-    print(f'metacsl check: {len(units)} units in {len(PARTS)} parts, {len(RULES)} rules, '
-          f'{sum(len(v) for v in pinned.values())} pinned functions; {len(problems)} problem(s)')
+    print(f'metacsl check: {len(units)} units and {len(BREAKERS)} rule-breakers in {len(PARTS)} parts, '
+          f'{len(RULES)} rules, {sum(len(v) for v in pinned.values())} pinned functions; '
+          f'{len(problems)} problem(s)')
     return 1 if problems else 0
 
 
@@ -235,7 +269,7 @@ def meta_options():
 
 
 def command(ag, unit, path, csv_path):
-    source, model, cpp = ag.UNITS[unit]
+    source, model, cpp = spec(ag, unit)
     meta = (['-meta', '-meta-checks', '-meta-list-targets', '-meta-warn-key', 'unknown-func=inactive']
             + META_EXTRA.get(unit, []))
     return (['frama-c', f'-cpp-extra-args={cpp}', path] + ag.EXTRA.get(unit, [])
@@ -270,7 +304,7 @@ def table(csv_path):
 
 def one(ag, unit, run, rules, needs_handler, left):
     """A run of a unit: {rule: summary}, or {rule: {'error': ...}}."""
-    source, _, cpp = ag.UNITS[unit]
+    source, _, cpp = spec(ag, unit)
     d, path = wrapper(unit, run, rules, source)
     if needs_handler and not declares_handler(cpp, path):
         return {r: {'stated': False} for r in rules}
@@ -377,7 +411,8 @@ def notices(part, results, diffs, minutes):
         if unstated:
             msg += f'; not stated (no contract.h): {" ".join(unstated)}'
         lines.append(f'::notice title=metacsl {rule} {part}::{msg[:CUT]}')
-    msg = (f'{part}: {len(results)} units, {len(RULES)} rules; runs without data {errors}; '
+    kind = 'programs' if part == 'breakers' else 'units'
+    msg = (f'{part}: {len(results)} {kind}, {len(RULES)} rules; runs without data {errors}; '
            f'differences from the pins {len(diffs)}')
     if diffs:
         msg += ': ' + '; '.join(diffs[:20]) + (f'; and {len(diffs) - 20} more' if len(diffs) > 20 else '')
@@ -418,9 +453,10 @@ def run(part, only):
     errors = notices(part, results, diffs, (time.time() - start) / 60)
     if errors:
         print(f'::error title=metacsl {part}::{errors} run(s) of a rule without data')
-    if ENFORCE and diffs:
+    enforced = ENFORCE and part not in REPORT_ONLY
+    if enforced and diffs:
         print(f'::error title=metacsl {part}::{len(diffs)} difference(s) from tools/metacsl/pins.txt')
-    return 1 if errors or (ENFORCE and diffs) else 0
+    return 1 if errors or (enforced and diffs) else 0
 
 
 def main(argv):

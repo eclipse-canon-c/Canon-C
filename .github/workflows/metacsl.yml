@@ -27,6 +27,12 @@ name: "15 · MetAcsl: the library's rules across its functions"
 # tools/metacsl/pins.txt. Enforced since run 2 (ENFORCE in
 # tools/metacsl/metacsl.py; report-only in runs 1 to 1c): a part fails when
 # a run gives no table, or is stopped, and when it differs from the pins.
+#
+# VERIFY-250: a fourth part, breakers, runs the rule-breakers,
+# tools/metacsl/breakers/: two programs whose functions break the rules on
+# purpose, each in its own way, as a unit is run; the pins name the
+# functions MetAcsl and WP must refuse. Report-only in VERIFY-250's run
+# (REPORT_ONLY in metacsl.py).
 # ---------------------------------------------------------------------------
 
 on:
@@ -62,7 +68,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [core, semantics, data]
+        part: [core, semantics, data, breakers]
     steps:
       - uses: actions/checkout@v6
       - name: "The units and the rules"
