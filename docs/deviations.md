@@ -64707,6 +64707,7 @@ in CI time, is the author's to choose next.
 | **ID**         | VERIFY-246 |
 | **Date**       | 2026-12-13 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-13 — Scored: K1 to K4, K6, K8, K9, K11 and K12 MATCH; K5, K7 and K10 MISS. CLOSED: nine of twelve ("Scored", below). Every workflow but `12` ran at its first attempt; sixteen green, `10` #23 and `13` #39 red, neither from the change. `10`'s drift check found Ubuntu's cross compilers at a new revision, `13.3.0-6ubuntu2~24.04.2`, four committed models still naming `~24.04.1`; `13`'s `frama-c-borrow` lost CVC5's report to a failure of GitHub's artifact service. K10's 23 jobs were my count: `19` has 21. Every other notice as predicted. CPAchecker, given #17's input, gave #17's verdicts on all 290 runs, while CPU times moved between 0.60 and 1.38 times #17's. The Status above is the record as committed. |
 | **Baseline**   | 96c55fe9 (VERIFY-245's change; its close is pushed with this): `8` #286 and `19` #17 there, green. Of the other workflows, each job's last run on master: `1` #164, `2` #210, `3` #171, `4` #155, `5` #157, `6` #162, `7` #56, `10` #22, `11` #28, `14` #48 and `15` #25 at 63667ca1 (VERIFY-226), `17` #61 at c5f3fdc4 and `18` #19 at 46016c57; in `9`, `13` and `16` the units' and probes' jobs as "Predictions" names them. |
 | **Scope**      | `core/primitives/memops.h`'s header comment: three sections in the form of the other headers of `core/primitives/`, what a caller gives the five functions, how they are verified, and why Canon-C calls them and not GCC's `__builtin_` forms; its list of callers made exact. `README.md`'s "1. `core/primitives/` — Foundations": `bits.h`, `compare.h` and `memops.h`. MISRA-DEV-028's sites, `memops.h:93` to `:97`. No code changes. |
 | **Category**   | Documentation: the author's question of 2026-12-13, whether `memops.h` explains itself as the other headers do, and request, after VERIFY-245. |
@@ -64845,3 +64846,78 @@ names; in `19`, the slowest harnesses and how long it takes.
   a verdict moves on the same input, a hold must leave that run out or
   give it more time. What `19` holds next, and at what cost in CI time,
   is the author's to choose after it.
+
+### Scored (2026-12-13)
+
+The push of bc85baab, 5489d0cd and 18e270d0 started every workflow but
+`12`, each at its first attempt: sixteen green, `10` #23 and `13` #39
+red. Of their 512 jobs, 502 ran, 499 green and three failed, and ten of
+`9`'s were skipped; they gave 1100 annotations: 1085 notices, 11
+warnings and 4 failures. `19` took 174.7 minutes, the longest.
+
+| # | scored |
+|---|--------|
+| K1 | **MATCH.** Every workflow but `12`, and no other; in `9`, `changes` and the eight probes' jobs, 65 in all, the ten others skipped; `13`'s and `16`'s first jobs: "16 unit(s): ", the sixteen in "Measured here"'s order. |
+| K2 | **MATCH.** `1`'s 39 jobs green, their notices #164's, times aside; the MSYS2 cache warning on `mingw (Release)`; no other annotation. |
+| K3 | **MATCH.** `2`'s 68 jobs green; `embedded`'s, `metrics`' and `freestanding`'s notices the words quoted, #210's; the other notices #210's, times aside, but `armhf-native (Debug, debug)`'s and `armhf-native (Release, off)`'s, which followed their runners: "not run: the processor, CPU implementer 0x41, part 0xd84, does not start 32-bit Arm code (Exec format error)"; no annotation of another level. |
+| K4 | **MATCH.** `3`'s 29 jobs green, their notices #171's, times aside, "as pinned: 63 real finding(s) in 33 file and rule pair(s)" and "real 63; canary 3; total 66" among them; no other annotation. |
+| K5 | **MISS.** `4`'s 14, `5`'s 5, `6`'s 11, `7`'s 7 and `11`'s 99 jobs green, each notice #155's, #157's, #162's, #56's and #28's, `7`'s jobs without one; but in `10` "machine models (VERIFY-060, drift check enforced)" failed, "Process completed with exit code 4.", its 28 other jobs green with #22's notices. |
+| K6 | **MATCH.** `16`'s 17 jobs green; each of the sixteen units "as pinned", its smoke tests and failures by kind those of #22, #21 and #19, `frama-c-diag`'s "smoke tests 120, passed 120, failed 0; as pinned". |
+| K7 | **MISS.** `13`'s 64 other jobs green, fifteen units "Against its pins: 0 difference(s)", and every unit's goals, Terminating and Unreachable, "Proved by WP itself", "by none" and "Proved, with Terminating and Unreachable" as predicted; the total "16 of 27 units: 64472 goals, Terminating and Unreachable 2653 of them; proved by WP itself 53473" and "by none 626; proved, with Terminating and Unreachable, 63846 / 64472". But "agree frama-c-borrow cvc5" and "agreement frama-c-borrow" failed: "not all three runs reported; 183 difference(s) from the pins". |
+| K8 | **MATCH.** `14`'s 14, `15`'s 3, `17`'s one and `18`'s 12 jobs green, their notices #48's, #25's, #61's and #19's, times and `18`'s slowest names aside; `14`'s ten warnings #48's, message for message; no other annotation. |
+| K9 | **MATCH.** `9`'s 65 jobs green; g4's and char's without a notice; g11's fifteen notices #62's, the other probes' #66's; no other annotation. |
+| K10 | **MISS.** `19` has 21 jobs, all green, not 23. The rest held: the nine held jobs' 47 notices, the 8 of the default configuration, the tool notices and `region.h`'s 6 of the overflow check #17's, times and slowest names aside; "the control FALSE at its claim" on `region.h`'s five paths without atomics and under predicate analysis on each of its four jobs, "the control no verdict" on `debug`; no run a budget skipped. |
+| K11 | **MATCH.** Every count #17's: `region.h`'s claims 2 and 10, 5 and 7, 3 and 9, 4 and 7, 2 and 10, and 12 without a verdict on `debug`; `slice.h`'s 29, 5 and 2 on `default` and `ndebug`, 29, 6 and 1 on `odd`; `memory.h`'s 6, 10, 5 and 3. |
+| K12 | **MATCH.** `8`'s two jobs green, neither with an annotation; "cpachecker check: 18 harnesses of tools/cbmc/bits.c; 30 harnesses of tools/cbmc/checked.c; 24 harnesses of tools/cbmc/compare.c; 21 harnesses of tools/cbmc/ptr.c; 3 harnesses of tools/cbmc/contract.c; 1 harness of tools/cbmc/lifetime.c; 27 harnesses of tools/cbmc/memory.c; 23 harnesses of tools/cbmc/arena.c; 21 harnesses of tools/cbmc/pool.c; 12 harnesses of tools/cbmc/region.c; 36 harnesses of tools/cbmc/slice.c; 8 harnesses of tools/cbmc/ownership.c; 0 harness(es) and 14 path(s) measured; 13 undecided; 14 left out of the claims check; 7 set aside; 1 with more time; 3 left out of the overflow check; 1 control(s) left out; 2 unit(s) measured under another analysis too; 5 path(s) whose overflow check alone is held; 0 problem(s)"; "workflow lists: 19 workflows, 769 files their jobs read against their paths: 0 problem(s)". |
+
+Nine of twelve.
+
+**What K5's, K7's and K10's misses were.**
+
+- **K5, the runner's compilers.** "compare.py: 8 committed, 4 differ or
+  missing": `machdep_aarch64_linux_gnu.yaml`,
+  `machdep_arm_linux_gnueabihf.yaml`, `machdep_ppc32_linux_gnu.yaml` and
+  `machdep_rv64_linux_gnu.yaml` differ in one field, their `version`,
+  committed "(Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0" and generated
+  "(Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0"; `machdep_cortex_m4.yaml`,
+  `machdep_msp430_small.yaml`, `machdep_rv32_ilp32.yaml` and
+  `machdep_rv64_lp64.yaml` "regenerates the same (62 fields)". Ubuntu's
+  cross compilers took a new revision between #22 (2026-12-10) and this
+  run; the Sunday schedule's run on the same commit, #24, failed the same
+  way. The change had no part in it.
+- **K7, GitHub's artifact service.** `frama-c-borrow`'s CVC5 run gave
+  #37's "proved 2445 / 2465", but its upload failed: "Failed to
+  FinalizeArtifact: Failed to make request after 5 attempts: Unexpected
+  token '<', "<!DOCTYPE "... is not valid JSON". With two reports of
+  three, "NO REPORT from CVC5", the agreement read the 174 goals all
+  three prove as Alt-Ergo's and Z3's, and 9 of two as one's: the 183
+  differences, and "INCOMPLETE: frama-c-borrow (2 of 3)" in the total.
+- **K10, my count.** 23 is VERIFY-245's count of `8`'s two jobs and
+  `19`'s 21 together; `19` has 21, as at #17.
+
+**Not predicted.**
+
+- **CPAchecker repeats its verdicts.** On the same input, all 290 runs
+  of the ten measured jobs, harnesses, controls and overflow runs, gave
+  #17's verdict. The CPU times did not repeat: the eleven TRUE and FALSE
+  over 60 s at #17 took 0.60 to 1.38 times their CPU time there, the
+  median 0.94; `harness_region_register` on `no_parent` 216.7 s, now
+  298.6, and on `debug_plain` 764.6 s, now 789.2, 12 % short of the
+  limit; `memory.h`'s three under predicate analysis about 0.6 times,
+  `harness_mem_swap_buf`'s FALSE in 313.4 s of CPU where it took 511.5.
+- **The provers repeat what they prove.** In `13` each of the 48 runs
+  alone proved as many goals as at its baseline; what moved, as set
+  aside, is how the goals it leaves split between timeouts, unknowns and
+  failures, in 20 runs of 15 units, and which goals ran slow, in
+  `frama-c-diag`, `-hashmap`, `-pool` and `-vec-range`. The counts by
+  three, two and one moved in `frama-c-borrow`'s alone, CVC5's report
+  missing.
+- **The times**: `19` 174.7 minutes, its `memory.h` predicate analysis
+  job the longest again.
+
+**Closed.** The comment, the README's three lines and MISRA-DEV-028's
+lines changed nothing a tool checks. Two failures came from the runners:
+the drift check needs its four models brought to the new compilers, and
+`frama-c-borrow`'s agreement its three reports. CPAchecker gives the
+same verdicts on the same input, but its CPU times move by up to 38 %,
+which bounds what can be held against a time limit.
