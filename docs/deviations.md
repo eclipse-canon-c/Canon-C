@@ -65889,6 +65889,7 @@ unit and path by path. Of the 442 runs CBMC verifies, CPAchecker holds
 | **ID**         | VERIFY-254 |
 | **Date**       | 2026-12-14 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-14 — Scored: U1 to U9 MATCH. CLOSED: nine of nine ("Scored", below). `8` ran on the push, and the probe by hand, each green at its first attempt. CPAchecker's development version, 4.3-140-gc10e47c5e08, built the day of the run, has both of 4.3's defects: each reproducer stops it as it stops 4.3, in both checks, and the 58 runs on GCC's atomics stay without a verdict. The reports to CPAchecker's maintainers are drafted, the author's to send. The Status above is the record as committed. |
 | **Baseline**   | b858046f (VERIFY-253's change; its close is pushed with this): `8` #294 there, green. `19` #19 at 62332b49, its last run, gave the lines of 4.3 this record compares with. |
 | **Scope**      | A workflow run by hand only, `.github/workflows/cpachecker-versions.yml`, "9 · Probes (manual): CPAchecker versions"; `tools/probes/verify-254/`: three reproducers, `take.py`, `repro.py` and a README; the workflows map's row of manual probes. `19 · CPAchecker`, `cpachecker.py` and the harnesses do not change. |
 | **Category**   | To-do item '86, as the author chose (2026-12-14): 4.3 is still the newest release, so its development version is probed, then the reports. |
@@ -66001,3 +66002,49 @@ on the runner's Ubuntu 24.04.
 - **Where it does not**, the reports to CPAchecker's maintainers, the
   author's to send, are drafted from these reproducers and this run's
   lines, the atomics first; the draft stays out of this repository.
+
+### Scored (2026-12-14)
+
+The push of 3c928949, c5a36727 and cacf0a2d started one workflow, green at
+its first attempt: `8 · Records` #295 in 15 s, its two jobs green, with no
+annotation. The probe, run by hand on master at cacf0a2d with its default
+image, `9 · Probes (manual): CPAchecker versions` #1, took 1.5 minutes:
+its five jobs green, 34 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| U1 | **MATCH.** `8`, and no other. |
+| U2 | **MATCH.** `8`'s two jobs green, neither with an annotation; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #294's; "workflow lists: 19 workflows, 770 files their jobs read against their paths: 0 problem(s)". |
+| U3 | **MATCH.** The five jobs green; in each, "sosylab/cpachecker:dev: sosylab/cpachecker@sha256:6024360a20587da778cc8fbadd18dcf4fb2ab410c2a06e6874fc1cfaa5626eaf, built 2026-12-14T10:08:18.915300038Z". |
+| U4 | **MATCH.** The image's CPAchecker is 4.3-140-gc10e47c5e08, 140 commits past 4.3, on the runner's Temurin 25.0.5.1 (`JAVA_HOME_25_X64`). |
+| U5 | **MATCH.** `atomic_init.c` under 4.3, both checks: no verdict, "java.lang.ClassCastException: class org.sosy_lab.cpachecker.cfa.ast.c.CFunctionCallExpression cannot be cast to class org.sosy_lab.cpachecker.cfa.ast.c.CExpression", at `ASTConverter.convert` (`ASTConverter.java:3381`). |
+| U6 | **MATCH.** `null_conditional.c` under 4.3, both checks: no verdict, "Error: Parsing failed (line 26: Type const (void free_fn(elem *))* of declaration and type org.eclipse.cdt.internal.core.dom.parser.ProblemType@4b45dcb8: Failure to determine type of expression of initializer are not assignment compatible", from `EclipseCParser.buildCFA`. |
+| U7 | **MATCH.** `hook_conditional.c` under 4.3, both checks: no verdict, "java.lang.UnsupportedOperationException": in the claims check at `CProblemType.getQualifiers`, from `CType.asUnqualified`; in the signed-overflow check at `CProblemType.isIncomplete`, from `CToFormulaConverterWithPointerAliasing.declareSharedBase`. |
+| U8 | **MATCH.** Under the image's CPAchecker each reproducer as under 4.3: the same exception or parse error, in both checks, at the same frames, `ASTConverter.java:3383` for 3381. |
+| U9 | **MATCH.** The five paths' notices, both checks: "N harnesses, 0 TRUE, 0 UNKNOWN, 0 FALSE, N without a verdict; the control no verdict", N 1 on `lifetime.c`'s `c11` and `gnu`, 23, 21 and 12 on the `debug` paths of `arena.c`, `pool.c` and `region.c`. In the logs, each of the 126 runs stops at U5's `ClassCastException`. |
+
+Nine of nine.
+
+**Not predicted.**
+
+- **The image** was built the morning of the run, at 10:08 UTC: CPAchecker's
+  trunk 140 commits past 4.3.
+- **Where each defect stops CPAchecker.** The atomics, while it builds its
+  model of the program (`ASTConverter.convert`). The conditional, in
+  `null_conditional.c`, at parsing: the declaration's type and its
+  initializer's, which Eclipse's C parser could not determine, are not
+  compatible (`EclipseCParser.buildCFA`). In `hook_conditional.c`, where
+  the conditional is no declaration's initializer, later: the model is
+  built, and the analyses throw at the type CPAchecker gives what the
+  parser could not type, a `CProblemType`. The two forms are one defect,
+  the type of a conditional between a function and a null pointer
+  constant, met at two stages.
+- **No budget was spent**: every run on the atomics paths stopped within
+  4 s of CPU.
+
+**Closed.** CPAchecker's development version, 140 commits past 4.3 and built
+the day of the run, has both of 4.3's defects. The three reproducers show
+each, in each check and under both versions, in a few lines of C. '86's
+upgrade has nothing to wait for yet. The reports to CPAchecker's
+maintainers, drafted from the reproducers and this run's lines, the
+atomics first, are the author's to send, and stay out of this repository.
