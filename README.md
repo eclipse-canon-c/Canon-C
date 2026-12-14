@@ -241,11 +241,13 @@ for twelve goals, Coq), and CBMC, which checks the functions of
 `core/memory.h` on ranges of up to 16 bytes, those of `core/arena.h` for
 any arena, those of `core/pool.h` for any pool of up to 32 slots of up to
 512 bytes, those of `core/region.h` for any Region, those of
-`core/slice.h` on views of up to 16 bytes and those of
-`core/ownership.h` for wrappers of `NULL` or of a pointer into an object,
-and CPAchecker, which checks CBMC's harnesses again by other methods and
-holds 288 of the 442 runs CBMC verifies true, are trusted, not
-themselves proved.
+`core/slice.h` on views of up to 16 bytes, those of
+`core/ownership.h` for wrappers of `NULL` or of a pointer into an object
+and the six of `data/vec/vec.h` whose goals WP leaves unproved, on
+vectors of up to 8 elements, an allocation's of any capacity, and
+CPAchecker, which checks CBMC's harnesses of `core/` again by other
+methods and holds 288 of the 442 runs CBMC verifies there true, are
+trusted, not themselves proved.
 `docs/verification.md` ("The proved configuration") lists what each proof
 rests on, and the tools that are themselves verified, of which CI uses
 CompCert. `docs/for-future.md` lists what was checked and waits, with why:
@@ -1308,18 +1310,21 @@ configuration not listed in these documents is not checked.
   up to 16 bytes, core/arena.h's twenty-three for any arena,
   core/pool.h's twenty-one for any pool of up to 32 slots of up to 512
   bytes, core/region.h's twelve for any Region, core/slice.h's
-  thirty-six on views of up to 16 bytes, and core/ownership.h's eight
-  for wrappers of NULL or of a pointer into an object (VERIFY-214 to
-  VERIFY-222, VERIFY-227, VERIFY-228); CPAchecker, a second model
-  checker, on CBMC's harnesses, by other methods: of the 442 runs CBMC
-  verifies, 288 held true again, and 372 free of signed overflow under
-  its own analysis for it; the others left out, where CPAchecker stops
-  at GCC's atomics or does not decide, or whose claims use CBMC's own
-  primitives, or set aside, its false reports: each with why, beside
-  CBMC's, unit by unit and path by path, in docs/verification.md
-  (VERIFY-229 to VERIFY-247, VERIFY-253); the three provers' agreement;
-  Eva on a program for each unit at the ten machine models, every result
-  pinned: [`docs/verification.md`](docs/verification.md).
+  thirty-six on views of up to 16 bytes, core/ownership.h's eight for
+  wrappers of NULL or of a pointer into an object (VERIFY-214 to
+  VERIFY-222, VERIFY-227, VERIFY-228), and data/vec/vec.h's six whose
+  goals WP leaves unproved, on vectors of up to 8 elements, an
+  allocation's of any capacity (VERIFY-259); CPAchecker, a second model
+  checker, on CBMC's harnesses of core/, by other methods: of the 442
+  runs CBMC verifies there, 288 held true again, and 372 free of signed
+  overflow under its own analysis for it; the others left out, where
+  CPAchecker stops at GCC's atomics or does not decide, or whose claims
+  use CBMC's own primitives, or set aside, its false reports: each with
+  why, beside CBMC's, unit by unit and path by path, in
+  docs/verification.md (VERIFY-229 to VERIFY-247, VERIFY-253); the three
+  provers' agreement; Eva on a program for each unit at the ten machine
+  models, every result pinned:
+  [`docs/verification.md`](docs/verification.md).
 - **Which workflow holds which job**, and where a new one goes:
   [`.github/workflows/README.md`](.github/workflows/README.md).
 

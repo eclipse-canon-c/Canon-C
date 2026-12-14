@@ -556,12 +556,13 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   themselves.
 - **core/primitives/'s functions, and core/memory.h's, core/arena.h's,
   core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's,
-  are checked by CBMC** (VERIFY-214 to VERIFY-222, VERIFY-227,
-  VERIFY-228), bits.h's eighteen, checked.h's thirty, compare.h's
-  twenty-four, ptr.h's twenty-one, contract.h's three, lifetime.h's
-  `canon_lifetime_next_id_`, memory.h's twenty-seven, arena.h's
-  twenty-three, pool.h's twenty-one, region.h's twelve, slice.h's
-  thirty-six and ownership.h's eight:
+  are checked by CBMC, and six of data/vec/vec.h's** (VERIFY-214 to
+  VERIFY-222, VERIFY-227, VERIFY-228, VERIFY-259), bits.h's eighteen,
+  checked.h's thirty, compare.h's twenty-four, ptr.h's twenty-one,
+  contract.h's three, lifetime.h's `canon_lifetime_next_id_`, memory.h's
+  twenty-seven, arena.h's twenty-three, pool.h's twenty-one, region.h's
+  twelve, slice.h's thirty-six, ownership.h's eight and the vector's six
+  whose goals `frama-c-vec` leaves unproved:
   CBMC 5.95.1, Ubuntu 24.04's, in `18 · CBMC`,
   each function against a specification of it written in `tools/cbmc/`
   apart from its contract and its code, for every input, on GCC's
@@ -622,6 +623,29 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   as it was; `drop` frees the held pointer once, with the function given,
   `NULL`s it, and leaves a wrapper that holds `NULL` alone; and a contract
   fails exactly where a precondition it checks is broken.
+  The vector's six (VERIFY-259, '87's first part, the author's choice),
+  `vec_int_fill`, `vec_int_insert`, `vec_int_remove`,
+  `vec_int_append_array`, `vec_int_alloc` and `vec_int_free`, at `int` as
+  `frama-c-vec` instantiates it, are the functions in which that unit
+  leaves its 48 own goals: frames, the preconditions of their calls to
+  `mem_move`, `mem_copy`, `mem_free` and `vec_int_init`, memory
+  accesses, postconditions and `fill`'s termination, `fill`'s 24 proved
+  under `-CC` (`cc-vec`), the other 24 unproved there too. CBMC checks the functions, not those goals
+  one by one, on two paths, as built and under `CANON_NO_REQUIRE`, the
+  build the proofs make: for `NULL`, and for any vector its invariant
+  allows of up to 8 elements at any offset in an object of 8, what
+  `vec_impl.h` says each does, the elements it writes and every other as
+  it was, its errors in their order, an error changing nothing;
+  `alloc`'s buffer, for any capacity, its own heap object at offset 0,
+  or the empty vector, nothing left allocated; `free` freeing what
+  `alloc` gave, at any length its capacity allows; and no contract
+  failing under their preconditions. The harnesses avoid two forms CBMC
+  5.95.1 misjudges, as measured: a `memmove` or `memcpy` of a size it
+  keeps symbolic into an object allocated as `int`s, after which it
+  finds the elements written as they were, and `remove`'s shift where
+  the vector's address is `malloc`'s or may be `NULL`; so their objects
+  are allocated by their size in bytes, and the vector is a static
+  object, `NULL` given in a call of its own.
   It shares no code with
   Frama-C, Why3 or the provers: a second method, bit-precise, over the
   same functions. It trusts CBMC, its SAT solver (MiniSat 2.2.1) and its
@@ -638,10 +662,10 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   and every other hold (VERIFY-217). lifetime.h's
   `canon_lifetime_inc64_cas_`, MSVC's loop at x86, is in no build CBMC
   reaches; the Win32 job's `lifetime_test` runs it (VERIFY-218).
-- **CBMC's harnesses are checked by a second model checker too,
-  CPAchecker 4.3** (VERIFY-229 to VERIFY-247, `19 · CPAchecker`), on CBMC's
-  harnesses, unchanged, through `tools/cpachecker/shim.h`, which writes
-  CBMC's idioms in SV-COMP's: each harness and the false claim
+- **CBMC's harnesses of `core/` are checked by a second model checker
+  too, CPAchecker 4.3** (VERIFY-229 to VERIFY-247, `19 · CPAchecker`), on
+  CBMC's harnesses, unchanged, through `tools/cpachecker/shim.h`, which
+  writes CBMC's idioms in SV-COMP's: each harness and the false claim
   CPAchecker's entry function in turn, with its default configuration,
   which runs analyses side by side, k-induction, interpolation, predicate
   abstraction and value analysis in most cases, not bounded model
@@ -1347,13 +1371,16 @@ pull requests.
 
 ### CBMC and CPAchecker, side by side
 
-`18 · CBMC` and `19 · CPAchecker` run the same harnesses, `tools/cbmc/`'s,
-one for each function of `core/`'s twelve headers that have functions but
-MSVC's loop in `lifetime.h`, and the two can read as two tools over the
-same ground. They are not (VERIFY-253): CPAchecker checks less of each run
-than CBMC does, on the same inputs, and holds a part of the runs. The
-counts below are those of the last run of each, `18` #20 and `19` #19, on
-the code and the runners' tables as they stand.
+`18 · CBMC` and `19 · CPAchecker` run the same harnesses of `core/`,
+`tools/cbmc/`'s, one for each function of `core/`'s twelve headers that
+have functions but MSVC's loop in `lifetime.h`, and the two can read as
+two tools over the same ground. They are not (VERIFY-253): CPAchecker
+checks less of each run than CBMC does, on the same inputs, and holds a
+part of the runs. The counts below are those of the last run of each, `18` #20 and `19` #19, on
+the code and the runners' tables as they stand. `18` also runs
+`tools/cbmc/vec.c`, the vector's six functions whose goals `frama-c-vec`
+leaves unproved, on two paths, twelve runs (VERIFY-259), which `19` does
+not: they are not counted here.
 
 **What each checks.**
 
@@ -1426,7 +1453,7 @@ below.
 |  | `odd` | 36 | 36 verified | predicate analysis (e): 29 TRUE; 7 not run (b) | 36 TRUE |
 | `ownership.h` | `default` | 8 | 8 verified | 8 TRUE | 8 TRUE |
 |  | `no_require` | 8 | 8 verified | 8 TRUE | 8 TRUE |
-| **CBMC's 26 paths** | | **446** | **442 verified; 4 not run** | **288 TRUE** | **372 TRUE** |
+| **CBMC's 26 paths of `core/`** | | **446** | **442 verified; 4 not run** | **288 TRUE** | **372 TRUE** |
 | **CPAchecker's 3 more** | | **56** | | **35 TRUE** | **53 TRUE** |
 
 Each unit's control, a false claim, CBMC refutes on each path; CPAchecker
@@ -1434,14 +1461,14 @@ holds it FALSE at its claim on each path it holds, but `lifetime.h`'s on
 `plain` (f). Where it only measures, it gives none, or, under its default
 configuration, TRUE for `slice.h`'s and UNKNOWN for `memory.h`'s (e).
 
-So of the 442 runs CBMC verifies, CPAchecker holds 288 TRUE as well, by
-its own methods, `lifetime.h`'s on `plain` for the counter at 1 alone (f):
-there two tools built apart vouch for the claim. The other 154 rest on
-CBMC alone: 58 on the paths where CPAchecker stops at GCC's atomics (a),
-77 it does not decide within its limits (b), 16 it reports FALSE where
-CBMC verifies them (c), and 3 whose claims are written in CBMC's own
-primitives (d). Its signed-overflow analysis holds 372 of the 442 free of
-signed overflow, a second check of CBMC's.
+So of the 442 runs CBMC verifies on `core/`, CPAchecker holds 288 TRUE
+as well, by its own methods, `lifetime.h`'s on `plain` for the counter at
+1 alone (f): there two tools built apart vouch for the claim. The other
+154 rest on CBMC alone: 58 on the paths where CPAchecker stops at GCC's
+atomics (a), 77 it does not decide within its limits (b), 16 it reports
+FALSE where CBMC verifies them (c), and 3 whose claims are written in
+CBMC's own primitives (d). Its signed-overflow analysis holds 372 of the
+442 free of signed overflow, a second check of CBMC's.
 
 **Why, by letter.**
 
@@ -6378,7 +6405,7 @@ discipline) recorded for deque.
 
 | Header       | Status           | Proved    | Notes                                                                  |
 |--------------|------------------|-----------|------------------------------------------------------------------------|
-| vec (driver) | ✅ Verified  | 5505/5598 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-062's (+8, the pointer NULL exactly when the capacity is 0, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved).  Third driver-verified Shape-B module, first data/-layer module, first driver on Typed+Cast (VERIFY-018, enforced CI #1154; ratcheted CI #1202 and CI #1247/43a46b1 for the F4 closure; baseline CI #1152; report-only #1150–#1151): 37 generated functions via the DEFINE_VEC_STRUCTS/FUNCTIONS split (F3); 93 residuals at CI #1375: memory.h's 31 and arena.h's 2, inherited, option's 6 and result's 6 at (Bool, Error), the run-time checks on the callbacks' pointers since VERIFY-039 G11, and 48 own, each filed by name (VERIFY-039 batch 1), `swap`'s proved since VERIFY-040 round 1 and `extend`'s frame stated as postconditions since round 2; 94 at CI #1374; 95 at CI #1373; 184 at VERIFY-035 (5337/5521), 196 at CI #1247, each step since in the job's pin comment: 123 inherited byte-identically (largest TU to date; 91 core = arena.h's set verbatim, 32 option mod prefix) + 73 subject-side (53 own across 4 categories incl. the new macro-body-loop class (g) forward-flagged for deque, + 20 fresh result(Bool, Error) instantiation, the F4 pair having been removed by contract at CI #1247 — VERIFY-018 Correction note 2026-07-16 and DEMONSTRATED note 2026-08-17); zero own fn-pointer-dispatch goals; MCDC-010 (155/158 ceiling, U1/U2 WP-corroborated infeasible + U3 heap-environmental; third attribution variant); facade views measured but not yet WP-driven (follow-up); `_range`/`_fmt` extensions deferred |
+| vec (driver) | ✅ Verified  | 5505/5598 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-062's (+8, the pointer NULL exactly when the capacity is 0, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved).  CBMC checks the six functions its 48 own goals are in, `fill`, `insert`, `remove`, `append_array`, `alloc` and `free`, at `int`, on vectors of up to 8 elements, an allocation's of any capacity, against what `vec_impl.h` says each does (VERIFY-259, `tools/cbmc/vec.c`).  Third driver-verified Shape-B module, first data/-layer module, first driver on Typed+Cast (VERIFY-018, enforced CI #1154; ratcheted CI #1202 and CI #1247/43a46b1 for the F4 closure; baseline CI #1152; report-only #1150–#1151): 37 generated functions via the DEFINE_VEC_STRUCTS/FUNCTIONS split (F3); 93 residuals at CI #1375: memory.h's 31 and arena.h's 2, inherited, option's 6 and result's 6 at (Bool, Error), the run-time checks on the callbacks' pointers since VERIFY-039 G11, and 48 own, each filed by name (VERIFY-039 batch 1), `swap`'s proved since VERIFY-040 round 1 and `extend`'s frame stated as postconditions since round 2; 94 at CI #1374; 95 at CI #1373; 184 at VERIFY-035 (5337/5521), 196 at CI #1247, each step since in the job's pin comment: 123 inherited byte-identically (largest TU to date; 91 core = arena.h's set verbatim, 32 option mod prefix) + 73 subject-side (53 own across 4 categories incl. the new macro-body-loop class (g) forward-flagged for deque, + 20 fresh result(Bool, Error) instantiation, the F4 pair having been removed by contract at CI #1247 — VERIFY-018 Correction note 2026-07-16 and DEMONSTRATED note 2026-08-17); zero own fn-pointer-dispatch goals; MCDC-010 (155/158 ceiling, U1/U2 WP-corroborated infeasible + U3 heap-environmental; third attribution variant); facade views measured but not yet WP-driven (follow-up); `_range`/`_fmt` extensions deferred |
 | deque (driver) | ✅ Verified  | 1655/1667 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved).  Fourth driver-verified Shape-B module, second data/-layer module, first data/-layer driver on plain **Typed** (VERIFY-019, enforced CI #1238; baseline #1234; name-stable #1237; re-confirmed #1239–#1240): 24 generated functions via the DEFINE_DEQUE_STRUCTS/FUNCTIONS split (VERIFY-018 F3's checklist item, landed CI #1225 with byte-identical expansion verified first); **zero core-substrate inheritance** — the first module whose inherited surface is SMALLER than its predecessor's, composability tested in the converse direction; 12 residuals at CI #1374: option's 6 and result's 6 at (Bool, Error), the run-time checks on the callbacks' pointers since VERIFY-039 G11, and no own, `swap`'s five proved since VERIFY-040 round 1; 17 at CI #1373, 5 of them own, `swap`'s, true and filed under VERIFY-039's block on a struct stored from an initialised local; 67 when enforced: 2 handler + 32 option (inheritance) + 28 fresh result(Bool, Error) + 5 own (swap cluster only); class (g) macro-body-loop **withdrawn** before the run (a ring shifts nothing); **memory-model invariant** (VERIFY-019-M); closed VERIFY-018 F4; MCDC-011 (82/82, 100%, zero justification rows) |
 | bitset       | ✅ Verified | 4986/5060 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+2, ptr.h's in_object calls, proved).  Fifth driver-verified module, third data/-layer module (VERIFY-020; enforced CI #1260, ratcheted CI #1265, gate wired at CI #1285): 32 functions contracted in place behind an interposition driver; 74 residuals at CI #1375: memory.h's 31, bits.h's 12, borrow.h's 4 and option's 6 at `usize`, inherited, + 21 own, each filed by name (VERIFY-039 batch 3), `bitset_init`'s two proved since VERIFY-040 round 1 and `bitset_assign`'s two since round 2; 76 at CI #1374; 78 at CI #1373; 163 when enforced, 71 own, the largest own set among the driver-verified modules then; F4 specification-strength inheritance; MCDC-012 (134/138 since VERIFY-040 round 2, 130/134 before) |
 | priority_queue.h | ✅ Verified | 4682/4720 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+23, the in_object calls of ptr.h and the queue, proved).  First in-place (Shape A) data/-layer module; its core operation calls a caller-supplied function pointer from inside its loops. Comparator proved as a **verified configuration**: a `calls` clause over compare.h's 24 built-ins makes `pq_cmp_`'s frame a theorem, not an axiom; caller-supplied comparators are outside the proof. Heap order NOT claimed (built-ins ensure only -1..1). 38 residuals at CI #1375: memory.h's 31 + result's 6, the run-time checks on the callbacks' pointers, + 1 own, the comparator's `\valid_function` check, the three copies between a caller's memory and the buffer proved since VERIFY-040 round 2, `regions_overlap` stated by `\separated`; 41 at CI #1373; 77 at VERIFY-035 (4521/4598); 71 when enforced (43 inherited + 22 result + 6 own), two of the six own being same-buffer slot goals, not pointer order, which VERIFY-039 G21 closed. Enforced at CI #1290, name-identical to #1289 (VERIFY-022). MC/DC 81/82, graduated to the per-line allowlist (MCDC-014). |

@@ -2,7 +2,8 @@
 """
 cbmc.py -- the headers' functions under CBMC, the bounded model checker,
 each against what it computes, for every input (VERIFY-214 to VERIFY-222,
-VERIFY-227, VERIFY-228).
+VERIFY-227, VERIFY-228), and the vector's whose goals WP leaves unproved
+(VERIFY-259).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -39,6 +40,9 @@ there, not from its `ensures` nor its code (each file says how):
     tools/cbmc/ownership.c core/ownership.h's eight functions,
                            DEFINE_OWNED's five and DEFINE_BORROWED's
                            three (VERIFY-228)
+    tools/cbmc/vec.c       data/vec/vec.h's six functions at int whose
+                           goals frama-c-vec leaves unproved, not its
+                           every function ('87, VERIFY-259)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
@@ -54,12 +58,14 @@ and "debug" (CANON_ARENA_DEBUG, CANON_LIFETIME_DEBUG); region.c on five,
 slice.c on three, "default", "ndebug" (NDEBUG) and "odd" (DEFINE_SLICE's
 element a struct of three bytes, where the others have i32); ownership.c
 on two, "default" and "no_require" (CANON_NO_REQUIRE, which turns
-require_msg, ownership.h's only check, off).
+require_msg, ownership.h's only check, off); vec.c on the same two, its
+'functions' those it names, its 'goals' the proof job whose unproved
+goals name them and the prefix of its instance's functions.
 Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
-value, and memory.c's --malloc-may-fail --malloc-fail-null, malloc failing
-as it may. Not --conversion-check, which also
+value, and memory.c's and vec.c's --malloc-may-fail --malloc-fail-null,
+malloc failing as it may. Not --conversion-check, which also
 reports a conversion to an unsigned type, which C defines (modulo), and so
 reports bits_bswap16's fallback, whose cast to u16 of an int above 65535
 its contract states; nor --unsigned-overflow-check, unsigned arithmetic
@@ -98,7 +104,10 @@ each path, with its one property: a run where CBMC finds nothing wrong
 there means nothing. Every function of a header must have its harness,
 and every harness a function: a macro's, DEFINE_SLICE's, DEFINE_OWNED's
 and DEFINE_BORROWED's, at the instance its unit names (VERIFY-227,
-VERIFY-228).
+VERIFY-228). A unit with 'functions' has a harness for each it names and
+none other; "check" holds the names to the goals its proof job pins, read
+as 8 · Records reads them: each names a pinned goal, and each pinned goal
+of the instance's functions is a named function's (VERIFY-259).
 
     python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
@@ -112,13 +121,15 @@ VERIFY-228).
     python3 tools/cbmc/cbmc.py run tools/cbmc/region.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/slice.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/ownership.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/vec.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
 root, and fails on a harness not verified, a control not refuted, a
 function without its harness, or a function a path should leave out
 there. "check" is 8 · Records': each header's functions and its unit's
-harnesses, one for one, but those no path defines; each UNDECIDED, SOLVERS
+harnesses, one for one, but those no path defines, or a unit's named
+functions and the goals its proof job pins; each UNDECIDED, SOLVERS
 and SET_ASIDE entry naming a harness of its unit and a path, and each
 ABSENT entry a function of its header and a path; each UNDECIDED run's
 record naming its harness, each SET_ASIDE property's record naming the
@@ -200,6 +211,18 @@ UNITS = {
         'header': 'core/ownership.h',
         'instance': {'type': 'elem'},
         'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']},
+    },
+    # '87: not every function of the header, but those whose goals a proof
+    # job leaves unproved, at its instance (VERIFY-259). 'goals' names the
+    # job and the prefix of its instance's functions; check holds the list
+    # to the goals the job pins.
+    'tools/cbmc/vec.c': {
+        'header': 'data/vec/vec.h',
+        'functions': ['vec_int_fill', 'vec_int_insert', 'vec_int_remove',
+                      'vec_int_append_array', 'vec_int_alloc', 'vec_int_free'],
+        'goals': ('frama-c-vec', 'vec_int_'),
+        'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']},
+        'flags': ['--malloc-may-fail', '--malloc-fail-null'],
     },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
@@ -321,7 +344,7 @@ def problems_of(unit):
     run whose record does not name its harness, a SET_ASIDE property or an
     ABSENT function whose record does not name it."""
     header, paths = UNITS[unit]['header'], UNITS[unit]['paths']
-    funcs = functions(header, UNITS[unit].get('instance'))
+    funcs = UNITS[unit].get('functions') or functions(header, UNITS[unit].get('instance'))
     found, _ = harnesses(unit)
     named = [fn for _, fn in found]
     names = [name for name, _ in found]
@@ -459,8 +482,10 @@ def run(unit):
                                 f'{failed} failed')
         slowest = max(rows, key=lambda r: r[2]) if rows else ('none', True, 0)
         minutes = (time.time() - t0) / 60
+        whose = (f'the {len(funcs)} functions whose goals {UNITS[unit]["goals"][0]} leaves unproved'
+                 if 'goals' in UNITS[unit] else f'its {len(funcs)} functions')
         line = (f'cbmc {header} {path}: {verified} of {len(rows)} harnesses '
-                f'verified, one for each of its {len(funcs)} functions')
+                f'verified, one for each of {whose}')
         buts = [f'{len(left)} this path leaves out ({", ".join(left)})'] if left else []
         buts += [f'{len(undecided)} undecided ({", ".join(undecided)})'] if undecided else []
         if buts:
@@ -484,6 +509,33 @@ def run(unit):
     return 0
 
 
+def goal_problems(unit):
+    """A unit of the functions whose goals a proof job leaves unproved
+    (VERIFY-259): each function of its list must name a goal the job pins,
+    and each goal the job pins of the instance's functions, those whose
+    name has its prefix, must be a listed function's, its name the
+    function's and more. The pins are read as 8 · Records reads them."""
+    job, prefix = UNITS[unit]['goals']
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import record_coverage   # noqa: E402, the records' own reader of the pins
+    here = os.getcwd()
+    try:
+        os.chdir(ROOT)
+        pins = record_coverage.pinned_names()
+    finally:
+        os.chdir(here)
+    names = [re.sub(r'^typed_(cast_)?', '', n) for n, jobs in pins.items() if job in jobs]
+    funcs = UNITS[unit]['functions']
+    out = []
+    for fn in funcs:
+        if not any(n.startswith(fn + '_') for n in names):
+            out.append(f'{fn}: {job} pins no goal of it')
+    for n in sorted(set(names)):
+        if n.startswith(prefix) and not any(n.startswith(fn + '_') for fn in funcs):
+            out.append(f'{n}: {job} pins it, and no function {unit} lists has it')
+    return out
+
+
 def check():
     problems, lines = [], []
     for unit, spec in UNITS.items():
@@ -491,6 +543,11 @@ def check():
         problems += p
         if not harnesses(unit)[1]:
             problems.append(f'{unit} has no control_ harness')
+        if 'goals' in spec:
+            problems += goal_problems(unit)
+            lines.append(f'{len(funcs)} functions of {spec["header"]} whose goals '
+                         f'{spec["goals"][0]} leaves unproved, {len(found)} harnesses')
+            continue
         lines.append(f'{len(funcs)} functions of {spec["header"]}, {len(found)} harnesses')
     if not os.path.exists(os.path.join(HERE, 'README.md')):
         problems.append('tools/cbmc/README.md: no such file')
