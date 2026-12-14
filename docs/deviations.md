@@ -66148,3 +66148,71 @@ on what and where, From and NonTerm not among them; and the release CI
 pins, 29.0, four releases behind the current, 33.0, whose setup needs Why3
 1.8. Its second part, what each plugin leaves out and why, is the next
 record of '84.
+
+---
+
+## VERIFY-256: Pre-registration — Frama-C in Canon-C's CI, Its Second Part: What Each Plugin CI Runs Leaves Out, and Why
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-256 |
+| **Date**       | 2026-12-14 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | fabc9012 (VERIFY-255's change; its close is pushed with this): `8` #296 there, green. |
+| **Scope**      | `docs/frama-c.md`: its second part, a section between the plugins and the release; its lead, naming the parts; one row of its release table corrected. No code, workflow or pin. |
+| **Category**   | To-do item '84, the Frama-C audit, its second part. |
+
+### What is missing
+
+- `docs/frama-c.md` lists the ten plugins CI runs, not what each leaves
+  out. Each says it where it is documented: `docs/verification.md`'s
+  sections on the proved configuration, the smoke tests, Aoraï and
+  MetAcsl, `tools/eva/README.md` for Eva and E-ACSL, `metrics.py` for
+  Metrics. Read apart, the limits of one check are easy to take for
+  another's coverage.
+- **VERIFY-255 named a script wrongly.** Its release table, and its
+  "Measured here", gave `-c11` as passed by `metrics.py`, `eva.py` and
+  `aorai.py`. `eva.py` and `aorai.py` name it in their docstrings, for
+  Frama-C 25, through `EVA_FRAMAC_ARGS`, which CI does not set; in CI
+  `metrics.py` alone passes it.
+
+### What is decided
+
+- **The second part**, "What each plugin leaves out, and why": a
+  paragraph for each plugin, each limit stated with the place that argues
+  it, and nothing claimed that the place does not say. MdR and Report,
+  which report and check nothing of their own, in the section's lead.
+- **The release table's row for 32.0's `-std`** names `metrics.py` alone,
+  and `sizes.h`'s alignment under `__FRAMAC__`, 16 because Frama-C 29 has
+  no `_Alignof`, as what 32.0's `_Alignof` touches.
+
+### Measured here
+
+- **Each statement against its source**: `docs/verification.md`'s "What
+  the preprocessor gives Frama-C", "Generic code: the instantiations
+  proved", "What "no run-time error" covers", the trust list, "WP's smoke
+  tests, on each push", "Call-order rules (Aorai)" and "Cross-cutting
+  rules (MetAcsl)"; `tools/eva/README.md`'s runs and its "E-ACSL";
+  `metrics.py`'s docstring; the overview's 678 goals unproved; E-ACSL's
+  programs, 11 running to their end, 6 stopping on `mkBinOp` and 10 not
+  finishing; MetAcsl's 102 pinned functions that call through a pointer;
+  the models from the workflows map's rows of `10` and `11`.
+- **`-c11`**: in `metrics.py`'s command; in `eva.py`'s and `aorai.py`'s
+  docstrings only.
+- **`which_workflows.py`**: `8` alone.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| W1 | **The workflows**: `8` runs, and no other. | another set | H: `which_workflows.py` |
+| W2 | **`8`**: its two jobs green, neither with an annotation; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check`, and the workflow lists' "19 workflows, 770 files their jobs read against their paths: 0 problem(s)", #296's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the time.
+
+### What follows
+
+- **If W1 and W2 hold**, the second part stands. The third, the plugins
+  CI does not run and whether they would check what these leave out, is
+  the next record of '84; the fourth, the records' dispositions that no
+  longer hold, after it.
