@@ -67077,3 +67077,186 @@ bit, which no contract states; and `8` holds the twelve to the job's
 pins. '87's third part is done. What is left of '87 is the author's to
 order or to leave: the hashmap's two goals, its masks, and array.h's 6,
 vec_fmt.h's 4, borrow.h's 4 and priority_queue's 1.
+
+---
+
+## VERIFY-262: Pre-registration — '87's Last Part: The Nine Functions Left in data/ and semantics/ Whose Goals WP Leaves Unproved, Under CBMC
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-262 |
+| **Date**       | 2026-12-14 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | d78ccf06 (VERIFY-261's change; its close is pushed with this): `8` #302, `17` #67 and `18` #23 there, green. |
+| **Scope**      | `tools/cbmc/hashmap.c`, `array.c`, `borrow.c`, `vec_fmt.c` and `priority_queue.c`, new: a harness for each of the nine functions, and a control each. `tools/cbmc/cbmc.py`: the five units; a function's name read past ownership.h's `borrowed(T)` for a return type (`FUNCTION`); a unit's names its header's at its `instance`; a name that ends in `_` beginning its goals without another; one function and one harness worded so. `.github/workflows/cbmc.yml`: the jobs `cbmc-hashmap`, `cbmc-array`, `cbmc-borrow`, `cbmc-vec-fmt` and `cbmc-priority-queue`, and seven headers in its lists of paths. `records.yml`'s CBMC step, `tools/cbmc/README.md`, `.github/workflows/README.md`, `README.md`, `docs/status.md` and `docs/verification.md`: the five units. |
+| **Category**   | To-do item '87, its last part: the rest, the author's choice (2026-12-14). |
+
+### What is missing
+
+After the vector, Option and Result, and the bitset, five proof jobs
+still leave goals of their own, 17 in nine functions: `frama-c-hashmap`
+2, the postconditions of `hm_home` and `hm_wrap`, `\result < capacity`,
+each a bitwise AND with `capacity - 1` the provers take no bound from;
+`frama-c-array` 6, of `array_int_8_as_bytes` and `_as_cbytes`, the
+preconditions of their calls to `bytes_from` and `cbytes_from`, the byte
+view WP's model does not carry across, and four of `array_int_8_equal`'s
+call to `memcmp`, two of them `\dangling`; `frama-c-borrow` 4, two each
+in `borrowed_bytes_eq` and `borrowed_str_eq`, the `\dangling`
+preconditions of their calls to `memcmp` and `str_equal`, which WP 29
+does not implement; `frama-c-vec-fmt` 4, all in
+`vec_int_to_stringbuf_cb`, the check at its call through the caller's
+callback, `\valid_function`, that of its read of an element, and its
+loop's invariant and variant; and `frama-c-priority-queue` 1, in
+`pq_cmp_`, the check at its call through the queue's comparator. No
+second method checks the nine against what their headers say.
+
+### What is decided
+
+- **The functions those goals are in**, a unit a header, a harness a
+  function: `tools/cbmc/hashmap.c` (`hm_home`, `hm_wrap`), `array.c`
+  (`array_int_8_equal`, `_as_bytes`, `_as_cbytes`, at `(int, 8)` as
+  `array_verify.h`), `borrow.c` (`borrowed_bytes_eq`, `borrowed_str_eq`),
+  `vec_fmt.c` (`vec_int_to_stringbuf_cb`, at `int`) and
+  `priority_queue.c` (`pq_cmp_`). With them every function of `data/` and
+  `semantics/` in which WP leaves a goal of its own is checked by CBMC,
+  at the type its proof job proves; `cc-vec_struct`'s 24, the vector's
+  six at a struct type, at `int`, the same macro body.
+- **What each must do**, from its header's words, not its code:
+  - `hm_home` and `hm_wrap`: a slot below the capacity, for a hash or an
+    index any and any capacity of at least 1, as the contract says; and,
+    for a power of two, the only capacity `hashmap_init` accepts, the
+    hash's or the index's remainder by it, the home slot and the wrap.
+  - `equal`: false if either array is `NULL`, true for the same array,
+    and otherwise true exactly when every element is equal, `memcmp`'s
+    equality for `int`; `as_bytes` and `as_cbytes`: the elements,
+    `N * sizeof(type)` bytes, 32.
+  - `borrowed_bytes_eq` and `borrowed_str_eq`: true exactly when the two
+    views have the same length and the same bytes.
+  - `vec_int_to_stringbuf_cb`: false if the vector, the StringBuf or the
+    callback is `NULL`, and true for an empty vector, no call made;
+    otherwise each element present at the call passed to the callback
+    with the StringBuf, in order, once, through the pointer given, up to
+    the first call that returns false and no later one; true exactly when
+    every call returned true.
+  - `pq_cmp_`: the comparator's answer, the comparator called once,
+    through the queue's pointer, with the two elements and the queue's
+    context.
+- **The inputs**: arrays any; views `NULL` with length 0 or of up to 8
+  bytes anywhere in two objects of 8, so the same, overlapping or apart;
+  a vector `NULL` or any its invariant allows of up to 8 elements, a
+  StringBuf `NULL` or over a buffer of its own; callbacks and
+  comparators `NULL` where the contract allows it, or one of two that
+  record their calls and return values the harness chose, any; the
+  queue's context `NULL` or an object. WP's configuration restricts the
+  queue's comparator to compare.h's 24: the harness takes any.
+- **The checks**: CBMC's of undefined behaviour, its checks at each call
+  through a pointer among them. `array.h`'s views check with
+  `require_msg` that they are not given `NULL`: `array.c` runs on
+  `default`, where a contract fails exactly there, and on `no_require`,
+  the build the proofs make, where the array is not `NULL`. The other
+  four run on one path, `default`: their functions make no check that
+  `CANON_NO_REQUIRE` or `NDEBUG` turns off. Each harness checks that no
+  contract fails where its preconditions hold.
+- **The names**: `array.c`'s are its header's at its instance, as
+  `slice.c`'s are; `vec_fmt.c`'s `vec_fmt.h`'s own file of names at
+  `int`, its prefix `vec_int_to_stringbuf`, the vector's own names being
+  `vec.c`'s; the others their headers' functions. A function defined
+  with `borrowed(T)` for its return type, as `array.h`'s views and
+  `at`, `first` and `last` are, is read by the name after it, not as
+  `borrowed`: `check` read array.h's functions with that word for six of
+  them. And a name that ends in `_`, as `pq_cmp_`, begins its goals
+  without another `_`: WP names `pq_cmp_`'s goal
+  `pq_cmp_assert_rte_function_pointer`.
+- **The wording**: a unit of one function is "1 function of ... 1
+  harness" in `check`'s line, and "1 of 1 harness verified, one for the
+  function whose goals ... leaves unproved" in its notice; the other
+  units' lines unchanged.
+- **The controls**: `hm_home` the remainder for any capacity; `equal`
+  comparing the first elements alone; the same length enough for
+  `borrowed_bytes_eq`; every element passed whatever the callback
+  returns; `pq_cmp_` passing the elements swapped. Each refuted by its
+  one property.
+- **The jobs**: `cbmc-hashmap`, `cbmc-array`, `cbmc-borrow`,
+  `cbmc-vec-fmt` and `cbmc-priority-queue`, beside the sixteen, with
+  `apt-install`'s entry `cbmc`. Enforced from run 1.
+
+### Measured here
+
+With Ubuntu 24.04's CBMC 5.95.1, as `18` installs it:
+
+- **The pins**, read as `record_coverage.py` reads them: `frama-c-hashmap`
+  42, 2 own; `frama-c-array` 22, 6 own; `frama-c-borrow` 14, 4 own;
+  `frama-c-vec-fmt` 47, 4 own; `frama-c-priority-queue` 38, 1 own. Of
+  all the pinned goals, with these nine, those not in a function CBMC
+  checks, `core/`'s every function, Option's and Result's combinators
+  and the listed functions of '87's units, are `cc-vec_struct`'s 24, the
+  vector at `Rec`.
+- **The function pattern**: with `borrowed(T)` read past, `array.h`
+  gives `array_int_8_at`, `_first`, `_last`, `_as_slice`, `_as_bytes`
+  and `_as_cbytes`, where it gave `borrowed`; the twenty other units'
+  functions the same as before.
+- **`cbmc.py check`**: after the bitset's figures "2 functions of
+  data/hashmap/hashmap_impl.h whose goals frama-c-hashmap leaves
+  unproved, 2 harnesses; 3 functions of data/array.h whose goals
+  frama-c-array leaves unproved, 3 harnesses; 2 functions of
+  semantics/borrow.h whose goals frama-c-borrow leaves unproved, 2
+  harnesses; 1 function of data/vec/vec_fmt.h whose goals
+  frama-c-vec-fmt leaves unproved, 1 harness; 1 function of
+  data/priority_queue.h whose goals frama-c-priority-queue leaves
+  unproved, 1 harness", and "0 problem(s)". Each unit's first function
+  taken from its list: its goals found as that function's; for
+  `pq_cmp_`, under the rule before, no function's.
+- **`cbmc.py run`**, each harness "VERIFIED, 0 of N properties failed,
+  MiniSat", each control "refuted, 1 of N", N: `hashmap.c` 21; `array.c`
+  62 for `equal` and the control and 47 for the views at `default`, 7
+  fewer each at `no_require`, `contract_fail_`'s; `borrow.c` 72;
+  `vec_fmt.c` 108, the control 106; `priority_queue.c` 68. The notices:
+  "cbmc hashmap_impl.h default: 2 of 2 harnesses verified, one for each
+  of the 2 functions whose goals frama-c-hashmap leaves unproved; the
+  control refuted", "cbmc array.h" `default` and `no_require` "3 of 3
+  ... frama-c-array ...", "cbmc borrow.h default: 2 of 2 ...
+  frama-c-borrow ...", "cbmc vec_fmt.h default: 1 of 1 harness verified,
+  one for the function whose goals frama-c-vec-fmt leaves unproved; the
+  control refuted" and "cbmc priority_queue.h default: 1 of 1 harness
+  verified, one for the function whose goals frama-c-priority-queue
+  leaves unproved; the control refuted". The slowest of `borrow.c`'s two
+  6.6 to 7.9 s, `vec_fmt.c`'s 3.4 s, the others 0.5 s or less.
+- **Fourteen faults planted** in copies of the five headers, one at a
+  time, each refuted by its harness on `default`, `array.h`'s four on
+  `no_require` too: `hm_home` masked with the capacity; `hm_wrap` one
+  slot on, which keeps the bound and is refuted by the remainder;
+  `equal` false for the same array, one byte short; `as_bytes` one byte
+  short; `as_cbytes` its length in elements; `borrowed_bytes_eq`
+  comparing a shorter region, one byte short; `borrowed_str_eq` by
+  length alone; `vec_int_to_stringbuf_cb` not stopping at false, running
+  over the capacity, false for an empty vector; `pq_cmp_` with the
+  elements swapped, without the context.
+- **`which_workflows.py`**: `8`, `17` and `18`; its check "19 workflows,
+  803 files their jobs read against their paths: 0 problem(s)", twelve
+  more: the five harness files and seven headers, `data/array.h`,
+  `data/hashmap/hashmap.h`, `hashmap_impl.h` and `hashmap_mangle.h`,
+  `data/priority_queue.h`, `data/stringbuf.h` and `data/vec/vec_fmt.h`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| C1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| C2 | **`18`**: its twenty-one jobs green. The sixteen others' 32 notices #23's, times and slowest names aside. Six new notices, each ending "the control refuted" before its slowest and its time: "cbmc hashmap_impl.h default: 2 of 2 harnesses verified, one for each of the 2 functions whose goals frama-c-hashmap leaves unproved", "cbmc array.h default" and "cbmc array.h no_require", each "3 of 3 harnesses verified, one for each of the 3 functions whose goals frama-c-array leaves unproved", "cbmc borrow.h default: 2 of 2 harnesses verified, one for each of the 2 functions whose goals frama-c-borrow leaves unproved", "cbmc vec_fmt.h default: 1 of 1 harness verified, one for the function whose goals frama-c-vec-fmt leaves unproved" and "cbmc priority_queue.h default: 1 of 1 harness verified, one for the function whose goals frama-c-priority-queue leaves unproved". No other annotation. | a failure, or another notice | M–H: the run here; the runner's own speed |
+| C3 | **The five jobs' logs**: each harness "VERIFIED, 0 of N properties failed, MiniSat" and each control "refuted, 1 of N properties failed", N as measured here: `hashmap.c` 21; `array.c` 62, 47 and 47, and the control 62, at `default`, 55, 40, 40 and 55 at `no_require`; `borrow.c` 72; `vec_fmt.c` 108 and the control 106; `priority_queue.c` 68. | another count, a harness not verified, or another solver | H: CBMC's counts do not depend on the machine |
+| C4 | **`8`**: its two jobs green, neither with an annotation. Its CBMC step's line #302's, but the five units' figures, as measured here, after the bitset's; "workflow lists: 19 workflows, 803 files their jobs read against their paths: 0 problem(s)"; the lines of `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #302's. | a failure, an annotation, or another line | H: run here |
+| C5 | **`17`**: green, its notice #67's. | a failure, or another notice | H |
+
+**Not predicted**: the times, and which harness is the slowest in each
+job.
+
+### What follows
+
+- **If C2 to C4 hold**, '87 is done: every function of `data/` and
+  `semantics/` in which WP leaves a goal of its own is checked by CBMC,
+  `cc-vec_struct`'s at `int`, the same macro body; `8` holds each unit
+  to its proof job's pins. The to-do row's next is '25, tcc in CI, or
+  the author's other choice.
+- **CBMC 5.95.1's misjudgments**, three forms measured in '87 (VERIFY-259
+  and VERIFY-261), are the author's to report upstream, if the author
+  chooses, once checked against CBMC's newest release.
