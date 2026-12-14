@@ -66158,6 +66158,7 @@ record of '84.
 | **ID**         | VERIFY-256 |
 | **Date**       | 2026-12-14 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-14 — Scored: W1 and W2 MATCH. CLOSED: two of two ("Scored", below). `8` ran, green at its first attempt, every line #296's. `docs/frama-c.md`'s second part stands: what each plugin CI runs leaves out, and why. The Status above is the record as committed. |
 | **Baseline**   | fabc9012 (VERIFY-255's change; its close is pushed with this): `8` #296 there, green. |
 | **Scope**      | `docs/frama-c.md`: its second part, a section between the plugins and the release; its lead, naming the parts; one row of its release table corrected. No code, workflow or pin. |
 | **Category**   | To-do item '84, the Frama-C audit, its second part. |
@@ -66216,3 +66217,23 @@ record of '84.
   CI does not run and whether they would check what these leave out, is
   the next record of '84; the fourth, the records' dispositions that no
   longer hold, after it.
+
+### Scored (2026-12-14)
+
+The push of ad13f035, 5af9bd2e and 7860a963 started one workflow, green at
+its first attempt: `8 · Records` #297 in 18 s, its two jobs green, with no
+annotation.
+
+| # | scored |
+|---|--------|
+| W1 | **MATCH.** `8`, and no other. |
+| W2 | **MATCH.** `8`'s two jobs green, neither with an annotation; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check`, and "workflow lists: 19 workflows, 770 files their jobs read against their paths: 0 problem(s)", #296's. |
+
+Two of two.
+
+**Not predicted.** Nothing beyond the time.
+
+**Closed.** `docs/frama-c.md`'s second part stands: what each plugin CI
+runs leaves out, and where each limit is argued; and VERIFY-255's `-c11`
+row is corrected. Its third part, the plugins CI does not run and whether
+they would check what these leave out, is the next record of '84.
