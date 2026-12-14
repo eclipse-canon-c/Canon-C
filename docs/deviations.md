@@ -66058,6 +66058,7 @@ atomics first, are the author's to send, and stay out of this repository.
 | **ID**         | VERIFY-255 |
 | **Date**       | 2026-12-14 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-14 — Scored: V1 and V2 MATCH. CLOSED: two of two ("Scored", below). `8` ran, green at its first attempt, every line #295's. `docs/frama-c.md`'s first part stands: the ten plugins CI runs, and the release it pins, 29.0, against the current, 33.0. The Status above is the record as committed. |
 | **Baseline**   | cacf0a2d (VERIFY-254's change; its close is pushed with this): `8` #295 there, green. |
 | **Scope**      | A new document, `docs/frama-c.md`, its first part; a sentence in `docs/verification.md`'s trust list pointing to it. No code, workflow or pin. |
 | **Category**   | To-do item '84, the Frama-C audit, its first part (the author's call of 2026-12-11: a document first, each real gap then its own row). |
@@ -66126,3 +66127,24 @@ atomics first, are the author's to send, and stay out of this repository.
 - **The upgrade**, 29.0 to 33.0 or to 34.0 once released: a row of its
   own, the author's to place. It measures again every pin the plugins
   give, and needs Why3 1.8.
+
+### Scored (2026-12-14)
+
+The push of 63920adb, c29b7e65 and fabc9012 started one workflow, green at
+its first attempt: `8 · Records` #296 in 15 s, its two jobs green, with no
+annotation.
+
+| # | scored |
+|---|--------|
+| V1 | **MATCH.** `8`, and no other. |
+| V2 | **MATCH.** `8`'s two jobs green, neither with an annotation; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check`, and "workflow lists: 19 workflows, 770 files their jobs read against their paths: 0 problem(s)", #295's. |
+
+Two of two.
+
+**Not predicted.** Nothing beyond the time.
+
+**Closed.** `docs/frama-c.md`'s first part stands: the ten plugins CI runs,
+on what and where, From and NonTerm not among them; and the release CI
+pins, 29.0, four releases behind the current, 33.0, whose setup needs Why3
+1.8. Its second part, what each plugin leaves out and why, is the next
+record of '84.
