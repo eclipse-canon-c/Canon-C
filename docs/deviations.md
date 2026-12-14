@@ -66897,3 +66897,151 @@ vector's callbacks the item names, and `region_end`'s hooks, which
 `region.c` checks since VERIFY-222. What is left is the author's to
 order: the hashmap's two own goals, its masks; the bitset's 21; array.h's
 6, vec_fmt.h's 4, borrow.h's 4 and priority_queue's 1.
+
+---
+
+## VERIFY-261: Pre-registration — '87's Third Part: The Bitset's Twelve Functions Whose Goals WP Leaves Unproved, Under CBMC
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-261 |
+| **Date**       | 2026-12-14 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 752f89e3 (VERIFY-260's change; its close is pushed with this): `8` #301, `17` #66 and `18` #22 there, green. |
+| **Scope**      | `tools/cbmc/bitset.c`, new: a harness for each of the twelve functions, and the control. `tools/cbmc/cbmc.py`: the unit; a unit with no file of names takes its names from its header's own functions (`instance_names`). `.github/workflows/cbmc.yml`: the job `cbmc-bitset`, and `data/bitset.h` and `semantics/borrow.h` in its lists of paths. `records.yml`'s CBMC step, `tools/cbmc/README.md`, `.github/workflows/README.md`, `README.md`, `docs/status.md` and `docs/verification.md`: the unit. |
+| **Category**   | To-do item '87, its third part: the bitset, the author's choice (2026-12-14). |
+
+### What is missing
+
+`frama-c-bitset` pins 74 goals: 53 inherited, memory.h's 31, bits.h's
+12, borrow.h's 4 and Option's 6 at `usize`, and 21 of the bitset's own,
+in twelve functions: `bitset_init` 5, `bitset_clear_all` 4,
+`bitset_set_all` 3, and one each in `bitset_clear_padding`,
+`bitset_set`, `bitset_clear`, `bitset_toggle`, `bitset_find_next`,
+`bitset_find_next_option`, `bitset_as_bytes`, `bitset_as_cbytes` and
+`bitset_as_borrowed_bytes`. They are frames, the preconditions of their
+calls to `mem_zero`, `mem_set` and the three byte views' constructors,
+which hand the words to a byte view WP's model does not carry across,
+and postconditions: the words zero, the padding zero, a find's bound.
+And where the contracts stop short of the docs, nothing proves the docs:
+`find_next`'s contract says its result is above `prev` and below the
+capacity, not that it is the least set bit there, since `bits_ctz` is
+specified by its range alone (bitset.h, "the search family and the
+minimality cap"). No second method checks the twelve against what
+`bitset.h` says they do; the tests check them on the inputs they give.
+
+### What is decided
+
+- **The functions those goals are in**: the twelve, a harness each,
+  `tools/cbmc/bitset.c`. The bitset is a module of plain functions, not
+  an instance of a macro: the unit names no file of names, and `check`
+  reads the names of its header's own functions, 32, as `check` reads
+  any header's.
+- **What each must do**, from `bitset.h`'s words, not its code: `init`
+  stores its words and capacity, its word count `BITSET_WORD_COUNT` of
+  the capacity, and zeroes those words; `clear_padding` zeroes the bits
+  from the capacity to the words' end and keeps every bit below it;
+  `set`, `clear` and `toggle` set, clear or invert bit `i` and keep every
+  other bit, the padding zero; `clear_all` clears every word; `set_all`
+  sets every bit below the capacity, the padding zero; `find_next` gives
+  the least set bit above `prev` and below the capacity, or `BITSET_NPOS`
+  if there is none, and `find_next_option` Some of it or None; the three
+  views cover the words, word count times 8 bytes, the borrowed one
+  tagged with the Bitset. For `NULL`, and for a Bitset whose words are
+  `NULL`, each but `init` and `clear_padding` changes nothing, the finds
+  give none and the views are empty. No word past the word count is
+  written, and the fields are kept.
+- **The inputs**: a Bitset `NULL`, one whose words are `NULL`, its other
+  fields any, or a live one: a capacity of 1 to 192 bits, its words that
+  many words' worth in an object of 3, every word any value, its padding
+  zero where the function requires it (`bitset_pad`: `set`, `clear` and
+  `toggle`); `init`'s Bitset and words `NULL` or objects of their own;
+  an index, a `prev` and a capacity any. A bit is checked at an index
+  any.
+- **The checks**: CBMC's of undefined behaviour. The bitset checks with
+  `require_msg` `init`'s arguments, an index, and `clear_padding`'s
+  `NULL`: on `default` a contract fails exactly where one of those is
+  broken, as in `ownership.c`; on `no_require` (`-DCANON_NO_REQUIRE`),
+  the build the proofs make, the preconditions hold.
+- **The objects**: the Bitset a static object, as the vector is in
+  `vec.c`; its words an object allocated by its size in bytes, which
+  CBMC types as bytes (below).
+- **The control**: a live bitset always having a next set bit, refuted
+  by its one property on each path.
+- **The job**: `cbmc-bitset`, beside the fifteen, with `apt-install`'s
+  entry `cbmc`. Enforced from run 1.
+- **Not here**: '87's later parts, the hashmap's two goals, its masks,
+  and array.h's 6, vec_fmt.h's 4, borrow.h's 4 and priority_queue's 1.
+
+### Measured here
+
+With Ubuntu 24.04's CBMC 5.95.1, as `18` installs it:
+
+- **The pins**, read as `record_coverage.py` reads them: `frama-c-bitset`
+  74 names, 21 of the twelve functions, as above.
+- **`cbmc.py check`**: "12 functions of data/bitset.h whose goals
+  frama-c-bitset leaves unproved, 12 harnesses" after Result's figures,
+  and "0 problem(s)". With `bitset_set` taken from the list:
+  "bitset_set_live_ensures_3_part3: frama-c-bitset pins it, a goal of
+  bitset_set, which tools/cbmc/bitset.c does not list", not `set_all`'s;
+  `bitset_find_next` and `bitset_clear` the same, not `find_next_option`'s
+  nor `clear_all`'s; `bitset_count` added: "pins no goal of it"; a name
+  of no function: "no name of data/bitset.h at its instance".
+- **`cbmc.py run tools/cbmc/bitset.c`**: on each path "12 of 12
+  harnesses verified, one for each of the 12 functions whose goals
+  frama-c-bitset leaves unproved; the control refuted", the slowest
+  `find_next_option` at `default`, 10.4 s, and `find_next` at
+  `no_require`, 6.1 s, the two finds 6.1 to 10.4 s over the runs here
+  and the others 0.5 s or less, the unit in 0.4 and 0.3 minutes. Each
+  harness "VERIFIED, 0 of N properties failed, MiniSat", N at `default`
+  494 (`init`, `clear_all`, `set_all`), 493 (the two finds) and 492 (the
+  seven others), and the control "refuted, 1 of 493 properties failed";
+  at `no_require` 25 fewer each, `contract_fail_`'s 7 and 6 each in
+  `set`, `clear` and `toggle`, their index checks' reads: 469, 468 and
+  467, and 1 of 468.
+- **Eighteen faults planted** in a copy of `bitset.h`, one at a time,
+  each refuted by its harness on `default`: `init`'s word count rounded
+  down, its last word not zeroed; `clear_padding` clearing the bit below
+  the capacity too; `set` setting the next bit, its index check one too
+  wide; `clear` clearing every other bit of the word; `toggle` setting
+  the bit; `clear_all` leaving the last word, not handling `NULL`;
+  `set_all` leaving the padding set, setting each byte to 0x7F;
+  `find_next` giving `prev` itself, skipping the first word, giving a
+  padding bit; `find_next_option` giving Some for none; `as_bytes` and
+  `as_cbytes` counting their length in words; `as_borrowed_bytes` not
+  tagging the view. On `no_require` all but the index check one too
+  wide: there the check is compiled out and the index within the
+  capacity. A fault planted first in its place, `clear_all` not handling
+  `NULL` words, changes nothing: `mem_zero` does nothing for `NULL`.
+- **What CBMC 5.95.1 misjudged**, before the words were allocated by
+  bytes: with them a static array of 3 `u64`s, the claims of `init`,
+  `clear_all` and `set_all` reported false, a word a `memset` of a size
+  it keeps symbolic writes left as it was in its counterexample
+  (`mem_zero`'s and `mem_set`'s); with `--z3` or `--cvc5` those runs end
+  in "VERIFICATION ERROR", undecided. The form VERIFY-259 measured for
+  `memmove` and `memcpy` into `int`s.
+- **`which_workflows.py`**: `8`, `17` and `18`; its check "19 workflows,
+  791 files their jobs read against their paths: 0 problem(s)", three
+  more, `bitset.c`, `data/bitset.h` and `semantics/borrow.h`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| B1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| B2 | **`18`**: its sixteen jobs green. The fifteen others' 30 notices #22's, times and slowest names aside. `cbmc-bitset`: two notices, "cbmc bitset.h default" and "cbmc bitset.h no_require", each "12 of 12 harnesses verified, one for each of the 12 functions whose goals frama-c-bitset leaves unproved; the control refuted", its slowest one of the two finds. No other annotation. | a failure, another notice, or another slowest in `cbmc-bitset` | M–H: the run here; the runner's own speed |
+| B3 | **`cbmc-bitset`'s log**: on each path each harness "VERIFIED, 0 of N properties failed, MiniSat", N at `default` 494, 492, 492, 492, 492, 494, 494, 493, 493, 492, 492 and 492 for `init`, `clear_padding`, `set`, `clear`, `toggle`, `clear_all`, `set_all`, `find_next`, `find_next_option`, `as_bytes`, `as_cbytes` and `as_borrowed_bytes`, and at `no_require` each 25 fewer; the control "refuted, 1 of 493" and "1 of 468 properties failed". | another count, a harness not verified, or another solver | H: CBMC's counts do not depend on the machine |
+| B4 | **`8`**: its two jobs green, neither with an annotation. Its CBMC step's line #301's, but "12 functions of data/bitset.h whose goals frama-c-bitset leaves unproved, 12 harnesses" after Result's figures; "workflow lists: 19 workflows, 791 files their jobs read against their paths: 0 problem(s)"; the lines of `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #301's. | a failure, an annotation, or another line | H: run here |
+| B5 | **`17`**: green, its notice #66's. | a failure, or another notice | H |
+
+**Not predicted**: the times, and which harness is the slowest in the
+fifteen other jobs, or which of the two finds in `cbmc-bitset`.
+
+### What follows
+
+- **If B2 to B4 hold**, `18` checks the bitset's twelve functions where
+  WP leaves its goals, among them `find_next`'s minimality, which no
+  contract states: '87's third part is done.
+- **Next**, the author's choice: '87's last part, the hashmap's two
+  goals, its masks, with array.h's 6, vec_fmt.h's 4, borrow.h's 4 and
+  priority_queue's 1; or '87 ends here.
