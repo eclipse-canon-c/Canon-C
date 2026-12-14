@@ -66048,3 +66048,81 @@ each, in each check and under both versions, in a few lines of C. '86's
 upgrade has nothing to wait for yet. The reports to CPAchecker's
 maintainers, drafted from the reproducers and this run's lines, the
 atomics first, are the author's to send, and stay out of this repository.
+
+---
+
+## VERIFY-255: Pre-registration — Frama-C in Canon-C's CI, Its First Part: the Plugins CI Runs, on What and Where, and the Release It Pins, 29.0, Against the Current, 33.0
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-255 |
+| **Date**       | 2026-12-14 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | cacf0a2d (VERIFY-254's change; its close is pushed with this): `8` #295 there, green. |
+| **Scope**      | A new document, `docs/frama-c.md`, its first part; a sentence in `docs/verification.md`'s trust list pointing to it. No code, workflow or pin. |
+| **Category**   | To-do item '84, the Frama-C audit, its first part (the author's call of 2026-12-11: a document first, each real gap then its own row). |
+
+### What is missing
+
+- Nothing sets out, in one place, which of Frama-C's plugins CI runs, on
+  what and where: each has its own section in `docs/verification.md`,
+  its own README, and its row in the workflows map.
+- '84's scope named From and NonTerm among the plugins CI uses. No
+  workflow, tool or probe passes an option of theirs: CI runs ten
+  plugins, WP with its smoke tests, RTE, Variadic, Eva, MdR, Report,
+  E-ACSL, Aoraï, MetAcsl and Metrics.
+- Nothing compares the release CI pins with the current one. CI pins
+  Frama-C 29.0 (Copper, 2024-06-06); 30.0, 31.0, 32.0 and 32.1, and 33.0
+  (Arsenic, 2026-07-24) have come since, and 34.0 (Selenium) has been in
+  beta since 2026-11-13 (Frama-C's news page).
+
+### What is decided
+
+- **A document, `docs/frama-c.md`, written in parts, a record each.**
+  This part: the plugins CI runs, what each does here, on what and where;
+  the plugins it does not run, named; the releases since 29.0, the
+  changes in Frama-C's changelog that touch what CI runs, and what an
+  upgrade would measure again. The parts after: what each plugin leaves
+  out and why; the plugins not run and whether they would fit; the
+  records' dispositions that no longer hold.
+- **An upgrade is not started here**: a real gap, its own row, the
+  author's to place.
+
+### Measured here
+
+- **The plugins**: every option CI passes to Frama-C, from the workflows,
+  `.github/actions/` and `tools/`: WP's, RTE's through `-wp-rte`,
+  `-wp-smoke-tests`, `-variadic-no-translation`, Eva's, MdR's `-mdr-gen`,
+  `-report-csv`, `-aorai-automata`, MetAcsl's `-meta`, `-meta-checks`
+  and others, `-metrics`, and E-ACSL through `e-acsl-gcc.sh`; no option of
+  From, NonTerm, Inout, Callgraph, Slicing, Impact, Sparecode,
+  Instantiate or the others.
+- **The options an upgrade renames**: `-variadic-no-translation` in
+  `proofs-semantics.yml` and `machdeps.yml` (`diag.h`), `agreement.py`,
+  `metacsl.py` and VERIFY-073's probe; `-c11` in `metrics.py`, `eva.py`
+  and `aorai.py`; `-wp-par` in one job of `proofs-data.yml`; none of
+  `-wp-simpl`, `-wp-let`, `-wp-detect`, `-wp-cache-env` or
+  `-e-acsl-full-mmodel`.
+- **The releases**: Frama-C's news page, its changelog's entries for
+  30.0 to 33.0 (its WP and RTE entries read in full; the others'
+  selected), and opam's frama-c 33.0, which needs Why3 `>= "1.8.2" &
+  < "1.9.0"` and OCaml `>= "4.14.0"`; MetAcsl's latest release, 0.11
+  (2026-09-08, Frama-C's feed).
+- **`which_workflows.py`**: `8` alone.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| V1 | **The workflows**: `8` runs, and no other. | another set | H: `which_workflows.py` |
+| V2 | **`8`**: its two jobs green, neither with an annotation; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check`, and the workflow lists' "19 workflows, 770 files their jobs read against their paths: 0 problem(s)", #295's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the time.
+
+### What follows
+
+- **If V1 and V2 hold**, the document's first part stands; the second,
+  what each plugin leaves out and why, is the next record of '84.
+- **The upgrade**, 29.0 to 33.0 or to 34.0 once released: a row of its
+  own, the author's to place. It measures again every pin the plugins
+  give, and needs Why3 1.8.
