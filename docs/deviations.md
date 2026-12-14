@@ -67293,3 +67293,134 @@ pins. With VERIFY-259 to VERIFY-261, every function of `data/` and
 `semantics/` in which WP leaves a goal of its own is checked by CBMC, at
 the type its proof job proves; `cc-vec_struct`'s, the vector's at a
 struct type, at `int`, the same macro body. '87 is done.
+
+---
+
+## VERIFY-263: Pre-registration — '25: TinyCC in CI, the Tests Built and Run by a C99 Compiler Without GNU C
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-263 |
+| **Date**       | 2026-12-15 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 2afbba81 (VERIFY-262's change; its close is pushed with this): `8` #303, `17` #68 and `18` #24 there, green. `2`'s last run, #213 at f9a7cbcb, green; nothing `2` reads has changed since. |
+| **Scope**      | `.github/workflows/platforms.yml`: the job `tcc`, four legs, and the workflow's header. `.github/workflows/README.md`, `README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: TinyCC where each lists the compilers and the builds. |
+| **Category**   | To-do item '25, tcc in CI, the author's choice (2026-12-15). |
+
+### What is missing
+
+The tests are built and run by GCC, Clang and MSVC, at several versions
+and platforms, and by CompCert, whose jobs block nothing. Among the
+blocking builds MSVC's alone defines no `__GNUC__`, and on Linux each
+defines it: there a header's portable branch, the one a compiler without
+GNU C takes, runs where a flag asks for it. TinyCC, a small C compiler
+with a preprocessor and a code generator of its own, is in Ubuntu's
+archive; the to-do list's '25 asks for it in CI, and has no trace in the
+records.
+
+### What is decided
+
+- **The job**: `tcc` in `2 · Platforms`, where the CI map puts a new
+  portability check, on `ubuntu-24.04` beside `musl`; Ubuntu's `tcc`
+  through `.github/actions/apt-install`, its entry `tcc`. Four legs, as
+  `big-endian-32`'s: Release and Debug, each with `CANON_LIFETIME` `off`
+  and `debug`.
+- **Its checks before the build**: from `tcc -dM -E`, that tcc's default
+  is C99 (`__STDC_VERSION__` 199901L) and that it defines neither
+  `__GNUC__` nor `__clang__`; then that CMake took it for TinyCC. Each an
+  error and a failed step otherwise: a tcc that defined `__GNUC__` would
+  test the GNU branches, and no longer these.
+- **The build and the tests**: CMake as the other jobs configure it, with
+  `CMAKE_C_COMPILER=tcc`; every test, `ctest --output-on-failure
+  --no-tests=error`. The project's flags reach tcc as written, `-Wall
+  -Wextra -Wpedantic -Werror`, of which tcc takes `-Wall` and `-Werror`
+  and ignores the two others. CMake's TinyCC module gives no `-std`
+  option and no optimisation: Release `-DNDEBUG`, Debug `-g`.
+- **The notice**: one a leg, "tcc <build type> <lifetime>: Ubuntu's tcc
+  <its package's version>, C99 without `__GNUC__`; N of N tests passed".
+- **Enforced from run 1**: a failure fails the push, as `2`'s other jobs
+  do; every leg passes here.
+- **Left out, each measured below**: tcc's bounds checker, `-b`, which
+  stops two tests on a false report; and a header-by-header compile, as
+  `embedded` makes: tcc compiles a `static inline` function only where it
+  is called, so a header compiled alone would show its declarations and
+  not its functions. The tests compile the functions they call.
+- **The documents**: tcc beside the other compilers in
+  `.github/workflows/README.md`'s row 2, `docs/architectures.md`'s
+  "Tested on", `docs/status.md`'s x86-64 row, `docs/verification.md`'s
+  other builds, and the README's "Builds and tests" and its paragraph on
+  the fallbacks.
+
+### Measured here
+
+With Ubuntu 24.04's `tcc` and CMake 3.28:
+
+- **The package**: `tcc` 0.9.27+git20200814.62c30a4a-1, a snapshot of
+  2020-08-14, "tcc version 0.9.27 (x86_64 Linux)"; one file, 278,228
+  bytes, which needs `libc6` and recommends `libc6-dev`, both on the
+  runner.
+- **Its macros**: `__STDC_VERSION__` 199901L, `__TINYC__` 927 and
+  `__LP64__`; neither `__GNUC__` nor `__clang__`. The job's check refuses
+  GCC, whose default is 201710L, and GCC and Clang at `-std=c99`, each
+  defining `__GNUC__`.
+- **The branches it takes**: `checked.h`'s `CANON_HAS_BUILTIN_OVERFLOW`
+  0, and `bits.h`'s `CANON_BITS_GNUC` and `CANON_BITS_MSVC` 0: the
+  fallbacks the proofs check; at `CANON_LIFETIME_DEBUG`, `lifetime.h`'s
+  level 4, `CANON_LIFETIME_ATOMIC_IDS` 0. GCC here: 1, 1 and 0, and level
+  1 at its default, C17. CMake's checks for a 64-bit atomic both fail,
+  with libatomic and without, and nothing is linked for it.
+- **CMake**: "The C compiler identification is TinyCC"; the flags
+  `-DNDEBUG -Wall -Wextra -Wpedantic -Werror` at Release, `-g` and the
+  same four at Debug; no `-std` option. CMake's master of 2026-12-14
+  gives TinyCC the same flags, so the runner's CMake should too.
+- **The warnings**: tcc takes `-Wall -Werror`, an implicit declaration
+  stopping the compile; it ignores `-Wextra` and `-Wpedantic`, naming
+  them only under `-Wunsupported`.
+- **The four legs**: each builds every target with no diagnostic and
+  passes 61 of 61 tests. The job's steps, as written, run here for each,
+  the install aside, each notice as D2 gives it.
+- **A fault planted**: `checked.h`'s builtins unguarded, `#if 1` for its
+  test of `__GNUC__` and `__clang__`: the build stops, 16 files failing at
+  "implicit declaration of function '__builtin_add_overflow'" or of
+  `__builtin_mul_overflow`.
+- **`static inline`**: tcc compiles such a function's body only where it
+  is called. Uncalled, one that calls an undeclared function, or reads a
+  member of an incomplete struct, compiles without a word; called, the
+  first stops the compile. `tools/embedded_compile_check.sh` with tcc
+  compiles its 229 units, 85 headers twice and 59 tests, but a header
+  alone shows it none of its functions.
+- **`-b`**: tcc's bounds checker, at Debug, passes 59 of 61:
+  `option_test` and `result_test` stop, "BCHECK: ... is outside of the
+  region" and "RUNTIME ERROR: invalid memory access", in
+  `option_Point_filter` and `result_Point_MyError_and`, each a function
+  that returns a conditional of struct type (`IMPL_OPTION_FILTER`'s,
+  `IMPL_RESULT_AND`'s). Fourteen lines without Canon-C do the same, a
+  function returning `r_.is_ok ? other : r_` of a struct; without `-b`,
+  and under GCC's ASan and UBSan, it runs and exits 0. The report is
+  tcc's, and false.
+- **`which_workflows.py`**: `2`, `8` and `17`; its check "19 workflows,
+  803 files their jobs read against their paths: 0 problem(s)", #303's:
+  the job reads no file `2` did not.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| D1 | **The workflows**: `2`, `8` and `17` run, and no other. | another set | H: `which_workflows.py` |
+| D2 | **`tcc`**: its four legs green at their first attempt, and their four notices: "tcc Release off: Ubuntu's tcc 0.9.27+git20200814.62c30a4a-1, C99 without `__GNUC__`; 61 of 61 tests passed", and the same at "Release debug", "Debug off" and "Debug debug". In each log "tcc version 0.9.27 (x86_64 Linux)", "The C compiler identification is TinyCC", both 64-bit atomic checks failed, and "100% tests passed, 0 tests failed out of 61". | a leg not green, another notice, or another of those lines | M–H: the run here; the runner's CMake not measured |
+| D3 | **`2`'s other jobs**: their 68 green, and their 203 notices #213's, times and `embedded`'s slowest header aside. No other annotation in `2`. | a failure, another notice, or another annotation | M: 68 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads) |
+| D4 | **`8`**: its two jobs green, neither with an annotation; "workflow lists: 19 workflows, 803 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #303's. | a failure, an annotation, or another line | H: run here |
+| D5 | **`17`**: green, its notice #68's. | a failure, or another notice | H |
+
+**Not predicted**: the times; which leg saves the cache entry, the others
+told that another job may be creating it; and the order the legs end in.
+
+### What follows
+
+- **If D2 holds**, '25 is done: every push that touches the library, its
+  tests or the build runs the tests under tcc, a compiler without GNU C,
+  on the proved paths, and fails if one does not pass. The to-do row's
+  next is '51, VERIFY-039's audit, or the author's other choice.
+- **tcc's false report under `-b`** is the author's to send upstream, if
+  the author chooses, once checked against tinycc's current sources:
+  Ubuntu's is a snapshot of 2020.
