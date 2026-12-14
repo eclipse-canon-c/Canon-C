@@ -66488,3 +66488,172 @@ The gaps it found are the author's to take up, each as a row of its own:
 the upgrade to 33.0, From on `diag.h`'s three `\from` clauses, Instantiate
 at `memcmp`'s nine calls, Typestates after the upgrade, and the code and
 workflow comments left as they were.
+
+---
+
+## VERIFY-259: Pre-registration — '87's First Part: The Vector's Six Functions Whose Goals WP Leaves Unproved, Under CBMC
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-259 |
+| **Date**       | 2026-12-14 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 033186f3 (VERIFY-258's change; its close is pushed with this): `8` #299 there, green; `17` #64 at b858046f (VERIFY-253's change) and `18` #20 at 18e270d0 (VERIFY-246's change), each the last run, green. |
+| **Scope**      | `tools/cbmc/vec.c`, new: a harness for each of the six functions, and the control. `tools/cbmc/cbmc.py`: the unit, the functions it names and the proof job whose pins hold them, and `check`'s comparison of the two (`goal_problems`). `.github/workflows/cbmc.yml`: the job `cbmc-vec`, and the vector's headers and those they include in its lists of paths. `records.yml`'s CBMC step, `tools/cbmc/README.md`, `.github/workflows/README.md` (rows `8` and `18`, and a rule), `README.md`, `docs/status.md` and `docs/verification.md`: the unit; and the counts of CBMC's runs CPAchecker holds, scoped to `core/`. |
+| **Category**   | To-do item '87, its first part: the vector, the author's choice (2026-12-14). |
+
+### What is missing
+
+'87 asks for a second tool where WP is weakest: CBMC on the functions in
+which the proofs leave goals unproved, pinned by name, not on every
+function of the library as '42 did for `core/`. `frama-c-vec` proves the
+vector at `int`, `DEFINE_VEC(static inline, int)`, and pins 93 goals it
+leaves: 45 inherited (memory.h's 31, arena.h's 2, and Option's 6 and
+Result's 6, the run-time checks on the callbacks' pointers), and 48 of
+the vector's own functions, in six of them: `vec_int_fill` 24, its
+memory accesses, frame, postconditions and termination;
+`vec_int_append_array` 8, `vec_int_insert` 7 and `vec_int_remove` 7,
+their frames, the preconditions of their calls to `mem_copy` and
+`mem_move`, and a postcondition each; `vec_int_alloc` 1, the
+precondition of its call to `vec_int_init`; and `vec_int_free` 1, of its
+call to `mem_free`. `cc-vec`, the same functions with their contracts in
+the macro body under `-CC`, proves `fill`'s 24 and leaves the other 24.
+No second method checks the six against what `vec_impl.h` says they do;
+the tests check them on the inputs they give.
+
+### What is decided
+
+- **The functions those goals are in, not the header's every function**:
+  the six, at `int` as `frama-c-vec` instantiates the vector, a harness
+  each, `tools/cbmc/vec.c`. The run-time checks on the callbacks'
+  pointers, which the item names with the vector, are twelve goals of
+  Option's and Result's combinators, at `int` and at (Bool, Error), which
+  the vector instantiates: they go with '87's part on the combinators.
+- **What each must do**, from `vec_impl.h`'s words, not its code: `fill`
+  appends the value up to the room left, `count` times or fewer, and does
+  nothing for `NULL`; `insert` puts the item at `i` and shifts the
+  elements from `i` to the length one further; `remove` gives the element
+  at `i` in `*out` and shifts those after it one back, the old last slot
+  unclaimed; `append_array` copies `count` elements from `src` past the
+  length; each with its errors in their order, `ERR_INVALID_ARG` for
+  `NULL` first, and an error changing nothing; every other element, and
+  the buffer and capacity, as they were. `alloc` gives an empty vector of
+  `capacity` elements, its buffer its own heap object at offset 0, or,
+  for 0, a capacity above `CANON_VEC_MAX_CAPACITY / sizeof(int)` or
+  `malloc` failing, the empty vector, nothing left allocated; `free`
+  frees what `alloc` gave and leaves the vector empty, `NULL` and 0, and
+  does nothing for `NULL`.
+- **The inputs**: a vector `NULL`, or as its invariant allows, its buffer
+  `NULL` with capacity 0, or `capacity` elements, up to 8, at any offset
+  in an object of 8 `int`s, its length at most its capacity, every
+  element any value; an index, a value and a count any; `remove`'s `out`
+  `NULL` or an `int` of its own; `append_array`'s `src` `NULL` or at any
+  offset in an object of 8, its `count` elements there where it copies;
+  `alloc`'s capacity any; `free`'s vector one `alloc` gave, at any length
+  its capacity allows. An element is checked at an index any, inside the
+  range the function writes and outside it.
+- **The checks**: CBMC's of undefined behaviour, and `malloc` failing as
+  it may (`--malloc-may-fail --malloc-fail-null`, as for `memory.c`).
+  The preconditions are `vec_impl.h`'s; under them no contract may fail,
+  and the handler checks that none does, as in `memory.c`.
+- **The paths**: `default`; and `no_require` (`-DCANON_NO_REQUIRE`), the
+  build the proofs make, as for `ownership.c`.
+- **Two forms the harnesses avoid**, which CBMC 5.95.1 misjudges
+  (measured, below): its objects are allocated by their size in bytes,
+  which it types as bytes, and the vector is a static object, `NULL`
+  given in a call of its own.
+- **The check, in `8`**: the unit names its functions, the proof job
+  whose goals they are, and the prefix of the instance's functions,
+  `vec_int_`. `cbmc.py check` reads the job's pinned names as
+  `record_coverage.py` reads them, and fails where a listed function
+  names no pinned goal, or a pinned goal of `vec_int_`'s functions is no
+  listed function's: a goal WP proves at last, or one it leaves in
+  another function, changes the six, and `8` fails until the unit
+  follows.
+- **The control**: `insert` never inserting, refuted by its one property
+  on each path.
+- **The job**: `cbmc-vec`, beside the twelve, with `apt-install`'s entry
+  `cbmc`. Enforced from run 1.
+- **CPAchecker**: not on `vec.c`. `19`'s paths name the harness files it
+  runs, and `vec.c` is not among them; the 442 runs CBMC verifies, of
+  which CPAchecker holds 288 TRUE, are `core/`'s, and the README,
+  `status.md` and `verification.md` now say so.
+
+### Measured here
+
+With Ubuntu 24.04's CBMC 5.95.1, as `18` installs it:
+
+- **The pins**, read as `record_coverage.py` reads them: `frama-c-vec`
+  93 names, 48 of `vec_int_`'s functions, `fill` 24, `append_array` 8,
+  `insert` 7, `remove` 7, `alloc` 1 and `free` 1; `cc-vec` the same but
+  `fill`'s.
+- **`cbmc.py check`**: "6 functions of data/vec/vec.h whose goals
+  frama-c-vec leaves unproved, 6 harnesses", after the twelve headers'
+  figures as before, and "0 problem(s)". With `vec_int_free` taken from
+  the list: "vec_int_free_call_mem_free_requires: frama-c-vec pins it,
+  and no function tools/cbmc/vec.c lists has it"; with `vec_int_push`
+  added: "vec_int_push: frama-c-vec pins no goal of it".
+- **`cbmc.py run tools/cbmc/vec.c`**: on each path "6 of 6 harnesses
+  verified, one for each of the 6 functions whose goals frama-c-vec
+  leaves unproved; the control refuted", the slowest
+  `harness_vec_int_fill`, 11.9 and 10.5 s, the others 3.1 s or less, the
+  unit in 0.4 and 0.3 minutes. Each harness "VERIFIED, 0 of N properties
+  failed, MiniSat", N at `default` 499 (`fill`), 500 (`insert`,
+  `remove`), 527 (`append_array`) and 510 (`alloc`, `free`), and the
+  control "refuted, 1 of 500 properties failed"; at `no_require` 7 fewer
+  each, `contract_fail_`'s, as for `ownership.c`: 492, 493, 493, 520,
+  503 and 503, and 1 of 493.
+- **Eighteen faults planted** in a copy of `vec_impl.h`, one at a time,
+  each refuted by its harness on both paths: `fill` filling one past the
+  room, growing the length by `count`, writing from index 0; `insert`
+  shifting one element short, refusing the end, inserting into a full
+  vector, its two errors swapped; `remove` giving the next element,
+  shifting the wrong way, keeping its length, an empty vector out of
+  range; `append_array` copying one element short, copying past the
+  capacity, copying to index 0; `alloc` without its bound on the
+  capacity, one element short; `free` not freeing, keeping the capacity.
+  The bound's removal only the claim that the empty vector leaves
+  nothing allocated refutes: past the bound, `vec_int_init` gives the
+  empty vector for the buffer `alloc` got, and the buffer is left
+  allocated.
+- **What CBMC 5.95.1 misjudged**, before the two forms were avoided:
+  - with the objects allocated as `8 * sizeof(int)`, which it types as
+    `int`s, the claims on the elements of `insert`, `remove` and
+    `append_array` reported false, the elements a `memmove` or `memcpy`
+    of a size it keeps symbolic writes left as they were in its
+    counterexample; with `--z3` or `--cvc5` those runs end in
+    "VERIFICATION ERROR", undecided;
+  - with the vector's address `malloc`'s, or `NULL` on another path,
+    `remove`'s shift reported false, and its trace not built, CBMC
+    stopping on an invariant, `flattening/boolbv_get.cpp:41`; with
+    `--z3` or `--cvc5`, that run with the address `malloc`'s is
+    verified.
+- **`which_workflows.py`**: `8`, `17` and `18`; its check "19 workflows,
+  786 files their jobs read against their paths: 0 problem(s)", 16 more
+  than #299's 770: `vec.c` and the fifteen headers `cbmc-vec` reads that
+  no job of `18` read before.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Z1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| Z2 | **`18`**: its thirteen jobs green. The twelve others' 26 notices #20's, times and slowest names aside. `cbmc-vec`: two notices, "cbmc vec.h default" and "cbmc vec.h no_require", each "6 of 6 harnesses verified, one for each of the 6 functions whose goals frama-c-vec leaves unproved; the control refuted; the slowest harness_vec_int_fill". No other annotation. | a failure, another notice, or another slowest in `cbmc-vec` | M–H: the run here; the runner's own speed |
+| Z3 | **`cbmc-vec`'s log**: on each path, each harness "VERIFIED, 0 of N properties failed, MiniSat", N at `default` 499, 500, 500, 527, 510 and 510 for `fill`, `insert`, `remove`, `append_array`, `alloc` and `free`, and at `no_require` 492, 493, 493, 520, 503 and 503; the control "refuted, 1 of 500" and "1 of 493 properties failed". | another count, a harness not verified, or another solver | H: CBMC's counts do not depend on the machine |
+| Z4 | **`8`**: its two jobs green, neither with an annotation. Its CBMC step's line #299's, but "6 functions of data/vec/vec.h whose goals frama-c-vec leaves unproved, 6 harnesses" after `ownership.h`'s figures; "workflow lists: 19 workflows, 786 files their jobs read against their paths: 0 problem(s)"; the lines of `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #299's. | a failure, an annotation, or another line | H: run here |
+| Z5 | **`17`**: green, its notice #64's. | a failure, or another notice | H |
+
+**Not predicted**: the times, and which harness is the slowest in the
+twelve other jobs.
+
+### What follows
+
+- **If Z2 to Z4 hold**, `18` checks the six functions in which
+  `frama-c-vec` leaves its own goals, and `8` holds the six to its pins:
+  '87's first part is done.
+- **Next**, the author's choice among '87's other parts: the hashmap's
+  six own goals; Option's and Result's combinators, with the callbacks'
+  twelve; and `region_end`'s hooks, which `region.c` checks since
+  VERIFY-222 for two hooks that keep `region_hook_rule`.
+- **CBMC 5.95.1's two misjudgments** are the author's to report upstream,
+  if the author chooses, once checked against CBMC's newest release.
