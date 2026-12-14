@@ -66498,6 +66498,7 @@ workflow comments left as they were.
 | **ID**         | VERIFY-259 |
 | **Date**       | 2026-12-14 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-14 — Scored: Z1 to Z5 MATCH. CLOSED: five of five ("Scored", below). `8`, `17` and `18` ran, green at their first attempt; `cbmc-vec` verified the six harnesses on each of its two paths, each line of its log as here but the times. '87's first part, the vector, is done. The Status above is the record as committed. |
 | **Baseline**   | 033186f3 (VERIFY-258's change; its close is pushed with this): `8` #299 there, green; `17` #64 at b858046f (VERIFY-253's change) and `18` #20 at 18e270d0 (VERIFY-246's change), each the last run, green. |
 | **Scope**      | `tools/cbmc/vec.c`, new: a harness for each of the six functions, and the control. `tools/cbmc/cbmc.py`: the unit, the functions it names and the proof job whose pins hold them, and `check`'s comparison of the two (`goal_problems`). `.github/workflows/cbmc.yml`: the job `cbmc-vec`, and the vector's headers and those they include in its lists of paths. `records.yml`'s CBMC step, `tools/cbmc/README.md`, `.github/workflows/README.md` (rows `8` and `18`, and a rule), `README.md`, `docs/status.md` and `docs/verification.md`: the unit; and the counts of CBMC's runs CPAchecker holds, scoped to `core/`. |
 | **Category**   | To-do item '87, its first part: the vector, the author's choice (2026-12-14). |
@@ -66657,3 +66658,38 @@ twelve other jobs.
   VERIFY-222 for two hooks that keep `region_hook_rule`.
 - **CBMC 5.95.1's two misjudgments** are the author's to report upstream,
   if the author chooses, once checked against CBMC's newest release.
+
+### Scored (2026-12-14)
+
+The push of 53c2e539, 96b5f741 and 7ed80e59 started three workflows, each
+green at its first attempt: `17` #65 in 13 s, `8` #300 in 16 s and `18`
+#21 in 7.8 minutes. Their 16 jobs gave 29 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| Z1 | **MATCH.** `8`, `17` and `18` ran, and no other; the push's two earlier commits started no run. |
+| Z2 | **MATCH.** `18`'s thirteen jobs green. The twelve others' 26 notices #20's, times and slowest names aside, three of those names not #20's. `cbmc-vec`'s two: "6 of 6 harnesses verified, one for each of the 6 functions whose goals frama-c-vec leaves unproved; the control refuted; the slowest harness_vec_int_fill", 7.5 s at `default` and 7.4 s at `no_require`; the job in 52 s. No other annotation. |
+| Z3 | **MATCH.** `cbmc-vec`'s log has the 14 lines of the run here, harness for harness and path for path, but the times: each harness "VERIFIED, 0 of N properties failed, MiniSat", N 499, 500, 500, 527, 510 and 510 at `default` and 492, 493, 493, 520, 503 and 503 at `no_require`, and the control "refuted, 1 of 500" and "1 of 493 properties failed"; CBMC "5.95.1-4ubuntu1" and its preprocessor GCC 13.3.0, as here. |
+| Z4 | **MATCH.** `8`'s two jobs green, neither with an annotation; its CBMC step's line #299's with "6 functions of data/vec/vec.h whose goals frama-c-vec leaves unproved, 6 harnesses" after `ownership.h`'s figures; "workflow lists: 19 workflows, 786 files their jobs read against their paths: 0 problem(s)"; the lines of `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #299's. |
+| Z5 | **MATCH.** `17` green, its notice #64's: "2 of 2", "28 of 28; 0 failed". |
+
+Five of five.
+
+**Not predicted.** The times: `cbmc-vec`'s harnesses ran faster on the
+runner than here, `fill` in 7.5 and 7.4 s against 11.9 and 10.5. And the
+three slowest names not #20's: `harness_contract_fail_` at `contract.h`'s
+`hosted`, where #20 had `harness_contract_default_handler`;
+`harness_owned_elem_wrap` at `ownership.h`'s `no_require`, where it had
+`harness_borrowed_elem_get`; and `harness_bytes_equal` at `slice.h`'s
+`default`, 36.3 s, where it had `harness_str_equal`.
+
+**Closed.** `18` checks the six functions in which `frama-c-vec` leaves
+its own goals, `fill`, `insert`, `remove`, `append_array`, `alloc` and
+`free`, at `int`, as built and under `CANON_NO_REQUIRE`, each against
+what `vec_impl.h` says it does, and `8` holds the six to the job's pins.
+'87's first part is done. Its other parts are the author's to order: the
+hashmap's six own goals; Option's and Result's combinators, with the
+callbacks' twelve; and `region_end`'s hooks, which `region.c` checks
+since VERIFY-222 for two hooks that keep `region_hook_rule`. CBMC
+5.95.1's two misjudgments are the author's to report upstream, if the
+author chooses.
