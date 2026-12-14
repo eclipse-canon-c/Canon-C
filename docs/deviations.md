@@ -66353,3 +66353,101 @@ something to check here: From's `-from-verify-assigns`, Instantiate, and
 Typestates after an upgrade; each is a record of its own if the author
 takes it up. The fourth part, the records' dispositions that no longer
 hold, is the next record of '84, and the document's last.
+
+---
+
+## VERIFY-258: Pre-registration — Frama-C in Canon-C's CI, Its Fourth Part: The Dispositions That No Longer Held
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-258 |
+| **Date**       | 2026-12-14 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | e9f40186 (VERIFY-257's change; its close is pushed with this): `8` #298 there, green. |
+| **Scope**      | `docs/frama-c.md`: its fourth and last part, "Dispositions that no longer held", and its lead. The dispositions corrected: `docs/verification.md` (the rows of `memops.h`, new, of `ownership.h` and of borrow.h; a dated correction under borrow.h's section; the notes on memory.h's, arena.h's and pool.h's typed macros; the pointer probe's units; the "Pinned" bullet); `docs/vmacros.md` (its list of single-file families: a dated note, the entries of `DEFINE_BORROWED_SLICE` and `DEFINE_OWNED`, two entries added); `docs/status.md` and `docs/architectures.md` (Eva's programs, the units at each model); dated notes in VERIFY-010 and VERIFY-016, and a "Status update" row in VERIFY-025's header. No code, workflow, pin or code comment. |
+| **Category**   | To-do item '84, the Frama-C audit, its fourth and last part. |
+
+### What is missing
+
+A goal's disposition is joined to its pin by `record_coverage.py`, in `8`;
+a header's or a macro family's is prose, which no check reads. Some of it
+no longer held:
+
+- **VERIFY-025's families.** VERIFY-025 found that GCC's `-CC` keeps a
+  macro body's contracts, and since 2026-09-21 the `-CC` workflow proves
+  six families' so. It corrected the passages it found and left these:
+  `DEFINE_BORROWED_SLICE` called parked or open in `verification.md`'s row
+  and section of borrow.h, in `vmacros.md`'s list and in VERIFY-016;
+  `ownership.h`'s row, N/A, its macros following "the DEFINE_SLICE(T)
+  disposition"; the notes on memory.h's, arena.h's and pool.h's typed
+  macros, and VERIFY-010's, giving the stripping of a macro body's ACSL
+  as the reason they are not verified; and its own header's "Not yet".
+- **Two pointers to a list that did not hold them**: `RANGE_FOR`, parked
+  "per `docs/vmacros.md`" in range.h's card, and `DEFINE_PRIORITY_QUEUE`'s
+  17 typed wrappers, parked there by `6`'s comment.
+- **A header without a row**: `core/primitives/memops.h`, since
+  VERIFY-177.
+- **VERIFY-084's 27th unit and program**: `status.md`'s and
+  `architectures.md`'s 26 programs for Eva; `architectures.md`'s 26 units
+  at x86-64 and Cortex-M4, and the ten units of `core/` alone at the other
+  eight models; the pointer probe's "26 units of the main proof jobs".
+
+### What is decided
+
+- **The fourth part**, "Dispositions that no longer held": each one,
+  where it was, what it said and what holds, corrected in the same
+  change. Living text is corrected in place, naming VERIFY-258 where a
+  reader would otherwise not see the change; a record's text stays as
+  committed, with a dated note (VERIFY-010, VERIFY-016) or a "Status
+  update" row (VERIFY-025).
+- **`ownership.h`'s status** reads "Not WP-verified; CBMC" in place of
+  N/A: its macros generate eight functions a type, which no proof covers
+  and CBMC checks.
+- **`vmacros.md`'s list** gains `DEFINE_PRIORITY_QUEUE` and `RANGE_FOR`,
+  open, as `verification.md` already calls them parked.
+- **Left as they are**, and named in the part: the comments of
+  `core/slice.h`, `semantics/borrow.h`, `core/memory.h` and
+  `core/arena.h`, and those of `5`'s borrow job and `6`'s priority queue
+  job. A change to them starts most of CI.
+
+### Measured here
+
+- **The `-CC` families**: `proofs-cc.yml`'s header and matrix, six
+  families, enforced since the run after CC #3 (2026-09-20/21).
+  `borrow_cc_experiment.h` instantiates `DEFINE_SLICE(i32)` and
+  `DEFINE_BORROWED_SLICE(i32)`. `cc_pins/borrow.txt`'s fourteen names
+  are of the kinds `frama-c-borrow` pins, slice.h's eight `danglingness`
+  goals, checked.h's two and borrow.h's four; none is of
+  `DEFINE_BORROWED_SLICE`'s functions.
+- **`ownership.h`**: no ACSL block. `DEFINE_OWNED` generates five
+  functions a type and `DEFINE_BORROWED` three; no proof job proves them.
+- **The typed macros**: memory.h's seven, arena.h's four and pool.h's
+  five, each an expression over one of its header's functions, by their
+  definitions.
+- **`vmacros.md`'s list**: neither `DEFINE_PRIORITY_QUEUE` nor
+  `RANGE_FOR` before this change.
+- **`memops.h`**: in no row, and named nowhere in `verification.md`; no
+  ACSL block; its comment's "Formal verification".
+- **The counts**: `eva.py check`, "27 programs, 10 models"; 27 units in
+  the prover agreement's pins and in the smoke tests'; `proofs-machdeps.yml`'s
+  matrix, eleven units, the order's among them, at nine models; the
+  pointer probe's matrix, 26 units, not the order's.
+- **`which_workflows.py`**: `8` alone.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Y1 | **The workflows**: `8` runs, and no other. | another set | H: `which_workflows.py` |
+| Y2 | **`8`**: its two jobs green, neither with an annotation; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check`, and the workflow lists' "19 workflows, 770 files their jobs read against their paths: 0 problem(s)", #298's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the time.
+
+### What follows
+
+- **If Y1 and Y2 hold**, the fourth part stands, and `docs/frama-c.md`
+  with it: '84's document is complete.
+- **The real gaps it found**, each its own row if the author wants it: the
+  upgrade to 33.0; From's `-from-verify-assigns` on `diag.h`'s three
+  `\from` clauses; Instantiate at `memcmp`'s nine calls; Typestates after
+  the upgrade; and the code and workflow comments left as they are here.
