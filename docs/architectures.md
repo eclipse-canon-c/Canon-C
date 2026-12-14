@@ -285,23 +285,23 @@ measured where the list says so:
 
 | machine model | data model, byte order | what is proved | job |
 |---------------|------------------------|----------------|-----|
-| x86-64 (Frama-C's default) | LP64, little | all 26 units | `proofs-core.yml`, `proofs-semantics.yml`, `proofs-data.yml` |
-| Cortex-M4, short enums | ILP32, little | all 26 units: the ten `core/` units, and the sixteen of `semantics/` and `data/`, on their pins since VERIFY-212 | `proofs-machdeps.yml`; `wp-cortex-m4` (`machdeps.yml`), weekly and when they change |
-| RISC-V 32, bare metal | ILP32, little | the ten `core/` units | `proofs-machdeps.yml` |
-| RISC-V 64, bare metal | LP64, little | the ten `core/` units | `proofs-machdeps.yml` |
-| 32-bit Arm, Linux | ILP32, little | the ten `core/` units | `proofs-machdeps.yml` |
-| RISC-V 64, Linux | LP64, little | the ten `core/` units | `proofs-machdeps.yml` |
-| AArch64, Linux | LP64, little | the ten `core/` units | `proofs-machdeps.yml` |
-| PowerPC 32, Linux | ILP32, big | the ten `core/` units | `proofs-machdeps.yml` |
-| PowerPC 32 (Frama-C's `ppc_32`) | ILP32, big | the ten `core/` units | `proofs-machdeps.yml` |
-| x86-64, Windows (Frama-C's `msvc_x86_64`) | LLP64, little | the ten `core/` units | `proofs-machdeps.yml`, and `memory.h` and `bits.h` again in `frama-c-win64` |
+| x86-64 (Frama-C's default) | LP64, little | all 27 units | `proofs-core.yml`, `proofs-semantics.yml`, `proofs-data.yml` |
+| Cortex-M4, short enums | ILP32, little | all 27 units: the ten `core/` units and compare.h's order, and the sixteen of `semantics/` and `data/`, on their pins since VERIFY-212 | `proofs-machdeps.yml`; `wp-cortex-m4` (`machdeps.yml`), weekly and when they change |
+| RISC-V 32, bare metal | ILP32, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
+| RISC-V 64, bare metal | LP64, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
+| 32-bit Arm, Linux | ILP32, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
+| RISC-V 64, Linux | LP64, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
+| AArch64, Linux | LP64, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
+| PowerPC 32, Linux | ILP32, big | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
+| PowerPC 32 (Frama-C's `ppc_32`) | ILP32, big | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
+| x86-64, Windows (Frama-C's `msvc_x86_64`) | LLP64, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml`, and `memory.h` and `bits.h` again in `frama-c-win64` |
 | x86, 32-bit (Frama-C's `gcc_x86_32`) | ILP32, little | `core/arena.h` only | `frama-c-arena-32` (`proofs-core.yml`) |
 | MSP430X, small memory model (TI's GCC) | `int`, `size_t` and pointers of 16 bits, `long` of 32; little | the units below Tier 1, twelve jobs: `checked.h`, `bits.h`, `compare.h` and its order proof, `slice.h`, `lifetime.h`, `error.h`, `option.h`, `result.h`, `borrow.h`, `diag.h`, the hashmap | `wp-msp430` (`machdeps.yml`), weekly and when they change |
 
 The eight models of `tools/machdeps/` are generated from the targets'
 compilers and checked against them for drift (`machdeps.yml`). At x86-64
 and the nine models of `proofs-machdeps.yml`, Coq also proves `bits.h`'s
-twelve goals the provers leave (`coq.yml`), and Eva runs the 26 programs of
+twelve goals the provers leave (`coq.yml`), and Eva runs the 27 programs of
 `tools/eva/` (`eva.yml`), each result pinned.
 
 Proofs by data model, as the author chose on 2026-11-23: a 16-bit model,

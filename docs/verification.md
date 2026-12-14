@@ -517,7 +517,8 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   Frama-C 29.0 with WP, Alt-Ergo 2.6.3, Z3 4.15.2 and CVC5 1.2.1 through
   Why3 1.7.2, on OCaml 4.14.2. `docs/frama-c.md` sets it beside the
   current release, 33.0, and audits the plugins CI runs, what each leaves
-  out, and those it does not run (VERIFY-255 to VERIFY-257).
+  out, those it does not run, and the dispositions that no longer held
+  (VERIFY-255 to VERIFY-258).
 - **Every proof job** runs `-wp -wp-rte -wp-split -wp-prover
   alt-ergo,z3,cvc5 -wp-timeout 120` on every function of its unit (no job
   sets `-wp-fct`), with the memory model Typed (checked, bits, lifetime,
@@ -779,8 +780,9 @@ goals are filed as residuals.
 - **Pointer values** computed or read outside their object (6.5.6p8) or
   after it ends (6.2.4p2). Only `-warn-invalid-pointer` checks them, and no
   proof job sets it. The pointer probe of VERIFY-057, an experiment and not
-  a gate, sets it for the 26 units of the main proof jobs, not the -CC
-  families or the machine-model jobs, when its script, `probes.yml`, the
+  a gate, sets it for 26 of the main proof jobs' 27 units, all but
+  compare.h's order, and not for the -CC families or the machine-model
+  jobs, when its script, `probes.yml`, the
   toolchain setup, ptr.h, vec, deque, stack.h or the drivers change.
   VERIFY-058 repaired the false goals its first run found in ptr.h's three
   offsets, in twelve units. VERIFY-062's phase A closed the 19 reads of a
@@ -2806,10 +2808,13 @@ into three groups by verification surface:
 
 **Type-safe macros — documentation only:** `mem_alloc_type`,
 `mem_alloc_array`, `mem_zero_type`, `mem_zero_array`,
-`mem_secure_zero_type`, `mem_copy_type`, `mem_equal_type`. Same
-verification rationale as VERIFY-007's DEFINE_SLICE: ACSL inside
-`#define` bodies is preprocessor-stripped before macro expansion, so
-macro-generated code is documented but not directly WP-verified.
+`mem_secure_zero_type`, `mem_copy_type`, `mem_equal_type`. Each is an
+expression, a call of one of the header's functions with a size, the two
+allocators' with a cast too, and has no function of its own to carry a
+contract, so it is documented but not directly WP-verified. (Until
+VERIFY-258 this note gave DEFINE_SLICE's reason, that the preprocessor
+strips ACSL from a macro body, which VERIFY-025 corrected: `-CC` keeps
+it.)
 `mem_alloc_array` is the most security-critical macro because it
 performs `sizeof(Type) * count` arithmetic; its overflow safety is
 provided transitively through `mem_alloc_array_checked`, which the
@@ -3207,10 +3212,12 @@ absent otherwise.
 
 **Type-safe allocation macros — documentation only:**
 `arena_alloc_type`, `arena_alloc_array`, `arena_alloc_type_zero`,
-`arena_alloc_array_zero`. Same verification rationale as VERIFY-007's
-DEFINE_SLICE and VERIFY-008's mem_alloc_type family: ACSL inside
-`#define` bodies is preprocessor-stripped before macro expansion, so
-macro-generated code is documented but not directly WP-verified.
+`arena_alloc_array_zero`. Each is an expression, a call of `arena_alloc`
+or `arena_alloc_zero` with a size and a cast, and in the array macros an
+overflow guard, and has no function of its own to carry a contract, so it
+is documented but not directly WP-verified. (Until VERIFY-258 this note
+gave DEFINE_SLICE's reason, that the preprocessor strips ACSL from a
+macro body, which VERIFY-025 corrected.)
 Validation is by unit testing on representative types in
 `test/core/arena_test.c`.
 
@@ -3440,7 +3447,8 @@ referenced byte range.
 
 - All 22 functions are annotated; macro-generated typed allocators
   (`arena_alloc_type`, etc.) are documented but not directly
-  verified, matching the VERIFY-007/008 macro-verification rationale.
+  verified, being expressions over these functions ("Type-safe
+  allocation macros", above; VERIFY-258).
 
 ### Preprocessing flags
 
@@ -3548,10 +3556,12 @@ carry cat 2d arena-delegation / reset-wrapper residuals.
 
 **Type-safe macros — documentation only:** `pool_init_type`,
 `pool_alloc_type`, `pool_alloc_type_zero`, `pool_get_type`,
-`pool_get_type_const`. Same verification rationale as VERIFY-007's
-DEFINE_SLICE and VERIFY-008/009's typed-macro families: ACSL inside `#define`
-bodies is preprocessor-stripped before macro expansion, so macro-generated
-code is documented but not directly WP-verified. Validation is by unit testing
+`pool_get_type_const`. Each is an expression, a call of `pool_init`,
+`pool_alloc`, `pool_alloc_zero`, `pool_get` or `pool_get_const` with a
+size or a cast, and has no function of its own to carry a contract, so it
+is documented but not directly WP-verified. (Until VERIFY-258 this note
+gave DEFINE_SLICE's reason, that the preprocessor strips ACSL from a
+macro body, which VERIFY-025 corrected.) Validation is by unit testing
 on a representative type (Vec2 / i32) in `test/core/pool_test.c`.
 
 Of the 19 user-facing functions, **10 are 100% proved** with no residuals:
@@ -3742,8 +3752,8 @@ correctly-typed pointers, and the casts preserve the referenced byte range.
 - All 19 functions specify `assigns` correctly: `*pool` (plus the arena region
   for the reset/secure wrappers) for mutating functions, `\nothing` for the
   query and byte-view functions. Macro-generated typed allocators are
-  documented but not directly verified, matching the VERIFY-007/008/009
-  macro-verification rationale.
+  documented but not directly verified, being expressions over these
+  functions ("Type-safe macros", above; VERIFY-258).
 
 ### Preprocessing flags
 
@@ -4658,6 +4668,12 @@ transitively by slice.h's casts plus borrow.h's own `(const u8 *)`
 cast in `borrowed_bytes_slice` — so, unlike error.h/option/result,
 its CI wrapper retains the CVC5-presence check the `Typed+Cast`
 headers carry.
+
+> **Correction (2026-12-14, VERIFY-258).** The paragraph above is
+> retained as written. Since VERIFY-025, `DEFINE_BORROWED_SLICE`'s
+> contracts are in its macro body, as `DEFINE_SLICE`'s are, and
+> `7 · Proofs: -CC` proves them at `i32` (family borrow), every goal but
+> the fourteen borrow.h's own unit leaves: neither family is parked.
 
 The verified configuration is the **default build** (`CANON_LIFETIME`
 off, `-DCANON_NO_REQUIRE -DNDEBUG`): the `BORROW_LT_*` macros expand
@@ -6281,6 +6297,7 @@ procedure.
 | ptr.h        | ✅ Verified       | 1966/1972 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); before it VERIFY-058's 1954/1960, the full run with checked.h's goals: CI #1373's 1952/1958 and ptr_elem's and ptr_elem_const's two `in_object` calls, proved; 6 documented residuals, all true: checked.h's 2 and `align_up`'s and `align_down`'s formulas (VERIFY-039's fixed-width block), and `align_padding`'s formula and `ptr_align_padding`'s bound (VERIFY-008 Category 2); 16 before VERIFY-039 G14 and G16 closed the handler's pair, two calls and six pointer postconditions, none of which held for every admitted call; own baseline 1729/1739 with 10 (VERIFY-006), not re-measured after VERIFY-023 |
 | types.h      | N/A              |           | Type definitions and their limits  |
 | sizes.h      | N/A              |           | Constant definitions only          |
+| memops.h     | N/A              |           | Declares the five `<string.h>` functions Canon-C calls, for a freestanding build (VERIFY-177), and has no ACSL of its own: under Frama-C, `<string.h>` is Frama-C's, whose specifications WP trusts and holds each call to (the header's "Formal verification"). No row until VERIFY-258 |
 | lifetime.h   | ✅ Verified at level 4 only | 4/4 | **Enforced at CI #1275** (VERIFY-021; name-identical #1271/#1273/#1274, pinned 4/4 with 0 unproved). Layout convention plus one `CANON_LIFETIME_DEBUG`-gated function, `canon_lifetime_next_id_`, the single token generator consolidated from eleven private copies at CI #1243–#1245 (5b45aeb → ca909c7). The former N/A disposition — "one function, excluded from every verified configuration" — was retired on 2026-09-02 not by weakening the argument but by satisfying it: rather than annotate an untranslated block, a configuration that TRANSLATES it was added (`frama-c-lifetime`, `CANON_LIFETIME_DEBUG` + `CANON_LIFETIME_NO_ATOMICS`, ladder level 4). **Levels 1–3 remain excluded permanently** — WP has no concurrency model for `atomic_fetch_add_explicit`, `__atomic_fetch_add` or `_InterlockedIncrement64` — and the contract is `#if`-gated on level 4 so it cannot acquire authority over them. Note the asymmetry: the verified path is the only one that is NOT race-free; verification followed the tool's reach, not the risk. Claim is `ensures \result != REGION_ID_STATIC` only. **No `assigns` clause: it cannot be written.** `counter_` is a function-local static and so is not in scope where a function contract is parsed; `assigns \nothing` would be FALSE (the historical defect, two of the eleven superseded copies) and hoisting the variable would verify a different program, so no frame is claimed and WP assumes `\everything` (VERIFY-021 F1, a specification-strength ceiling in the VERIFY-020 F4 family). Instrument integrity only — says nothing about whether callers obey the borrow discipline (issue #7). Zero inherited residuals (closure is `<stdbool.h>` + types.h), so nothing here bears on the composition result. Atomic-ladder deviation: MISRA-DEV-018; concurrency contract: docs/thread-safety.md. MCDC-013 (1/2 outcomes, one platform-dead justification row). Exercised through `lifetime_test.c`, `lifetime_token_test.c`, borrow_test.c and per-container tests. CBMC checks levels 1, 2 and 4 with one thread, for every value of the counter: never `REGION_ID_STATIC`, and the counter XOR the owner's address (VERIFY-218). |
 | contract.h   | ✅ Annotated      |           | Handler contract used by ptr.h; since VERIFY-039 G14 it states `terminates \false;` and its loop carries no invariant, so no unit pins a handler goal. CBMC checks the three functions as built, hosted and freestanding, the handler's stdio body and `contract_fail_` included (VERIFY-218) |
 
@@ -6294,7 +6311,7 @@ procedure.
 | pool.h       | ✅ Verified       | 4067/4101 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+19, the in_object calls of ptr.h, arena.h and pool.h, proved);  34 documented residuals at CI #1373: arena.h's 33, inherited, + 1 own, VERIFY-010 Cat 2a's division bound; formerly 51 (CI #1350), 91 (VERIFY-033/034), 95 (VERIFY-010/-012/-023); VERIFY-036 and VERIFY-039 closed the rest, each step in the job's pin comment; MCDC-004. CBMC checks the twenty-one functions for any pool of up to 32 slots of up to 512 bytes, release and debug, and the division bound in another form (VERIFY-221) |
 | region.h     | ✅ Verified       | 3705/3744 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved);  39 documented residuals at CI #1373: arena.h's 33, inherited, + 6 own, each true for every admitted call (VERIFY-011 Categories 1 and 2, and VERIFY-039's block on what a hook keeps); formerly 73 (CI #1350) with 23 own, 17 of which VERIFY-039 G19 and G20 closed, fourteen of them not holding for every admitted call; 102 (VERIFY-033/034), 106 (VERIFY-011/-012/-023); MCDC-005, whose outcome is reachable through the API (VERIFY-039 G20). CBMC checks the twelve functions for any Region, on five paths, `region_end` with two hooks that keep the rule (VERIFY-222) |
 | scope.h      | N/A              |           | Macro-only header; DEFER expands at call sites, no static inline functions to verify. scope_test.c locks the exit-method table to regression tests. |
-| ownership.h  | N/A              |           | Annotation macros expand to T (no behavior); DEFINE_OWNED(T)/DEFINE_BORROWED(T) generate verifiable functions per instantiation but follow the DEFINE_SLICE(T) disposition (VERIFY-007 macro-verification rationale). ownership_test.c covers Widget and Complex instantiations. CBMC checks the eight functions at `i32`, on two paths, as built and under `CANON_NO_REQUIRE` (VERIFY-228) |
+| ownership.h  | Not WP-verified; CBMC | | Annotation macros expand to T (no behavior). DEFINE_OWNED(T) and DEFINE_BORROWED(T) generate eight functions per type, with no contract: no WP unit proves them, and `docs/vmacros.md` lists their disposition as open. Until VERIFY-258 this row read N/A, the eight following "the DEFINE_SLICE(T) disposition", which VERIFY-025 had changed: DEFINE_SLICE's contracts are proved under `-CC`. ownership_test.c covers Widget and Complex instantiations. CBMC checks the eight functions at `i32`, on two paths, as built and under `CANON_NO_REQUIRE` (VERIFY-228) |
 
 *Every row of the four tables brought to the pins CI #1373 confirmed
 (2026-10-20, VERIFY-039, the main pass's docs-only sweep), and bitset given
@@ -6317,7 +6334,7 @@ VERIFY-050 the pins are in `proofs-core.yml`, `proofs-semantics.yml` and
 | error.h          | ✅ Verified  | 67/67   | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); 100% automatic, 0 residuals; default Typed model; calibration baseline for the layer |
 | option (driver)  | ✅ Verified  | 222/228 | First driver-verified Shape-B module (VERIFY-014); 6 residuals at CI #1373, the run-time checks that a callback is a valid function, unproved because WP 29 does not implement `\valid_function`; 189/223 with 34 when enforced (2 inherited + 32 own), of which VERIFY-039 G11 and G14 closed 28 that did not hold for every admitted callback or were false as written; default Typed model; MCDC-006; cover TU `option_cover.c` |
 | result (driver)  | ✅ Verified  | 207/213 | Second driver-verified Shape-B module and first union-typed module (VERIFY-015); 6 residuals at CI #1373, the run-time checks that a callback is a valid function; 185/215 with 30 when enforced (2 inherited + 28 own), of which VERIFY-039 G11 and G14 closed 24 that did not hold for every admitted callback or were false as written; union-model standing hypothesis (all union goals proved); default Typed model; MCDC-007 (clean 28/28); cover TU `result_cover.c` |
-| borrow.h         | ✅ Verified  | 2451/2465 | Fourth semantics/ module, second verified in place (VERIFY-016): 24 non-macro functions annotated in place, `DEFINE_BORROWED_SLICE` parked per `docs/vmacros.md` (the slice.h/DEFINE_SLICE structure, first in semantics/); 14 residuals at CI #1373: 10 inherited (slice.h's 8 memcmp-danglingness goals and checked.h's 2) + 4 own (memcmp danglingness at `borrowed_bytes_eq` and at `borrowed_str_eq`'s call to `str_equal`); the 12 danglingness goals true since VERIFY-039 G13's repair and filed under VERIFY-008 Category 3, checked.h's 2 under VERIFY-039's block on fixed-width arithmetic; 19 when enforced (17 inherited + 2 own memcmp-danglingness residuals) — no new residual class; Typed+Cast; verified config `CANON_LIFETIME` off (OWN-001 §7); MCDC-008 (36/38 ceiling post-Commit-9 surface, first named-assert closure) |
+| borrow.h         | ✅ Verified  | 2451/2465 | Fourth semantics/ module, second verified in place (VERIFY-016): 24 non-macro functions annotated in place, `DEFINE_BORROWED_SLICE`'s contracts in its body, proved under `-CC` at `i32` since VERIFY-025 (`7`, family borrow), as DEFINE_SLICE's are (this row called it parked until VERIFY-258); 14 residuals at CI #1373: 10 inherited (slice.h's 8 memcmp-danglingness goals and checked.h's 2) + 4 own (memcmp danglingness at `borrowed_bytes_eq` and at `borrowed_str_eq`'s call to `str_equal`); the 12 danglingness goals true since VERIFY-039 G13's repair and filed under VERIFY-008 Category 3, checked.h's 2 under VERIFY-039's block on fixed-width arithmetic; 19 when enforced (17 inherited + 2 own memcmp-danglingness residuals) — no new residual class; Typed+Cast; verified config `CANON_LIFETIME` off (OWN-001 §7); MCDC-008 (36/38 ceiling post-Commit-9 surface, first named-assert closure) |
 | diag.h           | ✅ Verified  | 3077/3077 | VERIFY-196's pin (+4, `diag_print`'s depth read once, VERIFY-195, each proved; +2 at VERIFY-173, `error_message`'s case for `ERR_EMPTY`).  Fifth semantics/ module, third verified in place — layer complete (VERIFY-017): 13 functions annotated in place, the four `DIAG_*` call-site macros parked per `docs/vmacros.md`; no residual since VERIFY-087, which made `diag_init` an initializer where it called `memset`, whose precondition, false in WP's typed model, was the last own residual and made WP's proofs past it of nothing; 1 own libc byte-view residual from VERIFY-073, which made the overflow shift a loop of frame copies and the earlier frames' postconditions whole (8 at CI #1373, the memmove's 7 among them) and none inherited, the contract.h handler pair, false as written, having closed at VERIFY-039 G14; 10 when enforced (2 inherited, the handler pair — smallest inherited surface of any residual-carrying header — + 8 own) — no new residual class; Typed+Cast originated by diag.h's own casts; two documented trusted stdio axioms (`-variadic-no-translation`); MCDC-009 (84/86 ceiling, second named-assert closure + first libc-environmental permanent outcome) |
 
 **The semantics/ layer is complete.** diag.h shipped as the fifth and

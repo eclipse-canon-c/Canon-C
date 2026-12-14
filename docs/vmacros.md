@@ -409,9 +409,19 @@ their own driver, or document-only per the existing macro-disposition rule):
 > without a unit of its own (VERIFY-051). The list marks which. The rest
 > are still open.
 
+> **Note (2026-12-14, VERIFY-258).** Five, not four: `DEFINE_BORROWED_SLICE`
+> was one of VERIFY-025's six families, and the `-CC` workflow proves its
+> contracts at `i32` (family borrow), as it proves `DEFINE_SLICE`'s; its
+> entry called it open until VERIFY-258. Two entries are added, open:
+> `DEFINE_PRIORITY_QUEUE` and `RANGE_FOR`, which `verification.md` and the
+> priority queue's proof job called parked here without this list naming
+> them.
+
 - `DEFINE_SLICE` in `core/slice.h` — since VERIFY-025 its contracts are in
   the macro body and proved under `-CC` (the `-CC` workflow, family slice)
-- `DEFINE_OWNED` / `CANON_DROP` in `core/ownership.h`
+- `DEFINE_OWNED` / `DEFINE_BORROWED` / `CANON_DROP` in `core/ownership.h` —
+  no contract; CBMC checks the eight functions the two `DEFINE_` macros
+  generate, at `i32` (VERIFY-228)
 - `DEFINE_ARRAY` in `data/array.h` — contracts in the macro body, proved
   under `-CC` by `frama-c-array` (VERIFY-052, enforced)
 - `DEFINE_QUEUE` / `DECLARE_QUEUE` in `data/queue.h` — wrappers over deque,
@@ -419,12 +429,14 @@ their own driver, or document-only per the existing macro-disposition rule):
 - `DEFINE_STACK` / `DECLARE_STACK` in `data/stack.h` — `DEFINE_STACK`'s
   contracts are in the macro body, proved under `-CC` by `frama-c-stack`
   (VERIFY-049, enforced)
-- `DEFINE_BORROWED_SLICE` in `semantics/borrow.h` — note: borrow.h's
-  **non-macro** surface (24 functions) is now WP-verified in place
-  (VERIFY-016), the same in-place-surface + parked-family structure
-  slice.h has with `DEFINE_SLICE`; that changes nothing for this list
-  — the macro family's disposition remains open exactly as for
-  `DEFINE_SLICE`
+- `DEFINE_BORROWED_SLICE` in `semantics/borrow.h` — since VERIFY-025 its
+  contracts are in the macro body and proved under `-CC` (the `-CC`
+  workflow, family borrow); borrow.h's **non-macro** surface (24
+  functions) is WP-verified in place (VERIFY-016)
+- `DEFINE_PRIORITY_QUEUE` in `data/priority_queue.h` — its 17 typed
+  wrappers over the 41 functions verified in place (VERIFY-022)
+- `RANGE_FOR` in `data/range.h` — a call-site loop macro beside the 15
+  functions verified in place (VERIFY-028 to VERIFY-030)
 - `DIAG_PUSH` / `DIAG_PUSH_FMT` / `DIAG_RETURN_IF` / `DIAG_PROPAGATE`
   in `semantics/diag.h` — note: these are **call-site expansion
   wrappers** (capturing `__FILE__`/`__LINE__`/`__func__`, formatting,

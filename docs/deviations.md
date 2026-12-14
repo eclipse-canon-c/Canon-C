@@ -2320,6 +2320,10 @@ block is retired. Pool's own residuals: one, cat 2a's division bound.
   DOCUMENTED, NOT WP-VERIFIED** — the C preprocessor strips ACSL inside
   `#define` before macro expansion. Same VERIFY-007/008/009
   macro-verification rationale.
+  **Update (2026-12-14, VERIFY-258).** The disposition stands; its reason
+  does not. GCC's `-CC` keeps a macro body's ACSL (VERIFY-025), but each
+  of these macros is an expression, a call of a `pool_*` function with a
+  size or a cast, with no function of its own to carry a contract.
 - **`mem_alloc_array_checked` routing**: pool_init computes its reservation
   size through `checked_mul` (checked.h's verified primitive), inheriting the
   VERIFY-002 overflow residual rather than minting a pool-specific one (counted
@@ -3414,6 +3418,12 @@ families are a category distinct from the multi-file Shape-B driver
 modules — see `docs/vmacros.md`'s classification — so the split here
 is in-place-verified vs. parked, not Shape A vs. Shape B.)
 
+**Update (2026-12-14, VERIFY-258).** Since VERIFY-025,
+`DEFINE_BORROWED_SLICE`'s contracts are in its macro body, as
+`DEFINE_SLICE`'s are, and `7 · Proofs: -CC` proves them at `i32`
+(family borrow), every goal but the fourteen this unit leaves: neither
+family is parked, and `docs/vmacros.md`'s entry says so since VERIFY-258.
+
 **Verified configuration.** The verified build is the default
 configuration (`CANON_LIFETIME` off, `-DCANON_NO_REQUIRE -DNDEBUG`):
 the `BORROW_LT_FIELDS_` / `BORROW_LT_CHECK_` / `BORROW_LT_INHERIT_`
@@ -3560,7 +3570,8 @@ point (`borrowed_bytes_slice` clamping and the
   promised); OWN-002 (double-reset regression guards in the runtime
   evidence stream).
 - Macro-family disposition: `docs/vmacros.md` single-file list
-  (`DEFINE_BORROWED_SLICE` remains parked).
+  (`DEFINE_BORROWED_SLICE` remains parked). Proved under `-CC` since
+  VERIFY-025: the update above (VERIFY-258).
 - Per-goal CI artifact: `wp-proof-borrow` (full WP output).
 - Wrapper: `.github/workflows/cmake-multi-platform.yml`, step
   "WP: semantics/borrow.h".
@@ -5494,6 +5505,7 @@ before it ships.
 | **Scope**      | Every macro-generated function in six families: `DEFINE_SLICE` (14), `DEFINE_RESULT_*` (17), `DEFINE_OPTION_*` (16), `DEFINE_BORROWED_SLICE` (9), `IMPL_VEC_*` + lifetime helpers (37), `IMPL_DEQUE_*` + lifetime helper (24). 117 functions. |
 | **Category**   | Verification mechanism; design-decision correction; contract relocation (driver prototypes → macro bodies) |
 | **Enforcement**| **Not yet.** Reproduced locally on Frama-C 29.0 / Alt-Ergo 2.6.3 / Why3 1.7.2 only. The existing driver-based CI jobs are unaffected (they run under `-C`, where macro-body annotations are invisible, so the prototype contracts in `vmacros/vdrivers/*_verify.h` still apply alone). A `-CC` job per family over the bare `*_cc_experiment.h` drivers is the follow-up. |
+| **Status update** | 2026-12-14 (VERIFY-258) — Enforced since the run after CC #3, 2026-09-21: the "CI addendum" below; `7 · Proofs: -CC` proves the six families. The Enforcement above is the record as committed. |
 
 **Description.** Three documents stated that ACSL annotations cannot live
 inside a `#define`: `design-decisions.md` §7 ("the C99 preprocessor strips

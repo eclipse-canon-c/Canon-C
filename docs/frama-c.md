@@ -6,12 +6,12 @@ CVC5 1.2.1 and OCaml 4.14.2. The current release is 33.0 (Arsenic), of
 2026-07-24, four releases on; 34.0 (Selenium) has been in beta since
 2026-11-13 ([Frama-C's news](https://frama-c.com/html/news.html)).
 
-This document audits Frama-C's place in the CI, in parts, a record each:
-the plugins CI runs, on what and where, and the release it pins against
-the current one (VERIFY-255); what each plugin leaves out, and why
-(VERIFY-256); the plugins CI does not run, and whether they would check
-what those leave out (VERIFY-257). To follow: the dispositions in
-`docs/deviations.md` that no longer hold.
+This document audits Frama-C's place in the CI, in four parts, a record
+each: the plugins CI runs, on what and where, and the release it pins
+against the current one (VERIFY-255); what each plugin leaves out, and
+why (VERIFY-256); the plugins CI does not run, and whether they would
+check what those leave out (VERIFY-257); and the dispositions in the
+records and the documents that no longer held, corrected (VERIFY-258).
 
 ## The plugins CI runs
 
@@ -218,6 +218,58 @@ So none of them reaches the code a compiler builds, the other types,
 options and models, the programs E-ACSL stops on or does not finish, or
 the functions MetAcsl pins; and the plugins for concurrency are
 proprietary or archived.
+
+## Dispositions that no longer held
+
+A disposition says what the proofs do with a part of the library:
+proved, proved elsewhere, documented and tested, not applicable, or
+open. A goal's is checked: `record_coverage.py`, in `8 · Records`, joins
+each goal the records argue to the pins, and fails on one no pin names.
+A header's or a macro family's is prose, which no check reads. These are
+the ones a later record changed while the prose stayed; each is
+corrected here, a record's by a dated note, its text as committed.
+
+**The macro families VERIFY-025 settled.** VERIFY-025 found that GCC's
+`-CC` keeps a macro body's contracts through expansion, and since
+2026-09-21 `7 · Proofs: -CC` proves six families' contracts so:
+`DEFINE_SLICE`, `DEFINE_RESULT_*`, `DEFINE_OPTION_*`,
+`DEFINE_BORROWED_SLICE`, `IMPL_VEC_*` and `IMPL_DEQUE_*`. It corrected
+the passages it found; these still said otherwise:
+
+| where | what it said | what holds |
+|-------|--------------|------------|
+| `verification.md`, borrow.h's row and section; `vmacros.md`'s list of single-file families; VERIFY-016 | `DEFINE_BORROWED_SLICE` parked, outside the verified surface, its disposition open | its contracts proved under `-CC` at `i32`, every goal but the fourteen borrow.h's own unit leaves |
+| `verification.md`, ownership.h's row | N/A, `DEFINE_OWNED` and `DEFINE_BORROWED` following "the DEFINE_SLICE(T) disposition" | eight functions a type, with no contract and no WP unit, open in `vmacros.md`; CBMC checks them (VERIFY-228) |
+| `verification.md`, the typed macros of memory.h, arena.h and pool.h; VERIFY-010 | not WP-verified, because the preprocessor strips ACSL from a macro body | not WP-verified, because each is an expression over a function its header proves, with no function of its own to carry a contract |
+| VERIFY-025's own header | Enforcement: "Not yet" | enforced since 2026-09-21, as its "CI addendum" says |
+
+Left as they are, since a change to them starts most of CI, and named
+here for the next change to each: `core/slice.h`'s first comment, "NOT
+WP-verified in this baseline" and "validated by testing and fuzzing
+only", which its own "Verification scope" contradicts;
+`semantics/borrow.h`'s, "deliberately outside the verified surface";
+`core/memory.h`'s and `core/arena.h`'s on their typed macros, which give
+the stripping as the reason; and the comments of `5`'s borrow job and
+`6`'s priority queue job.
+
+**Pointers to a list that did not hold them.** `verification.md`'s card
+of range.h parks `RANGE_FOR` "per `docs/vmacros.md`", and `6`'s priority
+queue job parks `DEFINE_PRIORITY_QUEUE`'s 17 typed wrappers there too;
+the list named neither. Both are on it now, open.
+
+**A header without a row.** `core/primitives/memops.h`, since VERIFY-177
+the declarations of the five `<string.h>` functions a freestanding build
+needs, had none in `verification.md`'s table of `core/primitives/`. Its
+own comment gives its disposition, now its row: no ACSL of its own, and
+under Frama-C, Frama-C's `<string.h>`.
+
+**Counts left behind.** VERIFY-084 made compare.h's order a 27th unit,
+proved at x86_64 and at the nine models, and gave Eva a 27th program.
+`status.md` and `architectures.md` still gave Eva 26 programs, and
+`architectures.md`'s "Proved at" 26 units at x86-64 and Cortex-M4 and
+the ten units of `core/` alone at the other eight models. The pointer
+probe `verification.md` describes runs 26 of the 27 units, all but the
+order's: it says so now.
 
 ## The release
 
