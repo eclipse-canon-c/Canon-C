@@ -66703,6 +66703,7 @@ author chooses.
 | **ID**         | VERIFY-260 |
 | **Date**       | 2026-12-14 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-14 — Scored: A1 to A5 MATCH. CLOSED: five of five ("Scored", below). `8`, `17` and `18` ran, green at their first attempt; `cbmc-option` and `cbmc-result` verified their eleven harnesses and refuted their controls, each line of their logs as here but the times. '87's second part, Option and Result, is done. The Status above is the record as committed. |
 | **Baseline**   | 7ed80e59 (VERIFY-259's change; its close is pushed with this): `8` #300, `17` #65 and `18` #21 there, green. |
 | **Scope**      | `tools/cbmc/option.c` and `tools/cbmc/result.c`, new: a harness for each of Option's six combinators and Result's five, and a control each. `tools/cbmc/cbmc.py`: the two units; each unit of the kind VERIFY-259 made names its header's file of names (`mangle`), and `check` gives each pinned goal to the function whose name is the longest of the instance's to begin it (`instance_names`, `goal_problems`). `.github/workflows/cbmc.yml`: the jobs `cbmc-option` and `cbmc-result`. `records.yml`'s CBMC step, `tools/cbmc/README.md`, `.github/workflows/README.md`, `README.md`, `docs/status.md` and `docs/verification.md`: the two units. |
 | **Category**   | To-do item '87, its second part: Option and Result, the author's choice (2026-12-14). |
@@ -66862,3 +66863,37 @@ job; in `cbmc-option` and `cbmc-result` each took 0.1 s here.
 - **Next**, the author's choice among what is left: the hashmap's two
   own goals, its masks; the bitset's 21; array.h's 6, vec_fmt.h's 4,
   borrow.h's 4 and priority_queue's 1.
+
+### Scored (2026-12-14)
+
+The push of bcd4affc, 3e995fbb and 752f89e3 started three workflows, each
+green at its first attempt: `17` #66 in 11 s, `8` #301 in 17 s and `18`
+#22 in 9.6 minutes. Their 18 jobs gave 31 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| A1 | **MATCH.** `8`, `17` and `18` ran, and no other; the push's two earlier commits started no run. |
+| A2 | **MATCH.** `18`'s fifteen jobs green. The thirteen others' 28 notices #21's, times and slowest names aside, one of those names not #21's. `cbmc-option`'s one: "cbmc option.h default: 6 of 6 harnesses verified, one for each of the 6 functions whose goals frama-c-option leaves unproved; the control refuted", then "the slowest harness_option_int_map, 0.2 s"; `cbmc-result`'s one: "cbmc result.h default: 5 of 5 harnesses verified, one for each of the 5 functions whose goals frama-c-result leaves unproved; the control refuted", then "the slowest harness_result_int_VErr_map, 0.4 s"; the two jobs in 20 and 19 s. No other annotation. |
+| A3 | **MATCH.** `cbmc-option`'s log has the 7 lines of the run here and `cbmc-result`'s the 6, harness for harness, but the times: each harness "VERIFIED, 0 of N properties failed, MiniSat", N 71 and 68, and each control "refuted, 1 of 71" and "1 of 68 properties failed"; CBMC "5.95.1-4ubuntu1" and its preprocessor GCC 13.3.0, as here. |
+| A4 | **MATCH.** `8`'s two jobs green, neither with an annotation; its CBMC step's line #300's with "6 functions of semantics/option/option.h whose goals frama-c-option leaves unproved, 6 harnesses; 5 functions of semantics/result/result.h whose goals frama-c-result leaves unproved, 5 harnesses" after the vector's figures; "workflow lists: 19 workflows, 788 files their jobs read against their paths: 0 problem(s)"; the lines of `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #300's. |
+| A5 | **MATCH.** `17` green, its notice #65's. |
+
+Five of five.
+
+**Not predicted.** The times: `18` took 9.6 minutes against #21's 7.8,
+its `slice.h` job the last, in 9.5 minutes. And the slowest names: in
+`cbmc-option` and `cbmc-result`, `map`'s, each harness at 0.1 s here; in
+the thirteen others one not #21's, `harness_owned_elem_drop` at
+`ownership.h`'s `no_require`, where #21 had `harness_owned_elem_wrap`.
+
+**Closed.** `18` checks Option's six combinators at `int` and Result's
+five at `(int, VErr)`, the functions in which `frama-c-option` and
+`frama-c-result` leave their goals, each the check at a call through a
+callback, against what `option_defn.h` and `result_defn.h` say each
+gives, its callback called exactly where the contract says, once,
+through the pointer given; and `8` gives each pinned goal to its
+function by the longest name. '87's second part is done; with it the
+vector's callbacks the item names, and `region_end`'s hooks, which
+`region.c` checks since VERIFY-222. What is left is the author's to
+order: the hashmap's two own goals, its masks; the bitset's 21; array.h's
+6, vec_fmt.h's 4, borrow.h's 4 and priority_queue's 1.
