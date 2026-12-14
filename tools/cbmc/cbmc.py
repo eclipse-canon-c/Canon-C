@@ -2,8 +2,10 @@
 """
 cbmc.py -- the headers' functions under CBMC, the bounded model checker,
 each against what it computes, for every input (VERIFY-214 to VERIFY-222,
-VERIFY-227, VERIFY-228), and the vector's, Option's, Result's and the
-bitset's whose goals WP leaves unproved (VERIFY-259 to VERIFY-261).
+VERIFY-227, VERIFY-228), and those of data/ and semantics/ whose goals WP
+leaves unproved: the vector's, Option's, Result's, the bitset's, the
+hashmap's, array.h's, borrow.h's, vec_fmt.h's and the priority queue's
+(VERIFY-259 to VERIFY-262).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -53,6 +55,14 @@ there, not from its `ensures` nor its code (each file says how):
                            callback (VERIFY-260)
     tools/cbmc/bitset.c    data/bitset.h's twelve functions whose goals
                            frama-c-bitset leaves unproved (VERIFY-261)
+    tools/cbmc/hashmap.c   the hashmap's two masks, hm_home and hm_wrap
+                           (VERIFY-262)
+    tools/cbmc/array.c     data/array.h's three at (int, 8) (VERIFY-262)
+    tools/cbmc/borrow.c    semantics/borrow.h's two equalities (VERIFY-262)
+    tools/cbmc/vec_fmt.c   data/vec/vec_fmt.h's callback formatter at int
+                           (VERIFY-262)
+    tools/cbmc/priority_queue.c
+                           data/priority_queue.h's pq_cmp_ (VERIFY-262)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
@@ -74,7 +84,9 @@ goals name them and the prefix of its instance's functions, its 'mangle'
 the header's file of names and the instance's parameters; option.c and
 result.c on one, "default", their combinators making no check that
 CANON_NO_REQUIRE or NDEBUG turns off; bitset.c on vec.c's two, its names
-the header's own functions, it having no file of names (VERIFY-261).
+the header's own functions, it having no file of names (VERIFY-261);
+array.c on the same two, its names its header's at its 'instance';
+hashmap.c, borrow.c, vec_fmt.c and priority_queue.c on one (VERIFY-262).
 Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
@@ -125,7 +137,8 @@ is the goal of the function whose name is the longest of the instance's
 to begin it, the names read from the header's file of names (VERIFY-260),
 or from the header's own functions where it has none (VERIFY-261), and
 that function must be a named one; and each named function must have a
-pinned goal.
+pinned goal. A name that ends in _ begins its goals without another, as
+WP writes pq_cmp_'s (VERIFY-262).
 
     python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
@@ -143,6 +156,11 @@ pinned goal.
     python3 tools/cbmc/cbmc.py run tools/cbmc/option.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/result.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/bitset.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/hashmap.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/array.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/borrow.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/vec_fmt.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/priority_queue.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
@@ -276,6 +294,40 @@ UNITS = {
         'goals': ('frama-c-bitset', 'bitset_'),
         'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']},
     },
+    # '87's last part: the own goals left in data/ and semantics/, the
+    # author's choice (VERIFY-262).
+    'tools/cbmc/hashmap.c': {
+        'header': 'data/hashmap/hashmap_impl.h',
+        'functions': ['hm_home', 'hm_wrap'],
+        'goals': ('frama-c-hashmap', 'hm_'),
+        'paths': {'default': []},
+    },
+    'tools/cbmc/array.c': {
+        'header': 'data/array.h',
+        'instance': {'type': 'int', 'N': '8'},
+        'functions': ['array_int_8_equal', 'array_int_8_as_bytes', 'array_int_8_as_cbytes'],
+        'goals': ('frama-c-array', 'array_int_8_'),
+        'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']},
+    },
+    'tools/cbmc/borrow.c': {
+        'header': 'semantics/borrow.h',
+        'functions': ['borrowed_bytes_eq', 'borrowed_str_eq'],
+        'goals': ('frama-c-borrow', 'borrowed_'),
+        'paths': {'default': []},
+    },
+    'tools/cbmc/vec_fmt.c': {
+        'header': 'data/vec/vec_fmt.h',
+        'functions': ['vec_int_to_stringbuf_cb'],
+        'goals': ('frama-c-vec-fmt', 'vec_int_to_stringbuf'),
+        'mangle': ('data/vec/vec_fmt.h', {'type': 'int'}),
+        'paths': {'default': []},
+    },
+    'tools/cbmc/priority_queue.c': {
+        'header': 'data/priority_queue.h',
+        'functions': ['pq_cmp_'],
+        'goals': ('frama-c-priority-queue', 'pq_'),
+        'paths': {'default': []},
+    },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
          '--undefined-shift-check', '--div-by-zero-check',
@@ -317,7 +369,11 @@ RECORDS = os.path.join(ROOT, 'docs', 'deviations.md')
 HARNESS = re.compile(r'^void (harness_(\w+))\(void\)', re.M)
 CONTROL = re.compile(r'^void (control_\w+)\(void\)', re.M)
 # A name a macro builds with ## counts as its instance's (UNITS' 'instance').
-FUNCTION = re.compile(r'^static inline [^(]*?(?<![\w#])((?:\w|##)+)\(', re.M)
+# A function defined at a line's start; its return type may be
+# ownership.h's borrowed(T) or owned(T), as array.h's views' are, and then
+# the name is the one after it (VERIFY-262).
+FUNCTION = re.compile(r'^static inline (?:[^(]|\b(?:borrowed|owned)\([^()]*\))*?(?<![\w#])'
+                      r'(?!(?:borrowed|owned)\()((?:\w|##)+)\(', re.M)
 # A name macro of a header's file of names, its default: a #define at a
 # line's start, not one a comment shows (VERIFY-260).
 MANGLE = re.compile(r'^[ \t]*#[ \t]*define[ \t]+(MANGLE_\w+)\(([^)]*)\)[ \t]+([\w#]+)[ \t]*$', re.M)
@@ -539,8 +595,11 @@ def run(unit):
         minutes = (time.time() - t0) / 60
         whose = (f'the {len(funcs)} functions whose goals {UNITS[unit]["goals"][0]} leaves unproved'
                  if 'goals' in UNITS[unit] else f'its {len(funcs)} functions')
-        line = (f'cbmc {header} {path}: {verified} of {len(rows)} harnesses '
-                f'verified, one for each of {whose}')
+        one = 'one for each of'
+        if len(funcs) == 1 and 'goals' in UNITS[unit]:
+            whose, one = f'the function whose goals {UNITS[unit]["goals"][0]} leaves unproved', 'one for'
+        line = (f'cbmc {header} {path}: {verified} of {len(rows)} '
+                f'harness{"" if len(rows) == 1 else "es"} verified, {one} {whose}')
         buts = [f'{len(left)} this path leaves out ({", ".join(left)})'] if left else []
         buts += [f'{len(undecided)} undecided ({", ".join(undecided)})'] if undecided else []
         if buts:
@@ -573,7 +632,8 @@ def instance_names(unit):
     names (VERIFY-261)."""
     prefix = UNITS[unit]['goals'][1]
     if 'mangle' not in UNITS[unit]:
-        return {n for n in functions(UNITS[unit]['header']) if n.startswith(prefix)}
+        return {n for n in functions(UNITS[unit]['header'], UNITS[unit].get('instance'))
+                if n.startswith(prefix)}
     path, values = UNITS[unit]['mangle']
     with open(os.path.join(ROOT, path), encoding='utf-8') as f:
         text = f.read()
@@ -615,7 +675,7 @@ def goal_problems(unit):
     for n in sorted(names):
         if not n.startswith(prefix):
             continue
-        whose = [fn for fn in known | set(funcs) if n.startswith(fn + '_')]
+        whose = [fn for fn in known | set(funcs) if n.startswith(fn if fn.endswith('_') else fn + '_')]
         fn = max(whose, key=len) if whose else None
         if fn is None:
             out.append(f'{n}: {job} pins it, and no name of the instance begins it')
@@ -636,8 +696,9 @@ def check():
             problems.append(f'{unit} has no control_ harness')
         if 'goals' in spec:
             problems += goal_problems(unit)
-            lines.append(f'{len(funcs)} functions of {spec["header"]} whose goals '
-                         f'{spec["goals"][0]} leaves unproved, {len(found)} harnesses')
+            lines.append(f'{len(funcs)} function{"" if len(funcs) == 1 else "s"} of '
+                         f'{spec["header"]} whose goals {spec["goals"][0]} leaves unproved, '
+                         f'{len(found)} harness{"" if len(found) == 1 else "es"}')
             continue
         lines.append(f'{len(funcs)} functions of {spec["header"]}, {len(found)} harnesses')
     if not os.path.exists(os.path.join(HERE, 'README.md')):

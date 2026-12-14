@@ -246,8 +246,9 @@ any arena, those of `core/pool.h` for any pool of up to 32 slots of up to
 the six of `data/vec/vec.h` whose goals WP leaves unproved, on vectors
 of up to 8 elements, an allocation's of any capacity, the combinators
 of Option and Result whose goals WP leaves unproved, each a call through
-a callback, and the twelve of `data/bitset.h` whose goals WP leaves
-unproved, on bitsets of up to 192 bits, and CPAchecker, which checks
+a callback, the twelve of `data/bitset.h` whose goals WP leaves
+unproved, on bitsets of up to 192 bits, and the nine left in `data/` and
+`semantics/` whose goals WP leaves unproved, and CPAchecker, which checks
 CBMC's harnesses of `core/` again by other methods and holds 288 of the
 442 runs CBMC verifies there true, are trusted, not themselves proved.
 `docs/verification.md` ("The proved configuration") lists what each proof
@@ -1318,8 +1319,11 @@ configuration not listed in these documents is not checked.
   WP leaves unproved, on vectors of up to 8 elements, an allocation's of
   any capacity (VERIFY-259), Option's six and Result's five combinators
   whose goals WP leaves unproved, each a call through a callback
-  (VERIFY-260), and data/bitset.h's twelve whose goals WP leaves
-  unproved, on bitsets of up to 192 bits (VERIFY-261); CPAchecker, a
+  (VERIFY-260), data/bitset.h's twelve whose goals WP leaves unproved,
+  on bitsets of up to 192 bits (VERIFY-261), and the nine left in data/
+  and semantics/ whose goals WP leaves unproved, the hashmap's masks,
+  array.h's three, borrow.h's two equalities, vec_fmt.h's callback
+  formatter and the priority queue's pq_cmp_ (VERIFY-262); CPAchecker, a
   second model checker, on CBMC's harnesses of core/, by other methods:
   of the 442 runs CBMC verifies there, 288 held true again, and 372 free
   of signed overflow under its own analysis for it; the others left out,

@@ -1,4 +1,4 @@
-# CBMC: core/primitives/'s, core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions, and the vector's, Option's, Result's and the bitset's whose goals WP leaves unproved
+# CBMC: core/primitives/'s, core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions, and those of data/ and semantics/ whose goals WP leaves unproved
 
 Frama-C's WP proves the contracts of `core/primitives/`, and CBMC, the
 bounded model checker, checks the same functions by another method: it
@@ -10,8 +10,14 @@ of its six headers that have functions, and of `core/memory.h`,
 VERIFY-227, VERIFY-228). From '87 on, where WP is weakest: the functions
 whose goals a proof job leaves unproved, not a header's every function:
 the vector's six at `int` (VERIFY-259), Option's six and Result's five
-combinators, each goal a call through a callback (VERIFY-260), and the
-bitset's twelve (VERIFY-261).
+combinators, each goal a call through a callback (VERIFY-260), the
+bitset's twelve (VERIFY-261), and the nine left in five headers: the
+hashmap's two masks, array.h's three at `(int, 8)`, borrow.h's two
+equalities, vec_fmt.h's callback formatter and the priority queue's
+`pq_cmp_` (VERIFY-262). Every goal WP leaves of its own in `data/` and
+`semantics/` is then in a function CBMC checks, at the type its proof job
+proves; `cc-vec_struct`'s, the vector's at a struct type, at `int`, the
+same macro body.
 
 | unit | header | what each harness asserts |
 |------|--------|---------------------------|
@@ -31,6 +37,11 @@ bitset's twelve (VERIFY-261).
 | `option.c` | `semantics/option/option.h`, the six combinators at `int` whose goals `frama-c-option` leaves unproved: `option_int_map`, `_and_then`, `_or_else`, `_filter`, `_combine_with` and `_eq` | what `option_defn.h` says each does, for any Option and a callback `NULL` or one of two that record their call, one of the two where the contract says the combinator calls it: `map` Some of `f`'s value for Some, None for None; `and_then` `f`'s Option for Some, None for None; `or_else` the Option for Some, `fallback`'s for None; `filter` the Option for Some whose value `pred` accepts, None otherwise; `combine_with` Some of `combine`'s value when both are Some, None otherwise; `eq` true for two Nones, false for a Some and a None, `eq`'s answer for two Somes; each callback called there, once, through the pointer given, with the values as they are, and nowhere else; with CBMC's checks of each call through a pointer (VERIFY-260) |
 | `result.c` | `semantics/result/result.h`, the five combinators at `(int, VErr)` whose goals `frama-c-result` leaves unproved: `result_int_VErr_map`, `_map_err`, `_and_then`, `_or_else` and `_eq` | what `result_defn.h` says each does, for any Result and callbacks as in `option.c`: `map` Ok of `f`'s value for Ok, the Err unchanged; `map_err` Err of `f`'s error for Err, the Ok unchanged; `and_then` `f`'s Result for Ok, the Err unchanged; `or_else` `f`'s Result for Err, the Ok unchanged; `eq` false for an Ok and an Err, `eq_ok`'s answer for two Oks, `eq_err`'s for two Errs, the other never called; each callback called there, once, through the pointer given, with the values as they are, and nowhere else (VERIFY-260) |
 | `bitset.c` | `data/bitset.h`, the twelve functions whose goals `frama-c-bitset` leaves unproved: `bitset_init`, `_clear_padding`, `_set`, `_clear`, `_toggle`, `_clear_all`, `_set_all`, `_find_next`, `_find_next_option`, `_as_bytes`, `_as_cbytes` and `_as_borrowed_bytes` | what `bitset.h` says each does, for `NULL`, a Bitset whose words are `NULL`, and any live one of 1 to 192 bits, its padding zero where the function requires it: `init` stores its words and capacity and zeroes `BITSET_WORD_COUNT` of the capacity words; `clear_padding` zeroes the bits from the capacity on and keeps those below; `set`, `clear` and `toggle` bit `i`, every other bit kept; `clear_all` every word zero; `set_all` every bit below the capacity set, the padding zero; `find_next` the least set bit above `prev` and below the capacity, or `BITSET_NPOS`, and `find_next_option` Some of it or None; the views over the words, word count times 8 bytes, the borrowed one tagged with the Bitset; for `NULL` and `NULL` words nothing changed, the finds none and the views empty; no word past the word count written; and a contract failing exactly where a precondition it checks is broken (VERIFY-261) |
+| `hashmap.c` | `data/hashmap/hashmap_impl.h`, the two masks whose goals `frama-c-hashmap` leaves unproved: `hm_home` and `hm_wrap` | a slot below the capacity, for a hash or an index any and any capacity of at least 1; and for a power of two, the only capacity `hashmap_init` accepts, the hash's or the index's remainder by it (VERIFY-262) |
+| `array.c` | `data/array.h` at `(int, 8)`, the three functions whose goals `frama-c-array` leaves unproved: `array_int_8_equal`, `_as_bytes` and `_as_cbytes` | what `array.h` says each does, for any arrays: `equal` false for `NULL`, true for the same array, and otherwise true exactly when every element is equal; the two views over the elements, `N * sizeof(type)` bytes; and a contract failing exactly where a view is given `NULL` (VERIFY-262) |
+| `borrow.c` | `semantics/borrow.h`, the two equalities whose goals `frama-c-borrow` leaves unproved: `borrowed_bytes_eq` and `borrowed_str_eq` | for any two views of up to 8 bytes, `NULL` with length 0 or anywhere in two objects, the same, overlapping or apart: true exactly when they have the same length and the same bytes (VERIFY-262) |
+| `vec_fmt.c` | `data/vec/vec_fmt.h` at `int`, the function whose goals `frama-c-vec-fmt` leaves unproved: `vec_int_to_stringbuf_cb` | what `vec_fmt.h` says it does, for `NULL` or any vector of up to 8 elements, a StringBuf `NULL` or not, and a callback `NULL` or one of two that record their calls: false for `NULL` and true for an empty vector, no call made; otherwise each element passed to the callback with the StringBuf, in order, once, through the pointer given, up to the first call that returns false and no later one; true exactly when every call returned true (VERIFY-262) |
+| `priority_queue.c` | `data/priority_queue.h`, the function whose goal `frama-c-priority-queue` leaves unproved: `pq_cmp_` | the queue's comparator's answer, the comparator called once, through the queue's pointer, with the two elements and the queue's context, for a comparator any of two that record their call (VERIFY-262) |
 
 Each harness, `harness_<function>`, takes its arguments as CBMC's
 nondeterministic values and assumes its contract's `requires`; a bit or
@@ -52,6 +63,8 @@ runs on two paths; `compare.h` and `ptr.h` have no builtin, and one path,
 | `default`, `ndebug`, `odd` (`slice.c`) | `slice.h` as built, `DEFINE_SLICE` at `i32`; with `-DNDEBUG`, `slice_elem_get_unchecked`'s `ensure_msg` checks off; and with `-DSLICE_ELEM_ODD`, `DEFINE_SLICE` at a struct of three bytes |
 | `default`, `no_require` (`ownership.c`) | `ownership.h` as built, `DEFINE_OWNED` and `DEFINE_BORROWED` at `i32`; and with `-DCANON_NO_REQUIRE`, its `require_msg` checks off, each harness giving only what the contracts ask |
 | `default`, `no_require` (`vec.c`) | the vector as built, `DEFINE_VEC` at `int`; and with `-DCANON_NO_REQUIRE`, the build the proofs make, `mem_copy`'s check that its ranges do not overlap off |
+| `default`, `no_require` (`array.c`) | the array as built; and with `-DCANON_NO_REQUIRE`, the build the proofs make, the views' check that they are not given `NULL` off |
+| `default` (`hashmap.c`, `borrow.c`, `vec_fmt.c`, `priority_queue.c`) | as built; the functions make no check that `CANON_NO_REQUIRE` or `NDEBUG` turns off |
 | `default`, `no_require` (`bitset.c`) | the bitset as built; and with `-DCANON_NO_REQUIRE`, the build the proofs make, its checks of `init`'s arguments, an index and `clear_padding`'s `NULL` off |
 | `default` (`option.c`, `result.c`) | Option and Result as built, `CANON_OPTION(int)` and `CANON_RESULT(int, VErr)`; the combinators make no check that `CANON_NO_REQUIRE` or `NDEBUG` turns off, the properties CBMC counts the same with either |
 
@@ -134,7 +147,13 @@ the unit's instance: `result_int_VErr_map_err`'s goal is `map_err`'s, not
 `map`'s, and a goal of `vec_int_remove_option` is not `vec_int_remove`'s
 (VERIFY-260). `bitset.c` too, held to `frama-c-bitset`'s pins, its names
 the header's own functions, the bitset having no file of names: a goal of
-`bitset_set_all` is not `bitset_set`'s (VERIFY-261).
+`bitset_set_all` is not `bitset_set`'s (VERIFY-261). `hashmap.c`,
+`array.c`, `borrow.c`, `vec_fmt.c` and `priority_queue.c` too: `array.c`'s
+names its header's at `(int, 8)`, `vec_fmt.c`'s `vec_fmt.h`'s own file of
+names at `int`, and a name that ends in `_`, as `pq_cmp_`, begins its
+goals without another, as WP writes them; a function defined with
+ownership.h's `borrowed(T)` for its return type, as array.h's views are,
+is read by the name after it (VERIFY-262).
 
 **What CBMC 5.95.1 misjudged, and how `vec.c` gives it what it decides
 correctly** (VERIFY-259 measured): after a `memmove` or `memcpy` of a size
@@ -173,13 +192,18 @@ undecided (VERIFY-261 measured).
     python3 tools/cbmc/cbmc.py run tools/cbmc/option.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/result.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/bitset.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/hashmap.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/array.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/borrow.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/vec_fmt.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/priority_queue.c
     python3 tools/cbmc/cbmc.py check
 
 `run` writes each harness's output to `cbmc_out/`, run from the
 repository's root; locally, on Ubuntu 24.04: `cbmc`, which preprocesses
 with the system's `gcc`, and `z3`. `check` is `8 · Records'`: the
-functions and the harnesses one for one, the functions of `vec.c`,
-`option.c`, `result.c` and `bitset.c` and the goals their proof jobs pin, each
+functions and the harnesses one for one, the functions of the units
+of '87, `vec.c` to `priority_queue.c`, and the goals their proof jobs pin, each
 undecided run named in its record, each
 property set aside named in its, and each function a path leaves out
 named in its.

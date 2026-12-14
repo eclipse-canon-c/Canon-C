@@ -124,11 +124,18 @@ name: "18 · CBMC"
 # bitset.h says each does, every other bit kept, find_next the least set
 # bit above prev, and a contract failing exactly where a precondition it
 # checks is broken (tools/cbmc/bitset.c).
+# VERIFY-262 ('87, its last part, the author's choice of 2026-12-14): the
+# own goals WP leaves in data/ and semantics/ beyond those, in nine
+# functions of five headers: the hashmap's masks, hm_home and hm_wrap;
+# array.h's equal, as_bytes and as_cbytes at (int, 8); borrow.h's two
+# equalities; vec_fmt.h's callback formatter at int; and the priority
+# queue's pq_cmp_. A job each, tools/cbmc/hashmap.c, array.c, borrow.c,
+# vec_fmt.c and priority_queue.c.
 # Runs when core/primitives/'s headers with functions, core/memory.h,
 # core/arena.h, core/pool.h, core/region.h, core/slice.h,
-# core/ownership.h, the vector's, Option's, Result's and the bitset's
-# headers, the headers they include, tools/cbmc/ or its own file change,
-# and by hand.
+# core/ownership.h, the headers of data/ and semantics/ the units of
+# '87 check, the headers they include, tools/cbmc/ or its own file
+# change, and by hand.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -159,7 +166,14 @@ on:
       - 'data/vec/vec_defn.h'
       - 'data/vec/vec_impl.h'
       - 'data/vec/vec_mangle.h'
+      - 'data/vec/vec_fmt.h'
       - 'data/bitset.h'
+      - 'data/hashmap/hashmap.h'
+      - 'data/hashmap/hashmap_impl.h'
+      - 'data/hashmap/hashmap_mangle.h'
+      - 'data/array.h'
+      - 'data/stringbuf.h'
+      - 'data/priority_queue.h'
       - 'semantics/borrow.h'
       - 'semantics/error.h'
       - 'semantics/option/option.h'
@@ -197,7 +211,14 @@ on:
       - 'data/vec/vec_defn.h'
       - 'data/vec/vec_impl.h'
       - 'data/vec/vec_mangle.h'
+      - 'data/vec/vec_fmt.h'
       - 'data/bitset.h'
+      - 'data/hashmap/hashmap.h'
+      - 'data/hashmap/hashmap_impl.h'
+      - 'data/hashmap/hashmap_mangle.h'
+      - 'data/array.h'
+      - 'data/stringbuf.h'
+      - 'data/priority_queue.h'
       - 'semantics/borrow.h'
       - 'semantics/error.h'
       - 'semantics/option/option.h'
@@ -648,6 +669,141 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cbmc-bitset
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-hashmap:
+    name: "cbmc: hashmap_impl.h, the two masks frama-c-hashmap leaves goals in (VERIFY-262, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "The hashmap's two masks with goals WP leaves, under CBMC (VERIFY-262, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/hashmap.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-hashmap
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-array:
+    name: "cbmc: array.h, the three functions frama-c-array leaves goals in (VERIFY-262, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "array.h's three functions with goals WP leaves, under CBMC, on two paths (VERIFY-262, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/array.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-array
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-borrow:
+    name: "cbmc: borrow.h, the two equalities frama-c-borrow leaves goals in (VERIFY-262, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "borrow.h's two equalities with goals WP leaves, under CBMC (VERIFY-262, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/borrow.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-borrow
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-vec-fmt:
+    name: "cbmc: vec_fmt.h, the callback formatter frama-c-vec-fmt leaves goals in (VERIFY-262, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "vec_fmt.h's callback formatter with goals WP leaves, under CBMC (VERIFY-262, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/vec_fmt.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-vec-fmt
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-priority-queue:
+    name: "cbmc: priority_queue.h, pq_cmp_, which frama-c-priority-queue leaves a goal in (VERIFY-262, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "The priority queue's pq_cmp_ with a goal WP leaves, under CBMC (VERIFY-262, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/priority_queue.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-priority-queue
           path: cbmc_out/
           if-no-files-found: warn
           retention-days: 90
