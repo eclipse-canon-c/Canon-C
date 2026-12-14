@@ -65879,3 +65879,125 @@ side by side: what each checks, on which inputs, and each run, unit by
 unit and path by path. Of the 442 runs CBMC verifies, CPAchecker holds
 288 TRUE too, and the section gives the reason for each of the other
 154. The README and `docs/status.md` say so.
+
+---
+
+## VERIFY-254: Pre-registration — CPAchecker's Development Version Probed: Three Reproducers of 4.3's Defects, Under 4.3 and Under the Development Version's Image, and the Paths on GCC's Atomics Under the Latter, in a Workflow Run by Hand
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-254 |
+| **Date**       | 2026-12-14 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | b858046f (VERIFY-253's change; its close is pushed with this): `8` #294 there, green. `19` #19 at 62332b49, its last run, gave the lines of 4.3 this record compares with. |
+| **Scope**      | A workflow run by hand only, `.github/workflows/cpachecker-versions.yml`, "9 · Probes (manual): CPAchecker versions"; `tools/probes/verify-254/`: three reproducers, `take.py`, `repro.py` and a README; the workflows map's row of manual probes. `19 · CPAchecker`, `cpachecker.py` and the harnesses do not change. |
+| **Category**   | To-do item '86, as the author chose (2026-12-14): 4.3 is still the newest release, so its development version is probed, then the reports. |
+
+### What is missing
+
+- Two defects of CPAchecker 4.3 keep runs out of `19`. It stops building
+  its model of a program at a call of GCC's `__atomic_fetch_add` that
+  initializes a local, `lifetime.h`'s counter at its atomic levels: 58
+  runs CBMC verifies give no verdict there (VERIFY-241's F8, VERIFY-253).
+  And it cannot type a conditional between a function and a null pointer
+  constant: it did not parse `ownership.c`, and threw on `region.c`, until
+  each chose with `if`s (VERIFY-242 to VERIFY-244).
+- '86 was to probe CPAchecker's newest release. 4.3, which `19` pins, is
+  it: CPAchecker's mailing list announced 4.3 on 2026-11-19 and no release
+  since. Its trunk has moved, and requires Java 25 since 2026-11-20; its
+  Docker image `sosylab/cpachecker:dev` is "built regularly from the
+  latest commit" of the default branch, CPAchecker under `/cpachecker`
+  (its Docker Hub page).
+- No reproducer exists that CI has run: the defects are known only from
+  `tools/cbmc/`'s preprocessed sources, of hundreds of lines, and a report
+  to CPAchecker's maintainers needs a small one.
+
+### What is decided
+
+The author's answer (2026-12-14), the recommended one: probe the
+development version, then report.
+
+- **The reproducers**, `tools/probes/verify-254/`: `atomic_init.c`, a
+  local initialized by `__atomic_fetch_add` on a static local counter, as
+  `lifetime.h`'s levels 1 and 2 make it; `null_conditional.c`, a function
+  pointer initialized by `given == 1 ? free_one : given == 2 ? free_two :
+  ((void *)0)`, as `ownership.c` had it; `hook_conditional.c`, a hook
+  chosen by `which == 0u ? (Hook)((void *)0) : which == 1u ? hook_record :
+  hook_rearm`, as `region.c` had it, stored in a struct and called through
+  it. Each written as `gcc -E` gives it, and nothing in it can fail: a
+  CPAchecker that reads it answers TRUE.
+- **The probe**, a workflow run by hand only, as the two manual probes
+  are: an experiment, not a gate, its image a moving target, and no push
+  path to list `tools/cbmc/`'s headers on. Its input `image`, by default
+  `sosylab/cpachecker:dev`, names any image with CPAchecker in
+  `/cpachecker`, a later release's among them. Two jobs:
+  - `reproducers`: the three under 4.3, its archive and checksum `19`'s,
+    and under the image's CPAchecker; each under both configurations `19`
+    runs a harness under, the default one's claims check and the
+    signed-overflow analysis; 60 s of CPU a run (`repro.py`).
+  - `atomics`, a job per unit: `lifetime.c`'s `c11` and `gnu` and the
+    `debug` paths of `arena.c`, `pool.c` and `region.c`, under the image's
+    CPAchecker, through `cpachecker.py` unchanged: `run --path P
+    --report-only --budget 20` and `overflow --path P --budget 10`, which
+    hold nothing on those measured paths.
+- **The image's CPAchecker taken out of it** (`take.py`): pulled, its
+  digest and date a notice, its `/cpachecker` copied, and run on the
+  runner's Java, Temurin 25, as `19` runs 4.3.
+- **Report-only**: each verdict, or the line that says why there is none,
+  a notice; a step fails only where the probe cannot run.
+
+### Measured here
+
+- **The reproducers**: `gcc` 13.3.0 and Clang 18.1.3, `-std=c99 -Wall
+  -Wextra -pedantic -fsyntax-only`: no diagnostic.
+- **`take.py`**, against a stand-in `docker`: the notice "sosylab/cpachecker:dev:
+  sosylab/cpachecker@sha256:…, built …", exit 0; an image without a
+  launcher in `/cpachecker`, "::error title=cpachecker probe image::… no
+  bin/cpachecker nor scripts/cpa.sh under /cpachecker", exit 1.
+- **`repro.py`**, against a stand-in for 4.3 that gives each defect's line
+  as `tools/cbmc/`'s runs did, and one that answers TRUE: six notices
+  each, "cpachecker probe LABEL NAME" and "… NAME overflow", with "no
+  verdict: " and the line, or the verdict, and the tool's notice; exit 0.
+- **`cpachecker.py`**, its commands as the `atomics` job gives them,
+  against the same stand-ins: "measured, not held (VERIFY-240)" on
+  `lifetime.c`'s two paths and "(VERIFY-242)" on the `debug` paths, both
+  checks, exit 0 in each case.
+- **`which_workflows.py`**: `8` alone. Its `check`: "19 workflows, 770
+  files their jobs read against their paths: 0 problem(s)". The probe
+  runs on no push, so the workflows are 19 still; its file is one more
+  that `8` reads, its steps naming `.github/workflows/`, against #294's
+  769.
+
+### Predictions
+
+The push:
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| U1 | **The workflows**: `8` runs, and no other. | another set | H: `which_workflows.py` |
+| U2 | **`8`**: its two jobs green, neither with an annotation; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #294's; the workflow lists' "19 workflows, 770 files their jobs read against their paths: 0 problem(s)", one file more than #294's. | a failure, an annotation, or another line | H: run here |
+
+The probe's first run, by hand, on master after the push, its image the default:
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| U3 | **The run**: its five jobs green, `reproducers` and `atomics`' four; each job's image notice with a digest, the image built in December 2026. | a job that fails, no digest, or an image built before December | M: the image's layout is read from its Docker Hub page, not seen |
+| U4 | **The image's CPAchecker**: its tool notice names a version other than 4.3's line, on the runner's Java 25. | 4.3's line, or no version | M: trunk has moved since 4.3 |
+| U5 | **`atomic_init.c` under 4.3**: no verdict in either check, the line a `java.lang.ClassCastException`, "CFunctionCallExpression cannot be cast to class org.sosy_lab.cpachecker.cfa.ast.c.CExpression". | a verdict, or another line | M: the reproducer is `lifetime.h`'s form, not its whole source |
+| U6 | **`null_conditional.c` under 4.3**: no verdict in either check, the line "Parsing failed", naming "Failure to determine type of expression of initializer". | a verdict, or another line | M: `ownership.c`'s declaration, as it was |
+| U7 | **`hook_conditional.c` under 4.3**: no verdict in at least one check, a `java.lang.UnsupportedOperationException`. | a verdict in both, or another line | L: `region.c` threw while analysing, and what the analysis needed of the conditional is not known |
+| U8 | **The reproducers under the image's CPAchecker**: each as under 4.3, the same exception or parse error in the same checks. | a verdict where 4.3 gave none, or another line | M: nothing reported upstream, and four weeks of trunk |
+| U9 | **The paths on GCC's atomics under the image's CPAchecker**: as `19` #19's under 4.3, each path's notices, both checks, "N harnesses, 0 TRUE, 0 UNKNOWN, 0 FALSE, N without a verdict; the control no verdict". | a verdict on any run | M: as U8 |
+
+**Not predicted**: the times; and, where the image's CPAchecker reads
+what 4.3 does not, its verdicts, or a solver of its own that does not load
+on the runner's Ubuntu 24.04.
+
+### What follows
+
+- **Where the image's CPAchecker reads what 4.3 does not**, the next
+  release should too, and '86's upgrade waits for it: this probe, run with
+  that release's image, measures it before `19` takes it.
+- **Where it does not**, the reports to CPAchecker's maintainers, the
+  author's to send, are drafted from these reproducers and this run's
+  lines, the atomics first; the draft stays out of this repository.
