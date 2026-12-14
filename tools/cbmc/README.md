@@ -1,4 +1,4 @@
-# CBMC: core/primitives/'s, core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions, and the vector's, Option's and Result's whose goals WP leaves unproved
+# CBMC: core/primitives/'s, core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions, and the vector's, Option's, Result's and the bitset's whose goals WP leaves unproved
 
 Frama-C's WP proves the contracts of `core/primitives/`, and CBMC, the
 bounded model checker, checks the same functions by another method: it
@@ -9,8 +9,9 @@ of its six headers that have functions, and of `core/memory.h`,
 `core/ownership.h`, a harness for each (VERIFY-214 to VERIFY-222,
 VERIFY-227, VERIFY-228). From '87 on, where WP is weakest: the functions
 whose goals a proof job leaves unproved, not a header's every function:
-the vector's six at `int` (VERIFY-259), and Option's six and Result's five
-combinators, each goal a call through a callback (VERIFY-260).
+the vector's six at `int` (VERIFY-259), Option's six and Result's five
+combinators, each goal a call through a callback (VERIFY-260), and the
+bitset's twelve (VERIFY-261).
 
 | unit | header | what each harness asserts |
 |------|--------|---------------------------|
@@ -29,6 +30,7 @@ combinators, each goal a call through a callback (VERIFY-260).
 | `vec.c` | `data/vec/vec.h`, the six functions at `int` whose goals `frama-c-vec` leaves unproved: `vec_int_fill`, `_insert`, `_remove`, `_append_array`, `_alloc` and `_free` | what `vec_impl.h` says each does, for a vector `NULL` or as its invariant allows, its buffer of up to 8 elements at any offset in an object of 8: `fill` appends the value up to the room left; `insert` puts the item at `i` and shifts the elements after it one further, `remove` gives the element at `i` and shifts those after it one back, `append_array` copies `count` elements past the length, each with its errors in their order, an error changing nothing; every other element, and the buffer and capacity, as they were; `alloc` an empty vector of `capacity` elements, its buffer its own heap object, or the empty vector, nothing left allocated; `free` frees what `alloc` gave and leaves the vector empty; and no contract failing under the preconditions (VERIFY-259) |
 | `option.c` | `semantics/option/option.h`, the six combinators at `int` whose goals `frama-c-option` leaves unproved: `option_int_map`, `_and_then`, `_or_else`, `_filter`, `_combine_with` and `_eq` | what `option_defn.h` says each does, for any Option and a callback `NULL` or one of two that record their call, one of the two where the contract says the combinator calls it: `map` Some of `f`'s value for Some, None for None; `and_then` `f`'s Option for Some, None for None; `or_else` the Option for Some, `fallback`'s for None; `filter` the Option for Some whose value `pred` accepts, None otherwise; `combine_with` Some of `combine`'s value when both are Some, None otherwise; `eq` true for two Nones, false for a Some and a None, `eq`'s answer for two Somes; each callback called there, once, through the pointer given, with the values as they are, and nowhere else; with CBMC's checks of each call through a pointer (VERIFY-260) |
 | `result.c` | `semantics/result/result.h`, the five combinators at `(int, VErr)` whose goals `frama-c-result` leaves unproved: `result_int_VErr_map`, `_map_err`, `_and_then`, `_or_else` and `_eq` | what `result_defn.h` says each does, for any Result and callbacks as in `option.c`: `map` Ok of `f`'s value for Ok, the Err unchanged; `map_err` Err of `f`'s error for Err, the Ok unchanged; `and_then` `f`'s Result for Ok, the Err unchanged; `or_else` `f`'s Result for Err, the Ok unchanged; `eq` false for an Ok and an Err, `eq_ok`'s answer for two Oks, `eq_err`'s for two Errs, the other never called; each callback called there, once, through the pointer given, with the values as they are, and nowhere else (VERIFY-260) |
+| `bitset.c` | `data/bitset.h`, the twelve functions whose goals `frama-c-bitset` leaves unproved: `bitset_init`, `_clear_padding`, `_set`, `_clear`, `_toggle`, `_clear_all`, `_set_all`, `_find_next`, `_find_next_option`, `_as_bytes`, `_as_cbytes` and `_as_borrowed_bytes` | what `bitset.h` says each does, for `NULL`, a Bitset whose words are `NULL`, and any live one of 1 to 192 bits, its padding zero where the function requires it: `init` stores its words and capacity and zeroes `BITSET_WORD_COUNT` of the capacity words; `clear_padding` zeroes the bits from the capacity on and keeps those below; `set`, `clear` and `toggle` bit `i`, every other bit kept; `clear_all` every word zero; `set_all` every bit below the capacity set, the padding zero; `find_next` the least set bit above `prev` and below the capacity, or `BITSET_NPOS`, and `find_next_option` Some of it or None; the views over the words, word count times 8 bytes, the borrowed one tagged with the Bitset; for `NULL` and `NULL` words nothing changed, the finds none and the views empty; no word past the word count written; and a contract failing exactly where a precondition it checks is broken (VERIFY-261) |
 
 Each harness, `harness_<function>`, takes its arguments as CBMC's
 nondeterministic values and assumes its contract's `requires`; a bit or
@@ -50,6 +52,7 @@ runs on two paths; `compare.h` and `ptr.h` have no builtin, and one path,
 | `default`, `ndebug`, `odd` (`slice.c`) | `slice.h` as built, `DEFINE_SLICE` at `i32`; with `-DNDEBUG`, `slice_elem_get_unchecked`'s `ensure_msg` checks off; and with `-DSLICE_ELEM_ODD`, `DEFINE_SLICE` at a struct of three bytes |
 | `default`, `no_require` (`ownership.c`) | `ownership.h` as built, `DEFINE_OWNED` and `DEFINE_BORROWED` at `i32`; and with `-DCANON_NO_REQUIRE`, its `require_msg` checks off, each harness giving only what the contracts ask |
 | `default`, `no_require` (`vec.c`) | the vector as built, `DEFINE_VEC` at `int`; and with `-DCANON_NO_REQUIRE`, the build the proofs make, `mem_copy`'s check that its ranges do not overlap off |
+| `default`, `no_require` (`bitset.c`) | the bitset as built; and with `-DCANON_NO_REQUIRE`, the build the proofs make, its checks of `init`'s arguments, an index and `clear_padding`'s `NULL` off |
 | `default` (`option.c`, `result.c`) | Option and Result as built, `CANON_OPTION(int)` and `CANON_RESULT(int, VErr)`; the combinators make no check that `CANON_NO_REQUIRE` or `NDEBUG` turns off, the properties CBMC counts the same with either |
 
 CBMC's checks beside the harnesses' claims: `--bounds-check
@@ -129,7 +132,9 @@ longest of the instance's to begin it, the names read from the header's
 file of names, `vec_mangle.h`, `option_mangle.h` or `result_mangle.h`, at
 the unit's instance: `result_int_VErr_map_err`'s goal is `map_err`'s, not
 `map`'s, and a goal of `vec_int_remove_option` is not `vec_int_remove`'s
-(VERIFY-260).
+(VERIFY-260). `bitset.c` too, held to `frama-c-bitset`'s pins, its names
+the header's own functions, the bitset having no file of names: a goal of
+`bitset_set_all` is not `bitset_set`'s (VERIFY-261).
 
 **What CBMC 5.95.1 misjudged, and how `vec.c` gives it what it decides
 correctly** (VERIFY-259 measured): after a `memmove` or `memcpy` of a size
@@ -145,7 +150,12 @@ bit-blasting: with `--z3` or `--cvc5`, `remove` with the vector's address
 undecided; and CBMC stops building the trace of `remove`'s false failure,
 an invariant failing in `flattening/boolbv_get.cpp`. Eighteen faults
 planted in a copy of `vec_impl.h`, one at a time, each refuted on both
-paths, show the harnesses still see what each claims.
+paths, show the harnesses still see what each claims. `bitset.c`'s words
+are allocated by their size in bytes for the same reason: a `memset` of a
+size CBMC keeps symbolic, `mem_zero`'s and `mem_set`'s, into an object it
+types as `u64`s leaves a word it writes as it was, and `init`'s, `clear_all`'s
+and `set_all`'s claims are found false; with `--z3` or `--cvc5`, errors,
+undecided (VERIFY-261 measured).
 
     python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
@@ -162,13 +172,14 @@ paths, show the harnesses still see what each claims.
     python3 tools/cbmc/cbmc.py run tools/cbmc/vec.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/option.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/result.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/bitset.c
     python3 tools/cbmc/cbmc.py check
 
 `run` writes each harness's output to `cbmc_out/`, run from the
 repository's root; locally, on Ubuntu 24.04: `cbmc`, which preprocesses
 with the system's `gcc`, and `z3`. `check` is `8 · Records'`: the
 functions and the harnesses one for one, the functions of `vec.c`,
-`option.c` and `result.c` and the goals their proof jobs pin, each
+`option.c`, `result.c` and `bitset.c` and the goals their proof jobs pin, each
 undecided run named in its record, each
 property set aside named in its, and each function a path leaves out
 named in its.

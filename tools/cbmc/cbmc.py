@@ -2,8 +2,8 @@
 """
 cbmc.py -- the headers' functions under CBMC, the bounded model checker,
 each against what it computes, for every input (VERIFY-214 to VERIFY-222,
-VERIFY-227, VERIFY-228), and the vector's, Option's and Result's whose
-goals WP leaves unproved (VERIFY-259, VERIFY-260).
+VERIFY-227, VERIFY-228), and the vector's, Option's, Result's and the
+bitset's whose goals WP leaves unproved (VERIFY-259 to VERIFY-261).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -51,6 +51,8 @@ there, not from its `ensures` nor its code (each file says how):
                            at (int, VErr) whose goals frama-c-result
                            leaves unproved, each a call through a
                            callback (VERIFY-260)
+    tools/cbmc/bitset.c    data/bitset.h's twelve functions whose goals
+                           frama-c-bitset leaves unproved (VERIFY-261)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
@@ -71,7 +73,8 @@ require_msg, ownership.h's only check, off); vec.c on the same two, its
 goals name them and the prefix of its instance's functions, its 'mangle'
 the header's file of names and the instance's parameters; option.c and
 result.c on one, "default", their combinators making no check that
-CANON_NO_REQUIRE or NDEBUG turns off.
+CANON_NO_REQUIRE or NDEBUG turns off; bitset.c on vec.c's two, its names
+the header's own functions, it having no file of names (VERIFY-261).
 Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
@@ -120,8 +123,9 @@ none other; "check" holds the names to the goals its proof job pins, read
 as 8 · Records reads them (VERIFY-259): each pinned goal of the instance
 is the goal of the function whose name is the longest of the instance's
 to begin it, the names read from the header's file of names (VERIFY-260),
-and that function must be a named one; and each named function must have
-a pinned goal.
+or from the header's own functions where it has none (VERIFY-261), and
+that function must be a named one; and each named function must have a
+pinned goal.
 
     python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
@@ -138,6 +142,7 @@ a pinned goal.
     python3 tools/cbmc/cbmc.py run tools/cbmc/vec.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/option.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/result.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/bitset.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
@@ -259,6 +264,17 @@ UNITS = {
         'goals': ('frama-c-result', 'result_int_VErr_'),
         'mangle': ('semantics/result/result_mangle.h', {'t': 'int', 'e': 'VErr'}),
         'paths': {'default': []},
+    },
+    # '87's third part: the bitset, the author's choice (VERIFY-261). Its
+    # names are its header's own functions: it has no file of names.
+    'tools/cbmc/bitset.c': {
+        'header': 'data/bitset.h',
+        'functions': ['bitset_init', 'bitset_clear_padding', 'bitset_set', 'bitset_clear',
+                      'bitset_toggle', 'bitset_clear_all', 'bitset_set_all',
+                      'bitset_find_next', 'bitset_find_next_option', 'bitset_as_bytes',
+                      'bitset_as_cbytes', 'bitset_as_borrowed_bytes'],
+        'goals': ('frama-c-bitset', 'bitset_'),
+        'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']},
     },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
@@ -552,9 +568,13 @@ def instance_names(unit):
     """The names of the unit's instance, from its header's file of names
     (its 'mangle'): each name macro's first definition, the default, each
     parameter replaced by the value the unit gives it, those with the
-    instance's prefix (VERIFY-260)."""
-    path, values = UNITS[unit]['mangle']
+    instance's prefix (VERIFY-260). A header with no file of names, a
+    module of plain functions as the bitset is, gives its own functions'
+    names (VERIFY-261)."""
     prefix = UNITS[unit]['goals'][1]
+    if 'mangle' not in UNITS[unit]:
+        return {n for n in functions(UNITS[unit]['header']) if n.startswith(prefix)}
+    path, values = UNITS[unit]['mangle']
     with open(os.path.join(ROOT, path), encoding='utf-8') as f:
         text = f.read()
     names, seen = set(), set()
@@ -589,8 +609,8 @@ def goal_problems(unit):
     names = {re.sub(r'^typed_(cast_)?', '', n) for n, jobs in pins.items() if job in jobs}
     funcs = UNITS[unit]['functions']
     known = instance_names(unit)
-    out = [f'{fn}: no name of {UNITS[unit]["mangle"][0]} at its instance' for fn in funcs
-           if fn not in known]
+    where = UNITS[unit]['mangle'][0] if 'mangle' in UNITS[unit] else UNITS[unit]['header']
+    out = [f'{fn}: no name of {where} at its instance' for fn in funcs if fn not in known]
     owned = set()
     for n in sorted(names):
         if not n.startswith(prefix):

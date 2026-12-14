@@ -16,7 +16,7 @@ name: "8 · Records"
 # tests (VERIFY-209), the Xtensa pins against the tests (VERIFY-210), the
 # RISC-V pins against the tests (VERIFY-211), the AVR pins against the
 # tests (VERIFY-213), CBMC's harnesses against core/primitives/'s,
-# core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions (VERIFY-214 to VERIFY-222, VERIFY-227, VERIFY-228), and the vector's, Option's and Result's against their proof jobs' pinned goals (VERIFY-259, VERIFY-260), CPAchecker's measured
+# core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions (VERIFY-214 to VERIFY-222, VERIFY-227, VERIFY-228), and the vector's, Option's, Result's and the bitset's against their proof jobs' pinned goals (VERIFY-259 to VERIFY-261), CPAchecker's measured
 # harnesses against their units and records (VERIFY-230), the headers' names against the C library's, POSIX's
 # and common platforms' (VERIFY-143), every
 # workflow's list against what its jobs read (VERIFY-168, VERIFY-169) and
@@ -201,7 +201,7 @@ jobs:
         # of CMakeLists.txt, and no two for the same test, MCU and build
         # type.
         run: python3 tools/avr/avr.py check
-      - name: "CBMC's harnesses are core/primitives/'s, core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions, and the vector's, Option's and Result's whose goals their proof jobs pin (VERIFY-214 to VERIFY-222, VERIFY-227, VERIFY-228, VERIFY-259, VERIFY-260)"
+      - name: "CBMC's harnesses are core/primitives/'s, core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions, and the vector's, Option's, Result's and the bitset's whose goals their proof jobs pin (VERIFY-214 to VERIFY-222, VERIFY-227, VERIFY-228, VERIFY-259 to VERIFY-261)"
         # tools/cbmc/ holds a harness for each function of
         # core/primitives/'s headers, core/memory.h, core/arena.h,
         # core/pool.h, core/region.h, core/slice.h and core/ownership.h
@@ -219,7 +219,9 @@ jobs:
         # listed function's (VERIFY-259); tools/cbmc/option.c and
         # tools/cbmc/result.c so for frama-c-option's and frama-c-result's,
         # each goal its function's by the longest of the instance's names,
-        # from the header's file of names, that begins it (VERIFY-260).
+        # from the header's file of names, that begins it (VERIFY-260);
+        # tools/cbmc/bitset.c so for frama-c-bitset's, its names the
+        # header's own functions (VERIFY-261).
         run: python3 tools/cbmc/cbmc.py check
       - name: "CPAchecker's measured harnesses are its units' and are named in their records (VERIFY-230)"
         # 19 · CPAchecker holds each harness it takes to TRUE, but one

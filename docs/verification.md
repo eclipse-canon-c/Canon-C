@@ -556,15 +556,17 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   themselves.
 - **core/primitives/'s functions, and core/memory.h's, core/arena.h's,
   core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's,
-  are checked by CBMC, and six of data/vec/vec.h's, and Option's and
-  Result's combinators** (VERIFY-214 to VERIFY-222, VERIFY-227,
-  VERIFY-228, VERIFY-259, VERIFY-260), bits.h's eighteen, checked.h's
-  thirty, compare.h's twenty-four, ptr.h's twenty-one, contract.h's
-  three, lifetime.h's `canon_lifetime_next_id_`, memory.h's twenty-seven,
-  arena.h's twenty-three, pool.h's twenty-one, region.h's twelve,
-  slice.h's thirty-six, ownership.h's eight, the vector's six whose goals
-  `frama-c-vec` leaves unproved, and Option's six and Result's five whose
-  goals `frama-c-option` and `frama-c-result` leave unproved:
+  are checked by CBMC, and six of data/vec/vec.h's, Option's and
+  Result's combinators, and twelve of data/bitset.h's** (VERIFY-214 to
+  VERIFY-222, VERIFY-227, VERIFY-228, VERIFY-259 to VERIFY-261), bits.h's
+  eighteen, checked.h's thirty, compare.h's twenty-four, ptr.h's
+  twenty-one, contract.h's three, lifetime.h's `canon_lifetime_next_id_`,
+  memory.h's twenty-seven, arena.h's twenty-three, pool.h's twenty-one,
+  region.h's twelve, slice.h's thirty-six, ownership.h's eight, the
+  vector's six whose goals `frama-c-vec` leaves unproved, Option's six
+  and Result's five whose goals `frama-c-option` and `frama-c-result`
+  leave unproved, and the bitset's twelve whose goals `frama-c-bitset`
+  leaves unproved:
   CBMC 5.95.1, Ubuntu 24.04's, in `18 · CBMC`,
   each function against a specification of it written in `tools/cbmc/`
   apart from its contract and its code, for every input, on GCC's
@@ -665,6 +667,22 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   own checks: not `NULL`, not invalid, freed or dead, within its object,
   not an integer, and one of the functions of its type the program takes
   the address of, `\valid_function` in CBMC's terms.
+  The bitset's twelve (VERIFY-261, '87's third part, the author's
+  choice), `bitset_init`, `_clear_padding`, `_set`, `_clear`, `_toggle`,
+  `_clear_all`, `_set_all`, `_find_next`, `_find_next_option`,
+  `_as_bytes`, `_as_cbytes` and `_as_borrowed_bytes`, are the functions in
+  which `frama-c-bitset` leaves its 21 own goals. CBMC checks them on two
+  paths, as built and under `CANON_NO_REQUIRE`, for `NULL`, a Bitset
+  whose words are `NULL`, and any live one of 1 to 192 bits, its padding
+  zero where the function requires it: what `bitset.h` says each does,
+  the bit it writes and every other kept, `find_next` the least set bit
+  above `prev` and below the capacity or `BITSET_NPOS`, which its
+  contract cannot state, `bits_ctz` being specified by its range alone;
+  no word past the word count written; and a contract failing exactly
+  where a precondition it checks is broken. Its words are allocated by
+  their size in bytes: into an object CBMC 5.95.1 types as `u64`s, a
+  `memset` of a size it keeps symbolic leaves a word it writes as it was,
+  as measured, the form `vec.c` avoids for `memmove`.
   It shares no code with
   Frama-C, Why3 or the provers: a second method, bit-precise, over the
   same functions. It trusts CBMC, its SAT solver (MiniSat 2.2.1) and its
@@ -1402,8 +1420,9 @@ the code and the runners' tables as they stand. `18` also runs
 leaves unproved, on two paths, twelve runs (VERIFY-259), and
 `tools/cbmc/option.c` and `tools/cbmc/result.c`, Option's six and
 Result's five combinators whose goals WP leaves unproved, on one path,
-eleven runs (VERIFY-260), which `19` does not: they are not counted
-here.
+eleven runs (VERIFY-260), and `tools/cbmc/bitset.c`, the bitset's twelve
+functions whose goals WP leaves unproved, on two paths, 24 runs
+(VERIFY-261), which `19` does not: they are not counted here.
 
 **What each checks.**
 
@@ -6430,7 +6449,7 @@ discipline) recorded for deque.
 |--------------|------------------|-----------|------------------------------------------------------------------------|
 | vec (driver) | ✅ Verified  | 5505/5598 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-062's (+8, the pointer NULL exactly when the capacity is 0, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved).  CBMC checks the six functions its 48 own goals are in, `fill`, `insert`, `remove`, `append_array`, `alloc` and `free`, at `int`, on vectors of up to 8 elements, an allocation's of any capacity, against what `vec_impl.h` says each does (VERIFY-259, `tools/cbmc/vec.c`).  Third driver-verified Shape-B module, first data/-layer module, first driver on Typed+Cast (VERIFY-018, enforced CI #1154; ratcheted CI #1202 and CI #1247/43a46b1 for the F4 closure; baseline CI #1152; report-only #1150–#1151): 37 generated functions via the DEFINE_VEC_STRUCTS/FUNCTIONS split (F3); 93 residuals at CI #1375: memory.h's 31 and arena.h's 2, inherited, option's 6 and result's 6 at (Bool, Error), the run-time checks on the callbacks' pointers since VERIFY-039 G11, and 48 own, each filed by name (VERIFY-039 batch 1), `swap`'s proved since VERIFY-040 round 1 and `extend`'s frame stated as postconditions since round 2; 94 at CI #1374; 95 at CI #1373; 184 at VERIFY-035 (5337/5521), 196 at CI #1247, each step since in the job's pin comment: 123 inherited byte-identically (largest TU to date; 91 core = arena.h's set verbatim, 32 option mod prefix) + 73 subject-side (53 own across 4 categories incl. the new macro-body-loop class (g) forward-flagged for deque, + 20 fresh result(Bool, Error) instantiation, the F4 pair having been removed by contract at CI #1247 — VERIFY-018 Correction note 2026-07-16 and DEMONSTRATED note 2026-08-17); zero own fn-pointer-dispatch goals; MCDC-010 (155/158 ceiling, U1/U2 WP-corroborated infeasible + U3 heap-environmental; third attribution variant); facade views measured but not yet WP-driven (follow-up); `_range`/`_fmt` extensions deferred |
 | deque (driver) | ✅ Verified  | 1655/1667 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved).  Fourth driver-verified Shape-B module, second data/-layer module, first data/-layer driver on plain **Typed** (VERIFY-019, enforced CI #1238; baseline #1234; name-stable #1237; re-confirmed #1239–#1240): 24 generated functions via the DEFINE_DEQUE_STRUCTS/FUNCTIONS split (VERIFY-018 F3's checklist item, landed CI #1225 with byte-identical expansion verified first); **zero core-substrate inheritance** — the first module whose inherited surface is SMALLER than its predecessor's, composability tested in the converse direction; 12 residuals at CI #1374: option's 6 and result's 6 at (Bool, Error), the run-time checks on the callbacks' pointers since VERIFY-039 G11, and no own, `swap`'s five proved since VERIFY-040 round 1; 17 at CI #1373, 5 of them own, `swap`'s, true and filed under VERIFY-039's block on a struct stored from an initialised local; 67 when enforced: 2 handler + 32 option (inheritance) + 28 fresh result(Bool, Error) + 5 own (swap cluster only); class (g) macro-body-loop **withdrawn** before the run (a ring shifts nothing); **memory-model invariant** (VERIFY-019-M); closed VERIFY-018 F4; MCDC-011 (82/82, 100%, zero justification rows) |
-| bitset       | ✅ Verified | 4986/5060 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+2, ptr.h's in_object calls, proved).  Fifth driver-verified module, third data/-layer module (VERIFY-020; enforced CI #1260, ratcheted CI #1265, gate wired at CI #1285): 32 functions contracted in place behind an interposition driver; 74 residuals at CI #1375: memory.h's 31, bits.h's 12, borrow.h's 4 and option's 6 at `usize`, inherited, + 21 own, each filed by name (VERIFY-039 batch 3), `bitset_init`'s two proved since VERIFY-040 round 1 and `bitset_assign`'s two since round 2; 76 at CI #1374; 78 at CI #1373; 163 when enforced, 71 own, the largest own set among the driver-verified modules then; F4 specification-strength inheritance; MCDC-012 (134/138 since VERIFY-040 round 2, 130/134 before) |
+| bitset       | ✅ Verified | 4986/5060 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+2, ptr.h's in_object calls, proved).  CBMC checks the twelve functions its 21 own goals are in, against what `bitset.h` says each does, on bitsets of up to 192 bits (VERIFY-261, `tools/cbmc/bitset.c`).  Fifth driver-verified module, third data/-layer module (VERIFY-020; enforced CI #1260, ratcheted CI #1265, gate wired at CI #1285): 32 functions contracted in place behind an interposition driver; 74 residuals at CI #1375: memory.h's 31, bits.h's 12, borrow.h's 4 and option's 6 at `usize`, inherited, + 21 own, each filed by name (VERIFY-039 batch 3), `bitset_init`'s two proved since VERIFY-040 round 1 and `bitset_assign`'s two since round 2; 76 at CI #1374; 78 at CI #1373; 163 when enforced, 71 own, the largest own set among the driver-verified modules then; F4 specification-strength inheritance; MCDC-012 (134/138 since VERIFY-040 round 2, 130/134 before) |
 | priority_queue.h | ✅ Verified | 4682/4720 | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); VERIFY-059's (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+23, the in_object calls of ptr.h and the queue, proved).  First in-place (Shape A) data/-layer module; its core operation calls a caller-supplied function pointer from inside its loops. Comparator proved as a **verified configuration**: a `calls` clause over compare.h's 24 built-ins makes `pq_cmp_`'s frame a theorem, not an axiom; caller-supplied comparators are outside the proof. Heap order NOT claimed (built-ins ensure only -1..1). 38 residuals at CI #1375: memory.h's 31 + result's 6, the run-time checks on the callbacks' pointers, + 1 own, the comparator's `\valid_function` check, the three copies between a caller's memory and the buffer proved since VERIFY-040 round 2, `regions_overlap` stated by `\separated`; 41 at CI #1373; 77 at VERIFY-035 (4521/4598); 71 when enforced (43 inherited + 22 result + 6 own), two of the six own being same-buffer slot goals, not pointer order, which VERIFY-039 G21 closed. Enforced at CI #1290, name-identical to #1289 (VERIFY-022). MC/DC 81/82, graduated to the per-line allowlist (MCDC-014). |
 | range.h      | ✅ Verified | 2644/2652 | Module 18 and the **first prospective test of the saturation claim** (VERIFY-028 pre-registered, VERIFY-029 scored runs 1–2 and pre-registered run 3, VERIFY-030 enforced at CI #1317, name-identical to #1315/#1316). Shape A in place; thin driver interposes a contracted `option_isize` (F3 guard). Exact `range_count` proved over the whole `isize` domain. 8 residuals at CI #1373, **all inherited** (option's 6 run-time checks + checked.h's 2), **0 own**; 36 when enforced (32 option + 2 handler + 2 checked), VERIFY-039 G11 and G14 closing 28. F1/F2a/F2b/F3/F4 found by reading before the prover ran; **F5** a buffer overflow in `vec_range.h` downstream of F1. P1 (zero new arguments) held; P6 failed at run 2 — closed by a no-wraparound rewrite + two proved lemmas. MC/DC 61/62, 1 justified (MCDC-015). |
 | stringbuf.h  | ✅ Verified | 4809/4846 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved).  Module 19 and the **second prospective test of the saturation claim** (VERIFY-031 pre-registered; VERIFY-032 scored run 2; VERIFY-033/034 closed A2 through arena.h's frame; VERIFY-035 enforced). 29 functions in place, Typed+Cast, no driver, first module with variadic definitions; 37 inherited at CI #1373 (arena.h 33 + borrow.h 4), **0 own**; 81 when enforced (arena.h 79 + borrow.h 2); zero new argument blocks; third trusted axiom (`vsnprintf`). Defects G1/G2/G3/G5/G6 fixed. MCDC-016 (136/138, two environmental rows). |
