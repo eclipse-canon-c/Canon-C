@@ -242,12 +242,13 @@ for twelve goals, Coq), and CBMC, which checks the functions of
 any arena, those of `core/pool.h` for any pool of up to 32 slots of up to
 512 bytes, those of `core/region.h` for any Region, those of
 `core/slice.h` on views of up to 16 bytes, those of
-`core/ownership.h` for wrappers of `NULL` or of a pointer into an object
-and the six of `data/vec/vec.h` whose goals WP leaves unproved, on
-vectors of up to 8 elements, an allocation's of any capacity, and
-CPAchecker, which checks CBMC's harnesses of `core/` again by other
-methods and holds 288 of the 442 runs CBMC verifies there true, are
-trusted, not themselves proved.
+`core/ownership.h` for wrappers of `NULL` or of a pointer into an object,
+the six of `data/vec/vec.h` whose goals WP leaves unproved, on vectors
+of up to 8 elements, an allocation's of any capacity, and the
+combinators of Option and Result whose goals WP leaves unproved, each a
+call through a callback, and CPAchecker, which checks CBMC's harnesses
+of `core/` again by other methods and holds 288 of the 442 runs CBMC
+verifies there true, are trusted, not themselves proved.
 `docs/verification.md` ("The proved configuration") lists what each proof
 rests on, and the tools that are themselves verified, of which CI uses
 CompCert. `docs/for-future.md` lists what was checked and waits, with why:
@@ -1314,7 +1315,9 @@ configuration not listed in these documents is not checked.
   wrappers of NULL or of a pointer into an object (VERIFY-214 to
   VERIFY-222, VERIFY-227, VERIFY-228), and data/vec/vec.h's six whose
   goals WP leaves unproved, on vectors of up to 8 elements, an
-  allocation's of any capacity (VERIFY-259); CPAchecker, a second model
+  allocation's of any capacity (VERIFY-259), and Option's six and
+  Result's five combinators whose goals WP leaves unproved, each a call
+  through a callback (VERIFY-260); CPAchecker, a second model
   checker, on CBMC's harnesses of core/, by other methods: of the 442
   runs CBMC verifies there, 288 held true again, and 372 free of signed
   overflow under its own analysis for it; the others left out, where

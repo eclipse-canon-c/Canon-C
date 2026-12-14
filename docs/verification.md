@@ -556,13 +556,15 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   themselves.
 - **core/primitives/'s functions, and core/memory.h's, core/arena.h's,
   core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's,
-  are checked by CBMC, and six of data/vec/vec.h's** (VERIFY-214 to
-  VERIFY-222, VERIFY-227, VERIFY-228, VERIFY-259), bits.h's eighteen,
-  checked.h's thirty, compare.h's twenty-four, ptr.h's twenty-one,
-  contract.h's three, lifetime.h's `canon_lifetime_next_id_`, memory.h's
-  twenty-seven, arena.h's twenty-three, pool.h's twenty-one, region.h's
-  twelve, slice.h's thirty-six, ownership.h's eight and the vector's six
-  whose goals `frama-c-vec` leaves unproved:
+  are checked by CBMC, and six of data/vec/vec.h's, and Option's and
+  Result's combinators** (VERIFY-214 to VERIFY-222, VERIFY-227,
+  VERIFY-228, VERIFY-259, VERIFY-260), bits.h's eighteen, checked.h's
+  thirty, compare.h's twenty-four, ptr.h's twenty-one, contract.h's
+  three, lifetime.h's `canon_lifetime_next_id_`, memory.h's twenty-seven,
+  arena.h's twenty-three, pool.h's twenty-one, region.h's twelve,
+  slice.h's thirty-six, ownership.h's eight, the vector's six whose goals
+  `frama-c-vec` leaves unproved, and Option's six and Result's five whose
+  goals `frama-c-option` and `frama-c-result` leave unproved:
   CBMC 5.95.1, Ubuntu 24.04's, in `18 · CBMC`,
   each function against a specification of it written in `tools/cbmc/`
   apart from its contract and its code, for every input, on GCC's
@@ -646,10 +648,28 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   the vector's address is `malloc`'s or may be `NULL`; so their objects
   are allocated by their size in bytes, and the vector is a static
   object, `NULL` given in a call of its own.
+  Option's six combinators at `int`, `map`, `and_then`, `or_else`,
+  `filter`, `combine_with` and `eq`, and Result's five at `(int, VErr)`,
+  `map`, `map_err`, `and_then`, `or_else` and `eq` (VERIFY-260, '87's
+  second part, the author's choice), are the functions in which
+  `frama-c-option` and `frama-c-result` leave their goals, six each, each
+  the run-time check at a call through the caller's pointer,
+  `\valid_function`, which WP 29 does not implement; the copies the
+  other units inherit at other types are the same macro bodies. CBMC
+  checks them on one path, for any Option or Result and a callback `NULL`
+  or one of two that record their call, one of the two where the
+  contract's precondition says the combinator calls it: what
+  `option_defn.h` and `result_defn.h` say each gives, the callback called
+  exactly there, once, through the pointer given, with the values as
+  they are, and nowhere else; and at each call through the pointer, its
+  own checks: not `NULL`, not invalid, freed or dead, within its object,
+  not an integer, and one of the functions of its type the program takes
+  the address of, `\valid_function` in CBMC's terms.
   It shares no code with
   Frama-C, Why3 or the provers: a second method, bit-precise, over the
   same functions. It trusts CBMC, its SAT solver (MiniSat 2.2.1) and its
-  models of GCC's builtins, of pointers, of `fprintf` and `fflush`, of
+  models of GCC's builtins, of pointers and of calls through them to
+  functions, of `fprintf` and `fflush`, of
   `malloc`, `free`, `memcpy`, `memmove`, `memset` and `memcmp`, and of the
   atomic operations, the harnesses' stubs of `abort()` and
   `__builtin_trap()`, Z3 4.8.12 (Ubuntu's) for the seven runs it solves,
@@ -1379,8 +1399,11 @@ checks less of each run than CBMC does, on the same inputs, and holds a
 part of the runs. The counts below are those of the last run of each, `18` #20 and `19` #19, on
 the code and the runners' tables as they stand. `18` also runs
 `tools/cbmc/vec.c`, the vector's six functions whose goals `frama-c-vec`
-leaves unproved, on two paths, twelve runs (VERIFY-259), which `19` does
-not: they are not counted here.
+leaves unproved, on two paths, twelve runs (VERIFY-259), and
+`tools/cbmc/option.c` and `tools/cbmc/result.c`, Option's six and
+Result's five combinators whose goals WP leaves unproved, on one path,
+eleven runs (VERIFY-260), which `19` does not: they are not counted
+here.
 
 **What each checks.**
 
@@ -6359,8 +6382,8 @@ VERIFY-050 the pins are in `proofs-core.yml`, `proofs-semantics.yml` and
 | Header       | Status           | Proved    | Notes                                                                  |
 |--------------|------------------|-----------|------------------------------------------------------------------------|
 | error.h          | ✅ Verified  | 67/67   | VERIFY-173's pin (+2, `error_message`'s case for `ERR_EMPTY`, proved); 100% automatic, 0 residuals; default Typed model; calibration baseline for the layer |
-| option (driver)  | ✅ Verified  | 222/228 | First driver-verified Shape-B module (VERIFY-014); 6 residuals at CI #1373, the run-time checks that a callback is a valid function, unproved because WP 29 does not implement `\valid_function`; 189/223 with 34 when enforced (2 inherited + 32 own), of which VERIFY-039 G11 and G14 closed 28 that did not hold for every admitted callback or were false as written; default Typed model; MCDC-006; cover TU `option_cover.c` |
-| result (driver)  | ✅ Verified  | 207/213 | Second driver-verified Shape-B module and first union-typed module (VERIFY-015); 6 residuals at CI #1373, the run-time checks that a callback is a valid function; 185/215 with 30 when enforced (2 inherited + 28 own), of which VERIFY-039 G11 and G14 closed 24 that did not hold for every admitted callback or were false as written; union-model standing hypothesis (all union goals proved); default Typed model; MCDC-007 (clean 28/28); cover TU `result_cover.c` |
+| option (driver)  | ✅ Verified  | 222/228 | First driver-verified Shape-B module (VERIFY-014); 6 residuals at CI #1373, the run-time checks that a callback is a valid function, unproved because WP 29 does not implement `\valid_function`, the six combinators they are in checked by CBMC at `int` since VERIFY-260 (`tools/cbmc/option.c`); 189/223 with 34 when enforced (2 inherited + 32 own), of which VERIFY-039 G11 and G14 closed 28 that did not hold for every admitted callback or were false as written; default Typed model; MCDC-006; cover TU `option_cover.c` |
+| result (driver)  | ✅ Verified  | 207/213 | Second driver-verified Shape-B module and first union-typed module (VERIFY-015); 6 residuals at CI #1373, the run-time checks that a callback is a valid function, the five combinators they are in checked by CBMC at `(int, VErr)` since VERIFY-260 (`tools/cbmc/result.c`); 185/215 with 30 when enforced (2 inherited + 28 own), of which VERIFY-039 G11 and G14 closed 24 that did not hold for every admitted callback or were false as written; union-model standing hypothesis (all union goals proved); default Typed model; MCDC-007 (clean 28/28); cover TU `result_cover.c` |
 | borrow.h         | ✅ Verified  | 2451/2465 | Fourth semantics/ module, second verified in place (VERIFY-016): 24 non-macro functions annotated in place, `DEFINE_BORROWED_SLICE`'s contracts in its body, proved under `-CC` at `i32` since VERIFY-025 (`7`, family borrow), as DEFINE_SLICE's are (this row called it parked until VERIFY-258); 14 residuals at CI #1373: 10 inherited (slice.h's 8 memcmp-danglingness goals and checked.h's 2) + 4 own (memcmp danglingness at `borrowed_bytes_eq` and at `borrowed_str_eq`'s call to `str_equal`); the 12 danglingness goals true since VERIFY-039 G13's repair and filed under VERIFY-008 Category 3, checked.h's 2 under VERIFY-039's block on fixed-width arithmetic; 19 when enforced (17 inherited + 2 own memcmp-danglingness residuals) — no new residual class; Typed+Cast; verified config `CANON_LIFETIME` off (OWN-001 §7); MCDC-008 (36/38 ceiling post-Commit-9 surface, first named-assert closure) |
 | diag.h           | ✅ Verified  | 3077/3077 | VERIFY-196's pin (+4, `diag_print`'s depth read once, VERIFY-195, each proved; +2 at VERIFY-173, `error_message`'s case for `ERR_EMPTY`).  Fifth semantics/ module, third verified in place — layer complete (VERIFY-017): 13 functions annotated in place, the four `DIAG_*` call-site macros parked per `docs/vmacros.md`; no residual since VERIFY-087, which made `diag_init` an initializer where it called `memset`, whose precondition, false in WP's typed model, was the last own residual and made WP's proofs past it of nothing; 1 own libc byte-view residual from VERIFY-073, which made the overflow shift a loop of frame copies and the earlier frames' postconditions whole (8 at CI #1373, the memmove's 7 among them) and none inherited, the contract.h handler pair, false as written, having closed at VERIFY-039 G14; 10 when enforced (2 inherited, the handler pair — smallest inherited surface of any residual-carrying header — + 8 own) — no new residual class; Typed+Cast originated by diag.h's own casts; two documented trusted stdio axioms (`-variadic-no-translation`); MCDC-009 (84/86 ceiling, second named-assert closure + first libc-environmental permanent outcome) |
 

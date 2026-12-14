@@ -2,8 +2,8 @@
 """
 cbmc.py -- the headers' functions under CBMC, the bounded model checker,
 each against what it computes, for every input (VERIFY-214 to VERIFY-222,
-VERIFY-227, VERIFY-228), and the vector's whose goals WP leaves unproved
-(VERIFY-259).
+VERIFY-227, VERIFY-228), and the vector's, Option's and Result's whose
+goals WP leaves unproved (VERIFY-259, VERIFY-260).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -43,6 +43,14 @@ there, not from its `ensures` nor its code (each file says how):
     tools/cbmc/vec.c       data/vec/vec.h's six functions at int whose
                            goals frama-c-vec leaves unproved, not its
                            every function ('87, VERIFY-259)
+    tools/cbmc/option.c    semantics/option/option.h's six combinators at
+                           int whose goals frama-c-option leaves
+                           unproved, each a call through a callback
+                           (VERIFY-260)
+    tools/cbmc/result.c    semantics/result/result.h's five combinators
+                           at (int, VErr) whose goals frama-c-result
+                           leaves unproved, each a call through a
+                           callback (VERIFY-260)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
@@ -60,7 +68,10 @@ element a struct of three bytes, where the others have i32); ownership.c
 on two, "default" and "no_require" (CANON_NO_REQUIRE, which turns
 require_msg, ownership.h's only check, off); vec.c on the same two, its
 'functions' those it names, its 'goals' the proof job whose unproved
-goals name them and the prefix of its instance's functions.
+goals name them and the prefix of its instance's functions, its 'mangle'
+the header's file of names and the instance's parameters; option.c and
+result.c on one, "default", their combinators making no check that
+CANON_NO_REQUIRE or NDEBUG turns off.
 Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
@@ -106,8 +117,11 @@ and every harness a function: a macro's, DEFINE_SLICE's, DEFINE_OWNED's
 and DEFINE_BORROWED's, at the instance its unit names (VERIFY-227,
 VERIFY-228). A unit with 'functions' has a harness for each it names and
 none other; "check" holds the names to the goals its proof job pins, read
-as 8 · Records reads them: each names a pinned goal, and each pinned goal
-of the instance's functions is a named function's (VERIFY-259).
+as 8 · Records reads them (VERIFY-259): each pinned goal of the instance
+is the goal of the function whose name is the longest of the instance's
+to begin it, the names read from the header's file of names (VERIFY-260),
+and that function must be a named one; and each named function must have
+a pinned goal.
 
     python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
@@ -122,6 +136,8 @@ of the instance's functions is a named function's (VERIFY-259).
     python3 tools/cbmc/cbmc.py run tools/cbmc/slice.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/ownership.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/vec.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/option.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/result.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
@@ -221,8 +237,28 @@ UNITS = {
         'functions': ['vec_int_fill', 'vec_int_insert', 'vec_int_remove',
                       'vec_int_append_array', 'vec_int_alloc', 'vec_int_free'],
         'goals': ('frama-c-vec', 'vec_int_'),
+        'mangle': ('data/vec/vec_mangle.h', {'type': 'int'}),
         'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']},
         'flags': ['--malloc-may-fail', '--malloc-fail-null'],
+    },
+    # '87's second part: the combinators, each goal the run-time check at a
+    # call through the caller's pointer, \valid_function (VERIFY-260).
+    'tools/cbmc/option.c': {
+        'header': 'semantics/option/option.h',
+        'functions': ['option_int_map', 'option_int_and_then', 'option_int_or_else',
+                      'option_int_filter', 'option_int_combine_with', 'option_int_eq'],
+        'goals': ('frama-c-option', 'option_int_'),
+        'mangle': ('semantics/option/option_mangle.h', {'T': 'int'}),
+        'paths': {'default': []},
+    },
+    'tools/cbmc/result.c': {
+        'header': 'semantics/result/result.h',
+        'functions': ['result_int_VErr_map', 'result_int_VErr_map_err',
+                      'result_int_VErr_and_then', 'result_int_VErr_or_else',
+                      'result_int_VErr_eq'],
+        'goals': ('frama-c-result', 'result_int_VErr_'),
+        'mangle': ('semantics/result/result_mangle.h', {'t': 'int', 'e': 'VErr'}),
+        'paths': {'default': []},
     },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
@@ -266,6 +302,9 @@ HARNESS = re.compile(r'^void (harness_(\w+))\(void\)', re.M)
 CONTROL = re.compile(r'^void (control_\w+)\(void\)', re.M)
 # A name a macro builds with ## counts as its instance's (UNITS' 'instance').
 FUNCTION = re.compile(r'^static inline [^(]*?(?<![\w#])((?:\w|##)+)\(', re.M)
+# A name macro of a header's file of names, its default: a #define at a
+# line's start, not one a comment shows (VERIFY-260).
+MANGLE = re.compile(r'^[ \t]*#[ \t]*define[ \t]+(MANGLE_\w+)\(([^)]*)\)[ \t]+([\w#]+)[ \t]*$', re.M)
 FAILED_PROPERTY = re.compile(r'^\[(.+?)\] (.*): FAILURE$', re.M)
 COUNT = re.compile(r'\*\* (\d+) of (\d+) failed')
 
@@ -509,12 +548,35 @@ def run(unit):
     return 0
 
 
+def instance_names(unit):
+    """The names of the unit's instance, from its header's file of names
+    (its 'mangle'): each name macro's first definition, the default, each
+    parameter replaced by the value the unit gives it, those with the
+    instance's prefix (VERIFY-260)."""
+    path, values = UNITS[unit]['mangle']
+    prefix = UNITS[unit]['goals'][1]
+    with open(os.path.join(ROOT, path), encoding='utf-8') as f:
+        text = f.read()
+    names, seen = set(), set()
+    for macro, params, body in MANGLE.findall(text):
+        if macro in seen:
+            continue
+        seen.add(macro)
+        params = [p.strip() for p in params.split(',')]
+        name = ''.join(values.get(part, part) if part in params else part
+                       for part in body.split('##'))
+        if name.startswith(prefix):
+            names.add(name)
+    return names
+
+
 def goal_problems(unit):
     """A unit of the functions whose goals a proof job leaves unproved
-    (VERIFY-259): each function of its list must name a goal the job pins,
-    and each goal the job pins of the instance's functions, those whose
-    name has its prefix, must be a listed function's, its name the
-    function's and more. The pins are read as 8 · Records reads them."""
+    (VERIFY-259): each goal the job pins of the instance, its name with the
+    instance's prefix, is the goal of the function whose name is the
+    longest of the instance's to begin it (VERIFY-260), and must be a
+    listed function's; each listed function must be the instance's, and
+    have a pinned goal. The pins are read as 8 · Records reads them."""
     job, prefix = UNITS[unit]['goals']
     sys.path.insert(0, os.path.join(ROOT, 'tools'))
     import record_coverage   # noqa: E402, the records' own reader of the pins
@@ -524,15 +586,24 @@ def goal_problems(unit):
         pins = record_coverage.pinned_names()
     finally:
         os.chdir(here)
-    names = [re.sub(r'^typed_(cast_)?', '', n) for n, jobs in pins.items() if job in jobs]
+    names = {re.sub(r'^typed_(cast_)?', '', n) for n, jobs in pins.items() if job in jobs}
     funcs = UNITS[unit]['functions']
-    out = []
-    for fn in funcs:
-        if not any(n.startswith(fn + '_') for n in names):
-            out.append(f'{fn}: {job} pins no goal of it')
-    for n in sorted(set(names)):
-        if n.startswith(prefix) and not any(n.startswith(fn + '_') for fn in funcs):
-            out.append(f'{n}: {job} pins it, and no function {unit} lists has it')
+    known = instance_names(unit)
+    out = [f'{fn}: no name of {UNITS[unit]["mangle"][0]} at its instance' for fn in funcs
+           if fn not in known]
+    owned = set()
+    for n in sorted(names):
+        if not n.startswith(prefix):
+            continue
+        whose = [fn for fn in known | set(funcs) if n.startswith(fn + '_')]
+        fn = max(whose, key=len) if whose else None
+        if fn is None:
+            out.append(f'{n}: {job} pins it, and no name of the instance begins it')
+        elif fn not in funcs:
+            out.append(f'{n}: {job} pins it, a goal of {fn}, which {unit} does not list')
+        else:
+            owned.add(fn)
+    out += [f'{fn}: {job} pins no goal of it' for fn in funcs if fn not in owned]
     return out
 
 

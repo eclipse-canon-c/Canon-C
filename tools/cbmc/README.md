@@ -1,4 +1,4 @@
-# CBMC: core/primitives/'s, core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions, and the vector's whose goals WP leaves unproved
+# CBMC: core/primitives/'s, core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions, and the vector's, Option's and Result's whose goals WP leaves unproved
 
 Frama-C's WP proves the contracts of `core/primitives/`, and CBMC, the
 bounded model checker, checks the same functions by another method: it
@@ -8,8 +8,9 @@ of its six headers that have functions, and of `core/memory.h`,
 `core/arena.h`, `core/pool.h`, `core/region.h`, `core/slice.h` and
 `core/ownership.h`, a harness for each (VERIFY-214 to VERIFY-222,
 VERIFY-227, VERIFY-228). From '87 on, where WP is weakest: the functions
-whose goals a proof job leaves unproved, not a header's every function,
-first the vector's six at `int` (VERIFY-259).
+whose goals a proof job leaves unproved, not a header's every function:
+the vector's six at `int` (VERIFY-259), and Option's six and Result's five
+combinators, each goal a call through a callback (VERIFY-260).
 
 | unit | header | what each harness asserts |
 |------|--------|---------------------------|
@@ -26,6 +27,8 @@ first the vector's six at `int` (VERIFY-259).
 | `slice.c` | `core/slice.h`, thirty-six functions: `bytes_t`'s, `cbytes_t`'s and `str_t`'s twenty-two, and the fourteen `DEFINE_SLICE` generates, at an element type `elem` | what `slice.h` says each does, on views into objects of up to 16 bytes or 8 elements, at any offset and of any length that fits: a view from a pointer and a length is those two, and an empty view `NULL` and 0; a sub-view `[start, end)` the bytes from `start` to `end` clamped to the length, or empty; an element's or a byte's address, or `NULL` out of bounds; two views equal exactly when their lengths and bytes are, two empty views wherever they point (VERIFY-225); a prefix or suffix found exactly when it is no longer and its bytes are there; a C string's characters before its first NUL; a byte view of elements `sizeof(elem)` bytes each, for any length whose bytes `SIZE_MAX` counts; and a contract failing exactly where a precondition `slice.h` checks is broken (VERIFY-227) |
 | `ownership.c` | `core/ownership.h`, eight functions: the five `DEFINE_OWNED` generates and the three `DEFINE_BORROWED` generates, at an element type `elem` | what `ownership.h` says each does, for a wrapper that holds `NULL` or any pointer into an object of 8 elements, one past its end included, and for `NULL` where a function takes a wrapper or a free function: a wrapper made from a pointer holds it; `owned_elem_unwrap` returns the held pointer and marks the wrapper consumed, holding `NULL`, and a second unwrap breaks its contract; `owned_elem_borrow` and `borrowed_elem_get` return it and leave the wrapper as it was; each `_is_valid` true exactly for a wrapper that holds a pointer that is not `NULL`; `owned_elem_drop` frees the held pointer once, with the function given, one of two that record their call, `NULL`s it, and leaves a wrapper that holds `NULL` alone, a second drop included; and a contract failing exactly where a precondition `ownership.h` checks is broken (VERIFY-228) |
 | `vec.c` | `data/vec/vec.h`, the six functions at `int` whose goals `frama-c-vec` leaves unproved: `vec_int_fill`, `_insert`, `_remove`, `_append_array`, `_alloc` and `_free` | what `vec_impl.h` says each does, for a vector `NULL` or as its invariant allows, its buffer of up to 8 elements at any offset in an object of 8: `fill` appends the value up to the room left; `insert` puts the item at `i` and shifts the elements after it one further, `remove` gives the element at `i` and shifts those after it one back, `append_array` copies `count` elements past the length, each with its errors in their order, an error changing nothing; every other element, and the buffer and capacity, as they were; `alloc` an empty vector of `capacity` elements, its buffer its own heap object, or the empty vector, nothing left allocated; `free` frees what `alloc` gave and leaves the vector empty; and no contract failing under the preconditions (VERIFY-259) |
+| `option.c` | `semantics/option/option.h`, the six combinators at `int` whose goals `frama-c-option` leaves unproved: `option_int_map`, `_and_then`, `_or_else`, `_filter`, `_combine_with` and `_eq` | what `option_defn.h` says each does, for any Option and a callback `NULL` or one of two that record their call, one of the two where the contract says the combinator calls it: `map` Some of `f`'s value for Some, None for None; `and_then` `f`'s Option for Some, None for None; `or_else` the Option for Some, `fallback`'s for None; `filter` the Option for Some whose value `pred` accepts, None otherwise; `combine_with` Some of `combine`'s value when both are Some, None otherwise; `eq` true for two Nones, false for a Some and a None, `eq`'s answer for two Somes; each callback called there, once, through the pointer given, with the values as they are, and nowhere else; with CBMC's checks of each call through a pointer (VERIFY-260) |
+| `result.c` | `semantics/result/result.h`, the five combinators at `(int, VErr)` whose goals `frama-c-result` leaves unproved: `result_int_VErr_map`, `_map_err`, `_and_then`, `_or_else` and `_eq` | what `result_defn.h` says each does, for any Result and callbacks as in `option.c`: `map` Ok of `f`'s value for Ok, the Err unchanged; `map_err` Err of `f`'s error for Err, the Ok unchanged; `and_then` `f`'s Result for Ok, the Err unchanged; `or_else` `f`'s Result for Err, the Ok unchanged; `eq` false for an Ok and an Err, `eq_ok`'s answer for two Oks, `eq_err`'s for two Errs, the other never called; each callback called there, once, through the pointer given, with the values as they are, and nowhere else (VERIFY-260) |
 
 Each harness, `harness_<function>`, takes its arguments as CBMC's
 nondeterministic values and assumes its contract's `requires`; a bit or
@@ -47,6 +50,7 @@ runs on two paths; `compare.h` and `ptr.h` have no builtin, and one path,
 | `default`, `ndebug`, `odd` (`slice.c`) | `slice.h` as built, `DEFINE_SLICE` at `i32`; with `-DNDEBUG`, `slice_elem_get_unchecked`'s `ensure_msg` checks off; and with `-DSLICE_ELEM_ODD`, `DEFINE_SLICE` at a struct of three bytes |
 | `default`, `no_require` (`ownership.c`) | `ownership.h` as built, `DEFINE_OWNED` and `DEFINE_BORROWED` at `i32`; and with `-DCANON_NO_REQUIRE`, its `require_msg` checks off, each harness giving only what the contracts ask |
 | `default`, `no_require` (`vec.c`) | the vector as built, `DEFINE_VEC` at `int`; and with `-DCANON_NO_REQUIRE`, the build the proofs make, `mem_copy`'s check that its ranges do not overlap off |
+| `default` (`option.c`, `result.c`) | Option and Result as built, `CANON_OPTION(int)` and `CANON_RESULT(int, VErr)`; the combinators make no check that `CANON_NO_REQUIRE` or `NDEBUG` turns off, the properties CBMC counts the same with either |
 
 CBMC's checks beside the harnesses' claims: `--bounds-check
 --pointer-check --signed-overflow-check --undefined-shift-check
@@ -119,6 +123,13 @@ holds them to the goals `frama-c-vec` pins, read as `8 · Records` reads
 them: each function names a pinned goal, and each pinned goal of
 `vec_int_`'s functions is a named function's. A goal WP proves at last,
 or one it leaves of another function, changes the six (VERIFY-259).
+`option.c` and `result.c` are of that kind too, held to `frama-c-option`'s
+and `frama-c-result`'s pins. A goal is the function's whose name is the
+longest of the instance's to begin it, the names read from the header's
+file of names, `vec_mangle.h`, `option_mangle.h` or `result_mangle.h`, at
+the unit's instance: `result_int_VErr_map_err`'s goal is `map_err`'s, not
+`map`'s, and a goal of `vec_int_remove_option` is not `vec_int_remove`'s
+(VERIFY-260).
 
 **What CBMC 5.95.1 misjudged, and how `vec.c` gives it what it decides
 correctly** (VERIFY-259 measured): after a `memmove` or `memcpy` of a size
@@ -149,19 +160,24 @@ paths, show the harnesses still see what each claims.
     python3 tools/cbmc/cbmc.py run tools/cbmc/slice.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/ownership.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/vec.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/option.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/result.c
     python3 tools/cbmc/cbmc.py check
 
 `run` writes each harness's output to `cbmc_out/`, run from the
 repository's root; locally, on Ubuntu 24.04: `cbmc`, which preprocesses
 with the system's `gcc`, and `z3`. `check` is `8 · Records'`: the
-functions and the harnesses one for one, `vec.c`'s functions and the
-goals `frama-c-vec` pins, each undecided run named in its record, each
+functions and the harnesses one for one, the functions of `vec.c`,
+`option.c` and `result.c` and the goals their proof jobs pin, each
+undecided run named in its record, each
 property set aside named in its, and each function a path leaves out
 named in its.
 
 **Trusted**: CBMC 5.95.1 (Ubuntu 24.04's package), its SAT solver,
 MiniSat 2.2.1, and its models of GCC's builtins, of a pointer, an object
-and an offset in it, of the C library's `fprintf` and `fflush`, `malloc`
+and an offset in it, of a call through a pointer to a function, a choice
+among the functions of its type the program takes the address of, of the
+C library's `fprintf` and `fflush`, `malloc`
 and `free`, and `memcpy`, `memmove`, `memset` and `memcmp`, and of C11's
 and GCC's atomic operations, with one thread; the stubs of `abort()` and
 `__builtin_trap()` here; Z3 4.8.12 (Ubuntu's) for the runs it solves;
