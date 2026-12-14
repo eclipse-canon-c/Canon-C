@@ -66247,6 +66247,7 @@ they would check what these leave out, is the next record of '84.
 | **ID**         | VERIFY-257 |
 | **Date**       | 2026-12-14 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-14 — Scored: X1 and X2 MATCH. CLOSED: two of two ("Scored", below). `8` ran, green at its first attempt, every line #297's. `docs/frama-c.md`'s third part stands: the plugins CI does not run, and whether they would check what the others leave out. The Status above is the record as committed. |
 | **Baseline**   | 7860a963 (VERIFY-256's change; its close is pushed with this): `8` #297 there, green. |
 | **Scope**      | `docs/frama-c.md`: its third part, a section between what each plugin leaves out and the release; its lead naming the part, and the plugins section's last sentence pointing to it. `docs/verification.md`'s "Pinned" bullet naming the audit's parts. No code, workflow or pin. |
 | **Category**   | To-do item '84, the Frama-C audit, its third part. |
@@ -66330,3 +66331,25 @@ they would check what these leave out, is the next record of '84.
   three `\from` clauses first; Instantiate on the units that call
   `memcmp`; Typestates for the call-order rules, after an upgrade to
   33.0.
+
+### Scored (2026-12-14)
+
+The push of fc7f42af, 9408117b and e9f40186 started one workflow, green at
+its first attempt: `8 · Records` #298 in 22 s, its two jobs green, with no
+annotation.
+
+| # | scored |
+|---|--------|
+| X1 | **MATCH.** `8`, and no other. |
+| X2 | **MATCH.** `8`'s two jobs green, neither with an annotation; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check`, and "workflow lists: 19 workflows, 770 files their jobs read against their paths: 0 problem(s)", #297's. |
+
+Two of two.
+
+**Not predicted.** Nothing beyond the time.
+
+**Closed.** `docs/frama-c.md`'s third part stands: the plugins CI does not
+run, each set against what the plugins it runs leave out. Three would have
+something to check here: From's `-from-verify-assigns`, Instantiate, and
+Typestates after an upgrade; each is a record of its own if the author
+takes it up. The fourth part, the records' dispositions that no longer
+hold, is the next record of '84, and the document's last.
