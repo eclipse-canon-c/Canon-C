@@ -66693,3 +66693,172 @@ callbacks' twelve; and `region_end`'s hooks, which `region.c` checks
 since VERIFY-222 for two hooks that keep `region_hook_rule`. CBMC
 5.95.1's two misjudgments are the author's to report upstream, if the
 author chooses.
+
+---
+
+## VERIFY-260: Pre-registration — '87's Second Part: Option's and Result's Combinators, Each Goal a Call Through a Callback, Under CBMC; Each Goal Given to Its Function by the Longest Name
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-260 |
+| **Date**       | 2026-12-14 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 7ed80e59 (VERIFY-259's change; its close is pushed with this): `8` #300, `17` #65 and `18` #21 there, green. |
+| **Scope**      | `tools/cbmc/option.c` and `tools/cbmc/result.c`, new: a harness for each of Option's six combinators and Result's five, and a control each. `tools/cbmc/cbmc.py`: the two units; each unit of the kind VERIFY-259 made names its header's file of names (`mangle`), and `check` gives each pinned goal to the function whose name is the longest of the instance's to begin it (`instance_names`, `goal_problems`). `.github/workflows/cbmc.yml`: the jobs `cbmc-option` and `cbmc-result`. `records.yml`'s CBMC step, `tools/cbmc/README.md`, `.github/workflows/README.md`, `README.md`, `docs/status.md` and `docs/verification.md`: the two units. |
+| **Category**   | To-do item '87, its second part: Option and Result, the author's choice (2026-12-14). |
+
+### What is missing
+
+- **The callbacks' goals.** Each combinator of Option and Result calls a
+  pointer the caller gives, and its contract requires the pointer to be
+  a valid function where the body calls it (`C ==> \valid_function(f)`,
+  VERIFY-039 G11). The run-time check at the call states
+  `\valid_function(f)`, which WP 29 does not implement: `frama-c-option`
+  leaves one in each of Option's six combinators at `int`, `map`,
+  `and_then`, `or_else`, `filter`, `combine_with` and `eq`, and
+  `frama-c-result` six in Result's five at `(int, VErr)`, `map`,
+  `map_err`, `and_then`, `or_else` and `eq`, which calls one of two
+  pointers; `cc-option` and `cc-result` the same. And where a combinator
+  calls its callback, its contract says little of what it gives, a
+  callback being free to loop, exit or write a global: `map`'s that the
+  result is Some, `and_then`'s nothing. No second method checks what
+  each gives, nor that it calls its callback exactly where it says; the
+  tests do at their instances.
+- **VERIFY-259's check of the goals.** It took a goal for a listed
+  function's when the function's name and `_` began it. A goal of a
+  function whose name extends a listed one's then counts as the listed
+  one's: with `result_int_VErr_map` listed, `map_err`'s; with
+  `vec_int_remove` listed, a goal of `vec_int_remove_option`. A goal of
+  a function no harness checks would pass.
+
+### What is decided
+
+- **The functions those goals are in**: Option's six at `int` and
+  Result's five at `(int, VErr)`, the instances `frama-c-option` and
+  `frama-c-result` prove, a harness each, `tools/cbmc/option.c` and
+  `tools/cbmc/result.c`; `VErr` the enum `result_verify.h` defines. The
+  other units' copies, at six other types, are the same macro bodies,
+  not checked again; the vector's `option_int` copies are these
+  functions.
+- **The callbacks**: `NULL`, or one of two functions of the callback's
+  type that record their call, which of the two and with what, and
+  return a value the harness chose before the call, any. Where the
+  contract's precondition says the combinator calls it, one of the two;
+  elsewhere, `NULL` too.
+- **What each must do**, from `option_defn.h`'s and `result_defn.h`'s
+  words, not their code: Option's `map` Some of `f`'s value for Some and
+  None for None; `and_then` `f`'s Option for Some and None for None;
+  `or_else` the Option for Some and `fallback`'s for None; `filter` the
+  Option for Some whose value `pred` accepts, None otherwise;
+  `combine_with` Some of `combine`'s value when both are Some, None
+  otherwise; `eq` true for two Nones, false for a Some and a None, and
+  `eq`'s answer for two Somes. Result's `map` Ok of `f`'s value for Ok
+  and the Err unchanged; `map_err` Err of `f`'s error for Err and the Ok
+  unchanged; `and_then` `f`'s Result for Ok and the Err unchanged;
+  `or_else` `f`'s Result for Err and the Ok unchanged; `eq` false for an
+  Ok and an Err, `eq_ok`'s answer for two Oks and `eq_err`'s for two
+  Errs. Each calls its callback there, once, through the pointer given,
+  with the values as they are, and nowhere else; Result's `eq` never
+  calls the other.
+- **CBMC's checks at each call through a pointer**, seven a call under
+  `--pointer-check`: not `NULL`, not invalid, not a freed or a dead
+  object, within its object, not an integer address, and one of the
+  functions the program takes the address of whose type CBMC finds
+  compatible. They are `\valid_function(f)`, the goal's statement, in
+  CBMC's terms, checked under the precondition the harness assumes.
+- **One path, "default"**: the combinators make no check that
+  `CANON_NO_REQUIRE` or `NDEBUG` turns off. The contract handler checks
+  that no contract fails, as in `vec.c`.
+- **The check, in `8`**: a unit of the kind names its header's file of
+  names and the values of its instance's parameters: `vec_mangle.h` and
+  `type` `int`, `option_mangle.h` and `T` `int`, `result_mangle.h` and
+  `t` `int` and `e` `VErr`. `check` reads each name macro's default, its
+  first `#define` at a line's start, the instance's names those with its
+  prefix, and gives each pinned goal of the instance to the name that is
+  the longest to begin it; that function must be a listed one, and each
+  listed function a name of the instance with a pinned goal.
+- **The controls**: `map` leaving the value as it was, refuted by its
+  one property.
+- **The jobs**: `cbmc-option` and `cbmc-result`, beside the thirteen,
+  with `apt-install`'s entry `cbmc`. Enforced from run 1.
+- **Not here**: the three other callback goals, `region_end`'s, which
+  `region.c` checks since VERIFY-222, `pq_cmp`'s and
+  `vec_int_to_stringbuf_cb`'s; and '87's later parts.
+
+### Measured here
+
+With Ubuntu 24.04's CBMC 5.95.1, as `18` installs it:
+
+- **The pins**: `frama-c-option` 6, the `assert_rte_function_pointer`
+  goal of each of the six, `eq`'s a part 2; `frama-c-result` 6, of the
+  five, `eq`'s two; `cc-option` and `cc-result` the same. Of all the
+  callback goals the pins hold, 51 names in 17 jobs, 48 are Option's and
+  Result's at eight instances, `int`, `usize`, `isize`, `Rec` and
+  `hashmap_val_t` for Option, `(int, VErr)`, `(Bool, Error)` and
+  `(hashmap_val_t, Error)` for Result; the other three `region_end`'s,
+  `pq_cmp`'s and `vec_int_to_stringbuf_cb`'s.
+- **The names**: 17 of `option_int_` in `option_mangle.h`, 18 of
+  `result_int_VErr_` in `result_mangle.h`, 42 of `vec_int_` in
+  `vec_mangle.h`, struct tags among them.
+- **`cbmc.py check`**: "6 functions of semantics/option/option.h whose
+  goals frama-c-option leaves unproved, 6 harnesses; 5 functions of
+  semantics/result/result.h whose goals frama-c-result leaves unproved,
+  5 harnesses" after the vector's figures, and "0 problem(s)". With
+  `result_int_VErr_map_err` taken from Result's list: "result_int_VErr_map_err_assert_rte_function_pointer:
+  frama-c-result pins it, a goal of result_int_VErr_map_err, which
+  tools/cbmc/result.c does not list"; with a goal of
+  `vec_int_remove_option` added to the pins read: "vec_int_remove_option_ensures:
+  frama-c-vec pins it, a goal of vec_int_remove_option, which
+  tools/cbmc/vec.c does not list". VERIFY-259's check, given the same
+  two, finds nothing. `vec_int_free` taken from the vector's list,
+  `vec_int_push` added to it, `result_int_VErr_map` taken from Result's
+  and a name of no function added: each found.
+- **`cbmc.py run`**: `option.c` "6 of 6 harnesses verified, one for each
+  of the 6 functions whose goals frama-c-option leaves unproved; the
+  control refuted", each harness "VERIFIED, 0 of 71 properties failed,
+  MiniSat" and the control "refuted, 1 of 71 properties failed";
+  `result.c` "5 of 5 harnesses verified, one for each of the 5 functions
+  whose goals frama-c-result leaves unproved; the control refuted", each
+  "0 of 68" and the control "1 of 68"; each harness in 0.1 s. In each
+  file 42 of the properties are CBMC's checks at the calls through a
+  pointer, seven a call, six calls in each, Result's `eq` two. The same
+  counts with `-DCANON_NO_REQUIRE`, `-DNDEBUG` or both.
+- **Eighteen faults planted** in copies of `option_impl.h` and
+  `result_impl.h`, one at a time, each refuted by its harness: Option's
+  `map` calling `f` for None too, giving the value unchanged; `and_then`
+  giving None for Some; `or_else` calling `fallback` for Some too,
+  giving the None; `filter` keeping what `pred` refuses, calling `pred`
+  for None; `combine_with` for one Some, with its values swapped; `eq`
+  false for two Nones, calling `eq` for a Some and a None; Result's `map`
+  giving the Ok unchanged; `map_err` mapping the Ok; `and_then` calling
+  `f` for Err; `or_else` giving the Err unchanged; `eq` true for an Ok
+  and an Err, comparing two Errs with `eq_ok`, calling `eq_ok` for an Ok
+  and an Err. A call through a pointer the contract leaves `NULL` fails
+  CBMC's own check too: "dereference failure: pointer NULL in f".
+- **`which_workflows.py`**: `8`, `17` and `18`; its check "19 workflows,
+  788 files their jobs read against their paths: 0 problem(s)", the two
+  harness files more.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| A1 | **The workflows**: `8`, `17` and `18` run, and no other. | another set | H: `which_workflows.py` |
+| A2 | **`18`**: its fifteen jobs green. The thirteen others' 28 notices #21's, times and slowest names aside. `cbmc-option`: one notice, "cbmc option.h default: 6 of 6 harnesses verified, one for each of the 6 functions whose goals frama-c-option leaves unproved; the control refuted"; `cbmc-result`: one, "cbmc result.h default: 5 of 5 harnesses verified, one for each of the 5 functions whose goals frama-c-result leaves unproved; the control refuted". No other annotation. | a failure, or another notice | M–H: the run here; the runner's own speed |
+| A3 | **`cbmc-option`'s and `cbmc-result`'s logs**: each harness "VERIFIED, 0 of N properties failed, MiniSat", N 71 in `cbmc-option` and 68 in `cbmc-result`; each control "refuted, 1 of 71" and "1 of 68 properties failed". | another count, a harness not verified, or another solver | H: CBMC's counts do not depend on the machine |
+| A4 | **`8`**: its two jobs green, neither with an annotation. Its CBMC step's line #300's, but "6 functions of semantics/option/option.h whose goals frama-c-option leaves unproved, 6 harnesses; 5 functions of semantics/result/result.h whose goals frama-c-result leaves unproved, 5 harnesses" after the vector's figures; "workflow lists: 19 workflows, 788 files their jobs read against their paths: 0 problem(s)"; the lines of `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #300's. | a failure, an annotation, or another line | H: run here |
+| A5 | **`17`**: green, its notice #65's. | a failure, or another notice | H |
+
+**Not predicted**: the times, and which harness is the slowest in each
+job; in `cbmc-option` and `cbmc-result` each took 0.1 s here.
+
+### What follows
+
+- **If A2 to A4 hold**, `18` checks Option's and Result's combinators
+  where WP leaves its goals, and `8` gives each pinned goal to its
+  function by the longest name: '87's second part is done. The vector's
+  callbacks the item names are these combinators, and `region_end`'s
+  hooks `region.c` has checked since VERIFY-222.
+- **Next**, the author's choice among what is left: the hashmap's two
+  own goals, its masks; the bitset's 21; array.h's 6, vec_fmt.h's 4,
+  borrow.h's 4 and priority_queue's 1.
