@@ -1,0 +1,78 @@
+# Frama-C in Canon-C's CI
+
+CI runs Frama-C 29.0 (Copper), released on 2024-06-06, pinned in
+`.github/actions/framac-setup` with Why3 1.7.2, Alt-Ergo 2.6.3, Z3 4.15.2,
+CVC5 1.2.1 and OCaml 4.14.2. The current release is 33.0 (Arsenic), of
+2026-07-24, four releases on; 34.0 (Selenium) has been in beta since
+2026-11-13 ([Frama-C's news](https://frama-c.com/html/news.html)).
+
+This document audits Frama-C's place in the CI, in parts, a record each.
+This part (VERIFY-255): the plugins CI runs, on what and where, and the
+release it pins against the current one. To follow: what each plugin
+leaves out and why; the plugins CI does not run, and whether they would
+fit; and the dispositions in `docs/deviations.md` that no longer hold.
+
+## The plugins CI runs
+
+Ten of Frama-C's plugins, beside its kernel, which parses each unit with
+its own preprocessing flags (`-cpp-extra-args`) at its machine model
+(`-machdep`). Where each check stands is in `docs/verification.md`.
+
+| plugin | what it does here | on what | where |
+|--------|-------------------|---------|-------|
+| WP | proves each function's contract, with the memory model Typed or Typed+Cast, and Alt-Ergo, Z3 and CVC5 through Why3 | the 27 proof units at x86_64; the ten units of `core/` and `compare.h`'s order at nine more models; twelve units below Tier 1 at MSP430X's small model and sixteen at Cortex-M4 | `4` to `7`, `10`, `11`; `13` proves each unit once with each prover alone (VERIFY-065); `12` adds Coq for `bits.h`'s twelve goals the provers leave (VERIFY-061) |
+| WP's smoke tests | a goal of `\false` where WP's hypotheses may contradict each other (`-wp-smoke-tests`), the failures pinned | the 27 proof units | `16` (VERIFY-088) |
+| RTE | a goal at each operation that can go wrong, through WP's `-wp-rte` | every unit WP proves | as WP |
+| Variadic | translates the calls of variadic functions; turned off for `diag.h`, whose stdio declarations do not bind otherwise (`-variadic-no-translation`) | all Frama-C parses here | every job; off in `diag.h`'s WP jobs and in MetAcsl's |
+| Eva | analyses a program that uses each unit, from its `main`: the alarms, and the calls whose preconditions it finds invalid or cannot decide | 27 programs, at the ten models of the proofs | `14` (VERIFY-066) |
+| MdR | Eva's alarms as SARIF, for code scanning | as Eva | `14`'s total (VERIFY-082) |
+| Report | the statuses of Eva's, Aoraï's and MetAcsl's runs as CSV (`-report-csv`), which the scripts read | as those | `14`, `15` |
+| E-ACSL | instruments each program, which is then compiled and run, checking its annotations as it runs | Eva's programs | `14`'s `e-acsl` job (VERIFY-083) |
+| Aoraï | three of the library's call-order rules as automata, which Eva checks on the programs Aoraï instruments | the programs that use those rules, and programs written to keep or break each | `14`'s `aorai` job (VERIFY-085) |
+| MetAcsl | two of the library's cross-cutting rules, the contract handler's writes and the heap's calls, as four meta-properties, written as checks that WP proves | the 27 proof units, and two programs that break the rules on purpose | `15`, MetAcsl 0.7 installed by each job (VERIFY-086, VERIFY-250) |
+| Metrics | each function's cyclomatic complexity and its statements, pinned | each public header's functions, as shipped for release (`NDEBUG`), at x86_64: 859 functions | `2`'s `metrics` job (VERIFY-081, VERIFY-248) |
+
+CI runs none of Frama-C's other plugins: not From nor NonTerm, nor
+Inout, Callgraph, Slicing, Impact, Sparecode, Instantiate, Alias, Studia,
+Volatile or Frama-Clang. Which of them would check something these do not
+is the audit's third part.
+
+## The release
+
+| release | codename | out |
+|---------|----------|-----|
+| 29.0 | Copper | 2024-06-06; CI pins it |
+| 30.0 | Zinc | 2024-12-05 |
+| 31.0 | Gallium | 2025-06-24 |
+| 32.0, 32.1 | Germanium | 2025-12-03, 2026-03-16 |
+| 33.0 | Arsenic | 2026-07-24; the current release |
+| 34.0~beta | Selenium | 2026-11-13 |
+
+Of the changes since 29.0 in Frama-C's changelog, these touch what CI
+runs ([changelog](https://frama-c.com/html/changelog.html)):
+
+| release | change | what it touches here |
+|---------|--------|----------------------|
+| 30.0 | RTE: "Fixed missing assertion on modulo signed overflow" | a new goal at a signed `%`, in the units that have one |
+| 30.0 | WP: `-wp-par` defaults to the number of logical cores | one job of `6` sets it |
+| 31.0 | Kernel: "Undefine some predefined GCC macros, to minimize parsing errors due to unsupported compiler extensions" | the headers' tests of GCC's macros, as Frama-C preprocesses them |
+| 31.0 | Eva: a missing `assigns` or `\from` clause is an error by default | Eva's programs, where a function called has no such clause |
+| 32.0 | Kernel: `-std`, C11 by default; `_Alignas` and `_Alignof` | `-c11`, which `metrics.py`, `eva.py` and `aorai.py` pass |
+| 32.0 | Variadic moved into the kernel; `-variadic-no-translation` becomes `-no-variadic-translation` | `diag.h`'s jobs in `5` and `10`, `agreement.py` (`13`), `metacsl.py` (`15`) and a probe |
+| 32.0 | RTE: "Add generation of pointer alignment annotation" | goals at pointer accesses, where `-wp-rte` adds them |
+| 32.0 | Eva: pointer alignment verification | Eva's alarms |
+| 33.0 | WP: `-wp-subst`, `-wp-qed` and `-wp-list-provers` for `-wp-simpl`, `-wp-let` and `-wp-detect`; `-wp-cache-env` removed; "Warnings for unsupported RTEs" | none of the old options is passed here |
+| 33.0 | E-ACSL: `-e-acsl-full-mmodel` renamed `-e-acsl-full-mtracking` | not passed here |
+
+The setup changes too: opam's frama-c 33.0 needs Why3 1.8.2 or a later
+1.8 ([opam](https://ocaml.org/p/frama-c/latest)), where CI pins 1.7.2, and
+still takes OCaml 4.14. MetAcsl's latest release, 0.11, came on
+2026-09-08, after 33.0 ([Frama-C's feed](https://frama-c.com/feed/everything.xml));
+CI installs 0.7, for 29.0.
+
+An upgrade measures again all that these give: each unit's WP pins, at
+x86_64 and at each model, the prover agreement, the smoke tests' pins,
+Eva's pins at the ten models and its SARIF, E-ACSL's, Aoraï's and
+MetAcsl's pins, the Metrics pins, and Coq's twelve scripts, which Why3
+prints for Coq. The goals WP generates move with RTE, Qed and Why3, and
+each pin with them.
