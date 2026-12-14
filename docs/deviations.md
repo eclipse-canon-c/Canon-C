@@ -66375,6 +66375,7 @@ hold, is the next record of '84, and the document's last.
 | **ID**         | VERIFY-258 |
 | **Date**       | 2026-12-14 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-14 — Scored: Y1 and Y2 MATCH. CLOSED: two of two ("Scored", below). `8` ran, green at its first attempt, every line #298's. `docs/frama-c.md`'s fourth part stands, and the document with it: '84 is done. The Status above is the record as committed. |
 | **Baseline**   | e9f40186 (VERIFY-257's change; its close is pushed with this): `8` #298 there, green. |
 | **Scope**      | `docs/frama-c.md`: its fourth and last part, "Dispositions that no longer held", and its lead. The dispositions corrected: `docs/verification.md` (the rows of `memops.h`, new, of `ownership.h` and of borrow.h; a dated correction under borrow.h's section; the notes on memory.h's, arena.h's and pool.h's typed macros; the pointer probe's units; the "Pinned" bullet); `docs/vmacros.md` (its list of single-file families: a dated note, the entries of `DEFINE_BORROWED_SLICE` and `DEFINE_OWNED`, two entries added); `docs/status.md` and `docs/architectures.md` (Eva's programs, the units at each model); dated notes in VERIFY-010 and VERIFY-016, and a "Status update" row in VERIFY-025's header. No code, workflow, pin or code comment. |
 | **Category**   | To-do item '84, the Frama-C audit, its fourth and last part. |
@@ -66463,3 +66464,27 @@ no longer held:
   upgrade to 33.0; From's `-from-verify-assigns` on `diag.h`'s three
   `\from` clauses; Instantiate at `memcmp`'s nine calls; Typestates after
   the upgrade; and the code and workflow comments left as they are here.
+
+### Scored (2026-12-14)
+
+The push of 96561179, fceeaafe and 033186f3 started one workflow, green at
+its first attempt: `8 · Records` #299 in 15 s, its two jobs green, with no
+annotation.
+
+| # | scored |
+|---|--------|
+| Y1 | **MATCH.** `8`, and no other. |
+| Y2 | **MATCH.** `8`'s two jobs green, neither with an annotation; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check`, and "workflow lists: 19 workflows, 770 files their jobs read against their paths: 0 problem(s)", #298's. |
+
+Two of two.
+
+**Not predicted.** Nothing beyond the time.
+
+**Closed.** `docs/frama-c.md`'s fourth part stands, and the document is
+complete: the plugins CI runs and the release (VERIFY-255), what each
+leaves out (VERIFY-256), the plugins it does not run (VERIFY-257), and the
+dispositions that no longer held, corrected (VERIFY-258). '84 is done.
+The gaps it found are the author's to take up, each as a row of its own:
+the upgrade to 33.0, From on `diag.h`'s three `\from` clauses, Instantiate
+at `memcmp`'s nine calls, Typestates after the upgrade, and the code and
+workflow comments left as they were.
