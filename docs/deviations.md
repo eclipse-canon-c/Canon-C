@@ -67087,6 +67087,7 @@ vec_fmt.h's 4, borrow.h's 4 and priority_queue's 1.
 | **ID**         | VERIFY-262 |
 | **Date**       | 2026-12-14 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: C1, C3, C4 and C5 MATCH; C2 MISS. CLOSED: four of five ("Scored", below). `8`, `17` and `18` ran, green at their first attempt, and the five new units verified every harness and refuted every control, each line of their logs as here but the times. C2's miss is the wording of three of `lifetime.h`'s notices, "1 of 1 harness verified", the singular this change gave every path of one harness, not '87's units alone as "The wording" above says. '87 is done. The Status above is the record as committed. |
 | **Baseline**   | d78ccf06 (VERIFY-261's change; its close is pushed with this): `8` #302, `17` #67 and `18` #23 there, green. |
 | **Scope**      | `tools/cbmc/hashmap.c`, `array.c`, `borrow.c`, `vec_fmt.c` and `priority_queue.c`, new: a harness for each of the nine functions, and a control each. `tools/cbmc/cbmc.py`: the five units; a function's name read past ownership.h's `borrowed(T)` for a return type (`FUNCTION`); a unit's names its header's at its `instance`; a name that ends in `_` beginning its goals without another; one function and one harness worded so. `.github/workflows/cbmc.yml`: the jobs `cbmc-hashmap`, `cbmc-array`, `cbmc-borrow`, `cbmc-vec-fmt` and `cbmc-priority-queue`, and seven headers in its lists of paths. `records.yml`'s CBMC step, `tools/cbmc/README.md`, `.github/workflows/README.md`, `README.md`, `docs/status.md` and `docs/verification.md`: the five units. |
 | **Category**   | To-do item '87, its last part: the rest, the author's choice (2026-12-14). |
@@ -67260,3 +67261,35 @@ job.
 - **CBMC 5.95.1's misjudgments**, three forms measured in '87 (VERIFY-259
   and VERIFY-261), are the author's to report upstream, if the author
   chooses, once checked against CBMC's newest release.
+
+### Scored (2026-12-15)
+
+The push of 9cdda6a0, 8057f2b5 and 2afbba81 started three workflows, each
+green at its first attempt: `17` #68 in 9 s, `8` #303 in 19 s and `18`
+#24 in 9.8 minutes. Their 24 jobs gave 39 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| C1 | **MATCH.** `8`, `17` and `18` ran, and no other; the push's two earlier commits started no run. |
+| C2 | **MISS.** `18`'s twenty-one jobs green, and the six new notices as predicted, then their slowest: `harness_hm_home`, `harness_array_int_8_equal` on both paths, `harness_borrowed_bytes_eq`, `harness_vec_int_to_stringbuf_cb` and `harness_pq_cmp_`. But of the sixteen others' 32 notices, three are not #23's beyond times and slowest names: `lifetime.h`'s at `c11`, `gnu` and `plain` read "1 of 1 harness verified", where #23's read "1 of 1 harnesses verified". The notice's singular, which this change wrote for the units of one function, takes every path of one harness: `lifetime.h`'s three, each of whose two functions but one is left out there. The record said the other units' lines were unchanged; their `check` lines are, their notices not. The other 29 #23's, times and slowest names aside, two of those names not #23's. No other annotation. |
+| C3 | **MATCH.** The five jobs' logs have the 18 lines of the runs here, harness for harness and path for path, but the times: `hashmap.c` 21; `array.c` 62, 47, 47 and the control 62 at `default`, 55, 40, 40 and 55 at `no_require`; `borrow.c` 72; `vec_fmt.c` 108 and the control 106; `priority_queue.c` 68; each harness "VERIFIED, 0 of N properties failed, MiniSat", each control "refuted, 1 of N properties failed"; CBMC "5.95.1-4ubuntu1", as here. |
+| C4 | **MATCH.** `8`'s two jobs green, neither with an annotation; its CBMC step's line #302's with the five units' figures after the bitset's, as measured here; "workflow lists: 19 workflows, 803 files their jobs read against their paths: 0 problem(s)"; the lines of `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #302's. |
+| C5 | **MATCH.** `17` green, its notice #67's. |
+
+Four of five.
+
+**Not predicted.** The times; and the slowest names, in the five new
+jobs as above, and in the others two not #23's,
+`harness_contract_fail_` at `contract.h`'s `hosted`, where #23 had
+`harness_contract_default_handler`, and `harness_owned_elem_wrap` at
+`ownership.h`'s `no_require`, where it had `harness_owned_elem_is_valid`.
+
+**Closed.** C2's miss is mine, in the record and not in the code: the
+singular is right for `lifetime.h`'s paths too, and stays; no document
+quotes the plural. What the five units check is as predicted: `18`
+checks the nine functions left in `data/` and `semantics/` in which a
+proof job leaves goals of its own, and `8` holds each unit to its job's
+pins. With VERIFY-259 to VERIFY-261, every function of `data/` and
+`semantics/` in which WP leaves a goal of its own is checked by CBMC, at
+the type its proof job proves; `cc-vec_struct`'s, the vector's at a
+struct type, at `int`, the same macro body. '87 is done.
