@@ -65775,6 +65775,7 @@ WP did not prove that no counted check accounts for fails `15`.
 | **ID**         | VERIFY-253 |
 | **Date**       | 2026-12-14 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-14 — Scored: T1 to T3 MATCH. CLOSED: three of three ("Scored", below). `8` and `17` ran, green at their first attempt, every line and notice as before. CBMC and CPAchecker are set side by side in `docs/verification.md`; '85 is done. The Status above is the record as committed. |
 | **Baseline**   | 334ee8d3 (VERIFY-252's change; its close is pushed with this): `8` #293 there, green; `17` #63 at f9a7cbcb, the README's last change, green. The counts are those of `18` #20 (18e270d0) and `19` #19 (62332b49), the last run of each. |
 | **Scope**      | `docs/verification.md`: a section, "CBMC and CPAchecker, side by side", and in the trust list the CPAchecker bullet's title and a sentence pointing to it; `README.md`'s two passages on CPAchecker; `docs/status.md`'s row for the second model checker. No code, workflow or pin. |
 | **Category**   | To-do item '85, from the review of '42 and '82 (the author's call, 2026-12-14). |
@@ -65854,3 +65855,27 @@ WP did not prove that no counted check accounts for fails `15`.
 - **Inputs of any size**, what '82 set out for, would need harnesses that
   do not fix their sizes, for CPAchecker alone: the author's call, a row
   of its own if taken.
+
+### Scored (2026-12-14)
+
+The push of eb049dc8, 0dc66323 and b858046f started two workflows, each
+green at its first attempt: `8 · Records` #294 in 10 s and
+`17 · README examples` #64 in 11 s. Their three jobs ran, all green; they
+gave 1 annotation, a notice, `17`'s.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** `8` and `17`, and no other. |
+| T2 | **MATCH.** `8`'s two jobs green, neither with an annotation; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check`, and the workflow lists' line, #293's word for word. |
+| T3 | **MATCH.** `17`'s job green; its one notice #63's word for word, "… 28 of 28; 0 failed"; no annotation of another level. |
+
+Three of three.
+
+**Not predicted.** The times: `8` took 10 s, where #293 took 18; `17`
+11 s, where #63 took 12.
+
+**Closed.** '85 is done. `docs/verification.md` sets CBMC and CPAchecker
+side by side: what each checks, on which inputs, and each run, unit by
+unit and path by path. Of the 442 runs CBMC verifies, CPAchecker holds
+288 TRUE too, and the section gives the reason for each of the other
+154. The README and `docs/status.md` say so.
