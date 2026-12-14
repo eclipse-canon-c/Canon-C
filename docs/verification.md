@@ -516,7 +516,8 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
 - **Pinned** in `.github/actions/framac-setup` and overridden by no job:
   Frama-C 29.0 with WP, Alt-Ergo 2.6.3, Z3 4.15.2 and CVC5 1.2.1 through
   Why3 1.7.2, on OCaml 4.14.2. `docs/frama-c.md` sets it beside the
-  current release, 33.0, and lists the plugins CI runs (VERIFY-255).
+  current release, 33.0, and audits the plugins CI runs, what each leaves
+  out, and those it does not run (VERIFY-255 to VERIFY-257).
 - **Every proof job** runs `-wp -wp-rte -wp-split -wp-prover
   alt-ergo,z3,cvc5 -wp-timeout 120` on every function of its unit (no job
   sets `-wp-fct`), with the memory model Typed (checked, bits, lifetime,

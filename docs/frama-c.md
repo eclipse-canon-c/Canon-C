@@ -9,9 +9,9 @@ CVC5 1.2.1 and OCaml 4.14.2. The current release is 33.0 (Arsenic), of
 This document audits Frama-C's place in the CI, in parts, a record each:
 the plugins CI runs, on what and where, and the release it pins against
 the current one (VERIFY-255); what each plugin leaves out, and why
-(VERIFY-256). To follow: the plugins CI does not run, and whether they
-would fit; and the dispositions in `docs/deviations.md` that no longer
-hold.
+(VERIFY-256); the plugins CI does not run, and whether they would check
+what those leave out (VERIFY-257). To follow: the dispositions in
+`docs/deviations.md` that no longer hold.
 
 ## The plugins CI runs
 
@@ -33,10 +33,8 @@ its own preprocessing flags (`-cpp-extra-args`) at its machine model
 | MetAcsl | two of the library's cross-cutting rules, the contract handler's writes and the heap's calls, as four meta-properties, written as checks that WP proves | the 27 proof units, and two programs that break the rules on purpose | `15`, MetAcsl 0.7 installed by each job (VERIFY-086, VERIFY-250) |
 | Metrics | each function's cyclomatic complexity and its statements, pinned | each public header's functions, as shipped for release (`NDEBUG`), at x86_64: 859 functions | `2`'s `metrics` job (VERIFY-081, VERIFY-248) |
 
-CI runs none of Frama-C's other plugins: not From nor NonTerm, nor
-Inout, Callgraph, Slicing, Impact, Sparecode, Instantiate, Alias, Studia,
-Volatile or Frama-Clang. Which of them would check something these do not
-is the audit's third part.
+CI runs none of Frama-C's other plugins. Which of them would check what
+these leave out is "The plugins CI does not run", below.
 
 ## What each plugin leaves out, and why
 
@@ -123,6 +121,103 @@ which the unit's proof job proves.
 **Metrics** (`tools/metrics/metrics.py`): syntactic counts, nothing
 proved, of the release build (`NDEBUG`) at x86_64; complexity and
 statements pinned, the other counts printed.
+
+## The plugins CI does not run
+
+Frama-C 29.0's package has 23 plugins besides the nine CI runs
+([its libraries](https://ocaml.org/p/frama-c/29.0/doc/index.html)); later
+releases add three and remove two. Others are distributed apart from
+Frama-C, as MetAcsl is, or are proprietary, archived or a third party's.
+Each is set here against the section above, from its own documentation
+([Frama-C's list of plugins](https://frama-c.com/html/kernel-plugin.html),
+and a plugin's sources where the list has none). Of 29.0's, From would
+check what no job here checks, and Instantiate would change what WP
+proves past `memcmp`; after an upgrade to 33.0, Typestates would check
+per object what Aoraï checks per program. The rest check nothing these
+leave out.
+
+**From**, with `-from-verify-assigns`: "verification of assigns/from
+clauses for functions with bodies", against the dependencies From
+computes from Eva's results
+([its options](https://ocaml.org/p/frama-c/29.0/doc/src/frama-c-from.core/from_parameters.ml.html)).
+Three contracts here state a `\from`, each of its result: `diag.h`'s
+`diag_frame_at`, `diag_root` and `diag_latest`. Nothing checks them. WP
+proves an `assigns` clause, not its `\from` ("Proving ACSL assigns-from
+clauses is not implemented",
+[its manual](https://frama-c.com/download/frama-c-wp-manual.pdf), 33.0's);
+E-ACSL checks no `assigns` clause; Eva's job reads its alarms, the
+preconditions at calls and the programs' own checks. Each clause names
+`d`, and `diag_frame_at`'s `i` too; none names `d->depth`, which each
+result depends on. Eva's `diag.c` calls all three: what From finds of
+them, a run would say.
+
+**Instantiate** replaces a call of a C library function that takes
+`void *` with a call of a specialization at the call's types, whose
+contract it writes: "the contract of the generated function is
+considered verified"
+([its page](https://frama-c.com/fc-plugins/instantiate.html)). It
+specializes `memcmp`, `memcpy`, `memmove`, `memset` in part, `malloc`,
+`calloc` and `free`. Nine functions here call `memcmp`, whose contract
+requires that no byte compared holds a dangling address. WP's model makes
+that false at each call, and on the path through it WP proves nothing
+(`docs/verification.md`, "Past `memcmp`'s call"); the smoke tests pin
+those paths. With Instantiate the nine calls' preconditions would
+be its specialization's, and its contract trusted in place of the C
+library's: whether WP proves them, and so proves those paths of
+something, a run would say.
+
+**Typestates**, distributed apart, for 33.0 on (its first release needs
+Frama-C 33, and a beta for 34.0 followed): an automaton for a type, its
+edges named by functions, and a state for each object of the type,
+updated at each call on it. It writes the automaton into the code as
+annotations and ghost code, which WP, Eva or E-ACSL then check
+([its page](https://frama-c.com/fc-plugins/typestates.html),
+[its package](https://ocaml.org/p/frama-c-typestates)). Aoraï's limits
+here are an automaton that knows calls, not objects, and a check WP takes
+no part in (above): Typestates would keep a state for each map, buffer
+and view, and WP could prove its annotations. Whether the three call-order
+rules can be written in it is for a record after an upgrade; for objects
+allocated dynamically it needs `-typestates-alloc-eva`, whose code Eva
+alone can check.
+
+The other twenty-one of 29.0's:
+
+| plugin | what it does | against the section above |
+|--------|--------------|---------------------------|
+| NonTerm | from Eva's results, the statements of a program that never terminate or are never reached ([its source](https://ocaml.org/p/frama-c/29.0/doc/src/frama-c-nonterm.core/nonterm_run.ml.html)) | termination is WP's, a goal for each function |
+| Alias, Callgraph, Inout, PDG, Scope, Occurrence, Impact, Security slicing, Loop analysis, Reduc; Postdominators and Users, removed in 30.0 and 33.0 | compute: aliases, the calls, inputs and outputs, dependences, uses and definitions, what a change reaches, loop bounds for Eva, annotations from Eva's results | they check nothing |
+| Slicing, Sparecode, semantic constant folding, Obfuscator | transform the code | they check nothing |
+| Studia, Dive, the server and its API generator | serve Frama-C's graphical interfaces | they check nothing |
+
+**After 29.0**: Region, in 30.0's package, prints each function's memory
+regions; 32.0 open-sourced the ACSL importer, which imports annotations
+from other files, and Volatile, which binds a volatile location's reads
+and writes to functions the user writes, in a project of its own on which
+Eva runs ([its page](https://frama-c.com/fc-plugins/volatile.html)). The
+proved code's one volatile access is `mem_secure_zero`'s store: WP proves
+its contract, which states what it writes, and CBMC checks that each byte
+is 0 after it (`harness_mem_secure_zero`).
+
+**Apart from Frama-C**, besides MetAcsl and Typestates: RPP, an early
+prototype, proves relational properties, which relate several calls
+([its page](https://frama-c.com/fc-plugins/rpp.html)); its example, a
+comparator's antisymmetry and transitivity, WP proves here of `compare.h`'s
+24 comparators (`frama-c-compare-order`), and a comparator of the
+caller's own would be outside RPP's proof as it is outside WP's.
+Frama-Clang parses C++: Canon-C is C, and none of its headers tests
+`__cplusplus`. LTest's tools serve test coverage, which the section above
+does not take up.
+
+**Proprietary, archived or a third party's**, the rest of Frama-C's
+list. Those for concurrent programs take up something the section above
+lists, concurrency, which WP does not model: Mthread is proprietary and
+Conc2seq archived; DeadlockF, a third party's, finds deadlocks between
+mutexes, and Canon-C takes no lock (`docs/thread-safety.md`).
+
+So none of them reaches the code a compiler builds, the other types,
+options and models, the programs E-ACSL stops on or does not finish, or
+the functions MetAcsl pins; and the plugins for concurrency are
+proprietary or archived.
 
 ## The release
 
