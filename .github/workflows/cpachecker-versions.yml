@@ -1,0 +1,128 @@
+name: "9 · Probes (manual): CPAchecker versions"
+
+# ---------------------------------------------------------------------------
+# VERIFY-254 ('86, the author's choice of 2026-12-14). Run by hand only: an
+# experiment, not a gate, and its image a moving target.
+#
+# CPAchecker 4.3, the one 19 · CPAchecker pins, is the newest release
+# (2026-11-19). Two of its defects keep runs out of 19. It stops building
+# its model of a program at a call of GCC's __atomic_fetch_add that
+# initializes a local, lifetime.h's counter at its atomic levels, so
+# lifetime.c's c11 and gnu paths and the debug paths of arena.c, pool.c
+# and region.c give no verdict (VERIFY-241's F8, VERIFY-242). And it
+# cannot type a conditional between a function and a null pointer
+# constant, which ownership.c and region.c now write as ifs (VERIFY-242 to
+# VERIFY-244). This probe asks whether another CPAchecker does better: by
+# default its development version, the Docker image sosylab/cpachecker:dev,
+# built from CPAchecker's trunk; or any image with CPAchecker in
+# /cpachecker, given as `image`.
+#
+#   reproducers  tools/probes/verify-254/'s three small programs, one for
+#                each defect's form, under 4.3, its archive and checksum
+#                19's, and under the image's CPAchecker, taken out of the
+#                image and run on the runner's Java as 19 runs 4.3; both
+#                checks, the claims and signed overflow
+#   atomics      the paths on GCC's atomics, under the image's CPAchecker,
+#                both checks, through cpachecker.py: the claims check
+#                report-only, each path within 20 minutes; the
+#                signed-overflow check, which holds nothing on those
+#                measured paths, within 10
+#
+# Report-only: each verdict, or why there is none, is a notice, and so is
+# the image's digest. A step fails only where the probe cannot run.
+# Map: .github/workflows/README.md.
+# ---------------------------------------------------------------------------
+on:
+  workflow_dispatch:
+    inputs:
+      image:
+        description: "The Docker image whose /cpachecker the probe runs beside 4.3"
+        required: true
+        default: "sosylab/cpachecker:dev"
+
+permissions:
+  contents: read
+
+jobs:
+  reproducers:
+    name: "probe: the reproducers under CPAchecker 4.3 and the image's"
+    # Pinned, not ubuntu-latest, as 19's jobs are.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # CPAchecker 4.3's archive, as 19 · CPAchecker takes it (VERIFY-230).
+      CPACHECKER_URL: https://zenodo.org/records/24339049/files/CPAchecker-4.3-unix.zip?download=1
+      CPACHECKER_SHA256: f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38
+      IMAGE: ${{ inputs.image }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Cache CPAchecker 4.3's archive
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/CPAchecker-4.3-unix.zip
+          key: cpachecker-${{ env.CPACHECKER_SHA256 }}
+      - name: Fetch CPAchecker 4.3, its checksum checked
+        timeout-minutes: 15
+        run: |
+          pkg="$RUNNER_TEMP/CPAchecker-4.3-unix.zip"
+          [ -f "$pkg" ] || curl -fsSL --retry 3 -o "$pkg" "$CPACHECKER_URL"
+          echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/cpachecker"
+          unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
+      - name: Take CPAchecker out of the image, its digest a notice
+        timeout-minutes: 15
+        run: python3 tools/probes/verify-254/take.py "$IMAGE" "$RUNNER_TEMP/image"
+      - name: The reproducers under CPAchecker 4.3
+        run: python3 tools/probes/verify-254/repro.py --tool "$RUNNER_TEMP/cpachecker" 4.3
+      - name: The reproducers under the image's CPAchecker
+        run: python3 tools/probes/verify-254/repro.py --tool "$RUNNER_TEMP/image" image
+      - name: Upload each run's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cpachecker-probe-reproducers
+          path: cpachecker_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  atomics:
+    name: "probe: ${{ matrix.unit }}.c on GCC's atomics, under the image's CPAchecker"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - unit: lifetime
+            paths: c11 gnu
+          - unit: arena
+            paths: debug
+          - unit: pool
+            paths: debug
+          - unit: region
+            paths: debug
+    env:
+      IMAGE: ${{ inputs.image }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Take CPAchecker out of the image, its digest a notice
+        timeout-minutes: 15
+        run: python3 tools/probes/verify-254/take.py "$IMAGE" "$RUNNER_TEMP/image"
+      - name: "The claims check, report-only, each path within 20 minutes"
+        run: |
+          for p in ${{ matrix.paths }}; do
+            python3 tools/cpachecker/cpachecker.py run tools/cbmc/${{ matrix.unit }}.c --tool "$RUNNER_TEMP/image" --path "$p" --report-only --budget 20
+          done
+      - name: "The signed-overflow check, measured, each path within 10 minutes"
+        run: |
+          for p in ${{ matrix.paths }}; do
+            python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/${{ matrix.unit }}.c --tool "$RUNNER_TEMP/image" --path "$p" --budget 10
+          done
+      - name: Upload each run's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cpachecker-probe-${{ matrix.unit }}
+          path: cpachecker_out/
+          if-no-files-found: warn
+          retention-days: 90
