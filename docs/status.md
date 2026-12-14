@@ -27,11 +27,11 @@ page with it.
 
 ## Targets
 
-With GCC, Clang, MSVC or a vendor's compiler:
+With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 
 | family | target | compilers | the tests | proved at its type sizes |
 |--------|--------|-----------|-----------|--------------------------|
-| x86-64 | Linux (glibc), Linux (musl), Windows, Windows under Cygwin, FreeBSD, macOS (Intel) | GCC, Clang, MSVC, MinGW, Cygwin's GCC, FreeBSD's Clang, Apple Clang | run, all pass; also with sanitizers, Valgrind and fuzzing | every unit; at Windows' type sizes, `core/` |
+| x86-64 | Linux (glibc), Linux (musl), Windows, Windows under Cygwin, FreeBSD, macOS (Intel) | GCC, Clang, TinyCC (since VERIFY-263), MSVC, MinGW, Cygwin's GCC, FreeBSD's Clang, Apple Clang | run, all pass; also with sanitizers, Valgrind and fuzzing | every unit; at Windows' type sizes, `core/` |
 | x86 | Linux, 32-bit; FreeBSD, on its 32-bit libraries; Windows, 32-bit (since VERIFY-179) | GCC; FreeBSD's Clang; MSVC | run, all pass | `core/arena.h` |
 | AArch64 | Linux; macOS (Apple silicon) | GCC, Clang; Apple Clang | run, all pass | `core/` (Linux) |
 | AArch64, bare metal | Cortex-A78AE, Cortex-R82 | GCC, picolibc | run, exceptions pinned | planned |

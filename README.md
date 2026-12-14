@@ -348,8 +348,10 @@ unpredictable results on a processor without POPCNT (VERIFY-182); at
 32-bit x86, which lacks them, bits.h's fallback throughout).
 The coverage job sets both flags, so MC/DC is measured on the proved
 paths; the CompCert jobs set both and keep the checks on, and at x86-64
-`compcert` builds the tests without them too (VERIFY-144); the GCC and
-Clang default, sanitizer and fuzz builds use the builtins.
+`compcert` builds the tests without them too (VERIFY-144); the `tcc`
+job's TinyCC, which defines no `__GNUC__`, takes both fallbacks with the
+checks on (VERIFY-263); the GCC and Clang default, sanitizer and fuzz
+builds use the builtins.
 `docs/verification.md`, "The proved configuration", lists the known
 differences, the tools the proofs trust, and which run-time errors they
 check and which they do not.
@@ -1297,7 +1299,8 @@ Every push to master runs the checks its changes can affect. A
 configuration not listed in these documents is not checked.
 
 - **Builds and tests**: the full suite with GCC, Clang and MSVC on Linux,
-  Windows and macOS; Debug with AddressSanitizer and
+  Windows and macOS, and with TinyCC on Linux, a C99 compiler without
+  `__GNUC__` (VERIFY-263); Debug with AddressSanitizer and
   UndefinedBehaviorSanitizer, Valgrind and libFuzzer; C99, and C11, C17 and
   C23.
 - **Architectures**: which are tested on, compiled for, or proved at, each

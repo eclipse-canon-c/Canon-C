@@ -24,6 +24,7 @@ here for them.
 |--------------|-------------------|-----------|-----|
 | x86-64 | Linux, glibc | GCC, Clang | `build` (`ci.yml`), with sanitizers, Valgrind and fuzzing in their own jobs |
 | x86-64 | Linux, musl (Alpine) | GCC | `musl` (`platforms.yml`) |
+| x86-64 | Linux, glibc | TinyCC 0.9.27 (Ubuntu's tcc) | `tcc` (`platforms.yml`), since VERIFY-263: a C99 compiler without `__GNUC__`, so every header's portable branch, `checked.h`'s and `bits.h`'s fallbacks and, at `CANON_LIFETIME=debug`, `lifetime.h`'s level 4; no optimiser; Release and Debug, each also at `CANON_LIFETIME=debug` |
 | x86-64 | Windows | MSVC; MinGW-w64 GCC | `build`, `mingw` (`ci.yml`) |
 | x86-64 | Windows under Cygwin: its C library, newlib's, in `cygwin1.dll` | Cygwin's GCC | `cygwin` (`ci.yml`), since VERIFY-126: LP64, where Windows' other compilers are LLP64, with Windows' 16-bit `wchar_t` and x64 calling convention; no `_WIN32`, so that the tests take their POSIX branches; the baseline of CompCert's `x86_64-cygwin` |
 | x86-64 | FreeBSD 15.1, its own C library | FreeBSD's Clang | `freebsd` (`ci.yml`), since VERIFY-133: FreeBSD's own VM image under QEMU and KVM on the Ubuntu runner, GitHub having no BSD runner; LP64, as Linux; the baseline of CompCert's `x86_64-bsd` |

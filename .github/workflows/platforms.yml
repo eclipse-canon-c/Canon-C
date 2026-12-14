@@ -1,22 +1,23 @@
 name: "2 · Platforms"
-# Portability beyond the build matrix: musl, Linux AArch64, C11 to C23,
-# 32-bit Arm, big-endian s390x and 32-bit PowerPC under qemu, 32-bit Arm
-# on GitHub's Arm processor too, and 32-bit Arm with big-endian data, its
-# toolchain built from Ubuntu's source packages; the embedded compile
-# checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+, Cortex-M4 and
-# Cortex-M7 under QEMU, on MSP430X under the GDB simulator, on bare-metal
-# AArch64 (Cortex-A78AE, Cortex-R82), on Cortex-R5F and Cortex-R52 and on
-# bare-metal RISC-V 32 and 64 under QEMU, on Renesas RH850 and RX and
-# bare-metal 32-bit PowerPC under GDB's simulators, on SPARC LEON3 under
-# QEMU and ERC32 under GDB's simulator, and on MIPS, PIC32MX's M4K and
-# Mongoose-V's R3000, under QEMU, with toolchains built from Ubuntu's
-# source packages, as is ARC's, for which the headers and tests are
-# compiled; the tests on ESP8266's Xtensa core under QEMU, with Ubuntu's
-# own compiler and picolibc; the tests on AVR's ATmega1284P under simavr,
-# with Ubuntu 26.04's avr-gcc and avr-libc, on the ubuntu-26.04 runner;
-# the platform tiers for dsPIC and PIC24's core, with Microchip's XC-DSC,
-# fetched from Microchip; finite math, refused, and the headers a build
-# without a C library can use, each with GCC and Clang.
+# Portability beyond the build matrix: musl, TinyCC (VERIFY-263), Linux
+# AArch64, C11 to C23, 32-bit Arm, big-endian s390x and 32-bit PowerPC
+# under qemu, 32-bit Arm on GitHub's Arm processor too, and 32-bit Arm
+# with big-endian data, its toolchain built from Ubuntu's source packages;
+# the embedded compile checks (Cortex-M, RISC-V, AVR), the tests on
+# Cortex-M0+, Cortex-M4 and Cortex-M7 under QEMU, on MSP430X under the GDB
+# simulator, on bare-metal AArch64 (Cortex-A78AE, Cortex-R82), on
+# Cortex-R5F and Cortex-R52 and on bare-metal RISC-V 32 and 64 under QEMU,
+# on Renesas RH850 and RX and bare-metal 32-bit PowerPC under GDB's
+# simulators, on SPARC LEON3 under QEMU and ERC32 under GDB's simulator,
+# and on MIPS, PIC32MX's M4K and Mongoose-V's R3000, under QEMU, with
+# toolchains built from Ubuntu's source packages, as is ARC's, for which
+# the headers and tests are compiled; the tests on ESP8266's Xtensa core
+# under QEMU, with Ubuntu's own compiler and picolibc; the tests on AVR's
+# ATmega1284P under simavr, with Ubuntu 26.04's avr-gcc and avr-libc, on
+# the ubuntu-26.04 runner; the platform tiers for dsPIC and PIC24's core,
+# with Microchip's XC-DSC, fetched from Microchip; finite math, refused,
+# and the headers a build without a C library can use, each with GCC and
+# Clang.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -132,6 +133,74 @@ jobs:
       - name: Test
         working-directory: build
         run: ctest --output-on-failure
+
+  # -------------------------------------------------------------------------
+  # 1c2. TinyCC — Ubuntu's tcc, a C99 compiler without GNU C (VERIFY-263)
+  #
+  #    A compiler of its own beside GCC and Clang: tcc has its own
+  #    preprocessor and code generator, and no optimiser. It defines neither
+  #    __GNUC__ nor __clang__, so every header takes its portable branch:
+  #    checked.h's and bits.h's fallbacks, which the proofs check, and at
+  #    CANON_LIFETIME=debug lifetime.h's level 4, the plain counter. CMake
+  #    knows tcc as TinyCC and gives it no -std option; tcc's own default is
+  #    C99, which the job checks, with no __GNUC__. Of the project's warning
+  #    flags tcc takes -Wall and -Werror and ignores -Wextra and -Wpedantic.
+  #    It compiles a static inline function only where it is called, so it
+  #    checks the functions the tests call. No sanitizers: tcc's own bounds
+  #    checker, -b, stops two tests on a false report (VERIFY-263).
+  #    Packages through .github/actions/apt-install (VERIFY-093).
+  #    --no-tests=error: a leg that finds no test fails.
+  # -------------------------------------------------------------------------
+  tcc:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Release, Debug]
+        lifetime: ["off", "debug"]   # quoted: YAML 1.1 reads a bare off as false
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install tcc
+        # From the Actions cache, or from Canonical's archive before Azure's
+        # mirror (VERIFY-093); the limit fails a stalled install in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: tcc
+          packages: tcc
+      - name: Check tcc compiles C99 and defines no __GNUC__
+        run: |
+          tcc -v
+          dpkg-query -W -f='tcc ${Version}\n' tcc
+          echo | tcc -dM -E - > "$RUNNER_TEMP/tcc-macros.h"
+          if ! grep -qx '#define __STDC_VERSION__ 199901L' "$RUNNER_TEMP/tcc-macros.h"; then
+            echo "::error::tcc's default is not C99"; exit 1
+          fi
+          if grep -qE '^#define (__GNUC__|__clang__) ' "$RUNNER_TEMP/tcc-macros.h"; then
+            echo "::error::tcc defines __GNUC__ or __clang__"; exit 1
+          fi
+      - name: Configure CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_C_COMPILER=tcc \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCANON_LIFETIME=${{ matrix.lifetime }} \
+            -S .
+          if ! grep -q 'set(CMAKE_C_COMPILER_ID "TinyCC")' build/CMakeFiles/*/CMakeCCompiler.cmake; then
+            echo "::error::CMake did not take the compiler for TinyCC"; exit 1
+          fi
+      - name: Build
+        run: cmake --build build -j
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure --no-tests=error
+      - name: Result annotation
+        working-directory: build
+        run: |
+          n=$(ctest -N | sed -n 's/^Total Tests: //p')
+          # No title: a notice's properties are separated by commas
+          # (VERIFY-095), so the leg is in the message.
+          echo "::notice::tcc ${{ matrix.build_type }} ${{ matrix.lifetime }}: Ubuntu's tcc $(dpkg-query -W -f='${Version}' tcc), C99 without __GNUC__; $n of $n tests passed"
 
   # -------------------------------------------------------------------------
   # 1d. Linux AArch64 — GCC and clang (VERIFY-043)
