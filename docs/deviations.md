@@ -66237,3 +66237,96 @@ Two of two.
 runs leaves out, and where each limit is argued; and VERIFY-255's `-c11`
 row is corrected. Its third part, the plugins CI does not run and whether
 they would check what these leave out, is the next record of '84.
+
+---
+
+## VERIFY-257: Pre-registration — Frama-C in Canon-C's CI, Its Third Part: The Plugins CI Does Not Run, and Whether They Would Check What the Others Leave Out
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-257 |
+| **Date**       | 2026-12-14 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 7860a963 (VERIFY-256's change; its close is pushed with this): `8` #297 there, green. |
+| **Scope**      | `docs/frama-c.md`: its third part, a section between what each plugin leaves out and the release; its lead naming the part, and the plugins section's last sentence pointing to it. `docs/verification.md`'s "Pinned" bullet naming the audit's parts. No code, workflow or pin. |
+| **Category**   | To-do item '84, the Frama-C audit, its third part. |
+
+### What is missing
+
+- `docs/frama-c.md` names twelve plugins CI does not run, two of them not
+  in Frama-C 29.0: Volatile, open-sourced in 32.0, and Frama-Clang,
+  distributed apart. It does not say which plugins 29.0 has, nor which of
+  them would check what the plugins CI runs leave out, the list of its
+  second part (VERIFY-256).
+
+### What is decided
+
+- **The third part**, "The plugins CI does not run": the plugins of
+  29.0's package CI does not run, those later releases add, those
+  distributed apart, and the rest of Frama-C's list, proprietary,
+  archived or a third party's, each set against the second part's list
+  from its own documentation, linked; nothing claimed that the
+  documentation or the repository does not show. Three have something to
+  check here: From, with `-from-verify-assigns`; Instantiate; and
+  Typestates, after an upgrade to 33.0. The others in a table and three
+  short paragraphs.
+- **Nothing is run.** The section says what each would check and what a
+  run would have to show; running one is a record of its own.
+
+### Measured here
+
+- **29.0's plugins**: its package's libraries on ocaml.org name 32
+  plugins, its server's API generator among them; CI runs nine, MetAcsl
+  being distributed apart: 23. 33.0's package adds Region (in 30.0's
+  already), the ACSL importer and Volatile (open-sourced in 32.0, by
+  Frama-C's changelog), and has no Postdominators (removed in 30.0) or
+  Users (removed in 33.0).
+- **From**: `-from-verify-assigns` in 29.0's sources, "verification of
+  assigns/from clauses for functions with bodies". WP's manual, 33.0's,
+  its limitations: "Proving ACSL assigns-from clauses is not
+  implemented". The `\from` clauses in the headers and C sources: three,
+  `diag.h`'s lines 621, 645 and 666, each of its function's result; none
+  names `d->depth`, which each function reads. Eva's `diag.c` calls the
+  three (lines 29 and 35 to 38). `eva.py` reads the alarms, the preconditions at
+  calls and the programs' checks; the count of the other open properties
+  it computes is read by nothing.
+- **Instantiate**: its page's list, and "the contract of the generated
+  function is considered verified"; in Frama-C since 21.0, by the
+  changelog. The nine functions that call `memcmp`, from
+  `docs/verification.md`'s "Past `memcmp`'s call", and the `danglingness`
+  goals at their calls pinned unproved in the proof jobs (slice.h's eight
+  are its job's whole residual).
+- **NonTerm**: its 29.0 source, the statements that never terminate and
+  those never reached, from Eva's results.
+- **Typestates**: its page; its package, 0.0, needs `frama-c` from `33~`
+  and before `34.0~`; Frama-C's news gives v0.0.2~beta for 34.0~beta on
+  2026-11-17, and 34.0 still in beta.
+- **Volatile**: its page. `mem_secure_zero`'s contract states its
+  `assigns`, no value; CBMC's `harness_mem_secure_zero` asserts each
+  byte 0 after the call. The headers' other `volatile`, `lifetime.h`'s,
+  is level 3's, which no proof job builds.
+- **The rest**: RPP's, Frama-Clang's and Frama-C's list's pages; the 96
+  assertions of `frama-c-compare-order`, four of each of 24 comparators;
+  no header tests `__cplusplus`; `docs/thread-safety.md`'s "contains no
+  locks".
+- **`which_workflows.py`**: `8` alone.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| X1 | **The workflows**: `8` runs, and no other. | another set | H: `which_workflows.py` |
+| X2 | **`8`**: its two jobs green, neither with an annotation; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check`, and the workflow lists' "19 workflows, 770 files their jobs read against their paths: 0 problem(s)", #297's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the time.
+
+### What follows
+
+- **If X1 and X2 hold**, the third part stands. The fourth, the records'
+  dispositions that no longer hold, is the next record of '84, and the
+  document's last part.
+- **Three candidates** for records of their own, the author's to take up
+  or leave: From's `-from-verify-assigns` on Eva's programs, `diag.h`'s
+  three `\from` clauses first; Instantiate on the units that call
+  `memcmp`; Typestates for the call-order rules, after an upgrade to
+  33.0.
