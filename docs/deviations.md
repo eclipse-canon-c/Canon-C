@@ -66907,6 +66907,7 @@ order: the hashmap's two own goals, its masks; the bitset's 21; array.h's
 | **ID**         | VERIFY-261 |
 | **Date**       | 2026-12-14 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-14 — Scored: B1 to B5 MATCH. CLOSED: five of five ("Scored", below). `8`, `17` and `18` ran, green at their first attempt; `cbmc-bitset` verified its twelve harnesses on each of its two paths and refuted its control, each line of its log as here but the times. '87's third part, the bitset, is done. The Status above is the record as committed. |
 | **Baseline**   | 752f89e3 (VERIFY-260's change; its close is pushed with this): `8` #301, `17` #66 and `18` #22 there, green. |
 | **Scope**      | `tools/cbmc/bitset.c`, new: a harness for each of the twelve functions, and the control. `tools/cbmc/cbmc.py`: the unit; a unit with no file of names takes its names from its header's own functions (`instance_names`). `.github/workflows/cbmc.yml`: the job `cbmc-bitset`, and `data/bitset.h` and `semantics/borrow.h` in its lists of paths. `records.yml`'s CBMC step, `tools/cbmc/README.md`, `.github/workflows/README.md`, `README.md`, `docs/status.md` and `docs/verification.md`: the unit. |
 | **Category**   | To-do item '87, its third part: the bitset, the author's choice (2026-12-14). |
@@ -67045,3 +67046,34 @@ fifteen other jobs, or which of the two finds in `cbmc-bitset`.
 - **Next**, the author's choice: '87's last part, the hashmap's two
   goals, its masks, with array.h's 6, vec_fmt.h's 4, borrow.h's 4 and
   priority_queue's 1; or '87 ends here.
+
+### Scored (2026-12-14)
+
+The push of 613c380a, 659eba27 and d78ccf06 started three workflows, each
+green at its first attempt: `17` #67 in 15 s, `8` #302 in 20 s and `18`
+#23 in 7.8 minutes. Their 19 jobs gave 33 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| B1 | **MATCH.** `8`, `17` and `18` ran, and no other; the push's two earlier commits started no run. |
+| B2 | **MATCH.** `18`'s sixteen jobs green. The fifteen others' 30 notices #22's, times and slowest names aside, two of those names not #22's. `cbmc-bitset`'s two: "cbmc bitset.h default" and "cbmc bitset.h no_require", each "12 of 12 harnesses verified, one for each of the 12 functions whose goals frama-c-bitset leaves unproved; the control refuted", the slowest `harness_bitset_find_next_option`, 8.4 s, and `harness_bitset_find_next`, 6.2 s; the job in 65 s. No other annotation. |
+| B3 | **MATCH.** `cbmc-bitset`'s log has the 26 lines of the run here, harness for harness and path for path, but the times: each harness "VERIFIED, 0 of N properties failed, MiniSat", N 494, 492, 492, 492, 492, 494, 494, 493, 493, 492, 492 and 492 at `default` and 25 fewer each at `no_require`, and the control "refuted, 1 of 493" and "1 of 468 properties failed"; CBMC "5.95.1-4ubuntu1" and its preprocessor GCC 13.3.0, as here. |
+| B4 | **MATCH.** `8`'s two jobs green, neither with an annotation; its CBMC step's line #301's with "12 functions of data/bitset.h whose goals frama-c-bitset leaves unproved, 12 harnesses" after Result's figures; "workflow lists: 19 workflows, 791 files their jobs read against their paths: 0 problem(s)"; the lines of `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #301's. |
+| B5 | **MATCH.** `17` green, its notice #66's. |
+
+Five of five.
+
+**Not predicted.** The times. And the slowest names: in `cbmc-bitset`,
+`find_next_option` at `default` and `find_next` at `no_require`, as in
+the second run here; in the fifteen others two not #22's,
+`harness_contract_default_handler` at `contract.h`'s `hosted`, where #22
+had `harness_contract_fail_`, and `harness_owned_elem_is_valid` at
+`ownership.h`'s `no_require`, where it had `harness_owned_elem_drop`.
+
+**Closed.** `18` checks the twelve functions in which `frama-c-bitset`
+leaves its own goals, as built and under `CANON_NO_REQUIRE`, each
+against what `bitset.h` says it does, among them `find_next`'s least set
+bit, which no contract states; and `8` holds the twelve to the job's
+pins. '87's third part is done. What is left of '87 is the author's to
+order or to leave: the hashmap's two goals, its masks, and array.h's 6,
+vec_fmt.h's 4, borrow.h's 4 and priority_queue's 1.
