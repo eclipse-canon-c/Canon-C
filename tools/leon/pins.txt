@@ -8,7 +8,9 @@
 # lines are measures: each record's, before its run 1, with the toolchain
 # and the simulators the job has; ubuntu's, the leon job's toolchain, at
 # LEON3 and ERC32, and bcc-2.3.1's, Gaisler's BCC2, at LEON3, from the
-# gaisler job's run of VERIFY-270 (enforced since VERIFY-271).
+# gaisler job's run of VERIFY-270 (enforced since VERIFY-271); BCC2's
+# runs in its own board support package (leon.py --bsp) are held
+# against them too, report only (VERIFY-272).
 #
 # TEST              TOOLCHAIN  CORES  BUILDS                     OUTCOME
 #
@@ -61,7 +63,7 @@ random_test         all        erc32  all                        fails 0
 # fails at -O2 and -Os on option_Point_combine_with(some({3,4}),
 # some({3,4}), point_add), which is Some({6,8}) (option_test.c:495,
 # VERIFY-270), the line of GCC 13.2's wrong code that the pins of
-# Cortex-M, Cortex-R and RISC-V name, gone there with -fno-ipa-sra, which
-# the gaisler job measures here (VERIFY-271). ubuntu's GCC, 13.3.0,
-# compiles it right.
+# Cortex-M, Cortex-R and RISC-V name, gone with -fno-ipa-sra there and
+# here: with it, the test passes at RelWithDebInfo (VERIFY-271's run).
+# ubuntu's GCC, 13.3.0, compiles it right.
 option_test         bcc-2.3.1  all    RelWithDebInfo,MinSizeRel  fails 1

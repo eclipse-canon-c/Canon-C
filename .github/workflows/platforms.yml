@@ -15,7 +15,8 @@ name: "2 · Platforms"
 # bare-metal 32-bit PowerPC under GDB's simulators, on SPARC LEON3 under
 # QEMU and ERC32 under GDB's simulator, LEON3 with Gaisler's BCC2 too
 # since VERIFY-271 (Gaisler's own toolchains for LEON and NOEL-V probed,
-# report only, since VERIFY-270), and on MIPS,
+# and BCC2's own board support package run, report only, since VERIFY-270
+# and VERIFY-272), and on MIPS,
 # PIC32MX's M4K and
 # Mongoose-V's R3000, under QEMU, with toolchains built from Ubuntu's
 # source packages, as is ARC's, for which the headers and tests are
@@ -2177,8 +2178,9 @@ jobs:
 
   # -------------------------------------------------------------------------
   # 1q2. Gaisler's own toolchains: BCC2 for LEON and NCC for NOEL-V, fetched
-  #      from Gaisler and probed (VERIFY-270), and the LEON3 tests with
-  #      BCC2, as pinned (VERIFY-271)
+  #      from Gaisler and probed (VERIFY-270), the LEON3 tests with BCC2,
+  #      as pinned (VERIFY-271), and in its own board support package,
+  #      report only (VERIFY-272)
   #
   #    '59: the LEON vendor's toolchains beside the ones the leon and riscv
   #    jobs build from Ubuntu's sources. BCC2 2.3.1, GCC 13.2.1 and newlib
@@ -2195,9 +2197,13 @@ jobs:
   #    GCC and newlib, under sparc-elf-* names, linked with tools/leon/'s
   #    start file and system calls, its notices titled "gaisler bcc2", held
   #    against tools/leon/pins.txt's lines for bcc-2.3.1, VERIFY-270's
-  #    run's outcomes: enforced since VERIFY-271. Last, report only, its
-  #    RelWithDebInfo leg again with -fno-ipa-sra, which removes GCC 13.2's
-  #    wrong code elsewhere: the reason option_test's pin gives, measured.
+  #    run's outcomes: enforced since VERIFY-271, whose leg with
+  #    -fno-ipa-sra measured option_test's reason. Last, report only
+  #    (VERIFY-272), the LEON3 tests again in BCC2's own board support
+  #    package, leon.py --bsp: BCC2's start files, trap table, system calls,
+  #    console and _exit in place of tools/leon/'s, and the line of the exit
+  #    status that tools/leon/bsp_exit.c writes before BCC2's _exit, QEMU's
+  #    own status being 0; held against the same pins, reported.
   # -------------------------------------------------------------------------
   gaisler:
     runs-on: ubuntu-24.04
@@ -2259,16 +2265,28 @@ jobs:
             leon_out/*.build.log
           if-no-files-found: warn
           retention-days: 90
-      - name: option_test with BCC2 at RelWithDebInfo with -fno-ipa-sra, report only
-        # After the upload, which holds the leg's above: this one builds
-        # into the same leon_out/leon3-RelWithDebInfo.
-        timeout-minutes: 30
+      - name: The tests on LEON3 under QEMU in BCC2's own board support package, report only
+        # After the upload, which holds the legs' above: these build into
+        # the same leon_out/leon3-*.
+        id: bsp
+        timeout-minutes: 60
         env:
-          CFLAGS: -fno-ipa-sra
-          CANON_LEON_TITLE: gaisler bcc2 -fno-ipa-sra
+          CANON_LEON_TITLE: gaisler bcc2 bsp
         run: |
           export PATH="$RUNNER_TEMP/bcc2-as-sparc-elf:$PATH"
-          python3 tools/leon/leon.py run leon3 RelWithDebInfo --toolchain bcc-2.3.1 --report-only
+          st=0
+          python3 tools/leon/leon.py run leon3 --toolchain bcc-2.3.1 --bsp --report-only || st=$?
+          echo "::notice title=gaisler bcc2 bsp leon3::leon.py run leon3 --toolchain bcc-2.3.1 --bsp --report-only ended with status $st"
+      - name: Upload the builds' logs and summaries in BCC2's board support package
+        if: always() && steps.bsp.outcome != 'skipped'
+        uses: actions/upload-artifact@v6
+        with:
+          name: gaisler-bsp
+          path: |
+            leon_out/*.json
+            leon_out/*.build.log
+          if-no-files-found: warn
+          retention-days: 90
 
   # -------------------------------------------------------------------------
   # 1r. MIPS under QEMU: PIC32MX's M4K and Mongoose-V's R3000 (VERIFY-209)

@@ -28,7 +28,8 @@ it exits with status 0.
 | `erc32.ld` | ERC32's: 4 MB of RAM at 0x02000000, the trap table first |
 | `qemu.sh` | QEMU, `-M leon3_generic -m 64M`, on its own boot code, which enables the UART and jumps to the program; and the program's exit status from `_exit`'s line, QEMU's own being 0 whatever the program did |
 | `sis.sh` | SIS, `-dumbio`, told by a batch file to `go` to 0x02000000, the trap table's reset entry, as a boot PROM would jump; and the exit status the same way, SIS's own being 0 |
-| `toolchain.cmake` | CMake's toolchain file: the core's flags, the link with the support files, the core's script to run a test |
+| `bsp_exit.c` | with `--bsp`, wrapped round BCC2's `_exit` (`-Wl,--wrap=_exit`): the exit status as `sys.c`'s line, then BCC2's `_exit` (VERIFY-272) |
+| `toolchain.cmake` | CMake's toolchain file: the core's flags, the link `leon.py` gives (`CANON_LEON_LINK`), the core's script to run a test |
 | `pins.txt` | the tests that do not pass, and why |
 
 A program ends with traps off and `ta 0`, which QEMU's LEON3 takes as a
@@ -49,7 +50,7 @@ and why. A test the pins do not name must pass. An outcome other than
 its pin's is a difference, which fails the job unless the run is
 `--report-only`.
 
-    python3 tools/leon/leon.py run leon3|erc32 [BUILD...] [--toolchain ubuntu|bcc-2.3.1] [--report-only]
+    python3 tools/leon/leon.py run leon3|erc32 [BUILD...] [--toolchain ubuntu|bcc-2.3.1] [--bsp] [--report-only]
     python3 tools/leon/leon.py check
 
 `run` builds into `leon_out/`, run from the repository's root with the
@@ -58,6 +59,11 @@ toolchain on the `PATH`; `check` is `8 · Records'`. The toolchain is
 Gaisler's BCC2 2.3.1, GCC 13.2.1 and newlib 4.4.0, its tools under these
 names, its own board support package unused: the `gaisler` job's run at
 LEON3 (`tools/gaisler/`, VERIFY-270, held to its pins since VERIFY-271).
+With `--bsp`, at LEON3 with `bcc-2.3.1` only, BCC2's board support
+package `leon3` is used: its start files, trap table, system calls,
+console and `_exit`, in place of `start.S`, `sys.c` and `leon3.ld`, and
+`bsp_exit.c`'s line of the exit status before BCC2's `_exit`; held
+against the same pins, report only in the `gaisler` job (VERIFY-272).
 The first line of the compiler's `--version` must be the toolchain's,
 `(GCC) 13.3.0` or `(bcc-v2.3.1) 13.2.1`, or the run fails.
 `CANON_LEON_TITLE`, when set, names the notices and the legs' lines in
@@ -71,5 +77,6 @@ before the core's flags in the tests' compiles. Locally, on Ubuntu
 **Runs.** LEON3 from VERIFY-207's run 1 and ERC32 from VERIFY-208's,
 enforced: each core's pins measured before it with the same toolchain
 and simulator. LEON3 with BCC2 from VERIFY-271's run 1, on the outcomes
-VERIFY-270's run measured. The predictions and their scores are in
+VERIFY-270's run measured; in BCC2's board support package, report
+only, since VERIFY-272. The predictions and their scores are in
 `docs/deviations.md`.

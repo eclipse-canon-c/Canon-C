@@ -8,8 +8,9 @@ tests LEON3 with a toolchain built from Ubuntu's sources instead
 (VERIFY-207, the author's choice then, in place of the vendor's), and
 the `riscv` job RISC-V with Ubuntu's own. '59 asks for the vendor's too.
 `2 · Platforms`' job `gaisler` fetches both and measures them
-(VERIFY-270), and runs the LEON3 tests with BCC2, held to their pins
-(VERIFY-271).
+(VERIFY-270), runs the LEON3 tests with BCC2, held to their pins
+(VERIFY-271), and runs them again in BCC2's own board support package,
+report only (VERIFY-272).
 
 | archive | from | what |
 |---------|------|------|
@@ -47,16 +48,26 @@ linker script in place of BCC2's board support package, on QEMU's
 `leon3_generic`, its notices titled `gaisler bcc2` (`CANON_LEON_TITLE`).
 Its outcomes are held against `tools/leon/pins.txt`'s lines for
 `bcc-2.3.1`, VERIFY-270's run's, enforced since VERIFY-271: the `leon`
-job's but for two tests. `hashmap_test` passes, BCC2's newlib printing
-`%llu`; and `option_test` fails at RelWithDebInfo and MinSizeRel, on the
-line of GCC 13.2's wrong code, BCC2's GCC being 13.2.1. Last, report
-only, the RelWithDebInfo leg again with `-fno-ipa-sra` in `CFLAGS`,
-which removes that wrong code on Cortex-R and RISC-V: whether it does
-with BCC2.
+job's but for two tests. `hashmap_test` passes, BCC2's newlib having
+long long in its printf (`_WANT_IO_LONG_LONG`); and `option_test` fails
+at RelWithDebInfo and MinSizeRel, GCC 13.2's wrong code, BCC2's GCC
+being 13.2.1, which `-fno-ipa-sra` removes, as on Cortex-R and RISC-V
+(VERIFY-271's run).
+
+**The tests in BCC2's own board support package.** Last, report only
+(VERIFY-272), the job runs them again with `leon.py --bsp`: BCC2's own
+start files, trap table, system calls, console and `_exit`, its board
+support package `leon3`, in place of `tools/leon/`'s start file, system
+calls and linker script, as a program built with BCC2 runs; the tests'
+`tmpfile()` the same stream in memory. QEMU's own exit status is 0
+whatever the program's, so `tools/leon/bsp_exit.c`, wrapped round
+BCC2's `_exit`, writes the status on a line first, as `tools/leon/`'s
+system calls do. Its outcomes are held against the same pins and
+reported, its notices titled `gaisler bcc2 bsp`.
 
 The job fails when a fetch or a digest does, when no compiler is found,
-or when a LEON3 test with BCC2 does other than its pin. Here, the
-scripts can be run on toolchains unpacked by hand:
+or when a LEON3 test with BCC2 and `tools/leon/`'s files does other than
+its pin. Here, the scripts can be run on toolchains unpacked by hand:
 
     sh tools/gaisler/fetch.sh URL SHA256 ~/gaisler-archives /tmp/gaisler
     bash tools/gaisler/probe.sh /tmp/gaisler

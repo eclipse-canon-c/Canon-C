@@ -13,7 +13,10 @@ the LEON vendor's toolchain; the build gives GDB 15.1's simulator of
 ERC32 too, sparc-elf-run. That toolchain is "ubuntu", the leon job's;
 "bcc-2.3.1" is the vendor's, Gaisler's BCC2 2.3.1, GCC 13.2.1 and newlib
 4.4.0, its tools on the PATH under the same names, sparc-elf-*, its own
-board support package unused (the gaisler job, VERIFY-271). --toolchain
+board support package unused (the gaisler job, VERIFY-271), or used,
+with --bsp, at LEON3 (VERIFY-272): BCC2's start files, trap table, system
+calls, console and _exit in place of start.S, sys.c and leon3.ld, and
+bsp_exit.c's line of the exit status before BCC2's _exit. --toolchain
 names it, "ubuntu" if not; the first line of the compiler's --version
 must be the one named. Each test of CMakeLists.txt is built with it and
 run, with the support files here:
@@ -28,6 +31,8 @@ run, with the support files here:
               exit status from that line, QEMU's own being 0
     sis.sh    SIS, from the trap table's reset entry, and the exit status
               the same way
+    bsp_exit.c  with --bsp, _exit wrapped: its status as sys.c's line,
+              then BCC2's _exit
 
     leon3   -mcpu=leon3: SPARC V8 with the FPU (hard float) and CASA, on
             QEMU (qemu.sh)
@@ -55,17 +60,19 @@ compiler is not the toolchain named, that cannot configure, whose probe
 fails, that finds no test, builds none, or builds a binary that is not
 32-bit big-endian SPARC compiled with the core's flags, always fails.
 
-    python3 tools/leon/leon.py run CORE [BUILD...] [--toolchain T] [--report-only]
+    python3 tools/leon/leon.py run CORE [BUILD...] [--toolchain T] [--bsp] [--report-only]
     python3 tools/leon/leon.py check
 
-CORE is leon3 or erc32, T ubuntu or bcc-2.3.1.
+CORE is leon3 or erc32, T ubuntu or bcc-2.3.1; --bsp only at leon3 with
+bcc-2.3.1, its outcomes held against the same pins.
 
 "run" writes its builds and its summaries to leon_out/, run from the
 repository's root, with the toolchain on the PATH. CANON_LEON_TITLE, when
 set, begins its notices' titles and its legs' lines in place of "leon":
 the gaisler job's runs with Gaisler's BCC2 (VERIFY-270). CFLAGS, which
-CMake reads, comes before the core's flags in the tests' compiles: the
-gaisler job's leg with -fno-ipa-sra (VERIFY-271). The steps it shares
+CMake reads, comes before the core's flags in the tests' compiles:
+VERIFY-271's leg with -fno-ipa-sra. CANON_LEON_LINK, which leon.py sets,
+gives toolchain.cmake the tests' link. The steps it shares
 with tools/msp430/msp430.py and tools/cortexm/cortexm.py are those
 scripts'. "check" is 8 · Records': each pin well formed, naming a test of
 CMakeLists.txt and a toolchain, no two pins for the same test and leg,
@@ -114,8 +121,11 @@ TOOLCHAINS = {
     'bcc-2.3.1': '(bcc-v2.3.1) 13.2.1',
 }
 BUILDS = cortexm.BUILDS
-SUPPORT = ('start.S', 'sys.c', 'leon3.ld', 'erc32.ld', 'qemu.sh', 'sis.sh',
+SUPPORT = ('start.S', 'sys.c', 'leon3.ld', 'erc32.ld', 'qemu.sh', 'sis.sh', 'bsp_exit.c',
            'toolchain.cmake', 'pins.txt', 'README.md')
+# With --bsp: BCC2's board support package for LEON3, which its driver
+# links unless told -nostartfiles, chosen by name though it is its default.
+BSP = '-qbsp=leon3'
 # The tests' tmpfile(), in memory (fmemopen), as at MSP430, RX and PowerPC:
 # there is no file system here (sys.c).
 TMPFILE_C = os.path.join(ROOT, 'tools', 'msp430', 'tmpfile.c')
@@ -249,31 +259,42 @@ def facts(core):
     return f'newlib {version}; libraries {multi or "?"}; {sizes}'
 
 
-def support(core, out):
+def support(core, out, bsp=False):
     """start.S, sys.c and tools/msp430/tmpfile.c compiled for the core, its
-    board's define with them, and its linker script beside them, link.ld."""
-    d = os.path.abspath(os.path.join(out, 'support', core))
+    board's define with them, and its linker script beside them, link.ld;
+    with bsp, bsp_exit.c and tmpfile.c, BCC2 giving the rest."""
+    d = os.path.abspath(os.path.join(out, 'support', core + ('-bsp' if bsp else '')))
     os.makedirs(d, exist_ok=True)
-    for src in (os.path.join(HERE, 'start.S'), os.path.join(HERE, 'sys.c'), TMPFILE_C):
+    sources = ((os.path.join(HERE, 'bsp_exit.c'), TMPFILE_C) if bsp else
+               (os.path.join(HERE, 'start.S'), os.path.join(HERE, 'sys.c'), TMPFILE_C))
+    for src in sources:
         r = sh([GCC, *CORES[core]['flags'].split(), *CORES[core]['board'].split(), '-std=c99',
                 '-O2', '-Wall', '-Wextra', '-Werror', '-c', src, '-o',
                 os.path.join(d, os.path.splitext(os.path.basename(src))[0] + '.o')])
         if r.returncode != 0:
             shown(r.stdout + r.stderr)
             raise RuntimeError(f'{core}: {rel(src)} does not compile')
-    shutil.copy(os.path.join(HERE, CORES[core]['ld']), os.path.join(d, 'link.ld'))
+    if not bsp:
+        shutil.copy(os.path.join(HERE, CORES[core]['ld']), os.path.join(d, 'link.ld'))
     return d
 
 
-def link_flags(sup):
-    """The tests' link: toolchain.cmake's, which reads CANON_LEON_SUPPORT;
-    the C library by name, as CMAKE_C_STANDARD_LIBRARIES gives it there."""
+def link_flags(sup, bsp=False):
+    """The tests' link, which toolchain.cmake reads from CANON_LEON_LINK:
+    start.o, sys.o and link.ld, without the toolchain's start files; or,
+    with bsp, BCC2's board support package, its start files, system calls
+    and linker script, and bsp_exit.o's _exit wrapped round BCC2's. Both
+    with tmpfile.o's tmpfile(). The C library by name after them, as
+    CMAKE_C_STANDARD_LIBRARIES gives it there."""
+    if bsp:
+        return [BSP, os.path.join(sup, 'bsp_exit.o'), os.path.join(sup, 'tmpfile.o'),
+                '-Wl,--wrap=tmpfile', '-Wl,--wrap=_exit']
     return ['-nostartfiles', '-T', os.path.join(sup, 'link.ld'),
             os.path.join(sup, 'start.o'), os.path.join(sup, 'sys.o'),
             os.path.join(sup, 'tmpfile.o'), '-Wl,--wrap=tmpfile']
 
 
-def probe(core, out, sup):
+def probe(core, out, sup, bsp=False):
     """Build and run a program that prints the processor's facts and exits
     with PROBE_STATUS: the simulator and the core's script must carry
     both, or no test's result means anything. Returns its line of
@@ -283,7 +304,7 @@ def probe(core, out, sup):
     src, elf = os.path.join(d, 'probe.c'), os.path.join(d, 'probe')
     with open(src, 'w', encoding='utf-8') as f:
         f.write(PROBE)
-    r = sh([GCC, *CORES[core]['flags'].split(), '-std=c99', '-O1', src, *link_flags(sup),
+    r = sh([GCC, *CORES[core]['flags'].split(), '-std=c99', '-O1', src, *link_flags(sup, bsp),
             '-lc', '-o', elf])
     if r.returncode != 0:
         shown(r.stdout + r.stderr)
@@ -300,10 +321,10 @@ def probe(core, out, sup):
     return lines[0]
 
 
-def environment(core, sup):
+def environment(core, sup, bsp=False):
     env = dict(os.environ)
     env['CANON_LEON_FLAGS'] = (CORES[core]['flags'] + ' ' + DEFINES).strip()
-    env['CANON_LEON_SUPPORT'] = sup
+    env['CANON_LEON_LINK'] = ' '.join(link_flags(sup, bsp))
     env['CANON_LEON_RUN'] = ';'.join(runner(core))
     return env
 
@@ -342,7 +363,7 @@ def attributes(b, name, binary, core):
             f'compiled with {CORES[core]["flags"]}'), problems
 
 
-def leg(toolchain, core, build, out, env, pins):
+def leg(toolchain, core, build, out, env, pins, bsp=False):
     """One build type: (notice line, differences, data), or raises."""
     t0 = time.time()
     b = configure_and_build(core, build, out, env)
@@ -411,7 +432,8 @@ def leg(toolchain, core, build, out, env, pins):
     if diffs:
         print(f'--- {core} {build}: differences from the pins ({len(diffs)}) ---')
         shown('\n'.join(diffs))
-    data = {'toolchain': toolchain, 'core': core, 'build': build, 'minutes': round(minutes, 1),
+    data = {'toolchain': toolchain, 'bsp': bsp, 'core': core, 'build': build,
+            'minutes': round(minutes, 1),
             'tests': len(rows), 'passed': [r['name'] for r in passed],
             'failed': {r['name']: described(r['got']['outcome'], r['got']['fails'])
                        for r in failed},
@@ -451,7 +473,7 @@ def check():
 def main(argv):
     if argv[:1] == ['check'] and len(argv) == 1:
         return check()
-    args, toolchain, report_only = [], 'ubuntu', False
+    args, toolchain, report_only, bsp = [], 'ubuntu', False, False
     rest = list(argv)
     while rest:
         a = rest.pop(0)
@@ -459,10 +481,13 @@ def main(argv):
             toolchain = rest.pop(0)
         elif a == '--report-only':
             report_only = True
+        elif a == '--bsp':
+            bsp = True
         else:
             args.append(a)
     if len(args) < 2 or args[0] != 'run' or args[1] not in CORES \
-            or toolchain not in TOOLCHAINS or any(b not in BUILDS for b in args[2:]):
+            or toolchain not in TOOLCHAINS or any(b not in BUILDS for b in args[2:]) \
+            or (bsp and (args[1] != 'leon3' or toolchain != 'bcc-2.3.1')):
         print(__doc__)
         return 2
     core, builds = args[1], args[2:] or list(BUILDS)
@@ -472,6 +497,9 @@ def main(argv):
     print(f'C library and core: {facts(core)}')
     print(f'Toolchain: {toolchain}; core: {core}; flags: {CORES[core]["flags"]} {DEFINES}'
           + (f'; CFLAGS before them: {os.environ["CFLAGS"]}' if os.environ.get('CFLAGS') else ''))
+    if bsp:
+        print(f'Board support package: BCC2\'s, {BSP}: its start files, trap table, system '
+              f'calls, console and _exit, tools/leon/bsp_exit.c\'s line before it')
     print(f'Run on {CORES[core]["what"]}, through ' + ' '.join(runner(core)))
     pins, problems = read_pins()
     os.makedirs(OUT, exist_ok=True)
@@ -483,13 +511,13 @@ def main(argv):
         if TOOLCHAINS[toolchain] not in first[0]:
             raise RuntimeError(f'{GCC} is not {toolchain}\'s, whose --version says '
                                f'"{TOOLCHAINS[toolchain]}": {first[0]}')
-        sup = support(core, OUT)
-        line = probe(core, OUT, sup)
+        sup = support(core, OUT, bsp)
+        line = probe(core, OUT, sup, bsp)
         print(line)
         print(f'::notice title={TITLE} {core} probe::{line}')
-        env = environment(core, sup)
+        env = environment(core, sup, bsp)
         for build in builds:
-            line, diffs, _ = leg(toolchain, core, build, OUT, env, pins)
+            line, diffs, _ = leg(toolchain, core, build, OUT, env, pins, bsp)
             print(f'::notice title={TITLE} {core} {build}::{line}')
             all_diffs += diffs
     except RuntimeError as e:
