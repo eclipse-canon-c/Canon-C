@@ -29,6 +29,7 @@ it exits with status 0.
 | `qemu.sh` | QEMU, `-M leon3_generic -m 64M`, on its own boot code, which enables the UART and jumps to the program; and the program's exit status from `_exit`'s line, QEMU's own being 0 whatever the program did |
 | `sis.sh` | SIS, `-dumbio`, told by a batch file to `go` to 0x02000000, the trap table's reset entry, as a boot PROM would jump; and the exit status the same way, SIS's own being 0 |
 | `bsp_exit.c` | with `--bsp`, wrapped round BCC2's `_exit` (`-Wl,--wrap=_exit`): the exit status as `sys.c`'s line, then BCC2's `_exit` (VERIFY-272) |
+| `bsp_fpu.c` | with `--bsp`, BCC2's start-up hook `__bcc_init70`: the PSR's EF set, the FPU on before `main`, which BCC2's start-up leaves off on QEMU, whose `%asr17` says there is none (VERIFY-273, VERIFY-274) |
 | `toolchain.cmake` | CMake's toolchain file: the core's flags, the link `leon.py` gives (`CANON_LEON_LINK`), the core's script to run a test |
 | `pins.txt` | the tests that do not pass, and why |
 
@@ -63,9 +64,9 @@ With `--bsp`, at LEON3 with `bcc-2.3.1` only, BCC2's board support
 package `leon3` is used: its start files, trap table, system calls,
 console and `_exit`, in place of `start.S`, `sys.c` and `leon3.ld`, and
 `bsp_exit.c`'s line of the exit status before BCC2's `_exit`; held
-against the same pins. Its probe printed nothing on QEMU (VERIFY-272):
-it is not run in CI while `tools/gaisler/bsp_diag.sh` measures why
-(VERIFY-273).
+against the same pins; `bsp_fpu.c` turns the FPU on, which BCC2's
+start-up leaves off on QEMU (VERIFY-273). Report only in the `gaisler`
+job (VERIFY-274).
 The first line of the compiler's `--version` must be the toolchain's,
 `(GCC) 13.3.0` or `(bcc-v2.3.1) 13.2.1`, or the run fails.
 `CANON_LEON_TITLE`, when set, names the notices and the legs' lines in
@@ -79,6 +80,6 @@ before the core's flags in the tests' compiles. Locally, on Ubuntu
 **Runs.** LEON3 from VERIFY-207's run 1 and ERC32 from VERIFY-208's,
 enforced: each core's pins measured before it with the same toolchain
 and simulator. LEON3 with BCC2 from VERIFY-271's run 1, on the outcomes
-VERIFY-270's run measured; in BCC2's board support package, not yet:
-its probe printed nothing there (VERIFY-272). The predictions and their
-scores are in `docs/deviations.md`.
+VERIFY-270's run measured; in BCC2's board support package, report
+only, since VERIFY-274. The predictions and their scores are in
+`docs/deviations.md`.

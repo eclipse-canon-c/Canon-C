@@ -15,8 +15,10 @@ ERC32 too, sparc-elf-run. That toolchain is "ubuntu", the leon job's;
 4.4.0, its tools on the PATH under the same names, sparc-elf-*, its own
 board support package unused (the gaisler job, VERIFY-271), or used,
 with --bsp, at LEON3 (VERIFY-272): BCC2's start files, trap table, system
-calls, console and _exit in place of start.S, sys.c and leon3.ld, and
-bsp_exit.c's line of the exit status before BCC2's _exit. --toolchain
+calls, console and _exit in place of start.S, sys.c and leon3.ld, with
+bsp_fpu.c turning the FPU on in BCC2's start-up, which leaves it off on
+QEMU (VERIFY-273), and bsp_exit.c's line of the exit status before
+BCC2's _exit (VERIFY-274). --toolchain
 names it, "ubuntu" if not; the first line of the compiler's --version
 must be the one named. Each test of CMakeLists.txt is built with it and
 run, with the support files here:
@@ -33,6 +35,8 @@ run, with the support files here:
               the same way
     bsp_exit.c  with --bsp, _exit wrapped: its status as sys.c's line,
               then BCC2's _exit
+    bsp_fpu.c   with --bsp, the PSR's EF set in BCC2's start-up hook
+              __bcc_init70: the FPU on before main
 
     leon3   -mcpu=leon3: SPARC V8 with the FPU (hard float) and CASA, on
             QEMU (qemu.sh)
@@ -122,7 +126,7 @@ TOOLCHAINS = {
 }
 BUILDS = cortexm.BUILDS
 SUPPORT = ('start.S', 'sys.c', 'leon3.ld', 'erc32.ld', 'qemu.sh', 'sis.sh', 'bsp_exit.c',
-           'toolchain.cmake', 'pins.txt', 'README.md')
+           'bsp_fpu.c', 'toolchain.cmake', 'pins.txt', 'README.md')
 # With --bsp: BCC2's board support package for LEON3, which its driver
 # links unless told -nostartfiles, chosen by name though it is its default.
 BSP = '-qbsp=leon3'
@@ -262,10 +266,11 @@ def facts(core):
 def support(core, out, bsp=False):
     """start.S, sys.c and tools/msp430/tmpfile.c compiled for the core, its
     board's define with them, and its linker script beside them, link.ld;
-    with bsp, bsp_exit.c and tmpfile.c, BCC2 giving the rest."""
+    with bsp, bsp_exit.c, bsp_fpu.c and tmpfile.c, BCC2 giving the rest."""
     d = os.path.abspath(os.path.join(out, 'support', core + ('-bsp' if bsp else '')))
     os.makedirs(d, exist_ok=True)
-    sources = ((os.path.join(HERE, 'bsp_exit.c'), TMPFILE_C) if bsp else
+    sources = ((os.path.join(HERE, 'bsp_exit.c'), os.path.join(HERE, 'bsp_fpu.c'), TMPFILE_C)
+               if bsp else
                (os.path.join(HERE, 'start.S'), os.path.join(HERE, 'sys.c'), TMPFILE_C))
     for src in sources:
         r = sh([GCC, *CORES[core]['flags'].split(), *CORES[core]['board'].split(), '-std=c99',
@@ -283,12 +288,13 @@ def link_flags(sup, bsp=False):
     """The tests' link, which toolchain.cmake reads from CANON_LEON_LINK:
     start.o, sys.o and link.ld, without the toolchain's start files; or,
     with bsp, BCC2's board support package, its start files, system calls
-    and linker script, and bsp_exit.o's _exit wrapped round BCC2's. Both
+    and linker script, bsp_fpu.o's start-up hook turning the FPU on, and
+    bsp_exit.o's _exit wrapped round BCC2's. Both
     with tmpfile.o's tmpfile(). The C library by name after them, as
     CMAKE_C_STANDARD_LIBRARIES gives it there."""
     if bsp:
-        return [BSP, os.path.join(sup, 'bsp_exit.o'), os.path.join(sup, 'tmpfile.o'),
-                '-Wl,--wrap=tmpfile', '-Wl,--wrap=_exit']
+        return [BSP, os.path.join(sup, 'bsp_fpu.o'), os.path.join(sup, 'bsp_exit.o'),
+                os.path.join(sup, 'tmpfile.o'), '-Wl,--wrap=tmpfile', '-Wl,--wrap=_exit']
     return ['-nostartfiles', '-T', os.path.join(sup, 'link.ld'),
             os.path.join(sup, 'start.o'), os.path.join(sup, 'sys.o'),
             os.path.join(sup, 'tmpfile.o'), '-Wl,--wrap=tmpfile']
@@ -499,7 +505,8 @@ def main(argv):
           + (f'; CFLAGS before them: {os.environ["CFLAGS"]}' if os.environ.get('CFLAGS') else ''))
     if bsp:
         print(f'Board support package: BCC2\'s, {BSP}: its start files, trap table, system '
-              f'calls, console and _exit, tools/leon/bsp_exit.c\'s line before it')
+              f'calls, console and _exit; tools/leon/bsp_fpu.c\'s __bcc_init70 turning the '
+              f'FPU on, tools/leon/bsp_exit.c\'s line before BCC2\'s _exit')
     print(f'Run on {CORES[core]["what"]}, through ' + ' '.join(runner(core)))
     pins, problems = read_pins()
     os.makedirs(OUT, exist_ok=True)

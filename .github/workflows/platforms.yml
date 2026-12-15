@@ -15,8 +15,8 @@ name: "2 · Platforms"
 # bare-metal 32-bit PowerPC under GDB's simulators, on SPARC LEON3 under
 # QEMU and ERC32 under GDB's simulator, LEON3 with Gaisler's BCC2 too
 # since VERIFY-271 (Gaisler's own toolchains for LEON and NOEL-V probed,
-# and what ends a program in BCC2's own board support package measured,
-# report only, since VERIFY-270 and VERIFY-273), and on MIPS,
+# and the tests run in BCC2's own board support package, report only,
+# since VERIFY-270 and VERIFY-274), and on MIPS,
 # PIC32MX's M4K and
 # Mongoose-V's R3000, under QEMU, with toolchains built from Ubuntu's
 # source packages, as is ARC's, for which the headers and tests are
@@ -2179,8 +2179,8 @@ jobs:
   # -------------------------------------------------------------------------
   # 1q2. Gaisler's own toolchains: BCC2 for LEON and NCC for NOEL-V, fetched
   #      from Gaisler and probed (VERIFY-270), the LEON3 tests with BCC2,
-  #      as pinned (VERIFY-271), and what ends a program in its own board
-  #      support package on QEMU, report only (VERIFY-272, VERIFY-273)
+  #      as pinned (VERIFY-271), and in its own board support package,
+  #      report only (VERIFY-272 to VERIFY-274)
   #
   #    '59: the LEON vendor's toolchains beside the ones the leon and riscv
   #    jobs build from Ubuntu's sources. BCC2 2.3.1, GCC 13.2.1 and newlib
@@ -2198,13 +2198,16 @@ jobs:
   #    start file and system calls, its notices titled "gaisler bcc2", held
   #    against tools/leon/pins.txt's lines for bcc-2.3.1, VERIFY-270's
   #    run's outcomes: enforced since VERIFY-271, whose leg with
-  #    -fno-ipa-sra measured option_test's reason. Last, report only, what
-  #    ends a program in BCC2's own board support package on QEMU's LEON3,
-  #    where leon.py --bsp's probe printed nothing (VERIFY-272):
-  #    tools/gaisler/bsp_diag.sh builds six small programs with BCC2, a
-  #    control, leon.py's probe and their kin, and runs each on QEMU with
-  #    its log of the traps taken (-d int), a notice each (VERIFY-273).
-  #    leon.py --bsp is not run until that is known.
+  #    -fno-ipa-sra measured option_test's reason. Last, report only, the
+  #    LEON3 tests again in BCC2's own board support package, leon.py
+  #    --bsp: BCC2's start files, trap table, system calls, console and
+  #    _exit in place of tools/leon/'s, held against the same pins; with
+  #    tools/leon/bsp_fpu.c turning the FPU on in BCC2's start-up hook,
+  #    since BCC2's start-up leaves it off on QEMU, whose %asr17 says
+  #    there is none (VERIFY-273), and tools/leon/bsp_exit.c writing the
+  #    exit status on a line before BCC2's _exit, QEMU's own status being
+  #    0 (VERIFY-274); and a notice of the probe's functions that read
+  #    %asr17.
   # -------------------------------------------------------------------------
   gaisler:
     runs-on: ubuntu-24.04
@@ -2266,16 +2269,35 @@ jobs:
             leon_out/*.build.log
           if-no-files-found: warn
           retention-days: 90
-      - name: What ends a program in BCC2's own board support package on QEMU, report only
+      - name: The tests on LEON3 under QEMU in BCC2's own board support package, report only
+        # After the upload, which holds the legs' above: these build into
+        # the same leon_out/leon3-*.
         id: bsp
-        timeout-minutes: 20
-        run: bash tools/gaisler/bsp_diag.sh "$RUNNER_TEMP/gaisler/sparc-bcc-2.3.1-gcc/bin" "$RUNNER_TEMP/bsp-diag"
-      - name: Upload the programs, their output and QEMU's logs of their traps
+        timeout-minutes: 60
+        env:
+          CANON_LEON_TITLE: gaisler bcc2 bsp
+        run: |
+          export PATH="$RUNNER_TEMP/bcc2-as-sparc-elf:$PATH"
+          st=0
+          python3 tools/leon/leon.py run leon3 --toolchain bcc-2.3.1 --bsp --report-only || st=$?
+          echo "::notice title=gaisler bcc2 bsp leon3::leon.py run leon3 --toolchain bcc-2.3.1 --bsp --report-only ended with status $st"
+          # The functions of the probe it linked that read the LEON3's
+          # configuration register, %asr17, whose FPU field QEMU leaves 0
+          # (VERIFY-273): whether BCC2's start-up reads it.
+          if [ -f leon_out/probe-leon3/probe ]; then
+            fns=$(sparc-elf-objdump -d leon_out/probe-leon3/probe \
+                  | awk '/^[0-9a-f]+ <[^>]+>:$/ { f = $2 } /rd[ \t]+%asr17/ { print f }' \
+                  | tr -d '<>:' | sort -u | paste -sd' ' -)
+            echo "::notice title=gaisler bcc2 bsp asr17::the functions of the probe in BCC2's board support package that read %asr17: ${fns:-none}"
+          fi
+      - name: Upload the builds' logs and summaries in BCC2's board support package
         if: always() && steps.bsp.outcome != 'skipped'
         uses: actions/upload-artifact@v6
         with:
-          name: gaisler-bsp-diag
-          path: ${{ runner.temp }}/bsp-diag
+          name: gaisler-bsp
+          path: |
+            leon_out/*.json
+            leon_out/*.build.log
           if-no-files-found: warn
           retention-days: 90
 
