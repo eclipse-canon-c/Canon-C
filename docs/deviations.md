@@ -69143,3 +69143,83 @@ start-up hook `__bcc_init70`, which BCC2's start-up leaves off on QEMU's
 LEON3, the LEON3 tests run on QEMU as pinned, their outcomes those of
 BCC2 with `tools/leon/`'s support files: report only, enforcing it the
 author's choice.
+
+---
+
+## VERIFY-275: Pre-registration — '59: the LEON3 Tests in Gaisler's Own Board Support Package Held to Their Pins, and What BCC2's Code Does After Reading `%asr17`
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-275 |
+| **Date**       | 2026-12-15 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 45ca926d (VERIFY-274's change; its close is pushed with this): `2` #224 and `8` #315 there, green. |
+| **Scope**      | `.github/workflows/platforms.yml`: the `gaisler` job's step in BCC2's board support package without `--report-only` and its status notice, run whatever the run before it gave; the code after each `%asr17` read of BCC2's two functions in its log; the headers. `tools/gaisler/README.md`, `tools/leon/README.md`, `tools/leon/pins.txt`'s comments, `.github/workflows/README.md`, `docs/architectures.md` and `docs/verification.md`. |
+| **Category**   | To-do item '59: the author's choice of 2026-12-15, on VERIFY-274's run, of three: the run in BCC2's board support package enforced. |
+
+### What is missing
+
+VERIFY-274's run ran the LEON3 tests in BCC2's own board support package,
+the FPU turned on in its start-up hook, report only: every leg as
+pinned, word for word the outcomes of the run with `tools/leon/`'s
+support files. Nothing holds them there: a change in BCC2's start-up,
+system calls or console, or in the library's code under them, would be
+reported and not caught. And of BCC2's two functions that read
+`%asr17`, `__bcc_trap_reset_mvt` and `__bcc_get_leon_info`, what each
+does with what it reads is not known.
+
+### What is decided
+
+- **The author's choice**, of three: the run in BCC2's board support
+  package held to the pins.
+- **The step**: `leon.py run leon3 --toolchain bcc-2.3.1 --bsp`,
+  without `--report-only`: a difference fails it, and the job. No notice
+  of its status. It runs whatever the run with `tools/leon/`'s files gave
+  (`if: success() || steps.leon3.outcome == 'failure'`, as the `leon`
+  job's ERC32 step after its LEON3 one), so that each run reports; not
+  when a step before them failed.
+- **`%asr17`**: the notice of the probe's functions that read it stays;
+  then, in the log, for each of `__bcc_trap_reset_mvt` and
+  `__bcc_get_leon_info`, its read and the 24 instructions after it
+  (`objdump --disassemble=`): what BCC2's start-up does with the FPU
+  field, which QEMU leaves 0.
+- **The documents**: `tools/gaisler/README.md`, `tools/leon/README.md`
+  and `tools/leon/pins.txt`'s comments; the CI map's row 2;
+  `docs/architectures.md`'s LEON3 row and planned line;
+  `docs/verification.md`'s row for `gaisler`; the workflow's headers.
+
+### Measured here
+
+- **From VERIFY-274's run**: the four legs in BCC2's board support
+  package "as pinned", their outcomes the enforced legs' word for word
+  but the titles; "the functions of the probe in BCC2's board support
+  package that read %asr17: __bcc_get_leon_info __bcc_trap_reset_mvt".
+- **The disassembly's filter**, `objdump -d --disassemble=g … | grep -A24
+  -E 'rd[[:space:]]+%asr17'`, on an object whose `g` reads `%asr17` and
+  shifts it: "rd  %asr17, %o0", "srl  %o0, 0xa, %o0" and the rest of `g`.
+  The `leon` job's toolchain's objdump, binutils 2.42, takes
+  `--disassemble=`.
+- **`leon.py check`** as before, 9 pins. **`which_workflows.py`**: `2`
+  and `8`; its check "19 workflows, 809 files their jobs read against
+  their paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| R1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| R2 | **The `gaisler` job's first part**: green; the archives from the cache; the fetch's two notices, the probe's four and the run with `tools/leon/`'s files' five #224's word for word, times aside. | a failure, or another notice | H: VERIFY-274's run |
+| R3 | **The run in BCC2's board support package, enforced**: the step green; its probe's notice and its four legs' #224's word for word, times aside, each "as pinned"; no notice of its status. | the step red, another notice, or a status notice | H: VERIFY-274's run, the same archive, QEMU and code |
+| R4 | **`%asr17`**: the notice #224's word for word; and in the log, for each of `__bcc_trap_reset_mvt` and `__bcc_get_leon_info`, a line of its `rd %asr17` and the instructions after it. | another notice, or a function's lines missing | H: VERIFY-274's notice and the filter, measured here |
+| R5 | **The `leon` job and `2`'s other jobs**: green, the `microblaze` and `e5500` legs taking their toolchains from the cache; their notices #224's, times and `embedded`'s slowest header aside, the `armhf-native` legs' processor following their runners. No annotation in `2` but those and the `gaisler` job's 17: 249, all notices. | a failure, a leg that builds a toolchain, another notice, another annotation or count | M: 93 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service) |
+| R6 | **`8`**: its two jobs green, neither with an annotation; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #315's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: what BCC2's two functions do after their `%asr17`
+read, which the log shows; the times.
+
+### What follows
+
+- '59's last part, NOEL-V with NCC, or another item: the author's choice.
+- What the log shows of BCC2's code after the read goes into
+  `tools/leon/bsp_fpu.c`'s comment if it settles why BCC2's start-up
+  leaves the FPU off on QEMU.
