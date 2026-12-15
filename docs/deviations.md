@@ -68526,3 +68526,133 @@ for two tests: `hashmap_test` passes, and `option_test` fails at `-O2`
 and `-Os`. NCC is GCC 10.2.0 with newlib 3.3.0, for RISC-V at both
 widths, 64-bit by default. The SHA-256s are to be pinned, and what to
 enforce is the author's choice.
+
+---
+
+## VERIFY-271: Pre-registration — '59's Second Part: the LEON3 Tests With Gaisler's BCC2 Held to Their Pins, a Toolchain Column in `tools/leon/pins.txt`, Gaisler's Archives' SHA-256 Pinned, and `option_test`'s Pin Measured With `-fno-ipa-sra`
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-271 |
+| **Date**       | 2026-12-15 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | fb44027a (VERIFY-270's change; its close is pushed with this): `2` #220 and `8` #311 there, green. |
+| **Scope**      | `tools/leon/leon.py`: `--toolchain`, the toolchains `ubuntu` and `bcc-2.3.1` and their compilers' version lines, a toolchain column in the pins, newlib's `_WANT_IO_LONG_LONG` and `_MB_CAPABLE` and the `CFLAGS` in its log. `tools/leon/pins.txt`: the column; `hashmap_test`'s pin `ubuntu`'s; `option_test`'s for `bcc-2.3.1`. `tools/gaisler/fetch.sh`: the SHA-256 checked. `.github/workflows/platforms.yml`: the `gaisler` job's two SHA-256s, its cache key, its LEON3 step enforced, a step with `-fno-ipa-sra`, report only, and the headers. `tools/leon/README.md`, `tools/gaisler/README.md`, `.github/workflows/README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '59, its second part: the author's choice of 2026-12-15, on VERIFY-270's run, of four: BCC2's LEON3 results pinned. |
+
+### What is missing
+
+VERIFY-270's run measured Gaisler's toolchains, report only. Both
+archives matched Gaisler's MD5, their SHA-256 printed and not pinned.
+BCC2 built and ran the LEON3 tests with `tools/leon/`'s support files,
+its outcomes the `leon` job's but for two tests: `hashmap_test` passing
+at the four build types, and `option_test` failing at RelWithDebInfo and
+MinSizeRel. Nothing holds them: a change in BCC2's outcomes, or in the
+library's under BCC2, would be reported and not caught, and an archive
+changed under its name would be unpacked and run.
+
+### What is decided
+
+- **The author's choice**, of four, on VERIFY-270's run: BCC2's LEON3
+  results pinned, as `cortex-m` pins the Arm GNU Toolchain's beside
+  Ubuntu's (VERIFY-089). BCC2's own board support package and NOEL-V
+  with NCC wait.
+- **A toolchain column** in `tools/leon/pins.txt`, after the test:
+  `all`; `ubuntu`, the `leon` job's toolchain, which
+  `tools/renesas/build.sh` builds from Ubuntu's sources; or `bcc-2.3.1`.
+  The pins `all` but two: `hashmap_test`'s is `ubuntu`'s, BCC2's newlib
+  printing its `%llu`; and `option_test bcc-2.3.1 all
+  RelWithDebInfo,MinSizeRel fails 1`, new, GCC 13.2's wrong code, BCC2's
+  GCC being 13.2.1. Nine pins, each with its reason.
+- **`leon.py run CORE [BUILD...] [--toolchain T]`**, T `ubuntu` unless
+  named, so that the `leon` job runs as it did. The run fails unless the
+  first line of `sparc-elf-gcc --version` holds the toolchain's: "(GCC)
+  13.3.0" or "(bcc-v2.3.1) 13.2.1". Its log names the toolchain, and
+  newlib's `_WANT_IO_LONG_LONG` and `_MB_CAPABLE`, the two macros the
+  pins' reasons name, in its "C library and core" line. `CFLAGS`, which
+  CMake reads, reaches the tests' compiles before the core's flags, and
+  the log says so. `check` holds each pin's toolchain to the two, and no
+  test pinned twice for a toolchain, core and build type.
+- **The SHA-256s pinned**: `fetch.sh URL SHA256 CACHE DEST` checks an
+  archive against Gaisler's MD5 and against the SHA-256 the job pins,
+  before it unpacks it. The job's environment holds VERIFY-270's run's
+  two digests, and its cache entry is keyed by them, as `dspic`'s is by
+  its (VERIFY-107): this run finds no entry, and fetches from Gaisler
+  again.
+- **The LEON3 step enforced**: BCC2's driver where VERIFY-270's run
+  found it, `sparc-bcc-2.3.1-gcc/bin/sparc-gaisler-elf-gcc`, or the step
+  fails; then `leon.py run leon3 --toolchain bcc-2.3.1`, without
+  `--report-only`, its notices titled "gaisler bcc2"; no notice of its
+  status.
+- **`option_test`'s reason measured**: after the upload of the builds,
+  whose RelWithDebInfo it rebuilds, a step runs that leg again with
+  `CFLAGS=-fno-ipa-sra`, report only, its notices titled "gaisler bcc2
+  -fno-ipa-sra": the flag that removes GCC 13.2's wrong code on Cortex-R
+  (VERIFY-113) and RISC-V (VERIFY-211).
+- **The probe** unchanged, report only: NCC is measured, not enforced.
+- **The documents**: `tools/leon/README.md` and `tools/gaisler/README.md`;
+  the CI map's row 2; `docs/architectures.md`'s LEON3 row, with BCC2,
+  and its planned line, NCC's now; `docs/status.md`'s SPARC row;
+  `docs/verification.md`'s LEON3 paragraph and a row for `gaisler` in
+  its table of jobs; the workflow's headers.
+
+### Measured here
+
+- **`leon.py check`**: "leon check: 9 pins, 61 tests in CMakeLists.txt;
+  0 problem(s)".
+- **The `leon` job's toolchain built here** (VERIFY-207's: GCC 13.3.0,
+  newlib 4.4.0, GDB 15.1's SIS), with Ubuntu's QEMU 8.2.2, on a copy of
+  the tree: `run leon3` and `run erc32` exit 0, each leg "as pinned",
+  their notices the lines of #220's `leon` job but the times. The log:
+  "C library and core: newlib 4.4.0; libraries .; __sparc__ 1,
+  __sparc_v8__ 1, __leon__ 1, __BYTE_ORDER__ __ORDER_BIG_ENDIAN__,
+  __GCC_ATOMIC_INT_LOCK_FREE 2, __GCC_ATOMIC_LLONG_LOCK_FREE 1,
+  __SIZEOF_LONG_DOUBLE__ 8, _SOFT_FLOAT undefined, _WANT_IO_LONG_LONG
+  undefined, _MB_CAPABLE undefined", at ERC32 the same macros of newlib;
+  "Toolchain: ubuntu; core: leon3; flags: -mcpu=leon3
+  -DCANON_LIFETIME_NO_ATOMICS".
+- **With `CFLAGS=-fno-ipa-sra`**, its RelWithDebInfo: `option_test`'s
+  `flags.make` holds the flag; the log ends its flags' line "; CFLAGS
+  before them: -fno-ipa-sra"; "as pinned", GCC 13.3.0 compiling
+  `option_test` right either way.
+- **`--toolchain bcc-2.3.1` on that toolchain**: "::error title=leon
+  leon3::sparc-elf-gcc is not bcc-2.3.1's, whose --version says
+  "(bcc-v2.3.1) 13.2.1": sparc-elf-gcc (GCC) 13.3.0", exit 1.
+- **`fetch.sh`** on a stand-in archive with its `.md5` file in the cache
+  folder, no `curl` run: with its SHA-256, the notice "808 bytes, MD5 …
+  (Gaisler's), SHA-256 … (pinned)", and unpacked; with another, "FAIL:
+  ….tar.xz's SHA-256 is …, the job pins …", exit 1, nothing unpacked.
+- **From VERIFY-270's run**: BCC2's GCC under the `leon.py` names,
+  "sparc-elf-gcc (bcc-v2.3.1) 13.2.1 20240119"; its driver at
+  `$RUNNER_TEMP/gaisler/sparc-bcc-2.3.1-gcc/bin/sparc-gaisler-elf-gcc`;
+  the multilib it links at `-mcpu=leon3`, `leon3`.
+- **`which_workflows.py`**: `2` and `8`; its check "19 workflows, 809
+  files their jobs read against their paths: 0 problem(s)", as #311's.
+  `README.md`, whose LEON3 paragraph names the `leon` job's toolchain
+  alone, is left as it is: it would start `17 · README examples`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| M1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| M2 | **The fetch and the probe**: no cache entry under the new key; Gaisler's server gives both archives and both `.md5` files again; each matches Gaisler's MD5 and its pinned SHA-256: "459968144 bytes, MD5 0bb18a66edd7b0ac2d4ba0f765df79ab (Gaisler's), SHA-256 1ca8a0ede7080859e0d6e6a6038020e73d4c3568002bf3837f0aff5dd9bb484e (pinned)" and "182211128 bytes, MD5 ff1d815dcab7b52838a31c2e253b6934 (Gaisler's), SHA-256 e56602a2851bbbe580d7c73e76684e19aa14ab117c430cb0c47377b734f75c1c (pinned)". The probe's four notices #220's word for word. | a refused or failed download, a digest that does not match, or another notice | M: Gaisler's server, outside |
+| M3 | **The LEON3 tests with BCC2, enforced**: the step green; the log's "Toolchain: bcc-2.3.1; core: leon3; flags: -mcpu=leon3 -DCANON_LIFETIME_NO_ATOMICS"; the probe's notice #220's; the four legs "as pinned": "gaisler bcc2 leon3 Debug: 61 tests, 55 passed, 5 failed (checked_test 20, scope_test 3, impl_defined_test 6, stringbuf_test 1, file_test 3), 1 not built (stopwatch_test); as pinned", Release's "56 passed, 4 failed (scope_test 3, impl_defined_test 6, stringbuf_test 1, file_test 3)", RelWithDebInfo's and MinSizeRel's "55 passed, 5 failed (scope_test 3, option_test 1, impl_defined_test 6, stringbuf_test 1, file_test 3)", each with "1 not built (stopwatch_test)". | the step red, a difference, or another line | H: VERIFY-270's run's outcomes, the same archive and QEMU |
+| M4 | **newlib's two macros**: BCC2's "C library and core" line "newlib 4.4.0; libraries leon3; …, _SOFT_FLOAT undefined, _WANT_IO_LONG_LONG 1, _MB_CAPABLE undefined"; the `leon` job's, at both cores, "_WANT_IO_LONG_LONG undefined, _MB_CAPABLE undefined". | BCC2's long long not 1, its multibyte support defined, or the `leon` job's other | M: BCC2's inferred from `hashmap_test` passing and `stringbuf_test` failing; the `leon` job's measured here |
+| M5 | **`option_test` with `-fno-ipa-sra`**, report only: the step green; the log's flags' line ending "; CFLAGS before them: -fno-ipa-sra"; its notices the probe's line, and "gaisler bcc2 -fno-ipa-sra leon3 RelWithDebInfo: 61 tests, 56 passed, 4 failed (scope_test 3, impl_defined_test 6, stringbuf_test 1, file_test 3), 1 not built (stopwatch_test); 1 difference(s): option_test (pinned fails 1, passes)". | `option_test` failing, another outcome, or the step red | M: the flag removes GCC 13.2's wrong code on Cortex-R and RISC-V; BCC2's GCC is Gaisler's build of 13.2.1 |
+| M6 | **The `leon` job**: green; its ten notices #220's word for word, times aside; its log's flags' lines "Toolchain: ubuntu; core: leon3; …" and "Toolchain: ubuntu; core: erc32; …". | a failure, another notice or line | H: run here |
+| M7 | **`2`'s other jobs**: their 92 green, the `microblaze` and `e5500` legs taking their toolchains from the cache; their notices #220's, times and `embedded`'s slowest header aside, the `armhf-native` legs' processor following their runners. No annotation in `2` but those, the `leon` job's and the `gaisler` job's 13: 245. | a failure, a leg that builds a toolchain, another notice, or another annotation | M: 92 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service) |
+| M8 | **`8`**: its two jobs green, neither with an annotation; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #311's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; how long Gaisler's server takes to give
+the archives again.
+
+### What follows
+
+- If M5 holds, `option_test`'s pin for `bcc-2.3.1` has its reason
+  measured, and its comment says so; if not, the reason is looked for
+  again.
+- '59's other parts, the author's choice: the LEON3 tests with BCC2's
+  own board support package (its start-up, console and exit), and NOEL-V
+  with NCC, GCC 10.2.0 and newlib 3.3.0, compiled only or on QEMU's
+  RISC-V machine.
