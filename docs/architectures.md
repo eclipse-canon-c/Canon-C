@@ -45,7 +45,7 @@ here for them.
 | AArch64 | Windows | MSVC (`-A ARM64`) | `win-arm64` (`ci.yml`), since VERIFY-265, on GitHub's Windows Arm runner: LLP64, as at x64, and `char` signed, unlike AArch64 Linux's; `bits.h`'s portable code, MSVC's intrinsics being taken at x64 only, and `lifetime.h`'s ids by `_InterlockedIncrement64` |
 | x86-64 | macOS | Apple Clang | `build` and `lifetime-debug` (`ci.yml`), on `macos-15-intel`, GitHub's last Intel image, until it retires with macOS 15 in fall 2027 (VERIFY-123) |
 | s390x, big-endian | Linux, glibc | GCC | `big-endian` (`platforms.yml`), under qemu-user |
-| PowerPC 32, big-endian | Linux, glibc | GCC | `big-endian-32` (`platforms.yml`), under qemu-user, also with `CANON_LIFETIME=debug`; `char` is unsigned there, and the 64-bit atomic of `lifetime.h` is libatomic's |
+| PowerPC 32, big-endian: the PowerPC 750, the RAD750's core | Linux, glibc 2.39 | GCC 13.3 (Ubuntu's `powerpc-linux-gnu`, `-mcpu=750`) | `big-endian-32` (`platforms.yml`), under qemu-user, on its model of the 750 (`-cpu 750`, QEMU's default, which ran the tests before), whose processor version register the job reads, 0x00080301, since VERIFY-267; compiled for the 750, which at Debug changes no byte of the tests' code and at Release schedules it for the 750; also with `CANON_LIFETIME=debug`; `char` is unsigned there, and the 64-bit atomic of `lifetime.h` is libatomic's |
 | PowerPC 64: big-endian with the ELF V1 ABI, where a pointer to a function is the address of its descriptor, and little-endian with ELF V2 | Linux, glibc 2.39 | GCC 13.3 (Ubuntu's `powerpc64-linux-gnu` and `powerpc64le-linux-gnu`, at their defaults, POWER7 and POWER9) | `ppc64` (`platforms.yml`), since VERIFY-264, under qemu-user, also with `CANON_LIFETIME=debug`; `char` is unsigned there, and the 64-bit atomic of `lifetime.h` inline (`ldarx`), with no libatomic |
 | 32-bit Arm (Armv7-A, Thumb-2, hard float) | Linux, glibc | GCC 13.3 (Ubuntu's `arm-linux-gnueabihf`) | `armhf` (`platforms.yml`), under qemu-user, and since VERIFY-189 `armhf-native`, the same tests on GitHub's Arm runner, run by its processor, a Neoverse N2, in its 32-bit state; each also with `CANON_LIFETIME=debug`; `char` is unsigned there and a `uint64_t` in a struct aligned to 8, and the 64-bit atomic of `lifetime.h` is lock-free (LDREXD and STREXD), no test linked with libatomic (VERIFY-112) |
 | 32-bit Arm, Armv8-A's 32-bit state (AArch32, Thumb-2, FP and NEON for Armv8, hard float) | Linux, glibc | GCC 13.3 (Ubuntu's `arm-linux-gnueabihf`, `-march=armv8-a -mfpu=neon-fp-armv8`) | `armhf-v8` (`platforms.yml`, '28, VERIFY-202), armhf's tests under qemu-user's `max` CPU, QEMU 8.2's `qemu-arm` having no Cortex-A53; each also with `CANON_LIFETIME=debug`; the binaries divide in hardware (UDIV, SDIV) where armhf's call the EABI's helpers, and GCC 13 emits for this code no instruction that Armv8 alone has; a control checks that Cortex-A9, an Armv7 core without the divider, refuses a test that divides |
@@ -245,6 +245,16 @@ and passes there too (VERIFY-138).
   32 and 64 on bare metal run under QEMU since VERIFY-211, and AVR under
   simavr since VERIFY-213 (above).
 - CompCert 3.17 at `ppc-eabi-diab`, which waits for a compiler (below).
+- The RAD5545's cores, BAE's RAD5500, based on NXP's e5500 (64-bit,
+  Power ISA 2.06, without AltiVec), beside the RAD750's (above,
+  VERIFY-267). QEMU 8.2's `qemu-ppc64` has a model of the e5500, and
+  Ubuntu's 64-bit big-endian glibc (`libc6-ppc64-cross`) does not run
+  there: its loader stops at an AltiVec instruction (`vxor`); on QEMU's
+  970 and e6500, which have AltiVec, at `cmpb`, an instruction of
+  POWER6's; POWER7, POWER8 and POWER9 run it, as `ppc64` does on QEMU's
+  default, a POWER9 (VERIFY-267's measure). It waits for a C library
+  built for the e5500, as `armeb`'s is built for its target from
+  Ubuntu's source packages, or for the author's choice of another way.
 
 ## Compiled for
 

@@ -1,7 +1,8 @@
 name: "2 · Platforms"
 # Portability beyond the build matrix: musl, TinyCC (VERIFY-263), Linux
-# AArch64, C11 to C23, 32-bit Arm, big-endian s390x, 32-bit PowerPC and,
-# since VERIFY-264, 64-bit PowerPC at both byte orders under qemu, 32-bit
+# AArch64, C11 to C23, 32-bit Arm, big-endian s390x, 32-bit PowerPC, on
+# the PowerPC 750, the RAD750's core, since VERIFY-267, and, since
+# VERIFY-264, 64-bit PowerPC at both byte orders under qemu, 32-bit
 # Arm on GitHub's Arm processor too, and 32-bit Arm with big-endian data,
 # its toolchain built from Ubuntu's source packages; the embedded compile
 # checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+, Cortex-M4 and
@@ -319,7 +320,7 @@ jobs:
 
   # -------------------------------------------------------------------------
   # 1f2. Big-endian, 32-bit — Linux PowerPC, GCC cross-compiler, run under
-  #      qemu-user (VERIFY-095)
+  #      qemu-user (VERIFY-095), on the PowerPC 750 (VERIFY-267)
   #
   #    s390x, above, is big-endian with 64-bit pointers; 32-bit PowerPC is
   #    big-endian with 32-bit ones, so a 32-bit size_t meets the other byte
@@ -328,9 +329,15 @@ jobs:
   #    CANON_LIFETIME=debug too, for the lifetime_t field in each owner. It
   #    has no lock-free 64-bit atomic, so lifetime.h's counter calls
   #    libatomic, which CMakeLists.txt links where its check finds that
-  #    needed; the job names the test binaries linked with it. Packages
-  #    through .github/actions/apt-install (VERIFY-093). No sanitizers, as
-  #    above. --no-tests=error: a leg that finds no test fails.
+  #    needed; the job names the test binaries linked with it. Since
+  #    VERIFY-267 ('58) its processor is pinned, the PowerPC 750, the core
+  #    of BAE's RAD750: the tests are compiled for it (-mcpu=750), which at
+  #    Debug changes no byte of their code and at Release schedules it for
+  #    the 750, and run on QEMU's model of it (-cpu 750), qemu-ppc's default,
+  #    which a probe of its processor version register checks. The pin
+  #    holds the core where a default would move. Packages through
+  #    .github/actions/apt-install (VERIFY-093). No sanitizers, as above.
+  #    --no-tests=error: a leg that finds no test fails.
   # -------------------------------------------------------------------------
   big-endian-32:
     runs-on: ubuntu-24.04
@@ -359,16 +366,35 @@ jobs:
             -DCMAKE_SYSTEM_NAME=Linux \
             -DCMAKE_SYSTEM_PROCESSOR=powerpc \
             -DCMAKE_C_COMPILER=powerpc-linux-gnu-gcc \
-            "-DCMAKE_CROSSCOMPILING_EMULATOR=qemu-ppc;-L;/usr/powerpc-linux-gnu" \
+            -DCMAKE_C_FLAGS=-mcpu=750 \
+            "-DCMAKE_CROSSCOMPILING_EMULATOR=qemu-ppc;-cpu;750;-L;/usr/powerpc-linux-gnu" \
             -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
             -DCANON_LIFETIME=${{ matrix.lifetime }} \
             -S .
       - name: Build
         run: cmake --build build -j
-      - name: Check the binaries are 32-bit big-endian PowerPC, and which need libatomic
+      - name: Check the binaries are 32-bit big-endian PowerPC for the 750, QEMU's processor the 750, and which need libatomic
         run: |
           file build/bitset_test
           file build/bitset_test | grep -q "ELF 32-bit MSB.*PowerPC"
+          grep -q -- '-mcpu=750' build/CMakeFiles/bitset_test.dir/flags.make \
+            || { echo "::error::bitset_test was not compiled with -mcpu=750"; exit 1; }
+          # The processor version register, which QEMU lets a program read:
+          # its 750's, 750_v3.1, is 0x00080301.
+          cat > "$RUNNER_TEMP/pvr.c" <<'PVR'
+          #include <stdio.h>
+          int main(void)
+          {
+              unsigned long pvr;
+              __asm__ volatile ("mfpvr %0" : "=r"(pvr));
+              printf("0x%08lx\n", pvr);
+              return 0;
+          }
+          PVR
+          powerpc-linux-gnu-gcc -mcpu=750 -O2 "$RUNNER_TEMP/pvr.c" -o "$RUNNER_TEMP/pvr"
+          pvr=$(qemu-ppc -cpu 750 -L /usr/powerpc-linux-gnu "$RUNNER_TEMP/pvr")
+          echo "QEMU's processor: PVR $pvr"
+          [ "$pvr" = 0x00080301 ] || { echo "::error::QEMU's processor is not the 750: PVR $pvr"; exit 1; }
           all=0; need=""
           for f in $(find build -maxdepth 1 -type f -perm -u+x -name '*_test' | sort); do
             all=$((all + 1))
@@ -377,7 +403,7 @@ jobs:
           echo "linked with libatomic:$need"
           # No title: a notice's properties are separated by commas
           # (VERIFY-095), so the leg is in the message.
-          echo "::notice::big-endian-32 ${{ matrix.build_type }} ${{ matrix.lifetime }}: $(echo $need | wc -w) of $all test binaries linked with libatomic"
+          echo "::notice::big-endian-32 ${{ matrix.build_type }} ${{ matrix.lifetime }}: PowerPC 750, PVR $pvr, -mcpu=750; $(echo $need | wc -w) of $all test binaries linked with libatomic"
           case " $need " in
             *" lifetime_test "*) ;;
             *) echo "::error::lifetime_test is not linked with libatomic"; exit 1 ;;
