@@ -247,6 +247,11 @@ and passes there too (VERIFY-138).
   32 and 64 on bare metal run under QEMU since VERIFY-211, and AVR under
   simavr since VERIFY-213 (above).
 - CompCert 3.17 at `ppc-eabi-diab`, which waits for a compiler (below).
+- Gaisler's own toolchains, BCC2 for LEON and NCC for NOEL-V,
+  Gaisler's RISC-V core: fetched from Gaisler and measured by the
+  `gaisler` job since VERIFY-270, report only, BCC2's GCC and newlib
+  running the LEON3 tests with `tools/leon/`'s support files; what a
+  next record enforces waits on what they are.
 
 ## Compiled for
 

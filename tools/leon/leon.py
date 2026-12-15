@@ -53,7 +53,9 @@ not 32-bit big-endian SPARC compiled with the core's flags, always fails.
     python3 tools/leon/leon.py check
 
 "run" writes its builds and its summaries to leon_out/, run from the
-repository's root, with the toolchain on the PATH. The steps it shares
+repository's root, with the toolchain on the PATH. CANON_LEON_TITLE, when
+set, begins its notices' titles and its legs' lines in place of "leon":
+the gaisler job's run with Gaisler's BCC2 (VERIFY-270). The steps it shares
 with tools/msp430/msp430.py and tools/cortexm/cortexm.py are those
 scripts'. "check" is 8 · Records': each pin well formed, naming a test of
 CMakeLists.txt, no two pins for the same test and leg, and the support
@@ -77,6 +79,7 @@ import msp430   # noqa: E402
 
 PINS = os.path.join(HERE, 'pins.txt')
 OUT = 'leon_out'
+TITLE = os.environ.get('CANON_LEON_TITLE') or 'leon'
 ENFORCE = True        # from VERIFY-207's run 1: its pins measured before it
 TIMEOUT = 120         # seconds a test, under the simulator
 PINNED_TIMEOUT = 60   # seconds a test pinned to time out
@@ -351,7 +354,7 @@ def leg(core, build, out, env, pins):
     failed = [r for r in rows if r['got']['outcome'] in ('fails', 'times-out')]
     unbuilt = [r for r in rows if r['got']['outcome'] == 'not-built']
     minutes = (time.time() - t0) / 60
-    line = (f'leon {core} {build}: {len(rows)} tests, {len(passed)} passed, '
+    line = (f'{TITLE} {core} {build}: {len(rows)} tests, {len(passed)} passed, '
             f'{len(failed)} failed')
     if failed:
         line += ' (' + ', '.join(f'{r["name"]} {described(r["got"]["outcome"], r["got"]["fails"])}'
@@ -445,17 +448,17 @@ def main(argv):
         sup = support(core, OUT)
         line = probe(core, OUT, sup)
         print(line)
-        print(f'::notice title=leon {core} probe::{line}')
+        print(f'::notice title={TITLE} {core} probe::{line}')
         env = environment(core, sup)
         for build in builds:
             line, diffs, _ = leg(core, build, OUT, env, pins)
-            print(f'::notice title=leon {core} {build}::{line}')
+            print(f'::notice title={TITLE} {core} {build}::{line}')
             all_diffs += diffs
     except RuntimeError as e:
-        print(f'::error title=leon {core}::{e}')
+        print(f'::error title={TITLE} {core}::{e}')
         return 1
     if all_diffs and ENFORCE and not report_only:
-        print(f'::error title=leon {core}::{len(all_diffs)} difference(s) from '
+        print(f'::error title={TITLE} {core}::{len(all_diffs)} difference(s) from '
               f'tools/leon/pins.txt')
         return 1
     if all_diffs:

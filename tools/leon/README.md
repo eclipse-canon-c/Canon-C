@@ -52,7 +52,10 @@ unless the run is `--report-only`.
     python3 tools/leon/leon.py check
 
 `run` builds into `leon_out/`, run from the repository's root with the
-toolchain on the `PATH`; `check` is `8 · Records'`. Locally, on Ubuntu
+toolchain on the `PATH`; `check` is `8 · Records'`. `CANON_LEON_TITLE`,
+when set, names the notices and the legs' lines in place of `leon`: the
+`gaisler` job's run with Gaisler's BCC2 under these names
+(`tools/gaisler/`, VERIFY-270). Locally, on Ubuntu
 24.04: `qemu-system-sparc`, and the toolchain `build.sh` makes from
 `binutils-source`, `gcc-13-source`, `newlib-source` and `gdb-source`
 (with `libgmp-dev`, `libmpfr-dev`, `libmpc-dev`, `flex` and `bison`),

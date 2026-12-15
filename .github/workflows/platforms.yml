@@ -13,7 +13,9 @@ name: "2 · Platforms"
 # AArch64 (Cortex-A78AE, Cortex-R82), on Cortex-R5F and Cortex-R52 and on
 # bare-metal RISC-V 32 and 64 under QEMU, on Renesas RH850 and RX and
 # bare-metal 32-bit PowerPC under GDB's simulators, on SPARC LEON3 under
-# QEMU and ERC32 under GDB's simulator, and on MIPS, PIC32MX's M4K and
+# QEMU and ERC32 under GDB's simulator (and, report only, Gaisler's own
+# toolchains for LEON and NOEL-V, since VERIFY-270), and on MIPS,
+# PIC32MX's M4K and
 # Mongoose-V's R3000, under QEMU, with toolchains built from Ubuntu's
 # source packages, as is ARC's, for which the headers and tests are
 # compiled; the tests on ESP8266's Xtensa core under QEMU, with Ubuntu's
@@ -49,6 +51,7 @@ on:
       - 'tools/cortexr/**'                  # cortex-r
       - 'tools/dspic/**'                    # dspic
       - 'tools/e5500/**'                    # e5500
+      - 'tools/gaisler/**'                  # gaisler
       - 'tools/leon/**'                     # leon
       - 'tools/metrics/**'                  # metrics
       - 'tools/microblaze/**'               # microblaze
@@ -86,6 +89,7 @@ on:
       - 'tools/cortexr/**'
       - 'tools/dspic/**'
       - 'tools/e5500/**'
+      - 'tools/gaisler/**'
       - 'tools/leon/**'
       - 'tools/metrics/**'
       - 'tools/microblaze/**'
@@ -2164,6 +2168,87 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: leon
+          path: |
+            leon_out/*.json
+            leon_out/*.build.log
+          if-no-files-found: warn
+          retention-days: 90
+
+  # -------------------------------------------------------------------------
+  # 1q2. Gaisler's own toolchains: BCC2 for LEON and NCC for NOEL-V, fetched
+  #      from Gaisler and probed, and the LEON3 tests with BCC2, report
+  #      only (VERIFY-270)
+  #
+  #    '59: the LEON vendor's toolchains beside the ones the leon and riscv
+  #    jobs build from Ubuntu's sources. BCC2 2.3.1, GCC 13.2.1 and newlib
+  #    4.4.0 for LEON2 to LEON5 with Gaisler's board support packages, and
+  #    NCC 1.0.11, for NOEL-V, Gaisler's RISC-V core, fetched from
+  #    download.gaisler.com with the .md5 files Gaisler publishes beside
+  #    them, checked against them, their SHA-256 printed (tools/gaisler/
+  #    fetch.sh), kept in the Actions cache. Then tools/gaisler/probe.sh,
+  #    report only: each compiler's version, target, multilibs, board
+  #    support packages, type sizes and newlib, and a program built at its
+  #    default board support package, BCC2's run on QEMU's leon3_generic.
+  #    Then tools/leon/leon.py's LEON3 run with BCC2's GCC and newlib, under
+  #    sparc-elf-* names, linked with tools/leon/'s start file and system
+  #    calls, report only, its notices titled "gaisler bcc2". The job fails
+  #    only if a fetch or a digest does, or no compiler is found; what it
+  #    measures decides what a next record enforces.
+  # -------------------------------------------------------------------------
+  gaisler:
+    runs-on: ubuntu-24.04
+    env:
+      BCC2_URL: https://download.gaisler.com/anonftp/bcc2/bin/bcc-2.3.1-gcc-sparc-linux64.tar.xz
+      NCC_URL: https://download.gaisler.com/products/ncc/bin/ncc-1.0.11-gcc-linux64.tar.xz
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install QEMU for SPARC
+        # From the Actions cache, or from Canonical's archive before Azure's
+        # mirror (VERIFY-093); the limit fails a stalled install in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: gaisler
+          packages: qemu-system-sparc
+      - name: Cache Gaisler's archives
+        uses: actions/cache@v5
+        with:
+          path: ~/gaisler-archives
+          key: gaisler-bcc-2.3.1-gcc-sparc-linux64-ncc-1.0.11-gcc-linux64
+      - name: Fetch Gaisler's BCC2 2.3.1 and NCC 1.0.11, each checked against Gaisler's MD5
+        timeout-minutes: 30
+        run: |
+          for url in "$BCC2_URL" "$NCC_URL"; do
+            sh tools/gaisler/fetch.sh "$url" "$HOME/gaisler-archives" "$RUNNER_TEMP/gaisler"
+          done
+          ls "$RUNNER_TEMP/gaisler"
+      - name: What Gaisler's toolchains are, report only
+        timeout-minutes: 20
+        run: bash tools/gaisler/probe.sh "$RUNNER_TEMP/gaisler"
+      - name: The tests on LEON3 under QEMU with BCC2's GCC and newlib, report only
+        timeout-minutes: 60
+        run: |
+          bcc=$(find "$RUNNER_TEMP/gaisler" -maxdepth 3 \( -type f -o -type l \) -path '*/bin/sparc-gaisler-elf-gcc' | head -n 1)
+          if [ -z "$bcc" ]; then
+            echo "::notice title=gaisler bcc2 leon3::not run: no bin/sparc-gaisler-elf-gcc"
+            exit 0
+          fi
+          # leon.py's names, sparc-elf-*, for BCC2's tools: GCC finds its
+          # own files from its real path.
+          links="$RUNNER_TEMP/bcc2-as-sparc-elf"
+          mkdir -p "$links"
+          for f in "$(dirname "$bcc")"/sparc-gaisler-elf-*; do
+            ln -sf "$f" "$links/sparc-elf-${f##*/sparc-gaisler-elf-}"
+          done
+          export PATH="$links:$PATH"
+          st=0
+          CANON_LEON_TITLE="gaisler bcc2" python3 tools/leon/leon.py run leon3 --report-only || st=$?
+          echo "::notice title=gaisler bcc2 leon3::leon.py run leon3 --report-only ended with status $st"
+      - name: Upload the builds' logs and summaries
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: gaisler
           path: |
             leon_out/*.json
             leon_out/*.build.log
