@@ -68000,3 +68000,151 @@ red, GitHub's artifact service, did not come back: its job is green here.
 2026-12-15: a toolchain built for the e5500 from Ubuntu's source
 packages, as `armeb`'s is, and the tests run on QEMU's e5500
 (VERIFY-268).
+
+---
+
+## VERIFY-268: Pre-registration — '58's Second Part: the e5500, the RAD5545's Core, the Tests Run on QEMU's Model of It With GCC and glibc Built for It From Ubuntu's Source Packages
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-268 |
+| **Date**       | 2026-12-15 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 70dc5337 (VERIFY-267's change; its close is pushed with this): `2` #217 and `8` #308 there, green. |
+| **Scope**      | `tools/e5500/`, new: `build.sh`, the toolchain's build, `tools/armeb/build.sh`'s steps for the target `powerpc64-e5500-linux-gnu`, and `README.md`. `.github/workflows/platforms.yml`: the job `e5500`, `tools/e5500/**` in its lists of paths, and the workflow's header. `.github/workflows/README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: the e5500 where each lists 64-bit PowerPC and the toolchains built from Ubuntu's sources, and `architectures.md`'s planned line for it taken out. |
+| **Category**   | To-do item '58, its second part, with the author's choice of 2026-12-15: a toolchain built for the e5500 from Ubuntu's source packages, as `armeb`'s is built, and the tests on QEMU's e5500. |
+
+### What is missing
+
+VERIFY-267 ran the tests on the RAD750's core, QEMU's PowerPC 750, and
+found the RAD5545's held back: QEMU has the e5500, and Ubuntu's 64-bit
+big-endian C library, built for POWER7, stops on it in its loader, at an
+AltiVec instruction the e5500 has not. No job runs the tests on the
+e5500, and no toolchain in Ubuntu's archive compiles for it with a C
+library that runs there.
+
+### What is decided
+
+- **The toolchain**, `tools/e5500/build.sh`: `armeb`'s steps, for
+  `powerpc64-e5500-linux-gnu`. binutils 2.42, GCC 13.3.0 and glibc 2.39
+  from the release tarballs of Ubuntu's source packages, and the kernel's
+  headers of `linux-libc-dev-ppc64-cross`, each package checked against
+  Ubuntu's signed index; Ubuntu's own patches not applied. GCC's
+  processor the e5500 at both stages (`--with-cpu=e5500`), so that glibc,
+  its loader among it, and libgcc are the e5500's code too; `ppc64`'s
+  ABI, ELF V1 and a 128-bit `long double` (`--with-long-double-128`);
+  64-bit only. The vendor field, `e5500`, keeps its tools apart from
+  Ubuntu's `powerpc64-linux-gnu` ones. Kept in the Actions cache, its key
+  the four packages' versions and the script's hash, as `armeb`'s; a leg
+  that misses it builds it, within 120 minutes.
+- **The job**, `e5500`, in `2`: the four legs of `ppc64`'s big-endian
+  side (Release and Debug, each with `CANON_LIFETIME` off and `debug`),
+  each test under `qemu-ppc64 -cpu e5500` in the toolchain's sysroot.
+  The check step requires the binaries big-endian 64-bit PowerPC with ELF
+  V1 (`file`); the compiler's processor the e5500 (`-Q --help=target`)
+  and neither `__ALTIVEC__` nor `__VSX__`; QEMU's processor the e5500 by
+  its processor version register, 0x80240020, which a probe reads as
+  `big-endian-32`'s reads the 750's; no AltiVec or VSX instruction in any
+  test binary (`objdump -d`); no test binary linked with libatomic, and
+  `lifetime_test` holding `ldarx`, as at `ppc64`. Its notice: "e5500
+  <build type> <lifetime>: compiled for the e5500 and run on QEMU's, PVR
+  0x80240020; no AltiVec or VSX instruction in the 61 test binaries, 0
+  linked with libatomic, N with the 64-bit atomic inline (ldarx)". A
+  control step: a program of one AltiVec instruction, `vxor`, written as
+  a word, stops with SIGILL (132) on QEMU's e5500 and runs (0) on its
+  POWER9, with the same C library.
+- **The documents**: a row in `docs/architectures.md`'s "Tested on" and
+  the RAD5545's planned line taken out; the e5500 in `status.md`'s row
+  for 64-bit PowerPC, in `verification.md`'s list of what is tested and
+  not proved and its row of the builds, and in the CI map's row 2 and
+  its line on toolchains built from Ubuntu's sources; the workflow's
+  header; `tools/e5500/README.md`.
+
+### Measured here
+
+With Ubuntu 24.04's packages, the apt index refreshed today:
+`binutils-source` 2.42-4ubuntu2.12, `gcc-13-source` 13.3.0-6ubuntu2~24.04.1,
+`glibc-source` 2.39-0ubuntu8.13 (installed today, for this),
+`linux-libc-dev-ppc64-cross` 6.8.0-39.39cross1 and `qemu-user`
+1:8.2.2+ds-0ubuntu1.20. The archive's `gcc-13-source` is now
+13.3.0-6ubuntu2~24.04.2, which a runner installs: its tarball,
+`gcc-13.3.0.tar.xz`, is the installed one's, byte for byte (SHA-256
+0845e962…).
+
+- **The toolchain, built twice.** The first stopped at GCC's second
+  stage, linking libgcc's shared library: "cannot find crti.o". glibc
+  installs into the sysroot's `lib64` and `usr/lib64`, and GCC's driver
+  looks there as `lib/../lib64` and `usr/lib/../lib64` (its
+  `-print-multi-os-directory`, `../lib64`), which the kernel resolves only
+  where `lib` and `usr/lib` exist; Ubuntu's own sysroot for the target has
+  both. With the two folders made, empty, `-print-file-name=crti.o` found
+  it, and the second stage, resumed, built. `build.sh` makes them since.
+  The second, `build.sh` as committed, from nothing, in 35 minutes on
+  two CPUs: binutils 2, GCC's first stage 12, glibc 7, its second stage
+  13; the toolchain 191 MB, `lib` and `usr/lib` in its sysroot. On it
+  the four legs below gave what they gave on the first, word for word.
+- **The compiler**: "powerpc64-e5500-linux-gnu-gcc (GCC) 13.3.0", thread
+  model `posix`; its processor `-mcpu= e5500`, `-mtune= e5500`, `isel`
+  on, AltiVec and VSX off, the ELF V1 ABI (`_CALL_ELF` 1), a 128-bit
+  `long double`. Its predefined macros at `-std=c99 -O2`, beside Ubuntu's
+  `powerpc64-linux-gnu-gcc`'s (360 and 417), differ in the processor's
+  (POWER7's `_ARCH_PWR4` to `_ARCH_PWR7` and `_ARCH_PPCSQ`, `__ALTIVEC__`,
+  `__VEC__`, `__VSX__`, `__RECIP__`, `__RECIP_PRECISION__`,
+  `__RSQRTEF__`, and the IEEE `__float128` VSX brings), in Ubuntu's
+  defaults (`_FORTIFY_SOURCE` 3, `__SSP_STRONG__` 3), and in the digits
+  that the floating constants are printed with, their values the same.
+- **On QEMU's e5500**, in the toolchain's sysroot: a probe "int 4, long
+  8, long long 8, pointer 8, size_t 8, double 8, long double 16
+  (LDBL_MANT_DIG 106); aligned: uint64_t 8, double 8, long double 16;
+  char unsigned; time_t 8, off_t 8; 0x01020304's first byte 1", word for
+  word what Ubuntu's toolchain gives on QEMU's POWER9; the processor
+  version register 0x80240020; `AT_HWCAP` 0x48000000 (64-bit, FPU) and
+  `AT_HWCAP2` 0x08000000 (`isel`): no AltiVec, VSX or Power ISA 2.05 and
+  2.06, so that glibc's `ifunc`s take its generic code. Its loader holds
+  AltiVec instructions, in `setjmp`, `__longjmp` and the profiling
+  resolver, and `libc.so.6` AltiVec, VSX and `cmpb` ones, in glibc's
+  versions for POWER7 and later too: each behind those capabilities, and
+  none ran, or QEMU's e5500 would have stopped there.
+- **The code is the e5500's**: a program of it stops at `isel` on QEMU's
+  970 and power5+, which have none, and runs on its e6500, POWER7, POWER8
+  and POWER9.
+- **The control**: a program whose `main` holds the word 0x100004c4,
+  `vxor v0,v0,v0`, exits with 132 (SIGILL) on QEMU's e5500, and with 0 on
+  its POWER9 and on its default.
+- **The legs**: the job's steps, as the workflow has them, run here for
+  its four legs, the toolchain where the cache would put it: "the
+  compiler's processor: e5500", "QEMU's processor: PVR 0x80240020",
+  "vxor: exit status 132 under e5500, 0 under power9"; the notices "e5500
+  Release off: compiled for the e5500 and run on QEMU's, PVR 0x80240020;
+  no AltiVec or VSX instruction in the 61 test binaries, 0 linked with
+  libatomic, 1 with the 64-bit atomic inline (ldarx)", the same at Debug
+  off, and with 24 at Release debug and Debug debug, as at `ppc64`;
+  `CANON_C_ATOMIC64_LINKS` passing; no warning; "100% tests passed, 0
+  tests failed out of 61" at each, in 3.5 to 3.7 s, CTest's commands
+  `qemu-ppc64 -cpu e5500 -L` the sysroot. The same scan of the tests
+  built by Ubuntu's `powerpc64-linux-gnu-gcc` at Release finds an AltiVec
+  or VSX instruction in 26 of the 61.
+- **`which_workflows.py`**: `2` and `8`; its check "19 workflows, 806
+  files their jobs read against their paths: 0 problem(s)", one more
+  than #308's: `tools/e5500/build.sh`, read by `2`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| I1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| I2 | **`e5500`**: its four legs green at their first attempt. Each finds no toolchain in the cache, its key new, and builds it within its 120 minutes, from the four packages at the versions above, `gcc-13-source` the archive's ~24.04.2. In each log "powerpc64-e5500-linux-gnu-gcc (GCC) 13.3.0", "the compiler's processor: e5500", "QEMU's processor: PVR 0x80240020", "vxor: exit status 132 under e5500, 0 under power9", and "100% tests passed, 0 tests failed out of 61"; one notice each, "e5500 Release off: compiled for the e5500 and run on QEMU's, PVR 0x80240020; no AltiVec or VSX instruction in the 61 test binaries, 0 linked with libatomic, 1 with the 64-bit atomic inline (ldarx)", the same at Debug off, and with 24 at Release debug and Debug debug. | a failure, a leg that finds a toolchain, another notice, or another line | M–H: the job's steps run here on a toolchain `build.sh` built from the same tarballs; the build on GitHub's runners not measured |
+| I3 | **`2`'s other jobs**: their 81 green, and their 220 notices #217's, times and `embedded`'s slowest header aside, and the `armhf-native` legs' processor following their runners. No other annotation in `2`. | a failure, another notice, or another annotation | M: 81 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service) |
+| I4 | **`8`**: its two jobs green, neither with an annotation; "workflow lists: 19 workflows, 806 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #308's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times, the toolchain's build among them; how
+many package files the install lists, takes from the cache and fetches;
+and which leg saves each cache entry, the others told that another job
+may be creating it.
+
+### What follows
+
+- **If I2 holds**, '58 is done: the tests run on the RAD750's core and on
+  the RAD5545's, as QEMU models them, each compiled for it, the
+  RAD5545's with a C library built for it. The to-do list's next is the
+  author's choice.
