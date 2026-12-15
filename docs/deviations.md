@@ -67726,6 +67726,7 @@ the author's other choice.
 | **ID**         | VERIFY-266 |
 | **Date**       | 2026-12-15 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: G1, G2, G4 and G5 MATCH; G3 MISS. CLOSED: four of five ("Scored", below). `2`, `8` and `17` ran at their first attempt; `8` and `17` green, `2` red, not from the change. `wasm` green, its probe and its four build types as predicted, 57 of 61 at each, as pinned. G3's miss is GitHub's artifact service: `cortex-m (m7, newlib, arm-15.3.rel2)` passed its tests as pinned, and the upload of their logs failed, as VERIFY-246's K7's did. '17 is done. The Status above is the record as committed. |
 | **Baseline**   | d907061c (VERIFY-265's change; its close is pushed with this): `1` #166, `8` #306 and `17` #70 there, green. `2`'s last run, #215 at 49fe112a, green; nothing it reads has changed since. |
 | **Scope**      | `tools/wasm/`, new: `wasm.py`, the runner, on the pattern of `tools/riscv/riscv.py`, sharing its steps with `tools/cortexm/cortexm.py` and `tools/msp430/msp430.py`; `toolchain.cmake`; `run.mjs`; `pins.txt`; `README.md`. `.github/workflows/platforms.yml`: the job `wasm`, `tools/wasm/**` in its lists of paths, and the workflow's header. `.github/workflows/records.yml`: a step, `wasm.py check`. `.github/workflows/README.md`, `README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: WebAssembly where each lists the platforms and their pins, and `architectures.md`'s planned line for it taken out. |
 | **Category**   | To-do item '17, smaller targets, its last part: WebAssembly, with the author's choice of 2026-12-15, Ubuntu's clang and wasi-libc, run under Node.js's WASI. |
@@ -67828,3 +67829,35 @@ lists and fetches.
 - **If G2 holds**, '17 is done: the tests run on 64-bit PowerPC Linux at
   both byte orders, on Windows on Arm64 under MSVC, and on WebAssembly
   under Node's WASI. The to-do list's next is the author's choice.
+
+### Scored (2026-12-15)
+
+The push of 0d746c44, 9abeef9e and d633cd9f started three workflows, each
+at its first attempt: `17` #71 green in 12 s, `8` #307 green in 18 s,
+and `2` #216 red in 11.5 minutes, one job's upload failing. Their 84 jobs
+gave 222 annotations: 221 notices, and that failure.
+
+| # | scored |
+|---|--------|
+| G1 | **MATCH.** `2`, `8` and `17` ran, and no other; the push's two earlier commits started no run. |
+| G2 | **MATCH.** `wasm` green at its first attempt, in 71 s, and its five notices as predicted: `wasm probe`, "wasm probe: __wasm32__ 1, int 4, long 4, long long 8, pointer 4, size_t 4, long double 16, char signed, 64-bit atomic lock-free 2, a file in its directory yes, remove yes"; and at each build type "61 tests, 57 passed, 0 failed, 4 not built (contract_test, diag_test, bitset_test, log_test); as pinned", in 0.1 to 0.2 minutes. In its log the versions as here, "Ubuntu clang version 18.1.3 (1ubuntu1)", "v18.19.1", `wasi-libc` 0.0~git20230113.4362b18-3, `libclang-rt-18-dev-wasm32` and `lld-18` 1:18.1.3-1ubuntu1 and `nodejs` 18.19.1+dfsg-6ubuntu5; each build type's first binary WebAssembly, its file compiled with `--target=wasm32-wasi -nostdlibinc -isystem /usr/include/wasm32-wasi`. |
+| G3 | **MISS.** `2`'s 215 other notices #215's, times and `embedded`'s slowest header aside, the `armhf-native` legs on #215's processors; 79 of its 80 other jobs green. The 80th, `cortex-m (m7, newlib, arm-15.3.rel2)`, passed its tests, its four notices #215's, as pinned, but its last step, the upload of its logs and summaries, failed after 10.5 minutes, GitHub's artifact service answering with an HTML page: Failed to FinalizeArtifact, Failed to make request after 5 attempts, as at VERIFY-246's K7. |
+| G4 | **MATCH.** `8`'s two jobs green, neither with an annotation; its new step's line "wasm check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 805 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #306's. |
+| G5 | **MATCH.** `17` green, its notice #70's. |
+
+Four of five.
+
+**Not predicted.** The install: "9 package file(s) to install, 13 MB",
+none from the cache, all fetched, none left to apt, `lld-18` already on
+the runner. And the times: `2` in 11.5 minutes, 10.5 of them the failing
+upload's.
+
+**Closed.** `2`'s `wasm` builds the tests for WebAssembly, `wasm32-wasi`,
+with Ubuntu's clang 18 and wasi-libc, and runs them under Ubuntu's
+Node.js 18 and its WASI at the four build types: 57 of 61 at each, the
+four that need `setjmp` or `tmpfile` pinned as not built, and `8` holds
+the pins. G3's miss is GitHub's service, as VERIFY-246's K7 was; the
+change had no part in it, and `2` #216 stays red at its first attempt
+until the job is run again, which is the author's to start. '17 is done:
+64-bit PowerPC Linux at both byte orders, Windows on Arm64, and
+WebAssembly. The to-do list's next is the author's choice.
