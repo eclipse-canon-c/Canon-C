@@ -68190,6 +68190,7 @@ The to-do list's next is the author's choice.
 | **ID**         | VERIFY-269 |
 | **Date**       | 2026-12-15 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: J1, J2, J3 and J4 MATCH. CLOSED: four of four ("Scored", below). `2` and `8` ran at their first attempt, both green. Each `microblaze` leg built its toolchain from Ubuntu's source packages, in 13.1 to 20.3 minutes, and ran the tests on QEMU's MicroBlaze configured as GCC's smallest core, illegal instructions trapping: 61 of 61 at both byte orders, its probe and its control as predicted. '57 is done. The Status above is the record as committed. |
 | **Baseline**   | f0806a63 (VERIFY-268's change; its close is pushed with this): `2` #218 and `8` #309 there, green. |
 | **Scope**      | `tools/microblaze/`, new: `build.sh`, a toolchain for MicroBlaze Linux at either byte order, on the pattern of `tools/armeb/build.sh`, and `README.md`. `.github/workflows/platforms.yml`: the job `microblaze`, `tools/microblaze/**` in its lists of paths, and the workflow's header. `.github/workflows/README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: MicroBlaze where each lists the platforms tested and the toolchains built from Ubuntu's sources. |
 | **Category**   | To-do item '57, MicroBlaze, the author's choice of 2026-12-15, next after '58. |
@@ -68330,3 +68331,37 @@ another job may be creating it.
   with its options (barrel shifter, multiplier, divider, FPU) would be
   legs of their own, compiled for them, if the author wants them. The
   to-do list's next is the author's choice.
+
+### Scored (2026-12-15)
+
+The push of c729625d, 465d3918 and cd201239 started two workflows, each
+at its first attempt: `8` #310 green in 15 s, and `2` #219 green in 25.8
+minutes. Their 95 jobs gave 232 annotations, all notices, all in `2`.
+
+| # | scored |
+|---|--------|
+| J1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| J2 | **MATCH.** `microblaze`'s eight legs green at their first attempt. Each found no toolchain in the cache, installed `linux-source-6.8.0` 6.8.0-155.155, and built its toolchain, in 13.1 to 20.3 minutes, from the packages at the versions predicted, `gcc-13-source` 13.3.0-6ubuntu2~24.04.2. In each log "microblaze-linux-gnu-gcc (GCC) 13.3.0" or "microblazeel-linux-gnu-gcc (GCC) 13.3.0", "QEMU's processor: PVR0 0x87802400, PVR2 0xf0000011", "a barrel shift: exit status 1 on the smallest MicroBlaze, 0 on QEMU's default" and "100% tests passed, 0 tests failed out of 61"; one notice each, as predicted: "microblaze big-endian Release off: GCC's smallest MicroBlaze, no barrel shifter, multiplier, divider or FPU, on QEMU's, PVR0 0x87802400; 61 of 61 test binaries linked with libatomic, 1 calling its 64-bit atomics", the same at each byte order's `off` legs, and 24 calling at its `debug` legs. |
+| J3 | **MATCH.** `2`'s 85 other jobs green, the `e5500` legs taking their toolchain from the cache #218 saved, their build skipped; their 224 notices #218's, times aside: `embedded`'s slowest header `algo/any_all/any_all.h` this time, at 0.05 s, and the `armhf-native` legs on their runners' processors, Debug debug's this time a part 0xd84, which does not start 32-bit Arm code, Release debug's a part 0xd49, as the record set aside. No other annotation in `2`. |
+| J4 | **MATCH.** `8`'s two jobs green, neither with an annotation; "workflow lists: 19 workflows, 807 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #309's. |
+
+Four of four.
+
+**Not predicted.** The installs: in each `microblaze` leg "40 package
+file(s) to install, 217 MB", all fetched, and the kernel's source, "4
+package file(s) to install, 344 MB", fetched by four legs and taken from
+the cache by four, its entry saved early by the big-endian Release debug
+leg, which saved the packages' entry too. The toolchains' entries were
+saved by the big-endian Release off leg, whose toolchain built in 13.6
+minutes, and by the little-endian Release debug leg; the others were
+told that another job may be creating them, in their logs and not as
+annotations. The times: `2` in 25.8 minutes, its `microblaze` legs 16.1
+to 25.7, and `8` in 15 s.
+
+**Closed.** `2`'s `microblaze` runs the tests on Xilinx's MicroBlaze at
+both byte orders, compiled by GCC 13.3.0 at its smallest core, with
+glibc 2.39, both built from Ubuntu's source packages by
+`tools/microblaze/build.sh`, on QEMU's MicroBlaze configured as that
+core, an illegal instruction trapping: 61 of 61 in its eight legs.
+'57 is done. Later runs take the toolchains from the cache. A MicroBlaze
+with its options would be legs of their own, if the author wants them.
