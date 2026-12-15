@@ -69021,6 +69021,7 @@ link one of them and run the tests there.
 | **ID**         | VERIFY-274 |
 | **Date**       | 2026-12-15 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: Q1, Q2, Q3, Q4, Q5, Q6, Q7 and Q8 MATCH. CLOSED: eight of eight ("Scored", below). `2` and `8` ran at their first attempt, both green, every annotation a notice. In BCC2's own board support package, the FPU turned on in its start-up hook `__bcc_init70`, the LEON3 tests ran on QEMU as pinned at all four build types, their outcomes the enforced legs', report only; BCC2's `__bcc_trap_reset_mvt` and `__bcc_get_leon_info` read `%asr17`. The Status above is the record as committed. |
 | **Baseline**   | 8efb333b (VERIFY-273's change; its close is pushed with this): `2` #223 and `8` #314 there, green. |
 | **Scope**      | `tools/leon/bsp_fpu.c`, new, from `tools/gaisler/fpu_on.c`, its hook alone. `tools/leon/leon.py`: `--bsp` compiles and links it. `tools/gaisler/bsp_diag.sh` and `traps.py` taken out. `.github/workflows/platforms.yml`: the `gaisler` job's step with `leon.py --bsp`, report only, a notice of the probe's functions that read `%asr17`, and its upload, in place of the step with `bsp_diag.sh` and its; the headers. `tools/leon/README.md`, `tools/leon/pins.txt`'s comments, `tools/gaisler/README.md`, `.github/workflows/README.md`, `docs/architectures.md` and `docs/verification.md`. |
 | **Category**   | To-do item '59: the author's choice of 2026-12-15, on VERIFY-272's run, its second half: diagnose, then fix `--bsp`. |
@@ -69110,3 +69111,35 @@ came. No test has run there yet.
   last part, NOEL-V with NCC.
 - If a test does otherwise there, the difference is measured and pinned
   with its reason before anything is enforced.
+
+### Scored (2026-12-15)
+
+The push of 3ae98308, db2c8fc4 and 45ca926d started two workflows, each
+at its first attempt: `8` #315 green in 15 s, and `2` #224 green in 9.8
+minutes. Their 96 jobs gave 250 annotations, all notices, all in `2`.
+
+| # | scored |
+|---|--------|
+| Q1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| Q2 | **MATCH.** `gaisler` green, in 1.7 minutes; the archives from the cache; the fetch's two notices, the probe's four and the enforced LEON3 run's five #223's word for word, times aside; no `bsp_diag.sh`. |
+| Q3 | **MATCH.** "gaisler bcc2 bsp leon3 probe": "leon probe: PSR impl 15 version 3, 8 register windows (WIM 0x02), FPU version 0, SDIV 10 / -2 = 0, byte order big-endian, long 4, pointer 4, long double 8, char signed, 64-bit atomic lock-free 1", after "Board support package: BCC2's, -qbsp=leon3: its start files, trap table, system calls, console and _exit; tools/leon/bsp_fpu.c's __bcc_init70 turning the FPU on, tools/leon/bsp_exit.c's line before BCC2's _exit". |
+| Q4 | **MATCH.** At each build type 60 of 61 built, `stopwatch_test` not: "./util/stopwatch.h:147:5: error: implicit declaration of function 'clock_gettime'"; each leg's `bits_test` "ELF32, 2's complement, big endian, Sparc; compiled with -mcpu=leon3". |
+| Q5 | **MATCH.** Each leg "as pinned", its outcomes the enforced leg's, word for word but the title: "gaisler bcc2 bsp leon3 Debug: 61 tests, 55 passed, 5 failed (checked_test 20, scope_test 3, impl_defined_test 6, stringbuf_test 1, file_test 3), 1 not built (stopwatch_test); as pinned", Release's 56 passed and 4 failed, RelWithDebInfo's and MinSizeRel's 55 passed and 5 failed, `option_test` among them; "leon.py run leon3 --toolchain bcc-2.3.1 --bsp --report-only ended with status 0". The step took 21 s. |
+| Q6 | **MATCH.** "the functions of the probe in BCC2's board support package that read %asr17: __bcc_get_leon_info __bcc_trap_reset_mvt": BCC2's, its reset trap's handler among them, none of the probe's own. |
+| Q7 | **MATCH.** The `leon` job and `2`'s 92 other jobs green; the eight `microblaze` legs and the four `e5500` legs took their toolchains from the cache, their build skipped. Their notices #223's, times aside: `embedded`'s slowest header `algo/any_all/any_all.h` again, at 0.04 s, and the `armhf-native` legs on their runners' processors, Debug off's and Release debug's a part 0xd84 this time, as the record set aside. No other annotation: those 232 and the `gaisler` job's 18, 250, all notices. |
+| Q8 | **MATCH.** `8`'s two jobs green, neither with an annotation; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #314's. |
+
+Eight of eight.
+
+**Not predicted.** Which of BCC2's functions read `%asr17`:
+`__bcc_trap_reset_mvt`, the handler of the reset trap, and
+`__bcc_get_leon_info`; what each does with its FPU field is not read.
+The times: `2` in 9.8 minutes, `gaisler` in 1.7, its run in BCC2's board
+support package 21 s; `8` in 15 s.
+
+**Closed.** In BCC2's own board support package, its start files, trap
+table, system calls, console and `_exit`, with the FPU turned on in its
+start-up hook `__bcc_init70`, which BCC2's start-up leaves off on QEMU's
+LEON3, the LEON3 tests run on QEMU as pinned, their outcomes those of
+BCC2 with `tools/leon/`'s support files: report only, enforcing it the
+author's choice.
