@@ -68375,6 +68375,7 @@ with its options would be legs of their own, if the author wants them.
 | **ID**         | VERIFY-270 |
 | **Date**       | 2026-12-15 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: K1, K2, K3, K5 and K6 MATCH; K4 MISS. CLOSED: five of six ("Scored", below). `2` and `8` ran at their first attempt, both green. Gaisler's server gave both archives, each matching Gaisler's MD5. BCC2 is GCC 13.2.1 with newlib 4.4.0 and eight board support packages, and its own program printed its line on QEMU's LEON3; NCC is GCC 10.2.0 with newlib 3.3.0, for RISC-V, 64-bit by default. The LEON3 tests with BCC2 differ from the `leon` job's pins in two tests: `hashmap_test` passes at all four build types, and `option_test` fails at RelWithDebInfo and MinSizeRel, at the line of GCC 13.2's wrong code. The Status above is the record as committed. |
 | **Baseline**   | cd201239 (VERIFY-269's change; its close is pushed with this): `2` #219 and `8` #310 there, green. |
 | **Scope**      | `tools/gaisler/`, new: `fetch.sh`, `probe.sh` and `README.md`. `tools/leon/leon.py` and `tools/leon/README.md`: `CANON_LEON_TITLE`. `.github/workflows/platforms.yml`: the job `gaisler`, `tools/gaisler/**` in its lists of paths, and the workflow's header. `.github/workflows/README.md` and `docs/architectures.md`: Gaisler's toolchains. |
 | **Category**   | To-do item '59, Gaisler's toolchains, the author's choice of 2026-12-15, next after '57: its first part, a measure, report only. |
@@ -68487,3 +68488,41 @@ the times.
   QEMU; and NOEL-V with NCC, compiled only, no machine of QEMU's having
   its peripherals, or run on QEMU's RISC-V machine with `tools/riscv/`'s
   support files, if NCC's C library allows.
+
+### Scored (2026-12-15)
+
+The push of 71bc4be3, 596d91e6 and fb44027a started two workflows, each
+at its first attempt: `8` #311 green in 21 s, and `2` #220 green in 9.7
+minutes. Their 96 jobs gave 244 annotations, all notices, all in `2`.
+
+| # | scored |
+|---|--------|
+| K1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| K2 | **MATCH.** The archives not in the cache, `fetch.sh` downloaded both and their `.md5` files from Gaisler's server, and each matched: "bcc-2.3.1-gcc-sparc-linux64.tar.xz: 459968144 bytes, MD5 0bb18a66edd7b0ac2d4ba0f765df79ab, SHA-256 1ca8a0ede7080859e0d6e6a6038020e73d4c3568002bf3837f0aff5dd9bb484e", 438.7 MiB, and "ncc-1.0.11-gcc-linux64.tar.xz: 182211128 bytes, MD5 ff1d815dcab7b52838a31c2e253b6934, SHA-256 e56602a2851bbbe580d7c73e76684e19aa14ab117c430cb0c47377b734f75c1c", 173.8 MiB, a notice each. `gaisler` green, in 1.9 minutes, the fetch and unpacking 66 s; the archives' cache entry saved. |
+| K3 | **MATCH.** Two compiler drivers. BCC2's: "sparc-gaisler-elf-gcc (bcc-v2.3.1) 13.2.1 20240119; 52 multilibs; BSPs: agga4 gr712rc gr716 gr716b gr740 leon2 leon3 leon5; int 4, long 4, pointer 4, long double 8, char signed, big-endian, newlib 4.4.0, 64-bit atomic lock-free 1", its target `sparc-gaisler-elf`; its program "built at its default BSP, 280380 bytes; on QEMU's leon3_generic, printed its line, QEMU ended by itself, status 0". NCC's: "riscv-gaisler-elf-gcc (ncc-v1.0.11) 10.2.0; 14 multilibs; BSPs: 2020q4; int 4, long 8, pointer 8, long double 16, char unsigned, little-endian, newlib 3.3.0, 64-bit atomic lock-free 1"; its program "built at its default BSP, 264696 bytes; not run: no machine of QEMU's runs its BSP". |
+| K4 | **MISS.** The four legs configured, built and run, and `leon.py` ended with status 0, but not as pinned: "REPORT-ONLY: 6 difference(s) from the pins, not failing". `hashmap_test` passes at all four build types, where the pins have it failing, one FAIL line: its line 867, the key 3 printed with `%llu` by a newlib without long long in its printf (`tools/leon/pins.txt`); BCC2's newlib not measured for it. And `option_test` fails at RelWithDebInfo and MinSizeRel, "FAIL test/semantics/option_test.c:495  v.x == 6 && v.y == 8": the line and the build types of GCC 13.2's wrong code, which VERIFY-089 found on Cortex-M and VERIFY-113 on Cortex-R, and which `tools/riscv/pins.txt` pins; BCC2's GCC is 13.2.1, the `leon` job's 13.3.0. The other outcomes are the `leon` job's, as "gaisler bcc2 leon3 Debug: 61 tests, 55 passed, 5 failed (checked_test 20, scope_test 3, impl_defined_test 6, stringbuf_test 1, file_test 3), 1 not built (stopwatch_test)", and the probe's line is that of the `leon` job's LEON3 word for word, "SDIV 10 / -2 = 0" among it. |
+| K5 | **MATCH.** `2`'s 93 other jobs green; the eight `microblaze` legs and the four `e5500` legs took their toolchains from the cache, their build skipped. Their 232 notices #219's, times aside: `embedded`'s slowest header `algo/any_all/any_all.h` again, at 0.03 s; the `leon` job's word for word; and the `armhf-native` legs on their runners' processors, Debug debug's and Release off's a part 0xd84 this time, which does not start 32-bit Arm code, the other two a part 0xd49, as the record set aside. No other annotation in `2`. |
+| K6 | **MATCH.** `8`'s two jobs green, neither with an annotation; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; "leon check: 8 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #310's. |
+
+Five of six.
+
+**Not predicted.** The archives' sizes and SHA-256s, above. NCC's driver,
+`riscv-gaisler-elf-gcc`, with GCC 10.2.0 and newlib 3.3.0, its 14
+multilibs of RV32 and RV64, its default the 64-bit, and its `bsp` folder
+holding one entry, `2020q4`. BCC2's 52 multilibs, of `-mcpu=leon`,
+`leon3`, `leon3v7` and `leon5`, soft-float, flat and its errata fixes,
+and an eighth board support package, `gr716b`. QEMU ended BCC2's program
+by itself with status 0, the program returning 3: its exit status does
+not reach QEMU's. BCC2 unpacks into `sparc-bcc-2.3.1-gcc/`, NCC into
+`ncc-1.0.11-gcc/`. The times: `2` in 9.7 minutes, `gaisler` in 1.9 and
+its LEON3 tests in 20 s; `8` in 21 s.
+
+**Closed.** `2`'s `gaisler` fetches Gaisler's BCC2 2.3.1 and NCC 1.0.11,
+each checked against Gaisler's MD5, and reports what they are. BCC2,
+GCC 13.2.1 with newlib 4.4.0 and its board support packages, runs its
+own program on QEMU's LEON3, and with `tools/leon/`'s support files it
+builds and runs the LEON3 tests as the `leon` job's toolchain does, but
+for two tests: `hashmap_test` passes, and `option_test` fails at `-O2`
+and `-Os`. NCC is GCC 10.2.0 with newlib 3.3.0, for RISC-V at both
+widths, 64-bit by default. The SHA-256s are to be pinned, and what to
+enforce is the author's choice.
