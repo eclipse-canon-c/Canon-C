@@ -69264,3 +69264,169 @@ support package 24 s; `8` in 14 s.
 FPU turned on in its start-up hook `__bcc_init70`, are held to their
 pins: a difference fails `gaisler`. BCC2's start-up keeps the PSR's EF as
 what ran before it left it; under QEMU's `-kernel` start that is clear.
+
+---
+
+## VERIFY-276: Pre-registration — '59's Last Part: the RISC-V Tests With Gaisler's NCC for NOEL-V on QEMU's `virt` Machine, Report Only; and Why BCC2's Programs Start With the FPU Off, Corrected
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-276 |
+| **Date**       | 2026-12-16 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | d1316261 (VERIFY-275's change; its close is pushed with this): `2` #225 and `8` #316 there, green. |
+| **Scope**      | `tools/riscv/`: `riscv.py --toolchain`, `toolchain.cmake` reading the tests' compile and link from `riscv.py`, and newlib's start, system calls and memory on QEMU's `virt` machine, new (`start.S`, `sys.c`, `rv32.ld`, `rv64.ld`); `qemu.sh`'s and `README.md`'s words. `.github/workflows/platforms.yml`: the `gaisler` job's step with NCC, report only, its upload, QEMU for RISC-V installed, `%asr17`'s notice and disassembly gone from the step in BCC2's board support package; the headers. The FPU's account corrected in `tools/leon/bsp_fpu.c`'s comment, `tools/leon/leon.py`'s and `README.md`, `tools/gaisler/README.md`, `docs/architectures.md`. `.github/workflows/README.md` and `docs/verification.md`. |
+| **Category**   | To-do item '59: the author's choice of 2026-12-16, on VERIFY-275's run, of three: NOEL-V with NCC, report only first. |
+
+### What is missing
+
+NCC 1.0.11, Gaisler's bare-metal toolchain for NOEL-V, GCC 10.2.0 and
+newlib 3.3.0, has been fetched and probed since VERIFY-270: its program
+is built at its board support package and not run, and no test of the
+library has been compiled with it. That package is NOEL-V's: it links a
+program at 0 and finds its UART, timer and interrupt controller by AMBA
+Plug&Play (Gaisler's NOEL-XCKU-EX quick-start guide, 6.3), which no
+machine of QEMU's has.
+
+And VERIFY-275's disassembly showed that BCC2's start-up keeps the PSR's
+EF as QEMU's boot code leaves it, clear, reading `%asr17` for the
+register windows and the processor's number and writing it to clear
+single-vector trapping, never for its FPU field. `tools/leon/bsp_fpu.c`'s
+comment, the `gaisler` job's header, `tools/gaisler/README.md`,
+`tools/leon/README.md` and `docs/architectures.md`'s LEON3 row tie the
+FPU off to QEMU's `%asr17` saying there is none: VERIFY-275's close says
+they are to be corrected.
+
+### What is decided
+
+- **The author's choice**, of three: NOEL-V with NCC, report only first.
+  The correction goes with it.
+- **The run is `tools/riscv/riscv.py`'s**, as BCC2's is `leon.py`'s
+  (VERIFY-271): `--toolchain`, `ubuntu` by default or `ncc-1.0.11`, the
+  first line of the compiler's `--version` holding the toolchain's
+  (" 13.2.0", or "(ncc-v1.0.11) 10.2.0"); `CANON_RV_TITLE` naming its
+  notices; `toolchain.cmake` taking the tests' compile and link from
+  `riscv.py` (`CANON_RV_FLAGS`, `CANON_RV_LINK`), the `ubuntu` ones as
+  they were, picolibc's specs and link. The cores are the `riscv` job's,
+  `-march=rv32imac -mabi=ilp32` and `-march=rv64imac -mabi=lp64
+  -mcmodel=medany`, multilibs NCC has; RV64IMAC is NOEL-V's in GRLIB's
+  reference design (RIOT's page of its NOEL-V port). The pins are the
+  `ubuntu` toolchain's: the run is `--report-only`, its differences from
+  them reported.
+- **newlib on QEMU's `virt` machine, in place of NCC's board support
+  package**, new in `tools/riscv/`, NCC's GCC and newlib linking them
+  with `-nostartfiles`:
+  - `start.S`: from 0x80000000, where QEMU's reset code jumps, misa read
+    for the probe, every trap to machine mode, where `sys.c`'s
+    `canon_riscv_fault` writes its cause, PC and `mtval` and ends the
+    run with status 70; gp and the stack; and the semihosting call. Its
+    CSR instructions as `.insn`, which binutils takes before 2.38 and
+    after, `csrr` and `csrw` wanting Zicsr in `-march` from 2.38.
+  - `sys.c`: newlib's system calls, `_write` and the rest, through
+    QEMU's semihosting, as `tools/mips/sys.c`'s through UHI: the output,
+    the host's files, a position kept for each, open's flags made a
+    mode, `rename` semihosting's, the host's, which replaces a file that
+    has the name (semihosting has no link, of which newlib makes rename),
+    SYS_TIME and SYS_CLOCK for the clock, a heap below the stack, and
+    `_exit`'s status through SYS_EXIT_EXTENDED. Built with `-mno-relax`
+    and `-fno-jump-tables`.
+  - `rv32.ld`: the program in machine mode from 0x80000000.
+  - `rv64.ld` and `start.S` at rv64: the program linked from 0x40000000
+    and loaded from 0x80000000, one 1 GB page of Sv39 mapping the one
+    onto the other, one PMP entry opening memory to supervisor mode, the
+    program run there. NCC links at 0, and its 64-bit libraries are
+    taken to be compiled for addresses below 2 GB, GCC's default model,
+    `medlow`, which makes an address with `lui`, sign-extended: NCC
+    1.0.4's, rv64ima/lp64, could not be linked at 0x80000000 ("relocation
+    truncated to fit: R_RISCV_HI20", a user's report on GRLIB's forum,
+    2024), and QEMU's `virt` machine has no RAM below 0x80000000. At
+    rv32 `lui` reaches every address.
+- **The facts line** of a run with NCC: newlib's version, whether its
+  printf has `long long` and multibyte support, and the number of
+  `R_RISCV_HI20` relocations in the `libc.a` its driver links for the
+  core, from NCC's `objdump -r`.
+- **The step**, in `gaisler`, after the LEON3 ones, whatever they gave,
+  once the archives are fetched (`if: !cancelled() &&
+  steps.fetch.outcome == 'success'`): NCC's tools linked under the names
+  `riscv.py` uses, `riscv64-unknown-elf-*`; NCC's `startfile`, `endfile`,
+  `lib` and `link` specs printed, for the log; `riscv.py run rv32`, then
+  `rv64`, `--toolchain ncc-1.0.11 --report-only`, titled `gaisler ncc`,
+  each with a notice of its status; its summaries uploaded as
+  `gaisler-ncc`. The job installs `qemu-system-misc` beside
+  `qemu-system-sparc`.
+- **`%asr17`'s notice and disassembly leave the step in BCC2's board
+  support package**: VERIFY-275's run answered what they asked, and the
+  archive is held to its SHA-256.
+- **The correction**: QEMU's boot code for `-kernel` starts the program
+  with EF clear, and BCC2's start-up keeps it so; QEMU's `%asr17` also
+  says "no FPU", a field BCC2 does not read. In `tools/leon/bsp_fpu.c`'s
+  comment, `leon.py`'s docstring, `tools/leon/README.md`,
+  `tools/gaisler/README.md`, the workflow's header and
+  `docs/architectures.md`'s LEON3 row.
+- **The documents**: `tools/riscv/README.md`, `tools/gaisler/README.md`;
+  the CI map's row 2; `docs/architectures.md`'s planned line for NCC;
+  `docs/verification.md`'s row for `gaisler`; the workflow's headers.
+
+### Measured here
+
+- **A stand-in for NCC**: Ubuntu's `riscv64-unknown-elf-gcc` 13.2.0 with
+  newlib 4.4.0, built here from Ubuntu's `newlib-source` package for
+  rv32imac/ilp32 and rv64imac/lp64 in GCC's default model, under NCC's
+  version line. `riscv.py run rv32` and `rv64 --toolchain ncc-1.0.11
+  --report-only`: status 0 each; each probe's line the `riscv` job's,
+  misa "acdfhimsu" from `start.S`; each leg "61 tests, 60 passed, 0
+  failed, 1 not built (stopwatch_test)" but at RelWithDebInfo and
+  MinSizeRel, where `option_test` fails 1, GCC 13.2's wrong code;
+  `impl_defined_test` and `file_test` pass, their differences from the
+  pins reported.
+- **The code model**: that newlib's rv64 `libc.a` has 1457
+  `R_RISCV_HI20` relocations, and does not link at 0x80000000:
+  "relocation truncated to fit: R_RISCV_HI20 against symbol
+  `_impure_ptr'"; linked by `rv64.ld` it runs. Ubuntu's picolibc and
+  libgcc for rv64imac/lp64 have none, and the `riscv` job links at
+  0x80000000.
+- **QEMU 8.2.2**: `-bios none` starts at 0x80000000 whatever the ELF's
+  entry, `rv64.ld`'s at 0x40000000. A store to address 0: "canon-riscv:
+  trap 7 (store/AMO access fault) at 0x80000040" at rv32, "trap 15
+  (store/AMO page fault)" at rv64, status 70; `abort()`, status 1.
+- **GCC 10**: Ubuntu's `gcc-10` package, GCC 10.5.0 for x86-64, builds
+  the 61 tests at the four build types with the project's flags
+  (`-Wall -Wextra -Wpedantic -Werror`), and all 61 pass at each,
+  `option_test` among them; `sys.c` compiles with it without a warning
+  against newlib's headers.
+- **The `ubuntu` path as it was**: at rv32 Debug, `option_test`'s
+  `flags.make` and `link.txt` the same before the change and after, and
+  the notices the same, times aside; rv64's four legs "as pinned".
+- **`riscv.py check`**: "riscv check: 4 pins, 61 tests in
+  CMakeLists.txt; 0 problem(s)"; **`leon.py check`** as before, 9 pins.
+  **`which_workflows.py`**: `2` and `8`; its check "19 workflows, 809
+  files their jobs read against their paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| S1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| S2 | **The `gaisler` job's LEON3 part**: green; the archives from the cache; the fetch's two notices, the probe's four, the run with `tools/leon/`'s files' five and the run in BCC2's board support package's five #225's word for word, times aside; no notice of `%asr17`. | a failure, another notice, or `%asr17`'s | H: the same archives, QEMU and code |
+| S3 | **NCC's facts**, in the log: its version line passes the check; "newlib 3.3.0; libraries rv32imac/ilp32" and "newlib 3.3.0; libraries rv64imac/lp64", each with `_WANT_IO_LONG_LONG 1`, `_MB_CAPABLE undefined` and more than 0 `R_RISCV_HI20` relocations in its `libc.a`. | another version, library or value, or 0 relocations | M: VERIFY-270's notice; BCC2's newlib; NCC 1.0.4's code model |
+| S4 | **The probes with NCC**: `start.S`, `sys.c` and the probe built and linked by NCC at both cores; the notices "gaisler ncc rv32 probe" and "gaisler ncc rv64 probe" the `riscv` job's probe notices of #225 word for word, but the titles. | a support file or the probe not built, a link that fails, or another line | M: the stand-in; NCC's driver with `-nostartfiles`, and its assembler, unmeasured |
+| S5 | **NCC's builds**: at each of the eight legs every test built but `stopwatch_test`, newlib declaring no `clock_gettime`. | another test not built, at any leg | M: GCC 10.5 builds all 61 here; NCC's GCC 10.2.0 and newlib 3.3.0 unmeasured |
+| S6 | **NCC's outcomes**: every test built passes, at each leg: "gaisler ncc rv32 Debug: 61 tests, 60 passed, 0 failed, 1 not built (stopwatch_test); 2 difference(s): impl_defined_test (pinned not-built, passes), file_test (pinned not-built, passes)", the same at Release and at rv64; at RelWithDebInfo and MinSizeRel "3 difference(s): option_test (pinned fails 1, passes), impl_defined_test (pinned not-built, passes), file_test (pinned not-built, passes)"; "riscv.py run rv32 --toolchain ncc-1.0.11 --report-only ended with status 0", and rv64's; the job's annotations 28, all notices. | a test that fails or times out, another line or status, or an error | L: GCC 10.2.0's code and newlib 3.3.0, unmeasured on a test; GCC 10.5 passes all 61 here |
+| S7 | **The `riscv` job and `2`'s other jobs**: green, the `microblaze` and `e5500` legs taking their toolchains from the cache; their notices #225's, times and `embedded`'s slowest header aside, the `armhf-native` legs' processor following their runners. No annotation in `2` outside `gaisler` but those 232, all notices. | a failure, a leg that builds a toolchain, another notice, another annotation or count | M: 93 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service) |
+| S8 | **`8`**: its two jobs green, neither with an annotation; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #316's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: NCC's specs, which the log shows; the number of
+`R_RISCV_HI20` relocations; where apt takes `qemu-system-misc` from; the
+times.
+
+### What follows
+
+- If S4 to S6 hold, NCC's outcomes can be pinned in
+  `tools/riscv/pins.txt`, with a toolchain column, as `leon`'s
+  (VERIFY-271), and the run enforced: the author's choice. '59 is then
+  done.
+- If a test does otherwise, or a step fails, the cause is measured, and
+  pinned with its reason, before anything is enforced.
+- If NCC's `libc.a` has no `R_RISCV_HI20` relocation, its libraries
+  reach 0x80000000, and rv64 could run in machine mode from there, as
+  rv32 does.
