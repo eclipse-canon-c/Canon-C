@@ -69609,3 +69609,77 @@ GCC 10.2.0 and newlib 3.3.0, on QEMU's `virt` machine at RV32IMAC and
 RV64IMAC, are held to their pins: a difference fails `gaisler`. With
 BCC2's LEON3 runs (VERIFY-271, VERIFY-275), both of Gaisler's free
 toolchains run the tests, held to their pins: '59 is done.
+
+---
+
+## VERIFY-278: Pre-registration — '51: VERIFY-039 Closed, the Paper's Corrections Listed by Section
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-278 |
+| **Date**       | 2026-12-16 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | c1b9ced4 (VERIFY-277's change; its close is pushed with this): `2` #227 and `8` #318 there, green. |
+| **Scope**      | `docs/deviations.md` alone: VERIFY-039's Status update, CLOSED, and its closing section, the paper's corrections listed by the paper's section. No code, contract, pin, workflow or other document changes. |
+| **Category**   | To-do item '51, VERIFY-039's paper corrections and the rest of its audit: the author's choice of 2026-12-16, of three: the corrections listed in VERIFY-039's close, and the record closed. |
+
+### What is missing
+
+VERIFY-039, opened 2026-10-08, is marked OPEN. Its audit is done: the
+main pass closed on 2026-10-20, every pinned residual filed by name under a
+block in force, the goals the reading found false for an admitted call
+repaired, from G1 to G21, and the record coverage job a gate since CI
+#1373; the five comments it owed outside the docs were made by 2026-12-02
+(VERIFY-172). What keeps it open is the paper's corrections, which it
+defers to the paper's update. It names them only in part ("among them",
+the main pass's close): they lie in its sections, from G4 to G21's and the
+batches', and in VERIFY-040's. The paper is not in this repository; its
+figures are frozen at 96a8c5d (VERIFY-041).
+
+### What is decided
+
+- **The author's choice**, of three: the corrections listed in
+  VERIFY-039's close, and the record closed; the author applies them at
+  the paper's update.
+- **The close**: a Status update row under VERIFY-039's Status, as later
+  records carry one, dated 2026-12-16, CLOSED; and at the record's end,
+  before VERIFY-040, a section, "Closed (2026-12-16): the paper's
+  corrections, listed (VERIFY-278)": what closes, and a table of the
+  corrections by the paper's section, each row what the record says the
+  paper says, what holds, and where the record found it.
+- **What a row gives**: the record's words for the paper, not the paper's,
+  which no one here has read; what holds, in the record's words; figures
+  as the record gives them, or at 96a8c5d, where the paper is frozen.
+- **The audit's scope is not reopened**: the main pass's close stands.
+  VERIFY-036, the other record marked OPEN, is outside '51.
+- **Nothing else changes**: the documents under `docs/` took the record's
+  corrections in the docs-only sweep (3ac69a4); no block, pin or filing
+  moves, so *A* does not.
+
+### Measured here
+
+- **The corrections**: every sentence of VERIFY-039 and VERIFY-040 that
+  names the paper, 57 of the 99 lines in `docs/deviations.md` that do, read
+  in its section; with VERIFY-025's correction, which VERIFY-040 dated, and
+  VERIFY-041's note of the freeze: fifteen rows, from §2 and §5's reading of
+  *A* to §6.3's count.
+- **The close applied to a copy of the tree**:
+  `tools/record_coverage.py --strict --complete` exits 0, its report the
+  same 90 lines as before, word for word ("SUMMARY  stale listed goals: 0
+  empty blocks: 0 ..."); the 26 steps of `8 · Records` pass.
+- **`which_workflows.py`**: `8` alone, for `docs/deviations.md`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| U1 | **The workflows**: `8` alone runs, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| U2 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #318's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)", and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #318's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times.
+
+### What follows
+
+- '51 is done with this record's close; the paper's update, the author's,
+  takes the list.
+- The next item, the author's choice: '60 is next in order.
