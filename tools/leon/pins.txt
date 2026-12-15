@@ -10,7 +10,7 @@
 # LEON3 and ERC32, and bcc-2.3.1's, Gaisler's BCC2, at LEON3, from the
 # gaisler job's run of VERIFY-270 (enforced since VERIFY-271). A run in
 # BCC2's own board support package (leon.py --bsp) is held against them
-# too, report only (VERIFY-274).
+# too, enforced since VERIFY-275 (VERIFY-274's run measured it).
 #
 # TEST              TOOLCHAIN  CORES  BUILDS                     OUTCOME
 #

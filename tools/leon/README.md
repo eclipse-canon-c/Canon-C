@@ -65,8 +65,8 @@ package `leon3` is used: its start files, trap table, system calls,
 console and `_exit`, in place of `start.S`, `sys.c` and `leon3.ld`, and
 `bsp_exit.c`'s line of the exit status before BCC2's `_exit`; held
 against the same pins; `bsp_fpu.c` turns the FPU on, which BCC2's
-start-up leaves off on QEMU (VERIFY-273). Report only in the `gaisler`
-job (VERIFY-274).
+start-up leaves off on QEMU (VERIFY-273). Held to them in the `gaisler`
+job since VERIFY-275, VERIFY-274's run having measured them.
 The first line of the compiler's `--version` must be the toolchain's,
 `(GCC) 13.3.0` or `(bcc-v2.3.1) 13.2.1`, or the run fails.
 `CANON_LEON_TITLE`, when set, names the notices and the legs' lines in
@@ -80,6 +80,6 @@ before the core's flags in the tests' compiles. Locally, on Ubuntu
 **Runs.** LEON3 from VERIFY-207's run 1 and ERC32 from VERIFY-208's,
 enforced: each core's pins measured before it with the same toolchain
 and simulator. LEON3 with BCC2 from VERIFY-271's run 1, on the outcomes
-VERIFY-270's run measured; in BCC2's board support package, report
-only, since VERIFY-274. The predictions and their scores are in
-`docs/deviations.md`.
+VERIFY-270's run measured; in BCC2's board support package from
+VERIFY-275's run 1, on the outcomes VERIFY-274's run measured. The
+predictions and their scores are in `docs/deviations.md`.
