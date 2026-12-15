@@ -69474,3 +69474,108 @@ scripts: all but `stopwatch_test` built, and all those passed, at the
 four build types. Nothing holds that run yet. The account of why BCC2's
 programs start with the FPU off is corrected: QEMU's boot code leaves EF
 clear, and BCC2's start-up keeps it so.
+
+---
+
+## VERIFY-277: Pre-registration — '59's End: the RISC-V Tests With Gaisler's NCC for NOEL-V Held to Their Pins, a Step for Each Core
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-277 |
+| **Date**       | 2026-12-16 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | a5d00055 (VERIFY-276's change; its close is pushed with this): `2` #226 and `8` #317 there, green. |
+| **Scope**      | `tools/riscv/pins.txt`: a toolchain column, the lines for picolibc and GCC 13.2 marked `ubuntu`. `tools/riscv/riscv.py`: the column read, checked and matched, each leg's summary naming its toolchain; its docstring's, `start.S`'s and `rv64.ld`'s words on the code model, as VERIFY-276's run measured it. `.github/workflows/platforms.yml`: the `gaisler` job's run with NCC without `--report-only`, a step for NCC's tools and one for each core, no notice of their status; the headers. `tools/riscv/README.md`, `tools/gaisler/README.md`, `.github/workflows/README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`. |
+| **Category**   | To-do item '59: the author's choice of 2026-12-16, on VERIFY-276's run, of three: NCC's run held to its pins, a step for each core, the 64-bit run as it ran. |
+
+### What is missing
+
+VERIFY-276's run ran the library's tests with NCC 1.0.11, Gaisler's
+toolchain for NOEL-V, at RV32IMAC and RV64IMAC, report only: every test
+built but `stopwatch_test`, and every one built passed, at the four
+build types. Nothing holds them there: a test that came to fail with NCC
+would be reported and not caught. The run compared them with the pins of
+the `riscv` job's toolchain, from which they differ in three tests those
+pins hold for picolibc and GCC 13.2. GitHub kept ten of the step's
+twelve notices, rv64 MinSizeRel's line and rv64's status in the log only.
+And `riscv.py`'s docstring, `start.S`, `rv64.ld` and the documents take
+NCC's 64-bit libraries to be compiled for addresses below 2 GB: NCC
+1.0.11's `libc.a` is not, at either width.
+
+### What is decided
+
+- **The author's choice**, of three: NCC's run held to its pins, a step
+  for each core, the 64-bit run as it ran, in supervisor mode under Sv39.
+- **The pins** gain a toolchain column, as `tools/leon/pins.txt`'s did in
+  VERIFY-271: `all`, `ubuntu` or `ncc-1.0.11`. `stopwatch_test` holds for
+  `all`, neither picolibc nor NCC's newlib declaring `clock_gettime`;
+  `file_test` and `impl_defined_test`, picolibc having no rename, and
+  `option_test`, GCC 13.2's wrong code, for `ubuntu`. NCC needs no line of
+  its own: VERIFY-276's run's outcomes, every test passing but
+  `stopwatch_test`, are those lines' for it. The `ubuntu` toolchain's are
+  as they were.
+- **`riscv.py`** reads the column, its toolchain `all` or one of
+  `TOOLCHAINS`; matches a test's pin by toolchain, core and build type;
+  checks that no two lines name a test for the same toolchain, core and
+  build type; and names the toolchain in each leg's summary.
+- **The steps**, after the LEON3 runs, whatever those gave, once the
+  archives are fetched: one that links NCC's tools under `riscv.py`'s
+  names and prints NCC's specs; then `riscv.py run rv32 --toolchain
+  ncc-1.0.11`, and `rv64`, a step each, without `--report-only` and
+  without a notice of their status, rv64's whatever rv32's gave; one
+  upload after them. Five notices a step: GitHub keeps ten notices a step
+  (actions/toolkit's page on problem matchers).
+- **The 64-bit run as it ran**: linked from 0x40000000 and mapped onto
+  the RAM by a page of Sv39, in supervisor mode. The words on it say what
+  VERIFY-276's run measured: NCC 1.0.11's `libc.a` makes no address with
+  `lui`, at either width, and would link at 0x80000000; NCC 1.0.4's 64-bit
+  libraries could not.
+- **The documents**: `tools/riscv/README.md` and
+  `tools/gaisler/README.md`; the CI map's row 2;
+  `docs/architectures.md`'s RISC-V row, which NCC joins, and its planned
+  line, which it leaves; `docs/status.md`'s RISC-V row;
+  `docs/verification.md`'s paragraph and its row for `gaisler`; the
+  workflow's headers.
+
+### Measured here
+
+- **VERIFY-276's run against the new pins**: its NCC outcomes, every test
+  passing at each of its eight legs but `stopwatch_test`, not built, make
+  no difference from them; the `ubuntu` toolchain's four lines give what
+  they gave.
+- **The `ubuntu` path with the new pins**: rv32's and rv64's four legs
+  "as pinned", their notices #226's word for word, times aside; each
+  leg's summary naming `ubuntu`.
+- **The run enforced**, with VERIFY-276's stand-in for NCC (Ubuntu's
+  GCC 13.2.0 and newlib 4.4.0 built from Ubuntu's `newlib-source`): rv64
+  Debug "as pinned"; RelWithDebInfo "1 difference(s): option_test (pinned
+  passes, fails 1)", the stand-in's GCC being 13.2; the run's status 1,
+  its error "1 difference(s) from tools/riscv/pins.txt".
+- **`riscv.py check`**: "riscv check: 4 pins, 61 tests in
+  CMakeLists.txt; 0 problem(s)"; **`leon.py check`** as before, 9 pins.
+  **`which_workflows.py`**: `2` and `8`; its check "19 workflows, 809
+  files their jobs read against their paths: 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| T2 | **The `gaisler` job's LEON3 part**: green; the archives from the cache; the fetch's two notices, the probe's four, the run with `tools/leon/`'s files' five and the run in BCC2's board support package's five #226's word for word, times aside. | a failure, or another notice | H: the same archives, QEMU and code |
+| T3 | **NCC's tools**: the step green; NCC's `startfile`, `endfile`, `lib` and `link` specs in its log, #226's. | a failure, or other specs | H: the same archive |
+| T4 | **NCC at rv32, enforced**: the step green; its probe's notice #226's word for word; its four legs "gaisler ncc rv32 Debug: 61 tests, 60 passed, 0 failed, 1 not built (stopwatch_test); as pinned", and so at Release, RelWithDebInfo and MinSizeRel, times aside; no notice of its status. | the step red, another notice, or a status notice | H: VERIFY-276's run, the same archive, QEMU and code, its outcomes checked against the new pins here |
+| T5 | **NCC at rv64, enforced**: the step green, run after rv32's; its probe's notice #226's word for word; its four legs "gaisler ncc rv64 …: 61 tests, 60 passed, 0 failed, 1 not built (stopwatch_test); as pinned", times aside; no notice of its status. | the step red, another notice, or a status notice | H: as T4 |
+| T6 | **The `riscv` job**: both legs green; their ten notices #226's word for word, times aside, each leg "as pinned". | a failure, or another notice | H: run here with the new pins |
+| T7 | **`2`'s other jobs**: green, the `microblaze` and `e5500` legs taking their toolchains from the cache; their notices #226's, times and `embedded`'s slowest header aside, the `armhf-native` legs' processor following their runners. No annotation in `2` outside `gaisler` but those and the `riscv` job's, 232; with the `gaisler` job's 26, 258, all notices. | a failure, a leg that builds a toolchain, another notice, another annotation or count | M: 91 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service) |
+| T8 | **`8`**: its two jobs green, neither with an annotation; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #317's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: where apt takes its package files from; the times.
+
+### What follows
+
+- If T3 to T5 hold, '59 is done: the LEON vendor's toolchain and the
+  NOEL-V vendor's both run the tests, held to their pins.
+- If NCC 1.0.11's `libgcc.a` and `libbcc.a` make no address with `lui`
+  either, the 64-bit run could go to machine mode from 0x80000000, as
+  rv32's, the mapping dropped: the author's choice.
+- The next item, the author's choice: '51 is next in order.
