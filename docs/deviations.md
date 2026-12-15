@@ -67303,6 +67303,7 @@ struct type, at `int`, the same macro body. '87 is done.
 | **ID**         | VERIFY-263 |
 | **Date**       | 2026-12-15 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: D1, D2, D4 and D5 MATCH; D3 MISS. CLOSED: four of five ("Scored", below). `2`, `8` and `17` ran, green at their first attempt, and `tcc`'s four legs passed 61 of 61 tests each, every notice and line as predicted. D3's miss is one of `2`'s other notices: `armhf-native (Debug, off)` ran on its processor this time, where #213's runner did not start 32-bit Arm code. VERIFY-246, VERIFY-248 and VERIFY-249 set those legs' processor aside; this record did not. '25 is done. The Status above is the record as committed. |
 | **Baseline**   | 2afbba81 (VERIFY-262's change; its close is pushed with this): `8` #303, `17` #68 and `18` #24 there, green. `2`'s last run, #213 at f9a7cbcb, green; nothing `2` reads has changed since. |
 | **Scope**      | `.github/workflows/platforms.yml`: the job `tcc`, four legs, and the workflow's header. `.github/workflows/README.md`, `README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: TinyCC where each lists the compilers and the builds. |
 | **Category**   | To-do item '25, tcc in CI, the author's choice (2026-12-15). |
@@ -67424,3 +67425,36 @@ told that another job may be creating it; and the order the legs end in.
 - **tcc's false report under `-b`** is the author's to send upstream, if
   the author chooses, once checked against tinycc's current sources:
   Ubuntu's is a snapshot of 2020.
+
+### Scored (2026-12-15)
+
+The push of 51fd23f9, 72b04dd3 and 963362c6 started three workflows, each
+green at its first attempt: `17` #69 in 15 s, `8` #304 in 16 s and `2`
+#214 in 27.9 minutes. Their 75 jobs gave 208 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| D1 | **MATCH.** `2`, `8` and `17` ran, and no other; the push's two earlier commits started no run. |
+| D2 | **MATCH.** `tcc`'s four legs green at their first attempt, each in 19 to 23 s, and their four notices word for word: "tcc Release off: Ubuntu's tcc 0.9.27+git20200814.62c30a4a-1, C99 without `__GNUC__`; 61 of 61 tests passed", and the same at "Release debug", "Debug off" and "Debug debug". In each log "tcc version 0.9.27 (x86_64 Linux)", "The C compiler identification is TinyCC", both 64-bit atomic checks failed, and "100% tests passed, 0 tests failed out of 61". The install: one package file, "0 from the cache, 1 fetched, 0 left to apt"; `tcc (Release, off)` saved the entry, and the three others were told that another job may be creating it. |
+| D3 | **MISS.** `2`'s 68 other jobs green, with 203 notices and no other annotation; 202 of the notices #213's, times and `embedded`'s slowest header aside. The other is `armhf-native (Debug, off)`'s: "on the processor, CPU implementer 0x41, part 0xd49, not under QEMU", where #213's runner, part 0xd84, did not start 32-bit Arm code. The leg reports the processor its runner has, which VERIFY-246, VERIFY-248 and VERIFY-249 set aside in their predictions for `2`, and D3 did not. |
+| D4 | **MATCH.** `8`'s two jobs green, neither with an annotation; "workflow lists: 19 workflows, 803 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #303's. |
+| D5 | **MATCH.** `17` green, its notice #68's. |
+
+Four of five.
+
+**Not predicted.** The times: `2` in 27.9 minutes, where #213 took 10.2.
+Ubuntu's binutils had moved from 2.42-4ubuntu2.11 to 2.42-4ubuntu2.12, so
+the fourteen jobs that build a toolchain from Ubuntu's source packages
+found none under their new keys and built it again: `renesas`' five
+legs, `armeb`'s four, `arc`, `powerpc`'s two, `mips` and `leon`, the
+longest `renesas (rx)`, in 27.8 minutes. Their notices were #213's all
+the same.
+
+**Closed.** `2`'s `tcc` builds and runs the tests with Ubuntu's TinyCC, a
+C99 compiler without GNU C, at Release and Debug, each also at
+`CANON_LIFETIME=debug`: every header on its portable branch, the
+fallbacks the proofs check, 61 of 61 in each leg, and a failure fails
+the push. D3's miss is the record's, a caveat left out: the
+`armhf-native` legs report the processor their runner has, and their
+notices say which; nothing to change. '25 is done. The to-do row's next
+is '51, VERIFY-039's audit, or the author's other choice.
