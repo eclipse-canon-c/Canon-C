@@ -69274,6 +69274,7 @@ what ran before it left it; under QEMU's `-kernel` start that is clear.
 | **ID**         | VERIFY-276 |
 | **Date**       | 2026-12-16 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-16 — Scored: S1, S2, S4, S5, S7 and S8 MATCH; S3 and S6 MISS. CLOSED: six of eight ("Scored", below). `2` and `8` ran at their first attempt, both green, every annotation a notice. The library's tests ran with Gaisler's NCC 1.0.11 for NOEL-V, GCC 10.2.0 and newlib 3.3.0, on QEMU's `virt` machine at RV32IMAC and RV64IMAC, report only: every test built but `stopwatch_test`, and every one built passed at the four build types, `option_test` among them, GCC 13.2's wrong code not being GCC 10.2's. S3 missed: NCC 1.0.11's `libc.a` has no `R_RISCV_HI20` relocation at either width, where the record took its 64-bit libraries to be compiled for addresses below 2 GB, as NCC 1.0.4's were. S6 missed on its count alone: the job has 26 annotations, not 28, GitHub keeping ten notices a step and the step writing twelve. The Status above is the record as committed. |
 | **Baseline**   | d1316261 (VERIFY-275's change; its close is pushed with this): `2` #225 and `8` #316 there, green. |
 | **Scope**      | `tools/riscv/`: `riscv.py --toolchain`, `toolchain.cmake` reading the tests' compile and link from `riscv.py`, and newlib's start, system calls and memory on QEMU's `virt` machine, new (`start.S`, `sys.c`, `rv32.ld`, `rv64.ld`); `qemu.sh`'s and `README.md`'s words. `.github/workflows/platforms.yml`: the `gaisler` job's step with NCC, report only, its upload, QEMU for RISC-V installed, `%asr17`'s notice and disassembly gone from the step in BCC2's board support package; the headers. The FPU's account corrected in `tools/leon/bsp_fpu.c`'s comment, `tools/leon/leon.py`'s and `README.md`, `tools/gaisler/README.md`, `docs/architectures.md`. `.github/workflows/README.md` and `docs/verification.md`. |
 | **Category**   | To-do item '59: the author's choice of 2026-12-16, on VERIFY-275's run, of three: NOEL-V with NCC, report only first. |
@@ -69430,3 +69431,46 @@ times.
 - If NCC's `libc.a` has no `R_RISCV_HI20` relocation, its libraries
   reach 0x80000000, and rv64 could run in machine mode from there, as
   rv32 does.
+
+### Scored (2026-12-16)
+
+The push of f1fa1cfc, 87f1fda4 and a5d00055 started two workflows, each
+at its first attempt: `8` #317 green in 16 s, and `2` #226 green in 8.1
+minutes. Their 96 jobs gave 258 annotations, all notices, all in `2`.
+
+| # | scored |
+|---|--------|
+| S1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| S2 | **MATCH.** `gaisler` green, in 3.2 minutes; the archives from the cache; the fetch's two notices, the probe's four, the run with `tools/leon/`'s files' five and the run in BCC2's board support package's five #225's word for word, times aside; no notice of `%asr17`. |
+| S3 | **MISS.** The version line passed the check, "riscv64-unknown-elf-gcc (ncc-v1.0.11) 10.2.0"; "newlib 3.3.0; libraries rv32imac/ilp32" and "newlib 3.3.0; libraries rv64imac/lp64", each with `_WANT_IO_LONG_LONG 1` and `_MB_CAPABLE undefined`; but "libc.a's R_RISCV_HI20 relocations 0" at each, not more than 0. |
+| S4 | **MATCH.** NCC built `start.S`, `sys.c` and the probe and linked them, at both cores; "gaisler ncc rv32 probe" and "gaisler ncc rv64 probe" the `riscv` job's probe notices of #225 word for word, but the titles. |
+| S5 | **MATCH.** At each of the eight legs every test built but `stopwatch_test`: "implicit declaration of function 'clock_gettime'". |
+| S6 | **MISS.** Every outcome as predicted: at each core, at the four build types, "61 tests, 60 passed, 0 failed, 1 not built (stopwatch_test)", the two differences at Debug and Release and the three at RelWithDebInfo and MinSizeRel word for word, times aside, `option_test` passing; "riscv.py run rv32 --toolchain ncc-1.0.11 --report-only ended with status 0", and rv64's; no error. But the job's annotations are 26, not 28: GitHub keeps ten notice annotations a step, and the step wrote twelve. Its last two, rv64 MinSizeRel's line and rv64's status, are in the log only. |
+| S7 | **MATCH.** The `riscv` job's two legs and `2`'s 91 other jobs green; the eight `microblaze` legs and the four `e5500` legs took their toolchains from the cache, their build skipped. Their notices #225's, times aside: `embedded`'s slowest header `algo/any_all/any_all.h` again, at 0.03 s, and the `armhf-native` legs on their runners' processors, three a part 0xd49 and one, Release off, a part 0xd84, not run, as the record set aside. No annotation outside `gaisler` but those 232, all notices. |
+| S8 | **MATCH.** `8`'s two jobs green, neither with an annotation; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #316's. |
+
+Six of eight.
+
+**Not predicted.** NCC's specs. Its `startfile` is "first.S.o%s
+crt0.S.o%s crtbegin%O%s", its `endfile` "crtend%O%s", its `lib`
+"--start-group -lbcc -lc --end-group", and its `link`
+"-melf%{march=rv32*:32}%{march=rv64*:64}lriscv %{mno-relax:--no-relax}
+%{shared}": NCC links its board support package's library, `libbcc`, of
+its own accord, and `-nostartfiles` drops its start files, not that
+library; the tests linked with `tools/riscv/`'s system calls before it,
+and ran. The code model: NCC 1.0.11's `libc.a` makes no address with
+`lui` at either width, and can be linked at 0x80000000; its `libgcc.a`
+and `libbcc.a` were not counted. The cap: GitHub keeps ten notice
+annotations a step, ten warnings and ten errors, and fifty a job
+(actions/toolkit's page on problem matchers, its limitations). The
+install: "14 package file(s): 13 from the cache, 1 fetched". The times:
+`2` in 8.1 minutes, `gaisler` in 3.2, its step with NCC 48 s; `8` in
+16 s.
+
+**Closed.** The library's 61 tests ran with Gaisler's NCC 1.0.11 for
+NOEL-V, GCC 10.2.0 and newlib 3.3.0, on QEMU's `virt` machine at both
+widths, with `tools/riscv/`'s start file, system calls and linker
+scripts: all but `stopwatch_test` built, and all those passed, at the
+four build types. Nothing holds that run yet. The account of why BCC2's
+programs start with the FPU off is corrected: QEMU's boot code leaves EF
+clear, and BCC2's start-up keeps it so.
