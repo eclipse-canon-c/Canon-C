@@ -68180,3 +68180,153 @@ of 61 in its four legs, no AltiVec or VSX instruction in the tests' code,
 and QEMU's e5500 refusing one that its POWER9 runs. With VERIFY-267's
 PowerPC 750, '58 is done. Later runs take the toolchain from the cache.
 The to-do list's next is the author's choice.
+
+---
+
+## VERIFY-269: Pre-registration — '57: MicroBlaze, Xilinx's Soft Core, the Tests at Both Byte Orders on QEMU's MicroBlaze Configured as GCC's Smallest, With GCC and glibc Built From Ubuntu's Source Packages
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-269 |
+| **Date**       | 2026-12-15 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | f0806a63 (VERIFY-268's change; its close is pushed with this): `2` #218 and `8` #309 there, green. |
+| **Scope**      | `tools/microblaze/`, new: `build.sh`, a toolchain for MicroBlaze Linux at either byte order, on the pattern of `tools/armeb/build.sh`, and `README.md`. `.github/workflows/platforms.yml`: the job `microblaze`, `tools/microblaze/**` in its lists of paths, and the workflow's header. `.github/workflows/README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: MicroBlaze where each lists the platforms tested and the toolchains built from Ubuntu's sources. |
+| **Category**   | To-do item '57, MicroBlaze, the author's choice of 2026-12-15, next after '58. |
+
+### What is missing
+
+'57: Xilinx's MicroBlaze, the soft core of space-grade Xilinx FPGAs,
+with GCC and the tests under QEMU, tested and not only compiled. No job
+builds for it. Ubuntu has no compiler for MicroBlaze, and no kernel
+headers for it; QEMU 8.2 has it, in user mode too (`qemu-microblaze`,
+`qemu-microblazeel`). MicroBlaze is configured per design, with or
+without a barrel shifter, a multiplier, a divider and an FPU, and is
+big-endian on its first bus, PLB, and little-endian on AXI, today's.
+
+### What is decided
+
+- **The toolchains**, `tools/microblaze/build.sh TARGET PREFIX`, for
+  `microblaze-linux-gnu` (big-endian) and `microblazeel-linux-gnu`
+  (little-endian): `armeb`'s steps, binutils 2.42, GCC 13.3.0 and glibc
+  2.39 from the release tarballs of Ubuntu's source packages, each
+  package checked against Ubuntu's signed index, Ubuntu's own patches not
+  applied. The kernel's headers made from Ubuntu's kernel source,
+  `linux-source-6.8.0` (`make ARCH=microblaze headers`), its 2 GB tree
+  removed once they are copied. GCC's defaults its own, its smallest
+  MicroBlaze (`-mcpu=v4.00.a`, soft multiply, divide and float, no
+  barrel shifter or pattern compare), so that glibc, libgcc and libatomic
+  are that core's code too. GCC's shared libraries, `libgcc_s` and
+  `libatomic`, copied into the sysroot's `lib`, beside glibc's, where a
+  program finds them, as Ubuntu's cross packages put them. Kept in the
+  Actions cache, a key for each target: the three source packages'
+  versions, `linux-source-6.8.0`'s from apt's index, and the script's
+  hash. The kernel's source, 358 MB, installed only when the toolchain is
+  built, through `.github/actions/apt-install` under its own cache name.
+- **The job**, `microblaze`, in `2`: eight legs, each byte order at
+  Release and Debug, each with `CANON_LIFETIME` off and `debug`. Each
+  test runs under `qemu-microblaze` or `qemu-microblazeel` in the
+  toolchain's sysroot, on QEMU's MicroBlaze configured as GCC's smallest
+  core, with the exception for an illegal instruction on
+  (`microblaze,use-barrel=off,use-div=off,use-hw-mul=0,use-fpu=0,use-pcmp-instr=off,use-msr-instr=off,ill-opcode-exception=on`).
+  The check step requires the binaries MicroBlaze's at the leg's byte
+  order (`file`); the compiler's defaults the smallest core's
+  (`-Q --help=target`); QEMU's processor that core by its version
+  registers, which a probe reads (`mfs`): PVR0's bits for the barrel
+  shifter, divider, multiplier and FPU clear (mask 0x78000000), PVR2's
+  for the exception set (0x10); and `lifetime_test` among the tests that
+  call a 64-bit atomic of libatomic. Its notice: "microblaze <endian>-endian
+  <build type> <lifetime>: GCC's smallest MicroBlaze, no barrel shifter,
+  multiplier, divider or FPU, on QEMU's, PVR0 0x87802400; 61 of 61 test
+  binaries linked with libatomic, N calling its 64-bit atomics". A
+  control step: a program compiled with `-mxl-barrel-shift` exits with 1
+  on that core and with 0 on QEMU's default.
+- **The documents**: a row in `docs/architectures.md`'s "Tested on"; a
+  row in `status.md`; MicroBlaze in `verification.md`'s list of what is
+  tested and not proved and its row of the builds, and in the CI map's
+  row 2 and its line on toolchains built from Ubuntu's sources; the
+  workflow's header; `tools/microblaze/README.md`.
+
+### Measured here
+
+With Ubuntu 24.04's packages, the apt index refreshed today:
+`binutils-source` 2.42-4ubuntu2.12, `gcc-13-source`
+13.3.0-6ubuntu2~24.04.1 (its tarball the archive's ~24.04.2's, byte for
+byte, VERIFY-268), `glibc-source` 2.39-0ubuntu8.13, `linux-source-6.8.0`
+6.8.0-155.155 (installed today, for this) and `qemu-user`
+1:8.2.2+ds-0ubuntu1.20.
+
+- **The toolchains.** Little-endian first, in 28.8 minutes on two CPUs,
+  then big-endian in 32.6: binutils, GCC's first stage, 955 kernel
+  headers in 17 s after a minute's unpacking, glibc in 5 minutes, GCC's
+  second stage. On
+  them the tests' first run failed, all 61: "libatomic.so.1: cannot open
+  shared object file". GCC installs its shared libraries beside its
+  tools (`PREFIX/TARGET/lib`), not in the sysroot, and every test is
+  linked with libatomic, as CMake names it for each test where the
+  64-bit atomic needs it, and GCC as released links without
+  `--as-needed`, which drops it from a test that does not call it at
+  Ubuntu's (`big-endian-32`'s "1 of 61"). With `libgcc_s.so.1` and
+  `libatomic.so.1` copied into the sysroot's `lib`, the tests ran;
+  `build.sh` copies them since. The second time, `build.sh` as
+  committed, from nothing: little-endian in 28.1 minutes and big-endian
+  in 28.8, each 162 MB, `libatomic.so.1` and `libgcc_s.so.1` in its
+  sysroot's `lib`; on the little-endian one the four legs gave what they
+  gave on the first, word for word, and the big-endian legs were not
+  run again here: each leg in CI builds its toolchain from nothing too.
+- **The compiler**: "microblazeel-linux-gnu-gcc (GCC) 13.3.0", and
+  `microblaze-linux-gnu-gcc` the same; `-mcpu= v4.00.a`, `-mxl-soft-mul`,
+  `-mxl-soft-div` and `-msoft-float` on, `-mxl-barrel-shift` and
+  `-mxl-pattern-compare` off; `__GCC_ATOMIC_LLONG_LOCK_FREE` 1, so that
+  a 64-bit atomic calls libatomic.
+- **The types**, a probe on QEMU's smallest MicroBlaze: "int 4, long 4,
+  long long 8, pointer 4, size_t 4, double 8, long double 8
+  (LDBL_MANT_DIG 53); aligned: uint64_t 4, double 4, long double 4; char
+  signed; time_t 4, off_t 4", and "0x01020304's first byte" 4
+  little-endian and 1 big-endian.
+- **QEMU's MicroBlaze**: by default every option, PVR0 0xff802400 and
+  PVR2 0xf0037e01. Configured without the barrel shifter, divider,
+  multiplier, FPU, pattern compare and MSR instructions, PVR0 0x87802400
+  and PVR2 0xf0000001, a program compiled with `-mxl-barrel-shift`,
+  `-mno-xl-soft-mul` or `-mno-xl-soft-div` ran and exited with 0, its
+  shift giving 0, its multiply 1 and its divide the dividend, as a core
+  without the illegal-instruction exception runs them; with
+  `ill-opcode-exception=on`, PVR2 0xf0000011, each stopped, "Unhandled
+  hw-exception: 0x2", exit status 1, and the same program at GCC's
+  defaults ran and gave the right answers. `unaligned-exceptions=on`
+  changes nothing in user mode: an unaligned load reads as on the
+  default.
+- **The legs**: the job's steps, as the workflow has them, run here for
+  its eight legs: "QEMU's processor: PVR0 0x87802400, PVR2 0xf0000011",
+  "a barrel shift: exit status 1 on the smallest MicroBlaze, 0 on QEMU's
+  default"; the notices "microblaze little-endian Release off: GCC's
+  smallest MicroBlaze, no barrel shifter, multiplier, divider or FPU, on
+  QEMU's, PVR0 0x87802400; 61 of 61 test binaries linked with libatomic,
+  1 calling its 64-bit atomics", the same at Debug off and at big-endian,
+  and with 24 calling at the `debug` legs, the counts `big-endian-32`'s;
+  "100% tests passed, 0 tests failed out of 61" at each.
+- **`which_workflows.py`**: `2` and `8`; its check "19 workflows, 807
+  files their jobs read against their paths: 0 problem(s)", one more
+  than #309's: `tools/microblaze/build.sh`, read by `2`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| J1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| J2 | **`microblaze`**: its eight legs green at their first attempt. Each finds no toolchain in the cache, its key new, installs `linux-source-6.8.0` 6.8.0-155.155 and builds the toolchain within its 120 minutes, from the packages at the versions above, `gcc-13-source` the archive's ~24.04.2. In each log the compiler's "(GCC) 13.3.0", "QEMU's processor: PVR0 0x87802400, PVR2 0xf0000011", "a barrel shift: exit status 1 on the smallest MicroBlaze, 0 on QEMU's default", and "100% tests passed, 0 tests failed out of 61"; one notice each, "microblaze <endian>-endian <build type> <lifetime>: GCC's smallest MicroBlaze, no barrel shifter, multiplier, divider or FPU, on QEMU's, PVR0 0x87802400; 61 of 61 test binaries linked with libatomic, 1 calling its 64-bit atomics" at the `off` legs and 24 at the `debug` legs. | a failure, a leg that finds a toolchain, another notice, or another line | M–H: the job's steps run here on toolchains `build.sh` built from the same tarballs; the build on GitHub's runners not measured |
+| J3 | **`2`'s other jobs**: their 85 green, the `e5500` legs taking their toolchain from the cache #218 saved, and their 224 notices #218's, times and `embedded`'s slowest header aside, and the `armhf-native` legs' processor following their runners. No other annotation in `2`. | a failure, an `e5500` leg that builds, another notice, or another annotation | M: 85 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service) |
+| J4 | **`8`**: its two jobs green, neither with an annotation; "workflow lists: 19 workflows, 807 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #309's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times, the toolchains' builds among them; how
+many package files each install lists, takes from the cache and
+fetches; and which leg saves each cache entry, the others told that
+another job may be creating it.
+
+### What follows
+
+- **If J2 holds**, '57 is done: the tests run on MicroBlaze at both byte
+  orders, on its smallest configuration, as QEMU models it. A MicroBlaze
+  with its options (barrel shifter, multiplier, divider, FPU) would be
+  legs of their own, compiled for them, if the author wants them. The
+  to-do list's next is the author's choice.
