@@ -67871,6 +67871,7 @@ WebAssembly. The to-do list's next is the author's choice.
 | **ID**         | VERIFY-267 |
 | **Date**       | 2026-12-15 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: H1, H2, H3 and H4 MATCH. CLOSED: four of four ("Scored", below). `2` and `8` ran at their first attempt, both green. `big-endian-32` compiled for the PowerPC 750 and run on QEMU's model of it, its probe answering 0x00080301, 61 of 61 in each of its four legs, as predicted; `cortex-m (m7, newlib, arm-15.3.rel2)`, whose upload failed at #216, green. '58's first part is done; its second, the RAD5545's e5500, is a toolchain built for it from Ubuntu's source packages, the author's choice of 2026-12-15 (VERIFY-268). The Status above is the record as committed. |
 | **Baseline**   | d633cd9f (VERIFY-266's change; its close is pushed with this): `8` #307 and `17` #71 there, green; `2` #216 red at its first attempt, one job's upload failing, not from the change (VERIFY-266's G3), not run again since. |
 | **Scope**      | `.github/workflows/platforms.yml`: the job `big-endian-32`, compiled for the PowerPC 750 and run on QEMU's model of it, a probe of its processor version register, its notice and its comment; the workflow's header. `.github/workflows/README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: the 750 where each lists 32-bit PowerPC, and in `architectures.md` a planned line for the RAD5545's cores, with what holds them back. |
 | **Category**   | To-do item '58, the cores of the RAD750 and the RAD5545, with the author's choice of 2026-12-15: both, on QEMU's models of them. |
@@ -67971,3 +67972,31 @@ lists, takes from the cache and fetches.
   the e5500 and run on QEMU's POWER9, where Ubuntu's C library runs,
   which holds the code to the e5500 and not the processor; or '58 ended
   at the 750, the e5500 left planned.
+
+### Scored (2026-12-15)
+
+The push of f00e14cc, 723ada2b and 70dc5337 started two workflows, each
+at its first attempt: `8` #308 green in 14 s, and `2` #217 green in 10.3
+minutes. Their 83 jobs gave 220 annotations, all notices, all in `2`.
+
+| # | scored |
+|---|--------|
+| H1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| H2 | **MATCH.** `big-endian-32`'s four legs green at their first attempt, in 26 to 34 s, each with its one notice as predicted: "big-endian-32 Release off: PowerPC 750, PVR 0x00080301, -mcpu=750; 1 of 61 test binaries linked with libatomic", the same at Debug off, and with 24 of 61 at Release debug and Debug debug. In each log "QEMU's processor: PVR 0x00080301", "100% tests passed, 0 tests failed out of 61", and the versions as here, "powerpc-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0" and "qemu-ppc version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)". |
+| H3 | **MATCH.** `2`'s 77 other jobs green, `cortex-m (m7, newlib, arm-15.3.rel2)` among them, in 72 s, its upload done; their 216 notices #216's, times aside: `embedded`'s slowest header #216's, `algo/any_all/any_all.h`, at 0.22 s where it took 0.03, and the `armhf-native` legs on #216's processor, part 0xd49. No other annotation in `2`. |
+| H4 | **MATCH.** `8`'s two jobs green, neither with an annotation; "workflow lists: 19 workflows, 805 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #307's. |
+
+Four of four.
+
+**Not predicted.** The install: each `big-endian-32` leg's "27 package
+file(s): 27 from the cache, 0 fetched, 0 left to apt", as at #216. And
+the times: `2` in 10.3 minutes, `8` in 14 s.
+
+**Closed.** `2`'s `big-endian-32` runs the tests on the RAD750's core as
+QEMU models it, the PowerPC 750, compiled for it, the processor checked
+by its version register at each leg: 61 of 61 in its four legs. #216's
+red, GitHub's artifact service, did not come back: its job is green here.
+'58's second part, the RAD5545's e5500, is the author's choice of
+2026-12-15: a toolchain built for the e5500 from Ubuntu's source
+packages, as `armeb`'s is, and the tests run on QEMU's e5500
+(VERIFY-268).
