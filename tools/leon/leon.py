@@ -16,9 +16,9 @@ ERC32 too, sparc-elf-run. That toolchain is "ubuntu", the leon job's;
 board support package unused (the gaisler job, VERIFY-271), or used,
 with --bsp, at LEON3 (VERIFY-272): BCC2's start files, trap table, system
 calls, console and _exit in place of start.S, sys.c and leon3.ld, with
-bsp_fpu.c turning the FPU on in BCC2's start-up, which leaves it off on
-QEMU (VERIFY-273), and bsp_exit.c's line of the exit status before
-BCC2's _exit (VERIFY-274). --toolchain
+bsp_fpu.c turning the FPU on in BCC2's start-up, which keeps it as QEMU's
+boot code leaves it, off (VERIFY-273, VERIFY-275), and bsp_exit.c's line
+of the exit status before BCC2's _exit (VERIFY-274). --toolchain
 names it, "ubuntu" if not; the first line of the compiler's --version
 must be the one named. Each test of CMakeLists.txt is built with it and
 run, with the support files here:

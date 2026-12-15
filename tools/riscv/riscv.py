@@ -1,14 +1,26 @@
 #!/usr/bin/env python3
 """
 riscv.py -- the test suite on bare-metal RISC-V, 32-bit and 64-bit, on
-QEMU's virt machine (VERIFY-211).
+QEMU's virt machine (VERIFY-211), with Ubuntu's toolchain or with
+Gaisler's NCC for NOEL-V (VERIFY-276).
 
 `2 · Platforms`' embedded job compiles the headers and tests for RISC-V
 32 and 64 on bare metal (RV32IMAC and RV64IMAC, with picolibc); this runs
 them. Each test of CMakeLists.txt is built with Ubuntu 24.04's
 riscv64-unknown-elf-gcc and picolibc, the embedded job's, with the same
 flags, and run on QEMU's virt machine, through semihosting, which carries
-its output, the host's files and its exit status:
+its output, the host's files and its exit status. That toolchain is
+"ubuntu", the riscv job's; "ncc-1.0.11" is Gaisler's NCC 1.0.11, GCC
+10.2.0 and newlib 3.3.0 for NOEL-V, Gaisler's RISC-V core, its tools on
+the PATH under the same names, riscv64-unknown-elf-*, its board support
+package unused, as no machine of QEMU's has NOEL-V's peripherals (the
+gaisler job, VERIFY-276): newlib's start and system calls are the files
+here, start.S and sys.c, through the same semihosting, and its memory
+rv32.ld or rv64.ld. NCC's libraries are compiled for addresses below
+2 GB, and the virt machine's RAM is above: at rv64 start.S maps the
+program's addresses, from 0x40000000, onto that RAM with a page of Sv39
+and runs it in supervisor mode. --toolchain names it, "ubuntu" if not;
+the first line of the compiler's --version must be the one named:
 
     rv32   -march=rv32imac -mabi=ilp32: 32-bit, the integer multiply and
            divide, atomics and compressed instructions, soft float; on
@@ -23,8 +35,9 @@ RelWithDebInfo (-O2) and MinSizeRel (-Os). A test passes when it exits
 with status 0, within TIMEOUT seconds. Before the tests, a probe checks
 that QEMU carries a program's output and its exit status, and prints the
 core's macros as the compiler has them, the machine's ISA register (misa)
-as QEMU has it, the type sizes, an unaligned load's result, and whether a
-file written through semihosting reads back.
+as QEMU has it (with NCC, as start.S read it in machine mode), the type
+sizes, an unaligned load's result, and whether a file written through
+semihosting reads back.
 
 The tests that do not pass are pinned, with the reason, in pins.txt: each
 line a test, the cores and build types it holds for, and what the test
@@ -32,18 +45,25 @@ does there: "not-built", "fails N" (N the lines its output begins with
 FAIL), or "times-out", stopped at PINNED_TIMEOUT seconds. A test the pins
 do not name must pass. An outcome other than its pin's is a difference;
 with ENFORCE, a difference fails the run, unless the run is --report-only.
-A run that cannot configure, whose probe fails, that finds no test, builds
-none, or builds a binary that is not RISC-V of the core's width with the
-soft-float ABI, compiled with the core's flags, always fails.
+The pins are the ubuntu toolchain's: NCC's run is --report-only. A run
+whose compiler is not the toolchain named, that cannot configure, whose
+probe fails, that finds no test, builds none, or builds a binary that is
+not RISC-V of the core's width with the soft-float ABI, compiled with the
+core's flags, always fails.
 
-    python3 tools/riscv/riscv.py run CORE [BUILD...] [--report-only]   (rv32, rv64)
+    python3 tools/riscv/riscv.py run CORE [BUILD...] [--toolchain T] [--report-only]
     python3 tools/riscv/riscv.py check
 
-"run" writes its builds and its summaries to riscv_out/, run from the
-repository's root. The steps it shares with tools/msp430/msp430.py and
-tools/cortexm/cortexm.py are those scripts'. "check" is 8 · Records': each
-pin well formed, naming a test of CMakeLists.txt, no two pins for the
-same test and leg, and the support files there.
+CORE is rv32 or rv64, T ubuntu or ncc-1.0.11. "run" writes its builds
+and its summaries to riscv_out/, run from the repository's root, with the
+toolchain on the PATH. CANON_RV_TITLE, when set, begins its notices'
+titles and its legs' lines in place of "riscv": the gaisler job's run
+with NCC. CANON_RV_FLAGS and CANON_RV_LINK, which riscv.py sets, give
+toolchain.cmake the tests' compile and link. The steps it shares with
+tools/msp430/msp430.py and tools/cortexm/cortexm.py are those scripts'.
+"check" is 8 · Records': each pin well formed, naming a test of
+CMakeLists.txt, no two pins for the same test and leg, and the support
+files there.
 """
 import json
 import os
@@ -63,6 +83,7 @@ import msp430   # noqa: E402
 
 PINS = os.path.join(HERE, 'pins.txt')
 OUT = 'riscv_out'
+TITLE = os.environ.get('CANON_RV_TITLE') or 'riscv'
 ENFORCE = True        # from VERIFY-211's run 1: its pins measured before it
 TIMEOUT = 120         # seconds a test, under QEMU
 PINNED_TIMEOUT = 60   # seconds a test pinned to time out
@@ -70,20 +91,35 @@ SHOWN = 6             # differences named in a notice
 
 GCC = 'riscv64-unknown-elf-gcc'
 READELF = 'riscv64-unknown-elf-readelf'
+OBJDUMP = 'riscv64-unknown-elf-objdump'
 CORES = {
     'rv32': {'flags': '-march=rv32imac -mabi=ilp32', 'qemu': 'qemu-system-riscv32',
              'defines': '-DCANON_LIFETIME_NO_ATOMICS', 'class': 'ELF32', 'xlen': '32'},
     'rv64': {'flags': '-march=rv64imac -mabi=lp64 -mcmodel=medany',
              'qemu': 'qemu-system-riscv64', 'defines': '', 'class': 'ELF64', 'xlen': '64'},
 }
+# The toolchains, and what the first line of their GCC's --version holds:
+# Ubuntu 24.04's, with picolibc, and Gaisler's NCC 1.0.11, as VERIFY-270's
+# run found it.
+TOOLCHAINS = {
+    'ubuntu': ' 13.2.0',
+    'ncc-1.0.11': '(ncc-v1.0.11) 10.2.0',
+}
 SPECS = ['--specs=picolibc.specs']
-# The probe's link: toolchain.cmake's CMAKE_EXE_LINKER_FLAGS_INIT, which
-# links the tests; the two must stay the same.
+# With ubuntu, picolibc's semihosting start file and library, and its
+# linker script, its memory in the virt machine's RAM: the tests' link,
+# which toolchain.cmake reads from CANON_RV_LINK, and the probe's.
 LINK = ['--oslib=semihost', '--crt0=semihost', '-Wl,--defsym=__flash=0x80000000',
         '-Wl,--defsym=__flash_size=0x1000000', '-Wl,--defsym=__ram=0x81000000',
         '-Wl,--defsym=__ram_size=0x1000000', '-Wl,--defsym=__stack_size=0x40000']
+# With NCC, start.S and sys.c built with the core's flags and these: no
+# relaxation, which would reach their data from gp, and no jump table,
+# whose addresses canon_riscv_fault could not use (sys.c).
+SUPPORT_FLAGS = ['-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-mno-relax',
+                 '-fno-jump-tables']
 BUILDS = cortexm.BUILDS
-SUPPORT = ('toolchain.cmake', 'qemu.sh', 'pins.txt', 'README.md')
+SUPPORT = ('start.S', 'sys.c', 'rv32.ld', 'rv64.ld', 'toolchain.cmake', 'qemu.sh',
+           'pins.txt', 'README.md')
 PIN = re.compile(r'^(\w+)\s+(all|rv32|rv64)\s+(\S+)\s+(not-built|fails|times-out)'
                  r'(?:\s+(\d+))?$')
 PROBE = r'''#include <stdint.h>
@@ -102,9 +138,15 @@ int main(void)
     int i, n = 0, files, removed;
 
     /* The machine ISA register: its top bits the width, the others the
-       extensions, a bit for each letter. */
+       extensions, a bit for each letter. With NCC, as start.S read it in
+       machine mode, the program running in supervisor mode at rv64. */
+#if defined(CANON_RV_MISA_FROM_START)
+    extern unsigned long canon_riscv_misa;
+    misa = canon_riscv_misa;
+#else
     __asm__ volatile (".option push\n\t.option arch, +zicsr\n\tcsrr %0, misa\n\t.option pop"
                       : "=r"(misa));
+#endif
     for (i = 0; i < 26; i++)
         if (misa & (1ul << i))
             letters[n++] = (char)('a' + i);
@@ -181,33 +223,87 @@ def expected(pins, test, core, build):
     return (m[0]['outcome'], m[0]['fails']) if m else ('passes', None)
 
 
-def versions(core):
+def versions(core, toolchain):
     out = []
     for cmd in ([GCC, '--version'], [CORES[core]['qemu'], '--version']):
         r = sh(cmd)
         out.append(r.stdout.splitlines()[0] if r.returncode == 0 and r.stdout
                    else f'{cmd[0]}: not found')
-    r = sh(['dpkg-query', '-W', '-f=${Package} ${Version}', 'picolibc-riscv64-unknown-elf'])
-    out.append(r.stdout.strip() if r.returncode == 0 else 'picolibc-riscv64-unknown-elf: ?')
+    if toolchain == 'ubuntu':
+        r = sh(['dpkg-query', '-W', '-f=${Package} ${Version}', 'picolibc-riscv64-unknown-elf'])
+        out.append(r.stdout.strip() if r.returncode == 0 else 'picolibc-riscv64-unknown-elf: ?')
+    else:
+        r = sh([GCC, '-print-multi-lib'])
+        out.append('multilibs: ' + ' '.join(r.stdout.split()) if r.returncode == 0
+                   else 'multilibs: ?')
     return out
 
 
-def facts(core):
-    """picolibc's version, the multilib GCC links, and the core's macros."""
+def facts(core, toolchain):
+    """picolibc's version, or newlib's, with whether its printf has long
+    long and multibyte support, and the code model of its libc.a: how
+    many of its relocations make an absolute address with lui
+    (R_RISCV_HI20, medlow); the multilib GCC links, and the core's
+    macros."""
     flags = CORES[core]['flags'].split()
-    r = sh([GCC, *flags, *SPECS, '-E', '-dM', '-x', 'c', '-'], input='#include <stdio.h>\n')
+    specs = SPECS if toolchain == 'ubuntu' else []
+    r = sh([GCC, *flags, *specs, '-E', '-dM', '-x', 'c', '-'], input='#include <stdio.h>\n')
     macros = dict(re.findall(r'^#define (\w+)(?: (.*))?$', r.stdout, re.M))
     keys = ('__riscv_xlen', '__riscv_mul', '__riscv_atomic', '__riscv_compressed',
             '__riscv_float_abi_soft', '__riscv_flen', '__CHAR_UNSIGNED__',
             '__GCC_ATOMIC_INT_LOCK_FREE', '__GCC_ATOMIC_LLONG_LOCK_FREE',
             '__SIZEOF_LONG_DOUBLE__')
+    if toolchain != 'ubuntu':
+        keys += ('_WANT_IO_LONG_LONG', '_MB_CAPABLE')
     sizes = ', '.join(f'{k} {macros.get(k, "undefined")}' for k in keys)
-    version = macros.get('__PICOLIBC_VERSION__', '?').strip('"')
     multi = sh([GCC, *flags, '-print-multi-directory']).stdout.strip()
-    return f'picolibc {version}; libraries {multi or "?"}; {sizes}'
+    if toolchain == 'ubuntu':
+        version = macros.get('__PICOLIBC_VERSION__', '?').strip('"')
+        return f'picolibc {version}; libraries {multi or "?"}; {sizes}'
+    version = macros.get('_NEWLIB_VERSION', '?').strip('"')
+    libc = sh([GCC, *flags, '-print-file-name=libc.a']).stdout.strip()
+    r = sh([OBJDUMP, '-r', libc])
+    hi20 = len(re.findall(r'\bR_RISCV_HI20\b', r.stdout)) if r.returncode == 0 else '?'
+    return (f'newlib {version}; libraries {multi or "?"}; libc.a\'s R_RISCV_HI20 '
+            f'relocations {hi20}; {sizes}')
 
 
-def probe(core, out):
+def support(core, out, toolchain):
+    """With NCC, start.S and sys.c compiled for the core, and its linker
+    script beside them, link.ld; with ubuntu, none: picolibc gives them."""
+    if toolchain == 'ubuntu':
+        return None
+    d = os.path.abspath(os.path.join(out, 'support', core))
+    os.makedirs(d, exist_ok=True)
+    for src in (os.path.join(HERE, 'start.S'), os.path.join(HERE, 'sys.c')):
+        r = sh([GCC, *CORES[core]['flags'].split(), *SUPPORT_FLAGS, '-c', src, '-o',
+                os.path.join(d, os.path.splitext(os.path.basename(src))[0] + '.o')])
+        if r.returncode != 0:
+            shown(r.stdout + r.stderr)
+            raise RuntimeError(f'{core}: {rel(src)} does not compile')
+    shutil.copy(os.path.join(HERE, core + '.ld'), os.path.join(d, 'link.ld'))
+    return d
+
+
+def compile_flags(core, toolchain):
+    """The tests' flags, which toolchain.cmake reads from CANON_RV_FLAGS:
+    the core's, its defines, and with ubuntu picolibc's specs."""
+    flags = (CORES[core]['flags'] + ' ' + CORES[core]['defines']).strip()
+    return flags + ' ' + ' '.join(SPECS) if toolchain == 'ubuntu' else flags
+
+
+def link_flags(sup):
+    """The tests' link, which toolchain.cmake reads from CANON_RV_LINK:
+    with ubuntu (sup None), picolibc's; with NCC, start.o, sys.o and
+    link.ld, without the toolchain's start files, its C library and
+    libgcc as its driver links them."""
+    if sup is None:
+        return list(LINK)
+    return ['-nostartfiles', '-T', os.path.join(sup, 'link.ld'), os.path.join(sup, 'start.o'),
+            os.path.join(sup, 'sys.o')]
+
+
+def probe(core, out, sup):
     """Build and run a program that prints the core's facts and exits with
     PROBE_STATUS: QEMU must carry both, or no test's result means anything.
     Returns its line of output."""
@@ -216,8 +312,9 @@ def probe(core, out):
     src, elf = os.path.join(d, 'probe.c'), os.path.join(d, 'probe')
     with open(src, 'w', encoding='utf-8') as f:
         f.write(PROBE)
-    r = sh([GCC, *CORES[core]['flags'].split(), *SPECS, '-std=c99', '-O1', src, *LINK,
-            '-o', elf])
+    first = SPECS if sup is None else ['-DCANON_RV_MISA_FROM_START']
+    r = sh([GCC, *CORES[core]['flags'].split(), *first, '-std=c99', '-O1', src,
+            *link_flags(sup), '-o', elf])
     if r.returncode != 0:
         shown(r.stdout + r.stderr)
         raise RuntimeError(f'{core}: the probe does not build')
@@ -235,9 +332,10 @@ def probe(core, out):
     return lines[0]
 
 
-def environment(core):
+def environment(core, toolchain, sup):
     env = dict(os.environ)
-    env['CANON_RV_FLAGS'] = (CORES[core]['flags'] + ' ' + CORES[core]['defines']).strip()
+    env['CANON_RV_FLAGS'] = compile_flags(core, toolchain)
+    env['CANON_RV_LINK'] = ' '.join(link_flags(sup))
     env['CANON_RV_QEMU'] = ';'.join(qemu(core))
     return env
 
@@ -317,7 +415,7 @@ def leg(core, build, out, env, pins):
     failed = [r for r in rows if r['got']['outcome'] in ('fails', 'times-out')]
     unbuilt = [r for r in rows if r['got']['outcome'] == 'not-built']
     minutes = (time.time() - t0) / 60
-    line = (f'riscv {core} {build}: {len(rows)} tests, {len(passed)} passed, '
+    line = (f'{TITLE} {core} {build}: {len(rows)} tests, {len(passed)} passed, '
             f'{len(failed)} failed')
     if failed:
         line += ' (' + ', '.join(f'{r["name"]} {described(r["got"]["outcome"], r["got"]["fails"])}'
@@ -389,38 +487,57 @@ def check():
 def main(argv):
     if argv[:1] == ['check'] and len(argv) == 1:
         return check()
-    report_only = '--report-only' in argv
-    args = [a for a in argv if a != '--report-only']
+    args, toolchain, report_only = [], 'ubuntu', False
+    rest = list(argv)
+    while rest:
+        a = rest.pop(0)
+        if a == '--toolchain' and rest:
+            toolchain = rest.pop(0)
+        elif a == '--report-only':
+            report_only = True
+        else:
+            args.append(a)
     if len(args) < 2 or args[0] != 'run' or args[1] not in CORES \
-            or any(b not in BUILDS for b in args[2:]):
+            or toolchain not in TOOLCHAINS or any(b not in BUILDS for b in args[2:]):
         print(__doc__)
         return 2
     core, builds = args[1], args[2:] or list(BUILDS)
-    for v in versions(core):
+    first = versions(core, toolchain)
+    for v in first:
         print(v)
-    print(f'C library and core: {facts(core)}')
-    print(f'Core: {core}; flags: {CORES[core]["flags"]} {CORES[core]["defines"]}'.rstrip())
+    print(f'C library and core: {facts(core, toolchain)}')
+    print(f'Toolchain: {toolchain}; core: {core}; flags: {CORES[core]["flags"]} '
+          f'{CORES[core]["defines"]}'.rstrip())
+    if toolchain != 'ubuntu':
+        print('Start and system calls: tools/riscv/start.S and sys.c, linked with '
+              f'tools/riscv/{core}.ld' + (', supervisor mode, from 0x40000000 by Sv39'
+                                           if core == 'rv64' else ', machine mode'))
     print('QEMU: ' + ' '.join(qemu(core)))
     pins, problems = read_pins()
     os.makedirs(OUT, exist_ok=True)
     all_diffs = list(problems)
     try:
-        for name in (GCC, CORES[core]['qemu'], READELF, 'bash'):
+        for name in (GCC, CORES[core]['qemu'], READELF, 'bash') \
+                + ((OBJDUMP,) if toolchain != 'ubuntu' else ()):
             if not shutil.which(name):
                 raise RuntimeError(f'{name} must be on the PATH')
-        line = probe(core, OUT)
+        if TOOLCHAINS[toolchain] not in first[0]:
+            raise RuntimeError(f'{GCC} is not {toolchain}\'s, whose --version says '
+                               f'"{TOOLCHAINS[toolchain]}": {first[0]}')
+        sup = support(core, OUT, toolchain)
+        line = probe(core, OUT, sup)
         print(line)
-        print(f'::notice title=riscv {core} probe::{line}')
-        env = environment(core)
+        print(f'::notice title={TITLE} {core} probe::{line}')
+        env = environment(core, toolchain, sup)
         for build in builds:
             line, diffs, _ = leg(core, build, OUT, env, pins)
-            print(f'::notice title=riscv {core} {build}::{line}')
+            print(f'::notice title={TITLE} {core} {build}::{line}')
             all_diffs += diffs
     except RuntimeError as e:
-        print(f'::error title=riscv {core}::{e}')
+        print(f'::error title={TITLE} {core}::{e}')
         return 1
     if all_diffs and ENFORCE and not report_only:
-        print(f'::error title=riscv {core}::{len(all_diffs)} difference(s) from '
+        print(f'::error title={TITLE} {core}::{len(all_diffs)} difference(s) from '
               f'tools/riscv/pins.txt')
         return 1
     if all_diffs:

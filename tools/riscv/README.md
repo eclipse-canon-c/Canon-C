@@ -4,9 +4,10 @@
 RISC-V on bare metal, 32-bit and 64-bit, with Ubuntu's
 `riscv64-unknown-elf-gcc` and picolibc; the job `riscv` runs them, on
 QEMU's `virt` machine, through semihosting, which carries a test's
-output, the host's files and its exit status (VERIFY-211). Each test of
-`CMakeLists.txt` is built at each core with the embedded job's flags, and
-passes when it exits with status 0.
+output, the host's files and its exit status (VERIFY-211); and the job
+`gaisler` runs them with Gaisler's NCC for NOEL-V, report only
+(VERIFY-276, below). Each test of `CMakeLists.txt` is built at each core
+with the embedded job's flags, and passes when it exits with status 0.
 
 | core | flags | run on |
 |------|-------|--------|
@@ -19,8 +20,11 @@ is 16 bytes, IEEE's quadruple precision in software.
 
 | file | what |
 |------|------|
-| `qemu.sh` | QEMU's `virt` machine, no firmware (`-bios none`): the ELF loaded where it is linked, in 64 MB of RAM from 0x80000000, and started at its entry, picolibc's semihosting start; no network card |
-| `toolchain.cmake` | CMake's toolchain file: the core's flags, picolibc's specs, its semihosting start file and library, and its linker script with its memory in that RAM |
+| `qemu.sh` | QEMU's `virt` machine, no firmware (`-bios none`): the ELF loaded at its load addresses, in 64 MB of RAM from 0x80000000, and started at 0x80000000, picolibc's semihosting start, or `start.S`'s; no network card |
+| `toolchain.cmake` | CMake's toolchain file: the core's flags and link, which `riscv.py` gives it; with Ubuntu's toolchain, picolibc's specs, its semihosting start file and library, and its linker script with its memory in that RAM |
+| `start.S` | with NCC, the start: misa read, every trap to `sys.c`'s report and exit status 70, gp and the stack; at rv32 in machine mode, at rv64 in supervisor mode, Sv39 mapping the program's addresses from 0x40000000 onto the RAM; and the semihosting call |
+| `sys.c` | with NCC, newlib's system calls through semihosting: the output, the host's files, a position kept for each, `rename` the host's, the clock, a heap, `_exit`'s status |
+| `rv32.ld`, `rv64.ld` | with NCC, the memory: at rv32 the program from 0x80000000; at rv64 linked from 0x40000000 and loaded from 0x80000000 |
 | `pins.txt` | the tests that do not pass, and why |
 
 Each test is built at the four build types of CMake: Debug (`-O0`),
@@ -37,13 +41,39 @@ file written through semihosting reads back and is removed.
 An outcome other than its pin's is a difference, which fails the job
 unless the run is `--report-only`.
 
-    python3 tools/riscv/riscv.py run rv32|rv64 [BUILD...] [--report-only]
+    python3 tools/riscv/riscv.py run rv32|rv64 [BUILD...] [--toolchain T] [--report-only]
     python3 tools/riscv/riscv.py check
 
 `run` builds into `riscv_out/`, run from the repository's root; locally,
 on Ubuntu 24.04: `gcc-riscv64-unknown-elf`, `picolibc-riscv64-unknown-elf`
-and `qemu-system-misc`. `check` is `8 · Records'`.
+and `qemu-system-misc`. `check` is `8 · Records'`. The first line of the
+compiler's `--version` must be the toolchain's: `ubuntu`, the default,
+GCC 13.2.0, or `ncc-1.0.11`.
+
+**NCC, Gaisler's toolchain for NOEL-V.** NOEL-V is Frontgrade Gaisler's
+RISC-V processor, LEON's successor, and NCC 1.0.11 its bare-metal
+toolchain: GCC 10.2.0 and newlib 3.3.0, `riscv-gaisler-elf-gcc`, RV32
+and RV64. `2 · Platforms`' job `gaisler` fetches it (`tools/gaisler/`)
+and runs `riscv.py --toolchain ncc-1.0.11 --report-only` at both cores
+with NCC's tools under the names above (VERIFY-276): NCC's GCC and
+newlib, with the same flags, and the files above in place of NCC's board
+support package, whose peripherals no machine of QEMU's has: newlib's
+system calls through the same semihosting, `sys.c`, its start, `start.S`,
+and its memory, `rv32.ld` or `rv64.ld`. NCC links a program at 0, in
+NOEL-V's reference designs (Gaisler's NOEL-XCKU-EX quick-start guide),
+and its 64-bit libraries are taken to be compiled for addresses below
+2 GB, GCC's default model, `medlow`, which makes an address with `lui`,
+sign-extended: NCC 1.0.4's could not be linked at 0x80000000 (a user's
+report on GRLIB's forum, 2024), and the run's facts line counts those
+relocations in 1.0.11's `libc.a`. The `virt` machine's RAM is above
+2 GB: so at rv64 `start.S` maps the program's addresses, from
+0x40000000, onto the RAM with one page of Sv39, and runs it in
+supervisor mode, every trap left to machine mode; at rv32, where `lui`
+reaches every address, the program runs in machine mode from
+0x80000000. The probe's misa is `start.S`'s, read in machine mode. The
+pins are the `ubuntu` toolchain's: the run reports its differences from
+them.
 
 **Runs.** From VERIFY-211's run 1, enforced: the pins measured before it
-with the same packages. The predictions and their scores are in
-`docs/deviations.md`.
+with the same packages. NCC's from VERIFY-276's run, report only. The
+predictions and their scores are in `docs/deviations.md`.

@@ -9,8 +9,9 @@ tests LEON3 with a toolchain built from Ubuntu's sources instead
 the `riscv` job RISC-V with Ubuntu's own. '59 asks for the vendor's too.
 `2 · Platforms`' job `gaisler` fetches both and measures them
 (VERIFY-270), runs the LEON3 tests with BCC2, held to their pins
-(VERIFY-271), and runs them in BCC2's own board support package, held
-to the same pins (VERIFY-274, enforced since VERIFY-275).
+(VERIFY-271), runs them in BCC2's own board support package, held to
+the same pins (VERIFY-274, enforced since VERIFY-275), and runs the
+RISC-V tests with NCC, report only (VERIFY-276).
 
 | archive | from | what |
 |---------|------|------|
@@ -54,30 +55,48 @@ at RelWithDebInfo and MinSizeRel, GCC 13.2's wrong code, BCC2's GCC
 being 13.2.1, which `-fno-ipa-sra` removes, as on Cortex-R and RISC-V
 (VERIFY-271's run).
 
-**BCC2's own board support package.** Last, whatever the run above
+**BCC2's own board support package.** Then, whatever the run above
 gave, the job runs the tests again with `leon.py --bsp`: BCC2's own
-start files, trap
-table, system calls, console and `_exit`, its board support package
+start files, trap table, system calls, console and `_exit`, its board support package
 `leon3`, in place of `tools/leon/`'s start file, system calls and
 linker script, as a program built with BCC2 runs; held against the
 same pins, enforced since VERIFY-275, VERIFY-274's run having measured
-them, its notices titled `gaisler bcc2 bsp`. On QEMU's LEON3,
-BCC2's start-up leaves the FPU off, and the first FPU instruction, in
-a test or in `printf`'s code for a number, takes a trap that BCC2's
-trap table stops the run on, silently (VERIFY-272, VERIFY-273: QEMU's
-log of the traps of six small programs). QEMU's `%asr17`, where a
-LEON3 says whether it has an FPU, says it has none. So
-`tools/leon/bsp_fpu.c` turns the FPU on in BCC2's last start-up hook,
-`__bcc_init70`, and `tools/leon/bsp_exit.c`, wrapped round BCC2's
-`_exit`, writes the exit status on a line, QEMU's own being 0
-(VERIFY-274). A notice names the probe's functions that read `%asr17`,
-BCC2's `__bcc_trap_reset_mvt` and `__bcc_get_leon_info`, and the log
-shows the code after each one's read.
+them, its notices titled `gaisler bcc2 bsp`. On QEMU's LEON3 the
+program starts with the FPU off: QEMU's boot code for `-kernel` jumps
+to it with the PSR's EF clear, and BCC2's start-up keeps EF as it finds
+it. It reads `%asr17` for the register windows and the processor's
+number and writes it to clear single-vector trapping, but does not read
+its FPU field, which QEMU leaves 0, "no FPU", though it models one
+(VERIFY-275's disassembly of `__bcc_trap_reset_mvt` and
+`__bcc_get_leon_info`). The first FPU instruction, in a test or in
+`printf`'s code for a number, then takes a trap that BCC2's trap table
+stops the run on, silently (VERIFY-272, VERIFY-273: QEMU's log of the
+traps of six small programs). So `tools/leon/bsp_fpu.c` turns the FPU
+on in BCC2's last start-up hook, `__bcc_init70`, and
+`tools/leon/bsp_exit.c`, wrapped round BCC2's `_exit`, writes the exit
+status on a line, QEMU's own being 0 (VERIFY-274).
+
+**The tests with NCC.** Last, whatever the LEON3 runs gave, the job runs
+`tools/riscv/riscv.py run rv32` and `rv64 --toolchain ncc-1.0.11
+--report-only` with NCC's tools under the names `riscv.py` uses
+(`riscv64-unknown-elf-gcc` and the rest, links to NCC's
+`riscv-gaisler-elf-*`): NCC's GCC and newlib, at the `riscv` job's two
+cores and flags, on QEMU's `virt` machine, with `tools/riscv/`'s start
+file, system calls through semihosting and linker scripts in place of
+NCC's board support package, whose peripherals no machine of QEMU's
+has; at rv64 in supervisor mode, at addresses below 2 GB, which NCC's
+libraries are taken to be compiled for, mapped onto QEMU's RAM, above,
+by a page of Sv39 (`tools/riscv/README.md`). Its notices are titled
+`gaisler ncc`, each core's status is a notice of its own, and its
+outcomes are reported against the `riscv` job's pins, not held to them
+(VERIFY-276). Before it, the log shows what NCC's driver links of its
+own accord, its `startfile`, `endfile`, `lib` and `link` specs.
 
 The job fails when a fetch or a digest does, when no compiler is found,
 or when a LEON3 test with BCC2, with `tools/leon/`'s files or in BCC2's
-board support package, does other than its pin. Here, the scripts can
-be run on toolchains unpacked by hand:
+board support package, does other than its pin; the tests with NCC are
+report only. Here, the scripts can be run on toolchains unpacked by
+hand:
 
     sh tools/gaisler/fetch.sh URL SHA256 ~/gaisler-archives /tmp/gaisler
     bash tools/gaisler/probe.sh /tmp/gaisler

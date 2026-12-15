@@ -15,8 +15,9 @@ name: "2 · Platforms"
 # bare-metal 32-bit PowerPC under GDB's simulators, on SPARC LEON3 under
 # QEMU and ERC32 under GDB's simulator, LEON3 with Gaisler's BCC2 too
 # since VERIFY-271 (Gaisler's own toolchains for LEON and NOEL-V probed,
-# report only, since VERIFY-270; and in BCC2's own board support
-# package, as pinned, since VERIFY-275), and on MIPS,
+# report only, since VERIFY-270; in BCC2's own board support package, as
+# pinned, since VERIFY-275; and the RISC-V tests with Gaisler's NCC for
+# NOEL-V under QEMU, report only, since VERIFY-276), and on MIPS,
 # PIC32MX's M4K and
 # Mongoose-V's R3000, under QEMU, with toolchains built from Ubuntu's
 # source packages, as is ARC's, for which the headers and tests are
@@ -60,7 +61,7 @@ on:
       - 'tools/mips/**'                     # mips
       - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py, riscv.py, renesas.py, leon.py, mips.py, xtensa.py, avr.py and wasm.py import msp430.py
       - 'tools/renesas/**'                  # renesas, powerpc; arc, leon and mips build their GCC with build.sh
-      - 'tools/riscv/**'                    # riscv
+      - 'tools/riscv/**'                    # riscv; gaisler runs riscv.py with NCC
       - 'tools/size/**'                     # embedded; metrics.py imports size.py
       - 'tools/wasm/**'                     # wasm
       - 'tools/xtensa/**'                   # xtensa
@@ -2180,7 +2181,8 @@ jobs:
   # 1q2. Gaisler's own toolchains: BCC2 for LEON and NCC for NOEL-V, fetched
   #      from Gaisler and probed (VERIFY-270), the LEON3 tests with BCC2,
   #      as pinned (VERIFY-271), and in its own board support package,
-  #      as pinned (VERIFY-272 to VERIFY-275)
+  #      as pinned (VERIFY-272 to VERIFY-275), and the RISC-V tests with
+  #      NCC, report only (VERIFY-276)
   #
   #    '59: the LEON vendor's toolchains beside the ones the leon and riscv
   #    jobs build from Ubuntu's sources. BCC2 2.3.1, GCC 13.2.1 and newlib
@@ -2198,17 +2200,27 @@ jobs:
   #    start file and system calls, its notices titled "gaisler bcc2", held
   #    against tools/leon/pins.txt's lines for bcc-2.3.1, VERIFY-270's
   #    run's outcomes: enforced since VERIFY-271, whose leg with
-  #    -fno-ipa-sra measured option_test's reason. Last, whatever their
+  #    -fno-ipa-sra measured option_test's reason. Then, whatever their
   #    outcome, the LEON3 tests again in BCC2's own board support package,
   #    leon.py --bsp: BCC2's start files, trap table, system calls, console
   #    and _exit in place of tools/leon/'s, held against the same pins,
   #    enforced since VERIFY-275, VERIFY-274's run having measured them; with
-  #    tools/leon/bsp_fpu.c turning the FPU on in BCC2's start-up hook,
-  #    since BCC2's start-up leaves it off on QEMU, whose %asr17 says
-  #    there is none (VERIFY-273), and tools/leon/bsp_exit.c writing the
-  #    exit status on a line before BCC2's _exit, QEMU's own status being
-  #    0 (VERIFY-274); and a notice of the probe's functions that read
-  #    %asr17, and in the log the code after the read in BCC2's two.
+  #    tools/leon/bsp_fpu.c turning the FPU on in BCC2's start-up hook:
+  #    QEMU's boot code for -kernel starts the program with the FPU off,
+  #    the PSR's EF clear, and BCC2's start-up keeps EF as it finds it
+  #    (VERIFY-273, VERIFY-275); and tools/leon/bsp_exit.c writing the exit
+  #    status on a line before BCC2's _exit, QEMU's own status being 0
+  #    (VERIFY-274). Last, whatever the LEON3 runs gave, the RISC-V tests
+  #    with NCC's GCC and newlib, for NOEL-V, report only (VERIFY-276),
+  #    under riscv64-unknown-elf-* names: tools/riscv/riscv.py --toolchain
+  #    ncc-1.0.11 on QEMU's virt machine, at the riscv job's two cores and
+  #    flags, with tools/riscv/'s start file, system calls through
+  #    semihosting and linker scripts in place of NCC's board support
+  #    package, whose peripherals no machine of QEMU's has; at rv64 in
+  #    supervisor mode, linked below 2 GB, where NCC's libraries, compiled
+  #    for addresses there, reach it, and mapped onto QEMU's RAM, above,
+  #    by a page of Sv39. Its notices titled "gaisler ncc", the riscv job's
+  #    pins its comparison, and a notice of each core's status.
   # -------------------------------------------------------------------------
   gaisler:
     runs-on: ubuntu-24.04
@@ -2220,20 +2232,21 @@ jobs:
       NCC_SHA256: e56602a2851bbbe580d7c73e76684e19aa14ab117c430cb0c47377b734f75c1c
     steps:
       - uses: actions/checkout@v6
-      - name: Install QEMU for SPARC
+      - name: Install QEMU for SPARC and RISC-V
         # From the Actions cache, or from Canonical's archive before Azure's
         # mirror (VERIFY-093); the limit fails a stalled install in 30 minutes.
         timeout-minutes: 30
         uses: ./.github/actions/apt-install
         with:
           cache-name: gaisler
-          packages: qemu-system-sparc
+          packages: qemu-system-sparc qemu-system-misc
       - name: Cache Gaisler's archives
         uses: actions/cache@v5
         with:
           path: ~/gaisler-archives
           key: gaisler-${{ env.BCC2_SHA256 }}-${{ env.NCC_SHA256 }}
       - name: Fetch Gaisler's BCC2 2.3.1 and NCC 1.0.11, each checked against Gaisler's MD5 and its pinned SHA-256
+        id: fetch
         timeout-minutes: 30
         run: |
           sh tools/gaisler/fetch.sh "$BCC2_URL" "$BCC2_SHA256" "$HOME/gaisler-archives" "$RUNNER_TEMP/gaisler"
@@ -2283,19 +2296,6 @@ jobs:
         run: |
           export PATH="$RUNNER_TEMP/bcc2-as-sparc-elf:$PATH"
           python3 tools/leon/leon.py run leon3 --toolchain bcc-2.3.1 --bsp
-          # The functions of the probe it linked that read the LEON3's
-          # configuration register, %asr17, whose FPU field QEMU leaves 0
-          # (VERIFY-273); and in the log, what BCC2's two that VERIFY-274's
-          # run found do after the read.
-          fns=$(sparc-elf-objdump -d leon_out/probe-leon3/probe \
-                | awk '/^[0-9a-f]+ <[^>]+>:$/ { f = $2 } /rd[ \t]+%asr17/ { print f }' \
-                | tr -d '<>:' | sort -u | paste -sd' ' -)
-          echo "::notice title=gaisler bcc2 bsp asr17::the functions of the probe in BCC2's board support package that read %asr17: ${fns:-none}"
-          for fn in __bcc_trap_reset_mvt __bcc_get_leon_info; do
-            echo "--- $fn: its %asr17 read and the 24 instructions after it"
-            sparc-elf-objdump -d --disassemble="$fn" leon_out/probe-leon3/probe \
-              | grep -A24 -E 'rd[[:space:]]+%asr17' | head -n 60
-          done
       - name: Upload the builds' logs and summaries in BCC2's board support package
         if: always() && steps.bsp.outcome != 'skipped'
         uses: actions/upload-artifact@v6
@@ -2304,6 +2304,45 @@ jobs:
           path: |
             leon_out/*.json
             leon_out/*.build.log
+          if-no-files-found: warn
+          retention-days: 90
+      - name: The tests on RISC-V under QEMU with NCC's GCC and newlib, for NOEL-V, report only
+        # Whatever the LEON3 runs gave, once the archives are fetched.
+        if: ${{ !cancelled() && steps.fetch.outcome == 'success' }}
+        id: ncc
+        timeout-minutes: 60
+        env:
+          CANON_RV_TITLE: gaisler ncc
+        run: |
+          # Where VERIFY-270's run found NCC's driver.
+          bin="$RUNNER_TEMP/gaisler/ncc-1.0.11-gcc/bin"
+          if [ ! -x "$bin/riscv-gaisler-elf-gcc" ]; then
+            echo "FAIL: no ncc-1.0.11-gcc/bin/riscv-gaisler-elf-gcc in NCC's archive"
+            exit 1
+          fi
+          # riscv.py's names, riscv64-unknown-elf-*, for NCC's tools: GCC
+          # finds its own files from its real path.
+          links="$RUNNER_TEMP/ncc-as-riscv64-unknown-elf"
+          mkdir -p "$links"
+          for f in "$bin"/riscv-gaisler-elf-*; do
+            ln -sf "$f" "$links/riscv64-unknown-elf-${f##*/riscv-gaisler-elf-}"
+          done
+          export PATH="$links:$PATH"
+          # What NCC's driver links of its own accord, for the log.
+          riscv64-unknown-elf-gcc -dumpspecs | grep -A1 -E '^\*(startfile|endfile|lib|link):' || true
+          for core in rv32 rv64; do
+            st=0
+            python3 tools/riscv/riscv.py run "$core" --toolchain ncc-1.0.11 --report-only || st=$?
+            echo "::notice title=gaisler ncc $core::riscv.py run $core --toolchain ncc-1.0.11 --report-only ended with status $st"
+          done
+      - name: Upload the builds' logs and summaries with NCC
+        if: always() && steps.ncc.outcome != 'skipped'
+        uses: actions/upload-artifact@v6
+        with:
+          name: gaisler-ncc
+          path: |
+            riscv_out/*.json
+            riscv_out/*.build.log
           if-no-files-found: warn
           retention-days: 90
 
