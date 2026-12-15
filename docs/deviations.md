@@ -68701,6 +68701,7 @@ are the author's choice.
 | **ID**         | VERIFY-272 |
 | **Date**       | 2026-12-15 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: N1, N2, N6, N7 and N8 MATCH; N3, N4 and N5 MISS. CLOSED: five of eight ("Scored", below). `2` and `8` ran at their first attempt, both green. The enforced part of the `gaisler` job, the `leon` job with its link through `CANON_LEON_LINK`, and the rest as predicted. In BCC2's own board support package the probe was built and run on QEMU's LEON3, and printed nothing, neither its line nor `bsp_exit.c`'s, QEMU ending by itself: `leon.py` stopped there, report only, no test built or run. The Status above is the record as committed. |
 | **Baseline**   | 12bd287d (VERIFY-271's change; its close is pushed with this): `2` #221 and `8` #312 there, green. |
 | **Scope**      | `tools/leon/leon.py`: `--bsp`, the link in `CANON_LEON_LINK`. `tools/leon/bsp_exit.c`, new. `tools/leon/toolchain.cmake`: the tests' link from `CANON_LEON_LINK`. `tools/leon/pins.txt`: its comments. `.github/workflows/platforms.yml`: the `gaisler` job's step in BCC2's board support package, report only, and its upload, in place of the step with `-fno-ipa-sra`; the headers. `tools/leon/README.md`, `tools/gaisler/README.md`, `.github/workflows/README.md`, `docs/architectures.md` and `docs/verification.md`. |
 | **Category**   | To-do item '59, its third part: the author's choice of 2026-12-15, on VERIFY-271's run, of four: BCC2's own environment, report only first. |
@@ -68815,3 +68816,43 @@ line.
 - If not, what BCC2's environment does differently is measured and
   pinned with its reason, or the run's way of carrying the exit status
   looked at again, before anything is enforced.
+
+### Scored (2026-12-15)
+
+The push of ce30af92, 63060329 and 7bf1ea19 started two workflows, each
+at its first attempt: `8` #313 green in 14 s, and `2` #222 green in 10.0
+minutes. Their 96 jobs gave 245 annotations, all in `2`: 244 notices,
+and one error, the `gaisler` job's, from its report-only step.
+
+| # | scored |
+|---|--------|
+| N1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| N2 | **MATCH.** `gaisler` green; the archives from the cache, under VERIFY-271's key, no download, checked and unpacked in 52 s; the fetch's two notices, the probe's four and the enforced LEON3 run's five #221's word for word, times aside; no step with `-fno-ipa-sra`. |
+| N3 | **MISS.** The probe was built in BCC2's board support package and run on QEMU's LEON3, and printed nothing: "qemu.sh: no "canon-leon exit" line from leon_out/probe-leon3/probe", no other line of output, QEMU ending by itself and not at the time limit, `qemu.sh` giving 99; the error "leon3: the probe exits with 99, not 3, or prints no line: qemu.sh does not carry a program's output and exit status". Neither the probe's line nor `bsp_exit.c`'s came; the step's whole run took under a second. |
+| N4 | **MISS.** `leon.py` stops at a probe that fails: no leg was configured, no test built. The probe itself linked, its `printf` among the rest, with BCC2's libraries. |
+| N5 | **MISS.** No outcome: "leon.py run leon3 --toolchain bcc-2.3.1 --bsp --report-only ended with status 1", the step green, as it is report only. |
+| N6 | **MATCH.** The `leon` job green, its tests configured with the link `leon.py` sets in `CANON_LEON_LINK`, which `toolchain.cmake` requires; its ten notices #221's word for word, the times too. |
+| N7 | **MATCH.** `2`'s 92 other jobs green; the eight `microblaze` legs and the four `e5500` legs took their toolchains from the cache, their build skipped. Their notices #221's, times aside: `embedded`'s slowest header `algo/any_all/any_all.h` again, at 0.04 s, and the `armhf-native` legs on their runners' processors, Release off's a part 0xd49 this time, as the record set aside. No other annotation but the `leon` job's and the `gaisler` job's, the error among them. |
+| N8 | **MATCH.** `8`'s two jobs green, neither with an annotation; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #312's. |
+
+Five of eight.
+
+**Not predicted.** Why the probe printed nothing, which this run does
+not show. It differs from VERIFY-270's program, which printed its line
+in BCC2's board support package on the same QEMU: it is built with
+`-mcpu=leon3`, BCC2's `leon3` multilib, where that program had BCC2's
+default; at `-O1`; linked with `bsp_exit.o`, `tmpfile.o`,
+`-Wl,--wrap=tmpfile`, `-Wl,--wrap=_exit` and `-lc` before the driver's
+own libraries; and it reads `%psr`, `%wim` and `%fsr` before its first
+`printf`. Reading `%fsr` traps if the start-up left the FPU off
+(`PSR.EF`), and BCC2 forces the processor into error mode on a trap it
+has no handler for, its manual says; how QEMU ends then is not measured.
+None of these is measured. The times: `2` in 10.0 minutes, `gaisler` in
+1.7, its step in BCC2's board support package under a second; `8` in
+14 s.
+
+**Closed.** The enforced part of `gaisler` holds, and the `leon` job's
+link now comes from `leon.py` (`CANON_LEON_LINK`). In BCC2's own board
+support package nothing runs yet: the probe prints nothing on QEMU's
+LEON3, and `leon.py` stops there, report only. What happens instead is
+to be measured before anything else is tried there.
