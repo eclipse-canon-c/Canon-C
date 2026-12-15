@@ -63,7 +63,9 @@ With `--bsp`, at LEON3 with `bcc-2.3.1` only, BCC2's board support
 package `leon3` is used: its start files, trap table, system calls,
 console and `_exit`, in place of `start.S`, `sys.c` and `leon3.ld`, and
 `bsp_exit.c`'s line of the exit status before BCC2's `_exit`; held
-against the same pins, report only in the `gaisler` job (VERIFY-272).
+against the same pins. Its probe printed nothing on QEMU (VERIFY-272):
+it is not run in CI while `tools/gaisler/bsp_diag.sh` measures why
+(VERIFY-273).
 The first line of the compiler's `--version` must be the toolchain's,
 `(GCC) 13.3.0` or `(bcc-v2.3.1) 13.2.1`, or the run fails.
 `CANON_LEON_TITLE`, when set, names the notices and the legs' lines in
@@ -77,6 +79,6 @@ before the core's flags in the tests' compiles. Locally, on Ubuntu
 **Runs.** LEON3 from VERIFY-207's run 1 and ERC32 from VERIFY-208's,
 enforced: each core's pins measured before it with the same toolchain
 and simulator. LEON3 with BCC2 from VERIFY-271's run 1, on the outcomes
-VERIFY-270's run measured; in BCC2's board support package, report
-only, since VERIFY-272. The predictions and their scores are in
-`docs/deviations.md`.
+VERIFY-270's run measured; in BCC2's board support package, not yet:
+its probe printed nothing there (VERIFY-272). The predictions and their
+scores are in `docs/deviations.md`.

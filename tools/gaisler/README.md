@@ -9,8 +9,8 @@ tests LEON3 with a toolchain built from Ubuntu's sources instead
 the `riscv` job RISC-V with Ubuntu's own. '59 asks for the vendor's too.
 `2 · Platforms`' job `gaisler` fetches both and measures them
 (VERIFY-270), runs the LEON3 tests with BCC2, held to their pins
-(VERIFY-271), and runs them again in BCC2's own board support package,
-report only (VERIFY-272).
+(VERIFY-271), and measures what ends a program in BCC2's own board
+support package on QEMU, report only (VERIFY-273).
 
 | archive | from | what |
 |---------|------|------|
@@ -54,20 +54,26 @@ at RelWithDebInfo and MinSizeRel, GCC 13.2's wrong code, BCC2's GCC
 being 13.2.1, which `-fno-ipa-sra` removes, as on Cortex-R and RISC-V
 (VERIFY-271's run).
 
-**The tests in BCC2's own board support package.** Last, report only
-(VERIFY-272), the job runs them again with `leon.py --bsp`: BCC2's own
-start files, trap table, system calls, console and `_exit`, its board
-support package `leon3`, in place of `tools/leon/`'s start file, system
-calls and linker script, as a program built with BCC2 runs; the tests'
-`tmpfile()` the same stream in memory. QEMU's own exit status is 0
-whatever the program's, so `tools/leon/bsp_exit.c`, wrapped round
-BCC2's `_exit`, writes the status on a line first, as `tools/leon/`'s
-system calls do. Its outcomes are held against the same pins and
-reported, its notices titled `gaisler bcc2 bsp`.
+**BCC2's own board support package.** `leon.py --bsp` builds the tests
+with BCC2's own start files, trap table, system calls, console and
+`_exit`, its board support package `leon3`, in place of `tools/leon/`'s
+start file, system calls and linker script, as a program built with
+BCC2 runs; `tools/leon/bsp_exit.c`, wrapped round BCC2's `_exit`, writes
+the exit status on a line, QEMU's own being 0. Its probe printed
+nothing on QEMU's LEON3 (VERIFY-272), so it is not run while
+**`bsp_diag.sh BIN OUT`** measures why, report only (VERIFY-273): six
+small programs built with BCC2, VERIFY-270's program as built then,
+a program and the PSR and `%asr17` as `leon.py --bsp` builds them,
+`leon.py`'s probe so built, and the probe with `fpu_on.c` turning the
+FPU on before `main`, by BCC2's start-up hook `__bcc_init70` or by a
+constructor; each run on QEMU's `leon3_generic` with QEMU's log of the
+traps it takes (`-d int`), summed up by `traps.py`, a notice each.
 
 The job fails when a fetch or a digest does, when no compiler is found,
 or when a LEON3 test with BCC2 and `tools/leon/`'s files does other than
-its pin. Here, the scripts can be run on toolchains unpacked by hand:
+its pin. Here, the scripts can be run on toolchains unpacked by hand,
+from the repository's root:
 
     sh tools/gaisler/fetch.sh URL SHA256 ~/gaisler-archives /tmp/gaisler
     bash tools/gaisler/probe.sh /tmp/gaisler
+    bash tools/gaisler/bsp_diag.sh /tmp/gaisler/sparc-bcc-2.3.1-gcc/bin /tmp/bsp-diag
