@@ -68365,3 +68365,125 @@ glibc 2.39, both built from Ubuntu's source packages by
 core, an illegal instruction trapping: 61 of 61 in its eight legs.
 '57 is done. Later runs take the toolchains from the cache. A MicroBlaze
 with its options would be legs of their own, if the author wants them.
+
+---
+
+## VERIFY-270: Pre-registration — '59's First Part: Gaisler's Own Toolchains, BCC2 for LEON and NCC for NOEL-V, Fetched From Gaisler and Probed, and the LEON3 Tests With BCC2, Report Only
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-270 |
+| **Date**       | 2026-12-15 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | cd201239 (VERIFY-269's change; its close is pushed with this): `2` #219 and `8` #310 there, green. |
+| **Scope**      | `tools/gaisler/`, new: `fetch.sh`, `probe.sh` and `README.md`. `tools/leon/leon.py` and `tools/leon/README.md`: `CANON_LEON_TITLE`. `.github/workflows/platforms.yml`: the job `gaisler`, `tools/gaisler/**` in its lists of paths, and the workflow's header. `.github/workflows/README.md` and `docs/architectures.md`: Gaisler's toolchains. |
+| **Category**   | To-do item '59, Gaisler's toolchains, the author's choice of 2026-12-15, next after '57: its first part, a measure, report only. |
+
+### What is missing
+
+'59: Gaisler's free toolchains, GCC and newlib with Gaisler's bare-metal
+environment, for SPARC LEON and for NOEL-V, Gaisler's RISC-V core. The
+`leon` job tests LEON3 with a toolchain built from Ubuntu's sources, "in
+place of the LEON vendor's" (the author's choice of 2026-12-08,
+VERIFY-207), and the `riscv` job RISC-V with Ubuntu's own. Gaisler's,
+BCC2 for LEON and NCC for NOEL-V, have never run here or in CI, and
+Gaisler's server is not reachable from where the records are written.
+
+### What is decided
+
+- **A measure first, report only**, as `dspic`'s first run measured
+  Microchip's download (VERIFY-107): what the toolchains are decides what
+  a next record enforces.
+- **The fetch**, `tools/gaisler/fetch.sh`: BCC2 2.3.1
+  (`bcc-2.3.1-gcc-sparc-linux64.tar.xz`, from
+  `download.gaisler.com/anonftp/bcc2/bin/`) and NCC 1.0.11
+  (`ncc-1.0.11-gcc-linux64.tar.xz`, from
+  `download.gaisler.com/products/ncc/bin/`), each with the `.md5` file
+  Gaisler publishes beside it, its only digest; each archive checked
+  against it, its size, MD5 and SHA-256 printed and a notice of them, the
+  SHA-256 to pin once measured. Kept in the Actions cache, a key of the
+  two names.
+- **The probe**, `tools/gaisler/probe.sh`, report only, for each compiler
+  driver in a `bin/`: version, target, multilibs, board support packages,
+  type sizes, byte order, newlib's version and the 64-bit atomic, a
+  notice; a program that prints a line and returns 3, built at its
+  default board support package, BCC2's run on QEMU's `leon3_generic` for
+  at most 30 s, a notice of what it printed and how QEMU ended. It fails
+  only when no compiler is found.
+- **The LEON3 tests with BCC2**, report only: `tools/leon/leon.py run
+  leon3 --report-only` with BCC2's `sparc-gaisler-elf-*` linked as the
+  `sparc-elf-*` names it uses, so that BCC2's GCC and newlib build each
+  test with `tools/leon/`'s start file, system calls and linker script,
+  on QEMU's `leon3_generic`, held against `tools/leon/pins.txt`.
+  `CANON_LEON_TITLE`, new in `leon.py`, titles its notices and its legs'
+  lines "gaisler bcc2" there; unset, they stay "leon". A notice of the
+  status `leon.py` ends with; the step does not fail on it.
+- **The job**, `gaisler`, in `2`: QEMU for SPARC through
+  `.github/actions/apt-install`; the cache; the fetch; the probe; the
+  LEON3 tests; the logs uploaded. It fails only when a fetch or a digest
+  does, or no compiler is found.
+- **The documents**: `tools/gaisler/README.md`; the CI map's row 2; a
+  planned line in `docs/architectures.md`; `tools/leon/README.md`; the
+  workflow's header.
+
+### Measured here
+
+- **At Gaisler's**: BCC2's page, 2.3.1, "GNU GCC 13.2.1", newlib, a
+  bare-C run-time library and GRLIB's drivers, for "LEON2/3/4/5", its
+  binaries of 2024-11-21; its manual: the driver
+  `sparc-gaisler-elf-gcc`, the board support package chosen by `-qbsp=`,
+  "The BSP leon3 is used as default", the program at the start of RAM,
+  0x40000000, the console found by AMBA Plug&Play, "BCC includes newlib
+  4.4.0", and the board support packages LEON3, LEON5, GR712RC, GR740,
+  GR716, LEON2 and AGGA4 among its chapters. NCC's page, 1.0.11, "a
+  bare-metal toolchain for NOEL-V", its versions of GCC and newlib not
+  given. The two folders' listings: `bcc-2.3.1-gcc-sparc-linux64.tar.xz`
+  439M and `ncc-1.0.11-gcc-linux64.tar.xz` 174M, each with a `.md5` file
+  of 69 and 64 bytes, as `md5sum` writes a digest and the file's name; no
+  other digest.
+- **From here**: `download.gaisler.com` refused by this workspace's proxy
+  (403); nothing of Gaisler's fetched or run here.
+- **The scripts, on stand-ins**: `fetch.sh` on two archives of the same
+  names in the cache folder, their `.md5` files written by `md5sum` (69
+  and 64 bytes, as Gaisler's): checked, the notices printed, unpacked, no
+  `curl` run. `probe.sh` on the leon job's toolchain built here
+  (VERIFY-207's), its tools renamed `sparc-gaisler-elf-*`, and on Ubuntu's
+  `riscv64-unknown-elf-gcc`: "sparc-gaisler-elf-gcc (GCC) 13.3.0; 8
+  multilibs; BSPs: none; int 4, long 4, pointer 4, long double 8, char
+  signed, big-endian, newlib 4.4.0, 64-bit atomic lock-free 1", and for
+  RISC-V "int 4, long 8, pointer 8, long double 16, char unsigned,
+  little-endian"; a program not built gives its first error in its
+  notice; a LEON3 test as the program on QEMU: "QEMU ended by itself,
+  status 0". The LEON3 step on that stand-in: the four legs "as pinned",
+  titled "gaisler bcc2 leon3 Debug" and so on, and "leon.py run leon3
+  --report-only ended with status 0". `leon.py check`: "leon check: 8
+  pins, 61 tests in CMakeLists.txt; 0 problem(s)", as before.
+- **`which_workflows.py`**: `2` and `8`; its check "19 workflows, 809
+  files their jobs read against their paths: 0 problem(s)": the two
+  scripts more than #310's 807.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| K1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| K2 | **The fetch**: Gaisler's server gives `curl` both archives and both `.md5` files; each archive matches its MD5; a notice each, "N bytes, MD5 … (Gaisler's), SHA-256 …", BCC2's about 439 MiB and NCC's about 174 MiB, within 5%; `gaisler` green. | a refused or failed download, a digest that does not match, another size, or `gaisler` red | M: never fetched from here; the listing's sizes rounded |
+| K3 | **The probe**: two compiler drivers, `sparc-gaisler-elf-gcc` and NCC's; BCC2's version line names 13.2.1 and its target `sparc-gaisler-elf`, its board support packages among them `leon3`, `leon5`, `gr712rc`, `gr740`, `gr716`, `leon2` and `agga4`; its types those of the leon job's toolchain: int 4, long 4, pointer 4, char signed, big-endian, newlib 4.4.0, the 64-bit atomic lock-free 1. NCC's a 64-bit target, long and pointer 8, little-endian, char unsigned. Both programs built at their default board support packages; BCC2's, on QEMU's `leon3_generic`, printing its line. | another driver, version, board support package missing, size or order, a program not built, or BCC2's line not printed | L–M: the manual's words, read and not run; NCC undocumented; BCC2's console found by Plug&Play on a model of QEMU's |
+| K4 | **The LEON3 tests with BCC2**, report only: the four legs configured, built and run, each "as pinned", the leon job's outcomes; `leon.py` ending with status 0. | a leg not built or not run, another outcome, or another status | L: BCC2's default libraries after `tools/leon/`'s system calls, unmeasured |
+| K5 | **`2`'s other jobs**: their 93 green, the `microblaze` and `e5500` legs taking their toolchains from the cache, and their 232 notices #219's, the `leon` job's word for word, times and `embedded`'s slowest header aside, and the `armhf-native` legs' processor following their runners. No annotation in `2` but those and the `gaisler` job's. | a failure, a leg that builds a toolchain, another notice, or another annotation | M: 93 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service) |
+| K6 | **`8`**: its two jobs green, neither with an annotation; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; "leon check: 8 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #310's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the archives' SHA-256 and exact sizes; NCC's driver's
+name, version and board support packages; how QEMU ends BCC2's program;
+the times.
+
+### What follows
+
+- The SHA-256 measured pinned in the job, as `dspic`'s was after its
+  first run (VERIFY-107).
+- What to enforce, the author's choice on what K3 and K4 show: the LEON3
+  tests with BCC2's GCC and newlib, as legs held to the pins, if K4 holds;
+  BCC2's own board support package, if its program prints and ends on
+  QEMU; and NOEL-V with NCC, compiled only, no machine of QEMU's having
+  its peripherals, or run on QEMU's RISC-V machine with `tools/riscv/`'s
+  support files, if NCC's C library allows.
