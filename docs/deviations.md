@@ -68856,3 +68856,118 @@ link now comes from `leon.py` (`CANON_LEON_LINK`). In BCC2's own board
 support package nothing runs yet: the probe prints nothing on QEMU's
 LEON3, and `leon.py` stops there, report only. What happens instead is
 to be measured before anything else is tried there.
+
+---
+
+## VERIFY-273: Pre-registration — '59: What Ends a Program in Gaisler's Own Board Support Package on QEMU's LEON3, Where VERIFY-272's Probe Printed Nothing: Six Programs Built With BCC2 and QEMU's Log of Their Traps, Report Only
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-273 |
+| **Date**       | 2026-12-15 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 7bf1ea19 (VERIFY-272's change; its close is pushed with this): `2` #222 and `8` #313 there, green, `2` with one error, the report-only step's. |
+| **Scope**      | `tools/gaisler/`, new: `bsp_diag.sh`, `traps.py` and `fpu_on.c`. `.github/workflows/platforms.yml`: the `gaisler` job's step with `bsp_diag.sh` and its upload, in place of the step with `leon.py --bsp` and its; the headers. `tools/gaisler/README.md`, `tools/leon/README.md`, `tools/leon/pins.txt`'s comments, `.github/workflows/README.md`, `docs/architectures.md` and `docs/verification.md`. |
+| **Category**   | To-do item '59: the author's choice of 2026-12-15, on VERIFY-272's run, of three: diagnose the silent probe, report only, then fix `--bsp`. |
+
+### What is missing
+
+In BCC2's own board support package `leon.py`'s probe printed nothing on
+QEMU's LEON3, neither its line nor `bsp_exit.c`'s, and QEMU stopped by
+itself (VERIFY-272): no test ran there. VERIFY-270's program printed its
+line in the same board support package on the same QEMU. Nothing says
+which of the differences between the two ends the probe, nor how.
+
+### What is decided
+
+- **The author's choice**, of three: diagnose, report only, then fix
+  `--bsp`.
+- **`tools/gaisler/bsp_diag.sh BIN OUT`**: six small programs built
+  with BCC2, each run on QEMU's `leon3_generic` as `tools/leon/qemu.sh`
+  runs a test, for at most 30 s, QEMU logging each trap it takes (`-d
+  int -D`); a notice each of what it printed, whether `bsp_exit.c`'s
+  line of the exit status came, how QEMU ended, and its traps. Report
+  only: it fails only without BCC2's compiler.
+  - **A**: a program that prints a line and returns 3, at BCC2's
+    defaults: VERIFY-270's, the control.
+  - **B**: the same program built and linked as `leon.py --bsp` builds
+    its probe: `-mcpu=leon3 -std=c99 -O1`, `-qbsp=leon3`, `bsp_exit.o`,
+    `tmpfile.o`, `-Wl,--wrap=tmpfile`, `-Wl,--wrap=_exit`, `-lc`.
+  - **C**: so built, a program that prints the PSR, the LEON3's
+    configuration register `%asr17`, the WIM and the TBR as `main` finds
+    them, the FPU untouched.
+  - **D**: `leon.py`'s probe so built: VERIFY-272's.
+  - **E** and **F**: D with `tools/gaisler/fpu_on.c`, which sets the
+    PSR's EF, the FPU's enable, and keeps the rest of it: in BCC2's last
+    start-up hook, `__bcc_init70`, which a program may define in place of
+    BCC2's (its manual, 8.1 and 8.6), or in a constructor.
+- **`tools/gaisler/traps.py LOG`**: QEMU's log summed up on one line,
+  each trap's count by name and number, and the last three with the pc
+  each was taken at, a trap taken again and again at one pc counted once
+  with its times: a `ta 0` with traps off, QEMU's LEON3's request to
+  stop, is logged until QEMU stops.
+- **The step** in the `gaisler` job, after the upload of the enforced
+  legs' builds, in place of the step with `leon.py --bsp` and its upload;
+  the programs, their output and QEMU's logs uploaded as
+  `gaisler-bsp-diag`. `leon.py --bsp` stays, not run in CI until the
+  cause is known.
+- **The documents**: `tools/gaisler/README.md`, `tools/leon/README.md`
+  and `tools/leon/pins.txt`'s comments; the CI map's row 2;
+  `docs/architectures.md`'s LEON3 row and planned line;
+  `docs/verification.md`'s row for `gaisler`; the workflow's headers.
+
+### Measured here
+
+- **QEMU 8.2.2's `leon3_generic`** (Ubuntu's, CI's), the `leon` job's
+  start-up having turned the FPU on: `rd %asr17` gives 0x00000107: 8
+  register windows, SPARC V8's multiply and divide, and 0 in its FPU
+  field, "no FPU", though QEMU models one, which the `leon` job's tests
+  use. If BCC2's start-up turns the FPU on by that field, it leaves it
+  off on QEMU, and the probe's first FPU instruction, its `st %fsr`
+  before any `printf`, traps: BCC2 forces the processor into error mode
+  on a trap it has no handler for, its manual says.
+- **`bsp_diag.sh` on a stand-in for BCC2**, the `leon` job's GCC under
+  BCC2's name and version line, `-qbsp=leon3` replaced in its place by
+  `tools/leon/`'s start file, system calls and linker script: A not built
+  (the stand-in's own link has no system calls: "undefined reference to
+  `puts'"); B to F built, each printing its line and "canon-leon exit 3",
+  QEMU ending by itself with status 0. C: "PSR 0xf3401fe6 (EF 1, S 1, ET
+  1, PIL 15, CWP 6), ASR17 0x00000107 (FPU 0, V8 1, NWIN 8), WIM 0x02,
+  TBR 0x40000000". B's traps: "23 trap(s): 3 Window Overflow (v=05), 2
+  Window Underflow (v=06), 18 Trap Instruction (v=80); the last: Window
+  Underflow (v=06) at 40001ca0, Window Underflow (v=06) at 40001014, Trap
+  Instruction (v=80) at 40001360 x18", the last `tools/leon/`'s `ta 0`
+  with traps off.
+- **`traps.py`** on no log: "no log of traps (No such file or
+  directory)"; without its argument, its usage, exit 2.
+- **`fpu_on.c`** compiles both ways with `-mcpu=leon3 -std=c99 -O2 -Wall
+  -Wextra -Werror`.
+- **`leon.py check`** as before, 9 pins. **`which_workflows.py`**: `2`
+  and `8`; its check "19 workflows, 810 files their jobs read against
+  their paths: 0 problem(s)", `bsp_diag.sh`, which the job names, one
+  more.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| P1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| P2 | **The `gaisler` job's enforced part**: green; the archives from the cache; the fetch's two notices, the probe's four and the enforced LEON3 run's five #222's word for word, times aside; no `leon.py --bsp`, no error. | a failure, another notice, or an error | H: VERIFY-272's run |
+| P3 | **A**, BCC2's defaults: built; printed "canon-gaisler hello"; no status line; QEMU ended by itself, status 0. | not built, another output, or another end | H: VERIFY-270's probe |
+| P4 | **B**, the same program as `leon.py --bsp` builds: built; printed "canon-gaisler hello"; status line 3; QEMU ended by itself, status 0: what the probe differs by in its building and linking does not silence a program that leaves the FPU alone. | not built, nothing printed, no status line or another | M |
+| P5 | **C**, the registers so built: printed its line with "EF 0" and "ASR17 0x00000107 (FPU 0, V8 1, NWIN 8)"; status line 3. | EF 1, another `%asr17`, no line | M: `%asr17` QEMU's, measured here; EF 0 the cause guessed |
+| P6 | **D**, VERIFY-272's probe: printed nothing; no status line; QEMU ended by itself, status 0; among its traps an FPU Disabled (v=04), and after it none but the ones QEMU stops on. | a line printed, no FPU Disabled trap, another trap after it, or another end | M: the cause guessed |
+| P7 | **E**, the probe with `__bcc_init70` turning the FPU on: built; printed the probe's line, "leon probe: PSR impl 15 version 3, 8 register windows (WIM 0x…), FPU version 0, SDIV 10 / -2 = 0, byte order big-endian, long 4, pointer 4, long double 8, char signed, 64-bit atomic lock-free 1", its WIM not predicted; status line 3; QEMU ended by itself, status 0. | not built, no line, another field but WIM, or no status line | L: the hook overridable, its PSR kept by what runs after it, unread |
+| P8 | **F**, the probe with a constructor turning the FPU on: as E. | as E | M: a constructor runs just before `main`, if BCC2's start-up runs them |
+| P9 | **The `leon` job and `2`'s other jobs**: green, the `microblaze` and `e5500` legs taking their toolchains from the cache; their notices #222's, times and `embedded`'s slowest header aside, the `armhf-native` legs' processor following their runners. No annotation in `2` but those and the `gaisler` job's notices: 232 and 17, 249, all notices. | a failure, a leg that builds a toolchain, another notice, an error, or another count | M: 93 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service) |
+| P10 | **`8`**: its two jobs green, neither with an annotation; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 810 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #313's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the PSR's other fields at `main`, the WIM and the TBR
+in BCC2's start-up; the traps before the last; the times.
+
+### What follows
+
+- If the FPU is the cause and E or F prints the probe's line, `leon.py
+  --bsp` links that way, and the tests run in BCC2's board support
+  package, report only first.
+- If not, the traps logged say where to look next.
