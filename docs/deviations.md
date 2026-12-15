@@ -68691,3 +68691,127 @@ GCC 13.2's wrong code, which `-fno-ipa-sra` removes with BCC2 as on
 Cortex-R and RISC-V. '59's part for LEON with Gaisler's compiler and C
 library is done; BCC2's own board support package, and NOEL-V with NCC,
 are the author's choice.
+
+---
+
+## VERIFY-272: Pre-registration — '59's Third Part: the LEON3 Tests in Gaisler's Own Board Support Package, BCC2's Start Files, Trap Table, System Calls, Console and `_exit`, Report Only
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-272 |
+| **Date**       | 2026-12-15 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 12bd287d (VERIFY-271's change; its close is pushed with this): `2` #221 and `8` #312 there, green. |
+| **Scope**      | `tools/leon/leon.py`: `--bsp`, the link in `CANON_LEON_LINK`. `tools/leon/bsp_exit.c`, new. `tools/leon/toolchain.cmake`: the tests' link from `CANON_LEON_LINK`. `tools/leon/pins.txt`: its comments. `.github/workflows/platforms.yml`: the `gaisler` job's step in BCC2's board support package, report only, and its upload, in place of the step with `-fno-ipa-sra`; the headers. `tools/leon/README.md`, `tools/gaisler/README.md`, `.github/workflows/README.md`, `docs/architectures.md` and `docs/verification.md`. |
+| **Category**   | To-do item '59, its third part: the author's choice of 2026-12-15, on VERIFY-271's run, of four: BCC2's own environment, report only first. |
+
+### What is missing
+
+'59 names Gaisler's toolchain with "its bare-metal environment". Since
+VERIFY-271 the `gaisler` job holds the LEON3 tests with BCC2's GCC and
+newlib to their pins, but linked with `tools/leon/`'s start file, system
+calls and linker script. BCC2's own start files, trap table, system
+calls, console and `_exit`, which a program built with BCC2 runs on,
+have run one program only, VERIFY-270's probe's: it printed its line on
+QEMU's LEON3, and QEMU stopped by itself with status 0, the program
+returning 3.
+
+### What is decided
+
+- **The author's choice**, of four, on VERIFY-271's run: BCC2's own
+  environment, report only first. NOEL-V with NCC waits.
+- **`leon.py --bsp`**, at `leon3` with `bcc-2.3.1` only, a usage error
+  otherwise. The support files `bsp_exit.c` and `tools/msp430/tmpfile.c`
+  alone are compiled; the link is `-qbsp=leon3`, `bsp_exit.o`,
+  `tmpfile.o`, `-Wl,--wrap=tmpfile` and `-Wl,--wrap=_exit`, without
+  `-nostartfiles` or `-T`: BCC2's driver then links its start files, its
+  linker script and its library of system calls, libbcc, of the board
+  support package `leon3`, its default, named. The probe is linked so
+  too. The same pins, the same checks of each binary; the log says which
+  board support package.
+- **`bsp_exit.c`**: `__wrap__exit` writes "canon-leon exit N" on a line
+  of its own with `write()`, and calls BCC2's `_exit` through
+  `__real__exit`. `tools/leon/qemu.sh` reads the status from that line,
+  as from `sys.c`'s; `write()`, as `exit()` has flushed and closed the
+  streams before it calls `_exit`.
+- **`toolchain.cmake`** takes the tests' link from `CANON_LEON_LINK`,
+  which `leon.py` sets from the list it links the probe with;
+  `CANON_LEON_SUPPORT` goes. The `leon` job's link is the same flags.
+- **`tmpfile()`** stays `tools/msp430/tmpfile.c`'s stream in memory:
+  BCC2 has no file system ("There is no file system support", its
+  manual, 4.1), and the pins are the tests' with it.
+- **The step**, in the `gaisler` job after the upload of the enforced
+  legs' builds: `leon.py run leon3 --toolchain bcc-2.3.1 --bsp
+  --report-only`, its notices titled "gaisler bcc2 bsp", a notice of the
+  status it ends with, the step green whatever that is; its builds
+  uploaded as `gaisler-bsp`.
+- **The step with `-fno-ipa-sra` is taken out**: VERIFY-271's M5
+  measured what it was for, and `option_test`'s pin says so now.
+- **The documents**: `tools/leon/README.md` and `tools/gaisler/README.md`;
+  the CI map's row 2; `docs/architectures.md`'s LEON3 row and planned
+  line; `docs/verification.md`'s row for `gaisler`; the workflow's
+  headers.
+
+### Measured here
+
+- **BCC2's manual** (`download.gaisler.com/anonftp/bcc2/doc/bcc.pdf`):
+  "There is no support in BCC for operating on disk files. There is no
+  file system support" (4.1), stdin, stdout and stderr "always open";
+  "Lowlevel functionality required by newlib is implemented in the SPARC
+  LEON specific layer (libbcc)" (4); time(), clock(), times() and
+  gettimeofday() available (4.2); the stack "starts at top-of-ram", BCC
+  "auto-detects end-of-ram by inspecting the stack pointer provided by
+  the boot loader", and the heap lies "between the end of bss and the
+  bottom of the stack" (2.10, 8.8); the console the first APBUART that
+  AMBA Plug&Play finds (8.2.1); the default handler of an unexpected
+  trap: "Force processor into error mode"; "Interrupts are in the
+  enabled state when main() is called" (5.9.1). Nothing found there on
+  `_exit`.
+- **`leon.py` on the `leon` job's toolchain built here**, the link
+  through `CANON_LEON_LINK`: `run leon3` and `run erc32` exit 0, each leg
+  "as pinned", their lines #221's but the times.
+- **`--bsp`** with the `ubuntu` toolchain, and at `erc32`: the usage,
+  exit 2.
+- **On a stand-in for BCC2's driver**: the `leon` job's GCC under BCC2's
+  version line, `-qbsp=leon3` replaced in its place by `tools/leon/`'s
+  start file, system calls and linker script, so that `bsp_exit.c`'s
+  `_exit` wraps `sys.c`'s. "Board support package: BCC2's, -qbsp=leon3:
+  its start files, trap table, system calls, console and _exit,
+  tools/leon/bsp_exit.c's line before it"; the probe's line, and its
+  status 3 through `bsp_exit.c`'s line, `sys.c`'s after it; the four legs
+  built and run, each test's link "-qbsp=leon3 …/bsp_exit.o …/tmpfile.o
+  -Wl,--wrap=tmpfile -Wl,--wrap=_exit"; the outcomes the stand-in's GCC
+  13.3.0 and newlib's, "REPORT-ONLY: 6 difference(s)": `hashmap_test`
+  failing, `option_test` passing; exit 0.
+- **`bsp_exit.c`** compiles with `-mcpu=leon3 -std=c99 -O2 -Wall -Wextra
+  -Werror`, and with the host's GCC with `-Wpedantic`.
+- **`leon.py check`**: "leon check: 9 pins, 61 tests in CMakeLists.txt;
+  0 problem(s)", as before. **`which_workflows.py`**: `2` and `8`; its
+  check "19 workflows, 809 files their jobs read against their paths: 0
+  problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| N1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| N2 | **The `gaisler` job's enforced part**: green; the archives from the cache, no download; the fetch's two notices, the probe's four and the enforced LEON3 run's five #221's word for word, times aside; no step with `-fno-ipa-sra`. | a failure, a download, or another notice | H: VERIFY-271's run, the same archives and steps |
+| N3 | **The probe in BCC2's board support package**: it builds, runs on QEMU's LEON3, prints its line and exits with 3 through `bsp_exit.c`'s line: the notice "gaisler bcc2 bsp leon3 probe", "leon probe: PSR impl 15 version 3, 8 register windows (WIM 0x…), FPU version 0, SDIV 10 / -2 = 0, byte order big-endian, long 4, pointer 4, long double 8, char signed, 64-bit atomic lock-free 1", its WIM BCC2's start-up's. | the probe not built, no line, another status, or another field but WIM | M: BCC2's start-up runs on QEMU (VERIFY-270's probe); `_exit` wrapped, unmeasured with BCC2; the FPU on at start-up, unread |
+| N4 | **The tests built in it**: at each build type 60 of 61, `stopwatch_test` not built ("clock_gettime"): libbcc gives every system call newlib's functions need; each leg's first binary 32-bit big-endian SPARC with `-mcpu=leon3`. | another test not built, a leg that does not configure | M: the manual's "Lowlevel functionality required by newlib is implemented in … libbcc" |
+| N5 | **Their outcomes**: each leg "as pinned", the enforced legs' outcomes: no file written, the heap and the stack enough, no trap; "gaisler bcc2 bsp leon3 Debug: 61 tests, 55 passed, 5 failed (checked_test 20, scope_test 3, impl_defined_test 6, stringbuf_test 1, file_test 3), 1 not built (stopwatch_test); as pinned", and the other three as N2's; the notice "leon.py run leon3 --toolchain bcc-2.3.1 --bsp --report-only ended with status 0". | a difference from the pins, or another status | L: libbcc's failures on files, its heap and its traps, unmeasured |
+| N6 | **The `leon` job**: green, its link through `CANON_LEON_LINK`; its ten notices #221's word for word, times aside. | a failure, or another notice | H: run here |
+| N7 | **`2`'s other jobs**: their 92 green, the `microblaze` and `e5500` legs taking their toolchains from the cache; their notices #221's, times and `embedded`'s slowest header aside, the `armhf-native` legs' processor following their runners. No other annotation in `2` but the `leon` job's and the `gaisler` job's. | a failure, a leg that builds a toolchain, another notice, or another annotation | M: 92 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service) |
+| N8 | **`8`**: its two jobs green, neither with an annotation; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #312's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the probe's WIM in BCC2's start-up; the times; how
+QEMU ends a test in BCC2's board support package, beyond the status
+line.
+
+### What follows
+
+- If N3 to N5 hold, the author's choice: the run in BCC2's board support
+  package held to the pins, enforced; or '59's last part, NOEL-V with
+  NCC.
+- If not, what BCC2's environment does differently is measured and
+  pinned with its reason, or the run's way of carrying the exit status
+  looked at again, before anything is enforced.
