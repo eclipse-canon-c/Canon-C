@@ -44,6 +44,7 @@ With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 | MIPS, bare metal | PIC32MX's M4K, Mongoose-V's R3000 (since VERIFY-209) | GCC 13.3, newlib, built from Ubuntu's sources | run, exceptions pinned | — |
 | Xtensa, bare metal | ESP8266's LX106 (since VERIFY-210) | Ubuntu's GCC 13.2 and picolibc | run, exceptions pinned | — |
 | PowerPC 32, big-endian | Linux | GCC | run, all pass | `core/` |
+| PowerPC 64, big- and little-endian | Linux (since VERIFY-264) | GCC | run, all pass | — |
 | PowerPC 32, big-endian, bare metal | with its FPU and without | GCC 13.3, newlib | run, exceptions pinned | — |
 | s390x, big-endian | Linux | GCC | run, all pass | — |
 | RISC-V 32 and 64, bare metal | RV32IMAC and RV64IMAC (run since VERIFY-211) | GCC, picolibc | run, exceptions pinned | `core/` |
