@@ -69011,3 +69011,102 @@ ends the run on, silently. Turned on before `main`, by BCC2's start-up
 hook `__bcc_init70` or by a constructor, the probe runs, its line the
 enforced run's, its status carried by `bsp_exit.c`. `leon.py --bsp` can
 link one of them and run the tests there.
+
+---
+
+## VERIFY-274: Pre-registration — '59: the LEON3 Tests in Gaisler's Own Board Support Package, the FPU Turned On in BCC2's Start-Up Hook, Report Only
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-274 |
+| **Date**       | 2026-12-15 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 8efb333b (VERIFY-273's change; its close is pushed with this): `2` #223 and `8` #314 there, green. |
+| **Scope**      | `tools/leon/bsp_fpu.c`, new, from `tools/gaisler/fpu_on.c`, its hook alone. `tools/leon/leon.py`: `--bsp` compiles and links it. `tools/gaisler/bsp_diag.sh` and `traps.py` taken out. `.github/workflows/platforms.yml`: the `gaisler` job's step with `leon.py --bsp`, report only, a notice of the probe's functions that read `%asr17`, and its upload, in place of the step with `bsp_diag.sh` and its; the headers. `tools/leon/README.md`, `tools/leon/pins.txt`'s comments, `tools/gaisler/README.md`, `.github/workflows/README.md`, `docs/architectures.md` and `docs/verification.md`. |
+| **Category**   | To-do item '59: the author's choice of 2026-12-15, on VERIFY-272's run, its second half: diagnose, then fix `--bsp`. |
+
+### What is missing
+
+VERIFY-273's run found what ended VERIFY-272's probe in BCC2's board
+support package on QEMU's LEON3: the FPU off when `main` starts, the
+PSR's EF 0, so that the first FPU instruction, the probe's `st %fsr` or
+one in `printf`'s code for a number, takes an FPU Disabled trap, whose
+entry in BCC2's trap table stops the run with no word. With the FPU
+turned on before `main`, by BCC2's start-up hook `__bcc_init70` or by a
+constructor, the probe printed the enforced run's line and its status
+came. No test has run there yet.
+
+### What is decided
+
+- **The author's choice**, of VERIFY-272's three: diagnose, then fix
+  `--bsp`; this is the fix.
+- **`tools/leon/bsp_fpu.c`**: `__bcc_init70`, BCC2's last start-up hook,
+  which a program may define in place of BCC2's own (its manual, 8.1 and
+  8.6), sets the PSR's EF and keeps the rest: VERIFY-273's program E's
+  way, BCC2's own, of the two that worked. It moves from
+  `tools/gaisler/fpu_on.c`, without the constructor.
+- **`leon.py --bsp`** compiles `bsp_exit.c`, `bsp_fpu.c` and
+  `tools/msp430/tmpfile.c`, and links `-qbsp=leon3`, `bsp_fpu.o`,
+  `bsp_exit.o` and `tmpfile.o`, with `-Wl,--wrap=tmpfile` and
+  `-Wl,--wrap=_exit`; the probe too. Its log's line on the board support
+  package says so.
+- **The step** in the `gaisler` job, after the upload of the enforced
+  legs' builds, report only, in place of `bsp_diag.sh`'s: `leon.py run
+  leon3 --toolchain bcc-2.3.1 --bsp --report-only`, its notices titled
+  "gaisler bcc2 bsp", a notice of the status it ends with; then a notice
+  of the functions of the probe it linked that read `%asr17`, where a
+  LEON3 says whether it has an FPU and QEMU's says it has none: whether
+  BCC2's start-up reads it. The builds uploaded as `gaisler-bsp`.
+- **`bsp_diag.sh` and `traps.py` taken out**: their measure is made, in
+  VERIFY-273.
+- **The documents**: `tools/leon/README.md` with `bsp_fpu.c` in its
+  table, `tools/leon/pins.txt`'s comments, `tools/gaisler/README.md`;
+  the CI map's row 2; `docs/architectures.md`'s LEON3 row and planned
+  line; `docs/verification.md`'s row for `gaisler`; the workflow's
+  headers.
+
+### Measured here
+
+- **From VERIFY-273's run**: program E, `leon.py`'s probe built as
+  `--bsp` builds it with `__bcc_init70` setting EF, printed "leon probe:
+  PSR impl 15 version 3, 8 register windows (WIM 0x02), FPU version 0,
+  SDIV 10 / -2 = 0, byte order big-endian, long 4, pointer 4, long double
+  8, char signed, 64-bit atomic lock-free 1", its status 3 through
+  `bsp_exit.c`'s line, QEMU ending by itself.
+- **`bsp_fpu.c`** compiles with `-mcpu=leon3 -std=c99 -O2 -Wall -Wextra
+  -Werror`.
+- **On the stand-in for BCC2's driver** (VERIFY-272's): "Board support
+  package: BCC2's, -qbsp=leon3: its start files, trap table, system
+  calls, console and _exit; tools/leon/bsp_fpu.c's __bcc_init70 turning
+  the FPU on, tools/leon/bsp_exit.c's line before BCC2's _exit"; each
+  test's link "-qbsp=leon3 …/bsp_fpu.o …/bsp_exit.o …/tmpfile.o
+  -Wl,--wrap=tmpfile -Wl,--wrap=_exit"; the probe's line, and a
+  Release leg built and run, report only.
+- **The `%asr17` notice's filter**, on an object whose function `f`
+  reads `%asr17` ("rd  %asr17, %o0" in `objdump -d`): "f".
+- **`leon.py check`** as before, 9 pins. **`which_workflows.py`**: `2`
+  and `8`; its check "19 workflows, 809 files their jobs read against
+  their paths: 0 problem(s)", `bsp_diag.sh` gone.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Q1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| Q2 | **The `gaisler` job's enforced part**: green; the archives from the cache; the fetch's two notices, the probe's four and the enforced LEON3 run's five #223's word for word, times aside; no `bsp_diag.sh`. | a failure, or another notice | H: VERIFY-273's run |
+| Q3 | **The probe in BCC2's board support package**: the notice "gaisler bcc2 bsp leon3 probe", "leon probe: PSR impl 15 version 3, 8 register windows (WIM 0x02), FPU version 0, SDIV 10 / -2 = 0, byte order big-endian, long 4, pointer 4, long double 8, char signed, 64-bit atomic lock-free 1". | no probe line, another line, or an error | H: VERIFY-273's E |
+| Q4 | **The tests built there**: at each build type 60 of 61, `stopwatch_test` not built ("clock_gettime"): BCC2's library gives every system call the tests' functions need; each leg's first binary 32-bit big-endian SPARC with `-mcpu=leon3`. | another test not built, or a leg that does not configure | M: the manual's "Lowlevel functionality required by newlib is implemented in … libbcc" |
+| Q5 | **Their outcomes**: each leg "as pinned", the enforced legs' outcomes, as "gaisler bcc2 bsp leon3 Debug: 61 tests, 55 passed, 5 failed (checked_test 20, scope_test 3, impl_defined_test 6, stringbuf_test 1, file_test 3), 1 not built (stopwatch_test); as pinned", the other three as #223's enforced legs'; the notice "leon.py run leon3 --toolchain bcc-2.3.1 --bsp --report-only ended with status 0". | a difference, or another status | L: BCC2's system calls on files, its heap and its traps with a test's code, unmeasured |
+| Q6 | **`%asr17`**: the notice "the functions of the probe in BCC2's board support package that read %asr17: …" names one or more of BCC2's functions, and none of the probe's own. | "none", or `main` among them | M: BCC2 runs on LEON3s of any number of register windows, which `%asr17` gives |
+| Q7 | **The `leon` job and `2`'s other jobs**: green, the `microblaze` and `e5500` legs taking their toolchains from the cache; their notices #223's, times and `embedded`'s slowest header aside, the `armhf-native` legs' processor following their runners. No annotation in `2` but those, all notices, and the `gaisler` job's. | a failure, a leg that builds a toolchain, another notice, or another annotation | M: 93 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service) |
+| Q8 | **`8`**: its two jobs green, neither with an annotation; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #314's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: which of BCC2's functions read `%asr17`; the times.
+
+### What follows
+
+- If Q3 to Q5 hold, the run in BCC2's board support package can be
+  enforced, held to the pins it matches: the author's choice; then '59's
+  last part, NOEL-V with NCC.
+- If a test does otherwise there, the difference is measured and pinned
+  with its reason before anything is enforced.
