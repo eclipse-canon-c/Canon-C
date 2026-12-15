@@ -68536,6 +68536,7 @@ enforce is the author's choice.
 | **ID**         | VERIFY-271 |
 | **Date**       | 2026-12-15 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: M1, M2, M3, M4, M5, M6, M7 and M8 MATCH. CLOSED: eight of eight ("Scored", below). `2` and `8` ran at their first attempt, both green. Gaisler's server gave both archives again, each matching Gaisler's MD5 and its pinned SHA-256. The LEON3 tests with BCC2 ran as pinned, enforced. BCC2's newlib has long long in its printf and no multibyte support, and with `-fno-ipa-sra` `option_test` passes with BCC2: both pins' reasons measured. The Status above is the record as committed. |
 | **Baseline**   | fb44027a (VERIFY-270's change; its close is pushed with this): `2` #220 and `8` #311 there, green. |
 | **Scope**      | `tools/leon/leon.py`: `--toolchain`, the toolchains `ubuntu` and `bcc-2.3.1` and their compilers' version lines, a toolchain column in the pins, newlib's `_WANT_IO_LONG_LONG` and `_MB_CAPABLE` and the `CFLAGS` in its log. `tools/leon/pins.txt`: the column; `hashmap_test`'s pin `ubuntu`'s; `option_test`'s for `bcc-2.3.1`. `tools/gaisler/fetch.sh`: the SHA-256 checked. `.github/workflows/platforms.yml`: the `gaisler` job's two SHA-256s, its cache key, its LEON3 step enforced, a step with `-fno-ipa-sra`, report only, and the headers. `tools/leon/README.md`, `tools/gaisler/README.md`, `.github/workflows/README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '59, its second part: the author's choice of 2026-12-15, on VERIFY-270's run, of four: BCC2's LEON3 results pinned. |
@@ -68656,3 +68657,37 @@ the archives again.
   own board support package (its start-up, console and exit), and NOEL-V
   with NCC, GCC 10.2.0 and newlib 3.3.0, compiled only or on QEMU's
   RISC-V machine.
+
+### Scored (2026-12-15)
+
+The push of 90611c91, fc91624c and 12bd287d started two workflows, each
+at its first attempt: `8` #312 green in 14 s, and `2` #221 green in 9.5
+minutes. Their 96 jobs gave 245 annotations, all notices, all in `2`.
+
+| # | scored |
+|---|--------|
+| M1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| M2 | **MATCH.** No cache entry under the new key, `gaisler-` and the two digests; `fetch.sh` downloaded both archives and their `.md5` files from Gaisler's server again, and each matched: "459968144 bytes, MD5 0bb18a66edd7b0ac2d4ba0f765df79ab (Gaisler's), SHA-256 1ca8a0ede7080859e0d6e6a6038020e73d4c3568002bf3837f0aff5dd9bb484e (pinned)" and "182211128 bytes, MD5 ff1d815dcab7b52838a31c2e253b6934 (Gaisler's), SHA-256 e56602a2851bbbe580d7c73e76684e19aa14ab117c430cb0c47377b734f75c1c (pinned)"; the entry saved. The probe's four notices #220's word for word. |
+| M3 | **MATCH.** The step green, in 28 s; "Toolchain: bcc-2.3.1; core: leon3; flags: -mcpu=leon3 -DCANON_LIFETIME_NO_ATOMICS"; the probe's notice #220's; the four legs as predicted, each "as pinned": "gaisler bcc2 leon3 Debug: 61 tests, 55 passed, 5 failed (checked_test 20, scope_test 3, impl_defined_test 6, stringbuf_test 1, file_test 3), 1 not built (stopwatch_test); as pinned", Release's 56 passed and 4 failed, RelWithDebInfo's and MinSizeRel's 55 passed and 5 failed, `option_test` among them. |
+| M4 | **MATCH.** BCC2's "C library and core: newlib 4.4.0; libraries leon3; …, _SOFT_FLOAT undefined, _WANT_IO_LONG_LONG 1, _MB_CAPABLE undefined", in both of its runs; the `leon` job's "_WANT_IO_LONG_LONG undefined, _MB_CAPABLE undefined" at LEON3 and at ERC32. |
+| M5 | **MATCH.** The step green, in 9 s; "Toolchain: bcc-2.3.1; core: leon3; flags: -mcpu=leon3 -DCANON_LIFETIME_NO_ATOMICS; CFLAGS before them: -fno-ipa-sra"; the probe's line, and "gaisler bcc2 -fno-ipa-sra leon3 RelWithDebInfo: 61 tests, 56 passed, 4 failed (scope_test 3, impl_defined_test 6, stringbuf_test 1, file_test 3), 1 not built (stopwatch_test); 1 difference(s): option_test (pinned fails 1, passes)"; "REPORT-ONLY: 1 difference(s) from the pins, not failing (--report-only)". |
+| M6 | **MATCH.** The `leon` job green, its toolchain from the cache; its ten notices #220's word for word, times aside; "Toolchain: ubuntu; core: leon3; flags: -mcpu=leon3 -DCANON_LIFETIME_NO_ATOMICS" and "Toolchain: ubuntu; core: erc32; flags: -mcpu=v7 -DCANON_LIFETIME_NO_ATOMICS". |
+| M7 | **MATCH.** `2`'s 92 other jobs green; the eight `microblaze` legs and the four `e5500` legs took their toolchains from the cache, their build skipped. Their notices #220's, times aside: `embedded`'s slowest header `algo/any_all/any_all.h` again, at 0.03 s, and the `armhf-native` legs on their runners' processors, Release off's a part 0xd84 this time, the other three a part 0xd49, as the record set aside. No other annotation: those 232 and the `gaisler` job's 13, 245. |
+| M8 | **MATCH.** `8`'s two jobs green, neither with an annotation; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #311's. |
+
+Eight of eight.
+
+**Not predicted.** The times: `2` in 9.5 minutes, `gaisler` in 2.3, its
+fetch from Gaisler in 76 s, its LEON3 tests in 28 s and the leg with
+`-fno-ipa-sra` in 9 s; `8` in 14 s.
+
+**Closed.** `2`'s `gaisler` fetches Gaisler's BCC2 2.3.1 and NCC 1.0.11,
+each checked against Gaisler's MD5 and the SHA-256 pinned in the job,
+and runs the LEON3 tests with BCC2's GCC 13.2.1 and newlib 4.4.0, held
+to `tools/leon/pins.txt`'s lines for it: the `leon` job's but two, both
+reasons measured. BCC2's newlib has long long in its printf, and
+`hashmap_test` passes; and `option_test` fails at `-O2` and `-Os` by
+GCC 13.2's wrong code, which `-fno-ipa-sra` removes with BCC2 as on
+Cortex-R and RISC-V. '59's part for LEON with Gaisler's compiler and C
+library is done; BCC2's own board support package, and NOEL-V with NCC,
+are the author's choice.
