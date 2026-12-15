@@ -68010,6 +68010,7 @@ packages, as `armeb`'s is, and the tests run on QEMU's e5500
 | **ID**         | VERIFY-268 |
 | **Date**       | 2026-12-15 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: I1, I2, I3 and I4 MATCH. CLOSED: four of four ("Scored", below). `2` and `8` ran at their first attempt, both green. Each `e5500` leg built the toolchain from Ubuntu's source packages, in 14.6 to 22.1 minutes, and ran the tests on QEMU's e5500, 61 of 61, its probe answering 0x80240020 and the AltiVec control refused there and run on POWER9, as predicted. '58 is done: the tests run on the RAD750's core and on the RAD5545's. The Status above is the record as committed. |
 | **Baseline**   | 70dc5337 (VERIFY-267's change; its close is pushed with this): `2` #217 and `8` #308 there, green. |
 | **Scope**      | `tools/e5500/`, new: `build.sh`, the toolchain's build, `tools/armeb/build.sh`'s steps for the target `powerpc64-e5500-linux-gnu`, and `README.md`. `.github/workflows/platforms.yml`: the job `e5500`, `tools/e5500/**` in its lists of paths, and the workflow's header. `.github/workflows/README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: the e5500 where each lists 64-bit PowerPC and the toolchains built from Ubuntu's sources, and `architectures.md`'s planned line for it taken out. |
 | **Category**   | To-do item '58, its second part, with the author's choice of 2026-12-15: a toolchain built for the e5500 from Ubuntu's source packages, as `armeb`'s is built, and the tests on QEMU's e5500. |
@@ -68148,3 +68149,34 @@ may be creating it.
   the RAD5545's, as QEMU models them, each compiled for it, the
   RAD5545's with a C library built for it. The to-do list's next is the
   author's choice.
+
+### Scored (2026-12-15)
+
+The push of dc07518b, 74cb18ca and f0806a63 started two workflows, each
+at its first attempt: `8` #309 green in 13 s, and `2` #218 green in 24.8
+minutes. Their 87 jobs gave 224 annotations, all notices, all in `2`.
+
+| # | scored |
+|---|--------|
+| I1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| I2 | **MATCH.** `e5500`'s four legs green at their first attempt. Each found no toolchain in the cache and built it, in 14.6 to 22.1 minutes, from the four packages at the versions predicted, `gcc-13-source` 13.3.0-6ubuntu2~24.04.2. In each log "powerpc64-e5500-linux-gnu-gcc (GCC) 13.3.0", "the compiler's processor: e5500", "QEMU's processor: PVR 0x80240020", "vxor: exit status 132 under e5500, 0 under power9" and "100% tests passed, 0 tests failed out of 61"; one notice each, as predicted: "e5500 Release off: compiled for the e5500 and run on QEMU's, PVR 0x80240020; no AltiVec or VSX instruction in the 61 test binaries, 0 linked with libatomic, 1 with the 64-bit atomic inline (ldarx)", the same at Debug off, and with 24 at Release debug and Debug debug. |
+| I3 | **MATCH.** `2`'s 81 other jobs green, and their 220 notices #217's, times aside: `embedded`'s slowest header `data/stringbuf.h` this time, at 0.10 s, and the `armhf-native` leg at Release debug on a runner whose processor, part 0xd84, does not start 32-bit Arm code, its tests not run there, as the record set aside. No other annotation in `2`. |
+| I4 | **MATCH.** `8`'s two jobs green, neither with an annotation; "workflow lists: 19 workflows, 806 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #308's. |
+
+Four of four.
+
+**Not predicted.** The install: in each `e5500` leg "41 package file(s)
+to install, 218 MB", none from the cache, all 41 fetched. `Release
+debug` saved the packages' entry, and `Debug off`, whose toolchain built
+in 14.6 minutes, the toolchain's; the others were told that another job
+may be creating it, in their logs and not as annotations. The tests ran
+in 1.3 to 1.8 s a leg. The times: `2` in 24.8 minutes, its `e5500` legs
+16.5 to 24.7, and `8` in 13 s.
+
+**Closed.** `2`'s `e5500` runs the tests on the RAD5545's core, NXP's
+e5500, as QEMU models it, compiled for it, with a C library and loader
+built for it by `tools/e5500/build.sh` from Ubuntu's source packages: 61
+of 61 in its four legs, no AltiVec or VSX instruction in the tests' code,
+and QEMU's e5500 refusing one that its POWER9 runs. With VERIFY-267's
+PowerPC 750, '58 is done. Later runs take the toolchain from the cache.
+The to-do list's next is the author's choice.
