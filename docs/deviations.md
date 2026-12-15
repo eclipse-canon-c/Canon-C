@@ -69153,6 +69153,7 @@ author's choice.
 | **ID**         | VERIFY-275 |
 | **Date**       | 2026-12-15 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: R1, R2, R3, R4, R5 and R6 MATCH. CLOSED: six of six ("Scored", below). `2` and `8` ran at their first attempt, both green, every annotation a notice. The LEON3 tests in BCC2's own board support package are held to their pins, enforced, as pinned at all four build types. The code after BCC2's `%asr17` reads shows that its start-up does not read the FPU field: `__bcc_trap_reset_mvt` clears the register's single-vector bit and keeps the PSR's EF as it finds it, so the FPU is off at `main` because QEMU's start leaves EF clear. The Status above is the record as committed. |
 | **Baseline**   | 45ca926d (VERIFY-274's change; its close is pushed with this): `2` #224 and `8` #315 there, green. |
 | **Scope**      | `.github/workflows/platforms.yml`: the `gaisler` job's step in BCC2's board support package without `--report-only` and its status notice, run whatever the run before it gave; the code after each `%asr17` read of BCC2's two functions in its log; the headers. `tools/gaisler/README.md`, `tools/leon/README.md`, `tools/leon/pins.txt`'s comments, `.github/workflows/README.md`, `docs/architectures.md` and `docs/verification.md`. |
 | **Category**   | To-do item '59: the author's choice of 2026-12-15, on VERIFY-274's run, of three: the run in BCC2's board support package enforced. |
@@ -69223,3 +69224,43 @@ read, which the log shows; the times.
 - What the log shows of BCC2's code after the read goes into
   `tools/leon/bsp_fpu.c`'s comment if it settles why BCC2's start-up
   leaves the FPU off on QEMU.
+
+### Scored (2026-12-15)
+
+The push of b9a345fc, 633672de and d1316261 started two workflows, each
+at its first attempt: `8` #316 green in 14 s, and `2` #225 green in 10.2
+minutes. Their 96 jobs gave 249 annotations, all notices, all in `2`.
+
+| # | scored |
+|---|--------|
+| R1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| R2 | **MATCH.** `gaisler` green, in 2.1 minutes; the archives from the cache; the fetch's two notices, the probe's four and the run with `tools/leon/`'s files' five #224's word for word, times aside. |
+| R3 | **MATCH.** The step in BCC2's board support package green, in 24 s, enforced; its probe's notice and its four legs' #224's word for word, times aside, each "as pinned"; no notice of its status. |
+| R4 | **MATCH.** "the functions of the probe in BCC2's board support package that read %asr17: __bcc_get_leon_info __bcc_trap_reset_mvt", #224's; and in the log, for each, its `rd %asr17` and the instructions after it. |
+| R5 | **MATCH.** The `leon` job and `2`'s 92 other jobs green; the eight `microblaze` legs and the four `e5500` legs took their toolchains from the cache, their build skipped. Their notices #224's, times aside: `embedded`'s slowest header `algo/any_all/any_all.h` again, at 0.05 s, and the `armhf-native` legs on their runners' processors, all four a part 0xd49 this time, as the record set aside. No other annotation: those 232 and the `gaisler` job's 17, 249, all notices. |
+| R6 | **MATCH.** `8`'s two jobs green, neither with an annotation; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #315's. |
+
+Six of six.
+
+**Not predicted.** What BCC2's code does after reading `%asr17`.
+`__bcc_trap_reset_mvt` reads it, clears its bit 13 (`andn` with
+0x2000), the single-vector trapping enable, and writes it back; then it
+sets TBR to 0x40000000 and WIM to 2, and the PSR by `andn` with 0xf3f and
+`wr` with 0x20: CWP 0, PIL 0 and ET 1, the rest of the PSR, EF included,
+kept as it found it. `__bcc_get_leon_info` takes from `%asr17` its window
+count (bits 4 to 0) and the processor index (bits 31 to 28). Neither
+reads bits 11 and 10, the FPU field. So the FPU off at `main` comes from
+QEMU's start: its boot code for `-kernel`, `write_bootloader`, sets up
+the UART and a timer and jumps to the program, the PSR as at reset, EF
+clear; a LEON boot loader such as Gaisler's MKPROM2 enters a program
+built for hard float with the FPU on (its manual, 1.6, turns it off only
+for `-msoft-float`). The comments and documents that tie the FPU off to
+QEMU's `%asr17` (`tools/leon/bsp_fpu.c`, the READMEs,
+`docs/architectures.md`, the workflow's header) are to be corrected. The
+times: `2` in 10.2 minutes, `gaisler` in 2.1, its run in BCC2's board
+support package 24 s; `8` in 14 s.
+
+**Closed.** The LEON3 tests in BCC2's own board support package, the
+FPU turned on in its start-up hook `__bcc_init70`, are held to their
+pins: a difference fails `gaisler`. BCC2's start-up keeps the PSR's EF as
+what ran before it left it; under QEMU's `-kernel` start that is clear.
