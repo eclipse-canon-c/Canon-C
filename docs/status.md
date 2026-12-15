@@ -40,7 +40,7 @@ With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 | Arm Cortex-R, bare metal | Cortex-R5F, Cortex-R52 | GCC, picolibc | run, exceptions pinned | planned (R52) |
 | Arm Cortex-M, bare metal | Cortex-M0+, Cortex-M4, Cortex-M7 (since VERIFY-206) | GCC 13.2 and 15.3, newlib, picolibc | run, exceptions pinned | every unit (Cortex-M4; `semantics/` and `data/` on their pins since VERIFY-212) |
 | Arm Cortex-M, Armv8-M, bare metal | Cortex-M33, Cortex-M55 (since VERIFY-205) | GCC 13.2, newlib, picolibc | build | — |
-| SPARC, bare metal | LEON3 (since VERIFY-207), ERC32 (since VERIFY-208) | GCC 13.3, newlib, built from Ubuntu's sources | run, exceptions pinned | — |
+| SPARC, bare metal | LEON3 (since VERIFY-207), ERC32 (since VERIFY-208) | GCC 13.3, newlib, built from Ubuntu's sources; at LEON3, Gaisler's BCC2 2.3.1 too, GCC 13.2.1 and newlib (since VERIFY-271) | run, exceptions pinned | — |
 | MIPS, bare metal | PIC32MX's M4K, Mongoose-V's R3000 (since VERIFY-209) | GCC 13.3, newlib, built from Ubuntu's sources | run, exceptions pinned | — |
 | Xtensa, bare metal | ESP8266's LX106 (since VERIFY-210) | Ubuntu's GCC 13.2 and picolibc | run, exceptions pinned | — |
 | MicroBlaze, big- and little-endian | Linux, on GCC's smallest MicroBlaze (since VERIFY-269) | GCC 13.3, glibc 2.39, built from Ubuntu's source packages | run, all pass | — |

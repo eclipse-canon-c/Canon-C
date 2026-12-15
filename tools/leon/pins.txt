@@ -1,19 +1,21 @@
 # tools/leon/pins.txt -- the tests that do not pass on SPARC: LEON3 under
 # QEMU (VERIFY-207), and ERC32 under GDB's simulator of it (VERIFY-208)
-# (tools/leon/leon.py). Each line: the test, the cores (all, leon3,
-# erc32), the build types (all, or a list of Debug, Release,
-# RelWithDebInfo and MinSizeRel), and what the test does there:
-# "not-built", "fails N" (N the lines of its output that begin with FAIL),
-# or "times-out". A test no line names must pass. The lines are measures:
-# each record's, before its run 1, with the toolchain and the simulators
-# the job has.
+# (tools/leon/leon.py). Each line: the test, the toolchains (all, ubuntu,
+# bcc-2.3.1), the cores (all, leon3, erc32), the build types (all, or a
+# list of Debug, Release, RelWithDebInfo and MinSizeRel), and what the
+# test does there: "not-built", "fails N" (N the lines of its output that
+# begin with FAIL), or "times-out". A test no line names must pass. The
+# lines are measures: each record's, before its run 1, with the toolchain
+# and the simulators the job has; ubuntu's, the leon job's toolchain, at
+# LEON3 and ERC32, and bcc-2.3.1's, Gaisler's BCC2, at LEON3, from the
+# gaisler job's run of VERIFY-270 (enforced since VERIFY-271).
 #
-# TEST              CORES  BUILDS  OUTCOME
+# TEST              TOOLCHAIN  CORES  BUILDS                     OUTCOME
 #
 # util/stopwatch.h calls clock_gettime, which newlib declares only where
 # _POSIX_TIMERS is defined, which it is not here (as on Cortex-M, MSP430
 # and the Renesas cores).
-stopwatch_test      all    all     not-built
+stopwatch_test      all        all    all                        not-built
 #
 # Ubuntu's QEMU 8.2.2 divides by an SDIV's divisor as unsigned: a negative
 # divisor gives 0 (10 / -2 = 0, the probe's line). QEMU's issue 2319, fixed
@@ -21,7 +23,7 @@ stopwatch_test      all    all     not-built
 # not in Ubuntu's 8.2.2. checked_test's divisions and remainders of isize
 # by a negative constant run as SDIV at -O0, its twenty lines 740 to 892;
 # at the other build types GCC folds them, and the test passes.
-checked_test        leon3  Debug   fails 20
+checked_test        all        leon3  Debug                      fails 20
 #
 # There is no file system (sys.c): a file cannot be opened. scope_test's
 # test_real_file writes one and reads it back (240, 244, 251); file_test
@@ -30,20 +32,21 @@ checked_test        leon3  Debug   fails 20
 # 289, 298, 299). The tests' tmpfile() is a stream in memory, as at
 # MSP430, RX and PowerPC (tools/msp430/tmpfile.c), and log_test and
 # diag_test, which write one, pass.
-scope_test          all    all     fails 3
-file_test           all    all     fails 3
-impl_defined_test   all    all     fails 6
+scope_test          all        all    all                        fails 3
+file_test           all        all    all                        fails 3
+impl_defined_test   all        all    all                        fails 6
 #
-# newlib for sparc-elf is built without long long in printf (its default
-# there: _WANT_IO_LONG_LONG undefined), so that %llu takes the first word
-# of its unsigned long long, on SPARC, big-endian, the high one: the key 3
-# prints as 0 (hashmap_test.c:867, its own %llu). And without multibyte
+# ubuntu's newlib for sparc-elf is built without long long in printf (its
+# default there: _WANT_IO_LONG_LONG undefined), so that %llu takes the
+# first word of its unsigned long long, on SPARC, big-endian, the high one:
+# the key 3 prints as 0 (hashmap_test.c:867, its own %llu). BCC2's newlib
+# prints it: the test passes with BCC2 (VERIFY-270). And without multibyte
 # support (_MB_CAPABLE undefined), %ls reads a wide string as one of char,
 # whose first byte, big-endian, is 0: stringbuf_append_fmt's "%ls"
-# succeeds and appends nothing (stringbuf_test.c:558), as at rx-be and
-# PowerPC (tools/renesas/pins.txt).
-hashmap_test        all    all     fails 1
-stringbuf_test      all    all     fails 1
+# succeeds and appends nothing (stringbuf_test.c:558), with BCC2's newlib
+# too (VERIFY-270), as at rx-be and PowerPC (tools/renesas/pins.txt).
+hashmap_test        ubuntu     all    all                        fails 1
+stringbuf_test      all        all    all                        fails 1
 #
 # GDB's ERC32 simulator, SIS, raises an IEEE exception trap on an FCMPE
 # (the compare GCC makes of <, <=, > and >=) with a NaN operand, whatever
@@ -52,4 +55,13 @@ stringbuf_test      all    all     fails 1
 # trap, deferred, is taken at the next FP operation: random_test's
 # random_f32_range(NaN, ...) checks its bounds with <, and the run ends,
 # trap 0x08, exit status 70, before a check fails. QEMU's LEON3 passes it.
-random_test         erc32  all     fails 0
+random_test         all        erc32  all                        fails 0
+#
+# BCC2 2.3.1's GCC is 13.2.1 ("bcc-v2.3.1", of 2024-01-19): option_test
+# fails at -O2 and -Os on option_Point_combine_with(some({3,4}),
+# some({3,4}), point_add), which is Some({6,8}) (option_test.c:495,
+# VERIFY-270), the line of GCC 13.2's wrong code that the pins of
+# Cortex-M, Cortex-R and RISC-V name, gone there with -fno-ipa-sra, which
+# the gaisler job measures here (VERIFY-271). ubuntu's GCC, 13.3.0,
+# compiles it right.
+option_test         bcc-2.3.1  all    RelWithDebInfo,MinSizeRel  fails 1

@@ -41,21 +41,28 @@ script carry a program's output and exit status, and prints the
 processor's version, its FPU's, SDIV's quotient of 10 by -2 at LEON3,
 the byte order and the type sizes.
 
-**The pins**, `pins.txt`: each line a test, the cores (`all`, `leon3`,
-`erc32`) and build types it holds for, and what the test does there
-(`not-built`, `fails N`, N the lines of its output that begin with
-`FAIL`, or `times-out`), and why. A test the pins do not name must pass.
-An outcome other than its pin's is a difference, which fails the job
-unless the run is `--report-only`.
+**The pins**, `pins.txt`: each line a test, the toolchains (`all`,
+`ubuntu`, `bcc-2.3.1`), the cores (`all`, `leon3`, `erc32`) and build
+types it holds for, and what the test does there (`not-built`, `fails
+N`, N the lines of its output that begin with `FAIL`, or `times-out`),
+and why. A test the pins do not name must pass. An outcome other than
+its pin's is a difference, which fails the job unless the run is
+`--report-only`.
 
-    python3 tools/leon/leon.py run leon3|erc32 [BUILD...] [--report-only]
+    python3 tools/leon/leon.py run leon3|erc32 [BUILD...] [--toolchain ubuntu|bcc-2.3.1] [--report-only]
     python3 tools/leon/leon.py check
 
 `run` builds into `leon_out/`, run from the repository's root with the
-toolchain on the `PATH`; `check` is `8 · Records'`. `CANON_LEON_TITLE`,
-when set, names the notices and the legs' lines in place of `leon`: the
-`gaisler` job's run with Gaisler's BCC2 under these names
-(`tools/gaisler/`, VERIFY-270). Locally, on Ubuntu
+toolchain on the `PATH`; `check` is `8 · Records'`. The toolchain is
+`ubuntu`, the one above, unless `--toolchain` names `bcc-2.3.1`,
+Gaisler's BCC2 2.3.1, GCC 13.2.1 and newlib 4.4.0, its tools under these
+names, its own board support package unused: the `gaisler` job's run at
+LEON3 (`tools/gaisler/`, VERIFY-270, held to its pins since VERIFY-271).
+The first line of the compiler's `--version` must be the toolchain's,
+`(GCC) 13.3.0` or `(bcc-v2.3.1) 13.2.1`, or the run fails.
+`CANON_LEON_TITLE`, when set, names the notices and the legs' lines in
+place of `leon`, `gaisler bcc2` there; `CFLAGS`, which CMake reads, comes
+before the core's flags in the tests' compiles. Locally, on Ubuntu
 24.04: `qemu-system-sparc`, and the toolchain `build.sh` makes from
 `binutils-source`, `gcc-13-source`, `newlib-source` and `gdb-source`
 (with `libgmp-dev`, `libmpfr-dev`, `libmpc-dev`, `flex` and `bison`),
@@ -63,5 +70,6 @@ when set, names the notices and the legs' lines in place of `leon`: the
 
 **Runs.** LEON3 from VERIFY-207's run 1 and ERC32 from VERIFY-208's,
 enforced: each core's pins measured before it with the same toolchain
-and simulator. The predictions and their scores are in
+and simulator. LEON3 with BCC2 from VERIFY-271's run 1, on the outcomes
+VERIFY-270's run measured. The predictions and their scores are in
 `docs/deviations.md`.

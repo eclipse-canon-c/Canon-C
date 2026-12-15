@@ -10,8 +10,13 @@ Ubuntu ships the sources of one, and tools/renesas/build.sh builds
 binutils 2.42, GCC 13.3.0 (C) and newlib 4.4.0 for sparc-elf from them,
 as for the Renesas cores: the author's choice of 2026-12-08, in place of
 the LEON vendor's toolchain; the build gives GDB 15.1's simulator of
-ERC32 too, sparc-elf-run. Each test of CMakeLists.txt is built with it
-and run, with the support files here:
+ERC32 too, sparc-elf-run. That toolchain is "ubuntu", the leon job's;
+"bcc-2.3.1" is the vendor's, Gaisler's BCC2 2.3.1, GCC 13.2.1 and newlib
+4.4.0, its tools on the PATH under the same names, sparc-elf-*, its own
+board support package unused (the gaisler job, VERIFY-271). --toolchain
+names it, "ubuntu" if not; the first line of the compiler's --version
+must be the one named. Each test of CMakeLists.txt is built with it and
+run, with the support files here:
 
     start.S   the trap table, the window traps, `ta 3`'s flush, the set-up;
               at ERC32, the MEC's too (the watchdog off, 4 MB of RAM)
@@ -41,25 +46,30 @@ windows and FPU, SDIV's quotient of 10 by -2 at V8, the type sizes and the
 byte order.
 
 The tests that do not pass are pinned, with the reason, in pins.txt: each
-line a test, the cores and build types it holds for, and what the test
-does there: "not-built", "fails N" (N the lines its output begins with
-FAIL), or "times-out". A test the pins do not name must pass. An outcome
-other than its pin's is a difference; with ENFORCE, a difference fails the
-run, unless the run is --report-only. A run that cannot configure, whose
-probe fails, that finds no test, builds none, or builds a binary that is
-not 32-bit big-endian SPARC compiled with the core's flags, always fails.
+line a test, the toolchains, cores and build types it holds for, and what
+the test does there: "not-built", "fails N" (N the lines its output
+begins with FAIL), or "times-out". A test the pins do not name must pass.
+An outcome other than its pin's is a difference; with ENFORCE, a
+difference fails the run, unless the run is --report-only. A run whose
+compiler is not the toolchain named, that cannot configure, whose probe
+fails, that finds no test, builds none, or builds a binary that is not
+32-bit big-endian SPARC compiled with the core's flags, always fails.
 
-    python3 tools/leon/leon.py run CORE [BUILD...] [--report-only]   (leon3, erc32)
+    python3 tools/leon/leon.py run CORE [BUILD...] [--toolchain T] [--report-only]
     python3 tools/leon/leon.py check
+
+CORE is leon3 or erc32, T ubuntu or bcc-2.3.1.
 
 "run" writes its builds and its summaries to leon_out/, run from the
 repository's root, with the toolchain on the PATH. CANON_LEON_TITLE, when
 set, begins its notices' titles and its legs' lines in place of "leon":
-the gaisler job's run with Gaisler's BCC2 (VERIFY-270). The steps it shares
+the gaisler job's runs with Gaisler's BCC2 (VERIFY-270). CFLAGS, which
+CMake reads, comes before the core's flags in the tests' compiles: the
+gaisler job's leg with -fno-ipa-sra (VERIFY-271). The steps it shares
 with tools/msp430/msp430.py and tools/cortexm/cortexm.py are those
 scripts'. "check" is 8 · Records': each pin well formed, naming a test of
-CMakeLists.txt, no two pins for the same test and leg, and the support
-files there.
+CMakeLists.txt and a toolchain, no two pins for the same test and leg,
+and the support files there.
 """
 import json
 import os
@@ -96,13 +106,20 @@ CORES = {
               'what': "GDB's ERC32 simulator, SIS"},
 }
 DEFINES = '-DCANON_LIFETIME_NO_ATOMICS'
+# The toolchains, and what the first line of their GCC's --version holds:
+# the one tools/renesas/build.sh builds from Ubuntu's sources (VERIFY-207),
+# and Gaisler's BCC2 2.3.1, as VERIFY-270's run found it.
+TOOLCHAINS = {
+    'ubuntu': '(GCC) 13.3.0',
+    'bcc-2.3.1': '(bcc-v2.3.1) 13.2.1',
+}
 BUILDS = cortexm.BUILDS
 SUPPORT = ('start.S', 'sys.c', 'leon3.ld', 'erc32.ld', 'qemu.sh', 'sis.sh',
            'toolchain.cmake', 'pins.txt', 'README.md')
 # The tests' tmpfile(), in memory (fmemopen), as at MSP430, RX and PowerPC:
 # there is no file system here (sys.c).
 TMPFILE_C = os.path.join(ROOT, 'tools', 'msp430', 'tmpfile.c')
-PIN = re.compile(r'^(\w+)\s+(all|leon3|erc32)\s+(\S+)\s+(not-built|fails|times-out)'
+PIN = re.compile(r'^(\w+)\s+(\S+)\s+(all|leon3|erc32)\s+(\S+)\s+(not-built|fails|times-out)'
                  r'(?:\s+(\d+))?$')
 PROBE = r'''#include <stdint.h>
 #include <stdio.h>
@@ -163,7 +180,7 @@ def runner(core):
 
 
 def read_pins():
-    """[{line, test, core, builds, outcome, fails}], and the problems."""
+    """[{line, test, toolchain, core, builds, outcome, fails}], and the problems."""
     pins, problems = [], []
     with open(PINS, encoding='utf-8') as f:
         for n, line in enumerate(f, 1):
@@ -172,9 +189,13 @@ def read_pins():
                 continue
             m = PIN.match(text)
             if not m:
-                problems.append(f'pins.txt:{n}: not "TEST CORES BUILDS OUTCOME [FAILS]"')
+                problems.append(f'pins.txt:{n}: not "TEST TOOLCHAIN CORES BUILDS OUTCOME '
+                                f'[FAILS]"')
                 continue
-            test, core, builds, outcome, fails = m.groups()
+            test, toolchain, core, builds, outcome, fails = m.groups()
+            if toolchain != 'all' and toolchain not in TOOLCHAINS:
+                problems.append(f'pins.txt:{n}: toolchain "all" or of {", ".join(TOOLCHAINS)}')
+                continue
             builds = BUILDS if builds == 'all' else tuple(builds.split(','))
             if any(b not in BUILDS for b in builds):
                 problems.append(f'pins.txt:{n}: build types "all" or of {", ".join(BUILDS)}')
@@ -183,19 +204,19 @@ def read_pins():
                 problems.append(f'pins.txt:{n}: "fails" takes a count of FAIL lines, '
                                 f'"not-built" and "times-out" none')
                 continue
-            pins.append({'line': n, 'test': test, 'core': core, 'builds': builds,
-                         'outcome': outcome,
+            pins.append({'line': n, 'test': test, 'toolchain': toolchain, 'core': core,
+                         'builds': builds, 'outcome': outcome,
                          'fails': int(fails) if fails is not None else None})
     return pins, problems
 
 
-def matching(pins, test, core, build):
-    return [p for p in pins if p['test'] == test and p['core'] in ('all', core)
-            and build in p['builds']]
+def matching(pins, test, toolchain, core, build):
+    return [p for p in pins if p['test'] == test and p['toolchain'] in ('all', toolchain)
+            and p['core'] in ('all', core) and build in p['builds']]
 
 
-def expected(pins, test, core, build):
-    m = matching(pins, test, core, build)
+def expected(pins, test, toolchain, core, build):
+    m = matching(pins, test, toolchain, core, build)
     return (m[0]['outcome'], m[0]['fails']) if m else ('passes', None)
 
 
@@ -213,12 +234,15 @@ def versions(core):
 
 
 def facts(core):
-    """newlib's version, the multilib GCC links, and the core's macros."""
+    """newlib's version, the multilib GCC links, the core's macros, and
+    newlib's: whether its printf has long long (hashmap_test's %llu) and
+    multibyte support (stringbuf_test's %ls)."""
     flags = CORES[core]['flags'].split()
     r = sh([GCC, *flags, '-E', '-dM', '-x', 'c', '-'], input='#include <stdio.h>\n')
     macros = dict(re.findall(r'^#define (\w+)(?: (.*))?$', r.stdout, re.M))
     keys = ('__sparc__', '__sparc_v8__', '__leon__', '__BYTE_ORDER__', '__GCC_ATOMIC_INT_LOCK_FREE',
-            '__GCC_ATOMIC_LLONG_LOCK_FREE', '__SIZEOF_LONG_DOUBLE__', '_SOFT_FLOAT')
+            '__GCC_ATOMIC_LLONG_LOCK_FREE', '__SIZEOF_LONG_DOUBLE__', '_SOFT_FLOAT',
+            '_WANT_IO_LONG_LONG', '_MB_CAPABLE')
     sizes = ', '.join(f'{k} {macros.get(k, "undefined")}' for k in keys)
     version = macros.get('_NEWLIB_VERSION', '?').strip('"')
     multi = sh([GCC, *flags, '-print-multi-directory']).stdout.strip()
@@ -318,7 +342,7 @@ def attributes(b, name, binary, core):
             f'compiled with {CORES[core]["flags"]}'), problems
 
 
-def leg(core, build, out, env, pins):
+def leg(toolchain, core, build, out, env, pins):
     """One build type: (notice line, differences, data), or raises."""
     t0 = time.time()
     b = configure_and_build(core, build, out, env)
@@ -327,7 +351,7 @@ def leg(core, build, out, env, pins):
         raise RuntimeError(f'{core} {build}: CTest lists no test')
     rows = []
     for t in tests:
-        want = expected(pins, t['name'], core, build)
+        want = expected(pins, t['name'], toolchain, core, build)
         if os.path.exists(t['command'][-1]):
             got = run_test(t, PINNED_TIMEOUT if want[0] == 'times-out' else TIMEOUT)
         else:
@@ -387,7 +411,7 @@ def leg(core, build, out, env, pins):
     if diffs:
         print(f'--- {core} {build}: differences from the pins ({len(diffs)}) ---')
         shown('\n'.join(diffs))
-    data = {'core': core, 'build': build, 'minutes': round(minutes, 1),
+    data = {'toolchain': toolchain, 'core': core, 'build': build, 'minutes': round(minutes, 1),
             'tests': len(rows), 'passed': [r['name'] for r in passed],
             'failed': {r['name']: described(r['got']['outcome'], r['got']['fails'])
                        for r in failed},
@@ -406,13 +430,14 @@ def check():
     for p in pins:
         if p['test'] not in tests:
             problems.append(f'pins.txt:{p["line"]}: {p["test"]} is not a test of CMakeLists.txt')
-    for core in CORES:
-        for build in BUILDS:
-            for t in sorted({p['test'] for p in pins}):
-                m = matching(pins, t, core, build)
-                if len(m) > 1:
-                    problems.append(f'pins.txt:{m[0]["line"]},{m[1]["line"]}: {t} pinned '
-                                    f'twice for {core} {build}')
+    for toolchain in TOOLCHAINS:
+        for core in CORES:
+            for build in BUILDS:
+                for t in sorted({p['test'] for p in pins}):
+                    m = matching(pins, t, toolchain, core, build)
+                    if len(m) > 1:
+                        problems.append(f'pins.txt:{m[0]["line"]},{m[1]["line"]}: {t} pinned '
+                                        f'twice for {toolchain} {core} {build}')
     for f in SUPPORT:
         if not os.path.exists(os.path.join(HERE, f)):
             problems.append(f'tools/leon/{f}: no such file')
@@ -426,17 +451,27 @@ def check():
 def main(argv):
     if argv[:1] == ['check'] and len(argv) == 1:
         return check()
-    report_only = '--report-only' in argv
-    args = [a for a in argv if a != '--report-only']
+    args, toolchain, report_only = [], 'ubuntu', False
+    rest = list(argv)
+    while rest:
+        a = rest.pop(0)
+        if a == '--toolchain' and rest:
+            toolchain = rest.pop(0)
+        elif a == '--report-only':
+            report_only = True
+        else:
+            args.append(a)
     if len(args) < 2 or args[0] != 'run' or args[1] not in CORES \
-            or any(b not in BUILDS for b in args[2:]):
+            or toolchain not in TOOLCHAINS or any(b not in BUILDS for b in args[2:]):
         print(__doc__)
         return 2
     core, builds = args[1], args[2:] or list(BUILDS)
-    for v in versions(core):
+    first = versions(core)
+    for v in first:
         print(v)
     print(f'C library and core: {facts(core)}')
-    print(f'Core: {core}; flags: {CORES[core]["flags"]} {DEFINES}'.rstrip())
+    print(f'Toolchain: {toolchain}; core: {core}; flags: {CORES[core]["flags"]} {DEFINES}'
+          + (f'; CFLAGS before them: {os.environ["CFLAGS"]}' if os.environ.get('CFLAGS') else ''))
     print(f'Run on {CORES[core]["what"]}, through ' + ' '.join(runner(core)))
     pins, problems = read_pins()
     os.makedirs(OUT, exist_ok=True)
@@ -445,13 +480,16 @@ def main(argv):
         for name in (GCC, CORES[core]['simulator'], READELF, 'bash'):
             if not shutil.which(name):
                 raise RuntimeError(f'{name} must be on the PATH')
+        if TOOLCHAINS[toolchain] not in first[0]:
+            raise RuntimeError(f'{GCC} is not {toolchain}\'s, whose --version says '
+                               f'"{TOOLCHAINS[toolchain]}": {first[0]}')
         sup = support(core, OUT)
         line = probe(core, OUT, sup)
         print(line)
         print(f'::notice title={TITLE} {core} probe::{line}')
         env = environment(core, sup)
         for build in builds:
-            line, diffs, _ = leg(core, build, OUT, env, pins)
+            line, diffs, _ = leg(toolchain, core, build, OUT, env, pins)
             print(f'::notice title={TITLE} {core} {build}::{line}')
             all_diffs += diffs
     except RuntimeError as e:
