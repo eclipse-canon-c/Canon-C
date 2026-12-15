@@ -5,8 +5,9 @@ name: "2 · Platforms"
 # VERIFY-264, 64-bit PowerPC at both byte orders under qemu, big-endian
 # also on the e5500, the RAD5545's core, since VERIFY-268, its toolchain
 # built from Ubuntu's source packages, 32-bit Arm on GitHub's Arm
-# processor too, and 32-bit Arm with big-endian data, its toolchain built
-# from Ubuntu's source packages too; the embedded compile
+# processor too, 32-bit Arm with big-endian data, its toolchain built
+# from Ubuntu's source packages too, and MicroBlaze at both byte orders,
+# its toolchains built so, since VERIFY-269; the embedded compile
 # checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+, Cortex-M4 and
 # Cortex-M7 under QEMU, on MSP430X under the GDB simulator, on bare-metal
 # AArch64 (Cortex-A78AE, Cortex-R82), on Cortex-R5F and Cortex-R52 and on
@@ -50,6 +51,7 @@ on:
       - 'tools/e5500/**'                    # e5500
       - 'tools/leon/**'                     # leon
       - 'tools/metrics/**'                  # metrics
+      - 'tools/microblaze/**'               # microblaze
       - 'tools/mips/**'                     # mips
       - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py, riscv.py, renesas.py, leon.py, mips.py, xtensa.py, avr.py and wasm.py import msp430.py
       - 'tools/renesas/**'                  # renesas, powerpc; arc, leon and mips build their GCC with build.sh
@@ -86,6 +88,7 @@ on:
       - 'tools/e5500/**'
       - 'tools/leon/**'
       - 'tools/metrics/**'
+      - 'tools/microblaze/**'
       - 'tools/mips/**'
       - 'tools/msp430/**'
       - 'tools/renesas/**'
@@ -994,6 +997,202 @@ jobs:
             *" lifetime_test "*) ;;
             *) echo "::error::lifetime_test holds no LDREXD"; exit 1 ;;
           esac
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure --no-tests=error
+
+  # -------------------------------------------------------------------------
+  # 1f4b. MicroBlaze — Linux microblaze and microblazeel, GCC and glibc built
+  #       from Ubuntu's source packages, run under qemu-user (VERIFY-269)
+  #
+  #    Xilinx's soft core, the processor that space-grade Xilinx FPGAs
+  #    carry: 32-bit, big-endian on its first bus (PLB) and little-endian
+  #    on AXI, today's. Ubuntu has no compiler for it, nor its kernel's
+  #    headers, so tools/microblaze/build.sh builds a toolchain for each
+  #    byte order from the release tarballs of Ubuntu's source packages,
+  #    binutils 2.42, GCC 13.3.0 and glibc 2.39, the headers made from
+  #    Ubuntu's kernel source, as tools/armeb/build.sh builds armeb's; kept
+  #    in the Actions cache, the kernel's source installed only to build
+  #    it. GCC's defaults are its smallest MicroBlaze: no barrel shifter,
+  #    multiplier, divider or FPU. Each test runs under qemu-microblaze or
+  #    qemu-microblazeel in the toolchain's sysroot, on QEMU's MicroBlaze
+  #    configured as that smallest core, an illegal instruction trapping,
+  #    which a probe of its processor version registers checks; a control:
+  #    code with a barrel shift stops there and runs on QEMU's default.
+  #    The 64-bit atomic has no instruction on a 32-bit MicroBlaze: the
+  #    tests that use it are linked with libatomic, as at big-endian-32.
+  #    Each build type with CANON_LIFETIME=debug too. --no-tests=error: a
+  #    leg that finds no test fails.
+  # -------------------------------------------------------------------------
+  microblaze:
+    name: microblaze (${{ matrix.endian }}-endian, ${{ matrix.build_type }}, ${{ matrix.lifetime }})
+    runs-on: ubuntu-24.04
+    env:
+      # QEMU's MicroBlaze as GCC's smallest: no barrel shifter, divider,
+      # multiplier, FPU, pattern compare or MSR instructions, and an
+      # illegal instruction raising its exception, which ends the program.
+      SMALLEST: microblaze,use-barrel=off,use-div=off,use-hw-mul=0,use-fpu=0,use-pcmp-instr=off,use-msr-instr=off,ill-opcode-exception=on
+    strategy:
+      fail-fast: false
+      matrix:
+        endian: [big, little]
+        build_type: [Release, Debug]
+        lifetime: ["off", "debug"]   # quoted: YAML 1.1 reads a bare off as false
+        include:
+          - endian: big
+            target: microblaze-linux-gnu
+            qemu: qemu-microblaze
+            elf: "ELF 32-bit MSB"
+          - endian: little
+            target: microblazeel-linux-gnu
+            qemu: qemu-microblazeel
+            elf: "ELF 32-bit LSB"
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's sources of binutils, GCC and glibc, and qemu-user
+        # From the Actions cache, or from Canonical's archive before Azure's
+        # mirror (VERIFY-093); the limit fails a stalled install in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: microblaze
+          packages: binutils-source gcc-13-source glibc-source libgmp-dev libmpfr-dev libmpc-dev flex bison gawk qemu-user
+      - name: The toolchain's cache key
+        id: key
+        run: |
+          versions=$(dpkg-query -W -f='${Package} ${Version}\n' binutils-source gcc-13-source glibc-source)
+          # The kernel's source is installed only to build the toolchain:
+          # its version, from apt's index, which the install above updated.
+          linux=$(apt-cache policy linux-source-6.8.0 | awk '$1 == "Candidate:" { print $2 }')
+          if [ -z "$linux" ] || [ "$linux" = "(none)" ]; then
+            echo "::error::no linux-source-6.8.0 in apt's index"; exit 1
+          fi
+          versions=$(printf '%s\nlinux-source-6.8.0 %s\n' "$versions" "$linux")
+          echo "$versions"
+          echo "versions=$(echo "$versions" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - name: Cache the toolchain
+        id: toolchain
+        uses: actions/cache@v5
+        with:
+          path: ~/gcc-toolchain/${{ matrix.target }}
+          key: gcc-${{ matrix.target }}-${{ steps.key.outputs.versions }}-${{ hashFiles('tools/microblaze/build.sh') }}
+      - name: Install Ubuntu's kernel source, for MicroBlaze's kernel headers
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: microblaze-linux-source
+          packages: linux-source-6.8.0
+      - name: Build the toolchain from the sources
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        timeout-minutes: 120
+        run: |
+          dpkg-query -W -f='${Package} ${Version}\n' linux-source-6.8.0
+          mkdir -p "$RUNNER_TEMP/gcc-build"
+          cd "$RUNNER_TEMP/gcc-build"
+          sh "$GITHUB_WORKSPACE/tools/microblaze/build.sh" ${{ matrix.target }} "$HOME/gcc-toolchain/${{ matrix.target }}"
+      - name: Show the compiler's and qemu's versions
+        run: |
+          "$HOME/gcc-toolchain/${{ matrix.target }}/bin/${{ matrix.target }}-gcc" --version | head -1
+          ${{ matrix.qemu }} --version | head -1
+      - name: Configure CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_SYSTEM_NAME=Linux \
+            -DCMAKE_SYSTEM_PROCESSOR=microblaze \
+            "-DCMAKE_C_COMPILER=$HOME/gcc-toolchain/${{ matrix.target }}/bin/${{ matrix.target }}-gcc" \
+            "-DCMAKE_CROSSCOMPILING_EMULATOR=${{ matrix.qemu }};-cpu;$SMALLEST;-L;$HOME/gcc-toolchain/${{ matrix.target }}/${{ matrix.target }}/libc" \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCANON_LIFETIME=${{ matrix.lifetime }} \
+            -S .
+      - name: Build
+        run: cmake --build build -j
+      - name: Check the binaries are MicroBlaze's, compiled for its smallest core, QEMU's processor that core, and which need libatomic
+        run: |
+          target=${{ matrix.target }}
+          export PATH="$HOME/gcc-toolchain/$target/bin:$PATH"
+          sysroot=$HOME/gcc-toolchain/$target/$target/libc
+          kind=$(file build/bitset_test)
+          echo "$kind"
+          grep -q "${{ matrix.elf }}.*Xilinx MicroBlaze" <<< "$kind" \
+            || { echo "::error::bitset_test is not ${{ matrix.endian }}-endian MicroBlaze"; exit 1; }
+          # GCC's defaults: its smallest core, which the tests take.
+          opts=$("$target-gcc" -Q --help=target)
+          for want in "-mxl-soft-mul .*\[enabled\]" "-mxl-soft-div .*\[enabled\]" \
+                      "-msoft-float .*\[enabled\]" "-mxl-barrel-shift .*\[disabled\]" \
+                      "-mxl-pattern-compare .*\[disabled\]"; do
+            grep -qE -- "$want" <<< "$opts" || { echo "::error::the compiler's default is not $want"; exit 1; }
+          done
+          # QEMU's processor, by its version registers, which a program
+          # reads (mfs): PVR0's barrel shifter, divider, multiplier and FPU
+          # bits clear, PVR2's illegal-instruction exception set.
+          cat > "$RUNNER_TEMP/pvr.c" <<'PVR'
+          #include <stdio.h>
+          int main(void)
+          {
+              unsigned int pvr0, pvr2;
+              __asm__ volatile ("mfs %0, rpvr0" : "=r"(pvr0));
+              __asm__ volatile ("mfs %0, rpvr2" : "=r"(pvr2));
+              printf("0x%08x 0x%08x\n", pvr0, pvr2);
+              return 0;
+          }
+          PVR
+          "$target-gcc" -O2 "$RUNNER_TEMP/pvr.c" -o "$RUNNER_TEMP/pvr"
+          pvr=$(${{ matrix.qemu }} -cpu "$SMALLEST" -L "$sysroot" "$RUNNER_TEMP/pvr")
+          read -r pvr0 pvr2 <<< "$pvr"
+          echo "QEMU's processor: PVR0 $pvr0, PVR2 $pvr2"
+          if [ $((pvr0 & 0x78000000)) -ne 0 ] || [ $((pvr2 & 0x10)) -eq 0 ]; then
+            echo "::error::QEMU's processor is not the smallest MicroBlaze with illegal instructions trapping: PVR0 $pvr0, PVR2 $pvr2"; exit 1
+          fi
+          # Read whole, not piped into grep -q, as armhf's (SIGPIPE). GCC
+          # as released links each test with the libatomic CMake names
+          # (Ubuntu's links it only where it is called, --as-needed): the
+          # tests that call it are those that need a 64-bit atomic of it.
+          all=0; need=""; calls=""
+          for f in $(find build -maxdepth 1 -type f -perm -u+x -name '*_test' | sort); do
+            all=$((all + 1))
+            dyn=$("$target-readelf" -d "$f")
+            if grep -q 'NEEDED.*libatomic' <<< "$dyn"; then need="$need ${f#build/}"; fi
+            syms=$("$target-readelf" --dyn-syms -W "$f")
+            if grep -qE ' UND __atomic_[a-z_]+_8(@|$)' <<< "$syms"; then calls="$calls ${f#build/}"; fi
+          done
+          echo "linked with libatomic:$need"
+          echo "calling its 64-bit atomics:$calls"
+          # No title, as big-endian-32's: the leg is in the message.
+          echo "::notice::microblaze ${{ matrix.endian }}-endian ${{ matrix.build_type }} ${{ matrix.lifetime }}: GCC's smallest MicroBlaze, no barrel shifter, multiplier, divider or FPU, on QEMU's, PVR0 $pvr0; $(echo "$need" | wc -w) of $all test binaries linked with libatomic, $(echo "$calls" | wc -w) calling its 64-bit atomics"
+          case " $calls " in
+            *" lifetime_test "*) ;;
+            *) echo "::error::lifetime_test calls no 64-bit atomic of libatomic"; exit 1 ;;
+          esac
+      - name: "A control: a barrel shift stops QEMU's smallest MicroBlaze, and runs on its default"
+        run: |
+          target=${{ matrix.target }}
+          sysroot=$HOME/gcc-toolchain/$target/$target/libc
+          cat > "$RUNNER_TEMP/shift.c" <<'SHIFT'
+          #include <stdio.h>
+          #include <stdlib.h>
+          int main(int argc, char **argv)
+          {
+              volatile unsigned int a = 12345u, n = (unsigned int)(argc + 6);
+              (void)argv;
+              printf("%u\n", a << (n & 31u));
+              return EXIT_SUCCESS;
+          }
+          SHIFT
+          "$HOME/gcc-toolchain/$target/bin/$target-gcc" -O2 -mxl-barrel-shift "$RUNNER_TEMP/shift.c" -o "$RUNNER_TEMP/shift"
+          # QEMU's user mode ends a program whose exception it does not
+          # deliver as a signal with exit status 1.
+          set +e
+          ${{ matrix.qemu }} -cpu "$SMALLEST" -L "$sysroot" "$RUNNER_TEMP/shift" > /dev/null 2>&1
+          smallest=$?
+          ${{ matrix.qemu }} -L "$sysroot" "$RUNNER_TEMP/shift" > /dev/null 2>&1
+          default=$?
+          set -e
+          echo "a barrel shift: exit status $smallest on the smallest MicroBlaze, $default on QEMU's default"
+          if [ "$smallest" -eq 0 ] || [ "$default" -ne 0 ]; then
+            echo "::error::a barrel shift: exit status $smallest on the smallest MicroBlaze (not 0 expected) and $default on QEMU's default (0 expected)"
+            exit 1
+          fi
       - name: Test
         working-directory: build
         run: ctest --output-on-failure --no-tests=error
