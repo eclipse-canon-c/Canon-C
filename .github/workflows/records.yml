@@ -201,6 +201,12 @@ jobs:
         # of CMakeLists.txt, and no two for the same test, MCU and build
         # type.
         run: python3 tools/avr/avr.py check
+      - name: "The WebAssembly pins name the suite's tests (VERIFY-266)"
+        # tools/wasm/pins.txt holds the tests that do not pass on
+        # WebAssembly, wasm32-wasi, under Node.js's WASI: each line well
+        # formed and naming a test of CMakeLists.txt, and no two for the
+        # same test and build type.
+        run: python3 tools/wasm/wasm.py check
       - name: "CBMC's harnesses are core/primitives/'s, core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions, and those of data/ and semantics/ whose goals their proof jobs pin (VERIFY-214 to VERIFY-222, VERIFY-227, VERIFY-228, VERIFY-259 to VERIFY-262)"
         # tools/cbmc/ holds a harness for each function of
         # core/primitives/'s headers, core/memory.h, core/arena.h,

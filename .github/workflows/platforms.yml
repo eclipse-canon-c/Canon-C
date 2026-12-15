@@ -15,9 +15,11 @@ name: "2 · Platforms"
 # compiled; the tests on ESP8266's Xtensa core under QEMU, with Ubuntu's
 # own compiler and picolibc; the tests on AVR's ATmega1284P under simavr,
 # with Ubuntu 26.04's avr-gcc and avr-libc, on the ubuntu-26.04 runner;
-# the platform tiers for dsPIC and PIC24's core, with Microchip's XC-DSC,
-# fetched from Microchip; finite math, refused, and the headers a build
-# without a C library can use, each with GCC and Clang.
+# the tests on WebAssembly, wasm32-wasi, under Node.js's WASI, with
+# Ubuntu's clang and wasi-libc (VERIFY-266); the platform tiers for dsPIC
+# and PIC24's core, with Microchip's XC-DSC, fetched from Microchip;
+# finite math, refused, and the headers a build without a C library can
+# use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -45,10 +47,11 @@ on:
       - 'tools/leon/**'                     # leon
       - 'tools/metrics/**'                  # metrics
       - 'tools/mips/**'                     # mips
-      - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py, riscv.py, renesas.py, leon.py, mips.py, xtensa.py and avr.py import msp430.py
+      - 'tools/msp430/**'                   # msp430; aarch64.py, cortexr.py, riscv.py, renesas.py, leon.py, mips.py, xtensa.py, avr.py and wasm.py import msp430.py
       - 'tools/renesas/**'                  # renesas, powerpc; arc, leon and mips build their GCC with build.sh
       - 'tools/riscv/**'                    # riscv
       - 'tools/size/**'                     # embedded; metrics.py imports size.py
+      - 'tools/wasm/**'                     # wasm
       - 'tools/xtensa/**'                   # xtensa
       - 'tools/avr_tier_check.sh'           # embedded
       - 'tools/embedded_compile_check.sh'   # embedded, arc
@@ -83,6 +86,7 @@ on:
       - 'tools/renesas/**'
       - 'tools/riscv/**'
       - 'tools/size/**'
+      - 'tools/wasm/**'
       - 'tools/xtensa/**'
       - 'tools/avr_tier_check.sh'
       - 'tools/embedded_compile_check.sh'
@@ -1313,6 +1317,46 @@ jobs:
           path: |
             avr_out/*.json
             avr_out/*.build.log
+          if-no-files-found: warn
+          retention-days: 90
+
+  # -------------------------------------------------------------------------
+  # 1k5. WebAssembly, wasm32-wasi, under Node.js's WASI ('17, VERIFY-266)
+  #
+  #    The tests built for WebAssembly with Ubuntu's clang 18, wasi-libc and
+  #    clang's WebAssembly runtime library, wasi-libc's headers alone, and
+  #    each run by Ubuntu's Node.js through its WASI, preview1
+  #    (tools/wasm/run.mjs), the directory CTest runs it in its root.
+  #    tools/wasm/wasm.py builds the four build types, after a probe that
+  #    Node carries a program's output and exit status, and holds the
+  #    outcomes against tools/wasm/pins.txt, enforced from VERIFY-266's run
+  #    1: the pins were measured before it with the packages this job
+  #    installs. WASI has no setjmp and no temporary files: four tests are
+  #    pinned not built.
+  # -------------------------------------------------------------------------
+  wasm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's clang 18 for WebAssembly, wasi-libc and Node.js
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: wasm
+          packages: clang-18 lld-18 wasi-libc libclang-rt-18-dev-wasm32 nodejs
+      - name: The tests on WebAssembly under Node's WASI
+        timeout-minutes: 30
+        run: python3 tools/wasm/wasm.py run
+      - name: Upload the builds' logs and summaries
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: wasm
+          path: |
+            wasm_out/*.json
+            wasm_out/*.build.log
           if-no-files-found: warn
           retention-days: 90
 

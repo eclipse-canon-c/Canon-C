@@ -1,0 +1,20 @@
+# tools/wasm/pins.txt -- the tests that do not pass on WebAssembly,
+# wasm32-wasi, under Node.js's WASI (tools/wasm/wasm.py, VERIFY-266). Each
+# line: the test, the build types (all, or a list of Debug, Release,
+# RelWithDebInfo and MinSizeRel), and what the test does there:
+# "not-built", "fails N" (N the lines of its output that begin with FAIL),
+# or "times-out". A test no line names must pass. The lines are measures:
+# each record's, before its run 1, with the packages the job installs.
+#
+# TEST              BUILDS  OUTCOME
+#
+# WASI has no setjmp and longjmp without WebAssembly's exception handling,
+# and Ubuntu's wasi-libc has no <setjmp.h>: these two tests longjmp out of
+# a contract's handler.
+contract_test       all     not-built
+bitset_test         all     not-built
+#
+# WASI has no temporary files: wasi-libc marks tmpfile() unavailable
+# ("tmpfile is not defined on WASI"), which -Werror makes an error.
+diag_test           all     not-built
+log_test            all     not-built

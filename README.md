@@ -1006,7 +1006,10 @@ For what Canon-C intentionally omits, established C libraries exist:
 > AVR, an ATmega1284P, they are built with Ubuntu 26.04's avr-gcc 14 and
 > avr-libc 2.2 at `-mdouble=64`, and run under simavr at the four build
 > types, the tests below Tier 1 (job `avr`, VERIFY-213);
-> `tools/avr/pins.txt` names those that do not pass. On ARC
+> `tools/avr/pins.txt` names those that do not pass. On WebAssembly,
+> `wasm32-wasi`, they are built with Ubuntu's clang 18 and wasi-libc, and
+> run under Node.js's WASI at the four build types (job `wasm`,
+> VERIFY-266); `tools/wasm/pins.txt` names those that do not pass. On ARC
 > (ARCv2 EM and HS, and ARCompact) they are compiled, not run, with GCC
 > 13.3 built from Ubuntu's source packages (job `arc`, VERIFY-106):
 > neither GDB nor QEMU has an ARC simulator.
