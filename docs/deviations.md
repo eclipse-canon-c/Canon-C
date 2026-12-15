@@ -67716,3 +67716,115 @@ MSVC's ARM64 compiler, at Release and Debug: LLP64, `char` signed and
 failure fails the push. `bits.h` there runs its portable code, the code
 the proofs check. '17's second part is done; its last is WebAssembly, or
 the author's other choice.
+
+---
+
+## VERIFY-266: Pre-registration — '17's Last Part: WebAssembly, wasm32-wasi With Ubuntu's clang and wasi-libc, the Tests Run Under Node.js's WASI
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-266 |
+| **Date**       | 2026-12-15 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | d907061c (VERIFY-265's change; its close is pushed with this): `1` #166, `8` #306 and `17` #70 there, green. `2`'s last run, #215 at 49fe112a, green; nothing it reads has changed since. |
+| **Scope**      | `tools/wasm/`, new: `wasm.py`, the runner, on the pattern of `tools/riscv/riscv.py`, sharing its steps with `tools/cortexm/cortexm.py` and `tools/msp430/msp430.py`; `toolchain.cmake`; `run.mjs`; `pins.txt`; `README.md`. `.github/workflows/platforms.yml`: the job `wasm`, `tools/wasm/**` in its lists of paths, and the workflow's header. `.github/workflows/records.yml`: a step, `wasm.py check`. `.github/workflows/README.md`, `README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: WebAssembly where each lists the platforms and their pins, and `architectures.md`'s planned line for it taken out. |
+| **Category**   | To-do item '17, smaller targets, its last part: WebAssembly, with the author's choice of 2026-12-15, Ubuntu's clang and wasi-libc, run under Node.js's WASI. |
+
+### What is missing
+
+`docs/architectures.md` plans "WebAssembly under a runtime", and '17
+asks for it: no job builds the tests for WebAssembly, a virtual
+instruction set whose programs run in a runtime's sandbox. Under WASI, its
+system interface, a program has no threads, no signals, no `setjmp` and
+no temporary files.
+
+### What is decided
+
+- **The toolchain and the runtime, all from Ubuntu's archive**, through
+  `.github/actions/apt-install`, its entry `wasm`: clang 18 for
+  `wasm32-wasi`, `lld-18`'s `wasm-ld`, wasi-libc, clang's WebAssembly
+  runtime library (`libclang-rt-18-dev-wasm32`), and Node.js 18, whose
+  WASI, preview1, runs each test.
+- **`toolchain.cmake`**: `--target=wasm32-wasi`, and wasi-libc's headers
+  alone (`-nostdlibinc -isystem /usr/include/wasm32-wasi`), so that a
+  header wasi-libc lacks is not taken from the host's C library; the
+  tests run by `/usr/bin/node`, Ubuntu's, by its path, and `run.mjs`.
+- **`run.mjs`**: a test under Node's WASI, the directory CTest runs it in
+  its root, `/`: wasi-libc resolves a relative path against `/`, so a
+  test's files land in its build directory; the program's exit status the
+  process's.
+- **`wasm.py`**, as `riscv.py` is built: a probe first, that Node carries
+  a program's output and exit status, and the target's facts; then each
+  test at the four build types, each binary checked to be WebAssembly and
+  each file of its test compiled for `wasm32-wasi` with wasi-libc's
+  headers alone; the outcomes held against `pins.txt`, enforced from run
+  1. A notice for the probe and one a build type, as `riscv`'s.
+- **The pins**: four tests not built at every build type, as measured:
+  `contract_test` and `bitset_test`, which longjmp out of a contract's
+  handler, where wasi-libc has no `<setjmp.h>`; `diag_test` and `log_test`,
+  which call `tmpfile()`, which wasi-libc marks unavailable on WASI, an
+  error under `-Werror`.
+- **`8`**: a step, "The WebAssembly pins name the suite's tests
+  (VERIFY-266)", `wasm.py check`, as the other runners' pins are checked.
+- **The documents**: a row in `docs/architectures.md`'s "Tested on" and
+  its planned line taken out; a row in `docs/status.md`'s targets;
+  `docs/verification.md`'s runs and its row of the builds; the README's
+  note on the targets' pins; the CI map's rows 2 and 8 and where a new
+  test goes; the workflow's header.
+
+### Measured here
+
+With Ubuntu 24.04's packages, the apt index refreshed today: `clang-18`
+and `lld-18` 1:18.1.3-1ubuntu1, "Ubuntu clang version 18.1.3
+(1ubuntu1)"; `wasi-libc` 0.0~git20230113.4362b18-3, a snapshot of
+2023-01-13; `libclang-rt-18-dev-wasm32` 1:18.1.3-1ubuntu1; `nodejs`
+18.19.1+dfsg-6ubuntu5, "v18.19.1".
+
+- **The target**, as clang gives it with the tests' flags: `__wasm32__`,
+  `__wasi__`, `__wasm_sign_ext__` and `__wasm_mutable_globals__`, no bulk
+  memory and no SIMD; pointers and `long` 4 bytes, `long double` 16; no
+  `__CHAR_UNSIGNED__`; `__GCC_ATOMIC_LLONG_LOCK_FREE` 2. The probe:
+  "wasm probe: __wasm32__ 1, int 4, long 4, long long 8, pointer 4,
+  size_t 4, long double 16, char signed, 64-bit atomic lock-free 2, a file
+  in its directory yes, remove yes", exit status 3.
+- **The headers**: clang 18 for `wasm32-wasi` searches its own, then
+  `/usr/local/include`, `/usr/include/wasm32-wasi` and `/usr/include`.
+  Without `-nostdlibinc`, `contract_test` took the host's `<setjmp.h>` and
+  stopped at its `bits/setjmp.h`; with it, "'setjmp.h' file not found".
+- **The files**: with `/` given as the host's `/`, a relative path went
+  to the host's root, where a runner's user may not write; `run.mjs`
+  gives the test's directory instead.
+- **Node**: Ubuntu's 18.19.1 runs a WASI program with `version:
+  'preview1'`, its imports given by hand (it has no `getImportObject()`),
+  and returns its exit status. Another Node comes first on the PATH here,
+  22.23.5, as a runner's own does: the toolchain names `/usr/bin/node`.
+  wabt's `wasm-interp`, Ubuntu's 1.0.34, answers "wasi support not
+  compiled in".
+- **The runs**: at each of the four build types "61 tests, 57 passed, 0
+  failed, 4 not built (contract_test, diag_test, bitset_test, log_test);
+  as pinned", in 0.3 to 0.4 minutes, 1.3 for the four; each binary
+  "WebAssembly (wasm) binary module version 0x1 (MVP)".
+- **The check**: "wasm check: 4 pins, 61 tests in CMakeLists.txt; 0
+  problem(s)".
+- **`which_workflows.py`**: `2`, `8` and `17`; its check "19 workflows,
+  805 files their jobs read against their paths: 0 problem(s)", two more
+  than #306's 803: `tools/wasm/wasm.py`, read by `2` and by `8`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| G1 | **The workflows**: `2`, `8` and `17` run, and no other. | another set | H: `which_workflows.py` |
+| G2 | **`wasm`**: green at its first attempt, with five notices: `wasm probe`, "wasm probe: __wasm32__ 1, int 4, long 4, long long 8, pointer 4, size_t 4, long double 16, char signed, 64-bit atomic lock-free 2, a file in its directory yes, remove yes"; and `wasm Debug`, "wasm Debug: 61 tests, 57 passed, 0 failed, 4 not built (contract_test, diag_test, bitset_test, log_test); as pinned", and the same at Release, RelWithDebInfo and MinSizeRel, their minutes aside. In its log the versions as here. | a failure, another notice, or another version | M–H: run here with the packages the job installs; Node and the files under the runner's user not measured |
+| G3 | **`2`'s other jobs**: their 80 green, and their 215 notices #215's, times and `embedded`'s slowest header aside, and the `armhf-native` legs' processor following their runners. No other annotation in `2`. | a failure, another notice, or another annotation | M: 80 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads) |
+| G4 | **`8`**: its two jobs green, neither with an annotation; its new step's line "wasm check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 805 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #306's. | a failure, an annotation, or another line | H: run here |
+| G5 | **`17`**: green, its notice #70's. | a failure, or another notice | H |
+
+**Not predicted**: the times, and how many package files the install
+lists and fetches.
+
+### What follows
+
+- **If G2 holds**, '17 is done: the tests run on 64-bit PowerPC Linux at
+  both byte orders, on Windows on Arm64 under MSVC, and on WebAssembly
+  under Node's WASI. The to-do list's next is the author's choice.
