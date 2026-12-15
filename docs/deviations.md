@@ -67596,3 +67596,93 @@ version measured against an apt index a week old; with the runner's
 compiler the results are the same. A record that measures with Ubuntu's
 packages refreshes the index first. '17's first part is done; its next
 is Windows on Arm64, then WebAssembly, or the author's other choice.
+
+---
+
+## VERIFY-265: Pre-registration — '17's Second Part: Windows on Arm64, MSVC's ARM64 Compiler on GitHub's Windows Arm Runner
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-265 |
+| **Date**       | 2026-12-15 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 49fe112a (VERIFY-264's change; its close is pushed with this): `2` #215 and `8` #305 there, green. `1`'s last run, #165 at 18e270d0, green; `17`'s, #69 at 963362c6, green; nothing either reads has changed since. |
+| **Scope**      | `.github/workflows/ci.yml`: the job `win-arm64`, Release and Debug, and the workflow's header. `.github/workflows/README.md`, `README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: Windows on Arm64 where each lists the platforms and builds, and `architectures.md`'s planned line for it taken out. |
+| **Category**   | To-do item '17, smaller targets, its second part: Windows on Arm64, as `docs/architectures.md` plans it, MSVC's ARM64 compiler on GitHub's Windows Arm runner; the author's order of 2026-12-15, PowerPC 64 first, then Windows on Arm64 and WebAssembly. |
+
+### What is missing
+
+The tests run under MSVC at x64 and, since VERIFY-179, at x86, and on
+AArch64 under GCC and Clang (Linux) and Apple Clang (macOS); not under
+MSVC on Arm. Windows on Arm64 is LLP64, as x64 is, with `char` signed,
+where AArch64 Linux's is unsigned, and its own compiler's ARM64 code;
+`docs/architectures.md` plans it, "AArch64 on Windows, MSVC's ARM64
+compiler on GitHub's Windows Arm runner".
+
+### What is decided
+
+- **The job**: `win-arm64` in `1 · Build & test`, beside `win32`, as
+  `win32` is built: after `build`, on `windows-11-arm`, GitHub's Windows
+  Arm runner, with its Visual Studio and `-A ARM64`, `/W4 /WX` as the
+  build job's MSVC leg, sanitizers off as there; Release and Debug.
+- **Its checks, as `win32`'s**: CMake's compiler MSVC, at ARM64, with
+  8-byte pointers, each an error otherwise; a probe built the same way
+  prints the data model and whether `_M_ARM64` is defined; the tests,
+  each stopped after 300 s, their output shown as they run (VERIFY-180).
+- **The notice**: one a leg, "win-arm64 <build type>: MSVC <version>,
+  ARM64; <the probe's line>; N of M tests passed".
+- **Enforced from run 1**: a failure fails the push, as `win32` does. No
+  library code changes: the branches MSVC takes at ARM64 are already the
+  portable ones (below).
+- **The documents**: a row in `docs/architectures.md`'s "Tested on" and
+  its planned line taken out; Windows in `docs/status.md`'s AArch64 row;
+  `win-arm64` in `docs/verification.md`'s row of the shipped
+  configurations; the CI map's row 1, the workflow's header, and the
+  README's "Builds and tests" and its note on MSVC's intrinsics.
+- **'17's last part**, WebAssembly, a record of its own.
+
+### Measured here
+
+MSVC is not run here, and no Windows; what is measured is read or built
+with what is here.
+
+- **The data model**, as Clang 18 gives it for `aarch64-pc-windows-msvc`,
+  the target Clang keeps compatible with MSVC: `_M_ARM64` and `_WIN64`;
+  `long` 4 bytes, pointers 8, `wchar_t` 2, `long double` 8; no
+  `__CHAR_UNSIGNED__`, so `char` signed, where Clang defines it for
+  `aarch64-linux-gnu`. Microsoft's ARM64 ABI keeps the stack 16-byte
+  aligned ("the stack must always remain 16-byte aligned"), so what
+  VERIFY-180 met at x86, a stack aligned to 4, does not arise.
+- **The branches**, read: `bits.h` takes MSVC's intrinsics under
+  `_M_X64` alone, so its portable code here; `lifetime.h`'s level 3 takes
+  `_InterlockedIncrement64`, its compare-and-swap loop being `_M_IX86`'s;
+  the hashmap's slot alignment at 4 is `_M_IX86`'s (VERIFY-180). No other
+  test of the architecture in the library or the tests.
+- **The runner**: `windows-11-arm`; GitHub's changelog of 2026-08-20 moved
+  it to Visual Studio 2026 by 2026-09-30, as `windows-latest`, whose MSVC
+  at #165 was 19.52.37029.0.
+- **The job's steps** are `win32`'s, with ARM64 for Win32 and X86, 8-byte
+  pointers and `_M_ARM64`: compared line by line, they differ there and in
+  two comments alone.
+- **`which_workflows.py`**: `1`, `8` and `17`; its check "19 workflows,
+  803 files their jobs read against their paths: 0 problem(s)", #305's.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **The workflows**: `1`, `8` and `17` run, and no other. | another set | H: `which_workflows.py` |
+| F2 | **`win-arm64`**: both legs green at their first attempt, and their notices "win-arm64 Release: MSVC …, ARM64; int 4, long 4, long long 8, void * 8, wchar_t 2, long double 8; uint64_t at 8 in a struct, double at 8; char signed; _M_ARM64; 61 of 61 tests passed" and the same for Debug, MSVC's version aside. | a failure; another model or count | M: MSVC is not run here. The model is Clang's for MSVC's target and Microsoft's ABI; the code is what `build`'s MSVC legs compile at `/W4 /WX` and what AArch64 Linux runs |
+| F3 | **`1`'s other 39 jobs**: green, their notices #165's, the compilers' versions and the times aside; GitHub's note of the macOS runners' queues where it posts one, and the mingw jobs' MSYS2 cache warning where it comes; no other annotation. | a failure, another notice, or another warning or error | M–H: nothing they read changed; the Windows, FreeBSD and Cygwin images move on their own |
+| F4 | **`8`**: its two jobs green, neither with an annotation; "workflow lists: 19 workflows, 803 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #305's. | a failure, an annotation, or another line | H: run here |
+| F5 | **`17`**: green, its notice #69's. | a failure, or another notice | H |
+
+**Not predicted**: the times; MSVC's version and the runner's image.
+
+### What follows
+
+- **If F2 holds**, '17's second part is done: the tests run on Windows on
+  Arm64 under MSVC, on the paths the proofs check for `bits.h`. Its last
+  part is WebAssembly, or the author's other choice.
+- **If F2 fails**, the failure is measured on the runner, and the next
+  record takes it up, as VERIFY-180 took up `win32`'s.
