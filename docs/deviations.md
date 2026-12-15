@@ -67458,3 +67458,109 @@ the push. D3's miss is the record's, a caveat left out: the
 `armhf-native` legs report the processor their runner has, and their
 notices say which; nothing to change. '25 is done. The to-do row's next
 is '51, VERIFY-039's audit, or the author's other choice.
+
+---
+
+## VERIFY-264: Pre-registration — '17's First Part: 64-bit PowerPC Linux, Big-Endian With ELF V1 and Little-Endian With ELF V2, Under qemu-user
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-264 |
+| **Date**       | 2026-12-15 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 963362c6 (VERIFY-263's change; its close is pushed with this): `2` #214, `8` #304 and `17` #69 there, green. |
+| **Scope**      | `.github/workflows/platforms.yml`: the job `ppc64`, eight legs, and the workflow's header. `.github/workflows/README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: 64-bit PowerPC where each lists the platforms the tests run on, and `architectures.md`'s planned line for it taken out. |
+| **Category**   | To-do item '17, smaller targets, its first part: PowerPC 64 Linux, big- and little-endian, the author's choice (2026-12-15). |
+
+### What is missing
+
+To-do item '17 asks for three smaller targets: PowerPC 64 Linux, big-
+and little-endian, Windows on Arm64, and WebAssembly. `docs/architectures.md`
+plans the first, "PowerPC 64, big-endian, Linux, under qemu-user". The
+tests run at 64 bits big-endian on s390x, and on 32-bit PowerPC, but on
+no 64-bit PowerPC, and under no ABI whose pointer to a function points to
+a descriptor rather than to the code: big-endian 64-bit PowerPC Linux
+keeps ELF V1's, where it does.
+
+### What is decided
+
+- **The job**: `ppc64` in `2 · Platforms`, after `big-endian-32`: Ubuntu's
+  cross-compilers, `powerpc64-linux-gnu` and `powerpc64le-linux-gnu`, at
+  their defaults, with their C libraries and qemu-user, through
+  `.github/actions/apt-install`, one list and entry for each byte order,
+  `ppc64` and `ppc64le`. Eight legs: big- and little-endian, Release and
+  Debug, each with `CANON_LIFETIME` `off` and `debug`, as
+  `big-endian-32`'s; named `ppc64 (<byte order>-endian, <build type>,
+  <lifetime>)`.
+- **The checks**, as `armhf`'s: `bitset_test`'s byte order and ABI as
+  `file` gives them; no test binary linked with libatomic, and
+  `lifetime_test` holding the 64-bit atomic inline, `ldarx`. Each an error
+  and a failed step otherwise. One notice a leg, posted after the check:
+  "ppc64 <byte order>-endian <build type> <lifetime>: 64-bit PowerPC,
+  <ABI>; N of M test binaries linked with libatomic, K with the 64-bit
+  atomic inline (ldarx)".
+- **The tests**: every test under qemu-user, CMake's emulator with the
+  cross C library's root, `ctest --output-on-failure --no-tests=error`.
+  No sanitizers, as at the other qemu-user jobs.
+- **Enforced from run 1**: a failure fails the push, as `2`'s other jobs
+  do; every leg passes here.
+- **The documents**: a row in `docs/architectures.md`'s "Tested on" and
+  its planned line taken out; a row in `docs/status.md`'s targets;
+  `docs/verification.md`'s "Tested, not proved" and its row of the
+  builds that run the tests on other platforms; the CI map's row 2; the
+  workflow's header.
+- **'17's other parts**, Windows on Arm64 and WebAssembly, each a record
+  of its own.
+
+### Measured here
+
+With Ubuntu 24.04's packages, as the runner installs them:
+`gcc-powerpc64-linux-gnu` 4:13.2.1-2ubuntu1, "powerpc64-linux-gnu-gcc
+(Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0", and `libc6-dev-ppc64-cross`
+2.39-0ubuntu8.2cross1; `gcc-powerpc64le-linux-gnu` 4:13.2.0-7ubuntu1,
+"powerpc64le-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0", and
+`libc6-dev-ppc64el-cross` 2.39-0ubuntu8cross1; `qemu-user`
+1:8.2.2+ds-0ubuntu1.20, "qemu-ppc64 version 8.2.2 (Debian
+1:8.2.2+ds-0ubuntu1.20)" and `qemu-ppc64le`'s the same.
+
+- **The targets**: `_CALL_ELF` 1 at big-endian, 2 at little-endian; the
+  ISA GCC assumes by default POWER7 and POWER9; at both, `char`
+  unsigned, `long` and pointers 8 bytes, a lock-free 64-bit atomic
+  (`__GCC_ATOMIC_LLONG_LOCK_FREE` 2), and `long double` IBM's
+  double-double, 16 bytes, which no header or test uses.
+- **The binaries**: `bitset_test` "ELF 64-bit MSB executable, 64-bit
+  PowerPC or cisco 7500, Power ELF V1 ABI, version 1 (SYSV)", not a PIE,
+  and "ELF 64-bit LSB pie executable, 64-bit PowerPC or cisco 7500,
+  OpenPOWER ELF V2 ABI, version 1 (SYSV)". Each byte order's pattern
+  refuses the other's binary, and an x86-64 one.
+- **The atomic**: CMake's check "CANON_C_ATOMIC64_LINKS - Success" at
+  both, so nothing is linked for it: 0 of 61 test binaries with
+  libatomic; `ldarx` in `lifetime_test` alone at `off`, and in 24 at
+  `debug`.
+- **The tests**: 61 of 61 in each of the eight configurations, each run
+  of the suite under qemu-user in 2.2 to 2.4 s.
+- **The job's steps**, as written, run here for each leg, the install
+  aside, each notice as E2 gives it.
+- **`which_workflows.py`**: `2` and `8`; its check "19 workflows, 803
+  files their jobs read against their paths: 0 problem(s)", #304's: the
+  job reads no file `2` did not.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| E1 | **The workflows**: `2` and `8` run, and no other. | another set | H: `which_workflows.py` |
+| E2 | **`ppc64`**: its eight legs green at their first attempt, and their eight notices: "ppc64 big-endian Release off: 64-bit PowerPC, ELF V1 ABI; 0 of 61 test binaries linked with libatomic, 1 with the 64-bit atomic inline (ldarx)", the same at "Debug off", and with 24 at "Release debug" and "Debug debug"; at little-endian the same four with "ELF V2 ABI". In each log the versions as here, `bitset_test`'s line from `file` as here, and "100% tests passed, 0 tests failed out of 61". | a leg not green, another notice, or another of those lines | M–H: the run here; Ubuntu's archive may move before the run |
+| E3 | **`2`'s other jobs**: their 72 green, and their 207 notices #214's, times and `embedded`'s slowest header aside, and the `armhf-native` legs' processor following their runners. No other annotation in `2`. | a failure, another notice, or another annotation | M: 72 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads) |
+| E4 | **`8`**: its two jobs green, neither with an annotation; "workflow lists: 19 workflows, 803 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #304's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; how many package files each install lists
+and takes from the cache; and which leg of each byte order saves its
+entry, the others told that another job may be creating it.
+
+### What follows
+
+- **If E2 holds**, '17's first part is done: the tests run on 64-bit
+  PowerPC Linux at both byte orders, under both of its ELF ABIs. Its next
+  part is Windows on Arm64, MSVC's ARM64 compiler on GitHub's Windows Arm
+  runner, then WebAssembly; or the author's other choice.
