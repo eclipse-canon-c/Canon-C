@@ -5,8 +5,8 @@ RISC-V on bare metal, 32-bit and 64-bit, with Ubuntu's
 `riscv64-unknown-elf-gcc` and picolibc; the job `riscv` runs them, on
 QEMU's `virt` machine, through semihosting, which carries a test's
 output, the host's files and its exit status (VERIFY-211); and the job
-`gaisler` runs them with Gaisler's NCC for NOEL-V, report only
-(VERIFY-276, below). Each test of `CMakeLists.txt` is built at each core
+`gaisler` runs them with Gaisler's NCC for NOEL-V, as pinned
+(VERIFY-276, VERIFY-277, below). Each test of `CMakeLists.txt` is built at each core
 with the embedded job's flags, and passes when it exits with status 0.
 
 | core | flags | run on |
@@ -34,12 +34,13 @@ status, and prints the width, the machine's ISA register (`misa`) as
 QEMU has it, the type sizes, an unaligned load's result, and whether a
 file written through semihosting reads back and is removed.
 
-**The pins**, `pins.txt`: each line a test, the cores (`all`, `rv32`,
-`rv64`) and build types it holds for, and what the test does there
-(`not-built`, `fails N`, N the lines of its output that begin with
-`FAIL`, or `times-out`), and why. A test the pins do not name must pass.
-An outcome other than its pin's is a difference, which fails the job
-unless the run is `--report-only`.
+**The pins**, `pins.txt`: each line a test, the toolchains (`all`,
+`ubuntu`, `ncc-1.0.11`), the cores (`all`, `rv32`, `rv64`) and the build
+types it holds for, and what the test does there (`not-built`, `fails
+N`, N the lines of its output that begin with `FAIL`, or `times-out`),
+and why. A test the pins do not name must pass. An outcome other than
+its pin's is a difference, which fails the job unless the run is
+`--report-only`.
 
     python3 tools/riscv/riscv.py run rv32|rv64 [BUILD...] [--toolchain T] [--report-only]
     python3 tools/riscv/riscv.py check
@@ -54,26 +55,31 @@ GCC 13.2.0, or `ncc-1.0.11`.
 RISC-V processor, LEON's successor, and NCC 1.0.11 its bare-metal
 toolchain: GCC 10.2.0 and newlib 3.3.0, `riscv-gaisler-elf-gcc`, RV32
 and RV64. `2 · Platforms`' job `gaisler` fetches it (`tools/gaisler/`)
-and runs `riscv.py --toolchain ncc-1.0.11 --report-only` at both cores
-with NCC's tools under the names above (VERIFY-276): NCC's GCC and
-newlib, with the same flags, and the files above in place of NCC's board
-support package, whose peripherals no machine of QEMU's has: newlib's
-system calls through the same semihosting, `sys.c`, its start, `start.S`,
-and its memory, `rv32.ld` or `rv64.ld`. NCC links a program at 0, in
-NOEL-V's reference designs (Gaisler's NOEL-XCKU-EX quick-start guide),
-and its 64-bit libraries are taken to be compiled for addresses below
-2 GB, GCC's default model, `medlow`, which makes an address with `lui`,
-sign-extended: NCC 1.0.4's could not be linked at 0x80000000 (a user's
-report on GRLIB's forum, 2024), and the run's facts line counts those
-relocations in 1.0.11's `libc.a`. The `virt` machine's RAM is above
-2 GB: so at rv64 `start.S` maps the program's addresses, from
-0x40000000, onto the RAM with one page of Sv39, and runs it in
-supervisor mode, every trap left to machine mode; at rv32, where `lui`
-reaches every address, the program runs in machine mode from
-0x80000000. The probe's misa is `start.S`'s, read in machine mode. The
-pins are the `ubuntu` toolchain's: the run reports its differences from
-them.
+and runs `riscv.py --toolchain ncc-1.0.11` at both cores, a step each,
+with NCC's tools under the names above (VERIFY-276, VERIFY-277): NCC's
+GCC and newlib, with the same flags, and the files above in place of
+NCC's board support package, whose peripherals no machine of QEMU's has:
+newlib's system calls through the same semihosting, `sys.c`, its start,
+`start.S`, and its memory, `rv32.ld` or `rv64.ld`. NCC's driver links
+that package's library, `libbcc`, of its own accord, `-nostartfiles`
+leaving it in: `sys.c`'s system calls come before it. NCC links a program
+at 0, in NOEL-V's reference designs (Gaisler's NOEL-XCKU-EX quick-start
+guide), and NCC 1.0.4's 64-bit libraries were compiled for addresses
+below 2 GB, GCC's default model, `medlow`, which makes an address with
+`lui`, sign-extended: they could not be linked at 0x80000000 (a user's
+report on GRLIB's forum, 2024). The `virt` machine's RAM is above 2 GB:
+so at rv64 `start.S` maps the program's addresses, from 0x40000000, onto
+the RAM with one page of Sv39, and runs it in supervisor mode, every trap
+left to machine mode. NCC 1.0.11's `libc.a` makes no address with `lui`,
+at either width (VERIFY-276's run, the facts line counting its
+`R_RISCV_HI20` relocations), and would link at 0x80000000; the run is
+kept as it ran (VERIFY-277). At rv32, where `lui` reaches every address,
+the program runs in machine mode from 0x80000000. The probe's misa is
+`start.S`'s, read in machine mode. The outcomes are held to
+`pins.txt`'s lines for `ncc-1.0.11` and for `all`: every test passes but
+`stopwatch_test`, not built, at both cores and the four build types.
 
 **Runs.** From VERIFY-211's run 1, enforced: the pins measured before it
-with the same packages. NCC's from VERIFY-276's run, report only. The
-predictions and their scores are in `docs/deviations.md`.
+with the same packages. NCC's from VERIFY-276's run, enforced since
+VERIFY-277. The predictions and their scores are in
+`docs/deviations.md`.

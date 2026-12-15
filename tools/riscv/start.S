@@ -13,13 +13,15 @@
  *   rv32  in machine mode, where it is linked (rv32.ld): RAM from
  *         0x80000000;
  *   rv64  in supervisor mode, at addresses from 0x40000000, which one
- *         1 GB page of Sv39 maps onto RAM from 0x80000000 (rv64.ld).
- *         NCC's 64-bit libraries are taken to be compiled for addresses
- *         below 2 GB, GCC's medlow code model, which makes the address of
- *         their data with lui, sign-extended at 64 bits
- *         (tools/riscv/README.md), and QEMU's virt machine has no RAM
- *         below 0x80000000. One PMP entry opens all of memory to
- *         supervisor mode, and every trap stays with machine mode.
+ *         1 GB page of Sv39 maps onto RAM from 0x80000000 (rv64.ld): a
+ *         library compiled for addresses below 2 GB, GCC's medlow code
+ *         model, which makes the address of its data with lui,
+ *         sign-extended at 64 bits, reaches the program there, and QEMU's
+ *         virt machine has no RAM below 0x80000000. NCC 1.0.4's 64-bit
+ *         libraries were so compiled, NCC 1.0.11's libc.a is not
+ *         (VERIFY-276's run); the run is kept as it ran (VERIFY-277). One
+ *         PMP entry opens all of memory to supervisor mode, and every
+ *         trap stays with machine mode.
  *
  * Then gp, from which GNU ld reaches the data near it; the stack, at the
  * top of RAM; and canon_riscv_main (sys.c), given misa. Nothing here is

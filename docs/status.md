@@ -48,7 +48,7 @@ With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 | PowerPC 64, big- and little-endian | Linux (since VERIFY-264); big-endian also on the e5500, the RAD5545's core (since VERIFY-268) | GCC; for the e5500, GCC 13.3 and glibc 2.39 built for it from Ubuntu's sources | run, all pass | — |
 | PowerPC 32, big-endian, bare metal | with its FPU and without | GCC 13.3, newlib | run, exceptions pinned | — |
 | s390x, big-endian | Linux | GCC | run, all pass | — |
-| RISC-V 32 and 64, bare metal | RV32IMAC and RV64IMAC (run since VERIFY-211) | GCC, picolibc | run, exceptions pinned | `core/` |
+| RISC-V 32 and 64, bare metal | RV32IMAC and RV64IMAC (run since VERIFY-211) | GCC, picolibc; Gaisler's NCC 1.0.11 for NOEL-V too, GCC 10.2.0 and newlib (since VERIFY-277) | run, exceptions pinned | `core/` |
 | MSP430X, 16-bit `int` | bare metal | TI's GCC, newlib | run where a 16-bit `size_t` allows (below Tier 1), every one that builds passes | the twelve units below Tier 1 (since VERIFY-197) |
 | Renesas RH850 | bare metal, with and without its FPU | GCC 13.3, newlib | run, exceptions pinned | — |
 | Renesas RX | bare metal, with its FPU, without it, big-endian data | GCC 13.3, newlib | run, exceptions pinned | — |

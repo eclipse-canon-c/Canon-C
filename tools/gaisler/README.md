@@ -11,7 +11,8 @@ the `riscv` job RISC-V with Ubuntu's own. '59 asks for the vendor's too.
 (VERIFY-270), runs the LEON3 tests with BCC2, held to their pins
 (VERIFY-271), runs them in BCC2's own board support package, held to
 the same pins (VERIFY-274, enforced since VERIFY-275), and runs the
-RISC-V tests with NCC, report only (VERIFY-276).
+RISC-V tests with NCC, held to their pins (VERIFY-276, enforced since
+VERIFY-277).
 
 | archive | from | what |
 |---------|------|------|
@@ -76,26 +77,28 @@ on in BCC2's last start-up hook, `__bcc_init70`, and
 `tools/leon/bsp_exit.c`, wrapped round BCC2's `_exit`, writes the exit
 status on a line, QEMU's own being 0 (VERIFY-274).
 
-**The tests with NCC.** Last, whatever the LEON3 runs gave, the job runs
-`tools/riscv/riscv.py run rv32` and `rv64 --toolchain ncc-1.0.11
---report-only` with NCC's tools under the names `riscv.py` uses
+**The tests with NCC.** Last, whatever the LEON3 runs gave, the job links
+NCC's tools under the names `tools/riscv/riscv.py` uses
 (`riscv64-unknown-elf-gcc` and the rest, links to NCC's
-`riscv-gaisler-elf-*`): NCC's GCC and newlib, at the `riscv` job's two
-cores and flags, on QEMU's `virt` machine, with `tools/riscv/`'s start
-file, system calls through semihosting and linker scripts in place of
-NCC's board support package, whose peripherals no machine of QEMU's
-has; at rv64 in supervisor mode, at addresses below 2 GB, which NCC's
-libraries are taken to be compiled for, mapped onto QEMU's RAM, above,
-by a page of Sv39 (`tools/riscv/README.md`). Its notices are titled
-`gaisler ncc`, each core's status is a notice of its own, and its
-outcomes are reported against the `riscv` job's pins, not held to them
-(VERIFY-276). Before it, the log shows what NCC's driver links of its
-own accord, its `startfile`, `endfile`, `lib` and `link` specs.
+`riscv-gaisler-elf-*`), the log showing what NCC's driver links of its
+own accord, its `startfile`, `endfile`, `lib` and `link` specs, its board
+support package's library, `libbcc`, among them; and runs `riscv.py run
+rv32 --toolchain ncc-1.0.11`, then `rv64`, a step each, whatever rv32's
+gave: NCC's GCC and newlib, at the `riscv` job's two cores and flags, on
+QEMU's `virt` machine, with `tools/riscv/`'s start file, system calls
+through semihosting and linker scripts in place of NCC's board support
+package, whose peripherals no machine of QEMU's has; at rv64 in
+supervisor mode, linked below 2 GB and mapped onto QEMU's RAM, above, by
+a page of Sv39 (`tools/riscv/README.md`). Their notices are titled
+`gaisler ncc`, five a step, GitHub keeping ten notices a step. Their
+outcomes are held to `tools/riscv/pins.txt`'s lines for `ncc-1.0.11`,
+VERIFY-276's run's, enforced since VERIFY-277: every test passes but
+`stopwatch_test`, not built.
 
 The job fails when a fetch or a digest does, when no compiler is found,
-or when a LEON3 test with BCC2, with `tools/leon/`'s files or in BCC2's
-board support package, does other than its pin; the tests with NCC are
-report only. Here, the scripts can be run on toolchains unpacked by
+when a LEON3 test with BCC2, with `tools/leon/`'s files or in BCC2's
+board support package, does other than its pin, or when a RISC-V test
+with NCC does. Here, the scripts can be run on toolchains unpacked by
 hand:
 
     sh tools/gaisler/fetch.sh URL SHA256 ~/gaisler-archives /tmp/gaisler

@@ -14,13 +14,16 @@ its output, the host's files and its exit status. That toolchain is
 10.2.0 and newlib 3.3.0 for NOEL-V, Gaisler's RISC-V core, its tools on
 the PATH under the same names, riscv64-unknown-elf-*, its board support
 package unused, as no machine of QEMU's has NOEL-V's peripherals (the
-gaisler job, VERIFY-276): newlib's start and system calls are the files
-here, start.S and sys.c, through the same semihosting, and its memory
-rv32.ld or rv64.ld. NCC's libraries are compiled for addresses below
-2 GB, and the virt machine's RAM is above: at rv64 start.S maps the
-program's addresses, from 0x40000000, onto that RAM with a page of Sv39
-and runs it in supervisor mode. --toolchain names it, "ubuntu" if not;
-the first line of the compiler's --version must be the one named:
+gaisler job, VERIFY-276, held to its pins since VERIFY-277): newlib's
+start and system calls are the files here, start.S and sys.c, through the
+same semihosting, and its memory rv32.ld or rv64.ld. At rv64 start.S maps
+the program's addresses, from 0x40000000, onto the virt machine's RAM,
+from 0x80000000, with a page of Sv39, and runs it in supervisor mode: a
+library compiled for addresses below 2 GB, as NCC 1.0.4's 64-bit ones
+were, reaches it there. NCC 1.0.11's libc.a is not so compiled
+(VERIFY-276's run); the run is kept as it ran (VERIFY-277). --toolchain
+names it, "ubuntu" if not; the first line of the compiler's --version
+must be the one named:
 
     rv32   -march=rv32imac -mabi=ilp32: 32-bit, the integer multiply and
            divide, atomics and compressed instructions, soft float; on
@@ -40,16 +43,16 @@ sizes, an unaligned load's result, and whether a file written through
 semihosting reads back.
 
 The tests that do not pass are pinned, with the reason, in pins.txt: each
-line a test, the cores and build types it holds for, and what the test
-does there: "not-built", "fails N" (N the lines its output begins with
-FAIL), or "times-out", stopped at PINNED_TIMEOUT seconds. A test the pins
-do not name must pass. An outcome other than its pin's is a difference;
-with ENFORCE, a difference fails the run, unless the run is --report-only.
-The pins are the ubuntu toolchain's: NCC's run is --report-only. A run
-whose compiler is not the toolchain named, that cannot configure, whose
-probe fails, that finds no test, builds none, or builds a binary that is
-not RISC-V of the core's width with the soft-float ABI, compiled with the
-core's flags, always fails.
+line a test, the toolchains, cores and build types it holds for, and what
+the test does there: "not-built", "fails N" (N the lines its output
+begins with FAIL), or "times-out", stopped at PINNED_TIMEOUT seconds. A
+test the pins do not name must pass. An outcome other than its pin's is a
+difference; with ENFORCE, a difference fails the run, unless the run is
+--report-only. NCC's outcomes are VERIFY-276's run's, held since
+VERIFY-277. A run whose compiler is not the toolchain named, that cannot
+configure, whose probe fails, that finds no test, builds none, or builds
+a binary that is not RISC-V of the core's width with the soft-float ABI,
+compiled with the core's flags, always fails.
 
     python3 tools/riscv/riscv.py run CORE [BUILD...] [--toolchain T] [--report-only]
     python3 tools/riscv/riscv.py check
@@ -62,8 +65,8 @@ with NCC. CANON_RV_FLAGS and CANON_RV_LINK, which riscv.py sets, give
 toolchain.cmake the tests' compile and link. The steps it shares with
 tools/msp430/msp430.py and tools/cortexm/cortexm.py are those scripts'.
 "check" is 8 · Records': each pin well formed, naming a test of
-CMakeLists.txt, no two pins for the same test and leg, and the support
-files there.
+CMakeLists.txt and a toolchain, no two pins for the same test and leg,
+and the support files there.
 """
 import json
 import os
@@ -120,7 +123,7 @@ SUPPORT_FLAGS = ['-std=c99', '-O2', '-Wall', '-Wextra', '-Werror', '-mno-relax',
 BUILDS = cortexm.BUILDS
 SUPPORT = ('start.S', 'sys.c', 'rv32.ld', 'rv64.ld', 'toolchain.cmake', 'qemu.sh',
            'pins.txt', 'README.md')
-PIN = re.compile(r'^(\w+)\s+(all|rv32|rv64)\s+(\S+)\s+(not-built|fails|times-out)'
+PIN = re.compile(r'^(\w+)\s+(\S+)\s+(all|rv32|rv64)\s+(\S+)\s+(not-built|fails|times-out)'
                  r'(?:\s+(\d+))?$')
 PROBE = r'''#include <stdint.h>
 #include <stdio.h>
@@ -187,7 +190,7 @@ def qemu(core):
 
 
 def read_pins():
-    """[{line, test, core, builds, outcome, fails}], and the problems."""
+    """[{line, test, toolchain, core, builds, outcome, fails}], and the problems."""
     pins, problems = [], []
     with open(PINS, encoding='utf-8') as f:
         for n, line in enumerate(f, 1):
@@ -196,9 +199,13 @@ def read_pins():
                 continue
             m = PIN.match(text)
             if not m:
-                problems.append(f'pins.txt:{n}: not "TEST CORES BUILDS OUTCOME [FAILS]"')
+                problems.append(f'pins.txt:{n}: not "TEST TOOLCHAIN CORES BUILDS OUTCOME '
+                                f'[FAILS]"')
                 continue
-            test, core, builds, outcome, fails = m.groups()
+            test, toolchain, core, builds, outcome, fails = m.groups()
+            if toolchain != 'all' and toolchain not in TOOLCHAINS:
+                problems.append(f'pins.txt:{n}: toolchain "all" or of {", ".join(TOOLCHAINS)}')
+                continue
             builds = BUILDS if builds == 'all' else tuple(builds.split(','))
             if any(b not in BUILDS for b in builds):
                 problems.append(f'pins.txt:{n}: build types "all" or of {", ".join(BUILDS)}')
@@ -207,19 +214,19 @@ def read_pins():
                 problems.append(f'pins.txt:{n}: "fails" takes a count of FAIL lines, '
                                 f'"not-built" and "times-out" none')
                 continue
-            pins.append({'line': n, 'test': test, 'core': core, 'builds': builds,
-                         'outcome': outcome,
+            pins.append({'line': n, 'test': test, 'toolchain': toolchain, 'core': core,
+                         'builds': builds, 'outcome': outcome,
                          'fails': int(fails) if fails is not None else None})
     return pins, problems
 
 
-def matching(pins, test, core, build):
-    return [p for p in pins if p['test'] == test and p['core'] in ('all', core)
-            and build in p['builds']]
+def matching(pins, test, toolchain, core, build):
+    return [p for p in pins if p['test'] == test and p['toolchain'] in ('all', toolchain)
+            and p['core'] in ('all', core) and build in p['builds']]
 
 
-def expected(pins, test, core, build):
-    m = matching(pins, test, core, build)
+def expected(pins, test, toolchain, core, build):
+    m = matching(pins, test, toolchain, core, build)
     return (m[0]['outcome'], m[0]['fails']) if m else ('passes', None)
 
 
@@ -379,7 +386,7 @@ def attributes(b, name, binary, core):
             f'{head.get("Flags")}; {arch}; compiled with {CORES[core]["flags"]}'), problems
 
 
-def leg(core, build, out, env, pins):
+def leg(toolchain, core, build, out, env, pins):
     """One build type: (notice line, differences, data), or raises."""
     t0 = time.time()
     b = configure_and_build(core, build, out, env)
@@ -388,7 +395,7 @@ def leg(core, build, out, env, pins):
         raise RuntimeError(f'{core} {build}: CTest lists no test')
     rows = []
     for t in tests:
-        want = expected(pins, t['name'], core, build)
+        want = expected(pins, t['name'], toolchain, core, build)
         if os.path.exists(t['command'][-1]):
             got = run_test(t, PINNED_TIMEOUT if want[0] == 'times-out' else TIMEOUT)
         else:
@@ -448,7 +455,8 @@ def leg(core, build, out, env, pins):
     if diffs:
         print(f'--- {core} {build}: differences from the pins ({len(diffs)}) ---')
         shown('\n'.join(diffs))
-    data = {'core': core, 'build': build, 'minutes': round(minutes, 1),
+    data = {'toolchain': toolchain, 'core': core, 'build': build,
+            'minutes': round(minutes, 1),
             'tests': len(rows), 'passed': [r['name'] for r in passed],
             'failed': {r['name']: described(r['got']['outcome'], r['got']['fails'])
                        for r in failed},
@@ -467,13 +475,14 @@ def check():
     for p in pins:
         if p['test'] not in tests:
             problems.append(f'pins.txt:{p["line"]}: {p["test"]} is not a test of CMakeLists.txt')
-    for core in CORES:
-        for build in BUILDS:
-            for t in sorted({p['test'] for p in pins}):
-                m = matching(pins, t, core, build)
-                if len(m) > 1:
-                    problems.append(f'pins.txt:{m[0]["line"]},{m[1]["line"]}: {t} pinned '
-                                    f'twice for {core} {build}')
+    for toolchain in TOOLCHAINS:
+        for core in CORES:
+            for build in BUILDS:
+                for t in sorted({p['test'] for p in pins}):
+                    m = matching(pins, t, toolchain, core, build)
+                    if len(m) > 1:
+                        problems.append(f'pins.txt:{m[0]["line"]},{m[1]["line"]}: {t} pinned '
+                                        f'twice for {toolchain} {core} {build}')
     for f in SUPPORT:
         if not os.path.exists(os.path.join(HERE, f)):
             problems.append(f'tools/riscv/{f}: no such file')
@@ -530,7 +539,7 @@ def main(argv):
         print(f'::notice title={TITLE} {core} probe::{line}')
         env = environment(core, toolchain, sup)
         for build in builds:
-            line, diffs, _ = leg(core, build, OUT, env, pins)
+            line, diffs, _ = leg(toolchain, core, build, OUT, env, pins)
             print(f'::notice title={TITLE} {core} {build}::{line}')
             all_diffs += diffs
     except RuntimeError as e:

@@ -17,7 +17,7 @@ name: "2 · Platforms"
 # since VERIFY-271 (Gaisler's own toolchains for LEON and NOEL-V probed,
 # report only, since VERIFY-270; in BCC2's own board support package, as
 # pinned, since VERIFY-275; and the RISC-V tests with Gaisler's NCC for
-# NOEL-V under QEMU, report only, since VERIFY-276), and on MIPS,
+# NOEL-V under QEMU, as pinned, since VERIFY-277), and on MIPS,
 # PIC32MX's M4K and
 # Mongoose-V's R3000, under QEMU, with toolchains built from Ubuntu's
 # source packages, as is ARC's, for which the headers and tests are
@@ -2182,7 +2182,7 @@ jobs:
   #      from Gaisler and probed (VERIFY-270), the LEON3 tests with BCC2,
   #      as pinned (VERIFY-271), and in its own board support package,
   #      as pinned (VERIFY-272 to VERIFY-275), and the RISC-V tests with
-  #      NCC, report only (VERIFY-276)
+  #      NCC, as pinned (VERIFY-276, VERIFY-277)
   #
   #    '59: the LEON vendor's toolchains beside the ones the leon and riscv
   #    jobs build from Ubuntu's sources. BCC2 2.3.1, GCC 13.2.1 and newlib
@@ -2211,16 +2211,17 @@ jobs:
   #    (VERIFY-273, VERIFY-275); and tools/leon/bsp_exit.c writing the exit
   #    status on a line before BCC2's _exit, QEMU's own status being 0
   #    (VERIFY-274). Last, whatever the LEON3 runs gave, the RISC-V tests
-  #    with NCC's GCC and newlib, for NOEL-V, report only (VERIFY-276),
-  #    under riscv64-unknown-elf-* names: tools/riscv/riscv.py --toolchain
-  #    ncc-1.0.11 on QEMU's virt machine, at the riscv job's two cores and
-  #    flags, with tools/riscv/'s start file, system calls through
-  #    semihosting and linker scripts in place of NCC's board support
-  #    package, whose peripherals no machine of QEMU's has; at rv64 in
-  #    supervisor mode, linked below 2 GB, where NCC's libraries, compiled
-  #    for addresses there, reach it, and mapped onto QEMU's RAM, above,
-  #    by a page of Sv39. Its notices titled "gaisler ncc", the riscv job's
-  #    pins its comparison, and a notice of each core's status.
+  #    with NCC's GCC and newlib, for NOEL-V, under riscv64-unknown-elf-*
+  #    names: tools/riscv/riscv.py --toolchain ncc-1.0.11 on QEMU's virt
+  #    machine, at the riscv job's two cores and flags, a step each, with
+  #    tools/riscv/'s start file, system calls through semihosting and
+  #    linker scripts in place of NCC's board support package, whose
+  #    peripherals no machine of QEMU's has; at rv64 in supervisor mode,
+  #    linked below 2 GB and mapped onto QEMU's RAM, above, by a page of
+  #    Sv39, as for libraries compiled for addresses below 2 GB, which NCC
+  #    1.0.11's libc.a is not (VERIFY-276). Its notices titled "gaisler
+  #    ncc"; held to tools/riscv/pins.txt's lines for ncc-1.0.11,
+  #    VERIFY-276's run's outcomes, since VERIFY-277.
   # -------------------------------------------------------------------------
   gaisler:
     runs-on: ubuntu-24.04
@@ -2306,13 +2307,10 @@ jobs:
             leon_out/*.build.log
           if-no-files-found: warn
           retention-days: 90
-      - name: The tests on RISC-V under QEMU with NCC's GCC and newlib, for NOEL-V, report only
+      - name: NCC's tools under the names riscv.py uses
         # Whatever the LEON3 runs gave, once the archives are fetched.
         if: ${{ !cancelled() && steps.fetch.outcome == 'success' }}
-        id: ncc
-        timeout-minutes: 60
-        env:
-          CANON_RV_TITLE: gaisler ncc
+        id: ncc_tools
         run: |
           # Where VERIFY-270's run found NCC's driver.
           bin="$RUNNER_TEMP/gaisler/ncc-1.0.11-gcc/bin"
@@ -2327,16 +2325,31 @@ jobs:
           for f in "$bin"/riscv-gaisler-elf-*; do
             ln -sf "$f" "$links/riscv64-unknown-elf-${f##*/riscv-gaisler-elf-}"
           done
-          export PATH="$links:$PATH"
-          # What NCC's driver links of its own accord, for the log.
-          riscv64-unknown-elf-gcc -dumpspecs | grep -A1 -E '^\*(startfile|endfile|lib|link):' || true
-          for core in rv32 rv64; do
-            st=0
-            python3 tools/riscv/riscv.py run "$core" --toolchain ncc-1.0.11 --report-only || st=$?
-            echo "::notice title=gaisler ncc $core::riscv.py run $core --toolchain ncc-1.0.11 --report-only ended with status $st"
-          done
+          # What NCC's driver links of its own accord, for the log: its
+          # board support package's library among them (VERIFY-276).
+          "$links/riscv64-unknown-elf-gcc" -dumpspecs | grep -A1 -E '^\*(startfile|endfile|lib|link):' || true
+      # A step a core, five notices each: GitHub keeps ten notices a step,
+      # and VERIFY-276's one step, with both cores and their statuses,
+      # lost two of its twelve.
+      - name: The tests on RISC-V rv32 under QEMU with NCC's GCC and newlib, for NOEL-V, as pinned
+        if: ${{ !cancelled() && steps.ncc_tools.outcome == 'success' }}
+        timeout-minutes: 30
+        env:
+          CANON_RV_TITLE: gaisler ncc
+        run: |
+          export PATH="$RUNNER_TEMP/ncc-as-riscv64-unknown-elf:$PATH"
+          python3 tools/riscv/riscv.py run rv32 --toolchain ncc-1.0.11
+      - name: The tests on RISC-V rv64 under QEMU with NCC's GCC and newlib, for NOEL-V, as pinned
+        # Whatever rv32's gave.
+        if: ${{ !cancelled() && steps.ncc_tools.outcome == 'success' }}
+        timeout-minutes: 30
+        env:
+          CANON_RV_TITLE: gaisler ncc
+        run: |
+          export PATH="$RUNNER_TEMP/ncc-as-riscv64-unknown-elf:$PATH"
+          python3 tools/riscv/riscv.py run rv64 --toolchain ncc-1.0.11
       - name: Upload the builds' logs and summaries with NCC
-        if: always() && steps.ncc.outcome != 'skipped'
+        if: always() && steps.ncc_tools.outcome == 'success'
         uses: actions/upload-artifact@v6
         with:
           name: gaisler-ncc
