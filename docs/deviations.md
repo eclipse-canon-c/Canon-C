@@ -68866,6 +68866,7 @@ to be measured before anything else is tried there.
 | **ID**         | VERIFY-273 |
 | **Date**       | 2026-12-15 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: P1, P2, P3, P4, P6, P7, P8, P9 and P10 MATCH; P5 MISS. CLOSED: nine of ten ("Scored", below). `2` and `8` ran at their first attempt, both green, every annotation a notice. In BCC2's board support package on QEMU's LEON3 the FPU is off at `main`, the PSR's EF 0: the probe's first FPU instruction takes an FPU Disabled trap, whose entry in BCC2's trap table stops the run. Turning the FPU on in BCC2's start-up hook `__bcc_init70`, or in a constructor, the probe prints its line and its status comes. The program meant to print the PSR and `%asr17` printed nothing: its `printf` takes the same trap. The Status above is the record as committed. |
 | **Baseline**   | 7bf1ea19 (VERIFY-272's change; its close is pushed with this): `2` #222 and `8` #313 there, green, `2` with one error, the report-only step's. |
 | **Scope**      | `tools/gaisler/`, new: `bsp_diag.sh`, `traps.py` and `fpu_on.c`. `.github/workflows/platforms.yml`: the `gaisler` job's step with `bsp_diag.sh` and its upload, in place of the step with `leon.py --bsp` and its; the headers. `tools/gaisler/README.md`, `tools/leon/README.md`, `tools/leon/pins.txt`'s comments, `.github/workflows/README.md`, `docs/architectures.md` and `docs/verification.md`. |
 | **Category**   | To-do item '59: the author's choice of 2026-12-15, on VERIFY-272's run, of three: diagnose the silent probe, report only, then fix `--bsp`. |
@@ -68971,3 +68972,42 @@ in BCC2's start-up; the traps before the last; the times.
   --bsp` links that way, and the tests run in BCC2's board support
   package, report only first.
 - If not, the traps logged say where to look next.
+
+### Scored (2026-12-15)
+
+The push of d80b824d, 59bba432 and 8efb333b started two workflows, each
+at its first attempt: `8` #314 green in 17 s, and `2` #223 green in 10.2
+minutes. Their 96 jobs gave 249 annotations, all notices, all in `2`.
+
+| # | scored |
+|---|--------|
+| P1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| P2 | **MATCH.** `gaisler` green, in 1.9 minutes; the archives from the cache; the fetch's two notices, the probe's four and the enforced LEON3 run's five #222's word for word, times aside; no `leon.py --bsp`, no error. |
+| P3 | **MATCH.** A: "hello, BCC2's defaults: printed "canon-gaisler hello"; no status line; QEMU ended by itself, status 0; 66 trap(s): 1 Window Overflow (v=05), 1 Window Underflow (v=06), 64 Trap Instruction (v=80); the last: Window Underflow (v=06) at 40001264, Trap Instruction (v=80) at 40006094, Trap Instruction (v=80) at 40000800 x63". |
+| P4 | **MATCH.** B: "hello, as leon.py --bsp: printed "canon-gaisler hello"; status line 3; QEMU ended by itself, status 0", its traps A's kind, the last a Trap Instruction at 4000568c and then at 40000800 x65. |
+| P5 | **MISS.** C printed nothing: "the registers, as leon.py --bsp: printed nothing; no status line; QEMU ended by itself, status 0; 117 trap(s): 1 Window Overflow (v=05), 1 FPU Disabled (v=04), 115 Trap Instruction (v=80); the last: Window Overflow (v=05) at 40007e5c, FPU Disabled (v=04) at 400037e4, Trap Instruction (v=80) at 40000040 x115". Its `printf` of integers takes the FPU Disabled trap, as A's and B's line, a constant that GCC prints with `puts`, does not: the PSR and `%asr17` never printed. QEMU's state at the trap shows the PSR f39000c4: EF 0, ET 0 in the trap, PIL 0. |
+| P6 | **MATCH.** D: "leon.py's probe, as leon.py --bsp: printed nothing; no status line; QEMU ended by itself, status 0; 41 trap(s): 1 FPU Disabled (v=04), 40 Trap Instruction (v=80); the last: FPU Disabled (v=04) at 40001258, Trap Instruction (v=80) at 40000040 x40": the probe's first FPU instruction traps; 40000040 is the entry of that trap, 0x04, in BCC2's table at 40000000, which ends the run there, QEMU stopping on its `ta 0` with traps off; the PSR f34000c6, EF 0. |
+| P7 | **MATCH.** E: "the probe, __bcc_init70 turning the FPU on: printed "leon probe: PSR impl 15 version 3, 8 register windows (WIM 0x02), FPU version 0, SDIV 10 / -2 = 0, byte order big-endian, long 4, pointer 4, long double 8, char signed, 64-bit atomic lock-free 1"; status line 3; QEMU ended by itself, status 0", the line of the enforced run's probe, its WIM 0x02 too. |
+| P8 | **MATCH.** F, the constructor: the same line, status line 3, QEMU ended by itself, status 0. |
+| P9 | **MATCH.** The `leon` job and `2`'s 92 other jobs green; the eight `microblaze` legs and the four `e5500` legs took their toolchains from the cache, their build skipped. Their notices #222's, times aside: `embedded`'s slowest header `algo/any_all/any_all.h` again, at 0.04 s, and the `armhf-native` legs on their runners' processors, Debug debug's and Release off's a part 0xd84 this time, as the record set aside. No other annotation: those 232 and the `gaisler` job's 17, 249, all notices. |
+| P10 | **MATCH.** `8`'s two jobs green, neither with an annotation; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 810 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #313's. |
+
+Nine of ten.
+
+**Not predicted.** That `printf` of an integer touches the FPU in BCC2's
+newlib, so that any test that prints a number would stop in BCC2's
+board support package on QEMU as the probe did. How a program ends
+there: BCC2's `_exit` takes a trap at its own pc, and the entry of
+`ta 0`, 0x80, at 40000800, takes `ta 0` again with traps off, on which
+QEMU stops, logged until it does. Why BCC2's start-up leaves the FPU
+off: QEMU's `%asr17` says there is none (measured here, 0x00000107), but
+whether BCC2's start-up reads it is not measured. The times: `2` in 10.2
+minutes, `gaisler` in 1.9, its programs in about a second; `8` in 17 s.
+
+**Closed.** In BCC2's own board support package on QEMU's LEON3 the FPU
+is off when `main` starts, and the first FPU instruction, the probe's
+`st %fsr` or one in `printf`'s code, takes a trap that BCC2's table
+ends the run on, silently. Turned on before `main`, by BCC2's start-up
+hook `__bcc_init70` or by a constructor, the probe runs, its line the
+enforced run's, its status carried by `bsp_exit.c`. `leon.py --bsp` can
+link one of them and run the tests there.
