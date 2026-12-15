@@ -2,9 +2,11 @@ name: "2 · Platforms"
 # Portability beyond the build matrix: musl, TinyCC (VERIFY-263), Linux
 # AArch64, C11 to C23, 32-bit Arm, big-endian s390x, 32-bit PowerPC, on
 # the PowerPC 750, the RAD750's core, since VERIFY-267, and, since
-# VERIFY-264, 64-bit PowerPC at both byte orders under qemu, 32-bit
-# Arm on GitHub's Arm processor too, and 32-bit Arm with big-endian data,
-# its toolchain built from Ubuntu's source packages; the embedded compile
+# VERIFY-264, 64-bit PowerPC at both byte orders under qemu, big-endian
+# also on the e5500, the RAD5545's core, since VERIFY-268, its toolchain
+# built from Ubuntu's source packages, 32-bit Arm on GitHub's Arm
+# processor too, and 32-bit Arm with big-endian data, its toolchain built
+# from Ubuntu's source packages too; the embedded compile
 # checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+, Cortex-M4 and
 # Cortex-M7 under QEMU, on MSP430X under the GDB simulator, on bare-metal
 # AArch64 (Cortex-A78AE, Cortex-R82), on Cortex-R5F and Cortex-R52 and on
@@ -45,6 +47,7 @@ on:
       - 'tools/cortexm/**'                  # cortex-m; msp430.py and the runners below import cortexm.py
       - 'tools/cortexr/**'                  # cortex-r
       - 'tools/dspic/**'                    # dspic
+      - 'tools/e5500/**'                    # e5500
       - 'tools/leon/**'                     # leon
       - 'tools/metrics/**'                  # metrics
       - 'tools/mips/**'                     # mips
@@ -80,6 +83,7 @@ on:
       - 'tools/cortexm/**'
       - 'tools/cortexr/**'
       - 'tools/dspic/**'
+      - 'tools/e5500/**'
       - 'tools/leon/**'
       - 'tools/metrics/**'
       - 'tools/mips/**'
@@ -501,6 +505,170 @@ jobs:
             *" lifetime_test "*) ;;
             *) echo "::error::lifetime_test holds no ldarx"; exit 1 ;;
           esac
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure --no-tests=error
+
+  # -------------------------------------------------------------------------
+  # 1f2c. The e5500, the RAD5545's core — 64-bit PowerPC Linux, big-endian,
+  #       GCC and glibc built for it from Ubuntu's source packages, run
+  #       under qemu-user's model of it (VERIFY-268)
+  #
+  #    ppc64, above, at big-endian, with its code the e5500's: the core of
+  #    BAE's RAD5545, four of them, as NXP designed it, 64-bit, Power ISA
+  #    2.06, without AltiVec. Ubuntu's toolchain for ppc64 compiles for
+  #    POWER7, and its glibc does not run on an e5500, its loader stopping
+  #    at an AltiVec instruction (VERIFY-267). So tools/e5500/build.sh
+  #    builds one whose processor is the e5500, from the release tarballs
+  #    of Ubuntu's source packages, binutils 2.42, GCC 13.3.0 and glibc
+  #    2.39, and the kernel's headers of linux-libc-dev-ppc64-cross, as
+  #    tools/armeb/build.sh builds armeb's; kept in the Actions cache. The
+  #    ABI is ppc64's: ELF V1, and a 128-bit long double. Each test runs
+  #    under qemu-ppc64 -cpu e5500 in that toolchain's sysroot, its loader
+  #    and C library the e5500's code too. The check step reads the
+  #    compiler's processor, and QEMU's by its version register, as
+  #    big-endian-32's; finds no AltiVec or VSX instruction in the tests'
+  #    code; and, as at ppc64, no test binary linked with libatomic,
+  #    lifetime.h's counter inline (ldarx). A control: QEMU's e5500 refuses
+  #    an AltiVec instruction that its POWER9 runs. Each build type with
+  #    CANON_LIFETIME=debug too. --no-tests=error: a leg that finds no test
+  #    fails.
+  # -------------------------------------------------------------------------
+  e5500:
+    runs-on: ubuntu-24.04
+    env:
+      TARGET: powerpc64-e5500-linux-gnu
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Release, Debug]
+        lifetime: ["off", "debug"]   # quoted: YAML 1.1 reads a bare off as false
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's sources of binutils, GCC and glibc, the kernel's headers for 64-bit PowerPC, and qemu-user
+        # From the Actions cache, or from Canonical's archive before Azure's
+        # mirror (VERIFY-093); the limit fails a stalled install in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: e5500
+          packages: binutils-source gcc-13-source glibc-source linux-libc-dev-ppc64-cross libgmp-dev libmpfr-dev libmpc-dev flex bison gawk qemu-user
+      - name: The toolchain's cache key
+        id: key
+        run: |
+          versions=$(dpkg-query -W -f='${Package} ${Version}\n' binutils-source gcc-13-source glibc-source linux-libc-dev-ppc64-cross)
+          echo "$versions"
+          echo "versions=$(echo "$versions" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - name: Cache the toolchain
+        id: toolchain
+        uses: actions/cache@v5
+        with:
+          path: ~/gcc-toolchain/${{ env.TARGET }}
+          key: gcc-${{ env.TARGET }}-${{ steps.key.outputs.versions }}-${{ hashFiles('tools/e5500/build.sh') }}
+      - name: Build the toolchain from the sources
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        timeout-minutes: 120
+        run: |
+          mkdir -p "$RUNNER_TEMP/gcc-build"
+          cd "$RUNNER_TEMP/gcc-build"
+          sh "$GITHUB_WORKSPACE/tools/e5500/build.sh" "$HOME/gcc-toolchain/$TARGET"
+      - name: Show the compiler's and qemu's versions
+        run: |
+          "$HOME/gcc-toolchain/$TARGET/bin/$TARGET-gcc" --version | head -1
+          qemu-ppc64 --version | head -1
+      - name: Configure CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_SYSTEM_NAME=Linux \
+            -DCMAKE_SYSTEM_PROCESSOR=ppc64 \
+            "-DCMAKE_C_COMPILER=$HOME/gcc-toolchain/$TARGET/bin/$TARGET-gcc" \
+            "-DCMAKE_CROSSCOMPILING_EMULATOR=qemu-ppc64;-cpu;e5500;-L;$HOME/gcc-toolchain/$TARGET/$TARGET/libc" \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCANON_LIFETIME=${{ matrix.lifetime }} \
+            -S .
+      - name: Build
+        run: cmake --build build -j
+      - name: Check the binaries are the e5500's, 64-bit big-endian PowerPC with ELF V1, QEMU's processor the e5500, and where the 64-bit atomic is
+        run: |
+          export PATH="$HOME/gcc-toolchain/$TARGET/bin:$PATH"
+          sysroot=$HOME/gcc-toolchain/$TARGET/$TARGET/libc
+          kind=$(file build/bitset_test)
+          echo "$kind"
+          grep -qE "ELF 64-bit MSB .*64-bit PowerPC.*Power ELF V1 ABI" <<< "$kind" \
+            || { echo "::error::bitset_test is not big-endian 64-bit PowerPC with the ELF V1 ABI"; exit 1; }
+          # The compiler's processor, its default, and no AltiVec.
+          cpu=$("$TARGET-gcc" -Q --help=target | awk '$1 == "-mcpu=" { print $2 }')
+          echo "the compiler's processor: $cpu"
+          [ "$cpu" = e5500 ] || { echo "::error::the compiler's processor is $cpu, not the e5500"; exit 1; }
+          macros=$("$TARGET-gcc" -dM -E - < /dev/null)
+          if grep -qE '__ALTIVEC__|__VSX__' <<< "$macros"; then
+            echo "::error::the compiler defines __ALTIVEC__ or __VSX__"; exit 1
+          fi
+          # The processor version register, as big-endian-32 reads it:
+          # QEMU's e5500's is 0x80240020.
+          cat > "$RUNNER_TEMP/pvr.c" <<'PVR'
+          #include <stdio.h>
+          int main(void)
+          {
+              unsigned long pvr;
+              __asm__ volatile ("mfpvr %0" : "=r"(pvr));
+              printf("0x%08lx\n", pvr);
+              return 0;
+          }
+          PVR
+          "$TARGET-gcc" -O2 "$RUNNER_TEMP/pvr.c" -o "$RUNNER_TEMP/pvr"
+          pvr=$(qemu-ppc64 -cpu e5500 -L "$sysroot" "$RUNNER_TEMP/pvr")
+          echo "QEMU's processor: PVR $pvr"
+          [ "$pvr" = 0x80240020 ] || { echo "::error::QEMU's processor is not the e5500: PVR $pvr"; exit 1; }
+          # Read whole, not piped into grep -q, as armhf's (SIGPIPE). An
+          # AltiVec or VSX instruction: a mnemonic of theirs in objdump's
+          # disassembly, after the instruction's four bytes.
+          vector='^ *[0-9a-f]+:\s+([0-9a-f]{2} ){4}\s*(v[a-z]|lvx|stvx|lvs[lr]|lve|stve|m[ft]vscr|dst|x[xsv][a-z]|lxv|stxv|lxs|stxs|m[ft]vsr)'
+          all=0; need=""; inline=""; vec=""
+          for f in $(find build -maxdepth 1 -type f -perm -u+x -name '*_test' | sort); do
+            all=$((all + 1))
+            dyn=$("$TARGET-readelf" -d "$f")
+            if grep -q 'NEEDED.*libatomic' <<< "$dyn"; then need="$need ${f#build/}"; fi
+            dis=$("$TARGET-objdump" -d "$f")
+            if grep -qw ldarx <<< "$dis"; then inline="$inline ${f#build/}"; fi
+            if grep -qE "$vector" <<< "$dis"; then vec="$vec ${f#build/}"; fi
+          done
+          echo "linked with libatomic:$need"
+          echo "the 64-bit atomic inline (ldarx):$inline"
+          echo "with an AltiVec or VSX instruction:$vec"
+          # No title, as big-endian-32's: the leg is in the message.
+          echo "::notice::e5500 ${{ matrix.build_type }} ${{ matrix.lifetime }}: compiled for the e5500 and run on QEMU's, PVR $pvr; no AltiVec or VSX instruction in the $all test binaries, $(echo "$need" | wc -w) linked with libatomic, $(echo "$inline" | wc -w) with the 64-bit atomic inline (ldarx)"
+          if [ -n "$vec" ]; then echo "::error::an AltiVec or VSX instruction in:$vec"; exit 1; fi
+          if [ -n "$need" ]; then echo "::error::linked with libatomic:$need"; exit 1; fi
+          case " $inline " in
+            *" lifetime_test "*) ;;
+            *) echo "::error::lifetime_test holds no ldarx"; exit 1 ;;
+          esac
+      - name: "A control: QEMU's e5500 refuses an AltiVec instruction, which its POWER9 runs"
+        run: |
+          sysroot=$HOME/gcc-toolchain/$TARGET/$TARGET/libc
+          # 0x100004c4 is vxor v0,v0,v0, written as a word: the assembler,
+          # given the e5500, would not take the mnemonic.
+          cat > "$RUNNER_TEMP/vxor.c" <<'VXOR'
+          int main(void)
+          {
+              __asm__ volatile (".long 0x100004c4");
+              return 0;
+          }
+          VXOR
+          "$HOME/gcc-toolchain/$TARGET/bin/$TARGET-gcc" -O2 "$RUNNER_TEMP/vxor.c" -o "$RUNNER_TEMP/vxor"
+          # qemu-user ends with the guest's signal: SIGILL is 4, so 132.
+          set +e
+          qemu-ppc64 -cpu e5500 -L "$sysroot" "$RUNNER_TEMP/vxor" > /dev/null 2>&1
+          e5500=$?
+          qemu-ppc64 -cpu power9 -L "$sysroot" "$RUNNER_TEMP/vxor" > /dev/null 2>&1
+          power9=$?
+          set -e
+          echo "vxor: exit status $e5500 under e5500, $power9 under power9"
+          if [ "$e5500" -ne 132 ] || [ "$power9" -ne 0 ]; then
+            echo "::error::vxor: exit status $e5500 under e5500 (132, SIGILL, expected) and $power9 under power9 (0 expected)"
+            exit 1
+          fi
       - name: Test
         working-directory: build
         run: ctest --output-on-failure --no-tests=error
