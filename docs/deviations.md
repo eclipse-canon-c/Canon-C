@@ -67468,6 +67468,7 @@ is '51, VERIFY-039's audit, or the author's other choice.
 | **ID**         | VERIFY-264 |
 | **Date**       | 2026-12-15 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: E1, E3 and E4 MATCH; E2 MISS. CLOSED: three of four ("Scored", below). `2` and `8` ran, green at their first attempt, and `ppc64`'s eight legs passed 61 of 61 tests each, every notice as predicted. E2's miss is a version line: at little-endian the runner's GCC was "13.3.0-6ubuntu2~24.04.2", where here it was "~24.04.1", because the apt index here dated from 2026-12-08; refreshed, it gives the runner's. '17's first part is done. The Status above is the record as committed. |
 | **Baseline**   | 963362c6 (VERIFY-263's change; its close is pushed with this): `2` #214, `8` #304 and `17` #69 there, green. |
 | **Scope**      | `.github/workflows/platforms.yml`: the job `ppc64`, eight legs, and the workflow's header. `.github/workflows/README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: 64-bit PowerPC where each lists the platforms the tests run on, and `architectures.md`'s planned line for it taken out. |
 | **Category**   | To-do item '17, smaller targets, its first part: PowerPC 64 Linux, big- and little-endian, the author's choice (2026-12-15). |
@@ -67564,3 +67565,34 @@ entry, the others told that another job may be creating it.
   PowerPC Linux at both byte orders, under both of its ELF ABIs. Its next
   part is Windows on Arm64, MSVC's ARM64 compiler on GitHub's Windows Arm
   runner, then WebAssembly; or the author's other choice.
+
+### Scored (2026-12-15)
+
+The push of 14ad80c4, 6c3aa5a4 and 49fe112a started two workflows, each
+green at its first attempt: `8` #305 in 19 s and `2` #215 in 9.7
+minutes. Their 82 jobs gave 215 annotations, all notices.
+
+| # | scored |
+|---|--------|
+| E1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| E2 | **MISS.** `ppc64`'s eight legs green at their first attempt, each in under 2 minutes, and their eight notices word for word as predicted: "ppc64 big-endian Release off: 64-bit PowerPC, ELF V1 ABI; 0 of 61 test binaries linked with libatomic, 1 with the 64-bit atomic inline (ldarx)", 24 at `debug`, and "ELF V2 ABI" at little-endian. In each log `bitset_test`'s line from `file` as here, and "100% tests passed, 0 tests failed out of 61"; at big-endian the versions as here. But at little-endian the compiler's line reads "powerpc64le-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0", where here it read "~24.04.1": the apt index here dated from 2026-12-08, and the runner's, fresh, held `gcc-13-powerpc64le-linux-gnu` 13.3.0-6ubuntu2~24.04.2cross1, as the index here does once refreshed. |
+| E3 | **MATCH.** `2`'s 72 other jobs green, with 207 notices and no other annotation, each job's #214's, times and `embedded`'s slowest header aside; the `armhf-native` legs on the processors #214's had. |
+| E4 | **MATCH.** `8`'s two jobs green, neither with an annotation; "workflow lists: 19 workflows, 803 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #304's. |
+
+Three of four.
+
+**Not predicted.** The times, and the installs: at big-endian 30 package
+files, 59 MB, at little-endian 31, 60 MB, none from the cache, all
+fetched, none left to apt; `ppc64 (big-endian, Debug, off)` and
+`ppc64 (little-endian, Release, off)` saved the two entries, the others
+told that another job may be creating them.
+
+**Closed.** `2`'s `ppc64` runs the tests on 64-bit PowerPC Linux under
+qemu-user, big-endian with the ELF V1 ABI and little-endian with ELF V2,
+at Release and Debug, each also at `CANON_LIFETIME=debug`: 61 of 61 in
+each leg, each binary's byte order, ABI and inline 64-bit atomic
+checked, and a failure fails the push. E2's miss is the record's, a
+version measured against an apt index a week old; with the runner's
+compiler the results are the same. A record that measures with Ubuntu's
+packages refreshes the index first. '17's first part is done; its next
+is Windows on Arm64, then WebAssembly, or the author's other choice.
