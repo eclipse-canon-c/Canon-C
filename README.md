@@ -345,7 +345,8 @@ build uses compiler builtins unless
 (an MSVC build takes checked.h's fallback and, at x64, bits.h's MSVC
 intrinsics but for the population count, whose `__popcnt64` gives
 unpredictable results on a processor without POPCNT (VERIFY-182); at
-32-bit x86, which lacks them, bits.h's fallback throughout).
+32-bit x86, which lacks them, and at ARM64, bits.h's fallback
+throughout).
 The coverage job sets both flags, so MC/DC is measured on the proved
 paths; the CompCert jobs set both and keep the checks on, and at x86-64
 `compcert` builds the tests without them too (VERIFY-144); the `tcc`
@@ -1299,7 +1300,8 @@ Every push to master runs the checks its changes can affect. A
 configuration not listed in these documents is not checked.
 
 - **Builds and tests**: the full suite with GCC, Clang and MSVC on Linux,
-  Windows and macOS, and with TinyCC on Linux, a C99 compiler without
+  Windows and macOS, MSVC also on Windows on Arm64 (VERIFY-265), and
+  with TinyCC on Linux, a C99 compiler without
   `__GNUC__` (VERIFY-263); Debug with AddressSanitizer and
   UndefinedBehaviorSanitizer, Valgrind and libFuzzer; C99, and C11, C17 and
   C23.

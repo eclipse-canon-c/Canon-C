@@ -42,6 +42,7 @@ here for them.
 | x86, 32-bit | FreeBSD 15.1, its own C library: 64-bit FreeBSD's 32-bit libraries | FreeBSD's Clang (`-m32`) | `freebsd` (`ci.yml`), its `-m32` legs, since VERIFY-137, in the image of its x86-64 legs: FreeBSD 15 has no i386 release, and its amd64 image holds the 32-bit libraries, their development files and the 32-bit runtime linker; each test checked a 32-bit program for the i386; the baseline of CompCert's `x86_32-bsd` |
 | AArch64 | Linux, glibc | GCC, Clang | `build-arm64` (`platforms.yml`), on GitHub's Arm runner, with sanitizers; `char` is unsigned there |
 | AArch64 | macOS | Apple Clang | `build` and `lifetime-debug` (`ci.yml`), `macos-latest` is Apple silicon |
+| AArch64 | Windows | MSVC (`-A ARM64`) | `win-arm64` (`ci.yml`), since VERIFY-265, on GitHub's Windows Arm runner: LLP64, as at x64, and `char` signed, unlike AArch64 Linux's; `bits.h`'s portable code, MSVC's intrinsics being taken at x64 only, and `lifetime.h`'s ids by `_InterlockedIncrement64` |
 | x86-64 | macOS | Apple Clang | `build` and `lifetime-debug` (`ci.yml`), on `macos-15-intel`, GitHub's last Intel image, until it retires with macOS 15 in fall 2027 (VERIFY-123) |
 | s390x, big-endian | Linux, glibc | GCC | `big-endian` (`platforms.yml`), under qemu-user |
 | PowerPC 32, big-endian | Linux, glibc | GCC | `big-endian-32` (`platforms.yml`), under qemu-user, also with `CANON_LIFETIME=debug`; `char` is unsigned there, and the 64-bit atomic of `lifetime.h` is libatomic's |
@@ -229,7 +230,6 @@ and passes there too (VERIFY-138).
 
 *Planned:*
 
-- AArch64 on Windows, MSVC's ARM64 compiler on GitHub's Windows Arm runner.
 - On Xtensa, beside ESP8266's LX106 (above, VERIFY-210): ESP32's LX6,
   with register windows and an FPU, which neither Ubuntu's compilers nor
   QEMU 8.2 have, only Espressif's own tools. On SPARC, beside LEON3 and
