@@ -67606,6 +67606,7 @@ is Windows on Arm64, then WebAssembly, or the author's other choice.
 | **ID**         | VERIFY-265 |
 | **Date**       | 2026-12-15 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-15 — Scored: F1 to F5 MATCH. CLOSED: five of five ("Scored", below). `1`, `8` and `17` ran, green at their first attempt. `win-arm64`'s two legs passed 61 of 61 tests each under MSVC 19.52.37029.0 at ARM64, with the data model predicted, `char` signed among it; every other annotation as predicted. '17's second part is done. The Status above is the record as committed. |
 | **Baseline**   | 49fe112a (VERIFY-264's change; its close is pushed with this): `2` #215 and `8` #305 there, green. `1`'s last run, #165 at 18e270d0, green; `17`'s, #69 at 963362c6, green; nothing either reads has changed since. |
 | **Scope**      | `.github/workflows/ci.yml`: the job `win-arm64`, Release and Debug, and the workflow's header. `.github/workflows/README.md`, `README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: Windows on Arm64 where each lists the platforms and builds, and `architectures.md`'s planned line for it taken out. |
 | **Category**   | To-do item '17, smaller targets, its second part: Windows on Arm64, as `docs/architectures.md` plans it, MSVC's ARM64 compiler on GitHub's Windows Arm runner; the author's order of 2026-12-15, PowerPC 64 first, then Windows on Arm64 and WebAssembly. |
@@ -67686,3 +67687,32 @@ with what is here.
   part is WebAssembly, or the author's other choice.
 - **If F2 fails**, the failure is measured on the runner, and the next
   record takes it up, as VERIFY-180 took up `win32`'s.
+
+### Scored (2026-12-15)
+
+The push of 7434361e, 0dc0e47b and d907061c started three workflows, each
+green at its first attempt: `17` #70 in 13 s, `8` #306 in 14 s and `1`
+#166 in 34.4 minutes. Their 44 jobs gave 16 annotations: 15 notices, and
+the mingw jobs' MSYS2 cache warning.
+
+| # | scored |
+|---|--------|
+| F1 | **MATCH.** `1`, `8` and `17` ran, and no other; the push's two earlier commits started no run. |
+| F2 | **MATCH.** `win-arm64`'s two legs green at their first attempt, after `build`, in 1.6 and 1.4 minutes: "Building for: Visual Studio 18 2026", "The C compiler identification is MSVC 19.52.37029.0", `MSVC_C_ARCHITECTURE_ID` ARM64 and 8-byte pointers. Their notices as predicted, MSVC's version `win32`'s: "win-arm64 Release: MSVC 19.52.37029.0, ARM64; int 4, long 4, long long 8, void * 8, wchar_t 2, long double 8; uint64_t at 8 in a struct, double at 8; char signed; _M_ARM64; 61 of 61 tests passed", and the same for Debug; CTest's "100% tests passed out of 61" in each. |
+| F3 | **MATCH.** `1`'s 39 other jobs green; their twelve notices #165's word for word, GitHub's note of the macOS runners' queues on the same four jobs among them; the MSYS2 cache warning, at `mingw (Debug)` this time; no other annotation. |
+| F4 | **MATCH.** `8`'s two jobs green, neither with an annotation; "workflow lists: 19 workflows, 803 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check` and `metrics.py check` #305's. |
+| F5 | **MATCH.** `17` green, its notice #69's. |
+
+Five of five.
+
+**Not predicted.** The times: `1` took 34.4 minutes, `win-arm64`
+starting 15.5 minutes in, after `build`'s twelve legs. The image:
+`windows-11-arm` gave `windows-11-vs2026-arm64`, 20261207.238.1, with
+Visual Studio 2026, whose MSVC is `win32`'s.
+
+**Closed.** `1`'s `win-arm64` runs the tests on Windows on Arm64 with
+MSVC's ARM64 compiler, at Release and Debug: LLP64, `char` signed and
+8-byte pointers, as the probe prints them, and 61 of 61 in each leg; a
+failure fails the push. `bits.h` there runs its portable code, the code
+the proofs check. '17's second part is done; its last is WebAssembly, or
+the author's other choice.
