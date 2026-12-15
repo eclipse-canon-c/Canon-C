@@ -67861,3 +67861,113 @@ change had no part in it, and `2` #216 stays red at its first attempt
 until the job is run again, which is the author's to start. '17 is done:
 64-bit PowerPC Linux at both byte orders, Windows on Arm64, and
 WebAssembly. The to-do list's next is the author's choice.
+
+---
+
+## VERIFY-267: Pre-registration — '58's First Part: the PowerPC 750, the RAD750's Core, Pinned for the 32-bit PowerPC Tests; the RAD5545's e5500 Measured, and Held Back by Ubuntu's C Library
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-267 |
+| **Date**       | 2026-12-15 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | d633cd9f (VERIFY-266's change; its close is pushed with this): `8` #307 and `17` #71 there, green; `2` #216 red at its first attempt, one job's upload failing, not from the change (VERIFY-266's G3), not run again since. |
+| **Scope**      | `.github/workflows/platforms.yml`: the job `big-endian-32`, compiled for the PowerPC 750 and run on QEMU's model of it, a probe of its processor version register, its notice and its comment; the workflow's header. `.github/workflows/README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`: the 750 where each lists 32-bit PowerPC, and in `architectures.md` a planned line for the RAD5545's cores, with what holds them back. |
+| **Category**   | To-do item '58, the cores of the RAD750 and the RAD5545, with the author's choice of 2026-12-15: both, on QEMU's models of them. |
+
+### What is missing
+
+'58 asks for the cores of BAE Systems' radiation-hardened processors,
+which fly in spacecraft: the RAD750, based on the PowerPC 750, and the
+RAD5545, whose four RAD5500 cores are based on NXP's e5500, 64-bit, Power
+ISA 2.06, without AltiVec. Their instruction sets are covered, and their
+cores are not: `big-endian-32` runs the tests on 32-bit PowerPC Linux
+under `qemu-ppc` with no processor named, compiled for GCC's default, and
+`ppc64` on 64-bit PowerPC under QEMU's default, a POWER9. '58 says to
+check first that QEMU has both.
+
+### What is decided
+
+- **`big-endian-32` on the 750**: the tests compiled with `-mcpu=750`
+  (`CMAKE_C_FLAGS`) and run by `qemu-ppc -cpu 750`, the emulator CMake
+  gives CTest. The check step requires `-mcpu=750` in `bitset_test`'s
+  flags, compiles a probe that reads the processor version register
+  (`mfpvr`), runs it with `qemu-ppc -cpu 750` and requires 0x00080301,
+  QEMU's 750_v3.1, or fails the leg; the notice names the processor:
+  "big-endian-32 <build type> <lifetime>: PowerPC 750, PVR 0x00080301,
+  -mcpu=750; N of 61 test binaries linked with libatomic". The job's
+  name, legs and packages are as they were. QEMU's default is the 750
+  already, and GCC's code for it at Debug its default code: the pin holds
+  the core where a default would move, and the Release legs run the code
+  GCC schedules for the 750.
+- **The RAD5545 is not run**: QEMU has the e5500, `qemu-ppc64 -cpu e5500`,
+  and Ubuntu's 64-bit big-endian C library does not run on it (Measured
+  here). It is planned in `docs/architectures.md`, with what holds it
+  back; how to go on is the author's (What follows).
+- **The documents**: the 750 in `architectures.md`'s row for 32-bit
+  PowerPC, in `status.md`'s, in `verification.md`'s row of the builds and
+  in the CI map's row 2; the workflow's header and the job's comment.
+
+### Measured here
+
+With Ubuntu 24.04's packages, the apt index refreshed today:
+`gcc-13-powerpc-linux-gnu` 13.3.0-6ubuntu2~24.04.2cross1,
+"powerpc-linux-gnu-gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0";
+`libc6-dev-powerpc-cross` 2.39-0ubuntu8cross1; `qemu-user`
+1:8.2.2+ds-0ubuntu1.20, "qemu-ppc version 8.2.2 (Debian
+1:8.2.2+ds-0ubuntu1.20)". `2` #216's `big-endian-32` printed the same two
+versions, its 27 package files from the cache.
+
+- **QEMU's processor**: the probe answers 0x00080301 under `qemu-ppc -cpu
+  750`, and under `qemu-ppc` with no processor named: QEMU's default is
+  its 750. It answers 0x000c0209 under `-cpu 7400`, 0x00090204 under
+  `604e` and 0x00850010 under `e300c3`: it tells the models apart.
+- **The code**: each test binary's `.text`, compiled with `-mcpu=750` and
+  without. At Debug the same, byte for byte, all 61 at both lifetimes; at
+  Release 59 of 61 differ, the code scheduled for the 750,
+  `header_combination_test` and `types_test` the same. Neither uses the
+  750's optional instructions (`fres`, `frsqrte`, `fsel`, `stfiwx`); the
+  750's uses two the default's does not, `mfctr` and `beqlr+`, both of
+  the base set.
+- **The legs**: the job's steps, as the workflow has them, run here for
+  its four legs: "QEMU's processor: PVR 0x00080301"; the notices
+  "big-endian-32 Release off: PowerPC 750, PVR 0x00080301, -mcpu=750; 1
+  of 61 test binaries linked with libatomic", the same at Debug off, and
+  with 24 of 61 at Release debug and Debug debug, the counts #216's;
+  "100% tests passed, 0 tests failed out of 61" at each, CTest's commands
+  `qemu-ppc -cpu 750 -L /usr/powerpc-linux-gnu`. A build without
+  `-mcpu=750` fails the check of its flags.
+- **The e5500**: QEMU 8.2's `qemu-ppc64` has it (`-cpu e5500`, PVR
+  0x80240020), and Ubuntu's 64-bit big-endian glibc, `libc6-ppc64-cross`
+  2.39-0ubuntu8.2cross1, does not run on it: a program compiled at GCC's
+  default, or with `-mcpu=e5500`, stops at signal 4 in the loader,
+  `ld64.so.1`, at AltiVec's `vxor v0,v0,v0`, as QEMU's log of the code it
+  translated shows. On QEMU's 970 and e6500, which have AltiVec, it stops
+  at `cmpb`, an instruction of POWER6's; on its power5+ at `vxor`; on
+  POWER7, POWER8 and POWER9 it runs, and the probe compiled with
+  `-mcpu=e5500` with it, on QEMU's default, a POWER9, PVR 0x004e1202.
+- **`which_workflows.py`**: `2` and `8`; its check "19 workflows, 805
+  files their jobs read against their paths: 0 problem(s)", #307's.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| H1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| H2 | **`big-endian-32`**: its four legs green at their first attempt, each with one notice: "big-endian-32 Release off: PowerPC 750, PVR 0x00080301, -mcpu=750; 1 of 61 test binaries linked with libatomic", the same at Debug off, and "big-endian-32 Release debug: PowerPC 750, PVR 0x00080301, -mcpu=750; 24 of 61 test binaries linked with libatomic", the same at Debug debug. In each log "QEMU's processor: PVR 0x00080301", 61 of 61 tests passed, and the versions as here. | a failure, another notice, or another version | H: the job's steps run here with the packages #216's legs installed |
+| H3 | **`2`'s other jobs**: their 77 green, `cortex-m (m7, newlib, arm-15.3.rel2)`, whose upload failed at #216, among them, and their 216 notices #216's, times and `embedded`'s slowest header aside, and the `armhf-native` legs' processor following their runners. No other annotation in `2`. | a failure, another notice, or another annotation | M: 77 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service) |
+| H4 | **`8`**: its two jobs green, neither with an annotation; "workflow lists: 19 workflows, 805 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #307's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times, and how many package files the install
+lists, takes from the cache and fetches.
+
+### What follows
+
+- **If H2 holds**, the tests run on the RAD750's core, as QEMU models it,
+  compiled for it. '58's other half, the RAD5545's e5500, waits on the
+  author's choice: a toolchain built for the e5500 from Ubuntu's source
+  packages, as `tools/armeb/build.sh` builds `armeb`'s, its C library
+  with it, and the tests run on QEMU's e5500; or the tests compiled for
+  the e5500 and run on QEMU's POWER9, where Ubuntu's C library runs,
+  which holds the code to the e5500 and not the processor; or '58 ended
+  at the 750, the e5500 left planned.
