@@ -69484,6 +69484,7 @@ clear, and BCC2's start-up keeps it so.
 | **ID**         | VERIFY-277 |
 | **Date**       | 2026-12-16 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-16 — Scored: T1, T2, T3, T4, T5, T6, T7 and T8 MATCH. CLOSED: eight of eight ("Scored", below). `2` and `8` ran at their first attempt, both green, every annotation a notice. The library's tests with Gaisler's NCC 1.0.11 for NOEL-V, GCC 10.2.0 and newlib 3.3.0, are held to `tools/riscv/pins.txt`'s lines, enforced, a step for each core: as pinned at RV32IMAC and RV64IMAC and the four build types, every test passing but `stopwatch_test`, not built. '59 is done. The Status above is the record as committed. |
 | **Baseline**   | a5d00055 (VERIFY-276's change; its close is pushed with this): `2` #226 and `8` #317 there, green. |
 | **Scope**      | `tools/riscv/pins.txt`: a toolchain column, the lines for picolibc and GCC 13.2 marked `ubuntu`. `tools/riscv/riscv.py`: the column read, checked and matched, each leg's summary naming its toolchain; its docstring's, `start.S`'s and `rv64.ld`'s words on the code model, as VERIFY-276's run measured it. `.github/workflows/platforms.yml`: the `gaisler` job's run with NCC without `--report-only`, a step for NCC's tools and one for each core, no notice of their status; the headers. `tools/riscv/README.md`, `tools/gaisler/README.md`, `.github/workflows/README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`. |
 | **Category**   | To-do item '59: the author's choice of 2026-12-16, on VERIFY-276's run, of three: NCC's run held to its pins, a step for each core, the 64-bit run as it ran. |
@@ -69579,3 +69580,32 @@ NCC's 64-bit libraries to be compiled for addresses below 2 GB: NCC
   either, the 64-bit run could go to machine mode from 0x80000000, as
   rv32's, the mapping dropped: the author's choice.
 - The next item, the author's choice: '51 is next in order.
+
+### Scored (2026-12-16)
+
+The push of 0f8c3587, 5b065877 and c1b9ced4 started two workflows, each
+at its first attempt: `8` #318 green in 14 s, and `2` #227 green in 9.7
+minutes. Their 96 jobs gave 258 annotations, all notices, all in `2`.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| T2 | **MATCH.** `gaisler` green, in 2.6 minutes; the archives from the cache; the fetch's two notices, the probe's four, the run with `tools/leon/`'s files' five and the run in BCC2's board support package's five #226's word for word, times aside. |
+| T3 | **MATCH.** The step with NCC's tools green; NCC's `startfile`, `endfile`, `lib` and `link` specs in its log, #226's. |
+| T4 | **MATCH.** The step at rv32 green, in 21 s, enforced; its probe's notice #226's word for word; its four legs "gaisler ncc rv32 …: 61 tests, 60 passed, 0 failed, 1 not built (stopwatch_test); as pinned", times aside; no notice of its status. |
+| T5 | **MATCH.** The step at rv64 green, in 21 s, after rv32's; its probe's notice #226's word for word; its four legs "as pinned" in the same words, MinSizeRel's among them, the step's five notices within GitHub's ten; no notice of its status. |
+| T6 | **MATCH.** The `riscv` job's two legs green; their ten notices #226's word for word, times aside, each leg "as pinned". |
+| T7 | **MATCH.** `2`'s 91 other jobs green; the eight `microblaze` legs, the four `e5500` legs, the four `armeb` legs and `leon` took their toolchains from the cache, their builds skipped. Their notices #226's, times aside: `embedded`'s slowest header `algo/any_all/any_all.h` again, at 0.04 s, and the `armhf-native` legs on their runners' processors, Debug and Release with `debug` on a part 0xd84, not run, the other two on a part 0xd49, as the record set aside. No annotation outside `gaisler` but those and the `riscv` job's, 232; with `gaisler`'s 26, 258, all notices. |
+| T8 | **MATCH.** `8`'s two jobs green, neither with an annotation; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #317's. |
+
+Eight of eight.
+
+**Not predicted.** The install: "14 package file(s): 14 from the
+cache, 0 fetched", from the entry #226 saved. The times: `2` in 9.7
+minutes, `gaisler` in 2.6, its steps with NCC 21 s each; `8` in 14 s.
+
+**Closed.** The library's 61 tests with Gaisler's NCC 1.0.11 for NOEL-V,
+GCC 10.2.0 and newlib 3.3.0, on QEMU's `virt` machine at RV32IMAC and
+RV64IMAC, are held to their pins: a difference fails `gaisler`. With
+BCC2's LEON3 runs (VERIFY-271, VERIFY-275), both of Gaisler's free
+toolchains run the tests, held to their pins: '59 is done.
