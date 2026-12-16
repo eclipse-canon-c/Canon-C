@@ -70265,6 +70265,7 @@ one passes. '31 is done.
 | **ID**         | VERIFY-283 |
 | **Date**       | 2026-12-16 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-16 — Scored: Z1, Z2, Z3, Z4, Z7 and Z8 MATCH; Z5 and Z6 MISS. CLOSED: six of eight ("Scored", below). `2` and `8` ran, green at their first attempt. The new job `e200` built NXP's GCC 4.9.4, binutils 2.28 and newlib 2.2.0, GNU's and sourceware's tarballs NXP's copies by their SHA-256, with NXP's 77 patches as pinned, in 4.2 minutes, and kept it in the cache; its probe printed what Z4 said. Its compile check, reported only, failed 2058 of the 3435 compiles: the 135 units that include `checked.h` or `diag.h`, at every target and level, `diag.h`'s at its `Diag d = {0};` first, which GCC 4.9's `-Wmissing-braces` warns of; two tests at every target and level, under GCC 4.9's `-Waddress`; and `random_test.c` at `-O2` at the three VLE targets, an internal compiler error of NXP's VLE back end. The Status above is the record as committed. |
 | **Baseline**   | 81a1828b (VERIFY-282's change; its close is pushed with this): `2` #230 and `8` #323 there, green. |
 | **Scope**      | `.github/workflows/platforms.yml`: a job, `e200`, its paths and the file's opening comment; `tools/e200/` (`build.sh`, `probe.sh`, `sources.sha256`, `patches.sha256`, `README.md`), new; `docs/architectures.md` (a row, the planned entry out, a paragraph), `docs/status.md` (a row, a line), `docs/verification.md` (a sentence, a row) and the workflow map. No library or test file. |
 | **Category**   | To-do item 15b, PowerPC e200 with VLE: the author's choice of 2026-12-16, the next in order, with NXP's own source checked first, the author's choice too. |
@@ -70455,3 +70456,48 @@ failure among the 94, if any; the times.
   otherwise, so that NXP's GCC compiles every unit that Z6 does not find
   failing; then the probe pinned and the check enforced.
 - 15b is done once the e200 is compiled for as pinned, enforced.
+
+### Scored (2026-12-16)
+
+The push of 0882ff25, 95b69c7d and 524a9c01 started two workflows, each
+at its first attempt: `8` #324, green in 22 s, and `2` #231, green in
+10.1 minutes. Their 102 jobs gave 267 annotations, all notices, all in
+`2`.
+
+| # | scored |
+|---|--------|
+| Z1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| Z2 | **MATCH.** `e200` green, at its first attempt, its cache missed; its build step printed each line Z2 quotes, found whole in the log: the three SHA-256, each tarball "OK", "77 patches, each as pinned", and the three projects' lines, GCC's naming `gcc.0068.rm_slow_tests_vle.patch`. GNU's GCC 4.9.4 and binutils 2.28 and sourceware's newlib 2.2.0 are NXP's copies, byte for byte. |
+| Z3 | **MATCH.** Binutils, GCC's compiler, newlib and libgcc built and installed, the step's version line "powerpc-eabivle-gcc (GCC) 4.9.4"; the toolchain saved to the cache, "Cache saved with key: gcc-powerpc-eabivle-107b45e0…"; the step that reports a failed build skipped. |
+| Z4 | **MATCH.** The probe printed each line Z4 quotes, found whole in the log: its first five once, and the types, their names, the floating point, the three levels and the warning flags at each of the five targets, indented two spaces; `__PPCVLE__` at `-mcpu=e200z0`, `-mcpu=e200z4` and `-mcpu=e200z4 -mhard-float`, not at the two with `-mno-vle`; `__PPCE200Z0__` at the first and `__PPCE200Z4__` at the other four; `_SOFT_FLOAT` at the three without `-mhard-float` alone; `__NO_FPRS__` and `_SOFT_DOUBLE` at all five; "x + 1 at -O2: se_addi se_blr" at the three VLE targets and "x + 1 at -O2: addi blr" at the two others; "not pinned"; one notice. |
+| Z5 | **MISS.** The version line "powerpc-eabivle-gcc (GCC) 4.9.4", and each of the 135 units failing at each of the 15 targets and levels, `checked.h`'s 132 at the implicit declaration of `__builtin_add_overflow`, their first error at each, 1980 of 1980. But `diag.h`'s three failed first at its initializer, `Diag d = {0};` (`diag.h:311`), a `Diag`'s first member an array of structs: "missing braces around initializer [-Werror=missing-braces]" and "missing initializer for field 'depth' of 'Diag'", GCC 4.9's warnings of `{0}`; then at the pragma, twice (lines 892 and 1039), as Z5 said. And of `checked.h`'s, `test/data/array_test.c` failed under GCC 4.9's `-Waddress` too, and `test/semantics/borrow_test.c` under its `-Wmissing-braces`, after the builtin. |
+| Z6 | **MISS.** "92 / 229 compiled" at 12 of the 15 targets and levels, and 91 at `-O2` at the three VLE targets: 2058 failed, not 2025. `test/algo/fold_test.c` and `test/core/ownership_test.c` failed at every target and level under GCC 4.9's `-Waddress`: `ALGO_FOLD`'s and `CANON_DROP`'s contracts compare their arguments with NULL, and the tests pass the address of a local and of functions, "the comparison will always evaluate as 'true' for the address of 'widget_free' will never be NULL [-Werror=address]". And `test/util/random_test.c` at `-O2` at `-mcpu=e200z0`, `-mcpu=e200z4` and `-mcpu=e200z4 -mhard-float`: an internal compiler error of NXP's VLE back end, "insn does not satisfy its constraints" for `*rotlsi3_internal4`, an AND of a rotation with 1, from `util/random.h:237` (`random_bool`), then "internal compiler error: in extract_constrain_insn_cached, at recog.c:2117" and cc1's segmentation fault. The notice "5 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 2058 failed; report only"; then "REPORT ONLY: 2058 compile(s) failed, not enforced". |
+| Z7 | **MATCH.** `2`'s 99 other jobs green; the `microblaze`, `e5500` and `armeb` legs and `leon` skipped their toolchains' builds, all 17, and `gaisler` restored its archives from the cache; `arm64_32` as pinned, GitHub's notice of queue times on it; the `loongarch64` legs' notices #230's; their notices #230's, times aside, `embedded`'s slowest header `algo/any_all/any_all.h` this time, and the `armhf-native` Debug debug leg on part 0xd49, which ran the tests, where #230's had 0xd84; 265 annotations outside `e200`. |
+| Z8 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's summary line #323's, found whole; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 813 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #323's. |
+
+Six of eight.
+
+**Not predicted.** Each tarball came from its first address, ftp.gnu.org
+or sourceware.org. The installs: 2 package files fetched, the rest on the
+image. The build: 4.2 minutes, the toolchain 58 MB, its cache entry 15.9
+MB. The probe's macros: `__VLE__` besides `__PPCVLE__` at the VLE
+targets, and `__PPC_EABI__` at all five; its configure line, the options
+`build.sh` gives. The compile check: 3.1 minutes; at 7 of
+`fold_test.c`'s 15 failures, whose messages run past the 20 lines the
+check prints, sed's "couldn't write 83 items to stdout: Broken pipe" in
+the log, from the check's `sed` piped into `head -20`. The times: `2` in
+10.1 minutes, `e200` in 7.8, `8` in 22 s.
+
+**Closed.** NXP's GCC for the e200 builds in CI from NXP's sources and
+patches, GNU's and sourceware's tarballs NXP's copies byte for byte: GCC
+4.9.4 with binutils 2.28 and newlib 2.2.0, VLE at `-mcpu=e200z0` and
+`-mcpu=e200z4`, Book E at `-mno-vle`, ILP32, plain `char` unsigned,
+`double` and `long double` 64 bits. With it, Canon-C does not compile
+through: 92 of the 229 units at each target and level, 91 at `-O2` in
+VLE. What stops the rest: `checked.h`'s overflow builtins, GCC 5's;
+`diag.h`'s pragma, which names a warning of GCC 7's, and its `{0}`,
+which GCC 4.9 warns of, as of `borrow_test.c`'s; contracts that compare
+an argument with NULL, which GCC 4.9's `-Waddress` warns of where a test
+passes an address; and NXP's VLE back end, which fails on `random_bool`
+at `-O2`. What the library does about each is the author's choice, the
+next record's; 15b stays open.
