@@ -70707,6 +70707,7 @@ record's; 15b stays open.
 | **ID**         | VERIFY-285 |
 | **Date**       | 2026-12-16 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-17 — Scored: B1, B2, B4, B5, B6, B7, B8, B9, B10 and B11 MATCH; B3 MISS. CLOSED: ten of eleven ("Scored", below). The fourteen workflows B1 named ran, each at its first attempt, all green but `2`. NXP's GCC 4.9.4, restored from the cache, compiled the 229 units at twelve of the e200's fifteen targets and levels, and 228 at `-O2` in VLE, `random_test.c` failing there alone at NXP's internal compiler error, reported only: the two initializers and the three tests' pointer variables are what GCC 4.9 accepts, and Frama-C, WP and the smoke tests read `diag.h` as before. In `2`, three jobs failed: `embedded`, whose size pins count each header's tokens after preprocessing, 2128 of `diag.h`'s where they pin 2108, the new initializer's 20 more, which the record did not measure; and the two `musl` legs, whose pull of `alpine:3.20` Docker Hub refused GitHub's runner, "unauthorized: incorrect username or password", before any step of theirs ran. The rest as predicted. The Status above is the record as committed. |
 | **Baseline**   | 8ef587a3 (VERIFY-284's change; its close, c1dda8b8, is pushed with this), where every workflow but `12` ran, green: of the fourteen this push starts, `1` #167, `2` #232, `3` #173, `5` #159, `6` #164, `7` #58, `8` #325, `9` #69, `10` #26, `13` #40, `14` #51, `15` #30, `16` #24 and `17` #72. |
 | **Scope**      | `semantics/diag.h` (`diag_init`'s initializer and the comment above it, in place); `test/semantics/borrow_test.c` (one initializer and its comment, in place); `test/algo/fold_test.c`, `test/core/ownership_test.c` and `test/data/array_test.c` (pointer variables); `RELEASES.md`, `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, `tools/e200/README.md`, the workflow map and `platforms.yml`'s comments. No macro changes, and no line of the library's code but `diag.h`'s line 311. |
 | **Category**   | To-do item 15b, PowerPC e200 with VLE: the author's choice of 2026-12-16 after VERIFY-284, "Fix {0}s and tests": `diag.h`'s and `borrow_test.c`'s `{0}` as designated initializers GCC 4.9 accepts, measured against WP; the three tests' pointer variables, and the docs noting GCC 4.9's `-Waddress` on the macros; NXP's internal compiler error pinned and the check enforced after. |
@@ -70844,3 +70845,48 @@ if any.
 - If one of the five tests fails there anew, what GCC 4.9's optimizers or
   NXP's back end refuse is the author's choice first.
 - 15b is done once the e200 is compiled for as pinned, enforced.
+
+### Scored (2026-12-17)
+
+The push of f3f1e7a5, 80c3a64d and 8da33296 started the fourteen
+workflows B1 named, each at its first attempt, all green but `2`; the
+last, `10`, done 84.9 minutes after the first started. Their 325 jobs,
+312 run and 13 skipped, gave 787 annotations: 769 notices, 15 warnings
+and 3 failures.
+
+| # | scored |
+|---|--------|
+| B1 | **MATCH.** `1`, `2`, `3`, `5`, `6`, `7`, `8`, `9`, `10`, `13`, `14`, `15`, `16` and `17` ran, and no other; the push's two earlier commits started none. In `9`, `changes` and the pointer, Aorai, smoke, hmframe and m4gap probes' jobs, 61, the thirteen other probes' skipped; `13`'s and `16`'s first jobs: "1 unit(s): ["frama-c-diag"]". |
+| B2 | **MATCH.** `e200` green; "Cache restored from key: gcc-powerpc-eabivle-107b45e0…", the install, the build and the save skipped; the probe's 57 lines #232's, line for line, and its notice #232's; "229 / 229 compiled" at twelve of the fifteen targets and levels, and "228 / 229 compiled" at `-O2` at `-mcpu=e200z0`, `-mcpu=e200z4` and `-mcpu=e200z4 -mhard-float`, `test/util/random_test.c` failing there alone, its messages #232's, NXP's internal compiler error at `*rotlsi3_internal4`; the notice "5 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 3 failed; report only"; then "REPORT ONLY: 3 compile(s) failed, not enforced". |
+| B3 | **MISS.** Of `2`'s 99 other jobs, 96 green and three failed. `embedded`, at its size step: "not as pinned: 1 difference(s): semantics/diag.h tokens: 2128, pinned 2108", and "57 headers alone: 421761 tokens of Canon-C after preprocessing", where #232's read 421741; its bytes as pinned at the twelve settings, and its compile checks "0 failed", as at #232. The `musl` Release and Debug legs, at "Initialize containers": Docker Hub refused GitHub's runner the pull of `alpine:3.20`, "unauthorized: incorrect username or password", three times each, two warnings and a failure. The rest of `2`'s notices #232's, times aside, `arc` and `arm64_32` among them, "0 failed". |
+| B4 | **MATCH.** `1`'s 41 jobs green; their notices #167's, times aside, and each Windows leg's MSVC version that of its image: 19.52.37029.0 on the `win32` Release and `win-arm64` Debug legs, on GitHub's images of 2026-12-07 (windows-2025-vs2026 20261207.335.1, windows-11-vs2026-arm64 20261207.238.1), and 19.52.37032.0 on the `win32` Debug and `win-arm64` Release legs, on those of 2026-12-13 (20261213.340.1 and 20261213.244.1); GitHub's notice of queue times on the four macOS arm64 jobs; the MSYS2 cache warning on the `mingw` Release leg, its key another; no other annotation. |
+| B5 | **MATCH.** `3`'s 29 jobs green, their 48 notices #173's, times aside, "as pinned: 63 real finding(s) in 33 file and rule pair(s)" among them, the analyzers' findings as pinned and the coverage's figures #173's; no other annotation. |
+| B6 | **MATCH.** `5`, `6`, `7` and `10`: their 5, 11, 7 and 29 jobs green; the 5, 13 and 28 notices of `5`, `6` and `10` #159's, #164's and #26's, notice for notice, "wp_diag_output.txt: proved 3077 / 3077; unproved 0; failed/invalid/stepout 0" among `5`'s; `7`'s jobs without a notice. |
+| B7 | **MATCH.** `13`'s six jobs green; frama-c-diag "Against its pins: 0 difference(s)", "3052 goals in WP's report, with Terminating 11 and Unreachable 14: 3077", "Proved by WP itself 2632", "by none 0" and "Proved, with Terminating and Unreachable: 3077 / 3077"; the total "1 of 27 units: 3077 goals, Terminating and Unreachable 25 of them; proved by WP itself 2632" and "by none 0; proved, with Terminating and Unreachable, 3077 / 3077". |
+| B8 | **MATCH.** `16`'s two jobs green; frama-c-diag "smoke tests 120, passed 120, failed 0; as pinned". |
+| B9 | **MATCH.** `9`'s 61 jobs that ran green; their 60 notices #69's, notice for notice; no other annotation. |
+| B10 | **MATCH.** `14`, `15` and `17`: their 14, 4 and 1 jobs green; their 299, 20 and 1 notices #51's, #30's and #72's, times aside; `14`'s ten warnings #51's, message for message; no other annotation. |
+| B11 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's summary line #325's, found whole, and "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 813 files their jobs read against their paths: 0 problem(s)"; the job's log #325's line for line, the base, the runner's worker and region and the temporary files' names aside. |
+
+Ten of eleven.
+
+**Not predicted.** The size pins (VERIFY-070) hold each header's tokens
+after preprocessing, as well as its bytes, and "Measured here" compared
+`diag_test.c`'s object code, not `diag.h`'s tokens: the new initializer
+is 17 tokens where `{0}` was 3, and its `NULL` 7 after preprocessing,
+`((void *)0)`, 20 more in all. `tools/size/size.py run` here, with the
+runner's toolchains, gives the same: "not as pinned: 1 difference(s):
+semantics/diag.h tokens: 2128, pinned 2108". A header's text moves its
+tokens: a record that changes one runs `size.py` before it is committed,
+as VERIFY-195 did. The `musl` legs ran no step, so this push's tests are
+not measured there. The times: `2` in 9.2 minutes, `e200` in 2.8, its
+compile check 2.7, `embedded` 7.0 to its failure.
+
+**Closed.** NXP's GCC 4.9.4 compiles every unit at each e200 target and
+level but `random_test.c` at `-O2` in VLE, on which its back end fails:
+the record's initializers and pointer variables are what GCC 4.9
+accepts, and Frama-C, WP, the smoke tests, MISRA C and the object code
+read them as before. What the run found besides: `diag.h`'s tokens, 2128,
+to be pinned, and Docker Hub's refusal of the `musl` legs' image, which
+the next run of `2` meets again. Then the e200's crash and probe pinned,
+and its check enforced.
