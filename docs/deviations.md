@@ -70126,3 +70126,104 @@ in 20 s.
 **Closed.** arm64_32 is held to VERIFY-280's run 1: what Xcode 26.6's
 toolchain is and the types at arm64_32 as pinned, and every header and
 test compiled for it, enforced. '32 is done.
+
+---
+
+## VERIFY-282: Pre-registration — '31: LoongArch64 Linux, the Tests under qemu-user with Ubuntu's Cross GCC 13.3 and glibc 2.39
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-282 |
+| **Date**       | 2026-12-16 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 23730b8b (VERIFY-281's change; its close is pushed with this): `2` #229 and `8` #322 there, green. |
+| **Scope**      | `.github/workflows/platforms.yml`: a job, `loongarch64`, and the file's opening comment; `docs/architectures.md`, `docs/status.md` and `docs/verification.md`, a row each and a line, and the workflow map. No library, test or tool file. |
+| **Category**   | To-do item '31, LoongArch64 (Linux): the author's choice of 2026-12-16, of four, the next in order. |
+
+### What is missing
+
+LoongArch is Loongson's own instruction set, at 64 bits little-endian,
+with the LP64D ABI. Nothing here builds Canon-C for it or runs its tests
+there. Its data model is LP64, as at x86-64, AArch64 and 64-bit RISC-V,
+with plain `char` signed and a 128-bit `long double`: breadth more than a
+new kind of check, as '31 says, but its own instructions, ABI and
+compiler back end, its atomics among them.
+
+### What is decided
+
+- **A job, `loongarch64`**, in `2 · Platforms`, as `ppc64` is: Ubuntu's
+  cross-compiler, `gcc-13-loongarch64-linux-gnu`, GCC 13.3 at its
+  defaults, with `libc6-dev-loong64-cross`, glibc 2.39, and `qemu-user`,
+  through `.github/actions/apt-install` with a cache of its own; Release
+  and Debug, each also with `CANON_LIFETIME=debug`; CTest with
+  `--no-tests=error`.
+- **QEMU's `la464`, named** (`-cpu la464`), so that a new default in
+  QEMU does not move it: its model after Loongson's 3A5000, whose core is
+  the LA464, without its micro-architecture.
+- **A check of the binaries**, as at `ppc64`: `bitset_test` 64-bit
+  LoongArch with the `lp64d` loader and the DOUBLE-FLOAT flag; no test
+  binary linked with libatomic; `lifetime_test` holding the 64-bit atomic
+  inline, `amadd.d`. A notice for each leg, without a title, as
+  `ppc64`'s.
+- **The docs**: a row in `docs/architectures.md`'s table of what is
+  tested and in `docs/status.md`'s targets; in `docs/verification.md`, a
+  line of what is tested and not proved and the job in its table of
+  builds; the workflow map.
+
+### Measured here
+
+- **Ubuntu 24.04's archive**: `gcc-13-loongarch64-linux-gnu`
+  13.3.0-6ubuntu2~24.04cross1 (source `gcc-13-cross-ports`, universe), and
+  GCC 14.2.0's beside it; `libc6-dev-loong64-cross` 2.39-0ubuntu8.2cross1;
+  `binutils-loongarch64-linux-gnu` 2.42-4ubuntu2.12;
+  `linux-libc-dev-loong64-cross` 6.8.0-39.39cross1. No unversioned
+  `gcc-loongarch64-linux-gnu`: the compiler is
+  `loongarch64-linux-gnu-gcc-13`. `qemu-user` 8.2.2 holds
+  `qemu-loongarch64`, its CPUs `la132`, `la464` and `max`.
+- **Installed here, from Ubuntu's archive**: "loongarch64-linux-gnu-gcc-13
+  (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0", its defaults
+  `-march=loongarch64`, `-mtune=la464`, `-mabi=lp64d`, `-mfpu=64`, no
+  LSX. The four legs, configured as the job configures them: each "100%
+  tests passed, 0 tests failed out of 61", no warning in any build; with
+  `-cpu la464` named, at Debug with `CANON_LIFETIME=debug`, 61 of 61 too.
+- **The binaries**: `file` "ELF 64-bit LSB executable, LoongArch, version
+  1 (SYSV), dynamically linked, interpreter
+  /lib64/ld-linux-loongarch-lp64d.so.1", "for GNU/Linux 5.19.0";
+  `readelf -h`'s flags, after "Flags:" and its padding, "0x43,
+  DOUBLE-FLOAT, OBJ-v1"; no test binary linked
+  with libatomic; `amadd.d` in `lifetime_test` alone at the `off` legs,
+  and in 24 test binaries at the `debug` legs, where every test that uses
+  the lifetime counter holds it.
+- **The data model**: `__LP64__`; `long` and pointers 8 bytes, `long
+  double` 16, `wchar_t` 4, `__int128` 16; plain `char` signed.
+- **QEMU's `la464`**: modelled on the 3A5000, without its
+  micro-architecture-specific features (WANG Xuerui, "Last-minute
+  LoongArch CPU model naming tweaks", qemu-devel, 2022-08-14; Richard
+  Henderson's reply: the 3A5000 is the SoC, its documents naming the core
+  LA464). QEMU 8.2's user mode gives the host's `/proc/cpuinfo` to a
+  LoongArch program, so the job reads no processor.
+- **`which_workflows.py`**: `2` and `8`. Its check: "workflow lists: 19
+  workflows, 811 files their jobs read against their paths: 0
+  problem(s)", as before.
+- **`8`'s 26 steps** pass with the record and the change.
+- **`ppc64`'s first run** (VERIFY-264): one leg per cache saved the
+  entry, the others told that another job may be creating it, with no
+  annotation.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Y1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| Y2 | **`loongarch64`'s four legs**: green, at their first attempt; each "loongarch64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0", QEMU 8.2.2, and "100% tests passed, 0 tests failed out of 61". | a failure, another version, or another count | M: the packages fetched from Ubuntu's archive at the first run |
+| Y3 | **Their checks**: `bitset_test` "ELF 64-bit LSB executable, LoongArch, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-loongarch-lp64d.so.1", its flags, after "Flags:" and its padding, "0x43, DOUBLE-FLOAT, OBJ-v1"; the notices "loongarch64 Release off: 64-bit LoongArch, LP64D, on QEMU's la464; 0 of 61 test binaries linked with libatomic, 1 with the 64-bit atomic inline (amadd.d)", and so at Debug off; at Release debug and Debug debug, "24 with the 64-bit atomic inline (amadd.d)"; no other annotation in the job. | another line, notice or count | H: measured here with the same packages |
+| Y4 | **`2`'s other jobs**: green, the `microblaze`, `e5500` and `armeb` legs and `leon` skipping their toolchains' builds, `gaisler` restoring its archives from the cache, `arm64_32` as pinned; their notices #229's, times and `embedded`'s slowest header aside, the `armhf-native` legs' processors following their runners, GitHub's notice of queue times on `arm64_32` among them; no annotation in `2` outside `loongarch64` but those, 261. | a failure, a build of a toolchain, another notice, another annotation or count | M: 95 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service, GitHub's own notice) |
+| Y5 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #322's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 811 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #322's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the installs, how many package files and from where,
+and which leg saves the cache; the rest of `file`'s line; the times.
+
+### What follows
+
+- '31 is done with this record's close, if Y2 and Y3 hold.
+- The next item, the author's choice: 15b is next in order.
