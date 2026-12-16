@@ -70025,3 +70025,79 @@ measured and reported only. Run 1's probe output can be pinned and the
 compile check enforced. A prediction that counts a macOS arm64 job's
 annotations counts GitHub's notice of queue times with them while GitHub
 posts it.
+
+---
+
+## VERIFY-281: Pre-registration — '32: arm64_32 Held to Run 1, Its Probe Pinned and Its Compile Check Enforced
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-281 |
+| **Date**       | 2026-12-16 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 82d46420 (VERIFY-280's change; its close is pushed with this): `2` #228 and `8` #321 there, green. |
+| **Scope**      | `tools/arm64_32/probe.sh` without its target line; `tools/arm64_32/probe.pinned`, new; `.github/workflows/platforms.yml`: the `arm64_32` job's probe given its pins, its compile check without the report-only switch, their comments; `tools/embedded_compile_check.sh` (a comment) and `tools/arm64_32/README.md`; `docs/architectures.md`, `docs/verification.md`, `docs/status.md` and the workflow map, each where it says the job reports only. No library or test file. |
+| **Category**   | To-do item '32, arm64_32: the author's choice of 2026-12-16, of three, VERIFY-280's run 1 pinned and enforced. |
+
+### What is missing
+
+VERIFY-280's run 1 (`2` #228) measured arm64_32: the probe printed what
+the toolchain is and its types, every figure as predicted, and the compile
+check compiled every one of its 229 units at each of `-O0`, `-Os` and
+`-O2`. Neither holds anything: the probe is not pinned, and the compile
+check reports only, so a change to the library that stopped it compiling
+for arm64_32, or a toolchain that moved, would leave the job green.
+
+### What is decided
+
+- **The probe pinned**: `tools/arm64_32/probe.pinned` is run 1's output,
+  20 lines, but its target line, which the probe no longer prints:
+  "target: arm64_32-apple-darwin25.6.0, effective
+  arm64_32-apple-darwin25.6.0". The driver names the Mac's Darwin there,
+  not watchOS, though the unit is compiled for watchOS 26.5
+  (`__ENVIRONMENT_WATCH_OS_VERSION_MIN_REQUIRED__` 260500): it says
+  nothing of the target, and could move with the image's macOS. The job
+  gives the probe `PINS`: a line not as pinned fails it.
+- **The compile check enforced**: the job no longer sets
+  `CANON_COMPILE_REPORT_ONLY`, so a compile that fails fails the job. The
+  switch stays in `tools/embedded_compile_check.sh`, for a job's run that
+  measures.
+- **The docs** say the job is enforced, and the probe's pins where they
+  name `probe.sh`.
+- **'32 is done** with this record's close if the job holds to run 1.
+
+### Measured here
+
+- **Run 1's probe output**, `2` #228's `arm64_32` log: 21 lines from
+  "xcode: Xcode 26.6, build 17F113" to "the object's architecture:
+  arm64_32", no carriage return, escape or trailing blank; without the
+  target line, 20, the pinned file's.
+- **The probe without the target line**, against stand-ins for `xcrun`,
+  `xcodebuild` and `xcode-select`, and Ubuntu's clang 18 at
+  `arm64_32-apple-watchos` for Xcode's clang, with `mapfile` disabled: 20
+  lines, in the pinned file's order; its own output as `PINS`, "as pinned
+  (…, 20 lines)"; against `probe.pinned`, exit status 1, the three lines
+  that differ those the stand-ins give of their own, the SDK's build,
+  clang's version and Arm's macros, the other 17 run 1's.
+- **`which_workflows.py`**: `2` and `8`. Its check: "workflow lists: 19
+  workflows, 811 files their jobs read against their paths: 0 problem(s)",
+  `tools/arm64_32/probe.pinned` the new one.
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| X1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| X2 | **The probe, as pinned**: the `arm64_32` job green, at its first attempt, on the `macos-26-arm64` image; the probe's 20 lines `probe.pinned`'s, then "as pinned (tools/arm64_32/probe.pinned, 20 lines)"; its notice "Xcode 26.6, build 17F113, watchOS SDK 26.5, Apple clang version 21.0.0 (clang-2100.1.1.101); char signed, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, little-endian; levels -O0 0, -O1 0, -O2 0, -O3 0, -Os 0, -Oz 0; warning flags status 0; object arm64_32; as pinned (tools/arm64_32/probe.pinned, 20 lines)". | a failure, another line, or another notice | H: the same image and Xcode as run 1 |
+| X3 | **The compile check, enforced**: "229 / 229 compiled" at `-O0`, `-Os` and `-O2`; its notice "1 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed"; then "OK". | a failed compile, or another line | H: run 1, the same toolchain and the same library and tests |
+| X4 | **The job's annotations**: three, all notices, the probe's, the compile check's and GitHub's, with no title, "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.", as at #228. | another count, or another annotation | M: GitHub's notice is GitHub's to post |
+| X5 | **`2`'s other jobs**: green, the `microblaze`, `e5500` and `armeb` legs and `leon` skipping their toolchains' builds, `gaisler` restoring its archives from the cache; their notices #228's, times and `embedded`'s slowest header aside, the `armhf-native` legs' processors following their runners; no annotation in `2` outside `arm64_32` but those, 258. | a failure, a build of a toolchain, another notice or count | M: 94 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service) |
+| X6 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #321's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 811 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #321's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: where apt takes its package files from; the times.
+
+### What follows
+
+- '32 is done with this record's close, if X2 and X3 hold.
+- The next item, the author's choice: '31 is next in order.
