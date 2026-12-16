@@ -69874,6 +69874,7 @@ is done; whether Canon-C takes bytes other than 8 bits stays to-do item
 | **ID**         | VERIFY-280 |
 | **Date**       | 2026-12-16 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-16 — Scored: W1, W2, W3, W4 and W6 MATCH; W5 MISS. CLOSED: five of six ("Scored", below). `2` and `8` ran, green at their first attempt. The new job `arm64_32` compiled every header and test for watchOS's arm64_32 with Xcode 26.6's Apple clang 21.0.0 and its watchOS 26.5 SDK, 229 of 229 at each of `-O0`, `-Os` and `-O2`, reported only, and its probe printed the data model as predicted: ILP32 on AArch64, `long`, pointers and `size_t` of 32 bits, `long double` a `double`, plain `char` signed. W5's miss is a count: GitHub posted a notice of its own on the job, of macOS arm64 runners' queue times, as it did on `1` #166's four `macos-latest` jobs; 261 annotations, where W5 said 260. The Status above is the record as committed. |
 | **Baseline**   | f4fce941 (VERIFY-279's change; its close is pushed with this): `8` #320 there, green; `2` #227 at c1b9ced4, its last run, green. |
 | **Scope**      | `.github/workflows/platforms.yml`: a job, `arm64_32`, its paths and the file's opening comment; `tools/arm64_32/` (`probe.sh`, `README.md`), new; `tools/embedded_compile_check.sh`: a report-only switch, and its four `mapfile` lines read with `read` loops, for macOS's bash 3.2. `docs/architectures.md` (a row), `docs/verification.md` (a sentence, a row), `docs/status.md` (a row) and the workflow map. No library or test file. |
 | **Category**   | To-do item '32, arm64_32 (Apple silicon, watchOS): the author's choice of 2026-12-16, of four, the next in order. |
@@ -69989,3 +69990,38 @@ from; the times.
   compile check enforced, in the next record, if the author so chooses;
   or what run 1 finds is dealt with first.
 - '32 is done once arm64_32 is compiled for as pinned, enforced.
+
+### Scored (2026-12-16)
+
+The push of 7113106a, dc3f41e5 and 82d46420 started two workflows, each
+at its first attempt: `8` #321, green in 14 s, and `2` #228, green in 9.5
+minutes. Their 97 jobs gave 261 annotations, all notices, all in `2`.
+
+| # | scored |
+|---|--------|
+| W1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| W2 | **MATCH.** `arm64_32` green, at its first attempt, in 79 s, on the `macos-26-arm64` image, 20261207.0551.1; its first step printed the line W2 quotes, word for word. |
+| W3 | **MATCH.** The probe printed "xcode: Xcode 26.6, build 17F113"; its clang "Apple clang version 21.0.0 (clang-2100.1.1.101)"; the SDK 26.5, its build 23T570; each other line W3 quotes, found whole in the log with its indent; then "not pinned"; one notice. |
+| W4 | **MATCH.** "229 / 229 compiled" at `-O0`, `-Os` and `-O2`; the notice "1 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed; report only"; then "OK". |
+| W5 | **MISS.** `2`'s 94 other jobs green; the `microblaze`, `e5500` and `armeb` legs and `leon` skipped their toolchains' builds, their caches hit, and `gaisler` restored its archives from the cache; their notices #227's, times aside, `embedded`'s slowest header `algo/any_all/any_all.h` again, the two `armhf-native` Release legs' processors the other way round, 0xd49 and 0xd84, and `embedded`'s and `arc`'s compile notices word for word; 258 annotations outside `arm64_32`. But `arm64_32` has three, not two: beside its own two, a notice of GitHub's, with no title, "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times." So 261, where W5 says 260. |
+| W6 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's summary line #320's, found whole; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 810 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #320's. |
+
+Five of six.
+
+**Not predicted.** GitHub's notice of queue times, which it posted on each
+of `1` #166's four `macos-latest` jobs too, on 2026-12-15. The probe's
+target line, "target: arm64_32-apple-darwin25.6.0, effective
+arm64_32-apple-darwin25.6.0": the driver names the Mac's Darwin there, not
+watchOS, though the unit is compiled for watchOS 26.5, as
+`__ENVIRONMENT_WATCH_OS_VERSION_MIN_REQUIRED__` 260500 says. Its line of
+Arm's macros, `__ARM_FEATURE_DOTPROD` among them, which Ubuntu's clang 18
+did not give at `arm64_32-apple-watchos11.0`. The times: `2` in 9.5
+minutes, `arm64_32` in 79 s, `8` in 14 s.
+
+**Closed.** Canon-C's headers and tests compile for watchOS's arm64_32,
+ILP32 on AArch64, with Apple's own toolchain, Xcode 26.6's clang and
+watchOS 26.5 SDK: every one, at the three levels, in run 1, which
+measured and reported only. Run 1's probe output can be pinned and the
+compile check enforced. A prediction that counts a macOS arm64 job's
+annotations counts GitHub's notice of queue times with them while GitHub
+posts it.
