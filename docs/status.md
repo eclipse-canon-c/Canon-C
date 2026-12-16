@@ -130,6 +130,7 @@ or a test that starts passing, is seen at once.
 - **Commercial compilers** (TriCore's, Wind River's Diab, S12's, SHARC+'s):
   only with a licence that does not expire, since the library keeps
   growing and every change has to be re-checked.
-- **Not supported**: targets whose bytes are not 8 bits (TI C28x, SHARC
-  addressing words); and those with no 64-bit `double` (8051, STM8,
-  RL78) until `f64` is optional. `architectures.md` says why.
+- **Not supported**: targets whose bytes are not 8 bits (TI C28x and
+  C55x, MIL-STD-1750A, SHARC addressing words); and those with no 64-bit
+  `double` (8051, STM8, RL78) until `f64` is optional. `architectures.md`
+  says why.

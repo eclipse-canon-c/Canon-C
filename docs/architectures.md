@@ -425,6 +425,8 @@ target materializes".
 | architecture | why |
 |--------------|-----|
 | TI C28x (C2000's classic core) and other processors with 16-bit bytes | the smallest addressable unit is 16 bits, so `uint8_t` cannot exist, and the C standard does not allow it to; Canon-C's `u8`, its byte views and its byte counts assume 8-bit bytes. Not supported by the current design: the semantic layer (contracts, scope, ownership, Error, Option, Result, Diag) compiles without `u8` and `i8`, the byte-based layers (arena, slice, memory, the 8-bit helpers) do not, so a subset is possible (issue #14). |
+| TI C55x (the TMS320C55x DSPs) | 16-bit bytes, as on the C28x: TI's compiler makes `char` 16 bits, as `short` and `int` are, each of `sizeof` 1 ("C55x Byte Is 16 Bits"), so `uint8_t` cannot exist. And `long long` has 40 bits, so neither can `int64_t` or `uint64_t`; and `double` has 32 bits, IEEE single precision as `float` is (TI's compiler guide, SPRU281G, Table 5-1). A subset without `u8` and `i8` would lose `u64`, `i64` and `f64` too (issue #14). |
+| MIL-STD-1750A (the US Air Force's sixteen-bit instruction set architecture) | word-addressed: its 16-bit logical addresses reach 65,536 words of 16 bits (the standard, 4.5.1), and GCC's port made the word its byte, `char` 16 bits (`BITS_PER_UNIT` and `CHAR_TYPE_SIZE` 16 in its `1750a.h`), so `uint8_t` cannot exist, as on the C28x. Its floating point is the standard's 32- and 48-bit formats, each a two's-complement mantissa and exponent, not IEEE 754 (4.1.5, 4.1.6), and the port's `double` is the 48-bit one (`DOUBLE_TYPE_SIZE` 48), so there is no 64-bit `double` either. GCC obsoleted the port in 3.1 and removed it in 3.3: 3.2.3 is its last release. |
 | 8051 and STM8, for now | SDCC, their free compiler, has no 64-bit `double`; planned above, Tier 0 once `f64` is optional (issue #14) |
 | Renesas RL78, for now | GCC 13.3's RL78 port has a 32-bit `double` and no option to change it: `rl78.h` fixes `DOUBLE_TYPE_SIZE` at 32, and the `-m64bit-doubles` that GCC's manual documents for RL78 is "unrecognized" (VERIFY-104). So `types.h` refuses it at its `f64` check, as it refuses 8051 and STM8. The toolchain builds from Ubuntu's source packages (`tools/renesas/build.sh rl78-elf`), and GDB's RL78 simulator carries a program's output and exit status; but in a scratch copy with only the `f64` check removed, nine tests do not link (newlib's `printf` alone is 64 KB of code, and RL78's 16-bit function pointers reach no further: "relocation truncated to fit: R_RL78_DIR16U"), files do not open under the simulator, and `log_test` does not end. Tier 0 once `f64` is optional, with that work to do (issue #14) |
 | Analog Devices SHARC before SHARC+ (ADSP-2106x to ADSP-2148x), and SHARC+ built with `-char-size-32` | word-addressed: `char` has 32 bits, as `short`, `int` and `long` do, each of `sizeof` 1, so `uint8_t` cannot exist, as on the C28x, nor `uint16_t`, so a subset would lose `u16` and `i16` too (issue #14). SHARC+ processors that address bytes (ADSP-SC58x and ADSP-2158x among them) do so by default, with `-char-size-8`, their `char` 8 bits: this row does not exclude them; they wait for a compiler (above). |
@@ -438,7 +440,14 @@ the SHARC compiler's sizes of types before SHARC+ ([its manual, Rev
 "Data Type and Data Type Sizes") and its byte-addressing on SHARC+
 ([CrossCore Embedded Studio 2.9.0's
 manual](https://www.analog.com/media/en/dsp-documentation/software-manuals/cces-sharccompiler-manual.pdf),
-"Using Byte-Addressing"); for TriCore, [HighTec's free entry
+"Using Byte-Addressing"); for TI C55x, [TI's compiler
+guide](https://ti.com/lit/pdf/spru281) (SPRU281G, section 5.4, "Data
+Types", Table 5-1); for MIL-STD-1750A, [the standard's
+text](https://www.mssl.ucl.ac.uk/swift/om/sw/mil-std-1750a.txt) (4.1.5,
+4.1.6 and 4.5.1), [GCC 3.2.3's
+`1750a.h`](https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-3.2.3/gcc/config/1750a/1750a.h)
+and [GCC 3.1's list of obsolete
+systems](https://gcc.gnu.org/gcc-3.1/changes.html); for TriCore, [HighTec's free entry
 toolchain](https://free-entry-toolchain.hightec-rt.com/), [TASKING's free
 VX-toolset](https://tasking.com/node/485) and [the community GCC
 port](https://nomore201.github.io/tricore-gcc-toolchain); for PowerPC
