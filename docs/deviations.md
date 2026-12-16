@@ -70511,6 +70511,7 @@ next record's; 15b stays open.
 | **ID**         | VERIFY-284 |
 | **Date**       | 2026-12-16 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-16 — Scored: A1, A2, A3, A4, A6, A7, A8, A9, A10, A11, A12 and A13 MATCH; A5 MISS. CLOSED: twelve of thirteen ("Scored", below). Every workflow but `12` ran, green at its first attempt. With the guards, NXP's GCC 4.9.4, restored from the cache, compiled 222 of the 229 units at twelve of the e200's fifteen targets and levels and 221 at `-O2` in VLE: the 108 compiles that failed, reported only, are the seven units and the internal compiler error A3 named, `diag.h`'s `{0}` and `borrow_test.c`'s under `-Wmissing-braces`, the addresses `fold_test.c`, `ownership_test.c` and `array_test.c` pass to macros that compare them with NULL under `-Waddress`, and `random_test.c` at `-O2` in VLE. The rest as before, but `1`'s `win32` and `win-arm64` Release legs, which ran on GitHub's Windows images of 2026-12-13 and gave MSVC 19.52.37032.0, where #166's gave 19.52.37029.0. The Status above is the record as committed. |
 | **Baseline**   | 524a9c01 (VERIFY-283's change; its close, c40ffa70, is pushed with this): `2` #231 and `8` #324 there, green. The other workflows' last runs on master: `1` #166, `3` #172, `4` #156, `5` #158, `6` #163, `7` #57, `9` #68 (#67 the last to run this record's probes), `10` #25, `11` #30, `13` #39, `14` #50, `15` #29, `16` #23, `17` #71, `18` #24, `19` #19. |
 | **Scope**      | `core/primitives/checked.h` (two lines, in place) and `semantics/diag.h` (four lines, in place); `tools/embedded_compile_check.sh` (a failed compile's messages); `RELEASES.md`, `docs/implementation-defined.md`, `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, `tools/e200/README.md`, the workflow map and `platforms.yml`'s comments. No test, and no line of the library's code but the six preprocessor lines. |
 | **Category**   | To-do item 15b, PowerPC e200 with VLE: the author's choice of 2026-12-16 after VERIFY-283, "Version guards first": `checked.h`'s builtins and `diag.h`'s pragma by GCC's version, the e200 check still reported only. |
@@ -70643,3 +70644,56 @@ print.
   VLE, a fault of NXP's compiler, worked around or pinned. Then the probe
   pinned and the check enforced.
 - 15b is done once the e200 is compiled for as pinned, enforced.
+
+### Scored (2026-12-16)
+
+The push of 7cf07a81, 99046047 and 8ef587a3 started every workflow but
+`12`, each at its first attempt, all green, the last, `6`, done 78.1
+minutes after the first started. Their 566 jobs, 556 run and 10
+skipped, gave 1197 annotations: 1186 notices and 11 warnings.
+
+| # | scored |
+|---|--------|
+| A1 | **MATCH.** Every workflow but `12` ran, and no other; the push's two earlier commits started no run. In `9`, `changes` and the eight probes' jobs, 65, the ten others skipped, the jobs #67's; `13`'s and `16`'s first jobs: "18 unit(s): ", the eighteen in the order of "Measured here". |
+| A2 | **MATCH.** `e200` green; "Cache restored from key: gcc-powerpc-eabivle-107b45e0…", the install, the build and the save skipped; the probe's 57 lines #231's, line for line, and its notice #231's; no message in the log naming `__builtin_add_overflow`, `__builtin_sub_overflow` or `__builtin_mul_overflow`, none with "unknown option after '#pragma GCC diagnostic' kind", and no "Broken pipe". |
+| A3 | **MATCH.** "222 / 229 compiled" at twelve of the fifteen targets and levels, and "221 / 229 compiled" at `-O2` at `-mcpu=e200z0`, `-mcpu=e200z4` and `-mcpu=e200z4 -mhard-float`. The 108 that failed: `semantics/diag.h`, as is and with `CANON_NO_GNU_EXTENSIONS`, and `test/semantics/diag_test.c` at `Diag d = {0};` (`diag.h:311`), and `test/semantics/borrow_test.c` at its own, `borrowed_bytes b = {0};` (its line 595), each "missing braces around initializer [-Werror=missing-braces]" and a "missing initializer for field" under `-Wmissing-field-initializers`; `test/algo/fold_test.c`, `test/core/ownership_test.c` and `test/data/array_test.c` under `-Werror=address` alone; each at all fifteen; and `test/util/random_test.c` at `-O2` at the three, NXP's internal compiler error at `*rotlsi3_internal4`. The notice "5 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 108 failed; report only"; then "REPORT ONLY: 108 compile(s) failed, not enforced". |
+| A4 | **MATCH.** `2`'s 99 other jobs green; the `microblaze`, `e5500` and `armeb` legs and `leon` skipped their toolchains' builds, all 17, and `gaisler` restored its archives from the cache; `arm64_32` as pinned, GitHub's notice of queue times on it; their 265 notices #231's, times aside, `embedded`'s slowest header and the four `armhf-native` legs' part, 0xd49, #231's too; `embedded`, `arc` and `arm64_32` "OK". |
+| A5 | **MISS.** `1`'s 41 jobs green, and their notices #166's, times aside, but two: the `win32` and `win-arm64` Release legs gave "MSVC 19.52.37032.0", where #166's gave "MSVC 19.52.37029.0". They ran on GitHub's Windows images of 2026-12-13, windows-2025-vs2026 20261213.340.1 and windows-11-vs2026-arm64 20261213.244.1; the two Debug legs on those of 2026-12-07, 20261207.335.1 and 20261207.238.1, as #166's four did, and gave #166's lines. The `cygwin` and `freebsd` legs' notices #166's; GitHub's notice of queue times on the four macOS arm64 jobs; the MSYS2 cache warning on the `mingw` Release leg, on the Debug leg at #166; no other annotation. |
+| A6 | **MATCH.** `3`'s 29 jobs green, their 48 notices #172's, times aside, "as pinned: 63 real finding(s) in 33 file and rule pair(s)" and "real 63; canary 3; total 66" among them; no other annotation. |
+| A7 | **MATCH.** `4`, `5`, `6`, `7`, `10` and `11`: their 14, 5, 11, 7, 29 and 99 jobs green; the 17, 5, 13, 28 and 99 notices of `4`, `5`, `6`, `10` and `11` #156's, #158's, #163's, #25's and #30's, notice for notice, times aside; `7`'s jobs without a notice, as at #57. |
+| A8 | **MATCH.** `16`'s 19 jobs green; each of the eighteen units "as pinned", its smoke tests and failures by kind #23's for the fifteen #23 ran, and #14's for frama-c-range ("smoke tests 299, passed 298, failed 1 (dead code 1); as pinned"), frama-c-ptr ("smoke tests 222, passed 222, failed 0; as pinned") and frama-c-checked ("smoke tests 142, passed 142, failed 0; as pinned"). |
+| A9 | **MATCH.** `13`'s 74 jobs green; each of the eighteen units "Against its pins: 0 difference(s)", and its goals in WP's report, with Terminating and Unreachable, "Proved by WP itself", "by none" and "Proved, with Terminating and Unreachable" #39's for fourteen, #37's for frama-c-borrow and #29's for frama-c-range, frama-c-ptr and frama-c-checked; the total "18 of 27 units: 70453 goals, Terminating and Unreachable 2869 of them; proved by WP itself 58823" and "by none 634; proved, with Terminating and Unreachable, 69819 / 70453". |
+| A10 | **MATCH.** `14`, `15`, `17` and `18`: their 14, 4, 1 and 21 jobs green; their 299, 20, 1 and 38 notices #50's, #29's, #71's and #24's, times and `18`'s slowest names aside; `14`'s ten warnings #50's, message for message; no other annotation. |
+| A11 | **MATCH.** `9`'s 65 jobs that ran green; their 75 notices #67's, notice for notice; no other annotation. |
+| A12 | **MATCH.** `19`'s 21 jobs green, their 79 notices #19's, times and slowest names aside; no run a budget skipped, no "the budget spent" in their logs. |
+| A13 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's summary line #324's, found whole; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 813 files their jobs read against their paths: 0 problem(s)", each found whole; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #324's, the job's log #324's line for line, the runner's worker and region and the temporary files' names aside. |
+
+Twelve of thirteen.
+
+**Not predicted.** The errors past the first 20 lines: `fold_test.c`'s
+messages ran to 40 lines at each of its 15 failures, `ownership_test.c`'s
+to 23, the rest within 20. GCC 4.9's `-Waddress` errors stand at the
+macros' lines: `ALGO_FOLD`'s contracts at `fold.h:190` and `fold.h:192`,
+where `fold_test.c` passes `&acc` and its functions' names, 22 errors;
+`CANON_DROP`'s and `CANON_DROP_IF`'s at `ownership.h:276` and
+`ownership.h:293`, where `ownership_test.c` passes `widget_free`, 5;
+`ARRAY_FOR`'s loop at `array.h:722`, where `array_test.c` passes `&a`,
+1. GCC 4.9 warned neither of an array nor of a string literal: not at
+`fold.h:191`, `ALGO_FOLD`'s `(array) != NULL`, where `fold_test.c`
+passes an array, nor at `diag_test.c`'s `DIAG_PUSH_FMT` calls, which
+pass an array and a literal and which "Measured here" counted with the
+addresses; `diag_test.c` failed at `diag.h`'s `{0}` alone. The times:
+`2` in 10.3 minutes, `e200` in 3.0, its compile check 2.9; `8` in 15 s;
+every workflow in 78.1 minutes.
+
+**Closed.** With the guards, NXP's GCC 4.9.4 takes `checked.h`'s
+portable C and `diag.h` without its pragma, and compiles 222 of the 229
+units at each e200 target and level, 221 at `-O2` in VLE. What stops the
+seven: `diag.h`'s `{0}` and `borrow_test.c`'s, which GCC 4.9's
+`-Wmissing-braces` and `-Wmissing-field-initializers` warn of; the
+address of a local or a function's name passed to `ALGO_FOLD`,
+`CANON_DROP` and `CANON_DROP_IF`, whose contracts compare it with NULL,
+and to `ARRAY_FOR`, whose loop does, which GCC 4.9's `-Waddress` warns
+of in the macros' expansion; and NXP's VLE back end on `random_bool` at
+`-O2`. What the library does about each is the author's choice, the next
+record's; 15b stays open.
