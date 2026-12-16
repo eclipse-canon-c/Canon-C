@@ -69662,6 +69662,7 @@ toolchains run the tests, held to their pins: '59 is done.
 | **ID**         | VERIFY-278 |
 | **Date**       | 2026-12-16 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-16 — Scored: U1 MATCH; U2 MISS. CLOSED: one of two ("Scored", below). `8` ran alone, at its first attempt, green, neither job with an annotation, every line of its two logs #318's, the runner and the times aside. U2's quote of Record coverage's summary line is not the line: it gives six of the line's seven fields and leaves out the last, "filing problems: 0", having been copied from a local table that cuts each step's last line at 160 characters. VERIFY-039 is closed, the paper's corrections listed by the paper's section; '51 is done. The Status above is the record as committed. |
 | **Baseline**   | c1b9ced4 (VERIFY-277's change; its close is pushed with this): `2` #227 and `8` #318 there, green. |
 | **Scope**      | `docs/deviations.md` alone: VERIFY-039's Status update, CLOSED, and its closing section, the paper's corrections listed by the paper's section. No code, contract, pin, workflow or other document changes. |
 | **Category**   | To-do item '51, VERIFY-039's paper corrections and the rest of its audit: the author's choice of 2026-12-16, of three: the corrections listed in VERIFY-039's close, and the record closed. |
@@ -69726,3 +69727,24 @@ figures are frozen at 96a8c5d (VERIFY-041).
 - '51 is done with this record's close; the paper's update, the author's,
   takes the list.
 - The next item, the author's choice: '60 is next in order.
+
+### Scored (2026-12-16)
+
+The push of d1066404, d19ba67a and 53b57b38 started one workflow, at its
+first attempt: `8` #319, green in 18 s. Its two jobs gave no annotation.
+
+| # | scored |
+|---|--------|
+| U1 | **MATCH.** `8` ran, and no other; the push's two earlier commits started no run. |
+| U2 | **MISS.** `8`'s two jobs green, neither with an annotation, and every line of their logs #318's, the runner and the times aside: Record coverage's summary line among them, word for word; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check`. But U2 quotes the summary line only as far as "block problems: 0", and the line goes on, in #318 as in #319, to a seventh field, "filing problems: 0". The quote is the line's first 160 characters less two spaces, as a local table of `8`'s 26 steps shows each step's last line; it was not checked whole against #318's log, as the other lines U2 quotes were. |
+
+One of two.
+
+**Not predicted.** The time: `8` in 18 s, where #318 took 14 s.
+
+**Closed.** VERIFY-039's audit is closed, and the corrections to the
+paper it found are listed by the paper's section (VERIFY-039, "Closed
+(2026-12-16)"); Record coverage reads the record as before, word for
+word. '51 is done. A line a prediction quotes is checked whole against
+the last run's log before the record is committed, not read from a table
+that cuts it.
