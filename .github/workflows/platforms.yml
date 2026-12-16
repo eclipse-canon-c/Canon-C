@@ -29,8 +29,9 @@ name: "2 · Platforms"
 # and PIC24's core, with Microchip's XC-DSC, fetched from Microchip;
 # the headers and tests compiled for arm64_32, watchOS's AArch64 with
 # 32-bit pointers, with Xcode's clang and watchOS SDK on the macos-26
-# runner, reported only (VERIFY-280); finite math, refused, and the
-# headers a build without a C library can use, each with GCC and Clang.
+# runner, measured by VERIFY-280's run 1 and as pinned since VERIFY-281;
+# finite math, refused, and the headers a build without a C library can
+# use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -2504,7 +2505,10 @@ jobs:
   #    and tools/embedded_compile_check.sh compiles every public header, as
   #    is and with CANON_NO_GNU_EXTENSIONS, and every test for it, at -O0,
   #    -Os and -O2, under macOS's own bash, 3.2. VERIFY-280's run 1
-  #    measures: the probe printed, the compile check reported only.
+  #    measured: the probe printed, the compile check reported only, every
+  #    unit compiling. Enforced since VERIFY-281: the probe's output must
+  #    be tools/arm64_32/probe.pinned, run 1's without the target line it
+  #    took out, and every compile must pass.
   # -------------------------------------------------------------------------
   arm64_32:
     runs-on: macos-26
@@ -2520,12 +2524,13 @@ jobs:
           echo "$cc; $sdk; $ver"
           echo "CC=$cc" >> "$GITHUB_ENV"
           echo "TARGET_FLAGS=-arch arm64_32 -isysroot $sdk -mwatchos-version-min=$ver" >> "$GITHUB_ENV"
-      - name: What the toolchain is (printed, VERIFY-280's run 1)
+      - name: What the toolchain is, as pinned
         timeout-minutes: 10
+        env:
+          PINS: tools/arm64_32/probe.pinned
         run: tools/arm64_32/probe.sh
-      - name: Compile the headers and tests for arm64_32 (no run; reported only, VERIFY-280's run 1)
+      - name: Compile the headers and tests for arm64_32 (no run)
         timeout-minutes: 30
         env:
           CANON_COMPILE_TITLE: arm64_32
-          CANON_COMPILE_REPORT_ONLY: '1'
         run: CANON_COMPILE_TARGETS="$CC $TARGET_FLAGS" tools/embedded_compile_check.sh

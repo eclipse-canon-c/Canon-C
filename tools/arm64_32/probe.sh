@@ -1,13 +1,15 @@
 #!/usr/bin/env bash
-# VERIFY-280: what Apple's toolchain for arm64_32 is, where the `arm64_32`
-# job runs it: Xcode's version, its watchOS SDK's and its clang's; at the
-# job's target flags, the target, the type sizes and types, the byte
+# VERIFY-280, VERIFY-281: what Apple's toolchain for arm64_32 is, where the
+# `arm64_32` job runs it: Xcode's version, its watchOS SDK's and its
+# clang's; at the job's target flags, the type sizes and types, the byte
 # order, and the macros that name the data model and the architecture; and
 # whether an empty unit compiles at each optimization level and under the
 # project's warning flags, and of which architecture its object is.
 # Compile only: nothing is linked or run, since only an Apple Watch runs
-# arm64_32 code. VERIFY-280's run 1 prints it; with PINS, its output must
-# be that file's, line for line.
+# arm64_32 code. VERIFY-280's run 1 printed it; with PINS, its output must
+# be that file's, line for line (tools/arm64_32/probe.pinned, run 1's,
+# since VERIFY-281). Run 1 printed a target line too, which VERIFY-281
+# took out: the driver names the Mac's Darwin there, not watchOS.
 #
 # macOS's own bash runs it, 3.2: no mapfile, no associative arrays.
 #
@@ -51,8 +53,6 @@ probe() {  # -> the report; sets SUMMARY, LEVELS, WST and ARCH for the notice
   echo "watchOS SDK: $VER, build $(xcrun --sdk watchos --show-sdk-build-version 2> /dev/null), $SDK"
   echo "clang: $CC: $("$CC" --version 2>&1 | head -1)"
   echo "target flags: $TARGET_FLAGS"
-  # shellcheck disable=SC2086
-  echo "target: $("$CC" $TARGET_FLAGS -print-target-triple 2>&1 | head -1), effective $("$CC" $TARGET_FLAGS -print-effective-triple 2>&1 | head -1)"
 
   echo "=== The types at the target, in bytes ==="
   # shellcheck disable=SC2086

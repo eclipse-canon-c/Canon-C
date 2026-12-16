@@ -26,6 +26,16 @@ object is. Xcode's directory is written `<developer>` and the SDK's
 and with `CANON_NO_GNU_EXTENSIONS`, and every test, at `-O0`, `-Os` and
 `-O2`, as for ARC. Both run under macOS's own bash, 3.2.
 
-**Runs.** VERIFY-280's run 1 measures: the probe is printed, not pinned,
-and the compile check reports only (`CANON_COMPILE_REPORT_ONLY`), so the
-job fails only if Xcode 26.6 or its watchOS SDK is not there.
+**Runs.** VERIFY-280's run 1 measured: the probe was printed, not
+pinned, and the compile check reported only (`CANON_COMPILE_REPORT_ONLY`).
+Every figure was as the record expected: Xcode 26.6 (17F113), Apple clang
+21.0.0 (clang-2100.1.1.101), the watchOS 26.5 SDK (23T570); `long`,
+pointers, `size_t` and `ptrdiff_t` of 4 bytes, `long long`, `double` and
+`long double` of 8, plain `char` signed, `__ILP32__`, `__aarch64__` and
+`__arm64__` defined and `__LP64__` not; every level and the warning flags
+without a message; and 229 of 229 units compiled at each level. Its probe
+printed a target line too, `arm64_32-apple-darwin25.6.0`: the driver
+names the Mac's Darwin there, not watchOS. VERIFY-281 took that line out,
+and `probe.pinned` is run 1's output without it, 20 lines. Enforced since
+VERIFY-281: a probe line not as pinned, or a compile that fails, fails the
+job.

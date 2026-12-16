@@ -39,8 +39,9 @@
 # CANON_COMPILE_TITLE: the `arc` job does (VERIFY-106). Without them, the
 # list below and `embedded`. With CANON_COMPILE_REPORT_ONLY set, a failed
 # compile is printed and not enforced, the exit status 0, and the notice
-# says so: the `arm64_32` job's run 1, which measures (VERIFY-280). That
-# job runs this with macOS's own bash, 3.2, which has no mapfile.
+# says so, for a job's run that measures, as the `arm64_32` job's run 1
+# did (VERIFY-280; enforced since VERIFY-281). That job runs this with
+# macOS's own bash, 3.2, which has no mapfile.
 set -u
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT

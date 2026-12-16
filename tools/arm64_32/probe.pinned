@@ -1,0 +1,20 @@
+xcode: Xcode 26.6, build 17F113
+watchOS SDK: 26.5, build 23T570, <sdk>
+clang: <developer>/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang: Apple clang version 21.0.0 (clang-2100.1.1.101)
+target flags: -arch arm64_32 -isysroot <sdk> -mwatchos-version-min=26.5
+=== The types at the target, in bytes ===
+  char signed, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, little-endian
+  size_t long unsigned int; ptrdiff_t long int; intptr_t long int; int64_t long long int; intmax_t long long int; wchar_t int
+  long double's mantissa 53 bits, double's 53; __int128 16
+  __ILP32__ 1, __LP64__ undefined; __aarch64__ 1, __arm64__ 1, __ARM64_ARCH_8_32__ 1; __APPLE__ 1, __MACH__ 1
+  __ENVIRONMENT_WATCH_OS_VERSION_MIN_REQUIRED__ 260500
+  Arm's macros: __ARM_64BIT_STATE __ARM_ARCH __ARM_FEATURE_AES __ARM_FEATURE_ATOMICS __ARM_FEATURE_CLZ __ARM_FEATURE_COMPLEX __ARM_FEATURE_CRC32 __ARM_FEATURE_CRYPTO __ARM_FEATURE_DIRECTED_ROUNDING __ARM_FEATURE_DIV __ARM_FEATURE_DOTPROD __ARM_FEATURE_FMA __ARM_FEATURE_FP16_FML __ARM_FEATURE_FP16_SCALAR_ARITHMETIC __ARM_FEATURE_FP16_VECTOR_ARITHMETIC __ARM_FEATURE_IDIV __ARM_FEATURE_JCVT __ARM_FEATURE_LDREX __ARM_FEATURE_NUMERIC_MAXMIN __ARM_FEATURE_PAUTH __ARM_FEATURE_QRDMX __ARM_FEATURE_RCPC __ARM_FEATURE_SHA2 __ARM_FEATURE_SHA3 __ARM_FEATURE_SHA512 __ARM_FEATURE_UNALIGNED __ARM_FP __ARM_NEON
+=== An empty unit, compiled at the target ===
+  -O0: status 0, no message
+  -O1: status 0, no message
+  -O2: status 0, no message
+  -O3: status 0, no message
+  -Os: status 0, no message
+  -Oz: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  the object's architecture: arm64_32
