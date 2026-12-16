@@ -69864,3 +69864,128 @@ c1b9ced4.
 guide, the standard and GCC's port, and in `docs/status.md`'s list. '60
 is done; whether Canon-C takes bytes other than 8 bits stays to-do item
 '38, deferred.
+
+---
+
+## VERIFY-280: Pre-registration — '32: arm64_32, watchOS's AArch64 with 32-bit Pointers, Compiled for with Xcode 26.6's Clang and watchOS SDK, Run 1 Measuring
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-280 |
+| **Date**       | 2026-12-16 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | f4fce941 (VERIFY-279's change; its close is pushed with this): `8` #320 there, green; `2` #227 at c1b9ced4, its last run, green. |
+| **Scope**      | `.github/workflows/platforms.yml`: a job, `arm64_32`, its paths and the file's opening comment; `tools/arm64_32/` (`probe.sh`, `README.md`), new; `tools/embedded_compile_check.sh`: a report-only switch, and its four `mapfile` lines read with `read` loops, for macOS's bash 3.2. `docs/architectures.md` (a row), `docs/verification.md` (a sentence, a row), `docs/status.md` (a row) and the workflow map. No library or test file. |
+| **Category**   | To-do item '32, arm64_32 (Apple silicon, watchOS): the author's choice of 2026-12-16, of four, the next in order. |
+
+### What is missing
+
+arm64_32 is Apple's ABI for the Apple Watch since Series 4: AArch64 code
+whose pointers, `long` and `size_t` have 32 bits. Since watchOS 26, Series
+9, Ultra 2 and later run arm64 too; the older watches run arm64_32 alone,
+so a watch app carries both. Nothing here compiles Canon-C for it. Its data
+model is not one of those checked elsewhere as a whole: ILP32 with an
+`unsigned long` `size_t`, as `wasm32`'s, on AArch64, whose compilers
+define `__aarch64__` for it as for 64-bit pointers, with Apple's C library
+and a `long double` that is `double`. Only a watch runs its code: the
+watchOS simulator runs arm64 code on a Mac.
+
+### What is decided
+
+- **A job, `arm64_32`**, in `2 · Platforms`, on GitHub's `macos-26` image,
+  with Xcode 26.6 chosen by `DEVELOPER_DIR`, so that a new default Xcode
+  on the image does not move it. Its first step takes Xcode's clang, its
+  watchOS SDK's path and version from `xcrun`, and gives the next two
+  `-arch arm64_32`, the SDK as `-isysroot` and its version as
+  `-mwatchos-version-min`. Nothing is fetched.
+- **A probe, `tools/arm64_32/probe.sh`**, as `tools/dspic/probe.sh` is:
+  Xcode's version, the SDK's and clang's, the target; at it, the type
+  sizes and types, the byte order, and the macros that name the data model
+  and the architecture; an empty unit compiled at `-O0` to `-Oz` and under
+  the project's warning flags, and its object's architecture. Xcode's
+  directory written `<developer>`, the SDK's `<sdk>`; with `PINS`, its
+  output must be that file's.
+- **The compile check, `tools/embedded_compile_check.sh`**, as for ARC:
+  every public header, as is and with `CANON_NO_GNU_EXTENSIONS`, and every
+  test, at `-O0`, `-Os` and `-O2`. Two changes to it: a switch,
+  `CANON_COMPILE_REPORT_ONLY`, with which a failed compile is printed, not
+  enforced, the exit status 0 and the notice ending "; report only", as
+  `tools/tier_check.sh`'s `REPORT_ONLY` does; and its four `mapfile`
+  lines read with `read` loops, since macOS's bash is 3.2, which has none.
+  With the switch unset, its output is unchanged.
+- **Run 1 measures**, as VERIFY-107's did for XC-DSC: the probe printed,
+  not pinned; the compile check reported only. Nothing here runs Apple's
+  toolchain. The job fails only if Xcode 26.6, its watchOS SDK or `xcrun`
+  is not there. Pinning the probe and enforcing the check is the next
+  record's, the author's choice.
+- **The docs**: a row in `docs/architectures.md`'s "Compiled for", in
+  `docs/verification.md`'s table of builds, with a sentence, and in
+  `docs/status.md`'s targets; the workflow map; `tools/arm64_32/README.md`.
+
+### Measured here
+
+- **The runner**: GitHub's image list and the `macos-26` image's README
+  (image 20261207.0551.1): `macos-latest` is `macos-26`, Arm64; macOS
+  26.7.3; Xcode 26.6 (17F113) the default, at
+  `/Applications/Xcode_26.6.app`, with the watchOS 26.5 SDK, Xcode 26.0.1
+  to 26.5 beside it; Clang/LLVM 21.0.0; Bash 3.2.57. `1` #166's
+  `macos-latest` legs ran on that image, CMake naming the compiler
+  "AppleClang 21.0.0.21000101".
+- **The data model**, from Ubuntu's clang 18.1.3 at
+  `arm64_32-apple-watchos11.0`, Apple's ABI being LLVM's: `int` 4, `long`
+  4, `long long` 8, pointers 4, `size_t` 4 (`long unsigned int`),
+  `ptrdiff_t` and `intptr_t` 4 (`long int`), `int64_t` and `intmax_t`
+  `long long int`, `wchar_t` 4 (`int`), `long double` 8, a 53-bit
+  mantissa; plain `char` signed; little-endian; `__ILP32__`,
+  `__aarch64__`, `__arm64__` and `__ARM64_ARCH_8_32__` defined,
+  `__LP64__` not; `__SIZEOF_INT128__` 16.
+- **The library and tests**: no use of `__aarch64__`, `__arm64__`,
+  `__LP64__`, `__ILP32__`, `__APPLE__` or `__int128`; no `system`,
+  `popen`, `fork` or `exec`, which watchOS does not have; `memset_s` only
+  under `__STDC_LIB_EXT1__`, as on macOS.
+- **Apple**: "New 64-bit requirement for watchOS apps" (Apple Developer,
+  22 July 2025): from April 2026, watchOS apps uploaded to App Store
+  Connect must include 64-bit code. An Apple DTS engineer, on Apple's
+  developer forums (December 2025): "Apple Watch Series 9 and later, and
+  Apple Watch Ultra 2 and later all support the `arm64` architecture",
+  and `arm64_32` is to be kept for the others.
+- **The compile check**, with this runner's GCC 13.3 for its only target:
+  its output, with `GITHUB_ACTIONS` set, the same before and after the
+  change, word for word, "1 targets x 3 levels, 229 units each (85
+  headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0
+  failed"; the same with `mapfile` disabled (`enable -n mapfile`) and
+  `BASH_COMPAT=32`. With a flag that fails every compile: 687 failed,
+  exit status 1; with `CANON_COMPILE_REPORT_ONLY=1`, exit status 0, the
+  notice ending "687 failed; report only", then "REPORT ONLY: 687
+  compile(s) failed, not enforced".
+- **The probe**, against stand-ins for `xcrun`, `xcodebuild` and
+  `xcode-select`, and for Xcode's clang Ubuntu's clang 18 at
+  `arm64_32-apple-watchos`, with `mapfile` disabled: 21 lines, the types
+  as above, every level and the warning flags with status 0 and no
+  message, the object `arm64_32`; with its own output as `PINS`, "as
+  pinned"; with a line changed, exit status 1. Not Apple's toolchain.
+- **`which_workflows.py`**: `2` and `8`. Its check: "workflow lists: 19
+  workflows, 810 files their jobs read against their paths: 0 problem(s)",
+  `tools/arm64_32/probe.sh` the new one.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| W1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| W2 | **The `arm64_32` job**: green, at its first attempt, on the `macos-26` image; its first step prints "/Applications/Xcode_26.6.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/clang; /Applications/Xcode_26.6.app/Contents/Developer/Platforms/WatchOS.platform/Developer/SDKs/WatchOS26.5.sdk; 26.5". | a failure, another image, or another line | H: the image's README |
+| W3 | **The probe**, printed: "xcode: Xcode 26.6, build 17F113"; its clang line ending in a version that begins "Apple clang version 21.0.0"; the SDK's version 26.5; and these lines, each indented two spaces in the log: "char signed, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, little-endian"; "size_t long unsigned int; ptrdiff_t long int; intptr_t long int; int64_t long long int; intmax_t long long int; wchar_t int"; "long double's mantissa 53 bits, double's 53; __int128 16"; "__ILP32__ 1, __LP64__ undefined; __aarch64__ 1, __arm64__ 1, __ARM64_ARCH_8_32__ 1; __APPLE__ 1, __MACH__ 1"; "__ENVIRONMENT_WATCH_OS_VERSION_MIN_REQUIRED__ 260500"; "-O0: status 0, no message", and so at `-O1`, `-O2`, `-O3`, `-Os` and `-Oz`; "-std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message"; "the object's architecture: arm64_32"; then "not pinned"; one notice. | another value in any of these lines, or another count of notices | M: the versions from the image's README and `1` #166; the types LLVM's, measured here with clang 18 |
+| W4 | **The compile check**, reported only: each of its three levels "229 / 229 compiled"; its notice "1 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed; report only"; then "OK". | a failed compile, or another line | M: not run here with Apple's toolchain; the library builds with `-Werror` with the same Apple clang for macOS (`1` #166), and at ILP32 with an `unsigned long` `size_t` with clang (`wasm`) |
+| W5 | **`2`'s other jobs**: green, the `microblaze`, `e5500`, `armeb`, `leon` and `gaisler` jobs taking their toolchains and archives from the cache; their notices #227's, times and `embedded`'s slowest header aside, the `armhf-native` legs' processor following their runners, `embedded`'s and `arc`'s compile notices among them word for word. No annotation in `2` outside `arm64_32` but those, 258; with `arm64_32`'s two, 260, all notices. | a failure, a leg that builds a toolchain, another notice, another annotation or count | M: 94 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's, Microchip's and Gaisler's downloads, GitHub's artifact service) |
+| W6 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #320's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 810 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #320's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the probe's target line, its line of Arm's macros, the
+SDK's build and clang's full version; where apt takes its package files
+from; the times.
+
+### What follows
+
+- Run 1's probe output becomes `tools/arm64_32/probe.pinned`, and the
+  compile check enforced, in the next record, if the author so chooses;
+  or what run 1 finds is dealt with first.
+- '32 is done once arm64_32 is compiled for as pinned, enforced.
