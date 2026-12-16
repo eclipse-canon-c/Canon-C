@@ -248,8 +248,10 @@ one it does not recognise is ignored (6.10.6, J.3.11). **Canon-C**:
 `core/primitives/contract.h` prints a `#pragma message` under GCC and Clang
 when `CANON_NO_REQUIRE` and `CANON_STRICT` are both set, and
 `semantics/diag.h` turns off GCC's `-Wformat-truncation` around its two
-`snprintf` calls with `#pragma GCC diagnostic`. Both change what the
-compiler reports, never the code it generates.
+`snprintf` calls with `#pragma GCC diagnostic`, from GCC 7, which added
+that warning: an older GCC warns of an option it does not know
+(VERIFY-284). Both change what the compiler reports, never the code it
+generates.
 
 ## Not relied on
 

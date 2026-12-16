@@ -887,7 +887,7 @@ static inline usize diag_render_frame(const DiagFrame *f,
      * Linux GCC 14 when inlining propagates the buffer size). The
      * diagnostic is attributed to this line, so the suppression must
      * live here, not at call sites. Scope: exactly this snprintf. */
-#if defined(__GNUC__) && !defined(__clang__)
+#if defined(__GNUC__) && !defined(__clang__) && (__GNUC__ >= 7)   /* GCC added the warning in 7 (VERIFY-284) */
 #  pragma GCC diagnostic push
 #  pragma GCC diagnostic ignored "-Wformat-truncation"
 #endif
@@ -899,7 +899,7 @@ static inline usize diag_render_frame(const DiagFrame *f,
                  (f->func != NULL) ? f->func : "?",
                  (int)f->code,
                  (f->message[0] != '\0') ? f->message : "(no message)");
-#if defined(__GNUC__) && !defined(__clang__)
+#if defined(__GNUC__) && !defined(__clang__) && (__GNUC__ >= 7)   /* GCC added the warning in 7 (VERIFY-284) */
 #  pragma GCC diagnostic pop
 #endif
 
@@ -1034,7 +1034,7 @@ static inline usize diag_render(const Diag *d,
          * truncation into a small caller buffer is documented behaviour
          * (the would-be total is returned for detection). See the comment
          * on the snprintf in diag_render_frame above. */
-#if defined(__GNUC__) && !defined(__clang__)
+#if defined(__GNUC__) && !defined(__clang__) && (__GNUC__ >= 7)   /* GCC added the warning in 7 (VERIFY-284) */
 #  pragma GCC diagnostic push
 #  pragma GCC diagnostic ignored "-Wformat-truncation"
 #endif
@@ -1046,7 +1046,7 @@ static inline usize diag_render(const Diag *d,
                      (f->func != NULL) ? f->func : "?",
                      (int)f->code,
                      (f->message[0] != '\0') ? f->message : "(no message)");
-#if defined(__GNUC__) && !defined(__clang__)
+#if defined(__GNUC__) && !defined(__clang__) && (__GNUC__ >= 7)   /* GCC added the warning in 7 (VERIFY-284) */
 #  pragma GCC diagnostic pop
 #endif
 

@@ -33,7 +33,7 @@ name: "2 · Platforms"
 # runner, measured by VERIFY-280's run 1 and as pinned since VERIFY-281;
 # the headers and tests compiled for NXP's e200 cores with VLE, with
 # NXP's GCC 4.9.4 built from NXP's sources and patches, measured by
-# VERIFY-283's run 1; finite math, refused, and the headers a build without a C library can
+# VERIFY-283's and VERIFY-284's runs; finite math, refused, and the headers a build without a C library can
 # use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
 on:
@@ -2647,9 +2647,11 @@ jobs:
   #    here, and for the four variants NXP runs GCC's testsuite at for that
   #    job: the e200z4, in VLE and in Book E's encoding (-mno-vle), each
   #    without and with its floating-point unit (-mhard-float).
-  #    VERIFY-283's run 1 measures: the probe printed; the compile check
-  #    reported only; and a failed build reported in a notice, the job
-  #    green without the toolchain.
+  #    VERIFY-283's run 1 measured: the probe printed; the compile check
+  #    reported only, 92 of the 229 units at each target and level; and a
+  #    failed build would have been reported in a notice, the job green
+  #    without the toolchain. VERIFY-284's run 2 measures again, with
+  #    checked.h's builtins and diag.h's pragma by GCC's version.
   # -------------------------------------------------------------------------
   e200:
     runs-on: ubuntu-24.04

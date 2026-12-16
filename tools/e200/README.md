@@ -66,22 +66,40 @@ GCC's testsuite at for the job, the e200z4 (`-mcpu=e200z4`) in VLE and
 in Book E's encoding (`-mno-vle`), each without and with its
 floating-point unit (`-mhard-float`).
 
-**Known before run 1.** GCC 4.9 is older than two things the library
-uses with GCC. `core/primitives/checked.h` calls
-`__builtin_add_overflow`, `__builtin_sub_overflow` and
-`__builtin_mul_overflow` wherever `__GNUC__` is defined, and GCC added
-them in 5; `semantics/diag.h` silences `-Wformat-truncation` with a
-pragma wherever `__GNUC__` is defined and `__clang__` is not, and GCC
-added that warning in 7, GCC 4.9 warning of the option it does not know
-(`-Wpragmas`), which `-Werror` makes an error. So of the 229 units, the
-132 that include `checked.h` and the 3 that include `diag.h` without it
-cannot compile with NXP's GCC, at any target or level: counted by what
-each unit includes.
+**Runs.** VERIFY-283's run 1 measured: the toolchain built, in 4.2
+minutes on the runner, and kept in the cache; the probe printed, not
+pinned: ILP32, plain `char` unsigned, `double` and `long double` 64
+bits, big-endian, VLE's `se_addi se_blr` for `x + 1` at the e200z0 and
+the e200z4 and Book E's `addi blr` with `-mno-vle`; the compile check,
+reported only (`CANON_COMPILE_REPORT_ONLY`): 92 of the 229 units at
+each target and level, 91 at `-O2` in VLE. What stopped the rest, GCC
+4.9 being older than what the library used with GCC:
 
-**Runs.** VERIFY-283's run 1 measures: the toolchain built, or its
-failure reported in a notice, the job green without it; the probe
-printed, not pinned; the compile check reported only
-(`CANON_COMPILE_REPORT_ONLY`).
+- `core/primitives/checked.h` called `__builtin_add_overflow`,
+  `__builtin_sub_overflow` and `__builtin_mul_overflow` wherever
+  `__GNUC__` was defined, and GCC added them in 5 (132 units).
+- `semantics/diag.h` silenced `-Wformat-truncation` with a pragma
+  wherever `__GNUC__` was defined and `__clang__` was not, and GCC added
+  that warning in 7: GCC 4.9 warns of the option it does not know
+  (`-Wpragmas`), and `-Werror` makes that an error. And GCC 4.9's
+  `-Wmissing-braces` warns of its `Diag d = {0};`, a `Diag`'s first
+  member an array, as of the `{0}` in
+  `test/semantics/borrow_test.c`.
+- Its `-Waddress` warns where a test passes the address of an object,
+  an array or a function to a macro whose contract compares it with
+  NULL: `ALGO_FOLD` (`test/algo/fold_test.c`), `CANON_DROP` and
+  `CANON_DROP_IF` (`test/core/ownership_test.c`), `ARRAY_FOR`
+  (`test/data/array_test.c`) and `DIAG_PUSH_FMT`
+  (`test/semantics/diag_test.c`).
+- NXP's VLE back end fails on `util/random.h`'s `random_bool` at `-O2`,
+  in `test/util/random_test.c`: an internal compiler error, "insn does
+  not satisfy its constraints" for its `*rotlsi3_internal4`, an AND of
+  a rotation with 1.
+
+Since VERIFY-284 `checked.h` takes GCC's overflow builtins from its 5
+and `diag.h` its pragma from its 7, the portable C and no pragma before
+them, and the check prints every error of a failed compile after its
+first 20 lines. Run 2, VERIFY-284's, measures them, still reported only.
 
 **Here.** On Ubuntu 24.04, with GMP's, MPFR's and MPC's headers
 (`libgmp-dev`, `libmpfr-dev`, `libmpc-dev`), `flex`, `bison` and `gawk`

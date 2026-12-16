@@ -74,7 +74,7 @@
  * Portability:
  * ────────────────────────────────────────────────────────────────────────────
  * - Requires C99 or later (inline functions, stdint.h, stdbool.h)
- * - Compiler builtins detected via __GNUC__ and __clang__
+ * - Compiler builtins detected: GCC's from its 5 (__GNUC__), and clang's
  * - Fallback implementations use only standard C arithmetic
  * - No platform-specific assembly or intrinsics
  *
@@ -123,7 +123,7 @@
  * size_t and ptrdiff_t (VERIFY-141; why, at this file's end).
  * ========================================================================= */
 
-#if defined(__GNUC__) || defined(__clang__)
+#if defined(__clang__) || (defined(__GNUC__) && (__GNUC__ >= 5))   /* GCC added them in 5; clang gives __GNUC__ as 4 (VERIFY-284) */
     #define CANON_HAS_BUILTIN_OVERFLOW 1
 #else
     #define CANON_HAS_BUILTIN_OVERFLOW 0

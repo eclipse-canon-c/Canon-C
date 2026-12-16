@@ -35,3 +35,9 @@ record; v1.3.0 itself is not changed.
   `cbytes_empty()` and `cbytes_from(buf, 0)` are equal, as its comment
   said; a null pointer with a length still equals no view at another
   pointer (VERIFY-226).
+- **`core/primitives/checked.h`** uses GCC's `__builtin_add_overflow`,
+  `__builtin_sub_overflow` and `__builtin_mul_overflow` from GCC 5, which
+  added them, and its portable C under an older GCC, where it called
+  them and they were not there; Clang keeps them. **`semantics/diag.h`**
+  turns off `-Wformat-truncation` from GCC 7, which added the warning.
+  NXP's GCC 4.9.4 for its e200 cores is such a GCC (VERIFY-284).

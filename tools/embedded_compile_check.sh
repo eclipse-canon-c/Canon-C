@@ -41,10 +41,19 @@
 # compile is printed and not enforced, the exit status 0, and the notice
 # says so, for a job's run that measures, as the `arm64_32` job's run 1
 # did (VERIFY-280; enforced since VERIFY-281). That job runs this with
-# macOS's own bash, 3.2, which has no mapfile.
+# macOS's own bash, 3.2, which has no mapfile. A failed compile prints the
+# first 20 lines of the compiler's messages and every error after them
+# (VERIFY-284): GCC 4.9's errors at `checked.h`'s builtins, for the `e200`
+# job, ran past 20 lines and hid what followed (VERIFY-283).
 set -u
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
+
+messages() {  # a failed compile's messages, indented: the first 20 lines,
+              # then each later line that reports an error; one awk reads
+              # them, so that no pipe is cut short (VERIFY-284)
+  awk 'NR <= 20 || /: (fatal )?error: |internal compiler error/ { print "    " $0 }' "$OUT/err"
+}
 
 TARGETS=(
   "arm-none-eabi-gcc -mcpu=cortex-m0plus -mthumb"
@@ -127,7 +136,7 @@ for cpu in "${TARGETS[@]}"; do
         esac
         # shellcheck disable=SC2086
         if ! $cpu $opt $WARN $cfg $INC -c "$OUT/h.c" -o "$OUT/h.o" 2> "$OUT/err"; then
-          echo "FAIL [$cpu $opt${cfg:+ $cfg}] header $h"; sed 's/^/    /' "$OUT/err" | head -20
+          echo "FAIL [$cpu $opt${cfg:+ $cfg}] header $h"; messages
           FAILS=$((FAILS + 1))
         else n=$((n + 1)); fi
       done
@@ -135,7 +144,7 @@ for cpu in "${TARGETS[@]}"; do
     for t in "${TESTS[@]}"; do
       # shellcheck disable=SC2086
       if ! $cpu $opt $WARN $INC -c "$t" -o "$OUT/t.o" 2> "$OUT/err"; then
-        echo "FAIL [$cpu $opt] test $t"; sed 's/^/    /' "$OUT/err" | head -20
+        echo "FAIL [$cpu $opt] test $t"; messages
         FAILS=$((FAILS + 1))
       else n=$((n + 1)); fi
     done
