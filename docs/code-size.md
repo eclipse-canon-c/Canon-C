@@ -121,7 +121,11 @@ and 35 rows' tokens: `slice.h` and each header that includes it bring
 8 more. VERIFY-226, whose `mem_equal_bytes` does the same, moved `memory.h`'s
 row by 6 to 14 bytes more at each of the twelve settings, and 26
 rows' tokens: `memory.h` and each header that includes it bring 4
-more. In bytes, at `-Os` as shipped unless the column says otherwise.
+more. VERIFY-285, whose `diag_init` names its first frame's first member
+where it wrote `{0}`, which GCC 4.9 warns of, moved only `diag.h`'s
+tokens, 20 more, and VERIFY-286 pinned them; at the twelve settings its
+bytes are the same. In bytes, at `-Os` as shipped unless the column says
+otherwise.
 
 **All headers together**, every function kept:
 
@@ -185,7 +189,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `data/vec/vec_fmt.h` | 2 | 122 | 108 | 184 | 108 | 136 | 16,971 |
 | `data/vec/vec_range.h` | 1 | 160 | 166 | 168 | 166 | 298 | 15,569 |
 | `semantics/borrow.h` | 24 | 520 | 588 | 620 | 462 | 738 | 5,151 |
-| `semantics/diag.h` | 13 | 730 | 704 | 872 | 682 | 770 | 2,108 |
+| `semantics/diag.h` | 13 | 730 | 704 | 872 | 682 | 770 | 2,128 |
 | `semantics/error.h` | 4 | 302 | 326 | 390 | 326 | 310 | 373 |
 | `semantics/option/option.h` | 16 | 530 | 600 | 590 | 442 | 638 | 1,152 |
 | `semantics/result/result.h` | 17 | 698 | 760 | 560 | 566 | 804 | 1,527 |
