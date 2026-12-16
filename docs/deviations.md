@@ -70890,3 +70890,75 @@ read them as before. What the run found besides: `diag.h`'s tokens, 2128,
 to be pinned, and Docker Hub's refusal of the `musl` legs' image, which
 the next run of `2` meets again. Then the e200's crash and probe pinned,
 and its check enforced.
+
+---
+
+## VERIFY-286: Pre-registration — diag.h's Tokens, 2128, Pinned: VERIFY-285's Initializer, 20 More, Left 2 · Platforms Red; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-286 |
+| **Date**       | 2026-12-17 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 8da33296 (VERIFY-285's change; its close, 28b133d8, is pushed with this): `2` #233, red, and `8` #326, green. |
+| **Scope**      | `tools/size/pins.txt` (`semantics/diag.h`'s tokens) and `docs/code-size.md` (its row, and a sentence). No code. |
+| **Category**   | A failure at master: VERIFY-285's push left `2` red (its close, B3). The e200's next step, its crash and probe pinned and its check enforced, is the record after this. |
+
+### What is missing
+
+At #233, `embedded`'s size step (VERIFY-070) failed: "not as pinned: 1
+difference(s): semantics/diag.h tokens: 2128, pinned 2108". VERIFY-285's
+`diag_init` initializer, `{ .frames = { [0] = { .file = NULL } } }`, is
+20 tokens more than `{0}` after preprocessing, and the pins hold each
+header's tokens as well as its bytes; its bytes are as pinned at the
+twelve settings. The two `musl` legs failed too, before any step of
+theirs ran: Docker Hub refused GitHub's runner the pull of `alpine:3.20`,
+"unauthorized: incorrect username or password". `2` is red at master.
+
+### What is decided
+
+- **`tools/size/pins.txt`**: `semantics/diag.h`'s tokens 2128, written
+  by `size.py pin` from a run here, the one figure that moves.
+- **`docs/code-size.md`**: `diag.h`'s row, 2,128, as `size.py table`
+  gives it, and a sentence on what VERIFY-285 moved.
+- Nothing else. The `musl` legs' pull is Docker Hub's and GitHub's; this
+  push runs them again.
+
+### Measured here
+
+- **The code size**, by `tools/size/size.py run` with the runner's
+  toolchains, Ubuntu's `gcc-arm-none-eabi` 15:13.2.rel1-2,
+  `libnewlib-arm-none-eabi` 4.4.0.20231231-2, `gcc-riscv64-unknown-elf`
+  13.2.0-11ubuntu1+12 and `picolibc-riscv64-unknown-elf` 1.8.6-2. At
+  8da33296: "not as pinned: 1 difference(s): semantics/diag.h tokens:
+  2128, pinned 2108", as at #233, and the three targets' size notices
+  #233's. `size.py pin` from that run moved `diag.h`'s tokens alone; with
+  it, "as pinned: 58 rows, 812 figures", and "57 headers alone: 421761
+  tokens of Canon-C after preprocessing, the most 25333
+  (data/hashmap/hashmap_range.h)".
+- **`size.py table`**: `docs/code-size.md`'s two tables, line for line,
+  but `diag.h`'s row, 2,108 where it gives 2,128.
+- **`which_workflows.py`**: `2` and `8`; no other.
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| C1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| C2 | **`embedded`**: green; "as pinned: 58 rows, 812 figures"; "57 headers alone: 421761 tokens of Canon-C after preprocessing, the most 25333 (data/hashmap/hashmap_range.h)"; its three size notices #233's; "10 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed", and the AVR notice #233's. | a failure, another figure or another notice | H: run here |
+| C3 | **The `musl` legs**: green, without an annotation, as at #232. | a failure, or an annotation | M: Docker Hub refused GitHub's runner at #233; whether it does again is theirs |
+| C4 | **`e200`**: as at #233: green; its toolchain restored from the cache; the probe's 57 lines and its notice #233's; "229 / 229 compiled" at twelve of the fifteen targets and levels and "228 / 229 compiled" at `-O2` at the three VLE targets, `test/util/random_test.c` failing there alone, its messages #233's; the notice "5 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 3 failed; report only"; then "REPORT ONLY: 3 compile(s) failed, not enforced". | another count, unit or message, or a failure | H |
+| C5 | **`2`'s other 96 jobs**: green; their notices #233's, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation in `2`. | a failure, or another notice or annotation | M–H |
+| C6 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #326's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 813 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #326's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times.
+
+### What follows
+
+- With `2` green, the next record pins the e200's crash on
+  `random_test.c` at `-O2` in VLE as NXP's compiler's, pins its probe's
+  lines, and enforces its check: 15b done once the e200 is compiled for
+  as pinned, enforced.
+- If the `musl` legs fail again at Docker Hub, the author's choice: wait
+  and run them again, or take their image from elsewhere.
