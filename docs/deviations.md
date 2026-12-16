@@ -70136,6 +70136,7 @@ test compiled for it, enforced. '32 is done.
 | **ID**         | VERIFY-282 |
 | **Date**       | 2026-12-16 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-16 — Scored: Y1 to Y5 MATCH. CLOSED: five of five ("Scored", below). `2` and `8` ran, green at their first attempt. The new job `loongarch64` ran the tests on LoongArch64 Linux under qemu-user's `la464`, with Ubuntu's cross GCC 13.3 and glibc 2.39: 61 of 61 at each of its four legs, each binary of the LP64D ABI, no test linked with libatomic, `lifetime.h`'s 64-bit atomic inline (`amadd.d`). '31 is done. The Status above is the record as committed. |
 | **Baseline**   | 23730b8b (VERIFY-281's change; its close is pushed with this): `2` #229 and `8` #322 there, green. |
 | **Scope**      | `.github/workflows/platforms.yml`: a job, `loongarch64`, and the file's opening comment; `docs/architectures.md`, `docs/status.md` and `docs/verification.md`, a row each and a line, and the workflow map. No library, test or tool file. |
 | **Category**   | To-do item '31, LoongArch64 (Linux): the author's choice of 2026-12-16, of four, the next in order. |
@@ -70227,3 +70228,30 @@ and which leg saves the cache; the rest of `file`'s line; the times.
 
 - '31 is done with this record's close, if Y2 and Y3 hold.
 - The next item, the author's choice: 15b is next in order.
+
+### Scored (2026-12-16)
+
+The push of 023ddfbf, 4f380db8 and 81a1828b started two workflows, each
+at its first attempt: `8` #323, green in 20 s, and `2` #230, green in 9.4
+minutes. Their 101 jobs gave 265 annotations, all notices, all in `2`.
+
+| # | scored |
+|---|--------|
+| Y1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| Y2 | **MATCH.** `loongarch64`'s four legs green, at their first attempt; each "loongarch64-linux-gnu-gcc-13 (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0", "qemu-loongarch64 version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)", and "100% tests passed, 0 tests failed out of 61". |
+| Y3 | **MATCH.** At each leg, `bitset_test`'s `file` line holding the part Y3 quotes, and its flags "0x43, DOUBLE-FLOAT, OBJ-v1"; the four notices Y3 quotes, word for word, 1 test binary with `amadd.d` at the `off` legs and 24 at the `debug` legs; no other annotation in the job. |
+| Y4 | **MATCH.** `2`'s 95 other jobs green; the `microblaze`, `e5500` and `armeb` legs and `leon` skipped their toolchains' builds, all 17, and `gaisler` restored its archives from the cache; `arm64_32` as pinned, its three notices #229's, GitHub's among them; their notices #229's, times aside, `embedded`'s slowest header `semantics/option/option.h` this time, and the `armhf-native` Debug debug leg on part 0xd84, which did not run the tests, where #229's had 0xd49; 261 annotations outside `loongarch64`. |
+| Y5 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's summary line #322's, found whole; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 811 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #322's. |
+
+Five of five.
+
+**Not predicted.** The installs: at each leg 23 package files, 45 MB,
+none from the cache; `loongarch64 (Debug, debug)` saved the entry, the
+other three told that another job may be creating it, with no
+annotation. The times: `2` in 9.4 minutes, the `loongarch64` legs in 48 s
+to 106 s, `8` in 20 s.
+
+**Closed.** `2`'s `loongarch64` runs the tests on LoongArch64 Linux,
+LP64D, under qemu-user's `la464`, with Ubuntu's cross GCC 13.3 and glibc
+2.39, at Release and Debug, each also with `CANON_LIFETIME=debug`: every
+one passes. '31 is done.
