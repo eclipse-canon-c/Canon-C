@@ -1,0 +1,56 @@
+gcc: powerpc-eabivle-gcc (GCC) 4.9.4
+target: powerpc-eabivle
+as: GNU assembler (GNU Binutils) 2.28
+newlib: 2.2.0
+configured with: <src>/gcc-4.9.4/configure --target=powerpc-eabivle --prefix=<prefix> --with-cpu=e200z0 --enable-languages=c --with-newlib --with-headers=yes --disable-shared --disable-threads --disable-decimal-float --with-gnu-as --with-gnu-ld --disable-libstdcxx-pch --disable-libssp --disable-libmudflap --disable-nls --disable-multilib --disable-lto --without-isl --without-cloog MAKEINFO=true
+multilibs: .;
+=== powerpc-eabivle-gcc -mcpu=e200z0 ===
+  char unsigned, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, big-endian
+  size_t unsigned int; ptrdiff_t int; intptr_t int; int32_t long int; int64_t long long int; intmax_t long long int; wchar_t long int
+  long double's mantissa 53 bits, double's 53; FLT_EVAL_METHOD 0
+  PowerPC's macros: _ARCH_PPC _CALL_SYSV _SOFT_DOUBLE _SOFT_FLOAT __NO_FPRS__ __PPCE200Z0__ __PPCVLE__ __PPC_EABI__ __PPC__ __VLE__
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  x + 1 at -O2: se_addi se_blr
+=== powerpc-eabivle-gcc -mcpu=e200z4 ===
+  char unsigned, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, big-endian
+  size_t unsigned int; ptrdiff_t int; intptr_t int; int32_t long int; int64_t long long int; intmax_t long long int; wchar_t long int
+  long double's mantissa 53 bits, double's 53; FLT_EVAL_METHOD 0
+  PowerPC's macros: _ARCH_PPC _CALL_SYSV _SOFT_DOUBLE _SOFT_FLOAT __NO_FPRS__ __PPCE200Z4__ __PPCVLE__ __PPC_EABI__ __PPC__ __VLE__
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  x + 1 at -O2: se_addi se_blr
+=== powerpc-eabivle-gcc -mcpu=e200z4 -mno-vle ===
+  char unsigned, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, big-endian
+  size_t unsigned int; ptrdiff_t int; intptr_t int; int32_t long int; int64_t long long int; intmax_t long long int; wchar_t long int
+  long double's mantissa 53 bits, double's 53; FLT_EVAL_METHOD 0
+  PowerPC's macros: _ARCH_PPC _CALL_SYSV _SOFT_DOUBLE _SOFT_FLOAT __NO_FPRS__ __PPCE200Z4__ __PPC_EABI__ __PPC__
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  x + 1 at -O2: addi blr
+=== powerpc-eabivle-gcc -mcpu=e200z4 -mhard-float ===
+  char unsigned, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, big-endian
+  size_t unsigned int; ptrdiff_t int; intptr_t int; int32_t long int; int64_t long long int; intmax_t long long int; wchar_t long int
+  long double's mantissa 53 bits, double's 53; FLT_EVAL_METHOD 0
+  PowerPC's macros: _ARCH_PPC _CALL_SYSV _SOFT_DOUBLE __NO_FPRS__ __PPCE200Z4__ __PPCVLE__ __PPC_EABI__ __PPC__ __VLE__
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  x + 1 at -O2: se_addi se_blr
+=== powerpc-eabivle-gcc -mcpu=e200z4 -mno-vle -mhard-float ===
+  char unsigned, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, big-endian
+  size_t unsigned int; ptrdiff_t int; intptr_t int; int32_t long int; int64_t long long int; intmax_t long long int; wchar_t long int
+  long double's mantissa 53 bits, double's 53; FLT_EVAL_METHOD 0
+  PowerPC's macros: _ARCH_PPC _CALL_SYSV _SOFT_DOUBLE __NO_FPRS__ __PPCE200Z4__ __PPC_EABI__ __PPC__
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  x + 1 at -O2: addi blr

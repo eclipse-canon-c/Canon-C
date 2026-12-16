@@ -33,7 +33,8 @@ name: "2 · Platforms"
 # runner, measured by VERIFY-280's run 1 and as pinned since VERIFY-281;
 # the headers and tests compiled for NXP's e200 cores with VLE, with
 # NXP's GCC 4.9.4 built from NXP's sources and patches, measured by
-# VERIFY-283's to VERIFY-285's runs; finite math, refused, and the headers a build without a C library can
+# VERIFY-283's to VERIFY-285's runs and as pinned since VERIFY-287;
+# finite math, refused, and the headers a build without a C library can
 # use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
 on:
@@ -2647,15 +2648,20 @@ jobs:
   #    here, and for the four variants NXP runs GCC's testsuite at for that
   #    job: the e200z4, in VLE and in Book E's encoding (-mno-vle), each
   #    without and with its floating-point unit (-mhard-float).
-  #    VERIFY-283's run 1 measured: the probe printed; the compile check
-  #    reported only, 92 of the 229 units at each target and level; and a
-  #    failed build would have been reported in a notice, the job green
-  #    without the toolchain. VERIFY-284's run 2, with checked.h's
-  #    builtins and diag.h's pragma by GCC's version: 222 of the 229, 221
-  #    at -O2 in VLE. VERIFY-285's run 3 measures again, with diag.h's and
-  #    borrow_test.c's initializers naming a member, where GCC 4.9 warned
-  #    of {0}, and three tests passing pointer variables, where it warned
-  #    of an address compared with NULL in a macro's expansion.
+  #    VERIFY-283's run 1 measured, reported only: the probe printed, and
+  #    92 of the 229 units compiled at each target and level. VERIFY-284's
+  #    run 2, with checked.h's builtins and diag.h's pragma by GCC's
+  #    version: 222, 221 at -O2 in VLE. VERIFY-285's run 3, with diag.h's
+  #    and borrow_test.c's initializers naming a member, where GCC 4.9
+  #    warned of {0}, and three tests passing pointer variables, where it
+  #    warned of an address compared with NULL in a macro's expansion:
+  #    229, and 228 at -O2 in VLE, where NXP's VLE back end fails on
+  #    random_test.c, as at each run. Enforced since VERIFY-287: the
+  #    probe's output must be tools/e200/probe.pinned, the runs' own, the
+  #    three compiles of random_test.c must fail as
+  #    tools/e200/compile.pinned says, at NXP's internal compiler error,
+  #    every other compile must pass, and a failed build fails the job, as
+  #    e5500's does.
   # -------------------------------------------------------------------------
   e200:
     runs-on: ubuntu-24.04
@@ -2685,37 +2691,31 @@ jobs:
           cache-name: e200
           packages: libgmp-dev libmpfr-dev libmpc-dev flex bison gawk
       - name: Build the toolchain from NXP's sources and patches
-        # Run 1 measures (VERIFY-283): a failed build fails this step, not
-        # the job, and the step after says so.
         id: build
         if: steps.cache.outputs.cache-hit != 'true'
-        continue-on-error: true
         timeout-minutes: 120
         run: |
           mkdir -p "$RUNNER_TEMP/gcc-build"
           cd "$RUNNER_TEMP/gcc-build"
           sh "$GITHUB_WORKSPACE/tools/e200/build.sh" "$HOME/gcc-toolchain/$TARGET"
-      - name: The build's failure, reported
-        if: steps.build.outcome == 'failure'
-        run: echo "::notice title=e200::the toolchain did not build, and nothing was compiled; reported only (VERIFY-283's run 1)"
       - name: Save the toolchain
         if: steps.build.outcome == 'success'
         uses: actions/cache/save@v5
         with:
           path: ~/gcc-toolchain/${{ env.TARGET }}
           key: ${{ steps.cache.outputs.cache-primary-key }}
-      - name: What the toolchain is
-        if: steps.cache.outputs.cache-hit == 'true' || steps.build.outcome == 'success'
+      - name: What the toolchain is, as pinned
         timeout-minutes: 10
+        env:
+          PINS: tools/e200/probe.pinned
         run: |
           export PATH="$HOME/gcc-toolchain/$TARGET/bin:$PATH"
           tools/e200/probe.sh
-      - name: Compile the headers and tests for the e200 (no run), reported only
-        if: steps.cache.outputs.cache-hit == 'true' || steps.build.outcome == 'success'
+      - name: Compile the headers and tests for the e200 (no run)
         timeout-minutes: 60
         env:
           CANON_COMPILE_TITLE: e200
-          CANON_COMPILE_REPORT_ONLY: 1
+          CANON_COMPILE_PINNED: tools/e200/compile.pinned
         run: |
           export PATH="$HOME/gcc-toolchain/$TARGET/bin:$PATH"
           tools/embedded_compile_check.sh

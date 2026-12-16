@@ -10,8 +10,8 @@
 # gives `x + 1` at -O2, VLE's (se_addi, se_blr) or Book E's (addi, blr).
 # Compile only: nothing is linked or run, since no emulator runs VLE
 # code. VERIFY-283's run 1 printed it; with PINS, its output must be that
-# file's, line for line. The paths of the build are written <src> and
-# <prefix>.
+# file's, line for line (tools/e200/probe.pinned, the runs' own, since
+# VERIFY-287). The paths of the build are written <src> and <prefix>.
 #
 #   CANON_COMPILE_TARGETS  the targets, the first word of each the compiler
 #   PINS                   the file the output must match (none: printed only)

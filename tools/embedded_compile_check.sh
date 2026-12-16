@@ -45,6 +45,14 @@
 # first 20 lines of the compiler's messages and every error after them
 # (VERIFY-284): GCC 4.9's errors at `checked.h`'s builtins, for the `e200`
 # job, ran past 20 lines and hid what followed (VERIFY-283).
+#
+# CANON_COMPILE_PINNED names a file of compiles that must fail (VERIFY-287):
+# each line one compile, as its FAIL line below names it, then after each
+# " :: " a text its messages must hold; '#' starts a comment. Such a compile
+# that fails with each text is printed "PINNED" and not counted as failed;
+# one that fails without a text is counted, and so is a line whose compile
+# does not fail. The `e200` job pins NXP's compiler's own failure
+# (tools/e200/compile.pinned).
 set -u
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
@@ -53,6 +61,51 @@ messages() {  # a failed compile's messages, indented: the first 20 lines,
               # then each later line that reports an error; one awk reads
               # them, so that no pipe is cut short (VERIFY-284)
   awk 'NR <= 20 || /: (fatal )?error: |internal compiler error/ { print "    " $0 }' "$OUT/err"
+}
+
+# The pinned failures, if any (VERIFY-287): each line's compile, its texts,
+# and whether it was seen to fail. Indexed arrays, no mapfile, and a count
+# of their own, so that an empty array is never read: the `arm64_32` job
+# runs this with macOS's bash 3.2, which `set -u` stops at one.
+PIN_KEYS=()
+PIN_TEXTS=()
+PIN_SEEN=()
+NPINS=0
+if [ -n "${CANON_COMPILE_PINNED:-}" ]; then
+  [ -r "$CANON_COMPILE_PINNED" ] || { echo "FAIL: no $CANON_COMPILE_PINNED"; exit 1; }
+  while IFS= read -r line; do
+    case "$line" in ''|'#'*) continue ;; esac
+    case "$line" in *" :: "*) ;; *) echo "FAIL: no text after \" :: \" in $CANON_COMPILE_PINNED: $line"; exit 1 ;; esac
+    PIN_KEYS+=("${line%% :: *}")
+    PIN_TEXTS+=("${line#* :: }")
+    PIN_SEEN+=(0)
+    NPINS=$((NPINS + 1))
+  done < "$CANON_COMPILE_PINNED"
+fi
+FAILS=0
+PINNED=0
+
+failed() {  # a compile that failed, as its FAIL line names it: pinned, or counted
+  local i=0 rest text missing=""
+  while [ "$i" -lt "$NPINS" ]; do
+    if [ "${PIN_KEYS[$i]}" = "$1" ]; then
+      PIN_SEEN[$i]=1
+      rest=${PIN_TEXTS[$i]}
+      while [ -n "$rest" ]; do
+        text=${rest%% :: *}
+        case "$rest" in *" :: "*) rest=${rest#* :: } ;; *) rest="" ;; esac
+        grep -qF -- "$text" "$OUT/err" || missing="$missing; $text"
+      done
+      if [ -z "$missing" ]; then
+        echo "PINNED $1"; PINNED=$((PINNED + 1)); return
+      fi
+      echo "FAIL $1 (pinned, but its messages hold no: ${missing#; })"; messages
+      FAILS=$((FAILS + 1)); return
+    fi
+    i=$((i + 1))
+  done
+  echo "FAIL $1"; messages
+  FAILS=$((FAILS + 1))
 }
 
 TARGETS=(
@@ -124,7 +177,6 @@ for cc in "${COMPILERS[@]}"; do "$cc" --version | head -1; done
 echo "headers: ${#HEADERS[@]} + ${#HASHMAP[@]} hashmap, each twice  tests: ${#TESTS[@]}"
 UNITS=$(( ${#CONFIGS[@]} * (${#HEADERS[@]} + ${#HASHMAP[@]}) + ${#TESTS[@]} ))
 
-FAILS=0
 for cpu in "${TARGETS[@]}"; do
   for opt in "${OPTS[@]}"; do
     n=0
@@ -136,25 +188,33 @@ for cpu in "${TARGETS[@]}"; do
         esac
         # shellcheck disable=SC2086
         if ! $cpu $opt $WARN $cfg $INC -c "$OUT/h.c" -o "$OUT/h.o" 2> "$OUT/err"; then
-          echo "FAIL [$cpu $opt${cfg:+ $cfg}] header $h"; messages
-          FAILS=$((FAILS + 1))
+          failed "[$cpu $opt${cfg:+ $cfg}] header $h"
         else n=$((n + 1)); fi
       done
     done
     for t in "${TESTS[@]}"; do
       # shellcheck disable=SC2086
       if ! $cpu $opt $WARN $INC -c "$t" -o "$OUT/t.o" 2> "$OUT/err"; then
-        echo "FAIL [$cpu $opt] test $t"; messages
-        FAILS=$((FAILS + 1))
+        failed "[$cpu $opt] test $t"
       else n=$((n + 1)); fi
     done
     echo "[$cpu $opt] $n / $UNITS compiled"
   done
 done
-SUMMARY="${#TARGETS[@]} targets x ${#OPTS[@]} levels, ${UNITS} units each ($(( ${#HEADERS[@]} + ${#HASHMAP[@]} )) headers, with and without CANON_NO_GNU_EXTENSIONS, and ${#TESTS[@]} tests), ${FAILS} failed${CANON_COMPILE_REPORT_ONLY:+; report only}"
+i=0
+while [ "$i" -lt "$NPINS" ]; do
+  if [ "${PIN_SEEN[$i]}" -eq 0 ]; then
+    echo "FAIL ${PIN_KEYS[$i]}: pinned to fail, and no such compile failed"
+    FAILS=$((FAILS + 1))
+  fi
+  i=$((i + 1))
+done
+PINNOTE=""
+[ -n "${CANON_COMPILE_PINNED:-}" ] && PINNOTE=", and ${PINNED} as pinned to fail (${CANON_COMPILE_PINNED})"
+SUMMARY="${#TARGETS[@]} targets x ${#OPTS[@]} levels, ${UNITS} units each ($(( ${#HEADERS[@]} + ${#HASHMAP[@]} )) headers, with and without CANON_NO_GNU_EXTENSIONS, and ${#TESTS[@]} tests), ${FAILS} failed${PINNOTE}${CANON_COMPILE_REPORT_ONLY:+; report only}"
 [ -n "${GITHUB_ACTIONS:-}" ] && echo "::notice title=${TITLE}::${SUMMARY}"   # VERIFY-050
 if [ "$FAILS" -ne 0 ]; then
   if [ -n "${CANON_COMPILE_REPORT_ONLY:-}" ]; then echo "REPORT ONLY: $FAILS compile(s) failed, not enforced"; exit 0; fi
   echo "FAIL: $FAILS compile(s) failed"; exit 1
 fi
-echo "OK"
+echo "OK${PINNOTE:+: $PINNED compile(s) failed as pinned}"

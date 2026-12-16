@@ -58,7 +58,7 @@ With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 | dsPIC33, PIC24 | bare metal, 16-bit `size_t` | Microchip's XC-DSC | build (Tier 0) | — |
 | ARC | bare metal: EM, HS, ARC700 | GCC 13.3, newlib | build | — |
 | AArch64 with 32-bit pointers, `long` and `size_t` (arm64_32) | watchOS, the Apple Watch's ABI since Series 4 (since VERIFY-280) | Apple Clang, Xcode 26.6's, with its watchOS SDK | build (enforced since VERIFY-281) | — |
-| PowerPC e200 with VLE | bare metal: the e200z0, the e200z4 (since VERIFY-283) | NXP's GCC 4.9.4, built from NXP's sources and patches, newlib 2.2 | build, reported only: 92 of the 229 units at VERIFY-283's run 1, 222 at VERIFY-284's, with `checked.h`'s builtins and `diag.h`'s pragma by GCC's version; `diag.h`'s `{0}` and three tests' addresses as GCC 4.9 takes them since VERIFY-285 | — |
+| PowerPC e200 with VLE | bare metal: the e200z0, the e200z4 (since VERIFY-283) | NXP's GCC 4.9.4, built from NXP's sources and patches, newlib 2.2 | build, enforced since VERIFY-287: the 229 units at each target and level, but `random_test.c` at `-O2` in VLE, where NXP's compiler fails, as pinned (`tools/e200/compile.pinned`); reported only at VERIFY-283's to VERIFY-285's runs, 92, 222 and 229 | — |
 
 With CompCert, the formally verified compiler (informational), 3.18 on
 Linux and bare metal since VERIFY-147, at macOS since VERIFY-148, under
@@ -123,14 +123,15 @@ or a test that starts passing, is seen at once.
 - **Automotive**: Infineon TriCore (AURIX), to be tested with the
   community port of GCC on QEMU, planned, in `architectures.md`. NXP's
   PowerPC e200 with VLE is compiled for with NXP's GCC 4.9.4 since
-  VERIFY-283, reported only: 92 of the 229 units at its run 1, and 222
-  at VERIFY-284's, with `checked.h`'s overflow builtins from GCC 5 and
-  `diag.h`'s pragma from GCC 7, which added them. Since VERIFY-285,
-  `diag.h`'s `diag_init` and `borrow_test.c` name a member where they
-  wrote `{0}`, which GCC 4.9 warns of, and three tests pass pointer
-  variables where it warned of an address compared with NULL in a
-  macro's expansion; NXP's VLE back end at `-O2` stops `random_test.c`
-  (`tools/e200/README.md`).
+  VERIFY-283, and the check enforced since VERIFY-287: every unit at
+  each target and level, but `random_test.c` at `-O2` in VLE, where
+  NXP's VLE back end fails, pinned as its compiler's. To get there,
+  `checked.h` takes GCC's overflow builtins from GCC 5 and `diag.h` its
+  pragma from GCC 7, which added them (VERIFY-284), and `diag.h`'s
+  `diag_init` and `borrow_test.c` name a member where they wrote `{0}`,
+  which GCC 4.9 warns of, and three tests pass pointer variables where
+  it warned of an address compared with NULL in a macro's expansion
+  (VERIFY-285) (`tools/e200/README.md`).
 - **Aerospace**: the proofs at SPARC LEON3's type sizes, whose model is
   planned, in `architectures.md`; the tests run on LEON3 under QEMU and
   on ERC32 under GDB's simulator (VERIFY-207, VERIFY-208).

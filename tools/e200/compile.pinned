@@ -1,0 +1,12 @@
+# The compiles the `e200` job's check must see fail, each as
+# tools/embedded_compile_check.sh's FAIL line names it, and after each
+# " :: " a text the compiler's messages must hold (VERIFY-287). NXP's
+# GCC 4.9.4 fails on random_bool's rotate and mask (util/random.h:237) at
+# -O2 in VLE: its VLE back end gives the insn *rotlsi3_internal4, whose
+# constraints it then does not satisfy, an internal compiler error, at
+# VERIFY-283's run 1 and at each run since. The compiler's fault, not the
+# code's: Book E at -O2 (-mno-vle), VLE at -O0 and -Os, and the embedded
+# job's GCC 13, for Arm and RISC-V, compile it.
+[powerpc-eabivle-gcc -mcpu=e200z0 -O2] test test/util/random_test.c :: {*rotlsi3_internal4} :: internal compiler error: in extract_constrain_insn_cached, at recog.c:2117
+[powerpc-eabivle-gcc -mcpu=e200z4 -O2] test test/util/random_test.c :: {*rotlsi3_internal4} :: internal compiler error: in extract_constrain_insn_cached, at recog.c:2117
+[powerpc-eabivle-gcc -mcpu=e200z4 -mhard-float -O2] test test/util/random_test.c :: {*rotlsi3_internal4} :: internal compiler error: in extract_constrain_insn_cached, at recog.c:2117

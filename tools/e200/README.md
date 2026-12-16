@@ -58,13 +58,16 @@ byte order, the macros that name the core, VLE and the floating point
 empty unit compiles at `-O0`, `-Os` and `-O2` and under the project's
 warning flags, and the instructions GCC gives `x + 1` at `-O2`, VLE's or
 Book E's. The paths of the build are written `<src>` and `<prefix>`.
-With `PINS`, its output must be that file's, line for line.
+With `PINS`, its output must be that file's, line for line: the job's
+is `probe.pinned`, the runs' own, the same at each since run 1.
 `tools/embedded_compile_check.sh` then compiles every public header, as
 is and with `CANON_NO_GNU_EXTENSIONS`, and every test, at `-O0`, `-Os`
 and `-O2`, for five targets: the e200z0, and the four variants NXP runs
 GCC's testsuite at for the job, the e200z4 (`-mcpu=e200z4`) in VLE and
 in Book E's encoding (`-mno-vle`), each without and with its
-floating-point unit (`-mhard-float`).
+floating-point unit (`-mhard-float`). Each compile must pass, but the
+three `compile.pinned` names, which must fail with the texts it gives
+(`CANON_COMPILE_PINNED`).
 
 **Runs.** VERIFY-283's run 1 measured: the toolchain built, in 4.2
 minutes on the runner, and kept in the cache; the probe printed, not
@@ -115,8 +118,25 @@ of an address compared with NULL in a macro's expansion as anywhere; GCC
 with GCC 4.9 and `-Werror` passes `ALGO_FOLD`, `ALGO_FOLD_RESULT`, their
 `_VEC` forms, `ARRAY_FOR`, `CANON_DROP` and `CANON_DROP_IF` a pointer
 variable, or adds `-Wno-address` (`docs/architectures.md`). Run 3,
-VERIFY-285's, measures them, still reported only; NXP's error on
-`random_bool` is its compiler's, to be pinned.
+VERIFY-285's, measured the 229 units at each target and level, and 228
+at `-O2` in VLE: `random_test.c` fails there, at each run since run 1.
+
+**The compiler's failure.** At `-O2` in VLE, the e200z0, the e200z4
+and the e200z4 with its floating-point unit, NXP's VLE back end gives
+`random_bool`'s rotate and mask (`util/random.h:237`) the insn
+`*rotlsi3_internal4`, whose constraints it then does not satisfy: "insn
+does not satisfy its constraints", then "internal compiler error: in
+extract_constrain_insn_cached, at recog.c:2117". The code is C99, and
+Book E's encoding at `-O2`, VLE at `-O0` and `-Os`, and the `embedded`
+job's GCC 13, for Arm and RISC-V, compile it: the fault is NXP's
+compiler's.
+`compile.pinned` pins those three compiles to fail so; one that compiles,
+or fails otherwise, fails the check.
+
+**Enforced since VERIFY-287.** The probe's output must be
+`probe.pinned`'s, each compile must pass but the three pinned, which
+must fail as pinned, and a failed build of the toolchain fails the job,
+as the e5500's does.
 
 **Here.** On Ubuntu 24.04, with GMP's, MPFR's and MPC's headers
 (`libgmp-dev`, `libmpfr-dev`, `libmpc-dev`), `flex`, `bison` and `gawk`
