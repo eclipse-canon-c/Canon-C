@@ -272,14 +272,11 @@ and passes there too (VERIFY-138).
 | dsPIC33 and PIC24's core (XC-DSC's virtual devices `generic-16dsp` and `generic-16bit`), 16-bit `size_t` | Microchip's | Microchip's XC-DSC 4.00, fetched from Microchip, its SHA-256 pinned | Tier 0 only, as on AVR: the refusal of XC-DSC's own 32-bit `double`, and with `-fno-short-double`, Tier 0 compiled and Tier 1 refused; of the 80 headers, 30 compile, 49 are refused by Tier 1, and `util/time.h` (`util/stopwatch.h` since VERIFY-143) did not compile (VERIFY-110: the check's `-I util` hid the C library's `<time.h>`); since VERIFY-141, which took `checked.h` to Tier 0, 33 compile and 47 are refused. Measured at VERIFY-107's run 1, enforced since VERIFY-108, the compiler's figures as pinned (`tools/dspic/probe.pinned`) | `dspic` (`platforms.yml`, `tools/tier_check.sh`, `tools/dspic/`) |
 | ARC: ARCv2 EM (`-mcpu=em4`), ARCv2 HS (`-mcpu=hs38`), ARCompact ARC700 (`-mcpu=arc700`) | newlib 4.4 | GCC 13.3.0 (`arc-elf32`), built from Ubuntu's source packages (`tools/renesas/build.sh`) | the same as Cortex-M's; nothing runs, since neither GDB nor QEMU has an ARC simulator (VERIFY-106) | `arc` (`platforms.yml`, `tools/embedded_compile_check.sh`) |
 | arm64_32: AArch64 with 32-bit pointers, `long` and `size_t`, the Apple Watch's ABI since Series 4 (watchOS 26 runs arm64 too on Series 9, Ultra 2 and later, and a watch app carries both) | Apple's, the watchOS 26.5 SDK's headers | Apple Clang, Xcode 26.6's (`-arch arm64_32`), on GitHub's `macos-26` image | the same as Cortex-M's; nothing linked or run, since only a watch runs arm64_32 code. Measured at VERIFY-280's run 1, every unit compiling; enforced since VERIFY-281, what the toolchain is and its types as pinned (`tools/arm64_32/probe.pinned`) | `arm64_32` (`platforms.yml`, `tools/embedded_compile_check.sh`, `tools/arm64_32/`) |
+| PowerPC e200 with VLE (NXP MPC5xxx): the e200z0, VLE alone and no floating-point unit; the e200z4 in VLE and in Book E's encoding, each without and with its single-precision floating-point unit | newlib 2.2 | NXP's GCC 4.9.4 (`powerpc-eabivle`), built from NXP's sources and patches, their SHA-256 pinned (`tools/e200/build.sh`) | the same as Cortex-M's; nothing linked or run, since no emulator runs VLE code. Measured at VERIFY-283's run 1, reported only, with what the compiler is (`tools/e200/probe.sh`). The 135 units of the 229 that include `checked.h` or `diag.h` cannot compile with GCC 4.9, which has not `checked.h`'s overflow builtins, GCC 5's, nor the warning `diag.h` silences, GCC 7's | `e200` (`platforms.yml`, `tools/embedded_compile_check.sh`, `tools/e200/`) |
 
 *Planned*, each compiled as the Cortex-M entries are, with code size
 measured where the list says so:
 
-- PowerPC e200 with VLE (NXP MPC5xxx), with NXP's GCC 4.9.4 and its VLE
-  patches, built from their sources once NXP's own are found and the
-  patches checked against them; compiled only, since no emulator runs
-  VLE code.
 - Xtensa (ESP32).
 - WebAssembly (wasm32).
 - 8051 and STM8, with SDCC: Tier 0, once `f64` is optional. SDCC has no
@@ -372,9 +369,10 @@ target compiled only, as AVR is.
 
 PowerPC e200 and TriCore left this table on 2026-11-23 (VERIFY-117).
 NXP's `powerpc-eabivle-gcc` is GCC, under the GPL, and the patches it
-carries for VLE are public, repackaged on GitHub: built from them, once
-NXP's own source is found and they are checked against it, e200 is
-planned under "Compiled for".
+carries for VLE are public, repackaged on GitHub: checked against NXP's
+own source, its package for S32 Design Studio for Power 2017.R1's Update
+2, and built from them and the projects' releases, e200 is under "Compiled for"
+since VERIFY-283 (`tools/e200/README.md`).
 For TriCore the author took the community port of GCC, planned under
 "Tested on"; HighTec's and TASKING's compilers join it when one comes
 with a licence that does not expire.

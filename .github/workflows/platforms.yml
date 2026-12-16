@@ -31,7 +31,9 @@ name: "2 · Platforms"
 # the headers and tests compiled for arm64_32, watchOS's AArch64 with
 # 32-bit pointers, with Xcode's clang and watchOS SDK on the macos-26
 # runner, measured by VERIFY-280's run 1 and as pinned since VERIFY-281;
-# finite math, refused, and the headers a build without a C library can
+# the headers and tests compiled for NXP's e200 cores with VLE, with
+# NXP's GCC 4.9.4 built from NXP's sources and patches, measured by
+# VERIFY-283's run 1; finite math, refused, and the headers a build without a C library can
 # use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
 on:
@@ -58,6 +60,7 @@ on:
       - 'tools/cortexm/**'                  # cortex-m; msp430.py and the runners below import cortexm.py
       - 'tools/cortexr/**'                  # cortex-r
       - 'tools/dspic/**'                    # dspic
+      - 'tools/e200/**'                     # e200
       - 'tools/e5500/**'                    # e5500
       - 'tools/gaisler/**'                  # gaisler
       - 'tools/leon/**'                     # leon
@@ -71,7 +74,7 @@ on:
       - 'tools/wasm/**'                     # wasm
       - 'tools/xtensa/**'                   # xtensa
       - 'tools/avr_tier_check.sh'           # embedded
-      - 'tools/embedded_compile_check.sh'   # embedded, arc, arm64_32
+      - 'tools/embedded_compile_check.sh'   # embedded, arc, arm64_32, e200
       - 'tools/finite_math_check.py'        # finite-math
       - 'tools/freestanding/**'             # freestanding; freestanding.py imports tools/size/size.py
       - 'tools/tier_check.sh'               # dspic; avr_tier_check.sh runs it
@@ -97,6 +100,7 @@ on:
       - 'tools/cortexm/**'
       - 'tools/cortexr/**'
       - 'tools/dspic/**'
+      - 'tools/e200/**'
       - 'tools/e5500/**'
       - 'tools/gaisler/**'
       - 'tools/leon/**'
@@ -2619,3 +2623,93 @@ jobs:
         env:
           CANON_COMPILE_TITLE: arm64_32
         run: CANON_COMPILE_TARGETS="$CC $TARGET_FLAGS" tools/embedded_compile_check.sh
+
+  # -------------------------------------------------------------------------
+  # 1u. PowerPC e200 with VLE: NXP's GCC for it, built from NXP's sources
+  #     and patches, compiled only (15b, VERIFY-283)
+  #
+  #    The e200 cores of NXP's MPC5xxx microcontrollers run VLE, Power
+  #    ISA's encoding of 16- and 32-bit instructions, and Book E's 32-bit
+  #    one too, but the e200z0, which runs VLE alone. NXP's compiler for
+  #    them, powerpc-eabivle-gcc in S32 Design Studio for Power, is GCC
+  #    4.9.4 with NXP's patches, under the GPL. tools/e200/build.sh builds
+  #    it: GCC 4.9.4, binutils 2.28 and newlib 2.2.0, fetched from GNU's
+  #    and sourceware's servers, each tarball's SHA-256 that of NXP's own
+  #    copy in its source package S32DS_PA_2017.R1_UP2_GCC.tar; NXP's 77
+  #    patches for them, from a public copy at a pinned commit, each file's
+  #    SHA-256 pinned; with NXP's options for its ELe200 job, C only. Kept
+  #    in the Actions cache, its key build.sh's hash and the pins', saved
+  #    only from a build that succeeded. No emulator runs VLE code: neither
+  #    QEMU nor GDB's simulator has an e200. So tools/e200/probe.sh reports
+  #    what the compiler is, and tools/embedded_compile_check.sh compiles
+  #    every public header, as is and with CANON_NO_GNU_EXTENSIONS, and
+  #    every test, at -O0, -Os and -O2, for the e200z0, GCC's default
+  #    here, and for the four variants NXP runs GCC's testsuite at for that
+  #    job: the e200z4, in VLE and in Book E's encoding (-mno-vle), each
+  #    without and with its floating-point unit (-mhard-float).
+  #    VERIFY-283's run 1 measures: the probe printed; the compile check
+  #    reported only; and a failed build reported in a notice, the job
+  #    green without the toolchain.
+  # -------------------------------------------------------------------------
+  e200:
+    runs-on: ubuntu-24.04
+    env:
+      TARGET: powerpc-eabivle
+      CANON_COMPILE_TARGETS: |
+        powerpc-eabivle-gcc -mcpu=e200z0
+        powerpc-eabivle-gcc -mcpu=e200z4
+        powerpc-eabivle-gcc -mcpu=e200z4 -mno-vle
+        powerpc-eabivle-gcc -mcpu=e200z4 -mhard-float
+        powerpc-eabivle-gcc -mcpu=e200z4 -mno-vle -mhard-float
+    steps:
+      - uses: actions/checkout@v6
+      - name: Restore the toolchain
+        id: cache
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/gcc-toolchain/${{ env.TARGET }}
+          key: gcc-${{ env.TARGET }}-${{ hashFiles('tools/e200/build.sh', 'tools/e200/sources.sha256', 'tools/e200/patches.sha256') }}
+      - name: Install GCC's libraries, flex, bison and gawk, to build it
+        # From the Actions cache, or from Canonical's archive before Azure's
+        # mirror (VERIFY-093); the limit fails a stalled install in 30 minutes.
+        if: steps.cache.outputs.cache-hit != 'true'
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: e200
+          packages: libgmp-dev libmpfr-dev libmpc-dev flex bison gawk
+      - name: Build the toolchain from NXP's sources and patches
+        # Run 1 measures (VERIFY-283): a failed build fails this step, not
+        # the job, and the step after says so.
+        id: build
+        if: steps.cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        timeout-minutes: 120
+        run: |
+          mkdir -p "$RUNNER_TEMP/gcc-build"
+          cd "$RUNNER_TEMP/gcc-build"
+          sh "$GITHUB_WORKSPACE/tools/e200/build.sh" "$HOME/gcc-toolchain/$TARGET"
+      - name: The build's failure, reported
+        if: steps.build.outcome == 'failure'
+        run: echo "::notice title=e200::the toolchain did not build, and nothing was compiled; reported only (VERIFY-283's run 1)"
+      - name: Save the toolchain
+        if: steps.build.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/gcc-toolchain/${{ env.TARGET }}
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+      - name: What the toolchain is
+        if: steps.cache.outputs.cache-hit == 'true' || steps.build.outcome == 'success'
+        timeout-minutes: 10
+        run: |
+          export PATH="$HOME/gcc-toolchain/$TARGET/bin:$PATH"
+          tools/e200/probe.sh
+      - name: Compile the headers and tests for the e200 (no run), reported only
+        if: steps.cache.outputs.cache-hit == 'true' || steps.build.outcome == 'success'
+        timeout-minutes: 60
+        env:
+          CANON_COMPILE_TITLE: e200
+          CANON_COMPILE_REPORT_ONLY: 1
+        run: |
+          export PATH="$HOME/gcc-toolchain/$TARGET/bin:$PATH"
+          tools/embedded_compile_check.sh

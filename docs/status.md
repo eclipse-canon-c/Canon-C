@@ -58,6 +58,7 @@ With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 | dsPIC33, PIC24 | bare metal, 16-bit `size_t` | Microchip's XC-DSC | build (Tier 0) | — |
 | ARC | bare metal: EM, HS, ARC700 | GCC 13.3, newlib | build | — |
 | AArch64 with 32-bit pointers, `long` and `size_t` (arm64_32) | watchOS, the Apple Watch's ABI since Series 4 (since VERIFY-280) | Apple Clang, Xcode 26.6's, with its watchOS SDK | build (enforced since VERIFY-281) | — |
+| PowerPC e200 with VLE | bare metal: the e200z0, the e200z4 (since VERIFY-283) | NXP's GCC 4.9.4, built from NXP's sources and patches, newlib 2.2 | build, reported only (VERIFY-283's run 1 measures); 135 of the 229 units cannot compile with GCC 4.9 (`checked.h`, `diag.h`) | — |
 
 With CompCert, the formally verified compiler (informational), 3.18 on
 Linux and bare metal since VERIFY-147, at macOS since VERIFY-148, under
@@ -120,8 +121,11 @@ or a test that starts passing, is seen at once.
 ## What is missing
 
 - **Automotive**: Infineon TriCore (AURIX), to be tested with the
-  community port of GCC on QEMU, and NXP's PowerPC e200 with VLE, to be
-  built with NXP's GCC. Planned, in `architectures.md`.
+  community port of GCC on QEMU, planned, in `architectures.md`. NXP's
+  PowerPC e200 with VLE is compiled for with NXP's GCC 4.9.4 since
+  VERIFY-283, reported only; the units that include `checked.h` or
+  `diag.h` cannot compile with it: GCC 4.9 has not `checked.h`'s overflow
+  builtins, GCC 5's, nor the warning `diag.h` silences, GCC 7's.
 - **Aerospace**: the proofs at SPARC LEON3's type sizes, whose model is
   planned, in `architectures.md`; the tests run on LEON3 under QEMU and
   on ERC32 under GDB's simulator (VERIFY-207, VERIFY-208).
