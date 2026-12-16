@@ -70900,6 +70900,7 @@ and its check enforced.
 | **ID**         | VERIFY-286 |
 | **Date**       | 2026-12-17 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-17 — Scored: C1, C2, C3, C4, C5 and C6 MATCH. CLOSED: six of six ("Scored", below). `2` and `8` ran, green at their first attempt: `embedded`'s size pins "as pinned: 58 rows, 812 figures", `diag.h`'s tokens 2128, and the `musl` legs green, their 61 tests passing, Docker Hub having given GitHub's runner `alpine:3.20` this time. `2` is green at master again. The Status above is the record as committed. |
 | **Baseline**   | 8da33296 (VERIFY-285's change; its close, 28b133d8, is pushed with this): `2` #233, red, and `8` #326, green. |
 | **Scope**      | `tools/size/pins.txt` (`semantics/diag.h`'s tokens) and `docs/code-size.md` (its row, and a sentence). No code. |
 | **Category**   | A failure at master: VERIFY-285's push left `2` red (its close, B3). The e200's next step, its crash and probe pinned and its check enforced, is the record after this. |
@@ -70962,3 +70963,27 @@ theirs ran: Docker Hub refused GitHub's runner the pull of `alpine:3.20`,
   as pinned, enforced.
 - If the `musl` legs fail again at Docker Hub, the author's choice: wait
   and run them again, or take their image from elsewhere.
+
+### Scored (2026-12-17)
+
+The push of ac50f790, bdc9119a and b1beb2af started `2` and `8`, each at
+its first attempt, both green; `2` done 8.4 minutes after it started.
+Their 102 jobs gave 267 notices, all `2`'s, and no other annotation.
+
+| # | scored |
+|---|--------|
+| C1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started none. |
+| C2 | **MATCH.** `embedded` green; "as pinned: 58 rows, 812 figures"; "57 headers alone: 421761 tokens of Canon-C after preprocessing, the most 25333 (data/hashmap/hashmap_range.h)"; its three size notices #233's; "10 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed", and the AVR notice #233's. |
+| C3 | **MATCH.** The `musl` Release and Debug legs green, without an annotation, "100% tests passed, 0 tests failed out of 61" in each: Docker Hub gave GitHub's runner `alpine:3.20` this time. |
+| C4 | **MATCH.** `e200` green; "Cache restored from key: gcc-powerpc-eabivle-107b45e0…"; the probe's 57 lines and its notice #233's; "229 / 229 compiled" at twelve of the fifteen targets and levels and "228 / 229 compiled" at `-O2` at `-mcpu=e200z0`, `-mcpu=e200z4` and `-mcpu=e200z4 -mhard-float`, `test/util/random_test.c` failing there alone, its messages #233's; the notice "5 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 3 failed; report only"; then "REPORT ONLY: 3 compile(s) failed, not enforced". |
+| C5 | **MATCH.** `2`'s other 96 jobs green; their notices #233's, but `embedded`'s slowest header, `data/convenience/smallvec.h`, and the `armhf-native` Release debug leg's processor, part 0xd84, which does not start 32-bit Arm code, where #233's ran the tests on part 0xd49; GitHub's notice of queue times on `arm64_32`; no other annotation in `2`. |
+| C6 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's log #326's line for line, the base, the runner's worker and region and the temporary files' names aside: its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 813 files their jobs read against their paths: 0 problem(s)" found whole, and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #326's. |
+
+Six of six.
+
+**Not predicted.** The times: `2` in 8.4 minutes, `embedded` 8.2,
+`e200` 2.8, the `musl` legs 0.3 each; `8` in 16 s.
+
+**Closed.** `2` is green at master again: `diag.h`'s 2128 tokens pinned,
+and the `musl` legs run, their tests passing. Next, the e200's crash on
+`random_test.c` and its probe pinned, and its check enforced.
