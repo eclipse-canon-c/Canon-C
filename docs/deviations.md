@@ -69758,6 +69758,7 @@ that cuts it.
 | **ID**         | VERIFY-279 |
 | **Date**       | 2026-12-16 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-16 — Scored: V1 and V2 MATCH. CLOSED: two of two ("Scored", below). `8` ran alone, at its first attempt, green, neither job with an annotation; every line of its two logs #319's, the runner, the times and the commits aside, and Record coverage's report the 93 lines measured here, word for word, its two "pending from" lines naming 53b57b38. TI C55x and MIL-STD-1750A are named under "Not supported", each with what refuses it and its sources; '60 is done. The Status above is the record as committed. |
 | **Baseline**   | 53b57b38 (VERIFY-278's change; its close is pushed with this): `8` #319 there, green. |
 | **Scope**      | `docs/architectures.md`, "Not supported": two rows, TI C55x and MIL-STD-1750A, and their sources; `docs/status.md`: the two in its list of what is not supported. No code, contract, pin, workflow or other document changes. |
 | **Category**   | To-do item '60, MIL-STD-1750A and TI C55x under "Not supported": the author's choice of 2026-12-16, of four, the next in order. |
@@ -69840,3 +69841,26 @@ looked at, nor what refuses it.
 
 - '60 is done with this record's close.
 - The next item, the author's choice: '32 is next in order.
+
+### Scored (2026-12-16)
+
+The push of fec656c0, f85fdf38 and f4fce941 started one workflow, at its
+first attempt: `8` #320, green in 12 s. Its two jobs gave no annotation.
+
+| # | scored |
+|---|--------|
+| V1 | **MATCH.** `8` ran, and no other; the push's two earlier commits started no run. |
+| V2 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's summary line #319's, the line V2 quotes, found whole in the log; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #319's. |
+
+Two of two.
+
+**Not predicted.** The time: `8` in 12 s, where #319 took 18 s. Record
+coverage's report is the 93 lines measured here, word for word: its two
+"pending from" lines name 53b57b38, the push's base, where #319's named
+c1b9ced4.
+
+**Closed.** TI C55x and MIL-STD-1750A are named under "Not supported" in
+`docs/architectures.md`, each with what refuses it, from TI's compiler
+guide, the standard and GCC's port, and in `docs/status.md`'s list. '60
+is done; whether Canon-C takes bytes other than 8 bits stays to-do item
+'38, deferred.
