@@ -6,8 +6,9 @@ name: "2 · Platforms"
 # also on the e5500, the RAD5545's core, since VERIFY-268, its toolchain
 # built from Ubuntu's source packages, 32-bit Arm on GitHub's Arm
 # processor too, 32-bit Arm with big-endian data, its toolchain built
-# from Ubuntu's source packages too, and MicroBlaze at both byte orders,
-# its toolchains built so, since VERIFY-269; the embedded compile
+# from Ubuntu's source packages too, MicroBlaze at both byte orders, its
+# toolchains built so, since VERIFY-269, and LoongArch64 under qemu, since
+# VERIFY-282; the embedded compile
 # checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+, Cortex-M4 and
 # Cortex-M7 under QEMU, on MSP430X under the GDB simulator, on bare-metal
 # AArch64 (Cortex-A78AE, Cortex-R82), on Cortex-R5F and Cortex-R52 and on
@@ -1291,6 +1292,90 @@ jobs:
           echo "::notice::armhf-native ${{ matrix.build_type }} ${{ matrix.lifetime }}: on the processor, CPU $cpu, not under QEMU; $(file -b build/bitset_test | cut -d, -f1-2)"
       - name: Test
         if: steps.native.outputs.run == 'true'
+        working-directory: build
+        run: ctest --output-on-failure --no-tests=error
+
+  # -------------------------------------------------------------------------
+  # 1f6. LoongArch64 — Linux, GCC cross-compiler, run under qemu-user
+  #      ('31, VERIFY-282)
+  #
+  #    LoongArch, Loongson's own instruction set, at 64 bits, little-endian,
+  #    with the LP64D ABI: LP64, and doubles in floating-point registers.
+  #    Ubuntu's cross-compiler, GCC 13.3 at its defaults (-march=loongarch64,
+  #    -mtune=la464), its glibc 2.39, and qemu-user on QEMU's la464, named
+  #    (-cpu la464): QEMU's model after Loongson's 3A5000, whose core is
+  #    the LA464, without its micro-architecture. Its char is signed,
+  #    its long double has 128 bits, and its 64-bit atomic is inline
+  #    (amadd.d), so lifetime.h's counter needs no libatomic; each build
+  #    type runs with CANON_LIFETIME=debug too, as ppc64's. The job checks
+  #    each binary's ABI, the lp64d loader and the DOUBLE-FLOAT flag, and
+  #    that no test binary is linked with libatomic. Packages through
+  #    .github/actions/apt-install (VERIFY-093). No sanitizers, as above.
+  #    --no-tests=error: a leg that finds no test fails.
+  # -------------------------------------------------------------------------
+  loongarch64:
+    name: loongarch64 (${{ matrix.build_type }}, ${{ matrix.lifetime }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Release, Debug]
+        lifetime: ["off", "debug"]   # quoted: YAML 1.1 reads a bare off as false
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install the cross toolchain and qemu-user
+        # From the Actions cache, or from Canonical's archive before Azure's
+        # mirror (VERIFY-093); the limit fails a stalled install in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: loongarch64
+          packages: gcc-13-loongarch64-linux-gnu libc6-dev-loong64-cross qemu-user
+      - name: Show the compiler's and qemu's versions
+        run: |
+          loongarch64-linux-gnu-gcc-13 --version | head -1
+          qemu-loongarch64 --version | head -1
+      - name: Configure CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_SYSTEM_NAME=Linux \
+            -DCMAKE_SYSTEM_PROCESSOR=loongarch64 \
+            -DCMAKE_C_COMPILER=loongarch64-linux-gnu-gcc-13 \
+            "-DCMAKE_CROSSCOMPILING_EMULATOR=qemu-loongarch64;-cpu;la464;-L;/usr/loongarch64-linux-gnu" \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCANON_LIFETIME=${{ matrix.lifetime }} \
+            -S .
+      - name: Build
+        run: cmake --build build -j
+      - name: Check the binaries' ABI and the 64-bit atomic
+        run: |
+          kind=$(file build/bitset_test)
+          echo "$kind"
+          grep -qE 'ELF 64-bit LSB .*LoongArch.*interpreter /lib64/ld-linux-loongarch-lp64d\.so\.1' <<< "$kind" \
+            || { echo "::error::bitset_test is not 64-bit LoongArch with the lp64d loader"; exit 1; }
+          flags=$(loongarch64-linux-gnu-readelf -h build/bitset_test | grep 'Flags:')
+          echo "$flags"
+          grep -q 'DOUBLE-FLOAT' <<< "$flags" \
+            || { echo "::error::bitset_test is not of the LP64D ABI (no DOUBLE-FLOAT flag)"; exit 1; }
+          # Read whole, not piped into grep -q, as armhf's (SIGPIPE).
+          all=0; need=""; inline=""
+          for f in $(find build -maxdepth 1 -type f -perm -u+x -name '*_test' | sort); do
+            all=$((all + 1))
+            dyn=$(loongarch64-linux-gnu-readelf -d "$f")
+            if grep -q 'NEEDED.*libatomic' <<< "$dyn"; then need="$need ${f#build/}"; fi
+            dis=$(loongarch64-linux-gnu-objdump -d "$f")
+            if grep -qE '\samadd(_db)?\.d\s' <<< "$dis"; then inline="$inline ${f#build/}"; fi
+          done
+          echo "linked with libatomic:$need"
+          echo "the 64-bit atomic inline (amadd.d):$inline"
+          # No title, as ppc64's: the leg is in the message.
+          echo "::notice::loongarch64 ${{ matrix.build_type }} ${{ matrix.lifetime }}: 64-bit LoongArch, LP64D, on QEMU's la464; $(echo "$need" | wc -w) of $all test binaries linked with libatomic, $(echo "$inline" | wc -w) with the 64-bit atomic inline (amadd.d)"
+          if [ -n "$need" ]; then echo "::error::linked with libatomic:$need"; exit 1; fi
+          case " $inline " in
+            *" lifetime_test "*) ;;
+            *) echo "::error::lifetime_test holds no amadd.d"; exit 1 ;;
+          esac
+      - name: Test
         working-directory: build
         run: ctest --output-on-failure --no-tests=error
 
