@@ -70501,3 +70501,145 @@ an argument with NULL, which GCC 4.9's `-Waddress` warns of where a test
 passes an address; and NXP's VLE back end, which fails on `random_bool`
 at `-O2`. What the library does about each is the author's choice, the
 next record's; 15b stays open.
+
+---
+
+## VERIFY-284: Pre-registration — 15b: checked.h's Overflow Builtins from GCC 5 and diag.h's Pragma from GCC 7, So That NXP's GCC 4.9.4 Takes Their Portable C; the Compile Check Prints Every Error; Every Workflow but 12
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-284 |
+| **Date**       | 2026-12-16 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 524a9c01 (VERIFY-283's change; its close, c40ffa70, is pushed with this): `2` #231 and `8` #324 there, green. The other workflows' last runs on master: `1` #166, `3` #172, `4` #156, `5` #158, `6` #163, `7` #57, `9` #68 (#67 the last to run this record's probes), `10` #25, `11` #30, `13` #39, `14` #50, `15` #29, `16` #23, `17` #71, `18` #24, `19` #19. |
+| **Scope**      | `core/primitives/checked.h` (two lines, in place) and `semantics/diag.h` (four lines, in place); `tools/embedded_compile_check.sh` (a failed compile's messages); `RELEASES.md`, `docs/implementation-defined.md`, `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, `tools/e200/README.md`, the workflow map and `platforms.yml`'s comments. No test, and no line of the library's code but the six preprocessor lines. |
+| **Category**   | To-do item 15b, PowerPC e200 with VLE: the author's choice of 2026-12-16 after VERIFY-283, "Version guards first": `checked.h`'s builtins and `diag.h`'s pragma by GCC's version, the e200 check still reported only. |
+
+### What is missing
+
+VERIFY-283's run 1 found NXP's GCC 4.9.4 compiling 92 of the 229 units
+at each target and level, 91 at `-O2` in VLE. 132 of the rest include
+`core/primitives/checked.h`, which calls `__builtin_add_overflow`,
+`__builtin_sub_overflow` and `__builtin_mul_overflow` wherever
+`__GNUC__` is defined (`#if defined(__GNUC__) || defined(__clang__)`),
+and GCC added them in 5. `semantics/diag.h` turns off
+`-Wformat-truncation` around its two `snprintf` calls wherever
+`__GNUC__` is defined and `__clang__` is not, and GCC added that warning
+in 7: GCC 4.9 warns of the option it does not know (`-Wpragmas`), an
+error under `-Werror`. And the compile check prints a failed compile's
+first 20 lines only, through `sed` piped into `head -20`: GCC 4.9's
+errors at `checked.h`'s builtins filled them, so that what a unit's own
+code gives GCC 4.9 to warn of was not seen; and where the messages ran
+past 20 lines, `sed` wrote "couldn't write 83 items to stdout: Broken
+pipe" into the log, 7 times.
+
+### What is decided
+
+- **`checked.h`**: `CANON_HAS_BUILTIN_OVERFLOW` is 1 under `#if
+  defined(__clang__) || (defined(__GNUC__) && (__GNUC__ >= 5))`, and 0
+  otherwise, as before for a compiler without `__GNUC__`; Frama-C and
+  `CANON_CHECKED_FORCE_FALLBACK` still force 0. Clang keeps the builtins
+  as before, whatever its `__GNUC__`, which it gives as 4. The line
+  stays one line, so that no line below it moves: `CHECKED_ASSERT_RESULT`
+  passes `__LINE__` to the contract handler. The file's list of what it
+  does, at its line 77, says so in place.
+- **`diag.h`**: `&& (__GNUC__ >= 7)` on each of its four `#if` lines,
+  the push and the pop around both `snprintf` calls, each in place, so
+  that line 1041, which Eva's pins name, stays `diag_render`'s
+  `snprintf`.
+- Every compiler the project builds with keeps its path, but NXP's GCC
+  4.9.4: GCC 7 and later (avr-gcc 7.3 the oldest, TI's msp430-gcc 9,
+  XC-DSC's GCC 8.3.1, Gaisler's NCC on GCC 10.2), Clang, and those
+  without `__GNUC__` (MSVC, tcc, CompCert, which forces the fallback
+  too). Frama-C forces `checked.h`'s fallback and reads `__GNUC__` as
+  GCC 13's, or its machine models', 13 and 9.
+- **The compile check**: a failed compile prints the first 20 lines of
+  its messages, then every later line that reports an error, an internal
+  compiler error or a fatal one, each indented; one `awk` reads them, so
+  that no pipe is cut short (`messages()`).
+- **`e200`** stays reported only, its toolchain the one cached at #231:
+  `build.sh` and its pins are unchanged, and so is the cache key.
+- **The docs**: `RELEASES.md` (a caller of v1.3.0 with GCC 4.9 sees the
+  portable C); `docs/implementation-defined.md`'s pragmas, from GCC 7;
+  the e200 rows and lines of `architectures.md`, `status.md` and
+  `verification.md`, with run 1's results; `tools/e200/README.md`, its
+  run 1; the workflow map; `platforms.yml`'s comments on `e200`.
+
+### Measured here
+
+- **The lines**: `checked.h` and `diag.h` have the lines they had; line
+  126 of `checked.h` is the `#if`, 127 the `#define`; line 1041 of
+  `diag.h` is `diag_render`'s `snprintf`. No pin names a line of
+  `checked.h`; Eva's pins name `diag.h:1041`.
+- **`which_workflows.py`**: every workflow but `12`; `13`'s and `16`'s
+  units, eighteen: frama-c-vec, frama-c-bitset, frama-c-stack,
+  frama-c-vec-fmt, frama-c-hashmap, frama-c-vec-range, frama-c-region,
+  frama-c-stringbuf, frama-c-pool, frama-c-priority-queue,
+  frama-c-arena, frama-c-memory, frama-c-array, frama-c-borrow,
+  frama-c-diag, frama-c-range, frama-c-ptr and frama-c-checked; `9`'s
+  probes g4, g11, pointer, char, aorai, smoke, hmframe and m4gap, as at
+  #67; `14`'s eighteen programs. Its check: "workflow lists: 19
+  workflows, 813 files their jobs read against their paths: 0
+  problem(s)".
+- **The compile check with the runner's GCC 13** here: "229 / 229
+  compiled" at each level, as before. `messages()` on a file of 30 notes
+  and three late errors, under mawk and gawk: the first 20 lines, then
+  the three.
+- **Cppcheck 2.13.0**, Ubuntu's, as `3`'s `static-analysis` job runs it
+  on Linux over `test/`: the same 797 lines before the change and after
+  it, exit status 0. **Its MISRA addon**, as the `misra` job runs it:
+  the same findings before and after; "Real findings 63 (pinned 63);
+  canary 3" and "as pinned: 63 real finding(s) in 33 file and rule
+  pair(s)".
+- **What GCC 4.9 refuses besides**, read in the units' sources: the
+  macros whose contract compares an argument with NULL, thirteen, and
+  every call of them with an address, an array or a function name: in
+  `fold_test.c`, `ownership_test.c`, `array_test.c` and `diag_test.c`
+  alone. Every `{0}` of a struct whose first member is an aggregate:
+  `diag.h`'s and `borrow_test.c`'s alone. So, past the builtins and
+  the pragma, the seven units run 1 found and no other, as far as
+  reading tells; and `random_test.c` at `-O2` in VLE.
+- **The agreement's and the smoke tests' last figures** for the eighteen
+  units: `13`'s at #39 for fourteen, #37 for frama-c-borrow, which #39
+  could not complete, and #29 for frama-c-range, frama-c-ptr and
+  frama-c-checked; summed, 70453 goals, Terminating and Unreachable 2869
+  of them, proved by WP itself 58823, by none 634, proved with
+  Terminating and Unreachable 69819. `16`'s at #23 for fifteen and #14
+  for those three.
+- **Ubuntu's cross compilers** for `10`'s drift check: still
+  13.3.0-6ubuntu2~24.04.2, as the machine models name them.
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| A1 | **The workflows**: every workflow but `12` runs, and no other; the push's two earlier commits start none. In `9`, `changes` and the eight probes' jobs, 65, the ten others skipped; `13`'s and `16`'s first jobs: "18 unit(s): ", the eighteen of "Measured here" in its order. | another set, or other units | H: `which_workflows.py` |
+| A2 | **`e200`, what the guards change**: green; its toolchain restored from the cache, the install and the build skipped; the probe's lines #231's, its notice #231's; no message in the log naming `__builtin_add_overflow`, `__builtin_sub_overflow` or `__builtin_mul_overflow`, or "unknown option after '#pragma GCC diagnostic' kind"; no "Broken pipe". | a failure, a build, another line of the probe, or one of those messages | H: GCC 4.9.4 defines `__GNUC__` as 4; the toolchain's key unchanged |
+| A3 | **`e200`, what stays**: "222 / 229 compiled" at twelve of the fifteen targets and levels, and "221 / 229 compiled" at `-O2` at `-mcpu=e200z0`, `-mcpu=e200z4` and `-mcpu=e200z4 -mhard-float`; the units that fail: `semantics/diag.h` as is and with `CANON_NO_GNU_EXTENSIONS`, and `test/semantics/diag_test.c`, at `diag.h`'s `{0}`; `test/semantics/borrow_test.c` at its own; `test/algo/fold_test.c`, `test/core/ownership_test.c` and `test/data/array_test.c` under `-Waddress`; `test/util/random_test.c` at `-O2` at those three; the notice "5 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 108 failed; report only"; then "REPORT ONLY: 108 compile(s) failed, not enforced". | another count, or another unit or reason | L: GCC 4.9 has not compiled `checked.h`'s portable C, nor 130 units past it, and NXP's VLE back end has not seen them at `-O2` |
+| A4 | **`2`'s 99 other jobs**: green; the `microblaze`, `e5500` and `armeb` legs and `leon` skipping their toolchains' builds, `gaisler` restoring its archives from the cache, `arm64_32` as pinned; their notices #231's, times and `embedded`'s slowest header aside, the `armhf-native` legs' processors following their runners, GitHub's notice of queue times on `arm64_32` among them; no annotation in `2` outside `e200` but those, 265; `embedded`, `arc` and `arm64_32` "OK", their compiles none failing. | a failure, a build of a toolchain, another notice or count | M: 99 jobs on outside sources |
+| A5 | **`1`**: its 41 jobs green, their notices #166's, times aside: the `cygwin`, `win32`, `win-arm64` and `freebsd` legs' as #166's, GitHub's notice of queue times on the macOS arm64 jobs where it posts one, and the `mingw` legs' MSYS2 cache warning where it comes; no other annotation. | a failure, another notice, or another warning or error | M–H: every compiler there takes the path it took |
+| A6 | **`3`**: its 29 jobs green, their notices #172's, times aside: "as pinned: 63 real finding(s) in 33 file and rule pair(s)" and "real 63; canary 3; total 66" among them, and the analyzers' and the coverage's figures #172's; GitHub's notice of queue times where it posts one; no other annotation. | a failure, or another notice | M–H: Cppcheck and its MISRA addon run here |
+| A7 | **The proofs, `4`, `5`, `6`, `7`, `10` and `11`**: their 14, 5, 11, 7, 29 and 99 jobs green, each notice #156's, #158's, #163's, #57's, #25's and #30's, notice for notice, times aside; `7`'s jobs without a notice, as at #57. | another figure, another notice, or a failure | M–H: WP reads the same text; a prover near its limit (VERIFY-200); `10`'s drift check on Ubuntu's archive |
+| A8 | **`16`**: its 19 jobs green; each of the eighteen units "as pinned", its smoke tests and failures by kind #23's for fifteen and #14's for frama-c-range ("smoke tests 299, passed 298, failed 1 (dead code 1); as pinned"), frama-c-ptr ("smoke tests 222, passed 222, failed 0; as pinned") and frama-c-checked ("smoke tests 142, passed 142, failed 0; as pinned"). | a failure, another count, or a difference | H: the same text |
+| A9 | **`13`**: its 74 jobs green; each of the eighteen units "Against its pins: 0 difference(s)", its goals in WP's report, with Terminating and Unreachable, "Proved by WP itself", "by none" and "Proved, with Terminating and Unreachable" #39's for fourteen, #37's for frama-c-borrow and #29's for frama-c-range, frama-c-ptr and frama-c-checked; the total "18 of 27 units: 70453 goals, Terminating and Unreachable 2869 of them; proved by WP itself 58823" and "by none 634; proved, with Terminating and Unreachable, 69819 / 70453". Each prover's count alone, the counts by three, two and one, the slow goals and the total's distinct names aside (VERIFY-226). | a failure, a difference, or another of the figures named | M: the same text, and the figures summed; GitHub's artifact service failed a unit at #39 |
+| A10 | **`14`, `15`, `17` and `18`**: their 14, 4, 1 and 21 jobs green, their notices #50's, #29's, #71's and #24's, times and `18`'s slowest names aside; `14`'s ten warnings #50's, message for message; no other annotation. | a failure, another notice, or another warning or error | M–H |
+| A11 | **`9`**: its 65 jobs that run green; their 75 notices #67's, the aorai, g11, hmframe, m4gap, pointer and smoke probes'; no other annotation. | a failure, another notice, or a warning or error | M–H |
+| A12 | **`19`**: its 21 jobs green, their notices #19's, times and slowest names aside; no run a budget skips. | a failure, or other words | M: CPAchecker reads what it read at #19, but its times near its limits |
+| A13 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #324's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 813 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #324's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times, which it
+posts as its capacity goes; the messages of a failure among the 222,
+if any; which errors past the first 20 lines the e200's failed compiles
+print.
+
+### What follows
+
+- If run 2 is as A3 says, what GCC 4.9 refuses besides is the author's
+  choice, the next record's: `diag.h`'s `{0}`, whose initializer WP reads
+  as stores (VERIFY-087), and `borrow_test.c`'s; the contracts' NULL
+  checks where a caller passes an address, in the macros or in the four
+  tests; and NXP's internal compiler error on `random_bool` at `-O2` in
+  VLE, a fault of NXP's compiler, worked around or pinned. Then the probe
+  pinned and the check enforced.
+- 15b is done once the e200 is compiled for as pinned, enforced.
