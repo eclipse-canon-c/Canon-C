@@ -214,6 +214,16 @@ static result_bool_Error fn_sum_positive_counting(void* acc, const int* elem, vo
     return result_bool_Error_ok(true);
 }
 
+/* For ALGO_FOLD and ALGO_FOLD_VEC, the fold functions through pointer
+ * variables, and each test's accumulator through one, acc_p: the macros
+ * compare fold_fn and acc_ptr with NULL, which GCC 4.9 warns of for a
+ * function's name or an object's address (-Waddress; docs/architectures.md,
+ * the e200; VERIFY-285). */
+static algo_fold_fn_int fn_sum_ptr          = fn_sum;
+static algo_fold_fn_int fn_product_ptr      = fn_product;
+static algo_fold_fn_int fn_count_gt_ptr     = fn_count_gt;
+static algo_fold_fn_int fn_sum_counting_ptr = fn_sum_counting;
+
 /* ALGO_FOLD_VEC requires a container with .items and .len */
 typedef struct { int* items; usize len; } IntContainer;
 
@@ -222,9 +232,10 @@ static void test_empty_sequence(void)
 {
     int arr[1] = {42};
     int acc = 99;
+    int* acc_p = &acc;
 
     /* Infallible: acc unchanged when len=0 */
-    ALGO_FOLD(&acc, arr, 0, int, fn_sum, NULL);
+    ALGO_FOLD(acc_p, arr, 0, int, fn_sum_ptr, NULL);
     EXPECT(acc == 99);
 
     /* Fallible: Ok(true) when len=0, acc unchanged */
@@ -251,9 +262,10 @@ static void test_single_element(void)
     int pos[] = {7};
     int neg[] = {-3};
     int acc = 0;
+    int* acc_p = &acc;
 
     /* Infallible single element */
-    ALGO_FOLD(&acc, pos, 1, int, fn_sum, NULL);
+    ALGO_FOLD(acc_p, pos, 1, int, fn_sum_ptr, NULL);
     EXPECT(acc == 7);
 
     /* Fallible: positive → Ok */
@@ -274,12 +286,13 @@ static void test_all_succeed(void)
 
     /* Sum = 15 */
     int acc = 0;
-    ALGO_FOLD(&acc, arr, 5, int, fn_sum, NULL);
+    int* acc_p = &acc;
+    ALGO_FOLD(acc_p, arr, 5, int, fn_sum_ptr, NULL);
     EXPECT(acc == 15);
 
     /* Product = 120 */
     acc = 1;
-    ALGO_FOLD(&acc, arr, 5, int, fn_product, NULL);
+    ALGO_FOLD(acc_p, arr, 5, int, fn_product_ptr, NULL);
     EXPECT(acc == 120);
 
     /* Fallible sum: all positive → Ok, sum=15 */
@@ -373,22 +386,23 @@ static void test_context_parameter(void)
 {
     int arr[] = {1, 5, 3, 8, 2, 10, 4};
     int acc = 0;
+    int* acc_p = &acc;
 
     /* Count elements > 4 */
     int threshold = 4;
-    ALGO_FOLD(&acc, arr, 7, int, fn_count_gt, &threshold);
+    ALGO_FOLD(acc_p, arr, 7, int, fn_count_gt_ptr, &threshold);
     EXPECT(acc == 3); /* 5, 8, 10 are > 4 */
 
     /* Count elements > 9 */
     acc = 0;
     threshold = 9;
-    ALGO_FOLD(&acc, arr, 7, int, fn_count_gt, &threshold);
+    ALGO_FOLD(acc_p, arr, 7, int, fn_count_gt_ptr, &threshold);
     EXPECT(acc == 1); /* only 10 */
 
     /* Count elements > 100 */
     acc = 0;
     threshold = 100;
-    ALGO_FOLD(&acc, arr, 7, int, fn_count_gt, &threshold);
+    ALGO_FOLD(acc_p, arr, 7, int, fn_count_gt_ptr, &threshold);
     EXPECT(acc == 0);
 }
 
@@ -399,14 +413,15 @@ static void test_fn_call_count(void)
 
     /* Infallible: always called exactly n times */
     int acc = 0;
+    int* acc_p = &acc;
     g_call_count = 0;
-    ALGO_FOLD(&acc, arr, 5, int, fn_sum_counting, NULL);
+    ALGO_FOLD(acc_p, arr, 5, int, fn_sum_counting_ptr, NULL);
     EXPECT(acc == 15);
     EXPECT(g_call_count == 5);
 
     /* Infallible, empty: called 0 times */
     g_call_count = 0;
-    ALGO_FOLD(&acc, arr, 0, int, fn_sum_counting, NULL);
+    ALGO_FOLD(acc_p, arr, 0, int, fn_sum_counting_ptr, NULL);
     EXPECT(g_call_count == 0);
 
     /* Fallible: stops at first error (index 2 = -3) */
@@ -432,8 +447,9 @@ static void test_fold_vec(void)
     int data[] = {10, 20, 30};
     IntContainer v = { data, 3 };
     int acc = 0;
+    int* acc_p = &acc;
 
-    ALGO_FOLD_VEC(&acc, v, int, fn_sum, NULL);
+    ALGO_FOLD_VEC(acc_p, v, int, fn_sum_ptr, NULL);
     EXPECT(acc == 60);
 
     /* Fallible vec variant */
@@ -451,7 +467,7 @@ static void test_fold_vec(void)
     /* Empty vec */
     IntContainer empty_v = { data, 0 };
     acc = 99;
-    ALGO_FOLD_VEC(&acc, empty_v, int, fn_sum, NULL);
+    ALGO_FOLD_VEC(acc_p, empty_v, int, fn_sum_ptr, NULL);
     EXPECT(acc == 99);
 }
 

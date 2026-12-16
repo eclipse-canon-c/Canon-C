@@ -33,7 +33,7 @@ name: "2 · Platforms"
 # runner, measured by VERIFY-280's run 1 and as pinned since VERIFY-281;
 # the headers and tests compiled for NXP's e200 cores with VLE, with
 # NXP's GCC 4.9.4 built from NXP's sources and patches, measured by
-# VERIFY-283's and VERIFY-284's runs; finite math, refused, and the headers a build without a C library can
+# VERIFY-283's to VERIFY-285's runs; finite math, refused, and the headers a build without a C library can
 # use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
 on:
@@ -2650,8 +2650,12 @@ jobs:
   #    VERIFY-283's run 1 measured: the probe printed; the compile check
   #    reported only, 92 of the 229 units at each target and level; and a
   #    failed build would have been reported in a notice, the job green
-  #    without the toolchain. VERIFY-284's run 2 measures again, with
-  #    checked.h's builtins and diag.h's pragma by GCC's version.
+  #    without the toolchain. VERIFY-284's run 2, with checked.h's
+  #    builtins and diag.h's pragma by GCC's version: 222 of the 229, 221
+  #    at -O2 in VLE. VERIFY-285's run 3 measures again, with diag.h's and
+  #    borrow_test.c's initializers naming a member, where GCC 4.9 warned
+  #    of {0}, and three tests passing pointer variables, where it warned
+  #    of an address compared with NULL in a macro's expansion.
   # -------------------------------------------------------------------------
   e200:
     runs-on: ubuntu-24.04

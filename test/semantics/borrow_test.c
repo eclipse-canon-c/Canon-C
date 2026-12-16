@@ -589,10 +589,10 @@ static void test_bytes_slice_start_beyond_len_returns_empty(void)
 
 static void test_bytes_slice_null_ptr_returns_empty(void)
 {
-    /* {0} initializer covers all fields including the lifetime fields under
-     * CANON_LIFETIME_DEBUG. The subsequent assignments overwrite bytes and
-     * source; the lifetime fields stay at their safe untracked defaults. */
-    borrowed_bytes b = {0};
+    /* Every field zero, the lifetime fields under CANON_LIFETIME_DEBUG too:
+     * named, not {0}, which GCC 4.9 warns of (VERIFY-285). The assignments
+     * below overwrite bytes and source; the lifetime fields stay untracked. */
+    borrowed_bytes b = { .source = NULL };
     b.bytes  = cbytes_empty();
     b.source = NULL;
     borrowed_bytes sub = borrowed_bytes_slice(b, 0, 1);

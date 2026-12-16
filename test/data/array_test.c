@@ -438,9 +438,13 @@ static void test_as_bytes(void)
 static void test_array_for(void)
 {
     array_int_8 a = array_int_8_zero();
+    /* A pointer variable, not &a: ARRAY_FOR compares arr_ptr with NULL,
+     * which GCC 4.9 warns of for an object's address (-Waddress;
+     * docs/architectures.md, the e200; VERIFY-285). */
+    array_int_8* a_ptr = &a;
 
     /* Write using ARRAY_FOR */
-    ARRAY_FOR(int, 8, &a, i) {
+    ARRAY_FOR(int, 8, a_ptr, i) {
         a.items[i] = (int)i * 3;
     }
 

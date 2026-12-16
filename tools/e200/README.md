@@ -82,15 +82,15 @@ each target and level, 91 at `-O2` in VLE. What stopped the rest, GCC
   wherever `__GNUC__` was defined and `__clang__` was not, and GCC added
   that warning in 7: GCC 4.9 warns of the option it does not know
   (`-Wpragmas`), and `-Werror` makes that an error. And GCC 4.9's
-  `-Wmissing-braces` warns of its `Diag d = {0};`, a `Diag`'s first
-  member an array, as of the `{0}` in
+  `-Wmissing-braces` and `-Wmissing-field-initializers` warn of its
+  `Diag d = {0};`, a `Diag`'s first member an array, as of the `{0}` in
   `test/semantics/borrow_test.c`.
-- Its `-Waddress` warns where a test passes the address of an object,
-  an array or a function to a macro whose contract compares it with
-  NULL: `ALGO_FOLD` (`test/algo/fold_test.c`), `CANON_DROP` and
-  `CANON_DROP_IF` (`test/core/ownership_test.c`), `ARRAY_FOR`
-  (`test/data/array_test.c`) and `DIAG_PUSH_FMT`
-  (`test/semantics/diag_test.c`).
+- Its `-Waddress` warns where a test passes the address of an object or
+  a function's name to a macro that compares it with NULL: `ALGO_FOLD`
+  (`test/algo/fold_test.c`), `CANON_DROP` and `CANON_DROP_IF`
+  (`test/core/ownership_test.c`) and `ARRAY_FOR`
+  (`test/data/array_test.c`); not an array or a string literal, as run
+  2 found, so not `diag_test.c`'s calls of `DIAG_PUSH_FMT`.
 - NXP's VLE back end fails on `util/random.h`'s `random_bool` at `-O2`,
   in `test/util/random_test.c`: an internal compiler error, "insn does
   not satisfy its constraints" for its `*rotlsi3_internal4`, an AND of
@@ -99,7 +99,24 @@ each target and level, 91 at `-O2` in VLE. What stopped the rest, GCC
 Since VERIFY-284 `checked.h` takes GCC's overflow builtins from its 5
 and `diag.h` its pragma from its 7, the portable C and no pragma before
 them, and the check prints every error of a failed compile after its
-first 20 lines. Run 2, VERIFY-284's, measures them, still reported only.
+first 20 lines. Run 2, VERIFY-284's, measured 222 of the 229 units at
+each target and level, and 221 at `-O2` in VLE: the seven above, and
+`random_test.c`.
+
+Since VERIFY-285 `diag.h`'s `diag_init` writes
+`{ .frames = { [0] = { .file = NULL } } }` and `borrow_test.c`
+`{ .source = NULL }`: GCC 4.9 warns of missing braces only where it
+opens one itself, and of a missing field not where the initializer names
+a member (its `c-typeck.c`); Frama-C 25 reads `diag_init` as it read
+`{0}`, and MISRA C's rule 9.3 lets designated initializers set part of
+an array. And the three tests pass pointer variables. GCC before 7 warns
+of an address compared with NULL in a macro's expansion as anywhere; GCC
+7 stopped (`from_macro_expansion_at`, its `c-typeck.c`). So a caller
+with GCC 4.9 and `-Werror` passes `ALGO_FOLD`, `ALGO_FOLD_RESULT`, their
+`_VEC` forms, `ARRAY_FOR`, `CANON_DROP` and `CANON_DROP_IF` a pointer
+variable, or adds `-Wno-address` (`docs/architectures.md`). Run 3,
+VERIFY-285's, measures them, still reported only; NXP's error on
+`random_bool` is its compiler's, to be pinned.
 
 **Here.** On Ubuntu 24.04, with GMP's, MPFR's and MPC's headers
 (`libgmp-dev`, `libmpfr-dev`, `libmpc-dev`), `flex`, `bison` and `gawk`

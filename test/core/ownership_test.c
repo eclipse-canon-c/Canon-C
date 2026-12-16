@@ -70,6 +70,11 @@ typedef struct { i32 value; } Widget;
 static int  g_free_call_count = 0;
 static void widget_free(Widget* w) { (void)w; g_free_call_count++; }
 
+/* widget_free through a pointer variable: CANON_DROP and CANON_DROP_IF
+ * compare free_fn with NULL, which GCC 4.9 warns of for a function's name
+ * (-Waddress; docs/architectures.md, the e200; VERIFY-285). */
+static void (*widget_free_fn)(Widget* w) = widget_free;
+
 /* Generate owned/borrowed wrappers for Widget */
 DEFINE_OWNED(Widget)
 DEFINE_BORROWED(Widget)
@@ -127,7 +132,7 @@ static void test_canon_drop_calls_free_fn(void)
 {
     Widget* p      = (Widget*)&g_free_call_count;
     int     before = g_free_call_count;
-    CANON_DROP(p, widget_free);
+    CANON_DROP(p, widget_free_fn);
     EXPECT(g_free_call_count == before + 1);
     EXPECT(p == NULL);
 }
@@ -136,7 +141,7 @@ static void test_canon_drop_nulls_pointer(void)
 {
     Widget  w = {0};
     Widget* p = &w;
-    CANON_DROP(p, widget_free);
+    CANON_DROP(p, widget_free_fn);
     EXPECT(p == NULL);
 }
 
@@ -146,7 +151,7 @@ static void test_canon_drop_if_null_is_noop(void)
 {
     Widget* p      = NULL;
     int     before = g_free_call_count;
-    CANON_DROP_IF(p, widget_free);
+    CANON_DROP_IF(p, widget_free_fn);
     EXPECT(g_free_call_count == before);
     EXPECT(p == NULL);
 }
@@ -156,7 +161,7 @@ static void test_canon_drop_if_non_null_calls_free(void)
     Widget  w      = {0};
     Widget* p      = &w;
     int     before = g_free_call_count;
-    CANON_DROP_IF(p, widget_free);
+    CANON_DROP_IF(p, widget_free_fn);
     EXPECT(g_free_call_count == before + 1);
     EXPECT(p == NULL);
 }
@@ -165,7 +170,7 @@ static void test_canon_drop_if_nulls_pointer(void)
 {
     Widget  w = {0};
     Widget* p = &w;
-    CANON_DROP_IF(p, widget_free);
+    CANON_DROP_IF(p, widget_free_fn);
     EXPECT(p == NULL);
 }
 

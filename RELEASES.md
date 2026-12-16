@@ -41,3 +41,10 @@ record; v1.3.0 itself is not changed.
   them and they were not there; Clang keeps them. **`semantics/diag.h`**
   turns off `-Wformat-truncation` from GCC 7, which added the warning.
   NXP's GCC 4.9.4 for its e200 cores is such a GCC (VERIFY-284).
+- **`semantics/diag.h`'s `diag_init`** names its first frame's first
+  member in its initializer, where it wrote `{0}`: the same zeros, and
+  GCC 4.9's `-Wmissing-braces` and `-Wmissing-field-initializers`, of
+  `-Wall` and `-Wextra`, no longer warn wherever `diag.h` is included.
+  What GCC before 7 still warns of, an address a caller passes to a
+  macro that compares it with NULL: `docs/architectures.md`, the e200
+  (VERIFY-285).
