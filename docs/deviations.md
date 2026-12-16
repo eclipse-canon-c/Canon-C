@@ -70255,3 +70255,203 @@ to 106 s, `8` in 20 s.
 LP64D, under qemu-user's `la464`, with Ubuntu's cross GCC 13.3 and glibc
 2.39, at Release and Debug, each also with `CANON_LIFETIME=debug`: every
 one passes. '31 is done.
+
+---
+
+## VERIFY-283: Pre-registration — 15b: PowerPC e200 with VLE, NXP's GCC 4.9.4 Built from NXP's Sources and Patches, the Headers and Tests Compiled for It, Run 1 Measuring
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-283 |
+| **Date**       | 2026-12-16 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 81a1828b (VERIFY-282's change; its close is pushed with this): `2` #230 and `8` #323 there, green. |
+| **Scope**      | `.github/workflows/platforms.yml`: a job, `e200`, its paths and the file's opening comment; `tools/e200/` (`build.sh`, `probe.sh`, `sources.sha256`, `patches.sha256`, `README.md`), new; `docs/architectures.md` (a row, the planned entry out, a paragraph), `docs/status.md` (a row, a line), `docs/verification.md` (a sentence, a row) and the workflow map. No library or test file. |
+| **Category**   | To-do item 15b, PowerPC e200 with VLE: the author's choice of 2026-12-16, the next in order, with NXP's own source checked first, the author's choice too. |
+
+### What is missing
+
+`docs/architectures.md` plans the e200 under "Compiled for": "with
+NXP's GCC 4.9.4 and its VLE patches, built from their sources once NXP's
+own are found and the patches checked against them; compiled only, since
+no emulator runs VLE code." The e200 cores of NXP's MPC5xxx automotive
+microcontrollers run VLE, Power ISA's encoding of 16- and 32-bit
+instructions, and the e200z0 runs nothing else. NXP's compiler for them,
+in S32 Design Studio for Power, is GCC 4.9.4 with NXP's patches. Nothing
+here builds it, or compiles Canon-C for the e200; and no GCC the project
+compiles with is as old, avr-gcc 7, for AVR's tiers, the oldest. The
+author downloaded NXP's source packages for S32 Design Studio for Power
+2017.R1 and its Update 2 from NXP's site on 2026-12-16; the patches are
+checked against them below.
+
+### What is decided
+
+- **A build, `tools/e200/build.sh`**, as `tools/e5500/build.sh` is one,
+  of the toolchain NXP's job ELe200 builds, `powerpc-eabivle`: GCC 4.9.4
+  and binutils 2.28 from GNU's server, newlib 2.2.0 from sourceware's,
+  each tarball's SHA-256 that of UP2's copy (`sources.sha256`); the 77
+  patches of the public copy for these three, fetched from GitHub at the
+  copy's commit, each file's SHA-256 pinned (`patches.sha256`), applied
+  with `patch -p1` in the copy's order, a rejected hunk taken in GCC's
+  testsuite alone; NXP's options, from 2017.R1's build scripts, but C
+  only, one set of libraries, no LTO, sysroot or GDB, and GCC's own C++
+  compiled as C++98 by the runner's GCC 13. Each step's output goes to a
+  log, whose last lines a failure prints, as at `e5500`.
+- **A job, `e200`**, in `2 · Platforms`, on `ubuntu-24.04`: the
+  toolchain restored from the Actions cache, its key the hash of
+  `build.sh` and the two pins; on a miss, GMP's, MPFR's and MPC's
+  headers, flex, bison and gawk installed through
+  `.github/actions/apt-install`, the toolchain built, and saved only if
+  the build succeeded (`actions/cache/restore` and `save`, as the jobs of
+  `analysis.yml` that build CompCert keep theirs), so that the cache
+  never holds a failed build.
+- **A probe, `tools/e200/probe.sh`**, as `tools/arm64_32/probe.sh` is
+  one: GCC's version and target, binutils' and newlib's, how GCC was
+  configured and its multilibs; at each target, the type sizes and types,
+  the byte order, PowerPC's macros, an empty unit at `-O0`, `-Os` and
+  `-O2` and under the project's warning flags, and the instructions of
+  `x + 1` at `-O2`. The build's paths written `<src>` and `<prefix>`; with
+  `PINS`, its output must be that file's.
+- **The compile check, `tools/embedded_compile_check.sh`**, unchanged,
+  as for ARC and arm64_32, at five targets: `-mcpu=e200z0`, GCC's default
+  here, VLE alone and no floating-point unit; and the four that NXP's
+  ELe200 job runs GCC's testsuite at, `-mcpu=e200z4` with neither,
+  either and both of `-mno-vle` and `-mhard-float`.
+- **Run 1 measures**: the build step `continue-on-error`, a failed build
+  reported in a notice and the job green without the toolchain; the
+  probe printed, not pinned; the compile check reported only
+  (`CANON_COMPILE_REPORT_ONLY`). Pinning the probe, enforcing the check,
+  and what the library does with GCC 4.9 are the next records', the
+  author's choice.
+- **The docs**: a row in `docs/architectures.md`'s "Compiled for", its
+  planned entry taken out and the paragraph on why e200 left "Waiting for
+  a compiler" brought up to date; a row and the line on automotive in
+  `docs/status.md`; a sentence and a row in `docs/verification.md`; the
+  workflow map; `tools/e200/README.md`.
+
+### Measured here
+
+- **NXP's packages**, as the author downloaded them. 2017.R1's,
+  `S32DS_PA_2017.R1_GCC.tar`: its `source_release/build_gnu` holds NXP's
+  build scripts, whose README builds this compiler with `build.sh s=F494
+  ELe200`; `f-sources/F494` lists its sources and 104 patches, in the
+  order applied; `f-sources/F494-sources` names GCC 4.9.4's tarball at
+  ftp.gnu.org and newlib 2.2.0's at sources.redhat.com (binutils' line
+  there is 2.25's); `f-jobs/ELe200` gives the target, `powerpc-eabivle`,
+  GCC's `--with-cpu=e200z0`, newlib's options, and the four variants its
+  testsuite runs at; `build.sh` the options for every bare-metal GCC and
+  newlib, and the steps: binutils, GCC without headers, newlib, GCC again
+  with them. Update 2's, `S32DS_PA_2017.R1_UP2_GCC.tar`, SHA-256
+  `7c58b72e626a4b54672ffbd2bca0d4ccff237c41c1234219d1070b21c188be04` as
+  the author computed it: its `ELe200`, dated 2018-04-16, holds the
+  release tarballs, among them `gcc-4.9.4.tar.bz2`,
+  `binutils-2.28.tar.bz2` and `newlib-2.2.0.tar.gz`, their SHA-256
+  `sources.sha256`'s, and the 114 patches it applied
+  (`patches_applied`).
+- **The public copy**, github.com/fpoussin/gcc-powerpc-eabivle, three
+  commits of 2021-09-26 and 27, the last 8f54d350: 114 patch files,
+  binutils' 11, GCC's 57, newlib's 9, GDB's 8, glibc's 24 and five
+  others', each named with its place in NXP's list (`sort_patches.sh`,
+  whose list is 2017.R1's F494 list, 104 entries in their order). Against
+  UP2's 114: the same names; 112 byte for byte; `gcc.rm_slow_tests_vle`
+  131 bytes shorter, the lines of `gfortran.dg/fmt_fw_d.f90`, which it
+  deletes, without the carriage returns that UP2's copy and GCC's tarball
+  have; `gcc.rm_e500v2_loops_48` without UP2's hunk deleting
+  `gfortran.dg/alloc_comp_default_init_1.f90`. Both touch GCC's testsuite
+  alone; the copy's own `build.sh` runs `dos2unix` over `gfortran.dg`
+  first, "patching will fail otherwise". Against 2017.R1's: 101 byte for
+  byte; five of them changed in UP2, `gcc.vle_494`, `bin.2-28-plt` and
+  `newlib.vle-2.2` among them, as the copy has them; seven added in UP2,
+  `bin.2-28-fix_wait`, `gcc.restgpr_x_for_altivec` and
+  `newlib.nano-fix-ppc-va-args-ptr` among them. So the copy is UP2's.
+- **The 77 for GCC, binutils and newlib** (`patches.sha256`, the SHA-256
+  of each at 8f54d350): 75 byte for byte UP2's; in the copy's order,
+  `LC_ALL=C`, the 74 that 2017.R1's list holds in its order, then the
+  three UP2 added, last in their project.
+- **Applied**, as `build.sh` applies them (`patch -p1 -s --batch
+  --forward`), to UP2's own tarballs: binutils' 11 and newlib's 9 clean;
+  GCC's 57 but the hunk of `gcc.0068.rm_slow_tests_vle.patch` that
+  deletes `fmt_fw_d.f90`, "Reversed (or previously applied) patch
+  detected!", the file's 131 lines having carriage returns in GCC's
+  tarball and not in the copy; with offsets or fuzz at 36 files, as
+  NXP's own `patch -p1` allows. And `build.sh` itself, its fetch given
+  UP2's tarballs and stopped after the patches: the pinned commit fetched
+  from GitHub, every pin OK, and the lines Z2 quotes.
+- **The compiler, from its sources as patched**: for `powerpc-*-eabivle`,
+  `config.gcc` takes `rs6000/sysv4.h`, `singlefp.h`, `e200.h` and
+  `newlib-stdint.h`, and `t-e200`'s multilibs, 37 by its options and
+  exceptions, GCC's default among them; so `size_t` is `unsigned int`,
+  `ptrdiff_t` and `intptr_t` `int`, `int32_t` `long int`, `wchar_t`
+  `long int`, `long double` 64 bits, as `double` (`rs6000.c`'s default),
+  plain `char` unsigned. `rs6000-cpus.def` gives each e200 VLE and soft
+  float by default; `e200.h` puts the floating point of `-mhard-float`,
+  single precision, in the general registers; `rs6000-c.c` defines
+  `__PPCVLE__` with VLE, `__PPCE200Z0__` to `__PPCE200Z7__` by core,
+  `_SOFT_FLOAT` with soft float, and so `__NO_FPRS__` and `_SOFT_DOUBLE`
+  at every e200. Its objdump disassembles a section marked VLE as VLE.
+- **The library with GCC 4.9.4.** Its `builtins.def` has no
+  `__builtin_add_overflow`, `__builtin_sub_overflow` or
+  `__builtin_mul_overflow`, GCC 5's, which `core/primitives/checked.h`
+  calls wherever `__GNUC__` is defined; at `-std=c99` a call of an
+  undeclared function is warned of (`-Wimplicit-function-declaration`),
+  an error under `-Werror`. Its options have no `-Wformat-truncation`,
+  GCC 7's, which `semantics/diag.h`'s pragma names wherever `__GNUC__` is
+  defined and `__clang__` is not; its `c-pragma.c` warns "unknown option
+  after '#pragma GCC diagnostic' kind" (`-Wpragmas`, on by default), an
+  error under `-Werror`. Every other builtin the library calls is in its
+  `builtins.def`. Of the check's 229 units, 132 include `checked.h`, and
+  3 `diag.h` without it (`semantics/diag.h`, as is and with
+  `CANON_NO_GNU_EXTENSIONS`, and `test/semantics/diag_test.c`): 96 header
+  units, 48 headers twice, and 39 tests, by the runner's GCC's lists of
+  what each unit includes (`-M`), built as the check builds them. The
+  other 94 include neither; the `{0}` initializers among what they read,
+  which GCC 4.9's `-Wmissing-braces` warns of where the first member is
+  an aggregate, start scalars, and structs whose first member is a
+  scalar.
+- **The probe**, against Ubuntu's `powerpc-linux-gnu-gcc` 13.3, not
+  NXP's: its lines for each target, the types and macros of that
+  compiler; with its own output as `PINS`, "as pinned (…, 26 lines)", exit
+  status 0; with a line changed, the diff, "FAIL: not as pinned", exit
+  status 1.
+- **The compile check**, with a stand-in compiler that fails each unit
+  that includes `checked.h` or `diag.h` and compiles the others with the
+  runner's GCC, at five targets: "94 / 229 compiled" on each of its
+  fifteen lines, its notice "5 targets x 3 levels, 229 units each (85
+  headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 2025
+  failed; report only", then "REPORT ONLY: 2025 compile(s) failed, not
+  enforced", exit status 0.
+- **The runner**: `ubuntu-24.04`'s README, image 20261129.29.1: curl,
+  git, bzip2, flex, bison, texinfo 7.1 and `dpkg-dev`, and so `patch`;
+  GCC 13.3.0 the default; no gawk.
+- **`which_workflows.py`**: `2` and `8`. Its check: "workflow lists: 19
+  workflows, 813 files their jobs read against their paths: 0
+  problem(s)", `build.sh` and `probe.sh` the new ones.
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Z1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| Z2 | **`e200`'s sources**: the job green, at its first attempt, its cache missed; its build step prints "6c11d292cd01b294f9f84c9a59c230d80e9e4a47e5c6355f046bb36d4f358092  gcc-4.9.4.tar.bz2", "6297433ee120b11b4b0a1c8f3512d7d73501753142ab9e2daa13c5a3edd32a72  binutils-2.28.tar.bz2" and "f8add263b0737591aff451b12a00c262c2efac4fa87d741fa1c318fc3bb335be  newlib-2.2.0.tar.gz", then "gcc-4.9.4.tar.bz2: OK", "binutils-2.28.tar.bz2: OK" and "newlib-2.2.0.tar.gz: OK"; "77 patches, each as pinned"; "binutils-2.28: 11 patches applied in order", "gcc-4.9.4: 57 patches applied in order; hunks in GCC's testsuite rejected: gcc.0068.rm_slow_tests_vle.patch" and "newlib-2.2.0: 9 patches applied in order". | a failure, another SHA-256, a pin not OK, or another line | M: GCC's and binutils' tarballs are, by these SHA-256, GNU's as I know them; newlib's is not known here; the patches applied here to UP2's tarballs |
+| Z3 | **The build**: binutils, GCC's compiler, newlib and libgcc built and installed, the step's version line "powerpc-eabivle-gcc (GCC) 4.9.4"; the toolchain saved to the cache; no notice of a failed build. | a failed step, another version, or the toolchain not saved | M: not built here; GCC 4.9.4's C++ compiled as C++98 by GCC 13.3 |
+| Z4 | **The probe** printed: "gcc: powerpc-eabivle-gcc (GCC) 4.9.4", "target: powerpc-eabivle", "as: GNU assembler (GNU Binutils) 2.28", "newlib: 2.2.0" and "multilibs: .;"; at each of the five targets, these lines, each indented two spaces in the log: "char unsigned, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, big-endian"; "size_t unsigned int; ptrdiff_t int; intptr_t int; int32_t long int; int64_t long long int; intmax_t long long int; wchar_t long int"; "long double's mantissa 53 bits, double's 53; FLT_EVAL_METHOD 0"; "-O0: status 0, no message", and so at `-Os` and `-O2`; "-std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message"; PowerPC's macros with `__PPCVLE__` at the three targets without `-mno-vle` and not at the two with it, `__PPCE200Z0__` at the first and `__PPCE200Z4__` at the other four, `_SOFT_FLOAT` at the three without `-mhard-float` and not at the two with it, and `__NO_FPRS__` and `_SOFT_DOUBLE` at all five; `x + 1` at `-O2` ending in VLE's `se_blr` at the three VLE targets, and "x + 1 at -O2: addi blr" at the two with `-mno-vle`; then "not pinned"; one notice. | another value in any of these lines, a macro otherwise, or another count of notices | M: read from GCC 4.9.4's sources as patched; nothing of it run here; on Z3 |
+| Z5 | **The compile check's failures**: its version line "powerpc-eabivle-gcc (GCC) 4.9.4"; at each of the five targets and three levels, each of the 135 units that include `checked.h` or `diag.h` fails: `checked.h`'s at the implicit declaration of `__builtin_add_overflow`, its first overflow builtin, `diag.h`'s at its pragma's unknown option, each an error under `-Werror`. | one of them compiling, or failing otherwise, at any target or level | H: GCC 4.9.4's sources have neither the builtins nor the warning; the units counted here; on Z3 |
+| Z6 | **And the rest**: the other 94 compile at every target and level, "94 / 229 compiled" on each of the fifteen lines; one notice, "5 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 2025 failed; report only"; then "REPORT ONLY: 2025 compile(s) failed, not enforced". | a failure among the 94, another line, or another count | L: GCC 4.9's warnings are not those of the compilers the check has run with, and its VLE back end has not compiled the library; on Z3 |
+| Z7 | **`2`'s other jobs**: green, the `microblaze`, `e5500` and `armeb` legs and `leon` skipping their toolchains' builds, `gaisler` restoring its archives from the cache, `arm64_32` as pinned, `loongarch64`'s legs as at #230; their notices #230's, times and `embedded`'s slowest header aside, the `armhf-native` legs' processors following their runners, GitHub's notice of queue times on `arm64_32` among them; no annotation in `2` outside `e200` but those, 265. | a failure, a build of a toolchain, another notice, another annotation or count | M: 99 jobs on outside sources (Ubuntu's archive and Azure's mirror, the Actions cache, TI's and Microchip's downloads, GitHub's artifact service, GitHub's own notice) |
+| Z8 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #323's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 813 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #323's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: from which of its addresses each tarball came; the
+build's time and size; the installs, how many package files and from
+where; the probe's line of how GCC was configured, the rest of its
+macros' lines, and the instructions before `se_blr`; the messages of a
+failure among the 94, if any; the times.
+
+### What follows
+
+- What the library does with GCC 4.9, the author's choice: if run 1 is
+  as Z5 says, `checked.h`'s overflow builtins and `diag.h`'s pragma taken
+  only from the GCC versions that have them, 5 and 7, their C paths
+  otherwise, so that NXP's GCC compiles every unit that Z6 does not find
+  failing; then the probe pinned and the check enforced.
+- 15b is done once the e200 is compiled for as pinned, enforced.
