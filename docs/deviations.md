@@ -69748,3 +69748,95 @@ paper it found are listed by the paper's section (VERIFY-039, "Closed
 word. '51 is done. A line a prediction quotes is checked whole against
 the last run's log before the record is committed, not read from a table
 that cuts it.
+
+---
+
+## VERIFY-279: Pre-registration — '60: TI C55x and MIL-STD-1750A Named under "Not Supported", Their Bytes 16 Bits
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-279 |
+| **Date**       | 2026-12-16 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 53b57b38 (VERIFY-278's change; its close is pushed with this): `8` #319 there, green. |
+| **Scope**      | `docs/architectures.md`, "Not supported": two rows, TI C55x and MIL-STD-1750A, and their sources; `docs/status.md`: the two in its list of what is not supported. No code, contract, pin, workflow or other document changes. |
+| **Category**   | To-do item '60, MIL-STD-1750A and TI C55x under "Not supported": the author's choice of 2026-12-16, of four, the next in order. |
+
+### What is missing
+
+"Not supported", in `docs/architectures.md`, names TI's C28x "and other
+processors with 16-bit bytes", 8051 and STM8, Renesas RL78 and Analog
+Devices' SHARC addressing words; `docs/status.md`'s list names the same.
+Two architectures whose C implementations Canon-C cannot work with, found
+in the gap review of 2026-12-04, are named nowhere: TI's C55x DSPs and
+MIL-STD-1750A. A reader looking for either cannot tell whether it was
+looked at, nor what refuses it.
+
+### What is decided
+
+- **Two rows under "Not supported"**, after the C28x's, whose kind they
+  share: 16-bit bytes. Each says what refuses it, in its compiler's or its
+  standard's own words, and what a subset (issue #14) would lose beyond
+  `u8` and `i8`; their sources join the section's.
+- **TI C55x**, from TI's compiler guide: `char` 16 bits, so `uint8_t`
+  cannot exist; `long long` 40 bits, so neither can `int64_t` or
+  `uint64_t`; `double` 32 bits. A subset would lose `u64`, `i64` and `f64`
+  too.
+- **MIL-STD-1750A**, from the standard and GCC's port: the standard
+  addresses 16-bit words, and the port made the word its byte, `char` 16
+  bits; the standard's floating point is 32 and 48 bits, two's complement,
+  not IEEE 754, and the port's `double` 48 bits. GCC obsoleted the port in
+  3.1 and removed it in 3.3.
+- **`docs/status.md`** names both among the targets whose bytes are not
+  8 bits.
+- **No compiler is run here**: the rows rest on the documents read. Whether
+  Canon-C takes bytes other than 8 bits stays the author's decision, to-do
+  item '38, deferred; these are two more cases for it.
+
+### Measured here
+
+- **TI's compiler guide**, SPRU281G (December 2011), section 5.4, Table
+  5-1, p. 84: `char` and `unsigned char` 16 bits; `short` and `int` 16;
+  `long` 32; `long long` 40 bits, -549 755 813 888 to 549 755 813 887;
+  `float`, `double` and `long double` 32 bits, "IEEE 32-bit"; data
+  pointers 16 bits in the small memory model, 23 in the large; function
+  pointers 24. Its notes: "C55x Byte Is 16 Bits", `sizeof (int) == 1`;
+  "long long Is 40 Bits".
+- **The standard**, MIL-STD-1750A (USAF), 2 July 1980, with Notice 1 of
+  21 May 1982, in the copy the section cites: 4.1.5, floating point 32
+  bits, a 24-bit two's-complement mantissa and an 8-bit two's-complement
+  exponent; 4.1.6, extended, 48 bits, a 40-bit mantissa and an 8-bit
+  exponent; 4.5.1, "16-bit logical addresses to provide for referencing of
+  65,536 words"; 4.5.2, an optional expanded addressing of 1,048,576
+  words.
+- **GCC's port**, `gcc/config/1750a/1750a.h` at the tag
+  `releases/gcc-3.2.3` of GitHub's mirror of GCC's repository:
+  `BITS_PER_UNIT` 16, `UNITS_PER_WORD` 1, `CHAR_TYPE_SIZE` 16,
+  `SHORT_TYPE_SIZE` 16, `LONG_TYPE_SIZE` 32, `LONG_LONG_TYPE_SIZE` 64,
+  `FLOAT_TYPE_SIZE` 32, `DOUBLE_TYPE_SIZE` 48, `POINTER_SIZE` 16,
+  `SIZE_TYPE` and `PTRDIFF_TYPE` "int", `TARGET_FLOAT_FORMAT`
+  `UNKNOWN_FLOAT_FORMAT` ("1750a preliminary"). GCC 3.2.3's `config.gcc`
+  lists `1750a-*` among its obsolete configurations, built only with
+  `--enable-obsolete`; 3.3.0's names no 1750a. GCC 3.1's release notes
+  list "MIL-STD-1750A, `1750a-*-*`" among the obsolete systems.
+- **`which_workflows.py`**: the change alone starts none; with this record
+  and VERIFY-278's close, `8` alone, for `docs/deviations.md`.
+- **`8`'s 26 steps** pass with the record and the change. Record
+  coverage, run as its step runs it, with `--pending-from` the push's base,
+  53b57b38: its report 93 lines, #319's word for word but the base its two
+  "pending from" lines name, 53b57b38 where #319's name c1b9ced4. The
+  lines V2 quotes are each found whole in #319's log.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| V1 | **The workflows**: `8` alone runs, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| V2 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #319's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "workflow lists: 19 workflows, 809 files their jobs read against their paths: 0 problem(s)", and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #319's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times.
+
+### What follows
+
+- '60 is done with this record's close.
+- The next item, the author's choice: '32 is next in order.
