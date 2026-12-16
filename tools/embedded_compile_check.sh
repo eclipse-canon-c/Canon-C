@@ -37,7 +37,10 @@
 # every one is run at -O0, -Os and -O2. A job may give a list of its own in
 # CANON_COMPILE_TARGETS, one entry a line, and the title of its notice in
 # CANON_COMPILE_TITLE: the `arc` job does (VERIFY-106). Without them, the
-# list below and `embedded`.
+# list below and `embedded`. With CANON_COMPILE_REPORT_ONLY set, a failed
+# compile is printed and not enforced, the exit status 0, and the notice
+# says so: the `arm64_32` job's run 1, which measures (VERIFY-280). That
+# job runs this with macOS's own bash, 3.2, which has no mapfile.
 set -u
 OUT=$(mktemp -d)
 trap 'rm -rf "$OUT"' EXIT
@@ -55,14 +58,17 @@ TARGETS=(
   "riscv64-unknown-elf-gcc --specs=picolibc.specs -march=rv64imac -mabi=lp64 -mcmodel=medany"
 )
 if [ -n "${CANON_COMPILE_TARGETS:-}" ]; then
-  mapfile -t TARGETS < <(printf '%s\n' "$CANON_COMPILE_TARGETS" | grep -v '^[[:space:]]*$')
+  TARGETS=()
+  while IFS= read -r line; do TARGETS+=("$line"); done \
+    < <(printf '%s\n' "$CANON_COMPILE_TARGETS" | grep -v '^[[:space:]]*$')
 fi
 TITLE=${CANON_COMPILE_TITLE:-embedded}
 OPTS=(-O0 -Os -O2)
 INC="-I . -I core/primitives -I core -I semantics -I data -I algo -I util -I integrations/autosar -I test/integrations/autosar/stubs"
 WARN="-std=c99 -Wall -Wextra -Wpedantic -Werror"
 
-mapfile -t HEADERS < <(find core semantics data algo util -name '*.h' \
+HEADERS=()
+while IFS= read -r line; do HEADERS+=("$line"); done < <(find core semantics data algo util -name '*.h' \
   | grep -vE '_(impl|mangle)\.h$' \
   | grep -vE '^util/stopwatch\.h$' \
   | grep -vE '^data/hashmap/hashmap(_decl|_defn|_range|_fmt)?\.h$' | sort)
@@ -93,14 +99,17 @@ hashmap_tu() {
   esac
   printf '#include "data/hashmap/%s.h"\ntypedef int canon_tu_not_empty_;\n' "$1"
 }
-mapfile -t TESTS < <(find test -name '*_test.c' \
+TESTS=()
+while IFS= read -r line; do TESTS+=("$line"); done < <(find test -name '*_test.c' \
   | grep -vE '^test/concurrency/|^test/util/stopwatch_test\.c$' | sort)
 
 if [ "${#HEADERS[@]}" -eq 0 ] || [ "${#TESTS[@]}" -eq 0 ] || [ "${#TARGETS[@]}" -eq 0 ]; then
   echo "FAIL: empty header, test or target list"; exit 1
 fi
 # Each compiler's version once, in the order the targets name them.
-mapfile -t COMPILERS < <(for t in "${TARGETS[@]}"; do echo "${t%% *}"; done | awk '!seen[$0]++')
+COMPILERS=()
+while IFS= read -r line; do COMPILERS+=("$line"); done \
+  < <(for t in "${TARGETS[@]}"; do echo "${t%% *}"; done | awk '!seen[$0]++')
 for cc in "${COMPILERS[@]}"; do "$cc" --version | head -1; done
 echo "headers: ${#HEADERS[@]} + ${#HASHMAP[@]} hashmap, each twice  tests: ${#TESTS[@]}"
 UNITS=$(( ${#CONFIGS[@]} * (${#HEADERS[@]} + ${#HASHMAP[@]}) + ${#TESTS[@]} ))
@@ -132,7 +141,10 @@ for cpu in "${TARGETS[@]}"; do
     echo "[$cpu $opt] $n / $UNITS compiled"
   done
 done
-SUMMARY="${#TARGETS[@]} targets x ${#OPTS[@]} levels, ${UNITS} units each ($(( ${#HEADERS[@]} + ${#HASHMAP[@]} )) headers, with and without CANON_NO_GNU_EXTENSIONS, and ${#TESTS[@]} tests), ${FAILS} failed"
+SUMMARY="${#TARGETS[@]} targets x ${#OPTS[@]} levels, ${UNITS} units each ($(( ${#HEADERS[@]} + ${#HASHMAP[@]} )) headers, with and without CANON_NO_GNU_EXTENSIONS, and ${#TESTS[@]} tests), ${FAILS} failed${CANON_COMPILE_REPORT_ONLY:+; report only}"
 [ -n "${GITHUB_ACTIONS:-}" ] && echo "::notice title=${TITLE}::${SUMMARY}"   # VERIFY-050
-if [ "$FAILS" -ne 0 ]; then echo "FAIL: $FAILS compile(s) failed"; exit 1; fi
+if [ "$FAILS" -ne 0 ]; then
+  if [ -n "${CANON_COMPILE_REPORT_ONLY:-}" ]; then echo "REPORT ONLY: $FAILS compile(s) failed, not enforced"; exit 0; fi
+  echo "FAIL: $FAILS compile(s) failed"; exit 1
+fi
 echo "OK"

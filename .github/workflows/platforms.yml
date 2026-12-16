@@ -27,8 +27,10 @@ name: "2 · Platforms"
 # the tests on WebAssembly, wasm32-wasi, under Node.js's WASI, with
 # Ubuntu's clang and wasi-libc (VERIFY-266); the platform tiers for dsPIC
 # and PIC24's core, with Microchip's XC-DSC, fetched from Microchip;
-# finite math, refused, and the headers a build without a C library can
-# use, each with GCC and Clang.
+# the headers and tests compiled for arm64_32, watchOS's AArch64 with
+# 32-bit pointers, with Xcode's clang and watchOS SDK on the macos-26
+# runner, reported only (VERIFY-280); finite math, refused, and the
+# headers a build without a C library can use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
 on:
   push:
@@ -48,6 +50,7 @@ on:
       - 'integrations/**'
       - 'test/**'
       - 'tools/aarch64/**'                  # aarch64
+      - 'tools/arm64_32/**'                 # arm64_32
       - 'tools/armeb/**'                    # armeb
       - 'tools/avr/**'                      # avr
       - 'tools/cortexm/**'                  # cortex-m; msp430.py and the runners below import cortexm.py
@@ -66,7 +69,7 @@ on:
       - 'tools/wasm/**'                     # wasm
       - 'tools/xtensa/**'                   # xtensa
       - 'tools/avr_tier_check.sh'           # embedded
-      - 'tools/embedded_compile_check.sh'   # embedded, arc
+      - 'tools/embedded_compile_check.sh'   # embedded, arc, arm64_32
       - 'tools/finite_math_check.py'        # finite-math
       - 'tools/freestanding/**'             # freestanding; freestanding.py imports tools/size/size.py
       - 'tools/tier_check.sh'               # dspic; avr_tier_check.sh runs it
@@ -86,6 +89,7 @@ on:
       - 'integrations/**'
       - 'test/**'
       - 'tools/aarch64/**'
+      - 'tools/arm64_32/**'
       - 'tools/armeb/**'
       - 'tools/avr/**'
       - 'tools/cortexm/**'
@@ -2484,3 +2488,44 @@ jobs:
             xtensa_out/*.build.log
           if-no-files-found: warn
           retention-days: 90
+
+  # -------------------------------------------------------------------------
+  # 1t. arm64_32: watchOS's AArch64 with 32-bit pointers, compiled only
+  #     ('32, VERIFY-280)
+  #
+  #    Apple's ABI for the Apple Watch since Series 4: AArch64 code whose
+  #    pointers, long and size_t have 32 bits. Since watchOS 26, Series 9,
+  #    Ultra 2 and later run arm64 too, and a watch app carries both; the
+  #    older watches run arm64_32 alone. Only a watch runs it: the watchOS
+  #    simulator runs arm64 code on a Mac. On GitHub's macos-26 image,
+  #    Xcode 26.6, chosen by DEVELOPER_DIR so that a new default Xcode on
+  #    the image does not move this job: tools/arm64_32/probe.sh reports
+  #    what its clang and watchOS SDK are and the types at -arch arm64_32,
+  #    and tools/embedded_compile_check.sh compiles every public header, as
+  #    is and with CANON_NO_GNU_EXTENSIONS, and every test for it, at -O0,
+  #    -Os and -O2, under macOS's own bash, 3.2. VERIFY-280's run 1
+  #    measures: the probe printed, the compile check reported only.
+  # -------------------------------------------------------------------------
+  arm64_32:
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v6
+      - name: Xcode 26.6's clang and watchOS SDK, at arm64_32
+        run: |
+          cc=$(xcrun --sdk watchos --find clang)
+          sdk=$(xcrun --sdk watchos --show-sdk-path)
+          ver=$(xcrun --sdk watchos --show-sdk-version)
+          echo "$cc; $sdk; $ver"
+          echo "CC=$cc" >> "$GITHUB_ENV"
+          echo "TARGET_FLAGS=-arch arm64_32 -isysroot $sdk -mwatchos-version-min=$ver" >> "$GITHUB_ENV"
+      - name: What the toolchain is (printed, VERIFY-280's run 1)
+        timeout-minutes: 10
+        run: tools/arm64_32/probe.sh
+      - name: Compile the headers and tests for arm64_32 (no run; reported only, VERIFY-280's run 1)
+        timeout-minutes: 30
+        env:
+          CANON_COMPILE_TITLE: arm64_32
+          CANON_COMPILE_REPORT_ONLY: '1'
+        run: CANON_COMPILE_TARGETS="$CC $TARGET_FLAGS" tools/embedded_compile_check.sh

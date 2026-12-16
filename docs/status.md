@@ -56,6 +56,7 @@ With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 | WebAssembly | `wasm32-wasi`, under Node.js's WASI (since VERIFY-266) | clang 18, wasi-libc | run, exceptions pinned | — |
 | dsPIC33, PIC24 | bare metal, 16-bit `size_t` | Microchip's XC-DSC | build (Tier 0) | — |
 | ARC | bare metal: EM, HS, ARC700 | GCC 13.3, newlib | build | — |
+| AArch64 with 32-bit pointers, `long` and `size_t` (arm64_32) | watchOS, the Apple Watch's ABI since Series 4 (since VERIFY-280) | Apple Clang, Xcode 26.6's, with its watchOS SDK | build, reported only (VERIFY-280's run 1 measures) | — |
 
 With CompCert, the formally verified compiler (informational), 3.18 on
 Linux and bare metal since VERIFY-147, at macOS since VERIFY-148, under
