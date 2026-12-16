@@ -70035,6 +70035,7 @@ posts it.
 | **ID**         | VERIFY-281 |
 | **Date**       | 2026-12-16 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-16 — Scored: X1 to X6 MATCH. CLOSED: six of six ("Scored", below). `2` and `8` ran, green at their first attempt. The `arm64_32` job held to run 1: its probe's 20 lines as pinned, Xcode 26.6's Apple clang 21.0.0 and watchOS 26.5 SDK and the types at arm64_32 among them, and its compile check, enforced, compiled every header and test, 229 of 229 at each level. '32 is done: Canon-C is compiled for watchOS's arm64_32 on every push that touches it, held to its pins. The Status above is the record as committed. |
 | **Baseline**   | 82d46420 (VERIFY-280's change; its close is pushed with this): `2` #228 and `8` #321 there, green. |
 | **Scope**      | `tools/arm64_32/probe.sh` without its target line; `tools/arm64_32/probe.pinned`, new; `.github/workflows/platforms.yml`: the `arm64_32` job's probe given its pins, its compile check without the report-only switch, their comments; `tools/embedded_compile_check.sh` (a comment) and `tools/arm64_32/README.md`; `docs/architectures.md`, `docs/verification.md`, `docs/status.md` and the workflow map, each where it says the job reports only. No library or test file. |
 | **Category**   | To-do item '32, arm64_32: the author's choice of 2026-12-16, of three, VERIFY-280's run 1 pinned and enforced. |
@@ -70101,3 +70102,27 @@ for arm64_32, or a toolchain that moved, would leave the job green.
 
 - '32 is done with this record's close, if X2 and X3 hold.
 - The next item, the author's choice: '31 is next in order.
+
+### Scored (2026-12-16)
+
+The push of aabf398d, 1bfe510c and 23730b8b started two workflows, each
+at its first attempt: `8` #322, green in 20 s, and `2` #229, green in 9.4
+minutes. Their 97 jobs gave 261 annotations, all notices, all in `2`.
+
+| # | scored |
+|---|--------|
+| X1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started no run. |
+| X2 | **MATCH.** `arm64_32` green, at its first attempt, in 55 s, on the `macos-26-arm64` image; the probe's 20 lines `probe.pinned`'s, then "as pinned (tools/arm64_32/probe.pinned, 20 lines)"; its notice the one X2 quotes, word for word. |
+| X3 | **MATCH.** "229 / 229 compiled" at `-O0`, `-Os` and `-O2`; the notice "1 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed", word for word; then "OK". |
+| X4 | **MATCH.** Three, all notices: the probe's, the compile check's and GitHub's, with no title, "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times." |
+| X5 | **MATCH.** `2`'s 94 other jobs green; the `microblaze`, `e5500` and `armeb` legs and `leon` skipped their toolchains' builds, and `gaisler` restored its archives from the cache; their notices #228's, times aside, `embedded`'s slowest header the same, and the four `armhf-native` legs all on part 0xd49 this time, each running the tests on the processor, where #228's Debug debug and Release off legs had part 0xd84 and did not run; 258 annotations outside `arm64_32`. |
+| X6 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's summary line #321's, found whole; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)"; "workflow lists: 19 workflows, 811 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #321's. |
+
+Six of six.
+
+**Not predicted.** The times: `2` in 9.4 minutes, `arm64_32` in 55 s, `8`
+in 20 s.
+
+**Closed.** arm64_32 is held to VERIFY-280's run 1: what Xcode 26.6's
+toolchain is and the types at arm64_32 as pinned, and every header and
+test compiled for it, enforced. '32 is done.
