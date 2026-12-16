@@ -70987,3 +70987,112 @@ Six of six.
 **Closed.** `2` is green at master again: `diag.h`'s 2128 tokens pinned,
 and the `musl` legs run, their tests passing. Next, the e200's crash on
 `random_test.c` and its probe pinned, and its check enforced.
+
+---
+
+## VERIFY-287: Pre-registration — 15b: the e200 Held to Its Runs: the Probe Pinned, NXP's Compiler's Failure on random_test.c at -O2 in VLE Pinned, and the Check Enforced; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-287 |
+| **Date**       | 2026-12-17 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | b1beb2af (VERIFY-286's change; its close, e7309057, is pushed with this): `2` #234 and `8` #327, green. |
+| **Scope**      | `tools/embedded_compile_check.sh` (pinned failures); `tools/e200/probe.pinned` and `tools/e200/compile.pinned` (new); `platforms.yml`'s `e200` job; `tools/e200/probe.sh`'s and `tools/e200/README.md`'s text; `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
+| **Category**   | To-do item 15b, PowerPC e200 with VLE: the author's choice of 2026-12-16 after VERIFY-284, "Fix {0}s and tests", whose last step this is: NXP's crash pinned as its fault, then the check enforced. |
+
+### What is missing
+
+The `e200` job reports and does not hold. At #233 and #234, VERIFY-285's
+and VERIFY-286's runs, NXP's GCC 4.9.4 compiled the 229 units at twelve
+of its fifteen targets and levels and 228 at `-O2` at the three in VLE,
+`-mcpu=e200z0`, `-mcpu=e200z4` and `-mcpu=e200z4 -mhard-float`:
+`test/util/random_test.c` fails there, at each run since VERIFY-283's
+run 1, at an internal compiler error. NXP's VLE back end gives
+`random_bool`'s rotate and mask (`util/random.h:237`) the insn
+`*rotlsi3_internal4`, whose constraints it then does not satisfy: "insn
+does not satisfy its constraints", then "internal compiler error: in
+extract_constrain_insn_cached, at recog.c:2117". The code is C99, and
+the same compiler compiles it in Book E's encoding at `-O2` and in VLE
+at `-O0` and `-Os`, as the `embedded` job's GCC 13 does for Arm and
+RISC-V: the fault is the compiler's. The check cannot be enforced while
+it counts that failure, and `tools/embedded_compile_check.sh` has no way
+to pin one. The probe's output has been the same 56 lines at each run,
+and nothing holds it. And a failed build of the toolchain still leaves
+the job green, as run 1 wanted it.
+
+### What is decided
+
+- **`tools/embedded_compile_check.sh`**: `CANON_COMPILE_PINNED` names a
+  file of compiles that must fail, each line one compile as its FAIL
+  line names it, then after each " :: " a text the compiler's messages
+  must hold; `#` starts a comment. Such a compile that fails with each
+  text prints "PINNED" and the compile is not counted as failed; one
+  that fails without a text is counted, and so is a line whose compile
+  does not fail, a line without " :: ", and a file that is not there.
+  With pins, the notice and the last line say how many failed as pinned.
+  Without `CANON_COMPILE_PINNED`, its output is what it was, line for
+  line. Indexed arrays and a count of their own, so that no empty array
+  is read: the `arm64_32` job runs it with macOS's bash 3.2, which `set
+  -u` stops at one.
+- **`tools/e200/compile.pinned`**: the three compiles of
+  `random_test.c` at `-O2` in VLE, each with two texts:
+  `{*rotlsi3_internal4}` and "internal compiler error: in
+  extract_constrain_insn_cached, at recog.c:2117".
+- **`tools/e200/probe.pinned`**: the probe's 56 lines, the runs' own.
+- **`e200`**: its probe with `PINS: tools/e200/probe.pinned`; its check
+  with `CANON_COMPILE_PINNED: tools/e200/compile.pinned` and without
+  `CANON_COMPILE_REPORT_ONLY`; the build no longer `continue-on-error`,
+  and the step that reported its failure gone: a failed build fails the
+  job, as the e5500's does.
+- **The docs**: `docs/architectures.md`'s, `docs/status.md`'s and
+  `docs/verification.md`'s e200 lines, the workflow map,
+  `tools/e200/README.md` and `probe.sh`'s comment.
+
+### Measured here
+
+- **The probe's output**: the same 56 lines at #231, #232, #233 and
+  #234; `probe.pinned` is #234's, ASCII, without a tab or a trailing
+  space.
+- **The pinned texts**: each of the three failures at #233 and #234
+  holds both of `compile.pinned`'s texts, once each.
+- **The check**, without `CANON_COMPILE_PINNED`: the same output as
+  before, line for line, with the runner's GCC 13 for x86-64, "0 failed"
+  and "OK"; and with a stand-in compiler that fails `random_test.c` at
+  `-O2`: the FAIL line and its messages, exit status 1, and with
+  `CANON_COMPILE_REPORT_ONLY` "REPORT ONLY", exit status 0.
+- **The check with `tools/e200/compile.pinned`**, for the `e200` job's
+  five targets, with a stand-in `powerpc-eabivle-gcc` that fails as
+  NXP's does at the three in VLE at `-O2` and compiles all else: the
+  three "PINNED" lines, "229 / 229 compiled" at twelve targets and levels
+  and "228 / 229 compiled" at three, the notice "5 targets x 3 levels,
+  229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS,
+  and 59 tests), 0 failed, and 3 as pinned to fail
+  (tools/e200/compile.pinned)", and "OK: 3 compile(s) failed as
+  pinned", exit status 0. A pinned text not in the messages, a pinned
+  compile that does not fail, a line without " :: " and a file not there
+  each fail it, exit status 1.
+- **`which_workflows.py`**: `2` and `8`; no other. Its check: "workflow
+  lists: 19 workflows, 815 files their jobs read against their paths: 0
+  problem(s)", the two pins files more.
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| D1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| D2 | **`e200`**: green; its toolchain restored from the cache, the install, the build and the save skipped; the probe "as pinned (tools/e200/probe.pinned, 56 lines)", its notice #234's but that ending; "229 / 229 compiled" at twelve of the fifteen targets and levels, and "228 / 229 compiled" at `-O2` at `-mcpu=e200z0`, `-mcpu=e200z4` and `-mcpu=e200z4 -mhard-float`; "PINNED [powerpc-eabivle-gcc -mcpu=e200z0 -O2] test test/util/random_test.c", and the same for the two others, and no FAIL line; the notice "5 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed, and 3 as pinned to fail (tools/e200/compile.pinned)"; then "OK: 3 compile(s) failed as pinned". | a failure, a FAIL line, or another count or line | H: the runs' own lines, and the check run here on them |
+| D3 | **The other jobs that run the check**, `embedded`, `arc` and `arm64_32`: green; their notices #234's, "10 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed", "3 targets x 3 levels, …, 0 failed" and "1 targets x 3 levels, …, 0 failed"; their logs' "OK". | a failure, or another notice or line | M–H: `arm64_32` runs the check with macOS's bash 3.2, not here |
+| D4 | **`2`'s other jobs**: green; their notices #234's, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation in `2`. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| D5 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #327's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 815 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #327's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times.
+
+### What follows
+
+- If the run is as D2 says, 15b is done: the e200 compiled for as
+  pinned, enforced. The to-do list's next item, in its order, is '55,
+  TI's C6000.
+- If NXP's compiler stops failing, or fails otherwise, the check fails,
+  and what follows is the author's choice.
