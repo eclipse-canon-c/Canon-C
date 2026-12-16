@@ -70697,3 +70697,150 @@ and to `ARRAY_FOR`, whose loop does, which GCC 4.9's `-Waddress` warns
 of in the macros' expansion; and NXP's VLE back end on `random_bool` at
 `-O2`. What the library does about each is the author's choice, the next
 record's; 15b stays open.
+
+---
+
+## VERIFY-285: Pre-registration — 15b: diag.h's and borrow_test.c's Initializers Name a Member Where They Wrote {0}, and Three Tests Pass Pointer Variables, Where GCC 4.9 Warned; Fourteen Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-285 |
+| **Date**       | 2026-12-16 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 8ef587a3 (VERIFY-284's change; its close, c1dda8b8, is pushed with this), where every workflow but `12` ran, green: of the fourteen this push starts, `1` #167, `2` #232, `3` #173, `5` #159, `6` #164, `7` #58, `8` #325, `9` #69, `10` #26, `13` #40, `14` #51, `15` #30, `16` #24 and `17` #72. |
+| **Scope**      | `semantics/diag.h` (`diag_init`'s initializer and the comment above it, in place); `test/semantics/borrow_test.c` (one initializer and its comment, in place); `test/algo/fold_test.c`, `test/core/ownership_test.c` and `test/data/array_test.c` (pointer variables); `RELEASES.md`, `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, `tools/e200/README.md`, the workflow map and `platforms.yml`'s comments. No macro changes, and no line of the library's code but `diag.h`'s line 311. |
+| **Category**   | To-do item 15b, PowerPC e200 with VLE: the author's choice of 2026-12-16 after VERIFY-284, "Fix {0}s and tests": `diag.h`'s and `borrow_test.c`'s `{0}` as designated initializers GCC 4.9 accepts, measured against WP; the three tests' pointer variables, and the docs noting GCC 4.9's `-Waddress` on the macros; NXP's internal compiler error pinned and the check enforced after. |
+
+### What is missing
+
+VERIFY-284's run, the e200's second, found NXP's GCC 4.9.4 compiling 222
+of the 229 units at each target and level, 221 at `-O2` in VLE. Three of
+the seven stop at `semantics/diag.h`'s `diag_init`, `Diag d = {0};`
+(its line 311): `diag.h` itself, as is and with
+`CANON_NO_GNU_EXTENSIONS`, and `test/semantics/diag_test.c`; and
+`test/semantics/borrow_test.c` at its own, `borrowed_bytes b = {0};`
+(its line 595). GCC 4.9 warns of each, "missing braces around
+initializer" (`-Wmissing-braces`, of `-Wall`) and "missing initializer
+for field" (`-Wmissing-field-initializers`, of `-Wextra`), which
+`-Werror` makes errors: so does every unit that includes `diag.h` under
+GCC 4.9 and those flags, a caller's too. Three stop under `-Waddress`,
+of `-Wall`, where a test passes an object's address or a function's name
+to a macro that compares it with NULL: `ALGO_FOLD`'s contracts at
+`fold.h:190` and `fold.h:192` in `test/algo/fold_test.c`, 22 errors;
+`CANON_DROP`'s and `CANON_DROP_IF`'s at `ownership.h:276` and
+`ownership.h:293` in `test/core/ownership_test.c`, 5; `ARRAY_FOR`'s
+loop at `array.h:722` in `test/data/array_test.c`, 1. And
+`test/util/random_test.c`, at `-O2` in VLE, where NXP's VLE back end
+fails on `random_bool`.
+
+### What is decided
+
+- **`diag.h`**: `diag_init` writes `Diag d = { .frames = { [0] = {
+  .file = NULL } } };` at its line 311, and the six lines of its comment
+  above say why, each in place: no line of `diag.h` moves, so that Eva's
+  pins at `diag.h:1041` hold.
+- **`borrow_test.c`**: `borrowed_bytes b = { .source = NULL };` at its
+  line 595, the three lines of its comment in place.
+- **The three tests**: `fold_test.c` passes `ALGO_FOLD` and
+  `ALGO_FOLD_VEC` the fold functions through four static pointer
+  variables, `fn_sum_ptr`, `fn_product_ptr`, `fn_count_gt_ptr` and
+  `fn_sum_counting_ptr`, and each test's accumulator through `acc_p`, in
+  its eleven calls; `ownership_test.c` passes `CANON_DROP` and
+  `CANON_DROP_IF` `widget_free_fn`, in its five; `array_test.c` passes
+  `ARRAY_FOR` `a_ptr`, in its one. A comment at each says why, naming
+  the docs and this record. `fold_test.c`'s fuzz entry point, which
+  `CANON_FUZZING` builds for clang's libFuzzer alone, keeps
+  `&fold_sum`.
+- **The macros** are unchanged. The docs say what GCC before 7 warns of,
+  and what a caller does about it: `docs/architectures.md`'s e200 row,
+  `tools/e200/README.md` and `RELEASES.md`.
+- **`e200`** stays reported only, its toolchain the one cached at #231.
+  NXP's internal compiler error, the probe's lines and the check's
+  enforcement are the next record's.
+- **The docs**: those, and `docs/status.md`'s and
+  `docs/verification.md`'s e200 lines with run 2's results; the workflow
+  map; `platforms.yml`'s comments on `e200`.
+
+### Measured here
+
+- **GCC's source**, `gcc/c/c-typeck.c` at gcc-mirror's
+  `releases/gcc-4.9.4`: "missing braces around initializer" is given in
+  `push_init_level` only where GCC opens a brace level itself
+  (`implicit == 1`); "missing initializer for field" in `pop_init_level`
+  only where the level names no member (`constructor_designated`) and is
+  not `{0}` alone; a designator sets `constructor_designated` at its
+  level. `-Waddress`'s "will never be NULL" in `build_binary_op` wherever
+  one operand is the address of a declared object or function and the
+  other a null pointer constant; so at `releases/gcc-5.5.0` and
+  `releases/gcc-6.5.0`, and from `releases/gcc-7.5.0` not in a macro's
+  expansion (`!from_macro_expansion_at (location)`). GCC 5's passes
+  `{0}` for both of the others (`constructor_zeroinit`). Clang's
+  `SemaInit.cpp` at `llvmorg-21.1.0`: the check for missing field
+  initializers "is disabled for designated initializers in C".
+- **Frama-C**, 25.0 here (CI's is 29.0), `-print` of `semantics/diag.h`
+  with `frama-c-diag`'s options and `-c11`: the same 835 lines with the
+  new initializer as with `{0}`, the first frame spelled out and the
+  other seven left to C's zeros; with `{ .frames = { { .file = NULL } }
+  }` the same too; with `{ .depth = 0u }`, all eight frames spelled out,
+  929 lines of difference.
+- **MISRA C**: cppcheck 2.13.0's addon, as the `misra` job runs it: the
+  same findings, line for line, "as pinned: 63 real finding(s) in 33
+  file and rule pair(s)". Without `[0] =`, a finding of rule 9.3 in
+  `diag.h`, "not as pinned": the rule lets designated initializers alone
+  set part of an array.
+- **The code**: `diag_test.c`'s object code the same before and after,
+  with GCC 13 at x86-64, at `-O0`, `-Os` and `-O2`, and with
+  arm-none-eabi-gcc 13 for the Cortex-M4 at `-O0` and `-O2`.
+- **The five tests**, the four changed and `diag_test.c`: compiled under
+  `-std=c99 -Wall -Wextra -Wpedantic -Werror` and run, every assertion
+  passing, with GCC 13, GCC 10 and Clang 18 at `-O0` and `-O2`; with GCC
+  13 and Clang 18 under `CANON_LIFETIME_DEBUG` and under
+  `CANON_NO_GNU_EXTENSIONS`; and with tcc 0.9.27. gcc-14's `-fanalyzer`,
+  clang-18's `--analyze` with the headers' functions and clang-tidy, as
+  the analyzers' jobs run them: no finding in them, before or after.
+- **`ARRAY_FOR_PTR`**: GCC 13 and GCC 10 warn of `&a` there too, "the
+  address of 'a' will always evaluate as 'true'" at `array.h:748`, its
+  truth test; Clang 18 does not. Its documentation asks for a pointer
+  variable, and `array_test.c` passes one. Not changed here.
+- **The compile check** with the runner's GCC 13 here: "229 / 229
+  compiled" at each level.
+- **Cppcheck 2.13.0** over `test/`, as `3`'s `static-analysis` job runs
+  it on Linux: 797 lines before and after, exit status 0, the same but a
+  progress line, "48/65 files checked 75% done" where it read 74%.
+- **`which_workflows.py`**: `1`, `2`, `3`, `5`, `6`, `7`, `8`, `9`,
+  `10`, `13`, `14`, `15`, `16` and `17`; not `4`, `11`, `12`, `18` or
+  `19`. `13`'s and `16`'s units: frama-c-diag; `9`'s probes: pointer,
+  aorai, smoke, hmframe and m4gap; `14`'s programs including a changed
+  file: diag. Its check: "workflow lists: 19 workflows, 813 files their
+  jobs read against their paths: 0 problem(s)".
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| B1 | **The workflows**: `1`, `2`, `3`, `5`, `6`, `7`, `8`, `9`, `10`, `13`, `14`, `15`, `16` and `17` run, and no other; the push's two earlier commits start none. In `9`, `changes` and the pointer, Aorai, smoke, hmframe and m4gap probes' jobs, 61, every other probe's skipped; `13`'s and `16`'s first jobs: "1 unit(s): ["frama-c-diag"]". | another set, or other units | H: `which_workflows.py` |
+| B2 | **`e200`**: green; its toolchain restored from the cache, the install and the build skipped; the probe's lines and its notice #232's; "229 / 229 compiled" at twelve of the fifteen targets and levels, and "228 / 229 compiled" at `-O2` at `-mcpu=e200z0`, `-mcpu=e200z4` and `-mcpu=e200z4 -mhard-float`, `test/util/random_test.c` failing there alone, at NXP's internal compiler error as at #232; the notice "5 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 3 failed; report only"; then "REPORT ONLY: 3 compile(s) failed, not enforced". | another count, another unit or reason, or a failure | M: GCC 4.9's source finds the initializers and the variables silent, and `diag.h` alone makes no code; but the five tests' code has not been through GCC 4.9's optimizers or NXP's back end, which their errors in GCC's front end kept it from |
+| B3 | **`2`'s 99 other jobs**: green; the toolchains' builds skipped, `gaisler` restoring its archives from the cache, `arm64_32` as pinned; their notices #232's, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no annotation in `2` but those and `e200`'s two; `embedded`, `arc` and `arm64_32` "OK". | a failure, another notice or count | M: 99 jobs; the changed tests on each |
+| B4 | **`1`**: its 41 jobs green; their notices #167's, times aside, and each Windows leg's MSVC version that of its image, 19.52.37029.0 on GitHub's of 2026-12-07 and 19.52.37032.0 on those of 2026-12-13; GitHub's notices of queue times on the macOS arm64 jobs where it posts them, and the `mingw` legs' MSYS2 cache warning where it comes; no other annotation. | a failure, another notice, or another warning or error | M–H |
+| B5 | **`3`**: its 29 jobs green, their notices #173's, times aside: "as pinned: 63 real finding(s) in 33 file and rule pair(s)" among them, the analyzers' findings as pinned, and the coverage's figures #173's; GitHub's notices of queue times where it posts them; no other annotation. | a failure, or another notice | M: MSVC's `/analyze` does not run here |
+| B6 | **The proofs, `5`, `6`, `7` and `10`**: their 5, 11, 7 and 29 jobs green; the notices of `5`, `6` and `10` #159's, #164's and #26's, notice for notice, times aside, `5`'s "wp_diag_output.txt: proved 3077 / 3077; unproved 0; failed/invalid/stepout 0" among them; `7`'s jobs without a notice, as at #58. | another figure, another notice, or a failure | M–H: Frama-C 25 reads `diag.h` as it did; CI's 29 |
+| B7 | **`13`**: its six jobs green; frama-c-diag "Against its pins: 0 difference(s)", and "3052 goals in WP's report, with Terminating 11 and Unreachable 14: 3077", "Proved by WP itself 2632", "by none 0" and "Proved, with Terminating and Unreachable: 3077 / 3077", #40's; the total "1 of 27 units: 3077 goals, Terminating and Unreachable 25 of them; proved by WP itself 2632" and "by none 0; proved, with Terminating and Unreachable, 3077 / 3077". Each prover's count alone, the counts by three, two and one, the slow goals and the total's distinct names aside (VERIFY-226). | a failure, a difference, or another of the figures named | M–H: the same text for Frama-C, at 25 |
+| B8 | **`16`**: its two jobs green; frama-c-diag "smoke tests 120, passed 120, failed 0; as pinned", #24's. | a failure, or another count | M–H |
+| B9 | **`9`**: its 61 jobs that run green; their 60 notices #69's, the Aorai, hmframe, m4gap, pointer and smoke probes'; no other annotation. | a failure, another notice, or a warning or error | M–H |
+| B10 | **`14`, `15` and `17`**: their 14, 4 and 1 jobs green; their 299, 20 and 1 notices #51's, #30's and #72's, times aside; `14`'s ten warnings #51's, message for message; no other annotation. | a failure, another notice, or another warning or error | M–H |
+| B11 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #325's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 813 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #325's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times, which it
+posts as its capacity goes, and which Windows image each leg of `1`
+runs on; the messages of a failure in `e200` other than `random_test.c`'s,
+if any.
+
+### What follows
+
+- If run 3 is as B2 says, the next record pins NXP's internal compiler
+  error on `random_test.c` at `-O2` in VLE as its compiler's, pins the
+  probe's lines, and enforces the check.
+- If one of the five tests fails there anew, what GCC 4.9's optimizers or
+  NXP's back end refuse is the author's choice first.
+- 15b is done once the e200 is compiled for as pinned, enforced.
