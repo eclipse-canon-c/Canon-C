@@ -37,7 +37,8 @@ name: "2 · Platforms"
 # headers and tests compiled for TI's C6000 DSPs, with TI's compiler,
 # fetched from TI, measured by VERIFY-288's and VERIFY-289's runs and as
 # pinned since VERIFY-290; the headers and tests compiled for TI's C29x,
-# with TI's c29clang, fetched from TI, measured by VERIFY-291's run 1;
+# with TI's c29clang, fetched from TI, measured by VERIFY-291's run 1 and
+# as pinned since VERIFY-292;
 # finite math, refused, and the headers a build without a C library can
 # use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
@@ -2799,17 +2800,22 @@ jobs:
   #
   #    The C29x is the CPU of TI's C29 real-time microcontrollers, the
   #    C2000 line's successor: 8-bit bytes, 16-bit short, 32-bit int, long
-  #    and pointers, 64-bit long long and double, plain char unsigned and
-  #    enumerations packed, as TI's guide gives them. TI's C29 Code
-  #    Generation Tools 2.2.2.LTS, its long-term-support release, fetched
-  #    from TI as an installer for x86-64 Linux, its SHA-256 TI's (its
-  #    download page's), kept in the cache by it and run unattended here.
-  #    c29clang is built on Clang and takes the check's GCC options as
-  #    they are. One CPU, -mcpu=c29.c0, at its three FPU settings: f32,
-  #    its default, f64 and none. Nothing is linked or run: no emulator
-  #    runs C29 code. VERIFY-291's run 1 measures, reported only: the probe
-  #    prints what the compiler is, and the check reports what does not
-  #    compile (tools/c29/README.md).
+  #    and pointers, 64-bit long long and double, plain char signed and
+  #    enumerations of 4 bytes, as c29clang has them, where TI's guide has
+  #    char unsigned and enumerations packed (VERIFY-291), and no lock-free
+  #    atomic. TI's C29 Code Generation Tools 2.2.2.LTS, its
+  #    long-term-support release, fetched from TI as an installer for
+  #    x86-64 Linux, its SHA-256 TI's (its download page's), kept in the
+  #    cache by it and run unattended here. c29clang is built on Clang and
+  #    takes the check's GCC options as they are. One CPU, -mcpu=c29.c0, at
+  #    its three FPU settings: f32, its default, f64 and none. Nothing is
+  #    linked or run: no emulator runs C29 code. VERIFY-291's run 1
+  #    measured, reported only; since VERIFY-292 the probe's output must be
+  #    tools/c29/probe.pinned's, and every unit must compile at each target
+  #    and level but lifetime_test.c, whose debug ids' 8-byte
+  #    __atomic_fetch_add c29clang rejects under -Werror
+  #    (-Watomic-alignment), as tools/c29/compile.pinned pins it
+  #    (tools/c29/README.md).
   # -------------------------------------------------------------------------
   c29:
     name: c29
@@ -2845,12 +2851,14 @@ jobs:
           fi
           dirname "$cc" >> "$GITHUB_PATH"
           "$cc" --version
-      - name: What the compiler is
+      - name: What the compiler is, as pinned
         timeout-minutes: 15
+        env:
+          PINS: tools/c29/probe.pinned
         run: tools/c29/probe.sh
-      - name: Compile the headers and tests for the C29 (no run), reported only
+      - name: Compile the headers and tests for the C29 (no run)
         timeout-minutes: 90
         env:
           CANON_COMPILE_TITLE: c29
-          CANON_COMPILE_REPORT_ONLY: 1
+          CANON_COMPILE_PINNED: tools/c29/compile.pinned
         run: tools/embedded_compile_check.sh

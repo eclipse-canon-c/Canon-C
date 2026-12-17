@@ -1,0 +1,23 @@
+# The compiles the `c29` job's check must see fail, each as
+# tools/embedded_compile_check.sh's FAIL line names it, and after each
+# " :: " a text the compiler's messages must hold (VERIFY-292).
+# lifetime_test.c defines CANON_LIFETIME_DEBUG, and at C99 with __GNUC__,
+# lifetime.h takes level 2 of its ladder: GCC's and Clang's
+# __atomic_fetch_add on its 8-byte counter of ids. TI's C29x has no
+# lock-free atomic, and c29clang warns that the access exceeds "the max
+# lock-free size (0 bytes)" (-Watomic-alignment), an error under -Werror,
+# at VERIFY-291's run 1, at each target and level. The library is as it
+# was, by the author's choice of 2026-12-17: the builtin falls back to the
+# runtime's atomic library, as GCC's does where an atomic is not
+# lock-free; whether TI's runtime has __atomic_fetch_add_8, a compile-only
+# job does not see. A C29 build of the debug ids under -Werror needs
+# -Wno-atomic-alignment, or CANON_LIFETIME_NO_ATOMICS (level 4).
+[c29clang -mcpu=c29.c0 -mfpu=f32 -O0] test test/core/primitives/lifetime_test.c :: the access size (8 bytes) exceeds the max lock-free size (0 bytes) :: [-Werror,-Watomic-alignment]
+[c29clang -mcpu=c29.c0 -mfpu=f32 -Os] test test/core/primitives/lifetime_test.c :: the access size (8 bytes) exceeds the max lock-free size (0 bytes) :: [-Werror,-Watomic-alignment]
+[c29clang -mcpu=c29.c0 -mfpu=f32 -O2] test test/core/primitives/lifetime_test.c :: the access size (8 bytes) exceeds the max lock-free size (0 bytes) :: [-Werror,-Watomic-alignment]
+[c29clang -mcpu=c29.c0 -mfpu=f64 -O0] test test/core/primitives/lifetime_test.c :: the access size (8 bytes) exceeds the max lock-free size (0 bytes) :: [-Werror,-Watomic-alignment]
+[c29clang -mcpu=c29.c0 -mfpu=f64 -Os] test test/core/primitives/lifetime_test.c :: the access size (8 bytes) exceeds the max lock-free size (0 bytes) :: [-Werror,-Watomic-alignment]
+[c29clang -mcpu=c29.c0 -mfpu=f64 -O2] test test/core/primitives/lifetime_test.c :: the access size (8 bytes) exceeds the max lock-free size (0 bytes) :: [-Werror,-Watomic-alignment]
+[c29clang -mcpu=c29.c0 -mfpu=none -O0] test test/core/primitives/lifetime_test.c :: the access size (8 bytes) exceeds the max lock-free size (0 bytes) :: [-Werror,-Watomic-alignment]
+[c29clang -mcpu=c29.c0 -mfpu=none -Os] test test/core/primitives/lifetime_test.c :: the access size (8 bytes) exceeds the max lock-free size (0 bytes) :: [-Werror,-Watomic-alignment]
+[c29clang -mcpu=c29.c0 -mfpu=none -O2] test test/core/primitives/lifetime_test.c :: the access size (8 bytes) exceeds the max lock-free size (0 bytes) :: [-Werror,-Watomic-alignment]

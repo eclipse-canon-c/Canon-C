@@ -1,0 +1,37 @@
+version: TI C29 Clang Compiler 2.2.2.LTS
+version: Target: c29-ti-none-eabi
+version: Thread model: posix
+version: InstalledDir: <cgt>/bin
+=== c29clang -mcpu=c29.c0 -mfpu=f32 ===
+  char signed, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, enum 4, little-endian
+  size_t unsigned int; ptrdiff_t int; intptr_t int; int64_t long long int; intmax_t long long int; wchar_t int
+  long double's mantissa 53 bits, double's 53; __FLT_EVAL_METHOD__ undefined; __int128 16
+  __clang__ 1, __clang_major__ 22, __GNUC__ 4; __STDC_VERSION__ 199901L, __STDC_HOSTED__ 1
+  C29's and TI's macros: __C29_ARCH__=0 __C29_C0__=1 __C29_OPT64__=1 __C29_OPTF32__=1 __C29__=1 __TI_EABI__=1 __c29__=1 __ti__=1 __ti_major__=2 __ti_minor__=2 __ti_patchlevel__=2 __ti_version__=20202
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  x + 1 at -O2: INC RET
+=== c29clang -mcpu=c29.c0 -mfpu=f64 ===
+  char signed, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, enum 4, little-endian
+  size_t unsigned int; ptrdiff_t int; intptr_t int; int64_t long long int; intmax_t long long int; wchar_t int
+  long double's mantissa 53 bits, double's 53; __FLT_EVAL_METHOD__ undefined; __int128 16
+  __clang__ 1, __clang_major__ 22, __GNUC__ 4; __STDC_VERSION__ 199901L, __STDC_HOSTED__ 1
+  C29's and TI's macros: __C29_ARCH__=0 __C29_C0__=1 __C29_OPT64__=1 __C29_OPTF32__=1 __C29_OPTF64__=1 __C29__=1 __TI_EABI__=1 __c29__=1 __ti__=1 __ti_major__=2 __ti_minor__=2 __ti_patchlevel__=2 __ti_version__=20202
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  x + 1 at -O2: INC RET
+=== c29clang -mcpu=c29.c0 -mfpu=none ===
+  char signed, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, enum 4, little-endian
+  size_t unsigned int; ptrdiff_t int; intptr_t int; int64_t long long int; intmax_t long long int; wchar_t int
+  long double's mantissa 53 bits, double's 53; __FLT_EVAL_METHOD__ undefined; __int128 16
+  __clang__ 1, __clang_major__ 22, __GNUC__ 4; __STDC_VERSION__ 199901L, __STDC_HOSTED__ 1
+  C29's and TI's macros: __C29_ARCH__=0 __C29_C0__=1 __C29_OPT64__=1 __C29__=1 __TI_EABI__=1 __c29__=1 __ti__=1 __ti_major__=2 __ti_minor__=2 __ti_patchlevel__=2 __ti_version__=20202
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  x + 1 at -O2: INC RET

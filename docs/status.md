@@ -60,7 +60,7 @@ With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 | AArch64 with 32-bit pointers, `long` and `size_t` (arm64_32) | watchOS, the Apple Watch's ABI since Series 4 (since VERIFY-280) | Apple Clang, Xcode 26.6's, with its watchOS SDK | build (enforced since VERIFY-281) | — |
 | PowerPC e200 with VLE | bare metal: the e200z0, the e200z4 (since VERIFY-283) | NXP's GCC 4.9.4, built from NXP's sources and patches, newlib 2.2 | build, enforced since VERIFY-287: the 229 units at each target and level, but `random_test.c` at `-O2` in VLE, where NXP's compiler fails, as pinned (`tools/e200/compile.pinned`); reported only at VERIFY-283's to VERIFY-285's runs, 92, 222 and 229 | — |
 | TI C6000 DSP | bare metal: the C66x, the C674x, the C64x+ (since VERIFY-288) | TI's `cl6x` 8.5.0.LTS, fetched from TI | build, enforced since VERIFY-290: the 229 units at each target and level, and the probe as pinned; VERIFY-288's and VERIFY-289's runs reported only | — |
-| TI C29x | bare metal: `-mcpu=c29.c0`, at the FPU settings f32, f64 and none (since VERIFY-291) | TI's `c29clang` 2.2.2.LTS, fetched from TI | build, reported only: VERIFY-291's run 1 | — |
+| TI C29x | bare metal: `-mcpu=c29.c0`, at the FPU settings f32, f64 and none (since VERIFY-291) | TI's `c29clang` 2.2.2.LTS, fetched from TI | build, enforced since VERIFY-292: the 229 units at each target and level, but `lifetime_test.c`, whose debug ids' 8-byte atomic `c29clang` rejects under `-Werror`, as pinned; the probe as pinned; VERIFY-291's run 1 reported only | — |
 
 With CompCert, the formally verified compiler (informational), 3.18 on
 Linux and bare metal since VERIFY-147, at macOS since VERIFY-148, under
