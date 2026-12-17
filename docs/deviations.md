@@ -71565,6 +71565,7 @@ does. '55 is done: TI's C6000 DSPs are compiled for with TI's `cl6x`
 | **ID**         | VERIFY-291 |
 | **Date**       | 2026-12-17 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-17 — Scored: H1, H2, H4, H6 and H7 MATCH; H3 and H5 MISS. CLOSED: five of seven ("Scored", below). `2` and `8` ran, green at their first attempt. The `c29` job fetched TI's installer, checked it against TI's SHA-256, installed it unattended and cached it. H3 missed where it followed TI's guide against the compiler: `c29clang` 2.2.2.LTS's plain `char` is signed and its enumerations are of 4 bytes, where the guide has `char` unsigned and enumerations packed; and `__C29_OPT64__` is defined at each FPU setting, `__C29_OPTF32__` and `__C29_OPTF64__` naming them. H5 missed on one test: every header unit and every other test compiled at each of the three targets and three levels, and `lifetime_test.c` failed at each, at Clang's `-Watomic-alignment`, an error under `-Werror`: `lifetime.h`'s level 2 adds to its 8-byte counter with `__atomic_fetch_add`, and the C29 has no lock-free atomic ("the max lock-free size (0 bytes)"). The Status above is the record as committed. |
 | **Baseline**   | 0ce91769 (VERIFY-290's change; its close is pushed with this): `2` #238 and `8` #331, green. |
 | **Scope**      | `tools/c29/` (new: `probe.sh`, `README.md`); `platforms.yml`'s `c29` job (new), its paths and its header; `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
 | **Category**   | To-do item '61, TI's C29x: the author's choices of 2026-12-17 after VERIFY-290, "2.2.2.LTS, the latest" and "All three FPU settings", and the SHA-256 the author read on TI's download page. Run 1 measures, reported only. |
@@ -71666,3 +71667,39 @@ any.
   the three targets, as VERIFY-290 did for the C6000.
 - If a unit does not compile, the next record measures why, and what
   follows is the author's choice.
+
+### Scored (2026-12-17)
+
+The push of 04683ab2, 801aae47 and e291c48b started `2` and `8`, each at
+its first attempt, both green; `2` done 17.4 minutes after it started,
+and `8` 16 s. Their 104 jobs gave 271 notices, all `2`'s, and no other
+annotation.
+
+| # | scored |
+|---|--------|
+| H1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started none. |
+| H2 | **MATCH.** "Cache not found for input keys: ti-cgt-c29-7b7e0c32a5e5055c947d18e9fcd43e408b70139855a8cc75c9cdf491e5c74181"; the installer fetched from TI, "/home/runner/work/_temp/ti-cgt-c29.bin: OK"; the installer run unattended, printing nothing, and `c29clang` under its prefix; `c29clang --version`'s first line "TI C29 Clang Compiler 2.2.2.LTS", then "Target: c29-ti-none-eabi"; at the job's end "Cache saved with key: ti-cgt-c29-7b7e0c32a5e5055c947d18e9fcd43e408b70139855a8cc75c9cdf491e5c74181". |
+| H3 | **MISS.** At each of the three targets "char signed, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, enum 4, little-endian": plain `char` signed and an enumeration of 4 bytes, where H3, after TI's guide, had "char unsigned" and "enum 1"; and `__C29_OPT64__=1` at each FPU setting, not at `-mfpu=f64` only, the settings named by `__C29_OPTF32__=1`, at `f32` and `f64`, and `__C29_OPTF64__=1`, at `f64`. The rest as H3 has it: `short` of 2 bytes, as TI's table of types has it and its table of macros does not; `__clang__` 1 and `__GNUC__` 4; `__STDC_VERSION__` 199901L; `__C29__=1`, `__c29__=1` and `__C29_C0__=1`; "-O0: status 0, no message", and so at `-Os`, at `-O2` and under "-std=c99 -Wall -Wextra -Wpedantic -Werror"; "not pinned", and the notice "c29 probe". |
+| H4 | **MATCH.** The version line "TI C29 Clang Compiler 2.2.2.LTS"; "headers: 80 + 5 hashmap, each twice  tests: 59"; the nine lines, "[c29clang -mcpu=c29.c0 -mfpu=f32 -O0] 228 / 229 compiled" and the others, 228 at each; the notice "c29", "3 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 9 failed; report only"; the job green. |
+| H5 | **MISS.** Nine failed: `test/core/primitives/lifetime_test.c` at each target and level, at one error, "./core/primitives/lifetime.h:335:28: error: large atomic operation may incur significant performance penalty; the access size (8 bytes) exceeds the max lock-free size (0 bytes) [-Werror,-Watomic-alignment]"; every header unit and every other test compiled at each. |
+| H6 | **MATCH.** `2`'s 101 other jobs green; their notices #238's but what H6 sets aside: the `armhf-native` legs' processors, each leg's #238's other leg's, and `embedded`'s slowest header, `algo/any_all/any_all.h`; no other annotation in `2` but `c29`'s two notices. |
+| H7 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #331's line for line, the base aside, but "workflow lists: 19 workflows, 819 files their jobs read against their paths: 0 problem(s)", as predicted; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #331's. |
+
+Five of seven.
+
+**Not predicted.** The times: `c29` 1.7 minutes, its fetch and install
+30 s, its compile check 1.1 minutes. The probe's other lines: Clang 22
+(`__clang_major__` 22); `size_t` an `unsigned int`; `ptrdiff_t`,
+`intptr_t` and `wchar_t` an `int`; `int64_t` and `intmax_t` a `long long
+int`; `long double`'s mantissa 53 bits, as `double`'s; `__int128` of 16
+bytes; `__STDC_HOSTED__` 1; among TI's macros `__C29_ARCH__=0`,
+`__TI_EABI__=1`, `__ti__=1` and `__ti_version__=20202`; and `x + 1` at
+`-O2`: `INC RET`.
+
+**Closed.** Run 1 measured TI's `c29clang` 2.2.2.LTS for the C29x:
+fetched from TI, its SHA-256 TI's, installed unattended; its types TI's
+table's but two, plain `char` signed and enumerations of 4 bytes, which
+VERIFY-291's docs give as TI's guide has them and the next record
+corrects; every header unit and every test but `lifetime_test.c`
+compiled at each target and level. What follows is the author's choice
+("What follows", above).
