@@ -72068,3 +72068,75 @@ minutes. The one library `qemu-hexagon` lacked, `liburing.so.2`.
 **Closed.** The archive's clang runs with Ubuntu 24.04's libc++ 18
 runtime, lacking no library. Its `qemu-hexagon` lacks one, `liburing`'s,
 which the next record installs.
+
+---
+
+## VERIFY-295: Pre-registration — '56: Hexagon's Legs Given liburing, the One Library Its qemu-hexagon Lacked; the Tests Built and Run under It, Reported Only; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-295 |
+| **Date**       | 2026-12-17 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 955f3bf2 (VERIFY-294's change; its close is pushed with this): `2` #242, red at its four `hexagon` legs, and `8` #335, green. |
+| **Scope**      | `platforms.yml`'s `hexagon` job: `liburing2` among the packages each leg installs, the step's name, the test step's name, and its comments; the Hexagon lines of `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
+| **Category**   | To-do item '56, Qualcomm Hexagon: VERIFY-293's choices, unchanged, and VERIFY-294's run's failure. Run 3, the tests' results reported only. |
+
+### What is missing
+
+At #242, VERIFY-294's run, each `hexagon` leg installed Ubuntu's libc++
+18 runtime, restored, checked and unpacked Qualcomm's archive, and its
+clang then lacked no library; its `qemu-hexagon` lacked one,
+`liburing.so.2`, and the step failed there, the check naming every
+library either binary lacked. Nothing was built or run.
+
+### What is decided
+
+- **`hexagon`**: Ubuntu 24.04's `liburing2`, 2.5, which puts
+  `liburing.so.2` in `/usr/lib/x86_64-linux-gnu`, among the packages
+  each leg installs before unpacking, with `libc++1-18`, `libc++abi1-18`,
+  `libunwind-18` and `libglib2.0-0t64`; the step "Install the libraries
+  the toolchain's clang and QEMU need". `liburing.so.2` keeps its
+  interface across 2.x, so the QEMU that Qualcomm built against Ubuntu
+  22.04's 2.1 runs with 2.5.
+- **The test step**: "Test, reported only (VERIFY-295)".
+- **The docs**: Hexagon's lines name `liburing2` and this run.
+
+### Measured here
+
+- **#242's logs**: at each leg `libunwind-18`, `libc++abi1-18` and
+  `libc++1-18` set up, `libglib2.0-0t64` there already (2.80.0); the
+  archive restored, ": OK", unpacked; no "not found" for clang; then
+  "FAIL: …/x86_64-ubuntu-22.04/bin/qemu-hexagon:" with `liburing.so.2`
+  "not found" and no other line, exit status 1.
+- **Ubuntu 24.04's `liburing2`**, 2.5-1build1, its files listed here
+  from its package, not installed for this: `liburing.so.2` and
+  `liburing-ffi.so.2` in `/usr/lib/x86_64-linux-gnu`.
+- **`which_workflows.py`**: `2` and `8`; no other. Its check: "workflow
+  lists: 19 workflows, 821 files their jobs read against their paths: 0
+  problem(s)".
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| M1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| M2 | **`hexagon-toolchain`**: green; "Cache restored from key: hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894", nothing fetched; ": OK"; "Cache hit occurred on the primary key hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894, not saving cache." | a fetch, another line, or a save | H: #242's |
+| M3 | **Each `hexagon` leg's toolchain**: `liburing2` set up with the libc++ runtime; the archive restored, ": OK", unpacked; neither `hexagon-unknown-linux-musl-clang` nor `qemu-hexagon` missing a library; Clang's first line naming 23.1.6, and QEMU's version line printed. | a leg's failure there, or another version | M–H: #242's check named `liburing.so.2` alone; QEMU not started here |
+| M4 | **The build**: each leg's configure and build green, the tests built under the project's warning flags. | a failed configure or build | M: Clang 23's warnings not seen here |
+| M5 | **What the binaries are**: each leg's notice, "hexagon … toolchain", with "char unsigned, short 2, int 4, long 4, long long 8, pointer 4, double 8, long double 8", and `bitset_test` "ELF 32-bit LSB executable, QUALCOMM DSP6", statically linked. | other sizes, or another kind of binary | M: Clang 18's Hexagon target's sizes here, not Clang 23's |
+| M6 | **The tests**: each leg's notice "100% tests passed, 0 tests failed out of 61; failed: none; ctest status 0; report only". | a test that fails at a leg, or another count | L–M: neither the toolchain nor its QEMU run here |
+| M7 | **`2`'s other jobs**: green; their notices #242's, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation in `2` but the `hexagon` legs' eight notices. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them; on M3 |
+| M8 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #335's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 821 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #335's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times; QEMU's
+version line; the binaries' other fields; the messages of a failure, if
+any.
+
+### What follows
+
+- If M4 and M6 hold, the next record enforces the tests at the four
+  legs: a failing test fails its leg, as at `loongarch64`.
+- If the build fails or a test does, the next record measures why, and
+  what follows is the author's choice.
