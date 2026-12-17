@@ -9,7 +9,7 @@ name: "2 · Platforms"
 # from Ubuntu's source packages too, MicroBlaze at both byte orders, its
 # toolchains built so, since VERIFY-269, LoongArch64 under qemu, since
 # VERIFY-282, and Qualcomm Hexagon under its toolchain's qemu-hexagon,
-# measured by VERIFY-293's run 1; the embedded compile
+# measured by VERIFY-293's and VERIFY-294's runs; the embedded compile
 # checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+, Cortex-M4 and
 # Cortex-M7 under QEMU, on MSP430X under the GDB simulator, on bare-metal
 # AArch64 (Cortex-A78AE, Cortex-R82), on Cortex-R5F and Cortex-R52 and on
@@ -1407,9 +1407,12 @@ jobs:
   #    archive's own. The tests are linked statically, so that QEMU needs
   #    no loader. hexagon-toolchain fetches the archive once and keeps it in
   #    the cache, and the four legs restore it, so that no two legs fetch
-  #    it or save it. Each build type with CANON_LIFETIME=debug too, as
-  #    loongarch64's. VERIFY-293's run 1 measures: the tests' results are
-  #    reported, not enforced.
+  #    it or save it. The archive's clang, built on Ubuntu 22.04 with LLVM's
+  #    libc++, runs with Ubuntu 24.04's libc++ 18 runtime, which each leg
+  #    installs (VERIFY-294; at VERIFY-293's run 1 it did not run: the
+  #    runner has no libc++.so.1). Each build type with CANON_LIFETIME=debug
+  #    too, as loongarch64's. VERIFY-294's run measures: the tests' results
+  #    are reported, not enforced.
   # -------------------------------------------------------------------------
   hexagon-toolchain:
     name: hexagon-toolchain
@@ -1452,6 +1455,17 @@ jobs:
           path: ${{ runner.temp }}/hexagon.tar.zst
           key: hexagon-toolchain-${{ env.HEXAGON_SHA256 }}
           fail-on-cache-miss: true
+      - name: Install the C++ runtime the toolchain's clang needs
+        # Qualcomm builds the archive's clang on Ubuntu 22.04 with LLVM's
+        # libc++ (its Dockerfile's clang-14 and libc++-14), so it needs
+        # libc++.so.1, libc++abi.so.1 and libunwind.so.1, which the runner
+        # lacks (VERIFY-293's run 1): Ubuntu 24.04's, of LLVM 18, newer.
+        # And glib, which QEMU needs, should the runner lack it.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: hexagon
+          packages: libc++1-18 libc++abi1-18 libunwind-18 libglib2.0-0t64
       - name: Unpack it, its checksum checked
         run: |
           tz="$RUNNER_TEMP/hexagon.tar.zst"
@@ -1465,10 +1479,12 @@ jobs:
             find "$RUNNER_TEMP/hexagon" -maxdepth 3 | head -40
             exit 1
           fi
+          bad=0
           for b in "$cc" "$qemu"; do
             missing=$(ldd "$b" 2>&1 | grep 'not found' || true)
-            if [ -n "$missing" ]; then echo "FAIL: $b: $missing"; exit 1; fi
+            if [ -n "$missing" ]; then echo "FAIL: $b:"; echo "$missing"; bad=1; fi
           done
+          [ "$bad" -eq 0 ] || exit 1
           echo "HEXAGON_CC=$cc" >> "$GITHUB_ENV"
           echo "HEXAGON_QEMU=$qemu" >> "$GITHUB_ENV"
           "$cc" --version | head -1
@@ -1496,7 +1512,7 @@ jobs:
           types="char $ch, short $(size __SIZEOF_SHORT__), int $(size __SIZEOF_INT__), long $(size __SIZEOF_LONG__), long long $(size __SIZEOF_LONG_LONG__), pointer $(size __SIZEOF_POINTER__), double $(size __SIZEOF_DOUBLE__), long double $(size __SIZEOF_LONG_DOUBLE__)"
           echo "$types"
           echo "::notice title=hexagon ${{ matrix.build_type }} ${{ matrix.lifetime }} toolchain::$("$HEXAGON_CC" --version | head -1); $("$HEXAGON_QEMU" --version | head -1); $types; $kind"
-      - name: Test, reported only (VERIFY-293's run 1)
+      - name: Test, reported only (VERIFY-294)
         working-directory: build
         run: |
           set +e
