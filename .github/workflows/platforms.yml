@@ -7,8 +7,9 @@ name: "2 · Platforms"
 # built from Ubuntu's source packages, 32-bit Arm on GitHub's Arm
 # processor too, 32-bit Arm with big-endian data, its toolchain built
 # from Ubuntu's source packages too, MicroBlaze at both byte orders, its
-# toolchains built so, since VERIFY-269, and LoongArch64 under qemu, since
-# VERIFY-282; the embedded compile
+# toolchains built so, since VERIFY-269, LoongArch64 under qemu, since
+# VERIFY-282, and Qualcomm Hexagon under its toolchain's qemu-hexagon,
+# measured by VERIFY-293's run 1; the embedded compile
 # checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+, Cortex-M4 and
 # Cortex-M7 under QEMU, on MSP430X under the GDB simulator, on bare-metal
 # AArch64 (Cortex-A78AE, Cortex-R82), on Cortex-R5F and Cortex-R52 and on
@@ -1392,6 +1393,120 @@ jobs:
       - name: Test
         working-directory: build
         run: ctest --output-on-failure --no-tests=error
+
+  # -------------------------------------------------------------------------
+  # 1f7. Qualcomm Hexagon — Linux, musl, Qualcomm's clang 23.1.6, run under
+  #      its qemu-hexagon ('56, VERIFY-293)
+  #
+  #    Hexagon, Qualcomm's VLIW DSP, 32-bit and little-endian, under Linux
+  #    with musl. Qualcomm's cross toolchain, toolchain_for_hexagon 23.1.6,
+  #    built from LLVM 23.1.6 and public sources: its Ubuntu 22.04 x86_64
+  #    archive, fetched from CodeLinaro, its SHA-256 its release's
+  #    SHA256SUMS line, with clang, lld, compiler-rt, musl and the
+  #    qemu-hexagon the tests run under, in QEMU's Linux user mode, the
+  #    archive's own. The tests are linked statically, so that QEMU needs
+  #    no loader. hexagon-toolchain fetches the archive once and keeps it in
+  #    the cache, and the four legs restore it, so that no two legs fetch
+  #    it or save it. Each build type with CANON_LIFETIME=debug too, as
+  #    loongarch64's. VERIFY-293's run 1 measures: the tests' results are
+  #    reported, not enforced.
+  # -------------------------------------------------------------------------
+  hexagon-toolchain:
+    name: hexagon-toolchain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HEXAGON_URL: https://artifacts.codelinaro.org/artifactory/codelinaro-toolchain-for-hexagon/23.1.6/clang+llvm-23.1.6-cross-hexagon-unknown-linux-musl.tar.zst
+      HEXAGON_SHA256: 0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894
+    steps:
+      - name: Cache Qualcomm's Hexagon toolchain
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/hexagon.tar.zst
+          key: hexagon-toolchain-${{ env.HEXAGON_SHA256 }}
+      - name: Fetch Qualcomm's Hexagon toolchain, its checksum checked
+        timeout-minutes: 20
+        run: |
+          tz="$RUNNER_TEMP/hexagon.tar.zst"
+          [ -f "$tz" ] || curl -fsSL --retry 3 -o "$tz" "$HEXAGON_URL"
+          echo "$HEXAGON_SHA256  $tz" | sha256sum -c -
+          ls -l "$tz"
+
+  hexagon:
+    name: hexagon (${{ matrix.build_type }}, ${{ matrix.lifetime }})
+    needs: hexagon-toolchain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Release, Debug]
+        lifetime: ["off", "debug"]   # quoted: YAML 1.1 reads a bare off as false
+    env:
+      HEXAGON_SHA256: 0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894
+    steps:
+      - uses: actions/checkout@v6
+      - name: Restore Qualcomm's Hexagon toolchain
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/hexagon.tar.zst
+          key: hexagon-toolchain-${{ env.HEXAGON_SHA256 }}
+          fail-on-cache-miss: true
+      - name: Unpack it, its checksum checked
+        run: |
+          tz="$RUNNER_TEMP/hexagon.tar.zst"
+          echo "$HEXAGON_SHA256  $tz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/hexagon"
+          tar --zstd -xf "$tz" -C "$RUNNER_TEMP/hexagon"
+          cc=$(find "$RUNNER_TEMP/hexagon" -name hexagon-unknown-linux-musl-clang | head -1)
+          qemu=$(find "$RUNNER_TEMP/hexagon" -name qemu-hexagon -type f | head -1)
+          if [ -z "$cc" ] || [ -z "$qemu" ]; then
+            echo "FAIL: no hexagon-unknown-linux-musl-clang or no qemu-hexagon under $RUNNER_TEMP/hexagon"
+            find "$RUNNER_TEMP/hexagon" -maxdepth 3 | head -40
+            exit 1
+          fi
+          for b in "$cc" "$qemu"; do
+            missing=$(ldd "$b" 2>&1 | grep 'not found' || true)
+            if [ -n "$missing" ]; then echo "FAIL: $b: $missing"; exit 1; fi
+          done
+          echo "HEXAGON_CC=$cc" >> "$GITHUB_ENV"
+          echo "HEXAGON_QEMU=$qemu" >> "$GITHUB_ENV"
+          "$cc" --version | head -1
+          "$qemu" --version | head -1
+      - name: Configure CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_SYSTEM_NAME=Linux \
+            -DCMAKE_SYSTEM_PROCESSOR=hexagon \
+            -DCMAKE_C_COMPILER="$HEXAGON_CC" \
+            -DCMAKE_EXE_LINKER_FLAGS=-static \
+            -DCMAKE_CROSSCOMPILING_EMULATOR="$HEXAGON_QEMU" \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCANON_LIFETIME=${{ matrix.lifetime }} \
+            -S .
+      - name: Build
+        run: cmake --build build -j
+      - name: What the binaries are
+        run: |
+          kind=$(file -b build/bitset_test | cut -d, -f1-4)
+          echo "$kind"
+          m=$("$HEXAGON_CC" -dM -E -x c /dev/null)
+          size() { sed -n "s/^#define $1 //p" <<< "$m" | head -1; }
+          if grep -q '^#define __CHAR_UNSIGNED__ ' <<< "$m"; then ch=unsigned; else ch=signed; fi
+          types="char $ch, short $(size __SIZEOF_SHORT__), int $(size __SIZEOF_INT__), long $(size __SIZEOF_LONG__), long long $(size __SIZEOF_LONG_LONG__), pointer $(size __SIZEOF_POINTER__), double $(size __SIZEOF_DOUBLE__), long double $(size __SIZEOF_LONG_DOUBLE__)"
+          echo "$types"
+          echo "::notice title=hexagon ${{ matrix.build_type }} ${{ matrix.lifetime }} toolchain::$("$HEXAGON_CC" --version | head -1); $("$HEXAGON_QEMU" --version | head -1); $types; $kind"
+      - name: Test, reported only (VERIFY-293's run 1)
+        working-directory: build
+        run: |
+          set +e
+          ctest --output-on-failure --no-tests=error > "$RUNNER_TEMP/ctest.log" 2>&1
+          st=$?
+          cat "$RUNNER_TEMP/ctest.log"
+          sum=$(grep -E 'tests passed, [0-9]+ tests? failed out of [0-9]+' "$RUNNER_TEMP/ctest.log" | tail -1)
+          failed=$(sed -n 's/^[[:space:]]*[0-9][0-9]* - \([A-Za-z0-9_]*\) (.*/\1/p' "$RUNNER_TEMP/ctest.log" | tr '\n' ' ' | sed 's/ *$//')
+          echo "::notice title=hexagon ${{ matrix.build_type }} ${{ matrix.lifetime }}::${sum:-no summary}; failed: ${failed:-none}; ctest status $st; report only"
+          exit 0
 
   # -------------------------------------------------------------------------
   # 1g. Bare-metal Arm — compile only (VERIFY-046)
