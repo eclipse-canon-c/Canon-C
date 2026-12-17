@@ -53,4 +53,8 @@ at a warning of `cl6x`'s own, an error under `--emit_warnings_as_errors`:
 `borrow_test.c`'s functions never referenced (#179-D) and `diag_test.c`'s
 unreachable statement (#112-D). VERIFY-289 fixed the four, in the tests'
 code, and the probe's reading of the macros and of the listing; its run 2
-reports only too.
+compiled every unit at each target and level, reported only. Since
+VERIFY-290 the job holds: the probe's output must be `probe.pinned`'s,
+run 2's, line for line, but the blank line `cl6x -version` prints, which
+the probe leaves out; and a header or test that does not compile with
+`cl6x` at a target and level fails the job, as a failed install does.

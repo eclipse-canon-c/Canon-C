@@ -10,8 +10,9 @@
 # whether an empty unit compiles at the check's three levels and under the
 # project's warning flags, through cl6x-gcc; and the instructions cl6x gives
 # `x + 1` at --opt_level=2. Compile only: nothing is linked or run, since
-# no emulator runs C6000 code. VERIFY-288's run 1 prints it; with PINS,
-# its output must be that file's, line for line.
+# no emulator runs C6000 code. VERIFY-288's and VERIFY-289's runs printed
+# it; with PINS, since VERIFY-290 tools/c6000/probe.pinned, its output must
+# be that file's, line for line.
 #
 #   CANON_COMPILE_TARGETS  the targets: tools/c6000/cl6x-gcc and cl6x's flags
 #   CL6X                   the compiler (default: cl6x on the PATH)
@@ -58,7 +59,7 @@ size() {  # flags type -> its size in bytes, as compiling finds it, or ?
 probe() {  # -> the report; sets VERSION, TYPES and CODE for the notice
   local t flags o st ch types names code
   VERSION=$("$CL6X" -version 2>&1 | head -1 | tr -s ' ')
-  "$CL6X" -version 2>&1 | tr -s ' ' | sed 's/^/version: /'
+  "$CL6X" -version 2>&1 | tr -s ' ' | sed '/^ *$/d; s/^/version: /'
   : > "$OUT/empty.c"
   printf 'int canon_probe_(int x) { return x + 1; }\n' > "$OUT/p.c"
   TYPES=""

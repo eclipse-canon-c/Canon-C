@@ -1,0 +1,76 @@
+version: TMS320C6x C/C++ Compiler v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x EABI C/C++ Parser v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x C/C++ File Merge v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x C/C++ Optimizer v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x G3 C/C++ Codegen v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x Consultant Generator v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x Assembly Preprocessor v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x Assembler v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x Compressor v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x Embed Utility v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x C Source Interlister v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x Linker v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x Absolute Lister v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x Strip Utility v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x XREF Utility v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x C++ Demangler v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x Hex Converter v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x Name Utility v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x Object File Display v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+version: TMS320C6x Archiver v8.5.0.LTS
+version: Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D
+=== tools/c6000/cl6x-gcc -mv6600 ===
+  macros: _TMS320C6X=1 _TMS320C6400_PLUS=1 _TMS320C6740=1 _TMS320C6600=1 _LITTLE_ENDIAN=1 _BIG_ENDIAN=undefined __TI_EABI__=1 __TI_32BIT_LONG__=1 __TI_40BIT_LONG__=undefined __TI_WCHAR_T_BITS__=16 __TI_GNU_ATTRIBUTE_SUPPORT__=1 __TI_STRICT_ANSI_MODE__=0 __TI_STRICT_FP_MODE__=1 __STDC_VERSION__=199901L __STDC_HOSTED__=1 __GNUC__=undefined __clang__=undefined __TI_COMPILER_VERSION__=8005000
+  size_t unsigned; ptrdiff_t int; wchar_t unsigned short
+  char signed, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 2, intmax_t 8, float 4, double 8, long double 8
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  x + 1 at --opt_level=2: RETNOP ADD
+=== tools/c6000/cl6x-gcc -mv6740 ===
+  macros: _TMS320C6X=1 _TMS320C6400_PLUS=1 _TMS320C6740=1 _TMS320C6600=undefined _LITTLE_ENDIAN=1 _BIG_ENDIAN=undefined __TI_EABI__=1 __TI_32BIT_LONG__=1 __TI_40BIT_LONG__=undefined __TI_WCHAR_T_BITS__=16 __TI_GNU_ATTRIBUTE_SUPPORT__=1 __TI_STRICT_ANSI_MODE__=0 __TI_STRICT_FP_MODE__=1 __STDC_VERSION__=199901L __STDC_HOSTED__=1 __GNUC__=undefined __clang__=undefined __TI_COMPILER_VERSION__=8005000
+  size_t unsigned; ptrdiff_t int; wchar_t unsigned short
+  char signed, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 2, intmax_t 8, float 4, double 8, long double 8
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  x + 1 at --opt_level=2: RETNOP ADD
+=== tools/c6000/cl6x-gcc -mv6400+ ===
+  macros: _TMS320C6X=1 _TMS320C6400_PLUS=1 _TMS320C6740=undefined _TMS320C6600=undefined _LITTLE_ENDIAN=1 _BIG_ENDIAN=undefined __TI_EABI__=1 __TI_32BIT_LONG__=1 __TI_40BIT_LONG__=undefined __TI_WCHAR_T_BITS__=16 __TI_GNU_ATTRIBUTE_SUPPORT__=1 __TI_STRICT_ANSI_MODE__=0 __TI_STRICT_FP_MODE__=1 __STDC_VERSION__=199901L __STDC_HOSTED__=1 __GNUC__=undefined __clang__=undefined __TI_COMPILER_VERSION__=8005000
+  size_t unsigned; ptrdiff_t int; wchar_t unsigned short
+  char signed, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 2, intmax_t 8, float 4, double 8, long double 8
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  x + 1 at --opt_level=2: RETNOP ADD
+=== tools/c6000/cl6x-gcc -mv6600 -me ===
+  macros: _TMS320C6X=1 _TMS320C6400_PLUS=1 _TMS320C6740=1 _TMS320C6600=1 _LITTLE_ENDIAN=undefined _BIG_ENDIAN=1 __TI_EABI__=1 __TI_32BIT_LONG__=1 __TI_40BIT_LONG__=undefined __TI_WCHAR_T_BITS__=16 __TI_GNU_ATTRIBUTE_SUPPORT__=1 __TI_STRICT_ANSI_MODE__=0 __TI_STRICT_FP_MODE__=1 __STDC_VERSION__=199901L __STDC_HOSTED__=1 __GNUC__=undefined __clang__=undefined __TI_COMPILER_VERSION__=8005000
+  size_t unsigned; ptrdiff_t int; wchar_t unsigned short
+  char signed, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 2, intmax_t 8, float 4, double 8, long double 8
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  x + 1 at --opt_level=2: RETNOP ADD

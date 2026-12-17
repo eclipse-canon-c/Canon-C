@@ -35,7 +35,8 @@ name: "2 · Platforms"
 # NXP's GCC 4.9.4 built from NXP's sources and patches, measured by
 # VERIFY-283's to VERIFY-285's runs and as pinned since VERIFY-287; the
 # headers and tests compiled for TI's C6000 DSPs, with TI's compiler,
-# fetched from TI, measured by VERIFY-288's and VERIFY-289's runs;
+# fetched from TI, measured by VERIFY-288's and VERIFY-289's runs and as
+# pinned since VERIFY-290;
 # finite math, refused, and the headers a build without a C library can
 # use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
@@ -2739,9 +2740,9 @@ jobs:
   #    GCC options to cl6x's. Four targets: the C66x, the C674x and the
   #    C64x+, little-endian, and the C66x big-endian. Nothing is linked or
   #    run: no emulator runs C6000 code. VERIFY-288's run 1 and
-  #    VERIFY-289's run 2 measure, reported only: the probe prints what the
-  #    compiler is, and the check reports what does not compile
-  #    (tools/c6000/README.md).
+  #    VERIFY-289's run 2 measured, reported only; since VERIFY-290 the
+  #    probe's output must be tools/c6000/probe.pinned's, and every unit
+  #    must compile at each target and level (tools/c6000/README.md).
   # -------------------------------------------------------------------------
   c6000:
     name: c6000
@@ -2778,12 +2779,13 @@ jobs:
           fi
           dirname "$cl6x" >> "$GITHUB_PATH"
           "$cl6x" -version
-      - name: What the compiler is
+      - name: What the compiler is, as pinned
         timeout-minutes: 15
+        env:
+          PINS: tools/c6000/probe.pinned
         run: tools/c6000/probe.sh
-      - name: Compile the headers and tests for the C6000 (no run), reported only
+      - name: Compile the headers and tests for the C6000 (no run)
         timeout-minutes: 90
         env:
           CANON_COMPILE_TITLE: c6000
-          CANON_COMPILE_REPORT_ONLY: 1
         run: tools/embedded_compile_check.sh
