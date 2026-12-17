@@ -36,7 +36,8 @@ name: "2 · Platforms"
 # VERIFY-283's to VERIFY-285's runs and as pinned since VERIFY-287; the
 # headers and tests compiled for TI's C6000 DSPs, with TI's compiler,
 # fetched from TI, measured by VERIFY-288's and VERIFY-289's runs and as
-# pinned since VERIFY-290;
+# pinned since VERIFY-290; the headers and tests compiled for TI's C29x,
+# with TI's c29clang, fetched from TI, measured by VERIFY-291's run 1;
 # finite math, refused, and the headers a build without a C library can
 # use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
@@ -61,6 +62,7 @@ on:
       - 'tools/arm64_32/**'                 # arm64_32
       - 'tools/armeb/**'                    # armeb
       - 'tools/avr/**'                      # avr
+      - 'tools/c29/**'                      # c29
       - 'tools/c6000/**'                    # c6000
       - 'tools/cortexm/**'                  # cortex-m; msp430.py and the runners below import cortexm.py
       - 'tools/cortexr/**'                  # cortex-r
@@ -79,7 +81,7 @@ on:
       - 'tools/wasm/**'                     # wasm
       - 'tools/xtensa/**'                   # xtensa
       - 'tools/avr_tier_check.sh'           # embedded
-      - 'tools/embedded_compile_check.sh'   # embedded, arc, arm64_32, e200, c6000
+      - 'tools/embedded_compile_check.sh'   # embedded, arc, arm64_32, e200, c6000, c29
       - 'tools/finite_math_check.py'        # finite-math
       - 'tools/freestanding/**'             # freestanding; freestanding.py imports tools/size/size.py
       - 'tools/tier_check.sh'               # dspic; avr_tier_check.sh runs it
@@ -102,6 +104,7 @@ on:
       - 'tools/arm64_32/**'
       - 'tools/armeb/**'
       - 'tools/avr/**'
+      - 'tools/c29/**'
       - 'tools/c6000/**'
       - 'tools/cortexm/**'
       - 'tools/cortexr/**'
@@ -2788,4 +2791,66 @@ jobs:
         timeout-minutes: 90
         env:
           CANON_COMPILE_TITLE: c6000
+        run: tools/embedded_compile_check.sh
+
+  # -------------------------------------------------------------------------
+  # 1w. TI's C29x: TI's own compiler, c29clang, compiled only ('61,
+  #     VERIFY-291)
+  #
+  #    The C29x is the CPU of TI's C29 real-time microcontrollers, the
+  #    C2000 line's successor: 8-bit bytes, 16-bit short, 32-bit int, long
+  #    and pointers, 64-bit long long and double, plain char unsigned and
+  #    enumerations packed, as TI's guide gives them. TI's C29 Code
+  #    Generation Tools 2.2.2.LTS, its long-term-support release, fetched
+  #    from TI as an installer for x86-64 Linux, its SHA-256 TI's (its
+  #    download page's), kept in the cache by it and run unattended here.
+  #    c29clang is built on Clang and takes the check's GCC options as
+  #    they are. One CPU, -mcpu=c29.c0, at its three FPU settings: f32,
+  #    its default, f64 and none. Nothing is linked or run: no emulator
+  #    runs C29 code. VERIFY-291's run 1 measures, reported only: the probe
+  #    prints what the compiler is, and the check reports what does not
+  #    compile (tools/c29/README.md).
+  # -------------------------------------------------------------------------
+  c29:
+    name: c29
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      TI_C29_URL: https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-CIrrlYTTGZ/2.2.2.LTS/ti_cgt_c29_2.2.2.LTS_linux-x64_installer.bin
+      TI_C29_SHA256: 7b7e0c32a5e5055c947d18e9fcd43e408b70139855a8cc75c9cdf491e5c74181
+      CANON_COMPILE_TARGETS: |
+        c29clang -mcpu=c29.c0 -mfpu=f32
+        c29clang -mcpu=c29.c0 -mfpu=f64
+        c29clang -mcpu=c29.c0 -mfpu=none
+    steps:
+      - uses: actions/checkout@v6
+      - name: Cache TI's C29 installer
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/ti-cgt-c29.bin
+          key: ti-cgt-c29-${{ env.TI_C29_SHA256 }}
+      - name: Fetch and install TI's C29 compiler, its checksum checked
+        timeout-minutes: 15
+        run: |
+          bin="$RUNNER_TEMP/ti-cgt-c29.bin"
+          [ -f "$bin" ] || curl -fsSL --retry 3 -o "$bin" "$TI_C29_URL"
+          echo "$TI_C29_SHA256  $bin" | sha256sum -c -
+          chmod +x "$bin"
+          "$bin" --mode unattended --prefix "$RUNNER_TEMP/ti"
+          cc=$(find "$RUNNER_TEMP/ti" -name c29clang \( -type f -o -type l \) | head -1)
+          if [ -z "$cc" ]; then
+            echo "FAIL: no c29clang under $RUNNER_TEMP/ti"
+            find "$RUNNER_TEMP/ti" -maxdepth 3 | head -40
+            exit 1
+          fi
+          dirname "$cc" >> "$GITHUB_PATH"
+          "$cc" --version
+      - name: What the compiler is
+        timeout-minutes: 15
+        run: tools/c29/probe.sh
+      - name: Compile the headers and tests for the C29 (no run), reported only
+        timeout-minutes: 90
+        env:
+          CANON_COMPILE_TITLE: c29
+          CANON_COMPILE_REPORT_ONLY: 1
         run: tools/embedded_compile_check.sh
