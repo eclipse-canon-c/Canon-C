@@ -71957,3 +71957,86 @@ from CodeLinaro, as its `SHA256SUMS` has it, kept once and restored at
 each leg. It did not reach the compiler: the archive's clang needs LLVM's
 C++ runtime, `libc++`, `libc++abi` and `libunwind`, which a runner lacks.
 The next record gives each leg Ubuntu's.
+
+---
+
+## VERIFY-294: Pre-registration — '56: Hexagon's Legs Given the C++ Runtime the Toolchain's Clang Needs, Ubuntu 24.04's libc++ 18; the Tests Built and Run under Its qemu-hexagon, Reported Only; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-294 |
+| **Date**       | 2026-12-17 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 236a21dd (VERIFY-293's change; its close is pushed with this): `2` #241, red at its four `hexagon` legs, and `8` #334, green. |
+| **Scope**      | `platforms.yml`'s `hexagon` job: a step that installs the C++ runtime its clang needs, the library check, the test step's name, and its comments; the Hexagon lines of `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
+| **Category**   | To-do item '56, Qualcomm Hexagon: VERIFY-293's choices, unchanged, and its run 1's failure. Run 2, the tests' results reported only. |
+
+### What is missing
+
+At #241, VERIFY-293's run 1, `hexagon-toolchain` fetched Qualcomm's
+archive, checked it and cached it, and each of the four `hexagon` legs
+restored it, checked it and unpacked it, then stopped at the library
+check: the archive's `hexagon-unknown-linux-musl-clang` needs
+`libc++.so.1`, `libunwind.so.1` and `libc++abi.so.1`, and the runner has
+none of them. Nothing was built or run; `qemu-hexagon`'s libraries were
+not checked, the check stopping at the first binary.
+
+### What is decided
+
+- **`hexagon`**: before the archive is unpacked, Ubuntu 24.04's
+  `libc++1-18`, `libc++abi1-18` and `libunwind-18`, and `libglib2.0-0t64`,
+  which QEMU needs, should the runner lack it, through
+  `.github/actions/apt-install` (its cache entry `hexagon`). LLVM's
+  libc++ keeps its shared library's interface (its ABI version 1) for
+  programs built against an older one, so the clang that Qualcomm built
+  against libc++ 14 runs with 18's.
+- **The library check**: each binary's missing libraries printed, then
+  the step failed if any is missing, so that one run names them all.
+- **The test step**: "Test, reported only (VERIFY-294)"; as before, its
+  summary, the tests that failed and `ctest`'s status in a notice, the
+  step green whatever they are.
+- **The docs**: Hexagon's lines name the runtime and this run.
+
+### Measured here
+
+- **#241's logs**: the archive, 345781117 bytes, fetched and ": OK", and
+  saved to the cache; at each leg restored, ": OK" again, and unpacked,
+  under `clang+llvm-23.1.6-cross-hexagon-unknown-linux-musl/x86_64-ubuntu-22.04/`;
+  then "FAIL: …/x86_64-ubuntu-22.04/bin/hexagon-unknown-linux-musl-clang:"
+  with the three libraries "not found", exit status 1.
+- **Qualcomm's repository at v23.1.6**: its `Dockerfile`'s host
+  compiler is Ubuntu 22.04's Clang 14, `HOST_CLANG_VER 14`, with
+  `libc++-14-dev` and `libc++abi-14-dev`; `build-toolchain.sh` builds
+  the native LLVM with it, `LLVM_ENABLE_LIBCXX` on.
+- **Ubuntu 24.04's packages**, fetched here and their files listed, not
+  installed: `libc++1-18`, `libc++abi1-18` and `libunwind-18`,
+  1:18.1.3-1ubuntu1, each putting its `.so.1` in
+  `/usr/lib/x86_64-linux-gnu`; Ubuntu 24.04 has no libc++ 14.
+- **`which_workflows.py`**: `2` and `8`; no other. Its check: "workflow
+  lists: 19 workflows, 821 files their jobs read against their paths: 0
+  problem(s)".
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| K1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| K2 | **`hexagon-toolchain`**: green; "Cache restored from key: hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894", nothing fetched; ": OK"; at the job's end "Cache hit occurred on the primary key hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894, not saving cache." | a fetch, another line, or a save | H: #241's cache |
+| K3 | **Each `hexagon` leg's toolchain**: the four packages installed; the archive restored, ": OK", unpacked; neither `hexagon-unknown-linux-musl-clang` nor `qemu-hexagon` missing a library; Clang's first line naming 23.1.6, and QEMU's version line printed. | a leg's failure there, or another version | M: libc++ 18 under a clang built against 14, and `qemu-hexagon`'s libraries, not seen here |
+| K4 | **The build**: each leg's configure and build green, the tests built under the project's warning flags. | a failed configure or build | M: Clang 23's warnings not seen here |
+| K5 | **What the binaries are**: each leg's notice, "hexagon … toolchain", with "char unsigned, short 2, int 4, long 4, long long 8, pointer 4, double 8, long double 8", and `bitset_test` "ELF 32-bit LSB executable, QUALCOMM DSP6", statically linked. | other sizes, or another kind of binary | M: Clang 18's Hexagon target's sizes here, not Clang 23's |
+| K6 | **The tests**: each leg's notice "100% tests passed, 0 tests failed out of 61; failed: none; ctest status 0; report only". | a test that fails at a leg, or another count | L–M: neither the toolchain nor its QEMU run here |
+| K7 | **`2`'s other jobs**: green; their notices #241's, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation in `2` but the `hexagon` legs' eight notices. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| K8 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #334's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 821 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #334's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times; QEMU's
+version line; the binaries' other fields; the messages of a failure, if
+any.
+
+### What follows
+
+- If K4 and K6 hold, the next record enforces the tests at the four
+  legs: a failing test fails its leg, as at `loongarch64`.
+- If a library is still missing, the build fails or a test does, the
+  next record measures why, and what follows is the author's choice.
