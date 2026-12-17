@@ -72268,3 +72268,124 @@ of Qualcomm's toolchain 23.1.6, and the 61 tests run under its
 `qemu-hexagon` at four legs, `Release` and `Debug`, with `CANON_LIFETIME`
 off and `debug`; a failing test fails its leg. The to-do list's next
 item is '29, CHERI.
+
+---
+
+## VERIFY-297: Pre-registration — '29: CHERI-RISC-V's Pure-Capability ABI, the Headers and Tests Compiled For with CHERI Clang in Cambridge's CHERI SDK Image; Run 1 Reported Only; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-297 |
+| **Date**       | 2026-12-17 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 7d25d6d7 (VERIFY-296's change; its close is pushed with this): `2` #244 and `8` #337, green. |
+| **Scope**      | `platforms.yml`: a job, `cheri`, its paths and its header's line; `tools/cheri/`: `cc`, `in-image.sh`, `probe.sh` and `README.md`; CHERI's lines in `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, `docs/implementation-defined.md` and the workflow map. No library code. |
+| **Category**   | To-do item '29, CHERI: the author's choices (2026-12-17), CHERI-RISC-V with CheriBSD, and a compile probe, reported only, first. Run 1. |
+
+### What is missing
+
+Canon-C has never been compiled where a pointer is a capability. Its
+documents call such targets unsupported (`docs/implementation-defined.md`,
+section 3, "a pointer is not an address", and section 4, `uintptr_t` as
+wide as `size_t`), and nothing has measured how far its headers and tests
+get there. Under CHERI's pure-capability ABI every pointer and `uintptr_t`
+is a 128-bit capability on 64-bit RISC-V, `size_t` an address of 64 bits;
+an integer converted back to a pointer has no tag, and using it faults.
+`ptr_align_up` and `ptr_align_down` convert so, and `core/memory.h` does
+arithmetic and bitwise operations on `uintptr_t` values taken from two
+pointers, or one. The to-do list's '29 asks for CHERI as the strictest
+test of `ptr.h`, of alignment and of code that depends on provenance.
+
+### What is decided
+
+- **The author's choices**: CHERI-RISC-V with CheriBSD, over Morello,
+  both, or CHERIoT; and a compile probe, reported only, before anything
+  runs.
+- **The image**: Cambridge's CHERI SDK image for CheriBSD on
+  pure-capability CHERI-RISC-V,
+  `ctsrd/cheribsd-sdk-qemu-riscv64-purecap`, its build 397 of
+  2026-12-14, pinned by its digest,
+  `sha256:8456b8a58230c1c92776b4d6814b08478a3038587f1e6095c0f9a9c30aab4cfa`;
+  CHERI's LLVM and a CheriBSD VM for QEMU-CHERI, by Cambridge's CHERI
+  FAQ. The `cheri` job pulls it from Docker Hub and runs in it; nothing
+  of it runs here, by the author's rule.
+- **`tools/cheri/in-image.sh`**: run in the image, it finds CHERI Clang at
+  `/opt/cheri/output/sdk/bin/clang`, and CheriBSD's sysroot, the first
+  directory for `riscv64-purecap` there holding `usr/include/stdint.h`;
+  prints them, what the output directory holds and the QEMU there; and
+  runs the probe or the check. Without either, it fails, saying so.
+- **`tools/cheri/cc`**: CHERI Clang with the flags Cambridge's CHERI
+  exercises give it for CheriABI: `-target riscv64-unknown-freebsd
+  --sysroot=<sysroot> -march=rv64gcxcheri -mabi=l64pc128d -mno-relax`.
+  Two targets: as is, and with `-Wcheri`.
+- **`tools/cheri/probe.sh`**: as `tools/c29/probe.sh`, with `uintptr_t`'s
+  size found by compiling, CHERI's macros, and whether
+  `(void *)(uintptr_t)(size_t)(uintptr_t)p`, an address back to a
+  pointer as `ptr_align_up` converts one, compiles under the project's
+  warning flags; its notice, "cheri probe".
+- **The check**: `tools/embedded_compile_check.sh` at the two targets and
+  its three levels, `CANON_COMPILE_REPORT_ONLY` set: a failed compile is
+  printed, and not enforced.
+- **The docs**: CHERI-RISC-V's rows, measured at VERIFY-297's run 1,
+  reported only; and in section 3 of `docs/implementation-defined.md`, a
+  line naming the job.
+
+### Measured here
+
+- **The image, on Docker Hub** (2026-12-17): its tags `latest` and `397`,
+  last updated 2026-12-14T14:52:15Z, 2425461198 bytes compressed, the
+  digest of their index `sha256:8456b8a5…aab4cfa`, for amd64. Morello's
+  image, at its build 397: 3105894972 bytes; the SDK alone, without QEMU,
+  for CHERI-RISC-V: 1092220848.
+- **Cambridge's documents**: the FAQ, the images' compiler under
+  `/opt/cheri/output/…/bin/`, and the VM started with `cheribuild`; the
+  exercises, CheriABI's flags, and the sysroot at
+  `rootfs-riscv64-purecap`; the CHERI C programming guide, the warning
+  "binary expression on capability types … it is not clear which should
+  be used as the source of provenance" (`-Wcheri-provenance`).
+- **The scripts, run here** with Ubuntu's Clang 18.1.3 standing in for
+  CHERI Clang, in a tree of their own at `CHERI_OUTPUT`, and with
+  `-march=rv64gc -mabi=lp64d` in `cc`'s CHERI flags' place: `in-image.sh`
+  found the compiler and the sysroot and ran the probe, and without the
+  sysroot or the compiler failed, saying so; `probe.sh` printed its
+  report, "not pinned", and its notice; at the stand-in, "x + 1 at -O2:
+  addiw ret". `shellcheck` gives the three scripts no message.
+- **The units**: 85 headers, 80 and data/hashmap/'s five, and 59 tests;
+  229 a target and level.
+- **`which_workflows.py`**: `2` and `8`; no other. Its check: "workflow
+  lists: 19 workflows, 824 files their jobs read against their paths: 0
+  problem(s)", `tools/cheri/`'s three scripts among them.
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| P1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| P2 | **The image**: `cheri`'s pull green, the image pulled by its digest; `docker image inspect` gives it as `linux/amd64`. | a failed pull, or another platform | M–H: Docker Hub, as it lets the `musl` legs pull; the runner's disk, for 2.4 GB compressed |
+| P3 | **The compiler and the sysroot**: at each of the job's two steps, `in-image.sh` starts under the image's `bash`, finds "CHERI Clang: /opt/cheri/output/sdk/bin/clang" and a sysroot for `riscv64-purecap` holding `usr/include/stdint.h`, and runs what it is given. | "FAIL: no …", or a step that does not start | M: the image's layout not seen here; the FAQ's and the exercises' paths |
+| P4 | **What the compiler is**: the probe's step green, "not pinned"; at both targets, "char unsigned, short 2, int 4, long 8, long long 8, pointer 16, size_t 8, uintptr_t 16, ptrdiff_t 8, wchar_t 4, float 4, double 8, long double 16, little-endian"; among CHERI's macros `__CHERI__`, `__CHERI_PURE_CAPABILITY__` and `__CHERI_CAPABILITY_WIDTH__=128`; and `x + 1` compiled at `-O0`, `-Os`, `-O2` and under the project's warning flags, "status 0, no message". | other sizes or macros, or a failed compile of `x + 1` | M: CheriABI's sizes as Cambridge's documents give them; FreeBSD's `wchar_t` and RISC-V's quadruple `long double` |
+| P5 | **An address back to a pointer**: at the first target, `(void *)(uintptr_t)(size_t)(uintptr_t)p` compiles under the project's warning flags, "status 0, no message": no cast in it from an integer of no provenance to a pointer, so CHERI Clang does not see the tag it loses. | a message, or a failed compile | L–M: CHERI Clang's warnings on conversions, by its guide, not run here |
+| P6 | **The check**: its step green, reported only; its notice "2 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), N failed; report only", N above 0, and its last line "REPORT ONLY: N compile(s) failed, not enforced". | a failed step, other counts, or no failure | M on the counts; L–M on a failure |
+| P7 | **Why they fail**: at the first target, under the project's flags, units fail at `core/memory.h`, at CHERI Clang's `-Wcheri-provenance`, an error under `-Werror`: an expression on two capabilities taken from pointers, `mem_regions_overlap`'s or `mem_get_alignment`'s. | no failure at the first target, or none at `core/memory.h` with `-Wcheri-provenance` | L–M: the guide's warning, its default not seen here |
+| P8 | **`2`'s other jobs**: green; their notices #244's, each counted once however many times GitHub's API lists it, and times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation in `2` but `cheri`'s two notices, "cheri probe" and "cheri", counted so too. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| P9 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #337's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 824 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #337's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: CHERI Clang's version; which of the sysroots
+`in-image.sh` finds; the image's size uncompressed; the instructions for
+`x + 1`; how many units fail, and which, beyond P7; what `-Wcheri` adds;
+the times; GitHub's notices of queue times; how many times GitHub's API
+lists a notice.
+
+### What follows
+
+- If the probe and the check run (P3, P4, P6), what failed and why is the
+  author's next choice: whether Canon-C takes CHERI on, `ptr.h`'s and
+  `core/memory.h`'s conversions and arithmetic kept within a capability,
+  `uintptr_is_usize` and sections 3 and 4 of
+  `docs/implementation-defined.md` with them, or keeps it unsupported,
+  its failures pinned; and whether the tests then run in CheriBSD under
+  the image's QEMU-CHERI, which would show what compiles and still
+  faults.
+- If the pull or the search fails, the next record mends it from what the
+  run printed.
