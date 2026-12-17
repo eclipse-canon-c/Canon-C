@@ -3028,7 +3028,12 @@ jobs:
   #    at core/memory.h's mem_get_alignment and ptr_test.c's mask checks,
   #    which since VERIFY-298 compute on usize. Since VERIFY-298 a failed
   #    compile fails the job, and the probe must be as pinned
-  #    (tools/cheri/probe.pinned; tools/cheri/README.md).
+  #    (tools/cheri/probe.pinned; tools/cheri/README.md). VERIFY-298's run
+  #    2 found four more, where CHERI Clang generates code
+  #    (-Wcheri-provenance-pedantic): one uintptr_t subtracted from
+  #    another, in mem_regions_overlap, ptr_range_in_range,
+  #    CANON_PTR_TAG_MASK and DEFINE_DYNVEC's extend; since VERIFY-299
+  #    those subtract usize.
   # -------------------------------------------------------------------------
   cheri:
     name: cheri

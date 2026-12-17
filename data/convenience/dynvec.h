@@ -789,13 +789,15 @@ static DYNVEC_NOINLINE bool dynvec_##type##_extend( \
     if (need > v->cap) { \
         /* VERIFY-053 C2: growth frees the old buffer, so a source inside \
            it is re-based on the new one. The test is by address value \
-           (uintptr_t), which C defines across objects, as memory.h's \
-           mem_regions_overlap does. */ \
-        const uintptr_t s_ = (uintptr_t)src; \
-        const uintptr_t b_ = (uintptr_t)v->data; \
+           (through uintptr_t), which C defines across objects, as \
+           memory.h's mem_regions_overlap does; on usize, since where \
+           uintptr_t is a capability (CHERI, VERIFY-299) CHERI Clang \
+           refuses one uintptr_t subtracted from another. */ \
+        const usize s_ = (usize)(uintptr_t)src; \
+        const usize b_ = (usize)(uintptr_t)v->data; \
         const bool inside_ = (v->data != NULL) && (s_ >= b_) && \
-            ((s_ - b_) < (uintptr_t)(v->cap * sizeof(type))); \
-        const usize off_ = inside_ ? (usize)((s_ - b_) / sizeof(type)) : 0u; \
+            ((s_ - b_) < (v->cap * sizeof(type))); \
+        const usize off_ = inside_ ? ((s_ - b_) / sizeof(type)) : 0u; \
         if (!dynvec_##type##_grow(v, need)) { return false; } \
         if (inside_) { src = v->data + off_; } \
     } \

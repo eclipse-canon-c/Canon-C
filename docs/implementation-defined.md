@@ -164,7 +164,9 @@ to `usize`, which needs the two to have one width. Measured: 8 and 8 bytes
 on x86-64 and RV64, 4 and 4 on Cortex-M and RV32; under CHERI's
 pure-capability ABI 16 and 8 (VERIFY-297), `uintptr_t` a capability whose
 address is as wide as `size_t`, and `mem_get_alignment` takes that address
-as a `usize` before it computes on it (VERIFY-298). **Checked**:
+as a `usize` before it computes on it (VERIFY-298), as `mem_regions_overlap`,
+`ptr_range_in_range`, `CANON_PTR_TAG_MASK` and `DEFINE_DYNVEC`'s extend do
+before they subtract one address from another (VERIFY-299). **Checked**:
 `uintptr_is_usize`, on every platform the tests run on.
 
 ### 5. A value converted to a signed type too narrow for it

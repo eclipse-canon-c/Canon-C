@@ -209,8 +209,11 @@
 */
 static inline bool mem_regions_overlap(const void* a, const void* b, usize size) {
     if (!a || !b || (size == 0u)) { return false; }
-    const uintptr_t ua = (uintptr_t)a;
-    const uintptr_t ub = (uintptr_t)b;
+    /* The addresses, as usize: where uintptr_t is a capability (CHERI,
+       VERIFY-299), one subtracted from another may keep a pointer's tag,
+       and CHERI Clang refuses it (-Wcheri-provenance-pedantic). */
+    const usize ua = (usize)(uintptr_t)a;
+    const usize ub = (usize)(uintptr_t)b;
     return (ua <= ub) ? ((ub - ua) < size) : ((ua - ub) < size);
 }
 #ifndef CANON_FREESTANDING

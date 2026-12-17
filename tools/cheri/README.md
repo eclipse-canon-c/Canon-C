@@ -62,6 +62,11 @@ at its checks of the tag masks, each an expression on two `uintptr_t`
 values whose provenance CHERI Clang cannot tell. VERIFY-298 computes both
 on `usize`, the address, which gives the same results where `uintptr_t`
 is as wide; since then a failed compile fails the job, and the probe must
-be as pinned (`probe.pinned`, its run 1's output). Run in CheriBSD under
-the image's QEMU-CHERI, the tests would show what compiles and still
-faults; that is for a later record.
+be as pinned (`probe.pinned`, its run 1's output). VERIFY-298's run 2,
+every unit past CHERI Clang's checks of its source, found 27 units a
+target and level failing where it generates code, at
+`-Wcheri-provenance-pedantic`: one `uintptr_t` subtracted from another,
+in `mem_regions_overlap`, `ptr_range_in_range`, `CANON_PTR_TAG_MASK` and
+`DEFINE_DYNVEC`'s extend. VERIFY-299 subtracts those as `usize`. Run in
+CheriBSD under the image's QEMU-CHERI, the tests would show what compiles
+and still faults; that is for a later record.

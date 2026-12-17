@@ -1026,9 +1026,12 @@ static inline bool ptr_range_in_range(const void*  p,
                                        const void*  region_start,
                                        const void*  region_end) {
     if (!p || !region_start || !region_end) { return false; }
-    const uintptr_t up = (uintptr_t)p;
-    const uintptr_t us = (uintptr_t)region_start;
-    const uintptr_t ue = (uintptr_t)region_end;
+    /* The addresses, as usize: where uintptr_t is a capability (CHERI,
+       VERIFY-299), one subtracted from another may keep a pointer's tag,
+       and CHERI Clang refuses it (-Wcheri-provenance-pedantic). */
+    const usize up = (usize)(uintptr_t)p;
+    const usize us = (usize)(uintptr_t)region_start;
+    const usize ue = (usize)(uintptr_t)region_end;
     if ((up < us) || (up > ue)) { return false; }  /* starts outside [start, end] */
     return len <= (ue - up);                       /* up <= ue: cannot wrap */
 }
@@ -1323,7 +1326,9 @@ static inline bool ptr_is_valid(const void* p) {
 /**
  * @brief Mask for extracting the tag stored in the low bits of a pointer.
  *
- * Always typed as uintptr_t to match pointer arithmetic.
+ * Always typed as uintptr_t to match pointer arithmetic; computed as a
+ * usize, since where uintptr_t is a capability (CHERI, VERIFY-299) CHERI
+ * Clang refuses one uintptr_t subtracted from another.
  *
  * Example:
  * ```c
@@ -1332,7 +1337,7 @@ static inline bool ptr_is_valid(const void* p) {
  * uintptr_t  tagged   = ((uintptr_t)untagged & CANON_PTR_ADDR_MASK) | tag;
  * ```
  */
-#define CANON_PTR_TAG_MASK  ((uintptr_t)((uintptr_t)1 << CANON_PTR_TAG_BITS) - (uintptr_t)1)
+#define CANON_PTR_TAG_MASK  ((uintptr_t)(((usize)1 << CANON_PTR_TAG_BITS) - (usize)1))
 
 /** @brief Mask for stripping tag bits and recovering the original address. */
 #define CANON_PTR_ADDR_MASK ((uintptr_t)(~CANON_PTR_TAG_MASK))
