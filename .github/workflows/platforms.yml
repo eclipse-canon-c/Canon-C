@@ -9,7 +9,8 @@ name: "2 · Platforms"
 # from Ubuntu's source packages too, MicroBlaze at both byte orders, its
 # toolchains built so, since VERIFY-269, LoongArch64 under qemu, since
 # VERIFY-282, and Qualcomm Hexagon under its toolchain's qemu-hexagon,
-# measured by VERIFY-293's to VERIFY-295's runs; the embedded compile
+# measured by VERIFY-293's to VERIFY-295's runs and enforced since
+# VERIFY-296; the embedded compile
 # checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+, Cortex-M4 and
 # Cortex-M7 under QEMU, on MSP430X under the GDB simulator, on bare-metal
 # AArch64 (Cortex-A78AE, Cortex-R82), on Cortex-R5F and Cortex-R52 and on
@@ -1404,7 +1405,7 @@ jobs:
   #    archive, fetched from CodeLinaro, its SHA-256 its release's
   #    SHA256SUMS line, with clang, lld, compiler-rt, musl and the
   #    qemu-hexagon the tests run under, in QEMU's Linux user mode, the
-  #    archive's own. The tests are linked statically, so that QEMU needs
+  #    archive's own. The tests are static PIEs, so that QEMU needs
   #    no loader. hexagon-toolchain fetches the archive once and keeps it in
   #    the cache, and the four legs restore it, so that no two legs fetch
   #    it or save it. The archive's clang, built on Ubuntu 22.04 with LLVM's
@@ -1412,8 +1413,8 @@ jobs:
   #    qemu-hexagon with Ubuntu 24.04's liburing2, which each leg installs
   #    (VERIFY-294, VERIFY-295: the runner has neither libc++.so.1 nor
   #    liburing.so.2). Each build type with CANON_LIFETIME=debug too, as
-  #    loongarch64's. VERIFY-295's run measures: the tests' results are
-  #    reported, not enforced.
+  #    loongarch64's. VERIFY-295's run passed the 61 at each leg, reported
+  #    only; since VERIFY-296 a failing test fails its leg.
   # -------------------------------------------------------------------------
   hexagon-toolchain:
     name: hexagon-toolchain
@@ -1515,7 +1516,7 @@ jobs:
           types="char $ch, short $(size __SIZEOF_SHORT__), int $(size __SIZEOF_INT__), long $(size __SIZEOF_LONG__), long long $(size __SIZEOF_LONG_LONG__), pointer $(size __SIZEOF_POINTER__), double $(size __SIZEOF_DOUBLE__), long double $(size __SIZEOF_LONG_DOUBLE__)"
           echo "$types"
           echo "::notice title=hexagon ${{ matrix.build_type }} ${{ matrix.lifetime }} toolchain::$("$HEXAGON_CC" --version | head -1); $("$HEXAGON_QEMU" --version | head -1); $types; $kind"
-      - name: Test, reported only (VERIFY-295)
+      - name: Test
         working-directory: build
         run: |
           set +e
@@ -1524,8 +1525,8 @@ jobs:
           cat "$RUNNER_TEMP/ctest.log"
           sum=$(grep -E 'tests passed, [0-9]+ tests? failed out of [0-9]+' "$RUNNER_TEMP/ctest.log" | tail -1)
           failed=$(sed -n 's/^[[:space:]]*[0-9][0-9]* - \([A-Za-z0-9_]*\) (.*/\1/p' "$RUNNER_TEMP/ctest.log" | tr '\n' ' ' | sed 's/ *$//')
-          echo "::notice title=hexagon ${{ matrix.build_type }} ${{ matrix.lifetime }}::${sum:-no summary}; failed: ${failed:-none}; ctest status $st; report only"
-          exit 0
+          echo "::notice title=hexagon ${{ matrix.build_type }} ${{ matrix.lifetime }}::${sum:-no summary}; failed: ${failed:-none}; ctest status $st"
+          exit "$st"
 
   # -------------------------------------------------------------------------
   # 1g. Bare-metal Arm — compile only (VERIFY-046)
