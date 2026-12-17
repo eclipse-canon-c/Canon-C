@@ -71324,6 +71324,7 @@ above).
 | **ID**         | VERIFY-289 |
 | **Date**       | 2026-12-17 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-17 — Scored: F1 to F8 MATCH. CLOSED: eight of eight ("Scored", below). `1`, `2`, `3` and `8` ran, green at their first attempt. `c6000`, its installer restored from the cache, compiled the 229 units at each of the four targets and three levels, reported only: the four tests' fixes, in their code, hold with `cl6x`, and the other compilers and the analyzers held to their pins take the four as before. The probe printed `cl6x`'s values without their comment, and "RETNOP ADD" for `x + 1` at each target. The Status above is the record as committed. |
 | **Baseline**   | 7c5c20b9 (VERIFY-288's change; its close is pushed with this): `2` #236 and `8` #329, green; `1` #168 and `3` #174, at 8da33296 (VERIFY-285's change), green. |
 | **Scope**      | `test/algo/fold_test.c`, `test/data/array_test.c`, `test/semantics/borrow_test.c` and `test/semantics/diag_test.c`; `tools/c6000/probe.sh`; the C6000's lines in `tools/c6000/README.md`, `platforms.yml`'s comments, `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
 | **Category**   | To-do item '55, TI's C6000 DSPs: the author's choice of 2026-12-17 after VERIFY-288, "Fix the four tests". Run 2, reported only. |
@@ -71424,3 +71425,34 @@ versions; the instructions `cl6x` gives `x + 1`.
   compile with `cl6x` then fails the job.
 - If a test still fails with `cl6x`, or another fails, the next record
   measures why, and what follows is the author's choice.
+
+### Scored (2026-12-17)
+
+The push of 4ad5ea25, 687c1b4b and 7097edc9 started `1`, `2`, `3` and
+`8`, each at its first attempt, all green; `1` done 19.4 minutes after it
+started, `2` 17.4, `c6000` its last job, `3` 10.7 and `8` 15 s. Their 173
+jobs gave 331 notices and no other annotation.
+
+| # | scored |
+|---|--------|
+| F1 | **MATCH.** `1`, `2`, `3` and `8` ran, and no other; the push's two earlier commits started none. |
+| F2 | **MATCH.** "Cache restored from key: ti-cgt-c6000-772511aa92dc36bd32622aad754c08797cefd8973bfd6c7bc1ceeb784955b37c", nothing fetched; "/home/runner/work/_temp/ti-cgt-c6000.bin: OK"; the install step's output #236's line for line; at the job's end "Cache hit occurred on the primary key ti-cgt-c6000-772511aa92dc36bd32622aad754c08797cefd8973bfd6c7bc1ceeb784955b37c, not saving cache." |
+| F3 | **MATCH.** The probe's lines #236's but these: each value without the comment after it, the macros line at `-mv6600` the one quoted, found whole, the three others so too, and "  size_t unsigned; ptrdiff_t int; wchar_t unsigned short" at each target; "  x + 1 at --opt_level=2: RETNOP ADD" at each; its notice #236's but "-mv6600: RETNOP ADD; -mv6740: RETNOP ADD; -mv6400+: RETNOP ADD; -mv6600 -me: RETNOP ADD". |
+| F4 | **MATCH.** "229 / 229 compiled" at each of the twelve targets and levels, and no FAIL line; the notice "4 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed; report only"; then "OK"; the job green. |
+| F5 | **MATCH.** `1`'s 41 jobs green; their notices #168's but the MSVC versions, 19.52.37032.0 at `win-arm64`'s Debug leg and 19.52.37029.0 at the other three; no warning from the `mingw` legs this time, and no other annotation in `1`. |
+| F6 | **MATCH.** `3`'s 29 jobs green; their notices #174's line for line, GitHub's notices of queue times aside, the analyzers' "as pinned" among them; no other annotation in `3`. |
+| F7 | **MATCH.** `2`'s 100 other jobs green; their notices #236's but the `armhf-native` Release off leg's, its processor part 0xd49, which ran the tests, where #236's part 0xd84 did not start 32-bit Arm code; `e200`'s notice among them; no other annotation in `2` but `c6000`'s two notices. |
+| F8 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #329's line for line, the base aside; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 817 files their jobs read against their paths: 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #329's. |
+
+Eight of eight.
+
+**Not predicted.** The times: `c6000` 17.3 minutes, its compile check
+17.1, its probe 2 s; `embedded` 10.2. The instructions `cl6x` gives
+`x + 1` at `--opt_level=2`, the same at each target: `RETNOP` and `ADD`.
+
+**Closed.** Run 2 compiled every unit with `cl6x` at each of the four
+targets and three levels: the four tests' fixes hold, in their code, and
+every other compiler and analyzer that reads them takes them as before.
+The probe printed `cl6x`'s values without their comment and its
+instructions for `x + 1`. As "What follows" has it, the next record pins
+the probe and enforces the check.
