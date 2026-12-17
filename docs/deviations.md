@@ -71126,3 +71126,143 @@ job. 15b is done: NXP's e200 is compiled for with NXP's GCC 4.9.4, as
 pinned, enforced. A record that holds a job's notices to a run's sets
 aside what varies at each run: its times, and `embedded`'s slowest
 header.
+
+---
+
+## VERIFY-288: Pre-registration — '55: TI's C6000 DSPs, the Headers and Tests Compiled for Them with TI's Compiler, cl6x 8.5.0.LTS, Fetched from TI, Run 1 Measuring
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-288 |
+| **Date**       | 2026-12-17 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | a98ac701 (VERIFY-287's change; its close is pushed with this): `2` #235 and `8` #328, green. |
+| **Scope**      | `tools/c6000/` (new: `cl6x-gcc`, `probe.sh`, `README.md`); `platforms.yml`'s `c6000` job (new), its paths and its header; one line of `tools/embedded_compile_check.sh`, as shellcheck has it; `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
+| **Category**   | To-do item '55, TI's C6000 DSPs: the author's choice of 2026-12-17 after VERIFY-287, "TI's cl6x 8.5.0.LTS". Run 1 measures, reported only. |
+
+### What is missing
+
+The library has not been compiled for a DSP, nor with a compiler of
+TI's own. The C6000 is TI's VLIW DSP family, in its KeyStone and
+OMAP-L1x parts; TI's compiler for it, `cl6x`, of its C6000 Code
+Generation Tools, is not GCC: its own front end, its own options and
+its own warnings; TI's guide for it (SPRUI04) names no `__GNUC__`, so
+the headers would take their portable branches, as with MSVC or
+TinyCC. Whether the headers and tests compile
+there, at the check's three levels and with its warnings errors, is not
+known; nor are the compiler's macros and types as it has them, beyond
+TI's guide.
+
+### What is decided
+
+- **`tools/c6000/cl6x-gcc`**: the compile check's GCC options taken to
+  `cl6x`'s. `-std=c99` and `-std=c11` are `--c99` and `--c11`;
+  `-Werror` is `--emit_warnings_as_errors`; `-Wall`, `-Wextra` and
+  `-Wpedantic` are dropped, having no counterpart, `cl6x`'s warnings
+  being on by default; `-O0` is `--opt_level=off`, `-Os`
+  `--opt_level=2 --opt_for_speed=0` and `-O2` `--opt_level=2`; `-I`,
+  `-D`, `-c` and `-o` are `--include_path`, `--define`,
+  `--compile_only` and `--output_file`; any other option, such as the
+  targets' `-mv6600` and `-me`, goes as it is. Its diagnostics carry
+  their numbers (`--display_error_number`) and are not wrapped
+  (`--diag_wrap=off`); the compiler's own headers come after the
+  project's directories, as GCC's do; the files come last; what `cl6x`
+  prints goes to standard error, where the check reads it. `--version`
+  is `cl6x -version`, on standard output.
+- **`tools/c6000/probe.sh`**: `cl6x -version`; and at each target the
+  macros `cl6x` predefines that name the core, the byte order, the ABI,
+  the C standard, the GNU extensions and the compiler
+  (`--preproc_macros`, at `--c99`), each as its value, "(empty)" or
+  "undefined", and the types it gives `size_t`, `ptrdiff_t` and
+  `wchar_t`; the type sizes, found by compiling `sizeof (T) == n` at
+  n = 1, 2, 4, 8, 5 and 16; whether plain `char` is signed; whether a
+  unit compiles at the check's three levels and under the project's
+  warning flags, through `cl6x-gcc`; and the instructions `cl6x` gives
+  `x + 1` at `--opt_level=2`. Without `PINS`, printed only: "not
+  pinned", and a notice, "c6000 probe".
+- **`c6000`**, in `2`: on `ubuntu-24.04`; TI's installer for x86-64
+  Linux fetched from TI's `dr-download.ti.com`, as the `msp430` job
+  fetches TI's MSP430 toolchain, and checked against TI's SHA-256 with
+  `sha256sum`; kept in the Actions cache by its SHA-256; run unattended
+  (`--mode unattended --prefix`) into the runner's temporary directory,
+  and `cl6x`'s directory put on the path; the probe; then
+  `tools/embedded_compile_check.sh` at four targets, `-mv6600`,
+  `-mv6740`, `-mv6400+` and `-mv6600 -me`, each through `cl6x-gcc`,
+  with `CANON_COMPILE_REPORT_ONLY`: run 1 measures.
+- **`platforms.yml`'s paths**: `tools/c6000/**`, push's and
+  pull_request's; its header names the job.
+- **`tools/embedded_compile_check.sh`**: VERIFY-287's `PIN_SEEN[$i]=1`
+  is `PIN_SEEN[i]=1`, as shellcheck's SC2004 has it: the same, an
+  indexed array's subscript being arithmetic, in bash 3.2 and later.
+- **The docs**: `docs/architectures.md`'s, `docs/status.md`'s and
+  `docs/verification.md`'s C6000 lines, the workflow map, and
+  `tools/c6000/README.md`.
+
+### Measured here
+
+- **TI's guide** (SPRUI04) and TI's download page for the tools: the
+  options above; `cl6x`'s predefined macros: `_TMS320C6X` always;
+  `_TMS320C6400_PLUS` at the C64x+, the C674x and the C66x,
+  `_TMS320C6740` at the C674x and the C66x, `_TMS320C6600` at the C66x;
+  `_LITTLE_ENDIAN`, or with `--big_endian` (`-me`) `_BIG_ENDIAN`;
+  `__TI_EABI__` always 1; `__TI_32BIT_LONG__` 1 where `long` is 32
+  bits, and `__TI_40BIT_LONG__` then undefined; `__STDC_HOSTED__`
+  always 1; `__TI_GNU_ATTRIBUTE_SUPPORT__` 1, the GCC extensions on by
+  default; `__TI_STRICT_ANSI_MODE__` 0 without `--strict_ansi`;
+  `__TI_STRICT_FP_MODE__` 1, `--fp_mode=strict` being the default;
+  `__TI_COMPILER_VERSION__` the version without its points, 3002001
+  for 3.2.1; no `__GNUC__` and no `__clang__`. Its types: plain `char`
+  signed; `short` of 16 bits; `int` and `long` of 32; `long long` and
+  `double` of 64; `long double` the same as `double`; pointers of 32;
+  `size_t` an `unsigned int`. `wchar_t`'s size the guide gives two
+  ways, and `__TI_WCHAR_T_BITS__` it describes as a type.
+- **The SHA-256**, TI's download page's, as the author read it there:
+  `772511aa…b37c`. The installer is not fetched here: nothing of TI's
+  runs here, by the author's rule.
+- **The wrapper and the probe**, with a stand-in for `cl6x`, a script
+  that writes a macros file, compiles a size only where TI's guide has
+  it and writes an assembly listing: the probe's lines at two targets,
+  a macro defined without a value as "(empty)", "not pinned" and its
+  notice, exit status 0; the wrapper's options as above, the files
+  last. And the check through the wrapper with it: the version line,
+  "headers: 80 + 5 hashmap, each twice  tests: 59", a line per target
+  and level, failures the stand-in's own, the notice ending "; report
+  only", "REPORT ONLY" and exit status 0.
+- **shellcheck 0.9.0**, Ubuntu's package: nothing on `cl6x-gcc` and
+  `probe.sh`; on `tools/embedded_compile_check.sh` the one note above.
+  After it, the check with `tools/e200/compile.pinned` and a stand-in
+  `powerpc-eabivle-gcc` that fails as NXP's does: VERIFY-287's three
+  "PINNED" lines, its notice and "OK: 3 compile(s) failed as pinned",
+  exit status 0.
+- **`which_workflows.py`**: `2` and `8`; no other. Its check: "workflow
+  lists: 19 workflows, 817 files their jobs read against their paths: 0
+  problem(s)", `cl6x-gcc` and `probe.sh` more, read by `c6000`.
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| E1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| E2 | **`c6000`'s compiler**: its cache missed; the installer fetched from TI's `dr-download.ti.com`, `sha256sum` printing its path and ": OK"; the installer run unattended, a `cl6x` under its prefix, and `cl6x -version`'s first line naming "v8.5.0.LTS"; the installer saved to the cache at the job's end. | a failed fetch, another SHA-256, a failed install, no `cl6x`, another version, or nothing saved | M: the host the `msp430` job fetches TI's MSP430 toolchain from; the installer not run here |
+| E3 | **The probe**, at each of the four targets: `__GNUC__=undefined` and `__clang__=undefined`; `__TI_EABI__=1`, `__TI_32BIT_LONG__=1`, `__TI_40BIT_LONG__=undefined`, `__STDC_HOSTED__=1`, `__STDC_VERSION__=199901L`, `__TI_GNU_ATTRIBUTE_SUPPORT__=1`, `__TI_STRICT_ANSI_MODE__=0`, `__TI_STRICT_FP_MODE__=1` and `__TI_COMPILER_VERSION__=8005000`; `_TMS320C6X` and `_TMS320C6400_PLUS` defined, `_TMS320C6740` at `-mv6740` and the two at `-mv6600`, not at `-mv6400+`, and `_TMS320C6600` at the two at `-mv6600` only; `_LITTLE_ENDIAN` defined and `_BIG_ENDIAN=undefined`, but at `-me` the other way round; the types "char signed, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t …, intmax_t 8, float 4, double 8, long double 8", `wchar_t`'s size aside; "-O0: status 0, no message", and so at `-Os`, at `-O2` and under "-std=c99 -Wall -Wextra -Wpedantic -Werror"; then "not pinned", and its notice, "c6000 probe". | another value, size or line | M: TI's guide's, not run here; on E2 |
+| E4 | **The check's working**: its version line, `cl6x -version`'s first; "headers: 80 + 5 hashmap, each twice  tests: 59"; twelve lines, "[tools/c6000/cl6x-gcc -mv6600 -O0] n / 229 compiled" and the others, n above 0 in each; the notice, "c6000", "4 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), N failed; report only"; the job green. | a failed job, no unit compiled at a target and level, or another form | M: the wrapper run here with a stand-in only; on E2 |
+| E5 | **What fails**: some unit, at some target and level; N above 0. | 0 failed | L: `cl6x`'s warnings, errors here, are its own, and no compiler of TI's has compiled the library |
+| E6 | **`2`'s other jobs**: green; their notices #235's, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation in `2` but `c6000`'s two notices. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| E7 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #328's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 817 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #328's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times; the
+probe's other version lines; the types `cl6x` gives `size_t`,
+`ptrdiff_t` and `wchar_t`, `wchar_t`'s size and `__TI_WCHAR_T_BITS__`;
+the instructions for `x + 1`; how many units fail, where, and at what
+messages.
+
+### What follows
+
+- The next record holds the job to run 1: the probe pinned, and the
+  check enforced if every unit compiles; if some do not, what the
+  author chooses: the library's code where it is at fault, pins where
+  the compiler is.
+- If TI's server refuses the runners, or the installer does not run
+  unattended, run 1 measures nothing, and what follows is the author's
+  choice.
