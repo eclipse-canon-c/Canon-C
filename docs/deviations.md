@@ -71456,3 +71456,76 @@ every other compiler and analyzer that reads them takes them as before.
 The probe printed `cl6x`'s values without their comment and its
 instructions for `x + 1`. As "What follows" has it, the next record pins
 the probe and enforces the check.
+
+---
+
+## VERIFY-290: Pre-registration — '55: the C6000 Held to Its Run 2: the Probe Pinned and the Check Enforced; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-290 |
+| **Date**       | 2026-12-17 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 7097edc9 (VERIFY-289's change; its close is pushed with this): `2` #237 and `8` #330, green. |
+| **Scope**      | `tools/c6000/probe.pinned` (new); `tools/c6000/probe.sh`, `cl6x -version`'s blank line left out, and its comment; `platforms.yml`'s `c6000` job and comments; `tools/c6000/README.md`, `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
+| **Category**   | To-do item '55, TI's C6000 DSPs: the author's choice of 2026-12-17 after VERIFY-288, "Fix the four tests", whose last step this is, as VERIFY-289's "What follows" has it: the probe pinned, then the check enforced. |
+
+### What is missing
+
+The `c6000` job reports and does not hold. At #237, VERIFY-289's run 2,
+TI's `cl6x` compiled the 229 units at each of the four targets and three
+levels, and the probe printed 77 lines; nothing holds either. A unit
+that stops compiling there, or a compiler that is not what it was,
+leaves the job green.
+
+### What is decided
+
+- **`tools/c6000/probe.pinned`**: run 2's 77 lines but one, the blank
+  line `cl6x -version` prints third, which the probe printed as
+  "version: " with a trailing space: 76 lines, ASCII, without a tab or a
+  trailing space.
+- **`probe.sh`**: the blank lines of `cl6x -version` left out; its
+  comment names the pins.
+- **`c6000`**: its probe with `PINS: tools/c6000/probe.pinned`, the step
+  "What the compiler is, as pinned"; its check without
+  `CANON_COMPILE_REPORT_ONLY`, the step "Compile the headers and tests
+  for the C6000 (no run)": a header or test that does not compile at a
+  target and level fails the job, as a failed install already does.
+- **The docs**: `docs/architectures.md`'s, `docs/status.md`'s and
+  `docs/verification.md`'s C6000 lines, the workflow map, `platforms.yml`'s
+  comments and `tools/c6000/README.md`.
+
+### Measured here
+
+- **The probe's output at #237**: 77 lines, #236's but each value's
+  comment and the instructions for `x + 1` (VERIFY-289's F3); ASCII,
+  without a tab; one trailing space, at its third line, "version: ",
+  `cl6x -version`'s blank line.
+- **The probe**, with a stand-in for `cl6x` whose `-version` prints a
+  blank line: no "version: " line; with `PINS` its own output, "as
+  pinned (…, 21 lines)" and exit status 0; with a line of it changed, the
+  difference, "FAIL: not as pinned (…)" and exit status 1. shellcheck
+  0.9.0: no note.
+- **`which_workflows.py`**: `2` and `8`; no other. Its check: "workflow
+  lists: 19 workflows, 818 files their jobs read against their paths: 0
+  problem(s)", `probe.pinned` more, read by `c6000`.
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| G1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| G2 | **`c6000`**: green; "Cache restored from key: ti-cgt-c6000-772511aa92dc36bd32622aad754c08797cefd8973bfd6c7bc1ceeb784955b37c", nothing fetched; the probe "as pinned (tools/c6000/probe.pinned, 76 lines)", its notice #237's but that ending; "229 / 229 compiled" at each of the twelve targets and levels, and no FAIL line; the notice "4 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed"; then "OK". | a failure, another line, or another notice | H: #237's compiler, code and units; the probe's change run here with a stand-in |
+| G3 | **`2`'s other jobs**: green; their notices #237's, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation in `2` but `c6000`'s two notices. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| G4 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #330's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 818 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #330's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times.
+
+### What follows
+
+- If the run is as G2 says, '55 is done: TI's C6000 DSPs are compiled
+  for with TI's `cl6x` 8.5.0.LTS, as pinned, enforced. The to-do list's
+  next item, in its order, is '61, TI's C29x.
+- If the probe differs from its pins, or a unit does not compile, the job
+  fails, and what follows is the author's choice.
