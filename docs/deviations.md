@@ -71828,6 +71828,7 @@ enforced.
 | **ID**         | VERIFY-293 |
 | **Date**       | 2026-12-17 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-17 — Scored: J1, J2 and J8 MATCH; J3 to J7 MISS. CLOSED: three of eight ("Scored", below). `2` ran red at its four `hexagon` legs, `8` green, each at its first attempt. `hexagon-toolchain` fetched Qualcomm's archive from CodeLinaro, checked it against its SHA-256 and cached it; each leg restored it, checked it and unpacked it, then stopped at the library check: the archive's clang, which Qualcomm builds on Ubuntu 22.04 with LLVM's libc++, needs `libc++.so.1`, `libunwind.so.1` and `libc++abi.so.1`, and the runner has none. Nothing was built or run, so J4 to J6 missed with J3, and J7 on its last clause: `2`'s annotations hold the four legs' failures, where J7 had their eight notices. Every other job of `2` was as at #240. The Status above is the record as committed. |
 | **Baseline**   | 06bc46fd (VERIFY-292's change; its close is pushed with this): `2` #240 and `8` #333, green. |
 | **Scope**      | `platforms.yml`'s `hexagon-toolchain` and `hexagon` jobs (new) and its header; `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
 | **Category**   | To-do item '56, Qualcomm Hexagon: the author's choices of 2026-12-17 after VERIFY-292, "23.1.6, built from LLVM 23" and "The toolchain's qemu-hexagon", and the link and SHA-256 line the author took from the release. '62, Renesas RL78, before it, deferred behind issue #14 by the author's choice of the same day. Run 1 measures, the tests' results reported only. |
@@ -71926,3 +71927,33 @@ messages of a failure, if any.
   legs: a failing test fails its leg, as at `loongarch64`.
 - If a test fails, or the build does, the next record measures why, and
   what follows is the author's choice.
+
+### Scored (2026-12-17)
+
+The push of 38fca5f4, 15380dfb and 236a21dd started `2` and `8`, each at
+its first attempt; `8` green, and `2` red at its four `hexagon` legs,
+done 12.2 minutes after it started. Their 109 jobs gave 271 notices, all
+`2`'s, and four errors, the four legs'.
+
+| # | scored |
+|---|--------|
+| J1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started none. |
+| J2 | **MATCH.** `hexagon-toolchain` green; "Cache not found for input keys: hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894"; the archive, 345781117 bytes, fetched from CodeLinaro, "/home/runner/work/_temp/hexagon.tar.zst: OK"; at the job's end "Cache saved with key: hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894". |
+| J3 | **MISS.** Each of the four legs: "Cache restored from key: hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894"; ": OK" again; the archive unpacked, `hexagon-unknown-linux-musl-clang` and `qemu-hexagon` found under its `x86_64-ubuntu-22.04` directory; then "FAIL: …/x86_64-ubuntu-22.04/bin/hexagon-unknown-linux-musl-clang:" with `libc++.so.1`, `libunwind.so.1` and `libc++abi.so.1` "not found", and the step failed, before the versions: the clang Qualcomm builds with Ubuntu 22.04's Clang 14 and its libc++ needs that runtime, which the runner lacks. `qemu-hexagon`'s libraries were not checked, the check stopping at the first binary. |
+| J4 | **MISS.** Nothing was configured or built: each leg stopped at J3's step. |
+| J5 | **MISS.** No notice of what the toolchain and the binaries are: the step did not run. |
+| J6 | **MISS.** No test ran: the step did not run. |
+| J7 | **MISS.** `2`'s 102 other jobs green, `c6000` among them; their notices #240's but what J7 sets aside, the `armhf-native` Release debug leg's processor, part 0xd49, which ran the tests, where #240's part 0xd84 did not start 32-bit Arm code, and `embedded`'s slowest header, `data/vec/vec_fmt.h`. But J7's last clause fails: `2`'s annotations hold the four legs' errors, "Process completed with exit code 1.", and none of the eight notices it named. |
+| J8 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #333's line for line, the base aside; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 821 files their jobs read against their paths: 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #333's. |
+
+Three of eight.
+
+**Not predicted.** The times: `hexagon-toolchain` 16 s, its fetch and
+check 8 s, the archive cached as 275669707 bytes; each leg about 9 s;
+`c6000` 12.2 minutes.
+
+**Closed.** Run 1 measured the fetch and the cache: Qualcomm's archive,
+from CodeLinaro, as its `SHA256SUMS` has it, kept once and restored at
+each leg. It did not reach the compiler: the archive's clang needs LLVM's
+C++ runtime, `libc++`, `libc++abi` and `libunwind`, which a runner lacks.
+The next record gives each leg Ubuntu's.
