@@ -70997,6 +70997,7 @@ and the `musl` legs run, their tests passing. Next, the e200's crash on
 | **ID**         | VERIFY-287 |
 | **Date**       | 2026-12-17 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-17 — Scored: D1, D2, D4 and D5 MATCH; D3 MISS. CLOSED: four of five ("Scored", below). `2` and `8` ran, green at their first attempt. The `e200` job held to its runs: its probe "as pinned (tools/e200/probe.pinned, 56 lines)", the three compiles of `random_test.c` at `-O2` in VLE "PINNED", every other compile passing, and "OK: 3 compile(s) failed as pinned", enforced. `embedded`, `arc` and `arm64_32` ran the changed check as before, `arm64_32` under macOS's bash 3.2. D3 missed on its words: it held `embedded`'s notices to #234's and did not set aside the times and the slowest header of its build cost, which vary at each run. 15b is done: the e200 is compiled for as pinned, enforced. The Status above is the record as committed. |
 | **Baseline**   | b1beb2af (VERIFY-286's change; its close, e7309057, is pushed with this): `2` #234 and `8` #327, green. |
 | **Scope**      | `tools/embedded_compile_check.sh` (pinned failures); `tools/e200/probe.pinned` and `tools/e200/compile.pinned` (new); `platforms.yml`'s `e200` job; `tools/e200/probe.sh`'s and `tools/e200/README.md`'s text; `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
 | **Category**   | To-do item 15b, PowerPC e200 with VLE: the author's choice of 2026-12-16 after VERIFY-284, "Fix {0}s and tests", whose last step this is: NXP's crash pinned as its fault, then the check enforced. |
@@ -71096,3 +71097,32 @@ the job green, as run 1 wanted it.
   TI's C6000.
 - If NXP's compiler stops failing, or fails otherwise, the check fails,
   and what follows is the author's choice.
+
+### Scored (2026-12-17)
+
+The push of 8067bed7, 0f3c3531 and a98ac701 started `2` and `8`, each at
+its first attempt, both green; `2` done 9.4 minutes after it started.
+Their 102 jobs gave 267 notices, all `2`'s, and no other annotation.
+
+| # | scored |
+|---|--------|
+| D1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started none. |
+| D2 | **MATCH.** `e200` green; "Cache restored from key: gcc-powerpc-eabivle-107b45e0…", the install, the build and the save skipped; the probe "as pinned (tools/e200/probe.pinned, 56 lines)", its notice #234's but that ending; "229 / 229 compiled" at twelve of the fifteen targets and levels and "228 / 229 compiled" at `-O2` at `-mcpu=e200z0`, `-mcpu=e200z4` and `-mcpu=e200z4 -mhard-float`; "PINNED [powerpc-eabivle-gcc -mcpu=e200z0 -O2] test test/util/random_test.c" and the same for the two others, and no FAIL line; the notice "5 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed, and 3 as pinned to fail (tools/e200/compile.pinned)"; then "OK: 3 compile(s) failed as pinned". |
+| D3 | **MISS.** `embedded`, `arc` and `arm64_32` green, "10 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed", "3 targets x 3 levels, …, 0 failed" and "1 targets x 3 levels, …, 0 failed" found whole, and their logs' "OK", `arm64_32`'s under macOS's bash 3.2, without a FAIL or an "unbound variable"; their other notices #234's but one: `embedded`'s build cost, "compiled at -O2 in 0.8 s in all, the slowest 0.03 s (algo/any_all/any_all.h)" where #234's read 1.1 s and 0.07 s (data/convenience/smallvec.h). D3 held their notices to #234's and, unlike D4 and the records before it, set aside neither the times nor that slowest header. |
+| D4 | **MATCH.** `2`'s 96 other jobs green, the `musl` legs among them; their notices #234's, but the `armhf-native` Release legs' processors, part 0xd49 on the debug leg and 0xd84 on the off leg, where #234's were the other way; no other annotation in `2`. |
+| D5 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's log #327's line for line, the base, the runner's worker and region and the temporary files' names aside, but "workflow lists: 19 workflows, 815 files their jobs read against their paths: 0 problem(s)", as predicted; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" found whole, and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #327's. |
+
+Four of five.
+
+**Not predicted.** The times: `2` in 9.4 minutes, `e200` 3.4, its
+compile check 3.3, `embedded` 6.3, `arc` 2.2, `arm64_32` 0.9; `8` in
+14 s.
+
+**Closed.** The `e200` job holds to its runs: the probe's 56 lines as
+pinned, every compile passing but the three of `random_test.c` at `-O2`
+in VLE, which must fail at NXP's internal compiler error as
+`tools/e200/compile.pinned` pins them, and a failed build failing the
+job. 15b is done: NXP's e200 is compiled for with NXP's GCC 4.9.4, as
+pinned, enforced. A record that holds a job's notices to a run's sets
+aside what varies at each run: its times, and `embedded`'s slowest
+header.
