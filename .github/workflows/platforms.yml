@@ -9,7 +9,7 @@ name: "2 · Platforms"
 # from Ubuntu's source packages too, MicroBlaze at both byte orders, its
 # toolchains built so, since VERIFY-269, LoongArch64 under qemu, since
 # VERIFY-282, and Qualcomm Hexagon under its toolchain's qemu-hexagon,
-# measured by VERIFY-293's and VERIFY-294's runs; the embedded compile
+# measured by VERIFY-293's to VERIFY-295's runs; the embedded compile
 # checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+, Cortex-M4 and
 # Cortex-M7 under QEMU, on MSP430X under the GDB simulator, on bare-metal
 # AArch64 (Cortex-A78AE, Cortex-R82), on Cortex-R5F and Cortex-R52 and on
@@ -1408,11 +1408,12 @@ jobs:
   #    no loader. hexagon-toolchain fetches the archive once and keeps it in
   #    the cache, and the four legs restore it, so that no two legs fetch
   #    it or save it. The archive's clang, built on Ubuntu 22.04 with LLVM's
-  #    libc++, runs with Ubuntu 24.04's libc++ 18 runtime, which each leg
-  #    installs (VERIFY-294; at VERIFY-293's run 1 it did not run: the
-  #    runner has no libc++.so.1). Each build type with CANON_LIFETIME=debug
-  #    too, as loongarch64's. VERIFY-294's run measures: the tests' results
-  #    are reported, not enforced.
+  #    libc++, runs with Ubuntu 24.04's libc++ 18 runtime, and its
+  #    qemu-hexagon with Ubuntu 24.04's liburing2, which each leg installs
+  #    (VERIFY-294, VERIFY-295: the runner has neither libc++.so.1 nor
+  #    liburing.so.2). Each build type with CANON_LIFETIME=debug too, as
+  #    loongarch64's. VERIFY-295's run measures: the tests' results are
+  #    reported, not enforced.
   # -------------------------------------------------------------------------
   hexagon-toolchain:
     name: hexagon-toolchain
@@ -1455,17 +1456,19 @@ jobs:
           path: ${{ runner.temp }}/hexagon.tar.zst
           key: hexagon-toolchain-${{ env.HEXAGON_SHA256 }}
           fail-on-cache-miss: true
-      - name: Install the C++ runtime the toolchain's clang needs
+      - name: Install the libraries the toolchain's clang and QEMU need
         # Qualcomm builds the archive's clang on Ubuntu 22.04 with LLVM's
         # libc++ (its Dockerfile's clang-14 and libc++-14), so it needs
         # libc++.so.1, libc++abi.so.1 and libunwind.so.1, which the runner
         # lacks (VERIFY-293's run 1): Ubuntu 24.04's, of LLVM 18, newer.
-        # And glib, which QEMU needs, should the runner lack it.
+        # Its qemu-hexagon needs liburing.so.2, which the runner lacks too
+        # (VERIFY-294's run): Ubuntu 24.04's liburing2. And glib, which
+        # QEMU needs, should the runner lack it.
         timeout-minutes: 30
         uses: ./.github/actions/apt-install
         with:
           cache-name: hexagon
-          packages: libc++1-18 libc++abi1-18 libunwind-18 libglib2.0-0t64
+          packages: libc++1-18 libc++abi1-18 libunwind-18 liburing2 libglib2.0-0t64
       - name: Unpack it, its checksum checked
         run: |
           tz="$RUNNER_TEMP/hexagon.tar.zst"
@@ -1512,7 +1515,7 @@ jobs:
           types="char $ch, short $(size __SIZEOF_SHORT__), int $(size __SIZEOF_INT__), long $(size __SIZEOF_LONG__), long long $(size __SIZEOF_LONG_LONG__), pointer $(size __SIZEOF_POINTER__), double $(size __SIZEOF_DOUBLE__), long double $(size __SIZEOF_LONG_DOUBLE__)"
           echo "$types"
           echo "::notice title=hexagon ${{ matrix.build_type }} ${{ matrix.lifetime }} toolchain::$("$HEXAGON_CC" --version | head -1); $("$HEXAGON_QEMU" --version | head -1); $types; $kind"
-      - name: Test, reported only (VERIFY-294)
+      - name: Test, reported only (VERIFY-295)
         working-directory: build
         run: |
           set +e

@@ -1135,8 +1135,8 @@ Tested, not proved:
   (`microblaze`, VERIFY-269);
 - LoongArch64 Linux, under qemu's `la464` (`loongarch64`, VERIFY-282);
 - Qualcomm Hexagon Linux, with musl, under the `qemu-hexagon` of Qualcomm's
-  cross toolchain 23.1.6, with its Clang (`hexagon`, VERIFY-293,
-  VERIFY-294; its runs report the tests' results, not enforced);
+  cross toolchain 23.1.6, with its Clang (`hexagon`, VERIFY-293 to
+  VERIFY-295; its runs report the tests' results, not enforced);
 - the data/ and semantics/ units at any model but x86_64, and at i386
   (`build-32bit`) every unit but arena.h; AArch64 Linux (`build-arm64`),
   and 32-bit Arm Linux, with its data little- and big-endian, and
