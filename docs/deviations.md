@@ -72182,6 +72182,7 @@ it, the next record enforces them.
 | **ID**         | VERIFY-296 |
 | **Date**       | 2026-12-17 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-17 — Scored: N1 to N6 MATCH. CLOSED: six of six ("Scored", below). `2` and `8` ran, green at their first attempt. With its test step enforced, each `hexagon` leg passed the 61 under the toolchain's `qemu-hexagon` 11.1.92, `ctest`'s status 0, so each leg's tests now hold it. '56 is done: Qualcomm Hexagon is built for with Qualcomm's Clang 23.1.6 and tested under its QEMU, enforced. The Status above is the record as committed. |
 | **Baseline**   | 059caac0 (VERIFY-295's change; its close is pushed with this): `2` #243 and `8` #336, green. |
 | **Scope**      | `platforms.yml`'s `hexagon` job: its test step enforced, and its comments; the Hexagon lines of `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
 | **Category**   | To-do item '56, Qualcomm Hexagon: VERIFY-293's choices, unchanged, and VERIFY-295's "What follows": its M4 and M6 held. Run 4, the tests enforced. |
@@ -72239,3 +72240,31 @@ times GitHub's API lists a notice.
   '29, CHERI.
 - If a test fails, its leg fails, and what follows is the author's
   choice.
+
+### Scored (2026-12-17)
+
+The push of 3f3cc416, b87342b7 and 7d25d6d7 started `2` and `8`, each at
+its first attempt, both green; `2` done 17.3 minutes after it started,
+`c6000` its last job, and `8` 15 s. Their 109 jobs gave 279 notices, all
+`2`'s, each listed once, and no other annotation.
+
+| # | scored |
+|---|--------|
+| N1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started none. |
+| N2 | **MATCH.** `hexagon-toolchain` green; "Cache restored from key: hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894", nothing fetched; "Cache hit occurred on the primary key hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894, not saving cache." |
+| N3 | **MATCH.** At each of the four legs, no library missing; "clang version 23.1.6"; "qemu-hexagon version 11.1.92"; and the notice "hexagon … toolchain" #243's, "clang version 23.1.6; qemu-hexagon version 11.1.92; char unsigned, short 2, int 4, long 4, long long 8, pointer 4, double 8, long double 8; ELF 32-bit LSB pie executable, QUALCOMM DSP6, version 1 (SYSV), static-pie linked". |
+| N4 | **MATCH.** Each leg green, its "100% tests passed, 0 tests failed out of 61", and its notice "100% tests passed, 0 tests failed out of 61; failed: none; ctest status 0", the step exiting with `ctest`'s status. |
+| N5 | **MATCH.** `2`'s 102 other jobs green; their notices #243's, each counted once, but for what N5 sets aside: `embedded`'s slowest header, `algo/map/map.h`; the processor of `armhf-native (Release, off)`, part 0xd84, which "does not start 32-bit Arm code (Exec format error)", so that its notice says the leg ran none, armhf's legs running them under QEMU; and GitHub's notice of a queue time, at `arm64_32`. No other annotation but the `hexagon` legs' eight notices. |
+| N6 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #336's line for line, the base aside, and the report run here; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 821 files their jobs read against their paths: 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #336's. |
+
+Six of six.
+
+**Not predicted.** The times: each `hexagon` leg 28 to 42 s, build and
+tests; `hexagon-toolchain` 8 s. GitHub's API listed each notice once, where
+at #243 it listed each of `embedded`'s six times.
+
+**Closed.** '56 is done. Qualcomm Hexagon is built for with Clang 23.1.6
+of Qualcomm's toolchain 23.1.6, and the 61 tests run under its
+`qemu-hexagon` at four legs, `Release` and `Debug`, with `CANON_LIFETIME`
+off and `debug`; a failing test fails its leg. The to-do list's next
+item is '29, CHERI.
