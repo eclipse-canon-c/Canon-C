@@ -71314,3 +71314,113 @@ of TI's guide; every header unit compiled at each of the four targets
 and three levels, and every test but four, each failing at a warning of
 `cl6x`'s own. What follows is the author's choice ("What follows",
 above).
+
+---
+
+## VERIFY-289: Pre-registration — '55: the Four Tests TI's cl6x Rejects, Fixed in Their Code, and the Probe's Reading of the Macros and the Listing; Run 2 Reported Only; Four Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-289 |
+| **Date**       | 2026-12-17 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 7c5c20b9 (VERIFY-288's change; its close is pushed with this): `2` #236 and `8` #329, green; `1` #168 and `3` #174, at 8da33296 (VERIFY-285's change), green. |
+| **Scope**      | `test/algo/fold_test.c`, `test/data/array_test.c`, `test/semantics/borrow_test.c` and `test/semantics/diag_test.c`; `tools/c6000/probe.sh`; the C6000's lines in `tools/c6000/README.md`, `platforms.yml`'s comments, `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
+| **Category**   | To-do item '55, TI's C6000 DSPs: the author's choice of 2026-12-17 after VERIFY-288, "Fix the four tests". Run 2, reported only. |
+
+### What is missing
+
+At VERIFY-288's run 1, TI's `cl6x` compiled every header unit at each of
+the four targets and three levels, and every test but four, each failing
+at a warning of `cl6x`'s own, an error under `--emit_warnings_as_errors`,
+where GCC and Clang give none. `test/algo/fold_test.c`: "#188-D:
+pointless comparison of unsigned integer with zero", at lines 238, 243
+and 424, where `ALGO_FOLD` and the test's `FOLD_RESULT` are given the
+constant length 0, which their unsigned index is then compared with.
+`test/data/array_test.c`: "#238-D: controlling expression is constant",
+at line 488, where `ARRAY_FOR_PTR` is given a null pointer constant.
+`test/semantics/borrow_test.c`: "#179-D: function … was declared but
+never referenced", at lines 112, 113 and 128, the slice, borrowed slice
+and option functions its instantiations stamp out and it does not call,
+whose warning it turns off for GCC and Clang only.
+`test/semantics/diag_test.c`: "#112-D: statement is unreachable", at
+line 1139, after `DIAG_RETURN_IF(true, …)`, which always returns. And the
+probe printed each value `cl6x` defines with the comment its macros file
+gives it, a tab and "/* Predefined */", and found no instruction in
+`cl6x`'s listing of `x + 1`: "none" at each target.
+
+### What is decided
+
+- **`fold_test.c`**: the length 0 a variable, `usize empty_len`, at the
+  three calls, two in `test_empty_sequence` and one in
+  `test_fn_call_count`; what the tests check is unchanged.
+- **`array_test.c`**: the null pointer a variable, `array_int_8*
+  null_arr = NULL`, given to `ARRAY_FOR_PTR`.
+- **`diag_test.c`**: `helper_return_if_true` takes the condition as a
+  parameter, and its two calls give it `true`.
+- **`borrow_test.c`**: for TI's compilers (`__TI_COMPILER_VERSION__`),
+  beside the GCC and Clang pragma, `#pragma diag_suppress 179`, to the
+  end of the file: `cl6x` reports a function never referenced at the end
+  of the file, and a `diag_default` before it would undo the suppression,
+  as TI's forum has it.
+- **`probe.sh`**: each value without the comment after it; the listing
+  compiled with `--symdebug:none`, and read from the function's label to
+  the next symbol's, past local labels (`$…`), comments and directives;
+  "no label" if the function's label is not in it.
+- **`c6000`** unchanged: reported only. If its run is as predicted, the
+  next record pins the probe and enforces the check.
+- **The docs**: the C6000's lines name VERIFY-289's run.
+
+### Measured here
+
+- **The four tests**, with Ubuntu's GCC 13.3 and Clang 18, at `-O0`,
+  `-Os` and `-O2` under the check's flags, "-std=c99 -Wall -Wextra
+  -Wpedantic -Werror", and at C11, C17 and C2x at `-O2`, and with
+  Ubuntu's tcc: each compiles. Built with GCC, AddressSanitizer and
+  UndefinedBehaviorSanitizer, each passes: "OK  fold_test  (all
+  assertions passed)", and so `array_test`, `borrow_test` and
+  `diag_test`.
+- **The analyzers** that `3` holds to pins, on the four, before and
+  after: Cppcheck 2.13.0 (Ubuntu's, the Linux leg's), with the
+  static-analysis job's options, no finding; GCC 14's `-fanalyzer` and
+  Clang 18's `--analyze`, run as their jobs run them on a Debug build's
+  compile commands, no finding. MSVC's `/analyze` and CompCert are not
+  run here.
+- **The probe**, with a stand-in for `cl6x` whose macros file gives each
+  value a comment as `cl6x`'s did and whose listing has debug lines
+  between the function's label and its instructions: each value without
+  the comment, "unsigned short" whole; "x + 1 at --opt_level=2: RETNOP
+  ADD"; and "no label" for a listing without the label. shellcheck 0.9.0:
+  no note.
+- **`which_workflows.py`**: `1`, `2`, `3` and `8`; no other. Its check:
+  "workflow lists: 19 workflows, 817 files their jobs read against their
+  paths: 0 problem(s)".
+- **`8`'s 26 steps** pass with the record and the change.
+- **Between `1`'s and `3`'s runs #167 and #173 and #168 and #174**, the
+  annotations differ, GitHub's notices of queue times aside, only in the
+  MSVC version each Windows leg's image gives, and in the key of MSYS2's
+  cache in the warning of a `mingw` leg that could not save it.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **The workflows**: `1`, `2`, `3` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| F2 | **`c6000`'s compiler**: "Cache restored from key: ti-cgt-c6000-772511aa92dc36bd32622aad754c08797cefd8973bfd6c7bc1ceeb784955b37c", nothing fetched; "/home/runner/work/_temp/ti-cgt-c6000.bin: OK"; the install and `cl6x -version` as at #236; at the job's end "Cache hit occurred on the primary key ti-cgt-c6000-772511aa92dc36bd32622aad754c08797cefd8973bfd6c7bc1ceeb784955b37c, not saving cache." | a fetch, another line, or a save | H: #236's cache, as the `msp430` legs' |
+| F3 | **The probe**: its lines #236's but these: each value without the comment after it, the macros line at `-mv6600` "  macros: _TMS320C6X=1 _TMS320C6400_PLUS=1 _TMS320C6740=1 _TMS320C6600=1 _LITTLE_ENDIAN=1 _BIG_ENDIAN=undefined __TI_EABI__=1 __TI_32BIT_LONG__=1 __TI_40BIT_LONG__=undefined __TI_WCHAR_T_BITS__=16 __TI_GNU_ATTRIBUTE_SUPPORT__=1 __TI_STRICT_ANSI_MODE__=0 __TI_STRICT_FP_MODE__=1 __STDC_VERSION__=199901L __STDC_HOSTED__=1 __GNUC__=undefined __clang__=undefined __TI_COMPILER_VERSION__=8005000", the three others so too, and at each target "  size_t unsigned; ptrdiff_t int; wchar_t unsigned short"; and "x + 1 at --opt_level=2:" followed by instructions at each target, not "none" and not "no label"; its notice, "c6000 probe", #236's but those instructions. | another line, or no instruction at a target | M: the comment's form #236's; the listing's not seen |
+| F4 | **`c6000`'s check**: "229 / 229 compiled" at each of the twelve targets and levels, and no FAIL line; the notice "4 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed; report only"; then "OK"; the job green. | a failed compile, another line, or a failed job | M: the four fixes not run on `cl6x` here; `borrow_test.c`'s messages past their first 20 not seen; TI's pragma as TI's guide and forum give it |
+| F5 | **`1`**: its 41 jobs green; their notices #168's, the MSVC version each Windows leg's image gives and GitHub's notices of queue times aside; no other annotation in `1` but, if a `mingw` leg cannot save MSYS2's cache, that warning. | a failure, or another notice or annotation | M–H: MSVC's `/W4` and the other platforms not run here |
+| F6 | **`3`**: its 29 jobs green; their notices #174's, GitHub's notices of queue times aside: among them "as pinned: 1 finding(s) in the repository, 1 file and kind pair(s)", GCC's and Clang's, "as pinned: 17 finding(s) in the repository, 3 file and kind pair(s)", MSVC's, and CompCert's counts; no other annotation in `3`. | a failure, or another notice or annotation | M: MSVC's `/analyze` and CompCert not run here |
+| F7 | **`2`'s other jobs**: green; their notices #236's, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside, `e200`'s "5 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed, and 3 as pinned to fail (tools/e200/compile.pinned)" among them; no other annotation in `2` but `c6000`'s two notices. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| F8 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #329's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 817 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #329's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times; the MSVC
+versions; the instructions `cl6x` gives `x + 1`.
+
+### What follows
+
+- If F3 and F4 hold, the next record pins the probe's output and
+  enforces the check at the four targets: a header or test that does not
+  compile with `cl6x` then fails the job.
+- If a test still fails with `cl6x`, or another fails, the next record
+  measures why, and what follows is the author's choice.
