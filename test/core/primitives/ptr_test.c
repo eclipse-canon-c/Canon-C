@@ -845,20 +845,25 @@ static_require(CANON_PTR_TAG_BITS >= 1, ptr_tag_bits_at_least_1);
 static_require(CANON_PTR_TAG_BITS <= 3, ptr_tag_bits_at_most_3);
 
 static CANON_MAYBE_UNUSED void test_ptr_tag(void) {
-    uintptr_t tag_mask  = CANON_PTR_TAG_MASK;
-    uintptr_t addr_mask = CANON_PTR_ADDR_MASK;
+    /* The masks, and the addresses below, as integers, usize: where
+       uintptr_t is a capability (CHERI, VERIFY-298), an expression on two
+       uintptr_t values leaves unclear whose provenance it keeps, and CHERI
+       Clang refuses it. Elsewhere usize is as wide as uintptr_t
+       (docs/implementation-defined.md, section 4). */
+    usize tag_mask  = (usize)CANON_PTR_TAG_MASK;
+    usize addr_mask = (usize)CANON_PTR_ADDR_MASK;
 
     /* Tag mask has exactly CANON_PTR_TAG_BITS low bits set */
-    EXPECT(tag_mask == (uintptr_t)(((uintptr_t)1 << CANON_PTR_TAG_BITS) - 1));
+    EXPECT(tag_mask == (usize)(((usize)1 << CANON_PTR_TAG_BITS) - 1));
 
     /* Addr mask is the bitwise complement of tag mask */
     EXPECT(addr_mask == ~tag_mask);
 
     /* Tag mask and addr mask are disjoint */
-    EXPECT((tag_mask & addr_mask) == (uintptr_t)0);
+    EXPECT((tag_mask & addr_mask) == (usize)0);
 
     /* Together they cover all bits */
-    EXPECT((tag_mask | addr_mask) == (uintptr_t)~(uintptr_t)0);
+    EXPECT((tag_mask | addr_mask) == (usize)~(usize)0);
 
     /* TAG_BITS is consistent with platform pointer size */
 #if UINTPTR_MAX == UINT64_MAX
@@ -872,23 +877,23 @@ static CANON_MAYBE_UNUSED void test_ptr_tag(void) {
     /* Round-trip: strip tags, re-apply, recover original */
     {
         /* Construct a fake "tagged pointer" with all tag bits set */
-        uintptr_t fake_ptr = (uintptr_t)0xABCDEF00UL | tag_mask;
-        uintptr_t tag      = fake_ptr & tag_mask;
-        uintptr_t addr     = fake_ptr & addr_mask;
-        uintptr_t rebuilt  = addr | tag;
+        usize fake_ptr = (usize)0xABCDEF00UL | tag_mask;
+        usize tag      = fake_ptr & tag_mask;
+        usize addr     = fake_ptr & addr_mask;
+        usize rebuilt  = addr | tag;
         EXPECT(rebuilt == fake_ptr);
-        EXPECT((addr & tag_mask) == (uintptr_t)0);  /* addr has no tag bits */
+        EXPECT((addr & tag_mask) == (usize)0);  /* addr has no tag bits */
     }
 
     /* A naturally aligned pointer loses no address bits when masked */
     {
         /* Use the address of a local variable as a naturally aligned pointer */
         int dummy = 0;
-        uintptr_t raw  = (uintptr_t)(void*)&dummy;
-        uintptr_t stripped = raw & addr_mask;
+        usize raw  = (usize)(uintptr_t)(void*)&dummy;
+        usize stripped = raw & addr_mask;
         /* The low CANON_PTR_TAG_BITS of a naturally aligned pointer are 0,
          * so stripping them is a no-op */
-        EXPECT((raw & tag_mask) == (uintptr_t)0 || stripped <= raw);
+        EXPECT((raw & tag_mask) == (usize)0 || stripped <= raw);
     }
 }
 

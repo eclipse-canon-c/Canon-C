@@ -143,8 +143,9 @@ stack" ("Conflicts with the x86 Compiler").
 
 **Not supported**: segmented and capability-based targets (CHERI, for
 one), where a pointer is not an address. The `cheri` job compiles the
-headers and tests for CHERI-RISC-V's pure-capability ABI, reported only
-(VERIFY-297, `tools/cheri/README.md`).
+headers and tests for CHERI-RISC-V's pure-capability ABI, enforced since
+VERIFY-298 (`tools/cheri/README.md`); nothing runs there yet, so what an
+address converted back to a pointer loses there is not measured.
 
 **Checked**: `impl_defined_test`'s `flat_addresses`, `address_to_pointer`,
 `alignment_divides` (on static objects, which 32-bit MSVC aligns as their
@@ -160,7 +161,10 @@ unproved (VERIFY-006's third category, `docs/verification.md`).
 **C**: `uintptr_t` is optional (7.18.1.4). **Canon-C** uses it without a
 fallback, so a target without it fails to compile; and it converts addresses
 to `usize`, which needs the two to have one width. Measured: 8 and 8 bytes
-on x86-64 and RV64, 4 and 4 on Cortex-M and RV32. **Checked**:
+on x86-64 and RV64, 4 and 4 on Cortex-M and RV32; under CHERI's
+pure-capability ABI 16 and 8 (VERIFY-297), `uintptr_t` a capability whose
+address is as wide as `size_t`, and `mem_get_alignment` takes that address
+as a `usize` before it computes on it (VERIFY-298). **Checked**:
 `uintptr_is_usize`, on every platform the tests run on.
 
 ### 5. A value converted to a signed type too narrow for it

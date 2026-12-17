@@ -53,7 +53,15 @@ at `-O2`. With `PINS`, its output must be that file's, line for line.
 `tools/embedded_compile_check.sh` then compiles each unit at the three
 levels for each target.
 
-**Runs.** VERIFY-297's run 1 measures, reported only: the probe prints
-what the compiler is, and the check reports what does not compile. Run
-in CheriBSD under the image's QEMU-CHERI, the tests would show what
-compiles and still faults; that is for a later record.
+**Runs.** VERIFY-297's run 1 measured, reported only: CHERI Clang 17.0.0
+and CheriBSD's root file system as the sysroot; and 95 of the 229 units
+failed at each target and level, the same with `-Wcheri`, all at
+`-Wcheri-provenance`: the 94 that include `core/memory.h`, at
+`mem_get_alignment`'s `addr & (~addr + (uintptr_t)1)`, and `ptr_test.c`,
+at its checks of the tag masks, each an expression on two `uintptr_t`
+values whose provenance CHERI Clang cannot tell. VERIFY-298 computes both
+on `usize`, the address, which gives the same results where `uintptr_t`
+is as wide; since then a failed compile fails the job, and the probe must
+be as pinned (`probe.pinned`, its run 1's output). Run in CheriBSD under
+the image's QEMU-CHERI, the tests would show what compiles and still
+faults; that is for a later record.

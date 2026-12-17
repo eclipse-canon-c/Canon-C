@@ -124,14 +124,18 @@ rows' tokens: `memory.h` and each header that includes it bring 4
 more. VERIFY-285, whose `diag_init` names its first frame's first member
 where it wrote `{0}`, which GCC 4.9 warns of, moved only `diag.h`'s
 tokens, 20 more, and VERIFY-286 pinned them; at the twelve settings its
-bytes are the same. In bytes, at `-Os` as shipped unless the column says
+bytes are the same. VERIFY-298, whose `mem_get_alignment` computes on the
+address as a `usize`, not on `uintptr_t`, which CHERI refuses, moved
+`memory.h`'s row at Cortex-M0+ only, as shipped: 4 bytes more at `-Os`
+and 4 fewer at `-O2`; and 26 rows' tokens: `memory.h` and each header
+that includes it bring 2 fewer. In bytes, at `-Os` as shipped unless the column says
 otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 41,840 | 28,752 | 57,488 | 42,156 |
+| cortex-m0plus | 41,844 | 28,752 | 57,484 | 42,156 |
 | cortex-m4 | 41,498 | 29,134 | 55,228 | 40,730 |
 | rv32imac | 49,416 | 33,170 | 68,298 | 48,320 |
 
@@ -147,18 +151,18 @@ turn it off with `CANON_NO_REQUIRE`.
 | header | functions | Cortex-M0+ | Cortex-M4 | RV32 | Cortex-M4, checks off | Cortex-M4, -O2 | tokens |
 |--------|----------:|-----------:|----------:|-----:|---------------------:|---------------:|------:|
 | `algo/any_all/any_all.h` | 4 | 424 | 400 | 572 | 188 | 488 | 8,643 |
-| `algo/filter/filter.h` | 2 | 364 | 352 | 466 | 180 | 400 | 10,589 |
+| `algo/filter/filter.h` | 2 | 364 | 352 | 466 | 180 | 400 | 10,587 |
 | `algo/find/find.h` | 3 | 396 | 376 | 506 | 176 | 396 | 8,642 |
 | `algo/fold/fold.h` | 2 | 272 | 268 | 330 | 114 | 284 | 4,724 |
 | `algo/map/map.h` | 4 | 484 | 476 | 638 | 188 | 496 | 7,545 |
-| `algo/reverse/reverse.h` | 4 | 488 | 468 | 634 | 210 | 668 | 10,729 |
+| `algo/reverse/reverse.h` | 4 | 488 | 468 | 634 | 210 | 668 | 10,727 |
 | `algo/search/search.h` | 11 | 1,392 | 1,312 | 1,668 | 496 | 1,894 | 10,228 |
-| `algo/sort/sort.h` | 8 | 1,068 | 1,072 | 1,450 | 776 | 2,316 | 11,431 |
-| `algo/unique/unique.h` | 2 | 276 | 264 | 366 | 130 | 304 | 10,459 |
-| `core/arena.h` | 22 | 1,034 | 978 | 1,238 | 428 | 1,438 | 9,049 |
-| `core/memory.h` | 27 | 1,328 | 1,200 | 1,592 | 660 | 1,388 | 7,362 |
+| `algo/sort/sort.h` | 8 | 1,068 | 1,072 | 1,450 | 776 | 2,316 | 11,429 |
+| `algo/unique/unique.h` | 2 | 276 | 264 | 366 | 130 | 304 | 10,457 |
+| `core/arena.h` | 22 | 1,034 | 978 | 1,238 | 428 | 1,438 | 9,047 |
+| `core/memory.h` | 27 | 1,332 | 1,200 | 1,592 | 660 | 1,388 | 7,360 |
 | `core/ownership.h` | 0 | 0 | 0 | 0 | 0 | 0 | 362 |
-| `core/pool.h` | 21 | 1,050 | 936 | 1,214 | 518 | 1,564 | 10,693 |
+| `core/pool.h` | 21 | 1,050 | 936 | 1,214 | 518 | 1,564 | 10,691 |
 | `core/primitives/bits.h` | 18 | 548 | 724 | 860 | 724 | 780 | 719 |
 | `core/primitives/checked.h` | 30 | 1,056 | 612 | 742 | 612 | 634 | 2,110 |
 | `core/primitives/compare.h` | 24 | 752 | 690 | 752 | 690 | 856 | 1,295 |
@@ -168,41 +172,41 @@ turn it off with `CANON_NO_REQUIRE`.
 | `core/primitives/ptr.h` | 21 | 880 | 832 | 1,096 | 218 | 840 | 4,122 |
 | `core/primitives/sizes.h` | 0 | 0 | 0 | 0 | 0 | 0 | 90 |
 | `core/primitives/types.h` | 0 | 0 | 0 | 0 | 0 | 0 | 90 |
-| `core/region.h` | 12 | 692 | 642 | 864 | 162 | 698 | 10,343 |
+| `core/region.h` | 12 | 692 | 642 | 864 | 162 | 698 | 10,341 |
 | `core/scope.h` | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
 | `core/slice.h` | 22 | 668 | 758 | 650 | 624 | 910 | 1,622 |
 | `data/array.h` | 20 | 590 | 570 | 720 | 312 | 654 | 6,560 |
-| `data/bitset.h` | 48 | 2,098 | 2,324 | 2,578 | 1,802 | 3,186 | 12,368 |
-| `data/convenience/dynstring.h` | 23 | 832 | 800 | 1,182 | 800 | 1,528 | 9,182 |
-| `data/convenience/dynvec.h` | 21 | 478 | 442 | 578 | 442 | 528 | 8,994 |
-| `data/convenience/smallvec.h` | 24 | 898 | 840 | 1,064 | 756 | 1,068 | 15,060 |
+| `data/bitset.h` | 48 | 2,098 | 2,324 | 2,578 | 1,802 | 3,186 | 12,366 |
+| `data/convenience/dynstring.h` | 23 | 832 | 800 | 1,182 | 800 | 1,528 | 9,180 |
+| `data/convenience/dynvec.h` | 21 | 478 | 442 | 578 | 442 | 528 | 8,992 |
+| `data/convenience/smallvec.h` | 24 | 898 | 840 | 1,064 | 756 | 1,068 | 15,058 |
 | `data/deque/deque.h` | 24 | 1,126 | 1,102 | 1,196 | 828 | 1,354 | 4,206 |
 | `data/hashmap/hashmap.h` | 52 | 3,076 | 3,210 | 3,314 | 2,228 | 3,684 | 9,759 |
-| `data/hashmap/hashmap_fmt.h` | 1 | 256 | 244 | 344 | 188 | 460 | 18,509 |
-| `data/hashmap/hashmap_range.h` | 2 | 268 | 276 | 294 | 198 | 316 | 25,333 |
-| `data/priority_queue.h` | 26 | 1,404 | 1,356 | 1,786 | 842 | 2,274 | 11,715 |
+| `data/hashmap/hashmap_fmt.h` | 1 | 256 | 244 | 344 | 188 | 460 | 18,507 |
+| `data/hashmap/hashmap_range.h` | 2 | 268 | 276 | 294 | 198 | 316 | 25,331 |
+| `data/priority_queue.h` | 26 | 1,404 | 1,356 | 1,786 | 842 | 2,274 | 11,713 |
 | `data/queue.h` | 14 | 156 | 128 | 180 | 94 | 730 | 4,530 |
 | `data/range.h` | 31 | 1,084 | 1,124 | 1,272 | 854 | 1,396 | 4,338 |
-| `data/stack.h` | 14 | 278 | 250 | 354 | 140 | 580 | 14,010 |
-| `data/stringbuf.h` | 29 | 1,104 | 1,016 | 1,254 | 756 | 1,212 | 12,244 |
-| `data/vec/vec.h` | 37 | 1,298 | 1,266 | 1,414 | 1,170 | 1,724 | 13,549 |
-| `data/vec/vec_fmt.h` | 2 | 122 | 108 | 184 | 108 | 136 | 16,971 |
-| `data/vec/vec_range.h` | 1 | 160 | 166 | 168 | 166 | 298 | 15,569 |
+| `data/stack.h` | 14 | 278 | 250 | 354 | 140 | 580 | 14,008 |
+| `data/stringbuf.h` | 29 | 1,104 | 1,016 | 1,254 | 756 | 1,212 | 12,242 |
+| `data/vec/vec.h` | 37 | 1,298 | 1,266 | 1,414 | 1,170 | 1,724 | 13,547 |
+| `data/vec/vec_fmt.h` | 2 | 122 | 108 | 184 | 108 | 136 | 16,969 |
+| `data/vec/vec_range.h` | 1 | 160 | 166 | 168 | 166 | 298 | 15,567 |
 | `semantics/borrow.h` | 24 | 520 | 588 | 620 | 462 | 738 | 5,151 |
 | `semantics/diag.h` | 13 | 730 | 704 | 872 | 682 | 770 | 2,128 |
 | `semantics/error.h` | 4 | 302 | 326 | 390 | 326 | 310 | 373 |
 | `semantics/option/option.h` | 16 | 530 | 600 | 590 | 442 | 638 | 1,152 |
 | `semantics/result/result.h` | 17 | 698 | 760 | 560 | 566 | 804 | 1,527 |
-| `util/file.h` | 24 | 1,736 | 1,734 | 1,884 | 1,232 | 2,602 | 13,736 |
+| `util/file.h` | 24 | 1,736 | 1,734 | 1,884 | 1,232 | 2,602 | 13,734 |
 | `util/log/log.h` | 5 | 282 | 298 | 346 | 298 | 572 | 1,939 |
 | `util/log/log_macros.h` | 0 | 0 | 0 | 0 | 0 | 0 | 1,939 |
 | `util/parse.h` | 56 | 2,860 | 3,002 | 3,262 | 2,312 | 3,032 | 3,987 |
 | `util/random.h` | 8 | 876 | 868 | 1,290 | 656 | 1,600 | 1,238 |
-| `util/str/intern.h` | 6 | 626 | 650 | 852 | 406 | 936 | 13,025 |
-| `util/str/str.h` | 28 | 1,538 | 1,574 | 1,984 | 928 | 2,230 | 9,604 |
-| `util/str/str_join.h` | 4 | 832 | 780 | 1,058 | 442 | 1,012 | 10,815 |
-| `util/str/str_split.h` | 5 | 500 | 484 | 642 | 292 | 630 | 10,412 |
-| `util/str/str_view.h` | 21 | 594 | 724 | 638 | 686 | 996 | 10,515 |
+| `util/str/intern.h` | 6 | 626 | 650 | 852 | 406 | 936 | 13,023 |
+| `util/str/str.h` | 28 | 1,538 | 1,574 | 1,984 | 928 | 2,230 | 9,602 |
+| `util/str/str_join.h` | 4 | 832 | 780 | 1,058 | 442 | 1,012 | 10,813 |
+| `util/str/str_split.h` | 5 | 500 | 484 | 642 | 292 | 630 | 10,410 |
+| `util/str/str_view.h` | 21 | 594 | 724 | 638 | 686 | 996 | 10,513 |
 | Result<_Bool, Error>, shared | 17 | 604 | 608 | 640 | 410 | 640 | – |
 
 Headers with 0 functions are types and macros only, or, for
@@ -212,7 +216,7 @@ twelve settings, Cortex-M0+ and RV32 at `-O2` and with checks off among
 them, are in the pins.
 
 **Build cost.** Each header alone, with what it needs, brings at most
-25,333 tokens of Canon-C (`data/hashmap/hashmap_range.h`, with the hashmap,
+25,331 tokens of Canon-C (`data/hashmap/hashmap_range.h`, with the hashmap,
 the vectors it needs and Option), and each compiles at `-O2` in a few
 hundredths of a second.
 

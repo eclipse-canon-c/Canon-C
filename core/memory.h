@@ -472,12 +472,15 @@ static inline bool mem_is_aligned(const void* ptr, usize alignment) {
   disjoint behaviors;
 */
 static inline usize mem_get_alignment(const void* ptr) {
-    uintptr_t addr;
+    usize addr;
     if (!ptr) { return 0; }
-    addr = (uintptr_t)ptr;
+    addr = (usize)(uintptr_t)ptr;
     /* lowest set bit == largest power-of-2 that divides addr; the negation is
-       done in unsigned arithmetic, defined for every addr (VERIFY-036 F1) */
-    return (usize)(addr & (~addr + (uintptr_t)1));
+       done in unsigned arithmetic, defined for every addr (VERIFY-036 F1).
+       On the address, a usize, not on uintptr_t: where uintptr_t is a
+       capability (CHERI, VERIFY-298), an expression on two leaves unclear
+       whose provenance it keeps, and CHERI Clang refuses it. */
+    return addr & (~addr + (usize)1);
 }
 
 /**

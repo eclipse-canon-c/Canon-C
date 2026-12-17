@@ -1,0 +1,28 @@
+version: clang version 17.0.0 (https://github.com/CTSRD-CHERI/llvm-project.git 7e122876ee01a7a82585f7674c94f12fc1cc7689)
+version: Target: riscv64-unknown-freebsd
+version: Thread model: posix
+version: InstalledDir: <sdk>/bin
+=== tools/cheri/cc ===
+  char unsigned, short 2, int 4, long 8, long long 8, pointer 16, size_t 8, uintptr_t 16, ptrdiff_t 8, wchar_t 4, float 4, double 8, long double 16, little-endian
+  size_t long unsigned int; ptrdiff_t long int; intptr_t __intcap; uintptr_t unsigned __intcap; intmax_t long int; wchar_t int
+  long double's mantissa 113 bits, double's 53; __FLT_EVAL_METHOD__ undefined; __int128 16
+  __clang__ 1, __clang_major__ 17, __GNUC__ 4; __STDC_VERSION__ 199901L, __STDC_HOSTED__ 1; __FreeBSD__ 8
+  CHERI's macros: __CHERI_ADDRESS_BITS__=64 __CHERI_CAPABILITY_TABLE__=3 __CHERI_CAPABILITY_WIDTH__=128 __CHERI_CAP_PERMISSION_ACCESS_SYSTEM_REGISTERS__=1024 __CHERI_CAP_PERMISSION_GLOBAL__=1 __CHERI_CAP_PERMISSION_PERMIT_EXECUTE__=2 __CHERI_CAP_PERMISSION_PERMIT_INVOKE__=256 __CHERI_CAP_PERMISSION_PERMIT_LOAD_CAPABILITY__=16 __CHERI_CAP_PERMISSION_PERMIT_LOAD__=4 __CHERI_CAP_PERMISSION_PERMIT_SEAL__=128 __CHERI_CAP_PERMISSION_PERMIT_STORE_CAPABILITY__=32 __CHERI_CAP_PERMISSION_PERMIT_STORE_LOCAL__=64 __CHERI_CAP_PERMISSION_PERMIT_STORE__=8 __CHERI_CAP_PERMISSION_PERMIT_UNSEAL__=512 __CHERI_PURE_CAPABILITY__=2 __CHERI__=1 __SIZEOF_INTCAP__=16 __SIZEOF_UINTCAP__=16
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  an address back to a pointer, (void *)(uintptr_t)(size_t)(uintptr_t)p, under them: status 0, no message
+  x + 1 at -O2: addiw ret
+=== tools/cheri/cc -Wcheri ===
+  char unsigned, short 2, int 4, long 8, long long 8, pointer 16, size_t 8, uintptr_t 16, ptrdiff_t 8, wchar_t 4, float 4, double 8, long double 16, little-endian
+  size_t long unsigned int; ptrdiff_t long int; intptr_t __intcap; uintptr_t unsigned __intcap; intmax_t long int; wchar_t int
+  long double's mantissa 113 bits, double's 53; __FLT_EVAL_METHOD__ undefined; __int128 16
+  __clang__ 1, __clang_major__ 17, __GNUC__ 4; __STDC_VERSION__ 199901L, __STDC_HOSTED__ 1; __FreeBSD__ 8
+  CHERI's macros: __CHERI_ADDRESS_BITS__=64 __CHERI_CAPABILITY_TABLE__=3 __CHERI_CAPABILITY_WIDTH__=128 __CHERI_CAP_PERMISSION_ACCESS_SYSTEM_REGISTERS__=1024 __CHERI_CAP_PERMISSION_GLOBAL__=1 __CHERI_CAP_PERMISSION_PERMIT_EXECUTE__=2 __CHERI_CAP_PERMISSION_PERMIT_INVOKE__=256 __CHERI_CAP_PERMISSION_PERMIT_LOAD_CAPABILITY__=16 __CHERI_CAP_PERMISSION_PERMIT_LOAD__=4 __CHERI_CAP_PERMISSION_PERMIT_SEAL__=128 __CHERI_CAP_PERMISSION_PERMIT_STORE_CAPABILITY__=32 __CHERI_CAP_PERMISSION_PERMIT_STORE_LOCAL__=64 __CHERI_CAP_PERMISSION_PERMIT_STORE__=8 __CHERI_CAP_PERMISSION_PERMIT_UNSEAL__=512 __CHERI_PURE_CAPABILITY__=2 __CHERI__=1 __SIZEOF_INTCAP__=16 __SIZEOF_UINTCAP__=16
+  -O0: status 0, no message
+  -Os: status 0, no message
+  -O2: status 0, no message
+  -std=c99 -Wall -Wextra -Wpedantic -Werror: status 0, no message
+  an address back to a pointer, (void *)(uintptr_t)(size_t)(uintptr_t)p, under them: status 0, no message
+  x + 1 at -O2: addiw ret

@@ -42,7 +42,8 @@ name: "2 · Platforms"
 # with TI's c29clang, fetched from TI, measured by VERIFY-291's run 1 and
 # as pinned since VERIFY-292; the headers and tests compiled for
 # CHERI-RISC-V's pure-capability ABI, with CHERI Clang in Cambridge's
-# CHERI SDK image, measured by VERIFY-297's run 1;
+# CHERI SDK image, measured by VERIFY-297's run 1 and enforced since
+# VERIFY-298;
 # finite math, refused, and the headers a build without a C library can
 # use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
@@ -3022,9 +3023,12 @@ jobs:
   #    CHERI Clang the flags Cambridge's CHERI exercises give: -target
   #    riscv64-unknown-freebsd -march=rv64gcxcheri -mabi=l64pc128d
   #    -mno-relax; as is, and with CHERI Clang's -Wcheri. Nothing is
-  #    linked or run. VERIFY-297's run 1 measures, reported only: the
-  #    probe prints what the compiler is, and the check reports what does
-  #    not compile (tools/cheri/README.md).
+  #    linked or run. VERIFY-297's run 1 measured, reported only: 95 of the
+  #    229 units failed at each target and level, all at -Wcheri-provenance,
+  #    at core/memory.h's mem_get_alignment and ptr_test.c's mask checks,
+  #    which since VERIFY-298 compute on usize. Since VERIFY-298 a failed
+  #    compile fails the job, and the probe must be as pinned
+  #    (tools/cheri/probe.pinned; tools/cheri/README.md).
   # -------------------------------------------------------------------------
   cheri:
     name: cheri
@@ -3046,12 +3050,11 @@ jobs:
         timeout-minutes: 15
         run: |
           docker run --rm -v "$PWD:/src:ro" -w /src --entrypoint bash \
-            -e GITHUB_ACTIONS -e CANON_COMPILE_TARGETS \
+            -e GITHUB_ACTIONS -e CANON_COMPILE_TARGETS -e PINS=tools/cheri/probe.pinned \
             "$CHERI_IMAGE" tools/cheri/in-image.sh tools/cheri/probe.sh
-      - name: Compile the headers and tests for CHERI-RISC-V, pure-capability (no run), reported only
+      - name: Compile the headers and tests for CHERI-RISC-V, pure-capability (no run)
         timeout-minutes: 90
         run: |
           docker run --rm -v "$PWD:/src:ro" -w /src --entrypoint bash \
-            -e GITHUB_ACTIONS -e CANON_COMPILE_TARGETS \
-            -e CANON_COMPILE_TITLE=cheri -e CANON_COMPILE_REPORT_ONLY=1 \
+            -e GITHUB_ACTIONS -e CANON_COMPILE_TARGETS -e CANON_COMPILE_TITLE=cheri \
             "$CHERI_IMAGE" tools/cheri/in-image.sh tools/embedded_compile_check.sh
