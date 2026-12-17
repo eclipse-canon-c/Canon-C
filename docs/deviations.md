@@ -71466,6 +71466,7 @@ the probe and enforces the check.
 | **ID**         | VERIFY-290 |
 | **Date**       | 2026-12-17 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-17 — Scored: G1 to G4 MATCH. CLOSED: four of four ("Scored", below). `2` and `8` ran, green at their first attempt. The `c6000` job held to its run 2: its installer restored from the cache, its probe "as pinned (tools/c6000/probe.pinned, 76 lines)", and the 229 units compiled at each of the four targets and three levels, enforced. '55 is done: TI's C6000 DSPs are compiled for with TI's `cl6x` 8.5.0.LTS, as pinned, enforced. The Status above is the record as committed. |
 | **Baseline**   | 7097edc9 (VERIFY-289's change; its close is pushed with this): `2` #237 and `8` #330, green. |
 | **Scope**      | `tools/c6000/probe.pinned` (new); `tools/c6000/probe.sh`, `cl6x -version`'s blank line left out, and its comment; `platforms.yml`'s `c6000` job and comments; `tools/c6000/README.md`, `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
 | **Category**   | To-do item '55, TI's C6000 DSPs: the author's choice of 2026-12-17 after VERIFY-288, "Fix the four tests", whose last step this is, as VERIFY-289's "What follows" has it: the probe pinned, then the check enforced. |
@@ -71529,3 +71530,28 @@ leaves the job green.
   next item, in its order, is '61, TI's C29x.
 - If the probe differs from its pins, or a unit does not compile, the job
   fails, and what follows is the author's choice.
+
+### Scored (2026-12-17)
+
+The push of 77901f85, 59b06b1a and 0ce91769 started `2` and `8`, each at
+its first attempt, both green; `2` done 16.9 minutes after it started,
+`c6000` its last job, and `8` 22 s. Their 103 jobs gave 269 notices, all
+`2`'s, and no other annotation.
+
+| # | scored |
+|---|--------|
+| G1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started none. |
+| G2 | **MATCH.** `c6000` green; "Cache restored from key: ti-cgt-c6000-772511aa92dc36bd32622aad754c08797cefd8973bfd6c7bc1ceeb784955b37c", nothing fetched; the probe "as pinned (tools/c6000/probe.pinned, 76 lines)", its notice #237's but that ending; "229 / 229 compiled" at each of the twelve targets and levels, and no FAIL line; the notice "4 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed"; then "OK". |
+| G3 | **MATCH.** `2`'s 100 other jobs green; their notices #237's but two of what G3 sets aside: the `armhf-native` Release off leg's processor, part 0xd84, which did not start 32-bit Arm code, where #237's part 0xd49 ran the tests; and `embedded`'s slowest header, `data/queue.h`, where #237's was `algo/any_all/any_all.h`; no other annotation in `2` but `c6000`'s two notices. |
+| G4 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #330's line for line, the base aside, but "workflow lists: 19 workflows, 818 files their jobs read against their paths: 0 problem(s)", as predicted; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #330's. |
+
+Four of four.
+
+**Not predicted.** The times: `c6000` 16.9 minutes.
+
+**Closed.** The `c6000` job holds to its run 2: the probe's 76 lines as
+pinned, and every compile passing at the four targets, the C66x, the
+C674x and the C64x+, little-endian, and the C66x big-endian, at the
+three levels, a failed compile failing the job, as a failed install
+does. '55 is done: TI's C6000 DSPs are compiled for with TI's `cl6x`
+8.5.0.LTS, fetched from TI, its SHA-256 TI's, as pinned, enforced.
