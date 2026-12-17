@@ -71713,6 +71713,7 @@ compiled at each target and level. What follows is the author's choice
 | **ID**         | VERIFY-292 |
 | **Date**       | 2026-12-17 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-17 — Scored: I1 to I4 MATCH. CLOSED: four of four ("Scored", below). `2` and `8` ran, green at their first attempt. The `c29` job held to its run 1: its installer restored from the cache, its probe "as pinned (tools/c29/probe.pinned, 37 lines)", the nine compiles of `lifetime_test.c` failing as pinned, at `-Watomic-alignment`, and every other compile passing at the three targets and three levels, enforced. '61 is done: TI's C29x is compiled for with TI's `c29clang` 2.2.2.LTS, as pinned, enforced. The Status above is the record as committed. |
 | **Baseline**   | e291c48b (VERIFY-291's change; its close is pushed with this): `2` #239 and `8` #332, green. |
 | **Scope**      | `tools/c29/probe.pinned` and `tools/c29/compile.pinned` (new); `platforms.yml`'s `c29` job and comments; `tools/c29/README.md`, `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
 | **Category**   | To-do item '61, TI's C29x: the author's choice of 2026-12-17 after VERIFY-291, "Pin it, then enforce". |
@@ -71790,3 +71791,30 @@ has `char` signed and enumerations of 4 bytes.
   item, in its order, is '62, Renesas RL78.
 - If the probe differs from its pins, or a unit fails otherwise, the job
   fails, and what follows is the author's choice.
+
+### Scored (2026-12-17)
+
+The push of 253f3913, bca5c07b and 06bc46fd started `2` and `8`, each at
+its first attempt, both green; `2` done 22.6 minutes after it started,
+and `8` 15 s. Their 104 jobs gave 271 notices, all `2`'s, and no other
+annotation.
+
+| # | scored |
+|---|--------|
+| I1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started none. |
+| I2 | **MATCH.** `c29` green; "Cache restored from key: ti-cgt-c29-7b7e0c32a5e5055c947d18e9fcd43e408b70139855a8cc75c9cdf491e5c74181", nothing fetched; the probe "as pinned (tools/c29/probe.pinned, 37 lines)", its notice #239's but that ending; "PINNED [c29clang -mcpu=c29.c0 -mfpu=f32 -O0] test test/core/primitives/lifetime_test.c" and the eight others, and no FAIL line; "228 / 229 compiled" at each of the nine targets and levels; the notice "3 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed, and 9 as pinned to fail (tools/c29/compile.pinned)"; then "OK: 9 compile(s) failed as pinned". |
+| I3 | **MATCH.** `2`'s 101 other jobs green; their notices #239's but the `armhf-native` legs' processors, three of the four legs' the others' at #239, which I3 sets aside; no other annotation in `2` but `c29`'s two notices. |
+| I4 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #332's line for line, the base aside, but "workflow lists: 19 workflows, 821 files their jobs read against their paths: 0 problem(s)", as predicted; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #332's. |
+
+Four of four.
+
+**Not predicted.** The times: `c29` 1.8 minutes.
+
+**Closed.** The `c29` job holds to its run 1: the probe's 37 lines as
+pinned, the nine compiles of `lifetime_test.c` failing at
+`-Watomic-alignment` as `tools/c29/compile.pinned` pins them, and every
+other compile passing at `-mcpu=c29.c0` with `-mfpu=f32`, `f64` and
+`none`, at the three levels, a failed compile failing the job, as a
+failed install does. '61 is done: TI's C29x is compiled for with TI's
+`c29clang` 2.2.2.LTS, fetched from TI, its SHA-256 TI's, as pinned,
+enforced.
