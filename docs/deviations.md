@@ -72444,6 +72444,7 @@ unsupported, the failures pinned.
 | **ID**         | VERIFY-298 |
 | **Date**       | 2026-12-18 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-18 — Scored: Q1, Q3, Q4, Q5, Q7, Q8 and Q10 MATCH; Q2, Q6 and Q9 MISS. CLOSED: seven of ten ("Scored", below). The eighteen workflows ran, each at its first attempt; all green but `2`, whose `cheri` failed. With `mem_get_alignment` and `ptr_test.c`'s masks on `usize`, every unit passed CHERI Clang's checks of its source, and 27 of the 229 at each target and level failed where it generates code, at `-Wcheri-provenance-pedantic`: one `uintptr_t` subtracted from another, in `mem_regions_overlap`, `ptr_range_in_range`, `CANON_PTR_TAG_MASK` and `DEFINE_DYNVEC`'s extend. The proofs, the sizes and every other job held as predicted. The Status above is the record as committed. |
 | **Baseline**   | 93d26b1c (VERIFY-297's change; its close is pushed with this): `2` #245 and `8` #338, green. The other sixteen workflows the change starts, at their last runs on master, all green: `1` #169, `3` #175, `4` #157, `5` #159, `6` #165, `7` #59, `9` #70, `10` #27, `11` #31, `13` #41 (#40 for the units this change starts), `14` #52, `15` #31, `16` #25, `17` #73, `18` #25, `19` #20. |
 | **Scope**      | `core/memory.h`'s `mem_get_alignment`; `test/core/primitives/ptr_test.c`'s `test_ptr_tag`; the `cheri` job enforced and its probe pinned (`tools/cheri/probe.pinned`); `tools/size/pins.txt` and `docs/code-size.md`, for what the change moves; CHERI's lines in `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, `docs/implementation-defined.md`, `tools/cheri/README.md` and the workflow map. |
 | **Category**   | To-do item '29, CHERI: the author's choice after VERIFY-297's run 1, "Fix the nine lines, then enforce". Run 2. |
@@ -72539,3 +72540,38 @@ units.
   through an address first, whose pointers keep no tag there.
 - If a proof's count moves (Q5, Q6), the next record reads why from the
   run and repins it, or restores the expression the goals were pinned for.
+
+### Scored (2026-12-18)
+
+The push of f281276e, 8afcbe94 and cfe2dcfa started the eighteen
+workflows `which_workflows.py` names, each at its first attempt; all
+green but `2`, red at `cheri`. `2` done 13.6 minutes after it started,
+and the last, `6`, 85.3. Their 538 jobs gave 1118 notices, a failure
+annotation at `cheri` and eleven warnings, `1`'s one and `14`'s ten.
+
+| # | scored |
+|---|--------|
+| Q1 | **MATCH.** The eighteen ran, and no other; the push's two earlier commits started none. |
+| Q2 | **MISS.** `cheri` red. `in-image.sh`'s lines #245's at both steps, and the probe "as pinned (tools/cheri/probe.pinned, 28 lines)"; but the check "[tools/cheri/cc -O0] 202 / 229 compiled", and so at each target and level, its notice "2 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 162 failed", its last line "FAIL: 162 compile(s) failed". At each, 27 units: the four `algo/` `_defn.h` headers, as is and with `CANON_NO_GNU_EXTENSIONS`, and 19 tests, each at CHERI Clang's "subtracting 'const uintptr_t' (aka 'const unsigned __intcap') from 'const uintptr_t' may result in an unintended tagged value if the left-hand side is derived from a pointer", `[-Werror,-Wcheri-provenance-pedantic]`, which it gives where it generates code, and so not at run 1, where every one of these units stopped before: at `core/memory.h`'s `mem_regions_overlap`, `ub - ua` and `ua - ub`, in 18 tests and the four headers; at `core/primitives/ptr.h`'s `ptr_range_in_range`, `ue - up`, and at `CANON_PTR_TAG_MASK`'s subtraction, in `ptr_test.c`; and at `DEFINE_DYNVEC`'s extend, `s_ - b_`, in `dynvec_test.c`. |
+| Q3 | **MATCH.** `embedded` green; "as pinned: 58 rows, 812 figures"; Cortex-M0+'s "-Os 41844 bytes as shipped, 28752 with checks off; -O2 57484 bytes as shipped, 42156 with checks off", the other two targets' #245's; "57 headers alone: 421709 tokens of Canon-C after preprocessing, the most 25331 (data/hashmap/hashmap_range.h)". |
+| Q4 | **MATCH.** `2`'s 107 other jobs green; their notices #245's, each listed once, but what Q4 sets aside: the `armhf-native` legs' processors, part 0xd84 at three of them and 0xd49 at the fourth; `embedded`'s slowest header, `data/hashmap/hashmap.h`; and GitHub's notice of a queue time at `arm64_32`. No other annotation. |
+| Q5 | **MATCH.** `4`, `5`, `6`, `7`, `10` and `11` green, their notices as at #157, #159, #165, #59, #27 and #31: `frama-c-memory`'s 2856 of 2887 goals proved and 31 unproved, none failed, at its job, at both of `frama-c-win64`'s and at each machine model, `mem_get_alignment`'s two pinned goals among the unproved. |
+| Q6 | **MISS.** "11 unit(s)", the eleven; their 33 prover jobs and 11 agreement jobs green, each unit "Against its pins: 0 difference(s)". Ten units' summaries #40's, the slow goals and the times aside; but `frama-c-vec-range`'s "by all three provers alone 615; by two 18 (Alt-Ergo+CVC5 3, Alt-Ergo+Z3 6, CVC5+Z3 9)", where #40's has 614 and 19: CVC5 alone proved `typed_cast_range_skip_advance_ensures_skip_inside_part12` too, "frama-c-vec-range slow CVC5 (1, CVC5 106 s): typed_cast_range_skip_advance_ensures_skip_inside_part12", under the 120 s limit. So the total's "by all three provers alone 5994; by two 218", where Q6 has 5993 and 219. |
+| Q7 | **MATCH.** `18` and `19` green, their notices as at #25 and #20 but the slowest harnesses, which are times; `14` and `15` green, their notices as at #52 and #31, `14`'s ten warnings among them. |
+| Q8 | **MATCH.** `1` and `3` green; their notices as at #169 and #175, but the Windows images' MSVC, 19.52.37032.0 where #169's legs had 19.52.37029.0, and GitHub's notices of queue times, six; "MC/DC 2090 / 2236"; the analyzers' and `misra`'s as pinned. |
+| Q9 | **MISS.** `9`, `16` and `17` green, `17`'s notice as at #73; but `9` ran the G13 probe, skipped at #70, whose filter names `core/memory.h`: four notices #70 lacks, each line of them MATCH; and `16` ran the units `smoke.py affected` names for the change, "11 unit(s)", the eleven Prover agreement ran, where #25 ran `frama-c-diag`: each "as pinned". |
+| Q10 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #338's line for line, the base aside, and the report run here; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 825 files their jobs read against their paths: 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #338's. |
+
+Seven of ten.
+
+**Not predicted.** At `1`'s `mingw (Release)`, a warning: "Failed to save:
+Unable to reserve cache with key msys2-pkgs-upd:true-conf:a8b4b951-files:…,
+another job may be creating this cache.", MSYS2's cache, as at earlier
+runs. The times: `6` the last, 85.3 minutes; `13` 50.9; `cheri` 2
+minutes. GitHub's notices of queue times: seven, at `2`, `1` and `3`.
+
+**Closed.** CHERI Clang checks provenance twice: in the source, which run
+1 measured, and where it generates code, which only a unit that passes
+the first reaches. The second found four places, each one `uintptr_t`
+subtracted from another. The author's choice, fix then enforce, carries
+on in the next record; the proofs held for `mem_get_alignment`'s form.
