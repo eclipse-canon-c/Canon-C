@@ -1132,10 +1132,13 @@ static void test_frame_ordering_three_pushes(void)
    DIAG_RETURN_IF
    ============================================================================ */
 
-static bool helper_return_if_true(Diag *d, bool *reached_end)
+/* The condition, true at each call, a parameter: as the constant true,
+ * DIAG_RETURN_IF always returns, and TI's cl6x warns that the statement
+ * after it is unreachable (#112-D), an error under -Werror (VERIFY-289). */
+static bool helper_return_if_true(Diag *d, bool cond, bool *reached_end)
 {
     *reached_end = false;
-    DIAG_RETURN_IF(true, d, ERR_INVALID_ARG, "triggered", false);
+    DIAG_RETURN_IF(cond, d, ERR_INVALID_ARG, "triggered", false);
     *reached_end = true;
     return true;
 }
@@ -1152,7 +1155,7 @@ static void test_diag_return_if_true_pushes_and_returns(void)
 {
     Diag d           = diag_init();
     bool reached_end = true;
-    bool result      = helper_return_if_true(&d, &reached_end);
+    bool result      = helper_return_if_true(&d, true, &reached_end);
 
     EXPECT(!result);
     EXPECT(!reached_end);
@@ -1177,7 +1180,7 @@ static void test_diag_return_if_null_diag_no_crash(void)
     /* Condition true, NULL diag — must not crash, must still return */
     Diag d           = diag_init();
     bool reached_end = true;
-    bool result      = helper_return_if_true(NULL, &reached_end);
+    bool result      = helper_return_if_true(NULL, true, &reached_end);
     (void)d;
     EXPECT(!result);
     EXPECT(!reached_end);

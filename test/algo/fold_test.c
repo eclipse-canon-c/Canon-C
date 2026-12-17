@@ -233,14 +233,19 @@ static void test_empty_sequence(void)
     int arr[1] = {42};
     int acc = 99;
     int* acc_p = &acc;
+    /* The length 0 as a variable: given the constant, the macros compare
+     * their unsigned index with zero, and TI's cl6x warns that the
+     * comparison is pointless (#188-D), an error under -Werror
+     * (VERIFY-289). */
+    usize empty_len = 0;
 
     /* Infallible: acc unchanged when len=0 */
-    ALGO_FOLD(acc_p, arr, 0, int, fn_sum_ptr, NULL);
+    ALGO_FOLD(acc_p, arr, empty_len, int, fn_sum_ptr, NULL);
     EXPECT(acc == 99);
 
     /* Fallible: Ok(true) when len=0, acc unchanged */
     acc = 99;
-    result_bool_Error r; FOLD_RESULT(&acc, arr, 0, int, fn_sum_positive, NULL, r);
+    result_bool_Error r; FOLD_RESULT(&acc, arr, empty_len, int, fn_sum_positive, NULL, r);
     EXPECT(result_bool_Error_is_ok(r));
     EXPECT(acc == 99);
 
@@ -419,9 +424,11 @@ static void test_fn_call_count(void)
     EXPECT(acc == 15);
     EXPECT(g_call_count == 5);
 
-    /* Infallible, empty: called 0 times */
+    /* Infallible, empty: called 0 times; the length a variable, as in
+     * test_empty_sequence (VERIFY-289) */
+    usize empty_len = 0;
     g_call_count = 0;
-    ALGO_FOLD(acc_p, arr, 0, int, fn_sum_counting_ptr, NULL);
+    ALGO_FOLD(acc_p, arr, empty_len, int, fn_sum_counting_ptr, NULL);
     EXPECT(g_call_count == 0);
 
     /* Fallible: stops at first error (index 2 = -3) */

@@ -45,4 +45,12 @@ is `--opt_level=off`, `-Os` `--opt_level=2 --opt_for_speed=0`, `-O2`
 after the project's directories, as GCC's do, and its diagnostics carry
 their numbers.
 
-**Runs.** VERIFY-288's run 1 measures, reported only.
+**Runs.** VERIFY-288's run 1 measured, reported only: every header unit
+compiled at each target and level, and every test but four, each failing
+at a warning of `cl6x`'s own, an error under `--emit_warnings_as_errors`:
+`fold_test.c`'s unsigned index compared with a constant length of 0
+(#188-D), `array_test.c`'s constant controlling expression (#238-D),
+`borrow_test.c`'s functions never referenced (#179-D) and `diag_test.c`'s
+unreachable statement (#112-D). VERIFY-289 fixed the four, in the tests'
+code, and the probe's reading of the macros and of the listing; its run 2
+reports only too.

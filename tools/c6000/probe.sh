@@ -35,8 +35,10 @@ first() {  # file -> its first line, the compiler's place as <cgt>, cut, or "no 
   if [ -s "$1" ]; then head -1 "$1" | sed "s#$ROOT#<cgt>#g" | cut -c1-160; else echo "no message"; fi
 }
 
-macro() {  # file name -> its value, "(empty)" if it has none, or undefined
+macro() {  # file name -> its value, "(empty)" if it has none, or undefined; cl6x's
+           # comment after each, "/* Predefined */", left out
   awk -v n="$2" '$1 == "#define" && $2 == n { f = 1; sub(/^#define[ \t]+[^ \t]+[ \t]*/, "")
+                                               sub(/[ \t]*\/\*.*\*\/[ \t]*$/, "")
                                                print ($0 == "" ? "(empty)" : $0); exit }
                  END { if (!f) print "undefined" }' "$1"
 }
@@ -108,13 +110,16 @@ probe() {  # -> the report; sets VERSION, TYPES and CODE for the notice
     echo "  $WARN: status $st, $(first "$OUT/err")"
     rm -f "$OUT/p.asm"
     # shellcheck disable=SC2086
-    if "$CL6X" $flags --c99 "$INC" --opt_level=2 --skip_assembler --asm_directory="$OUT" "$OUT/p.c" > /dev/null 2>&1 && [ -s "$OUT/p.asm" ]; then
+    if "$CL6X" $flags --c99 "$INC" --opt_level=2 --symdebug:none --skip_assembler --asm_directory="$OUT" "$OUT/p.c" > /dev/null 2>&1 && [ -s "$OUT/p.asm" ]; then
+      # The function's instructions: from its label to the next symbol's,
+      # past local labels ($...), comments and directives.
       code=$(awk '/^canon_probe_:/ { f = 1; next }
-                  f && /^[^ \t;*|]/ { exit }
+                  f && /^[A-Za-z_]/ { exit }
                   f && /^[ \t|]/ {
                     sub(/;.*/, ""); sub(/^[ \t|]+/, ""); sub(/^\[[^]]*\][ \t]*/, "")
                     if ($1 ~ /^[A-Z][A-Z0-9]*$/) { printf "%s%s", s, $1; s = " " }
-                  }' "$OUT/p.asm")
+                  }
+                  END { if (!f) printf "no label" }' "$OUT/p.asm")
     else
       code="no assembly"
     fi

@@ -483,9 +483,13 @@ static void test_array_for_ptr(void)
         EXPECT(val == 2);
     }
 
-    /* NULL arr_ptr: loop body must not execute */
+    /* NULL arr_ptr: loop body must not execute. The null pointer in a
+     * variable: as a constant, it makes a controlling expression of
+     * ARRAY_FOR_PTR's constant, which TI's cl6x warns of (#238-D), an
+     * error under -Werror (VERIFY-289). */
     int count = 0;
-    ARRAY_FOR_PTR(int, 8, (array_int_8*)NULL, q) {
+    array_int_8* null_arr = NULL;
+    ARRAY_FOR_PTR(int, 8, null_arr, q) {
         count++;
     }
     EXPECT(count == 0);

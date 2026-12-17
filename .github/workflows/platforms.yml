@@ -35,7 +35,7 @@ name: "2 · Platforms"
 # NXP's GCC 4.9.4 built from NXP's sources and patches, measured by
 # VERIFY-283's to VERIFY-285's runs and as pinned since VERIFY-287; the
 # headers and tests compiled for TI's C6000 DSPs, with TI's compiler,
-# fetched from TI, measured by VERIFY-288's run 1;
+# fetched from TI, measured by VERIFY-288's and VERIFY-289's runs;
 # finite math, refused, and the headers a build without a C library can
 # use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
@@ -2738,9 +2738,10 @@ jobs:
   #    portable branches; tools/c6000/cl6x-gcc takes the compile check's
   #    GCC options to cl6x's. Four targets: the C66x, the C674x and the
   #    C64x+, little-endian, and the C66x big-endian. Nothing is linked or
-  #    run: no emulator runs C6000 code. VERIFY-288's run 1 measures,
-  #    reported only: the probe prints what the compiler is, and the check
-  #    reports what does not compile (tools/c6000/README.md).
+  #    run: no emulator runs C6000 code. VERIFY-288's run 1 and
+  #    VERIFY-289's run 2 measure, reported only: the probe prints what the
+  #    compiler is, and the check reports what does not compile
+  #    (tools/c6000/README.md).
   # -------------------------------------------------------------------------
   c6000:
     name: c6000

@@ -107,6 +107,11 @@ static bool _bt_eq_u64(const u64* a, const u64* b, void* ctx)
 #if defined(__GNUC__) || defined(__clang__)
 #  pragma GCC diagnostic push
 #  pragma GCC diagnostic ignored "-Wunused-function"
+#elif defined(__TI_COMPILER_VERSION__)
+/* TI's compilers give the same warning, #179-D, "function was declared
+ * but never referenced", at the end of the file: off from here to the
+ * end, since a diag_default before it would undo it (VERIFY-289). */
+#  pragma diag_suppress 179
 #endif
 
 DEFINE_SLICE(int)
