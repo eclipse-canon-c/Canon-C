@@ -71555,3 +71555,114 @@ C674x and the C64x+, little-endian, and the C66x big-endian, at the
 three levels, a failed compile failing the job, as a failed install
 does. '55 is done: TI's C6000 DSPs are compiled for with TI's `cl6x`
 8.5.0.LTS, fetched from TI, its SHA-256 TI's, as pinned, enforced.
+
+---
+
+## VERIFY-291: Pre-registration — '61: TI's C29x, the Headers and Tests Compiled for It with TI's c29clang 2.2.2.LTS, Fetched from TI, at Its Three FPU Settings, Run 1 Measuring
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-291 |
+| **Date**       | 2026-12-17 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 0ce91769 (VERIFY-290's change; its close is pushed with this): `2` #238 and `8` #331, green. |
+| **Scope**      | `tools/c29/` (new: `probe.sh`, `README.md`); `platforms.yml`'s `c29` job (new), its paths and its header; `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
+| **Category**   | To-do item '61, TI's C29x: the author's choices of 2026-12-17 after VERIFY-290, "2.2.2.LTS, the latest" and "All three FPU settings", and the SHA-256 the author read on TI's download page. Run 1 measures, reported only. |
+
+### What is missing
+
+The library has not been compiled for TI's C29x, the CPU of TI's C29
+real-time microcontrollers, the C2000 line's successor. Its compiler,
+`c29clang`, of TI's C29 Code Generation Tools, is built on Clang, but
+with TI's own C library and types of its own: plain `char` unsigned and
+enumerations packed, as TI's guide gives them. Whether the headers and
+tests compile there, at the check's three levels and with its warnings
+errors, is not known; nor are the compiler's macros and types as it has
+them, beyond TI's guide, whose two tables disagree on the size of
+`short`.
+
+### What is decided
+
+- **`tools/c29/probe.sh`**: `c29clang --version`, its blank lines left
+  out and its installation's directory written `<cgt>`; and at each
+  target, from the macros `c29clang` predefines (`-dM -E`, at
+  `-std=c99`), the type sizes, plain `char`'s sign and the byte order,
+  the types `size_t`, `ptrdiff_t`, `intptr_t`, `int64_t`, `intmax_t` and
+  `wchar_t` are, the mantissas of `double` and `long double`,
+  `__clang__`, `__clang_major__`, `__GNUC__`, `__STDC_VERSION__` and
+  `__STDC_HOSTED__`, and every macro whose name starts `__C29`, `__c29`,
+  `__TI_` or `__ti_`, with its value; an enumeration's size, found by
+  compiling; whether a unit compiles at the check's three levels and
+  under the project's warning flags; and the instructions `c29clang`
+  gives `x + 1` at `-O2` (`-S`), from the function's label to its end.
+  Without `PINS`, printed only: "not pinned", and a notice, "c29 probe".
+- **`c29`**, in `2`: on `ubuntu-24.04`; TI's installer for x86-64 Linux,
+  `ti_cgt_c29_2.2.2.LTS_linux-x64_installer.bin`, fetched from TI's
+  `dr-download.ti.com`, as the `c6000` and `msp430` jobs fetch theirs,
+  and checked against TI's SHA-256 with `sha256sum`; kept in the
+  Actions cache by its SHA-256; run unattended (`--mode unattended
+  --prefix`) into the runner's temporary directory, and `c29clang`'s
+  directory put on the path; the probe; then
+  `tools/embedded_compile_check.sh` at three targets, `c29clang
+  -mcpu=c29.c0` with `-mfpu=f32`, `-mfpu=f64` and `-mfpu=none`, with
+  `CANON_COMPILE_REPORT_ONLY`: run 1 measures. No wrapper: `c29clang`
+  takes the check's GCC options as they are.
+- **`platforms.yml`'s paths**: `tools/c29/**`, push's and pull_request's;
+  its header names the job.
+- **The docs**: `docs/architectures.md`'s, `docs/status.md`'s and
+  `docs/verification.md`'s C29 lines, the workflow map, and
+  `tools/c29/README.md`.
+
+### Measured here
+
+- **TI's pages**: the download page for the tools, 2.2.2.LTS of
+  2026-09-04, its Linux installer of 98694 K; the SHA-256, the page's, as
+  the author read it there, `7b7e0c32…4181`, 64 hex digits. TI's guide
+  for `c29clang`: one CPU, `-mcpu=c29.c0`, its default; `-mfpu=none`,
+  `f32`, its default, and `f64`; always little-endian; `__C29__` and
+  `__c29__` 1, `__C29_ARCH` 0, `__C29_C0__` 1 at `-mcpu=c29.c0`, and
+  `__C29_OPT64__` 1 at `-mfpu=f64`; `__clang__`, and `__GNUC__` 4;
+  `-std=gnu17` by default. Its types: plain `char` unsigned by default;
+  `short` of 16 bits; `int` and `long` of 32; `long long` of 64; `float`
+  of 32; `double` and `long double` of 64; pointers and `wchar_t` of 32;
+  enumerations packed. Its table of predefined macros gives
+  `__SIZEOF_SHORT__` as 4.
+- **The probe**, with a stand-in for `c29clang`, the host's Clang 18
+  with `-funsigned-char` and `-fshort-enums`, `-mcpu` and `-mfpu`
+  dropped: its lines at two targets, "char unsigned" and "enum 1"; the
+  version's blank line left out and its directory as `<cgt>`; "x + 1 at
+  -O2: leal retq", x86-64's; "not pinned" and its notice, exit status 0.
+  shellcheck 0.9.0: no note.
+- **The check through the stand-in**, at one target: "229 / 229
+  compiled" at each of the three levels, "0 failed; report only", then
+  "OK": every unit compiles with Clang 18, plain `char` unsigned and
+  enumerations packed, at x86-64.
+- **`which_workflows.py`**: `2` and `8`; no other. Its check: "workflow
+  lists: 19 workflows, 819 files their jobs read against their paths: 0
+  problem(s)", `tools/c29/probe.sh` more, read by `c29`.
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| H1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| H2 | **`c29`'s compiler**: its cache missed; the installer fetched from TI's `dr-download.ti.com`, `sha256sum` printing its path and ": OK"; the installer run unattended, a `c29clang` under its prefix, and `c29clang --version`'s first line naming 2.2.2; the installer saved to the cache at the job's end. | a failed fetch, another SHA-256, a failed install, no `c29clang`, another version, or nothing saved | M: the host and the installer's kind the `c6000` job's; not run here |
+| H3 | **The probe**, at each of the three targets: "char unsigned, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 4, float 4, double 8, long double 8, enum 1, little-endian"; `__clang__` 1 and `__GNUC__` 4; `__STDC_VERSION__` 199901L; among C29's and TI's macros `__C29__=1`, `__c29__=1` and `__C29_C0__=1`, and `__C29_OPT64__=1` at `-mfpu=f64` and not at the two others; "-O0: status 0, no message", and so at `-Os`, at `-O2` and under "-std=c99 -Wall -Wextra -Wpedantic -Werror"; then "not pinned", and its notice, "c29 probe". | another value, size or line | M: TI's guide's, its two tables disagreeing on `short`; not run here; on H2 |
+| H4 | **The check's working**: its version line, `c29clang --version`'s first; "headers: 80 + 5 hashmap, each twice  tests: 59"; nine lines, "[c29clang -mcpu=c29.c0 -mfpu=f32 -O0] n / 229 compiled" and the others, n above 0 in each; the notice, "c29", "3 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), N failed; report only"; the job green. | a failed job, no unit compiled at a target and level, or another form | M: on H2 |
+| H5 | **What compiles**: every unit, at each target and level: "229 / 229 compiled" on each of the nine lines, N 0, then "OK". | a failure | L–M: `c29clang` is Clang, whose GNU branches the jobs' Clang compiles at 32-bit targets, and the stand-in compiled every unit with plain `char` unsigned and enumerations packed; TI's C library's headers not seen |
+| H6 | **`2`'s other jobs**: green; their notices #238's, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation in `2` but `c29`'s two notices. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| H7 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #331's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 819 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #331's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times; the
+probe's other version lines, its type names, mantissas, `__clang_major__`
+and `__STDC_HOSTED__`, and the rest of C29's and TI's macros; the
+instructions `c29clang` gives `x + 1`; the messages of a failure, if
+any.
+
+### What follows
+
+- If H5 holds, the next record pins the probe and enforces the check at
+  the three targets, as VERIFY-290 did for the C6000.
+- If a unit does not compile, the next record measures why, and what
+  follows is the author's choice.
