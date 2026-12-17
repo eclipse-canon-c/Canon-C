@@ -1,0 +1,10 @@
+#!/bin/sh
+# VERIFY-297: CHERI Clang for CheriBSD on CHERI-RISC-V, under the
+# pure-capability ABI, CheriABI, with the flags Cambridge's CHERI
+# exercises give it ("Cross compilation and execution"): the compiler and
+# the sysroot that tools/cheri/in-image.sh found in Cambridge's CHERI SDK
+# image (CHERI_CLANG, CHERI_SYSROOT), then the caller's flags. The `cheri`
+# job gives it to tools/cheri/probe.sh and tools/embedded_compile_check.sh
+# as their compiler (tools/cheri/README.md).
+exec "$CHERI_CLANG" -target riscv64-unknown-freebsd --sysroot="$CHERI_SYSROOT" \
+  -march=rv64gcxcheri -mabi=l64pc128d -mno-relax "$@"

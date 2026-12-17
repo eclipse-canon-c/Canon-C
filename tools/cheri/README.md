@@ -1,0 +1,59 @@
+# CHERI-RISC-V, pure-capability, with CHERI Clang
+
+The `cheri` job in `2 · Platforms` compiles every public header, as is and
+with `CANON_NO_GNU_EXTENSIONS`, and every test, for CheriBSD on
+CHERI-RISC-V under its pure-capability ABI, CheriABI, with CHERI Clang,
+in Cambridge's CHERI SDK image. Nothing is linked or run yet
+(VERIFY-297).
+
+**CHERI.** CHERI extends an instruction set with capabilities: a pointer
+that carries its bounds and permissions, and a tag, kept apart from
+memory's data, that only a capability derived from a valid one keeps.
+Under the pure-capability ABI every pointer is one, 128 bits on 64-bit
+RISC-V, and `uintptr_t` is one too; `size_t` and `ptrdiff_t` stay
+addresses' 64 bits. An integer converted to a pointer has no tag, and
+using it faults. Canon-C does not support such targets
+(`docs/implementation-defined.md`, sections 3 and 4): it converts
+pointers to addresses and back, `ptr_align_up` and `ptr_align_down` among
+them, and wants `uintptr_t` as wide as `size_t`. The to-do list's '29
+asks for CHERI as the strictest test of `ptr.h`, of alignment and of code
+that depends on provenance.
+
+**The image.** Cambridge's CTSRD group publishes, on Docker Hub,
+`ctsrd/cheribsd-sdk-qemu-riscv64-purecap`: CHERI's LLVM, to cross-compile,
+and a CheriBSD VM for pure-capability CHERI-RISC-V, ready to run under
+QEMU-CHERI, with `cheribuild` to start it (Cambridge's CHERI FAQ). The
+job pulls its build 397, of 2026-12-14, by its digest,
+`sha256:8456b8a58230c1c92776b4d6814b08478a3038587f1e6095c0f9a9c30aab4cfa`,
+2425461198 bytes compressed, for `linux/amd64`. Nothing of it runs here,
+by the author's rule: CI measures first.
+
+**The compiler.** `in-image.sh` runs in the image: it finds CHERI Clang
+at `/opt/cheri/output/sdk/bin/clang` and the first directory for
+`riscv64-purecap` there that holds `usr/include/stdint.h`, the SDK's
+sysroot or CheriBSD's root file system, prints them and what the image
+holds, and runs the probe or the check. `cc` gives CHERI Clang the flags
+Cambridge's CHERI exercises give it for CheriABI ("Cross compilation and
+execution"): `-target riscv64-unknown-freebsd --sysroot=<sysroot>
+-march=rv64gcxcheri -mabi=l64pc128d -mno-relax`.
+
+**The targets**: `cc` as is, and `cc -Wcheri`, with CHERI Clang's
+warnings about capabilities that its defaults leave out.
+
+**The checks.** `probe.sh` reports what the compiler is: its version, and
+at each target the type sizes and types and the byte order, from the
+macros CHERI Clang predefines (`-dM -E`, at `-std=c99`), whether plain
+`char` is signed, the size of `uintptr_t`, found by compiling, the macros
+that name the compiler, the C standard and CHERI, whether a unit compiles
+at the check's three levels and under the project's warning flags,
+whether an address converted back to a pointer,
+`(void *)(uintptr_t)(size_t)(uintptr_t)p`, as `ptr_align_up` converts
+one, compiles under them, and the instructions CHERI Clang gives `x + 1`
+at `-O2`. With `PINS`, its output must be that file's, line for line.
+`tools/embedded_compile_check.sh` then compiles each unit at the three
+levels for each target.
+
+**Runs.** VERIFY-297's run 1 measures, reported only: the probe prints
+what the compiler is, and the check reports what does not compile. Run
+in CheriBSD under the image's QEMU-CHERI, the tests would show what
+compiles and still faults; that is for a later record.

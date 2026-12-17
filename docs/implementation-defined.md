@@ -142,7 +142,9 @@ the stack when you use the x86 compiler", which keeps "a 4 byte aligned
 stack" ("Conflicts with the x86 Compiler").
 
 **Not supported**: segmented and capability-based targets (CHERI, for
-one), where a pointer is not an address.
+one), where a pointer is not an address. The `cheri` job compiles the
+headers and tests for CHERI-RISC-V's pure-capability ABI, reported only
+(VERIFY-297, `tools/cheri/README.md`).
 
 **Checked**: `impl_defined_test`'s `flat_addresses`, `address_to_pointer`,
 `alignment_divides` (on static objects, which 32-bit MSVC aligns as their

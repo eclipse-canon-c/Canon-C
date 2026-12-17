@@ -40,7 +40,9 @@ name: "2 · Platforms"
 # fetched from TI, measured by VERIFY-288's and VERIFY-289's runs and as
 # pinned since VERIFY-290; the headers and tests compiled for TI's C29x,
 # with TI's c29clang, fetched from TI, measured by VERIFY-291's run 1 and
-# as pinned since VERIFY-292;
+# as pinned since VERIFY-292; the headers and tests compiled for
+# CHERI-RISC-V's pure-capability ABI, with CHERI Clang in Cambridge's
+# CHERI SDK image, measured by VERIFY-297's run 1;
 # finite math, refused, and the headers a build without a C library can
 # use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
@@ -67,6 +69,7 @@ on:
       - 'tools/avr/**'                      # avr
       - 'tools/c29/**'                      # c29
       - 'tools/c6000/**'                    # c6000
+      - 'tools/cheri/**'                    # cheri
       - 'tools/cortexm/**'                  # cortex-m; msp430.py and the runners below import cortexm.py
       - 'tools/cortexr/**'                  # cortex-r
       - 'tools/dspic/**'                    # dspic
@@ -84,7 +87,7 @@ on:
       - 'tools/wasm/**'                     # wasm
       - 'tools/xtensa/**'                   # xtensa
       - 'tools/avr_tier_check.sh'           # embedded
-      - 'tools/embedded_compile_check.sh'   # embedded, arc, arm64_32, e200, c6000, c29
+      - 'tools/embedded_compile_check.sh'   # embedded, arc, arm64_32, e200, c6000, c29, cheri
       - 'tools/finite_math_check.py'        # finite-math
       - 'tools/freestanding/**'             # freestanding; freestanding.py imports tools/size/size.py
       - 'tools/tier_check.sh'               # dspic; avr_tier_check.sh runs it
@@ -109,6 +112,7 @@ on:
       - 'tools/avr/**'
       - 'tools/c29/**'
       - 'tools/c6000/**'
+      - 'tools/cheri/**'
       - 'tools/cortexm/**'
       - 'tools/cortexr/**'
       - 'tools/dspic/**'
@@ -2997,3 +3001,57 @@ jobs:
           CANON_COMPILE_TITLE: c29
           CANON_COMPILE_PINNED: tools/c29/compile.pinned
         run: tools/embedded_compile_check.sh
+
+  # -------------------------------------------------------------------------
+  # 1x. CHERI-RISC-V, pure-capability: CHERI Clang for CheriBSD, compiled
+  #     only ('29, VERIFY-297)
+  #
+  #    CHERI extends an instruction set with capabilities: under its
+  #    pure-capability ABI, CheriABI, every pointer is one, 128 bits on
+  #    64-bit RISC-V, with its bounds and permissions and a tag that only
+  #    a capability derived from a valid one keeps, and uintptr_t is one
+  #    too; size_t stays an address's 64 bits. Canon-C does not support
+  #    such targets (docs/implementation-defined.md, sections 3 and 4): it
+  #    converts pointers to addresses and back and wants uintptr_t as wide
+  #    as size_t. Cambridge's CHERI SDK image for pure-capability
+  #    CHERI-RISC-V, ctsrd/cheribsd-sdk-qemu-riscv64-purecap, its build 397
+  #    pinned by its digest, holds CHERI's LLVM and a CheriBSD VM for
+  #    QEMU-CHERI; the job pulls it from Docker Hub and runs the probe and
+  #    the check in it, through tools/cheri/in-image.sh, which finds the
+  #    compiler and CheriBSD's sysroot, and tools/cheri/cc, which gives
+  #    CHERI Clang the flags Cambridge's CHERI exercises give: -target
+  #    riscv64-unknown-freebsd -march=rv64gcxcheri -mabi=l64pc128d
+  #    -mno-relax; as is, and with CHERI Clang's -Wcheri. Nothing is
+  #    linked or run. VERIFY-297's run 1 measures, reported only: the
+  #    probe prints what the compiler is, and the check reports what does
+  #    not compile (tools/cheri/README.md).
+  # -------------------------------------------------------------------------
+  cheri:
+    name: cheri
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CHERI_IMAGE: ctsrd/cheribsd-sdk-qemu-riscv64-purecap@sha256:8456b8a58230c1c92776b4d6814b08478a3038587f1e6095c0f9a9c30aab4cfa
+      CANON_COMPILE_TARGETS: |
+        tools/cheri/cc
+        tools/cheri/cc -Wcheri
+    steps:
+      - uses: actions/checkout@v6
+      - name: Pull Cambridge's CHERI SDK image, by its digest
+        timeout-minutes: 30
+        run: |
+          docker pull "$CHERI_IMAGE"
+          docker image inspect --format '{{.Os}}/{{.Architecture}}, {{.Size}} bytes, created {{.Created}}' "$CHERI_IMAGE"
+      - name: What the compiler is
+        timeout-minutes: 15
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src --entrypoint bash \
+            -e GITHUB_ACTIONS -e CANON_COMPILE_TARGETS \
+            "$CHERI_IMAGE" tools/cheri/in-image.sh tools/cheri/probe.sh
+      - name: Compile the headers and tests for CHERI-RISC-V, pure-capability (no run), reported only
+        timeout-minutes: 90
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -w /src --entrypoint bash \
+            -e GITHUB_ACTIONS -e CANON_COMPILE_TARGETS \
+            -e CANON_COMPILE_TITLE=cheri -e CANON_COMPILE_REPORT_ONLY=1 \
+            "$CHERI_IMAGE" tools/cheri/in-image.sh tools/embedded_compile_check.sh
