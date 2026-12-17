@@ -71136,6 +71136,7 @@ header.
 | **ID**         | VERIFY-288 |
 | **Date**       | 2026-12-17 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-17 — Scored: E1 to E7 MATCH. CLOSED: seven of seven ("Scored", below). `2` and `8` ran, green at their first attempt. The `c6000` job fetched TI's installer, checked it against TI's SHA-256, installed it unattended and cached it; the probe printed `cl6x`'s macros and types as TI's guide has them, no `__GNUC__` among them; the check, reported only, compiled 225 of the 229 units at each of the four targets and three levels: every header unit, and every test but four, each failing at a warning of `cl6x`'s own, an error under `--emit_warnings_as_errors`: `fold_test.c`'s pointless comparison of an unsigned index with a length of 0, `array_test.c`'s constant controlling expression, `borrow_test.c`'s functions never referenced and `diag_test.c`'s unreachable statement. The probe found no instruction in `cl6x`'s listing of `x + 1`. The Status above is the record as committed. |
 | **Baseline**   | a98ac701 (VERIFY-287's change; its close is pushed with this): `2` #235 and `8` #328, green. |
 | **Scope**      | `tools/c6000/` (new: `cl6x-gcc`, `probe.sh`, `README.md`); `platforms.yml`'s `c6000` job (new), its paths and its header; one line of `tools/embedded_compile_check.sh`, as shellcheck has it; `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
 | **Category**   | To-do item '55, TI's C6000 DSPs: the author's choice of 2026-12-17 after VERIFY-287, "TI's cl6x 8.5.0.LTS". Run 1 measures, reported only. |
@@ -71266,3 +71267,50 @@ messages.
 - If TI's server refuses the runners, or the installer does not run
   unattended, run 1 measures nothing, and what follows is the author's
   choice.
+
+### Scored (2026-12-17)
+
+The push of 63b5c4ac, 844d51d9 and 7c5c20b9 started `2` and `8`, each at
+its first attempt, both green; `2` done 20.8 minutes after it started,
+`c6000` its last job. Their 103 jobs gave 269 notices, all `2`'s, and no
+other annotation.
+
+| # | scored |
+|---|--------|
+| E1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started none. |
+| E2 | **MATCH.** "Cache not found for input keys: ti-cgt-c6000-772511aa92dc36bd32622aad754c08797cefd8973bfd6c7bc1ceeb784955b37c"; the installer fetched from TI, "/home/runner/work/_temp/ti-cgt-c6000.bin: OK"; the installer run unattended, printing nothing, and `cl6x` under its prefix; `cl6x -version`'s first line "TMS320C6x C/C++ Compiler                v8.5.0.LTS", and each of its 20 tools at v8.5.0.LTS, "Build Number 1ZG2Q-2LI-CCCCC-WAS-C08D"; "Cache saved with key: ti-cgt-c6000-772511aa92dc36bd32622aad754c08797cefd8973bfd6c7bc1ceeb784955b37c" at the job's end. |
+| E3 | **MATCH.** At each of the four targets: `__GNUC__=undefined` and `__clang__=undefined`; `__TI_EABI__=1`, `__TI_32BIT_LONG__=1`, `__TI_40BIT_LONG__=undefined`, `__STDC_HOSTED__=1`, `__STDC_VERSION__=199901L`, `__TI_GNU_ATTRIBUTE_SUPPORT__=1`, `__TI_STRICT_ANSI_MODE__=0`, `__TI_STRICT_FP_MODE__=1` and `__TI_COMPILER_VERSION__=8005000`, each value `cl6x` defines followed, in the probe's line, by a tab and the comment its macros file gives it, "/* Predefined */"; `_TMS320C6X=1` and `_TMS320C6400_PLUS=1` at the four, `_TMS320C6740=1` at `-mv6740` and the two at `-mv6600` and undefined at `-mv6400+`, `_TMS320C6600=1` at the two at `-mv6600` only; `_LITTLE_ENDIAN=1` and `_BIG_ENDIAN=undefined`, and at `-me` `_LITTLE_ENDIAN=undefined` and `_BIG_ENDIAN=1`; "char signed, short 2, int 4, long 4, long long 8, pointer 4, size_t 4, ptrdiff_t 4, wchar_t 2, intmax_t 8, float 4, double 8, long double 8"; "-O0: status 0, no message", and so at `-Os`, at `-O2` and under "-std=c99 -Wall -Wextra -Wpedantic -Werror"; "not pinned", and the notice "c6000 probe". |
+| E4 | **MATCH.** The version line "TMS320C6x C/C++ Compiler                v8.5.0.LTS"; "headers: 80 + 5 hashmap, each twice  tests: 59"; the twelve lines, "[tools/c6000/cl6x-gcc -mv6600 -O0] 225 / 229 compiled" and the others, 225 at each; the notice "c6000", "4 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 48 failed; report only"; "REPORT ONLY: 48 compile(s) failed, not enforced"; the job green. |
+| E5 | **MATCH.** 48 failed: four tests at each of the twelve targets and levels ("Not predicted", below); every header unit compiled at each. |
+| E6 | **MATCH.** `2`'s 100 other jobs green, the `musl` legs among them; their 267 notices #235's, the times aside, and the rest as there too: `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's one notice of queue times, on `arm64_32`; no other annotation in `2` but `c6000`'s two notices. |
+| E7 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #328's line for line, the base aside; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 817 files their jobs read against their paths: 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #328's. |
+
+Seven of seven.
+
+**Not predicted.** The times: `2` in 20.8 minutes, `c6000` 20.7, its
+fetch and install 12 s, its probe 2 s, its compile check 20.3 minutes;
+`8` in 15 s. The probe's other lines: `__TI_WCHAR_T_BITS__` 16,
+`wchar_t` an `unsigned short`, of 2 bytes, `size_t` an `unsigned` and
+`ptrdiff_t` an `int`; and "x + 1 at --opt_level=2: none" at each
+target: the probe found no instruction after the function's label in
+`cl6x`'s listing. And the 48 failures, the same four tests at each
+target and level, each at a warning GCC and Clang do not give there:
+`test/algo/fold_test.c`, at lines 238, 243 and 424, "#188-D: pointless
+comparison of unsigned integer with zero", where `ALGO_FOLD` and the
+test's `FOLD_RESULT` are given a length of 0 and compare their unsigned
+index with it; `test/data/array_test.c`, at line 488, "#238-D:
+controlling expression is constant", where `ARRAY_FOR_PTR` is given a
+null pointer constant; `test/semantics/borrow_test.c`, at lines 112,
+113 and 128, "#179-D: function … was declared but never referenced",
+the slice, borrowed slice and option functions its instantiations stamp
+out and it does not call, whose warning it turns off for GCC and Clang
+only (the check shows a failure's first 20 lines); and
+`test/semantics/diag_test.c`, at line 1139, "#112-D: statement is
+unreachable", the statement after `DIAG_RETURN_IF(true, …)`.
+
+**Closed.** Run 1 measured TI's compiler for the C6000: fetched from
+TI, its SHA-256 TI's, installed unattended; its macros and types those
+of TI's guide; every header unit compiled at each of the four targets
+and three levels, and every test but four, each failing at a warning of
+`cl6x`'s own. What follows is the author's choice ("What follows",
+above).
