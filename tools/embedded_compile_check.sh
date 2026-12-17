@@ -89,7 +89,7 @@ failed() {  # a compile that failed, as its FAIL line names it: pinned, or count
   local i=0 rest text missing=""
   while [ "$i" -lt "$NPINS" ]; do
     if [ "${PIN_KEYS[$i]}" = "$1" ]; then
-      PIN_SEEN[$i]=1
+      PIN_SEEN[i]=1
       rest=${PIN_TEXTS[$i]}
       while [ -n "$rest" ]; do
         text=${rest%% :: *}

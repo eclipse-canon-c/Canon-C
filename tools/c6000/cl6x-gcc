@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# VERIFY-288: TI's C6000 compiler, cl6x, under the GCC options that
+# tools/embedded_compile_check.sh gives its compilers, so that the check
+# compiles every header and test for the C6000 as it does for GCC's
+# targets. -std=c99 is --c99; -Werror is --emit_warnings_as_errors;
+# -Wall, -Wextra and -Wpedantic have no counterpart and are dropped, cl6x's
+# warnings being on by default; -O0 is --opt_level=off, -Os
+# --opt_level=2 --opt_for_speed=0 (cl6x's least code), -O2 --opt_level=2;
+# -I DIR is --include_path=DIR and -D NAME --define=NAME; -c is
+# --compile_only and -o FILE --output_file=FILE. Every other argument, as
+# -mv6600 or -me, is passed as it is, and the files come last. cl6x's own
+# headers are searched after the -I directories, as GCC's system headers
+# are; diagnostics carry their numbers (--display_error_number),
+# unwrapped (--diag_wrap=off), on standard error, where cl6x writes them.
+# --version prints cl6x's (-version).
+#
+#   CL6X  the compiler (default: cl6x on the PATH)
+set -u
+CL6X=${CL6X:-cl6x}
+command -v "$CL6X" > /dev/null || { echo "cl6x-gcc: no $CL6X on the PATH" >&2; exit 127; }
+if [ "$#" -eq 1 ] && [ "$1" = "--version" ]; then exec "$CL6X" -version 2>&1; fi
+ROOT=$(cd "$(dirname "$(command -v "$CL6X")")/.." && pwd)
+args=(--display_error_number --diag_wrap=off)
+files=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    -std=c99) args+=(--c99) ;;
+    -std=c11) args+=(--c11) ;;
+    -Werror) args+=(--emit_warnings_as_errors) ;;
+    -Wall|-Wextra|-Wpedantic) ;;
+    -O0) args+=(--opt_level=off) ;;
+    -Os) args+=(--opt_level=2 --opt_for_speed=0) ;;
+    -O2) args+=(--opt_level=2) ;;
+    -I) shift; args+=(--include_path="$1") ;;
+    -I*) args+=(--include_path="${1#-I}") ;;
+    -D) shift; args+=(--define="$1") ;;
+    -D*) args+=(--define="${1#-D}") ;;
+    -c) args+=(--compile_only) ;;
+    -o) shift; args+=(--output_file="$1") ;;
+    -*) args+=("$1") ;;
+    *) files+=("$1") ;;
+  esac
+  shift
+done
+args+=(--include_path="$ROOT/include")
+exec "$CL6X" "${args[@]}" "${files[@]}" 1>&2
