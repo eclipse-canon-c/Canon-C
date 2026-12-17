@@ -72172,3 +72172,70 @@ tests under the project's warning flags, as static PIEs, and under its
 `qemu-hexagon` the 61 pass at each of the four legs, `Release` and
 `Debug`, with `CANON_LIFETIME` off and `debug`. As "What follows" has
 it, the next record enforces them.
+
+---
+
+## VERIFY-296: Pre-registration — '56: Hexagon's 61 Tests Enforced at the Four Legs, as VERIFY-295's Run Passed Them; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-296 |
+| **Date**       | 2026-12-17 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 059caac0 (VERIFY-295's change; its close is pushed with this): `2` #243 and `8` #336, green. |
+| **Scope**      | `platforms.yml`'s `hexagon` job: its test step enforced, and its comments; the Hexagon lines of `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
+| **Category**   | To-do item '56, Qualcomm Hexagon: VERIFY-293's choices, unchanged, and VERIFY-295's "What follows": its M4 and M6 held. Run 4, the tests enforced. |
+
+### What is missing
+
+At #243, VERIFY-295's run, Qualcomm's Clang 23.1.6 built the tests at
+each of the four `hexagon` legs, and under its `qemu-hexagon` the 61
+passed at each; the step reports and does not hold. A test that comes to
+fail there, or a build that leaves fewer tests, leaves the leg green.
+
+### What is decided
+
+- **`hexagon`'s test step**: "Test"; `ctest`'s summary, the tests that
+  failed and its status in a notice, as before but without "; report
+  only", and the step exiting with `ctest`'s status: a failing test, or
+  none found, fails its leg, as at `loongarch64`.
+- **The docs**: Hexagon enforced since VERIFY-296; the tests' binaries
+  static PIEs, as #243 found them.
+
+### Measured here
+
+- **#243's logs**: at each leg "clang version 23.1.6", "qemu-hexagon
+  version 11.1.92", the notice "clang version 23.1.6; qemu-hexagon
+  version 11.1.92; char unsigned, short 2, int 4, long 4, long long 8,
+  pointer 4, double 8, long double 8; ELF 32-bit LSB pie executable,
+  QUALCOMM DSP6, version 1 (SYSV), static-pie linked", and "100% tests
+  passed, 0 tests failed out of 61", `ctest`'s status 0.
+- **GitHub's API at #243** lists each of `embedded`'s seven notices six
+  times, where its log prints each once and #242's list held seven.
+- **`which_workflows.py`**: `2` and `8`; no other. Its check: "workflow
+  lists: 19 workflows, 821 files their jobs read against their paths: 0
+  problem(s)".
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| N1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| N2 | **`hexagon-toolchain`**: green; "Cache restored from key: hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894", nothing fetched; "Cache hit occurred on the primary key hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894, not saving cache." | a fetch, another line, or a save | H: #243's |
+| N3 | **Each `hexagon` leg's toolchain**: as at #243, no library missing; "clang version 23.1.6"; "qemu-hexagon version 11.1.92"; the notice "hexagon … toolchain" #243's: "clang version 23.1.6; qemu-hexagon version 11.1.92; char unsigned, short 2, int 4, long 4, long long 8, pointer 4, double 8, long double 8; ELF 32-bit LSB pie executable, QUALCOMM DSP6, version 1 (SYSV), static-pie linked". | a leg's failure there, or another line | H: #243's archive and packages |
+| N4 | **The tests**: each leg green, its "100% tests passed, 0 tests failed out of 61", and its notice "100% tests passed, 0 tests failed out of 61; failed: none; ctest status 0". | a failing test, another count or notice, or a red leg | H: #243's code, compiler and QEMU |
+| N5 | **`2`'s other jobs**: green; their notices #243's, each counted once however many times GitHub's API lists it, and times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation in `2` but the `hexagon` legs' eight notices, counted so too. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| N6 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #336's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 821 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #336's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times; how many
+times GitHub's API lists a notice.
+
+### What follows
+
+- If the run is as N4 says, '56 is done: Qualcomm Hexagon is built for
+  with Qualcomm's Clang 23.1.6 and its 61 tests run under its
+  `qemu-hexagon`, enforced. The to-do list's next item, in its order, is
+  '29, CHERI.
+- If a test fails, its leg fails, and what follows is the author's
+  choice.
