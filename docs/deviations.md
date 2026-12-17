@@ -71818,3 +71818,111 @@ other compile passing at `-mcpu=c29.c0` with `-mfpu=f32`, `f64` and
 failed install does. '61 is done: TI's C29x is compiled for with TI's
 `c29clang` 2.2.2.LTS, fetched from TI, its SHA-256 TI's, as pinned,
 enforced.
+
+---
+
+## VERIFY-293: Pre-registration — '56: Qualcomm Hexagon, the Tests Built with Qualcomm's Clang 23.1.6 and Run under Its qemu-hexagon, Linux and musl, Fetched from CodeLinaro, Run 1 Measuring
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-293 |
+| **Date**       | 2026-12-17 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 06bc46fd (VERIFY-292's change; its close is pushed with this): `2` #240 and `8` #333, green. |
+| **Scope**      | `platforms.yml`'s `hexagon-toolchain` and `hexagon` jobs (new) and its header; `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
+| **Category**   | To-do item '56, Qualcomm Hexagon: the author's choices of 2026-12-17 after VERIFY-292, "23.1.6, built from LLVM 23" and "The toolchain's qemu-hexagon", and the link and SHA-256 line the author took from the release. '62, Renesas RL78, before it, deferred behind issue #14 by the author's choice of the same day. Run 1 measures, the tests' results reported only. |
+
+### What is missing
+
+No job builds or runs the tests on Hexagon, Qualcomm's VLIW DSP, nor
+with a Clang newer than the runners' or Apple's. Qualcomm's cross
+toolchain for it is built from public sources and carries a QEMU that
+runs Hexagon's Linux programs in its user mode, so the tests can run
+there, not only compile. Whether they build with its Clang 23 under the
+project's warning flags, and pass under its QEMU, is not known.
+
+### What is decided
+
+- **`hexagon-toolchain`**, in `2`: on `ubuntu-24.04`; Qualcomm's
+  `toolchain_for_hexagon` 23.1.6, its Ubuntu 22.04 x86_64 archive,
+  `clang+llvm-23.1.6-cross-hexagon-unknown-linux-musl.tar.zst`, fetched
+  from CodeLinaro (`artifacts.codelinaro.org`) and checked with
+  `sha256sum` against its line in the release's `SHA256SUMS`; kept in
+  the Actions cache by its SHA-256. One job, so that no two legs fetch
+  it or save it.
+- **`hexagon`**, four legs, `Release` and `Debug`, each with
+  `CANON_LIFETIME` off and `debug`, as `loongarch64`'s; each after
+  `hexagon-toolchain`: the archive restored from the cache, its
+  SHA-256 checked again, unpacked; its `hexagon-unknown-linux-musl-clang`
+  and `qemu-hexagon` found, and neither missing a library (`ldd`); CMake
+  for Linux on `hexagon`, the tests linked with `-static`, so that QEMU
+  needs no loader, and run under the archive's `qemu-hexagon`
+  (`CMAKE_CROSSCOMPILING_EMULATOR`); the build, under the project's
+  warning flags, `-Werror` among them; a notice of what the toolchain
+  and the binaries are: Clang's and QEMU's version lines, the type sizes
+  from Clang's macros, and `file`'s first four fields for
+  `bitset_test`; then `ctest`, its summary line, the tests that failed
+  and its status in a notice, the step green whatever they are: run 1
+  measures.
+- **The Ubuntu 22.04 archive, not the statically linked x86_64 one**: at
+  the tag v23.1.6 (bcf5c744), Qualcomm's `build-toolchain.sh` builds
+  QEMU for the host it runs on only, and the archive of that host's
+  directory is the one that holds it; the statically linked archives are
+  LLVM's cross builds, without QEMU.
+- **The docs**: Hexagon's lines in `docs/architectures.md`,
+  `docs/status.md` and `docs/verification.md`, the workflow map and
+  `platforms.yml`'s header.
+
+### Measured here
+
+- **The release**, as the author read it on its page and sent its
+  `SHA256SUMS`: v23.1.6, "Latest", built from LLVM 23.1.6 and a local
+  patch, its archives for Ubuntu 22.04 x86_64, Linux aarch64 and Linux
+  x86_64 (statically linked), and QEMU for Windows and Linux aarch64; the
+  link,
+  `https://artifacts.codelinaro.org/artifactory/codelinaro-toolchain-for-hexagon/23.1.6/clang+llvm-23.1.6-cross-hexagon-unknown-linux-musl.tar.zst`;
+  the SHA-256, `0449d72f…7894`, the line of `SHA256SUMS` that names that
+  file, 64 hex digits.
+- **Qualcomm's repository at v23.1.6**: `build-toolchain.sh` builds QEMU
+  into the host's own directory, and tars that directory as the
+  release's plain archive and each cross host's as its own, writing
+  `SHA256SUMS` with `sha256sum *.tar.zst`. Zephyr's documentation of the
+  toolchain asks for a release built from LLVM 23 or newer, earlier ones
+  miscompiling `~BIT(n)`.
+- **Clang 18's Hexagon target here** (`--target=hexagon-unknown-linux-musl`,
+  `-dM -E`): plain `char` unsigned; `short` of 2 bytes; `int`, `long` and
+  pointers of 4; `long long`, `double` and `long double` of 8; the 64-bit
+  atomic lock-free (`__GCC_ATOMIC_LLONG_LOCK_FREE` 2), so `lifetime.h`'s
+  counter needs no library.
+- **The test step's parsing**, on a log of `ctest`'s form with two
+  failures and on one without: "95% tests passed, 2 tests failed out of
+  61; failed: fold_test borrow_test", and "100% tests passed, 0 tests
+  failed out of 61; failed: none".
+- **`which_workflows.py`**: `2` and `8`; no other. Its check: "workflow
+  lists: 19 workflows, 821 files their jobs read against their paths: 0
+  problem(s)", the files the new jobs read being read already.
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| J1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| J2 | **`hexagon-toolchain`**: green; its cache missed; the archive fetched from CodeLinaro, `sha256sum` printing its path and ": OK"; at the job's end "Cache saved with key: hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894". | a failed fetch, another SHA-256, or nothing saved | M: CodeLinaro's server as it answers the runners; not fetched here |
+| J3 | **Each of the four `hexagon` legs' toolchain**: "Cache restored from key: hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894"; the SHA-256 ": OK" again; the archive unpacked, its `hexagon-unknown-linux-musl-clang` and `qemu-hexagon` found and neither missing a library; Clang's first line naming 23.1.6. | a leg's failure there, or another version | M: built on Ubuntu 22.04 and run on 24.04; not unpacked here |
+| J4 | **The build**: each leg's configure and build green, the tests built under the project's warning flags. | a failed configure or build | M: Clang 23's warnings not seen here |
+| J5 | **What the binaries are**: each leg's notice, "hexagon … toolchain", with "char unsigned, short 2, int 4, long 4, long long 8, pointer 4, double 8, long double 8", and `bitset_test` "ELF 32-bit LSB executable, QUALCOMM DSP6", statically linked. | other sizes, or another kind of binary | M: Clang 18's Hexagon target's sizes here, not Clang 23's |
+| J6 | **The tests**: each leg's notice "100% tests passed, 0 tests failed out of 61; failed: none; ctest status 0; report only". | a test that fails at a leg, or another count | L–M: neither the toolchain nor its QEMU run here |
+| J7 | **`2`'s other jobs**: green; their notices #240's, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation in `2` but the `hexagon` legs' eight notices. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| J8 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #333's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 821 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #333's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times; the
+archive's size; QEMU's version line; the binaries' other fields; the
+messages of a failure, if any.
+
+### What follows
+
+- If J4 and J6 hold, the next record enforces the tests at the four
+  legs: a failing test fails its leg, as at `loongarch64`.
+- If a test fails, or the build does, the next record measures why, and
+  what follows is the author's choice.
