@@ -72278,6 +72278,7 @@ item is '29, CHERI.
 | **ID**         | VERIFY-297 |
 | **Date**       | 2026-12-17 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-17 — Scored: P1 to P9 MATCH. CLOSED: nine of nine ("Scored", below). `2` and `8` ran, green at their first attempt. `cheri` pulled Cambridge's image and found CHERI Clang 17.0.0 and CheriBSD's sysroot in it; under CheriABI, pointers and `uintptr_t` are 16 bytes and `size_t` 8, and an address converted back to a pointer compiles without a message. Of the 229 units, 95 fail at each target and level, the same with `-Wcheri`, all at CHERI Clang's `-Wcheri-provenance`: the 94 that include `core/memory.h`, at its line 480, `mem_get_alignment`'s `addr & (~addr + (uintptr_t)1)`, and `ptr_test.c`, at eight lines of its own. The Status above is the record as committed. |
 | **Baseline**   | 7d25d6d7 (VERIFY-296's change; its close is pushed with this): `2` #244 and `8` #337, green. |
 | **Scope**      | `platforms.yml`: a job, `cheri`, its paths and its header's line; `tools/cheri/`: `cc`, `in-image.sh`, `probe.sh` and `README.md`; CHERI's lines in `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, `docs/implementation-defined.md` and the workflow map. No library code. |
 | **Category**   | To-do item '29, CHERI: the author's choices (2026-12-17), CHERI-RISC-V with CheriBSD, and a compile probe, reported only, first. Run 1. |
@@ -72389,3 +72390,47 @@ lists a notice.
   faults.
 - If the pull or the search fails, the next record mends it from what the
   run printed.
+
+### Scored (2026-12-17)
+
+The push of 3a507e8d, 85064257 and 93d26b1c started `2` and `8`, each at
+its first attempt, both green; `2` done 17.4 minutes after it started,
+`c6000` its last job, and `8` 19 s. Their 110 jobs gave 281 notices, all
+`2`'s, each listed once, and no other annotation.
+
+| # | scored |
+|---|--------|
+| P1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started none. |
+| P2 | **MATCH.** The pull green, by the digest: "Digest: sha256:8456b8a58230c1c92776b4d6814b08478a3038587f1e6095c0f9a9c30aab4cfa"; then "linux/amd64, 5173629913 bytes, created 2026-12-14T14:48:20.101813223Z". |
+| P3 | **MATCH.** At both steps, under the image's `bash`: "CHERI Clang: /opt/cheri/output/sdk/bin/clang; CheriBSD's sysroot: /opt/cheri/output/rootfs-riscv64-purecap", its `usr/include/stdint.h` found; then the probe, and the check, run. |
+| P4 | **MATCH.** The probe's step green, "not pinned"; at both targets "char unsigned, short 2, int 4, long 8, long long 8, pointer 16, size_t 8, uintptr_t 16, ptrdiff_t 8, wchar_t 4, float 4, double 8, long double 16, little-endian"; among CHERI's macros `__CHERI__=1`, `__CHERI_PURE_CAPABILITY__=2` and `__CHERI_CAPABILITY_WIDTH__=128`; `x + 1` at `-O0`, `-Os`, `-O2` and under "-std=c99 -Wall -Wextra -Wpedantic -Werror", each "status 0, no message". |
+| P5 | **MATCH.** "an address back to a pointer, (void *)(uintptr_t)(size_t)(uintptr_t)p, under them: status 0, no message", at the first target, and at the second too. |
+| P6 | **MATCH.** The check's step green; its notice "2 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 570 failed; report only"; its last line "REPORT ONLY: 570 compile(s) failed, not enforced". |
+| P7 | **MATCH.** At the first target, at each level, the units that include `core/memory.h` fail at its line 480, `mem_get_alignment`'s `return (usize)(addr & (~addr + (uintptr_t)1));`: "binary expression on capability types 'uintptr_t' (aka 'unsigned __intcap') and 'uintptr_t'; it is not clear which should be used as the source of provenance", "[-Werror,-Wcheri-provenance]". `mem_regions_overlap`'s `ub - ua` draws no message. |
+| P8 | **MATCH.** `2`'s 107 other jobs green; their notices #244's, each listed once, but `embedded`'s slowest header, `algo/any_all/any_all.h`, which P8 sets aside, and GitHub's notice of a queue time, at `arm64_32` as at #244; no other annotation but `cheri`'s two notices, "cheri probe" and "cheri". |
+| P9 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #337's line for line, the base aside, and the report run here; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 824 files their jobs read against their paths: 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #337's. |
+
+Nine of nine.
+
+**Not predicted.** CHERI Clang's version: "version: clang version 17.0.0
+(https://github.com/CTSRD-CHERI/llvm-project.git
+7e122876ee01a7a82585f7674c94f12fc1cc7689)". The sysroot found:
+CheriBSD's root file system, `rootfs-riscv64-purecap`. What the image
+holds: "/opt/cheri/output holds: cheribsd-riscv64-purecap.qcow2
+rootfs-riscv64-purecap sdk", CheriBSD's disk image among them, and ten
+QEMUs, `qemu-system-riscv64cheri` one; 5173629913 bytes unpacked. `x + 1`
+at `-O2`: "x + 1 at -O2: addiw ret". The failures: 95 of the 229 units at
+each target and level, 32 headers, with and without
+`CANON_NO_GNU_EXTENSIONS`, and 31 tests; the same units at `-Wcheri`,
+which adds none. All 612 errors are `-Wcheri-provenance`: 564 at
+`core/memory.h`'s line 480, in the 94 units that include it, and 48 in
+`ptr_test.c`, which does not, at eight lines from 858 to 891, its checks
+of `CANON_PTR_TAG_MASK` and `CANON_PTR_ADDR_MASK` combined. The times:
+`cheri` 2 minutes 6 s, its pull among them.
+
+**Closed.** CHERI Clang compiles all of Canon-C for CheriABI but for one
+line of `core/memory.h` and eight of a test. What follows is the
+author's choice: whether Canon-C takes CHERI on, those lines changed and
+the compile enforced, then the tests run in the image's CheriBSD under
+QEMU-CHERI, which would show what compiles and still faults; or keeps it
+unsupported, the failures pinned.
