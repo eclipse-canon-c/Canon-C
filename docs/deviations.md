@@ -72434,3 +72434,108 @@ author's choice: whether Canon-C takes CHERI on, those lines changed and
 the compile enforced, then the tests run in the image's CheriBSD under
 QEMU-CHERI, which would show what compiles and still faults; or keeps it
 unsupported, the failures pinned.
+
+---
+
+## VERIFY-298: Pre-registration — '29: CHERI's Nine Lines, mem_get_alignment and ptr_test.c's Masks Computed on usize; the CHERI-RISC-V Compile Enforced, Its Probe Pinned; Eighteen Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-298 |
+| **Date**       | 2026-12-18 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 93d26b1c (VERIFY-297's change; its close is pushed with this): `2` #245 and `8` #338, green. The other sixteen workflows the change starts, at their last runs on master, all green: `1` #169, `3` #175, `4` #157, `5` #159, `6` #165, `7` #59, `9` #70, `10` #27, `11` #31, `13` #41 (#40 for the units this change starts), `14` #52, `15` #31, `16` #25, `17` #73, `18` #25, `19` #20. |
+| **Scope**      | `core/memory.h`'s `mem_get_alignment`; `test/core/primitives/ptr_test.c`'s `test_ptr_tag`; the `cheri` job enforced and its probe pinned (`tools/cheri/probe.pinned`); `tools/size/pins.txt` and `docs/code-size.md`, for what the change moves; CHERI's lines in `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, `docs/implementation-defined.md`, `tools/cheri/README.md` and the workflow map. |
+| **Category**   | To-do item '29, CHERI: the author's choice after VERIFY-297's run 1, "Fix the nine lines, then enforce". Run 2. |
+
+### What is missing
+
+At VERIFY-297's run 1, CHERI Clang 17.0.0 compiled all of Canon-C for
+CheriABI but 95 of the 229 units at each target and level, the same with
+`-Wcheri`, each at `-Wcheri-provenance`: the 94 that include
+`core/memory.h`, at its line 480, `mem_get_alignment`'s
+`addr & (~addr + (uintptr_t)1)`, and `ptr_test.c`, at eight lines of
+`test_ptr_tag`, which combine `CANON_PTR_TAG_MASK` and
+`CANON_PTR_ADDR_MASK` held in `uintptr_t` variables. Each is an expression
+on two `uintptr_t` values, capabilities there, of which CHERI Clang cannot
+tell whose provenance the result should keep. The job reports, and holds
+nothing.
+
+### What is decided
+
+- **`mem_get_alignment`**: the address taken as a `usize`,
+  `addr = (usize)(uintptr_t)ptr`, and computed on as one,
+  `addr & (~addr + (usize)1)`: the same computation where `uintptr_t` is
+  as wide as `usize`, as Canon-C requires (`docs/implementation-defined.md`,
+  section 4), and on CHERI an integer's, not a capability's. Its contract
+  is unchanged.
+- **`test_ptr_tag`**: the masks, the fake tagged addresses and the local's
+  address held as `usize`, the masks converted from the macros.
+- **`cheri`**: enforced, `CANON_COMPILE_REPORT_ONLY` gone: a failed compile
+  fails the job; and its probe pinned, `PINS=tools/cheri/probe.pinned`, the
+  28 lines of run 1's report.
+- **The sizes**, repinned from a run here (`size.py pin`), and
+  `docs/code-size.md`'s tables from them, with a sentence on the change.
+- **The docs**: CHERI-RISC-V enforced since VERIFY-298; in section 4 of
+  `docs/implementation-defined.md`, CheriABI's widths, 16 and 8, and
+  `mem_get_alignment`'s address.
+
+### Measured here
+
+- **GCC 13.2 and Clang 18, here**: the 61 tests built, Debug, without a
+  warning, and "100% tests passed, 0 tests failed out of 61" with each;
+  `ptr_test` "484 passed, 0 failed" before the change and after;
+  `ptr_test` and `memory_test` passing under ASan and UBSan with GCC.
+- **`size.py run`, before the repin**: "Not as pinned: 28 difference(s)":
+  26 rows' tokens 2 fewer, `memory.h`'s and those of the 25 headers that
+  include it, and "core/memory.h cortex-m0plus/-Os/release: 1332, pinned
+  1328", "core/memory.h cortex-m0plus/-O2/release: 1496, pinned 1500".
+  After it, "as pinned: 58 rows, 812 figures"; "cortex-m0plus: 51 headers
+  with code, 857 functions at -Os as shipped; -Os 41844 bytes as shipped,
+  28752 with checks off; -O2 57484 bytes as shipped, 42156 with checks
+  off", the other two targets' as at #245; and "57 headers alone: 421709
+  tokens of Canon-C after preprocessing, the most 25331
+  (data/hashmap/hashmap_range.h)".
+- **cppcheck 2.13's MISRA addon, here**, with the `misra` job's flags, on
+  `core/memory.h`: the same findings before the change and after.
+- **Frama-C here**, Ubuntu's 25.0, has no WP and cannot read the headers:
+  the proofs are not measured here.
+- **`which_workflows.py`**: `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`
+  (closed experiments), `10`, `11`, `13`, `14`, `15`, `16`, `17`, `18` and
+  `19`; its check: "workflow lists: 19 workflows, 825 files their jobs read
+  against their paths: 0 problem(s)", `tools/cheri/probe.pinned` among
+  them.
+- **`agreement.py affected`**: 11 units, `frama-c-vec`, `-bitset`, `-stack`,
+  `-vec-fmt`, `-vec-range`, `-region`, `-stringbuf`, `-pool`,
+  `-priority-queue`, `-arena` and `-memory`, each of which #40 ran, green.
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Q1 | **The workflows**: the eighteen `which_workflows.py` names run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| Q2 | **`cheri`**: green; at both steps `in-image.sh`'s lines #245's; the probe "as pinned (tools/cheri/probe.pinned, 28 lines)", its notice #245's but for that result; the check "229 / 229 compiled" at each target and level, its notice "2 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed", and its last line "OK". | a failed compile, a difference from the pins, or another line | M: the 94 units reach code generation for CheriABI for the first time |
+| Q3 | **`embedded`**: green; "as pinned: 58 rows, 812 figures"; the size notices #245's but Cortex-M0+'s, "-Os 41844 bytes as shipped, 28752 with checks off; -O2 57484 bytes as shipped, 42156 with checks off"; "57 headers alone: 421709 tokens of Canon-C after preprocessing, the most 25331 (data/hashmap/hashmap_range.h)", times and the slowest header aside. | another figure, or a red step | H: measured here with the compilers the pins were made with |
+| Q4 | **`2`'s other jobs**: green; their notices #245's, `metrics`' among them, each counted once however many times GitHub's API lists it, and times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| Q5 | **The proofs**, `4`, `5`, `6`, `7`, `10` and `11`: green; their notices as at their last runs; `frama-c-memory`'s 2856 of 2887 goals proved and 31 unproved, none failed, at its job, at both of `frama-c-win64`'s and at each machine model; `typed_cast_mem_get_alignment_nonnull_ensures_part2` and `typed_cast_mem_get_alignment_nonnull_ensures_2_part2` unproved, as their pins have them. | a red job, another count, or another goal unproved | M–H: the same computation, casts between types of one width; no new goal of `-wp-rte` |
+| Q6 | **Prover agreement**, `13`: "11 unit(s)", the eleven above; their 33 prover jobs and 11 agreement jobs green; each unit's summary #40's; the total "11 of 27 units: 50877 goals, Terminating and Unreachable 2120 of them; proved by WP itself 41912; by all three provers alone 5993; by two 219; by one 93; by none 540; proved, with Terminating and Unreachable, 50337 / 50877", what follows it, the slow goals and the times aside. | a red job, or another figure | M: the provers' times, near their limits for some goals |
+| Q7 | **The model checkers and analyses**: `18` and `19` green, their notices as at #25 and #20; `14` and `15` green, their notices as at #52 and #31, `14`'s ten warnings, its SARIF's fingerprints, among them; times aside. | a red job, or another notice | M–H: the same computation, which CBMC checks bit by bit |
+| Q8 | **`1` and `3`**: green; their notices as at #169 and #175, times, GitHub's notices of queue times and the Windows images' MSVC versions aside; "MC/DC 2090 / 2236"; the analyzers' and `misra`'s "as pinned". | a red job, or another notice | M–H: the tests' own counts unchanged here |
+| Q9 | **`9`, `16` and `17`**: green; their notices as at #70, #25 and #73. | a red job, or another notice | H |
+| Q10 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #338's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 825 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #338's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times, and the order the runs end in; GitHub's
+notices of queue times; how many times GitHub's API lists a notice; at
+Prover agreement, which goals are slow and the distinct names across
+units.
+
+### What follows
+
+- If Q2 holds, Canon-C compiles for CheriABI, held there; the next record
+  runs the tests in the image's CheriBSD under QEMU-CHERI, reported only,
+  as the author's choice has it, to see what compiles and
+  still faults: `ptr_align_up`'s and `ptr_align_down`'s round trips
+  through an address first, whose pointers keep no tag there.
+- If a proof's count moves (Q5, Q6), the next record reads why from the
+  run and repins it, or restores the expression the goals were pinned for.
