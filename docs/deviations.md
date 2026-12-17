@@ -71967,6 +71967,7 @@ The next record gives each leg Ubuntu's.
 | **ID**         | VERIFY-294 |
 | **Date**       | 2026-12-17 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-17 — Scored: K1, K2 and K8 MATCH; K3 to K7 MISS. CLOSED: three of eight ("Scored", below). `2` ran red at its four `hexagon` legs, `8` green, each at its first attempt. `hexagon-toolchain` restored the archive and fetched nothing; each leg installed Ubuntu's libc++ 18 runtime, restored the archive, checked it and unpacked it, and the archive's clang then lacked no library; its `qemu-hexagon` lacked one, `liburing.so.2`, and the step failed there. Nothing was built or run, so K4 to K6 missed with K3, and K7 on its last clause, as J7 did. Every other job of `2` was as at #241. The Status above is the record as committed. |
 | **Baseline**   | 236a21dd (VERIFY-293's change; its close is pushed with this): `2` #241, red at its four `hexagon` legs, and `8` #334, green. |
 | **Scope**      | `platforms.yml`'s `hexagon` job: a step that installs the C++ runtime its clang needs, the library check, the test step's name, and its comments; the Hexagon lines of `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
 | **Category**   | To-do item '56, Qualcomm Hexagon: VERIFY-293's choices, unchanged, and its run 1's failure. Run 2, the tests' results reported only. |
@@ -72040,3 +72041,30 @@ any.
   legs: a failing test fails its leg, as at `loongarch64`.
 - If a library is still missing, the build fails or a test does, the
   next record measures why, and what follows is the author's choice.
+
+### Scored (2026-12-17)
+
+The push of 63f379c4, eecb5353 and 955f3bf2 started `2` and `8`, each at
+its first attempt; `8` green, and `2` red at its four `hexagon` legs,
+done 20.8 minutes after it started, `c6000` its last job. Their 109 jobs
+gave 271 notices, all `2`'s, and four errors, the four legs'.
+
+| # | scored |
+|---|--------|
+| K1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started none. |
+| K2 | **MATCH.** `hexagon-toolchain` green; "Cache restored from key: hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894", nothing fetched; "/home/runner/work/_temp/hexagon.tar.zst: OK"; at the job's end "Cache hit occurred on the primary key hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894, not saving cache." |
+| K3 | **MISS.** Each of the four legs: `libunwind-18`, `libc++abi1-18` and `libc++1-18` set up, `libglib2.0-0t64` there already; the archive restored, ": OK" again, unpacked; `hexagon-unknown-linux-musl-clang` lacking no library; then "FAIL: …/x86_64-ubuntu-22.04/bin/qemu-hexagon:" with `liburing.so.2` "not found", the one library missing, and the step failed, before the versions. Qualcomm's QEMU is built with io_uring, and the runner has no `liburing`. |
+| K4 | **MISS.** Nothing was configured or built: each leg stopped at K3's step. |
+| K5 | **MISS.** No notice of what the toolchain and the binaries are: the step did not run. |
+| K6 | **MISS.** No test ran: the step did not run. |
+| K7 | **MISS.** `2`'s 102 other jobs green; their notices #241's but what K7 sets aside, the `armhf-native` Debug debug leg's processor, part 0xd49, which ran the tests, where #241's part 0xd84 did not start 32-bit Arm code, and `embedded`'s slowest header, `algo/any_all/any_all.h`. But K7's last clause fails, as J7's did: `2`'s annotations hold the four legs' errors, "Process completed with exit code 1.", and none of the eight notices it named. |
+| K8 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #334's line for line, the base aside; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 821 files their jobs read against their paths: 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #334's. |
+
+Three of eight.
+
+**Not predicted.** The times: `hexagon-toolchain` 7 s; `c6000` 20.7
+minutes. The one library `qemu-hexagon` lacked, `liburing.so.2`.
+
+**Closed.** The archive's clang runs with Ubuntu 24.04's libc++ 18
+runtime, lacking no library. Its `qemu-hexagon` lacks one, `liburing`'s,
+which the next record installs.
