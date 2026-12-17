@@ -72078,6 +72078,7 @@ which the next record installs.
 | **ID**         | VERIFY-295 |
 | **Date**       | 2026-12-17 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-17 — Scored: M1 to M4, M6 and M8 MATCH; M5 and M7 MISS. CLOSED: six of eight ("Scored", below). `2` and `8` ran, green at their first attempt. Each `hexagon` leg installed `liburing2` with the libc++ runtime, and neither the toolchain's clang nor its `qemu-hexagon` lacked a library: Clang 23.1.6 built the tests under the project's warning flags, and under `qemu-hexagon` 11.1.92 the 61 passed at each of the four legs, reported only. M5 missed on the binaries' kind: static PIEs, "ELF 32-bit LSB pie executable … static-pie linked", where M5 had a plain executable. M7 missed on GitHub's count, not the jobs': the API lists each of `embedded`'s seven notices six times, its log printing each once; every other notice as at #242. The Status above is the record as committed. |
 | **Baseline**   | 955f3bf2 (VERIFY-294's change; its close is pushed with this): `2` #242, red at its four `hexagon` legs, and `8` #335, green. |
 | **Scope**      | `platforms.yml`'s `hexagon` job: `liburing2` among the packages each leg installs, the step's name, the test step's name, and its comments; the Hexagon lines of `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
 | **Category**   | To-do item '56, Qualcomm Hexagon: VERIFY-293's choices, unchanged, and VERIFY-294's run's failure. Run 3, the tests' results reported only. |
@@ -72140,3 +72141,34 @@ any.
   legs: a failing test fails its leg, as at `loongarch64`.
 - If the build fails or a test does, the next record measures why, and
   what follows is the author's choice.
+
+### Scored (2026-12-17)
+
+The push of 86a7e6f3, 35651ebf and 059caac0 started `2` and `8`, each at
+its first attempt, both green; `2` done 22.7 minutes after it started,
+`c6000` its last job, and `8` 21 s. Their 109 jobs gave 314 notices, all
+`2`'s, and no other annotation: 279 once each, and 35 more, the second
+to sixth copies GitHub's API lists of `embedded`'s seven.
+
+| # | scored |
+|---|--------|
+| M1 | **MATCH.** `2` and `8` ran, and no other; the push's two earlier commits started none. |
+| M2 | **MATCH.** `hexagon-toolchain` green; "Cache restored from key: hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894", nothing fetched; "/home/runner/work/_temp/hexagon.tar.zst: OK"; "Cache hit occurred on the primary key hexagon-toolchain-0449d72fec7e35fac14aaf3ab2e726dffc8aede5135ad342d960d250ec047894, not saving cache." |
+| M3 | **MATCH.** Each of the four legs: `liburing2` set up with the libc++ runtime; the archive restored, ": OK", unpacked; no library missing for `hexagon-unknown-linux-musl-clang` or `qemu-hexagon`; "clang version 23.1.6", and QEMU's version line, "qemu-hexagon version 11.1.92". |
+| M4 | **MATCH.** Each leg's configure and build green, the tests built under the project's warning flags. |
+| M5 | **MISS.** The types as M5 has them, "char unsigned, short 2, int 4, long 4, long long 8, pointer 4, double 8, long double 8", at each leg; but `bitset_test` is "ELF 32-bit LSB pie executable, QUALCOMM DSP6, version 1 (SYSV), static-pie linked": a static PIE, Clang's default for the target with `-static`, where M5 had "ELF 32-bit LSB executable" and statically linked. |
+| M6 | **MATCH.** Each leg's notice "100% tests passed, 0 tests failed out of 61; failed: none; ctest status 0; report only". |
+| M7 | **MISS.** `2`'s 102 other jobs green; their notices #242's, each counted once, but `embedded`'s slowest header, `core/primitives/bits.h`, which M7 sets aside; and no other annotation but the `hexagon` legs' eight notices, counted once. But GitHub's API lists each of `embedded`'s seven notices six times, 42 entries where its log prints each once and #242's list held seven, so `2`'s annotations are 314, not the 279 M7 makes them. |
+| M8 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #335's line for line, the base aside; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 821 files their jobs read against their paths: 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #335's. |
+
+Six of eight.
+
+**Not predicted.** The times: each `hexagon` leg 31 to 41 s, build and
+tests; `hexagon-toolchain` 10 s; `c6000` 22.6 minutes. QEMU's version,
+11.1.92. GitHub's listing of `embedded`'s notices six times over.
+
+**Closed.** Hexagon builds and runs: Qualcomm's Clang 23.1.6 builds the
+tests under the project's warning flags, as static PIEs, and under its
+`qemu-hexagon` the 61 pass at each of the four legs, `Release` and
+`Debug`, with `CANON_LIFETIME` off and `debug`. As "What follows" has
+it, the next record enforces them.
