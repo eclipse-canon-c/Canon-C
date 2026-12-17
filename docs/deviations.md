@@ -71703,3 +71703,90 @@ VERIFY-291's docs give as TI's guide has them and the next record
 corrects; every header unit and every test but `lifetime_test.c`
 compiled at each target and level. What follows is the author's choice
 ("What follows", above).
+
+---
+
+## VERIFY-292: Pre-registration — '61: the C29x Held to Its Run 1: the Probe Pinned, lifetime_test.c's Debug Ids, Whose 8-Byte Atomic c29clang Rejects, Pinned, and the Check Enforced; the Docs' Types Corrected; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-292 |
+| **Date**       | 2026-12-17 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | e291c48b (VERIFY-291's change; its close is pushed with this): `2` #239 and `8` #332, green. |
+| **Scope**      | `tools/c29/probe.pinned` and `tools/c29/compile.pinned` (new); `platforms.yml`'s `c29` job and comments; `tools/c29/README.md`, `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and the workflow map. No library code. |
+| **Category**   | To-do item '61, TI's C29x: the author's choice of 2026-12-17 after VERIFY-291, "Pin it, then enforce". |
+
+### What is missing
+
+The `c29` job reports and does not hold. At #239, VERIFY-291's run 1,
+`c29clang` 2.2.2.LTS compiled every header unit and every test but one
+at each of the three targets and three levels; `lifetime_test.c` failed
+at each, at one error: `lifetime.h`'s debug ids, at level 2 of its
+ladder, add to their 8-byte counter with `__atomic_fetch_add`, the C29
+has no lock-free atomic, and `c29clang` warns "large atomic operation
+may incur significant performance penalty; the access size (8 bytes)
+exceeds the max lock-free size (0 bytes)" (`-Watomic-alignment`), an
+error under `-Werror`. The probe printed 37 lines, and nothing holds
+them. And VERIFY-291's docs give the C29's plain `char` as unsigned and
+its enumerations as packed, as TI's guide has them, where the compiler
+has `char` signed and enumerations of 4 bytes.
+
+### What is decided
+
+- **`tools/c29/compile.pinned`**: the nine compiles of
+  `test/core/primitives/lifetime_test.c`, one at each target and level,
+  each with two texts: "the access size (8 bytes) exceeds the max
+  lock-free size (0 bytes)" and "[-Werror,-Watomic-alignment]"; its
+  comment says why, and what a C29 build of the debug ids under
+  `-Werror` needs: `-Wno-atomic-alignment`, or
+  `CANON_LIFETIME_NO_ATOMICS`. The library is as it was, by the author's
+  choice.
+- **`tools/c29/probe.pinned`**: the probe's 37 lines, run 1's, ASCII,
+  without a tab or a trailing space.
+- **`c29`**: its probe with `PINS: tools/c29/probe.pinned`, the step
+  "What the compiler is, as pinned"; its check with
+  `CANON_COMPILE_PINNED: tools/c29/compile.pinned` and without
+  `CANON_COMPILE_REPORT_ONLY`, the step "Compile the headers and tests
+  for the C29 (no run)": any other unit that does not compile fails the
+  job, and so does a pinned compile that does not fail as pinned.
+- **The docs**: the C29's types as the compiler has them, TI's guide's
+  named where it differs; the job enforced; the pinned test and why.
+
+### Measured here
+
+- **Run 1's log**: each of the nine FAIL lines is a pin's compile, word
+  for word; each of the two texts is in each failure's messages; the
+  probe's 37 lines are ASCII, without a tab or a trailing space, and the
+  runner's directories are not in them.
+- **The check with `tools/c29/compile.pinned`**, for the three targets,
+  through a stand-in for `c29clang` that fails `lifetime_test.c` with
+  run 1's message and compiles all else: the nine "PINNED" lines, "228 /
+  229 compiled" at each target and level, the notice "3 targets x 3
+  levels, 229 units each (85 headers, with and without
+  CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed, and 9 as pinned to
+  fail (tools/c29/compile.pinned)", and "OK: 9 compile(s) failed as
+  pinned", exit status 0.
+- **`which_workflows.py`**: `2` and `8`; no other. Its check: "workflow
+  lists: 19 workflows, 821 files their jobs read against their paths: 0
+  problem(s)", the two pins files more.
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| I1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| I2 | **`c29`**: green; "Cache restored from key: ti-cgt-c29-7b7e0c32a5e5055c947d18e9fcd43e408b70139855a8cc75c9cdf491e5c74181", nothing fetched; the probe "as pinned (tools/c29/probe.pinned, 37 lines)", its notice #239's but that ending; "PINNED [c29clang -mcpu=c29.c0 -mfpu=f32 -O0] test test/core/primitives/lifetime_test.c" and the eight others, and no FAIL line; "228 / 229 compiled" at each of the nine targets and levels; the notice "3 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed, and 9 as pinned to fail (tools/c29/compile.pinned)"; then "OK: 9 compile(s) failed as pinned". | a failure, another line, or another notice | H: #239's compiler, code and units, and the pins its log's |
+| I3 | **`2`'s other jobs**: green; their notices #239's, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation in `2` but `c29`'s two notices. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| I4 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #332's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 821 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #332's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times.
+
+### What follows
+
+- If the run is as I2 says, '61 is done: TI's C29x is compiled for with
+  TI's `c29clang` 2.2.2.LTS, as pinned, enforced. The to-do list's next
+  item, in its order, is '62, Renesas RL78.
+- If the probe differs from its pins, or a unit fails otherwise, the job
+  fails, and what follows is the author's choice.
