@@ -73003,3 +73003,155 @@ pure-capability ABI, under QEMU-CHERI: 58 passed, and the 3 that failed
 did so at their own checks of sizes, which CheriABI's 16-byte pointers
 break. What Canon-C takes on for CHERI, and whether the run is then
 enforced, is the author's next choice.
+
+---
+
+## VERIFY-302: Pre-registration — '29: CheriABI Taken On: ptr_align_up and ptr_align_down Keep the Capability, Three Tests Taught CheriABI's Sizes, and the Run in CheriBSD Enforced; Eighteen Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-302 |
+| **Date**       | 2026-12-18 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | e824ae71 (VERIFY-301's change; its close is pushed with this): `2` #249 and `8` #342 green; the sixteen other workflows' last runs VERIFY-299's, on 0fa35ab2, all green: `1` #171, `3` #177, `4` #159, `5` #162, `6` #167, `7` #61, `9` #72, `10` #29, `11` #33, `13` #43, `14` #54, `15` #33, `16` #27, `17` #75, `18` #27 and `19` #22. |
+| **Scope**      | `core/primitives/ptr.h`: `ptr_align_up` and `ptr_align_down`, a branch under `__CHERI_PURE_CAPABILITY__` each, and a remark each; three tests, `types_test.c`, `impl_defined_test.c` and `str_view_test.c`; `tools/cheri/`: `run-tests.sh`, `vm.py` and `README.md`; `platforms.yml`: `cheri-run`'s comment and the name of its last step, and the header's line; `tools/eva/pins/`: one line of `ptr.c`'s block at each of the ten models; `docs/implementation-defined.md`, sections 3 and 4; the docs' CHERI lines and the workflow map. |
+| **Category**   | To-do item '29, CHERI: the author's choice after VERIFY-301's run 2, "Full CHERI fix, then enforce". |
+
+### What is missing
+
+VERIFY-301's run 2 ran the 61 tests in CheriBSD: 58 passed, and
+`types_test`, `impl_defined_test` and `str_view_test` failed at their own
+checks of sizes: a pointer of 2, 4 or 8 bytes, and `usize` and `isize` as
+wide as one; `uintptr_t` as wide as `usize`; and a view of a pointer and a
+`usize` with no padding. Under CheriABI a pointer, and `uintptr_t`, is a
+16-byte capability, aligned to its size, and `usize` an address's 8
+bytes. And `ptr_align_up` and `ptr_align_down` make their result from an
+address, through `uintptr_t`: under CheriABI a capability without a tag,
+and using it faults (CHERI's C/C++ Programming Guide, "Loss of
+provenance"). No test uses what they return but as an address, so the run
+could not show it.
+
+### What is decided
+
+- **`ptr_align_up` and `ptr_align_down`**: under `__CHERI_PURE_CAPABILITY__`,
+  `__builtin_align_up(p, align)` and `__builtin_align_down(p, align)`, which
+  round p's address and keep its capability, as CHERI's C/C++ Programming
+  Guide advises; elsewhere the code as it was, and Frama-C, CBMC,
+  CPAchecker, the analyzers and the size tool read that: the branch is
+  preprocessed out for them. The contracts unchanged: they state the
+  address, the same either way.
+- **The tests**: under `__CHERI_PURE_CAPABILITY__`, `types_test` checks
+  that a pointer is `__CHERI_CAPABILITY_WIDTH__` bits, twice `usize`'s and
+  `isize`'s width, and `CANON_POINTER_SIZE` a capability's bytes;
+  `impl_defined_test`'s `uintptr_is_usize` that `uintptr_t` is a pointer's
+  width, its range `SIZE_MAX`'s as everywhere; `str_view_test`'s
+  `struct_size` that a view is two pointers' size. Elsewhere the checks as
+  they were. And `impl_defined_test`'s `address_to_pointer` writes a byte
+  through each of `ptr_align_up`'s and `ptr_align_down`'s results, both
+  checked not null and inside the array, and reads it back through the
+  array, everywhere: under CheriABI, with a pointer made from an address,
+  that write faults.
+- **`cheri-run` enforced**: `run-tests.sh` exits 1 when CMake's configure
+  fails, a test is not built, or `vm.py` does not exit 0; `vm.py` exits 1
+  unless as many tests ran as the archive holds (`CHERI_TESTS_EXPECTED`)
+  and each passed, so no login prompt, no shell, the tests not fetched,
+  the run not ending or a test failing fails the job. The last line "OK:
+  the 61 tests built, and each passed in CheriBSD", or "FAIL: …". The
+  notices no longer say "report only".
+- **Eva's pins**: `ptr.c`'s block names the line of `ptr_align_up`'s call
+  of `align_up`, 504 where it was 495, below the remark and the branch;
+  at the ten models, a comment in each file saying so.
+- **The docs**: `docs/implementation-defined.md`, section 3, capability
+  targets: no address converted back to a pointer there, the run
+  enforced, segmented targets not supported; section 4, the check under
+  CheriABI; and `docs/architectures.md`, `docs/status.md`,
+  `docs/verification.md`, the workflow map and `tools/cheri/README.md`.
+
+### Measured here
+
+- **GCC 13.2 and Clang 18, Debug and Release**: the 61 tests built
+  without a warning, "100% tests passed, 0 tests failed out of 61" each;
+  `impl_defined_test` "196 passed, 0 failed", with the two new checks;
+  `str_view_test` "79 passed, 0 failed"; `types_test` "OK  types_test
+  (all assertions passed)"; `ptr_test` "484 passed, 0 failed"; the four
+  under ASan and UBSan with GCC too.
+- **The CheriABI branches, with Clang 18**, the two macros defined as
+  CHERI Clang defines them (`__CHERI_PURE_CAPABILITY__=2`,
+  `__CHERI_CAPABILITY_WIDTH__=128`), at `-std=c99 -Wall -Wextra -Wpedantic
+  -Werror`: the four tests compile, `__builtin_align_up` and
+  `__builtin_align_down` taking a `void *` and an alignment that is not a
+  constant. Not run so: x86-64's sizes are not CheriABI's.
+- **`size.py run`**: "as pinned: 58 rows, 812 figures"; its three size
+  notices and its build cost's figures #249's: "-Os 41832 bytes as
+  shipped, 28752 with checks off; -O2 57456 bytes as shipped, 42156 with
+  checks off" at Cortex-M0+, and "57 headers alone: 422144 tokens of
+  Canon-C after preprocessing, the most 25346
+  (data/hashmap/hashmap_range.h)".
+- **cppcheck 2.13's MISRA addon**, with the `misra` job's flags, on all
+  the headers, before the change and after: the same 66 findings, the
+  canary's 3 among them; `misra.py report`: "as pinned: 63 real
+  finding(s) in 33 file and rule pair(s)". `ptr.h` checked in the same
+  twelve configurations, none defining `__CHERI_PURE_CAPABILITY__`.
+- **The `static-analysis` job's clang-tidy 18 and Linux cppcheck 2.13**,
+  on the four tests, before and after: no clang-tidy diagnostic; cppcheck
+  status 0, with `types_test.c` checked in a configuration defining
+  `__CHERI_PURE_CAPABILITY__` too. clang-tidy's CERT checks: "0
+  finding(s) in the library's code"; in the tests' own code, which the
+  step counts and does not check, 408 where 406 before, the two
+  `cert-err33-c` of `impl_defined_test`'s two new checks.
+- **`gcc -fanalyzer` (GCC 14.2) and `clang --analyze` (Clang 18.1.3)**,
+  as their jobs run them, on the four tests, before and after: no finding.
+- **`run-tests.sh` and `vm.py`, with stand-ins**: with VERIFY-300's
+  stand-in console and the 61 tests built with GCC in CHERI Clang's
+  place, "vm: 61 run, 61 passed, 0 failed" and "OK: the 61 tests built,
+  and each passed in CheriBSD", status 0; with a console that closes at
+  once, "FAIL: 61 of 61 tests built; the run in CheriBSD's status 1",
+  status 1. `vm.py` alone: status 1 for two tests failed, for one result
+  where two were expected, for the tests not fetched and for no login
+  prompt; 0 for one test of one, passing.
+- **`shellcheck`**: no message for `run-tests.sh`, `cc-docker` and
+  `run-in-vm.sh`.
+- **`which_workflows.py`**: the eighteen of VERIFY-299, Coq's not among
+  them; its check: "workflow lists: 19 workflows, 826 files their jobs
+  read against their paths: 0 problem(s)".
+- **`agreement.py affected` and `smoke.py affected`**: twelve units,
+  `frama-c-vec`, `-bitset`, `-stack`, `-vec-fmt`, `-vec-range`,
+  `-region`, `-stringbuf`, `-pool`, `-priority-queue`, `-arena`,
+  `-memory` and `-ptr`.
+- **`9`'s filters**: the g4, g11, pointer, char, aorai, smoke, hmframe and
+  m4gap probes.
+- **`8`'s 26 steps** pass with the record and the change.
+- Not here: CHERI Clang and CheriBSD; Frama-C's WP and Eva (Frama-C here
+  cannot parse the headers), so the Eva pins' line is read off the
+  source, not run; CBMC and CPAchecker; MSVC's `/analyze`; the macOS and
+  Windows cppcheck.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| U1 | **The workflows**: the eighteen `which_workflows.py` names run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| U2 | **`cheri`**: green; `in-image.sh`'s lines and the probe's #249's, "as pinned (tools/cheri/probe.pinned, 28 lines)"; "229 / 229 compiled" at each target and level, the notice "2 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed", and the last line "OK". | a failed compile, or another line | M–H: the branches compiled here with Clang 18, not CHERI Clang |
+| U3 | **`cheri-run`**, enforced: green; "built: 61 of 61 tests; ELF 64-bit LSB pie executable, UCB RISC-V, RVC"; the boot line #249's; a login prompt; "vm: fetched the tests"; "vm: 61 run, 61 passed, 0 failed", its notice so; and the last line "OK: the 61 tests built, and each passed in CheriBSD". | a test failing, faulting or not built, a red step, or another line | M: CheriABI's sizes and the builtins as documented, not run here |
+| U4 | **`embedded`**: green; "as pinned: 58 rows, 812 figures"; its size notices and the build cost's figures #249's, times and the slowest header aside. | another figure, or a red step | H: measured here with the pins' compilers |
+| U5 | **`2`'s other jobs**: green; their notices #249's, each counted once however many times GitHub's API lists it, and times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them; the tests' new lines everywhere |
+| U6 | **The proofs**, `4`, `5`, `6`, `7`, `10` and `11`: green; their notices as at #159, #162, #167, #61, #29 and #33. | a red job, or another notice | M–H: Frama-C reads the code as it was |
+| U7 | **Prover agreement**, `13`: "12 unit(s)"; its 36 prover jobs and 12 agreement jobs green, with the total's; each unit "Against its pins: 0 difference(s)", the goals no prover proves alone the names its job pins. | a red job, or a difference | M: provers near their limits; the figures, which a slow goal can move, not predicted |
+| U8 | **The model checkers and analyses**: `18`, `19`, `14` and `15` green; their notices as at #27, #22, #54 and #33, `14`'s ten warnings among them, times and the slowest harnesses aside; `14`'s `ptr` block, its library call at `core/primitives/ptr.h:504`, as pinned. | a red job, or another notice | M–H: Eva's line read off the source, not run |
+| U9 | **`1` and `3`**: green; their notices as at #171 and #177, times, GitHub's notices of queue times, MSYS2's cache's warning and the Windows images' MSVC versions aside; "MC/DC 2090 / 2236"; "clang-tidy's CERT C checks: 0 finding(s) in the library's code; the tests' own code is not checked"; the analyzers' and `misra`'s as pinned. | a red job, or another notice | M–H: MSVC's `/analyze` and the macOS and Windows cppcheck not run here |
+| U10 | **`9`, `16` and `17`**: green. `9` runs the eight probes its filters name, each green, their notices as at #72; `16` "12 unit(s)", each "as pinned"; `17`'s notice as at #75. | a red job, another probe, or another notice | M: G11's provers' timeouts |
+| U11 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #342's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 826 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #342's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times, and the order the runs end in; CheriBSD's
+boot; GitHub's notices of queue times; how many times GitHub's API lists
+a notice; at Prover agreement, each unit's figures and the totals, which
+slow goals move, and the distinct names; at `16`, each unit's figures
+beyond "as pinned".
+
+### What follows
+
+- If U2 and U3 hold, '29 is done: Canon-C's headers compile and its tests
+  pass on CHERI-RISC-V's pure-capability ABI, in CheriBSD, both enforced;
+  the next to-do item is '79, the Armv8-M run.
+- If a test fails or faults in CheriBSD, or another job differs, the next
+  record reads it from the run.
