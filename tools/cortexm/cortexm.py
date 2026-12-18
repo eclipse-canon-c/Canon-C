@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-cortexm.py -- the test suite on Cortex-M0+, Cortex-M4 and Cortex-M7 under
-QEMU (VERIFY-089; Cortex-M7, VERIFY-206).
+cortexm.py -- the test suite on Cortex-M0+, Cortex-M4, Cortex-M7,
+Cortex-M33 and Cortex-M55 under QEMU (VERIFY-089; Cortex-M7, VERIFY-206;
+Cortex-M33 and Cortex-M55, VERIFY-303).
 
 `2 · Platforms`' job `embedded` compiles the tests for Cortex-M; this runs
 them there. Each test of CMakeLists.txt is built with arm-none-eabi-gcc,
@@ -20,6 +21,17 @@ GCC and newlib), named with --toolchain:
     m7       -mcpu=cortex-m7, hard float (FPv5-D16: doubles in hardware),
              on mps2-an500, which compcert-bare runs CompCert's code on,
              its memory where mps2-an386 has it.
+    m33      -mcpu=cortex-m33 (Armv8-M Mainline), hard float (FPv5-SP:
+             doubles in software), on mps2-an505, a Cortex-M33 with
+             TrustZone, which starts in its Secure state, and the tests
+             run in it: their code in its 4 MB of SSRAM at 0x10000000 and
+             their data in 4 MB at 0x38000000, both Secure aliases.
+    m55      -mcpu=cortex-m55 (Armv8.1-M Mainline, MVE, its floating-point
+             part too), hard float (FPv5-D16: doubles in hardware), on
+             mps3-an547, which starts in its Secure state too: the code in
+             its 512 KB ITCM at 0x10000000, the data in 4 MB of its DDR
+             at 0x70000000, Secure aliases.
+    The flags of m33 and m55 are the embedded job's (-mfpu=auto).
 
 On each, enums are short and int32_t is long. Each is built at the four
 build types of CMake: Debug (-O0), Release (-O3), RelWithDebInfo (-O2) and
@@ -92,6 +104,31 @@ CPUS = {
                   'Tag_FP_arch': 'FPv5/FP-D16 for ARMv8', 'Tag_ABI_VFP_args': 'VFP registers'},
         'absent': (),
     },
+    # VERIFY-303: Armv8-M, as the embedded job compiles it since VERIFY-205.
+    # The boards start in their Secure state, where code and data must be
+    # at Secure addresses: their memory, below, given to the linker.
+    'm33': {
+        'flags': '-mcpu=cortex-m33 -mthumb -mfloat-abi=hard -mfpu=auto',
+        'qemu': ['qemu-system-arm', '-M', 'mps2-an505'],
+        'board': 'mps2-an505, a Cortex-M33 with FPv5-SP-D16, in its Secure state',
+        'memory': {'flash': 0x10000000, 'flash_size': 0x400000,
+                   'ram': 0x38000000, 'ram_size': 0x400000},
+        'attrs': {'Tag_CPU_arch': 'v8-M.mainline', 'Tag_ABI_enum_size': 'small',
+                  'Tag_FP_arch': 'FPv5/FP-D16 for ARMv8', 'Tag_ABI_HardFP_use': 'SP only',
+                  'Tag_ABI_VFP_args': 'VFP registers'},
+        'absent': ('Tag_MVE_arch',),
+    },
+    'm55': {
+        'flags': '-mcpu=cortex-m55 -mthumb -mfloat-abi=hard -mfpu=auto',
+        'qemu': ['qemu-system-arm', '-M', 'mps3-an547'],
+        'board': 'mps3-an547, a Cortex-M55 with MVE and FPv5-D16, in its Secure state',
+        'memory': {'flash': 0x10000000, 'flash_size': 0x80000,
+                   'ram': 0x70000000, 'ram_size': 0x400000},
+        'attrs': {'Tag_CPU_arch': 'v8.1-M.mainline', 'Tag_ABI_enum_size': 'small',
+                  'Tag_FP_arch': 'FPv5/FP-D16 for ARMv8', 'Tag_ABI_VFP_args': 'VFP registers',
+                  'Tag_MVE_arch': 'MVE Integer and FP'},
+        'absent': ('Tag_ABI_HardFP_use',),
+    },
 }
 LIBCS = ('newlib', 'picolibc')
 # The toolchains, and the C libraries each has.
@@ -105,7 +142,7 @@ DEFINES = '-DCANON_LIFETIME_NO_ATOMICS'
 BUILDS = ('Debug', 'Release', 'RelWithDebInfo', 'MinSizeRel')
 SUPPORT = ('toolchain.cmake', 'startup.c', 'cortexm.ld', 'pins.txt')
 FAIL_LINE = re.compile(r'^FAIL\b')
-PIN = re.compile(r'^(\w+)\s+(\S+)\s+(all|m0plus|m4|m7)\s+(all|newlib|picolibc)\s+(\S+)\s+'
+PIN = re.compile(r'^(\w+)\s+(\S+)\s+(all|m0plus|m4|m7|m33|m55)\s+(all|newlib|picolibc)\s+(\S+)\s+'
                  r'(not-built|fails)(?:\s+(\d+))?$')
 
 
@@ -225,12 +262,27 @@ def support(cpu, libc, out):
     return d
 
 
+def memory(cpu, libc):
+    """The linker's --defsym of the board's memory, or '' for the default's:
+    cortexm.ld's symbols with newlib, picolibc.ld's with picolibc."""
+    m = CPUS[cpu].get('memory')
+    if not m:
+        return ''
+    names = ({'flash': '__canon_flash', 'flash_size': '__canon_flash_size',
+              'ram': '__canon_ram', 'ram_size': '__canon_ram_size'} if libc == 'newlib' else
+             {'flash': '__flash', 'flash_size': '__flash_size',
+              'ram': '__ram', 'ram_size': '__ram_size'})
+    return ' '.join(f'-Wl,--defsym={names[k]}={m[k]:#x}'
+                    for k in ('flash', 'flash_size', 'ram', 'ram_size'))
+
+
 def environment(cpu, libc, sup):
     env = dict(os.environ)
     env['CANON_CM_FLAGS'] = CPUS[cpu]['flags'] + ' ' + DEFINES
     env['CANON_CM_LIBC'] = libc
     env['CANON_CM_SUPPORT'] = sup
     env['CANON_CM_QEMU'] = ';'.join(CPUS[cpu]['qemu'] + SEMIHOSTING)
+    env['CANON_CM_MEMORY'] = memory(cpu, libc)
     return env
 
 
@@ -300,9 +352,9 @@ def attributes(binary, cpu):
     spec = CPUS[cpu]
     problems = [f'{k} is {got.get(k, "absent")}, not {v}'
                 for k, v in spec['attrs'].items() if got.get(k) != v]
-    problems += [f'{k} is {got[k]}, where soft float has none' for k in spec['absent'] if k in got]
+    problems += [f'{k} is {got[k]}, where the CPU has none' for k in spec['absent'] if k in got]
     shown_tags = ('Tag_CPU_arch', 'Tag_FP_arch', 'Tag_ABI_VFP_args', 'Tag_ABI_enum_size',
-                  'Tag_CPU_unaligned_access')
+                  'Tag_CPU_unaligned_access', 'Tag_MVE_arch')
     return ', '.join(f'{k} {got[k]}' for k in shown_tags if k in got), problems
 
 
@@ -433,6 +485,8 @@ def main(argv):
         print(v)
     print(f'C library: {libc_facts(cpu, libc)}')
     print(f'QEMU board: {CPUS[cpu]["board"]}; flags: {CPUS[cpu]["flags"]} {DEFINES}')
+    if memory(cpu, libc):
+        print(f'memory, given to the linker: {memory(cpu, libc)}')
     name = label(toolchain, cpu, libc)
     pins, problems = read_pins()
     os.makedirs(OUT, exist_ok=True)

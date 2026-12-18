@@ -1,14 +1,16 @@
 # tools/cortexm/pins.txt -- the tests that do not pass on Cortex-M under
 # QEMU (tools/cortexm/cortexm.py, VERIFY-089). Each line: the test, the
-# toolchains (all, ubuntu, arm-15.3.rel2), the CPUs (all, m0plus, m4, m7), the
-# C libraries (all, newlib, picolibc), the build types (all, or a list of
-# Debug, Release, RelWithDebInfo and MinSizeRel), and what the test does
-# there: "not-built", or "fails N", N the lines of its output that begin
-# with FAIL. A test no line names must pass. The lines are measures:
-# VERIFY-089's runs 1 and 2 for Ubuntu's toolchain, run 2 for the Arm GNU
-# Toolchain's. VERIFY-091 took out diag_test's and hashmap_test's with
-# Ubuntu's newlib, whose printf has no C99 formats: the library no longer
-# prints a size with %zu.
+# toolchains (all, ubuntu, arm-15.3.rel2), the CPUs (all, m0plus, m4, m7,
+# m33, m55), the C libraries (all, newlib, picolibc), the build types (all,
+# or a list of Debug, Release, RelWithDebInfo and MinSizeRel), and what the
+# test does there: "not-built", or "fails N", N the lines of its output
+# that begin with FAIL. A test no line names must pass. The lines are
+# measures: VERIFY-089's runs 1 and 2 for Ubuntu's toolchain, run 2 for the
+# Arm GNU Toolchain's. VERIFY-091 took out diag_test's and hashmap_test's
+# with Ubuntu's newlib, whose printf has no C99 formats: the library no
+# longer prints a size with %zu. The Cortex-M7 (VERIFY-206), and the
+# Cortex-M33 and Cortex-M55 (VERIFY-303), hold the same lines, as measured
+# with Ubuntu's toolchain before their first run.
 #
 # util/stopwatch.h needs clock_gettime and CLOCK_MONOTONIC, and the test
 # nanosleep: no C library here has them (the README's Tier 2).

@@ -966,8 +966,8 @@ For what Canon-C intentionally omits, established C libraries exist:
 > RV32 and RV64 with picolibc, under the project's warning flags (job
 > `embedded`). The hashmap headers, which need a key type defined,
 > are compiled through the tests that define one. On Cortex-M0+,
-> Cortex-M4 and Cortex-M7 (since VERIFY-206) the tests are also linked
-> and run, under QEMU, at CMake's four build types: with Ubuntu's GCC 13.2 and both C libraries, and
+> Cortex-M4, Cortex-M7 (since VERIFY-206), Cortex-M33 and Cortex-M55
+> (since VERIFY-303) the tests are also linked and run, under QEMU, at CMake's four build types: with Ubuntu's GCC 13.2 and both C libraries, and
 > with the Arm GNU Toolchain's GCC 15.3 and newlib (job `cortex-m`,
 > VERIFY-089); `tools/cortexm/pins.txt` names those that do not pass
 > there, and why. On bare-metal AArch64 they are built with Ubuntu's

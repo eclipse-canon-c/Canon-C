@@ -2,13 +2,18 @@
  * cortexm.ld -- the memory of the tests under QEMU with newlib
  * (tools/cortexm/cortexm.py, VERIFY-089): 4 MB of code at 0x00000000 and
  * 4 MB of RAM at 0x20000000, which mps2-an386 has and the micro:bit is
- * given (its nRF51's sram-size and flash-size). QEMU loads every section
- * where it is linked, so .data is not copied at start.
+ * given (its nRF51's sram-size and flash-size); or, where cortexm.py
+ * defines __canon_flash, __canon_flash_size, __canon_ram and
+ * __canon_ram_size, the memory they give (VERIFY-303: the Armv8-M boards,
+ * their Secure aliases). QEMU loads every section where it is linked, so
+ * .data is not copied at start.
  */
 MEMORY
 {
-    FLASH (rx)  : ORIGIN = 0x00000000, LENGTH = 4M
-    RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 4M
+    FLASH (rx)  : ORIGIN = DEFINED(__canon_flash) ? __canon_flash : 0x00000000,
+                  LENGTH = DEFINED(__canon_flash_size) ? __canon_flash_size : 4M
+    RAM   (rwx) : ORIGIN = DEFINED(__canon_ram) ? __canon_ram : 0x20000000,
+                  LENGTH = DEFINED(__canon_ram_size) ? __canon_ram_size : 4M
 }
 ENTRY(canon_reset_handler)
 SECTIONS

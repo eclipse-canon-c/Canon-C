@@ -11,8 +11,9 @@ name: "2 · Platforms"
 # VERIFY-282, and Qualcomm Hexagon under its toolchain's qemu-hexagon,
 # measured by VERIFY-293's to VERIFY-295's runs and enforced since
 # VERIFY-296; the embedded compile
-# checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+, Cortex-M4 and
-# Cortex-M7 under QEMU, on MSP430X under the GDB simulator, on bare-metal
+# checks (Cortex-M, RISC-V, AVR), the tests on Cortex-M0+, Cortex-M4,
+# Cortex-M7, Cortex-M33 and Cortex-M55 (Armv8-M, since VERIFY-303) under
+# QEMU, on MSP430X under the GDB simulator, on bare-metal
 # AArch64 (Cortex-A78AE, Cortex-R82), on Cortex-R5F and Cortex-R52 and on
 # bare-metal RISC-V 32 and 64 under QEMU, on Renesas RH850 and RX and
 # bare-metal 32-bit PowerPC under GDB's simulators, on SPARC LEON3 under
@@ -1553,7 +1554,8 @@ jobs:
   #
   #    VERIFY-205 adds Armv8-M, with newlib and picolibc: Cortex-M33 (FPv5,
   #    single precision) and Cortex-M55 (Armv8.1-M: MVE, Helium, and double
-  #    precision). Compiled only, as docs/architectures.md plans them.
+  #    precision), as docs/architectures.md plans them; the cortex-m job
+  #    runs their tests since VERIFY-303.
   #
   #    VERIFY-070 adds code size and build cost, header by header
   #    (tools/size/size.py): each header's own functions, all of them kept,
@@ -1642,7 +1644,10 @@ jobs:
   #    which faults on an unaligned access) on QEMU's micro:bit, whose
   #    Cortex-M0 runs it, and Cortex-M4 with hard float on mps2-an386; and
   #    since VERIFY-206 Cortex-M7, its doubles in hardware (FPv5-D16), on
-  #    mps2-an500, which compcert-bare runs CompCert's code on. Each
+  #    mps2-an500, which compcert-bare runs CompCert's code on; and since
+  #    VERIFY-303 Armv8-M: Cortex-M33 (FPv5-SP) on mps2-an505 and Cortex-M55
+  #    (Armv8.1-M, MVE, FPv5-D16) on mps3-an547, with the embedded job's
+  #    flags, in their Secure state, where the boards start. Each
   #    at Debug, Release, RelWithDebInfo and MinSizeRel, with
   #    CANON_LIFETIME_NO_ATOMICS defined. The tests that do not pass there
   #    are pinned, each with its reason (tools/cortexm/pins.txt).
@@ -1660,12 +1665,14 @@ jobs:
       fail-fast: false
       matrix:
         toolchain: [ubuntu]
-        cpu: [m0plus, m4, m7]
+        cpu: [m0plus, m4, m7, m33, m55]
         libc: [newlib, picolibc]
         include:
           - { toolchain: arm-15.3.rel2, cpu: m0plus, libc: newlib }
           - { toolchain: arm-15.3.rel2, cpu: m4, libc: newlib }
           - { toolchain: arm-15.3.rel2, cpu: m7, libc: newlib }
+          - { toolchain: arm-15.3.rel2, cpu: m33, libc: newlib }
+          - { toolchain: arm-15.3.rel2, cpu: m55, libc: newlib }
     env:
       TOOLCHAIN: ${{ matrix.toolchain }}
       # The Arm GNU Toolchain 15.3.Rel2's x86_64 package for arm-none-eabi,
