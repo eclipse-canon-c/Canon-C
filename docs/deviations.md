@@ -73340,3 +73340,125 @@ under QEMU, in their Secure state, with both C libraries and both
 toolchains, held to the pins the other Cortex-M cores hold. '79 is done;
 the next to-do item is '80, ARM9 and ARM11. The Cortex-M23 and M85,
 which QEMU 8.2 does not model, are compiled nowhere yet.
+
+---
+
+## VERIFY-304: Pre-registration — '80: The Tests Run on ARM9 and ARM11, the ARM926EJ-S (Armv5TEJ) and the ARM1136JF-S (Armv6), Under qemu-user, With Ubuntu's armel GCC and glibc; Three Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-304 |
+| **Date**       | 2026-12-18 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 104dc31c (VERIFY-303's change; its close is pushed with this): its four runs green, `2` #251, `3` #179, `8` #344 and `17` #77. |
+| **Scope**      | `platforms.yml`: a new job, `armel`, and the header's line; the 32-bit Arm lines of `README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`, and the workflow map. No library code. |
+| **Category**   | To-do item '80, a ThreadX gap: ThreadX's ports to ARM9 and ARM11. |
+
+### What is missing
+
+With GCC, the tests run on 32-bit Arm's Armv7 and Armv8 cores of the A
+and R profiles (`armhf`, `armhf-native`, `armhf-v8`, `armeb`,
+`cortex-r`) and on the Cortex-M cores (`cortex-m`); on none of the
+classic cores before them, ARM9 and ARM11, which run ARM code. Of
+ARM11, CompCert's code runs on the ARM1176, on bare metal with picolibc,
+55 of the 61 tests (`compcert-bare`, VERIFY-116); of ARM9, nothing.
+ThreadX ports to both. Ubuntu packages a toolchain for them, armel's:
+`gcc-arm-linux-gnueabi`, GCC 13.3, Armv5T at its defaults, soft float,
+with glibc 2.39; QEMU 8.2's `qemu-arm` models the ARM926EJ-S (`arm926`)
+and the ARM1136JF-S (`arm1136`).
+
+### What is decided
+
+- **A job, `armel`, in `2 · Platforms`**, as `armhf`: Ubuntu's
+  `gcc-arm-linux-gnueabi`, `libc6-dev-armel-cross` and `qemu-user`,
+  installed by the apt-install action; CMake's cross build, qemu-user its
+  emulator, on QEMU's model of the leg's core; Release and Debug, each
+  also with `CANON_LIFETIME=debug`. Two cores, eight legs, named as
+  `ppc64`'s are, `armel (arm926, Release, off)`.
+- **The ARM926EJ-S**: `-mcpu=arm926ej-s`, ARM state, soft float, on
+  `-cpu arm926`. **The ARM1136JF-S**: `-mcpu=arm1136jf-s -mfpu=vfp
+  -mfloat-abi=softfp`, its VFPv2 used and floats passed as armel passes
+  them, in integer registers, on `-cpu arm1136`.
+- **The binaries checked**: `bitset_test`'s ELF attributes,
+  `Tag_CPU_arch` v5TEJ or v6, no arguments in VFP registers, no
+  `Tag_FP_arch` at the ARM926EJ-S and VFPv2 at the ARM1136JF-S, and its
+  `main` at an even address, ARM code; then the 61 test binaries, those
+  with an Armv6 instruction, with a VFP instruction and linked with
+  libatomic counted in the leg's notice. An error if `lifetime_test` is
+  not linked with libatomic, or if the ARM926EJ-S's code holds an Armv6
+  or a VFP instruction: QEMU's `arm926` runs VFP code, so only the
+  binaries can show there is none.
+- **A control**, as `armhf-v8`'s: a program that reverses a word's bytes
+  at run time, built for the leg's core and for the next architecture.
+  The leg's CPU runs its own build (0) and refuses the next's (132,
+  SIGILL), which the next CPU runs (0): at the ARM926EJ-S the ARM1136JF-S's
+  build, whose `main` has REV; at the ARM1136JF-S Armv7-A's, whose `main`
+  begins with MOVW, run by QEMU's `max`.
+- **A test that fails fails the leg**, from the first run: every test
+  passes here at every leg.
+- **The docs**: a row in `docs/architectures.md` and in `docs/status.md`
+  (tested, not proved: no machine model is generated from armel's
+  compiler), `docs/verification.md`'s lists, the README's paragraph on
+  the 64-bit atomic, the workflow map and `platforms.yml`'s header.
+
+### Measured here
+
+With Ubuntu 24.04's packages, the runner's, installed here from
+Ubuntu's archive, its index fetched today: `gcc-arm-linux-gnueabi`
+("arm-linux-gnueabi-gcc (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0"),
+`libc6-dev-armel-cross` 2.39 and `qemu-user` 8.2.2.
+
+- **The eight legs**, the job's steps run here as written, the matrix's
+  values given: each "100% tests passed, 0 tests failed out of 61". The
+  notices: at the ARM926EJ-S's four, "Armv6 instructions in 0, VFP
+  instructions in 0", and "libatomic in 1" at `off`, "in 24" at `debug`;
+  at the ARM1136JF-S's, Armv6, VFP and libatomic in 9, 13 and 1 at
+  Release `off`, 9, 14 and 24 at Release `debug`, 58, 12 and 1 at Debug
+  `off`, 58, 12 and 24 at Debug `debug`.
+- **The binaries**: at the ARM926EJ-S `Tag_CPU_arch: v5TEJ` and no
+  `Tag_FP_arch`; at the ARM1136JF-S `Tag_CPU_arch: v6` and
+  `Tag_FP_arch: VFPv2`; at neither "VFP registers"; `main` at an even
+  address at all eight.
+- **The 64-bit atomic**: CMake's check finds `lifetime.h`'s counter
+  needs libatomic at both cores (`CANON_C_ATOMIC64_LINKS_LIBATOMIC`): at
+  `off` only `lifetime_test` is linked with it, at `debug` 24 tests.
+- **The control**: at the ARM926EJ-S's legs "built for arm926: exit
+  status 0 under arm926; built with -mcpu=arm1136jf-s -mfpu=vfp
+  -mfloat-abi=softfp: 132 under arm926, 0 under arm1136", at the
+  ARM1136JF-S's "built for arm1136: exit status 0 under arm1136; built
+  with -march=armv7-a: 132 under arm1136, 0 under max".
+- **QEMU's `arm926` and VFP**: a program built with `-mcpu=arm926ej-s
+  -mfpu=vfp -mfloat-abi=softfp`, with VMUL.F64, VCMP.F64 and VMRS, exits
+  0 under `arm926`, as under `arm1136`.
+- **`which_workflows.py`**: `2`, `8` and `17`, `17` because `README.md`
+  changed; its check: "workflow lists: 19 workflows, 826 files their jobs
+  read against their paths: 0 problem(s)".
+- **`8`'s 26 steps** pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| W1 | **The workflows**: `2`, `8` and `17` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| W2 | **The ARM926EJ-S's four legs**, `armel (arm926, Release, off)`, `(arm926, Release, debug)`, `(arm926, Debug, off)` and `(arm926, Debug, debug)`: green, each "100% tests passed, 0 tests failed out of 61"; each notice as measured here word for word, as "armel arm926 Release off: Armv5TEJ (ARM926EJ-S), ARM state, soft float; 61 test binaries: Armv6 instructions in 0, VFP instructions in 0, libatomic in 1", "libatomic in 24" at `debug`. | a red leg, or another notice | H: measured here with the runner's packages |
+| W3 | **The ARM1136JF-S's four**: green, each "100% tests passed, 0 tests failed out of 61"; each notice as measured here word for word, as "armel arm1136 Release off: Armv6 (ARM1136JF-S), ARM state, VFPv2 under armel's soft-float calling convention; 61 test binaries: Armv6 instructions in 9, VFP instructions in 13, libatomic in 1"; at Release `debug` 9, 14 and 24, at Debug `off` 58, 12 and 1, at Debug `debug` 58, 12 and 24. | a red leg, or another notice | H: measured here |
+| W4 | **The control**, at each of the eight legs: the line measured here for its core, "built for arm926: exit status 0 under arm926; built with -mcpu=arm1136jf-s -mfpu=vfp -mfloat-abi=softfp: 132 under arm926, 0 under arm1136" and "built for arm1136: exit status 0 under arm1136; built with -march=armv7-a: 132 under arm1136, 0 under max". | another line | H: measured here |
+| W5 | **`2`'s other jobs**, the 115 of #251: green; their notices #251's, each counted once however many times GitHub's API lists it, and times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| W6 | **`17`**: green; its notice as at #77. | another notice | H: the README's examples unchanged |
+| W7 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #344's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "workflow lists: 19 workflows, 826 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check`, `wasm.py check`, `leon.py check`, `riscv.py check` and `cortexm.py check` #344's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times; how many
+times GitHub's API lists a notice; the compiler's and qemu's version
+lines.
+
+### What follows
+
+- If W2 to W4 hold, '80 is done: the tests run on an ARM9 and an ARM11
+  core, with GCC's code for each; the next to-do item is '81, ARC EM and
+  HS.
+- ThreadX runs on these cores on bare metal, and these legs run under
+  Linux, with glibc. On bare metal, of these families only the ARM1176
+  runs CompCert's code (VERIFY-116); GCC's code for ARM9 or ARM11 on
+  bare metal, with newlib or picolibc, would be a row of its own, if the
+  author wants it.
+- If a leg differs, the next record reads it from the run.
