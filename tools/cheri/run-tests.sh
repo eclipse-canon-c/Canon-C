@@ -6,17 +6,17 @@
 # tools/cheri/in-image.sh found, in the environment.
 #
 # CMake, on the runner, configures and builds the tests with
-# tools/cheri/cc-docker, CHERI Clang in the container, and LLD, for
-# riscv64 FreeBSD (CheriBSD); under umask 000, so that the container's
-# user can write in what CMake makes. The tests CTest lists, built, go into
-# an archive with ./list and tools/cheri/run-in-vm.sh, which Python's HTTP
-# server, in the container, serves; tools/cheri/vm.py boots the image's
-# CheriBSD with cheribuild.py run-riscv64-purecap, which the FAQ gives,
-# and runs them there. Whatever happens it exits 0.
+# tools/cheri/cc-docker, CHERI Clang in the container, as root since
+# VERIFY-301, and LLD, for riscv64 FreeBSD (CheriBSD). The tests CTest
+# lists, built, go into an archive with ./list and tools/cheri/run-in-vm.sh,
+# which Python's HTTP server, in the container, serves; tools/cheri/vm.py
+# boots the image's CheriBSD and runs them there: since VERIFY-301 with
+# the QEMU command cheribuild.py run-riscv64-purecap --pretend printed at
+# VERIFY-300's run 1, not with cheribuild (below). Whatever happens it
+# exits 0.
 set -u
 B=build-cheri
 notice() { [ -n "${GITHUB_ACTIONS:-}" ] && echo "::notice title=cheri-run build::$1"; }
-umask 000
 cmake -S . -B "$B" -DCMAKE_SYSTEM_NAME=FreeBSD -DCMAKE_SYSTEM_PROCESSOR=riscv64 \
   -DCMAKE_C_COMPILER="$PWD/tools/cheri/cc-docker" -DCMAKE_EXE_LINKER_FLAGS=-fuse-ld=lld \
   -DCMAKE_BUILD_TYPE=Release > "$B.configure.log" 2>&1
@@ -58,6 +58,22 @@ cp tools/cheri/run-in-vm.sh "$B/serve/tests/run.sh"
 tar -C "$B/serve" -cf "$B/serve/tests.tar" tests
 docker exec -d cheri python3 -m http.server 8000 --directory "$PWD/$B/serve"
 sleep 3
-CHERI_CONSOLE_LOG="$PWD/$B.console.log" python3 tools/cheri/vm.py -- \
-  docker exec -it cheri /opt/cheri/cheribuild/cheribuild.py run-riscv64-purecap -f
+# VERIFY-301: the QEMU command that cheribuild.py run-riscv64-purecap
+# --pretend printed at VERIFY-300's run 1, without cheribuild: its check of
+# what it depends on stops at a program the image lacks, pkg-config, which
+# --pretend reported as a "Potential fatal error". Its paths are where
+# tools/cheri/in-image.sh found CHERI Clang and CheriBSD's sysroot; left
+# out, the SMB and 9p shares and the SSH forward, which nothing here uses;
+# added, snapshot=on, so that QEMU reads the disk image only and writes
+# what CheriBSD writes to a temporary file.
+sdk=$(dirname "$(dirname "$CHERI_CLANG")")
+out=$(dirname "$CHERI_SYSROOT")
+boot=(docker exec -it cheri "$sdk/bin/qemu-system-riscv64xcheri" -M virt -m 2048 -nographic
+  -bios "$sdk/share/qemu/bbl-riscv64cheri-virt-fw_jump.bin"
+  -kernel "$CHERI_SYSROOT/boot/kernel/kernel"
+  -drive "if=none,file=$out/cheribsd-riscv64-purecap.qcow2,id=drv,format=qcow2,snapshot=on"
+  -device "virtio-blk-device,drive=drv" -device "virtio-net-device,netdev=net0"
+  -netdev "user,id=net0" -device virtio-rng-pci)
+echo "boot: ${boot[*]}"
+CHERI_CONSOLE_LOG="$PWD/$B.console.log" python3 tools/cheri/vm.py -- "${boot[@]}"
 exit 0

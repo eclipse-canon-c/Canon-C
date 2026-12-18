@@ -3,11 +3,13 @@
 Cambridge's CHERI SDK image; reported only.
 
 Starts the command it is given, which boots the image's CheriBSD VM with
-its console on the terminal (cheribuild.py run-riscv64-purecap), under a
-pseudo-terminal; waits for the login prompt and logs in as root, as
-Cambridge's CHERI FAQ says to; prints `uname -a`; fetches the tests'
+its console on the terminal (since VERIFY-301 the QEMU command
+cheribuild.py run-riscv64-purecap --pretend prints: tools/cheri/run-tests.sh),
+under a pseudo-terminal; waits for the login prompt and logs in as root,
+as Cambridge's CHERI FAQ says to; prints `uname -a`; fetches the tests'
 archive from the HTTP server the job runs in the container, which the VM
-reaches at 10.0.2.2 through QEMU's user network; runs its run.sh, which
+reaches at 10.0.2.2 through QEMU's user network, trying up to six times
+(VERIFY-301); runs its run.sh, which
 runs each test and prints "CANON-RESULT <test> <status>"; prints each
 result, the summary, and a notice; and powers the VM off. Whatever
 happens, it exits 0: the run is reported, not enforced. Python's standard
@@ -141,7 +143,10 @@ def main(argv):
             if "uname" not in line:
                 uname = line.strip()
     print("vm: uname: %s" % (uname or "?"))
-    con.send('cd /tmp && fetch -q %s && tar xf tests.tar && echo CANON-FETC""HED || echo CANON-NOFETC""H' % URL)
+    # VERIFY-301: up to six tries, each of at most 30 s, 10 s apart, in sh
+    # whatever root's shell, in case the network is not yet up at login.
+    con.send("cd /tmp && sh -c 'for i in 1 2 3 4 5 6; do fetch -q -T 30 %s && exit 0; sleep 10; done; exit 1'"
+             ' && tar xf tests.tar && echo CANON-FETC""HED || echo CANON-NOFETC""H' % URL)
     text, m = con.until(r"CANON-FETCHED|CANON-NOFETCH", 900)
     if not m or m.group(0) != "CANON-FETCHED":
         print("vm: the tests were not fetched from %s" % URL)

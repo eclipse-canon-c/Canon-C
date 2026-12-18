@@ -69,23 +69,30 @@ target and level failing where it generates code, at
 in `mem_regions_overlap`, `ptr_range_in_range`, `CANON_PTR_TAG_MASK` and
 `DEFINE_DYNVEC`'s extend. VERIFY-299 subtracts those as `usize`. Run in
 CheriBSD under the image's QEMU-CHERI, the tests would show what compiles
-and still faults: VERIFY-300's `cheri-run` does so.
+and still faults: `cheri-run` (VERIFY-300, VERIFY-301) is to do so.
 
-**Running in CheriBSD** (`cheri-run`, VERIFY-300). The job starts the image
-as a container named `cheri`, the repository mounted at the path it has
-on the runner, so that a path means the same file on both sides.
-`run-tests.sh` configures and builds the tests with CMake, on the runner,
-for riscv64 FreeBSD: its compiler is `cc-docker`, which runs `cc` in the
-container, in the directory CMake runs it from, and it links with LLD
-(`-fuse-ld=lld`); CMake makes its directories under `umask 000`, so that
-the container's user can write in them. The tests CTest lists, each built,
-go into an archive with their list and `run-in-vm.sh`, which Python's HTTP
-server, in the container, serves. `vm.py` starts
-`cheribuild.py run-riscv64-purecap`, the command Cambridge's CHERI FAQ
-gives to boot the image's CheriBSD, under a pseudo-terminal; waits for
-the login prompt; logs in as root, as the FAQ says; prints `uname -a`;
-fetches the archive from 10.0.2.2, the container as QEMU's user network
-shows it; and runs `run-in-vm.sh`, which runs each test for at most 300 s
-and prints its status, and up to 8 lines of each failed test's output.
-VERIFY-300's run 1 measures, reported only: each step says how far it
-got, and the job fails only if the image cannot be pulled or started.
+**Running in CheriBSD** (`cheri-run`, VERIFY-300, VERIFY-301). The job
+starts the image as a container named `cheri`, the repository mounted at
+the path it has on the runner, so that a path means the same file on both
+sides. `run-tests.sh` configures and builds the tests with CMake, on the
+runner, for riscv64 FreeBSD: its compiler is `cc-docker`, which runs `cc`
+in the container, in the directory CMake runs it from, as root, and it
+links with LLD (`-fuse-ld=lld`). As root since VERIFY-301: CMake makes the
+directory it compiles each check's program in mode 700, whatever the
+umask, and the image's user, `cheri`, not the runner's, cannot read it;
+VERIFY-300's run 1 stopped there, at CMake's check of the compiler. The
+tests CTest lists, each built, go into an archive with their list and
+`run-in-vm.sh`, which Python's HTTP server, in the container, serves.
+`vm.py` boots the image's CheriBSD under a pseudo-terminal: since
+VERIFY-301 with the QEMU command that `cheribuild.py run-riscv64-purecap`,
+the command Cambridge's CHERI FAQ gives, prints with `--pretend`, not
+with cheribuild itself, whose check of what it depends on stops at a
+program the image lacks, `pkg-config`; without the SMB and 9p shares and
+the SSH forward, and with the disk image read only (`snapshot=on`). It
+waits for the login prompt; logs in as root, as the FAQ says; prints
+`uname -a`; fetches the archive from 10.0.2.2, the container as QEMU's
+user network shows it, trying up to six times; and runs `run-in-vm.sh`,
+which runs each test for at most 300 s and prints its status, and up to 8
+lines of each failed test's output. Reported only: each step says how far
+it got, and the job fails only if the image cannot be pulled or started.
+VERIFY-300's run 1 built nothing; VERIFY-301's run 2 measures.

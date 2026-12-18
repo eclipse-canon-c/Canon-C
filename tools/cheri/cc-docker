@@ -4,5 +4,9 @@
 # runner: so that CMake, on the runner, compiles and links the tests with
 # CHERI Clang in Cambridge's image, in the directory CMake runs it from.
 # CHERI_CLANG and CHERI_SYSROOT are what tools/cheri/in-image.sh found.
+# VERIFY-301: as root (-u 0). CMake makes the directory it compiles each
+# check's program in mode 700, whatever the umask, so the image's user,
+# cheri, not the runner's, cannot read the program: VERIFY-300's run 1
+# stopped there, at CMake's check of the compiler.
 here=$(cd "$(dirname "$0")" && pwd)
-exec docker exec -i -w "$PWD" -e CHERI_CLANG -e CHERI_SYSROOT cheri "$here/cc" "$@"
+exec docker exec -i -u 0 -w "$PWD" -e CHERI_CLANG -e CHERI_SYSROOT cheri "$here/cc" "$@"

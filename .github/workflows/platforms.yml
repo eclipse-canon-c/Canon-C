@@ -43,8 +43,9 @@ name: "2 · Platforms"
 # as pinned since VERIFY-292; the headers and tests compiled for
 # CHERI-RISC-V's pure-capability ABI, with CHERI Clang in Cambridge's
 # CHERI SDK image, measured by VERIFY-297's run 1 and enforced since
-# VERIFY-298, and the tests run in CheriBSD under QEMU-CHERI, reported
-# only at VERIFY-300's run 1;
+# VERIFY-298, and the tests to run in CheriBSD under QEMU-CHERI,
+# reported only: VERIFY-300's run 1 stopped at CMake's check of the
+# compiler, which VERIFY-301 mends, with the boot;
 # finite math, refused, and the headers a build without a C library can
 # use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
@@ -3067,21 +3068,23 @@ jobs:
 
   # -------------------------------------------------------------------------
   # 1y. CHERI-RISC-V, pure-capability: the tests run in CheriBSD under
-  #     QEMU-CHERI, reported only ('29, VERIFY-300)
+  #     QEMU-CHERI, reported only ('29, VERIFY-300, VERIFY-301)
   #
   #    `cheri` compiles; this job runs. It starts Cambridge's CHERI SDK
   #    image, the same digest, as a container named cheri, the repository
   #    mounted at the path it has here; tools/cheri/in-image.sh finds CHERI
   #    Clang and CheriBSD's sysroot in it. CMake, on the runner, builds the
   #    tests for riscv64 FreeBSD with tools/cheri/cc-docker, which runs
-  #    tools/cheri/cc in the container, and LLD; Python's HTTP server, in
-  #    the container, serves them; tools/cheri/vm.py boots the image's
-  #    CheriBSD with cheribuild.py run-riscv64-purecap, as Cambridge's CHERI
-  #    FAQ gives it, logs in as root on its console, fetches the tests over
-  #    QEMU's user network and runs each (tools/cheri/run-tests.sh and
-  #    run-in-vm.sh). VERIFY-300's run 1 measures, reported only: the job
-  #    fails only if the image cannot be pulled or started
-  #    (tools/cheri/README.md).
+  #    tools/cheri/cc in the container, as root since VERIFY-301, and LLD;
+  #    Python's HTTP server, in the container, serves them; tools/cheri/vm.py
+  #    boots the image's CheriBSD, since VERIFY-301 with the QEMU command
+  #    that cheribuild.py run-riscv64-purecap --pretend prints (the step
+  #    below) rather than with cheribuild, logs in as root on its console,
+  #    fetches the tests over QEMU's user network and runs each
+  #    (tools/cheri/run-tests.sh and run-in-vm.sh). Reported only:
+  #    VERIFY-300's run 1 stopped at CMake's check of the compiler, and
+  #    VERIFY-301's run 2 measures; the job fails only if the image cannot
+  #    be pulled or started (tools/cheri/README.md).
   # -------------------------------------------------------------------------
   cheri-run:
     name: cheri-run
@@ -3106,6 +3109,6 @@ jobs:
           docker exec cheri /opt/cheri/cheribuild/cheribuild.py run-riscv64-purecap --pretend \
             > "$RUNNER_TEMP/pretend.txt" 2>&1 || echo "cheribuild --pretend: status $?"
           tail -n 30 "$RUNNER_TEMP/pretend.txt"
-      - name: Build the tests and run them in CheriBSD, reported only (VERIFY-300)
+      - name: Build the tests and run them in CheriBSD, reported only (VERIFY-300, VERIFY-301)
         timeout-minutes: 120
         run: tools/cheri/run-tests.sh
