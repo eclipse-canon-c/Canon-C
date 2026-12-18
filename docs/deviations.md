@@ -73013,6 +73013,7 @@ enforced, is the author's next choice.
 | **ID**         | VERIFY-302 |
 | **Date**       | 2026-12-18 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-18 — Scored: U1 to U7 and U9 to U11 MATCH; U8 MISS. CLOSED: ten of eleven ("Scored", below). The eighteen workflows ran, each at its first attempt, all green. `cheri-run`, enforced: the 61 tests, built for CheriABI, ran in CheriBSD under QEMU-CHERI, and each passed; `cheri` compiled the 229 units at each target and level, the CheriABI branches of `ptr_align_up` and `ptr_align_down` among them; the proofs, Prover agreement and the smoke tests at the twelve units, the sizes, the analyzers and MISRA held. U8's miss: three of `14`'s ten warnings, from the upload of Eva's results to GitHub, name the line of Eva's open property in `ptr.h`, 504, where #54's named 495, as the Eva pins now do. The Status above is the record as committed. |
 | **Baseline**   | e824ae71 (VERIFY-301's change; its close is pushed with this): `2` #249 and `8` #342 green; the sixteen other workflows' last runs VERIFY-299's, on 0fa35ab2, all green: `1` #171, `3` #177, `4` #159, `5` #162, `6` #167, `7` #61, `9` #72, `10` #29, `11` #33, `13` #43, `14` #54, `15` #33, `16` #27, `17` #75, `18` #27 and `19` #22. |
 | **Scope**      | `core/primitives/ptr.h`: `ptr_align_up` and `ptr_align_down`, a branch under `__CHERI_PURE_CAPABILITY__` each, and a remark each; three tests, `types_test.c`, `impl_defined_test.c` and `str_view_test.c`; `tools/cheri/`: `run-tests.sh`, `vm.py` and `README.md`; `platforms.yml`: `cheri-run`'s comment and the name of its last step, and the header's line; `tools/eva/pins/`: one line of `ptr.c`'s block at each of the ten models; `docs/implementation-defined.md`, sections 3 and 4; the docs' CHERI lines and the workflow map. |
 | **Category**   | To-do item '29, CHERI: the author's choice after VERIFY-301's run 2, "Full CHERI fix, then enforce". |
@@ -73155,3 +73156,42 @@ beyond "as pinned".
   the next to-do item is '79, the Armv8-M run.
 - If a test fails or faults in CheriBSD, or another job differs, the next
   record reads it from the run.
+
+### Scored (2026-12-18)
+
+The push of 2a2096b0, 504ca245 and 6a467fb2 started the eighteen
+workflows `which_workflows.py` names, each at its first attempt, all
+green; `2` done 21.7 minutes after it started, and the last, `6`, 83.8.
+Their 545 jobs gave 1133 notices and ten warnings, all `14`'s, and no
+other annotation.
+
+| # | scored |
+|---|--------|
+| U1 | **MATCH.** The eighteen ran, and no other, Coq's not among them; the push's two earlier commits started none. |
+| U2 | **MATCH.** `cheri` green; `in-image.sh`'s lines and the probe's #249's, "as pinned (tools/cheri/probe.pinned, 28 lines)"; "[tools/cheri/cc -O0] 229 / 229 compiled", and so at each of the six targets and levels; the notice "2 targets x 3 levels, 229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests), 0 failed"; the last line "OK". |
+| U3 | **MATCH.** `cheri-run` green; "built: 61 of 61 tests; ELF 64-bit LSB pie executable, UCB RISC-V, RVC"; the boot line #249's; "vm: login prompt after 271 s"; "vm: fetched the tests"; each test "status 0", `types_test`, `impl_defined_test` and `str_view_test` among them; "vm: 61 run, 61 passed, 0 failed", its notice so; the last line "OK: the 61 tests built, and each passed in CheriBSD". |
+| U4 | **MATCH.** `embedded` green; "as pinned: 58 rows, 812 figures"; its three size notices and the build cost's figures #249's, "57 headers alone: 422144 tokens of Canon-C after preprocessing, the most 25346 (data/hashmap/hashmap_range.h)". |
+| U5 | **MATCH.** `2`'s 106 other jobs green; their notices #249's, each listed once, but what U5 sets aside: the processors of the `armhf-native` legs `(Release, debug)` and `(Release, off)`, each the other's of #249, and so their notices; GitHub's notice of a queue time at `arm64_32`; and the times. No other annotation. |
+| U6 | **MATCH.** `4`, `5`, `6`, `7`, `10` and `11` green, their notices as at #159, #162, #167, #61, #29 and #33. |
+| U7 | **MATCH.** "12 unit(s)"; its 36 prover jobs and 12 agreement jobs green, with the total's; each of the twelve units "Against its pins: 0 difference(s)". |
+| U8 | **MISS.** `18`, `19`, `14` and `15` green, their notices as at #27, #22, #54 and #33, times and the slowest harnesses aside; `14`'s `ptr` block, "library call: Unknown: core/primitives/ptr.h:504 ptr_align_up: precondition of align_up", as pinned. But three of `14`'s ten warnings are not #54's. `github/codeql-action/upload-sarif`, uploading Eva's results, warns where a fingerprint it calculates from the source differs from the one the results carry, and three of its warnings name the line of `ptr_align_up`'s open property: "Calculated fingerprint of b6965d1889307272:1 for file core/primitives/ptr.h line 504", where #54's said "line 495", calculated from that line, "4752e9a454ceb43b:1"; each "but found existing inconsistent fingerprint value" as at #54. The other seven #54's. |
+| U9 | **MATCH.** `1` and `3` green; their notices as at #171 and #177, but GitHub's notices of queue times, six, and the times, which U9 sets aside; MSYS2's cache's warning, which U9 sets aside, absent this time; "MC/DC 2090 / 2236"; "clang-tidy's CERT C checks: 0 finding(s) in the library's code; the tests' own code is not checked"; "as pinned: 63 real finding(s) in 33 file and rule pair(s)", and the three analyzers' as pinned. |
+| U10 | **MATCH.** `9` ran the eight probes its filters name, g4, g11, pointer, char, aorai, smoke, hmframe and m4gap, each green, their notices as at #72, where G13 also ran; `16` "12 unit(s)", each of the twelve "as pinned"; `17`'s notice as at #75. |
+| U11 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report the one run here line for line, the base aside; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 826 files their jobs read against their paths: 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #342's. |
+
+Ten of eleven.
+
+**Not predicted.** The times: CheriBSD's login prompt after 271 s;
+`cheri-run` 440 s; `cheri` 150 s; Prover agreement 54.8 minutes; `6` the
+last, 83.8. At Prover agreement, the total over the twelve units: "12 of
+27 units: 52849 goals, Terminating and Unreachable 2215 of them; proved
+by WP itself 43664; by all three provers alone 6095; by two 231; by one
+98; by none 546; proved, with Terminating and Unreachable, 52303 /
+52849". GitHub's notices of queue times: seven, at `1`, `2` and `3`.
+
+**Closed.** Canon-C's headers compile and its 61 tests pass on
+CHERI-RISC-V's pure-capability ABI, in CheriBSD under QEMU-CHERI, both
+enforced: `ptr_align_up` and `ptr_align_down` keep the capability there,
+and the tests check CheriABI's sizes. '29 is done; the next to-do item is
+'79, the Armv8-M run. A line that moves under an open property of Eva's
+moves, besides its pin, the fingerprints GitHub's upload warns of.
