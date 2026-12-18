@@ -73205,6 +73205,7 @@ moves, besides its pin, the fingerprints GitHub's upload warns of.
 | **ID**         | VERIFY-303 |
 | **Date**       | 2026-12-18 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-18 — Scored: V1 to V7 MATCH. CLOSED: seven of seven ("Scored", below). The four workflows ran, each at its first attempt, all green. The tests run on Armv8-M under QEMU, in the boards' Secure state: the Cortex-M33 on mps2-an505 and the Cortex-M55 on mps3-an547, with newlib and picolibc and Ubuntu's toolchain, and with newlib and the Arm GNU Toolchain, each of the 24 legs and build types as pinned, Ubuntu's word for word as measured here. The Status above is the record as committed. |
 | **Baseline**   | 6a467fb2 (VERIFY-302's change; its close is pushed with this): its eighteen runs green, `2` #250, `3` #178, `8` #343 and `17` #76 among them. |
 | **Scope**      | `tools/cortexm/`: `cortexm.py` (two CPUs, `m33` and `m55`, and their boards' memory), `cortexm.ld` and `toolchain.cmake` (a board's memory where `cortexm.py` gives one), `pins.txt`'s header and `README.md`; `platforms.yml`: `cortex-m`'s matrix, its comment and `embedded`'s, and the header's line; the Cortex-M lines of `README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`, and the workflow map. No library code. |
 | **Category**   | To-do item '79, the ThreadX gap the to-do list calls the most important: ThreadX's ports to Armv8-M. Compiled since VERIFY-205 ('26); run here. |
@@ -73310,3 +73311,32 @@ times GitHub's API lists a notice.
   `-mcpu=cortex-m85`). Compiling for them as for the M33 and M55 would be
   a row of its own, if the author wants it.
 - If a leg differs, the next record reads it from the run.
+
+### Scored (2026-12-18)
+
+The push of dd67de9b, bc134c02 and 104dc31c started the four workflows
+`which_workflows.py` names, each at its first attempt, all green; `2`
+done 20.6 minutes after it started, and the last. Their 147 jobs gave 356
+notices and no other annotation.
+
+| # | scored |
+|---|--------|
+| V1 | **MATCH.** `2` #251, `3` #179, `8` #344 and `17` #77 ran, and no other; the push's two earlier commits started none. |
+| V2 | **MATCH.** `cortex-m (m33, newlib)`, `(m33, picolibc)`, `(m55, newlib)` and `(m55, picolibc)` green; their sixteen notices those measured here word for word, the times aside, each "as pinned", as "cortex-m m55 newlib RelWithDebInfo: 61 tests, 57 passed, 3 failed (option_test 1, impl_defined_test 5, file_test 1), 1 not built (stopwatch_test); as pinned"; the binaries' attributes as here, the Cortex-M55's with "Tag_MVE_arch MVE Integer and FP"; the memory given to the linker as here. |
+| V3 | **MATCH.** `cortex-m (m33, newlib, arm-15.3.rel2)` and `(m55, newlib, arm-15.3.rel2)` green, with "arm-none-eabi-gcc (Arm GNU Toolchain 15.3.Rel2 (Build arm-15.181)) 15.3.1 20260627" and "newlib 4.6.0"; at each build type "61 tests, 58 passed, 2 failed (impl_defined_test 5, file_test 1), 1 not built (stopwatch_test); as pinned". |
+| V4 | **MATCH.** `2`'s other jobs, the 109 of #250, green; their notices #250's, each listed once, but what V4 sets aside: the processor of `armhf-native (Release, off)`, part 0xd49 where #250's was 0xd84, and so its notice "on the processor" where #250's said "not run"; GitHub's notice of a queue time at `arm64_32`; and the times. No other annotation. |
+| V5 | **MATCH.** `3` green, its notices as at #178, GitHub's notices of queue times, two, and the times aside; "MC/DC 2090 / 2236"; "as pinned: 63 real finding(s) in 33 file and rule pair(s)", and the three analyzers' as pinned. |
+| V6 | **MATCH.** `17` green, its notice as at #76. |
+| V7 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report the one run here line for line, the base aside; its summary line, "cortexm check: 6 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 826 files their jobs read against their paths: 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #343's. |
+
+Seven of seven.
+
+**Not predicted.** The times: each of the six new legs between 56 and 87
+s; `3` 11.8 minutes. GitHub's notices of queue times: three, at `2` and
+`3`.
+
+**Closed.** Canon-C's tests run on Armv8-M's Cortex-M33 and Cortex-M55
+under QEMU, in their Secure state, with both C libraries and both
+toolchains, held to the pins the other Cortex-M cores hold. '79 is done;
+the next to-do item is '80, ARM9 and ARM11. The Cortex-M23 and M85,
+which QEMU 8.2 does not model, are compiled nowhere yet.
