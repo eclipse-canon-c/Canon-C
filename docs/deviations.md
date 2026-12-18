@@ -72870,6 +72870,7 @@ in CheriBSD yet.
 | **ID**         | VERIFY-301 |
 | **Date**       | 2026-12-18 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-18 — Scored: T1 to T9 MATCH. CLOSED: nine of nine ("Scored", below). The two workflows ran, each at its first attempt, both green. CHERI Clang, as root in the container, built the 61 tests for CheriABI; CheriBSD booted under QEMU-CHERI with the QEMU command cheribuild prints, its login prompt after 273 s; the tests ran there, and 58 passed. The 3 that failed, `types_test`, `impl_defined_test` and `str_view_test`, failed at their own checks of sizes, which CheriABI's 16-byte pointers break; no test faulted. The Status above is the record as committed. |
 | **Baseline**   | e9b95fc5 (VERIFY-300's change; its close is pushed with this): `2` #248 and `8` #341 green. |
 | **Scope**      | `tools/cheri/`: `cc-docker`, `run-tests.sh`, `vm.py` and `README.md`; `platforms.yml`: `cheri-run`'s comment and the name of its last step, and the header's line; the docs' CHERI lines and the workflow map. No library code. |
 | **Category**   | To-do item '29, CHERI: VERIFY-300's "What follows", a step before the tests failed, mended from what the run printed. Run 2 of the run. |
@@ -72964,3 +72965,41 @@ run's time; GitHub's notices of queue times.
   enforced, as the bare-metal legs' are.
 - If a step before the tests fails again, the next record mends it from
   what this run prints.
+
+### Scored (2026-12-18)
+
+The push of 14192f5b, 92fb23c2 and e824ae71 started the two workflows
+`which_workflows.py` names, each at its first attempt, both green; `2`
+done 13.2 minutes after it started, `8` 0.2. Their 111 jobs gave 283
+notices and no other annotation.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** `2` #249 and `8` #342 ran, and no other; the push's two earlier commits started none. |
+| T2 | **MATCH.** The pull, start and `--pretend` steps green; the lines T2 lists #248's: `in-image.sh`'s, "user: cheri; python3: /usr/bin/python3, Python 3.10.12", and the QEMU command `--pretend` prints. Outside them, the container's id, which `docker run -d` prints, another, as at every run; and cheribuild's two lines on its error output, its "Potential fatal error" and "Possible solution", three lines earlier than at #248, the steps' lines otherwise #248's, the time aside. |
+| T3 | **MATCH.** CMake's configure passed; "built: 61 of 61 tests; ELF 64-bit LSB pie executable, UCB RISC-V, RVC"; the notice "cheri-run build", "built 61 of 61 tests; ELF 64-bit LSB pie executable, UCB RISC-V, RVC; report only". |
+| T4 | **MATCH.** The line "boot: docker exec -it cheri /opt/cheri/output/sdk/bin/qemu-system-riscv64xcheri -M virt -m 2048 -nographic", and so on, the one run here; "vm: login prompt after 273 s"; the shell as root; "vm: uname: FreeBSD cheribsd-riscv64-purecap 15.0-CURRENT", its kernel built by CheriBSD's pipeline, "CheriBSD-pipeline_main@2", its configuration "CHERI-PURECAP-QEMU". |
+| T5 | **MATCH.** "vm: fetched the tests". |
+| T6 | **MATCH.** The run ended: "61 run, 58 passed, 3 failed: types_test (1), impl_defined_test (1), str_view_test (1)". `types_test` failed at its check that a pointer's size is 2, 4 or 8, "CANON_POINTER_SIZE == (usize)2" and so on, at line 309, and at "sizeof(usize) == sizeof(void *)" and "sizeof(isize) == sizeof(void *)", "(3 assertion(s) failed)"; `impl_defined_test` at `uintptr_is_usize`'s "sizeof(uintptr_t) == sizeof(usize)", "impl_defined_test: 193 passed, 1 failed". |
+| T7 | **MATCH.** `cheri-run` green, each of its steps. |
+| T8 | **MATCH.** `2`'s 108 other jobs green, #248's; GitHub's API listed 283 notices, each once: GitHub's notice of a queue time, at `arm64_32`, which T8 sets aside; `cheri-run`'s two; and 280 #248's, but what T8 sets aside: the processor of `armhf-native (Release, debug)`, part 0xd84 where #248's was 0xd49, and so its notice "not run" where #248's said "on the processor"; and the times; `embedded`'s slowest header #248's, `algo/any_all/any_all.h`. No other annotation. |
+| T9 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report the one run here line for line, the base aside; its summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 826 files their jobs read against their paths: 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #341's. |
+
+Nine of nine.
+
+**Not predicted.** `str_view_test` failed too, at its `struct_size`,
+"sizeof(str_view_t) == sizeof(const char*) + sizeof(usize)", "78 passed,
+1 failed": a view is a pointer and a `usize`, and under CheriABI the
+pointer, a capability, is aligned to 16, so the view is padded past its
+members' 24 bytes. No test faulted: each status 0 or 1. That says nothing
+of `ptr_align_up` and `ptr_align_down`, which rebuild a pointer from an
+address, and so, under CheriABI, a capability without a tag: no test
+uses what they return but as an address. The times: CheriBSD's login
+prompt after 273 s; `cheri-run` 429 s, its last step 378 s; `cheri` 155
+s. GitHub's notice of a queue time: one, at `arm64_32`.
+
+**Closed.** Canon-C's 61 tests ran in CheriBSD, on CHERI-RISC-V's
+pure-capability ABI, under QEMU-CHERI: 58 passed, and the 3 that failed
+did so at their own checks of sizes, which CheriABI's 16-byte pointers
+break. What Canon-C takes on for CHERI, and whether the run is then
+enforced, is the author's next choice.
