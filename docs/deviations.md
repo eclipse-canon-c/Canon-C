@@ -72715,3 +72715,102 @@ and each now does it on the address as a `usize`, with the same results
 elsewhere and the proofs unmoved. What compiles may still fault there:
 the tests have not run in CheriBSD. As the author's choice has it, that
 is the next record.
+
+---
+
+## VERIFY-300: Pre-registration — '29: Canon-C's Tests Linked for CheriABI and Run in CheriBSD Under QEMU-CHERI, in Cambridge's CHERI SDK Image; Run 1 Reported Only; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-300 |
+| **Date**       | 2026-12-18 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 0fa35ab2 (VERIFY-299's change; its close is pushed with this): its eighteen runs green, `2` #247 and `8` #340 among them. |
+| **Scope**      | `platforms.yml`: a job, `cheri-run`, and its header's line; `tools/cheri/`: `cc-docker`, `run-tests.sh`, `vm.py` and `run-in-vm.sh`, and `README.md`; the docs' CHERI lines and the workflow map. No library code. |
+| **Category**   | To-do item '29, CHERI: the author's choice after VERIFY-297's run 1, the tests run in CheriBSD after the compile holds, which VERIFY-299's run did. Run 1 of the run. |
+
+### What is missing
+
+Since VERIFY-299, CHERI Clang compiles all of Canon-C for CheriABI, held.
+Nothing has run there. What compiles may still fault: a pointer made from
+an address, as `ptr_align_up` and `ptr_align_down` make theirs, has no tag
+under CheriABI, and using it traps; and two tests check at run time what
+CheriABI breaks, `types_test`'s pointer size of 2, 4 or 8 bytes and
+`impl_defined_test`'s `uintptr_is_usize`.
+
+### What is decided
+
+- **A job, `cheri-run`**, in `2`: Cambridge's image, the digest of
+  `cheri`, started as a container named `cheri`, the repository mounted at
+  the path it has on the runner; `in-image.sh` prints what it finds and
+  gives `CHERI_CLANG` and `CHERI_SYSROOT` to the job; and
+  `cheribuild.py run-riscv64-purecap --pretend` prints the command that
+  boots CheriBSD.
+- **The build** (`run-tests.sh`): CMake on the runner, for riscv64
+  FreeBSD, `CMAKE_C_COMPILER` `cc-docker`, which runs `cc` in the
+  container in the directory CMake runs it from, LLD to link
+  (`-fuse-ld=lld`), `Release`, under `umask 000`, so that the container's
+  user can write what CMake makes. The tests CTest lists, built, go into an
+  archive with their list and `run-in-vm.sh`; Python's HTTP server, in
+  the container, serves it.
+- **The run** (`vm.py`, Python's standard library only): the FAQ's
+  `cheribuild.py run-riscv64-purecap`, `-f`, under a pseudo-terminal; the
+  login prompt within 1500 s; root; `uname -a`; the archive fetched from
+  10.0.2.2:8000, the container as QEMU's user network shows it; and
+  `run-in-vm.sh`, each test at most 300 s, its status, and up to 8 lines of
+  each failed test's output; then `poweroff`.
+- **Reported only**: `run-tests.sh` and `vm.py` exit 0 whatever happens,
+  and their notices, "cheri-run build" and "cheri-run", say how far each
+  got. The job fails only if the image cannot be pulled or started.
+
+### Measured here
+
+- **The build half of `run-tests.sh`**, with GCC 13.2 in `cc-docker`'s
+  place and no cross target: "built: 61 of 61 tests", the list, the
+  archive with `tests/run.sh`, and the build's directories 777, from
+  `umask 000`.
+- **`vm.py` and `run-in-vm.sh`**, against a stand-in console, a shell
+  behind a login prompt with stand-ins for `fetch`, `uname` and
+  `poweroff`: three tests, one passing, one returning 3, one faulting:
+  "vm: 3 run, 1 passed, 2 failed: bad_test (3), crash_test (139); login
+  prompt after 2 s; …", and its notice; with the archive missing, "vm: the
+  tests were not fetched …"; with no login prompt, "no login prompt: none
+  in 5 s", and "the console closed after …" when the console ends.
+- **`shellcheck`**: no message for `cc-docker`, `run-tests.sh` and
+  `run-in-vm.sh`.
+- **`which_workflows.py`**: `2` and `8`; its check: "workflow lists: 19
+  workflows, 826 files their jobs read against their paths: 0
+  problem(s)".
+- **`8`'s 26 steps** pass with the record and the change.
+- Nothing of the image runs here: whether CMake's checks pass through
+  `cc-docker`, whether the tests link against CheriBSD's libraries, how
+  long CheriBSD takes to boot, whether its network reaches the container,
+  and what the tests do there, run 1 measures.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| S1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| S2 | **`cheri-run` starts**: its pull, start and `--pretend` steps green; `in-image.sh`'s lines #247's `cheri`'s; "python3:" a path; and `--pretend`'s output naming `qemu-system-riscv64cheri` and `cheribsd-riscv64-purecap.qcow2`. | a red step, or neither name | M: the FAQ's commands; `--pretend` not run here |
+| S3 | **The build**: "built 61 of 61 tests", the first test's kind naming RISC-V, its notice "cheri-run build" saying so. | another count, or a failed configure | M: CMake's checks through `docker exec`, and LLD against CheriBSD's libraries, not tried here |
+| S4 | **The boot**: "vm: login prompt after N s", N under 1500; the shell as root; "vm: uname: " naming CheriBSD. | no login prompt, no shell, or another system | L–M: the FAQ's way, in a CI container, not tried here |
+| S5 | **The fetch**: "vm: fetched the tests". | "the tests were not fetched" | L–M: CheriBSD's network and `fetch` in the image's disk image |
+| S6 | **The run**: it ends, with 61 results, and among the failed `types_test` and `impl_defined_test`, whose checks of a pointer's size, 2, 4 or 8 bytes, and of `uintptr_t`'s width, `usize`'s, CheriABI breaks. | fewer results, either passing, or the run not ending | M, if S4 and S5 hold: the two checks as written |
+| S7 | **The job**: green, whatever S3 to S6 find. | a red step | H: both scripts exit 0 |
+| S8 | **`2`'s other jobs**: green; their notices #247's, each counted once however many times GitHub's API lists it, and times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation in `2` but `cheri-run`'s notices. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| S9 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #340's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 826 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #340's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the boot's time; which tests pass, and which other
+fail, and how (a capability's fault shows as a signal's status); the
+times; GitHub's notices of queue times.
+
+### What follows
+
+- If the tests run (S4 to S6), what fails is the author's next choice:
+  which of it Canon-C takes on for CHERI (`ptr_align_up` and
+  `ptr_align_down` kept within the capability, the two width checks
+  taught CheriABI's widths), and whether the run is then pinned and
+  enforced, as the bare-metal legs' are.
+- If a step before the tests fails, the next record mends it from what the
+  run printed.
