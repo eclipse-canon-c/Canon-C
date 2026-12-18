@@ -72725,6 +72725,7 @@ is the next record.
 | **ID**         | VERIFY-300 |
 | **Date**       | 2026-12-18 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-18 — Scored: S1, S7, S8 and S9 MATCH; S2 to S6 MISS. CLOSED: four of nine ("Scored", below). The two workflows ran, each at its first attempt, all green, `cheri-run` too, as reported only; but it ran nothing in CheriBSD. CMake's configure stopped at its check of the compiler: CHERI Clang, run in the container as the image's user, could not read the test program CMake writes in a directory only the runner's user may enter. And `--pretend` named `qemu-system-riscv64xcheri`, not S2's `qemu-system-riscv64cheri`, and a program cheribuild requires that the image lacks. The Status above is the record as committed. |
 | **Baseline**   | 0fa35ab2 (VERIFY-299's change; its close is pushed with this): its eighteen runs green, `2` #247 and `8` #340 among them. |
 | **Scope**      | `platforms.yml`: a job, `cheri-run`, and its header's line; `tools/cheri/`: `cc-docker`, `run-tests.sh`, `vm.py` and `run-in-vm.sh`, and `README.md`; the docs' CHERI lines and the workflow map. No library code. |
 | **Category**   | To-do item '29, CHERI: the author's choice after VERIFY-297's run 1, the tests run in CheriBSD after the compile holds, which VERIFY-299's run did. Run 1 of the run. |
@@ -72814,3 +72815,48 @@ times; GitHub's notices of queue times.
   enforced, as the bare-metal legs' are.
 - If a step before the tests fails, the next record mends it from what the
   run printed.
+
+### Scored (2026-12-18)
+
+The push of f2d642dc, fc33b1bf and e9b95fc5 started the two workflows
+`which_workflows.py` names, each at its first attempt, both green; `2`
+done 17.4 minutes after it started, `8` 0.4. Their 111 jobs gave 282
+notices and no other annotation.
+
+| # | scored |
+|---|--------|
+| S1 | **MATCH.** `2` #248 and `8` #341 ran, and no other; the push's two earlier commits started none. |
+| S2 | **MISS.** The pull, start and `--pretend` steps green; `in-image.sh`'s three lines #247's `cheri`'s; "user: cheri; python3: /usr/bin/python3, Python 3.10.12". `--pretend` named `cheribsd-riscv64-purecap.qcow2`, "About to run QEMU with image /opt/cheri/output/cheribsd-riscv64-purecap.qcow2 and loader/kernel /opt/cheri/output/rootfs-riscv64-purecap/boot/kernel/kernel"; but the QEMU it runs is `qemu-system-riscv64xcheri`, "/opt/cheri/output/sdk/bin/qemu-system-riscv64xcheri -M virt -m 2048 -nographic", not S2's `qemu-system-riscv64cheri`. S2's "falsified if", "neither name", is looser than S2; it is scored by what S2 states. |
+| S3 | **MISS.** CMake's configure failed, status 1: "The C compiler identification is Clang 17.0.0", then "Detecting C compiler ABI info - failed" and "Check for working C compiler: /home/runner/work/Canon-C/Canon-C/tools/cheri/cc-docker - broken", CHERI Clang in the container giving "clang: error: no such file or directory: '/home/runner/work/Canon-C/Canon-C/build-cheri/CMakeFiles/CMakeScratch/TryCompile-EpVO9A/testCCompiler.c'" and "clang: error: no input files". The notice "cheri-run build": "CMake's configure failed, status 1; nothing run; report only". Nothing was built. |
+| S4 | **MISS.** With nothing built, `run-tests.sh` stopped before CheriBSD: `vm.py` did not run, and nothing booted. |
+| S5 | **MISS.** No fetch. |
+| S6 | **MISS.** No test ran. |
+| S7 | **MATCH.** `cheri-run` green, each of its steps. |
+| S8 | **MATCH.** `2`'s 108 other jobs green, #247's; GitHub's API listed 282 notices, each once: GitHub's notice of a queue time, at `arm64_32`, which S8 sets aside; `cheri-run`'s one; and 280 #247's, but what S8 sets aside: the processor of `armhf-native (Debug, off)`, part 0xd49 where #247's was 0xd84, and so its notice "on the processor" where #247's said "not run"; and the times; `embedded`'s slowest header #247's, `algo/any_all/any_all.h`. No other annotation. |
+| S9 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's summary line, "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 826 files their jobs read against their paths: 0 problem(s)" found whole; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #340's. |
+
+Four of nine.
+
+**Not predicted.** Why the configure failed, measured here after the run.
+CMake makes the directory it compiles each test program in,
+`CMakeFiles/CMakeScratch/TryCompile-` and six characters, mode 700,
+whatever the umask; `cc-docker` ran CHERI Clang as the image's user,
+`cheri`, not the runner's, so it could not read the program. The
+identification had compiled, in a directory CMake makes as the umask has
+it. With CMake 3.28.3 here and Clang 18 run as another user than CMake's:
+"Detecting C compiler ABI info - failed", "- broken", and the two lines
+of S3; run as CMake's user, the configure passes. And at `--pretend`:
+"Potential fatal error", "(in target run-riscv64-purecap)", "Dependency
+for cheribsd-riscv64-purecap missing: Required program pkg-config is
+missing!". Without `--pretend`, cheribuild's `fatal_error` ends the run
+at such an error, so the FAQ's command would most likely have stopped
+there in this image. The times: `cheri-run` 75 s, `cheri` 2.6 minutes.
+GitHub's notice of a queue time: one, at `arm64_32`.
+
+**Closed.** Run 1 of the run measured half the job: the image starts as
+it does at `cheri`, and the build stopped at CMake's first check of the
+compiler. The next record mends both stops from what the run printed:
+CHERI Clang run in the container as root, who reads what CMake makes;
+and CheriBSD booted with the QEMU command `--pretend` printed, without
+cheribuild, whose dependency check would have stopped it. Nothing has run
+in CheriBSD yet.
