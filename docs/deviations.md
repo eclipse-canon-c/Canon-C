@@ -72860,3 +72860,107 @@ CHERI Clang run in the container as root, who reads what CMake makes;
 and CheriBSD booted with the QEMU command `--pretend` printed, without
 cheribuild, whose dependency check would have stopped it. Nothing has run
 in CheriBSD yet.
+
+---
+
+## VERIFY-301: Pre-registration — '29: cheri-run Mended From Its Run 1: CHERI Clang Run as Root in the Container, and CheriBSD Booted With the QEMU Command cheribuild Prints; Run 2 Reported Only; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-301 |
+| **Date**       | 2026-12-18 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | e9b95fc5 (VERIFY-300's change; its close is pushed with this): `2` #248 and `8` #341 green. |
+| **Scope**      | `tools/cheri/`: `cc-docker`, `run-tests.sh`, `vm.py` and `README.md`; `platforms.yml`: `cheri-run`'s comment and the name of its last step, and the header's line; the docs' CHERI lines and the workflow map. No library code. |
+| **Category**   | To-do item '29, CHERI: VERIFY-300's "What follows", a step before the tests failed, mended from what the run printed. Run 2 of the run. |
+
+### What is missing
+
+VERIFY-300's run 1 ran nothing in CheriBSD. CMake's configure stopped at
+its check of the compiler: CMake makes the directory it compiles each
+check's program in mode 700, whatever the umask, and `cc-docker` ran
+CHERI Clang as the image's user, `cheri`, not the runner's, which could
+not read the program. And the boot would have stopped too: cheribuild's
+`--pretend` reported "Required program pkg-config is missing!" as a
+"Potential fatal error", and without `--pretend`, cheribuild ends the run
+at such an error.
+
+### What is decided
+
+- **The compiler as root**: `cc-docker` runs `cc` in the container with
+  `docker exec -u 0`, so that CHERI Clang reads and writes what CMake
+  makes, the directories of CMake's checks too. `run-tests.sh` no longer
+  sets `umask 000`, which only the image's user needed.
+- **The boot without cheribuild**: the QEMU command that
+  `cheribuild.py run-riscv64-purecap --pretend` printed at run 1,
+  `qemu-system-riscv64xcheri` with the virt machine, 2048 MB, the BBL
+  firmware, CheriBSD's kernel and its disk image, as `run-tests.sh`
+  prints it on a line "boot: …"; its paths derived from `CHERI_CLANG` and
+  `CHERI_SYSROOT`, what `in-image.sh` found. Left out: the SMB and 9p
+  shares and the SSH forward, which nothing here uses. Added:
+  `snapshot=on` at the disk image, so that QEMU only reads it, and what
+  CheriBSD writes goes to a temporary file. The step that runs
+  `--pretend` stays, to show the command the boot follows.
+- **The fetch**: up to six tries, each of at most 30 s (`fetch -T 30`),
+  10 s apart, in `sh`, whatever root's shell, in case the network is not
+  yet up at the login prompt.
+- **Still reported only**: the job fails only if the image cannot be
+  pulled or started.
+
+### Measured here
+
+- **The stop of run 1**, with CMake 3.28.3 and Clang 18: the directory
+  of CMake's check, `CMakeFiles/CMakeScratch/TryCompile-` and six
+  characters, mode 700 under `umask 000`; with the compiler run as
+  another user than CMake's, "Detecting C compiler ABI info - failed",
+  "- broken", "clang: error: no such file or directory: …testCCompiler.c"
+  and "clang: error: no input files", as at run 1; run as CMake's user,
+  the configure passes.
+- **`run-tests.sh`, with a stand-in for `docker`**: GCC in place of `cc`,
+  each of the 132 compiles asked for with `-u 0`: "built: 61 of 61
+  tests"; the archive served; and the line "boot: …", whose command is,
+  word for word, the QEMU command `--pretend` printed at run 1, 20 words,
+  but the four `-virtfs` shares, the SMB shares and the SSH forward left
+  out and `snapshot=on` added.
+- **`vm.py`**, against the stand-in console of VERIFY-300, its `fetch`
+  failing a given number of times: fetched at the first try with none
+  failing, at the third with two; with nine, six tries, and "vm: the
+  tests were not fetched from http://10.0.2.2:8000/tests.tar".
+- **`shellcheck`**: no message for `cc-docker`, `run-tests.sh` and
+  `run-in-vm.sh`.
+- **`which_workflows.py`**: `2` and `8`; its check: "workflow lists: 19
+  workflows, 826 files their jobs read against their paths: 0
+  problem(s)".
+- **`8`'s 26 steps** pass with the record and the change.
+- Nothing of the image runs here: whether CHERI Clang compiles and LLD
+  links the tests as CMake asks, how long CheriBSD takes to boot under
+  this command, whether its network reaches the container, and what the
+  tests do there, run 2 measures.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| T2 | **`cheri-run` starts**: its pull, start and `--pretend` steps green; their lines #248's, the time `--pretend` gives aside: `in-image.sh`'s, "user: cheri; python3: /usr/bin/python3, Python 3.10.12", and the QEMU command `--pretend` prints. | a red step, or another line | H: the same image and commands |
+| T3 | **The build**: CMake's configure passes; "built: 61 of 61 tests", the first test's kind naming RISC-V; the notice "cheri-run build" saying so. | another count, or a failed configure | M: CMake's checks as root through `docker exec` measured here with a stand-in; CHERI Clang at `-O3` and LLD against CheriBSD's libraries not tried here |
+| T4 | **The boot**: the line "boot: docker exec -it cheri /opt/cheri/output/sdk/bin/qemu-system-riscv64xcheri -M virt -m 2048 -nographic …", as here; "vm: login prompt after N s", N under 1500; the shell as root; "vm: uname: " naming CheriBSD. | no login prompt, no shell, or another system | L–M: cheribuild's own command, without it, in a CI container, not tried here |
+| T5 | **The fetch**: "vm: fetched the tests". | "the tests were not fetched" | M, if T4 holds: QEMU's user network, as cheribuild's SSH forward has it, and six tries |
+| T6 | **The run**: it ends, with 61 results, and among the failed `types_test` and `impl_defined_test`, whose checks of a pointer's size, 2, 4 or 8 bytes, and of `uintptr_t`'s width, `usize`'s, CheriABI breaks. | fewer results, either passing, or the run not ending | M, if T4 and T5 hold: the two checks as written |
+| T7 | **The job**: green, whatever T3 to T6 find. | a red step | H: both scripts exit 0 |
+| T8 | **`2`'s other jobs**: green; their notices #248's, each counted once however many times GitHub's API lists it, and times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation in `2` but `cheri-run`'s notices. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them |
+| T9 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #341's, "SUMMARY  stale listed goals: 0   empty blocks: 0   heading/live count drift: 0   blocks in force naming no goal: 0   filed parts pinned: 0   block problems: 0   filing problems: 0"; "riscv check: 4 pins, 61 tests in CMakeLists.txt; 0 problem(s)", "leon check: 9 pins, 61 tests in CMakeLists.txt; 0 problem(s)" and "workflow lists: 19 workflows, 826 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check` and `wasm.py check` #341's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the boot's time; which tests pass, and which other
+fail, and how (a capability's fault shows as a signal's status); the
+run's time; GitHub's notices of queue times.
+
+### What follows
+
+- If the tests run (T4 to T6), what fails is the author's next choice:
+  which of it Canon-C takes on for CHERI (`ptr_align_up` and
+  `ptr_align_down` kept within the capability, the two width checks
+  taught CheriABI's widths), and whether the run is then pinned and
+  enforced, as the bare-metal legs' are.
+- If a step before the tests fails again, the next record mends it from
+  what this run prints.
