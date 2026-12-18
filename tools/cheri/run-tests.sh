@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # VERIFY-300: build the tests for CheriABI and run them in CheriBSD under
-# QEMU-CHERI, in the `cheri-run` job, reported only. The job has started
-# Cambridge's image as a container named cheri, the repository mounted at
-# its own path, and put CHERI_CLANG and CHERI_SYSROOT, which
+# QEMU-CHERI, in the `cheri-run` job; enforced since VERIFY-302. The job
+# has started Cambridge's image as a container named cheri, the repository
+# mounted at its own path, and put CHERI_CLANG and CHERI_SYSROOT, which
 # tools/cheri/in-image.sh found, in the environment.
 #
 # CMake, on the runner, configures and builds the tests with
@@ -12,8 +12,9 @@
 # which Python's HTTP server, in the container, serves; tools/cheri/vm.py
 # boots the image's CheriBSD and runs them there: since VERIFY-301 with
 # the QEMU command cheribuild.py run-riscv64-purecap --pretend printed at
-# VERIFY-300's run 1, not with cheribuild (below). Whatever happens it
-# exits 0.
+# VERIFY-300's run 1, not with cheribuild (below). It exits 0 only if
+# every test CTest lists was built, ran in CheriBSD and passed, and 1
+# otherwise (VERIFY-302; until then it exited 0 whatever happened).
 set -u
 B=build-cheri
 notice() { [ -n "${GITHUB_ACTIONS:-}" ] && echo "::notice title=cheri-run build::$1"; }
@@ -24,8 +25,9 @@ st=$?
 if [ "$st" -ne 0 ]; then
   echo "CMake's configure failed, status $st:"
   tail -n 40 "$B.configure.log"
-  notice "CMake's configure failed, status $st; nothing run; report only"
-  exit 0
+  notice "CMake's configure failed, status $st; nothing run"
+  echo "FAIL: CMake's configure failed"
+  exit 1
 fi
 cmake --build "$B" -j 4 -- -k > "$B.build.log" 2>&1
 bst=$?
@@ -52,8 +54,11 @@ if [ "$bst" -ne 0 ]; then
 fi
 kind=$(f=$(head -1 "$B/serve/tests/list"); [ -n "$f" ] && file -b "$B/serve/tests/$f" | cut -d, -f1-3)
 echo "built: $built of $total tests${missing:+; not built:$missing}; ${kind:-no test built}"
-notice "built $built of $total tests${missing:+, not:$missing}; ${kind:-no test built}; report only"
-[ "$built" -gt 0 ] || exit 0
+notice "built $built of $total tests${missing:+, not:$missing}; ${kind:-no test built}"
+if [ "$built" -eq 0 ]; then
+  echo "FAIL: no test built"
+  exit 1
+fi
 cp tools/cheri/run-in-vm.sh "$B/serve/tests/run.sh"
 tar -C "$B/serve" -cf "$B/serve/tests.tar" tests
 docker exec -d cheri python3 -m http.server 8000 --directory "$PWD/$B/serve"
@@ -75,5 +80,12 @@ boot=(docker exec -it cheri "$sdk/bin/qemu-system-riscv64xcheri" -M virt -m 2048
   -device "virtio-blk-device,drive=drv" -device "virtio-net-device,netdev=net0"
   -netdev "user,id=net0" -device virtio-rng-pci)
 echo "boot: ${boot[*]}"
-CHERI_CONSOLE_LOG="$PWD/$B.console.log" python3 tools/cheri/vm.py -- "${boot[@]}"
+CHERI_CONSOLE_LOG="$PWD/$B.console.log" CHERI_TESTS_EXPECTED="$built" \
+  python3 tools/cheri/vm.py -- "${boot[@]}"
+vst=$?
+if [ "$built" -ne "$total" ] || [ "$vst" -ne 0 ]; then
+  echo "FAIL: $built of $total tests built; the run in CheriBSD's status $vst"
+  exit 1
+fi
+echo "OK: the $total tests built, and each passed in CheriBSD"
 exit 0

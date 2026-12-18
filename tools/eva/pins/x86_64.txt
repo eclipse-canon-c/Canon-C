@@ -20,6 +20,9 @@
 # pool.c's block is VERIFY-162's: its four library calls, each two lines later in
 # core/pool.h, where VERIFY-161 put a comment above them in pool_init; as 14 · Eva #31
 # gave them at the ten models, the rest of the block as before.
+# ptr.c's block is VERIFY-302's prediction: its library call nine lines later in
+# core/primitives/ptr.h, 504 where it was 495, where VERIFY-302 put a remark and the
+# CheriABI branch above it in ptr_align_up; the rest of the block as before.
 
 checked @ x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 62/0/0; functions 31/31
 
@@ -33,7 +36,7 @@ ptr @ x86_64: end reached, fails {0; 1; 2}; alarms 2; program calls: 0 invalid, 
   alarm: Unknown: tools/eva/programs/ptr.c:38 main: ptr_comparison: \pointer_comparable((void *)up, (void *)0)
   alarm: Unknown: tools/eva/programs/ptr.c:38 main: ptr_comparison: \pointer_comparable((void *)down, (void *)0)
   call: Unknown: tools/eva/programs/ptr.c:36 main: precondition of ptr_align_up: fits: p ≡ \null ∨ (usize)((uintptr_t)p) ≤ 18446744073709551615UL - (align - 1)
-  library call: Unknown: core/primitives/ptr.h:495 ptr_align_up: precondition of align_up: n ≤ 18446744073709551615UL - (align - 1)
+  library call: Unknown: core/primitives/ptr.h:504 ptr_align_up: precondition of align_up: n ≤ 18446744073709551615UL - (align - 1)
 
 slice @ x86_64: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 22,26,47,48,50; preconditions 82/0/0; functions 23/25
 

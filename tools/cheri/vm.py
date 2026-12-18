@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """VERIFY-300: run Canon-C's tests in CheriBSD, under QEMU-CHERI, in
-Cambridge's CHERI SDK image; reported only.
+Cambridge's CHERI SDK image; enforced since VERIFY-302.
 
 Starts the command it is given, which boots the image's CheriBSD VM with
 its console on the terminal (since VERIFY-301 the QEMU command
@@ -11,8 +11,9 @@ archive from the HTTP server the job runs in the container, which the VM
 reaches at 10.0.2.2 through QEMU's user network, trying up to six times
 (VERIFY-301); runs its run.sh, which
 runs each test and prints "CANON-RESULT <test> <status>"; prints each
-result, the summary, and a notice; and powers the VM off. Whatever
-happens, it exits 0: the run is reported, not enforced. Python's standard
+result, the summary, and a notice; and powers the VM off. It exits 0
+only if CHERI_TESTS_EXPECTED tests ran and each passed, and 1 otherwise
+(VERIFY-302; until then it exited 0 whatever happened). Python's standard
 library only.
 
     vm.py [--] command...
@@ -21,6 +22,7 @@ library only.
     CHERI_CONSOLE_LOG   where the console's output is kept (default console.log)
     CHERI_BOOT_TIMEOUT  seconds to wait for the login prompt (default 1500)
     CHERI_RUN_TIMEOUT   seconds to wait for the tests (default 3600)
+    CHERI_TESTS_EXPECTED  how many tests the archive holds
 """
 import os
 import pty
@@ -34,6 +36,7 @@ URL = os.environ.get("CHERI_TESTS_URL", "http://10.0.2.2:8000/tests.tar")
 LOG_PATH = os.environ.get("CHERI_CONSOLE_LOG", "console.log")
 BOOT_TIMEOUT = int(os.environ.get("CHERI_BOOT_TIMEOUT", "1500"))
 RUN_TIMEOUT = int(os.environ.get("CHERI_RUN_TIMEOUT", "3600"))
+EXPECTED = int(os.environ.get("CHERI_TESTS_EXPECTED", "0"))
 
 
 class Console:
@@ -114,9 +117,9 @@ def main(argv):
             else ("none in %d s" % BOOT_TIMEOUT)
         print("vm: no login prompt: %s" % why)
         print(tail(text))
-        notice("no login prompt: %s; report only" % why)
+        notice("no login prompt: %s" % why)
         con.stop()
-        return 0
+        return 1
     boot = time.monotonic() - start
     print("vm: login prompt after %.0f s" % boot)
     con.send("root")
@@ -132,9 +135,9 @@ def main(argv):
     if not ready:
         print("vm: no shell after logging in as root")
         print(tail(text))
-        notice("login prompt after %.0f s; no shell as root; report only" % boot)
+        notice("login prompt after %.0f s; no shell as root" % boot)
         con.stop()
-        return 0
+        return 1
     con.send('uname -a; echo CANON-UNAM""E')
     text, m = con.until(r"CANON-UNAME", 60)
     uname = ""
@@ -151,11 +154,11 @@ def main(argv):
     if not m or m.group(0) != "CANON-FETCHED":
         print("vm: the tests were not fetched from %s" % URL)
         print(tail(text))
-        notice("login prompt after %.0f s; %s; the tests not fetched; report only" % (boot, uname or "uname ?"))
+        notice("login prompt after %.0f s; %s; the tests not fetched" % (boot, uname or "uname ?"))
         con.send("poweroff")
         con.until(r"(?!)", 120)
         con.stop()
-        return 0
+        return 1
     print("vm: fetched the tests")
     con.send("sh /tmp/tests/run.sh")
     text, m = con.until(r"CANON-ALL-DONE", RUN_TIMEOUT)
@@ -171,13 +174,15 @@ def main(argv):
         (": " + ", ".join("%s (%s)" % f for f in failed)) if failed else "")
     if not m:
         summary += "; the run did not end in %d s" % RUN_TIMEOUT
+    if len(results) != EXPECTED:
+        summary += "; %d result(s), not the %d tests the archive holds" % (len(results), EXPECTED)
     summary += "; login prompt after %.0f s; %s" % (boot, uname or "uname ?")
     print("vm: " + summary)
-    notice(summary + "; report only")
+    notice(summary)
     con.send("poweroff")
     con.until(r"(?!)", 180)
     con.stop()
-    return 0
+    return 0 if (m and not failed and len(results) == EXPECTED) else 1
 
 
 if __name__ == "__main__":

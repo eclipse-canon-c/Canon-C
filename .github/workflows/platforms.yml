@@ -43,9 +43,10 @@ name: "2 · Platforms"
 # as pinned since VERIFY-292; the headers and tests compiled for
 # CHERI-RISC-V's pure-capability ABI, with CHERI Clang in Cambridge's
 # CHERI SDK image, measured by VERIFY-297's run 1 and enforced since
-# VERIFY-298, and the tests to run in CheriBSD under QEMU-CHERI,
-# reported only: VERIFY-300's run 1 stopped at CMake's check of the
-# compiler, which VERIFY-301 mends, with the boot;
+# VERIFY-298, and the tests run in CheriBSD under QEMU-CHERI, enforced
+# since VERIFY-302, which, after VERIFY-301's run 2 (58 of 61 passed),
+# taught three tests CheriABI's sizes and keeps ptr_align_up's and
+# ptr_align_down's capability there;
 # finite math, refused, and the headers a build without a C library can
 # use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
@@ -3068,7 +3069,7 @@ jobs:
 
   # -------------------------------------------------------------------------
   # 1y. CHERI-RISC-V, pure-capability: the tests run in CheriBSD under
-  #     QEMU-CHERI, reported only ('29, VERIFY-300, VERIFY-301)
+  #     QEMU-CHERI ('29, VERIFY-300 to VERIFY-302)
   #
   #    `cheri` compiles; this job runs. It starts Cambridge's CHERI SDK
   #    image, the same digest, as a container named cheri, the repository
@@ -3081,10 +3082,13 @@ jobs:
   #    that cheribuild.py run-riscv64-purecap --pretend prints (the step
   #    below) rather than with cheribuild, logs in as root on its console,
   #    fetches the tests over QEMU's user network and runs each
-  #    (tools/cheri/run-tests.sh and run-in-vm.sh). Reported only:
-  #    VERIFY-300's run 1 stopped at CMake's check of the compiler, and
-  #    VERIFY-301's run 2 measures; the job fails only if the image cannot
-  #    be pulled or started (tools/cheri/README.md).
+  #    (tools/cheri/run-tests.sh and run-in-vm.sh). Enforced since
+  #    VERIFY-302: a test not built, CheriBSD not booting, the tests not
+  #    fetched, a test failing or the run not ending fails the job.
+  #    VERIFY-300's run 1 stopped at CMake's check of the compiler;
+  #    VERIFY-301's run 2 ran the tests, 58 of 61 passing, the three others
+  #    at their own checks of sizes, which VERIFY-302 teaches CheriABI's
+  #    (tools/cheri/README.md).
   # -------------------------------------------------------------------------
   cheri-run:
     name: cheri-run
@@ -3109,6 +3113,6 @@ jobs:
           docker exec cheri /opt/cheri/cheribuild/cheribuild.py run-riscv64-purecap --pretend \
             > "$RUNNER_TEMP/pretend.txt" 2>&1 || echo "cheribuild --pretend: status $?"
           tail -n 30 "$RUNNER_TEMP/pretend.txt"
-      - name: Build the tests and run them in CheriBSD, reported only (VERIFY-300, VERIFY-301)
+      - name: Build the tests and run them in CheriBSD (VERIFY-300 to VERIFY-302)
         timeout-minutes: 120
         run: tools/cheri/run-tests.sh

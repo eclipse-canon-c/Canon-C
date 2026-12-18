@@ -28,13 +28,17 @@
  *                       its byte address, so an array's elements are at
  *                       addresses that step by the element's size
  *   address_to_pointer  6.3.2.3p5: an address inside an object, converted
- *                       back, points at that byte (ptr_align_up, _down)
+ *                       back, points at that byte (ptr_align_up, _down,
+ *                       whose results are written through: under CheriABI
+ *                       they round the pointer itself, VERIFY-302)
  *   alignment_divides   an object of type T is at a multiple of T's
  *                       alignment (ptr_is_aligned, hashmap_init's test)
  *   objects_disjoint    two objects' address ranges do not meet
  *                       (mem_regions_overlap, ptr_in_range)
  *   uintptr_is_usize    uintptr_t and size_t have one width: Canon-C
- *                       converts addresses to usize
+ *                       converts addresses to usize; under CheriABI
+ *                       uintptr_t is a capability, a pointer's width, and
+ *                       its value, the address, size_t's range (VERIFY-302)
  *   signed_conversion   a value out of a signed type's range converts
  *                       without a signal (6.3.1.3p3), here modulo 2^N:
  *                       vec_range's representability check
@@ -120,12 +124,23 @@ TEST(address_to_pointer) {
     {
         u8* const from_up   = &bytes[1];
         u8* const from_down = &bytes[62];
-        const u8* const up   = (const u8*)ptr_align_up(from_up, 8u);
-        const u8* const down = (const u8*)ptr_align_down(from_down, 8u);
+        u8* const up   = (u8*)ptr_align_up(from_up, 8u);
+        u8* const down = (u8*)ptr_align_down(from_down, 8u);
         EXPECT(((uintptr_t)up % 8u) == 0u);
         EXPECT((up >= from_up) && (up < (from_up + 8)));
         EXPECT(((uintptr_t)down % 8u) == 0u);
         EXPECT((down <= from_down) && (down > (from_down - 8)));
+        /* Written through, as a pointer into the array: under CheriABI a
+           pointer made from an address has no tag, and a write through it
+           faults (VERIFY-302) */
+        if ((up != NULL) && (down != NULL) &&
+            (up >= from_up) && (up < (from_up + 8)) &&
+            (down <= from_down) && (down > (from_down - 8))) {
+            *up   = (u8)0x5Au;
+            *down = (u8)0xA5u;
+            EXPECT(bytes[(usize)(up - &bytes[0])] == (u8)0x5Au);
+            EXPECT(bytes[(usize)(down - &bytes[0])] == (u8)0xA5u);
+        }
     }
 }
 
@@ -175,7 +190,11 @@ TEST(objects_disjoint) {
 TEST(uintptr_is_usize) {
     volatile uintptr_t umax = UINTPTR_MAX;
     volatile usize     smax = SIZE_MAX;
+#if defined(__CHERI_PURE_CAPABILITY__)
+    EXPECT(sizeof(uintptr_t) == sizeof(void *));
+#else
     EXPECT(sizeof(uintptr_t) == sizeof(usize));
+#endif
     EXPECT((u64)umax == (u64)smax);
 }
 

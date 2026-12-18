@@ -110,8 +110,16 @@ static void test_platform_sizes(void)
 {
     EXPECT(sizeof(usize) == sizeof(size_t));
     EXPECT(sizeof(isize) == sizeof(ptrdiff_t));
+#if defined(__CHERI_PURE_CAPABILITY__)
+    /* CheriABI: a pointer is a capability, twice an address's width, and
+       usize and isize are an address's (VERIFY-302) */
+    EXPECT(sizeof(void *) * CANON_BITS_PER_BYTE == (usize)__CHERI_CAPABILITY_WIDTH__);
+    EXPECT(sizeof(usize) * 2u == sizeof(void *));
+    EXPECT(sizeof(isize) * 2u == sizeof(void *));
+#else
     EXPECT(sizeof(usize) == sizeof(void *));
     EXPECT(sizeof(isize) == sizeof(void *));
+#endif
 }
 
 /* ── Signedness tests ────────────────────────────────────────────────────── */
@@ -304,9 +312,15 @@ static void test_platform_info(void)
     EXPECT(CANON_POINTER_BITS  == sizeof(void*) * 8);
 
     /* Pointer size is 2 or 4 at 16 bits (MSP430X's large model keeps its
-     * 20-bit pointers in 4), 4 at 32 and 8 at 64 */
+     * 20-bit pointers in 4), 4 at 32 and 8 at 64; under CHERI's
+     * pure-capability ABI a capability's, 16 at a 64-bit address
+     * (VERIFY-302) */
+#if defined(__CHERI_PURE_CAPABILITY__)
+    EXPECT(CANON_POINTER_SIZE == (usize)(__CHERI_CAPABILITY_WIDTH__ / 8));
+#else
     EXPECT(CANON_POINTER_SIZE == (usize)2 || CANON_POINTER_SIZE == (usize)4 ||
            CANON_POINTER_SIZE == (usize)8);
+#endif
 
     /* Pointer bits matches */
     EXPECT(CANON_POINTER_BITS == CANON_POINTER_SIZE * CANON_BITS_PER_BYTE);

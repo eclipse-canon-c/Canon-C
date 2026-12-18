@@ -463,7 +463,13 @@ TEST(to_cstr_null_view) {
  * ====================================================================== */
 
 TEST(struct_size) {
+#if defined(__CHERI_PURE_CAPABILITY__)
+    /* CheriABI: the pointer, a capability, is aligned to its own size, so
+       the view is padded to two of them (VERIFY-302) */
+    EXPECT(sizeof(str_view_t) == 2u * sizeof(const char*));
+#else
     EXPECT(sizeof(str_view_t) == sizeof(const char*) + sizeof(usize));
+#endif
 }
 
 /* =========================================================================

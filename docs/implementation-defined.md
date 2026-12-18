@@ -141,11 +141,17 @@ as wide "behaves like an unsigned value in the conversion". Of 32-bit x86:
 the stack when you use the x86 compiler", which keeps "a 4 byte aligned
 stack" ("Conflicts with the x86 Compiler").
 
-**Not supported**: segmented and capability-based targets (CHERI, for
-one), where a pointer is not an address. The `cheri` job compiles the
-headers and tests for CHERI-RISC-V's pure-capability ABI, enforced since
-VERIFY-298 (`tools/cheri/README.md`); nothing runs there yet, so what an
-address converted back to a pointer loses there is not measured.
+**Capability targets**: under CHERI's pure-capability ABI, CheriABI, a
+pointer is a capability, and one converted from an address has no tag:
+using it faults. Canon-C converts no address back to a pointer there:
+`ptr_align_up` and `ptr_align_down` round the pointer itself, with Clang's
+`__builtin_align_up` and `__builtin_align_down` (VERIFY-302). The `cheri`
+job compiles the headers and tests for CHERI-RISC-V's pure-capability
+ABI, enforced since VERIFY-298, and `cheri-run` runs the tests in
+CheriBSD under QEMU-CHERI, enforced since VERIFY-302
+(`tools/cheri/README.md`). The proofs take a pointer as an address, as
+below. **Not supported**: segmented targets, where a pointer is not an
+address.
 
 **Checked**: `impl_defined_test`'s `flat_addresses`, `address_to_pointer`,
 `alignment_divides` (on static objects, which 32-bit MSVC aligns as their
@@ -167,7 +173,9 @@ address is as wide as `size_t`, and `mem_get_alignment` takes that address
 as a `usize` before it computes on it (VERIFY-298), as `mem_regions_overlap`,
 `ptr_range_in_range`, `CANON_PTR_TAG_MASK` and `DEFINE_DYNVEC`'s extend do
 before they subtract one address from another (VERIFY-299). **Checked**:
-`uintptr_is_usize`, on every platform the tests run on.
+`uintptr_is_usize`, on every platform the tests run on; under CheriABI,
+where the two widths differ, that `uintptr_t` is a pointer's width and
+its range `size_t`'s (VERIFY-302).
 
 ### 5. A value converted to a signed type too narrow for it
 

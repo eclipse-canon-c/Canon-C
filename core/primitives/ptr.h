@@ -458,6 +458,12 @@ static inline usize align_padding(usize n, usize align) {
  *         up may pass the end of p's object, and the result then points
  *         into whatever follows, or nowhere. The postcondition states the
  *         address (VERIFY-039 G16).
+ * @remark Under CHERI's pure-capability ABI (CheriABI) a pointer is a
+ *         capability, and one made from an address has no tag: using it
+ *         faults. There the result is p's own capability, its address
+ *         rounded by __builtin_align_up, which CHERI's compilers provide,
+ *         as CHERI's C/C++ Programming Guide advises; the address is the
+ *         same (VERIFY-302).
  *
  * @note The nonnull behavior does not prove the result is non-NULL because
  *       WP cannot track non-null through the uintptr_t round-trip. This is
@@ -492,7 +498,11 @@ static inline usize align_padding(usize n, usize align) {
 static inline void* ptr_align_up(void* p, usize align) {
     require_msg(is_power_of_two(align), "ptr_align_up: align must be a nonzero power of two");
     if (!p) { return NULL; }
+#if defined(__CHERI_PURE_CAPABILITY__)
+    return __builtin_align_up(p, align);
+#else
     return (void*)(uintptr_t)align_up((usize)(uintptr_t)p, align);
+#endif
 }
 
 /**
@@ -513,6 +523,8 @@ static inline void* ptr_align_up(void* p, usize align) {
  *         block's first page unless the block begins on a page, and the
  *         result then points into whatever precedes, or nowhere. The
  *         postcondition states the address (VERIFY-039 G16).
+ * @remark Under CheriABI the result is p's own capability, its address
+ *         rounded by __builtin_align_down, as at ptr_align_up (VERIFY-302).
  *
  * @note See ptr_align_up for WP limitation note. VERIFY-006.
  *
@@ -541,7 +553,11 @@ static inline void* ptr_align_up(void* p, usize align) {
 static inline void* ptr_align_down(void* p, usize align) {
     require_msg(is_power_of_two(align), "ptr_align_down: align must be a nonzero power of two");
     if (!p) { return NULL; }
+#if defined(__CHERI_PURE_CAPABILITY__)
+    return __builtin_align_down(p, align);
+#else
     return (void*)(uintptr_t)align_down((usize)(uintptr_t)p, align);
+#endif
 }
 
 /**

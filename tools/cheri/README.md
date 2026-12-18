@@ -68,8 +68,8 @@ target and level failing where it generates code, at
 `-Wcheri-provenance-pedantic`: one `uintptr_t` subtracted from another,
 in `mem_regions_overlap`, `ptr_range_in_range`, `CANON_PTR_TAG_MASK` and
 `DEFINE_DYNVEC`'s extend. VERIFY-299 subtracts those as `usize`. Run in
-CheriBSD under the image's QEMU-CHERI, the tests would show what compiles
-and still faults: `cheri-run` (VERIFY-300, VERIFY-301) is to do so.
+CheriBSD under the image's QEMU-CHERI, the tests show what compiles and
+still faults: `cheri-run` (VERIFY-300 to VERIFY-302) runs them there.
 
 **Running in CheriBSD** (`cheri-run`, VERIFY-300, VERIFY-301). The job
 starts the image as a container named `cheri`, the repository mounted at
@@ -93,6 +93,20 @@ waits for the login prompt; logs in as root, as the FAQ says; prints
 `uname -a`; fetches the archive from 10.0.2.2, the container as QEMU's
 user network shows it, trying up to six times; and runs `run-in-vm.sh`,
 which runs each test for at most 300 s and prints its status, and up to 8
-lines of each failed test's output. Reported only: each step says how far
-it got, and the job fails only if the image cannot be pulled or started.
-VERIFY-300's run 1 built nothing; VERIFY-301's run 2 measures.
+lines of each failed test's output. Each step says how far it got.
+Enforced since VERIFY-302: a test not built, CheriBSD not booting, the
+tests not fetched, a test failing or the run not ending fails the job.
+VERIFY-300's run 1 built nothing. VERIFY-301's run 2 ran the 61 tests, 58
+passing; `types_test`, `impl_defined_test` and `str_view_test` failed at
+their own checks of sizes, a pointer of 2, 4 or 8 bytes, `uintptr_t` as
+wide as `usize`, and a view of a pointer and a length unpadded, which
+VERIFY-302 teaches CheriABI's.
+
+**A pointer made from an address** has no tag under CheriABI, and using
+it faults. `ptr_align_up` and `ptr_align_down` made theirs so, through
+`uintptr_t` from the rounded address, and the tests only compared what
+they returned; since VERIFY-302 they round the pointer itself there, with
+Clang's `__builtin_align_up` and `__builtin_align_down`, as CHERI's C/C++
+Programming Guide advises, and `impl_defined_test`'s `address_to_pointer`
+writes through what they return. No other function of Canon-C converts
+an address back to a pointer.
