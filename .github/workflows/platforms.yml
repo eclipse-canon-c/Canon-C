@@ -5,8 +5,10 @@ name: "2 · Platforms"
 # VERIFY-264, 64-bit PowerPC at both byte orders under qemu, big-endian
 # also on the e5500, the RAD5545's core, since VERIFY-268, its toolchain
 # built from Ubuntu's source packages, 32-bit Arm on GitHub's Arm
-# processor too, 32-bit Arm with big-endian data, its toolchain built
-# from Ubuntu's source packages too, MicroBlaze at both byte orders, its
+# processor too, 32-bit Arm on ARM9 and ARM11 cores, Armv5TEJ and
+# Armv6, under qemu since VERIFY-304, 32-bit Arm with big-endian data,
+# its toolchain built from Ubuntu's source packages too, MicroBlaze at
+# both byte orders, its
 # toolchains built so, since VERIFY-269, LoongArch64 under qemu, since
 # VERIFY-282, and Qualcomm Hexagon under its toolchain's qemu-hexagon,
 # measured by VERIFY-293's to VERIFY-295's runs and enforced since
@@ -915,6 +917,160 @@ jobs:
           echo "deque_test: exit status $a9 under cortex-a9, $max under max"
           if [ "$a9" -ne 132 ] || [ "$max" -ne 0 ]; then
             echo "::error::deque_test: exit status $a9 under cortex-a9 (132, SIGILL, expected) and $max under max (0 expected)"
+            exit 1
+          fi
+      - name: Test
+        working-directory: build
+        run: ctest --output-on-failure --no-tests=error
+
+  # -------------------------------------------------------------------------
+  # 1f3c. 32-bit Arm, ARM9 and ARM11 — armel's tests on the ARM926EJ-S
+  #       (Armv5TEJ) and the ARM1136JF-S (Armv6) under qemu-user
+  #       ('80, VERIFY-304)
+  #
+  #    armhf, above, is Armv7-A and Armv8-A; ThreadX ports to ARM9 and
+  #    ARM11 too. Ubuntu's armel toolchain, gcc-arm-linux-gnueabi (GCC 13.3,
+  #    Armv5T, ARM state, soft float) and glibc 2.39, builds the tests for
+  #    each core, -mcpu=arm926ej-s, and -mcpu=arm1136jf-s with its VFPv2
+  #    under armel's soft-float calling convention (-mfloat-abi=softfp);
+  #    qemu-user runs them on QEMU's model of that core (-cpu arm926,
+  #    -cpu arm1136). Release and Debug, each also with CANON_LIFETIME=debug.
+  #    The job checks the binaries' architecture and FPU tags and that they
+  #    are ARM code, names those with an Armv6 instruction, a VFP
+  #    instruction or libatomic, which the 64-bit atomic needs on both
+  #    cores (lifetime_test, always), and, as a control that QEMU's CPU is
+  #    the one the tests run on, that it refuses a program built for the
+  #    next architecture, Armv6's REV at the ARM926EJ-S, Armv7's MOVW at
+  #    the ARM1136JF-S, with SIGILL. A test that fails fails the leg.
+  # -------------------------------------------------------------------------
+  armel:
+    name: armel (${{ matrix.cpu }}, ${{ matrix.build_type }}, ${{ matrix.lifetime }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [arm926, arm1136]
+        build_type: [Release, Debug]
+        lifetime: ["off", "debug"]   # quoted: YAML 1.1 reads a bare off as false
+        include:
+          - cpu: arm926
+            flags: -mcpu=arm926ej-s
+            arch: v5TEJ
+            next: arm1136
+            next_flags: -mcpu=arm1136jf-s -mfpu=vfp -mfloat-abi=softfp
+          - cpu: arm1136
+            flags: -mcpu=arm1136jf-s -mfpu=vfp -mfloat-abi=softfp
+            arch: v6
+            next: max
+            next_flags: -march=armv7-a
+    env:
+      CPU: ${{ matrix.cpu }}
+      FLAGS: ${{ matrix.flags }}
+      LEG: ${{ matrix.cpu }} ${{ matrix.build_type }} ${{ matrix.lifetime }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install the armel cross toolchain and qemu-user
+        # From the Actions cache, or from Canonical's archive before Azure's
+        # mirror (VERIFY-093); the limit fails a stalled install in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: armel
+          packages: gcc-arm-linux-gnueabi libc6-dev-armel-cross qemu-user
+      - name: Show the compiler's and qemu's versions
+        run: |
+          arm-linux-gnueabi-gcc --version | head -1
+          qemu-arm --version | head -1
+      - name: Configure CMake
+        run: |
+          cmake -B build \
+            -DCMAKE_SYSTEM_NAME=Linux \
+            -DCMAKE_SYSTEM_PROCESSOR=arm \
+            -DCMAKE_C_COMPILER=arm-linux-gnueabi-gcc \
+            "-DCMAKE_C_FLAGS=$FLAGS" \
+            "-DCMAKE_CROSSCOMPILING_EMULATOR=qemu-arm;-cpu;$CPU;-L;/usr/arm-linux-gnueabi" \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCANON_LIFETIME=${{ matrix.lifetime }} \
+            -S .
+      - name: Build
+        run: cmake --build build -j
+      - name: Check the binaries' architecture, FPU and state, and name what they hold
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          file build/bitset_test
+          file build/bitset_test | grep -q "ELF 32-bit LSB.*ARM, EABI5"
+          attrs=$(arm-linux-gnueabi-readelf -A build/bitset_test)
+          echo "$attrs"
+          grep -qx "  Tag_CPU_arch: $ARCH" <<< "$attrs" || { echo "::error::bitset_test is not $ARCH"; exit 1; }
+          if grep -q "Tag_ABI_VFP_args: VFP registers" <<< "$attrs"; then
+            echo "::error::bitset_test passes floats in VFP registers, not by armel's soft-float calling convention"; exit 1
+          fi
+          case "$CPU" in
+            arm926) if grep -q "Tag_FP_arch" <<< "$attrs"; then echo "::error::bitset_test has a Tag_FP_arch: the ARM926EJ-S's code has no FPU"; exit 1; fi ;;
+            arm1136) grep -qx "  Tag_FP_arch: VFPv2" <<< "$attrs" || { echo "::error::bitset_test is not VFPv2's"; exit 1; } ;;
+          esac
+          # An ARM function's address is even, a Thumb one's odd.
+          syms=$(arm-linux-gnueabi-readelf -s build/bitset_test)
+          main=$(awk '$4 == "FUNC" && $8 == "main" && !n++ { print $2 }' <<< "$syms")
+          case "$main" in
+            *[02468ace]) echo "main at 0x$main: ARM code" ;;
+            *) echo "::error::bitset_test's main, at 0x$main, is not ARM code"; exit 1 ;;
+          esac
+          # Read whole, not piped into grep -q (armhf's reason).
+          all=0; atomic=""; v6=""; vfp=""
+          for f in $(find build -maxdepth 1 -type f -perm -u+x -name '*_test' | sort); do
+            all=$((all + 1))
+            dyn=$(arm-linux-gnueabi-readelf -d "$f")
+            grep -q 'NEEDED.*libc\.so\.6' <<< "$dyn" || { echo "::error::${f#build/}: no libc.so.6 in readelf -d"; exit 1; }
+            if grep -q 'NEEDED.*libatomic' <<< "$dyn"; then atomic="$atomic ${f#build/}"; fi
+            dis=$(arm-linux-gnueabi-objdump -d --no-show-raw-insn "$f")
+            if grep -qE '[[:space:]](rev|rev16|revsh|uxtb|uxth|sxtb|sxth|uxtab|uxtah|sxtab|sxtah|ldrex|strex|umaal|usat|ssat|pkhbt|pkhtb|sel)[[:space:]]' <<< "$dis"; then v6="$v6 ${f#build/}"; fi
+            if grep -qE '[[:space:]]v(add|sub|mul|div|cmp|cmpe|cvt[a-z.0-9]*|mov|ldr|str|sqrt|neg|abs)\.?(f32|f64)?[[:space:]]+[sd][0-9]' <<< "$dis"; then vfp="$vfp ${f#build/}"; fi
+          done
+          echo "linked with libatomic:$atomic"
+          echo "an Armv6 instruction:$v6"
+          echo "a VFP instruction:$vfp"
+          case "$CPU" in
+            arm926) what="Armv5TEJ (ARM926EJ-S), ARM state, soft float" ;;
+            arm1136) what="Armv6 (ARM1136JF-S), ARM state, VFPv2 under armel's soft-float calling convention" ;;
+          esac
+          # No title, as armhf's: the leg is in the message.
+          echo "::notice::armel $LEG: $what; $all test binaries: Armv6 instructions in $(echo "$v6" | wc -w), VFP instructions in $(echo "$vfp" | wc -w), libatomic in $(echo "$atomic" | wc -w)"
+          case " $atomic " in
+            *" lifetime_test "*) ;;
+            *) echo "::error::lifetime_test is not linked with libatomic: where is its 64-bit atomic?"; exit 1 ;;
+          esac
+          if [ "$CPU" = arm926 ] && [ -n "$v6$vfp" ]; then
+            echo "::error::Armv6 or VFP instructions in the ARM926EJ-S's code:$v6$vfp"; exit 1
+          fi
+      - name: "A control: the CPU refuses the next architecture's instructions"
+        env:
+          NEXT: ${{ matrix.next }}
+          NEXT_FLAGS: ${{ matrix.next_flags }}
+        run: |
+          # A byte reversal kept to run time: REV from Armv6 on, and, built
+          # for Armv7-A, its constants with MOVW and MOVT. qemu-user ends
+          # with the guest's signal: SIGILL is 4, so 132.
+          cat > "$RUNNER_TEMP/control.c" <<'EOF'
+          volatile unsigned int canon_in = 0x11223344u;
+          volatile unsigned int canon_out;
+          int main(void)
+          {
+              canon_out = __builtin_bswap32(canon_in);
+              return canon_out == 0x44332211u ? 0 : 1;
+          }
+          EOF
+          arm-linux-gnueabi-gcc $FLAGS -O2 "$RUNNER_TEMP/control.c" -o "$RUNNER_TEMP/own"
+          arm-linux-gnueabi-gcc $NEXT_FLAGS -O2 "$RUNNER_TEMP/control.c" -o "$RUNNER_TEMP/next"
+          set +e
+          qemu-arm -cpu "$CPU" -L /usr/arm-linux-gnueabi "$RUNNER_TEMP/own"; own=$?
+          qemu-arm -cpu "$CPU" -L /usr/arm-linux-gnueabi "$RUNNER_TEMP/next" 2> /dev/null; refused=$?
+          qemu-arm -cpu "$NEXT" -L /usr/arm-linux-gnueabi "$RUNNER_TEMP/next"; next=$?
+          set -e
+          echo "built for $CPU: exit status $own under $CPU; built with $NEXT_FLAGS: $refused under $CPU, $next under $NEXT"
+          if [ "$own" -ne 0 ] || [ "$refused" -ne 132 ] || [ "$next" -ne 0 ]; then
+            echo "::error::the control: $own under $CPU (0 expected), the next architecture's $refused under $CPU (132, SIGILL, expected) and $next under $NEXT (0 expected)"
             exit 1
           fi
       - name: Test

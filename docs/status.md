@@ -36,6 +36,7 @@ With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 | AArch64 | Linux; macOS (Apple silicon); Windows (since VERIFY-265) | GCC, Clang; Apple Clang; MSVC | run, all pass | `core/` (Linux) |
 | AArch64, bare metal | Cortex-A78AE, Cortex-R82 | GCC, picolibc | run, exceptions pinned | planned |
 | 32-bit Arm | Linux (Armv7-A; and Armv8-A's 32-bit state, under QEMU, since VERIFY-202) | GCC | run, all pass | `core/` |
+| 32-bit Arm, ARM9 and ARM11 | Linux (armel; the ARM926EJ-S, Armv5TEJ, and the ARM1136JF-S, Armv6, under QEMU, since VERIFY-304) | GCC 13.3, glibc 2.39 (Ubuntu's armel packages) | run, all pass | — |
 | 32-bit Arm, big-endian | Linux (Armv7-A, BE8) | GCC 13.3, glibc 2.39, built from Ubuntu's source packages | run, all pass | `core/` |
 | Arm Cortex-R, bare metal | Cortex-R5F, Cortex-R52 | GCC, picolibc | run, exceptions pinned | planned (R52) |
 | Arm Cortex-M, bare metal | Cortex-M0+, Cortex-M4, Cortex-M7 (since VERIFY-206) | GCC 13.2 and 15.3, newlib, picolibc | run, exceptions pinned | every unit (Cortex-M4; `semantics/` and `data/` on their pins since VERIFY-212) |

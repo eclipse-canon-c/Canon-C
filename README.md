@@ -1069,7 +1069,10 @@ For what Canon-C intentionally omits, established C libraries exist:
 > VERIFY-095), as the `big-endian-32` job shows on 32-bit PowerPC;
 > on 32-bit Arm Linux, whose Armv7-A has a lock-free one (LDREXD and
 > STREXD), the `armhf` job shows no test linked with it (VERIFY-112),
-> and the `armeb` job none with big-endian data (VERIFY-121).
+> and the `armeb` job none with big-endian data (VERIFY-121). At
+> Armv5TEJ and Armv6 GCC calls it, and the `armel` job shows
+> `lifetime_test` linked with libatomic, and at `CANON_LIFETIME=debug`
+> 24 of the 61 tests (VERIFY-304).
 > On bare metal neither libgcc nor newlib or picolibc provides it, and
 > the link fails. Define
 > `CANON_LIFETIME_NO_ATOMICS` for a single thread of execution: the
