@@ -1,0 +1,8 @@
+#!/bin/sh
+# VERIFY-300: tools/cheri/cc, run in the `cheri-run` job's container,
+# named cheri, where the repository is mounted at the path it has on the
+# runner: so that CMake, on the runner, compiles and links the tests with
+# CHERI Clang in Cambridge's image, in the directory CMake runs it from.
+# CHERI_CLANG and CHERI_SYSROOT are what tools/cheri/in-image.sh found.
+here=$(cd "$(dirname "$0")" && pwd)
+exec docker exec -i -w "$PWD" -e CHERI_CLANG -e CHERI_SYSROOT cheri "$here/cc" "$@"

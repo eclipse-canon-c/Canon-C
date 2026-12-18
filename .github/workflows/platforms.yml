@@ -43,7 +43,8 @@ name: "2 · Platforms"
 # as pinned since VERIFY-292; the headers and tests compiled for
 # CHERI-RISC-V's pure-capability ABI, with CHERI Clang in Cambridge's
 # CHERI SDK image, measured by VERIFY-297's run 1 and enforced since
-# VERIFY-298;
+# VERIFY-298, and the tests run in CheriBSD under QEMU-CHERI, reported
+# only at VERIFY-300's run 1;
 # finite math, refused, and the headers a build without a C library can
 # use, each with GCC and Clang.
 # Map: .github/workflows/README.md.
@@ -3063,3 +3064,48 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" -w /src --entrypoint bash \
             -e GITHUB_ACTIONS -e CANON_COMPILE_TARGETS -e CANON_COMPILE_TITLE=cheri \
             "$CHERI_IMAGE" tools/cheri/in-image.sh tools/embedded_compile_check.sh
+
+  # -------------------------------------------------------------------------
+  # 1y. CHERI-RISC-V, pure-capability: the tests run in CheriBSD under
+  #     QEMU-CHERI, reported only ('29, VERIFY-300)
+  #
+  #    `cheri` compiles; this job runs. It starts Cambridge's CHERI SDK
+  #    image, the same digest, as a container named cheri, the repository
+  #    mounted at the path it has here; tools/cheri/in-image.sh finds CHERI
+  #    Clang and CheriBSD's sysroot in it. CMake, on the runner, builds the
+  #    tests for riscv64 FreeBSD with tools/cheri/cc-docker, which runs
+  #    tools/cheri/cc in the container, and LLD; Python's HTTP server, in
+  #    the container, serves them; tools/cheri/vm.py boots the image's
+  #    CheriBSD with cheribuild.py run-riscv64-purecap, as Cambridge's CHERI
+  #    FAQ gives it, logs in as root on its console, fetches the tests over
+  #    QEMU's user network and runs each (tools/cheri/run-tests.sh and
+  #    run-in-vm.sh). VERIFY-300's run 1 measures, reported only: the job
+  #    fails only if the image cannot be pulled or started
+  #    (tools/cheri/README.md).
+  # -------------------------------------------------------------------------
+  cheri-run:
+    name: cheri-run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      CHERI_IMAGE: ctsrd/cheribsd-sdk-qemu-riscv64-purecap@sha256:8456b8a58230c1c92776b4d6814b08478a3038587f1e6095c0f9a9c30aab4cfa
+    steps:
+      - uses: actions/checkout@v6
+      - name: Pull Cambridge's CHERI SDK image, by its digest
+        timeout-minutes: 30
+        run: docker pull "$CHERI_IMAGE"
+      - name: Start it, the repository at its own path
+        run: |
+          docker run -d --name cheri -v "$PWD:$PWD" -w "$PWD" --entrypoint sleep "$CHERI_IMAGE" infinity
+          docker exec cheri bash tools/cheri/in-image.sh env > "$RUNNER_TEMP/in-image.txt"
+          grep -v '^[A-Za-z_][A-Za-z0-9_]*=' "$RUNNER_TEMP/in-image.txt" || true
+          grep -E '^CHERI_(CLANG|SYSROOT)=' "$RUNNER_TEMP/in-image.txt" | tee -a "$GITHUB_ENV"
+          docker exec cheri sh -c 'echo "user: $(id -un); python3: $(command -v python3), $(python3 --version 2>&1)"'
+      - name: What cheribuild runs to boot CheriBSD
+        run: |
+          docker exec cheri /opt/cheri/cheribuild/cheribuild.py run-riscv64-purecap --pretend \
+            > "$RUNNER_TEMP/pretend.txt" 2>&1 || echo "cheribuild --pretend: status $?"
+          tail -n 30 "$RUNNER_TEMP/pretend.txt"
+      - name: Build the tests and run them in CheriBSD, reported only (VERIFY-300)
+        timeout-minutes: 120
+        run: tools/cheri/run-tests.sh
