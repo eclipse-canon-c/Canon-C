@@ -73501,3 +73501,133 @@ refuse the next architecture's instructions. '80 is done; the next to-do
 item is '81, ARC EM and HS. W5's miss is a runner GitHub lost, as
 VERIFY-266's was GitHub's artifact service: it is no result of the
 change's.
+
+---
+
+## VERIFY-305: Pre-registration — '81: ARC's ARCv2 EM and HS on Synopsys's QEMU for ARC, Built From Its Source: a Probe and the Tests, Measured, Report Only; Three Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-305 |
+| **Date**       | 2026-12-19 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | d9168cd5 (VERIFY-304's change; its close is pushed with this): `2` #252, green at its second attempt, `msp430 (large)` re-run after GitHub lost its runner; `8` #345 and `17` #78 green. |
+| **Scope**      | `tools/arc/`, new: `build-qemu.sh`, `qemu.sh`, `toolchain.cmake`, `arc.py`, `pins.txt` (no pin yet) and `README.md`; `platforms.yml`: a new job, `arc-qemu`, `arc`'s comment, the paths and the header's line; the ARC lines of `README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`, and the workflow map. No library code. |
+| **Category**   | To-do item '81, a ThreadX gap: ThreadX's ports to ARC EM and HS. The author's choice (2026-12-19): Synopsys's QEMU, built in CI, a report-only probe first. |
+
+### What is missing
+
+Since VERIFY-106 the `arc` job compiles every header and test for ARC's
+ARCv2 EM and HS and the ARC700, with GCC 13.3.0 and newlib 4.4.0 built
+from Ubuntu's source packages; nothing runs them, since neither QEMU nor
+GDB simulates ARC. Synopsys's own simulator, nSIM, is free only as nSIM
+Free, at v2023.06, behind a licence agreement and a request form.
+Synopsys also keeps a QEMU with an ARC port, on GitHub, under QEMU's
+licence: QEMU 7.0.0 with CPUs for the ARC600, the ARC700, the ARCv2 EM
+and HS, and ARCv3, and a machine, `arc-sim`, that runs a bare-metal
+program whose system calls are nSIM's, which newlib's libgloss makes
+(`nsim.specs`), through semihosting.
+
+### What is decided
+
+- **Synopsys's QEMU, built in CI** (the author's choice):
+  `tools/arc/build-qemu.sh` fetches the fork by a commit's hash, the head
+  of its `arc-2026.03` branch, 76e0fa90 (2023-10-10, also the head of
+  `arc-2025.06` and `arc-2025.09`), and builds `arc-softmmu` only: with
+  Ubuntu's meson, as the fork's own, 0.59.3, runs Python's distutils,
+  which Python 3.12 removed; with Ubuntu's libfdt; without slirp,
+  capstone, KVM, the tools, the guest agent, the manuals or other
+  machines' firmware; without -Werror. configure fetches three
+  submodules from QEMU's GitLab, at the commits the fork records. The
+  Actions cache keeps it, its key the commit and the script's hash. The
+  fork's newer branch, `arc-2027.03`, QEMU 10.2.2 with the ARC port, in
+  development (its last commit 2026-12-10), is not used.
+- **A job, `arc-qemu`, in `2 · Platforms`**: the `arc` job's toolchain,
+  from its entry of the cache, built if missing; QEMU's build
+  dependencies from Ubuntu; QEMU from the cache, or built; then
+  `tools/arc/arc.py` at the EM (`-mcpu=em4`, on QEMU's `arcem`) and at
+  the HS (`-mcpu=hs38`, on its `archs`), a step each, the HS's run
+  whatever the EM's did, once QEMU is there.
+- **`tools/arc/arc.py`**, on `riscv.py`'s model: the tests linked with
+  `nsim.specs`, 16 MB of heap and 1 MB of stack after the data in place of
+  the linker script's 20 KB and 64 KB, and `CANON_LIFETIME_NO_ATOMICS`
+  defined, as at the other 32-bit cores on bare metal; `qemu.sh` runs one
+  on `arc-sim` with 64 MB of RAM and semihosting, the options of
+  Synopsys's documentation. First a probe, which must exit with status 3
+  and print its line: the family as GCC has it, the type sizes, an
+  unaligned load, 1/3, a 64-bit product, a file through semihosting;
+  then the tests at the four build types, 60 seconds each; the first
+  test built must be ELF32, little-endian, ARCv2, "ARC EM" or "ARC HS" in
+  its flags, and compiled with the core's flags.
+- **Report only**: `arc.py`'s ENFORCE is off, so the tests' outcomes are
+  notices, not failures; QEMU's build failing, the probe failing, or a
+  leg with no test built fails the step. The pins come from this run,
+  and `arc.py check` joins `8 · Records` with them.
+- **The docs**: `docs/architectures.md`'s ARC row and its plans,
+  `docs/status.md`'s row, `docs/verification.md`'s table, the README's
+  ARC passage, the workflow map and `platforms.yml`'s header.
+
+### Measured here
+
+Nothing of the fork runs or is built here: CI measures first. Read here
+from its files at 76e0fa90, fetched without being built: `VERSION`
+7.0.0; its CPUs `arc600`, `arc700`, `arcem`, `archs`, `hs5x`, `hs6x` and
+`any`, each with code density and no FPU by default; `arc-sim`'s RAM
+from 0, as large as `-m` says; its semihosting handles nSIM's exit by
+exiting with the program's status, and its reads, writes, opens and
+unlinks the host's; its translator checks alignment only at `enter_s`,
+`leave_s` and the atomics (SCOND, SCONDD, ATLD), not at a plain load or
+store; it implements HS38's 64-bit loads and stores (LDD, STD)
+and its multiplier's MPYD, QMACH, DMPYH and VMPY2H; its `meson`
+submodule is meson 0.59.3; configure fetches `ui/keycodemapdb` and
+`tests/fp/`'s two, and none of its build scripts imports a module that
+Python 3.12 removed; `--version` gives no package version without the
+fork's tags, so it reads "QEMU emulator version 7.0.0".
+
+Read from Ubuntu's `binutils-source` (2.42) and `newlib-source` (4.4.0),
+downloaded here from Ubuntu's archive and not installed: ld's default
+emulation for `arc-elf32` is `arcelf`, whose script places the program
+from 0x100, then the heap (`__HEAP_SIZE`, 20 KB unless given) and the
+stack (`__STACK_SIZE`, 64 KB unless given); GCC 13.3's `LINK_SPEC` for
+`arc-elf32` names no emulation; libgloss's `arc/` has `crt0.S`,
+`nsim.specs`, `nsim-syscalls.c` and an `sbrk` between `__start_heap` and
+`__end_heap`; its `crt0.S` allows unaligned accesses at the HS; readelf
+names the machine "ARCv2" and its flags "ARC EM" or "ARC HS".
+
+- `arc.py check`: "arc check: 0 pins, 61 tests in CMakeLists.txt; 0
+  problem(s)".
+- `which_workflows.py`: `2`, `8` and `17`, `17` because `README.md`
+  changed; its check "workflow lists: 19 workflows, 828 files their jobs
+  read against their paths: 0 problem(s)", 826 at #345, the new job
+  reading `arc.py` and `build-qemu.sh`.
+- `8`'s 26 steps pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| X1 | **The workflows**: `2`, `8` and `17` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| X2 | **Synopsys's QEMU builds**: `arc-qemu`'s step "Build Synopsys's QEMU for ARC from its source" succeeds, its last lines naming "QEMU emulator version 7.0.0", the machine `arc-sim`, and the CPUs `arcem` and `archs`. | the step fails, or another version, or the machine or either CPU missing | M–L: the fork's QEMU, documented for Ubuntu 22.04, has not been built here; the runner has GCC 13, Python 3.12 and meson 1.3 |
+| X3 | **The probe**, at each core: a notice "arc em4 probe" and "arc hs38 probe", each line beginning "arc probe: ARCv2 EM, long 4, pointer 4, long long 8, double 8, long double 8, char unsigned," (at the HS "ARCv2 HS") and holding "an unaligned load 0x04030201, 1/3 0.333333333, 0x123456789 * 1000 0x471c71c6f28". | a core without its probe's notice, or another line | L: nothing of QEMU's ran here |
+| X4 | **The tests**, measured: at each core and build type a notice "arc CORE BUILD: 61 tests, …", eight in all; at each, `stopwatch_test` not built, as at LEON and MIPS with the same newlib, which declares no `clock_gettime` there, and at least 54 passed. | a leg without its notice, `stopwatch_test` built, or fewer than 54 passed | L: as X3 |
+| X5 | **`arc-qemu`**: green, with ten notices, the two probes' and the eight legs', and no other annotation. | red, or another count or annotation | L: X2 to X4 |
+| X6 | **`2`'s other jobs**, the 123 of #252: green; their notices #252's, each counted once however many times GitHub's API lists it, and times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them; GitHub's runners |
+| X7 | **`17`**: green; its notice as at #78. | another notice | H: the README's examples unchanged |
+| X8 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #345's; "workflow lists: 19 workflows, 828 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check`, `wasm.py check`, `leon.py check`, `riscv.py check` and `cortexm.py check` #345's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times, QEMU's build among them; GitHub's notices
+of queue times; how many times GitHub's API lists a notice; the probe's
+64-bit atomic and its file through semihosting; which tests fail, and
+how; the version lines.
+
+### What follows
+
+- If X2 to X5 hold, the next record pins the run's outcomes, turns
+  `arc.py`'s ENFORCE on and puts `arc.py check` in `8 · Records`; '81 is
+  then done.
+- If QEMU does not build, the next record reads why from the step's log.
+  The fork's `arc-2027.03` branch, the same port on QEMU 10.2.2, built
+  with today's tools, but in development, is the alternative: the
+  author's call.
+- If the probe fails, its line and QEMU's output say where: the system
+  calls, the memory, or an instruction.
