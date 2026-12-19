@@ -73684,6 +73684,7 @@ system call and counts a halt as one.
 | **ID**         | VERIFY-306 |
 | **Date**       | 2026-12-19 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-19 — Scored: Y1 and Y3 to Y7 MATCH; Y2 MISS. CLOSED: six of seven ("Scored", below). Both workflows green. With exit.c the probe ends with 3 after its line, a halt halts and abort() ends with 134, at the EM and the HS. The tests measured: at the EM 57 of 61 pass at each build type, contract_test failing, at the HS 58; at both, impl_defined_test and file_test are not built, as libgloss's nSIM calls have no _link for newlib's rename(), and stopwatch_test is not, as at LEON and MIPS. Y2's miss: #253's job failed, so the cache kept no QEMU, and #254 built it again. The Status above is the record as committed. |
 | **Baseline**   | 46d9f23a (VERIFY-305's change; its close is pushed with this): `8` #346 and `17` #79 green; `2` #253 red, its `arc-qemu` stopped at the probe, QEMU exiting with status 0, not 3. |
 | **Scope**      | `tools/arc/`: `exit.c`, new; `arc.py`: the link, the outcome "halts" and two controls; the comments of `qemu.sh`, `toolchain.cmake`, `pins.txt` and `README.md`; `platforms.yml`'s comment on `arc-qemu`. No library code. |
 | **Category**   | To-do item '81, a ThreadX gap: ThreadX's ports to ARC EM and HS; VERIFY-305's misses. |
@@ -73768,3 +73769,45 @@ built, and how; the version lines.
   next record reads each from its log.
 - QEMU's semihosting has no unlink: a test that removes a file fails
   there, which its pin will say.
+
+### Scored (2026-12-19)
+
+The push of f7304214, 76287530 and c2c130e9 started the two workflows
+`which_workflows.py` names, `2` #254 and `8` #347, both green, the 124
+jobs of `2` and the 2 of `8`. Their 126 jobs gave 325 notices and no
+other annotation.
+
+| # | scored |
+|---|--------|
+| Y1 | **MATCH.** `2` #254 and `8` #347 ran, and no other; the push's two earlier commits started none. |
+| Y2 | **MISS.** The step ran: "Cache not found for input keys", and QEMU was built again, in 2 minutes, then kept, "Cache saved with key". At #253 the job failed, and actions/cache keeps an entry only when its job succeeds: #253 kept none. |
+| Y3 | **MATCH.** At each core the probe's notice word for word: "arc probe: ARCv2 EM, long 4, pointer 4, long long 8, double 8, long double 8, char unsigned, 64-bit atomic lock-free 1, an unaligned load 0x04030201, 1/3 0.333333333, 0x123456789 * 1000 0x471c71c6f28, a file through semihosting yes, remove no; controls: halt: halts, exit 0; abort: fails, exit 134", ARCv2 HS at the HS. |
+| Y4 | **MATCH.** Eight notices, each of 61 tests, `stopwatch_test` not built at each, and 57 passed at the EM, 58 at the HS: "arc em4 Debug: 61 tests, 57 passed, 1 failed (contract_test 5), 3 not built (impl_defined_test, file_test, stopwatch_test)", contract_test failing 2 lines at the EM's three other build types, and "arc hs38 Debug: 61 tests, 58 passed, 0 failed, 3 not built (impl_defined_test, file_test, stopwatch_test)" at each of the HS's four. |
+| Y5 | **MATCH.** `arc-qemu` green, its ten notices the two probes' and the eight legs', and no other annotation. |
+| Y6 | **MATCH.** The 123 other jobs green, their notices #253's, each listed once, but what Y6 sets aside: the processor of the four `armhf-native` legs, part 0xd84 where #253's was 0xd49, and so their notices "not run" where #253's said "on the processor"; GitHub's notice of a queue time at `arm64_32`; and the times. |
+| Y7 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #346's line for line, the bases aside, its summary line among them; "workflow lists: 19 workflows, 828 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check`, `wasm.py check`, `leon.py check`, `riscv.py check` and `cortexm.py check` #346's. |
+
+Six of seven.
+
+**Not predicted.** Why the three tests are not built, and how
+contract_test fails. impl_defined_test and file_test: "undefined
+reference to `_link'", from newlib's `reent/linkr.c`, which its
+rename() reaches (impl_defined_test's own rename, file_test's through
+`util/file.h`'s): libgloss's nSIM calls have no `_link`. stopwatch_test:
+"implicit declaration of function 'clock_gettime'", as at LEON and MIPS.
+contract_test at the EM: at Debug, five of its comparisons of a message
+that its handler copied with strncpy() into a static buffer find it
+unequal, at contract_test.c:380, 385, 427, 439 and 530; at the three
+other build types two, at 221 and 386. At the HS it passes. At the EM, without a
+barrel shifter, newlib's strncpy and strcmp are its assembly for such
+cores (`machine/arc/strncpy.S`, `strcmp.S`), and at the HS others; which
+of newlib's code and QEMU's running of it is at fault is not measured.
+The tests' times: under 2 seconds each, random_test the slowest; each
+core's step under a minute. GitHub's notice of a queue time, at
+`arm64_32`.
+
+**Closed.** With `exit.c`, Synopsys's QEMU carries a test's status, and
+a halt, the end of a fault, counts as one. The tests run on ARC's ARCv2
+EM and HS: 57 of 61 pass at the EM and 58 at the HS at each build type,
+the rest not built or, at the EM, contract_test failing. VERIFY-307 pins
+these and enforces them.
