@@ -243,11 +243,17 @@ and passes there too (VERIFY-138).
   QEMU 8.2 have, only Espressif's own tools. On SPARC, beside LEON3 and
   ERC32 (above, VERIFY-207, VERIFY-208): LEON4 runs LEON3's code, and QEMU
   has no model of it.
-- TriCore (AURIX TC2xx and TC3xx) with the community port of GCC 13.3 and
-  newlib (NoMore201/tricore-gcc-toolchain), built from its sources, their
-  checksums pinned, the tests on QEMU's TriCore models: the author's
-  decision of 2026-11-23, in place of VERIFY-105's. A vendor's compiler
-  joins it when one comes with a licence that does not expire (below).
+- TriCore (AURIX TC2xx and TC3xx) with the community port of GCC and
+  newlib (NoMore201/tricore-gcc-toolchain), built from its sources, the
+  tests on QEMU's TriCore models: the author's decision of 2026-11-23, in
+  place of VERIFY-105's. Since VERIFY-308 the `tricore` job builds its tag
+  13.4.1, GCC 13.4.1, binutils 2.40.50 and newlib 4.2.0, from the three
+  commits that tag pins, and runs the tests on Ubuntu's QEMU 8.2 at
+  TriCore 1.6.1 and 1.6.2, the AURIX TC2x's and TC3x's cores, each test's
+  output and exit status read through QEMU's GDB stub
+  (`tools/tricore/README.md`): reported, nothing pinned yet. A vendor's
+  compiler joins it when one comes with a licence that does not expire
+  (below).
 - ARC: compiled, and run on Synopsys's QEMU for ARC, built from its
   source, at the EM and the HS since VERIFY-305, held to its pins since
   VERIFY-307 (above); the ARC700, compiled, is not run. RISC-V 32

@@ -125,8 +125,10 @@ or a test that starts passing, is seen at once.
 
 ## What is missing
 
-- **Automotive**: Infineon TriCore (AURIX), to be tested with the
-  community port of GCC on QEMU, planned, in `architectures.md`. NXP's
+- **Automotive**: Infineon TriCore (AURIX): the tests built with the
+  community port of GCC, from its sources, and run on QEMU at TriCore
+  1.6.1 and 1.6.2 since VERIFY-308, reported, not yet held to pins
+  (`tools/tricore/README.md`). NXP's
   PowerPC e200 with VLE is compiled for with NXP's GCC 4.9.4 since
   VERIFY-283, and the check enforced since VERIFY-287: every unit at
   each target and level, but `random_test.c` at `-O2` in VLE, where

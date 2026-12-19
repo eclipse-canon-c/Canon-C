@@ -1,0 +1,12 @@
+# pins.txt -- the tests on TriCore that do not pass, and why
+# (tools/tricore/tricore.py). Each line:
+#
+#   TEST  CORES  BUILDS  OUTCOME [FAILS]
+#
+# CORES: all, tc161 or tc162; BUILDS: all, or of Debug, Release,
+# RelWithDebInfo and MinSizeRel, comma-separated; OUTCOME: not-built,
+# fails N (N the lines of its output that begin with FAIL), traps, or
+# times-out. A test that no line names must pass.
+#
+# None yet: VERIFY-308's run measures the outcomes, reported and not
+# enforced (tricore.py's ENFORCE is off).
