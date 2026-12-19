@@ -74276,3 +74276,59 @@ the eight legs, stopwatch_test alone not built, as newlib 4.2.0 declares
 no `clock_gettime` for TriCore. `build-toolchain.sh` says what it builds,
 `t-tricore`'s 32 multilibs. The next record pins stopwatch_test and holds
 the runs to it.
+
+---
+
+## VERIFY-310: Pre-registration — '15: TriCore's Pin: VERIFY-309's Outcome at TriCore 1.6.1 and 1.6.2 Held, `tricore.py check` in 8 · Records; Three Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-310 |
+| **Date**       | 2026-12-19 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 0f8b63ef (VERIFY-309's change; its close is pushed with this): `2` #257 and `8` #350 green. |
+| **Scope**      | `tools/tricore/pins.txt`: one pin and its reason; `tools/tricore/tricore.py`: ENFORCE on; `records.yml`: a step, `tricore.py check`; `platforms.yml`'s comments; the TriCore lines of `README.md`, `docs/architectures.md` (a row in place of the plan), `docs/status.md` (a row), `docs/verification.md`, `docs/implementation-defined.md`, `tools/tricore/README.md` and the workflow map. No library code. |
+| **Category**   | To-do item '15, its last step. The author's choice (2026-12-19): the file system first (VERIFY-309), then the rest pinned and enforced. |
+
+### Measured here
+
+- The pin against #257's eight legs: no difference at any, by
+  `tricore.py`'s own `read_pins` and `expected` over the log's outcomes.
+- `tricore.py check`: "tricore check: 1 pin, 61 tests in CMakeLists.txt; 0
+  problem(s)", the count's noun now singular for one.
+- `which_workflows.py`: `2`, `8` and `17`, `17` because `README.md`
+  changed; its check "workflow lists: 19 workflows, 832 files their jobs
+  read against their paths: 0 problem(s)", 831 at #350, `8` now reading
+  `tricore.py`.
+- `tricore.py`'s file server, two lines of it reflowed, run again on Arm
+  as in VERIFY-309: the probe's file and scope_test, file_test and
+  impl_defined_test as then.
+- `8`'s steps pass with the record and the change, the new one among
+  them.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| C1 | **The workflows**: `2`, `8` and `17` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| C2 | **The toolchain from the cache**: `tricore`'s step "Build the community's GCC for TriCore from its three commits" skipped, the entry #257 saved restored. | the step runs | H: `build-toolchain.sh` unchanged |
+| C3 | **The probes**: their two notices #257's word for word, controls included. | another line | H: the same sources, toolchain and QEMU |
+| C4 | **The legs, as pinned**: eight notices, each "61 tests, 60 passed, 0 failed, 1 not built (stopwatch_test); as pinned". | another notice, or a difference | H: as C3 |
+| C5 | **`tricore`**: green, with its ten notices and no other annotation. | red, or another count or annotation | H |
+| C6 | **`2`'s other jobs**, the 124 of #257: green; their notices #257's, each counted once however many times GitHub's API lists it, and times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them; GitHub's runners |
+| C7 | **`17`**: green; its notice as at #80. | another notice | H: the README's examples unchanged |
+| C8 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #350's; "workflow lists: 19 workflows, 832 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check`, `wasm.py check`, `leon.py check`, `riscv.py check`, `cortexm.py check` and `arc.py check` #350's; and "tricore check: 1 pin, 61 tests in CMakeLists.txt; 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times; how many
+times GitHub's API lists a notice.
+
+### What follows
+
+- If C2 to C5 and C8 hold, '15 is done: the tests run on TriCore 1.6.1
+  and 1.6.2 with the community's GCC and are held to their pin, which
+  `8 · Records` checks. The next to-do item is '93, saturating
+  arithmetic and CRCs.
+- Possible rows, the author's call: libatomic in place of
+  `CANON_LIFETIME_NO_ATOMICS`, which this toolchain builds; the TC27x's
+  own memory map, on `KIT_AURIX_TC277_TRB`; TriCore 1.8, the AURIX
+  TC4x's core, when a QEMU models it.
