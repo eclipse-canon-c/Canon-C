@@ -73821,6 +73821,7 @@ these and enforces them.
 | **ID**         | VERIFY-307 |
 | **Date**       | 2026-12-19 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-19 — Scored: Z1 to Z8 MATCH. CLOSED: eight of eight ("Scored", below). The three workflows green at their first attempt. QEMU came from the cache, the probes read as at #254, and the eight legs as pinned: 57 of 61 at the EM and 58 at the HS at each build type; `8` checks ARC's pins. '81 is done. The Status above is the record as committed. |
 | **Baseline**   | c2c130e9 (VERIFY-306's change; its close is pushed with this): `2` #254 and `8` #347 green. |
 | **Scope**      | `tools/arc/pins.txt`: five pins and their reasons; `tools/arc/arc.py`: ENFORCE on; `records.yml`: a step, `arc.py check`; `platforms.yml`'s comments; the ARC lines of `README.md`, `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, `docs/implementation-defined.md`, `tools/arc/README.md` and the workflow map. No library code. |
 | **Category**   | To-do item '81, a ThreadX gap: ThreadX's ports to ARC EM and HS; its last step. |
@@ -73892,3 +73893,35 @@ times GitHub's API lists a notice.
   rename and remove failing; contract_test at the EM, newlib's strncpy
   and strcmp for cores without a barrel shifter run alone under QEMU and
   against their C versions; the ARC700, which QEMU models too.
+
+### Scored (2026-12-19)
+
+The push of 0933fd9d, 3d787dca and dbe27d8a started the three workflows
+`which_workflows.py` names, `2` #255, `8` #348 and `17` #80, all green at
+their first attempt. Their 127 jobs gave 326 notices and no other
+annotation.
+
+| # | scored |
+|---|--------|
+| Z1 | **MATCH.** `2` #255, `8` #348 and `17` #80 ran, and no other; the push's two earlier commits started none. |
+| Z2 | **MATCH.** The step skipped, the entry #254 kept restored: "Cache restored from key: qemu-arc-76e0fa9053b4184a29c9077959d484047eefe521". |
+| Z3 | **MATCH.** The two probes' notices #254's word for word, the controls' "halt: halts, exit 0; abort: fails, exit 134" at each core. |
+| Z4 | **MATCH.** The eight notices as predicted, each ending "as pinned": "arc em4 Debug: 61 tests, 57 passed, 1 failed (contract_test 5), 3 not built (impl_defined_test, file_test, stopwatch_test); as pinned", the EM's three others with "contract_test 2", and at each of the HS's four "61 tests, 58 passed, 0 failed, 3 not built (impl_defined_test, file_test, stopwatch_test); as pinned". |
+| Z5 | **MATCH.** `arc-qemu` green, its ten notices and no other annotation. |
+| Z6 | **MATCH.** The 123 other jobs green, their notices #254's, each listed once, but what Z6 sets aside: the processor of `armhf-native (Release, off)` and `(Debug, off)`, part 0xd49 where #254's was 0xd84, and so their notices "on the processor" where #254's said "not run"; GitHub's notice of a queue time at `arm64_32`; and the times. |
+| Z7 | **MATCH.** `17` green, its notice as at #79. |
+| Z8 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #347's line for line, the bases aside, its summary line among them; "workflow lists: 19 workflows, 829 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check`, `wasm.py check`, `leon.py check`, `riscv.py check` and `cortexm.py check` #347's; and "arc check: 5 pins, 61 tests in CMakeLists.txt; 0 problem(s)". |
+
+Eight of eight.
+
+**Not predicted.** The times: each core's step under a minute, each leg
+0.1 to 0.4 minutes, `2` 21.9 minutes. GitHub's notice of a queue time,
+at `arm64_32`.
+
+**Closed.** The tests run on ARC's ARCv2 EM and HS on Synopsys's QEMU
+for ARC, built from its source and cached, each test's status carried
+by `exit.c` and a halt counted as one, and are held to five pins with
+their reasons, which `8 · Records` checks. '81 is done. Possible rows,
+the author's call: a `_link` that fails, so that impl_defined_test and
+file_test build there; contract_test at the EM, newlib's strncpy and
+strcmp for cores without a barrel shifter run alone; the ARC700.
