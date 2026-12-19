@@ -73674,3 +73674,97 @@ by a halt, which QEMU ends with status 0, as it ends a fault through
 crt0.S's vectors. Had the probe not checked its status, a test that
 faults would have passed. VERIFY-306 ends the tests by nSIM's exit
 system call and counts a halt as one.
+
+---
+
+## VERIFY-306: Pre-registration — '81: A Test's End on Synopsys's QEMU for ARC by nSIM's Exit System Call, a Halt Counted as One; the Probe, Two Controls and the Tests at the EM and the HS, Measured, Report Only; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-306 |
+| **Date**       | 2026-12-19 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 46d9f23a (VERIFY-305's change; its close is pushed with this): `8` #346 and `17` #79 green; `2` #253 red, its `arc-qemu` stopped at the probe, QEMU exiting with status 0, not 3. |
+| **Scope**      | `tools/arc/`: `exit.c`, new; `arc.py`: the link, the outcome "halts" and two controls; the comments of `qemu.sh`, `toolchain.cmake`, `pins.txt` and `README.md`; `platforms.yml`'s comment on `arc-qemu`. No library code. |
+| **Category**   | To-do item '81, a ThreadX gap: ThreadX's ports to ARC EM and HS; VERIFY-305's misses. |
+
+### What is missing
+
+VERIFY-305's `arc-qemu` built Synopsys's QEMU for ARC in 3 minutes and
+ran its probe at the EM and the HS: the line as predicted, but QEMU
+exited with status 0, not 3. newlib 4.4.0's libgloss ends a program in
+`_exit` by `_exit_halt`, a halt of the CPU, not by nSIM's exit system
+call, and the fork's QEMU ends a halt as the guest's shutdown, with
+status 0. A fault ends at the same halt, through crt0.S's vectors: by
+its status alone, a test that faults would pass.
+
+### What is decided
+
+- **`tools/arc/exit.c`**, linked into each test and the probe with
+  `-Wl,--wrap=_exit` and `-Wl,--wrap=_kill`, compiled by `arc.py` for
+  the core: `_exit` writes `canon-arc: exit` on a line of its own, then
+  makes nSIM's exit system call (r8 1, SWI, as libgloss makes its own),
+  with which QEMU exits with the status; `_kill`, abort()'s way through
+  raise(), ends so with 128 and the signal. newlib's exit() and crt0.S
+  after `main` reach `_exit` through newlib's exit(); libgloss's own
+  `_exit` and `_kill` stay, uncalled.
+- **"halts"**: a test that ends with status 0 without that line has
+  halted; `arc.py` counts it so, a failure, never a pass, and a pin may
+  say it.
+- **The probe must end with 3 after the line**, and **two controls**
+  follow it: a program that halts the CPU (FLAG 1) must halt, and one
+  that calls abort() must end with 134 after the line. The probe's
+  notice carries the controls' outcomes.
+- **Still measured, report only**: `arc.py`'s ENFORCE is off; the pins
+  come from this run.
+
+### Measured here
+
+Nothing of ARC runs or builds here: no compiler for it, and QEMU's fork
+is CI's. Read from VERIFY-305's run (`2` #253) and the sources:
+
+- The probe's line at #253, at both cores, after `arc-sim` loaded and ran
+  it: as predicted there, with "64-bit atomic lock-free 1" and "a file
+  through semihosting yes, remove no".
+- The fork's semihosting: SYS_exit (r8 1) exits QEMU with r0; it
+  handles read, write, open, close, lseek, times, time, gettimeofday,
+  fstat, stat, errno, argc, argv and memset, and nothing else, unlink
+  among them (-1); setting STATUS32's H bit, FLAG 1, asks for the
+  guest's shutdown.
+- newlib 4.4.0: libgloss's system call on the ARCv2 is SWI and two
+  NOPs, the number in r8; crt0.S jumps to exit() after `main`; abort()
+  raises SIGABRT, then calls `_exit(1)`; raise() with SIG_DFL reaches
+  `_kill` through `_kill_r`; ARC's newlib has long long in printf by
+  default.
+- `arc.py check`: "arc check: 0 pins, 61 tests in CMakeLists.txt; 0
+  problem(s)".
+- `which_workflows.py`: `2` and `8`; its check "workflow lists: 19
+  workflows, 828 files their jobs read against their paths: 0
+  problem(s)".
+- `8`'s 26 steps pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Y1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| Y2 | **QEMU from the cache**: `arc-qemu`'s step "Build Synopsys's QEMU for ARC from its source" skipped, its key, the commit and `build-qemu.sh`'s hash, unchanged since #253. | the step runs | H |
+| Y3 | **The probe and its controls**, at each core: a notice "arc em4 probe" and "arc hs38 probe", each "arc probe: ARCv2 EM, long 4, pointer 4, long long 8, double 8, long double 8, char unsigned, 64-bit atomic lock-free 1, an unaligned load 0x04030201, 1/3 0.333333333, 0x123456789 * 1000 0x471c71c6f28, a file through semihosting yes, remove no; controls: halt: halts, exit 0; abort: fails, exit 134" (ARCv2 HS at the HS). | a core without that notice, or another line | M: `exit.c` not compiled here; the line as at #253 |
+| Y4 | **The tests**, measured: at each core and build type a notice "arc CORE BUILD: 61 tests, …", eight in all; at each, `stopwatch_test` not built, as at LEON and MIPS with the same newlib, and at least 54 passed. | a leg without its notice, `stopwatch_test` built, or fewer than 54 passed | L–M: no test ran at #253 |
+| Y5 | **`arc-qemu`**: green, with ten notices, the two probes' and the eight legs', and no other annotation. | red, or another count or annotation | M–L: Y3 and Y4 |
+| Y6 | **`2`'s other jobs**, the 123 of #253: green; their notices #253's, each counted once however many times GitHub's API lists it, and times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them; GitHub's runners |
+| Y7 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #346's; "workflow lists: 19 workflows, 828 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check`, `wasm.py check`, `leon.py check`, `riscv.py check` and `cortexm.py check` #346's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times; how many
+times GitHub's API lists a notice; which tests fail, halt or are not
+built, and how; the version lines.
+
+### What follows
+
+- If Y3 to Y5 hold, the next record pins the run's outcomes, turns
+  `arc.py`'s ENFORCE on and puts `arc.py check` in `8 · Records`; '81 is
+  then done.
+- A test that halts names its place only by its output so far; the
+  next record reads each from its log.
+- QEMU's semihosting has no unlink: a test that removes a file fails
+  there, which its pin will say.
