@@ -74153,6 +74153,7 @@ multilibs are not what it builds; the next record corrects it.
 | **ID**         | VERIFY-309 |
 | **Date**       | 2026-12-19 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-19 — Scored: B1 to B7 MATCH. CLOSED: seven of seven ("Scored", below). The two workflows green at their first attempt. The toolchain built again in 25 minutes, its multilibs #256's; the probes wrote, read back, renamed and removed a file through the GDB stub; and at each of the eight legs 60 of 61 tests passed, scope_test, file_test and impl_defined_test among them, stopwatch_test alone not built. The Status above is the record as committed. |
 | **Baseline**   | 159965cf (VERIFY-308's change; its close is pushed with this): `2` #256 and `8` #349 green. |
 | **Scope**      | `tools/tricore/sys.c`: a file's calls as requests at a breakpoint, `rename` wrapped; `tools/tricore/tricore.py`: the requests done on the host's files, `-Wl,--wrap=rename`, the probe's file; `tools/tricore/build-toolchain.sh`: the override of the multilibs gone, its comment; `tools/tricore/README.md`, `platforms.yml`'s comment, and the TriCore lines of `docs/architectures.md`, `docs/verification.md` and the workflow map. No library code. |
 | **Category**   | To-do item '15, its second record. The author's choice (2026-12-19, "File system first"): the runs get files through the debugger interface, so that the three tests that failed at their files can pass; measured first, then the rest pinned and enforced. |
@@ -74245,3 +74246,33 @@ the cache entry's size.
   `tricore.py check` in `8 · Records`; '15 is then done.
 - If a file test fails, its FAIL lines and the request say where: the
   flags, an error's number, a short read or write, or the host.
+
+### Scored (2026-12-19)
+
+The push of ba071d92, 60c1d69d and 0f8b63ef started the two workflows
+`which_workflows.py` names, `2` #257 and `8` #350, both green at their
+first attempt. Their 127 jobs gave 335 notices and no other annotation.
+
+| # | scored |
+|---|--------|
+| B1 | **MATCH.** `2` #257 and `8` #350 ran, and no other; the push's two earlier commits started none. |
+| B2 | **MATCH.** The step built the toolchain again in 25 minutes, the cache having no entry for the script's new hash: "tricore-elf-gcc (tricore-gcc-toolchain) 13.4.1 20260422", and its two lists of multilibs #256's, line for line; the next step saved its entry, 58 MB. Its stages: the fetches 1 minute, binutils 1, GCC's compiler 6, newlib and libgloss 9, GCC with libgcc and libatomic 9. |
+| B3 | **MATCH.** The two probes' notices as quoted: "tricore probe: TriCore 161, device 2700, long 4, pointer 4, long long 8, double 8, long double 8, char signed, int lock-free 2, 64-bit lock-free 1, 1/3 0.333333333, 0x123456789 * 1000 0x471c71c6f28, malloc(1000000) yes, a file written and read back yes, renamed yes, removed yes", and at 1.6.2 "TriCore 162, device 3900" and the rest the same; their controls "abort: exit 134, aborts; trap: exit 133, canon-tricore: trap class 2, TIN 1, from 0x80000608", at 1.6.2 from 0x80000508, as at #256. |
+| B4 | **MATCH.** Eight notices, each "61 tests, 60 passed, 0 failed, 1 not built (stopwatch_test)". |
+| B5 | **MATCH.** `tricore` green, with its ten notices, the two probes' and the eight legs', and no other annotation. |
+| B6 | **MATCH.** The 124 other jobs green, their notices #256's, each listed once, but what B6 sets aside: the processor of `armhf-native (Release, off)`, part 0xd49 where #256's was 0xd84, and so its notice; GitHub's notice of a queue time at `arm64_32`; and the times. |
+| B7 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #349's line for line, the bases aside, its summary line among them; "workflow lists: 19 workflows, 831 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check`, `wasm.py check`, `leon.py check`, `riscv.py check`, `cortexm.py check` and `arc.py check` #349's. |
+
+Seven of seven.
+
+**Not predicted.** The times: the build 25 minutes, 11 fewer than at
+#256 on the same sources, its cache entry 58 MB again, each core's step
+under a minute, each leg 0.2 minutes, `2` 28 minutes. GitHub's notice of
+a queue time, at `arm64_32`.
+
+**Closed.** The tests on TriCore 1.6.1 and 1.6.2 have their files
+through QEMU's GDB stub and POSIX's `rename`: 60 of 61 pass at each of
+the eight legs, stopwatch_test alone not built, as newlib 4.2.0 declares
+no `clock_gettime` for TriCore. `build-toolchain.sh` says what it builds,
+`t-tricore`'s 32 multilibs. The next record pins stopwatch_test and holds
+the runs to it.
