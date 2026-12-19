@@ -73350,6 +73350,7 @@ which QEMU 8.2 does not model, are compiled nowhere yet.
 | **ID**         | VERIFY-304 |
 | **Date**       | 2026-12-18 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-19 — Scored: W1 to W4, W6 and W7 MATCH; W5 MISS. CLOSED: six of seven ("Scored", below). The three workflows ran; `8` and `17` green at their first attempt, `2` red at its first, one of its 123 jobs, `msp430 (large)`, lost by GitHub's runner during its checkout, and green when that job was re-run, its eight notices #251's. The tests run on ARM9 and ARM11 under qemu-user, the ARM926EJ-S and the ARM1136JF-S, with Ubuntu's armel GCC and glibc: 61 of 61 at each of the eight legs, their notices and the control's lines word for word as measured here. The Status above is the record as committed. |
 | **Baseline**   | 104dc31c (VERIFY-303's change; its close is pushed with this): its four runs green, `2` #251, `3` #179, `8` #344 and `17` #77. |
 | **Scope**      | `platforms.yml`: a new job, `armel`, and the header's line; the 32-bit Arm lines of `README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`, and the workflow map. No library code. |
 | **Category**   | To-do item '80, a ThreadX gap: ThreadX's ports to ARM9 and ARM11. |
@@ -73462,3 +73463,41 @@ lines.
   bare metal, with newlib or picolibc, would be a row of its own, if the
   author wants it.
 - If a leg differs, the next record reads it from the run.
+
+### Scored (2026-12-19)
+
+The push of d699968f, 8edb7023 and d9168cd5 started the three workflows
+`which_workflows.py` names. `8` and `17` were green at their first
+attempt. `2` was red at its first: of its 123 jobs, `msp430 (large)`
+stopped in `actions/checkout`, and GitHub failed it 45 minutes later,
+"The hosted runner lost communication with the server"; the other 122
+were green, done 22.7 minutes after the run started. Re-run by the
+author, that job was green in 6.7 minutes, its eight notices #251's, so
+that the run is green. At the first attempt the 126 jobs gave 308
+notices, GitHub's failure and no other annotation.
+
+| # | scored |
+|---|--------|
+| W1 | **MATCH.** `2` #252, `8` #345 and `17` #78 ran, and no other; the push's two earlier commits started none. |
+| W2 | **MATCH.** `armel (arm926, Release, off)`, `(arm926, Release, debug)`, `(arm926, Debug, off)` and `(arm926, Debug, debug)` green, each "100% tests passed, 0 tests failed out of 61"; their notices those measured here word for word, as "armel arm926 Release off: Armv5TEJ (ARM926EJ-S), ARM state, soft float; 61 test binaries: Armv6 instructions in 0, VFP instructions in 0, libatomic in 1", "libatomic in 24" at `debug`. |
+| W3 | **MATCH.** The ARM1136JF-S's four green, each "100% tests passed, 0 tests failed out of 61"; their notices those measured here word for word, as "armel arm1136 Release off: Armv6 (ARM1136JF-S), ARM state, VFPv2 under armel's soft-float calling convention; 61 test binaries: Armv6 instructions in 9, VFP instructions in 13, libatomic in 1"; 9, 14 and 24 at Release `debug`, 58, 12 and 1 at Debug `off`, 58, 12 and 24 at Debug `debug`. |
+| W4 | **MATCH.** At each of the eight legs the control's line measured here for its core: "built for arm926: exit status 0 under arm926; built with -mcpu=arm1136jf-s -mfpu=vfp -mfloat-abi=softfp: 132 under arm926, 0 under arm1136" at the ARM926EJ-S's four, "built for arm1136: exit status 0 under arm1136; built with -march=armv7-a: 132 under arm1136, 0 under max" at the ARM1136JF-S's. |
+| W5 | **MISS.** Of the 115, `msp430 (large)` failed at the first attempt: its runner stopped in `actions/checkout`, and GitHub's annotation, "The hosted runner lost communication with the server. Anything in your workflow that terminates the runner process, starves it for CPU/Memory, or blocks its network access can cause this error.", is one W5 rules out, and its eight notices were missing. Re-run, it was green, its eight notices #251's. The other 114 were green, their notices #251's, each listed once, but what W5 sets aside: the processor of `armhf-native (Release, off)`, part 0xd84 where #251's was 0xd49, and so its notice "not run" where #251's said "on the processor"; GitHub's notice of a queue time at `arm64_32`; and the times. |
+| W6 | **MATCH.** `17` green, its notice as at #77. |
+| W7 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #344's line for line, the base aside; its summary line, "workflow lists: 19 workflows, 826 files their jobs read against their paths: 0 problem(s)", and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check`, `wasm.py check`, `leon.py check`, `riscv.py check` and `cortexm.py check` #344's. |
+
+Six of seven.
+
+**Not predicted.** The times: each of the eight new legs between 38 and
+67 s; `2`'s other jobs done 22.7 minutes after it started. GitHub's
+notice of a queue time: one, at `arm64_32`. The version lines, as here:
+"arm-linux-gnueabi-gcc (Ubuntu 13.3.0-6ubuntu2~24.04) 13.3.0" and
+"qemu-arm version 8.2.2 (Debian 1:8.2.2+ds-0ubuntu1.20)".
+
+**Closed.** Canon-C's tests run on ARM9 and ARM11, the ARM926EJ-S and
+the ARM1136JF-S, under qemu-user, with Ubuntu's armel GCC and glibc,
+each binary's architecture, FPU and state checked, and each CPU shown to
+refuse the next architecture's instructions. '80 is done; the next to-do
+item is '81, ARC EM and HS. W5's miss is a runner GitHub lost, as
+VERIFY-266's was GitHub's artifact service: it is no result of the
+change's.
