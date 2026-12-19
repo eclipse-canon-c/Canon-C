@@ -250,8 +250,9 @@ and passes there too (VERIFY-138).
   13.4.1, GCC 13.4.1, binutils 2.40.50 and newlib 4.2.0, from the three
   commits that tag pins, and runs the tests on Ubuntu's QEMU 8.2 at
   TriCore 1.6.1 and 1.6.2, the AURIX TC2x's and TC3x's cores, each test's
-  output and exit status read through QEMU's GDB stub
-  (`tools/tricore/README.md`): reported, nothing pinned yet. A vendor's
+  output and exit status read, and its files served from the host's,
+  through QEMU's GDB stub (`tools/tricore/README.md`): reported, nothing
+  pinned yet. A vendor's
   compiler joins it when one comes with a licence that does not expire
   (below).
 - ARC: compiled, and run on Synopsys's QEMU for ARC, built from its

@@ -2,7 +2,7 @@
 # tools/tricore/build-toolchain.sh BINUTILS GCC NEWLIB PREFIX -- the
 # community's GCC for TriCore (github.com/NoMore201/tricore-gcc-toolchain,
 # its tag 13.4.1, under the GPL), built from the three commits its
-# submodules pin there (VERIFY-308):
+# submodules pin there (VERIFY-308, VERIFY-309):
 #
 #   BINUTILS  github.com/NoMore201/tricore-binutils-gdb   binutils 2.40.50,
 #             with HighTec's TriCore port: the assembler, the linker
@@ -23,11 +23,12 @@
 #     signed by Ubuntu's archive, in place of the tarballs Makefile.in
 #     downloads; no ISL, which only -floop options use;
 #   - the target libraries without -g, which -g does not change;
-#   - the multilibs of the two cores the tests run on, TriCore 1.6.1 and
-#     1.6.2 (mtc161, mtc162) and the default, by MULTILIB_OPTIONS on
-#     make's command line, in place of the 40-odd of t-tricore; the
-#     libraries of those two are built as Makefile.in builds them;
 #   - no NLS, and no QEMU: Ubuntu's runs the tests (tricore.py).
+# The multilibs are t-tricore's, as Makefile.in builds them: 32 with the
+# default, TriCore 1.3.1, 1.6, 1.6.1, 1.6.2 and 1.8 and their short-double
+# and soft-float variants (VERIFY-308's run: 36 minutes in all). Make's
+# command line cannot narrow them: GCC's top-level Makefile passes no
+# command-line variable to its sub-makes (VERIFY-308).
 set -eu
 
 if [ "$#" -ne 4 ]; then
@@ -80,13 +81,6 @@ fetch https://github.com/EEESlab/tricore-newlib-cygwin.git "$newlib_commit" "$wo
 PATH=$prefix/bin:$PATH
 export PATH
 
-multimake() {  # make, for GCC: the two cores' multilibs and the default;
-               # t-tricore's MULTILIB_MATCHES still map each -mcpu device
-               # to its core's
-  make MAKEINFO=true "MULTILIB_OPTIONS=mtc161/mtc162" "MULTILIB_DIRNAMES=tc161 tc162" \
-    "MULTILIB_EXCEPTIONS=" "$@"
-}
-
 # MAKEINFO=true: no manual is built (a checkout has none built).
 echo "== binutils"
 mkdir -p "$work/build-binutils" && cd "$work/build-binutils"
@@ -112,8 +106,8 @@ gcc_configure() {
 echo "== GCC's compiler"
 mkdir -p "$work/build-gcc-stage1" && cd "$work/build-gcc-stage1"
 step configure.log gcc_configure
-step make.log multimake -j"$jobs" all-gcc
-step install.log multimake install-strip-gcc
+step make.log make -j"$jobs" all-gcc MAKEINFO=true
+step install.log make install-strip-gcc MAKEINFO=true
 echo "multilibs:"
 tricore-elf-gcc -print-multi-lib
 
@@ -128,8 +122,8 @@ step install.log make install MAKEINFO=true
 echo "== GCC, with libgcc and libatomic, against newlib"
 mkdir -p "$work/build-gcc-stage2" && cd "$work/build-gcc-stage2"
 step configure.log gcc_configure
-step make.log multimake -j"$jobs" all
-step install.log multimake install-strip
+step make.log make -j"$jobs" all MAKEINFO=true
+step install.log make install-strip MAKEINFO=true
 
 echo "== installed in $prefix/bin:"
 ls "$prefix/bin"

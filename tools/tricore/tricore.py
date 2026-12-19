@@ -2,20 +2,24 @@
 """
 tricore.py -- the test suite on TriCore, the cores of Infineon's AURIX
 microcontrollers, with the community's GCC, on Ubuntu's QEMU (the
-tricore job, '15, VERIFY-308).
+tricore job, '15, VERIFY-308, VERIFY-309).
 
 GCC has no TriCore port upstream, nor Ubuntu a TriCore compiler. The
 community's (github.com/NoMore201/tricore-gcc-toolchain, its tag 13.4.1)
 carries HighTec's port: binutils 2.40.50, GCC 13.4.1, and newlib 4.2.0
 with libgloss's libos, its system calls; build-toolchain.sh builds it from
-the three commits that tag pins, C only, with the multilibs of the two
-cores here. Ubuntu's QEMU 8.2 runs the tests on its tricore_testboard:
+the three commits that tag pins, C only, with t-tricore's 32 multilibs,
+as the community builds it. Ubuntu's QEMU 8.2 runs the tests on its tricore_testboard:
 RAM, and a device that ends QEMU, but no UART, and QEMU has no
 semihosting for TriCore. So this reads each test's output and its exit
 status from the test's memory, through QEMU's GDB stub (-gdb, on a Unix
 socket): sys.c's write() calls canon_tc_put() with the bytes in
 canon_tc_out, and its _exit calls canon_tc_exit() with the status in
-canon_tc_status; a breakpoint at each stops QEMU there. A trap reaches
+canon_tc_status; a breakpoint at each stops QEMU there. A file's open,
+close, read, write, lseek, unlink and rename call canon_tc_call() with
+the request in canon_tc_req, where this does it on the host's files, in
+the test's working directory, and writes back the result (Files,
+VERIFY-309). A trap reaches
 the start file's trap table, crt0's first_trap_table, where a breakpoint
 at each class's entry stops it: the test "traps", with the class and the
 TIN, and does not pass.
@@ -28,8 +32,9 @@ TIN, and does not pass.
 Each test of CMakeLists.txt is built with the toolchain's start file
 (crt0-<device>.o, its trap table among it) and C library, linked with
 testboard.x in place of the device's memory-<device>.x (the board's RAM
-is not the device's), sys.c (-Wl,--wrap=main, -Wl,--wrap=_exit) and
-tools/msp430/tmpfile.c (-Wl,--wrap=tmpfile: no file system), and run,
+is not the device's), sys.c (-Wl,--wrap=main, -Wl,--wrap=_exit,
+-Wl,--wrap=rename) and tools/msp430/tmpfile.c (-Wl,--wrap=tmpfile, a
+stream in memory, as at MSP430 and LEON3), and run,
 at the four build types of CMake: Debug (-O0), Release (-O3),
 RelWithDebInfo (-O2) and MinSizeRel (-Os), with CANON_LIFETIME_NO_ATOMICS
 defined, as at the other 32-bit cores on bare metal. A test passes when
@@ -37,7 +42,8 @@ it exits with status 0, within TIMEOUT seconds. Before the tests, a probe
 checks that the GDB stub carries a program's output and exit status, and
 prints the core and the device as the compiler has them, the type sizes,
 a double's division, a 64-bit product, whether the heap gives 1 MB, and
-what fopen() does; then two controls: abort() must end with 134, 128 and
+whether a file is written and read back, renamed and removed; then two
+controls: abort() must end with 134, 128 and
 SIGABRT, and a word that is no instruction must trap, class 2, TIN 1
 (IOPC), not pass.
 
@@ -47,8 +53,8 @@ what the test does there: "not-built", "fails N" (N the lines its output
 begins with FAIL), "traps", or "times-out", stopped at PINNED_TIMEOUT
 seconds. A test the pins do not name must pass. An outcome other than its
 pin's is a difference; with ENFORCE, a difference fails the run, unless
-the run is --report-only. ENFORCE is off: VERIFY-308 measures, and
-pins.txt has no pin yet. A run whose toolchain or QEMU is missing, that
+the run is --report-only. ENFORCE is off: VERIFY-308 and VERIFY-309
+measure, and pins.txt has no pin yet. A run whose toolchain or QEMU is missing, that
 cannot configure, whose probe or controls fail, that finds no test,
 builds none, or builds a binary that is not a little-endian TriCore ELF
 of the core, always fails.
@@ -70,6 +76,7 @@ scripts'. "check" holds pins.txt: each pin well formed, naming a test of
 CMakeLists.txt, no two pins for the same test and leg, and the support
 files there.
 """
+import errno
 import json
 import os
 import re
@@ -94,7 +101,7 @@ import msp430   # noqa: E402
 PINS = os.path.join(HERE, 'pins.txt')
 OUT = 'tricore_out'
 TITLE = 'tricore'
-ENFORCE = False       # VERIFY-308 measures: no pin yet
+ENFORCE = False       # VERIFY-308 and VERIFY-309 measure: no pin yet
 TIMEOUT = 60          # seconds a test, under QEMU
 PINNED_TIMEOUT = 30   # seconds a test pinned to time out
 SHOWN = 6             # differences named in a notice
@@ -111,10 +118,11 @@ CORES = {
 }
 DEFINES = '-DCANON_LIFETIME_NO_ATOMICS'
 MEMORY = os.path.join(HERE, 'testboard.x')
-# The tests' tmpfile(), in memory (fmemopen), as at MSP430 and LEON3:
-# sys.c has no file system.
+# The tests' tmpfile(), in memory (fmemopen), as at MSP430 and LEON3; and
+# rename() in sys.c, POSIX's, as newlib makes it of libos's link(), which
+# calls abort() (VERIFY-308).
 TMPFILE_C = os.path.join(ROOT, 'tools', 'msp430', 'tmpfile.c')
-WRAPS = ['-Wl,--wrap=main', '-Wl,--wrap=_exit', '-Wl,--wrap=tmpfile']
+WRAPS = ['-Wl,--wrap=main', '-Wl,--wrap=_exit', '-Wl,--wrap=tmpfile', '-Wl,--wrap=rename']
 BUILDS = cortexm.BUILDS
 SUPPORT = ('sys.c', 'testboard.x', 'toolchain.cmake', 'build-toolchain.sh', 'pins.txt',
            'README.md')
@@ -128,13 +136,25 @@ LOST_LINE = 'canon-tricore: QEMU'      # exec's line when QEMU ends or stops els
 TRAP_STATUS = 133                      # 128 and SIGTRAP
 LOST_STATUS = 125
 OUT_BYTES = 1024                       # sys.c's canon_tc_out
-SYMBOLS = ('canon_tc_put', 'canon_tc_exit', 'canon_tc_out', 'canon_tc_out_len',
-           'canon_tc_status', 'first_trap_table')
+SYMBOLS = ('canon_tc_put', 'canon_tc_call', 'canon_tc_exit', 'canon_tc_out', 'canon_tc_out_len',
+           'canon_tc_status', 'canon_tc_req', 'canon_tc_path', 'first_trap_table')
+# sys.c's file requests (VERIFY-309): canon_tc_req's eight words, its
+# operations, open()'s flags and the errors, as sys.c has them.
+REQ_WORDS = 8          # op, fd, flags, mode, length, offset, result, error
+REQ_RESULT = 6
+PATH_BYTES = 256       # each of sys.c's two canon_tc_path
+OPEN, CLOSE, READ, WRITE, LSEEK, UNLINK, RENAME = range(1, 8)
+O_WRONLY, O_RDWR, O_APPEND, O_CREAT, O_TRUNC, O_EXCL = 0x01, 0x02, 0x10, 0x20, 0x40, 0x80
+ERRORS = {errno.ENOENT: 1, errno.EEXIST: 2, errno.EACCES: 3, errno.EPERM: 3, errno.EBADF: 4,
+          errno.EINVAL: 5, errno.EISDIR: 6, errno.ENOTDIR: 7, errno.ENOSPC: 8, errno.EMFILE: 9,
+          errno.ESPIPE: 10, errno.ENAMETOOLONG: 11}
+E_IO = 13              # any other: sys.c's EIO
+FILES = 64             # a test's files open at once
 
-PROBE = r'''#include <errno.h>
-#include <stdint.h>
+PROBE = r'''#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 int main(void)
 {
@@ -142,18 +162,24 @@ int main(void)
     volatile uint64_t a = 0x123456789u, b = 1000u;
     uint64_t product;
     void *heap;
+    char back[8] = "";
     FILE *f;
-    int file_errno;
+    int files, renamed, removed;
 
     third = third / 3.0;
     product = a * b;
     heap = malloc(1000000u);
-    errno = 0;
-    f = fopen("probe.txt", "w");
-    file_errno = errno;
+    f = fopen("probe.txt", "w+");
+    files = f != NULL && fputs("probe", f) >= 0 && fseek(f, 0L, SEEK_SET) == 0
+            && fread(back, 1, 5, f) == 5 && memcmp(back, "probe", 5) == 0;
+    if (f != NULL)
+        (void)fclose(f);
+    renamed = rename("probe.txt", "probe-renamed.txt") == 0;
+    removed = remove("probe-renamed.txt") == 0;
     printf("tricore probe: TriCore %x, device %x, long %u, pointer %u, long long %u, "
            "double %u, long double %u, char %s, int lock-free %d, 64-bit lock-free %d, "
-           "1/3 %.9f, 0x123456789 * 1000 0x%lx%08lx, malloc(1000000) %s, fopen %s (errno %d)\n",
+           "1/3 %.9f, 0x123456789 * 1000 0x%lx%08lx, malloc(1000000) %s, "
+           "a file written and read back %s, renamed %s, removed %s\n",
            (unsigned)__TRICORE_CORE__, (unsigned)__TRICORE_NAME__, (unsigned)sizeof(long),
            (unsigned)sizeof(void *), (unsigned)sizeof(long long), (unsigned)sizeof(double),
            (unsigned)sizeof(long double),
@@ -164,7 +190,8 @@ int main(void)
 #endif
            (int)__GCC_ATOMIC_INT_LOCK_FREE, (int)__GCC_ATOMIC_LLONG_LOCK_FREE, third,
            (unsigned long)(product >> 32), (unsigned long)(product & 0xffffffffu),
-           heap != NULL ? "yes" : "no", f != NULL ? "opens" : "fails", file_errno);
+           heap != NULL ? "yes" : "no", files ? "yes" : "no", renamed ? "yes" : "no",
+           removed ? "yes" : "no");
     free(heap);
     return 3;
 }
@@ -299,6 +326,11 @@ class Stub:
             out += bytes.fromhex(reply)
         return out
 
+    def write_memory(self, address, data):
+        for at in range(0, len(data), 1024):
+            chunk = data[at:at + 1024]
+            self.ok(f'M{address + at:x},{len(chunk):x}:{chunk.hex()}')
+
     def word(self, address):
         return struct.unpack('<I', self.memory(address, 4))[0]
 
@@ -307,6 +339,79 @@ class Stub:
         if len(reply) != 8:
             raise RuntimeError(f'GDB stub: p{n:x} gave {reply!r}')
         return struct.unpack('<I', bytes.fromhex(reply))[0]
+
+
+class Files:
+    """sys.c's file requests, done on the host's files in the working
+    directory of exec, the test's: open, close, read, write, lseek, unlink
+    and rename. Each writes back its result and error to canon_tc_req, and
+    a read its bytes to canon_tc_out."""
+
+    def __init__(self, syms):
+        self.req, self.path0 = syms['canon_tc_req'], syms['canon_tc_path']
+        self.out = syms['canon_tc_out']
+        self.fds = {}
+
+    def close_all(self):
+        for fd in self.fds.values():
+            os.close(fd)
+        self.fds = {}
+
+    def path(self, stub, which):
+        raw = stub.memory(self.path0 + which * PATH_BYTES, PATH_BYTES)
+        return raw.split(b'\0', 1)[0]
+
+    def host(self, fd):
+        if fd not in self.fds:
+            raise OSError(errno.EBADF, 'not open')
+        return self.fds[fd]
+
+    def serve(self, stub):
+        op, fd, flags, mode, length, offset = struct.unpack(
+            f'<{REQ_WORDS}i', stub.memory(self.req, 4 * REQ_WORDS))[:6]
+        error = 0
+        try:
+            if op == OPEN:
+                how = (os.O_RDWR if flags & O_RDWR else os.O_WRONLY if flags & O_WRONLY
+                       else os.O_RDONLY)
+                for bit, host in ((O_APPEND, os.O_APPEND), (O_CREAT, os.O_CREAT),
+                                  (O_TRUNC, os.O_TRUNC), (O_EXCL, os.O_EXCL)):
+                    if flags & bit:
+                        how |= host
+                if len(self.fds) >= FILES:
+                    raise OSError(errno.EMFILE, 'too many files')
+                fd = next(n for n in range(3, 3 + FILES + 1) if n not in self.fds)
+                self.fds[fd] = os.open(self.path(stub, 0), how, mode or 0o666)
+                result = fd
+            elif op == CLOSE:
+                os.close(self.host(fd))
+                del self.fds[fd]
+                result = 0
+            elif op == READ:
+                data = os.read(self.host(fd), max(0, min(length, OUT_BYTES)))
+                if data:
+                    stub.write_memory(self.out, data)
+                result = len(data)
+            elif op == WRITE:
+                result = os.write(self.host(fd), stub.memory(self.out, max(0, min(length, OUT_BYTES)))
+                                  if length > 0 else b'')
+            elif op == LSEEK:
+                if flags not in (0, 1, 2):
+                    raise OSError(errno.EINVAL, 'whence')
+                result = os.lseek(self.host(fd), offset, (os.SEEK_SET, os.SEEK_CUR, os.SEEK_END)[flags])
+                if result > 0x7fffffff:
+                    raise OSError(errno.EINVAL, 'offset')
+            elif op == UNLINK:
+                os.unlink(self.path(stub, 0))
+                result = 0
+            elif op == RENAME:
+                os.replace(self.path(stub, 0), self.path(stub, 1))
+                result = 0
+            else:
+                raise OSError(errno.EINVAL, f'operation {op}')
+        except OSError as e:
+            result, error = -1, ERRORS.get(e.errno, E_IO)
+        stub.write_memory(self.req + 4 * REQ_RESULT, struct.pack('<ii', result, error))
 
 
 def die_with_parent():
@@ -333,8 +438,9 @@ def execute(core, elf, write, limit=None):
     if missing:
         raise RuntimeError(f'{rel(elf)} has no {", ".join(missing)}: not linked with '
                            f'tools/tricore/sys.c and the toolchain\'s crt0')
-    put, done = syms['canon_tc_put'], syms['canon_tc_exit']
+    put, call, done = syms['canon_tc_put'], syms['canon_tc_call'], syms['canon_tc_exit']
     vectors = {syms['first_trap_table'] + 32 * c: c for c in range(8)}
+    files = Files(syms)
     work = tempfile.mkdtemp(prefix='canon-tricore-')
     path, log = os.path.join(work, 'gdb'), os.path.join(work, 'qemu.log')
     with open(log, 'w') as qlog:
@@ -344,7 +450,7 @@ def execute(core, elf, write, limit=None):
     stub = None
     try:
         stub = Stub(path, qemu)
-        for address in (put, done, *vectors):
+        for address in (put, call, done, *vectors):
             stub.ok(f'Z0,{address:x},2')
         stub.send('c')
         deadline = time.time() + limit if limit else None
@@ -366,14 +472,17 @@ def execute(core, elf, write, limit=None):
                 return LOST_STATUS, (f'{LOST_LINE} ended (stub {stop!r}, status {status}) '
                                      f'before the program\'s exit: {tail}')
             pc = stub.register(REG_PC)
-            if pc == put:
-                n = min(stub.word(syms['canon_tc_out_len']), OUT_BYTES)
-                if n:
-                    write(stub.memory(syms['canon_tc_out'], n))
+            if pc in (put, call):
+                if pc == put:
+                    n = min(stub.word(syms['canon_tc_out_len']), OUT_BYTES)
+                    if n:
+                        write(stub.memory(syms['canon_tc_out'], n))
+                else:
+                    files.serve(stub)
                 # Past the breakpoint: QEMU stops at it again on 'c' alone.
-                stub.ok(f'z0,{put:x},2')
+                stub.ok(f'z0,{pc:x},2')
                 stub.ask('s')
-                stub.ok(f'Z0,{put:x},2')
+                stub.ok(f'Z0,{pc:x},2')
                 stub.send('c')
             elif pc == done:
                 return stub.word(syms['canon_tc_status']) & 0xff, None
@@ -385,6 +494,7 @@ def execute(core, elf, write, limit=None):
                 return LOST_STATUS, (f'{LOST_LINE} stopped at {pc:#010x}, no breakpoint of '
                                      f'tricore.py ({stop})')
     finally:
+        files.close_all()
         if stub is not None:
             stub.close()
         if qemu.poll() is None:
