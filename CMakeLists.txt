@@ -260,6 +260,15 @@ canon_c_test(
     FUZZABLE
 )
 
+# saturating.h's thirty functions against their exact results, computed in
+# 128 bits (VERIFY-311); its fuzz twin on arbitrary 64-bit operands.
+canon_c_test(
+    NAME     saturating_test
+    SRC      test/core/primitives/saturating_test.c
+    INCLUDES core/primitives
+    FUZZABLE
+)
+
 canon_c_test(
     NAME     compare_test
     SRC      test/core/primitives/compare_test.c

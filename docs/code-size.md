@@ -134,20 +134,25 @@ subtract addresses as `usize`, moved five rows at Cortex-M0+ only, as
 shipped: at `-Os` `memory.h` 8 bytes fewer and `ptr.h` 4; at `-O2`
 `sort.h` 4, `pool.h` 8 and `priority_queue.h` 16; and 31 rows' tokens:
 `ptr.h` and each header that includes it, but not `memory.h`, bring 9 more,
-and `memory.h` and each header that includes it 15. In bytes, at `-Os` as shipped unless the column says
+and `memory.h` and each header that includes it 15. VERIFY-311 added
+`core/primitives/saturating.h`'s row, thirty functions with no run-time
+check, the same as shipped and with checks off: 1,136 to 1,574 bytes at
+each target and level, and 2,539 tokens. No other header includes it, and
+no other figure moved. In bytes, at `-Os` as shipped unless the column says
 otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 41,832 | 28,752 | 57,456 | 42,156 |
-| cortex-m4 | 41,498 | 29,134 | 55,228 | 40,730 |
-| rv32imac | 49,416 | 33,170 | 68,298 | 48,320 |
+| cortex-m0plus | 43,226 | 30,146 | 58,952 | 43,652 |
+| cortex-m4 | 42,634 | 30,270 | 56,478 | 41,980 |
+| rv32imac | 50,866 | 34,620 | 69,872 | 49,894 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 12,364 of 41,498 bytes, and about a quarter at `-O2`, 14,498 of
-55,228 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202).
+Cortex-M4, 12,364 of 42,634 bytes, and about a quarter at `-O2`, 14,498 of
+56,478 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
+VERIFY-311, whose header has no check, of 41,498 and 55,228).
 `require()` stays on in release builds by design
 (`core/primitives/contract.h`); a program whose contracts are proved can
 turn it off with `CANON_NO_REQUIRE`.
@@ -176,6 +181,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `core/primitives/lifetime.h` | 0 | 0 | 0 | 0 | 0 | 0 | 106 |
 | `core/primitives/memops.h` | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
 | `core/primitives/ptr.h` | 21 | 876 | 832 | 1,096 | 218 | 840 | 4,131 |
+| `core/primitives/saturating.h` | 30 | 1,394 | 1,136 | 1,450 | 1,136 | 1,250 | 2,539 |
 | `core/primitives/sizes.h` | 0 | 0 | 0 | 0 | 0 | 0 | 90 |
 | `core/primitives/types.h` | 0 | 0 | 0 | 0 | 0 | 0 | 90 |
 | `core/region.h` | 12 | 692 | 642 | 864 | 162 | 698 | 10,356 |

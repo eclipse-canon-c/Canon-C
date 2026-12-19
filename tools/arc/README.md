@@ -50,8 +50,8 @@ a program that halts the CPU, which must halt, and one that calls
 (`not-built`, `fails N`, N the lines of its output that begin with
 `FAIL`, `halts`, or `times-out`). A test no line names must pass. They
 are VERIFY-306's outcomes, and since VERIFY-307 an outcome other than
-its pin's fails the run (`arc.py`'s `ENFORCE`): at the EM 57 of 61 pass
-at each build type, contract_test failing, and at the HS 58; at both,
+its pin's fails the run (`arc.py`'s `ENFORCE`): at the EM 58 of 62 pass
+at each build type, contract_test failing, and at the HS 59; at both,
 impl_defined_test and file_test are not built (libgloss's nSIM system
 calls have no `_link`, of which newlib makes `rename`), nor is
 stopwatch_test (no `clock_gettime`). `8 · Records` checks the pins

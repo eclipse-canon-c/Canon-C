@@ -277,6 +277,6 @@ big-endian, of the variant's floating-point ABI by their GNU attribute
   `impl_defined_test`, which call `rename()`, which newlib builds on
   `link`, do not link, pinned.
 
-At both variants and each build type, 57 of the 61 tests pass:
+At both variants and each build type, 58 of the 62 tests pass:
 `stringbuf_test`'s `%ls` fails as at `rx-be`, the data being big-endian,
 and `stopwatch_test` is not built, as everywhere here.

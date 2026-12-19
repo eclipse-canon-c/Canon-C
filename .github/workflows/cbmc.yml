@@ -131,6 +131,13 @@ name: "18 · CBMC"
 # equalities; vec_fmt.h's callback formatter at int; and the priority
 # queue's pq_cmp_. A job each, tools/cbmc/hashmap.c, array.c, borrow.c,
 # vec_fmt.c and priority_queue.c.
+# VERIFY-311 ('93, the author's choice of 2026-12-19): saturating.h's thirty
+# functions, a header of its own beside checked.h, each result against the
+# exact one, computed twice as wide and clamped to the type's range
+# (tools/cbmc/saturating.c), on one path, portable: the header has no
+# builtin. Its four 64-bit products, which neither MiniSat in 5 minutes
+# nor Z3 in 10 decides, are not run, as checked.h's fallback ones are not
+# (cbmc.py's UNDECIDED); the tests and WP hold them.
 # Runs when core/primitives/'s headers with functions, core/memory.h,
 # core/arena.h, core/pool.h, core/region.h, core/slice.h,
 # core/ownership.h, the headers of data/ and semantics/ the units of
@@ -149,6 +156,7 @@ on:
       - 'tools/cbmc/**'
       - 'core/primitives/bits.h'
       - 'core/primitives/checked.h'
+      - 'core/primitives/saturating.h'
       - 'core/primitives/compare.h'
       - 'core/primitives/ptr.h'
       - 'core/primitives/sizes.h'
@@ -194,6 +202,7 @@ on:
       - 'tools/cbmc/**'
       - 'core/primitives/bits.h'
       - 'core/primitives/checked.h'
+      - 'core/primitives/saturating.h'
       - 'core/primitives/compare.h'
       - 'core/primitives/ptr.h'
       - 'core/primitives/sizes.h'
@@ -291,6 +300,33 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cbmc-checked
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-saturating:
+    name: "cbmc: saturating.h (VERIFY-311, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC and Z3
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc-z3
+          packages: cbmc z3
+      - name: "saturating.h's functions under CBMC, on its one path (VERIFY-311, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/saturating.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-saturating
           path: cbmc_out/
           if-no-files-found: warn
           retention-days: 90

@@ -131,7 +131,7 @@ the form buys you no longer holds. When pairing Canon-C with an RTOS (ThreadX or
 otherwise), the discipline is: **thread-confine each object to one task, or guard
 every access with a kernel mutex**, and pass data between tasks through the
 kernel's own queues rather than a shared Canon-C container. Pure, stateless
-functions — everything in `checked.h`, `bits.h`, and `compare.h`, which read
+functions — everything in `checked.h`, `saturating.h`, `bits.h`, and `compare.h`, which read
 only their arguments and write only through caller-provided out-parameters —
 are safe to call from any thread: the hazard is shared mutable *objects*, not
 calls. One ISR-specific trap: the default contract handler prints via
@@ -405,6 +405,9 @@ void copy(u8* dst, const u8* src, usize n) {
 > ```c
 > #include "core/primitives/checked.h"
 > ```
+> To clamp instead of failing: `saturating.h` (`saturating_add_u8` …
+> `saturating_mul_isize`, every width, both signs; case 4 below). It too
+> pulls in `types.h` alone (Tier 0).
 
 Raw integer arithmetic can overflow or divide by zero. For **signed** operands
 that is undefined behavior — the compiler may assume it never happens and
@@ -439,7 +442,8 @@ if (!checked_add_isize(a, b, &sum)) {
 > `_u32` / `_u64`, and likewise for sub/mul) and for **signed pointer-width**
 > (`checked_add_isize` / `_sub_isize` / `_mul_isize`).
 >
-> There is **no fixed-width signed** variant (`_i8` … `_i64`). To overflow-check
+> There is **no fixed-width signed** variant (`_i8` … `_i64`) in `checked.h`
+> (`saturating.h` has them, but it clamps; case 4). To overflow-check
 > narrow signed arithmetic, do the checked op in `isize`, then narrow the
 > result with a range guard (see [`Variable definition`](#c-var) case 3). If you
 > find yourself needing this often, it usually means the value wants to live in
@@ -500,6 +504,33 @@ usize c = checked_clamp(x, lo, hi);  /* clamp x into [lo, hi] */
 > instead of a per-file hand-rolled macro. These are **macros**, so the
 > double-evaluation rule still holds — never pass an argument with a side
 > effect (`i++`, a function call). Bind it to a variable first.
+
+</details>
+
+<details>
+<summary><b>4 — Saturate: clamp to the type's range instead of overflowing</b></summary>
+
+```c
+/* RAW — a counter or a sample that wraps: 250 + 10 is 4 in a u8, and a
+   16-bit audio sample that overflows flips sign, a loud click. */
+hits   = (u8)(hits + 10);            /* wraps past 255 */
+sample = (i16)(a + b);               /* implementation-defined past 32767 */
+left   = budget - used;              /* wraps to a huge usize below 0 */
+```
+```c
+/* SAFE — the nearest value that fits: the maximum above it, the minimum
+   (0 for unsigned) below it. No result to check, no UB for any input. */
+#include "core/primitives/saturating.h"
+hits   = saturating_add_u8(hits, 10);        /* stops at 255 */
+sample = saturating_add_i16(a, b);           /* clips at -32768 / 32767 */
+left   = saturating_sub_usize(budget, used); /* never below 0 */
+```
+> Buys you: `saturating_add_T` / `_sub_T` / `_mul_T` for every `T` of `u8`
+> `u16` `u32` `u64` `usize` `i8` `i16` `i32` `i64` `isize`: thirty pure
+> functions, each with a contract and a CBMC harness (VERIFY-311). Use it
+> where a clipped value is still a right answer (counters, levels, control
+> outputs); where overflow means an error, use `checked.h`, whose `false`
+> tells you it happened — a saturated value does not.
 
 </details>
 

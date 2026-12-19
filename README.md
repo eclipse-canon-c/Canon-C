@@ -573,6 +573,7 @@ This is the **bedrock of Canon-C**:
 - Compile-time numeric limits & alignment constants
 - Pointer arithmetic and alignment utilities
 - Overflow-checked arithmetic
+- Saturating arithmetic: add, subtract and multiply, clamped to the type's range, for every integer width (`saturating.h`)
 - Bit manipulation, on compiler builtins with portable fallbacks (`bits.h`)
 - Three-way comparators for the primitive types (`compare.h`)
 - Lifetime token types shared across owning modules
@@ -1080,7 +1081,7 @@ For what Canon-C intentionally omits, established C libraries exist:
 > and the `armeb` job none with big-endian data (VERIFY-121). At
 > Armv5TEJ and Armv6 GCC calls it, and the `armel` job shows
 > `lifetime_test` linked with libatomic, and at `CANON_LIFETIME=debug`
-> 24 of the 61 tests (VERIFY-304).
+> 24 of the 62 tests (VERIFY-304).
 > On bare metal neither libgcc nor newlib or picolibc provides it, and
 > the link fails. Define
 > `CANON_LIFETIME_NO_ATOMICS` for a single thread of execution: the
@@ -1143,8 +1144,9 @@ For what Canon-C intentionally omits, established C libraries exist:
 >
 > **What requires no mitigation at all**
 > `core/primitives/types.h`, `core/primitives/sizes.h`,
-> `core/primitives/bits.h`, `core/primitives/checked.h`, and
-> `core/primitives/compare.h` pull in only freestanding headers
+> `core/primitives/bits.h`, `core/primitives/checked.h`,
+> `core/primitives/saturating.h` and `core/primitives/compare.h` pull in
+> only freestanding headers
 > (`<stdint.h>`, `<stddef.h>`, `<stdbool.h>`) and are safe on any
 > 32-bit-or-wider target without modification; for 16-bit-`size_t`
 > targets see **Platform tiers** below. `core/scope.h` is the most
@@ -1223,7 +1225,8 @@ For what Canon-C intentionally omits, established C libraries exist:
 > **Tier 0** — 8-bit bytes and the C99 exact-width integer types,
 > enforced in `types.h` and inherited by every header through inclusion.
 > The Tier 0 subset — `types.h`, `bits.h`, `compare.h`, `scope.h`,
-> `contract.h` and, since VERIFY-141, `checked.h` — works on any
+> `contract.h`, since VERIFY-141 `checked.h`, and since VERIFY-311
+> `saturating.h` — works on any
 > conforming target, including 16-bit-`size_t` MCUs. `types.h` also
 > requires a 64-bit `double`
 > (`f64`); a 32-bit `double` does not conform anyway, since C requires
@@ -1251,7 +1254,9 @@ For what Canon-C intentionally omits, established C libraries exist:
 > `-O0`, where its code does not fit the model's 64 KB. At the large model
 > TI's assembler rejects `checked.h`'s test: GCC compares a 20-bit value
 > with `PTRDIFF_MIN`, -0x80000, as `CMPA`'s immediate, which binutils'
-> MSP430 assembler refuses until 2.45 (VERIFY-142). Each test that does not build is
+> MSP430 assembler refuses until 2.45 (VERIFY-142). It rejects
+> `saturating.h`'s too, VERIFY-311 predicts; that test is built and run
+> at the small model at every build type. Each test that does not build is
 > pinned with the reason (`tools/msp430/pins.txt`, VERIFY-097).
 > On AVR, the job `avr` (VERIFY-213) builds each test with Ubuntu 26.04's
 > avr-gcc 14 at `-mdouble=64` for an ATmega1284P, and runs those that
@@ -1260,7 +1265,8 @@ For what Canon-C intentionally omits, established C libraries exist:
 > `error.h`, `fold.h`, `lifetime.h` and `random.h`, of the hashmap
 > declared and defined apart and of the AUTOSAR integration, and
 > `checked.h`'s but at `-O0`, where its strings do not fit the
-> ATmega1284P's 16 KB of RAM, which holds a program's constants on AVR.
+> ATmega1284P's 16 KB of RAM, which holds a program's constants on AVR,
+> and since VERIFY-311 `saturating.h`'s, at every build type.
 > They pass but `random_test`, and `compare_test` at `-O0`, for GCC's
 > `!=` of a NaN (the bare-metal section). avr-libc has no files and no
 > `strtoll`, so the tests of `scope.h`, `diag.h`, `log.h` and `parse.h`
@@ -1326,7 +1332,9 @@ configuration not listed in these documents is not checked.
   units at ten machine models; each of compare.h's 24 comparators proved a
   total order, of its code (VERIFY-084); Coq for the twelve goals of bits.h
   the provers leave; CBMC on core/primitives/'s functions, bits.h's
-  eighteen, checked.h's thirty, compare.h's twenty-four, ptr.h's
+  eighteen, checked.h's thirty, saturating.h's thirty but its four 64-bit
+  products, which no solver tried decides in minutes (VERIFY-311),
+  compare.h's twenty-four, ptr.h's
   twenty-one, contract.h's three and lifetime.h's ids, each against what
   it computes, for every input, core/memory.h's twenty-seven on ranges of
   up to 16 bytes, core/arena.h's twenty-three for any arena,

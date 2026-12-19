@@ -4,10 +4,10 @@ Frama-C's WP proves the contracts of `core/primitives/`, and CBMC, the
 bounded model checker, checks the same functions by another method: it
 turns a claim about C code into a SAT problem, bit for bit, over every
 value of its inputs, and decides it. `18 · CBMC` runs it on each function
-of its six headers that have functions, and of `core/memory.h`,
+of its seven headers that have functions, and of `core/memory.h`,
 `core/arena.h`, `core/pool.h`, `core/region.h`, `core/slice.h` and
 `core/ownership.h`, a harness for each (VERIFY-214 to VERIFY-222,
-VERIFY-227, VERIFY-228). From '87 on, where WP is weakest: the functions
+VERIFY-227, VERIFY-228; `saturating.h`, VERIFY-311). From '87 on, where WP is weakest: the functions
 whose goals a proof job leaves unproved, not a header's every function:
 the vector's six at `int` (VERIFY-259), Option's six and Result's five
 combinators, each goal a call through a callback (VERIFY-260), the
@@ -23,6 +23,7 @@ same macro body.
 |------|--------|---------------------------|
 | `bits.c` | `core/primitives/bits.h`, eighteen functions | what the function computes, bit by bit or byte by byte, from a statement written there, not from its `ensures` nor its code; for popcount, clz, ctz, ffs and fls, whose contracts give a range, the whole of it (VERIFY-214) |
 | `checked.c` | `core/primitives/checked.h`, thirty functions | addition, subtraction and multiplication: true exactly when the exact result, computed in a type twice as wide, fits the type, and then that result stored; division and modulo: false exactly where C leaves the operation undefined (a zero divisor; for `isize`, `CANON_ISIZE_MIN` by -1), with no division by zero or overflow on any input, the quotient and remainder then C's own (VERIFY-215) |
+| `saturating.c` | `core/primitives/saturating.h`, thirty functions | addition, subtraction and multiplication: the exact result, computed in a type twice as wide (64 bits for the types of 8 to 32 bits, 128 for the 64-bit ones, `usize` and `isize` among them at x86_64), clamped to the type's range: its maximum above it, its minimum (0 unsigned) below. One path, `portable`: the header has no builtin. The four 64-bit products' harnesses are not run: no solver tried decides them in minutes (`cbmc.py`'s `UNDECIDED`); the tests and WP hold them (VERIFY-311) |
 | `compare.c` | `core/primitives/compare.h`, twenty-four comparators | which of -1, 0 and 1 each returns, for every pair of values, where its contract gives the range: the integers' order, ascending or descending; for `f32` and `f64` a NaN after every number and equal to a NaN, found by CBMC's own test of NaN, not by `x != x`, and -0.0 equal to 0.0, as IEEE 754 compares them; descending, the reverse (VERIFY-216) |
 | `ptr.c` | `core/primitives/ptr.h`, twenty-one functions | an alignment by shifts, not by the masks of its code or contract: the least multiple at least a size or an address, the greatest at most, the least padding to one; an offset, a difference and a range by offsets in one object, not by the addresses its code compares; `NULL` where the function takes it; and that no contract of `ptr.h` fails where its `requires` hold, its handler failing the harness. Its pointers point into an object of any size below 2^56 bytes, the offsets CBMC models (VERIFY-217) |
 | `contract.c` | `core/primitives/contract.h`, three functions | the default handler, its body that ships, not the loop the proofs build: it ends in `abort()` on every path and never returns; the handler in place after `contract_set_handler` is the one given, or for `NULL` the default handler in a hosted build and none in a freestanding one; `contract_fail_`, which every contract macro calls and the proofs build without, calls the handler in place once, with the arguments as given, then `abort()`, or in a freestanding build `__builtin_trap()`, and never returns, a handler that returns included (VERIFY-218) |

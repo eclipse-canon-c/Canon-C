@@ -74,7 +74,7 @@ controls, `abort()`, which must end with
 `FAIL`, `traps`, or `times-out`). A test no line names must pass. They
 are VERIFY-309's outcomes, and since VERIFY-310 an outcome other than its
 pin's fails the run (`tricore.py`'s `ENFORCE`): at both cores and every
-build type 60 of 61 pass, and `stopwatch_test` is not built, as newlib
+build type 61 of 62 pass, and `stopwatch_test` is not built, as newlib
 4.2.0 declares no `clock_gettime` for TriCore. `8 · Records` checks the
 pins (`tricore.py check`).
 

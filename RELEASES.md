@@ -48,3 +48,8 @@ record; v1.3.0 itself is not changed.
   What GCC before 7 still warns of, an address a caller passes to a
   macro that compares it with NULL: `docs/architectures.md`, the e200
   (VERIFY-285).
+- **`core/primitives/saturating.h`** is new: `saturating_add_T`,
+  `saturating_sub_T` and `saturating_mul_T` for each `T` of `u8`, `u16`,
+  `u32`, `u64`, `usize`, `i8`, `i16`, `i32`, `i64` and `isize`, the exact
+  result clamped to the type's range. Tier 0: it includes `types.h` alone
+  (VERIFY-311).

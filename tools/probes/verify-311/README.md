@@ -1,0 +1,25 @@
+# VERIFY-311's probe: saturating.h's proof, measured first
+
+`core/primitives/saturating.h` (VERIFY-311) has thirty functions, each
+with a contract whose behaviors are complete and disjoint, `assigns
+\nothing`. No unit of `tools/agreement/agreement.py` includes the header,
+and the workspace that wrote it has no WP (Ubuntu's Frama-C package has
+no WP plugin; CI's is Frama-C 29). The probe proves it in CI as its unit
+will, `frama-c-saturating`, before any job pins a figure: the record
+after it turns what it measures into the unit's job and its pins.
+
+The unit is `checked.h`'s form: the header, WP's typed model, `-wp-rte`,
+`-wp-split`, 120 s, and the core units' preprocessing
+(`agreement.py`'s `CORE`). `saturating_probe.py` gives `agreement.py` the
+unit, in memory, and runs:
+
+| part | what |
+|------|------|
+| `proof` | Alt-Ergo, Z3 and CVC5 together, as the unit's proof job will run them (its command, and `-wp-report-json`): WP's summary, the goals by function, any goal not proved |
+| `alt-ergo`, `z3`, `cvc5` | each prover alone, as `13 · Prover agreement` runs a unit (`agreement.py`'s `run`) |
+| `smoke` | WP's smoke tests, as `16 · Smoke tests` runs them on a unit (`smoke.py`'s `one`): how many, and those that fail |
+| report | the three single-prover runs sorted as `agreement.py` sorts a unit's goals; the goals one or two provers prove alone are the lines of the unit's pin file in `tools/agreement/pins/` |
+
+Report-only: a part fails only if a WP run gives no summary or no report,
+or is stopped at 230 minutes. The file `steps` names the parts that run;
+a part it does not name posts that it did not run.

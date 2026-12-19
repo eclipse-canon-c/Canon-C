@@ -18,6 +18,9 @@ there, not from its `ensures` nor its code (each file says how):
     tools/cbmc/bits.c      core/primitives/bits.h's eighteen functions
                            (VERIFY-214)
     tools/cbmc/checked.c   core/primitives/checked.h's thirty (VERIFY-215)
+    tools/cbmc/saturating.c
+                           core/primitives/saturating.h's thirty
+                           (VERIFY-311)
     tools/cbmc/compare.c   core/primitives/compare.h's twenty-four
                            comparators (VERIFY-216)
     tools/cbmc/ptr.c       core/primitives/ptr.h's twenty-one functions,
@@ -66,13 +69,14 @@ there, not from its `ensures` nor its code (each file says how):
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
-FORCE_FALLBACK macro, the portable code WP proves; compare.h and ptr.h
-have no builtin, and one path, "portable". contract.c runs on two, "hosted"
-and "freestanding" (CANON_FREESTANDING); lifetime.c on the three levels of
-lifetime.h's atomic ladder a GCC build reaches, "c11", "gnu" and "plain";
-memory.c on one, "hosted", a freestanding build leaving the heap's three
-out and changing no other function; arena.c and pool.c on two, "release"
-and "debug" (CANON_ARENA_DEBUG, CANON_LIFETIME_DEBUG); region.c on five,
+FORCE_FALLBACK macro, the portable code WP proves; compare.h, ptr.h and
+saturating.h have no builtin, and one path, "portable". contract.c runs on
+two, "hosted" and "freestanding" (CANON_FREESTANDING); lifetime.c on the
+three levels of lifetime.h's atomic ladder a GCC build reaches, "c11",
+"gnu" and "plain"; memory.c on one, "hosted", a freestanding build leaving
+the heap's three out and changing no other function; arena.c and pool.c on
+two, "release" and "debug" (CANON_ARENA_DEBUG, CANON_LIFETIME_DEBUG);
+region.c on five,
 "default", "ndebug" (NDEBUG), "strict" (NDEBUG, CANON_STRICT), "no_parent"
 (CANON_NO_REGION_PARENT, which leaves region_set_parent out) and "debug";
 slice.c on three, "default", "ndebug" (NDEBUG) and "odd" (DEFINE_SLICE's
@@ -142,6 +146,7 @@ WP writes pq_cmp_'s (VERIFY-262).
 
     python3 tools/cbmc/cbmc.py run tools/cbmc/bits.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/checked.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/saturating.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/compare.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/ptr.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/contract.c
@@ -201,6 +206,10 @@ UNITS = {
     'tools/cbmc/checked.c': {
         'header': 'core/primitives/checked.h',
         'paths': {'builtins': [], 'fallback': ['-DCANON_CHECKED_FORCE_FALLBACK']},
+    },
+    'tools/cbmc/saturating.c': {
+        'header': 'core/primitives/saturating.h',
+        'paths': {'portable': []},
     },
     'tools/cbmc/compare.c': {
         'header': 'core/primitives/compare.h',
@@ -342,6 +351,11 @@ SOLVERS = {
     ('tools/cbmc/ptr.c', 'portable', 'harness_ptr_elem'): ['--z3'],
     ('tools/cbmc/ptr.c', 'portable', 'harness_ptr_elem_const'): ['--z3'],
     ('tools/cbmc/memory.c', 'hosted', 'harness_mem_alloc_array_checked'): ['--z3'],
+    # VERIFY-311: Z3 decides in a minute at most what MiniSat takes over 2
+    # minutes for, or does not decide in 10.
+    ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_i16'): ['--z3'],
+    ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_u32'): ['--z3'],
+    ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_i32'): ['--z3'],
 }
 # The runs not run, each with the record that measured them (VERIFY-215).
 UNDECIDED = {
@@ -349,6 +363,11 @@ UNDECIDED = {
     ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_u64'): 'VERIFY-215',
     ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_isize'): 'VERIFY-215',
     ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_isize'): 'VERIFY-215',
+    # The 64-bit products: neither MiniSat in 5 minutes nor Z3 in 10.
+    ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_u64'): 'VERIFY-311',
+    ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_usize'): 'VERIFY-311',
+    ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_i64'): 'VERIFY-311',
+    ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_isize'): 'VERIFY-311',
 }
 # The properties CBMC reports false, each with its record (VERIFY-217):
 # (unit, path, harness) -> {property: record}.

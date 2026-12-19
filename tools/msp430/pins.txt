@@ -68,6 +68,11 @@ checked_test               small   Debug   not-built
 # (VERIFY-141's run; VERIFY-142 probes the assembler).
 checked_test               large   all     not-built
 
+# saturating_test.c, for the same reason: saturating_mul_isize compares a
+# 20-bit value with PTRDIFF_MIN, and its callers there compute with it
+# (VERIFY-311's prediction, from checked_test's).
+saturating_test            large   all     not-built
+
 # util/stopwatch.h calls clock_gettime, which newlib declares not under
 # -std=c99 (as Cortex-M's newlib, tools/cortexm/pins.txt).
 stopwatch_test             all     all     not-built

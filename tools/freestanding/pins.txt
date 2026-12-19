@@ -7,8 +7,10 @@
 # five and libgcc's helpers, by glibc's names ("-": none). Then the
 # compiler's helpers the freestanding headers call, by compiler and target
 # ("none": none): at i386, checked_div_u64 and checked_mod_u64 call
-# __udivdi3 and __umoddi3; with GCC, bits_ctz calls __ctzdi2 at i386, and
-# bits_popcount __popcountdi2, at x86-64 too, whose baseline has no POPCNT.
+# __udivdi3 and __umoddi3, and since VERIFY-311 saturating_mul_u64 calls
+# __udivdi3 and saturating_mul_i64 __divdi3; with GCC, bits_ctz calls
+# __ctzdi2 at i386, and bits_popcount __popcountdi2, at x86-64 too, whose
+# baseline has no POPCNT.
 # Written from `freestanding.py measure`; a difference fails the job.
 #
 # header                           status        at            calls
@@ -50,6 +52,7 @@ core/primitives/contract.h         freestanding
 core/primitives/lifetime.h         freestanding
 core/primitives/memops.h           freestanding
 core/primitives/ptr.h              freestanding
+core/primitives/saturating.h       freestanding
 core/primitives/sizes.h            freestanding
 core/primitives/types.h            freestanding
 core/region.h                      freestanding
@@ -98,7 +101,7 @@ data/hashmap/hashmap_decl.h        freestanding
 data/hashmap/hashmap_defn.h        freestanding
 data/hashmap/hashmap_range.h       freestanding
 data/hashmap/hashmap_fmt.h         refused       <stdio.h>     vsnprintf
-helpers clang i386   __udivdi3 __umoddi3
+helpers clang i386   __divdi3 __udivdi3 __umoddi3
 helpers clang x86_64 none
-helpers gcc   i386   __ctzdi2 __popcountdi2 __udivdi3 __umoddi3
+helpers gcc   i386   __ctzdi2 __divdi3 __popcountdi2 __udivdi3 __umoddi3
 helpers gcc   x86_64 __popcountdi2
