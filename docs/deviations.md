@@ -73935,6 +73935,7 @@ strcmp for cores without a barrel shifter run alone; the ARC700.
 | **ID**         | VERIFY-308 |
 | **Date**       | 2026-12-19 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-19 — Scored: A1 and A3 to A7 MATCH; A2 MISS. CLOSED: six of seven ("Scored", below). The toolchain built from its three commits in 36 minutes, and runs: the probes read as quoted, the controls as predicted, and at each of the eight legs 57 of 61 tests passed, scope_test, file_test and impl_defined_test failing, stopwatch_test not built. A2's miss: the build made t-tricore's 32 multilibs, not three. GCC's top-level Makefile passes no command-line variable to its sub-makes (it sets MAKEOVERRIDES empty), so the MULTILIB_OPTIONS that build-toolchain.sh gave make never reached gcc/; the script and the docs say otherwise, to be corrected. The Status above is the record as committed. |
 | **Baseline**   | dbe27d8a (VERIFY-307's change; its close is pushed with this): `2` #255, `8` #348 and `17` #80 green. |
 | **Scope**      | `tools/tricore/`, new: `build-toolchain.sh`, `sys.c`, `testboard.x`, `toolchain.cmake`, `tricore.py`, `pins.txt` (no pin yet) and `README.md`; `platforms.yml`: a new job, `tricore`, the paths and the header's line; the TriCore lines of `docs/architectures.md`, `docs/status.md` and `docs/verification.md`, and the workflow map. No library code. |
 | **Category**   | To-do item '15: TriCore with the community's GCC, the author's choice of 2026-11-23, taken up on 2026-12-19 ("do the TriCore with the community GCC ... one first"); its first record, report only. |
@@ -74111,3 +74112,34 @@ address; which other tests fail, and how; the cache entry's size.
   `CANON_LIFETIME_NO_ATOMICS`, which the toolchain builds and other
   bare-metal toolchains lack; the TC27x's own memory map, on
   `KIT_AURIX_TC277_TRB`.
+
+### Scored (2026-12-19)
+
+The push of c2d3ab16, b819d251 and 159965cf started the two workflows
+`which_workflows.py` names, `2` #256 and `8` #349, both green at their
+first attempt. Their 127 jobs gave 335 notices and no other annotation.
+
+| # | scored |
+|---|--------|
+| A1 | **MATCH.** `2` #256 and `8` #349 ran, and no other; the push's two earlier commits started none. |
+| A2 | **MISS.** The step succeeded in 36 minutes, its log naming the three commits fetched and "tricore-elf-gcc (tricore-gcc-toolchain) 13.4.1 20260422", and the next step saved its entry, 58 MB; but its multilibs were t-tricore's, 32 with the default: ".;", "tc161;@mtc161" and "tc162;@mtc162" among them, and "tc131;@mtc131", "tc18;@mtc18" and the short-double and soft-float variants too. GCC's top-level Makefile sets MAKEOVERRIDES empty, so that its sub-makes get no command-line variable, and the MULTILIB_OPTIONS that build-toolchain.sh gave make never reached gcc/. Its stages: the fetches 1 minute, binutils 1, GCC's compiler 8, newlib and libgloss for the 32 multilibs 13, GCC with libgcc and libatomic 13. |
+| A3 | **MATCH.** The two probes' notices as quoted: "tricore probe: TriCore 161, device 2700, long 4, pointer 4, long long 8, double 8, long double 8, char signed, int lock-free 2, 64-bit lock-free 1, 1/3 0.333333333, 0x123456789 * 1000 0x471c71c6f28, malloc(1000000) yes, fopen fails (errno 88)", and at 1.6.2 "TriCore 162, device 3900" and the rest the same; their controls "abort: exit 134, aborts; trap: exit 133, canon-tricore: trap class 2, TIN 1, from 0x80000608", at 1.6.2 from 0x80000508. |
+| A4 | **MATCH.** Eight notices, each "61 tests, 57 passed, 3 failed (scope_test 3, impl_defined_test 0, file_test 3), 1 not built (stopwatch_test)": scope_test's three FAIL lines at its real file (240, 244, 251); file_test's three (110, 111, 124), then a contract violation, exit 134; impl_defined_test's exit 134 with no FAIL line, at its rename, which newlib makes of link(), libos's abort(). |
+| A5 | **MATCH.** `tricore` green, with its ten notices, the two probes' and the eight legs', and no other annotation. |
+| A6 | **MATCH.** The 124 other jobs green, their notices #255's, each listed once, but what A6 sets aside: the processors of `armhf-native (Debug, debug)`, `(Release, debug)` and `(Release, off)`, part 0xd49 or 0xd84 where #255's were the other, and so their notices; GitHub's notice of a queue time at `arm64_32`; and the times. |
+| A7 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #348's line for line, the bases aside, its summary line among them; "workflow lists: 19 workflows, 831 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check`, `wasm.py check`, `leon.py check`, `riscv.py check`, `cortexm.py check` and `arc.py check` #348's. |
+
+Six of seven.
+
+**Not predicted.** The times: the build 36 minutes, its cache entry 58
+MB, each core's step a little over a minute, each leg 0.2 or 0.3 minutes,
+`2` 39 minutes. The probes' lock-free levels, 2 for an int and 1 for a
+long long at both cores. GitHub's notice of a queue time, at `arm64_32`.
+
+**Closed.** The tests run on TriCore 1.6.1 and 1.6.2 with the
+community's GCC, built in CI from its sources, on Ubuntu's QEMU, each
+test's output and exit status read through QEMU's GDB stub and a trap
+counted as one: 57 of 61 pass at each of the eight legs, with the same
+four outcomes everywhere, three of them the file system the runs do not
+have, one newlib's missing `clock_gettime`. `build-toolchain.sh`'s three
+multilibs are not what it builds; the next record corrects it.
