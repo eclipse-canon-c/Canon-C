@@ -74367,3 +74367,252 @@ not, stopwatch_test, is not built, as newlib 4.2.0 declares no
 `clock_gettime` for TriCore, and that is the one pin, which
 `8 · Records` checks. The next to-do item is '93, saturating arithmetic
 and CRCs.
+
+---
+
+## VERIFY-311: Pre-registration — '93: Saturating Arithmetic in a Header of Its Own, `core/primitives/saturating.h`: Thirty Functions With Contracts, Their Test and CBMC Harnesses, and WP's Proof Measured by a Probe, Report Only; the Tests Counted 62 in Every Pin and Document; Seventeen Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-311 |
+| **Date**       | 2026-12-20 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | a767de2f (VERIFY-310's change; its close is pushed with this): `1` #172, `2` #258, `3` #179, `4` #160, `5` #163, `6` #168, `7` #62, `8` #351, `10` #30, `11` #34, `13` #44, `14` #55, `15` #34, `16` #28, `17` #81 and `18` #28 green; `9`'s seventeen probes green at their last runs, #73 (`aorai`, `char`, `g11`, `g4`, `hmframe`, `m4gap`, `pointer`, `smoke`), #72 (`g13`) and #62 (the nine others). |
+| **Scope**      | `core/primitives/saturating.h`, new: thirty functions, each with a contract. `test/core/primitives/saturating_test.c`, new, with a fuzz twin, and its line in `CMakeLists.txt`. `tools/cbmc/saturating.c`, new; `cbmc.py`'s unit, solvers and undecided harnesses; `cbmc.yml`'s job `cbmc-saturating`. `tools/probes/verify-311/`, new, and `probes.yml`'s two jobs. The pins the header and the test move: `tools/size/pins.txt`, `tools/metrics/pins.txt`, `tools/freestanding/pins.txt`, `tools/msp430/pins.txt` and `analysis.yml`'s CompCert pins, with their comments. The documents that describe what changes: `README.md`, `CHEATSHEET.md`, `RELEASES.md`, `docs/architectures.md`, `docs/code-size.md`, `docs/frama-c.md`, `docs/status.md`, `docs/traceability.md`, `docs/verification.md`, `tools/arc/README.md`, `tools/cbmc/README.md`, `tools/renesas/README.md`, `tools/tricore/README.md` and the workflow map. |
+| **Category**   | To-do item '93, its first record. The author's choices (2026-12-19): '93 before the cheatsheet, with the project's documents brought up to what it changes; a header of its own beside `checked.h`; the names `saturating_add_u8` and the like; every width, both signs; two records, this one the header, its test and its CBMC harnesses with WP's proof report-only, the next its pins. |
+
+### What is missing
+
+`checked.h` reports overflow: `checked_add_u8` and the rest return
+`false` and leave the caller to decide. Code that wants the nearest
+value instead, a counter that stops at its maximum, a sample or a
+control output clipped to its range, has nothing in Canon-C; `checked.h`
+lists saturating arithmetic among what it is not for ("use separate
+saturation functions"), and no header has them.
+
+### What is decided
+
+- **The header**, `core/primitives/saturating.h`, beside `checked.h`,
+  including `types.h` alone: Tier 0, freestanding, no compiler builtin,
+  one path. Thirty functions, `saturating_add_T`, `saturating_sub_T` and
+  `saturating_mul_T` for each `T` of `u8`, `u16`, `u32`, `u64`, `usize`,
+  `i8`, `i16`, `i32`, `i64` and `isize`, each `static inline` and each
+  with an ACSL contract: `assigns \nothing`; behaviors complete and
+  disjoint, in mathematical integers, `in_range` returning the exact
+  result, and `saturated` (unsigned) or `saturated_max` and
+  `saturated_min` (signed) returning the bound it passes. A header of its
+  own, not `checked.h`, where the author first placed them: sixteen other
+  proof units include `checked.h` and prove each of its functions, and
+  the machine models', the prover agreement's, the smoke tests' and the
+  probes' runs with them, so thirty more there would move all their pins;
+  here they are proved once, in their own unit.
+- **How each is computed.** Unsigned addition at 8 and 16 bits in a sum
+  twice as wide: GCC before 10 (avr-gcc 7.3 here, MSP430's GCC 9) folds
+  `0xFFu - b` to `~b` and warns, under `-Wsign-compare`, of a promoted
+  `~unsigned`. At 32 and 64 bits and `usize`, an operand compared with the
+  distance to the maximum; signed addition and subtraction compare with
+  the distance to the bound the other operand points to; unsigned
+  subtraction by comparison. Multiplication at 8 to 32 bits in a product
+  twice as wide, clamped; at 64 bits, `usize` and `isize`, an operand
+  compared with the bound divided by the other, every signed division by a
+  positive divisor: Ubuntu's QEMU 8.2.2 takes the negative divisor of
+  SPARC's SDIV as unsigned (QEMU's issue 2319), which `checked_test` meets
+  at LEON3 (`tools/leon/pins.txt`). The minima written `-MAX - 1` and
+  `CANON_U64_MAX` cast to `u64` where it is an operand: Cppcheck's
+  `std.cfg` gives `INT32_MIN` and `INT64_MIN` as negated literals and
+  `UINT64_MAX` another type, which the MISRA job would count (rules 10.3,
+  7.2, 10.4).
+- **The test**, `saturating_test`: every pair of `u8` and of `i8`
+  operands, against the exact result; at each width, every pair of 24
+  edge values and 200 pseudo-random pairs, against a reference in 128-bit
+  two's complement held in two `u64`; the header's examples and each
+  special case of the signed 64-bit product; the reference at known
+  values. 32 checks. `FUZZABLE`: its twin takes two arbitrary 64-bit
+  operands, converted by defined conversions only.
+- **CBMC**: `tools/cbmc/saturating.c`, a harness a function, each against
+  the exact result computed wider (in 64 bits for the narrow types, in
+  128 for the 64-bit and pointer-width ones), and a control,
+  `saturating_add_u8` claimed to wrap, which must be refuted. One path,
+  `portable`. Z3 for `harness_saturating_mul_i16`,
+  `harness_saturating_mul_u32` and `harness_saturating_mul_i32`, which
+  MiniSat does not decide in minutes. `harness_saturating_mul_u64`,
+  `harness_saturating_mul_usize`, `harness_saturating_mul_i64` and
+  `harness_saturating_mul_isize` are `UNDECIDED` in `cbmc.py`: MiniSat in
+  300 s and Z3 in 600 s each stopped on them here undecided, as on
+  `checked.h`'s fallback products (VERIFY-215); the tests and WP hold
+  them. A job, `cbmc-saturating`, in `18 · CBMC`, enforced, as the
+  workflow's other units are.
+- **WP, measured first.** A unit of the proof workflows needs, by
+  `agreement.py check`, a pin file of `13 · Prover agreement`, a part of
+  `15 · MetAcsl`, an Eva program and smoke pins, and pins written before
+  their run would be guesses. So a probe, `tools/probes/verify-311/`, in
+  `9 · Probes`: the proof job's command on `saturating.h` (WP's typed
+  model, Alt-Ergo, Z3 and CVC5, `-wp-rte`, `-wp-split`, 120 s), with WP's
+  report as JSON; each prover alone, as `13` runs a unit; WP's smoke tests,
+  as `16` runs them; and a report job giving the lines the unit's pin
+  file would hold. Report only: nothing it measures fails it; a WP run
+  with no summary or report, or one stopped at 230 minutes, does.
+- **The tests counted 62**, wherever a pin or a document says 61.
+  CompCert's pins in `analysis.yml` are whole notices, each moved by one:
+  the test includes `saturating.h`, `types.h`, `<stdio.h>`, `<stdlib.h>`
+  and `<string.h>`, as `checked_test` includes `checked.h` and the same
+  three, so it compiles and runs wherever `checked_test` does; and at
+  `x86_64-bsd` without the two `FORCE_FALLBACK` flags too, `saturating.h`
+  calling no builtin. At `aarch64-macos` it runs: Measured here says why.
+  `tools/msp430/pins.txt` gains `saturating_test large all not-built`: the
+  large model's binutils before 2.45 rejects an immediate of
+  `PTRDIFF_MIN`, `-0x80000`, as for `checked_test`; predicted from
+  `checked_test`'s pin, not measured, there being no MSP430 toolchain
+  here. At the small model it is built and runs at every build type.
+- **The pins the header moves**: `size`'s (a row, its fourteen figures,
+  and the totals), `metrics`' (thirty functions), `freestanding`'s
+  (`saturating.h` freestanding; at i386 its 64-bit products call
+  `__udivdi3` and `__divdi3`, which the pinned helper lists then hold).
+- **The documents**: the header in `README.md` (Getting Started, the
+  freestanding and Tier 0 lists, MSP430's and AVR's lines, CBMC's),
+  `CHEATSHEET.md` (a case, "Saturate", and the pure functions),
+  `RELEASES.md`, `docs/status.md`, `docs/verification.md` (a section of
+  its own), `docs/frama-c.md`, `docs/code-size.md`, `tools/cbmc/README.md`
+  and the workflow map; the tests' count of 62 in `docs/architectures.md`,
+  `docs/status.md`, `docs/verification.md`, `README.md` and the ARC,
+  Renesas and TriCore READMEs; the coverage card and table of
+  `docs/traceability.md`, brought up to this change.
+- **Not yet**: `checked.h`'s comment that sends saturating arithmetic
+  elsewhere stays as it is, as a change to `checked.h` starts every unit
+  that includes it; the record that pins `saturating.h`'s unit can name it
+  there.
+
+### Measured here
+
+- **The suite**: Ubuntu's GCC 13 and 14, Clang 18 and tcc,
+  `saturating_test: 32 passed, 0 failed`, under ASan and UBSan at `-O0`
+  and `-O2`, and clean under `-Wconversion -Wsign-conversion`; CMake's
+  suite, Debug and Release, 62 of 62. The fuzz twin built with
+  `-Werror`: 3,000,000 inputs from its driver, no trap.
+- **Elsewhere**: AVR, the ATmega1284P under simavr, with Ubuntu 24.04's
+  gcc-avr 7.3 and avr-libc 2.0, installed here from Ubuntu's archive (the
+  job has 26.04's, at `-mdouble=64`, which 7.3 does not have: built
+  without types.h's check of `f64`'s size): passing at `-O0`, `-Os`, `-O2`
+  and `-O3`, 1.2 s at `-O0`, where `random_test` takes 5.0 s, its text
+  52,456 bytes and its data 1,552. qemu-user: 32-bit PowerPC, armel,
+  ppc64 and ppc64le, at `-O0`, `-O2`, `-Os` and `-O3`, passing; at
+  32-bit Arm `saturating_test` takes 34 ms where `random_test` takes 82.
+  `cortexm.py` (m0plus with newlib, m4 with picolibc) and `riscv.py` (rv32,
+  rv64), each at its four build types: "62 tests", each "as pinned",
+  `saturating_test` passing.
+- **The Arm counts of `2`**: built as the `armel` job builds for the
+  ARM1136JF-S, with Ubuntu's arm-linux-gnueabi-gcc 13, the test passes
+  under `qemu-arm -cpu arm1136` and holds Armv6 instructions (UXTB,
+  SXTB and the like) at `-O0` and at `-O3`, and VFP instructions at both,
+  `vldr` and `vstr` of 64-bit constants in `saturating_mul_u64` and
+  `check_signed`. Built for Armv8-A's 32-bit state (`-march=armv8-a`), it
+  holds UDIV and SDIV at `-O0`, `-O2`, `-O3` and `-Os`, and calls of
+  libgcc's only `__aeabi_uldivmod` and `__aeabi_ldivmod`, which, as
+  libgcc's objects show, call neither `__aeabi_uidiv` nor
+  `__aeabi_idiv`.
+- **The headers' checks**: AVR's tier, with avr-gcc 7.3, "82 headers: 33
+  compile, 47 refused by Tier 1, 2 other"; freestanding, GCC's and
+  Clang's, "87 headers: 75 freestanding, 12 refused, at x86-64 and i386;
+  contract.h's stop: 16 of 16 runs as expected; 0 check(s) failed";
+  finite math, both, "82 headers under -ffinite-math-only: 58 compile, 24
+  refused by the finite-math #error; with CANON_ALLOW_FINITE_MATH: 82
+  compile; 0 check(s) failed".
+- **CBMC 5.95.1 with Z3 4.8.12**, Ubuntu's, as `18`'s: "cbmc saturating.h
+  portable: 26 of 26 harnesses verified, one for each of its 30 functions
+  but 4 undecided (harness_saturating_mul_u64,
+  harness_saturating_mul_usize, harness_saturating_mul_i64,
+  harness_saturating_mul_isize); 3 solved with Z3; the control refuted;
+  the slowest harness_saturating_mul_i32", 57.5 s of 1.4 minutes.
+- **Coverage**: the coverage job's steps, run here with gcc-14 and lcov
+  2.0 (installed here from Ubuntu's archive), give on a767de2f #179's
+  figures, "MC/DC 2090 / 2236" with its eight rows, and lcov's lines
+  2996 / 3070, functions 760 / 764 and branches 1835 / 1969, as #179's
+  log; on the change, "MC/DC 2280 / 2426" with the same eight rows, and
+  3221 / 3295, 790 / 794 and 2025 / 2159: `saturating.h`'s 225 lines, 30
+  functions, 190 branches and 190 condition outcomes, all covered.
+- **The analyzers, as `3` runs them**: GCC 14's `-fanalyzer` and Clang
+  18's `--analyze`, nothing in `saturating_test.c` or the header; Cppcheck
+  2.13 with `3`'s flags, nothing, exit 0; the MISRA job's scan, "real 63;
+  canary 3; total 66" and "as pinned: 63 real finding(s) in 33 file and
+  rule pair(s)", the header with none; clang-tidy's CERT C checks, "0
+  finding(s) in the library's code". MSVC's `/analyze` and `/W4 /WX` do
+  not run here.
+- **`size.py run`** on the change: "cortex-m0plus: 52 headers with code,
+  887 functions at -Os as shipped; -Os 43226 bytes as shipped, 30146 with
+  checks off; -O2 58952 bytes as shipped, 43652 with checks off", the M4's
+  42634, 30270, 56478 and 41980, rv32imac's 50866, 34620, 69872 and
+  49894; "58 headers alone: 424683 tokens of Canon-C after preprocessing,
+  the most 25346 (data/hashmap/hashmap_range.h)"; "as pinned: 59 rows, 826
+  figures". **`metrics.py run`**, with Frama-C 25's Metrics, which gives
+  every function of #258's its pin: "metrics: 889 functions of 58 of 58
+  headers, as shipped (NDEBUG); cyclomatic complexity 1: 220; 2 to 5:
+  549; 6 to 10: 106; 11 to 20: 13; over 20: 1; statements 9336 in all",
+  the statements "up to 10: 587; 11 to 20: 182; 21 to 40: 99; 41 to 60:
+  18; over 60: 3", and "metrics pins: as pinned, 889 functions,
+  complexity and statements".
+- **CompCert at `aarch64-macos`**, reasoned, not run (CI measures first):
+  3.18's prelude, as VERIFY-149 read it, stores through a stack pointer
+  not 16-aligned where the outgoing-argument area is 8 mod 16 and the
+  rest of the frame over 512 bytes; under 512 it only leaves the pointer
+  unaligned between two instructions. #179's 43 functions that leave it
+  so, in 38 tests, show CompCert inlining each test's functions, called
+  once, into its `main`. `saturating_test`'s `main` then makes
+  `EXPECT`'s `fprintf` with three values, 24 bytes of area, and its frame
+  holds no array or structure, only saved registers and spills, under
+  512; `mismatch`, called from six places and kept, passes five values,
+  40 bytes, in a small frame. Both leave it unaligned; neither stores
+  through it; no other function of the test makes a variadic call.
+- **`which_workflows.py`**: `1` to `11` and `13` to `18`; `12` and `19`
+  not; `9` all 18 probes, `13` and `16` all 27 units, `14` no program.
+  Its check: "workflow lists: 19 workflows, 846 files their jobs read
+  against their paths: 0 problem(s)", 832 at #351: the new files where
+  the jobs read them, and `smoke.py`, which `9` now reads.
+- **`8`'s checks** on the change, against #351's log: as #351 but "size
+  pins: 59 rows; 0 problem(s)", "metrics pins: 889 functions in 52 rows;
+  0 problem(s)", "header names: 116 headers under core, semantics, data,
+  algo, util, integrations; 3 known clash(es): core/memory.h,
+  semantics/error.h, algo/search/search.h; 0 problem(s)", the platforms'
+  checks "62 tests in CMakeLists.txt" with their pins, `msp430`'s 44, and
+  `cbmc.py check` with "30 functions of core/primitives/saturating.h, 30
+  harnesses" after `checked.h`'s and "10 run(s) with Z3, 8 undecided, 1
+  property set aside, 4 function(s) left out on 6 path(s); 0 problem(s)".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| D1 | **The workflows**: `1` to `11` and `13` to `18` run, seventeen, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| D2 | **`1`**: green; its notices #172's but "62 of 62 tests passed" at the `win32` and `win-arm64` legs and `freebsd`'s four, and `cygwin`'s two "62 of 62 test binaries need cygwin1.dll, 0 libatomic's DLL"; MSVC's version and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: MSVC's `/W4 /WX` does not run here |
+| D3 | **`2`'s test legs**: each of #258's 180 notices "61 tests, N passed, …" reads "62 tests, N+1 passed, …", the rest of it as at #258, "as pinned", `saturating_test` passing at every leg and build type; but `msp430`'s large model, "62 tests, 19 passed, 0 failed, 43 not built; as pinned", at its four. | another notice, or a difference from a pin | M–H: run here on the host, AVR, Cortex-M, RISC-V and qemu-user; reasoned elsewhere, MSP430's small model at Debug the nearest to a limit |
+| D4 | **`2`'s other counts of the tests**: "62 of 62 tests passed" (`tcc`'s four); "out of 62" (`hexagon`'s four); "built 62 of 62 tests"; "62 run, 62 passed, 0 failed" (`cheri-run`, its login's time aside); "N of 62 test binaries linked with libatomic", N #258's, at `armhf`, `armeb`, `big-endian-32`, `ppc64`'s two and `loongarch64`, but `microblaze`'s "62 of 62", its callers of 64-bit atomics #258's; `e5500`'s "in the 62 test binaries"; `armhf-v8`'s "23 of 62", "22 of 62", "10 of 62" and "9 of 62 test binaries divide in hardware" where #258 had 22, 21, 9 and 8, still "0 hold the EABI's division helpers"; `armel`'s "62 test binaries", at `arm1136` "Armv6 instructions in 59" at Debug and "in 10" at Release, "VFP instructions in 13" at Debug, "in 15" and "in 14" at Release with and without `CANON_LIFETIME=debug`, at `arm926` "in 0" and "in 0"; the Renesas RX legs' "FPU instructions in N of 61 binaries", N #258's. | another count | M–H: the Arm builds made here with Ubuntu's armel GCC, not the jobs' own |
+| D5 | **`2`'s compile and tier checks**: each "229 units each (85 headers, with and without CANON_NO_GNU_EXTENSIONS, and 59 tests)" reads "232 units each (86 headers, with and without CANON_NO_GNU_EXTENSIONS, and 60 tests)", its failures and pinned failures #258's; `avr`'s "82 headers: 33 compile, 47 refused by Tier 1, 2 other"; `dspic`'s two "82 headers: 35 compile, 47 refused by Tier 1, 0 other"; finite math's two and freestanding's two as Measured here. | another line, or a failure | H where run here; M at the vendors' compilers |
+| D6 | **`2`'s size and metrics**: `size`'s and `metrics`' notices as Measured here, times aside, "as pinned: 59 rows, 826 figures" and "metrics pins: as pinned, 889 functions, complexity and statements"; the ten most complex #258's with `saturating_mul_i64` and `saturating_mul_isize` third and fourth, each 17; the ten longest #258's. | another figure | M–H: `metrics.py` run here with Frama-C 25, the job's being 29 |
+| D7 | **`2`'s other jobs**: green; their notices #258's, each counted once however many times GitHub's API lists it, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them; GitHub's runners |
+| D8 | **`3`'s analyzers and coverage**: green; `coverage`'s "MC/DC 2280 / 2426; " and #179's eight rows; `gcc -fanalyzer`'s "1 finding(s) in 64 file(s): 0 in the library's headers, 1 in the tests, 0 outside the repository; out-of-bounds 1" and `clang --analyze`'s "1 finding(s) in 64 file(s): 0 in the library's headers, 1 in the tests, 0 outside the repository; core.StackAddressEscape 1", their pins' notices #179's; `msvc /analyze`'s, `misra`'s and `cert-c`'s #179's; Cppcheck passing on the three systems. | a failure, or another notice | H for what ran here; M for MSVC's `/analyze` |
+| D9 | **`3`'s CompCert**: green; `compcert`'s four "62 / 62 compiled, 62 ran", its preprocessing notice #179's; each leg "as pinned" to its new pin: "62 / 62 compiled, 62 ran" at `arm-linux`, `aarch64-linux`, `ppc-linux`, `x86_32-linux`, `rv64-linux`, `armeb-linux`, `x86_64-cygwin`, `x86_32-bsd` and `x86_64-bsd`, there with the two `FORCE_FALLBACK` flags too; "62 / 62 compiled, 61 ran; did not run: diag_test" at `aarch64-linux-native`; "55 / 62 compiled to objects" at `rv32-linux`; "56 / 62 built, 56 ran" at the six bare-metal Arm legs; "58 / 62 built, 57 ran" at `ppc-eabi`; "61 / 62 compiled, 61 ran" at `x86_64-macos`; "61 / 62 compiled, 42 ran" at `aarch64-macos`; "22 / 62 compiled, 22 ran" at `x86_64-bsd` with no flag and with `CANON_NO_GNU_EXTENSIONS`, its forty and its builtins #179's; every other part of each notice #179's; the BSD legs' "0 / 62 compiled; first errors: /usr/include/stdio.h:135 in 62"; `x86_64-bsd`'s preprocessing and the macOS diagnoses #179's. | a leg not as pinned, or another notice | M–H: CompCert does not run here; the test's code is `checked_test`'s kind, `aarch64-macos` reasoned |
+| D10 | **The preludes**: at `aarch64-macos`, "19 of N functions store through a stack pointer not 16-aligned, in 19 test(s): " #179's nineteen `main`s, and "45 leave it unaligned between two instructions, in 39 test(s)", `saturating_test`'s `main` and `mismatch` the two more; at `aarch64-linux` and `aarch64-linux-native`, "1 of N functions store through a stack pointer not 16-aligned, in 1 test(s): diag_test (main); 0 leave it unaligned between two instructions, in 0 test(s)"; N not predicted. | another count of functions that store or leave it, or another test named | M: reasoned from 3.18's prelude and #179's counts |
+| D11 | **`4`, `5`, `6`, `7`, `10` and `11`**: green, their notices #160's, #163's, #168's, #62's, #30's and #34's, times aside; no other annotation. | a failure, or another notice | H: nothing they prove or measure changes |
+| D12 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report #351's line for line, the bases aside, its summary line among them, as run here; the lines of its checks #351's but those Measured here names, each as measured. | a failure, an annotation, or another line | H: run here |
+| D13 | **`9`'s seventeen probes**: green, their notices those of their last runs, #73, #72 and #62, times aside. | a failure, or another notice | H: their files unchanged |
+| D14 | **`9`'s saturating probe**: its five parts and its report green, with no error; `proof`'s notices "saturating proof" (WP's summary line, the goals and functions of its report, the verdicts), "saturating proof functions" and, if a goal is not proved, "saturating proof unproved"; each prover's part its one notice, "agree frama-c-saturating" and the prover, as `13`'s runs give; `smoke`'s "saturating smoke"; `report`'s "saturating report" and "saturating report pins"; WP's figures not predicted. | a part red, or a notice missing | M–H: WP does not run here, and no proof of the header has run |
+| D15 | **`13` and `16`**: all 27 units each, green, their notices #44's and #28's, the prover-agreement figures the records name as varying aside. | a failure, or another notice | H: no unit includes a changed header |
+| D16 | **`14` and `15`**: green, their notices #55's and #34's. | a failure, or another notice | H: no program and no part reads a changed file |
+| D17 | **`17`**: green; its notice #81's. | another notice | H: the README's examples unchanged |
+| D18 | **`18`**: green, 22 jobs; `cbmc-saturating`'s notice as Measured here, its slowest harness and times aside, with no other annotation; the 21 others' notices #28's, their slowest harnesses and times aside. | a failure, or another notice | H: run here with the job's CBMC and Z3 |
+
+**Not predicted**: WP's figures for `saturating.h`, which the probe is
+for; how many functions the preludes read; the times; GitHub's notices
+of queue times and how many times its API lists a notice; MSVC's
+versions.
+
+### What follows
+
+- VERIFY-312 pins the unit, `frama-c-saturating`, from what the probe
+  measures: its job in `4 · Proofs: core/`, its pin file in
+  `tools/agreement/pins/`, its smoke pins, an Eva program and a MetAcsl
+  part; and `checked.h`'s comment pointing to `saturating.h`.
+- Rows for later, the author's call: CPAchecker on
+  `tools/cbmc/saturating.c`; `saturating.h` in `11 · Proofs: machine
+  models`.
+- Then `util/crc.h`, one function a named CRC, each tested against its
+  published check value; its set of variants the author's choice first.
