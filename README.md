@@ -1010,9 +1010,11 @@ For what Canon-C intentionally omits, established C libraries exist:
 > `wasm32-wasi`, they are built with Ubuntu's clang 18 and wasi-libc, and
 > run under Node.js's WASI at the four build types (job `wasm`,
 > VERIFY-266); `tools/wasm/pins.txt` names those that do not pass. On ARC
-> (ARCv2 EM and HS, and ARCompact) they are compiled, not run, with GCC
-> 13.3 built from Ubuntu's source packages (job `arc`, VERIFY-106):
-> neither GDB nor QEMU has an ARC simulator.
+> (ARCv2 EM and HS, and ARCompact) they are compiled with GCC 13.3 built
+> from Ubuntu's source packages (job `arc`, VERIFY-106); neither GDB nor
+> QEMU simulates ARC, and at the EM and the HS they run on Synopsys's QEMU
+> for ARC, built from its source, measured, report only (job `arc-qemu`,
+> VERIFY-305).
 >
 > **GCC 13.2 at `-O2` and `-Os`**
 > On Cortex-M, on Cortex-R5F and Cortex-R52 (VERIFY-113), and on

@@ -1,0 +1,48 @@
+# The tests on bare-metal ARC: `arc-qemu`
+
+`2 · Platforms`' `arc` job builds binutils 2.42, GCC 13.3.0 and newlib
+4.4.0 for `arc-elf32` from Ubuntu's source packages
+(`tools/renesas/build.sh`) and compiles the headers and the tests for the
+ARCv2 EM, the HS and the ARC700 (VERIFY-106). Neither QEMU nor GDB
+simulates ARC, so nothing ran them. The job `arc-qemu` runs them on
+Synopsys's QEMU for ARC ('81, VERIFY-305), built from its source, with
+the `arc` job's toolchain, through semihosting, which carries a test's
+output, the host's files and its exit status. Each test of
+`CMakeLists.txt` is built at each core with the `arc` job's flags, and
+passes when it exits with status 0.
+
+| core | flags | run on |
+|------|-------|--------|
+| `em4` | `-mcpu=em4`, `CANON_LIFETIME_NO_ATOMICS` | `qemu-system-arc -M arc-sim -cpu arcem` |
+| `hs38` | `-mcpu=hs38`, `CANON_LIFETIME_NO_ATOMICS` | `qemu-system-arc -M arc-sim -cpu archs` |
+
+| file | what |
+|------|------|
+| `build-qemu.sh` | Synopsys's QEMU for ARC (github.com/foss-for-synopsys-dwc-arc-processors/qemu, QEMU 7.0.0 with an ARC port, under the GPL), fetched at the commit the job names, the head of its `arc-2026.03` branch, and built for `arc-softmmu` only, with Ubuntu's meson and libfdt; kept in the Actions cache |
+| `qemu.sh` | QEMU's `arc-sim` machine with the core's CPU: the ELF loaded at its addresses, in 64 MB of RAM from 0, and started at its entry; semihosting on |
+| `toolchain.cmake` | CMake's toolchain file: the core's flags, the link and the emulator, which `arc.py` gives it |
+| `arc.py` | the run: a probe, then the tests at the four build types, each outcome held against `pins.txt` |
+| `pins.txt` | the tests that do not pass, and why: none yet |
+
+The link is newlib's system calls for Synopsys's nSIM (`nsim.specs`),
+which the `arc-sim` machine carries through semihosting, and 16 MB of
+heap and 1 MB of stack after the data, in place of the linker script's
+20 KB and 64 KB.
+
+Each test is built at the four build types of CMake: Debug (`-O0`),
+Release (`-O3`), RelWithDebInfo (`-O2`) and MinSizeRel (`-Os`). Before
+the tests, a probe checks that QEMU carries a program's output and exit
+status, and prints the core's family as the compiler has it, the type
+sizes, an unaligned load's result, a double's division, a 64-bit product,
+and whether a file written through semihosting reads back and is
+removed.
+
+**The pins**, `pins.txt`: each line a test, the cores (`all`, `em4`,
+`hs38`) and the build types it holds for, and what the test does there
+(`not-built`, `fails N`, N the lines of its output that begin with
+`FAIL`, or `times-out`). A test no line names must pass. VERIFY-305's
+run is report-only (`arc.py`'s `ENFORCE` is off): it measures, and the
+pins are to come from it.
+
+    python3 tools/arc/arc.py run em4 [BUILD...] [--report-only]
+    python3 tools/arc/arc.py check
