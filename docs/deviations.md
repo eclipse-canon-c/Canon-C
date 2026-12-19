@@ -73811,3 +73811,84 @@ a halt, the end of a fault, counts as one. The tests run on ARC's ARCv2
 EM and HS: 57 of 61 pass at the EM and 58 at the HS at each build type,
 the rest not built or, at the EM, contract_test failing. VERIFY-307 pins
 these and enforces them.
+
+---
+
+## VERIFY-307: Pre-registration — '81: ARC's Pins: VERIFY-306's Outcomes at the ARCv2 EM and HS Held, `arc.py check` in 8 · Records; Three Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-307 |
+| **Date**       | 2026-12-19 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | c2c130e9 (VERIFY-306's change; its close is pushed with this): `2` #254 and `8` #347 green. |
+| **Scope**      | `tools/arc/pins.txt`: five pins and their reasons; `tools/arc/arc.py`: ENFORCE on; `records.yml`: a step, `arc.py check`; `platforms.yml`'s comments; the ARC lines of `README.md`, `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, `docs/implementation-defined.md`, `tools/arc/README.md` and the workflow map. No library code. |
+| **Category**   | To-do item '81, a ThreadX gap: ThreadX's ports to ARC EM and HS; its last step. |
+
+### What is missing
+
+VERIFY-306 measured the tests on ARC's ARCv2 EM and HS under Synopsys's
+QEMU, report only: at the EM 57 of 61 pass at each build type, at the
+HS 58. Nothing holds them: `tools/arc/pins.txt` is empty, `arc.py`'s
+ENFORCE off, and `8 · Records` does not check the file.
+
+### What is decided
+
+- **The pins**, VERIFY-306's outcomes, each with its reason in the file:
+  - `impl_defined_test` and `file_test`, not built at either core: their
+    rename(), impl_defined_test's own and file_test's through
+    `util/file.h`, reaches newlib's `_link_r` (`reent/linkr.c`), and
+    libgloss's nSIM system calls have no `_link`;
+  - `stopwatch_test`, not built: newlib declares no `clock_gettime` for
+    `arc-elf32`, as for `sparc-elf` and `mips`;
+  - `contract_test` at the EM: "fails 5" at Debug and "fails 2" at the
+    three other build types, where strcmp() finds messages its handler
+    copied with strncpy() unequal to their literals; at the EM, which has
+    no barrel shifter, newlib's strncpy and strcmp are its assembly for
+    such cores, and the HS, with other code, passes. Which of newlib's
+    code and QEMU's running of it is at fault is not measured.
+- **ENFORCE on**: an outcome other than its pin's fails the step, as the
+  other runners' do.
+- **`arc.py check` in `8 · Records`**, a step after the WebAssembly pins'.
+- **The docs**: ARC held to its pins, 57 and 58 of 61; the workflow
+  map's list of what a new test needs, and of `8`'s checks.
+
+### Measured here
+
+- The five pins against #254's eight legs: no difference at any, by
+  `arc.py`'s own `read_pins` and `expected` over the log's outcomes.
+- `arc.py check`: "arc check: 5 pins, 61 tests in CMakeLists.txt; 0
+  problem(s)".
+- `which_workflows.py`: `2`, `8` and `17`, `17` because `README.md`
+  changed; its check "workflow lists: 19 workflows, 829 files their jobs
+  read against their paths: 0 problem(s)", 828 at #347, `8` now reading
+  `arc.py`.
+- `8`'s steps pass with the record and the change, the new one among
+  them.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Z1 | **The workflows**: `2`, `8` and `17` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| Z2 | **QEMU from the cache**: `arc-qemu`'s step "Build Synopsys's QEMU for ARC from its source" skipped, the entry #254 kept restored. | the step runs | H |
+| Z3 | **The probes**: their two notices #254's word for word, controls included. | another line | H: the same binaries' code, on the same QEMU |
+| Z4 | **The legs, as pinned**: eight notices, "arc em4 Debug: 61 tests, 57 passed, 1 failed (contract_test 5), 3 not built (impl_defined_test, file_test, stopwatch_test); as pinned", the EM's three others the same with "contract_test 2", and at each of the HS's four "61 tests, 58 passed, 0 failed, 3 not built (impl_defined_test, file_test, stopwatch_test); as pinned". | another notice, or a difference | H: as Z3 |
+| Z5 | **`arc-qemu`**: green, with its ten notices and no other annotation. | red, or another count or annotation | H |
+| Z6 | **`2`'s other jobs**, the 123 of #254: green; their notices #254's, each counted once however many times GitHub's API lists it, and times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them; GitHub's runners |
+| Z7 | **`17`**: green; its notice as at #79. | another notice | H: the README's examples unchanged |
+| Z8 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #347's; "workflow lists: 19 workflows, 829 files their jobs read against their paths: 0 problem(s)"; the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check`, `wasm.py check`, `leon.py check`, `riscv.py check` and `cortexm.py check` #347's; and "arc check: 5 pins, 61 tests in CMakeLists.txt; 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times; GitHub's notices of queue times; how many
+times GitHub's API lists a notice.
+
+### What follows
+
+- If Z2 to Z5 and Z8 hold, '81 is done: the tests run on ARC's EM and HS
+  and are held to their pins. The next to-do item is '52, the str_view
+  primitives, which waits on the author's placing of it.
+- Possible rows, the author's call: a `_link` that fails, so that
+  impl_defined_test and file_test build and run on ARC, their checks of
+  rename and remove failing; contract_test at the EM, newlib's strncpy
+  and strcmp for cores without a barrel shifter run alone under QEMU and
+  against their C versions; the ARC700, which QEMU models too.
