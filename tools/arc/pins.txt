@@ -3,8 +3,10 @@
 # VERIFY-305). Each line: the test, the cores (all, em4, hs38), the build
 # types (all, or a list of Debug, Release, RelWithDebInfo and
 # MinSizeRel), and what the test does there: "not-built", "fails N" (N
-# the lines of its output that begin with FAIL), or "times-out". A test
-# no line names must pass. None yet: VERIFY-305's run measures, report
-# only (arc.py's ENFORCE is off), and the pins are to come from it.
+# the lines of its output that begin with FAIL), "halts" (QEMU ended
+# with status 0 without exit.c's line: the CPU halted, as at a fault),
+# or "times-out". A test no line names must pass. None yet: VERIFY-306's
+# run measures, report only (arc.py's ENFORCE is off), and the pins are
+# to come from it.
 #
 # TEST              CORES  BUILDS                     OUTCOME

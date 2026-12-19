@@ -4,8 +4,9 @@
 # arc.py, which says what they hold:
 #   CANON_ARC_FLAGS  the core's flags and the defines of every test
 #   CANON_ARC_LINK   the tests' link: newlib's nSIM system calls
-#                    (nsim.specs), and the sizes of the heap and the
-#                    stack, which the linker script places after the data
+#                    (nsim.specs), the sizes of the heap and the stack,
+#                    which the linker script places after the data, and
+#                    exit.c's object, the tests' _exit and _kill
 #   CANON_ARC_QEMU   the command before the binary, ;-separated: qemu.sh
 #                    and the core's CPU in QEMU
 set(CMAKE_SYSTEM_NAME Generic)

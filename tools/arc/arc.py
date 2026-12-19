@@ -21,24 +21,31 @@ Built at the four build types of CMake: Debug (-O0), Release (-O3),
 RelWithDebInfo (-O2) and MinSizeRel (-Os), with CANON_LIFETIME_NO_ATOMICS
 defined, as at the other 32-bit cores on bare metal, and the heap and the
 stack the link gives them, HEAP and STACK bytes after the data, in place
-of the linker script's 20 KB and 64 KB. A test passes when it exits with
-status 0, within TIMEOUT seconds: a fault ends in libgloss's halt, where
-QEMU waits. Before the tests, a probe checks that QEMU carries a
-program's output and its exit status, and prints the core's family as
-the compiler has it, the type sizes, an unaligned load's result, a
-double's division and a 64-bit product, and whether a file written
-through semihosting reads back.
+of the linker script's 20 KB and 64 KB, and exit.c, with which a test
+ends by nSIM's exit system call after a line of its own, EXIT_LINE: QEMU
+exits with its status (VERIFY-306). libgloss's own _exit halts the CPU,
+and QEMU ends a halt with status 0, as it ends a fault, through crt0.S's
+vectors; a test that ends with status 0 without EXIT_LINE has halted:
+it "halts", and does not pass. A test passes when it exits with status
+0 after EXIT_LINE, within TIMEOUT seconds. Before the tests, a probe
+checks that QEMU carries a program's output and its exit status, and
+prints the core's family as the compiler has it, the type sizes, an
+unaligned load's result, a double's division and a 64-bit product, and
+whether a file written through semihosting reads back and is removed;
+then two controls: a program that halts the CPU must halt, not pass, and
+abort() must end with 128 and SIGABRT.
 
 The tests that do not pass are pinned, with the reason, in pins.txt: each
 line a test, the cores and build types it holds for, and what the test
 does there: "not-built", "fails N" (N the lines its output begins with
-FAIL), or "times-out", stopped at PINNED_TIMEOUT seconds. A test the pins
-do not name must pass. An outcome other than its pin's is a difference;
+FAIL), "halts", or "times-out", stopped at PINNED_TIMEOUT seconds. A test
+the pins do not name must pass. An outcome other than its pin's is a difference;
 with ENFORCE, a difference fails the run, unless the run is
---report-only. ENFORCE is off: VERIFY-305's run measures, and the pins
+--report-only. ENFORCE is off: VERIFY-306's run measures, and the pins
 come from it. A run whose QEMU is missing, that cannot configure, whose
-probe fails, that finds no test, builds none, or builds a binary that is
-not little-endian ARCv2 compiled with the core's flags, always fails.
+probe or controls fail, that finds no test, builds none, or builds a
+binary that is not little-endian ARCv2 compiled with the core's flags,
+always fails.
 
     python3 tools/arc/arc.py run CORE [BUILD...] [--report-only]
     python3 tools/arc/arc.py check
@@ -71,7 +78,7 @@ import msp430   # noqa: E402
 PINS = os.path.join(HERE, 'pins.txt')
 OUT = 'arc_out'
 TITLE = 'arc'
-ENFORCE = False       # VERIFY-305's run measures; the pins come from it
+ENFORCE = False       # VERIFY-306's run measures; the pins come from it
 TIMEOUT = 60          # seconds a test, under QEMU
 PINNED_TIMEOUT = 30   # seconds a test pinned to time out
 SHOWN = 6             # differences named in a notice
@@ -86,13 +93,15 @@ CORES = {
 DEFINES = '-DCANON_LIFETIME_NO_ATOMICS'
 HEAP = 0x1000000      # bytes: 16 MB of QEMU's 64
 STACK = 0x100000      # bytes: 1 MB
-# newlib's nSIM system calls, and the heap and the stack: the tests' link,
-# which toolchain.cmake reads from CANON_ARC_LINK, and the probe's.
+# newlib's nSIM system calls, the heap and the stack, and exit.c's _exit
+# and _kill in place of libgloss's: the tests' link, which toolchain.cmake
+# reads from CANON_ARC_LINK, and the probe's (link_flags).
 LINK = ['-specs=nsim.specs', f'-Wl,--defsym=__HEAP_SIZE={HEAP:#x}',
-        f'-Wl,--defsym=__STACK_SIZE={STACK:#x}']
+        f'-Wl,--defsym=__STACK_SIZE={STACK:#x}', '-Wl,--wrap=_exit', '-Wl,--wrap=_kill']
+EXIT_LINE = 'canon-arc: exit'   # exit.c's line before nSIM's exit system call
 BUILDS = cortexm.BUILDS
-SUPPORT = ('toolchain.cmake', 'qemu.sh', 'build-qemu.sh', 'pins.txt', 'README.md')
-PIN = re.compile(r'^(\w+)\s+(all|em4|hs38)\s+(\S+)\s+(not-built|fails|times-out)'
+SUPPORT = ('exit.c', 'toolchain.cmake', 'qemu.sh', 'build-qemu.sh', 'pins.txt', 'README.md')
+PIN = re.compile(r'^(\w+)\s+(all|em4|hs38)\s+(\S+)\s+(not-built|fails|halts|times-out)'
                  r'(?:\s+(\d+))?$')
 PROBE = r'''#include <stdint.h>
 #include <stdio.h>
@@ -147,9 +156,42 @@ int main(void)
 }
 '''
 PROBE_STATUS = 3
+# The controls: a program that halts the CPU, as a fault does through
+# crt0.S's vectors, must halt and not pass; abort() must end with 128 and
+# SIGABRT, through exit.c's _kill.
+HALT = r'''#include <stdio.h>
+
+int main(void)
+{
+    puts("arc control: halting");
+    fflush(stdout);
+    __asm__ __volatile__("flag 1\n\tnop\n\tnop\n\tnop");
+    return 0;
+}
+'''
+ABORT = r'''#include <stdio.h>
+#include <stdlib.h>
+
+int main(void)
+{
+    puts("arc control: aborting");
+    fflush(stdout);
+    abort();
+}
+'''
+ABORT_STATUS = 134
 
 sh, rel, shown, described = cortexm.sh, cortexm.rel, cortexm.shown, cortexm.described
-run_test, why_not_built = msp430.run_test, msp430.why_not_built
+why_not_built = msp430.why_not_built
+
+
+def run_test(t, limit):
+    """msp430.py's run_test, and a test that ends with status 0 without
+    EXIT_LINE has halted (exit.c): "halts", not "passes"."""
+    got = msp430.run_test(t, limit)
+    if got['outcome'] == 'passes' and EXIT_LINE not in got['tail']:
+        got['outcome'] = 'halts'
+    return got
 
 
 def qemu(core):
@@ -225,37 +267,74 @@ def compile_flags(core):
     return f'{CORES[core]["flags"]} {DEFINES}'
 
 
-def probe(core, out):
-    """Build and run a program that prints the core's facts and exits with
-    PROBE_STATUS: QEMU must carry both, or no test's result means anything.
-    Returns its line of output."""
-    d = os.path.abspath(os.path.join(out, 'probe-' + core))
+def support(core, out):
+    """exit.c compiled for the core: the object every test links."""
+    d = os.path.abspath(os.path.join(out, 'support', core))
     os.makedirs(d, exist_ok=True)
-    src, elf = os.path.join(d, 'probe.c'), os.path.join(d, 'probe')
-    with open(src, 'w', encoding='utf-8') as f:
-        f.write(PROBE)
-    r = sh([GCC, *CORES[core]['flags'].split(), '-std=c99', '-O1', src, *LINK, '-o', elf])
+    obj = os.path.join(d, 'exit.o')
+    r = sh([GCC, *CORES[core]['flags'].split(), '-std=c99', '-O2', '-c',
+            os.path.join(HERE, 'exit.c'), '-o', obj])
     if r.returncode != 0:
         shown(r.stdout + r.stderr)
-        raise RuntimeError(f'{core}: the probe does not build')
-    got = run_test({'command': qemu(core) + [elf], 'cwd': d}, 60)
+        raise RuntimeError(f'{core}: tools/arc/exit.c does not compile')
+    return obj
+
+
+def link_flags(obj):
+    """The tests' link, which toolchain.cmake reads from CANON_ARC_LINK."""
+    return LINK + [obj]
+
+
+def built(core, name, source, obj, out):
+    """A probe's or control's program, built for the core; its binary."""
+    d = os.path.abspath(os.path.join(out, 'probe-' + core))
+    os.makedirs(d, exist_ok=True)
+    src, elf = os.path.join(d, name + '.c'), os.path.join(d, name)
+    with open(src, 'w', encoding='utf-8') as f:
+        f.write(source)
+    r = sh([GCC, *CORES[core]['flags'].split(), '-std=c99', '-O1', src, *link_flags(obj),
+            '-o', elf])
+    if r.returncode != 0:
+        shown(r.stdout + r.stderr)
+        raise RuntimeError(f'{core}: the {name} does not build')
+    return elf
+
+
+def probe(core, out, obj):
+    """Build and run a program that prints the core's facts and exits with
+    PROBE_STATUS: QEMU must carry both, or no test's result means anything.
+    Then the controls: a halt must halt, abort() must end with
+    ABORT_STATUS. Returns the probe's line and the controls'."""
+    elf = built(core, 'probe', PROBE, obj, out)
+    got = msp430.run_test({'command': qemu(core) + [elf], 'cwd': os.path.dirname(elf)}, 60)
     lines = [line for line in got['tail'] if line.startswith('arc probe:')]
-    if got['outcome'] == 'times-out' or got['rc'] != PROBE_STATUS or not lines:
+    if got['outcome'] == 'times-out' or got['rc'] != PROBE_STATUS or not lines \
+            or EXIT_LINE not in got['tail']:
         shown('\n'.join(got['tail']))
         raise RuntimeError(f'{core}: under QEMU the probe exits with {got["rc"]}, not '
-                           f'{PROBE_STATUS}, or prints no line: QEMU does not carry a '
-                           f'program\'s output and exit status')
+                           f'{PROBE_STATUS} after "{EXIT_LINE}", or prints no line: QEMU '
+                           f'does not carry a program\'s output and exit status')
     want = f'arc probe: {CORES[core]["family"]},'
     if not lines[0].startswith(want):
         raise RuntimeError(f'{core}: the probe was not compiled for the {CORES[core]["family"]}: '
                            f'{lines[0]}')
-    return lines[0]
+    controls = []
+    for name, source, want_outcome, want_rc in (('halt', HALT, 'halts', 0),
+                                                ('abort', ABORT, 'fails', ABORT_STATUS)):
+        elf = built(core, name, source, obj, out)
+        got = run_test({'command': qemu(core) + [elf], 'cwd': os.path.dirname(elf)}, 60)
+        if got['outcome'] != want_outcome or got['rc'] != want_rc:
+            shown('\n'.join(got['tail']))
+            raise RuntimeError(f'{core}: the {name} control {got["outcome"]}, exit {got["rc"]}, '
+                               f'not {want_outcome}, exit {want_rc}')
+        controls.append(f'{name}: {got["outcome"]}, exit {got["rc"]}')
+    return lines[0], '; '.join(controls)
 
 
-def environment(core):
+def environment(core, obj):
     env = dict(os.environ)
     env['CANON_ARC_FLAGS'] = compile_flags(core)
-    env['CANON_ARC_LINK'] = ' '.join(LINK)
+    env['CANON_ARC_LINK'] = ' '.join(link_flags(obj))
     env['CANON_ARC_QEMU'] = ';'.join(qemu(core))
     return env
 
@@ -334,7 +413,7 @@ def leg(core, build, out, env, pins):
         if p['test'] not in names:
             diffs.append(f'{p["test"]} (pinned at pins.txt:{p["line"]}, not a test)')
     passed = [r for r in rows if r['got']['outcome'] == 'passes']
-    failed = [r for r in rows if r['got']['outcome'] in ('fails', 'times-out')]
+    failed = [r for r in rows if r['got']['outcome'] in ('fails', 'halts', 'times-out')]
     unbuilt = [r for r in rows if r['got']['outcome'] == 'not-built']
     minutes = (time.time() - t0) / 60
     line = (f'{TITLE} {core} {build}: {len(rows)} tests, {len(passed)} passed, '
@@ -419,7 +498,8 @@ def main(argv):
     for v in versions(core):
         print(v)
     print(f'C library and core: {facts(core)}')
-    print(f'Core: {core}; flags: {CORES[core]["flags"]} {DEFINES}; link: {" ".join(LINK)}')
+    print(f'Core: {core}; flags: {CORES[core]["flags"]} {DEFINES}; link: {" ".join(LINK)} '
+          f'and tools/arc/exit.c')
     print('QEMU: ' + ' '.join(qemu(core)))
     pins, problems = read_pins()
     os.makedirs(OUT, exist_ok=True)
@@ -428,10 +508,12 @@ def main(argv):
         for name in (GCC, READELF, QEMU, 'bash'):
             if not shutil.which(name):
                 raise RuntimeError(f'{name} must be on the PATH')
-        line = probe(core, OUT)
+        obj = support(core, OUT)
+        line, controls = probe(core, OUT, obj)
         print(line)
-        print(f'::notice title={TITLE} {core} probe::{line}')
-        env = environment(core)
+        print(f'controls: {controls}')
+        print(f'::notice title={TITLE} {core} probe::{line}; controls: {controls}')
+        env = environment(core, obj)
         for build in builds:
             line, diffs, _ = leg(core, build, OUT, env, pins)
             print(f'::notice title={TITLE} {core} {build}::{line}')

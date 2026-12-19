@@ -2335,9 +2335,12 @@ jobs:
   #    machine, through semihosting, newlib's system calls for Synopsys's
   #    nSIM (nsim.specs): the EM (-mcpu=em4) on QEMU's arcem and the HS
   #    (-mcpu=hs38) on its archs, each a probe and then the tests at the
-  #    four build types. arc.py's ENFORCE is off: VERIFY-305's run
-  #    measures, and the pins are to come from it. A failure of the probe
-  #    or of the build fails the job.
+  #    four build types. A test ends by tools/arc/exit.c, nSIM's exit
+  #    system call, as libgloss's _exit halts the CPU, which QEMU ends
+  #    with status 0 (VERIFY-305's probe; VERIFY-306): status 0 without
+  #    exit.c's line is a halt, never a pass. arc.py's ENFORCE is off:
+  #    VERIFY-306's run measures, and the pins are to come from it. A
+  #    failure of the probe, its controls or the build fails the job.
   # -------------------------------------------------------------------------
   arc-qemu:
     runs-on: ubuntu-24.04
