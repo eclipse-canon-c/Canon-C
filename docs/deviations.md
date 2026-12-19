@@ -74286,6 +74286,7 @@ the runs to it.
 | **ID**         | VERIFY-310 |
 | **Date**       | 2026-12-19 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-19 — Scored: C1 to C8 MATCH. CLOSED: eight of eight ("Scored", below). The three workflows green at their first attempt. The toolchain came from the cache, its build skipped; the probes were #257's word for word; and each of the eight legs held to the one pin, 60 of 61 passing and stopwatch_test not built, "as pinned", with `8 · Records` checking the pin. '15 is done. The Status above is the record as committed. |
 | **Baseline**   | 0f8b63ef (VERIFY-309's change; its close is pushed with this): `2` #257 and `8` #350 green. |
 | **Scope**      | `tools/tricore/pins.txt`: one pin and its reason; `tools/tricore/tricore.py`: ENFORCE on; `records.yml`: a step, `tricore.py check`; `platforms.yml`'s comments; the TriCore lines of `README.md`, `docs/architectures.md` (a row in place of the plan), `docs/status.md` (a row), `docs/verification.md`, `docs/implementation-defined.md`, `tools/tricore/README.md` and the workflow map. No library code. |
 | **Category**   | To-do item '15, its last step. The author's choice (2026-12-19): the file system first (VERIFY-309), then the rest pinned and enforced. |
@@ -74332,3 +74333,37 @@ times GitHub's API lists a notice.
   `CANON_LIFETIME_NO_ATOMICS`, which this toolchain builds; the TC27x's
   own memory map, on `KIT_AURIX_TC277_TRB`; TriCore 1.8, the AURIX
   TC4x's core, when a QEMU models it.
+
+### Scored (2026-12-19)
+
+The push of 0a86a3c1, 6a8af192 and a767de2f started the three workflows
+`which_workflows.py` names, `2` #258, `8` #351 and `17` #81, all green
+at their first attempt. Their 128 jobs gave 336 notices and no other
+annotation.
+
+| # | scored |
+|---|--------|
+| C1 | **MATCH.** `2` #258, `8` #351 and `17` #81 ran, and no other; the push's two earlier commits started none. |
+| C2 | **MATCH.** The step that builds the toolchain skipped, and the two around it: the cache held the entry #257 saved, restored at the same key, 57,790,730 bytes as #257 sent them. |
+| C3 | **MATCH.** The two probes' notices #257's word for word, "a file written and read back yes, renamed yes, removed yes" in each, their controls from 0x80000608 and 0x80000508. |
+| C4 | **MATCH.** Eight notices, each "61 tests, 60 passed, 0 failed, 1 not built (stopwatch_test); as pinned". |
+| C5 | **MATCH.** `tricore` green, with its ten notices, the probes' and the legs', and no other annotation. |
+| C6 | **MATCH.** The 124 other jobs green, their notices #257's, each listed once; GitHub's notice of a queue time at `arm64_32` again, and the `armhf-native` legs on part 0xd49 as at #257. No other annotation. |
+| C7 | **MATCH.** `17` green, its one notice #80's word for word. |
+| C8 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #350's line for line, the bases aside, its summary line among them; "workflow lists: 19 workflows, 832 files their jobs read against their paths: 0 problem(s)"; the lines of the nine checks C8 names #350's; and "tricore check: 1 pin, 61 tests in CMakeLists.txt; 0 problem(s)". |
+
+Eight of eight.
+
+**Not predicted.** The times: `tricore` 2.7 minutes, each core's step a
+little over a minute, each leg 0.2 or 0.3 minutes; `2` 12 minutes, its
+longest job `c6000`. GitHub's notice of a queue time, at `arm64_32`.
+
+**Closed.** '15 is done. The tests run on TriCore 1.6.1 and 1.6.2, the
+AURIX TC2x's and TC3x's cores, built with the community's GCC 13.4.1,
+which CI builds from its three commits and caches, and run on Ubuntu's
+QEMU, their output, exit status, traps and files passing through QEMU's
+GDB stub. 60 of 61 pass at each of the eight legs; the one that does
+not, stopwatch_test, is not built, as newlib 4.2.0 declares no
+`clock_gettime` for TriCore, and that is the one pin, which
+`8 · Records` checks. The next to-do item is '93, saturating arithmetic
+and CRCs.
