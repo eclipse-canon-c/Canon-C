@@ -73925,3 +73925,189 @@ their reasons, which `8 · Records` checks. '81 is done. Possible rows,
 the author's call: a `_link` that fails, so that impl_defined_test and
 file_test build there; contract_test at the EM, newlib's strncpy and
 strcmp for cores without a barrel shifter run alone; the ARC700.
+
+---
+
+## VERIFY-308: Pre-registration — '15: TriCore 1.6.1 and 1.6.2, the AURIX TC2x's and TC3x's Cores, With the Community's GCC Built From Its Sources, on Ubuntu's QEMU Through Its GDB Stub: a Probe, Two Controls and the Tests, Measured, Report Only; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-308 |
+| **Date**       | 2026-12-19 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | dbe27d8a (VERIFY-307's change; its close is pushed with this): `2` #255, `8` #348 and `17` #80 green. |
+| **Scope**      | `tools/tricore/`, new: `build-toolchain.sh`, `sys.c`, `testboard.x`, `toolchain.cmake`, `tricore.py`, `pins.txt` (no pin yet) and `README.md`; `platforms.yml`: a new job, `tricore`, the paths and the header's line; the TriCore lines of `docs/architectures.md`, `docs/status.md` and `docs/verification.md`, and the workflow map. No library code. |
+| **Category**   | To-do item '15: TriCore with the community's GCC, the author's choice of 2026-11-23, taken up on 2026-12-19 ("do the TriCore with the community GCC ... one first"); its first record, report only. |
+
+### What is missing
+
+GCC has no TriCore port upstream, nor Ubuntu a TriCore compiler
+(VERIFY-105). On 2026-11-23 the author chose the community's port,
+NoMore201/tricore-gcc-toolchain, built from its sources, the tests on
+QEMU's TriCore models (`docs/architectures.md`); nothing has built or
+run it yet. Ubuntu's QEMU 8.2 models TriCore: the machines
+`tricore_testboard` and `KIT_AURIX_TC277_TRB`, the CPUs tc1796, tc1797,
+tc27x and tc37x. Neither machine has a UART, and QEMU has no
+semihosting for TriCore, so nothing carries a program's output out of
+QEMU as other jobs' runs have it.
+
+### What is decided
+
+- **The toolchain, built in CI from its sources**: the community's tag
+  13.4.1 (eb167cf2, 2026-04-25, also its `main`) pins three submodules,
+  NoMore201/tricore-binutils-gdb at 78ccc076 (binutils 2.40.50 with
+  HighTec's TriCore port), NoMore201/tricore-gcc at 59834f27 (GCC 13.4.1
+  with the port) and EEESlab/tricore-newlib-cygwin at 240a8f67 (newlib
+  4.2.0, and libgloss's TriCore libos). `tools/tricore/build-toolchain.sh`
+  fetches each at its commit alone, checks it is that commit, and builds
+  them as the toolchain's `Makefile.in` does: binutils; GCC's compiler;
+  newlib with the same CFLAGS_FOR_TARGET; GCC again, with libgcc and
+  libatomic, against newlib's headers. Not as it does: C only; Ubuntu's
+  GMP, MPFR and MPC in place of the tarballs it downloads, and no ISL;
+  no `-g` in the target libraries; no NLS; no QEMU, which it downloads
+  as QEMU 9.2.3's tarball without a checksum; and the multilibs of the
+  two cores run here and the default (MULTILIB_OPTIONS `mtc161/mtc162`
+  on make's command line) in place of the 40-odd of `t-tricore`, whose
+  libraries would multiply the build's time: the two cores' libraries
+  are built with the flags `Makefile.in` gives them. The Actions cache
+  keeps the toolchain, its key the three commits and the script's hash,
+  saved as soon as it is built, whatever the tests then do.
+- **The board**: QEMU's `tricore_testboard`, at TriCore 1.6.1
+  (`-mcpu=tc27xx`, the AURIX TC2x's core, on QEMU's tc27x) and 1.6.2
+  (`-mcpu=tc39xx`, the TC3x's, on its tc37x). `KIT_AURIX_TC277_TRB` has
+  the TC27x's memory, as the toolchain's `memory-tc27xx.x` describes it,
+  but only its CPU; the test board takes either CPU, and has RAM at
+  0x80000000 (2 MB), 0xa1000000 (4 MB), 0xd0000000 and 0xd4000000
+  (48 KB each), and a device at 0xf0000000 that ends QEMU with the word
+  written to it. `tools/tricore/testboard.x` replaces the device's memory
+  map, as `memory.x` does, inserted into the linker's default script:
+  the code at 0x80000000, the data, 512 KB of stack and 3 MB of heap at
+  0xa1000000, and 32 KB of context save areas at 0xd0000000, where a
+  context's link can reach them.
+- **Output and exit through QEMU's GDB stub**: `tools/tricore/tricore.py
+  exec` starts QEMU frozen, its GDB stub on a Unix socket, and sets
+  breakpoints at `canon_tc_put`, which `sys.c`'s `write()` calls with the
+  bytes in `canon_tc_out`, read there and printed; at `canon_tc_exit`,
+  which its `_exit` calls with the status in `canon_tc_status`, which
+  `exec` exits with; and at the eight entries of the start file's trap
+  table, `first_trap_table`, where a trap ends the test with status 133
+  and a line naming its class and identification number (TIN): it
+  "traps", never passes. QEMU ending or stopping elsewhere first ends
+  it with 125 and a line. libos does its I/O by stopping at a `debug`
+  instruction for a debugger to serve it, HighTec's virtual I/O, and
+  QEMU runs `debug` as a nop: `sys.c`'s `write()`, `read()`, `open()`,
+  `close()`, `lseek()`, `unlink()` and `abort()` take the place of
+  libos's, `-Wl,--wrap=_exit` of its `_exit`, and `-Wl,--wrap=main`
+  makes `main`'s return go through `exit()`, as the toolchain's crt0
+  jumps from it to `_exit`, past stdio's flush and `atexit`'s functions.
+  There is no file system: `open()` fails with ENOSYS, and
+  `tools/msp430/tmpfile.c` gives `tmpfile()` a stream in memory, as at
+  MSP430 and LEON3. libos keeps the rest: `sbrk()` within the heap,
+  `fstat()` and `isatty()`, `getpid()`, `gettimeofday()`, and `kill()`
+  and `link()`, which call `abort()`.
+- **`tools/tricore/tricore.py`**, on `arc.py`'s model: the tests built
+  with the toolchain's start file and C library, the link above, and
+  `CANON_LIFETIME_NO_ATOMICS` defined, as at the other 32-bit cores on
+  bare metal. First a probe, which must exit with status 3 and print its
+  line: the core and the device as GCC has them, the type sizes, `char`'s
+  sign, the atomics' lock-free levels, 1/3, a 64-bit product, a 1 MB
+  `malloc()`, and what `fopen()` does; then two controls, `abort()`,
+  which must end with 134, and a word that is no instruction,
+  0x00000031, which must trap, class 2, TIN 1; then the tests at the
+  four build types, 60 seconds each; the first test built must be ELF32,
+  little-endian, TriCore, its flags the core's, "TC1.6.1" or "TC1.6.2",
+  and compiled with the core's flags.
+- **A job, `tricore`, in `2 · Platforms`**: QEMU from Ubuntu; the
+  toolchain restored, or built from its sources and saved; then
+  `tricore.py` at 1.6.1 and at 1.6.2, a step each, 1.6.2's run whatever
+  1.6.1's did, once the toolchain is there.
+- **Report only**: `tricore.py`'s ENFORCE is off, so the tests' outcomes
+  are notices, not failures; the toolchain's build failing, the probe or
+  a control failing, CMake not configuring, a leg with no test built, or
+  a binary that is not the core's fails the step. The pins come from
+  this run, and `tricore.py check` joins `8 · Records` with them.
+- **The docs**: `docs/architectures.md`'s plan for TriCore,
+  `docs/status.md`'s row, `docs/verification.md`'s table and runs, the
+  workflow map and `platforms.yml`'s header.
+
+### Measured here
+
+Nothing of the toolchain is built or run here: CI measures first. Read
+here from its files at the three commits, fetched without being built:
+`gcc/BASE-VER` 13.4.1 and `DATESTAMP` 20260422, `DEV-PHASE` empty and
+the patch level 1, so that `--version` reads "13.4.1 20260422" after the
+package version `--with-pkgversion` gives, "tricore-gcc-toolchain";
+binutils 2.40.50;
+newlib 4.2.0, its configuration for TriCore defining
+`MISSING_SYSCALL_NAMES`, `ABORT_PROVIDED` and printf's long long, no
+system calls of its own, and `_POSIX_TIMERS` not for TriCore, so no
+`clock_gettime`; GCC's `LIB_SPEC` "-lc -los -lm -lc", its start files
+crti, crtbegin and `crt0-<device>.o`, and `-T memory-<device>.x` unless
+a `-T` is given; `t-tricore`'s MULTILIB_OPTIONS `mtc131/mtc16/mtc161/
+mtc162/mtc18 fshort-double msoft-sp-float msoft-dp-float` and the
+generated MULTILIB_MATCHES, `mcpu=tc27xx` to `mtc161` and `mcpu=tc39xx`
+to `mtc162`, which genmultilib writes whatever the options are;
+`crt0-tc2x.S`'s set-up: the watchdogs' registers at 0xf0036xxx read and
+written, never awaited, the stacks, the trap table (BTV), the small-data
+registers, the context save areas, the tables that clear and copy the
+data, `_init`, `main`, then `j _exit` with `main`'s value; its trap table,
+eight 32-byte entries from `first_trap_table`, each a `debug` and a jump
+to `_exit`; libos's `_exit` and virtual I/O a `debug` and a loop or a
+return of what d11 held, its `link()` and `kill()` an `abort()`; the
+linker's MEMORY attributes take `p` and ignore it; readelf names the
+machine "Infineon Tricore" and the flags' core "TC1.6.1" or "TC1.6.2",
+the linker setting the output's from `--mcpu`.
+
+Ubuntu's QEMU 8.2.2 (1:8.2.2+ds-0ubuntu1.20, installed here) run with
+programs made by hand, `tools/tricore/tricore.py exec` among them: its
+GDB stub gives 44 registers, d0 to d15, a0 to a15, then LCX, FCX and
+PCXI, PSW at 35 and PC at 36; a breakpoint where QEMU stopped stops it again on
+continuing, so `exec` removes it, steps and sets it again; a write costs
+0.58 ms; 0x00000031 traps, class 2, TIN 1, its return address its own,
+and `syscall 7` class 6, TIN 7, while 0xffffffff and the 16-bit 0x0050
+do not trap; a load and a store at 0xf0030000, where the board
+has nothing, neither trap nor stop; BTV reads 0 at reset; the test
+device ends QEMU with its word; on `exec`'s death by a limit's SIGKILL,
+QEMU dies too (PR_SET_PDEATHSIG).
+
+- `sys.c` compiles with `-std=c99 -Wall -Wextra -Wpedantic -Werror`
+  against newlib 4.4's headers (Ubuntu's `arm-none-eabi-gcc`) and
+  glibc's.
+- `tricore.py check`: "tricore check: 0 pins, 61 tests in CMakeLists.txt;
+  0 problem(s)"; `shellcheck` clean on `build-toolchain.sh`.
+- `which_workflows.py`: `2` and `8`; its check "workflow lists: 19
+  workflows, 831 files their jobs read against their paths: 0
+  problem(s)", 829 at #348, the new job reading `tricore.py` and
+  `build-toolchain.sh`.
+- `8`'s 27 steps pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| A1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| A2 | **The toolchain builds**: `tricore`'s step "Build the community's GCC for TriCore from its three commits" succeeds in under 90 minutes, its log naming the three commits fetched, "tricore-elf-gcc (tricore-gcc-toolchain) 13.4.1 20260422" and the multilibs ".;", "tc161;@mtc161" and "tc162;@mtc162"; "Save the toolchain" saves its entry. | the step fails, or takes 90 minutes or more; another version or multilib; the entry not saved | M–L: nothing of it was built here; the multilibs on make's command line are new; the community builds it on Ubuntu |
+| A3 | **The probes**: a notice "tricore tc161 probe" and "tricore tc162 probe", the line beginning "tricore probe: TriCore 161, device 2700, long 4, pointer 4, long long 8, double 8, long double 8, char signed," (at 1.6.2 "TriCore 162, device 3900") and holding "1/3 0.333333333, 0x123456789 * 1000 0x471c71c6f28, malloc(1000000) yes, fopen fails (errno 88)"; their controls "abort: exit 134, aborts; trap: exit 133, canon-tricore: trap class 2, TIN 1, from 0x8". | a core without its notice, or another line | L–M: the stub's transport, its breakpoints and the trap were measured here on the same QEMU, with programs made by hand; the toolchain's crt0, newlib and the port's code were not |
+| A4 | **The tests, measured**: at each core and build type a notice "tricore CORE BUILD: 61 tests, …", eight in all; at each, stopwatch_test not built (no `clock_gettime`), scope_test, file_test and impl_defined_test failing, as at LEON3, whose runs have no file system either, and at least 54 passed. | a leg without its notice, stopwatch_test built, one of the three passing, or fewer than 54 passed | L: as A3; QEMU's TriCore instructions under the port's code at -O0 to -O3 untried |
+| A5 | **`tricore`**: green, with ten notices, the two probes' and the eight legs', and no other annotation. | red, or another count or annotation | L: A2 to A4 |
+| A6 | **`2`'s other jobs**, the 124 of #255: green; their notices #255's, each counted once however many times GitHub's API lists it, and times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them; GitHub's runners |
+| A7 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #348's; "workflow lists: 19 workflows, 831 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check`, `wasm.py check`, `leon.py check`, `riscv.py check`, `cortexm.py check` and `arc.py check` #348's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times but A2's bound; GitHub's notices of queue
+times; how many times GitHub's API lists a notice; QEMU's package
+revision on the runner; the probe's lock-free levels; the trap's
+address; which other tests fail, and how; the cache entry's size.
+
+### What follows
+
+- If A2 to A5 hold, the next record pins the run's outcomes, turns
+  `tricore.py`'s ENFORCE on and puts `tricore.py check` in `8 · Records`.
+- If the toolchain does not build, the step's log says where; the
+  multilibs on make's command line are the first suspect, and
+  `t-tricore`'s own the alternative, at the build's cost.
+- If a probe or control fails, its output and `exec`'s line say where:
+  the start file, the link, the stub, or an instruction.
+- Possible rows, the author's call: libatomic in place of
+  `CANON_LIFETIME_NO_ATOMICS`, which the toolchain builds and other
+  bare-metal toolchains lack; the TC27x's own memory map, on
+  `KIT_AURIX_TC277_TRB`.
