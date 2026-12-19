@@ -73511,6 +73511,7 @@ change's.
 | **ID**         | VERIFY-305 |
 | **Date**       | 2026-12-19 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-19 — Scored: X1, X2 and X6 to X8 MATCH; X3 to X5 MISS. CLOSED: five of eight ("Scored", below). Synopsys's QEMU for ARC built on the runner in 3 minutes, and its probe's line at the EM and the HS read as predicted, but QEMU exited with status 0, not the probe's 3: newlib 4.4.0's libgloss ends a program by halting the CPU, and the fork's QEMU ends a halt with status 0, as it ends a fault. arc.py stopped at both cores there, and no test ran. VERIFY-306 makes the tests' end carry their status. The Status above is the record as committed. |
 | **Baseline**   | d9168cd5 (VERIFY-304's change; its close is pushed with this): `2` #252, green at its second attempt, `msp430 (large)` re-run after GitHub lost its runner; `8` #345 and `17` #78 green. |
 | **Scope**      | `tools/arc/`, new: `build-qemu.sh`, `qemu.sh`, `toolchain.cmake`, `arc.py`, `pins.txt` (no pin yet) and `README.md`; `platforms.yml`: a new job, `arc-qemu`, `arc`'s comment, the paths and the header's line; the ARC lines of `README.md`, `docs/architectures.md`, `docs/status.md` and `docs/verification.md`, and the workflow map. No library code. |
 | **Category**   | To-do item '81, a ThreadX gap: ThreadX's ports to ARC EM and HS. The author's choice (2026-12-19): Synopsys's QEMU, built in CI, a report-only probe first. |
@@ -73631,3 +73632,45 @@ how; the version lines.
   author's call.
 - If the probe fails, its line and QEMU's output say where: the system
   calls, the memory, or an instruction.
+
+### Scored (2026-12-19)
+
+The push of ac8b9960, 840e2cb7 and 46d9f23a started the three workflows
+`which_workflows.py` names: `8` #346 and `17` #79 green, `2` #253 red,
+one of its 124 jobs, `arc-qemu`, failed, the other 123 green. Their 127
+jobs gave 316 notices, `arc-qemu`'s four errors and one warning, and no
+other annotation.
+
+| # | scored |
+|---|--------|
+| X1 | **MATCH.** `2` #253, `8` #346 and `17` #79 ran, and no other; the push's two earlier commits started none. |
+| X2 | **MATCH.** The step built QEMU in 3 minutes, its last lines "QEMU emulator version 7.0.0", "arc-sim ARCxx simulation" and, after "Available CPUs:", arc600, arc700, arcem, archs, hs5x and any. |
+| X3 | **MISS.** No probe notice. At each core the probe printed its line, its start and its middle as predicted, "arc probe: ARCv2 EM, long 4, pointer 4, long long 8, double 8, long double 8, char unsigned," (ARCv2 HS at the HS) and "an unaligned load 0x04030201, 1/3 0.333333333, 0x123456789 * 1000 0x471c71c6f28", but QEMU exited with status 0, not 3, and arc.py stopped there: "em4: under QEMU the probe exits with 0, not 3, or prints no line: QEMU does not carry a program's output and exit status", and the same at hs38. newlib 4.4.0's libgloss ends a program in `_exit` by `_exit_halt`, a halt of the CPU, not by nSIM's exit system call, and the fork's QEMU ends a halt as the guest's shutdown, with status 0 (`set_status32`). |
+| X4 | **MISS.** No test ran: arc.py stopped at the probe, at both cores. |
+| X5 | **MISS.** `arc-qemu` red: its two steps of the tests failed, each with arc.py's error and "Process completed with exit code 1.", and the upload found no file, a warning: "No files were found with the provided path". |
+| X6 | **MATCH.** The 123 other jobs green, their notices #252's, the re-run's eight of `msp430 (large)` among them, each listed once, but what X6 sets aside: the processor of `armhf-native (Release, off)`, part 0xd49 where #252's was 0xd84, and so its notice "on the processor" where #252's said "not run"; GitHub's notice of a queue time at `arm64_32`; and the times. |
+| X7 | **MATCH.** `17` green, its notice as at #78. |
+| X8 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #345's line for line, the bases aside, its summary line among them; "workflow lists: 19 workflows, 828 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check`, `wasm.py check`, `leon.py check`, `riscv.py check` and `cortexm.py check` #345's. |
+
+Five of eight.
+
+**Not predicted.** QEMU's build took 3 minutes, configure fetching its
+three submodules; `arc-qemu` 3.9 minutes, `2` 22.6. The probe's other
+fields, at both cores: "64-bit atomic lock-free 1" and "a file through
+semihosting yes, remove no": QEMU's semihosting has no unlink, which the
+fork's `arc-semi.c` names and leaves to its default, -1. The compiler's
+macros: at the EM no atomic is lock-free (`__GCC_ATOMIC_INT_LOCK_FREE`
+1), at the HS an int's is and a long long's is not
+(`__GCC_ATOMIC_LLONG_LOCK_FREE` 1), so that `CANON_LIFETIME_NO_ATOMICS`
+holds at both; newlib with long long in printf (`_WANT_IO_LONG_LONG` 1)
+and without multibyte support (`_MB_CAPABLE` undefined); the multilibs
+em4 and hs38. GitHub's notice of a queue time, at `arm64_32`.
+
+**Closed.** Synopsys's QEMU for ARC builds on GitHub's Ubuntu 24.04 in 3
+minutes as `build-qemu.sh` configures it, and runs the EM's and the HS's
+code built with the `arc` job's toolchain: the probe's line as
+predicted. Its exit status does not carry, as libgloss ends a program:
+by a halt, which QEMU ends with status 0, as it ends a fault through
+crt0.S's vectors. Had the probe not checked its status, a test that
+faults would have passed. VERIFY-306 ends the tests by nSIM's exit
+system call and counts a halt as one.
