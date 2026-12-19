@@ -1177,8 +1177,11 @@ file's pins for it. Run under simavr on AVR
 pass pinned with the reason (`tools/avr/pins.txt`). Run under Node.js's
 WASI on WebAssembly, `wasm32-wasi` (`wasm`, VERIFY-266): the tests with
 Ubuntu's clang 18 and wasi-libc, each that does not pass pinned with the
-reason (`tools/wasm/pins.txt`). Run under GDB's V850 and
-RX simulators
+reason (`tools/wasm/pins.txt`). Run on Synopsys's QEMU for ARC, built
+from its source, at the ARCv2 EM and HS (`arc-qemu`, VERIFY-305 to
+VERIFY-307): the tests with the `arc` job's GCC 13.3 and newlib 4.4, each
+that does not pass pinned with the reason (`tools/arc/pins.txt`). Run
+under GDB's V850 and RX simulators
 (`renesas`, VERIFY-101, VERIFY-102): the tests on Renesas RH850, with
 the FPU and without, and on the RX600, with the FPU, without it, and
 without it with big-endian data, with GCC and newlib built from Ubuntu's
@@ -1280,7 +1283,7 @@ and keeps `ptr_align_up`'s and `ptr_align_down`'s capability there.
 | `c-standards` | C11, C17 and C23 with GCC 14 and Clang, Debug, sanitizers on | the tests at those standards, where the C11 arms are compiled (`_Alignof(max_align_t)`, `_Static_assert`) |
 | `embedded` | Cortex-M, RV32, RV64 and AVR, bare metal | that the headers and tests compile there; nothing runs |
 | `arc` | ARCv2 EM (`em4`), ARCv2 HS (`hs38`) and ARCompact ARC700, bare metal: GCC 13.3 and newlib 4.4 built from Ubuntu's source packages | that the headers and tests compile there; this job runs nothing, since neither GDB nor QEMU simulates ARC |
-| `arc-qemu` | ARCv2 EM (`em4`) and HS (`hs38`), bare metal: the `arc` job's toolchain, on Synopsys's QEMU for ARC, built from its source (VERIFY-305) | the tests at the four build types, through semihosting with newlib's nSIM system calls, after a probe that QEMU carries a program's output and exit status: measured, report only, the pins to come from VERIFY-305's run |
+| `arc-qemu` | ARCv2 EM (`em4`) and HS (`hs38`), bare metal: the `arc` job's toolchain, on Synopsys's QEMU for ARC, built from its source (VERIFY-305) | the tests at the four build types, through semihosting with newlib's nSIM system calls and `tools/arc/exit.c`'s exit, after a probe that QEMU carries a program's output and exit status and that a halt counts as one (VERIFY-306): held to `tools/arc/pins.txt` since VERIFY-307, 57 of 61 passing at the EM and 58 at the HS |
 | `dspic` | XC-DSC's virtual devices `generic-16dsp` and `generic-16bit`, dsPIC's and PIC24's core: Microchip's XC-DSC 4.00, fetched from Microchip, its SHA-256 pinned | the platform tiers at a 16-bit `size_t`, as at AVR, and the compiler's version, devices, type sizes and optimization levels as pinned (`tools/dspic/probe.pinned`); measured at VERIFY-107's run 1, enforced since VERIFY-108 |
 | `arm64_32` | watchOS's arm64_32, the Apple Watch's AArch64 with 32-bit pointers, `long` and `size_t`: Xcode 26.6's clang and watchOS 26.5 SDK, on `macos-26` | that the headers and tests compile there, and what the toolchain is and its types as pinned (`tools/arm64_32/probe.pinned`); nothing runs, since only a watch runs arm64_32 code; measured at VERIFY-280's run 1, enforced since VERIFY-281 |
 | `e200` | NXP's PowerPC e200 with VLE, bare metal: the e200z0, and the e200z4 in VLE and in Book E's encoding, each without and with its floating-point unit: NXP's GCC 4.9.4 (`powerpc-eabivle`), binutils 2.28 and newlib 2.2.0, built from the projects' releases, their SHA-256 NXP's copies', and NXP's patches, each file's SHA-256 pinned (`tools/e200/`) | that the headers and tests compile there, and what the compiler is and its types (`tools/e200/probe.sh`); nothing runs, since no emulator runs VLE code; measured at VERIFY-283's run 1, 92 of the 229 units, at VERIFY-284's, 222, and at VERIFY-285's, 229, 228 at `-O2` in VLE; enforced since VERIFY-287, the probe as pinned and `random_test.c`'s three failures at `-O2` in VLE as NXP's compiler's (`tools/e200/compile.pinned`) |

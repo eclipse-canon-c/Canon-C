@@ -1013,8 +1013,8 @@ For what Canon-C intentionally omits, established C libraries exist:
 > (ARCv2 EM and HS, and ARCompact) they are compiled with GCC 13.3 built
 > from Ubuntu's source packages (job `arc`, VERIFY-106); neither GDB nor
 > QEMU simulates ARC, and at the EM and the HS they run on Synopsys's QEMU
-> for ARC, built from its source, measured, report only (job `arc-qemu`,
-> VERIFY-305).
+> for ARC, built from its source (job `arc-qemu`, VERIFY-305 to
+> VERIFY-307); `tools/arc/pins.txt` names those that do not pass.
 >
 > **GCC 13.2 at `-O2` and `-Os`**
 > On Cortex-M, on Cortex-R5F and Cortex-R52 (VERIFY-113), and on

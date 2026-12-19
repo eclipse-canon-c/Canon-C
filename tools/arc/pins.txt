@@ -5,8 +5,29 @@
 # MinSizeRel), and what the test does there: "not-built", "fails N" (N
 # the lines of its output that begin with FAIL), "halts" (QEMU ended
 # with status 0 without exit.c's line: the CPU halted, as at a fault),
-# or "times-out". A test no line names must pass. None yet: VERIFY-306's
-# run measures, report only (arc.py's ENFORCE is off), and the pins are
-# to come from it.
+# or "times-out". A test no line names must pass. These are VERIFY-306's
+# outcomes, held since VERIFY-307 (arc.py's ENFORCE).
+#
+# newlib's rename() links the new name and unlinks the old
+# (reent/linkr.c), and libgloss's nSIM system calls have no _link: a
+# test that calls rename() does not link, impl_defined_test with its own
+# call, file_test through util/file.h's. QEMU's semihosting has no link
+# or unlink either. newlib declares no clock_gettime for arc-elf32, as
+# for sparc-elf and mips (tools/leon/, tools/mips/): stopwatch.h does not
+# compile.
+#
+# contract_test, at the EM only: its handler copies each message with
+# strncpy() into a static buffer, and strcmp() finds five of those
+# copies unequal to their literals at Debug (contract_test.c:380, 385,
+# 427, 439, 530), and two at the other build types (221, 386). At the
+# EM, which has no barrel shifter, newlib's strncpy and strcmp are its
+# assembly for cores without one (machine/arc/strncpy.S, strcmp.S); the
+# HS has a barrel shifter, other code, and passes. Which of newlib's
+# code and QEMU's running of it is at fault is not measured.
 #
 # TEST              CORES  BUILDS                     OUTCOME
+impl_defined_test   all    all                        not-built
+file_test           all    all                        not-built
+stopwatch_test      all    all                        not-built
+contract_test       em4    Debug                      fails 5
+contract_test       em4    Release,RelWithDebInfo,MinSizeRel  fails 2

@@ -51,7 +51,10 @@ file system, where its six lines of a file written and renamed fail
 (`tools/leon/pins.txt`, VERIFY-207, VERIFY-208); on MIPS's M4K and R3000
 it runs under QEMU, through its semihosting, whose `link`, of which
 newlib makes `rename`, QEMU 8.2 does not have: its five lines of a
-rename fail (`tools/mips/pins.txt`, VERIFY-209);
+rename fail (`tools/mips/pins.txt`, VERIFY-209); on ARC's ARCv2 EM and
+HS, under Synopsys's QEMU for ARC, it is not built, as libgloss's nSIM
+system calls have no `_link`, of which newlib makes `rename`
+(`tools/arc/pins.txt`, VERIFY-307);
 RV32 and RV64 compile it and do not run it; on MSP430X and AVR it is not
 built, since it includes Tier 1 headers, which refuse those targets'
 `size_t` (`tools/msp430/pins.txt`, `tools/avr/pins.txt`).

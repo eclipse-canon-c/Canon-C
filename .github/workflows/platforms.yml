@@ -28,8 +28,8 @@ name: "2 · Platforms"
 # Mongoose-V's R3000, under QEMU, with toolchains built from Ubuntu's
 # source packages, as is ARC's, for which the headers and tests are
 # compiled, and run on Synopsys's QEMU for ARC, built from its source,
-# measured, report only, since VERIFY-305; the tests on ESP8266's Xtensa
-# core under QEMU, with Ubuntu's
+# since VERIFY-305, held to their pins since VERIFY-307; the tests on
+# ESP8266's Xtensa core under QEMU, with Ubuntu's
 # own compiler and picolibc; the tests on AVR's ATmega1284P under simavr,
 # with Ubuntu 26.04's avr-gcc and avr-libc, on the ubuntu-26.04 runner;
 # the tests on WebAssembly, wasm32-wasi, under Node.js's WASI, with
@@ -2322,7 +2322,7 @@ jobs:
 
   # -------------------------------------------------------------------------
   # 1m2. ARC, run: the ARCv2 EM and HS on Synopsys's QEMU for ARC ('81,
-  #      VERIFY-305), measured, report only
+  #      VERIFY-305 to VERIFY-307), held to tools/arc/pins.txt
   #
   #    Synopsys keeps a QEMU with an ARC port, QEMU 7.0.0 with CPUs for
   #    the ARCv2 EM (arcem) and HS (archs), under QEMU's licence:
@@ -2338,9 +2338,10 @@ jobs:
   #    four build types. A test ends by tools/arc/exit.c, nSIM's exit
   #    system call, as libgloss's _exit halts the CPU, which QEMU ends
   #    with status 0 (VERIFY-305's probe; VERIFY-306): status 0 without
-  #    exit.c's line is a halt, never a pass. arc.py's ENFORCE is off:
-  #    VERIFY-306's run measures, and the pins are to come from it. A
-  #    failure of the probe, its controls or the build fails the job.
+  #    exit.c's line is a halt, never a pass. Each test that does not
+  #    pass is pinned with the reason in tools/arc/pins.txt, and since
+  #    VERIFY-307 an outcome other than its pin's fails the job, as a
+  #    failure of the probe, its controls or the build does.
   # -------------------------------------------------------------------------
   arc-qemu:
     runs-on: ubuntu-24.04

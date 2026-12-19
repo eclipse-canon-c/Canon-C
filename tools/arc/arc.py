@@ -41,8 +41,8 @@ does there: "not-built", "fails N" (N the lines its output begins with
 FAIL), "halts", or "times-out", stopped at PINNED_TIMEOUT seconds. A test
 the pins do not name must pass. An outcome other than its pin's is a difference;
 with ENFORCE, a difference fails the run, unless the run is
---report-only. ENFORCE is off: VERIFY-306's run measures, and the pins
-come from it. A run whose QEMU is missing, that cannot configure, whose
+--report-only. ENFORCE is on since VERIFY-307: the pins are VERIFY-306's
+outcomes. A run whose QEMU is missing, that cannot configure, whose
 probe or controls fail, that finds no test, builds none, or builds a
 binary that is not little-endian ARCv2 compiled with the core's flags,
 always fails.
@@ -78,7 +78,7 @@ import msp430   # noqa: E402
 PINS = os.path.join(HERE, 'pins.txt')
 OUT = 'arc_out'
 TITLE = 'arc'
-ENFORCE = False       # VERIFY-306's run measures; the pins come from it
+ENFORCE = True        # since VERIFY-307: the pins are VERIFY-306's outcomes
 TIMEOUT = 60          # seconds a test, under QEMU
 PINNED_TIMEOUT = 30   # seconds a test pinned to time out
 SHOWN = 6             # differences named in a notice
