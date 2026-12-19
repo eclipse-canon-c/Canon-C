@@ -59,6 +59,7 @@ With GCC, Clang, MSVC, TinyCC or a vendor's compiler:
 | WebAssembly | `wasm32-wasi`, under Node.js's WASI (since VERIFY-266) | clang 18, wasi-libc | run, exceptions pinned | — |
 | dsPIC33, PIC24 | bare metal, 16-bit `size_t` | Microchip's XC-DSC | build (Tier 0) | — |
 | ARC | bare metal: EM, HS, ARC700 | GCC 13.3, newlib | build; at the EM and the HS, run on Synopsys's QEMU for ARC since VERIFY-305, held to its pins since VERIFY-307: 57 of 61 pass at the EM, 58 at the HS | — |
+| TriCore | bare metal: TriCore 1.6.1 and 1.6.2, the AURIX TC2x's and TC3x's cores, on Ubuntu's QEMU (since VERIFY-308) | the community's GCC 13.4.1, newlib 4.2.0, built from their sources | run, held to its pins since VERIFY-310: 60 of 61 pass, `stopwatch_test` not built | — |
 | AArch64 with 32-bit pointers, `long` and `size_t` (arm64_32) | watchOS, the Apple Watch's ABI since Series 4 (since VERIFY-280) | Apple Clang, Xcode 26.6's, with its watchOS SDK | build (enforced since VERIFY-281) | — |
 | PowerPC e200 with VLE | bare metal: the e200z0, the e200z4 (since VERIFY-283) | NXP's GCC 4.9.4, built from NXP's sources and patches, newlib 2.2 | build, enforced since VERIFY-287: the 229 units at each target and level, but `random_test.c` at `-O2` in VLE, where NXP's compiler fails, as pinned (`tools/e200/compile.pinned`); reported only at VERIFY-283's to VERIFY-285's runs, 92, 222 and 229 | — |
 | TI C6000 DSP | bare metal: the C66x, the C674x, the C64x+ (since VERIFY-288) | TI's `cl6x` 8.5.0.LTS, fetched from TI | build, enforced since VERIFY-290: the 229 units at each target and level, and the probe as pinned; VERIFY-288's and VERIFY-289's runs reported only | — |
@@ -127,8 +128,9 @@ or a test that starts passing, is seen at once.
 
 - **Automotive**: Infineon TriCore (AURIX): the tests built with the
   community port of GCC, from its sources, and run on QEMU at TriCore
-  1.6.1 and 1.6.2 since VERIFY-308, reported, not yet held to pins
-  (`tools/tricore/README.md`). NXP's
+  1.6.1 and 1.6.2 since VERIFY-308, held to their pins since VERIFY-310
+  (`tools/tricore/README.md`); a commercial compiler for it waits for a
+  licence that does not expire. NXP's
   PowerPC e200 with VLE is compiled for with NXP's GCC 4.9.4 since
   VERIFY-283, and the check enforced since VERIFY-287: every unit at
   each target and level, but `random_test.c` at `-O2` in VLE, where

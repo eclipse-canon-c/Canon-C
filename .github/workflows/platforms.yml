@@ -30,8 +30,8 @@ name: "2 · Platforms"
 # compiled, and run on Synopsys's QEMU for ARC, built from its source,
 # since VERIFY-305, held to their pins since VERIFY-307; the tests on
 # TriCore 1.6.1 and 1.6.2, the AURIX TC2x's and TC3x's cores, with the
-# community's GCC built from its sources, under Ubuntu's QEMU, reported
-# since VERIFY-308; the tests on
+# community's GCC built from its sources, under Ubuntu's QEMU, since
+# VERIFY-308, held to their pins since VERIFY-310; the tests on
 # ESP8266's Xtensa core under QEMU, with Ubuntu's
 # own compiler and picolibc; the tests on AVR's ATmega1284P under simavr,
 # with Ubuntu 26.04's avr-gcc and avr-libc, on the ubuntu-26.04 runner;
@@ -2428,8 +2428,8 @@ jobs:
 
   # -------------------------------------------------------------------------
   # 1m3. TriCore 1.6.1 and 1.6.2, the cores of Infineon's AURIX TC2x and
-  #      TC3x, with the community's GCC, on Ubuntu's QEMU ('15, VERIFY-308,
-  #      VERIFY-309), reported
+  #      TC3x, with the community's GCC, on Ubuntu's QEMU ('15, VERIFY-308
+  #      to VERIFY-310), held to tools/tricore/pins.txt
   #
   #    The community's GCC for TriCore, NoMore201/tricore-gcc-toolchain's
   #    tag 13.4.1, under the GPL: binutils 2.40.50, GCC 13.4.1 and newlib
@@ -2447,9 +2447,10 @@ jobs:
   #    tools/tricore/sys.c, does its file requests on the host's files
   #    there (VERIFY-309), and takes a trap at the trap table of the
   #    toolchain's crt0. Each core a probe and two controls, abort() and a
-  #    trap, then the tests at the four build types, reported: no test is
-  #    pinned yet, and only a failure of the build, the probe, its controls
-  #    or a configure fails the job.
+  #    trap, then the tests at the four build types. Each test that does
+  #    not pass is pinned with the reason in tools/tricore/pins.txt, and
+  #    since VERIFY-310 an outcome other than its pin's fails the job, as a
+  #    failure of the build, the probe, its controls or a configure does.
   # -------------------------------------------------------------------------
   tricore:
     runs-on: ubuntu-24.04

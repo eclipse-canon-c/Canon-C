@@ -2,7 +2,7 @@
 """
 tricore.py -- the test suite on TriCore, the cores of Infineon's AURIX
 microcontrollers, with the community's GCC, on Ubuntu's QEMU (the
-tricore job, '15, VERIFY-308, VERIFY-309).
+tricore job, '15, VERIFY-308 to VERIFY-310).
 
 GCC has no TriCore port upstream, nor Ubuntu a TriCore compiler. The
 community's (github.com/NoMore201/tricore-gcc-toolchain, its tag 13.4.1)
@@ -47,17 +47,17 @@ controls: abort() must end with 134, 128 and
 SIGABRT, and a word that is no instruction must trap, class 2, TIN 1
 (IOPC), not pass.
 
-The tests that do not pass are to be pinned, with the reason, in
-pins.txt: each line a test, the cores and build types it holds for, and
-what the test does there: "not-built", "fails N" (N the lines its output
-begins with FAIL), "traps", or "times-out", stopped at PINNED_TIMEOUT
-seconds. A test the pins do not name must pass. An outcome other than its
-pin's is a difference; with ENFORCE, a difference fails the run, unless
-the run is --report-only. ENFORCE is off: VERIFY-308 and VERIFY-309
-measure, and pins.txt has no pin yet. A run whose toolchain or QEMU is missing, that
-cannot configure, whose probe or controls fail, that finds no test,
-builds none, or builds a binary that is not a little-endian TriCore ELF
-of the core, always fails.
+The tests that do not pass are pinned, with the reason, in pins.txt:
+each line a test, the cores and build types it holds for, and what the
+test does there: "not-built", "fails N" (N the lines its output begins
+with FAIL), "traps", or "times-out", stopped at PINNED_TIMEOUT seconds.
+A test the pins do not name must pass. An outcome other than its pin's
+is a difference; with ENFORCE, a difference fails the run, unless the
+run is --report-only. ENFORCE is on since VERIFY-310: the pin is
+VERIFY-309's outcome, stopwatch_test not built. A run whose toolchain or
+QEMU is missing, that cannot configure, whose probe or controls fail,
+that finds no test, builds none, or builds a binary that is not a
+little-endian TriCore ELF of the core, always fails.
 
     python3 tools/tricore/tricore.py run CORE [BUILD...] [--report-only]
     python3 tools/tricore/tricore.py exec CORE ELF
@@ -101,7 +101,7 @@ import msp430   # noqa: E402
 PINS = os.path.join(HERE, 'pins.txt')
 OUT = 'tricore_out'
 TITLE = 'tricore'
-ENFORCE = False       # VERIFY-308 and VERIFY-309 measure: no pin yet
+ENFORCE = True        # since VERIFY-310: the pin is VERIFY-309's outcome
 TIMEOUT = 60          # seconds a test, under QEMU
 PINNED_TIMEOUT = 30   # seconds a test pinned to time out
 SHOWN = 6             # differences named in a notice
@@ -393,12 +393,13 @@ class Files:
                     stub.write_memory(self.out, data)
                 result = len(data)
             elif op == WRITE:
-                result = os.write(self.host(fd), stub.memory(self.out, max(0, min(length, OUT_BYTES)))
-                                  if length > 0 else b'')
+                n = max(0, min(length, OUT_BYTES))
+                result = os.write(self.host(fd), stub.memory(self.out, n) if n else b'')
             elif op == LSEEK:
                 if flags not in (0, 1, 2):
                     raise OSError(errno.EINVAL, 'whence')
-                result = os.lseek(self.host(fd), offset, (os.SEEK_SET, os.SEEK_CUR, os.SEEK_END)[flags])
+                whence = (os.SEEK_SET, os.SEEK_CUR, os.SEEK_END)[flags]
+                result = os.lseek(self.host(fd), offset, whence)
                 if result > 0x7fffffff:
                     raise OSError(errno.EINVAL, 'offset')
             elif op == UNLINK:
@@ -839,8 +840,8 @@ def check():
         problems.append(f'{rel(TMPFILE_C)}: no such file')
     for p in problems:
         print('  ' + p)
-    print(f'tricore check: {len(pins)} pins, {len(tests)} tests in CMakeLists.txt; '
-          f'{len(problems)} problem(s)')
+    print(f'tricore check: {len(pins)} pin{"" if len(pins) == 1 else "s"}, {len(tests)} tests '
+          f'in CMakeLists.txt; {len(problems)} problem(s)')
     return 1 if problems else 0
 
 

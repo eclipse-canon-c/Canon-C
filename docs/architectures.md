@@ -74,6 +74,7 @@ here for them.
 | MIPS M4K, PIC32MX's core (MIPS32 release 2, little-endian, no FPU: soft float) | bare metal: newlib 4.4 | GCC 13.3.0 (`mips-elf`, `-march=m4k -EL -msoft-float`), built from Ubuntu's source packages (`tools/renesas/build.sh`), the author's choice of 2026-12-08, in place of Microchip's XC32 | `mips` (`platforms.yml`, `tools/mips/`), since VERIFY-209, under QEMU 8.2's `malta` with a 4KEm, the M4K's kin, the program as its kernel, with a start file of its own (Status, the exception vector, `$gp`, the stack) and newlib's system calls through QEMU's semihosting, UHI: the output, the host's files, the exit status; any exception ends a run, with exit status 70; plain `char` signed, a `long double` of 8 bytes; at `-O0`, `-O2`, `-O3` and `-Os`; the tests that do not pass pinned with the reason: `rename`, which newlib for `mips-elf` makes of `link`, which QEMU 8.2's UHI does not have |
 | MIPS R3000, Mongoose-V's instruction set (MIPS I, big-endian, the R3010's FPU: hard float) | bare metal: newlib 4.4 | the same GCC 13.3.0, `-march=r3000 -EB` | `mips`, since VERIFY-209, on QEMU's `malta` with a 24Kf, which runs MIPS I's code, QEMU having no R3000, with the same files; the same pins, and newlib's `%ls` without multibyte support, big-endian, as at SPARC |
 | Xtensa LX106, ESP8266's core (little-endian, the CALL0 ABI, no register windows, no FPU, no divide instruction, a trap on any unaligned access; soft float) | bare metal: picolibc 1.8.6 (Ubuntu's `picolibc-xtensa-lx106-elf`) | GCC 13.2.0 (Ubuntu's `gcc-xtensa-lx106`, the core built in), the author's choice of 2026-12-08; with the 24 routines its libgcc lacks (division, 64-bit multiply and division, the soft-float addition, multiply and conversions), twenty built from GCC 13.3's own `lib1funcs.S`, in Ubuntu's `gcc-13-source`, and four from `tools/xtensa/libgcc.c` | `xtensa` (`platforms.yml`, `tools/xtensa/`), since VERIFY-210, under QEMU 8.2's `sim` machine with its `lx106` CPU, with a start file of its own (the reset vector, the stack, the exception vectors) and picolibc's streams and system calls through QEMU's semihosting, SIMCALL: the output, the host's files, the exit status; any exception ends a run, with exit status 70; plain `char` unsigned, a `long double` of 8 bytes; at `-O0`, `-O2`, `-O3` and `-Os`; the tests that do not pass pinned with the reason: `rename`, which picolibc does not have, as at Cortex-M with picolibc |
+| TriCore 1.6.1 and 1.6.2, the cores of Infineon's AURIX TC2x and TC3x (little-endian) | bare metal: newlib 4.2.0, with libgloss's libos | the community's GCC 13.4.1 (`tricore-elf`, NoMore201/tricore-gcc-toolchain's tag 13.4.1, HighTec's port), with binutils 2.40.50, built from the three commits that tag pins (`tools/tricore/build-toolchain.sh`), the author's choice of 2026-11-23 | `tricore` (`platforms.yml`, `tools/tricore/`), on Ubuntu's QEMU 8.2's `tricore_testboard`, `-mcpu=tc27xx` on its tc27x and `-mcpu=tc39xx` on its tc37x, with the toolchain's start file and the board's memory (`testboard.x`); each test's output, exit status and files carried through QEMU's GDB stub, as the board has no UART and QEMU no semihosting for TriCore, and a trap ending a test as one (VERIFY-308, VERIFY-309); plain `char` signed, a `long double` of 8 bytes; at `-O0`, `-O2`, `-O3` and `-Os`; 60 of 61 pass at each, `stopwatch_test` not built, as newlib declares no `clock_gettime` there: held since VERIFY-310 |
 
 On Cortex-M, and on Cortex-R5F and Cortex-R52, GCC 13.2 compiles one
 check of `option_test` wrong at `-O2` and `-Os`, and GCC 15.3 compiles it
@@ -243,18 +244,10 @@ and passes there too (VERIFY-138).
   QEMU 8.2 have, only Espressif's own tools. On SPARC, beside LEON3 and
   ERC32 (above, VERIFY-207, VERIFY-208): LEON4 runs LEON3's code, and QEMU
   has no model of it.
-- TriCore (AURIX TC2xx and TC3xx) with the community port of GCC and
-  newlib (NoMore201/tricore-gcc-toolchain), built from its sources, the
-  tests on QEMU's TriCore models: the author's decision of 2026-11-23, in
-  place of VERIFY-105's. Since VERIFY-308 the `tricore` job builds its tag
-  13.4.1, GCC 13.4.1, binutils 2.40.50 and newlib 4.2.0, from the three
-  commits that tag pins, and runs the tests on Ubuntu's QEMU 8.2 at
-  TriCore 1.6.1 and 1.6.2, the AURIX TC2x's and TC3x's cores, each test's
-  output and exit status read, and its files served from the host's,
-  through QEMU's GDB stub (`tools/tricore/README.md`): reported, nothing
-  pinned yet. A vendor's
-  compiler joins it when one comes with a licence that does not expire
-  (below).
+- TriCore (AURIX TC2xx and TC3xx): tested since VERIFY-308 with the
+  community port of GCC (above), the author's decision of 2026-11-23, in
+  place of VERIFY-105's. A vendor's compiler joins it when one comes with
+  a licence that does not expire (below).
 - ARC: compiled, and run on Synopsys's QEMU for ARC, built from its
   source, at the EM and the HS since VERIFY-305, held to its pins since
   VERIFY-307 (above); the ARC700, compiled, is not run. RISC-V 32
@@ -389,8 +382,8 @@ carries for VLE are public, repackaged on GitHub: checked against NXP's
 own source, its package for S32 Design Studio for Power 2017.R1's Update
 2, and built from them and the projects' releases, e200 is under "Compiled for"
 since VERIFY-283 (`tools/e200/README.md`).
-For TriCore the author took the community port of GCC, planned under
-"Tested on"; HighTec's and TASKING's compilers join it when one comes
+For TriCore the author took the community port of GCC, tested since
+VERIFY-308 (above); HighTec's and TASKING's compilers join it when one comes
 with a licence that does not expire.
 
 CompCert's `ppc-eabi-diab` waits for a compiler too, though its

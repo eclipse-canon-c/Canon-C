@@ -1014,7 +1014,13 @@ For what Canon-C intentionally omits, established C libraries exist:
 > from Ubuntu's source packages (job `arc`, VERIFY-106); neither GDB nor
 > QEMU simulates ARC, and at the EM and the HS they run on Synopsys's QEMU
 > for ARC, built from its source (job `arc-qemu`, VERIFY-305 to
-> VERIFY-307); `tools/arc/pins.txt` names those that do not pass.
+> VERIFY-307); `tools/arc/pins.txt` names those that do not pass. On
+> TriCore 1.6.1 and 1.6.2, the cores of Infineon's AURIX TC2x and TC3x,
+> they are built with the community's GCC 13.4.1 and newlib 4.2.0, built
+> from their sources, and run on Ubuntu's QEMU, their output, exit status
+> and files carried through its GDB stub (job `tricore`, VERIFY-308 to
+> VERIFY-310); `tools/tricore/pins.txt` names the one that does not
+> pass.
 >
 > **GCC 13.2 at `-O2` and `-Os`**
 > On Cortex-M, on Cortex-R5F and Cortex-R52 (VERIFY-113), and on

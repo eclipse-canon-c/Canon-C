@@ -21,7 +21,7 @@ tests on Ubuntu's QEMU 8.2, which models TriCore: the author's choice of
 | `testboard.x` | the memory of QEMU's `tricore_testboard`, in place of the device's `memory-<device>.x`: code at 0x80000000 (2 MB), the data, 512 KB of stack and 3 MB of heap at 0xa1000000 (4 MB), the context save areas (32 KB) at 0xd0000000 |
 | `toolchain.cmake` | CMake's toolchain file: the core's flags, the link and the emulator, which `tricore.py` gives it |
 | `tricore.py` | the run: a probe and two controls, then the tests at the four build types, each outcome held against `pins.txt`; and `exec`, the tests' emulator |
-| `pins.txt` | the tests that do not pass, and why: none yet, VERIFY-308 and VERIFY-309 measure |
+| `pins.txt` | the tests that do not pass, and why: one line, `stopwatch_test` not built, VERIFY-309's outcome, held since VERIFY-310 |
 
 **Output and exit status.** QEMU's `tricore_testboard` has RAM and a
 device that ends QEMU with the word written to it, but no UART, and QEMU
@@ -71,9 +71,12 @@ controls, `abort()`, which must end with
 **The pins**, `pins.txt`: each line a test, the cores (`all`, `tc161`,
 `tc162`) and the build types it holds for, and what the test does there
 (`not-built`, `fails N`, N the lines of its output that begin with
-`FAIL`, `traps`, or `times-out`). A test no line names must pass. None
-yet: VERIFY-308 and VERIFY-309 run the tests and report their outcomes,
-`tricore.py`'s `ENFORCE` off.
+`FAIL`, `traps`, or `times-out`). A test no line names must pass. They
+are VERIFY-309's outcomes, and since VERIFY-310 an outcome other than its
+pin's fails the run (`tricore.py`'s `ENFORCE`): at both cores and every
+build type 60 of 61 pass, and `stopwatch_test` is not built, as newlib
+4.2.0 declares no `clock_gettime` for TriCore. `8 · Records` checks the
+pins (`tricore.py check`).
 
     python3 tools/tricore/tricore.py run tc161 [BUILD...] [--report-only]
     python3 tools/tricore/tricore.py exec tc161 ELF

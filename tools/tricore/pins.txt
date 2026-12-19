@@ -6,7 +6,13 @@
 # CORES: all, tc161 or tc162; BUILDS: all, or of Debug, Release,
 # RelWithDebInfo and MinSizeRel, comma-separated; OUTCOME: not-built,
 # fails N (N the lines of its output that begin with FAIL), traps, or
-# times-out. A test that no line names must pass.
+# times-out. A test that no line names must pass. These are VERIFY-309's
+# outcomes, held since VERIFY-310 (tricore.py's ENFORCE).
 #
-# None yet: VERIFY-308's run measures the outcomes, reported and not
-# enforced (tricore.py's ENFORCE is off).
+# newlib 4.2.0 declares no clock_gettime for tricore-elf: its time.h
+# declares it only where _POSIX_TIMERS is defined, which its
+# sys/features.h defines for RTEMS and Cygwin, not here, as newlib 4.4
+# for arc-elf32, sparc-elf and mips (tools/arc/, tools/leon/,
+# tools/mips/): util/stopwatch.h does not compile. VERIFY-308's and
+# VERIFY-309's runs, at both cores and every build type.
+stopwatch_test      all    all    not-built
