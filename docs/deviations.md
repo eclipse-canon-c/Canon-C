@@ -74143,3 +74143,105 @@ counted as one: 57 of 61 pass at each of the eight legs, with the same
 four outcomes everywhere, three of them the file system the runs do not
 have, one newlib's missing `clock_gettime`. `build-toolchain.sh`'s three
 multilibs are not what it builds; the next record corrects it.
+
+---
+
+## VERIFY-309: Pre-registration — '15: Files for the TriCore Tests Through QEMU's GDB Stub, `rename` POSIX's, the Build Script's Multilibs Told as They Are; the Toolchain Rebuilt, the Probes, the Controls and the Tests Measured, Report Only; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-309 |
+| **Date**       | 2026-12-19 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 159965cf (VERIFY-308's change; its close is pushed with this): `2` #256 and `8` #349 green. |
+| **Scope**      | `tools/tricore/sys.c`: a file's calls as requests at a breakpoint, `rename` wrapped; `tools/tricore/tricore.py`: the requests done on the host's files, `-Wl,--wrap=rename`, the probe's file; `tools/tricore/build-toolchain.sh`: the override of the multilibs gone, its comment; `tools/tricore/README.md`, `platforms.yml`'s comment, and the TriCore lines of `docs/architectures.md`, `docs/verification.md` and the workflow map. No library code. |
+| **Category**   | To-do item '15, its second record. The author's choice (2026-12-19, "File system first"): the runs get files through the debugger interface, so that the three tests that failed at their files can pass; measured first, then the rest pinned and enforced. |
+
+### What is missing
+
+VERIFY-308's eight legs passed 57 of the 61 tests at each core and build
+type. scope_test and file_test failed at their files: `sys.c`'s `open()`
+failed with ENOSYS, as the runs had no file system. impl_defined_test
+ended with 134 at its `rename`, which newlib makes of `link()` and
+`unlink()`, and the toolchain's libos's `link()` calls `abort()`.
+stopwatch_test was not built: newlib 4.2.0 declares no `clock_gettime`
+for TriCore. And `build-toolchain.sh` says it builds the multilibs of the
+two cores alone, where it builds all 32 of `t-tricore`'s (VERIFY-308's
+A2).
+
+### What is decided
+
+- **Files through the GDB stub**: `sys.c`'s `open()`, `close()`,
+  `read()`, `write()` and `lseek()` on a file, its `unlink()`, and
+  `rename()`, now wrapped (`-Wl,--wrap=rename`), put a request in
+  `canon_tc_req` (its operation, file, flags, mode, length and offset),
+  its paths in `canon_tc_path` and its bytes in `canon_tc_out`, and call
+  `canon_tc_call()`. `tricore.py exec` stops QEMU there, as at
+  `canon_tc_put`, does the request on the host's files, in the test's
+  working directory, and writes back its result and error, and a read's
+  bytes, before it steps past the breakpoint. Open's flags and the errors
+  travel in values of the request's own, which `sys.c` converts from and
+  to the C library's at compile time, so that neither side assumes the
+  other's numbers. A read or a write moves at most 1 KB a request, the
+  size of `canon_tc_out`, as reads and writes may. Without `tricore.py`
+  there, a request fails with ENOSYS. `rename()` is the host's, POSIX's,
+  which replaces a file the new name has, in place of newlib's of libos's
+  `link()`. `tmpfile()` stays a stream in memory.
+- **The probe's file**: in place of `fopen()`'s failure, a file written
+  and read back, renamed and removed.
+- **The multilibs, as built**: `build-toolchain.sh` no longer gives make
+  MULTILIB_OPTIONS, which GCC's top-level Makefile never passes on, and
+  its comment says what it builds: `t-tricore`'s 32 multilibs, as the
+  community's `Makefile.in` does. Its hash, in the cache's key, changes:
+  the toolchain is built once more.
+- **Report only still**: ENFORCE stays off; the next record pins what is
+  left and turns it on, and puts `tricore.py check` in `8 · Records`.
+
+### Measured here
+
+On Ubuntu's `qemu-system-arm` 8.2.2 and `mps2-an386`, with Ubuntu's
+`arm-none-eabi-gcc` 13.2.1 and newlib 4.4.0: `sys.c` and
+`tools/msp430/tmpfile.c` built for a Cortex-M4, with a start file and a
+shim of newlib's Arm names (`_write` and the rest) to `sys.c`'s, giving
+what libos gives (`fstat()` and `isatty()` of stdin, stdout and stderr,
+`sbrk()`, `kill()` and `link()` that abort), run by `tricore.py exec`
+with Arm's register numbers and QEMU's command put in place of TriCore's
+(a harness written for this test, not in the change). There, with
+newlib's stdio over the requests: the probe "a file written and read
+back yes, renamed yes, removed yes", status 3; the abort control 134;
+scope_test "all assertions passed", file_test "40 passed, 0 failed",
+impl_defined_test "196 passed, 0 failed" and log_test "35 passed, 0
+failed", each status 0, and no file left behind.
+
+- `sys.c` compiles with `-std=c99 -Wall -Wextra -Wpedantic -Wconversion
+  -Werror` against newlib 4.4's headers, and with glibc's.
+- `tricore.py check`: "tricore check: 0 pins, 61 tests in CMakeLists.txt;
+  0 problem(s)"; `shellcheck` clean on `build-toolchain.sh`.
+- `which_workflows.py`: `2` and `8`; its check "workflow lists: 19
+  workflows, 831 files their jobs read against their paths: 0
+  problem(s)", as at #349.
+- `8`'s 27 steps pass with the record and the change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| B1 | **The workflows**: `2` and `8` run, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| B2 | **The toolchain, built again**: the step "Build the community's GCC for TriCore from its three commits" succeeds in under 60 minutes, its version line and its two lists of multilibs #256's, and the next step saves its entry. | the step fails or takes 60 minutes or more; another version line or list; the entry not saved | H: #256 built the same sources in 36 minutes |
+| B3 | **The probes**: a notice "tricore tc161 probe" and "tricore tc162 probe", the line "tricore probe: TriCore 161, device 2700, long 4, pointer 4, long long 8, double 8, long double 8, char signed, int lock-free 2, 64-bit lock-free 1, 1/3 0.333333333, 0x123456789 * 1000 0x471c71c6f28, malloc(1000000) yes, a file written and read back yes, renamed yes, removed yes" (at 1.6.2 "TriCore 162, device 3900"), and their controls beginning "abort: exit 134, aborts; trap: exit 133, canon-tricore: trap class 2, TIN 1, from 0x8". | a core without its notice, or another line | M: the requests ran here on Arm with newlib 4.4, not on TriCore with newlib 4.2 |
+| B4 | **The tests**: eight notices, each "61 tests, 60 passed, 0 failed, 1 not built (stopwatch_test)". | another notice | M: as B3; the three tests passed here on Arm through the same requests, and the rest as at #256 |
+| B5 | **`tricore`**: green, with ten notices, the two probes' and the eight legs', and no other annotation. | red, or another count or annotation | M: B2 to B4 |
+| B6 | **`2`'s other jobs**, the 124 of #256: green; their notices #256's, each counted once however many times GitHub's API lists it, and times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: the `musl` legs as Docker Hub lets them; GitHub's runners |
+| B7 | **`8`**: its two jobs green, neither with an annotation; Record coverage's summary line #349's; "workflow lists: 19 workflows, 831 files their jobs read against their paths: 0 problem(s)"; and the lines of `cbmc.py check`, `cpachecker.py check`, `metacsl.py check`, `metrics.py check`, `wasm.py check`, `leon.py check`, `riscv.py check`, `cortexm.py check` and `arc.py check` #349's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the times but B2's bound; GitHub's notices of queue
+times; how many times GitHub's API lists a notice; the traps' addresses;
+the cache entry's size.
+
+### What follows
+
+- If B2 to B5 hold, the next record pins stopwatch_test, not built at
+  each core and build type, turns `tricore.py`'s ENFORCE on and puts
+  `tricore.py check` in `8 · Records`; '15 is then done.
+- If a file test fails, its FAIL lines and the request say where: the
+  flags, an error's number, a short read or write, or the host.
