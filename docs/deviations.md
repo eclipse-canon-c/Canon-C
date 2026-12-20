@@ -75091,6 +75091,7 @@ takes it, and how RX's pin is kept, are the author's: VERIFY-314.
 | **ID**         | VERIFY-314 |
 | **Date**       | 2026-12-20 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-20 — Scored: G1, G3, G4, G6, G8 and G10 to G17 MATCH; G2, G5, G7 and G9 MISS. CLOSED: thirteen of seventeen ("Scored", below). `saturating_test` passes at LEON3, with both toolchains, and at the MSP430's large model at every build type, built at `-O3`, `-O2` and `-Os` too, where G5 said it would not be. Three jobs failed: the MSP430's, on its pin, and two on downloads. The Status above is the record as committed. |
 | **Baseline**   | 733e809d (VERIFY-312's change): `1` #174, `2` #260, `3` #181, `4` #162, `5` #165, `6` #170, `7` #64, `9` #75, `10` #33, `11` #36, `13` #46, `14` #57, `15` #36, `16` #30, `17` #83 and `18` #30 green. 28e14edc (VERIFY-313's change; its close is pushed with this): `8` #354 and `9` #76 green. |
 | **Scope**      | `core/primitives/saturating.h`: `saturating_mul_usize` and `saturating_mul_isize` where the pointer width has 32 bits or fewer, and the comments that say why; their contracts and their code at 64 bits unchanged. `tools/leon/pins.txt`, `tools/msp430/pins.txt` and `tools/renesas/pins.txt`. `tools/size/pins.txt` and `docs/code-size.md`. `tools/probes/verify-312/steps` and `README.md`, the probe closed; `tools/probes/verify-311/steps`' comment. The documents that describe the failures: `README.md`, `RELEASES.md`, `docs/verification.md`, `docs/architectures.md`, `docs/status.md`, the READMEs of `tools/leon/`, `tools/msp430/` and `tools/renesas/`, and `.github/workflows/README.md`. |
 | **Category**   | To-do item '93, its fourth record. The author's answers of 2026-12-20, after VERIFY-313's run: the MSP430, "Take the candidate (Recommended)"; RX, "Keep pinned, name the bug (Recommended)". |
@@ -75258,3 +75259,52 @@ measures why. Then '93 has one part left: `saturating.h`'s proof pinned
 in a job of its own, with its agreement and smoke pins, VERIFY-311's
 probe having measured it three times. After it, `util/crc.h`, whose
 variants are the author's to choose; then '91 and '92.
+
+### Scored (2026-12-20)
+
+The push of c10fe9b9, beeecea8 and ff91de2a started seventeen workflows,
+each at its first attempt: fourteen green; `1` #175, `2` #261 and `10`
+#34 failed.
+
+| # | scored |
+|---|--------|
+| G1 | **MATCH.** `1` to `11` and `13` to `18` ran from the push, seventeen, and no other; its two earlier commits started none. |
+| G2 | **MISS.** `1` failed at `cygwin (Release)`: Cygwin's installer could not reach its mirror, "connection error: 12029 fetching https://mirrors.kernel.org/sourceware/cygwin/x86_64/setup.zst", and stopped, "D:\setup.exe exited with error code 1", before a test was built, so that its notice is missing. Each other job green, the `-m32` and `win32` legs among them, their notices #174's. |
+| G3 | **MATCH.** The twelve LEON3 notices as G3 gives them, each "as pinned": "leon leon3 Debug: 62 tests, 55 passed, 6 failed (checked_test 20, scope_test 3, hashmap_test 1, impl_defined_test 6, stringbuf_test 1, file_test 3), 1 not built (stopwatch_test); as pinned", and so the others. |
+| G4 | **MATCH.** "msp430 large Debug: 62 tests, 20 passed, 0 failed, 42 not built; as pinned". |
+| G5 | **MISS.** The test was built at the three, and passes: "msp430 large Release: 62 tests, 20 passed, 0 failed, 42 not built; 1 difference(s): saturating_test (pinned not-built, passes)", and so at RelWithDebInfo and MinSizeRel; the job failed, "3 difference(s) from tools/msp430/pins.txt". |
+| G6 | **MATCH.** The size pins' notice "as pinned: 59 rows, 826 figures"; "cortex-m4: 52 headers with code, 887 functions at -Os as shipped; -Os 42510 bytes as shipped, 30146 with checks off; -O2 56384 bytes as shipped, 41886 with checks off", and Cortex-M0+'s and RV32's as Measured here gives them; the build cost's "424683 tokens", "the most 25346"; the job green. |
+| G7 | **MISS.** Each other leg's notices #260's, RX's six with `saturating_test 2` "as pinned", the small model's, AVR's and `xtensa`'s among them, but the four of `armhf-v8`: one test binary fewer divides in hardware at each, "armhf-v8 Debug debug: Armv8-A's 32-bit state, Thumb-2, FP and NEON for Armv8, hard float; 22 of 62 test binaries divide in hardware", and 21, 9 and 8 at the other three, where #260 had 23, 22, 10 and 9. The one is `saturating_test`, whose pointer-width products no longer divide. And `2` was red, by G5's job. |
+| G8 | **MATCH.** `3` green, its 46 annotations #181's, the misra job's "real 63; canary 3; total 66" and "as pinned: 63 real finding(s) in 33 file and rule pair(s)" among them. |
+| G9 | **MISS.** `4`, `5`, `6`, `7` and `11` green, their annotations #162's, #165's, #170's, #64's and #36's. But `10` failed at `frama-c-option @ msp430_small`, its `apt-get update` stopped by Microsoft's package repository, "E: Failed to fetch https://packages.microsoft.com/ubuntu/24.04/prod/dists/noble/InRelease 403 Forbidden", before Frama-C ran: "proved none (pin 222 / 228, ip16)". Its other 27 annotations #33's. |
+| G10 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; each of its checks' lines as run here, "leon check: 9 pins, 62 tests in CMakeLists.txt; 0 problem(s)" and "msp430 check: 44 pins, 62 tests in CMakeLists.txt; 0 problem(s)" among them. |
+| G11 | **MATCH.** `9` green; the jobs of `g4`, `g11`, `pointer`, `char`, `aorai`, `smoke`, `hmframe` and `m4gap` ran, and every other probe's job, ten, was skipped; their annotations #75's. |
+| G12 | **MATCH.** The five parts and the report green; "[wp] Proved goals: 963 / 963", the goals by function #75's, "166 smoke tests, 166 passed, 0 failed". |
+| G13 | **MATCH.** The four jobs green, each with its one notice, "not run: tools/probes/verify-312/steps does not say run", each toolchain's steps skipped. |
+| G14 | **MATCH.** `13` and `16` green, 27 units each; `16`'s 28 notices #30's; `13`'s #46's but each prover's figures alone, the goals one, two or three provers prove alone and the slow goals, which G14 set aside; its total "proved, with Terminating and Unreachable, 76473 / 77151". |
+| G15 | **MATCH.** `14` and `15` green, their 304 and 20 annotations #57's and #36's, `14`'s ten warnings of SARIF's fingerprints among them. |
+| G16 | **MATCH.** `17` green; its notice #83's. |
+| G17 | **MATCH.** `18` green, 22 jobs, its 39 notices #30's. |
+
+Thirteen of seventeen.
+
+**Not predicted.** At the MSP430's large model the test passes at every
+build type: the 20-bit comparison with `PTRDIFF_MIN` that the assembler
+refused, "expected value of first argument of cmpa to fit into 20-bits",
+was `saturating_mul_isize`'s alone. What GCC 9.3 makes of
+`saturating_add_isize`'s and `saturating_sub_isize`'s `PTRDIFF_MIN - b`
+and `PTRDIFF_MIN + b` the assembler takes: the reading of its source
+that G5 rested on did not hold. At `armhf-v8`, `saturating_test` left
+the test binaries that divide in hardware. Two downloads failed:
+Cygwin's mirror and Microsoft's package repository. The saturating
+probe's split among the provers moved, "CVC5 1.2.1 10; Z3 4.15.2 6",
+where #75 had 7 and 9. The times.
+
+**Closed.** The header's change holds wherever the test runs:
+`saturating_test` passes at LEON3 with both toolchains and at the
+MSP430's large model at every build type, and fails only at RX's `-O2`
+and `-O3`, on GCC's code of its reference, pinned. The MSP430's pin is
+now wrong, and goes, with the sentences that say the test is not built
+there: VERIFY-315. `1`'s Cygwin leg and `10`'s proof of `option.h` at
+`msp430_small`, which the header does not reach, stopped at their
+downloads, before their tests.
