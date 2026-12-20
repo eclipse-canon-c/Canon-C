@@ -75574,3 +75574,242 @@ pointer to it waits for that header's next change; CPAchecker on its
 harnesses and the header in `11 · Proofs: machine models` stay the
 author's rows. Next, '93's second half: `util/crc.h`, its variants the
 author's to choose.
+
+---
+
+## VERIFY-317: Pre-registration — '93: CRCs in a Header of Their Own, `util/crc.h`: Thirteen Standard CRCs by Their Catalogue Names, AUTOSAR's Seven and Six of Zephyr's, Each a Function and Its `_update`, Computed Bit by Bit With No Table; Their Test, 126 Checks; the Tests Counted 63 in Every Pin and Document; Six Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-317 |
+| **Date**       | 2026-12-21 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | b3ff906f (VERIFY-316's change; its close is pushed with this): `8` #357, `9` #79 and `17` #86 green. 047cbeff (VERIFY-315's change): `2` #262 green. ff91de2a (VERIFY-314's change): `3` #182 green; `1` #175 red at `cygwin (Release)` alone, Cygwin's installer not reaching its mirror before a test was built (VERIFY-314's G2), its other jobs green. `9`'s probe this push starts, `satdiag`, last ran at #78. |
+| **Scope**      | `util/crc.h`, new: thirteen CRCs, each a function and its `_update`, 26 functions each checking its data's pointer, and the five loops they share. `test/util/crc_test.c`, new, with a fuzz twin, and its line in `CMakeLists.txt`. The pins the header and the test move: `tools/size/pins.txt`, `tools/metrics/pins.txt`, `tools/freestanding/pins.txt` and `analysis.yml`'s CompCert pins, with a comment. The documents that describe what changes: `README.md`, `CHEATSHEET.md`, `RELEASES.md`, `SECURITY.md`, `docs/architectures.md`, `docs/code-size.md`, `docs/frama-c.md`, `docs/status.md`, `docs/traceability.md`, `docs/verification.md`, `tools/arc/README.md`, `tools/renesas/README.md` and `tools/tricore/README.md`. |
+| **Category**   | To-do item '93, its seventh record: its second half, the CRCs. The author's choices of 2026-12-21: AUTOSAR's seven and six of Zephyr's, thirteen; the catalogue's names; bit by bit, no tables. Each CRC a function and an `_update`, as this record's author proposed and the author did not refuse. |
+
+### What is missing
+
+Canon-C has no CRC. A program that checks a frame on a bus, a block in
+flash or a message on a wire writes its own loop or copies a table, and
+often names it by its polynomial alone, which does not say which CRC it
+is: 0x1021 is the polynomial of CRC-16/IBM-3740 ("CCITT-FALSE"),
+CRC-16/XMODEM and CRC-16/KERMIT ("CCITT"), among others, which differ in
+their initial value, their bit order and their final XOR, so that two
+ends that agree on the polynomial can still disagree on every frame.
+'93's first half, saturating arithmetic, is done (VERIFY-311 to
+VERIFY-316); this is its second.
+
+### What is decided
+
+- **The header**, `util/crc.h`, including `types.h`, `contract.h` and
+  `ownership.h`: Tier 0, freestanding, one path, no builtin and no table.
+  Thirteen CRCs, each named by its entry in the CRC catalogue
+  (reveng.sourceforge.io/crc-catalogue), lowercased: AUTOSAR's seven, the
+  CRCs of its CRC library (`crc8_sae_j1850`, `crc8_autosar`,
+  `crc16_ibm_3740`, `crc16_arc`, `crc32_iso_hdlc`, `crc32_autosar` and
+  `crc64_xz`), and six that Zephyr's `sys/crc.h` computes and AUTOSAR's
+  does not (`crc7_mmc`, `crc8_smbus`, `crc16_xmodem`, `crc16_kermit`,
+  `crc16_modbus` and `crc32_iscsi`). Each a function and an `_update`
+  that continues it over the next piece of the data: `X_update(X(a, n), b,
+  m)` is the CRC of `a` followed by `b`. Each `static inline`, each
+  checking first, by `require_msg`, that its data is not `NULL` unless its
+  length is 0. Its comment gives each CRC's parameters, its check value,
+  its other names, AUTOSAR's function for it, and Zephyr's call that
+  computes it.
+- **How they are computed**: bit by bit, the register shifted once a bit,
+  with no table, by five loops the thirteen share, the most significant
+  bit first at 8 and 16 bits and the least first at 16, 32 and 64, CRC-7
+  in the top seven bits of an 8-bit register. Small and slow: on
+  Cortex-M4 at `-Os` the header's 31 functions are 1,860 bytes as shipped
+  and 696 with checks off, and no table takes RAM or flash; a table, for
+  speed on large buffers, is a later choice, the author's.
+- **The test**, `crc_test`, 126 checks: each CRC's check value, the CRC
+  of "123456789", through its entry in the test's table and by its name;
+  its residue after a message and its CRC, at four messages, the empty
+  one among them; no bytes, `init` XOR `xorout`, and an `_update` with no
+  bytes changing nothing; AUTOSAR's seven at the seven messages whose
+  results its specification publishes (AUTOSAR_CP_SWS_CRCLibrary, R24-11,
+  section 7.2); the CRC of "123456789" continued from every split point
+  and from every pair of them; every one-byte message, and a 256-byte one
+  whole and in pieces of 1 to 7 bytes, against a reference. The reference
+  computes a CRC from the catalogue's parameters, bit by bit, reflecting
+  the data where the header reflects the register, so that the two share
+  no step; the test checks it against the thirteen check values first.
+  `FUZZABLE`: its twin checks each CRC against the reference, and against
+  itself continued at a split point the input's first byte chooses.
+- **Written for where the tests run**: each `fprintf` and `printf` of the
+  test passes two values, for CompCert at `aarch64-macos` (Measured here);
+  a failure prints its line and what it checks and no value, avr-libc's
+  and newlib 2.4's `printf` having no `long long`; the checks accumulate
+  by `if`, not by a chain of `&&`, which avr-gcc 7.3 at `-Os` linked with
+  a branch out of its reach (Measured here); the reference shifts by one
+  only, no 64-bit shift by a variable in its loop, for AVR and the MSP430.
+- **The tests counted 63**, wherever a pin or a document says 62.
+  CompCert's pins in `analysis.yml` are whole notices, each moved by one:
+  the test includes `crc.h`, which includes `types.h`, `contract.h` and
+  `ownership.h`, and `<stdbool.h>`, `<stdio.h>`, `<stdlib.h>` and
+  `<string.h>`, as `contract_test` and `saturating_test` include theirs,
+  so it compiles and runs wherever they do; and at `x86_64-bsd` without
+  the two `FORCE_FALLBACK` flags too, where a test that reaches a builtin
+  does not compile, its headers calling none: 23 there of 63. At
+  `aarch64-macos` it runs: a comment by the pin says why.
+- **No platform's pin**: the test builds and passes at every leg and
+  build type where the tests run, the MSP430's two models, AVR and RX
+  among them; Measured here says where that was run.
+- **The pins the header moves**: `size`'s (its row, the totals, "60
+  rows"), `metrics`' (31 functions, 920 in all), `freestanding`'s
+  (`crc.h` freestanding).
+- **The documents**: the header in `README.md` (the `util/` list, the
+  freestanding list, MSP430's and AVR's lines), `CHEATSHEET.md` (a case,
+  "CRC", and the pure functions), `RELEASES.md`, `SECURITY.md` (the
+  modules that read a caller's bytes), `docs/code-size.md` (its row and
+  the totals); the tests' count of 63 in `README.md`,
+  `docs/architectures.md`, `docs/status.md`, `docs/verification.md` and
+  the ARC, Renesas and TriCore READMEs; `docs/frama-c.md`'s 920
+  functions; the coverage card and table of `docs/traceability.md`,
+  brought up to this change. `README.md`'s freestanding paragraph, which
+  still counted 74 of 86 headers, now names `saturating.h`'s helpers at
+  i386 too.
+- **Not yet**: CBMC's harnesses and a proof unit for `crc.h`. The rows of
+  `util/`'s verification wait, the author's order (2026-12-19); they are
+  the author's rows for later.
+
+### Measured here
+
+- **The values first**: a model of the catalogue's parameters written
+  here in Python, apart from the C, gave each of the thirteen check values
+  and residues as the catalogue gives them, and each of AUTOSAR's 49
+  results as its specification publishes them; the test's tables are
+  those.
+- **The suite**: Ubuntu's GCC 13 and 14, Clang 18 and tcc, "crc_test: 126
+  passed, 0 failed", at `-O0`, `-O2`, `-O3` and `-Os`; under ASan and
+  UBSan at `-O0` and `-O2`; clean under `-Wconversion -Wsign-conversion
+  -Wshadow -Werror`, and Clang's `-Weverything` with nothing in the
+  header; under valgrind, no error and nothing left allocated. CMake's
+  suite, Debug and Release: "100% tests passed, 0 tests failed out of
+  63". The fuzz twin built with `-Werror` by GCC 14 and Clang 18:
+  3,000,000 inputs from its driver, no trap.
+- **Elsewhere**: qemu-user at `-O0`, `-O2`, `-O3` and `-Os`: 32-bit Arm
+  at the ARM1136 and the ARM926, Armv8-A's 32-bit state, the PowerPC
+  750, ppc64, ppc64le and loongarch64, 126 passed. LEON3: Ubuntu's SPARC
+  GCC 13.3 at `-m32 -mcpu=leon3`, under qemu-sparc, with a few C library
+  functions of this record's own for output and exit, at the four, 126
+  passed. AVR: the ATmega1284P under simavr, with Ubuntu 24.04's gcc-avr
+  7.3 and avr-libc 2.0 (built, as at VERIFY-311, without types.h's check
+  of `f64`'s size), 126 passed at `-O0`, `-O2`, `-O3` and `-Os`, in 0.2 to
+  0.5 s; its text 22,470 bytes at `-O0`, where `saturating_test`'s is
+  33,312 at `-Os`, and its data 4,138, of the 16 KB that hold its
+  constants. `cortexm.py` (m0plus, m4, m7, m33 and m55, each with newlib
+  and picolibc, Ubuntu's GCC), `riscv.py` (rv32, rv64) and `cortexr.py`
+  (r5, r52), each at its four build types: 56 notices, each #262's with
+  "63 tests" and one more passing, "as pinned"; `xtensa.py`'s lx106 at
+  its four: "63 tests, 60 passed, 0 failed, 3 not built
+  (impl_defined_test, file_test, stopwatch_test); as pinned". Its work:
+  under valgrind's lackey, at x86-64 and `-O0`, 5.8 million instructions,
+  where `random_test` runs 18.1 million and `saturating_test` 22.5
+  million.
+- **The Arm counts of `2`**: built as the `armel` job builds, with
+  Ubuntu's arm-linux-gnueabi GCC 13, at the ARM1136 at Debug and at
+  Release, Armv6 instructions (UXTB and the like) and no VFP instruction,
+  by the job's own patterns; at the ARM926 neither. At Armv8-A's 32-bit
+  state (Thumb-2, `-march=armv8-a`, NEON for Armv8), at `-O0` and `-O3`,
+  with and without `CANON_LIFETIME_DEBUG`, no UDIV or SDIV and no EABI
+  division helper. Under `CANON_LIFETIME_DEBUG` it uses no atomic: linked
+  with `-latomic`, it does not need libatomic.
+- **The headers' checks**: AVR's tier, with avr-gcc 7.3, "83 headers: 34
+  compile, 47 refused by Tier 1, 2 other"; freestanding, GCC's and
+  Clang's, "88 headers: 76 freestanding, 12 refused, at x86-64 and i386;
+  contract.h's stop: 16 of 16 runs as expected; 0 check(s) failed";
+  finite math, both, "83 headers under -ffinite-math-only: 59 compile, 24
+  refused by the finite-math #error; with CANON_ALLOW_FINITE_MATH: 83
+  compile; 0 check(s) failed"; the embedded compile check, with the
+  `embedded` job's GCC for Arm and RISC-V, 235 units at each of its 30
+  targets and levels, none failing.
+- **Coverage**: the coverage job's steps, with gcc-14 and lcov 2.0,
+  "MC/DC 2310 / 2456" with #182's eight rows, and lcov's lines 3320 /
+  3394, functions 821 / 825 and branches 2055 / 2189, where #182 read
+  3221 / 3295, 790 / 794, 2025 / 2159 and 2280 / 2426: `crc.h`'s 99
+  lines, 31 functions, 30 branches and 30 condition outcomes, all
+  covered.
+- **The analyzers, as `3` runs them**: GCC 14's `-fanalyzer` and Clang
+  18's `--analyze`, nothing in the test or the header, the compile
+  commands' 65 files; Cppcheck 2.13 with `3`'s flags, nothing, exit 0;
+  the MISRA job's scan, "Found 89 header files", "real 63; canary 3;
+  total 66" and "as pinned: 63 real finding(s) in 33 file and rule
+  pair(s)", the header with none; clang-tidy's CERT C checks, "0
+  finding(s) in the library's code"; `.clang-tidy`'s checks, nothing.
+  MSVC's `/analyze` and `/W4 /WX`, Cppcheck 2.19 and the vendors'
+  compilers do not run here.
+- **`size.py run`** on the change: "cortex-m0plus: 53 headers with code,
+  918 functions at -Os as shipped; -Os 44954 bytes as shipped, 30786 with
+  checks off; -O2 61934 bytes as shipped, 45430 with checks off", the
+  M4's 44370, 30842, 59272 and 43634, rv32imac's 53050, 35490, 72972 and
+  51628; "59 headers alone: 427643 tokens of Canon-C after preprocessing,
+  the most 25346 (data/hashmap/hashmap_range.h)"; "as pinned: 60 rows,
+  840 figures". Each total #262's and the header's row. **`metrics.py
+  run`**, with Frama-C 25's Metrics: "metrics: 920 functions of 59 of 59
+  headers, as shipped (NDEBUG); cyclomatic complexity 1: 220; 2 to 5:
+  580; 6 to 10: 106; 11 to 20: 13; over 20: 1; statements 9606 in all",
+  the statements "up to 10: 613; 11 to 20: 187; 21 to 40: 99; 41 to 60:
+  18; over 60: 3", the ten most complex and the ten longest #262's, and
+  "metrics pins: as pinned, 920 functions, complexity and statements".
+- **CompCert at `aarch64-macos`**, reasoned, not run (CI measures first):
+  3.18's prelude, as VERIFY-149 read it, leaves the stack pointer not
+  16-aligned in a function whose outgoing arguments are 8 mod 16 bytes,
+  and stores through it when the rest of the frame passes 512; Apple's
+  ABI passes a variadic call's values on the stack, 8 bytes each. Each
+  `fprintf` and `printf` of the test passes two values, 16 bytes:
+  `report`'s two, kept as a function, called from 30 places, and
+  `main`'s `printf`. `contract.h`'s handler, which each of the 53 tests
+  that define `CANON_CONTRACT_IMPL` holds, passes two values at most, 16
+  bytes, and is in none of #182's counts, whose 39 tests are fewer than
+  53. So no function of the test has an area of 8 mod 16,
+  however many of them CompCert keeps; `main`, which holds the tests
+  CompCert inlines into it, keeps no array but `cw`'s 17 bytes.
+- **`which_workflows.py`**: `1`, `2`, `3`, `8`, `9` and `17`; at `9` the
+  probe `satdiag` alone, which reads `tools/renesas/`. Its check:
+  "workflow lists: 19 workflows, 864 files their jobs read against their
+  paths: 0 problem(s)", as at #357.
+- **`8`'s steps**, run here at this record's commits: 28 steps, 0 failed.
+  Record coverage's report is #357's line for line, the bases aside.
+  Every line of the checks is #357's but these: "size pins: 60 rows; 0
+  problem(s)"; "metrics pins: 920 functions in 53 rows; 0 problem(s)";
+  the platforms' checks, each "63 tests in CMakeLists.txt" with its pins,
+  `cortexm`'s 6, `msp430`'s 43, `aarch64`'s 3, `cortex-r`'s 4,
+  `renesas`' 12, `leon`'s 9, `mips`' 4, `xtensa`'s 3, `riscv`'s 4,
+  `avr`'s 48, `wasm`'s 4, `arc`'s 5 and `tricore`'s 1; "header names: 117
+  headers under core, semantics, data, algo, util, integrations; 3 known
+  clash(es): core/memory.h, semantics/error.h, algo/search/search.h; 0
+  problem(s)"; and "271139 .github/workflows/analysis.yml".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| J1 | **The workflows**: `1`, `2`, `3`, `8`, `9` and `17` run from the push, six, and no other; the push's two earlier commits start none; a scheduled run aside. | another set | H: `which_workflows.py` |
+| J2 | **`1`**: green; its notices #175's, but "63 of 63 tests passed" at the `win32` and `win-arm64` legs and `freebsd`'s four, and at `cygwin`'s two "63 of 63 test binaries need cygwin1.dll, 0 libatomic's DLL", `cygwin (Release)`'s as `cygwin (Debug)`'s with its build type; `fuzz_crc_test` run by the fuzzing job with the other twins; the compilers' versions, MSYS2's cache warnings and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: MSVC's `/W4 /WX` does not run here; Cygwin's mirror failed #175 |
+| J3 | **`2`'s test legs**: each of #262's 180 notices "62 tests, N passed, …" reads "63 tests, N+1 passed, …", the rest of it #262's, "as pinned", `crc_test` passing at every leg and build type, the MSP430's two models, AVR and RX's three variants among them; times aside. | another notice, or a difference from a pin | M–H: run here at the host, AVR, Cortex-M, Cortex-R, RISC-V, Xtensa, LEON3 and under qemu-user; reasoned at Arm's GNU Toolchain 15.3, the MSP430, RX, where GCC 13.3 at `-O2` and `-O3` miscompiled `saturating_test`'s reference (VERIFY-313), and the other legs |
+| J4 | **`2`'s other counts of the tests**: "63 of 63 tests passed" (`tcc`'s four); "out of 63" (`hexagon`'s four); "built 63 of 63 tests" and "63 run, 63 passed, 0 failed" (`cheri-run`, its login's time aside); "N of 63 test binaries linked with libatomic", N and the atomic inlines #262's, at `armhf`, `armeb`, `big-endian-32`, `ppc64` and `loongarch64`; `microblaze`'s "63 of 63", its callers of 64-bit atomics #262's; `e5500`'s "in the 63 test binaries"; `armhf-v8`'s "22 of 63", "21 of 63", "9 of 63" and "8 of 63 test binaries divide in hardware", "0 hold the EABI's division helpers"; `armel`'s "63 test binaries", at `arm1136` "Armv6 instructions in 60" at Debug and "in 11" at Release, "VFP instructions in 13" at Debug and "in 15" and "in 14" at Release, at `arm926` "in 0" and "in 0", libatomic #262's; the RX legs' "FPU instructions in N of 62 binaries", N #262's. | another count | M–H: the Arm builds made here with Ubuntu's armel GCC, not the jobs' own |
+| J5 | **`2`'s compile and tier checks**: each "232 units each (86 headers, with and without CANON_NO_GNU_EXTENSIONS, and 60 tests)" reads "235 units each (87 headers, with and without CANON_NO_GNU_EXTENSIONS, and 61 tests)", at `embedded`, `arc`, `arm64_32`, `c29`, `c6000`, `cheri` and `e200`, "0 failed" and the pinned failures #262's; `embedded`'s "83 headers: 34 compile, 47 refused by Tier 1, 2 other"; `dspic`'s two "83 headers: 36 compile, 47 refused by Tier 1, 0 other"; `finite-math`'s two and `freestanding`'s two as Measured here. | another line, or a failure | H where run here; M at the vendors' compilers, NXP's VLE GCC 4.9.4 among them |
+| J6 | **`2`'s size and metrics**: `size`'s and `metrics`' notices as Measured here, "as pinned: 60 rows, 840 figures" and "metrics pins: as pinned, 920 functions, complexity and statements" among them; the build cost's times and slowest header aside. | another figure | M–H: `metrics.py` run here with Frama-C 25, the job's being 29 |
+| J7 | **`2`'s other jobs**: green; their notices #262's, each counted once however many times GitHub's API lists it; times, the `armhf-native` legs' processors, `cheri-run`'s login time, the Actions cache's warnings and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: GitHub's runners, Docker Hub and the vendors' downloads |
+| J8 | **`3`'s analyzers and coverage**: green; `coverage`'s "MC/DC 2310 / 2456; " and #182's eight rows; `gcc -fanalyzer`'s "1 finding(s) in 65 file(s): 0 in the library's headers, 1 in the tests, 0 outside the repository; out-of-bounds 1" and `clang --analyze`'s "1 finding(s) in 65 file(s): 0 in the library's headers, 1 in the tests, 0 outside the repository; core.StackAddressEscape 1", their pins' notices #182's; `msvc /analyze`'s two, `misra`'s two and `cert-c`'s #182's; Cppcheck passing on the three systems. | a failure, or another notice | H for what ran here; M for MSVC's `/analyze` and Cppcheck 2.19 |
+| J9 | **`3`'s CompCert**: green; `compcert`'s four "63 / 63 compiled, 63 ran", its preprocessing notice #182's; each leg "as pinned" to its new pin: "63 / 63 compiled, 63 ran" at `arm-linux`, `aarch64-linux`, `ppc-linux`, `x86_32-linux`, `rv64-linux`, `armeb-linux`, `x86_64-cygwin`, `x86_32-bsd` and `x86_64-bsd`, there with the two `FORCE_FALLBACK` flags too; "63 / 63 compiled, 62 ran; did not run: diag_test" at `aarch64-linux-native`; "56 / 63 compiled to objects" at `rv32-linux`; "57 / 63 built, 57 ran" at the six bare-metal Arm legs; "59 / 63 built, 58 ran" at `ppc-eabi`; "62 / 63 compiled, 62 ran" at `x86_64-macos`; "62 / 63 compiled, 43 ran" at `aarch64-macos`; "23 / 63 compiled, 23 ran" at `x86_64-bsd` with no flag and with `CANON_NO_GNU_EXTENSIONS`, its forty not compiled #182's; every other part of each notice #182's; the BSD legs' "0 / 63 compiled; first errors: /usr/include/stdio.h:135 in 63"; `x86_64-bsd`'s preprocessing notice and the macOS diagnoses #182's. | a leg not as pinned, or another notice | M–H: CompCert does not run here; the test's code is `saturating_test`'s kind, `aarch64-macos` reasoned |
+| J10 | **The preludes**: at `aarch64-macos`, "19 of N functions store through a stack pointer not 16-aligned, in 19 test(s): " #182's nineteen `main`s, and "47 leave it unaligned between two instructions, in 39 test(s)", `crc_test` adding none; at `aarch64-linux` and `aarch64-linux-native`, "1 of N functions store through a stack pointer not 16-aligned, in 1 test(s): diag_test (main); 0 leave it unaligned between two instructions, in 0 test(s)"; N not predicted. | another count of functions that store or leave it, or another test named | M: reasoned from 3.18's prelude and #182's counts; VERIFY-311's D10 missed on how many of a test's functions CompCert keeps, which here does not matter |
+| J11 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #357's but those Measured here names, each as measured. | a failure, an annotation, or another line | H: run here |
+| J12 | **`9`**: green; `satdiag`'s four jobs alone run, every other probe's skipped; their four notices #78's, "not run: tools/probes/verify-312/steps does not say run", each toolchain's steps skipped; no other annotation. | a failure, another job run, or another annotation | H: the probe's files unchanged |
+| J13 | **`17`**: green; its notice #86's. | another notice | H: the README's examples unchanged |
+
+**Not predicted**: how many functions CompCert's preludes read; the
+times; GitHub's notices of queue times and how many times its API lists
+a notice; the compilers' versions.
+
+### What follows
+
+If J1 to J13 hold, '93 is done: saturating arithmetic and the CRCs, each
+a header with its test, and the project's documents brought up to them.
+Next '91, `CHEATSHEET.md`: what it can show now, and a list of what
+waits; then '92, ThreadX. The author's rows for later: `crc.h`'s CBMC
+harnesses and a proof unit, with `util/`'s verification; a table-driven
+CRC, faster on large buffers, if the author wants one.
