@@ -74683,6 +74683,7 @@ VERIFY-312 takes them up.
 | **ID**         | VERIFY-312 |
 | **Date**       | 2026-12-20 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-20 — Scored: E1 to E9, E11 to E13 and E15 to E18 MATCH; E10 and E14 MISS. CLOSED: sixteen of eighteen ("Scored", below). Seventeen workflows green, `2` among them, each of its 23 legs "as pinned", `xtensa` passing. The probe found where RX and the MSP430 fail. At RX the test's reference is wrong at `-O2` and `-O3`, its 128-bit subtraction not clamped at 0, and the library's functions are right. At the MSP430, `CANON_USIZE_MAX / a` is GCC 9.3's 20-bit division, its constant widened to 0xffffffff, as E14 said, and the library's `saturating_mul_usize` saturates none of the 365 products that overflow, where E14 counted 184. The Status above is the record as committed. |
 | **Baseline**   | 28bbbb0a (VERIFY-311's change; its close is pushed with this): `1` #173, `3` #180, `4` #161, `5` #164, `6` #169, `7` #63, `8` #352, `10` #31 and #32, `11` #35, `13` #45, `14` #56, `15` #35, `16` #29, `17` #82 and `18` #29 green; `9` #74 green, its eighteen probes; `2` #259 red, seven jobs, 23 differences from their pins, each `saturating_test`'s. |
 | **Scope**      | `tools/leon/pins.txt`, `tools/renesas/pins.txt` and `tools/msp430/pins.txt`: `saturating_test`'s outcomes at #259, each with its reason. `tools/xtensa/libgcc.c`'s `__divdi3`. `core/primitives/saturating.h`'s comment on its divisions, its code unchanged. `tools/probes/verify-312/`, new, and `probes.yml`'s two jobs; `tools/probes/verify-311/steps`' comment, its parts unchanged. The documents that describe what changes: `README.md`, `RELEASES.md`, `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, the READMEs of `tools/leon/`, `tools/renesas/`, `tools/msp430/`, `tools/xtensa/` and `tools/probes/verify-311/`, and the workflow map. |
 | **Category**   | To-do item '93, its second record. The author's answers of 2026-12-20, after VERIFY-311's run: LEON3, "if leon3 is special case, we shouldnt change the general case right ? you decide what to do": the header kept, its failure pinned, its comment corrected; RX, measured in CI; the MSP430, probed in CI and pinned meanwhile. |
@@ -74852,3 +74853,66 @@ times its API lists a notice; MSVC's versions.
   part; and `checked.h`'s comment pointing to `saturating.h`.
 - Then `util/crc.h`, one function a named CRC, each tested against its
   published check value; its set of variants the author's choice first.
+
+### Scored (2026-12-20)
+
+The push of 4add41a8, faa3f857 and 733e809d started the seventeen
+workflows `which_workflows.py` names, each at its first attempt, all
+green.
+
+| # | scored |
+|---|--------|
+| E1 | **MATCH.** `1` to `11` and `13` to `18` ran, seventeen, and no other from the push; its two earlier commits started none. |
+| E2 | **MATCH.** `1` green, its notices #173's; its one warning MSYS2's cache, "Unable to reserve cache with key msys2-pkgs", which E2 sets aside. |
+| E3 | **MATCH.** `2`'s seven jobs green, each of the 23 legs #259's notice with "as pinned" where it named the difference: "renesas rx Release: 62 tests, 55 passed, 6 failed (saturating_test 2, compare_test 12, impl_defined_test 9, file_test 3, parse_test 6, random_test times-out), 1 not built (stopwatch_test); as pinned" and RX's five others, LEON3's twelve in `leon` and `gaisler`; "xtensa lx106 Debug: 62 tests, 59 passed, 0 failed, 3 not built (impl_defined_test, file_test, stopwatch_test); as pinned" and its three others; "msp430 large Debug: 62 tests, 19 passed, 1 failed (saturating_test 3), 42 not built; as pinned". No error. |
+| E4 | **MATCH.** `2`'s other notices #259's, each listed once, times aside, but what E4 sets aside: the two `armhf-native` legs, on part 0xd49 this time, ran the tests themselves, "on the processor, CPU implementer 0x41, part 0xd49, not under QEMU". No other annotation. |
+| E5 | **MATCH.** `3` green, its 46 notices #180's. |
+| E6 | **MATCH.** `4`, `5`, `6`, `7`, `10` and `11` green, their notices #161's, #164's, #169's, #63's, #31's and #35's. |
+| E7 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #352's line for line, the bases aside; each of its checks' 88 lines as run here, "leon check: 10 pins, 62 tests in CMakeLists.txt; 0 problem(s)", "workflow lists: 19 workflows, 864 files their jobs read against their paths: 0 problem(s)" and "85714 .github/workflows/probes.yml" among them. |
+| E8 | **MATCH.** The seventeen older probes green, their annotations #74's, the two warnings "No files were found with the provided path" among them, but what E8 sets aside: the align probe's processor, "AMD EPYC 9V74 80-Core Processor" this time, and the count probe's times. |
+| E9 | **MATCH.** The saturating probe's six jobs green: "[wp] Proved goals: 963 / 963" and "166 smoke tests, 166 passed, 0 failed"; each prover alone and the report's sixteen lines #74's; the proof's split among the three provers aside, "CVC5 1.2.1 7; Z3 4.15.2 9". |
+| E10 | **MISS.** `satdiag-rx`'s three jobs green; Debug and MinSizeRel as E10 gives them at each variant, and at Release and RelWithDebInfo the test's outcome #259's. But at Release satdiag's own run of the test passed at each variant, "the test's own run: exit 0", and at `rx` and `rx-nofpu` it listed no case, "every width agrees". At RelWithDebInfo, and at `rx-be`'s Release, its cases were at `u64` alone, as E10 says. |
+| E11 | **MATCH.** Every case satdiag listed is `u64`'s subtraction, its first operand below the second, "u64 sub(0x0000000000000000, 0x0000000000000001): function 0x0000000000000000, reference 0xffffffffffffffff, plain 0x0000000000000000" first: the function's value exact, plain C's the same, the reference's the difference wrapped, not clamped at 0. |
+| E12 | **MATCH.** `satdiag-msp430` green; at Release, RelWithDebInfo and MinSizeRel "saturating_test not built: assembler: Error: expected value of first argument of cmpa to fit into 20-bits"; at Debug "saturating_test fails 3, exit 1" with #259's three lines, its own run "exit 1", and "usize: of 576 pairs, add 0, sub 0, mul 365 disagree", every other width "add 0, sub 0, mul 0". |
+| E13 | **MATCH.** The product lines: the operands right, "CANON_USIZE_MAX 0xfffff"; "CANON_USIZE_MAX / a 0x1000" at (0xfffff, 2) and 0xfffff at (2, 0xfffff), each "b <= it 1" and "function 0xffffe"; at (1, 0xfffff), "function 0xfffff". |
+| E14 | **MISS.** The product notice word for word as E14 gives it, and the four first cases with the function's 0xffffe, 0xffffc, 0xffffa and 0, the reference's and plain C's 0xfffff. But "mul 365 disagree", not 184: every pair whose product overflows, the function saturating none; the quotient E14 models would saturate 181 of them, (0xfffff, 0xfffff) among them, its 0x1000 below 0xfffff. |
+| E15 | **MATCH.** `13` and `16` ran all 27 units, green; `16`'s notices #29's; `13`'s #45's but each prover's figures alone and the slow goals, which E15 sets aside: frama-c-diag's "left out of the comparison: 3" where #45's said 5, frama-c-hashmap's 7 for 9. |
+| E16 | **MATCH.** `14` and `15` green, their annotations #56's and #35's, `14`'s ten warnings of SARIF's fingerprints among them. |
+| E17 | **MATCH.** `17` green, its notice #82's. |
+| E18 | **MATCH.** `18` green, 22 jobs, their notices #29's, the slowest harnesses and times aside. |
+
+Sixteen of eighteen.
+
+**Not predicted.** What satdiag found beyond its predictions. At RX the
+operation is the subtraction: at RelWithDebInfo, and at `rx-be`'s
+Release, 274 of the 576 `u64` pairs disagree, every one whose first
+operand is below the second (the edges hold two values twice), the
+reference giving the difference wrapped where it clamps to 0. At Release
+the test alone fails the same way, but satdiag's own run of it passes at
+each variant: the failure follows how GCC compiles the reference where
+it sits. At the MSP430 the function saturates no product that overflows,
+where the quotient E14 modelled, which the product notice shows exactly,
+would saturate 181: what `saturating_mul_usize` compares is not yet
+seen. Nor does the log show the code. At RX the probe found none of the
+functions it names, "(no function of the list found)": GCC's RX port
+prefixes C names with an underscore (`USER_LABEL_PREFIX` in `rx.h`),
+which the probe's names lack. At the MSP430 each function shows its
+first instruction alone, the probe's reading of objdump's listing
+stopping there. The saturating probe's second run: each prover alone,
+and the report's lines, as at #74. The times: `2` 17 minutes, `9` 36,
+each `satdiag` job under a minute, the RX toolchain's cache entry found;
+`6` 88 and `10` 85, the longest.
+
+**Closed.** The pins hold: `2` green, each of `saturating_test`'s 23
+legs as pinned, `xtensa` passing with its fixed `__divdi3`. The probe
+answers much of what VERIFY-311 left open. RX: the library is right; the
+test's 128-bit reference is wrong at `-O2` and `-O3`, its subtraction not
+clamped at 0, built by GCC 13.3 for RX and run by GDB's simulator, which
+of the two at fault not yet known; the signed and narrower widths are
+right. The MSP430's large model: the library is wrong at `-O0` with TI's
+GCC 9.3.1, `saturating_mul_usize` saturating none of the 365 edge pairs
+whose product overflows, the first four giving the product cut to 20
+bits. Its quotient is GCC's, and so wrong on the hardware too: GCC
+divides `CANON_USIZE_MAX / a` at 20 bits and widens the constant to
+0xffffffff. Why the function then saturates none is not yet seen.
+VERIFY-313 takes them up.
