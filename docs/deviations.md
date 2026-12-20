@@ -75402,3 +75402,133 @@ which this push did not start, stand at their first attempt.
 `-O2` and `-O3`, pinned for GCC's code of its reference, and every pin
 that names it says so. '93's header is done but for its proof, pinned
 in a job of its own: the next record.
+
+---
+
+## VERIFY-316: Pre-registration — '93: `saturating.h` a Proof Unit, `frama-c-saturating`: Its WP Job, 963 of 963, Its Agreement and Smoke Pins From the Probe's Three Measures, Its Eva Program at the Ten Models and E-ACSL, MetAcsl's Core Part; the Probe Closed; Ten Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-316 |
+| **Date**       | 2026-12-20 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | ff91de2a (VERIFY-314's change): `4` #163, `6` #171, `7` #65, `13` #47, `14` #58, `15` #37 and `16` #31 green. 047cbeff (VERIFY-315's change; its close is pushed with this): `8` #356, `9` #78 and `17` #85 green. `9`'s probes that this push starts last ran at #75 (`evaerror`, `diagpush`, `vecrange`, `order`) and #77 (`aorai`, `smoke`, `saturating`). |
+| **Scope**      | `.github/workflows/proofs-core.yml`: the job `frama-c-saturating`. `tools/agreement/agreement.py` (the unit in `UNITS` and `ORDER`) and `tools/agreement/pins/frama-c-saturating.txt`; `tools/smoke/pins/frama-c-saturating.txt`; `tools/eva/programs/saturating.c`, `tools/eva/eva.py`'s `PROGRAMS`, its block in each of `tools/eva/pins/`'s ten files, and its line in `tools/eva/eacsl_pins.txt`; `.github/workflows/eva.yml`'s third notices step named for thirty programs; `tools/metacsl/metacsl.py` (the unit in the core part) and `metacsl.yml`'s header. `tools/probes/verify-311/`: `steps` naming no part, its README; `tools/probes/verify-087/README.md`, the smoke probe's matrix. The documents that count the units, the programs or the verified headers, and `saturating.h`'s rows in `docs/verification.md`. |
+| **Category**   | To-do item '93, its sixth record: the unit VERIFY-311's "What follows" set out, its figures from VERIFY-311's probe. |
+
+### What is missing
+
+`saturating.h`'s thirty functions have contracts that WP proved, 963
+goals of 963, but only in `9 · Probes`' `saturating-probe`: no proof job
+holds the figure, no prover's figures alone are pinned, no Eva program
+calls the functions, and MetAcsl does not read the header. The probe ran
+three times, at #74, #75 and #77, and measured the same each time: 963 of
+963 with the three provers together; Alt-Ergo alone 947, Z3 963 and CVC5
+957; the same sixteen goals proved by one prover or two alone, none by no
+prover alone; and 166 smoke tests, none failing.
+
+### What is decided
+
+- **The proof job**, `frama-c-saturating`, after `frama-c-checked` in
+  `4 · Proofs: core/`: `checked.h`'s command, the unit's file aside
+  (`agreement.py`'s `CORE`), its output `wp_saturating_output.txt`, the
+  summary pinned at 963 / 963, no goal left unproved; a Failed, Invalid
+  or Stepout goal fails it, as each unit's.
+- **The unit** in `agreement.py`, Typed, `CORE`; in `ORDER` before
+  `frama-c-checked`, its slowest prover about `checked.h`'s. Its
+  agreement pins, the probe's sixteen lines: six goals Z3 alone proves
+  and ten CVC5 and Z3 prove, each alone; none slow. Its smoke pins: none.
+- **Its Eva program**, `tools/eva/programs/saturating.c`: each operation
+  at each width, once with a result it can represent and once with one
+  it clamps, to the maximum and for the signed types to the minimum too;
+  the signed minimums times -1, and two negative operands. Its block at
+  each model is what Eva gave here, Frama-C 25 at x86_64, msvc_x86_64
+  and ppc_32: the end reached, no check failing, no alarm, no call
+  unknown, 31 functions of 31; predicted the same at the seven models
+  Frama-C 25 does not read. Its E-ACSL line, `runs`: Frama-C 25's E-ACSL
+  translates it here, as it does `checked.c`; its run was not tried, the
+  package having no `e-acsl-gcc.sh`.
+- **MetAcsl**: the unit in the core part. `saturating.h` calls no
+  function and does not include `contract.h`, so the heap rules find no
+  check and the handler rules are not stated, as at `checked.h`.
+- **The probe** is closed: `steps` names no part, so that each part posts
+  that it did not run, and no Frama-C is set up.
+- **The closed probes' matrices** keep their units, the pointer probe's
+  26 and the smoke probe's 27: a change to `probes.yml` would start every
+  probe. The smoke probe's `check`, which no workflow runs, now names the
+  unit missing from its matrix; its README says so, and the workflow
+  map's row names the 27.
+- `checked.h`'s comment pointing to `saturating.h`, which VERIFY-311's
+  plan put here, waits for the next change to `checked.h`: it alone would
+  start seven more workflows.
+- **The documents**: the units, 28 where they counted 27 (`docs/frama-c.md`,
+  `docs/power-of-ten.md`, `docs/architectures.md`, `docs/status.md`,
+  `tools/eva/README.md`, `README.md`, `.github/workflows/README.md`,
+  `docs/verification.md`, `metacsl.yml`'s header), the Cortex-M4 model's
+  27 of them, the pointer probe's 26 and the smoke probe's 27;
+  `docs/verification.md`'s summary card, 26 headers, 542 functions, 78106
+  goals, 77428 proved, `lifetime.h` its 27th unit; `saturating.h`'s Status
+  row and its row in the core/primitives/ table.
+
+### Measured here
+
+- **The checks**: "agreement check: 28 units against their jobs, 57
+  included files and 11 sources of the pinned names against 11 push
+  paths, 210 pinned names read at HEAD as at a push's base: 0
+  problem(s)"; "eva check: 28 programs, 10 models, 0 problem(s)";
+  "metacsl check: 28 units and 2 rule-breakers in 4 parts, 4 rules, 108
+  pinned functions; 0 problem(s)"; "smoke check: 28 units, 28 pin files,
+  234 smoke tests pinned to fail; 0 problem(s)"; "e-acsl pins: 28
+  programs, runs 12, stops: mkBinOp 6, stops: does not finish 10; 0
+  problem(s)".
+- **Eva**, `eva.py run` with Frama-C 25 at x86_64, msvc_x86_64 and
+  ppc_32: "saturating @ x86_64: end reached, fails {0}; alarms 0; program
+  calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown;
+  functions 31/31", and the same at the other two; `checked.c`, run
+  beside it, as pinned at each.
+- **Natively**, `eva.py native`: "2 of 2 programs compile with gcc and
+  return 0 under ASan and UBSan", `saturating.c` and `checked.c`.
+- **E-ACSL**: Frama-C 25's `-e-acsl` translates `saturating.c`, exit 0,
+  as `checked.c`.
+- **The smoke probe's `check`**: "smoke probe check: 28 units, the matrix
+  27; 1 problem(s)", the unit missing, as decided.
+- **The workflows**: `which_workflows.py` gives `4`, `6`, `7`, `8`, `9`,
+  `13`, `14`, `15`, `16` and `17`; at `13` and `16` the 28 units; at
+  `9`, the probes `evaerror`, `diagpush`, `vecrange`, `order`, `aorai`,
+  `smoke` and `saturating`.
+- **`8`'s steps**, run here at this record's commits: 28 steps, 0 failed.
+  Record coverage's report is #356's line for line, the bases aside.
+  Every line of the checks is #356's but five: the agreement, Eva,
+  MetAcsl and smoke checks above, where #356's have 27 units, 56 included
+  files, 27 programs and 27 pin files; and "161531
+  .github/workflows/proofs-core.yml", where #356's has 157276.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| I1 | **The workflows**: `4`, `6`, `7`, `8`, `9`, `13`, `14`, `15`, `16` and `17` run from the push, ten, and no other; the push's two earlier commits start none; a scheduled run aside. | another set | H: `which_workflows.py` |
+| I2 | **`4`**: green; `frama-c-saturating`'s notice "wp_saturating_output.txt: proved 963 / 963; unproved 0; failed/invalid/stepout 0"; every other notice #163's; no other annotation. | a failure, or another notice or annotation | H: the probe's three measures, its command the job's |
+| I3 | **`6` and `7`**: green; `6`'s thirteen notices #171's; `7` with no annotation, as at #65. | a failure, or another annotation | H: none of their units changed |
+| I4 | **`13`'s new unit**: its three jobs and its report green; "frama-c-saturating, Alt-Ergo alone: proved 947 / 963", "frama-c-saturating, Z3 alone: proved 963 / 963", "frama-c-saturating, CVC5 alone: proved 957 / 963"; its report "Proved by WP itself 691 (Qed 691); by all three provers alone 196; by two 10 (CVC5+Z3 10); by one 6 (Alt-Ergo 0, Z3 6, CVC5 0); by none 0. Proved, with Terminating and Unreachable: 963 / 963", "Unproved: the 0 names its job pins. Against its pins: 0 difference(s)"; its names notices "frama-c-saturating two CVC5+Z3 (10)" and "frama-c-saturating one Z3 (6)", the pin file's names. | another figure or name, or a job red | H–M: the same at #74, #75 and #77; a prover's time can pass its limit |
+| I5 | **`13`'s others**: green; "28 unit(s)", `ORDER`'s list; the total "28 of 28 units: 78114 goals, Terminating and Unreachable 3305 of them; proved by WP itself 65118", "by none 678" and "proved, with Terminating and Unreachable, 77436 / 78114"; each other unit's notices #47's, each prover's figures alone, the goals one, two or three provers prove alone, the slow goals and the times aside. | a failure, or another figure | H–M: #47's and the new unit's sums; the other units unchanged |
+| I6 | **`14`**: green. At x86_64 "saturating @ x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; functions 31/31", as pinned, and the same at the nine other models; every other program's notice #58's, the times aside. `eva total`: "x86_64: 28 programs; 28 reach their end, 18 with every check confirmed; alarms 3; program calls 0 invalid, 64 unknown; library calls 0 invalid, 13 unknown; 28 as pinned", and at each other model #58's line with 28 for 27 and 18 for 17; "mdr: MdR's SARIF for 280 of 280 runs (28 programs at 10 machine models)", open 30 and level error 6880 as at #58, its other counts not predicted; "mdr pins", "mdr upload" and "mdr others" #58's, and its ten warnings of SARIF's fingerprints. "28 of 28 programs compile with gcc and return 0 under ASan and UBSan". "e-acsl pins: as pinned, 28 programs: runs 12, stops: mkBinOp 6, stops: does not finish 10"; "e-acsl: 12 of 28 programs as E-ACSL runs them: instrumented 12, compiled 12, run to their end 12; annotations failed 0, verdicts unsound 0, CHECKs failed 0"; "e-acsl stopped" #58's; "e-acsl checks" "inserted in the 12 instrumented programs". Aorai's ten notices #58's. | a failure, or another notice or annotation | M: the seven models Frama-C 25 does not read, MdR, and E-ACSL's run, measured nowhere; Frama-C 29 in CI |
+| I7 | **`15`**: green; the core part's "core: 12 units, 4 rules; runs without data 0; check rows that name none of their rule's names 0; goals not proved that no check accounts for 0; differences from the pins 0"; at each heap rule "saturating no check" between `ptr`'s and `checked`'s; at each handler rule "not stated (no contract.h): bits saturating checked compare-order compare lifetime"; the counts of checks #37's; every other part's notices #37's, times aside. | a failure, or another notice | M–H: the rules' texts read against the header's code |
+| I8 | **`16`**: green; "28 unit(s)", `ORDER`'s list; "frama-c-saturating: smoke tests 166, passed 166, failed 0; as pinned"; each other unit's notice #31's, times aside. | a failure, or another notice | H: the probe's three measures |
+| I9 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #356's but the five Measured here names, each as measured. | a failure, an annotation, or another line | H: run here |
+| I10 | **`9`**: green; the jobs of `evaerror`, `diagpush`, `vecrange`, `order`, `aorai`, `smoke` and `saturating` run, and every other probe's is skipped; the first four's annotations #75's, `evaerror`'s times aside, `aorai`'s and `smoke`'s #77's; `saturating`'s six notices "proof: not run; tools/probes/verify-311/steps names no part", the same of `alt-ergo`, `z3`, `cvc5` and `smoke`, and "not run: tools/probes/verify-311/steps names no prover part", with no Frama-C set up. | a failure, another set of jobs, or another annotation | H–M: the probes' files unchanged; `evaerror` reads `eva.py` |
+| I11 | **`17`**: green; its notice #85's. | another notice | H: the README's examples unchanged |
+
+**Not predicted**: the counts of E-ACSL's checks and untranslated
+annotations; MdR's counts but those I6 names; each prover's figures alone
+at the other units; the times.
+
+### What follows
+
+If I1 to I11 hold, '93's `saturating.h` is done: a header, its test,
+its CBMC harnesses, and a proof unit held where the other units are.
+`checked.h`'s comment pointing to it goes with the next change to
+`checked.h`. The rows VERIFY-311 left to the author, CPAchecker on its
+harnesses and the header in `11 · Proofs: machine models`, stay for
+later. Next, '93's second half: `util/crc.h`, whose variants are the
+author's to choose; then '91 and '92.
