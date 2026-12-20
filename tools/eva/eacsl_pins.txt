@@ -13,6 +13,8 @@
 # from a run's summaries, under a record.
 # compare_order's line is VERIFY-084's run 2 prediction: here, with Frama-C
 # 25's E-ACSL, it runs, 313 checks, none failing.
+# saturating's line is VERIFY-316's prediction: here Frama-C 25's E-ACSL translates the
+# program, as it does checked's; its run was not tried (no e-acsl-gcc.sh here).
 program         result
 arena           stops: mkBinOp
 array           stops: does not finish
@@ -35,6 +37,7 @@ ptr             runs
 range           stops: does not finish
 region          stops: does not finish
 result          stops: does not finish
+saturating      runs
 slice           runs
 stack           stops: mkBinOp
 stringbuf       stops: mkBinOp

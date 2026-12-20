@@ -23,6 +23,8 @@
 # ptr.c's block is VERIFY-302's prediction: its library call nine lines later in
 # core/primitives/ptr.h, 504 where it was 495, where VERIFY-302 put a remark and the
 # CheriABI branch above it in ptr_align_up; the rest of the block as before.
+# saturating.c's block is VERIFY-316's prediction: measured here with Frama-C 25 at
+# x86_64, msvc_x86_64 and ppc_32, and the same at the other seven models.
 
 checked @ cortex_m4: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 62/0/0; functions 31/31
 
@@ -154,3 +156,5 @@ hashmap @ cortex_m4: end reached, fails {0}; alarms 0; program calls: 0 invalid,
   call: Unknown: tools/eva/programs/hashmap.c:61 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
   call: Unknown: tools/eva/programs/hashmap.c:62 main: precondition of hashmap_clear: hashmap_inv_(map)
   library call: Unknown: data/hashmap/hashmap_impl.h:692 hashmap_contains_key: precondition of hashmap_get: hashmap_inv_read_(map)
+
+saturating @ cortex_m4: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; functions 31/31

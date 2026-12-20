@@ -24,3 +24,10 @@ unit, in memory, and runs:
 Report-only: a part fails only if a WP run gives no summary or no report,
 or is stopped at 230 minutes. The file `steps` names the parts that run;
 a part it does not name posts that it did not run.
+
+**Closed** (VERIFY-316). Its three runs, #74, #75 and #77, measured the
+same: WP 963 of 963 with the three provers, Alt-Ergo alone 947, Z3 963,
+CVC5 957, the same sixteen goals proved by one or two provers alone, and
+166 smoke tests passing. VERIFY-316 pins them: `frama-c-saturating` in
+`4 · Proofs: core/`, `tools/agreement/pins/frama-c-saturating.txt` and
+`tools/smoke/pins/frama-c-saturating.txt`. `steps` no longer names a part.

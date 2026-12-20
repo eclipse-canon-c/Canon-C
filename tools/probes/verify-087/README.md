@@ -56,3 +56,7 @@ with the code that replaces them: no smoke test fails in it, and the two
 units' other failures are run 1's. Closed at run 3: `steps` names no
 unit. The predictions and their scores are VERIFY-087's, in
 `docs/deviations.md`.
+
+**The matrix** is the 27 units of its time. `saturating.h`'s unit came
+after it (VERIFY-316), and `16 · Smoke tests` runs it; since then `check`
+names it missing from the matrix, which is left as the probe closed it.

@@ -303,8 +303,8 @@ measured where the list says so:
 
 | machine model | data model, byte order | what is proved | job |
 |---------------|------------------------|----------------|-----|
-| x86-64 (Frama-C's default) | LP64, little | all 27 units | `proofs-core.yml`, `proofs-semantics.yml`, `proofs-data.yml` |
-| Cortex-M4, short enums | ILP32, little | all 27 units: the ten `core/` units and compare.h's order, and the sixteen of `semantics/` and `data/`, on their pins since VERIFY-212 | `proofs-machdeps.yml`; `wp-cortex-m4` (`machdeps.yml`), weekly and when they change |
+| x86-64 (Frama-C's default) | LP64, little | all 28 units | `proofs-core.yml`, `proofs-semantics.yml`, `proofs-data.yml` |
+| Cortex-M4, short enums | ILP32, little | 27 of the 28 units: the ten `core/` units and compare.h's order, and the sixteen of `semantics/` and `data/`, on their pins since VERIFY-212; not `saturating.h`'s, proved at x86-64 since VERIFY-316 | `proofs-machdeps.yml`; `wp-cortex-m4` (`machdeps.yml`), weekly and when they change |
 | RISC-V 32, bare metal | ILP32, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
 | RISC-V 64, bare metal | LP64, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
 | 32-bit Arm, Linux | ILP32, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
@@ -319,7 +319,7 @@ measured where the list says so:
 The eight models of `tools/machdeps/` are generated from the targets'
 compilers and checked against them for drift (`machdeps.yml`). At x86-64
 and the nine models of `proofs-machdeps.yml`, Coq also proves `bits.h`'s
-twelve goals the provers leave (`coq.yml`), and Eva runs the 27 programs of
+twelve goals the provers leave (`coq.yml`), and Eva runs the 28 programs of
 `tools/eva/` (`eva.yml`), each result pinned.
 
 Proofs by data model, as the author chose on 2026-11-23: a 16-bit model,

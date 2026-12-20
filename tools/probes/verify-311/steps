@@ -4,4 +4,5 @@
 # second measure of each prover alone before a record pins the unit.
 # VERIFY-314's run, the header's code changed at pointer widths of 32 bits
 # and fewer, its text at 64 bits, where WP runs, not: every part, a third.
-proof alt-ergo z3 cvc5 smoke
+# VERIFY-316: closed, the unit pinned in 4 · Proofs: core/, 13 · Prover
+# agreement and 16 · Smoke tests from these three measures; not run.

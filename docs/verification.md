@@ -11,13 +11,14 @@ Combined verification status across all annotated headers:
 
 | Metric               | Value                                                                          |
 |----------------------|--------------------------------------------------------------------------------|
-| **Headers verified** | 25 (checked.h, bits.h, compare.h, ptr.h, slice.h, memory.h, arena.h, pool.h, region.h, error.h, option, result, borrow.h, diag.h, vec, deque, bitset, priority_queue.h, range.h, stringbuf.h, vec_range.h, vec_fmt.h, stack.h, array.h, hashmap) — lifetime.h is a 25th unit of narrower scope, see VERIFY-021 |
-| **Functions**        | 512 annotated and verified (371 + priority_queue.h's 41 + range.h's 15 + stringbuf.h's 29 + vec_range.h's 1 + vec_fmt.h's 2 + stack.h's 14 + array.h's 20 + hashmap's 19; lifetime.h's 1 counted separately) |
-| **Total obligations**| 77143 (summed over the 25 verification units and the order of compare.h's comparators; substrate goals are re-emitted in each downstream unit, so this counts goal-instances, not distinct obligations) |
-| **Proved automatic** | 76465 (99.12%)                                                                 |
+| **Headers verified** | 26 (checked.h, saturating.h, bits.h, compare.h, ptr.h, slice.h, memory.h, arena.h, pool.h, region.h, error.h, option, result, borrow.h, diag.h, vec, deque, bitset, priority_queue.h, range.h, stringbuf.h, vec_range.h, vec_fmt.h, stack.h, array.h, hashmap) — lifetime.h is a 27th unit of narrower scope, see VERIFY-021 |
+| **Functions**        | 542 annotated and verified (371 + saturating.h's 30 + priority_queue.h's 41 + range.h's 15 + stringbuf.h's 29 + vec_range.h's 1 + vec_fmt.h's 2 + stack.h's 14 + array.h's 20 + hashmap's 19; lifetime.h's 1 counted separately) |
+| **Total obligations**| 78106 (summed over the 26 verification units and the order of compare.h's comparators; substrate goals are re-emitted in each downstream unit, so this counts goal-instances, not distinct obligations) |
+| **Proved automatic** | 77428 (99.13%)                                                                 |
 | **Unproved**         | 678 (each filed by name in `docs/deviations.md`; see per-header sections)      |
 
-*Recomputed 2026-12-05 (VERIFY-187, the pins it predicts).* Each of
+*Recomputed 2026-12-05 (VERIFY-187, the pins it predicts); saturating.h's
+unit, 963 goals, all proved, added by VERIFY-316.* Each of
 hashmap's two probe loops counts its frame at the function's entry,
 `map->slots[0 .. \at(map->capacity, Pre) - 1]`: WP read the count in the
 memory its own havoc produces, over a region that count spans, and could
@@ -859,8 +860,8 @@ goals are filed as residuals.
 - **Pointer values** computed or read outside their object (6.5.6p8) or
   after it ends (6.2.4p2). Only `-warn-invalid-pointer` checks them, and no
   proof job sets it. The pointer probe of VERIFY-057, an experiment and not
-  a gate, sets it for 26 of the main proof jobs' 27 units, all but
-  compare.h's order, and not for the -CC families or the machine-model
+  a gate, sets it for 26 of the main proof jobs' 28 units, all but
+  compare.h's order and saturating.h, whose unit came after it (VERIFY-316), and not for the -CC families or the machine-model
   jobs, when its script, `probes.yml`, the
   toolchain setup, ptr.h, vec, deque, stack.h or the drivers change.
   VERIFY-058 repaired the false goals its first run found in ptr.h's three
@@ -1362,7 +1363,7 @@ function where it must hold:
 
 `tools/metacsl/README.md` gives each rule's meta-properties and checks.
 
-`15 · MetAcsl` runs MetAcsl on each of the 27 proof units, and WP proves
+`15 · MetAcsl` runs MetAcsl on each of the 28 proof units, and WP proves
 the checks at the unit's model: 3446 checks, all but 103 proved. Each of
 the 103 is in a function that `tools/metacsl/pins.txt` names, with why. A
 function not proved and not pinned, or pinned and proved, fails the
@@ -1383,7 +1384,7 @@ What it does not claim:
   there: WP cannot bound what the loop writes, and does not prove that
   fill keeps the handler. The stack unit, preprocessed with `-CC`, proves
   it.
-- **Every function of the library.** The rules are checked of the 27
+- **Every function of the library.** The rules are checked of the 28
   units, at the types each instantiates, in the proof configuration
   (`-DCANON_NO_REQUIRE -DNDEBUG`). `util/str/` and `data/convenience/`,
   which allocate, are not proof units.
@@ -1927,7 +1928,7 @@ Expected output: `Proved goals: 1753 / 1755` with exactly 2 timeouts.
 
 | Property               | Value                                          |
 |------------------------|-------------------------------------------------|
-| **Status**             | Measured first: WP proved 963 of 963 goals, report-only, in `9 · Probes`' `saturating-probe` (VERIFY-311's run); a proof job pins it in a later record |
+| **Status**             | WP proves 963 of 963 goals, pinned in `4 · Proofs: core/`'s `frama-c-saturating` since VERIFY-316, as `9 · Probes`' `saturating-probe` measured them three times (VERIFY-311, VERIFY-312, VERIFY-314); `13 · Prover agreement` pins the goals one or two provers prove alone, sixteen, `16 · Smoke tests` its 166 smoke tests, none failing; `14 · Eva` runs `tools/eva/programs/saturating.c` at the ten models, and E-ACSL; `15 · MetAcsl` finds no call to check and no handler to keep |
 | **Functions**          | 30, each with a contract of complete and disjoint behaviors, `assigns \nothing` |
 | **Bounded model checking** | CBMC: 26 of the 30 verified for every input, against the exact result computed twice as wide; the four 64-bit products not run, undecided (below). At 32 and 16 bits, the pointer-width products verified in a local run (VERIFY-314) |
 | **Tests**              | `saturating_test`: every pair of 8-bit operands, every pair of each type's edge values, pseudo-random pairs, against a reference in 128 bits; its fuzz twin on arbitrary 64-bit operands. It fails at RX at `-O2` and `-O3`, GCC's code of its reference, pinned (below) |
@@ -6563,6 +6564,7 @@ procedure.
 | Header       | Status           | Proved    | Notes                              |
 |--------------|------------------|-----------|------------------------------------|
 | checked.h    | ✅ Verified       | 1753/1755 | 2 manual discharges                |
+| saturating.h | ✅ Fully verified | 963/963   | 100% automatic; pinned by VERIFY-316, at x86_64 alone |
 | bits.h       | ✅ Fully verified | 757/757   | 745 automatic, and the 12 documented residuals, all true (VERIFY-003, VERIFY-039 batch 6), proved in Coq as WP states them, at x86_64 and the nine machine models (VERIFY-061, `12 · Coq: bits.h`); 15 residuals before VERIFY-039 G15 closed three false postconditions |
 | compare.h    | ✅ Fully verified | 208/208   | 100% automatic, 0 timeouts         |
 | ptr.h        | ✅ Verified       | 1966/1972 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); before it VERIFY-058's 1954/1960, the full run with checked.h's goals: CI #1373's 1952/1958 and ptr_elem's and ptr_elem_const's two `in_object` calls, proved; 6 documented residuals, all true: checked.h's 2 and `align_up`'s and `align_down`'s formulas (VERIFY-039's fixed-width block), and `align_padding`'s formula and `ptr_align_padding`'s bound (VERIFY-008 Category 2); 16 before VERIFY-039 G14 and G16 closed the handler's pair, two calls and six pointer postconditions, none of which held for every admitted call; own baseline 1729/1739 with 10 (VERIFY-006), not re-measured after VERIFY-023 |

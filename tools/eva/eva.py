@@ -111,6 +111,7 @@ PROGRAMS = {
     'stack': 'frama-c-stack',
     'array': 'frama-c-array',
     'hashmap': 'frama-c-hashmap',
+    'saturating': 'frama-c-saturating',
 }
 
 # The machine models: x86_64, Frama-C's default, at which the proof jobs

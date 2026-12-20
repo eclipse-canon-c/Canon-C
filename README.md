@@ -1138,7 +1138,7 @@ For what Canon-C intentionally omits, established C libraries exist:
 > `file_read_all()`, through `str_alloc_copy()`. Everything in
 > `data/convenience/` (dynvec, smallvec, dynstring) uses heap allocation
 > internally. The library calls the heap nowhere else; `region_end()`
-> calls the cleanup hooks you registered, which may be `free`. In the 27
+> calls the cleanup hooks you registered, which may be `free`. In the 28
 > proof units, `15 · MetAcsl` checks this at every call (VERIFY-086).
 >
 > On bare-metal, if you avoid those functions and `data/convenience/`, no

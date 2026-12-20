@@ -224,6 +224,90 @@ jobs:
             echo "::notice title=${{ github.job }}::${f}: proved ${P}; unproved ${U}; failed/invalid/stepout ${B}"
           done
 
+  frama-c-saturating:
+    # core/primitives/saturating.h, thirty functions (VERIFY-311), pinned by
+    # VERIFY-316 from what 9 · Probes' saturating-probe measured at #74, #75
+    # and #77, the same each time: WP proves every goal, 963 of 963, with
+    # the three provers together; none is left to a manual argument. Its
+    # command is checked.h's, the unit's file aside (agreement.py's CORE).
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/framac-setup
+      - name: "WP: core/primitives/saturating.h (VERIFY-316, enforced)"
+        run: |
+          eval $(opam env --switch=frama-c)
+          set +e
+          frama-c -wp -wp-rte \
+            -wp-prover alt-ergo,z3,cvc5 \
+            -wp-timeout 120 \
+            -wp-split \
+            -cpp-extra-args=" \
+              -I core/primitives \
+              -I core \
+              -I . \
+              -DCANON_NO_REQUIRE \
+              -DNDEBUG" \
+            core/primitives/saturating.h 2>&1 | tee wp_saturating_output.txt
+          WP_EXIT=${PIPESTATUS[0]}
+          set -e
+          echo ""
+          echo "==============================================="
+          echo "  WP exit status: ${WP_EXIT}"
+          echo "==============================================="
+          PROVED_LINE=$(grep -E "^\[wp\] Proved goals:" wp_saturating_output.txt || true)
+          echo "  ${PROVED_LINE}"
+          TIMEOUT_COUNT=$(grep -cE "^\[wp\] \[Timeout\]" wp_saturating_output.txt || true)
+          UNKNOWN_COUNT=$(grep -cE "^\[wp\] \[Unknown\]" wp_saturating_output.txt || true)
+          FAILED_COUNT=$(grep -cE "^\[wp\] \[(Failed|Failure)\]" wp_saturating_output.txt || true)
+          INVALID_COUNT=$(grep -cE "^\[wp\] \[Invalid\]" wp_saturating_output.txt || true)
+          STEPOUT_COUNT=$(grep -cE "^\[wp\] \[Stepout\]" wp_saturating_output.txt || true)
+          UNPROVED_COUNT=$((TIMEOUT_COUNT + UNKNOWN_COUNT))
+          EXPECTED_UNPROVED=0
+          echo "  Timeouts: ${TIMEOUT_COUNT}"
+          echo "  Unknown:  ${UNKNOWN_COUNT}"
+          echo "  Failed:   ${FAILED_COUNT}"
+          echo "  Total unproved (T+U): ${UNPROVED_COUNT} (expected ${EXPECTED_UNPROVED})"
+          # A goal Failed, Invalid or Stepout fails the job, as in each unit's.
+          if [ "${FAILED_COUNT}" -ne 0 ] || [ "${INVALID_COUNT}" -ne 0 ] || [ "${STEPOUT_COUNT}" -ne 0 ]; then
+            echo "FAIL: goals Failed ${FAILED_COUNT}, Invalid ${INVALID_COUNT}, Stepout ${STEPOUT_COUNT}:"
+            grep -E "^\[wp\] \[(Failed|Failure|Invalid|Stepout)\]" wp_saturating_output.txt
+            exit 1
+          fi
+          # The goals, pinned.
+          PROVED_COUNT=$(echo "${PROVED_LINE}" | grep -oP '\d+ / \d+' | head -1 || true)
+          if [ "${PROVED_COUNT}" != "963 / 963" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 963 / 963)."
+            exit 1
+          fi
+          if [ "${UNPROVED_COUNT}" -ne "${EXPECTED_UNPROVED}" ]; then
+            echo "FAIL: ${UNPROVED_COUNT} goal(s) not proved; none is expected:"
+            grep -E "^\[wp\] \[(Timeout|Unknown)\]" wp_saturating_output.txt
+            exit 1
+          fi
+          echo "PASS: WP proved every goal of saturating.h, 963 of 963."
+          echo "==============================================="
+      - name: Upload WP proof output (saturating.h)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: wp-proof-saturating
+          path: wp_saturating_output.txt
+          retention-days: 90
+      - name: "Result annotation (VERIFY-050)"
+        # Posts the WP summary as an annotation, readable through the API
+        # without the log. Reads the job's WP output files; changes no gate.
+        if: always()
+        run: |
+          for f in wp_*.txt; do
+            [ -f "$f" ] || continue
+            P=$(grep -E "^\[wp\] Proved goals:" "$f" | tail -1 | grep -oE "[0-9]+ / [0-9]+" || true)
+            [ -n "$P" ] || continue
+            U=$(grep -cE "^\[wp\] \[(Timeout|Unknown)\]" "$f" || true)
+            B=$(grep -cE "^\[wp\] \[(Failed|Failure|Invalid|Stepout)\]" "$f" || true)
+            echo "::notice title=${{ github.job }}::${f}: proved ${P}; unproved ${U}; failed/invalid/stepout ${B}"
+          done
+
   frama-c-bits:
     runs-on: ubuntu-24.04
     steps:

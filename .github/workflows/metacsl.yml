@@ -9,7 +9,7 @@ name: "15 · MetAcsl: the library's rules across its functions"
 # and only documented functions reach the heap. MetAcsl, a Frama-C plug-in,
 # takes such a rule as a meta-property and writes it as a check at each
 # point of each function where it must hold: each write, each call, each
-# return. WP proves the checks, on each of the 27 proof units, at the unit's
+# return. WP proves the checks, on each of the 28 proof units, at the unit's
 # model (tools/metacsl/metacsl.py, the rules in tools/metacsl/rules/).
 #
 # MetAcsl is not in the Frama-C setup's opam switch: each job installs it,

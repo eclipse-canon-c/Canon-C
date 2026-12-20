@@ -1,0 +1,8 @@
+# frama-c-saturating
+# The smoke tests WP fails in this unit (tools/smoke/smoke.py, VERIFY-088):
+# each line a goal's name as WP gives it, but its statement number, and how
+# many smoke tests of that name fail; a call's smoke test is named after the
+# function called. Written by "smoke.py pin".
+# VERIFY-316 takes them from VERIFY-311's probe: 166 smoke tests, 166
+# passed, at #74, #75 and #77.
+# none

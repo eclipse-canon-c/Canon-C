@@ -195,7 +195,7 @@ jobs:
       - name: "Notices: programs 11 to 20"
         if: ${{ !cancelled() }}
         run: cat notices_2.txt 2>/dev/null || true
-      - name: "Notices: programs 21 to 27"
+      - name: "Notices: programs 21 to 30"
         if: ${{ !cancelled() }}
         run: cat notices_3.txt 2>/dev/null || true
 

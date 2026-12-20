@@ -21,16 +21,16 @@ its own preprocessing flags (`-cpp-extra-args`) at its machine model
 
 | plugin | what it does here | on what | where |
 |--------|-------------------|---------|-------|
-| WP | proves each function's contract, with the memory model Typed or Typed+Cast, and Alt-Ergo, Z3 and CVC5 through Why3 | the 27 proof units at x86_64; the ten units of `core/` and `compare.h`'s order at nine more models; twelve units below Tier 1 at MSP430X's small model and sixteen at Cortex-M4 | `4` to `7`, `10`, `11`; `13` proves each unit once with each prover alone (VERIFY-065); `12` adds Coq for `bits.h`'s twelve goals the provers leave (VERIFY-061) |
-| WP's smoke tests | a goal of `\false` where WP's hypotheses may contradict each other (`-wp-smoke-tests`), the failures pinned | the 27 proof units | `16` (VERIFY-088) |
+| WP | proves each function's contract, with the memory model Typed or Typed+Cast, and Alt-Ergo, Z3 and CVC5 through Why3 | the 28 proof units at x86_64; the ten units of `core/` and `compare.h`'s order at nine more models; twelve units below Tier 1 at MSP430X's small model and sixteen at Cortex-M4 | `4` to `7`, `10`, `11`; `13` proves each unit once with each prover alone (VERIFY-065); `12` adds Coq for `bits.h`'s twelve goals the provers leave (VERIFY-061) |
+| WP's smoke tests | a goal of `\false` where WP's hypotheses may contradict each other (`-wp-smoke-tests`), the failures pinned | the 28 proof units | `16` (VERIFY-088) |
 | RTE | a goal at each operation that can go wrong, through WP's `-wp-rte` | every unit WP proves | as WP |
 | Variadic | translates the calls of variadic functions; turned off for `diag.h`, whose stdio declarations do not bind otherwise (`-variadic-no-translation`) | all Frama-C parses here | every job; off in `diag.h`'s WP jobs and in MetAcsl's |
-| Eva | analyses a program that uses each unit, from its `main`: the alarms, and the calls whose preconditions it finds invalid or cannot decide | 27 programs, at the ten models of the proofs | `14` (VERIFY-066) |
+| Eva | analyses a program that uses each unit, from its `main`: the alarms, and the calls whose preconditions it finds invalid or cannot decide | 28 programs, at the ten models of the proofs | `14` (VERIFY-066) |
 | MdR | Eva's alarms as SARIF, for code scanning | as Eva | `14`'s total (VERIFY-082) |
 | Report | the statuses of Eva's, Aoraï's and MetAcsl's runs as CSV (`-report-csv`), which the scripts read | as those | `14`, `15` |
 | E-ACSL | instruments each program, which is then compiled and run, checking its annotations as it runs | Eva's programs | `14`'s `e-acsl` job (VERIFY-083) |
 | Aoraï | three of the library's call-order rules as automata, which Eva checks on the programs Aoraï instruments | the programs that use those rules, and programs written to keep or break each | `14`'s `aorai` job (VERIFY-085) |
-| MetAcsl | two of the library's cross-cutting rules, the contract handler's writes and the heap's calls, as four meta-properties, written as checks that WP proves | the 27 proof units, and two programs that break the rules on purpose | `15`, MetAcsl 0.7 installed by each job (VERIFY-086, VERIFY-250) |
+| MetAcsl | two of the library's cross-cutting rules, the contract handler's writes and the heap's calls, as four meta-properties, written as checks that WP proves | the 28 proof units, and two programs that break the rules on purpose | `15`, MetAcsl 0.7 installed by each job (VERIFY-086, VERIFY-250) |
 | Metrics | each function's cyclomatic complexity and its statements, pinned | each public header's functions, as shipped for release (`NDEBUG`), at x86_64: 889 functions | `2`'s `metrics` job (VERIFY-081, VERIFY-248) |
 
 CI runs none of Frama-C's other plugins. Which of them would check what
@@ -97,9 +97,10 @@ open is pinned, read, and fixed or argued there. It takes
 proves.
 
 **E-ACSL** (`tools/eva/README.md`, "E-ACSL"): the values a program takes,
-not all it could, at x86_64. Of the 27 programs, 11 run to their end, 6
+not all it could, at x86_64. Of the 28 programs, 12 run to their end, 6
 stop in its translation (`mkBinOp`) and 10 do not finish, its stack
-overflowing or 300 s passing (VERIFY-083, VERIFY-084). It never checks an
+overflowing or 300 s passing (VERIFY-083, VERIFY-084; `saturating.c`,
+VERIFY-316's, runs). It never checks an
 `assigns` clause.
 
 **Aoraï** (`docs/verification.md`, "Call-order rules (Aorai)"): an
@@ -112,7 +113,7 @@ function pointer without a `calls` clause; WP takes no part.
 call through a pointer the caller passed, whose callee its check of writes
 takes to write nothing, in 102 of the pinned functions; `vec_int_fill` in
 the vec unit, whose loop loses its annotations without `-CC`; the
-functions outside the 27 units, `util/str/`'s and `data/convenience/`'s,
+functions outside the 28 units, `util/str/`'s and `data/convenience/`'s,
 which allocate, among them, and the units at other types and in other
 configurations than the proofs'; diag's stdio calls. A check "Partially
 proven" rests on its unit's loop invariants and its callees' contracts,

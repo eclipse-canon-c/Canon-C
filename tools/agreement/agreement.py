@@ -107,6 +107,7 @@ SEM = '-I core/primitives -I core -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG'
 DATA = '-I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG'
 UNITS = {
     'frama-c-checked': ('core/primitives/checked.h', 'Typed', CORE),
+    'frama-c-saturating': ('core/primitives/saturating.h', 'Typed', CORE),
     'frama-c-bits': ('core/primitives/bits.h', 'Typed', CORE),
     'frama-c-compare': ('core/primitives/compare.h', 'Typed+Cast', CORE),
     'frama-c-compare-order': ('vmacros/vdrivers/compare_order_verify.h', 'Typed+Cast', CORE),
@@ -144,13 +145,15 @@ EXTRA = {'frama-c-diag': ['-variadic-no-translation'],
          'frama-c-compare-order': ['-inline-calls', COMPARATORS, '-remove-inlined', COMPARATORS]}
 # Proof jobs that prove units of these at another machine model: not run here.
 OTHER_MODELS = {'frama-c-arena-32', 'frama-c-win64'}
-# The run order: longest first, by the units' runs of VERIFY-064.
+# The run order: longest first, by the units' runs of VERIFY-064; frama-c-saturating
+# by VERIFY-311's probe, its slowest prover's about checked.h's (VERIFY-316).
 ORDER = ['frama-c-vec', 'frama-c-bitset', 'frama-c-stack', 'frama-c-vec-fmt', 'frama-c-hashmap',
          'frama-c-vec-range', 'frama-c-region', 'frama-c-stringbuf', 'frama-c-pool',
          'frama-c-priority-queue', 'frama-c-arena', 'frama-c-memory', 'frama-c-array',
          'frama-c-borrow', 'frama-c-diag', 'frama-c-range', 'frama-c-bits', 'frama-c-deque',
-         'frama-c-slice', 'frama-c-ptr', 'frama-c-option', 'frama-c-result', 'frama-c-checked',
-         'frama-c-compare-order', 'frama-c-compare', 'frama-c-lifetime', 'frama-c-error']
+         'frama-c-slice', 'frama-c-ptr', 'frama-c-option', 'frama-c-result', 'frama-c-saturating',
+         'frama-c-checked', 'frama-c-compare-order', 'frama-c-compare', 'frama-c-lifetime',
+         'frama-c-error']
 # frama-c-stack's job pins its unproved names as -CC's vec family's (cc_pins/vec.txt).
 RESIDUALS_OF = {'frama-c-stack': 'cc-vec'}
 PROVERS = ('alt-ergo', 'z3', 'cvc5')

@@ -156,7 +156,7 @@ effects, each with a recovery when it fails.
 
 - **Contracts**: `core/`, `semantics/` and `data/` carry 535 ACSL
   contracts, with 820 `requires` and 1358 `ensures` clauses, about four
-  a contract, and 97 loop invariants. WP proves them in its 27 units, but
+  a contract, and 97 loop invariants. WP proves them in its 28 units, but
   for the goals each unit's pins name; CBMC and CPAchecker check `core/`'s
   functions against their harnesses' claims as well.
 - **Checks at run time**: `require` and `require_msg`, on in the code as

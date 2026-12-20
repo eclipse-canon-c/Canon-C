@@ -150,7 +150,7 @@ PART_OF = {
     'frama-c-arena': 'core', 'frama-c-bits': 'core', 'frama-c-checked': 'core',
     'frama-c-compare': 'core', 'frama-c-compare-order': 'core', 'frama-c-lifetime': 'core',
     'frama-c-memory': 'core', 'frama-c-pool': 'core', 'frama-c-ptr': 'core',
-    'frama-c-region': 'core', 'frama-c-slice': 'core',
+    'frama-c-region': 'core', 'frama-c-saturating': 'core', 'frama-c-slice': 'core',
     'frama-c-borrow': 'semantics', 'frama-c-diag': 'semantics', 'frama-c-error': 'semantics',
     'frama-c-option': 'semantics', 'frama-c-result': 'semantics',
     'frama-c-array': 'data', 'frama-c-bitset': 'data', 'frama-c-deque': 'data',

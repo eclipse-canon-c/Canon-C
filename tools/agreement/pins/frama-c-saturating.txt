@@ -1,0 +1,21 @@
+# frama-c-saturating: the goals that one or two provers prove alone, each prover running alone,
+# as 9 · Probes' saturating-probe found them at #74, #75 and #77, the same each time
+# (VERIFY-311, VERIFY-312, VERIFY-314; pinned by VERIFY-316). A goal not listed is proved
+# by WP itself, by all three provers, or by none (none here: its proof job pins 963 / 963).
+# slow: none was seen over 30 s.
+one Z3 typed_saturating_mul_i64_in_range_ensures_part18
+one Z3 typed_saturating_mul_i64_in_range_ensures_part22
+one Z3 typed_saturating_mul_i64_in_range_ensures_part26
+one Z3 typed_saturating_mul_isize_in_range_ensures_part18
+one Z3 typed_saturating_mul_isize_in_range_ensures_part22
+one Z3 typed_saturating_mul_isize_in_range_ensures_part26
+two CVC5+Z3 typed_saturating_mul_i64_assert_rte_signed_overflow_6_part2
+two CVC5+Z3 typed_saturating_mul_i64_assert_rte_signed_overflow_8_part2
+two CVC5+Z3 typed_saturating_mul_i64_in_range_ensures_part10
+two CVC5+Z3 typed_saturating_mul_isize_assert_rte_signed_overflow_6_part2
+two CVC5+Z3 typed_saturating_mul_isize_assert_rte_signed_overflow_8_part2
+two CVC5+Z3 typed_saturating_mul_isize_in_range_ensures_part10
+two CVC5+Z3 typed_saturating_mul_u64_in_range_ensures_part3
+two CVC5+Z3 typed_saturating_mul_u64_saturated_ensures_part2
+two CVC5+Z3 typed_saturating_mul_usize_in_range_ensures_part3
+two CVC5+Z3 typed_saturating_mul_usize_saturated_ensures_part2
