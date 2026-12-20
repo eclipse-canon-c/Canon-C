@@ -195,7 +195,11 @@ on Cortex-M and MSP430. At `rx`, finite math's: `compare_test`,
 `parse_test`, `impl_defined_test`'s NaN lines, and `random_test`, which
 runs until stopped (at `-O0` it ends, its two NaN checks failed). At the
 three RX variants, the simulator's: `file_test`, and `impl_defined_test`'s
-renames. At `rx-be`, `stringbuf_test`'s `%ls`: newlib, built without
+renames. At the three RX variants at `-O3` and `-O2` (Release,
+RelWithDebInfo), `saturating_test`'s checks of the 64-bit unsigned
+functions, from the operands (0, 1) on (VERIFY-311's run), not yet
+explained: `9 · Probes`' `satdiag-rx` measures which operation and which
+values (VERIFY-312). At `rx-be`, `stringbuf_test`'s `%ls`: newlib, built without
 multibyte support (`_MB_CAPABLE`, its default), reads the wide string of
 `%ls` as a string of `char`, whose first byte, with big-endian data, is
 0, so the conversion succeeds and appends nothing, where the test takes a

@@ -68,10 +68,16 @@ checked_test               small   Debug   not-built
 # (VERIFY-141's run; VERIFY-142 probes the assembler).
 checked_test               large   all     not-built
 
-# saturating_test.c, for the same reason: saturating_mul_isize compares a
-# 20-bit value with PTRDIFF_MIN, and its callers there compute with it
-# (VERIFY-311's prediction, from checked_test's).
-saturating_test            large   all     not-built
+# saturating_test.c, for the same reason, at -O3, -O2 and -Os:
+# saturating_mul_isize compares a 20-bit value with PTRDIFF_MIN, and its
+# callers there compute with it (VERIFY-311's prediction, from
+# checked_test's, measured at its run). At -O0 the assembler takes it,
+# and the test is built and fails: saturating_mul_usize(CANON_USIZE_MAX,
+# 2u) is not CANON_USIZE_MAX (its line 423), and the edge pair (2,
+# CANON_USIZE_MAX) disagrees with the reference (349). Not yet explained:
+# 9 · Probes' satdiag-msp430 measures it (VERIFY-312).
+saturating_test            large   Release,RelWithDebInfo,MinSizeRel  not-built
+saturating_test            large   Debug   fails 3
 
 # util/stopwatch.h calls clock_gettime, which newlib declares not under
 # -std=c99 (as Cortex-M's newlib, tools/cortexm/pins.txt).

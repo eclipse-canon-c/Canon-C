@@ -82,5 +82,11 @@ before the core's flags in the tests' compiles. Locally, on Ubuntu
 enforced: each core's pins measured before it with the same toolchain
 and simulator. LEON3 with BCC2 from VERIFY-271's run 1, on the outcomes
 VERIFY-270's run measured; in BCC2's board support package from
-VERIFY-275's run 1, on the outcomes VERIFY-274's run measured. The
-predictions and their scores are in `docs/deviations.md`.
+VERIFY-275's run 1, on the outcomes VERIFY-274's run measured.
+`saturating_test` at LEON3, with both toolchains and at every build type,
+since VERIFY-312, on VERIFY-311's run: QEMU 8.2.2's SDIV, which divides
+by a negative divisor as if it were unsigned (as `checked_test`'s at
+`-O0`), and into which GCC folds `saturating.h`'s comparison of two
+negative `isize` operands' magnitudes, at every build type; the header
+is kept (`pins.txt`). The predictions and their scores are in
+`docs/deviations.md`.

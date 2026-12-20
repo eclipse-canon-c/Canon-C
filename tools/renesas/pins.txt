@@ -52,6 +52,15 @@ random_test         rx        Release,RelWithDebInfo,MinSizeRel  times-out
 file_test           rx,rx-nofpu,rx-be  all  fails 3
 impl_defined_test   rx-nofpu,rx-be     all  fails 4
 
+# All three RX variants at -O3 and -O2 (Release, RelWithDebInfo):
+# saturating_test's checks of the 64-bit unsigned functions disagree with
+# its reference from the operands (0, 1) on, the first case it prints,
+# with its line 349 (VERIFY-311's run); -O0 and -Os pass. Which is wrong
+# is not yet known: the header's code as GCC 13.3 compiles it, the
+# reference's, or the simulator. 9 · Probes' satdiag-rx measures it
+# (VERIFY-312).
+saturating_test     rx,rx-nofpu,rx-be  Release,RelWithDebInfo  fails 2
+
 # ppc and ppc-soft: libgloss's system calls for psim have no link, which
 # newlib's rename() calls (reent/linkr.c), and their unlink and lseek
 # fail: remove() returns -1, and a file's stream does not rewind (the

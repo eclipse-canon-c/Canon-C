@@ -760,10 +760,15 @@ static inline usize saturating_mul_usize(usize a, usize b) {
  * the minimum, whose every other product overflows; then, by the operands'
  * signs, a comparison with a bound divided by an operand, before
  * multiplying. The divisions cannot overflow: neither operand is the
- * minimum, and neither is 0. Each divisor is positive, two negative
- * operands compared by their magnitudes: Ubuntu's QEMU 8.2.2, which runs
- * the tests on SPARC, divides by a negative divisor as if it were unsigned
- * (its issue 2319, fixed in 8.2.6), and so would any division here by one.
+ * minimum, and neither is 0. Two negative operands are compared by their
+ * magnitudes, -a with the maximum divided by -b; GCC folds that quotient,
+ * at -O0 as at -O2, -O3 and -Os, into the negated maximum divided by b, a
+ * division by a negative divisor, which C defines. Ubuntu's QEMU 8.2.2,
+ * which runs the tests on LEON3, divides by a negative SDIV divisor as if
+ * it were unsigned (its issue 2319, fixed in 8.2.6): there every isize
+ * product of two negative operands saturates, and tools/leon/pins.txt
+ * pins saturating_test (VERIFY-312). The code is kept as it is: the
+ * defect is the emulator's.
  * ========================================================================= */
 
 /** @brief a * b, clamped to [CANON_I8_MIN, CANON_I8_MAX] */

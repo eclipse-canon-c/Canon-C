@@ -27,9 +27,15 @@ long long __muldi3(long long a, long long b)
     return (long long)(__umulsidi3(al, bl) + ((unsigned long long)(al * bh + ah * bl) << 32));
 }
 
+/* libgcc2.c's __divmoddi4 stores the remainder through its pointer
+ * whatever it is, where __udivmoddi4 takes a null one for none: given
+ * null, it stored to address 0, and the tests' first signed 64-bit
+ * division (saturating_test's, VERIFY-311) faulted there (VERIFY-312). */
 long long __divdi3(long long a, long long b)
 {
-    return __divmoddi4(a, b, 0);
+    long long r;
+
+    return __divmoddi4(a, b, &r);
 }
 
 unsigned long long __udivdi3(unsigned long long a, unsigned long long b)

@@ -1927,10 +1927,10 @@ Expected output: `Proved goals: 1753 / 1755` with exactly 2 timeouts.
 
 | Property               | Value                                          |
 |------------------------|-------------------------------------------------|
-| **Status**             | Measured first: WP's proof report-only, by `9 · Probes`' `saturating-probe` (VERIFY-311); a proof job pins it in the record after |
+| **Status**             | Measured first: WP proved 963 of 963 goals, report-only, in `9 · Probes`' `saturating-probe` (VERIFY-311's run); a proof job pins it in a later record |
 | **Functions**          | 30, each with a contract of complete and disjoint behaviors, `assigns \nothing` |
 | **Bounded model checking** | CBMC: 26 of the 30 verified for every input, against the exact result computed twice as wide; the four 64-bit products not run, undecided (below) |
-| **Tests**              | `saturating_test`: every pair of 8-bit operands, every pair of each type's edge values, pseudo-random pairs, against a reference in 128 bits; its fuzz twin on arbitrary 64-bit operands |
+| **Tests**              | `saturating_test`: every pair of 8-bit operands, every pair of each type's edge values, pseudo-random pairs, against a reference in 128 bits; its fuzz twin on arbitrary 64-bit operands. It fails at three platforms, pinned (below) |
 | **MC/DC coverage**     | 100% (190/190 condition outcomes), measured with GCC 14 as the coverage job measures it |
 | **Line coverage**      | 100% (225/225)                                  |
 
@@ -1965,6 +1965,32 @@ and multiply in 64 bits, against a product in 128: neither MiniSat in 5
 minutes nor Z3 in 10 decided one, as for `checked.h`'s fallback
 multiplications (VERIFY-215), and `cbmc.py`'s `UNDECIDED` names them. The
 tests and WP hold them.
+
+### Where the test fails
+
+`saturating_test` passes on each platform the tests run on but three,
+whose failures VERIFY-311's run found and VERIFY-312 pins:
+
+- **LEON3, under QEMU** (`tools/leon/pins.txt`; both toolchains, every
+  build type): two negative operands of `saturating_mul_isize` are
+  compared by their magnitudes, `-a` with `CANON_ISIZE_MAX / (-b)`, and
+  GCC folds that quotient into `(-CANON_ISIZE_MAX) / b`, a division by a
+  negative divisor, which C defines. Ubuntu's QEMU 8.2.2 divides by a
+  negative SDIV divisor as if it were unsigned (QEMU's issue 2319), so
+  that every `isize` product of two negative operands saturates there.
+  ERC32, under GDB's simulator, passes. The header is kept: the defect is
+  the emulator's.
+- **RX at `-O3` and `-O2`** (`tools/renesas/pins.txt`; `rx`, `rx-nofpu`
+  and `rx-be`, Release and RelWithDebInfo): the checks of the 64-bit
+  unsigned functions disagree with the reference from the operands
+  (0, 1) on; `-O0` and `-Os` pass. Not yet explained: `9 · Probes`'
+  `satdiag-rx` measures which operation, and the function's, the
+  reference's and plain C's values.
+- **MSP430, large model, `-O0`** (`tools/msp430/pins.txt`):
+  `saturating_mul_usize(CANON_USIZE_MAX, 2u)` is not `CANON_USIZE_MAX`,
+  and the edge pair (2, `CANON_USIZE_MAX`) disagrees; at `-O3`, `-O2` and
+  `-Os` the test is not built, the assembler refusing a `CMPA` immediate,
+  as for `checked_test`. Not yet explained: `satdiag-msp430` measures it.
 
 ### Reproduction
 

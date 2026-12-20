@@ -81,4 +81,10 @@ which took `checked.h` to Tier 0, Tier 1 refuses 40: `checked_test` and
 `hashmap_separate_test` build, `checked_test` but at the small model's
 Debug, whose one region its code does not fit, and at the large model,
 whose assembler rejects its comparisons with `PTRDIFF_MIN` (VERIFY-142).
-The predictions and their scores are in `docs/deviations.md`.
+`saturating_test` (VERIFY-311) passes at the small model; at the large,
+the assembler rejects it at `-O3`, `-O2` and `-Os`, as `checked_test`,
+and at `-O0` it is built and fails: `saturating_mul_usize` does not
+saturate `CANON_USIZE_MAX * 2`, and the edge pair (2, `CANON_USIZE_MAX`)
+disagrees with the reference. Pinned since VERIFY-312, not yet
+explained: `9 · Probes`' `satdiag-msp430` measures it. The predictions
+and their scores are in `docs/deviations.md`.

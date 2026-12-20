@@ -1056,7 +1056,13 @@ For what Canon-C intentionally omits, established C libraries exist:
 > `printf` formats an infinity or a NaN wrongly, and with `%f` writes
 > past its buffer. Link the `no-fpu-libs` multilib instead, as the job's
 > `rx-nofpu` and `rx-be` do since VERIFY-111
-> (`tools/renesas/README.md`). Canon-C formats neither.
+> (`tools/renesas/README.md`). Canon-C formats neither. And at `-O3` and
+> `-O2`, at all three RX variants, `saturating_test`'s checks of the
+> 64-bit unsigned functions fail (VERIFY-311's run), where `-O0` and
+> `-Os` pass: whether the header's code as GCC compiles it is wrong, or
+> the test's reference, or the simulator, is not yet known. `9 · Probes`'
+> `satdiag-rx` measures it (VERIFY-312); `tools/renesas/pins.txt` pins it
+> meanwhile.
 >
 > **GCC on AVR: a NaN's `!=`**
 > With `-mdouble=64`, GCC computes AVR's `double` in its own library,
@@ -1255,9 +1261,12 @@ For what Canon-C intentionally omits, established C libraries exist:
 > TI's assembler rejects `checked.h`'s test: GCC compares a 20-bit value
 > with `PTRDIFF_MIN`, -0x80000, as `CMPA`'s immediate, which binutils'
 > MSP430 assembler refuses until 2.45 (VERIFY-142). It rejects
-> `saturating.h`'s too, VERIFY-311 predicts; that test is built and run
-> at the small model at every build type. Each test that does not build is
-> pinned with the reason (`tools/msp430/pins.txt`, VERIFY-097).
+> `saturating.h`'s too, but at `-O0`, where the test is built and fails:
+> `saturating_mul_usize` does not saturate `CANON_USIZE_MAX * 2`, not yet
+> explained (pinned; `9 · Probes`' `satdiag-msp430` measures it,
+> VERIFY-312). At the small model it passes at every build type. Each
+> test that does not build or pass is pinned with the reason
+> (`tools/msp430/pins.txt`, VERIFY-097).
 > On AVR, the job `avr` (VERIFY-213) builds each test with Ubuntu 26.04's
 > avr-gcc 14 at `-mdouble=64` for an ATmega1284P, and runs those that
 > build under simavr: the tests of `types.h`, `bits.h`, `compare.h`,

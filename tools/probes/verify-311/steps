@@ -1,4 +1,5 @@
 # The parts of saturating_probe.py that run, any number a line; a part the
 # file does not name posts that it did not run. VERIFY-311 run 1: every
-# part.
+# part. VERIFY-312's run, the header's comment changed: every part again, a
+# second measure of each prover alone before a record pins the unit.
 proof alt-ergo z3 cvc5 smoke

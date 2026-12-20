@@ -5,8 +5,9 @@ with a contract whose behaviors are complete and disjoint, `assigns
 \nothing`. No unit of `tools/agreement/agreement.py` includes the header,
 and the workspace that wrote it has no WP (Ubuntu's Frama-C package has
 no WP plugin; CI's is Frama-C 29). The probe proves it in CI as its unit
-will, `frama-c-saturating`, before any job pins a figure: the record
-after it turns what it measures into the unit's job and its pins.
+will, `frama-c-saturating`, before any job pins a figure: a later record
+turns what it measures into the unit's job and its pins. VERIFY-312's
+run measures it a second time (`steps`).
 
 The unit is `checked.h`'s form: the header, WP's typed model, `-wp-rte`,
 `-wp-split`, 120 s, and the core units' preprocessing

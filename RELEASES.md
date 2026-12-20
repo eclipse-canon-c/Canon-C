@@ -52,4 +52,7 @@ record; v1.3.0 itself is not changed.
   `saturating_sub_T` and `saturating_mul_T` for each `T` of `u8`, `u16`,
   `u32`, `u64`, `usize`, `i8`, `i16`, `i32`, `i64` and `isize`, the exact
   result clamped to the type's range. Tier 0: it includes `types.h` alone
-  (VERIFY-311).
+  (VERIFY-311). Its test fails at three platforms, pinned (VERIFY-312):
+  on LEON3 under QEMU 8.2.2, whose SDIV divides by a negative divisor as
+  if it were unsigned; at RX at `-O2` and `-O3`, and at the MSP430's
+  large model at `-O0`, not yet explained (`docs/verification.md`).

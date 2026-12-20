@@ -20,7 +20,11 @@ taken from the release tarball Ubuntu's `gcc-13-source` ships (GCC
 (GCC's `xtensa-config-builtin.h` reads it); the other four, the 64-bit
 multiply and divisions, are `libgcc.c`'s, on the routines libgcc does
 have. `xtensa.py` builds them into `libcanon_libgcc.a` before the tests,
-and says how many Ubuntu's libgcc lacks.
+and says how many Ubuntu's libgcc lacks. Until VERIFY-312, `libgcc.c`'s
+`__divdi3` gave `__divmoddi4` a null pointer for the remainder, which
+libgcc2.c's stores through, unlike `__udivmoddi4`'s: the tests' first
+signed 64-bit division, `saturating_test`'s (VERIFY-311's run), stopped
+at address 0, exception 15.
 
 | file | what |
 |------|------|

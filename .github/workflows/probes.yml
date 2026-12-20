@@ -5,8 +5,9 @@ name: "9 · Probes (closed experiments)"
 # diag_push probe, VERIFY-079's vec_range probe, VERIFY-084's order probe
 # VERIFY-085's Aorai probe, VERIFY-087's smoke-test probe, VERIFY-184's
 # hashmap frame probe, VERIFY-188's alignment probe, VERIFY-199's
-# Cortex-M4 gap probe and VERIFY-311's probe of saturating.h's proof, added
-# since. Each is an experiment, not a gate; its result is scored in
+# Cortex-M4 gap probe, VERIFY-311's probe of saturating.h's proof and
+# VERIFY-312's of saturating_test at RX and the MSP430, added since. Each
+# is an experiment, not a gate; its result is scored in
 # docs/deviations.md. Each job still runs only when its own paths change, as
 # its workflow did: the `changes` job compares the push with the commit it
 # moved master from and sets one output per probe. A manual run runs them
@@ -62,6 +63,11 @@ on:
       - 'tools/probes/verify-188/**'
       - 'tools/probes/verify-199/**'
       - 'tools/probes/verify-311/**'
+      - 'tools/probes/verify-312/**'
+      - 'tools/renesas/**'
+      - 'tools/msp430/**'
+      - 'tools/cortexm/cortexm.py'
+      - 'test/core/primitives/saturating_test.c'
       - 'tools/smoke/smoke.py'
       - 'tools/aorai/**'
       - 'tools/eva/programs/hashmap.c'
@@ -106,6 +112,7 @@ jobs:
       align: ${{ steps.f.outputs.align }}
       m4gap: ${{ steps.f.outputs.m4gap }}
       saturating: ${{ steps.f.outputs.saturating }}
+      satdiag: ${{ steps.f.outputs.satdiag }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -114,7 +121,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
-          FILTERS: '{"g4": ["tools/probes/verify-039/p_frame_typed.c", ".github/workflows/probes.yml", "core/memory.h", ".github/actions/framac-setup/**", "core/primitives/*"], "g11": ["tools/probes/verify-039/p_combinator_contracts.c", "tools/probes/verify-039/g11_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/*"], "g13": ["tools/probes/verify-039/p_dangling_calls.c", "tools/probes/verify-039/p_dangling_forms.c", "tools/probes/verify-039/g13_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/memory.h", "core/slice.h", "semantics/borrow.h"], "g19": ["tools/probes/verify-039/p_loop_frame_bhv.c", "tools/probes/verify-039/g19_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "count": ["tools/probes/verify-040/count_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "round3": ["tools/probes/verify-040/round3_probe.py", "tools/probes/verify-040/p_padding_lemmas.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "pointer": ["tools/probes/verify-057/pointer_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "char": ["tools/machdeps/flip_char.py", "tools/machdeps/machdep_aarch64_linux_gnu.yaml", "core/arena.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/machdeps/check.c", "core/primitives/*"], "evaerror": ["tools/probes/verify-066/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/arena.h", "tools/eva/eva.py", "tools/eva/programs/arena.c", "tools/eva/programs/eva_program.h", "tools/agreement/agreement.py"], "diagpush": ["tools/probes/verify-073/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/diag.c", "tools/eva/programs/eva_program.h"], "vecrange": ["tools/probes/verify-079/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py"], "order": ["tools/probes/verify-084/**", "vmacros/vdrivers/compare_order_verify.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/compare.h", "core/primitives/types.h", "tools/agreement/agreement.py", ".github/workflows/proofs-machdeps.yml", "tools/machdeps/machdep_cortex_m4.yaml", "tools/machdeps/machdep_rv64_lp64.yaml"], "aorai": ["tools/probes/verify-085/**", "tools/aorai/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/hashmap.c", "tools/eva/programs/stringbuf.c", "tools/eva/programs/bitset.c", "tools/eva/programs/eva_program.h", "core/**", "semantics/**", "data/hashmap/**", "data/stringbuf.h", "data/bitset.h", "vmacros/vdrivers/hashmap_verify.h", "vmacros/vdrivers/bitset_verify.h"], "smoke": ["tools/probes/verify-087/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "hmframe": ["tools/probes/verify-184/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/hashmap_verify.h"], "align": ["tools/probes/verify-188/**", ".github/workflows/probes.yml", ".github/actions/apt-install/**"], "m4gap": ["tools/probes/verify-199/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/machdeps/machdep_cortex_m4.yaml", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/bitset_verify.h", "vmacros/vdrivers/vec_range_verify.h"], "saturating": ["tools/probes/verify-311/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/smoke/smoke.py", "core/primitives/saturating.h", "core/primitives/types.h"]}'
+          FILTERS: '{"g4": ["tools/probes/verify-039/p_frame_typed.c", ".github/workflows/probes.yml", "core/memory.h", ".github/actions/framac-setup/**", "core/primitives/*"], "g11": ["tools/probes/verify-039/p_combinator_contracts.c", "tools/probes/verify-039/g11_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/*"], "g13": ["tools/probes/verify-039/p_dangling_calls.c", "tools/probes/verify-039/p_dangling_forms.c", "tools/probes/verify-039/g13_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/memory.h", "core/slice.h", "semantics/borrow.h"], "g19": ["tools/probes/verify-039/p_loop_frame_bhv.c", "tools/probes/verify-039/g19_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "count": ["tools/probes/verify-040/count_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "round3": ["tools/probes/verify-040/round3_probe.py", "tools/probes/verify-040/p_padding_lemmas.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "pointer": ["tools/probes/verify-057/pointer_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "char": ["tools/machdeps/flip_char.py", "tools/machdeps/machdep_aarch64_linux_gnu.yaml", "core/arena.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/machdeps/check.c", "core/primitives/*"], "evaerror": ["tools/probes/verify-066/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/arena.h", "tools/eva/eva.py", "tools/eva/programs/arena.c", "tools/eva/programs/eva_program.h", "tools/agreement/agreement.py"], "diagpush": ["tools/probes/verify-073/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/diag.c", "tools/eva/programs/eva_program.h"], "vecrange": ["tools/probes/verify-079/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py"], "order": ["tools/probes/verify-084/**", "vmacros/vdrivers/compare_order_verify.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/compare.h", "core/primitives/types.h", "tools/agreement/agreement.py", ".github/workflows/proofs-machdeps.yml", "tools/machdeps/machdep_cortex_m4.yaml", "tools/machdeps/machdep_rv64_lp64.yaml"], "aorai": ["tools/probes/verify-085/**", "tools/aorai/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/hashmap.c", "tools/eva/programs/stringbuf.c", "tools/eva/programs/bitset.c", "tools/eva/programs/eva_program.h", "core/**", "semantics/**", "data/hashmap/**", "data/stringbuf.h", "data/bitset.h", "vmacros/vdrivers/hashmap_verify.h", "vmacros/vdrivers/bitset_verify.h"], "smoke": ["tools/probes/verify-087/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "hmframe": ["tools/probes/verify-184/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/hashmap_verify.h"], "align": ["tools/probes/verify-188/**", ".github/workflows/probes.yml", ".github/actions/apt-install/**"], "m4gap": ["tools/probes/verify-199/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/machdeps/machdep_cortex_m4.yaml", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/bitset_verify.h", "vmacros/vdrivers/vec_range_verify.h"], "saturating": ["tools/probes/verify-311/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/smoke/smoke.py", "core/primitives/saturating.h", "core/primitives/types.h"], "satdiag": ["tools/probes/verify-312/**", ".github/workflows/probes.yml", ".github/actions/apt-install/**", "tools/renesas/**", "tools/msp430/**", "tools/cortexm/cortexm.py", "test/core/primitives/saturating_test.c", "core/primitives/saturating.h", "core/primitives/types.h"]}'
         run: |
           python3 - <<'PY'
           import json, os, subprocess, fnmatch
@@ -1493,8 +1500,9 @@ jobs:
   # a part it does not name skips Frama-C's setup and posts that it did not
   # run. Report-only: a part fails only if a WP run gives no summary or no
   # report, or is stopped at its limit. Each part's files are its artifact,
-  # saturating-probe-PART. Its predictions and their scores are VERIFY-311's,
-  # in docs/deviations.md; the record after it pins what it measures.
+  # saturating-probe-PART. Its predictions and their scores are VERIFY-311's
+  # and VERIFY-312's, in docs/deviations.md; a later record pins what it
+  # measures.
   # -------------------------------------------------------------------------
   saturating-probe:
     needs: changes
@@ -1551,3 +1559,131 @@ jobs:
           merge-multiple: true
       - name: "The provers alone compared, as 13 · Prover agreement sorts a unit (tools/probes/verify-311/saturating_probe.py report)"
         run: python3 tools/probes/verify-311/saturating_probe.py report saturating_out
+
+  # -------------------------------------------------------------------------
+  # saturating_test at RX and the MSP430, measured first (VERIFY-312)
+  #
+  # VERIFY-312: an experiment, not a gate. It runs when the probe, this
+  # file, what it reads of tools/renesas/, tools/msp430/ and
+  # tools/cortexm/cortexm.py, the test, core/primitives/saturating.h or
+  # types.h change, and on demand.
+  #
+  # QUESTION: VERIFY-311's run 1 (2 · Platforms #259) saw saturating_test
+  # fail at RX's three variants at Release and RelWithDebInfo, its first
+  # case u64 (0, 1), and at the MSP430's large model at Debug, its first
+  # usize (2, CANON_USIZE_MAX), with the example
+  # saturating_mul_usize(CANON_USIZE_MAX, 2u). The test prints the first
+  # case alone, and the workspace that wrote it runs neither toolchain.
+  # Which operations disagree, at which operands, and with which values:
+  # the function's, the reference's, plain C's?
+  #
+  # PROBE: tools/probes/verify-312/satdiag_probe.py, a job a leg, each
+  # built as 2 · Platforms' renesas and msp430 jobs build it: at each build
+  # type, saturating_test; where it fails, the code of its functions of
+  # that width in the log (objdump -d); then satdiag.c, the test again and
+  # every operation at each width's edge pairs compared, with what the
+  # pointer width's product computes on the way. The file steps says
+  # whether it runs; when it does not, each job skips its toolchain and
+  # posts that it did not run. Report-only: a job fails only if it cannot
+  # build (no compiler, CMake does not configure). Its predictions and
+  # their scores are VERIFY-312's, in docs/deviations.md.
+  # -------------------------------------------------------------------------
+  satdiag-rx:
+    needs: changes
+    if: needs.changes.outputs.satdiag == 'true'
+    name: "satdiag-rx (${{ matrix.variant }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [rx, rx-nofpu, rx-be]
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    # The toolchain's build takes up to 120 minutes when the renesas jobs'
+    # cache entry is missing.
+    timeout-minutes: 240
+    env:
+      TARGET: rx-elf
+    steps:
+      - uses: actions/checkout@v6
+      - name: "Whether the file steps says run"
+        id: named
+        run: python3 tools/probes/verify-312/satdiag_probe.py named >> "$GITHUB_OUTPUT"
+      - name: Install Ubuntu's sources of binutils, GCC, newlib and GDB, and GCC's libraries
+        # As 2 · Platforms' renesas jobs install them, from their entry of
+        # the Actions cache first (VERIFY-093); the limit fails a stalled
+        # mirror in 30 minutes.
+        if: ${{ steps.named.outputs.run == 'true' }}
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: renesas
+          packages: binutils-source gcc-13-source newlib-source gdb-source libgmp-dev libmpfr-dev libmpc-dev flex bison
+      - name: The toolchain's cache key
+        if: ${{ steps.named.outputs.run == 'true' }}
+        id: key
+        run: |
+          versions=$(dpkg-query -W -f='${Package} ${Version}\n' binutils-source gcc-13-source newlib-source gdb-source)
+          echo "$versions"
+          echo "versions=$(echo "$versions" | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - name: Restore the toolchain the renesas jobs cache
+        # Restored, not saved: the entry is the renesas jobs', which save it.
+        if: ${{ steps.named.outputs.run == 'true' }}
+        id: toolchain
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/renesas-toolchain/${{ env.TARGET }}
+          key: renesas-${{ env.TARGET }}-${{ steps.key.outputs.versions }}-${{ hashFiles('tools/renesas/build.sh') }}
+      - name: Build the toolchain from the sources
+        if: ${{ steps.named.outputs.run == 'true' && steps.toolchain.outputs.cache-hit != 'true' }}
+        timeout-minutes: 120
+        run: |
+          mkdir -p "$RUNNER_TEMP/renesas-build"
+          cd "$RUNNER_TEMP/renesas-build"
+          sh "$GITHUB_WORKSPACE/tools/renesas/build.sh" "$TARGET" "$HOME/renesas-toolchain/$TARGET"
+      - name: "saturating_test at RX, ${{ matrix.variant }} (tools/probes/verify-312/satdiag_probe.py)"
+        timeout-minutes: 60
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          export PATH="$HOME/renesas-toolchain/$TARGET/bin:$PATH"
+          python3 tools/probes/verify-312/satdiag_probe.py rx "$VARIANT"
+
+  satdiag-msp430:
+    needs: changes
+    if: needs.changes.outputs.satdiag == 'true'
+    name: "satdiag-msp430 (large)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      # 2 · Platforms' msp430 jobs' toolchain: TI's MSP430-GCC-OPENSOURCE
+      # 9.3.1.2 for x86-64 Linux, and its SHA-256.
+      TI_URL: https://dr-download.ti.com/software-development/ide-configuration-compiler-or-debugger/MD-LlCjWuAbzH/9.3.1.2/msp430-gcc-9.3.1.11_linux64.tar.bz2
+      TI_SHA256: b60851b61565e3ddd2193298a3fac5120c2402597174106cc5f8482b9e9986e6
+    steps:
+      - uses: actions/checkout@v6
+      - name: "Whether the file steps says run"
+        id: named
+        run: python3 tools/probes/verify-312/satdiag_probe.py named >> "$GITHUB_OUTPUT"
+      - name: Restore TI's MSP430 toolchain's package, which the msp430 jobs cache
+        # Restored, not saved: the entry is the msp430 jobs', which save it.
+        if: ${{ steps.named.outputs.run == 'true' }}
+        uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/msp430-gcc.tar.bz2
+          key: msp430-gcc-${{ env.TI_SHA256 }}
+      - name: Fetch TI's MSP430 toolchain, its checksum checked
+        if: ${{ steps.named.outputs.run == 'true' }}
+        timeout-minutes: 15
+        run: |
+          pkg="$RUNNER_TEMP/msp430-gcc.tar.bz2"
+          [ -f "$pkg" ] || curl -fsSL --retry 3 -o "$pkg" "$TI_URL"
+          echo "$TI_SHA256  $pkg" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/msp430-gcc"
+          tar -xjf "$pkg" -C "$RUNNER_TEMP/msp430-gcc" --strip-components=1
+          echo "$RUNNER_TEMP/msp430-gcc/bin" >> "$GITHUB_PATH"
+      - name: "saturating_test at the MSP430's large model (tools/probes/verify-312/satdiag_probe.py)"
+        timeout-minutes: 90
+        run: python3 tools/probes/verify-312/satdiag_probe.py msp430 large
