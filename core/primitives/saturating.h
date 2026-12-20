@@ -84,7 +84,8 @@
  * - Requires C99 or later; includes types.h alone (Tier 0)
  * - Correct at any width of int (16 bits included) and of size_t and
  *   ptrdiff_t (MSP430X's 20 included): every constant is unsigned where its
- *   operand is, and every narrow product is computed in a type twice as wide
+ *   operand is, and every narrow product is computed in a type twice as
+ *   wide, the pointer width's too where it has 32 bits or fewer
  *
  * Typical use cases:
  * ────────────────────────────────────────────────────────────────────────────
@@ -643,8 +644,18 @@ static inline isize saturating_sub_isize(isize a, isize b) {
  * Saturating Multiplication (Unsigned)
  *
  * a * b, or the type's maximum when a * b is above it. At 8, 16 and 32 bits
- * the exact product is computed in the type twice as wide; at 64 bits and
- * usize, b is compared with the maximum divided by a, before multiplying.
+ * the exact product is computed in the type twice as wide, and so is usize's
+ * where it has 32 bits or fewer (VERIFY-314); at 64 bits, b is compared with
+ * the maximum divided by a, before multiplying. That comparison is the one
+ * TI's GCC 9.3.1 got wrong at the MSP430's 20-bit usize, -O0: it folds
+ * b <= CANON_USIZE_MAX / a into a multiplication-overflow check whose code
+ * never sets its flag, so that no product saturated (VERIFY-313); the
+ * wider product divides nothing. The width is read from SIZE_MAX, under
+ * defined() and negated, the 64-bit form first, as checked.h's VERIFY-141
+ * test reads it: cppcheck, which does not read <stdint.h>, then reads the
+ * 64-bit form, as before, takes no unknown name for 0 (MISRA C:2012 rule
+ * 20.9), and adds no configuration of its own that defines SIZE_MAX as a
+ * signed 1.
  * ========================================================================= */
 
 /** @brief a * b, or CANON_U8_MAX when a * b > CANON_U8_MAX */
@@ -744,9 +755,21 @@ static inline u64 saturating_mul_u64(u64 a, u64 b) {
  */
 static inline usize saturating_mul_usize(usize a, usize b) {
     usize r = CANON_USIZE_MAX;
+#if !(defined(SIZE_MAX) && (SIZE_MAX <= 0xFFFFFFFFU))
     if ((a == 0u) || (b <= (CANON_USIZE_MAX / a))) {
         r = a * b;
     }
+#elif !(defined(SIZE_MAX) && (SIZE_MAX <= 0xFFFFU))
+    u64 prod = (u64)a * (u64)b;          /* at most (2^32 - 1)^2 < 2^64 */
+    if (prod <= CANON_USIZE_MAX) {
+        r = (usize)prod;
+    }
+#else
+    u32 prod = (u32)a * (u32)b;          /* at most (2^16 - 1)^2 < 2^32 */
+    if (prod <= CANON_USIZE_MAX) {
+        r = (usize)prod;
+    }
+#endif
     return r;
 }
 
@@ -755,20 +778,22 @@ static inline usize saturating_mul_usize(usize a, usize b) {
  *
  * a * b, or the type's maximum or minimum when a * b is above or below it:
  * the product's sign, that of a times that of b, says which. At 8, 16 and
- * 32 bits the exact product is computed in the type twice as wide. At 64
- * bits and isize, as in checked.h's checked_mul_isize: 0 and 1 first; then
- * the minimum, whose every other product overflows; then, by the operands'
- * signs, a comparison with a bound divided by an operand, before
- * multiplying. The divisions cannot overflow: neither operand is the
- * minimum, and neither is 0. Two negative operands are compared by their
- * magnitudes, -a with the maximum divided by -b; GCC folds that quotient,
- * at -O0 as at -O2, -O3 and -Os, into the negated maximum divided by b, a
- * division by a negative divisor, which C defines. Ubuntu's QEMU 8.2.2,
- * which runs the tests on LEON3, divides by a negative SDIV divisor as if
- * it were unsigned (its issue 2319, fixed in 8.2.6): there every isize
- * product of two negative operands saturates, and tools/leon/pins.txt
- * pins saturating_test (VERIFY-312). The code is kept as it is: the
- * defect is the emulator's.
+ * 32 bits the exact product is computed in the type twice as wide, and so
+ * is isize's where it has 32 bits or fewer (VERIFY-314). At 64 bits, as in
+ * checked.h's checked_mul_isize: 0 and 1 first; then the minimum, whose
+ * every other product overflows; then, by the operands' signs, a
+ * comparison with a bound divided by an operand, before multiplying. The
+ * divisions cannot overflow: neither operand is the minimum, and neither
+ * is 0. Two negative operands are compared by their magnitudes, -a with
+ * the maximum divided by -b; GCC folds that quotient, at -O0 as at -O2,
+ * -O3 and -Os, into the negated maximum divided by b, a division by a
+ * negative divisor, which C defines. Ubuntu's QEMU 8.2.2 divides by a
+ * negative SDIV divisor as if it were unsigned (its issue 2319, fixed in
+ * 8.2.6): at LEON3, whose isize has 32 bits, every product of two negative
+ * operands saturated there (VERIFY-312), which the wider product, dividing
+ * nothing, does not reach; saturating_mul_i64's division there is libgcc's
+ * __divdi3, which divides magnitudes. The width is read from PTRDIFF_MAX
+ * as usize's is from SIZE_MAX.
  * ========================================================================= */
 
 /** @brief a * b, clamped to [CANON_I8_MIN, CANON_I8_MAX] */
@@ -927,6 +952,7 @@ static inline i64 saturating_mul_i64(i64 a, i64 b) {
     disjoint behaviors;
  */
 static inline isize saturating_mul_isize(isize a, isize b) {
+#if !(defined(PTRDIFF_MAX) && (PTRDIFF_MAX <= 0x7FFFFFFF))
     isize r = CANON_ISIZE_MAX;           /* the product's sign decides below */
     if ((a == 0) || (b == 0)) {
         r = 0;
@@ -958,6 +984,27 @@ static inline isize saturating_mul_isize(isize a, isize b) {
             r = a * b;
         }
     }
+#elif !(defined(PTRDIFF_MAX) && (PTRDIFF_MAX <= 0x7FFF))
+    i64 prod = (i64)a * (i64)b;          /* within [-2^62 + 2^31, 2^62] */
+    isize r;
+    if (prod > CANON_ISIZE_MAX) {
+        r = CANON_ISIZE_MAX;
+    } else if (prod < CANON_ISIZE_MIN) {
+        r = CANON_ISIZE_MIN;
+    } else {
+        r = (isize)prod;
+    }
+#else
+    i32 prod = (i32)a * (i32)b;          /* within [-2^30 + 2^15, 2^30] */
+    isize r;
+    if (prod > CANON_ISIZE_MAX) {
+        r = CANON_ISIZE_MAX;
+    } else if (prod < CANON_ISIZE_MIN) {
+        r = CANON_ISIZE_MIN;
+    } else {
+        r = (isize)prod;
+    }
+#endif
     return r;
 }
 

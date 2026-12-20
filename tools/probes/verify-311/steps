@@ -2,4 +2,6 @@
 # file does not name posts that it did not run. VERIFY-311 run 1: every
 # part. VERIFY-312's run, the header's comment changed: every part again, a
 # second measure of each prover alone before a record pins the unit.
+# VERIFY-314's run, the header's code changed at pointer widths of 32 bits
+# and fewer, its text at 64 bits, where WP runs, not: every part, a third.
 proof alt-ergo z3 cvc5 smoke

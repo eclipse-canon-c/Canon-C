@@ -1059,10 +1059,10 @@ For what Canon-C intentionally omits, established C libraries exist:
 > (`tools/renesas/README.md`). Canon-C formats neither. And at `-O3` and
 > `-O2`, at all three RX variants, `saturating_test`'s checks of the
 > 64-bit unsigned functions fail (VERIFY-311's run), where `-O0` and
-> `-Os` pass: whether the header's code as GCC compiles it is wrong, or
-> the test's reference, or the simulator, is not yet known. `9 · Probes`'
-> `satdiag-rx` measures it (VERIFY-312); `tools/renesas/pins.txt` pins it
-> meanwhile.
+> `-Os` pass: GCC 13.3 miscompiles the test's 128-bit reference, using
+> one `b != 0` both to branch and where `b == 0` is meant, so that a
+> difference below 0 is not clamped (VERIFY-313). The library's functions
+> are right; `tools/renesas/pins.txt` pins the test and names the bug.
 >
 > **GCC on AVR: a NaN's `!=`**
 > With `-mdouble=64`, GCC computes AVR's `double` in its own library,
@@ -1261,10 +1261,13 @@ For what Canon-C intentionally omits, established C libraries exist:
 > TI's assembler rejects `checked.h`'s test: GCC compares a 20-bit value
 > with `PTRDIFF_MIN`, -0x80000, as `CMPA`'s immediate, which binutils'
 > MSP430 assembler refuses until 2.45 (VERIFY-142). It rejects
-> `saturating.h`'s too, but at `-O0`, where the test is built and fails:
-> `saturating_mul_usize` does not saturate `CANON_USIZE_MAX * 2`, not yet
-> explained (pinned; `9 · Probes`' `satdiag-msp430` measures it,
-> VERIFY-312). At the small model it passes at every build type. Each
+> `saturating.h`'s too, but at `-O0`, where the test is built and passes
+> since VERIFY-314. Until then it failed there: TI's GCC 9.3.1 folds
+> `saturating_mul_usize`'s `b <= CANON_USIZE_MAX / a` into an overflow
+> check whose code never sets its flag, so that no product saturated
+> (VERIFY-313); the header now multiplies in the type twice as wide where
+> `usize` has 32 bits or fewer. At the small model it passes at every
+> build type. Each
 > test that does not build or pass is pinned with the reason
 > (`tools/msp430/pins.txt`, VERIFY-097).
 > On AVR, the job `avr` (VERIFY-213) builds each test with Ubuntu 26.04's

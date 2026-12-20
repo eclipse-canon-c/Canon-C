@@ -68,7 +68,23 @@ function of its own called through a volatile pointer, so compiled
 alone; two more product lines, (`CANON_USIZE_MAX`, `CANON_USIZE_MAX`) and
 (3, `CANON_USIZE_MAX`); and a candidate pointer-width product, computed
 at 64 bits where the width is 32 bits or fewer, as
-`saturating_mul_u32` is, compared at the edges with the reference. Report-only: a job fails only if it cannot build at all
+`saturating_mul_u32` is, compared at the edges with the reference.
+
+**What it found, and its close** (VERIFY-313, VERIFY-314). Both failures
+are GCC's code. At the MSP430's large model, `-O0`, TI's GCC 9.3.1 folds
+`b <= CANON_USIZE_MAX / a` into a multiplication-overflow check whose
+code never sets its flag: "clr.b r10", the multiplication called and its
+product discarded, then "mova r10, r12" and "cmpa #0, r12"; no product
+saturated, on the hardware as under the simulator. At RX, GCC 13.3 at
+`-O2` and `-O3` compiles the test's reference `ref_usub` to one "scne.l"
+of `b != 0` used both to branch and, by "add #-1", for the 128-bit
+difference's high word, where `b == 0` is meant; `h_ref_usub` reproduces
+it alone, and the library's `saturating_sub_u64` is right. The candidate
+product agreed at every leg. VERIFY-314 put it in the header, for
+pointer widths of 32 bits or fewer, and kept RX's pin, naming the bug;
+`steps` no longer says run, and the probe is closed.
+
+Report-only: a job fails only if it cannot build at all
 (no compiler, CMake does not configure). The file `steps` says whether it
 runs; when it does not, each job skips its toolchain and posts that it did
 not run. Its predictions and their scores are VERIFY-312's, in

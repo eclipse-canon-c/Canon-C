@@ -55,10 +55,17 @@ impl_defined_test   rx-nofpu,rx-be     all  fails 4
 # All three RX variants at -O3 and -O2 (Release, RelWithDebInfo):
 # saturating_test's checks of the 64-bit unsigned functions disagree with
 # its reference from the operands (0, 1) on, the first case it prints,
-# with its line 349 (VERIFY-311's run); -O0 and -Os pass. Which is wrong
-# is not yet known: the header's code as GCC 13.3 compiles it, the
-# reference's, or the simulator. 9 · Probes' satdiag-rx measures it
-# (VERIFY-312).
+# with its line 349 (VERIFY-311's run); -O0 and -Os pass. The reference
+# is what is wrong, as GCC 13.3 compiles it (VERIFY-313): the test's
+# ref_usub, a 128-bit difference clamped, computes b != 0 once, "scne.l",
+# and uses it both to branch, where it is meant, and for the difference's
+# high word, "add #-1", where b == 0 is meant, so that a difference below
+# 0 is not clamped and the 274 pairs with a < b disagree. The header's
+# saturating_sub_u64 is right at every variant and build type. The test
+# is kept as it is and the pin names GCC's bug (the author's choice,
+# 2026-12-20); tools/probes/verify-312/satdiag.c's h_ref_usub, the
+# reference compiled alone, reproduces it, and VERIFY-313's run listed
+# its code.
 saturating_test     rx,rx-nofpu,rx-be  Release,RelWithDebInfo  fails 2
 
 # ppc and ppc-soft: libgloss's system calls for psim have no link, which

@@ -197,9 +197,13 @@ runs until stopped (at `-O0` it ends, its two NaN checks failed). At the
 three RX variants, the simulator's: `file_test`, and `impl_defined_test`'s
 renames. At the three RX variants at `-O3` and `-O2` (Release,
 RelWithDebInfo), `saturating_test`'s checks of the 64-bit unsigned
-functions, from the operands (0, 1) on (VERIFY-311's run), not yet
-explained: `9 · Probes`' `satdiag-rx` measures which operation and which
-values (VERIFY-312). At `rx-be`, `stringbuf_test`'s `%ls`: newlib, built without
+functions, from the operands (0, 1) on (VERIFY-311's run): GCC 13.3
+compiles the test's reference `ref_usub` to one `scne.l` of `b != 0`,
+used both to branch and, by `add #-1`, for the 128-bit difference's high
+word, where `b == 0` is meant, so that a difference below 0 is not
+clamped; the header's `saturating_sub_u64` is right (VERIFY-313, whose
+`satdiag-rx` listed the code). The test is kept and the pin names the
+bug (VERIFY-314). At `rx-be`, `stringbuf_test`'s `%ls`: newlib, built without
 multibyte support (`_MB_CAPABLE`, its default), reads the wide string of
 `%ls` as a string of `char`, whose first byte, with big-endian data, is
 0, so the conversion succeeds and appends nothing, where the test takes a

@@ -83,8 +83,10 @@ Debug, whose one region its code does not fit, and at the large model,
 whose assembler rejects its comparisons with `PTRDIFF_MIN` (VERIFY-142).
 `saturating_test` (VERIFY-311) passes at the small model; at the large,
 the assembler rejects it at `-O3`, `-O2` and `-Os`, as `checked_test`,
-and at `-O0` it is built and fails: `saturating_mul_usize` does not
-saturate `CANON_USIZE_MAX * 2`, and the edge pair (2, `CANON_USIZE_MAX`)
-disagrees with the reference. Pinned since VERIFY-312, not yet
-explained: `9 · Probes`' `satdiag-msp430` measures it. The predictions
-and their scores are in `docs/deviations.md`.
+and at `-O0` it is built and, since VERIFY-314, passes. From VERIFY-311
+to VERIFY-313 it failed there: TI's GCC 9.3.1 folds
+`saturating_mul_usize`'s `b <= CANON_USIZE_MAX / a` into a
+multiplication-overflow check whose code never sets its flag, so that
+no product saturated (VERIFY-313, `9 · Probes`' `satdiag-msp430`). The
+header now multiplies in `u64` where `usize` has 32 bits or fewer, 20
+here. The predictions and their scores are in `docs/deviations.md`.

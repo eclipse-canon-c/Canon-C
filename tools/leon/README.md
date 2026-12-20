@@ -84,9 +84,10 @@ and simulator. LEON3 with BCC2 from VERIFY-271's run 1, on the outcomes
 VERIFY-270's run measured; in BCC2's board support package from
 VERIFY-275's run 1, on the outcomes VERIFY-274's run measured.
 `saturating_test` at LEON3, with both toolchains and at every build type,
-since VERIFY-312, on VERIFY-311's run: QEMU 8.2.2's SDIV, which divides
-by a negative divisor as if it were unsigned (as `checked_test`'s at
-`-O0`), and into which GCC folds `saturating.h`'s comparison of two
-negative `isize` operands' magnitudes, at every build type; the header
-is kept (`pins.txt`). The predictions and their scores are in
+from VERIFY-312 to VERIFY-313, on VERIFY-311's run: QEMU 8.2.2's SDIV,
+which divides by a negative divisor as if it were unsigned (as
+`checked_test`'s at `-O0`), and into which GCC folded `saturating.h`'s
+comparison of two negative `isize` operands' magnitudes. VERIFY-314's
+header multiplies a 32-bit `isize` in `i64` and divides nothing, and its
+pin is gone. The predictions and their scores are in
 `docs/deviations.md`.

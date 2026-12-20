@@ -1929,8 +1929,8 @@ Expected output: `Proved goals: 1753 / 1755` with exactly 2 timeouts.
 |------------------------|-------------------------------------------------|
 | **Status**             | Measured first: WP proved 963 of 963 goals, report-only, in `9 · Probes`' `saturating-probe` (VERIFY-311's run); a proof job pins it in a later record |
 | **Functions**          | 30, each with a contract of complete and disjoint behaviors, `assigns \nothing` |
-| **Bounded model checking** | CBMC: 26 of the 30 verified for every input, against the exact result computed twice as wide; the four 64-bit products not run, undecided (below) |
-| **Tests**              | `saturating_test`: every pair of 8-bit operands, every pair of each type's edge values, pseudo-random pairs, against a reference in 128 bits; its fuzz twin on arbitrary 64-bit operands. It fails at three platforms, pinned (below) |
+| **Bounded model checking** | CBMC: 26 of the 30 verified for every input, against the exact result computed twice as wide; the four 64-bit products not run, undecided (below). At 32 and 16 bits, the pointer-width products verified in a local run (VERIFY-314) |
+| **Tests**              | `saturating_test`: every pair of 8-bit operands, every pair of each type's edge values, pseudo-random pairs, against a reference in 128 bits; its fuzz twin on arbitrary 64-bit operands. It fails at RX at `-O2` and `-O3`, GCC's code of its reference, pinned (below) |
 | **MC/DC coverage**     | 100% (190/190 condition outcomes), measured with GCC 14 as the coverage job measures it |
 | **Line coverage**      | 100% (225/225)                                  |
 
@@ -1945,9 +1945,11 @@ proves, CBMC checks and the tests run is the code every compiler
 compiles. Addition and subtraction compare an operand with the distance
 to the bound before computing (at 8 and 16 bits unsigned, the sum is
 computed twice as wide); multiplication computes the product twice as
-wide at 8 to 32 bits, and at 64 bits, `usize` and `isize` compares an
+wide at 8 to 32 bits, and for `usize` and `isize` where the pointer
+width has 32 bits or fewer (VERIFY-314); at 64 bits it compares an
 operand with the bound divided by the other first, as `checked.h`'s
-fallback does.
+fallback does. The width is read from `SIZE_MAX` and `PTRDIFF_MAX` in
+the preprocessor, so that each target compiles one form.
 
 It is a header of its own, not part of `checked.h`, where the author
 first placed it (2026-12-19): each proof unit proves every function with
@@ -1964,33 +1966,45 @@ are proved once, in their own.
 and multiply in 64 bits, against a product in 128: neither MiniSat in 5
 minutes nor Z3 in 10 decided one, as for `checked.h`'s fallback
 multiplications (VERIFY-215), and `cbmc.py`'s `UNDECIDED` names them. The
-tests and WP hold them.
+tests and WP hold them. The job runs at the host's 64 bits, where
+`saturating_mul_usize` and `_isize` take the quotient's form. Their
+forms at 32 and 16 bits, the product computed in `u64` and `i64`, or
+`u32` and `i32`, were verified for every input in a local run with CBMC
+5.95.1 and Z3, `--32` and `--16` with a minimal `<stdint.h>` and
+`<stddef.h>` of those widths, the job's flags otherwise (VERIFY-314).
 
 ### Where the test fails
 
-`saturating_test` passes on each platform the tests run on but three,
-whose failures VERIFY-311's run found and VERIFY-312 pins:
+`saturating_test` passes on each platform the tests run on but one,
+RX at `-O3` and `-O2` (`tools/renesas/pins.txt`; `rx`, `rx-nofpu` and
+`rx-be`, Release and RelWithDebInfo), where the checks of the 64-bit
+unsigned functions disagree with the reference from the operands (0, 1)
+on; `-O0` and `-Os` pass. The reference is what is wrong (VERIFY-313):
+GCC 13.3 compiles its 128-bit difference to one `scne.l` of `b != 0`,
+used both to branch, where it is meant, and for the difference's high
+word, where `b == 0` is meant, so that a difference below 0 is not
+clamped. The header's `saturating_sub_u64` is right; the test is kept,
+and the pin names the bug.
 
-- **LEON3, under QEMU** (`tools/leon/pins.txt`; both toolchains, every
-  build type): two negative operands of `saturating_mul_isize` are
-  compared by their magnitudes, `-a` with `CANON_ISIZE_MAX / (-b)`, and
-  GCC folds that quotient into `(-CANON_ISIZE_MAX) / b`, a division by a
-  negative divisor, which C defines. Ubuntu's QEMU 8.2.2 divides by a
-  negative SDIV divisor as if it were unsigned (QEMU's issue 2319), so
-  that every `isize` product of two negative operands saturates there.
-  ERC32, under GDB's simulator, passes. The header is kept: the defect is
-  the emulator's.
-- **RX at `-O3` and `-O2`** (`tools/renesas/pins.txt`; `rx`, `rx-nofpu`
-  and `rx-be`, Release and RelWithDebInfo): the checks of the 64-bit
-  unsigned functions disagree with the reference from the operands
-  (0, 1) on; `-O0` and `-Os` pass. Not yet explained: `9 · Probes`'
-  `satdiag-rx` measures which operation, and the function's, the
-  reference's and plain C's values.
-- **MSP430, large model, `-O0`** (`tools/msp430/pins.txt`):
-  `saturating_mul_usize(CANON_USIZE_MAX, 2u)` is not `CANON_USIZE_MAX`,
-  and the edge pair (2, `CANON_USIZE_MAX`) disagrees; at `-O3`, `-O2` and
-  `-Os` the test is not built, the assembler refusing a `CMPA` immediate,
-  as for `checked_test`. Not yet explained: `satdiag-msp430` measures it.
+Two more failed from VERIFY-311's run to VERIFY-313, both at the
+product of two pointer-width values, and pass since VERIFY-314, which
+computes it twice as wide where the pointer width has 32 bits or fewer
+and divides nothing:
+
+- **LEON3, under QEMU** (both toolchains, every build type): two negative
+  operands of `saturating_mul_isize` were compared by their magnitudes,
+  `-a` with `CANON_ISIZE_MAX / (-b)`, which GCC folds into
+  `(-CANON_ISIZE_MAX) / b`, a division by a negative divisor, which C
+  defines. Ubuntu's QEMU 8.2.2 divides by a negative SDIV divisor as if
+  it were unsigned (QEMU's issue 2319), so that every `isize` product of
+  two negative operands saturated there.
+- **MSP430, large model, `-O0`**: TI's GCC 9.3.1 folds
+  `saturating_mul_usize`'s `b <= CANON_USIZE_MAX / a` into a
+  multiplication-overflow check whose code never sets its flag, so that
+  no product saturated, on the hardware as under the simulator. At
+  `-O3`, `-O2` and `-Os` the test is not built, the assembler refusing
+  a 20-bit immediate of `PTRDIFF_MIN`, as for `checked_test`
+  (`tools/msp430/pins.txt`).
 
 ### Reproduction
 

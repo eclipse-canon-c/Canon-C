@@ -52,7 +52,11 @@ record; v1.3.0 itself is not changed.
   `saturating_sub_T` and `saturating_mul_T` for each `T` of `u8`, `u16`,
   `u32`, `u64`, `usize`, `i8`, `i16`, `i32`, `i64` and `isize`, the exact
   result clamped to the type's range. Tier 0: it includes `types.h` alone
-  (VERIFY-311). Its test fails at three platforms, pinned (VERIFY-312):
-  on LEON3 under QEMU 8.2.2, whose SDIV divides by a negative divisor as
-  if it were unsigned; at RX at `-O2` and `-O3`, and at the MSP430's
-  large model at `-O0`, not yet explained (`docs/verification.md`).
+  (VERIFY-311). `saturating_mul_usize` and `saturating_mul_isize`
+  multiply in the type twice as wide where the pointer width has 32 bits
+  or fewer (VERIFY-314): at the MSP430's large model, TI's GCC 9.3.1
+  compiled the comparison with a quotient into an overflow check that
+  never fires, and no product saturated (VERIFY-313); on LEON3, Ubuntu's
+  QEMU 8.2.2 divides by a negative SDIV divisor as if it were unsigned.
+  Its test fails at RX at `-O2` and `-O3`, pinned: GCC 13.3 miscompiles
+  the test's reference, not the header (`docs/verification.md`).

@@ -25,20 +25,11 @@ stopwatch_test      all        all    all                        not-built
 # not in Ubuntu's 8.2.2. checked_test's divisions and remainders of isize
 # by a negative constant run as SDIV at -O0, its twenty lines 740 to 892;
 # at the other build types GCC folds them, and the test passes.
+# saturating_test failed here too, at every build type (VERIFY-311's and
+# VERIFY-312's runs): saturating_mul_isize divided by a negative operand.
+# VERIFY-314 computes that product in i64, isize having 32 bits here, and
+# nothing divides.
 checked_test        all        leon3  Debug                      fails 20
-#
-# The same SDIV, saturating_test's (VERIFY-311): saturating_mul_isize
-# compares the magnitudes of two negative operands, -a with
-# CANON_ISIZE_MAX / (-b), and GCC folds that quotient, at every build
-# type, into (-CANON_ISIZE_MAX) / b, a division by the negative b, which
-# gives 0 here: every isize product of two negative operands saturates,
-# from isize (-1, -1) on, the first case the test prints, with its line
-# 368. With both toolchains, at VERIFY-311's run; VERIFY-312 found the
-# fold in the code of Ubuntu's GCC 13.3.0 for LEON3 at -O0, -O2, -O3 and
-# -Os, and the failure under Ubuntu's qemu-sparc 8.2.2 at each. The header
-# is kept (the author's choice, 2026-12-20): C defines the division, and
-# ERC32, under GDB's simulator, passes.
-saturating_test     all        leon3  all                        fails 2
 #
 # There is no file system (sys.c): a file cannot be opened. scope_test's
 # test_real_file writes one and reads it back (240, 244, 251); file_test

@@ -138,21 +138,26 @@ and `memory.h` and each header that includes it 15. VERIFY-311 added
 `core/primitives/saturating.h`'s row, thirty functions with no run-time
 check, the same as shipped and with checks off: 1,136 to 1,574 bytes at
 each target and level, and 2,539 tokens. No other header includes it, and
-no other figure moved. In bytes, at `-Os` as shipped unless the column says
-otherwise.
+no other figure moved. VERIFY-314, whose `saturating_mul_usize` and
+`saturating_mul_isize` multiply in the type twice as wide where the
+pointer width has 32 bits or fewer, as each of these targets', moved its
+row only: 1,012 to 1,496 bytes, 78 to 162 fewer, the most at Cortex-M0+;
+the tokens, counted at the host's 64-bit width, did not move. In bytes,
+at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 43,226 | 30,146 | 58,952 | 43,652 |
-| cortex-m4 | 42,634 | 30,270 | 56,478 | 41,980 |
-| rv32imac | 50,866 | 34,620 | 69,872 | 49,894 |
+| cortex-m0plus | 43,064 | 29,984 | 58,838 | 43,538 |
+| cortex-m4 | 42,510 | 30,146 | 56,384 | 41,886 |
+| rv32imac | 50,736 | 34,490 | 69,794 | 49,816 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 12,364 of 42,634 bytes, and about a quarter at `-O2`, 14,498 of
-56,478 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
-VERIFY-311, whose header has no check, of 41,498 and 55,228).
+Cortex-M4, 12,364 of 42,510 bytes, and about a quarter at `-O2`, 14,498 of
+56,384 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
+VERIFY-311, whose header has no check, of 41,498 and 55,228; before
+VERIFY-314, of 42,634 and 56,478).
 `require()` stays on in release builds by design
 (`core/primitives/contract.h`); a program whose contracts are proved can
 turn it off with `CANON_NO_REQUIRE`.
@@ -181,7 +186,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `core/primitives/lifetime.h` | 0 | 0 | 0 | 0 | 0 | 0 | 106 |
 | `core/primitives/memops.h` | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
 | `core/primitives/ptr.h` | 21 | 876 | 832 | 1,096 | 218 | 840 | 4,131 |
-| `core/primitives/saturating.h` | 30 | 1,394 | 1,136 | 1,450 | 1,136 | 1,250 | 2,539 |
+| `core/primitives/saturating.h` | 30 | 1,232 | 1,012 | 1,320 | 1,012 | 1,156 | 2,539 |
 | `core/primitives/sizes.h` | 0 | 0 | 0 | 0 | 0 | 0 | 90 |
 | `core/primitives/types.h` | 0 | 0 | 0 | 0 | 0 | 0 | 90 |
 | `core/region.h` | 12 | 692 | 642 | 864 | 162 | 698 | 10,356 |

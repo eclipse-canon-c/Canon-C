@@ -2,4 +2,5 @@
 # changes what the probe reads starts its jobs; a job sets the toolchain up
 # and runs only if this says run.
 # VERIFY-312 run 1: run. VERIFY-313 (run 2): run, its second version.
-run
+# VERIFY-314: closed, VERIFY-313 having found both causes; not run.
+none
