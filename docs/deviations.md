@@ -74926,6 +74926,7 @@ VERIFY-313 takes them up.
 | **ID**         | VERIFY-313 |
 | **Date**       | 2026-12-20 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-20 — Scored: F1 to F8 MATCH; F9 MISS. CLOSED: eight of nine ("Scored", below). `8` and `9` green, `9` running `satdiag` alone. The code shows both causes, each GCC's. At the MSP430 (TI's GCC 9.3.1, `-O0`), `b <= CANON_USIZE_MAX / a` is folded into a 20-bit multiplication-overflow check whose code clears its flag and never sets it: `saturating_mul_usize` multiplies, discards the product, and never saturates. At RX (GCC 13.3, `-O2` and `-O3`), the test's reference computes its 128-bit difference's high word from an inverted condition (`scne` where `sceq` is meant), so that a negative difference is not clamped. The candidate product at 64 bits agrees at every leg. The Status above is the record as committed. |
 | **Baseline**   | 733e809d (VERIFY-312's change; its close is pushed with this): `8` #353 and `9` #75 green, `9`'s `satdiag` jobs as VERIFY-312's close gives them. |
 | **Scope**      | `tools/probes/verify-312/`: `satdiag.c`, `satdiag_probe.py`, `steps` and `README.md`. Nothing else: no header, test, pin or workflow. |
 | **Category**   | To-do item '93, its third record: the author's choices of 2026-12-20 for RX ("Measure it in CI") and the MSP430 ("Probe in CI, pin meanwhile"), carried on, as VERIFY-312's probe found where each fails but not why. |
@@ -75031,3 +75032,52 @@ the times.
   runs, which agree prover by prover: its job, its pin file, its smoke
   pins, an Eva program and a MetAcsl part.
 - Then `util/crc.h`, its variants the author's choice first.
+
+### Scored (2026-12-20)
+
+The push of 6ee926bf, 39359c2c and 28e14edc started `8` #354 and `9`
+#76, each at its first attempt, both green.
+
+| # | scored |
+|---|--------|
+| F1 | **MATCH.** `8` and `9` ran, and no other from the push; its two earlier commits started none. |
+| F2 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; each of its checks' 88 lines #353's. |
+| F3 | **MATCH.** `9` green; `satdiag`'s four jobs ran with `changes`, every other probe's job skipped; its 30 annotations `satdiag`'s notices: two at each RX variant and build type, and at the MSP430 Debug's three and one at each other build type. |
+| F4 | **MATCH.** At each RX variant, Debug and MinSizeRel "saturating_test passes; satdiag exit 0, the test's own run: exit 0; every width agrees", Release and RelWithDebInfo "saturating_test fails 2, exit 1" with VERIFY-312's two lines, and at each build type "candidate: of 576 pairs, usize mul 0, isize mul 0 disagree". |
+| F5 | **MATCH.** At Debug and MinSizeRel each piece as F5 gives it: "u64 sub pieces at (0x0, 0x1): 128-bit difference's high word 0xffffffffffffffff, negative 1, below 0 1, reference 0x0000000000000000", (3, 5) the same, (5, 3) the difference 2; "usize pieces at (0xffffffff, 0xffffffff): a == 0 0, CANON_USIZE_MAX / a 0x1, b <= that 0, b <= CANON_USIZE_MAX / a 0, the condition 0, function 0xffffffff". |
+| F6 | **MATCH.** At RelWithDebInfo, at each variant, the reference compiled alone gives "u64 sub pieces at (0x0, 0x1): 128-bit difference's high word 0xffffffffffffffff, negative 1, below 0 1, reference 0xffffffffffffffff" and (3, 5) "reference 0xfffffffffffffffe", (5, 3) 2: its pieces right, alone, and the whole wrong. |
+| F7 | **MATCH.** At the MSP430, Release, RelWithDebInfo and MinSizeRel not built; Debug "saturating_test fails 3, exit 1" with #75's lines, its own run "exit 1", "usize: of 576 pairs, add 0, sub 0, mul 365 disagree", each other width "add 0, sub 0, mul 0", and "candidate: of 576 pairs, usize mul 0, isize mul 0 disagree". |
+| F8 | **MATCH.** The three product lines of #75, "a == 0 0" in each; "a 0xfffff, b 0xfffff, CANON_USIZE_MAX 0xfffff, CANON_USIZE_MAX / a 0x1000, b <= it 1, a == 0 0, function 0x1, a * b 0x1" and "a 0x3, b 0xfffff, CANON_USIZE_MAX 0xfffff, CANON_USIZE_MAX / a 0x55555, b <= it 1, a == 0 0, function 0xffffd, a * b 0xffffd". |
+| F9 | **MISS.** Each failing build type listed functions of both binaries, and `saturating_mul_usize` whole, "saturating_mul_usize: 136 bytes at 0x252a". But it holds no call of the division, which F9 said: its condition calls the multiplication, the routine its `a * b` calls too, "calla #43364". |
+
+Eight of nine.
+
+**Not predicted.** What the code shows. At the MSP430 the quotient
+alone, `h_div`, divides 0xffffffff by `a`, "mov #-1, r12" and "mov #-1,
+r13" before its call, as VERIFY-312 found. But `b <= CANON_USIZE_MAX / a`
+divides nothing: GCC 9.3's `match.pd` folds an unsigned `-1 / B >= A`
+into a multiplication-overflow check, and the C front end has made the
+constant 0xfffff the all-ones of `unsigned __int20`. Its code, in the
+function, in `h_le_div` and in `h_cond` alike, clears r10, "clr.b r10",
+calls the multiplication and discards its product, and takes r10, never
+set, for the overflow: "mova r10, r12", then "cmpa #0, r12". So the
+condition holds at every pair, "b <= CANON_USIZE_MAX / a 1" at
+(0xfffff, 0xfffff) where "b <= that 0", the quotient passed as a value.
+At RX, `h_ref_usub` at `-O2` computes `b != 0` once, "scne.l r5", and
+uses it both to branch, where it is meant, and for the 128-bit
+difference's high word, "add #-1, r5, r7", where `b == 0` is meant: the
+high word comes out 0 where it is all ones, and "cmp #-1, r7" leaves the
+wrapped difference unclamped. The high word and the sign, each alone,
+use "sceq.l" and are right. At Release, satdiag's subtraction alone fails as at
+RelWithDebInfo, at each variant. The times: `9` under two minutes, each
+`satdiag` job under one and a half.
+
+**Closed.** Both failures are GCC's code, not the simulators'. At the
+MSP430's large model, TI's GCC 9.3.1 at `-O0` compiles
+`saturating_mul_usize`'s bound into an overflow check that never fires:
+on the hardware as under its simulator, the library's product of two
+pointer-width values never saturates there. At RX, GCC 13.3 at `-O2`
+and `-O3` miscompiles the test's 128-bit reference; the library is
+right. The candidate product, at 64 bits for pointer widths of 32 bits
+or fewer, agrees at every leg here and at LEON3. Whether the header
+takes it, and how RX's pin is kept, are the author's: VERIFY-314.
