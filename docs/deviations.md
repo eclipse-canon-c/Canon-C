@@ -75318,6 +75318,7 @@ downloads, before their tests.
 | **ID**         | VERIFY-315 |
 | **Date**       | 2026-12-20 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-20 — Scored: H1 to H6 MATCH. CLOSED: six of six ("Scored", below). `2`, `8`, `9` and `17` green; `saturating_test` "as pinned" at the MSP430's large model at every build type. The Status above is the record as committed. |
 | **Baseline**   | ff91de2a (VERIFY-314's change): `2` #261, red at `msp430 (large)` alone, on the pin this record removes; `8` #355, `9` #77 and `17` #84 green. VERIFY-314's close is pushed with this. |
 | **Scope**      | `tools/msp430/pins.txt`: the large model's pin of `saturating_test`, not built at `-O3`, `-O2` and `-Os`, removed, its history kept beside `checked_test`'s. The sentences that say the test is not built there: `README.md`, `docs/verification.md`, `docs/architectures.md`, `docs/status.md` and `tools/msp430/README.md`. |
 | **Category**   | To-do item '93, its fifth record: VERIFY-314's close, whose G5 missed. |
@@ -75377,3 +75378,27 @@ record pins `saturating.h`'s WP unit in a job of its own, with its
 agreement and smoke pins, VERIFY-311's probe having measured it three
 times. Then `util/crc.h`, whose variants are the author's to choose;
 then '91 and '92.
+
+### Scored (2026-12-20)
+
+The push of fb1236bc, 0ea5108d and 047cbeff started `2` #262, `8` #356,
+`9` #78 and `17` #85, each at its first attempt, all four green.
+
+| # | scored |
+|---|--------|
+| H1 | **MATCH.** `2`, `8`, `9` and `17` ran from the push, and no other; its two earlier commits started none. |
+| H2 | **MATCH.** "msp430 large Debug: 62 tests, 20 passed, 0 failed, 42 not built; as pinned", and so at Release, RelWithDebInfo and MinSizeRel; the four probes' notices #261's; the job green, with no other annotation. |
+| H3 | **MATCH.** `2` green; its annotations, each counted once, #261's but the large model's three at Release, RelWithDebInfo and MinSizeRel, now as pinned, and its two failures, gone. |
+| H4 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; each of its checks' lines as run here, "msp430 check: 43 pins, 62 tests in CMakeLists.txt; 0 problem(s)" among them. |
+| H5 | **MATCH.** `9` green; `satdiag`'s four jobs, each with its one notice, "not run: tools/probes/verify-312/steps does not say run", each toolchain's steps skipped; the other probes' twenty jobs skipped; no other annotation. |
+| H6 | **MATCH.** `17` green; its notice #84's. |
+
+Six of six.
+
+**Not predicted.** Nothing beyond the times. `1` #175 and `10` #34,
+which this push did not start, stand at their first attempt.
+
+**Closed.** `saturating_test` passes wherever the tests run but at RX's
+`-O2` and `-O3`, pinned for GCC's code of its reference, and every pin
+that names it says so. '93's header is done but for its proof, pinned
+in a job of its own: the next record.
