@@ -75412,6 +75412,7 @@ in a job of its own: the next record.
 | **ID**         | VERIFY-316 |
 | **Date**       | 2026-12-20 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-21 — Scored: I1 to I11 MATCH. CLOSED: eleven of eleven ("Scored", below). The ten workflows green; `frama-c-saturating` 963 / 963 in its proof job, its agreement and smoke pins as the probe measured them, its Eva program as pinned at the ten models and in E-ACSL, MetAcsl's core part with it. The Status above is the record as committed. |
 | **Baseline**   | ff91de2a (VERIFY-314's change): `4` #163, `6` #171, `7` #65, `13` #47, `14` #58, `15` #37 and `16` #31 green. 047cbeff (VERIFY-315's change; its close is pushed with this): `8` #356, `9` #78 and `17` #85 green. `9`'s probes that this push starts last ran at #75 (`evaerror`, `diagpush`, `vecrange`, `order`) and #77 (`aorai`, `smoke`, `saturating`). |
 | **Scope**      | `.github/workflows/proofs-core.yml`: the job `frama-c-saturating`. `tools/agreement/agreement.py` (the unit in `UNITS` and `ORDER`) and `tools/agreement/pins/frama-c-saturating.txt`; `tools/smoke/pins/frama-c-saturating.txt`; `tools/eva/programs/saturating.c`, `tools/eva/eva.py`'s `PROGRAMS`, its block in each of `tools/eva/pins/`'s ten files, and its line in `tools/eva/eacsl_pins.txt`; `.github/workflows/eva.yml`'s third notices step named for thirty programs; `tools/metacsl/metacsl.py` (the unit in the core part) and `metacsl.yml`'s header. `tools/probes/verify-311/`: `steps` naming no part, its README; `tools/probes/verify-087/README.md`, the smoke probe's matrix. The documents that count the units, the programs or the verified headers, and `saturating.h`'s rows in `docs/verification.md`. |
 | **Category**   | To-do item '93, its sixth record: the unit VERIFY-311's "What follows" set out, its figures from VERIFY-311's probe. |
@@ -75532,3 +75533,44 @@ its CBMC harnesses, and a proof unit held where the other units are.
 harnesses and the header in `11 · Proofs: machine models`, stay for
 later. Next, '93's second half: `util/crc.h`, whose variants are the
 author's to choose; then '91 and '92.
+
+### Scored (2026-12-21)
+
+The push of 8fb2862a, 9f0b65d2 and b3ff906f started `4` #164, `6` #172,
+`7` #66, `8` #357, `9` #79, `13` #48, `14` #59, `15` #38, `16` #32 and
+`17` #86, each at its first attempt, all ten green.
+
+| # | scored |
+|---|--------|
+| I1 | **MATCH.** `4`, `6`, `7`, `8`, `9`, `13`, `14`, `15`, `16` and `17` ran from the push, ten, and no other; its two earlier commits started none. |
+| I2 | **MATCH.** `4` green; `frama-c-saturating`'s notice "wp_saturating_output.txt: proved 963 / 963; unproved 0; failed/invalid/stepout 0"; the other seventeen notices #163's; no other annotation. |
+| I3 | **MATCH.** `6` green, its thirteen notices #171's; `7` green with no annotation, as at #65. |
+| I4 | **MATCH.** The unit's three jobs and its report green: "frama-c-saturating, Alt-Ergo alone: proved 947 / 963", "frama-c-saturating, Z3 alone: proved 963 / 963", "frama-c-saturating, CVC5 alone: proved 957 / 963"; "Proved by WP itself 691 (Qed 691); by all three provers alone 196; by two 10 (CVC5+Z3 10); by one 6 (Alt-Ergo 0, Z3 6, CVC5 0); by none 0. Proved, with Terminating and Unreachable: 963 / 963", "Unproved: the 0 names its job pins. Against its pins: 0 difference(s)"; "frama-c-saturating two CVC5+Z3 (10)" and "frama-c-saturating one Z3 (6)", each naming its pin file's goals. |
+| I5 | **MATCH.** `13` green; "28 unit(s)", `ORDER`'s list, the unit before `frama-c-checked`; "28 of 28 units: 78114 goals, Terminating and Unreachable 3305 of them; proved by WP itself 65118", "by none 678" and "proved, with Terminating and Unreachable, 77436 / 78114"; each of the 28 "Against its pins: 0 difference(s)"; the other units' notices #47's but the figures set aside: each prover's alone, the goals one, two or three provers prove alone, and the slow goals. |
+| I6 | **MATCH.** `14` green. "saturating @ x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; functions 31/31", "as pinned", and the same at the nine other models; every other program's notice #58's, times aside. "x86_64: 28 programs; 28 reach their end, 18 with every check confirmed; alarms 3; program calls 0 invalid, 64 unknown; library calls 0 invalid, 13 unknown; 28 as pinned", and the nine other models' lines #58's with 28 for 27 and 18 for 17; "mdr: MdR's SARIF for 280 of 280 runs (28 programs at 10 machine models)", "open 30", "levels error 6880"; "mdr pins", "mdr upload" and "mdr others" #58's, and the ten warnings of SARIF's fingerprints. "28 of 28 programs compile with gcc and return 0 under ASan and UBSan". "e-acsl pins: as pinned, 28 programs: runs 12, stops: mkBinOp 6, stops: does not finish 10"; "e-acsl: 12 of 28 programs as E-ACSL runs them: instrumented 12, compiled 12, run to their end 12; annotations failed 0, verdicts unsound 0, CHECKs failed 0"; "e-acsl stopped" #58's; "inserted in the 12 instrumented programs". Aorai's ten notices #58's. |
+| I7 | **MATCH.** `15` green; "core: 12 units, 4 rules; runs without data 0; check rows that name none of their rule's names 0; goals not proved that no check accounts for 0; differences from the pins 0"; "ptr no check; saturating no check; checked no check" at both heap rules; "not stated (no contract.h): bits saturating checked compare-order compare lifetime" at both handler rules; the counts of checks and every other part's notices #37's, times aside. |
+| I8 | **MATCH.** `16` green; "28 unit(s)", `ORDER`'s list; "frama-c-saturating: smoke tests 166, passed 166, failed 0; as pinned"; the other units' notices #31's, times aside. |
+| I9 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, line for line, its bases too; the checks' lines #356's but five, each as measured: "agreement check: 28 units against their jobs, 57 included files", "eva check: 28 programs, 10 models, 0 problem(s)", "metacsl check: 28 units and 2 rule-breakers", "smoke check: 28 units, 28 pin files" and "161531 .github/workflows/proofs-core.yml". |
+| I10 | **MATCH.** `9` green; the jobs of `evaerror`, `diagpush`, `vecrange`, `order`, `aorai`, `smoke` and `saturating` ran, and the other probes' thirteen jobs were skipped; the first four's annotations #75's, `evaerror`'s times aside, `aorai`'s and `smoke`'s #77's; "proof: not run; tools/probes/verify-311/steps names no part", the same of `alt-ergo`, `z3`, `cvc5` and `smoke`, and "not run: tools/probes/verify-311/steps names no prover part"; Frama-C's setup skipped in each part. |
+| I11 | **MATCH.** `17` green; its notice #85's. |
+
+Eleven of eleven.
+
+**Not predicted.** `saturating.c` adds to E-ACSL 136 checks, 2070 where
+#58 had 1934, and 30 annotations it does not translate, each an
+"assigns clause in behavior" (884 then, 914 now); to MdR's SARIF 3620
+results, 362 at each model, each pass and of level none. The unit's
+times: its proof job 3.3 minutes, `frama-c-checked`'s 3.5; its slowest
+prover alone, Alt-Ergo, 8.9 minutes, `checked.h`'s 9.1; its smoke tests
+4.6. At `frama-c-range` one goal Z3 alone proved at #47 is proved by
+CVC5 too ("one Z3 (13)", "two CVC5+Z3 (10)"), within I5's set-asides.
+`1` #175 and `10` #34, which this push did not start, stand at their
+first attempt.
+
+**Closed.** `saturating.h` is a proof unit as the other 27 are: its
+proof job, prover agreement, smoke tests, Eva at the ten models with
+E-ACSL, and MetAcsl hold it. '93's header is done. `checked.h`'s
+pointer to it waits for that header's next change; CPAchecker on its
+harnesses and the header in `11 · Proofs: machine models` stay the
+author's rows. Next, '93's second half: `util/crc.h`, its variants the
+author's to choose.
