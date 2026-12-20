@@ -1260,14 +1260,14 @@ For what Canon-C intentionally omits, established C libraries exist:
 > `-O0`, where its code does not fit the model's 64 KB. At the large model
 > TI's assembler rejects `checked.h`'s test: GCC compares a 20-bit value
 > with `PTRDIFF_MIN`, -0x80000, as `CMPA`'s immediate, which binutils'
-> MSP430 assembler refuses until 2.45 (VERIFY-142). It rejects
-> `saturating.h`'s too, but at `-O0`, where the test is built and passes
-> since VERIFY-314. Until then it failed there: TI's GCC 9.3.1 folds
+> MSP430 assembler refuses until 2.45 (VERIFY-142). `saturating_test`
+> passes at both models and every build type since VERIFY-314, whose
+> header multiplies in the type twice as wide where `usize` has 32 bits
+> or fewer. Until then the large model's assembler rejected it past
+> `-O0`, and at `-O0` it failed: TI's GCC 9.3.1 folds
 > `saturating_mul_usize`'s `b <= CANON_USIZE_MAX / a` into an overflow
 > check whose code never sets its flag, so that no product saturated
-> (VERIFY-313); the header now multiplies in the type twice as wide where
-> `usize` has 32 bits or fewer. At the small model it passes at every
-> build type. Each
+> (VERIFY-313). Each
 > test that does not build or pass is pinned with the reason
 > (`tools/msp430/pins.txt`, VERIFY-097).
 > On AVR, the job `avr` (VERIFY-213) builds each test with Ubuntu 26.04's

@@ -2002,9 +2002,10 @@ and divides nothing:
   `saturating_mul_usize`'s `b <= CANON_USIZE_MAX / a` into a
   multiplication-overflow check whose code never sets its flag, so that
   no product saturated, on the hardware as under the simulator. At
-  `-O3`, `-O2` and `-Os` the test is not built, the assembler refusing
-  a 20-bit immediate of `PTRDIFF_MIN`, as for `checked_test`
-  (`tools/msp430/pins.txt`).
+  `-O3`, `-O2` and `-Os` the test was not built, the assembler refusing
+  `saturating_mul_isize`'s comparison of a 20-bit operand with
+  `PTRDIFF_MIN` as an immediate, as it refuses `checked_test`'s; it is
+  built and passes there too since VERIFY-314's run.
 
 ### Reproduction
 

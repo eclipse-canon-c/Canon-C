@@ -66,22 +66,14 @@ checked_test               small   Debug   not-built
 # 20-bit value with PTRDIFF_MIN, -0x80000, as CMPA's immediate, and binutils
 # checks ADDA's, CMPA's and SUBA's immediates against -0x7ffff until 2.45
 # (VERIFY-141's run; VERIFY-142 probes the assembler).
+# saturating_test.c was not built here either, at -O3, -O2 and -Os, from
+# VERIFY-311's run to VERIFY-313: saturating_mul_isize compared its
+# operands with PTRDIFF_MIN. Since VERIFY-314 it multiplies in i64 at this
+# model, and the test is built and passes at every build type (VERIFY-314's
+# run); at -O0 it failed until then, TI's GCC 9.3.1 folding
+# saturating_mul_usize's b <= CANON_USIZE_MAX / a into an overflow check
+# that never fires (VERIFY-313).
 checked_test               large   all     not-built
-
-# saturating_test.c, for the same reason, at -O3, -O2 and -Os (VERIFY-311's
-# run, "expected value of first argument of cmpa to fit into 20-bits").
-# Until VERIFY-313, saturating_mul_isize compared its operands with
-# PTRDIFF_MIN; since VERIFY-314 it multiplies in i64 at this model. But
-# saturating_add_isize and saturating_sub_isize still compute
-# PTRDIFF_MIN - b and PTRDIFF_MIN + b in 20 bits, and GCC 9.3's 20-bit
-# addition, read in its source (msp430.md's addpsi3, whose constraint L
-# admits -2^20 to 2^19), is ADDA with the immediate where b is in a
-# register: VERIFY-314 predicts the test still not built here. At -O0 the
-# assembler takes it, and the test passes since VERIFY-314; from
-# VERIFY-311 to VERIFY-313 it failed there, saturating_mul_usize never
-# saturating: TI's GCC 9.3.1 folds its b <= CANON_USIZE_MAX / a into an
-# overflow check that never fires (VERIFY-313).
-saturating_test            large   Release,RelWithDebInfo,MinSizeRel  not-built
 
 # util/stopwatch.h calls clock_gettime, which newlib declares not under
 # -std=c99 (as Cortex-M's newlib, tools/cortexm/pins.txt).
