@@ -74673,3 +74673,182 @@ What failed was a division routine of the `xtensa` job's own; a division
 GCC turned negative, under QEMU's bug at LEON3; and two cases not yet
 explained, RX at `-O2` and `-O3` and the MSP430's large model at `-O0`.
 VERIFY-312 takes them up.
+
+---
+
+## VERIFY-312: Pre-registration — '93: `saturating_test`'s Failures at VERIFY-311's Run, Pinned at LEON3, RX and the MSP430's Large Model; `xtensa`'s `__divdi3` Fixed; `saturating.h`'s Comment on Its Divisions Corrected; a Probe of What Fails at RX and the MSP430, Measured First; Seventeen Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-312 |
+| **Date**       | 2026-12-20 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 28bbbb0a (VERIFY-311's change; its close is pushed with this): `1` #173, `3` #180, `4` #161, `5` #164, `6` #169, `7` #63, `8` #352, `10` #31 and #32, `11` #35, `13` #45, `14` #56, `15` #35, `16` #29, `17` #82 and `18` #29 green; `9` #74 green, its eighteen probes; `2` #259 red, seven jobs, 23 differences from their pins, each `saturating_test`'s. |
+| **Scope**      | `tools/leon/pins.txt`, `tools/renesas/pins.txt` and `tools/msp430/pins.txt`: `saturating_test`'s outcomes at #259, each with its reason. `tools/xtensa/libgcc.c`'s `__divdi3`. `core/primitives/saturating.h`'s comment on its divisions, its code unchanged. `tools/probes/verify-312/`, new, and `probes.yml`'s two jobs; `tools/probes/verify-311/steps`' comment, its parts unchanged. The documents that describe what changes: `README.md`, `RELEASES.md`, `docs/architectures.md`, `docs/status.md`, `docs/verification.md`, the READMEs of `tools/leon/`, `tools/renesas/`, `tools/msp430/`, `tools/xtensa/` and `tools/probes/verify-311/`, and the workflow map. |
+| **Category**   | To-do item '93, its second record. The author's answers of 2026-12-20, after VERIFY-311's run: LEON3, "if leon3 is special case, we shouldnt change the general case right ? you decide what to do": the header kept, its failure pinned, its comment corrected; RX, measured in CI; the MSP430, probed in CI and pinned meanwhile. |
+
+### What is missing
+
+VERIFY-311's run left `2 · Platforms` red: `saturating_test` failed at
+23 of its 180 pairs of leg and build type. Two causes were found after
+the run (its close): `xtensa`'s own `__divdi3`, and, at LEON3, a
+division GCC turns negative, which Ubuntu's QEMU 8.2.2 divides as
+unsigned. Two were not: RX's three variants at `-O3` and `-O2`, from
+`u64 (0, 1)` on, and the MSP430's large model at `-O0`, where
+`saturating_mul_usize(CANON_USIZE_MAX, 2u)` is not saturated. The test
+prints its first case alone, without the operation or the values, and
+neither toolchain runs here. And `saturating.h`'s comment says each of
+its divisors is positive, which GCC's code is not.
+
+### What is decided
+
+- **LEON3: the header kept, the failure pinned.** Two negative operands
+  of `saturating_mul_isize` are compared by their magnitudes, `-a` with
+  `CANON_ISIZE_MAX / (-b)`; GCC folds that quotient into
+  `(-CANON_ISIZE_MAX) / b`, a division by a negative divisor, which C
+  defines and SPARC's SDIV computes; QEMU 8.2.2's does not (QEMU's issue
+  2319, which `checked_test`'s pin at `-O0` already names). As the author
+  said, a special case does not change the general one:
+  `tools/leon/pins.txt` gains `saturating_test all leon3 all fails 2`,
+  both toolchains, every build type, #259's outcome, with the reason;
+  ERC32, under GDB's simulator, passes. The header's comment that each
+  divisor is positive is corrected to what GCC does and where it fails;
+  its code does not change.
+- **`xtensa`: fixed.** `tools/xtensa/libgcc.c`'s `__divdi3` gives
+  `__divmoddi4` a remainder to store: libgcc2.c's stores it whatever the
+  pointer, unlike `__udivmoddi4`, and the null one it had was a store to
+  address 0, exception 15 at #259's four legs.
+- **RX: pinned as measured, and measured.** `tools/renesas/pins.txt`
+  gains `saturating_test rx,rx-nofpu,rx-be Release,RelWithDebInfo fails
+  2`, #259's outcome, its reason not yet known.
+- **The MSP430: pinned as measured, and measured.**
+  `tools/msp430/pins.txt`'s `saturating_test large all not-built`, which
+  VERIFY-311 predicted from `checked_test`'s, becomes what #259 measured:
+  `not-built` at Release, RelWithDebInfo and MinSizeRel, the assembler's
+  `CMPA` immediate, and `fails 3` at Debug.
+- **The probe**, `tools/probes/verify-312/`, in `9 · Probes`, report
+  only: `satdiag-rx`, a job for each RX variant, and `satdiag-msp430`, the
+  large model, each built as `2`'s `renesas` and `msp430` jobs build it,
+  with their toolchains: the RX one from the `renesas` jobs' Actions
+  cache entry, restored and not saved (built, up to two hours, if
+  missing), TI's from the `msp430` jobs' (fetched, its SHA-256 checked, if
+  missing). At each build type, `satdiag_probe.py` runs `saturating_test`;
+  where it fails, prints in the log the code of the test's functions of
+  the width that failed, by the toolchain's `objdump`; then builds
+  `satdiag.c` with the flags and the link CMake gives the test, without
+  `-Werror`, and runs it: the test again, its `main` renamed; every
+  operation at each width's 24 edge values, pair by pair, as the test
+  takes them, compared with its reference, each case that disagrees
+  printed with the function's value, the reference's and, at an unsigned
+  width, plain C's, four a width, and the counts; and what
+  `saturating_mul_usize` computes on the way for the MSP430's failing
+  operands. A notice a build type, and at the MSP430 a second, the
+  product's values. The file `steps` says whether it runs.
+- **VERIFY-311's probe runs again**, `probes.yml` changing: its parts as
+  they are, a second measure of each prover alone on `saturating.h`
+  before a record pins the unit; its `steps` says so.
+- **The documents**: the pins' reasons in the four tools' READMEs;
+  `docs/verification.md`'s section on `saturating.h`, where its test
+  fails; `README.md`'s MSP430 lines and its RX notes; `RELEASES.md`;
+  `docs/architectures.md`'s rows of RX, the MSP430 and LEON3;
+  `docs/status.md`'s MSP430 row, which said every test that builds there
+  passes; and the workflow map.
+
+### Measured here
+
+- **`xtensa`**, its job's own packages: `xtensa.py run lx106
+  --report-only` with the fixed `libgcc.c`, at each of the four build
+  types "62 tests, 59 passed, 0 failed, 3 not built (impl_defined_test,
+  file_test, stopwatch_test); as pinned".
+- **LEON3**: `satdiag.c` built for `-mcpu=leon3` by Ubuntu's
+  `sparc64-linux-gnu-gcc` 13.3.0 at `-m32`, with a small C library of its
+  own (Ubuntu has no newlib for SPARC), and run under Ubuntu's
+  `qemu-sparc` 8.2.2: at `-O0`, `-O2`, `-O3` and `-Os`, the test's two
+  lines as at #259, "FAIL  isize(0xffffffffffffffff,
+  0xffffffffffffffff)" and line 368's, and "DIAG isize: of 576 pairs, add
+  0, sub 0, mul 33 disagree", every other width "add 0, sub 0, mul 0";
+  each case listed gives the function's 0x7fffffff where the reference
+  gives the product, 1 for (-1, -1). The 33 are the 37 products of two
+  negative edges that fit, but the four equal to the maximum.
+- **The host**: `satdiag.c` with the test's flags, `-Werror` among them,
+  built by GCC 14 and Clang 18 at `-O0` and `-O2`: "saturating_test: 32
+  passed, 0 failed", and each width "add 0, sub 0, mul 0 disagree".
+- **GCC 9.3.0's source**, TI's GCC being 9.3.1.11, read from GitHub's
+  mirror of GCC (`releases/gcc-9.3.0`): `c-typeck.c` shortens an
+  unsigned division, and `c-common.c`'s `shorten_binary_op` takes the
+  narrower type a constant operand fits, here `unsigned __int20`, of
+  PSImode; `expmed.c`'s `expand_divmod` widens the operands with
+  `convert_modes`, and `expr.c`'s `convert_modes` takes a constant of a
+  mode not of class `MODE_INT` as of `MAX_MODE_INT`, all its bits
+  significant. Over the test's 576 pairs of `usize` edges, the quotient
+  so computed, 0xffffffff / a cut to 20 bits, gives 184 products wrong,
+  the first at (2, 0xfffff), and the example's at (0xfffff, 2); the sum,
+  which divides nothing, none.
+- **The probe's script**, with stand-in tools: the host's GCC under the
+  names `msp430-elf-gcc` and `rx-elf-gcc`, its options of those targets
+  dropped, and a runner that runs the binary itself, at Debug and
+  Release, `saturating_test` alone built: each build type's notice as
+  designed; with a copy of the header, first on the include path, whose
+  `saturating_mul_u64` gives 1 at a zero operand, the failure path: the
+  test's two lines, the u64 functions' code in the log, and satdiag's
+  "u64 mul(0x0000000000000000, 0x0000000000000001): function
+  0x0000000000000001, reference 0x0000000000000000, plain
+  0x0000000000000000" among its cases, and "u64: of 576 pairs, add 0, sub
+  0, mul 24 disagree". Neither RX's toolchain nor TI's runs here.
+- **The pins' checks**: "leon check: 10 pins, 62 tests in CMakeLists.txt;
+  0 problem(s)", `renesas`' 12 pins and `msp430`'s 45, each with 0
+  problem(s).
+- **`which_workflows.py`**: `1` to `11` and `13` to `18`; `12` and `19`
+  not; `9` all 19 probes, `13` and `16` all 27 units, `14` no program.
+  Its check: "workflow lists: 19 workflows, 864 files their jobs read
+  against their paths: 0 problem(s)", 846 at #352: `9`'s new jobs read
+  18 more, the probe's four files, `tools/renesas/`'s seven,
+  `tools/msp430/`'s five, `tools/cortexm/cortexm.py` and the test.
+- **`8`'s 28 steps** on the change, none failing: Record coverage's
+  report #352's line for line, the bases aside; each check's lines
+  #352's but "leon check: 10 pins, 62 tests in CMakeLists.txt; 0
+  problem(s)", "renesas check: 12 pins, …" and "msp430 check: 45 pins,
+  …" (9, 11 and 44 at #352), the workflow lists' line above, and
+  `probes.yml`'s size, "85714 .github/workflows/probes.yml" (78708).
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| E1 | **The workflows**: `1` to `11` and `13` to `18` run from the push, seventeen, and no other; the push's two earlier commits start none; a scheduled run aside. | another set | H: `which_workflows.py` |
+| E2 | **`1`**: green; its notices #173's, MSVC's version, MSYS2's cache warning and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | H: what it builds changes by a comment |
+| E3 | **`2`'s seven red jobs green**, each leg "as pinned": at `renesas`' `rx`, `rx-nofpu` and `rx-be`, Release and RelWithDebInfo, and at LEON3's four build types in `leon` and in `gaisler`'s two BCC2 legs, #259's notice with "as pinned" where it named the difference, `saturating_test 2` among the failed; at `xtensa`'s four, "62 tests, 59 passed, 0 failed, 3 not built (impl_defined_test, file_test, stopwatch_test); as pinned"; at `msp430`'s large model, Debug, "62 tests, 19 passed, 1 failed (saturating_test 3), 42 not built; as pinned", its three others #259's; no error. | a leg not as pinned, or another count | H: `xtensa` run here; the others #259's outcomes, pinned |
+| E4 | **`2`'s other notices**: #259's, each counted once however many times GitHub's API lists it; times, `embedded`'s slowest header, the `armhf-native` legs' processors, `cheri-run`'s login time, the Actions cache's warnings of an entry another job saves, and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: GitHub's runners and Docker Hub |
+| E5 | **`3`**: green; its notices #180's, MSVC's version and times aside; no other annotation. | a failure, or another notice | H: the code it analyzes and covers unchanged |
+| E6 | **`4`, `5`, `6`, `7`, `10` and `11`**: green, their notices #161's, #164's, #169's, #63's, #31's and #35's, times aside; no other annotation. | a failure, or another notice | H: nothing they prove or measure changes |
+| E7 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #352's but those Measured here names, each as measured. | a failure, an annotation, or another line | H: run here |
+| E8 | **`9`'s seventeen older probes**: green, their annotations #74's, the two warnings of artifacts with no files among them; times, the alignment probe's processors and GitHub's notices of queue times aside. | a failure, or another annotation | H: their files unchanged |
+| E9 | **`9`'s saturating probe**: its five parts and its report green, with no error; "[wp] Proved goals: 963 / 963" with the three provers together, and "166 smoke tests, 166 passed, 0 failed"; each prover's figures alone, and the report's lines for the pin file, not predicted. | a part red, or another count of those two | M–H: the code WP proves unchanged; a prover's time can pass its limit |
+| E10 | **`satdiag-rx`**: its three jobs green. At each variant, at Debug and MinSizeRel, "saturating_test passes; satdiag exit 0, the test's own run: exit 0; every width agrees"; at Release and RelWithDebInfo, "saturating_test fails 2, exit 1 (FAIL  u64(0x0000000000000000, 0x0000000000000001); FAIL  test/core/primitives/saturating_test.c:349  bad == 0u)", satdiag's own run of the test exit 1, and its cases at `u64` alone, every other width agreeing. | a job red, another outcome of the test, a case at another width, or none at `u64` where the test fails | M: the test's outcomes are #259's; satdiag, with the test's flags but code of its own beside it, does not run here |
+| E11 | **RX's cases**: at Release and RelWithDebInfo, in each case satdiag lists, the function's value is the exact result, and plain C's too; the reference's is not. | a case whose function value is not the exact result | L: reasoned only, neither code run here at `-O2`; the signed 64-bit checks, through the same 128-bit helpers, pass |
+| E12 | **`satdiag-msp430`**: green. At Release, RelWithDebInfo and MinSizeRel, "saturating_test not built: assembler: Error: expected value of first argument of cmpa to fit into 20-bits"; at Debug, "saturating_test fails 3, exit 1" with #259's three lines, satdiag's own run of the test exit 1, and its cases at `usize`'s product alone, every other width and operation agreeing. | the job red, another outcome, or a case at another width or operation | M: #259's outcomes; satdiag does not run here |
+| E13 | **The MSP430's product, what goes wrong**: at Debug, satdiag's product lines give the operands as `unsigned long` right, and `CANON_USIZE_MAX` 0xfffff; at (`CANON_USIZE_MAX`, 2) and at (2, `CANON_USIZE_MAX`), `CANON_USIZE_MAX / a` above the true quotient, 0x1 and 0x7ffff, "b <= it 1", and the function's value other than 0xfffff; at (1, `CANON_USIZE_MAX`), "function 0xfffff". | an operand converted wrong, or either quotient right | M: reasoned from #259's lines: `saturating_add_usize` converts the same operands to 32 bits, without dividing, and passes at (1, 0xfffff), before (2, 0xfffff) in the test's order; with the quotients right, `2 <= 1` and `0xfffff <= 0x7ffff` would have to hold |
+| E14 | **The MSP430's product, why**: GCC divides `CANON_USIZE_MAX / a` at 20 bits, the constant fitting there, and widens the 20-bit 0xfffff, which RTL holds as -1, to 0xffffffff, so that the quotient is 0xffffffff / a, cut to 20 bits. So the product notice is, word for word, "a 0x2, b 0xfffff, CANON_USIZE_MAX 0xfffff, CANON_USIZE_MAX / a 0xfffff, b <= it 1, function 0xffffe, a * b 0xffffe; a 0xfffff, b 0x2, CANON_USIZE_MAX 0xfffff, CANON_USIZE_MAX / a 0x1000, b <= it 1, function 0xffffe, a * b 0xffffe; a 0x1, b 0xfffff, CANON_USIZE_MAX 0xfffff, CANON_USIZE_MAX / a 0xfffff, b <= it 1, function 0xfffff, a * b 0xfffff"; satdiag's usize line "usize: of 576 pairs, add 0, sub 0, mul 184 disagree", its first cases (2, 0xfffff), (2, 0xffffe), (2, 0xffffd) and (2, 0x80000), the function's 0xffffe, 0xffffc, 0xffffa and 0, the reference's and plain C's 0xfffff. | another value in the notice, another count, or other cases | L–M: GCC 9.3.0's source, read here: the C front end divides an unsigned quotient in the narrower type its operands fit (`shorten_binary_op`), and `convert_modes` takes a constant of a mode not `MODE_INT`, PSImode's being `MODE_PARTIAL_INT`, as of the widest mode; TI's 9.3.1.11 not read; 184 is that model over the test's edges |
+| E15 | **`13` and `16`**: all 27 units each, green; `16`'s notices #29's; `13`'s #45's, each prover's figures alone, the goals one, two or three provers prove alone, and the slow goals aside. | a failure, or another notice | H: no unit includes a changed file; all run, the header being under `core/` |
+| E16 | **`14` and `15`**: green, their annotations #56's and #35's, `14`'s ten warnings of SARIF's fingerprints among them. | a failure, or another annotation | H: no program and no part reads a changed file |
+| E17 | **`17`**: green; its notice #82's. | another notice | H: the README's examples unchanged |
+| E18 | **`18`**: green, 22 jobs, their notices #29's, their slowest harnesses and times aside. | a failure, or another notice | H: the code it checks unchanged |
+
+**Not predicted**: what satdiag finds at RX beyond E10 and E11, which
+operations and how many cases; WP's figures for `saturating.h` with each prover alone;
+whether the toolchains' cache entries hold (a miss of RX's builds it, up
+to two hours); the times; GitHub's notices of queue times and how many
+times its API lists a notice; MSVC's versions.
+
+### What follows
+
+- VERIFY-313, from what the probe finds: RX and the MSP430 fixed where
+  the fault is the header's or the test's, or explained and kept pinned
+  where it is a compiler's or a simulator's, the author's call where it
+  is a choice; the probe closed, its `steps` saying so.
+- Then the unit `frama-c-saturating`, from VERIFY-311's probe's two runs:
+  its job in `4 · Proofs: core/`, its pin file in
+  `tools/agreement/pins/`, its smoke pins, an Eva program and a MetAcsl
+  part; and `checked.h`'s comment pointing to `saturating.h`.
+- Then `util/crc.h`, one function a named CRC, each tested against its
+  published check value; its set of variants the author's choice first.
