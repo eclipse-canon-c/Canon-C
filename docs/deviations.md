@@ -75308,3 +75308,72 @@ now wrong, and goes, with the sentences that say the test is not built
 there: VERIFY-315. `1`'s Cygwin leg and `10`'s proof of `option.h` at
 `msp430_small`, which the header does not reach, stopped at their
 downloads, before their tests.
+
+---
+
+## VERIFY-315: Pre-registration — '93: the MSP430's Large Model Builds `saturating_test` at Every Build Type, Its Pin Removed; Four Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-315 |
+| **Date**       | 2026-12-20 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | ff91de2a (VERIFY-314's change): `2` #261, red at `msp430 (large)` alone, on the pin this record removes; `8` #355, `9` #77 and `17` #84 green. VERIFY-314's close is pushed with this. |
+| **Scope**      | `tools/msp430/pins.txt`: the large model's pin of `saturating_test`, not built at `-O3`, `-O2` and `-Os`, removed, its history kept beside `checked_test`'s. The sentences that say the test is not built there: `README.md`, `docs/verification.md`, `docs/architectures.md`, `docs/status.md` and `tools/msp430/README.md`. |
+| **Category**   | To-do item '93, its fifth record: VERIFY-314's close, whose G5 missed. |
+
+### What is missing
+
+At VERIFY-314's run `saturating_test` was built at the MSP430's large
+model at `-O3`, `-O2` and `-Os`, where its pin says it is not, and
+passed: "msp430 large Release: 62 tests, 20 passed, 0 failed, 42 not
+built; 1 difference(s): saturating_test (pinned not-built, passes)", and
+so at RelWithDebInfo and MinSizeRel. The job failed on the pin, and with
+it `2`. The 20-bit comparison with `PTRDIFF_MIN` that the assembler
+refused was `saturating_mul_isize`'s alone, which VERIFY-314's header
+computes in `i64` there.
+
+### What is decided
+
+- **The pin** goes. `checked_test`'s pin at the large model, which
+  stays, keeps the history in its comment: not built at `-O3`, `-O2`
+  and `-Os` from VERIFY-311's run to VERIFY-313, built and passing at
+  every build type since VERIFY-314.
+- **The documents** say that the test passes at both models and every
+  build type since VERIFY-314, and why it did not before.
+- Nothing else: the header, the tests and every other pin are as
+  VERIFY-314's run measured them. `1`'s Cygwin leg and `10`'s proof of
+  `option.h` at `msp430_small`, which stopped at their downloads at
+  VERIFY-314's run, are not started by this change.
+
+### Measured here
+
+- **The pins' check**: "msp430 check: 43 pins, 62 tests in
+  CMakeLists.txt; 0 problem(s)".
+- **The workflows**: `which_workflows.py` gives `2`, `8`, `9` and `17`;
+  at `9`, the probe `satdiag` alone.
+- **`8`'s steps**, run here at this record's commits: 28 steps, 0 failed.
+  Record coverage's report is #355's line for line, the bases aside.
+  Every line of the checks is #355's but "msp430 check: 43 pins, 62
+  tests in CMakeLists.txt; 0 problem(s)", where #355's has 44.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| H1 | **The workflows**: `2`, `8`, `9` and `17` run from the push, four, and no other; the push's two earlier commits start none; a scheduled run aside. | another set | H: `which_workflows.py` |
+| H2 | **`2`'s MSP430, large model**: "msp430 large Debug: 62 tests, 20 passed, 0 failed, 42 not built; as pinned", and the same at Release, RelWithDebInfo and MinSizeRel; its four probes' notices #261's; the job green, with no other annotation. | another notice, or the job red | H: measured at #261, the pin the only difference |
+| H3 | **`2`'s other notices**: #261's, each counted once however many times GitHub's API lists it; times, the `armhf-native` legs' processors, `cheri-run`'s login time, the Actions cache's warnings and GitHub's notices of queue times aside; `2` green, no other annotation. | a failure, or another notice or annotation | M–H: nothing it builds has changed; the runners' downloads and Docker Hub |
+| H4 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #355's but the one Measured here names, as measured. | a failure, an annotation, or another line | H: run here |
+| H5 | **`9`**: green; `satdiag`'s four jobs, each with its one notice, "not run: tools/probes/verify-312/steps does not say run", no toolchain set up; every other probe's job skipped; no other annotation. | a job red, another set of jobs, or another annotation | H: as at #77 |
+| H6 | **`17`**: green; its notice #84's. | another notice | H: the README's examples unchanged |
+
+**Not predicted**: the time of each workflow.
+
+### What follows
+
+If H1 to H6 hold, '93's header is done but for its proof: the next
+record pins `saturating.h`'s WP unit in a job of its own, with its
+agreement and smoke pins, VERIFY-311's probe having measured it three
+times. Then `util/crc.h`, whose variants are the author's to choose;
+then '91 and '92.
