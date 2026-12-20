@@ -74377,6 +74377,7 @@ and CRCs.
 | **ID**         | VERIFY-311 |
 | **Date**       | 2026-12-20 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-20 — Scored: D1, D4 to D9, D11, D12, D14 and D16 to D18 MATCH; D2, D3, D10, D13 and D15 MISS. CLOSED: thirteen of eighteen ("Scored", below). Sixteen workflows green, `2` red: `saturating_test` failed at 23 of its 180 pairs of leg and build type, at RX's `-O2` and `-O3`, LEON3, `xtensa` and the MSP430's large model at Debug. Two causes found after the run: `xtensa`'s own `__divdi3` stored a remainder through a null pointer, and GCC folded a division the header kept positive into a negative divisor, which Ubuntu's QEMU 8.2.2 takes as unsigned at LEON3. WP proved all 963 of the header's goals. The Status above is the record as committed. |
 | **Baseline**   | a767de2f (VERIFY-310's change; its close is pushed with this): `1` #172, `2` #258, `3` #179, `4` #160, `5` #163, `6` #168, `7` #62, `8` #351, `10` #30, `11` #34, `13` #44, `14` #55, `15` #34, `16` #28, `17` #81 and `18` #28 green; `9`'s seventeen probes green at their last runs, #73 (`aorai`, `char`, `g11`, `g4`, `hmframe`, `m4gap`, `pointer`, `smoke`), #72 (`g13`) and #62 (the nine others). |
 | **Scope**      | `core/primitives/saturating.h`, new: thirty functions, each with a contract. `test/core/primitives/saturating_test.c`, new, with a fuzz twin, and its line in `CMakeLists.txt`. `tools/cbmc/saturating.c`, new; `cbmc.py`'s unit, solvers and undecided harnesses; `cbmc.yml`'s job `cbmc-saturating`. `tools/probes/verify-311/`, new, and `probes.yml`'s two jobs. The pins the header and the test move: `tools/size/pins.txt`, `tools/metrics/pins.txt`, `tools/freestanding/pins.txt`, `tools/msp430/pins.txt` and `analysis.yml`'s CompCert pins, with their comments. The documents that describe what changes: `README.md`, `CHEATSHEET.md`, `RELEASES.md`, `docs/architectures.md`, `docs/code-size.md`, `docs/frama-c.md`, `docs/status.md`, `docs/traceability.md`, `docs/verification.md`, `tools/arc/README.md`, `tools/cbmc/README.md`, `tools/renesas/README.md`, `tools/tricore/README.md` and the workflow map. |
 | **Category**   | To-do item '93, its first record. The author's choices (2026-12-19): '93 before the cheatsheet, with the project's documents brought up to what it changes; a header of its own beside `checked.h`; the names `saturating_add_u8` and the like; every width, both signs; two records, this one the header, its test and its CBMC harnesses with WP's proof report-only, the next its pins. |
@@ -74616,3 +74617,59 @@ versions.
   models`.
 - Then `util/crc.h`, one function a named CRC, each tested against its
   published check value; its set of variants the author's choice first.
+
+### Scored (2026-12-20)
+
+The push of 88811140, 7548af79 and 28bbbb0a started the seventeen
+workflows `which_workflows.py` names, each at its first attempt: `2` #259
+red, the sixteen others green. `10`'s weekly run, #32, came on the same
+commit four and a half hours later, green.
+
+| # | scored |
+|---|--------|
+| D1 | **MATCH.** `1` to `11` and `13` to `18` ran, seventeen, and no other from the push; its two earlier commits started none. |
+| D2 | **MISS.** `1` green, its notices #172's but the counts D2 names: "62 of 62 tests passed" at the `win32`, `win-arm64` and `freebsd` legs, "62 of 62 test binaries need cygwin1.dll" at `cygwin`'s two, MSVC 19.52.37032.0 as at #172. But a warning at `mingw (Debug)`, MSYS2's cache, "Unable to reserve cache with key msys2-pkgs", which earlier records set aside and D2 did not. |
+| D3 | **MISS.** `2` red: seven jobs failed, with 23 differences from their pins, each `saturating_test`. At `renesas`' `rx`, `rx-be` and `rx-nofpu`, Release and RelWithDebInfo, "FAIL u64(0x0000000000000000, 0x0000000000000001)" and line 349's EXPECT, `fails 2`, Debug and MinSizeRel passing. At LEON3's four build types, in `leon` and in `gaisler`'s two BCC2 legs, "FAIL isize(0xffffffffffffffff, 0xffffffffffffffff)" and line 368's, `fails 2`. At `xtensa`'s four, "canon-xtensa: exception 15 at 0x60006233, address 0x00000000", exit 70. At `msp430`'s large model, Debug built it, where the pin said not built, and it failed: "saturating_test (pinned not-built, fails 3)", its first lines "saturating_mul_usize(CANON_USIZE_MAX, 2u) == CANON_USIZE_MAX" and "FAIL usize(0x0000000000000002, 0x00000000000fffff)"; Release, RelWithDebInfo and MinSizeRel did not build it, as pinned ("expected value of first argument of cmpa to fit into 20-bits"). Each other leg "62 tests", one more passing, as pinned. |
+| D4 | **MATCH.** The other counts as D4 gives them: "62 of 62" at `tcc`, "out of 62" at `hexagon`, `cheri-run`'s 62 of 62, the libatomic counts of 62, `microblaze`'s 62 of 62, `e5500`'s "62 test binaries", `armhf-v8`'s 23, 22, 10 and 9 of 62 dividing in hardware, `armel`'s "Armv6 instructions in 59, VFP instructions in 13" at Debug and "Armv6 instructions in 10, VFP instructions in 15" and 14 at Release, the Renesas RX legs' "of 61 binaries". |
+| D5 | **MATCH.** "232 units each (86 headers, with and without CANON_NO_GNU_EXTENSIONS, and 60 tests)" at each compile check, its failures and pinned failures #258's; `avr`'s, `dspic`'s, finite math's and freestanding's lines as Measured here gives them. |
+| D6 | **MATCH.** `size`'s and `metrics`' notices word for word as measured here, times aside, "as pinned: 59 rows, 826 figures" and "metrics pins: as pinned, 889 functions, complexity and statements" among them. |
+| D7 | **MATCH.** `2`'s other jobs green, their notices #258's, each listed once, times aside, but what D7 sets aside: three `armhf-native` legs on part 0xd84, "not run: the processor, CPU implementer 0x41, part 0xd84, does not start 32-bit Arm code (Exec format error)". No other annotation. |
+| D8 | **MATCH.** `3` green; "MC/DC 2280 / 2426" with #179's eight rows; the two analyzers' "1 finding(s) in 64 file(s)", their pins' notices, `msvc /analyze`'s, `misra`'s and `cert-c`'s #179's. |
+| D9 | **MATCH.** Every CompCert notice as D9 gives it, each leg "as pinned" to its new pin: "61 / 62 compiled, 42 ran" at `aarch64-macos`, "22 / 62 compiled, 22 ran" at `x86_64-bsd` without the flags, "0 / 62 compiled; first errors: /usr/include/stdio.h:135 in 62" at the BSD legs' diagnostics, the rest as their pins. |
+| D10 | **MISS.** At the Linux legs, "1 of 438 functions store through a stack pointer not 16-aligned" and the rest as D10 gives it; at `aarch64-macos`, "19 of 435 functions store through a stack pointer not 16-aligned", #179's nineteen, but "47 leave it unaligned between two instructions, in 39 test(s)": four of `saturating_test`'s functions, not two. |
+| D11 | **MATCH.** `4`, `5`, `6`, `7`, `10` and `11` green, their notices #160's, #163's, #168's, #62's, #30's and #34's. |
+| D12 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report #351's line for line, the bases aside; each of its checks' 88 lines as run here, "workflow lists: 19 workflows, 846 files their jobs read against their paths: 0 problem(s)" among them. |
+| D13 | **MISS.** The seventeen probes green, their notices their last runs', times aside, but one: the align probe's x86_64 notice names the runner's processor, "INTEL(R) XEON(R) PLATINUM 8573C", where #73's named an AMD EPYC 9V74. D13 set aside times, and not the processor. |
+| D14 | **MATCH.** The probe's six jobs green: "[wp] Proved goals: 963 / 963" with the three provers together; each prover's part, Z3 alone 963, CVC5 957 and Alt-Ergo 947 of 963; "166 smoke tests, 166 passed, 0 failed"; and the report with its sixteen lines for the pin file. No goal unproved, so no "unproved" notice. |
+| D15 | **MISS.** `13` and `16` ran all 27 units, green. But #44 and #28 had run twelve, so the notices that sum the units are not theirs: "27 of 27 units" in `13`'s total, "27 unit(s)" in `16`'s list. Each unit's own notices are among its earlier runs', but the prover-agreement figures the records name as varying. |
+| D16 | **MATCH.** `14` and `15` green, their notices #55's and #34's, `14`'s ten warnings of SARIF's fingerprints among them, as at #55. |
+| D17 | **MATCH.** `17` green, its notice #81's. |
+| D18 | **MATCH.** `18` green, 22 jobs; `cbmc-saturating`'s notice "cbmc saturating.h portable: 26 of 26 harnesses verified" and the rest as measured here, its slowest harness_saturating_mul_i32 again; the 21 others' #28's. |
+
+Thirteen of eighteen.
+
+**Not predicted.** The causes of D3's differences, found after the run.
+`xtensa`: the job's own `tools/xtensa/libgcc.c` gives `__divdi3` as
+`__divmoddi4(a, b, 0)`, and libgcc's `__divmoddi4` stores the remainder
+whatever the pointer: the tests' first signed 64-bit division, in
+`saturating_mul_i64`, stores to address 0. With a remainder to store,
+the four legs pass here, Ubuntu's packages the job's. LEON3: GCC 13.3
+folds `CANON_ISIZE_MAX / (-b)` into `(-CANON_ISIZE_MAX) / b`, so the
+division the header meant to keep positive has a negative divisor, and
+Ubuntu's QEMU 8.2.2 divides by it as unsigned; reproduced here, the test
+built with Ubuntu's SPARC GCC 13.3 for `-mcpu=leon3` and run under
+qemu-sparc, its same two lines at `-O0`, `-O2`, `-O3` and `-Os`. RX and
+the MSP430's large model: not found; `mismatch` prints only the first
+case, and their toolchains do not run here. The times: `2` 13 minutes,
+`9` 37, the probe's parts 1 to 9 minutes; `6` 83 and `10` 87, the
+longest.
+
+**Closed.** Of the 180 pairs of leg and build type that count the tests
+in `2`, `saturating_test` passed at 154, failed at 23, and was not built
+at the large model's three, as pinned; it passed under CompCert at each
+leg that runs the tests, and at `tcc`, `hexagon` and `cheri-run`. WP
+proved each of its 963 goals, and CBMC verified 26 of its 30 functions.
+What failed was a division routine of the `xtensa` job's own; a division
+GCC turned negative, under QEMU's bug at LEON3; and two cases not yet
+explained, RX at `-O2` and `-O3` and the MSP430's large model at `-O0`.
+VERIFY-312 takes them up.
