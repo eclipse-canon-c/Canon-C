@@ -75081,3 +75081,180 @@ and `-O3` miscompiles the test's 128-bit reference; the library is
 right. The candidate product, at 64 bits for pointer widths of 32 bits
 or fewer, agrees at every leg here and at LEON3. Whether the header
 takes it, and how RX's pin is kept, are the author's: VERIFY-314.
+
+---
+
+## VERIFY-314: Pre-registration — '93: `saturating_mul_usize` and `saturating_mul_isize` Computed Twice as Wide at Pointer Widths of 32 Bits and Fewer, the Author's Candidate; LEON3's Pin and the MSP430's at `-O0` Gone, RX's Naming GCC's Bug; the Probe Closed; Seventeen Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-314 |
+| **Date**       | 2026-12-20 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 733e809d (VERIFY-312's change): `1` #174, `2` #260, `3` #181, `4` #162, `5` #165, `6` #170, `7` #64, `9` #75, `10` #33, `11` #36, `13` #46, `14` #57, `15` #36, `16` #30, `17` #83 and `18` #30 green. 28e14edc (VERIFY-313's change; its close is pushed with this): `8` #354 and `9` #76 green. |
+| **Scope**      | `core/primitives/saturating.h`: `saturating_mul_usize` and `saturating_mul_isize` where the pointer width has 32 bits or fewer, and the comments that say why; their contracts and their code at 64 bits unchanged. `tools/leon/pins.txt`, `tools/msp430/pins.txt` and `tools/renesas/pins.txt`. `tools/size/pins.txt` and `docs/code-size.md`. `tools/probes/verify-312/steps` and `README.md`, the probe closed; `tools/probes/verify-311/steps`' comment. The documents that describe the failures: `README.md`, `RELEASES.md`, `docs/verification.md`, `docs/architectures.md`, `docs/status.md`, the READMEs of `tools/leon/`, `tools/msp430/` and `tools/renesas/`, and `.github/workflows/README.md`. |
+| **Category**   | To-do item '93, its fourth record. The author's answers of 2026-12-20, after VERIFY-313's run: the MSP430, "Take the candidate (Recommended)"; RX, "Keep pinned, name the bug (Recommended)". |
+
+### What is missing
+
+VERIFY-313 found both causes, each GCC's code. At the MSP430's large
+model, `-O0`, TI's GCC 9.3.1 compiles `saturating_mul_usize`'s
+`b <= CANON_USIZE_MAX / a` into a multiplication-overflow check whose
+code never sets its flag: the library's product of two pointer-width
+values never saturates there, on the hardware as under the simulator.
+At RX, `-O2` and `-O3`, GCC 13.3 miscompiles the test's 128-bit
+reference; the library is right, and RX's pin still says that which
+is wrong is not known. At LEON3 the header was kept (VERIFY-312): Ubuntu's QEMU
+8.2.2 divides by a negative SDIV divisor as if it were unsigned, and
+`saturating_mul_isize`'s quotient of two negative operands' magnitudes,
+folded by GCC into a division by the negative `b`, saturates every such
+product there. The candidate VERIFY-313 measured, the product at 64 bits
+where the pointer width has 32 bits or fewer, agreed with the reference
+at every edge pair of every leg, and at LEON3 here.
+
+### What is decided
+
+- **The header** (the author's "Take the candidate"). Where the pointer
+  width has 32 bits or fewer, `saturating_mul_usize` and
+  `saturating_mul_isize` compute the exact product in the type twice as
+  wide, as the 8-, 16- and 32-bit functions do: in `u32` and `i32` at 16
+  bits, in `u64` and `i64` from 17 to 32, the MSP430's 20 among them; at
+  64 bits their code is unchanged, the quotient's. Nothing divides at 32
+  bits and fewer, so that neither GCC 9.3's fold nor QEMU's SDIV is
+  reached. The width is read in the preprocessor from `SIZE_MAX` and
+  `PTRDIFF_MAX`, under `defined()` and negated, the 64-bit form first, as
+  `checked.h`'s VERIFY-141 test reads it: cppcheck, which does not read
+  `<stdint.h>`, reads the 64-bit form as before, takes no unknown name
+  for 0 (MISRA C:2012 rule 20.9), and adds no configuration of its own.
+  The clamp of the signed product is `saturating_mul_i8`'s, `if`, `else
+  if`, `else` (rule 15.7), and its bounds are not cast: `PTRDIFF_MIN` is
+  an expression, `(-2147483647-1)` in glibc's header, whose cast to a
+  wider type rule 10.8 forbids. The comments say why, with VERIFY-313's
+  findings, and the portability note names the pointer width's product.
+- **LEON3's pin** goes, at both toolchains; the comment of
+  `checked_test`'s, the same SDIV, keeps its history.
+- **The MSP430's pins**: the large model's Debug pin goes. Its Release,
+  RelWithDebInfo and MinSizeRel pin, not built, stays, with its reason
+  rewritten: `saturating_mul_isize` no longer compares a 20-bit value
+  with `PTRDIFF_MIN`, but `saturating_add_isize` and
+  `saturating_sub_isize` compute `PTRDIFF_MIN - b` and `PTRDIFF_MIN + b`
+  in 20 bits, and GCC 9.3's 20-bit addition, read in its source
+  (`msp430.md`'s `addpsi3`, whose constraint L admits -2^20 to 2^19), is
+  ADDA with the immediate -524288 where `b` is in a register, which the
+  assembler refuses as it refuses CMPA's. Read, not measured: G5.
+- **RX's pin** (the author's "Keep pinned, name the bug"): kept as it
+  is, its comment naming GCC 13.3's code, one `scne.l` of `b != 0` used
+  both to branch and, by `add #-1`, for the difference's high word, where
+  `b == 0` is meant; `satdiag.c`'s `h_ref_usub` reproduces it alone, and
+  VERIFY-313's run listed its code. The test is kept.
+- **The sizes**: pinned from the run here, `docs/code-size.md`'s tables
+  from the pins, its text on what moved.
+- **The probes**: `satdiag` is closed, its `steps` saying `none`: its
+  four jobs start, the header and the pins being among their paths, and
+  each posts that it did not run. The saturating probe runs each part a
+  third time, the header having changed; its text at 64 bits, where WP
+  runs, has not.
+- **The documents**: each sentence on the three failures, in the files
+  the Scope names, says what VERIFY-313 found and what this record
+  changes.
+
+### Measured here
+
+- **The header at 64 bits**: preprocessed by the host's GCC (`gcc -E -P`,
+  `types.h` first), its text is the pushed header's, 435 lines that are
+  not blank, identical: what WP, Eva, MetAcsl, the metrics, `18`'s CBMC
+  and the coverage job read is unchanged.
+- **The test**: "saturating_test: 32 passed, 0 failed" with GCC 13, GCC
+  14 and Clang 18 on the host, at `-O0`, `-O2`, `-O3` and `-Os`, with
+  `-Wall -Wextra -Wpedantic -Werror -Wconversion -Wsign-conversion`; at
+  32-bit Arm and PowerPC 32, Ubuntu's `arm-linux-gnueabi-gcc` and
+  `powerpc-linux-gnu-gcc` under `qemu-arm` and `qemu-ppc`, at the same
+  four levels; at LEON3, Ubuntu's `sparc64-linux-gnu-gcc` 13.3 with
+  `-m32 -mcpu=leon3` under `qemu-sparc` 8.2.2, the same four, where the
+  pushed header gives at each "FAIL  isize(0xffffffffffffffff,
+  0xffffffffffffffff)" and line 368's, 31 passed and 1 failed, as `2`'s
+  LEON3 legs at #260.
+- **`xtensa`**, its job's tool here (`xtensa.py run lx106`): at each of
+  the four build types "62 tests, 59 passed, 0 failed, 3 not built
+  (impl_defined_test, file_test, stopwatch_test); as pinned".
+- **CBMC at 32 and 16 bits**: CBMC 5.95.1 with Z3 and the job's flags,
+  `--32` and `--16` with a minimal `<stdint.h>`, `<stddef.h>` and
+  `<stdbool.h>` of those widths, `size_t` of 32 bits and of 16: both
+  harnesses verified for every input, "0 of 103 failed" at 32 bits
+  (`saturating_mul_isize` in 364 s) and "0 of 100 failed" at 16 (22 s).
+- **MISRA**: the job's command here, cppcheck 2.13.0: "Real findings 63
+  (pinned 63); canary 3", as pinned, the header checked in two
+  configurations, the plain one and that of `types.h`'s test of the
+  exact-width macros. Before its form was settled, the width
+  tested as `CANON_USIZE_MAX <= CANON_U16_MAX` gave rule 20.9 four times,
+  cppcheck taking `SIZE_MAX` for 0, and the signed clamp's `else if` rule
+  15.7 once; a plain `defined(SIZE_MAX) && ...` made cppcheck add a
+  configuration with `SIZE_MAX` defined as 1, where
+  `saturating_add_usize`'s `CANON_USIZE_MAX - b` gave rule 10.4; and the
+  bounds cast to `i64` gave rule 10.8. The header alone, its width forced
+  to 16, 20, 32 and 64 bits by `-D` of `<stdint.h>`'s macros,
+  `PTRDIFF_MIN` an expression as in glibc's header: no finding in
+  `saturating.h` at any; at each, `types.h`'s two of rule 2.3, a scan of
+  one header.
+- **Sizes**: `size.py run` gave twelve differences from the pins, each
+  `saturating.h`'s, 78 to 162 bytes fewer: 1,232 at Cortex-M0+, `-Os`,
+  1,012 at Cortex-M4 and 1,320 at RV32, 1,382, 1,156 and 1,496 at `-O2`,
+  the same with checks off; "cortex-m4: 52 headers with code, 887
+  functions at -Os as shipped; -Os 42510 bytes as shipped, 30146 with
+  checks off; -O2 56384 bytes as shipped, 41886 with checks off", and
+  Cortex-M0+'s 43064, 29984, 58838 and 43538, RV32's 50736, 34490, 69794
+  and 49816. The tokens did not move. `size.py check`: "size pins: 59
+  rows; 0 problem(s)".
+- **The freestanding check**: "87 headers: 75 freestanding, 12 refused,
+  at x86-64 and i386; contract.h's stop: 16 of 16 runs as expected; 0
+  check(s) failed" with each compiler, the helpers at i386 as pinned.
+- **The pins' checks**: "leon check: 9 pins, 62 tests in CMakeLists.txt;
+  0 problem(s)", "msp430 check: 44 pins, 62 tests in CMakeLists.txt; 0
+  problem(s)", "renesas check: 12 pins, 62 tests in CMakeLists.txt; 0
+  problem(s)".
+- **The workflows**: `which_workflows.py` gives `1` to `11` and `13` to
+  `18`, seventeen; at `9`, the probes `g4`, `g11`, `pointer`, `char`,
+  `aorai`, `smoke`, `hmframe`, `m4gap`, `saturating` and `satdiag`.
+- **`8`'s steps**, run here at this record's commits: 28 steps, 0 failed.
+  Record coverage's report is #354's line for line, the bases aside.
+  Every line of the checks is #354's but two: "leon check: 9 pins, 62
+  tests in CMakeLists.txt; 0 problem(s)", where #354's has 10, and
+  "msp430 check: 44 pins, 62 tests in CMakeLists.txt; 0 problem(s)",
+  where it has 45.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| G1 | **The workflows**: `1` to `11` and `13` to `18` run from the push, seventeen, and no other; the push's two earlier commits start none; a scheduled run aside. | another set | H: `which_workflows.py` |
+| G2 | **`1`**: green, its `-m32` and `win32` legs among them; its notices #174's, MSVC's version, MSYS2's cache warning and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | H–M: the 32-bit legs compile the new form; it passed here at 32-bit Arm, PowerPC and LEON3, and compiled at i386 |
+| G3 | **`2`'s LEON3 legs**, each "as pinned", `saturating_test` passing: "leon leon3 Debug: 62 tests, 55 passed, 6 failed (checked_test 20, scope_test 3, hashmap_test 1, impl_defined_test 6, stringbuf_test 1, file_test 3), 1 not built (stopwatch_test); as pinned", and Release, RelWithDebInfo and MinSizeRel "56 passed, 5 failed (scope_test 3, hashmap_test 1, impl_defined_test 6, stringbuf_test 1, file_test 3)"; at `gaisler`'s two BCC2 legs, Debug "56 passed, 5 failed (checked_test 20, scope_test 3, impl_defined_test 6, stringbuf_test 1, file_test 3)", Release "57 passed, 4 failed (scope_test 3, impl_defined_test 6, stringbuf_test 1, file_test 3)", RelWithDebInfo and MinSizeRel "56 passed, 5 failed (scope_test 3, option_test 1, impl_defined_test 6, stringbuf_test 1, file_test 3)"; each "1 not built (stopwatch_test)". | a LEON3 leg not as pinned, or another count | H: run here at LEON3 under the same QEMU, the pushed header failing as at #260 |
+| G4 | **`2`'s MSP430, large model, Debug**: "msp430 large Debug: 62 tests, 20 passed, 0 failed, 42 not built; as pinned". | another notice | M–H: VERIFY-313's candidate, the same product, agreed there at every edge pair; TI's GCC not run here |
+| G5 | **`2`'s MSP430, large model, Release, RelWithDebInfo and MinSizeRel**: #260's, "62 tests, 19 passed, 0 failed, 43 not built; as pinned", `saturating_test` not built among the 43; which instruction the assembler names first not predicted. | the test built, or another count | M: GCC 9.3's source read, not its code; the CMPA that refused the test before may have been `saturating_mul_isize`'s alone |
+| G6 | **`2`'s `embedded` job**: "size pins: as pinned: 59 rows, 826 figures"; the three size notices with Measured here's figures, "cortex-m4: 52 headers with code, 887 functions at -Os as shipped; -Os 42510 bytes as shipped, 30146 with checks off; -O2 56384 bytes as shipped, 41886 with checks off" among them; the build cost's 424683 tokens, the most 25346; its other notices #260's, times and the slowest header aside. | another figure, or the job red | H: measured here with Ubuntu's toolchains, as the job's |
+| G7 | **`2`'s other notices**: #260's, each counted once however many times GitHub's API lists it: RX's with `saturating_test 2` at Release and RelWithDebInfo "as pinned", the MSP430's small model's, AVR's, `xtensa`'s and each other leg's; times, the `armhf-native` legs' processors, `cheri-run`'s login time, the Actions cache's warnings and GitHub's notices of queue times aside; `2` green, no other annotation. | a failure, or another notice or annotation | M–H: the new forms run at every 32- and 16-bit leg; they passed at those run here, and under CBMC at 32 and 16 bits; GitHub's runners and Docker Hub |
+| G8 | **`3`**: green; its notices #181's, the misra job's "real 63; canary 3; total 66" and "as pinned: 63 real finding(s) in 33 file and rule pair(s)" among them; MSVC's version and times aside; no other annotation. | a failure, or another notice | H: the MISRA scan run here; what the analyzers and the coverage job read at 64 bits unchanged |
+| G9 | **`4`, `5`, `6`, `7`, `10` and `11`**: green, their notices #162's, #165's, #170's, #64's, #33's and #36's, times aside; no other annotation. | a failure, or another notice | H: no unit or model reads the header |
+| G10 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #354's but the two Measured here names, each as measured. | a failure, an annotation, or another line | H: run here |
+| G11 | **`9`'s older probes**: green; the jobs of `g4`, `g11`, `pointer`, `char`, `aorai`, `smoke`, `hmframe` and `m4gap` run, with `changes`, and every other probe's job is skipped; their annotations #75's; times aside. | a failure, another set of jobs, or another annotation | H: their files unchanged |
+| G12 | **`9`'s saturating probe**: its five parts and its report green; "[wp] Proved goals:  963 / 963" with the three provers together, its goals by function #75's, and "166 smoke tests, 166 passed, 0 failed"; each prover's figures alone, the proof's split among the provers and the report's lines not predicted. | a part red, or another count of those | H–M: the text WP reads identical; a prover's time can pass its limit |
+| G13 | **`9`'s `satdiag`**: its four jobs green, each with one notice, "not run: tools/probes/verify-312/steps does not say run", titled "satdiag rx", "satdiag rx-nofpu", "satdiag rx-be" and "satdiag large"; no toolchain set up. | a job red, a toolchain set up, or another annotation | H: the probe's code read |
+| G14 | **`13` and `16`**: all 27 units each, green; `16`'s notices #30's; `13`'s #46's, each prover's figures alone, the goals one, two or three provers prove alone, and the slow goals aside. | a failure, or another notice | H: no unit includes the header; all run, it being under `core/` |
+| G15 | **`14` and `15`**: green, their annotations #57's and #36's, `14`'s ten warnings of SARIF's fingerprints among them. | a failure, or another annotation | H: no program and no part reads a changed file |
+| G16 | **`17`**: green; its notice #83's. | another notice | H: the README's examples unchanged |
+| G17 | **`18`**: green, 22 jobs, their notices #30's, their slowest harnesses and times aside. | a failure, or another notice | H: the text it checks at 64 bits identical |
+
+**Not predicted**: which instruction the MSP430's assembler names first
+where the large model refuses the test; each prover's figures; the time
+of each workflow.
+
+### What follows
+
+If G3, G4 and G7 hold, the test passes wherever it runs but at RX's
+`-O2` and `-O3`, GCC's code of its reference, and at the MSP430's large
+model past `-O0`, not built. If G5 fails with the test built and
+passing, the next record removes that pin; if built and failing, it
+measures why. Then '93 has one part left: `saturating.h`'s proof pinned
+in a job of its own, with its agreement and smoke pins, VERIFY-311's
+probe having measured it three times. After it, `util/crc.h`, whose
+variants are the author's to choose; then '91 and '92.
