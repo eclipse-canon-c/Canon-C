@@ -44,7 +44,31 @@ files, CMake and their simulator), and at each build type:
 
 Each build type posts a notice: the test's outcome and its `FAIL` lines,
 then satdiag's counts and first cases; at the MSP430, a second with the
-product's values. Report-only: a job fails only if it cannot build at all
+product's values.
+
+**Its first run** (VERIFY-312's, `9 · Probes` #75) found that at RX the
+test's reference is what is wrong: its 128-bit subtraction, not clamped
+at 0, at `-O2` and `-O3` (at `-O3` in the test alone, satdiag's own run
+of it passing); the library's functions and plain C agree. At the
+MSP430's large model, `-O0`, the library's `saturating_mul_usize`
+saturates none of the 365 edge pairs whose product overflows;
+`CANON_USIZE_MAX / a` there is GCC 9.3's division at 20 bits, its
+constant widened to 0xffffffff, 0x1000 at `a` = 0xfffff. Its listing
+showed no code: RX's GCC puts an underscore before C names, and the
+MSP430's listing stopped at the first instruction.
+
+**Its second version** (VERIFY-313) lists each function from its symbol
+over its size (`nm -S`), the underscore aside, in the test's binary and
+in satdiag's, wherever the test fails; prints each leg's `C_FLAGS`; and
+adds to `satdiag.c`, each in a notice of its own: the pieces of
+`saturating_mul_usize`'s condition (`a == 0`, the quotient, the
+comparison, the whole) and of the reference's `u64` subtraction (the
+128-bit difference's high word, its sign, its comparison with 0), each a
+function of its own called through a volatile pointer, so compiled
+alone; two more product lines, (`CANON_USIZE_MAX`, `CANON_USIZE_MAX`) and
+(3, `CANON_USIZE_MAX`); and a candidate pointer-width product, computed
+at 64 bits where the width is 32 bits or fewer, as
+`saturating_mul_u32` is, compared at the edges with the reference. Report-only: a job fails only if it cannot build at all
 (no compiler, CMake does not configure). The file `steps` says whether it
 runs; when it does not, each job skips its toolchain and posts that it did
 not run. Its predictions and their scores are VERIFY-312's, in
