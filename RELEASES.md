@@ -60,3 +60,14 @@ record; v1.3.0 itself is not changed.
   QEMU 8.2.2 divides by a negative SDIV divisor as if it were unsigned.
   Its test fails at RX at `-O2` and `-O3`, pinned: GCC 13.3 miscompiles
   the test's reference, not the header (`docs/verification.md`).
+- **`util/crc.h`** is new: thirteen standard CRCs, each named by its
+  entry in the CRC catalogue (reveng.sourceforge.io/crc-catalogue):
+  AUTOSAR's seven, `crc8_sae_j1850`, `crc8_autosar`, `crc16_ibm_3740`,
+  `crc16_arc`, `crc32_iso_hdlc`, `crc32_autosar` and `crc64_xz`, and six
+  that Zephyr's `sys/crc.h` computes, `crc7_mmc`, `crc8_smbus`,
+  `crc16_xmodem`, `crc16_kermit`, `crc16_modbus` and `crc32_iscsi`. Each
+  has a one-shot function and an `_update` that continues it over data in
+  pieces; each is computed bit by bit, with no table, and tested against
+  the catalogue's check value and residue, and AUTOSAR's seven against
+  the results AUTOSAR's specification publishes (VERIFY-317, the author's
+  choices of 2026-12-21).

@@ -679,6 +679,7 @@ lifetime conventions as the rest of Canon-C.
 - Strings: `str.h`, `str_split.h`, `str_join.h`, `str_view.h`, `intern.h`
 - Logging: `log.h`, `log_macros.h`
 - File I/O, parsing, random number generation, timing
+- CRCs: thirteen standard ones, each named as the CRC catalogue names it, AUTOSAR's seven among them, computed bit by bit with no table (`crc.h`)
 
 **Goal:** Extend Canon-C's conventions — explicit ownership, `Result`-based
 errors, arena-backed allocation — into application-level utility code.
@@ -1087,7 +1088,7 @@ For what Canon-C intentionally omits, established C libraries exist:
 > and the `armeb` job none with big-endian data (VERIFY-121). At
 > Armv5TEJ and Armv6 GCC calls it, and the `armel` job shows
 > `lifetime_test` linked with libatomic, and at `CANON_LIFETIME=debug`
-> 24 of the 62 tests (VERIFY-304).
+> 24 of the 63 tests (VERIFY-304).
 > On bare metal neither libgcc nor newlib or picolibc provides it, and
 > the link fails. Define
 > `CANON_LIFETIME_NO_ATOMICS` for a single thread of execution: the
@@ -1196,15 +1197,16 @@ For what Canon-C intentionally omits, established C libraries exist:
 > The job `freestanding` (`2 · Platforms`) compiles every public header
 > with `-ffreestanding`, `CANON_FREESTANDING` and the compiler's own
 > headers alone, with GCC and Clang, at x86-64 and i386, and holds what
-> it finds (`tools/freestanding/pins.txt`). 74 of the 86 compile: all of
+> it finds (`tools/freestanding/pins.txt`). 76 of the 88 compile: all of
 > `core/` and `algo/`; `semantics/` but `diag.h`; `data/` but the six
-> below; and in `util/`, `random.h` and `util/str/`'s five. They call
-> nothing but those five functions and the compiler's helpers: at i386,
-> `checked_div_u64` and `checked_mod_u64` call `__udivdi3` and
-> `__umoddi3`; with GCC, `bits_popcount` calls `__popcountdi2` where the
-> target has no popcount instruction (x86-64's baseline, i386), and at
-> i386 `bits_ctz` calls `__ctzdi2`. Link libgcc, as GCC asks of a
-> freestanding program, or, for `bits.h`, define
+> below; and in `util/`, `crc.h`, `random.h` and `util/str/`'s five. They
+> call nothing but those five functions and the compiler's helpers: at
+> i386, `checked_div_u64` and `checked_mod_u64` call `__udivdi3` and
+> `__umoddi3`, and `saturating_mul_u64` and `saturating_mul_i64`
+> `__udivdi3` and `__divdi3`; with GCC, `bits_popcount` calls
+> `__popcountdi2` where the target has no popcount instruction (x86-64's
+> baseline, i386), and at i386 `bits_ctz` calls `__ctzdi2`. Link libgcc,
+> as GCC asks of a freestanding program, or, for `bits.h`, define
 > `CANON_BITS_FORCE_FALLBACK`. The other 12 need a C library: each is
 > refused at the C library header it includes, and its code calls, of
 > the C library, as the job finds it:
@@ -1267,7 +1269,8 @@ For what Canon-C intentionally omits, established C libraries exist:
 > `-O0`, and at `-O0` it failed: TI's GCC 9.3.1 folds
 > `saturating_mul_usize`'s `b <= CANON_USIZE_MAX / a` into an overflow
 > check whose code never sets its flag, so that no product saturated
-> (VERIFY-313). Each
+> (VERIFY-313). `crc.h`'s test (VERIFY-317) is built at both models and
+> every build type, and no pin names it. Each
 > test that does not build or pass is pinned with the reason
 > (`tools/msp430/pins.txt`, VERIFY-097).
 > On AVR, the job `avr` (VERIFY-213) builds each test with Ubuntu 26.04's
@@ -1278,7 +1281,8 @@ For what Canon-C intentionally omits, established C libraries exist:
 > declared and defined apart and of the AUTOSAR integration, and
 > `checked.h`'s but at `-O0`, where its strings do not fit the
 > ATmega1284P's 16 KB of RAM, which holds a program's constants on AVR,
-> and since VERIFY-311 `saturating.h`'s, at every build type.
+> and `saturating.h`'s since VERIFY-311 and `crc.h`'s since VERIFY-317,
+> at every build type.
 > They pass but `random_test`, and `compare_test` at `-O0`, for GCC's
 > `!=` of a NaN (the bare-metal section). avr-libc has no files and no
 > `strtoll`, so the tests of `scope.h`, `diag.h`, `log.h` and `parse.h`

@@ -85,6 +85,7 @@ semantics/option/option_defn.h     freestanding
 semantics/result/result.h          freestanding
 semantics/result/result_decl.h     freestanding
 semantics/result/result_defn.h     freestanding
+util/crc.h                         freestanding
 util/file.h                        refused       <stdio.h>     __errno_location fclose ferror fopen fread fseek ftell fwrite remove rename
 util/log/log.h                     refused       <stdio.h>     fflush fputc fputs stderr stdout vfprintf
 util/log/log_macros.h              refused       <stdio.h>     fflush fputc fputs stderr stdout vfprintf

@@ -131,7 +131,7 @@ the form buys you no longer holds. When pairing Canon-C with an RTOS (ThreadX or
 otherwise), the discipline is: **thread-confine each object to one task, or guard
 every access with a kernel mutex**, and pass data between tasks through the
 kernel's own queues rather than a shared Canon-C container. Pure, stateless
-functions — everything in `checked.h`, `saturating.h`, `bits.h`, and `compare.h`, which read
+functions — everything in `checked.h`, `saturating.h`, `bits.h`, `compare.h`, and `crc.h`, which read
 only their arguments and write only through caller-provided out-parameters —
 are safe to call from any thread: the hazard is shared mutable *objects*, not
 calls. One ISR-specific trap: the default contract handler prints via
@@ -622,6 +622,36 @@ u32 n  = bits_popcount(value);       /* set-bit count, 0..64 */
 > the hardware has it and fall back to portable C otherwise. Related:
 > `bits_ffs` / `bits_fls` (1-indexed first/last set bit, 0 if none),
 > `bits_is_power_of_two`, `bits_next_power_of_two`.
+
+</details>
+
+<details>
+<summary><b>4 — CRC: a standard checksum, named exactly</b></summary>
+
+```c
+/* RAW — a CRC loop or table copied in, named by its polynomial alone:
+   "CRC-16/CCITT" is 0x1021 for at least two different CRCs (initial value,
+   bit order), so the other end computes another one and every frame fails. */
+u16 crc = 0xFFFF;
+for (usize i = 0; i < len; i++) { /* … 0x1021, but which variant? … */ }
+```
+```c
+/* SAFE — the variant by its CRC-catalogue name; its check value, the CRC
+   of "123456789", is in the header and tested. */
+#include "util/crc.h"
+u16 c = crc16_ibm_3740(frame, len);   /* "CCITT-FALSE": 0x29B1 */
+u16 k = crc16_kermit(frame, len);     /* "CCITT" (KERMIT): 0x2189 */
+u32 z = crc32_iso_hdlc(data, n);      /* the CRC-32 of zlib and Ethernet */
+z = crc32_iso_hdlc_update(z, more, m); /* the same CRC, continued */
+```
+> Buys you: thirteen standard CRCs (AUTOSAR's seven: `crc8_sae_j1850`,
+> `crc8_autosar`, `crc16_ibm_3740`, `crc16_arc`, `crc32_iso_hdlc`,
+> `crc32_autosar`, `crc64_xz`; and `crc7_mmc`, `crc8_smbus`,
+> `crc16_xmodem`, `crc16_kermit`, `crc16_modbus`, `crc32_iscsi`), each a
+> one-shot function and an `_update` that continues it over data in pieces,
+> each tested against its published check value (VERIFY-317). Computed bit
+> by bit with no table: small, slower on large buffers. Not cryptographic.
+> Precondition: `data` may be `NULL` only when `len` is 0.
 
 </details>
 

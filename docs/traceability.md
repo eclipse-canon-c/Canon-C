@@ -54,8 +54,8 @@
 | **Tool**           | gcov-14 --conditions (MC/DC) + lcov (branch)                |
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
-| **Test binaries**  | ctest registers 62 tests, and the coverage run leaves out four, so runs 58: `contract_test`, the two integration guards and `hashmap_multi_test`; 8 Shape-B cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover` |
-| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; 2280 / 2426 (94.0%) at VERIFY-311's, measured here, `saturating.h` 190 / 190; lines, functions and branches in the results table below, and how they were read in the note under it |
+| **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 8 Shape-B cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover` |
+| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; 2280 / 2426 (94.0%) at VERIFY-311's, measured here, `saturating.h` 190 / 190; 2310 / 2456 (94.1%) at VERIFY-317's, measured here, `crc.h` 30 / 30; lines, functions and branches in the results table below, and how they were read in the note under it |
 
 > **Note (2026-11-01).** Until today this card described CI #1317
 > (9f7a9d0, 2026-09-29), and the notes below brought it forward one run at
@@ -270,10 +270,19 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 97.8%      | 3221       | 3295       |
-| Functions  | 99.5%      | 790        | 794        |
-| Branches   | 93.8%      | 2025       | 2159       |
-| MC/DC      | 94.0%      | 2280       | 2426       |
+| Lines      | 97.8%      | 3320       | 3394       |
+| Functions  | 99.5%      | 821        | 825        |
+| Branches   | 93.9%      | 2055       | 2189       |
+| MC/DC      | 94.1%      | 2310       | 2456       |
+
+> **Brought up to VERIFY-317's change, 2026-12-21.** At ff91de2a, 3 ·
+> Static analysis #182's coverage job read lines 3221 / 3295, functions
+> 790 / 794, branches 2025 / 2159 and MC/DC 2280 / 2426, this table's
+> figures at VERIFY-311. VERIFY-317 adds `util/crc.h` and its test;
+> measured with the job's steps, one row more, `crc.h` with every one of
+> its 99 lines, 31 functions, 30 branches and 30 MC/DC condition
+> outcomes covered, the other rows as they were. The card above names
+> this change; its next run confirms them.
 
 > **Brought up to VERIFY-311's change, 2026-12-20.** At a767de2f, 3 ·
 > Static analysis #179's coverage job read lines 2996 / 3070, functions
@@ -610,7 +619,7 @@ conditions, and should not be read as per-header coverage gaps.
 
 Headers at 100% MC/DC:
 
-`bits.h`, `checked.h`, `saturating.h` (VERIFY-311), `compare.h`, `ptr.h`, `error.h`, `str_view.h`,
+`bits.h`, `checked.h`, `saturating.h` (VERIFY-311), `crc.h` (VERIFY-317), `compare.h`, `ptr.h`, `error.h`, `str_view.h`,
 `stopwatch.h` (`time.h` until VERIFY-143), `map_impl.h`, `filter_impl.h`, `find_impl.h`, `reverse_impl.h`,
 `search_impl.h`, `any_all_impl.h`, `unique_impl.h`
 

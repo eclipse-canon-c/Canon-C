@@ -142,22 +142,29 @@ no other figure moved. VERIFY-314, whose `saturating_mul_usize` and
 `saturating_mul_isize` multiply in the type twice as wide where the
 pointer width has 32 bits or fewer, as each of these targets', moved its
 row only: 1,012 to 1,496 bytes, 78 to 162 fewer, the most at Cortex-M0+;
-the tokens, counted at the host's 64-bit width, did not move. In bytes,
-at `-Os` as shipped unless the column says otherwise.
+the tokens, counted at the host's 64-bit width, did not move. VERIFY-317
+added `util/crc.h`'s row: 31 functions, thirteen CRCs each with its
+update and the five loops they share, 1,860 to 3,178 bytes as shipped and
+696 to 1,892 with checks off, at each target and level, and 2,960 tokens;
+its 26 run-time checks, each a pointer's `NULL` with a length, are 1,164
+of its 1,860 bytes at Cortex-M4's `-Os`. No other header includes it, and
+no other figure moved. In bytes, at `-Os` as shipped unless the column
+says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 43,064 | 29,984 | 58,838 | 43,538 |
-| cortex-m4 | 42,510 | 30,146 | 56,384 | 41,886 |
-| rv32imac | 50,736 | 34,490 | 69,794 | 49,816 |
+| cortex-m0plus | 44,954 | 30,786 | 61,934 | 45,430 |
+| cortex-m4 | 44,370 | 30,842 | 59,272 | 43,634 |
+| rv32imac | 53,050 | 35,490 | 72,972 | 51,628 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 12,364 of 42,510 bytes, and about a quarter at `-O2`, 14,498 of
-56,384 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
-VERIFY-311, whose header has no check, of 41,498 and 55,228; before
-VERIFY-314, of 42,634 and 56,478).
+Cortex-M4, 13,528 of 44,370 bytes, and about a quarter at `-O2`, 15,638 of
+59,272 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
+VERIFY-311, whose header has no check, 12,364 of 41,498 and 14,498 of
+55,228; before VERIFY-314, of 42,634 and 56,478; before VERIFY-317, of
+42,510 and 56,384).
 `require()` stays on in release builds by design
 (`core/primitives/contract.h`); a program whose contracts are proved can
 turn it off with `CANON_NO_REQUIRE`.
@@ -214,6 +221,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `semantics/error.h` | 4 | 302 | 326 | 390 | 326 | 310 | 373 |
 | `semantics/option/option.h` | 16 | 530 | 600 | 590 | 442 | 638 | 1,152 |
 | `semantics/result/result.h` | 17 | 698 | 760 | 560 | 566 | 804 | 1,527 |
+| `util/crc.h` | 31 | 1,890 | 1,860 | 2,314 | 696 | 2,888 | 2,960 |
 | `util/file.h` | 24 | 1,736 | 1,734 | 1,884 | 1,232 | 2,602 | 13,749 |
 | `util/log/log.h` | 5 | 282 | 298 | 346 | 298 | 572 | 1,939 |
 | `util/log/log_macros.h` | 0 | 0 | 0 | 0 | 0 | 0 | 1,939 |

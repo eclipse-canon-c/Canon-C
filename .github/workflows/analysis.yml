@@ -2709,13 +2709,13 @@ jobs:
             toolprefix: arm-linux-gnueabihf-
             emulator: qemu-arm -L /usr/arm-linux-gnueabihf
             options: -U__REDIRECT -U__REDIRECT_NTH
-            pin: "62 / 62 compiled, 62 ran"
+            pin: "63 / 63 compiled, 63 ran"
           - target: aarch64-linux
             packages: gcc-aarch64-linux-gnu libc6-dev-arm64-cross qemu-user
             toolprefix: aarch64-linux-gnu-
             emulator: qemu-aarch64 -L /usr/aarch64-linux-gnu
             options: ""
-            pin: "62 / 62 compiled, 62 ran"
+            pin: "63 / 63 compiled, 63 ran"
           # On an Arm processor, all but one run, held since VERIFY-151:
           # diag_test stops with a bus error, CompCert 3.18's own. Its main's
           # prelude stores the back link and the return address through a
@@ -2732,25 +2732,25 @@ jobs:
             toolprefix: ""
             emulator: ""
             options: ""
-            pin: "62 / 62 compiled, 61 ran; did not run: diag_test"
+            pin: "63 / 63 compiled, 62 ran; did not run: diag_test"
           - target: ppc-linux
             packages: gcc-powerpc-linux-gnu libc6-dev-powerpc-cross qemu-user
             toolprefix: powerpc-linux-gnu-
             emulator: qemu-ppc -L /usr/powerpc-linux-gnu
             options: ""
-            pin: "62 / 62 compiled, 62 ran"
+            pin: "63 / 63 compiled, 63 ran"
           - target: x86_32-linux
             packages: gcc-multilib
             toolprefix: ""
             emulator: ""
             options: ""
-            pin: "62 / 62 compiled, 62 ran"
+            pin: "63 / 63 compiled, 63 ran"
           - target: rv64-linux
             packages: gcc-riscv64-linux-gnu libc6-dev-riscv64-cross qemu-user
             toolprefix: riscv64-linux-gnu-
             emulator: qemu-riscv64 -L /usr/riscv64-linux-gnu
             options: ""
-            pin: "62 / 62 compiled, 62 ran"
+            pin: "63 / 63 compiled, 63 ran"
           # rv32-linux: not lifetime_token_test and stopwatch_test, for what
           # picolibc does not have (pthread.h; CLOCK_MONOTONIC, without
           # _POSIX_TIMERS); not header_combination_test, impl_defined_test,
@@ -2764,7 +2764,7 @@ jobs:
             toolprefix: ""       # the build step writes riscv32-gcc and riscv32-ar
             emulator: ""         # compiled only
             options: ""
-            pin: "55 / 62 compiled to objects; nothing linked or run; not compiled: lifetime_token_test compare_test header_combination_test impl_defined_test file_test parse_test stopwatch_test"
+            pin: "56 / 63 compiled to objects; nothing linked or run; not compiled: lifetime_token_test compare_test header_combination_test impl_defined_test file_test parse_test stopwatch_test"
     steps:
       - uses: actions/checkout@v6
 
@@ -3083,7 +3083,7 @@ jobs:
             load: loader
             layout: -Wl,--defsym=__flash=0x0,--defsym=__flash_size=0x1000000,--defsym=__ram=0x1000000,--defsym=__ram_size=0x1000000,--defsym=__stack_size=0x40000
             start: ""
-            pin: "56 / 62 built, 56 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
+            pin: "57 / 63 built, 57 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
           - config: armv7a-eabi
             target: arm-eabi
             gcc: -mcpu=cortex-a9 -mfpu=vfpv3-d16 -mfloat-abi=softfp -mthumb
@@ -3091,7 +3091,7 @@ jobs:
             load: loader
             layout: -Wl,--defsym=__flash=0x0,--defsym=__flash_size=0x1000000,--defsym=__ram=0x1000000,--defsym=__ram_size=0x1000000,--defsym=__stack_size=0x40000
             start: ""
-            pin: "56 / 62 built, 56 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
+            pin: "57 / 63 built, 57 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
           - config: armv7r-eabihf
             target: armv7r-eabihf
             gcc: -mcpu=cortex-r5 -mfpu=vfpv3-d16 -mfloat-abi=hard -mthumb
@@ -3099,7 +3099,7 @@ jobs:
             load: loader
             layout: -Wl,--defsym=__flash=0x0,--defsym=__flash_size=0x1000000,--defsym=__ram=0x1000000,--defsym=__ram_size=0x1000000,--defsym=__stack_size=0x40000
             start: ""
-            pin: "56 / 62 built, 56 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
+            pin: "57 / 63 built, 57 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
           - config: armv8r-eabihf
             target: armv7r-eabihf
             gcc: -mcpu=cortex-r52 -mfpu=neon-fp-armv8 -mfloat-abi=hard -mthumb
@@ -3107,7 +3107,7 @@ jobs:
             load: loader
             layout: -Wl,--defsym=__flash=0x0,--defsym=__flash_size=0x1000000,--defsym=__ram=0x1000000,--defsym=__ram_size=0x1000000,--defsym=__stack_size=0x40000
             start: ""
-            pin: "56 / 62 built, 56 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
+            pin: "57 / 63 built, 57 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
           - config: armv7m-eabihf
             target: armv7m-eabihf
             gcc: -mcpu=cortex-m7 -mfpu=fpv5-d16 -mfloat-abi=hard -mthumb
@@ -3117,7 +3117,7 @@ jobs:
             # where picolibc's script puts them, as on mps2-an386.
             layout: -Wl,--defsym=__flash_size=0x400000,--defsym=__ram_size=0x400000,--defsym=__stack_size=0x40000
             start: ""
-            pin: "56 / 62 built, 56 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
+            pin: "57 / 63 built, 57 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
           - config: armv6-eabihf
             target: armv6-eabihf
             gcc: -mcpu=arm1176jzf-s -mfpu=vfp -mfloat-abi=hard -marm
@@ -3125,7 +3125,7 @@ jobs:
             load: loader
             layout: -Wl,--defsym=__flash=0x0,--defsym=__flash_size=0x1000000,--defsym=__ram=0x1000000,--defsym=__ram_size=0x1000000,--defsym=__stack_size=0x40000
             start: armv6
-            pin: "56 / 62 built, 56 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
+            pin: "57 / 63 built, 57 ran; not built: lifetime_token_test compare_test impl_defined_test file_test parse_test stopwatch_test"
     steps:
       - uses: actions/checkout@v6
 
@@ -3475,7 +3475,7 @@ jobs:
           # on big-endian data. VERIFY-119's run 1 gave this with
           # contract_test and diag_test failing too, which canon_func.h
           # (below) corrects.
-          PIN: "58 / 62 built, 57 ran; not built: lifetime_token_test impl_defined_test file_test stopwatch_test; did not run: stringbuf_test"
+          PIN: "59 / 63 built, 58 ran; not built: lifetime_token_test impl_defined_test file_test stopwatch_test; did not run: stringbuf_test"
         run: |
           export PATH="$HOME/gcc-toolchain/$TARGET/bin:$PATH"
           ccomp="$HOME/compcert-ppc-eabi/bin/ccomp"
@@ -3706,7 +3706,7 @@ jobs:
         env:
           # Every test, as at arm-linux: VERIFY-121's prediction, from GCC
           # in ccomp's place, and its run 1's outcome; held since VERIFY-122.
-          PIN: "62 / 62 compiled, 62 ran"
+          PIN: "63 / 63 compiled, 63 ran"
         run: |
           export PATH="$HOME/gcc-toolchain/$TARGET/bin:$PATH"
           ccomp="$HOME/compcert-armeb-linux/bin/ccomp"
@@ -3850,12 +3850,16 @@ jobs:
           # outgoing-argument area of 24 bytes, but the rest of its frame is
           # under 512 bytes, so its prelude stores through an aligned stack
           # pointer and leaves it unaligned only between two instructions.
+          # VERIFY-317 predicts that its crc_test runs and adds no function
+          # to either count: each of its calls of fprintf and printf passes
+          # two values, an outgoing-argument area of 16 bytes, and no frame
+          # of it passes 512 bytes.
           - target: aarch64-macos
             runner: macos-latest
-            pin: "61 / 62 compiled, 42 ran; not compiled: lifetime_token_test; did not run: reverse_test sort_test memory_test lifetime_test region_test array_test smallvec_test deque_test hashmap_multi_test hashmap_test priority_queue_test stringbuf_test vec_test const_correctness_test impl_defined_test option_test file_test intern_test log_test"
+            pin: "62 / 63 compiled, 43 ran; not compiled: lifetime_token_test; did not run: reverse_test sort_test memory_test lifetime_test region_test array_test smallvec_test deque_test hashmap_multi_test hashmap_test priority_queue_test stringbuf_test vec_test const_correctness_test impl_defined_test option_test file_test intern_test log_test"
           - target: x86_64-macos
             runner: macos-15-intel
-            pin: "61 / 62 compiled, 61 ran; not compiled: lifetime_token_test"
+            pin: "62 / 63 compiled, 62 ran; not compiled: lifetime_token_test"
     steps:
       - uses: actions/checkout@v6
 
@@ -4212,7 +4216,7 @@ jobs:
       OPAMROOT: /cygdrive/d/cc/opam-root
       # Every test, as under Cygwin's GCC: VERIFY-131's prediction and its
       # run's outcome; held since VERIFY-132.
-      PIN: "62 / 62 compiled, 62 ran"
+      PIN: "63 / 63 compiled, 63 ran"
     steps:
       - name: Check out with LF line ends
         shell: pwsh
@@ -4600,17 +4604,17 @@ jobs:
           # Every test, as under FreeBSD's Clang: VERIFY-136's prediction
           # and its run's outcome; held since VERIFY-137.
           - target: x86_64-bsd
-            pin: "62 / 62 compiled, 62 ran"
+            pin: "63 / 63 compiled, 63 ran"
             # Under the configurations GitHub issue #9 names, the step after
             # the one without the header: VERIFY-145's predictions and its
             # run's outcomes; held since VERIFY-146.
-            pin_default: "22 / 62 compiled, 22 ran; not compiled: any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test file_test intern_test str_join_test str_split_test str_test str_view_test; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 6, __builtin_sub_overflow in 39"
-            pin_no_gnu: "22 / 62 compiled, 22 ran; not compiled: any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test file_test intern_test str_join_test str_split_test str_test str_view_test; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 6, __builtin_sub_overflow in 39"
-            pin_fallback: "62 / 62 compiled, 62 ran"
+            pin_default: "23 / 63 compiled, 23 ran; not compiled: any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test file_test intern_test str_join_test str_split_test str_test str_view_test; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 6, __builtin_sub_overflow in 39"
+            pin_no_gnu: "23 / 63 compiled, 23 ran; not compiled: any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test file_test intern_test str_join_test str_split_test str_test str_view_test; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 6, __builtin_sub_overflow in 39"
+            pin_fallback: "63 / 63 compiled, 63 ran"
           # Every test, as under FreeBSD's Clang at -m32: VERIFY-138's
           # prediction and its run's outcome; held since VERIFY-139.
           - target: x86_32-bsd
-            pin: "62 / 62 compiled, 62 ran"
+            pin: "63 / 63 compiled, 63 ran"
     defaults:
       run:
         shell: bash

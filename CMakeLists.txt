@@ -736,6 +736,16 @@ canon_c_test(
     FUZZABLE
 )
 
+# crc.h's thirteen CRCs against the catalogue's check values and residues,
+# AUTOSAR's published results and a bit-by-bit reference (VERIFY-317); its
+# fuzz twin on arbitrary bytes, split where the first byte says.
+canon_c_test(
+    NAME     crc_test
+    SRC      test/util/crc_test.c
+    INCLUDES core/primitives core .
+    FUZZABLE
+)
+
 # ---------------------------------------------------------------------------
 # MC/DC cover TUs — built ONLY by the coverage job (-DENABLE_COVERAGE_TUS=ON)
 #
