@@ -74916,3 +74916,118 @@ bits. Its quotient is GCC's, and so wrong on the hardware too: GCC
 divides `CANON_USIZE_MAX / a` at 20 bits and widens the constant to
 0xffffffff. Why the function then saturates none is not yet seen.
 VERIFY-313 takes them up.
+
+---
+
+## VERIFY-313: Pre-registration — '93: VERIFY-312's Probe, Its Second Version: the Code of the Functions Where the Test Fails, the Pieces of the Failing Computations Each Compiled Alone, and a Candidate Pointer-Width Product; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-313 |
+| **Date**       | 2026-12-20 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 733e809d (VERIFY-312's change; its close is pushed with this): `8` #353 and `9` #75 green, `9`'s `satdiag` jobs as VERIFY-312's close gives them. |
+| **Scope**      | `tools/probes/verify-312/`: `satdiag.c`, `satdiag_probe.py`, `steps` and `README.md`. Nothing else: no header, test, pin or workflow. |
+| **Category**   | To-do item '93, its third record: the author's choices of 2026-12-20 for RX ("Measure it in CI") and the MSP430 ("Probe in CI, pin meanwhile"), carried on, as VERIFY-312's probe found where each fails but not why. |
+
+### What is missing
+
+VERIFY-312's probe found where each failure lies. At RX it is the
+test's reference: its 128-bit subtraction, not clamped at 0, at `-O2`
+and `-O3`; the library's functions are right. At the MSP430's large
+model, `-O0`, it is the library: `saturating_mul_usize` saturates none
+of the 365 edge pairs whose product overflows. Its quotient,
+`CANON_USIZE_MAX / a`, is GCC 9.3's 20-bit division with its constant
+widened to 0xffffffff, as VERIFY-312 predicted; but even with that
+quotient, (0xfffff, 0xfffff) would saturate. Why it does not is not
+known. Nor is RX's cause: GCC 13.3's code or GDB's simulator. And the
+probe's listing showed no code: RX's GCC puts an underscore before C
+names, which the probe's names lacked, and the MSP430's listing stopped
+at each function's first instruction.
+
+### What is decided
+
+- **The listing**: each function from its symbol over its size, as
+  `nm -S` gives them, and `objdump -d` between the two addresses, so
+  that no line of the listing ends a function early; names matched
+  without a leading underscore; where none of the list is found, `main`,
+  into which `-O3` inlines. In the test's binary and in satdiag's,
+  wherever the test fails. Each leg's `C_FLAGS` in the log.
+- **The pieces, each alone**: each in a function of its own, called
+  through a volatile pointer, so that it is compiled apart from its
+  callers. Of `saturating_mul_usize`'s condition at (`CANON_USIZE_MAX`,
+  `CANON_USIZE_MAX`) and (`CANON_USIZE_MAX`, 2): `a == 0`, the quotient,
+  `b` against the quotient passed as a value, `b <= CANON_USIZE_MAX / a`
+  as the header writes it, the whole condition, and the function. Of the
+  reference's `u64` subtraction at (0, 1), (3, 5) and (5, 3): the
+  128-bit difference's high word, its sign, its comparison with 0, and
+  the clamped result. A notice of their own.
+- **Two more product lines**, (`CANON_USIZE_MAX`, `CANON_USIZE_MAX`)
+  and (3, `CANON_USIZE_MAX`), each line now with `a == 0`.
+- **A candidate**, in `satdiag.c` only: the pointer-width products at 64
+  bits where the width is 32 bits or fewer, as `saturating_mul_u32` is,
+  with no division; the header's otherwise. Compared at the 576 edge
+  pairs of `usize` and of `isize` with the reference, its counts in each
+  build type's notice. The header is not changed: whether it takes the
+  candidate is the author's, after this run.
+- **`steps`** says run; the README says what the first run found and
+  what the second adds.
+
+### Measured here
+
+- **The host**: `satdiag.c` with the test's flags, `-Werror` among them,
+  built by GCC 14 and Clang 18 at `-O0` and `-O2`: the test's 32 passed,
+  each width "add 0, sub 0, mul 0 disagree", "DIAG candidate: of 576
+  pairs, usize mul 0, isize mul 0 disagree", and the pieces right, "u64
+  sub pieces at (0x0, 0x1): 128-bit difference's high word
+  0xffffffffffffffff, negative 1, below 0 1, reference
+  0x0000000000000000".
+- **LEON3**, as VERIFY-312 built it here (Ubuntu's
+  `sparc64-linux-gnu-gcc` 13.3.0 for `-mcpu=leon3`, Ubuntu's
+  `qemu-sparc` 8.2.2): at `-O0`, `-O2`, `-O3` and `-Os`, the header's
+  "isize: of 576 pairs, add 0, sub 0, mul 33 disagree" as before, and the
+  candidate's "usize mul 0, isize mul 0": with no division, QEMU's SDIV
+  is not reached.
+- **The probe's script**, with VERIFY-312's stand-in tools (the host's
+  GCC under the targets' names) and its copy of the header made wrong at
+  a zero operand: each function listed whole by its size, the first
+  "saturating_add_u64: 54 bytes at 0x1260", in both binaries; the three
+  notices of each build type as designed.
+- **`which_workflows.py`**: `8` and `9`, no other; in `9` the `satdiag`
+  probe alone; no unit, no program.
+- **`8`'s 28 steps** on the change, none failing: Record coverage's
+  report #353's line for line, the bases aside; each check's lines
+  #353's, the workflow files' sizes among them.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **The workflows**: `8` and `9` run from the push, and no other; its two earlier commits start none. | another set | H: `which_workflows.py` |
+| F2 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #353's. | a failure, an annotation, or another line | H: run here |
+| F3 | **`9`**: green; of its probes, `satdiag`'s four jobs alone run, the others skipped; its annotations `satdiag`'s notices alone, GitHub's notices of queue times aside: at each RX variant and build type, the build type's and its pieces'; at the MSP430, Debug's three, and one each at Release, RelWithDebInfo and MinSizeRel. | a job red, another probe run, or another annotation | H: its filters |
+| F4 | **RX's outcomes**: at each variant, Debug and MinSizeRel "saturating_test passes", satdiag's own run "exit 0", "every width agrees"; Release and RelWithDebInfo "saturating_test fails 2, exit 1" with VERIFY-312's two lines; at every build type "candidate: of 576 pairs, usize mul 0, isize mul 0 disagree". | another outcome, or the candidate disagreeing | M–H: the test's outcomes are #75's; the candidate, a 64-bit product compared with a constant, does not run here |
+| F5 | **RX's pieces at Debug and MinSizeRel**: the host's, word for word but the pointer width's 32 bits: "u64 sub pieces at (0x0, 0x1): 128-bit difference's high word 0xffffffffffffffff, negative 1, below 0 1, reference 0x0000000000000000", (3, 5) the same, (5, 3) "0x0000000000000000, negative 0, below 0 0, reference 0x0000000000000002"; "usize pieces at (0xffffffff, 0xffffffff): a == 0 0, CANON_USIZE_MAX / a 0x1, b <= that 0, b <= CANON_USIZE_MAX / a 0, the condition 0, function 0xffffffff". | another value | H: those levels pass |
+| F6 | **RX's subtraction alone at RelWithDebInfo**: at each variant, the reference compiled alone gives (0, 1) "reference 0xffffffffffffffff" and (3, 5) "reference 0xfffffffffffffffe", as `diag_unsigned`'s did; (5, 3) 0x2. | another reference at (0, 1) or (3, 5) | L–M: the same code in a function of its own; which piece goes wrong not predicted |
+| F7 | **The MSP430's outcomes**: Release, RelWithDebInfo and MinSizeRel not built, as #75's; Debug "saturating_test fails 3, exit 1" with #75's lines, satdiag's own run "exit 1", "usize: of 576 pairs, add 0, sub 0, mul 365 disagree", every other width agreeing; "candidate: of 576 pairs, usize mul 0, isize mul 0 disagree". | another outcome or count, or the candidate disagreeing | M: #75's; the candidate's 64-bit product and comparison do not pass through the 20-bit division |
+| F8 | **The MSP430's product lines**: the three of #75 as they were, but for the field `a == 0` they now carry; at (0xfffff, 0xfffff) "CANON_USIZE_MAX / a 0x1000", "function 0x1" and "a * b 0x1"; at (3, 0xfffff) "CANON_USIZE_MAX / a 0x55555", "function 0xffffd" and "a * b 0xffffd": each product the function's cut to 20 bits, none saturated. | another quotient, or another function value at either new line | M: the quotients as VERIFY-312's model, which the run bore out; the function as its 365 |
+| F9 | **The listings**: wherever the test fails, the log lists at least one function of each binary; at the MSP430, `saturating_mul_usize`'s code whole, its call of the division among more than ten instructions. | a failing build type with none listed, or `saturating_mul_usize` cut short | H: run here with stand-in tools |
+
+**Not predicted**: which piece of `saturating_mul_usize`'s condition
+goes wrong at the MSP430, and whether `a == 0` or `b <= CANON_USIZE_MAX
+/ a`, where satdiag computes them in its own lines, are wrong there
+too; which
+piece of the reference's subtraction goes wrong at RX, and whether it
+does at Release; what the code shows, GCC's fault or the simulators';
+the times.
+
+### What follows
+
+- VERIFY-314, from what this run shows: at the MSP430, whether the
+  header takes the candidate, the author's call; at RX, whether the
+  fault is GCC's or the simulator's, and the test's reference written so
+  that it is avoided or kept pinned, the author's call too.
+- Then the unit `frama-c-saturating`, from VERIFY-311's probe's two
+  runs, which agree prover by prover: its job, its pin file, its smoke
+  pins, an Eva program and a MetAcsl part.
+- Then `util/crc.h`, its variants the author's choice first.
