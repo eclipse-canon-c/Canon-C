@@ -7,9 +7,10 @@
  * mps2-an386 QEMU answered with 0x22000000, apart from the 4 MB at
  * 0x20000000 that cortexm.ld links the program in. This file gives the
  * vector table, takes the stack from it, enables the FPU where there is
- * one, zeroes .bss, opens the semihosting handles for stdio, runs the
- * constructors and calls main. picolibc's semihosting start file does as
- * much for picolibc, and is used as it is.
+ * one, copies .data from flash (VERIFY-324: as a board needs; QEMU loads
+ * it there too), zeroes .bss, opens the semihosting handles for stdio,
+ * runs the constructors and calls main. picolibc's semihosting start file
+ * does as much for picolibc, and is used as it is.
  *
  * A fault ends the run through semihosting, with exit status 70.
  */
@@ -20,6 +21,9 @@
 /* A linker symbol, the address the stack starts at (cortexm.ld), declared
  * as a function so that the vector table holds function pointers alone. */
 extern void __stack_top(void);
+extern const unsigned long __data_load__[];
+extern unsigned long __data_start__[];
+extern unsigned long __data_end__[];
 extern unsigned long __bss_start__[];
 extern unsigned long __bss_end__[];
 extern int main(void);
@@ -58,11 +62,13 @@ void canon_fault_handler(void)
 void canon_reset_handler(void)
 {
     unsigned long *p;
+    const unsigned long *q;
 #if defined(__ARM_FP)
     /* CPACR: full access to CP10 and CP11, the FPU. */
     *(volatile unsigned long *)0xE000ED88UL |= 0xFUL << 20;
     __asm volatile ("dsb\n\tisb" ::: "memory");
 #endif
+    for (p = __data_start__, q = __data_load__; p < __data_end__; ++p, ++q) { *p = *q; }
     for (p = __bss_start__; p < __bss_end__; ++p) { *p = 0; }
     initialise_monitor_handles();
     __libc_init_array();

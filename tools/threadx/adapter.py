@@ -31,8 +31,14 @@ semihosting library, rdimon), with cortex_m4.c, what ThreadX's port takes
 from an application: a vector table with the port's PendSV_Handler and the
 tick's SysTick_Handler, and _tx_initialize_low_level (VERIFY-323). It runs
 each on QEMU's mps2-an386, a Cortex-M4F, as cortexm.py runs Canon-C's
-tests there, and fails as "linux" does. The author's Nucleo runs it next,
-by a script the author runs.
+tests there, and fails as "linux" does. Then the author's NUCLEO-F446RE's
+programs (VERIFY-324): the same objects, linked for the board's memory
+with cortex_m4.c for its clock at reset, as nucleo.py gives them; each run
+on QEMU's netduinoplus2, an STM32F405 with that memory at those addresses,
+and failing the leg unless it exits 0 and prints what it printed on
+mps2-an386. They are kept in threadx_adapter_out/threadx-nucleo-f446re/,
+with what each printed and SHA256SUMS: the artifact the job attaches,
+which nucleo.py runs on the board.
 
 Both legs build the guide's examples too, docs/threadx/examples/*.c, as
 the test is built, with contracts on, run each, and compare what it prints
@@ -46,6 +52,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 
@@ -56,6 +63,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(1, CORTEXM)
 import threadx  # noqa: E402
 import cortexm  # noqa: E402
+import nucleo  # noqa: E402
 
 OUT = 'threadx_adapter_out'
 TEST = os.path.join(HERE, 'adapter_test.c')
@@ -224,38 +232,49 @@ def cortex_m4():
     title = 'threadx adapter cortex-m4'
     notice(title, f"ThreadX at {commit[:12]}, its {files} files as pinned, built by its CMake with "
                   f"cortex-m4f.cmake")
-    support = []
-    for source, extra in ((STARTUP, []), (LOW_LEVEL, flags)):
-        obj = os.path.join(OUT, os.path.basename(source)[:-2] + '-m4.o')
+
+    def compile_c(source, extra, name):
+        """The object, and what stopped it if none."""
+        obj = os.path.join(OUT, name + '.o')
         status, out = run(['arm-none-eabi-gcc', *HARD, *WARN, *extra, '-c', source, '-o', obj])
         if status != 0:
-            raise RuntimeError(f'{os.path.relpath(source, ROOT)} does not compile for the '
-                               f'Cortex-M4F: exit {status}, {diagnostics(out)} diagnostic(s)')
-        support.append(obj)
-    sizes = []
-
-    def build(source, defines, name, label):
-        """The ELF, or what stopped it."""
-        obj, elf = os.path.join(OUT, name + '.o'), os.path.join(OUT, name + '.elf')
-        status, out = run(['arm-none-eabi-gcc', *HARD, *WARN, *defines, *CANON, *flags, '-c',
-                           source, '-o', obj])
-        if status != 0:
             return None, f'exit {status}, {diagnostics(out)} diagnostic(s)'
-        status, out = run(['arm-none-eabi-gcc', *HARD, *NEWLIB, *support, obj, lib, '-o', elf])
+        return obj, None
+
+    support = {}
+    for key, name, source, extra in (('startup', 'startup-m4', STARTUP, []),
+                                     ('qemu', 'cortex_m4-m4', LOW_LEVEL, flags),
+                                     ('board', 'cortex_m4-f446re', LOW_LEVEL,
+                                      [*nucleo.DEFINES, *flags])):
+        support[key], why = compile_c(source, extra, name)
+        if why:
+            raise RuntimeError(f'{os.path.relpath(source, ROOT)} does not compile for the '
+                               f'Cortex-M4F: {why}')
+
+    def link(obj, board, elf, label, sizes):
+        """What stopped the link, if anything."""
+        memory = nucleo.LINK if board else []
+        status, out = run(['arm-none-eabi-gcc', *HARD, *NEWLIB, *memory, support['startup'],
+                           support['board' if board else 'qemu'], obj, lib, '-o', elf])
         if status != 0:
-            return None, f'not linked, exit {status}'
-        out = must(['arm-none-eabi-size', elf], f'arm-none-eabi-size {name}.elf')
+            return f'not linked, exit {status}'
+        out = must(['arm-none-eabi-size', elf], f'arm-none-eabi-size {os.path.basename(elf)}')
         text, data, bss = out.splitlines()[1].split()[:3]
         sizes.append(f'{label} {text}, {data}, {bss}')
-        return elf, None
+        return None
 
+    sizes = []
+    programs = []      # (the board's name for it, its label, its object, what it printed)
     for mode, defines in MODES:
         tag = 'norequire' if defines else 'contracts'
-        elf, why = build(TEST, defines, f'adapter_test-m4-{tag}', f'adapter_test ({mode})')
-        if elf is None:
+        name = f'adapter_test-m4-{tag}'
+        obj, why = compile_c(TEST, [*defines, *CANON, *flags], name)
+        why = why or link(obj, False, os.path.join(OUT, name + '.elf'), f'adapter_test ({mode})',
+                          sizes)
+        if why:
             notice(title, f'adapter_test.c ({mode}), arm-none-eabi-gcc {gcc} hard float: {why}')
             raise RuntimeError(f'adapter_test.c ({mode}) does not build for the Cortex-M4F: {why}')
-        status, out = run(BOARD + [elf], timeout=RUN_LIMIT)
+        status, out = run(BOARD + [os.path.join(OUT, name + '.elf')], timeout=RUN_LIMIT)
         found, differ, counted = counts(out)
         notice(title, f'adapter_test.c ({mode}), arm-none-eabi-gcc {gcc} hard float at -std=c99 '
                       f'-Wall -Wextra -Wpedantic -Werror -O2, linked with ThreadX\'s Cortex-M4 '
@@ -264,18 +283,22 @@ def cortex_m4():
                       + (f'; differing: {"; ".join(differ[:8])}' if differ else ''))
         if status != 0 or not found or found.group(1) != found.group(2):
             raise RuntimeError(f'adapter_test ({mode}) on the Cortex-M4F: exit {status}, {counted}')
+        programs.append((f'adapter_test-{tag}', f'adapter_test ({mode})', obj, out))
     names = examples()
     printed = []
     for name in names:
-        elf, why = build(os.path.join(EXAMPLES, name), [], f'example-m4-{name[:-2]}', name[:-2])
-        if elf is None:
+        tag = f'example-m4-{name[:-2]}'
+        obj, why = compile_c(os.path.join(EXAMPLES, name), [*CANON, *flags], tag)
+        why = why or link(obj, False, os.path.join(OUT, tag + '.elf'), name[:-2], sizes)
+        if why:
             print(f'{name}: {why}', flush=True)
             continue
-        status, out = run(BOARD + [elf], timeout=RUN_LIMIT)
+        status, out = run(BOARD + [os.path.join(OUT, tag + '.elf')], timeout=RUN_LIMIT)
         with open(os.path.join(EXAMPLES, name[:-2] + '.out')) as f:
             expected = f.read()
         if status == 0 and out == expected:
             printed.append(name)
+            programs.append((name[:-2], name[:-2], obj, out))
         else:
             print(f'{name}: exit {status}; expected:\n{expected}', flush=True)
     notice(title, f'examples ({", ".join(names)}), arm-none-eabi-gcc {gcc} hard float at the same '
@@ -284,6 +307,50 @@ def cortex_m4():
     notice(title, 'sizes in bytes, text, data and bss, by arm-none-eabi-size: ' + '; '.join(sizes))
     if len(printed) != len(names):
         raise RuntimeError('an example does not print its .out on the Cortex-M4F')
+    nucleo_f446re(programs, link, qemu, title)
+
+
+def nucleo_f446re(programs, link, qemu, title):
+    """The NUCLEO-F446RE's programs (VERIFY-324): the same objects, linked
+    for its memory with cortex_m4.c for its clock at reset; each run on
+    QEMU's netduinoplus2, an STM32F405 with that memory at those addresses,
+    and kept, with what it printed and SHA256SUMS, as the artifact the
+    author's nucleo.py runs on the board."""
+    if tuple(p[0] for p in programs) != nucleo.PROGRAMS:
+        raise RuntimeError(f'the programs, {[p[0] for p in programs]}, are not nucleo.py\'s')
+    board = os.path.join(OUT, nucleo.ARTIFACT)
+    shutil.rmtree(board, ignore_errors=True)
+    os.makedirs(board)
+    sizes, same = [], 0
+    for name, label, obj, printed in programs:
+        elf = os.path.join(board, name + '.elf')
+        why = link(obj, True, elf, label, sizes)
+        if why:
+            raise RuntimeError(f'{name} for the NUCLEO-F446RE: {why}')
+        status, out = run(nucleo.QEMU + [elf], timeout=RUN_LIMIT)
+        with open(os.path.join(board, name + '.out'), 'w') as f:
+            f.write(out)
+        if status == 0 and out == printed:
+            same += 1
+        else:
+            print(f'{name} on the STM32F405: exit {status}; on mps2-an386 it printed:\n{printed}',
+                  flush=True)
+    with open(os.path.join(board, nucleo.SUMS), 'w') as f:
+        f.write(nucleo.sums_text(board))
+    notice(title, f"the NUCLEO-F446RE's {len(programs)} programs, the same objects linked for its "
+                  f"memory (flash at 0x08000000, 512 KiB; RAM at 0x20000000, 128 KiB) with "
+                  f"cortex_m4.c for its {nucleo.CLOCK_HZ // 1000000} MHz clock at reset, run on "
+                  f"QEMU {qemu}'s netduinoplus2, an STM32F405: {same} of {len(programs)} exit 0 "
+                  f"and print what they printed on mps2-an386")
+    notice(title, "the NUCLEO-F446RE's programs, sizes in bytes, text, data and bss: "
+                  + '; '.join(sizes))
+    with open(os.path.join(board, nucleo.SUMS)) as f:
+        sums = [line.split() for line in f.read().splitlines()]
+    notice(title, f"the NUCLEO-F446RE's programs and what each printed, {nucleo.ARTIFACT}'s "
+                  f"{nucleo.SUMS}: " + '; '.join(f'{n} {h}' for h, n in sums))
+    if same != len(programs):
+        raise RuntimeError('a program for the NUCLEO-F446RE does not print on the STM32F405 '
+                           'what it printed on mps2-an386')
 
 
 def main(argv):

@@ -26,8 +26,13 @@ name: "20 · ThreadX"
 # examples against ThreadX's Cortex-M4 port, with tools/threadx/cortex_m4.c
 # and the start-up and linker script of Canon-C's Cortex-M tests
 # (tools/cortexm/), and runs each on QEMU's mps2-an386, a Cortex-M4F, as
-# adapter-linux runs them. The board's run comes in a later record, by a
-# script the author runs. Map: .github/workflows/README.md.
+# adapter-linux runs them. VERIFY-324: the author's NUCLEO-F446RE.
+# adapter-cortex-m4 links the same objects for the board's memory and its
+# clock, runs each on QEMU's netduinoplus2, an STM32F405 with that memory,
+# runs the author's script, tools/threadx/nucleo.py, on them there, and
+# attaches them, with what each printed, as the artifact
+# threadx-nucleo-f446re, which the author's run of the script flashes to
+# the board by OpenOCD. Map: .github/workflows/README.md.
 
 on:
   push:
@@ -171,6 +176,23 @@ jobs:
         with:
           cache-name: cortex-m-ubuntu
           packages: qemu-system-arm gcc-arm-none-eabi libnewlib-arm-none-eabi picolibc-arm-none-eabi
-      - name: "The adapter built for the Cortex-M4F, hard float, and run on QEMU's mps2-an386 (tools/threadx/adapter.py)"
+      - name: "The adapter built for the Cortex-M4F, hard float, and run on QEMU's mps2-an386; the NUCLEO-F446RE's programs on QEMU's STM32F405 (tools/threadx/adapter.py)"
         timeout-minutes: 15
         run: python3 tools/threadx/adapter.py cortex-m4
+      - name: "The NUCLEO-F446RE's script on QEMU's STM32F405 (tools/threadx/nucleo.py --qemu)"
+        # What the author runs on the board, run here on the programs the
+        # board is given, under QEMU in place of OpenOCD (VERIFY-324).
+        timeout-minutes: 10
+        run: python3 tools/threadx/nucleo.py --qemu threadx_adapter_out/threadx-nucleo-f446re
+      - name: "The NUCLEO-F446RE's programs, for the author's run on the board"
+        # The artifact nucleo.py takes: the four programs, what each
+        # printed under QEMU's STM32F405, and SHA256SUMS (VERIFY-324).
+        uses: actions/upload-artifact@v6
+        with:
+          name: threadx-nucleo-f446re
+          path: |
+            threadx_adapter_out/threadx-nucleo-f446re/*.elf
+            threadx_adapter_out/threadx-nucleo-f446re/*.out
+            threadx_adapter_out/threadx-nucleo-f446re/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 90

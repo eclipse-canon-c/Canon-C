@@ -44,12 +44,39 @@ first. `20 · ThreadX` fetches and builds it: VERIFY-320's probe,
   tick's `SysTick_Handler`, and `_tx_initialize_low_level`, as ThreadX's
   example for the port gives them, in C. It runs each on QEMU's
   `mps2-an386`, a Cortex-M4F, as `cortexm.py` runs Canon-C's tests there
-  (VERIFY-323). The board's run is the next record.
+  (VERIFY-323). Then it links the same objects for the author's board, a
+  NUCLEO-F446RE (VERIFY-324): its memory, flash at 0x08000000 and RAM at
+  0x20000000, given to `cortexm.ld`, and `cortex_m4.c` built for its
+  16 MHz clock at reset; runs each on QEMU's `netduinoplus2`, an STM32F405
+  with that memory at those addresses; and keeps them, with what each
+  printed and `SHA256SUMS`, in `threadx_adapter_out/threadx-nucleo-f446re/`,
+  which the job attaches to its run as the artifact `threadx-nucleo-f446re`.
 
 Both build the guide's examples too, `docs/threadx/examples/*.c`, as the
 test is built, with contracts on, run each and compare what it prints
 with its `.out` file (VERIFY-322; under QEMU, VERIFY-323); `cortex-m4`
 posts each program's size too, as `arm-none-eabi-size` gives it.
+
+**On the board**, `nucleo.py` (VERIFY-324), run by the author on Linux
+with OpenOCD and the NUCLEO-F446RE on USB:
+
+1. From the run of `20 · ThreadX` for the commit to test, download the
+   artifact `threadx-nucleo-f446re` (the run's page, or `gh run download
+   RUN --repo eclipse-canon-c/Canon-C --name threadx-nucleo-f446re --dir
+   DIR`) and unpack it into a directory DIR.
+2. `sudo apt install openocd` (0.12.0 on Ubuntu 24.04), and plug the board
+   in.
+3. `python3 tools/threadx/nucleo.py DIR`, from a checkout of the same
+   commit.
+
+It checks the eight files against `SHA256SUMS`, writes each program to the
+board's flash by OpenOCD and runs it, its output by semihosting, and
+compares what it prints with what it printed under QEMU's STM32F405 in CI.
+Its report, a dozen lines and no path of the computer it ran on, is what
+the author pastes; each program's whole output stays in DIR/board/. The
+same script, `nucleo.py --qemu DIR`, runs the programs on QEMU's
+`netduinoplus2` in place of the board, as the job does before it attaches
+them.
 
 `adapter_test.c` checks the header's mapping of each status, each wrapper
 on ThreadX's own objects (each outcome without a wait and after a real

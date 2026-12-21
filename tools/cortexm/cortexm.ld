@@ -5,8 +5,10 @@
  * given (its nRF51's sram-size and flash-size); or, where cortexm.py
  * defines __canon_flash, __canon_flash_size, __canon_ram and
  * __canon_ram_size, the memory they give (VERIFY-303: the Armv8-M boards,
- * their Secure aliases). QEMU loads every section where it is linked, so
- * .data is not copied at start.
+ * their Secure aliases; VERIFY-324: the NUCLEO-F446RE's, for ThreadX's
+ * programs, tools/threadx/). .data runs in RAM and is kept in flash, where
+ * a board's start finds it: startup.c copies it before main, under QEMU
+ * as on a board.
  */
 MEMORY
 {
@@ -33,7 +35,13 @@ SECTIONS
         *(.ARM.exidx* .gnu.linkonce.armexidx.*)
         __exidx_end = .;
     } > FLASH
-    .data : { *(.data*) } > RAM
+    .data : ALIGN(4) {
+        __data_start__ = .;
+        *(.data*)
+        . = ALIGN(4);
+        __data_end__ = .;
+    } > RAM AT> FLASH
+    __data_load__ = LOADADDR(.data);
     .bss (NOLOAD) : {
         . = ALIGN(4);
         __bss_start__ = .;

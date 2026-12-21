@@ -53,7 +53,11 @@ from Arm and checks its SHA-256 against the one pinned in the workflow.
 picolibc's semihosting start file and linker script are used as they
 are. newlib is linked with rdimon, its semihosting library, and with
 `startup.c` and `cortexm.ld` in place of its start file, so that the
-stack comes from the vector table, as at a Cortex-M's reset.
+stack comes from the vector table, as at a Cortex-M's reset. `cortexm.ld`
+keeps `.data` in flash, where QEMU loads it as a board's flash holds it,
+and `startup.c` copies it to RAM before `main` (VERIFY-324): ThreadX's
+programs for the NUCLEO-F446RE are linked with both, for its memory
+(`tools/threadx/nucleo.py`).
 
 **The pins**, `pins.txt`: the tests that do not pass, each with the
 toolchains, CPUs, C libraries and build types it holds for, what the test

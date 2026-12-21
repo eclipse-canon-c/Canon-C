@@ -5,9 +5,10 @@ says how, what `integrations/threadx/canon_threadx.h` adds for it, and what
 neither it nor Canon-C does. The adapter is tested against ThreadX itself,
 the release pinned in `tools/threadx/` (v6.5.2.202603, its tag
 `v6.5.2.202603b_rel`), on ThreadX's Linux port at x86_64 and at i386, and
-on its Cortex-M4 port, hard float, under QEMU; a run on a board, an STM32
-Nucleo with a Cortex-M4F, is still to come (see "What CI checks"). Nothing
-here is certified or qualified.
+on its Cortex-M4 port, hard float, under QEMU. For a board, an STM32
+NUCLEO-F446RE, CI builds the same programs and runs them under QEMU's
+model of an STM32F405, and a script runs them on the board (see "What CI
+checks"). Nothing here is certified or qualified.
 
 ## The adapter
 
@@ -292,9 +293,17 @@ what its `.out` file beside it holds:
   run on QEMU's `mps2-an386`, a Cortex-M4F: the test's 184 checks with
   contracts on and 145 under `CANON_NO_REQUIRE`, as at i386, and each
   example's `.out`. The job posts each program's size too (VERIFY-323).
+- **The NUCLEO-F446RE's programs.** The same objects, linked for the
+  board's memory (flash at 0x08000000, RAM at 0x20000000) with
+  `cortex_m4.c` built for its 16 MHz clock at reset; each run on QEMU's
+  `netduinoplus2`, an STM32F405 with that memory at those addresses, where
+  it prints what it printed on `mps2-an386`; then attached to the run as
+  the artifact `threadx-nucleo-f446re`. `tools/threadx/nucleo.py` writes
+  each to the board by OpenOCD and runs it, reading what it prints by
+  semihosting; CI runs the same script on QEMU's STM32F405 (VERIFY-324).
 - **VERIFY-320's measurements**, before any of the adapter was written:
   ThreadX's Linux port at both widths, what 107 calls of its services
   return, the byte pool's geometry, its Cortex-M4 port soft and hard float.
 
-Not yet: the test and the examples on the author's Nucleo, by a script
-the author runs; that is the next record.
+On the board itself, the author runs `nucleo.py`, as
+`tools/threadx/README.md` says; VERIFY-324 records what it reports.
