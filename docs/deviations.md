@@ -76027,6 +76027,7 @@ next, each built by this check.
 | **ID**         | VERIFY-319 |
 | **Date**       | 2026-12-21 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-21 — Scored: M1 to M3 MATCH. CLOSED: three of three ("Scored", below). The two workflows green; every construct of the cheatsheet's table with an entry, its 117 SAFE blocks compiled in CI, 468 of 468, by the runner's GCC 13.3.0 and Clang 18.1.3. The Status above is the record as committed. |
 | **Baseline**   | 2952f1c3 (VERIFY-318's change; its close is pushed with this): `8` #359 and `17` #88 green. |
 | **Scope**      | `CHEATSHEET.md`: 29 entries, the table's last five sections and the string functions; every construct of the table linked; "Not yet" removed, its two items answered in the entries that raised them; "Not everything has a Canon-C form" and "What CI checks here" brought up to them. `tools/cheatsheet/`: a scaffold for each new entry, 29 files, 61 units. `README.md`: the cheatsheet's coverage. |
 | **Category**   | To-do item '91, its second record and its last. The author's instructions of 2026-12-21: what the library's functions can build needs no new function, so neither a float's conversion to an integer nor an array's element count gets one; and all the entries left at once, with what the library has and the author's earlier answers, which this record follows (each SAFE block compiled; an entry with no Canon-C form says so and gives the plain C's rule). |
@@ -76133,3 +76134,26 @@ If M1 to M3 hold, '91 is done: every construct of the cheatsheet's table
 has an entry, each form in it compiled at every change to it or to the
 library. Next, '92: ThreadX, solid and tested on a real microcontroller,
 as the author asked; its first question, the author's, is the board.
+
+### Scored (2026-12-21)
+
+The push of 7787573d, e246ee48 and 94b6d3bd started `8` #360 and `17`
+#89, each at its first attempt, both green.
+
+| # | scored |
+|---|--------|
+| M1 | **MATCH.** `8` and `17` ran from the push, two, and no other; its two earlier commits started none. |
+| M2 | **MATCH.** `17` green; its job's two steps, the README's and the cheatsheet's, each succeeded; its notices "Usage built with gcc and clang and run, "first even: 8" and exit 0: 2 of 2; 7 examples compiled in their scaffolds with gcc and clang at -O0 and -O2: 28 of 28; 0 failed" and "50 constructs in the table, 50 with an entry, 0 not written yet; 117 SAFE blocks compiled in their scaffolds with gcc and clang at -O0 and -O2: 468 of 468; 0 failed"; no other annotation. |
+| M3 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, line for line, its base too, "pending from 2952f1c3fd94582b7d0d86a54311e30a5ee7c3c9"; the checks' 204 lines as measured here, #359's but the bases. |
+
+Three of three.
+
+**Not predicted.** The compilers were "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1)
+13.3.0" and "Ubuntu clang version 18.1.3 (1ubuntu1)", the ones used here;
+the job took 20 seconds, the cheatsheet's 117 blocks among them.
+
+**Closed.** '91 is done: each of the 50 constructs in the cheatsheet's table
+has an entry, each Canon-C form in it is compiled at every change to the
+cheatsheet or to the library, and what the library lacks is said in the
+entry that would use it, the author's rule deciding that none of it needs
+new code. Next, '92: ThreadX, its board the author's to choose.
