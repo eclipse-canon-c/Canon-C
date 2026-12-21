@@ -76017,3 +76017,119 @@ array's element count is `sizeof` of the array over `sizeof` of an
 element; no function or macro is added for either. And the author asked
 for all the rest at once: the 29 entries left go in one record, the
 next, each built by this check.
+
+---
+
+## VERIFY-319: Pre-registration — '91: CHEATSHEET.md's 29 Entries Left, Written From the Library as It Is, No Function or Macro Added; All 50 Constructs With an Entry, 117 SAFE Blocks Compiled in CI; "Not Yet" Answered and Removed; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-319 |
+| **Date**       | 2026-12-21 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 2952f1c3 (VERIFY-318's change; its close is pushed with this): `8` #359 and `17` #88 green. |
+| **Scope**      | `CHEATSHEET.md`: 29 entries, the table's last five sections and the string functions; every construct of the table linked; "Not yet" removed, its two items answered in the entries that raised them; "Not everything has a Canon-C form" and "What CI checks here" brought up to them. `tools/cheatsheet/`: a scaffold for each new entry, 29 files, 61 units. `README.md`: the cheatsheet's coverage. |
+| **Category**   | To-do item '91, its second record and its last. The author's instructions of 2026-12-21: what the library's functions can build needs no new function, so neither a float's conversion to an integer nor an array's element count gets one; and all the entries left at once, with what the library has and the author's earlier answers, which this record follows (each SAFE block compiled; an entry with no Canon-C form says so and gives the plain C's rule). |
+
+### What is missing
+
+29 of the cheatsheet's 50 constructs have no entry, each marked "not
+written yet" since VERIFY-318, whose "Not yet" also named two forms the
+library lacked: an element count for an array that refuses a pointer, and
+a checked conversion from a float to an integer.
+
+### What is decided
+
+- **The 29 entries**, in the existing entries' form (a RAW block, a SAFE
+  block, what the form buys you), each SAFE block built by VERIFY-318's
+  check, 61 blocks in all:
+  - Aggregates: `struct` (an invariant made in one function; who frees a
+    pointer field, `owned`, `borrowed`, `CANON_DROP_IF`; equality by
+    fields, not `memcmp`), `union` (a tag beside it, or Canon-C's Option
+    and Result; a type's bytes read through `mem_copy`), `enum` (an
+    integer checked into one; a fixed width where data leaves), bit-fields
+    (an integer and `bits.h`; unsigned one-bit fields), flexible array
+    members (the allocation's size by `checked_add`).
+  - Operators: `++` and `--` (`saturating_add_u8`, `checked_add_u32`; one
+    change per statement; counting an unsigned index down), assignment
+    (`=` for `==`; a compound assignment narrowing, `checked_add_u8`; a
+    struct that owns memory, moved), `&&` `||` `!`, `?:`, `sizeof`
+    (`mem_alloc_type`, `mem_alloc_array`), casts (an adapter for a
+    comparator, `algo_cmp_fn`; `uintptr_t`), `&` and `*` (the caller's
+    storage, `borrowed`; `CANON_DROP_IF` after free), `.` and `->` (an
+    index into a `dynvec`, which may move its elements).
+  - Control flow: `if` (braces; conditions that are comparisons; a final
+    `else`, `unreachable_msg`), `switch`, `for` (`<`; an integer counter;
+    `algo_find`), `while` (a bound; a semicolon for a body), `do`,
+    `break` and `continue`, `return` (`CANON_OPTION`, `CANON_RESULT`,
+    `TRY`).
+  - Functions: definitions (`(void)`; a prototype first), parameters
+    (`cbytes_t`; a parameter left unchanged), return values (tested;
+    the caller's buffer), function pointers (`require_msg`; the context
+    pointer, `algo_cmp_fn`), variadic functions (`PRIu64` and `%zu`; an
+    array and its count).
+  - The string functions: `str_concat_into`, `str_equals` and `str_len`,
+    `parse_i64`, `str_split`.
+  - Preprocessor: `#define` (a `static inline` function; parentheses; `do
+    { ... } while (0)`; an `enum` constant), `#include` (a guard; what you
+    use, by its path), conditional compilation (`defined`; `#error`; the
+    options the build sets).
+- **No function or macro added**, by the author's rule: an array's element
+  count is `sizeof` of the array over `sizeof` of an element, and a float's
+  conversion to an integer is a range test and a cast, as the entries for
+  arrays and floats now say. With them answered and every entry written,
+  "Not yet" has nothing left to list, and goes.
+- **What the entries say of the library is the library's**: where an
+  entry names a function, its unit compiles it with the headers the entry
+  names; where it names a warning, the warning is the one GCC 13.3 or
+  Clang 18.1 gives for the RAW form (Measured here); where Canon-C has no
+  form (`union`, bit-fields, flexible array members, variadic functions),
+  the block says "no Canon-C form" and the text gives MISRA C:2012's or
+  CERT's rule.
+- **Not claimed**: that `algo/` is proved. Its functions are tested;
+  `util/` and `algo/` have no verification rows yet, the author's order of
+  2026-12-19, and the `for` entry says "written and tested once".
+
+### Measured here
+
+- **The check**, with Ubuntu 24.04's GCC 13.3.0 and Clang 18.1.3, the
+  runner's: "50 constructs in the table, 50 with an entry, 0 not written
+  yet; 117 SAFE blocks compiled in their scaffolds with gcc and clang at
+  -O0 and -O2: 468 of 468; 0 failed". Each of the 61 new blocks compiled at
+  its first run; two generated units read back, `c-member`'s and `c-for`'s
+  third, the block in place between its `#line` directives. Every
+  `<details>` closed, every link of the page to an anchor of it.
+- **The warnings the entries name**, from a file of the RAW forms: GCC
+  13.3 at `-Wall -Wextra` gives `-Wcast-function-type`,
+  `-Wmisleading-indentation`, `-Wparentheses`, `-Wreturn-local-addr`,
+  `-Wsequence-point` and `-Wtype-limits`; Clang 18.1 gives `-Wempty-body`,
+  `-Wparentheses`, `-Wunsequenced` and `-Wreturn-stack-address`, the
+  first three by default. Two claims of the first draft were not so and
+  were changed before this record: `-Wempty-body` for a `while` is
+  Clang's, not GCC's; `-Wimplicit-fallthrough` and `-Wtype-limits` in
+  `-Wextra` are GCC's. A third, GCC's `-Wconversion` at a compound
+  assignment, was dropped, not measured.
+- **The README's check**, unchanged by the README's new words: "Usage
+  built with gcc and clang and run, "first even: 8" and exit 0: 2 of 2; 7
+  examples compiled in their scaffolds with gcc and clang at -O0 and -O2:
+  28 of 28; 0 failed", #88's.
+- **`which_workflows.py`**: `8` and `17`.
+- **`8`'s steps**, at a commit of the change: 28 steps, 0 failed; every
+  line of the checks #359's but the bases.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| M1 | **The workflows**: `8` and `17` run from the push, two, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| M2 | **`17`**: green; its job's two steps each succeed; its notices "Usage built with gcc and clang and run, "first even: 8" and exit 0: 2 of 2; 7 examples compiled in their scaffolds with gcc and clang at -O0 and -O2: 28 of 28; 0 failed", #88's, and "50 constructs in the table, 50 with an entry, 0 not written yet; 117 SAFE blocks compiled in their scaffolds with gcc and clang at -O0 and -O2: 468 of 468; 0 failed"; no other annotation. | a failure, another count, or another annotation | H: run here with the runner's compilers |
+| M3 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #359's but the bases. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the job's time.
+
+### What follows
+
+If M1 to M3 hold, '91 is done: every construct of the cheatsheet's table
+has an entry, each form in it compiled at every change to it or to the
+library. Next, '92: ThreadX, solid and tested on a real microcontroller,
+as the author asked; its first question, the author's, is the board.
