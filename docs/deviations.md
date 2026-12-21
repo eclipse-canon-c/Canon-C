@@ -76839,3 +76839,131 @@ with "warning" are neither a warning of the build nor of the run. Next, the
 board, as the author chose on 2026-12-22: a NUCLEO-F446RE, its programs
 built by CI, flashed and run by a script the author runs on Linux, with
 OpenOCD, what they print read by semihosting.
+
+---
+
+## VERIFY-324: Pre-registration — '92, ThreadX's Fifth Record: the Author's NUCLEO-F446RE: the Programs Linked for the Board, Run on QEMU's STM32F405 and Attached by `20 · ThreadX`, and Run on the Board by `tools/threadx/nucleo.py`
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-324 |
+| **Date**       | 2026-12-22 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI, and nothing of it has run on the board. |
+| **Baseline**   | 80b9232d (VERIFY-323's change; its close is pushed with this): `8` #364 and `20` #4 green; `2` #264 (71f3a193), its last run, green. |
+| **Scope**      | `tools/cortexm/cortexm.ld` and `startup.c`: `.data` kept in flash and copied to RAM at start, as a board needs; `tools/cortexm/README.md`. `tools/threadx/nucleo.py`, new: the board, for `adapter.py`, and the author's script. `tools/threadx/adapter.py`: the board's programs linked, run on QEMU's `netduinoplus2` and kept with what each printed. `.github/workflows/threadx.yml`: the script run on QEMU, and the programs attached as an artifact. `tools/threadx/README.md`, `docs/threadx/README.md` and `.github/workflows/README.md` row 20. No header, test or example; no other workflow. |
+| **Category**   | To-do item '92, its fifth record: the board, as the author chose on 2026-12-21 and 2026-12-22. Nothing of ThreadX is built or run in the workspace that wrote this record; only the author's run of the script touches the board. |
+
+### What is missing
+
+The adapter's test and the guide's examples run on ThreadX's Cortex-M4
+port under QEMU (VERIFY-323), not yet on a microcontroller. Canon-C's
+Cortex-M start-up could not run them on one: `cortexm.ld` links `.data`
+to run in RAM with no image of it in flash, which QEMU fills as it loads
+the program, and a board's reset does not.
+
+### What is decided
+
+- **The author's choices**, of 2026-12-21 and 2026-12-22: the board, an
+  STM32 NUCLEO-F446RE; its programs built by CI, then written to the board
+  by OpenOCD and run by a script the author runs on Linux, what they print
+  read by semihosting.
+- **The board's start, the shared one.** `cortexm.ld` keeps `.data` in
+  flash (`AT> FLASH`, its image at `__data_load__`), and `startup.c` copies
+  it to RAM before it zeroes `.bss`; under QEMU, which loads `.data` at
+  that image, the programs run as before. ThreadX's programs for the board
+  use both, the board's memory given to `cortexm.ld` by its
+  `__canon_flash` symbols (VERIFY-303's): 512 KiB of flash at 0x08000000,
+  128 KiB of RAM at 0x20000000; and `cortex_m4.c` built for the
+  processor's clock at reset, the 16 MHz HSI.
+- **`tools/threadx/nucleo.py`**: the board's facts, which `adapter.py`
+  builds with, and the script. `nucleo.py DIR` checks the artifact's
+  files against its `SHA256SUMS`, then runs each program, in a new empty
+  directory, by OpenOCD with `board/st_nucleo_f4.cfg`, its gdb, tcl and
+  telnet ports disabled: `program PROGRAM.elf verify`, `arm semihosting
+  enable`, `reset run`. The program is written and verified, and the board
+  reset to its 16 MHz runs it. OpenOCD 0.12.0 exits when the program does,
+  no debugger connected; it offers no `:semihosting-features`, so newlib
+  reports each exit as a normal one, which OpenOCD exits 0 for: the
+  program's output carries its verdict. A program is as expected if it
+  printed its `.out`, line for line, took no fault, and OpenOCD exited 0,
+  within 300 s. The report, to be pasted: the tools' versions, the board
+  as OpenOCD finds it (device id, flash size, core), and for each program
+  its SHA-256, its verdict, the SHA-256 and the lines of its output, and
+  its time; no path of the computer it ran on. `nucleo.py --qemu DIR` runs
+  each on QEMU's `netduinoplus2` instead.
+- **`adapter.py cortex-m4`**, after its runs on `mps2-an386`, links each
+  program's object again for the board, runs it on QEMU's
+  `netduinoplus2`, an STM32F405 with that memory at those addresses, where
+  it must exit 0 and print what it printed on `mps2-an386`, and keeps it,
+  with what it printed and `SHA256SUMS`, in
+  `threadx_adapter_out/threadx-nucleo-f446re/`. Three notices more: the
+  runs, the sizes, and `SHA256SUMS`.
+- **`20 · ThreadX`'s `adapter-cortex-m4`** then runs `nucleo.py --qemu` on
+  that directory, and attaches its eight files and `SHA256SUMS` to the run
+  as the artifact `threadx-nucleo-f446re`, kept 90 days.
+- **The board's run**: the author downloads the artifact of the push's
+  run, runs `nucleo.py` on it with the board on USB, and pastes its
+  report; S8 is scored from it, with the push's runs.
+
+### Measured here
+
+- **The changed start-up**, by `arm-none-eabi-gcc` 13.2.1 at Canon-C's
+  warnings, for the Cortex-M4F and the Cortex-M0+: no diagnostic; its code
+  36 bytes more. With stand-ins written here for the three symbols
+  `cortex_m4.c` takes from ThreadX, and initialized data (an `int`, a
+  string, a 64-bit integer, a pointer), on QEMU 8.2.2: at `mps2-an386`'s
+  memory, `.data`'s image at 0x8110, copied to 0x20000000, every value
+  right, VTOR at the table, 5 ticks of SysTick at the reload 249999, for
+  25 MHz; linked for the board and run on `netduinoplus2`, the image at
+  0x08008110, every value right, VTOR at 0x08007c00, the reload 159999,
+  for 16 MHz. Without the copy, on `mps2-an386`, the program printed
+  nothing and was stopped by its limit: QEMU loads `.data` at its image
+  alone.
+- **Canon-C's own Cortex-M tests with it**, `cortexm.py run CPU newlib`
+  for the five CPUs with Ubuntu's toolchain, each at the four build
+  types: twenty lines, each #264's notice, its time aside.
+- **The runner and the script, end to end**, with stand-ins for ThreadX's
+  library, the test and the examples: the board's four programs linked,
+  run on `netduinoplus2` and kept with `SHA256SUMS`; `nucleo.py --qemu`
+  on them, 4 of 4, and with one file changed it ran nothing. Two builds
+  of the stand-ins gave the same SHA-256s.
+- **OpenOCD 0.12.0's sources**, read, not built or run: with no debugger
+  connected, it exits with the program's status on SYS_EXIT_EXTENDED, and
+  with 0 on a normal SYS_EXIT; it opens `:tt` for writing as a copy of its
+  standard output; it takes `:semihosting-features` as a file of the
+  host's but under `semihosting fileio`; its messages go to its standard
+  error; it writes an ELF's segments at their load addresses; its STM32F4
+  file clocks the chip at 64 MHz to program it, and `reset run` resets it
+  to its 16 MHz.
+- **`which_workflows.py`**: `2`, `8` and `20`.
+- **`8`'s steps**, at a commit of the change: 28 steps, 0 failed; every
+  line of the checks #364's but the bases, "8989
+  .github/workflows/threadx.yml", and "workflow lists: 20 workflows, 874
+  files their jobs read against their paths: 0 problem(s)": two more
+  files `20 · ThreadX` reads, `nucleo.py` and the `cortexm.py` it
+  imports, both in its paths.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| S1 | **The workflows**: `2`, `8` and `20` run from the push, three, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| S2 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #364's but the bases, "8989 .github/workflows/threadx.yml" and "workflow lists: 20 workflows, 874 files their jobs read against their paths: 0 problem(s)". | a failure, an annotation, or another line | H: run here |
+| S3 | **`2` as #264**: its 125 jobs green; its notices #264's 335, compared as sets, but for times, GitHub's notices of queue times, the `armhf-native` legs' processors and the Actions cache's warnings. | a failure, another job, or another notice | H: its twenty Ubuntu newlib Cortex-M legs run here as #264's; no other job of it reads the two files |
+| S4 | **`20`'s other notices as #4**: its six jobs green; the probe jobs' three notices and each `adapter-linux` job's six #4's; `adapter-cortex-m4`'s first four #4's, and its fifth, the sizes, #4's but each text the same or more by less than 1 KiB (the copy's 36 bytes of code, before `cortex_m4.c`'s table, aligned to 512 bytes); with S5 to S7's four, twenty-four in all; no other annotation. | a failure, or another notice | H: no other code changes |
+| S5 | **The board's programs on QEMU's STM32F405**: "the NUCLEO-F446RE's 4 programs, the same objects linked for its memory (flash at 0x08000000, 512 KiB; RAM at 0x20000000, 128 KiB) with cortex_m4.c for its 16 MHz clock at reset, run on QEMU 8.2.2's netduinoplus2, an STM32F405: 4 of 4 exit 0 and print what they printed on mps2-an386"; and their sizes, in "the NUCLEO-F446RE's programs, sizes in bytes, text, data and bss", the `mps2-an386` programs' of the same run. | a program that differs | M: their first run on that machine; the same start ran there here, with stand-ins |
+| S6 | **The script on QEMU**: "4 of 4 as expected on QEMU's netduinoplus2, an STM32F405: each printed its .out, line for line, took no fault, and QEMU exited 0". | another count | H: run here, with stand-ins |
+| S7 | **The artifact**: the run has one, `threadx-nucleo-f446re`; the notice of its `SHA256SUMS` names eight files, the four programs and their `.out` files, each with a SHA-256. | none, or other files | H |
+| S8 | **On the board**, the author's run of `nucleo.py` on S7's artifact: "files: the 8 as SHA256SUMS gives them"; the board a device id ending 421, the STM32F446's, its flash 512 KiB, a Cortex-M4 r0p1; each program "as under QEMU", 186, 147, 4 and 2 lines, OpenOCD exit 0 and no fault; each program's and each output's SHA-256 S7's; "4 of 4 as expected on the NUCLEO-F446RE". | another line of the report | M: the board's first run; OpenOCD's behaviour read in its sources, not run here |
+
+**Not predicted**: the jobs' times; the board's times, which OpenOCD's
+polling of the board, every 100 ms, may set more than the programs.
+
+### What follows
+
+If S1 to S8 hold, Canon-C's ThreadX adapter, its test and the guide's
+examples run on a microcontroller, the author's NUCLEO-F446RE, as on
+ThreadX's Linux port and under QEMU, with the board's programs built,
+kept and checked by CI. Then '92 is done but for what its guide says is
+not: among it, a MISRA analysis of the adapter. Next on the author's
+list: '52, '40, '43 (deferred), '10 and '64.
