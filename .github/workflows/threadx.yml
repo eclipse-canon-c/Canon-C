@@ -1,0 +1,96 @@
+name: "20 · ThreadX"
+# VERIFY-320 ('92, ThreadX, its first record; the author's choices of
+# 2026-12-21: an STM32 Nucleo with a Cortex-M4F as the board, its tests run
+# by a script the author runs and pastes the output of, ThreadX
+# v6.5.2.202603): ThreadX measured here before any of Canon-C's ThreadX
+# code is written, by a probe, report-only:
+# tools/probes/verify-320/threadx_probe.py. Each job fetches ThreadX at the
+# pinned commit, by its hash, checked against the pinned manifest of its
+# files (tools/threadx/threadx.py). probe-linux builds its Linux port as
+# ThreadX's CMake files do, at x86_64 and at i386 (-m32, as ThreadX's own
+# regression tests build it), runs its sample, and tx_status.c, which
+# records what each of the services the adapter will wrap returns, and
+# compiles its headers with Canon-C's warnings; probe-cortex-m4 builds its
+# Cortex-M4 port with Ubuntu's Arm GCC, soft float as ThreadX's file does
+# and hard float as the board needs. A job fails only if it cannot fetch
+# the pin or build; the file steps says whether the probe runs. Its
+# predictions and their scores are VERIFY-320's, in docs/deviations.md.
+# The adapter's tests, their runs under QEMU and the board's image come
+# here in later records. Map: .github/workflows/README.md.
+
+on:
+  push:
+    branches: [ "master" ]
+    # The files its jobs read (VERIFY-167): this file, the install action,
+    # the pin and the probe.
+    paths:
+      - '.github/workflows/threadx.yml'
+      - '.github/actions/apt-install/**'
+      - 'tools/threadx/**'
+      - 'tools/probes/verify-320/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe-linux:
+    name: "probe-linux (${{ matrix.width }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [x86_64, i386]
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: "Whether the file steps says run"
+        id: named
+        run: python3 tools/probes/verify-320/threadx_probe.py named >> "$GITHUB_OUTPUT"
+      - name: Install GCC's 32-bit libraries
+        # gcc-multilib, as 3 · Static analysis' compcert-targets job installs
+        # it for x86_32-linux, from the same entry of the Actions cache first
+        # (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        if: ${{ steps.named.outputs.run == 'true' && matrix.width == 'i386' }}
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: compcert-x86_32-linux
+          packages: gcc-multilib
+      - name: "ThreadX's Linux port at ${{ matrix.width }} (tools/probes/verify-320/threadx_probe.py)"
+        timeout-minutes: 15
+        env:
+          WIDTH: ${{ matrix.width }}
+        run: python3 tools/probes/verify-320/threadx_probe.py linux "$WIDTH"
+
+  probe-cortex-m4:
+    name: "probe-cortex-m4"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: "Whether the file steps says run"
+        id: named
+        run: python3 tools/probes/verify-320/threadx_probe.py named >> "$GITHUB_OUTPUT"
+      - name: Install Ubuntu's Arm toolchain, newlib and picolibc, and QEMU
+        # The list 2 · Platforms' cortex-m job installs for its ubuntu leg,
+        # so that its entry of the Actions cache is the one restored
+        # (VERIFY-093); QEMU is for the records after this one. The limit
+        # fails a stalled mirror in 30 minutes.
+        if: ${{ steps.named.outputs.run == 'true' }}
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cortex-m-ubuntu
+          packages: qemu-system-arm gcc-arm-none-eabi libnewlib-arm-none-eabi picolibc-arm-none-eabi
+      - name: "ThreadX's Cortex-M4 port, soft and hard float (tools/probes/verify-320/threadx_probe.py)"
+        timeout-minutes: 15
+        run: python3 tools/probes/verify-320/threadx_probe.py cortex-m4
