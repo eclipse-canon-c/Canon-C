@@ -10,8 +10,15 @@ name: "17 · README examples"
 # block includes what it uses. tools/readme/examples.py says how; a
 # diagnostic names the README's line. Map: .github/workflows/README.md.
 #
-# It runs when the README changes, which 1 to 6 do not read, and when a
-# header the examples include can change: the library's folders.
+# CHEATSHEET.md's SAFE blocks, compiled too (VERIFY-318): each in its
+# scaffold, tools/cheatsheet/<anchor>.c, with the headers its entry names
+# and no other of Canon-C's, by GCC and Clang at -O0 and -O2; and its
+# table checked, each link reaching an entry and each construct without
+# one saying "not written yet". tools/cheatsheet/examples.py says how.
+#
+# It runs when the README or the cheatsheet changes, which 1 to 6 do not
+# read, and when a header the examples include can change: the library's
+# folders.
 # ---------------------------------------------------------------------------
 
 on:
@@ -19,23 +26,27 @@ on:
     branches: [ "master" ]
     paths:
       - 'README.md'
+      - 'CHEATSHEET.md'
       - 'core/**'
       - 'semantics/**'
       - 'data/**'
       - 'algo/**'
       - 'util/**'
       - 'tools/readme/**'
+      - 'tools/cheatsheet/**'
       - '.github/workflows/readme.yml'
   pull_request:
     branches: [ "master" ]
     paths:   # as push's (VERIFY-169)
       - 'README.md'
+      - 'CHEATSHEET.md'
       - 'core/**'
       - 'semantics/**'
       - 'data/**'
       - 'algo/**'
       - 'util/**'
       - 'tools/readme/**'
+      - 'tools/cheatsheet/**'
       - '.github/workflows/readme.yml'
   workflow_dispatch:
 
@@ -56,3 +67,5 @@ jobs:
       - uses: actions/checkout@v6
       - name: Build the README's Usage and run it, and compile its examples
         run: python3 -I tools/readme/examples.py
+      - name: Compile the cheatsheet's SAFE blocks and check its table
+        run: python3 -I tools/cheatsheet/examples.py

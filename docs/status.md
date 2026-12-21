@@ -112,7 +112,7 @@ why, is in the job's pins file or matrix, and in its record.
 | Compilers' analyzers | GCC's `-fanalyzer`, MSVC's `/analyze` and Clang's `--analyze` on every test; every finding in the repository pinned and argued, a new one failing the job | `verification.md`, `tools/analyzers/` |
 | Memory and undefined behaviour at run time | AddressSanitizer, UndefinedBehaviorSanitizer, ThreadSanitizer, Valgrind, fuzzing | `verification.md` |
 | C standards | written to C99; tested at C11, C17 and C23 too | `verification.md` |
-| Without a C library | every public header compiled freestanding (`CANON_FREESTANDING`), with GCC and Clang at x86-64 and i386: 74 of 86 compile, with no heap, and what each other needs of a C library is pinned | the README, "Freestanding"; `tools/freestanding/` |
+| Without a C library | every public header compiled freestanding (`CANON_FREESTANDING`), with GCC and Clang at x86-64 and i386: 76 of 88 compile, with no heap, and what each other needs of a C library is pinned | the README, "Freestanding"; `tools/freestanding/` |
 | The README's examples | built and run as shown | `.github/workflows/README.md` |
 
 ## How it stays honest
