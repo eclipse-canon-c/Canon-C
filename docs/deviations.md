@@ -75858,3 +75858,134 @@ the author's: `crc.h`'s CBMC harnesses and proof unit with `util/`'s
 verification, a table-driven CRC if wanted, and the rows `saturating.h`
 left (CPAchecker on its harnesses, `11 · Proofs: machine models`,
 `checked.h`'s pointer). Next, '91: `CHEATSHEET.md`.
+
+---
+
+## VERIFY-318: Pre-registration — '91: CHEATSHEET.md's SAFE Blocks Compiled in CI, Each in a Scaffold With the Headers Its Entry Names; Its Table Checked, the 29 Constructs Without an Entry Marked; Declarations' Eight Entries Written; Two Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-318 |
+| **Date**       | 2026-12-21 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | e9147002 (VERIFY-317's change; its close is pushed with this): `1` #176, `2` #263, `3` #183, `8` #358, `9` #80 and `17` #87 green. |
+| **Scope**      | `CHEATSHEET.md`: its table, 29 constructs marked "not written yet"; eight new entries, Declarations' rest; `restrict`'s and `setjmp`'s headers named; `Pointer definition`'s note on `ALIGN_OF` corrected; "What CI checks here" and "Not yet". `tools/cheatsheet/`, new: `examples.py` and a scaffold per entry. `.github/workflows/readme.yml`: a step, and its paths. `README.md`, `.github/workflows/README.md`, `docs/verification.md`: the check described; `docs/status.md`, `docs/architectures.md`, `docs/verification.md`: the freestanding count brought up to 76 of 88. |
+| **Category**   | To-do item '91, its first record: the check, and the table's first section. The author's choices of 2026-12-21: the missing entries in batches, one record each, a section of the table at a time; CI compiles every SAFE block, as `17` builds the README's; an entry with no Canon-C form says so and gives the plain C's rule, and a "Not yet" list names what could get a form later. |
+
+### What is missing
+
+`CHEATSHEET.md`'s table of C constructs lists 50, and 13 have an entry:
+37 of its links lead nowhere. Its 32 SAFE blocks, the Canon-C forms it
+shows, are built by nothing, so a name a header renames, or a header an
+entry forgets to name, goes unseen; the README's examples have been built
+since VERIFY-109. And the cheatsheet says it is "kept current against the
+header sources", which nothing holds it to.
+
+### What is decided
+
+- **The check**, `tools/cheatsheet/examples.py`, run by `17 · README
+  examples` as a second step of its job, after the README's: the README's
+  examples and the cheatsheet's forms are both the documents' code, built
+  by the same compilers at the same flags. Each SAFE block, "SAFER" and
+  "SAFE-ER" among them, is compiled inside its scaffold: a file of
+  `tools/cheatsheet/` per entry, named by its anchor, with a unit per SAFE
+  block, which declares what the block leaves to its program (its types,
+  its variables, a function to hold statements) and gives no header of
+  Canon-C's. The entry's include block, in its "> Header" quote, goes at
+  the unit's top, so that the headers the entry names are the ones the
+  block needs; the block's own directives come next. GCC and Clang, the
+  runner's, compile each unit at `-O0` and `-O2`, at `-std=c99 -Wall
+  -Wextra -Wpedantic -Werror`, the warnings of unused names off: a
+  fragment's names are its program's to use. `#line` directives make a
+  diagnostic name the cheatsheet's line. RAW blocks, the C a porter has,
+  are not built.
+- **The table checked** by the same script: each link reaches an entry,
+  each entry is linked once, and each construct without an entry says "not
+  written yet". The 29 that have none say so now, and a line after the
+  table points to "Not yet".
+- **The step** in `readme.yml`, and `CHEATSHEET.md` and `tools/cheatsheet/**`
+  in its paths, push's and pull request's. Its notice: "cheatsheet".
+- **What the check found** at the 13 entries as they were (Measured here),
+  each fixed: `restrict`'s SAFER block uses `mem_move` and `setjmp`'s SAFE
+  block a Result, and their entries named no header, so each now names
+  `memory.h`, and `error.h` and `result.h`, with the one `CANON_RESULT` it
+  assumes said; `Pointer definition`'s case 3 uses `ALIGN_OF`, whose C99
+  form defines a type inside `offsetof`, which Clang's `-Wpedantic` refuses
+  at C99, though the entry's note said so only of `CANON_NO_GNU_EXTENSIONS`:
+  the note now says it of C99, and its unit is compiled as C11, as the
+  note advises.
+- **Declarations' eight entries**, the table's first section completed, in
+  the existing entries' form (a RAW block, a SAFE block, what the form buys
+  you), 24 SAFE blocks: `Array` (the length lost at a call, a slice;
+  `DEFINE_ARRAY`'s length in its type; an arena for a variable-length
+  array), `String literal` / `char[]` (const for a literal; a view's length;
+  `str_copy_into`), `Integer types & widths` (`u8` for bytes; promotion to
+  `int`; signed against unsigned; a shift's constant), `Floating-point
+  types` (equality within a tolerance; finite math refused; a range checked
+  before conversion), `typedef` (no pointer hidden; a generated type made
+  once), `const` / `volatile` qualifiers, `Storage classes` and
+  `Designated & compound initializers`. Where Canon-C has no form, the
+  block says "no Canon-C form" and gives the plain C's rule, MISRA's or
+  CERT's.
+- **"Not yet"**, a section at the end: the entries still to write, by
+  section, each section a record of its own (Aggregates, Operators, Control
+  flow, Functions, the string functions, Preprocessor); and what the
+  library does not have yet that an entry would use: an element count that
+  refuses a pointer, and a checked conversion from a float to an integer.
+- **The documents**: the README's "Translation table" said the cheatsheet
+  is "kept current against the header sources"; it says now what holds
+  and what is checked. The workflow map's row for `17` and
+  `docs/verification.md`'s row for `examples` describe the check. The
+  freestanding count, which VERIFY-311 and VERIFY-317 left at 74 of 86 in
+  `docs/status.md`, `docs/architectures.md` and `docs/verification.md`, is
+  76 of 88 there too, as the README says; `docs/power-of-ten.md` keeps its
+  VERIFY-249 snapshot.
+
+### Measured here
+
+- **The check**, run here with Ubuntu 24.04's GCC 13.3.0 and Clang 18.1.3,
+  the runner's: "50 constructs in the table, 21 with an entry, 29 not
+  written yet; 56 SAFE blocks compiled in their scaffolds with gcc and
+  clang at -O0 and -O2: 224 of 224; 0 failed", and with `GITHUB_ACTIONS`
+  set, the notice titled "cheatsheet" with those words.
+- **What it found first**, at the 13 entries as they were: 37 links to no
+  entry; `restrict`'s SAFER block and `setjmp`'s SAFE block compiled by
+  neither compiler at either level, `u8` and `result_int_Error` unknown;
+  `Pointer definition`'s case 3 refused by Clang at both levels, "defining
+  a type within '__builtin_offsetof' is a Clang extension"; the other 29
+  blocks compiled, once the check set aside Clang's
+  `-Wunused-but-set-parameter` at a scaffold's own parameters, as its
+  first run had not. And in this record's own first draft, `Integer
+  types & widths`' case 4 refused by both, its entry naming `checked.h`
+  alone for `require_msg`: `checked.h` includes `contract.h` only when
+  `contract.h` came first, and the entry names both now.
+- **The README's check**, `tools/readme/examples.py`, unchanged by the
+  README's new words: "Usage built with gcc and clang and run, "first
+  even: 8" and exit 0: 2 of 2; 7 examples compiled in their scaffolds with
+  gcc and clang at -O0 and -O2: 28 of 28; 0 failed", #87's.
+- **`which_workflows.py`**: `8` and `17`; no other reads the cheatsheet, the
+  README, `docs/` or `tools/cheatsheet/`.
+- **`8`'s steps**, at this record's commits: 28 steps, 0 failed; Record
+  coverage's report #358's line for line, the bases aside; every line of
+  the checks #358's but two: "workflow lists: 19 workflows, 865 files their
+  jobs read against their paths: 0 problem(s)", the new script one more,
+  and "2524 .github/workflows/readme.yml".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| K1 | **The workflows**: `8` and `17` run from the push, two, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| K2 | **`17`**: green; its job's two steps each succeed; its notices "Usage built with gcc and clang and run, "first even: 8" and exit 0: 2 of 2; 7 examples compiled in their scaffolds with gcc and clang at -O0 and -O2: 28 of 28; 0 failed", #87's, and "50 constructs in the table, 21 with an entry, 29 not written yet; 56 SAFE blocks compiled in their scaffolds with gcc and clang at -O0 and -O2: 224 of 224; 0 failed"; no other annotation. | a failure, another count, or another annotation | H: run here with the runner's compilers |
+| K3 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #358's but the two Measured here names, each as measured. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the job's time.
+
+### What follows
+
+If K1 to K3 hold, the cheatsheet's forms are built at every change to it
+or to the library, and its first section is complete. Next, its second
+section, Aggregates (`struct`, `union`, `enum`, bitfields, flexible array
+members), a record of its own, as the author chose; then the others, in
+the table's order. The two forms "Not yet" names are rows for the author
+to add or leave.
