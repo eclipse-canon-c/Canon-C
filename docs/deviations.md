@@ -76167,6 +76167,7 @@ new code. Next, '92: ThreadX, its board the author's to choose.
 | **ID**         | VERIFY-320 |
 | **Date**       | 2026-12-21 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-21 — Scored: N1 to N7 MATCH. CLOSED: seven of seven ("Scored", below). `8` #361 and `20` #1 green; ThreadX fetched by its hash and checked against its pinned manifest in each of `20`'s three jobs; its Linux port built and run at x86_64 and i386, `tx_status.c`'s 107 checks as expected at both; its Cortex-M4 port built soft and hard float, each object's float ABI as predicted. The Status above is the record as committed. |
 | **Baseline**   | 94b6d3bd (VERIFY-319's change; its close is pushed with this): `8` #360 and `17` #89 green. |
 | **Scope**      | `tools/threadx/`, new: `threadx.py`, the pin, and `README.md`. `tools/probes/verify-320/`, new: `threadx_probe.py`, `tx_status.c`, `linux-i386.cmake`, `cortex-m4f.cmake`, `steps` and `README.md`. `.github/workflows/threadx.yml`, new: `20 · ThreadX`, its jobs `probe-linux` (x86_64, i386) and `probe-cortex-m4`. `.github/workflows/README.md`: row 20. `docs/threadx/README.md`: its status. No library header, test or other workflow. |
 | **Category**   | To-do item '92, its first record. The author's choices of 2026-12-21: the board an STM32 Nucleo with a Cortex-M4F (a NUCLEO-F446RE, say); its tests run by a script the author runs, its output pasted back; ThreadX v6.5.2.202603, the newest release. Nothing of ThreadX is built or run in the workspace that wrote this record: CI measures first. |
@@ -76322,3 +76323,52 @@ measured, its arenas on byte pools sized by the geometry it measured, and
 its tests against the Linux port in `20 · ThreadX`. A check of N5 or N6
 that differs is a fact about ThreadX the adapter must follow, recorded
 before any of it is written.
+
+### Scored (2026-12-21)
+
+The push of 9b4aa858, 22056031 and 811d325a started `8` #361 and `20` #1,
+each at its first attempt, both green.
+
+| # | scored |
+|---|--------|
+| N1 | **MATCH.** `8` and `20` ran from the push, two, and no other; its two earlier commits started none. |
+| N2 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, line for line, its base too, "pending from 94b6d3bd3d174e0a694c9ae8d75a4f44d3917d1e"; the checks' 205 lines as measured here, #360's but the bases, "workflow lists: 20 workflows, 871 files their jobs read against their paths: 0 problem(s)" and "4207 .github/workflows/threadx.yml". |
+| N3 | **MATCH.** `20`'s three jobs green, each step a success but the x86_64 job's install of gcc-multilib, skipped by its condition; each job's first notice "pin: https://github.com/eclipse-threadx/threadx at b2868c3d2849aab95d04cedcf8885d3f81798c86, fetched by its hash: 9028 files, manifest ca4eb48f1316f5224f7694f189e58af81525f2548adb2aac8353622b53d9acc2, both as pinned; the tag v6.5.2.202603b_rel names b2868c3d2849aab95d04cedcf8885d3f81798c86"; five notices from each Linux job and four from the Cortex-M4 job, fourteen, and no other annotation. |
+| N4 | **MATCH.** "build: ThreadX's CMake with cmake/linux.cmake, GCC 13.3.0: libthreadx.a of 193 objects, and sample_threadx" at x86_64, and "build: ThreadX's CMake with linux-i386.cmake, GCC 13.3.0: libthreadx.a of 193 objects, and sample_threadx; 0 warning(s)" at i386. |
+| N5 | **MATCH.** At i386, "sample_threadx for 10 s: exit 124; 91 reports", its last "8 of 8 above 0"; "tx_status.c, GCC 13.3.0 with Canon-C's warnings and ThreadX's headers as system headers: 0 warning(s); exit 0; 107 checks, 107 as expected". |
+| N6 | **MATCH.** At x86_64, "sample_threadx for 10 s: exit 124; 99 reports", its last "8 of 8 above 0"; and the same line of `tx_status.c`, "0 warning(s); exit 0; 107 checks, 107 as expected". |
+| N7 | **MATCH.** "build: ThreadX's CMake with cmake/cortex_m4.cmake, arm-none-eabi-gcc 13.2.1: libthreadx.a of 192 objects, 185 from C; Tag_ABI_VFP_args: VFP registers in 0 of the C objects and 0 of the 7 others" and "build: ThreadX's CMake with cortex-m4f.cmake, arm-none-eabi-gcc 13.2.1: libthreadx.a of 192 objects, 185 from C; Tag_ABI_VFP_args: VFP registers in 185 of the C objects and 0 of the 7 others". |
+
+Seven of seven.
+
+**Not predicted.** The x86_64 build's "8 warning(s): -Wformat= 8", all in
+ThreadX's sample, `sample_threadx.c`'s eight counters printed with `%lu`
+from a `ULONG`, an `unsigned int` at x86_64; the library itself built
+without a warning at both widths, and the Cortex-M4 builds with "0
+warning(s)" each. ThreadX's headers alone at Canon-C's warnings, with
+`-I`: "GCC 13.3.0 0 warning(s); Clang 18.1.3 0 warning(s)" at both widths,
+and "arm-none-eabi-gcc 13.2.1 0 warning(s)" hard float, so the adapter can
+include them as it includes any header. The sizes `tx_status.c` printed:
+at i386 `TX_THREAD` 212 bytes, `TX_BYTE_POOL` 52, `TX_BLOCK_POOL` 48,
+`TX_QUEUE` 60, `TX_SEMAPHORE` 32, `TX_MUTEX` 52, `TX_EVENT_FLAGS_GROUP` 40
+and `TX_TIMER` 44; at x86_64 360, 96, 80, 104, 64, 96, 72 and 88; a sleep
+of 10 ticks measured 10 at both. The archives, at ThreadX's unset build
+type: "text 36589, data 126, bss 1608 bytes" soft float, "text 37163, data
+126, bss 1608 bytes" hard. The sample's thread 1 sent 6421103 messages at
+i386 and 5989031 at x86_64. CMake passed the port's two definitions
+written in one string as two, `_GNU_SOURCE` and `TX_LINUX_DEBUG_ENABLE`,
+beside `TX_INCLUDE_USER_DEFINE_FILE`. The jobs took 26 s at x86_64, 55 s
+at i386, its gcc-multilib restored from the cache entry
+"apt-compcert-x86_32-linux-Linux-X64-86d18d157988e703", and 37 s for the
+Cortex-M4, from "apt-cortex-m-ubuntu-Linux-X64-b99646dca0374678".
+
+**Closed.** ThreadX is pinned, and what the adapter rests on is measured on
+the kernel itself, at both of the Linux port's widths: each of the 107
+outcomes read from its sources, the byte pool's geometry among them. Two
+of them decide the adapter's shape: one value, 0x10, is `TX_NO_MEMORY` from
+an allocation and `TX_START_ERROR` from a thread's creation, so a status is
+read with the service that returned it; and, by ThreadX's sources (the
+cleanup a timed-out wait runs, not measured here), an empty queue, a
+semaphore without an instance or a pool without the memory return the
+same status whether the call did not wait or waited and timed out. Next,
+the adapter, beside `integrations/autosar/`, its choices the author's.
