@@ -76382,6 +76382,7 @@ the adapter, beside `integrations/autosar/`, its choices the author's.
 | **ID**         | VERIFY-321 |
 | **Date**       | 2026-12-21 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-21 — Scored: P1 to P7 MATCH. CLOSED: seven of seven ("Scored", below). `1` #177, `2` #264, `3` #184, `8` #362 and `20` #2 green; the adapter held against ThreadX itself, 183 and 144 checks at x86_64 and 184 and 145 at i386, with contracts on and under `CANON_NO_REQUIRE`, and compiled for the Cortex-M4F; the three library workflows' notices their last runs', one `armhf-native` leg's processor aside. The Status above is the record as committed. |
 | **Baseline**   | 811d325a (VERIFY-320's change; its close is pushed with this): `8` #361 and `20` #1 green. The last runs of the three workflows this push starts again, `1` #176, `2` #263 and `3` #183 (e9147002, VERIFY-317's change), green. |
 | **Scope**      | `integrations/threadx/canon_threadx.h`, new. `tools/threadx/`: `adapter.py`, `adapter_test.c`, `linux-i386.cmake` and `cortex-m4f.cmake`, new; `README.md`. `.github/workflows/threadx.yml`: the jobs `adapter-linux` (x86_64, i386) and `adapter-cortex-m4`, and the files they read in its paths. `tools/probes/verify-320/steps`: none. `.github/workflows/ci.yml`, `platforms.yml` and `analysis.yml`: `integrations/**` narrowed to `integrations/autosar/**`, in push's list and pull_request's. `.github/workflows/README.md`: row 20. `docs/threadx/README.md`: its status. No other header, test or workflow. |
 | **Category**   | To-do item '92, its second record. The author's choices of 2026-12-21: a status that says a call to ThreadX was wrong is a failed contract, and a correct call's outcome an `Error`; an outcome after a wait that ran out, `ERR_TIMEOUT`; a failed contract calls the integrator's hook, then suspends the thread that failed, the others running on. Nothing of ThreadX is built or run in the workspace that wrote this record. |
@@ -76542,3 +76543,38 @@ itself at both of the Linux port's widths, with contracts on and off, and
 compiles for the board. Next, the guide, `docs/threadx/`, and its
 examples, built in `20 · ThreadX`; then the Cortex-M4 port under QEMU,
 which runs the test there, and the Nucleo.
+
+### Scored (2026-12-21)
+
+The push of b8754400, a64caf64 and 71f3a193 started `1` #177, `2` #264,
+`3` #184, `8` #362 and `20` #2, each at its first attempt, all five green.
+
+| # | scored |
+|---|--------|
+| P1 | **MATCH.** `1`, `2`, `3`, `8` and `20` ran from the push, five, and no other; its two earlier commits started none. |
+| P2 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, line for line, its base too, "pending from 811d325a3bf03b854d111c62728bbd436454e369"; the checks' 205 lines as measured here, "header names: 118 headers under core, semantics, data, algo, util, integrations; 3 known clash(es): core/memory.h, semantics/error.h, algo/search/search.h; 0 problem(s)", "workflow lists: 20 workflows, 872 files their jobs read against their paths: 0 problem(s)" and the four sizes among them. |
+| P3 | **MATCH.** `1`, `2` and `3` green, their jobs #176's 41, #263's 125 and #183's 29, each a success; their notices 14, 335 and 48, as in those runs. Compared as sets, `1`'s and `3`'s those runs', and `2`'s but one: `armhf-native (Debug, off)` ran on "part 0xd49, not under QEMU", as the three other legs did in both runs, where #263's had been given a processor that "does not start 32-bit Arm code" (part 0xd84), the legs' processors set aside. GitHub's notices of queue times: seven, as in those runs. |
+| P4 | **MATCH.** The three probe jobs green, each with one notice, "not run: tools/probes/verify-320/steps does not say run", and no other annotation, their toolchains' install steps skipped. |
+| P5 | **MATCH.** `adapter-linux (x86_64)` green, with five notices and no other annotation: "ThreadX at b2868c3d2849, its 9028 files as pinned, built by its CMake with cmake/linux.cmake"; "adapter_test.c (contracts on), GCC 13.3.0 at -std=c99 -Wall -Wextra -Wpedantic -Werror -O2: built; exit 0; 183 checks, 183 as expected" and "adapter_test.c (CANON_NO_REQUIRE), GCC 13.3.0 at -std=c99 -Wall -Wextra -Wpedantic -Werror -O2: built; exit 0; 144 checks, 144 as expected"; "adapter_test.c (contracts on), Clang 18.1.3 at the same warnings: compiled" and "adapter_test.c (CANON_NO_REQUIRE), Clang 18.1.3 at the same warnings: compiled". |
+| P6 | **MATCH.** `adapter-linux (i386)` green, with five notices and no other annotation: "built by its CMake with linux-i386.cmake", "184 checks, 184 as expected" and "145 checks, 145 as expected", and Clang's two "compiled". |
+| P7 | **MATCH.** `adapter-cortex-m4` green, with three notices and no other annotation: "ThreadX at b2868c3d2849, its 9028 files as pinned, built by its CMake with cortex-m4f.cmake", "adapter_test.c (contracts on), arm-none-eabi-gcc 13.2.1 hard float at -std=c99 -Wall -Wextra -Wpedantic -Werror -O2: compiled" and "adapter_test.c (CANON_NO_REQUIRE), arm-none-eabi-gcc 13.2.1 hard float at -std=c99 -Wall -Wextra -Wpedantic -Werror -O2: compiled". |
+
+Seven of seven.
+
+**Not predicted.** The jobs' times: `20`'s adapter jobs 26 s at x86_64, 40
+s at i386, its gcc-multilib from the cache entry
+"apt-compcert-x86_32-linux-Linux-X64-86d18d157988e703", and 44 s for the
+Cortex-M4, from "apt-cortex-m-ubuntu-Linux-X64-b99646dca0374678"; the
+probe jobs 4 to 5 s; `3` ran 10 minutes, `1` 20 and `2` 23. In the logs,
+each real wait ended in ERR_TIMEOUT, "case byte_allocate whole pool, 2
+ticks got 202 expected 202 ok" among them, and each wrong call's thread
+stayed suspended, "case byte_allocate size 0: resumed, suspended again got
+3 expected 3 ok" among them.
+
+**Closed.** The adapter holds against ThreadX itself at both of the Linux
+port's widths, with contracts on and off: each status read as the author
+chose, each wrapper's outcomes after real waits, arenas sized to the
+byte, and a wrong call stopping only its own thread. It compiles for the
+board's Cortex-M4F. A later change to it starts `20` and `8` alone. Next,
+the guide, `docs/threadx/`, and its examples, built and run in
+`20 · ThreadX`; then the Cortex-M4 port under QEMU, then the Nucleo.
