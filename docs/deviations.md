@@ -76578,3 +76578,96 @@ byte, and a wrong call stopping only its own thread. It compiles for the
 board's Cortex-M4F. A later change to it starts `20` and `8` alone. Next,
 the guide, `docs/threadx/`, and its examples, built and run in
 `20 · ThreadX`; then the Cortex-M4 port under QEMU, then the Nucleo.
+
+---
+
+## VERIFY-322: Pre-registration — '92, ThreadX's Third Record: the Guide, `docs/threadx/README.md`, and Two Example Programs, Built and Run Against ThreadX in `20 · ThreadX`, Each Printing Its `.out`, and Compiled for the Cortex-M4F
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-322 |
+| **Date**       | 2026-12-21 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 71f3a193 (VERIFY-321's change; its close is pushed with this): `1` #177, `2` #264, `3` #184, `8` #362 and `20` #2 green; `17` #89 (94b6d3bd), its last run, green. |
+| **Scope**      | `docs/threadx/README.md`: the guide, written. `docs/threadx/examples/`, new: `producer_consumer.c` and `failed_check.c`, each with its `.out`. `tools/threadx/adapter.py`: the examples built, and run on Linux; `tools/threadx/README.md`. `.github/workflows/threadx.yml`: the examples in its paths and its comment. `.github/workflows/README.md`: row 20. `README.md`: the guide in its list of documents. No header, test or other workflow. |
+| **Category**   | To-do item '92, its third record: the guide and its examples, the scope `docs/threadx/` listed. Nothing of ThreadX is built or run in the workspace that wrote this record. |
+
+### What is missing
+
+The adapter is in place and tested (VERIFY-321), its header comment its only
+documentation; `docs/threadx/README.md` still says the guide will come, and
+the examples its scope lists do not exist.
+
+### What is decided
+
+- **The guide**, `docs/threadx/README.md`, in the form of
+  `docs/autosar-classic.md`: the adapter and what the application supplies,
+  with a sketch of the pieces; the statuses, the author's choices of
+  2026-12-21, their table, the wrong calls and their `Error` under
+  `CANON_NO_REQUIRE`, and why a status is read with its service (0x10);
+  the wrappers, each with its service; arenas on byte pools, with the
+  geometry VERIFY-320 measured and VERIFY-321 checked; failed contract
+  checks, what the handler does in a thread and where no thread called;
+  the examples, with what each prints; what Canon-C does not do (change
+  ThreadX, wrap every service, cover SMP, modules or ThreadX's other
+  components, MISRA analysis of this adapter, certification); what CI
+  checks, and what it does not yet: the runs under QEMU and on the board.
+- **Two examples**, `docs/threadx/examples/`, each a whole ThreadX
+  application that prints only from one thread at a time, and its `.out`:
+  - `producer_consumer.c`: a producer of priority 5 makes three batches of
+    four values, each in an arena of 128 bytes on a byte pool of
+    `CANON_THREADX_POOL_BYTES(128)` bytes, sends them through a queue that
+    holds two, waiting while it is full, and gives the arena back; the
+    consumer, of priority 10, receives the twelve, sum 138, then waits 10
+    ticks more, `ERR_TIMEOUT`, "Operation timed out".
+  - `failed_check.c`: a worker of priority 5 receives from a queue into
+    `NULL`; the hook prints "contract failed in canon_threadx_error:
+    TX_PTR_ERROR", and a supervisor of priority 10 finds the worker
+    suspended, never back in its code.
+- **In CI**, `tools/threadx/adapter.py` builds each as the test is built,
+  with contracts on: `adapter-linux` at x86_64 and i386 runs each and
+  compares all it prints with its `.out`, `adapter-cortex-m4` compiles
+  each; a job fails if one does not build, does not exit 0, or prints
+  anything else.
+- **`README.md`** lists the guide among its documents.
+
+### Measured here
+
+- **The examples**, against a stub of ThreadX's API written here, not
+  ThreadX: GCC 13.3 and Clang 18.1 at `-std=c99 -Wall -Wextra -Wpedantic
+  -Werror -O2`, as they are and under `CANON_NO_REQUIRE`, and
+  `arm-none-eabi-gcc` 13.2.1 hard float: no diagnostic. What they print
+  follows from their code and the adapter's tested behaviour; neither was
+  run here.
+- **`17`'s two checks**, run here with the README's new lines: "Usage built
+  with gcc and clang and run, "first even: 8" and exit 0: 2 of 2; 7
+  examples compiled in their scaffolds with gcc and clang at -O0 and -O2:
+  28 of 28; 0 failed" and "50 constructs in the table, 50 with an entry, 0
+  not written yet; 117 SAFE blocks compiled in their scaffolds with gcc and
+  clang at -O0 and -O2: 468 of 468; 0 failed", #89's.
+- **`which_workflows.py`**: `8`, `17` and `20`.
+- **`8`'s steps**, at a commit of the change: 28 steps, 0 failed; every
+  line of the checks #362's but the bases and "7104
+  .github/workflows/threadx.yml".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Q1 | **The workflows**: `8`, `17` and `20` run from the push, three, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| Q2 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #362's but the bases and "7104 .github/workflows/threadx.yml". | a failure, an annotation, or another line | H: run here |
+| Q3 | **`17`**: green; its two notices #89's, and no other annotation. | another notice, or a failure | H: run here |
+| Q4 | **`20` as #2**: its six jobs green; the three probe jobs' notices #2's; each adapter job's notices #2's, five at each width and three for the Cortex-M4, and one more each, below; no other annotation. | a failure, or another notice | H: no file the test reads changes |
+| Q5 | **The examples on Linux**: at x86_64 and at i386, "examples (failed_check.c, producer_consumer.c), GCC 13.3.0 at the same warnings, built and run: 2 of 2 exit 0 and print their .out". | a build, an exit or an output that differs | M: their first run; each follows from behaviour the adapter's test checked |
+| Q6 | **The examples on the Cortex-M4F**: "examples (failed_check.c, producer_consumer.c), arm-none-eabi-gcc 13.2.1 hard float at the same warnings: 2 of 2 compiled". | a compile that fails or warns | H: the test, with the same calls, compiled there in #2 |
+
+**Not predicted**: the jobs' times.
+
+### What follows
+
+If Q1 to Q6 hold, the adapter, its guide and its examples are in place,
+each tested on ThreadX's Linux port. Next, the Cortex-M4 port under QEMU:
+the test and the examples linked against ThreadX's Cortex-M4 port with a
+start-up and a linker script of Canon-C's, and run on QEMU's Cortex-M4
+machine with their output through semihosting; then the Nucleo, by a
+script the author runs.
