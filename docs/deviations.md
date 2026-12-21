@@ -76157,3 +76157,168 @@ has an entry, each Canon-C form in it is compiled at every change to the
 cheatsheet or to the library, and what the library lacks is said in the
 entry that would use it, the author's rule deciding that none of it needs
 new code. Next, '92: ThreadX, its board the author's to choose.
+
+---
+
+## VERIFY-320: Pre-registration — '92, ThreadX's First Record: the Kernel Pinned by Its Commit and a Manifest of Its Files, and Measured in CI Before Any Adapter Code, in a New Workflow `20 · ThreadX`; Its Linux Port Built and Run at x86_64 and i386, What 107 Calls Return, Its Cortex-M4 Port Built Soft and Hard Float
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-320 |
+| **Date**       | 2026-12-21 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 94b6d3bd (VERIFY-319's change; its close is pushed with this): `8` #360 and `17` #89 green. |
+| **Scope**      | `tools/threadx/`, new: `threadx.py`, the pin, and `README.md`. `tools/probes/verify-320/`, new: `threadx_probe.py`, `tx_status.c`, `linux-i386.cmake`, `cortex-m4f.cmake`, `steps` and `README.md`. `.github/workflows/threadx.yml`, new: `20 · ThreadX`, its jobs `probe-linux` (x86_64, i386) and `probe-cortex-m4`. `.github/workflows/README.md`: row 20. `docs/threadx/README.md`: its status. No library header, test or other workflow. |
+| **Category**   | To-do item '92, its first record. The author's choices of 2026-12-21: the board an STM32 Nucleo with a Cortex-M4F (a NUCLEO-F446RE, say); its tests run by a script the author runs, its output pasted back; ThreadX v6.5.2.202603, the newest release. Nothing of ThreadX is built or run in the workspace that wrote this record: CI measures first. |
+
+### What is missing
+
+Canon-C's ThreadX integration ('92) is a placeholder guide, `docs/threadx/`,
+and no code. Its adapter will turn ThreadX's status codes into Canon-C's
+`Error`, put arenas on byte pools, give ThreadX applications a contract
+handler and the ownership of ThreadX's handles. Each of those rests on
+what the kernel does: which status each service returns where, what a
+byte pool gives and what each block costs, at which widths and float ABIs
+the ports build. Nothing in the repository has fetched, built or run
+ThreadX.
+
+### What is decided
+
+- **The pin**, `tools/threadx/threadx.py`: Eclipse ThreadX,
+  https://github.com/eclipse-threadx/threadx (MIT), at the commit of its
+  tag `v6.5.2.202603b_rel` (2026-11-01, hotfix b of v6.5.2.202603, the
+  release the author chose), `b2868c3d2849aab95d04cedcf8885d3f81798c86`.
+  `fetch` fetches that commit by its hash (`git fetch --depth 1`), so a
+  tag moved later changes nothing, checks it out, and checks the commit
+  and the manifest of its files: a SHA-256 over one line for each of its
+  9028 files, sorted by path, of its mode, the SHA-256 of its content as
+  git stores it and its path,
+  `ca4eb48f1316f5224f7694f189e58af81525f2548adb2aac8353622b53d9acc2`
+  (Measured here). GitHub's generated archives are not used; `tag` asks
+  the repository which commit the tag names now.
+- **A workflow of its own**, `20 · ThreadX` (`threadx.yml`), which the
+  adapter's tests, their runs under QEMU and the board's image will join,
+  rather than `9 · Probes`, whose every probe runs when its file changes.
+  It runs on a push that changes `tools/threadx/`,
+  `tools/probes/verify-320/`, the install action or its own file, and by
+  hand.
+- **The probe**, `tools/probes/verify-320/threadx_probe.py`, report-only
+  (a job fails only if it cannot fetch the pin or build), its `steps`
+  saying run:
+  - `probe-linux (x86_64)` and `probe-linux (i386)`: the pin; ThreadX's
+    Linux port built as its README and CMake files say
+    (`cmake/linux.cmake`, `-DTHREADX_SAMPLE=ON`, the targets `threadx` and
+    `sample_threadx`, the build type ThreadX leaves unset), at x86_64 as
+    that file builds it, and at i386 with `linux-i386.cmake`, the file
+    with `-m32`, as ThreadX's own regression tests build its port;
+    `sample_threadx` run for 10 s under `timeout`, its last report read;
+    `tx_status.c` built by GCC against `libthreadx.a`, with the library's
+    own definitions and include directories (its `compile_commands.json`)
+    as system headers, at `-std=c99 -Wall -Wextra -Wpedantic`, and run;
+    `tx_api.h` compiled alone at those warnings with the directories as
+    `-I`, by GCC and by Clang. gcc-multilib from the entry of the Actions
+    cache `3 · Static analysis`' compcert-targets job keeps for it.
+  - `probe-cortex-m4`: the pin; the library built by Ubuntu's
+    `arm-none-eabi-gcc` through ThreadX's `cmake/cortex_m4.cmake`, which
+    sets no FPU flags (soft float), and through `cortex-m4f.cmake`, the
+    same with `-mfloat-abi=hard -mfpu=fpv4-sp-d16`, the board's FPU; each
+    archive's objects, the float ABI each records (`readelf -A`) and its
+    size; `tx_api.h` alone, hard float. Its packages are the list
+    `2 · Platforms`' cortex-m job installs for its ubuntu leg, so that its
+    entry of the cache is the one restored; QEMU is for the records after
+    this one.
+- **`tx_status.c`, the measurement the adapter rests on**: 107 checks,
+  each a call made where its outcome is known from ThreadX's sources at
+  the pinned commit (`common/src/txe_*.c`, the checks the API runs with
+  error checking on, the default, and the services behind them), or a
+  number they fix, its expected status or number written beside it before
+  any run: sizes (4), calls from initialization (6), the byte pool (33),
+  the block pool (5), queues (11), semaphores and mutexes (12), event
+  flags (8), threads (22), timers and the tick (6). The program exits 0
+  only if all 107 agree. Among them:
+  - from `tx_application_define`, a wait is `TX_WAIT_ERROR` and a sleep
+    `TX_CALLER_ERROR`;
+  - a byte pool of 4096 bytes reports 4080 bytes available at x86_64 and
+    4088 at 32 bits, its end block out; its largest block is 4064 bytes,
+    or 4080; a request of the pool's size is `TX_NO_MEMORY`, one byte more
+    `TX_SIZE_ERROR`; blocks of 1, 8 and 24 bytes land at offsets 16, 40
+    and 64 from its start, or 8, 20 and 36, each costing its size rounded
+    up to `ALIGN_TYPE` and a header of a pointer and an `ALIGN_TYPE`; a
+    block released twice is `TX_PTR_ERROR` the second time;
+  - a block pool of 32-byte blocks in 256 bytes has 6 blocks at x86_64
+    and 7 at 32 bits;
+  - `TX_START_ERROR` is `TX_NO_MEMORY`'s value, 0x10;
+  - a thread waiting on a semaphore is neither deleted (`TX_DELETE_ERROR`)
+    nor resumed (`TX_RESUME_ERROR`); its wait aborted, the wait returns
+    `TX_WAIT_ABORTED`; a mutex put by a thread that does not own it is
+    `TX_NOT_OWNED`.
+- **Not decided here**: the adapter's mapping, its interface and its
+  tests, which follow from what this measures.
+
+### Measured here
+
+- **The manifest**, from a clone of the tag here, read and not built:
+  `ca4eb48f1316f5224f7694f189e58af81525f2548adb2aac8353622b53d9acc2`, 9028
+  files (8841 of mode 100644, 165 of 100755, 22 symbolic links), computed
+  two ways with the same result: by `threadx.py`, from git's objects, and
+  from the checked-out files with git's bytes for the 195 that
+  `.gitattributes` checks out with CRLF (`*.bat`, `*.sln`). `threadx.py
+  fetch` here fetched the commit by its hash and checked both; `threadx.py
+  tag`: the tag names `b2868c3d`.
+- **The expectations**, read from the sources: `_txe_byte_allocate`
+  refuses a size of 0 or above the pool's (`TX_SIZE_ERROR`);
+  `_tx_byte_pool_create` keeps the end block out of what is available;
+  `_tx_byte_pool_search` refuses a request at or above what is available
+  with the headers of the blocks past two, splits a block when 20 bytes or
+  more would be left (`TX_BYTE_BLOCK_MIN`), and returns the address past
+  the header; `_tx_byte_release` gives back the whole block, its header
+  with it; `_tx_block_pool_create` divides the pool by a block and a
+  pointer; the Linux port's `ALIGN_TYPE` is 8 bytes at x86_64 and its
+  `ULONG` 4 at both widths (its `tx_port.h`).
+- **The program's own C**, against a stub of the API written here from
+  `tx_api.h`, not ThreadX: GCC 13.3 and Clang 18.1 at `-std=c99 -Wall
+  -Wextra -Wpedantic -Werror`, and `arm-none-eabi-gcc` 13.2.1 hard float,
+  without a diagnostic.
+- **The probe's readers**, on inputs made here: the sample's report,
+  `compile_commands.json` as CMake writes it, compiler warnings; and
+  `readelf -A` on an archive of two files written here, built by
+  `arm-none-eabi-gcc` 13.2.1 hard float: its C object records
+  `Tag_ABI_VFP_args: VFP registers`, its assembly object does not
+  (`Tag_FP_arch` and `Tag_ABI_HardFP_use` only). ThreadX's seven `.S`
+  files of the Cortex-M4 port have no `.eabi_attribute` of their own.
+- **`which_workflows.py`**: `8` and `20`; its check, "workflow lists: 20
+  workflows, 871 files their jobs read against their paths: 0
+  problem(s)".
+- **`8`'s steps**, at a commit of the change: 28 steps, 0 failed; every
+  line of the checks #360's but the bases, the workflow lists' and "4207
+  .github/workflows/threadx.yml".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| N1 | **The workflows**: `8` and `20` run from the push, two, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| N2 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #360's but the bases, "workflow lists: 20 workflows, 871 files their jobs read against their paths: 0 problem(s)" and "4207 .github/workflows/threadx.yml". | a failure, an annotation, or another line | H: run here |
+| N3 | **`20`'s jobs**: three, `probe-linux (x86_64)`, `probe-linux (i386)` and `probe-cortex-m4`, each green, each step a success but the x86_64 job's install of gcc-multilib, skipped by its condition; each job's first notice "pin: https://github.com/eclipse-threadx/threadx at b2868c3d2849aab95d04cedcf8885d3f81798c86, fetched by its hash: 9028 files, manifest ca4eb48f1316f5224f7694f189e58af81525f2548adb2aac8353622b53d9acc2, both as pinned; the tag v6.5.2.202603b_rel names b2868c3d2849aab95d04cedcf8885d3f81798c86"; five notices from each Linux job and four from the Cortex-M4 job, and no other annotation. | a failure, another step's outcome, another pin notice, another number of notices, or another annotation | H: fetched and checked here |
+| N4 | **The Linux builds**: at both widths "libthreadx.a of 193 objects, and sample_threadx" (185 objects of `common/src`, 8 of the port), by GCC 13.3.0: "build: ThreadX's CMake with cmake/linux.cmake, GCC 13.3.0: libthreadx.a of 193 objects, and sample_threadx" at x86_64, and at i386 "build: ThreadX's CMake with linux-i386.cmake, GCC 13.3.0: libthreadx.a of 193 objects, and sample_threadx; 0 warning(s)". | a build fails, another count, or a warning at i386 | H for the counts, from ThreadX's CMake files; M for i386's warnings: ThreadX's regression tests build its port at `-m32 -Werror` |
+| N5 | **At i386, ThreadX's own width for its Linux tests**: `sample_threadx` runs its 10 s and is stopped ("sample_threadx for 10 s: exit 124"), its last report "8 of 8 above 0"; and "tx_status.c, GCC 13.3.0 with Canon-C's warnings and ThreadX's headers as system headers: 0 warning(s); exit 0; 107 checks, 107 as expected". | another exit, no report, a counter at 0, a warning, or a check that differs | M: each expectation read from the sources, none run |
+| N6 | **At x86_64, the width ThreadX's `cmake/linux.cmake` builds**: the same, "sample_threadx for 10 s: exit 124", "8 of 8 above 0", and "tx_status.c, GCC 13.3.0 with Canon-C's warnings and ThreadX's headers as system headers: 0 warning(s); exit 0; 107 checks, 107 as expected". | the same | M: as N5, and ThreadX's own CI does not run its 64-bit Linux build |
+| N7 | **The Cortex-M4 builds**, by `arm-none-eabi-gcc` 13.2.1: "build: ThreadX's CMake with cmake/cortex_m4.cmake, arm-none-eabi-gcc 13.2.1: libthreadx.a of 192 objects, 185 from C; Tag_ABI_VFP_args: VFP registers in 0 of the C objects and 0 of the 7 others" and "build: ThreadX's CMake with cortex-m4f.cmake, arm-none-eabi-gcc 13.2.1: libthreadx.a of 192 objects, 185 from C; Tag_ABI_VFP_args: VFP registers in 185 of the C objects and 0 of the 7 others". | a build fails, another count, or another float ABI | H: the counts from ThreadX's CMake files, the attributes as objects built here record them |
+
+**Not predicted**: the warnings of the x86_64 build and of the two
+Cortex-M4 builds; the sample's number of reports and its counters'
+values; the sizes `tx_status.c` prints alone; the archives' sizes; what
+GCC, Clang and `arm-none-eabi-gcc` say of `tx_api.h` alone at Canon-C's
+warnings with its directories as `-I`, which decides whether the adapter
+must include ThreadX's headers as system headers; the jobs' times.
+
+### What follows
+
+If N1 to N7 hold, ThreadX is pinned, and what the adapter needs of it is
+measured at both of the Linux port's widths and at the board's float
+ABI. The next record writes the adapter, beside
+`integrations/autosar/`: its mapping from the statuses `tx_status.c`
+measured, its arenas on byte pools sized by the geometry it measured, and
+its tests against the Linux port in `20 · ThreadX`. A check of N5 or N6
+that differs is a fact about ThreadX the adapter must follow, recorded
+before any of it is written.
