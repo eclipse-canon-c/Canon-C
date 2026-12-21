@@ -76372,3 +76372,173 @@ cleanup a timed-out wait runs, not measured here), an empty queue, a
 semaphore without an instance or a pool without the memory return the
 same status whether the call did not wait or waited and timed out. Next,
 the adapter, beside `integrations/autosar/`, its choices the author's.
+
+---
+
+## VERIFY-321: Pre-registration — '92, ThreadX's Second Record: the Adapter, `integrations/threadx/canon_threadx.h`, as the Author Chose (a Wrong Call a Failed Contract, a Wait That Ran Out `ERR_TIMEOUT`, the Failing Thread Suspended After the Integrator's Hook), Tested Against ThreadX's Linux Port at x86_64 and i386 and Compiled for the Cortex-M4F; Three Workflows Narrowed to `integrations/autosar/`
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-321 |
+| **Date**       | 2026-12-21 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 811d325a (VERIFY-320's change; its close is pushed with this): `8` #361 and `20` #1 green. The last runs of the three workflows this push starts again, `1` #176, `2` #263 and `3` #183 (e9147002, VERIFY-317's change), green. |
+| **Scope**      | `integrations/threadx/canon_threadx.h`, new. `tools/threadx/`: `adapter.py`, `adapter_test.c`, `linux-i386.cmake` and `cortex-m4f.cmake`, new; `README.md`. `.github/workflows/threadx.yml`: the jobs `adapter-linux` (x86_64, i386) and `adapter-cortex-m4`, and the files they read in its paths. `tools/probes/verify-320/steps`: none. `.github/workflows/ci.yml`, `platforms.yml` and `analysis.yml`: `integrations/**` narrowed to `integrations/autosar/**`, in push's list and pull_request's. `.github/workflows/README.md`: row 20. `docs/threadx/README.md`: its status. No other header, test or workflow. |
+| **Category**   | To-do item '92, its second record. The author's choices of 2026-12-21: a status that says a call to ThreadX was wrong is a failed contract, and a correct call's outcome an `Error`; an outcome after a wait that ran out, `ERR_TIMEOUT`; a failed contract calls the integrator's hook, then suspends the thread that failed, the others running on. Nothing of ThreadX is built or run in the workspace that wrote this record. |
+
+### What is missing
+
+ThreadX is pinned and measured (VERIFY-320); Canon-C has no code for it.
+What VERIFY-320 measured decides two things of the adapter: a status is
+read with the service that returned it (0x10 is `TX_NO_MEMORY` from an
+allocation, `TX_START_ERROR` from a thread's creation), and, by ThreadX's
+sources, a call that did not wait and one that waited and timed out return
+the same status.
+
+### What is decided
+
+- **The adapter**, `integrations/threadx/canon_threadx.h`, opt-in, beside
+  `integrations/autosar/`; its header comment documents it until the guide
+  is written. It includes `tx_api.h`, and Canon-C's `types.h`,
+  `contract.h`, `ownership.h`, `arena.h` and `error.h`.
+  - **Statuses.** `canon_threadx_error(status, wait)`, for the services
+    that wait or allocate: `ERR_OK` for `TX_SUCCESS` and
+    `TX_SUSPEND_LIFTED`; `ERR_INVALID_STATE` for `TX_DELETED` and
+    `TX_WAIT_ABORTED`; without a wait, `ERR_NOT_FOUND` for `TX_NO_EVENTS`,
+    `ERR_EMPTY` for `TX_QUEUE_EMPTY` and `TX_NO_INSTANCE`,
+    `ERR_CAPACITY_EXCEEDED` for `TX_QUEUE_FULL`, `ERR_OUT_OF_MEMORY` for
+    `TX_NO_MEMORY` and `ERR_INVALID_STATE` for `TX_NOT_AVAILABLE`, and
+    after a wait `ERR_TIMEOUT` for each of the six; `ERR_CAPACITY_EXCEEDED`
+    for `TX_CEILING_EXCEEDED`; `ERR_NOT_SUPPORTED` for
+    `TX_FEATURE_NOT_ENABLED`. Any other status is a wrong call: the
+    contract handler, through `require_msg`, the status's name the message.
+    `canon_threadx_success(status)`, for the services whose one correct
+    outcome is `TX_SUCCESS` (creating, deleting, releasing, putting,
+    setting): any other status a wrong call. Under `CANON_NO_REQUIRE` a
+    wrong call returns `canon_threadx_wrong_call_error(status)`:
+    `ERR_INVALID_ARG` for a wrong argument (0x10 among them, as
+    `TX_START_ERROR`), `ERR_NOT_SUPPORTED`, `ERR_UNKNOWN` for a value
+    ThreadX does not define, `ERR_INVALID_STATE` otherwise.
+    `canon_threadx_status_name()` and `canon_threadx_is_outcome()` beside.
+  - **Wrappers**, each returning an `Error`: `byte_allocate` and
+    `byte_release`, `block_allocate` and `block_release`, `queue_send` and
+    `queue_receive`, `semaphore_get`, `semaphore_put` and
+    `semaphore_ceiling_put`, `mutex_get` and `mutex_put`,
+    `event_flags_get` and `event_flags_set`, `sleep`; an allocation's
+    pointer set to `NULL` first.
+  - **Arenas on byte pools**: `CANON_THREADX_POOL_BYTES(n)`, the size of a
+    pool that gives one block of `n` bytes, `n` rounded up to `ALIGN_TYPE`
+    and two headers of a pointer and an `ALIGN_TYPE` (VERIFY-320's
+    geometry); `canon_threadx_arena_create()`, an arena on one block;
+    `canon_threadx_arena_release()`, the block given back and the arena
+    emptied.
+  - **The contract handler**: `canon_threadx_init()` installs
+    `canon_threadx_contract_handler`, which calls the integrator's
+    `canon_threadx_contract_failed(file, line, func, expr, msg)`, then
+    suspends the thread `tx_thread_identify()` names, again whenever it is
+    resumed; where it names none, in `tx_application_define()`, it loops
+    forever. In an interrupt handler, or a timer's expiration function, it
+    names the thread interrupted, or ThreadX's timer thread: the comment
+    says to make Canon-C's checked calls from threads.
+  - **Ownership**: every function borrows the application's control blocks
+    (`borrowed`); memory a pool gives is the caller's (`owned`) until it is
+    released.
+- **Its test**, `tools/threadx/adapter_test.c`, run by
+  `tools/threadx/adapter.py` in `20 · ThreadX` against ThreadX at the pin:
+  `adapter-linux` builds ThreadX's Linux port as VERIFY-320's probe did,
+  at x86_64 and at i386, and the test twice, as it is and under
+  `CANON_NO_REQUIRE`, by GCC at `-std=c99 -Wall -Wextra -Wpedantic -Werror
+  -O2`, ThreadX's directories with `-I`, VERIFY-320 having measured its
+  headers clean there; runs each, and compiles each with Clang;
+  `adapter-cortex-m4` builds the library hard float and compiles the test
+  for the Cortex-M4F, both ways, not linked or run until the records that
+  run it under QEMU and on the board. A job fails if ThreadX or the test
+  does not build, the test warns, or a check differs. The checks:
+  - the mapping alone (68): each of the twelve outcomes without a wait and
+    with one, each status ThreadX defines and one it does not under
+    `canon_threadx_wrong_call_error()`, names and `is_outcome` at their
+    edges;
+  - the wrappers on ThreadX's objects (54 at x86_64, 55 at i386, the block
+    pool's 6 or 7 blocks released one by one): each outcome without a wait
+    and after a real wait of 2 ticks, a sleep another thread aborts, a
+    semaphore deleted under a waiting thread, a mutex another thread holds;
+  - arenas (13): `CANON_THREADX_POOL_BYTES(256)` 288 at x86_64 and 272 at
+    32 bits; an arena of 256 bytes from such a pool, and not one byte more
+    beside it; released and made again;
+  - wrong calls: with contracts on (48), eight, each made by a thread of
+    priority 5 the test thread starts: a size of 0, a block released
+    twice, a mutex put by a thread that does not own it, a thread created
+    with an auto-start of 2, an event flags option of 4, a queue received
+    into `NULL`, an arena of `NULL`, and a check of the application's own;
+    for each, the hook called once, with the function and message
+    expected, the thread suspended, suspended again once resumed, and
+    never back in its code. Under `CANON_NO_REQUIRE` (9): the `Error` each
+    returns instead, and the hook never called.
+  In all, 183 checks with contracts on and 144 under `CANON_NO_REQUIRE` at
+  x86_64; 184 and 145 at i386.
+- **The library's workflows narrowed.** `1`, `2` and `3` list
+  `integrations/**` among the files their jobs read; their jobs read the
+  AUTOSAR adapter alone, through its test and the stand-in AUTOSAR headers
+  beside it. ThreadX's adapter needs the kernel, which `20 · ThreadX` alone
+  fetches: `integrations/autosar/**` replaces `integrations/**` in the
+  three, push's list and pull_request's. The push runs the three once,
+  their own files changed; a later change of the ThreadX adapter starts
+  `20` and `8` alone.
+- **The probe off**: VERIFY-320's `steps` says none; its three jobs start
+  and post that they did not run.
+
+### Measured here
+
+- **The header and the test**, against a stub of ThreadX's API written
+  here from `tx_api.h`, not ThreadX: GCC 13.3 and Clang 18.1 at `-std=c99
+  -Wall -Wextra -Wpedantic -Werror`, at `-O0` and `-O2`, and
+  `arm-none-eabi-gcc` 13.2.1 hard float at `-O2`, as they are and under
+  `CANON_NO_REQUIRE`, the header also under `CANON_ARENA_DEBUG` with
+  `CANON_LIFETIME_DEBUG`, and `CANON_FREESTANDING`: no diagnostic. Two
+  were fixed on the way: GCC's `-Wmaybe-uninitialized` at `-O2`, on an
+  arena an allocation that fails leaves unset (the test zeroes it first),
+  and the pieces of the test only its contract cases use, unused under
+  `CANON_NO_REQUIRE` (now left out there).
+- **The mapping**, the test's 68 checks of it and
+  `CANON_THREADX_POOL_BYTES(256)`, run here against kernel functions
+  stubbed to succeed, at x86_64: 69 of 69, as it is and under
+  `CANON_NO_REQUIRE`.
+- **The counts**, from the test's code: 183 and 144 checks at x86_64, 184
+  and 145 at i386.
+- **What the test includes** of Canon-C (`gcc -M`, against the stub):
+  `core/arena.h`, `core/memory.h`, `core/ownership.h`, `core/slice.h`,
+  `core/primitives/checked.h`, `contract.h`, `memops.h`, `ptr.h`,
+  `sizes.h` and `types.h`, and `semantics/error.h`, each now in
+  `20 · ThreadX`'s paths.
+- **`which_workflows.py`**: `1`, `2`, `3`, `8` and `20`.
+- **`8`'s steps**, at a commit of the change: 28 steps, 0 failed; every
+  line of the checks #361's but the bases, "header names: 118 headers
+  under core, semantics, data, algo, util, integrations; 3 known
+  clash(es): core/memory.h, semantics/error.h, algo/search/search.h; 0
+  problem(s)", "workflow lists: 20 workflows, 872 files their jobs read
+  against their paths: 0 problem(s)", and the sizes "271305
+  .github/workflows/analysis.yml", "54709 .github/workflows/ci.yml",
+  "178907 .github/workflows/platforms.yml" and "6827
+  .github/workflows/threadx.yml".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| P1 | **The workflows**: `1`, `2`, `3`, `8` and `20` run from the push, five, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| P2 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #361's but the bases and the six Measured here names. | a failure, an annotation, or another line | H: run here |
+| P3 | **`1`, `2` and `3`**: green, their jobs #176's 41, #263's 125 and #183's 29, each a success; their notices those runs', compared as sets, but for times, GitHub's notices of queue times, the `armhf-native` legs' processors and the Actions cache's warnings. | a failure, another job, or another notice | H: no file their jobs read changes |
+| P4 | **`20`'s probe jobs**: `probe-linux (x86_64)`, `probe-linux (i386)` and `probe-cortex-m4`, green, each posting "not run: tools/probes/verify-320/steps does not say run" and no other annotation, its toolchain's steps skipped. | a failure, another notice, or a toolchain step run | H: `steps` says none |
+| P5 | **`adapter-linux (x86_64)`**: green; five notices and no other annotation: "ThreadX at b2868c3d2849, its 9028 files as pinned, built by its CMake with cmake/linux.cmake"; "adapter_test.c (contracts on), GCC 13.3.0 at -std=c99 -Wall -Wextra -Wpedantic -Werror -O2: built; exit 0; 183 checks, 183 as expected" and "adapter_test.c (CANON_NO_REQUIRE), GCC 13.3.0 at -std=c99 -Wall -Wextra -Wpedantic -Werror -O2: built; exit 0; 144 checks, 144 as expected"; "adapter_test.c (contracts on), Clang 18.1.3 at the same warnings: compiled" and "adapter_test.c (CANON_NO_REQUIRE), Clang 18.1.3 at the same warnings: compiled". | a failure, a check that differs, a warning, or another notice | M: the first run against the kernel; each expectation from its sources and VERIFY-320's measurements |
+| P6 | **`adapter-linux (i386)`**: the same, "built by its CMake with linux-i386.cmake", "184 checks, 184 as expected" and "145 checks, 145 as expected". | the same | M: as P5 |
+| P7 | **`adapter-cortex-m4`**: green; three notices and no other annotation: "ThreadX at b2868c3d2849, its 9028 files as pinned, built by its CMake with cortex-m4f.cmake", "adapter_test.c (contracts on), arm-none-eabi-gcc 13.2.1 hard float at -std=c99 -Wall -Wextra -Wpedantic -Werror -O2: compiled" and "adapter_test.c (CANON_NO_REQUIRE), arm-none-eabi-gcc 13.2.1 hard float at -std=c99 -Wall -Wextra -Wpedantic -Werror -O2: compiled". | a failure, a warning, or another notice | M: ThreadX's Cortex-M4 headers measured clean at these warnings, but not at `-O2` |
+
+**Not predicted**: the jobs' times; how long the test's waits took.
+
+### What follows
+
+If P1 to P7 hold, the adapter is in place and holds against ThreadX
+itself at both of the Linux port's widths, with contracts on and off, and
+compiles for the board. Next, the guide, `docs/threadx/`, and its
+examples, built in `20 · ThreadX`; then the Cortex-M4 port under QEMU,
+which runs the test there, and the Nucleo.
