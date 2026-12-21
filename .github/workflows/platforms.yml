@@ -73,7 +73,7 @@ on:
       - 'data/**'
       - 'algo/**'
       - 'util/**'
-      - 'integrations/**'
+      - 'integrations/autosar/**'           # the AUTOSAR adapter; ThreadX's is 20 · ThreadX's (VERIFY-321)
       - 'test/**'
       - 'tools/aarch64/**'                  # aarch64
       - 'tools/arc/**'                      # arc-qemu
@@ -118,7 +118,7 @@ on:
       - 'data/**'
       - 'algo/**'
       - 'util/**'
-      - 'integrations/**'
+      - 'integrations/autosar/**'           # the AUTOSAR adapter; ThreadX's is 20 · ThreadX's (VERIFY-321)
       - 'test/**'
       - 'tools/aarch64/**'
       - 'tools/arc/**'

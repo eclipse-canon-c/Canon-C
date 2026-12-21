@@ -22,7 +22,7 @@ on:
       - 'data/**'
       - 'algo/**'
       - 'util/**'
-      - 'integrations/**'
+      - 'integrations/autosar/**'           # the AUTOSAR adapter; ThreadX's is 20 · ThreadX's (VERIFY-321)
       - 'test/**'
       - 'vmacros/coverage/**'                   # coverage
       - 'vmacros/vdrivers/result_verify.h'      # coverage: result_cover.c includes it (VERIFY-169)
@@ -49,7 +49,7 @@ on:
       - 'data/**'
       - 'algo/**'
       - 'util/**'
-      - 'integrations/**'
+      - 'integrations/autosar/**'           # the AUTOSAR adapter; ThreadX's is 20 · ThreadX's (VERIFY-321)
       - 'test/**'
       - 'vmacros/coverage/**'
       - 'vmacros/vdrivers/result_verify.h'

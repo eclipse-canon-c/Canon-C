@@ -43,7 +43,7 @@ on:
       - 'data/**'
       - 'algo/**'
       - 'util/**'
-      - 'integrations/**'
+      - 'integrations/autosar/**'           # the AUTOSAR adapter; ThreadX's is 20 · ThreadX's (VERIFY-321)
       - 'test/**'
       - '.github/workflows/ci.yml'
       - '!**.md'
@@ -56,7 +56,7 @@ on:
       - 'data/**'
       - 'algo/**'
       - 'util/**'
-      - 'integrations/**'
+      - 'integrations/autosar/**'           # the AUTOSAR adapter; ThreadX's is 20 · ThreadX's (VERIFY-321)
       - 'test/**'
       - '.github/workflows/ci.yml'
       - '!**.md'

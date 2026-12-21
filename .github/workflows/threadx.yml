@@ -1,33 +1,50 @@
 name: "20 · ThreadX"
-# VERIFY-320 ('92, ThreadX, its first record; the author's choices of
-# 2026-12-21: an STM32 Nucleo with a Cortex-M4F as the board, its tests run
-# by a script the author runs and pastes the output of, ThreadX
-# v6.5.2.202603): ThreadX measured here before any of Canon-C's ThreadX
-# code is written, by a probe, report-only:
-# tools/probes/verify-320/threadx_probe.py. Each job fetches ThreadX at the
-# pinned commit, by its hash, checked against the pinned manifest of its
-# files (tools/threadx/threadx.py). probe-linux builds its Linux port as
-# ThreadX's CMake files do, at x86_64 and at i386 (-m32, as ThreadX's own
-# regression tests build it), runs its sample, and tx_status.c, which
-# records what each of the services the adapter will wrap returns, and
-# compiles its headers with Canon-C's warnings; probe-cortex-m4 builds its
-# Cortex-M4 port with Ubuntu's Arm GCC, soft float as ThreadX's file does
-# and hard float as the board needs. A job fails only if it cannot fetch
-# the pin or build; the file steps says whether the probe runs. Its
-# predictions and their scores are VERIFY-320's, in docs/deviations.md.
-# The adapter's tests, their runs under QEMU and the board's image come
-# here in later records. Map: .github/workflows/README.md.
+# '92: Canon-C in an Eclipse ThreadX application, as the author chose on
+# 2026-12-21 (an STM32 Nucleo with a Cortex-M4F as the board, its tests
+# run by a script the author runs and pastes the output of, ThreadX
+# v6.5.2.202603). Each job fetches ThreadX at the pinned commit, by its
+# hash, checked against the pinned manifest of its files
+# (tools/threadx/threadx.py).
+#
+# VERIFY-320 measured ThreadX before any of Canon-C's code for it, by a
+# probe, report-only (tools/probes/verify-320/threadx_probe.py, the jobs
+# probe-linux and probe-cortex-m4): its Linux port built and run at x86_64
+# and i386, what 107 calls return, its Cortex-M4 port built soft and hard
+# float. Closed, seven of seven; its file steps says it does not run.
+#
+# VERIFY-321: the adapter, integrations/threadx/canon_threadx.h, tested
+# against ThreadX itself (tools/threadx/adapter.py and adapter_test.c).
+# adapter-linux builds ThreadX's Linux port at x86_64 and at i386, and the
+# test twice, as it is and under CANON_NO_REQUIRE, at Canon-C's warnings
+# with -Werror, runs each and compiles each with Clang too; adapter-cortex-m4
+# compiles it for the Cortex-M4F of the board, hard float, both ways. A
+# job fails if ThreadX or the test does not build, the test warns, or a
+# check of it differs. Its runs under QEMU and on the board come here in
+# later records. Map: .github/workflows/README.md.
 
 on:
   push:
     branches: [ "master" ]
     # The files its jobs read (VERIFY-167): this file, the install action,
-    # the pin and the probe.
+    # the pin, the probe, the adapter and its tests, and the headers of
+    # Canon-C the adapter includes.
     paths:
       - '.github/workflows/threadx.yml'
       - '.github/actions/apt-install/**'
       - 'tools/threadx/**'
       - 'tools/probes/verify-320/**'
+      - 'integrations/threadx/**'
+      - 'core/arena.h'
+      - 'core/memory.h'
+      - 'core/ownership.h'
+      - 'core/slice.h'
+      - 'core/primitives/checked.h'
+      - 'core/primitives/contract.h'
+      - 'core/primitives/memops.h'
+      - 'core/primitives/ptr.h'
+      - 'core/primitives/sizes.h'
+      - 'core/primitives/types.h'
+      - 'semantics/error.h'
   workflow_dispatch:
 
 permissions:
@@ -94,3 +111,53 @@ jobs:
       - name: "ThreadX's Cortex-M4 port, soft and hard float (tools/probes/verify-320/threadx_probe.py)"
         timeout-minutes: 15
         run: python3 tools/probes/verify-320/threadx_probe.py cortex-m4
+
+  adapter-linux:
+    name: "adapter-linux (${{ matrix.width }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [x86_64, i386]
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install GCC's 32-bit libraries
+        # gcc-multilib, as 3 · Static analysis' compcert-targets job installs
+        # it for x86_32-linux, from the same entry of the Actions cache first
+        # (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        if: ${{ matrix.width == 'i386' }}
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: compcert-x86_32-linux
+          packages: gcc-multilib
+      - name: "The adapter against ThreadX's Linux port at ${{ matrix.width }} (tools/threadx/adapter.py)"
+        timeout-minutes: 15
+        env:
+          WIDTH: ${{ matrix.width }}
+        run: python3 tools/threadx/adapter.py linux "$WIDTH"
+
+  adapter-cortex-m4:
+    name: "adapter-cortex-m4"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's Arm toolchain, newlib and picolibc, and QEMU
+        # The list 2 · Platforms' cortex-m job installs for its ubuntu leg,
+        # so that its entry of the Actions cache is the one restored
+        # (VERIFY-093); QEMU is for the records after this one. The limit
+        # fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cortex-m-ubuntu
+          packages: qemu-system-arm gcc-arm-none-eabi libnewlib-arm-none-eabi picolibc-arm-none-eabi
+      - name: "The adapter compiled for the Cortex-M4F, hard float (tools/threadx/adapter.py)"
+        timeout-minutes: 15
+        run: python3 tools/threadx/adapter.py cortex-m4

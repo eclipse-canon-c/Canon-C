@@ -24,5 +24,25 @@ git's bytes for those 195), with the same result. `threadx.py tag` asks
 the repository which commit the tag names now.
 
 Nothing of ThreadX is run or built where this was written: CI measures
-first. `20 · ThreadX` fetches and builds it, by
-`tools/probes/verify-320/threadx_probe.py` (VERIFY-320).
+first. `20 · ThreadX` fetches and builds it: VERIFY-320's probe,
+`tools/probes/verify-320/threadx_probe.py`, measured it; VERIFY-321's
+`adapter.py` builds it and tests Canon-C's adapter,
+`integrations/threadx/canon_threadx.h`, against it:
+
+- `adapter.py linux x86_64|i386` builds ThreadX's Linux port as its CMake
+  files do (`cmake/linux.cmake`, or `linux-i386.cmake`, the same at `-m32`),
+  then `adapter_test.c` twice, as it is and under `CANON_NO_REQUIRE`, by GCC
+  at Canon-C's warnings with `-Werror` and `-O2`, with ThreadX's include
+  directories and definitions as the library's own compile has them; runs
+  each, and compiles each with Clang;
+- `adapter.py cortex-m4` builds the library for the board's Cortex-M4F,
+  hard float (`cortex-m4f.cmake`), and compiles `adapter_test.c` for it,
+  both ways: not linked or run until the records that run it under QEMU
+  and on the board.
+
+`adapter_test.c` checks the header's mapping of each status, each wrapper
+on ThreadX's own objects (each outcome without a wait and after a real
+timeout, a wait aborted, an object deleted under a waiting thread), arenas
+on byte pools, and, with contracts on, that a wrong call reaches the
+application's hook and leaves its thread suspended for good; under
+`CANON_NO_REQUIRE`, the `Error` each wrong call returns instead.
