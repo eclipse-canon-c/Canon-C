@@ -75868,6 +75868,7 @@ left (CPAchecker on its harnesses, `11 · Proofs: machine models`,
 | **ID**         | VERIFY-318 |
 | **Date**       | 2026-12-21 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-21 — Scored: K1 to K3 MATCH. CLOSED: three of three ("Scored", below). The two workflows green; the cheatsheet's 56 SAFE blocks compiled in CI, 224 of 224, by the runner's GCC 13.3.0 and Clang 18.1.3, the versions measured here; its table checked. The Status above is the record as committed. |
 | **Baseline**   | e9147002 (VERIFY-317's change; its close is pushed with this): `1` #176, `2` #263, `3` #183, `8` #358, `9` #80 and `17` #87 green. |
 | **Scope**      | `CHEATSHEET.md`: its table, 29 constructs marked "not written yet"; eight new entries, Declarations' rest; `restrict`'s and `setjmp`'s headers named; `Pointer definition`'s note on `ALIGN_OF` corrected; "What CI checks here" and "Not yet". `tools/cheatsheet/`, new: `examples.py` and a scaffold per entry. `.github/workflows/readme.yml`: a step, and its paths. `README.md`, `.github/workflows/README.md`, `docs/verification.md`: the check described; `docs/status.md`, `docs/architectures.md`, `docs/verification.md`: the freestanding count brought up to 76 of 88. |
 | **Category**   | To-do item '91, its first record: the check, and the table's first section. The author's choices of 2026-12-21: the missing entries in batches, one record each, a section of the table at a time; CI compiles every SAFE block, as `17` builds the README's; an entry with no Canon-C form says so and gives the plain C's rule, and a "Not yet" list names what could get a form later. |
@@ -75989,3 +75990,30 @@ section, Aggregates (`struct`, `union`, `enum`, bitfields, flexible array
 members), a record of its own, as the author chose; then the others, in
 the table's order. The two forms "Not yet" names are rows for the author
 to add or leave.
+
+### Scored (2026-12-21)
+
+The push of 19671fd9, 61640cd6 and 2952f1c3 started `8` #359 and `17`
+#88, each at its first attempt, both green.
+
+| # | scored |
+|---|--------|
+| K1 | **MATCH.** `8` and `17` ran from the push, two, and no other; its two earlier commits started none. |
+| K2 | **MATCH.** `17` green; its job's two steps, the README's and the cheatsheet's, each succeeded; its notices "Usage built with gcc and clang and run, "first even: 8" and exit 0: 2 of 2; 7 examples compiled in their scaffolds with gcc and clang at -O0 and -O2: 28 of 28; 0 failed" and "50 constructs in the table, 21 with an entry, 29 not written yet; 56 SAFE blocks compiled in their scaffolds with gcc and clang at -O0 and -O2: 224 of 224; 0 failed"; no other annotation. |
+| K3 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, line for line, its base too, "pending from e91470022336daaec46194190d5569ea38e56665"; the checks' 204 lines as measured here, "workflow lists: 19 workflows, 865 files their jobs read against their paths: 0 problem(s)" and "2524 .github/workflows/readme.yml" among them. |
+
+Three of three.
+
+**Not predicted.** The compilers: "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1)
+13.3.0" and "Ubuntu clang version 18.1.3 (1ubuntu1)", the ones used here.
+The job took 17 seconds, both checks.
+
+**Closed.** The cheatsheet's forms are built at every change to it or to
+the library, and its first section is complete. The author's rule of
+2026-12-21, that what the library's functions can build needs no new
+one, settles the second list of `Not yet`: a float's conversion to an
+integer is a range check and a cast, which the cheatsheet shows, and an
+array's element count is `sizeof` of the array over `sizeof` of an
+element; no function or macro is added for either. And the author asked
+for all the rest at once: the 29 entries left go in one record, the
+next, each built by this check.
