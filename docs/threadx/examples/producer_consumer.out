@@ -1,0 +1,2 @@
+producer_consumer: 3 batches of 4 values, a queue of 2, an arena of 128 bytes a batch
+consumer: 12 values, sum 138; a wait of 10 ticks more: Operation timed out

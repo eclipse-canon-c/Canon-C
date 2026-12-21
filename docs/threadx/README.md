@@ -1,46 +1,293 @@
 # Canon-C with Eclipse ThreadX
 
-This directory will contain the integration guide for using Canon-C in
-Eclipse ThreadX applications.
+Canon-C can be used in an application built on Eclipse ThreadX. This page
+says how, what `integrations/threadx/canon_threadx.h` adds for it, and what
+neither it nor Canon-C does. The adapter is tested against ThreadX itself,
+the release pinned in `tools/threadx/` (v6.5.2.202603, its tag
+`v6.5.2.202603b_rel`), on ThreadX's Linux port at x86_64 and at i386, and
+compiled for a Cortex-M4F; runs under QEMU and on a board, an STM32 Nucleo
+with a Cortex-M4F, are still to come (see "What CI checks"). Nothing here
+is certified or qualified.
 
-## Scope
+## The adapter
 
-This guide will cover ThreadX-specific usage patterns:
+`integrations/threadx/canon_threadx.h` is opt-in: no other Canon-C header
+includes it. It needs on the include path the repository's root, its own
+directory, and ThreadX's `common/inc` and port's `inc` (for `tx_api.h` and
+`tx_port.h`), with the definitions the application builds ThreadX with,
+those ThreadX's CMake target gives: `TX_INCLUDE_USER_DEFINE_FILE`, and the
+port's. ThreadX's error checking must be on, its default
+(`TX_DISABLE_ERROR_CHECKING` not defined): it is what returns a status for a
+wrong call. ThreadX's headers can be included like any other: GCC, Clang and
+`arm-none-eabi-gcc` give them no warning at `-std=c99 -Wall -Wextra
+-Wpedantic` (VERIFY-320).
 
-- Using Canon-C arenas alongside ThreadX byte pools
-- Mapping Canon-C `Result<T, E>` to ThreadX status codes at API boundaries
-- Annotating ThreadX handle lifetimes with Canon-C ownership macros
-- Contract checking around ThreadX service calls
-- Example applications demonstrating Canon-C + ThreadX patterns
+It gives four things:
 
-## Status
+- **ThreadX's statuses as Canon-C's `Error`**, and a status that says a call
+  was wrong as a failed contract.
+- **Wrappers** for the services that wait or allocate, each returning an
+  `Error`.
+- **Arenas on byte pools**.
+- **A contract handler** that stops the thread whose check failed, and no
+  other.
 
-In progress ('92 on the to-do list). The author chose, on 2026-12-21, the
-board (an STM32 Nucleo with a Cortex-M4F), how its tests run (a script the
-author runs, its output pasted back) and the release: ThreadX
-v6.5.2.202603, pinned at the commit of its tag `v6.5.2.202603b_rel` by
-`tools/threadx/`. VERIFY-320 measured that ThreadX in CI before any code
-for it was written (`20 · ThreadX`): its Linux port at x86_64 and i386,
-what each service the adapter wraps returns, and its Cortex-M4 port.
+The application supplies one function, the hook a failed check calls:
 
-The adapter is `integrations/threadx/canon_threadx.h` (VERIFY-321), opt-in,
-its header comment its documentation until this guide is written. As the
-author chose on 2026-12-21:
+```c
+void canon_threadx_contract_failed(const char* file, int line, const char* func,
+                                   const char* expr, const char* msg);
+```
 
-- a status that says a call to ThreadX was wrong (a pointer, a size, an
-  option, a call from where it may not be made) is a failed contract,
-  passed to Canon-C's contract handler; under `CANON_NO_REQUIRE`, an
-  `Error`;
-- a status that says how a correct call came out is an `Error`, and
-  `ERR_TIMEOUT` when the call waited and the wait ran out, since ThreadX
-  returns the same status either way;
-- the contract handler `canon_threadx_init()` installs calls the
-  application's `canon_threadx_contract_failed()`, then suspends the
-  thread whose check failed, for good, while the other threads run on.
+It records or reports the failure, and may put the system in its safe state
+or reset it. If it returns, the thread that failed is suspended for good. A
+program that installs the adapter's handler does not link without it.
 
-It also wraps the services that wait or allocate, and puts Canon-C's arenas
-on byte pools (`CANON_THREADX_POOL_BYTES(n)`, the pool that gives an arena
-of `n` bytes). `tools/threadx/adapter_test.c` tests it against ThreadX's
-Linux port at both widths, with contracts on and under `CANON_NO_REQUIRE`,
-and compiles it for the Cortex-M4F. This guide and its examples, the
-Cortex-M4 port under QEMU and the board follow, a record each.
+The pieces, in the order a program puts them:
+
+```c
+/* in exactly one .c file */
+#define CANON_CONTRACT_IMPL             /* defines the handler's pointer */
+#include "canon_threadx.h"
+
+void canon_threadx_contract_failed(const char* file, int line, const char* func,
+                                   const char* expr, const char* msg)
+{
+    /* the application's: log it, or reset */
+}
+
+void tx_application_define(void* first_unused_memory)
+{
+    canon_threadx_init();               /* before any other Canon-C call */
+    /* the application's pools, queues and threads */
+}
+```
+
+## Statuses
+
+Each ThreadX service returns a `UINT` status. As the author chose on
+2026-12-21 (VERIFY-321), the adapter reads it in one of two ways.
+
+A status that says how a correct call came out is an `Error`.
+`canon_threadx_error(status, wait)` gives it, for the services that wait
+or allocate. ThreadX returns the same status when a call that did not wait
+finds nothing and when a call that waited timed out, so the adapter reads
+the wait it was given: `TX_NO_WAIT` gives the status's own `Error`, any
+other wait `ERR_TIMEOUT`.
+
+| status | from a correct call | without a wait | after a wait |
+|--------|---------------------|----------------|--------------|
+| `TX_SUCCESS` | done | `ERR_OK` | `ERR_OK` |
+| `TX_SUSPEND_LIFTED` | a delayed suspension lifted | `ERR_OK` | `ERR_OK` |
+| `TX_DELETED` | the object deleted while waited on | `ERR_INVALID_STATE` | `ERR_INVALID_STATE` |
+| `TX_WAIT_ABORTED` | another thread ended the wait | `ERR_INVALID_STATE` | `ERR_INVALID_STATE` |
+| `TX_NO_EVENTS` | the flags not set | `ERR_NOT_FOUND` | `ERR_TIMEOUT` |
+| `TX_QUEUE_EMPTY` | nothing to receive | `ERR_EMPTY` | `ERR_TIMEOUT` |
+| `TX_QUEUE_FULL` | no room to send | `ERR_CAPACITY_EXCEEDED` | `ERR_TIMEOUT` |
+| `TX_NO_INSTANCE` | a semaphore at 0 | `ERR_EMPTY` | `ERR_TIMEOUT` |
+| `TX_NO_MEMORY` | a pool without the memory | `ERR_OUT_OF_MEMORY` | `ERR_TIMEOUT` |
+| `TX_NOT_AVAILABLE` | a mutex another thread owns | `ERR_INVALID_STATE` | `ERR_TIMEOUT` |
+| `TX_CEILING_EXCEEDED` | a semaphore at its ceiling | `ERR_CAPACITY_EXCEEDED` | |
+| `TX_FEATURE_NOT_ENABLED` | ThreadX built without the service | `ERR_NOT_SUPPORTED` | |
+
+Any other status says the call itself was wrong: a pointer, a size, an
+option, a priority, an object not created, a call made from where it may
+not be. That is a failed contract, as a broken precondition of Canon-C's
+own functions is: the adapter passes it to Canon-C's contract handler, the
+status's name as the message. Under `CANON_NO_REQUIRE`, where Canon-C's
+checks are off, it returns `canon_threadx_wrong_call_error(status)`
+instead: `ERR_INVALID_ARG` for a wrong argument, `ERR_NOT_SUPPORTED`,
+`ERR_UNKNOWN` for a value ThreadX does not define, and `ERR_INVALID_STATE`
+for the rest, a call made in the wrong state or from the wrong place.
+
+Read a status with the service that returned it: 0x10 is `TX_NO_MEMORY` from
+an allocation and `TX_START_ERROR` from `tx_thread_create`, for an
+auto-start other than `TX_AUTO_START` and `TX_DONT_START` (VERIFY-320
+measured it). `canon_threadx_error()` is for the services that wait or
+allocate, which never return `TX_START_ERROR`;
+`canon_threadx_success(status)` for those whose one correct outcome is
+`TX_SUCCESS`, creating and deleting among them, where any other status is a
+wrong call:
+
+```c
+(void) canon_threadx_success(tx_queue_create(&queue, "values", TX_1_ULONG,
+                                             queue_area, sizeof queue_area));
+```
+
+`tx_thread_resume`, which can return `TX_SUSPEND_LIFTED`, is not one of
+them. `canon_threadx_status_name(status)` gives a status's name, and
+`canon_threadx_is_outcome(status)` whether it is one of the table's.
+
+## The wrappers
+
+Each calls its ThreadX service and returns the `Error` of what it returned:
+by `canon_threadx_error()` for those that wait or allocate, by
+`canon_threadx_success()` for the rest.
+
+| wrapper | service | |
+|---------|---------|---|
+| `canon_threadx_byte_allocate(pool, size, wait, &p)` | `tx_byte_allocate` | `p` the memory, or `NULL`; a size above `ULONG`'s range is a wrong call |
+| `canon_threadx_byte_release(p)` | `tx_byte_release` | a block released twice is a wrong call |
+| `canon_threadx_block_allocate(pool, wait, &p)` | `tx_block_allocate` | `p` the block, or `NULL` |
+| `canon_threadx_block_release(p)` | `tx_block_release` | |
+| `canon_threadx_queue_send(queue, &message, wait)` | `tx_queue_send` | the message copied in |
+| `canon_threadx_queue_receive(queue, &message, wait)` | `tx_queue_receive` | the message copied out |
+| `canon_threadx_semaphore_get(semaphore, wait)` | `tx_semaphore_get` | |
+| `canon_threadx_semaphore_put(semaphore)` | `tx_semaphore_put` | |
+| `canon_threadx_semaphore_ceiling_put(semaphore, ceiling)` | `tx_semaphore_ceiling_put` | `ERR_CAPACITY_EXCEEDED` at the ceiling |
+| `canon_threadx_mutex_get(mutex, wait)` | `tx_mutex_get` | |
+| `canon_threadx_mutex_put(mutex)` | `tx_mutex_put` | by a thread that does not own the mutex, a wrong call |
+| `canon_threadx_event_flags_get(group, requested, option, &actual, wait)` | `tx_event_flags_get` | |
+| `canon_threadx_event_flags_set(group, flags, option)` | `tx_event_flags_set` | |
+| `canon_threadx_sleep(ticks)` | `tx_thread_sleep` | `ERR_INVALID_STATE` if another thread aborted it |
+
+A wait is ThreadX's: `TX_NO_WAIT`, a number of ticks, or `TX_WAIT_FOREVER`.
+The control blocks (`TX_BYTE_POOL`, `TX_QUEUE` and the rest) are the
+application's, created and deleted by it: every function here borrows them
+(`borrowed`, `core/ownership.h`). Memory a pool gives is the caller's
+(`owned`) until it is released.
+
+## Arenas on byte pools
+
+`canon_threadx_arena_create(&arena, pool, n, wait)` takes one block of `n`
+bytes from a byte pool and makes it an arena (`core/arena.h`): `ERR_OK` and
+the arena ready, or the allocation's `Error` and the arena untouched.
+`canon_threadx_arena_release(&arena)` gives the block back and empties the
+arena; its allocations are no longer valid.
+
+A byte pool keeps a header before each block, a pointer and an
+`ALIGN_TYPE`, and an end block of the same size; each block's size is
+rounded up to `ALIGN_TYPE`. `CANON_THREADX_POOL_BYTES(n)` is the size of a
+fresh pool that gives one block of `n` bytes: `n` rounded up, and two
+headers. VERIFY-320 measured the geometry on ThreadX itself: 16 bytes a
+header at x86_64, where the Linux port's `ALIGN_TYPE` is 8 bytes, and 8 at
+32 bits, i386 and Cortex-M, where it is 4; `CANON_THREADX_POOL_BYTES(256)`
+is 288 and 272, and VERIFY-321 checks that such a pool gives an arena of 256
+bytes and not a byte more. ThreadX refuses a pool of fewer than
+`TX_BYTE_POOL_MIN`, 100 bytes. A block starts on `ALIGN_TYPE`'s alignment
+from the pool's start, not on `max_align_t`'s; the arena aligns each of its
+allocations itself.
+
+```c
+static TX_BYTE_POOL pool;
+static ALIGN_TYPE pool_area[CANON_THREADX_POOL_BYTES(128) / sizeof(ALIGN_TYPE)];
+
+Arena scratch;
+if (canon_threadx_arena_create(&scratch, &pool, 128, TX_WAIT_FOREVER) == ERR_OK) {
+    /* arena_alloc(&scratch, ...) */
+    (void) canon_threadx_arena_release(&scratch);
+}
+```
+
+## Failed contract checks
+
+Canon-C checks its functions' preconditions at run time with `require()`
+(`core/primitives/contract.h`) and calls a handler when one fails; the
+adapter passes ThreadX's wrong calls to the same handler. The handler must
+not return. By default it writes to `stderr` and calls `abort()`, which
+would stop every thread. `canon_threadx_init()` installs
+`canon_threadx_contract_handler` in its place, which, as the author chose on
+2026-12-21:
+
+1. calls the application's `canon_threadx_contract_failed()`, with the file,
+   line, function, expression and message of the check;
+2. then, if that returns, suspends the thread `tx_thread_identify()` names,
+   and suspends it again whenever it is resumed: it never returns to the
+   code whose check failed. The other threads run on, and can see it
+   suspended (`tx_thread_info_get`).
+
+Points to keep in mind:
+
+- **Make Canon-C's checked calls from threads.** Where no thread made the
+  call, the handler loops forever after the hook: in
+  `tx_application_define()`, where `tx_thread_identify()` names no thread.
+  In an interrupt handler it names the thread the interrupt stopped, which
+  the handler suspends before it loops forever in the interrupt; in a
+  timer's expiration function it names ThreadX's timer thread, and every
+  timer and timeout stops with it.
+- **Install the handler first**, in `tx_application_define()` or before
+  `tx_kernel_enter()`: a check that fails before reaches the default
+  handler. `contract_set_handler()` is not thread-safe; call
+  `canon_threadx_init()` once, before the threads run
+  (`docs/thread-safety.md`).
+- **The hook runs in the failing thread**, on its stack, before it is
+  suspended.
+- **Canon-C's checks are on** unless `CANON_NO_REQUIRE` is defined, which
+  `contract.h` keeps for builds whose formal proof covers every call site;
+  the adapter's wrong calls then come back as `Error` values, and nothing
+  stops the thread.
+
+## Examples
+
+`docs/threadx/examples/` holds two programs, built and run in CI on
+ThreadX's Linux port, each printing what its `.out` file beside it holds:
+
+- **`producer_consumer.c`**: a producer and a consumer thread and a queue
+  that holds two messages between them. The producer makes three batches of
+  four values, each in an arena of 128 bytes on a byte pool sized for one,
+  sends them, waiting while the queue is full, and gives the arena back; the
+  consumer receives the twelve, then waits 10 ticks more, a wait that runs
+  out:
+
+  ```
+  producer_consumer: 3 batches of 4 values, a queue of 2, an arena of 128 bytes a batch
+  consumer: 12 values, sum 138; a wait of 10 ticks more: Operation timed out
+  ```
+
+- **`failed_check.c`**: a worker thread receives from a queue into `NULL`, a
+  wrong call; the hook reports it, the worker is suspended, and a supervisor
+  of lower priority finds it so:
+
+  ```
+  failed_check: a wrong call in one thread
+  worker: receiving into NULL
+  contract failed in canon_threadx_error: TX_PTR_ERROR
+  supervisor: the worker is suspended, never back in its code; the supervisor runs on
+  ```
+
+## What Canon-C does not do
+
+- **Change ThreadX.** It is built as its own CMake files build it, with its
+  error checking on; nothing of it is patched.
+- **Wrap every service.** The adapter wraps those that wait or allocate and
+  their counterparts; for the others, read the status with
+  `canon_threadx_success()` or `canon_threadx_error()`, as their outcomes
+  are. ThreadX's SMP build, its modules, and FileX, NetX Duo and the other
+  Eclipse ThreadX components are not covered.
+- **MISRA C:2012.** The library's misra job reads the AUTOSAR adapter, not
+  this one: its analysis needs ThreadX's headers, which only `20 · ThreadX`
+  fetches. It is not yet checked there.
+- **No certification or qualification** for ISO 26262, IEC 61508 or any
+  other standard; see `docs/verification.md` for what CI checks and what its
+  proofs rest on.
+
+## What CI checks
+
+`20 · ThreadX` (`.github/workflows/threadx.yml`):
+
+- **The pin.** Each job fetches ThreadX's pinned commit by its hash and
+  checks it against the manifest of its 9028 files, a SHA-256 over each
+  file's SHA-256 (`tools/threadx/threadx.py`).
+- **`adapter-linux`, at x86_64 and i386.** ThreadX's Linux port built as its
+  CMake files build it, at i386 at `-m32` as ThreadX's own regression tests
+  build it; `tools/threadx/adapter_test.c` built by GCC at `-std=c99 -Wall
+  -Wextra -Wpedantic -Werror -O2`, as it is and under `CANON_NO_REQUIRE`,
+  run against it, and compiled by Clang: 183 checks with contracts on and
+  144 under `CANON_NO_REQUIRE` at x86_64, 184 and 145 at i386. They cover
+  the mapping of every status, each wrapper's outcomes on ThreadX's own
+  objects without a wait and after a real wait of 2 ticks, a wait another
+  thread aborts, an object deleted under a waiting thread, arenas sized to
+  the byte, and eight wrong calls, each reaching the hook once and leaving
+  its thread suspended for good. The two examples built the same way and
+  run (VERIFY-321, VERIFY-322).
+- **`adapter-cortex-m4`.** ThreadX's Cortex-M4 port built hard float
+  (`-mfloat-abi=hard -mfpu=fpv4-sp-d16`, the board's FPU) with Ubuntu's
+  `arm-none-eabi-gcc`, and the test and the examples compiled for it at the
+  same warnings: compiled, not yet run.
+- **VERIFY-320's measurements**, before any of the adapter was written:
+  ThreadX's Linux port at both widths, what 107 calls of its services
+  return, the byte pool's geometry, its Cortex-M4 port soft and hard float.
+
+Not yet: the test run on a Cortex-M4 under QEMU, and on the author's
+Nucleo, by a script the author runs; those are the records after this
+guide's.

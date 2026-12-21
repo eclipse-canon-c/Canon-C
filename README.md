@@ -291,6 +291,13 @@ For current numbers, see:
   `Std_ReturnType` and `boolean`, and reports a failed contract check to the
   Default Error Tracer before the project's safe state; and what Canon-C
   does not do there (VERIFY-075).
+- **`docs/threadx/`** — Canon-C in an Eclipse ThreadX application: the
+  opt-in adapter `integrations/threadx/canon_threadx.h`, which reads each
+  status ThreadX returns as an `Error`, `ERR_TIMEOUT` where a wait ran out,
+  passes a call ThreadX refuses as wrong to the contract handler, puts
+  Canon-C's arenas on byte pools, and stops only the thread whose check
+  failed; tested against ThreadX itself on its Linux port, with two example
+  programs (VERIFY-320 to VERIFY-322).
 - **`docs/cert-cwe.md`** — CERT C: the 19 clang-tidy checks CI runs on the
   library's code, each mapped to its CERT guideline, ISO/IEC TS 17961 and
   CWE as CERT gives them, what they found, and what is not checked

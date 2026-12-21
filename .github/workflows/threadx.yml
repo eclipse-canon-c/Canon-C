@@ -19,21 +19,25 @@ name: "20 · ThreadX"
 # with -Werror, runs each and compiles each with Clang too; adapter-cortex-m4
 # compiles it for the Cortex-M4F of the board, hard float, both ways. A
 # job fails if ThreadX or the test does not build, the test warns, or a
-# check of it differs. Its runs under QEMU and on the board come here in
-# later records. Map: .github/workflows/README.md.
+# check of it differs. VERIFY-322: the guide, docs/threadx/README.md, and
+# its examples, docs/threadx/examples/: each built by both jobs as the test
+# is, with contracts on, run by adapter-linux, what it prints compared with
+# its .out file. Its runs under QEMU and on the board come here in later
+# records. Map: .github/workflows/README.md.
 
 on:
   push:
     branches: [ "master" ]
     # The files its jobs read (VERIFY-167): this file, the install action,
-    # the pin, the probe, the adapter and its tests, and the headers of
-    # Canon-C the adapter includes.
+    # the pin, the probe, the adapter, its tests and the guide's examples,
+    # and the headers of Canon-C the adapter includes.
     paths:
       - '.github/workflows/threadx.yml'
       - '.github/actions/apt-install/**'
       - 'tools/threadx/**'
       - 'tools/probes/verify-320/**'
       - 'integrations/threadx/**'
+      - 'docs/threadx/examples/**'
       - 'core/arena.h'
       - 'core/memory.h'
       - 'core/ownership.h'

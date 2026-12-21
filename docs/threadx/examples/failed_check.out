@@ -1,0 +1,4 @@
+failed_check: a wrong call in one thread
+worker: receiving into NULL
+contract failed in canon_threadx_error: TX_PTR_ERROR
+supervisor: the worker is suspended, never back in its code; the supervisor runs on

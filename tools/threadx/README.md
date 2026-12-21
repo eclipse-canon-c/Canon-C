@@ -40,6 +40,10 @@ first. `20 · ThreadX` fetches and builds it: VERIFY-320's probe,
   both ways: not linked or run until the records that run it under QEMU
   and on the board.
 
+Both build the guide's examples too, `docs/threadx/examples/*.c`, as the
+test is built, with contracts on; `linux` runs each and compares what it
+prints with its `.out` file (VERIFY-322).
+
 `adapter_test.c` checks the header's mapping of each status, each wrapper
 on ThreadX's own objects (each outcome without a wait and after a real
 timeout, a wait aborted, an object deleted under a waiting thread), arenas

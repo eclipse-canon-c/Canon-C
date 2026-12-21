@@ -28,6 +28,11 @@ CANON_LIFETIME_NO_ATOMICS as Canon-C's Cortex-M builds have it: compiled,
 not linked or run, until the records that run it under QEMU and on the
 board. It fails if a compile fails or warns.
 
+Both legs build the guide's examples too, docs/threadx/examples/*.c, as
+the test is built, with contracts on: "linux" runs each and compares what
+it prints with its .out file beside it, and fails if one differs or does
+not exit 0; "cortex-m4" compiles each.
+
 Each leg posts its results as notices.
 """
 import json
@@ -50,7 +55,12 @@ MODES = (('contracts on', []), ('CANON_NO_REQUIRE', ['-DCANON_NO_REQUIRE']))
 HARD = ['-mthumb', '-mcpu=cortex-m4', '-mfloat-abi=hard', '-mfpu=fpv4-sp-d16',
         '-DCANON_LIFETIME_NO_ATOMICS']
 LIBRARY_SOURCE = 'common/src/tx_initialize_high_level.c'
-RUN_LIMIT = 120      # seconds a run of the test
+RUN_LIMIT = 120      # seconds a run of the test, or of an example
+EXAMPLES = os.path.join(ROOT, 'docs', 'threadx', 'examples')
+
+
+def examples():
+    return sorted(f for f in os.listdir(EXAMPLES) if f.endswith('.c'))
 
 
 def notice(title, text):
@@ -163,6 +173,27 @@ def linux(width):
                + ('compiled' if status == 0 else f'exit {status}, {diagnostics(out)} diagnostic(s)'))
         if status != 0:
             raise RuntimeError(f'adapter_test.c ({mode}) does not compile with Clang {clang}')
+    names = examples()
+    printed = []
+    for name in names:
+        program = os.path.join(OUT, f'example-{width}-{name[:-2]}')
+        status, out = run(['gcc', *m32, *WARN, *CANON, *flags, os.path.join(EXAMPLES, name), lib,
+                           '-pthread', '-o', program])
+        if status != 0:
+            raise RuntimeError(f'{name} does not build with GCC {gcc}: {diagnostics(out)} '
+                               f'diagnostic(s)')
+        status, out = run([os.path.abspath(program)], timeout=RUN_LIMIT)
+        with open(os.path.join(EXAMPLES, name[:-2] + '.out')) as f:
+            expected = f.read()
+        if status == 0 and out == expected:
+            printed.append(name)
+        else:
+            print(f'{name}: exit {status}; expected:\n{expected}', flush=True)
+    notice(f'threadx adapter linux {width}',
+           f'examples ({", ".join(names)}), GCC {gcc} at the same warnings, built and run: '
+           f'{len(printed)} of {len(names)} exit 0 and print their .out')
+    if len(printed) != len(names):
+        raise RuntimeError(f'an example does not print its .out at {width}')
 
 
 def cortex_m4():
@@ -182,6 +213,18 @@ def cortex_m4():
                + ('compiled' if status == 0 else f'exit {status}, {diagnostics(out)} diagnostic(s)'))
         if status != 0:
             raise RuntimeError(f'adapter_test.c ({mode}) does not compile for the Cortex-M4F')
+    names = examples()
+    compiled = 0
+    for name in names:
+        status, out = run(['arm-none-eabi-gcc', *HARD, *WARN, *CANON, *flags, '-c',
+                           os.path.join(EXAMPLES, name), '-o',
+                           os.path.join(OUT, f'example-m4-{name[:-2]}.o')])
+        compiled += (status == 0)
+    notice('threadx adapter cortex-m4',
+           f'examples ({", ".join(names)}), arm-none-eabi-gcc {gcc} hard float at the same '
+           f'warnings: {compiled} of {len(names)} compiled')
+    if compiled != len(names):
+        raise RuntimeError('an example does not compile for the Cortex-M4F')
 
 
 def main(argv):
