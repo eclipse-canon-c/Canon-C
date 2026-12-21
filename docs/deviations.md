@@ -76711,6 +76711,7 @@ Cortex-M4 machine; then the Nucleo, by a script the author runs.
 | **ID**         | VERIFY-323 |
 | **Date**       | 2026-12-22 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-22 — Scored: R1 to R3 and R5 to R7 MATCH, R4 MISS. CLOSED: six of seven ("Scored", below). `8` #364, `17` #91 and `20` #4 green; the adapter's test, 184 checks with contracts on and 145 under `CANON_NO_REQUIRE`, and both examples run on ThreadX's Cortex-M4 port, hard float, under QEMU's `mps2-an386`, each run printing what the same build printed at i386; each program within R7's bounds. R4 missed on its last clause, the word in the Cortex-M4 job's log: two lines hold it, a hint of git's at checkout and R6's own notice, neither a warning of the build or the run. The Status above is the record as committed. |
 | **Baseline**   | e6b48142 (VERIFY-322's change; its close is pushed with this): `8` #363, `17` #90 and `20` #3 green. |
 | **Scope**      | `tools/threadx/cortex_m4.c`, new: what ThreadX's Cortex-M4 port takes from an application. `tools/threadx/adapter.py`: its `cortex-m4` leg links and runs the test and the examples under QEMU, and posts their sizes; `tools/threadx/README.md`. `.github/workflows/threadx.yml`: the three files of `tools/cortexm/` the leg now uses, in its paths; its comments and the Cortex-M4 step's name. Comments only in `tools/threadx/adapter_test.c`, the two examples and `integrations/threadx/canon_threadx.h`. `docs/threadx/README.md`, `.github/workflows/README.md` row 20 and `README.md`: what is tested where. No code of the header, the test or the examples; no other workflow. |
 | **Category**   | To-do item '92, its fourth record: the Cortex-M4 port under QEMU, before the board. Nothing of ThreadX is built or run in the workspace that wrote this record. |
@@ -76807,3 +76808,34 @@ script the author runs builds the same programs for the board, its
 memory and its clock, flashes and runs each, and prints what each
 prints, and the author pastes that output. Which Nucleo, and how it is
 flashed and read, are the author's to say.
+
+### Scored (2026-12-22)
+
+The push of 70f908b4, 982a091b and 80b9232d started `8` #364, `17` #91 and
+`20` #4, each at its first attempt, all three green.
+
+| # | scored |
+|---|--------|
+| R1 | **MATCH.** `8`, `17` and `20` ran from the push, three, and no other; its two earlier commits started none. |
+| R2 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, line for line, its base too; the checks' 205 lines as measured here, "7653 .github/workflows/threadx.yml" among them. |
+| R3 | **MATCH.** `17` green, its two notices #90's, and no other annotation. |
+| R4 | **MISS.** All but its last clause held: `20`'s six jobs green; its twenty notices #3's sixteen, job by job, and R5 to R7's four; no other annotation; no warning from the compiler, the linker or QEMU, the link silent. But two lines of `adapter-cortex-m4`'s log hold "warning": git's hint as the checkout makes its repository, in the log of every job, "which will suppress this warning,", and R6's own notice, "at the same warnings". The clause named a word, not a diagnostic. |
+| R5 | **MATCH.** "adapter_test.c (contracts on), arm-none-eabi-gcc 13.2.1 hard float at -std=c99 -Wall -Wextra -Wpedantic -Werror -O2, linked with ThreadX's Cortex-M4 port, cortex_m4.c and tools/cortexm/startup.c, run on QEMU 8.2.2's mps2-an386: exit 0; 184 checks, 184 as expected", and under `CANON_NO_REQUIRE` "exit 0; 145 checks, 145 as expected"; each run's 186 and 147 lines the i386 run's, line for line. |
+| R6 | **MATCH.** "examples (failed_check.c, producer_consumer.c), arm-none-eabi-gcc 13.2.1 hard float at the same warnings, linked the same way, run on QEMU 8.2.2's mps2-an386: 2 of 2 exit 0 and print their .out". |
+| R7 | **MATCH.** "adapter_test (contracts on) 73392, 1864, 73896; adapter_test (CANON_NO_REQUIRE) 71088, 1864, 57324; failed_check 44152, 1864, 19388; producer_consumer 48392, 1864, 19572": the test with contracts on has the most bss, 73896 bytes, over 64 KiB; data and bss together at most 75760 bytes, under 96 KiB; text and data at most 75256, under 128 KiB. |
+
+Six of seven.
+
+**Not predicted.** The test's first line under QEMU, "adapter_test: ThreadX
+6.5.2.202603, 32 bits, contracts on", as at i386; the examples' lines as on
+Linux. The adapter jobs took 18 s at x86_64, 50 s at i386 and 38 s for the
+Cortex-M4, whose adapter step, ThreadX's build, four links and four runs
+under QEMU, took 10 s; `17`'s job 21 s.
+
+**Closed.** The adapter's test and the guide's examples run on ThreadX's
+Cortex-M4 port, hard float, under QEMU: the port's own context switch,
+tick and FPU handling. R4's miss is in its wording: the log's two lines
+with "warning" are neither a warning of the build nor of the run. Next, the
+board, as the author chose on 2026-12-22: a NUCLEO-F446RE, its programs
+built by CI, flashed and run by a script the author runs on Linux, with
+OpenOCD, what they print read by semihosting.
