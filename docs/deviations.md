@@ -76701,3 +76701,109 @@ tested on ThreadX's Linux port. Next, the Cortex-M4 port under QEMU: the
 test and the examples linked against ThreadX's Cortex-M4 port, hard float,
 with a start-up and a linker script of Canon-C's, and run on QEMU's
 Cortex-M4 machine; then the Nucleo, by a script the author runs.
+
+---
+
+## VERIFY-323: Pre-registration — '92, ThreadX's Fourth Record: the Adapter's Test and the Guide's Examples Linked Against ThreadX's Cortex-M4 Port, Hard Float, and Run on QEMU's `mps2-an386` in `20 · ThreadX`
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-323 |
+| **Date**       | 2026-12-22 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | e6b48142 (VERIFY-322's change; its close is pushed with this): `8` #363, `17` #90 and `20` #3 green. |
+| **Scope**      | `tools/threadx/cortex_m4.c`, new: what ThreadX's Cortex-M4 port takes from an application. `tools/threadx/adapter.py`: its `cortex-m4` leg links and runs the test and the examples under QEMU, and posts their sizes; `tools/threadx/README.md`. `.github/workflows/threadx.yml`: the three files of `tools/cortexm/` the leg now uses, in its paths; its comments and the Cortex-M4 step's name. Comments only in `tools/threadx/adapter_test.c`, the two examples and `integrations/threadx/canon_threadx.h`. `docs/threadx/README.md`, `.github/workflows/README.md` row 20 and `README.md`: what is tested where. No code of the header, the test or the examples; no other workflow. |
+| **Category**   | To-do item '92, its fourth record: the Cortex-M4 port under QEMU, before the board. Nothing of ThreadX is built or run in the workspace that wrote this record. |
+
+### What is missing
+
+ThreadX's Cortex-M4 port is built hard float in `20 · ThreadX`, and the
+adapter's test and the guide's examples are compiled for it (VERIFY-321,
+VERIFY-322); none of them has been linked or run there. The adapter has
+run only on ThreadX's Linux port, where ThreadX's threads are host
+threads and its tick a host timer: not the port's own context switch,
+its PendSV and SysTick handlers, or its saving of the FPU's registers.
+
+### What is decided
+
+- **No start-up code of its own.** The programs start as Canon-C's own
+  Cortex-M tests under QEMU start (VERIFY-089): `tools/cortexm/startup.c`
+  and `cortexm.ld`, newlib and its semihosting library, rdimon, on QEMU's
+  `mps2-an386`, a Cortex-M4F, by `cortexm.py`'s command line. Neither
+  file changes.
+- **`tools/threadx/cortex_m4.c`**: what ThreadX's Cortex-M4 port takes
+  from an application, as ThreadX's example for the port gives it
+  (`ports/cortex_m4/gnu/example_build/tx_initialize_low_level.S`), in C.
+  A vector table, `startup.c`'s with the port's `PendSV_Handler`, and a
+  `SysTick_Handler` that calls the port's `_tx_timer_interrupt`, in place
+  of its fault handler for those two, aligned to 512 bytes. And
+  `_tx_initialize_low_level`: interrupts off; `tx_application_define()`
+  given the first byte after `.bss`, `cortexm.ld`'s `end`; VTOR at the
+  table; SysTick at 100 Hz from the processor's clock, 25 MHz
+  (`CANON_THREADX_CLOCK_HZ`, for the board to set); SysTick's priority
+  0x40 and PendSV's 0xFF, the lowest. Not the example's cycle counter
+  (the DWT), which QEMU does not model. newlib's heap starts at `end` too:
+  the programs keep their ThreadX objects, pools and stacks in static
+  arrays, and leave that memory unused, as the file says.
+- **`adapter.py cortex-m4`** compiles `startup.c` and `cortex_m4.c` at
+  Canon-C's warnings, builds the test both ways and each example as
+  before, links each, and runs each on QEMU, by `cortexm.py`'s command
+  line, within the Linux runs' limit, 120 s. It checks each as the Linux
+  leg does: the test's summary and exit 0, and each example's output
+  against its `.out`. Its notices: ThreadX built, as before; the test's
+  run in each mode; the examples'; and each program's size, text, data
+  and bss, for the board's record.
+- **`20 · ThreadX`** runs when `tools/cortexm/cortexm.py`, `startup.c` or
+  `cortexm.ld` changes, too.
+- **The documents** say the test and the examples run under QEMU; the
+  board's run is the next record.
+
+### Measured here
+
+- **`cortex_m4.c` and `startup.c`**, by `arm-none-eabi-gcc` 13.2.1 hard
+  float at `-std=c99 -Wall -Wextra -Wpedantic -Werror -O2`, `cortex_m4.c`
+  against a stub of ThreadX's API written here: no diagnostic.
+- **Both, run on QEMU 8.2.2's `mps2-an386`**, with stand-ins written here
+  for the three symbols they take from ThreadX, not ThreadX: after
+  `_tx_initialize_low_level`, VTOR at the table, 5 ticks through its
+  `SysTick_Handler` and a pended PendSV through its `PendSV_Handler`,
+  SHPR3 0x40FF0000, and the memory given at `end`. Then on the process
+  stack, in a static array below `end`, as a ThreadX thread runs,
+  `printf` and `exit(3)`: QEMU's exit status 3.
+- **The new leg, end to end**, with stand-ins for ThreadX's library, the
+  test and the examples: it builds, links, runs on QEMU and posts its
+  notices, and fails when an example prints other than its `.out`.
+- **The programs' own memory**, compiled against the stub, whose ThreadX
+  objects are 4 bytes each: bss of 70264 bytes for the test with
+  contracts on, 53868 under `CANON_NO_REQUIRE`, 16416 and 16552 for the
+  examples; most of it their stacks, four of 16 KiB for the test, two of
+  8 KiB for each example.
+- **`17`'s two checks**, run here: #90's two lines.
+- **`which_workflows.py`**: `8`, `17` and `20`.
+- **`8`'s steps**, at a commit of the change: 28 steps, 0 failed; every
+  line of the checks #363's but the bases and "7653
+  .github/workflows/threadx.yml".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| R1 | **The workflows**: `8`, `17` and `20` run from the push, three, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| R2 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #363's but the bases and "7653 .github/workflows/threadx.yml". | a failure, an annotation, or another line | H: run here |
+| R3 | **`17`**: green; its two notices #90's, and no other annotation. | another notice, or a failure | H: run here |
+| R4 | **`20`'s other notices as #3**: its six jobs green; the three probe jobs' notices and each `adapter-linux` job's six #3's; `adapter-cortex-m4`'s first, "ThreadX at b2868c3d2849, its 9028 files as pinned, built by its CMake with cortex-m4f.cmake", #3's, and its other three replaced by R5 to R7's four; twenty in all; no other annotation, and no line of `adapter-cortex-m4`'s log with "warning". | a failure, another notice, or a warning | H: the Linux leg's code moves, its steps the same |
+| R5 | **The test on QEMU**: "adapter_test.c (contracts on), arm-none-eabi-gcc 13.2.1 hard float at -std=c99 -Wall -Wextra -Wpedantic -Werror -O2, linked with ThreadX's Cortex-M4 port, cortex_m4.c and tools/cortexm/startup.c, run on QEMU 8.2.2's mps2-an386: exit 0; 184 checks, 184 as expected", and the same under `CANON_NO_REQUIRE` with "145 checks, 145 as expected"; each run's output, line for line, the same build's at i386. | a build, an exit, a count, or a line that differs | M: the port's first run; every check holds at i386, whose widths the Cortex-M4's are |
+| R6 | **The examples on QEMU**: "examples (failed_check.c, producer_consumer.c), arm-none-eabi-gcc 13.2.1 hard float at the same warnings, linked the same way, run on QEMU 8.2.2's mps2-an386: 2 of 2 exit 0 and print their .out". | a build, an exit, or an output that differs | M: as R5 |
+| R7 | **The sizes**: the notice gives text, data and bss for the four programs; the test with contracts on has the most bss, over 64 KiB; each program's data and bss together under 96 KiB, and its text and data under 128 KiB: each fits a Nucleo of 128 KiB of RAM and 512 KiB of flash, such as the F446RE, with 32 KiB of RAM left for the heap and the main stack. | a program over either bound | H: their stacks and pools measured here; ThreadX's whole library 1608 bytes of bss and 37163 of text, hard float (VERIFY-320) |
+
+**Not predicted**: the jobs' times; the sizes, past R7's bounds.
+
+### What follows
+
+If R1 to R7 hold, the adapter's test and the guide's examples run on
+ThreadX's Cortex-M4 port, hard float, with the port's own context
+switch, tick and FPU handling, under QEMU. Next, the author's Nucleo: a
+script the author runs builds the same programs for the board, its
+memory and its clock, flashes and runs each, and prints what each
+prints, and the author pastes that output. Which Nucleo, and how it is
+flashed and read, are the author's to say.
