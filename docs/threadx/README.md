@@ -5,9 +5,9 @@ says how, what `integrations/threadx/canon_threadx.h` adds for it, and what
 neither it nor Canon-C does. The adapter is tested against ThreadX itself,
 the release pinned in `tools/threadx/` (v6.5.2.202603, its tag
 `v6.5.2.202603b_rel`), on ThreadX's Linux port at x86_64 and at i386, and
-compiled for a Cortex-M4F; runs under QEMU and on a board, an STM32 Nucleo
-with a Cortex-M4F, are still to come (see "What CI checks"). Nothing here
-is certified or qualified.
+on its Cortex-M4 port, hard float, under QEMU; a run on a board, an STM32
+Nucleo with a Cortex-M4F, is still to come (see "What CI checks"). Nothing
+here is certified or qualified.
 
 ## The adapter
 
@@ -220,7 +220,8 @@ Points to keep in mind:
 ## Examples
 
 `docs/threadx/examples/` holds two programs, built and run in CI on
-ThreadX's Linux port, each printing what its `.out` file beside it holds:
+ThreadX's Linux port and on its Cortex-M4 port under QEMU, each printing
+what its `.out` file beside it holds:
 
 - **`producer_consumer.c`**: a producer and a consumer thread and a queue
   that holds two messages between them. The producer makes three batches of
@@ -282,12 +283,18 @@ ThreadX's Linux port, each printing what its `.out` file beside it holds:
   run (VERIFY-321, VERIFY-322).
 - **`adapter-cortex-m4`.** ThreadX's Cortex-M4 port built hard float
   (`-mfloat-abi=hard -mfpu=fpv4-sp-d16`, the board's FPU) with Ubuntu's
-  `arm-none-eabi-gcc`, and the test and the examples compiled for it at the
-  same warnings: compiled, not yet run.
+  `arm-none-eabi-gcc`; the test, both ways, and the examples built for it
+  at the same warnings, linked as Canon-C's own Cortex-M tests under QEMU
+  are, with their start-up code and linker script (`tools/cortexm/`) and
+  newlib, and with `tools/threadx/cortex_m4.c`, what ThreadX's port takes
+  from an application: a vector table with the port's `PendSV_Handler` and
+  a `SysTick_Handler` for the tick, and `_tx_initialize_low_level`. Each is
+  run on QEMU's `mps2-an386`, a Cortex-M4F: the test's 184 checks with
+  contracts on and 145 under `CANON_NO_REQUIRE`, as at i386, and each
+  example's `.out`. The job posts each program's size too (VERIFY-323).
 - **VERIFY-320's measurements**, before any of the adapter was written:
   ThreadX's Linux port at both widths, what 107 calls of its services
   return, the byte pool's geometry, its Cortex-M4 port soft and hard float.
 
-Not yet: the test run on a Cortex-M4 under QEMU, and on the author's
-Nucleo, by a script the author runs; those are the records after this
-guide's.
+Not yet: the test and the examples on the author's Nucleo, by a script
+the author runs; that is the next record.

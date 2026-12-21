@@ -11,8 +11,8 @@
  * back: the queue copies each message, so the arena can go before they
  * are received. The consumer, of priority 10, receives the twelve, then
  * waits 10 ticks more: that wait runs out, ERR_TIMEOUT. 20 · ThreadX
- * builds it on ThreadX's Linux port and compares what it prints with
- * producer_consumer.out.
+ * builds it on ThreadX's Linux port and on its Cortex-M4 port under QEMU,
+ * and compares what it prints with producer_consumer.out.
  */
 #define CANON_CONTRACT_IMPL
 #include <stdio.h>

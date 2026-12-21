@@ -22,19 +22,28 @@ name: "20 · ThreadX"
 # check of it differs. VERIFY-322: the guide, docs/threadx/README.md, and
 # its examples, docs/threadx/examples/: each built by both jobs as the test
 # is, with contracts on, run by adapter-linux, what it prints compared with
-# its .out file. Its runs under QEMU and on the board come here in later
-# records. Map: .github/workflows/README.md.
+# its .out file. VERIFY-323: adapter-cortex-m4 links the test and the
+# examples against ThreadX's Cortex-M4 port, with tools/threadx/cortex_m4.c
+# and the start-up and linker script of Canon-C's Cortex-M tests
+# (tools/cortexm/), and runs each on QEMU's mps2-an386, a Cortex-M4F, as
+# adapter-linux runs them. The board's run comes in a later record, by a
+# script the author runs. Map: .github/workflows/README.md.
 
 on:
   push:
     branches: [ "master" ]
     # The files its jobs read (VERIFY-167): this file, the install action,
     # the pin, the probe, the adapter, its tests and the guide's examples,
-    # and the headers of Canon-C the adapter includes.
+    # the headers of Canon-C the adapter includes, and what of Canon-C's
+    # Cortex-M tests under QEMU adapter-cortex-m4 builds and runs with
+    # (VERIFY-323).
     paths:
       - '.github/workflows/threadx.yml'
       - '.github/actions/apt-install/**'
       - 'tools/threadx/**'
+      - 'tools/cortexm/cortexm.py'
+      - 'tools/cortexm/startup.c'
+      - 'tools/cortexm/cortexm.ld'
       - 'tools/probes/verify-320/**'
       - 'integrations/threadx/**'
       - 'docs/threadx/examples/**'
@@ -155,13 +164,13 @@ jobs:
       - name: Install Ubuntu's Arm toolchain, newlib and picolibc, and QEMU
         # The list 2 · Platforms' cortex-m job installs for its ubuntu leg,
         # so that its entry of the Actions cache is the one restored
-        # (VERIFY-093); QEMU is for the records after this one. The limit
-        # fails a stalled mirror in 30 minutes.
+        # (VERIFY-093); QEMU runs the test and the examples (VERIFY-323).
+        # The limit fails a stalled mirror in 30 minutes.
         timeout-minutes: 30
         uses: ./.github/actions/apt-install
         with:
           cache-name: cortex-m-ubuntu
           packages: qemu-system-arm gcc-arm-none-eabi libnewlib-arm-none-eabi picolibc-arm-none-eabi
-      - name: "The adapter compiled for the Cortex-M4F, hard float (tools/threadx/adapter.py)"
+      - name: "The adapter built for the Cortex-M4F, hard float, and run on QEMU's mps2-an386 (tools/threadx/adapter.py)"
         timeout-minutes: 15
         run: python3 tools/threadx/adapter.py cortex-m4

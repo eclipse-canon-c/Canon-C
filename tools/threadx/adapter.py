@@ -22,16 +22,23 @@ not end "adapter_test: N checks, N as expected" with exit 0.
 
 "cortex-m4" builds the library with Ubuntu's arm-none-eabi-gcc through
 cortex-m4f.cmake (ThreadX's cmake/cortex_m4.cmake with the FPU of the
-author's Nucleo, -mfloat-abi=hard -mfpu=fpv4-sp-d16), and compiles
-adapter_test.c for it, both ways, at Canon-C's warnings and -O2, with
-CANON_LIFETIME_NO_ATOMICS as Canon-C's Cortex-M builds have it: compiled,
-not linked or run, until the records that run it under QEMU and on the
-board. It fails if a compile fails or warns.
+author's Nucleo, -mfloat-abi=hard -mfpu=fpv4-sp-d16), then adapter_test.c
+for it, both ways, at Canon-C's warnings and -O2, with
+CANON_LIFETIME_NO_ATOMICS as Canon-C's Cortex-M builds have it, and links
+each as Canon-C's Cortex-M tests under QEMU are linked
+(tools/cortexm/cortexm.py: its startup.c, its cortexm.ld, newlib and its
+semihosting library, rdimon), with cortex_m4.c, what ThreadX's port takes
+from an application: a vector table with the port's PendSV_Handler and the
+tick's SysTick_Handler, and _tx_initialize_low_level (VERIFY-323). It runs
+each on QEMU's mps2-an386, a Cortex-M4F, as cortexm.py runs Canon-C's
+tests there, and fails as "linux" does. The author's Nucleo runs it next,
+by a script the author runs.
 
 Both legs build the guide's examples too, docs/threadx/examples/*.c, as
-the test is built, with contracts on: "linux" runs each and compares what
-it prints with its .out file beside it, and fails if one differs or does
-not exit 0; "cortex-m4" compiles each.
+the test is built, with contracts on, run each, and compare what it prints
+with its .out file beside it: a leg fails if one differs or does not exit
+0. "cortex-m4" posts the size of each program too, as arm-none-eabi-size
+gives it.
 
 Each leg posts its results as notices.
 """
@@ -44,8 +51,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
+CORTEXM = os.path.join(ROOT, 'tools', 'cortexm')
 sys.path.insert(0, HERE)
+sys.path.insert(1, CORTEXM)
 import threadx  # noqa: E402
+import cortexm  # noqa: E402
 
 OUT = 'threadx_adapter_out'
 TEST = os.path.join(HERE, 'adapter_test.c')
@@ -57,6 +67,11 @@ HARD = ['-mthumb', '-mcpu=cortex-m4', '-mfloat-abi=hard', '-mfpu=fpv4-sp-d16',
 LIBRARY_SOURCE = 'common/src/tx_initialize_high_level.c'
 RUN_LIMIT = 120      # seconds a run of the test, or of an example
 EXAMPLES = os.path.join(ROOT, 'docs', 'threadx', 'examples')
+LOW_LEVEL = os.path.join(HERE, 'cortex_m4.c')
+STARTUP = os.path.join(CORTEXM, 'startup.c')
+LINKER = os.path.join(CORTEXM, 'cortexm.ld')
+NEWLIB = ['--specs=rdimon.specs', '-nostartfiles', '-T', LINKER]
+BOARD = cortexm.CPUS['m4']['qemu'] + cortexm.SEMIHOSTING     # mps2-an386, then the ELF
 
 
 def examples():
@@ -157,9 +172,7 @@ def linux(width):
             raise RuntimeError(f'adapter_test.c ({mode}) does not build with GCC {gcc}: '
                                f'{diagnostics(out)} diagnostic(s)')
         status, out = run([os.path.abspath(program)], timeout=RUN_LIMIT)
-        found = re.search(r'adapter_test: (\d+) checks, (\d+) as expected', out)
-        differ = [l.split('  ')[0][5:].strip() for l in out.splitlines() if l.endswith(' DIFFERS')]
-        counted = f'{found.group(1)} checks, {found.group(2)} as expected' if found else 'no summary'
+        found, differ, counted = counts(out)
         notice(f'threadx adapter linux {width}',
                f'adapter_test.c ({mode}), GCC {gcc} at -std=c99 -Wall -Wextra -Wpedantic -Werror '
                f'-O2: built; exit {status}; {counted}'
@@ -196,35 +209,81 @@ def linux(width):
         raise RuntimeError(f'an example does not print its .out at {width}')
 
 
+def counts(out):
+    """The test's summary, and the names of its checks that differ."""
+    found = re.search(r'adapter_test: (\d+) checks, (\d+) as expected', out)
+    differ = [l.split('  ')[0][5:].strip() for l in out.splitlines() if l.endswith(' DIFFERS')]
+    counted = f'{found.group(1)} checks, {found.group(2)} as expected' if found else 'no summary'
+    return found, differ, counted
+
+
 def cortex_m4():
     lib, flags, (commit, digest, files) = build_threadx('cortex-m4f',
                                                         os.path.join(HERE, 'cortex-m4f.cmake'))
-    gcc = version('arm-none-eabi-gcc')
-    notice('threadx adapter cortex-m4',
-           f"ThreadX at {commit[:12]}, its {files} files as pinned, built by its CMake with "
-           f"cortex-m4f.cmake")
+    gcc, qemu = version('arm-none-eabi-gcc'), version(BOARD[0])
+    title = 'threadx adapter cortex-m4'
+    notice(title, f"ThreadX at {commit[:12]}, its {files} files as pinned, built by its CMake with "
+                  f"cortex-m4f.cmake")
+    support = []
+    for source, extra in ((STARTUP, []), (LOW_LEVEL, flags)):
+        obj = os.path.join(OUT, os.path.basename(source)[:-2] + '-m4.o')
+        status, out = run(['arm-none-eabi-gcc', *HARD, *WARN, *extra, '-c', source, '-o', obj])
+        if status != 0:
+            raise RuntimeError(f'{os.path.relpath(source, ROOT)} does not compile for the '
+                               f'Cortex-M4F: exit {status}, {diagnostics(out)} diagnostic(s)')
+        support.append(obj)
+    sizes = []
+
+    def build(source, defines, name, label):
+        """The ELF, or what stopped it."""
+        obj, elf = os.path.join(OUT, name + '.o'), os.path.join(OUT, name + '.elf')
+        status, out = run(['arm-none-eabi-gcc', *HARD, *WARN, *defines, *CANON, *flags, '-c',
+                           source, '-o', obj])
+        if status != 0:
+            return None, f'exit {status}, {diagnostics(out)} diagnostic(s)'
+        status, out = run(['arm-none-eabi-gcc', *HARD, *NEWLIB, *support, obj, lib, '-o', elf])
+        if status != 0:
+            return None, f'not linked, exit {status}'
+        out = must(['arm-none-eabi-size', elf], f'arm-none-eabi-size {name}.elf')
+        text, data, bss = out.splitlines()[1].split()[:3]
+        sizes.append(f'{label} {text}, {data}, {bss}')
+        return elf, None
+
     for mode, defines in MODES:
         tag = 'norequire' if defines else 'contracts'
-        status, out = run(['arm-none-eabi-gcc', *HARD, *WARN, *defines, *CANON, *flags, '-c', TEST,
-                           '-o', os.path.join(OUT, f'adapter_test-m4-{tag}.o')])
-        notice('threadx adapter cortex-m4',
-               f'adapter_test.c ({mode}), arm-none-eabi-gcc {gcc} hard float at -std=c99 -Wall '
-               f'-Wextra -Wpedantic -Werror -O2: '
-               + ('compiled' if status == 0 else f'exit {status}, {diagnostics(out)} diagnostic(s)'))
-        if status != 0:
-            raise RuntimeError(f'adapter_test.c ({mode}) does not compile for the Cortex-M4F')
+        elf, why = build(TEST, defines, f'adapter_test-m4-{tag}', f'adapter_test ({mode})')
+        if elf is None:
+            notice(title, f'adapter_test.c ({mode}), arm-none-eabi-gcc {gcc} hard float: {why}')
+            raise RuntimeError(f'adapter_test.c ({mode}) does not build for the Cortex-M4F: {why}')
+        status, out = run(BOARD + [elf], timeout=RUN_LIMIT)
+        found, differ, counted = counts(out)
+        notice(title, f'adapter_test.c ({mode}), arm-none-eabi-gcc {gcc} hard float at -std=c99 '
+                      f'-Wall -Wextra -Wpedantic -Werror -O2, linked with ThreadX\'s Cortex-M4 '
+                      f'port, cortex_m4.c and tools/cortexm/startup.c, run on QEMU {qemu}\'s '
+                      f'mps2-an386: exit {status}; {counted}'
+                      + (f'; differing: {"; ".join(differ[:8])}' if differ else ''))
+        if status != 0 or not found or found.group(1) != found.group(2):
+            raise RuntimeError(f'adapter_test ({mode}) on the Cortex-M4F: exit {status}, {counted}')
     names = examples()
-    compiled = 0
+    printed = []
     for name in names:
-        status, out = run(['arm-none-eabi-gcc', *HARD, *WARN, *CANON, *flags, '-c',
-                           os.path.join(EXAMPLES, name), '-o',
-                           os.path.join(OUT, f'example-m4-{name[:-2]}.o')])
-        compiled += (status == 0)
-    notice('threadx adapter cortex-m4',
-           f'examples ({", ".join(names)}), arm-none-eabi-gcc {gcc} hard float at the same '
-           f'warnings: {compiled} of {len(names)} compiled')
-    if compiled != len(names):
-        raise RuntimeError('an example does not compile for the Cortex-M4F')
+        elf, why = build(os.path.join(EXAMPLES, name), [], f'example-m4-{name[:-2]}', name[:-2])
+        if elf is None:
+            print(f'{name}: {why}', flush=True)
+            continue
+        status, out = run(BOARD + [elf], timeout=RUN_LIMIT)
+        with open(os.path.join(EXAMPLES, name[:-2] + '.out')) as f:
+            expected = f.read()
+        if status == 0 and out == expected:
+            printed.append(name)
+        else:
+            print(f'{name}: exit {status}; expected:\n{expected}', flush=True)
+    notice(title, f'examples ({", ".join(names)}), arm-none-eabi-gcc {gcc} hard float at the same '
+                  f'warnings, linked the same way, run on QEMU {qemu}\'s mps2-an386: '
+                  f'{len(printed)} of {len(names)} exit 0 and print their .out')
+    notice(title, 'sizes in bytes, text, data and bss, by arm-none-eabi-size: ' + '; '.join(sizes))
+    if len(printed) != len(names):
+        raise RuntimeError('an example does not print its .out on the Cortex-M4F')
 
 
 def main(argv):

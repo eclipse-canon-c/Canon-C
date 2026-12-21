@@ -31,7 +31,8 @@
  * must be on, its default (TX_DISABLE_ERROR_CHECKING not defined): it is
  * what returns a status for a wrong call. Written for, and tested
  * against, ThreadX v6.5.2.202603b (tools/threadx/; VERIFY-320 measured what
- * its services return, VERIFY-321 tests this header on its Linux port).
+ * its services return, VERIFY-321 tests this header on its Linux port, and
+ * VERIFY-323 on its Cortex-M4 port under QEMU).
  *
  * -- Statuses: an outcome, or a wrong call -------------------------------------
  * Each ThreadX service returns a UINT status. The author's choices of

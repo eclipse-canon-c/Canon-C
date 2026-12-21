@@ -1,7 +1,7 @@
 # ThreadX: the kernel Canon-C's ThreadX work builds against
 
-Canon-C's ThreadX integration ('92 on the to-do list; the guide will be
-`docs/threadx/`) is built and tested against Eclipse ThreadX itself, at
+Canon-C's ThreadX integration ('92 on the to-do list; its guide is
+`docs/threadx/README.md`) is built and tested against Eclipse ThreadX itself, at
 one commit, pinned here (VERIFY-320):
 
 | | |
@@ -36,13 +36,20 @@ first. `20 · ThreadX` fetches and builds it: VERIFY-320's probe,
   directories and definitions as the library's own compile has them; runs
   each, and compiles each with Clang;
 - `adapter.py cortex-m4` builds the library for the board's Cortex-M4F,
-  hard float (`cortex-m4f.cmake`), and compiles `adapter_test.c` for it,
-  both ways: not linked or run until the records that run it under QEMU
-  and on the board.
+  hard float (`cortex-m4f.cmake`), then `adapter_test.c` for it, both
+  ways, and links each as Canon-C's Cortex-M tests under QEMU are linked
+  (`tools/cortexm/`: `startup.c`, `cortexm.ld`, newlib and its
+  semihosting library), with `cortex_m4.c`: what ThreadX's port takes from
+  an application, a vector table with the port's `PendSV_Handler` and the
+  tick's `SysTick_Handler`, and `_tx_initialize_low_level`, as ThreadX's
+  example for the port gives them, in C. It runs each on QEMU's
+  `mps2-an386`, a Cortex-M4F, as `cortexm.py` runs Canon-C's tests there
+  (VERIFY-323). The board's run is the next record.
 
 Both build the guide's examples too, `docs/threadx/examples/*.c`, as the
-test is built, with contracts on; `linux` runs each and compares what it
-prints with its `.out` file (VERIFY-322).
+test is built, with contracts on, run each and compare what it prints
+with its `.out` file (VERIFY-322; under QEMU, VERIFY-323); `cortex-m4`
+posts each program's size too, as `arm-none-eabi-size` gives it.
 
 `adapter_test.c` checks the header's mapping of each status, each wrapper
 on ThreadX's own objects (each outcome without a wait and after a real
