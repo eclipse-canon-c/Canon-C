@@ -76588,6 +76588,7 @@ the guide, `docs/threadx/`, and its examples, built and run in
 | **ID**         | VERIFY-322 |
 | **Date**       | 2026-12-21 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-21 — Scored: Q1 to Q6 MATCH. CLOSED: six of six ("Scored", below). `8` #363, `17` #90 and `20` #3 green; both examples built and run against ThreadX at x86_64 and at i386, each printing its `.out`, and compiled for the Cortex-M4F; every other notice of `17` and `20` its previous run's. The Status above is the record as committed. |
 | **Baseline**   | 71f3a193 (VERIFY-321's change; its close is pushed with this): `1` #177, `2` #264, `3` #184, `8` #362 and `20` #2 green; `17` #89 (94b6d3bd), its last run, green. |
 | **Scope**      | `docs/threadx/README.md`: the guide, written. `docs/threadx/examples/`, new: `producer_consumer.c` and `failed_check.c`, each with its `.out`. `tools/threadx/adapter.py`: the examples built, and run on Linux; `tools/threadx/README.md`. `.github/workflows/threadx.yml`: the examples in its paths and its comment. `.github/workflows/README.md`: row 20. `README.md`: the guide in its list of documents. No header, test or other workflow. |
 | **Category**   | To-do item '92, its third record: the guide and its examples, the scope `docs/threadx/` listed. Nothing of ThreadX is built or run in the workspace that wrote this record. |
@@ -76671,3 +76672,32 @@ the test and the examples linked against ThreadX's Cortex-M4 port with a
 start-up and a linker script of Canon-C's, and run on QEMU's Cortex-M4
 machine with their output through semihosting; then the Nucleo, by a
 script the author runs.
+
+### Scored (2026-12-21)
+
+The push of b5eead94, 4cb0fcee and e6b48142 started `8` #363, `17` #90 and
+`20` #3, each at its first attempt, all three green.
+
+| # | scored |
+|---|--------|
+| Q1 | **MATCH.** `8`, `17` and `20` ran from the push, three, and no other; its two earlier commits started none. |
+| Q2 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, line for line, its base too; the checks' 205 lines as measured here, "7104 .github/workflows/threadx.yml" among them. |
+| Q3 | **MATCH.** `17` green, its two notices #89's, and no other annotation. |
+| Q4 | **MATCH.** `20`'s six jobs green; its nineteen notices #2's sixteen, job by job, and the three below; no other annotation. |
+| Q5 | **MATCH.** At x86_64 and at i386, "examples (failed_check.c, producer_consumer.c), GCC 13.3.0 at the same warnings, built and run: 2 of 2 exit 0 and print their .out". |
+| Q6 | **MATCH.** "examples (failed_check.c, producer_consumer.c), arm-none-eabi-gcc 13.2.1 hard float at the same warnings: 2 of 2 compiled". |
+
+Six of six.
+
+**Not predicted.** In the logs, what the examples printed, at each width:
+"consumer: 12 values, sum 138; a wait of 10 ticks more: Operation timed
+out", and "contract failed in canon_threadx_error: TX_PTR_ERROR" before
+"supervisor: the worker is suspended, never back in its code; the
+supervisor runs on". The adapter jobs took 15 s at x86_64, 55 s at i386
+and 34 s for the Cortex-M4; `17`'s job 19 s.
+
+**Closed.** The adapter, its guide and its examples are in place, each
+tested on ThreadX's Linux port. Next, the Cortex-M4 port under QEMU: the
+test and the examples linked against ThreadX's Cortex-M4 port, hard float,
+with a start-up and a linker script of Canon-C's, and run on QEMU's
+Cortex-M4 machine; then the Nucleo, by a script the author runs.
