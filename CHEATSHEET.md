@@ -21,61 +21,57 @@
 - [`Designated & compound initializers`](#c-init)
 
 ### Aggregates
-- `struct` — not written yet
-- `union` — not written yet
-- `enum` — not written yet
-- `Bitfields` — not written yet
-- `Flexible array member` — not written yet
+- [`struct`](#c-struct)
+- [`union`](#c-union)
+- [`enum`](#c-enum)
+- [`Bitfields`](#c-bitfield)
+- [`Flexible array member`](#c-flexarray)
 
 ### Operators
 - [`Arithmetic (+ - * / %)`](#c-arith)
-- `Increment / decrement (++ --)` — not written yet
-- `Assignment & compound assignment (= += ...)` — not written yet
+- [`Increment / decrement (++ --)`](#c-incdec)
+- [`Assignment & compound assignment (= += ...)`](#c-assign)
 - [`Bitwise (<< >> & | ^ ~)`](#c-bitwise)
 - [`Comparison (< > <= >= == !=)`](#c-compare)
-- `Logical (&& || !)` — not written yet
-- `Ternary (?:)` — not written yet
-- `sizeof` / `_Alignof` — not written yet
-- `Cast` — not written yet
-- `Address-of & dereference (& *)` — not written yet
-- `Member access (. ->)` — not written yet
+- [`Logical (&& || !)`](#c-logical)
+- [`Ternary (?:)`](#c-ternary)
+- [`sizeof` / `_Alignof`](#c-sizeof)
+- [`Cast`](#c-cast)
+- [`Address-of & dereference (& *)`](#c-addrderef)
+- [`Member access (. ->)`](#c-member)
 - [`Subscript ([])`](#c-subscript)
 
 ### Control flow
-- `if` / `else` — not written yet
-- `switch` / `case` / `default` — not written yet
-- `for` — not written yet
-- `while` — not written yet
-- `do` / `while` — not written yet
-- `break` / `continue` — not written yet
+- [`if` / `else`](#c-if)
+- [`switch` / `case` / `default`](#c-switch)
+- [`for`](#c-for)
+- [`while`](#c-while)
+- [`do` / `while`](#c-do)
+- [`break` / `continue`](#c-breakcont)
 - [`goto` / labels](#c-goto)
 - [`setjmp` / `longjmp`](#c-setjmp)
-- `return` — not written yet
+- [`return`](#c-return)
 
 ### Functions
-- `Function definition` — not written yet
-- `Function parameters` — not written yet
-- `Return value` — not written yet
-- `Function pointers` — not written yet
-- `Variadic functions` — not written yet
+- [`Function definition`](#c-fn-def)
+- [`Function parameters`](#c-fn-params)
+- [`Return value`](#c-fn-return)
+- [`Function pointers`](#c-fn-ptr)
+- [`Variadic functions`](#c-variadic)
 
 ### Memory
 - [`malloc` / `calloc` / `realloc` / `free`](#c-heap)
 - [`memcpy` / `memmove` / `memset` / `memcmp`](#c-mem)
-- `String functions (strcpy, strlen, ...)` — not written yet
+- [`String functions (strcpy, strlen, ...)`](#c-str)
 
 ### Preprocessor
-- `#define` macros — not written yet
-- `#include` — not written yet
-- `Conditional compilation (#if / #ifdef)` — not written yet
+- [`#define` macros](#c-define)
+- [`#include`](#c-include)
+- [`Conditional compilation (#if / #ifdef)`](#c-ifdef)
 
 ### Diagnostics
 - [`assert`](#c-assert)
 - [`Compile-time assertion`](#c-staticassert)
-
-A construct marked *not written yet* has no entry so far: [Not yet](#not-yet),
-at the end, says when its entry comes, and what the library does not have
-yet that an entry would use.
 
 ---
 
@@ -146,9 +142,10 @@ call can occur in ISR context (the custom-handler hook is the same one the
 [`assert`](#c-assert) entry describes).
 
 **Not everything has a Canon-C form.** A few constructs in the table —
-variadics, `volatile`, `restrict`, `setjmp`/`longjmp`, most of the preprocessor —
-exist in C but have no safe Canon-C replacement by design; their entries say so
-plainly rather than inventing one. When that happens, the honest move is the
+variadics, `union`, bit-fields, flexible array members, `volatile`,
+`restrict`, `setjmp`/`longjmp`, most of the preprocessor — exist in C but
+have no safe Canon-C replacement by design; their entries say so plainly,
+and give the plain C's rule, rather than inventing one. When that happens, the honest move is the
 documented workaround, not a forced wrapper.
 
 **The headers are the authority.** This cheatsheet orients you and gets you
@@ -163,9 +160,9 @@ declares the names the block leaves to its program and gives no header of
 Canon-C's, so that the headers the entry names are the ones the block
 needs; GCC and Clang build it at `-O0` and `-O2`, with the project's
 warnings as errors, those of unused names aside (VERIFY-318). Each link
-of the table reaches an entry, and each construct without one says so. A
-RAW block is not built: it is the C you have. That a form compiles is
-what is checked, not that it is proved.
+of the table reaches an entry, and each entry is in the table. A RAW
+block is not built: it is the C you have. That a form compiles is what
+is checked, not that it is proved.
 
 ---
 
@@ -416,7 +413,7 @@ usize count_zeros(slice_i32 values) {
 > non-zero length. GCC and Clang warn about `sizeof` on an array parameter
 > (`-Wsizeof-array-argument`), but a parameter's length is never checked.
 >
-> Canon-C has no macro for an array's element count (see [Not yet](#not-yet));
+> Canon-C has no macro for an array's element count, and needs none:
 > `sizeof data / sizeof data[0]` is the form, where `data` is the array
 > itself, never a parameter.
 
@@ -499,7 +496,7 @@ bool smooth(Arena* scratch, usize n) {
 > ```
 
 Three failure modes of a string's storage. The string functions themselves
-(`strcpy`, `strlen`, …) are a later entry's.
+(`strcat`, `strlen`, `atoi`, …) are [`String functions`](#c-str)'.
 
 <details>
 <summary><b>1 — Writing to a string literal</b></summary>
@@ -753,8 +750,8 @@ u32 counts = (u32)reading;             /* truncated toward zero */
 ```
 > Buys you: a conversion that only happens in range. The upper bound is
 > 2^32, the first value that does not fit, which a `double` holds exactly.
-> Canon-C has no checked conversion from a float to an integer yet (see
-> [Not yet](#not-yet)).
+> Canon-C has no checked conversion from a float to an integer, and needs
+> none: this test, before the cast, is the form.
 
 </details>
 
@@ -1124,6 +1121,349 @@ const u8* table = FAST_TABLE;          /* valid for the whole program */
 
 ---
 
+<a name="c-struct"></a>
+## `struct`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `ownership.h` (`owned`, `borrowed`, `CANON_DROP_IF`), which pulls
+> in `contract.h` (`require_msg`) and `types.h`, so:
+> ```c
+> #include "core/ownership.h"
+> ```
+
+Three failure modes of a struct's fields. Initializing one is
+[`Designated & compound initializers`](#c-init)'.
+
+<details>
+<summary><b>1 — Fields that must agree, set by anyone</b></summary>
+
+```c
+/* RAW — any code can make lo greater than hi, so every function that reads
+   a Range checks it again, or trusts it */
+typedef struct Range { u32 lo; u32 hi; } Range;
+Range r = { .lo = 10, .hi = 5 };
+```
+```c
+/* SAFE — one function makes a Range, and checks what its fields must agree on */
+typedef struct Range { u32 lo; u32 hi; } Range;
+
+Range range_make(u32 lo, u32 hi) {
+    require_msg(lo <= hi, "range_make: lo > hi");
+    Range r = { .lo = lo, .hi = hi };
+    return r;
+}
+```
+> Buys you: the invariant checked once, where a value is made, as Canon-C's
+> own types are (`bytes_from`, `slice_T_from`, `arena_init`). C cannot stop
+> other code from writing the fields; where no other file should, declare
+> the type opaque, `typedef struct Range Range;` in the header and the
+> fields in its `.c` file, and only its functions can make one.
+
+</details>
+
+<details>
+<summary><b>2 — A pointer field nobody says who frees</b></summary>
+
+```c
+/* RAW — nothing says whether a Message frees its text: two owners free it
+   twice, or none frees it */
+typedef struct Message { char* text; const Config* cfg; } Message;
+```
+```c
+/* SAFE — ownership in the field's type: a Message frees text, and only reads cfg */
+typedef struct Message {
+    owned(char*) text;                 /* freed by message_free */
+    borrowed(const Config*) cfg;       /* lent; never freed here */
+} Message;
+
+void message_free(Message* m) {
+    require_msg(m != NULL, "message_free: m is NULL");
+    CANON_DROP_IF(m->text, free);      /* frees it, then sets it to NULL */
+}
+```
+> Buys you: who frees what, written where the type is defined. `owned` and
+> `borrowed` expand to their argument: the compiler checks nothing, a
+> reader and a reviewer see the rule. `CANON_DROP_IF` frees and sets the
+> pointer to `NULL` in one step, so a second call frees nothing.
+
+</details>
+
+<details>
+<summary><b>3 — Comparing structs with memcmp</b></summary>
+
+```c
+/* RAW — memcmp compares the padding too, whose bytes are unspecified: two
+   equal Points can compare unequal */
+typedef struct Point { u8 tag; u32 x; } Point;   /* padding after tag: 3 bytes on most targets */
+bool same = memcmp(&a, &b, sizeof(Point)) == 0;
+```
+```c
+/* SAFE — compare the fields, in a function of the type's own */
+typedef struct Point { u8 tag; u32 x; } Point;
+
+bool point_equal(const Point* a, const Point* b) {
+    require_msg(a != NULL && b != NULL, "point_equal: NULL point");
+    return a->tag == b->tag && a->x == b->x;
+}
+```
+> Buys you: equality of the values, not of the bytes (CERT EXP42-C).
+> Canon-C's `mem_equal` compares bytes: right for byte buffers, wrong for a
+> struct with padding.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-union"></a>
+## `union`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> No Canon-C form for a union itself. Its forms use `contract.h`
+> (`unreachable_msg`) and `memory.h` (`mem_copy`), which pulls in
+> `contract.h`, so:
+> ```c
+> #include "core/memory.h"
+> ```
+
+A union's members share storage, and nothing records which one was
+written last; MISRA C:2012 rule 19.2 advises against the keyword. Its two
+uses, and their forms:
+
+<details>
+<summary><b>1 — One of several kinds of value</b></summary>
+
+```c
+/* RAW — nothing records which member holds the value, so a reader can take
+   an int's bits for a float */
+typedef union Value { i32 i; f32 f; } Value;
+Value v;
+v.i = 42;
+f32 g = v.f;                           /* the wrong member */
+```
+```c
+/* SAFE (no Canon-C form) — a tag beside the union, set with it and checked
+   before each read */
+typedef enum ValueKind { VALUE_INT, VALUE_FLOAT } ValueKind;
+typedef struct Value {
+    ValueKind kind;
+    union { i32 i; f32 f; } as;
+} Value;
+
+f32 value_as_float(const Value* v) {
+    require_msg(v != NULL, "value_as_float: v is NULL");
+    switch (v->kind) {
+        case VALUE_FLOAT: return v->as.f;
+        case VALUE_INT:   return (f32)v->as.i;
+        default:          unreachable_msg("value_as_float: unknown kind");
+    }
+    return 0.0f;
+}
+```
+> Buys you: a reader that knows what it holds. Where the kinds are "a value
+> or an error" or "a value or none", Canon-C's `CANON_RESULT` and
+> `CANON_OPTION` are this tagged form already, their reads checked (see
+> [`return`](#c-return)).
+
+</details>
+
+<details>
+<summary><b>2 — Reading an object's bytes as another type</b></summary>
+
+```c
+/* RAW — through a cast pointer this breaks the aliasing rules, undefined
+   behavior; through a union C allows it, and the value is the
+   representation's */
+u32 bits = *(u32*)&f;                  /* f: an f32 */
+```
+```c
+/* SAFE — copy the bytes: defined for any object, and a compiler makes it
+   one move */
+u32 bits = 0;
+mem_copy(&bits, &f, sizeof bits);      /* types.h pins f32 at 4 bytes */
+```
+> Buys you: defined behavior, at no cost once optimized. `mem_copy`
+> (`memory.h`) is `memcpy` that refuses `NULL` and overlap.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-enum"></a>
+## `enum`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `contract.h` (`require_msg`), which pulls in `types.h`, so:
+> ```c
+> #include "core/primitives/contract.h"
+> ```
+
+Two failure modes. A `switch` on an enum, and its `default`, are
+[`switch`](#c-switch)'s.
+
+<details>
+<summary><b>1 — An integer made an enum without a check</b></summary>
+
+```c
+/* RAW — any int converts to an enum, 7 included: each switch on mode then
+   meets a value it does not name */
+Mode mode = (Mode)byte_from_wire;
+```
+```c
+/* SAFE — check the integer against the enum's range, then convert */
+typedef enum Mode { MODE_OFF = 0, MODE_ON = 1, MODE_AUTO = 2, MODE_COUNT_ } Mode;
+
+bool mode_from_byte(u8 b, Mode* out) {
+    require_msg(out != NULL, "mode_from_byte: out is NULL");
+    if (b >= (u8)MODE_COUNT_) { return false; }
+    *out = (Mode)b;
+    return true;
+}
+```
+> Buys you: only named values become a Mode. A byte from outside the
+> program (a wire, a file) is an input to check, so the answer is `false`,
+> not a contract; the last name, `MODE_COUNT_`, keeps the range current as
+> names are added.
+
+</details>
+
+<details>
+<summary><b>2 — An enum in data that leaves the program</b></summary>
+
+```c
+/* RAW — an enum's size is the compiler's choice (C99 6.7.2.2), and GCC's
+   -fshort-enums changes it: a record one build writes, another misreads */
+typedef struct Record { Mode mode; u32 value; } Record;
+```
+```c
+/* SAFE — a fixed width where the data leaves; the enum inside the program */
+typedef struct Record { u8 mode; u32 value; } Record;   /* mode_from_byte reads it */
+```
+> Buys you: a layout every build agrees on. The byte becomes a `Mode`
+> through case 1's check, on the way in.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-bitfield"></a>
+## `Bitfields`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> No Canon-C form for bit-fields. Case 1's form uses `bits.h` (`bits_set`,
+> `bits_test`), so:
+> ```c
+> #include "core/primitives/bits.h"
+> ```
+
+The order of bit-fields within their unit, their padding, and whether a
+plain `int` bit-field is signed are each the implementation's (C99
+6.7.2.1); MISRA C:2012 rules 6.1 and 6.2 restrict them.
+
+<details>
+<summary><b>1 — A register or a wire format as bit-fields</b></summary>
+
+```c
+/* RAW — whether ready is bit 0 or bit 31 is the compiler's choice */
+typedef struct Status {
+    unsigned ready : 1;
+    unsigned error : 1;
+    unsigned count : 6;
+} Status;
+```
+```c
+/* SAFE (no Canon-C form) — an integer, its bits named as the datasheet
+   numbers them */
+enum { STATUS_READY = 0, STATUS_ERROR = 1, STATUS_COUNT_SHIFT = 2 };
+
+u64 status = 0;
+status = bits_set(status, STATUS_READY);
+bool ready = bits_test(status, STATUS_READY);
+u32 count = (u32)((status >> STATUS_COUNT_SHIFT) & 0x3Fu);   /* 6 bits */
+```
+> Buys you: a layout the code states. `bits.h`'s functions take a `u64`
+> and check the bit number; for a 32-bit register, convert the result
+> back with `(u32)`.
+
+</details>
+
+<details>
+<summary><b>2 — A one-bit field of a signed type</b></summary>
+
+```c
+/* RAW — where int bit-fields are signed, a 1-bit field holds 0 and -1:
+   this is never true */
+struct Flags { int dirty : 1; } f;
+if (f.dirty == 1) { /* ... */ }
+```
+```c
+/* SAFE (no Canon-C form) — unsigned, if a bit-field at all; in memory only,
+   never as a layout */
+struct Flags { unsigned dirty : 1; } f = { 0 };
+f.dirty = 1u;
+```
+> Buys you: a field that holds the values it is given (MISRA C:2012 rule
+> 6.2). For a layout, use case 1.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-flexarray"></a>
+## `Flexible array member`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> No Canon-C form. The form below uses `memory.h` (`mem_alloc`), which
+> pulls in `checked.h` (`checked_add`), so:
+> ```c
+> #include "core/memory.h"
+> ```
+
+MISRA C:2012 rule 18.7 forbids flexible array members. Where a format needs
+one, the hazard is the size of its allocation.
+
+```c
+/* RAW — sizeof(Packet) + n can wrap, and then the allocation is smaller
+   than the writes that follow */
+typedef struct Packet { usize len; u8 data[]; } Packet;
+Packet* p = malloc(sizeof(Packet) + n);
+p->len = n;
+```
+```c
+/* SAFE (no Canon-C form) — the size by checked arithmetic, the allocation
+   tested */
+typedef struct Packet { usize len; u8 data[]; } Packet;
+
+Packet* packet_new(usize n) {
+    usize size = 0;
+    if (!checked_add(sizeof(Packet), n, &size)) { return NULL; }
+    Packet* p = mem_alloc(size);
+    if (p == NULL) { return NULL; }
+    p->len = n;
+    return p;
+}
+```
+> Buys you: no allocation smaller than its writes. `checked_add` reports the
+> wrap that `+` hides. Without a flexible member, a struct that holds a
+> `bytes_t` view of storage allocated apart (an arena's, say) carries its
+> length the same way and meets rule 18.7.
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
 <a name="c-arith"></a>
 ## `Arithmetic (+ - * / %)`
 
@@ -1261,6 +1601,162 @@ left   = saturating_sub_usize(budget, used); /* never below 0 */
 > where a clipped value is still a right answer (counters, levels, control
 > outputs); where overflow means an error, use `checked.h`, whose `false`
 > tells you it happened — a saturated value does not.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-incdec"></a>
+## `Increment / decrement (++ --)`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Headers: `checked.h` (`checked_add_u32`), `saturating.h`
+> (`saturating_add_u8`), so:
+> ```c
+> #include "core/primitives/checked.h"
+> #include "core/primitives/saturating.h"
+> ```
+
+<details>
+<summary><b>1 — A counter that overflows</b></summary>
+
+```c
+/* RAW — at its maximum, ++ wraps a u8 to 0 without a word, and is
+   undefined behavior for an i32 */
+retries++;                             /* retries: u8 */
+total++;                               /* total: i32 */
+```
+```c
+/* SAFE — say what happens at the top: stop there, or be told */
+retries = saturating_add_u8(retries, 1);     /* stays at 255 */
+
+u32 next = 0;
+if (checked_add_u32(events, 1u, &next)) {    /* false at 4294967295 */
+    events = next;
+} else {
+    /* report it */
+}
+```
+> Buys you: the top of the range is a decision, not an accident.
+> `saturating.h` stops at the limit, for a count that may stick there;
+> `checked.h` reports it, for one that must not.
+
+</details>
+
+<details>
+<summary><b>2 — Two changes to one object in one expression</b></summary>
+
+```c
+/* RAW — i is changed and read again with no sequence point between:
+   undefined behavior */
+buf[i] = i++;
+x = x++ + 1;
+```
+```c
+/* SAFE — one change per statement */
+buf[i] = (u8)i;
+i++;
+```
+> Buys you: an order the language defines. GCC's `-Wsequence-point` and
+> Clang's `-Wunsequenced` catch the plain cases; MISRA C:2012 rules 13.2
+> and 13.3.
+
+</details>
+
+<details>
+<summary><b>3 — Counting an unsigned index down</b></summary>
+
+```c
+/* RAW — i >= 0 is always true for an unsigned i: after 0, i-- wraps to the
+   largest usize, and the loop reads far out of bounds */
+for (usize i = n - 1; i >= 0; i--) { use(buf[i]); }
+```
+```c
+/* SAFE — test before the step: the body sees n - 1 down to 0, and n == 0
+   runs nothing */
+for (usize i = n; i > 0; i--) {
+    use(buf[i - 1]);
+}
+```
+> Buys you: a loop that ends, and runs no iteration for an empty buffer.
+> GCC's `-Wtype-limits`, in `-Wextra`, reports the RAW test.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-assign"></a>
+## `Assignment & compound assignment (= += ...)`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `memory.h`, which pulls in `checked.h` (`checked_add_u8`), so:
+> ```c
+> #include "core/memory.h"
+> ```
+
+<details>
+<summary><b>1 — = where == was meant</b></summary>
+
+```c
+/* RAW — an assignment, whose value is READY: always true */
+if (status = READY) { /* ... */ }
+```
+```c
+/* SAFE — compare; and never use an assignment's value */
+if (status == READY) { /* ... */ }
+```
+> Buys you: the test you meant. `-Wparentheses`, in `-Wall`, reports the
+> RAW form; MISRA C:2012 rule 13.4 advises against using an assignment's
+> value.
+
+</details>
+
+<details>
+<summary><b>2 — A compound assignment that narrows</b></summary>
+
+```c
+/* RAW — total += sample adds in int, then converts back to u8: 250 + 10
+   leaves 4, without a word */
+total += sample;                       /* total, sample: u8 */
+```
+```c
+/* SAFE — the addition at the variable's width, its overflow reported */
+u8 next = 0;
+if (checked_add_u8(total, sample, &next)) {
+    total = next;
+} else {
+    /* report it; or stop at 255 with saturating_add_u8 */
+}
+```
+> Buys you: no silent wrap at the narrower type.
+
+</details>
+
+<details>
+<summary><b>3 — Copying a struct that owns memory</b></summary>
+
+```c
+/* RAW — the copy shares a's buffer: freeing each frees it twice */
+Buffer b = a;
+free(a.data);
+free(b.data);
+```
+```c
+/* SAFE — a move: the copy takes ownership, and the source lets go */
+Buffer b = a;                          /* b owns the buffer now */
+a.data = NULL;                         /* and a no longer does */
+a.len  = 0;
+free(b.data);                          /* once; free(a.data) frees nothing */
+```
+> Buys you: one owner at a time. `ownership.h`'s `moved(T)` marks a
+> parameter that takes ownership so, and its `CANON_DROP` frees and sets
+> the pointer to `NULL` in one step (see [`struct`](#c-struct), case 2).
 
 </details>
 
@@ -1482,6 +1978,288 @@ algo_cmp_fn cmp = algo_cmp_f64;        /* f32 variant: algo_cmp_f32 */
 
 ---
 
+<a name="c-logical"></a>
+## `Logical (&& || !)`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `ptr.h` (`ptr_is_valid`), so:
+> ```c
+> #include "core/primitives/ptr.h"
+> ```
+
+A condition that is not a `bool` (`if (count)`, `if (!ptr)`) is
+[`if` / `else`](#c-if)'s case 2.
+
+<details>
+<summary><b>1 — A side effect on the right of && or ||</b></summary>
+
+```c
+/* RAW — when ready is false, log_attempt() is never called: the right
+   operand runs only sometimes */
+if (ready && log_attempt()) { send(); }
+```
+```c
+/* SAFE — what must always run, in a statement of its own */
+bool logged = log_attempt();
+if (ready && logged) { send(); }
+```
+> Buys you: an effect that happens whatever the left operand is. MISRA
+> C:2012 rule 13.5 forbids persistent side effects on the right of `&&`
+> and `||`.
+
+</details>
+
+<details>
+<summary><b>2 — & where && was meant</b></summary>
+
+```c
+/* RAW — & evaluates both sides: p->ok is read even when p is NULL */
+if ((p != NULL) & p->ok) { use(p); }
+```
+```c
+/* SAFE — && stops at the first false, so p->ok is read only for a valid p */
+if (ptr_is_valid(p) && p->ok) { use(p); }
+```
+> Buys you: the second test guarded by the first. `ptr_is_valid(p)` is
+> `p != NULL`, named.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-ternary"></a>
+## `Ternary (?:)`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `contract.h` (`require_msg`), which pulls in `types.h`
+> (`CANON_I32_MAX`), so:
+> ```c
+> #include "core/primitives/contract.h"
+> ```
+
+A `MIN` or `MAX` macro built on `?:` is [`Arithmetic`](#c-arith)'s case 3.
+
+```c
+/* RAW — the branches meet at a common type: with step a u32, -step is a
+   u32 too, 5 becomes 4294967291, and its conversion to i32 is the
+   implementation's */
+i32 delta = up ? (i32)step : -step;
+```
+```c
+/* SAFE — convert once, checked; then both branches are i32 */
+require_msg(step <= (u32)CANON_I32_MAX, "delta: step too large");
+i32 s = (i32)step;
+i32 delta = up ? s : -s;
+```
+> Buys you: both branches of one type, so no conversion hides between
+> them. Nest no `?:` in another, and give neither branch a side effect:
+> an `if` says it plainer.
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-sizeof"></a>
+## `sizeof` / `_Alignof`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `memory.h` (`mem_alloc_type`, `mem_alloc_array`), so:
+> ```c
+> #include "core/memory.h"
+> ```
+
+`sizeof` on an array parameter is [`Array`](#c-array)'s case 1; `_Alignof`,
+C11's, is `ALIGN_OF` in `ptr.h` ([`Pointer definition`](#c-ptr), case 3).
+
+```c
+/* RAW — sizeof(p) is the pointer's size, 8 bytes on a 64-bit target, not
+   the Item's; and n * sizeof(Item) can wrap */
+Item* p = malloc(sizeof(p));
+Item* many = malloc(n * sizeof(Item));
+```
+```c
+/* SAFE — the allocator takes the type, and does the arithmetic */
+Item* p = mem_alloc_type(Item);              /* sizeof(Item) bytes, or NULL */
+Item* many = mem_alloc_array(Item, n);       /* n * sizeof(Item), checked, or NULL */
+```
+> Buys you: a size that is the type's, and a multiplication that cannot
+> wrap: `mem_alloc_array` returns `NULL` when it would. Where you write
+> `sizeof` yourself, write `sizeof *p`, which follows `p`'s type.
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-cast"></a>
+## `Cast`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `compare.h` (`algo_cmp_fn`), which pulls in `types.h`, so:
+> ```c
+> #include "core/primitives/compare.h"
+> ```
+
+Three casts have entries of their own: narrowing a value
+([`Variable definition`](#c-var), case 3), a pointer to a more aligned type
+([`Pointer definition`](#c-ptr), case 3), and casting `const` away
+([`const` / `volatile`](#c-qualifiers), case 2). Two more:
+
+<details>
+<summary><b>1 — A function pointer cast to another signature</b></summary>
+
+```c
+/* RAW — calling a function through a pointer of another type is undefined
+   behavior, however alike the parameters look */
+int compare_ages(const Person* a, const Person* b);
+algo_cmp_fn cmp = (algo_cmp_fn)compare_ages;
+```
+```c
+/* SAFE — an adapter with the pointer's exact signature, its casts inside */
+int compare_ages_cmp(const void* a, const void* b, void* ctx) {
+    (void)ctx;
+    return compare_ages((const Person*)a, (const Person*)b);
+}
+algo_cmp_fn cmp = compare_ages_cmp;    /* no cast: the compiler checks the type */
+```
+> Buys you: a call the language defines; the adapter costs nothing once
+> inlined. GCC's `-Wcast-function-type`, in `-Wextra`, reports the RAW
+> cast.
+
+</details>
+
+<details>
+<summary><b>2 — A pointer kept in an integer</b></summary>
+
+```c
+/* RAW — a u32 holds half of a 64-bit pointer: the address is lost */
+u32 handle = (u32)ptr;
+```
+```c
+/* SAFE — uintptr_t holds any object pointer, and gives it back */
+uintptr_t handle = (uintptr_t)(void*)ptr;
+void* back = (void*)handle;            /* the same pointer */
+```
+> Buys you: the whole address, on every width. On CHERI, `uintptr_t` holds
+> the capability as well (`docs/implementation-defined.md`).
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-addrderef"></a>
+## `Address-of & dereference (& *)`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Headers: `ownership.h` (`borrowed`, `CANON_DROP_IF`), `memory.h`
+> (`mem_free`), so:
+> ```c
+> #include "core/ownership.h"
+> #include "core/memory.h"
+> ```
+
+Dereferencing a pointer that may be `NULL` is
+[`Pointer definition`](#c-ptr)'s case 2. Two more:
+
+<details>
+<summary><b>1 — The address of a local, returned</b></summary>
+
+```c
+/* RAW — buf ends when the function returns: the caller gets a dangling
+   pointer */
+const char* format_id(u32 id) {
+    char buf[16];
+    /* ... write id into buf ... */
+    return buf;
+}
+```
+```c
+/* SAFE — the caller owns the storage and lends it */
+bool format_id(u32 id, borrowed(char*) out, usize out_size) {
+    require_msg(out != NULL, "format_id: out is NULL");
+    if (out_size < 11u) { return false; }      /* 10 digits and '\0' */
+    /* ... write id into out ... */
+    return true;
+}
+```
+> Buys you: storage that lives as long as its caller needs. GCC's
+> `-Wreturn-local-addr`, on by default, reports the RAW return.
+
+</details>
+
+<details>
+<summary><b>2 — A pointer used after its memory is freed</b></summary>
+
+```c
+/* RAW — after free, p still holds the address, and a later use is
+   undefined; it often works, until it does not */
+free(p);
+/* ... */
+if (p != NULL) { p->count++; }
+```
+```c
+/* SAFE — free and forget in one step: p is NULL after */
+CANON_DROP_IF(p, mem_free);
+/* ... */
+if (p != NULL) { p->count++; }         /* now true only while p is owned */
+```
+> Buys you: a test that means what it says. Other pointers to the same
+> memory are not cleared: keep one owner (see
+> [`struct`](#c-struct), case 2).
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-member"></a>
+## `Member access (. ->)`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `dynvec.h` (`DEFINE_DYNVEC`), so:
+> ```c
+> #include "data/convenience/dynvec.h"
+> ```
+
+`p->field` with `p` possibly `NULL` is [`Pointer definition`](#c-ptr)'s
+case 2; a union's member other than the last written,
+[`union`](#c-union)'s case 1. One more:
+
+```c
+/* RAW — a push may move the buffer to a larger one: first then points into
+   freed memory */
+Sample* first = dynvec_Sample_first(&samples);
+dynvec_Sample_push(&samples, s);
+use(first->value);
+```
+```c
+/* SAFE — keep the index, not the pointer, and read after the push */
+if (!dynvec_Sample_push(&samples, s)) {
+    return;                            /* out of memory */
+}
+Sample first;
+if (dynvec_Sample_get(&samples, 0, &first)) {
+    use(first.value);
+}
+```
+> Buys you: a position that survives growth. Canon-C's `vec` (a fixed
+> capacity, in the caller's buffer) never moves its elements; `dynvec` and
+> `smallvec` may, at any push, insert, reserve or shrink.
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
 <a name="c-subscript"></a>
 ## `Subscript ([])`
 
@@ -1556,6 +2334,372 @@ i32* p = slice_i32_at(s, i);            /* NULL if out of bounds */
 > `frama-c-array` at `int`); under Frama-C's default `-C` the contracts are
 > stripped before expansion (VERIFY-007). The `bytes_t` / `cbytes_t` / `str_t`
 > functions in case 1 are proved under either.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-if"></a>
+## `if` / `else`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `contract.h` (`unreachable_msg`), which pulls in `types.h`, so:
+> ```c
+> #include "core/primitives/contract.h"
+> ```
+
+<details>
+<summary><b>1 — A branch without braces</b></summary>
+
+```c
+/* RAW — the second line looks guarded, and runs every time */
+if (len > max)
+    len = max;
+    truncated = true;
+```
+```c
+/* SAFE — braces on every branch, one line or many */
+if (len > max) {
+    len = max;
+    truncated = true;
+}
+```
+> Buys you: a branch whose extent is its braces. GCC's
+> `-Wmisleading-indentation`, in `-Wall`, reports the RAW form; MISRA
+> C:2012 rule 15.6.
+
+</details>
+
+<details>
+<summary><b>2 — A condition that is not a bool</b></summary>
+
+```c
+/* RAW — what is tested is left to the reader */
+if (count) { /* ... */ }
+if (!ptr) { /* ... */ }
+if (flags & MASK) { /* ... */ }
+```
+```c
+/* SAFE — each condition a comparison, its intent written */
+if (count != 0u) { /* ... */ }
+if (ptr == NULL) { /* ... */ }
+if ((flags & MASK) != 0u) { /* ... */ }
+```
+> Buys you: conditions a reader and a checker take as written (MISRA
+> C:2012 rule 14.4). For bits, `bits_test` ([`Bitwise`](#c-bitwise)) says
+> it in one call.
+
+</details>
+
+<details>
+<summary><b>3 — An else-if chain with no final else</b></summary>
+
+```c
+/* RAW — any other mode does nothing, and says nothing */
+if (mode == MODE_A) { run_a(); }
+else if (mode == MODE_B) { run_b(); }
+```
+```c
+/* SAFE — a final else: what cannot happen is said so, or handled */
+if (mode == MODE_A) {
+    run_a();
+} else if (mode == MODE_B) {
+    run_b();
+} else {
+    unreachable_msg("mode is neither A nor B");
+}
+```
+> Buys you: the case nobody listed, caught (MISRA C:2012 rule 15.7). Where
+> the value comes from outside the program, the final `else` returns an
+> error instead.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-switch"></a>
+## `switch` / `case` / `default`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `contract.h` (`unreachable_msg`), so:
+> ```c
+> #include "core/primitives/contract.h"
+> ```
+
+A `default` for a value that cannot occur is [`assert`](#c-assert)'s
+case 3, `unreachable_msg`.
+
+```c
+/* RAW — no break: CMD_START runs on into CMD_STOP's code */
+switch (cmd) {
+    case CMD_START: start();
+    case CMD_STOP:  stop(); break;
+    default: break;
+}
+```
+```c
+/* SAFE — each case ends in break or return, and the default says what it means */
+switch (cmd) {
+    case CMD_START:
+        start();
+        break;
+    case CMD_STOP:
+        stop();
+        break;
+    default:
+        unreachable_msg("unknown command");
+}
+```
+> Buys you: each case does what it shows. GCC's `-Wimplicit-fallthrough`,
+> in `-Wextra`, reports the RAW case; MISRA C:2012 rules 16.3 and 16.4.
+> Where the value comes from outside the program, the `default` returns
+> an error instead.
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-for"></a>
+## `for`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `find.h` (`algo_find`), so:
+> ```c
+> #include "algo/find/find.h"
+> ```
+
+A signed index against an unsigned length is
+[`Integer types & widths`](#c-widths)' case 3; counting an unsigned index
+down, [`Increment / decrement`](#c-incdec)'s case 3.
+
+<details>
+<summary><b>1 — One element too many</b></summary>
+
+```c
+/* RAW — <= runs to len itself, one past the end */
+for (usize i = 0; i <= len; i++) { sum += buf[i]; }
+```
+```c
+/* SAFE — < against the length, the counter changed only by the loop */
+for (usize i = 0; i < len; i++) {
+    sum += buf[i];
+}
+```
+> Buys you: indices 0 to `len - 1` and no more. Where the loop walks an
+> array, a slice keeps `len` with the pointer ([`Array`](#c-array), case
+> 1). MISRA C:2012 rule 14.2: change the counter in the third clause only.
+
+</details>
+
+<details>
+<summary><b>2 — A floating-point counter</b></summary>
+
+```c
+/* RAW — 0.1 is not exact in binary: x never equals 1.0, and != never stops */
+for (f64 x = 0.0; x != 1.0; x += 0.1) { use(x); }
+```
+```c
+/* SAFE — count with an integer; compute the float from it */
+for (u32 i = 0; i < 10u; i++) {
+    f64 x = (f64)i * 0.1;
+    use(x);
+}
+```
+> Buys you: exactly ten iterations (MISRA C:2012 rule 14.1).
+
+</details>
+
+<details>
+<summary><b>3 — A search written by hand</b></summary>
+
+```c
+/* RAW — the bounds and the "not found" written again at each search */
+int idx = -1;
+for (int i = 0; i < n; i++) {
+    if (vals[i] < 0) { idx = i; break; }
+}
+```
+```c
+/* SAFE — the library's search: bounds checked once, "not found" a false */
+static bool is_negative(const void* elem, void* ctx) {
+    (void)ctx;
+    return *(const i32*)elem < 0;
+}
+
+usize idx = 0;
+const void* hit = NULL;
+bool found = algo_find(vals, n, sizeof vals[0], is_negative, NULL, &idx, &hit);
+```
+> Buys you: a loop written and tested once, not again at each use.
+> `algo/` holds the others: `fold`, `filter`, `map`, `any_all`,
+> `reverse`, `sort`, `search`, `unique`.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-while"></a>
+## `while`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `types.h`, so:
+> ```c
+> #include "core/primitives/types.h"
+> ```
+
+<details>
+<summary><b>1 — A wait with no bound</b></summary>
+
+```c
+/* RAW — if the device never answers, this never ends */
+while (!device_ready()) { }
+```
+```c
+/* SAFE — a bound on the loop: the wait ends, and says whether it succeeded */
+enum { READY_TRIES = 1000 };
+bool ready = false;
+for (u32 tries = 0; tries < READY_TRIES && !ready; tries++) {
+    ready = device_ready();
+}
+if (!ready) { /* timed out: report it */ }
+```
+> Buys you: a loop with an upper bound (the Power of Ten's rule 2), and a
+> failure the program sees. On an RTOS, wait on the kernel's event with a
+> timeout instead of polling.
+
+</details>
+
+<details>
+<summary><b>2 — A semicolon for a body</b></summary>
+
+```c
+/* RAW — the ; is the loop's body: the block below runs once, after it */
+while (next_job(&jobs, &job));
+{
+    handle(job);
+}
+```
+```c
+/* SAFE — the braces right after the condition, the body inside them */
+while (next_job(&jobs, &job)) {
+    handle(job);
+}
+```
+> Buys you: the body you meant. Clang's `-Wempty-body` reports the RAW
+> form.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-do"></a>
+## `do` / `while`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `types.h`, so:
+> ```c
+> #include "core/primitives/types.h"
+> ```
+
+```c
+/* RAW — the body runs before the test: with count == 0 it still reads
+   items[0] */
+usize i = 0;
+do {
+    use(items[i]);
+    i++;
+} while (i < count);
+```
+```c
+/* SAFE — test first wherever zero iterations can happen */
+for (usize i = 0; i < count; i++) {
+    use(items[i]);
+}
+```
+> Buys you: no iteration for no items. `do` / `while` has one common safe
+> use, the body of a macro of several statements
+> ([`#define` macros](#c-define), case 3).
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-breakcont"></a>
+## `break` / `continue`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `types.h`, so:
+> ```c
+> #include "core/primitives/types.h"
+> ```
+
+<details>
+<summary><b>1 — continue past the step</b></summary>
+
+```c
+/* RAW — continue goes back to the test and skips i++: at the first
+   skipped item the loop never ends */
+usize i = 0;
+while (i < n) {
+    if (skip(i)) { continue; }
+    use(i);
+    i++;
+}
+```
+```c
+/* SAFE — a for loop: continue goes through the i++ */
+for (usize i = 0; i < n; i++) {
+    if (skip(i)) { continue; }
+    use(i);
+}
+```
+> Buys you: a step taken on every path.
+
+</details>
+
+<details>
+<summary><b>2 — break inside a switch inside a loop</b></summary>
+
+```c
+/* RAW — this break leaves the switch, not the loop, which goes on */
+for (usize i = 0; i < n; i++) {
+    switch (cmds[i]) {
+        case CMD_STOP: break;          /* meant: stop the loop */
+        default: run(cmds[i]); break;
+    }
+}
+```
+```c
+/* SAFE — a flag the loop's condition reads: the exit in one place */
+bool stop = false;
+for (usize i = 0; i < n && !stop; i++) {
+    switch (cmds[i]) {
+        case CMD_STOP:
+            stop = true;
+            break;
+        default:
+            run(cmds[i]);
+            break;
+    }
+}
+```
+> Buys you: the loop ends where its condition says (MISRA C:2012 rule
+> 15.4, one exit from a loop). A function that returns from inside the
+> loop says it as plainly.
 
 </details>
 
@@ -1733,6 +2877,385 @@ if (result_int_Error_is_err(r)) {
 
 ---
 
+<a name="c-return"></a>
+## `return`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Headers: `option.h` (`CANON_OPTION`), `result.h` (`CANON_RESULT`), its
+> error an `Error` (`error.h`), and `ownership.h` (`borrowed`), so:
+> ```c
+> #include "core/ownership.h"
+> #include "semantics/error.h"
+> #include "semantics/option/option.h"
+> #include "semantics/result/result.h"
+> ```
+
+Each Option and Result type is made once, in a header of your own
+([`typedef`](#c-typedef), case 2). An early `return` that leaves a resource
+unreleased is [`goto` / labels](#c-goto)'.
+
+<details>
+<summary><b>1 — "Not found" mixed into the values</b></summary>
+
+```c
+/* RAW — -1 means "no reading", and -1 is also a reading: the caller
+   cannot tell them apart */
+i32 last_reading(const i32* readings, usize n);
+```
+```c
+/* SAFE — absence a value of its own type */
+CANON_OPTION(i32)                      /* once, in your own header */
+
+option_i32 last_reading(borrowed(const i32*) readings, usize n) {
+    if (readings == NULL || n == 0u) {
+        return option_i32_none();
+    }
+    return option_i32_some(readings[n - 1u]);
+}
+```
+> Buys you: a caller that must ask, `option_i32_is_some(r)`, before
+> `option_i32_unwrap(r)`; an unwrap of none is a contract violation, not a
+> garbage value.
+
+</details>
+
+<details>
+<summary><b>2 — An error code beside an out-parameter</b></summary>
+
+```c
+/* RAW — on failure *out keeps whatever it held, and a caller that ignores
+   the int reads it anyway */
+int port_from(u32 raw, u16* out);
+```
+```c
+/* SAFE — the value or a named error, never both */
+CANON_RESULT(u16, Error)               /* once, in your own header */
+
+result_u16_Error port_from(u32 raw) {
+    if (raw == 0u || raw > 65535u) {
+        return result_u16_Error_err(ERR_OUT_OF_RANGE);
+    }
+    return result_u16_Error_ok((u16)raw);
+}
+```
+> Buys you: an error the caller reads, `result_u16_Error_get_err(r, &e)`,
+> and `error_message(e)` to print it; inside a function that returns the
+> same Result, `TRY(u16, Error, port_from(raw));` passes an error up in
+> one line. The README's Usage builds one end to end.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-fn-def"></a>
+## `Function definition`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `types.h`, so:
+> ```c
+> #include "core/primitives/types.h"
+> ```
+
+Checking the arguments at the top is [`assert`](#c-assert)'s case 1; a
+function a header defines is `static inline`
+([`Storage classes`](#c-storage), case 1).
+
+<details>
+<summary><b>1 — An empty parameter list</b></summary>
+
+```c
+/* RAW — before C23, () declares a function whose arguments nothing checks:
+   reset(1, 2, 3) compiles */
+int reset();
+```
+```c
+/* SAFE — (void) says there are none, and the compiler holds each call to it */
+int reset(void);
+```
+> Buys you: calls checked against the prototype. `-Wstrict-prototypes`
+> reports the RAW form; MISRA C:2012 rule 8.2.
+
+</details>
+
+<details>
+<summary><b>2 — A function called before it is declared</b></summary>
+
+```c
+/* RAW — no declaration in sight: C89 assumed int compute(), and C99
+   forbids the call */
+i32 caller(void) { return compute(3); }
+```
+```c
+/* SAFE — a prototype before the first call: in the header for other files,
+   at the top of the file for a static one */
+static i32 compute(i32 x);
+
+i32 caller(void) { return compute(3); }
+
+static i32 compute(i32 x) { return x / 2; }
+```
+> Buys you: each call checked against the definition's types.
+> `-Wimplicit-function-declaration`, an error in Canon-C's builds, reports
+> the RAW call.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-fn-params"></a>
+## `Function parameters`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `slice.h` (`cbytes_t`, `cbytes_from`), so:
+> ```c
+> #include "core/slice.h"
+> ```
+
+An out-parameter that may be `NULL` is better a return value
+([`return`](#c-return), case 2).
+
+<details>
+<summary><b>1 — A pointer and its length as two parameters</b></summary>
+
+```c
+/* RAW — nothing ties n to buf: a caller can pass another buffer's length */
+u32 sum_bytes(const u8* buf, usize n);
+u32 s = sum_bytes(header, sizeof payload);   /* compiles */
+```
+```c
+/* SAFE — one parameter: the bytes and their count together */
+u32 sum_bytes(cbytes_t data) {
+    u32 s = 0;
+    for (usize i = 0; i < data.len; i++) {
+        s += data.ptr[i];
+    }
+    return s;
+}
+/* the caller: sum_bytes(cbytes_from(header, sizeof header)) */
+```
+> Buys you: the length made with its pointer, where the buffer is known.
+> `cbytes_from` refuses a `NULL` with a non-zero length; `bytes_t` is the
+> writable view, `slice_T` the typed one ([`Array`](#c-array), case 1).
+
+</details>
+
+<details>
+<summary><b>2 — A parameter changed in the body</b></summary>
+
+```c
+/* RAW — len changes half-way: the code below the change reads another len
+   than the caller passed */
+void clear_body(u8* buf, usize len) {
+    len -= 2;                          /* and wraps when len < 2 */
+    for (usize i = 0; i < len; i++) { buf[i + 1] = 0; }
+}
+```
+```c
+/* SAFE — parameters read-only; what changes gets a local and a name */
+void clear_body(u8* buf, const usize len) {
+    const usize body = (len > 2u) ? len - 2u : 0u;
+    for (usize i = 0; i < body; i++) { buf[i + 1u] = 0u; }
+}
+```
+> Buys you: a parameter that means one thing throughout (MISRA C:2012 rule
+> 17.8), and the wrap at `len < 2` handled where it shows.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-fn-return"></a>
+## `Return value`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `str.h` (`str_copy_into`), so:
+> ```c
+> #include "util/str/str.h"
+> ```
+
+The value and its error together is [`return`](#c-return)'s case 2.
+
+<details>
+<summary><b>1 — A result ignored</b></summary>
+
+```c
+/* RAW — the copy may not have happened, and name is then what it was */
+str_copy_into(name, sizeof name, input);
+use(name);
+```
+```c
+/* SAFE — each result that can report a failure is tested */
+if (!str_copy_into(name, sizeof name, input)) {
+    return false;                      /* too long */
+}
+use(name);
+return true;
+```
+> Buys you: no path past a failure (MISRA C:2012 rule 17.7). Canon-C's
+> functions report failure in what they return (a `bool`, a `NULL`, a
+> Result); none is marked so that the compiler insists, so the test is
+> the caller's to write.
+
+</details>
+
+<details>
+<summary><b>2 — A pointer to a static buffer</b></summary>
+
+```c
+/* RAW — one buffer for every call: the next call overwrites this one's
+   result, and two threads overwrite each other's */
+const char* level_name(u32 level) {
+    static char buf[16];
+    /* ... */
+    return buf;
+}
+```
+```c
+/* SAFE — the caller's buffer, and its size */
+bool level_name(u32 level, char* out, usize out_size) {
+    const char* name = (level == 0u) ? "debug" : "info";
+    return str_copy_into(out, out_size, name);
+}
+```
+> Buys you: a result that belongs to its call: reentrant, and safe from
+> two threads at once.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-fn-ptr"></a>
+## `Function pointers`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Headers: `compare.h` (`algo_cmp_fn`), `contract.h` (`require_msg`), so:
+> ```c
+> #include "core/primitives/compare.h"
+> #include "core/primitives/contract.h"
+> ```
+
+A cast to another signature is [`Cast`](#c-cast)'s case 1.
+
+<details>
+<summary><b>1 — A call through a pointer that may be NULL</b></summary>
+
+```c
+/* RAW — never registered, handler is NULL: the call jumps to address 0 */
+handler(event);
+```
+```c
+/* SAFE — a missing callback is a contract violation, caught before the call */
+require_msg(handler != NULL, "dispatch: no handler registered");
+handler(event);
+```
+> Buys you: a report with its file and line, not a jump to nowhere.
+
+</details>
+
+<details>
+<summary><b>2 — A callback's state in a global</b></summary>
+
+```c
+/* RAW — the comparator reads a global: one sort at a time, and none from
+   an interrupt */
+static i32 g_pivot;
+int by_distance(const void* a, const void* b);
+```
+```c
+/* SAFE — the state travels in the context pointer Canon-C's callbacks take */
+int by_distance(const void* a, const void* b, void* ctx) {
+    const i64 pivot = *(const i32*)ctx;
+    i64 da = (i64)*(const i32*)a - pivot;
+    i64 db = (i64)*(const i32*)b - pivot;
+    if (da < 0) { da = -da; }
+    if (db < 0) { db = -db; }
+    return (da > db) - (da < db);
+}
+algo_cmp_fn cmp = by_distance;         /* its type checked, no cast */
+```
+> Buys you: as many sorts at once as there are contexts. The differences
+> are taken in `i64`, so no `i32` overflows.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-variadic"></a>
+## `Variadic functions`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> No Canon-C form. This entry is guidance, not a wrapper. Its forms use
+> `types.h`, so:
+> ```c
+> #include "core/primitives/types.h"
+> ```
+
+A variadic function receives no type and no count for its arguments
+beyond what it is told; MISRA C:2012 rule 17.1 forbids `<stdarg.h>`.
+
+<details>
+<summary><b>1 — A format that does not match its argument</b></summary>
+
+```c
+/* RAW — %d takes an int and %u an unsigned: a u64 or a usize passed to
+   them is undefined behavior, and prints garbage on 32-bit targets */
+printf("%d of %u\n", count, total);    /* count: u64, total: usize */
+```
+```c
+/* SAFE (no Canon-C form) — each width's own format macro, and %zu for usize */
+#include <inttypes.h>
+#include <stdio.h>
+printf("%" PRIu64 " of %zu\n", count, total);
+```
+> Buys you: a format that matches on every target. `-Wformat`, in `-Wall`,
+> checks `printf`'s; nothing checks a function's that does not declare
+> its format, Canon-C's `log_fmt` (`LOG_INFO_FMT` and the rest) among
+> them. Its `LOG_INFO(msg)` takes one string, and nothing to match.
+
+</details>
+
+<details>
+<summary><b>2 — A variadic function of your own</b></summary>
+
+```c
+/* RAW — the callee trusts count and each type: a wrong call reads garbage */
+i64 sum(usize count, ...);
+```
+```c
+/* SAFE (no Canon-C form) — the values in an array, their count beside them */
+i64 sum(const i32* values, usize count) {
+    i64 total = 0;
+    for (usize i = 0; values != NULL && i < count; i++) {
+        total += values[i];
+    }
+    return total;
+}
+/* the caller: const i32 v[] = { 1, 2, 3 }; sum(v, 3); */
+```
+> Buys you: arguments of a type the compiler checks.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
 <a name="c-heap"></a>
 ## `malloc` / `calloc` / `realloc` / `free`
 
@@ -1895,6 +3418,316 @@ int c = mem_compare(a, b, n);            /* memcmp-style ordering, NULL-safe */
 > `mem_zero_type(ptr)`, `mem_copy_type(dest, src)`, `mem_equal_type(a, b)`.
 
 </details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-str"></a>
+## `String functions (strcpy, strlen, ...)`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Headers: `str.h` (`str_concat_into`, `str_equals`, `str_len`),
+> `str_split.h` (`str_split`), `parse.h` (`parse_i64`), so:
+> ```c
+> #include "util/str/str.h"
+> #include "util/str/str_split.h"
+> #include "util/parse.h"
+> ```
+
+Copying into a fixed buffer, `strcpy`'s case, is
+[`String literal` / `char[]`](#c-strlit)'s case 3, `str_copy_into`.
+
+<details>
+<summary><b>1 — strcat</b></summary>
+
+```c
+/* RAW — strcpy and strcat write past path when dir and name are long */
+strcpy(path, dir);
+strcat(path, name);
+```
+```c
+/* SAFE — all or nothing, the buffer's size given once */
+char path[64] = "";
+if (!str_concat_into(path, sizeof path, dir, name)) {
+    /* too long: path unchanged */
+}
+```
+> Buys you: no write past the buffer, and no half-built path.
+
+</details>
+
+<details>
+<summary><b>2 — strcmp and strlen on a NULL</b></summary>
+
+```c
+/* RAW — strcmp and strlen on a NULL pointer are undefined behavior */
+if (strcmp(user, "root") == 0) { /* ... */ }
+usize n = strlen(user);
+```
+```c
+/* SAFE — NULL-safe by design: a NULL equals only a NULL, and its length is 0 */
+if (str_equals(user, "root")) { /* ... */ }
+usize n = str_len(user);
+```
+> Buys you: a missing string handled as one, not as a crash. Where `NULL`
+> means a bug instead, say so with `require_msg` first
+> ([`Pointer definition`](#c-ptr), case 2).
+
+</details>
+
+<details>
+<summary><b>3 — atoi</b></summary>
+
+```c
+/* RAW — atoi returns 0 for "0", for "abc" and for "", and its overflow is
+   undefined behavior */
+int port = atoi(arg);
+```
+```c
+/* SAFE — the number, or ERR_PARSE_FAILED: "", "abc" and an overflow are each an error */
+const char* end = NULL;
+i64 value = 0;
+result_i64_Error r = parse_i64(arg, &end);
+if (!result_i64_Error_get_ok(r, &value) || *end != '\0') {
+    /* not a whole number */
+}
+```
+> Buys you: a failure told from a zero. `parse_i64` reads a prefix and
+> sets `end` after it; testing `*end` refuses "12abc". `parse_u64` refuses
+> a sign, and `parse_f64` reads a double the same way.
+
+</details>
+
+<details>
+<summary><b>4 — strtok</b></summary>
+
+```c
+/* RAW — strtok writes '\0' into line and keeps its place in a static: it
+   destroys its input and is not reentrant */
+char* field = strtok(line, ",");
+```
+```c
+/* SAFE — split without changing the string: a pointer to each part's start */
+const char* parts[8];
+usize n = str_split(line, ',', parts, 8u);
+/* each part runs to the next ',' or the end; parts[i] is not '\0'-terminated */
+```
+> Buys you: the input unchanged, and no hidden state; `n` parts at most 8.
+> `str_split_keep_empty` keeps the empty parts between two commas.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-define"></a>
+## `#define` macros
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `types.h`, so:
+> ```c
+> #include "core/primitives/types.h"
+> ```
+
+<details>
+<summary><b>1 — A function-like macro</b></summary>
+
+```c
+/* RAW — a macro evaluates an argument as often as it names it:
+   SQUARE(i++) increments i twice, undefined behavior */
+#define SQUARE(x) ((x) * (x))
+```
+```c
+/* SAFE — a static inline function: each argument evaluated once, its type checked */
+static inline u64 square_u32(u32 x) {
+    return (u64)x * (u64)x;            /* no u32 product to overflow */
+}
+```
+> Buys you: a call that behaves as one (MISRA C:2012 directive 4.9).
+> Canon-C's own headers are functions, and macros only where C needs one:
+> a type's generator, `require_msg`'s file and line.
+
+</details>
+
+<details>
+<summary><b>2 — A macro without parentheses</b></summary>
+
+```c
+/* RAW — DOUBLE(a + b) expands to a + b * 2 */
+#define DOUBLE(x) x * 2
+```
+```c
+/* SAFE — each parameter, and the whole, in parentheses */
+#define DOUBLE(x) ((x) * 2)
+
+u32 d = DOUBLE(a + b);                 /* ((a + b) * 2) */
+```
+> Buys you: the expression the call reads as (MISRA C:2012 rule 20.7).
+
+</details>
+
+<details>
+<summary><b>3 — A macro of several statements</b></summary>
+
+```c
+/* RAW — after an if without braces, only the first statement is guarded */
+#define SWAP_U32(a, b) u32 t = (a); (a) = (b); (b) = t
+```
+```c
+/* SAFE — do { ... } while (0): several statements, one statement */
+#define SWAP_U32(a, b) do { u32 swap_tmp_ = (a); (a) = (b); (b) = swap_tmp_; } while (0)
+
+if (lo > hi) {
+    SWAP_U32(lo, hi);
+}
+```
+> Buys you: a macro that acts as one statement wherever a statement goes.
+> Canon-C's `TRY` and `CANON_DROP` are written so.
+
+</details>
+
+<details>
+<summary><b>4 — A constant</b></summary>
+
+```c
+/* RAW — no type, and no name left once the preprocessor has run */
+#define BUF_SIZE 64
+```
+```c
+/* SAFE — a named constant the compiler and the debugger know */
+enum { BUF_SIZE = 64 };
+static const u32 TIMEOUT_MS = 250u;
+```
+> Buys you: a constant with a type and a scope. An `enum` constant is an
+> `int`, usable as an array's size; a `static const` has the type you give
+> it.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-include"></a>
+## `#include`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `types.h`, so:
+> ```c
+> #include "core/primitives/types.h"
+> ```
+
+<details>
+<summary><b>1 — A header without a guard</b></summary>
+
+```c
+/* RAW — included twice, its typedef is defined twice: in C99, an error */
+typedef struct Sensor { u32 id; } Sensor;
+```
+```c
+/* SAFE — a guard named after the file's path, as each of Canon-C's headers has */
+#ifndef APP_SENSORS_H
+#define APP_SENSORS_H
+typedef struct Sensor { u32 id; } Sensor;
+#endif
+```
+> Buys you: a header any file may include, as often as it does. Canon-C's
+> guards are `CANON_` and the path (`CANON_UTIL_CRC_H`), so yours, under
+> your own prefix, cannot meet one.
+
+</details>
+
+<details>
+<summary><b>2 — What another header happens to include</b></summary>
+
+```c
+/* RAW — uses bool and printf, and includes neither: it builds only while
+   another header includes them */
+#include "core/arena.h"
+```
+```c
+/* SAFE — include what you use, each Canon-C header by its path from the
+   repository's root */
+#include <stdbool.h>
+#include <stdio.h>
+#include "core/arena.h"
+```
+> Buys you: a file that builds when another header changes what it
+> includes. Build with `-I path/to/Canon-C` and include `"core/memory.h"`,
+> not `"memory.h"`: three of Canon-C's headers share a name with a
+> platform's (`memory.h`, `error.h`, `search.h`), and the path keeps them
+> apart (VERIFY-143).
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-ifdef"></a>
+## `Conditional compilation (#if / #ifdef)`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `types.h`, which includes `<stdint.h>`, so:
+> ```c
+> #include "core/primitives/types.h"
+> ```
+
+<details>
+<summary><b>1 — An undefined name in #if</b></summary>
+
+```c
+/* RAW — an undefined name in #if is 0, without a word: a misspelt option
+   turns its feature off */
+#if ENABLE_TRACNG
+#endif
+```
+```c
+/* SAFE — ask whether it is defined */
+#if defined(ENABLE_TRACING)
+#define TRACE_ON 1
+#else
+#define TRACE_ON 0
+#endif
+```
+> Buys you: a test of what you named. `-Wundef` reports the RAW form;
+> MISRA C:2012 rule 20.9.
+
+</details>
+
+<details>
+<summary><b>2 — A configuration the code does not handle</b></summary>
+
+```c
+/* RAW — on any other target the fast path is gone, and nothing says so */
+#if defined(__x86_64__)
+    /* the fast path */
+#endif
+```
+```c
+/* SAFE — a configuration the code cannot serve stops the build, with a reason */
+#if !defined(UINT64_MAX)
+#error "this module needs 64-bit integers"
+#endif
+```
+> Buys you: a build that fails where it would be wrong. Canon-C's headers
+> do the same: `types.h` without the exact-width integers, `compare.h`
+> under finite math.
+
+</details>
+
+Canon-C's own options (`NDEBUG`, `CANON_NO_REQUIRE`, `CANON_STRICT`,
+`CANON_FREESTANDING`, `CANON_LIFETIME_DEBUG`, `CANON_ALLOW_FINITE_MATH`)
+are the build's, set on the compiler's command line: a `#define` before one
+file's `#include` sets it for that file alone, and every other file's copy
+of the same header behaves as before. Code turned off with `#if 0` is
+better deleted: version control keeps it.
 
 [↑ Back to constructs](#table-of-c-constructs)
 
@@ -2071,34 +3904,3 @@ static_require(BUFFER_SIZE >= 1024,   buffer_too_small);
 [↑ Back to constructs](#table-of-c-constructs)
 
 ---
-
-<a name="not-yet"></a>
-## Not yet
-
-[↑ Back to constructs](#table-of-c-constructs)
-
-**Entries not written yet**, a section of the table at a time, each
-section a record of its own, its blocks built by CI as the ones above:
-
-- Aggregates: `struct`, `union`, `enum`, bitfields, flexible array members.
-- Operators: `++` and `--`, assignment, `&&` `||` `!`, `?:`, `sizeof` and
-  `_Alignof`, casts, `&` and `*`, `.` and `->`.
-- Control flow: `if`, `switch`, `for`, `while`, `do`, `break` and
-  `continue`, `return`.
-- Functions: definitions, parameters, return values, function pointers,
-  variadic functions.
-- Memory: the string functions (`strcpy`, `strlen`, …).
-- Preprocessor: `#define`, `#include`, conditional compilation.
-
-**What the library does not have yet** that an entry above would use:
-
-- An element count for an array, one that refuses a pointer
-  ([`Array`](#c-array), case 1).
-- A checked conversion from a floating-point value to an integer
-  ([`Floating-point types`](#c-float), case 3).
-
-A comparison of floats within a tolerance is not on the list: the
-tolerance is the program's, not the library's
-([`Floating-point types`](#c-float), case 1).
-
-[↑ Back to constructs](#table-of-c-constructs)
