@@ -77002,3 +77002,125 @@ ThreadX's other Cortex-M ports under QEMU, the Cortex-M0, M7, M33 and
 M55; its RISC-V ports under QEMU; failed checks outside threads; the
 adapter's MISRA C:2012 analysis, and a guard against ThreadX's error
 checking turned off.
+
+---
+
+## VERIFY-325: Pre-registration — '92, ThreadX's Sixth Record: the Adapter's Test and the Guide's Examples on ThreadX's Cortex-M0, M7, M33 and M55 Ports under QEMU, a Job a Core in `20 · ThreadX`, the M4's Kept
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-325 |
+| **Date**       | 2026-12-22 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | dac6ccf4 (VERIFY-324's change; its close is pushed with this): `2` #265, `8` #365 and `20` #5 green; `17` #91 (80b9232d) green, its last run. |
+| **Scope**      | `tools/cortexm/startup.c`: its vector table's PendSV and SysTick entries a program's own handlers where it has them; `tools/cortexm/README.md`. `tools/threadx/cortex_m.c`, `cortex_m4.c` renamed and made one for every core: no vector table of its own, no VTOR. `tools/threadx/cortex-m0plus.cmake`, `cortex-m7f.cmake`, `cortex-m33f.cmake` and `cortex-m55f.cmake`, new. `tools/threadx/adapter.py`: `cortex-m CPU` for the five cores, in place of `cortex-m4`. `.github/workflows/threadx.yml`: `adapter-cortex-m`, a job a core, in place of `adapter-cortex-m4`. Comments in `nucleo.py`, `adapter_test.c`, the two examples and `integrations/threadx/canon_threadx.h`. `tools/threadx/README.md`, `docs/threadx/README.md`, `.github/workflows/README.md` row 20 and `README.md`. No code of the header, the test or the examples. |
+| **Category**   | To-do item '92, its sixth record: the first of the software parts the author chose on 2026-12-22, ThreadX's other Cortex-M ports. Nothing of ThreadX is built or run in the workspace that wrote this record. |
+
+### What is missing
+
+The adapter runs on ThreadX's Linux port and on one of its Cortex-M
+ports, the M4's (VERIFY-323). ThreadX has a port for each Cortex-M core,
+and Canon-C's own tests run four more under QEMU: the Cortex-M0+ on the
+micro:bit, the M7 on `mps2-an500`, the M33 on `mps2-an505` and the M55
+on `mps3-an547`, the last two in their Secure state (VERIFY-303). On
+those, ThreadX's ports differ from the M4's: Armv6-M's instructions and
+two bits of priority, the M7's double-precision registers, Armv8-M's
+stack limits and its TrustZone. And the M4's `cortex_m4.c` points VTOR
+at a table of its own, which a Cortex-M0 has no VTOR for.
+
+### What is decided
+
+- **The cores**: those of Canon-C's Cortex-M tests under QEMU
+  (`tools/cortexm/cortexm.py`), with their flags, boards and memory as
+  those tests have them. ThreadX's port for each: `cortex_m0` for
+  `m0plus` (Armv6-M; ThreadX has no M0+ port of its own), `cortex_m4`,
+  `cortex_m7`, `cortex_m33` and `cortex_m55`.
+- **A toolchain file a core**, laid out as `cortex-m4f.cmake`: ThreadX's
+  own for the port with the core's flags. `cortex-m0plus.cmake`:
+  `-mcpu=cortex-m0plus`, soft float; `cortex-m7f.cmake`: FPv5-D16, hard;
+  `cortex-m33f.cmake` and `cortex-m55f.cmake`: hard float with the core's
+  FPU (`-mfpu=auto`), and `TX_SINGLE_MODE_SECURE`, the ports' mode for
+  ThreadX wholly in the Secure state, where the boards start and Canon-C's
+  tests run, with no Non-secure side calling into it.
+- **The vector table, `startup.c`'s.** Its PendSV and SysTick entries are
+  weak aliases of its fault handler, `PendSV_Handler` and
+  `SysTick_Handler`: a program's own take their place, ThreadX's port
+  giving the first, `cortex_m.c` the second; Canon-C's tests, which give
+  neither, are as before. `cortex_m.c` keeps `_tx_initialize_low_level`
+  and the tick, and drops its table and its VTOR write; it gives the
+  processor's clock no default, `CANON_THREADX_CLOCK_HZ` an error if
+  missing: 16 MHz on the micro:bit, 25 on `mps2-an386` and `mps2-an500`,
+  20 on `mps2-an505`, 32 on `mps3-an547`, 16 for the NUCLEO-F446RE.
+- **`adapter.py cortex-m CPU`**: the M4's leg for each core, its notices
+  as the M4's, titled "threadx adapter cortex-CPU", naming the core's
+  port, its board, and soft or hard float; `m4`'s goes on to the
+  NUCLEO-F446RE's programs, as VERIFY-324's did.
+- **`adapter-cortex-m`**, a job a core, `m0plus`, `m4`, `m7`, `m33` and
+  `m55`, in place of `adapter-cortex-m4`; `m4`'s alone runs `nucleo.py
+  --qemu` and attaches `threadx-nucleo-f446re`.
+
+### Measured here
+
+- **The changed `startup.c` and `cortex_m.c`**, by `arm-none-eabi-gcc`
+  13.2.1 at Canon-C's warnings with each core's flags, `cortex_m.c`
+  against a stub of ThreadX's API written here: no diagnostic. With
+  stand-ins written here for what the port gives, `PendSV_Handler` in an
+  archive's member beside a function the program calls, as the port has
+  it beside `_tx_thread_schedule`, on QEMU 8.2.2's five boards: the
+  program's own handlers reached through `startup.c`'s table, a pended
+  PendSV once, 200 ticks of SysTick in 2.05 to 2.08 s at the clocks above
+  (an earlier 4.60 s on the micro:bit, not seen again: 100 ticks in
+  1.06 s, 400 in 4.06 s, 200 in 2.05 s), `.data` right, exit status 3.
+  The micro:bit read SHPR3 back as 0x40C00000, two bits of priority. Its
+  nRF51 has no SysTick, which QEMU's model gives its core all the same.
+- **The four toolchain files**, on a CMake project of my own: each builds
+  C and assembly with the core's build attributes as `cortexm.py` lists
+  them; `TX_SINGLE_MODE_SECURE` reaches both in `m33`'s and `m55`'s, and
+  neither in `m0plus`'s.
+- **The leg, end to end, for the five cores**, with stand-ins for
+  ThreadX's library, the test and the examples: built, linked with each
+  board's memory, run on each board, and `m4`'s board programs on
+  `netduinoplus2`, as for the M4 before.
+- **Canon-C's own Cortex-M tests with the changed `startup.c`**,
+  `cortexm.py run CPU newlib` for the five CPUs, Ubuntu's toolchain, the
+  four build types: twenty lines, #265's notices, times aside.
+- **ThreadX's sources, read**: each of the four ports defines
+  `PendSV_Handler` and `_tx_timer_interrupt`; none reads VTOR, and none
+  uses `_tx_thread_system_stack_ptr`, which the M0's names but does not
+  read. The M33's and M55's single Secure mode: a thread's first return
+  0xFFFFFFFD, the secure-stack calls `TX_FEATURE_NOT_ENABLED`. Their
+  `tx_port.h`: no bare `asm`, no braced groups, no binary constants; the
+  M7's is the M4's but for its version string, the M55's the M33's.
+- **`which_workflows.py`**: `2`, `8`, `17` and `20`.
+- **`8`'s steps**, at a commit of the change: 28 steps, 0 failed; every
+  line of the checks #365's but the bases and "9849
+  .github/workflows/threadx.yml". **`17`'s two checks**: #91's two lines.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **The workflows**: `2`, `8`, `17` and `20` run from the push, four, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| T2 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #365's but the bases and "9849 .github/workflows/threadx.yml". | a failure, an annotation, or another line | H: run here |
+| T3 | **`2` as #265**: its 125 jobs green; its notices #265's 335, compared as sets, but for times, GitHub's notices of queue times, the `armhf-native` legs' processors and the Actions cache's warnings. | a failure, another job, or another notice | H: its twenty Ubuntu newlib Cortex-M legs run here as #265's |
+| T4 | **`17`**: green; its two notices #91's, and no other annotation. | another notice, or a failure | H: run here |
+| T5 | **`20`'s jobs and the M4's**: ten jobs, all green, `adapter-cortex-m4` no more; the probe jobs' three notices and each `adapter-linux` job's six #5's. `adapter-cortex-m (m4)` posts #5's nine of `adapter-cortex-m4` but: the two runs of the test name "cortex_m.c" for "cortex_m4.c"; each size's text less than #5's by 64 to 640 bytes, `cortex_m.c`'s table and its alignment gone, data and bss #5's; the board's run names "cortex_m.c", its sizes the `mps2-an386` programs' of the same run; its `SHA256SUMS` other hashes. The artifact `threadx-nucleo-f446re` attached again. | a failure, or another notice | H: no other code changes; the stand-ins ran so |
+| T6 | **The four new cores**: for each, "ThreadX at b2868c3d2849, its 9028 files as pinned, built by its CMake with" its toolchain file; "adapter_test.c (contracts on), arm-none-eabi-gcc 13.2.1 FLOAT at -std=c99 -Wall -Wextra -Wpedantic -Werror -O2, linked with ThreadX's PORT port, cortex_m.c and tools/cortexm/startup.c, run on QEMU 8.2.2's BOARD: exit 0; 184 checks, 184 as expected", and under `CANON_NO_REQUIRE` "exit 0; 145 checks, 145 as expected"; "examples (failed_check.c, producer_consumer.c), …: 2 of 2 exit 0 and print their .out"; FLOAT, PORT and BOARD "soft float", "Cortex-M0" and "microbit", then "hard float" with "Cortex-M7" and "mps2-an500", "Cortex-M33" and "mps2-an505", "Cortex-M55" and "mps3-an547"; each run of the test printing, line for line, what the same build printed at i386. | a build, an exit, a count, or a line that differs | M: the ports' first build here, their `tx_port.h` at -Wpedantic not compiled before |
+| T7 | **Their sizes**: a notice a core; each program's data and bss together under 96 KiB, its text and data within its board's flash, 512 KiB on `mps3-an547`, 4 MiB on the others. | a program over either bound | H: the M4's programs' 75 KiB of RAM, the same statics |
+
+Of `20`'s notices, eighteen #5's; with T5's six others, and T6's four
+and T7's one for each new core, 44.
+
+**Not predicted**: the jobs' times; the sizes past T7's bounds; the new
+SHA-256s of the board's programs.
+
+### What follows
+
+If T1 to T7 hold, the adapter runs on five of ThreadX's Cortex-M ports
+under QEMU, the Armv6-M, Armv7-M and Armv8-M ones, with one start-up and
+one low-level file for all. Next of the software parts the author chose:
+ThreadX's RISC-V ports under QEMU; then failed checks outside threads;
+then the adapter's MISRA C:2012 analysis and a guard against ThreadX's
+error checking turned off. When those are done, one message to
+Frederic, as the author asked on 2026-12-22: the guide, what CI tests,
+and the boards to run on.
