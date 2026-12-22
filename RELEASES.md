@@ -13,11 +13,74 @@ Only versions ≥ v1.2.0 are considered semantically frozen.
 No released code has been retroactively changed.
 Only documentation and classification have been clarified.
 
+## Release plan: v2.0.0
+
+The next release is v2.0.0, the project's first at the Eclipse Foundation,
+planned for the first half of 2027. The date may move; the conditions below
+do not.
+
+It is a major release because a program written for v1.3.0 has names to
+change ("Since v1.3.0", below), and a breaking change asks for one
+(`CONTRIBUTING.md`). It is also the first under the MIT License: v1.3.0 is
+under MPL-2.0, all but six files of it.
+
+**Before it:**
+
+- [ ] The Eclipse Foundation's progress review 2027.01 has passed, after
+      which the project may release for a year, and the licence the
+      Foundation records for the project agrees with `LICENSE`.
+- [ ] Every file carries its copyright and licence notice.
+- [ ] `algo/` and `util/`, which are tested but not proved, have been
+      reviewed function by function against what their comments promise.
+- [ ] "Since v1.3.0" is complete: each change a program has to follow, and
+      what to write instead.
+- [ ] A release candidate, `v2.0.0-rc1`, has been out for at least four
+      weeks, and every report on it has an answer.
+- [ ] Every workflow that a push runs passes on the commit released.
+
+**With it:** the tagged sources on GitHub, labelled as incubating, as the
+Foundation asks of a project in that phase; a software bill of materials
+(SBOM); and the state of its checks, `docs/status.md` at that commit.
+
+**After it:** a CMake target to link, with `find_package` and a pkg-config
+file, then the package managers (`docs/for-future.md`), and the
+certification package (issue #15).
+
+A change to this plan is made here and announced on the project's mailing
+list, [canon-c-dev](https://accounts.eclipse.org/mailing-list/canon-c-dev).
+
 ## Since v1.3.0
 
-Changes on `master` that a caller of v1.3.0 can observe, each with its
-record; v1.3.0 itself is not changed.
+Changes on `master` that a caller of v1.3.0 can observe; v1.3.0 itself is
+not changed.
 
+### Names and files to change
+
+| in v1.3.0 | now |
+|---|---|
+| `core/primitives/limits.h` | the types' limits are in `core/primitives/types.h`, the sizes, alignments and capacities in `core/primitives/sizes.h`, the pointer tags' constants in `core/primitives/ptr.h` (VERIFY-140) |
+| `util/time.h` | `util/stopwatch.h` (VERIFY-143) |
+| `canon_vec_T`, `canon_deque_T`, `canon_stack_T`, `canon_queue_T`, and their functions | `vec_T`, `deque_T`, `stack_T`, `queue_T`: `canon_vec_int_push` is `vec_int_push` |
+| `hm_key_t`, `hm_val_t` | `hashmap_key_t`, `hashmap_val_t`, or with the map's own prefix where it has one: `option_hm_val_t` is `option_hashmap_val_t` (VERIFY-054) |
+| `CANON_C_DEFINE_OPTION`, `CANON_C_DEFINE_RESULT` | `CANON_OPTION`, `CANON_RESULT` |
+| `CANON_OPTION(usize)` before `data/bitset.h` | nothing: the header makes it. A program that makes it first defines `CANON_OPTION_USIZE_DEFINED` too |
+| `SCOPE_DEFER { cleanup; }`, `defer { cleanup; }` | `DEFER(cleanup) { body }`. The old form ran the cleanup where it stood; this one runs it after the body, but not if a `break`, a `return` or a `goto` leaves the body (`core/scope.h`) |
+| `REGION_SCOPE(r)` | `region_begin(&r)` and `region_end(&r)` (`core/region.h` says why) |
+| `CANON_PANIC(msg)`, defined by the program | a handler, installed by `contract_set_handler()`: a panic is a failed contract |
+| a `const` object given to a function that returns a writable view: `arena_as_bytes`, `arena_buffer_bytes`, `arena_free_bytes`, `pool_as_bytes`, `pool_reserved_bytes`, `bitset_as_bytes`, `pq_as_bytes`, `pq_T_as_bytes`, `stringbuf_as_bytes`, `stringbuf_buffer_bytes`, `pool_get` | the read-only view: the same name with `_cbytes` for `_bytes`, and `pool_get_const` (API-001) |
+
+Checked on 2026-12-22 with v1.3.0's own 51 test programs, these names
+changed in them (and in one a call of an internal function): 44 pass on
+`master`; six fail, each only where it expects a behaviour that the next
+list says has changed; the last tests `SCOPE_DEFER` itself.
+
+### Behaviour
+
+Each with its record. The changes made before VERIFY-173 are not all here
+yet (the plan, above).
+
+- **`smallvec_T_as_vec`** gives a view whose length is the smallvec's, where
+  it was 0 and showed none of its elements (VERIFY-053).
 - **`ERR_EMPTY` (104)** is a new `Error`: a container holds no element to
   take or read. The pops of an empty container return it, where they
   returned `ERR_INVALID_STATE`: `vec`'s `pop` and `remove`, `deque`'s
