@@ -77491,6 +77491,7 @@ against ThreadX's error checking turned off.
 | **ID**         | VERIFY-328 |
 | **Date**       | 2026-12-22 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-23 — Scored: W1 to W12 MATCH. CLOSED: twelve of twelve ("Scored", below). `1` #178, `2` #267, `3` #185, `8` #370 and `17` #95 green; `util/`'s defects are fixed on every compiler and target the workflows build for: a write whose close fails says so, a read gives the whole of a file or an error, `random_seed` gives PCG's published numbers. The Status above is the record as committed. |
 | **Baseline**   | 1bb2f292 (VERIFY-327's change; its close and v2.0.0's release plan are pushed with this): `8` #369 and `17` #94 green. 706b9c9b (VERIFY-325's change): `2` #266 green. 71f3a193 (VERIFY-321's change): `1` #177 and `3` #184 green. |
 | **Scope**      | `util/file.h`: `file_read_stream_()`, `file_read_all_arena()`, `file_read_all()` and `file_write_all()`. `util/random.h`: `random_seed()`. `util/str/str.h`: `str_alloc_sub()`. `util/str/intern.h`: `intern_pool_init()`. `util/str/str_view.h`: `str_view_from_len()`. `util/stopwatch.h`: `stopwatch_ticks_to_ns_()`, new and internal, for `stopwatch_now_ns_()` on Windows. Comments of these, of `util/str/str_join.h` and of `util/parse.h`. Their tests in `test/util/`, and `test/support/file_failures.h`, new. `tools/size/pins.txt` and `tools/metrics/pins.txt`. `RELEASES.md`, `docs/code-size.md`, `docs/implementation-defined.md`, `docs/thread-safety.md` and `docs/traceability.md`. No name, parameter or result type of the API; nothing of `core/`, `semantics/`, `data/` or `algo/`. |
 | **Category**   | The first of three steps, in the author's order of 2026-12-22: "Fixes, API, then ThreadX (Recommended)". `util/` is tested, not proved: its verification comes later. |
@@ -77645,3 +77646,33 @@ step: the API of `util/` and `algo/`, every public function's name,
 parameters, result and errors, and each change the author's to decide. Then
 the third: ThreadX's last software part, the adapter's MISRA C:2012
 analysis and a guard against ThreadX's error checking turned off.
+
+### Scored (2026-12-23)
+
+The push of b5bb20d7, 8608829a, 363a4e97 and 0416d57e started `1` #178, `2`
+#267, `3` #185, `8` #370 and `17` #95, each at its first attempt, all five
+green.
+
+| # | scored |
+|---|--------|
+| W1 | **MATCH.** `1`, `2`, `3`, `8` and `17` ran from the push, and no other; its three earlier commits started none. |
+| W2 | **MATCH.** `1`'s 41 jobs green; its notices #177's, compared as sets, GitHub's four on queue times aside; one warning, of MSYS2's cache at `mingw`. No other annotation. |
+| W3 | **MATCH.** The 180 notices "63 tests, N passed, …" as #266's, "as pinned". `file_test` passes at `gaisler ncc`'s rv32 and rv64, at `rh850` and `rh850-soft`, at `tc161` and `tc162`, "62 passed, 0 failed" each, and at `wasm`, "59 passed, 0 failed"; `random_test` fails as pinned at AVR, RX and ERC32, and passes at the MSP430's two models. |
+| W4 | **MATCH.** The counts of tests and of what the test binaries hold are #266's, notice for notice. |
+| W5 | **MATCH.** #266's lines; at `e200`, `random_test.c` at `-O2` in VLE, and no other unit. |
+| W6 | **MATCH.** The three targets' totals as measured here, "427872 tokens", "as pinned: 60 rows, 840 figures", "metrics pins: as pinned, 920 functions, complexity and statements", the complexity's bands and "statements 9643 in all"; `file_read_stream_` the fifth longest, 58. |
+| W7 | **MATCH.** `2`'s 125 jobs green; its 335 notices, one of them GitHub's on queue times, #266's but those of W6; no other annotation. |
+| W8 | **MATCH.** The analyzers and `coverage` green; "MC/DC 2335 / 2464" and #184's eight rows; every other notice #184's, MSVC's "17 finding(s): 0 in the library's headers, 17 in the tests" among them; Cppcheck passes on the three systems. |
+| W9 | **MATCH.** CompCert's 21 legs green, each pinned one "as pinned", their notices #184's. |
+| W10 | **MATCH.** At `aarch64-macos`, "19 of 469 functions store through a stack pointer not 16-aligned, in 19 test(s)", the nineteen `main`s of #184, and "47 leave it unaligned between two instructions, in 39 test(s)"; at the two AArch64 Linux legs "1 of 472" and "0". |
+| W11 | **MATCH.** `8`'s two jobs green, neither with an annotation; its lines #369's, the bases aside, Record coverage's report among them. |
+| W12 | **MATCH.** `17` green, its two notices #94's, and no other annotation. |
+
+Twelve of twelve.
+
+**Not predicted.** CompCert's preludes read three functions more on each
+AArch64 leg: 469 where they were 466, and 472 where they were 469.
+
+**Closed.** `util/` does what its comments say, as far as it was read and
+its tests go. Next, its functions themselves, as the author chose them on
+2026-12-22, before v2.0.0 holds them.
