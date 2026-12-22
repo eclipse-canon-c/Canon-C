@@ -76849,6 +76849,7 @@ OpenOCD, what they print read by semihosting.
 | **ID**         | VERIFY-324 |
 | **Date**       | 2026-12-22 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI, and nothing of it has run on the board. |
+| **Status update** | 2026-12-22 — Scored: S1 to S7 MATCH; S8 not run. CLOSED: seven of seven scored ("Scored", below). `2` #265, `8` #365 and `20` #5 green; `2`'s notices #264's, the shared start-up's copy of `.data` moving none of Canon-C's Cortex-M results; the NUCLEO-F446RE's four programs built, run on QEMU's `netduinoplus2`, printing what they printed on `mps2-an386` and at i386, checked there by `nucleo.py --qemu`, and attached as the artifact `threadx-nucleo-f446re`. S8 not run: the author has no board at hand; as the author chose on 2026-12-22, the board's run is a record of its own, once a board and who runs it are known. The Status above is the record as committed. |
 | **Baseline**   | 80b9232d (VERIFY-323's change; its close is pushed with this): `8` #364 and `20` #4 green; `2` #264 (71f3a193), its last run, green. |
 | **Scope**      | `tools/cortexm/cortexm.ld` and `startup.c`: `.data` kept in flash and copied to RAM at start, as a board needs; `tools/cortexm/README.md`. `tools/threadx/nucleo.py`, new: the board, for `adapter.py`, and the author's script. `tools/threadx/adapter.py`: the board's programs linked, run on QEMU's `netduinoplus2` and kept with what each printed. `.github/workflows/threadx.yml`: the script run on QEMU, and the programs attached as an artifact. `tools/threadx/README.md`, `docs/threadx/README.md` and `.github/workflows/README.md` row 20. No header, test or example; no other workflow. |
 | **Category**   | To-do item '92, its fifth record: the board, as the author chose on 2026-12-21 and 2026-12-22. Nothing of ThreadX is built or run in the workspace that wrote this record; only the author's run of the script touches the board. |
@@ -76967,3 +76968,37 @@ ThreadX's Linux port and under QEMU, with the board's programs built,
 kept and checked by CI. Then '92 is done but for what its guide says is
 not: among it, a MISRA analysis of the adapter. Next on the author's
 list: '52, '40, '43 (deferred), '10 and '64.
+
+### Scored (2026-12-22)
+
+The push of febb4ce3, d7e743dc and dac6ccf4 started `2` #265, `8` #365 and
+`20` #5, each at its first attempt, all three green.
+
+| # | scored |
+|---|--------|
+| S1 | **MATCH.** `2`, `8` and `20` ran from the push, three, and no other; its two earlier commits started none. |
+| S2 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, line for line, its base too; the checks' 205 lines as measured here, "8989 .github/workflows/threadx.yml" and "workflow lists: 20 workflows, 874 files their jobs read against their paths: 0 problem(s)" among them. |
+| S3 | **MATCH.** `2`'s 125 jobs green; its 335 notices #264's, compared as sets, but for one notice of GitHub's on queue times in each, "Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times."; the `armhf-native` legs ran on the processor #264's had, "part 0xd49", all four. No other annotation. |
+| S4 | **MATCH.** `20`'s six jobs green; twenty of its twenty-four notices #4's, the probe jobs' three, each `adapter-linux` job's six and `adapter-cortex-m4`'s first five, its sizes among them, unchanged: the copy's 36 bytes of code taken up by the padding before `cortex_m4.c`'s table; the other four S5 to S7's. No other annotation. |
+| S5 | **MATCH.** "the NUCLEO-F446RE's 4 programs, the same objects linked for its memory (flash at 0x08000000, 512 KiB; RAM at 0x20000000, 128 KiB) with cortex_m4.c for its 16 MHz clock at reset, run on QEMU 8.2.2's netduinoplus2, an STM32F405: 4 of 4 exit 0 and print what they printed on mps2-an386"; their sizes "adapter_test (contracts on) 73392, 1864, 73896; adapter_test (CANON_NO_REQUIRE) 71088, 1864, 57324; failed_check 44152, 1864, 19388; producer_consumer 48392, 1864, 19572", the `mps2-an386` programs'. The four `.out` files' SHA-256s are those of what the programs printed on `mps2-an386` and at i386, 186, 147, 4 and 2 lines, the examples' the repository's `.out`. |
+| S6 | **MATCH.** "4 of 4 as expected on QEMU's netduinoplus2, an STM32F405: each printed its .out, line for line, took no fault, and QEMU exited 0", after "files: the 8 as SHA256SUMS gives them". |
+| S7 | **MATCH.** The run's one artifact, `threadx-nucleo-f446re`, "there will be 9 files uploaded", 663827 bytes, kept to 2027-03-21; the notice of its `SHA256SUMS` names the eight files, each with a SHA-256. |
+| S8 | **NOT RUN.** The author has no board at hand (2026-12-22). As the author chose that day, the board's run is a record of its own, with whoever runs it and the artifact of its day; S7's is kept to 2027-03-21. |
+
+Seven of seven scored, each a MATCH; S8 not run.
+
+**Not predicted.** On `netduinoplus2` each program ran in 0.1 s or less,
+"QEMU exit 0; 0.1 s" for the test with contracts on; `adapter-cortex-m4`
+took 37 s, `2` 24 minutes. The artifact's zip: "SHA256 digest of uploaded
+artifact zip is
+a9f3460823fc7fce69fe3fde6eee43b128e8188c0659e0d16fecc87bde6ecd08".
+
+**Closed.** The NUCLEO-F446RE's programs are built for the board, run on
+QEMU's STM32F405 and kept by CI, and the script that runs them on the
+board is in place, checked under QEMU. What the board says of them waits
+for a board, in a record of its own. Next, as the author chose on
+2026-12-22, the software of the integration, each part its own record:
+ThreadX's other Cortex-M ports under QEMU, the Cortex-M0, M7, M33 and
+M55; its RISC-V ports under QEMU; failed checks outside threads; the
+adapter's MISRA C:2012 analysis, and a guard against ThreadX's error
+checking turned off.
