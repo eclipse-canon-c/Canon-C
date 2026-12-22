@@ -42,7 +42,13 @@ name: "20 · ThreadX"
 # with one, on QEMU's virt machine: the test and the examples started and
 # linked as Canon-C's own RISC-V tests there are (tools/riscv/), with
 # picolibc, and with what the ports take from an application
-# (tools/threadx/riscv_virt.c and riscv_trap.S). Map:
+# (tools/threadx/riscv_virt.c and riscv_trap.S). VERIFY-327: checks that
+# fail outside a thread, where the author chose on 2026-12-22 that the
+# application's hook is called and then everything stops: each adapter job
+# runs tools/threadx/outside_test.c, a check that fails in a thread, before
+# tx_kernel_enter(), in tx_application_define(), in an interrupt and in a
+# timer's function; and m4-basepri is one more leg of adapter-cortex-m, the
+# M4's port built to mask interrupts by priority. Map:
 # .github/workflows/README.md.
 
 on:
@@ -175,12 +181,13 @@ jobs:
   adapter-cortex-m:
     # One job a core of Canon-C's Cortex-M tests under QEMU, ThreadX's port
     # for each (VERIFY-325; m4 since VERIFY-321, its job adapter-cortex-m4
-    # until VERIFY-325); m4's makes the NUCLEO-F446RE's programs too.
+    # until VERIFY-325); m4's makes the NUCLEO-F446RE's programs too, and
+    # m4-basepri is the M4's port masking by priority (VERIFY-327).
     name: "adapter-cortex-m (${{ matrix.cpu }})"
     strategy:
       fail-fast: false
       matrix:
-        cpu: [m0plus, m4, m7, m33, m55]
+        cpu: [m0plus, m4, m4-basepri, m7, m33, m55]
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin).
     runs-on: ubuntu-24.04

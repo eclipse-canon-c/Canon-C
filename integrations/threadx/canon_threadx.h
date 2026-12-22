@@ -80,7 +80,7 @@
  * correct outcome is TX_SUCCESS, creating and deleting among them, for
  * which any other status is a wrong call.
  *
- * -- Failed contracts: the integrator's hook, then the thread stops -----------
+ * -- Failed contracts: the integrator's hook, then the thread stops, or all --
  * canon_threadx_init() installs canon_threadx_contract_handler as Canon-C's
  * contract handler; call it in tx_application_define(), or before
  * tx_kernel_enter(), before any other Canon-C call. The handler calls the
@@ -92,16 +92,24 @@
  *
  * which records or reports the failure, and may put the system in its safe
  * state or reset it; a program that installs the handler does not link
- * without it. If it returns, the handler suspends the thread
- * tx_thread_identify() names, for good: it suspends it again whenever it
- * is resumed, and never returns to the code whose check failed. The other
- * threads run on, and can see the thread suspended. Where no thread made
- * the call, the handler loops forever instead: in tx_application_define(),
- * where tx_thread_identify() names none. In an interrupt handler it names
- * the thread the interrupt stopped, which the handler suspends before it
- * loops forever in the interrupt; in a timer's expiration function it names
- * ThreadX's timer thread, and every timer and timeout stops with it: make
- * Canon-C's checked calls from threads.
+ * without it. If it returns, the handler never returns to the code whose
+ * check failed. The author's choices of 2026-12-21 and 2026-12-22:
+ *
+ *   - In a thread, it suspends that thread for good, again whenever it is
+ *     resumed. The other threads run on, and can see it suspended.
+ *   - Anywhere else, it stops everything: ThreadX's interrupts off, and an
+ *     endless loop. That is before tx_kernel_enter(), in
+ *     tx_application_define(), in an interrupt handler, and in a timer's
+ *     expiration function, which ThreadX's own timer thread runs. No thread
+ *     is at fault there; a watchdog can reset the system (VERIFY-327).
+ *
+ * tx_thread_sleep(0) tells the two apart: it returns at once, TX_SUCCESS in
+ * a thread of the application and TX_CALLER_ERROR anywhere else. The hook
+ * may ask it too: outside a thread it must not wait, and what
+ * tx_thread_identify() names is not at fault. An interrupt handler is one
+ * to ThreadX if it runs in a Cortex-M's handler mode, or between
+ * _tx_thread_context_save() and _tx_thread_context_restore() on a port that
+ * asks for them; make no Canon-C call in any other.
  *
  * -- Arenas on byte pools ---------------------------------------------------------
  * canon_threadx_arena_create() takes one block of a byte pool for an arena,
@@ -455,33 +463,48 @@ static inline Error canon_threadx_arena_release(borrowed(Arena*) arena) {
 }
 
 /* ============================================================================
-   FAILED CONTRACTS: THE INTEGRATOR'S HOOK, THEN THE THREAD STOPS
+   FAILED CONTRACTS: THE INTEGRATOR'S HOOK, THEN THE THREAD STOPS, OR ALL
    ============================================================================ */
+
+/* What turns ThreadX's interrupts off in tx_interrupt_control(). A Cortex-M
+   port built to mask them by priority (TX_PORT_USE_BASEPRI) writes it to
+   BASEPRI, where TX_INT_DISABLE, 1, masks none on a chip with fewer than 8
+   bits of priority; TX_PORT_BASEPRI is what its own services write. */
+#if defined(TX_PORT_USE_BASEPRI)
+#define CANON_THREADX_INTERRUPTS_OFF_ ((UINT) (TX_PORT_BASEPRI))
+#else
+#define CANON_THREADX_INTERRUPTS_OFF_ ((UINT) TX_INT_DISABLE)
+#endif
 
 /**
  * @brief The integrator's: records or reports a failed contract, and may
  *        reset the system. If it returns, the thread that failed is
- *        suspended for good.
+ *        suspended for good, or, outside a thread, everything stops.
  *
- * Declared here, defined by the application.
+ * Declared here, defined by the application. Runs where the check failed:
+ * in the thread, or in an interrupt, a timer's expiration function, or
+ * start-up, where it must not wait.
  */
 void canon_threadx_contract_failed(const char* file, int line, const char* func,
                                    const char* expr, const char* msg);
 
 /**
  * @brief Canon-C's contract handler for a ThreadX application: the
- *        integrator's hook, then the calling thread suspended for good, or,
- *        where no thread called, an endless loop. Does not return.
+ *        integrator's hook; then, in a thread, that thread suspended for
+ *        good; anywhere else, ThreadX's interrupts off and an endless loop.
+ *        Does not return.
  */
 static inline void canon_threadx_contract_handler(const char* file, int line, const char* func,
                                                   const char* expr, const char* msg) {
-    TX_THREAD* self;
     canon_threadx_contract_failed(file, line, func, expr, msg);
-    self = tx_thread_identify();
-    for (;;) {
-        if (self != TX_NULL) {
+    if (tx_thread_sleep(0) == TX_SUCCESS) {    /* a thread of the application */
+        TX_THREAD* self = tx_thread_identify();
+        for (;;) {
             (void)tx_thread_suspend(self);
         }
+    }
+    (void)tx_interrupt_control(CANON_THREADX_INTERRUPTS_OFF_);
+    for (;;) {
     }
 }
 

@@ -33,7 +33,7 @@ It gives four things:
   `Error`.
 - **Arenas on byte pools**.
 - **A contract handler** that stops the thread whose check failed, and no
-  other.
+  other; or everything, where a check fails outside any thread.
 
 The application supplies one function, the hook a failed check calls:
 
@@ -43,8 +43,9 @@ void canon_threadx_contract_failed(const char* file, int line, const char* func,
 ```
 
 It records or reports the failure, and may put the system in its safe state
-or reset it. If it returns, the thread that failed is suspended for good. A
-program that installs the adapter's handler does not link without it.
+or reset it. If it returns, the thread that failed is suspended for good, or,
+outside a thread, everything stops. A program that installs the adapter's
+handler does not link without it.
 
 The pieces, in the order a program puts them:
 
@@ -190,32 +191,57 @@ Canon-C checks its functions' preconditions at run time with `require()`
 adapter passes ThreadX's wrong calls to the same handler. The handler must
 not return. By default it writes to `stderr` and calls `abort()`, which
 would stop every thread. `canon_threadx_init()` installs
-`canon_threadx_contract_handler` in its place, which, as the author chose on
-2026-12-21:
+`canon_threadx_contract_handler` in its place. It calls the application's
+`canon_threadx_contract_failed()`, with the file, line, function, expression
+and message of the check, and then, if that returns, as the author chose on
+2026-12-21 and 2026-12-22:
 
-1. calls the application's `canon_threadx_contract_failed()`, with the file,
-   line, function, expression and message of the check;
-2. then, if that returns, suspends the thread `tx_thread_identify()` names,
-   and suspends it again whenever it is resumed: it never returns to the
-   code whose check failed. The other threads run on, and can see it
-   suspended (`tx_thread_info_get`).
+- **in a thread**, it suspends that thread, and again whenever it is
+  resumed: it never returns to the code whose check failed. The other
+  threads run on, and can see it suspended (`tx_thread_info_get`);
+- **anywhere else**, it stops everything: ThreadX's interrupts off, and an
+  endless loop. That is before `tx_kernel_enter()`, in
+  `tx_application_define()`, in an interrupt handler, and in a timer's
+  expiration function, which ThreadX's own timer thread runs. No thread is
+  at fault there: the one an interrupt stopped did nothing wrong, and
+  without the timer thread the others would run on with no timeout ever
+  ending. A watchdog can then reset the system (VERIFY-327).
 
 Points to keep in mind:
 
-- **Make Canon-C's checked calls from threads.** Where no thread made the
-  call, the handler loops forever after the hook: in
-  `tx_application_define()`, where `tx_thread_identify()` names no thread.
-  In an interrupt handler it names the thread the interrupt stopped, which
-  the handler suspends before it loops forever in the interrupt; in a
-  timer's expiration function it names ThreadX's timer thread, and every
-  timer and timeout stops with it.
+- **The usual mistake outside a thread is a call that waits.** Only a thread
+  may wait: anywhere else ThreadX refuses any wait but `TX_NO_WAIT`, as
+  `TX_WAIT_ERROR`, a wrong call.
+- **The hook runs where the check failed**: in the thread, on its stack, or
+  in the interrupt, the timer's function or start-up. There it must not
+  wait, and what `tx_thread_identify()` names is not at fault.
+  `tx_thread_sleep(0)` tells it which: it returns at once, `TX_SUCCESS` in a
+  thread of the application and `TX_CALLER_ERROR` anywhere else. A check
+  that fails in the hook calls the hook again: keep what it calls small.
+- **A timer's function has little stack**: that of ThreadX's timer thread,
+  `TX_TIMER_THREAD_STACK_SIZE`, 1024 bytes unless the application says more
+  on the Cortex-M and RISC-V ports. A hook that prints with `printf` may not
+  fit there.
+- **Where everything stops, the hook is the last of the application to
+  run**: what must be left safe, an output or a motor, it leaves so.
+- **"Interrupts off" is ThreadX's**, by `tx_interrupt_control()`: on most
+  ports, all the processor can mask. A Cortex-M port built to mask them by
+  priority (`TX_PORT_USE_BASEPRI`) masks `TX_PORT_BASEPRI` and the less
+  urgent; the more urgent run on, as they do through everything ThreadX does.
+- **An interrupt handler that calls Canon-C must be one ThreadX knows of.**
+  On a Cortex-M every one is. On a port whose handlers begin with
+  `_tx_thread_context_save()`, RISC-V's among them, one that does not begin
+  so looks like the thread it stopped.
+- **A suspended thread keeps what it holds**: a mutex it owned, an arena's
+  memory. A thread that waits for it waits its whole timeout, and for good
+  with `TX_WAIT_FOREVER`.
 - **Install the handler first**, in `tx_application_define()` or before
   `tx_kernel_enter()`: a check that fails before reaches the default
   handler. `contract_set_handler()` is not thread-safe; call
   `canon_threadx_init()` once, before the threads run
-  (`docs/thread-safety.md`).
-- **The hook runs in the failing thread**, on its stack, before it is
-  suspended.
+  (`docs/thread-safety.md`). On ThreadX's Linux port, any call to ThreadX
+  before `tx_kernel_enter()` waits for good on a lock not yet made: there
+  the handler stops so, after the hook, which must not call ThreadX either.
 - **Canon-C's checks are on** unless `CANON_NO_REQUIRE` is defined, which
   `contract.h` keeps for builds whose formal proof covers every call site;
   the adapter's wrong calls then come back as `Error` values, and nothing
@@ -316,6 +342,16 @@ printing what its `.out` file beside it holds:
   checks with contracts on and 145 under `CANON_NO_REQUIRE`, as at i386, at
   64 bits 183 and 144, as at x86_64, and each example's `.out`. Each job
   posts each program's size too (VERIFY-326).
+- **A check that fails outside a thread, in every one of these jobs.**
+  `tools/threadx/outside_test.c`, built five times: its check fails in a
+  thread, before `tx_kernel_enter()`, in `tx_application_define()`, in the
+  tick's interrupt, or in a timer's function. In a thread, that thread is
+  suspended, and another thread, a timer and the interrupt are seen to run
+  on. In the other four the hook is called once and the interrupts are
+  turned off, and the program, watched for 2 seconds, 200 ticks, more, runs
+  nothing else (VERIFY-327). `adapter-cortex-m`'s `m4-basepri` runs all of
+  this and the test on the M4's port built to mask interrupts by priority
+  (`TX_PORT_USE_BASEPRI`), which ThreadX's own builds do not try.
 - **The NUCLEO-F446RE's programs**, by the `m4` job. The same objects,
   linked for the board's memory (flash at 0x08000000, RAM at 0x20000000)
   with `cortex_m.c` built for its 16 MHz clock at reset; each run on QEMU's

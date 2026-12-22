@@ -83,6 +83,21 @@ with its `.out` file (VERIFY-322; under QEMU, VERIFY-323 and VERIFY-326);
 `cortex-m` and `riscv` post each program's size too, as `arm-none-eabi-size`
 and `riscv64-unknown-elf-size` give it.
 
+Each then builds `outside_test.c` five times, once for each place its check
+can fail, and runs it (VERIFY-327): in a thread, before `tx_kernel_enter()`,
+in `tx_application_define()`, in the tick's interrupt, and in a timer's
+function. The first must exit 0, the thread at fault suspended and a second
+thread, a timer and the interrupt seen to run on. The other four must stop:
+`adapter.py` watches each for 2 seconds after its last line, the handler
+turning the interrupts off, then ends it, and fails the leg if it printed
+anything more or ended by itself. The tick's interrupt runs the program's
+part by the linker's `--wrap`, so `cortex_m.c`, `riscv_virt.c` and ThreadX
+are as they are for the other programs. `cortex-m m4-basepri`
+(`cortex-m4f-basepri.cmake`) is the M4's leg with ThreadX's port built to
+mask interrupts by priority, `TX_PORT_USE_BASEPRI`, where the handler must
+turn them off by `TX_PORT_BASEPRI`, not `TX_INT_DISABLE`; it has every
+program but the board's.
+
 **On the board**, `nucleo.py` (VERIFY-324), run by the author on Linux
 with OpenOCD and the NUCLEO-F446RE on USB:
 

@@ -3,7 +3,7 @@
 against ThreadX itself, at the pin (VERIFY-321).
 
     python3 tools/threadx/adapter.py linux x86_64|i386
-    python3 tools/threadx/adapter.py cortex-m m0plus|m4|m7|m33|m55
+    python3 tools/threadx/adapter.py cortex-m m0plus|m4|m4-basepri|m7|m33|m55
     python3 tools/threadx/adapter.py riscv rv32imac|rv32imafdc|rv64imac|rv64imafdc
 
 Each leg fetches ThreadX by threadx.py, the pinned commit by its hash,
@@ -43,7 +43,9 @@ addresses, and failing the leg unless it exits 0 and prints what it
 printed on mps2-an386. They are kept in
 threadx_adapter_out/threadx-nucleo-f446re/, with what each printed and
 SHA256SUMS: the artifact the job attaches, which nucleo.py runs on the
-board.
+board. "m4-basepri" is m4 with the port built to mask interrupts by
+priority, BASEPRI, not all of them by PRIMASK (TX_PORT_USE_BASEPRI,
+cortex-m4f-basepri.cmake), and without the board's programs (VERIFY-327).
 
 "riscv CORE" is ThreadX's port for 32-bit or 64-bit RISC-V, each without
 an FPU and with one, whose registers the port's frames then hold too
@@ -66,6 +68,13 @@ prints with its .out file beside it: a leg fails if one differs or does
 not exit 0. "cortex-m" and "riscv" post the size of each program too, as
 arm-none-eabi-size and riscv64-unknown-elf-size give it.
 
+Each leg then builds outside_test.c, with contracts on, at each of its
+five places a check can fail, and runs it (VERIFY-327): in a thread it must
+exit 0, the rest of the program having run on; before tx_kernel_enter(), in
+tx_application_define(), in an interrupt and in a timer's function it must
+stop there, and is stopped here 2 seconds after its last line. A leg fails
+if one prints anything but what outside_text() gives, or ends otherwise.
+
 Each leg posts its results as notices.
 """
 import json
@@ -75,6 +84,8 @@ import shlex
 import shutil
 import subprocess
 import sys
+import threading
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -88,23 +99,28 @@ import riscv   # noqa: E402
 
 OUT = 'threadx_adapter_out'
 TEST = os.path.join(HERE, 'adapter_test.c')
+OUTSIDE_TEST = os.path.join(HERE, 'outside_test.c')
 WARN = ['-std=c99', '-Wall', '-Wextra', '-Wpedantic', '-Werror', '-O2']
 CANON = ['-I', ROOT, '-I', os.path.join(ROOT, 'integrations', 'threadx')]
 MODES = (('contracts on', []), ('CANON_NO_REQUIRE', ['-DCANON_NO_REQUIRE']))
 LIBRARY_SOURCE = 'common/src/tx_initialize_high_level.c'
 RUN_LIMIT = 120      # seconds a run of the test, or of an example
+WATCH_LIMIT = 30     # seconds outside_test.c has for its lines
+WATCHED = 2          # seconds more it is watched after them, 200 ticks
 EXAMPLES = os.path.join(ROOT, 'docs', 'threadx', 'examples')
 LOW_LEVEL = os.path.join(HERE, 'cortex_m.c')
 STARTUP = os.path.join(cortexm.HERE, 'startup.c')
 LINKER = os.path.join(cortexm.HERE, 'cortexm.ld')
 NEWLIB = ['--specs=rdimon.specs', '-nostartfiles', '-T', LINKER]
-# The cores of Canon-C's tests under QEMU (cortexm.CPUS): ThreadX's port
-# for each, the toolchain file here that builds it, and the processor's
-# clock on the core's QEMU board, which SysTick counts (VERIFY-325: 200
-# ticks took 2.0 s on each board, measured with stand-ins for ThreadX).
+# The cores of Canon-C's tests under QEMU (cortexm.CPUS, by the name before
+# any "-"): ThreadX's port for each, the toolchain file here that builds it,
+# and the processor's clock on the core's QEMU board, which SysTick counts
+# (VERIFY-325: 200 ticks took 2.0 s on each board, measured with stand-ins
+# for ThreadX).
 CORES = {
     'm0plus': ('Cortex-M0', 'cortex-m0plus.cmake', 16000000),
     'm4': ('Cortex-M4', 'cortex-m4f.cmake', 25000000),
+    'm4-basepri': ('Cortex-M4', 'cortex-m4f-basepri.cmake', 25000000),
     'm7': ('Cortex-M7', 'cortex-m7f.cmake', 25000000),
     'm33': ('Cortex-M33', 'cortex-m33f.cmake', 20000000),
     'm55': ('Cortex-M55', 'cortex-m55f.cmake', 32000000),
@@ -125,6 +141,19 @@ RISCV = {
                    '-march=rv64imafdc -mabi=lp64d -mcmodel=medany'),
 }
 VIRT = ('riscv_virt.c', 'riscv_trap.S')
+# The places outside_test.c's check fails: WHERE, as the program says it,
+# whether its witnesses run before it, and what its hook is told.
+OWN = 'fail: outside_test: a check that fails'
+WAIT = 'canon_threadx_error: TX_WAIT_ERROR'
+OUTSIDE = (
+    ('IN_THREAD', 'in a thread', True, OWN),
+    ('BEFORE_KERNEL', 'before tx_kernel_enter()', False, OWN),
+    ('AT_START_UP', 'in tx_application_define()', False, WAIT),
+    ('IN_INTERRUPT', 'in an interrupt', True, WAIT),
+    ('IN_TIMER', "in a timer's function", True, WAIT),
+)
+WITNESSES = "a thread, a timer's function and an interrupt run"
+WRAP = '-Wl,--wrap=_tx_timer_interrupt'     # outside_test.c's tick
 
 
 def examples():
@@ -149,6 +178,36 @@ def run(cmd, timeout=None, show=True):
     if show:
         print(out, end='' if out.endswith('\n') or not out else '\n', flush=True)
     return status, out
+
+
+def watch(cmd, lines):
+    """cmd run until it has printed as much as lines, and WATCHED seconds
+    more, then stopped if it runs still: (its exit status, None if it was
+    stopped, and what it printed)."""
+    print('$ ' + ' '.join(shlex.quote(c) for c in cmd), flush=True)
+    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT)
+    out = bytearray()
+
+    def read():
+        for piece in iter(lambda: os.read(proc.stdout.fileno(), 4096), b''):
+            out.extend(piece)
+
+    reader = threading.Thread(target=read, daemon=True)
+    reader.start()
+    end, printed = time.monotonic() + WATCH_LIMIT, False
+    while proc.poll() is None and time.monotonic() < end:
+        if not printed and len(out) >= len(lines.encode()):
+            end, printed = time.monotonic() + WATCHED, True
+        time.sleep(0.05)
+    status = proc.poll()
+    if status is None:
+        proc.kill()
+        proc.wait()
+    reader.join(10)
+    text = out.decode(errors='replace')
+    print(text, end='' if text.endswith('\n') or not text else '\n', flush=True)
+    return status, text
 
 
 def must(cmd, what, timeout=None):
@@ -203,6 +262,45 @@ def build_threadx(leg, toolchain):
         i += 1
     flags = [f'-D{d}' for d in defines] + [a for d in dirs for a in ('-I', d)]
     return os.path.join(build, 'libthreadx.a'), flags, (commit, digest, files)
+
+
+def outside_text(where, place, before, hook, on_linux):
+    """What outside_test.c prints: on Linux, before tx_kernel_enter(), the
+    handler stops at the port's lock, which is not made yet."""
+    lines = [f'outside_test: a check that fails {place}']
+    if before:
+        lines.append(f'before: {WITNESSES}')
+    lines.append(f'hook: {hook}')
+    if where == 'IN_THREAD':
+        lines += ['handler: suspends the thread victim', f'after: {WITNESSES} on']
+    elif not (on_linux and where == 'BEFORE_KERNEL'):
+        lines.append('handler: interrupts off')
+    return '\n'.join(lines) + '\n'
+
+
+def outside(title, how, build, on_linux=False):
+    """outside_test.c at its five places, each program built by build(WHERE,
+    its name), which returns the command that runs it, and None or what
+    stopped the build; run, and posted under title, how saying the build."""
+    differ = []
+    for where, place, before, hook in OUTSIDE:
+        cmd, why = build(where, where.lower().replace('_', '-'))
+        if why:
+            raise RuntimeError(f'outside_test.c ({where}) does not build: {why}')
+        lines = outside_text(where, place, before, hook, on_linux)
+        status, out = watch(cmd, lines)
+        if out != lines or status != (0 if where == 'IN_THREAD' else None):
+            differ.append(place)
+            ended = 'still ran' if status is None else f'exit {status}'
+            print(f'outside_test ({where}): {ended}; expected:\n{lines}', flush=True)
+    notice(title, f'outside_test.c, {how}: a check that fails in a thread suspends that thread, '
+                  f'and {WITNESSES} on; one that fails '
+                  + ', '.join(p[1] for p in OUTSIDE[1:-1]) + f' or {OUTSIDE[-1][1]} stops '
+                  f'everything, nothing printed in the {WATCHED} s after: '
+                  f'{len(OUTSIDE) - len(differ)} of {len(OUTSIDE)} as expected'
+                  + (f'; differing: {"; ".join(differ)}' if differ else ''))
+    if differ:
+        raise RuntimeError(f'outside_test.c is not as expected: {"; ".join(differ)}')
 
 
 def linux(width):
@@ -260,6 +358,16 @@ def linux(width):
            f'{len(printed)} of {len(names)} exit 0 and print their .out')
     if len(printed) != len(names):
         raise RuntimeError(f'an example does not print its .out at {width}')
+
+    def build(where, name):
+        program = os.path.join(OUT, f'outside_test-{width}-{name}')
+        status, out = run(['gcc', *m32, *WARN, f'-DWHERE={where}', *CANON, *flags, OUTSIDE_TEST,
+                           lib, '-pthread', WRAP, '-o', program])
+        return [os.path.abspath(program)], \
+            None if status == 0 else f'exit {status}, {diagnostics(out)} diagnostic(s)'
+
+    outside(f'threadx adapter linux {width}', f'GCC {gcc} at the same warnings, built and run',
+            build, on_linux=True)
 
 
 def counts(out):
@@ -371,22 +479,36 @@ class BareMetal:
             raise RuntimeError(f'an example does not print its .out on the {self.port} port')
         return done
 
+    def outside(self, how, support):
+        """outside_test.c at its five places, linked as the programs are."""
+        def build(where, name):
+            name = f'outside_test-{self.core}-{name}'
+            elf = os.path.join(OUT, name + '.elf')
+            obj, why = self.compile(OUTSIDE_TEST, [f'-DWHERE={where}', *CANON, *self.threadx], name)
+            return [*self.qemu, elf], \
+                why or self.link([*how, WRAP], [*support, obj], elf, name, [])
 
-def cortex_m(cpu):
-    port, toolchain, clock = CORES[cpu]
+        outside(self.title, f"{self.compiler} at the same warnings, linked the same way, run on "
+                            f"{self.emulator}'s {self.board}", build)
+
+
+def cortex_m(core):
+    cpu = core.split('-')[0]
+    port, toolchain, clock = CORES[core]
     flags = cortexm.CPUS[cpu]['flags'].split() + [cortexm.DEFINES]
     machine = cortexm.CPUS[cpu]['qemu']
-    leg = BareMetal(title=f'threadx adapter cortex-{cpu}', core=cpu, port=port,
+    leg = BareMetal(title=f'threadx adapter cortex-{core}', core=core, port=port,
                     toolchain=toolchain, tools='arm-none-eabi', flags=flags,
                     floats='soft float' if '-mfloat-abi=soft' in flags else 'hard float',
                     linked='cortex_m.c and tools/cortexm/startup.c',
                     qemu=machine + cortexm.SEMIHOSTING, board=machine[2])
-    startup = leg.support(STARTUP, [], f'startup-{cpu}')
+    startup = leg.support(STARTUP, [], f'startup-{core}')
     low_level = leg.support(LOW_LEVEL, [f'-DCANON_THREADX_CLOCK_HZ={clock}UL', *leg.threadx],
-                            f'cortex_m-{cpu}')
-    programs = leg.programs([*NEWLIB, *cortexm.memory(cpu, 'newlib').split()],
-                            [startup, low_level])
-    if cpu == 'm4':
+                            f'cortex_m-{core}')
+    how = [*NEWLIB, *cortexm.memory(cpu, 'newlib').split()]
+    programs = leg.programs(how, [startup, low_level])
+    leg.outside(how, [startup, low_level])
+    if core == 'm4':
         nucleo_f446re(leg, startup, programs)
 
 
@@ -400,6 +522,7 @@ def riscv_virt(core):
     support = [leg.support(os.path.join(HERE, name), leg.threadx,
                            f'{os.path.splitext(name)[0]}-{core}') for name in VIRT]
     leg.programs(riscv.LINK, support)
+    leg.outside(riscv.LINK, support)
 
 
 def nucleo_f446re(leg, startup, programs):
