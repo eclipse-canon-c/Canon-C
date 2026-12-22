@@ -32,8 +32,8 @@
  * what returns a status for a wrong call. Written for, and tested
  * against, ThreadX v6.5.2.202603b (tools/threadx/; VERIFY-320 measured what
  * its services return, VERIFY-321 tests this header on its Linux port, and
- * VERIFY-323 and VERIFY-325 on its Cortex-M0, M4, M7, M33 and M55 ports
- * under QEMU).
+ * under QEMU VERIFY-323 and VERIFY-325 on its Cortex-M0, M4, M7, M33 and M55
+ * ports and VERIFY-326 on its RISC-V 32 and RISC-V 64 ports).
  *
  * -- Statuses: an outcome, or a wrong call -------------------------------------
  * Each ThreadX service returns a UINT status. The author's choices of

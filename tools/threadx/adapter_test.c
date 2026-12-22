@@ -3,9 +3,9 @@
  * itself (VERIFY-321).
  *
  * Built and run by tools/threadx/adapter.py on ThreadX's Linux port, at
- * x86_64 and at i386, and on its Cortex-M0, M4, M7, M33 and M55 ports
- * under QEMU (VERIFY-323, VERIFY-325), twice at each: as it is, and with
- * CANON_NO_REQUIRE.
+ * x86_64 and at i386, and under QEMU on its Cortex-M0, M4, M7, M33 and M55
+ * ports (VERIFY-323, VERIFY-325) and its RISC-V 32 and 64 ports
+ * (VERIFY-326), twice at each: as it is, and with CANON_NO_REQUIRE.
  * Each check prints "case NAME got N expected N ok|DIFFERS"; the last line
  * is "adapter_test: N checks, M as expected", and the program exits 0 only
  * if M is N.
@@ -34,7 +34,7 @@
 
 #include "canon_threadx.h"
 
-#if defined(__x86_64__)
+#if defined(__LP64__)                   /* x86_64 and RISC-V 64 */
 #define WIDE 1
 #else
 #define WIDE 0
@@ -552,7 +552,7 @@ int main(void)
     setvbuf(stdout, NULL, _IOLBF, 0);
     printf("adapter_test: ThreadX %d.%d.%d.%d, %s, %s\n", THREADX_MAJOR_VERSION,
            THREADX_MINOR_VERSION, THREADX_PATCH_VERSION, THREADX_BUILD_VERSION,
-           WIDE ? "x86_64" : "32 bits", MODE);
+           WIDE ? "64 bits" : "32 bits", MODE);
     tx_kernel_enter();
     return 0;
 }

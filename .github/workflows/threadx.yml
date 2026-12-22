@@ -37,7 +37,13 @@ name: "20 · ThreadX"
 # each: the Cortex-M0 port for m0plus, on QEMU's micro:bit, and the M4's,
 # M7's, M33's and M55's, the last two wholly in their Secure state, on the
 # boards those tests use; m4's job makes the board's programs as
-# adapter-cortex-m4 did. Map: .github/workflows/README.md.
+# adapter-cortex-m4 did. VERIFY-326: adapter-riscv, one job a core, does as
+# much on ThreadX's RISC-V 32 and RISC-V 64 ports, each without an FPU and
+# with one, on QEMU's virt machine: the test and the examples started and
+# linked as Canon-C's own RISC-V tests there are (tools/riscv/), with
+# picolibc, and with what the ports take from an application
+# (tools/threadx/riscv_virt.c and riscv_trap.S). Map:
+# .github/workflows/README.md.
 
 on:
   push:
@@ -45,8 +51,8 @@ on:
     # The files its jobs read (VERIFY-167): this file, the install action,
     # the pin, the probe, the adapter, its tests and the guide's examples,
     # the headers of Canon-C the adapter includes, and what of Canon-C's
-    # Cortex-M tests under QEMU adapter-cortex-m builds and runs with
-    # (VERIFY-323, VERIFY-325).
+    # Cortex-M and RISC-V tests under QEMU adapter-cortex-m and
+    # adapter-riscv build and run with (VERIFY-323, VERIFY-325, VERIFY-326).
     paths:
       - '.github/workflows/threadx.yml'
       - '.github/actions/apt-install/**'
@@ -54,6 +60,9 @@ on:
       - 'tools/cortexm/cortexm.py'
       - 'tools/cortexm/startup.c'
       - 'tools/cortexm/cortexm.ld'
+      - 'tools/riscv/riscv.py'
+      - 'tools/riscv/qemu.sh'
+      - 'tools/msp430/msp430.py'
       - 'tools/probes/verify-320/**'
       - 'integrations/threadx/**'
       - 'docs/threadx/examples/**'
@@ -212,3 +221,33 @@ jobs:
             threadx_adapter_out/threadx-nucleo-f446re/SHA256SUMS
           if-no-files-found: error
           retention-days: 90
+
+  adapter-riscv:
+    # ThreadX's RISC-V 32 and RISC-V 64 ports on QEMU's virt machine, each
+    # without an FPU, the cores of Canon-C's own tests there, and with one,
+    # the cores ThreadX's toolchain files build (VERIFY-326).
+    name: "adapter-riscv (${{ matrix.core }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        core: [rv32imac, rv32imafdc, rv64imac, rv64imafdc]
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install QEMU, and Ubuntu's riscv64-unknown-elf GCC and picolibc
+        # The list 2 · Platforms' riscv job installs, so that its entry of
+        # the Actions cache is the one restored (VERIFY-093). The limit
+        # fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: riscv
+          packages: qemu-system-misc gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf
+      - name: "The adapter against ThreadX's port for ${{ matrix.core }}, run on QEMU's virt machine (tools/threadx/adapter.py)"
+        timeout-minutes: 15
+        env:
+          CORE: ${{ matrix.core }}
+        run: python3 tools/threadx/adapter.py riscv "$CORE"

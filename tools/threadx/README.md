@@ -58,12 +58,30 @@ first. `20 · ThreadX` fetches and builds it: VERIFY-320's probe,
   runs each on QEMU's `netduinoplus2`, an STM32F405
   with that memory at those addresses; and keeps them, with what each
   printed and `SHA256SUMS`, in `threadx_adapter_out/threadx-nucleo-f446re/`,
-  which the job attaches to its run as the artifact `threadx-nucleo-f446re`.
+  which the job attaches to its run as the artifact `threadx-nucleo-f446re`;
+- `adapter.py riscv CORE` builds ThreadX's port for 32-bit or 64-bit
+  RISC-V, each without an FPU and with one, whose registers the port's
+  frames then hold too (VERIFY-326): `rv32imac` and `rv64imac`, the cores
+  of Canon-C's own tests on QEMU's `virt` machine (`tools/riscv/`), and
+  `rv32imafdc` and `rv64imafdc`, those ThreadX's `cmake/riscv32_gnu.cmake`
+  and `riscv64_gnu.cmake` build, `rv32gc` and `rv64gc`. Its toolchain files,
+  `riscv32imac.cmake` and the three like it, with `riscv.cmake`, what they
+  share, are ThreadX's for Ubuntu's `riscv64-unknown-elf-gcc`, which builds
+  both widths, and picolibc. Then it builds `adapter_test.c` for the core,
+  both ways, and links each as `riscv.py` links Canon-C's tests: picolibc's
+  semihosting start file and library, and its linker script, its memory in
+  the `virt` machine's RAM; with `riscv_virt.c` and `riscv_trap.S`, what
+  ThreadX's RISC-V ports take from an application:
+  `_tx_initialize_low_level`, the trap entry, and the tick, the machine
+  timer's. A fault of a program goes to the start file's own handler, which
+  prints the registers and ends the run with exit status 1. It runs each on
+  the `virt` machine, by `tools/riscv/qemu.sh`.
 
-Both build the guide's examples too, `docs/threadx/examples/*.c`, as the
-test is built, with contracts on, run each and compare what it prints
-with its `.out` file (VERIFY-322; under QEMU, VERIFY-323); `cortex-m`
-posts each program's size too, as `arm-none-eabi-size` gives it.
+Each builds the guide's examples too, `docs/threadx/examples/*.c`, as the
+test is built, with contracts on, runs each and compares what it prints
+with its `.out` file (VERIFY-322; under QEMU, VERIFY-323 and VERIFY-326);
+`cortex-m` and `riscv` post each program's size too, as `arm-none-eabi-size`
+and `riscv64-unknown-elf-size` give it.
 
 **On the board**, `nucleo.py` (VERIFY-324), run by the author on Linux
 with OpenOCD and the NUCLEO-F446RE on USB:

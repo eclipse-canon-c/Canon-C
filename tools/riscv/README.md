@@ -49,7 +49,9 @@ its pin's is a difference, which fails the job unless the run is
 on Ubuntu 24.04: `gcc-riscv64-unknown-elf`, `picolibc-riscv64-unknown-elf`
 and `qemu-system-misc`. `check` is `8 · Records'`. The first line of the
 compiler's `--version` must be the toolchain's: `ubuntu`, the default,
-GCC 13.2.0, or `ncc-1.0.11`.
+GCC 13.2.0, or `ncc-1.0.11`. `20 · ThreadX`'s `adapter-riscv` links its
+programs with `riscv.py`'s `LINK` and runs them by `qemu.sh`, as the tests
+here are with Ubuntu's toolchain (VERIFY-326, `tools/threadx/`).
 
 **NCC, Gaisler's toolchain for NOEL-V.** NOEL-V is Frontgrade Gaisler's
 RISC-V processor, LEON's successor, and NCC 1.0.11 its bare-metal

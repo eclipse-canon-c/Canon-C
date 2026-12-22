@@ -9,8 +9,9 @@
  * handler calls the application's hook, below, which reports the failure,
  * then suspends the worker for good. The supervisor, of priority 10, runs
  * when the worker stops, and finds it suspended, never back in its code.
- * 20 · ThreadX builds it on ThreadX's Linux port and on its Cortex-M
- * ports under QEMU, and compares what it prints with failed_check.out.
+ * 20 · ThreadX builds it on ThreadX's Linux port and, under QEMU, on its
+ * Cortex-M and RISC-V ports, and compares what it prints with
+ * failed_check.out.
  */
 #define CANON_CONTRACT_IMPL
 #include <stdio.h>

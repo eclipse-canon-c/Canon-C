@@ -6,7 +6,8 @@ neither it nor Canon-C does. The adapter is tested against ThreadX itself,
 the release pinned in `tools/threadx/` (v6.5.2.202603, its tag
 `v6.5.2.202603b_rel`), on ThreadX's Linux port at x86_64 and at i386, and
 under QEMU on its ports for the Cortex-M0, M4, M7, M33 and M55, the cores
-Canon-C's own tests run under QEMU. For a board, an STM32
+Canon-C's own tests run under QEMU, and for 32-bit and 64-bit RISC-V,
+without an FPU and with one. For a board, an STM32
 NUCLEO-F446RE, CI builds the same programs and runs them under QEMU's
 model of an STM32F405, and a script runs them on the board (see "What CI
 checks"). Nothing here is certified or qualified.
@@ -20,9 +21,9 @@ directory, and ThreadX's `common/inc` and port's `inc` (for `tx_api.h` and
 those ThreadX's CMake target gives: `TX_INCLUDE_USER_DEFINE_FILE`, and the
 port's. ThreadX's error checking must be on, its default
 (`TX_DISABLE_ERROR_CHECKING` not defined): it is what returns a status for a
-wrong call. ThreadX's headers can be included like any other: GCC, Clang and
-`arm-none-eabi-gcc` give them no warning at `-std=c99 -Wall -Wextra
--Wpedantic` (VERIFY-320).
+wrong call. ThreadX's headers can be included like any other: GCC, Clang,
+`arm-none-eabi-gcc` and `riscv64-unknown-elf-gcc` give them no warning at
+`-std=c99 -Wall -Wextra -Wpedantic` (VERIFY-320, VERIFY-326).
 
 It gives four things:
 
@@ -162,10 +163,11 @@ A byte pool keeps a header before each block, a pointer and an
 rounded up to `ALIGN_TYPE`. `CANON_THREADX_POOL_BYTES(n)` is the size of a
 fresh pool that gives one block of `n` bytes: `n` rounded up, and two
 headers. VERIFY-320 measured the geometry on ThreadX itself: 16 bytes a
-header at x86_64, where the Linux port's `ALIGN_TYPE` is 8 bytes, and 8 at
-32 bits, i386 and Cortex-M, where it is 4; `CANON_THREADX_POOL_BYTES(256)`
-is 288 and 272, and VERIFY-321 checks that such a pool gives an arena of 256
-bytes and not a byte more. ThreadX refuses a pool of fewer than
+header at x86_64, where the Linux port's `ALIGN_TYPE` is 8 bytes, as the
+RISC-V 64 port's is, and 8 at 32 bits, i386, Cortex-M and RISC-V 32, where
+it is 4; `CANON_THREADX_POOL_BYTES(256)` is 288 and 272, and the test
+checks, on every port it runs on, that such a pool gives an arena of 256
+bytes and not a byte more (VERIFY-321). ThreadX refuses a pool of fewer than
 `TX_BYTE_POOL_MIN`, 100 bytes. A block starts on `ALIGN_TYPE`'s alignment
 from the pool's start, not on `max_align_t`'s; the arena aligns each of its
 allocations itself.
@@ -222,8 +224,8 @@ Points to keep in mind:
 ## Examples
 
 `docs/threadx/examples/` holds two programs, built and run in CI on
-ThreadX's Linux port and on its Cortex-M ports under QEMU, each printing
-what its `.out` file beside it holds:
+ThreadX's Linux port and, under QEMU, on its Cortex-M and RISC-V ports, each
+printing what its `.out` file beside it holds:
 
 - **`producer_consumer.c`**: a producer and a consumer thread and a queue
   that holds two messages between them. The producer makes three batches of
@@ -300,6 +302,20 @@ what its `.out` file beside it holds:
   the test's 184 checks with contracts on and 145 under
   `CANON_NO_REQUIRE`, as at i386, and each example's `.out`. Each job
   posts each program's size too (VERIFY-323, VERIFY-325).
+- **`adapter-riscv`, a job a core.** ThreadX's ports for 32-bit and 64-bit
+  RISC-V, built with Ubuntu's `riscv64-unknown-elf-gcc` and picolibc, each
+  for two cores: without an FPU, `rv32imac` and `rv64imac`, those of
+  Canon-C's own RISC-V tests under QEMU; and with one, `rv32imafdc` and
+  `rv64imafdc`, those ThreadX's own toolchain files build, where the port
+  keeps the FPU's registers in its frames too. The test, both ways, and the
+  examples built for each core at the same warnings, linked as Canon-C's own
+  tests are (`tools/riscv/`), and with `tools/threadx/riscv_virt.c` and
+  `riscv_trap.S`, what ThreadX's RISC-V ports take from an application:
+  `_tx_initialize_low_level`, the trap entry, and the tick, from the machine
+  timer. Each is run on QEMU's `virt` machine: at 32 bits the test's 184
+  checks with contracts on and 145 under `CANON_NO_REQUIRE`, as at i386, at
+  64 bits 183 and 144, as at x86_64, and each example's `.out`. Each job
+  posts each program's size too (VERIFY-326).
 - **The NUCLEO-F446RE's programs**, by the `m4` job. The same objects,
   linked for the board's memory (flash at 0x08000000, RAM at 0x20000000)
   with `cortex_m.c` built for its 16 MHz clock at reset; each run on QEMU's
