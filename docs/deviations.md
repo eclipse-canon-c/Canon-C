@@ -77154,3 +77154,138 @@ all. Next of the software the author chose on 2026-12-22: ThreadX's RISC-V
 ports under QEMU; failed checks outside threads; the adapter's MISRA C:2012
 analysis and a guard against ThreadX's error checking turned off. Before
 them, what the Eclipse Foundation asked for in the project's progress review.
+
+---
+
+## VERIFY-326: Pre-registration — '92, ThreadX's Seventh Record: the Adapter's Test and the Guide's Examples on ThreadX's RISC-V 32 and RISC-V 64 Ports under QEMU, Each Without an FPU and With One, a Job a Core in `20 · ThreadX`
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-326 |
+| **Date**       | 2026-12-22 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 86394357 (the project's policy files for the Eclipse Foundation, after VERIFY-325's close): `8` #367 green; `17` #92 and `20` #6 (706b9c9b) green, their last runs. |
+| **Scope**      | `tools/threadx/riscv_virt.c` and `riscv_trap.S`, new: what an application gives ThreadX's RISC-V ports, on QEMU's `virt` machine. `tools/threadx/riscv.cmake`, `riscv32imac.cmake`, `riscv32imafdc.cmake`, `riscv64imac.cmake` and `riscv64imafdc.cmake`, new. `tools/threadx/adapter.py`: `riscv CORE` for the four cores, and one class for it and `cortex-m`; its imports written as `which_workflows.py` reads them. `tools/threadx/adapter_test.c`: its 64-bit expectations by `__LP64__`, not `__x86_64__`. `.github/workflows/threadx.yml`: `adapter-riscv`, a job a core. Comments in the two examples and in `integrations/threadx/canon_threadx.h`. `tools/threadx/README.md`, `tools/riscv/README.md`, `docs/threadx/README.md`, `.github/workflows/README.md` row 20, `README.md` and `NOTICE.md`. No code of the header or the examples. |
+| **Category**   | To-do item '92, its seventh record: the second of the software parts the author chose on 2026-12-22, ThreadX's RISC-V ports under QEMU. Nothing of ThreadX is built or run in the workspace that wrote this record. |
+
+### What is missing
+
+The adapter runs on ThreadX's Linux port and on five of its Cortex-M ports
+(VERIFY-325). ThreadX has ports for 32-bit and 64-bit RISC-V too, and
+Canon-C's own tests run at both widths on QEMU's `virt` machine
+(VERIFY-211). Three things are new there. The RISC-V ports leave more to an
+application: not only `_tx_initialize_low_level` and the tick's handler, but
+the trap entry. The RISC-V 64 port is the first here on bare metal with
+64-bit pointers, its `ULONG` still 32 bits. And each port has two frames for
+a thread it stops, with the FPU's registers and without: ThreadX's own
+regression tests run the first alone, at `rv32gc` and `rv64gc`.
+
+### What is decided
+
+- **The cores**, four, a job each: `rv32imac` and `rv64imac`, those of
+  Canon-C's own RISC-V tests, without an FPU; `rv32imafdc`, `ilp32d`, and
+  `rv64imafdc`, `lp64d`, those ThreadX's toolchain files build.
+- **The toolchain**, that of Canon-C's RISC-V tests: Ubuntu's
+  `riscv64-unknown-elf-gcc` 13.2.0, which builds both widths, and picolibc
+  1.8.6. ThreadX's `cmake/riscv32_gnu.cmake` and `riscv64_gnu.cmake` cannot
+  build with it as they are: the first names `riscv32-unknown-elf-gcc`,
+  which Ubuntu has not, and neither gives GCC a C library's headers, where
+  each port's `tx_port.h` includes `<string.h>`. So a toolchain file a core
+  here, after theirs, the four with `riscv.cmake` in common. Zicsr is named
+  where there is no FPU: GCC 13 takes it as part of F, not of I, and the
+  64-bit port's `tx_port.h` refuses a core without it.
+- **What an application gives the ports**, two files, for both widths.
+  `riscv_virt.c`: `_tx_initialize_low_level`, in C, after ThreadX's assembly
+  examples: interrupts off, the stack interrupts run on, the first byte
+  after `.bss`, the trap entry into `mtvec`, and the machine timer at
+  ThreadX's 100 ticks a second, its interrupt the only one on. `riscv_trap.S`:
+  an interrupt taken as the ports ask, a frame of their
+  `TX_RISCV_TRAP_FRAME_SIZE`, ra in slot 28, `_tx_thread_context_save`, the
+  tick, `_tx_thread_context_restore`. Any other trap is a fault of the
+  program, and goes to the handler picolibc's start file set, which prints
+  the registers and ends the run with exit status 1; ThreadX's examples
+  print and loop, which would hold a run to its time limit.
+- **`adapter.py riscv CORE`**: what `cortex-m` does, by one class for both,
+  each program linked as `riscv.py` links Canon-C's tests and run by
+  `tools/riscv/qemu.sh`; five notices a core, titled "threadx adapter CORE".
+- **`adapter-riscv`**, a job a core, its packages from the cache entry of
+  `2 · Platforms`' `riscv` job.
+- **`8`'s check of the workflows' paths follows `adapter.py`'s imports.** It
+  reads `sys.path.insert(0, …)` alone, and `adapter.py` had `insert(1, …)`:
+  `20`'s paths named `cortexm.py` by hand, and nothing would have said that
+  they lacked `riscv.py`. Now a missing one is a failure of `8`.
+- **The new files carry the licence and the AI disclosure**, as
+  `CONTRIBUTING.md` asks since 2026-12-22; `NOTICE.md` names what they are
+  written after.
+
+### Measured here
+
+- **`riscv_virt.c` and `riscv_trap.S`**, at Canon-C's warnings for the four
+  cores: no diagnostic. With stand-ins written here for the port's save,
+  restore and tick, on QEMU 8.2.2's `virt` machine, at the four cores: 200
+  ticks in 1.999 s of `mtime`; 25 registers unchanged through 60 million
+  rounds under ticks; an illegal instruction in the program, in the tick,
+  and once interrupts were back on after more than a tick off, each reported
+  by picolibc's handler with its address, its cause and the registers as the
+  program left them, exit status 1. At `rv32imac` and `rv64imac`: after 3.5
+  ticks with interrupts off, one tick at once and the next a period later;
+  and ticks a period apart while `mtime`'s low word rolled over.
+- **picolibc's handler is in `mtvec`** in every program: `mtvec` takes only
+  an address that is a multiple of 4, and the handler's stays one through
+  the linker's relaxation, by the start file's `R_RISCV_ALIGN` relocation.
+- **The toolchain files**, on a CMake project of my own: each builds C and
+  assembly at its ABI, "soft-float ABI" or "double-float ABI" in the
+  objects' flags. By the name `rv64gc`, GCC looks for picolibc in
+  `rv64imafdc/lp64d`, which Ubuntu's package has not, and does not link; by
+  `rv64imafdc`, in the toolchain's default, where it is.
+- **The leg, end to end, at the four cores**, with stand-ins for ThreadX's
+  library, built through the toolchain files, for the test and for the
+  examples: five notices each, as U5 to U7 have them. A check that differs,
+  and a fault, each fail the leg.
+- **The Cortex-M legs through the shared class**, beside the runner as it
+  was, with the same stand-ins, on the five cores: the 28 notices the same,
+  `m4`'s `SHA256SUMS` among them, and the commands too. The test, both ways,
+  and the examples, compiled for the five cores from the sources before the
+  change and after: 20 objects, all the same.
+- **`adapter_test.c`, both ways, and the examples** for the four RISC-V
+  cores, against a stub of ThreadX's API: no diagnostic.
+- **ThreadX's sources, read.** Both ports: the trap frame, ra's slot and the
+  steps round a tick as above. `ULONG` is 32 bits at both widths;
+  `ALIGN_TYPE` 4 bytes at RV32 and 8 at RV64, so the pools are i386's and
+  x86_64's: 256 bytes hold seven blocks of 32, or six, each a check when it
+  is given back, the one check between 184 and 183. In what an application
+  includes of `tx_port.h`: no bare `asm`, no stray semicolon, no conversion.
+- **`which_workflows.py`**: `8`, `17` and `20`.
+- **`8`'s steps**, at a commit of the change: 28 steps, 0 failed; every
+  line of the checks #367's but the bases, "workflow lists: 20 workflows,
+  876 files their jobs read against their paths: 0 problem(s)", 874 there,
+  and "11685 .github/workflows/threadx.yml". **`17`'s two checks**: #92's
+  two lines.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| U1 | **The workflows**: `8`, `17` and `20` run from the push, and no other; the push's earlier commit starts none. | another set | H: `which_workflows.py` |
+| U2 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #367's but the bases, "workflow lists: 20 workflows, 876 files their jobs read against their paths: 0 problem(s)" and "11685 .github/workflows/threadx.yml". | a failure, an annotation, or another line | H: run here |
+| U3 | **`17`**: green; its two notices #92's, and no other annotation. | another notice, or a failure | H: run here |
+| U4 | **`20`'s ten jobs of #6**: green, and their 44 notices #6's, every one, `m4`'s sizes and `SHA256SUMS` among them; the artifact `threadx-nucleo-f446re` attached again. | a failure, or another notice | H: the runner's commands and the Cortex-M objects compared here |
+| U5 | **RISC-V 32**: `adapter-riscv (rv32imac)` and `(rv32imafdc)` green. Each: "ThreadX at b2868c3d2849, its 9028 files as pinned, built by its CMake with" `riscv32imac.cmake` or `riscv32imafdc.cmake`; "adapter_test.c (contracts on), riscv64-unknown-elf-gcc 13.2.0 FLOAT at -std=c99 -Wall -Wextra -Wpedantic -Werror -O2, linked with ThreadX's RISC-V 32 port, riscv_virt.c, riscv_trap.S and picolibc's semihosting start file, run on QEMU 8.2.2's virt machine: exit 0; 184 checks, 184 as expected", and under `CANON_NO_REQUIRE` "exit 0; 145 checks, 145 as expected"; "examples (failed_check.c, producer_consumer.c), …: 2 of 2 exit 0 and print their .out"; FLOAT "soft float", then "hard float". Each run of the test prints, line for line, what the same build printed at i386. | a build, an exit, a count, or a line that differs | M: the port's first build here, its `tx_port.h` read, not compiled |
+| U6 | **RISC-V 64**: `adapter-riscv (rv64imac)` and `(rv64imafdc)` green, their notices U5's with `riscv64imac.cmake`, `riscv64imafdc.cmake` and "RISC-V 64", and "183 checks, 183 as expected" and "144 checks, 144 as expected". Each run of the test prints, line for line, what the same build printed at x86_64. | a build, an exit, a count, or a line that differs | M: as U5, and the first bare-metal port here with 64-bit pointers |
+| U7 | **Their sizes**: a notice a core, "by riscv64-unknown-elf-size"; each program's data and bss together under 96 KiB, its text and data under 128 KiB. | a program over either bound | M: the statics of the Cortex-M programs, 75 KiB there, with wider pointers at RV64; ThreadX built without optimization |
+
+Of `20`'s notices, U4's 44 and five for each RISC-V core, 64, from
+fourteen jobs.
+
+**Not predicted**: the jobs' times; the sizes past U7's bounds.
+
+### What follows
+
+If U1 to U7 hold, the adapter runs on eight of ThreadX's ports: Linux, five
+for Cortex-M, and two for RISC-V, at 32 and at 64 bits, on bare metal at
+both. Next of the software parts the author chose: failed checks outside
+threads, in `tx_application_define()`, an interrupt or a timer's function,
+where the handler now stops more than the thread at fault; what it should
+do there is the author's to choose. Then the adapter's MISRA C:2012
+analysis and a guard against ThreadX's error checking turned off; then one
+message to Frederic.
