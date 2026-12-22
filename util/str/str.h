@@ -26,19 +26,20 @@
 
 /**
  * @file util/str/str.h
- * @brief Safe, explicit and ownership-aware string utilities
+ * @brief Safe, explicit and ownership-aware C string utilities
  *
  * Provides modern string manipulation utilities with clear ownership semantics
  * and explicit allocation boundaries. Implements both heap-allocating and
  * buffer-based operations, along with pure predicate functions for string
  * comparison and checking.
  *
- * Naming convention:
+ * Naming convention (API-003):
  * ────────────────────────────────────────────────────────────────────────────
- * Functions in this module operate on null-terminated const char* strings.
- * core/slice.h defines str_starts_with(str_t, str_t) and str_ends_with(str_t, str_t)
- * for slice-based operations. To avoid naming collisions, this module uses
- * cstr_starts_with / cstr_ends_with for the const char* variants.
+ * cstr_ names a function on a C string, a null-terminated const char*: this
+ * module's all do. str_ names one on str_t, core/slice.h's view of a text, a
+ * pointer with its length: core/slice.h has the first ones, and
+ * util/str/str_view.h, str_split.h and str_join.h the rest.
+ * str_from_cstr() makes a str_t of a C string.
  *
  * Portability:
  * ────────────────────────────────────────────────────────────────────────────
@@ -53,19 +54,19 @@
  * Contracts:
  * ────────────────────────────────────────────────────────────────────────────
  * Functions that require valid input use require_msg for NULL pointer checks.
- * str_len is the exception — NULL returns 0 by convention (used as a building
+ * cstr_len is the exception — NULL returns 0 by convention (used as a building
  * block everywhere, including places where NULL is a valid sentinel).
- * str_equals also accepts NULL — two NULLs compare equal by design.
+ * cstr_equal also accepts NULL — two NULLs compare equal by design.
  *
  * Ownership model:
  * ────────────────────────────────────────────────────────────────────────────
- * 1. OWNED STRINGS (str_alloc_* functions):
+ * 1. OWNED STRINGS (cstr_alloc_* functions):
  *    - Allocates on heap via mem_alloc
  *    - Returns option_charp
  *    - Caller OWNS the result
- *    - Caller MUST free with str_free()
+ *    - Caller MUST free with cstr_free()
  *
- * 2. BORROWED STRINGS (str_*_into functions):
+ * 2. BORROWED STRINGS (cstr_*_into functions):
  *    - Caller provides buffer
  *    - Returns bool (success/failure)
  *    - Zero allocations
@@ -85,14 +86,14 @@ CANON_OPTION(charp)
 /**
  * @brief Returns length of null-terminated string (excluding null terminator)
  *
- * NULL-safe by design — NULL returns 0. This is intentional: str_len is
+ * NULL-safe by design — NULL returns 0. This is intentional: cstr_len is
  * used as a building block everywhere, including contexts where NULL is
  * a valid sentinel value.
  *
  * @param s Null-terminated string (NULL → 0)
  * @return Number of characters before null terminator
  */
-static inline usize str_len(borrowed(const char*) s) {
+static inline usize cstr_len(borrowed(const char*) s) {
     if (!s) { return 0; }
     usize len = 0;
     while (s[len] != '\0') { len++; }
@@ -106,12 +107,12 @@ static inline usize str_len(borrowed(const char*) s) {
  * @param b Second string (must not be NULL — contract)
  * @return <0 if a < b, 0 if equal, >0 if a > b
  */
-static inline int str_compare(
+static inline int cstr_compare(
     borrowed(const char*) a,
     borrowed(const char*) b)
 {
-    require_msg(a != NULL, "str_compare: a is NULL");
-    require_msg(b != NULL, "str_compare: b is NULL");
+    require_msg(a != NULL, "cstr_compare: a is NULL");
+    require_msg(b != NULL, "cstr_compare: b is NULL");
     const char* pa = a;
     const char* pb = b;
     while (*pa && (*pa == *pb)) { pa++; pb++; }
@@ -128,14 +129,14 @@ static inline int str_compare(
  * @param n Maximum number of characters to compare (0 → always equal)
  * @return <0 if a < b, 0 if equal or n == 0, >0 if a > b
  */
-static inline int str_ncompare(
+static inline int cstr_ncompare(
     borrowed(const char*) a,
     borrowed(const char*) b,
     usize                 n)
 {
     if (n == 0u) { return 0u; }
-    require_msg(a != NULL, "str_ncompare: a is NULL");
-    require_msg(b != NULL, "str_ncompare: b is NULL");
+    require_msg(a != NULL, "cstr_ncompare: a is NULL");
+    require_msg(b != NULL, "cstr_ncompare: b is NULL");
     const char* pa = a;
     const char* pb = b;
     usize m = n;
@@ -144,7 +145,7 @@ static inline int str_ncompare(
 }
 #ifndef CANON_FREESTANDING   /* no heap in a freestanding build */
 /* ────────────────────────────────────────────────────────────────────────────
-   Owned strings — heap allocation (caller must free with str_free)
+   Owned strings — heap allocation (caller must free with cstr_free)
    ──────────────────────────────────────────────────────────────────────────── */
 
 /**
@@ -157,11 +158,11 @@ static inline int str_ncompare(
  * @return Some(owned heap-allocated copy) on success
  *         None on NULL input or allocation failure
  *
- * @remark Caller MUST free with str_free()
+ * @remark Caller MUST free with cstr_free()
  */
-static inline option_charp str_alloc_copy(borrowed(const char*) s) {
+static inline option_charp cstr_alloc_copy(borrowed(const char*) s) {
     if (!s) { return option_charp_none(); }
-    const usize len = str_len(s);
+    const usize len = cstr_len(s);
     char* copy = (char*)mem_alloc(len + 1u);
     if (!copy) { return option_charp_none(); }
     mem_copy(copy, s, len + 1u);
@@ -176,16 +177,16 @@ static inline option_charp str_alloc_copy(borrowed(const char*) s) {
  * @return Some(owned concatenated string) on success
  *         None on allocation failure
  *
- * @remark Caller MUST free with str_free()
+ * @remark Caller MUST free with cstr_free()
  */
-static inline option_charp str_alloc_concat(
+static inline option_charp cstr_alloc_concat(
     borrowed(const char*) a,
     borrowed(const char*) b)
 {
-    require_msg(a != NULL, "str_alloc_concat: a is NULL");
-    require_msg(b != NULL, "str_alloc_concat: b is NULL");
-    const usize len_a = str_len(a);
-    const usize len_b = str_len(b);
+    require_msg(a != NULL, "cstr_alloc_concat: a is NULL");
+    require_msg(b != NULL, "cstr_alloc_concat: b is NULL");
+    const usize len_a = cstr_len(a);
+    const usize len_b = cstr_len(b);
     char* result = (char*)mem_alloc(len_a + len_b + 1u);
     if (!result) { return option_charp_none(); }
     mem_copy(result, a, len_a);
@@ -202,15 +203,15 @@ static inline option_charp str_alloc_concat(
  * @return Some(owned substring) on success
  *         None on invalid range or allocation failure
  *
- * @remark Caller MUST free with str_free()
+ * @remark Caller MUST free with cstr_free()
  */
-static inline option_charp str_alloc_sub(
+static inline option_charp cstr_alloc_sub(
     borrowed(const char*) s,
     usize                 start,
     usize                 len)
 {
-    require_msg(s != NULL, "str_alloc_sub: s is NULL");
-    const usize s_len = str_len(s);
+    require_msg(s != NULL, "cstr_alloc_sub: s is NULL");
+    const usize s_len = cstr_len(s);
     if (start >= s_len) { return option_charp_none(); }
     const usize rest = s_len - start;
     const usize l = (len > rest) ? rest : len;
@@ -222,11 +223,11 @@ static inline option_charp str_alloc_sub(
 }
 
 /**
- * @brief Frees a string allocated by any str_alloc_* function
+ * @brief Frees a string allocated by any cstr_alloc_* function
  *
  * NULL-safe — calling with NULL is a no-op.
  */
-static inline void str_free(char* s) {
+static inline void cstr_free(char* s) {
     mem_free(s);
 }
 #endif /* CANON_FREESTANDING */
@@ -244,15 +245,15 @@ static inline void str_free(char* s) {
  * @param src       Null-terminated source string (must not be NULL — contract)
  * @return true on successful full copy, false if would overflow
  */
-static inline bool str_copy_into(
+static inline bool cstr_copy_into(
     char*                 dest,
     usize                 dest_size,
     borrowed(const char*) src)
 {
-    require_msg(dest != NULL, "str_copy_into: dest is NULL");
-    require_msg(src  != NULL, "str_copy_into: src is NULL");
+    require_msg(dest != NULL, "cstr_copy_into: dest is NULL");
+    require_msg(src  != NULL, "cstr_copy_into: src is NULL");
     if (dest_size == 0u) { return false; }
-    const usize src_len = str_len(src);
+    const usize src_len = cstr_len(src);
     if ((src_len + 1u) > dest_size) { return false; }
     mem_copy(dest, src, src_len + 1u);
     return true;
@@ -269,18 +270,18 @@ static inline bool str_copy_into(
  * @param b         Second null-terminated string (must not be NULL — contract)
  * @return true on successful full concatenation, false if would overflow
  */
-static inline bool str_concat_into(
+static inline bool cstr_concat_into(
     char*                 dest,
     usize                 dest_size,
     borrowed(const char*) a,
     borrowed(const char*) b)
 {
-    require_msg(dest != NULL, "str_concat_into: dest is NULL");
-    require_msg(a    != NULL, "str_concat_into: a is NULL");
-    require_msg(b    != NULL, "str_concat_into: b is NULL");
+    require_msg(dest != NULL, "cstr_concat_into: dest is NULL");
+    require_msg(a    != NULL, "cstr_concat_into: a is NULL");
+    require_msg(b    != NULL, "cstr_concat_into: b is NULL");
     if (dest_size == 0u) { return false; }
-    const usize len_a = str_len(a);
-    const usize len_b = str_len(b);
+    const usize len_a = cstr_len(a);
+    const usize len_b = cstr_len(b);
     if ((len_a + len_b + 1u) > dest_size) { return false; }
     mem_copy(dest, a, len_a);
     mem_copy(dest + len_a, b, len_b + 1u);
@@ -295,23 +296,20 @@ static inline bool str_concat_into(
  * @brief Checks if two null-terminated strings are equal
  *
  * NULL-safe by design — two NULLs compare equal, NULL vs non-NULL is false.
- * This is intentional: str_equals is frequently used in conditionals where
+ * This is intentional: cstr_equal is frequently used in conditionals where
  * one or both sides may be absent.
  */
-static inline bool str_equals(
+static inline bool cstr_equal(
     borrowed(const char*) a,
     borrowed(const char*) b)
 {
     if (a == b) { return true; }
     if (!a || !b) { return false; }
-    return str_compare(a, b) == 0;
+    return cstr_compare(a, b) == 0;
 }
 
 /**
  * @brief Checks if null-terminated string starts with given prefix
- *
- * Named cstr_starts_with to avoid collision with str_starts_with(str_t, str_t)
- * defined in core/slice.h for slice-based strings.
  *
  * @param s      String to check (must not be NULL — contract)
  * @param prefix Prefix to look for (must not be NULL — contract)
@@ -323,16 +321,13 @@ static inline bool cstr_starts_with(
 {
     require_msg(s      != NULL, "cstr_starts_with: s is NULL");
     require_msg(prefix != NULL, "cstr_starts_with: prefix is NULL");
-    const usize prefix_len = str_len(prefix);
+    const usize prefix_len = cstr_len(prefix);
     if (prefix_len == 0u) { return true; }
-    return str_ncompare(s, prefix, prefix_len) == 0;
+    return cstr_ncompare(s, prefix, prefix_len) == 0;
 }
 
 /**
  * @brief Checks if null-terminated string ends with given suffix
- *
- * Named cstr_ends_with to avoid collision with str_ends_with(str_t, str_t)
- * defined in core/slice.h for slice-based strings.
  *
  * @param s      String to check (must not be NULL — contract)
  * @param suffix Suffix to look for (must not be NULL — contract)
@@ -344,10 +339,10 @@ static inline bool cstr_ends_with(
 {
     require_msg(s      != NULL, "cstr_ends_with: s is NULL");
     require_msg(suffix != NULL, "cstr_ends_with: suffix is NULL");
-    const usize s_len = str_len(s);
-    const usize suffix_len = str_len(suffix);
+    const usize s_len = cstr_len(s);
+    const usize suffix_len = cstr_len(suffix);
     if (suffix_len > s_len) { return false; }
-    return str_compare(s + s_len - suffix_len, suffix) == 0;
+    return cstr_compare(s + s_len - suffix_len, suffix) == 0;
 }
 
 #endif /* CANON_UTIL_STR_H */

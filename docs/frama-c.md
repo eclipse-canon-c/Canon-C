@@ -31,7 +31,7 @@ its own preprocessing flags (`-cpp-extra-args`) at its machine model
 | E-ACSL | instruments each program, which is then compiled and run, checking its annotations as it runs | Eva's programs | `14`'s `e-acsl` job (VERIFY-083) |
 | Aoraï | three of the library's call-order rules as automata, which Eva checks on the programs Aoraï instruments | the programs that use those rules, and programs written to keep or break each | `14`'s `aorai` job (VERIFY-085) |
 | MetAcsl | two of the library's cross-cutting rules, the contract handler's writes and the heap's calls, as four meta-properties, written as checks that WP proves | the 28 proof units, and two programs that break the rules on purpose | `15`, MetAcsl 0.7 installed by each job (VERIFY-086, VERIFY-250) |
-| Metrics | each function's cyclomatic complexity and its statements, pinned | each public header's functions, as shipped for release (`NDEBUG`), at x86_64: 920 functions | `2`'s `metrics` job (VERIFY-081, VERIFY-248) |
+| Metrics | each function's cyclomatic complexity and its statements, pinned | each public header's functions, as shipped for release (`NDEBUG`), at x86_64: 921 functions | `2`'s `metrics` job (VERIFY-081, VERIFY-248) |
 
 CI runs none of Frama-C's other plugins. Which of them would check what
 these leave out is "The plugins CI does not run", below.

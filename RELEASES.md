@@ -63,16 +63,44 @@ not changed.
 | `canon_vec_T`, `canon_deque_T`, `canon_stack_T`, `canon_queue_T`, and their functions | `vec_T`, `deque_T`, `stack_T`, `queue_T`: `canon_vec_int_push` is `vec_int_push` |
 | `hm_key_t`, `hm_val_t` | `hashmap_key_t`, `hashmap_val_t`, or with the map's own prefix where it has one: `option_hm_val_t` is `option_hashmap_val_t` (VERIFY-054) |
 | `CANON_C_DEFINE_OPTION`, `CANON_C_DEFINE_RESULT` | `CANON_OPTION`, `CANON_RESULT` |
-| `CANON_OPTION(usize)` before `data/bitset.h` | nothing: the header makes it. A program that makes it first defines `CANON_OPTION_USIZE_DEFINED` too |
+| `CANON_OPTION(usize)` beside `data/bitset.h` or `util/str/str_view.h`, `CANON_RESULT(usize, Error)` beside `util/str/str_split.h`, `CANON_RESULT(str_t, Error)` beside `util/file.h` or `util/str/intern.h` | nothing: the header makes it. A program that makes it first defines `CANON_OPTION_USIZE_DEFINED`, `CANON_RESULT_USIZE_ERROR_DEFINED` or `CANON_RESULT_STR_T_ERROR_DEFINED` too |
 | `SCOPE_DEFER { cleanup; }`, `defer { cleanup; }` | `DEFER(cleanup) { body }`. The old form ran the cleanup where it stood; this one runs it after the body, but not if a `break`, a `return` or a `goto` leaves the body (`core/scope.h`) |
 | `REGION_SCOPE(r)` | `region_begin(&r)` and `region_end(&r)` (`core/region.h` says why) |
 | `CANON_PANIC(msg)`, defined by the program | a handler, installed by `contract_set_handler()`: a panic is a failed contract |
 | a `const` object given to a function that returns a writable view: `arena_as_bytes`, `arena_buffer_bytes`, `arena_free_bytes`, `pool_as_bytes`, `pool_reserved_bytes`, `bitset_as_bytes`, `pq_as_bytes`, `pq_T_as_bytes`, `stringbuf_as_bytes`, `stringbuf_buffer_bytes`, `pool_get` | the read-only view: the same name with `_cbytes` for `_bytes`, and `pool_get_const` (API-001) |
+| `str_len`, `str_compare`, `str_ncompare`, `str_equals`, `str_copy_into`, `str_concat_into`, `str_alloc_copy`, `str_alloc_concat`, `str_alloc_sub`, `str_alloc_join`, `str_join`, `str_free`, `str_trim_char_inplace`, `str_trim_whitespace_inplace` | `cstr_` in place of `str_`, and `cstr_equal` for `str_equals`: a C string's functions all begin so (API-003). `str_compare` and `str_join` are functions on `str_t` now, and do not take a C string |
+| `str_view_t` and its functions | `str_t`, `core/slice.h`'s, and the functions of the next table (API-003) |
+| `str_split(line, ',', parts, n)` into `const char* parts[n]`, a count | `str_split(str_from_cstr(line), ',', parts, n)` into `str_t parts[n]`, a `result_usize_Error`: each part with its length, and an error where there are more than `n`, which it left out. `str_split_keep_empty` the same (API-003) |
+| `str_split_to_parts`, `str_rejoin` | `str_split`, then `str_to_cstr` for a part wanted as a C string, or `str_join` of the parts, which makes an empty text of an empty one, where `str_rejoin` returned false (API-003) |
+| `file_read_all_arena(path, &arena)`, an `option_charp` | the same call, a `result_str_t_Error`: the text with its length, or why there is none (API-003) |
+| `file_read_all(path, &scratch)` | `file_read_all_arena`, and `cstr_alloc_copy` of its text if it has to be on the heap (API-003) |
+| `util/str/str.h`, included by `util/file.h` and `util/str/intern.h` | neither includes it now: a program that calls its functions does |
+| `file_write_all(path, text)`, `file_write_all_atomic(path, text)` | `text` is a `str_t`: `str_from_cstr(text)` for a C string (API-003) |
+| `intern_string(&pool, name)`, a `str_view_t`, null if it failed | `intern_string(&pool, str_from_cstr(name))`, a `result_str_t_Error` (API-003) |
+| `LOG_INFO`, `LOG_WARN`, `LOG_ERROR` given to `log_msg` and the others | `LOG_LEVEL_INFO`, `LOG_LEVEL_WARN`, `LOG_LEVEL_ERROR` (API-003). The macros `LOG_INFO(msg)` and the like keep their names; `LOG_INFO_MSG`, `LOG_WARN_MSG` and `LOG_ERROR_MSG` are these, without `_MSG` |
 
-Checked on 2026-12-22 with v1.3.0's own 51 test programs, these names
-changed in them (and in one a call of an internal function): 44 pass on
-`master`; six fail, each only where it expects a behaviour that the next
-list says has changed; the last tests `SCOPE_DEFER` itself.
+What `str_view_t`'s functions are on a `str_t`:
+
+| `util/str/str_view.h` in v1.3.0 | now |
+|---|---|
+| `str_view_from(s)`, `str_view_from_len(p, n)` | `str_from_cstr(s)`, `str_from(p, n)`: the second refuses a null `p` with an `n` |
+| `str_view_null()`, `str_view_empty()` | `str_empty()`, whose pointer is null |
+| `str_view_len(v)`, `str_view_is_null(v)` | `v.len`, `v.ptr == NULL` |
+| `str_view_is_empty(v)`, `str_view_has_data(v)` | `str_is_empty(v)`, `!str_is_empty(v)` |
+| `str_view_equals(a, b)`, `str_view_compare(a, b)` | `str_equal(a, b)`, `str_compare(a, b)` |
+| `str_view_starts_with(v, p)`, `str_view_ends_with(v, p)` | `str_starts_with(v, p)`, `str_ends_with(v, p)` |
+| `str_view_equals_cstr(v, s)`, and the other two `_cstr` | `str_equal(v, str_from_cstr(s))`, and the like |
+| `str_view_sub(v, start, n)`, `str_view_prefix(v, n)` | `str_take(str_skip(v, start), n)`, `str_take(v, n)` |
+| `str_view_suffix(v, n)`, `n` at most `v.len` | `str_skip(v, v.len - n)` |
+| `str_view_find_char(v, c)`, `v.len` if there is none | `str_find_char(v, c)`, an `option_usize`: `option_usize_unwrap_or(…, v.len)` gives the old value |
+| `str_view_contains_char(v, c)` | `option_usize_is_some(str_find_char(v, c))` |
+| `str_view_to_cstr(v, buf, size)` | `str_to_cstr(buf, size, v)` |
+
+Checked on 2026-12-23 with v1.3.0's own 51 test programs, these names
+changed in them (and in one a call of an internal function): 40 pass on
+`master`; ten fail, each only where it expects a behaviour that these
+tables or the next list say has changed; the last tests `SCOPE_DEFER`
+itself.
 
 ### Behaviour
 
@@ -138,26 +166,28 @@ yet (the plan, above).
   file reports that its content was not stored, as on a full disk. They
   returned Ok, and `file_write_all_atomic` had by then put the empty or cut
   temporary file in the good one's place (VERIFY-328).
-- **`util/file.h`'s reads** give the whole of a file or stream, or None. A
-  pipe longer than the arena's space was cut to it; one was not read at all
-  where the arena's next allocation needed padding; and a file longer than a
-  `long` counts, 2 GB on Windows, was read as `""`. A read that fails, and
-  `file_read_all`'s scratch arena in any case, give the arena's space back
-  (VERIFY-328).
+- **`util/file.h`'s reads** give the whole of a file or stream, or an error.
+  A pipe longer than the arena's space was cut to it; one was not read at
+  all where the arena's next allocation needed padding; and a file longer
+  than a `long` counts, 2 GB on Windows, was read as `""`. A read that fails
+  gives the arena's space back (VERIFY-328).
 - **`util/random.h`'s `random_seed`** starts where PCG's own C library
   does, `pcg32_srandom_r`: a seed and a stream give the numbers PCG's author
   publishes for them, and no longer those of v1.3.0 (VERIFY-328, the author's
   choice of 2026-12-22).
-- **`util/str/str.h`'s `str_alloc_sub`** clamps any length to the rest of the
-  string, `CANON_USIZE_MAX` too: where `start + len` passed `usize`, it
-  returned None (VERIFY-328).
+- **`util/str/str.h`'s `cstr_alloc_sub`**, `str_alloc_sub` in v1.3.0, clamps
+  any length to the rest of the string, `CANON_USIZE_MAX` too: where
+  `start + len` passed `usize`, it returned None (VERIFY-328).
 - **`util/str/intern.h`'s `intern_pool_init`** returns false for a capacity
   whose table's size passes `usize`, where it made a table too small for it,
   and where the arena has no room for the empty string, where it returned
   true without it (VERIFY-328).
-- **`util/str/str_view.h`'s `str_view_from_len`** with a null pointer and a
-  length is a failed contract, as `core/slice.h`'s `str_from` is
-  (VERIFY-328).
 - **`util/stopwatch.h` on Windows** measures an interval across the points
   where its counter times 10^9 passes 64 bits, every 31 minutes at 10 MHz.
   It came out as about 584 years (VERIFY-328).
+- **`util/parse.h`'s `parse_i64` and `parse_u64`** read decimal, and hex
+  after `0x`: a leading zero no longer means octal, so that "010" is ten,
+  where it was eight, and "08" eight, where it was zero with an 8 left over.
+  A number that the type cannot hold is `ERR_OVERFLOW`, where it was
+  `ERR_PARSE_FAILED`, the error of a text that is no number (API-003,
+  VERIFY-329).

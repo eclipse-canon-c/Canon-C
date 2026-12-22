@@ -19,7 +19,7 @@ one says how a program held to the rules can use the library.
 
 | # | The rule, in short | Canon-C |
 |---|--------------------|---------|
-| 1 | Simple control flow: no `goto`, no `setjmp` or `longjmp`, no recursion | Met in spirit |
+| 1 | Simple control flow: no `goto`, no `setjmp` or `longjmp`, no recursion | Met |
 | 2 | Every loop has an upper bound a tool can prove | Met in spirit |
 | 3 | No dynamic memory allocation after initialization | Broken by design |
 | 4 | No function longer than a page, about 60 lines | Met |
@@ -36,7 +36,7 @@ one says how a program held to the rules can use the library.
 - **Broken by design**: the library departs from the rule on purpose, for
   the reason given.
 
-## 1. Simple control flow: met in spirit
+## 1. Simple control flow: met
 
 The rule allows no `goto`, no `setjmp` or `longjmp`, and no recursion,
 direct or through other functions.
@@ -51,17 +51,16 @@ direct or through other functions.
 - **No `setjmp` or `longjmp` in the library.** Three tests use them
   (`contract_test.c`, `borrow_test.c`, `bitset_test.c`): their contract
   handler jumps back to the test, to check that a `require` fired.
-- **One function uses `goto`**: `util/file.h`'s `file_read_all_arena`,
-  five forward jumps to one label that closes the file
-  (MISRA-DEV-019). MISRA's rules 15.2 and 15.3, which allow only such
-  jumps, hold.
+- **No `goto`.** `util/file.h`'s `file_read_all_arena` had the last five,
+  forward jumps to one label that closed the file; since VERIFY-329 the
+  function that opens a file closes it, and what can fail in between is in
+  a function of its own.
 - A failed `require` leaves its function through the contract handler,
   which does not return: it aborts, or, in a freestanding build, traps
   or stops.
 
-**What CI holds**: MISRA's rule 17.2 has no finding in the library and
-rule 15.1 the five, in `util/file.h`, pinned: another fails the `misra`
-job.
+**What CI holds**: MISRA's rules 15.1 (`goto`) and 17.2 (recursion) have
+no finding in the library: one fails the `misra` job.
 
 ## 2. Loops with an upper bound: met in spirit
 
@@ -90,9 +89,10 @@ aside:
 - **60 are in functions WP does not prove** (`algo/`, `util/`,
   `data/convenience/`, the hashmap's formatting and ranges): 45 count up
   to a length, a capacity or a count, or narrow a range; 12 scan a string
-  to its terminator or a delimiter (`str_len`, `str_compare`, the split,
-  join and trim functions, `parse.h`'s skip of white space), bounded by the
-  string, not by a count set beforehand; and 3 are `util/random.h`'s
+  to its terminator or a delimiter (`cstr_len`, `cstr_compare`, the trim
+  functions, `parse.h`'s skip of white space and, until VERIFY-329 gave
+  them a text with its length, the split and join functions), bounded by
+  the string, not by a count set beforehand; and 3 are `util/random.h`'s
   rejection loops (`random_range`, `random_f32_range`,
   `random_f64_range`), which draw again until a value falls in range and
   end with probability one, under no bound at all.
@@ -131,17 +131,19 @@ The rule counts a function on paper, "one line per statement and one line
 per declaration", and sets about 60 lines.
 
 - **Measured** by Frama-C's Metrics in `2 · Platforms`' `metrics` job, on
-  the code as shipped (`NDEBUG`), for the 859 functions of the 57 headers
-  it measures (VERIFY-248): 569 have up to 10 statements, 172 from 11 to
-  20, 97 from 21 to 40, 18 from 41 to 60, and 3 more than 60.
-- **The three over 60 are within it in their source.** Frama-C counts the
+  the code as shipped (`NDEBUG`), for the 921 functions of the 59 headers
+  it measures (first for VERIFY-248; these are VERIFY-329's figures): 616
+  have up to 10 statements, 186 from 11 to 20, 95 from 21 to 40, 20 from
+  41 to 60, and 4 more than 60.
+- **The four over 60 are within it in their source.** Frama-C counts the
   code as it normalizes it: a function with several `return`s gets one, at
   a label, and each `return` becomes an assignment and, unless the label
   comes next, a `goto` to it, the two in a block. `semantics/error.h`'s
   `error_message`, 71 statements, is 27 lines, a `switch` that returns 23
   times. `hashmap_remove`, 71, and `hashmap_insert`, 70
   (`data/hashmap/hashmap_impl.h`), have 46 and 49 lines of code, among 79
-  and 89 with their comments and loop annotations.
+  and 89 with their comments and loop annotations. `file_read_stream_`
+  (`util/file.h`), 61, has 33 among 47.
 - Not measured: `util/stopwatch.h` and `integrations/`, which the job does
   not build.
 
@@ -265,9 +267,10 @@ By design:
   region its cleanups.
 - **Pointers to pointers are out-parameters**, C's way to return a second
   value, each written through once: `arena_try_alloc`, `pool_try_alloc`,
-  `parse.h`'s end pointers, the split and join functions' parts, the
-  hashmap iterator's key and value, and `algo_find`'s element. No
-  expression dereferences twice with `**`.
+  `parse.h`'s end pointers, the hashmap iterator's key and value, and
+  `algo_find`'s element. The array of strings that `cstr_join` and
+  `cstr_alloc_join` join is only read. No expression dereferences twice
+  with `**`.
 - **The generic families' bodies dereference their parameters inside
   macros**, being functions written as macros (rule 8).
 
@@ -327,8 +330,8 @@ its deviations to the ones it documents:
   `random_range`, `random_i32_range`, `random_f32_range` and
   `random_f64_range`, which draw again until a value falls in range (its
   other functions do not loop), and the scans of a string to its
-  terminator; a view with its length (`str_view.h`) is scanned to the
-  length.
+  terminator; a text with its length, `core/slice.h`'s `str_t`, is scanned
+  to the length.
 - **Write loops and cleanups out** (rule 8), instead of `ARRAY_FOR`,
   `BITSET_FOR_EACH`, `HASHMAP_FOR_EACH`, `RANGE_FOR` and `DEFER`, with the
   functions they call.

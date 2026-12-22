@@ -24,7 +24,8 @@
  *   log_to         — plain string, NULL msg
  *   log_msg        — plain string to default stream
  *   log_fmt        — formatted to default stream
- *   macros         — LOG_INFO/WARN/ERROR, _MSG, _FMT, _CHECKED compile + run
+ *   macros         — LOG_INFO/WARN/ERROR, _FMT, _CHECKED compile + run
+ *   after syslog.h — log.h compiles where LOG_INFO is a macro already
  *   error codes    — ERR_INVALID_ARG for NULL, correct error_message()
  *
  * Strategy
@@ -34,7 +35,14 @@
  */
 
 #define CANON_CONTRACT_IMPL
+
+/* What POSIX's <syslog.h> defines of these names, stood in for so that every
+ * platform tests it: log.h compiles after it, and its levels stay its own
+ * (API-003). */
+#define LOG_INFO 6
 #include "util/log/log.h"
+#undef LOG_INFO
+
 #include "util/log/log_macros.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -93,7 +101,7 @@ static bool contains(const char* buf, const char* substr) {
  * ====================================================================== */
 
 TEST(null_stream) {
-    result_bool_Error r = log_fmt_to(NULL, LOG_INFO, "test");
+    result_bool_Error r = log_fmt_to(NULL, LOG_LEVEL_INFO, "test");
     EXPECT(result_bool_Error_is_err(r));
     EXPECT(result_bool_Error_unwrap_err(r) == ERR_INVALID_ARG);
 }
@@ -101,7 +109,7 @@ TEST(null_stream) {
 TEST(null_fmt) {
     FILE* f = tmpfile();
     if (!f) { EXPECT(false); return; }
-    result_bool_Error r = log_fmt_to(f, LOG_INFO, NULL);
+    result_bool_Error r = log_fmt_to(f, LOG_LEVEL_INFO, NULL);
     EXPECT(result_bool_Error_is_err(r));
     EXPECT(result_bool_Error_unwrap_err(r) == ERR_INVALID_ARG);
     fclose(f);
@@ -114,7 +122,7 @@ TEST(null_fmt) {
 TEST(null_msg) {
     FILE* f = tmpfile();
     if (!f) { EXPECT(false); return; }
-    result_bool_Error r = log_to(f, LOG_INFO, NULL);
+    result_bool_Error r = log_to(f, LOG_LEVEL_INFO, NULL);
     EXPECT(result_bool_Error_is_err(r));
     EXPECT(result_bool_Error_unwrap_err(r) == ERR_INVALID_ARG);
     fclose(f);
@@ -128,7 +136,7 @@ TEST(prefix_info) {
     char buf[256];
     FILE* f = tmpfile();
     if (!f) { EXPECT(false); return; }
-    result_bool_Error r = log_fmt_to(f, LOG_INFO, "hello");
+    result_bool_Error r = log_fmt_to(f, LOG_LEVEL_INFO, "hello");
     EXPECT(result_bool_Error_is_ok(r));
     read_tmpfile(f, buf, sizeof(buf));
     EXPECT(contains(buf, "[INFO] "));
@@ -140,7 +148,7 @@ TEST(prefix_warn) {
     char buf[256];
     FILE* f = tmpfile();
     if (!f) { EXPECT(false); return; }
-    result_bool_Error r = log_fmt_to(f, LOG_WARN, "caution");
+    result_bool_Error r = log_fmt_to(f, LOG_LEVEL_WARN, "caution");
     EXPECT(result_bool_Error_is_ok(r));
     read_tmpfile(f, buf, sizeof(buf));
     EXPECT(contains(buf, "[WARN] "));
@@ -152,7 +160,7 @@ TEST(prefix_error) {
     char buf[256];
     FILE* f = tmpfile();
     if (!f) { EXPECT(false); return; }
-    result_bool_Error r = log_fmt_to(f, LOG_ERROR, "failure");
+    result_bool_Error r = log_fmt_to(f, LOG_LEVEL_ERROR, "failure");
     EXPECT(result_bool_Error_is_ok(r));
     read_tmpfile(f, buf, sizeof(buf));
     EXPECT(contains(buf, "[ERROR] "));
@@ -168,7 +176,7 @@ TEST(formatted_output) {
     char buf[256];
     FILE* f = tmpfile();
     if (!f) { EXPECT(false); return; }
-    result_bool_Error r = log_fmt_to(f, LOG_INFO, "count=%d name=%s", 42, "test");
+    result_bool_Error r = log_fmt_to(f, LOG_LEVEL_INFO, "count=%d name=%s", 42, "test");
     EXPECT(result_bool_Error_is_ok(r));
     read_tmpfile(f, buf, sizeof(buf));
     EXPECT(contains(buf, "count=42"));
@@ -185,7 +193,7 @@ TEST(newline_termination) {
     int len;
     FILE* f = tmpfile();
     if (!f) { EXPECT(false); return; }
-    (void)log_fmt_to(f, LOG_INFO, "line");
+    (void)log_fmt_to(f, LOG_LEVEL_INFO, "line");
     len = read_tmpfile(f, buf, sizeof(buf));
     EXPECT(len > 0);
     if (len > 0) {
@@ -202,7 +210,7 @@ TEST(plain_string) {
     char buf[256];
     FILE* f = tmpfile();
     if (!f) { EXPECT(false); return; }
-    result_bool_Error r = log_to(f, LOG_WARN, "plain message");
+    result_bool_Error r = log_to(f, LOG_LEVEL_WARN, "plain message");
     EXPECT(result_bool_Error_is_ok(r));
     read_tmpfile(f, buf, sizeof(buf));
     EXPECT(contains(buf, "[WARN] "));
@@ -215,12 +223,12 @@ TEST(plain_string) {
  * ====================================================================== */
 
 TEST(log_msg_ok) {
-    result_bool_Error r = log_msg(LOG_INFO, "msg test");
+    result_bool_Error r = log_msg(LOG_LEVEL_INFO, "msg test");
     EXPECT(result_bool_Error_is_ok(r));
 }
 
 TEST(log_msg_null) {
-    result_bool_Error r = log_msg(LOG_INFO, NULL);
+    result_bool_Error r = log_msg(LOG_LEVEL_INFO, NULL);
     EXPECT(result_bool_Error_is_err(r));
     EXPECT(result_bool_Error_unwrap_err(r) == ERR_INVALID_ARG);
 }
@@ -230,7 +238,7 @@ TEST(log_msg_null) {
  * ====================================================================== */
 
 TEST(log_fmt_ok) {
-    result_bool_Error r = log_fmt(LOG_WARN, "value=%d", 7);
+    result_bool_Error r = log_fmt(LOG_LEVEL_WARN, "value=%d", 7);
     EXPECT(result_bool_Error_is_ok(r));
 }
 
@@ -243,9 +251,9 @@ TEST(multiple_lines) {
     FILE* f = tmpfile();
     if (!f) { EXPECT(false); return; }
 
-    (void)log_fmt_to(f, LOG_INFO,  "first");
-    (void)log_fmt_to(f, LOG_WARN,  "second");
-    (void)log_fmt_to(f, LOG_ERROR, "third");
+    (void)log_fmt_to(f, LOG_LEVEL_INFO,  "first");
+    (void)log_fmt_to(f, LOG_LEVEL_WARN,  "second");
+    (void)log_fmt_to(f, LOG_LEVEL_ERROR, "third");
 
     read_tmpfile(f, buf, sizeof(buf));
     EXPECT(contains(buf, "[INFO] first"));
@@ -262,7 +270,7 @@ TEST(empty_message) {
     char buf[256];
     FILE* f = tmpfile();
     if (!f) { EXPECT(false); return; }
-    result_bool_Error r = log_to(f, LOG_INFO, "");
+    result_bool_Error r = log_to(f, LOG_LEVEL_INFO, "");
     EXPECT(result_bool_Error_is_ok(r));
     read_tmpfile(f, buf, sizeof(buf));
     EXPECT(contains(buf, "[INFO] "));
@@ -288,10 +296,6 @@ TEST(macros_compile) {
     LOG_INFO("info macro");
     LOG_WARN("warn macro");
     LOG_ERROR("error macro");
-
-    LOG_INFO_MSG("info msg");
-    LOG_WARN_MSG("warn msg");
-    LOG_ERROR_MSG("error msg");
 
     LOG_INFO_FMT("fmt %d", 1);
     LOG_WARN_FMT("fmt %d", 2);

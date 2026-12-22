@@ -116,11 +116,15 @@ typedef result__Bool_Error result_bool_Error;
 
 /**
  * @brief Logging severity levels
+ *
+ * Not LOG_INFO and the like (API-003): POSIX's <syslog.h> defines macros of
+ * those names, so that an enumeration of them did not compile after it, and
+ * before it a LOG_INFO passed to these functions became syslog's.
  */
 typedef enum {
-    LOG_INFO,   ///< "[INFO] "  → stdout
-    LOG_WARN,   ///< "[WARN] "  → stdout
-    LOG_ERROR   ///< "[ERROR] " → stderr
+    LOG_LEVEL_INFO,   ///< "[INFO] "  → stdout
+    LOG_LEVEL_WARN,   ///< "[WARN] "  → stdout
+    LOG_LEVEL_ERROR   ///< "[ERROR] " → stderr
 } log_level;
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -147,10 +151,10 @@ static inline result_bool_Error log_vfmt_to(
 
     const char* prefix;
     switch (level) {
-        case LOG_INFO:  prefix = "[INFO] ";  break;
-        case LOG_WARN:  prefix = "[WARN] ";  break;
-        case LOG_ERROR: prefix = "[ERROR] "; break;
-        default:        prefix = "[????] ";  break;
+        case LOG_LEVEL_INFO:  prefix = "[INFO] ";  break;
+        case LOG_LEVEL_WARN:  prefix = "[WARN] ";  break;
+        case LOG_LEVEL_ERROR: prefix = "[ERROR] "; break;
+        default:              prefix = "[????] ";  break;
     }
 
     if (fputs(prefix, stream) == EOF) {
@@ -213,7 +217,7 @@ static inline result_bool_Error log_fmt(
     borrowed(const char*) fmt,
     ...)
 {
-    FILE* stream = (level == LOG_ERROR) ? stderr : stdout;
+    FILE* stream = (level == LOG_LEVEL_ERROR) ? stderr : stdout;
     va_list args;
     va_start(args, fmt);
     result_bool_Error res = log_vfmt_to(stream, level, fmt, args);
@@ -228,7 +232,7 @@ static inline result_bool_Error log_msg(
     log_level             level,
     borrowed(const char*) msg)
 {
-    FILE* stream = (level == LOG_ERROR) ? stderr : stdout;
+    FILE* stream = (level == LOG_LEVEL_ERROR) ? stderr : stdout;
     return log_to(stream, level, msg);
 }
 

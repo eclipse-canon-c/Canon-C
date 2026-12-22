@@ -683,11 +683,15 @@ with opt-in typed instantiation for cases where full type visibility matters.
 
 Convenience utilities for **Canon-C codebases** — not standalone replacements
 for specialized libraries. These modules exist to prevent convention mismatch
-at the boundary where `algo/` ends and application code begins. Every module
-returns `Result`, accepts explicit arenas, and follows the same ownership and
-lifetime conventions as the rest of Canon-C.
+at the boundary where `algo/` ends and application code begins. They follow
+the same ownership and lifetime conventions as the rest of Canon-C: what can
+fail in more than one way returns a `Result` that says why, what can fail in
+one an `Option` or a `bool`; memory is the caller's, a buffer or an arena, but
+for the `cstr_alloc_*` functions, which take it from the heap and say so.
 
-- Strings: `str.h`, `str_split.h`, `str_join.h`, `str_view.h`, `intern.h`
+- Strings: `cstr_*` functions for C strings (`str.h`), `str_*` functions for
+  `str_t`, `core/slice.h`'s text with its length (`str_view.h`,
+  `str_split.h`, `str_join.h`), and interning (`intern.h`)
 - Logging: `log.h`, `log_macros.h`
 - File I/O, parsing, random number generation, timing
 - CRCs: thirteen standard ones, each named as the CRC catalogue names it, AUTOSAR's seven among them, computed bit by bit with no table (`crc.h`)
@@ -1144,10 +1148,9 @@ For what Canon-C intentionally omits, established C libraries exist:
 > dependency is only active if your code calls `mem_alloc()`,
 > `mem_alloc_type()`, or `mem_alloc_array()` directly, or a function that
 > calls them: vec's heap constructor and destructor,
-> `vec_<type>_alloc()` and `vec_<type>_free()`; `util/str/`'s
-> `str_alloc_copy()`, `str_alloc_concat()`, `str_alloc_sub()`,
-> `str_alloc_join()` and `str_free()`; and `util/file.h`'s
-> `file_read_all()`, through `str_alloc_copy()`. Everything in
+> `vec_<type>_alloc()` and `vec_<type>_free()`; and `util/str/`'s
+> `cstr_alloc_copy()`, `cstr_alloc_concat()`, `cstr_alloc_sub()`,
+> `cstr_alloc_join()` and `cstr_free()`. Everything in
 > `data/convenience/` (dynvec, smallvec, dynstring) uses heap allocation
 > internally. The library calls the heap nowhere else; `region_end()`
 > calls the cleanup hooks you registered, which may be `free`. In the 28
@@ -1195,15 +1198,15 @@ For what Canon-C intentionally omits, established C libraries exist:
 > Nor has such a build a heap. `core/memory.h` includes no `<stdlib.h>`
 > and has no `mem_alloc()`, `mem_free()`, `mem_alloc_array_checked()`,
 > `mem_alloc_type()` or `mem_alloc_array()`; the vec no
-> `vec_<type>_alloc()` or `vec_<type>_free()`; `util/str/` no
-> `str_alloc_copy()`, `str_alloc_concat()`, `str_alloc_sub()`,
-> `str_alloc_join()` or `str_free()`; and `util/file.h` no
-> `file_read_all()`. None is declared, so a call of one does not compile,
-> or, with a compiler that only warns of an undeclared function, does not
-> link. Memory comes from the program: arenas, pools and regions on its
-> buffers, and vecs on a buffer of its own (`vec_<type>_init()`) or an
-> arena's (`vec_<type>_arena_alloc()`), as MISRA C:2012's Directive 4.12,
-> no dynamic memory allocation, would have it.
+> `vec_<type>_alloc()` or `vec_<type>_free()`; and `util/str/` no
+> `cstr_alloc_copy()`, `cstr_alloc_concat()`, `cstr_alloc_sub()`,
+> `cstr_alloc_join()` or `cstr_free()`. None is declared, so a call of one
+> does not compile, or, with a compiler that only warns of an undeclared
+> function, does not link. Memory comes from the program: arenas, pools
+> and regions on its buffers, and vecs on a buffer of its own
+> (`vec_<type>_init()`) or an arena's (`vec_<type>_arena_alloc()`), as
+> MISRA C:2012's Directive 4.12, no dynamic memory allocation, would have
+> it.
 >
 > The job `freestanding` (`2 · Platforms`) compiles every public header
 > with `-ffreestanding`, `CANON_FREESTANDING` and the compiler's own

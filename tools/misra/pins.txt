@@ -15,6 +15,7 @@ core/primitives/sizes.h       4.1          1  MISRA-TOOL-001
 core/primitives/types.h       4.1          1  MISRA-TOOL-001
 core/region.h                 11.4         1  MISRA-DEV-023
 core/region.h                 11.9         1  MISRA-TOOL-002
+data/bitset.h                 5.7          1  MISRA-TOOL-006
 data/convenience/dynstring.h  17.3         2  MISRA-TOOL-005
 data/deque/deque_impl.h       5.7          1  MISRA-TOOL-006
 data/hashmap/hashmap_decl.h   5.7          5  MISRA-TOOL-006
@@ -30,9 +31,11 @@ data/stringbuf.h              21.2         1  MISRA-DEV-021
 data/vec/vec_impl.h           5.7          1  MISRA-TOOL-006
 semantics/borrow.h            11.9         3  MISRA-TOOL-002
 semantics/diag.h              21.2         2  MISRA-DEV-021
-util/file.h                   15.1         5  MISRA-DEV-019
+util/file.h                   5.7          2  MISRA-TOOL-006
 util/file.h                   22.8         1  MISRA-DEV-027
 util/log/log.h                5.7          1  MISRA-TOOL-006
 util/parse.h                  22.9         1  MISRA-DEV-027
 util/stopwatch.h              21.10        1  MISRA-DEV-026
-util/str/str_split.h          15.4         1  MISRA-DEV-020
+util/str/intern.h             5.7          1  MISRA-TOOL-006
+util/str/str_split.h          5.7          1  MISRA-TOOL-006
+util/str/str_view.h           5.7          1  MISRA-TOOL-006

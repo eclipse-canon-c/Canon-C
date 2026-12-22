@@ -984,3 +984,100 @@ both proved (VERIFY-173). The pops' contracts state `ERR_EMPTY` where they
 stated `ERR_INVALID_STATE`, with no goal added. `test/util/file_test.c`
 writes into a directory that does not exist, and expects what `file.h`
 makes of the `errno` the C library's own `fopen` gives for that path.
+
+## API-003 — util/ takes and gives texts with their length, and says why it failed
+
+This entry records the review of `util/`'s functions before v2.0.0, the
+first release that would hold them to their names and types: what a text
+is, what a prefix means, and what a function gives back when it fails.
+
+| Field          | Value                                                             |
+| -------------- | ----------------------------------------------------------------- |
+| Status         | Shipped (VERIFY-329)                                              |
+| Scope          | `util/str/`'s five headers, `util/file.h`, `util/parse.h`, `util/log/` |
+| Category       | A — Public API shape. See `docs/decision-families.md`.            |
+| Cross-refs     | API-002, one error vocabulary; VERIFY-328, the defects of these headers fixed before their review; VERIFY-329, the change and its pins; `RELEASES.md`, "Since v1.3.0". |
+
+### The question
+
+Each function did what its comment said. What the headers did not do was
+agree, with each other or with `core/`:
+
+- **Two types for one thing.** `core/slice.h` has `str_t`, a pointer to a
+  text and its length; `util/str/str_view.h`, three days younger, had
+  `str_view_t`, the same two members, and most of its 21 functions did what
+  one of `slice.h`'s does. No record says why. And no text went from one
+  header of `util/` to another with its length: what `file.h` read,
+  `str_split.h` measured again, and what that split, `intern.h`.
+- **One prefix for two kinds of text.** `str_equal` compared two `str_t`s
+  and `str_equals` two C strings; `str_len`, `str_join` and nine more took
+  C strings, `str_take` and nine more of `slice.h`'s a `str_t`.
+- **Parts without their length.** `str_split` gave a pointer to where each
+  part starts: printed as a C string, the first part was the whole line. And
+  it left out, silently, the parts there was no room for.
+- **No reason given.** A file that is missing, one that may not be read and
+  one longer than the arena were the same `None`, and so were, in
+  `intern.h`, a full table and a full arena.
+- **A file cut at its first zero byte**, since what was read had no length.
+- **Numbers read as C source.** `parse_i64("010")` was eight and "08:30"
+  zero, a leading zero being octal in C; and a number too large was the
+  same error as a text that is none.
+- **A name of POSIX's.** `log_level`'s `LOG_INFO` is also a macro of
+  `<syslog.h>`: after that header `log.h` did not compile, and before it a
+  level given to `log_msg` was `syslog`'s number.
+
+### The decision
+
+Decided by the author, 2026-12-22.
+
+- **One view, `str_t`.** `str_view_t` is gone, and what `slice.h` already
+  has with it. `str_view.h` keeps what it had more, on `str_t`
+  (`str_compare`, `str_find_char`, `str_to_cstr`), and gains
+  `str_trim_whitespace`. `intern.h` takes and gives `str_t`; `file.h` gives
+  one and writes one.
+- **The prefix says the kind of text.** `cstr_` is a function on a C string,
+  `str_` one on `str_t`. The 14 functions on C strings are renamed, and
+  `cstr_equal` ends as `str_equal` does.
+- **A split gives parts, or an error.** `str_split` and
+  `str_split_keep_empty` give `str_t` parts and their number, or
+  `ERR_CAPACITY_EXCEEDED` where there are more than the array holds.
+- **What two functions do together needs no third.** `str_split_to_parts`
+  and `str_rejoin` are gone: a split, then a copy or a join, does their
+  work, and `str_join` takes the parts a split gives. So is
+  `file_read_all`, which read into an arena and copied to the heap: the
+  library reads a file into the caller's memory, and `cstr_alloc_copy`
+  copies.
+- **A failure with several causes says which.** `file_read_all_arena` and
+  `intern_string` return a `Result` with an `Error` of API-002's one
+  vocabulary. A failure with one cause stays a `bool` or an `Option`:
+  `cstr_copy_into`'s, `str_find_char`'s, `cstr_alloc_copy`'s.
+- **Integers are read as people write them**: in decimal, and in hex after
+  `0x`. One too large for its type is `ERR_OVERFLOW`.
+- **`log_level`'s members are `LOG_LEVEL_INFO`, `LOG_LEVEL_WARN` and
+  `LOG_LEVEL_ERROR`.** The macros of `log_macros.h` keep the short names,
+  so that header and `<syslog.h>` do not go into one file, as its comment
+  says; `LOG_INFO_MSG` and its two likes, the same as `LOG_INFO`, are gone.
+
+### Compatibility
+
+These are changes since v1.3.0, which is not changed; `RELEASES.md` has each
+name with what to write instead. A program that is not changed does not
+build: a name that is gone is not declared, and a function that kept its
+name takes or gives another type. The integers are the exception: a call of
+`parse_i64` compiles as before, and reads "010" as ten.
+
+`option_usize`, `result_usize_Error` and `result_str_t_Error` are each made
+by the first header that needs it, under a guard
+(`CANON_OPTION_USIZE_DEFINED`, `CANON_RESULT_USIZE_ERROR_DEFINED`,
+`CANON_RESULT_STR_T_ERROR_DEFINED`), so that the headers go together in any
+order. A program that made one itself defines the guard too.
+
+### Verification
+
+`util/` is tested, not proved. The tests of the headers above state the new
+behaviour, and each decision has one that fails without it: a line of more
+parts than room, a file with zero bytes in it, a file that is missing and
+one too long for the arena, a full table and a full arena, "010" and
+"08:30", a number past each type's end, and `log.h` after a macro named
+`LOG_INFO`. `test/integration/header_combination_test.c` includes the
+headers that share a `Result` or an `Option` together (VERIFY-329).

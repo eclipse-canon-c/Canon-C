@@ -62,8 +62,9 @@
  * - Prefix parsing — consume only what's valid, leave rest untouched
  * - Composable design — endptr pattern enables chaining multiple parses
  * - Whitespace explicit — caller controls when/if to skip whitespace
- * - Full standard library support — hex (0x), octal (0), scientific notation
- * - Overflow detection — invalid values never silently accepted
+ * - Integers in decimal, or in hex after 0x; never in octal: "010" is ten
+ *   (API-003)
+ * - Overflow told apart — a number too large is ERR_OVERFLOW
  * - Contracts — NULL input is a programming error (require_msg), not a data error
  *
  * Contracts:
@@ -76,7 +77,8 @@
  * ────────────────────────────────────────────────────────────────────────────
  * All functions return Result<T, Error>:
  * - Ok(value):              parsing succeeded, value is valid
- * - Err(ERR_PARSE_FAILED):  empty input, invalid format, whitespace, or overflow
+ * - Err(ERR_PARSE_FAILED):  empty input, invalid format, or whitespace
+ * - Err(ERR_OVERFLOW):      an integer that its type cannot hold
  *
  * Prefix parsing and endptr pattern:
  * ────────────────────────────────────────────────────────────────────────────
@@ -113,7 +115,8 @@
  * Number format support:
  * ────────────────────────────────────────────────────────────────────────────
  * Integer parsing (parse_i64, parse_u64):
- * - Decimal, hexadecimal (0x), octal (0) via base-0 auto-detection
+ * - Decimal, or hexadecimal after 0x or 0X. A leading zero is a digit like
+ *   another: C's octal is not read, "010" being ten and "08" eight
  * - Signs: + and - accepted for signed; unsigned rejects leading -
  *
  * Floating-point parsing (parse_f64):
@@ -191,6 +194,24 @@ static inline bool parse_is_ws_(char c) {
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
+   Internal helper — the base of an integer
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * @brief The base strtoll and strtoull are to read s in: 16 after 0x, else 10
+ *
+ * Their base 0 would read a leading zero as octal, "010" as eight and "08"
+ * as zero with an 8 left over.
+ *
+ * @remark Internal — for parse_i64() and parse_u64().
+ */
+static inline int parse_base_(borrowed(const char*) s) {
+    const char* p = s;
+    if ((*p == '+') || (*p == '-')) { p++; }
+    return ((p[0] == '0') && ((p[1] == 'x') || (p[1] == 'X'))) ? 16 : 10;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
    Whitespace utility
    ──────────────────────────────────────────────────────────────────────────── */
 
@@ -217,16 +238,16 @@ static inline const char* parse_skip_ws(borrowed(const char*) s) {
 /**
  * @brief Parses a signed 64-bit integer from the start of a string
  *
- * Supports decimal, hexadecimal (0x/0X), and octal (0) via base-0
- * auto-detection. Does NOT skip leading whitespace — leading whitespace
- * is explicitly rejected. Use parse_skip_ws() first if needed.
+ * Reads decimal, and hexadecimal after 0x or 0X; not octal, "010" being ten.
+ * Does NOT skip leading whitespace — leading whitespace is explicitly
+ * rejected. Use parse_skip_ws() first if needed.
  *
  * @param s       Null-terminated input string (must not be NULL — contract)
  * @param endptr  Optional — set to first unparsed character on return;
  *                set to s on failure. NULL is valid (remainder not needed).
  * @return Ok(i64)              on success
- *         Err(ERR_PARSE_FAILED) on empty input, whitespace, invalid format,
- *                               or overflow
+ *         Err(ERR_PARSE_FAILED) on empty input, whitespace, or invalid format
+ *         Err(ERR_OVERFLOW)     if the number is outside i64
  */
 static inline result_i64_Error parse_i64(
     borrowed(const char*) s,
@@ -239,13 +260,14 @@ static inline result_i64_Error parse_i64(
         return result_i64_Error_err(ERR_PARSE_FAILED);
     }
 
+    const int base = parse_base_(s);
     char* eptr;
     errno = 0;  /* reset before strto* — overflow detected via errno */
-    i64 val = (i64)strtoll(s, &eptr, 0);
+    i64 val = (i64)strtoll(s, &eptr, base);
 
     if ((eptr == s) || (errno == ERANGE)) {
         if (endptr != NULL) { *endptr = s; }
-        return result_i64_Error_err(ERR_PARSE_FAILED);
+        return result_i64_Error_err((eptr == s) ? ERR_PARSE_FAILED : ERR_OVERFLOW);
     }
 
     if (endptr != NULL) { *endptr = eptr; }
@@ -259,16 +281,17 @@ static inline result_i64_Error parse_i64(
 /**
  * @brief Parses an unsigned 64-bit integer from the start of a string
  *
- * Supports decimal, hexadecimal (0x/0X), and octal (0) via base-0
- * auto-detection. Explicitly rejects a leading '-' sign — negative values
- * are never silently wrapped. Does NOT skip leading whitespace.
+ * Reads decimal, and hexadecimal after 0x or 0X; not octal, "010" being ten.
+ * Explicitly rejects a leading '-' sign — negative values are never silently
+ * wrapped. Does NOT skip leading whitespace.
  *
  * @param s       Null-terminated input string (must not be NULL — contract)
  * @param endptr  Optional — set to first unparsed character on return;
  *                set to s on failure. NULL is valid (remainder not needed).
  * @return Ok(u64)              on success
- *         Err(ERR_PARSE_FAILED) on empty input, whitespace, negative sign,
- *                               invalid format, or overflow
+ *         Err(ERR_PARSE_FAILED) on empty input, whitespace, negative sign, or
+ *                               invalid format
+ *         Err(ERR_OVERFLOW)     if the number is outside u64
  */
 static inline result_u64_Error parse_u64(
     borrowed(const char*) s,
@@ -286,13 +309,14 @@ static inline result_u64_Error parse_u64(
         return result_u64_Error_err(ERR_PARSE_FAILED);
     }
 
+    const int base = parse_base_(s);
     char* eptr;
     errno = 0;  /* reset before strto* — overflow detected via errno */
-    u64 val = (u64)strtoull(s, &eptr, 0);
+    u64 val = (u64)strtoull(s, &eptr, base);
 
     if ((eptr == s) || (errno == ERANGE)) {
         if (endptr != NULL) { *endptr = s; }
-        return result_u64_Error_err(ERR_PARSE_FAILED);
+        return result_u64_Error_err((eptr == s) ? ERR_PARSE_FAILED : ERR_OVERFLOW);
     }
 
     if (endptr != NULL) { *endptr = eptr; }

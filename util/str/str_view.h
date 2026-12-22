@@ -12,7 +12,6 @@
  *
  * SPDX-License-Identifier: MIT AND CC0-1.0
  **************************************************************************/
-
 #ifndef CANON_UTIL_STR_VIEW_H
 #define CANON_UTIL_STR_VIEW_H
 
@@ -22,226 +21,161 @@
 #include "core/primitives/contract.h"
 #include "core/ownership.h"
 #include "core/memory.h"
-#include "util/str/str.h"
+#include "core/slice.h"
+#include "semantics/option/option.h"
 
 /**
  * @file util/str/str_view.h
- * @brief Minimal immutable borrowed string view (pointer + length)
+ * @brief More on str_t: compare, find a character, trim, copy to a C string
  *
- * Zero-allocation, const-correct, binary-safe string slice.
- * No null-terminator required — length is always explicit.
+ * str_t is core/slice.h's view of a text: a pointer with its length, no
+ * null terminator needed, no memory owned. core/slice.h makes, compares and
+ * cuts one: str_from, str_from_cstr, str_empty, str_is_empty, str_equal,
+ * str_starts_with, str_ends_with, str_slice, str_take, str_skip and
+ * str_as_bytes. This header adds what it does not have, and
+ * util/str/str_split.h and util/str/str_join.h split a str_t and join
+ * several (API-003).
  *
  * Core properties:
  * ────────────────────────────────────────────────────────────────────────────
- * - sizeof(str_view_t) = 16 bytes on 64-bit (ptr + len)
- * - No heap usage unless you explicitly copy
- * - Null-safe: {NULL, 0} is a valid empty view
- * - Borrowed lifetime — valid only as long as source data exists
+ * - No allocation; a view given back points into the view given
+ * - Binary-safe — a zero byte is a character like another
+ * - An empty view may have a NULL pointer, as str_empty()'s
+ * - A view is valid only as long as the text it points to
  *
  * Contracts:
  * ────────────────────────────────────────────────────────────────────────────
- * - str_view_t is passed by value — always valid as a struct
- * - {NULL, 0} is a valid sentinel (null view) — not a contract violation
- * - A view with len > 0 has a valid ptr: a NULL pointer with a length is a
- *   contract violation in str_view_from_len, as in core/slice.h's str_from
- * - str_view_to_cstr: buf must not be NULL — contract violation
+ * - A str_t with a length has a pointer: str_from() checks it
+ * - str_to_cstr: dest must not be NULL — violated → contract abort
  *
- * Usage patterns:
+ * Usage pattern:
  * ────────────────────────────────────────────────────────────────────────────
- * - Tokenizing / parsing without allocation
- * - Substring passing without copying
- * - Hash table keys / interning results
- * - Split / join intermediate results
+ *   str_t line = str_from_cstr("  name = value ");
+ *   option_usize eq = str_find_char(line, '=');
+ *   if (option_usize_is_some(eq)) {
+ *       usize at   = option_usize_unwrap(eq);
+ *       str_t name  = str_trim_whitespace(str_take(line, at));
+ *       str_t value = str_trim_whitespace(str_skip(line, at + 1u));
+ *   }
+ *
+ * @sa core/slice.h         — str_t and its first functions
+ * @sa util/str/str.h       — C strings, cstr_*
+ * @sa util/str/str_split.h — a str_t split at a delimiter
+ * @sa util/str/str_join.h  — several joined into one C string
  */
 
-/**
- * @brief Immutable string view (slice)
- */
-typedef struct {
-    const char* ptr;
-    usize       len;
-} str_view_t;
-
 /* ────────────────────────────────────────────────────────────────────────────
-   Creation
+   option_usize — str_find_char's index, or None
+
+   Shared with data/bitset.h, under the guard that header has: a program that
+   makes option_usize itself first defines CANON_OPTION_USIZE_DEFINED too.
    ──────────────────────────────────────────────────────────────────────────── */
 
-/** @brief Returns a null view {NULL, 0} */
-static inline str_view_t str_view_null(void) {
-    str_view_t v;
-    v.ptr = NULL;
-    v.len = 0;
-    return v;
-}
-
-/** @brief Returns an empty view {"", 0} — ptr is valid but length is zero */
-static inline str_view_t str_view_empty(void) {
-    str_view_t v;
-    v.ptr = "";
-    v.len = 0;
-    return v;
-}
-
-/** @brief Creates a view from a null-terminated string (NULL → null view) */
-static inline str_view_t str_view_from(borrowed(const char*) s) {
-    if (!s) { return str_view_null(); }
-    {
-        str_view_t v;
-        v.ptr = s;
-        v.len = str_len(s);
-        return v;
-    }
-}
-
-/** @brief Creates a view from a pointer and explicit length (NULL only with length 0 — contract) */
-static inline str_view_t str_view_from_len(borrowed(const char*) p, usize len) {
-    str_view_t v;
-    require_msg((p != NULL) || (len == 0u), "str_view_from_len: p is NULL with a length");
-    v.ptr = p;
-    v.len = len;
-    return v;
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
-   Basic queries
-   ──────────────────────────────────────────────────────────────────────────── */
-
-/** @brief Returns the length of the view */
-static inline usize str_view_len(str_view_t v) {
-    return v.len;
-}
-
-/** @brief Returns true if the view has zero length */
-static inline bool str_view_is_empty(str_view_t v) {
-    return v.len == 0u;
-}
-
-/** @brief Returns true if the view pointer is NULL */
-static inline bool str_view_is_null(str_view_t v) {
-    return v.ptr == NULL;
-}
-
-/** @brief Returns true if the view has a valid pointer and non-zero length */
-static inline bool str_view_has_data(str_view_t v) {
-    return (v.ptr != NULL) && (v.len > 0u);
-}
+#ifndef CANON_OPTION_USIZE_DEFINED
+#define CANON_OPTION_USIZE_DEFINED
+/* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
+CANON_OPTION(usize)
+#endif
 
 /* ────────────────────────────────────────────────────────────────────────────
    Comparison
    ──────────────────────────────────────────────────────────────────────────── */
 
-/** @brief Returns true if two views have identical content */
-static inline bool str_view_equals(str_view_t a, str_view_t b) {
-    if (a.len != b.len) { return false; }
-    if (a.len == 0u) { return true; }
-    return mem_compare(a.ptr, b.ptr, a.len) == 0;
-}
-
-/** @brief Lexicographic comparison of two views */
-static inline int str_view_compare(str_view_t a, str_view_t b) {
-    usize min_len = (a.len < b.len) ? a.len : b.len;
+/**
+ * @brief Lexicographic comparison of two views, by their bytes
+ *
+ * A view that begins with the whole of another is the greater of the two.
+ *
+ * @return <0 if a < b, 0 if equal, >0 if a > b
+ */
+static inline int str_compare(str_t a, str_t b) {
+    const usize min_len = (a.len < b.len) ? a.len : b.len;
     if (min_len > 0u) {
-        int cmp = mem_compare(a.ptr, b.ptr, min_len);
+        const int cmp = mem_compare(a.ptr, b.ptr, min_len);
         if (cmp != 0) { return cmp; }
     }
-    return (a.len < b.len) ? -1 : (a.len > b.len) ? 1 : 0;
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
-   Prefix / suffix checks
-   ──────────────────────────────────────────────────────────────────────────── */
-
-/** @brief Returns true if the view starts with the given prefix */
-static inline bool str_view_starts_with(str_view_t v, str_view_t prefix) {
-    if (prefix.len > v.len) { return false; }
-    if (prefix.len == 0u) { return true; }
-    return mem_compare(v.ptr, prefix.ptr, prefix.len) == 0;
-}
-
-/** @brief Returns true if the view ends with the given suffix */
-static inline bool str_view_ends_with(str_view_t v, str_view_t suffix) {
-    if (suffix.len > v.len) { return false; }
-    if (suffix.len == 0u) { return true; }
-    return mem_compare(v.ptr + v.len - suffix.len, suffix.ptr, suffix.len) == 0;
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
-   Substring / slicing
-   ──────────────────────────────────────────────────────────────────────────── */
-
-/** @brief Returns a subview starting at start with at most len characters */
-static inline str_view_t str_view_sub(str_view_t v, usize start, usize len) {
-    usize avail;
-    if (start >= v.len) { return str_view_empty(); }
-    avail = v.len - start;
-    return str_view_from_len(v.ptr + start, (len < avail) ? len : avail);
-}
-
-/** @brief Returns the first n characters as a view */
-static inline str_view_t str_view_prefix(str_view_t v, usize n) {
-    return str_view_sub(v, 0, n);
-}
-
-/** @brief Returns the last n characters as a view */
-static inline str_view_t str_view_suffix(str_view_t v, usize n) {
-    if (n >= v.len) { return v; }
-    return str_view_from_len(v.ptr + v.len - n, n);
+    return (a.len < b.len) ? -1 : ((a.len > b.len) ? 1 : 0);
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
    Character search
    ──────────────────────────────────────────────────────────────────────────── */
 
-/** @brief Returns index of first occurrence of c, or v.len if not found */
-static inline usize str_view_find_char(str_view_t v, char c) {
+/**
+ * @brief Finds the first occurrence of a character
+ *
+ * @param s View to search
+ * @param c Character to look for ('\0' too)
+ * @return Some(index of the first c), or None if s has none
+ */
+static inline option_usize str_find_char(str_t s, char c) {
     usize i;
-    for (i = 0; i < v.len; i++) {
-        if (v.ptr[i] == c) { return i; }
+    for (i = 0; i < s.len; i++) {
+        if (s.ptr[i] == c) { return option_usize_some(i); }
     }
-    return v.len;
-}
-
-/** @brief Returns true if the view contains the character */
-static inline bool str_view_contains_char(str_view_t v, char c) {
-    return str_view_find_char(v, c) < v.len;
+    return option_usize_none();
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
-   C-string helpers
-   ──────────────────────────────────────────────────────────────────────────── */
-
-/** @brief Compares view against a null-terminated string */
-static inline bool str_view_equals_cstr(str_view_t v, borrowed(const char*) s) {
-    return str_view_equals(v, str_view_from(s));
-}
-
-/** @brief Returns true if the view starts with a null-terminated prefix */
-static inline bool str_view_starts_with_cstr(str_view_t v, borrowed(const char*) prefix) {
-    return str_view_starts_with(v, str_view_from(prefix));
-}
-
-/** @brief Returns true if the view ends with a null-terminated suffix */
-static inline bool str_view_ends_with_cstr(str_view_t v, borrowed(const char*) suffix) {
-    return str_view_ends_with(v, str_view_from(suffix));
-}
-
-/* ────────────────────────────────────────────────────────────────────────────
-   Copy to null-terminated buffer
+   Trimming
    ──────────────────────────────────────────────────────────────────────────── */
 
 /**
- * @brief Copies view content into a null-terminated buffer
+ * @brief Checks if a character is ASCII whitespace
  *
- * @param v        View to copy
- * @param buf      Destination buffer (must not be NULL — contract)
- * @param buf_size Size of buffer in bytes (must fit v.len + 1)
- * @return true if content fit and was copied, false if buffer too small
+ * Avoids <ctype.h> and locale dependency.
+ * Recognizes: space, tab, newline, carriage return, form feed, vertical tab.
+ *
+ * @remark Internal — for str_trim_whitespace() and
+ *         cstr_trim_whitespace_inplace().
  */
-static inline bool str_view_to_cstr(str_view_t v, char* buf, usize buf_size) {
-    require_msg(buf != NULL, "str_view_to_cstr: buf is NULL");
-    if (buf_size <= v.len) { return false; }
-    if (v.len > 0u) { mem_copy(buf, v.ptr, v.len); }
-    buf[v.len] = '\0';
+static inline bool str_is_ws_(char c) {
+    switch (c) {
+        case ' ': case '\t': case '\n': case '\r':
+        case '\f': case '\v':
+            return true;
+        default:
+            return false;
+    }
+}
+
+/**
+ * @brief Returns s without the whitespace at its ends
+ *
+ * Nothing is moved or changed: the view given back points into s. The same
+ * characters as cstr_trim_whitespace_inplace()'s.
+ *
+ * @return What is left of s; an empty view if s is whitespace only
+ */
+static inline str_t str_trim_whitespace(str_t s) {
+    usize start = 0;
+    usize end   = s.len;
+    while ((start < end) && str_is_ws_(s.ptr[start]))    { start++; }
+    while ((end > start) && str_is_ws_(s.ptr[end - 1u])) { end--; }
+    return str_slice(s, start, end);
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   Copy to a C string
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * @brief Copies a view into a buffer and ends it with a null terminator
+ *
+ * All-or-nothing — copies only if the whole view and the terminator fit. A
+ * zero byte in s is copied as it is, and the C string then ends there.
+ *
+ * @param dest      Writable destination buffer (must not be NULL — contract)
+ * @param dest_size Size of buffer in bytes (s.len + 1 are needed)
+ * @param s         View to copy
+ * @return true if it fit and was copied, false if the buffer is too small,
+ *         dest then as it was
+ */
+static inline bool str_to_cstr(char* dest, usize dest_size, str_t s) {
+    require_msg(dest != NULL, "str_to_cstr: dest is NULL");
+    if (dest_size <= s.len) { return false; }
+    if (s.len > 0u) { mem_copy(dest, s.ptr, s.len); }
+    dest[s.len] = '\0';
     return true;
 }
 

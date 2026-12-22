@@ -20,8 +20,9 @@
  * Coverage
  * ───────────────────────────────────────────────────────────────────────────
  *   intern_pool_init   — basic init, pre-interned empty string, arena exhaustion
- *   intern_string      — deduplication, pointer equality, NULL → "",
- *                        multiple distinct strings, pool full
+ *   intern_string      — deduplication, pointer equality, an empty view
+ *                        whatever its pointer, part of a text, a zero byte,
+ *                        multiple distinct strings, pool full, arena full
  *   intern_equals      — same string, different strings, empty strings
  *   intern_count       — tracks insertions correctly
  *   intern_load_factor — increases with insertions, stays in [0, 1]
@@ -40,6 +41,7 @@
 
 #define CANON_CONTRACT_IMPL
 #include "util/str/intern.h"
+#include "util/str/str.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -94,6 +96,14 @@ static bool fixture_init(TestFixture* f, usize capacity) {
     return intern_pool_init(&f->pool, &f->arena, capacity);
 }
 
+/* What intern_string gives for a C string; a view with a NULL pointer, which
+   no interned one has, where it gives an error. */
+static str_t interned(InternPool* pool, const char* s) {
+    str_t v = str_empty();
+    (void)result_str_t_Error_get_ok(intern_string(pool, str_from_cstr(s)), &v);
+    return v;
+}
+
 /* =========================================================================
  * intern_pool_init — basic
  * ====================================================================== */
@@ -116,10 +126,10 @@ TEST(init_preinterns_empty) {
 
     /* Interning "" should return the pre-interned view, not add a new one */
     usize before = intern_count(&f.pool);
-    str_view_t v = intern_string(&f.pool, "");
+    str_t v = interned(&f.pool, "");
     EXPECT(intern_count(&f.pool) == before);
-    EXPECT(!str_view_is_null(v));
-    EXPECT(str_view_is_empty(v));
+    EXPECT(v.ptr != NULL);
+    EXPECT(str_is_empty(v));
 }
 
 /* =========================================================================
@@ -132,7 +142,7 @@ TEST(init_arena_exhaustion) {
     InternPool pool;
 
     arena_init(&arena, tiny, sizeof(tiny));
-    /* Capacity * sizeof(str_view_t) exceeds arena — should fail */
+    /* Capacity * sizeof(str_t) exceeds arena — should fail */
     EXPECT(intern_pool_init(&pool, &arena, 1000) == false);
 }
 
@@ -147,7 +157,7 @@ TEST(init_capacity_overflow) {
     InternPool pool;
 
     arena_init(&arena, buf, sizeof(buf));
-    EXPECT(intern_pool_init(&pool, &arena, (CANON_USIZE_MAX / sizeof(str_view_t)) + 2u) == false);
+    EXPECT(intern_pool_init(&pool, &arena, (CANON_USIZE_MAX / sizeof(str_t)) + 2u) == false);
     EXPECT(intern_pool_init(&pool, &arena, CANON_USIZE_MAX) == false);
     EXPECT(arena_used(&arena) == 0u);
 }
@@ -158,7 +168,7 @@ TEST(init_capacity_overflow) {
  * ====================================================================== */
 
 TEST(init_room_for_empty) {
-    static u8 buf[(8u * sizeof(str_view_t)) + 64u];
+    static u8 buf[(8u * sizeof(str_t)) + 64u];
     Arena arena;
     InternPool pool;
     usize size;
@@ -168,7 +178,7 @@ TEST(init_room_for_empty) {
     for (size = 1; size <= sizeof(buf); size++) {
         arena_init(&arena, buf, size);
         if (intern_pool_init(&pool, &arena, 8)) {
-            EXPECT(!str_view_is_null(intern_string(&pool, "")));
+            EXPECT(interned(&pool, "").ptr != NULL);
             EXPECT(intern_count(&pool) == 1u);
             ready++;
         } else {
@@ -177,7 +187,7 @@ TEST(init_room_for_empty) {
         }
     }
     EXPECT(ready > 0);
-    EXPECT(refused >= (int)(8u * sizeof(str_view_t)));    /* the table alone is not enough */
+    EXPECT(refused >= (int)(8u * sizeof(str_t)));    /* the table alone is not enough */
 }
 
 /* =========================================================================
@@ -188,11 +198,11 @@ TEST(dedup_same_content) {
     TestFixture f;
     fixture_init(&f, 64);
 
-    str_view_t s1 = intern_string(&f.pool, "hello");
-    str_view_t s2 = intern_string(&f.pool, "hello");
+    str_t s1 = interned(&f.pool, "hello");
+    str_t s2 = interned(&f.pool, "hello");
 
-    EXPECT(!str_view_is_null(s1));
-    EXPECT(!str_view_is_null(s2));
+    EXPECT(s1.ptr != NULL);
+    EXPECT(s2.ptr != NULL);
     EXPECT(intern_equals(s1, s2));
     EXPECT(s1.ptr == s2.ptr);
     EXPECT(s1.len == s2.len);
@@ -206,29 +216,30 @@ TEST(distinct_strings) {
     TestFixture f;
     fixture_init(&f, 64);
 
-    str_view_t s1 = intern_string(&f.pool, "hello");
-    str_view_t s2 = intern_string(&f.pool, "world");
+    str_t s1 = interned(&f.pool, "hello");
+    str_t s2 = interned(&f.pool, "world");
 
-    EXPECT(!str_view_is_null(s1));
-    EXPECT(!str_view_is_null(s2));
+    EXPECT(s1.ptr != NULL);
+    EXPECT(s2.ptr != NULL);
     EXPECT(!intern_equals(s1, s2));
     EXPECT(s1.ptr != s2.ptr);
 }
 
 /* =========================================================================
- * intern_string — NULL is normalized to ""
+ * intern_string — an empty view, whatever its pointer: the pre-interned ""
  * ====================================================================== */
 
 TEST(null_is_empty) {
     TestFixture f;
     fixture_init(&f, 64);
 
-    str_view_t from_null  = intern_string(&f.pool, NULL);
-    str_view_t from_empty = intern_string(&f.pool, "");
+    str_t from_null  = interned(&f.pool, NULL);     /* str_from_cstr: NULL, 0 */
+    str_t from_empty = interned(&f.pool, "");
 
-    EXPECT(!str_view_is_null(from_null));
-    EXPECT(!str_view_is_null(from_empty));
+    EXPECT(from_null.ptr != NULL);
+    EXPECT(from_empty.ptr != NULL);
     EXPECT(intern_equals(from_null, from_empty));
+    EXPECT(intern_count(&f.pool) == 1);
 }
 
 /* =========================================================================
@@ -239,8 +250,8 @@ TEST(content_correct) {
     TestFixture f;
     fixture_init(&f, 64);
 
-    str_view_t v = intern_string(&f.pool, "Canon-C");
-    EXPECT(str_view_equals_cstr(v, "Canon-C"));
+    str_t v = interned(&f.pool, "Canon-C");
+    EXPECT(str_equal(v, str_from_cstr("Canon-C")));
     EXPECT(v.len == 7);
 }
 
@@ -259,8 +270,8 @@ TEST(many_strings) {
         buf[0] = 'A' + (char)(i / 26);
         buf[1] = 'a' + (char)(i % 26);
         buf[2] = '\0';
-        str_view_t v = intern_string(&f.pool, buf);
-        EXPECT(!str_view_is_null(v));
+        str_t v = interned(&f.pool, buf);
+        EXPECT(v.ptr != NULL);
     }
 
     /* 50 distinct + 1 pre-interned empty */
@@ -271,20 +282,21 @@ TEST(many_strings) {
         buf[0] = 'A' + (char)(i / 26);
         buf[1] = 'a' + (char)(i % 26);
         buf[2] = '\0';
-        (void)intern_string(&f.pool, buf);
+        (void)interned(&f.pool, buf);
     }
     EXPECT(intern_count(&f.pool) == 51);
 }
 
 /* =========================================================================
- * intern_string — pool full returns null view
+ * intern_string — pool full: ERR_CAPACITY_EXCEEDED for a new text, and the
+ * texts in it still found
  * ====================================================================== */
 
 TEST(pool_full) {
     TestFixture f;
     int i;
     char buf[16] = {0};
-    int nulls = 0;
+    int full = 0;
 
     /* Capacity 8 — pre-interned empty takes 1 slot, 7 remain */
     fixture_init(&f, 8);
@@ -293,13 +305,71 @@ TEST(pool_full) {
         buf[0] = 'a' + (char)(i % 26);
         buf[1] = (char)('0' + i);
         buf[2] = '\0';
-        str_view_t v = intern_string(&f.pool, buf);
-        if (str_view_is_null(v)) nulls++;
+        result_str_t_Error r = intern_string(&f.pool, str_from_cstr(buf));
+        if (result_str_t_Error_is_err(r)) {
+            EXPECT(result_str_t_Error_unwrap_err(r) == ERR_CAPACITY_EXCEEDED);
+            full++;
+        }
     }
 
-    /* Some insertions must have failed */
-    EXPECT(nulls > 0);
-    EXPECT(intern_count(&f.pool) <= 8);
+    EXPECT(full == 13);
+    EXPECT(intern_count(&f.pool) == 8);
+    EXPECT(interned(&f.pool, "a0").ptr != NULL);
+    EXPECT(interned(&f.pool, "").ptr != NULL);
+}
+
+/* =========================================================================
+ * intern_string — arena full: ERR_OUT_OF_MEMORY, nothing added, and a text
+ * that fits still goes in (API-003)
+ * ====================================================================== */
+
+TEST(arena_full) {
+    static u8 buf[(8u * sizeof(str_t)) + 64u];
+    static const char longer[] =
+        "a text of more than sixty-four bytes, more than the arena has left for it";
+    Arena arena;
+    InternPool pool;
+    result_str_t_Error r;
+
+    arena_init(&arena, buf, sizeof(buf));
+    EXPECT(intern_pool_init(&pool, &arena, 8));
+
+    r = intern_string(&pool, str_from_cstr(longer));
+    EXPECT(result_str_t_Error_is_err(r) &&
+           (result_str_t_Error_unwrap_err(r) == ERR_OUT_OF_MEMORY));
+    EXPECT(intern_count(&pool) == 1u);
+
+    EXPECT(interned(&pool, "b").ptr != NULL);
+    EXPECT(intern_count(&pool) == 2u);
+}
+
+/* =========================================================================
+ * intern_string — part of a larger text, and a text with a zero byte
+ * (API-003)
+ * ====================================================================== */
+
+TEST(any_view) {
+    static u8 buf[1024];
+    static const char zero[3] = { 'a', '\0', 'b' };
+    const str_t line = str_from_cstr("host=alpha host");
+    Arena arena;
+    InternPool pool;
+    str_t first = str_empty();
+    str_t last  = str_empty();
+    str_t with_zero = str_empty();
+
+    arena_init(&arena, buf, sizeof(buf));
+    EXPECT(intern_pool_init(&pool, &arena, 8));
+
+    EXPECT(result_str_t_Error_get_ok(intern_string(&pool, str_take(line, 4)), &first));
+    EXPECT(result_str_t_Error_get_ok(intern_string(&pool, str_skip(line, 11)), &last));
+    EXPECT(intern_equals(first, last));
+    EXPECT(intern_equals(first, interned(&pool, "host")));
+    EXPECT((first.len == 4u) && (first.ptr[4] == '\0'));   /* a C string too */
+
+    EXPECT(result_str_t_Error_get_ok(intern_string(&pool, str_from(zero, 3)), &with_zero));
+    EXPECT((with_zero.len == 3u) && (with_zero.ptr[2] == 'b'));
+    EXPECT(!intern_equals(with_zero, interned(&pool, "a")));
 }
 
 /* =========================================================================
@@ -310,8 +380,8 @@ TEST(equals_same) {
     TestFixture f;
     fixture_init(&f, 64);
 
-    str_view_t a = intern_string(&f.pool, "test");
-    str_view_t b = intern_string(&f.pool, "test");
+    str_t a = interned(&f.pool, "test");
+    str_t b = interned(&f.pool, "test");
     EXPECT(intern_equals(a, b));
 }
 
@@ -319,8 +389,8 @@ TEST(equals_different) {
     TestFixture f;
     fixture_init(&f, 64);
 
-    str_view_t a = intern_string(&f.pool, "foo");
-    str_view_t b = intern_string(&f.pool, "bar");
+    str_t a = interned(&f.pool, "foo");
+    str_t b = interned(&f.pool, "bar");
     EXPECT(!intern_equals(a, b));
 }
 
@@ -335,14 +405,14 @@ TEST(count_tracking) {
     /* 1 for pre-interned "" */
     EXPECT(intern_count(&f.pool) == 1);
 
-    intern_string(&f.pool, "a");
+    (void)interned(&f.pool, "a");
     EXPECT(intern_count(&f.pool) == 2);
 
-    intern_string(&f.pool, "b");
+    (void)interned(&f.pool, "b");
     EXPECT(intern_count(&f.pool) == 3);
 
     /* Duplicate — no change */
-    intern_string(&f.pool, "a");
+    (void)interned(&f.pool, "a");
     EXPECT(intern_count(&f.pool) == 3);
 }
 
@@ -360,9 +430,9 @@ TEST(load_factor) {
     EXPECT(lf > 0.0);   /* pre-interned empty */
     EXPECT(lf < 1.0);
 
-    intern_string(&f.pool, "x");
-    intern_string(&f.pool, "y");
-    intern_string(&f.pool, "z");
+    (void)interned(&f.pool, "x");
+    (void)interned(&f.pool, "y");
+    (void)interned(&f.pool, "z");
 
     lf = intern_load_factor(&f.pool);
     /* 4 strings in 64 slots → ~0.0625 */
@@ -379,19 +449,19 @@ TEST(views_stable) {
     TestFixture f;
     fixture_init(&f, 64);
 
-    str_view_t first = intern_string(&f.pool, "stable");
+    str_t first = interned(&f.pool, "stable");
 
     /* Intern many more strings */
-    intern_string(&f.pool, "a");
-    intern_string(&f.pool, "b");
-    intern_string(&f.pool, "c");
-    intern_string(&f.pool, "d");
-    intern_string(&f.pool, "e");
+    (void)interned(&f.pool, "a");
+    (void)interned(&f.pool, "b");
+    (void)interned(&f.pool, "c");
+    (void)interned(&f.pool, "d");
+    (void)interned(&f.pool, "e");
 
     /* Original view still valid and still points to same data */
-    str_view_t again = intern_string(&f.pool, "stable");
+    str_t again = interned(&f.pool, "stable");
     EXPECT(intern_equals(first, again));
-    EXPECT(str_view_equals_cstr(first, "stable"));
+    EXPECT(str_equal(first, str_from_cstr("stable")));
 }
 
 /* =========================================================================
@@ -404,14 +474,14 @@ TEST(copy_independence) {
 
     fixture_init(&f, 64);
 
-    str_copy_into(buf, sizeof(buf), "mutable");
-    str_view_t v = intern_string(&f.pool, buf);
+    cstr_copy_into(buf, sizeof(buf), "mutable");
+    str_t v = interned(&f.pool, buf);
 
     /* Mutate the original buffer */
     buf[0] = 'X';
 
     /* Interned view must be unaffected */
-    EXPECT(str_view_equals_cstr(v, "mutable"));
+    EXPECT(str_equal(v, str_from_cstr("mutable")));
 }
 
 /* =========================================================================
@@ -433,6 +503,8 @@ int main(void) {
     RUN(content_correct);
     RUN(many_strings);
     RUN(pool_full);
+    RUN(arena_full);
+    RUN(any_view);
 
     /* intern_equals */
     RUN(equals_same);

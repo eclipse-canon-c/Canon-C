@@ -21,24 +21,25 @@
  * ───────────────────────────────────────────────────────────────────────────
  *   Unit test  (default)  : int main(void) runs all TEST() groups
  *   Fuzz twin  (CANON_FUZZING defined by CMake):
- *              LLVMFuzzerTestOneInput feeds arbitrary strings to
- *              str_join and str_split_to_parts, verifying invariants.
+ *              LLVMFuzzerTestOneInput splits and joins arbitrary bytes
+ *              again, and joins C strings, verifying invariants.
  *
  * Coverage
  * ───────────────────────────────────────────────────────────────────────────
- *   str_join            — basic, separator, empty parts, zero count,
- *                         buffer overflow, exact fit, NULL element,
- *                         NULL separator, single element
- *   str_alloc_join      — basic, zero count, NULL element, free
- *   str_split_to_parts  — basic, consecutive delimiters, leading/trailing,
- *                         scratch exhaustion, max_parts limit
- *   str_rejoin          — delimiter replacement, no matches
+ *   str_join             — basic, no separator, empty parts, zero count, one
+ *                          part, a zero byte, exact fit, a byte short in a
+ *                          part and in the separator, lengths near usize's
+ *                          largest; a delimiter replaced, with str_split
+ *   cstr_join            — basic, separator, empty parts, zero count,
+ *                          buffer overflow, exact fit, NULL element,
+ *                          NULL separator, single element
+ *   cstr_alloc_join      — basic, zero count, NULL element, free
  *
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
- *   NULL dest, NULL parts array, NULL scratch_buf are contract violations
- *   (require_msg → abort). Not tested here. NULL element inside parts[]
- *   is a data error (returns false/None) and IS tested.
+ *   NULL dest, and NULL parts with a count, are contract violations
+ *   (require_msg → abort). Not tested here. NULL element inside cstr_join's
+ *   parts[] is a data error (returns false/None) and IS tested.
  *
  * Portability note
  * ───────────────────────────────────────────────────────────────────────────
@@ -48,6 +49,7 @@
 
 #define CANON_CONTRACT_IMPL
 #include "util/str/str_join.h"
+#include "util/str/str_split.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -84,335 +86,276 @@ static int g_fail = 0;
     } while (0)
 
 /* =========================================================================
- * str_join — basic
+ * cstr_join — basic
  * ====================================================================== */
 
 TEST(join_basic) {
     char buf[64] = {0};
     const char* parts[] = {"hello", "world"};
-    EXPECT(str_join(buf, sizeof(buf), parts, 2, " ") == true);
-    EXPECT(str_equals(buf, "hello world"));
+    EXPECT(cstr_join(buf, sizeof(buf), parts, 2, " ") == true);
+    EXPECT(cstr_equal(buf, "hello world"));
 }
 
 TEST(join_comma_sep) {
     char buf[64] = {0};
     const char* parts[] = {"a", "b", "c"};
-    EXPECT(str_join(buf, sizeof(buf), parts, 3, ", ") == true);
-    EXPECT(str_equals(buf, "a, b, c"));
+    EXPECT(cstr_join(buf, sizeof(buf), parts, 3, ", ") == true);
+    EXPECT(cstr_equal(buf, "a, b, c"));
 }
 
 TEST(join_no_sep) {
     char buf[64] = {0};
     const char* parts[] = {"foo", "bar"};
-    EXPECT(str_join(buf, sizeof(buf), parts, 2, "") == true);
-    EXPECT(str_equals(buf, "foobar"));
+    EXPECT(cstr_join(buf, sizeof(buf), parts, 2, "") == true);
+    EXPECT(cstr_equal(buf, "foobar"));
 }
 
 TEST(join_null_sep) {
     char buf[64] = {0};
     const char* parts[] = {"foo", "bar"};
-    EXPECT(str_join(buf, sizeof(buf), parts, 2, NULL) == true);
-    EXPECT(str_equals(buf, "foobar"));
+    EXPECT(cstr_join(buf, sizeof(buf), parts, 2, NULL) == true);
+    EXPECT(cstr_equal(buf, "foobar"));
 }
 
 /* =========================================================================
- * str_join — single element
+ * cstr_join — single element
  * ====================================================================== */
 
 TEST(join_single) {
     char buf[64] = {0};
     const char* parts[] = {"only"};
-    EXPECT(str_join(buf, sizeof(buf), parts, 1, ",") == true);
-    EXPECT(str_equals(buf, "only"));
+    EXPECT(cstr_join(buf, sizeof(buf), parts, 1, ",") == true);
+    EXPECT(cstr_equal(buf, "only"));
 }
 
 /* =========================================================================
- * str_join — zero count
+ * cstr_join — zero count
  * ====================================================================== */
 
 TEST(join_zero_count) {
     char buf[64] = {0};
     const char* parts[] = {"ignored"};
     buf[0] = 'X';
-    EXPECT(str_join(buf, sizeof(buf), parts, 0, ",") == true);
-    EXPECT(str_equals(buf, ""));
+    EXPECT(cstr_join(buf, sizeof(buf), parts, 0, ",") == true);
+    EXPECT(cstr_equal(buf, ""));
 }
 
 /* =========================================================================
- * str_join — empty strings in parts
+ * cstr_join — empty strings in parts
  * ====================================================================== */
 
 TEST(join_empty_parts) {
     char buf[64] = {0};
     const char* parts[] = {"", "b", ""};
-    EXPECT(str_join(buf, sizeof(buf), parts, 3, "-") == true);
-    EXPECT(str_equals(buf, "-b-"));
+    EXPECT(cstr_join(buf, sizeof(buf), parts, 3, "-") == true);
+    EXPECT(cstr_equal(buf, "-b-"));
 }
 
 TEST(join_all_empty) {
     char buf[64] = {0};
     const char* parts[] = {"", "", ""};
-    EXPECT(str_join(buf, sizeof(buf), parts, 3, ",") == true);
-    EXPECT(str_equals(buf, ",,"));
+    EXPECT(cstr_join(buf, sizeof(buf), parts, 3, ",") == true);
+    EXPECT(cstr_equal(buf, ",,"));
 }
 
 /* =========================================================================
- * str_join — buffer overflow
+ * cstr_join — buffer overflow
  * ====================================================================== */
 
 TEST(join_overflow) {
     char buf[8] = {0};
     const char* parts[] = {"hello", "world"};
-    EXPECT(str_join(buf, sizeof(buf), parts, 2, " ") == false);
+    EXPECT(cstr_join(buf, sizeof(buf), parts, 2, " ") == false);
     EXPECT(buf[0] == '\0'); /* dest cleared on failure */
 }
 
 /* =========================================================================
- * str_join — exact fit
+ * cstr_join — exact fit
  * ====================================================================== */
 
 TEST(join_exact_fit) {
     /* "a-b" = 3 chars + '\0' = 4 bytes */
     char buf[4] = {0};
     const char* parts[] = {"a", "b"};
-    EXPECT(str_join(buf, sizeof(buf), parts, 2, "-") == true);
-    EXPECT(str_equals(buf, "a-b"));
+    EXPECT(cstr_join(buf, sizeof(buf), parts, 2, "-") == true);
+    EXPECT(cstr_equal(buf, "a-b"));
 }
 
 TEST(join_one_byte_short) {
     char buf[3] = {0};
     const char* parts[] = {"a", "b"};
-    EXPECT(str_join(buf, sizeof(buf), parts, 2, "-") == false);
+    EXPECT(cstr_join(buf, sizeof(buf), parts, 2, "-") == false);
     EXPECT(buf[0] == '\0');
 }
 
 /* =========================================================================
- * str_join — NULL element in parts
+ * cstr_join — NULL element in parts
  * ====================================================================== */
 
 TEST(join_null_element) {
     char buf[64] = {0};
     const char* parts[] = {"a", NULL, "c"};
-    EXPECT(str_join(buf, sizeof(buf), parts, 3, ",") == false);
+    EXPECT(cstr_join(buf, sizeof(buf), parts, 3, ",") == false);
     EXPECT(buf[0] == '\0');
 }
 
 /* =========================================================================
- * str_alloc_join — basic
+ * cstr_alloc_join — basic
  * ====================================================================== */
 
 TEST(alloc_join_basic) {
     const char* parts[] = {"hello", "world"};
-    option_charp r = str_alloc_join(parts, 2, " ");
+    option_charp r = cstr_alloc_join(parts, 2, " ");
     EXPECT(option_charp_is_some(r));
     char* s = option_charp_unwrap(r);
-    EXPECT(str_equals(s, "hello world"));
-    str_free(s);
+    EXPECT(cstr_equal(s, "hello world"));
+    cstr_free(s);
 }
 
 TEST(alloc_join_multi_sep) {
     const char* parts[] = {"x", "y", "z"};
-    option_charp r = str_alloc_join(parts, 3, "---");
+    option_charp r = cstr_alloc_join(parts, 3, "---");
     EXPECT(option_charp_is_some(r));
     char* s = option_charp_unwrap(r);
-    EXPECT(str_equals(s, "x---y---z"));
-    str_free(s);
+    EXPECT(cstr_equal(s, "x---y---z"));
+    cstr_free(s);
 }
 
 /* =========================================================================
- * str_alloc_join — zero count
+ * cstr_alloc_join — zero count
  * ====================================================================== */
 
 TEST(alloc_join_zero) {
     const char* parts[] = {"ignored"};
-    option_charp r = str_alloc_join(parts, 0, ",");
+    option_charp r = cstr_alloc_join(parts, 0, ",");
     EXPECT(option_charp_is_some(r));
     char* s = option_charp_unwrap(r);
-    EXPECT(str_len(s) == 0);
-    str_free(s);
+    EXPECT(cstr_len(s) == 0);
+    cstr_free(s);
 }
 
 /* =========================================================================
- * str_alloc_join — NULL element
+ * cstr_alloc_join — NULL element
  * ====================================================================== */
 
 TEST(alloc_join_null_element) {
     const char* parts[] = {"a", NULL};
-    option_charp r = str_alloc_join(parts, 2, ",");
+    option_charp r = cstr_alloc_join(parts, 2, ",");
     EXPECT(option_charp_is_none(r));
 }
 
 /* =========================================================================
- * str_alloc_join — NULL separator
+ * cstr_alloc_join — NULL separator
  * ====================================================================== */
 
 TEST(alloc_join_null_sep) {
     const char* parts[] = {"ab", "cd"};
-    option_charp r = str_alloc_join(parts, 2, NULL);
+    option_charp r = cstr_alloc_join(parts, 2, NULL);
     EXPECT(option_charp_is_some(r));
     char* s = option_charp_unwrap(r);
-    EXPECT(str_equals(s, "abcd"));
-    str_free(s);
+    EXPECT(cstr_equal(s, "abcd"));
+    cstr_free(s);
 }
 
 /* =========================================================================
- * str_split_to_parts — basic
+ * str_join — views (API-003)
  * ====================================================================== */
 
-TEST(split_basic) {
-    const char* out[8];
-    char scratch[64] = {0};
-    usize n = str_split_to_parts("a.b.c", '.', out, 8, scratch, sizeof(scratch));
-    EXPECT(n == 3);
-    EXPECT(str_equals(out[0], "a"));
-    EXPECT(str_equals(out[1], "b"));
-    EXPECT(str_equals(out[2], "c"));
+#define S(literal) str_from_cstr(literal)
+
+TEST(views_basic) {
+    char buf[64] = {0};
+    str_t parts[3];
+    parts[0] = S("alpha");
+    parts[1] = str_take(S("beta and more"), 4);     /* part of a text */
+    parts[2] = S("c");
+    EXPECT(str_join(buf, sizeof(buf), parts, 3, S(", ")) == true);
+    EXPECT(cstr_equal(buf, "alpha, beta, c"));
 }
 
-/* =========================================================================
- * str_split_to_parts — consecutive delimiters (skipped)
- * ====================================================================== */
-
-TEST(split_consecutive) {
-    const char* out[8];
-    char scratch[64] = {0};
-    usize n = str_split_to_parts("a..b...c", '.', out, 8, scratch, sizeof(scratch));
-    EXPECT(n == 3);
-    EXPECT(str_equals(out[0], "a"));
-    EXPECT(str_equals(out[1], "b"));
-    EXPECT(str_equals(out[2], "c"));
+TEST(views_no_separator) {
+    char buf[64] = {0};
+    str_t parts[2];
+    parts[0] = S("foo");
+    parts[1] = S("bar");
+    EXPECT(str_join(buf, sizeof(buf), parts, 2, S("")) == true);
+    EXPECT(cstr_equal(buf, "foobar"));
+    EXPECT(str_join(buf, sizeof(buf), parts, 2, str_empty()) == true);
+    EXPECT(cstr_equal(buf, "foobar"));
 }
 
-/* =========================================================================
- * str_split_to_parts — leading/trailing delimiters
- * ====================================================================== */
-
-TEST(split_leading_trailing) {
-    const char* out[8];
-    char scratch[64] = {0};
-    usize n = str_split_to_parts(".a.b.", '.', out, 8, scratch, sizeof(scratch));
-    EXPECT(n == 2);
-    EXPECT(str_equals(out[0], "a"));
-    EXPECT(str_equals(out[1], "b"));
+TEST(views_empty_parts) {
+    char buf[64] = {0};
+    str_t parts[3];
+    parts[0] = str_empty();
+    parts[1] = S("b");
+    parts[2] = S("");
+    EXPECT(str_join(buf, sizeof(buf), parts, 3, S("-")) == true);
+    EXPECT(cstr_equal(buf, "-b-"));
 }
 
-/* =========================================================================
- * str_split_to_parts — single element (no delimiter)
- * ====================================================================== */
-
-TEST(split_no_delim) {
-    const char* out[8];
-    char scratch[64] = {0};
-    usize n = str_split_to_parts("hello", '.', out, 8, scratch, sizeof(scratch));
-    EXPECT(n == 1);
-    EXPECT(str_equals(out[0], "hello"));
+TEST(views_zero_and_one) {
+    char buf[64] = "X";
+    str_t one[1];
+    one[0] = S("only");
+    EXPECT(str_join(buf, sizeof(buf), NULL, 0, S(",")) == true);
+    EXPECT(cstr_equal(buf, ""));
+    EXPECT(str_join(buf, sizeof(buf), one, 1, S(",")) == true);
+    EXPECT(cstr_equal(buf, "only"));
 }
 
-/* =========================================================================
- * str_split_to_parts — empty string
- * ====================================================================== */
-
-TEST(split_empty) {
-    const char* out[8];
-    char scratch[64] = {0};
-    usize n = str_split_to_parts("", '.', out, 8, scratch, sizeof(scratch));
-    EXPECT(n == 0);
+TEST(views_zero_byte) {
+    static const char zero[3] = { 'a', '\0', 'b' };
+    char buf[8] = "xxxxxxx";
+    str_t parts[2];
+    parts[0] = str_from(zero, 3);
+    parts[1] = S("c");
+    EXPECT(str_join(buf, sizeof(buf), parts, 2, S(",")) == true);
+    EXPECT(str_equal(str_from(buf, 6), str_from("a\0b,c", 6)));
 }
 
-/* =========================================================================
- * str_split_to_parts — all delimiters
- * ====================================================================== */
+TEST(views_room) {
+    char buf[8] = {0};
+    str_t parts[2];
+    parts[0] = S("ab");
+    parts[1] = S("cd");
+    EXPECT(str_join(buf, 6, parts, 2, S("-")) == true);     /* "ab-cd" + '\0' */
+    EXPECT(cstr_equal(buf, "ab-cd"));
 
-TEST(split_all_delims) {
-    const char* out[8];
-    char scratch[64] = {0};
-    usize n = str_split_to_parts("...", '.', out, 8, scratch, sizeof(scratch));
-    EXPECT(n == 0);
+    EXPECT(str_join(buf, 5, parts, 2, S("-")) == false);    /* a byte short */
+    EXPECT(buf[0] == '\0');
+    EXPECT(str_join(buf, 3, parts, 2, S("-")) == false);    /* the separator */
+    EXPECT(str_join(buf, 2, parts, 2, S("-")) == false);    /* the first part */
+    EXPECT(str_join(buf, 1, parts, 0, S("-")) == true);
 }
 
-/* =========================================================================
- * str_split_to_parts — max_parts limit
- * ====================================================================== */
-
-TEST(split_max_parts) {
-    const char* out[2];
-    char scratch[64] = {0};
-    /* Only room for 2 parts, but input has 4 */
-    usize n = str_split_to_parts("a.b.c.d", '.', out, 2, scratch, sizeof(scratch));
-    /* Returns 0 because it hits max_parts on the 3rd element */
-    EXPECT(n == 0);
+/* Lengths whose sum passes usize: refused before a byte is read, so the
+ * views can lie about theirs here. */
+TEST(views_no_wrap) {
+    char buf[8] = {0};
+    str_t parts[2];
+    parts[0] = S("ab");
+    parts[1] = S("c");
+    parts[1].len = CANON_USIZE_MAX - 1u;
+    EXPECT(str_join(buf, sizeof(buf), parts, 2, S("-")) == false);
+    EXPECT(buf[0] == '\0');
+    parts[1].len = CANON_USIZE_MAX;
+    EXPECT(str_join(buf, sizeof(buf), parts, 2, str_empty()) == false);
 }
 
-/* =========================================================================
- * str_split_to_parts — scratch exhaustion
- * ====================================================================== */
+/* What str_rejoin did, with nine parameters: one delimiter for another */
+TEST(split_then_join) {
+    static str_t parts[8];
+    char buf[32] = {0};
+    result_usize_Error r = str_split(S(",a,,bc,d,"), ',', parts, 8);
+    EXPECT(result_usize_Error_is_ok(r));
+    EXPECT(str_join(buf, sizeof(buf), parts, result_usize_Error_unwrap(r), S(" -> ")) == true);
+    EXPECT(cstr_equal(buf, "a -> bc -> d"));
 
-TEST(split_scratch_exhaustion) {
-    const char* out[8];
-    char scratch[4] = {0}; /* Too small for "hello" + '\0' */
-    usize n = str_split_to_parts("hello.world", '.', out, 8, scratch, sizeof(scratch));
-    EXPECT(n == 0);
-}
-
-/* =========================================================================
- * str_rejoin — basic delimiter replacement
- * ====================================================================== */
-
-TEST(rejoin_basic) {
-    char dest[64] = {0};
-    const char* pbuf[8];
-    char scratch[64] = {0};
-    EXPECT(str_rejoin("a.b.c", '.', pbuf, 8, scratch, sizeof(scratch),
-                      dest, sizeof(dest), "/") == true);
-    EXPECT(str_equals(dest, "a/b/c"));
-}
-
-TEST(rejoin_multi_char_sep) {
-    char dest[64] = {0};
-    const char* pbuf[8];
-    char scratch[64] = {0};
-    EXPECT(str_rejoin("x-y-z", '-', pbuf, 8, scratch, sizeof(scratch),
-                      dest, sizeof(dest), " -> ") == true);
-    EXPECT(str_equals(dest, "x -> y -> z"));
-}
-
-/* =========================================================================
- * str_rejoin — no matches (single part)
- * ====================================================================== */
-
-TEST(rejoin_no_match) {
-    char dest[64] = {0};
-    const char* pbuf[8];
-    char scratch[64] = {0};
-    EXPECT(str_rejoin("hello", '.', pbuf, 8, scratch, sizeof(scratch),
-                      dest, sizeof(dest), "/") == true);
-    EXPECT(str_equals(dest, "hello"));
-}
-
-/* =========================================================================
- * str_rejoin — empty input
- * ====================================================================== */
-
-TEST(rejoin_empty) {
-    char dest[64] = {0};
-    const char* pbuf[8];
-    char scratch[64] = {0};
-    EXPECT(str_rejoin("", '.', pbuf, 8, scratch, sizeof(scratch),
-                      dest, sizeof(dest), "/") == false);
-    EXPECT(dest[0] == '\0');
-}
-
-/* =========================================================================
- * str_rejoin — dest too small
- * ====================================================================== */
-
-TEST(rejoin_dest_overflow) {
-    char dest[4] = {0};
-    const char* pbuf[8];
-    char scratch[64] = {0};
-    EXPECT(str_rejoin("hello.world", '.', pbuf, 8, scratch, sizeof(scratch),
-                      dest, sizeof(dest), "/") == false);
-    EXPECT(dest[0] == '\0');
+    r = str_split_keep_empty(S(",a,,bc,"), ',', parts, 8);
+    EXPECT(result_usize_Error_is_ok(r));
+    EXPECT(str_join(buf, sizeof(buf), parts, result_usize_Error_unwrap(r), S(";")) == true);
+    EXPECT(cstr_equal(buf, ";a;;bc;"));
 }
 
 /* =========================================================================
@@ -422,50 +365,42 @@ TEST(rejoin_dest_overflow) {
 #ifdef CANON_FUZZING
 
 int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
-    char buf_a[128];
-    char buf_b[16];
-    char dest[256] = {0};
-    const char* parts[8];
-    char scratch[256] = {0};
-    usize half, len_a, len_b, n, i;
+    static str_t parts[256];
+    char joined[256];
+    char again[256];
+    const str_t s = str_from((const char*)data, size);
+    result_usize_Error r;
 
-    if (size < 4) return 0;
+    if (size == 0 || size > 250) return 0;
 
-    /* Build two null-terminated strings from input */
-    half = size / 2;
-    len_a = half < 127 ? half : 127;
-    len_b = (size - half) < 15 ? (size - half) : 15;
+    /* Split with every part kept and joined with the same delimiter: the
+     * bytes given, if there is room for them and only then */
+    r = str_split_keep_empty(s, ',', parts, 256);
+    if (result_usize_Error_is_err(r)) __builtin_trap();
+    if (!str_join(joined, sizeof(joined), parts, result_usize_Error_unwrap(r),
+                  str_from_cstr(","))) __builtin_trap();
+    if (!str_equal(str_from(joined, size), s)) __builtin_trap();
+    if (joined[size] != '\0') __builtin_trap();
+    if (str_join(joined, size, parts, result_usize_Error_unwrap(r),
+                 str_from_cstr(","))) __builtin_trap();
+    if (joined[0] != '\0') __builtin_trap();
 
-    memcpy(buf_a, data, len_a);
-    buf_a[len_a] = '\0';
-    memcpy(buf_b, data + half, len_b);
-    buf_b[len_b] = '\0';
-
-    /* str_split_to_parts + str_join round-trip invariant:
-     * split then join should not crash and result fits if dest is large enough */
-    if (len_b > 0) {
-        char delim = buf_b[0];
-        n = str_split_to_parts(buf_a, delim, parts, 8, scratch, sizeof(scratch));
-
-        if (n > 0) {
-            /* All parts must be non-NULL */
-            for (i = 0; i < n; i++) {
-                if (!parts[i]) __builtin_trap();
-            }
-
-            /* Join with same delimiter should not crash */
-            char sep[2];
-            sep[0] = delim;
-            sep[1] = '\0';
-            (void)str_join(dest, sizeof(dest), parts, n, sep);
-        }
-    }
-
-    /* str_join with known-good parts should always succeed in large buffer */
+    /* C strings: the first bytes, up to a zero, twice */
     {
-        const char* fixed[] = {buf_a, buf_b};
-        if (!str_join(dest, sizeof(dest), fixed, 2, ",")) {
-            /* Should only fail if total > 256, which is impossible with 127+15+1+1 */
+        const char* two[2];
+        usize len;
+        memcpy(joined, data, size);
+        joined[size] = '\0';
+        len = cstr_len(joined);
+        two[0] = joined;
+        two[1] = joined;
+        if (cstr_join(again, sizeof(again), two, 2, "::") != ((2u * len) + 3u <= sizeof(again))) {
+            __builtin_trap();
+        }
+        if ((2u * len) + 3u <= sizeof(again)) {
+            if (cstr_len(again) != (2u * len) + 2u) __builtin_trap();
+            if (!cstr_ends_with(again, joined)) __builtin_trap();
+        } else if (again[0] != '\0') {
             __builtin_trap();
         }
     }
@@ -476,7 +411,7 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
 #else
 
 int main(void) {
-    /* str_join */
+    /* cstr_join */
     RUN(join_basic);
     RUN(join_comma_sep);
     RUN(join_no_sep);
@@ -490,29 +425,22 @@ int main(void) {
     RUN(join_one_byte_short);
     RUN(join_null_element);
 
-    /* str_alloc_join */
+    /* cstr_alloc_join */
     RUN(alloc_join_basic);
     RUN(alloc_join_multi_sep);
     RUN(alloc_join_zero);
     RUN(alloc_join_null_element);
     RUN(alloc_join_null_sep);
 
-    /* str_split_to_parts */
-    RUN(split_basic);
-    RUN(split_consecutive);
-    RUN(split_leading_trailing);
-    RUN(split_no_delim);
-    RUN(split_empty);
-    RUN(split_all_delims);
-    RUN(split_max_parts);
-    RUN(split_scratch_exhaustion);
-
-    /* str_rejoin */
-    RUN(rejoin_basic);
-    RUN(rejoin_multi_char_sep);
-    RUN(rejoin_no_match);
-    RUN(rejoin_empty);
-    RUN(rejoin_dest_overflow);
+    /* str_join */
+    RUN(views_basic);
+    RUN(views_no_separator);
+    RUN(views_empty_parts);
+    RUN(views_zero_and_one);
+    RUN(views_zero_byte);
+    RUN(views_room);
+    RUN(views_no_wrap);
+    RUN(split_then_join);
 
     printf("\nstr_join_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

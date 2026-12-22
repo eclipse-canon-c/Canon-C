@@ -575,7 +575,8 @@ unproved-goal entries cross-referenced from VERIFY-NNN. Four prefixes:
   a guideline on purpose, with its rationale. MISRA-DEV-001 to 018 are
   suppressed in the `misra` job, by rule or at their sites (MISRA-DEV-013
   is superseded); MISRA-DEV-019 to 027 are counted and pinned
-  (VERIFY-068), as is MISRA-DEV-028 (VERIFY-177).
+  (VERIFY-068), as is MISRA-DEV-028 (VERIFY-177). The `goto`s of
+  MISRA-DEV-019 are gone since VERIFY-329.
 - **MISRA-TOOL-NNN** (7, VERIFY-068): a finding of the checker's that is
   not a violation, with the evidence, from the tool's dump or its addon's
   source.
@@ -587,11 +588,11 @@ unproved-goal entries cross-referenced from VERIFY-NNN. Four prefixes:
 Their shapes, now that there are enough entries to see them:
 
 - **Deviations** come in three shapes. A design deviation is a guideline
-  the design does not follow: a `void *` generic interface, `goto` to one
-  cleanup label, a caller's byte buffer kept as a typed array. A scope
-  deviation is a hosted convenience that exists to use what a guideline
-  forbids: `util/stopwatch.h`, `util/file.h`. Verification-only code is code
-  that only Frama-C sees: declarations under `__FRAMAC__`.
+  the design does not follow: a `void *` generic interface, a loop with an
+  exit for each condition, a caller's byte buffer kept as a typed array. A
+  scope deviation is a hosted convenience that exists to use what a
+  guideline forbids: `util/stopwatch.h`, `util/file.h`. Verification-only
+  code is code that only Frama-C sees: declarations under `__FRAMAC__`.
 - **The tool's findings that are not violations** come in three shapes:
   a false positive shown from the tool itself (MISRA-TOOL-001 to 003, 005,
   006), a configuration the scan made up (MISRA-TOOL-004, as

@@ -14,9 +14,9 @@ bound that is stable and comparable:
   the debug information (readelf: DW_AT_decl_file);
 - a function counts for the header that defines it: the header itself, or
   its module's fragments (_impl.h, _mangle.h, _decl.h, _defn.h), read from
-  the debug information. One type is shared: Result<_Bool, Error>, which
-  eight headers define, each guarded so that a program gets it once
-  (MISRA-TOOL-006); it is a row of its own;
+  the debug information. Four types are shared (SHARED, below), each
+  defined by more than one header under a guard, so that a program gets it
+  once (MISRA-TOOL-006); each is a row of its own;
 - a generic module (vec, deque, stack, queue, array, option, result, the
   hashmap, dynvec, smallvec, and each algo/ module's typed functions) has
   no code until it is instantiated: it is instantiated for u32 (the
@@ -154,8 +154,13 @@ for _m in ('any_all', 'filter', 'find', 'fold', 'reverse', 'search', 'sort', 'un
                                     f'DEFINE_ALGO_{_m.upper()}(u32)\n')
 GENERIC['algo/map/map.h'] = (SLICE_U32 + '#include "algo/map/map.h"\n',
                              'DEFINE_ALGO_MAP(u32, u32)\n')
-SHARED = 'result__Bool_Error'      # its functions' prefix: a row of its own
-SHARED_ROW = 'shared:' + SHARED
+# The types more than one header defines, by their functions' prefix: each a
+# row of its own (three of them since VERIFY-329).
+SHARED = {'option_usize': 'Option<usize>',
+          'result__Bool_Error': 'Result<_Bool, Error>',
+          'result_str_t_Error': 'Result<str_t, Error>',
+          'result_usize_Error': 'Result<usize, Error>'}
+SHARED_ROWS = {'shared:' + t: name for t, name in SHARED.items()}
 PINS = os.path.join(HERE, 'pins.txt')
 ENFORCE = True    # VERIFY-070 run 3: report-only before it
 FRAGMENTS = ('_impl', '_mangle', '_decl', '_defn')
@@ -293,14 +298,21 @@ def functions(nm, obj, src):
     return fns
 
 
+def shared_row(function):
+    """The row of the shared type this is a function of; None if of none."""
+    return next(('shared:' + t for t in SHARED if function.startswith(t + '_')), None)
+
+
 def own_functions(header, fns, base_fns):
     """The functions of fns that are header's: defined in its module's
     files, or written into the unit by its instantiation (the unit's
-    functions that its base does not have); the shared type's apart."""
+    functions that its base does not have); the shared types' apart, by
+    row."""
     own, shared = {}, {}
     for name, (size, path) in fns.items():
-        if name.startswith(SHARED + '_'):
-            shared[name] = size
+        row = shared_row(name)
+        if row:
+            shared.setdefault(row, {})[name] = size
         elif owns(header, path) or (path == '<unit>' and base_fns is not None
                                     and name not in base_fns):
             own[name] = size
@@ -337,15 +349,15 @@ def measure_size(out_dir, tmp):
             for cname, cflags in CHECKS:
                 flags = tflags + [level] + FLAGS + cflags
                 total = 0
-                shared_row = None
+                shared_rows = {}
                 with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 2) as pool:
                     results = list(pool.map(
                         lambda kh: measure_header(cc, nm, flags, kh[1], tmp, kh[0]),
                         enumerate(hs)))
                 first = (level, cname) == (LEVELS[0], CHECKS[0][0])
                 for h, (own, shared) in zip(hs, results):
-                    if shared_row is None and shared:
-                        shared_row = shared
+                    for row, fns in shared.items():
+                        shared_rows.setdefault(row, fns)
                     size = sum(own.values())
                     total += size
                     summary.append((tname, level, cname, h, len(own), size))
@@ -353,14 +365,14 @@ def measure_size(out_dir, tmp):
                         rows.append((tname, level, cname, h, name, b))
                     if first:
                         fn_per_header[h] = len(own)
-                row = SHARED_ROW
-                shared_row = shared_row or {}
-                total += sum(shared_row.values())
-                summary.append((tname, level, cname, row, len(shared_row), sum(shared_row.values())))
-                for name, b in sorted(shared_row.items()):
-                    rows.append((tname, level, cname, row, name, b))
-                if first:
-                    fn_per_header[row] = len(shared_row)
+                for row in SHARED_ROWS:
+                    fns = shared_rows.get(row, {})
+                    total += sum(fns.values())
+                    summary.append((tname, level, cname, row, len(fns), sum(fns.values())))
+                    for name, b in sorted(fns.items()):
+                        rows.append((tname, level, cname, row, name, b))
+                    if first:
+                        fn_per_header[row] = len(fns)
                 totals[(level, cname)] = total
         with_code = sum(1 for n in fn_per_header.values() if n)
         nfun = sum(fn_per_header.values())
@@ -485,7 +497,7 @@ def columns():
 
 def figures(summary, lines):
     """{header: {column: value}}: functions at the first setting, bytes at
-    each setting, tokens after preprocessing ('-' for the shared row)."""
+    each setting, tokens after preprocessing ('-' for the shared rows)."""
     first = columns()[0]
     cur = collections.defaultdict(dict)
     for t, lv, cn, h, n, s in summary:
@@ -602,7 +614,7 @@ def pin(src):
 def check():
     pins, problems = read_pins()
     for h in pins:
-        if h != SHARED_ROW and not os.path.exists(os.path.join(ROOT, h)):
+        if h not in SHARED_ROWS and not os.path.exists(os.path.join(ROOT, h)):
             problems.append(f'{h}: no such header')
     for p in problems:
         print(p)
@@ -631,9 +643,9 @@ def table():
           '| Cortex-M4, -O2 | tokens |')
     print('|--------|----------:|-----------:|----------:|-----:|---------------------:'
           '|---------------:|------:|')
-    for h in sorted(pins, key=lambda k: (k == SHARED_ROW, k)):
+    for h in sorted(pins, key=lambda k: (k in SHARED_ROWS, k)):
         r = pins[h]
-        name = 'Result<_Bool, Error>, shared' if h == SHARED_ROW else f'`{h}`'
+        name = f'{SHARED_ROWS[h]}, shared' if h in SHARED_ROWS else f'`{h}`'
         print(f'| {name} | {r["functions"]} | {r["cortex-m0plus/-Os/release"]:,} | '
               f'{r["cortex-m4/-Os/release"]:,} | {r["rv32imac/-Os/release"]:,} | '
               f'{r["cortex-m4/-Os/checks-off"]:,} | {r["cortex-m4/-O2/release"]:,} | '

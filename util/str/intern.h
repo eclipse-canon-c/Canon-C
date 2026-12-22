@@ -23,23 +23,26 @@
 #include "core/primitives/checked.h"
 #include "core/ownership.h"
 #include "core/memory.h"
+#include "core/slice.h"
 #include "core/arena.h"
-#include "util/str/str_view.h"
+#include "semantics/result/result.h"
+#include "semantics/error.h"
 
 /**
  * @file util/str/intern.h
- * @brief Minimal string interning — returns shared immutable str_view_t
+ * @brief Minimal string interning — returns shared immutable str_t
  *
- * Interning maps unique strings to a single shared copy.
+ * Interning maps unique texts to a single shared copy.
  * All returned views point into the arena — lifetime = arena lifetime.
  *
  * Core properties:
  * ────────────────────────────────────────────────────────────────────────────
- * - Zero-copy views — returns str_view_t (ptr + len)
+ * - Views in, views out — takes and returns str_t (ptr + len), so part of a
+ *   larger text is interned as it stands (API-003)
  * - Arena-backed — no heap unless you use a heap arena
  * - Deterministic — fixed capacity, no resizing
  * - Collision-safe — uses FNV-1a + linear probing
- * - Empty string & NULL handled efficiently
+ * - Empty text handled efficiently
  * - Thread-safe if arena access is synchronized
  *
  * Contracts:
@@ -47,8 +50,8 @@
  * - pool must not be NULL — violated → contract abort
  * - arena must not be NULL — violated → contract abort
  * - capacity must be > 0 — violated → contract abort
- * - Pool full or arena exhausted are data errors → returns str_view_null()
- * - NULL input string in intern_string is valid → normalized to ""
+ * - Pool full or arena exhausted are data errors →
+ *   Err(ERR_CAPACITY_EXCEEDED), Err(ERR_OUT_OF_MEMORY)
  *
  * Load factor:
  * ────────────────────────────────────────────────────────────────────────────
@@ -58,26 +61,42 @@
  *
  * Lifetime:
  * ────────────────────────────────────────────────────────────────────────────
- * All interned string data lives in the arena. Returned str_view_t values
- * are valid only as long as the arena is alive and has not been reset.
- * Do NOT free individual views — they are not heap-allocated.
+ * All interned string data lives in the arena, each text followed by a null
+ * terminator: its ptr is a C string too, where it holds no zero byte.
+ * Returned str_t values are valid only as long as the arena is alive and has
+ * not been reset. Do NOT free individual views — they are not heap-allocated.
  *
  * Usage pattern:
  * ────────────────────────────────────────────────────────────────────────────
  *   InternPool pool;
- *   intern_pool_init(&pool, &arena, 1024);
- *   str_view_t s1 = intern_string(&pool, "hello");
- *   str_view_t s2 = intern_string(&pool, "hello"); // same pointer as s1
+ *   if (!intern_pool_init(&pool, &arena, 1024)) { ... }
+ *   result_str_t_Error r = intern_string(&pool, str_from_cstr("hello"));
+ *   if (result_str_t_Error_is_err(r)) { ... }
+ *   str_t name = result_str_t_Error_unwrap(r);   // the same pointer each time
  */
+
+/* ────────────────────────────────────────────────────────────────────────────
+   result_str_t_Error — the interned text, or why there is none
+
+   Shared with util/file.h, under a guard: a program that makes
+   result_str_t_Error itself first defines CANON_RESULT_STR_T_ERROR_DEFINED
+   too.
+   ──────────────────────────────────────────────────────────────────────────── */
+
+#ifndef CANON_RESULT_STR_T_ERROR_DEFINED
+#define CANON_RESULT_STR_T_ERROR_DEFINED
+/* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
+CANON_RESULT(str_t, Error)
+#endif
 
 /**
  * @brief Fixed-size string interning pool backed by an arena
  */
 typedef struct {
-    Arena*      arena;    ///< all interned string data lives here
-    str_view_t* entries;  ///< flat hash table of (ptr, len) pairs
-    usize       capacity; ///< total number of slots
-    usize       count;    ///< number of unique strings currently interned
+    Arena*  arena;    ///< all interned string data lives here
+    str_t*  entries;  ///< flat hash table of (ptr, len) pairs
+    usize   capacity; ///< total number of slots
+    usize   count;    ///< number of unique strings currently interned
 } InternPool;
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -107,73 +126,59 @@ static inline u64 intern_hash_(borrowed(const char*) s, usize len) {
    ──────────────────────────────────────────────────────────────────────────── */
 
 /**
- * @brief Interns a null-terminated string — returns shared view
+ * @brief Interns a text — returns the shared view of it
  *
- * If the string already exists → returns the existing view (pointer equality).
+ * If the text is in the pool → returns the existing view (pointer equality).
  * If new → allocates a null-terminated copy in the arena and stores the view.
- * If pool is full or arena allocation fails → returns str_view_null().
- *
- * NULL input is normalized to empty string "".
  *
  * @param pool Valid initialized InternPool (must not be NULL — contract)
- * @param s    Null-terminated string to intern (NULL → treated as "")
- * @return Shared str_view_t on success, str_view_null() on pool full / arena exhausted
+ * @param s    Text to intern: any view, an empty one too, whatever its
+ *             pointer; str_from_cstr() makes one of a C string
+ * @return Ok(shared view), its pointer never NULL
+ *         Err(ERR_CAPACITY_EXCEEDED) if the text is new and the pool is full
+ *         Err(ERR_OUT_OF_MEMORY) if the text is new and does not fit in what
+ *         is left of the arena
  *
  * @remark Returned view valid only while backing arena is alive
  * @remark Pointer equality (intern_equals) valid only within same pool
  */
-static inline str_view_t intern_string(
+static inline result_str_t_Error intern_string(
     borrowed(InternPool*)  pool,
-    borrowed(const char*)  s)
+    str_t                  s)
 {
-    usize len;
     usize probes;
     usize index;
-    u64 hash;
 
     require_msg(pool          != NULL, "intern_string: pool is NULL");
     require_msg(pool->arena   != NULL, "intern_string: pool->arena is NULL");
     require_msg(pool->entries != NULL, "intern_string: pool->entries is NULL");
 
-    const char* str = (s == NULL) ? "" : s;
+    index = (usize)(intern_hash_(s.ptr, s.len) % pool->capacity);
 
-    len    = str_len(str);
-    hash   = intern_hash_(str, len);
-    index  = (usize)(hash % pool->capacity);
-    probes = 0;
-
-    while (probes < pool->capacity) {
-        str_view_t* entry = &pool->entries[index];
+    for (probes = 0; probes < pool->capacity; probes++) {
+        str_t* entry = &pool->entries[index];
 
         if (entry->ptr == NULL) {
-            /* Empty slot — insert new entry */
-            char* copy;
+            /* Empty slot — the text is new: insert it */
+            char* copy = (char*)arena_alloc(pool->arena, s.len + 1u);
+            if (!copy) { return result_str_t_Error_err(ERR_OUT_OF_MEMORY); }
 
-            if (pool->count >= pool->capacity) { return str_view_null(); }
+            if (s.len > 0u) { mem_copy(copy, s.ptr, s.len); }
+            copy[s.len] = '\0';
 
-            copy = (char*)arena_alloc(pool->arena, len + 1u);
-            if (!copy) { return str_view_null(); }
-
-            mem_copy(copy, str, len);
-            copy[len] = '\0';
-
-            entry->ptr = copy;
-            entry->len = len;
+            *entry = str_from(copy, s.len);
             pool->count++;
-            return *entry;
+            return result_str_t_Error_ok(*entry);
         }
 
         /* Occupied slot — check for match */
-        if ((entry->len == len) && (mem_compare(entry->ptr, str, len) == 0)) {
-            return *entry;
-        }
+        if (str_equal(*entry, s)) { return result_str_t_Error_ok(*entry); }
 
         index = (index + 1u) % pool->capacity;
-        probes++;
     }
 
-    /* Table exhausted */
-    return str_view_null();
+    /* No empty slot, and no match */
+    return result_str_t_Error_err(ERR_CAPACITY_EXCEEDED);
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -184,8 +189,8 @@ static inline str_view_t intern_string(
  * @brief Initializes a string interning pool backed by an arena
  *
  * Allocates the hash table from the arena and zero-initializes all slots.
- * Pre-interns the empty string so intern_string(pool, "") always returns
- * a consistent non-null view.
+ * Pre-interns the empty string, so that intern_string(pool, str_empty())
+ * always succeeds.
  *
  * @param pool     Pool struct to initialize (must not be NULL — contract)
  * @param arena    Arena for all interned data (must not be NULL — contract)
@@ -201,7 +206,7 @@ static inline bool intern_pool_init(
     borrowed(Arena*)       arena,
     usize                  capacity)
 {
-    str_view_t* entries;
+    str_t* entries;
     usize bytes = 0;
 
     require_msg(pool     != NULL, "intern_pool_init: pool is NULL");
@@ -218,14 +223,14 @@ static inline bool intern_pool_init(
     /* Checked: a product that wrapped gave a table smaller than capacity
        (VERIFY-328) */
     if (!checked_mul(capacity, sizeof(*entries), &bytes)) { return false; }
-    entries = (str_view_t*)arena_alloc_zero(arena, bytes);
+    entries = (str_t*)arena_alloc_zero(arena, bytes);
     if (!entries) { return false; }
 
     pool->entries  = entries;
     pool->capacity = capacity;
 
     /* Pre-intern empty string — intern_string is defined above */
-    if (str_view_is_null(intern_string(pool, ""))) {
+    if (result_str_t_Error_is_err(intern_string(pool, str_empty()))) {
         pool->entries  = NULL;
         pool->capacity = 0;
         arena_reset_to(arena, mark);
@@ -245,7 +250,7 @@ static inline bool intern_pool_init(
  * Since interned strings are deduplicated, pointer equality is sufficient
  * and O(1). Only valid for views obtained from the same pool.
  */
-static inline bool intern_equals(str_view_t a, str_view_t b) {
+static inline bool intern_equals(str_t a, str_t b) {
     return a.ptr == b.ptr;
 }
 

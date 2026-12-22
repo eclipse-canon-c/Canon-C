@@ -12,8 +12,8 @@ five. With CANON_FREESTANDING defined, contract.h asks for nothing more: no
 <stdio.h>, no <stdlib.h>, and no default handler, the program installing
 its own. And there is no heap: memory.h has no <stdlib.h>, mem_alloc,
 mem_free, mem_alloc_array_checked or their two macros, the vec no
-vec_T_alloc or vec_T_free, util/str no str_alloc_* or str_free, and
-util/file.h no file_read_all. For each compiler:
+vec_T_alloc or vec_T_free, and util/str no cstr_alloc_* or cstr_free. For
+each compiler:
 
   Part 1  every public header, alone, at x86-64 and at i386 (-m32), with
           -ffreestanding, the compiler's own headers only (-nostdinc, and

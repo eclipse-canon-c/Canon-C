@@ -28,9 +28,9 @@
  * Coverage
  * ───────────────────────────────────────────────────────────────────────────
  *   parse_skip_ws  — NULL, empty, all whitespace types, mixed, no whitespace
- *   parse_i64      — decimal, hex, octal, signs, overflow, empty,
+ *   parse_i64      — decimal, hex, no octal, signs, overflow, empty,
  *                    endptr positioning, prefix parsing, whitespace rejection
- *   parse_u64      — decimal, hex, octal, rejects negative, overflow,
+ *   parse_u64      — decimal, hex, no octal, rejects negative, overflow,
  *                    empty, endptr positioning, whitespace rejection
  *   parse_f64      — decimal, scientific notation, hex float, inf, nan,
  *                    overflow/underflow still Ok, empty, endptr,
@@ -193,13 +193,39 @@ TEST(i64_hex) {
     EXPECT(result_i64_Error_unwrap(r) == 0xAB);
 }
 
-TEST(i64_octal) {
+/* A leading zero is a digit, not C's octal (API-003): "010" was eight, and
+ * "08" was zero with an 8 left over. */
+TEST(i64_leading_zero) {
     const char* end;
     result_i64_Error r;
 
     r = parse_i64("077", &end);
     EXPECT(result_i64_Error_is_ok(r));
-    EXPECT(result_i64_Error_unwrap(r) == 077);  /* 63 decimal */
+    EXPECT(result_i64_Error_unwrap(r) == 77);
+    EXPECT(*end == '\0');
+
+    r = parse_i64("08", &end);
+    EXPECT(result_i64_Error_is_ok(r));
+    EXPECT(result_i64_Error_unwrap(r) == 8);
+    EXPECT(*end == '\0');
+
+    r = parse_i64("-010", &end);
+    EXPECT(result_i64_Error_is_ok(r));
+    EXPECT(result_i64_Error_unwrap(r) == -10);
+
+    r = parse_i64("0", &end);
+    EXPECT(result_i64_Error_is_ok(r));
+    EXPECT(result_i64_Error_unwrap(r) == 0);
+    EXPECT(*end == '\0');
+
+    /* 0x is still hex, after a sign too */
+    r = parse_i64("-0x10", &end);
+    EXPECT(result_i64_Error_is_ok(r));
+    EXPECT(result_i64_Error_unwrap(r) == -16);
+
+    r = parse_i64("+0Xf", &end);
+    EXPECT(result_i64_Error_is_ok(r));
+    EXPECT(result_i64_Error_unwrap(r) == 15);
 }
 
 /* =========================================================================
@@ -227,15 +253,20 @@ TEST(i64_overflow) {
     const char* end;
     result_i64_Error r;
 
-    /* INT64_MAX + 1 */
+    /* INT64_MAX + 1: told apart from text that is no number (API-003) */
     r = parse_i64("9223372036854775808", &end);
     EXPECT(!result_i64_Error_is_ok(r));
-    EXPECT(result_i64_Error_unwrap_err(r) == ERR_PARSE_FAILED);
+    EXPECT(result_i64_Error_unwrap_err(r) == ERR_OVERFLOW);
     EXPECT(end != NULL);
 
     /* INT64_MIN - 1 */
     r = parse_i64("-9223372036854775809", &end);
     EXPECT(!result_i64_Error_is_ok(r));
+    EXPECT(result_i64_Error_unwrap_err(r) == ERR_OVERFLOW);
+
+    r = parse_i64("0x8000000000000000", &end);
+    EXPECT(!result_i64_Error_is_ok(r));
+    EXPECT(result_i64_Error_unwrap_err(r) == ERR_OVERFLOW);
 }
 
 /* =========================================================================
@@ -277,6 +308,24 @@ TEST(i64_null_endptr) {
 /* =========================================================================
  * parse_i64 — whitespace rejection
  * ====================================================================== */
+
+/* Nor is it needed where there is no number, for each kind of failure */
+TEST(i64_null_endptr_on_failure) {
+    EXPECT(result_i64_Error_is_err(parse_i64(" 1", NULL)));
+    EXPECT(result_i64_Error_is_err(parse_i64("abc", NULL)));
+    EXPECT(result_i64_Error_is_err(parse_i64("9223372036854775808", NULL)));
+}
+
+TEST(u64_null_endptr_on_failure) {
+    EXPECT(result_u64_Error_is_err(parse_u64(" 1", NULL)));
+    EXPECT(result_u64_Error_is_err(parse_u64("-1", NULL)));
+    EXPECT(result_u64_Error_is_err(parse_u64("abc", NULL)));
+}
+
+TEST(f64_null_endptr_on_failure) {
+    EXPECT(result_f64_Error_is_err(parse_f64(" 1", NULL)));
+    EXPECT(result_f64_Error_is_err(parse_f64("abc", NULL)));
+}
 
 TEST(i64_rejects_whitespace) {
     const char* end;
@@ -341,7 +390,7 @@ TEST(u64_decimal) {
     EXPECT(result_u64_Error_unwrap(r) == 0u);
 }
 
-TEST(u64_hex_octal) {
+TEST(u64_hex_leading_zero) {
     const char* end;
     result_u64_Error r;
 
@@ -351,7 +400,8 @@ TEST(u64_hex_octal) {
 
     r = parse_u64("077", &end);
     EXPECT(result_u64_Error_is_ok(r));
-    EXPECT(result_u64_Error_unwrap(r) == 63u);
+    EXPECT(result_u64_Error_unwrap(r) == 77u);
+    EXPECT(*end == '\0');
 }
 
 /* =========================================================================
@@ -386,6 +436,7 @@ TEST(u64_boundaries) {
     /* UINT64_MAX + 1 → overflow */
     r = parse_u64("18446744073709551616", &end);
     EXPECT(!result_u64_Error_is_ok(r));
+    EXPECT(result_u64_Error_unwrap_err(r) == ERR_OVERFLOW);
 }
 
 /* =========================================================================
@@ -774,17 +825,20 @@ int main(void) {
     /* parse_i64 */
     RUN(i64_decimal);
     RUN(i64_hex);
-    RUN(i64_octal);
+    RUN(i64_leading_zero);
     RUN(i64_boundaries);
     RUN(i64_overflow);
     RUN(i64_errors);
     RUN(i64_null_endptr);
+    RUN(i64_null_endptr_on_failure);
+    RUN(u64_null_endptr_on_failure);
+    RUN(f64_null_endptr_on_failure);
     RUN(i64_rejects_whitespace);
     RUN(i64_prefix_parsing);
 
     /* parse_u64 */
     RUN(u64_decimal);
-    RUN(u64_hex_octal);
+    RUN(u64_hex_leading_zero);
     RUN(u64_rejects_negative);
     RUN(u64_boundaries);
     RUN(u64_errors);

@@ -30,28 +30,29 @@
 #include "core/primitives/contract.h"
 #include "core/ownership.h"
 #include "core/memory.h"
+#include "core/slice.h"
 #include "core/arena.h"
 #include "semantics/result/result.h"
 #include "semantics/error.h"
-#include "util/str/str.h"
 
 /**
  * @file util/file.h
- * @brief Safe, explicit file I/O with Result/Option error handling and arena support
+ * @brief Safe, explicit file I/O with Result error handling and arena support
  *
  * High-level file utilities emphasizing:
- * - Observable failures via Result<T,Error> and Option<T>
- * - Deterministic memory usage via arena allocation (preferred)
+ * - Observable failures via Result<T,Error>: what failed, not only that it did
+ * - Texts with their length, str_t, read and written: a zero byte is a byte
+ *   like another (API-003)
+ * - Deterministic memory usage via arena allocation, and no heap
  * - Binary mode by default for cross-platform consistency
  * - Contracts for programming errors (NULL arguments)
  *
  * Contracts:
  * ────────────────────────────────────────────────────────────────────────────
  * - path must not be NULL — violated → contract abort
- * - arena/scratch must not be NULL — violated → contract abort
- * - content must not be NULL — violated → contract abort
+ * - arena must not be NULL — violated → contract abort
  * - I/O failures (file not found, write error, arena exhausted) are data
- *   errors returned as None or Err — not contract violations
+ *   errors returned as Err — not contract violations
  *
  * Reading strategy:
  * ────────────────────────────────────────────────────────────────────────────
@@ -62,15 +63,16 @@
  *   reads in a single fread call.
  *
  * Phase 2 — streaming fallback (portability path):
- *   If fseek fails (pipes, sockets, exotic filesystems), falls back to
- *   incremental fread using all remaining arena space.
+ *   If fseek fails (pipes, sockets, exotic filesystems), or ftell does (a
+ *   file longer than a long counts), falls back to incremental fread using
+ *   all remaining arena space.
  *
  * Resource cleanup:
  * ────────────────────────────────────────────────────────────────────────────
- * All internal functions use explicit fclose() via a single exit point
- * (goto cleanup pattern) to guarantee file handle closure on every path,
- * including early returns. This is portable across GCC, Clang, and MSVC
- * without relying on __attribute__((cleanup)).
+ * The function that opens a file closes it, once, on its one path from
+ * fopen to its return; what may fail in between is in a function of its
+ * own. This is portable across GCC, Clang, and MSVC without relying on
+ * __attribute__((cleanup)).
  *
  * Side effects:
  * ────────────────────────────────────────────────────────────────────────────
@@ -81,13 +83,56 @@
  */
 
 /* ────────────────────────────────────────────────────────────────────────────
-   Result type for write operations
+   Result types: a file's text, and how much was written
+
+   Each under a guard, shared with util/str/intern.h and
+   util/str/str_split.h: a program that makes one itself first defines its
+   guard too.
    ──────────────────────────────────────────────────────────────────────────── */
+#ifndef CANON_RESULT_STR_T_ERROR_DEFINED
+#define CANON_RESULT_STR_T_ERROR_DEFINED
+/* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
+CANON_RESULT(str_t, Error)
+#endif
+
+#ifndef CANON_RESULT_USIZE_ERROR_DEFINED
+#define CANON_RESULT_USIZE_ERROR_DEFINED
 /* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
 CANON_RESULT(usize, Error)
+#endif
 
 /* ────────────────────────────────────────────────────────────────────────────
-   Internal: streaming fread fallback for non-seekable streams
+   Internal: the errno a failed call left
+   ──────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * @brief The Error for a failed fopen or rename, from the errno it left
+ *
+ * C99 requires neither fopen nor rename to set errno; POSIX and Windows'
+ * C library do. ENOENT (the file to read or to move, or a directory on the
+ * path, is missing) gives ERR_NOT_FOUND; EACCES and EPERM ERR_PERMISSION; any
+ * other value, or a C library that names none of the three, ERR_IO_FAILED
+ * (issue #11; docs/design-decisions.md, API-002).
+ *
+ * @param e errno, read right after the call failed
+ */
+static inline Error file_error_from_errno_(int e) {
+    Error err = ERR_IO_FAILED;
+#if defined(ENOENT)
+    if (e == ENOENT) { err = ERR_NOT_FOUND; }
+#endif
+#if defined(EACCES)
+    if (e == EACCES) { err = ERR_PERMISSION; }
+#endif
+#if defined(EPERM)
+    if (e == EPERM) { err = ERR_PERMISSION; }
+#endif
+    (void)e;
+    return err;
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   Internal: reading an open file
    ──────────────────────────────────────────────────────────────────────────── */
 
 #ifndef FILE_READ_CHUNK_SIZE
@@ -99,16 +144,18 @@ CANON_RESULT(usize, Error)
  *
  * @param f     Open FILE* in binary read mode (must not be NULL — contract)
  * @param arena Arena with sufficient remaining space (must not be NULL — contract)
- * @return Some(char*) on success, None on error or insufficient arena space:
- *         a stream longer than what is left of the arena is not cut short.
- *         On None no space of the arena is used
+ * @return Ok(text), a '\0' after it, or
+ *         Err(ERR_OUT_OF_MEMORY) if the stream is longer than what is left of
+ *         the arena: it is not cut short
+ *         Err(ERR_IO_FAILED) if a read failed.
+ *         On Err no space of the arena is used
  *
  * @remark Internal — use file_read_all_arena() instead.
  * @remark Does NOT close f — caller is responsible for fclose.
  */
-static inline option_charp file_read_stream_(
-    borrowed(FILE*)  f,
-    borrowed(Arena*) arena)
+static inline result_str_t_Error file_read_stream_(
+    FILE*  f,
+    Arena* arena)
 {
     require_msg(f     != NULL, "file_read_stream_: f is NULL");
     require_msg(arena != NULL, "file_read_stream_: arena is NULL");
@@ -117,12 +164,12 @@ static inline option_charp file_read_stream_(
 
     /* The '\0' first: arena_alloc may pad before it, so what is left after
        it, not before, is the room for the stream (VERIFY-328). */
-    if (!arena_alloc(arena, 1u)) { return option_charp_none(); }
+    if (!arena_alloc(arena, 1u)) { return result_str_t_Error_err(ERR_OUT_OF_MEMORY); }
     usize usable = arena_remaining(arena);
     arena_reset_to(arena, mark);
 
     char* base = (char*)arena_alloc(arena, usable + 1u);
-    if (!base) { return option_charp_none(); }
+    if (!base) { return result_str_t_Error_err(ERR_OUT_OF_MEMORY); }
 
     usize total = 0;
     bool  more  = false;
@@ -144,145 +191,112 @@ static inline option_charp file_read_stream_(
     }
 
     arena_reset_to(arena, mark);
-    if (more || (ferror(f) != 0)) { return option_charp_none(); }
+    if (ferror(f) != 0) { return result_str_t_Error_err(ERR_IO_FAILED); }
+    if (more)           { return result_str_t_Error_err(ERR_OUT_OF_MEMORY); }
 
-    char* result = (char*)arena_alloc(arena, total + 1u);   /* base again */
-    if (!result) { return option_charp_none(); }
+    char* text = (char*)arena_alloc(arena, total + 1u);     /* base again */
+    if (!text) { return result_str_t_Error_err(ERR_OUT_OF_MEMORY); }
 
-    result[total] = '\0';
-    return option_charp_some(result);
+    text[total] = '\0';
+    return result_str_t_Error_ok(str_from(text, total));
+}
+
+/**
+ * @brief Reads an open file from its start to its end into arena
+ *
+ * @param f     FILE* just opened in binary read mode
+ * @param arena Valid initialized arena
+ * @return As file_read_all_arena()'s, for an open file
+ *
+ * @remark Internal — use file_read_all_arena() instead.
+ * @remark Does NOT close f — caller is responsible for fclose.
+ */
+static inline result_str_t_Error file_read_open_(
+    FILE*  f,
+    Arena* arena)
+{
+    long len = -1L;
+
+    if (fseek(f, 0, SEEK_END) == 0) {
+        len = ftell(f);
+
+        /* Back to the start, where ftell failed too: a file longer than a
+           long can count, 2 GB on Windows, is read as a stream below. */
+        if (fseek(f, 0, SEEK_SET) != 0) { return result_str_t_Error_err(ERR_IO_FAILED); }
+    }
+
+    /* fseek or ftell failed: the streaming fallback */
+    if (len < 0) { return file_read_stream_(f, arena); }
+
+    /* The text and its '\0' in a usize, 16 bits wide on some targets */
+    if ((u64)len >= (u64)CANON_USIZE_MAX) { return result_str_t_Error_err(ERR_OUT_OF_MEMORY); }
+
+    const usize size = (usize)len;
+    ArenaMark   mark = arena_mark(arena);
+    char*       text = (char*)arena_alloc(arena, size + 1u);
+    if (!text) { return result_str_t_Error_err(ERR_OUT_OF_MEMORY); }
+
+    if (fread(text, 1, size, f) != size) {
+        arena_reset_to(arena, mark);
+        return result_str_t_Error_err(ERR_IO_FAILED);
+    }
+
+    text[size] = '\0';
+    return result_str_t_Error_ok(str_from(text, size));
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
-   Reading — arena-backed (preferred, zero-heap)
+   Reading — arena-backed, zero-heap
    ──────────────────────────────────────────────────────────────────────────── */
 
 /**
- * @brief Reads entire file into arena-allocated, null-terminated buffer
+ * @brief Reads entire file into arena
  *
  * @param path  Null-terminated file path (must not be NULL — contract)
  * @param arena Valid initialized arena (must not be NULL — contract)
- * @return Some(arena-owned char*) on success, None on I/O failure, or if the
- *         whole file and its '\0' do not fit in what is left of the arena.
- *         On None no space of the arena is used
+ * @return Ok(text): the whole file with its length, in the arena, zero bytes
+ *         and all. A '\0' follows it, so its ptr is a C string too, where the
+ *         file holds no zero byte.
+ *         Err(ERR_NOT_FOUND) if there is no such file, Err(ERR_PERMISSION) if
+ *         it may not be read, where errno says so (file_error_from_errno_)
+ *         Err(ERR_OUT_OF_MEMORY) if the file and its '\0' do not fit in what
+ *         is left of the arena
+ *         Err(ERR_IO_FAILED) if it cannot be opened for another reason, or a
+ *         read fails.
+ *         On Err no space of the arena is used
  *
- * @remark Returned pointer MUST NOT be freed — valid until arena reset
+ * @remark The text MUST NOT be freed — valid until arena reset
  * @remark Binary mode ("rb") — no line-ending translation
  */
-static inline option_charp file_read_all_arena(
+static inline result_str_t_Error file_read_all_arena(
     borrowed(const char*) path,
     borrowed(Arena*)      arena)
 {
     require_msg(path  != NULL, "file_read_all_arena: path is NULL");
     require_msg(arena != NULL, "file_read_all_arena: arena is NULL");
 
-    option_charp result = option_charp_none();
-    ArenaMark mark = arena_mark(arena);
-
+    errno = 0;  /* read after a failed fopen */
     FILE* f = fopen(path, "rb");
-    if (!f) { return result; }
+    if (!f) { return result_str_t_Error_err(file_error_from_errno_(errno)); }
 
-    if (fseek(f, 0, SEEK_END) == 0) {
-        long len = ftell(f);
-
-        /* Back to the start, where ftell failed too: a file longer than a
-           long can count, 2 GB on Windows, is read as a stream below. */
-        if (fseek(f, 0, SEEK_SET) != 0) goto done;
-
-        if (len >= 0) {
-            if (((usize)len + 1u) < (usize)len) goto done;
-
-            usize size = (usize)len + 1u;
-            char* buf  = (char*)arena_alloc(arena, size);
-            if (!buf) goto done;
-
-            if (fread(buf, 1, (usize)len, f) != (usize)len) {
-                arena_reset_to(arena, mark);
-                goto done;
-            }
-
-            buf[len] = '\0';
-            result = option_charp_some(buf);
-            goto done;
-        }
-    }
-
-    /* fseek or ftell failed: use the streaming fallback */
-    result = file_read_stream_(f, arena);
-
-done:
-    (void)fclose(f);
-    return result;
+    result_str_t_Error r = file_read_open_(f, arena);
+    (void)fclose(f);    /* opened to read: nothing is left to store */
+    return r;
 }
-#ifndef CANON_FREESTANDING   /* no heap in a freestanding build */
-/* ────────────────────────────────────────────────────────────────────────────
-   Reading — heap-backed (persistent data)
-   ──────────────────────────────────────────────────────────────────────────── */
 
-/**
- * @brief Reads entire file into heap-allocated, null-terminated buffer
- *
- * @param path    Null-terminated file path (must not be NULL — contract)
- * @param scratch Initialized arena for temporary use (must not be NULL —
- *                contract): the whole file has to fit in what is left of it,
- *                and the space is given back
- * @return Some(heap-owned char*) on success, None on failure
- *
- * @remark Caller MUST free returned string with str_free()
- * @remark Binary mode ("rb")
- */
-static inline option_charp file_read_all(
-    borrowed(const char*) path,
-    borrowed(Arena*)      scratch)
-{
-    require_msg(path    != NULL, "file_read_all: path is NULL");
-    require_msg(scratch != NULL, "file_read_all: scratch is NULL");
-
-    ArenaMark mark = arena_mark(scratch);
-    option_charp tmp = file_read_all_arena(path, scratch);
-    if (option_charp_is_none(tmp)) { return option_charp_none(); }
-
-    option_charp copy = str_alloc_copy(option_charp_unwrap(tmp));
-    arena_reset_to(scratch, mark);
-    return copy;
-}
-#endif /* CANON_FREESTANDING */
 /* ────────────────────────────────────────────────────────────────────────────
    Writing
    ──────────────────────────────────────────────────────────────────────────── */
 
 /**
- * @brief The Error for a failed fopen or rename, from the errno it left
+ * @brief Writes a text to file (overwrites if exists)
  *
- * C99 requires neither fopen nor rename to set errno; POSIX and Windows'
- * C library do. ENOENT (a directory on the path is missing, or the file
- * to move) gives ERR_NOT_FOUND; EACCES and EPERM give ERR_PERMISSION; any
- * other value, or a C library that names none of the three, ERR_IO_FAILED
- * (issue #11; docs/design-decisions.md, API-002).
- *
- * @param e errno, read right after the call failed
- */
-static inline Error file_error_from_errno_(int e) {
-    Error err = ERR_IO_FAILED;
-#if defined(ENOENT)
-    if (e == ENOENT) { err = ERR_NOT_FOUND; }
-#endif
-#if defined(EACCES)
-    if (e == EACCES) { err = ERR_PERMISSION; }
-#endif
-#if defined(EPERM)
-    if (e == EPERM) { err = ERR_PERMISSION; }
-#endif
-    (void)e;
-    return err;
-}
-
-/**
- * @brief Writes entire content to file (binary mode)
+ * Creates or truncates file, writes content, closes handle.
  *
  * @param path    Null-terminated file path (must not be NULL — contract)
- * @param content Null-terminated content to write (must not be NULL — contract)
- * @return Ok(bytes written) on success
+ * @param content Text to write, zero bytes and all; str_from_cstr() makes one
+ *                of a C string
+ * @return Ok(bytes written), content's length, on success
  *         Err(ERR_NOT_FOUND) if the file cannot be opened because a
  *         directory on its path is missing, Err(ERR_PERMISSION) if access
  *         is denied, where errno says so (file_error_from_errno_)
@@ -292,24 +306,26 @@ static inline Error file_error_from_errno_(int e) {
  */
 static inline result_usize_Error file_write_all(
     borrowed(const char*) path,
-    borrowed(const char*) content)
+    str_t                 content)
 {
-    require_msg(path    != NULL, "file_write_all: path is NULL");
-    require_msg(content != NULL, "file_write_all: content is NULL");
+    require_msg(path != NULL, "file_write_all: path is NULL");
 
-    errno = 0;
+    errno = 0;  /* read after a failed fopen */
     FILE* f = fopen(path, "wb");
     if (!f) { return result_usize_Error_err(file_error_from_errno_(errno)); }
 
-    usize len = str_len(content);
-    bool stored = (fwrite(content, 1, len, f) == len);
+    /* An empty view may have no pointer: nothing is asked of fwrite */
+    bool stored = true;
+    if (content.len > 0u) {
+        stored = (fwrite(content.ptr, 1, content.len, f) == content.len);
+    }
 
     /* What fwrite left in the stream's buffer is written here at the
        latest, so a full disk may show only now (VERIFY-328). */
     if (fclose(f) != 0) { stored = false; }
 
     if (!stored) { return result_usize_Error_err(ERR_IO_FAILED); }
-    return result_usize_Error_ok(len);
+    return result_usize_Error_ok(content.len);
 }
 
 /**
@@ -338,8 +354,8 @@ static inline result_usize_Error file_write_all(
  * contents.
  *
  * @param path    Final file path (must not be NULL — contract)
- * @param content Null-terminated content to write (must not be NULL — contract)
- * @return Ok(bytes written) on success
+ * @param content Text to write, as file_write_all's
+ * @return Ok(bytes written), content's length, on success
  *         Err(ERR_BUFFER_TOO_SMALL) if path is too long for temp buffer
  *         file_write_all's error, writing the temporary file
  *         Err(ERR_NOT_FOUND) or Err(ERR_PERMISSION) where errno gives the
@@ -349,13 +365,12 @@ static inline result_usize_Error file_write_all(
  */
 static inline result_usize_Error file_write_all_atomic(
     borrowed(const char*) path,
-    borrowed(const char*) content)
+    str_t                 content)
 {
-    require_msg(path    != NULL, "file_write_all_atomic: path is NULL");
-    require_msg(content != NULL, "file_write_all_atomic: content is NULL");
+    require_msg(path != NULL, "file_write_all_atomic: path is NULL");
 
     char tmp[FILE_MAX_PATH];
-    usize path_len = str_len(path);
+    const usize path_len = str_from_cstr(path).len;
 
     if ((path_len + 5u) > FILE_MAX_PATH) { return result_usize_Error_err(ERR_BUFFER_TOO_SMALL); }
 

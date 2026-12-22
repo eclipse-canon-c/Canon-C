@@ -21,31 +21,31 @@
  * ───────────────────────────────────────────────────────────────────────────
  *   Unit test  (default)  : int main(void) runs all TEST() groups
  *   Fuzz twin  (CANON_FUZZING defined by CMake):
- *              LLVMFuzzerTestOneInput feeds arbitrary byte sequences to
- *              view creation, comparison, slicing, and search, verifying
- *              invariants on every input.
+ *              LLVMFuzzerTestOneInput makes a view of arbitrary bytes and
+ *              checks what each function gives for it.
  *
  * Coverage
  * ───────────────────────────────────────────────────────────────────────────
- *   str_view_null / empty / from / from_len — creation
- *   str_view_len / is_empty / is_null / has_data — queries
- *   str_view_equals / compare — comparison
- *   str_view_starts_with / ends_with — prefix/suffix
- *   str_view_sub / prefix / suffix — slicing
- *   str_view_find_char / contains_char — search
- *   str_view_equals_cstr / starts_with_cstr / ends_with_cstr — cstr helpers
- *   str_view_to_cstr — copy to buffer
- *   struct size — 16 bytes on 64-bit
+ *   str_compare         — equal, less, greater, one the start of the other,
+ *                         empty views, bytes above 127, a zero byte
+ *   str_find_char       — found (first, middle, last), not found, empty,
+ *                         a zero byte
+ *   str_trim_whitespace — both ends, one end, inside kept, nothing to trim,
+ *                         whitespace only, empty; a view into the original
+ *   str_to_cstr         — fits, exact, too small (dest unchanged), empty,
+ *                         size 0
+ *   str_t               — its size
+ *
+ * str_t's other functions are core/slice.h's: test/core/slice_test.c.
  *
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
- *   str_view_to_cstr with NULL buf, and str_view_from_len with NULL and a
- *   length, are contract violations (require_msg → abort). Not tested here.
- *   {NULL, 0} is a valid null view, not a contract violation.
+ *   str_to_cstr with NULL dest is a contract violation (require_msg →
+ *   abort). Not tested here.
  *
  * Portability note
  * ───────────────────────────────────────────────────────────────────────────
- *   Loop variables declared before the loop body (C99). All char buffers
+ *   Loop variables declared before loop body (C99). All char buffers
  *   zero-initialized to satisfy static analysis.
  */
 
@@ -87,374 +87,156 @@ static int g_fail = 0;
     } while (0)
 
 /* =========================================================================
- * Creation — str_view_null
+ * Helper: a view of a literal
  * ====================================================================== */
 
-TEST(null_view) {
-    str_view_t v = str_view_null();
-    EXPECT(v.ptr == NULL);
-    EXPECT(v.len == 0);
-    EXPECT(str_view_is_null(v));
-    EXPECT(str_view_is_empty(v));
-    EXPECT(!str_view_has_data(v));
-}
+#define S(literal) str_from_cstr(literal)
 
 /* =========================================================================
- * Creation — str_view_empty
- * ====================================================================== */
-
-TEST(empty_view) {
-    str_view_t v = str_view_empty();
-    EXPECT(v.ptr != NULL);
-    EXPECT(v.len == 0);
-    EXPECT(!str_view_is_null(v));
-    EXPECT(str_view_is_empty(v));
-    EXPECT(!str_view_has_data(v));
-}
-
-/* =========================================================================
- * Creation — str_view_from
- * ====================================================================== */
-
-TEST(from_cstr) {
-    str_view_t v = str_view_from("hello");
-    EXPECT(v.len == 5);
-    EXPECT(!str_view_is_null(v));
-    EXPECT(!str_view_is_empty(v));
-    EXPECT(str_view_has_data(v));
-}
-
-TEST(from_null) {
-    str_view_t v = str_view_from(NULL);
-    EXPECT(str_view_is_null(v));
-    EXPECT(v.len == 0);
-}
-
-TEST(from_empty_cstr) {
-    str_view_t v = str_view_from("");
-    EXPECT(!str_view_is_null(v));
-    EXPECT(str_view_is_empty(v));
-    EXPECT(v.len == 0);
-}
-
-/* =========================================================================
- * Creation — str_view_from_len
- * ====================================================================== */
-
-TEST(from_len) {
-    const char* data = "hello world";
-    str_view_t v = str_view_from_len(data + 6, 5);
-    EXPECT(v.len == 5);
-    EXPECT(str_view_equals_cstr(v, "world"));
-}
-
-TEST(from_len_zero) {
-    str_view_t v = str_view_from_len("hello", 0);
-    EXPECT(str_view_is_empty(v));
-    EXPECT(!str_view_is_null(v));
-}
-
-/* =========================================================================
- * Queries — str_view_len
- * ====================================================================== */
-
-TEST(len) {
-    EXPECT(str_view_len(str_view_from("abc")) == 3);
-    EXPECT(str_view_len(str_view_null()) == 0);
-    EXPECT(str_view_len(str_view_empty()) == 0);
-}
-
-/* =========================================================================
- * Comparison — str_view_equals
- * ====================================================================== */
-
-TEST(equals_same) {
-    str_view_t a = str_view_from("hello");
-    str_view_t b = str_view_from("hello");
-    EXPECT(str_view_equals(a, b));
-}
-
-TEST(equals_different) {
-    str_view_t a = str_view_from("hello");
-    str_view_t b = str_view_from("world");
-    EXPECT(!str_view_equals(a, b));
-}
-
-TEST(equals_different_length) {
-    str_view_t a = str_view_from("hello");
-    str_view_t b = str_view_from("hell");
-    EXPECT(!str_view_equals(a, b));
-}
-
-TEST(equals_both_empty) {
-    EXPECT(str_view_equals(str_view_empty(), str_view_empty()));
-    EXPECT(str_view_equals(str_view_null(), str_view_null()));
-    /* null and empty both have len==0, so they compare equal */
-    EXPECT(str_view_equals(str_view_null(), str_view_empty()));
-}
-
-/* =========================================================================
- * Comparison — str_view_compare
+ * str_compare
  * ====================================================================== */
 
 TEST(compare_equal) {
-    str_view_t a = str_view_from("abc");
-    str_view_t b = str_view_from("abc");
-    EXPECT(str_view_compare(a, b) == 0);
+    EXPECT(str_compare(S("abc"), S("abc")) == 0);
 }
 
 TEST(compare_less) {
-    str_view_t a = str_view_from("abc");
-    str_view_t b = str_view_from("abd");
-    EXPECT(str_view_compare(a, b) < 0);
+    EXPECT(str_compare(S("abc"), S("abd")) < 0);
 }
 
 TEST(compare_greater) {
-    str_view_t a = str_view_from("abd");
-    str_view_t b = str_view_from("abc");
-    EXPECT(str_view_compare(a, b) > 0);
+    EXPECT(str_compare(S("abd"), S("abc")) > 0);
 }
 
-TEST(compare_prefix_shorter) {
-    str_view_t a = str_view_from("abc");
-    str_view_t b = str_view_from("abcd");
-    EXPECT(str_view_compare(a, b) < 0);
+TEST(compare_start_of_the_other) {
+    EXPECT(str_compare(S("abc"), S("abcd")) < 0);
+    EXPECT(str_compare(S("abcd"), S("abc")) > 0);
 }
 
-TEST(compare_prefix_longer) {
-    str_view_t a = str_view_from("abcd");
-    str_view_t b = str_view_from("abc");
-    EXPECT(str_view_compare(a, b) > 0);
+TEST(compare_empty) {
+    EXPECT(str_compare(S(""), S("")) == 0);
+    EXPECT(str_compare(str_empty(), S("")) == 0);
+    EXPECT(str_compare(str_empty(), S("a")) < 0);
+    EXPECT(str_compare(S("a"), str_empty()) > 0);
 }
 
-TEST(compare_empties) {
-    EXPECT(str_view_compare(str_view_empty(), str_view_empty()) == 0);
-}
-
-/* =========================================================================
- * Prefix / suffix — str_view_starts_with
- * ====================================================================== */
-
-TEST(starts_with_match) {
-    str_view_t v = str_view_from("hello world");
-    str_view_t p = str_view_from("hello");
-    EXPECT(str_view_starts_with(v, p));
-}
-
-TEST(starts_with_no_match) {
-    str_view_t v = str_view_from("hello world");
-    str_view_t p = str_view_from("world");
-    EXPECT(!str_view_starts_with(v, p));
-}
-
-TEST(starts_with_empty_prefix) {
-    str_view_t v = str_view_from("hello");
-    EXPECT(str_view_starts_with(v, str_view_empty()));
-}
-
-TEST(starts_with_full) {
-    str_view_t v = str_view_from("hello");
-    str_view_t p = str_view_from("hello");
-    EXPECT(str_view_starts_with(v, p));
-}
-
-TEST(starts_with_longer) {
-    str_view_t v = str_view_from("hi");
-    str_view_t p = str_view_from("hello");
-    EXPECT(!str_view_starts_with(v, p));
+/* By unsigned bytes, and past a zero byte */
+TEST(compare_bytes) {
+    static const char low[3]  = { 'a', '\0', 'b' };
+    static const char high[3] = { 'a', '\0', 'c' };
+    EXPECT(str_compare(S("\x80"), S("a")) > 0);
+    EXPECT(str_compare(str_from(low, 3), str_from(high, 3)) < 0);
 }
 
 /* =========================================================================
- * Prefix / suffix — str_view_ends_with
+ * str_find_char
  * ====================================================================== */
 
-TEST(ends_with_match) {
-    str_view_t v = str_view_from("hello world");
-    str_view_t s = str_view_from("world");
-    EXPECT(str_view_ends_with(v, s));
+static bool found_at(option_usize o, usize at) {
+    return option_usize_is_some(o) && (option_usize_unwrap(o) == at);
 }
-
-TEST(ends_with_no_match) {
-    str_view_t v = str_view_from("hello world");
-    str_view_t s = str_view_from("hello");
-    EXPECT(!str_view_ends_with(v, s));
-}
-
-TEST(ends_with_empty_suffix) {
-    str_view_t v = str_view_from("hello");
-    EXPECT(str_view_ends_with(v, str_view_empty()));
-}
-
-TEST(ends_with_full) {
-    str_view_t v = str_view_from("hello");
-    str_view_t s = str_view_from("hello");
-    EXPECT(str_view_ends_with(v, s));
-}
-
-TEST(ends_with_longer) {
-    str_view_t v = str_view_from("lo");
-    str_view_t s = str_view_from("hello");
-    EXPECT(!str_view_ends_with(v, s));
-}
-
-/* =========================================================================
- * Slicing — str_view_sub
- * ====================================================================== */
-
-TEST(sub_middle) {
-    str_view_t v = str_view_from("hello world");
-    str_view_t s = str_view_sub(v, 6, 5);
-    EXPECT(str_view_equals_cstr(s, "world"));
-}
-
-TEST(sub_start) {
-    str_view_t v = str_view_from("hello world");
-    str_view_t s = str_view_sub(v, 0, 5);
-    EXPECT(str_view_equals_cstr(s, "hello"));
-}
-
-TEST(sub_clamped) {
-    str_view_t v = str_view_from("hello");
-    str_view_t s = str_view_sub(v, 3, 100);
-    EXPECT(str_view_equals_cstr(s, "lo"));
-}
-
-TEST(sub_out_of_range) {
-    str_view_t v = str_view_from("hello");
-    str_view_t s = str_view_sub(v, 10, 5);
-    EXPECT(str_view_is_empty(s));
-}
-
-TEST(sub_zero_len) {
-    str_view_t v = str_view_from("hello");
-    str_view_t s = str_view_sub(v, 2, 0);
-    EXPECT(str_view_is_empty(s));
-}
-
-/* =========================================================================
- * Slicing — str_view_prefix / str_view_suffix
- * ====================================================================== */
-
-TEST(prefix_op) {
-    str_view_t v = str_view_from("hello world");
-    str_view_t p = str_view_prefix(v, 5);
-    EXPECT(str_view_equals_cstr(p, "hello"));
-}
-
-TEST(prefix_larger_than_len) {
-    str_view_t v = str_view_from("hi");
-    str_view_t p = str_view_prefix(v, 100);
-    EXPECT(str_view_equals_cstr(p, "hi"));
-}
-
-TEST(suffix_op) {
-    str_view_t v = str_view_from("hello world");
-    str_view_t s = str_view_suffix(v, 5);
-    EXPECT(str_view_equals_cstr(s, "world"));
-}
-
-TEST(suffix_larger_than_len) {
-    str_view_t v = str_view_from("hi");
-    str_view_t s = str_view_suffix(v, 100);
-    EXPECT(str_view_equals_cstr(s, "hi"));
-}
-
-/* =========================================================================
- * Search — str_view_find_char
- * ====================================================================== */
 
 TEST(find_char_found) {
-    str_view_t v = str_view_from("hello world");
-    EXPECT(str_view_find_char(v, ' ') == 5);
-    EXPECT(str_view_find_char(v, 'h') == 0);
-    EXPECT(str_view_find_char(v, 'd') == 10);
+    str_t s = S("hello world");
+    EXPECT(found_at(str_find_char(s, 'h'), 0));
+    EXPECT(found_at(str_find_char(s, 'o'), 4));     /* the first of two */
+    EXPECT(found_at(str_find_char(s, ' '), 5));
+    EXPECT(found_at(str_find_char(s, 'd'), 10));
 }
 
 TEST(find_char_not_found) {
-    str_view_t v = str_view_from("hello");
-    EXPECT(str_view_find_char(v, 'x') == v.len);
+    EXPECT(option_usize_is_none(str_find_char(S("hello"), 'x')));
+    EXPECT(option_usize_is_none(str_find_char(S("hello"), '\0')));
+    /* the view's end, not the text's */
+    EXPECT(option_usize_is_none(str_find_char(str_take(S("hello"), 4), 'o')));
 }
 
 TEST(find_char_empty) {
-    str_view_t v = str_view_empty();
-    EXPECT(str_view_find_char(v, 'x') == 0);
+    EXPECT(option_usize_is_none(str_find_char(S(""), 'x')));
+    EXPECT(option_usize_is_none(str_find_char(str_empty(), 'x')));
+}
+
+TEST(find_char_zero_byte) {
+    static const char zero[3] = { 'a', '\0', 'b' };
+    EXPECT(found_at(str_find_char(str_from(zero, 3), '\0'), 1));
+    EXPECT(found_at(str_find_char(str_from(zero, 3), 'b'), 2));
 }
 
 /* =========================================================================
- * Search — str_view_contains_char
+ * str_trim_whitespace
  * ====================================================================== */
 
-TEST(contains_found) {
-    str_view_t v = str_view_from("hello");
-    EXPECT(str_view_contains_char(v, 'e'));
-    EXPECT(str_view_contains_char(v, 'o'));
+TEST(trim_both_ends) {
+    EXPECT(str_equal(str_trim_whitespace(S("  hello  ")), S("hello")));
+    EXPECT(str_equal(str_trim_whitespace(S(" \t\n\r\f\vhello\v\f\r\n\t ")), S("hello")));
 }
 
-TEST(contains_not_found) {
-    str_view_t v = str_view_from("hello");
-    EXPECT(!str_view_contains_char(v, 'x'));
+TEST(trim_one_end) {
+    EXPECT(str_equal(str_trim_whitespace(S("  hello")), S("hello")));
+    EXPECT(str_equal(str_trim_whitespace(S("hello  ")), S("hello")));
+}
+
+TEST(trim_inside_kept) {
+    EXPECT(str_equal(str_trim_whitespace(S(" hello  world ")), S("hello  world")));
+}
+
+TEST(trim_nothing) {
+    EXPECT(str_equal(str_trim_whitespace(S("hello")), S("hello")));
+    EXPECT(str_equal(str_trim_whitespace(S("x")), S("x")));
+}
+
+TEST(trim_to_empty) {
+    EXPECT(str_is_empty(str_trim_whitespace(S("   \t  "))));
+    EXPECT(str_is_empty(str_trim_whitespace(S(" "))));
+    EXPECT(str_is_empty(str_trim_whitespace(S(""))));
+    EXPECT(str_is_empty(str_trim_whitespace(str_empty())));
+}
+
+/* A view into the text given, which stays as it is; and of part of one */
+TEST(trim_is_a_view) {
+    char buf[16] = "  a b  ";
+    str_t t = str_trim_whitespace(S(buf));
+    EXPECT((t.ptr == buf + 2) && (t.len == 3u));
+    EXPECT(strcmp(buf, "  a b  ") == 0);
+    EXPECT(str_equal(str_trim_whitespace(str_slice(S("a, b ,c"), 2, 5)), S("b")));
 }
 
 /* =========================================================================
- * C-string helpers
- * ====================================================================== */
-
-TEST(equals_cstr_match) {
-    str_view_t v = str_view_from("hello");
-    EXPECT(str_view_equals_cstr(v, "hello"));
-}
-
-TEST(equals_cstr_no_match) {
-    str_view_t v = str_view_from("hello");
-    EXPECT(!str_view_equals_cstr(v, "world"));
-}
-
-TEST(starts_with_cstr_match) {
-    str_view_t v = str_view_from("hello world");
-    EXPECT(str_view_starts_with_cstr(v, "hello"));
-}
-
-TEST(ends_with_cstr_match) {
-    str_view_t v = str_view_from("hello world");
-    EXPECT(str_view_ends_with_cstr(v, "world"));
-}
-
-/* =========================================================================
- * str_view_to_cstr
+ * str_to_cstr
  * ====================================================================== */
 
 TEST(to_cstr_fits) {
     char buf[16] = {0};
-    str_view_t v = str_view_from("hello");
-    EXPECT(str_view_to_cstr(v, buf, sizeof(buf)) == true);
+    EXPECT(str_to_cstr(buf, sizeof(buf), S("hello")) == true);
     EXPECT(strcmp(buf, "hello") == 0);
 }
 
 TEST(to_cstr_exact) {
     char buf[6] = {0}; /* "hello" + '\0' */
-    str_view_t v = str_view_from("hello");
-    EXPECT(str_view_to_cstr(v, buf, sizeof(buf)) == true);
+    EXPECT(str_to_cstr(buf, sizeof(buf), S("hello")) == true);
     EXPECT(strcmp(buf, "hello") == 0);
 }
 
-TEST(to_cstr_overflow) {
-    char buf[4] = {0};
-    str_view_t v = str_view_from("hello");
-    EXPECT(str_view_to_cstr(v, buf, sizeof(buf)) == false);
+TEST(to_cstr_part) {
+    char buf[6] = "xxxxx";
+    EXPECT(str_to_cstr(buf, sizeof(buf), str_take(S("hello world"), 4)) == true);
+    EXPECT(strcmp(buf, "hell") == 0);
 }
 
-TEST(to_cstr_empty_view) {
-    char buf[4] = {0};
-    str_view_t v = str_view_empty();
-    EXPECT(str_view_to_cstr(v, buf, sizeof(buf)) == true);
+TEST(to_cstr_too_small) {
+    char buf[6] = "as is";
+    EXPECT(str_to_cstr(buf, 5, S("hello")) == false);
+    EXPECT(strcmp(buf, "as is") == 0);
+    EXPECT(str_to_cstr(buf, 0, str_empty()) == false);
+    EXPECT(strcmp(buf, "as is") == 0);
+}
+
+TEST(to_cstr_empty) {
+    char buf[4] = "abc";
+    EXPECT(str_to_cstr(buf, sizeof(buf), S("")) == true);
     EXPECT(strcmp(buf, "") == 0);
-}
-
-TEST(to_cstr_null_view) {
-    char buf[4] = {0};
-    str_view_t v = str_view_null();
-    /* len==0, buf_size > 0 → copies nothing, sets buf[0]='\0' */
-    EXPECT(str_view_to_cstr(v, buf, sizeof(buf)) == true);
+    buf[0] = 'a';
+    EXPECT(str_to_cstr(buf, 1, str_empty()) == true);
     EXPECT(strcmp(buf, "") == 0);
 }
 
@@ -466,9 +248,9 @@ TEST(struct_size) {
 #if defined(__CHERI_PURE_CAPABILITY__)
     /* CheriABI: the pointer, a capability, is aligned to its own size, so
        the view is padded to two of them (VERIFY-302) */
-    EXPECT(sizeof(str_view_t) == 2u * sizeof(const char*));
+    EXPECT(sizeof(str_t) == 2u * sizeof(const char*));
 #else
-    EXPECT(sizeof(str_view_t) == sizeof(const char*) + sizeof(usize));
+    EXPECT(sizeof(str_t) == sizeof(const char*) + sizeof(usize));
 #endif
 }
 
@@ -479,55 +261,46 @@ TEST(struct_size) {
 #ifdef CANON_FUZZING
 
 int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
-    str_view_t v;
-    str_view_t sub;
+    const str_t s = str_from((const char*)data, size);
     char buf[256] = {0};
+    option_usize at;
+    str_t t;
 
     if (size == 0) return 0;
 
-    v = str_view_from_len((const char*)data, size);
+    /* Equal to itself, and greater than its own start */
+    if (str_compare(s, s) != 0) __builtin_trap();
+    if (str_compare(s, str_take(s, size - 1)) <= 0) __builtin_trap();
+    if (str_compare(str_take(s, size - 1), s) >= 0) __builtin_trap();
 
-    /* len must match */
-    if (str_view_len(v) != size) __builtin_trap();
+    /* The last byte is in it, at its first place */
+    at = str_find_char(s, s.ptr[size - 1]);
+    if (option_usize_is_none(at)) __builtin_trap();
+    if (option_usize_unwrap(at) >= size) __builtin_trap();
+    if (s.ptr[option_usize_unwrap(at)] != s.ptr[size - 1]) __builtin_trap();
+    if (option_usize_is_some(str_find_char(str_take(s, option_usize_unwrap(at)),
+                                           s.ptr[size - 1]))) __builtin_trap();
 
-    /* reflexive equality */
-    if (!str_view_equals(v, v)) __builtin_trap();
-
-    /* compare reflexive */
-    if (str_view_compare(v, v) != 0) __builtin_trap();
-
-    /* starts/ends with self */
-    if (!str_view_starts_with(v, v)) __builtin_trap();
-    if (!str_view_ends_with(v, v)) __builtin_trap();
-
-    /* starts/ends with empty */
-    if (!str_view_starts_with(v, str_view_empty())) __builtin_trap();
-    if (!str_view_ends_with(v, str_view_empty())) __builtin_trap();
-
-    /* sub(0, len) == self */
-    sub = str_view_sub(v, 0, v.len);
-    if (!str_view_equals(sub, v)) __builtin_trap();
-
-    /* prefix(len) == self */
-    if (!str_view_equals(str_view_prefix(v, v.len), v)) __builtin_trap();
-
-    /* suffix(len) == self */
-    if (!str_view_equals(str_view_suffix(v, v.len), v)) __builtin_trap();
-
-    /* find_char result <= len */
-    {
-        usize idx = str_view_find_char(v, (char)data[0]);
-        if (idx > v.len) __builtin_trap();
-        /* data[0] exists somewhere in the view — idx must be valid */
+    /* A trim is inside s, trims nothing the second time, and leaves only
+     * whitespace out */
+    t = str_trim_whitespace(s);
+    if (t.len > size) __builtin_trap();
+    if (!str_equal(str_trim_whitespace(t), t)) __builtin_trap();
+    if (t.len > 0) {
+        const usize before = (usize)(t.ptr - s.ptr);
+        if (before + t.len > size) __builtin_trap();
+        if (!str_is_empty(str_trim_whitespace(str_take(s, before)))) __builtin_trap();
+        if (!str_is_empty(str_trim_whitespace(str_skip(s, before + t.len)))) __builtin_trap();
+    } else {
+        usize i;
+        for (i = 0; i < size; i++) { if (!str_is_ws_(s.ptr[i])) __builtin_trap(); }
     }
 
-    /* to_cstr with large buffer must succeed and preserve content */
-    if (size < 255) {
-        if (!str_view_to_cstr(v, buf, sizeof(buf))) __builtin_trap();
-        /* verify content byte-by-byte — str_len is wrong here because
-         * views are binary-safe and may contain embedded null bytes */
-        if (mem_compare(buf, v.ptr, v.len) != 0) __builtin_trap();
-        if (buf[v.len] != '\0') __builtin_trap();
+    /* A copy: where it fits and only there, byte for byte, zero bytes too */
+    if (str_to_cstr(buf, sizeof(buf), s) != (size < sizeof(buf))) __builtin_trap();
+    if (size < sizeof(buf)) {
+        if (!str_equal(str_from(buf, size), s)) __builtin_trap();
+        if (buf[size] != '\0') __builtin_trap();
     }
 
     return 0;
@@ -536,74 +309,36 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
 #else
 
 int main(void) {
-    /* Creation */
-    RUN(null_view);
-    RUN(empty_view);
-    RUN(from_cstr);
-    RUN(from_null);
-    RUN(from_empty_cstr);
-    RUN(from_len);
-    RUN(from_len_zero);
-
-    /* Queries */
-    RUN(len);
-
-    /* Comparison */
-    RUN(equals_same);
-    RUN(equals_different);
-    RUN(equals_different_length);
-    RUN(equals_both_empty);
+    /* str_compare */
     RUN(compare_equal);
     RUN(compare_less);
     RUN(compare_greater);
-    RUN(compare_prefix_shorter);
-    RUN(compare_prefix_longer);
-    RUN(compare_empties);
+    RUN(compare_start_of_the_other);
+    RUN(compare_empty);
+    RUN(compare_bytes);
 
-    /* Prefix / suffix */
-    RUN(starts_with_match);
-    RUN(starts_with_no_match);
-    RUN(starts_with_empty_prefix);
-    RUN(starts_with_full);
-    RUN(starts_with_longer);
-    RUN(ends_with_match);
-    RUN(ends_with_no_match);
-    RUN(ends_with_empty_suffix);
-    RUN(ends_with_full);
-    RUN(ends_with_longer);
-
-    /* Slicing */
-    RUN(sub_middle);
-    RUN(sub_start);
-    RUN(sub_clamped);
-    RUN(sub_out_of_range);
-    RUN(sub_zero_len);
-    RUN(prefix_op);
-    RUN(prefix_larger_than_len);
-    RUN(suffix_op);
-    RUN(suffix_larger_than_len);
-
-    /* Search */
+    /* str_find_char */
     RUN(find_char_found);
     RUN(find_char_not_found);
     RUN(find_char_empty);
-    RUN(contains_found);
-    RUN(contains_not_found);
+    RUN(find_char_zero_byte);
 
-    /* C-string helpers */
-    RUN(equals_cstr_match);
-    RUN(equals_cstr_no_match);
-    RUN(starts_with_cstr_match);
-    RUN(ends_with_cstr_match);
+    /* str_trim_whitespace */
+    RUN(trim_both_ends);
+    RUN(trim_one_end);
+    RUN(trim_inside_kept);
+    RUN(trim_nothing);
+    RUN(trim_to_empty);
+    RUN(trim_is_a_view);
 
-    /* to_cstr */
+    /* str_to_cstr */
     RUN(to_cstr_fits);
     RUN(to_cstr_exact);
-    RUN(to_cstr_overflow);
-    RUN(to_cstr_empty_view);
-    RUN(to_cstr_null_view);
+    RUN(to_cstr_part);
+    RUN(to_cstr_too_small);
+    RUN(to_cstr_empty);
 
-    /* Struct */
+    /* str_t */
     RUN(struct_size);
 
     printf("\nstr_view_test: %d passed, %d failed\n", g_pass, g_fail);

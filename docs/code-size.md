@@ -21,9 +21,11 @@ every function a header defines, as if a program called each one.
   module's fragments (`_impl.h`, `_mangle.h`, `_decl.h`, `_defn.h`).
   Functions of the headers it includes count for those headers, and appear
   in their own rows.
-- One type is shared: `Result<_Bool, Error>`, which eight headers define,
-  each guarded so that a program gets it once (MISRA-TOOL-006). It has a
-  row of its own.
+- Four types are shared, each defined by more than one header under a
+  guard, so that a program gets it once (MISRA-TOOL-006):
+  `Result<_Bool, Error>`, by eight headers, and since VERIFY-329
+  `Option<usize>`, `Result<usize, Error>` and `Result<str_t, Error>`, by
+  two each. Each has a row of its own.
 - A generic module has no code until it is instantiated. It is instantiated
   for `u32` (the hashmap for a `u64` key and an `int` value), and its
   figure is every function the instantiation adds. A container built on
@@ -157,24 +159,37 @@ at `-O2` 132 to 160 fewer as shipped and 18 to 60 more with checks off.
 `-Os`, and 22 fewer to 8 more at `-O2`. `str.h`: 2 fewer to 16 more.
 `str_view.h`, one check more: 36 to 86 more as shipped, none with checks
 off. And three rows' tokens: `file.h` 71 more, `intern.h` 112 and
-`str_view.h` 46. In bytes, at `-Os` as shipped unless the column says
-otherwise.
+`str_view.h` 46. VERIFY-329, which gave `util/` the functions of v2.0.0
+(API-003), made three rows, for the types two headers share now:
+`bitset.h`'s row is without `Option<usize>`, and otherwise the same, and
+`file.h`'s without `Result<usize, Error>`. As shipped, six rows moved.
+`file.h`, its `Result` counted: 40 bytes fewer to 2 more at `-Os`, 96 to
+126 more at `-O2`. `str_view.h`, five functions where it had 21: 358 to 636
+fewer. `str_join.h`, three where it had four: 160 to 298 fewer.
+`str_split.h`, whose parts have their lengths, and which returns an error
+where there is no room for them all: 88 to 182 more. `intern.h`, which
+returns a `Result`: 18 to 36 more at `-Os` and 240 to 358 at `-O2`.
+`parse.h`, with a function more, for an integer's base, and an error of its
+own for one too large: 128 to 210 more. And the tokens of six: `intern.h` 2,076 fewer, `str_view.h` 2,026,
+`file.h` 1,499 and `str_join.h` 309, `str_split.h` 2,301 more and `parse.h`
+110. The figures below are in bytes, at `-Os` as shipped unless the column
+says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 45,086 | 30,902 | 61,936 | 45,528 |
-| cortex-m4 | 44,530 | 30,948 | 59,244 | 43,722 |
-| rv32imac | 53,274 | 35,650 | 72,936 | 51,658 |
+| cortex-m0plus | 45,580 | 31,442 | 62,702 | 45,746 |
+| cortex-m4 | 44,970 | 31,392 | 60,078 | 44,130 |
+| rv32imac | 53,794 | 36,312 | 73,562 | 51,854 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 13,582 of 44,530 bytes, and about a quarter at `-O2`, 15,522 of
-59,244 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
+Cortex-M4, 13,578 of 44,970 bytes, and about a quarter at `-O2`, 15,948 of
+60,078 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
 VERIFY-311, whose header has no check, 12,364 of 41,498 and 14,498 of
 55,228; before VERIFY-314, of 42,634 and 56,478; before VERIFY-317, of
 42,510 and 56,384; before VERIFY-328, 13,528 of 44,370 and 15,638 of
-59,272).
+59,272; before VERIFY-329, 13,582 of 44,530 and 15,522 of 59,244).
 `require()` stays on in release builds by design
 (`core/primitives/contract.h`); a program whose contracts are proved can
 turn it off with `CANON_NO_REQUIRE`.
@@ -210,7 +225,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `core/scope.h` | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
 | `core/slice.h` | 22 | 668 | 758 | 650 | 624 | 910 | 1,622 |
 | `data/array.h` | 20 | 590 | 570 | 720 | 312 | 654 | 6,560 |
-| `data/bitset.h` | 48 | 2,098 | 2,324 | 2,578 | 1,802 | 3,186 | 12,381 |
+| `data/bitset.h` | 32 | 1,568 | 1,724 | 1,978 | 1,360 | 2,548 | 12,381 |
 | `data/convenience/dynstring.h` | 23 | 832 | 800 | 1,182 | 800 | 1,528 | 9,195 |
 | `data/convenience/dynvec.h` | 21 | 478 | 442 | 578 | 442 | 528 | 9,007 |
 | `data/convenience/smallvec.h` | 24 | 898 | 840 | 1,064 | 756 | 1,068 | 15,073 |
@@ -232,17 +247,20 @@ turn it off with `CANON_NO_REQUIRE`.
 | `semantics/option/option.h` | 16 | 530 | 600 | 590 | 442 | 638 | 1,152 |
 | `semantics/result/result.h` | 17 | 698 | 760 | 560 | 566 | 804 | 1,527 |
 | `util/crc.h` | 31 | 1,890 | 1,860 | 2,314 | 696 | 2,888 | 2,960 |
-| `util/file.h` | 24 | 1,792 | 1,798 | 1,988 | 1,296 | 2,470 | 13,820 |
+| `util/file.h` | 7 | 1,096 | 1,036 | 1,378 | 774 | 1,784 | 12,321 |
 | `util/log/log.h` | 5 | 282 | 298 | 346 | 298 | 572 | 1,939 |
 | `util/log/log_macros.h` | 0 | 0 | 0 | 0 | 0 | 0 | 1,939 |
-| `util/parse.h` | 56 | 2,860 | 3,002 | 3,262 | 2,312 | 3,032 | 3,987 |
+| `util/parse.h` | 57 | 2,988 | 3,132 | 3,414 | 2,438 | 3,208 | 4,097 |
 | `util/random.h` | 8 | 896 | 896 | 1,330 | 680 | 1,584 | 1,238 |
-| `util/str/intern.h` | 6 | 646 | 670 | 874 | 422 | 980 | 13,150 |
+| `util/str/intern.h` | 6 | 674 | 706 | 892 | 434 | 1,220 | 11,074 |
 | `util/str/str.h` | 28 | 1,538 | 1,574 | 1,982 | 930 | 2,234 | 9,617 |
-| `util/str/str_join.h` | 4 | 832 | 780 | 1,058 | 442 | 1,012 | 10,828 |
-| `util/str/str_split.h` | 5 | 500 | 484 | 642 | 292 | 630 | 10,425 |
-| `util/str/str_view.h` | 21 | 630 | 772 | 698 | 686 | 1,068 | 10,574 |
+| `util/str/str_join.h` | 3 | 620 | 572 | 786 | 374 | 852 | 10,519 |
+| `util/str/str_split.h` | 5 | 638 | 630 | 804 | 430 | 792 | 12,726 |
+| `util/str/str_view.h` | 5 | 272 | 272 | 336 | 238 | 432 | 8,548 |
+| Option<usize>, shared | 16 | 530 | 600 | 600 | 442 | 638 | – |
 | Result<_Bool, Error>, shared | 17 | 604 | 608 | 640 | 410 | 640 | – |
+| Result<str_t, Error>, shared | 17 | 768 | 838 | 862 | 640 | 934 | – |
+| Result<usize, Error>, shared | 17 | 698 | 760 | 570 | 566 | 804 | – |
 
 Headers with 0 functions are types and macros only, or, for
 `core/primitives/lifetime.h`, code under `CANON_LIFETIME_DEBUG` alone, and

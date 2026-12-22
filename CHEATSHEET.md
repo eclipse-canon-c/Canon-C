@@ -489,10 +489,11 @@ bool smooth(Arena* scratch, usize n) {
 
 [↑ Back to constructs](#table-of-c-constructs)
 
-> Headers: `str_view.h` (`str_view_t`, a pointer with its length), which
-> pulls in `str.h` (`str_copy_into`), so:
+> Headers: `slice.h` (`str_t`, a pointer with its length) and `str.h`
+> (`cstr_copy_into`), so:
 > ```c
-> #include "util/str/str_view.h"
+> #include "core/slice.h"
+> #include "util/str/str.h"
 > ```
 
 Three failure modes of a string's storage. The string functions themselves
@@ -531,13 +532,14 @@ usize n = strlen(code);                /* reads past code[2] */
 ```c
 /* SAFE — let the compiler count; and pass a view, which keeps the length */
 char code[] = "abc";                   /* 4 bytes, the '\0' counted */
-str_view_t v = str_view_from(code);    /* v.len == 3, found once */
-bool is_abc = str_view_equals_cstr(v, "abc");
+str_t v = str_from_cstr(code);         /* v.len == 3, found once */
+bool is_abc = str_equal(v, str_from_cstr("abc"));
 ```
 > Buys you: an array that always holds its terminator, and a length found
-> once. `str_view_t` (`str_view.h`) carries its length, so the functions
-> that take one read `v.len` bytes and never look for a `'\0'`;
-> `str_view_from_len(p, n)` makes one from bytes with no terminator at all.
+> once. `str_t` (`slice.h`) carries its length, so the functions that take
+> one read `v.len` bytes and never look for a `'\0'`; `str_from(p, n)`
+> makes one from bytes with no terminator at all. `str_view.h` has more of
+> them.
 
 </details>
 
@@ -552,13 +554,13 @@ strcpy(name, input);
 ```c
 /* SAFE — all or nothing: false, and name unchanged, if input does not fit */
 char name[16] = "";
-if (!str_copy_into(name, sizeof name, input)) {
+if (!cstr_copy_into(name, sizeof name, input)) {
     /* too long: report it, or shorten it on purpose */
 }
 ```
 > Buys you: the bound is the buffer's own size, taken where it is defined,
 > and a copy that does not fit does not happen, so `name` stays a string.
-> `str_copy_into` (`str.h`) refuses a `NULL` for either pointer. `strncpy`
+> `cstr_copy_into` (`str.h`) refuses a `NULL` for either pointer. `strncpy`
 > is not the fix: it leaves no `'\0'` when the source is too long.
 
 </details>
@@ -827,7 +829,7 @@ CANON_OPTION(u32)
 
 [↑ Back to constructs](#table-of-c-constructs)
 
-> Headers: `str.h` (`str_copy_into`), which pulls in `ownership.h`
+> Headers: `str.h` (`cstr_copy_into`), which pulls in `ownership.h`
 > (`borrowed`), so:
 > ```c
 > #include "util/str/str.h"
@@ -871,7 +873,7 @@ void capitalize(const char* s) {
 ```c
 /* SAFE (no Canon-C form) — copy into storage you own, and change the copy */
 bool capitalize(const char* s, char* out, usize out_size) {
-    if (!str_copy_into(out, out_size, s)) { return false; }
+    if (!cstr_copy_into(out, out_size, s)) { return false; }
     if (out[0] >= 'a' && out[0] <= 'z') { out[0] = (char)(out[0] - 'a' + 'A'); }
     return true;
 }
@@ -1089,7 +1091,7 @@ bytes_t view = bytes_from(buf, len);   /* refuses a NULL buf with len > 0 */
 ```
 > Buys you: the type's invariant checked where the value is made, here
 > `ptr != NULL || len == 0`. Canon-C's types each have theirs:
-> `bytes_from`, `slice_T_from`, `str_view_from`, `arena_init` and the
+> `bytes_from`, `slice_T_from`, `str_from`, `arena_init` and the
 > rest; prefer them to assigning the fields.
 
 </details>
@@ -3078,7 +3080,7 @@ void clear_body(u8* buf, const usize len) {
 
 [↑ Back to constructs](#table-of-c-constructs)
 
-> Header: `str.h` (`str_copy_into`), so:
+> Header: `str.h` (`cstr_copy_into`), so:
 > ```c
 > #include "util/str/str.h"
 > ```
@@ -3090,12 +3092,12 @@ The value and its error together is [`return`](#c-return)'s case 2.
 
 ```c
 /* RAW — the copy may not have happened, and name is then what it was */
-str_copy_into(name, sizeof name, input);
+cstr_copy_into(name, sizeof name, input);
 use(name);
 ```
 ```c
 /* SAFE — each result that can report a failure is tested */
-if (!str_copy_into(name, sizeof name, input)) {
+if (!cstr_copy_into(name, sizeof name, input)) {
     return false;                      /* too long */
 }
 use(name);
@@ -3124,7 +3126,7 @@ const char* level_name(u32 level) {
 /* SAFE — the caller's buffer, and its size */
 bool level_name(u32 level, char* out, usize out_size) {
     const char* name = (level == 0u) ? "debug" : "info";
-    return str_copy_into(out, out_size, name);
+    return cstr_copy_into(out, out_size, name);
 }
 ```
 > Buys you: a result that belongs to its call: reentrant, and safe from
@@ -3428,7 +3430,7 @@ int c = mem_compare(a, b, n);            /* memcmp-style ordering, NULL-safe */
 
 [↑ Back to constructs](#table-of-c-constructs)
 
-> Headers: `str.h` (`str_concat_into`, `str_equals`, `str_len`),
+> Headers: `str.h` (`cstr_concat_into`, `cstr_equal`, `cstr_len`),
 > `str_split.h` (`str_split`), `parse.h` (`parse_i64`), so:
 > ```c
 > #include "util/str/str.h"
@@ -3437,7 +3439,7 @@ int c = mem_compare(a, b, n);            /* memcmp-style ordering, NULL-safe */
 > ```
 
 Copying into a fixed buffer, `strcpy`'s case, is
-[`String literal` / `char[]`](#c-strlit)'s case 3, `str_copy_into`.
+[`String literal` / `char[]`](#c-strlit)'s case 3, `cstr_copy_into`.
 
 <details>
 <summary><b>1 — strcat</b></summary>
@@ -3450,7 +3452,7 @@ strcat(path, name);
 ```c
 /* SAFE — all or nothing, the buffer's size given once */
 char path[64] = "";
-if (!str_concat_into(path, sizeof path, dir, name)) {
+if (!cstr_concat_into(path, sizeof path, dir, name)) {
     /* too long: path unchanged */
 }
 ```
@@ -3468,8 +3470,8 @@ usize n = strlen(user);
 ```
 ```c
 /* SAFE — NULL-safe by design: a NULL equals only a NULL, and its length is 0 */
-if (str_equals(user, "root")) { /* ... */ }
-usize n = str_len(user);
+if (cstr_equal(user, "root")) { /* ... */ }
+usize n = cstr_len(user);
 ```
 > Buys you: a missing string handled as one, not as a crash. Where `NULL`
 > means a bug instead, say so with `require_msg` first
@@ -3486,7 +3488,8 @@ usize n = str_len(user);
 int port = atoi(arg);
 ```
 ```c
-/* SAFE — the number, or ERR_PARSE_FAILED: "", "abc" and an overflow are each an error */
+/* SAFE — the number, or why not: "" and "abc" are ERR_PARSE_FAILED, a number
+   too large ERR_OVERFLOW */
 const char* end = NULL;
 i64 value = 0;
 result_i64_Error r = parse_i64(arg, &end);
@@ -3495,8 +3498,9 @@ if (!result_i64_Error_get_ok(r, &value) || *end != '\0') {
 }
 ```
 > Buys you: a failure told from a zero. `parse_i64` reads a prefix and
-> sets `end` after it; testing `*end` refuses "12abc". `parse_u64` refuses
-> a sign, and `parse_f64` reads a double the same way.
+> sets `end` after it; testing `*end` refuses "12abc". It reads decimal, as
+> `atoi` does, "010" being ten, and hex after `0x`. `parse_u64` refuses a
+> minus sign, and `parse_f64` reads a double the same way.
 
 </details>
 
@@ -3509,12 +3513,16 @@ if (!result_i64_Error_get_ok(r, &value) || *end != '\0') {
 char* field = strtok(line, ",");
 ```
 ```c
-/* SAFE — split without changing the string: a pointer to each part's start */
-const char* parts[8];
-usize n = str_split(line, ',', parts, 8u);
-/* each part runs to the next ',' or the end; parts[i] is not '\0'-terminated */
+/* SAFE — split without changing the string: each part a pointer and a length */
+str_t parts[8];
+result_usize_Error r = str_split(str_from_cstr(line), ',', parts, 8u);
+if (result_usize_Error_is_err(r)) {
+    /* more than 8 parts */
+}
 ```
-> Buys you: the input unchanged, and no hidden state; `n` parts at most 8.
+> Buys you: the input unchanged, no hidden state, and a line with more parts
+> than room for them told apart. `str_trim_whitespace` trims a part, and
+> `str_to_cstr` copies one out as a C string (`str_view.h`);
 > `str_split_keep_empty` keeps the empty parts between two commas.
 
 </details>

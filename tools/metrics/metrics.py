@@ -147,13 +147,13 @@ def metrics_of(text, tmp):
 
 
 def measure_header(size, header, tmp):
-    """(own, shared): the header's functions, and the shared type's."""
+    """(own, shared): the header's functions, and the shared types' (size.py's)."""
     unit, base = size.units(header)
     fns = metrics_of(unit, os.path.join(tmp, 'unit'))
     base_fns = metrics_of(base, os.path.join(tmp, 'base')) if base is not None else None
     own, shared = {}, {}
     for name, (path, vals) in fns.items():
-        if name.startswith(size.SHARED + '_'):
+        if size.shared_row(name):
             shared[name] = vals
         elif size.owns(header, path) or (path == '<unit>' and base_fns is not None
                                          and name not in base_fns):
@@ -255,7 +255,7 @@ def run(out_dir):
                 clash.append(fn)
             shared.setdefault(fn, vals)
     for fn, vals in shared.items():
-        rows[(size.SHARED_ROW, fn)] = vals
+        rows[(size.shared_row(fn), fn)] = vals
 
     with open(os.path.join(out_dir, 'metrics.csv'), 'w', newline='') as f:
         w = csv.writer(f)
@@ -280,7 +280,7 @@ def run(out_dir):
     for h, why in sorted(failed.items()):
         print(f'{h}: not measured: {why}')
     for fn in clash:
-        print(f'{fn}: the shared type\'s function measured differently by two headers')
+        print(f'{fn}: a shared type\'s function measured differently by two headers')
 
     cyc = {k: v['cyclomatic'] for k, v in rows.items()}
     stm = {k: v['sloc'] for k, v in rows.items()}
@@ -311,7 +311,7 @@ def run(out_dir):
     if failed:
         notice('metrics', 'not measured: ' + '; '.join(f'{h}: {why}' for h, why in sorted(failed.items())))
     if clash:
-        notice('metrics', 'the shared type measured differently: ' + ' '.join(clash))
+        notice('metrics', 'a shared type measured differently: ' + ' '.join(clash))
     if diffs or stmts:
         print('\n'.join(diffs + stmts))
         said = []
@@ -344,7 +344,7 @@ def check():
     size = load_size()
     pins, problems = read_pins()
     for h in sorted({h for h, _ in pins}):
-        if h != size.SHARED_ROW and not os.path.exists(os.path.join(ROOT, h)):
+        if h not in size.SHARED_ROWS and not os.path.exists(os.path.join(ROOT, h)):
             problems.append(f'{h}: no such header')
     for p in problems:
         print(p)

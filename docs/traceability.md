@@ -55,7 +55,7 @@
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
 | **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 8 Shape-B cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover` |
-| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; 2280 / 2426 (94.0%) at VERIFY-311's, measured here, `saturating.h` 190 / 190; 2310 / 2456 (94.1%) at VERIFY-317's, measured here, `crc.h` 30 / 30; 2335 / 2464 (94.8%) at VERIFY-328's, measured here, `file.h` 45 / 54; lines, functions and branches in the results table below, and how they were read in the note under it |
+| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; 2280 / 2426 (94.0%) at VERIFY-311's, measured here, `saturating.h` 190 / 190; 2310 / 2456 (94.1%) at VERIFY-317's, measured here, `crc.h` 30 / 30; 2335 / 2464 (94.8%) at VERIFY-328's, measured here, `file.h` 45 / 54; 2336 / 2450 (95.3%) at VERIFY-329's, measured here, `file.h` 51 / 54; lines, functions and branches in the results table below, and how they were read in the note under it |
 
 > **Note (2026-11-01).** Until today this card described CI #1317
 > (9f7a9d0, 2026-09-29), and the notes below brought it forward one run at
@@ -270,10 +270,19 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 98.6%      | 3363       | 3411       |
-| Functions  | 99.6%      | 823        | 826        |
-| Branches   | 94.7%      | 2080       | 2197       |
-| MC/DC      | 94.8%      | 2335       | 2464       |
+| Lines      | 98.7%      | 3303       | 3347       |
+| Functions  | 99.6%      | 832        | 835        |
+| Branches   | 95.4%      | 2082       | 2183       |
+| MC/DC      | 95.3%      | 2336       | 2450       |
+
+> **Brought up to VERIFY-329's change, 2026-12-23.** VERIFY-329 gives
+> `util/` its functions of v2.0.0 (API-003) and their tests. Measured with
+> the job's steps, six rows move: `file.h` 45 / 54 → 51 / 54, whose failed
+> `rename`, and the `errno` it leaves, are tested now, `parse.h` 44 / 50 →
+> 64 / 64, `intern.h` 23 / 26 → 21 / 24, `str_join.h` 50 / 54 → 44 / 46,
+> `str_split.h` 49 / 52 → 46 / 48, and `str_view.h` 36 / 36 → 22 / 22. The
+> other rows are as they were. The card above names this change; its next
+> run confirms them.
 
 > **Brought up to VERIFY-328's change, 2026-12-22.** VERIFY-328 fixes
 > defects in `util/` and adds their tests. Measured with the job's steps,
@@ -629,6 +638,7 @@ conditions, and should not be read as per-header coverage gaps.
 Headers at 100% MC/DC:
 
 `bits.h`, `checked.h`, `saturating.h` (VERIFY-311), `crc.h` (VERIFY-317), `compare.h`, `ptr.h`, `error.h`, `str_view.h`,
+`parse.h` (VERIFY-329),
 `stopwatch.h` (`time.h` until VERIFY-143), `map_impl.h`, `filter_impl.h`, `find_impl.h`, `reverse_impl.h`,
 `search_impl.h`, `any_all_impl.h`, `unique_impl.h`
 

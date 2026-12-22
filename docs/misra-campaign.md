@@ -233,8 +233,8 @@ now excluded from the coverage *run*, and untouched files stop moving.
 
 ## The remaining 53, and why they are not a to-do list
 
-**Current count: 63** (2026-12-04; the `misra` job's annotation reads
-`real 63`). Eight steps from the 53 described here:
+**Current count: 63** (since 2026-12-04; the `misra` job's annotation reads
+`real 63`). The steps from the 53 described here:
 - 54 (2026-10-02, VERIFY-031): one more 21.2, so the `21.2 x2` block below
   is `x3`.
 - 55 (2026-10-29, VERIFY-044): `CANON_RESULT(_Bool, Error)` replaced
@@ -281,10 +281,18 @@ now excluded from the coverage *run*, and untouched files stop moving.
   21.2, deviated with them (MISRA-DEV-028). Leaving out the heap under
   the macro moved no finding. The 63 are 25 deviations and the same 38
   findings that are not violations. Predicted from a local scan.
+- Still 63, of which six are others (2026-12-23, VERIFY-329): `file.h`'s
+  five 15.1 and `str_split.h`'s 15.4 go, with the `goto`s and the loop they
+  were at. Six 5.7 come: `option_usize`, `result_usize_Error` and
+  `result_str_t_Error` are each made in two headers under one guard, and
+  the standalone scan sees each twice (MISRA-TOOL-006). The 63 are 19
+  deviations and 44 findings that are not violations. Predicted from a
+  local scan.
 
 The blocks below, and the rest of this section, describe the 53 at the
 campaign's close; VERIFY-068's table gives each of the 57, VERIFY-163
 the 58th, VERIFY-177 the 59th to the 62nd, and VERIFY-178 the 63rd.
+`tools/misra/pins.txt` has the 63 of today, each with its record.
 
 The largest blocks, from the CI #1202 report:
 
@@ -387,7 +395,7 @@ each was established after a specific failure:
 | Why is finding X acceptable? | `deviations.md` — MISRA-DEV-001..018, MISRA-SCAN-001, MISRA-CFG-001 |
 | What does WP prove, and what does it not? | `verification.md`, `deviations.md` VERIFY-001..055 |
 | What is the coverage, and when did it move? | `traceability.md` — including the History table |
-| Why is the API shaped this way? | `design-decisions.md` — API-001..002, OWN-001..003 |
+| Why is the API shaped this way? | `design-decisions.md` — API-001..003, OWN-001..003 |
 | What happened across the campaign? | this file |
 
 There is no CHANGELOG. The change record is the CI history: every landed

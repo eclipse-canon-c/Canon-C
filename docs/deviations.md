@@ -8705,6 +8705,8 @@ classification is corrected accordingly.
 | MISRA-DEV-014 | 2026-07-26 | 13 `CANON_RESULT` / `CANON_OPTION` instantiations (inline suppressions) | Design-identity deviation |
 
 > **Sites today (2026-11-03):** 17. One each was added at `bitset.h` (19febec), `priority_queue.h` (ce9c73b), `range.h` (c9138f4, VERIFY-028) and `fold_impl.h` (21506e4, VERIFY-044). The scope above is the record's as written.
+>
+> **Sites today (2026-12-23):** 21. VERIFY-329 adds four, each under a guard shared with another header: `option_usize` at `str_view.h`, `result_usize_Error` at `str_split.h`, and `result_str_t_Error` at `intern.h` and `file.h`.
 
 **Description**: Rule 19.2 advises against `union`. Every cited site is an
 instantiation of the library's discriminated-union types — `CANON_RESULT(T, E)`
@@ -8934,6 +8936,8 @@ The Scope above counts the sites as filed.
 |----|------|-------|----------|
 | MISRA-DEV-019 | 2026-11-11 | 5 sites: `util/file.h`, `file_read_all_arena` | Advisory rule; design deviation (VERIFY-068) |
 
+> **Closed (2026-12-23, VERIFY-329):** no site is left. What followed the `fopen` in `file_read_all_arena` is a function of its own, `file_read_open_`, which returns where it fails; its caller closes the file, once, whatever it returned. The library has no `goto`, and another fails the `misra` job. The record below is as written.
+
 **Description**: the five `goto done;` in `file_read_all_arena` jump forward
 to one label in the same function, where the file is closed and the result
 returned.
@@ -8951,6 +8955,8 @@ pins them by file and rule from its second run.
 | ID | Date | Scope | Category |
 |----|------|-------|----------|
 | MISRA-DEV-020 | 2026-11-11 | 2 loops: `data/hashmap/hashmap_impl.h:732` (`HM_REMOVE_`'s probe), `util/str/str_split.h:123` (`str_split`) | Advisory rule; design deviation (VERIFY-068) |
+
+> **Sites today (2026-12-23):** 1, `HM_REMOVE_`'s. `str_split`'s loop ends at the end of its text, and where its array is full the function returns an error (VERIFY-329). The scope above and the description below are the record's as written.
 
 **Description**: `remove`'s probe stops at an empty slot, at a slot whose
 probe length is shorter than the search's (in a Robin Hood table the key
@@ -9210,6 +9216,8 @@ cppcheck does not report and `CANON_NO_GNU_EXTENSIONS` removes;
 | ID | Date | Scope | Category |
 |----|------|-------|----------|
 | MISRA-TOOL-006 | 2026-11-11 | 16 sites: `CANON_RESULT(_Bool, Error)` in 8 headers (`fold_decl.h`, `fold_impl.h`, `deque_impl.h`, `hashmap_decl.h`, `hashmap_impl.h`, `priority_queue.h`, `vec_impl.h`, `log.h`); hashmap's option, result, map and slot types, 4 in `hashmap_decl.h` and 4 in `hashmap_impl.h` | cppcheck 2.13 false positive, argued (VERIFY-068) |
+
+> **Sites today (2026-12-23):** 22. VERIFY-329 adds six, three types each made in two headers under one guard: `option_usize` in `bitset.h` and `str_view.h` (`CANON_OPTION_USIZE_DEFINED`), `result_usize_Error` in `file.h` and `str_split.h` (`CANON_RESULT_USIZE_ERROR_DEFINED`), and `result_str_t_Error` in `file.h` and `intern.h` (`CANON_RESULT_STR_T_ERROR_DEFINED`). `header_combination_test.c` includes all five. The scope above is the record's as written.
 
 **Description**: each type is defined from one macro in several headers, and
 each definition is guarded so that a translation unit sees exactly one:

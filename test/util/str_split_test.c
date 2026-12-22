@@ -21,34 +21,34 @@
  * ───────────────────────────────────────────────────────────────────────────
  *   Unit test  (default)  : int main(void) runs all TEST() groups
  *   Fuzz twin  (CANON_FUZZING defined by CMake):
- *              LLVMFuzzerTestOneInput feeds arbitrary strings to
+ *              LLVMFuzzerTestOneInput feeds arbitrary bytes to
  *              str_split, str_split_keep_empty, and trim functions,
  *              verifying invariants on every input.
  *
  * Coverage
  * ───────────────────────────────────────────────────────────────────────────
  *   str_split                  — basic, consecutive delims, leading/trailing,
- *                                empty input, all delims, max_parts limit,
- *                                single element, max_parts==0
+ *                                empty input, all delims, more parts than
+ *                                room, single element, no room, part of a
+ *                                text, a zero byte
  *   str_split_keep_empty       — basic, consecutive (creates empties),
- *                                leading/trailing, empty input, single element
- *   str_trim_char_inplace      — both ends, leading only, trailing only,
+ *                                leading/trailing, empty input, single
+ *                                element, more parts than room, no room
+ *   cstr_trim_char_inplace      — both ends, leading only, trailing only,
  *                                no match, all trimmed, empty, single char
- *   str_trim_whitespace_inplace — mixed whitespace, no whitespace,
+ *   cstr_trim_whitespace_inplace — mixed whitespace, no whitespace,
  *                                all whitespace, tabs and newlines
  *
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
- *   NULL input to str_split, str_split_keep_empty, str_trim_char_inplace,
- *   and str_trim_whitespace_inplace is a contract violation (require_msg →
- *   abort). Not tested here.
+ *   NULL parts with a max_parts, for str_split and str_split_keep_empty, and
+ *   NULL input to cstr_trim_char_inplace and cstr_trim_whitespace_inplace are
+ *   contract violations (require_msg → abort). Not tested here.
  *
  * Portability note
  * ───────────────────────────────────────────────────────────────────────────
  *   Loop variables declared before loop body (C99). All char buffers
- *   zero-initialized to satisfy static analysis. Borrowed views from
- *   str_split are NOT null-terminated — tests use str_ncompare or
- *   calculate length via pointer arithmetic.
+ *   zero-initialized to satisfy static analysis.
  */
 
 #define CANON_CONTRACT_IMPL
@@ -89,28 +89,24 @@ static int g_fail = 0;
     } while (0)
 
 /* =========================================================================
- * Helper: check borrowed view matches expected string
- *
- * Borrowed views from str_split are NOT null-terminated. This helper
- * compares a view (pointer into original string) against an expected
- * null-terminated string by scanning forward to the next delimiter or
- * end of string to determine the view length.
+ * Helpers: what a split gave, against what it should
  * ====================================================================== */
 
-static bool view_equals(const char* view, char delim, const char* expected) {
-    const char* end;
-    usize view_len, exp_len;
+#define S(literal) str_from_cstr(literal)
 
-    if (!view || !expected) return false;
+static str_t g_parts[8];     /* a split's parts, where their room is not the test */
 
-    /* Find end of this view: next delimiter or end of string */
-    end = view;
-    while (*end && *end != delim) end++;
-    view_len = (usize)(end - view);
-    exp_len  = str_len(expected);
+static bool is(str_t part, const char* expected) {
+    return str_equal(part, str_from_cstr(expected));
+}
 
-    if (view_len != exp_len) return false;
-    return str_ncompare(view, expected, view_len) == 0;
+static bool gives(result_usize_Error r, usize n) {
+    return result_usize_Error_is_ok(r) && (result_usize_Error_unwrap(r) == n);
+}
+
+static bool is_full(result_usize_Error r) {
+    return result_usize_Error_is_err(r) &&
+           (result_usize_Error_unwrap_err(r) == ERR_CAPACITY_EXCEEDED);
 }
 
 /* =========================================================================
@@ -118,362 +114,350 @@ static bool view_equals(const char* view, char delim, const char* expected) {
  * ====================================================================== */
 
 TEST(split_basic) {
-    const char* input = "a,b,c";
-    const char* parts[8];
-    usize n = str_split(input, ',', parts, 8);
-    EXPECT(n == 3);
-    EXPECT(view_equals(parts[0], ',', "a"));
-    EXPECT(view_equals(parts[1], ',', "b"));
-    EXPECT(view_equals(parts[2], ',', "c"));
+    EXPECT(gives(str_split(S("alpha,b,gamma"), ',', g_parts, 8), 3));
+    EXPECT(is(g_parts[0], "alpha"));
+    EXPECT(is(g_parts[1], "b"));
+    EXPECT(is(g_parts[2], "gamma"));
 }
 
 TEST(split_space_delim) {
-    const char* input = "hello world test";
-    const char* parts[8];
-    usize n = str_split(input, ' ', parts, 8);
-    EXPECT(n == 3);
-    EXPECT(view_equals(parts[0], ' ', "hello"));
-    EXPECT(view_equals(parts[1], ' ', "world"));
-    EXPECT(view_equals(parts[2], ' ', "test"));
+    EXPECT(gives(str_split(S("hello world test"), ' ', g_parts, 8), 3));
+    EXPECT(is(g_parts[0], "hello"));
+    EXPECT(is(g_parts[1], "world"));
+    EXPECT(is(g_parts[2], "test"));
+}
+
+/* The parts are views into the text given */
+TEST(split_zero_copy) {
+    const char* text = "ab,cd";
+    str_t parts[2] = {{NULL, 0}};
+    EXPECT(gives(str_split(S(text), ',', parts, 2), 2));
+    EXPECT(parts[0].ptr == text);
+    EXPECT(parts[1].ptr == text + 3);
 }
 
 /* =========================================================================
- * str_split — consecutive delimiters (skipped)
+ * str_split — consecutive, leading and trailing delimiters (skipped)
  * ====================================================================== */
 
 TEST(split_consecutive) {
-    const char* input = "a,,b,,,c";
-    const char* parts[8];
-    usize n = str_split(input, ',', parts, 8);
-    EXPECT(n == 3);
-    EXPECT(view_equals(parts[0], ',', "a"));
-    EXPECT(view_equals(parts[1], ',', "b"));
-    EXPECT(view_equals(parts[2], ',', "c"));
+    EXPECT(gives(str_split(S("a,,b,,,c"), ',', g_parts, 8), 3));
+    EXPECT(is(g_parts[0], "a"));
+    EXPECT(is(g_parts[1], "b"));
+    EXPECT(is(g_parts[2], "c"));
 }
-
-/* =========================================================================
- * str_split — leading/trailing delimiters
- * ====================================================================== */
 
 TEST(split_leading_trailing) {
-    const char* input = ",a,b,";
-    const char* parts[8];
-    usize n = str_split(input, ',', parts, 8);
-    EXPECT(n == 2);
-    EXPECT(view_equals(parts[0], ',', "a"));
-    EXPECT(view_equals(parts[1], ',', "b"));
+    EXPECT(gives(str_split(S(",a,b,"), ',', g_parts, 8), 2));
+    EXPECT(is(g_parts[0], "a"));
+    EXPECT(is(g_parts[1], "b"));
 }
 
 /* =========================================================================
- * str_split — empty input
+ * str_split — no part, and one
  * ====================================================================== */
 
-TEST(split_empty) {
-    const char* parts[8];
-    usize n = str_split("", ',', parts, 8);
-    EXPECT(n == 0);
+TEST(split_no_part) {
+    EXPECT(gives(str_split(S(""), ',', g_parts, 8), 0));
+    EXPECT(gives(str_split(str_empty(), ',', g_parts, 8), 0));
+    EXPECT(gives(str_split(S(",,,"), ',', g_parts, 8), 0));
 }
-
-/* =========================================================================
- * str_split — all delimiters
- * ====================================================================== */
-
-TEST(split_all_delims) {
-    const char* parts[8];
-    usize n = str_split(",,,", ',', parts, 8);
-    EXPECT(n == 0);
-}
-
-/* =========================================================================
- * str_split — single element (no delimiter)
- * ====================================================================== */
 
 TEST(split_single) {
-    const char* input = "hello";
-    const char* parts[8];
-    usize n = str_split(input, ',', parts, 8);
-    EXPECT(n == 1);
-    EXPECT(view_equals(parts[0], ',', "hello"));
+    EXPECT(gives(str_split(S("hello"), ',', g_parts, 8), 1));
+    EXPECT(is(g_parts[0], "hello"));
 }
 
 /* =========================================================================
- * str_split — max_parts limit
+ * str_split — more parts than room: an error, and the first parts (API-003)
  * ====================================================================== */
 
-TEST(split_max_parts) {
-    const char* input = "a,b,c,d,e";
-    const char* parts[3];
-    usize n = str_split(input, ',', parts, 3);
-    EXPECT(n == 3);
-    EXPECT(view_equals(parts[0], ',', "a"));
-    EXPECT(view_equals(parts[1], ',', "b"));
-    EXPECT(view_equals(parts[2], ',', "c"));
+TEST(split_room) {
+    str_t parts[3] = {{NULL, 0}};
+    EXPECT(gives(str_split(S("a,b,c"), ',', parts, 3), 3));
+    EXPECT(gives(str_split(S("a,b,c,,"), ',', parts, 3), 3));
+
+    EXPECT(is_full(str_split(S("d,e,f,g"), ',', parts, 3)));
+    EXPECT(is(parts[0], "d"));
+    EXPECT(is(parts[1], "e"));
+    EXPECT(is(parts[2], "f"));
+}
+
+TEST(split_no_room) {
+    EXPECT(is_full(str_split(S("a,b"), ',', NULL, 0)));
+    EXPECT(gives(str_split(S(",,"), ',', NULL, 0), 0));
 }
 
 /* =========================================================================
- * str_split — max_parts == 0
+ * str_split — part of a text, whose rest is not read; and a zero byte, as a
+ * character and as the delimiter
  * ====================================================================== */
 
-TEST(split_zero_max) {
-    const char* parts[8];
-    usize n = str_split("a,b", ',', parts, 0);
-    EXPECT(n == 0);
+TEST(split_view) {
+    EXPECT(gives(str_split(str_take(S("a,b,c,d"), 4), ',', g_parts, 8), 2));
+    EXPECT(is(g_parts[0], "a"));
+    EXPECT(is(g_parts[1], "b"));
+}
+
+TEST(split_zero_byte) {
+    static const char bytes[6] = { 'a', '\0', 'b', ',', 'c', '\0' };
+
+    EXPECT(gives(str_split(str_from(bytes, 6), ',', g_parts, 8), 2));
+    EXPECT(str_equal(g_parts[0], str_from(bytes, 3)));
+    EXPECT(str_equal(g_parts[1], str_from(bytes + 4, 2)));
+
+    EXPECT(gives(str_split(str_from(bytes, 6), '\0', g_parts, 8), 2));
+    EXPECT(is(g_parts[0], "a"));
+    EXPECT(is(g_parts[1], "b,c"));
+}
+
+/* A part split again, and trimmed */
+TEST(split_twice) {
+    str_t fields[4] = {{NULL, 0}};
+    str_t pair[2] = {{NULL, 0}};
+    EXPECT(gives(str_split(S("x = 1; y = 2"), ';', fields, 4), 2));
+    EXPECT(gives(str_split(fields[1], '=', pair, 2), 2));
+    EXPECT(is(str_trim_whitespace(pair[0]), "y"));
+    EXPECT(is(str_trim_whitespace(pair[1]), "2"));
 }
 
 /* =========================================================================
- * str_split_keep_empty — basic
+ * str_split_keep_empty — basic, and one part
  * ====================================================================== */
 
 TEST(keep_empty_basic) {
-    const char* input = "a,b,c";
-    const char* parts[8];
-    usize n = str_split_keep_empty(input, ',', parts, 8);
-    EXPECT(n == 3);
-    EXPECT(view_equals(parts[0], ',', "a"));
-    EXPECT(view_equals(parts[1], ',', "b"));
-    EXPECT(view_equals(parts[2], ',', "c"));
+    EXPECT(gives(str_split_keep_empty(S("alpha,b,gamma"), ',', g_parts, 8), 3));
+    EXPECT(is(g_parts[0], "alpha"));
+    EXPECT(is(g_parts[1], "b"));
+    EXPECT(is(g_parts[2], "gamma"));
+}
+
+TEST(keep_empty_single) {
+    EXPECT(gives(str_split_keep_empty(S("hello"), ',', g_parts, 8), 1));
+    EXPECT(is(g_parts[0], "hello"));
 }
 
 /* =========================================================================
- * str_split_keep_empty — consecutive delimiters create empty fields
+ * str_split_keep_empty — each delimiter more makes a part more
  * ====================================================================== */
 
 TEST(keep_empty_consecutive) {
-    const char* input = "a,,b";
-    const char* parts[8];
-    usize n = str_split_keep_empty(input, ',', parts, 8);
-    EXPECT(n == 3);
-    EXPECT(view_equals(parts[0], ',', "a"));
-    /* parts[1] points to the second comma — empty field */
-    EXPECT(parts[1][0] == ',');
-    EXPECT(view_equals(parts[2], ',', "b"));
+    EXPECT(gives(str_split_keep_empty(S("a,,b"), ',', g_parts, 8), 3));
+    EXPECT(is(g_parts[0], "a"));
+    EXPECT(is(g_parts[1], ""));
+    EXPECT(is(g_parts[2], "b"));
 }
-
-/* =========================================================================
- * str_split_keep_empty — leading delimiter creates empty first field
- * ====================================================================== */
 
 TEST(keep_empty_leading) {
-    const char* input = ",a,b";
-    const char* parts[8];
-    usize n = str_split_keep_empty(input, ',', parts, 8);
-    EXPECT(n == 3);
-    /* First field is empty — points to the comma */
-    EXPECT(parts[0][0] == ',');
-    EXPECT(view_equals(parts[1], ',', "a"));
-    EXPECT(view_equals(parts[2], ',', "b"));
+    EXPECT(gives(str_split_keep_empty(S(",a,b"), ',', g_parts, 8), 3));
+    EXPECT(is(g_parts[0], ""));
+    EXPECT(is(g_parts[1], "a"));
+    EXPECT(is(g_parts[2], "b"));
 }
-
-/* =========================================================================
- * str_split_keep_empty — trailing delimiter creates empty last field
- * ====================================================================== */
 
 TEST(keep_empty_trailing) {
-    const char* input = "a,b,";
-    const char* parts[8];
-    usize n = str_split_keep_empty(input, ',', parts, 8);
-    EXPECT(n == 3);
-    EXPECT(view_equals(parts[0], ',', "a"));
-    EXPECT(view_equals(parts[1], ',', "b"));
-    /* Last field is empty — points to '\0' */
-    EXPECT(parts[2][0] == '\0');
+    EXPECT(gives(str_split_keep_empty(S("a,b,"), ',', g_parts, 8), 3));
+    EXPECT(is(g_parts[0], "a"));
+    EXPECT(is(g_parts[1], "b"));
+    EXPECT(is(g_parts[2], ""));
+}
+
+TEST(keep_empty_delims_only) {
+    EXPECT(gives(str_split_keep_empty(S(","), ',', g_parts, 8), 2));
+    EXPECT(is(g_parts[0], "") && is(g_parts[1], ""));
 }
 
 /* =========================================================================
- * str_split_keep_empty — empty input
+ * str_split_keep_empty — an empty text has no part
  * ====================================================================== */
 
 TEST(keep_empty_empty_input) {
-    const char* parts[8];
-    usize n = str_split_keep_empty("", ',', parts, 8);
-    /* Empty string produces zero fields (no content, no delimiters) */
-    EXPECT(n == 0);
+    EXPECT(gives(str_split_keep_empty(S(""), ',', g_parts, 8), 0));
+    EXPECT(gives(str_split_keep_empty(str_empty(), ',', g_parts, 8), 0));
 }
 
 /* =========================================================================
- * str_split_keep_empty — single element
+ * str_split_keep_empty — more parts than room (API-003)
  * ====================================================================== */
 
-TEST(keep_empty_single) {
-    const char* input = "hello";
-    const char* parts[8];
-    usize n = str_split_keep_empty(input, ',', parts, 8);
-    EXPECT(n == 1);
-    EXPECT(view_equals(parts[0], ',', "hello"));
+TEST(keep_empty_room) {
+    str_t parts[3] = {{NULL, 0}};
+    EXPECT(gives(str_split_keep_empty(S("a,,c"), ',', parts, 3), 3));
+
+    EXPECT(is_full(str_split_keep_empty(S("d,,f,"), ',', parts, 3)));
+    EXPECT(is(parts[0], "d"));
+    EXPECT(is(parts[1], ""));
+    EXPECT(is(parts[2], "f"));
+    EXPECT(is_full(str_split_keep_empty(S("a,b,c,d,e"), ',', parts, 3)));
+}
+
+TEST(keep_empty_no_room) {
+    EXPECT(is_full(str_split_keep_empty(S("a"), ',', NULL, 0)));
+    EXPECT(gives(str_split_keep_empty(S(""), ',', NULL, 0), 0));
 }
 
 /* =========================================================================
- * str_split_keep_empty — max_parts == 0
- * ====================================================================== */
-
-TEST(keep_empty_zero_max) {
-    const char* parts[8];
-    usize n = str_split_keep_empty("a,b", ',', parts, 0);
-    EXPECT(n == 0);
-}
-
-/* =========================================================================
- * str_trim_char_inplace — both ends
+ * cstr_trim_char_inplace — both ends
  * ====================================================================== */
 
 TEST(trim_char_both) {
     char buf[32] = {0};
-    str_copy_into(buf, sizeof(buf), "***hello***");
-    str_trim_char_inplace(buf, '*');
-    EXPECT(str_equals(buf, "hello"));
+    cstr_copy_into(buf, sizeof(buf), "***hello***");
+    cstr_trim_char_inplace(buf, '*');
+    EXPECT(cstr_equal(buf, "hello"));
 }
 
 /* =========================================================================
- * str_trim_char_inplace — leading only
+ * cstr_trim_char_inplace — leading only
  * ====================================================================== */
 
 TEST(trim_char_leading) {
     char buf[32] = {0};
-    str_copy_into(buf, sizeof(buf), "---hello");
-    str_trim_char_inplace(buf, '-');
-    EXPECT(str_equals(buf, "hello"));
+    cstr_copy_into(buf, sizeof(buf), "---hello");
+    cstr_trim_char_inplace(buf, '-');
+    EXPECT(cstr_equal(buf, "hello"));
 }
 
 /* =========================================================================
- * str_trim_char_inplace — trailing only
+ * cstr_trim_char_inplace — trailing only
  * ====================================================================== */
 
 TEST(trim_char_trailing) {
     char buf[32] = {0};
-    str_copy_into(buf, sizeof(buf), "hello---");
-    str_trim_char_inplace(buf, '-');
-    EXPECT(str_equals(buf, "hello"));
+    cstr_copy_into(buf, sizeof(buf), "hello---");
+    cstr_trim_char_inplace(buf, '-');
+    EXPECT(cstr_equal(buf, "hello"));
 }
 
 /* =========================================================================
- * str_trim_char_inplace — no match
+ * cstr_trim_char_inplace — no match
  * ====================================================================== */
 
 TEST(trim_char_no_match) {
     char buf[32] = {0};
-    str_copy_into(buf, sizeof(buf), "hello");
-    str_trim_char_inplace(buf, '*');
-    EXPECT(str_equals(buf, "hello"));
+    cstr_copy_into(buf, sizeof(buf), "hello");
+    cstr_trim_char_inplace(buf, '*');
+    EXPECT(cstr_equal(buf, "hello"));
 }
 
 /* =========================================================================
- * str_trim_char_inplace — all trimmed
+ * cstr_trim_char_inplace — all trimmed
  * ====================================================================== */
 
 TEST(trim_char_all) {
     char buf[32] = {0};
-    str_copy_into(buf, sizeof(buf), "****");
-    str_trim_char_inplace(buf, '*');
-    EXPECT(str_equals(buf, ""));
-    EXPECT(str_len(buf) == 0);
+    cstr_copy_into(buf, sizeof(buf), "****");
+    cstr_trim_char_inplace(buf, '*');
+    EXPECT(cstr_equal(buf, ""));
+    EXPECT(cstr_len(buf) == 0);
 }
 
 /* =========================================================================
- * str_trim_char_inplace — empty input
+ * cstr_trim_char_inplace — empty input
  * ====================================================================== */
 
 TEST(trim_char_empty) {
     char buf[4] = {0};
-    str_trim_char_inplace(buf, '*');
-    EXPECT(str_equals(buf, ""));
+    cstr_trim_char_inplace(buf, '*');
+    EXPECT(cstr_equal(buf, ""));
 }
 
 /* =========================================================================
- * str_trim_char_inplace — single char match
+ * cstr_trim_char_inplace — single char match
  * ====================================================================== */
 
 TEST(trim_char_single) {
     char buf[4] = {0};
-    str_copy_into(buf, sizeof(buf), "*");
-    str_trim_char_inplace(buf, '*');
-    EXPECT(str_equals(buf, ""));
+    cstr_copy_into(buf, sizeof(buf), "*");
+    cstr_trim_char_inplace(buf, '*');
+    EXPECT(cstr_equal(buf, ""));
 }
 
 /* =========================================================================
- * str_trim_char_inplace — single char no match
+ * cstr_trim_char_inplace — single char no match
  * ====================================================================== */
 
 TEST(trim_char_single_no_match) {
     char buf[4] = {0};
-    str_copy_into(buf, sizeof(buf), "x");
-    str_trim_char_inplace(buf, '*');
-    EXPECT(str_equals(buf, "x"));
+    cstr_copy_into(buf, sizeof(buf), "x");
+    cstr_trim_char_inplace(buf, '*');
+    EXPECT(cstr_equal(buf, "x"));
 }
 
 /* =========================================================================
- * str_trim_char_inplace — char in middle not trimmed
+ * cstr_trim_char_inplace — char in middle not trimmed
  * ====================================================================== */
 
 TEST(trim_char_middle) {
     char buf[32] = {0};
-    str_copy_into(buf, sizeof(buf), "*he*llo*");
-    str_trim_char_inplace(buf, '*');
-    EXPECT(str_equals(buf, "he*llo"));
+    cstr_copy_into(buf, sizeof(buf), "*he*llo*");
+    cstr_trim_char_inplace(buf, '*');
+    EXPECT(cstr_equal(buf, "he*llo"));
 }
 
 /* =========================================================================
- * str_trim_whitespace_inplace — mixed whitespace
+ * cstr_trim_whitespace_inplace — mixed whitespace
  * ====================================================================== */
 
 TEST(trim_ws_mixed) {
     char buf[32] = {0};
-    str_copy_into(buf, sizeof(buf), "  \t hello \n ");
-    str_trim_whitespace_inplace(buf);
-    EXPECT(str_equals(buf, "hello"));
+    cstr_copy_into(buf, sizeof(buf), "  \t hello \n ");
+    cstr_trim_whitespace_inplace(buf);
+    EXPECT(cstr_equal(buf, "hello"));
 }
 
 /* =========================================================================
- * str_trim_whitespace_inplace — no whitespace
+ * cstr_trim_whitespace_inplace — no whitespace
  * ====================================================================== */
 
 TEST(trim_ws_none) {
     char buf[32] = {0};
-    str_copy_into(buf, sizeof(buf), "hello");
-    str_trim_whitespace_inplace(buf);
-    EXPECT(str_equals(buf, "hello"));
+    cstr_copy_into(buf, sizeof(buf), "hello");
+    cstr_trim_whitespace_inplace(buf);
+    EXPECT(cstr_equal(buf, "hello"));
 }
 
 /* =========================================================================
- * str_trim_whitespace_inplace — all whitespace
+ * cstr_trim_whitespace_inplace — all whitespace
  * ====================================================================== */
 
 TEST(trim_ws_all) {
     char buf[32] = {0};
-    str_copy_into(buf, sizeof(buf), "   \t\n\r  ");
-    str_trim_whitespace_inplace(buf);
-    EXPECT(str_equals(buf, ""));
+    cstr_copy_into(buf, sizeof(buf), "   \t\n\r  ");
+    cstr_trim_whitespace_inplace(buf);
+    EXPECT(cstr_equal(buf, ""));
 }
 
 /* =========================================================================
- * str_trim_whitespace_inplace — tabs and newlines
+ * cstr_trim_whitespace_inplace — tabs and newlines
  * ====================================================================== */
 
 TEST(trim_ws_tabs_newlines) {
     char buf[32] = {0};
-    str_copy_into(buf, sizeof(buf), "\t\ndata\r\n");
-    str_trim_whitespace_inplace(buf);
-    EXPECT(str_equals(buf, "data"));
+    cstr_copy_into(buf, sizeof(buf), "\t\ndata\r\n");
+    cstr_trim_whitespace_inplace(buf);
+    EXPECT(cstr_equal(buf, "data"));
 }
 
 /* =========================================================================
- * str_trim_whitespace_inplace — empty input
+ * cstr_trim_whitespace_inplace — empty input
  * ====================================================================== */
 
 TEST(trim_ws_empty) {
     char buf[4] = {0};
-    str_trim_whitespace_inplace(buf);
-    EXPECT(str_equals(buf, ""));
+    cstr_trim_whitespace_inplace(buf);
+    EXPECT(cstr_equal(buf, ""));
 }
 
 /* =========================================================================
- * str_trim_whitespace_inplace — preserves internal whitespace
+ * cstr_trim_whitespace_inplace — preserves internal whitespace
  * ====================================================================== */
 
 TEST(trim_ws_internal) {
     char buf[32] = {0};
-    str_copy_into(buf, sizeof(buf), "  hello world  ");
-    str_trim_whitespace_inplace(buf);
-    EXPECT(str_equals(buf, "hello world"));
+    cstr_copy_into(buf, sizeof(buf), "  hello world  ");
+    cstr_trim_whitespace_inplace(buf);
+    EXPECT(cstr_equal(buf, "hello world"));
 }
 
 /* =========================================================================
@@ -482,44 +466,74 @@ TEST(trim_ws_internal) {
 
 #ifdef CANON_FUZZING
 
+/* Every byte of s is in one part, at its place, or is a delimiter; the parts
+ * are in order and hold no delimiter. Where they did not fit, the first ones
+ * are there. */
+static void check_split(str_t s, char delim, bool keep_empty) {
+    str_t parts[16];
+    usize n;
+    usize i;
+    usize at = 0;
+    usize delims = 0;
+    const result_usize_Error r = keep_empty ? str_split_keep_empty(s, delim, parts, 16)
+                                            : str_split(s, delim, parts, 16);
+
+    if (result_usize_Error_is_err(r)) {
+        if (result_usize_Error_unwrap_err(r) != ERR_CAPACITY_EXCEEDED) __builtin_trap();
+        n = 16;
+    } else {
+        n = result_usize_Error_unwrap(r);
+        if (n > 16) __builtin_trap();
+    }
+
+    for (i = 0; i < n; i++) {
+        const usize start = (usize)(parts[i].ptr - s.ptr);
+        if (option_usize_is_some(str_find_char(parts[i], delim))) __builtin_trap();
+        if (!keep_empty && str_is_empty(parts[i])) __builtin_trap();
+        if (start < at || start + parts[i].len > s.len) __builtin_trap();
+        while (at < start) {        /* the delimiters before it */
+            if (s.ptr[at] != delim) __builtin_trap();
+            at++;
+            delims++;
+        }
+        at += parts[i].len;
+    }
+
+    if (result_usize_Error_is_ok(r)) {      /* nothing but delimiters is left */
+        while (at < s.len) {
+            if (s.ptr[at] != delim) __builtin_trap();
+            at++;
+            delims++;
+        }
+        if (keep_empty && s.len > 0 && n != delims + 1) __builtin_trap();
+    }
+}
+
 int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
     char buf[128];
-    const char* parts[16];
-    usize n, i, len;
+    usize len;
 
     if (size == 0 || size > 126) return 0;
 
+    check_split(str_from((const char*)data, size), ',', false);
+    check_split(str_from((const char*)data, size), ',', true);
+    check_split(str_from((const char*)data, size), (char)data[0], false);
+    check_split(str_from((const char*)data, size), (char)data[0], true);
+
     memcpy(buf, data, size);
     buf[size] = '\0';
 
-    /* str_split: count must be <= max_parts */
-    n = str_split(buf, ',', parts, 16);
-    if (n > 16) __builtin_trap();
+    /* cstr_trim_char_inplace: result must be <= original length */
+    len = cstr_len(buf);
+    cstr_trim_char_inplace(buf, buf[0]);
+    if (cstr_len(buf) > len) __builtin_trap();
 
-    /* All returned pointers must be within buf */
-    for (i = 0; i < n; i++) {
-        if (parts[i] < buf || parts[i] >= buf + size) __builtin_trap();
-    }
-
-    /* str_split_keep_empty: count must be <= max_parts */
-    n = str_split_keep_empty(buf, ',', parts, 16);
-    if (n > 16) __builtin_trap();
-
-    for (i = 0; i < n; i++) {
-        if (parts[i] < buf || parts[i] > buf + size) __builtin_trap();
-    }
-
-    /* str_trim_char_inplace: result must be <= original length */
-    len = str_len(buf);
-    str_trim_char_inplace(buf, buf[0]);
-    if (str_len(buf) > len) __builtin_trap();
-
-    /* str_trim_whitespace_inplace: result must be <= original length */
+    /* cstr_trim_whitespace_inplace: result must be <= original length */
     memcpy(buf, data, size);
     buf[size] = '\0';
-    len = str_len(buf);
-    str_trim_whitespace_inplace(buf);
-    if (str_len(buf) > len) __builtin_trap();
+    len = cstr_len(buf);
+    cstr_trim_whitespace_inplace(buf);
+    if (cstr_len(buf) > len) __builtin_trap();
 
     return 0;
 }
@@ -530,24 +544,29 @@ int main(void) {
     /* str_split */
     RUN(split_basic);
     RUN(split_space_delim);
+    RUN(split_zero_copy);
     RUN(split_consecutive);
     RUN(split_leading_trailing);
-    RUN(split_empty);
-    RUN(split_all_delims);
+    RUN(split_no_part);
     RUN(split_single);
-    RUN(split_max_parts);
-    RUN(split_zero_max);
+    RUN(split_room);
+    RUN(split_no_room);
+    RUN(split_view);
+    RUN(split_zero_byte);
+    RUN(split_twice);
 
     /* str_split_keep_empty */
     RUN(keep_empty_basic);
+    RUN(keep_empty_single);
     RUN(keep_empty_consecutive);
     RUN(keep_empty_leading);
     RUN(keep_empty_trailing);
+    RUN(keep_empty_delims_only);
     RUN(keep_empty_empty_input);
-    RUN(keep_empty_single);
-    RUN(keep_empty_zero_max);
+    RUN(keep_empty_room);
+    RUN(keep_empty_no_room);
 
-    /* str_trim_char_inplace */
+    /* cstr_trim_char_inplace */
     RUN(trim_char_both);
     RUN(trim_char_leading);
     RUN(trim_char_trailing);
@@ -558,7 +577,7 @@ int main(void) {
     RUN(trim_char_single_no_match);
     RUN(trim_char_middle);
 
-    /* str_trim_whitespace_inplace */
+    /* cstr_trim_whitespace_inplace */
     RUN(trim_ws_mixed);
     RUN(trim_ws_none);
     RUN(trim_ws_all);

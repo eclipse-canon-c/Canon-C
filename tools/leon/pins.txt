@@ -34,8 +34,8 @@ checked_test        all        leon3  Debug                      fails 20
 # There is no file system (sys.c): a file cannot be opened. scope_test's
 # test_real_file writes one and reads it back (240, 244, 251); file_test
 # writes one (110, 111, 124), then stops on a result unwrapped; and
-# impl_defined_test's file lines, its writes and its rename (276, 277, 288,
-# 289, 298, 299). The tests' tmpfile() is a stream in memory, as at
+# impl_defined_test's file lines, its writes and its rename (300, 301, 312,
+# 313, 322, 323). The tests' tmpfile() is a stream in memory, as at
 # MSP430, RX and PowerPC (tools/msp430/tmpfile.c), and log_test and
 # diag_test, which write one, pass.
 scope_test          all        all    all                        fails 3

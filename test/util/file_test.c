@@ -22,12 +22,11 @@
  *   file_exists            — nonexistent, existing file
  *   file_write_all         — write success, byte count, empty content
  *   file_read_all_arena    — read back, empty file, large file, arena exhaustion
- *   file_read_all          — heap-backed read, must free with str_free
  *   file_write_all_atomic  — atomic write + verify, path too long; replaces
  *                            a file that exists, on Windows too, and a
  *                            target held open (VERIFY-074)
  *   round-trip, overwrite  — write → read → verify; a second write replaces
- *   failures (VERIFY-328)  — a disk full, a stream longer than the arena
+ *   failures (VERIFY-328)  — a disk full, a stream longer than the arena; why
  *
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
@@ -35,7 +34,7 @@
  *   (require_msg → abort). This is not tested here — contract violations
  *   are tested separately via fork/signal in contract_test.c patterns.
  *   I/O failures (file not found, arena exhausted) are data errors
- *   returned as None or Err.
+ *   returned as Err.
  *
  * Portability note
  * ───────────────────────────────────────────────────────────────────────────
@@ -45,7 +44,7 @@
  */
 
 #define CANON_CONTRACT_IMPL
-#include "test/support/file_failures.h"   /* util/file.h, its fclose, fseek, ftell and ferror to fail */
+#include "test/support/file_failures.h"   /* util/file.h, its fclose, fseek, ftell, ferror and rename to fail */
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -95,6 +94,7 @@ static void cleanup_test_files(void) {
     remove(TEST_ATOMIC);
     remove("canon_test_atomic.tmp.tmp");
 }
+#define S(text) str_from_cstr(text)
 
 /* =========================================================================
  * file_exists
@@ -106,7 +106,7 @@ TEST(exists_nonexistent) {
 }
 
 TEST(exists_real_file) {
-    result_usize_Error r = file_write_all(TEST_FILE, "hello");
+    result_usize_Error r = file_write_all(TEST_FILE, S("hello"));
     EXPECT(result_usize_Error_is_ok(r));
     EXPECT(file_exists(TEST_FILE) == true);
     remove(TEST_FILE);
@@ -119,16 +119,16 @@ TEST(exists_real_file) {
 
 TEST(write_success) {
     const char* content = "Hello, Canon-C!";
-    result_usize_Error r = file_write_all(TEST_FILE, content);
+    result_usize_Error r = file_write_all(TEST_FILE, S(content));
 
     EXPECT(result_usize_Error_is_ok(r));
-    EXPECT(result_usize_Error_unwrap(r) == str_len(content));
+    EXPECT(result_usize_Error_unwrap(r) == S(content).len);
 
     remove(TEST_FILE);
 }
 
 TEST(write_empty) {
-    result_usize_Error r = file_write_all(TEST_FILE, "");
+    result_usize_Error r = file_write_all(TEST_FILE, S(""));
 
     EXPECT(result_usize_Error_is_ok(r));
     EXPECT(result_usize_Error_unwrap(r) == 0);
@@ -147,7 +147,7 @@ TEST(read_arena_nonexistent) {
     arena_init(&arena, buf, sizeof(buf));
 
     remove(TEST_NONEXIST);
-    EXPECT(option_charp_is_none(file_read_all_arena(TEST_NONEXIST, &arena)));
+    EXPECT(result_str_t_Error_is_err(file_read_all_arena(TEST_NONEXIST, &arena)));
 }
 
 /* =========================================================================
@@ -159,15 +159,15 @@ TEST(round_trip_arena) {
     u8 buf[4096];
     Arena arena;
 
-    result_usize_Error wr = file_write_all(TEST_FILE, content);
+    result_usize_Error wr = file_write_all(TEST_FILE, S(content));
     EXPECT(result_usize_Error_is_ok(wr));
 
     arena_init(&arena, buf, sizeof(buf));
-    option_charp rd = file_read_all_arena(TEST_FILE, &arena);
-    EXPECT(option_charp_is_some(rd));
+    result_str_t_Error rd = file_read_all_arena(TEST_FILE, &arena);
+    EXPECT(result_str_t_Error_is_ok(rd));
 
-    char* got = option_charp_unwrap(rd);
-    EXPECT(strcmp(got, content) == 0);
+    str_t got = result_str_t_Error_unwrap(rd);
+    EXPECT(str_equal(got, S(content)));
 
     remove(TEST_FILE);
 }
@@ -180,12 +180,12 @@ TEST(round_trip_empty) {
     u8 buf[256];
     Arena arena;
 
-    file_write_all(TEST_FILE, "");
+    file_write_all(TEST_FILE, S(""));
 
     arena_init(&arena, buf, sizeof(buf));
-    option_charp rd = file_read_all_arena(TEST_FILE, &arena);
-    EXPECT(option_charp_is_some(rd));
-    EXPECT(strcmp(option_charp_unwrap(rd), "") == 0);
+    result_str_t_Error rd = file_read_all_arena(TEST_FILE, &arena);
+    EXPECT(result_str_t_Error_is_ok(rd));
+    EXPECT(str_equal(result_str_t_Error_unwrap(rd), S("")));
 
     remove(TEST_FILE);
 }
@@ -205,12 +205,12 @@ TEST(round_trip_large) {
     u8 arena_buf[12288];
     Arena arena;
 
-    file_write_all(TEST_FILE, content);
+    file_write_all(TEST_FILE, S(content));
 
     arena_init(&arena, arena_buf, sizeof(arena_buf));
-    option_charp rd = file_read_all_arena(TEST_FILE, &arena);
-    EXPECT(option_charp_is_some(rd));
-    EXPECT(strcmp(option_charp_unwrap(rd), content) == 0);
+    result_str_t_Error rd = file_read_all_arena(TEST_FILE, &arena);
+    EXPECT(result_str_t_Error_is_ok(rd));
+    EXPECT(str_equal(result_str_t_Error_unwrap(rd), S(content)));
 
     remove(TEST_FILE);
 }
@@ -228,35 +228,35 @@ TEST(arena_exhaustion) {
     u8 tiny[10];
     Arena arena;
 
-    file_write_all(TEST_FILE, content);
+    file_write_all(TEST_FILE, S(content));
 
     arena_init(&arena, tiny, sizeof(tiny));
-    option_charp rd = file_read_all_arena(TEST_FILE, &arena);
-    EXPECT(option_charp_is_none(rd));
+    result_str_t_Error rd = file_read_all_arena(TEST_FILE, &arena);
+    EXPECT(result_str_t_Error_is_err(rd) && (result_str_t_Error_unwrap_err(rd) == ERR_OUT_OF_MEMORY));
 
     remove(TEST_FILE);
 }
 
 /* =========================================================================
- * file_read_all — heap-backed round trip
+ * Round trip: zero bytes, written and read as any other (API-003)
  * ====================================================================== */
 
-TEST(round_trip_heap) {
-    const char* content = "Heap-backed file read test content.";
-    u8 scratch_buf[4096];
-    Arena scratch;
+TEST(round_trip_zero_bytes) {
+    static const char bytes[7] = { 'a', '\0', 'b', '\0', '\0', 'c', '\0' };
+    const str_t content = str_from(bytes, sizeof(bytes));
+    u8 buf[256];
+    Arena arena;
 
-    file_write_all(TEST_FILE, content);
+    result_usize_Error wr = file_write_all(TEST_FILE, content);
+    EXPECT(result_usize_Error_is_ok(wr));
+    EXPECT(result_usize_Error_unwrap(wr) == sizeof(bytes));
 
-    arena_init(&scratch, scratch_buf, sizeof(scratch_buf));
-    option_charp rd = file_read_all(TEST_FILE, &scratch);
-    EXPECT(option_charp_is_some(rd));
+    arena_init(&arena, buf, sizeof(buf));
+    result_str_t_Error rd = file_read_all_arena(TEST_FILE, &arena);
+    EXPECT(result_str_t_Error_is_ok(rd));
 
-    char* got = option_charp_unwrap(rd);
-    EXPECT(strcmp(got, content) == 0);
-
-    /* Must free heap-allocated result */
-    str_free(got);
+    str_t got = result_str_t_Error_unwrap(rd);
+    EXPECT(str_equal(got, content) && (got.ptr[got.len] == '\0'));
     remove(TEST_FILE);
 }
 
@@ -269,20 +269,33 @@ TEST(atomic_round_trip) {
     u8 buf[4096];
     Arena arena;
 
-    result_usize_Error wr = file_write_all_atomic(TEST_ATOMIC, content);
+    result_usize_Error wr = file_write_all_atomic(TEST_ATOMIC, S(content));
     EXPECT(result_usize_Error_is_ok(wr));
-    EXPECT(result_usize_Error_unwrap(wr) == str_len(content));
+    EXPECT(result_usize_Error_unwrap(wr) == S(content).len);
 
     /* Temp file should be gone after successful rename */
     EXPECT(file_exists("canon_test_atomic.tmp.tmp") == false);
 
     /* Read back and verify */
     arena_init(&arena, buf, sizeof(buf));
-    option_charp rd = file_read_all_arena(TEST_ATOMIC, &arena);
-    EXPECT(option_charp_is_some(rd));
-    EXPECT(strcmp(option_charp_unwrap(rd), content) == 0);
+    result_str_t_Error rd = file_read_all_arena(TEST_ATOMIC, &arena);
+    EXPECT(result_str_t_Error_is_ok(rd));
+    EXPECT(str_equal(result_str_t_Error_unwrap(rd), S(content)));
 
     remove(TEST_ATOMIC);
+}
+
+/* =========================================================================
+ * What a read gave, against what it should
+ * ====================================================================== */
+
+static bool holds(result_str_t_Error r, const char* text) {
+    return result_str_t_Error_is_ok(r) &&
+           str_equal(result_str_t_Error_unwrap(r), str_from_cstr(text));
+}
+
+static bool fails(result_str_t_Error r, Error with) {
+    return result_str_t_Error_is_err(r) && (result_str_t_Error_unwrap_err(r) == with);
 }
 
 /* =========================================================================
@@ -298,18 +311,18 @@ TEST(atomic_replaces_existing) {
     Arena arena;
     result_usize_Error old_wr;
     result_usize_Error wr;
-    option_charp rd;
+    result_str_t_Error rd;
 
-    old_wr = file_write_all(TEST_ATOMIC, "old content");
+    old_wr = file_write_all(TEST_ATOMIC, S("old content"));
     EXPECT(result_usize_Error_is_ok(old_wr));
 
-    wr = file_write_all_atomic(TEST_ATOMIC, "new");
+    wr = file_write_all_atomic(TEST_ATOMIC, S("new"));
     EXPECT(result_usize_Error_is_ok(wr) && (result_usize_Error_unwrap(wr) == 3u));
     EXPECT(file_exists("canon_test_atomic.tmp.tmp") == false);
 
     arena_init(&arena, buf, sizeof(buf));
     rd = file_read_all_arena(TEST_ATOMIC, &arena);
-    EXPECT(option_charp_is_some(rd) && (strcmp(option_charp_unwrap(rd), "new") == 0));
+    EXPECT(holds(rd, "new"));
 
     remove(TEST_ATOMIC);
 }
@@ -329,15 +342,15 @@ TEST(atomic_target_open) {
     Arena arena;
     result_usize_Error old_wr;
     result_usize_Error wr;
-    option_charp rd;
+    result_str_t_Error rd;
     FILE* held;
 
-    old_wr = file_write_all(TEST_ATOMIC, "old content");
+    old_wr = file_write_all(TEST_ATOMIC, S("old content"));
     EXPECT(result_usize_Error_is_ok(old_wr));
 
     held = fopen(TEST_ATOMIC, "rb");
     EXPECT(held != NULL);
-    wr = file_write_all_atomic(TEST_ATOMIC, "new");
+    wr = file_write_all_atomic(TEST_ATOMIC, S("new"));
     if (held != NULL) { (void)fclose(held); }
 
     arena_init(&arena, buf, sizeof(buf));
@@ -345,10 +358,10 @@ TEST(atomic_target_open) {
 #if defined(_WIN32)
     EXPECT(result_usize_Error_is_err(wr) &&
            (result_usize_Error_unwrap_err(wr) == ERR_IO_FAILED));
-    EXPECT(option_charp_is_some(rd) && (strcmp(option_charp_unwrap(rd), "old content") == 0));
+    EXPECT(holds(rd, "old content"));
 #else
     EXPECT(result_usize_Error_is_ok(wr) && (result_usize_Error_unwrap(wr) == 3u));
-    EXPECT(option_charp_is_some(rd) && (strcmp(option_charp_unwrap(rd), "new") == 0));
+    EXPECT(holds(rd, "new"));
 #endif
     EXPECT(file_exists("canon_test_atomic.tmp.tmp") == false);
 
@@ -367,7 +380,7 @@ TEST(atomic_path_too_long) {
     }
     long_path[FILE_MAX_PATH] = '\0';
 
-    result_usize_Error r = file_write_all_atomic(long_path, "test");
+    result_usize_Error r = file_write_all_atomic(long_path, S("test"));
     EXPECT(result_usize_Error_is_err(r));
     EXPECT(result_usize_Error_unwrap_err(r) == ERR_BUFFER_TOO_SMALL);
 }
@@ -379,15 +392,14 @@ TEST(atomic_path_too_long) {
 TEST(overwrite) {
     u8 buf[4096];
     Arena arena;
-    option_charp rd;
+    result_str_t_Error rd;
 
-    file_write_all(TEST_FILE, "first content");
-    file_write_all(TEST_FILE, "second");
+    file_write_all(TEST_FILE, S("first content"));
+    file_write_all(TEST_FILE, S("second"));
 
     arena_init(&arena, buf, sizeof(buf));
     rd = file_read_all_arena(TEST_FILE, &arena);
-    EXPECT(option_charp_is_some(rd));
-    EXPECT(strcmp(option_charp_unwrap(rd), "second") == 0);
+    EXPECT(holds(rd, "second"));
 
     remove(TEST_FILE);
 }
@@ -404,16 +416,16 @@ TEST(overwrite) {
 
 static const char* TEST_NO_DIR = "canon_test_no_such_dir/f.tmp";
 
-/* The error file.h gives for a write to TEST_NO_DIR, from the errno of the
+/* The error file.h gives where path cannot be opened, from the errno of the
  * C library's own fopen; ERR_OK if the fopen succeeds, which no test
  * expects. */
-static Error missing_dir_error(void) {
+static Error open_error(const char* path, const char* mode) {
     errno = 0;
-    FILE* f = fopen(TEST_NO_DIR, "wb");
+    FILE* f = fopen(path, mode);
     const int e = errno;
     if (f != NULL) {
         (void)fclose(f);
-        (void)remove(TEST_NO_DIR);
+        (void)remove(path);
         return ERR_OK;
     }
 #if defined(ENOENT)
@@ -424,15 +436,15 @@ static Error missing_dir_error(void) {
 }
 
 TEST(write_missing_dir) {
-    const Error want = missing_dir_error();
-    result_usize_Error r = file_write_all(TEST_NO_DIR, "x");
+    const Error want = open_error(TEST_NO_DIR, "wb");
+    result_usize_Error r = file_write_all(TEST_NO_DIR, S("x"));
     EXPECT((want != ERR_OK) && result_usize_Error_is_err(r) &&
            (result_usize_Error_unwrap_err(r) == want));
 }
 
 TEST(atomic_missing_dir) {
-    const Error want = missing_dir_error();
-    result_usize_Error r = file_write_all_atomic(TEST_NO_DIR, "x");
+    const Error want = open_error(TEST_NO_DIR, "wb");
+    result_usize_Error r = file_write_all_atomic(TEST_NO_DIR, S("x"));
     EXPECT((want != ERR_OK) && result_usize_Error_is_err(r) &&
            (result_usize_Error_unwrap_err(r) == want));
 }
@@ -448,7 +460,7 @@ TEST(write_close_fails) {
     result_usize_Error r;
 
     g_fclose_fails = true;
-    r = file_write_all(TEST_FILE, "hello");
+    r = file_write_all(TEST_FILE, S("hello"));
     g_fclose_fails = false;
     EXPECT(result_usize_Error_is_err(r) &&
            (result_usize_Error_unwrap_err(r) == ERR_IO_FAILED));
@@ -460,13 +472,13 @@ TEST(atomic_close_fails) {
     static u8 buf[256];
     Arena arena;
     result_usize_Error r;
-    option_charp rd;
+    result_str_t_Error rd;
 
-    r = file_write_all(TEST_ATOMIC, "old content");
+    r = file_write_all(TEST_ATOMIC, S("old content"));
     EXPECT(result_usize_Error_is_ok(r));
 
     g_fclose_fails = true;
-    r = file_write_all_atomic(TEST_ATOMIC, "new");
+    r = file_write_all_atomic(TEST_ATOMIC, S("new"));
     g_fclose_fails = false;
     EXPECT(result_usize_Error_is_err(r) &&
            (result_usize_Error_unwrap_err(r) == ERR_IO_FAILED));
@@ -474,7 +486,7 @@ TEST(atomic_close_fails) {
 
     arena_init(&arena, buf, sizeof(buf));
     rd = file_read_all_arena(TEST_ATOMIC, &arena);
-    EXPECT(option_charp_is_some(rd) && (strcmp(option_charp_unwrap(rd), "old content") == 0));
+    EXPECT(holds(rd, "old content"));
 
     remove(TEST_ATOMIC);
 }
@@ -486,11 +498,50 @@ TEST(write_full_device) {
     if (f != NULL) {
         result_usize_Error r;
         (void)fclose(f);
-        r = file_write_all("/dev/full", "hello");
+        r = file_write_all("/dev/full", S("hello"));
         EXPECT(result_usize_Error_is_err(r) &&
                (result_usize_Error_unwrap_err(r) == ERR_IO_FAILED));
     }
 }
+
+/* The move fails: the file is as it was, nothing is left at the temporary
+ * name, and the error is what the errno left says (VERIFY-329). On Windows,
+ * where file.h moves with MoveFileExA, atomic_target_open has it fail. */
+#if !defined(_WIN32)
+static bool move_fails(int left, Error with) {
+    result_usize_Error r;
+    g_rename_errno = left;
+    g_rename_fails = true;
+    r = file_write_all_atomic(TEST_ATOMIC, S("new"));
+    g_rename_fails = false;
+    return result_usize_Error_is_err(r) && (result_usize_Error_unwrap_err(r) == with) &&
+           !file_exists("canon_test_atomic.tmp.tmp");
+}
+
+TEST(atomic_move_fails) {
+    static u8 buf[64];
+    Arena arena;
+
+    (void)file_write_all(TEST_ATOMIC, S("old content"));
+    EXPECT(move_fails(0, ERR_IO_FAILED));
+#if defined(ENOENT)
+    EXPECT(move_fails(ENOENT, ERR_NOT_FOUND));
+#endif
+#if defined(EACCES)
+    EXPECT(move_fails(EACCES, ERR_PERMISSION));
+#endif
+#if defined(EPERM)
+    EXPECT(move_fails(EPERM, ERR_PERMISSION));
+#endif
+#if defined(EIO)
+    EXPECT(move_fails(EIO, ERR_IO_FAILED));
+#endif
+
+    arena_init(&arena, buf, sizeof(buf));
+    EXPECT(holds(file_read_all_arena(TEST_ATOMIC, &arena), "old content"));
+    remove(TEST_ATOMIC);
+}
+#endif
 
 /* =========================================================================
  * A stream that cannot be positioned, a pipe's: read to its end, whole or
@@ -498,8 +549,8 @@ TEST(write_full_device) {
  * not read at all where the arena's next allocation needed padding.
  * ====================================================================== */
 
-static option_charp read_as_stream(Arena* arena) {
-    option_charp r;
+static result_str_t_Error read_as_stream(Arena* arena) {
+    result_str_t_Error r;
     g_fseek_fails = true;
     r = file_read_all_arena(TEST_FILE, arena);
     g_fseek_fails = false;
@@ -513,16 +564,17 @@ TEST(stream_whole_or_none) {
     int whole = 0;
     int none = 0;
 
-    (void)file_write_all(TEST_FILE, "0123456789");
+    (void)file_write_all(TEST_FILE, S("0123456789"));
 
     for (size = 1; size <= sizeof(buf); size++) {
-        option_charp r;
+        result_str_t_Error r;
         arena_init(&arena, buf, size);
         r = read_as_stream(&arena);
-        if (option_charp_is_some(r)) {
-            EXPECT(strcmp(option_charp_unwrap(r), "0123456789") == 0);
+        if (result_str_t_Error_is_ok(r)) {
+            EXPECT(holds(r, "0123456789"));
             whole++;
         } else {
+            EXPECT(fails(r, ERR_OUT_OF_MEMORY));
             EXPECT(arena_used(&arena) == 0u);
             none++;
         }
@@ -538,35 +590,56 @@ TEST(stream_after_allocation) {
     Arena arena;
     usize before;
 
-    (void)file_write_all(TEST_FILE, "0123456789");
+    (void)file_write_all(TEST_FILE, S("0123456789"));
 
     for (before = 1; before <= 32u; before++) {
-        option_charp r;
+        result_str_t_Error r;
         arena_init(&arena, buf, sizeof(buf));
         EXPECT(arena_alloc(&arena, before) != NULL);
         r = read_as_stream(&arena);
-        EXPECT(option_charp_is_some(r) && (strcmp(option_charp_unwrap(r), "0123456789") == 0));
+        EXPECT(holds(r, "0123456789"));
     }
 
     remove(TEST_FILE);
 }
 
-/* None: an arena with no room at all, and a stream whose read failed. */
+/* Neither: an arena with no room at all, and a stream whose read failed. */
 TEST(stream_none) {
     static u8 buf[64];
     Arena arena;
-    option_charp r;
+    result_str_t_Error r;
 
-    (void)file_write_all(TEST_FILE, "0123456789");
+    (void)file_write_all(TEST_FILE, S("0123456789"));
     arena_init(&arena, buf, sizeof(buf));
     while (arena_alloc(&arena, 1u) != NULL) { }
-    EXPECT(option_charp_is_none(read_as_stream(&arena)));
+    EXPECT(fails(read_as_stream(&arena), ERR_OUT_OF_MEMORY));
 
     arena_init(&arena, buf, sizeof(buf));
     g_ferror_set = true;
     r = read_as_stream(&arena);
     g_ferror_set = false;
-    EXPECT(option_charp_is_none(r) && (arena_used(&arena) == 0u));
+    EXPECT(fails(r, ERR_IO_FAILED) && (arena_used(&arena) == 0u));
+    remove(TEST_FILE);
+}
+
+/* A file whose end is reached, and not its start again: an error, and not
+ * read from its end, as "", where ftell fails too (VERIFY-329). */
+TEST(rewind_fails) {
+    static u8 buf[64];
+    Arena arena;
+    result_str_t_Error r;
+
+    (void)file_write_all(TEST_FILE, S("0123456789"));
+    arena_init(&arena, buf, sizeof(buf));
+    g_rewind_fails = true;
+    r = file_read_all_arena(TEST_FILE, &arena);
+    EXPECT(fails(r, ERR_IO_FAILED) && (arena_used(&arena) == 0u));
+
+    g_ftell_fails = true;
+    r = file_read_all_arena(TEST_FILE, &arena);
+    g_ftell_fails = false;
+    g_rewind_fails = false;
+    EXPECT(fails(r, ERR_IO_FAILED) && (arena_used(&arena) == 0u));
     remove(TEST_FILE);
 }
 
@@ -577,54 +650,75 @@ TEST(stream_long) {
     static char content[10240];
     static u8 buf[12288];
     Arena arena;
-    option_charp r;
+    result_str_t_Error r;
     int i;
 
     for (i = 0; i < 10239; i++) { content[i] = (char)('a' + (i % 26)); }
-    (void)file_write_all(TEST_FILE, content);
+    (void)file_write_all(TEST_FILE, S(content));
 
     arena_init(&arena, buf, sizeof(buf));
     r = read_as_stream(&arena);
-    EXPECT(option_charp_is_some(r) && (strcmp(option_charp_unwrap(r), content) == 0));
+    EXPECT(holds(r, content));
 
     arena_init(&arena, buf, sizeof(buf));
     g_ftell_fails = true;
     r = file_read_all_arena(TEST_FILE, &arena);
-    EXPECT(option_charp_is_some(r) && (strcmp(option_charp_unwrap(r), content) == 0));
+    EXPECT(holds(r, content));
 
     arena_init(&arena, buf, 1024);
     r = file_read_all_arena(TEST_FILE, &arena);
     g_ftell_fails = false;
-    EXPECT(option_charp_is_none(r) && (arena_used(&arena) == 0u));
+    EXPECT(fails(r, ERR_OUT_OF_MEMORY) && (arena_used(&arena) == 0u));
 
     remove(TEST_FILE);
 }
 
-/* A file shorter than its size said, and file_read_all's scratch arena:
- * the arena's space is given back (VERIFY-328). */
-TEST(space_given_back) {
+/* A file shorter than its size said: the arena's space is given back
+ * (VERIFY-328). */
+TEST(read_short) {
     static u8 buf[64];
     Arena arena;
-    int i;
 
-    (void)file_write_all(TEST_FILE, "0123456789");
+    (void)file_write_all(TEST_FILE, S("0123456789"));
     arena_init(&arena, buf, sizeof(buf));
 
     g_ftell_more = 1;
-    EXPECT(option_charp_is_none(file_read_all_arena(TEST_FILE, &arena)));
+    EXPECT(fails(file_read_all_arena(TEST_FILE, &arena), ERR_IO_FAILED));
     g_ftell_more = 0;
     EXPECT(arena_used(&arena) == 0u);
 
-    for (i = 0; i < 10; i++) {
-        option_charp r = file_read_all(TEST_FILE, &arena);
-        EXPECT(option_charp_is_some(r));
-        if (option_charp_is_some(r)) {
-            char* got = option_charp_unwrap(r);
-            EXPECT(strcmp(got, "0123456789") == 0);
-            str_free(got);
-        }
-        EXPECT(arena_used(&arena) == 0u);
-    }
+    remove(TEST_FILE);
+}
+
+/* Why a file could not be read (API-003): no such file, where the C library
+ * says so; and no room for it, though it is there. */
+TEST(read_why) {
+    static u8 buf[40];
+    const Error want = open_error(TEST_NONEXIST, "rb");
+    Arena arena;
+
+    arena_init(&arena, buf, sizeof(buf));
+    EXPECT((want != ERR_OK) && fails(file_read_all_arena(TEST_NONEXIST, &arena), want));
+
+    /* 40 bytes: no room for the '\0', wherever buf is */
+    (void)file_write_all(TEST_FILE, S("0123456789012345678901234567890123456789"));
+    EXPECT(fails(file_read_all_arena(TEST_FILE, &arena), ERR_OUT_OF_MEMORY));
+    EXPECT(arena_used(&arena) == 0u);
+    (void)file_write_all(TEST_FILE, S("0123456"));
+    EXPECT(holds(file_read_all_arena(TEST_FILE, &arena), "0123456"));
+
+    remove(TEST_FILE);
+}
+
+/* An empty view, whose pointer may be NULL, writes an empty file. */
+TEST(write_empty_view) {
+    static u8 buf[64];
+    Arena arena;
+    result_usize_Error r = file_write_all(TEST_FILE, str_empty());
+
+    EXPECT(result_usize_Error_is_ok(r) && (result_usize_Error_unwrap(r) == 0u));
+    arena_init(&arena, buf, sizeof(buf));
+    EXPECT(holds(file_read_all_arena(TEST_FILE, &arena), ""));
 
     remove(TEST_FILE);
 }
@@ -650,9 +744,7 @@ int main(void) {
     RUN(round_trip_empty);
     RUN(round_trip_large);
     RUN(arena_exhaustion);
-
-    /* file_read_all (heap) */
-    RUN(round_trip_heap);
+    RUN(round_trip_zero_bytes);
 
     /* file_write_all_atomic */
     RUN(atomic_round_trip);
@@ -667,15 +759,22 @@ int main(void) {
     RUN(write_missing_dir);
     RUN(atomic_missing_dir);
 
-    /* VERIFY-328's: last, where a platform without rename has stopped */
+    /* VERIFY-328's and VERIFY-329's: last, where a platform without rename
+       has stopped */
     RUN(write_close_fails);
     RUN(atomic_close_fails);
     RUN(write_full_device);
+#if !defined(_WIN32)
+    RUN(atomic_move_fails);
+#endif
     RUN(stream_whole_or_none);
     RUN(stream_after_allocation);
     RUN(stream_none);
+    RUN(rewind_fails);
     RUN(stream_long);
-    RUN(space_given_back);
+    RUN(read_short);
+    RUN(read_why);
+    RUN(write_empty_view);
 
     cleanup_test_files();
 

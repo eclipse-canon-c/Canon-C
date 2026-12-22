@@ -17,8 +17,8 @@ stopwatch_test      all    all     not-built
 # newlib for mips-elf has no rename of its own: it makes one of link and
 # unlink, and QEMU 8.2's semihosting, UHI, has no link (sys.c): link fails
 # with ENOSYS, and rename with it. impl_defined_test's rename of a file
-# over another (288, 289, 290) and file_write_all_atomic's, which renames
-# its temporary file (298, 299); and file_test's file_write_all_atomic
+# over another (312, 313, 314) and file_write_all_atomic's, which renames
+# its temporary file (322, 323); and file_test's file_write_all_atomic
 # (273), which then stops on its result unwrapped. A link would not do:
 # newlib's rename would refuse a name that exists, which POSIX's replaces.
 file_test           all    all     fails 1

@@ -22,20 +22,24 @@
 #include "core/primitives/contract.h"
 #include "core/ownership.h"
 #include "core/memory.h"
+#include "core/slice.h"
+#include "semantics/result/result.h"
+#include "semantics/error.h"
 #include "util/str/str.h"
+#include "util/str/str_view.h"
 
 /**
  * @file util/str/str_split.h
- * @brief Zero-allocation, non-destructive string splitting and trimming
+ * @brief Zero-allocation, non-destructive string splitting, and in-place trimming
  *
- * Provides efficient string parsing utilities with borrowed view pattern and
- * in-place trimming operations. Implements zero-copy splitting that returns
- * pointers into the original string, along with buffer-modifying trim functions.
+ * Splits a str_t at a delimiter into the views of its parts, each a pointer
+ * into the original with the part's length (API-003): nothing is copied or
+ * changed. And trims a C string where it stands.
  *
  * Portability:
  * ────────────────────────────────────────────────────────────────────────────
  * - Requires C99 or later
- * - Depends only on Canon-C core and util/str modules (types, contract, ownership, memory, str)
+ * - Depends only on Canon-C core, semantics and util/str modules
  * - No direct standard library usage
  * - No platform-specific features
  * - Works on any architecture
@@ -44,154 +48,153 @@
  *
  * Contracts:
  * ────────────────────────────────────────────────────────────────────────────
- * - s (input string) must not be NULL — violated → contract abort
- * - parts_out must not be NULL — violated → contract abort
- * - max_parts == 0 is a data condition → returns 0 (not a contract violation)
+ * - parts must not be NULL, unless max_parts is 0 — violated → contract abort
+ * - More parts than parts can hold is a data error → Err(ERR_CAPACITY_EXCEEDED)
  * - In-place trim: s must not be NULL — violated → contract abort
  *
- * Borrowed views pattern:
+ * The parts:
  * ────────────────────────────────────────────────────────────────────────────
- * Split functions return pointers directly into the original string.
- * Views are NOT null-terminated. They remain valid ONLY while the
- * original string exists. Do NOT free individual views.
+ * Each part is a str_t into the original text: not null-terminated, valid
+ * only as long as that text is. str_to_cstr() (util/str/str_view.h) copies
+ * one out as a C string; str_trim_whitespace() trims one.
  *
  * Split modes:
  * ────────────────────────────────────────────────────────────────────────────
  * - str_split: skip empties — consecutive delimiters treated as one
  * - str_split_keep_empty: keep empties — preserves field structure (CSV)
  *
+ * Usage pattern:
+ * ────────────────────────────────────────────────────────────────────────────
+ *   str_t parts[8];
+ *   result_usize_Error r = str_split(str_from_cstr(line), ',', parts, 8u);
+ *   if (result_usize_Error_is_err(r)) { ... }      // more than 8 parts
+ *   usize n = result_usize_Error_unwrap(r);
+ *
  * @sa util/str/str_join.h — joining utilities
+ * @sa util/str/str_view.h — more on str_t
  */
 
 /* ────────────────────────────────────────────────────────────────────────────
-   Internal helper — whitespace check
+   result_usize_Error — how many parts, or that they did not fit
+
+   Shared with util/file.h, under a guard: a program that makes
+   result_usize_Error itself first defines CANON_RESULT_USIZE_ERROR_DEFINED
+   too.
    ──────────────────────────────────────────────────────────────────────────── */
 
-/**
- * @brief Checks if a character is ASCII whitespace
- *
- * Avoids <ctype.h> and locale dependency.
- * Recognizes: space, tab, newline, carriage return, form feed, vertical tab.
- *
- * @remark Internal — use str_trim_whitespace_inplace() at call sites.
- */
-static inline bool split_is_ws_(char c) {
-    switch (c) {
-        case ' ': case '\t': case '\n': case '\r':
-        case '\f': case '\v':
-            return true;
-        default:
-            return false;
-    }
-}
+#ifndef CANON_RESULT_USIZE_ERROR_DEFINED
+#define CANON_RESULT_USIZE_ERROR_DEFINED
+/* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
+CANON_RESULT(usize, Error)
+#endif
 
 /* ────────────────────────────────────────────────────────────────────────────
    Splitting — returns borrowed views (zero-copy, non-owning)
    ──────────────────────────────────────────────────────────────────────────── */
 
 /**
- * @brief Splits string by single character delimiter, skipping empty segments
+ * @brief Adds a part to parts, if there is room
  *
- * Consecutive delimiters are treated as one. Leading and trailing
- * delimiters are skipped. Returns borrowed pointers into the original
- * string (zero-copy, NOT null-terminated).
- *
- * @param s         Null-terminated input string (must not be NULL — contract)
- * @param delim     Single character delimiter
- * @param parts_out Buffer to store pointers to start of each part
- *                  (must not be NULL — contract)
- * @param max_parts Maximum number of parts the buffer can hold (0 → returns 0)
- * @return Number of parts found and written
+ * @remark Internal — for str_split() and str_split_keep_empty().
  */
-static inline usize str_split(
-    borrowed(const char*)  s,
-    char                   delim,
-    const char**           parts_out,
-    usize                  max_parts)
+static inline bool split_add_(
+    str_t*  parts,
+    usize   max_parts,
+    usize*  count,
+    str_t   part)
 {
-    usize count;
-    const char* p;
-
-    require_msg(s         != NULL, "str_split: s is NULL");
-    require_msg(parts_out != NULL, "str_split: parts_out is NULL");
-
-    if (max_parts == 0u) { return 0u; }
-
-    count = 0;
-    p     = s;
-
-    while (*p != '\0') {
-        /* Skip consecutive delimiters */
-        while (*p == delim) { ++p; }
-        if (!*p) { break; }
-
-        /* Store start of token if space available */
-        if (count < max_parts) {
-            parts_out[count] = p;
-            count++;
-        } else {
-            break;
-        }
-
-        /* Skip to next delimiter or end */
-        while (*p && (*p != delim)) { ++p; }
-    }
-
-    return count;
+    if (*count >= max_parts) { return false; }
+    parts[*count] = part;
+    *count += 1u;
+    return true;
 }
 
 /**
- * @brief Splits string by delimiter — keeps empty fields
+ * @brief Splits a view by a single character delimiter, skipping empty parts
  *
- * Consecutive delimiters create empty fields. Preserves structure
- * of delimited data. Returns borrowed pointers into the original
- * string (zero-copy, NOT null-terminated).
+ * Consecutive delimiters are treated as one. Leading and trailing
+ * delimiters are skipped. An empty view, or one of delimiters only, has no
+ * part.
  *
- * @param s         Null-terminated input string (must not be NULL — contract)
+ * @param s         Text to split
  * @param delim     Single character delimiter
- * @param parts_out Buffer to store pointers to start of each part
- *                  (must not be NULL — contract)
- * @param max_parts Maximum number of parts the buffer can hold (0 → returns 0)
- * @return Number of parts found and written
+ * @param parts     Receives the parts, in order (must not be NULL unless
+ *                  max_parts is 0 — contract)
+ * @param max_parts How many parts it can hold
+ * @return Ok(number of parts), all of them in parts, or
+ *         Err(ERR_CAPACITY_EXCEEDED) if s has more than max_parts: parts then
+ *         holds the first max_parts
  */
-static inline usize str_split_keep_empty(
-    borrowed(const char*)  s,
-    char                   delim,
-    const char**           parts_out,
-    usize                  max_parts)
+static inline result_usize_Error str_split(
+    str_t   s,
+    char    delim,
+    str_t*  parts,
+    usize   max_parts)
 {
-    usize count;
-    const char* p;
-    const char* start;
+    usize count = 0;
+    usize i     = 0;
 
-    require_msg(s         != NULL, "str_split_keep_empty: s is NULL");
-    require_msg(parts_out != NULL, "str_split_keep_empty: parts_out is NULL");
+    require_msg((parts != NULL) || (max_parts == 0u), "str_split: parts is NULL");
 
-    if (max_parts == 0u) { return 0u; }
-
-    /* Empty string produces zero fields */
-    if (!*s) { return 0; }
-
-    count = 0;
-    start = s;
-    p     = s;
-
-    for (;;) {
-        if ((*p == delim) || (*p == '\0')) {
-            bool at_end = (*p == '\0');
-            if (count < max_parts) {
-                parts_out[count] = start;
-                count++;
-                start = p + 1;
-            } else {
-                at_end = true;
+    while (i < s.len) {
+        if (s.ptr[i] == delim) {
+            i++;
+        } else {
+            const usize start = i;
+            while ((i < s.len) && (s.ptr[i] != delim)) { i++; }
+            if (!split_add_(parts, max_parts, &count, str_from(s.ptr + start, i - start))) {
+                return result_usize_Error_err(ERR_CAPACITY_EXCEEDED);
             }
-            if (at_end) { break; }
         }
-        ++p;
     }
 
-    return count;
+    return result_usize_Error_ok(count);
+}
+
+/**
+ * @brief Splits a view by a single character delimiter, keeping empty parts
+ *
+ * Consecutive delimiters, a leading one and a trailing one each make an
+ * empty part: n delimiters give n + 1 parts. Preserves the structure of
+ * delimited data. An empty view has no part.
+ *
+ * @param s         Text to split
+ * @param delim     Single character delimiter
+ * @param parts     Receives the parts, in order (must not be NULL unless
+ *                  max_parts is 0 — contract)
+ * @param max_parts How many parts it can hold
+ * @return Ok(number of parts), all of them in parts, or
+ *         Err(ERR_CAPACITY_EXCEEDED) if s has more than max_parts: parts then
+ *         holds the first max_parts
+ */
+static inline result_usize_Error str_split_keep_empty(
+    str_t   s,
+    char    delim,
+    str_t*  parts,
+    usize   max_parts)
+{
+    usize count = 0;
+    usize start = 0;
+    usize i;
+
+    require_msg((parts != NULL) || (max_parts == 0u), "str_split_keep_empty: parts is NULL");
+
+    if (s.len == 0u) { return result_usize_Error_ok(0u); }
+
+    for (i = 0; i < s.len; i++) {
+        if (s.ptr[i] == delim) {
+            if (!split_add_(parts, max_parts, &count, str_from(s.ptr + start, i - start))) {
+                return result_usize_Error_err(ERR_CAPACITY_EXCEEDED);
+            }
+            start = i + 1u;
+        }
+    }
+
+    /* The last part, from the last delimiter to the end */
+    if (!split_add_(parts, max_parts, &count, str_from(s.ptr + start, s.len - start))) {
+        return result_usize_Error_err(ERR_CAPACITY_EXCEEDED);
+    }
+    return result_usize_Error_ok(count);
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -208,11 +211,11 @@ static inline usize str_split_keep_empty(
  * @param trim_ch  Character to remove from both ends
  * @return Pointer to trimmed string (same as input s)
  */
-static inline char* str_trim_char_inplace(char* s, char trim_ch) {
+static inline char* cstr_trim_char_inplace(char* s, char trim_ch) {
     char* start;
     char* end;
 
-    require_msg(s != NULL, "str_trim_char_inplace: s is NULL");
+    require_msg(s != NULL, "cstr_trim_char_inplace: s is NULL");
 
     if (!*s) { return s; }
 
@@ -228,11 +231,11 @@ static inline char* str_trim_char_inplace(char* s, char trim_ch) {
 
     /* Move content left if needed */
     if (start > s) {
-        mem_move(s, start, str_len(start) + 1u);
+        mem_move(s, start, cstr_len(start) + 1u);
     }
 
     /* Trim trailing */
-    end = s + str_len(s);
+    end = s + cstr_len(s);
     while ((end > s) && (*(end - 1) == trim_ch)) { --end; }
     *end = '\0';
 
@@ -248,17 +251,17 @@ static inline char* str_trim_char_inplace(char* s, char trim_ch) {
  * @param s Writable null-terminated string (must not be NULL — contract)
  * @return Pointer to trimmed string (same as input s)
  */
-static inline char* str_trim_whitespace_inplace(char* s) {
+static inline char* cstr_trim_whitespace_inplace(char* s) {
     char* start;
     char* end;
 
-    require_msg(s != NULL, "str_trim_whitespace_inplace: s is NULL");
+    require_msg(s != NULL, "cstr_trim_whitespace_inplace: s is NULL");
 
     if (!*s) { return s; }
 
     /* Trim leading whitespace */
     start = s;
-    while (*start && split_is_ws_(*start)) { ++start; }
+    while (*start && str_is_ws_(*start)) { ++start; }
 
     /* All whitespace → empty string */
     if (!*start) {
@@ -268,12 +271,12 @@ static inline char* str_trim_whitespace_inplace(char* s) {
 
     /* Move content left if needed */
     if (start > s) {
-        mem_move(s, start, str_len(start) + 1u);
+        mem_move(s, start, cstr_len(start) + 1u);
     }
 
     /* Trim trailing whitespace */
-    end = s + str_len(s);
-    while ((end > s) && split_is_ws_(*(end - 1))) { --end; }
+    end = s + cstr_len(s);
+    while ((end > s) && str_is_ws_(*(end - 1))) { --end; }
     *end = '\0';
 
     return s;

@@ -274,6 +274,11 @@ TEST(ieee_floats) {
 #define RENAME_PATH     "canon_test_impl_defined_rename.tmp"
 #define RENAME_PATH_TMP "canon_test_impl_defined_rename.tmp.tmp"
 
+static bool holds(result_str_t_Error r, const char* text) {
+    return result_str_t_Error_is_ok(r) &&
+           str_equal(result_str_t_Error_unwrap(r), str_from_cstr(text));
+}
+
 TEST(rename_existing) {
     u8 buf[256];
     Arena arena;
@@ -281,13 +286,13 @@ TEST(rename_existing) {
     result_usize_Error second;
     result_usize_Error third;
     int renamed;
-    option_charp got;
-    option_charp got_after;
+    result_str_t_Error got;
+    result_str_t_Error got_after;
 
     (void)remove(RENAME_PATH);
     (void)remove(RENAME_PATH_TMP);
-    first   = file_write_all(RENAME_PATH, "old");
-    second  = file_write_all(RENAME_PATH_TMP, "new");
+    first   = file_write_all(RENAME_PATH, str_from_cstr("old"));
+    second  = file_write_all(RENAME_PATH_TMP, str_from_cstr("new"));
     renamed = rename(RENAME_PATH_TMP, RENAME_PATH);
     arena_init(&arena, buf, sizeof buf);
     got = file_read_all_arena(RENAME_PATH, &arena);
@@ -299,24 +304,23 @@ TEST(rename_existing) {
        is as it was, and the source keeps its name. file_write_all_atomic
        moves with MoveFileExA here instead (VERIFY-074). */
     EXPECT(renamed != 0);
-    EXPECT(option_charp_is_some(got) && (strcmp(option_charp_unwrap(got), "old") == 0));
+    EXPECT(holds(got, "old"));
     EXPECT(file_exists(RENAME_PATH_TMP));
 #else
     /* POSIX rename replaces the file that has the name, atomically:
        file_write_all_atomic relies on it. */
     EXPECT(renamed == 0);
-    EXPECT(option_charp_is_some(got) && (strcmp(option_charp_unwrap(got), "new") == 0));
+    EXPECT(holds(got, "new"));
     EXPECT(!file_exists(RENAME_PATH_TMP));
 #endif
 
     /* file_write_all_atomic replaces the file on each. */
     (void)remove(RENAME_PATH_TMP);
-    third = file_write_all_atomic(RENAME_PATH, "newer");
+    third = file_write_all_atomic(RENAME_PATH, str_from_cstr("newer"));
     arena_reset(&arena);
     got_after = file_read_all_arena(RENAME_PATH, &arena);
     EXPECT(result_usize_Error_is_ok(third));
-    EXPECT(option_charp_is_some(got_after) &&
-           (strcmp(option_charp_unwrap(got_after), "newer") == 0));
+    EXPECT(holds(got_after, "newer"));
     EXPECT(!file_exists(RENAME_PATH_TMP));
     (void)remove(RENAME_PATH);
 }
