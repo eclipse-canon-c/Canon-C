@@ -257,7 +257,7 @@ path, 2 on the fallback) and is what the job uses for that direction.
   own.
 - **`option`, `result`, `borrow`** — by-value types with no shared state.
   Their panic paths route through the contract handler (§2).
-- **`util/log`, `util/parse`, `util/file`, `util/time`, `util/random`** —
+- **`util/log`, `util/parse`, `util/file`, `util/stopwatch`, `util/random`** —
   not verified, and not audited for thread safety here. Treat as
   single-owner and read the source before sharing across threads. `random.h`
   in particular carries caller-owned state that is not safe to share.

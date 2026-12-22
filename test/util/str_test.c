@@ -271,12 +271,14 @@ TEST(alloc_sub_clamped) {
 }
 
 TEST(alloc_sub_out_of_range) {
-    /* start >= length → None */
+    /* start >= length → None; a string returned all the same is freed */
     option_charp r = str_alloc_sub("hello", 5, 1);
     EXPECT(option_charp_is_none(r));
+    if (option_charp_is_some(r)) { str_free(option_charp_unwrap(r)); }
 
     r = str_alloc_sub("hello", 99, 1);
     EXPECT(option_charp_is_none(r));
+    if (option_charp_is_some(r)) { str_free(option_charp_unwrap(r)); }
 }
 
 TEST(alloc_sub_full) {
@@ -292,6 +294,15 @@ TEST(alloc_sub_single_char) {
     EXPECT(option_charp_is_some(r));
     char* s = option_charp_unwrap(r);
     EXPECT(str_equals(s, "c"));
+    str_free(s);
+}
+
+TEST(alloc_sub_longest) {
+    /* start + len passes usize — clamped to remaining too (VERIFY-328) */
+    option_charp r = str_alloc_sub("hello", 1, CANON_USIZE_MAX);
+    EXPECT(option_charp_is_some(r));
+    char* s = option_charp_unwrap(r);
+    EXPECT(str_equals(s, "ello"));
     str_free(s);
 }
 
@@ -561,6 +572,7 @@ int main(void) {
     RUN(alloc_sub_out_of_range);
     RUN(alloc_sub_full);
     RUN(alloc_sub_single_char);
+    RUN(alloc_sub_longest);
 
     /* str_free */
     RUN(free_null);

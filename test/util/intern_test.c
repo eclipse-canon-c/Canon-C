@@ -137,6 +137,50 @@ TEST(init_arena_exhaustion) {
 }
 
 /* =========================================================================
+ * intern_pool_init — a capacity whose table's size passes usize (VERIFY-328):
+ * the product wrapped to the size of one entry, and the pool read past it
+ * ====================================================================== */
+
+TEST(init_capacity_overflow) {
+    static u8 buf[256];
+    Arena arena;
+    InternPool pool;
+
+    arena_init(&arena, buf, sizeof(buf));
+    EXPECT(intern_pool_init(&pool, &arena, (CANON_USIZE_MAX / sizeof(str_view_t)) + 2u) == false);
+    EXPECT(intern_pool_init(&pool, &arena, CANON_USIZE_MAX) == false);
+    EXPECT(arena_used(&arena) == 0u);
+}
+
+/* =========================================================================
+ * intern_pool_init — true only with the empty string in (VERIFY-328):
+ * where the table left no byte for its '\0', init said true without it
+ * ====================================================================== */
+
+TEST(init_room_for_empty) {
+    static u8 buf[(8u * sizeof(str_view_t)) + 64u];
+    Arena arena;
+    InternPool pool;
+    usize size;
+    int ready = 0;
+    int refused = 0;
+
+    for (size = 1; size <= sizeof(buf); size++) {
+        arena_init(&arena, buf, size);
+        if (intern_pool_init(&pool, &arena, 8)) {
+            EXPECT(!str_view_is_null(intern_string(&pool, "")));
+            EXPECT(intern_count(&pool) == 1u);
+            ready++;
+        } else {
+            EXPECT(arena_used(&arena) == 0u);
+            refused++;
+        }
+    }
+    EXPECT(ready > 0);
+    EXPECT(refused >= (int)(8u * sizeof(str_view_t)));    /* the table alone is not enough */
+}
+
+/* =========================================================================
  * intern_string — deduplication (same content → same pointer)
  * ====================================================================== */
 
@@ -379,6 +423,8 @@ int main(void) {
     RUN(init_basic);
     RUN(init_preinterns_empty);
     RUN(init_arena_exhaustion);
+    RUN(init_capacity_overflow);
+    RUN(init_room_for_empty);
 
     /* intern_string */
     RUN(dedup_same_content);

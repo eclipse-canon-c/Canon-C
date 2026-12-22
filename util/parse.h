@@ -144,7 +144,9 @@
  *
  * NOT suitable for:
  * ────────────────────────────────────────────────────────────────────────────
- * - Locale-aware parsing (uses C locale only)
+ * - Text in a fixed format under a locale of the program's own: strtod reads
+ *   the decimal point of LC_NUMERIC, the C locale's '.' until the program
+ *   calls setlocale()
  * - Arbitrary-precision arithmetic
  * - Signal handlers (strtoll/strtod not async-signal-safe)
  */

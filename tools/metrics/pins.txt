@@ -769,10 +769,10 @@ util/crc.h                   crc_msb16_                                     4   
 util/crc.h                   crc_msb8_                                      4         20
 util/file.h                  file_error_from_errno_                         4          8
 util/file.h                  file_exists                                    3         11
-util/file.h                  file_read_all                                  4         17
-util/file.h                  file_read_all_arena                           10         37
-util/file.h                  file_read_stream_                             10         51
-util/file.h                  file_write_all                                 5         24
+util/file.h                  file_read_all                                  4         20
+util/file.h                  file_read_all_arena                           10         39
+util/file.h                  file_read_stream_                             12         58
+util/file.h                  file_write_all                                 6         28
 util/file.h                  file_write_all_atomic                          6         32
 util/file.h                  result_usize_Error_and                         2          5
 util/file.h                  result_usize_Error_and_then                    2          5
@@ -864,7 +864,7 @@ util/str/intern.h            intern_count                                   2   
 util/str/intern.h            intern_equals                                  1          2
 util/str/intern.h            intern_hash_                                   3         13
 util/str/intern.h            intern_load_factor                             3          9
-util/str/intern.h            intern_pool_init                               5         22
+util/str/intern.h            intern_pool_init                               7         38
 util/str/intern.h            intern_string                                 11         53
 util/str/str.h               cstr_ends_with                                 4         15
 util/str/str.h               cstr_starts_with                               4         14
@@ -886,7 +886,7 @@ util/str/str.h               option_charp_unwrap                            2   
 util/str/str.h               option_charp_unwrap_or                         2          4
 util/str/str.h               str_alloc_concat                               4         19
 util/str/str.h               str_alloc_copy                                 3         16
-util/str/str.h               str_alloc_sub                                  5         24
+util/str/str.h               str_alloc_sub                                  5         25
 util/str/str.h               str_compare                                    5         18
 util/str/str.h               str_concat_into                                6         23
 util/str/str.h               str_copy_into                                  5         18
@@ -912,7 +912,7 @@ util/str/str_view.h          str_view_equals                                3   
 util/str/str_view.h          str_view_equals_cstr                           1          5
 util/str/str_view.h          str_view_find_char                             3         12
 util/str/str_view.h          str_view_from                                  2         10
-util/str/str_view.h          str_view_from_len                              1          3
+util/str/str_view.h          str_view_from_len                              3          7
 util/str/str_view.h          str_view_has_data                              3          7
 util/str/str_view.h          str_view_is_empty                              1          2
 util/str/str_view.h          str_view_is_null                               1          2

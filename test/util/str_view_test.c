@@ -39,9 +39,9 @@
  *
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
- *   str_view_to_cstr with NULL buf is a contract violation (require_msg →
- *   abort). Not tested here. {NULL, 0} is a valid null view, not a
- *   contract violation.
+ *   str_view_to_cstr with NULL buf, and str_view_from_len with NULL and a
+ *   length, are contract violations (require_msg → abort). Not tested here.
+ *   {NULL, 0} is a valid null view, not a contract violation.
  *
  * Portability note
  * ───────────────────────────────────────────────────────────────────────────

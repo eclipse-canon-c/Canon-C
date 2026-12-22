@@ -212,7 +212,8 @@ static inline option_charp str_alloc_sub(
     require_msg(s != NULL, "str_alloc_sub: s is NULL");
     const usize s_len = str_len(s);
     if (start >= s_len) { return option_charp_none(); }
-    const usize l = ((start + len) > s_len) ? (s_len - start) : len;
+    const usize rest = s_len - start;
+    const usize l = (len > rest) ? rest : len;
     char* result = (char*)mem_alloc(l + 1u);
     if (!result) { return option_charp_none(); }
     mem_copy(result, s + start, l);

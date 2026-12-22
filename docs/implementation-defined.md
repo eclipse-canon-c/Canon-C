@@ -322,7 +322,10 @@ them as they are.
 - **Binary streams** (7.19.2p3, 7.19.9.2p3): a binary stream need not
   support `fseek` to `SEEK_END`, and `file_read_all_arena` reads in chunks
   when it fails; it may carry null characters appended at its end, which
-  POSIX and Windows do not add.
+  POSIX and Windows do not add. `ftell` gives a `long`, which counts to 2 GB
+  where it has 32 bits, on Windows among others: for a longer file it fails,
+  and `file_read_all_arena` reads that in chunks too, from its start
+  (VERIFY-328).
 - **`util/stopwatch.h`'s clocks**: `QueryPerformanceCounter` on Windows,
   `clock_gettime(CLOCK_MONOTONIC)` elsewhere, with the system's resolution
   and origin.

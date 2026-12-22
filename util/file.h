@@ -95,11 +95,13 @@ CANON_RESULT(usize, Error)
 #endif
 
 /**
- * @brief Reads a non-seekable stream into arena using a single contiguous allocation
+ * @brief Reads a stream to its end into arena using a single contiguous allocation
  *
  * @param f     Open FILE* in binary read mode (must not be NULL — contract)
  * @param arena Arena with sufficient remaining space (must not be NULL — contract)
- * @return Some(char*) on success, None on error or insufficient arena space
+ * @return Some(char*) on success, None on error or insufficient arena space:
+ *         a stream longer than what is left of the arena is not cut short.
+ *         On None no space of the arena is used
  *
  * @remark Internal — use file_read_all_arena() instead.
  * @remark Does NOT close f — caller is responsible for fclose.
@@ -111,15 +113,19 @@ static inline option_charp file_read_stream_(
     require_msg(f     != NULL, "file_read_stream_: f is NULL");
     require_msg(arena != NULL, "file_read_stream_: arena is NULL");
 
-    usize available = arena_remaining(arena);
-    if (available < 2u) { return option_charp_none(); }
-
     ArenaMark mark = arena_mark(arena);
-    char* base = (char*)arena_alloc(arena, available);
+
+    /* The '\0' first: arena_alloc may pad before it, so what is left after
+       it, not before, is the room for the stream (VERIFY-328). */
+    if (!arena_alloc(arena, 1u)) { return option_charp_none(); }
+    usize usable = arena_remaining(arena);
+    arena_reset_to(arena, mark);
+
+    char* base = (char*)arena_alloc(arena, usable + 1u);
     if (!base) { return option_charp_none(); }
 
-    usize usable = available - 1u;
-    usize total  = 0;
+    usize total = 0;
+    bool  more  = false;
 
     while (total < usable) {
         usize chunk = usable - total;
@@ -128,19 +134,19 @@ static inline option_charp file_read_stream_(
         usize n = fread(base + total, 1, chunk, f);
         total += n;
 
-        if (n < chunk) {
-            if (ferror(f) != 0) {
-                arena_reset_to(arena, mark);
-                return option_charp_none();
-            }
-            break;
-        }
+        if (n < chunk) { break; }       /* the end, or an error: ferror, below */
     }
 
-    base[total] = '\0';
+    /* The room is used up: is there a byte more? */
+    if (total == usable) {
+        char next;
+        more = (fread(&next, 1, 1, f) != 0u);
+    }
 
     arena_reset_to(arena, mark);
-    char* result = (char*)arena_alloc(arena, total + 1u);
+    if (more || (ferror(f) != 0)) { return option_charp_none(); }
+
+    char* result = (char*)arena_alloc(arena, total + 1u);   /* base again */
     if (!result) { return option_charp_none(); }
 
     result[total] = '\0';
@@ -156,7 +162,9 @@ static inline option_charp file_read_stream_(
  *
  * @param path  Null-terminated file path (must not be NULL — contract)
  * @param arena Valid initialized arena (must not be NULL — contract)
- * @return Some(arena-owned char*) on success, None on I/O failure
+ * @return Some(arena-owned char*) on success, None on I/O failure, or if the
+ *         whole file and its '\0' do not fit in what is left of the arena.
+ *         On None no space of the arena is used
  *
  * @remark Returned pointer MUST NOT be freed — valid until arena reset
  * @remark Binary mode ("rb") — no line-ending translation
@@ -169,6 +177,7 @@ static inline option_charp file_read_all_arena(
     require_msg(arena != NULL, "file_read_all_arena: arena is NULL");
 
     option_charp result = option_charp_none();
+    ArenaMark mark = arena_mark(arena);
 
     FILE* f = fopen(path, "rb");
     if (!f) { return result; }
@@ -176,15 +185,21 @@ static inline option_charp file_read_all_arena(
     if (fseek(f, 0, SEEK_END) == 0) {
         long len = ftell(f);
 
+        /* Back to the start, where ftell failed too: a file longer than a
+           long can count, 2 GB on Windows, is read as a stream below. */
+        if (fseek(f, 0, SEEK_SET) != 0) goto done;
+
         if (len >= 0) {
             if (((usize)len + 1u) < (usize)len) goto done;
-            if (fseek(f, 0, SEEK_SET) != 0) goto done;
 
             usize size = (usize)len + 1u;
             char* buf  = (char*)arena_alloc(arena, size);
             if (!buf) goto done;
 
-            if (fread(buf, 1, (usize)len, f) != (usize)len) goto done;
+            if (fread(buf, 1, (usize)len, f) != (usize)len) {
+                arena_reset_to(arena, mark);
+                goto done;
+            }
 
             buf[len] = '\0';
             result = option_charp_some(buf);
@@ -192,7 +207,7 @@ static inline option_charp file_read_all_arena(
         }
     }
 
-    /* fseek failed — non-seekable stream, use streaming fallback */
+    /* fseek or ftell failed: use the streaming fallback */
     result = file_read_stream_(f, arena);
 
 done:
@@ -208,7 +223,9 @@ done:
  * @brief Reads entire file into heap-allocated, null-terminated buffer
  *
  * @param path    Null-terminated file path (must not be NULL — contract)
- * @param scratch Initialized arena for temporary use (must not be NULL — contract)
+ * @param scratch Initialized arena for temporary use (must not be NULL —
+ *                contract): the whole file has to fit in what is left of it,
+ *                and the space is given back
  * @return Some(heap-owned char*) on success, None on failure
  *
  * @remark Caller MUST free returned string with str_free()
@@ -221,10 +238,13 @@ static inline option_charp file_read_all(
     require_msg(path    != NULL, "file_read_all: path is NULL");
     require_msg(scratch != NULL, "file_read_all: scratch is NULL");
 
+    ArenaMark mark = arena_mark(scratch);
     option_charp tmp = file_read_all_arena(path, scratch);
     if (option_charp_is_none(tmp)) { return option_charp_none(); }
 
-    return str_alloc_copy(option_charp_unwrap(tmp));
+    option_charp copy = str_alloc_copy(option_charp_unwrap(tmp));
+    arena_reset_to(scratch, mark);
+    return copy;
 }
 #endif /* CANON_FREESTANDING */
 /* ────────────────────────────────────────────────────────────────────────────
@@ -266,7 +286,9 @@ static inline Error file_error_from_errno_(int e) {
  *         Err(ERR_NOT_FOUND) if the file cannot be opened because a
  *         directory on its path is missing, Err(ERR_PERMISSION) if access
  *         is denied, where errno says so (file_error_from_errno_)
- *         Err(ERR_IO_FAILED) on another open failure, or a write failure
+ *         Err(ERR_IO_FAILED) on another open failure, or a write failure,
+ *         one that only closing the file reports among them, as on a full
+ *         disk: the file then holds part of content, or none
  */
 static inline result_usize_Error file_write_all(
     borrowed(const char*) path,
@@ -280,16 +302,14 @@ static inline result_usize_Error file_write_all(
     if (!f) { return result_usize_Error_err(file_error_from_errno_(errno)); }
 
     usize len = str_len(content);
-    result_usize_Error r;
+    bool stored = (fwrite(content, 1, len, f) == len);
 
-    if (fwrite(content, 1, len, f) != len) {
-        r = result_usize_Error_err(ERR_IO_FAILED);
-    } else {
-        r = result_usize_Error_ok(len);
-    }
+    /* What fwrite left in the stream's buffer is written here at the
+       latest, so a full disk may show only now (VERIFY-328). */
+    if (fclose(f) != 0) { stored = false; }
 
-    (void)fclose(f);
-    return r;
+    if (!stored) { return result_usize_Error_err(ERR_IO_FAILED); }
+    return result_usize_Error_ok(len);
 }
 
 /**
@@ -312,7 +332,8 @@ static inline result_usize_Error file_write_all(
  * leaves to the implementation: POSIX systems replace the file atomically,
  * so that path names the old file or the new one throughout. If the move
  * fails (on Windows, for one, while another handle has path open without
- * delete sharing), the temporary file is removed and path is as it was.
+ * delete sharing), or the temporary file cannot be written whole (on a full
+ * disk, say), the temporary file is removed and path is as it was.
  * Nothing is flushed to the device: a power failure can lose the new
  * contents.
  *

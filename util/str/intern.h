@@ -20,6 +20,7 @@
 
 #include "core/primitives/types.h"
 #include "core/primitives/contract.h"
+#include "core/primitives/checked.h"
 #include "core/ownership.h"
 #include "core/memory.h"
 #include "core/arena.h"
@@ -189,7 +190,9 @@ static inline str_view_t intern_string(
  * @param pool     Pool struct to initialize (must not be NULL — contract)
  * @param arena    Arena for all interned data (must not be NULL — contract)
  * @param capacity Number of unique string slots (must be > 0 — contract)
- * @return true on success, false if arena allocation fails
+ * @return true on success, false if the table and the empty string do not
+ *         fit in what is left of the arena, whatever the capacity: no space
+ *         of the arena is then used, and the pool must not be
  *
  * @remark Pool valid only while arena is alive and not reset
  */
@@ -199,23 +202,35 @@ static inline bool intern_pool_init(
     usize                  capacity)
 {
     str_view_t* entries;
+    usize bytes = 0;
 
     require_msg(pool     != NULL, "intern_pool_init: pool is NULL");
     require_msg(arena    != NULL, "intern_pool_init: arena is NULL");
     require_msg(capacity  > 0u,    "intern_pool_init: capacity is 0");
 
-    entries = (str_view_t*)arena_alloc(arena, capacity * sizeof(str_view_t));
-    if (!entries) { return false; }
-
-    mem_set(entries, 0, capacity * sizeof(str_view_t));
+    ArenaMark mark = arena_mark(arena);
 
     pool->arena    = arena;
-    pool->entries  = entries;
-    pool->capacity = capacity;
+    pool->entries  = NULL;
+    pool->capacity = 0;
     pool->count    = 0;
 
+    /* Checked: a product that wrapped gave a table smaller than capacity
+       (VERIFY-328) */
+    if (!checked_mul(capacity, sizeof(*entries), &bytes)) { return false; }
+    entries = (str_view_t*)arena_alloc_zero(arena, bytes);
+    if (!entries) { return false; }
+
+    pool->entries  = entries;
+    pool->capacity = capacity;
+
     /* Pre-intern empty string — intern_string is defined above */
-    (void)intern_string(pool, "");
+    if (str_view_is_null(intern_string(pool, ""))) {
+        pool->entries  = NULL;
+        pool->capacity = 0;
+        arena_reset_to(arena, mark);
+        return false;
+    }
 
     return true;
 }

@@ -134,3 +134,30 @@ yet (the plan, above).
   the catalogue's check value and residue, and AUTOSAR's seven against
   the results AUTOSAR's specification publishes (VERIFY-317, the author's
   choices of 2026-12-21).
+- **`util/file.h`'s writes** return `ERR_IO_FAILED` where only closing the
+  file reports that its content was not stored, as on a full disk. They
+  returned Ok, and `file_write_all_atomic` had by then put the empty or cut
+  temporary file in the good one's place (VERIFY-328).
+- **`util/file.h`'s reads** give the whole of a file or stream, or None. A
+  pipe longer than the arena's space was cut to it; one was not read at all
+  where the arena's next allocation needed padding; and a file longer than a
+  `long` counts, 2 GB on Windows, was read as `""`. A read that fails, and
+  `file_read_all`'s scratch arena in any case, give the arena's space back
+  (VERIFY-328).
+- **`util/random.h`'s `random_seed`** starts where PCG's own C library
+  does, `pcg32_srandom_r`: a seed and a stream give the numbers PCG's author
+  publishes for them, and no longer those of v1.3.0 (VERIFY-328, the author's
+  choice of 2026-12-22).
+- **`util/str/str.h`'s `str_alloc_sub`** clamps any length to the rest of the
+  string, `CANON_USIZE_MAX` too: where `start + len` passed `usize`, it
+  returned None (VERIFY-328).
+- **`util/str/intern.h`'s `intern_pool_init`** returns false for a capacity
+  whose table's size passes `usize`, where it made a table too small for it,
+  and where the arena has no room for the empty string, where it returned
+  true without it (VERIFY-328).
+- **`util/str/str_view.h`'s `str_view_from_len`** with a null pointer and a
+  length is a failed contract, as `core/slice.h`'s `str_from` is
+  (VERIFY-328).
+- **`util/stopwatch.h` on Windows** measures an interval across the points
+  where its counter times 10^9 passes 64 bits, every 31 minutes at 10 MHz.
+  It came out as about 584 years (VERIFY-328).

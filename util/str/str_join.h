@@ -220,7 +220,8 @@ static inline option_charp str_alloc_join(
  * @param max_parts   Capacity of out_parts (must be > 0)
  * @param scratch_buf Writable buffer for part data (must not be NULL — contract)
  * @param scratch_size Size of scratch_buf in bytes (must be > 0)
- * @return Number of parts found, or 0 if insufficient scratch space
+ * @return Number of parts found, or 0 if insufficient scratch space, or more
+ *         parts than out_parts can hold
  */
 static inline usize str_split_to_parts(
     borrowed(const char*)  s,
@@ -281,7 +282,9 @@ static inline usize str_split_to_parts(
  * @param dest         Output buffer for joined result (must not be NULL — contract)
  * @param dest_size    Size of dest in bytes (must be > 0 — contract)
  * @param new_sep      New separator string (NULL treated as empty "")
- * @return true if rejoin succeeded, false on insufficient space
+ * @return true if rejoin succeeded, false on insufficient space, in
+ *         parts_buf, scratch_buf or dest, or if s has no part, being empty or
+ *         delimiters only; dest is then ""
  */
 static inline bool str_rejoin(
     borrowed(const char*)  s,

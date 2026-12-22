@@ -25,6 +25,7 @@
  *   stopwatch_elapsed_ms   — millisecond query, unit consistency
  *   stopwatch_elapsed_sec  — fractional seconds query, unit consistency
  *   stopwatch_now_ns_ — monotonicity of underlying clock
+ *   stopwatch_ticks_to_ns_ — Windows' counter in nanoseconds, on every platform
  *
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
@@ -227,6 +228,32 @@ TEST(now_ns_monotonic) {
 }
 
 /* =========================================================================
+ * A counter's ticks in nanoseconds (VERIFY-328). At Windows' 10 MHz, the
+ * product ticks * 10^9 passes 64 bits after 18446744073 ticks, 31 minutes;
+ * an interval across that point came out as 584 years, less what it was.
+ * ====================================================================== */
+
+TEST(ticks_to_ns) {
+    const u64 mhz10 = 10000000u;
+    const u64 last = 18446744073u;      /* 2^64 / 10^9, rounded down */
+
+    EXPECT(stopwatch_ticks_to_ns_(0u, mhz10) == 0u);
+    EXPECT(stopwatch_ticks_to_ns_(1u, mhz10) == 100u);
+    EXPECT(stopwatch_ticks_to_ns_(last, mhz10) == 1844674407300u);
+    EXPECT(stopwatch_ticks_to_ns_(last + 1u, mhz10) == 1844674407400u);
+
+    /* Five seconds from two seconds before that point. */
+    EXPECT((stopwatch_ticks_to_ns_(last + (3u * mhz10), mhz10) -
+            stopwatch_ticks_to_ns_(last - (2u * mhz10), mhz10)) == 5000000000u);
+
+    /* A hundred years, and a frequency that does not divide 10^9: rounded
+       down, 1 / 3579545 s being 279.36 ns. */
+    EXPECT(stopwatch_ticks_to_ns_(3155760000u * mhz10, mhz10) == 3155760000000000000u);
+    EXPECT(stopwatch_ticks_to_ns_(1u, 3579545u) == 279u);
+    EXPECT(stopwatch_ticks_to_ns_(3579545u * (u64)3600u, 3579545u) == 3600000000000u);
+}
+
+/* =========================================================================
  * Struct size — Stopwatch should be exactly 8 bytes (one u64)
  * ====================================================================== */
 
@@ -269,6 +296,7 @@ int main(void) {
     RUN(restart_resets);
     RUN(monotonic_reads);
     RUN(now_ns_monotonic);
+    RUN(ticks_to_ns);
     RUN(struct_size);
     RUN(independent_instances);
 

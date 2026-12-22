@@ -148,23 +148,33 @@ update and the five loops they share, 1,860 to 3,178 bytes as shipped and
 696 to 1,892 with checks off, at each target and level, and 2,960 tokens;
 its 26 run-time checks, each a pointer's `NULL` with a length, are 1,164
 of its 1,860 bytes at Cortex-M4's `-Os`. No other header includes it, and
-no other figure moved. In bytes, at `-Os` as shipped unless the column
-says otherwise.
+no other figure moved. VERIFY-328, which fixed defects in `util/`, moved
+five rows. `file.h`, whose reads look for a byte more than there is room
+for and whose writes read `fclose`'s answer: 56 to 104 bytes more at `-Os`;
+at `-O2` 132 to 160 fewer as shipped and 18 to 60 more with checks off.
+`intern.h`, whose table's size is a checked product: 16 to 64 more.
+`random.h`, whose `random_seed` takes PCG's own steps: 20 to 40 more at
+`-Os`, and 22 fewer to 8 more at `-O2`. `str.h`: 2 fewer to 16 more.
+`str_view.h`, one check more: 36 to 86 more as shipped, none with checks
+off. And three rows' tokens: `file.h` 71 more, `intern.h` 112 and
+`str_view.h` 46. In bytes, at `-Os` as shipped unless the column says
+otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 44,954 | 30,786 | 61,934 | 45,430 |
-| cortex-m4 | 44,370 | 30,842 | 59,272 | 43,634 |
-| rv32imac | 53,050 | 35,490 | 72,972 | 51,628 |
+| cortex-m0plus | 45,086 | 30,902 | 61,936 | 45,528 |
+| cortex-m4 | 44,530 | 30,948 | 59,244 | 43,722 |
+| rv32imac | 53,274 | 35,650 | 72,936 | 51,658 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 13,528 of 44,370 bytes, and about a quarter at `-O2`, 15,638 of
-59,272 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
+Cortex-M4, 13,582 of 44,530 bytes, and about a quarter at `-O2`, 15,522 of
+59,244 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
 VERIFY-311, whose header has no check, 12,364 of 41,498 and 14,498 of
 55,228; before VERIFY-314, of 42,634 and 56,478; before VERIFY-317, of
-42,510 and 56,384).
+42,510 and 56,384; before VERIFY-328, 13,528 of 44,370 and 15,638 of
+59,272).
 `require()` stays on in release builds by design
 (`core/primitives/contract.h`); a program whose contracts are proved can
 turn it off with `CANON_NO_REQUIRE`.
@@ -222,16 +232,16 @@ turn it off with `CANON_NO_REQUIRE`.
 | `semantics/option/option.h` | 16 | 530 | 600 | 590 | 442 | 638 | 1,152 |
 | `semantics/result/result.h` | 17 | 698 | 760 | 560 | 566 | 804 | 1,527 |
 | `util/crc.h` | 31 | 1,890 | 1,860 | 2,314 | 696 | 2,888 | 2,960 |
-| `util/file.h` | 24 | 1,736 | 1,734 | 1,884 | 1,232 | 2,602 | 13,749 |
+| `util/file.h` | 24 | 1,792 | 1,798 | 1,988 | 1,296 | 2,470 | 13,820 |
 | `util/log/log.h` | 5 | 282 | 298 | 346 | 298 | 572 | 1,939 |
 | `util/log/log_macros.h` | 0 | 0 | 0 | 0 | 0 | 0 | 1,939 |
 | `util/parse.h` | 56 | 2,860 | 3,002 | 3,262 | 2,312 | 3,032 | 3,987 |
-| `util/random.h` | 8 | 876 | 868 | 1,290 | 656 | 1,600 | 1,238 |
-| `util/str/intern.h` | 6 | 626 | 650 | 852 | 406 | 936 | 13,038 |
-| `util/str/str.h` | 28 | 1,538 | 1,574 | 1,984 | 928 | 2,230 | 9,617 |
+| `util/random.h` | 8 | 896 | 896 | 1,330 | 680 | 1,584 | 1,238 |
+| `util/str/intern.h` | 6 | 646 | 670 | 874 | 422 | 980 | 13,150 |
+| `util/str/str.h` | 28 | 1,538 | 1,574 | 1,982 | 930 | 2,234 | 9,617 |
 | `util/str/str_join.h` | 4 | 832 | 780 | 1,058 | 442 | 1,012 | 10,828 |
 | `util/str/str_split.h` | 5 | 500 | 484 | 642 | 292 | 630 | 10,425 |
-| `util/str/str_view.h` | 21 | 594 | 724 | 638 | 686 | 996 | 10,528 |
+| `util/str/str_view.h` | 21 | 630 | 772 | 698 | 686 | 1,068 | 10,574 |
 | Result<_Bool, Error>, shared | 17 | 604 | 608 | 640 | 410 | 640 | – |
 
 Headers with 0 functions are types and macros only, or, for

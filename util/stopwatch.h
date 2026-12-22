@@ -126,6 +126,26 @@ typedef struct {
    ──────────────────────────────────────────────────────────────────────────── */
 
 /**
+ * @brief Converts a counter's ticks to nanoseconds
+ *
+ * The whole seconds and the rest of the ticks are converted apart:
+ * ticks * 10^9 in one product passes 64 bits after 2^64 / 10^9 ticks, half
+ * an hour at Windows' 10 MHz (VERIFY-328). The result is that product
+ * divided by freq, rounded down, as long as it fits a u64 (~584 years).
+ *
+ * @param ticks The counter's value
+ * @param freq  Its ticks a second, 1 to 18 * 10^9
+ * @return Nanoseconds
+ *
+ * @remark Internal — for stopwatch_now_ns_(), on Windows.
+ */
+static inline u64 stopwatch_ticks_to_ns_(u64 ticks, u64 freq) {
+    const u64 seconds = ticks / freq;
+    const u64 rest    = ticks % freq;
+    return (seconds * 1000000000ULL) + ((rest * 1000000000ULL) / freq);
+}
+
+/**
  * @brief Returns current monotonic time in nanoseconds
  *
  * Abstracts platform differences between QueryPerformanceCounter (Windows)
@@ -141,7 +161,7 @@ static inline u64 stopwatch_now_ns_(void) {
     LARGE_INTEGER counter;
     QueryPerformanceFrequency(&freq);
     QueryPerformanceCounter(&counter);
-    return (u64)(counter.QuadPart * 1000000000ULL / freq.QuadPart);
+    return stopwatch_ticks_to_ns_((u64)counter.QuadPart, (u64)freq.QuadPart);
 #else
     struct timespec ts;
     clock_gettime(CLOCK_MONOTONIC, &ts);

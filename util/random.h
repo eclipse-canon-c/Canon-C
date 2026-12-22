@@ -166,9 +166,9 @@ static inline u32 random_u32(borrowed(Random*) r) {
 /**
  * @brief Seeds or reseeds the generator
  *
- * Same (seed, seq) pair always produces an identical output sequence.
+ * Same (seed, seq) pair always produces an identical output sequence, the
+ * one pcg32_srandom_r(seed, seq) gives in PCG's own C library (VERIFY-328).
  * Two calls with different seq values produce statistically independent streams.
- * Two warm-up steps are performed to mix the initial state.
  *
  * @param r    Valid Random pointer (must not be NULL — contract)
  * @param seed 64-bit seed value (starting point in the state space)
@@ -178,9 +178,9 @@ static inline void random_seed(borrowed(Random*) r, u64 seed, u64 seq) {
     require_msg(r != NULL, "random_seed: r is NULL");
     r->state = 0;
     r->inc   = (seq << 1u) | 1u;  /* ensure inc is always odd */
+    (void)random_u32(r);              /* the state becomes inc */
     r->state += seed;
-    (void)random_u32(r);              /* warm-up step 1 */
-    (void)random_u32(r);              /* warm-up step 2 */
+    (void)random_u32(r);              /* and one step on */
 }
 
 /* ────────────────────────────────────────────────────────────────────────────

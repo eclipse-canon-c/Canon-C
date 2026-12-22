@@ -55,7 +55,7 @@
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
 | **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 8 Shape-B cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover` |
-| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; 2280 / 2426 (94.0%) at VERIFY-311's, measured here, `saturating.h` 190 / 190; 2310 / 2456 (94.1%) at VERIFY-317's, measured here, `crc.h` 30 / 30; lines, functions and branches in the results table below, and how they were read in the note under it |
+| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; 2280 / 2426 (94.0%) at VERIFY-311's, measured here, `saturating.h` 190 / 190; 2310 / 2456 (94.1%) at VERIFY-317's, measured here, `crc.h` 30 / 30; 2335 / 2464 (94.8%) at VERIFY-328's, measured here, `file.h` 45 / 54; lines, functions and branches in the results table below, and how they were read in the note under it |
 
 > **Note (2026-11-01).** Until today this card described CI #1317
 > (9f7a9d0, 2026-09-29), and the notes below brought it forward one run at
@@ -270,10 +270,19 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 97.8%      | 3320       | 3394       |
-| Functions  | 99.5%      | 821        | 825        |
-| Branches   | 93.9%      | 2055       | 2189       |
-| MC/DC      | 94.1%      | 2310       | 2456       |
+| Lines      | 98.6%      | 3363       | 3411       |
+| Functions  | 99.6%      | 823        | 826        |
+| Branches   | 94.7%      | 2080       | 2197       |
+| MC/DC      | 94.8%      | 2335       | 2464       |
+
+> **Brought up to VERIFY-328's change, 2026-12-22.** VERIFY-328 fixes
+> defects in `util/` and adds their tests. Measured with the job's steps,
+> three rows move: `file.h` 23 / 48 → 45 / 54, whose stream reader no test
+> had reached, `intern.h` 18 / 22 → 23 / 26, and `str.h` 43 / 46 → 41 / 44,
+> `str_alloc_sub`'s decision, both outcomes covered, being now one GCC
+> computes as a minimum, without a branch; and `stopwatch.h` gains a
+> function of three lines, covered. The other rows are as they were. The
+> card above names this change; its next run confirms them.
 
 > **Brought up to VERIFY-317's change, 2026-12-21.** At ff91de2a, 3 ·
 > Static analysis #182's coverage job read lines 3221 / 3295, functions

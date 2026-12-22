@@ -42,9 +42,9 @@
  * ────────────────────────────────────────────────────────────────────────────
  * - str_view_t is passed by value — always valid as a struct
  * - {NULL, 0} is a valid sentinel (null view) — not a contract violation
+ * - A view with len > 0 has a valid ptr: a NULL pointer with a length is a
+ *   contract violation in str_view_from_len, as in core/slice.h's str_from
  * - str_view_to_cstr: buf must not be NULL — contract violation
- * - Functions that operate on view contents guard against NULL ptr
- *   internally when len > 0
  *
  * Usage patterns:
  * ────────────────────────────────────────────────────────────────────────────
@@ -93,9 +93,10 @@ static inline str_view_t str_view_from(borrowed(const char*) s) {
     }
 }
 
-/** @brief Creates a view from a pointer and explicit length */
+/** @brief Creates a view from a pointer and explicit length (NULL only with length 0 — contract) */
 static inline str_view_t str_view_from_len(borrowed(const char*) p, usize len) {
     str_view_t v;
+    require_msg((p != NULL) || (len == 0u), "str_view_from_len: p is NULL with a length");
     v.ptr = p;
     v.len = len;
     return v;
