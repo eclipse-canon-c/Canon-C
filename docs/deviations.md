@@ -77012,6 +77012,7 @@ checking turned off.
 | **ID**         | VERIFY-325 |
 | **Date**       | 2026-12-22 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-22 — Scored: T1 to T7 MATCH. CLOSED: seven of seven ("Scored", below). `2` #266, `8` #366, `17` #92 and `20` #6 green; the adapter's test, 184 checks with contracts on and 145 under `CANON_NO_REQUIRE`, and both examples run on ThreadX's Cortex-M0, M4, M7, M33 and M55 ports under QEMU, each program printing on each core, line for line, what it printed at i386; `2`'s notices #265's, the start-up's weak handlers moving none of Canon-C's Cortex-M results. The Status above is the record as committed. |
 | **Baseline**   | dac6ccf4 (VERIFY-324's change; its close is pushed with this): `2` #265, `8` #365 and `20` #5 green; `17` #91 (80b9232d) green, its last run. |
 | **Scope**      | `tools/cortexm/startup.c`: its vector table's PendSV and SysTick entries a program's own handlers where it has them; `tools/cortexm/README.md`. `tools/threadx/cortex_m.c`, `cortex_m4.c` renamed and made one for every core: no vector table of its own, no VTOR. `tools/threadx/cortex-m0plus.cmake`, `cortex-m7f.cmake`, `cortex-m33f.cmake` and `cortex-m55f.cmake`, new. `tools/threadx/adapter.py`: `cortex-m CPU` for the five cores, in place of `cortex-m4`. `.github/workflows/threadx.yml`: `adapter-cortex-m`, a job a core, in place of `adapter-cortex-m4`. Comments in `nucleo.py`, `adapter_test.c`, the two examples and `integrations/threadx/canon_threadx.h`. `tools/threadx/README.md`, `docs/threadx/README.md`, `.github/workflows/README.md` row 20 and `README.md`. No code of the header, the test or the examples. |
 | **Category**   | To-do item '92, its sixth record: the first of the software parts the author chose on 2026-12-22, ThreadX's other Cortex-M ports. Nothing of ThreadX is built or run in the workspace that wrote this record. |
@@ -77124,3 +77125,32 @@ then the adapter's MISRA C:2012 analysis and a guard against ThreadX's
 error checking turned off. When those are done, one message to
 Frederic, as the author asked on 2026-12-22: the guide, what CI tests,
 and the boards to run on.
+
+### Scored (2026-12-22)
+
+The push of 1c0b97ab, c939ad32 and 706b9c9b started `2` #266, `8` #366,
+`17` #92 and `20` #6, each at its first attempt, all four green.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** `2`, `8`, `17` and `20` ran from the push, four, and no other; its two earlier commits started none. |
+| T2 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, line for line, its base too; the checks' 205 lines as measured here, "9849 .github/workflows/threadx.yml" among them. |
+| T3 | **MATCH.** `2`'s 125 jobs green; its 335 notices #265's, compared as sets, one of them in each GitHub's on queue times; the `armhf-native` legs on "part 0xd49", all four, as there. No other annotation. |
+| T4 | **MATCH.** `17` green, its two notices #91's, and no other annotation. |
+| T5 | **MATCH.** `20`'s ten jobs green, `adapter-cortex-m4` no more; the probe jobs' three notices and each `adapter-linux` job's six #5's. `adapter-cortex-m (m4)`'s nine as predicted: "cortex_m.c" named; the four programs' text 72, 144, 456 and 104 bytes less than #5's, data and bss #5's, the board's programs' the same; "4 of 4 as expected on QEMU's netduinoplus2, an STM32F405"; the four `.out` files' SHA-256s #5's, the programs' new. The artifact `threadx-nucleo-f446re` attached, kept to 2027-03-22. |
+| T6 | **MATCH.** On each of the four new cores, ThreadX built "by its CMake with cortex-m0plus.cmake", "cortex-m7f.cmake", "cortex-m33f.cmake" and "cortex-m55f.cmake"; the test "exit 0; 184 checks, 184 as expected" and "exit 0; 145 checks, 145 as expected"; the examples "2 of 2 exit 0 and print their .out". Each run's 186 and 147 lines, and the examples' 4 and 2, are the i386 run's, line for line, on all five cores. |
+| T7 | **MATCH.** The most data and bss, 75768 bytes, the test with contracts on for the M55, under 96 KiB; the most text and data, 83412 bytes, the same test for the M0+, under 512 KiB: "adapter_test (contracts on) 81548, 1864, 73896". |
+
+Seven of seven; `20` posted 44 notices, as counted.
+
+**Not predicted.** The jobs took 36 s for the M4 and the M55, 37 s for the
+M33, 56 s for the M7 and 57 s for the M0+; `adapter-linux` 19 s at x86_64
+and 76 s at i386. The ports' `tx_port.h` gave no diagnostic at `-Wpedantic`,
+the risk T6 named.
+
+**Closed.** The adapter runs on five of ThreadX's Cortex-M ports under QEMU,
+Armv6-M, Armv7-M and Armv8-M, with one start-up and one low-level file for
+all. Next of the software the author chose on 2026-12-22: ThreadX's RISC-V
+ports under QEMU; failed checks outside threads; the adapter's MISRA C:2012
+analysis and a guard against ThreadX's error checking turned off. Before
+them, what the Eclipse Foundation asked for in the project's progress review.
