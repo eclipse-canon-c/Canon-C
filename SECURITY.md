@@ -13,11 +13,8 @@ discussions, or change requests.**
 
 Instead, report it using one of the following ways:
 
-- Contact the
-  [Eclipse Foundation Security Team](mailto:security@eclipse-foundation.org)
-  via email
 - Create a
-  [confidential issue](https://gitlab.eclipse.org/security/vulnerability-reports/-/issues/new?issuable_template=new_vulnerability)
+  [confidential issue](https://gitlab.eclipse.org/security/vulnerability-reports/-/work_items/new?issue[confidential]=true)
   in the Eclipse Foundation Vulnerability Reporting Tracker
 - Report a
   [vulnerability](https://github.com/eclipse-canon-c/Canon-C/security/advisories/new)

@@ -1,7 +1,70 @@
-# Contributing Guidelines
+# Contributing to Eclipse Canon-C
 
-This document defines **rules for community contributions** to ensure
-clarity, consistency, and maintainability.
+Thanks for your interest in this project. This document says what a
+contribution needs before it can be accepted, then defines the project's
+**rules for community contributions**, to ensure clarity, consistency, and
+maintainability.
+
+---
+
+## Before You Contribute
+
+Eclipse Canon-C is an Eclipse Foundation project
+(<https://projects.eclipse.org/projects/iot.threadx.canon-c>). It follows the
+[Eclipse Foundation Development Process](https://www.eclipse.org/projects/dev_process/)
+and the
+[Eclipse IP Policy](https://www.eclipse.org/org/documents/Eclipse_IP_Policy.pdf),
+and this repository is subject to the Foundation's
+[Terms of Use](https://www.eclipse.org/legal/terms-of-use/).
+
+### Eclipse Contributor Agreement
+
+Every contributor who is not a committer of the project must have signed the
+[Eclipse Contributor Agreement](https://www.eclipse.org/legal/ECA.php) (ECA).
+It is signed once, electronically, for all Eclipse Foundation projects:
+
+1. Create an [Eclipse Foundation account](https://accounts.eclipse.org/user/register).
+2. Sign the ECA with it.
+3. Make your commits with your real name and the email address of that
+   account:
+
+   ```
+   git config user.name "Your Name"
+   git config user.email "the address of your Eclipse account"
+   ```
+
+The ECA records that each of your contributions meets the
+[Developer Certificate of Origin](https://www.eclipse.org/legal/dco/) (DCO).
+A pull request whose commits' author has no ECA on file, under the address in
+the commits, cannot be merged.
+
+Contributions are made under the project's licence: see
+[LICENSE](LICENSE) and [NOTICE.md](NOTICE.md).
+
+### Contributions Made with AI
+
+They are welcome, under the Foundation's
+[guidelines on generative AI](https://www.eclipse.org/projects/guidelines/genai/)
+and this project's [AI-USAGE.md](AI-USAGE.md):
+
+- **You are the author.** The commit carries your name and address, never a
+  tool's; you have read the change, understand it, and answer for it.
+- **The tool is named** in a trailer of the commit message,
+  `Assisted-by: PROVIDER MODEL-FAMILY (VERSION)`.
+- **A file that is largely generated says so** in its header, as the
+  library's own files do: `core/arena.h` shows the form.
+
+### Where to Ask
+
+- Design and coordination: the mailing list
+  [canon-c-dev](https://accounts.eclipse.org/mailing-list/canon-c-dev).
+- Bugs and proposals: this repository's
+  [issues](https://github.com/eclipse-canon-c/Canon-C/issues).
+- Vulnerabilities: privately, as [SECURITY.md](SECURITY.md) says, never in a
+  public issue.
+
+Everyone taking part follows the Eclipse Foundation's
+[Community Code of Conduct](https://github.com/eclipse-canon-c/.github/blob/main/CODE_OF_CONDUCT.md).
 
 ---
 
