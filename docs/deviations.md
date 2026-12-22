@@ -77481,3 +77481,167 @@ stops alone, and where none is, the application's hook is called and
 everything stops. Next, the last of the software the author chose on
 2026-12-22: the adapter's MISRA C:2012 analysis, in `20`, and a guard
 against ThreadX's error checking turned off.
+
+---
+
+## VERIFY-328: Pre-registration — `util/`'s Defects Fixed Before Its API Is Reviewed: Writes Not Stored That Said Ok, Streams Cut Short, a Seed That Was Not PCG32's, a Table Too Small for Its Capacity, a Clock That Jumps on Windows, and Others; Each With Its Test, Which Makes the C Library Fail Where It Must; Five Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-328 |
+| **Date**       | 2026-12-22 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 1bb2f292 (VERIFY-327's change; its close and v2.0.0's release plan are pushed with this): `8` #369 and `17` #94 green. 706b9c9b (VERIFY-325's change): `2` #266 green. 71f3a193 (VERIFY-321's change): `1` #177 and `3` #184 green. |
+| **Scope**      | `util/file.h`: `file_read_stream_()`, `file_read_all_arena()`, `file_read_all()` and `file_write_all()`. `util/random.h`: `random_seed()`. `util/str/str.h`: `str_alloc_sub()`. `util/str/intern.h`: `intern_pool_init()`. `util/str/str_view.h`: `str_view_from_len()`. `util/stopwatch.h`: `stopwatch_ticks_to_ns_()`, new and internal, for `stopwatch_now_ns_()` on Windows. Comments of these, of `util/str/str_join.h` and of `util/parse.h`. Their tests in `test/util/`, and `test/support/file_failures.h`, new. `tools/size/pins.txt` and `tools/metrics/pins.txt`. `RELEASES.md`, `docs/code-size.md`, `docs/implementation-defined.md`, `docs/thread-safety.md` and `docs/traceability.md`. No name, parameter or result type of the API; nothing of `core/`, `semantics/`, `data/` or `algo/`. |
+| **Category**   | The first of three steps, in the author's order of 2026-12-22: "Fixes, API, then ThreadX (Recommended)". `util/` is tested, not proved: its verification comes later. |
+
+### What was found
+
+`util/` was read function by function on 2026-12-22. Each of these was
+reproduced here on the code as it was, but the two that need Windows, which
+are reasoned:
+
+- **`file_write_all` said Ok for a content not stored.** `fwrite` leaves a
+  short content in the stream's buffer; `fclose` writes it, and its answer
+  was dropped. `file_write_all("/dev/full", "hello")` returned Ok(5).
+- **`file_write_all_atomic` then lost the good file**, which it exists to
+  keep. Where no file may grow, it put its empty temporary file in the
+  place of one of 50 bytes, and returned Ok(17).
+- **A stream was cut to the arena's space** and given as if whole: 692
+  bytes piped into an arena of 100 came back as 99.
+- **A stream was not read at all where the arena's next allocation needs
+  padding**: all that was left was asked for, and did not fit after the
+  padding. 11 bytes after an allocation of 3, in an arena of 4 KB: None.
+- **A file longer than a `long` counts**, 2 GB on Windows, was read as `""`:
+  `ftell` fails there, and the stream was then read from the file's end.
+- **A read that failed kept its space of the arena**, and `file_read_all`
+  the whole file's in its scratch arena, call after call.
+- **`random_seed` did not start where PCG32 does.** It added the seed before
+  its first step, and PCG's `pcg32_srandom_r` adds it after. The numbers for
+  42 and 54 were not those PCG's author publishes; the test of known values
+  compared the generator with itself.
+- **`str_alloc_sub("hello", 1, CANON_USIZE_MAX)` gave None**: `start + len`
+  wrapped. Its comment says that a length is clamped.
+- **`intern_pool_init` made a table smaller than its capacity** where
+  `capacity * sizeof(str_view_t)` wraps. The first `intern_string` read past
+  it: a segmentation fault.
+- **`intern_pool_init` returned true without the empty string in**, where
+  the table left the arena no byte for it.
+- **`util/stopwatch.h` on Windows**: the counter times 10^9 passes 64 bits
+  every 1844 s at 10 MHz, and an interval across such a point came out as
+  about 584 years.
+- **`str_view_from_len(NULL, 3)`** made a view that `str_view_find_char`
+  read through: a segmentation fault. The header said its functions guard
+  against that.
+- **Comments that did not say what the code does**: `str_split_to_parts`
+  returns 0 for more parts than there is room for too; `str_rejoin` returns
+  false, `dest` empty, for a string with no part; `parse.h`'s numbers follow
+  the program's `LC_NUMERIC`, and not "C locale only".
+
+Two of these, the dropped answers of `fclose` and of `intern_string`, stood
+behind a cast to void, which CERT's ERR33-C and MISRA's rule 17.7 take for
+the author's decision. The calls still cast so in the library's headers were
+read for the same, and none drops an answer that a caller needs.
+
+### What is decided
+
+- **The fixes come first**, by the author's order. The review of the API of
+  `util/` and `algo/` is next, and no name changes before it.
+- **`random_seed` gives PCG32's numbers**, the author's choice of
+  2026-12-22: "Yes, match PCG32 (Recommended)". Every sequence changes, and
+  `RELEASES.md` says so.
+- **A read gives the whole of a file or stream, or None**, and on None no
+  space of the arena is used. `file_read_stream_` takes its room as it is
+  after the padding, and where a stream fills it, asks for one byte more.
+- **`fread` asks for that byte**, so that `file.h` calls no C function it
+  did not call: the freestanding tiers' pins and the README's table name
+  them.
+- **A write's answer is `fclose`'s too**: `ERR_IO_FAILED`.
+- **`str_view_from_len` with NULL and a length is a failed contract**, as
+  `core/slice.h`'s `str_from` is.
+- **Windows' arithmetic is a function of its own**, compiled on every
+  platform, so that `stopwatch_test` holds it on each.
+- **The tests make the C library fail**, the same way everywhere:
+  `file_failures.h` includes `util/file.h` with its calls of `fclose`,
+  `fseek`, `ftell` and `ferror` going through four functions the test can
+  have fail. In a first version one test read a directory instead: on Linux
+  a read that fails, but under QEMU's semihosting a file at its end, as
+  measured here at the Cortex-M4. `gaisler`'s two RISC-V models would have
+  failed it.
+- **`random_test`'s seed for a draw that rounds to 1.0f** is a new one,
+  searched here: 90327985, whose first draw is 0xFFFFFF97.
+
+### Measured here
+
+- **The new tests on the old headers**: `file_test` fails 64 of its 206
+  checks, `random_test` 71, `str_test` stops at the None, and `intern_test`
+  ends with a segmentation fault. On the new headers every one passes.
+- **The six changed tests** by GCC 13 and 14, Clang 18 and TinyCC, at four
+  levels, in C99, C11 and C17, as shipped, with the checks off and with
+  `CANON_LIFETIME_DEBUG`: 684 runs, none failed. The whole suite, Debug
+  and Release, lifetime tokens off and on: 63 of 63 each. GCC 14's address
+  and undefined-behaviour sanitizers, and Valgrind: nothing. The fuzz twins
+  of six tests of `util/`, a million inputs each from a driver written here:
+  nothing.
+- **Under qemu-user**, at the ARM926EJ-S, the ARM1136JF-S, Armv8-A's 32-bit
+  state, PowerPC 750, `ppc64`, `ppc64le`, `loongarch64` and SPARC64: 512
+  runs of the changed tests and of two beside them, none failed.
+- **On bare metal under QEMU**, the whole suite: Cortex-M0+, M4, M7, M33 and
+  M55 with newlib and picolibc, Cortex-R5 and R52, RV32 and RV64, and
+  Xtensa's lx106, four build types each: 60 of 60 as pinned. `file_test`
+  stops there, with newlib, before its new tests, for want of a rename.
+- **For Windows**: the eleven tests of `util/` built by Ubuntu's MinGW-w64
+  GCC 13, in C99 and C11, at four levels, 88 of 88 with no diagnostic. They
+  are not run here.
+- **Size**: `size.py`'s totals at `-Os` and `-O2`, as shipped and with checks
+  off: cortex-m0plus 45086, 30902, 61936 and 45528 bytes; cortex-m4 44530,
+  30948, 59244 and 43722; rv32imac 53274, 35650, 72936 and 51658. "427872
+  tokens". Five rows of 60 change, by which `pins.txt` is brought up.
+- **Metrics**: "cyclomatic complexity 1: 219; 2 to 5: 579; 6 to 10: 107; 11
+  to 20: 14; over 20: 1; statements 9643 in all"; the bands of statements as
+  before; `file_read_stream_`, 58, is among the ten longest. Seven functions
+  change.
+- **Coverage**: MC/DC 2335 of 2464: `file.h` 23 of 48 to 45 of 54, `intern.h`
+  18 of 22 to 23 of 26, `str.h` 43 of 46 to 41 of 44, and no other row.
+- **The analyzers**: `gcc -fanalyzer` and `clang --analyze` one finding each,
+  the pinned ones; the MISRA scan "real 63; canary 3; total 66", in the 33
+  pinned pairs; CERT C none in the library's code; clang-tidy and Cppcheck
+  2.13.0 nothing.
+- **The tiers**: 88 headers, 76 freestanding and 12 refused; under
+  `-ffinite-math-only` 59 compile and 24 are refused; AVR 34, 47 and 2; ten
+  bare-metal targets at three levels, 235 units each, 0 failed.
+- **What the Arm binaries hold**: as #266's `armel` and `armhf-v8` count it,
+  built with Ubuntu's armel GCC.
+- **`which_workflows.py`**: `1`, `2`, `3`, `8` and `17`.
+- **`8`'s steps**, at a commit of the change: 28 steps, 0 failed; every line
+  of the checks #369's but the bases. **`17`'s two checks**: #94's two
+  lines.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| W1 | **The workflows**: `1`, `2`, `3`, `8` and `17` run from the push, and no other; the push's earlier commits start none; a scheduled run aside. | another set | H: `which_workflows.py` |
+| W2 | **`1`**: green; its notices #177's, "63 of 63 tests passed" at `win32`, `win-arm64` and `freebsd` among them; the compilers' versions, MSYS2's cache warnings and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: MSVC's `/W4 /WX` and its C library do not run here |
+| W3 | **`2`'s test legs**: each of #266's 180 notices "63 tests, N passed, …" again, "as pinned", times aside. `file_test`, whole, passes at `gaisler ncc`'s rv32 and rv64, at `rh850` and `rh850-soft`, at `tc161` and `tc162`, and at `wasm`; `random_test` passes or fails as pinned at AVR, the MSP430, RX and ERC32. | another notice, or a difference from a pin | M–H: run here at Cortex-M, Cortex-R, RISC-V and Xtensa; at the others the simulators' file calls are read, not run |
+| W4 | **`2`'s other counts of the tests**, those of #266: "63 of 63" at `tcc`, `hexagon` and `cheri-run`; the test binaries linked with libatomic, or holding the 64-bit atomic, a hardware division, or Armv6, VFP or RX FPU instructions. | another count | H at the Arm legs, counted here; M–H at the rest |
+| W5 | **`2`'s compile and tier checks**: #266's lines; at `e200`, `random_test.c` still what NXP's compiler fails on at `-O2` in VLE, and no other unit. | another line, or a failure | M–H: the vendors' compilers do not run here |
+| W6 | **`2`'s size and metrics**: as Measured here, "as pinned: 60 rows, 840 figures" and "metrics pins: as pinned, 920 functions, complexity and statements" among them; the build cost's times and slowest header aside. | another figure | M–H: the job's Frama-C is 29, this one's 25 |
+| W7 | **`2`'s other jobs**: green; their notices #266's; times, the processors of `armhf-native`, `cheri-run`'s login time, the Actions cache's warnings and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: GitHub's runners, Docker Hub and the vendors' downloads |
+| W8 | **`3`'s analyzers and coverage**: green; `coverage`'s "MC/DC 2335 / 2464; " and #184's eight rows; every other notice of them #184's, MSVC's "17 finding(s): 0 in the library's headers, 17 in the tests" among them; Cppcheck passing on the three systems. | a failure, or another notice | H for what ran here; M for MSVC's `/analyze` and Cppcheck 2.19 |
+| W9 | **`3`'s CompCert**: green; every leg "as pinned", its notice #184's. | a leg not as pinned, or another notice | M–H: CompCert does not run here |
+| W10 | **The preludes**: at `aarch64-macos`, "19 of N functions store through a stack pointer not 16-aligned, in 19 test(s): " #184's nineteen `main`s, and "47 leave it unaligned between two instructions, in 39 test(s)"; at the two AArch64 Linux legs, "1 of N" and "0", as #184's. N is not predicted. | another count of functions that store or leave it, or another test named | M: the new tests' large buffers are static, and no function that CompCert keeps apart passes arguments on the stack |
+| W11 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #369's but the bases. | a failure, an annotation, or another line | H: run here |
+| W12 | **`17`**: green; its two notices #94's. | another notice, or a failure | H: run here |
+
+**Not predicted**: how many functions CompCert's preludes read; the times;
+the compilers' versions; GitHub's notices of queue times.
+
+### What follows
+
+If W1 to W12 hold, `util/` does what its comments say, as far as this
+reading saw; its verification will say the rest. Next, the author's second
+step: the API of `util/` and `algo/`, every public function's name,
+parameters, result and errors, and each change the author's to decide. Then
+the third: ThreadX's last software part, the adapter's MISRA C:2012
+analysis and a guard against ThreadX's error checking turned off.
