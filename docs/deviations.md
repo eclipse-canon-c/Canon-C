@@ -77164,6 +77164,7 @@ them, what the Eclipse Foundation asked for in the project's progress review.
 | **ID**         | VERIFY-326 |
 | **Date**       | 2026-12-22 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-22 — Scored: U1 to U7 MATCH. CLOSED: seven of seven ("Scored", below). `8` #368, `17` #93 and `20` #7 green; the adapter's test and both examples run on ThreadX's RISC-V 32 and RISC-V 64 ports under QEMU, each without an FPU and with one: 184 checks with contracts on and 145 under `CANON_NO_REQUIRE` at 32 bits, 183 and 144 at 64, each program printing, line for line, what it printed on Linux at its width; what `20` posted before, all of it, unchanged. The Status above is the record as committed. |
 | **Baseline**   | 86394357 (the project's policy files for the Eclipse Foundation, after VERIFY-325's close): `8` #367 green; `17` #92 and `20` #6 (706b9c9b) green, their last runs. |
 | **Scope**      | `tools/threadx/riscv_virt.c` and `riscv_trap.S`, new: what an application gives ThreadX's RISC-V ports, on QEMU's `virt` machine. `tools/threadx/riscv.cmake`, `riscv32imac.cmake`, `riscv32imafdc.cmake`, `riscv64imac.cmake` and `riscv64imafdc.cmake`, new. `tools/threadx/adapter.py`: `riscv CORE` for the four cores, and one class for it and `cortex-m`; its imports written as `which_workflows.py` reads them. `tools/threadx/adapter_test.c`: its 64-bit expectations by `__LP64__`, not `__x86_64__`. `.github/workflows/threadx.yml`: `adapter-riscv`, a job a core. Comments in the two examples and in `integrations/threadx/canon_threadx.h`. `tools/threadx/README.md`, `tools/riscv/README.md`, `docs/threadx/README.md`, `.github/workflows/README.md` row 20, `README.md` and `NOTICE.md`. No code of the header or the examples. |
 | **Category**   | To-do item '92, its seventh record: the second of the software parts the author chose on 2026-12-22, ThreadX's RISC-V ports under QEMU. Nothing of ThreadX is built or run in the workspace that wrote this record. |
@@ -77289,3 +77290,32 @@ where the handler now stops more than the thread at fault; what it should
 do there is the author's to choose. Then the adapter's MISRA C:2012
 analysis and a guard against ThreadX's error checking turned off; then one
 message to Frederic.
+
+### Scored (2026-12-22)
+
+The push of 7b273e96 and 1c3d8fae started `8` #368, `17` #93 and `20` #7,
+each at its first attempt, all three green.
+
+| # | scored |
+|---|--------|
+| U1 | **MATCH.** `8`, `17` and `20` ran from the push, and no other; its earlier commit started none. |
+| U2 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, line for line, its base too; the checks' lines as measured here, "workflow lists: 20 workflows, 876 files their jobs read against their paths: 0 problem(s)" and "11685 .github/workflows/threadx.yml" among them. |
+| U3 | **MATCH.** `17` green, its two notices #92's, and no other annotation. |
+| U4 | **MATCH.** `20`'s ten jobs of #6 green, their 44 notices #6's, every one, the eight hashes of `m4`'s `SHA256SUMS` among them. The artifact `threadx-nucleo-f446re` attached, kept to 2027-03-22. |
+| U5 | **MATCH.** `adapter-riscv (rv32imac)` and `(rv32imafdc)` green, ThreadX built "by its CMake with riscv32imac.cmake" and "by its CMake with riscv32imafdc.cmake"; the test, soft float and hard float, "exit 0; 184 checks, 184 as expected" and "exit 0; 145 checks, 145 as expected"; the examples "2 of 2 exit 0 and print their .out". Each run's 186 and 147 lines, and the examples' 4 and 2, are the i386 run's, line for line. |
+| U6 | **MATCH.** `adapter-riscv (rv64imac)` and `(rv64imafdc)` green, ThreadX built "by its CMake with riscv64imac.cmake" and "by its CMake with riscv64imafdc.cmake"; the test, soft float and hard float, "exit 0; 183 checks, 183 as expected" and "exit 0; 144 checks, 144 as expected"; the examples "2 of 2 exit 0 and print their .out". Each run's 185 and 146 lines, and the examples' 4 and 2, are the x86_64 run's, line for line. |
+| U7 | **MATCH.** The most data and bss, 80268 bytes, and the most text and data, 54590, are one program's, the test with contracts on for `rv64imafdc`, under 96 KiB and under 128: "adapter_test (contracts on) 54546, 44, 80224". |
+
+Seven of seven; `20` posted 64 notices from fourteen jobs, as counted.
+
+**Not predicted.** The jobs took 36 s for `rv32imac`, 41 s for
+`rv32imafdc`, 45 s for `rv64imac` and 40 s for `rv64imafdc`. ThreadX's
+library, 193 objects on each core, was built without a diagnostic, and
+`tx_port.h` gave none at `-Wpedantic`, the risk U5 and U6 named.
+
+**Closed.** The adapter runs on eight of ThreadX's ports: Linux, at both
+widths; the Cortex-M0, M4, M7, M33 and M55; and RISC-V 32 and RISC-V 64, on
+bare metal, each without an FPU and with one. Next of the software the
+author chose on 2026-12-22: failed checks outside threads, what the handler
+does there the author's to choose; then the adapter's MISRA C:2012 analysis
+and a guard against ThreadX's error checking turned off.
