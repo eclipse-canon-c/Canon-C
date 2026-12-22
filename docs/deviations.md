@@ -77329,6 +77329,7 @@ and a guard against ThreadX's error checking turned off.
 | **ID**         | VERIFY-327 |
 | **Date**       | 2026-12-22 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-22 — Scored: V1, V2, V3, V5, V6 and V7 MATCH; V4 MISS. CLOSED: six of seven ("Scored", below). `8` #369, `17` #94 and `20` #8 green; a check that fails outside a thread calls the application's hook and stops everything on every port, 60 of 60 runs of `outside_test.c` as predicted, line for line; the adapter's test and both examples run on the M4's port masking interrupts by priority. V4: what `20` posted before came again as predicted, but three programs' text, said to grow by 4 bytes at least, did not grow. The Status above is the record as committed. |
 | **Baseline**   | 1c3d8fae (VERIFY-326's change; its close is pushed with this): `8` #368, `17` #93 and `20` #7 green. |
 | **Scope**      | `integrations/threadx/canon_threadx.h`: `canon_threadx_contract_handler()` and its account; no other code of the header. `tools/threadx/outside_test.c`, new. `tools/threadx/cortex-m4f-basepri.cmake`, new. `tools/threadx/adapter.py`: `outside_test.c` in every leg, and the leg `cortex-m m4-basepri`. `.github/workflows/threadx.yml`: `m4-basepri` in `adapter-cortex-m`. `docs/threadx/README.md`, `tools/threadx/README.md`, `.github/workflows/README.md` row 20 and `README.md`. No code of `adapter_test.c` or the examples. |
 | **Category**   | To-do item '92, its eighth record: the third of the software parts the author chose on 2026-12-22, failed checks outside threads. The author's choice of 2026-12-22 for them: "Stop everything (Recommended)", the application's hook first. Nothing of ThreadX is built or run in the workspace that wrote this record. |
@@ -77447,3 +77448,36 @@ software parts the author chose on 2026-12-22: the adapter's MISRA C:2012
 analysis, in `20`, which alone has ThreadX's headers, and a guard against
 ThreadX's error checking turned off, without which it reports no wrong call.
 Then one message to Frederic.
+
+### Scored (2026-12-22)
+
+The push of 07d63406, 48eaf071 and 1bb2f292 started `8` #369, `17` #94 and
+`20` #8, each at its first attempt, all three green.
+
+| # | scored |
+|---|--------|
+| V1 | **MATCH.** `8`, `17` and `20` ran from the push, and no other; its two earlier commits started none. |
+| V2 | **MATCH.** `8`'s two jobs green, neither with an annotation; Record coverage's report as run here, line for line, its base too; the checks' lines as measured here, "12215 .github/workflows/threadx.yml" among them. |
+| V3 | **MATCH.** `17` green, its two notices #93's, and no other annotation. |
+| V4 | **MISS.** The fourteen jobs of #7 green; their 64 notices again, 53 the same and eleven of sizes and hashes; every program's data and bss #7's; the four programs' hashes new and the four `.out` files' the same; the artifact attached, kept to 2027-03-22. But of the 40 programs' texts, said to grow by 4 to 600 bytes, 37 grew, by 16 to 320, and three did not grow: the test under `CANON_NO_REQUIRE` for the M7, "67472, 1864, 57324", and for `rv64imac` and `rv64imafdc`, "50714, 44, 63528" and "51362, 44, 63528". |
+| V5 | **MATCH.** On each of the eleven legs, "5 of 5 as expected"; in the logs each of the 55 runs as predicted, line for line, the Linux port's two before `tx_kernel_enter()` without the handler's line. |
+| V6 | **MATCH.** `adapter-cortex-m (m4-basepri)` green, six notices: ThreadX built "by its CMake with cortex-m4f-basepri.cmake"; the test "exit 0; 184 checks, 184 as expected" and "exit 0; 145 checks, 145 as expected", its 186 and 147 lines the i386 run's; "2 of 2 exit 0 and print their .out"; the sizes; and "5 of 5 as expected", its five runs as predicted, line for line. |
+| V7 | **MATCH.** Fifteen jobs and 81 notices, and no other annotation. |
+
+Six of seven.
+
+**The miss, V4.** The changed handler adds 12 bytes to that program's object
+for the M7 and 22 for RISC-V 64, as measured here before the push; the bound
+of 4 bytes was taken from the objects, and a linked program pads its
+functions to their alignment: there the bytes went into padding already
+there. A bound on a linked program's growth starts at 0.
+
+**Not predicted.** The adapter's jobs took 40 to 54 s, where #7's took 21 to
+53; the M4's port masking by priority makes its programs 832 to 2624 bytes
+of text larger than the M4's own.
+
+**Closed.** A failed check has one meaning in each place: a thread at fault
+stops alone, and where none is, the application's hook is called and
+everything stops. Next, the last of the software the author chose on
+2026-12-22: the adapter's MISRA C:2012 analysis, in `20`, and a guard
+against ThreadX's error checking turned off.
