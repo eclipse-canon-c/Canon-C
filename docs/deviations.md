@@ -77676,3 +77676,160 @@ AArch64 leg: 469 where they were 466, and 472 where they were 469.
 **Closed.** `util/` does what its comments say, as far as it was read and
 its tests go. Next, its functions themselves, as the author chose them on
 2026-12-22, before v2.0.0 holds them.
+
+---
+
+## VERIFY-329: Pre-registration — `util/`'s API Before v2.0.0: One Text With Its Length, `str_t`, Taken and Given by Every Header; `cstr_` for the Functions on C Strings; Splits, Reads and Interning That Say Why They Failed; Numbers Read as People Write Them; Log Levels That Are Not `<syslog.h>`'s; and No `goto` Left in the Library; Five Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-329 |
+| **Date**       | 2026-12-23 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 0416d57e (VERIFY-328's change; its close is pushed with this): `1` #178, `2` #267, `3` #185, `8` #370 and `17` #95 green. |
+| **Scope**      | `util/str/`'s five headers, `util/file.h`, `util/parse.h`, `util/log/log.h` and `util/log/log_macros.h`. Their eight tests in `test/util/`, `test/support/file_failures.h`, and two of `test/integration/`: `header_combination_test.c` and `impl_defined_test.c`. `tools/size/size.py` and `tools/metrics/metrics.py`, a row for each type two headers share; the pins of both and of `tools/misra/`; comments of `tools/freestanding/freestanding.py` and of the pins of MIPS and LEON3; the `misra` job's text in `analysis.yml`. `README.md`, `CHEATSHEET.md`, `RELEASES.md`, `docs/design-decisions.md` (API-003) and seven documents more; the notes of MISRA-DEV-014, 019 and 020 and of MISRA-TOOL-006 in this file. Nothing of `core/`, `semantics/`, `data/` or `algo/`. |
+| **Category**   | The second of three steps, in the author's order of 2026-12-22: "Fixes, API, then ThreadX (Recommended)". Its first half; `algo/`'s API is the next record's. `util/` is tested, not proved: its verification comes later. |
+
+### What was found
+
+`util/`'s public functions were read on 2026-12-22 for their names,
+parameters, results and errors, before v2.0.0, the first release that would
+hold them. Each did what its comment said. What was wrong was between them,
+and each of these was run here:
+
+- **Two types for one thing**: `core/slice.h`'s `str_t` and
+  `util/str/str_view.h`'s `str_view_t`, the same two members, three days
+  apart in February 2026. No commit and no record says why.
+- **One prefix for two kinds of text**: `str_equal` took two `str_t`s,
+  `str_equals` two C strings.
+- **`str_split` gave parts without a length**: `parts[0]` of "a,b,c",
+  printed, was the whole line; and the parts there was no room for were left
+  out, with nothing said.
+- **None, whatever the reason**: a file that is missing, one that may not
+  be read, one longer than the arena; in `intern.h`, a full table and a
+  full arena.
+- **A file cut at its first zero byte**: 2 bytes of 5.
+- **`parse_i64("010")` was 8, and "08:30" gave 0**, a leading zero being
+  octal, as in C source. A number too large was the same error as "abc".
+- **`log.h` did not compile after `<syslog.h>`**, whose macros `LOG_INFO` and
+  the like are; and before it, a level given to `log_msg` was `syslog`'s
+  number, printed as "[????] ".
+- **The README said that every module of `util/` returns a `Result`.** Most
+  did not.
+
+### What is decided
+
+By the author, 2026-12-22, each time the option recommended; API-003 in
+`docs/design-decisions.md` gives the reasons:
+
+- **"Only str_t"**: `str_view_t` goes, with the functions `core/slice.h`
+  already has. `str_view.h` keeps comparing, finding a character and copying
+  to a C string, and gains a trim.
+- **"Yes, cstr_"**: the 14 functions on C strings begin with `cstr_`.
+- **"Lengths and an error"**: a split gives `str_t` parts, or
+  `ERR_CAPACITY_EXCEEDED`. `str_split_to_parts` and `str_rejoin` go; `str_join`
+  takes the parts of a split.
+- **"Reason and length"**: `file_read_all_arena` returns
+  `Result<str_t, Error>`, the writes take a `str_t`, and `file_read_all`,
+  which copied to the heap, goes.
+- **"A Result with the reason"**: `intern_string` too.
+- **"Numbers", "Log level names"**: decimal, or hex after `0x`, and
+  `ERR_OVERFLOW`; `LOG_LEVEL_INFO` and its two likes, and `LOG_INFO_MSG` and
+  its two gone.
+
+And in the change itself, no choice of the API:
+
+- **`file.h`'s five `goto`s go.** The function that opens a file closes it,
+  once, and what can fail in between is a function of its own.
+- **`option_usize`, `result_usize_Error` and `result_str_t_Error` are each
+  made by the first header that needs it**, under a guard, as
+  `result__Bool_Error` is, so that the headers go together in any order.
+- **The size and metrics tools count such a type once**, in a row of its
+  own, as they did `result__Bool_Error`: `data/bitset.h` and `util/file.h`
+  no longer count one alone.
+- **RX's pins keep a comment that names old lines** of
+  `impl_defined_test.c`: a change under `tools/renesas/` would start `9`'s
+  `satdiag`, a closed experiment, and it waits for one that must.
+
+### Measured here
+
+- **Each decision undone** in a copy of the headers, 20 changes: the tests
+  notice each one. One had to be made to: its first form could not tell a
+  rewind that failed from one whose answer was not looked at.
+- **v1.3.0's own 51 test programs**, their names changed as `RELEASES.md`'s
+  tables now say, by a script: 40 pass, ten fail where they expect a
+  behaviour that has changed, and one tests `SCOPE_DEFER`, which is gone.
+- **The ten changed tests** by GCC 13 and 14, Clang 18 and TinyCC, at four
+  levels, in C99, C11 and C17, as shipped, with the checks off, with
+  `CANON_LIFETIME_DEBUG` and with `CANON_NO_GNU_EXTENSIONS`: 1520 runs, none
+  failed. The whole suite, Debug and Release, lifetime tokens off and on:
+  63 of 63 each. GCC 14's address and undefined-behaviour sanitizers, and
+  Valgrind: nothing. The fuzz twins of six tests, a million inputs each from
+  a driver written here: nothing.
+- **Under qemu-user**, at the ARM926EJ-S, the ARM1136JF-S, Armv8-A's 32-bit
+  state, PowerPC 750, `ppc64`, `ppc64le`, `loongarch64` and SPARC64: 640
+  runs of the ten, none failed.
+- **On bare metal under QEMU**, the whole suite: Cortex-M0+, M4, M7, M33 and
+  M55 with newlib and picolibc, Cortex-R5 and R52, RV32 and RV64, and
+  Xtensa's lx106, four build types each: 60 of 60 as pinned.
+- **For Windows**: the ten tests built by Ubuntu's MinGW-w64 GCC 13, in C99
+  and C11, at four levels, 80 of 80 with no diagnostic. They are not run
+  here.
+- **Size**: `size.py`'s totals at `-Os` and `-O2`, as shipped and with checks
+  off: cortex-m0plus 45580, 31442, 62702 and 45746 bytes; cortex-m4 44970,
+  31392, 60078 and 44130; rv32imac 53794, 36312, 73562 and 51854. "424373
+  tokens". 63 rows, where there were 60.
+- **Metrics**: "cyclomatic complexity 1: 213; 2 to 5: 587; 6 to 10: 107; 11
+  to 20: 13; over 20: 1; statements 9644 in all"; the statements' bands "up
+  to 10: 616; 11 to 20: 186; 21 to 40: 95; 41 to 60: 20; over 60: 4", the
+  fourth `file_read_stream_`, 61.
+- **Coverage**: MC/DC 2336 of 2450: `file.h` 51 of 54, `parse.h` 64 of 64,
+  `intern.h` 21 of 24, `str_join.h` 44 of 46, `str_split.h` 46 of 48,
+  `str_view.h` 22 of 22, and no other row changed.
+- **The analyzers**: `gcc -fanalyzer` and `clang --analyze` nothing in the
+  changed tests; the MISRA scan "real 63; canary 3; total 66", of which six
+  are others, in 36 pairs; CERT C none in the library's code; clang-tidy and
+  Cppcheck 2.13.0 nothing. clang-tidy had found three in a first version of
+  `str_split_test.c`, whose arrays now start with a value.
+- **The tiers**: 88 headers, 76 freestanding and 12 refused, each calling the
+  same C functions; under `-ffinite-math-only` 59 compile and 24 are refused;
+  AVR 34, 47 and 2; ten bare-metal targets at three levels, 235 units each,
+  0 failed.
+- **What the Arm binaries hold**: as #266's `armel` and `armhf-v8` count it,
+  but that at the ARM1136JF-S, in Release, `file_test` holds an Armv6
+  instruction: 12 binaries where there were 11.
+- **`which_workflows.py`**: `1`, `2`, `3`, `8` and `17`.
+- **`8`'s steps**, at a commit of the change: 28 steps, 0 failed; every line
+  of the checks #370's but the bases and four: "pins: 36 pair(s), 63
+  finding(s); 0 problem(s)", "size pins: 63 rows; 0 problem(s)", "metrics
+  pins: 921 functions in 56 rows; 0 problem(s)" and the size of
+  `analysis.yml`. **`17`'s two checks**: #95's two lines.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| X1 | **The workflows**: `1`, `2`, `3`, `8` and `17` run from the push, and no other; the push's earlier commits start none; a scheduled run aside. | another set | H: `which_workflows.py` |
+| X2 | **`1`**: green; its notices #178's, "63 of 63 tests passed" at `win32`, `win-arm64` and `freebsd` among them; the compilers' versions, MSYS2's cache warnings and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: MSVC's `/W4 /WX` and its C library do not run here |
+| X3 | **`2`'s test legs**: each of #267's 180 notices "63 tests, N passed, …" again, "as pinned", times aside. `file_test`, whole, passes at `gaisler ncc`'s rv32 and rv64, at `rh850` and `rh850-soft`, at `tc161` and `tc162`, and at `wasm`; at RX, MIPS and LEON3, `impl_defined_test`'s failures are as many as before. | another notice, or a difference from a pin | M–H: run here at Cortex-M, Cortex-R, RISC-V and Xtensa; at the others the simulators' file calls are read, not run |
+| X4 | **`2`'s other counts of the tests**, those of #267: "63 of 63" at `tcc`, `hexagon` and `cheri-run`; the test binaries linked with libatomic, or holding the 64-bit atomic, a hardware division, or VFP or RX FPU instructions, or Armv6's; but 12 with Armv6's, for 11, at `armel`'s two Release legs at the ARM1136. | another count | H at the Arm legs, counted here; M–H at the rest |
+| X5 | **`2`'s compile and tier checks**: #267's lines; at `e200`, `random_test.c` still what NXP's compiler fails on at `-O2` in VLE, and no other unit. | another line, or a failure | M–H: the vendors' compilers do not run here |
+| X6 | **`2`'s size and metrics**: as Measured here, "as pinned: 63 rows, 882 figures" and "metrics pins: as pinned, 921 functions, complexity and statements" among them; the build cost's times and slowest header aside. | another figure | M–H: the job's Frama-C is 29, this one's 25 |
+| X7 | **`2`'s other jobs**: green; their notices #267's; times, the processors of `armhf-native`, `cheri-run`'s login time, the Actions cache's warnings and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: GitHub's runners, Docker Hub and the vendors' downloads |
+| X8 | **`3`'s analyzers and coverage**: green; `coverage`'s "MC/DC 2336 / 2450; " and #185's eight rows; `misra`'s "real 63; canary 3; total 66" again, and its pins' notice "as pinned: 63 real finding(s) in 36 file and rule pair(s)"; every other notice of them #185's, MSVC's "17 finding(s): 0 in the library's headers, 17 in the tests" among them; Cppcheck passing on the three systems. | a failure, or another notice | H for what ran here; M for MSVC's `/analyze` and Cppcheck 2.19 |
+| X9 | **`3`'s CompCert**: green; every leg "as pinned", its notice #185's. | a leg not as pinned, or another notice | M: CompCert does not run here, and at Apple silicon a test's `main` of 512 bytes or more stops under 3.18: the changed tests' are estimated, not measured |
+| X10 | **The preludes**: at `aarch64-macos`, "19 of N functions store through a stack pointer not 16-aligned, in 19 test(s): " #185's nineteen `main`s, and "47 leave it unaligned between two instructions, in 39 test(s)"; at the two AArch64 Linux legs, "1 of N" and "0", as #185's. N is not predicted. | another count of functions that store or leave it, or another test named | M: as X9 |
+| X11 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #370's but the bases and the four named under Measured here. | a failure, an annotation, or another line | H: run here |
+| X12 | **`17`**: green; its two notices #95's. | another notice, or a failure | H: run here |
+
+**Not predicted**: how many functions CompCert's preludes read; the times;
+the compilers' versions; GitHub's notices of queue times.
+
+### What follows
+
+If X1 to X12 hold, `util/` has the functions v2.0.0 releases. Next, `algo/`'s,
+as the author chose them on the same day: a map with a context and no short
+output, options where an index may be missing, one form of the fold that can
+fail, empty arrays, and typed macros that check the function they are given.
+Then the third step: ThreadX's last software part, the adapter's MISRA C:2012
+analysis and a guard against ThreadX's error checking turned off.
