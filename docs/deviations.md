@@ -77319,3 +77319,131 @@ bare metal, each without an FPU and with one. Next of the software the
 author chose on 2026-12-22: failed checks outside threads, what the handler
 does there the author's to choose; then the adapter's MISRA C:2012 analysis
 and a guard against ThreadX's error checking turned off.
+
+---
+
+## VERIFY-327: Pre-registration — '92, ThreadX's Eighth Record: a Canon-C Check That Fails Outside a Thread, as the Author Chose, Calls the Application's Hook and Then Stops Everything; Tested on Every Port in Five Places, and on the Cortex-M4's Port Built to Mask Interrupts by Priority
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-327 |
+| **Date**       | 2026-12-22 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 1c3d8fae (VERIFY-326's change; its close is pushed with this): `8` #368, `17` #93 and `20` #7 green. |
+| **Scope**      | `integrations/threadx/canon_threadx.h`: `canon_threadx_contract_handler()` and its account; no other code of the header. `tools/threadx/outside_test.c`, new. `tools/threadx/cortex-m4f-basepri.cmake`, new. `tools/threadx/adapter.py`: `outside_test.c` in every leg, and the leg `cortex-m m4-basepri`. `.github/workflows/threadx.yml`: `m4-basepri` in `adapter-cortex-m`. `docs/threadx/README.md`, `tools/threadx/README.md`, `.github/workflows/README.md` row 20 and `README.md`. No code of `adapter_test.c` or the examples. |
+| **Category**   | To-do item '92, its eighth record: the third of the software parts the author chose on 2026-12-22, failed checks outside threads. The author's choice of 2026-12-22 for them: "Stop everything (Recommended)", the application's hook first. Nothing of ThreadX is built or run in the workspace that wrote this record. |
+
+### What is missing
+
+The adapter's contract handler calls the application's hook, then suspends
+the thread whose check failed, as the author chose on 2026-12-21
+(VERIFY-321). It takes that thread from `tx_thread_identify()`, which names
+the current thread whoever asks. Outside a thread that is the wrong one, or
+none, by ThreadX's sources:
+
+- in an interrupt handler, the thread the interrupt stopped: it is
+  suspended, having done nothing wrong, and the handler loops in the
+  interrupt;
+- in a timer's expiration function, ThreadX's own timer thread: it is
+  suspended, every sleep, wait and timer stops ending, and the other
+  threads and the interrupts run on;
+- in `tx_application_define()`, none: the handler loops, and nothing starts.
+
+The guide said so and advised against checked calls there; no test ran
+them. And the commonest mistake there is itself a failed check: a call that
+waits, which ThreadX refuses anywhere but in a thread (`TX_WAIT_ERROR`).
+
+### What is decided
+
+- **Outside a thread, everything stops**, the author's choice: after the
+  hook, ThreadX's interrupts off and an endless loop, which a watchdog can
+  end. In a thread, as before.
+- **`tx_thread_sleep(0)` tells which**, after the hook: by ThreadX's source
+  it returns at once, `TX_SUCCESS` in a thread of the application, and
+  `TX_CALLER_ERROR` where there is no current thread, in an interrupt or at
+  start-up, and in the timer thread. No function or parameter is added; the
+  hook keeps its form, and may ask the same.
+- **The hook comes first, before any call to ThreadX.** On the Linux port
+  the lock that stands for its interrupts is made by `tx_kernel_enter()`:
+  before it, a call to ThreadX waits for good. There the handler stops so,
+  the hook called.
+- **"Interrupts off" is `tx_interrupt_control()`'s**, with `TX_INT_DISABLE`,
+  or, on a Cortex-M port built to mask by priority (`TX_PORT_USE_BASEPRI`),
+  with `TX_PORT_BASEPRI`: there the call writes BASEPRI, and
+  `TX_INT_DISABLE`, 1, masks nothing on a chip with fewer than 8 bits of
+  priority, an STM32's 4 among them.
+- **`outside_test.c`**, one program built for five places: its check fails
+  in a thread, before `tx_kernel_enter()`, in `tx_application_define()`, in
+  the tick's interrupt, or in a timer's function; in the last three it is a
+  call that waits. Three witnesses, a thread that never sleeps, a timer's
+  function and the interrupt, are seen to run first, and each would say it
+  runs on, once the handler has turned the interrupts off. In a thread, the
+  control, all three do, and the program exits 0. In the other four
+  `adapter.py` watches 2 seconds, 200 ticks, after the handler's last line,
+  takes any more output, or an exit, as a failure, and ends the program. The
+  program also says what the handler calls: the thread it suspends, or the
+  interrupts off. The interrupt runs its witness by the linker's `--wrap` of
+  `_tx_timer_interrupt`, the same on every port.
+- **`cortex-m m4-basepri`**, a leg and a job: the M4's port with
+  `TX_PORT_USE_BASEPRI`, for all of the test, the examples and
+  `outside_test.c`, ThreadX's own builds not trying it.
+- **The guide** says what to keep in mind there: no wait, a small hook, the
+  1024 bytes of the timer thread's stack.
+
+### Measured here
+
+- **`outside_test.c` on a toy kernel written here**, not ThreadX: threads
+  and a timer thread that preempt each other, a tick, interrupts that can be
+  turned off, and what `tx_thread_sleep(0)` returns as ThreadX's source has
+  it. With the new handler, the five outputs of V5. With the handler as it
+  was: in the interrupt, "handler: suspends the thread witness"; in the
+  timer's function, "handler: suspends the thread System Timer Thread",
+  then "after: a thread runs on" and "after: an interrupt runs on"; and the
+  leg fails, naming the places. The witnesses speak only once the handler
+  has made its call: with 25 ms put between the hook and that call, where
+  interrupts are rightly still on, a first version took the ticks that came
+  there for a failure, and this one does not.
+- **`adapter.py`'s legs, end to end**, but `linux i386` (no 32-bit C headers
+  here), eleven of twelve, on stand-ins for ThreadX: `outside_test.c` built
+  as in CI, `--wrap` with each toolchain, `write` of glibc, newlib and
+  picolibc, each QEMU board: 5 of 5 on each, about 10 s a leg.
+- **The changed header**, by GCC, Clang, `arm-none-eabi-gcc` and
+  `riscv64-unknown-elf-gcc` for every core, with the test both ways, the
+  examples and `outside_test.c`: 103 compilations at Canon-C's warnings, no
+  diagnostic. The Cortex-M4's handler calls `tx_interrupt_control` with 1,
+  and with 0x40 under `TX_PORT_USE_BASEPRI`.
+- **What the programs gain**: 4 to 22 bytes of text each in their own object;
+  and from ThreadX's library, where they did not have them, its
+  `tx_thread_interrupt_control` and, in the examples, `tx_thread_sleep`.
+- **The timer thread's stack**, on `rv64imafdc`, the deepest: 208 bytes from
+  the timer's function to the C library's `write`, about 128 of ThreadX's
+  frames above it, and 528 for an interrupt: 864 of 1024.
+- **The Linux port's lock before `tx_kernel_enter()`**: a static, zero
+  mutex, whose second lock by its owner waits here for good.
+- **`which_workflows.py`**: `8`, `17` and `20`.
+- **`8`'s steps**, at a commit of the change: 28 steps, 0 failed; every
+  line of the checks #368's but the bases and "12215
+  .github/workflows/threadx.yml". **`17`'s two checks**: #93's two lines.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| V1 | **The workflows**: `8`, `17` and `20` run from the push, and no other; the push's two earlier commits start none. | another set | H: `which_workflows.py` |
+| V2 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #368's but the bases and "12215 .github/workflows/threadx.yml". | a failure, an annotation, or another line | H: run here |
+| V3 | **`17`**: green; its two notices #93's, and no other annotation. | another notice, or a failure | H: run here |
+| V4 | **What `20` posted before**: the fourteen jobs of #7 green, their 64 notices again, the counts and the examples as there, but for sizes and hashes: each program's text 4 to 600 bytes more, its data and bss the same; and in `m4`'s `SHA256SUMS` the four programs' hashes new, the four `.out` files' the same. The artifact `threadx-nucleo-f446re` attached. | a failure, another notice, or a size or hash otherwise | H: 4 to 22 bytes in each object here; two small functions of ThreadX's library, unoptimized, at most |
+| V5 | **The five places, on the eleven legs of #7**: a notice each, "outside_test.c, …: a check that fails in a thread suspends that thread, and a thread, a timer's function and an interrupt run on; one that fails before tx_kernel_enter(), in tx_application_define(), in an interrupt or in a timer's function stops everything, nothing printed in the 2 s after: 5 of 5 as expected". In the logs, in the interrupt and in the timer's function: the program's name, "before: a thread, a timer's function and an interrupt run", "hook: canon_threadx_error: TX_WAIT_ERROR", "handler: interrupts off", and nothing more. | a place that differs, on any leg | M: ThreadX itself in these places for the first time here |
+| V6 | **`adapter-cortex-m (m4-basepri)`**: green; six notices: ThreadX built "by its CMake with cortex-m4f-basepri.cmake"; the test "exit 0; 184 checks, 184 as expected" and "exit 0; 145 checks, 145 as expected", each run printing, line for line, what it printed at i386; "2 of 2 exit 0 and print their .out"; the sizes; and V5's notice. | a build, a count, or a line that differs | M: the port masking by priority, built by no one of ThreadX's builds |
+| V7 | **`20` as a whole**: fifteen jobs and 81 notices, V4's 64, V5's eleven and V6's six, and no other annotation. | another number, or an annotation of another kind | H: counted |
+
+**Not predicted**: the jobs' times; the sizes past V4's bound.
+
+### What follows
+
+If V1 to V7 hold, a failed check has one meaning in each place: a thread at
+fault stops alone, and where none is, everything does. Next, the last of the
+software parts the author chose on 2026-12-22: the adapter's MISRA C:2012
+analysis, in `20`, which alone has ThreadX's headers, and a guard against
+ThreadX's error checking turned off, without which it reports no wrong call.
+Then one message to Frederic.
