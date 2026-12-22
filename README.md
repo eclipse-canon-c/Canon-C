@@ -296,9 +296,9 @@ For current numbers, see:
   status ThreadX returns as an `Error`, `ERR_TIMEOUT` where a wait ran out,
   passes a call ThreadX refuses as wrong to the contract handler, puts
   Canon-C's arenas on byte pools, and stops only the thread whose check
-  failed; tested against ThreadX itself on its Linux port and on its
-  Cortex-M4 port under QEMU, with two example programs (VERIFY-320 to
-  VERIFY-323).
+  failed; tested against ThreadX itself on its Linux port and, under
+  QEMU, on its ports for the Cortex-M0, M4, M7, M33 and M55, with two
+  example programs (VERIFY-320 to VERIFY-325).
 - **`docs/cert-cwe.md`** — CERT C: the 19 clang-tidy checks CI runs on the
   library's code, each mapped to its CERT guideline, ISO/IEC TS 17961 and
   CWE as CERT gives them, what they found, and what is not checked

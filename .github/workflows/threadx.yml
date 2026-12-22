@@ -23,16 +23,21 @@ name: "20 · ThreadX"
 # its examples, docs/threadx/examples/: each built by both jobs as the test
 # is, with contracts on, run by adapter-linux, what it prints compared with
 # its .out file. VERIFY-323: adapter-cortex-m4 links the test and the
-# examples against ThreadX's Cortex-M4 port, with tools/threadx/cortex_m4.c
-# and the start-up and linker script of Canon-C's Cortex-M tests
-# (tools/cortexm/), and runs each on QEMU's mps2-an386, a Cortex-M4F, as
-# adapter-linux runs them. VERIFY-324: the author's NUCLEO-F446RE.
-# adapter-cortex-m4 links the same objects for the board's memory and its
-# clock, runs each on QEMU's netduinoplus2, an STM32F405 with that memory,
-# runs the author's script, tools/threadx/nucleo.py, on them there, and
-# attaches them, with what each printed, as the artifact
-# threadx-nucleo-f446re, which the author's run of the script flashes to
-# the board by OpenOCD. Map: .github/workflows/README.md.
+# examples against ThreadX's Cortex-M4 port, with what the port takes from
+# an application (tools/threadx/cortex_m.c) and the start-up and linker
+# script of Canon-C's Cortex-M tests (tools/cortexm/), and runs each on
+# QEMU's mps2-an386, a Cortex-M4F, as adapter-linux runs them. VERIFY-324:
+# the author's NUCLEO-F446RE. adapter-cortex-m4 links the same objects for
+# the board's memory and its clock, runs each on QEMU's netduinoplus2, an
+# STM32F405 with that memory, runs the author's script,
+# tools/threadx/nucleo.py, on them there, and attaches them, with what each
+# printed, as the artifact threadx-nucleo-f446re, which the script flashes
+# to the board by OpenOCD. VERIFY-325: adapter-cortex-m, one job a core of
+# Canon-C's Cortex-M tests under QEMU, does as much on ThreadX's port for
+# each: the Cortex-M0 port for m0plus, on QEMU's micro:bit, and the M4's,
+# M7's, M33's and M55's, the last two wholly in their Secure state, on the
+# boards those tests use; m4's job makes the board's programs as
+# adapter-cortex-m4 did. Map: .github/workflows/README.md.
 
 on:
   push:
@@ -40,8 +45,8 @@ on:
     # The files its jobs read (VERIFY-167): this file, the install action,
     # the pin, the probe, the adapter, its tests and the guide's examples,
     # the headers of Canon-C the adapter includes, and what of Canon-C's
-    # Cortex-M tests under QEMU adapter-cortex-m4 builds and runs with
-    # (VERIFY-323).
+    # Cortex-M tests under QEMU adapter-cortex-m builds and runs with
+    # (VERIFY-323, VERIFY-325).
     paths:
       - '.github/workflows/threadx.yml'
       - '.github/actions/apt-install/**'
@@ -158,8 +163,15 @@ jobs:
           WIDTH: ${{ matrix.width }}
         run: python3 tools/threadx/adapter.py linux "$WIDTH"
 
-  adapter-cortex-m4:
-    name: "adapter-cortex-m4"
+  adapter-cortex-m:
+    # One job a core of Canon-C's Cortex-M tests under QEMU, ThreadX's port
+    # for each (VERIFY-325; m4 since VERIFY-321, its job adapter-cortex-m4
+    # until VERIFY-325); m4's makes the NUCLEO-F446RE's programs too.
+    name: "adapter-cortex-m (${{ matrix.cpu }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [m0plus, m4, m7, m33, m55]
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin).
     runs-on: ubuntu-24.04
@@ -176,17 +188,21 @@ jobs:
         with:
           cache-name: cortex-m-ubuntu
           packages: qemu-system-arm gcc-arm-none-eabi libnewlib-arm-none-eabi picolibc-arm-none-eabi
-      - name: "The adapter built for the Cortex-M4F, hard float, and run on QEMU's mps2-an386; the NUCLEO-F446RE's programs on QEMU's STM32F405 (tools/threadx/adapter.py)"
+      - name: "The adapter against ThreadX's port for ${{ matrix.cpu }}, run on its QEMU board; for m4, the NUCLEO-F446RE's programs on QEMU's STM32F405 (tools/threadx/adapter.py)"
         timeout-minutes: 15
-        run: python3 tools/threadx/adapter.py cortex-m4
+        env:
+          CPU: ${{ matrix.cpu }}
+        run: python3 tools/threadx/adapter.py cortex-m "$CPU"
       - name: "The NUCLEO-F446RE's script on QEMU's STM32F405 (tools/threadx/nucleo.py --qemu)"
         # What the author runs on the board, run here on the programs the
         # board is given, under QEMU in place of OpenOCD (VERIFY-324).
+        if: ${{ matrix.cpu == 'm4' }}
         timeout-minutes: 10
         run: python3 tools/threadx/nucleo.py --qemu threadx_adapter_out/threadx-nucleo-f446re
       - name: "The NUCLEO-F446RE's programs, for the author's run on the board"
         # The artifact nucleo.py takes: the four programs, what each
         # printed under QEMU's STM32F405, and SHA256SUMS (VERIFY-324).
+        if: ${{ matrix.cpu == 'm4' }}
         uses: actions/upload-artifact@v6
         with:
           name: threadx-nucleo-f446re

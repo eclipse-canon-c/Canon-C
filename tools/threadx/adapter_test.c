@@ -3,8 +3,9 @@
  * itself (VERIFY-321).
  *
  * Built and run by tools/threadx/adapter.py on ThreadX's Linux port, at
- * x86_64 and at i386, and on its Cortex-M4 port under QEMU's mps2-an386
- * (VERIFY-323), twice at each: as it is, and with CANON_NO_REQUIRE.
+ * x86_64 and at i386, and on its Cortex-M0, M4, M7, M33 and M55 ports
+ * under QEMU (VERIFY-323, VERIFY-325), twice at each: as it is, and with
+ * CANON_NO_REQUIRE.
  * Each check prints "case NAME got N expected N ok|DIFFERS"; the last line
  * is "adapter_test: N checks, M as expected", and the program exits 0 only
  * if M is N.

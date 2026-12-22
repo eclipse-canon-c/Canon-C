@@ -12,6 +12,12 @@
  * runs the constructors and calls main. picolibc's semihosting start file
  * does as much for picolibc, and is used as it is.
  *
+ * The vector table's PendSV and SysTick entries are a program's own
+ * PendSV_Handler and SysTick_Handler where it has them, else the fault
+ * handler (VERIFY-325): ThreadX's programs give them, its port the one,
+ * tools/threadx/cortex_m.c the other (tools/threadx/), on every core,
+ * the Cortex-M0 too, which has no VTOR to point at another table.
+ *
  * A fault ends the run through semihosting, with exit status 70.
  */
 #include <stdio.h>
@@ -32,6 +38,8 @@ extern void __libc_init_array(void);
 
 void canon_reset_handler(void);
 void canon_fault_handler(void);
+void PendSV_Handler(void) __attribute__((weak, alias("canon_fault_handler")));
+void SysTick_Handler(void) __attribute__((weak, alias("canon_fault_handler")));
 void _init(void);
 void _fini(void);
 
@@ -49,7 +57,7 @@ void (*const canon_vectors[16])(void) = {
     canon_fault_handler, canon_fault_handler, canon_fault_handler,
     canon_fault_handler, canon_fault_handler, 0, 0, 0, 0,
     canon_fault_handler, canon_fault_handler, 0,
-    canon_fault_handler, canon_fault_handler,
+    PendSV_Handler, SysTick_Handler,
 };
 
 void canon_fault_handler(void)

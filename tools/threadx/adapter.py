@@ -3,7 +3,7 @@
 against ThreadX itself, at the pin (VERIFY-321).
 
     python3 tools/threadx/adapter.py linux x86_64|i386
-    python3 tools/threadx/adapter.py cortex-m4
+    python3 tools/threadx/adapter.py cortex-m m0plus|m4|m7|m33|m55
 
 Each leg fetches ThreadX by threadx.py, the pinned commit by its hash,
 checked against its pinned manifest, and builds its library as ThreadX's
@@ -20,30 +20,34 @@ other, and runs each; and compiles each with Clang too. A leg fails if
 ThreadX does not build, a build of the test fails or warns, or a run does
 not end "adapter_test: N checks, N as expected" with exit 0.
 
-"cortex-m4" builds the library with Ubuntu's arm-none-eabi-gcc through
-cortex-m4f.cmake (ThreadX's cmake/cortex_m4.cmake with the FPU of the
-author's Nucleo, -mfloat-abi=hard -mfpu=fpv4-sp-d16), then adapter_test.c
-for it, both ways, at Canon-C's warnings and -O2, with
-CANON_LIFETIME_NO_ATOMICS as Canon-C's Cortex-M builds have it, and links
-each as Canon-C's Cortex-M tests under QEMU are linked
-(tools/cortexm/cortexm.py: its startup.c, its cortexm.ld, newlib and its
-semihosting library, rdimon), with cortex_m4.c, what ThreadX's port takes
-from an application: a vector table with the port's PendSV_Handler and the
-tick's SysTick_Handler, and _tx_initialize_low_level (VERIFY-323). It runs
-each on QEMU's mps2-an386, a Cortex-M4F, as cortexm.py runs Canon-C's
-tests there, and fails as "linux" does. Then the author's NUCLEO-F446RE's
+"cortex-m CPU" is ThreadX's port for one of the Cortex-M cores Canon-C's
+own tests run under QEMU (tools/cortexm/cortexm.py): the Cortex-M0 port
+for m0plus, and the M4's, M7's, M33's and M55's (VERIFY-323, VERIFY-325).
+It builds the library with Ubuntu's arm-none-eabi-gcc through the core's
+toolchain file here, ThreadX's own for the port with the core's flags as
+cortexm.py has them (cortex-m4f.cmake, cortex-m0plus.cmake, ...), then
+adapter_test.c for the core, both ways, at Canon-C's warnings and -O2,
+with CANON_LIFETIME_NO_ATOMICS as Canon-C's Cortex-M builds have it, and
+links each as Canon-C's Cortex-M tests under QEMU are linked: its
+startup.c, its cortexm.ld with the board's memory, newlib and its
+semihosting library, rdimon; with cortex_m.c, what ThreadX's port takes
+from an application, _tx_initialize_low_level and the tick's
+SysTick_Handler, built for the board's clock. It runs each on the core's
+QEMU board, as cortexm.py runs Canon-C's tests there, and fails as
+"linux" does. For m4 it then builds the author's NUCLEO-F446RE's
 programs (VERIFY-324): the same objects, linked for the board's memory
-with cortex_m4.c for its clock at reset, as nucleo.py gives them; each run
-on QEMU's netduinoplus2, an STM32F405 with that memory at those addresses,
-and failing the leg unless it exits 0 and prints what it printed on
-mps2-an386. They are kept in threadx_adapter_out/threadx-nucleo-f446re/,
-with what each printed and SHA256SUMS: the artifact the job attaches,
-which nucleo.py runs on the board.
+with cortex_m.c for its clock at reset, as nucleo.py gives them; each run
+on QEMU's netduinoplus2, an STM32F405 with that memory at those
+addresses, and failing the leg unless it exits 0 and prints what it
+printed on mps2-an386. They are kept in
+threadx_adapter_out/threadx-nucleo-f446re/, with what each printed and
+SHA256SUMS: the artifact the job attaches, which nucleo.py runs on the
+board.
 
 Both legs build the guide's examples too, docs/threadx/examples/*.c, as
 the test is built, with contracts on, run each, and compare what it prints
 with its .out file beside it: a leg fails if one differs or does not exit
-0. "cortex-m4" posts the size of each program too, as arm-none-eabi-size
+0. "cortex-m" posts the size of each program too, as arm-none-eabi-size
 gives it.
 
 Each leg posts its results as notices.
@@ -70,16 +74,24 @@ TEST = os.path.join(HERE, 'adapter_test.c')
 WARN = ['-std=c99', '-Wall', '-Wextra', '-Wpedantic', '-Werror', '-O2']
 CANON = ['-I', ROOT, '-I', os.path.join(ROOT, 'integrations', 'threadx')]
 MODES = (('contracts on', []), ('CANON_NO_REQUIRE', ['-DCANON_NO_REQUIRE']))
-HARD = ['-mthumb', '-mcpu=cortex-m4', '-mfloat-abi=hard', '-mfpu=fpv4-sp-d16',
-        '-DCANON_LIFETIME_NO_ATOMICS']
 LIBRARY_SOURCE = 'common/src/tx_initialize_high_level.c'
 RUN_LIMIT = 120      # seconds a run of the test, or of an example
 EXAMPLES = os.path.join(ROOT, 'docs', 'threadx', 'examples')
-LOW_LEVEL = os.path.join(HERE, 'cortex_m4.c')
+LOW_LEVEL = os.path.join(HERE, 'cortex_m.c')
 STARTUP = os.path.join(CORTEXM, 'startup.c')
 LINKER = os.path.join(CORTEXM, 'cortexm.ld')
 NEWLIB = ['--specs=rdimon.specs', '-nostartfiles', '-T', LINKER]
-BOARD = cortexm.CPUS['m4']['qemu'] + cortexm.SEMIHOSTING     # mps2-an386, then the ELF
+# The cores of Canon-C's tests under QEMU (cortexm.CPUS): ThreadX's port
+# for each, the toolchain file here that builds it, and the processor's
+# clock on the core's QEMU board, which SysTick counts (VERIFY-325: 200
+# ticks took 2.0 s on each board, measured with stand-ins for ThreadX).
+CORES = {
+    'm0plus': ('Cortex-M0', 'cortex-m0plus.cmake', 16000000),
+    'm4': ('Cortex-M4', 'cortex-m4f.cmake', 25000000),
+    'm7': ('Cortex-M7', 'cortex-m7f.cmake', 25000000),
+    'm33': ('Cortex-M33', 'cortex-m33f.cmake', 20000000),
+    'm55': ('Cortex-M55', 'cortex-m55f.cmake', 32000000),
+}
 
 
 def examples():
@@ -225,37 +237,45 @@ def counts(out):
     return found, differ, counted
 
 
-def cortex_m4():
-    lib, flags, (commit, digest, files) = build_threadx('cortex-m4f',
-                                                        os.path.join(HERE, 'cortex-m4f.cmake'))
-    gcc, qemu = version('arm-none-eabi-gcc'), version(BOARD[0])
-    title = 'threadx adapter cortex-m4'
+def cortex_m(cpu):
+    port, toolchain, clock = CORES[cpu]
+    flags_cpu = cortexm.CPUS[cpu]['flags'].split() + [cortexm.DEFINES]
+    floats = 'soft float' if '-mfloat-abi=soft' in flags_cpu else 'hard float'
+    board_name = cortexm.CPUS[cpu]['qemu'][2]
+    board = cortexm.CPUS[cpu]['qemu'] + cortexm.SEMIHOSTING     # then the ELF
+    memory = cortexm.memory(cpu, 'newlib').split()
+    lib, flags, (commit, digest, files) = build_threadx(f'cortex-{cpu}',
+                                                        os.path.join(HERE, toolchain))
+    gcc, qemu = version('arm-none-eabi-gcc'), version(board[0])
+    title = f'threadx adapter cortex-{cpu}'
     notice(title, f"ThreadX at {commit[:12]}, its {files} files as pinned, built by its CMake with "
-                  f"cortex-m4f.cmake")
+                  f"{toolchain}")
 
     def compile_c(source, extra, name):
         """The object, and what stopped it if none."""
         obj = os.path.join(OUT, name + '.o')
-        status, out = run(['arm-none-eabi-gcc', *HARD, *WARN, *extra, '-c', source, '-o', obj])
+        status, out = run(['arm-none-eabi-gcc', *flags_cpu, *WARN, *extra, '-c', source, '-o', obj])
         if status != 0:
             return None, f'exit {status}, {diagnostics(out)} diagnostic(s)'
         return obj, None
 
     support = {}
-    for key, name, source, extra in (('startup', 'startup-m4', STARTUP, []),
-                                     ('qemu', 'cortex_m4-m4', LOW_LEVEL, flags),
-                                     ('board', 'cortex_m4-f446re', LOW_LEVEL,
-                                      [*nucleo.DEFINES, *flags])):
+    builds = [('startup', f'startup-{cpu}', STARTUP, []),
+              ('qemu', f'cortex_m-{cpu}', LOW_LEVEL,
+               [f'-DCANON_THREADX_CLOCK_HZ={clock}UL', *flags])]
+    if cpu == 'm4':
+        builds.append(('board', 'cortex_m-f446re', LOW_LEVEL, [*nucleo.DEFINES, *flags]))
+    for key, name, source, extra in builds:
         support[key], why = compile_c(source, extra, name)
         if why:
             raise RuntimeError(f'{os.path.relpath(source, ROOT)} does not compile for the '
-                               f'Cortex-M4F: {why}')
+                               f'{port}: {why}')
 
-    def link(obj, board, elf, label, sizes):
+    def link(obj, board_link, elf, label, sizes):
         """What stopped the link, if anything."""
-        memory = nucleo.LINK if board else []
-        status, out = run(['arm-none-eabi-gcc', *HARD, *NEWLIB, *memory, support['startup'],
-                           support['board' if board else 'qemu'], obj, lib, '-o', elf])
+        extra = nucleo.LINK if board_link else memory
+        status, out = run(['arm-none-eabi-gcc', *flags_cpu, *NEWLIB, *extra, support['startup'],
+                           support['board' if board_link else 'qemu'], obj, lib, '-o', elf])
         if status != 0:
             return f'not linked, exit {status}'
         out = must(['arm-none-eabi-size', elf], f'arm-none-eabi-size {os.path.basename(elf)}')
@@ -267,33 +287,33 @@ def cortex_m4():
     programs = []      # (the board's name for it, its label, its object, what it printed)
     for mode, defines in MODES:
         tag = 'norequire' if defines else 'contracts'
-        name = f'adapter_test-m4-{tag}'
+        name = f'adapter_test-{cpu}-{tag}'
         obj, why = compile_c(TEST, [*defines, *CANON, *flags], name)
         why = why or link(obj, False, os.path.join(OUT, name + '.elf'), f'adapter_test ({mode})',
                           sizes)
         if why:
-            notice(title, f'adapter_test.c ({mode}), arm-none-eabi-gcc {gcc} hard float: {why}')
-            raise RuntimeError(f'adapter_test.c ({mode}) does not build for the Cortex-M4F: {why}')
-        status, out = run(BOARD + [os.path.join(OUT, name + '.elf')], timeout=RUN_LIMIT)
+            notice(title, f'adapter_test.c ({mode}), arm-none-eabi-gcc {gcc} {floats}: {why}')
+            raise RuntimeError(f'adapter_test.c ({mode}) does not build for the {port}: {why}')
+        status, out = run(board + [os.path.join(OUT, name + '.elf')], timeout=RUN_LIMIT)
         found, differ, counted = counts(out)
-        notice(title, f'adapter_test.c ({mode}), arm-none-eabi-gcc {gcc} hard float at -std=c99 '
-                      f'-Wall -Wextra -Wpedantic -Werror -O2, linked with ThreadX\'s Cortex-M4 '
-                      f'port, cortex_m4.c and tools/cortexm/startup.c, run on QEMU {qemu}\'s '
-                      f'mps2-an386: exit {status}; {counted}'
+        notice(title, f'adapter_test.c ({mode}), arm-none-eabi-gcc {gcc} {floats} at -std=c99 '
+                      f'-Wall -Wextra -Wpedantic -Werror -O2, linked with ThreadX\'s {port} '
+                      f'port, cortex_m.c and tools/cortexm/startup.c, run on QEMU {qemu}\'s '
+                      f'{board_name}: exit {status}; {counted}'
                       + (f'; differing: {"; ".join(differ[:8])}' if differ else ''))
         if status != 0 or not found or found.group(1) != found.group(2):
-            raise RuntimeError(f'adapter_test ({mode}) on the Cortex-M4F: exit {status}, {counted}')
+            raise RuntimeError(f'adapter_test ({mode}) on the {port}: exit {status}, {counted}')
         programs.append((f'adapter_test-{tag}', f'adapter_test ({mode})', obj, out))
     names = examples()
     printed = []
     for name in names:
-        tag = f'example-m4-{name[:-2]}'
+        tag = f'example-{cpu}-{name[:-2]}'
         obj, why = compile_c(os.path.join(EXAMPLES, name), [*CANON, *flags], tag)
         why = why or link(obj, False, os.path.join(OUT, tag + '.elf'), name[:-2], sizes)
         if why:
             print(f'{name}: {why}', flush=True)
             continue
-        status, out = run(BOARD + [os.path.join(OUT, tag + '.elf')], timeout=RUN_LIMIT)
+        status, out = run(board + [os.path.join(OUT, tag + '.elf')], timeout=RUN_LIMIT)
         with open(os.path.join(EXAMPLES, name[:-2] + '.out')) as f:
             expected = f.read()
         if status == 0 and out == expected:
@@ -301,18 +321,19 @@ def cortex_m4():
             programs.append((name[:-2], name[:-2], obj, out))
         else:
             print(f'{name}: exit {status}; expected:\n{expected}', flush=True)
-    notice(title, f'examples ({", ".join(names)}), arm-none-eabi-gcc {gcc} hard float at the same '
-                  f'warnings, linked the same way, run on QEMU {qemu}\'s mps2-an386: '
+    notice(title, f'examples ({", ".join(names)}), arm-none-eabi-gcc {gcc} {floats} at the same '
+                  f'warnings, linked the same way, run on QEMU {qemu}\'s {board_name}: '
                   f'{len(printed)} of {len(names)} exit 0 and print their .out')
     notice(title, 'sizes in bytes, text, data and bss, by arm-none-eabi-size: ' + '; '.join(sizes))
     if len(printed) != len(names):
-        raise RuntimeError('an example does not print its .out on the Cortex-M4F')
-    nucleo_f446re(programs, link, qemu, title)
+        raise RuntimeError(f'an example does not print its .out on the {port}')
+    if cpu == 'm4':
+        nucleo_f446re(programs, link, qemu, title)
 
 
 def nucleo_f446re(programs, link, qemu, title):
     """The NUCLEO-F446RE's programs (VERIFY-324): the same objects, linked
-    for its memory with cortex_m4.c for its clock at reset; each run on
+    for its memory with cortex_m.c for its clock at reset; each run on
     QEMU's netduinoplus2, an STM32F405 with that memory at those addresses,
     and kept, with what it printed and SHA256SUMS, as the artifact the
     author's nucleo.py runs on the board."""
@@ -339,7 +360,7 @@ def nucleo_f446re(programs, link, qemu, title):
         f.write(nucleo.sums_text(board))
     notice(title, f"the NUCLEO-F446RE's {len(programs)} programs, the same objects linked for its "
                   f"memory (flash at 0x08000000, 512 KiB; RAM at 0x20000000, 128 KiB) with "
-                  f"cortex_m4.c for its {nucleo.CLOCK_HZ // 1000000} MHz clock at reset, run on "
+                  f"cortex_m.c for its {nucleo.CLOCK_HZ // 1000000} MHz clock at reset, run on "
                   f"QEMU {qemu}'s netduinoplus2, an STM32F405: {same} of {len(programs)} exit 0 "
                   f"and print what they printed on mps2-an386")
     notice(title, "the NUCLEO-F446RE's programs, sizes in bytes, text, data and bss: "
@@ -354,7 +375,8 @@ def nucleo_f446re(programs, link, qemu, title):
 
 
 def main(argv):
-    if not (argv[:1] == ['linux'] and argv[1:] in (['x86_64'], ['i386'])) and argv != ['cortex-m4']:
+    if not ((argv[:1] == ['linux'] and argv[1:] in (['x86_64'], ['i386']))
+            or (argv[:1] == ['cortex-m'] and len(argv) == 2 and argv[1] in CORES)):
         print(__doc__)
         return 2
     os.makedirs(OUT, exist_ok=True)
@@ -362,7 +384,7 @@ def main(argv):
         if argv[0] == 'linux':
             linux(argv[1])
         else:
-            cortex_m4()
+            cortex_m(argv[1])
     except RuntimeError as e:
         print(f'::error title=threadx adapter {" ".join(argv)}::{e}', flush=True)
         return 1

@@ -57,7 +57,10 @@ stack comes from the vector table, as at a Cortex-M's reset. `cortexm.ld`
 keeps `.data` in flash, where QEMU loads it as a board's flash holds it,
 and `startup.c` copies it to RAM before `main` (VERIFY-324): ThreadX's
 programs for the NUCLEO-F446RE are linked with both, for its memory
-(`tools/threadx/nucleo.py`).
+(`tools/threadx/nucleo.py`). `startup.c`'s vector table takes a program's
+own `PendSV_Handler` and `SysTick_Handler` where it has them, its fault
+handler otherwise (VERIFY-325): ThreadX's programs give them, on every
+core, the Cortex-M0 too, which has no VTOR to point at another table.
 
 **The pins**, `pins.txt`: the tests that do not pass, each with the
 toolchains, CPUs, C libraries and build types it holds for, what the test

@@ -5,7 +5,8 @@ says how, what `integrations/threadx/canon_threadx.h` adds for it, and what
 neither it nor Canon-C does. The adapter is tested against ThreadX itself,
 the release pinned in `tools/threadx/` (v6.5.2.202603, its tag
 `v6.5.2.202603b_rel`), on ThreadX's Linux port at x86_64 and at i386, and
-on its Cortex-M4 port, hard float, under QEMU. For a board, an STM32
+under QEMU on its ports for the Cortex-M0, M4, M7, M33 and M55, the cores
+Canon-C's own tests run under QEMU. For a board, an STM32
 NUCLEO-F446RE, CI builds the same programs and runs them under QEMU's
 model of an STM32F405, and a script runs them on the board (see "What CI
 checks"). Nothing here is certified or qualified.
@@ -221,7 +222,7 @@ Points to keep in mind:
 ## Examples
 
 `docs/threadx/examples/` holds two programs, built and run in CI on
-ThreadX's Linux port and on its Cortex-M4 port under QEMU, each printing
+ThreadX's Linux port and on its Cortex-M ports under QEMU, each printing
 what its `.out` file beside it holds:
 
 - **`producer_consumer.c`**: a producer and a consumer thread and a queue
@@ -282,20 +283,26 @@ what its `.out` file beside it holds:
   the byte, and eight wrong calls, each reaching the hook once and leaving
   its thread suspended for good. The two examples built the same way and
   run (VERIFY-321, VERIFY-322).
-- **`adapter-cortex-m4`.** ThreadX's Cortex-M4 port built hard float
-  (`-mfloat-abi=hard -mfpu=fpv4-sp-d16`, the board's FPU) with Ubuntu's
-  `arm-none-eabi-gcc`; the test, both ways, and the examples built for it
-  at the same warnings, linked as Canon-C's own Cortex-M tests under QEMU
-  are, with their start-up code and linker script (`tools/cortexm/`) and
-  newlib, and with `tools/threadx/cortex_m4.c`, what ThreadX's port takes
-  from an application: a vector table with the port's `PendSV_Handler` and
-  a `SysTick_Handler` for the tick, and `_tx_initialize_low_level`. Each is
-  run on QEMU's `mps2-an386`, a Cortex-M4F: the test's 184 checks with
-  contracts on and 145 under `CANON_NO_REQUIRE`, as at i386, and each
-  example's `.out`. The job posts each program's size too (VERIFY-323).
-- **The NUCLEO-F446RE's programs.** The same objects, linked for the
-  board's memory (flash at 0x08000000, RAM at 0x20000000) with
-  `cortex_m4.c` built for its 16 MHz clock at reset; each run on QEMU's
+- **`adapter-cortex-m`, a job a core.** ThreadX's port for each core of
+  Canon-C's own Cortex-M tests under QEMU, built with Ubuntu's
+  `arm-none-eabi-gcc` and the core's flags as those tests have them: the
+  Cortex-M0 port for `m0plus`, soft float; the M4's, with the board's
+  FPU, FPv4-SP; the M7's, FPv5-D16; the M33's and the M55's, their FPU
+  and the M55's MVE, wholly in their Secure state, where those tests run
+  (`TX_SINGLE_MODE_SECURE`). The test, both ways, and the examples built
+  for it at the same warnings, linked as Canon-C's own Cortex-M tests under
+  QEMU are, with their start-up code and linker script (`tools/cortexm/`)
+  and newlib, and with `tools/threadx/cortex_m.c`, what ThreadX's ports
+  take from an application: `_tx_initialize_low_level` and the tick's
+  `SysTick_Handler`, which the start-up's vector table takes, with the
+  port's `PendSV_Handler`. Each is run on the core's QEMU board
+  (`microbit`, `mps2-an386`, `mps2-an500`, `mps2-an505`, `mps3-an547`):
+  the test's 184 checks with contracts on and 145 under
+  `CANON_NO_REQUIRE`, as at i386, and each example's `.out`. Each job
+  posts each program's size too (VERIFY-323, VERIFY-325).
+- **The NUCLEO-F446RE's programs**, by the `m4` job. The same objects,
+  linked for the board's memory (flash at 0x08000000, RAM at 0x20000000)
+  with `cortex_m.c` built for its 16 MHz clock at reset; each run on QEMU's
   `netduinoplus2`, an STM32F405 with that memory at those addresses, where
   it prints what it printed on `mps2-an386`; then attached to the run as
   the artifact `threadx-nucleo-f446re`. `tools/threadx/nucleo.py` writes

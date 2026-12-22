@@ -10,13 +10,13 @@ The board: an STM32F446RE, a Cortex-M4F with FPv4-SP-D16, 512 KiB of flash
 at 0x08000000 and 128 KiB of RAM at 0x20000000, given to
 tools/cortexm/cortexm.ld by its __canon_flash symbols; its processor runs
 at reset from the 16 MHz HSI, which ThreadX's tick counts
-(tools/threadx/cortex_m4.c's CANON_THREADX_CLOCK_HZ). The programs are
+(tools/threadx/cortex_m.c's CANON_THREADX_CLOCK_HZ). The programs are
 linked as under QEMU otherwise (tools/cortexm/startup.c, newlib and its
 semihosting library) and print by semihosting: the board runs them with
 its debugger attached, by OpenOCD.
 
-DIR holds what 20 · ThreadX's adapter-cortex-m4 job builds for the board
-and attaches to its run as the artifact threadx-nucleo-f446re
+DIR holds what 20 · ThreadX's adapter-cortex-m (m4) job builds for the
+board and attaches to its run as the artifact threadx-nucleo-f446re
 (tools/threadx/adapter.py): the four programs, adapter_test-contracts.elf,
 adapter_test-norequire.elf, failed_check.elf and producer_consumer.elf;
 beside each, its .out, what it printed in that job under QEMU's

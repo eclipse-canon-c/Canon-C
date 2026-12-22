@@ -35,26 +35,34 @@ first. `20 · ThreadX` fetches and builds it: VERIFY-320's probe,
   at Canon-C's warnings with `-Werror` and `-O2`, with ThreadX's include
   directories and definitions as the library's own compile has them; runs
   each, and compiles each with Clang;
-- `adapter.py cortex-m4` builds the library for the board's Cortex-M4F,
-  hard float (`cortex-m4f.cmake`), then `adapter_test.c` for it, both
-  ways, and links each as Canon-C's Cortex-M tests under QEMU are linked
-  (`tools/cortexm/`: `startup.c`, `cortexm.ld`, newlib and its
-  semihosting library), with `cortex_m4.c`: what ThreadX's port takes from
-  an application, a vector table with the port's `PendSV_Handler` and the
-  tick's `SysTick_Handler`, and `_tx_initialize_low_level`, as ThreadX's
-  example for the port gives them, in C. It runs each on QEMU's
-  `mps2-an386`, a Cortex-M4F, as `cortexm.py` runs Canon-C's tests there
-  (VERIFY-323). Then it links the same objects for the author's board, a
-  NUCLEO-F446RE (VERIFY-324): its memory, flash at 0x08000000 and RAM at
-  0x20000000, given to `cortexm.ld`, and `cortex_m4.c` built for its
-  16 MHz clock at reset; runs each on QEMU's `netduinoplus2`, an STM32F405
+- `adapter.py cortex-m CPU`, for each core of Canon-C's Cortex-M tests
+  under QEMU (`tools/cortexm/cortexm.py`), builds ThreadX's port for it
+  with the core's flags as `cortexm.py` has them: `cortex-m0plus.cmake`
+  (the Cortex-M0 port), `cortex-m4f.cmake`, `cortex-m7f.cmake`,
+  `cortex-m33f.cmake` and `cortex-m55f.cmake`, each ThreadX's own file for
+  the port with the core's FPU, the last two with `TX_SINGLE_MODE_SECURE`,
+  ThreadX wholly in the Secure state where those tests run. Then it builds
+  `adapter_test.c` for the core, both ways, and links each as Canon-C's
+  Cortex-M tests under QEMU are linked (`tools/cortexm/`: `startup.c`,
+  `cortexm.ld` with the board's memory, newlib and its semihosting
+  library), with `cortex_m.c`: what ThreadX's ports take from an
+  application, `_tx_initialize_low_level` and the tick's `SysTick_Handler`,
+  as ThreadX's examples for the ports give them, in C, built for the QEMU
+  board's clock; `startup.c`'s vector table takes the port's
+  `PendSV_Handler` and that `SysTick_Handler`. It runs each on the core's
+  QEMU board, as `cortexm.py` runs Canon-C's tests there (VERIFY-323 for
+  the M4, VERIFY-325 for the others). For `m4` it then links the same
+  objects for the author's board, a NUCLEO-F446RE (VERIFY-324): its
+  memory, flash at 0x08000000 and RAM at 0x20000000, given to
+  `cortexm.ld`, and `cortex_m.c` built for its 16 MHz clock at reset;
+  runs each on QEMU's `netduinoplus2`, an STM32F405
   with that memory at those addresses; and keeps them, with what each
   printed and `SHA256SUMS`, in `threadx_adapter_out/threadx-nucleo-f446re/`,
   which the job attaches to its run as the artifact `threadx-nucleo-f446re`.
 
 Both build the guide's examples too, `docs/threadx/examples/*.c`, as the
 test is built, with contracts on, run each and compare what it prints
-with its `.out` file (VERIFY-322; under QEMU, VERIFY-323); `cortex-m4`
+with its `.out` file (VERIFY-322; under QEMU, VERIFY-323); `cortex-m`
 posts each program's size too, as `arm-none-eabi-size` gives it.
 
 **On the board**, `nucleo.py` (VERIFY-324), run by the author on Linux
