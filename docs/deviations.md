@@ -78235,6 +78235,7 @@ run. The five that have not are VERIFY-333's to see.
 | **ID**         | VERIFY-332 |
 | **Date**       | 2026-12-23 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-23 — Scored: A1, A3, A4, A5 and A7 MATCH; A2 and A6 MISS, by one notice of 107. CLOSED: five of seven ("Scored", below). On each of ThreadX's eight ports, in twelve builds, the MISRA addon and Cppcheck find nothing in `canon_threadx.h` against ThreadX's own headers, and all 23 planted violations, three times a build; GCC's and Clang's analyzers, clang-tidy and its CERT C checks find nothing either; and a build with ThreadX's error checking off is refused. The missing notice, the checksums of the NUCLEO-F446RE's programs, is in the job's log: GitHub shows ten notices of a step, and that step now posts eleven. VERIFY-334 mends it. The Status above is the record as committed. |
 | **Baseline**   | 29a4b48d (VERIFY-331's change): `8` #372 and `17` #97 green. `20` has not run since VERIFY-327's change: #8, green. |
 | **Scope**      | `integrations/threadx/canon_threadx.h`: an `#error`, and its account; no other code of the header. `tools/threadx/analysis.py`, new. `tools/threadx/adapter.py`: the two checks at the end of every leg. `tools/threadx/adapter_test.c`: a cast less in one check. `.github/workflows/threadx.yml`: the analyzers' install, two paths. `docs/threadx/README.md`, `tools/threadx/README.md`, `.github/workflows/README.md` row 20, `README.md`, `docs/status.md`, `docs/cert-cwe.md` and `docs/misra-campaign.md`; the notes of MISRA-DEV-001 and MISRA-DEV-002 in this file. No other header, and no example. |
 | **Category**   | To-do item '92, its ninth record: the last of the software parts the author chose on 2026-12-22, MISRA C:2012 of the adapter, with his choice of the same day for the guard: "Refuse to compile (Recommended)". Pushed with VERIFY-333, which mends two of VERIFY-330's tests. Nothing of ThreadX is built, run or scanned in the workspace that wrote this record. |
@@ -78354,6 +78355,34 @@ the first is prepared: the NUCLEO-F446RE's programs and its script. Then
 one message to Frederic: the guide the project's page promised, what is
 tested, and the boards that would test it on every core, not the F446RE
 alone.
+
+### Scored (2026-12-23)
+
+The push of 32ea624b, 7b903620, 65136793, 06acd4ef, 4d3d8cc5 and b3f6762b
+(VERIFY-330's and VERIFY-331's closes, this record and VERIFY-333's, and
+the two changes) started `1` #181, `2` #270, `3` #188, `8` #373, `17` #98
+and `20` #9. All six concluded "success".
+
+| # | scored |
+|---|--------|
+| A1 | **MATCH.** `17` and `20`, beside VERIFY-333's `1`, `2`, `3` and `8`; the push's five earlier commits started none. |
+| A2 | **MISS.** The fifteen jobs are green, and 80 of #8's 81 notices are there again, the same to the letter, the sizes among them. The 81st, `m4`'s `SHA256SUMS`, is in the job's log and not among its annotations. In the log its hashes are as predicted: new for `adapter_test-contracts.elf`, `failed_check.elf` and `producer_consumer.elf`, the same for `adapter_test-norequire.elf` and the four `.out` files. |
+| A3 | **MATCH.** Twelve notices, "refused by canon_threadx.h's #error", each compiler with "1 diagnostic(s)". |
+| A4 | **MATCH.** Twelve notices: "0 finding(s), rules 15.5 and 2.5 aside", "23, 23 and 23 of 23 found", "Cppcheck's own errors and warnings: 0", on the headers of ThreadX's Linux, Cortex-M0, M4, M7, M33, M55, RISC-V 32 and RISC-V 64 ports, the M4's with and without `TX_PORT_USE_BASEPRI`. |
+| A5 | **MATCH.** Both Linux legs: "9 compiles; findings: GCC 13.3.0's -fanalyzer 0, clang --analyze 18.1.3 0, clang-tidy 18.1.3 0, its CERT C checks 0". |
+| A6 | **MISS.** 106 notices, for 107: A2's. No other annotation, not even the Actions cache's. |
+| A7 | **MATCH.** `17` green, its two notices #97's. |
+
+Five of seven.
+
+**The misses, A2 and A6**, are one notice. GitHub keeps ten notices of a
+step and drops the rest without a word. `m4`'s step posted nine; with this
+change it posts eleven, and the last is the checksums. The two Linux legs
+post ten.
+
+**Closed.** The software parts of item '92 that the author chose on
+2026-12-22 are done. What is left of the item is a run on a board, and the
+message to Frederic.
 
 ---
 
