@@ -640,7 +640,7 @@ static void option_fuzz_suppress_unused(void)
 /*
  * Input layout (8 bytes, excess ignored):
  *   [0]    has_value flag  (nonzero → Some)
- *   [1..4] int value       (little-endian i32)
+ *   [1..4] int value       (little-endian, 31 bits, less 2^30)
  *   [5]    operation index (selects which combinator/mutation to exercise)
  *   [6]    second has_value (for combine_with / eq)
  *   [7]    second int value
@@ -664,10 +664,12 @@ int LLVMFuzzerTestOneInput(const u8 *data, usize size)
     if (size > sizeof(raw)) size = sizeof(raw);
     memcpy(raw, data, size);
 
-    val1 = (int)((u32)raw[1] |
-                 ((u32)raw[2] << 8) |
-                 ((u32)raw[3] << 16) |
-                 ((u32)raw[4] << 24));
+    /* -2^30 to 2^30 - 1: the callbacks below double it and add to it, and
+     * must not overflow (VERIFY-331) */
+    val1 = (int)(((u32)raw[1] |
+                  ((u32)raw[2] << 8) |
+                  ((u32)raw[3] << 16) |
+                  ((u32)raw[4] << 24)) & 0x7FFFFFFFu) - 0x40000000;
     val2 = (int)(u8)raw[7];
 
     option_int o1 = raw[0] ? option_int_some(val1) : option_int_none();

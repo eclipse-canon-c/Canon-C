@@ -88,6 +88,10 @@ endif()
 # environments and causes exit code 0xc0000135 (DLL not found). MSVC
 # builds therefore skip sanitizers entirely — memory safety on Windows
 # is covered by the MSVC /W4 /WX build and by Valgrind on Linux.
+#
+# -fno-sanitize-recover: what UBSan finds ends the program. By default it
+# prints the finding and goes on, so that a test with undefined behaviour
+# passed (VERIFY-331); undefined_canary, below, holds this.
 # ---------------------------------------------------------------------------
 if(ENABLE_SANITIZERS AND ENABLE_FUZZING)
     message(FATAL_ERROR
@@ -101,7 +105,7 @@ if(ENABLE_SANITIZERS)
         message(STATUS "MSVC detected: skipping ASan (DLL deployment not supported in CI)")
     else()
         # GCC/Clang: ASan + UBSan
-        add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+        add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
         add_link_options(-fsanitize=address,undefined)
     endif()
 endif()
@@ -115,7 +119,7 @@ if(ENABLE_FUZZING)
             "ENABLE_FUZZING requires Clang. "
             "Current compiler: ${CMAKE_C_COMPILER_ID}")
     endif()
-    add_compile_options(-fsanitize=fuzzer-no-link,address,undefined -fno-omit-frame-pointer)
+    add_compile_options(-fsanitize=fuzzer-no-link,address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
     add_link_options(-fsanitize=address,undefined)
 endif()
 
@@ -233,6 +237,24 @@ function(canon_c_test)
         set_tests_properties(${FUZZ_NAME} PROPERTIES TIMEOUT 30)
     endif()
 endfunction()
+
+# ---------------------------------------------------------------------------
+# The sanitized builds' canary (VERIFY-331)
+#
+# One program, run twice: with an argument it does nothing wrong and must
+# succeed; without, it overflows an int and must fail, which it does only
+# where what UBSan finds ends the program. abort_on_error=0: on macOS the
+# sanitizers abort instead of exiting, and CTest counts an abort as a
+# failure even of a test that is expected to fail.
+# ---------------------------------------------------------------------------
+if((ENABLE_SANITIZERS AND NOT MSVC) OR ENABLE_FUZZING)
+    add_executable(undefined_canary test/support/undefined_canary.c)
+    add_test(NAME undefined_canary_quiet COMMAND undefined_canary quiet)
+    add_test(NAME undefined_canary COMMAND undefined_canary)
+    set_tests_properties(undefined_canary PROPERTIES
+        WILL_FAIL TRUE
+        ENVIRONMENT "ASAN_OPTIONS=abort_on_error=0;UBSAN_OPTIONS=abort_on_error=0")
+endif()
 
 # ---------------------------------------------------------------------------
 # core/primitives/ tests

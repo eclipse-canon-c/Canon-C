@@ -697,7 +697,7 @@ static void result_fuzz_suppress_unused(void)
 /*
  * Input layout (8 bytes, excess ignored):
  *   [0]    is_ok flag    (nonzero -> Ok)
- *   [1..4] int value     (little-endian i32)
+ *   [1..4] int value     (little-endian, 31 bits, less 2^30)
  *   [5]    error code    (clamped to [0, ERR_OVERFLOW])
  *   [6]    operation     (selects combinator / extraction)
  *   [7]    second is_ok  (for and() / or() / eq())
@@ -723,10 +723,12 @@ int LLVMFuzzerTestOneInput(const u8 *data, usize size)
     if (size > sizeof(raw)) size = sizeof(raw);
     memcpy(raw, data, size);
 
-    val = (int)((u32)raw[1] |
-                ((u32)raw[2] << 8) |
-                ((u32)raw[3] << 16) |
-                ((u32)raw[4] << 24));
+    /* -2^30 to 2^30 - 1: the callbacks below double it, and must not
+     * overflow (VERIFY-331) */
+    val = (int)(((u32)raw[1] |
+                 ((u32)raw[2] << 8) |
+                 ((u32)raw[3] << 16) |
+                 ((u32)raw[4] << 24)) & 0x7FFFFFFFu) - 0x40000000;
     e   = (MyError)(raw[5] % ((u8)ERR_OVERFLOW + 1u));
 
     result_int_MyError r1 = raw[0] ? result_int_MyError_ok(val)
