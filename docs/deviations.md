@@ -78220,3 +78220,132 @@ predicted.
 
 **Closed.** What UBSan finds ends the test, in every sanitized leg that has
 run. The five that have not are VERIFY-333's to see.
+
+---
+
+## VERIFY-332: Pre-registration — '92, ThreadX's Ninth Record: the Adapter Read by the Static Analyzers That Read the Library, MISRA C:2012's First, Against ThreadX's Own Headers on Each of Its Ports; and a Build That Turns ThreadX's Error Checking Off, Refused, as the Author Chose
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-332 |
+| **Date**       | 2026-12-23 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 29a4b48d (VERIFY-331's change): `8` #372 and `17` #97 green. `20` has not run since VERIFY-327's change: #8, green. |
+| **Scope**      | `integrations/threadx/canon_threadx.h`: an `#error`, and its account; no other code of the header. `tools/threadx/analysis.py`, new. `tools/threadx/adapter.py`: the two checks at the end of every leg. `tools/threadx/adapter_test.c`: a cast less in one check. `.github/workflows/threadx.yml`: the analyzers' install, two paths. `docs/threadx/README.md`, `tools/threadx/README.md`, `.github/workflows/README.md` row 20, `README.md`, `docs/status.md`, `docs/cert-cwe.md` and `docs/misra-campaign.md`; the notes of MISRA-DEV-001 and MISRA-DEV-002 in this file. No other header, and no example. |
+| **Category**   | To-do item '92, its ninth record: the last of the software parts the author chose on 2026-12-22, MISRA C:2012 of the adapter, with his choice of the same day for the guard: "Refuse to compile (Recommended)". Pushed with VERIFY-333, which mends two of VERIFY-330's tests. Nothing of ThreadX is built, run or scanned in the workspace that wrote this record. |
+
+### What is missing
+
+`3 · Static analysis & coverage` reads every header of the library, and the
+AUTOSAR adapter, with Cppcheck and its MISRA addon, clang-tidy, its CERT C
+checks, and GCC's and Clang's analyzers. It does not read
+`canon_threadx.h`, which needs ThreadX's headers: only `20 · ThreadX`
+fetches those, and `20` compiled and ran the adapter but analyzed nothing.
+The guide said so of MISRA.
+
+And the adapter rests on ThreadX's error checking, which is what returns a
+status for a wrong call. An application can turn it off, by
+`TX_DISABLE_ERROR_CHECKING`: ThreadX then maps each service to its function
+without the checks. The header asked in a comment that nobody do so. With it
+off, a wrong call that should be a failed contract is undefined behaviour,
+and nothing says that the adapter no longer does what it says.
+
+### What is decided
+
+- **A build with `TX_DISABLE_ERROR_CHECKING` does not compile**, the
+  author's choice: an `#error` in `canon_threadx.h`, after `tx_api.h`,
+  because the application's `tx_user.h`, which that includes, can define it
+  too. Each leg compiles the test so once more, and fails unless that
+  `#error` stops it.
+- **MISRA C:2012 on every leg**, not in one job of its own: each has a port
+  of ThreadX's built, its include directories and definitions, and the
+  compiler. Cppcheck, Ubuntu's 2.13.0 as `3`'s misra job has it, is given
+  them, and the macros that compiler predefines, so that it reads the
+  branches the build takes: with contracts on, under `CANON_NO_REQUIRE`,
+  and under `CANON_LIFETIME_DEBUG`.
+- **Every rule the addon knows but two**, where `3`'s job suppresses twelve
+  for the library: 15.5 (57 lines, early returns) and 2.5 (one macro, the
+  application's `CANON_THREADX_POOL_BYTES`), both advisory, MISRA-DEV-001
+  and MISRA-DEV-002. No comment can turn one off. A finding in the header
+  fails the leg. What is found in the headers it includes is printed and not
+  counted: `3` reads Canon-C's, and ThreadX's are not assessed.
+- **The instrument is tested on every leg, and in every configuration.** The
+  addon has reported nothing for the wrong reason before
+  (`docs/misra-campaign.md`). Each scan is repeated on a copy of the header
+  with a violation planted in each of its 23 functions, a `CHAR` given to a
+  `UINT`, rule 10.3: found only if the addon runs, reads that function, and
+  knows ThreadX's two types from ThreadX's header. The leg fails unless all
+  23 are found.
+- **Cppcheck's own errors and warnings** in the header, from the same
+  scans, fail the leg.
+- **On the two Linux legs, the four others**: GCC's `-fanalyzer`,
+  `clang --analyze`, clang-tidy with the repository's `.clang-tidy`, and its
+  CERT C checks sorted by `tools/cert/cert_check.py`. They read the header
+  through the programs that include it: the test, both ways,
+  `outside_test.c` at its five places, and the two examples. A finding in a
+  header of Canon-C's fails the leg; the programs' own are printed.
+
+### Measured here
+
+All of it on a stub of ThreadX's API written here from reading `tx_api.h`,
+not on ThreadX's headers:
+
+- **MISRA**: nothing in `canon_threadx.h`, in the three configurations, with
+  the macros of GCC 13 for x86-64 and i386, of `arm-none-eabi-gcc` for the
+  five cores and the M4 with `TX_PORT_USE_BASEPRI`, and of
+  `riscv64-unknown-elf-gcc` for the four: twelve legs. 23 of 23 planted
+  violations found each time. The same behind a second stub, with the forms
+  the ports' headers have at file level, inline assembly and the C library's
+  thread types among them. Cppcheck's own checks: three remarks of style on
+  tests that `require_msg` has just made, which `CANON_NO_REQUIRE` needs, and
+  no warning.
+- **The other four**: nothing in Canon-C's headers, at x86-64 and i386.
+  clang-tidy had one finding in `adapter_test.c`, a cast to `long` after the
+  sum it was for; it is gone. CERT C has eight in the programs' own code:
+  results of `printf` and its like not read, and `outside_test.c`'s two
+  names for the linker's `--wrap`.
+- **`adapter.py`'s legs, end to end**, on stand-ins for ThreadX, eleven of
+  twelve; of `linux i386`, which cannot be linked here, the new checks alone.
+- **The new checks, broken on purpose**, 15 changes, one at a time: the guard
+  taken out, or with another text; violations in the header, one under
+  `CANON_NO_REQUIRE` alone, one under `CANON_LIFETIME_DEBUG` alone, one with a
+  comment that would turn it off; a variable read before it is set; a
+  `tx_api.h` that defines nothing; the addon off, or its findings hidden; a
+  function the planting misses; a macro without parentheses, a `NULL` written
+  through, a result dropped. Each fails the leg.
+- **The guard**: one error, its own, from GCC 13 and 14, Clang 18,
+  `arm-none-eabi-gcc` and `riscv64-unknown-elf-gcc`.
+- **What the programs gain**: nothing. The test, both ways, and the two
+  examples compile for the ten bare-metal legs to the same number of bytes
+  as before; under `CANON_NO_REQUIRE` to the same object file.
+- **`which_workflows.py`**: `8`, `17` and `20` for this change.
+- **`8`'s steps**, at a commit of this push: 28 steps, 0 failed; every line
+  of the checks #372's but the bases, "workflow lists: 20 workflows, 878
+  files their jobs read against their paths: 0 problem(s)", for 876, and
+  "14337 .github/workflows/threadx.yml". **`17`'s two checks**: #97's two
+  lines.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| A1 | **The workflows**: for this change `17` and `20` run from the push, beside VERIFY-333's four, and no other. | another set | H: `which_workflows.py` |
+| A2 | **What `20` posted before**: its fifteen jobs green, #8's 81 notices again, the sizes among them, but for three hashes: in `m4`'s `SHA256SUMS`, new for `adapter_test-contracts.elf`, `failed_check.elf` and `producer_consumer.elf`, whose checks carry their line numbers; the same for `adapter_test-norequire.elf` and the four `.out` files. | a failure, another notice, or another hash | H: compiled here before and after |
+| A3 | **The guard, on the twelve adapter legs**: a notice each, "adapter_test.c with ThreadX's error checking turned off, TX_DISABLE_ERROR_CHECKING: refused by canon_threadx.h's #error: ", then each compiler with "1 diagnostic(s)": GCC and Clang on the two Linux legs, the leg's GCC on the others. | a leg that compiles it, or another number | H: ThreadX's headers read; only `TX_SAFETY_CRITICAL`, which no leg defines, makes them refuse it themselves |
+| A4 | **MISRA C:2012, on the twelve legs**: a notice each, "MISRA C:2012 by Cppcheck 2.13.0's addon, canon_threadx.h as … compiles it with contracts on, under CANON_NO_REQUIRE and under CANON_LIFETIME_DEBUG: 0 finding(s), rules 15.5 and 2.5 aside (MISRA-DEV-001, MISRA-DEV-002); violations planted, one a function: 23, 23 and 23 of 23 found; Cppcheck's own errors and warnings: 0". | a finding, a violation missed, or a scan that stops, on any leg | M: the addon meets ThreadX's own headers here for the first time; the header itself is read as on the stub |
+| A5 | **The other four, on the two Linux legs**: a notice each, "canon_threadx.h and Canon-C's headers it includes, read through the test, outside_test.c and the examples, 9 compiles; findings: GCC 13.3.0's -fanalyzer 0, clang --analyze 18.1.3 0, clang-tidy 18.1.3 0, its CERT C checks 0". | a finding, or an analyzer that stops | M–H: ThreadX's real macros in the calls, for the first time |
+| A6 | **`20` as a whole**: 107 notices, A2's 81, A3's and A4's twelve each and A5's two; no other annotation but the Actions cache's about its new entry, which several jobs save at once. | another number, or an annotation of another kind | H: counted |
+| A7 | **`17`**: green; its two notices #97's. | another notice, or a failure | H: run here |
+
+**Not predicted**: what the analyzers find in ThreadX's headers, which the
+logs list; the jobs' times.
+
+### What follows
+
+If A1 to A7 hold, the software parts of item '92 that the author chose are
+done: the adapter runs on eight of ThreadX's ports, and is read there by
+the static analyzers that read the library. What is left needs a board, and
+the first is prepared: the NUCLEO-F446RE's programs and its script. Then
+one message to Frederic: the guide the project's page promised, what is
+tested, and the boards that would test it on every core, not the F446RE
+alone.
