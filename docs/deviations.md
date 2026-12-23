@@ -78532,6 +78532,7 @@ the 42 fuzz twins.
 | **ID**         | VERIFY-334 |
 | **Date**       | 2026-12-23 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-23 — Scored: C1 to C5 MATCH. CLOSED: five of five ("Scored", below). The `misra` job reads the library as a 64-bit and as a 32-bit target, and each of the 69 and 70 findings is as pinned, with its record; the notice GitHub had dropped from `20` is there again. The Status above is the record as committed. |
 | **Baseline**   | b3f6762b (VERIFY-332's change): `3` #188, `8` #373 and `20` #9, all green. |
 | **Scope**      | `analysis.yml`'s `misra` job: two scans for one, their reports, notices and account. `tools/misra/misra.py`, `pins.txt` and `README.md`. MISRA-DEV-024, extended, and MISRA-DEV-029, new, in this file. `tools/threadx/adapter.py`: two notices of `m4`'s made one, and a limit of ten. `docs/misra-campaign.md`, `docs/decision-families.md`, and row 3 and the list of notices in `.github/workflows/README.md`. No header, no test. |
 | **Category**   | Two small faults of the instruments, which VERIFY-332's work and its run showed. The author's choice of 2026-12-23 for the findings: "Explain them as deviations (Recommended)". |
@@ -78613,3 +78614,25 @@ jobs of `1`, `2`, `3`, `17` and `20`, no other loses one: `arc-qemu`,
 If C1 to C5 hold, the MISRA findings are those of both sizes of target the
 library is written for. Next, as the author chose on 2026-12-23: the headers
 usable from C++17 and later, and no C++ library.
+
+### Scored (2026-12-23)
+
+The push of 73271b97, 3b1cb37d, 86563a19 and 6b1a8d4e (VERIFY-332's and
+VERIFY-333's closes, this record and its change) started `3` #189, `8` #374
+and `20` #10. All three concluded "success".
+
+| # | scored |
+|---|--------|
+| C1 | **MATCH.** `3`, `8` and `20`, and no other; the push's three earlier commits started none. |
+| C2 | **MATCH.** "real 69; canary 3; total 72" and "real 70; canary 3; total 73"; "as pinned: 69 real finding(s) in 40 file and rule pair(s)" and "as pinned: 70 real finding(s) in 41 file and rule pair(s)", titled as predicted. |
+| C3 | **MATCH.** The other 28 jobs green, their 44 notices #188's, times aside; beside them GitHub's two of queue times, which #188 had too. |
+| C4 | **MATCH.** Fifteen jobs green, 106 notices, all shown: 104 of them #9's; the NUCLEO-F446RE's programs and their sizes in one, the sizes #9's; and the `SHA256SUMS` notice, its eight hashes those of #9's log. |
+| C5 | **MATCH.** Both jobs green, neither with an annotation; each line as run here, "pins: unix64, 40 pair(s), 69 finding(s); unix32, 41 pair(s), 70 finding(s); 0 problem(s)" and "273818 .github/workflows/analysis.yml" among them. |
+
+Five of five.
+
+**Not predicted.** The `misra` job took 7 minutes 47 seconds, for the two
+scans.
+
+**Closed.** The MISRA findings are those of a 64-bit and of a 32-bit
+target, each with its record.
