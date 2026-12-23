@@ -210,6 +210,10 @@ yet (the plan, above).
   v1.3.0, `core/memory.h` and what includes it, and `vec`, `deque` and the
   hashmap, did not compile as C++. A container or a Result of a type whose
   copies are not bytes, `std::string` for one, does not (VERIFY-335).
+- **`data/convenience/dynvec.h`'s `push`, `insert` and `extend`** are
+  `static inline`, as its other functions are: with GCC and Clang at
+  `-Wall`, a program was warned of each of the three it did not call
+  (VERIFY-336).
 - **`data/range.h`'s `RANGE_FOR`** compiles with GCC and Clang at C99, C11
   and C17, where it needed their GNU modes, C23 or
   `CANON_NO_GNU_EXTENSIONS`; with a C compiler that is neither, it does

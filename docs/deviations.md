@@ -8569,6 +8569,9 @@ begin line above its `cppcheck-suppress` comment. The 119 suppressions
 stand as they were. Two more definitions have the comments since
 VERIFY-335, `DECLARE_RESULT_GET_OK` and `DECLARE_RESULT_GET_ERR`: no test
 had expanded them before, and clang-tidy reads a macro where one does.
+So has `DEFINE_DYNVEC` since VERIFY-336, for eleven places of its element's
+type: `dynvec_test.c`, which alone expanded it, is one of the two tests
+that clang-tidy is not given.
 
 ## MISRA-DEV-013: Rule 14.2 — template `_impl.h` loops unanalyzable without the includer's linkage macro
 

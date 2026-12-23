@@ -16,13 +16,15 @@ name: "21 · C++"
 # C++ runtime, and there each must do what it does as C
 # (tools/cortexm/pins.txt). headers: each public header alone, the 76 that
 # tools/freestanding/pins.txt says a build without a C library can use built
-# that way. These three fail the push.
+# that way. macos: Apple's Clang, as linux. mingw: MSYS2's GCC on Windows,
+# at C++17 and C++23, in one job, as its packages are one cache. These five
+# fail the push, macos and mingw since they passed their first run whole
+# (VERIFY-336).
 #
-# macos: Apple's Clang, as linux. msvc: Visual C++ for x64 and for ARM64,
-# at C++20 and later, and at C++17 test/cpp/'s tests alone, as the others
-# use designated initializers, which Visual C++ has from C++20 on. mingw:
-# MSYS2's GCC on Windows. Their compilers could not be tried before the
-# first push, so their first run only reports.
+# msvc: Visual C++ for x64 and for ARM64, at C++20 and later, and at C++17
+# test/cpp/'s tests alone, as the others use designated initializers, which
+# Visual C++ has from C++20 on. Its first run found what VERIFY-336 repairs,
+# so it only reports until a run passes whole.
 #
 # tools/cpp/cpp.py does the work, one notice for each standard.
 # Map: .github/workflows/README.md.
@@ -141,7 +143,7 @@ jobs:
       - uses: actions/checkout@v6
       - name: The tests as C++, Release, and Debug with sanitizers
         run: >-
-          python3 -I tools/cpp/cpp.py suite ${{ matrix.std }} Release Debug --sanitize --report-only --
+          python3 -I tools/cpp/cpp.py suite ${{ matrix.std }} Release Debug --sanitize --
           -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 
   msvc:
@@ -162,16 +164,11 @@ jobs:
           ${{ matrix.std == 17 && '--only-cpp' || '' }} --report-only -- -A ${{ matrix.arch }}
 
   mingw:
-    name: mingw (c++${{ matrix.std }})
     runs-on: windows-latest
     timeout-minutes: 45
     defaults:
       run:
         shell: msys2 {0}
-    strategy:
-      fail-fast: false
-      matrix:
-        std: [17, 23]
     steps:
       - uses: actions/checkout@v6
       - uses: msys2/setup-msys2@v2          # as ci.yml's mingw
@@ -183,7 +180,12 @@ jobs:
             mingw-w64-ucrt-x86_64-cmake
             mingw-w64-ucrt-x86_64-ninja
             mingw-w64-ucrt-x86_64-python
-      - name: The tests as C++, Release and Debug
+      - name: The tests as C++17, Release and Debug
         run: >-
-          python -I tools/cpp/cpp.py suite ${{ matrix.std }} Release Debug --report-only --
+          python -I tools/cpp/cpp.py suite 17 Release Debug --
+          -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++
+      - name: The tests as C++23
+        if: ${{ !cancelled() }}
+        run: >-
+          python -I tools/cpp/cpp.py suite 23 Release Debug --
           -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++

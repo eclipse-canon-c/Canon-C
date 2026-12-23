@@ -108,11 +108,14 @@ DEFINE_ALGO_UNIQUE(int)
 DECLARE_VEC(Point)
 
 /* Containers of a type this program knows by name alone, as a C module may
- * give them. */
+ * give them. Visual C++ does not take them: to it, a function with a C name
+ * cannot return a type that is only declared (C2526; VERIFY-336). */
+#if !defined(_MSC_VER) || defined(__clang__)
 typedef struct Opaque Opaque;
 DECLARE_OPTION_TYPEDEF(Opaque)
 DECLARE_VEC(Opaque)
 DECLARE_DEQUE(Opaque)
+#endif
 
 static u64 hash_level(const Level* key, void*) { return static_cast<u64>(*key) * 0x9E3779B97F4A7C15u; }
 static bool equal_level(const Level* a, const Level* b, void*) { return *a == *b; }

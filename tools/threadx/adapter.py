@@ -62,6 +62,13 @@ application, _tx_initialize_low_level and the trap entry the tick comes
 by. It runs each on the virt machine, by tools/riscv/qemu.sh, and fails as
 "linux" does.
 
+Each leg also builds the test as C++17, both ways: the same file, as a C++
+program's own would include canon_threadx.h, by the C++ compiler of the
+leg's GCC at the same warnings, without exceptions and RTTI and with
+ThreadX's directories as system ones, linked by the C one, so that the hook
+must have its C name, and run; "linux" compiles it with clang++ too. A leg
+fails as for the C build (VERIFY-336).
+
 Each leg builds the guide's examples too, docs/threadx/examples/*.c, as
 the test is built, with contracts on, runs each, and compares what it
 prints with its .out file beside it: a leg fails if one differs or does
@@ -110,6 +117,13 @@ OUT = 'threadx_adapter_out'
 TEST = os.path.join(HERE, 'adapter_test.c')
 OUTSIDE_TEST = os.path.join(HERE, 'outside_test.c')
 WARN = ['-std=c99', '-Wall', '-Wextra', '-Wpedantic', '-Werror', '-O2']
+# As C++17. ThreadX's services take an object's name as a CHAR*, to which C++
+# converts no string literal; TX_ENABLE_CONST_NAMES, ThreadX's own option for
+# an application, makes it a const CHAR*, which changes no layout and no code.
+# -nostdinc++: the test includes C's headers alone, and no leg has the C++
+# library's for its target.
+CXX = ['-x', 'c++', '-std=c++17', *WARN[1:], '-DTX_ENABLE_CONST_NAMES', '-fno-exceptions',
+       '-fno-rtti', '-nostdinc++']
 CANON = ['-I', ROOT, '-I', os.path.join(ROOT, 'integrations', 'threadx')]
 MODES = (('contracts on', []), ('CANON_NO_REQUIRE', ['-DCANON_NO_REQUIRE']))
 SHOWN = 10      # the notices of a step that GitHub shows
@@ -338,6 +352,21 @@ def refused(title, compilers, flags):
                   f"refused by canon_threadx.h's #error: {'; '.join(said)}")
 
 
+def as_system(flags):
+    """ThreadX's flags with its directories as system ones: what a C++
+    compiler finds in its headers is not this repository's."""
+    return ['-isystem' if f == '-I' else f for f in flags]
+
+
+def judged(what, status, out):
+    """The end of a run of adapter_test, for a notice, and what is wrong
+    with it, or None."""
+    found, differ, counted = counts(out)
+    said = f'exit {status}; {counted}' + (f'; differing: {"; ".join(differ[:8])}' if differ else '')
+    right = status == 0 and found and found.group(1) == found.group(2)
+    return said, None if right else f'{what}: exit {status}, {counted}'
+
+
 def analyzed(title, results):
     """What analysis.py found, posted, and the leg failed if it must be."""
     said, fails = results
@@ -365,19 +394,31 @@ def linux(width):
         if status != 0:
             raise RuntimeError(f'adapter_test.c ({mode}) does not build with GCC {gcc}: '
                                f'{diagnostics(out)} diagnostic(s)')
-        status, out = run([os.path.abspath(program)], timeout=RUN_LIMIT)
-        found, differ, counted = counts(out)
+        said, wrong = judged(f'adapter_test ({mode}) at {width}',
+                             *run([os.path.abspath(program)], timeout=RUN_LIMIT))
+        cxx = [*m32, *CXX, *defines, *CANON, *as_system(flags), '-c', TEST, '-o']
+        status, out = run(['g++', *cxx, program + '.cxx.o'])
+        if status == 0:
+            status, out = run(['gcc', *m32, program + '.cxx.o', lib, '-pthread', '-o',
+                               program + '-cxx'])
+        if status != 0:
+            raise RuntimeError(f'adapter_test.c ({mode}) does not build as C++17 with g++ {gcc}: '
+                               f'{diagnostics(out)} diagnostic(s)')
+        said_cxx, wrong_cxx = judged(f'adapter_test ({mode}) as C++17 at {width}',
+                                     *run([os.path.abspath(program + '-cxx')], timeout=RUN_LIMIT))
         notice(f'threadx adapter linux {width}',
                f'adapter_test.c ({mode}), GCC {gcc} at -std=c99 -Wall -Wextra -Wpedantic -Werror '
-               f'-O2: built; exit {status}; {counted}'
-               + (f'; differing: {"; ".join(differ[:8])}' if differ else ''))
-        if status != 0 or not found or found.group(1) != found.group(2):
-            raise RuntimeError(f'adapter_test ({mode}) at {width}: exit {status}, {counted}')
+               f'-O2: built; {said}; as C++17: built; {said_cxx}')
+        if wrong or wrong_cxx:
+            raise RuntimeError(wrong or wrong_cxx)
         status, out = run(['clang', *m32, *WARN, *defines, *CANON, *flags, '-c', TEST, '-o',
                            program + '.clang.o'])
+        if status == 0:
+            status, out = run(['clang++', *cxx, program + '.clang.cxx.o'])
         notice(f'threadx adapter linux {width}',
                f'adapter_test.c ({mode}), Clang {clang} at the same warnings: '
-               + ('compiled' if status == 0 else f'exit {status}, {diagnostics(out)} diagnostic(s)'))
+               + ('compiled, as C++17 too' if status == 0 else
+                  f'exit {status}, {diagnostics(out)} diagnostic(s)'))
         if status != 0:
             raise RuntimeError(f'adapter_test.c ({mode}) does not compile with Clang {clang}')
     names = examples()
@@ -440,6 +481,7 @@ class BareMetal:
         notices call the machine."""
         self.title, self.core, self.port = title, core, port
         self.cc, self.size, self.flags = tools + '-gcc', tools + '-size', flags
+        self.cxx = tools + '-g++'
         self.linked, self.qemu, self.board = linked, qemu, board
         self.lib, self.threadx, (commit, digest, files) = build_threadx(
             title.split()[-1], os.path.join(HERE, toolchain))
@@ -449,10 +491,11 @@ class BareMetal:
         notice(title, f"ThreadX at {commit[:12]}, its {files} files as pinned, built by its "
                       f"CMake with {toolchain}")
 
-    def compile(self, source, extra, name):
+    def compile(self, source, extra, name, cxx=False):
         """The object, and what stopped it if none."""
         obj = os.path.join(OUT, name + '.o')
-        status, out = run([self.cc, *self.flags, *WARN, *extra, '-c', source, '-o', obj])
+        status, out = run([self.cxx if cxx else self.cc, *self.flags, *(CXX if cxx else WARN),
+                           *extra, '-c', source, '-o', obj])
         if status != 0:
             return None, f'exit {status}, {diagnostics(out)} diagnostic(s)'
         return obj, None
@@ -491,16 +534,23 @@ class BareMetal:
                 raise RuntimeError(f'adapter_test.c ({mode}) does not build for the '
                                    f'{self.port} port: {why}')
             status, out = run([*self.qemu, elf], timeout=RUN_LIMIT)
-            found, differ, counted = counts(out)
+            said, wrong = judged(f'adapter_test ({mode}) on the {self.port} port', status, out)
+            done.append((f'adapter_test-{tag}', f'adapter_test ({mode})', obj, out))
+            cxx, why = self.compile(TEST, [*defines, *CANON, *as_system(self.threadx)],
+                                    name + '-cxx', cxx=True)
+            why = why or self.link(how, [*support, cxx], elf[:-4] + '-cxx.elf', name, [])
+            if why:
+                raise RuntimeError(f'adapter_test.c ({mode}) does not build as C++17 for the '
+                                   f'{self.port} port: {why}')
+            said_cxx, wrong_cxx = judged(
+                f'adapter_test ({mode}) as C++17 on the {self.port} port',
+                *run([*self.qemu, elf[:-4] + '-cxx.elf'], timeout=RUN_LIMIT))
             notice(self.title, f"adapter_test.c ({mode}), {self.compiler} at -std=c99 -Wall "
                                f"-Wextra -Wpedantic -Werror -O2, linked with ThreadX's "
                                f"{self.port} port, {self.linked}, run on {self.emulator}'s "
-                               f"{self.board}: exit {status}; {counted}"
-                               + (f'; differing: {"; ".join(differ[:8])}' if differ else ''))
-            if status != 0 or not found or found.group(1) != found.group(2):
-                raise RuntimeError(f'adapter_test ({mode}) on the {self.port} port: exit '
-                                   f'{status}, {counted}')
-            done.append((f'adapter_test-{tag}', f'adapter_test ({mode})', obj, out))
+                               f"{self.board}: {said}; as C++17, by {self.cxx}: {said_cxx}")
+            if wrong or wrong_cxx:
+                raise RuntimeError(wrong or wrong_cxx)
         names = examples()
         printed = 0
         for name in names:

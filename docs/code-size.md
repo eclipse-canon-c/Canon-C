@@ -187,25 +187,30 @@ more for the other three. With the checks off three rows moved, those of
 `map.h` 244, `any_all.h` 112, `filter.h` 24, `reverse.h` and `sort.h` 16
 and `unique.h` 8. VERIFY-335, whose views, wrappers, ranges and Options name
 their members by place, as C++17 needs them, moved only tokens: 39 rows', 12
-to 150 fewer. The figures below are in bytes, at `-Os` as shipped unless
-the column says otherwise.
+to 150 fewer. VERIFY-336, which made `push`, `insert` and `extend` of
+`dynvec.h` `static inline` as its other functions are, put them in its row:
+`-fkeep-inline-functions` keeps what is inline, so that the row had been
+without them, 21 functions of 24. It is 242 to 336 bytes more at `-Os` and
+420 to 662 at `-O2`, and 3 tokens. The figures below are in bytes, at `-Os`
+as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 45,854 | 31,492 | 63,604 | 45,828 |
-| cortex-m4 | 45,288 | 31,458 | 60,690 | 44,210 |
-| rv32imac | 54,092 | 36,380 | 74,120 | 51,928 |
+| cortex-m0plus | 46,096 | 31,734 | 64,082 | 46,248 |
+| cortex-m4 | 45,532 | 31,702 | 61,182 | 44,642 |
+| rv32imac | 54,428 | 36,716 | 74,782 | 52,522 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 13,830 of 45,288 bytes, and about a quarter at `-O2`, 16,480 of
-60,690 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
+Cortex-M4, 13,830 of 45,532 bytes, and about a quarter at `-O2`, 16,540 of
+61,182 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
 VERIFY-311, whose header has no check, 12,364 of 41,498 and 14,498 of
 55,228; before VERIFY-314, of 42,634 and 56,478; before VERIFY-317, of
 42,510 and 56,384; before VERIFY-328, 13,528 of 44,370 and 15,638 of
 59,272; before VERIFY-329, 13,582 of 44,530 and 15,522 of 59,244; before
-VERIFY-330, 13,578 of 44,970 and 15,948 of 60,078).
+VERIFY-330, 13,578 of 44,970 and 15,948 of 60,078; before VERIFY-336,
+13,830 of 45,288 and 16,480 of 60,690).
 `require()` stays on in release builds by design
 (`core/primitives/contract.h`); a program whose contracts are proved can
 turn it off with `CANON_NO_REQUIRE`.
@@ -243,7 +248,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `data/array.h` | 20 | 590 | 570 | 720 | 312 | 654 | 6,422 |
 | `data/bitset.h` | 32 | 1,568 | 1,724 | 1,978 | 1,360 | 2,548 | 12,285 |
 | `data/convenience/dynstring.h` | 23 | 832 | 800 | 1,182 | 800 | 1,528 | 9,111 |
-| `data/convenience/dynvec.h` | 21 | 478 | 442 | 578 | 442 | 528 | 8,923 |
+| `data/convenience/dynvec.h` | 24 | 720 | 686 | 914 | 686 | 1,020 | 8,926 |
 | `data/convenience/smallvec.h` | 24 | 898 | 840 | 1,064 | 756 | 1,068 | 14,971 |
 | `data/deque/deque.h` | 24 | 1,126 | 1,102 | 1,196 | 828 | 1,354 | 4,194 |
 | `data/hashmap/hashmap.h` | 52 | 3,076 | 3,210 | 3,314 | 2,228 | 3,684 | 9,663 |

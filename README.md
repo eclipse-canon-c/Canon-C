@@ -2046,6 +2046,10 @@ What a C++ program should know:
   functions. The headers need no `extern "C"` around them.
   `CANON_CONTRACT_IMPL` goes in one file of the whole program, of either
   language.
+- **Visual C++ wants the types first.** `DECLARE_VEC(T)`, and each other
+  `DECLARE_` macro whose functions return `T` or its Option, goes after both
+  are defined: it refuses a function with a C name that returns a type it
+  knows by name alone (error C2526).
 - **On Windows**, `util/file.h` and `util/stopwatch.h` include
   `<windows.h>`: define `NOMINMAX` if the program uses `std::min` or
   `std::max`.

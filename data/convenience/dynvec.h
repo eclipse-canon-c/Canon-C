@@ -194,11 +194,11 @@
 
    The workaround:
      - Marking push, insert, and extend with __declspec(noinline) on
-       MSVC defeats the bad inlining pattern. The functions remain
-       static, but MSVC will not inline them across call sites.
-     - On GCC/Clang, the macro expands to nothing — those compilers
-       continue to inline push when they consider it profitable.
-     - Zero cost on platforms unaffected by the bug.
+       MSVC defeats the bad inlining pattern. They are static inline as
+       the others are, so that no compiler reports one a program leaves
+       unused, and MSVC inlines none of the three.
+     - Elsewhere the macro expands to nothing, and a compiler inlines
+       them where it finds that profitable.
 
    The three affected functions (push, insert, extend) are the ones
    that take the dynvec by mutable pointer and can trigger growth.
@@ -312,6 +312,7 @@
  *
  * Generated functions: (see quick start for examples)
  */
+/* NOLINTBEGIN(bugprone-macro-parentheses): MISRA-DEV-012 */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DEFINE_DYNVEC(type) \
 \
@@ -646,7 +647,7 @@ static inline type* dynvec_##type##_last(const dynvec_##type* v) { \
  * - Time: Amortized O(1), worst-case O(n) on realloc \
  * - Space: May allocate up to 2× current cap * sizeof(type) \
  */ \
-static DYNVEC_NOINLINE bool dynvec_##type##_push( \
+static inline DYNVEC_NOINLINE bool dynvec_##type##_push( \
     dynvec_##type* v, type value) { \
     if (!v) { return false; } \
     if (DYNVEC_UNLIKELY(v->len >= v->cap)) { \
@@ -693,7 +694,7 @@ static inline bool dynvec_##type##_pop( \
  * - Time: O(n) — shifts elements, may realloc \
  * - Space: May allocate up to 2× current cap * sizeof(type) \
  */ \
-static DYNVEC_NOINLINE bool dynvec_##type##_insert( \
+static inline DYNVEC_NOINLINE bool dynvec_##type##_insert( \
     dynvec_##type* v, usize i, type value) { \
     if (!v || i > v->len) { return false; } \
     if (DYNVEC_UNLIKELY(v->len >= v->cap)) { \
@@ -780,7 +781,7 @@ static inline void dynvec_##type##_clear(dynvec_##type* v) { \
  * - Time: O(count), plus possible O(n) realloc \
  * - Space: May allocate up to 2× current cap * sizeof(type) \
  */ \
-static DYNVEC_NOINLINE bool dynvec_##type##_extend( \
+static inline DYNVEC_NOINLINE bool dynvec_##type##_extend( \
     dynvec_##type* v, const type* src, usize count) { \
     usize need = 0; \
     if (!v || !src) { return false; } \
@@ -907,5 +908,6 @@ static inline void dynvec_##type##_free(dynvec_##type* v) { \
     v->cap = 0; \
     dynvec_##type##_lifetime_close_(v); \
 }
+/* NOLINTEND(bugprone-macro-parentheses) */
 
 #endif /* CANON_DATA_CONVENIENCE_DYNVEC_H */

@@ -77,6 +77,12 @@ first. `20 · ThreadX` fetches and builds it: VERIFY-320's probe,
   prints the registers and ends the run with exit status 1. It runs each on
   the `virt` machine, by `tools/riscv/qemu.sh`.
 
+Each builds the test as C++17 too, both ways: the same file, compiled by
+the C++ compiler of its GCC at the same warnings, without exceptions and
+RTTI, linked by the C one, and run (VERIFY-336). ThreadX's directories are
+system ones there, so that a warning of its headers in C++ is not this
+repository's; `linux` compiles the test with `clang++` as well.
+
 Each builds the guide's examples too, `docs/threadx/examples/*.c`, as the
 test is built, with contracts on, runs each and compares what it prints
 with its `.out` file (VERIFY-322; under QEMU, VERIFY-323 and VERIFY-326);

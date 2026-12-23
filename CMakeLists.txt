@@ -37,9 +37,12 @@ option(CANON_TESTS_AS_CXX "Compile the tests as C++, and build test/cpp/'s (21 Â
 #
 # The tests are C, and what C++'s compilers say of C's own idioms is off for
 # them: `{0}`, which -Wextra takes in C++ for members left out; designated
-# initializers, C++20's, which -Wpedantic refuses before it; and setjmp,
-# which Visual C++ warns of wherever it is called (C4611). test/cpp/'s test
-# includes every header and is built with all of these on.
+# initializers, C++20's, which -Wpedantic refuses before it; and two that
+# Visual C++ warns of: setjmp, wherever it is called (C4611), and `(void)f;`,
+# by which a test says that f may go unused, and which it takes for a call
+# without its arguments (C4551), so that it may call f unused all the same
+# (C4505; VERIFY-336). test/cpp/'s test includes every header and is built
+# with all of these on.
 # ---------------------------------------------------------------------------
 if(CANON_TESTS_AS_CXX)
     enable_language(CXX)
@@ -49,7 +52,7 @@ if(CANON_TESTS_AS_CXX)
     set(CMAKE_CXX_STANDARD_REQUIRED ON)
     set(CMAKE_CXX_EXTENSIONS OFF)
     if(MSVC)
-        set(CANON_C_AS_CXX_FLAGS "/wd4611")
+        set(CANON_C_AS_CXX_FLAGS "/wd4611 /wd4551 /wd4505")
     else()
         # -x c++: Clang warns of a .c file its C++ driver takes for C++ itself
         set(CANON_C_AS_CXX_FLAGS "-x c++ -Wno-missing-field-initializers")

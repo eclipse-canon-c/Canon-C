@@ -496,12 +496,13 @@ static inline Error canon_threadx_arena_release(borrowed(Arena*) arena) {
  *        reset the system. If it returns, the thread that failed is
  *        suspended for good, or, outside a thread, everything stops.
  *
- * Declared here, defined by the application. Runs where the check failed:
+ * Declared here, defined by the application, in C or in C++, under its C
+ * name in both (VERIFY-336). Runs where the check failed:
  * in the thread, or in an interrupt, a timer's expiration function, or
  * start-up, where it must not wait.
  */
-void canon_threadx_contract_failed(const char* file, int line, const char* func,
-                                   const char* expr, const char* msg);
+CANON_C_LINKAGE_ void canon_threadx_contract_failed(const char* file, int line, const char* func,
+                                                    const char* expr, const char* msg);
 
 /**
  * @brief Canon-C's contract handler for a ThreadX application: the

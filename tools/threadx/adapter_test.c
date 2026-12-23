@@ -432,8 +432,8 @@ static Error wrong_call(int task)
 static UINT state_of(TX_THREAD* thread)
 {
     UINT state = 0xFFu;
-    (void) tx_thread_info_get(thread, TX_NULL, &state, TX_NULL, TX_NULL, TX_NULL, TX_NULL,
-                              TX_NULL, TX_NULL);
+    (void) tx_thread_info_get(thread, NULL, &state, NULL, NULL, NULL, NULL, NULL,   /* TX_NULL */
+                              NULL);                  /* is a void*, which C++ does not convert */
     return state;
 }
 

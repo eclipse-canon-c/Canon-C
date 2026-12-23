@@ -70,6 +70,15 @@ void tx_application_define(void* first_unused_memory)
 }
 ```
 
+A C++17 file can include the adapter too, as every header of Canon-C (the
+README, "From C++"), and the hook can be written in either language: the
+adapter's declaration gives it its C name in both (VERIFY-336). Two things
+that C++ does not take are ThreadX's own. `TX_NULL` is a `void*`, which C++
+converts to no other pointer: write `nullptr`. And ThreadX's services take
+an object's name as a `CHAR*`, to which C++ converts no string literal:
+define `TX_ENABLE_CONST_NAMES` in the application's `tx_user.h`, ThreadX's
+own option, which makes every name a `const CHAR*`.
+
 ## Statuses
 
 Each ThreadX service returns a `UINT` status. As the author chose on
@@ -303,6 +312,9 @@ printing what its `.out` file beside it holds:
 - **The pin.** Each job fetches ThreadX's pinned commit by its hash and
   checks it against the manifest of its 9028 files, a SHA-256 over each
   file's SHA-256 (`tools/threadx/threadx.py`).
+- **C++.** Each job below builds the test as C++17 too, both ways, by its
+  GCC's C++ compiler at the same warnings, links it as the C one and runs
+  it: the same checks (VERIFY-336).
 - **`adapter-linux`, at x86_64 and i386.** ThreadX's Linux port built as its
   CMake files build it, at i386 at `-m32` as ThreadX's own regression tests
   build it; `tools/threadx/adapter_test.c` built by GCC at `-std=c99 -Wall

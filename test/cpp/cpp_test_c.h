@@ -28,6 +28,7 @@
 #include "core/arena.h"
 #include "core/ownership.h"
 #include "core/slice.h"
+#include "data/convenience/dynvec.h"
 #include "data/range.h"
 #include "semantics/borrow.h"
 #include "semantics/error.h"
@@ -51,6 +52,7 @@ CANON_RESULT(_Bool, Error)
 #endif
 DEFINE_SLICE(Point)
 DEFINE_OWNED(Point)
+DEFINE_DYNVEC(Point)   /* made here and not called: no compiler may call it unused (VERIFY-336) */
 
 /* A type's size and the offset of its last member, as one language has them. */
 typedef struct { usize size; usize last; } Layout;
