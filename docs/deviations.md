@@ -78121,6 +78121,7 @@ author's second step is done, but for these two tests: VERIFY-333.
 | **ID**         | VERIFY-331 |
 | **Date**       | 2026-12-23 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and with VERIFY-330's; none has run in CI. |
+| **Status update** | 2026-12-23 — Scored: Z1 to Z4 MISS. CLOSED: none of four ("Scored", below), for a reason outside this record: `1` stopped at two builds of VERIFY-330's, before `lifetime-debug`, `fuzzing` and the Windows and BSD jobs ran. In the twelve sanitized legs that ran, all but those of these two jobs, the tests passed, 65 of 65, and the canary did as it must, on Linux, on Arm and on both macOS. VERIFY-333 predicts the rest again. The Status above is the record as committed. |
 | **Baseline**   | As VERIFY-330's, whose record and change are pushed with this: a7a31857, `1` #179, `2` #268, `8` #371 and `17` #96 green, `3` #186 but for one CompCert job. |
 | **Scope**      | `CMakeLists.txt`: the sanitizers' flags, and a program of its own, `test/support/undefined_canary.c`. `test/semantics/option_test.c` and `test/semantics/result_test.c`: their fuzz twins' inputs. `docs/verification.md` and `docs/status.md`, a sentence each. No header, and no test but in what it fuzzes. |
 | **Category**   | A defect of the checks, found on the way through VERIFY-330, and no choice of the API. |
@@ -78200,3 +78201,22 @@ files.
 
 If Z1 to Z4 hold, a test that reaches undefined behaviour UBSan can see fails
 `1` or `2`, where it passed. ThreadX's last software part is next.
+
+### Scored (2026-12-23)
+
+Pushed with VERIFY-330, whose close gives the runs. `1` #180 stopped at
+two of its builds, whose test MSVC refused (VERIFY-330's Y2), and skipped
+the jobs that wait for them.
+
+| # | scored |
+|---|--------|
+| Z1 | **MISS.** Twelve of the sixteen legs ran, and passed, each log's summary "100% tests passed", out of 65: `build` in Debug at Ubuntu's GCC and Clang and at the two macOS; `build-arm64` in Debug with GCC and Clang; `c-standards`' six. The four of `lifetime-debug` did not run. |
+| Z2 | **MISS.** `fuzzing` did not run. |
+| Z3 | **MISS.** `undefined_canary` and `undefined_canary_quiet` "Passed" in the twelve logs there are, macOS's among them; five of the seventeen are not there. |
+| Z4 | **MISS.** `build`'s two Debug legs on Windows say 63, `build-arm64`'s two Release legs too, and no notice has another number; the logs of `lifetime-debug` on Windows, and the notices of `win32`, `win-arm64` and `freebsd`, are not there. |
+
+None of four, by what did not run; nothing that ran was otherwise than
+predicted.
+
+**Closed.** What UBSan finds ends the test, in every sanitized leg that has
+run. The five that have not are VERIFY-333's to see.
