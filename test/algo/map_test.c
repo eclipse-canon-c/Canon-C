@@ -544,8 +544,13 @@ static void test_point_struct(void)
  * was cut short (API-004). The handler given here does not return either: it
  * ends the program, so this is the last test, and needs no longjmp, which
  * some platforms do not have. With the checks off there is no handler to
- * call, and nothing is written. */
+ * call, and nothing is written.
+ *
+ * The output's length is read from a volatile object: a compiler that knew
+ * it would see that the call does not return, and MSVC refuses the code
+ * after such a call (C4702, in Release). */
 static double g_short_out[3] = {99.0, 99.0, 99.0};
+static volatile usize g_short_len = 3;
 
 static int summary(void)
 {
@@ -573,7 +578,7 @@ static void test_shorter_output(void)
     int buf_in[] = {1, 2, 3, 4, 5};
 
     contract_set_handler(on_shorter_output);
-    algo_map_slice_int_double(slice_double_from(g_short_out, 3), slice_int_from(buf_in, 5),
+    algo_map_slice_int_double(slice_double_from(g_short_out, g_short_len), slice_int_from(buf_in, 5),
                               fn_typed_int_to_double, NULL);
 #if !defined(CANON_NO_REQUIRE)
     fprintf(stderr, "FAIL  %s:%d  the contract did not fail\n", __FILE__, __LINE__);

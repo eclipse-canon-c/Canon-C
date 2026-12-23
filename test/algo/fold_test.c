@@ -189,15 +189,17 @@ static result_bool_Error fn_sum_positive_counting(void* acc, const int* elem, vo
     return result_bool_Error_ok(true);
 }
 
-/* For ALGO_FOLD and ALGO_FOLD_VEC, the fold functions through pointer
- * variables, and each test's accumulator through one, acc_p: the macros
- * compare fold_fn and acc_ptr with NULL, which GCC 4.9 warns of for a
- * function's name or an object's address (-Waddress; docs/architectures.md,
- * the e200; VERIFY-285). */
+/* For the ALGO_FOLD macros, the fold functions through pointer variables,
+ * and each test's accumulator through one, acc_p: the macros compare
+ * fold_fn and acc_ptr with NULL, which GCC 4.9 warns of for a function's
+ * name or an object's address (-Waddress; docs/architectures.md, the e200;
+ * VERIFY-285). */
 static algo_fold_fn_int fn_sum_ptr          = fn_sum;
 static algo_fold_fn_int fn_product_ptr      = fn_product;
 static algo_fold_fn_int fn_count_gt_ptr     = fn_count_gt;
 static algo_fold_fn_int fn_sum_counting_ptr = fn_sum_counting;
+static algo_fold_result_fn_int fn_sum_positive_ptr          = fn_sum_positive;
+static algo_fold_result_fn_int fn_sum_positive_counting_ptr = fn_sum_positive_counting;
 
 /* ALGO_FOLD_VEC requires a container with .items and .len */
 typedef struct { int* items; usize len; } IntContainer;
@@ -220,7 +222,7 @@ static void test_empty_sequence(void)
 
     /* Fallible: Ok(true) when len=0, acc unchanged */
     acc = 99;
-    result_bool_Error r; ALGO_FOLD_RESULT(acc_p, arr, empty_len, int, fn_sum_positive, NULL, r);
+    result_bool_Error r; ALGO_FOLD_RESULT(acc_p, arr, empty_len, int, fn_sum_positive_ptr, NULL, r);
     EXPECT(result_bool_Error_is_ok(r));
     EXPECT(acc == 99);
 
@@ -230,7 +232,7 @@ static void test_empty_sequence(void)
     EXPECT(acc == 99);
     r = result_bool_Error_err(ERR_INVALID_ARG);
     EXPECT(result_bool_Error_is_err(r));    /* and the fold's Ok replaces it */
-    ALGO_FOLD_RESULT(acc_p, nowhere, empty_len, int, fn_sum_positive, NULL, r);
+    ALGO_FOLD_RESULT(acc_p, nowhere, empty_len, int, fn_sum_positive_ptr, NULL, r);
     EXPECT(result_bool_Error_is_ok(r) && acc == 99);
 
     /* Typed slice: empty */
@@ -259,12 +261,12 @@ static void test_single_element(void)
 
     /* Fallible: positive → Ok */
     acc = 0;
-    result_bool_Error r; ALGO_FOLD_RESULT(acc_p, pos, 1, int, fn_sum_positive, NULL, r);
+    result_bool_Error r; ALGO_FOLD_RESULT(acc_p, pos, 1, int, fn_sum_positive_ptr, NULL, r);
     EXPECT(result_bool_Error_is_ok(r) && acc == 7);
 
     /* Fallible: negative → Err, acc unchanged */
     acc = 0;
-    ALGO_FOLD_RESULT(acc_p, neg, 1, int, fn_sum_positive, NULL, r);
+    ALGO_FOLD_RESULT(acc_p, neg, 1, int, fn_sum_positive_ptr, NULL, r);
     EXPECT(result_bool_Error_is_err(r) && acc == 0);
 }
 
@@ -286,7 +288,7 @@ static void test_all_succeed(void)
 
     /* Fallible sum: all positive → Ok, sum=15 */
     acc = 0;
-    result_bool_Error r; ALGO_FOLD_RESULT(acc_p, arr, 5, int, fn_sum_positive, NULL, r);
+    result_bool_Error r; ALGO_FOLD_RESULT(acc_p, arr, 5, int, fn_sum_positive_ptr, NULL, r);
     EXPECT(result_bool_Error_is_ok(r) && acc == 15);
 
     /* Typed slice */
@@ -307,7 +309,7 @@ static void test_first_element_fails(void)
     int acc = 0;
     int* acc_p = &acc;
 
-    result_bool_Error r; ALGO_FOLD_RESULT(acc_p, arr, 5, int, fn_sum_positive, NULL, r);
+    result_bool_Error r; ALGO_FOLD_RESULT(acc_p, arr, 5, int, fn_sum_positive_ptr, NULL, r);
     EXPECT(result_bool_Error_is_err(r));
     EXPECT(acc == 0); /* nothing accumulated — stopped at first element */
 
@@ -326,7 +328,7 @@ static void test_middle_element_fails(void)
     int acc = 0;
     int* acc_p = &acc;
 
-    result_bool_Error r; ALGO_FOLD_RESULT(acc_p, arr, 5, int, fn_sum_positive, NULL, r);
+    result_bool_Error r; ALGO_FOLD_RESULT(acc_p, arr, 5, int, fn_sum_positive_ptr, NULL, r);
     EXPECT(result_bool_Error_is_err(r));
     EXPECT(acc == 3); /* partial: 1+2 before the negative */
 
@@ -344,7 +346,7 @@ static void test_last_element_fails(void)
     int acc = 0;
     int* acc_p = &acc;
 
-    result_bool_Error r; ALGO_FOLD_RESULT(acc_p, arr, 5, int, fn_sum_positive, NULL, r);
+    result_bool_Error r; ALGO_FOLD_RESULT(acc_p, arr, 5, int, fn_sum_positive_ptr, NULL, r);
     EXPECT(result_bool_Error_is_err(r));
     EXPECT(acc == 10); /* 1+2+3+4 accumulated before last failure */
 
@@ -423,14 +425,14 @@ static void test_fn_call_count(void)
     acc = 0;
     g_call_count = 0;
     result_bool_Error r; ALGO_FOLD_RESULT(acc_p, arr2, 5, int,
-                                           fn_sum_positive_counting, NULL, r);
+                                           fn_sum_positive_counting_ptr, NULL, r);
     EXPECT(result_bool_Error_is_err(r));
     EXPECT(g_call_count == 3); /* called for index 0, 1, 2 — stopped at 2 */
 
     /* Fallible: all succeed — called n times */
     acc = 0;
     g_call_count = 0;
-    ALGO_FOLD_RESULT(acc_p, arr, 5, int, fn_sum_positive_counting, NULL, r);
+    ALGO_FOLD_RESULT(acc_p, arr, 5, int, fn_sum_positive_counting_ptr, NULL, r);
     EXPECT(result_bool_Error_is_ok(r));
     EXPECT(g_call_count == 5);
 }
@@ -448,14 +450,14 @@ static void test_fold_vec(void)
 
     /* Fallible vec variant */
     acc = 0;
-    result_bool_Error r; ALGO_FOLD_RESULT_VEC(acc_p, v, int, fn_sum_positive, NULL, r);
+    result_bool_Error r; ALGO_FOLD_RESULT_VEC(acc_p, v, int, fn_sum_positive_ptr, NULL, r);
     EXPECT(result_bool_Error_is_ok(r) && acc == 60);
 
     /* Fallible vec: contains negative */
     int data2[] = {10, -5, 30};
     IntContainer v2 = { data2, 3 };
     acc = 0;
-    ALGO_FOLD_RESULT_VEC(acc_p, v2, int, fn_sum_positive, NULL, r);
+    ALGO_FOLD_RESULT_VEC(acc_p, v2, int, fn_sum_positive_ptr, NULL, r);
     EXPECT(result_bool_Error_is_err(r) && acc == 10);
 
     /* Empty vec */
@@ -500,9 +502,9 @@ static void test_one_statement(void)
     for (i = 0; i < 2; i++) {
         acc = 0;
         if (i == 0)
-            ALGO_FOLD_RESULT(acc_p, good, 3, int, fn_sum_positive, NULL, r[i]);
+            ALGO_FOLD_RESULT(acc_p, good, 3, int, fn_sum_positive_ptr, NULL, r[i]);
         else
-            ALGO_FOLD_RESULT(acc_p, bad, 3, int, fn_sum_positive, NULL, r[i]);
+            ALGO_FOLD_RESULT(acc_p, bad, 3, int, fn_sum_positive_ptr, NULL, r[i]);
         EXPECT(acc == ((i == 0) ? 6 : 1));
     }
     EXPECT(result_bool_Error_is_ok(r[0]) && !result_bool_Error_is_err(r[0]));
