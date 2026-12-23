@@ -78952,3 +78952,84 @@ of those not named here.
 
 If `msvc` passes whole, the next record makes it fail the push, and the
 README's line on warnings names `/W4`.
+
+---
+
+## VERIFY-337: Pre-registration — What CI's Jobs May Do: Each Workflow States That Its Token Reads the Repository and No More, the Two Actions of Others Taken at a Commit, and `8 · Records` Holds Both; Seventeen Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-337 |
+| **Date**       | 2026-12-23 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, after VERIFY-336 and its change; none has run in CI. |
+| **Baseline**   | ece1a842: the runs VERIFY-335's close lists, all green; for the probes of `9` that did not run there, their last runs: `align`, `count`, `g19` and `round3` #75, `diagpush` and `vecrange` #79. |
+| **Scope**      | `permissions: contents: read` in eleven workflows: `analysis.yml`, `ci.yml`, `platforms.yml`, `probes.yml`, `proofs-cc.yml`, `proofs-core.yml`, `proofs-data.yml`, `proofs-semantics.yml`, `records.yml`, and the manual `f4-control.yml` and `vc-identity.yml`. `msys2/setup-msys2` and `cygwin/cygwin-install-action` at a commit, two uses each. `tools/which_workflows.py`, a second check. The workflows' map and `NOTICE.md`. |
+| **Category**   | The author's request of 2026-12-23, to check the project's security issues. |
+
+### What was asked, and what was read
+
+The author saw security issues reported and asked for them to be checked.
+What GitHub's Security tab shows is not readable from here (403); what fills
+it is:
+
+- **Code scanning** has one source, `14`'s `eva total` (VERIFY-082). `14` #60
+  sent "84 warning(s), 0 error(s)", the 84 of #59, each the same. Each is a
+  property Eva could not decide, not a fault found: `tools/eva/README.md`
+  says why each holds. No other tool reports to it, and no other app has run
+  on the repository's last commits.
+- **No advisory is published.** Whether someone has reported one privately,
+  which `SECURITY.md` asks for, only the project's members can see.
+- **The workflows**, read for what such reports usually name:
+  - None runs on `pull_request_target`, `workflow_run`, an issue or a
+    comment, where a stranger's text or code would meet the repository's
+    token. None uses a secret. None writes a title, a branch's name or a
+    message into a command.
+  - Twelve of the twenty-four do not leave their token's rights to a setting,
+    and one job there may write, `eva total`, code scanning's results. The
+    other **eleven did not say**. Their token read the repository and its
+    packages, by the present setting; a change of that setting, or a copy of
+    the repository elsewhere, would give them more.
+  - GitHub's own actions apart, **two of others are used by a tag**, which
+    their owners, or whoever takes their account, can move to other code:
+    `msys2/setup-msys2@v2` and `cygwin/cygwin-install-action@v7`.
+
+### What is decided
+
+- **Each workflow says `permissions: contents: read`.**
+- **The two actions are taken at a commit**, the one each tag named in the
+  last runs: `setup-msys2` v2.35.0, 44f5200f, and `cygwin-install-action`
+  v7.0.0, 5a1b0cd1. A newer release is taken by hand, as the workflows' map
+  now says. GitHub's own stay at their major version's tag: they come from
+  the same hands as the machine they run on.
+- **`8 · Records` holds both**, by `tools/which_workflows.py check`: a
+  workflow whose rights are not these, a job that asks for more and is not
+  named in the script with what it may do, or an action of others at anything
+  but a commit, fails it.
+- Nothing is done about the 84 results without the author: they are his
+  choice of 2026-11-14.
+
+### Measured here
+
+- The new check on the change: "workflow rights: 24 workflows read the
+  repository and do no more, but eva.yml's total (security-events: write);
+  actions of others at a commit: cygwin/cygwin-install-action 2,
+  msys2/setup-msys2 2: 0 problem(s)". On four copies, each with one fault
+  planted, a workflow without rights, one with `contents: write`, an action
+  at its tag, a job with one right more: found, each.
+- `8`'s steps at a commit of this push: 28 steps, 0 failed; every line of the
+  checks #375's but the bases, the new line and twelve files' sizes.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **The workflows**: seventeen run from the push, `1` to `10`, `13` to `17`, `20` and `21`; `11`, `12`, `18` and `19` do not, whose files nothing here changes; the push's earlier commits start none. | another set | H: `which_workflows.py` |
+| F2 | **The rights**: in one job's log of each of the nine workflows that run and did not say, "Contents: read" and "Metadata: read" and no other line of rights, where "Packages: read" stood; `eva total`'s as at #60, "SecurityEvents: write" with them. | another right | H |
+| F3 | **The two actions** downloaded at the commits named: `1`'s `mingw` and `cygwin` jobs, `3`'s CompCert job on Cygwin and `21`'s `mingw`, green. | a failure, or another commit | H: the commits the last runs took |
+| F4 | **The proofs, `4`, `5`, `6`, `7` and `10`**: green; their notices as at #165, #167, #173, #67 and #35, times aside. | a red job, or another figure | H: no file they read changed but their own workflows |
+| F5 | **`13` and `16`**: green; "28 unit(s)" each; `13`'s units "Against its pins: 0 difference(s)", which prover proves which goal aside; `16`'s "as pinned". | a red job, or a difference | M–H: the provers near their limits |
+| F6 | **`14` and `15`**: green; their notices as at #60 and #39, times aside; `14` sends code scanning "84 results for code scanning, 84 warning(s), 0 error(s)". | a red job, or another notice | H |
+| F7 | **`9`**: green; all nineteen of its probes run, as its own file changed; their notices as at #81, and at #75 and #79 for the six of the baseline, times aside. | a red job, or another notice | M–H: provers' timeouts |
+| F8 | **`8`**: its two jobs green, neither with an annotation; the line of the new check as above; the sizes of the twelve workflows changed: "274112 .github/workflows/analysis.yml", "54839 .github/workflows/ci.yml", "7432 .github/workflows/cpp.yml", "10905 .github/workflows/f4-control.yml", "178938 .github/workflows/platforms.yml", "85745 .github/workflows/probes.yml", "20504 .github/workflows/proofs-cc.yml", "161562 .github/workflows/proofs-core.yml", "209128 .github/workflows/proofs-data.yml", "65597 .github/workflows/proofs-semantics.yml", "16839 .github/workflows/records.yml" and "12057 .github/workflows/vc-identity.yml"; every other line of its checks #375's but the bases. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: times: this push starts nearly every proof.
