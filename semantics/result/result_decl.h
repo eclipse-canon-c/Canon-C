@@ -18,11 +18,12 @@
 #define CANON_SEMANTICS_RESULT_DECL_H
 
 /*
- * result_decl.h only needs name-mangling macros at declaration time.
- * result_impl.h (which pulls contract.h and types.h) is NOT included here:
- * it belongs in result_defn.h, which is the file that actually emits code.
- * Keeping this boundary means including result_decl.h in a header costs zero
- * transitive headers beyond result_mangle.h itself.
+ * result_decl.h only needs name-mangling macros at declaration time, and
+ * the few words of types.h that C++ reads otherwise (VERIFY-335).
+ * result_impl.h (which pulls contract.h) is NOT included here: it belongs
+ * in result_defn.h, which is the file that actually emits code. Keeping
+ * this boundary means including result_decl.h in a header costs no
+ * transitive header beyond result_mangle.h and types.h.
  *
  * stdbool.h IS included here because the struct definition emitted by
  * DECLARE_RESULT_STRUCT uses the bool type. Any translation unit that
@@ -30,6 +31,8 @@
  * here makes this self-contained and explicit.
  */
 #include <stdbool.h>
+
+#include "../../core/primitives/types.h"
 
 #ifndef CANON_SEMANTICS_RESULT_MANGLE_H
 #  include "result_mangle.h"
@@ -255,6 +258,7 @@
  * @param _e The error type
  */
 #define DECLARE_RESULT_STRUCT(_t, _e) \
+    CANON_COPYABLE_(_t) CANON_COPYABLE_(_e) \
     struct MANGLE_RESULT_STRUCT_TAG(_t, _e) { \
         bool is_ok; \
         CANON_RESULT_UNION_BODY_(_t, _e) \
@@ -273,6 +277,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_OK(_linkage, _t, _e) \
     _linkage MANGLE_RESULT_TYPE(_t, _e) MANGLE_RESULT_OK(_t, _e)(_t v);
 
@@ -285,6 +290,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_ERR(_linkage, _t, _e) \
     _linkage MANGLE_RESULT_TYPE(_t, _e) MANGLE_RESULT_ERR(_t, _e)(_e err);
 
@@ -301,6 +307,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_IS_OK(_linkage, _t, _e) \
     _linkage bool MANGLE_RESULT_IS_OK(_t, _e)(MANGLE_RESULT_TYPE(_t, _e) r);
 
@@ -313,6 +320,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_IS_ERR(_linkage, _t, _e) \
     _linkage bool MANGLE_RESULT_IS_ERR(_t, _e)(MANGLE_RESULT_TYPE(_t, _e) r);
 
@@ -333,8 +341,11 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* NOLINTBEGIN(bugprone-macro-parentheses): MISRA-DEV-012 */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_GET_OK(_linkage, _t, _e) \
     _linkage bool MANGLE_RESULT_GET_OK(_t, _e)(MANGLE_RESULT_TYPE(_t, _e) r, _t* out);
+/* NOLINTEND(bugprone-macro-parentheses) */
 
 /**
  * @brief Declare get_err() safe extraction function
@@ -349,8 +360,11 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* NOLINTBEGIN(bugprone-macro-parentheses): MISRA-DEV-012 */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_GET_ERR(_linkage, _t, _e) \
     _linkage bool MANGLE_RESULT_GET_ERR(_t, _e)(MANGLE_RESULT_TYPE(_t, _e) r, _e* out);
+/* NOLINTEND(bugprone-macro-parentheses) */
 
 /**
  * @brief Declare unwrap_or() with fallback function
@@ -364,6 +378,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_UNWRAP_OR(_linkage, _t, _e) \
     _linkage _t MANGLE_RESULT_UNWRAP_OR(_t, _e)(MANGLE_RESULT_TYPE(_t, _e) r, _t fallback);
 
@@ -384,6 +399,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_UNWRAP(_linkage, _t, _e) \
     _linkage _t MANGLE_RESULT_UNWRAP(_t, _e)(MANGLE_RESULT_TYPE(_t, _e) r);
 
@@ -399,6 +415,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_UNWRAP_ERR(_linkage, _t, _e) \
     _linkage _e MANGLE_RESULT_UNWRAP_ERR(_t, _e)(MANGLE_RESULT_TYPE(_t, _e) r);
 
@@ -414,6 +431,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_EXPECT(_linkage, _t, _e) \
     _linkage _t MANGLE_RESULT_EXPECT(_t, _e)(MANGLE_RESULT_TYPE(_t, _e) r, const char* msg);
 
@@ -435,6 +453,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_MAP(_linkage, _t, _e) \
     _linkage MANGLE_RESULT_TYPE(_t, _e) MANGLE_RESULT_MAP(_t, _e)( \
         MANGLE_RESULT_TYPE(_t, _e) r, _t (*f)(_t));
@@ -453,6 +472,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_MAP_ERR(_linkage, _t, _e) \
     _linkage MANGLE_RESULT_TYPE(_t, _e) MANGLE_RESULT_MAP_ERR(_t, _e)( \
         MANGLE_RESULT_TYPE(_t, _e) r, _e (*f)(_e));
@@ -470,6 +490,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_AND_THEN(_linkage, _t, _e) \
     _linkage MANGLE_RESULT_TYPE(_t, _e) MANGLE_RESULT_AND_THEN(_t, _e)( \
         MANGLE_RESULT_TYPE(_t, _e) r, MANGLE_RESULT_TYPE(_t, _e) (*f)(_t));
@@ -486,6 +507,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_OR_ELSE(_linkage, _t, _e) \
     _linkage MANGLE_RESULT_TYPE(_t, _e) MANGLE_RESULT_OR_ELSE(_t, _e)( \
         MANGLE_RESULT_TYPE(_t, _e) r, MANGLE_RESULT_TYPE(_t, _e) (*f)(_e));
@@ -505,6 +527,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_AND(_linkage, _t, _e) \
     _linkage MANGLE_RESULT_TYPE(_t, _e) MANGLE_RESULT_AND(_t, _e)( \
         MANGLE_RESULT_TYPE(_t, _e) r, MANGLE_RESULT_TYPE(_t, _e) other);
@@ -524,6 +547,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_OR(_linkage, _t, _e) \
     _linkage MANGLE_RESULT_TYPE(_t, _e) MANGLE_RESULT_OR(_t, _e)( \
         MANGLE_RESULT_TYPE(_t, _e) r, MANGLE_RESULT_TYPE(_t, _e) other);
@@ -549,6 +573,7 @@
  * @param _t       The value type
  * @param _e       The error type
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DECLARE_RESULT_EQ(_linkage, _t, _e) \
     _linkage bool MANGLE_RESULT_EQ(_t, _e)( \
         MANGLE_RESULT_TYPE(_t, _e) r1, \
@@ -574,6 +599,7 @@
  * @param _e       The error type
  */
 #define DECLARE_RESULT_FUNCTIONS(_linkage, _t, _e) \
+    CANON_C_BEGIN_ \
     DECLARE_RESULT_OK(_linkage, _t, _e) \
     DECLARE_RESULT_ERR(_linkage, _t, _e) \
     DECLARE_RESULT_IS_OK(_linkage, _t, _e) \
@@ -590,7 +616,8 @@
     DECLARE_RESULT_OR_ELSE(_linkage, _t, _e) \
     DECLARE_RESULT_AND(_linkage, _t, _e) \
     DECLARE_RESULT_OR(_linkage, _t, _e) \
-    DECLARE_RESULT_EQ(_linkage, _t, _e)
+    DECLARE_RESULT_EQ(_linkage, _t, _e) \
+    CANON_C_END_
 
 /**
  * @brief Declare a complete Result<T, E> type and all its function signatures

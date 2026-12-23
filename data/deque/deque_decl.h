@@ -109,7 +109,7 @@ IMPL_DEQUE_STRUCT( \
     MANGLE_DEQUE_LIFETIME_OPEN(type), \
     type \
 ) \
-\
+CANON_C_BEGIN_ \
 /* Constructor */ \
 extern void                    MANGLE_DEQUE_INIT(type)(borrowed(MANGLE_DEQUE_TYPE(type)*) d, borrowed(type*) buffer, usize capacity); \
 extern MANGLE_DEQUE_TYPE(type) MANGLE_DEQUE_EMPTY(type)(void); \
@@ -151,6 +151,7 @@ extern MANGLE_DEQUE_OPTION_TYPE(type) MANGLE_DEQUE_PEEK_BACK_OPTION(type)(borrow
 \
 /* Misc */ \
 extern void MANGLE_DEQUE_CLEAR(type)(borrowed(MANGLE_DEQUE_TYPE(type)*) d); \
-extern void MANGLE_DEQUE_SWAP(type)(borrowed(MANGLE_DEQUE_TYPE(type)*) a, borrowed(MANGLE_DEQUE_TYPE(type)*) b);
+extern void MANGLE_DEQUE_SWAP(type)(borrowed(MANGLE_DEQUE_TYPE(type)*) a, borrowed(MANGLE_DEQUE_TYPE(type)*) b); \
+CANON_C_END_
 
 #endif /* CANON_DATA_DEQUE_DECL_H */

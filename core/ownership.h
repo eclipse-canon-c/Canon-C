@@ -333,7 +333,7 @@ typedef struct {                                                                
 } owned_##type;                                                                     \
                                                                                     \
 static inline owned_##type owned_##type##_wrap(type* ptr) {                      \
-    return (owned_##type){ .ptr = ptr };                                            \
+    return CANON_VALUE_(owned_##type, ptr);                                         \
 }                                                                                   \
                                                                                     \
 static inline type* owned_##type##_unwrap(owned_##type* o) {                       \
@@ -385,7 +385,7 @@ typedef struct {                                                                
 } borrowed_##type;                                                                       \
                                                                                          \
 static inline borrowed_##type borrowed_##type##_from(const type* ptr) {                 \
-    return (borrowed_##type){ .ptr = ptr };                                              \
+    return CANON_VALUE_(borrowed_##type, ptr);                                           \
 }                                                                                        \
                                                                                          \
 static inline const type* borrowed_##type##_get(const borrowed_##type* b) {             \

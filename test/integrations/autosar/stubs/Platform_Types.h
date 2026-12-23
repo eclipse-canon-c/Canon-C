@@ -46,7 +46,7 @@ typedef double   float64;  /* SWS_Platform_00042 */
 
 #if defined(CANON_AUTOSAR_STUB_BOOLEAN_BOOL)
     #include <stdbool.h>
-    typedef _Bool boolean;
+    typedef bool boolean;   /* _Bool, which C++ has as bool alone */
     #ifndef TRUE
         #define TRUE true
     #endif

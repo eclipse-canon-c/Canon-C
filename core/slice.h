@@ -248,7 +248,7 @@ typedef struct { const char* ptr; usize len; } str_t;
  */
 static inline bytes_t bytes_from(void* ptr, usize len) {
     require_msg((ptr != NULL) || (len == 0u), "bytes_from: NULL ptr with non-zero len");
-    return (bytes_t){ .ptr = (u8*)ptr, .len = len };
+    return CANON_VALUE_(bytes_t, (u8*)ptr, len);
 }
 
 /**
@@ -268,7 +268,7 @@ static inline bytes_t bytes_from(void* ptr, usize len) {
     ensures bytes_invariant(\result);
  */
 static inline bytes_t bytes_empty(void) {
-    return (bytes_t){ .ptr = NULL, .len = 0 };
+    return CANON_VALUE_(bytes_t, NULL, 0);
 }
 
 /**
@@ -293,7 +293,7 @@ static inline bytes_t bytes_empty(void) {
  */
 static inline cbytes_t cbytes_from(const void* ptr, usize len) {
     require_msg((ptr != NULL) || (len == 0u), "cbytes_from: NULL ptr with non-zero len");
-    return (cbytes_t){ .ptr = (const u8*)ptr, .len = len };
+    return CANON_VALUE_(cbytes_t, (const u8*)ptr, len);
 }
 
 /**
@@ -308,7 +308,7 @@ static inline cbytes_t cbytes_from(const void* ptr, usize len) {
     ensures cbytes_invariant(\result);
  */
 static inline cbytes_t cbytes_empty(void) {
-    return (cbytes_t){ .ptr = NULL, .len = 0 };
+    return CANON_VALUE_(cbytes_t, NULL, 0);
 }
 
 /**
@@ -331,7 +331,7 @@ static inline cbytes_t cbytes_empty(void) {
     ensures  cbytes_invariant(\result);
  */
 static inline cbytes_t bytes_as_const(bytes_t b) {
-    return (cbytes_t){ .ptr = b.ptr, .len = b.len };
+    return CANON_VALUE_(cbytes_t, b.ptr, b.len);
 }
 
 /* ============================================================================
@@ -490,7 +490,7 @@ static inline bytes_t bytes_slice(bytes_t b, usize start, usize end) {
     if (!b.ptr || (start >= b.len)) { return bytes_empty(); }
     const usize e = (end > b.len) ? b.len : end;
     if (start >= e) { return bytes_empty(); }
-    return (bytes_t){ .ptr = b.ptr + start, .len = e - start };
+    return CANON_VALUE_(bytes_t, b.ptr + start, e - start);
 }
 
 /**
@@ -538,7 +538,7 @@ static inline bytes_t bytes_take(bytes_t b, usize n) {
  */
 static inline bytes_t bytes_skip(bytes_t b, usize n) {
     if (!b.ptr || (n >= b.len)) { return bytes_empty(); }
-    return (bytes_t){ .ptr = b.ptr + n, .len = b.len - n };
+    return CANON_VALUE_(bytes_t, b.ptr + n, b.len - n);
 }
 
 /* ============================================================================
@@ -566,7 +566,7 @@ static inline bytes_t bytes_skip(bytes_t b, usize n) {
  */
 static inline str_t str_from(const char* ptr, usize len) {
     require_msg((ptr != NULL) || (len == 0u), "str_from: NULL ptr with non-zero len");
-    return (str_t){ .ptr = ptr, .len = len };
+    return CANON_VALUE_(str_t, ptr, len);
 }
 
 /**
@@ -602,8 +602,8 @@ static inline str_t str_from(const char* ptr, usize len) {
     disjoint behaviors;
  */
 static inline str_t str_from_cstr(const char* cstr) {
-    if (!cstr) { return (str_t){ .ptr = NULL, .len = 0 }; }
-    return (str_t){ .ptr = cstr, .len = (usize)strlen(cstr) };
+    if (!cstr) { return CANON_VALUE_(str_t, NULL, 0); }
+    return CANON_VALUE_(str_t, cstr, (usize)strlen(cstr));
 }
 
 /**
@@ -618,7 +618,7 @@ static inline str_t str_from_cstr(const char* cstr) {
     ensures str_invariant(\result);
  */
 static inline str_t str_empty(void) {
-    return (str_t){ .ptr = NULL, .len = 0 };
+    return CANON_VALUE_(str_t, NULL, 0);
 }
 
 /* ============================================================================
@@ -791,7 +791,7 @@ static inline str_t str_slice(str_t s, usize start, usize end) {
     if (!s.ptr || (start >= s.len)) { return str_empty(); }
     const usize e = (end > s.len) ? s.len : end;
     if (start >= e) { return str_empty(); }
-    return (str_t){ .ptr = s.ptr + start, .len = e - start };
+    return CANON_VALUE_(str_t, s.ptr + start, e - start);
 }
 
 /**
@@ -829,7 +829,7 @@ static inline str_t str_take(str_t s, usize n) {
  */
 static inline str_t str_skip(str_t s, usize n) {
     if (!s.ptr || (n >= s.len)) { return str_empty(); }
-    return (str_t){ .ptr = s.ptr + n, .len = s.len - n };
+    return CANON_VALUE_(str_t, s.ptr + n, s.len - n);
 }
 
 /**
@@ -846,7 +846,7 @@ static inline str_t str_skip(str_t s, usize n) {
     ensures  cbytes_invariant(\result);
  */
 static inline cbytes_t str_as_bytes(str_t s) {
-    return (cbytes_t){ .ptr = (const u8*)s.ptr, .len = s.len };
+    return CANON_VALUE_(cbytes_t, (const u8*)s.ptr, s.len);
 }
 
 /* ============================================================================
@@ -912,13 +912,13 @@ typedef struct { type* ptr; usize len; } slice_##type;                          
 static inline slice_##type slice_##type##_from(type* ptr, usize len) {             \
     require_msg(ptr != NULL || len == 0,                                            \
         "slice_" #type "_from: NULL ptr with non-zero len");                        \
-    return (slice_##type){ .ptr = ptr, .len = len };                                \
+    return CANON_VALUE_(slice_##type, ptr, len);                                    \
 }                                                                                   \
                                                                                     \
 /*@ ensures \result.ptr == \null && \result.len == 0;                              \
     assigns \nothing; */                                                           \
 static inline slice_##type slice_##type##_empty(void) {                            \
-    return (slice_##type){ .ptr = NULL, .len = 0 };                                 \
+    return CANON_VALUE_(slice_##type, NULL, 0);                                     \
 }                                                                                   \
                                                                                     \
 /*@ ensures \result == s.len;                                       \
@@ -1021,7 +1021,7 @@ static inline slice_##type slice_##type##_slice(                                
     if (!s.ptr || start >= s.len) { return slice_##type##_empty(); }                \
     if (end > s.len) { end = s.len; }                                               \
     if (start >= end) { return slice_##type##_empty(); }                            \
-    return (slice_##type){ .ptr = s.ptr + start, .len = end - start };              \
+    return CANON_VALUE_(slice_##type, s.ptr + start, end - start);                  \
 }                                                                                   \
                                                                                     \
 /*@ requires s.ptr != \null || s.len == 0;                                         \
@@ -1051,7 +1051,7 @@ static inline slice_##type slice_##type##_take(slice_##type s, usize n) {       
     disjoint behaviors; */                                                         \
 static inline slice_##type slice_##type##_skip(slice_##type s, usize n) {          \
     if (!s.ptr || n >= s.len) { return slice_##type##_empty(); }                    \
-    return (slice_##type){ .ptr = s.ptr + n, .len = s.len - n };                    \
+    return CANON_VALUE_(slice_##type, s.ptr + n, s.len - n);                        \
 }                                                                                   \
                                                                                     \
 /*@ requires s.ptr != \null || s.len == 0;                                         \
@@ -1061,7 +1061,7 @@ static inline slice_##type slice_##type##_skip(slice_##type s, usize n) {       
     ensures  \result.len == s.len * sizeof(*s.ptr); */                             \
 static inline bytes_t slice_##type##_as_bytes(slice_##type s) {                    \
     if (!s.ptr) { return bytes_empty(); }                                           \
-    return (bytes_t){ .ptr = (u8*)s.ptr, .len = s.len * sizeof(type) };            \
+    return CANON_VALUE_(bytes_t, (u8*)s.ptr, s.len * sizeof(type));                \
 }                                                                                   \
                                                                                     \
 /*@ requires s.ptr != \null || s.len == 0;                                         \
@@ -1070,8 +1070,8 @@ static inline bytes_t slice_##type##_as_bytes(slice_##type s) {                 
     ensures  \result.ptr != \null || \result.len == 0;                             \
     ensures  \result.len == s.len * sizeof(*s.ptr); */                             \
 static inline cbytes_t slice_##type##_as_cbytes(slice_##type s) {                  \
-    if (!s.ptr) { return (cbytes_t){ .ptr = NULL, .len = 0 }; }                    \
-    return (cbytes_t){ .ptr = (const u8*)s.ptr, .len = s.len * sizeof(type) };     \
+    if (!s.ptr) { return CANON_VALUE_(cbytes_t, NULL, 0); }                        \
+    return CANON_VALUE_(cbytes_t, (const u8*)s.ptr, s.len * sizeof(type));         \
 }
 /* NOLINTEND(bugprone-macro-parentheses) */
 

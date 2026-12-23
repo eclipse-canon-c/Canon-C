@@ -246,7 +246,7 @@
 #define DEFINE_ARRAY(type, N) \
 \
 static_require((N) > 0, array_##type##_##N##_capacity_must_be_greater_than_zero); \
-\
+CANON_COPYABLE_(type) \
 typedef struct { \
     type items[N]; \
 } array_##type##_##N; \
@@ -281,7 +281,7 @@ static inline array_##type##_##N array_##type##_##N##_fill(type val) { \
 /*@ assigns \nothing;                                                                               \
     ensures \forall integer k; 0 <= k < (sizeof(\result.items) / sizeof(\result.items[0])) ==> \result.items[k] == 0; */\
 static inline array_##type##_##N array_##type##_##N##_zero(void) { \
-    type zero_val = {0}; \
+    type zero_val = CANON_ZERO_INIT_; \
     return array_##type##_##N##_fill(zero_val); \
 } \
 \
@@ -308,7 +308,7 @@ static inline array_##type##_##N array_##type##_##N##_zero(void) { \
     disjoint behaviors; */                                                                          \
 static inline array_##type##_##N array_##type##_##N##_from_ptr( \
     borrowed(const type *) src, usize count) { \
-    type zero_val = {0}; \
+    type zero_val = CANON_ZERO_INIT_; \
     array_##type##_##N a = array_##type##_##N##_fill(zero_val); \
     usize copy_n; \
     usize _i; \

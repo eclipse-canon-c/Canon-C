@@ -299,7 +299,7 @@ static inline void contract_default_handler(
 /* Declared in every translation unit, so that the definition below, in the
  * one that sets CANON_CONTRACT_IMPL, has its declaration before it (MISRA
  * C:2012 rule 8.4, VERIFY-068). */
-extern contract_handler_fn canon_contract_handler;
+CANON_C_BEGIN_ extern contract_handler_fn canon_contract_handler; CANON_C_END_
 
 #ifdef CANON_CONTRACT_IMPL
     /* The global contract violation handler, defined in the translation
@@ -600,12 +600,12 @@ static inline CANON_CONTRACT_NORETURN_ void contract_fail_(
  * With CANON_STRICT: always triggers panic (never silently optimized away).
  *
  * canon_unreachable() has these semantics in every standard. The short
- * name unreachable() is the same macro where the standard library does not
- * define one, as before C23. C23's <stddef.h> defines unreachable() as a
- * hint only, whose reaching is undefined behaviour, and a program may not
- * redefine it (C 7.1.3); there unreachable() is the standard's, and code
- * that wants the panic writes canon_unreachable(). CANON_UNREACHABLE_IS_CANON
- * is defined when unreachable() is Canon-C's (VERIFY-044).
+ * name unreachable() is the same macro in C before C23. C23's <stddef.h>
+ * defines unreachable() as a hint only, whose reaching is undefined, and a
+ * program may not redefine it (C 7.1.3); C++23's std::unreachable() is that
+ * hint, and a macro would break it. There, code that wants the panic writes
+ * canon_unreachable(). CANON_UNREACHABLE_IS_CANON is defined when
+ * unreachable() is Canon-C's (VERIFY-044; in no C++, VERIFY-335).
  *
  * @note Never returns
  *
@@ -637,7 +637,7 @@ static inline CANON_CONTRACT_NORETURN_ void contract_fail_(
         } while (0)
 #endif
 
-#if !defined(unreachable)
+#if !defined(unreachable) && !defined(__cplusplus)
     #define unreachable() canon_unreachable()
     #define CANON_UNREACHABLE_IS_CANON 1
 #endif
@@ -701,9 +701,8 @@ static inline CANON_CONTRACT_NORETURN_ void contract_fail_(
  * Use for checking compile-time constants like struct sizes, alignments,
  * or configuration values. Never disabled by any flag.
  *
- * In C11 and later, expands to _Static_assert.
- * In C99, expands to a negative-size array typedef that produces a
- * compile error on failure.
+ * Expands to _Static_assert in C11 and later, to static_assert in C++, and
+ * in C99 to a negative-size array typedef, a compile error on failure.
  *
  * @param cond Compile-time constant expression
  * @param msg  Identifier-safe message (no spaces — appears in compiler error)
@@ -714,10 +713,11 @@ static inline CANON_CONTRACT_NORETURN_ void contract_fail_(
  * static_require(BUFFER_SIZE >= 1024, buffer_too_small);
  * ```
  */
-#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+#if defined(__cplusplus)
+    #define static_require(cond, msg) static_assert(cond, #msg)
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
     #define static_require(cond, msg) _Static_assert(cond, #msg)
-#else
-    /* C99 fallback: negative-size array produces a compile error */
+#else /* C99: a negative-size array produces a compile error */
     #define static_require(cond, msg) \
         typedef char static_assert_##msg[(cond) ? 1 : -1]
 #endif

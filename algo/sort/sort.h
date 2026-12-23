@@ -198,7 +198,7 @@
  */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DEFINE_ALGO_SORT(type) \
-\
+CANON_COPYABLE_(type) \
 static inline void ALGO_SORT_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_cmp_fn)   cmp, \

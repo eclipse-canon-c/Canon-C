@@ -229,7 +229,7 @@ static inline range range_make(isize start, isize end, isize step) {
     require_msg(step != CANON_ISIZE_MIN,
                 "range_make: step cannot be ISIZE_MIN (would overflow on negation)");
     const isize st = (step == 0) ? 1 : step;
-    return (range){ .current = start, .end = end, .step = st };
+    return CANON_VALUE_(range, start, end, st);
 }
 
 /**
@@ -790,9 +790,10 @@ static inline void range_skip(range* r, usize n) {
  * @param r_expr Expression that evaluates to a range (evaluated once)
  *
  * @note var must be declared before the loop
- * @note With CANON_NO_GNU_EXTENSIONS: var must be isize-compatible (cast to isize)
- * @note Without CANON_NO_GNU_EXTENSIONS: var may be any type compatible with
- *       isize via typeof() (GNU C / C23)
+ * @note With GCC and Clang, and in C++, var may be of any type an isize
+ *       converts to: each value is cast to it
+ * @note With CANON_NO_GNU_EXTENSIONS, or another C compiler: var must be an
+ *       isize, or of a type an isize converts to (cast to isize)
  * @note break and continue work normally inside the loop body
  * @note r_expr is evaluated exactly once at loop start
  *
@@ -815,10 +816,17 @@ static inline void range_skip(range* r, usize n) {
  * }
  * ```
  */
-#ifndef CANON_NO_GNU_EXTENSIONS
+#if defined(__cplusplus)
     #define RANGE_FOR(var, r_expr) \
         for (range _r = (r_expr), *_rp = &_r; \
-             range_has_next(_rp) && ((var) = (typeof(var))range_next(_rp), true); )
+             range_has_next(_rp) && ((var) = (decltype(var))range_next(_rp), true); )
+#elif !defined(CANON_NO_GNU_EXTENSIONS) && defined(__GNUC__) && !defined(__COMPCERT__)
+    /* __typeof__, which GCC and Clang take at -std=c99 too; typeof they do
+       not (VERIFY-335). CompCert has neither, and on FreeBSD __GNUC__, from
+       its preprocessor, Clang. */
+    #define RANGE_FOR(var, r_expr) \
+        for (range _r = (r_expr), *_rp = &_r; \
+             range_has_next(_rp) && ((var) = (__typeof__(var))range_next(_rp), true); )
 #else
     /* Strict C99 fallback: var must be isize-compatible */
     #define RANGE_FOR(var, r_expr) \

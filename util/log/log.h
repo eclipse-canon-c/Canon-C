@@ -121,7 +121,10 @@ typedef result__Bool_Error result_bool_Error;
  * those names, so that an enumeration of them did not compile after it, and
  * before it a LOG_INFO passed to these functions became syslog's.
  */
-typedef enum {
+#ifdef __cplusplus
+enum canon_log_level_bits_ { canon_log_level_most_ = 2 };   /* CANON_ENUM_LIKE_, types.h */
+#endif
+typedef enum CANON_ENUM_LIKE_(canon_log_level_bits_) {
     LOG_LEVEL_INFO,   ///< "[INFO] "  → stdout
     LOG_LEVEL_WARN,   ///< "[WARN] "  → stdout
     LOG_LEVEL_ERROR   ///< "[ERROR] " → stderr

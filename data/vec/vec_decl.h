@@ -128,7 +128,7 @@ IMPL_VEC_STRUCTS( \
     MANGLE_VEC_LIFETIME_CLOSE(type), \
     type \
 ) \
-\
+CANON_C_BEGIN_ \
 /* Constructors / destructor */ \
 extern MANGLE_VEC_TYPE(type) MANGLE_VEC_INIT(type)(borrowed(type*) buffer, usize capacity); \
 extern MANGLE_VEC_TYPE(type) MANGLE_VEC_EMPTY(type)(void); \
@@ -176,6 +176,7 @@ extern bool                       MANGLE_VEC_ITER_NEXT(type)(borrowed(MANGLE_VEC
 \
 /* Slice */ \
 extern MANGLE_VEC_SLICE_TYPE(type)  MANGLE_VEC_SLICE_INIT(type)(borrowed(MANGLE_VEC_TYPE(type)*) v, usize start, usize end); \
-extern borrowed(type*)              MANGLE_VEC_SLICE_GET(type)(borrowed(const MANGLE_VEC_SLICE_TYPE(type)*) s, usize i);
+extern borrowed(type*)              MANGLE_VEC_SLICE_GET(type)(borrowed(const MANGLE_VEC_SLICE_TYPE(type)*) s, usize i); \
+CANON_C_END_
 
 #endif /* CANON_DATA_VEC_DECL_H */

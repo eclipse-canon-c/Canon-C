@@ -147,9 +147,9 @@
    compile. The key and value types get per-map aliases, HASHMAP_FN(key_t)
    and HASHMAP_FN(val_t), and the option and result types are named after
    the value's (hashmap_mangle.h). */
-typedef HASHMAP_KEY_TYPE HM_KEY_ALIAS_;
+typedef HASHMAP_KEY_TYPE HM_KEY_ALIAS_; CANON_COPYABLE_(HM_KEY_ALIAS_)
 #define hm_key_t HM_KEY_ALIAS_
-typedef HASHMAP_VAL_TYPE HM_VAL_ALIAS_;
+typedef HASHMAP_VAL_TYPE HM_VAL_ALIAS_; CANON_COPYABLE_(HM_VAL_ALIAS_)
 #define hm_val_t HM_VAL_ALIAS_
 
 /* ============================================================================

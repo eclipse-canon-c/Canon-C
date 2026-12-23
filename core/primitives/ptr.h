@@ -190,10 +190,8 @@ static_require(CANON_USIZE_MAX == SIZE_MAX,
  * @def ALIGN_OF(type)
  * @brief Compile-time alignment requirement of a type (in bytes)
  *
- * Uses C11 _Alignof when available; falls back to the offsetof trick
- * on C99. The fallback is well-defined: it computes the offset of the
- * first member after a char in an anonymous struct, which equals the
- * members alignment.
+ * C11's _Alignof, or C++'s alignof; at C99 the offset of a member after a
+ * char in an anonymous struct, which equals the member's alignment.
  *
  * @param type C type whose alignment is queried
  *
@@ -212,7 +210,9 @@ static_require(CANON_USIZE_MAX == SIZE_MAX,
  *
  * @sa ALIGN_MAX()
  */
-#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+#if defined(__cplusplus)
+#   define ALIGN_OF(type)    alignof(type)
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
 #   define ALIGN_OF(type)    _Alignof(type)
 #else
 #   define ALIGN_OF(type)    offsetof(struct { char _c; type _m; }, _m)

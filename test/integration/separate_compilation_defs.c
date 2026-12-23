@@ -37,14 +37,17 @@
 #include "algo/unique/unique_decl.h"
 #include "algo/unique/unique_defn.h"
 #include "semantics/option/option_defn.h"
+#include "semantics/result/result_defn.h"
 #include "data/vec/vec_defn.h"
 #include "data/deque/deque_defn.h"
 #include "data/stack.h"
 #include "data/queue.h"
 
 typedef struct { int id; } SepTask;
+typedef enum { SEP_NONE, SEP_LOST } SepError;
 
 DEFINE_OPTION_ALL(, SepTask)   /* external: the header declares it extern */
+DEFINE_RESULT_ALL(, SepTask, SepError)
 DEFINE_VEC(, SepTask)
 DEFINE_STACK(, SepTask)
 DEFINE_DEQUE(, SepTask)

@@ -149,6 +149,7 @@
  * @param _e The error type
  */
 #define DEFINE_RESULT_STRUCT(_t, _e) \
+    CANON_COPYABLE_(_t) CANON_COPYABLE_(_e) \
     struct MANGLE_RESULT_STRUCT_TAG(_t, _e) IMPL_RESULT_STRUCT(_t, _e);
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -683,6 +684,7 @@
  * @param _e       The error type
  */
 #define DEFINE_RESULT_FUNCTIONS(_linkage, _t, _e) \
+    CANON_C_BEGIN_ \
     DEFINE_RESULT_OK(_linkage, _t, _e) \
     DEFINE_RESULT_ERR(_linkage, _t, _e) \
     DEFINE_RESULT_IS_OK(_linkage, _t, _e) \
@@ -699,7 +701,8 @@
     DEFINE_RESULT_OR_ELSE(_linkage, _t, _e) \
     DEFINE_RESULT_AND(_linkage, _t, _e) \
     DEFINE_RESULT_OR(_linkage, _t, _e) \
-    DEFINE_RESULT_EQ(_linkage, _t, _e)
+    DEFINE_RESULT_EQ(_linkage, _t, _e) \
+    CANON_C_END_
 
 /**
  * @brief Define a complete Result<T, E> type and all functions.

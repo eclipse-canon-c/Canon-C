@@ -325,6 +325,7 @@ linkage bool fn(                                                               \
  * ```
  */
 #define DEFINE_VEC_FMT(linkage, type)                                               \
+    CANON_C_BEGIN_                                                                  \
     IMPL_VEC_TO_STRINGBUF(   linkage,                                               \
         MANGLE_VEC_TYPE(type),                                                      \
         MANGLE_VEC_TO_STRINGBUF(type),                                              \
@@ -332,6 +333,7 @@ linkage bool fn(                                                               \
     IMPL_VEC_TO_STRINGBUF_CB(linkage,                                               \
         MANGLE_VEC_TYPE(type),                                                      \
         MANGLE_VEC_TO_STRINGBUF_CB(type),                                           \
-        type)
+        type)                                                                       \
+    CANON_C_END_
 
 #endif /* CANON_DATA_VEC_FMT_H */

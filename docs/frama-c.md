@@ -205,9 +205,10 @@ prototype, proves relational properties, which relate several calls
 comparator's antisymmetry and transitivity, WP proves here of `compare.h`'s
 24 comparators (`frama-c-compare-order`), and a comparator of the
 caller's own would be outside RPP's proof as it is outside WP's.
-Frama-Clang parses C++: Canon-C is C, and none of its headers tests
-`__cplusplus`. LTest's tools serve test coverage, which the section above
-does not take up.
+Frama-Clang parses C++: Canon-C is C, and what its headers say otherwise to
+a C++ compiler (`core/primitives/types.h`, "C++") the tests check, compiled
+as C++ (`21 · C++`, VERIFY-335). LTest's tools serve test coverage, which
+the section above does not take up.
 
 **Proprietary, archived or a third party's**, the rest of Frama-C's
 list. Those for concurrent programs take up something the section above

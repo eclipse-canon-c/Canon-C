@@ -58,6 +58,11 @@
  * External function declarations
  * ========================================================================= */
 
+/* In C++ not after reverse.h, whose functions are the file's own: C's linkage
+ * would contradict them (VERIFY-335). */
+#if !defined(__cplusplus) || !defined(CANON_ALGO_REVERSE_H)
+CANON_C_BEGIN_
+
 /**
  * @brief Reverses the elements of a flat array in place
  *
@@ -91,5 +96,8 @@ extern bool algo_is_palindrome(
     usize                   elem_size,
     borrowed(algo_cmp_fn)   cmp,
     borrowed(void*)         ctx);
+
+CANON_C_END_
+#endif
 
 #endif /* CANON_ALGO_REVERSE_DECL_H */

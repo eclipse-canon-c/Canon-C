@@ -8542,7 +8542,7 @@ unchanged. Each of the three directives carries
 |----|------|-------|----------|
 | MISRA-DEV-012 | 2026-07-22 | 117 macro definitions across 26 headers (each carries an inline suppression) | Per-site deviation (inline suppressions) |
 
-> **Sites today (2026-11-03):** 119. Two were added at `option_defn.h`'s aggregate variants (98b5283, VERIFY-038). The scope above is the record's as written.
+> **Sites today (2026-11-03):** 119. Two were added at `option_defn.h`'s aggregate variants (98b5283, VERIFY-038). The scope above is the record's as written. Since 2026-12-23 (VERIFY-335) 136: the seventeen `DECLARE_RESULT_*` of `result_decl.h`, which Cppcheck had read past, since that header held macros alone and not one token of a program.
 
 **Description**: Rule 20.7 requires macro-parameter expansions to be parenthesized. Canon-C's type-instantiation machinery (`DEFINE_*` / `DECLARE_*` / `IMPL_*` / `MANGLE_*` families and the container `*_defn.h` / `*_decl.h` / `*_impl.h` headers) necessarily uses parameters as type names (`_t v`, `type* ptr`, `typedef struct DequeTag`), as declaration specifiers (`_linkage`), and as operands of `##` token composition — positions where C grammar forbids parenthesization outright (`(_t) v` is a cast or a syntax error, never a declaration).
 
@@ -8566,7 +8566,9 @@ typedef names a definition declares and one declared name,
 `NOLINTBEGIN(bugprone-macro-parentheses)` and
 `NOLINTEND(bugprone-macro-parentheses)` comments citing this record, the
 begin line above its `cppcheck-suppress` comment. The 119 suppressions
-stand as they were.
+stand as they were. Two more definitions have the comments since
+VERIFY-335, `DECLARE_RESULT_GET_OK` and `DECLARE_RESULT_GET_ERR`: no test
+had expanded them before, and clang-tidy reads a macro where one does.
 
 ## MISRA-DEV-013: Rule 14.2 — template `_impl.h` loops unanalyzable without the includer's linkage macro
 

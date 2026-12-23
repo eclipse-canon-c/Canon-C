@@ -460,6 +460,7 @@
  * @param _t       The value type
  */
 #define DECLARE_OPTION_FUNCTIONS(_linkage, _t) \
+    CANON_C_BEGIN_                             \
     DECLARE_OPTION_SOME(_linkage, _t)          \
     DECLARE_OPTION_NONE(_linkage, _t)          \
     DECLARE_OPTION_IS_SOME(_linkage, _t)       \
@@ -475,7 +476,8 @@
     DECLARE_OPTION_COMBINE_WITH(_linkage, _t)  \
     DECLARE_OPTION_REPLACE(_linkage, _t)       \
     DECLARE_OPTION_TAKE(_linkage, _t)          \
-    DECLARE_OPTION_EQ(_linkage, _t)
+    DECLARE_OPTION_EQ(_linkage, _t)            \
+    CANON_C_END_
 
 /**
  * @brief Declare complete Option<T> type and all functions

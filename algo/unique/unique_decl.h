@@ -57,6 +57,11 @@
  * External function declaration
  * ========================================================================= */
 
+/* In C++ not after unique.h, whose functions are the file's own: C's linkage
+ * would contradict them (VERIFY-335). */
+#if !defined(__cplusplus) || !defined(CANON_ALGO_UNIQUE_H)
+CANON_C_BEGIN_
+
 /**
  * @brief Removes consecutive duplicate elements from a flat array in place
  *
@@ -76,5 +81,8 @@ extern usize algo_unique(
     usize                   elem_size,
     borrowed(algo_cmp_fn)   cmp,
     borrowed(void*)         ctx);
+
+CANON_C_END_
+#endif
 
 #endif /* CANON_ALGO_UNIQUE_DECL_H */

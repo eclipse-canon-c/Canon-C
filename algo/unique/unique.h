@@ -186,7 +186,7 @@
  * ```
  */
 #define DEFINE_ALGO_UNIQUE(type) \
-\
+CANON_COPYABLE_(type) \
 static inline usize ALGO_UNIQUE_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_cmp_fn)   cmp, \

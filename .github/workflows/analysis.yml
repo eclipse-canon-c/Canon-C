@@ -252,7 +252,9 @@ jobs:
           # endless loop or __builtin_trap(), as one that does not return:
           # it found every contract's check redundant there. That build is
           # 2 · Platforms' freestanding job's, and the misra job's.
+          # -i test/cpp (VERIFY-335): the C++ tests, which 21 · C++ builds.
           cppcheck \
+            -i "${{ github.workspace }}/test/cpp" \
             --enable=warning \
             --std=c99 \
             --error-exitcode=1 \
@@ -293,8 +295,10 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          # -UCANON_FREESTANDING: as the Linux and macOS step's (VERIFY-177)
+          # -UCANON_FREESTANDING and -i: as the Linux and macOS step's
+          # (VERIFY-177, VERIFY-335)
           cppcheck `
+            -i "${{ github.workspace }}/test/cpp" `
             --enable=warning `
             --std=c99 `
             --error-exitcode=1 `
@@ -2497,7 +2501,7 @@ jobs:
           # documented — none added for CompCert's benefit:
           #
           #   CANON_NO_GNU_EXTENSIONS     range.h's RANGE_FOR falls back from
-          #                               typeof() to an isize cast;
+          #                               __typeof__ to an isize cast;
           #                               contract.h's CANON_UNREACHABLE_HINT
           #                               becomes ((void)0) instead of
           #                               __builtin_unreachable().

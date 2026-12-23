@@ -54,6 +54,11 @@
 #include "core/primitives/compare.h"
 #include "core/ownership.h"
 
+/* In C++ not after find.h, whose functions are the file's own: C's linkage
+ * would contradict them (VERIFY-335). */
+#if !defined(__cplusplus) || !defined(CANON_ALGO_FIND_H)
+CANON_C_BEGIN_
+
 /**
  * @brief Finds the first element in a flat array satisfying the predicate
  *
@@ -76,5 +81,8 @@ extern bool algo_find(
     borrowed(void*)         ctx,
     borrowed(usize*)        out_index,
     borrowed(const void**)  out_elem);
+
+CANON_C_END_
+#endif
 
 #endif /* CANON_ALGO_FIND_DECL_H */

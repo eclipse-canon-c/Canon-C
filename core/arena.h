@@ -201,7 +201,7 @@ typedef struct {
 */
 static inline ArenaStats arena_stats(const Arena* arena) {
     if (!arena) {
-        ArenaStats s = {0};
+        ArenaStats s = CANON_ZERO_INIT_;
         return s;
     }
     ArenaStats s;

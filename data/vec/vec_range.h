@@ -263,6 +263,8 @@ linkage result__Bool_Error fn(borrowed(VecType*) v, range r) {                 \
  *       rejected with ERR_OUT_OF_RANGE, never converted silently (VERIFY-041).
  */
 #define DEFINE_VEC_RANGE(linkage, type) \
-    IMPL_VEC_EXTEND_FROM_RANGE(linkage, MANGLE_VEC_TYPE(type), MANGLE_VEC_EXTEND_FROM_RANGE(type), type)
+    CANON_C_BEGIN_ \
+    IMPL_VEC_EXTEND_FROM_RANGE(linkage, MANGLE_VEC_TYPE(type), MANGLE_VEC_EXTEND_FROM_RANGE(type), type) \
+    CANON_C_END_
 
 #endif /* CANON_DATA_VEC_RANGE_H */

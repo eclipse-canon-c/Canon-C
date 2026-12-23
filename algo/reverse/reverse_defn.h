@@ -55,7 +55,7 @@
  * Set linkage to external (no static, no inline) before impl generates code.
  * reverse_impl.h uses ALGO_REVERSE_LINKAGE as the function specifier.
  */
-#define ALGO_REVERSE_LINKAGE /* external linkage */
+#define ALGO_REVERSE_LINKAGE CANON_C_LINKAGE_   /* external linkage */
 
 #include "reverse_impl.h"
 

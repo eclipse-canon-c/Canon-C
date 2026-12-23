@@ -942,7 +942,7 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, borrowed(type*) out) { \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage OptionType fn(borrowed(DequeType*) d) { \
-    type out = {0}; \
+    type out = CANON_ZERO_INIT_; \
     if ((fn_result_is_ok)((fn_pop_front)(d, &out))) { \
         return (fn_some)(out); } \
     return (fn_none)(); \
@@ -983,7 +983,7 @@ linkage OptionType fn(borrowed(DequeType*) d) { \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage OptionType fn(borrowed(DequeType*) d) { \
-    type out = {0}; \
+    type out = CANON_ZERO_INIT_; \
     if ((fn_result_is_ok)((fn_pop_back)(d, &out))) { \
         return (fn_some)(out); } \
     return (fn_none)(); \
@@ -1126,7 +1126,7 @@ linkage bool fn(borrowed(const DequeType*) d, borrowed(type*) out) { \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage OptionType fn(borrowed(const DequeType*) d) { \
-    type out = {0}; \
+    type out = CANON_ZERO_INIT_; \
     if (fn_peek_front(d, &out)) { \
         return fn_some(out); \
     } \
@@ -1165,7 +1165,7 @@ linkage OptionType fn(borrowed(const DequeType*) d) { \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage OptionType fn(borrowed(const DequeType*) d) { \
-    type out = {0}; \
+    type out = CANON_ZERO_INIT_; \
     if (fn_peek_back(d, &out)) { \
         return fn_some(out); \
     } \

@@ -333,7 +333,7 @@ linkage VecType fn(borrowed(type*) buffer, usize capacity) { \
     require_msg(buffer != NULL || capacity == 0, \
         #fn ": buffer cannot be NULL when capacity > 0"); \
     if (capacity > CANON_VEC_MAX_CAPACITY / sizeof(type)) { \
-        return (VecType){0}; \
+        return CANON_ZERO_(VecType); \
     } \
     VecType v; \
     v.items    = NULL; \
@@ -1153,7 +1153,7 @@ linkage result__Bool_Error fn(borrowed(VecType*) v, borrowed(type*) out) { \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage OptionType fn(borrowed(VecType*) v) { \
-    type out = {0}; \
+    type out = CANON_ZERO_INIT_; \
     if ((fn_result_is_ok)((fn_pop)(v, &out))) { \
         return (fn_some)(out); } \
     return (fn_none)(); \
@@ -1362,7 +1362,7 @@ linkage result__Bool_Error fn(borrowed(VecType*) v, usize i, borrowed(type*) out
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage OptionType fn(borrowed(VecType*) v, usize i) { \
-    type out = {0}; \
+    type out = CANON_ZERO_INIT_; \
     if ((fn_result_is_ok)((fn_remove)(v, i, &out))) { \
         return (fn_some)(out); } \
     return (fn_none)(); \
@@ -1624,7 +1624,7 @@ linkage void fn(borrowed(VecType*) a, borrowed(VecType*) b) { \
 /*@ assigns \nothing;                                                            \
     ensures \result.vec == v && \result.index == 0; */                           \
 linkage IterType fn(borrowed(VecType*) v) { \
-    return (IterType){ .vec = v, .index = 0 }; \
+    return CANON_VALUE_(IterType, v, 0);       \
 }
 
 /**
@@ -1721,7 +1721,7 @@ linkage bool fn(borrowed(IterType*) it, borrowed(type*) out) { \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage SliceType fn(borrowed(VecType*) v, usize start, usize end) { \
-    SliceType s = {0}; \
+    SliceType s = CANON_ZERO_INIT_; \
     if (!v || start > end || end > v->len) { return s; } \
     s.items = &v->items[start]; \
     s.len   = end - start; \

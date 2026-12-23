@@ -46,6 +46,6 @@
  * See file-level comment above.
  */
 
-#define ALGO_FOLD_LINKAGE /* external linkage */
+#define ALGO_FOLD_LINKAGE CANON_C_LINKAGE_   /* external linkage */
 #include "fold_impl.h"
 #undef ALGO_FOLD_LINKAGE

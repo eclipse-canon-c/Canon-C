@@ -54,7 +54,7 @@
  * Set linkage to external (no static, no inline) before impl generates code.
  * any_all_impl.h uses ALGO_ANY_ALL_LINKAGE as the function specifier.
  */
-#define ALGO_ANY_ALL_LINKAGE /* external linkage */
+#define ALGO_ANY_ALL_LINKAGE CANON_C_LINKAGE_   /* external linkage */
 #include "any_all_impl.h"
 /*
  * any_all_impl.h checks for ALGO_ANY_ALL_LINKAGE and errors if absent.

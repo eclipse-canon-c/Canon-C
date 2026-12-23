@@ -54,7 +54,7 @@
  * Set linkage to external (no static, no inline) before impl generates code.
  * map_impl.h uses ALGO_MAP_LINKAGE as the function specifier.
  */
-#define ALGO_MAP_LINKAGE /* external linkage */
+#define ALGO_MAP_LINKAGE CANON_C_LINKAGE_   /* external linkage */
 
 #include "map_impl.h"
 

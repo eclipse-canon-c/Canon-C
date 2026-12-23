@@ -440,14 +440,14 @@ static void test_struct_type(void)
     EXPECT(stack_Frame_len(&s) == 3);
 
     /* try_push on Frame */
-    EXPECT(stack_Frame_try_push(&s, (Frame){4, 400}));
+    EXPECT(stack_Frame_try_push(&s, CANON_VALUE_(Frame, 4, 400)));
     EXPECT(stack_Frame_is_full(&s));
-    EXPECT(!stack_Frame_try_push(&s, (Frame){5, 500}));
+    EXPECT(!stack_Frame_try_push(&s, CANON_VALUE_(Frame, 5, 500)));
 
     /* Drain one and test push_unchecked on Frame */
     Frame out_frame = {0, 0};
     stack_Frame_pop(&s, &out_frame); /* removes {4, 400} */
-    stack_Frame_push_unchecked(&s, (Frame){5, 500});
+    stack_Frame_push_unchecked(&s, CANON_VALUE_(Frame, 5, 500));
 
     /* peek_option — non-destructive, returns top ({5, 500}) */
     option_Frame peek = stack_Frame_peek_option(&s);
@@ -467,7 +467,7 @@ static void test_struct_type(void)
     EXPECT(option_Frame_unwrap(o).id == 5);
 
     /* LIFO pop via out-param — f3 next */
-    out_frame = (Frame){0, 0};
+    out_frame = CANON_VALUE_(Frame, 0, 0);
     r = stack_Frame_pop(&s, &out_frame);
     EXPECT(result__Bool_Error_is_ok(r));
     EXPECT(out_frame.id == 3);
@@ -483,9 +483,9 @@ static void test_struct_type(void)
     stack_Frame_push(&s, f1);
     stack_Frame_push(&s, f2);
     stack_Frame_push(&s, f3);
-    stack_Frame_push(&s, (Frame){4, 400});
+    stack_Frame_push(&s, CANON_VALUE_(Frame, 4, 400));
     EXPECT(stack_Frame_is_full(&s));
-    r = stack_Frame_push(&s, (Frame){5, 500});
+    r = stack_Frame_push(&s, CANON_VALUE_(Frame, 5, 500));
     EXPECT(!result__Bool_Error_is_ok(r));
     EXPECT(result__Bool_Error_unwrap_err(r) == ERR_CAPACITY_EXCEEDED);
 }

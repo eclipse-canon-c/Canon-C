@@ -92,6 +92,11 @@ typedef void (*algo_map_inplace_fn)(void* elem, void* ctx);
  * External function declarations
  * ========================================================================= */
 
+/* In C++ not after map.h, whose functions are the file's own: C's linkage
+ * would contradict them (VERIFY-335). */
+#if !defined(__cplusplus) || !defined(CANON_ALGO_MAP_H)
+CANON_C_BEGIN_
+
 /**
  * @brief Applies a transformation to each element of an input array,
  *        writing results into a separate output array
@@ -132,5 +137,8 @@ extern void algo_map_inplace(
     usize                           elem_size,
     borrowed(algo_map_inplace_fn)   fn,
     borrowed(void*)                 ctx);
+
+CANON_C_END_
+#endif
 
 #endif /* CANON_ALGO_MAP_DECL_H */

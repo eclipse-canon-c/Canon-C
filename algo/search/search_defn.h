@@ -59,7 +59,7 @@
  * search_impl.h uses ALGO_SEARCH_LINKAGE as the specifier for public functions.
  * algo_lower_bound_ is always static inline regardless of this setting.
  */
-#define ALGO_SEARCH_LINKAGE /* external linkage */
+#define ALGO_SEARCH_LINKAGE CANON_C_LINKAGE_   /* external linkage */
 
 #include "search_impl.h"
 

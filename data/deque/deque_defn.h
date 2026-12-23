@@ -181,6 +181,7 @@ IMPL_DEQUE_STRUCT( \
  * @param type    Element type (must match the DEFINE_DEQUE_STRUCTS call)
  */
 #define DEFINE_DEQUE_FUNCTIONS(linkage, type) \
+CANON_COPYABLE_(type) CANON_C_BEGIN_ \
 \
 IMPL_DEQUE_INIT(linkage,  MANGLE_DEQUE_TYPE(type), MANGLE_DEQUE_INIT(type),  MANGLE_DEQUE_LIFETIME_OPEN(type), type) \
 IMPL_DEQUE_EMPTY(linkage, MANGLE_DEQUE_TYPE(type), MANGLE_DEQUE_EMPTY(type), MANGLE_DEQUE_LIFETIME_OPEN(type)) \
@@ -213,7 +214,8 @@ IMPL_DEQUE_PEEK_FRONT_OPTION(linkage, MANGLE_DEQUE_TYPE(type), MANGLE_DEQUE_PEEK
 IMPL_DEQUE_PEEK_BACK_OPTION(linkage,  MANGLE_DEQUE_TYPE(type), MANGLE_DEQUE_PEEK_BACK_OPTION(type),  MANGLE_DEQUE_PEEK_BACK(type),  MANGLE_DEQUE_OPTION_TYPE(type), MANGLE_DEQUE_OPTION_SOME(type), MANGLE_DEQUE_OPTION_NONE(type), type) \
 \
 IMPL_DEQUE_CLEAR(linkage, MANGLE_DEQUE_TYPE(type), MANGLE_DEQUE_CLEAR(type)) \
-IMPL_DEQUE_SWAP(linkage,  MANGLE_DEQUE_TYPE(type), MANGLE_DEQUE_SWAP(type))
+IMPL_DEQUE_SWAP(linkage,  MANGLE_DEQUE_TYPE(type), MANGLE_DEQUE_SWAP(type)) \
+CANON_C_END_
 
 /* DEFINE_DEQUE delegates to the two halves — expansion is byte-identical to
  * the pre-split monolithic macro, so existing callers are unaffected. */

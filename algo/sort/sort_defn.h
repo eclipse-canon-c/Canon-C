@@ -60,7 +60,7 @@
  * algo_is_sorted. The four internal helpers are always static inline
  * regardless of this setting.
  */
-#define ALGO_SORT_LINKAGE /* external linkage */
+#define ALGO_SORT_LINKAGE CANON_C_LINKAGE_   /* external linkage */
 
 #include "sort_impl.h"
 

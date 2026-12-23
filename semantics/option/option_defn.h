@@ -668,6 +668,7 @@
  * @param _t       The value type
  */
 #define DEFINE_OPTION_FUNCTIONS(_linkage, _t) \
+    CANON_C_BEGIN_ \
     DEFINE_OPTION_SOME(_linkage, _t) \
     DEFINE_OPTION_NONE(_linkage, _t) \
     DEFINE_OPTION_IS_SOME(_linkage, _t) \
@@ -683,7 +684,8 @@
     DEFINE_OPTION_COMBINE_WITH(_linkage, _t) \
     DEFINE_OPTION_REPLACE(_linkage, _t) \
     DEFINE_OPTION_TAKE(_linkage, _t) \
-    DEFINE_OPTION_EQ(_linkage, _t)
+    DEFINE_OPTION_EQ(_linkage, _t) \
+    CANON_C_END_
 
 /**
  * @brief Define all Option<T> functions for an aggregate value type (VERIFY-038)
@@ -697,6 +699,7 @@
  * @param _t       The value type (a struct or union)
  */
 #define DEFINE_OPTION_FUNCTIONS_AGGREGATE(_linkage, _t) \
+    CANON_C_BEGIN_ \
     DEFINE_OPTION_SOME(_linkage, _t) \
     DEFINE_OPTION_NONE_AGGREGATE(_linkage, _t) \
     DEFINE_OPTION_IS_SOME(_linkage, _t) \
@@ -712,7 +715,8 @@
     DEFINE_OPTION_COMBINE_WITH(_linkage, _t) \
     DEFINE_OPTION_REPLACE(_linkage, _t) \
     DEFINE_OPTION_TAKE_AGGREGATE(_linkage, _t) \
-    DEFINE_OPTION_EQ(_linkage, _t)
+    DEFINE_OPTION_EQ(_linkage, _t) \
+    CANON_C_END_
 
 /**
  * @brief Define complete Option<T> type and all functions

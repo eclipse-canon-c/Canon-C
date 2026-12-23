@@ -250,7 +250,7 @@
  * ```
  */
 #define DEFINE_ALGO_REVERSE(type) \
-\
+CANON_COPYABLE_(type) \
 static inline void ALGO_REVERSE_SLICE_FN(type)( \
     borrowed(slice_##type) sv) \
 { \

@@ -75,6 +75,11 @@ CANON_OPTION(usize)
  * External function declarations
  * ========================================================================= */
 
+/* In C++ not after search.h, whose functions are the file's own: C's linkage
+ * would contradict them (VERIFY-335). */
+#if !defined(__cplusplus) || !defined(CANON_ALGO_SEARCH_H)
+CANON_C_BEGIN_
+
 /**
  * @brief Returns the first index where array[i] >= key (insertion point)
  *
@@ -141,5 +146,8 @@ extern void algo_equal_range(
     borrowed(algo_cmp_fn)   cmp,
     borrowed(void*)         ctx,
     usize                   out_range[2]);
+
+CANON_C_END_
+#endif
 
 #endif /* CANON_ALGO_SEARCH_DECL_H */

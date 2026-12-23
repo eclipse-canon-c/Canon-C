@@ -1,0 +1,189 @@
+name: "21 · C++"
+# Canon-C's headers in C++ programs, as the author chose on 2026-12-23:
+# usable from C++17 and later, and no C++ library (VERIFY-335;
+# docs/design-decisions.md, API-005). Canon-C is a C99 library: every other
+# workflow reads it as C, the proofs, MISRA and CompCert among them. This
+# one compiles the 63 tests as C++ and runs them (CMakeLists.txt,
+# CANON_TESTS_AS_CXX), with test/cpp/'s own: a program of two C++ files and a
+# C one, which includes every public header, before and after the C++
+# standard library, and fifteen containers, Results and algorithms, each of
+# which must take a type that is copied byte for byte and refuse one that is
+# not.
+#
+# linux: GCC 13.3, GCC 14 and Clang 18, at C++17, C++20 and C++23, Release,
+# and Debug with ASan and UBSan. cortex-m: the tests under QEMU on the five
+# cores of 2 · Platforms' job of that name, without exceptions, RTTI and the
+# C++ runtime, and there each must do what it does as C
+# (tools/cortexm/pins.txt). headers: each public header alone, the 76 that
+# tools/freestanding/pins.txt says a build without a C library can use built
+# that way. These three fail the push.
+#
+# macos: Apple's Clang, as linux. msvc: Visual C++ for x64 and for ARM64,
+# at C++20 and later, and at C++17 test/cpp/'s tests alone, as the others
+# use designated initializers, which Visual C++ has from C++20 on. mingw:
+# MSYS2's GCC on Windows. Their compilers could not be tried before the
+# first push, so their first run only reports.
+#
+# tools/cpp/cpp.py does the work, one notice for each standard.
+# Map: .github/workflows/README.md.
+
+on:
+  push:
+    branches: [ "master" ]
+    # The files its jobs read (VERIFY-167): the build, the library, the
+    # tests, cpp.py, and what it runs with of the C tests on Cortex-M and of
+    # the freestanding check.
+    paths:
+      - 'CMakeLists.txt'
+      - 'core/**'
+      - 'semantics/**'
+      - 'data/**'
+      - 'algo/**'
+      - 'util/**'
+      - 'integrations/autosar/**'           # autosar_test's adapter
+      - 'test/**'
+      - 'tools/cpp/**'
+      - 'tools/cortexm/**'                  # cortex-m: cortexm.py, its pins and its start-up
+      - 'tools/freestanding/**'             # headers: freestanding.py and its pins
+      - 'tools/size/**'                     # headers: size.py's units, which freestanding.py uses
+      - '.github/actions/apt-install/**'
+      - '.github/workflows/cpp.yml'
+      - '!**.md'
+  pull_request:
+    branches: [ "master" ]
+    paths:   # as push's
+      - 'CMakeLists.txt'
+      - 'core/**'
+      - 'semantics/**'
+      - 'data/**'
+      - 'algo/**'
+      - 'util/**'
+      - 'integrations/autosar/**'           # autosar_test's adapter
+      - 'test/**'
+      - 'tools/cpp/**'
+      - 'tools/cortexm/**'                  # cortex-m: cortexm.py, its pins and its start-up
+      - 'tools/freestanding/**'             # headers: freestanding.py and its pins
+      - 'tools/size/**'                     # headers: size.py's units, which freestanding.py uses
+      - '.github/actions/apt-install/**'
+      - '.github/workflows/cpp.yml'
+      - '!**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: linux (${{ matrix.compiler }}, c++${{ matrix.std }})
+    # Pinned, not ubuntu-latest: see the runner note in ci.yml (VERIFY-039).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, gcc-14, clang]
+        std: [17, 20, 23]
+        include:
+          - { compiler: gcc, cxx: g++ }
+          - { compiler: gcc-14, cxx: g++-14 }
+          - { compiler: clang, cxx: clang++ }
+    steps:
+      - uses: actions/checkout@v6
+      - name: The tests as C++, Release, and Debug with sanitizers
+        run: >-
+          python3 -I tools/cpp/cpp.py suite ${{ matrix.std }} Release Debug --sanitize --
+          -DCMAKE_C_COMPILER=${{ matrix.compiler }} -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+
+  headers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - name: Each public header alone, as C++17
+        run: python3 -I tools/cpp/cpp.py headers g++ clang++
+
+  cortex-m:
+    name: cortex-m (${{ matrix.cpu }}, ${{ matrix.libc }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        cpu: [m0plus, m4, m7, m33, m55]
+        libc: [newlib, picolibc]
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install QEMU, and Ubuntu's Arm toolchain, newlib and picolibc
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cortex-m-ubuntu       # the packages of 2 · Platforms' cortex-m
+          packages: qemu-system-arm gcc-arm-none-eabi libnewlib-arm-none-eabi picolibc-arm-none-eabi
+      - name: The tests as C++17 on Cortex-M under QEMU
+        run: python3 -I tools/cpp/cpp.py cortexm ${{ matrix.cpu }} ${{ matrix.libc }} 17 Debug Release RelWithDebInfo MinSizeRel
+      - name: The tests as C++23
+        if: always()
+        run: python3 -I tools/cpp/cpp.py cortexm ${{ matrix.cpu }} ${{ matrix.libc }} 23 Debug Release RelWithDebInfo MinSizeRel
+
+  macos:
+    name: macos (c++${{ matrix.std }})
+    runs-on: macos-latest       # as ci.yml's build
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        std: [17, 20, 23]
+    steps:
+      - uses: actions/checkout@v6
+      - name: The tests as C++, Release, and Debug with sanitizers
+        run: >-
+          python3 -I tools/cpp/cpp.py suite ${{ matrix.std }} Release Debug --sanitize --report-only --
+          -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+
+  msvc:
+    name: msvc (${{ matrix.arch }}, c++${{ matrix.std }})
+    runs-on: ${{ matrix.arch == 'ARM64' && 'windows-11-arm' || 'windows-latest' }}   # as ci.yml's build and win-arm64
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, ARM64]
+        std: [17, 20, 23]       # 23 is Visual C++'s latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: The tests as C++, Release and Debug
+        shell: bash
+        run: >-
+          python -I tools/cpp/cpp.py suite ${{ matrix.std }} Release Debug
+          ${{ matrix.std == 17 && '--only-cpp' || '' }} --report-only -- -A ${{ matrix.arch }}
+
+  mingw:
+    name: mingw (c++${{ matrix.std }})
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: msys2 {0}
+    strategy:
+      fail-fast: false
+      matrix:
+        std: [17, 23]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: msys2/setup-msys2@v2          # as ci.yml's mingw
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-python
+      - name: The tests as C++, Release and Debug
+        run: >-
+          python -I tools/cpp/cpp.py suite ${{ matrix.std }} Release Debug --report-only --
+          -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++

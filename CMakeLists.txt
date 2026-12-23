@@ -23,6 +23,42 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(ENABLE_SANITIZERS "Enable ASan + UBSan (GCC/Clang) or ASan (MSVC)" OFF)
 option(ENABLE_FUZZING    "Enable libFuzzer fuzz targets (Clang only)"       OFF)
 option(ENABLE_COVERAGE_TUS "Build MC/DC cover TUs for Shape-B macro modules (coverage job only)" OFF)
+option(CANON_TESTS_AS_CXX "Compile the tests as C++, and build test/cpp/'s (21 · C++)" OFF)
+
+# ---------------------------------------------------------------------------
+# The tests as C++ (VERIFY-335)
+#
+# Canon-C is C99, and a C++17 program can include its headers too
+# (core/primitives/types.h, "C++"). With CANON_TESTS_AS_CXX=ON each test is
+# compiled as C++, at the standard of CMAKE_CXX_STANDARD, 17 if nothing
+# names one, and test/cpp/'s own test is built as well (below). A test's
+# second file, the definitions of the two separate-compilation tests, stays
+# C, so those two link a C++ file with a C one.
+#
+# The tests are C, and what C++'s compilers say of C's own idioms is off for
+# them: `{0}`, which -Wextra takes in C++ for members left out; designated
+# initializers, C++20's, which -Wpedantic refuses before it; and setjmp,
+# which Visual C++ warns of wherever it is called (C4611). test/cpp/'s test
+# includes every header and is built with all of these on.
+# ---------------------------------------------------------------------------
+if(CANON_TESTS_AS_CXX)
+    enable_language(CXX)
+    if(NOT CMAKE_CXX_STANDARD)
+        set(CMAKE_CXX_STANDARD 17)
+    endif()
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    set(CMAKE_CXX_EXTENSIONS OFF)
+    if(MSVC)
+        set(CANON_C_AS_CXX_FLAGS "/wd4611")
+    else()
+        # -x c++: Clang warns of a .c file its C++ driver takes for C++ itself
+        set(CANON_C_AS_CXX_FLAGS "-x c++ -Wno-missing-field-initializers")
+        if(CMAKE_CXX_STANDARD LESS 20)
+            set(CANON_C_AS_CXX_FLAGS "${CANON_C_AS_CXX_FLAGS} -Wno-pedantic")
+        endif()
+    endif()
+    message(STATUS "Canon-C: the tests as C++${CMAKE_CXX_STANDARD}")
+endif()
 
 # ---------------------------------------------------------------------------
 # Lifetime tracking — Phase 1 substrate
@@ -200,6 +236,13 @@ enable_testing()
 # ---------------------------------------------------------------------------
 function(canon_c_test)
     cmake_parse_arguments(T "FUZZABLE" "NAME" "SRC;INCLUDES" ${ARGN})
+
+    # --- As C++: the test's own file, not its second (CANON_TESTS_AS_CXX) ---
+    if(CANON_TESTS_AS_CXX)
+        list(GET T_SRC 0 canon_test_file_)
+        set_source_files_properties(${canon_test_file_} PROPERTIES
+            LANGUAGE CXX COMPILE_FLAGS "${CANON_C_AS_CXX_FLAGS}")
+    endif()
 
     # --- Unit test binary ---------------------------------------------------
     add_executable(${T_NAME} ${T_SRC})
@@ -891,4 +934,57 @@ if(ENABLE_COVERAGE_TUS)
 
     message(STATUS "Canon-C: coverage cover-TUs enabled (option_cover, result_cover, vec_cover, deque_cover, vec_range_cover, vec_fmt_cover, stack_cover, array_cover)")
  
+endif()
+
+# ---------------------------------------------------------------------------
+# test/cpp/ — Canon-C in a C++ program (VERIFY-335; CANON_TESTS_AS_CXX only)
+#
+# One program of two C++ files and a C one, built twice: with the C++
+# standard library's headers after Canon-C's, and before them.
+# CANON_CPP_NO_STD=ON leaves those out, for a target that has none.
+# ---------------------------------------------------------------------------
+if(CANON_TESTS_AS_CXX)
+    option(CANON_CPP_NO_STD "Build test/cpp/ without the C++ standard library" OFF)
+    foreach(name IN ITEMS cpp_test cpp_test_std_first)
+        add_executable(${name} test/cpp/cpp_test.cpp test/cpp/cpp_test_defs.cpp test/cpp/cpp_test_c.c)
+        target_include_directories(${name} PRIVATE ${CMAKE_SOURCE_DIR})
+        if(CANON_C_LIBATOMIC)
+            target_link_libraries(${name} PRIVATE ${CANON_C_LIBATOMIC})
+        endif()
+        if(CANON_CPP_NO_STD)
+            target_compile_definitions(${name} PRIVATE CANON_CPP_NO_STD)
+        endif()
+        if(MINGW)   # its C file longjmps, as contract_test, above
+            target_compile_definitions(${name} PRIVATE __USE_MINGW_SETJMP_NON_SEH)
+        endif()
+        add_test(NAME ${name} COMMAND ${name})
+    endforeach()
+    target_compile_definitions(cpp_test_std_first PRIVATE CANON_CPP_STD_FIRST)
+
+    # The types a container or a Result takes and refuses: each case a file
+    # that must compile with one type and must not with the other, built by
+    # CTest, which reads the library's message (cpp_elements.cpp). Not under a
+    # cross compiler, whose runner takes each test for a target's program.
+    if(NOT CMAKE_CROSSCOMPILING)
+        foreach(case IN ITEMS vec deque array priority_queue dynvec smallvec hashmap_key hashmap_value
+                              result_value result_error result_decl sort reverse unique filter)
+            foreach(element IN ITEMS Plain Owner)
+                set(target cpp_${case}_of_${element})
+                add_library(${target} OBJECT EXCLUDE_FROM_ALL test/cpp/cpp_elements.cpp)
+                target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR})
+                target_compile_definitions(${target} PRIVATE CASE_${case} ELEMENT=${element})
+                # each makes functions and calls none
+                if(MSVC)
+                    target_compile_options(${target} PRIVATE /wd4505)
+                else()
+                    target_compile_options(${target} PRIVATE -Wno-unused-function)
+                endif()
+                add_test(NAME ${target} COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR}
+                                                --config $<CONFIG> --target ${target})
+                set_tests_properties(${target} PROPERTIES RUN_SERIAL TRUE)
+            endforeach()
+            set_tests_properties(cpp_${case}_of_Owner PROPERTIES
+                PASS_REGULAR_EXPRESSION "must be trivially copyable")
+        endforeach()
+    endif()
 endif()

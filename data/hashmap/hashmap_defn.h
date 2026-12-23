@@ -84,8 +84,11 @@
  * Set linkage to external (no static, no inline) before impl generates code.
  * hashmap_impl.h uses HASHMAP_LINKAGE as the function specifier on all fns.
  */
-#define HASHMAP_LINKAGE /* external linkage */
+#include "core/primitives/types.h"
+#define HASHMAP_LINKAGE CANON_C_LINKAGE_   /* external linkage */
+CANON_QUIET_BEGIN_
 #include "hashmap_impl.h"
+CANON_QUIET_END_
 /*
  * hashmap_impl.h checks for HASHMAP_LINKAGE and errors if absent.
  * We set it here before including, so the check passes.

@@ -458,7 +458,7 @@ struct Region {
 */
 static inline void region_begin(Region* r) {
     require_msg(r != NULL, "region_begin: r cannot be NULL");
-    *r      = (Region){0};
+    *r      = CANON_ZERO_(Region);
     r->id   = (region_id_t)(uintptr_t)r;
     r->open = true;
 }

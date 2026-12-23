@@ -205,3 +205,12 @@ yet (the plan, above).
   no room; each was a failed contract. A slice with a length and a null
   pointer, which `algo_any_slice_T`, `algo_all_slice_T` and map's two
   followed, is one now (API-004, VERIFY-330).
+- **C++17 and later** can include every public header, by the same names and
+  with the same behaviour; there is no C++ library on top (API-005). In
+  v1.3.0, `core/memory.h` and what includes it, and `vec`, `deque` and the
+  hashmap, did not compile as C++. A container or a Result of a type whose
+  copies are not bytes, `std::string` for one, does not (VERIFY-335).
+- **`data/range.h`'s `RANGE_FOR`** compiles with GCC and Clang at C99, C11
+  and C17, where it needed their GNU modes, C23 or
+  `CANON_NO_GNU_EXTENSIONS`; with a C compiler that is neither, it does
+  without that macro what it did with it (VERIFY-335).

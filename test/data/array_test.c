@@ -542,7 +542,7 @@ static void test_struct_type(void)
     EXPECT(option_Point_unwrap(lo).x == 3);
 
     /* fill */
-    array_Point_4 b = array_Point_4_fill((Point){7, 8});
+    array_Point_4 b = array_Point_4_fill(CANON_VALUE_(Point, 7, 8));
     for (usize i = 0; i < 4; i++) {
         Point pv = {0, 0};
         array_Point_4_get(&b, i, &pv);
@@ -550,7 +550,7 @@ static void test_struct_type(void)
     }
 
     /* fill_all */
-    array_Point_4_fill_all(&b, (Point){0, 0});
+    array_Point_4_fill_all(&b, CANON_VALUE_(Point, 0, 0));
     for (usize i = 0; i < 4; i++) {
         Point pv = {1, 1};
         array_Point_4_get(&b, i, &pv);

@@ -302,13 +302,13 @@ typedef struct {
 */
 static inline Diag diag_init(void)
 {
-    /* Every frame and the depth zero, as an initialiser of the type's
-     * members, which WP reads as stores (VERIFY-087 run 2), where a memset
-     * of sizeof(d) bytes asked WP's typed model for more cells than it
-     * counts in a Diag. Its first scalar named, not {0}, which GCC 4.9
-     * warns of: the same stores for WP, and C zeroes what it does not
-     * name (VERIFY-285). */
+    /* All zero by an initialiser, which WP reads as stores, not a memset
+     * (VERIFY-087); a scalar named, as GCC 4.9 warns of {0} (VERIFY-285). */
+#ifdef __cplusplus
+    Diag d = {};
+#else
     Diag d = { .frames = { [0] = { .file = NULL } } };
+#endif
     return d;
 }
 

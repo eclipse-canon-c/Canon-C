@@ -65,14 +65,6 @@
 
 #define CANON_CONTRACT_IMPL
 
-/* Force the strict C99 RANGE_FOR fallback — all loop variables in this test
- * are isize, so the (isize) cast in the fallback macro is always correct.
- * Without this, range.h uses typeof() which is a GNU extension unavailable
- * on MSVC and strict-C99 clang builds. */
-#ifndef CANON_NO_GNU_EXTENSIONS
-#  define CANON_NO_GNU_EXTENSIONS
-#endif
-
 #include "core/primitives/types.h"
 #include "core/primitives/sizes.h"
 #include "data/range.h"
@@ -596,6 +588,18 @@ static void test_range_for(void)
         last = i;
     }
     EXPECT(last == 4);
+
+#if defined(__cplusplus) || (defined(__GNUC__) && !defined(__COMPCERT__) && !defined(CANON_NO_GNU_EXTENSIONS))
+    /* A variable of another type: each value is cast to it. Until VERIFY-335
+     * this did not compile at -std=c99, which has no typeof, and the test
+     * took the isize cast on every compiler. */
+    int small = 0;
+    int total = 0;
+    RANGE_FOR(small, range_make(0, 5, 1)) {
+        total += small;
+    }
+    EXPECT(total == 10);
+#endif
 }
 
 /* ── range_upto / range_from_to / range_downfrom / range_downto ──────────── */

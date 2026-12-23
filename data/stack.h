@@ -267,7 +267,7 @@
  * use stack_##type functions for LIFO-specific clarity. \
  */ \
 typedef MANGLE_VEC_TYPE(type) stack_##type; \
-\
+CANON_C_BEGIN_ \
 /** \
  * @brief Initializes the stack with a caller-owned buffer \
  * \
@@ -561,7 +561,7 @@ linkage bool stack_##type##_peek( \
 linkage option_##type stack_##type##_peek_option( \
     borrowed(const stack_##type*) s) \
 { \
-    type val = {0}; /* zero-init so val is never uninitialized on any path */ \
+    type val = CANON_ZERO_INIT_; /* zero-init so val is never uninitialized on any path */ \
     if (stack_##type##_peek(s, &val)) { \
         return option_##type##_some(val); \
     } \
@@ -690,7 +690,8 @@ linkage bool stack_##type##_is_full( \
     disjoint behaviors; */                                                                                                                                                                                                                                                                                                                                                                    \
 linkage void stack_##type##_clear(borrowed(stack_##type*) s) { \
     MANGLE_VEC_CLEAR(type)(s); \
-}
+} \
+CANON_C_END_
 /* NOLINTEND(bugprone-macro-parentheses) */
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -716,7 +717,7 @@ linkage void stack_##type##_clear(borrowed(stack_##type*) s) { \
 #define DECLARE_STACK(type) \
 \
 typedef MANGLE_VEC_TYPE(type) stack_##type; \
-\
+CANON_C_BEGIN_ \
 extern void                stack_##type##_init(borrowed(stack_##type*) s, borrowed(type*) buffer, usize capacity); \
 extern result__Bool_Error  stack_##type##_push(borrowed(stack_##type*) s, type item); \
 extern bool                stack_##type##_try_push(borrowed(stack_##type*) s, type item); \
@@ -730,6 +731,7 @@ extern usize               stack_##type##_capacity(borrowed(const stack_##type*)
 extern usize               stack_##type##_remaining(borrowed(const stack_##type*) s); \
 extern bool                stack_##type##_is_empty(borrowed(const stack_##type*) s); \
 extern bool                stack_##type##_is_full(borrowed(const stack_##type*) s); \
-extern void                stack_##type##_clear(borrowed(stack_##type*) s);
+extern void                stack_##type##_clear(borrowed(stack_##type*) s); \
+CANON_C_END_
 
 #endif /* CANON_DATA_STACK_H */

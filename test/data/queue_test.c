@@ -465,14 +465,14 @@ static void test_struct_type(void)
     EXPECT(queue_Msg_len(&q) == 3);
 
     /* try_enqueue on Msg */
-    EXPECT(queue_Msg_try_enqueue(&q, (Msg){4, 40}));
+    EXPECT(queue_Msg_try_enqueue(&q, CANON_VALUE_(Msg, 4, 40)));
     EXPECT(queue_Msg_is_full(&q));
-    EXPECT(!queue_Msg_try_enqueue(&q, (Msg){5, 50}));
+    EXPECT(!queue_Msg_try_enqueue(&q, CANON_VALUE_(Msg, 5, 50)));
 
     /* Drain one and test enqueue_unchecked on Msg */
     Msg out_msg = {0, 0};
     queue_Msg_dequeue(&q, &out_msg);
-    queue_Msg_enqueue_unchecked(&q, (Msg){5, 50});
+    queue_Msg_enqueue_unchecked(&q, CANON_VALUE_(Msg, 5, 50));
 
     option_Msg peek = queue_Msg_peek_option(&q);
     EXPECT(option_Msg_is_some(peek));
@@ -491,7 +491,7 @@ static void test_struct_type(void)
     EXPECT(option_Msg_unwrap(o).id == 2);
 
     /* FIFO dequeue via out-param */
-    out_msg = (Msg){0, 0};
+    out_msg = CANON_VALUE_(Msg, 0, 0);
     r = queue_Msg_dequeue(&q, &out_msg);
     EXPECT(result__Bool_Error_is_ok(r));
     EXPECT(out_msg.id == 3);
@@ -507,9 +507,9 @@ static void test_struct_type(void)
     queue_Msg_enqueue(&q, m1);
     queue_Msg_enqueue(&q, m2);
     queue_Msg_enqueue(&q, m3);
-    queue_Msg_enqueue(&q, (Msg){4, 40});
+    queue_Msg_enqueue(&q, CANON_VALUE_(Msg, 4, 40));
     EXPECT(queue_Msg_is_full(&q));
-    r = queue_Msg_enqueue(&q, (Msg){5, 50});
+    r = queue_Msg_enqueue(&q, CANON_VALUE_(Msg, 5, 50));
     EXPECT(!result__Bool_Error_is_ok(r));
     EXPECT(result__Bool_Error_unwrap_err(r) == ERR_CAPACITY_EXCEEDED);
 }

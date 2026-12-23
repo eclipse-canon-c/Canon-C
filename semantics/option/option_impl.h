@@ -119,7 +119,7 @@
  * @param _param The value to wrap
  */
 #define IMPL_OPTION_SOME(_t, _topt, _param) \
-    { return (_topt){ .has_value = true, .value = (_param) }; }
+    { return CANON_VALUE_(_topt, true, (_param)); }
 
 /**
  * @brief Constructs None — an Option without a value
@@ -135,7 +135,7 @@
  * @param _topt The Option type name
  */
 #define IMPL_OPTION_NONE(_t, _topt) \
-    { return (_topt){ .has_value = false, .value = (_t){0} }; }
+    { return CANON_VALUE_(_topt, false, CANON_ZERO_(_t)); }
 
 /* ════════════════════════════════════════════════════════════════════════════
    QUERIES

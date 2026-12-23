@@ -237,7 +237,7 @@
  */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DEFINE_ALGO_FILTER(type) \
-\
+CANON_COPYABLE_(type) \
 /** \
  * @brief Filters slice_##type elements into a caller-provided output array \
  * \

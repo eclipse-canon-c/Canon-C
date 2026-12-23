@@ -53,6 +53,11 @@
 #include "core/primitives/compare.h"
 #include "core/ownership.h"
 
+/* In C++ not after filter.h, whose functions are the file's own: C's linkage
+ * would contradict them (VERIFY-335). */
+#if !defined(__cplusplus) || !defined(CANON_ALGO_FILTER_H)
+CANON_C_BEGIN_
+
 /**
  * @brief Filters a flat array into a caller-provided output buffer
  *
@@ -78,5 +83,8 @@ extern usize algo_filter(
     usize                  elem_size,
     borrowed(algo_pred_fn) pred,
     borrowed(void*)        ctx);
+
+CANON_C_END_
+#endif
 
 #endif /* CANON_ALGO_FILTER_DECL_H */

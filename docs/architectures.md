@@ -237,6 +237,13 @@ typedef given again with another type. So at i386 the header also gives
 which CompCert's `<stddef.h>` leaves it be; every test then compiles
 and passes there too (VERIFY-138).
 
+**As C++** (`21 · C++`, `cpp.yml`, since VERIFY-335): the tests compiled as
+C++17, C++20 and C++23 run on x86-64 Linux with GCC and Clang, and as C++17
+and C++23 on bare-metal Cortex-M0+, M4, M7, M33 and M55 under QEMU, where
+each does what it does as C (`tools/cortexm/pins.txt`). On macOS with Apple
+Clang and on Windows with MSVC, at x64 and ARM64, and MinGW, its first run
+reports only.
+
 *Planned:*
 
 - On Xtensa, beside ESP8266's LX106 (above, VERIFY-210): ESP32's LX6,

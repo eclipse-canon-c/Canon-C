@@ -1673,7 +1673,7 @@ static inline cbytes_t pq_as_cbytes(borrowed(const PriorityQueue*) pq) {
 /* NOLINTBEGIN(bugprone-macro-parentheses): MISRA-DEV-012 */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DEFINE_PRIORITY_QUEUE(type)                                                          \
-                                                                                             \
+CANON_COPYABLE_(type)                                                                        \
 typedef struct { PriorityQueue _pq; } pq_##type;                                            \
                                                                                              \
 /** Initializes a typed priority queue over a caller-owned buffer */                         \
@@ -1701,7 +1701,7 @@ static inline result__Bool_Error pq_##type##_push_result(                       
                                                                                              \
 /** Removes and returns the top element as option_##type */                                   \
 static inline option_##type pq_##type##_pop_option(borrowed(pq_##type*) h) {                \
-    type val = {0}; /* zero-init so val is never uninitialized on any path */               \
+    type val = CANON_ZERO_INIT_; /* zero-init so val is never uninitialized on any path */  \
     if (!pq_pop_raw(&h->_pq, &val)) { return option_##type##_none(); }                      \
     return option_##type##_some(val);                                                        \
 }                                                                                            \

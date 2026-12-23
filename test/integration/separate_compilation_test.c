@@ -15,7 +15,8 @@
 
 /**
  * @file separate_compilation_test.c
- * @brief The separate-compilation path of vec, stack, deque, queue and algo/
+ * @brief The separate-compilation path of vec, stack, deque, queue, Option,
+ *        Result and algo/
  *
  * VERIFY-049 S1: DECLARE_VEC and DECLARE_DEQUE did not compile at all
  * (`borrowed((type)*)` expands to `(type)*`), and no test used any DECLARE_*
@@ -28,6 +29,8 @@
  * VERIFY-330: algo/'s generic functions the same way. Each module documents
  * the pair X_decl.h and X_defn.h, and no test had built one: map's two gave
  * its function types twice, which C99 does not allow.
+ *
+ * VERIFY-335: a Result the same way, which no test had built either.
  */
 #define CANON_CONTRACT_IMPL
 #include "separate_compilation_api.h"
@@ -138,7 +141,17 @@ static void test_algo_elements(void) {
     EXPECT(a[0] == 11 && a[2] == 13);
 }
 
+static void test_result(void) {
+    SepTask t = {7};
+    result_SepTask_SepError ok = result_SepTask_SepError_ok(t);
+    result_SepTask_SepError lost = result_SepTask_SepError_err(SEP_LOST);
+    EXPECT(result_SepTask_SepError_is_ok(ok) && result_SepTask_SepError_unwrap(ok).id == 7);
+    EXPECT(result_SepTask_SepError_is_err(lost) && result_SepTask_SepError_unwrap_err(lost) == SEP_LOST);
+    EXPECT(result_SepTask_SepError_unwrap_or(lost, t).id == 7);
+}
+
 int main(void) {
+    test_result();
     test_vec();
     test_stack();
     test_queue();

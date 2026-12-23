@@ -1175,3 +1175,69 @@ and GCC 13 and TinyCC warn. `test/integration/separate_compilation_test.c`
 calls `algo/`'s functions through their declarations alone, for the first
 time, and `header_combination_test.c` includes the nine modules together
 (VERIFY-330).
+
+---
+
+## API-005 — C++ programs use the same headers, and there is no C++ library
+
+This entry records how far Canon-C goes with C++: a C++17 program includes
+the headers a C program does, and that is all there is.
+
+| Field          | Value                                                             |
+| -------------- | ----------------------------------------------------------------- |
+| Status         | Shipped (VERIFY-335)                                              |
+| Scope          | Every public header                                               |
+| Category       | A — Public API shape. See `docs/decision-families.md`.            |
+| Cross-refs     | VERIFY-335, the change, its tests and what they found; the README, "From C++"; `core/primitives/types.h`, "C++"; `21 · C++`. |
+
+### The question
+
+Canon-C is written in C99 and said nothing of C++. A C++ program that
+included it met four things:
+
+- **It mostly worked.** Of the 63 tests, 49 compiled as C++17 with GCC, and
+  passed. The other 14 failed for one word: `_Bool`, which is no type of
+  C++, and which names types of the library, `result__Bool_Error` for one.
+- **It was not C++17.** Eight headers made values in ways that GCC and
+  Clang take in C++ as extensions of their own, and Visual C++ does not.
+- **It let through what is wrong.** With `_Bool` supplied, a vector of
+  `std::string` compiled, copied the strings' bytes, and stopped with
+  `free(): invalid pointer`.
+- **Its functions had C++ names.** A C file could not link to a container
+  that a C++ file defines, nor the other way round.
+
+Three answers were possible: C only, and said so; the headers usable from
+C++ and tested there; or a C++ library of its own, with wrappers whose
+destructors free, and operators.
+
+### The decision
+
+Decided by the author, 2026-12-23: "Usable from C++, no C++ library".
+
+- **One text for both languages.** The words in which C and C++ differ are
+  in one section of `core/primitives/types.h`, whose names the headers use,
+  but for the few places where a header tests `__cplusplus` itself. A C
+  compiler reads what it read before.
+- **C++17 and later**, each function doing what it does in C, and CI
+  compiling the tests as C++ to show it.
+- **What cannot be right does not compile.** A container and a Result check
+  that their values may be copied byte for byte.
+- **The names other files see are C's**, whichever language defines them.
+- **No wrappers.** C++ has `std::optional`, `std::span` and `std::expected`.
+  The provers read C, so that such a layer would be the one part of the
+  library nothing proves; and an operator that can fail would hide what
+  Canon-C is there to show. The question is open again if C++ users ask for
+  them after v2.0.0.
+
+### Compatibility
+
+Nothing changes for a C program, but that `RANGE_FOR` compiles at
+`-std=c99`, where it did not with GCC and Clang (`RELEASES.md`).
+
+### Verification
+
+The tests, compiled as C++, are the evidence for C++; the proofs, the MISRA
+check and CompCert read the headers as C and say nothing of it. That C's
+reading did not move was checked before the change was made: the same object
+file for each of the tests at fourteen settings of GCC and Clang, and the
+same program for Frama-C at each of its proved units (VERIFY-335).

@@ -103,7 +103,10 @@
  * it checks the integer range, not enum membership. error_message() returns
  * "Unknown error" for gap values via the default branch.
  */
-typedef enum {
+#ifdef __cplusplus
+enum canon_error_bits_ { canon_error_most_ = 400 };   /* CANON_ENUM_LIKE_, types.h */
+#endif
+typedef enum CANON_ENUM_LIKE_(canon_error_bits_) {
     /* Success */
     ERR_OK = 0,
 

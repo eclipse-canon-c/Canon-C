@@ -198,6 +198,7 @@ IMPL_VEC_STRUCTS( \
  * @param type    Element type (must match the DEFINE_VEC_STRUCTS call)
  */
 #define DEFINE_VEC_FUNCTIONS(linkage, type) \
+CANON_COPYABLE_(type) CANON_C_BEGIN_ \
 \
 IMPL_VEC_INIT(linkage,        MANGLE_VEC_TYPE(type), MANGLE_VEC_INIT(type),  MANGLE_VEC_LIFETIME_OPEN(type), type) \
 IMPL_VEC_EMPTY(linkage,       MANGLE_VEC_TYPE(type), MANGLE_VEC_EMPTY(type), MANGLE_VEC_LIFETIME_OPEN(type)) \
@@ -239,7 +240,8 @@ IMPL_VEC_ITER_INIT(linkage, MANGLE_VEC_ITER_TYPE(type),  MANGLE_VEC_ITER_INIT(ty
 IMPL_VEC_ITER_NEXT(linkage, MANGLE_VEC_ITER_TYPE(type),  MANGLE_VEC_ITER_NEXT(type), type) \
 \
 IMPL_VEC_SLICE_INIT(linkage, MANGLE_VEC_SLICE_TYPE(type), MANGLE_VEC_SLICE_INIT(type), MANGLE_VEC_TYPE(type), type) \
-IMPL_VEC_SLICE_GET(linkage,  MANGLE_VEC_SLICE_TYPE(type), MANGLE_VEC_SLICE_GET(type),  type)
+IMPL_VEC_SLICE_GET(linkage,  MANGLE_VEC_SLICE_TYPE(type), MANGLE_VEC_SLICE_GET(type),  type) \
+CANON_C_END_
 
 /* DEFINE_VEC delegates to the two halves — expansion is byte-identical to
  * the pre-split monolithic macro, so existing callers are unaffected. */

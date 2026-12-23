@@ -94,6 +94,10 @@ A module may be accepted if it can justify itself as:
 - Header-only by default; ".c" files require explicit justification.
 - No system-`<limits.h>` symbols (`CHAR_BIT`, `INT_MAX`, `UCHAR_MAX`, ...) —
   see Platform Requirement Rules.
+- A header is C99, and a C++17 compiler must take it too. A value of a
+  structure is `CANON_VALUE_(T, ...)`, a zero one `CANON_ZERO_(T)` or
+  `CANON_ZERO_INIT_`, not a compound literal or `{0}`
+  (`core/primitives/types.h`, "C++"); `21 · C++` checks it.
 
 ---
 

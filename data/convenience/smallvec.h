@@ -309,7 +309,7 @@
  *   [+ sizeof(lifetime_t) under CANON_LIFETIME_DEBUG] \
  * - No heap allocation unless/until a spill occurs \
  */ \
-typedef struct { \
+CANON_COPYABLE_(type) typedef struct { \
     type* data;             /**< Spill buffer (heap/arena); NULL while inline */ \
     usize len;              /**< Number of elements currently stored */ \
     usize cap;              /**< Capacity of active buffer in elements */ \

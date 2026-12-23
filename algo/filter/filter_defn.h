@@ -51,7 +51,7 @@
  * Set linkage to external (no static, no inline) before impl generates code.
  * filter_impl.h uses ALGO_FILTER_LINKAGE as the function specifier.
  */
-#define ALGO_FILTER_LINKAGE /* external linkage */
+#define ALGO_FILTER_LINKAGE CANON_C_LINKAGE_   /* external linkage */
 #include "filter_impl.h"
 /*
  * filter_impl.h checks for ALGO_FILTER_LINKAGE and errors if absent.

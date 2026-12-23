@@ -90,11 +90,17 @@
 #endif
 
 #ifdef CANON_FREESTANDING
+#ifdef __cplusplus
+extern "C" {   /* the environment's are C functions, for a C++ caller too (VERIFY-335) */
+#endif
 void* memcpy(void* s1, const void* s2, size_t n);
 void* memmove(void* s1, const void* s2, size_t n);
 void* memset(void* s, int c, size_t n);
 int memcmp(const void* s1, const void* s2, size_t n);
 size_t strlen(const char* s);
+#ifdef __cplusplus
+}
+#endif
 #endif
 
 #endif /* CANON_CORE_PRIMITIVES_MEMOPS_H */

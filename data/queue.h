@@ -258,7 +258,7 @@
  * use queue_##type functions for FIFO-specific clarity. \
  */ \
 typedef MANGLE_DEQUE_TYPE(type) queue_##type; \
-\
+CANON_C_BEGIN_ \
 /** \
  * @brief Initializes the queue with a caller-owned buffer \
  * \
@@ -539,7 +539,8 @@ linkage bool queue_##type##_is_full( \
  */ \
 linkage void queue_##type##_clear(borrowed(queue_##type*) q) { \
     MANGLE_DEQUE_CLEAR(type)(q); \
-}
+} \
+CANON_C_END_
 /* NOLINTEND(bugprone-macro-parentheses) */
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -588,7 +589,7 @@ linkage void queue_##type##_clear(borrowed(queue_##type*) q) { \
 #define DECLARE_QUEUE(type) \
 \
 typedef MANGLE_DEQUE_TYPE(type) queue_##type; \
-\
+CANON_C_BEGIN_ \
 extern void                queue_##type##_init(borrowed(queue_##type*) q, borrowed(type*) buffer, usize capacity); \
 extern result__Bool_Error  queue_##type##_enqueue(borrowed(queue_##type*) q, type item); \
 extern bool                queue_##type##_try_enqueue(borrowed(queue_##type*) q, type item); \
@@ -602,6 +603,7 @@ extern usize               queue_##type##_capacity(borrowed(const queue_##type*)
 extern usize               queue_##type##_remaining(borrowed(const queue_##type*) q); \
 extern bool                queue_##type##_is_empty(borrowed(const queue_##type*) q); \
 extern bool                queue_##type##_is_full(borrowed(const queue_##type*) q); \
-extern void                queue_##type##_clear(borrowed(queue_##type*) q);
+extern void                queue_##type##_clear(borrowed(queue_##type*) q); \
+CANON_C_END_
 
 #endif /* CANON_DATA_QUEUE_H */

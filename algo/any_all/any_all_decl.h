@@ -57,6 +57,11 @@
  * External function declarations
  * ========================================================================= */
 
+/* In C++ not after any_all.h, whose functions are the file's own: C's linkage
+ * would contradict them (VERIFY-335). */
+#if !defined(__cplusplus) || !defined(CANON_ALGO_ANY_ALL_H)
+CANON_C_BEGIN_
+
 /**
  * @brief Returns true if ANY element in a flat array satisfies the predicate
  *
@@ -96,5 +101,8 @@ extern bool algo_all(
     usize                  elem_size,
     borrowed(algo_pred_fn) pred,
     borrowed(void*)        ctx);
+
+CANON_C_END_
+#endif
 
 #endif /* CANON_ALGO_ANY_ALL_DECL_H */

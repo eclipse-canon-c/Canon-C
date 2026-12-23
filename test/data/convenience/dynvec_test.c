@@ -431,7 +431,7 @@ static void test_point(void)
     EXPECT(dynvec_Point_get(&v, 1, &out));
     EXPECT(out.x == 3 && out.y == 4);
 
-    EXPECT(dynvec_Point_set(&v, 0, (Point){10, 20}));
+    EXPECT(dynvec_Point_set(&v, 0, CANON_VALUE_(Point, 10, 20)));
     { Point check = {0, 0};
       EXPECT(dynvec_Point_get(&v, 0, &check) && check.x == 10 && check.y == 20); }
 

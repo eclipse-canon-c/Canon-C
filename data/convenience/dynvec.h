@@ -328,7 +328,7 @@
  * - sizeof(dynvec_##type) = sizeof(type*) + 2*sizeof(usize) [+ sizeof(lifetime_t) under CANON_LIFETIME_DEBUG] \
  * - Backing buffer: cap * sizeof(type) bytes on the heap \
  */ \
-typedef struct { \
+CANON_COPYABLE_(type) typedef struct { \
     type* data;     /**< Heap-owned element buffer (NULL until first push) */ \
     usize len;      /**< Current element count */ \
     usize cap;      /**< Allocated buffer capacity in elements */ \

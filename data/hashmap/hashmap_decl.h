@@ -180,6 +180,7 @@ typedef struct {
  * result__Bool_Error in every standard: _Bool is pasted as written.
  * ========================================================================= */
 
+CANON_C_BEGIN_
 extern usize HM_BUFFER_SIZE_(usize capacity);
 
 extern result__Bool_Error HM_INIT_(
@@ -235,6 +236,7 @@ extern bool HM_ITER_NEXT_(
  * unconditionally; consistent linkage across TUs is required). */
 extern void HM_LIFETIME_OPEN_(HASHMAP_TYPE_NAME* map);
 extern void HM_LIFETIME_RESTAMP_(HASHMAP_TYPE_NAME* map);
+CANON_C_END_
 
 #undef hm_decl_key_t
 #undef hm_decl_val_t

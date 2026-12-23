@@ -21,6 +21,9 @@
 
 #include "../../core/primitives/types.h"
 #include "../../core/primitives/contract.h"
+#ifdef __cplusplus
+#include "../../core/primitives/memops.h"   /* memcpy, for IMPL_RESULT_ERR */
+#endif
 
 /**
  * @file result_impl.h
@@ -204,7 +207,10 @@
  * @param _tres  The Result type name
  * @param _param The value to wrap
  */
-#ifdef CANON_RESULT_ANON_UNION
+#ifdef __cplusplus
+#  define IMPL_RESULT_OK(_t, _e, _tres, _param) \
+     { return _tres{ true, { (_param) } }; }
+#elif defined(CANON_RESULT_ANON_UNION)
 #  define IMPL_RESULT_OK(_t, _e, _tres, _param) \
      { return (_tres){ .is_ok = true, .ok = (_param) }; }
 #else
@@ -222,7 +228,14 @@
  * @param _tres  The Result type name
  * @param _param The error to wrap
  */
-#ifdef CANON_RESULT_ANON_UNION
+#ifdef __cplusplus
+/* C++17 initializes a union by its first member alone. The error is copied
+ * in, as bytes, which makes it the union's member whatever constructors its
+ * type has; an assignment would not (C++20 [class.union.general]p6). */
+#  define IMPL_RESULT_ERR(_t, _e, _tres, _param) \
+     { _tres res_ = _tres{ false, { _t{} } }; const _e err_ = (_param); \
+       memcpy(&IMPL_RESULT_ERR_FIELD_(res_), &err_, sizeof(err_)); return res_; }
+#elif defined(CANON_RESULT_ANON_UNION)
 #  define IMPL_RESULT_ERR(_t, _e, _tres, _param) \
      { return (_tres){ .is_ok = false, .err = (_param) }; }
 #else

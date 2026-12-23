@@ -45,6 +45,6 @@
  * See file-level comment above.
  */
 
-#define ALGO_FIND_LINKAGE /* external linkage */
+#define ALGO_FIND_LINKAGE CANON_C_LINKAGE_   /* external linkage */
 #include "find_impl.h"
 #undef ALGO_FIND_LINKAGE

@@ -27,7 +27,7 @@
  *     platform contract below enforced at compile time — unsupported
  *     targets fail loudly with a named error, never silently
  *
- * Requires C99 or later.
+ * Requires C99 or later, or C++17 or later ("C++", below).
  *
  * Platform contract (Tier 0):
  * ────────────────────────────────────────────────────────────────────────────
@@ -145,6 +145,72 @@ typedef char canon_types_assert_f64_is_8_bytes_[(sizeof(f64) == 8) ? 1 : -1];
 
 /* ── Boolean ─────────────────────────────────────────────────────────────── */
 /* bool / true / false provided by <stdbool.h> above. No aliases needed. */
+
+/* ── C++ ─────────────────────────────────────────────────────────────────────
+ * Canon-C is a C99 library, and a C++17 program can include its headers too
+ * (VERIFY-335). Where C++ needs other words than C, the headers use the
+ * names below. They are internal, as every name of the library that ends in
+ * an underscore.
+ *
+ * _Bool names types of the library, result__Bool_Error for one, and is no
+ * word of C++. GCC's <stdbool.h> makes it a macro for bool there, which
+ * turns a pasted name into result_bool_Error in one place and not in
+ * another; so here it is a type.
+ *
+ * What the library copies, it copies as C does, byte for byte. A container
+ * or a Result of a type whose copies need C++ code of their own
+ * (std::string) does not compile: __is_trivially_copyable, which GCC, Clang
+ * and Visual C++ have, says so where there is no C++ standard library too.
+ * ──────────────────────────────────────────────────────────────────────── */
+#ifdef __cplusplus
+#  undef _Bool
+typedef bool _Bool;
+/* Clang and Visual C++ warn of a function with a C name that returns a type
+ * C does not have, an Option of a class for one. C++ files alone call it. */
+#  if defined(__clang__)
+#    define CANON_QUIET_BEGIN_  _Pragma("clang diagnostic push") \
+       _Pragma("clang diagnostic ignored \"-Wreturn-type-c-linkage\"")
+#    define CANON_QUIET_END_    _Pragma("clang diagnostic pop")
+#  elif defined(_MSC_VER)
+#    define CANON_QUIET_BEGIN_  __pragma(warning(push)) __pragma(warning(disable: 4190))
+#    define CANON_QUIET_END_    __pragma(warning(pop))
+#  else
+#    define CANON_QUIET_BEGIN_
+#    define CANON_QUIET_END_
+#  endif
+#  define CANON_C_BEGIN_        extern "C" { CANON_QUIET_BEGIN_
+#  define CANON_C_END_          CANON_QUIET_END_ }
+#  define CANON_C_LINKAGE_      extern "C"
+#  define CANON_VALUE_(T, ...)  T{ __VA_ARGS__ }
+#  define CANON_ZERO_(T)        T{}
+#  define CANON_ZERO_INIT_      {}
+#  define CANON_COPYABLE_(T)    static_assert(__is_trivially_copyable(T), \
+       "Canon-C copies values byte for byte: " #T " must be trivially copyable");
+/* C++ gives an enum the values that its enumerators' bits hold, 0 to 511 for
+ * Error, and leaves the use of any other undefined. An enum of a named type
+ * holds all of that type's, so that an unknown code is a value, as in C. The
+ * type is the one the compiler takes by itself, in C as in C++: E's, an enum
+ * with the same greatest enumerator. */
+#  define CANON_ENUM_LIKE_(E)   : __underlying_type(E)
+#else
+/* Around the functions a macro makes, and before one: the names that other
+ * translation units see are C's, whichever language each is written in. */
+#  define CANON_C_BEGIN_
+#  define CANON_C_END_
+#  define CANON_C_LINKAGE_
+#  define CANON_QUIET_BEGIN_
+#  define CANON_QUIET_END_
+/* A value of a structure type, its members in their order; and one whose
+ * members are all zero, as a value and as an initializer. */
+#  define CANON_VALUE_(T, ...)  (T){ __VA_ARGS__ }
+#  define CANON_ZERO_(T)        (T){0}
+#  define CANON_ZERO_INIT_      {0}
+/* Where a container's functions or a Result are made: T's values may be
+ * copied byte for byte, as every value may in C. */
+#  define CANON_COPYABLE_(T)
+/* After the word enum: C gives its every enum an integer type. */
+#  define CANON_ENUM_LIKE_(E)
+#endif
 
 /* ── Integer type limits (Tier 0) ────────────────────────────────────────────
  * The limits of the aliases above, from <stdint.h> (C99 7.18.2, 7.18.3),

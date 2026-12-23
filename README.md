@@ -11,6 +11,7 @@ on one page: [`docs/status.md`](docs/status.md).
 <!-- Language -->
 ### Language
 ![C99](https://img.shields.io/badge/standard-C99-green.svg)
+![Usable from C++17](https://img.shields.io/badge/usable%20from-C%2B%2B17-blue.svg)
 
 <!-- Operating systems -->
 ### Operating systems
@@ -562,6 +563,7 @@ This ensures **explicitness** and prevents hidden behaviors or fragile dependenc
 - No forced framework coupling
 - No forced require runtime
 - Works in **plain C99**, and builds and passes its tests under C11, C17 and C23 too (CI)
+- Usable from **C++17 and later** as it is: the same headers, and no C++ library on top (CI)
 - Convenience macros requiring GNU C or C23 are optional (disable with `#define CANON_NO_GNU_EXTENSIONS`)
 - No clever tricks
 
@@ -1357,7 +1359,7 @@ configuration not listed in these documents is not checked.
   with TinyCC on Linux, a C99 compiler without
   `__GNUC__` (VERIFY-263); Debug with AddressSanitizer and
   UndefinedBehaviorSanitizer, Valgrind and libFuzzer; C99, and C11, C17 and
-  C23.
+  C23; and the tests compiled as C++17, C++20 and C++23 (VERIFY-335).
 - **Architectures**: which are tested on, compiled for, or proved at, each
   with the job that shows it, and which are not supported and why:
   [`docs/architectures.md`](docs/architectures.md).
@@ -1888,7 +1890,7 @@ Canon-C is **header-only**: there is no library to build or link. To use it:
    includes Canon-C. That file holds the definition of the contract
    handler, which the others refer to; with none, or more than one, the
    program does not link (`core/primitives/contract.h`).
-3. **Compile as C99 or later.**
+3. **Compile as C99 or later**, or as C++17 or later ("From C++", below).
 
 `option.h` and `result.h` define no types by themselves: `CANON_OPTION(T)`
 and `CANON_RESULT(T, E)` create them, once per type, at file scope. Put
@@ -1980,3 +1982,78 @@ With CMake: `target_include_directories(your_target PRIVATE path/to/Canon-C)`.
 The repository's own `CMakeLists.txt` builds Canon-C's tests, and has no
 target to link yet; one, with `find_package` and a pkg-config file, waits
 for a stable release (`docs/for-future.md`, "Package managers").
+
+### From C++
+
+Canon-C is a C99 library, and a C++17 program can include the same headers
+and call the same functions. There is no C++ library on top of it
+(`docs/design-decisions.md`, API-005). CI compiles the tests as C++17, C++20
+and C++23 and runs them (`21 · C++`).
+
+```cpp
+/* main.cpp */
+#define CANON_CONTRACT_IMPL
+#include <cstdio>
+#include <string>
+#include "util/parse.h"
+#include "util/str/str_view.h"
+
+/* The number after the '=' of "name=number", or why there is none. */
+static result_i64_Error number_of(const std::string& line)
+{
+    const str_t text = str_from(line.data(), line.size());   /* a view: line keeps the text */
+    const option_usize at = str_find_char(text, '=');
+    if (option_usize_is_none(at)) {
+        return result_i64_Error_err(ERR_NOT_FOUND);
+    }
+    return parse_i64(line.c_str() + option_usize_unwrap(at) + 1, nullptr);
+}
+
+int main()
+{
+    const result_i64_Error celsius = number_of("water=21");
+
+    /* A lambda that captures nothing is a function pointer. */
+    const result_i64_Error fahrenheit =
+        result_i64_Error_map(celsius, [](i64 c) { return c * 9 / 5 + 32; });
+
+    std::printf("water: %d F\n", static_cast<int>(result_i64_Error_unwrap_or(fahrenheit, 0)));
+}
+```
+
+```sh
+c++ -std=c++17 -I path/to/Canon-C main.cpp
+```
+
+What a C++ program should know:
+
+- **Values are copied byte for byte**, as in C. A container or a Result of
+  `std::string`, or of another type whose copies run code of its own, does
+  not compile: the message says that the type "must be trivially copyable".
+  An Option may hold one.
+- **The library's macros have no namespace.** `require`, `ensure`, `panic`,
+  `owned` and `borrowed` are taken, for a class's own functions too.
+  `unreachable()` alone is not defined in C++, whose standard library has a
+  function of that name: write `canon_unreachable()`.
+- **Memory from an arena** is a `void*`, which C++ does not convert by
+  itself. `arena_alloc_type(&arena, T)` and `arena_alloc_array(&arena, T, n)`
+  give a `T*`.
+- **Callbacks are function pointers.** What a lambda would capture goes
+  through `ctx`, where the function has one.
+- **A contract's handler may throw**, if every function between the failed
+  check and the `catch` is compiled as C++.
+- **C and C++ files in one program** share the library's types and
+  functions. The headers need no `extern "C"` around them.
+  `CANON_CONTRACT_IMPL` goes in one file of the whole program, of either
+  language.
+- **On Windows**, `util/file.h` and `util/stopwatch.h` include
+  `<windows.h>`: define `NOMINMAX` if the program uses `std::min` or
+  `std::max`.
+- **Warnings**: none at `-Wall -Wextra -Wpedantic`. A stricter set, with
+  `-Wold-style-cast` for one, warns of what C++ would write otherwise: give
+  the compiler Canon-C's folder with `-isystem` in place of `-I`, or CMake
+  the word `SYSTEM`.
+- **What is proved is the C.** Frama-C, the MISRA checker and CompCert read
+  the headers as C. A C++ compiler reads the same functions but for a few
+  words, in `core/primitives/types.h` ("C++") and where a header tests
+  `__cplusplus`; there, the tests are the evidence.

@@ -53,7 +53,7 @@
  * Set linkage to external (no static, no inline) before impl generates code.
  * unique_impl.h uses ALGO_UNIQUE_LINKAGE as the function specifier.
  */
-#define ALGO_UNIQUE_LINKAGE /* external linkage */
+#define ALGO_UNIQUE_LINKAGE CANON_C_LINKAGE_   /* external linkage */
 
 #include "unique_impl.h"
 
