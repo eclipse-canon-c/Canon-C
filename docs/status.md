@@ -112,7 +112,7 @@ why, is in the job's pins file or matrix, and in its record.
 | Compilers' analyzers | GCC's `-fanalyzer`, MSVC's `/analyze` and Clang's `--analyze` on every test; every finding in the repository pinned and argued, a new one failing the job | `verification.md`, `tools/analyzers/` |
 | Memory and undefined behaviour at run time | AddressSanitizer, UndefinedBehaviorSanitizer (each finding ends the test, since VERIFY-331), ThreadSanitizer, Valgrind, fuzzing | `verification.md` |
 | C standards | written to C99; tested at C11, C17 and C23 too | `verification.md` |
-| C++ | the headers in a C++ program, C++17 and later: the tests compiled as C++17, C++20 and C++23 and run, on Linux with GCC and Clang, and on Cortex-M under QEMU without the C++ runtime (since VERIFY-335), on macOS with Apple Clang and on Windows with MinGW (since VERIFY-336; with MSVC reported only). The proofs, MISRA and CompCert read C | `verification.md`; the README, "From C++" |
+| C++ | the headers in a C++ program, C++17 and later: the tests compiled as C++17, C++20 and C++23 and run, on Linux with GCC and Clang, and on Cortex-M under QEMU without the C++ runtime (since VERIFY-335), on macOS with Apple Clang and on Windows with MinGW (since VERIFY-336) and MSVC (since VERIFY-338). The proofs, MISRA and CompCert read C | `verification.md`; the README, "From C++" |
 | Without a C library | every public header compiled freestanding (`CANON_FREESTANDING`), with GCC and Clang at x86-64 and i386: 76 of 88 compile, with no heap, and what each other needs of a C library is pinned | the README, "Freestanding"; `tools/freestanding/` |
 | The README's examples | built and run as shown | `.github/workflows/README.md` |
 

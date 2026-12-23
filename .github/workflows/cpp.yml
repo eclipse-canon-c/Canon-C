@@ -17,14 +17,11 @@ name: "21 · C++"
 # (tools/cortexm/pins.txt). headers: each public header alone, the 76 that
 # tools/freestanding/pins.txt says a build without a C library can use built
 # that way. macos: Apple's Clang, as linux. mingw: MSYS2's GCC on Windows,
-# at C++17 and C++23, in one job, as its packages are one cache. These five
-# fail the push, macos and mingw since they passed their first run whole
-# (VERIFY-336).
-#
-# msvc: Visual C++ for x64 and for ARM64, at C++20 and later, and at C++17
+# at C++17 and C++23, in one job, as its packages are one cache. msvc:
+# Visual C++ for x64 and for ARM64, at C++20 and later, and at C++17
 # test/cpp/'s tests alone, as the others use designated initializers, which
-# Visual C++ has from C++20 on. Its first run found what VERIFY-336 repairs,
-# so it only reports until a run passes whole.
+# Visual C++ has from C++20 on. All six fail the push, each since a run of it
+# passed whole: macos and mingw from VERIFY-336 on, msvc from VERIFY-338 on.
 #
 # tools/cpp/cpp.py does the work, one notice for each standard.
 # Map: .github/workflows/README.md.
@@ -161,7 +158,7 @@ jobs:
         shell: bash
         run: >-
           python -I tools/cpp/cpp.py suite ${{ matrix.std }} Release Debug
-          ${{ matrix.std == 17 && '--only-cpp' || '' }} --report-only -- -A ${{ matrix.arch }}
+          ${{ matrix.std == 17 && '--only-cpp' || '' }} -- -A ${{ matrix.arch }}
 
   mingw:
     runs-on: windows-latest

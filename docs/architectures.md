@@ -242,8 +242,9 @@ C++17, C++20 and C++23 run on x86-64 Linux with GCC and Clang, and as C++17
 and C++23 on bare-metal Cortex-M0+, M4, M7, M33 and M55 under QEMU, where
 each does what it does as C (`tools/cortexm/pins.txt`). On macOS with Apple
 Clang they run at the three standards, and on Windows with MinGW at C++17
-and C++23 (since VERIFY-336); with MSVC, at x64 and ARM64, a run reports
-only.
+and C++23 (since VERIFY-336), and with MSVC, at x64 and ARM64, at C++20 and
+its latest standard, and at C++17 for the tests written in C++ (since
+VERIFY-338).
 
 *Planned:*
 

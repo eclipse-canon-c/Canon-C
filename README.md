@@ -2053,8 +2053,8 @@ What a C++ program should know:
 - **On Windows**, `util/file.h` and `util/stopwatch.h` include
   `<windows.h>`: define `NOMINMAX` if the program uses `std::min` or
   `std::max`.
-- **Warnings**: none at `-Wall -Wextra -Wpedantic`. A stricter set, with
-  `-Wold-style-cast` for one, warns of what C++ would write otherwise: give
+- **Warnings**: none at `-Wall -Wextra -Wpedantic`, nor at Visual C++'s
+  `/W4`. A stricter set, with `-Wold-style-cast` for one, warns of what C++ would write otherwise: give
   the compiler Canon-C's folder with `-isystem` in place of `-I`, or CMake
   the word `SYSTEM`.
 - **What is proved is the C.** Frama-C, the MISRA checker and CompCert read
