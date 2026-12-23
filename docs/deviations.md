@@ -9032,23 +9032,35 @@ part c of the project's item 2.
 
 **Mitigation**: none in the code; pinned, as MISRA-DEV-019.
 
-## MISRA-DEV-024: Rule 21.16 — `memcmp` over bytes
+## MISRA-DEV-024: Rule 21.16 — `memcmp` over bytes, and over text with a length
 
 | ID | Date | Scope | Category |
 |----|------|-------|----------|
-| MISRA-DEV-024 | 2026-11-11 | 2 sites: `core/memory.h`, `mem_compare` and `mem_equal` | Required rule; design deviation (VERIFY-068) |
+| MISRA-DEV-024 | 2026-11-11 | 5 sites: `core/memory.h`, `mem_compare` and `mem_equal`; and, since VERIFY-334, `core/slice.h`, `str_equal`, `str_starts_with` and `str_ends_with` | Required rule; design deviation (VERIFY-068; VERIFY-334, the author's choice of 2026-12-23) |
 
 **Description**: `mem_compare` and `mem_equal` compare two regions of
 `size` bytes with `memcmp`. Their parameters are `const void *`, which rule
 21.16 does not admit for `memcmp` (pointers to pointers, and to essentially
-Boolean, signed, unsigned or enum types).
+Boolean, signed, unsigned or enum types). `str_equal`, `str_starts_with`
+and `str_ends_with` compare the characters of two `str_t` with it: theirs
+are `const char *`, and plain `char`, MISRA's essentially character type, is
+not one the rule admits either. The misra job did not report these three
+until it named its platform (VERIFY-334).
 
-**Rationale**: they are the byte primitives, and their contracts are about
-bytes. The rule guards against comparing structures with padding, or
-floating values, byte by byte; that is the caller's to avoid, at the type
-the caller knows.
+**Rationale**: the first two are the byte primitives, and their contracts
+are about bytes. The rule guards against comparing structures with padding,
+or floating values, byte by byte; that is the caller's to avoid, at the type
+the caller knows. For text, the rule and 21.14 point to `strcmp` and its
+like, since what follows a terminator is no part of a string. A `str_t` has
+a length, and need not have a terminator, so `strcmp` cannot be given one;
+and each of the three compares as many characters as the shorter of the two
+texts must hold, and no more.
 
-**Mitigation**: none in the code; pinned, as MISRA-DEV-019.
+**Mitigation**: none in the code; pinned, as MISRA-DEV-019. At the three
+calls on text, as at the two on bytes, WP proves what `memcmp` requires of
+the memory it reads, that it is readable and initialized; what `memcmp`
+requires of dangling addresses, which WP does not model, is argued
+(VERIFY-008's category 3, as VERIFY-039 restated it).
 
 ## MISRA-DEV-025: Rule 21.8 — `abort` in the default contract handler
 
@@ -9135,6 +9147,29 @@ macro, reads `<string.h>`, and no declaration of the library's.
 **Mitigation**: `2 · Platforms`' job `freestanding` (`tools/freestanding/`)
 holds each header a freestanding build can use to calling these five, and
 the compiler's helpers it pins, and nothing else; pinned, as MISRA-DEV-019.
+
+## MISRA-DEV-029: Rule 10.8 — hashmap's index mask, widened from 32 bits
+
+| ID | Date | Scope | Category |
+|----|------|-------|----------|
+| MISRA-DEV-029 | 2026-12-23 | 1 site, where `usize` has 32 bits: `data/hashmap/hashmap_impl.h:322`, `hm_home` | Required rule; design deviation (VERIFY-334, the author's choice of the same day) |
+
+**Description**: `hm_home` gives the slot a hash starts at, `(usize)(hash &
+(u64)(capacity - 1u))`. `capacity - 1u` is a composite expression of type
+`usize`, and where that has 32 bits the cast to `u64` is to a wider
+essential type, which rule 10.8 forbids. Where `usize` has 64 bits the cast
+changes nothing, and the rule is not broken.
+
+**Rationale**: the rule guards against a reader who takes the cast to widen
+the operation, and so against an overflow or a wrap in the narrower type.
+There is none here: `hm_home` requires a capacity of at least 1, which each
+map has, so `capacity - 1u` is exact in `usize`, and its value is what the
+cast widens. Casting `capacity` first would give the same value, in a header
+whose proofs would all run again.
+
+**Mitigation**: WP proves at each call of `hm_home` that the capacity is at
+least 1, which is what makes `capacity - 1u` exact; pinned, as
+MISRA-DEV-019, for the `unix32` platform alone.
 
 ## MISRA-TOOL-001: Rule 4.1 — a line splice in `#error`, read as an escape
 

@@ -112,6 +112,8 @@ OUTSIDE_TEST = os.path.join(HERE, 'outside_test.c')
 WARN = ['-std=c99', '-Wall', '-Wextra', '-Wpedantic', '-Werror', '-O2']
 CANON = ['-I', ROOT, '-I', os.path.join(ROOT, 'integrations', 'threadx')]
 MODES = (('contracts on', []), ('CANON_NO_REQUIRE', ['-DCANON_NO_REQUIRE']))
+SHOWN = 10      # the notices of a step that GitHub shows
+posted = 0
 CHECKING_OFF = '-DTX_DISABLE_ERROR_CHECKING'
 REFUSED = 'TX_DISABLE_ERROR_CHECKING must not be defined'     # canon_threadx.h's #error
 LIBRARY_SOURCE = 'common/src/tx_initialize_high_level.c'
@@ -172,8 +174,15 @@ def examples():
 
 
 def notice(title, text):
+    """GitHub shows the first ten notices of a step and drops the rest
+    without a word, as it did one of m4's (VERIFY-332, A6): an eleventh
+    fails the leg."""
+    global posted
+    posted += 1
     text = text.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
     print(f'::notice title={title}::{text}', flush=True)
+    if posted > SHOWN:
+        raise RuntimeError(f'notice {posted} of this step, of which GitHub shows {SHOWN}')
 
 
 def run(cmd, timeout=None, show=True):
@@ -605,9 +614,8 @@ def nucleo_f446re(leg, startup, programs):
                       f"its memory (flash at 0x08000000, 512 KiB; RAM at 0x20000000, 128 KiB) "
                       f"with cortex_m.c for its {nucleo.CLOCK_HZ // 1000000} MHz clock at reset, "
                       f"run on {leg.emulator}'s netduinoplus2, an STM32F405: {same} of "
-                      f"{len(programs)} exit 0 and print what they printed on mps2-an386")
-    notice(leg.title, "the NUCLEO-F446RE's programs, sizes in bytes, text, data and bss: "
-                      + '; '.join(sizes))
+                      f"{len(programs)} exit 0 and print what they printed on mps2-an386; "
+                      f"sizes in bytes, text, data and bss: " + '; '.join(sizes))
     with open(os.path.join(board, nucleo.SUMS)) as f:
         sums = [line.split() for line in f.read().splitlines()]
     notice(leg.title, f"the NUCLEO-F446RE's programs and what each printed, {nucleo.ARTIFACT}'s "

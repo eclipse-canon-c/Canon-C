@@ -695,6 +695,12 @@ jobs:
   #    test/integrations/autosar/, test scaffolding and not the library,
   #    are suppressed; the adapter's own are reported like any header's.
   #
+  #    THE PLATFORM (VERIFY-334): Cppcheck is told it, and reads the
+  #    library twice, as unix64 and as unix32, the size of most embedded
+  #    targets. Not told, it takes its host's, 64-bit, where plain char is
+  #    signed. In MISRA's essential types plain char is neither signed nor
+  #    unsigned, so rule 21.16 went unreported at three memcmp of text.
+  #
   #    Suppressions (tool limitations):
   #      - misra-config:*_impl.h — macro-templated implementation headers
   #        (hashmap_impl.h, deque_impl.h, etc.) emit [misra-config]
@@ -761,60 +767,67 @@ jobs:
           fi
           echo "Found $(echo "$HEADERS" | wc -l) header files to analyze"
           echo "Toolchain: $(cppcheck --version)" | tee misra_toolchain.txt
-          cppcheck \
-            --addon=misra \
-            --enable=style \
-            --inline-suppr \
-            --std=c99 \
-            --language=c \
-            --suppress=missingIncludeSystem \
-            --suppress=toomanyconfigs \
-            "--suppress=misra-config:*_impl.h" \
-            --suppress=misra-c2012-15.5 \
-            --suppress=misra-c2012-2.5 \
-            --suppress=misra-c2012-20.10 \
-            --suppress=misra-c2012-3.1 \
-            --suppress=misra-c2012-5.6 \
-            --suppress=misra-c2012-5.8 \
-            --suppress=misra-c2012-5.9 \
-            --suppress=misra-c2012-11.5 \
-            --suppress=misra-c2012-20.5 \
-            --suppress=misra-c2012-18.4 \
-            --suppress=misra-c2012-17.1 \
-            --suppress=misra-c2012-11.6 \
-            "--suppress=*:${{ github.workspace }}/test/integrations/autosar/*" \
-            -I "${{ github.workspace }}/core/primitives" \
-            -I "${{ github.workspace }}/core" \
-            -I "${{ github.workspace }}/semantics" \
-            -I "${{ github.workspace }}/data" \
-            -I "${{ github.workspace }}/algo" \
-            -I "${{ github.workspace }}/util" \
-            -I "${{ github.workspace }}" \
-            -I "${{ github.workspace }}/integrations/autosar" \
-            -I "${{ github.workspace }}/test/integrations/autosar/stubs" \
-            $HEADERS \
-            "${{ github.workspace }}/test/integrations/autosar/misra_adapter.h" \
-            2>&1 | tee misra_report.txt
+          # Each platform's report, misra_report_PLATFORM.txt (VERIFY-334).
+          scan() {
+            cppcheck \
+              --addon=misra \
+              --enable=style \
+              --inline-suppr \
+              --std=c99 \
+              --language=c \
+              "--platform=$1" \
+              --suppress=missingIncludeSystem \
+              --suppress=toomanyconfigs \
+              "--suppress=misra-config:*_impl.h" \
+              --suppress=misra-c2012-15.5 \
+              --suppress=misra-c2012-2.5 \
+              --suppress=misra-c2012-20.10 \
+              --suppress=misra-c2012-3.1 \
+              --suppress=misra-c2012-5.6 \
+              --suppress=misra-c2012-5.8 \
+              --suppress=misra-c2012-5.9 \
+              --suppress=misra-c2012-11.5 \
+              --suppress=misra-c2012-20.5 \
+              --suppress=misra-c2012-18.4 \
+              --suppress=misra-c2012-17.1 \
+              --suppress=misra-c2012-11.6 \
+              "--suppress=*:${{ github.workspace }}/test/integrations/autosar/*" \
+              -I "${{ github.workspace }}/core/primitives" \
+              -I "${{ github.workspace }}/core" \
+              -I "${{ github.workspace }}/semantics" \
+              -I "${{ github.workspace }}/data" \
+              -I "${{ github.workspace }}/algo" \
+              -I "${{ github.workspace }}/util" \
+              -I "${{ github.workspace }}" \
+              -I "${{ github.workspace }}/integrations/autosar" \
+              -I "${{ github.workspace }}/test/integrations/autosar/stubs" \
+              $HEADERS \
+              "${{ github.workspace }}/test/integrations/autosar/misra_adapter.h" \
+              2>&1 | tee "misra_report_$1.txt"
+            echo ""
+            # ---- Instrument self-test: the canary MUST be flagged ----
+            CANARY=$(grep -c "misra_canary\.h.*\[misra-" "misra_report_$1.txt" || true)
+            if [ "${CANARY}" -eq 0 ]; then
+              echo "FAIL: MISRA self-test — canary violations not detected."
+              echo "The addon is not producing output; any count is meaningless."
+              exit 1
+            fi
+            TOTAL=$(grep -c "\[misra-" "misra_report_$1.txt" || true)
+            echo "==============================================="
+            echo "  MISRA C:2012 Summary, platform $1"
+            echo "==============================================="
+            echo "  Toolchain: $(cppcheck --version) (runner-pinned; see job comment)"
+            echo "  Canary findings (expected >0): ${CANARY}"
+            echo "  Total violations incl. canary: ${TOTAL}"
+            echo "  Real violations:               $((TOTAL - CANARY))"
+            echo "::notice title=misra $1::real $((TOTAL - CANARY)); canary ${CANARY}; total ${TOTAL}"   # VERIFY-050
+          }
+          scan unix64
+          scan unix32
           echo ""
-          # ---- Instrument self-test: the canary MUST be flagged ----
-          CANARY=$(grep -c "misra_canary\.h.*\[misra-" misra_report.txt || true)
-          if [ "${CANARY}" -eq 0 ]; then
-            echo "FAIL: MISRA self-test — canary violations not detected."
-            echo "The addon is not producing output; any count is meaningless."
-            exit 1
-          fi
-          TOTAL=$(grep -c "\[misra-" misra_report.txt || true)
-          echo "==============================================="
-          echo "  MISRA C:2012 Summary"
-          echo "==============================================="
-          echo "  Toolchain: $(cppcheck --version) (runner-pinned; see job comment)"
-          echo "  Canary findings (expected >0): ${CANARY}"
-          echo "  Total violations incl. canary: ${TOTAL}"
-          echo "  Real violations:               $((TOTAL - CANARY))"
-          echo "::notice title=misra::real $((TOTAL - CANARY)); canary ${CANARY}; total ${TOTAL}"   # VERIFY-050
-          echo ""
-          echo "  Expected real count: 66 (pinned; cppcheck 2.13.0,"
-          echo "  suppression set MISRA-DEV-001..012 + 014..018)."
+          echo "  Expected real count: 69 as unix64, 70 as unix32 (pinned;"
+          echo "  cppcheck 2.13.0, suppression set MISRA-DEV-001..012 +"
+          echo "  014..018)."
           echo "  53 -> 54 at VERIFY-031 run 1 (f6e54ca): one 21.2 at"
           echo "  data/stringbuf.h's __FRAMAC__-only vsnprintf axiom — the"
           echo "  same shape as semantics/diag.h's two (snprintf, fprintf)."
@@ -867,12 +880,22 @@ jobs:
           echo "  search_decl.h too, under its guard (MISRA-TOOL-006). The"
           echo "  66: the same 19 deviations and 47 findings that are not"
           echo "  violations."
+          echo "  66 -> 69 at VERIFY-334 (predicted from a local scan), by"
+          echo "  the instrument, not the code: Cppcheck is told the platform,"
+          echo "  unix64, and no longer takes its host's, where plain char is"
+          echo "  signed. Three 21.16, the memcmp of str_equal,"
+          echo "  str_starts_with and str_ends_with in core/slice.h"
+          echo "  (MISRA-DEV-024). As unix32 there is one more, 70: a 10.8 in"
+          echo "  hashmap_impl.h's hm_home, whose usize is narrower than its"
+          echo "  u64 there (MISRA-DEV-029). The 70: 23 deviations"
+          echo "  (MISRA-DEV-020..029) and the same 47 findings that are not"
+          echo "  violations."
           echo ""
           echo "  The ledger reads as TWO SEGMENTS joined at Commit 12,"
           echo "  because MISRA-SCAN-001 re-baselined the analysis surface"
           echo "  itself (template fragments are not translation units):"
           echo "    pre-2026-07-25 surface: 1672 -> 108"
-          echo "    corrected surface:       98 ->  53 -> 54 -> 55 -> 60 -> 66 -> 57 -> 58 -> 62 -> 63 -> 66"
+          echo "    corrected surface:       98 ->  53 -> 54 -> 55 -> 60 -> 66 -> 57 -> 58 -> 62 -> 63 -> 66 -> 69"
           echo "  (53 at the campaign's close; each step after it is listed"
           echo "  above — recorded additions, not regressions.)"
           echo "  -10 of that step is the INSTRUMENT, not the code, and the"
@@ -884,7 +907,8 @@ jobs:
           echo "  (21.1, 10.4, 15.6, 12.1, 14.4, 17.7, 20.7, 17.8, 10.7,"
           echo "  13.3, 12.3, 14.2, 10.8, 11.8) and four by documented"
           echo "  deviation (19.2 unions, 21.3 allocation, 21.6 stdio,"
-          echo "  2.3 static-assertion idiom — MISRA-DEV-014..017)."
+          echo "  2.3 static-assertion idiom — MISRA-DEV-014..017). As"
+          echo "  unix32, 10.8 has one site (MISRA-DEV-029)."
           echo ""
           echo "  Two of those rules found REAL DEFECTS rather than style"
           echo "  noise: rule 5.7 exposed eleven public header pairs that"
@@ -929,7 +953,8 @@ jobs:
         with:
           name: misra-report
           path: |
-            misra_report.txt
+            misra_report_unix64.txt
+            misra_report_unix32.txt
             misra_toolchain.txt
           
           retention-days: 90
@@ -938,7 +963,7 @@ jobs:
         # tools/misra/pins.txt holds them by file and rule, each with its
         # record. A difference fails the job (VERIFY-068 run 3; report-only
         # in its run 2).
-        run: python3 tools/misra/misra.py report misra_report.txt
+        run: python3 tools/misra/misra.py report unix64 misra_report_unix64.txt unix32 misra_report_unix32.txt
 
   # -------------------------------------------------------------------------
   # 6. MC/DC coverage — GCC 14 -fcondition-coverage (Linux only)
