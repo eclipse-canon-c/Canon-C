@@ -78825,3 +78825,130 @@ things keep the others from being built, and no test that was built failed:
 **Closed.** A C++17 program can include the headers with every compiler
 tried, and with Visual C++ too where the types are defined first. VERIFY-336
 repairs what is ours in the two.
+
+---
+
+## VERIFY-336: Pre-registration — `21 · C++`'s First Run Read: What Visual C++ Found Repaired, Apple's Clang and MinGW Enforced; a Dynvec's `push`, `insert` and `extend` No Longer Reported Unused; the ThreadX Adapter's Test as C++17
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-336 |
+| **Date**       | 2026-12-23 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, with VERIFY-335's close and with VERIFY-337; none has run in CI. |
+| **Baseline**   | ece1a842 (VERIFY-335's change): `1` #182, `2` #271, `3` #190, `8` #375, `17` #99, `20` #11, `21` #1, all green. |
+| **Scope**      | `CMakeLists.txt`, two warnings of Visual C++ off for the C tests compiled as C++. `test/cpp/cpp_test_types.h` and `cpp_test_c.h`. `.github/workflows/cpp.yml`: `macos` and `mingw` fail the push, `mingw` one job. `data/convenience/dynvec.h`: `static inline` at three functions, and MISRA-DEV-012's marks, whose note in this file has them. `integrations/threadx/canon_threadx.h`: its hook's C name; `tools/threadx/adapter.py` and `adapter_test.c`. `tools/size/pins.txt`, `dynvec.h`'s row, with `docs/code-size.md`. The README, `RELEASES.md`, the ThreadX guide, the workflows' map and four more documents. |
+| **Category**   | What VERIFY-335 left: its three compilers that only reported, and what it noted beside. |
+
+### What the first run says
+
+- **`macos` and `mingw` passed whole**: Apple's Clang 21.0.0 at C++17, C++20
+  and C++23, sanitizers too, and MSYS2's GCC 16.2.0 at C++17 and C++23.
+- **`msvc`** built and passed 30 of 32 tests at C++17 and 69 of 95 at C++20
+  and at its latest, the same at x64 and at ARM64. What it did not build has
+  two causes, and neither is a function that does the wrong thing:
+  - **C4551**, "function call missing argument list", in 24 of the tests, 699
+    lines. The tests say of a function that it may go unused by `(void)f;`,
+    which every C compiler takes, Visual C++'s too. In C++ it takes that for
+    a call whose arguments are missing.
+  - **C2526**, "C linkage function cannot return C++ class", eight times, in
+    `cpp_test_types.h`: `DECLARE_VEC` and `DECLARE_DEQUE` for a type that is
+    only declared, `struct Opaque;`. The type and its Option are what the
+    functions return, and Visual C++ gives no function a C name whose result
+    is a type it has not seen. The other compilers do.
+
+### What is decided
+
+- **C4551 is off for the C tests as C++**, as C4611, of `setjmp`, is: both
+  are of idioms of C, and the library has neither. So is C4505, "unreferenced
+  function with internal linkage has been removed": in each of the 24 files a
+  function is named by such a line and by nothing else, and what Visual C++
+  makes of it once C4551 is quiet has not been seen. `test/cpp/`'s own
+  programs, which include every header, keep all three.
+- **C2526 is Visual C++'s rule, and the README says it**: the type and its
+  Option go before `DECLARE_VEC(T)`. The documented way, `DECLARE_OPTION_ALL`
+  first, does that already, and `separate_compilation_test` passed. The test
+  leaves the declared-only type out for Visual C++ alone.
+- **`macos` and `mingw` fail the push** from now on. `msvc` reports once
+  more: the 24 files and `test/cpp/`'s programs have not been through its
+  optimizer's warnings, nor run, as C++. If this run passes whole, the next
+  record enforces it.
+- **`mingw` is one job** with two steps, C++17's and C++23's: its two jobs
+  installed the same packages and saved the same cache at the same time, and
+  one of them warned that it could not.
+
+### What was noted beside
+
+- **`dynvec_T_push`, `insert` and `extend` were `static`, not `static
+  inline`** as the library's other functions are: a program that made a
+  dynvec's functions in a header and did not call each of the three was told
+  so by GCC and Clang at `-Wall`, in C and in C++, which the README says does
+  not happen. They were so for Visual C++, whose optimizer must not inline
+  them (`DYNVEC_NOINLINE`); that word stays beside `inline`. `cpp_test_c.h`,
+  a header its C file and its C++ file include, makes a dynvec and calls
+  none of it now: with the old text, neither file compiles. The size table
+  had missed them for the same reason: GCC's `-fkeep-inline-functions`, by
+  which it measures, keeps what is inline, so that `dynvec.h`'s row had 21
+  functions of 24. It has all of them now, 242 to 662 bytes more.
+- **clang-tidy had not read `DEFINE_DYNVEC`**, as it reads a macro where a
+  test expands it, and `dynvec_test.c` is one of the two it is not given.
+  `cpp_test_c.c` is given to it, and expands it now: eleven findings of
+  `bugprone-macro-parentheses`, each the element's type, where C takes no
+  parentheses. That is MISRA-DEV-012's case, and the macro has its marks, as
+  `DEFINE_SMALLVEC` has. Found here, before the push, by `3`'s own step.
+- **The ThreadX adapter in C++.** `canon_threadx.h` compiled as C++17
+  already, but the hook it declares had a C++ name there, so that a program
+  whose hook is in a C file did not link. It is declared with its C name in
+  both. `adapter.py` builds the adapter's test as C++17 on each leg, both
+  ways, links it as the C one and runs it. The guide names the two things of
+  ThreadX's own that C++ does not take.
+
+### Measured here
+
+- **C is as it was.** Each of the 69 C files of the tests at fourteen
+  settings of GCC, Clang and three cross compilers, before and after: the
+  same object, but for `dynvec_test.c`, whose three functions are inline now,
+  and `cpp_test_c.c`, which makes a dynvec. The C suite, as `1` and `2` build
+  it on Linux: GCC and Clang, Release and Debug with sanitizers, GCC 14 at
+  C11, C17 and C23, the lifetime tokens on, and TinyCC: all pass.
+- **C++**: three of `21`'s nine `linux` jobs by its own command, each
+  compiler once and each standard once: "95 of 95 tests passed" and "97 of
+  97" with sanitizers. `test/cpp/`'s two programs at every standard with GCC
+  13 and Clang 18, linked with C from each. Two of its `cortex-m` jobs, the
+  M4's, at C++17: as pinned. MinGW's GCC 13.2 compiles and links them.
+- **The unused functions**: with the old `dynvec.h`, `cpp_test_c.c` and
+  `cpp_test.cpp` each stop at three `-Wunused-function`, with GCC and with
+  Clang; with the new one, neither.
+- **The adapter**, against stand-ins of our own, since nothing of ThreadX is
+  built here: `adapter.py`'s x86_64, Cortex-M and RISC-V legs end to end;
+  and `adapter_test.c` itself as C++17, both ways, for x86_64, i386, two
+  Cortex-M and two RISC-V cores, without a warning and without a symbol of
+  C++'s runtime. A C++ program whose hook is in a C file has an undefined
+  reference with the old header, and links with the new one.
+- **Sizes**: every row as pinned but `dynvec.h`'s, pinned again.
+- **`3`'s checks of the changed text**: clang-tidy, after the marks above,
+  and its CERT C checks, Cppcheck, GCC's and Clang's analyzers and MISRA,
+  each as pinned; coverage's notice #190's, "MC/DC 2336 / 2450" and its eight
+  files. The fuzz twin of `dynvec_test`, 25 seconds.
+- **`8`'s steps**, at a commit of this push: 28 steps, 0 failed.
+
+### Predictions
+
+VERIFY-337, pushed with this, holds the workflows that run and the notices
+of those not named here.
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| E1 | **`21`'s `linux`, `headers`, `cortex-m` and `macos`**: 23 jobs green; their notices #1's, `macos`'s three without "REPORT-ONLY". | a failure, or another notice | H: run here but for `macos`, whose text did not change |
+| E2 | **`21`'s `mingw`**: one job, green; two notices, `c++17` and `c++23`, each "Release: 95 of 95 tests passed; Debug: 95 of 95 tests passed". | a failure, or another count | H |
+| E3 | **`21`'s `msvc`**: six jobs, which only report, green, a notice each that ends "REPORT-ONLY": at C++17 "Release: 32 of 32 tests passed; Debug: 32 of 32 tests passed", at C++20 and at its latest "Release: 95 of 95 tests passed; Debug: 95 of 95 tests passed"; no diagnostic. | a red job, a test not built or not passed, or a diagnostic | M: Visual C++ has not finished these files as C++ |
+| E4 | **`20`**: fifteen jobs green; 106 notices. The 28 of `adapter_test.c` say C++17 too: with GCC, on Linux "as C++17: built; exit 0;" and on the ten bare-metal legs "as C++17, by" its compiler, "exit 0;", each with the C test's own counts, 183, 184, 144 or 145 checks, all as expected; with Clang "compiled, as C++17 too". The other 78 are #11's, the checksums of the NUCLEO-F446RE's eight programs among them. | a failure, another count, or another notice | M–H: ThreadX's headers have not been compiled as C++ by us |
+| E5 | **`2`**: green; its notices #271's, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's of queue times aside, but four of `embedded`'s: the sizes at its three cores, "56 headers with code, 922 functions at -Os as shipped" in each, and the build cost, "59 headers alone: 424586 tokens of Canon-C after preprocessing, the most 25196 (data/hashmap/hashmap_range.h)". | a failure, or another notice | H for the sizes, run here; M–H for the rest |
+| E6 | **`1` and `3`**: green; their notices #182's and #190's, times, GitHub's of queue times, MSYS2's cache's warning and the Windows images' versions aside. "MC/DC 2336 / 2450"; the analyzers' and `misra`'s as pinned. | a failure, or another notice | M–H |
+| E7 | **`17`**: green, its two notices #99's. | another line, or a failure | H: run here |
+
+**Not predicted**: what `msvc` reports, if E3 fails; times.
+
+### What follows
+
+If `msvc` passes whole, the next record makes it fail the push, and the
+README's line on warnings names `/W4`.
