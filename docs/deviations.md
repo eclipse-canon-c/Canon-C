@@ -78636,3 +78636,146 @@ scans.
 
 **Closed.** The MISRA findings are those of a 64-bit and of a 32-bit
 target, each with its record.
+
+---
+
+## VERIFY-335: Pre-registration — C++17 and Later: One Text of the Headers for Both Languages, a Type That Is Not Copied as Bytes Refused, the 63 Tests Compiled as C++ in a New Workflow, `21 · C++`, and No C++ Library, as the Author Chose; All Twenty-One Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-335 |
+| **Date**       | 2026-12-23 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 6b1a8d4e (VERIFY-334's change; its close is pushed with this): the last runs, all green but `10` #34: `1` #181, `2` #270, `3` #189, `4` #164, `5` #166, `6` #172, `7` #66, `8` #374, `9` #75, #77, #79 and #80, each probe at the last that ran it, `11` #37, `12` #14, `13` #48, `14` #59, `15` #38, `16` #32, `17` #98, `18` #31, `19` #23, `20` #10. `10` #34 failed at one download (VERIFY-314, G9); its other notices are #33's. |
+| **Scope**      | `core/primitives/types.h`, a section "C++", its names used in 51 other headers, and four more with an `#ifdef __cplusplus` of their own; `CMakeLists.txt`, the option `CANON_TESTS_AS_CXX`; `test/cpp/`, new; `tools/cpp/cpp.py` and `.github/workflows/cpp.yml`, new. `data/range.h`'s `RANGE_FOR`. The text of ten files of the tests, and a Result in `separate_compilation_test`. `tools/size/pins.txt`, 39 rows' tokens. `tools/readme/examples.py`. Cppcheck's step in `3`. MISRA-DEV-012's note, in this file. API-005 in `docs/design-decisions.md`; the README, `RELEASES.md`, `CONTRIBUTING.md`, the workflows' map and six more documents. |
+| **Category**   | The author's choice of 2026-12-23: "Usable from C++, no C++ library (Recommended)". |
+
+### What is asked
+
+A C++17 program includes the headers a C program does, and each function
+does there what it does in C. CI shows it. No C++ library: no wrappers, no
+destructors, no operators.
+
+### What there was
+
+Measured on 6b1a8d4e:
+
+- **49 of the 63 test files compiled as C++17** with GCC, and passed. The
+  other 14 failed for one word: `_Bool`, which is no type of C++, and which
+  GCC's `<stdbool.h>` makes a macro for `bool`, so that
+  `result__Bool_Error` was that name in one place and `result_bool_Error`
+  in another.
+- **Eight headers were not C++17**: 34 compound literals and a designated
+  initializer, which GCC and Clang take in C++ as extensions of theirs, and
+  Visual C++ does not. And `{0}`, which is no zero of an enum in C++, made
+  an element's zero in five.
+- **What is wrong compiled.** With `_Bool` supplied, a vec of `std::string`
+  compiled with both compilers and stopped with `free(): invalid pointer`:
+  its elements are moved as bytes.
+- **The functions of separate compilation had C++ names** in a C++ file, so
+  that a C file could not call them.
+
+### What is decided
+
+- **One text.** The words that differ are in one section of `types.h`:
+  `CANON_VALUE_(T, ...)` for a structure's value, `CANON_ZERO_(T)` and
+  `CANON_ZERO_INIT_` for a zero one, `CANON_C_BEGIN_` and `CANON_C_END_`
+  around functions that other files see. In C each is what stood there, or
+  nothing. A few places have their own `#ifdef __cplusplus`: a Result's two
+  constructors, `diag_init`, `RANGE_FOR`, `ALIGN_OF`, `static_require`.
+- **What cannot be right is refused.** Where a container's functions, or a
+  Result, are made, C++ checks that the type may be copied byte for byte,
+  and says so if not. An Option copies its value as C++ does, and may hold
+  any.
+- **A code the library does not know is a value.** C++ leaves an enum's
+  variable undefined outside its enumerators' bits, 0 to 511 for `Error`.
+  The library's two enums name their type in C++, the one the compiler
+  takes by itself.
+- **`unreachable()` is not defined in C++**: a macro of that name breaks
+  C++23's `std::unreachable()`. `canon_unreachable()` is there.
+- **The tests are the evidence for C++.** Frama-C, Cppcheck's MISRA addon,
+  CBMC, CPAchecker and CompCert read C.
+
+### What the checks here turned up
+
+Each before the change was committed, and each repaired in it:
+
+- **A program without a C library did not link.** With `CANON_FREESTANDING`,
+  `memops.h` declares `memcpy` and four others, in C++ with C++ names. The
+  new job `headers` holds what each header calls.
+- **The change broke C once.** Of the headers that use the new names,
+  `result_decl.h` alone did not include `types.h`, so that a Result declared
+  in a header of one's own, as it says to, no longer compiled. No test had
+  ever included that header. It includes `types.h` now, and
+  `separate_compilation_test` declares a Result so, before any other header.
+- **That header had not been checked either.** Cppcheck reads the macros of a
+  file only if the file holds something else too. With `types.h` in it, its
+  seventeen `DECLARE_RESULT_*` are read, and are `option_decl.h`'s case
+  again, a parameter in a type's place: MISRA-DEV-012, whose marks they have
+  now. So have two of them clang-tidy's.
+- **Unknown error codes**, above: found by Clang's sanitizer in
+  `error_test`, compiled as C++.
+- **A Result's error** was to be assigned to its union's member, which C++
+  allows only for a type with a trivial constructor. It is copied in, as
+  bytes.
+- **`RANGE_FOR` did not compile at `-std=c99`** with GCC and Clang, in C:
+  they have `typeof` in their GNU modes and in C23 alone. The test hid it,
+  by asking for the other branch. It uses `__typeof__` now, which they have
+  at every standard, and not where the compiler is CompCert.
+
+### Measured here
+
+- **C is as it was.** The 68 files of the tests at fourteen settings of GCC,
+  Clang and three cross compilers, their own text as before: the same
+  object, byte for byte, at each. Each public header alone at 13 settings,
+  each of its macros expanded, 138,301 expansions: the same tokens but for
+  the names of members, which stand in their order now, `RANGE_FOR`, and
+  `types.h` in `result_decl.h`. Frama-C's 30 proof units, normalized and
+  with their run-time assertions: the same, but for five that name the
+  folder they were read from.
+- **The C suite**, as `1` and `2` build it on Linux: GCC and Clang, Release
+  and Debug with sanitizers, GCC 14 at C11, C17 and C23, the lifetime tokens
+  on, and TinyCC: all pass.
+- **C++ on Linux**, `21`'s own command for its nine jobs: "95 of 95 tests
+  passed" and "97 of 97" with sanitizers at each. The 63 files at C++26 too,
+  with Clang. No diagnostic of any header at `-Wall -Wextra -Wpedantic`.
+- **C++ on Cortex-M**, `21`'s own command for its ten jobs, eighty builds:
+  each as `tools/cortexm/pins.txt` has it for C.
+- **For Windows**, with MinGW's GCC 13.2 and nothing run: each file of the
+  suite compiles, and `test/cpp/`'s program links, at C++17, C++20 and C++23.
+- **`3`'s checks of the changed text**: clang-tidy and its CERT C checks,
+  Cppcheck, GCC's and Clang's analyzers and MISRA, each as pinned; coverage's
+  notice #189's, "MC/DC 2336 / 2450" and its eight files. The fuzz twins of
+  eleven tests, 25 seconds each.
+- **Sizes**: every byte as pinned at the twelve settings; the tokens of 39
+  headers 12 to 150 fewer, pinned again.
+- **`8`'s steps**, at a commit of this push: 28 steps, 0 failed; every line
+  of the checks #374's but the bases and the four of D13.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| D1 | **The workflows**: all twenty-one run from the push, `21` for the first time; its earlier commits start none. | another set | H: `which_workflows.py` |
+| D2 | **`21`'s `linux` and `headers`**: ten jobs green. Nine notices, titled `c++17`, `c++20` and `c++23` with "GCC 13.3.0", "GCC 14.2.0" and "Clang 18.1.3", each "Release: 95 of 95 tests passed; Debug with ASan and UBSan: 97 of 97 tests passed". `headers`: "76 of 76 without a C library, calling only what they call as C, and 12 of 12 with one", for g++ and for clang++. | a failure, or another count | H: run here with the same compilers |
+| D3 | **`21`'s `cortex-m`**: ten jobs green, two notices each, C++17's and C++23's, each of the four build types "65 tests", as pinned. | a failure, or a difference from the pins | H: run here with the same packages |
+| D4 | **`21`'s `macos`, `msvc` and `mingw`**: eleven jobs, which only report, green, a notice each that ends "REPORT-ONLY". Of `macos`, "95 of 95 tests passed" and "97 of 97" at each standard. | a red job, or, of `macos`, another count | M: Clang 18 and GCC's library passed here, not Apple's |
+| D5 | **`2`**: green; its notices #270's, times, `embedded`'s slowest header, the `armhf-native` legs' processors and GitHub's notices of queue times aside, but the build cost, "59 headers alone: 424583 tokens of Canon-C after preprocessing, the most 25196 (data/hashmap/hashmap_range.h)". | a failure, or another notice | H for the sizes, run here; M–H for the rest: C's text is the same |
+| D6 | **`1` and `3`**: green; their notices #181's and #189's, times, GitHub's of queue times, MSYS2's cache's warning and the Windows images' versions aside, but CompCert's preludes, which read 17 functions more on each leg, 527 at `aarch64-macos` and 530 at the two others, the Result's of `separate_compilation_defs.c`; "19" and "1" as before. "MC/DC 2336 / 2450"; the analyzers' and `misra`'s as pinned. | a failure, or another notice | M–H: CompCert does not run here |
+| D7 | **The proofs, `4`, `5`, `6`, `7`, `10` and `11`**: green; their notices as at #164, #166, #172, #66, #34 and, for `frama-c-option @ msp430_small`, #33, and #37, times aside. | a red job, or another figure | H: Frama-C reads the same program; a prover near its limit |
+| D8 | **`13` and `16`**: green; "28 unit(s)" each; `13`'s units "Against its pins: 0 difference(s)", which prover proves which goal aside; `16`'s "as pinned". | a red job, or a difference | M–H: the provers near their limits |
+| D9 | **`12`, `14`, `15`, `18` and `19`**: green; their notices as at #14, #59, #38, #31 and #23, times and the slowest harnesses aside. | a red job, or another notice | H: the same program |
+| D10 | **`9`**: green; it runs the thirteen probes its filters name, `aorai`, `char`, `evaerror`, `g4`, `g11`, `g13`, `hmframe`, `m4gap`, `order`, `pointer`, `satdiag`, `saturating` and `smoke`, their notices as at their last runs, #75, #77, #79 and #80, `satdiag`'s "not run: tools/probes/verify-312/steps does not say run". | a red job, another probe, or another notice | M–H: provers' timeouts |
+| D11 | **`17`**: green; "Usage built with gcc and clang and run, "first even: 8" and exit 0: 2 of 2; main.cpp with g++ and clang++, "water: 69 F": 2 of 2; 7 examples compiled in their scaffolds with gcc and clang at -O0 and -O2: 28 of 28; 0 failed"; the cheatsheet's as at #98. | another line, or a failure | H: run here |
+| D12 | **`20`**: its fifteen jobs green, their 106 notices #10's, the checksums of the NUCLEO-F446RE's eight programs among them. | a failure, another notice, or another hash | H: C's text of the headers they include compiles to the same code |
+| D13 | **`8`**: its two jobs green, neither with an annotation; "workflow lists: 21 workflows, 945 files their jobs read against their paths: 0 problem(s)"; "274032 .github/workflows/analysis.yml", "7199 .github/workflows/cpp.yml" and "2628 .github/workflows/readme.yml"; every other line of its checks #374's but the bases. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: what `msvc` and `mingw` report. Neither compiler has read
+these files before. And the times: this push starts every proof.
+
+### What follows
+
+The next record reads `21`'s first run, repairs what Visual C++ finds, and
+enforces the jobs that now only report. With it go two things found on the
+way: `dynvec.h`'s three functions that a C compiler warns of where a program
+does not call them, and `canon_threadx.h` in a C++ application.
