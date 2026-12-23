@@ -79,6 +79,9 @@ name: "9 · Probes (manual): F4 separating control"
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   f4-control:
     # Pinned, not ubuntu-latest: see the runner note in

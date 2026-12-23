@@ -46,6 +46,13 @@ but not what those include (VERIFY-170). It cannot see a file a script
 opens by a name it builds, a module imported inside a function, nor what a
 build includes beyond the named files': a list names those from reading
 the code.
+
+It also holds each workflow to its rights (VERIFY-337): the token GitHub
+gives its jobs reads the repository and does nothing else, said in the
+file, so that no setting of the repository's or the organization's gives
+more, but for the jobs MORE names; and an action of others, neither this
+repository's nor GitHub's own, is taken at a commit, as a tag can be moved
+to other code.
 """
 import fnmatch
 import glob
@@ -58,6 +65,10 @@ import subprocess
 import sys
 
 import yaml
+
+RIGHTS = {'contents': 'read'}
+# The jobs whose token may do more, and what: code scanning's upload.
+MORE = {('eva.yml', 'total'): {'contents': 'read', 'security-events': 'write'}}
 
 
 def pattern(glob_pattern):
@@ -345,7 +356,42 @@ def check():
           f'against their paths: {len(problems)} problem(s)')
     for p in problems:
         print('  ' + p)
-    return 1 if problems else 0
+    return 1 if rights() or problems else 0
+
+
+def rights():
+    """The workflows' rights and the actions of others they use; the problems."""
+    problems, more, others = [], {}, {}
+    files = sorted(glob.glob('.github/workflows/*.yml'))
+    for path in files + sorted(glob.glob('.github/actions/*/action.yml')):
+        with open(path, encoding='utf-8') as f:
+            d = yaml.safe_load(f)
+        path = path.replace(os.sep, '/')
+        jobs = d.get('jobs') or {'': d.get('runs') or {}}
+        if 'jobs' in d and d.get('permissions') != RIGHTS:
+            problems.append(f"{path}: its permissions are {d.get('permissions')}, not {RIGHTS}")
+        for name, job in jobs.items():
+            key = (os.path.basename(path), name)
+            if 'permissions' in job:
+                more[key] = job['permissions']
+            for step in job.get('steps') or []:
+                action, _, at = step.get('uses', './').partition('@')
+                if action.startswith(('./', 'actions/', 'github/')):
+                    continue
+                others[action] = others.get(action, 0) + 1
+                if not re.fullmatch(r'[0-9a-f]{40}', at):
+                    problems.append(f'{path}: {name} takes {action} at {at or "no version"}, not at a commit')
+    for key in sorted(more.keys() | MORE.keys()):
+        if more.get(key) != MORE.get(key):
+            problems.append(f'{key[0]}: {key[1]}: its permissions are {more.get(key)}, MORE has {MORE.get(key)}')
+    print(f'workflow rights: {len(files)} workflows read the repository and do no more, but '
+          + ', '.join(f"{wf}'s {job} ({', '.join(f'{k}: {v}' for k, v in p.items() if v != 'read')})"
+                      for (wf, job), p in sorted(MORE.items()))
+          + '; actions of others at a commit: ' + ', '.join(f'{a} {n}' for a, n in sorted(others.items()))
+          + f': {len(problems)} problem(s)')
+    for p in problems:
+        print('  ' + p)
+    return problems
 
 
 def main(argv):

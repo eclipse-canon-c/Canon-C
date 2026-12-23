@@ -128,6 +128,15 @@ still there for detail.
   holds its line, `freestanding`, or `refused` with the header it is
   refused at and what its code calls; `freestanding.py measure` prints
   the line as measured (VERIFY-177).
+- **A new workflow, or a step that uses an action**: the workflow says
+  `permissions: contents: read`, so that its jobs' token can read this
+  repository and do nothing else, whatever the repository's and the
+  organization's settings would give it. A job that needs more says so
+  itself, and `MORE` in `tools/which_workflows.py` names it. An action that
+  is neither ours nor GitHub's own is taken at the commit of a release, the
+  release's number in a comment beside it, as a tag can be moved to other
+  code; `git ls-remote --tags https://github.com/OWNER/ACTION` gives the
+  commit of a newer one. `8 · Records` fails otherwise (VERIFY-337).
 - **A new platform or portability check**: a job in `platforms.yml`,
   with the scripts of `tools/` it runs in the workflow's `paths`, push's
   and pull_request's (VERIFY-167).

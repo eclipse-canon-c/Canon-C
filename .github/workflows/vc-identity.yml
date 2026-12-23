@@ -54,6 +54,9 @@ on:
         type: boolean
         default: false
 
+permissions:
+  contents: read
+
 env:
   ARENA_INC: "-I core/primitives -I core -I ."
   VEC_INC: "-I core/primitives -I core -I semantics -I data -I ."

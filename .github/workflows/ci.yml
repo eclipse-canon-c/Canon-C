@@ -62,6 +62,9 @@ on:
       - '!**.md'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -230,7 +233,7 @@ jobs:
         build_type: [Release, Debug]
     steps:
       - uses: actions/checkout@v6
-      - uses: msys2/setup-msys2@v2
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e   # v2.35.0
         with:
           msystem: UCRT64
           update: true
@@ -292,7 +295,7 @@ jobs:
         shell: pwsh
         run: git config --global core.autocrlf input
       - uses: actions/checkout@v6
-      - uses: cygwin/cygwin-install-action@v7
+      - uses: cygwin/cygwin-install-action@5a1b0cd107181fa6bb6bf3f90d500f4fb3132f18   # v7.0.0
         with:
           install-dir: 'D:\cygwin'
           packages: gcc-core make cmake

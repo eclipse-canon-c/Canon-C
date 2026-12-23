@@ -69,7 +69,7 @@ and a program that uses Canon-C needs none of them.
 | proofs | Frama-C and its MetAcsl plug-in, Why3, Alt-Ergo, Z3, CVC5, Coq, CBMC, CPAchecker |
 | analysis and coverage | Cppcheck, clang-tidy, Valgrind, Clang's sanitizers and libFuzzer, gcov and LCOV |
 | the ThreadX integration's tests | Eclipse ThreadX |
-| the workflows themselves | GitHub's `checkout`, `cache`, `upload-artifact`, `download-artifact` and `codeql-action`; `cygwin-install-action` |
+| the workflows themselves | GitHub's `checkout`, `cache`, `upload-artifact`, `download-artifact` and `codeql-action`; `cygwin-install-action` and `setup-msys2` |
 
 CompCert's release is for non-commercial use; `docs/compcert-licensing.md`
 records the permission this project uses it under, which does not extend to

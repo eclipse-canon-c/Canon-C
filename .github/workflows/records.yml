@@ -63,6 +63,9 @@ on:
       - 'tools/**'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -264,6 +267,9 @@ jobs:
         # comes to read a new file cannot leave it out, as compcert-ppc and
         # compcert-armeb did (VERIFY-119, VERIFY-121). A probe of 9 · Probes
         # is held, in its FILTERS entry, to what its steps name (VERIFY-170).
+        # And each workflow gives its jobs the right to read the repository
+        # and no other, and takes an action of others at a commit, not at a
+        # tag, which can be moved (VERIFY-337).
         run: python3 tools/which_workflows.py check
 
   # -------------------------------------------------------------------------

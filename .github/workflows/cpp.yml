@@ -171,7 +171,7 @@ jobs:
         shell: msys2 {0}
     steps:
       - uses: actions/checkout@v6
-      - uses: msys2/setup-msys2@v2          # as ci.yml's mingw
+      - uses: msys2/setup-msys2@44f5200f40cc9c28b5d3fdc83540783f92d61f5e   # v2.35.0, as ci.yml's mingw
         with:
           msystem: UCRT64
           update: true

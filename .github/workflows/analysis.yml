@@ -69,6 +69,9 @@ on:
       - '!**.md'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -4263,7 +4266,7 @@ jobs:
         shell: pwsh
         run: git config --global core.autocrlf input
       - uses: actions/checkout@v6
-      - uses: cygwin/cygwin-install-action@v7
+      - uses: cygwin/cygwin-install-action@5a1b0cd107181fa6bb6bf3f90d500f4fb3132f18   # v7.0.0
         with:
           install-dir: 'D:\cygwin'
           packages: >-
