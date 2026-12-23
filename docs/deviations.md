@@ -79096,3 +79096,49 @@ same machines. What the probe found of the processors it did run on stands.
 **Closed.** The author dismisses the 84 results of Frama-C's Eva in the
 Security tab, as false positives with their reason (his answer of
 2026-12-23); nothing in CI changes for it.
+
+---
+
+## VERIFY-338: Pre-registration — Visual C++ as C++ Fails the Push: All Six Kinds of Job of `21 · C++` Enforced
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-338 |
+| **Date**       | 2026-12-23 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and with the closes of VERIFY-336 and VERIFY-337; none has run in CI. |
+| **Baseline**   | ee9e66e0 (VERIFY-337's change): `8` #376, `17` #100, `21` #2, all green. |
+| **Scope**      | `.github/workflows/cpp.yml`: `msvc` without `--report-only`. The README's line on warnings, which names `/W4` now; the workflows' map; `docs/status.md`, `docs/verification.md` and `docs/architectures.md`. |
+| **Category**   | What VERIFY-336 left: "If `msvc` passes whole, the next record makes it fail the push". |
+
+### What is decided
+
+`21` #2 passed whole with Visual C++ 19.52, at x64 and at ARM64: the 95 tests
+at C++20 and at its latest standard, `test/cpp/`'s 32 at C++17, in Release and
+in Debug, at `/W4 /WX`. So `msvc` fails the push from now on, as the other five
+kinds of job do, and the README says that the headers give no warning at `/W4`.
+Nothing of the library or of the tests changes. `--report-only` stays in
+`tools/cpp/cpp.py` for the next compiler that has to be measured first.
+
+### Measured here
+
+- `which_workflows.py`: the push starts `8`, `17` and `21`.
+- `8`'s steps at a commit of this push: 28 steps, 0 failed.
+- Visual C++ does not run here.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| G1 | **The workflows**: `8`, `17` and `21` run from the push and no other; its earlier commits start none. | another set | H: `which_workflows.py` |
+| G2 | **`21`**: thirty jobs green; its notices #2's, but that `msvc`'s six no longer end "REPORT-ONLY"; GitHub's of queue times and new versions of the runners' compilers aside. | a red job, or another notice | H: only a switch changed |
+| G3 | **`17`**: green, its two notices #100's. | another line, or a failure | H |
+| G4 | **`8`**: its two jobs green, neither with an annotation; "7347 .github/workflows/cpp.yml"; every other line of its checks #376's but the bases. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: times.
+
+### What follows
+
+`algo/` read function by function, against what its comments promise, which
+`RELEASES.md` asks for before v2.0.0. One finding is in hand: `algo_sort`
+refuses an element larger than `ALGO_SORT_SWAP_BUF_SIZE` only when it first
+swaps two, so that data already in order hides the mistake.
