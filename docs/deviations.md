@@ -78838,6 +78838,7 @@ repairs what is ours in the two.
 | **ID**         | VERIFY-336 |
 | **Date**       | 2026-12-23 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, with VERIFY-335's close and with VERIFY-337; none has run in CI. |
+| **Status update** | 2026-12-23 — Scored: E1 to E5 and E7 MATCH, E6 MISS. CLOSED: six of seven ("Scored", below). Visual C++ passes every test as C++ at x64 and at ARM64, so VERIFY-338 makes it fail the push. The miss is a count of CompCert's compiled functions, four fewer, which this change made and the prediction did not see. The Status above is the record as committed. |
 | **Baseline**   | ece1a842 (VERIFY-335's change): `1` #182, `2` #271, `3` #190, `8` #375, `17` #99, `20` #11, `21` #1, all green. |
 | **Scope**      | `CMakeLists.txt`, two warnings of Visual C++ off for the C tests compiled as C++. `test/cpp/cpp_test_types.h` and `cpp_test_c.h`. `.github/workflows/cpp.yml`: `macos` and `mingw` fail the push, `mingw` one job. `data/convenience/dynvec.h`: `static inline` at three functions, and MISRA-DEV-012's marks, whose note in this file has them. `integrations/threadx/canon_threadx.h`: its hook's C name; `tools/threadx/adapter.py` and `adapter_test.c`. `tools/size/pins.txt`, `dynvec.h`'s row, with `docs/code-size.md`. The README, `RELEASES.md`, the ThreadX guide, the workflows' map and four more documents. |
 | **Category**   | What VERIFY-335 left: its three compilers that only reported, and what it noted beside. |
@@ -78955,6 +78956,38 @@ of those not named here.
 
 If `msvc` passes whole, the next record makes it fail the push, and the
 README's line on warnings names `/W4`.
+
+### Scored (2026-12-23)
+
+The push of abec323d, b881abaf, 214b8fc6, 5c4afeaa and ee9e66e0 (VERIFY-335's
+close, this record, VERIFY-337's, and their changes) started `1` #183, `2`
+#272, `3` #191, `4` #166, `5` #168, `6` #174, `7` #68, `8` #376, `9` #82,
+`10` #36, `13` #50, `14` #61, `15` #40, `16` #34, `17` #100, `20` #12 and `21`
+#2. All seventeen concluded "success".
+
+| # | scored |
+|---|--------|
+| E1 | **MATCH.** Twenty-three jobs green, their notices #1's, `macos`'s three without "REPORT-ONLY". |
+| E2 | **MATCH.** One job, two notices, each "Release: 95 of 95 tests passed; Debug: 95 of 95 tests passed". The cache's warning is gone. |
+| E3 | **MATCH.** At C++17 "Release: 32 of 32 tests passed; Debug: 32 of 32 tests passed", at C++20 and at its latest "Release: 95 of 95 tests passed; Debug: 95 of 95 tests passed", the same at x64 and at ARM64; no diagnostic. |
+| E4 | **MATCH.** Fifteen jobs, 106 notices; the 28 of `adapter_test.c` as predicted, each run as C++17 with the C test's own counts; the other 78 #11's. |
+| E5 | **MATCH.** "56 headers with code, 922 functions" at the three cores; "59 headers alone: 424586 tokens of Canon-C after preprocessing, the most 25196 (data/hashmap/hashmap_range.h)"; the rest #271's, but the `armhf-native` legs' processors. |
+| E6 | **MISS.** All green, "MC/DC 2336 / 2450", the analyzers and `misra` as pinned; but three notices of `3` are not #190's: CompCert's preludes count "1 of 526 functions" at the two `aarch64-linux` legs and "19 of 523 functions" at `aarch64-macos`, where 530 and 527 stood. |
+| E7 | **MATCH.** Both notices #99's. |
+
+Six of seven.
+
+**The miss, E6.** The job counts the functions in the assembly CompCert
+writes for the tests, and there are four fewer. `dynvec_test.c` calls four of
+the functions that this change made inline: `push` for `int` and for `Point`,
+`insert` and `extend` for `int`. A compiler that inlines each call has no use
+for the function itself. That is read from the test and the count, not from
+the assembly, which the job does not keep. What the job is for, the functions
+that store through a stack pointer not 16-aligned, is as before, 1, 1 and 19.
+The check of object code made here used GCC and Clang and showed this file
+change; its meaning for this count was missed.
+
+**Closed.** Everything `21`'s first run found is repaired or documented.
 
 ---
 
