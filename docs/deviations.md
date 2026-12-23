@@ -77694,6 +77694,7 @@ its tests go. Next, its functions themselves, as the author chose them on
 | **ID**         | VERIFY-329 |
 | **Date**       | 2026-12-23 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-23 — Scored: X1 to X8 and X10 to X12 MATCH; X9 MISS. CLOSED: eleven of twelve ("Scored", below). `1` #179, `2` #268, `8` #371 and `17` #96 green, and `3` #186 but for one of its 29 jobs, whose result does not count for the workflow's: `util/` has the functions v2.0.0 releases, on every compiler and target the workflows build for. X9: at FreeBSD, CompCert under the two configurations that use GCC's builtins compiles and runs what it did, but meets `__builtin_popcountll` in 7 tests, where the pin says 6. The Status above is the record as committed. |
 | **Baseline**   | 0416d57e (VERIFY-328's change; its close is pushed with this): `1` #178, `2` #267, `3` #185, `8` #370 and `17` #95 green. |
 | **Scope**      | `util/str/`'s five headers, `util/file.h`, `util/parse.h`, `util/log/log.h` and `util/log/log_macros.h`. Their eight tests in `test/util/`, `test/support/file_failures.h`, and two of `test/integration/`: `header_combination_test.c` and `impl_defined_test.c`. `tools/size/size.py` and `tools/metrics/metrics.py`, a row for each type two headers share; the pins of both and of `tools/misra/`; comments of `tools/freestanding/freestanding.py` and of the pins of MIPS and LEON3; the `misra` job's text in `analysis.yml`. `README.md`, `CHEATSHEET.md`, `RELEASES.md`, `docs/design-decisions.md` (API-003) and seven documents more; the notes of MISRA-DEV-014, 019 and 020 and of MISRA-TOOL-006 in this file. Nothing of `core/`, `semantics/`, `data/` or `algo/`. |
 | **Category**   | The second of three steps, in the author's order of 2026-12-22: "Fixes, API, then ThreadX (Recommended)". Its first half; `algo/`'s API is the next record's. `util/` is tested, not proved: its verification comes later. |
@@ -77841,3 +77842,42 @@ output, options where an index may be missing, one form of the fold that can
 fail, empty arrays, and typed macros that check the function they are given.
 Then the third step: ThreadX's last software part, the adapter's MISRA C:2012
 analysis and a guard against ThreadX's error checking turned off.
+
+### Scored (2026-12-23)
+
+The push of b6283ff8, 4f15787b and a7a31857 started `1` #179, `2` #268, `3`
+#186, `8` #371 and `17` #96, each at its first attempt. All five concluded
+"success"; one job of `3`, `compcert (x86_64-bsd)`, failed, and does not
+count for its workflow's result (`continue-on-error`).
+
+| # | scored |
+|---|--------|
+| X1 | **MATCH.** `1`, `2`, `3`, `8` and `17` ran from the push, and no other; its two earlier commits started none. |
+| X2 | **MATCH.** `1`'s 41 jobs green; its notices #178's, compared as sets, and no other annotation. |
+| X3 | **MATCH.** The 180 notices "63 tests, N passed, …" as #267's, "as pinned": no leg's `file_test` or `impl_defined_test` differs. |
+| X4 | **MATCH.** #267's counts, but "Armv6 instructions in 12" at `armel`'s two Release legs at the ARM1136, for 11. |
+| X5 | **MATCH.** #267's lines; at `e200`, `random_test.c` at `-O2` in VLE, and no other unit. |
+| X6 | **MATCH.** The three targets' totals as measured here, "424373 tokens", "as pinned: 63 rows, 882 figures", "metrics pins: as pinned, 921 functions, complexity and statements", the complexity's bands, "statements 9644 in all" and the statements' bands. |
+| X7 | **MATCH.** `2`'s 125 jobs green; its other notices #267's but for one leg of `armhf-native`, whose runner's processor, part 0xd84, "does not start 32-bit Arm code"; no other annotation. |
+| X8 | **MATCH.** The analyzers and `coverage` green; "MC/DC 2336 / 2450" and #185's eight rows; "real 63; canary 3; total 66" and "as pinned: 63 real finding(s) in 36 file and rule pair(s)"; every other notice of them #185's; Cppcheck passes on the three systems. |
+| X9 | **MISS.** 20 of CompCert's 21 legs green, their notices #185's, the preludes' N aside; `x86_64-bsd` failed. Its own outcome is as pinned, 63 of 63 compiled and run, and so is that with the two `FORCE_FALLBACK` flags. With no flag, and with `CANON_NO_GNU_EXTENSIONS` alone, "23 / 63 compiled, 23 ran", the same tests, but "__builtin_popcountll in 7" where the pin has 6: "not the pin". |
+| X10 | **MATCH.** At `aarch64-macos`, "19 of 478 functions store through a stack pointer not 16-aligned, in 19 test(s)", #185's nineteen `main`s, and "47 leave it unaligned between two instructions, in 39 test(s)"; at the two AArch64 Linux legs "1 of 481" and "0". |
+| X11 | **MATCH.** `8`'s two jobs green, neither with an annotation; its lines #370's but the bases, "pins: 36 pair(s), 63 finding(s); 0 problem(s)", "size pins: 63 rows; 0 problem(s)", "metrics pins: 921 functions in 56 rows; 0 problem(s)" and `analysis.yml`'s 271783 bytes. |
+| X12 | **MATCH.** `17` green, its two notices #95's, and no other annotation. |
+
+Eleven of twelve.
+
+**The miss, X9.** `header_combination_test.c` includes `data/bitset.h` now,
+since `option_usize` is a type that header shares, and with it `bits.h`,
+whose population count is GCC's builtin where the fallback is not asked
+for. CompCert has no such builtin: that test did not compile there before
+either, for `checked.h`'s three. The pin counts the tests each unknown
+builtin is in, and nothing here counted them. The next push brings the pin
+up to 7, and its record counts them, from each test's preprocessed code:
+39, 39, 39 and 7.
+
+**Not predicted.** CompCert's preludes read nine functions more on each
+AArch64 leg, 478 and 481.
+
+**Closed.** `util/`'s functions are v2.0.0's. Next, `algo/`'s, as the author
+chose them on the same day.
