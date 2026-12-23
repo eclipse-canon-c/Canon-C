@@ -21,6 +21,11 @@ step. `tools/cert/cert_check.py` sorts what they find:
   CERT checks apply to the library. Most are `cert-err33-c` on the test
   harness's `printf` and `fprintf`, whose results it does not read.
 
+The ThreadX adapter, `integrations/threadx/canon_threadx.h`, needs ThreadX's
+headers: the two Linux jobs of `20 · ThreadX` run the same checks on the
+programs that include it, sorted the same way (`tools/threadx/analysis.py`,
+VERIFY-332).
+
 The step's notice says how many findings the library's code has: none since
 VERIFY-077. To run it locally, configure a build with
 `-DCMAKE_EXPORT_COMPILE_COMMANDS=ON`, run `clang-tidy -p BUILD

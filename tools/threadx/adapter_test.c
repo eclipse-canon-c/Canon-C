@@ -465,7 +465,7 @@ static void contract(int task, const char* name, const char* func, const char* m
     (void) snprintf(label, sizeof label, "%s: resumed, suspended again", name);
     check(label, (long) state_of(&victim_thread), (long) TX_SUSPENDED);
     (void) snprintf(label, sizeof label, "%s: never returned", name);
-    check(label, (long) (victim_returned + (int) (hook_calls - before)), 1);
+    check(label, victim_returned + (int) (hook_calls - before), 1);
     (void) tx_thread_terminate(&victim_thread);
     (void) tx_thread_delete(&victim_thread);
 }

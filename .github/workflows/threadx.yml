@@ -48,17 +48,24 @@ name: "20 · ThreadX"
 # runs tools/threadx/outside_test.c, a check that fails in a thread, before
 # tx_kernel_enter(), in tx_application_define(), in an interrupt and in a
 # timer's function; and m4-basepri is one more leg of adapter-cortex-m, the
-# M4's port built to mask interrupts by priority. Map:
-# .github/workflows/README.md.
+# M4's port built to mask interrupts by priority. VERIFY-332: each adapter
+# job checks that canon_threadx.h refuses to compile with ThreadX's error
+# checking turned off, as the author chose on 2026-12-22, and has the static
+# analyzers that read the library's other headers read it, against the
+# port's own headers (tools/threadx/analysis.py): MISRA C:2012 by Cppcheck's
+# addon in every job; GCC's -fanalyzer, clang --analyze, clang-tidy and its
+# CERT C checks in adapter-linux. Map: .github/workflows/README.md.
 
 on:
   push:
     branches: [ "master" ]
     # The files its jobs read (VERIFY-167): this file, the install action,
     # the pin, the probe, the adapter, its tests and the guide's examples,
-    # the headers of Canon-C the adapter includes, and what of Canon-C's
+    # the headers of Canon-C the adapter includes, what of Canon-C's
     # Cortex-M and RISC-V tests under QEMU adapter-cortex-m and
-    # adapter-riscv build and run with (VERIFY-323, VERIFY-325, VERIFY-326).
+    # adapter-riscv build and run with (VERIFY-323, VERIFY-325, VERIFY-326),
+    # and clang-tidy's configuration and the sorter of its CERT C findings
+    # (VERIFY-332).
     paths:
       - '.github/workflows/threadx.yml'
       - '.github/actions/apt-install/**'
@@ -69,6 +76,8 @@ on:
       - 'tools/riscv/riscv.py'
       - 'tools/riscv/qemu.sh'
       - 'tools/msp430/msp430.py'
+      - 'tools/cert/cert_check.py'
+      - '.clang-tidy'
       - 'tools/probes/verify-320/**'
       - 'integrations/threadx/**'
       - 'docs/threadx/examples/**'
@@ -172,6 +181,16 @@ jobs:
         with:
           cache-name: compcert-x86_32-linux
           packages: gcc-multilib
+      - name: Install Cppcheck and clang-tidy
+        # For tools/threadx/analysis.py (VERIFY-332), Ubuntu's: Cppcheck
+        # 2.13.0, the version 3 · Static analysis' misra job is pinned to by
+        # its runner. The adapter jobs share the list, and its entry of the
+        # Actions cache. The limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cppcheck-clang-tidy
+          packages: cppcheck clang-tidy
       - name: "The adapter against ThreadX's Linux port at ${{ matrix.width }} (tools/threadx/adapter.py)"
         timeout-minutes: 15
         env:
@@ -204,6 +223,16 @@ jobs:
         with:
           cache-name: cortex-m-ubuntu
           packages: qemu-system-arm gcc-arm-none-eabi libnewlib-arm-none-eabi picolibc-arm-none-eabi
+      - name: Install Cppcheck and clang-tidy
+        # For tools/threadx/analysis.py (VERIFY-332), Ubuntu's: Cppcheck
+        # 2.13.0, the version 3 · Static analysis' misra job is pinned to by
+        # its runner. The adapter jobs share the list, and its entry of the
+        # Actions cache. The limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cppcheck-clang-tidy
+          packages: cppcheck clang-tidy
       - name: "The adapter against ThreadX's port for ${{ matrix.cpu }}, run on its QEMU board; for m4, the NUCLEO-F446RE's programs on QEMU's STM32F405 (tools/threadx/adapter.py)"
         timeout-minutes: 15
         env:
@@ -253,6 +282,16 @@ jobs:
         with:
           cache-name: riscv
           packages: qemu-system-misc gcc-riscv64-unknown-elf picolibc-riscv64-unknown-elf
+      - name: Install Cppcheck and clang-tidy
+        # For tools/threadx/analysis.py (VERIFY-332), Ubuntu's: Cppcheck
+        # 2.13.0, the version 3 · Static analysis' misra job is pinned to by
+        # its runner. The adapter jobs share the list, and its entry of the
+        # Actions cache. The limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cppcheck-clang-tidy
+          packages: cppcheck clang-tidy
       - name: "The adapter against ThreadX's port for ${{ matrix.core }}, run on QEMU's virt machine (tools/threadx/adapter.py)"
         timeout-minutes: 15
         env:

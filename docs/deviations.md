@@ -8239,7 +8239,10 @@ project-wide deviation of advisory rules.
 **Mitigation**: Control-flow correctness is covered by MC/DC condition
 coverage measurement (coverage job) and, for verified headers, by
 Frama-C WP proofs over all exit paths (frama-c-* jobs). Suppressed
-project-wide via `--suppress=misra-c2012-15.5` in the misra CI job.
+project-wide via `--suppress=misra-c2012-15.5` in the misra CI job; and,
+since VERIFY-332, for `integrations/threadx/canon_threadx.h`, 57 lines, by
+`tools/threadx/analysis.py` in `20 · ThreadX`, whose tests run each of its
+functions on every port.
 
 ---
 
@@ -8265,7 +8268,9 @@ standalone-header analysis configuration, not dead code.
 **Mitigation**: The test suite instantiates the public macro surface
 across the CI matrix; genuinely dead macros would surface in review.
 Suppressed project-wide via `--suppress=misra-c2012-2.5` in the misra
-CI job.
+CI job; and, since VERIFY-332, for `integrations/threadx/canon_threadx.h`,
+one macro, `CANON_THREADX_POOL_BYTES`, by `tools/threadx/analysis.py` in
+`20 · ThreadX`.
 
 ---
 

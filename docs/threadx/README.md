@@ -19,9 +19,12 @@ includes it. It needs on the include path the repository's root, its own
 directory, and ThreadX's `common/inc` and port's `inc` (for `tx_api.h` and
 `tx_port.h`), with the definitions the application builds ThreadX with,
 those ThreadX's CMake target gives: `TX_INCLUDE_USER_DEFINE_FILE`, and the
-port's. ThreadX's error checking must be on, its default
-(`TX_DISABLE_ERROR_CHECKING` not defined): it is what returns a status for a
-wrong call. ThreadX's headers can be included like any other: GCC, Clang,
+port's. ThreadX's error checking must be on, its default: it is what returns
+a status for a wrong call. A build that turns it off, with
+`TX_DISABLE_ERROR_CHECKING`, on the command line or in the application's
+`tx_user.h`, does not compile: the adapter's `#error` says so (the author's
+choice of 2026-12-22, VERIFY-332). ThreadX's headers can be included like any
+other: GCC, Clang,
 `arm-none-eabi-gcc` and `riscv64-unknown-elf-gcc` give them no warning at
 `-std=c99 -Wall -Wextra -Wpedantic` (VERIFY-320, VERIFY-326).
 
@@ -285,9 +288,10 @@ printing what its `.out` file beside it holds:
   `canon_threadx_success()` or `canon_threadx_error()`, as their outcomes
   are. ThreadX's SMP build, its modules, and FileX, NetX Duo and the other
   Eclipse ThreadX components are not covered.
-- **MISRA C:2012.** The library's misra job reads the AUTOSAR adapter, not
-  this one: its analysis needs ThreadX's headers, which only `20 · ThreadX`
-  fetches. It is not yet checked there.
+- **Certified MISRA C:2012 compliance.** CI reads the adapter with
+  Cppcheck's addon, which knows a part of the rules, and finds nothing in it
+  ("What CI checks"). A certified checker, and what the application itself
+  must show, are the project's; ThreadX's own code is not assessed here.
 - **No certification or qualification** for ISO 26262, IEC 61508 or any
   other standard; see `docs/verification.md` for what CI checks and what its
   proofs rest on.
@@ -352,6 +356,22 @@ printing what its `.out` file beside it holds:
   nothing else (VERIFY-327). `adapter-cortex-m`'s `m4-basepri` runs all of
   this and the test on the M4's port built to mask interrupts by priority
   (`TX_PORT_USE_BASEPRI`), which ThreadX's own builds do not try.
+- **ThreadX's error checking turned off, in every one of these jobs.** The
+  test compiled once more with `TX_DISABLE_ERROR_CHECKING` must not compile,
+  stopped by the adapter's own `#error` (VERIFY-332).
+- **The static analyzers that read the library's other headers, on the
+  adapter, in every one of these jobs**, against the port's own headers
+  (`tools/threadx/analysis.py`, VERIFY-332). MISRA C:2012 by Cppcheck's
+  addon: the adapter read as the job's GCC compiles it, with contracts on,
+  under `CANON_NO_REQUIRE` and under `CANON_LIFETIME_DEBUG`, every rule the
+  addon knows but two advisory ones the library deviates from, 15.5 (one
+  exit a function) and 2.5 (macros nothing uses), MISRA-DEV-001 and
+  MISRA-DEV-002 in `docs/deviations.md`. A finding fails the job, and so
+  does a scan that misses one of the violations planted in a copy, one in
+  each of the adapter's functions. `adapter-linux` has four more read it,
+  through the test, `outside_test.c` and the examples: GCC's `-fanalyzer`,
+  `clang --analyze`, and clang-tidy with the repository's checks and with
+  those of CERT C.
 - **The NUCLEO-F446RE's programs**, by the `m4` job. The same objects,
   linked for the board's memory (flash at 0x08000000, RAM at 0x20000000)
   with `cortex_m.c` built for its 16 MHz clock at reset; each run on QEMU's

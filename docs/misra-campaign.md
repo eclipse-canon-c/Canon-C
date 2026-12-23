@@ -454,3 +454,16 @@ reported none of them: its rule 21.2 check (`misra_21_2` in 2.13's
 macro named like `__BUILTIN_`, not other reserved names. Each was renamed
 without its underscore, so the count stays 57; `docs/cert-cwe.md` lists
 the CERT checks that found them.
+
+## 2026-12-23 — the ThreadX adapter, read in its own workflow (VERIFY-332)
+
+`integrations/threadx/canon_threadx.h` needs ThreadX's headers, which the
+`misra` job does not have, so it was not in any count above, and is not now.
+Each adapter job of `20 · ThreadX` reads it with the same addon against the
+headers of the port it has built (`tools/threadx/analysis.py`), and a finding
+fails the job. Every rule the addon knows is on but two advisory ones, 15.5
+and 2.5 (MISRA-DEV-001, MISRA-DEV-002), where the `misra` job suppresses
+twelve for the library; no comment in the header can turn one off. The
+canary's idea is kept, inside the file under test: each scan is repeated on
+a copy with a violation planted in each of the header's functions, and every
+one must be found.

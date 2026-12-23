@@ -75,6 +75,14 @@ tx_application_define(), in an interrupt and in a timer's function it must
 stop there, and is stopped here 2 seconds after its last line. A leg fails
 if one prints anything but what outside_text() gives, or ends otherwise.
 
+Each leg then compiles the test once more, ThreadX's error checking turned
+off by TX_DISABLE_ERROR_CHECKING, which canon_threadx.h must refuse, and has
+the static analyzers read the header against the port's own headers, by
+analysis.py: MISRA C:2012 by Cppcheck's addon on every leg, and on "linux"
+GCC's -fanalyzer, clang --analyze, and clang-tidy with .clang-tidy's checks
+and CERT C's (VERIFY-332). A leg fails if the test compiles so, or if an
+analyzer finds anything in the header.
+
 Each leg posts its results as notices.
 """
 import json
@@ -92,6 +100,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'cortexm'))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'riscv'))
 sys.path.insert(0, HERE)
+import analysis  # noqa: E402
 import threadx  # noqa: E402
 import cortexm  # noqa: E402
 import nucleo  # noqa: E402
@@ -103,6 +112,8 @@ OUTSIDE_TEST = os.path.join(HERE, 'outside_test.c')
 WARN = ['-std=c99', '-Wall', '-Wextra', '-Wpedantic', '-Werror', '-O2']
 CANON = ['-I', ROOT, '-I', os.path.join(ROOT, 'integrations', 'threadx')]
 MODES = (('contracts on', []), ('CANON_NO_REQUIRE', ['-DCANON_NO_REQUIRE']))
+CHECKING_OFF = '-DTX_DISABLE_ERROR_CHECKING'
+REFUSED = 'TX_DISABLE_ERROR_CHECKING must not be defined'     # canon_threadx.h's #error
 LIBRARY_SOURCE = 'common/src/tx_initialize_high_level.c'
 RUN_LIMIT = 120      # seconds a run of the test, or of an example
 WATCH_LIMIT = 30     # seconds outside_test.c has for its lines
@@ -303,6 +314,29 @@ def outside(title, how, build, on_linux=False):
         raise RuntimeError(f'outside_test.c is not as expected: {"; ".join(differ)}')
 
 
+def refused(title, compilers, flags):
+    """adapter_test.c with ThreadX's error checking turned off, which
+    canon_threadx.h must refuse with its own #error (VERIFY-332);
+    compilers, [(name, command)]."""
+    said = []
+    for name, cc in compilers:
+        status, out = run([*cc, *WARN, CHECKING_OFF, *CANON, *flags, '-c', TEST, '-o', os.devnull])
+        if status == 0 or not any(': error: ' in l and REFUSED in l for l in out.splitlines()):
+            raise RuntimeError(f'{name} does not stop at canon_threadx.h with {CHECKING_OFF}: '
+                               f'exit {status}')
+        said.append(f'{name}, {diagnostics(out)} diagnostic(s)')
+    notice(title, f"adapter_test.c with ThreadX's error checking turned off, {CHECKING_OFF[2:]}: "
+                  f"refused by canon_threadx.h's #error: {'; '.join(said)}")
+
+
+def analyzed(title, results):
+    """What analysis.py found, posted, and the leg failed if it must be."""
+    said, fails = results
+    notice(title, said)
+    if fails:
+        raise RuntimeError(fails)
+
+
 def linux(width):
     if width == 'x86_64':
         toolchain, named, m32 = os.path.join(OUT, 'threadx', 'cmake', 'linux.cmake'), \
@@ -366,8 +400,14 @@ def linux(width):
         return [os.path.abspath(program)], \
             None if status == 0 else f'exit {status}, {diagnostics(out)} diagnostic(s)'
 
-    outside(f'threadx adapter linux {width}', f'GCC {gcc} at the same warnings, built and run',
-            build, on_linux=True)
+    title = f'threadx adapter linux {width}'
+    outside(title, f'GCC {gcc} at the same warnings, built and run', build, on_linux=True)
+    refused(title, ((f'GCC {gcc}', ['gcc', *m32]), (f'Clang {clang}', ['clang', *m32])), flags)
+    flags = [*m32, *CANON, *flags]
+    analyzed(title, analysis.misra('gcc', flags, f'GCC {gcc}', os.path.join(OUT, 'planted')))
+    analyzed(title, analysis.others([(TEST, defines) for _, defines in MODES]
+                                    + [(OUTSIDE_TEST, [f'-DWHERE={w[0]}']) for w in OUTSIDE]
+                                    + [(os.path.join(EXAMPLES, name), []) for name in names], flags))
 
 
 def counts(out):
@@ -491,6 +531,12 @@ class BareMetal:
         outside(self.title, f"{self.compiler} at the same warnings, linked the same way, run on "
                             f"{self.emulator}'s {self.board}", build)
 
+    def analyses(self):
+        """The compile the header must refuse, and what reads the header."""
+        refused(self.title, ((self.compiler, [self.cc, *self.flags]),), self.threadx)
+        analyzed(self.title, analysis.misra(self.cc, [*self.flags, *CANON, *self.threadx],
+                                            self.compiler, os.path.join(OUT, 'planted')))
+
 
 def cortex_m(core):
     cpu = core.split('-')[0]
@@ -508,6 +554,7 @@ def cortex_m(core):
     how = [*NEWLIB, *cortexm.memory(cpu, 'newlib').split()]
     programs = leg.programs(how, [startup, low_level])
     leg.outside(how, [startup, low_level])
+    leg.analyses()
     if core == 'm4':
         nucleo_f446re(leg, startup, programs)
 
@@ -523,6 +570,7 @@ def riscv_virt(core):
                            f'{os.path.splitext(name)[0]}-{core}') for name in VIRT]
     leg.programs(riscv.LINK, support)
     leg.outside(riscv.LINK, support)
+    leg.analyses()
 
 
 def nucleo_f446re(leg, startup, programs):

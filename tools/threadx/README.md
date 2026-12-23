@@ -98,6 +98,23 @@ mask interrupts by priority, `TX_PORT_USE_BASEPRI`, where the handler must
 turn them off by `TX_PORT_BASEPRI`, not `TX_INT_DISABLE`; it has every
 program but the board's.
 
+Each then compiles `adapter_test.c` once more with ThreadX's error checking
+turned off, `TX_DISABLE_ERROR_CHECKING`, which `canon_threadx.h` must refuse
+with its own `#error`; and has the static analyzers read `canon_threadx.h`
+against the port's own headers, by `analysis.py` (VERIFY-332). `3 · Static
+analysis & coverage` reads the library's other headers so, but not this one,
+which needs ThreadX's. On every leg that is MISRA C:2012 by Cppcheck's
+addon: Cppcheck is given the leg's include directories, its definitions and
+the macros its GCC predefines, and reads the header with contracts on, under
+`CANON_NO_REQUIRE` and under `CANON_LIFETIME_DEBUG`; it does so again on a
+copy with a violation planted in each of the header's functions, and must
+find every one. On `linux` it is also GCC's `-fanalyzer`,
+`clang --analyze`, and clang-tidy, with the repository's `.clang-tidy` and
+with its CERT C checks, on the test, both ways, on `outside_test.c` at each
+of its places and on the examples. A finding in the header fails the leg.
+What is found in the headers it includes, and in the programs' own code, is
+printed and not counted.
+
 **On the board**, `nucleo.py` (VERIFY-324), run by the author on Linux
 with OpenOCD and the NUCLEO-F446RE on USB:
 

@@ -28,12 +28,16 @@
  * and its port's tx_port.h on the include path, with the definitions the
  * application builds ThreadX with (those ThreadX's CMake target gives:
  * TX_INCLUDE_USER_DEFINE_FILE, and the port's). ThreadX's error checking
- * must be on, its default (TX_DISABLE_ERROR_CHECKING not defined): it is
- * what returns a status for a wrong call. Written for, and tested
- * against, ThreadX v6.5.2.202603b (tools/threadx/; VERIFY-320 measured what
- * its services return, VERIFY-321 tests this header on its Linux port, and
- * under QEMU VERIFY-323 and VERIFY-325 on its Cortex-M0, M4, M7, M33 and M55
- * ports and VERIFY-326 on its RISC-V 32 and RISC-V 64 ports).
+ * must be on, its default: it is what returns a status for a wrong call.
+ * A compile that turns it off, with TX_DISABLE_ERROR_CHECKING, is refused
+ * (VERIFY-332). Written for, and tested against, ThreadX v6.5.2.202603b
+ * (tools/threadx/; VERIFY-320 measured what its services return, VERIFY-321
+ * tests this header on its Linux port, and under QEMU VERIFY-323 and
+ * VERIFY-325 on its Cortex-M0, M4, M7, M33 and M55 ports and VERIFY-326 on
+ * its RISC-V 32 and RISC-V 64 ports). On each of them Cppcheck's MISRA
+ * C:2012 checks find nothing in it, with the library's deviations of two
+ * advisory rules, 15.5 and 2.5 (docs/deviations.md: MISRA-DEV-001 and
+ * MISRA-DEV-002; VERIFY-332).
  *
  * -- Statuses: an outcome, or a wrong call -------------------------------------
  * Each ThreadX service returns a UINT status. The author's choices of
@@ -128,6 +132,17 @@
  */
 
 #include "tx_api.h"
+
+/* After tx_api.h, since a tx_user.h, which it includes for the application,
+   can define it too. With error checking off, most of ThreadX's services
+   look neither at their arguments nor at where they are called from: a
+   wrong call returns no status this header could report, and what it does
+   is undefined. So the build stops, as the author chose on 2026-12-22
+   (VERIFY-332). */
+#ifdef TX_DISABLE_ERROR_CHECKING
+#error "canon_threadx.h needs ThreadX's error checking: TX_DISABLE_ERROR_CHECKING must not be defined"
+#endif
+
 #include "core/primitives/types.h"     /* usize, bool */
 #include "core/primitives/contract.h"  /* require_msg, contract_set_handler */
 #include "core/ownership.h"            /* owned, borrowed */
