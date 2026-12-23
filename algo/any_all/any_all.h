@@ -36,14 +36,14 @@
  * }
  *
  * int arr[] = {1, 2, -3, 4};
- * bool found = algo_any(arr, 4, sizeof(int), is_negative, NULL); // true
- * bool all_pos = algo_all(arr, 4, sizeof(int), is_negative, NULL); // false
+ * bool found   = algo_any(arr, 4, sizeof(int), is_negative, NULL); // true
+ * bool all_neg = algo_all(arr, 4, sizeof(int), is_negative, NULL); // false
  * ```
  *
  * Level 2 — Typed macro (compile-time sizeof, same pred signature):
  * ```c
  * bool found   = ALGO_ANY_TYPED(arr, 4, int, is_negative, NULL);
- * bool all_pos = ALGO_ALL_TYPED(arr, 4, int, is_negative, NULL);
+ * bool all_neg = ALGO_ALL_TYPED(arr, 4, int, is_negative, NULL);
  * ```
  *
  * Level 3 — Typed slice instantiation (no void*, fully optimizable):
@@ -54,7 +54,7 @@
  * int buf[] = {1, 2, -3, 4};
  * slice_int sv = slice_int_from(buf, 4);
  * bool found   = algo_any_slice_int(sv, is_negative, NULL);  // true
- * bool all_pos = algo_all_slice_int(sv, is_negative, NULL);  // false
+ * bool all_neg = algo_all_slice_int(sv, is_negative, NULL);  // false
  * ```
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -196,7 +196,7 @@
  */
 #define ALGO_ANY_TYPED(items, len, Type, pred, ctx) \
     algo_any((items), (len), sizeof(Type), \
-        (algo_pred_fn)(pred), (ctx))
+        (pred), (ctx))
 
 /**
  * @def ALGO_ALL_TYPED(items, len, Type, pred, ctx)
@@ -215,7 +215,7 @@
  */
 #define ALGO_ALL_TYPED(items, len, Type, pred, ctx) \
     algo_all((items), (len), sizeof(Type), \
-        (algo_pred_fn)(pred), (ctx))
+        (pred), (ctx))
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_ANY_ALL — typed slice variants per element type
@@ -242,7 +242,8 @@
  *
  * Empty slice safety: sv.ptr may be NULL when sv.len == 0 (valid per
  * slice.h invariants). The loop never executes when sv.len == 0, so a
- * NULL ptr is safe. Only pred is required to be non-NULL.
+ * NULL ptr is safe there; with a length it is a failed contract, as a NULL
+ * pred is.
  *
  * @param type Element type — must match a prior DEFINE_SLICE(type) call
  *
@@ -285,6 +286,8 @@ static inline bool ALGO_ANY_SLICE_FN(type)( \
     borrowed(void*)         ctx) \
 { \
     require_msg(pred != NULL, "algo_any_slice_" #type ": pred cannot be NULL"); \
+    require_msg(sv.len == 0 || sv.ptr != NULL, \
+        "algo_any_slice_" #type ": non-empty slice has NULL ptr"); \
     for (usize _i = 0; _i < sv.len; _i++) { \
         if (pred(&sv.ptr[_i], ctx)) { return true; } \
     } \
@@ -308,6 +311,8 @@ static inline bool ALGO_ALL_SLICE_FN(type)( \
     borrowed(void*)         ctx) \
 { \
     require_msg(pred != NULL, "algo_all_slice_" #type ": pred cannot be NULL"); \
+    require_msg(sv.len == 0 || sv.ptr != NULL, \
+        "algo_all_slice_" #type ": non-empty slice has NULL ptr"); \
     for (usize _i = 0; _i < sv.len; _i++) { \
         if (!pred(&sv.ptr[_i], ctx)) { return false; } \
     } \

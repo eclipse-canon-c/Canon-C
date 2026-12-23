@@ -36,8 +36,10 @@
  * // arr = {5, 4, 3, 2, 1}
  *
  * static int cmp_int(const void* a, const void* b, void* ctx) {
+ *     int x = *(const int*)a;
+ *     int y = *(const int*)b;
  *     (void)ctx;
- *     return *(const int*)a - *(const int*)b;
+ *     return (x > y) - (x < y);   // a difference could overflow
  * }
  * int pal[] = {1, 2, 3, 2, 1};
  * bool is_pal = algo_is_palindrome(pal, 5, sizeof(int), cmp_int, NULL); // true
@@ -189,7 +191,7 @@
  */
 #define ALGO_IS_PALINDROME_TYPED(array, len, Type, cmp, ctx) \
     algo_is_palindrome((array), (len), sizeof(Type), \
-        (algo_cmp_fn)(cmp), (ctx))
+        (cmp), (ctx))
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_REVERSE — typed slice variants per element type
@@ -225,8 +227,10 @@
  * DEFINE_ALGO_REVERSE(int)
  *
  * static int cmp_int(const void* a, const void* b, void* ctx) {
+ *     int x = *(const int*)a;
+ *     int y = *(const int*)b;
  *     (void)ctx;
- *     return *(const int*)a - *(const int*)b;
+ *     return (x > y) - (x < y);   // a difference could overflow
  * }
  *
  * int buf[] = {1, 2, 3, 4, 5};

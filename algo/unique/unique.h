@@ -50,24 +50,24 @@
  *
  * Level 1 — Generic (void* interface, works on any type):
  * ```c
- * int arr[] = {1, 1, 2, 2, 3};
- * usize n = algo_unique(arr, 5, sizeof(int), algo_cmp_int, NULL);
+ * i32 arr[] = {1, 1, 2, 2, 3};
+ * usize n = algo_unique(arr, 5, sizeof(i32), algo_cmp_i32, NULL);
  * // n == 3, arr[0..2] = {1, 2, 3}
  * ```
  *
  * Level 2 — Typed macro (compile-time sizeof, same fn signature):
  * ```c
- * usize n = ALGO_UNIQUE_TYPED(arr, 5, int, algo_cmp_int, NULL);
+ * usize n = ALGO_UNIQUE_TYPED(arr, 5, i32, algo_cmp_i32, NULL);
  * ```
  *
  * Level 3 — Typed slice instantiation (no void*, fully optimizable):
  * ```c
- * DEFINE_SLICE(int)
- * DEFINE_ALGO_UNIQUE(int)
+ * DEFINE_SLICE(i32)
+ * DEFINE_ALGO_UNIQUE(i32)
  *
- * int buf[] = {1, 1, 2, 2, 3};
- * slice_int sv = slice_int_from(buf, 5);
- * usize n = algo_unique_slice_int(sv, algo_cmp_int, NULL);
+ * i32 buf[] = {1, 1, 2, 2, 3};
+ * slice_i32 sv = slice_i32_from(buf, 5);
+ * usize n = algo_unique_slice_i32(sv, algo_cmp_i32, NULL);
  * // n == 3, buf[0..2] = {1, 2, 3}
  * // caller must update sv.len = n if they want a valid slice view
  * ```
@@ -80,7 +80,7 @@
  * valid. Elements at [return, len) contain stale data — do not read them.
  * The slice or container length must be updated by the caller:
  *
- *   sv.len = algo_unique_slice_int(sv, cmp, NULL);
+ *   sv.len = algo_unique_slice_i32(sv, cmp, NULL);
  *   // or for a vec:
  *   vec.len = algo_unique(vec.items, vec.len, sizeof(T), cmp, NULL);
  *
@@ -153,7 +153,7 @@
 
 #define ALGO_UNIQUE_TYPED(array, len, Type, cmp, ctx) \
     algo_unique((array), (usize)(len), sizeof(Type), \
-        (algo_cmp_fn)(cmp), (ctx))
+        (cmp), (ctx))
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_UNIQUE — typed slice variant per element type
@@ -172,17 +172,17 @@
  *
  * Example:
  * ```c
- * DEFINE_SLICE(int)
- * DEFINE_ALGO_UNIQUE(int)
+ * DEFINE_SLICE(i32)
+ * DEFINE_ALGO_UNIQUE(i32)
  *
- * int buf[] = {1, 1, 2, 2, 3};
- * slice_int sv = slice_int_from(buf, 5);
- * sv.len = algo_unique_slice_int(sv, algo_cmp_int, NULL);
+ * i32 buf[] = {1, 1, 2, 2, 3};
+ * slice_i32 sv = slice_i32_from(buf, 5);
+ * sv.len = algo_unique_slice_i32(sv, algo_cmp_i32, NULL);
  * // sv.len == 3, buf[0..2] = {1, 2, 3}
  *
  * // Empty slice — no crash, returns 0:
- * slice_int empty = slice_int_empty();
- * usize n = algo_unique_slice_int(empty, algo_cmp_int, NULL); // 0
+ * slice_i32 empty = slice_i32_empty();
+ * usize n = algo_unique_slice_i32(empty, algo_cmp_i32, NULL); // 0
  * ```
  */
 #define DEFINE_ALGO_UNIQUE(type) \

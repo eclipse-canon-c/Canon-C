@@ -187,7 +187,7 @@
     algo_filter( \
         (out), (out_cap), \
         (in), (in_len), sizeof(Type), \
-        (algo_pred_fn)(pred), (ctx))
+        (pred), (ctx))
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_FILTER — typed slice variants per element type
@@ -209,8 +209,8 @@
  * input slice, then predicate and context.
  *
  * Empty slice safety: sv.ptr may be NULL when sv.len == 0. The loop
- * never executes when sv.len == 0, so a NULL ptr is safe. A non-NULL
- * pred and non-NULL out with valid out_cap are always required.
+ * never executes when sv.len == 0, so a NULL ptr is safe. out may be NULL
+ * when out_cap == 0, and nothing is kept; pred never may.
  *
  * @param type Element type — must match a prior DEFINE_SLICE(type) call
  *
@@ -259,7 +259,8 @@ static inline usize ALGO_FILTER_SLICE_FN(type)( \
     borrowed(void*)         ctx) \
 { \
     require_msg(pred != NULL, "algo_filter_slice_" #type ": pred cannot be NULL"); \
-    require_msg(out  != NULL, "algo_filter_slice_" #type ": out cannot be NULL");  \
+    require_msg((out != NULL) || (out_cap == 0u), \
+        "algo_filter_slice_" #type ": out cannot be NULL"); \
     require_msg(sv.len == 0 || sv.ptr != NULL, \
         "algo_filter_slice_" #type ": non-empty slice has NULL ptr"); \
     if (sv.len == 0 || out_cap == 0) { return 0; } \

@@ -59,7 +59,7 @@
  * @brief Name of the typed find-by-index slice function
  *
  * Default: algo_find_index_slice_##type  (e.g. algo_find_index_slice_int)
- * Returns usize index — CANON_USIZE_MAX if not found.
+ * Returns option_usize — Some(index) on match, None if not found.
  */
 #ifndef ALGO_FIND_INDEX_SLICE_FN
     #define ALGO_FIND_INDEX_SLICE_FN(type) algo_find_index_slice_##type

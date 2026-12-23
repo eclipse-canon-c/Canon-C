@@ -63,7 +63,7 @@ not changed.
 | `canon_vec_T`, `canon_deque_T`, `canon_stack_T`, `canon_queue_T`, and their functions | `vec_T`, `deque_T`, `stack_T`, `queue_T`: `canon_vec_int_push` is `vec_int_push` |
 | `hm_key_t`, `hm_val_t` | `hashmap_key_t`, `hashmap_val_t`, or with the map's own prefix where it has one: `option_hm_val_t` is `option_hashmap_val_t` (VERIFY-054) |
 | `CANON_C_DEFINE_OPTION`, `CANON_C_DEFINE_RESULT` | `CANON_OPTION`, `CANON_RESULT` |
-| `CANON_OPTION(usize)` beside `data/bitset.h` or `util/str/str_view.h`, `CANON_RESULT(usize, Error)` beside `util/str/str_split.h`, `CANON_RESULT(str_t, Error)` beside `util/file.h` or `util/str/intern.h` | nothing: the header makes it. A program that makes it first defines `CANON_OPTION_USIZE_DEFINED`, `CANON_RESULT_USIZE_ERROR_DEFINED` or `CANON_RESULT_STR_T_ERROR_DEFINED` too |
+| `CANON_OPTION(usize)` beside `data/bitset.h`, `util/str/str_view.h`, `algo/find/find.h` or `algo/search/search.h`, `CANON_RESULT(usize, Error)` beside `util/str/str_split.h`, `CANON_RESULT(str_t, Error)` beside `util/file.h` or `util/str/intern.h` | nothing: the header makes it. A program that makes it first defines `CANON_OPTION_USIZE_DEFINED`, `CANON_RESULT_USIZE_ERROR_DEFINED` or `CANON_RESULT_STR_T_ERROR_DEFINED` too |
 | `SCOPE_DEFER { cleanup; }`, `defer { cleanup; }` | `DEFER(cleanup) { body }`. The old form ran the cleanup where it stood; this one runs it after the body, but not if a `break`, a `return` or a `goto` leaves the body (`core/scope.h`) |
 | `REGION_SCOPE(r)` | `region_begin(&r)` and `region_end(&r)` (`core/region.h` says why) |
 | `CANON_PANIC(msg)`, defined by the program | a handler, installed by `contract_set_handler()`: a panic is a failed contract |
@@ -78,6 +78,11 @@ not changed.
 | `file_write_all(path, text)`, `file_write_all_atomic(path, text)` | `text` is a `str_t`: `str_from_cstr(text)` for a C string (API-003) |
 | `intern_string(&pool, name)`, a `str_view_t`, null if it failed | `intern_string(&pool, str_from_cstr(name))`, a `result_str_t_Error` (API-003) |
 | `LOG_INFO`, `LOG_WARN`, `LOG_ERROR` given to `log_msg` and the others | `LOG_LEVEL_INFO`, `LOG_LEVEL_WARN`, `LOG_LEVEL_ERROR` (API-003). The macros `LOG_INFO(msg)` and the like keep their names; `LOG_INFO_MSG`, `LOG_WARN_MSG` and `LOG_ERROR_MSG` are these, without `_MSG` |
+| `algo_map(…, fn)`, `algo_map_inplace(…, fn)`, `ALGO_MAP_TYPED(…, fn)`, `ALGO_MAP_INPLACE_TYPED(…, fn)`, `algo_map_slice_T_U(…, fn)`, `algo_map_inplace_slice_T(…, fn)` | the same with a context last, `…, fn, NULL)`, and `fn` with a last parameter more, `void* ctx` (API-004) |
+| `DEFINE_ALGO_MAP_CROSS(T, U)`, `DEFINE_ALGO_MAP_INPLACE_ONLY(T)` | `DEFINE_ALGO_MAP(T, U)`, `DEFINE_ALGO_MAP_INPLACE(T)`. `DEFINE_ALGO_MAP` no longer makes `algo_map_inplace_slice_T`: a program that calls it adds the second macro (API-004) |
+| `algo_find_index_slice_T(…)`, `algo_find_sorted(…)`, `ALGO_FIND_SORTED_TYPED(…)`, `algo_find_sorted_slice_T(…)`, `CANON_USIZE_MAX` if there is none | an `option_usize`: `option_usize_unwrap_or(…, CANON_USIZE_MAX)` gives the old value (API-004) |
+| `r = ALGO_FOLD_RESULT(acc, a, n, T, fn, ctx);`, `r = ALGO_FOLD_RESULT_VEC(acc, v, T, fn, ctx);` | `ALGO_FOLD_RESULT(acc, a, n, T, fn, ctx, r);`, `ALGO_FOLD_RESULT_VEC(acc, v, T, fn, ctx, r);`, as they were with `CANON_NO_GNU_EXTENSIONS` (API-004) |
+| a function given to one of `algo/`'s `_TYPED` macros with the element's own type, `int cmp(const int*, const int*, void*)` | one of the type the generic function takes, `int cmp(const void*, const void*, void*)`: the macros cast it, and calling it so was undefined (API-004) |
 
 What `str_view_t`'s functions are on a `str_t`:
 
@@ -97,8 +102,8 @@ What `str_view_t`'s functions are on a `str_t`:
 | `str_view_to_cstr(v, buf, size)` | `str_to_cstr(buf, size, v)` |
 
 Checked on 2026-12-23 with v1.3.0's own 51 test programs, these names
-changed in them (and in one a call of an internal function): 40 pass on
-`master`; ten fail, each only where it expects a behaviour that these
+changed in them (and in one a call of an internal function): 39 pass on
+`master`; eleven fail, each only where it expects a behaviour that these
 tables or the next list say has changed; the last tests `SCOPE_DEFER`
 itself.
 
@@ -191,3 +196,12 @@ yet (the plan, above).
   A number that the type cannot hold is `ERR_OVERFLOW`, where it was
   `ERR_PARSE_FAILED`, the error of a text that is no number (API-003,
   VERIFY-329).
+- **`algo/map/map.h`'s `algo_map_slice_T_U`** maps the whole of its input:
+  an output slice shorter than it is a failed contract, where as many
+  elements were mapped as it had room for. `slice_T_take(input, n)` gives a
+  part (API-004, VERIFY-330).
+- **`algo/`'s generic functions** take a null pointer for an array of length
+  0, as their slice functions do, and `algo_filter` one for an output with
+  no room; each was a failed contract. A slice with a length and a null
+  pointer, which `algo_any_slice_T`, `algo_all_slice_T` and map's two
+  followed, is one now (API-004, VERIFY-330).

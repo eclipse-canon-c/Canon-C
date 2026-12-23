@@ -813,7 +813,7 @@ jobs:
           echo "  Real violations:               $((TOTAL - CANARY))"
           echo "::notice title=misra::real $((TOTAL - CANARY)); canary ${CANARY}; total ${TOTAL}"   # VERIFY-050
           echo ""
-          echo "  Expected real count: 63 (pinned; cppcheck 2.13.0,"
+          echo "  Expected real count: 66 (pinned; cppcheck 2.13.0,"
           echo "  suppression set MISRA-DEV-001..012 + 014..018)."
           echo "  53 -> 54 at VERIFY-031 run 1 (f6e54ca): one 21.2 at"
           echo "  data/stringbuf.h's __FRAMAC__-only vsnprintf axiom — the"
@@ -862,12 +862,17 @@ jobs:
           echo "  one guard (MISRA-TOOL-006). The 63: 19 deviations"
           echo "  (MISRA-DEV-020..028) and 44 findings that are not"
           echo "  violations."
+          echo "  63 -> 66 at VERIFY-330 (predicted from a local scan):"
+          echo "  three 5.7, option_usize in find.h, search_impl.h and"
+          echo "  search_decl.h too, under its guard (MISRA-TOOL-006). The"
+          echo "  66: the same 19 deviations and 47 findings that are not"
+          echo "  violations."
           echo ""
           echo "  The ledger reads as TWO SEGMENTS joined at Commit 12,"
           echo "  because MISRA-SCAN-001 re-baselined the analysis surface"
           echo "  itself (template fragments are not translation units):"
           echo "    pre-2026-07-25 surface: 1672 -> 108"
-          echo "    corrected surface:       98 ->  53 -> 54 -> 55 -> 60 -> 66 -> 57 -> 58 -> 62 -> 63"
+          echo "    corrected surface:       98 ->  53 -> 54 -> 55 -> 60 -> 66 -> 57 -> 58 -> 62 -> 63 -> 66"
           echo "  (53 at the campaign's close; each step after it is listed"
           echo "  above — recorded additions, not regressions.)"
           echo "  -10 of that step is the INSTRUMENT, not the code, and the"
@@ -911,7 +916,7 @@ jobs:
           echo "  (MISRA-DEV-001..010 project-wide, applied as the"
           echo "  command-line suppressions above; MISRA-DEV-011 inline at"
           echo "  util/stopwatch.h; MISRA-DEV-012 inline at 119 template-"
-          echo "  machinery macros; MISRA-DEV-014..018 inline at 48"
+          echo "  machinery macros; MISRA-DEV-014..018 inline at 51"
           echo "  design-identity sites; MISRA-CFG-001 tool."
           echo "  MISRA-DEV-013 is SUPERSEDED — MISRA-SCAN-001 removed the"
           echo "  condition it existed for and its 13 suppressions were"
@@ -4614,9 +4619,11 @@ jobs:
             pin: "63 / 63 compiled, 63 ran"
             # Under the configurations GitHub issue #9 names, the step after
             # the one without the header: VERIFY-145's predictions and its
-            # run's outcomes; held since VERIFY-146.
-            pin_default: "23 / 63 compiled, 23 ran; not compiled: any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test file_test intern_test str_join_test str_split_test str_test str_view_test; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 6, __builtin_sub_overflow in 39"
-            pin_no_gnu: "23 / 63 compiled, 23 ran; not compiled: any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test file_test intern_test str_join_test str_split_test str_test str_view_test; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 6, __builtin_sub_overflow in 39"
+            # run's outcomes; held since VERIFY-146. popcountll in 7, not
+            # 6, since VERIFY-329: header_combination_test includes
+            # bitset.h.
+            pin_default: "23 / 63 compiled, 23 ran; not compiled: any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test file_test intern_test str_join_test str_split_test str_test str_view_test; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 7, __builtin_sub_overflow in 39"
+            pin_no_gnu: "23 / 63 compiled, 23 ran; not compiled: any_all_test filter_test find_test map_test reverse_test search_test sort_test unique_test arena_test memory_test pool_test bits_test checked_test ptr_test region_test array_test bitset_test dynstring_test dynvec_test smallvec_test hashmap_multi_test hashmap_test priority_queue_test range_test stack_test stringbuf_test vec_fmt_test vec_test const_correctness_test hashmap_separate_test header_combination_test impl_defined_test separate_compilation_test borrow_test file_test intern_test str_join_test str_split_test str_test str_view_test; unknown builtins: __builtin_add_overflow in 39, __builtin_mul_overflow in 39, __builtin_popcountll in 7, __builtin_sub_overflow in 39"
             pin_fallback: "63 / 63 compiled, 63 ran"
           # Every test, as under FreeBSD's Clang at -m32: VERIFY-138's
           # prediction and its run's outcome; held since VERIFY-139.

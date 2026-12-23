@@ -31,33 +31,33 @@
  *
  * Level 1 — Generic (void* interface, works on any type):
  * ```c
- * int arr[] = {64, 34, 25, 12, 22, 11, 90};
- * int tmp[7];
- * algo_sort(arr, 7, sizeof(int), algo_cmp_int, NULL, tmp);
+ * i32 arr[] = {64, 34, 25, 12, 22, 11, 90};
+ * i32 tmp[7];
+ * algo_sort(arr, 7, sizeof(i32), algo_cmp_i32, NULL, tmp);
  * // arr = {11, 12, 22, 25, 34, 64, 90}
  *
- * bool ok = algo_is_sorted(arr, 7, sizeof(int), algo_cmp_int, NULL); // true
+ * bool ok = algo_is_sorted(arr, 7, sizeof(i32), algo_cmp_i32, NULL); // true
  * ```
  *
  * Level 2 — Typed macro (compile-time sizeof, automatic stack temp):
  * ```c
- * ALGO_SORT_TYPED(arr, 7, int, algo_cmp_int, NULL);
- * bool ok = ALGO_IS_SORTED_TYPED(arr, 7, int, algo_cmp_int, NULL);
+ * ALGO_SORT_TYPED(arr, 7, i32, algo_cmp_i32, NULL);
+ * bool ok = ALGO_IS_SORTED_TYPED(arr, 7, i32, algo_cmp_i32, NULL);
  * ```
  *
  * Level 3 — Typed slice instantiation (no void*, fully optimizable):
  * ```c
- * DEFINE_SLICE(int)
- * DEFINE_ALGO_SORT(int)
+ * DEFINE_SLICE(i32)
+ * DEFINE_ALGO_SORT(i32)
  *
- * int buf[] = {64, 34, 25, 12, 22, 11, 90};
- * int tmp[7];
- * slice_int sv = slice_int_from(buf, 7);
+ * i32 buf[] = {64, 34, 25, 12, 22, 11, 90};
+ * i32 tmp[7];
+ * slice_i32 sv = slice_i32_from(buf, 7);
  *
- * algo_sort_slice_int(sv, algo_cmp_int, NULL, tmp, 7);
+ * algo_sort_slice_i32(sv, algo_cmp_i32, NULL, tmp, 7);
  * // buf = {11, 12, 22, 25, 34, 64, 90}
  *
- * bool ok = algo_is_sorted_slice_int(sv, algo_cmp_int, NULL); // true
+ * bool ok = algo_is_sorted_slice_i32(sv, algo_cmp_i32, NULL); // true
  * ```
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -168,16 +168,16 @@
         if (_asl_len <= (usize)ALGO_SORT_STACK_TEMP_MAX) { \
             Type _asl_tmp[ALGO_SORT_STACK_TEMP_MAX]; \
             algo_sort((base), _asl_len, sizeof(Type), \
-                      (algo_cmp_fn)(cmp), (ctx), _asl_tmp); \
+                      (cmp), (ctx), _asl_tmp); \
         } else { \
             algo_sort((base), _asl_len, sizeof(Type), \
-                      (algo_cmp_fn)(cmp), (ctx), NULL); \
+                      (cmp), (ctx), NULL); \
         } \
     } while (0)
 
 #define ALGO_IS_SORTED_TYPED(base, len, Type, cmp, ctx) \
     algo_is_sorted((base), (usize)(len), sizeof(Type), \
-        (algo_cmp_fn)(cmp), (ctx))
+        (cmp), (ctx))
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_SORT — typed slice variants per element type

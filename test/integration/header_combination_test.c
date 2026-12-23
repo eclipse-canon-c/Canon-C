@@ -6,8 +6,9 @@
  * `option_*` types. Each such instantiation declares a struct tag, and a
  * second declaration of the same tag in one translation unit is a
  * redefinition error — so every instantiation site must participate in the
- * `CANON_RESULT_BOOL_ERROR_DEFINED` guard protocol, and since API-003 in
- * those of `option_usize`, `result_usize_Error` and `result_str_t_Error`.
+ * `CANON_RESULT_BOOL_ERROR_DEFINED` guard protocol, and since API-003 and
+ * API-004 in those of `option_usize`, `result_usize_Error` and
+ * `result_str_t_Error`.
  *
  * Before the fix accompanying this test, ten public header pairs failed to
  * compile together (e.g. fold.h + priority_queue.h, priority_queue.h +
@@ -22,8 +23,18 @@
 #define CANON_CONTRACT_IMPL
 #include "core/primitives/contract.h"
 
+#include "algo/any_all/any_all.h"
+#include "algo/filter/filter.h"
+#include "algo/find/find.h"
 #include "algo/fold/fold.h"
 #include "algo/fold/fold_decl.h"
+#include "algo/map/map.h"
+#include "algo/map/map_decl.h"
+#include "algo/reverse/reverse.h"
+#include "algo/search/search.h"
+#include "algo/search/search_decl.h"
+#include "algo/sort/sort.h"
+#include "algo/unique/unique.h"
 #include "data/bitset.h"
 #include "data/priority_queue.h"
 #include "data/range.h"
@@ -57,8 +68,9 @@ int main(void) {
     if (!result__Bool_Error_is_ok(a)) { printf("FAIL: alias is a distinct type\n"); return 1; }
 
     /* The three made by the first header that needs them: option_usize by
-       bitset.h or str_view.h, result_usize_Error by file.h or str_split.h,
-       result_str_t_Error by file.h or intern.h (API-003). */
+       find.h, search.h, search_decl.h, bitset.h or str_view.h,
+       result_usize_Error by file.h or str_split.h, result_str_t_Error by
+       file.h or intern.h (API-003, API-004). */
     option_usize       at   = str_find_char(str_from_cstr("a=b"), '=');
     result_usize_Error n    = str_split(str_from_cstr("a=b"), '=', NULL, 0u);
     result_str_t_Error text = result_str_t_Error_ok(str_from_cstr("a"));

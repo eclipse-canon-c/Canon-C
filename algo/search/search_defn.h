@@ -31,7 +31,7 @@
  *
  * That is all that is needed. No macros to set — this file handles linkage.
  *
- * Note: algo_lower_bound_impl is defined as static inline inside
+ * Note: algo_lower_bound_ is defined as static inline inside
  * search_impl.h regardless of ALGO_SEARCH_LINKAGE. It will be a
  * translation-unit-local function in the resulting .c file — correct
  * behavior, no ODR issues.
@@ -57,7 +57,7 @@
 /*
  * Set linkage to external (no static, no inline) before impl generates code.
  * search_impl.h uses ALGO_SEARCH_LINKAGE as the specifier for public functions.
- * algo_lower_bound_impl is always static inline regardless of this setting.
+ * algo_lower_bound_ is always static inline regardless of this setting.
  */
 #define ALGO_SEARCH_LINKAGE /* external linkage */
 

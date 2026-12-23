@@ -22,7 +22,7 @@
  *   Level 2 — Typed macro (ALGO_FIND_TYPED): compile-time sizeof, typed out pointer
  *   Level 3 — Typed slice:
  *       algo_find_slice_int        → option_int  (Some on match, None otherwise)
- *       algo_find_index_slice_int  → usize       (CANON_USIZE_MAX if not found)
+ *       algo_find_index_slice_int  → option_usize (Some(index), or None)
  *
  * Two instantiations:
  *   int   — primary; all three levels exercised
@@ -32,10 +32,10 @@
  *   - algo_find()                   — basic search
  *   - ALGO_FIND_TYPED()             — same semantics, automatic sizeof
  *   - algo_find_slice_int()         — returns option_int
- *   - algo_find_index_slice_int()   — returns usize index
+ *   - algo_find_index_slice_int()   — returns option_usize
  *   - algo_find_slice_Point()
  *   - algo_find_index_slice_Point()
- *   - Empty sequence (len=0)        — returns false / None / CANON_USIZE_MAX
+ *   - Empty sequence (len=0)        — returns false / None; NULL is one too
  *   - Not found                     — returns false, outputs NOT written
  *   - Match at first element        — index 0
  *   - Match at last element         — index n-1
@@ -46,7 +46,6 @@
  *   - Context parameter             — pred uses ctx to parameterize
  *   - Short-circuit                 — pred not called after first match
  *   - option_int_is_some / unwrap   — option semantics verified
- *   - CANON_USIZE_MAX sentinel      — verified on no-match
  *
  * Fuzz entry point (CANON_FUZZING):
  *   - Finds first byte > 127 in a raw byte array
@@ -207,6 +206,18 @@ static bool pred_point_eq(const void* elem, void* ctx)
     return p->x == p->y;
 }
 
+/* ── What a search for an index gave ─────────────────────────────────────── */
+
+static bool is_none(option_usize at)
+{
+    return option_usize_is_none(at);
+}
+
+static bool is_at(option_usize at, usize index)
+{
+    return option_usize_is_some(at) && (option_usize_unwrap(at) == index);
+}
+
 /* ── test_empty_sequence ─────────────────────────────────────────────────── */
 static void test_empty_sequence(void)
 {
@@ -230,8 +241,19 @@ static void test_empty_sequence(void)
     option_int opt = algo_find_slice_int(empty, pred_negative, NULL);
     EXPECT(!option_int_is_some(opt));
 
-    usize i = algo_find_index_slice_int(empty, pred_negative, NULL);
-    EXPECT(i == CANON_USIZE_MAX);
+    option_usize i = algo_find_index_slice_int(empty, pred_negative, NULL);
+    EXPECT(is_none(i));
+}
+
+/* ── test_null_and_empty ─────────────────────────────────────────────────── */
+/* An empty array may have no storage: NULL with len=0 is one (API-004). */
+static void test_null_and_empty(void)
+{
+    usize idx = 99;
+
+    EXPECT(!algo_find(NULL, 0, sizeof(int), pred_negative, NULL, &idx, NULL));
+    EXPECT(!ALGO_FIND_TYPED(NULL, 0, int, pred_negative, NULL, &idx, NULL));
+    EXPECT(idx == 99);
 }
 
 /* ── test_not_found ──────────────────────────────────────────────────────── */
@@ -253,8 +275,8 @@ static void test_not_found(void)
     option_int opt = algo_find_slice_int(sv, pred_negative, NULL);
     EXPECT(!option_int_is_some(opt));
 
-    usize i = algo_find_index_slice_int(sv, pred_negative, NULL);
-    EXPECT(i == CANON_USIZE_MAX);
+    option_usize i = algo_find_index_slice_int(sv, pred_negative, NULL);
+    EXPECT(is_none(i));
 }
 
 /* ── test_first_element ──────────────────────────────────────────────────── */
@@ -274,8 +296,8 @@ static void test_first_element(void)
     option_int opt = algo_find_slice_int(sv, pred_negative, NULL);
     EXPECT(option_int_is_some(opt) && option_int_unwrap(opt) == -1);
 
-    usize i = algo_find_index_slice_int(sv, pred_negative, NULL);
-    EXPECT(i == 0);
+    option_usize i = algo_find_index_slice_int(sv, pred_negative, NULL);
+    EXPECT(is_at(i, 0));
 }
 
 /* ── test_last_element ───────────────────────────────────────────────────── */
@@ -295,8 +317,8 @@ static void test_last_element(void)
     option_int opt = algo_find_slice_int(sv, pred_negative, NULL);
     EXPECT(option_int_is_some(opt) && option_int_unwrap(opt) == -5);
 
-    usize i = algo_find_index_slice_int(sv, pred_negative, NULL);
-    EXPECT(i == 4);
+    option_usize i = algo_find_index_slice_int(sv, pred_negative, NULL);
+    EXPECT(is_at(i, 4));
 }
 
 /* ── test_middle_element ─────────────────────────────────────────────────── */
@@ -313,8 +335,8 @@ static void test_middle_element(void)
     EXPECT(ep != NULL && *ep == -3);
 
     slice_int sv = slice_int_from(arr, 5);
-    usize i = algo_find_index_slice_int(sv, pred_negative, NULL);
-    EXPECT(i == 2);
+    option_usize i = algo_find_index_slice_int(sv, pred_negative, NULL);
+    EXPECT(is_at(i, 2));
 }
 
 /* ── test_first_match_wins ───────────────────────────────────────────────── */
@@ -335,8 +357,8 @@ static void test_first_match_wins(void)
     option_int opt = algo_find_slice_int(sv, pred_negative, NULL);
     EXPECT(option_int_is_some(opt) && option_int_unwrap(opt) == -2);
 
-    usize i = algo_find_index_slice_int(sv, pred_negative, NULL);
-    EXPECT(i == 1);
+    option_usize i = algo_find_index_slice_int(sv, pred_negative, NULL);
+    EXPECT(is_at(i, 1));
 }
 
 /* ── test_null_outputs ───────────────────────────────────────────────────── */
@@ -451,22 +473,19 @@ static void test_index_variant(void)
     slice_int sv = slice_int_from(arr, 5);
 
     /* First negative at index 2 */
-    usize i = algo_find_index_slice_int(sv, pred_negative, NULL);
-    EXPECT(i == 2);
+    option_usize i = algo_find_index_slice_int(sv, pred_negative, NULL);
+    EXPECT(is_at(i, 2));
 
-    /* Not found → CANON_USIZE_MAX */
+    /* Not found → None */
     int pos[] = {1, 2, 3};
     slice_int sv2 = slice_int_from(pos, 3);
     i = algo_find_index_slice_int(sv2, pred_negative, NULL);
-    EXPECT(i == CANON_USIZE_MAX);
+    EXPECT(is_none(i));
 
-    /* Empty → CANON_USIZE_MAX */
+    /* Empty → None */
     slice_int empty = slice_int_empty();
     i = algo_find_index_slice_int(empty, pred_negative, NULL);
-    EXPECT(i == CANON_USIZE_MAX);
-
-    /* CANON_USIZE_MAX is never a valid index */
-    EXPECT(CANON_USIZE_MAX > (usize)5); /* sanity: larger than any array used here */
+    EXPECT(is_none(i));
 }
 
 /* ── test_point_struct ───────────────────────────────────────────────────── */
@@ -481,8 +500,8 @@ static void test_point_struct(void)
     Point val = option_Point_unwrap(opt);
     EXPECT(val.x == 3 && val.y == 3);
 
-    usize i = algo_find_index_slice_Point(sv, pred_point_eq, NULL);
-    EXPECT(i == 1);
+    option_usize i = algo_find_index_slice_Point(sv, pred_point_eq, NULL);
+    EXPECT(is_at(i, 1));
 
     /* None match */
     Point no_eq[] = {{1, 2}, {3, 4}};
@@ -491,7 +510,7 @@ static void test_point_struct(void)
     EXPECT(!option_Point_is_some(opt));
 
     i = algo_find_index_slice_Point(sv2, pred_point_eq, NULL);
-    EXPECT(i == CANON_USIZE_MAX);
+    EXPECT(is_none(i));
 
     /* Empty */
     slice_Point empty = slice_Point_empty();
@@ -543,6 +562,7 @@ int main(void)
     (void)find_option_suppress_unused;
 
     test_empty_sequence();
+    test_null_and_empty();
     test_not_found();
     test_first_element();
     test_last_element();

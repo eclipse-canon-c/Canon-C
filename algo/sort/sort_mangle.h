@@ -60,9 +60,8 @@
  * @def ALGO_SORT_SWAP_BUF_SIZE
  * @brief Size in bytes of the fixed stack buffer used to swap two elements
  *
- * The internal swap helper uses a stack buffer of this size. Elements
- * that fit within it are swapped with three mem_copy calls. Elements
- * larger than this fall back to a byte-by-byte loop — correct but slower.
+ * The internal swap helper uses a stack buffer of this size, and three
+ * mem_copy calls. An element larger than it is a failed contract.
  * Default: 256 bytes — handles all primitive types, pointers, and most structs.
  *
  * Override before including sort.h if your element type exceeds 256 bytes:

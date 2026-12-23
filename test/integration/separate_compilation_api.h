@@ -20,6 +20,14 @@
 #ifndef CANON_TEST_SEPARATE_COMPILATION_API_H
 #define CANON_TEST_SEPARATE_COMPILATION_API_H
 
+#include "algo/any_all/any_all_decl.h"
+#include "algo/filter/filter_decl.h"
+#include "algo/find/find_decl.h"
+#include "algo/map/map_decl.h"
+#include "algo/reverse/reverse_decl.h"
+#include "algo/search/search_decl.h"
+#include "algo/sort/sort_decl.h"
+#include "algo/unique/unique_decl.h"
 #include "semantics/option/option_decl.h"
 #include "data/vec/vec_decl.h"
 #include "data/deque/deque_decl.h"

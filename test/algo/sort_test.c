@@ -180,6 +180,10 @@ static void test_empty(void)
     slice_int empty = slice_int_empty();
     algo_sort_slice_int(empty, cmp_int, NULL, NULL, 0);
     EXPECT(algo_is_sorted_slice_int(empty, cmp_int, NULL) == true);
+
+    /* An empty array may have no storage (API-004) */
+    algo_sort(NULL, 0, sizeof(int), cmp_int, NULL, NULL);
+    EXPECT(algo_is_sorted(NULL, 0, sizeof(int), cmp_int, NULL));
 }
 
 /* ── test_single_element ─────────────────────────────────────────────────── */

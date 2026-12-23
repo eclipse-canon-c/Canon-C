@@ -40,6 +40,7 @@
  *   - core/primitives/contract.h
  *   - core/primitives/compare.h
  *   - core/primitives/ptr.h
+ *   - core/memory.h
  *   - core/ownership.h
  *
  * No semantics/ dependency — option.h is not needed here.
@@ -63,6 +64,7 @@
 #include "core/primitives/contract.h"
 #include "core/primitives/compare.h"
 #include "core/primitives/ptr.h"
+#include "core/memory.h"
 #include "core/ownership.h"
 
 /* ============================================================================
@@ -88,7 +90,7 @@
  *
  * @return true if a match was found, false otherwise
  *
- * @pre base != NULL      — triggers require_msg
+ * @pre base != NULL, unless len == 0 — triggers require_msg
  * @pre pred != NULL      — triggers require_msg
  * @pre elem_size > 0     — triggers require_msg
  *
@@ -112,7 +114,7 @@ ALGO_FIND_LINKAGE bool algo_find(
     borrowed(usize*)        out_index,
     borrowed(const void**)  out_elem)
 {
-    require_msg(base      != NULL, "algo_find: base cannot be NULL");
+    require_msg((base != NULL) || (len == 0u), "algo_find: base cannot be NULL");
     require_msg(pred      != NULL, "algo_find: pred cannot be NULL");
     require_msg(elem_size >  0u,    "algo_find: elem_size must be > 0");
 
@@ -122,7 +124,13 @@ ALGO_FIND_LINKAGE bool algo_find(
         const void* elem = ptr_elem_const(base, i, elem_size);
         if (pred(elem, ctx)) {
             if (out_index != NULL) { *out_index = i; }
-            if (out_elem != NULL) { *out_elem  = elem; }
+            if (out_elem != NULL) {
+                /* Copied, not assigned: ALGO_FIND_TYPED gives the address of
+                   a const Type*, and C does not let a const void* be stored
+                   in one. */
+                void* const slot = out_elem;
+                mem_copy(slot, &elem, sizeof(elem));
+            }
             return true;
         }
     }

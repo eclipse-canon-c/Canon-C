@@ -57,26 +57,36 @@
 
 /* ============================================================================
  * Function pointer types (declared here for consumers of map_decl.h)
+ *
+ * map_impl.h gives the same two, under the same guard: a module's .c file
+ * includes both, its own header's map_decl.h and map_defn.h, and C99 allows
+ * a typedef once (API-004).
  * ========================================================================= */
+#ifndef CANON_ALGO_MAP_FN_DEFINED
+#define CANON_ALGO_MAP_FN_DEFINED
 
 /**
  * @brief Transformation function for algo_map (cross-type)
  *
  * @param out Writable pointer to the output element slot (borrowed)
  * @param in  Read-only pointer to the input element (borrowed)
+ * @param ctx The context given to algo_map (borrowed, may be NULL)
  *
  * @sa map_impl.h for full documentation
  */
-typedef void (*algo_map_fn)(void* out, const void* in);
+typedef void (*algo_map_fn)(void* out, const void* in, void* ctx);
 
 /**
  * @brief Transformation function for algo_map_inplace (same-type)
  *
  * @param elem Writable pointer to the element (borrowed)
+ * @param ctx  The context given to algo_map_inplace (borrowed, may be NULL)
  *
  * @sa map_impl.h for full documentation
  */
-typedef void (*algo_map_inplace_fn)(void* elem);
+typedef void (*algo_map_inplace_fn)(void* elem, void* ctx);
+
+#endif /* CANON_ALGO_MAP_FN_DEFINED */
 
 /* ============================================================================
  * External function declarations
@@ -92,6 +102,7 @@ typedef void (*algo_map_inplace_fn)(void* elem);
  * @param out_elem_size Size in bytes of each output element (must be > 0)
  * @param in_elem_size  Size in bytes of each input element (must be > 0)
  * @param fn            Transformation function (borrowed)
+ * @param ctx           Optional context passed to fn (borrowed, may be NULL)
  *
  * @sa map.h for full documentation
  */
@@ -101,7 +112,8 @@ extern void algo_map(
     usize                   len,
     usize                   out_elem_size,
     usize                   in_elem_size,
-    borrowed(algo_map_fn)   fn);
+    borrowed(algo_map_fn)   fn,
+    borrowed(void*)         ctx);
 
 /**
  * @brief Applies a transformation to each element of an array in place
@@ -110,6 +122,7 @@ extern void algo_map(
  * @param len       Number of elements to process (0 is valid — no-op)
  * @param elem_size Size in bytes of each element (must be > 0)
  * @param fn        In-place transformation function (borrowed)
+ * @param ctx       Optional context passed to fn (borrowed, may be NULL)
  *
  * @sa map.h for full documentation
  */
@@ -117,6 +130,7 @@ extern void algo_map_inplace(
     borrowed(void*)                 base,
     usize                           len,
     usize                           elem_size,
-    borrowed(algo_map_inplace_fn)   fn);
+    borrowed(algo_map_inplace_fn)   fn,
+    borrowed(void*)                 ctx);
 
 #endif /* CANON_ALGO_MAP_DECL_H */

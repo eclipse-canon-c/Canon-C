@@ -5,11 +5,11 @@ This document exists because the per-record files (`deviations.md`,
 X?"* but not *"what happened here, and what is it worth?"* Sixteen commits
 moved the advisory count from 1672 to 53, and a reader arriving cold cannot
 reconstruct from the records alone what that number means. (The count is
-**63** today: 54 from VERIFY-031, 55 from VERIFY-044, 60 and 66 from
+**66** today: 54 from VERIFY-031, 55 from VERIFY-044, 60 and 66 from
 VERIFY-054, unmoved by VERIFY-055, 57 from VERIFY-068, which fixed ten
 and classified every other finding, 58 from VERIFY-163, 62 from
-VERIFY-177, and 63 from VERIFY-178; see "Current count" below and the
-dated notes at the end.
+VERIFY-177, 63 from VERIFY-178, and 66 from VERIFY-330; see "Current
+count" below and the dated notes at the end.
 Every "53" below describes the campaign's close.)
 
 It is written to be read by someone deciding whether to trust this work.
@@ -49,7 +49,7 @@ kept in two segments for that reason:
 
 ```
 pre-2026-07-25 surface (114 headers):  1672 → 108
-corrected surface       (86 headers):    98 →  53 → 54 → 55 → 60 → 66 → 57 → 58 → 62 → 63
+corrected surface       (86 headers):    98 →  53 → 54 → 55 → 60 → 66 → 57 → 58 → 62 → 63 → 66
 ```
 
 The steps after 53 are not part of the campaign. The first is VERIFY-031's
@@ -218,23 +218,23 @@ now excluded from the coverage *run*, and untouched files stop moving.
   the rules and is not a qualified checker. For certification, a qualified
   tool (Polyspace, LDRA, PC-lint, Parasoft) is required. The workflow says
   this at the job that produces the number.
-- **Not a defect-free library.** It claims that 63 findings remain (53 at
+- **Not a defect-free library.** It claims that 66 findings remain (53 at
   the campaign's close; 54 with VERIFY-031's axiom declaration; 55 since
   VERIFY-044; 66 since VERIFY-054; 57 since VERIFY-068; 58 since
-  VERIFY-163; 62 since VERIFY-177; 63 since VERIFY-178, see the note under
-  the next heading), each one
+  VERIFY-163; 62 since VERIFY-177; 63 since VERIFY-178; 66 since
+  VERIFY-330, see the note under the next heading), each one
   classified, and that the instrument producing that number is itself tested
   — the `canary/misra_canary.h` carries three intentional violations and the
   job fails if they are not detected, because a silently-broken addon
   otherwise reports a fake-green zero.
-- **Not that the remaining 63 are a backlog.** See below.
+- **Not that the remaining 66 are a backlog.** See below.
 
 ---
 
 ## The remaining 53, and why they are not a to-do list
 
-**Current count: 63** (since 2026-12-04; the `misra` job's annotation reads
-`real 63`). The steps from the 53 described here:
+**Current count: 66** (since 2026-12-23; the `misra` job's annotation reads
+`real 66`). The steps from the 53 described here:
 - 54 (2026-10-02, VERIFY-031): one more 21.2, so the `21.2 x2` block below
   is `x3`.
 - 55 (2026-10-29, VERIFY-044): `CANON_RESULT(_Bool, Error)` replaced
@@ -288,11 +288,15 @@ now excluded from the coverage *run*, and untouched files stop moving.
   the standalone scan sees each twice (MISRA-TOOL-006). The 63 are 19
   deviations and 44 findings that are not violations. Predicted from a
   local scan.
+- 66 (2026-12-23, VERIFY-330): `algo/`'s searches return `option_usize`,
+  and three of its headers make it under its guard: three more 5.7. The 66
+  are the same 19 deviations and 47 findings that are not violations.
+  Predicted from a local scan.
 
 The blocks below, and the rest of this section, describe the 53 at the
 campaign's close; VERIFY-068's table gives each of the 57, VERIFY-163
 the 58th, VERIFY-177 the 59th to the 62nd, and VERIFY-178 the 63rd.
-`tools/misra/pins.txt` has the 63 of today, each with its record.
+`tools/misra/pins.txt` has the 66 of today, each with its record.
 
 The largest blocks, from the CI #1202 report:
 
@@ -395,7 +399,7 @@ each was established after a specific failure:
 | Why is finding X acceptable? | `deviations.md` — MISRA-DEV-001..018, MISRA-SCAN-001, MISRA-CFG-001 |
 | What does WP prove, and what does it not? | `verification.md`, `deviations.md` VERIFY-001..055 |
 | What is the coverage, and when did it move? | `traceability.md` — including the History table |
-| Why is the API shaped this way? | `design-decisions.md` — API-001..003, OWN-001..003 |
+| Why is the API shaped this way? | `design-decisions.md` — API-001..004, OWN-001..003 |
 | What happened across the campaign? | this file |
 
 There is no CHANGELOG. The change record is the CI history: every landed

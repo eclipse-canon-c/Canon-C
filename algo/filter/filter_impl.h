@@ -110,8 +110,8 @@
  *
  * @return Number of elements written to out (0 .. out_cap)
  *
- * @pre out  != NULL      — triggers require_msg
- * @pre base != NULL      — triggers require_msg
+ * @pre out  != NULL, unless out_cap == 0 — triggers require_msg
+ * @pre base != NULL, unless len == 0     — triggers require_msg
  * @pre pred != NULL      — triggers require_msg
  * @pre elem_size > 0     — triggers require_msg
  *
@@ -141,8 +141,8 @@ ALGO_FILTER_LINKAGE usize algo_filter(
     borrowed(algo_pred_fn) pred,
     borrowed(void*)        ctx)
 {
-    require_msg(out       != NULL, "algo_filter: out cannot be NULL");
-    require_msg(base      != NULL, "algo_filter: base cannot be NULL");
+    require_msg((out  != NULL) || (out_cap == 0u), "algo_filter: out cannot be NULL");
+    require_msg((base != NULL) || (len == 0u), "algo_filter: base cannot be NULL");
     require_msg(pred      != NULL, "algo_filter: pred cannot be NULL");
     require_msg(elem_size >  0u,    "algo_filter: elem_size must be > 0");
 

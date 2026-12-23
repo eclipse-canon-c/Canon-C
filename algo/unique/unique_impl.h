@@ -105,7 +105,7 @@
  * @param cmp       Comparator — returns 0 if elements are equal (borrowed)
  * @param ctx       Optional context passed to cmp (borrowed, may be NULL)
  *
- * @pre array     != NULL — triggers require_msg
+ * @pre array     != NULL, unless len == 0 — triggers require_msg
  * @pre elem_size > 0     — triggers require_msg
  * @pre cmp       != NULL — triggers require_msg
  *
@@ -129,7 +129,7 @@ ALGO_UNIQUE_LINKAGE usize algo_unique(
     borrowed(algo_cmp_fn)   cmp,
     borrowed(void*)         ctx)
 {
-    require_msg(array     != NULL, "algo_unique: array cannot be NULL");
+    require_msg((array != NULL) || (len == 0u), "algo_unique: array cannot be NULL");
     require_msg(elem_size > 0u,     "algo_unique: elem_size must be > 0");
     require_msg(cmp       != NULL, "algo_unique: cmp cannot be NULL");
 

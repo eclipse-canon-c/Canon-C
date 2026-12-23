@@ -30,8 +30,8 @@
  *
  * That is all that is needed. No macros to set — this file handles linkage.
  *
- * Note: the four internal helpers (algo_sort_swap, algo_insertion_sort_range,
- * algo_merge, algo_merge_sort_range) are defined as static inline inside
+ * Note: the four internal helpers (algo_sort_swap_, algo_insertion_sort_range_,
+ * algo_merge_, algo_merge_sort_range_) are defined as static inline inside
  * sort_impl.h regardless of ALGO_SORT_LINKAGE. They will be translation-
  * unit-local functions in the resulting .c file — correct behavior, no ODR
  * issues.

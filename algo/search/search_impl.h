@@ -27,7 +27,7 @@
  *
  * Internal helper:
  * ────────────────────────────────────────────────────────────────────────────
- * algo_lower_bound_impl is always static inline regardless of
+ * algo_lower_bound_ is always static inline regardless of
  * ALGO_SEARCH_LINKAGE. It is a translation-unit-local helper shared by
  * algo_lower_bound, algo_find_sorted, and algo_equal_range. It is never
  * externally visible and is not declared in search_decl.h. Callers outside
@@ -41,17 +41,17 @@
  * when indices approach USIZE_MAX.
  *
  * algo_lower_bound — finds the first index where array[i] >= key.
- *                    Delegates to algo_lower_bound_impl after precondition checks.
+ *                    Delegates to algo_lower_bound_ after precondition checks.
  *
  * algo_upper_bound — finds the first index where array[i] > key.
  *                    Independent binary search with a mirrored pivot condition.
  *
- * algo_find_sorted — calls algo_lower_bound_impl, then verifies an exact match
- *                    at the returned position. Returns CANON_USIZE_MAX on miss.
+ * algo_find_sorted — calls algo_lower_bound_, then verifies an exact match
+ *                    at the returned position. Returns None on miss.
  *
  * algo_binary_search — thin wrapper over algo_find_sorted, returns bool.
  *
- * algo_equal_range — calls both algo_lower_bound_impl and algo_upper_bound
+ * algo_equal_range — calls both algo_lower_bound_ and algo_upper_bound
  *                    and writes the two positions into out_range[2].
  *
  * Dependency rule:
@@ -59,11 +59,12 @@
  * search_impl.h includes only:
  *   - search_mangle.h
  *   - core/primitives/types.h
- *   - core/primitives/sizes.h    (Tier 1; CANON_USIZE_MAX is types.h's)
+ *   - core/primitives/sizes.h    (Tier 1)
  *   - core/primitives/contract.h
  *   - core/primitives/compare.h
  *   - core/primitives/ptr.h
  *   - core/ownership.h
+ *   - semantics/option/option.h  (algo_find_sorted's option_usize)
  *
  * @sa search.h        — user-facing entry point (include this)
  * @sa search_mangle.h — name conventions
@@ -86,6 +87,20 @@
 #include "core/primitives/compare.h"
 #include "core/primitives/ptr.h"
 #include "core/ownership.h"
+#include "semantics/option/option.h"
+
+/* ============================================================================
+ * option_usize — an index, or None (API-004)
+ *
+ * Shared with data/bitset.h and util/str/str_view.h, under their guard: a
+ * program that makes option_usize itself first defines
+ * CANON_OPTION_USIZE_DEFINED too.
+ * ========================================================================= */
+#ifndef CANON_OPTION_USIZE_DEFINED
+#define CANON_OPTION_USIZE_DEFINED
+/* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
+CANON_OPTION(usize)
+#endif
 
 /* ============================================================================
  * Internal helper — always static inline, never externally visible
@@ -99,7 +114,7 @@
  * responsibility of each public caller — this function does none.
  *
  * The midpoint uses low + (high - low) / 2 to avoid overflow when
- * indices approach CANON_USIZE_MAX.
+ * indices approach usize's largest value.
  *
  * @param array     Pointer to first element (read-only, must not be NULL)
  * @param len       Number of elements (must be > 0)
@@ -111,7 +126,7 @@
  * @return First index in [0, len] where array[i] >= key.
  *         Returns len when all elements are strictly less than key.
  */
-static inline usize algo_lower_bound_impl(
+static inline usize algo_lower_bound_(
     const void*     array,
     usize           len,
     usize           elem_size,
@@ -144,7 +159,6 @@ static inline usize algo_lower_bound_impl(
  * This is the correct insertion point to maintain sorted order.
  *
  * Empty input (len == 0) returns 0 — the only valid insertion point.
- * Never returns CANON_USIZE_MAX.
  *
  * @param array     Pointer to first element of sorted array (borrowed, read-only)
  * @param len       Number of elements (0 is valid — returns 0)
@@ -153,7 +167,7 @@ static inline usize algo_lower_bound_impl(
  * @param cmp       Comparator — must match the sort order (borrowed)
  * @param ctx       Optional context passed to cmp (borrowed, may be NULL)
  *
- * @pre array     != NULL — triggers require_msg
+ * @pre array     != NULL, unless len == 0 — triggers require_msg
  * @pre key       != NULL — triggers require_msg
  * @pre cmp       != NULL — triggers require_msg
  * @pre elem_size >  0    — triggers require_msg
@@ -173,13 +187,13 @@ ALGO_SEARCH_LINKAGE usize algo_lower_bound(
     borrowed(algo_cmp_fn)   cmp,
     borrowed(void*)         ctx)
 {
-    require_msg(array     != NULL, "algo_lower_bound: array cannot be NULL");
+    require_msg((array != NULL) || (len == 0u), "algo_lower_bound: array cannot be NULL");
     require_msg(key       != NULL, "algo_lower_bound: key cannot be NULL");
     require_msg(cmp       != NULL, "algo_lower_bound: cmp cannot be NULL");
     require_msg(elem_size >  0u,    "algo_lower_bound: elem_size must be > 0");
 
     if (len == 0u) { return 0u; }
-    return algo_lower_bound_impl(array, len, elem_size, key, cmp, ctx);
+    return algo_lower_bound_(array, len, elem_size, key, cmp, ctx);
 }
 
 /* ============================================================================
@@ -193,7 +207,6 @@ ALGO_SEARCH_LINKAGE usize algo_lower_bound(
  * of all elements equal to key. When key is absent, lower == upper.
  *
  * Empty input (len == 0) returns 0.
- * Never returns CANON_USIZE_MAX.
  *
  * @param array     Pointer to first element of sorted array (borrowed, read-only)
  * @param len       Number of elements (0 is valid — returns 0)
@@ -202,7 +215,7 @@ ALGO_SEARCH_LINKAGE usize algo_lower_bound(
  * @param cmp       Comparator (borrowed)
  * @param ctx       Optional context (borrowed, may be NULL)
  *
- * @pre array     != NULL — triggers require_msg
+ * @pre array     != NULL, unless len == 0 — triggers require_msg
  * @pre key       != NULL — triggers require_msg
  * @pre cmp       != NULL — triggers require_msg
  * @pre elem_size >  0    — triggers require_msg
@@ -222,7 +235,7 @@ ALGO_SEARCH_LINKAGE usize algo_upper_bound(
     borrowed(algo_cmp_fn)   cmp,
     borrowed(void*)         ctx)
 {
-    require_msg(array     != NULL, "algo_upper_bound: array cannot be NULL");
+    require_msg((array != NULL) || (len == 0u), "algo_upper_bound: array cannot be NULL");
     require_msg(key       != NULL, "algo_upper_bound: key cannot be NULL");
     require_msg(cmp       != NULL, "algo_upper_bound: cmp cannot be NULL");
     require_msg(elem_size >  0u,    "algo_upper_bound: elem_size must be > 0");
@@ -244,38 +257,38 @@ ALGO_SEARCH_LINKAGE usize algo_upper_bound(
 }
 
 /* ============================================================================
- * algo_find_sorted — first exact match, or CANON_USIZE_MAX
+ * algo_find_sorted — first exact match, or None
  * ========================================================================= */
 
 /**
- * @brief Returns the index of the first element equal to key, or CANON_USIZE_MAX
+ * @brief Returns the index of the first element equal to key, or None
  *
- * Delegates to algo_lower_bound_impl, then verifies the element at the
- * returned position is an exact match. Returns CANON_USIZE_MAX on any miss.
+ * Delegates to algo_lower_bound_, then verifies the element at the
+ * returned position is an exact match. Returns None on any miss.
  *
  * Unlike algo_lower_bound, this function does not return an insertion point
- * when the key is absent — it signals failure via CANON_USIZE_MAX.
+ * when the key is absent.
  *
  * @param array     Pointer to first element of sorted array (borrowed, read-only)
- * @param len       Number of elements (0 is valid — returns CANON_USIZE_MAX)
+ * @param len       Number of elements (0 is valid — returns None)
  * @param elem_size Size in bytes of each element (must be > 0)
  * @param key       Search key (borrowed, read-only)
  * @param cmp       Comparator (borrowed)
  * @param ctx       Optional context (borrowed, may be NULL)
  *
- * @pre array     != NULL — triggers require_msg
+ * @pre array     != NULL, unless len == 0 — triggers require_msg
  * @pre key       != NULL — triggers require_msg
  * @pre cmp       != NULL — triggers require_msg
  * @pre elem_size >  0    — triggers require_msg
  * @pre array is sorted according to cmp
  *
- * @return index of first exact match, or CANON_USIZE_MAX if not found
+ * @return Some(index of the first exact match), or None if there is none
  *
  * Performance:
  * - Time:  O(log n)
  * - Space: O(1)
  */
-ALGO_SEARCH_LINKAGE usize algo_find_sorted(
+ALGO_SEARCH_LINKAGE option_usize algo_find_sorted(
     borrowed(const void*)   array,
     usize                   len,
     usize                   elem_size,
@@ -283,19 +296,19 @@ ALGO_SEARCH_LINKAGE usize algo_find_sorted(
     borrowed(algo_cmp_fn)   cmp,
     borrowed(void*)         ctx)
 {
-    require_msg(array     != NULL, "algo_find_sorted: array cannot be NULL");
+    require_msg((array != NULL) || (len == 0u), "algo_find_sorted: array cannot be NULL");
     require_msg(key       != NULL, "algo_find_sorted: key cannot be NULL");
     require_msg(cmp       != NULL, "algo_find_sorted: cmp cannot be NULL");
     require_msg(elem_size >  0u,    "algo_find_sorted: elem_size must be > 0");
 
-    if (len == 0u) { return CANON_USIZE_MAX; }
+    if (len == 0u) { return option_usize_none(); }
 
-    usize pos = algo_lower_bound_impl(array, len, elem_size, key, cmp, ctx);
+    usize pos = algo_lower_bound_(array, len, elem_size, key, cmp, ctx);
 
     if ((pos < len) && (cmp(ptr_elem_const(array, pos, elem_size), key, ctx) == 0)) {
-        return pos;
+        return option_usize_some(pos);
     }
-    return CANON_USIZE_MAX;
+    return option_usize_none();
 }
 
 /* ============================================================================
@@ -305,8 +318,7 @@ ALGO_SEARCH_LINKAGE usize algo_find_sorted(
 /**
  * @brief Returns true if an element equal to key exists in the sorted array
  *
- * Thin wrapper over algo_find_sorted. Returns true when the result is
- * not CANON_USIZE_MAX.
+ * Thin wrapper over algo_find_sorted. Returns true when it finds one.
  *
  * @param array     Pointer to first element of sorted array (borrowed, read-only)
  * @param len       Number of elements (0 is valid — returns false)
@@ -332,7 +344,7 @@ ALGO_SEARCH_LINKAGE bool algo_binary_search(
     borrowed(algo_cmp_fn)   cmp,
     borrowed(void*)         ctx)
 {
-    return algo_find_sorted(array, len, elem_size, key, cmp, ctx) != CANON_USIZE_MAX;
+    return option_usize_is_some(algo_find_sorted(array, len, elem_size, key, cmp, ctx));
 }
 
 /* ============================================================================
@@ -358,7 +370,7 @@ ALGO_SEARCH_LINKAGE bool algo_binary_search(
  * @param ctx       Optional context (borrowed, may be NULL)
  * @param out_range Output array of exactly 2 usize values (owned by caller)
  *
- * @pre array     != NULL — triggers require_msg
+ * @pre array     != NULL, unless len == 0 — triggers require_msg
  * @pre key       != NULL — triggers require_msg
  * @pre cmp       != NULL — triggers require_msg
  * @pre elem_size >  0    — triggers require_msg
@@ -381,7 +393,7 @@ ALGO_SEARCH_LINKAGE void algo_equal_range(
     borrowed(void*)         ctx,
     usize                   out_range[2])
 {
-    require_msg(array     != NULL, "algo_equal_range: array cannot be NULL");
+    require_msg((array != NULL) || (len == 0u), "algo_equal_range: array cannot be NULL");
     require_msg(key       != NULL, "algo_equal_range: key cannot be NULL");
     require_msg(cmp       != NULL, "algo_equal_range: cmp cannot be NULL");
     require_msg(elem_size >  0u,    "algo_equal_range: elem_size must be > 0");
@@ -393,6 +405,6 @@ ALGO_SEARCH_LINKAGE void algo_equal_range(
         return;
     }
 
-    out_range[0] = algo_lower_bound_impl(array, len, elem_size, key, cmp, ctx);
+    out_range[0] = algo_lower_bound_(array, len, elem_size, key, cmp, ctx);
     out_range[1] = algo_upper_bound(array, len, elem_size, key, cmp, ctx);
 }

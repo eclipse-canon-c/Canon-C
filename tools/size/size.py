@@ -153,7 +153,7 @@ for _m in ('any_all', 'filter', 'find', 'fold', 'reverse', 'search', 'sort', 'un
     GENERIC[f'algo/{_m}/{_m}.h'] = (SLICE_U32 + f'#include "algo/{_m}/{_m}.h"\n',
                                     f'DEFINE_ALGO_{_m.upper()}(u32)\n')
 GENERIC['algo/map/map.h'] = (SLICE_U32 + '#include "algo/map/map.h"\n',
-                             'DEFINE_ALGO_MAP(u32, u32)\n')
+                             'DEFINE_ALGO_MAP(u32, u32)\nDEFINE_ALGO_MAP_INPLACE(u32)\n')
 # The types more than one header defines, by their functions' prefix: each a
 # row of its own (three of them since VERIFY-329).
 SHARED = {'option_usize': 'Option<usize>',

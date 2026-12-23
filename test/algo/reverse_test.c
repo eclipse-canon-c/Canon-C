@@ -125,8 +125,10 @@ static int g_failed = 0;
 
 static int cmp_int(const void* a, const void* b, void* ctx)
 {
+    int va = *(const int*)a;
+    int vb = *(const int*)b;
     (void)ctx;
-    return *(const int*)a - *(const int*)b;
+    return (va > vb) - (va < vb);
 }
 
 /* Context-parameterized: returns 0 only when both values exceed threshold */
@@ -168,6 +170,10 @@ static void test_empty(void)
     slice_int empty = slice_int_empty();
     algo_reverse_slice_int(empty);          /* no-op */
     EXPECT(algo_is_palindrome_slice_int(empty, cmp_int, NULL) == true);
+
+    /* An empty array may have no storage (API-004) */
+    algo_reverse(NULL, 0, sizeof(int));
+    EXPECT(algo_is_palindrome(NULL, 0, sizeof(int), cmp_int, NULL));
 }
 
 /* ── test_single_element ─────────────────────────────────────────────────── */
@@ -451,10 +457,13 @@ static void reverse_fuzz_suppress_unused(void)
  *      is_palindrome(arr) == is_palindrome(reverse(arr))
  */
 
+/* Not the difference: any two int may come in, and one overflowed. */
 static int fuzz_cmp_int(const void* a, const void* b, void* ctx)
 {
+    int va = *(const int*)a;
+    int vb = *(const int*)b;
     (void)ctx;
-    return *(const int*)a - *(const int*)b;
+    return (va > vb) - (va < vb);
 }
 
 #define REVERSE_FUZZ_MAX 256

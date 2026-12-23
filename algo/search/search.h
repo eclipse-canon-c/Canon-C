@@ -44,61 +44,63 @@
  *
  * Level 1 — Generic (void* interface, works on any type):
  * ```c
- * int arr[] = {1, 2, 2, 2, 5, 7, 9};
- * int key   = 2;
+ * i32 arr[] = {1, 2, 2, 2, 5, 7, 9};
+ * i32 key   = 2;
  *
- * usize lo = algo_lower_bound(arr, 7, sizeof(int), &key, algo_cmp_int, NULL);
+ * usize lo = algo_lower_bound(arr, 7, sizeof(i32), &key, algo_cmp_i32, NULL);
  * // lo = 1 (first index where arr[i] >= 2)
  *
- * usize hi = algo_upper_bound(arr, 7, sizeof(int), &key, algo_cmp_int, NULL);
+ * usize hi = algo_upper_bound(arr, 7, sizeof(i32), &key, algo_cmp_i32, NULL);
  * // hi = 4 (first index where arr[i] > 2)
  *
- * usize idx = algo_find_sorted(arr, 7, sizeof(int), &key, algo_cmp_int, NULL);
- * // idx = 1 (first exact match), or CANON_USIZE_MAX if absent
+ * option_usize at = algo_find_sorted(arr, 7, sizeof(i32), &key, algo_cmp_i32, NULL);
+ * if (option_usize_is_some(at)) { usize idx = option_usize_unwrap(at); }
+ * // idx = 1 (first exact match); None if the key is absent
  *
- * bool found = algo_binary_search(arr, 7, sizeof(int), &key, algo_cmp_int, NULL);
+ * bool found = algo_binary_search(arr, 7, sizeof(i32), &key, algo_cmp_i32, NULL);
  * // found = true
  *
  * usize range[2];
- * algo_equal_range(arr, 7, sizeof(int), &key, algo_cmp_int, NULL, range);
+ * algo_equal_range(arr, 7, sizeof(i32), &key, algo_cmp_i32, NULL, range);
  * // range = {1, 4} — indices [1, 4) all equal 2
  * ```
  *
  * Level 2 — Typed macro (compile-time sizeof, same fn signature):
  * ```c
- * usize lo    = ALGO_LOWER_BOUND_TYPED(arr, 7, int, &key, algo_cmp_int, NULL);
- * usize hi    = ALGO_UPPER_BOUND_TYPED(arr, 7, int, &key, algo_cmp_int, NULL);
- * usize idx   = ALGO_FIND_SORTED_TYPED(arr, 7, int, &key, algo_cmp_int, NULL);
- * bool  found = ALGO_BINARY_SEARCH_TYPED(arr, 7, int, &key, algo_cmp_int, NULL);
+ * usize lo   = ALGO_LOWER_BOUND_TYPED(arr, 7, i32, &key, algo_cmp_i32, NULL);
+ * usize hi   = ALGO_UPPER_BOUND_TYPED(arr, 7, i32, &key, algo_cmp_i32, NULL);
+ * bool found = ALGO_BINARY_SEARCH_TYPED(arr, 7, i32, &key, algo_cmp_i32, NULL);
+ * option_usize at = ALGO_FIND_SORTED_TYPED(arr, 7, i32, &key, algo_cmp_i32, NULL);
  * usize range[2];
- * ALGO_EQUAL_RANGE_TYPED(arr, 7, int, &key, algo_cmp_int, NULL, range);
+ * ALGO_EQUAL_RANGE_TYPED(arr, 7, i32, &key, algo_cmp_i32, NULL, range);
  * ```
  *
  * Level 3 — Typed slice instantiation (no void*, fully optimizable):
  * ```c
- * DEFINE_SLICE(int)
- * DEFINE_ALGO_SEARCH(int)
+ * DEFINE_SLICE(i32)
+ * DEFINE_ALGO_SEARCH(i32)
  *
- * int buf[] = {1, 2, 2, 2, 5, 7, 9};
- * slice_int sv = slice_int_from(buf, 7);
- * int key = 2;
+ * i32 buf[] = {1, 2, 2, 2, 5, 7, 9};
+ * slice_i32 sv = slice_i32_from(buf, 7);
+ * i32 key = 2;
  *
- * usize lo    = algo_lower_bound_slice_int(sv, &key, algo_cmp_int, NULL);
- * usize hi    = algo_upper_bound_slice_int(sv, &key, algo_cmp_int, NULL);
- * usize idx   = algo_find_sorted_slice_int(sv, &key, algo_cmp_int, NULL);
- * bool  found = algo_binary_search_slice_int(sv, &key, algo_cmp_int, NULL);
+ * usize lo   = algo_lower_bound_slice_i32(sv, &key, algo_cmp_i32, NULL);
+ * usize hi   = algo_upper_bound_slice_i32(sv, &key, algo_cmp_i32, NULL);
+ * bool found = algo_binary_search_slice_i32(sv, &key, algo_cmp_i32, NULL);
+ * option_usize at = algo_find_sorted_slice_i32(sv, &key, algo_cmp_i32, NULL);
  * usize range[2];
- * algo_equal_range_slice_int(sv, &key, algo_cmp_int, NULL, range);
+ * algo_equal_range_slice_i32(sv, &key, algo_cmp_i32, NULL, range);
  * ```
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * EMPTY ARRAY BEHAVIOR
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  *
- * len == 0 is valid for all functions:
+ * len == 0 is valid for all functions, whatever the array's pointer, NULL
+ * too:
  *   algo_lower_bound    → 0
  *   algo_upper_bound    → 0
- *   algo_find_sorted    → CANON_USIZE_MAX  (not found)
+ *   algo_find_sorted    → None  (not found)
  *   algo_binary_search  → false
  *   algo_equal_range    → writes [0, 0)
  *
@@ -108,7 +110,7 @@
  *
  *   lower_bound   — first index where array[i] >= key; always in [0, len]
  *   upper_bound   — first index where array[i] >  key; always in [0, len]
- *   find_sorted   — first exact match index, or CANON_USIZE_MAX
+ *   find_sorted   — first exact match index, or None
  *   binary_search — bool: does an exact match exist?
  *   equal_range   — writes [lower, upper) of all equal elements into out[2]
  *
@@ -129,21 +131,21 @@
  * Generic:
  *   algo_lower_bound(array, len, elem_size, key, cmp, ctx)         → usize
  *   algo_upper_bound(array, len, elem_size, key, cmp, ctx)         → usize
- *   algo_find_sorted(array, len, elem_size, key, cmp, ctx)         → usize
+ *   algo_find_sorted(array, len, elem_size, key, cmp, ctx)         → option_usize
  *   algo_binary_search(array, len, elem_size, key, cmp, ctx)       → bool
  *   algo_equal_range(array, len, elem_size, key, cmp, ctx, out[2]) → void
  *
  * Typed macros:
  *   ALGO_LOWER_BOUND_TYPED(array, len, Type, key, cmp, ctx)         → usize
  *   ALGO_UPPER_BOUND_TYPED(array, len, Type, key, cmp, ctx)         → usize
- *   ALGO_FIND_SORTED_TYPED(array, len, Type, key, cmp, ctx)         → usize
+ *   ALGO_FIND_SORTED_TYPED(array, len, Type, key, cmp, ctx)         → option_usize
  *   ALGO_BINARY_SEARCH_TYPED(array, len, Type, key, cmp, ctx)       → bool
  *   ALGO_EQUAL_RANGE_TYPED(array, len, Type, key, cmp, ctx, out[2]) → void
  *
  * Typed instantiation (call DEFINE_ALGO_SEARCH(type) first):
  *   algo_lower_bound_slice_##type(sv, key, cmp, ctx)         → usize
  *   algo_upper_bound_slice_##type(sv, key, cmp, ctx)         → usize
- *   algo_find_sorted_slice_##type(sv, key, cmp, ctx)         → usize
+ *   algo_find_sorted_slice_##type(sv, key, cmp, ctx)         → option_usize
  *   algo_binary_search_slice_##type(sv, key, cmp, ctx)       → bool
  *   algo_equal_range_slice_##type(sv, key, cmp, ctx, out[2]) → void
  *
@@ -153,7 +155,7 @@
  * @sa search_impl.h   — pure logic (do not include directly)
  * @sa core/slice.h    — slice_##type used by DEFINE_ALGO_SEARCH
  * @sa core/primitives/compare.h — algo_cmp_fn definition
- * @sa core/primitives/types.h   — CANON_USIZE_MAX sentinel value
+ * @sa semantics/option/option.h — option_usize, an index or None
  */
 
 #ifndef CANON_ALGO_SEARCH_H
@@ -170,7 +172,7 @@
 /*
  * Set linkage to static inline before pulling in the implementation.
  * This is the header-only mode — all public functions are inlined at call sites.
- * algo_lower_bound_impl is always static inline regardless of this setting.
+ * algo_lower_bound_ is always static inline regardless of this setting.
  */
 #define ALGO_SEARCH_LINKAGE static inline
 
@@ -184,23 +186,23 @@
 
 #define ALGO_LOWER_BOUND_TYPED(array, len, Type, key, cmp, ctx) \
     algo_lower_bound((array), (usize)(len), sizeof(Type), \
-        (key), (algo_cmp_fn)(cmp), (ctx))
+        (key), (cmp), (ctx))
 
 #define ALGO_UPPER_BOUND_TYPED(array, len, Type, key, cmp, ctx) \
     algo_upper_bound((array), (usize)(len), sizeof(Type), \
-        (key), (algo_cmp_fn)(cmp), (ctx))
+        (key), (cmp), (ctx))
 
 #define ALGO_FIND_SORTED_TYPED(array, len, Type, key, cmp, ctx) \
     algo_find_sorted((array), (usize)(len), sizeof(Type), \
-        (key), (algo_cmp_fn)(cmp), (ctx))
+        (key), (cmp), (ctx))
 
 #define ALGO_BINARY_SEARCH_TYPED(array, len, Type, key, cmp, ctx) \
     algo_binary_search((array), (usize)(len), sizeof(Type), \
-        (key), (algo_cmp_fn)(cmp), (ctx))
+        (key), (cmp), (ctx))
 
 #define ALGO_EQUAL_RANGE_TYPED(array, len, Type, key, cmp, ctx, out_range) \
     algo_equal_range((array), (usize)(len), sizeof(Type), \
-        (key), (algo_cmp_fn)(cmp), (ctx), (out_range))
+        (key), (cmp), (ctx), (out_range))
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_SEARCH — typed slice variants per element type
@@ -259,7 +261,7 @@ static inline usize ALGO_UPPER_BOUND_SLICE_FN(type)( \
     return algo_upper_bound(sv.ptr, sv.len, sizeof(type), key, cmp, ctx); \
 } \
 \
-static inline usize ALGO_FIND_SORTED_SLICE_FN(type)( \
+static inline option_usize ALGO_FIND_SORTED_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(const type*)   key, \
     borrowed(algo_cmp_fn)   cmp, \
@@ -271,7 +273,7 @@ static inline usize ALGO_FIND_SORTED_SLICE_FN(type)( \
         "algo_find_sorted_slice_" #type ": cmp cannot be NULL"); \
     require_msg(sv.len == 0 || sv.ptr != NULL, \
         "algo_find_sorted_slice_" #type ": non-empty slice has NULL ptr"); \
-    if (sv.len == 0) { return CANON_USIZE_MAX; } \
+    if (sv.len == 0) { return option_usize_none(); } \
     return algo_find_sorted(sv.ptr, sv.len, sizeof(type), key, cmp, ctx); \
 } \
 \

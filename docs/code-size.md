@@ -25,7 +25,8 @@ every function a header defines, as if a program called each one.
   guard, so that a program gets it once (MISRA-TOOL-006):
   `Result<_Bool, Error>`, by eight headers, and since VERIFY-329
   `Option<usize>`, `Result<usize, Error>` and `Result<str_t, Error>`, by
-  two each. Each has a row of its own.
+  two each, the first by three of `algo/`'s too since VERIFY-330. Each has a
+  row of its own.
 - A generic module has no code until it is instantiated. It is instantiated
   for `u32` (the hashmap for a `u64` key and an `int` value), and its
   figure is every function the instantiation adds. A container built on
@@ -170,26 +171,39 @@ fewer. `str_join.h`, three where it had four: 160 to 298 fewer.
 where there is no room for them all: 88 to 182 more. `intern.h`, which
 returns a `Result`: 18 to 36 more at `-Os` and 240 to 358 at `-O2`.
 `parse.h`, with a function more, for an integer's base, and an error of its
-own for one too large: 128 to 210 more. And the tokens of six: `intern.h` 2,076 fewer, `str_view.h` 2,026,
-`file.h` 1,499 and `str_join.h` 309, `str_split.h` 2,301 more and `parse.h`
-110. The figures below are in bytes, at `-Os` as shipped unless the column
-says otherwise.
+own for one too large: 128 to 210 more. And the tokens of six: `intern.h`
+2,076 fewer, `str_view.h` 2,026, `file.h` 1,499 and `str_join.h` 309,
+`str_split.h` 2,301 more and `parse.h` 110. VERIFY-330, which gave `algo/`
+the functions of v2.0.0 (API-004), moved its eight rows but `fold.h`'s. As
+shipped: `map.h` 112 to 216 bytes more and `any_all.h` 16 to 140, whose
+slice functions check more of what they are given; `find.h` 16 to 114 more
+and `search.h`, at RV32IMAC's `-O2` 222 fewer, elsewhere 16 to 158 more,
+which return an `Option<usize>`; `reverse.h`, `sort.h`, `filter.h` and
+`unique.h`, whose contracts take a null pointer where the length is 0, 4 to
+20 more at `-Os`, and at `-O2` 184 to 312 for `reverse.h` and 4 fewer to 72
+more for the other three. With the checks off three rows moved, those of
+`find.h`, `map.h` and `search.h`: 4 to 56 more. And the tokens of the eight:
+`find.h` 2,800 more, which includes `core/memory.h` now, `search.h` 824,
+`map.h` 244, `any_all.h` 112, `filter.h` 24, `reverse.h` and `sort.h` 16
+and `unique.h` 8. The figures below are in bytes, at `-Os` as shipped unless
+the column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 45,580 | 31,442 | 62,702 | 45,746 |
-| cortex-m4 | 44,970 | 31,392 | 60,078 | 44,130 |
-| rv32imac | 53,794 | 36,312 | 73,562 | 51,854 |
+| cortex-m0plus | 45,854 | 31,492 | 63,604 | 45,828 |
+| cortex-m4 | 45,288 | 31,458 | 60,690 | 44,210 |
+| rv32imac | 54,092 | 36,380 | 74,120 | 51,928 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 13,578 of 44,970 bytes, and about a quarter at `-O2`, 15,948 of
-60,078 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
+Cortex-M4, 13,830 of 45,288 bytes, and about a quarter at `-O2`, 16,480 of
+60,690 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
 VERIFY-311, whose header has no check, 12,364 of 41,498 and 14,498 of
 55,228; before VERIFY-314, of 42,634 and 56,478; before VERIFY-317, of
 42,510 and 56,384; before VERIFY-328, 13,528 of 44,370 and 15,638 of
-59,272; before VERIFY-329, 13,582 of 44,530 and 15,522 of 59,244).
+59,272; before VERIFY-329, 13,582 of 44,530 and 15,522 of 59,244; before
+VERIFY-330, 13,578 of 44,970 and 15,948 of 60,078).
 `require()` stays on in release builds by design
 (`core/primitives/contract.h`); a program whose contracts are proved can
 turn it off with `CANON_NO_REQUIRE`.
@@ -198,15 +212,15 @@ turn it off with `CANON_NO_REQUIRE`.
 
 | header | functions | Cortex-M0+ | Cortex-M4 | RV32 | Cortex-M4, checks off | Cortex-M4, -O2 | tokens |
 |--------|----------:|-----------:|----------:|-----:|---------------------:|---------------:|------:|
-| `algo/any_all/any_all.h` | 4 | 424 | 400 | 572 | 188 | 488 | 8,652 |
-| `algo/filter/filter.h` | 2 | 364 | 352 | 466 | 180 | 400 | 10,602 |
-| `algo/find/find.h` | 3 | 396 | 376 | 506 | 176 | 396 | 8,651 |
+| `algo/any_all/any_all.h` | 4 | 480 | 472 | 636 | 188 | 504 | 8,764 |
+| `algo/filter/filter.h` | 2 | 376 | 368 | 486 | 180 | 472 | 10,626 |
+| `algo/find/find.h` | 3 | 412 | 404 | 540 | 194 | 472 | 11,451 |
 | `algo/fold/fold.h` | 2 | 272 | 268 | 330 | 114 | 284 | 4,724 |
-| `algo/map/map.h` | 4 | 484 | 476 | 638 | 188 | 496 | 7,554 |
-| `algo/reverse/reverse.h` | 4 | 488 | 468 | 634 | 210 | 668 | 10,742 |
-| `algo/search/search.h` | 11 | 1,392 | 1,312 | 1,668 | 496 | 1,894 | 10,237 |
-| `algo/sort/sort.h` | 8 | 1,068 | 1,072 | 1,450 | 776 | 2,316 | 11,444 |
-| `algo/unique/unique.h` | 2 | 276 | 264 | 366 | 130 | 304 | 10,472 |
+| `algo/map/map.h` | 4 | 600 | 588 | 786 | 202 | 612 | 7,798 |
+| `algo/reverse/reverse.h` | 4 | 496 | 476 | 642 | 210 | 852 | 10,758 |
+| `algo/search/search.h` | 11 | 1,446 | 1,386 | 1,684 | 530 | 2,022 | 11,061 |
+| `algo/sort/sort.h` | 8 | 1,076 | 1,076 | 1,454 | 776 | 2,332 | 11,460 |
+| `algo/unique/unique.h` | 2 | 280 | 268 | 370 | 130 | 308 | 10,480 |
 | `core/arena.h` | 22 | 1,034 | 978 | 1,238 | 428 | 1,438 | 9,062 |
 | `core/memory.h` | 27 | 1,324 | 1,200 | 1,592 | 660 | 1,388 | 7,375 |
 | `core/ownership.h` | 0 | 0 | 0 | 0 | 0 | 0 | 362 |

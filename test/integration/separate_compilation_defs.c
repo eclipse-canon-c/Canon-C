@@ -15,8 +15,27 @@
 
 /* The definition side of separate_compilation_test (VERIFY-049): one
  * translation unit, external linkage, as the headers' examples show. It
- * does not include the shared header: definitions and declarations meet
- * only at link time, which is what the test checks. */
+ * does not include the shared header: the containers' definitions and
+ * declarations meet only at link time, which is what the test checks.
+ * algo/'s generic functions are declared here too, as a module's own .c file
+ * has them through its header, and the compiler compares each definition
+ * with its declaration (VERIFY-330). */
+#include "algo/any_all/any_all_decl.h"
+#include "algo/any_all/any_all_defn.h"
+#include "algo/filter/filter_decl.h"
+#include "algo/filter/filter_defn.h"
+#include "algo/find/find_decl.h"
+#include "algo/find/find_defn.h"
+#include "algo/map/map_decl.h"
+#include "algo/map/map_defn.h"
+#include "algo/reverse/reverse_decl.h"
+#include "algo/reverse/reverse_defn.h"
+#include "algo/search/search_decl.h"
+#include "algo/search/search_defn.h"
+#include "algo/sort/sort_decl.h"
+#include "algo/sort/sort_defn.h"
+#include "algo/unique/unique_decl.h"
+#include "algo/unique/unique_defn.h"
 #include "semantics/option/option_defn.h"
 #include "data/vec/vec_defn.h"
 #include "data/deque/deque_defn.h"

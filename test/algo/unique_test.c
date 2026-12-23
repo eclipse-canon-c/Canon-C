@@ -176,6 +176,9 @@ static void test_empty(void)
     slice_int empty = slice_int_empty();
     n = algo_unique_slice_int(empty, cmp_int, NULL);
     EXPECT(n == 0);
+
+    /* An empty array may have no storage (API-004) */
+    EXPECT(algo_unique(NULL, 0, sizeof(int), cmp_int, NULL) == 0);
 }
 
 /* ── test_single_element ─────────────────────────────────────────────────── */

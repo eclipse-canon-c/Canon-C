@@ -1081,3 +1081,97 @@ one too long for the arena, a full table and a full arena, "010" and
 "08:30", a number past each type's end, and `log.h` after a macro named
 `LOG_INFO`. `test/integration/header_combination_test.c` includes the
 headers that share a `Result` or an `Option` together (VERIFY-329).
+
+## API-004 — algo/ passes the caller's context everywhere, and says "none" as an Option
+
+This entry records the review of `algo/`'s functions before v2.0.0, the
+first release that would hold them to their names and types: what a
+function given to them receives, what an empty or a short array means, and
+what a search returns that found nothing.
+
+| Field          | Value                                                             |
+| -------------- | ----------------------------------------------------------------- |
+| Status         | Shipped (VERIFY-330)                                              |
+| Scope          | `algo/`'s nine modules                                            |
+| Category       | A — Public API shape. See `docs/decision-families.md`.            |
+| Cross-refs     | API-003, the same review of `util/`; VERIFY-330, the change and its pins; `RELEASES.md`, "Since v1.3.0". |
+
+### The question
+
+The nine modules have one design: a generic function on `void*`, a macro
+that gives it the element's size, and functions made for a slice of one
+type. They did not keep it everywhere:
+
+- **Map's functions had no context.** A comparator, a predicate and a
+  fold's function receive the caller's `void* ctx`; a map's did not, so a
+  scale or an offset had to be a global variable.
+- **One macro made two functions.** `DEFINE_ALGO_MAP(int, double)` made a
+  map from `int` into `double` and a map in place on `int`. A second map
+  from `int` made the second one twice, an error, and so needed another
+  macro, and a map in place alone a third.
+- **A map cut short in silence.** Where the output slice was shorter than
+  the input, as many elements were mapped as it had room for, and nothing
+  said so.
+- **"Not found" as a number.** `algo_find_index_slice_T` and
+  `algo_find_sorted` returned `CANON_USIZE_MAX`, an index like another to
+  the compiler, where `algo_find_slice_T` beside them returned an
+  `Option`.
+- **A macro with two forms.** `ALGO_FOLD_RESULT` was an expression in GNU
+  C, and under `CANON_NO_GNU_EXTENSIONS` a statement with a seventh
+  argument: a program written for one did not compile with the other. No
+  test called it; the test had a copy of its loop.
+- **An empty array that was refused.** The slice functions took an empty
+  slice whose pointer is NULL. The generic functions failed their contract
+  for the same array, which is what a `dynvec` has before its first push.
+- **A cast that hid a wrong function.** Each typed macro cast the function
+  it was given: one of another type, with a `const int*` for the
+  `const void*`, compiled, and C does not define what calling it does.
+
+### The decision
+
+Decided by the author, 2026-12-22.
+
+- **Every function given to `algo/` receives the context**, map's too, last,
+  and may ignore it.
+- **One macro, one function.** `DEFINE_ALGO_MAP(in_type, out_type)` makes
+  the map from one slice into another, whose types may be the same;
+  `DEFINE_ALGO_MAP_INPLACE(type)` the map of a slice in place.
+- **An output shorter than the input is a failed contract**, as it is for
+  `mem_copy_bytes`; with the checks off nothing is written. To map a part,
+  pass a part: `slice_T_take(sv, n)`.
+- **An index that may not be there is an `option_usize`**, as in `util/`.
+  The bound searches keep their `usize`: a bound is always there.
+- **`ALGO_FOLD_RESULT` and `ALGO_FOLD_RESULT_VEC` have one form**, a
+  statement whose last argument receives the result, with every compiler
+  and every setting.
+- **NULL with the length 0 is an empty array**, at each level, and NULL with
+  a length a failed contract.
+- **No macro casts the function it is given**: the compiler checks its type.
+
+The rest stays as it was: any and all, filter, reverse, sort, unique and the
+bound searches do what they did, and take what they took.
+
+### Compatibility
+
+These are changes since v1.3.0, which is not changed; `RELEASES.md` has each
+name with what to write instead. A program that is not changed does not
+build where a decision above changes a type, a name or a number of
+arguments. What builds and behaves otherwise: an output slice shorter than
+the input, and a NULL array, as above.
+
+`option_usize` is made by the first header that needs it, under
+`CANON_OPTION_USIZE_DEFINED` (API-003): `algo/find/find.h` and
+`algo/search/search.h` are two of them now.
+
+### Verification
+
+`algo/` is tested, not proved. Each decision but the last has a test that
+fails without it: the context at each of map's six forms, two maps from one
+type in one file, a shorter and a longer output, a search that finds
+nothing, a fold that stops as the body of an `if`, and a NULL array of
+length 0 at every generic function. The last is the compiler's to hold:
+given a function of another type, GCC 14 and Clang 18 refuse the program,
+and GCC 13 and TinyCC warn. `test/integration/separate_compilation_test.c`
+calls `algo/`'s functions through their declarations alone, for the first
+time, and `header_combination_test.c` includes the nine modules together
+(VERIFY-330).

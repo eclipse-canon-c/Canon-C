@@ -37,13 +37,16 @@
  * Function pointer types:
  * ────────────────────────────────────────────────────────────────────────────
  * algo_map_fn:
- *   void (*)(void* out, const void* in)
+ *   void (*)(void* out, const void* in, void* ctx)
  *   Receives a writable pointer to the output element and a read-only
  *   pointer to the input element. Must write exactly one output element.
  *
  * algo_map_inplace_fn:
- *   void (*)(void* elem)
+ *   void (*)(void* elem, void* ctx)
  *   Receives a writable pointer to the element. Modifies it in place.
+ *
+ * ctx is the caller's, passed through unchanged, as in every other function
+ * of algo/ that takes one (API-004); it may be NULL.
  *
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────
@@ -75,8 +78,10 @@
 #include "core/ownership.h"
 
 /* ============================================================================
- * Function pointer types
+ * Function pointer types — map_decl.h's too, under the same guard
  * ========================================================================= */
+#ifndef CANON_ALGO_MAP_FN_DEFINED
+#define CANON_ALGO_MAP_FN_DEFINED
 
 /**
  * @brief Transformation function for algo_map (cross-type)
@@ -87,8 +92,9 @@
  *
  * @param out Writable pointer to the output element slot (borrowed)
  * @param in  Read-only pointer to the input element (borrowed)
+ * @param ctx The context given to algo_map (borrowed, may be NULL)
  */
-typedef void (*algo_map_fn)(void* out, const void* in);
+typedef void (*algo_map_fn)(void* out, const void* in, void* ctx);
 
 /**
  * @brief Transformation function for algo_map_inplace (same-type)
@@ -98,8 +104,11 @@ typedef void (*algo_map_fn)(void* out, const void* in);
  * pointer. Must not retain the pointer beyond the call.
  *
  * @param elem Writable pointer to the element (borrowed)
+ * @param ctx  The context given to algo_map_inplace (borrowed, may be NULL)
  */
-typedef void (*algo_map_inplace_fn)(void* elem);
+typedef void (*algo_map_inplace_fn)(void* elem, void* ctx);
+
+#endif /* CANON_ALGO_MAP_FN_DEFINED */
 
 /* ============================================================================
  * algo_map — element-wise cross-type transformation over flat arrays
@@ -122,9 +131,10 @@ typedef void (*algo_map_inplace_fn)(void* elem);
  * @param out_elem_size Size in bytes of each output element (must be > 0)
  * @param in_elem_size  Size in bytes of each input element (must be > 0)
  * @param fn           Transformation function (borrowed)
+ * @param ctx          Optional context passed to fn (borrowed, may be NULL)
  *
- * @pre out != NULL        — triggers require_msg
- * @pre in  != NULL        — triggers require_msg
+ * @pre out != NULL, unless len == 0 — triggers require_msg
+ * @pre in  != NULL, unless len == 0 — triggers require_msg
  * @pre fn  != NULL        — triggers require_msg
  * @pre out_elem_size > 0  — triggers require_msg
  * @pre in_elem_size  > 0  — triggers require_msg
@@ -144,17 +154,19 @@ ALGO_MAP_LINKAGE void algo_map(
     usize                   len,
     usize                   out_elem_size,
     usize                   in_elem_size,
-    borrowed(algo_map_fn)   fn)
+    borrowed(algo_map_fn)   fn,
+    borrowed(void*)         ctx)
 {
-    require_msg(out           != NULL, "algo_map: out cannot be NULL");
-    require_msg(in            != NULL, "algo_map: in cannot be NULL");
+    require_msg((out != NULL) || (len == 0u), "algo_map: out cannot be NULL");
+    require_msg((in  != NULL) || (len == 0u), "algo_map: in cannot be NULL");
     require_msg(fn            != NULL, "algo_map: fn cannot be NULL");
     require_msg(out_elem_size >  0u,    "algo_map: out_elem_size must be > 0");
     require_msg(in_elem_size  >  0u,    "algo_map: in_elem_size must be > 0");
 
     for (usize i = 0; i < len; i++) {
         fn(ptr_elem(out, i, out_elem_size),
-           ptr_elem_const(in, i, in_elem_size));
+           ptr_elem_const(in, i, in_elem_size),
+           ctx);
     }
 }
 
@@ -178,8 +190,9 @@ ALGO_MAP_LINKAGE void algo_map(
  * @param len       Number of elements to process (0 is valid — no-op)
  * @param elem_size Size in bytes of each element (must be > 0)
  * @param fn        In-place transformation function (borrowed)
+ * @param ctx       Optional context passed to fn (borrowed, may be NULL)
  *
- * @pre base      != NULL — triggers require_msg
+ * @pre base      != NULL, unless len == 0 — triggers require_msg
  * @pre fn        != NULL — triggers require_msg
  * @pre elem_size >  0    — triggers require_msg
  *
@@ -195,13 +208,14 @@ ALGO_MAP_LINKAGE void algo_map_inplace(
     borrowed(void*)                 base,
     usize                           len,
     usize                           elem_size,
-    borrowed(algo_map_inplace_fn)   fn)
+    borrowed(algo_map_inplace_fn)   fn,
+    borrowed(void*)                 ctx)
 {
-    require_msg(base      != NULL, "algo_map_inplace: base cannot be NULL");
+    require_msg((base != NULL) || (len == 0u), "algo_map_inplace: base cannot be NULL");
     require_msg(fn        != NULL, "algo_map_inplace: fn cannot be NULL");
     require_msg(elem_size >  0u,    "algo_map_inplace: elem_size must be > 0");
 
     for (usize i = 0; i < len; i++) {
-        fn(ptr_elem(base, i, elem_size));
+        fn(ptr_elem(base, i, elem_size), ctx);
     }
 }

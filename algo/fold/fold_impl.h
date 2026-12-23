@@ -22,16 +22,15 @@
  * no single linkage-controlled function that covers all types. The typed
  * accumulator and element types are caller-determined at the macro call site.
  *
- * fold_impl.h therefore contains only the C99 fallback helper for
- * ALGO_FOLD_RESULT when CANON_NO_GNU_EXTENSIONS is defined. The main
- * macro interfaces (ALGO_FOLD, ALGO_FOLD_RESULT, DEFINE_ALGO_FOLD)
- * live entirely in fold.h.
+ * fold_impl.h therefore contains only result_bool_Error's instantiation,
+ * which the fallible fold needs. The macro interfaces (ALGO_FOLD,
+ * ALGO_FOLD_RESULT, DEFINE_ALGO_FOLD) live entirely in fold.h.
  *
- * The ALGO_FOLD_RESULT C99 fallback here uses a do-while macro with an
- * explicit out-result parameter rather than a helper function with unsafe
- * function pointer casts. This avoids undefined behavior from casting
- * typed fold functions (e.g. result_bool_Error (*)(int*, const int*, void*))
- * to untyped void* function pointers.
+ * ALGO_FOLD_RESULT is a do-while macro with an explicit out-result parameter
+ * rather than a helper function with unsafe function pointer casts. This
+ * avoids undefined behavior from casting typed fold functions (e.g.
+ * result_bool_Error (*)(int*, const int*, void*)) to untyped void* function
+ * pointers.
  *
  * Do NOT include this file directly. Include fold.h (header-only) or
  * use fold_decl.h + fold_defn.h for separate compilation.

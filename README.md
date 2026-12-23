@@ -669,10 +669,12 @@ macro-based operations at Levels 1 and 2 (`ALGO_FOLD`, `ALGO_FOLD_RESULT`)
 and typed slice functions at Level 3 (`DEFINE_ALGO_FOLD`). The deviation
 is documented in `fold.h`.
 
-`map/` supports cross-type transformation (different input and output types).
-When multiple cross-type mappings share the same input type, use
-`DEFINE_ALGO_MAP` for the first and `DEFINE_ALGO_MAP_CROSS` for subsequent
-calls to avoid redefinition of the in-place variant.
+`map/` transforms one slice into another, whose type may differ
+(`DEFINE_ALGO_MAP`), or a slice in place (`DEFINE_ALGO_MAP_INPLACE`).
+
+Every function given to `algo/` receives the caller's context, `void* ctx`,
+and none is cast on its way: the compiler checks its type. An empty array may
+be `NULL`. An index that may not be there is an `option_usize`.
 
 **Goal:** Apply operations to collections **predictably and generically**,
 with opt-in typed instantiation for cases where full type visibility matters.

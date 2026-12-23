@@ -15,7 +15,7 @@
 
 /**
  * @file separate_compilation_test.c
- * @brief The separate-compilation path of vec, stack, deque and queue
+ * @brief The separate-compilation path of vec, stack, deque, queue and algo/
  *
  * VERIFY-049 S1: DECLARE_VEC and DECLARE_DEQUE did not compile at all
  * (`borrowed((type)*)` expands to `(type)*`), and no test used any DECLARE_*
@@ -24,6 +24,10 @@
  * declarations come from separate_compilation_api.h, the definitions from
  * separate_compilation_defs.c, a second translation unit linked in, and each
  * container is used through the declarations alone.
+ *
+ * VERIFY-330: algo/'s generic functions the same way. Each module documents
+ * the pair X_decl.h and X_defn.h, and no test had built one: map's two gave
+ * its function types twice, which C99 does not allow.
  */
 #define CANON_CONTRACT_IMPL
 #include "separate_compilation_api.h"
@@ -76,10 +80,70 @@ static void test_queue(void) {
     EXPECT(queue_SepTask_len(&q) == 1);
 }
 
+static int cmp_int(const void* a, const void* b, void* ctx) {
+    int x = *(const int*)a;
+    int y = *(const int*)b;
+    (void)ctx;
+    return (x > y) - (x < y);
+}
+
+static bool above(const void* elem, void* ctx) {
+    return *(const int*)elem > *(const int*)ctx;
+}
+
+static void scale(void* out, const void* in, void* ctx) {
+    *(long*)out = (long)(*(const int*)in) * (*(const int*)ctx);
+}
+
+static void add(void* elem, void* ctx) {
+    *(int*)elem += *(const int*)ctx;
+}
+
+static void test_algo_order(void) {
+    int a[4] = {5, 3, 3, 1};
+    int key = 3;
+    usize range[2] = {9, 9};
+    algo_sort(a, 4, sizeof(int), cmp_int, NULL, NULL);
+    EXPECT(algo_is_sorted(a, 4, sizeof(int), cmp_int, NULL));
+    EXPECT(algo_lower_bound(a, 4, sizeof(int), &key, cmp_int, NULL) == 1);
+    EXPECT(algo_upper_bound(a, 4, sizeof(int), &key, cmp_int, NULL) == 3);
+    algo_equal_range(a, 4, sizeof(int), &key, cmp_int, NULL, range);
+    EXPECT(range[0] == 1 && range[1] == 3);
+    EXPECT(algo_binary_search(a, 4, sizeof(int), &key, cmp_int, NULL));
+    option_usize at = algo_find_sorted(a, 4, sizeof(int), &key, cmp_int, NULL);
+    EXPECT(option_usize_is_some(at) && at.value == 1);
+    EXPECT(!algo_is_palindrome(a, 4, sizeof(int), cmp_int, NULL));
+    EXPECT(algo_unique(a, 4, sizeof(int), cmp_int, NULL) == 3);
+    algo_reverse(a, 3, sizeof(int));
+    EXPECT(a[0] == 5 && a[1] == 3 && a[2] == 1);
+}
+
+static void test_algo_elements(void) {
+    int  a[3] = {1, 2, 3};
+    int  kept[3] = {0, 0, 0};
+    long out[3] = {0, 0, 0};
+    int  limit = 1;
+    usize index = 9;
+    const void* elem = NULL;
+    EXPECT(algo_any(a, 3, sizeof(int), above, &limit));
+    EXPECT(!algo_all(a, 3, sizeof(int), above, &limit));
+    EXPECT(algo_find(a, 3, sizeof(int), above, &limit, &index, &elem));
+    EXPECT(index == 1 && elem == &a[1]);
+    EXPECT(algo_filter(kept, 3, a, 3, sizeof(int), above, &limit) == 2);
+    EXPECT(kept[0] == 2 && kept[1] == 3);
+    limit = 10;
+    algo_map(out, a, 3, sizeof(long), sizeof(int), scale, &limit);
+    EXPECT(out[0] == 10L && out[2] == 30L);
+    algo_map_inplace(a, 3, sizeof(int), add, &limit);
+    EXPECT(a[0] == 11 && a[2] == 13);
+}
+
 int main(void) {
     test_vec();
     test_stack();
     test_queue();
+    test_algo_order();
+    test_algo_elements();
     if (g_failures) { printf("FAIL  separate_compilation_test  (%d failure(s))\n", g_failures); return 1; }
     printf("OK  separate_compilation_test  (all assertions passed)\n");
     return 0;

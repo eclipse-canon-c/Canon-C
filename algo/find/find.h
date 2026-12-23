@@ -59,8 +59,8 @@
  * option_int opt = algo_find_slice_int(sv, is_negative, NULL);
  * if (option_int_is_some(opt)) { int val = option_int_unwrap(opt); }
  *
- * usize idx = algo_find_index_slice_int(sv, is_negative, NULL);
- * if (idx != CANON_USIZE_MAX) { ... }
+ * option_usize at = algo_find_index_slice_int(sv, is_negative, NULL);
+ * if (option_usize_is_some(at)) { usize idx = option_usize_unwrap(at); }
  * ```
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -75,15 +75,10 @@
  *
  * Typed instantiation (call DEFINE_ALGO_FIND(type) first):
  *   algo_find_slice_##type(sv, pred, ctx) → option_##type
- *   algo_find_index_slice_##type(sv, pred, ctx) → usize (CANON_USIZE_MAX if not found)
+ *   algo_find_index_slice_##type(sv, pred, ctx) → option_usize
  *
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * NOT-FOUND SENTINEL
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- *
- * algo_find_index_slice_##type returns CANON_USIZE_MAX (from types.h)
- * when no element matches. This is the maximum value of usize — it is
- * never a valid index into any array that fits in memory.
+ * An empty sequence, len == 0, is valid whatever its pointer, NULL too:
+ * nothing is found.
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * PERFORMANCE
@@ -119,9 +114,8 @@
  *              multiply. Best codegen; preferred when the element value
  *              is needed.
  *   Level 3 — Index variant (algo_find_index_slice_##type): returns the
- *              raw index. Use when position matters more than the value.
- *              Same codegen as algo_find_slice_##type but avoids option
- *              construction overhead for types where that matters.
+ *              index, an option_usize. Use when position matters more than
+ *              the value; no element is copied.
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * PREDICATE SIGNATURE
@@ -139,8 +133,8 @@
  * @sa find_defn.h    — definition for separate compilation
  * @sa find_impl.h    — pure logic (do not include directly)
  * @sa core/primitives/compare.h  — algo_pred_fn definition
- * @sa core/primitives/types.h    — CANON_USIZE_MAX
- * @sa semantics/option/option.h  — option_##type returned by slice variant
+ * @sa semantics/option/option.h  — option_##type and option_usize, returned by
+ *                                  the slice variants
  */
 
 #ifndef CANON_ALGO_FIND_H
@@ -151,6 +145,7 @@
 #include "core/primitives/contract.h"
 #include "core/primitives/compare.h"
 #include "core/primitives/ptr.h"
+#include "core/memory.h"
 #include "core/slice.h"
 #include "core/ownership.h"
 #include "semantics/option/option.h"
@@ -164,6 +159,17 @@
 #include "find_impl.h"   /* implementation logic — NOT find_defn.h */
 
 #undef ALGO_FIND_LINKAGE
+
+/*
+ * option_usize, an index or None (API-004): shared with data/bitset.h and
+ * util/str/str_view.h, under their guard. A program that makes option_usize
+ * itself first defines CANON_OPTION_USIZE_DEFINED too.
+ */
+#ifndef CANON_OPTION_USIZE_DEFINED
+#define CANON_OPTION_USIZE_DEFINED
+/* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
+CANON_OPTION(usize)
+#endif
 
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macro — recommended for direct array use
@@ -189,7 +195,7 @@
 #define ALGO_FIND_TYPED(base, len, Type, pred, ctx, out_index, out_elem_ptr) \
     algo_find( \
         (base), (len), sizeof(Type), \
-        (algo_pred_fn)(pred), (ctx), \
+        (pred), (ctx), \
         (out_index), \
         (const void**)(out_elem_ptr))
 
@@ -208,16 +214,16 @@
  * Prerequisites (must be called before this macro):
  * - DEFINE_SLICE(type)  — provides slice_##type
  * - CANON_OPTION(type)  — provides option_##type, option_##type##_some(),
- *                         option_##type##_none()
+ *                         option_##type##_none(). For usize this header
+ *                         has it already.
  *
  * Generated functions:
  *
  *   algo_find_slice_##type(sv, pred, ctx) → option_##type
  *     Returns Some(value) on first match, None if empty or no match.
  *
- *   algo_find_index_slice_##type(sv, pred, ctx) → usize
- *     Returns the index of the first match.
- *     Returns CANON_USIZE_MAX if not found — never a valid array index.
+ *   algo_find_index_slice_##type(sv, pred, ctx) → option_usize
+ *     Returns Some(index) of the first match, None if empty or no match.
  *
  * Empty slice safety: sv.ptr may be NULL when sv.len == 0 (valid per
  * slice.h). The loop never executes when sv.len == 0. Only pred is
@@ -243,7 +249,7 @@
  *     int val = option_int_unwrap(opt); // val == -2
  * }
  *
- * usize idx = algo_find_index_slice_int(sv, is_negative, NULL); // idx == 2
+ * option_usize at = algo_find_index_slice_int(sv, is_negative, NULL); // Some(2)
  * ```
  */
 #define DEFINE_ALGO_FIND(type) \
@@ -276,14 +282,12 @@ static inline option_##type ALGO_FIND_SLICE_FN(type)( \
 /** \
  * @brief Returns the index of the first element in slice_##type satisfying pred \
  * \
- * Returns CANON_USIZE_MAX if no element matches — never a valid index. \
- * \
  * @param sv   Input slice (borrowed, read-only) \
  * @param pred Predicate function (algo_pred_fn) \
  * @param ctx  Optional context (borrowed, may be NULL) \
- * @return usize — index of first match, or CANON_USIZE_MAX if not found \
+ * @return option_usize — Some(index) of the first match, None if not found or empty \
  */ \
-static inline usize ALGO_FIND_INDEX_SLICE_FN(type)( \
+static inline option_usize ALGO_FIND_INDEX_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_pred_fn)  pred, \
     borrowed(void*)         ctx) \
@@ -293,9 +297,9 @@ static inline usize ALGO_FIND_INDEX_SLICE_FN(type)( \
     require_msg(sv.len == 0 || sv.ptr != NULL, \
         "algo_find_index_slice_" #type ": non-empty slice has NULL ptr"); \
     for (usize _i = 0; _i < sv.len; _i++) { \
-        if (pred(&sv.ptr[_i], ctx)) { return _i; } \
+        if (pred(&sv.ptr[_i], ctx)) { return option_usize_some(_i); } \
     } \
-    return CANON_USIZE_MAX; \
+    return option_usize_none(); \
 }
 
 #endif /* CANON_ALGO_FIND_H */

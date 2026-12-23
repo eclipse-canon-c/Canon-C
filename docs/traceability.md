@@ -55,7 +55,7 @@
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
 | **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 8 Shape-B cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover` |
-| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; 2280 / 2426 (94.0%) at VERIFY-311's, measured here, `saturating.h` 190 / 190; 2310 / 2456 (94.1%) at VERIFY-317's, measured here, `crc.h` 30 / 30; 2335 / 2464 (94.8%) at VERIFY-328's, measured here, `file.h` 45 / 54; 2336 / 2450 (95.3%) at VERIFY-329's, measured here, `file.h` 51 / 54; lines, functions and branches in the results table below, and how they were read in the note under it |
+| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; 2280 / 2426 (94.0%) at VERIFY-311's, measured here, `saturating.h` 190 / 190; 2310 / 2456 (94.1%) at VERIFY-317's, measured here, `crc.h` 30 / 30; 2335 / 2464 (94.8%) at VERIFY-328's, measured here, `file.h` 45 / 54; 2336 / 2450 (95.3%) at VERIFY-329's, measured here, `file.h` 51 / 54, and the same at VERIFY-330's; lines, functions and branches in the results table below, and how they were read in the note under it |
 
 > **Note (2026-11-01).** Until today this card described CI #1317
 > (9f7a9d0, 2026-09-29), and the notes below brought it forward one run at
@@ -270,10 +270,18 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 98.7%      | 3303       | 3347       |
-| Functions  | 99.6%      | 832        | 835        |
+| Lines      | 98.7%      | 3308       | 3352       |
+| Functions  | 99.5%      | 844        | 848        |
 | Branches   | 95.4%      | 2082       | 2183       |
 | MC/DC      | 95.3%      | 2336       | 2450       |
+
+> **Brought up to VERIFY-330's change, 2026-12-23.** VERIFY-330 gives
+> `algo/` its functions of v2.0.0 (API-004) and their tests. Measured with
+> the job's steps, no row of the MC/DC table moves: the job builds with the
+> contracts off, and what `algo/`'s functions decide beside them is what
+> they decided. Five lines more, all covered, and `Option<usize>`'s functions
+> counted at three headers more, one of them called nowhere at
+> `search_decl.h`.
 
 > **Brought up to VERIFY-329's change, 2026-12-23.** VERIFY-329 gives
 > `util/` its functions of v2.0.0 (API-003) and their tests. Measured with

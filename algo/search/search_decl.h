@@ -35,7 +35,7 @@
  *
  * For header-only usage with static linkage, use search.h directly.
  *
- * Note: algo_lower_bound_impl is an internal helper and is NOT declared
+ * Note: algo_lower_bound_ is an internal helper and is NOT declared
  * here. It is always translation-unit-local and never part of the public API.
  *
  * Dependency rule:
@@ -56,6 +56,20 @@
 #include "core/primitives/sizes.h"
 #include "core/primitives/compare.h"
 #include "core/ownership.h"
+#include "semantics/option/option.h"
+
+/* ============================================================================
+ * option_usize — an index, or None (API-004)
+ *
+ * Shared with data/bitset.h and util/str/str_view.h, under their guard: a
+ * program that makes option_usize itself first defines
+ * CANON_OPTION_USIZE_DEFINED too.
+ * ========================================================================= */
+#ifndef CANON_OPTION_USIZE_DEFINED
+#define CANON_OPTION_USIZE_DEFINED
+/* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
+CANON_OPTION(usize)
+#endif
 
 /* ============================================================================
  * External function declarations
@@ -88,11 +102,11 @@ extern usize algo_upper_bound(
     borrowed(void*)         ctx);
 
 /**
- * @brief Returns the index of the first exact match, or CANON_USIZE_MAX
+ * @brief Returns the index of the first exact match, or None
  *
  * @sa search.h for full documentation
  */
-extern usize algo_find_sorted(
+extern option_usize algo_find_sorted(
     borrowed(const void*)   array,
     usize                   len,
     usize                   elem_size,

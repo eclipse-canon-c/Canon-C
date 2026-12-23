@@ -19,8 +19,8 @@
  *
  * This is the entry point for header-only usage. Including this file
  * generates statically-inlined implementations of algo_map and
- * algo_map_inplace, plus typed macro wrappers and the DEFINE_ALGO_MAP
- * instantiation macro.
+ * algo_map_inplace, plus typed macro wrappers and the DEFINE_ALGO_MAP and
+ * DEFINE_ALGO_MAP_INPLACE instantiation macros.
  *
  * For separate compilation (external linkage), use map_decl.h in
  * headers and map_defn.h in exactly one .c file instead.
@@ -31,89 +31,91 @@
  *
  * Level 1 — Generic (void* interface, works on any type):
  * ```c
- * static void int_to_double(void* out, const void* in) {
- *     *(double*)out = (double)(*(const int*)in);
+ * static void scale(void* out, const void* in, void* ctx) {
+ *     *(double*)out = (double)(*(const int*)in) * (*(const double*)ctx);
  * }
  *
  * int    input[4]  = {1, 2, 3, 4};
  * double output[4] = {0};
- * algo_map(output, input, 4, sizeof(double), sizeof(int), int_to_double);
- * // output = {1.0, 2.0, 3.0, 4.0}
+ * double factor    = 0.5;
+ * algo_map(output, input, 4, sizeof(double), sizeof(int), scale, &factor);
+ * // output = {0.5, 1.0, 1.5, 2.0}
  *
- * static void increment(void* elem) {
+ * static void increment(void* elem, void* ctx) {
+ *     (void)ctx;
  *     (*(int*)elem)++;
  * }
- * algo_map_inplace(input, 4, sizeof(int), increment);
+ * algo_map_inplace(input, 4, sizeof(int), increment, NULL);
  * // input = {2, 3, 4, 5}
  * ```
  *
  * Level 2 — Typed macro (compile-time sizeof, same fn signature):
  * ```c
- * ALGO_MAP_TYPED(output, input, 4, double, int, int_to_double);
- * ALGO_MAP_INPLACE_TYPED(input, 4, int, increment);
+ * ALGO_MAP_TYPED(output, input, 4, double, int, scale, &factor);
+ * ALGO_MAP_INPLACE_TYPED(input, 4, int, increment, NULL);
  * ```
  *
- * Level 3 — Typed slice instantiation (no void*, fully optimizable):
+ * Level 3 — Typed slice instantiation (no void* element, fully optimizable):
  * ```c
  * DEFINE_SLICE(int)
  * DEFINE_SLICE(double)
  * DEFINE_ALGO_MAP(int, double)
+ *
+ * static void half(double* out, const int* in, void* ctx) {
+ *     (void)ctx;
+ *     *out = (double)(*in) / 2.0;
+ * }
  *
  * int    buf_in[4]  = {1, 2, 3, 4};
  * double buf_out[4] = {0};
  * slice_int    sv_in  = slice_int_from(buf_in,  4);
  * slice_double sv_out = slice_double_from(buf_out, 4);
  *
- * algo_map_slice_int_double(sv_out, sv_in, int_to_double);
- * // buf_out = {1.0, 2.0, 3.0, 4.0}
+ * algo_map_slice_int_double(sv_out, sv_in, half, NULL);
+ * // buf_out = {0.5, 1.0, 1.5, 2.0}
  *
- * // In-place (same type only):
- * DEFINE_ALGO_MAP(int, int)
- * algo_map_inplace_slice_int(sv_in, increment);
+ * // In place, of one type, by a macro of its own:
+ * DEFINE_ALGO_MAP_INPLACE(int)
+ * static void next(int* elem, void* ctx) { (void)ctx; (*elem)++; }
+ *
+ * algo_map_inplace_slice_int(sv_in, next, NULL);
  * // buf_in = {2, 3, 4, 5}
  * ```
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * EMPTY SEQUENCE BEHAVIOR
+ * LENGTHS
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  *
- * algo_map() and algo_map_inplace() treat len == 0 as a valid no-op.
- * fn is never called. No memory is read or written. No contract fires.
+ * An empty sequence, len == 0, is a valid no-op, whatever its pointers, NULL
+ * among them: fn is never called, and no memory is read or written.
  *
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * DOUBLE INSTANTIATION NOTE
- * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- *
- * DEFINE_ALGO_MAP(in_type, out_type) generates an in-place variant
- * algo_map_inplace_slice_##in_type that depends only on in_type. Calling
- * DEFINE_ALGO_MAP(int, double) and DEFINE_ALGO_MAP(int, float) will
- * generate algo_map_inplace_slice_int twice, causing a redefinition error.
- *
- * To avoid this, use DEFINE_ALGO_MAP for the first call, then
- * DEFINE_ALGO_MAP_CROSS for subsequent calls with the same in_type.
- * Or use DEFINE_ALGO_MAP_INPLACE_ONLY and DEFINE_ALGO_MAP_CROSS
- * separately for full control.
+ * algo_map_slice_##in_type##_##out_type maps the whole of its input. An
+ * output slice shorter than it is a failed contract, as for mem_copy_bytes()
+ * (core/memory.h), and not a map cut short; with the checks off
+ * (CANON_NO_REQUIRE) nothing is written. A longer one keeps its elements past
+ * the input's length. To map the first n elements, pass
+ * slice_##in_type##_take(sv_in, n).
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * API SUMMARY
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  *
  * Generic:
- *   algo_map(out, in, len, out_elem_size, in_elem_size, fn)  → void
- *   algo_map_inplace(base, len, elem_size, fn)               → void
+ *   algo_map(out, in, len, out_elem_size, in_elem_size, fn, ctx)  → void
+ *   algo_map_inplace(base, len, elem_size, fn, ctx)               → void
  *
  * Typed macros:
- *   ALGO_MAP_TYPED(out, in, len, OutType, InType, fn)        → void
- *   ALGO_MAP_INPLACE_TYPED(arr, len, Type, fn)               → void
+ *   ALGO_MAP_TYPED(out, in, len, OutType, InType, fn, ctx)        → void
+ *   ALGO_MAP_INPLACE_TYPED(arr, len, Type, fn, ctx)               → void
  *
- * Typed instantiation:
- *   DEFINE_ALGO_MAP(in_type, out_type)     — cross-type + in-place
- *   DEFINE_ALGO_MAP_CROSS(in_type, out_type) — cross-type only
- *   DEFINE_ALGO_MAP_INPLACE_ONLY(in_type)    — in-place only
+ * Typed instantiation, each for its own function:
+ *   DEFINE_ALGO_MAP(in_type, out_type)  — from one slice into another; the
+ *                                         two types may be the same
+ *   DEFINE_ALGO_MAP_INPLACE(type)       — a slice in place
  *
  * Generated functions:
- *   algo_map_slice_##in_type##_##out_type(sv_out, sv_in, fn) → void
- *   algo_map_inplace_slice_##in_type(sv, fn)                 → void
+ *   algo_map_slice_##in_type##_##out_type(sv_out, sv_in, fn, ctx) → void
+ *   algo_map_inplace_slice_##type(sv, fn, ctx)                    → void
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * PERFORMANCE
@@ -125,17 +127,15 @@
  * TRANSFORMATION FUNCTION SIGNATURES
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  *
- * Generic level (algo_map, algo_map_inplace):
- *   algo_map_fn:          void (*)(void* out, const void* in)
- *   algo_map_inplace_fn:  void (*)(void* elem)
+ * Generic and typed macro levels (algo_map, algo_map_inplace):
+ *   algo_map_fn:          void (*)(void* out, const void* in, void* ctx)
+ *   algo_map_inplace_fn:  void (*)(void* elem, void* ctx)
  *
  * Typed slice level (generated per instantiation):
- *   algo_map_fn_##in##_##out:    void (*)(out_type*, const in_type*)
- *   algo_map_inplace_fn_##type:  void (*)(type*)
+ *   algo_map_fn_##in##_##out:    void (*)(out_type*, const in_type*, void*)
+ *   algo_map_inplace_fn_##type:  void (*)(type*, void*)
  *
- * These per-type typedefs are generated by DEFINE_ALGO_MAP_CROSS and
- * DEFINE_ALGO_MAP_INPLACE_ONLY respectively, enabling borrowed()
- * annotations on all function pointer parameters.
+ * The compiler checks the function given against these: no macro casts it.
  *
  * @sa map_mangle.h — name customization for slice variants
  * @sa map_decl.h   — forward declarations for separate compilation
@@ -166,89 +166,94 @@
    Typed macros
    ════════════════════════════════════════════════════════════════════════════ */
 
-#define ALGO_MAP_TYPED(out, in, len, OutType, InType, fn) \
+#define ALGO_MAP_TYPED(out, in, len, OutType, InType, fn, ctx) \
     algo_map((out), (in), (len), \
         sizeof(OutType), sizeof(InType), \
-        (algo_map_fn)(fn))
+        (fn), (ctx))
 
-#define ALGO_MAP_INPLACE_TYPED(arr, len, Type, fn) \
+#define ALGO_MAP_INPLACE_TYPED(arr, len, Type, fn, ctx) \
     algo_map_inplace((arr), (len), sizeof(Type), \
-        (algo_map_inplace_fn)(fn))
+        (fn), (ctx))
 
 /* ════════════════════════════════════════════════════════════════════════════
-   DEFINE_ALGO_MAP_CROSS — cross-type slice variant only
+   DEFINE_ALGO_MAP — from one slice into another
    ════════════════════════════════════════════════════════════════════════════ */
 
 /**
- * @brief Generates a cross-type map function for slice_##in_type → slice_##out_type
+ * @brief Generates a map function from slice_##in_type into slice_##out_type
  *
  * Also generates a per-instantiation typedef for the transformation function
  * pointer, enabling borrowed() on all parameters.
  *
- * Use DEFINE_ALGO_MAP_CROSS when you have already called DEFINE_ALGO_MAP
- * for the same in_type and need an additional cross-type mapping.
+ * Prerequisites: DEFINE_SLICE(in_type) and DEFINE_SLICE(out_type).
+ *
+ * Generated function:
+ *   algo_map_slice_##in_type##_##out_type(sv_out, sv_in, fn, ctx) → void
+ *     sv_out must be at least as long as sv_in (contract).
+ *
+ * One call for each pair of types; several with one in_type go together.
  */
 /* NOLINTBEGIN(bugprone-macro-parentheses): MISRA-DEV-012 */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
-#define DEFINE_ALGO_MAP_CROSS(in_type, out_type) \
+#define DEFINE_ALGO_MAP(in_type, out_type) \
 \
-typedef void (*algo_map_fn_##in_type##_##out_type)(out_type*, const in_type*); \
+typedef void (*algo_map_fn_##in_type##_##out_type)(out_type*, const in_type*, void*); \
 \
 static inline void ALGO_MAP_SLICE_FN(in_type, out_type)( \
     borrowed(slice_##out_type)                          sv_out, \
     borrowed(slice_##in_type)                           sv_in, \
-    borrowed(algo_map_fn_##in_type##_##out_type)        fn) \
+    borrowed(algo_map_fn_##in_type##_##out_type)        fn, \
+    borrowed(void*)                                     ctx) \
 { \
     require_msg(fn != NULL, \
         "algo_map_slice_" #in_type "_" #out_type ": fn cannot be NULL"); \
-    const usize _len = (sv_out.len < sv_in.len) ? sv_out.len : sv_in.len; \
-    for (usize _i = 0; _i < _len; _i++) { \
-        fn(&sv_out.ptr[_i], &sv_in.ptr[_i]); \
+    require_msg(sv_in.len == 0 || sv_in.ptr != NULL, \
+        "algo_map_slice_" #in_type "_" #out_type ": non-empty sv_in has NULL ptr"); \
+    require_msg(sv_out.len == 0 || sv_out.ptr != NULL, \
+        "algo_map_slice_" #in_type "_" #out_type ": non-empty sv_out has NULL ptr"); \
+    require_msg(sv_out.len >= sv_in.len, \
+        "algo_map_slice_" #in_type "_" #out_type ": sv_out is shorter than sv_in"); \
+    if (sv_out.len < sv_in.len) { return; } \
+    for (usize _i = 0; _i < sv_in.len; _i++) { \
+        fn(&sv_out.ptr[_i], &sv_in.ptr[_i], ctx); \
     } \
 }
 /* NOLINTEND(bugprone-macro-parentheses) */
 
 /* ════════════════════════════════════════════════════════════════════════════
-   DEFINE_ALGO_MAP_INPLACE_ONLY — in-place slice variant only
+   DEFINE_ALGO_MAP_INPLACE — a slice in place
    ════════════════════════════════════════════════════════════════════════════ */
 
 /**
- * @brief Generates an in-place map function for slice_##in_type
+ * @brief Generates an in-place map function for slice_##type
  *
  * Also generates a per-instantiation typedef for the transformation function
  * pointer, enabling borrowed() on all parameters.
  *
- * Use DEFINE_ALGO_MAP_INPLACE_ONLY when you need fine-grained control
- * over which macros generate which functions.
+ * Prerequisites: DEFINE_SLICE(type) must have been called.
+ *
+ * Generated function:
+ *   algo_map_inplace_slice_##type(sv, fn, ctx) → void
  */
+/* NOLINTBEGIN(bugprone-macro-parentheses): MISRA-DEV-012 */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
-#define DEFINE_ALGO_MAP_INPLACE_ONLY(in_type) \
+#define DEFINE_ALGO_MAP_INPLACE(type) \
 \
-typedef void (*algo_map_inplace_fn_##in_type)(in_type*); \
+typedef void (*algo_map_inplace_fn_##type)(type*, void*); \
 \
-static inline void ALGO_MAP_INPLACE_SLICE_FN(in_type)( \
-    borrowed(slice_##in_type)                   sv, \
-    borrowed(algo_map_inplace_fn_##in_type)     fn) \
+static inline void ALGO_MAP_INPLACE_SLICE_FN(type)( \
+    borrowed(slice_##type)                      sv, \
+    borrowed(algo_map_inplace_fn_##type)        fn, \
+    borrowed(void*)                             ctx) \
 { \
     require_msg(fn != NULL, \
-        "algo_map_inplace_slice_" #in_type ": fn cannot be NULL"); \
+        "algo_map_inplace_slice_" #type ": fn cannot be NULL"); \
+    require_msg(sv.len == 0 || sv.ptr != NULL, \
+        "algo_map_inplace_slice_" #type ": non-empty slice has NULL ptr"); \
     for (usize _i = 0; _i < sv.len; _i++) { \
-        fn(&sv.ptr[_i]); \
+        fn(&sv.ptr[_i], ctx); \
     } \
 }
-
-/* ════════════════════════════════════════════════════════════════════════════
-   DEFINE_ALGO_MAP — both cross-type and in-place (convenience)
-   ════════════════════════════════════════════════════════════════════════════ */
-
-/**
- * @brief Generates both cross-type and in-place map functions
- *
- * Combines DEFINE_ALGO_MAP_CROSS and DEFINE_ALGO_MAP_INPLACE_ONLY.
- * Call at most once per in_type to avoid in-place redefinition.
- */
-#define DEFINE_ALGO_MAP(in_type, out_type) \
-    DEFINE_ALGO_MAP_CROSS(in_type, out_type) \
-    DEFINE_ALGO_MAP_INPLACE_ONLY(in_type)
+/* NOLINTEND(bugprone-macro-parentheses) */
 
 #endif /* CANON_ALGO_MAP_H */

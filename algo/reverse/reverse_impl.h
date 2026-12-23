@@ -106,7 +106,7 @@
  * @param len       Number of elements (0 and 1 are valid — no-op)
  * @param elem_size Size in bytes of each element (must be > 0)
  *
- * @pre array     != NULL — triggers require_msg
+ * @pre array     != NULL, unless len == 0 — triggers require_msg
  * @pre elem_size >  0    — triggers require_msg
  * @pre elem_size <= ALGO_REVERSE_SWAP_BUF_SIZE — triggers require_msg
  *
@@ -123,7 +123,7 @@ ALGO_REVERSE_LINKAGE void algo_reverse(
     usize           len,
     usize           elem_size)
 {
-    require_msg(array     != NULL,
+    require_msg((array != NULL) || (len == 0u),
         "algo_reverse: array cannot be NULL");
     require_msg(elem_size > 0u,
         "algo_reverse: elem_size must be > 0");
@@ -176,7 +176,7 @@ ALGO_REVERSE_LINKAGE void algo_reverse(
  * @param cmp       Comparator returning 0 if elements are equal (borrowed)
  * @param ctx       Optional context passed through to cmp (borrowed, may be NULL)
  *
- * @pre array     != NULL — triggers require_msg
+ * @pre array     != NULL, unless len == 0 — triggers require_msg
  * @pre elem_size > 0     — triggers require_msg
  * @pre cmp       != NULL — triggers require_msg
  *
@@ -193,7 +193,7 @@ ALGO_REVERSE_LINKAGE bool algo_is_palindrome(
     borrowed(algo_cmp_fn)   cmp,
     borrowed(void*)         ctx)
 {
-    require_msg(array     != NULL, "algo_is_palindrome: array cannot be NULL");
+    require_msg((array != NULL) || (len == 0u), "algo_is_palindrome: array cannot be NULL");
     require_msg(elem_size > 0u,     "algo_is_palindrome: elem_size must be > 0");
     require_msg(cmp       != NULL, "algo_is_palindrome: cmp cannot be NULL");
 

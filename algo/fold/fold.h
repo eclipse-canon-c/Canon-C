@@ -57,6 +57,7 @@
  * Infallible fold — accumulates without possibility of error:
  * ```c
  * void sum_ints(int* acc, const int* elem, void* ctx) {
+ *     (void)ctx;
  *     *acc += *elem;
  * }
  * int numbers[] = {1, 2, 3, 4, 5};
@@ -65,27 +66,34 @@
  * // total == 15
  * ```
  *
- * Fallible fold — stops on first error (GNU version, preferred):
+ * Fallible fold — stops on first error, its result in the last argument:
  * ```c
  * result_bool_Error sum_positive(int* acc, const int* elem, void* ctx) {
+ *     (void)ctx;
  *     if (*elem < 0) return result_bool_Error_err(ERR_INVALID_ARG);
  *     *acc += *elem;
  *     return result_bool_Error_ok(true);
  * }
  * int vals[] = {1, 2, -3, 4};
  * int sum = 0;
- * result_bool_Error r = ALGO_FOLD_RESULT(&sum, vals, 4, int, sum_positive, NULL);
+ * result_bool_Error r;
+ * ALGO_FOLD_RESULT(&sum, vals, 4, int, sum_positive, NULL, r);
  * if (result_bool_Error_is_err(r)) { ... } // stopped at index 2
  * ```
  *
- * Slice variant — typed, no void*:
+ * Slice variant — the element typed, the accumulator a void*:
  * ```c
  * DEFINE_SLICE(int)
  * DEFINE_ALGO_FOLD(int)
  *
+ * void sum_into(void* acc, const int* elem, void* ctx) {
+ *     (void)ctx;
+ *     *(long*)acc += *elem;
+ * }
  * slice_int sv = slice_int_from(numbers, 5);
- * int total = 0;
- * algo_fold_slice_int(&total, sv, sum_ints, NULL);
+ * long wide = 0;
+ * algo_fold_slice_int(&wide, sv, sum_into, NULL);
+ * // wide == 15
  * ```
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -110,17 +118,19 @@
  * API SUMMARY
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  *
- * Generic macros:
- *   ALGO_FOLD(acc_ptr, array, len, Type, fold_fn, ctx) → void
- *   ALGO_FOLD_RESULT(acc_ptr, array, len, Type, fold_fn, ctx) → result_bool_Error
- *     [GNU mode — returns value directly via statement expression]
- *   ALGO_FOLD_RESULT(acc_ptr, array, len, Type, fold_fn, ctx, out_result) → void
- *     [C99 mode — writes result into pre-declared out_result variable]
+ * Generic macros, each a statement, the same with every compiler and with
+ * CANON_NO_GNU_EXTENSIONS (API-004):
+ *   ALGO_FOLD(acc_ptr, array, len, Type, fold_fn, ctx);
+ *   ALGO_FOLD_RESULT(acc_ptr, array, len, Type, fold_fn, ctx, out_result);
+ *     out_result, a result_bool_Error variable, receives the first Err, or
+ *     Ok(true)
  *
  * Vec convenience wrappers:
- *   ALGO_FOLD_VEC(acc_ptr, vec, Type, fold_fn, ctx) → void
- *   ALGO_FOLD_RESULT_VEC(acc_ptr, vec, Type, fold_fn, ctx) → result_bool_Error [GNU]
- *   ALGO_FOLD_RESULT_VEC(acc_ptr, vec, Type, fold_fn, ctx, out_r) → void [C99]
+ *   ALGO_FOLD_VEC(acc_ptr, vec, Type, fold_fn, ctx);
+ *   ALGO_FOLD_RESULT_VEC(acc_ptr, vec, Type, fold_fn, ctx, out_result);
+ *
+ * An empty sequence, len == 0, is valid whatever its pointer, NULL too: the
+ * accumulator is as it was, and the result Ok(true).
  *
  * Typed slice instantiation (call DEFINE_ALGO_FOLD(type) first):
  *   algo_fold_slice_##type(acc_ptr, sv, fn, ctx) → void
@@ -187,51 +197,31 @@ typedef result__Bool_Error result_bool_Error;
 
 #define ALGO_FOLD(acc_ptr, array, len, Type, fold_fn, ctx) \
     do { \
-        require_msg((acc_ptr) != NULL, "ALGO_FOLD: (acc_ptr) cannot be NULL"); \
-        require_msg((array)   != NULL, "ALGO_FOLD: (array) cannot be NULL"); \
-        require_msg((fold_fn) != NULL, "ALGO_FOLD: (fold_fn) cannot be NULL"); \
         const usize _fold_len = (usize)(len); \
+        require_msg((acc_ptr) != NULL, "ALGO_FOLD: (acc_ptr) cannot be NULL"); \
+        require_msg(((array) != NULL) || (_fold_len == 0u), "ALGO_FOLD: (array) cannot be NULL"); \
+        require_msg((fold_fn) != NULL, "ALGO_FOLD: (fold_fn) cannot be NULL"); \
         for (usize _fold_i = 0; _fold_i < _fold_len; ++_fold_i) { \
             (fold_fn)((acc_ptr), &(array)[_fold_i], (ctx)); \
         } \
     } while (0)
 
 /* ════════════════════════════════════════════════════════════════════════════
-   ALGO_FOLD_RESULT — fallible fold, GNU and C99 variants
+   ALGO_FOLD_RESULT — fallible fold: the first Err, or Ok(true), in out_result
    ════════════════════════════════════════════════════════════════════════════ */
-
-#ifndef CANON_NO_GNU_EXTENSIONS
-
-#define ALGO_FOLD_RESULT(acc_ptr, array, len, Type, fold_fn, ctx) \
-    ({ \
-        require_msg((acc_ptr) != NULL, "ALGO_FOLD_RESULT: (acc_ptr) cannot be NULL"); \
-        require_msg((array)   != NULL, "ALGO_FOLD_RESULT: (array) cannot be NULL"); \
-        require_msg((fold_fn) != NULL, "ALGO_FOLD_RESULT: (fold_fn) cannot be NULL"); \
-        result_bool_Error _fr = result_bool_Error_ok(true); \
-        const usize _fr_len = (usize)(len); \
-        for (usize _fr_i = 0; _fr_i < _fr_len; ++_fr_i) { \
-            _fr = (fold_fn)((acc_ptr), &(array)[_fr_i], (ctx)); \
-            if (result_bool_Error_is_err(_fr)) { break; } \
-        } \
-        _fr; \
-    })
-
-#else /* CANON_NO_GNU_EXTENSIONS — strict C99 */
 
 #define ALGO_FOLD_RESULT(acc_ptr, array, len, Type, fold_fn, ctx, out_result) \
     do { \
+        const usize _fr_len = (usize)(len); \
         require_msg((acc_ptr) != NULL, "ALGO_FOLD_RESULT: (acc_ptr) cannot be NULL"); \
-        require_msg((array)   != NULL, "ALGO_FOLD_RESULT: (array) cannot be NULL"); \
+        require_msg(((array) != NULL) || (_fr_len == 0u), "ALGO_FOLD_RESULT: (array) cannot be NULL"); \
         require_msg((fold_fn) != NULL, "ALGO_FOLD_RESULT: (fold_fn) cannot be NULL"); \
         (out_result) = result_bool_Error_ok(true); \
-        const usize _fr99_len = (usize)(len); \
-        for (usize _fr99_i = 0; _fr99_i < _fr99_len; ++_fr99_i) { \
-            (out_result) = (fold_fn)((acc_ptr), &(array)[_fr99_i], (ctx)); \
+        for (usize _fr_i = 0; _fr_i < _fr_len; ++_fr_i) { \
+            (out_result) = (fold_fn)((acc_ptr), &(array)[_fr_i], (ctx)); \
             if (result_bool_Error_is_err(out_result)) { break; } \
         } \
     } while (0)
-
-#endif /* CANON_NO_GNU_EXTENSIONS */
 
 /* ════════════════════════════════════════════════════════════════════════════
    Vec convenience wrappers
@@ -240,13 +230,8 @@ typedef result__Bool_Error result_bool_Error;
 #define ALGO_FOLD_VEC(acc_ptr, vec, Type, fold_fn, ctx) \
     ALGO_FOLD((acc_ptr), (vec).items, (vec).len, Type, (fold_fn), (ctx))
 
-#ifndef CANON_NO_GNU_EXTENSIONS
-    #define ALGO_FOLD_RESULT_VEC(acc_ptr, vec, Type, fold_fn, ctx) \
-        ALGO_FOLD_RESULT((acc_ptr), (vec).items, (vec).len, Type, (fold_fn), (ctx))
-#else
-    #define ALGO_FOLD_RESULT_VEC(acc_ptr, vec, Type, fold_fn, ctx, out_result) \
-        ALGO_FOLD_RESULT((acc_ptr), (vec).items, (vec).len, Type, (fold_fn), (ctx), (out_result))
-#endif
+#define ALGO_FOLD_RESULT_VEC(acc_ptr, vec, Type, fold_fn, ctx, out_result) \
+    ALGO_FOLD_RESULT((acc_ptr), (vec).items, (vec).len, Type, (fold_fn), (ctx), (out_result))
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_FOLD — typed slice variants per element type

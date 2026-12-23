@@ -190,6 +190,10 @@ static void test_empty_sequence(void)
     /* Dual invariant holds for empty */
     EXPECT(!algo_any(arr, 0, sizeof(int), pred_negative, NULL));
     EXPECT( algo_all(arr, 0, sizeof(int), pred_negative, NULL));
+
+    /* An empty array may have no storage (API-004) */
+    EXPECT(!algo_any(NULL, 0, sizeof(int), pred_always_true, NULL));
+    EXPECT( algo_all(NULL, 0, sizeof(int), pred_always_false, NULL));
 }
 
 /* ── test_single_element ─────────────────────────────────────────────────── */

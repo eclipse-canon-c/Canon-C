@@ -35,9 +35,10 @@
  *
  * For header-only usage with static linkage, use sort.h directly.
  *
- * Note: the four internal helpers (algo_sort_swap, algo_insertion_sort_range,
- * algo_merge, algo_merge_sort_range) are always static inline and are NOT
- * declared here. They are never part of the public API.
+ * Note: the four internal helpers (algo_sort_swap_,
+ * algo_insertion_sort_range_, algo_merge_, algo_merge_sort_range_) are
+ * always static inline and are NOT declared here. They are never part of
+ * the public API.
  *
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────

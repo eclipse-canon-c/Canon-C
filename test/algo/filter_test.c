@@ -193,6 +193,14 @@ static void test_empty_input(void)
     n = algo_filter_slice_int(out, 4, empty, pred_positive, NULL);
     EXPECT(n == 0);
     EXPECT(out[0] == 99); /* still untouched */
+
+    /* An empty array may have no storage, the output's too (API-004) */
+    n = algo_filter(out, 4, NULL, 0, sizeof(int), pred_positive, NULL);
+    EXPECT(n == 0 && out[0] == 99);
+    n = algo_filter(NULL, 0, dummy, 1, sizeof(int), pred_positive, NULL);
+    EXPECT(n == 0);
+    n = algo_filter_slice_int(NULL, 0, slice_int_from(dummy, 1), pred_positive, NULL);
+    EXPECT(n == 0 && dummy[0] == 1);
 }
 
 /* ── test_zero_cap ───────────────────────────────────────────────────────── */

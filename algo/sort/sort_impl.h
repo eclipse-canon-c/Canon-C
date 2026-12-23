@@ -30,10 +30,10 @@
  * They are translation-unit-local implementation details, never externally
  * visible, and not declared in sort_decl.h:
  *
- *   algo_sort_swap             — swaps two elements via a fixed stack buffer
- *   algo_insertion_sort_range  — insertion sort over index range [left, right)
- *   algo_merge                 — merges [left, mid) and [mid, right) via temp
- *   algo_merge_sort_range      — bottom-up merge sort over [left, right)
+ *   algo_sort_swap_             — swaps two elements via a fixed stack buffer
+ *   algo_insertion_sort_range_  — insertion sort over index range [left, right)
+ *   algo_merge_                 — merges [left, mid) and [mid, right) via temp
+ *   algo_merge_sort_range_      — bottom-up merge sort over [left, right)
  *
  * ALGO_SORT_LINKAGE applies only to the two public functions: algo_sort
  * and algo_is_sorted.
@@ -59,12 +59,12 @@
  *
  * Contract convention:
  * ────────────────────────────────────────────────────────────────────────────
- * Both public functions enforce base != NULL via require_msg (consistent
- * with algo_any, algo_all, algo_filter, algo_find, algo_map, algo_reverse).
- * The len < 2 early return is a separate check AFTER the contract — a NULL
- * base is always a programming error, regardless of len.
+ * Both public functions enforce base != NULL, unless len is 0, via
+ * require_msg, as every generic function of algo/ does (API-004): an empty
+ * sequence may have no storage, a dynvec before its first push for one. The
+ * len < 2 early return is a separate check AFTER the contract.
  *
- * algo_sort_swap enforces elem_size <= ALGO_SORT_SWAP_BUF_SIZE via
+ * algo_sort_swap_ enforces elem_size <= ALGO_SORT_SWAP_BUF_SIZE via
  * require_msg (consistent with algo_reverse). Oversized elements are a
  * contract violation, not a silent degradation path.
  *
@@ -118,9 +118,9 @@
  *
  * @pre elem_size <= ALGO_SORT_SWAP_BUF_SIZE — triggers require_msg
  */
-static inline void algo_sort_swap(void* a, void* b, usize elem_size) {
+static inline void algo_sort_swap_(void* a, void* b, usize elem_size) {
     require_msg(elem_size <= ALGO_SORT_SWAP_BUF_SIZE,
-        "algo_sort_swap: elem_size exceeds ALGO_SORT_SWAP_BUF_SIZE");
+        "algo_sort_swap_: elem_size exceeds ALGO_SORT_SWAP_BUF_SIZE");
 
     u8 tmp[ALGO_SORT_SWAP_BUF_SIZE];
     mem_copy(tmp, a, elem_size);
@@ -133,7 +133,7 @@ static inline void algo_sort_swap(void* a, void* b, usize elem_size) {
  *
  * O(n²) worst case, O(n) best case on nearly-sorted input. Cache-friendly
  * for small ranges. Stable — equal elements preserve original relative order.
- * Used directly by algo_sort for len < 16, and by algo_merge_sort_range for
+ * Used directly by algo_sort for len < 16, and by algo_merge_sort_range_ for
  * its runs of 8 elements (the last may be shorter).
  *
  * @param base      Pointer to array start (borrowed, modified in place)
@@ -143,7 +143,7 @@ static inline void algo_sort_swap(void* a, void* b, usize elem_size) {
  * @param cmp       Comparator (borrowed)
  * @param ctx       Optional context (borrowed, may be NULL)
  */
-static inline void algo_insertion_sort_range(
+static inline void algo_insertion_sort_range_(
     void*       base,
     usize       left,
     usize       right,
@@ -156,7 +156,7 @@ static inline void algo_insertion_sort_range(
             void* a = ptr_elem(base, j - 1u, elem_size);
             void* b = ptr_elem(base, j,     elem_size);
             if (cmp(a, b, ctx) <= 0) { break; }
-            algo_sort_swap(a, b, elem_size);
+            algo_sort_swap_(a, b, elem_size);
         }
     }
 }
@@ -178,7 +178,7 @@ static inline void algo_insertion_sort_range(
  * @param ctx       Optional context (borrowed, may be NULL)
  * @param temp      Scratch buffer with capacity for at least (right-left) elements
  */
-static inline void algo_merge(
+static inline void algo_merge_(
     void*       base,
     usize       left,
     usize       mid,
@@ -223,7 +223,7 @@ static inline void algo_merge(
  * @brief Bottom-up merge sort over index range [left, right)
  *
  * Sorts [left, right) in runs of 8 elements by insertion sort (the last
- * run may be shorter), then merges adjacent runs in pairs via algo_merge,
+ * run may be shorter), then merges adjacent runs in pairs via algo_merge_,
  * the run width doubling each pass, until one run covers the range. The
  * hybrid is faster in practice, insertion sort outperforming merge sort at
  * small sizes. Runs of 8 keep the comparisons of the recursive form this
@@ -234,7 +234,7 @@ static inline void algo_merge(
  *
  * Each pass leaves [left, right) in sorted runs of the pass's width, the
  * last one possibly shorter; a last run without a partner stays as it is
- * until a wider pass merges it. Merging adjacent runs with algo_merge's <=
+ * until a wider pass merges it. Merging adjacent runs with algo_merge_'s <=
  * keeps the sort stable, as the recursive form it replaces was.
  *
  * @param base      Pointer to array start (borrowed, modified in place)
@@ -245,7 +245,7 @@ static inline void algo_merge(
  * @param ctx       Optional context (borrowed, may be NULL)
  * @param temp      Scratch buffer with capacity for at least (right-left) elements
  */
-static inline void algo_merge_sort_range(
+static inline void algo_merge_sort_range_(
     void*       base,
     usize       left,
     usize       right,
@@ -260,10 +260,10 @@ static inline void algo_merge_sort_range(
 
     /* Runs of 8 elements, sorted by insertion; the last may be shorter. */
     while ((right - start) > 8u) {
-        algo_insertion_sort_range(base, start, start + 8u, elem_size, cmp, ctx);
+        algo_insertion_sort_range_(base, start, start + 8u, elem_size, cmp, ctx);
         start += 8u;
     }
-    algo_insertion_sort_range(base, start, right, elem_size, cmp, ctx);
+    algo_insertion_sort_range_(base, start, right, elem_size, cmp, ctx);
 
     /* Adjacent runs of `width` elements merged in pairs, the width doubling
        each pass. No sum below overflows: each stays below right. */
@@ -272,7 +272,7 @@ static inline void algo_merge_sort_range(
         while ((right - lo) > width) {
             usize mid = lo + width;
             usize hi  = ((right - mid) > width) ? (mid + width) : right;
-            algo_merge(base, lo, mid, hi, elem_size, cmp, ctx, temp);
+            algo_merge_(base, lo, mid, hi, elem_size, cmp, ctx, temp);
             lo = hi;
         }
         /* Past half the length, this pass made one run of [left, right). */
@@ -304,10 +304,10 @@ static inline void algo_merge_sort_range(
  * @param temp_buffer Caller-provided scratch buffer of len * elem_size bytes,
  *                    or NULL to force insertion sort (borrowed)
  *
- * @pre base      != NULL — triggers require_msg
+ * @pre base      != NULL, unless len == 0 — triggers require_msg
  * @pre elem_size > 0     — triggers require_msg
  * @pre cmp       != NULL — triggers require_msg
- * @pre elem_size <= ALGO_SORT_SWAP_BUF_SIZE — enforced by algo_sort_swap
+ * @pre elem_size <= ALGO_SORT_SWAP_BUF_SIZE — enforced by algo_sort_swap_
  *
  * @post Array elements are in non-decreasing order according to cmp
  * @post Equal elements preserve their original relative order (stable)
@@ -326,16 +326,16 @@ ALGO_SORT_LINKAGE void algo_sort(
     borrowed(void*)         ctx,
     borrowed(void*)         temp_buffer)
 {
-    require_msg(base      != NULL, "algo_sort: base cannot be NULL");
+    require_msg((base != NULL) || (len == 0u), "algo_sort: base cannot be NULL");
     require_msg(elem_size > 0u,     "algo_sort: elem_size must be > 0");
     require_msg(cmp       != NULL, "algo_sort: cmp cannot be NULL");
 
     if (len < 2u) { return; }
 
     if ((len < 16u) || !temp_buffer) {
-        algo_insertion_sort_range(base, 0, len, elem_size, cmp, ctx);
+        algo_insertion_sort_range_(base, 0, len, elem_size, cmp, ctx);
     } else {
-        algo_merge_sort_range(base, 0, len, elem_size, cmp, ctx, temp_buffer);
+        algo_merge_sort_range_(base, 0, len, elem_size, cmp, ctx, temp_buffer);
     }
 }
 
@@ -357,7 +357,7 @@ ALGO_SORT_LINKAGE void algo_sort(
  * @param cmp       Comparator (borrowed)
  * @param ctx       Optional context passed to cmp (borrowed, may be NULL)
  *
- * @pre base      != NULL — triggers require_msg
+ * @pre base      != NULL, unless len == 0 — triggers require_msg
  * @pre elem_size > 0     — triggers require_msg
  * @pre cmp       != NULL — triggers require_msg
  *
@@ -374,7 +374,7 @@ ALGO_SORT_LINKAGE bool algo_is_sorted(
     borrowed(algo_cmp_fn)   cmp,
     borrowed(void*)         ctx)
 {
-    require_msg(base      != NULL, "algo_is_sorted: base cannot be NULL");
+    require_msg((base != NULL) || (len == 0u), "algo_is_sorted: base cannot be NULL");
     require_msg(elem_size > 0u,     "algo_is_sorted: elem_size must be > 0");
     require_msg(cmp       != NULL, "algo_is_sorted: cmp cannot be NULL");
 

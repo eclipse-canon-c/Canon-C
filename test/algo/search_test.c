@@ -38,20 +38,20 @@
  *   - Key after all elements        — lower_bound == upper_bound == len
  *   - Key between elements (absent) — lower_bound == upper_bound (empty range)
  *   - find_sorted: first match      — always returns lowest index of duplicates
- *   - binary_search consistency     — result == (find_sorted != CANON_USIZE_MAX)
+ *   - binary_search consistency     — result == (find_sorted is Some)
  *   - equal_range invariant         — out[0] <= out[1], both in [0, len]
  *   - lower_bound <= upper_bound    — always
  *   - Typed macro level             — all five via ALGO_*_TYPED
  *   - Typed slice level             — all five via algo_*_slice_int
  *   - Point struct                  — algo_*_slice_Point
  *   - Context parameter             — comparator uses ctx pointer
- *   - CANON_USIZE_MAX sentinel      — find_sorted miss
+ *   - None                          — find_sorted miss
  *
  * Fuzz entry point (CANON_FUZZING):
  *   Input bytes interpreted as int[]. Sorted in-place then searched with
  *   arbitrary keys derived from input. Invariants:
  *     1. lower_bound(arr, key) <= upper_bound(arr, key)
- *     2. binary_search(arr, key) == (find_sorted(arr, key) != CANON_USIZE_MAX)
+ *     2. binary_search(arr, key) == (find_sorted(arr, key) is Some)
  *     3. equal_range[0] == lower_bound(arr, key)
  *     4. equal_range[1] == upper_bound(arr, key)
  *     5. lower_bound and upper_bound results are always in [0, len]
@@ -161,18 +161,29 @@ static int cmp_point_x(const void* a, const void* b, void* ctx)
     return (va > vb) - (va < vb);
 }
 
+/* ── What a search for an index gave ─────────────────────────────────────── */
+
+static bool is_none(option_usize at)
+{
+    return option_usize_is_none(at);
+}
+
+static bool is_at(option_usize at, usize index)
+{
+    return option_usize_is_some(at) && (option_usize_unwrap(at) == index);
+}
+
 /* ── test_empty ──────────────────────────────────────────────────────────── */
 static void test_empty(void)
 {
-    /* Use a valid non-NULL array pointer; len=0 controls the empty case */
+    /* A valid array pointer, and len=0; a NULL one is test_null_and_empty's */
     int dummy[1] = {0};
     int key = 5;
     usize range[2];
 
     EXPECT(algo_lower_bound(dummy, 0, sizeof(int), &key, cmp_int, NULL) == 0);
     EXPECT(algo_upper_bound(dummy, 0, sizeof(int), &key, cmp_int, NULL) == 0);
-    EXPECT(algo_find_sorted(dummy, 0, sizeof(int), &key, cmp_int, NULL)
-           == CANON_USIZE_MAX);
+    EXPECT(is_none(algo_find_sorted(dummy, 0, sizeof(int), &key, cmp_int, NULL)));
     EXPECT(algo_binary_search(dummy, 0, sizeof(int), &key, cmp_int, NULL)
            == false);
 
@@ -182,8 +193,7 @@ static void test_empty(void)
     /* Typed macro */
     EXPECT(ALGO_LOWER_BOUND_TYPED(dummy, 0, int, &key, cmp_int, NULL) == 0);
     EXPECT(ALGO_UPPER_BOUND_TYPED(dummy, 0, int, &key, cmp_int, NULL) == 0);
-    EXPECT(ALGO_FIND_SORTED_TYPED(dummy, 0, int, &key, cmp_int, NULL)
-           == CANON_USIZE_MAX);
+    EXPECT(is_none(ALGO_FIND_SORTED_TYPED(dummy, 0, int, &key, cmp_int, NULL)));
     EXPECT(ALGO_BINARY_SEARCH_TYPED(dummy, 0, int, &key, cmp_int, NULL) == false);
     ALGO_EQUAL_RANGE_TYPED(dummy, 0, int, &key, cmp_int, NULL, range);
     EXPECT(range[0] == 0 && range[1] == 0);
@@ -192,10 +202,24 @@ static void test_empty(void)
     slice_int empty = slice_int_empty();
     EXPECT(algo_lower_bound_slice_int(empty, &key, cmp_int, NULL) == 0);
     EXPECT(algo_upper_bound_slice_int(empty, &key, cmp_int, NULL) == 0);
-    EXPECT(algo_find_sorted_slice_int(empty, &key, cmp_int, NULL)
-           == CANON_USIZE_MAX);
+    EXPECT(is_none(algo_find_sorted_slice_int(empty, &key, cmp_int, NULL)));
     EXPECT(algo_binary_search_slice_int(empty, &key, cmp_int, NULL) == false);
     algo_equal_range_slice_int(empty, &key, cmp_int, NULL, range);
+    EXPECT(range[0] == 0 && range[1] == 0);
+}
+
+/* ── test_null_and_empty ─────────────────────────────────────────────────── */
+/* An empty array may have no storage: NULL with len=0 is one (API-004). */
+static void test_null_and_empty(void)
+{
+    int key = 5;
+    usize range[2] = {7, 7};
+
+    EXPECT(algo_lower_bound(NULL, 0, sizeof(int), &key, cmp_int, NULL) == 0);
+    EXPECT(algo_upper_bound(NULL, 0, sizeof(int), &key, cmp_int, NULL) == 0);
+    EXPECT(is_none(algo_find_sorted(NULL, 0, sizeof(int), &key, cmp_int, NULL)));
+    EXPECT(!algo_binary_search(NULL, 0, sizeof(int), &key, cmp_int, NULL));
+    algo_equal_range(NULL, 0, sizeof(int), &key, cmp_int, NULL, range);
     EXPECT(range[0] == 0 && range[1] == 0);
 }
 
@@ -209,7 +233,7 @@ static void test_single_element(void)
     int key = 10;
     EXPECT(algo_lower_bound(arr, 1, sizeof(int), &key, cmp_int, NULL) == 0);
     EXPECT(algo_upper_bound(arr, 1, sizeof(int), &key, cmp_int, NULL) == 1);
-    EXPECT(algo_find_sorted(arr, 1, sizeof(int), &key, cmp_int, NULL) == 0);
+    EXPECT(is_at(algo_find_sorted(arr, 1, sizeof(int), &key, cmp_int, NULL), 0));
     EXPECT(algo_binary_search(arr, 1, sizeof(int), &key, cmp_int, NULL) == true);
     algo_equal_range(arr, 1, sizeof(int), &key, cmp_int, NULL, range);
     EXPECT(range[0] == 0 && range[1] == 1);
@@ -218,8 +242,7 @@ static void test_single_element(void)
     int before = 5;
     EXPECT(algo_lower_bound(arr, 1, sizeof(int), &before, cmp_int, NULL) == 0);
     EXPECT(algo_upper_bound(arr, 1, sizeof(int), &before, cmp_int, NULL) == 0);
-    EXPECT(algo_find_sorted(arr, 1, sizeof(int), &before, cmp_int, NULL)
-           == CANON_USIZE_MAX);
+    EXPECT(is_none(algo_find_sorted(arr, 1, sizeof(int), &before, cmp_int, NULL)));
     EXPECT(algo_binary_search(arr, 1, sizeof(int), &before, cmp_int, NULL) == false);
     algo_equal_range(arr, 1, sizeof(int), &before, cmp_int, NULL, range);
     EXPECT(range[0] == 0 && range[1] == 0);
@@ -228,8 +251,7 @@ static void test_single_element(void)
     int after = 20;
     EXPECT(algo_lower_bound(arr, 1, sizeof(int), &after, cmp_int, NULL) == 1);
     EXPECT(algo_upper_bound(arr, 1, sizeof(int), &after, cmp_int, NULL) == 1);
-    EXPECT(algo_find_sorted(arr, 1, sizeof(int), &after, cmp_int, NULL)
-           == CANON_USIZE_MAX);
+    EXPECT(is_none(algo_find_sorted(arr, 1, sizeof(int), &after, cmp_int, NULL)));
     EXPECT(algo_binary_search(arr, 1, sizeof(int), &after, cmp_int, NULL) == false);
     algo_equal_range(arr, 1, sizeof(int), &after, cmp_int, NULL, range);
     EXPECT(range[0] == 1 && range[1] == 1);
@@ -246,7 +268,7 @@ static void test_key_present_once(void)
     int key = 5;
     EXPECT(algo_lower_bound(arr, 5, sizeof(int), &key, cmp_int, NULL) == 2);
     EXPECT(algo_upper_bound(arr, 5, sizeof(int), &key, cmp_int, NULL) == 3);
-    EXPECT(algo_find_sorted(arr, 5, sizeof(int), &key, cmp_int, NULL) == 2);
+    EXPECT(is_at(algo_find_sorted(arr, 5, sizeof(int), &key, cmp_int, NULL), 2));
     EXPECT(algo_binary_search(arr, 5, sizeof(int), &key, cmp_int, NULL) == true);
     algo_equal_range(arr, 5, sizeof(int), &key, cmp_int, NULL, range);
     EXPECT(range[0] == 2 && range[1] == 3);
@@ -255,14 +277,14 @@ static void test_key_present_once(void)
     int first = 1;
     EXPECT(algo_lower_bound(arr, 5, sizeof(int), &first, cmp_int, NULL) == 0);
     EXPECT(algo_upper_bound(arr, 5, sizeof(int), &first, cmp_int, NULL) == 1);
-    EXPECT(algo_find_sorted(arr, 5, sizeof(int), &first, cmp_int, NULL) == 0);
+    EXPECT(is_at(algo_find_sorted(arr, 5, sizeof(int), &first, cmp_int, NULL), 0));
     EXPECT(algo_binary_search(arr, 5, sizeof(int), &first, cmp_int, NULL) == true);
 
     /* Search for 9 (index 4 — last element) */
     int last = 9;
     EXPECT(algo_lower_bound(arr, 5, sizeof(int), &last, cmp_int, NULL) == 4);
     EXPECT(algo_upper_bound(arr, 5, sizeof(int), &last, cmp_int, NULL) == 5);
-    EXPECT(algo_find_sorted(arr, 5, sizeof(int), &last, cmp_int, NULL) == 4);
+    EXPECT(is_at(algo_find_sorted(arr, 5, sizeof(int), &last, cmp_int, NULL), 4));
     EXPECT(algo_binary_search(arr, 5, sizeof(int), &last, cmp_int, NULL) == true);
 }
 
@@ -277,7 +299,7 @@ static void test_key_present_multiple(void)
     int key = 2;
     EXPECT(algo_lower_bound(arr, n, sizeof(int), &key, cmp_int, NULL) == 1);
     EXPECT(algo_upper_bound(arr, n, sizeof(int), &key, cmp_int, NULL) == 4);
-    EXPECT(algo_find_sorted(arr, n, sizeof(int), &key, cmp_int, NULL) == 1);
+    EXPECT(is_at(algo_find_sorted(arr, n, sizeof(int), &key, cmp_int, NULL), 1));
     EXPECT(algo_binary_search(arr, n, sizeof(int), &key, cmp_int, NULL) == true);
 
     algo_equal_range(arr, n, sizeof(int), &key, cmp_int, NULL, range);
@@ -288,7 +310,7 @@ static void test_key_present_multiple(void)
     int k = 3;
     EXPECT(algo_lower_bound(same, 4, sizeof(int), &k, cmp_int, NULL) == 0);
     EXPECT(algo_upper_bound(same, 4, sizeof(int), &k, cmp_int, NULL) == 4);
-    EXPECT(algo_find_sorted(same, 4, sizeof(int), &k, cmp_int, NULL) == 0);
+    EXPECT(is_at(algo_find_sorted(same, 4, sizeof(int), &k, cmp_int, NULL), 0));
     EXPECT(algo_binary_search(same, 4, sizeof(int), &k, cmp_int, NULL) == true);
 
     algo_equal_range(same, 4, sizeof(int), &k, cmp_int, NULL, range);
@@ -306,8 +328,7 @@ static void test_key_absent(void)
     int before = 0;
     EXPECT(algo_lower_bound(arr, n, sizeof(int), &before, cmp_int, NULL) == 0);
     EXPECT(algo_upper_bound(arr, n, sizeof(int), &before, cmp_int, NULL) == 0);
-    EXPECT(algo_find_sorted(arr, n, sizeof(int), &before, cmp_int, NULL)
-           == CANON_USIZE_MAX);
+    EXPECT(is_none(algo_find_sorted(arr, n, sizeof(int), &before, cmp_int, NULL)));
     EXPECT(algo_binary_search(arr, n, sizeof(int), &before, cmp_int, NULL) == false);
     algo_equal_range(arr, n, sizeof(int), &before, cmp_int, NULL, range);
     EXPECT(range[0] == 0 && range[1] == 0);
@@ -316,8 +337,7 @@ static void test_key_absent(void)
     int after = 10;
     EXPECT(algo_lower_bound(arr, n, sizeof(int), &after, cmp_int, NULL) == 5);
     EXPECT(algo_upper_bound(arr, n, sizeof(int), &after, cmp_int, NULL) == 5);
-    EXPECT(algo_find_sorted(arr, n, sizeof(int), &after, cmp_int, NULL)
-           == CANON_USIZE_MAX);
+    EXPECT(is_none(algo_find_sorted(arr, n, sizeof(int), &after, cmp_int, NULL)));
     EXPECT(algo_binary_search(arr, n, sizeof(int), &after, cmp_int, NULL) == false);
     algo_equal_range(arr, n, sizeof(int), &after, cmp_int, NULL, range);
     EXPECT(range[0] == 5 && range[1] == 5);
@@ -326,8 +346,7 @@ static void test_key_absent(void)
     int mid = 4;
     EXPECT(algo_lower_bound(arr, n, sizeof(int), &mid, cmp_int, NULL) == 2);
     EXPECT(algo_upper_bound(arr, n, sizeof(int), &mid, cmp_int, NULL) == 2);
-    EXPECT(algo_find_sorted(arr, n, sizeof(int), &mid, cmp_int, NULL)
-           == CANON_USIZE_MAX);
+    EXPECT(is_none(algo_find_sorted(arr, n, sizeof(int), &mid, cmp_int, NULL)));
     EXPECT(algo_binary_search(arr, n, sizeof(int), &mid, cmp_int, NULL) == false);
     algo_equal_range(arr, n, sizeof(int), &mid, cmp_int, NULL, range);
     EXPECT(range[0] == 2 && range[1] == 2);
@@ -343,7 +362,7 @@ static void test_typed_macro(void)
 
     EXPECT(ALGO_LOWER_BOUND_TYPED(arr, n, int, &key, cmp_int, NULL) == 1);
     EXPECT(ALGO_UPPER_BOUND_TYPED(arr, n, int, &key, cmp_int, NULL) == 4);
-    EXPECT(ALGO_FIND_SORTED_TYPED(arr, n, int, &key, cmp_int, NULL) == 1);
+    EXPECT(is_at(ALGO_FIND_SORTED_TYPED(arr, n, int, &key, cmp_int, NULL), 1));
     EXPECT(ALGO_BINARY_SEARCH_TYPED(arr, n, int, &key, cmp_int, NULL) == true);
 
     ALGO_EQUAL_RANGE_TYPED(arr, n, int, &key, cmp_int, NULL, range);
@@ -353,8 +372,7 @@ static void test_typed_macro(void)
     int missing = 3;
     EXPECT(ALGO_LOWER_BOUND_TYPED(arr, n, int, &missing, cmp_int, NULL) == 4);
     EXPECT(ALGO_BINARY_SEARCH_TYPED(arr, n, int, &missing, cmp_int, NULL) == false);
-    EXPECT(ALGO_FIND_SORTED_TYPED(arr, n, int, &missing, cmp_int, NULL)
-           == CANON_USIZE_MAX);
+    EXPECT(is_none(ALGO_FIND_SORTED_TYPED(arr, n, int, &missing, cmp_int, NULL)));
 }
 
 /* ── test_typed_slice ────────────────────────────────────────────────────── */
@@ -367,7 +385,7 @@ static void test_typed_slice(void)
 
     EXPECT(algo_lower_bound_slice_int(sv, &key, cmp_int, NULL) == 1);
     EXPECT(algo_upper_bound_slice_int(sv, &key, cmp_int, NULL) == 4);
-    EXPECT(algo_find_sorted_slice_int(sv, &key, cmp_int, NULL) == 1);
+    EXPECT(is_at(algo_find_sorted_slice_int(sv, &key, cmp_int, NULL), 1));
     EXPECT(algo_binary_search_slice_int(sv, &key, cmp_int, NULL) == true);
 
     algo_equal_range_slice_int(sv, &key, cmp_int, NULL, range);
@@ -414,15 +432,14 @@ static void test_binary_search_consistency(void)
     for (usize i = 0; i < 9; i++) {
         bool found   = algo_binary_search(arr, n, sizeof(int), &keys[i],
                                           cmp_int, NULL);
-        usize idx    = algo_find_sorted(arr, n, sizeof(int), &keys[i],
-                                        cmp_int, NULL);
-        bool by_find = (idx != CANON_USIZE_MAX);
+        option_usize at = algo_find_sorted(arr, n, sizeof(int), &keys[i],
+                                           cmp_int, NULL);
 
-        EXPECT(found == by_find);
+        EXPECT(found == option_usize_is_some(at));
 
-        /* If found, arr[idx] must equal key */
-        if (found) {
-            EXPECT(cmp_int(&arr[idx], &keys[i], NULL) == 0);
+        /* If found, arr[at] must equal key */
+        if (option_usize_is_some(at)) {
+            EXPECT(cmp_int(&arr[option_usize_unwrap(at)], &keys[i], NULL) == 0);
         }
     }
 }
@@ -438,8 +455,7 @@ static void test_context_parameter(void)
            == 2);
     EXPECT(algo_upper_bound(arr_desc, 5, sizeof(int), &key, cmp_int_desc, NULL)
            == 3);
-    EXPECT(algo_find_sorted(arr_desc, 5, sizeof(int), &key, cmp_int_desc, NULL)
-           == 2);
+    EXPECT(is_at(algo_find_sorted(arr_desc, 5, sizeof(int), &key, cmp_int_desc, NULL), 2));
     EXPECT(algo_binary_search(arr_desc, 5, sizeof(int), &key, cmp_int_desc, NULL)
            == true);
 
@@ -464,7 +480,7 @@ static void test_point_struct(void)
     Point key = {3, 0};
     EXPECT(algo_lower_bound_slice_Point(sv, &key, cmp_point_x, NULL) == 1);
     EXPECT(algo_upper_bound_slice_Point(sv, &key, cmp_point_x, NULL) == 3);
-    EXPECT(algo_find_sorted_slice_Point(sv, &key, cmp_point_x, NULL) == 1);
+    EXPECT(is_at(algo_find_sorted_slice_Point(sv, &key, cmp_point_x, NULL), 1));
     EXPECT(algo_binary_search_slice_Point(sv, &key, cmp_point_x, NULL) == true);
 
     algo_equal_range_slice_Point(sv, &key, cmp_point_x, NULL, range);
@@ -474,8 +490,7 @@ static void test_point_struct(void)
     Point missing = {4, 0};
     EXPECT(algo_binary_search_slice_Point(sv, &missing, cmp_point_x, NULL)
            == false);
-    EXPECT(algo_find_sorted_slice_Point(sv, &missing, cmp_point_x, NULL)
-           == CANON_USIZE_MAX);
+    EXPECT(is_none(algo_find_sorted_slice_Point(sv, &missing, cmp_point_x, NULL)));
     EXPECT(algo_lower_bound_slice_Point(sv, &missing, cmp_point_x, NULL) == 3);
 
     /* Empty Point slice */
@@ -505,6 +520,7 @@ int main(void)
     (void)search_suppress_unused;
 
     test_empty();
+    test_null_and_empty();
     test_single_element();
     test_key_present_once();
     test_key_present_multiple();
@@ -560,7 +576,7 @@ static void search_fuzz_suppress_unused(void)
  * Invariants (do NOT depend on sorted order of original data):
  *   1. lower_bound(arr, key) <= upper_bound(arr, key)
  *   2. Both lower and upper are in [0, n]
- *   3. binary_search == (find_sorted != CANON_USIZE_MAX)
+ *   3. binary_search == (find_sorted is Some)
  *   4. equal_range[0] == lower_bound, equal_range[1] == upper_bound
  *   5. If binary_search is true:
  *      a. lower_bound index is in [0, n)
@@ -615,7 +631,7 @@ int LLVMFuzzerTestOneInput(const u8* data, usize size)
 
     usize lo    = algo_lower_bound(arr, n, sizeof(int), &key, fuzz_cmp_int, NULL);
     usize hi    = algo_upper_bound(arr, n, sizeof(int), &key, fuzz_cmp_int, NULL);
-    usize idx   = algo_find_sorted(arr, n, sizeof(int), &key, fuzz_cmp_int, NULL);
+    option_usize at = algo_find_sorted(arr, n, sizeof(int), &key, fuzz_cmp_int, NULL);
     bool  found = algo_binary_search(arr, n, sizeof(int), &key, fuzz_cmp_int, NULL);
     usize range[2];
     algo_equal_range(arr, n, sizeof(int), &key, fuzz_cmp_int, NULL, range);
@@ -626,8 +642,8 @@ int LLVMFuzzerTestOneInput(const u8* data, usize size)
     /* Invariant 2: both in [0, n] */
     if (lo > n || hi > n) __builtin_trap();
 
-    /* Invariant 3: binary_search == (find_sorted != CANON_USIZE_MAX) */
-    if (found != (idx != CANON_USIZE_MAX)) __builtin_trap();
+    /* Invariant 3: binary_search == (find_sorted is Some) */
+    if (found != option_usize_is_some(at)) __builtin_trap();
 
     /* Invariant 4: equal_range matches separate calls */
     if (range[0] != lo || range[1] != hi) __builtin_trap();
@@ -636,8 +652,7 @@ int LLVMFuzzerTestOneInput(const u8* data, usize size)
     if (found) {
         if (lo >= n) __builtin_trap();
         if (fuzz_cmp_int(&arr[lo], &key, NULL) != 0) __builtin_trap();
-        if (idx >= n) __builtin_trap();
-        if (fuzz_cmp_int(&arr[idx], &key, NULL) != 0) __builtin_trap();
+        if (option_usize_unwrap(at) != lo) __builtin_trap();
     }
 
     return 0;

@@ -91,7 +91,7 @@
  *
  * @return true if ∃i: pred(&base[i], ctx) == true, false otherwise
  *
- * @pre base != NULL      — triggers require_msg
+ * @pre base != NULL, unless len == 0 — triggers require_msg
  * @pre pred != NULL      — triggers require_msg
  * @pre elem_size > 0     — triggers require_msg
  *
@@ -109,7 +109,7 @@ ALGO_ANY_ALL_LINKAGE bool algo_any(
     borrowed(algo_pred_fn) pred,
     borrowed(void*)        ctx)
 {
-    require_msg(base      != NULL, "algo_any: base cannot be NULL");
+    require_msg((base != NULL) || (len == 0u), "algo_any: base cannot be NULL");
     require_msg(pred      != NULL, "algo_any: pred cannot be NULL");
     require_msg(elem_size >  0u,    "algo_any: elem_size must be > 0");
 
@@ -142,7 +142,7 @@ ALGO_ANY_ALL_LINKAGE bool algo_any(
  *
  * @return true if ∀i: pred(&base[i], ctx) == true, or len == 0
  *
- * @pre base != NULL      — triggers require_msg
+ * @pre base != NULL, unless len == 0 — triggers require_msg
  * @pre pred != NULL      — triggers require_msg
  * @pre elem_size > 0     — triggers require_msg
  *
@@ -161,7 +161,7 @@ ALGO_ANY_ALL_LINKAGE bool algo_all(
     borrowed(algo_pred_fn) pred,
     borrowed(void*)        ctx)
 {
-    require_msg(base      != NULL, "algo_all: base cannot be NULL");
+    require_msg((base != NULL) || (len == 0u), "algo_all: base cannot be NULL");
     require_msg(pred      != NULL, "algo_all: pred cannot be NULL");
     require_msg(elem_size >  0u,    "algo_all: elem_size must be > 0");
 
