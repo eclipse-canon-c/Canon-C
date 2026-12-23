@@ -77891,6 +77891,7 @@ chose them on the same day.
 | **ID**         | VERIFY-330 |
 | **Date**       | 2026-12-23 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-23 — Scored: Y1, Y3, Y4 and Y6 to Y12 MATCH; Y2 and Y5 MISS. CLOSED: ten of twelve ("Scored", below). `algo/` has the functions v2.0.0 releases, and nothing in its code failed on any compiler or target. Two compilers refused the tests' own code: MSVC, in Release, the end of `map_test.c`, which stopped `1` before ten of its jobs; and NXP's GCC 4.9.4, at `e200`, the name of a function that `fold_test.c` gives to `ALGO_FOLD_RESULT`. VERIFY-333 mends both, and predicts again what did not run. The Status above is the record as committed. |
 | **Baseline**   | a7a31857 (VERIFY-329's change; its close is pushed with this): `1` #179, `2` #268, `8` #371 and `17` #96 green, and `3` #186 but for its job `compcert (x86_64-bsd)`, whose pins this change brings up. |
 | **Scope**      | `algo/`'s nine modules. Their nine tests in `test/algo/`, and two of `test/integration/`: `header_combination_test.c` and `separate_compilation_test.c` with its two other files. `tools/size/size.py`, map's second macro; the pins of size, metrics and MISRA; the `misra` job's text in `analysis.yml`, and there CompCert's two pins at FreeBSD that VERIFY-329 moved (its miss, X9). `README.md`, `RELEASES.md`, `docs/design-decisions.md` (API-004) and four documents more; the notes of MISRA-DEV-014 and MISRA-TOOL-006 in this file. Nothing of `core/`, `semantics/`, `data/` or `util/`. |
 | **Category**   | The second half of the second step, in the author's order of 2026-12-22: "Fixes, API, then ThreadX (Recommended)"; VERIFY-329 is its first half. Pushed with VERIFY-331, whose change is a commit of its own. `algo/` is tested, not proved: its verification comes later. |
@@ -78060,6 +78061,56 @@ If Y1 to Y12 hold, `algo/` and `util/` have the functions v2.0.0 releases,
 and the author's second step is done. Then the third: ThreadX's last software
 part, the adapter's MISRA C:2012 analysis against ThreadX's own headers, and
 a guard against ThreadX's error checking turned off.
+
+### Scored (2026-12-23)
+
+The push of ec341dc2, 1aed3221, 9b887f4c, 15f4dd40 and 29a4b48d
+(VERIFY-329's close, this record and VERIFY-331's, and the two changes)
+started `1` #180, `2` #269, `3` #187, `8` #372 and `17` #97. `3`, `8` and
+`17` concluded "success". `1` failed at two of its builds, and the ten jobs
+that wait for the builds were skipped. `2` failed at `e200`, one of its 125
+jobs.
+
+| # | scored |
+|---|--------|
+| Y1 | **MATCH.** `1`, `2`, `3`, `8` and `17` ran from the push, and no other; its four earlier commits started none. |
+| Y2 | **MISS.** `build (windows-latest, Release, cl)` and `build (windows-latest, Release, clang)`, both MSVC's compiler, stopped at `map_test.c`, line 606: "warning C4702: unreachable code", an error under `/WX`; they built the 62 other tests. The ten other builds are green. `lifetime-debug`, `fuzzing`, `win32`, `win-arm64`, `freebsd`, `cygwin`, `mingw`, `valgrind`, `build-32bit` and `lifetime-token-concurrency` did not run. |
+| Y3 | **MATCH.** The 180 notices "63 tests, N passed, …" as #268's, "as pinned". |
+| Y4 | **MATCH.** #268's counts, and at `armel`'s two Release legs at the ARM1136 "VFP instructions in 15" and "in 16". |
+| Y5 | **MISS.** At `e200`, NXP's GCC 4.9.4 refuses `fold_test.c` at each of the five targets and three levels, "15 failed, and 3 as pinned to fail": "the comparison will always evaluate as 'true' for the address of 'fn_sum_positive' will never be NULL [-Werror=address]". Every other line of the compile and tier checks is #268's. |
+| Y6 | **MATCH.** The three targets' totals as measured here, "428417 tokens", "as pinned: 63 rows, 882 figures", "metrics pins: as pinned, 921 functions, complexity and statements", the complexity's bands, "statements 9694 in all" and the statements' bands. |
+| Y7 | **MATCH.** `2`'s other jobs green, their notices #268's but for one leg of `armhf-native`, whose runner's processor, part 0xd49, starts 32-bit Arm code; no other annotation. |
+| Y8 | **MATCH.** The analyzers and `coverage` green; "MC/DC 2336 / 2450" and #186's eight rows; "real 66; canary 3; total 69" and "as pinned: 66 real finding(s) in 39 file and rule pair(s)"; every other notice of them #186's; Cppcheck passes on the three systems. |
+| Y9 | **MATCH.** CompCert's 21 legs green, each pinned one "as pinned", `x86_64-bsd` with no flag and with `CANON_NO_GNU_EXTENSIONS` alone among them; the other notices #186's, the preludes' N aside. |
+| Y10 | **MATCH.** At `aarch64-macos`, "19 of 510 functions store through a stack pointer not 16-aligned, in 19 test(s)", #186's nineteen `main`s, and "49 leave it unaligned between two instructions, in 39 test(s)"; at the two AArch64 Linux legs "1 of 513" and "0". |
+| Y11 | **MATCH.** `8`'s two jobs green, neither with an annotation; its lines #371's but the bases, "pins: 39 pair(s), 66 finding(s); 0 problem(s)" and `analysis.yml`'s 272229 bytes. |
+| Y12 | **MATCH.** `17` green, its two notices #96's, and no other annotation. |
+
+Ten of twelve.
+
+**The miss, Y2.** `map_test.c`'s last test gives the map an output of 3
+elements for 5, and its contract handler ends the program. The two lengths
+were constants, so MSVC's optimizer saw that the contract fails, that a
+contract that fails does not return, and that `main`'s last line is never
+reached. In Debug it does not look. Clang 18 at `-O2` works out the same,
+and says nothing: its `main` has no return instruction. That can be checked
+here, and now is.
+
+**The miss, Y5.** The fold macros compare the function they are given with
+`NULL`. GCC 4.9 warns of that comparison where the argument is a function's
+name, `docs/architectures.md` says so since VERIFY-285, and `fold_test.c`
+gives `ALGO_FOLD` its functions through pointer variables for that reason.
+The calls of `ALGO_FOLD_RESULT` this change added, the first of the
+library's own macro in any test, gave it the names. Later GCCs excuse a
+comparison that a macro makes; given the test already preprocessed, GCC 13
+names the same two functions, 14 times each way the test is built, as
+4.9.4 did.
+
+**Not predicted.** CompCert's preludes read 32 functions more on each
+AArch64 leg, 510 and 513.
+
+**Closed.** `algo/`'s functions are v2.0.0's, and with `util/`'s the
+author's second step is done, but for these two tests: VERIFY-333.
 
 ---
 
