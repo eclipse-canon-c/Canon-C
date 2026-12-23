@@ -78349,3 +78349,83 @@ the first is prepared: the NUCLEO-F446RE's programs and its script. Then
 one message to Frederic: the guide the project's page promised, what is
 tested, and the boards that would test it on every core, not the F446RE
 alone.
+
+---
+
+## VERIFY-333: Pre-registration — Two Tests' Own Code Mended: the End of `map_test.c`, Which MSVC Refuses in Release, and the Functions `fold_test.c` Gives by Name, Which GCC 4.9 Refuses; and Again What VERIFY-330 and VERIFY-331 Predicted of the Jobs That Did Not Run; Four Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-333 |
+| **Date**       | 2026-12-23 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | 29a4b48d (VERIFY-331's change): `3` #187, `8` #372 and `17` #97 green; `2` #269 but for its job `e200`; `1` #180 stopped at two builds, so for the ten jobs it skipped `1` #179. |
+| **Scope**      | `test/algo/map_test.c` and `test/algo/fold_test.c`. No header, no workflow, no other file but this one. |
+| **Category**   | A repair of two of VERIFY-330's tests, its misses Y2 and Y5. Pushed with VERIFY-332, whose change is a commit of its own, and starts `17` and `20`. |
+
+### What was found
+
+- **`map_test.c`, by MSVC in Release**: its last test maps 5 elements into
+  an output of 3, a failed contract, and its handler ends the program. Both
+  lengths are constants, so the optimizer sees that `main` never comes back
+  from that test, and refuses its last line: "warning C4702: unreachable
+  code", an error under `/WX`. Two builds of `1` failed, and the ten jobs
+  that wait for them were skipped.
+- **`fold_test.c`, by GCC 4.9.4 at `e200`**: `ALGO_FOLD_RESULT` compares the
+  function it is given with `NULL`, and 4.9 warns where that is a function's
+  name, as `docs/architectures.md` says since VERIFY-285. The test gives
+  `ALGO_FOLD` its functions through pointer variables for that reason; its
+  new calls of `ALGO_FOLD_RESULT` gave the names.
+
+### What is decided
+
+- **The output's length comes from a `volatile` object**, so that no
+  compiler can tell that the call does not return. `scope_test.c` answers
+  the same warning so.
+- **`fold_test.c`'s two functions that can fail go through pointer
+  variables**, as its others do.
+- **The library stays as it is.** A contract that fails does not return, and
+  a compiler that says so of a call whose arguments it knows is right. What
+  GCC 4.9 asks of a user of the fold macros is documented.
+
+### Measured here
+
+- **Which `main`s an optimizer sees no end of**: each of the 63 tests'
+  compiled by Clang 18 at `-O2`, with and without `CANON_LIFETIME_DEBUG`.
+  Before: `map_test.c`'s, both ways, and no other. With the change: none.
+- **Which functions' names meet `NULL`**: each test preprocessed, then given
+  to GCC 13's `-Waddress`, which excuses a macro only while it sees one.
+  Before: `fold_test.c`'s two functions, 14 times each way it is built, the
+  number of GCC 4.9.4's errors. At VERIFY-329's change, and with this one:
+  none.
+- **The two tests**, by GCC 13 and 14, Clang 18 and TinyCC, at four levels,
+  in C99, C11 and C17, as shipped, with the checks off, with
+  `CANON_LIFETIME_DEBUG` and with `CANON_NO_GNU_EXTENSIONS`: 304 runs, none
+  failed. Under qemu-user, on the eight targets of VERIFY-330: 128 runs,
+  none failed. Valgrind and MinGW-w64: nothing.
+- **clang-tidy, Cppcheck, `gcc -fanalyzer` and `clang --analyze`**: nothing
+  in either.
+- **`which_workflows.py`**: `1`, `2`, `3` and `8` for this change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| B1 | **The workflows**: `1`, `2`, `3` and `8` run from the push for this change, and `17` and `20` for VERIFY-332's; no other; the push's earlier commits start none. | another set | H: `which_workflows.py` |
+| B2 | **`1`**: green, every job of it; its notices #179's, "63 of 63 tests passed" at `win32`, `win-arm64` and `freebsd` among them; the compilers' versions, MSYS2's cache warnings and GitHub's notices of queue times aside; no other annotation. | a failure, a job skipped, or another notice or annotation | M–H: MSVC does not run here |
+| B3 | **The sixteen legs that build with the sanitizers**, as VERIFY-331's Z1 names them, pass, each log's summary "100% tests passed", out of 65. | a leg fails, or another number of tests | H for the twelve that ran at 29a4b48d; M–H for `lifetime-debug`'s four |
+| B4 | **`fuzzing`** passes: "100% tests passed, 0 tests failed out of 107", as VERIFY-331's Z2 says. | a twin stops, or another number | M: libFuzzer looks for inputs a random driver does not find |
+| B5 | **Each log of the seventeen** has `undefined_canary` and `undefined_canary_quiet` "Passed". | one not named, or failed | H: so in the twelve that ran, on Linux and macOS |
+| B6 | **No other leg builds the canary**: `build`'s and `lifetime-debug`'s logs at Windows say 63, and every notice with a number of tests has the number it had. | another number | H |
+| B7 | **`2`**: green, every job of it; its notices #269's, and `e200`'s "15 failed" again #268's "0 failed, and 3 as pinned to fail"; times, the processors of `armhf-native`, `cheri-run`'s login time, the Actions cache's warnings and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | H for what ran here; M–H for the vendors' compilers and downloads |
+| B8 | **`3`**: green; its notices #187's, the preludes' "19 of N", "49" and "1 of N" among them, times aside. | another notice, or a failure | H: neither test's functions pass more on the stack, or fewer |
+| B9 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #372's but the bases and VERIFY-332's two, "workflow lists: 20 workflows, 878 files their jobs read against their paths: 0 problem(s)" and "14337 .github/workflows/threadx.yml". | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the time the fuzz twins take; how many functions
+CompCert's preludes read.
+
+### What follows
+
+If B1 to B9 hold, what VERIFY-330 and VERIFY-331 set out is done. The two
+measures above go with every change of a test from now on, before it is
+pushed.
