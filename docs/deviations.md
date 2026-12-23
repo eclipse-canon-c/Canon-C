@@ -78487,3 +78487,94 @@ Nine of nine.
 **Closed.** With it VERIFY-331 is answered in full: what UBSan finds ends
 the test, on Linux, Arm and macOS, in every leg that builds with it, and in
 the 42 fuzz twins.
+
+---
+
+## VERIFY-334: Pre-registration — What VERIFY-332 Turned Up: the `misra` Job Told Its Platform, and the Library Read as a 64-Bit and as a 32-Bit One, Three 21.16 and One 10.8 Argued, as the Author Chose; and the Notice GitHub Dropped from `20`, Posted Again; Three Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-334 |
+| **Date**       | 2026-12-23 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | b3f6762b (VERIFY-332's change): `3` #188, `8` #373 and `20` #9, all green. |
+| **Scope**      | `analysis.yml`'s `misra` job: two scans for one, their reports, notices and account. `tools/misra/misra.py`, `pins.txt` and `README.md`. MISRA-DEV-024, extended, and MISRA-DEV-029, new, in this file. `tools/threadx/adapter.py`: two notices of `m4`'s made one, and a limit of ten. `docs/misra-campaign.md`, `docs/decision-families.md`, and row 3 and the list of notices in `.github/workflows/README.md`. No header, no test. |
+| **Category**   | Two small faults of the instruments, which VERIFY-332's work and its run showed. The author's choice of 2026-12-23 for the findings: "Explain them as deviations (Recommended)". |
+
+### What was found
+
+**The `misra` job left the platform to Cppcheck.** It then takes its host's:
+64-bit Linux on x86, where plain `char` is signed. MISRA's essential types
+keep plain `char` apart from both signs, and Cppcheck's addon does so too,
+unless the platform says which it is. VERIFY-332 gave the ThreadX adapter's
+scans the platform of each port, and among the headers the adapter includes
+they named three findings the `misra` job had never shown: rule 21.16, at
+the `memcmp` of `str_equal`, `str_starts_with` and `str_ends_with`, in
+`core/slice.h`.
+
+The whole library read so, here: as `unix64` those three and no more; as
+`unix32` one other besides, rule 10.8 at `hm_home`, in
+`data/hashmap/hashmap_impl.h`, whose `(u64)(capacity - 1u)` is a widening
+cast where `usize` has 32 bits. The job had only ever read the library as a
+64-bit target does, and most targets it is written for are not.
+
+**GitHub shows ten notices of a step.** It drops the others without a word.
+Since VERIFY-332, `m4`'s step in `20` posted eleven, and the last, the
+checksums of the NUCLEO-F446RE's programs, was only in the log. Of the
+jobs of `1`, `2`, `3`, `17` and `20`, no other loses one: `arc-qemu`,
+`leon`, `mips` and `tricore`, whose steps post ten, print ten.
+
+### What is decided
+
+- **The job names the platform, and reads the library twice**, as `unix64`
+  and as `unix32`: one job still, called `misra` as before, since branch
+  protection and the records name it. Each scan has its report, its canary
+  check and its two notices.
+- **`pins.txt` holds for both platforms**, but for a line that ends with a
+  platform's name, which is that platform's alone. The one such line is the
+  10.8.
+- **The four findings are argued, not changed**, the author's choice. The
+  three 21.16 join `mem_compare`'s and `mem_equal`'s in MISRA-DEV-024: a
+  `str_t` has a length and need not have a terminator, so `strcmp`, which
+  the rule points to for text, cannot take one. The 10.8 is MISRA-DEV-029:
+  the capacity is at least 1, so nothing is lost before the cast.
+- **`m4`'s sizes go into the notice of its programs**, which makes ten; and
+  `adapter.py` fails a leg that posts an eleventh.
+
+### Measured here
+
+- **The scan**, the job's own step, run whole: "real 69; canary 3; total
+  72" as `unix64` and "real 70; canary 3; total 73" as `unix32`; with the
+  new pins, "as pinned: 69 real finding(s) in 40 file and rule pair(s)" and
+  "as pinned: 70 real finding(s) in 41 file and rule pair(s)". Against
+  today's pins, the four findings above and no other difference.
+- **`misra.py`, broken on purpose**: a pin missing, a pin for both platforms
+  that one has, a wrong count, a platform it does not know, a pair pinned
+  twice, a record that does not exist, a report missing, one platform alone:
+  each is refused, with its reason. `pin` writes the committed file again.
+- **`adapter.py`'s `m4` leg**, on the stand-ins VERIFY-332 describes: ten
+  notices, the checksums the tenth; an eleventh stops it.
+- **`which_workflows.py`**: `3`, `8` and `20`.
+- **`8`'s steps**, at a commit of this push: 28 steps, 0 failed; every line
+  of the checks #373's but the bases, "pins: unix64, 40 pair(s), 69
+  finding(s); unix32, 41 pair(s), 70 finding(s); 0 problem(s)" and
+  "273818 .github/workflows/analysis.yml".
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| C1 | **The workflows**: `3`, `8` and `20` run from the push, and no other; its earlier commits start none. | another set | H: `which_workflows.py` |
+| C2 | **`3`'s `misra`**: green, four notices: "real 69; canary 3; total 72" and "real 70; canary 3; total 73", titled `misra unix64` and `misra unix32`; "as pinned: 69 real finding(s) in 40 file and rule pair(s)" and "as pinned: 70 real finding(s) in 41 file and rule pair(s)", titled `misra pins unix64` and `misra pins unix32`. | another number, or a failure | H: the step run here, by the same Cppcheck |
+| C3 | **`3`'s other jobs**: green, their notices #188's, times aside. | another notice, or a failure | H: nothing they read changes |
+| C4 | **`20`**: its fifteen jobs green, 106 notices, all shown: #9's but `m4`'s two of the NUCLEO-F446RE's programs, now one, with the same sizes, and its `SHA256SUMS`, there again, with the eight hashes of #9's log, "14f52461…" for `adapter_test-contracts.elf` among them. | a failure, another notice, or another hash | H: no program changes |
+| C5 | **`8`**: its two jobs green, neither with an annotation; its lines #373's but the bases, "pins: unix64, 40 pair(s), 69 finding(s); unix32, 41 pair(s), 70 finding(s); 0 problem(s)" and "273818 .github/workflows/analysis.yml". | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the `misra` job's time, about twice the three minutes of
+#188.
+
+### What follows
+
+If C1 to C5 hold, the MISRA findings are those of both sizes of target the
+library is written for. Next, as the author chose on 2026-12-23: the headers
+usable from C++17 and later, and no C++ library.
