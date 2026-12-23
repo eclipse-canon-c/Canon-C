@@ -78648,6 +78648,7 @@ target, each with its record.
 | **ID**         | VERIFY-335 |
 | **Date**       | 2026-12-23 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-23 — Scored: D1 to D13 MATCH. CLOSED: thirteen of thirteen ("Scored", below). The headers work from C++17 on with GCC, Clang, Apple's Clang and MinGW, and nothing of C moved. What Visual C++ found, which was not predicted, is VERIFY-336's. The Status above is the record as committed. |
 | **Baseline**   | 6b1a8d4e (VERIFY-334's change; its close is pushed with this): the last runs, all green but `10` #34: `1` #181, `2` #270, `3` #189, `4` #164, `5` #166, `6` #172, `7` #66, `8` #374, `9` #75, #77, #79 and #80, each probe at the last that ran it, `11` #37, `12` #14, `13` #48, `14` #59, `15` #38, `16` #32, `17` #98, `18` #31, `19` #23, `20` #10. `10` #34 failed at one download (VERIFY-314, G9); its other notices are #33's. |
 | **Scope**      | `core/primitives/types.h`, a section "C++", its names used in 51 other headers, and four more with an `#ifdef __cplusplus` of their own; `CMakeLists.txt`, the option `CANON_TESTS_AS_CXX`; `test/cpp/`, new; `tools/cpp/cpp.py` and `.github/workflows/cpp.yml`, new. `data/range.h`'s `RANGE_FOR`. The text of ten files of the tests, and a Result in `separate_compilation_test`. `tools/size/pins.txt`, 39 rows' tokens. `tools/readme/examples.py`. Cppcheck's step in `3`. MISRA-DEV-012's note, in this file. API-005 in `docs/design-decisions.md`; the README, `RELEASES.md`, `CONTRIBUTING.md`, the workflows' map and six more documents. |
 | **Category**   | The author's choice of 2026-12-23: "Usable from C++, no C++ library (Recommended)". |
@@ -78781,3 +78782,46 @@ The next record reads `21`'s first run, repairs what Visual C++ finds, and
 enforces the jobs that now only report. With it go two things found on the
 way: `dynvec.h`'s three functions that a C compiler warns of where a program
 does not call them, and `canon_threadx.h` in a C++ application.
+
+### Scored (2026-12-23)
+
+The push of 9847b215, 6a1cf4c0 and ece1a842 (VERIFY-334's close, this record
+and its change) started `1` #182, `2` #271, `3` #190, `4` #165, `5` #167,
+`6` #173, `7` #67, `8` #375, `9` #81, `10` #35, `11` #38, `12` #15, `13` #49,
+`14` #60, `15` #39, `16` #33, `17` #99, `18` #32, `19` #24, `20` #11 and `21`
+#1. All twenty-one concluded "success".
+
+| # | scored |
+|---|--------|
+| D1 | **MATCH.** All twenty-one, `21` for the first time; the push's two earlier commits started none. |
+| D2 | **MATCH.** Ten jobs green; the nine notices as predicted, "Release: 95 of 95 tests passed; Debug with ASan and UBSan: 97 of 97 tests passed" in each; `headers` "76 of 76 without a C library, calling only what they call as C, and 12 of 12 with one", for g++ and for clang++. |
+| D3 | **MATCH.** Ten jobs green, twenty notices, each of the four build types "65 tests" and "as pinned". |
+| D4 | **MATCH.** Eleven jobs green, a notice each that ends "REPORT-ONLY"; `macos`, with Apple's Clang 21.0.0, "95 of 95 tests passed" and "97 of 97 tests passed" at each standard. |
+| D5 | **MATCH.** "59 headers alone: 424583 tokens of Canon-C after preprocessing, the most 25196 (data/hashmap/hashmap_range.h)"; every other notice #270's, but that one leg of `armhf-native` met a processor that "does not start 32-bit Arm code". |
+| D6 | **MATCH.** The preludes "19 of 527 functions" at `aarch64-macos` and "1 of 530 functions" at the two others; "MC/DC 2336 / 2450"; every other notice #181's or #189's, MSYS2's cache's warning aside. |
+| D7 | **MATCH.** Each notice as at the runs named; `frama-c-option @ msp430_small` "proved 222 / 228 (pin 222 / 228, ip16)", as at #33. |
+| D8 | **MATCH.** `13`: "28 unit(s)", each "Against its pins: 0 difference(s)"; `16`: "28 unit(s)", each "as pinned". |
+| D9 | **MATCH.** The notices of `14`, `15`, `18` and `19` as at the runs named; `12` has none, its jobs green. |
+| D10 | **MATCH.** The thirteen probes named and no other; their notices as at their last runs, Eva's times aside in four. |
+| D11 | **MATCH.** The line as predicted; the cheatsheet's #98's. |
+| D12 | **MATCH.** Fifteen jobs green, 106 notices, all of them #10's. |
+| D13 | **MATCH.** Both jobs green, neither with an annotation; "945 files their jobs read against their paths: 0 problem(s)" and the three sizes; every other line #374's. |
+
+Thirteen of thirteen.
+
+**Not predicted.** `mingw`, with GCC 16.2.0: "95 of 95 tests passed" in
+Release and in Debug, at C++17 and at C++23. `msvc`, with Visual C++
+19.52.37032.0, reports the same for x64 and for ARM64: "30 of 32 tests passed"
+at C++17, and "69 of 95 tests passed" at C++20 and at its latest. Two
+things keep the others from being built, and no test that was built failed:
+
+- In 24 of the tests, a line `(void)f;`, by which a test says that a
+  function may go unused, is a call without its arguments to Visual C++ in
+  C++ (C4551): 699 of them, each an error at `/WX`.
+- Eight functions that `DECLARE_VEC` and `DECLARE_DEQUE` declare for a type
+  that is only declared itself: "C linkage function cannot return C++ class"
+  (C2526). Both programs of `test/cpp/` include them.
+
+**Closed.** A C++17 program can include the headers with every compiler
+tried, and with Visual C++ too where the types are defined first. VERIFY-336
+repairs what is ours in the two.
