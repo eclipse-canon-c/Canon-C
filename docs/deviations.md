@@ -77881,3 +77881,182 @@ AArch64 leg, 478 and 481.
 
 **Closed.** `util/`'s functions are v2.0.0's. Next, `algo/`'s, as the author
 chose them on the same day.
+
+---
+
+## VERIFY-330: Pre-registration — `algo/`'s API Before v2.0.0: The Caller's Context at Map Too, and No Map Cut Short; an `Option` Where an Index May Be Missing; One Form of the Fold That Can Fail; Empty Arrays Taken at Every Level; Typed Macros That Leave the Function's Type to the Compiler; and the Headers for Separate Compilation, Built by a Test for the First Time; Five Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-330 |
+| **Date**       | 2026-12-23 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Baseline**   | a7a31857 (VERIFY-329's change; its close is pushed with this): `1` #179, `2` #268, `8` #371 and `17` #96 green, and `3` #186 but for its job `compcert (x86_64-bsd)`, whose pins this change brings up. |
+| **Scope**      | `algo/`'s nine modules. Their nine tests in `test/algo/`, and two of `test/integration/`: `header_combination_test.c` and `separate_compilation_test.c` with its two other files. `tools/size/size.py`, map's second macro; the pins of size, metrics and MISRA; the `misra` job's text in `analysis.yml`, and there CompCert's two pins at FreeBSD that VERIFY-329 moved (its miss, X9). `README.md`, `RELEASES.md`, `docs/design-decisions.md` (API-004) and four documents more; the notes of MISRA-DEV-014 and MISRA-TOOL-006 in this file. Nothing of `core/`, `semantics/`, `data/` or `util/`. |
+| **Category**   | The second half of the second step, in the author's order of 2026-12-22: "Fixes, API, then ThreadX (Recommended)"; VERIFY-329 is its first half. Pushed with VERIFY-331, whose change is a commit of its own. `algo/` is tested, not proved: its verification comes later. |
+
+### What was found
+
+`algo/`'s public functions were read on 2026-12-22 for their names,
+parameters and results, before v2.0.0, the first release that would hold
+them. Each of these was run here:
+
+- **A map's function received no context**, where a comparator, a predicate
+  and a fold's function do: a scale or an offset had to be a global
+  variable.
+- **`DEFINE_ALGO_MAP(int, double)` made two functions**, the map and one in
+  place on `int`. A second map from `int` made the second again, an error,
+  and so needed another macro.
+- **`algo_map_slice_int_double` given 5 elements and room for 3 mapped 3**,
+  and said nothing.
+- **`CANON_USIZE_MAX` for "not found"**, in `algo_find_sorted` and
+  `algo_find_index_slice_T`, beside `algo_find_slice_T`'s `Option`.
+- **`ALGO_FOLD_RESULT` had two forms**, an expression in GNU C and a
+  statement with an argument more under `CANON_NO_GNU_EXTENSIONS`. No test
+  called either: the test had a copy of the loop.
+- **The generic functions refused an empty array whose pointer is NULL**,
+  which a `dynvec` has before its first push; the slice functions took it.
+- **The typed macros cast the function they were given.** A comparator on
+  `const int*` compiled under GCC 14's `-Wall -Wextra` with no diagnostic,
+  and C does not define what calling it so does.
+- **`map_decl.h` and `map_defn.h` did not compile in one C99 file** with the
+  flags of this repository's build. Each gave map's two function types, and
+  C99 allows a `typedef` once. That one file includes both is what the
+  headers describe: a module's own header has the first, its `.c` file the
+  second. No test built this path for any of `algo/`'s modules.
+- **Two examples were wrong**: `fold.h`'s slice fold was given a function of
+  another type, which GCC 14 refuses, and `reverse.h`'s comparator
+  subtracted, which overflows for values far apart; the cheat sheet warns of
+  it.
+
+### What is decided
+
+By the author, 2026-12-22, each time the option recommended; API-004 in
+`docs/design-decisions.md` gives the reasons:
+
+- **"ctx, and no short output"**: every function given to `algo/` receives
+  `void* ctx`, last. `DEFINE_ALGO_MAP(in, out)` makes the map from one slice
+  into another and nothing else, `DEFINE_ALGO_MAP_INPLACE(type)` the map in
+  place. An output slice shorter than the input is a failed contract, as it
+  is for `mem_copy_bytes`; with the checks off nothing is written.
+- **"option_usize"**: `algo_find_sorted`, in its three forms, and
+  `algo_find_index_slice_T`.
+- **"One form, 7 parameters"**: `ALGO_FOLD_RESULT` and `ALGO_FOLD_RESULT_VEC`
+  are statements that give their result to their last argument, with every
+  compiler.
+- **"Empty arrays"**: NULL with the length 0 is an empty array at every
+  generic function, and with the capacity 0 at `algo_filter`'s output.
+- **"Function types checked"**: no macro casts the function it is given.
+
+And in the change itself, no choice of the API:
+
+- **`option_usize` is made by `find.h` and `search.h` too**, under
+  `CANON_OPTION_USIZE_DEFINED`, as by `bitset.h` and `str_view.h`; and map's
+  two function types are given once, under a guard.
+- **`algo_find` copies the element's address** where it assigned it:
+  `ALGO_FIND_TYPED` gives the address of a `const Type*`, and C does not let
+  a `const void*` be stored in one.
+- **Internal functions end with `_`**, as elsewhere: `algo_lower_bound_`, and
+  sort's four.
+- **CompCert's pins at FreeBSD are brought up** to what VERIFY-329's run
+  measured: with no flag, and with `CANON_NO_GNU_EXTENSIONS` alone,
+  "__builtin_popcountll in 7".
+- **What one file may not hold stays as it was**: a module's `X_decl.h`, then
+  its `X.h`, declares the same functions with external and then with internal
+  linkage, and does not compile; the other order does.
+
+### Measured here
+
+- **Each decision undone** in a copy of the headers, 37 changes: the tests
+  notice each one. The cast is the compiler's to notice: a comparator, a
+  predicate and a map's function on `int*` are refused by GCC 14 and
+  Clang 18, and each draws a warning from GCC 13 and TinyCC.
+- **Each guard of a shared type removed**, seven, one at a time:
+  `header_combination_test.c`, which includes the nine modules now, does not
+  compile. The headers that share a type, in each of their 120 orders, with
+  and without `search_decl.h` and `map_decl.h` after them: 240 of 240
+  compile.
+- **The headers' 32 examples**, put together by a script, compile with GCC 14
+  and Clang 18 with warnings as errors, and run.
+- **v1.3.0's own 51 test programs**, their names changed as `RELEASES.md`'s
+  tables now say, by a script: 39 pass, eleven fail where they expect a
+  behaviour that has changed, `map_test`'s short output the eleventh, and one
+  tests `SCOPE_DEFER`, which is gone.
+- **The changed tests and two of `semantics/`'s**, by GCC 13 and 14, Clang 18
+  and TinyCC, at four levels, in C99, C11 and C17, as shipped, with the
+  checks off, with `CANON_LIFETIME_DEBUG` and with `CANON_NO_GNU_EXTENSIONS`:
+  1976 runs, none failed. The whole suite, Debug and Release, lifetime
+  tokens off and on: 63 of 63 each. Valgrind: nothing. The sanitizers:
+  VERIFY-331.
+- **Under qemu-user**, at the ARM926EJ-S, the ARM1136JF-S, Armv8-A's 32-bit
+  state, PowerPC 750, `ppc64`, `ppc64le`, `loongarch64` and SPARC64: 704
+  runs, none failed.
+- **On bare metal under QEMU**, the whole suite: Cortex-M0+, M4, M7, M33 and
+  M55 with newlib and picolibc, Cortex-R5 and R52, RV32 and RV64, and
+  Xtensa's lx106, four build types each: 60 of 60 as pinned.
+- **For Windows**: the tests built by Ubuntu's MinGW-w64 GCC 13, in C99 and
+  C11, at four levels, 104 of 104 with no diagnostic. They are not run here.
+- **Size**: `size.py`'s totals at `-Os` and `-O2`, as shipped and with checks
+  off: cortex-m0plus 45854, 31492, 63604 and 45828 bytes; cortex-m4 45288,
+  31458, 60690 and 44210; rv32imac 54092, 36380, 74120 and 51928. "428417
+  tokens". 63 rows, of which eight moved, `algo/`'s but `fold.h`'s: map's and
+  any-and-all's slice functions check more, and a contract that takes an
+  empty array is a comparison more.
+- **Metrics**: "cyclomatic complexity 1: 213; 2 to 5: 583; 6 to 10: 109; 11
+  to 20: 15; over 20: 1; statements 9694 in all"; the statements' bands "up
+  to 10: 616; 11 to 20: 182; 21 to 40: 98; 41 to 60: 21; over 60: 4".
+- **Coverage**: MC/DC 2336 of 2450, each row as at VERIFY-329: the job builds
+  with the contracts off. Lines 3308 of 3352, functions 844 of 848, branches
+  2082 of 2183.
+- **The analyzers**: `gcc -fanalyzer` and `clang --analyze` one finding each,
+  the pinned ones; CERT C none in the library's code; clang-tidy and
+  Cppcheck 2.13.0 nothing. clang-tidy had found two in a first version, and
+  Cppcheck one, in map's macro and in the tests of map and fold. The MISRA
+  scan "real 66; canary 3; total 69", three more 5.7, `option_usize` at three
+  of `algo/`'s headers, in 39 pairs; a first scan had found two more, a
+  header included after code and a `const` it read two levels down, both gone
+  from the code.
+- **The tiers**: 88 headers, 76 freestanding and 12 refused, each calling the
+  same C functions; under `-ffinite-math-only` 59 compile and 24 are refused;
+  AVR 34, 47 and 2; ten bare-metal targets at three levels, 235 units each,
+  0 failed.
+- **What the Arm binaries hold**: as #268's `armel` and `armhf-v8` count it,
+  but that at the ARM1136JF-S, in Release, `separate_compilation_test` holds
+  VFP instructions: 15 binaries, and 16 with the lifetime tokens, where
+  there were 14 and 15.
+- **GCC's builtins that CompCert does not have**, counted in what each test's
+  files are after preprocessing: the overflow checks of addition,
+  subtraction and multiplication in 39 tests each, the population count in
+  7, as #186 counted them.
+- **`which_workflows.py`**: `1`, `2`, `3`, `8` and `17`.
+- **`8`'s steps**, at a commit of the two changes: 28 steps, 0 failed; every
+  line of the checks #371's but the bases and two: "pins: 39 pair(s), 66
+  finding(s); 0 problem(s)" and the size of `analysis.yml`. **`17`'s two
+  checks**: #96's two lines.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Y1 | **The workflows**: `1`, `2`, `3`, `8` and `17` run from the push, and no other; the push's earlier commits start none; a scheduled run aside. | another set | H: `which_workflows.py` |
+| Y2 | **`1`**: green; its notices #179's, "63 of 63 tests passed" at `win32`, `win-arm64` and `freebsd` among them; the compilers' versions, MSYS2's cache warnings and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: MSVC's `/W4 /WX` does not run here |
+| Y3 | **`2`'s test legs**: each of #268's 180 notices "63 tests, N passed, …" again, "as pinned", times aside. | another notice, or a difference from a pin | M–H: run here at Cortex-M, Cortex-R, RISC-V and Xtensa; at the others the simulators do not run here |
+| Y4 | **`2`'s other counts of the tests**, those of #268: "63 of 63" at `tcc`, `hexagon` and `cheri-run`; the test binaries linked with libatomic, or holding the 64-bit atomic, a hardware division, or VFP or RX FPU instructions, or Armv6's; but VFP instructions in 15 and in 16, for 14 and 15, at `armel`'s two Release legs at the ARM1136. | another count | H at the Arm legs, counted here; M–H at the rest |
+| Y5 | **`2`'s compile and tier checks**: #268's lines. | another line, or a failure | M–H: the vendors' compilers do not run here, and three tests hold more code |
+| Y6 | **`2`'s size and metrics**: as Measured here, "as pinned: 63 rows, 882 figures" and "metrics pins: as pinned, 921 functions, complexity and statements" among them; the build cost's times and slowest header aside. | another figure | M–H: the job's Frama-C is 29, this one's 25 |
+| Y7 | **`2`'s other jobs**: green; their notices #268's; times, the processors of `armhf-native`, `cheri-run`'s login time, the Actions cache's warnings and GitHub's notices of queue times aside; no other annotation. | a failure, or another notice or annotation | M–H: GitHub's runners, Docker Hub and the vendors' downloads |
+| Y8 | **`3`'s analyzers and coverage**: green; `coverage`'s "MC/DC 2336 / 2450; " and #186's eight rows; `misra`'s "real 66; canary 3; total 69", and its pins' notice "as pinned: 66 real finding(s) in 39 file and rule pair(s)"; every other notice of them #186's, MSVC's "17 finding(s): 0 in the library's headers, 17 in the tests" among them; Cppcheck passing on the three systems. | a failure, or another notice | H for what ran here; M for MSVC's `/analyze` and Cppcheck 2.19 |
+| Y9 | **`3`'s CompCert**: its 21 legs green; every pinned one "as pinned", its notices #186's, and at `x86_64-bsd` the two that were not the pin are it again. | a leg not as pinned, or another notice | M: CompCert does not run here, and at Apple silicon a test's `main` of 512 bytes or more stops under 3.18: the changed tests' are estimated, not measured |
+| Y10 | **The preludes**: at `aarch64-macos`, "19 of N functions store through a stack pointer not 16-aligned, in 19 test(s): " #186's nineteen `main`s, and "49 leave it unaligned between two instructions, in 39 test(s)", for 47: two functions more in `map_test`, its summary and its contract handler, give `fprintf` an odd number of values, which Apple's convention passes on the stack, 8 bytes each; at the two AArch64 Linux legs, "1 of N" and "0", as #186's. N is not predicted. | another count of functions that store or leave it, or another test named | M: as Y9; both functions counted from their source, and the sixteen that `algo/` gives `separate_compilation_test` pass nothing on the stack |
+| Y11 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #371's but the bases and the two named under Measured here. | a failure, an annotation, or another line | H: run here |
+| Y12 | **`17`**: green; its two notices #96's. | another notice, or a failure | H: run here |
+
+**Not predicted**: how many functions CompCert's preludes read; the times;
+the compilers' versions; GitHub's notices of queue times.
+
+### What follows
+
+If Y1 to Y12 hold, `algo/` and `util/` have the functions v2.0.0 releases,
+and the author's second step is done. Then the third: ThreadX's last software
+part, the adapter's MISRA C:2012 analysis against ThreadX's own headers, and
+a guard against ThreadX's error checking turned off.
