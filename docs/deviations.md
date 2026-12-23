@@ -78393,6 +78393,7 @@ message to Frederic.
 | **ID**         | VERIFY-333 |
 | **Date**       | 2026-12-23 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it; neither has run in CI. |
+| **Status update** | 2026-12-23 — Scored: B1 to B9 MATCH. CLOSED: nine of nine ("Scored", below). MSVC builds the 63 tests in Release again, GCC 4.9.4 takes `fold_test.c`, and what VERIFY-331 said of UBSan has now been seen in each of its seventeen legs. The Status above is the record as committed. |
 | **Baseline**   | 29a4b48d (VERIFY-331's change): `3` #187, `8` #372 and `17` #97 green; `2` #269 but for its job `e200`; `1` #180 stopped at two builds, so for the ten jobs it skipped `1` #179. |
 | **Scope**      | `test/algo/map_test.c` and `test/algo/fold_test.c`. No header, no workflow, no other file but this one. |
 | **Category**   | A repair of two of VERIFY-330's tests, its misses Y2 and Y5. Pushed with VERIFY-332, whose change is a commit of its own, and starts `17` and `20`. |
@@ -78463,3 +78464,26 @@ CompCert's preludes read.
 If B1 to B9 hold, what VERIFY-330 and VERIFY-331 set out is done. The two
 measures above go with every change of a test from now on, before it is
 pushed.
+
+### Scored (2026-12-23)
+
+Pushed with VERIFY-332, whose close gives the runs: `1` #181, `2` #270,
+`3` #188 and `8` #373 are this record's, all four "success".
+
+| # | scored |
+|---|--------|
+| B1 | **MATCH.** `1`, `2`, `3` and `8`, beside VERIFY-332's `17` and `20`; the push's five earlier commits started none. |
+| B2 | **MATCH.** `1` green, 41 jobs of 41; its notices #179's, "63 of 63 tests passed" at `win32`, `win-arm64` and `freebsd` among them, GitHub's four of queue times aside; no other annotation. |
+| B3 | **MATCH.** The sixteen legs pass, each log's summary "100% tests passed", out of 65, `lifetime-debug`'s four among them. |
+| B4 | **MATCH.** `fuzzing`: "100% tests passed, 0 tests failed out of 107". |
+| B5 | **MATCH.** `undefined_canary` and `undefined_canary_quiet` "Passed" in each of the seventeen logs. |
+| B6 | **MATCH.** `build`'s and `lifetime-debug`'s logs at Windows say 63; every notice with a number of tests has the number it had. |
+| B7 | **MATCH.** `2` green, 125 jobs of 125; its notices #269's, and `e200`'s "0 failed, and 3 as pinned to fail"; no other annotation. |
+| B8 | **MATCH.** `3` green; its 46 notices #187's, the preludes' among them. |
+| B9 | **MATCH.** `8`'s two jobs green, neither with an annotation; its lines #372's but the bases, "workflow lists: 20 workflows, 878 files their jobs read against their paths: 0 problem(s)" and "14337 .github/workflows/threadx.yml". |
+
+Nine of nine.
+
+**Closed.** With it VERIFY-331 is answered in full: what UBSan finds ends
+the test, on Linux, Arm and macOS, in every leg that builds with it, and in
+the 42 fuzz twins.
