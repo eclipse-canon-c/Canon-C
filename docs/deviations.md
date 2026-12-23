@@ -78060,3 +78060,92 @@ If Y1 to Y12 hold, `algo/` and `util/` have the functions v2.0.0 releases,
 and the author's second step is done. Then the third: ThreadX's last software
 part, the adapter's MISRA C:2012 analysis against ThreadX's own headers, and
 a guard against ThreadX's error checking turned off.
+
+---
+
+## VERIFY-331: Pre-registration — What UndefinedBehaviorSanitizer Finds Ends the Test, Where It Was Printed and the Test Passed; a Canary That Holds It; and Two Fuzz Twins Whose Own Callbacks Overflowed; VERIFY-330's Push, and No Workflow More
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-331 |
+| **Date**       | 2026-12-23 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and with VERIFY-330's; none has run in CI. |
+| **Baseline**   | As VERIFY-330's, whose record and change are pushed with this: a7a31857, `1` #179, `2` #268, `8` #371 and `17` #96 green, `3` #186 but for one CompCert job. |
+| **Scope**      | `CMakeLists.txt`: the sanitizers' flags, and a program of its own, `test/support/undefined_canary.c`. `test/semantics/option_test.c` and `test/semantics/result_test.c`: their fuzz twins' inputs. `docs/verification.md` and `docs/status.md`, a sentence each. No header, and no test but in what it fuzzes. |
+| **Category**   | A defect of the checks, found on the way through VERIFY-330, and no choice of the API. |
+
+### What was found
+
+`CMakeLists.txt` builds the tests with `-fsanitize=address,undefined` where
+`ENABLE_SANITIZERS` is on, and the fuzz twins where `ENABLE_FUZZING` is,
+since 2026-03-20. AddressSanitizer ends a program at its first finding.
+UndefinedBehaviorSanitizer by default prints "runtime error: …" and goes on:
+the program's exit status is what it would have been, CTest counts the test
+as passed, and shows the output of failed tests only. So no undefined
+behaviour UBSan found could fail `1 · CI` or `2 · Platforms`.
+
+It was found with `reverse_test.c`'s fuzz twin, run here for VERIFY-330 from
+a driver of random inputs, with `-fno-sanitize-recover=all`, which makes a
+finding end the program: its comparator subtracted one `int` from another,
+and overflowed.
+
+At VERIFY-329's change, all 63 tests and 42 fuzz twins were then run so, by
+GCC 14's two sanitizers and by Clang 18's UBSan as traps, whose checks take
+in the type of a function called through a pointer:
+
+- **The 63 tests: nothing.**
+- **The 42 twins: four stop**, each in the test's own callback, given any
+  `int`: `reverse_test`'s at a difference, `option_test`'s and `result_test`'s
+  at `x * 2`, and, on inputs made of bytes at the edges, `map_test`'s at the
+  negative of the least `int`. In the library, nothing.
+
+`reverse_test.c`'s and `map_test.c`'s go with VERIFY-330, which changes those
+files.
+
+### What is decided
+
+- **`-fno-sanitize-recover=all`** beside each `-fsanitize`: what UBSan finds
+  ends the program.
+- **A canary, `undefined_canary.c`**, built only where the sanitizers are on
+  and CTest runs twice. Given an argument it must succeed; without one it
+  overflows an `int`, and must fail (`WILL_FAIL`). If the option is lost, the
+  overflow is printed, the program succeeds and the suite fails. On macOS the
+  sanitizers abort by default, which CTest never counts as an expected
+  failure, so the canary runs with `abort_on_error=0`.
+- **The two twins' numbers have 31 bits**, from -2^30 to 2^30 - 1: doubling
+  one, or adding 255 to it, stays in range.
+
+### Measured here
+
+- **The canary**, under GCC 14 through CMake: both runs as they must be; and
+  with the option taken out again, `undefined_canary` "Failed" and
+  `undefined_canary_quiet` "Passed".
+- **The suite as `1`'s and `2`'s sanitized legs build it**, with GCC 14: 65 of
+  65 tests passed in C99, in C23 and with `CANON_LIFETIME=debug`, and one
+  "runtime error" in each log, the canary's.
+- **The 63 test files**, undefined behaviour ending the program, unoptimized
+  as in a Debug build: by GCC 13 in C99, GCC 14 in C11, C17 and C23, and
+  Clang 18, as traps, in C99 to C23; and in C99 with `CANON_LIFETIME_DEBUG`,
+  where `lifetime_token_test.c`, which defines that macro itself, is not
+  built: none stops.
+- **The 42 fuzz twins**, 100,000 random inputs each by GCC 14 and by
+  Clang 18, 400,000 more of random bytes, text and bytes at the edges, and
+  30,000 of up to 4,095 bytes, by GCC 14: none stops. libFuzzer's runtime is
+  not installed here.
+- **The changed twins' files** otherwise: VERIFY-330's matrix holds them.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Z1 | **The sixteen legs that build with the sanitizers** pass, each log's summary "100% tests passed", out of 65, where #179's and #268's have 63: in `1`, `build` and `lifetime-debug` in Debug, each at Ubuntu's GCC and Clang and at the two macOS; in `2`, `build-arm64` in Debug with GCC and Clang, and `c-standards`' six. | a leg fails, or another number of tests | M–H: the tests were run here so by both compilers, but not on Arm, nor by Apple's Clang |
+| Z2 | **`fuzzing`** passes: "100% tests passed, 0 tests failed out of 107", 63 tests, 42 fuzz twins and the canary's two runs, where #179's has 105. | a twin stops, or another number | M: libFuzzer looks for inputs a random driver does not find |
+| Z3 | **Each log of the seventeen** has `undefined_canary` and `undefined_canary_quiet` "Passed". | one not named, or failed | M–H: `abort_on_error=0` is read, not run, on macOS |
+| Z4 | **No other leg builds the canary**: every notice with a number of tests has the number it had, and at Windows, where MSVC compiles without the sanitizers, `build`'s and `lifetime-debug`'s logs say 63. | another number | H: `CMakeLists.txt`'s condition |
+
+**Not predicted**: the time the fuzz twins take.
+
+### What follows
+
+If Z1 to Z4 hold, a test that reaches undefined behaviour UBSan can see fails
+`1` or `2`, where it passed. ThreadX's last software part is next.
