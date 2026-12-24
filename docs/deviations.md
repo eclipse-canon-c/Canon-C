@@ -80888,6 +80888,7 @@ showed, the author has decided to change: VERIFY-354 measures its proof.
 | **ID**         | VERIFY-353 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-350 and VERIFY-351, and VERIFY-352 and its change; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: X1 to X3 and X5 MATCH, X4 MISS. CLOSED: four of five ("Scored", below). CodeQL's findings in the library, the workflows and the scripts are as pinned, and hold their jobs. The second build finds what the first does but one place in a test, which calls there a function the first build's leaves: VERIFY-355 pins it so and holds that job too. '10 is done, but for the tools that need an account ('99). The Status above is the record as committed. |
 | **Baseline**   | dcd875a2 (VERIFY-351's change): `22` #1 and `8` #385, green. |
 | **Scope**      | `tools/codeql/`, `.github/workflows/codeql.yml`, a step of `records.yml`; the workflows' map, `docs/verification.md`, `docs/status.md` and `docs/cert-cwe.md`, a line or a sentence in each. No code of the library and no test changes. |
 | **Category**   | To-do item '10, its last part: VERIFY-350 measured, this holds. |
@@ -80969,3 +80970,27 @@ the probe run whenever the library changes.
 
 **Not predicted**: how many annotations `cpp-portable`'s query takes for
 code; times.
+
+### Scored (2026-12-25)
+
+The push is VERIFY-352's, whose close names its commits and runs.
+
+| # | scored |
+|---|--------|
+| X1 | **MATCH.** As VERIFY-352's W1. |
+| X2 | **MATCH.** `cpp`, `actions` and `python` green, each "as pinned"; `cpp`'s first notice as predicted, 415 annotations; "117 of 117", "28 of 28" and "70 of 70", each canary found. |
+| X3 | **MATCH.** `cpp-portable` green, "117 of 117 of the library's headers", the canary found. |
+| X4 | **MISS.** 15, not 16: "test/semantics/borrow_test.c cpp/unused-static-function: 5 finding(s), pinned 6 (VERIFY-353)". The other fifteen are `cpp`'s, file by file. |
+| X5 | **MATCH.** "CodeQL's pins: 11 pair(s), 17 finding(s); 0 problem(s)", and none of the lines run here missing. |
+
+Four of five.
+
+**The miss.** `borrow_test.c` tests `borrowed_slice_int_from_lifetime` where
+the lifetimes are checked, under `CANON_LIFETIME_DEBUG`. That is this build
+and not `cpp`, where the macro makes the function and nothing calls it. I had
+looked for what the build adds to the library, and not for what the tests add
+under it.
+
+**Closed.** The new build brings no finding of its own: what it reads of
+`checked.h`, `bits.h` and the lifetimes' code is clean by CodeQL's 180
+queries.
