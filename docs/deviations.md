@@ -79545,6 +79545,7 @@ Visual C++ has the check too, and removes the step.
 | **ID**         | VERIFY-341 |
 | **Date**       | 2026-12-24 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, after VERIFY-340 and its change; none has run in CI. |
+| **Status update** | 2026-12-24 — Scored: J1 to J9 MATCH. CLOSED: nine of nine ("Scored", below). ThreadX's Cortex-R5 and Cortex-R52 ports, without the FPU and with it, built and ran at the first try: on each of the four legs the adapter's test, its examples and the test of a check that fails outside a thread did what they do at i386 and on Cortex-M. The Status above is the record as committed. |
 | **Baseline**   | `20` #12 (ee9e66e0) green, its last run; `8` #378 and `17` #102 (12624a70) green. |
 | **Scope**      | `tools/threadx/cortex_r.c` and `cortex_r_irq.S`, new: what an application gives ThreadX's Cortex-R ports, on QEMU's `versatilepb`. `tools/threadx/cortex-r.cmake`, `cortex-r5.cmake`, `cortex-r5f.cmake`, `cortex-r52.cmake` and `cortex-r52f.cmake`, new. `tools/threadx/adapter.py`: `cortex-r CORE`. `20`'s job `adapter-cortex-r`. A comment of `integrations/threadx/canon_threadx.h`; the guide, `tools/threadx/README.md`, the README, the workflows' map and `NOTICE.md`. |
 | **Category**   | To-do item '96, by the author's word of 2026-12-23: everything that is software. Nothing of ThreadX is built or run in the workspace that wrote this record. |
@@ -79640,3 +79641,31 @@ needs.
 
 **Not predicted**: each program's size; times. If a leg fails, what it prints
 says where: the ports have not run anywhere this project has seen.
+
+### Scored (2026-12-24)
+
+The push is VERIFY-340's, whose close names its commits and runs; this record's
+are `20` #13, with `8` #379 and `17` #103, each at its first attempt, all
+concluded "success".
+
+| # | scored |
+|---|--------|
+| J1 | **MATCH.** `20`'s nineteen jobs: #12's fifteen and the four `adapter-cortex-r`. |
+| J2 | **MATCH.** "ThreadX at b2868c3d2849, its 9028 files as pinned, built by its CMake with cortex-r5.cmake", and the same with `cortex-r5f.cmake`, `cortex-r52.cmake` and `cortex-r52f.cmake`. |
+| J3 | **MATCH.** On each of the four "184 checks, 184 as expected" with contracts on and "145 checks, 145 as expected" under `CANON_NO_REQUIRE`; the same as C++17. |
+| J4 | **MATCH.** "2 of 2 exit 0 and print their .out" on each. |
+| J5 | **MATCH.** "5 of 5 as expected" on each. |
+| J6 | **MATCH.** On each: refused by the header's `#error`, "0 finding(s), rules 15.5 and 2.5 aside", "23, 23 and 23 of 23 found", "Cppcheck's own errors and warnings: 0". |
+| J7 | **MATCH.** Fifteen jobs green, their 106 notices #12's. |
+| J8 | **MATCH.** Both jobs green, no annotation; the lines as run here, "workflow lists: 21 workflows, 947 files their jobs read against their paths: 0 problem(s)" and "16684 .github/workflows/threadx.yml" among them. |
+| J9 | **MATCH.** Both notices #102's. |
+
+Nine of nine.
+
+**Sizes, not predicted**: the adapter's test with contracts on has 60048 bytes
+of code on the Cortex-R5 and 59264 on the Cortex-R52, 60280 and 59344 with the
+FPU; producer_consumer.c 33184 and 32416, 33400 and 32496.
+
+**Closed.** The adapter now runs in CI on sixteen builds of ThreadX: two on
+Linux, six on Cortex-M, four on RISC-V and four on Cortex-R. On real hardware
+it has not run yet (VERIFY-324's S8).
