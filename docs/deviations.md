@@ -80623,6 +80623,7 @@ VERIFY-350's.
 | **ID**         | VERIFY-350 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the close of VERIFY-349, and VERIFY-351 and its change; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: U1 to U7 MATCH. CLOSED: seven of seven ("Scored", below). CodeQL went through at the first attempt, in under 40 seconds for the workflows and for the scripts, and in 88 for C, read each file it was to read and found each job's canary. In the workflows it finds nothing, in the scripts one place, in the library four and in the tests twelve, beside 415 ACSL annotations, which it takes for commented-out code. None is a defect of the library: VERIFY-353 argues each and holds them. The Status above is the record as committed. |
 | **Baseline**   | 98b5b8ef (VERIFY-349's change): `1` #189 and `8` #384, green. No run of CodeQL before. |
 | **Scope**      | `.github/workflows/codeql.yml` and `tools/codeql/`, new. The README's badge, the workflows' map, `docs/verification.md`, `docs/status.md`, `docs/cert-cwe.md` and `NOTICE.md`, a line or a paragraph in each. No code of the library and no test changes. |
 | **Category**   | To-do item '10, by the author's answer of 2026-12-24: the analyzers that need no account now, those that need one later. |
@@ -80689,6 +80690,35 @@ VERIFY-350's.
 
 **Not predicted**: how much CodeQL finds and of what, which is what this
 measures; times.
+
+### Scored (2026-12-25)
+
+The author pushed the close of VERIFY-349 (5e5734eb), this record (5ac90773),
+VERIFY-351 (c7ce86c5) and the two changes (5e06d295 and dcd875a2) on
+2026-12-25. The push started `22` #1, `17` #106 and `8` #385, at dcd875a2,
+each green at its first attempt.
+
+| # | scored |
+|---|--------|
+| U1 | **MATCH.** `22` for the first time, `17` and `8`, by the last commit, and no other. |
+| U2 | **MATCH.** The three jobs green, two notices each. |
+| U3 | **MATCH.** "117 of 117 of the library's headers", "28 of 28 of the workflows and actions", "70 of 70 of the scripts". |
+| U4 | **MATCH.** `cpp/tainted-format-string`, `actions/code-injection/critical` and `py/code-injection`, each found. |
+| U5 | **MATCH.** `cpp/world-writable-file-creation` at `util/file.h`, line 314, and nowhere else in the library; in `core/`, `semantics/` and `data/` three queries find something, none on security. |
+| U6 | **MATCH.** `17`'s two notices are #105's. |
+| U7 | **MATCH.** `8`'s three jobs green, no annotation; of the 244 lines run here none missing. |
+
+Seven of seven.
+
+**What was found.** By the notices, in C: "431 finding(s) by 7 of 180
+queries: 419 in the library, 12 in the tests, 0 outside it"; in the workflows
+"0 finding(s) by 0 of 27 queries"; in the scripts "1 finding(s) by 1 of 50
+queries". 416 of the 431 are `cpp/commented-out-code`'s, and at 415 of them
+the line opens an ACSL annotation: the contracts have semicolons and braces,
+as C has.
+
+**Closed.** VERIFY-353 argues what is left, sixteen places in C and one in
+the scripts, pins them, and lets the jobs fail.
 
 ---
 
