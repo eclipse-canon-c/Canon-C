@@ -80425,6 +80425,7 @@ Three of three.
 | **ID**         | VERIFY-348 |
 | **Date**       | 2026-12-24 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, after VERIFY-347 and its change; none has run in CI. |
+| **Status update** | 2026-12-24 — Scored: S1 MATCH; S2 to S5 MISS. CLOSED: one of five ("Scored", below). The four Windows jobs of `build` were red, two for a mistake in their new script and two for a warning of Clang's this record had not foreseen, and the 29 jobs that wait for `build` did not run, the sanitizers at `-m32` among them. Clang builds 56 of the 63 test programs there without a warning; nothing it says is of the library's logic. VERIFY-349 repairs it. The Status above is the record as committed. |
 | **Baseline**   | ddd67945: `1` #187, green, at 01e3beae. |
 | **Scope**      | `.github/workflows/ci.yml`: `build-32bit`, and the Windows steps of `build` and `lifetime-debug`. The workflows' map, `docs/architectures.md`, `docs/implementation-defined.md` and `docs/status.md`, a line or two in each. No code of the library and no test changes. |
 | **Category**   | To-do items '71, and '10's "Clang on Windows"; the author's word of 2026-12-24 on '10: the tools that need no account now. |
@@ -80486,3 +80487,40 @@ Three of three.
 **Not predicted**: the version of Clang, and times. A finding of a sanitizer's
 at `-m32`, or a warning of clang-cl's in a header, would be the library's to
 repair, in the next record.
+
+### Scored (2026-12-24)
+
+The push is VERIFY-347's, whose close names its commits and runs; this
+record's is `1` #188, at its first attempt, "failure": of `build`'s twelve
+jobs the four on Windows failed, and the ten jobs that need `build`, 29 with
+their matrices, were skipped.
+
+| # | scored |
+|---|--------|
+| S1 | **MATCH.** `1`, with VERIFY-347's `8`, and no other. |
+| S2 | **MISS.** `build-32bit` did not run. |
+| S3 | **MISS.** `build`'s two: "The C compiler identification is Clang 22.1.3 with MSVC-like command-line", the notice with the version, 56 of the 63 programs built; seven stopped, by 31 errors of one kind, "[-Werror,-Wdeprecated-declarations]". No test ran. `lifetime-debug`'s two did not run. |
+| S4 | **MISS.** `build`'s two of MSVC failed before a compiler was looked for: "CMake Error: Unknown argument -. Did you mean: -S?". `lifetime-debug`'s two did not run. |
+| S5 | **MISS.** The eight jobs of `build` on Linux and macOS green; no other ran. |
+
+One of five.
+
+**The miss on MSVC's jobs** is this change's own. The step is PowerShell's,
+and a list of one element that an `if` gives there is no list any more but a
+string, whose letters CMake then got one by one. The list of two for Clang's
+jobs stayed one. There is no PowerShell where this was written, and the step
+was not run before it was pushed; bash, which the other Windows jobs use,
+would have been.
+
+**The miss on Clang's jobs.** Microsoft's C library marks `strncpy`, `fopen`
+and `tmpfile` as deprecated. `CMakeLists.txt` turns MSVC's warning of it off,
+C4996, by `/wd4996`, which is Clang's `-Wno-deprecated-declarations` too:
+tried here, Clang 18 takes it so. Visual Studio's toolset for Clang does not
+pass it on. MinGW's headers, by which this was measured here, do not mark the
+three.
+
+**What it cost.** Every other job of `1` waits for `build`, so that two
+mistakes on Windows kept 29 jobs from running.
+
+**Closed.** The names were wrong and are not kept: VERIFY-349 gives Clang on
+Windows a job of its own.
