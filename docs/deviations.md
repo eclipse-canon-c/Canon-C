@@ -79174,6 +79174,7 @@ runs them. `algo/` is read next: VERIFY-339.
 | **ID**         | VERIFY-339 |
 | **Date**       | 2026-12-24 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and with VERIFY-338's close; neither has run in CI. |
+| **Status update** | 2026-12-24 — Scored: H1 to H7 and H9 to H13 MATCH, H8 MISS. CLOSED: twelve of thirteen ("Scored", below). `1`, `2`, `8`, `17` and `21` are green; `3` failed in three of its 29 jobs, where two analyzers that did not run here object to how the types are checked and to a test's header. VERIFY-340 repairs both. The Status above is the record as committed. |
 | **Baseline**   | 420f434f (VERIFY-338's change): `8` #377, `17` #101 and `21` #3 green. ee9e66e0 (VERIFY-337's change): `1` #183, `2` #272 and `3` #191 green. |
 | **Scope**      | `algo/`'s 45 files: `algo_sort`, `algo_reverse` and `algo_filter`; the 20 typed macros; each `X.h` after its `X_decl.h`, each `X_defn.h` with it; `fold_decl.h`; comments in all nine modules. Five tests, `test/cpp/cpp_elements.cpp` and its cases in `CMakeLists.txt`, and a line of `3`'s list of Cppcheck's false positives. `tools/size/`, `tools/metrics/` and `tools/misra/pins.txt`. The README, `RELEASES.md`, API-004 in `docs/design-decisions.md`, `docs/code-size.md`, `docs/traceability.md`, `docs/misra-campaign.md`, `docs/power-of-ten.md`, and the notes of five MISRA records in this file. Nothing of `core/`, `semantics/`, `data/` or `util/`. |
 | **Category**   | The second half of what `RELEASES.md` asks for before v2.0.0, "reviewed function by function against what their comments promise"; `util/`'s was VERIFY-328. `algo/` is tested, not proved: its verification comes later. |
@@ -79342,3 +79343,49 @@ If they hold, `algo/` and `util/` do what their comments say, as far as two
 readings saw, and `RELEASES.md` has that condition met. Their proofs come
 later. Next, ThreadX in software: its Cortex-R port under an emulator, its
 SMP kernel, and its Windows port with Visual C++.
+
+### Scored (2026-12-24)
+
+The push of 7b1b97c7, 4b13fd7e and 12624a70 started `1` #184, `2` #273, `3`
+#192, `8` #378, `17` #102 and `21` #4, each at its first attempt. `3`
+concluded "failure", the other five "success".
+
+| # | scored |
+|---|--------|
+| H1 | **MATCH.** The six, and no other; the push's two earlier commits started none. |
+| H2 | **MATCH.** Green, its notices #183's, Visual C++'s legs among them. |
+| H3 | **MATCH.** Every test leg green, with #272's counts and pins. |
+| H4 | **MATCH.** "Armv6 instructions in 13" at both, and every other count #272's. |
+| H5 | **MATCH.** #272's lines, TI's and NXP's compilers among them. |
+| H6 | **MATCH.** The twelve sizes, "424594 tokens", "statements 9705 in all" and `algo_filter` sixth of the ten, 13, all as measured here. |
+| H7 | **MATCH.** Green; what differs is `armhf-native`, whose three legs met a processor with a 32-bit mode this time and ran. |
+| H8 | **MISS.** "real 68; canary 3; total 71", "real 69; canary 3; total 72", "MC/DC 2342 / 2456" and the analyzers of GCC and Clang as predicted, but three jobs red: `static-analysis (macos-latest)`, `static-analysis (windows-latest)` and `msvc /analyze`. |
+| H9 | **MATCH.** Its 21 jobs green, each notice #191's but the preludes' counts. |
+| H10 | **MATCH.** "19 of 531 functions" at `aarch64-macos`, the same nineteen `main`s; "1 of 534" at the two Linux legs; none left unaligned between two instructions. |
+| H11 | **MATCH.** Thirty jobs green: 117 of 117, 119 of 119 with the sanitizers, 54 of 54 at `msvc`'s C++17, at x64 and at ARM64. |
+| H12 | **MATCH.** Both jobs green, no annotation; the 207 lines of the checks and the coverage report as run here. |
+| H13 | **MATCH.** Both notices #101's. |
+
+Twelve of thirteen.
+
+**The miss, H8.** Two causes, neither in what the library does.
+
+- Cppcheck 2.19.0, on macOS and Windows, reports `unknownMacro` at eight
+  lines of `test/integration/separate_compilation_api.h`:
+  `DEFINE_ALGO_ANY_ALL(int)` and seven others. An `X_decl.h` tests `X.h`'s
+  include guard in an `#if`, so that this version also reads the file with
+  the guard defined and `X.h` left out, where the macro does not exist.
+  `fold_decl.h` has no such test, and its line is not named. Ubuntu's 2.13.0,
+  the version here, does not do so.
+- Visual C++'s `/analyze` gives C6334, "sizeof operator applied to an
+  expression with an operator might yield unexpected results", at 79 lines
+  that use a typed macro: the comparison of two pointers inside `sizeof`,
+  which is how the types are checked. Whoever analyzes a program with it
+  would see the same.
+
+Both were rated M before the push, as tools that do not run here. Cppcheck
+2.19.0 does now, Ubuntu 26.04's signed package, and gives the eight errors,
+and no other, on this push's tree.
+
+**Closed.** What `algo/` does is as recorded, on every compiler and platform
+that ran it. The two objections are repaired in VERIFY-340.
