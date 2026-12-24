@@ -80859,3 +80859,94 @@ headers 34 were named nowhere in it: `pool.h` and `region.h`, `borrow.h` and
 | W3 | **`8`**: its three jobs green, no annotation; Record coverage's report as run here, the bases aside; the checks' lines #385's but the bases, "CodeQL's pins: 11 pair(s), 17 finding(s); 0 problem(s)", "workflow lists: 22 workflows, 960 files", "6048 .github/workflows/codeql.yml" and "18284 .github/workflows/records.yml". | a failure, an annotation, or another line | H: run here |
 
 **Not predicted**: times.
+
+---
+
+## VERIFY-353: Pre-registration — CodeQL's Findings Argued and Held to Pins, and a Second Build of the Library
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-353 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-350 and VERIFY-351, and VERIFY-352 and its change; none has run in CI. |
+| **Baseline**   | dcd875a2 (VERIFY-351's change): `22` #1 and `8` #385, green. |
+| **Scope**      | `tools/codeql/`, `.github/workflows/codeql.yml`, a step of `records.yml`; the workflows' map, `docs/verification.md`, `docs/status.md` and `docs/cert-cwe.md`, a line or a sentence in each. No code of the library and no test changes. |
+| **Category**   | To-do item '10, its last part: VERIFY-350 measured, this holds. |
+
+### The findings, each read
+
+CodeQL found 431 places in C, one in the scripts and none in the workflows.
+
+**415 are the contracts.** `cpp/commented-out-code` looks for comments that
+read like C. The library's ACSL annotations do: clauses with semicolons,
+braces and names of functions. They are what WP proves. `codeql.py` counts a
+finding of this query apart where its line opens an annotation, `/*@` or
+`//@`, and pins none, so that a contract added or changed moves no pin. At
+any other comment the query's finding counts.
+
+**In the library, four:**
+
+| where | what CodeQL says | why it stays |
+|-------|------------------|--------------|
+| `util/file.h`, `file_write_all` | a file may be created with mode 0666, writable by anybody (CWE-732) | `fopen` has no argument for a file's permissions, in C99 or since: the system gives them, on POSIX 0666 less the process's umask, 0644 with the usual 022. CodeQL assumes a umask of 0. A program that writes a secret sets its umask first, or makes the file itself. `util/file.h` is to say so at its next change |
+| `semantics/error.h`, the enumeration `Error` | some enumerators have a value written, others not | the first code of each range has its number, 100, 200, 300, 400, and the others count on from it, with gaps for codes to come, as the header says. No two are equal: MISRA C:2012 rule 8.12, which the `misra` job checks |
+| `data/hashmap/hashmap_range.h` | no guard against a second inclusion | it is meant to be included once for each map, after `hashmap.h`, whose macros it reads; its header says so (VERIFY-054) |
+| `data/hashmap/hashmap_fmt.h`, line 150 | code in a comment | the comment shows the text the next lines write, `hashmap { len=N, cap=N, load=0.NNN } {` |
+
+**In the tests, twelve:**
+
+| where | what CodeQL says | why it stays |
+|-------|------------------|--------------|
+| `borrow_test.c`, six | functions never called | what `DEFINE_SLICE`, `DEFINE_VEC` and the like make, of which the test calls some; it turns GCC's warning of them off for the same reason |
+| `autosar_test.c` | `test_conversions` is never called | `main` calls it, at line 157. The file is compiled for two programs, `autosar_test` and `autosar_bool_test`, and CodeQL has two functions of one name and one file; both programs run it in each build of `1` |
+| `random_test.c`, two | floats compared with `!=` | `v != v` is how the test asks whether a result is a NaN |
+| `scope_test.c` and `file_test.c` | a file may be created writable by anybody | the first is a file in the build's folder, which the test removes; the second is `/dev/full` |
+| `vec_fmt_test.c` | a local's address kept in a global | a callback without a context finds its vector so, within the one call that the test makes |
+
+**In the scripts, one**: `tools/tricore/tricore.py` opens a file with mode
+0666 where the simulated program gives none. It stands in for the C
+library's `open`, whose `fopen` asks for 0666, less the umask, too.
+
+### What is decided
+
+- **Pins, as the other analyzers have** (`tools/codeql/pins.txt`): by
+  language, file and query, how many, and this record. A new finding, or one
+  that is gone, fails the job. `8` checks that each pin names a record and a
+  file that exist.
+- **The canary and the reading are held too**: a job fails if CodeQL does not
+  find the defect put there for it, or did not read a file it was to read.
+- **A second build of the C code**, `cpp-portable`: the paths of `checked.h`
+  and `bits.h` for compilers without GCC's builtins, which are those Frama-C
+  proves, and the checks of `CANON_LIFETIME=debug`. No job of CodeQL's has
+  read either. Measured first: it is compared with the same pins, and says
+  what differs without failing.
+
+Of '10 nothing is left then but what needs an account ('99): the pointer
+probe's filter, which its line still named, is VERIFY-080's work, which made
+the probe run whenever the library changes.
+
+### Measured here
+
+- **`codeql.py` on `22` #1's own findings**, read back from its logs: "as
+  pinned" in all three languages, 16 findings and 415 annotations in C. On
+  changes of them: one finding more, one gone, a comment of the query's that
+  opens no annotation, a canary not found, and a file not read each fail
+  `cpp`; one more does not fail `cpp-portable`, a run of CodeQL's that failed
+  does.
+- **The new build**: 63 tests built with both flags and the lifetimes' checks
+  under the project's warnings, and the job's steps run with a stand-in for
+  CodeQL's program. shellcheck finds nothing.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| X1 | **The workflows**: as VERIFY-352's W1. | another set | H: `which_workflows.py` |
+| X2 | **`cpp`, `actions` and `python`** green, each notice of the pins "as pinned"; `cpp`'s first: "16 finding(s) by 7 of 180 queries: 4 in the library, 12 in the tests, 0 outside it", with "415 ACSL annotations"; the files read and the canaries as at #1. | a red job, or another count | H: the same version on the same code |
+| X3 | **`cpp-portable`** goes through: green, "117 of 117 of the library's headers", the canary found. | a red job, a file not read, or no canary | H: built here, and CodeQL runs as at `cpp` |
+| X4 | **What `cpp-portable` finds**: as pinned, the 16 of `cpp` and no other. | a difference | M: the lifetimes' code has a counter in static storage and loops that `cpp` has not |
+| X5 | **`8`**: its new step "CodeQL's pins: 11 pair(s), 17 finding(s); 0 problem(s)"; all else as VERIFY-352's W3. | another line, or a failure | H: run here |
+
+**Not predicted**: how many annotations `cpp-portable`'s query takes for
+code; times.
