@@ -80793,6 +80793,7 @@ Two of two.
 | **ID**         | VERIFY-352 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-350 and VERIFY-351, and VERIFY-353 and its change; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: W1 to W3 MATCH. CLOSED: three of three ("Scored", below). The cheatsheet opens with a table by need that names each of the 59 public headers, and 27 cases more show those that no case showed; `17` compiles its 144 blocks and holds the table. '100 is done. The Status above is the record as committed. |
 | **Baseline**   | dcd875a2 (VERIFY-351's change): `17` #106 and `8` #385, green. |
 | **Scope**      | `CHEATSHEET.md`; `tools/cheatsheet/`, its check, twelve scaffolds and a new one, `c-file.c`; a paragraph of the README and a line each of `docs/verification.md` and the workflows' map. No code of the library and no test changes. |
 | **Category**   | To-do item '100, the author's request of 2026-12-24. |
@@ -80859,6 +80860,24 @@ headers 34 were named nowhere in it: `pool.h` and `region.h`, `borrow.h` and
 | W3 | **`8`**: its three jobs green, no annotation; Record coverage's report as run here, the bases aside; the checks' lines #385's but the bases, "CodeQL's pins: 11 pair(s), 17 finding(s); 0 problem(s)", "workflow lists: 22 workflows, 960 files", "6048 .github/workflows/codeql.yml" and "18284 .github/workflows/records.yml". | a failure, an annotation, or another line | H: run here |
 
 **Not predicted**: times.
+
+### Scored (2026-12-25)
+
+The author pushed the closes of VERIFY-350 (d72f154f) and VERIFY-351
+(2f29bcc9), this record (a603647a), VERIFY-353 (e41aa619) and the two changes
+(2e72691f and eb9f57f8) on 2026-12-25. The push started `17` #107, `22` #2
+and `8` #386, at eb9f57f8, each green at its first attempt.
+
+| # | scored |
+|---|--------|
+| W1 | **MATCH.** `17`, `22` and `8`, by the last commit, and no other. |
+| W2 | **MATCH.** The cheatsheet's notice the line measured here, "60 needs, 59 headers; 144 SAFE blocks compiled in their scaffolds with gcc and clang at -O0 and -O2: 576 of 576; 0 failed" at its end; the README's #106's. |
+| W3 | **MATCH.** `8`'s three jobs green, no annotation; of the 245 lines run here none missing. |
+
+Three of three.
+
+**Closed.** What `hashmap_insert` does at its limit, which the new cases
+showed, the author has decided to change: VERIFY-354 measures its proof.
 
 ---
 
