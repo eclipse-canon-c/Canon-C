@@ -80210,3 +80210,98 @@ made its interrupt's thread.
 **Closed.** The adapter compiles without a warning on all three of ThreadX's
 Windows ports, `/analyze` finds nothing in it, and at x64 its test, and
 `smp_test.c` on several cores, run as on every other port.
+
+---
+
+## VERIFY-346: Pre-registration — '98, the Repair of the Windows Jobs: the Programs Built for the C Library ThreadX Is Built For, and `outside_test.c`'s Interrupt the Tick's There Too, With a Thread That Gives Its Processor Up
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-346 |
+| **Date**       | 2026-12-24 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and the closes of VERIFY-344 and VERIFY-345; none has run in CI. |
+| **Baseline**   | 01e3beae (the changes of VERIFY-344 and VERIFY-345): `20` #15, `adapter-windows` red at `x64` and at `x86` and all else green, and `8` #381, green. |
+| **Scope**      | `tools/threadx/adapter.py`, its leg `windows`, and `outside_test.c`, what it does on Windows. The guide and `tools/threadx/README.md`. `canon_threadx.h` is not changed, nor is any other test, nor what `outside_test.c` compiles to elsewhere. |
+| **Category**   | VERIFY-345's misses, P3, P5 and P6. |
+
+### What went wrong
+
+VERIFY-345's close has it. At `x86` the leg's programs were compiled for one C
+library and ThreadX for another, and did not link; at `x64` the same mixture
+linked, and the leg did not see the linker's warnings. And on one core at
+`x64` `outside_test.c` hung, in the three places where its witnesses run first,
+before the check that is to fail.
+
+### What is decided
+
+- **The C library is the one ThreadX's own build takes.** The leg reads it,
+  `/MDd`, from the library's compile command, as it reads the definitions and
+  the directories there. ThreadX's build stays as it is, at the build type
+  its files leave unset, as on every other leg.
+- **The linker's warnings are errors**, as the compiler's are, `/WX`, and
+  `LNK` messages are counted among the diagnostics. The mixture would have
+  been one.
+- **The interrupt is the tick's**, as on every other leg. Microsoft's linker
+  has no `--wrap`. The program's function takes ThreadX's name there,
+  `_tx_timer_interrupt`, so that the linker does not take the library's, which
+  is alone in its file; and the leg compiles that file of the port once more,
+  the function's name made `__real__tx_timer_interrupt`. The interrupt of the
+  program's own, a thread of Windows' beside the tick, goes.
+- **The thread that calls nothing of ThreadX's gives its processor up** in its
+  loop, by Windows' `SwitchToThread()`: what every thread of ThreadX's port
+  does in the loops it waits in, and its scheduler too.
+- **A hang says what hangs.** On the ports for one core a thread of Windows'
+  prints, 20 and 21 seconds after the start, how often each witness ran and
+  which thread ThreadX runs and has to run. A program that does as it should
+  has ended by then. It is there because nothing of this can be run here: a
+  third push should not be needed to learn why a second one failed.
+
+**Which of the two suspects it was** is not known, and this does not find it
+out: with both gone the program is, for Windows, what the adapter's test is,
+which passes. The guide says what was seen, for an application that makes an
+interrupt of its own there.
+
+### Measured here
+
+- **On the stand-ins of VERIFY-345**, GCC for Windows, Wine and a small kernel
+  of mine: `adapter.py windows x64` and `windows smp-x64`, whole, return 0 with
+  the notices that Q3 to Q7 have, and `outside_test.c` is as expected in 80 of
+  80 runs, eight in each of its five places on each. At `x86` every program
+  compiles and links.
+- **With a tick that stops after two**: "hung: a thread ran 83151495 times, a
+  timer's function 2, an interrupt 2; ThreadX runs witness, has witness to
+  run, interrupts nested 0, the tick waiting 1", and the same a second later
+  with more runs of the thread. With a linker's warning made up, the leg says
+  it, builds and runs the program without `/WX`, and fails.
+- **A model of the port's hand-over**, of mine: its scheduler, its tick, its
+  timer's thread and the program's, on one processor, and three rules for the
+  thread that Windows takes when one gives the processor up, from the most
+  urgent one to any. As the program was, none of 160 runs stopped for good
+  under the first rule, 37 and 79 of 160 under the others; as it is now, none
+  of 480. It does not explain a hang in three places of three; it says that
+  what is left does not hang on the order Windows chooses.
+- **Elsewhere the program is what it was**: preprocessed for Linux, for the
+  Cortex-M4 and for several cores, at each of its places, the same but for the
+  line a check stands in. Three other legs on their stand-ins, on Linux and
+  under QEMU, and one for several cores, return 0.
+- **32-bit programs for the debug C library run on GitHub's runner**: `1`'s
+  job `win32` has a Debug half, green.
+- `8`'s steps at a commit of this push: 28 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Q1 | **The workflows**: this push starts `8` and `20`, by its last commit, and no other; `20`'s 25 jobs are #15's. | another set | H: `which_workflows.py` |
+| Q2 | **ThreadX's three Windows ports build**, each first notice #15's, the compiler's version aside. | a port that does not | H |
+| Q3 | **The adapter's test** on each, "built", at `/W4 /WX` and with no warning of the linker's: "183 checks, 183 as expected" and "144 checks, 144 as expected" at `x64` and `smp-x64`, "184 checks, 184 as expected" and "145 checks, 145 as expected" at `x86`; the same as C++17. | a warning, another count, a check that differs, or a run that does not end | H at x64; M at x86, where nothing has run yet |
+| Q4 | **`smp_test.c`** at `smp-x64`: "57 checks, 57 as expected" and "46 checks, 46 as expected"; the same as C++17. | another count | H |
+| Q5 | **The examples**: "2 of 2 exit 0 and print their .out" on each. | one that does not | H at x64, M at x86 |
+| Q6 | **`outside_test.c`**: "5 of 5 as expected" on each; at `x64` the one that fails before `tx_kernel_enter()` "ends, exit 0xc0000005", at `x86` that or a wait. | another count | M: the cause of the hang was not found, only taken away |
+| Q7 | **What reads the header**, on each: refused by its `#error`; `/analyze`: "0 finding(s)" in Canon-C's headers and the control "found, C6011"; what it finds in the programs' own code is not predicted. | a finding, or the control not found | H |
+| Q8 | **`20`'s other jobs**: the 22 green, their 166 notices #15's, the sizes and the NUCLEO-F446RE's sums among them. | a red job, or another notice | H: no program of theirs is changed but `outside_test.c`, by a line's number |
+| Q9 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; the checks' lines #381's but the bases, "20704 .github/workflows/threadx.yml" still among them. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: times, and the version of Visual C++. If a program for one
+core hangs again, its two lines say where, and the next record follows from
+them.
