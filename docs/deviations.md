@@ -80729,6 +80729,7 @@ the scripts, pins them, and lets the jobs fail.
 | **ID**         | VERIFY-351 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the close of VERIFY-349, and VERIFY-350 and its change; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: V1 and V2 MATCH. CLOSED: two of two ("Scored", below). The four files say that the semantic freeze begins with v2.0.0; '101 is done. The Status above is the record as committed. |
 | **Baseline**   | 98b5b8ef (VERIFY-349's change): `8` #384, green. |
 | **Scope**      | `RELEASES.md`, `CONTRIBUTING.md`, `SECURITY.md` and `docs/design-decisions.md`, what each says of a freeze. No code, no test and no workflow changes. |
 | **Category**   | To-do item '101, the author's request of 2026-12-24. |
@@ -80768,3 +80769,17 @@ At the release, the words "not yet released" go.
 |---|------------|--------------|------------|
 | V1 | **The workflows**: this change starts none that VERIFY-350's does not: `8` alone reads one of its files. | another set | H: `which_workflows.py` |
 | V2 | **`8`** green, as VERIFY-350's U7 has it. | a red job | H: run here |
+
+### Scored (2026-12-25)
+
+The push is VERIFY-350's, whose close names its commits and runs.
+
+| # | scored |
+|---|--------|
+| V1 | **MATCH.** `22`, `17` and `8`, as VERIFY-350's U1 has it. |
+| V2 | **MATCH.** `8` #385 green. |
+
+Two of two.
+
+**Closed.** At v2.0.0's release the words "not yet released" go, from
+`RELEASES.md` and `CONTRIBUTING.md`.
