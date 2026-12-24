@@ -54,7 +54,13 @@ name: "20 · ThreadX"
 # analyzers that read the library's other headers read it, against the
 # port's own headers (tools/threadx/analysis.py): MISRA C:2012 by Cppcheck's
 # addon in every job; GCC's -fanalyzer, clang --analyze, clang-tidy and its
-# CERT C checks in adapter-linux. Map: .github/workflows/README.md.
+# CERT C checks in adapter-linux. VERIFY-341: adapter-cortex-r, one job a
+# core, does as much on ThreadX's ports for the Cortex-R5 and the
+# Cortex-R52, each without the FPU and with it, on QEMU's versatilepb board,
+# which takes either core: linked as Canon-C's own Cortex-R tests are
+# (tools/cortexr/), with picolibc, and with what the ports take from an
+# application (tools/threadx/cortex_r.c and cortex_r_irq.S). Map:
+# .github/workflows/README.md.
 
 on:
   push:
@@ -62,10 +68,10 @@ on:
     # The files its jobs read (VERIFY-167): this file, the install action,
     # the pin, the probe, the adapter, its tests and the guide's examples,
     # the headers of Canon-C the adapter includes, what of Canon-C's
-    # Cortex-M and RISC-V tests under QEMU adapter-cortex-m and
-    # adapter-riscv build and run with (VERIFY-323, VERIFY-325, VERIFY-326),
-    # and clang-tidy's configuration and the sorter of its CERT C findings
-    # (VERIFY-332).
+    # Cortex-M, RISC-V and Cortex-R tests under QEMU adapter-cortex-m,
+    # adapter-riscv and adapter-cortex-r build and run with (VERIFY-323,
+    # VERIFY-325, VERIFY-326, VERIFY-341), and clang-tidy's configuration and
+    # the sorter of its CERT C findings (VERIFY-332).
     paths:
       - '.github/workflows/threadx.yml'
       - '.github/actions/apt-install/**'
@@ -73,6 +79,7 @@ on:
       - 'tools/cortexm/cortexm.py'
       - 'tools/cortexm/startup.c'
       - 'tools/cortexm/cortexm.ld'
+      - 'tools/cortexr/cortexr.py'
       - 'tools/riscv/riscv.py'
       - 'tools/riscv/qemu.sh'
       - 'tools/msp430/msp430.py'
@@ -297,3 +304,44 @@ jobs:
         env:
           CORE: ${{ matrix.core }}
         run: python3 tools/threadx/adapter.py riscv "$CORE"
+
+  adapter-cortex-r:
+    # ThreadX's Cortex-R5 and Cortex-R52 ports, the two cores of Canon-C's
+    # own Cortex-R tests under QEMU, each without the FPU and with it, on
+    # QEMU's versatilepb board, which has the timer and the interrupt
+    # controller those tests' empty machine has not (VERIFY-341).
+    name: "adapter-cortex-r (${{ matrix.core }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        core: [r5, r5f, r52, r52f]
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install QEMU, and Ubuntu's arm-none-eabi GCC and picolibc
+        # The list 2 · Platforms' cortex-r job installs, so that its entry
+        # of the Actions cache is the one restored (VERIFY-093). The limit
+        # fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cortex-r
+          packages: qemu-system-arm gcc-arm-none-eabi picolibc-arm-none-eabi
+      - name: Install Cppcheck and clang-tidy
+        # For tools/threadx/analysis.py (VERIFY-332), Ubuntu's: Cppcheck
+        # 2.13.0, the version 3 · Static analysis' misra job is pinned to by
+        # its runner. The adapter jobs share the list, and its entry of the
+        # Actions cache. The limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cppcheck-clang-tidy
+          packages: cppcheck clang-tidy
+      - name: "The adapter against ThreadX's port for ${{ matrix.core }}, run on QEMU's versatilepb board (tools/threadx/adapter.py)"
+        timeout-minutes: 15
+        env:
+          CORE: ${{ matrix.core }}
+        run: python3 tools/threadx/adapter.py cortex-r "$CORE"

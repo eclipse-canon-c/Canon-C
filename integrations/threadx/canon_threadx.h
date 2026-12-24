@@ -33,11 +33,11 @@
  * (VERIFY-332). Written for, and tested against, ThreadX v6.5.2.202603b
  * (tools/threadx/; VERIFY-320 measured what its services return, VERIFY-321
  * tests this header on its Linux port, and under QEMU VERIFY-323 and
- * VERIFY-325 on its Cortex-M0, M4, M7, M33 and M55 ports and VERIFY-326 on
- * its RISC-V 32 and RISC-V 64 ports). On each of them Cppcheck's MISRA
- * C:2012 checks find nothing in it, with the library's deviations of two
- * advisory rules, 15.5 and 2.5 (docs/deviations.md: MISRA-DEV-001 and
- * MISRA-DEV-002; VERIFY-332).
+ * VERIFY-325 on its Cortex-M0, M4, M7, M33 and M55 ports, VERIFY-326 on its
+ * RISC-V 32 and RISC-V 64 ports, and VERIFY-341 on its Cortex-R5 and
+ * Cortex-R52 ports). On each of them Cppcheck's MISRA C:2012 checks find
+ * nothing in it, with the library's deviations of two advisory rules, 15.5
+ * and 2.5 (docs/deviations.md: MISRA-DEV-001, MISRA-DEV-002; VERIFY-332).
  *
  * -- Statuses: an outcome, or a wrong call -------------------------------------
  * Each ThreadX service returns a UINT status. The author's choices of

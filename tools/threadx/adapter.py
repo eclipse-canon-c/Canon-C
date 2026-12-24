@@ -5,6 +5,7 @@ against ThreadX itself, at the pin (VERIFY-321).
     python3 tools/threadx/adapter.py linux x86_64|i386
     python3 tools/threadx/adapter.py cortex-m m0plus|m4|m4-basepri|m7|m33|m55
     python3 tools/threadx/adapter.py riscv rv32imac|rv32imafdc|rv64imac|rv64imafdc
+    python3 tools/threadx/adapter.py cortex-r r5|r5f|r52|r52f
 
 Each leg fetches ThreadX by threadx.py, the pinned commit by its hash,
 checked against its pinned manifest, and builds its library as ThreadX's
@@ -62,6 +63,19 @@ application, _tx_initialize_low_level and the trap entry the tick comes
 by. It runs each on the virt machine, by tools/riscv/qemu.sh, and fails as
 "linux" does.
 
+"cortex-r CORE" is ThreadX's port for the Cortex-R5 or the Cortex-R52, each
+without the FPU and with it, whose registers the port then keeps for each
+thread (VERIFY-341): the two cores of Canon-C's own tests in tools/cortexr/.
+It builds the library, Arm code, with Ubuntu's arm-none-eabi-gcc and
+picolibc's headers through the core's toolchain file here (cortex-r5.cmake,
+...), then the test for the core, both ways, Thumb code as cortexr.py has
+Canon-C's tests, and links each as cortexr.py links them: picolibc's
+semihosting start file and library, and its linker script, the vectors at
+address 0; with cortex_r.c and cortex_r_irq.S, what ThreadX's ports take
+from an application. QEMU's empty machine, which runs those tests, has no
+timer and no interrupt controller: this runs each on its versatilepb board,
+which has both and takes either core, and fails as "linux" does.
+
 Each leg also builds the test as C++17, both ways: the same file, as a C++
 program's own would include canon_threadx.h, by the C++ compiler of the
 leg's GCC at the same warnings, without exceptions and RTTI and with
@@ -72,8 +86,8 @@ fails as for the C build (VERIFY-336).
 Each leg builds the guide's examples too, docs/threadx/examples/*.c, as
 the test is built, with contracts on, runs each, and compares what it
 prints with its .out file beside it: a leg fails if one differs or does
-not exit 0. "cortex-m" and "riscv" post the size of each program too, as
-arm-none-eabi-size and riscv64-unknown-elf-size give it.
+not exit 0. "cortex-m", "riscv" and "cortex-r" post the size of each
+program too, as arm-none-eabi-size and riscv64-unknown-elf-size give it.
 
 Each leg then builds outside_test.c, with contracts on, at each of its
 five places a check can fail, and runs it (VERIFY-327): in a thread it must
@@ -105,11 +119,13 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'cortexm'))
+sys.path.insert(0, os.path.join(ROOT, 'tools', 'cortexr'))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'riscv'))
 sys.path.insert(0, HERE)
 import analysis  # noqa: E402
 import threadx  # noqa: E402
 import cortexm  # noqa: E402
+import cortexr  # noqa: E402
 import nucleo  # noqa: E402
 import riscv   # noqa: E402
 
@@ -168,6 +184,25 @@ RISCV = {
                    '-march=rv64imafdc -mabi=lp64d -mcmodel=medany'),
 }
 VIRT = ('riscv_virt.c', 'riscv_trap.S')
+# ThreadX's Cortex-R ports on QEMU's versatilepb board: for each core, the
+# port, the toolchain file here that builds it, QEMU's name of the core, how
+# its floating point is built, and its flags. The FPU's are the port's, which
+# keeps 16 double registers: cortexr.py's for the R52 use 32 (VERIFY-341).
+CORTEX_R = {
+    'r5': ('Cortex-R5', 'cortex-r5.cmake', 'cortex-r5', 'soft float',
+           '-mcpu=cortex-r5 -mthumb -mfloat-abi=soft'),
+    'r5f': ('Cortex-R5', 'cortex-r5f.cmake', 'cortex-r5f', 'hard float',
+            '-mcpu=cortex-r5 -mthumb -mfpu=vfpv3-d16 -mfloat-abi=hard'),
+    'r52': ('Cortex-R52', 'cortex-r52.cmake', 'cortex-r52', 'soft float',
+            '-mcpu=cortex-r52 -mthumb -mfloat-abi=soft'),
+    'r52f': ('Cortex-R52', 'cortex-r52f.cmake', 'cortex-r52', 'hard float',
+             '-mcpu=cortex-r52 -mthumb -mfpu=fpv5-d16 -mfloat-abi=hard'),
+}
+VERSATILE = ('cortex_r.c', 'cortex_r_irq.S')
+VERSATILE_QEMU = ['qemu-system-arm', '-M', 'versatilepb', '-m', '64M', '-nographic', '-monitor',
+                  'none', '-serial', 'none', '-audio', 'none', '-semihosting-config',
+                  'enable=on,target=native', '-cpu']
+VFP_WRAP = '-Wl,--wrap=_tx_thread_shell_entry'      # cortex_r.c's, with an FPU
 # The places outside_test.c's check fails: WHERE, as the program says it,
 # whether its witnesses run before it, and what its hook is told.
 OWN = 'fail: outside_test: a check that fails'
@@ -470,8 +505,8 @@ def counts(out):
 
 class BareMetal:
     """ThreadX's port for one bare-metal core, built, and the programs
-    built for the core, linked with it and run under QEMU: what cortex_m
-    and riscv_virt share."""
+    built for the core, linked with it and run under QEMU: what cortex_m,
+    riscv_virt and cortex_r share."""
 
     def __init__(self, title, core, port, toolchain, tools, flags, floats, linked, qemu, board):
         """core names the leg's files; tools is the toolchain's prefix;
@@ -632,6 +667,21 @@ def riscv_virt(core):
     leg.analyses()
 
 
+def cortex_r(core):
+    port, toolchain, cpu, floats, flags = CORTEX_R[core]
+    leg = BareMetal(title=f'threadx adapter cortex-{core}', core=core, port=port,
+                    toolchain=toolchain, tools='arm-none-eabi', floats=floats,
+                    flags=[*flags.split(), *cortexr.SPECS],
+                    linked="cortex_r.c, cortex_r_irq.S and picolibc's semihosting start file",
+                    qemu=[*VERSATILE_QEMU, cpu, '-kernel'], board=f'versatilepb as a {cpu}')
+    support = [leg.support(os.path.join(HERE, name), leg.threadx,
+                           f'{os.path.splitext(name)[0]}-{core}') for name in VERSATILE]
+    how = [*cortexr.LINK, *([VFP_WRAP] if floats == 'hard float' else [])]
+    leg.programs(how, support)
+    leg.outside(how, support)
+    leg.analyses()
+
+
 def nucleo_f446re(leg, startup, programs):
     """The NUCLEO-F446RE's programs (VERIFY-324): the same objects, linked
     for its memory with cortex_m.c for its clock at reset; each run on
@@ -677,7 +727,7 @@ def nucleo_f446re(leg, startup, programs):
 
 def main(argv):
     legs = {'linux': (linux, ('x86_64', 'i386')), 'cortex-m': (cortex_m, CORES),
-            'riscv': (riscv_virt, RISCV)}
+            'riscv': (riscv_virt, RISCV), 'cortex-r': (cortex_r, CORTEX_R)}
     if len(argv) != 2 or argv[0] not in legs or argv[1] not in legs[argv[0]][1]:
         print(__doc__)
         return 2

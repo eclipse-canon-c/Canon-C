@@ -75,7 +75,26 @@ first. `20 · ThreadX` fetches and builds it: VERIFY-320's probe,
   `_tx_initialize_low_level`, the trap entry, and the tick, the machine
   timer's. A fault of a program goes to the start file's own handler, which
   prints the registers and ends the run with exit status 1. It runs each on
-  the `virt` machine, by `tools/riscv/qemu.sh`.
+  the `virt` machine, by `tools/riscv/qemu.sh`;
+- `adapter.py cortex-r CORE` builds ThreadX's port for the Cortex-R5 (`r5`,
+  and `r5f` with its FPU) or the Cortex-R52 (`r52`, `r52f`), the two cores of
+  Canon-C's own tests in `tools/cortexr/` (VERIFY-341). Its toolchain files,
+  `cortex-r5.cmake` and the three like it, with `cortex-r.cmake`, what they
+  share, are ThreadX's `cmake/cortex_r5.cmake` and `cortex_r52.cmake` for
+  picolibc; those with the FPU have the port keep its registers,
+  `TX_ENABLE_VFP_SUPPORT`, an option ThreadX's file for the R52 has too.
+  Then it builds `adapter_test.c` for the core, both ways, and links each as
+  `cortexr.py` links Canon-C's tests: picolibc's semihosting start file and
+  library, and its linker script, the vectors at address 0; with
+  `cortex_r.c` and `cortex_r_irq.S`, what ThreadX's Cortex-R ports take from
+  an application: `_tx_initialize_low_level`, the interrupt entry, and the
+  tick, the board timer's. An interrupt comes by the start file's own
+  vector table, whose entry for it a program may define; a fault goes to
+  its handlers, which print the registers and end the run with exit
+  status 1. It runs each on QEMU's `versatilepb`, an Arm926 board that takes
+  either core and has a timer and an interrupt controller: QEMU 8.2 has no
+  board of its own for a Cortex-R52, and gives the Cortex-R5F of its
+  `xlnx-zcu102` no interrupt controller.
 
 Each builds the test as C++17 too, both ways: the same file, compiled by
 the C++ compiler of its GCC at the same warnings, without exceptions and
@@ -85,9 +104,9 @@ repository's; `linux` compiles the test with `clang++` as well.
 
 Each builds the guide's examples too, `docs/threadx/examples/*.c`, as the
 test is built, with contracts on, runs each and compares what it prints
-with its `.out` file (VERIFY-322; under QEMU, VERIFY-323 and VERIFY-326);
-`cortex-m` and `riscv` post each program's size too, as `arm-none-eabi-size`
-and `riscv64-unknown-elf-size` give it.
+with its `.out` file (VERIFY-322; under QEMU, VERIFY-323, VERIFY-326 and
+VERIFY-341); `cortex-m`, `riscv` and `cortex-r` post each program's size
+too, as `arm-none-eabi-size` and `riscv64-unknown-elf-size` give it.
 
 Each then builds `outside_test.c` five times, once for each place its check
 can fail, and runs it (VERIFY-327): in a thread, before `tx_kernel_enter()`,
@@ -97,8 +116,8 @@ thread, a timer and the interrupt seen to run on. The other four must stop:
 `adapter.py` watches each for 2 seconds after its last line, the handler
 turning the interrupts off, then ends it, and fails the leg if it printed
 anything more or ended by itself. The tick's interrupt runs the program's
-part by the linker's `--wrap`, so `cortex_m.c`, `riscv_virt.c` and ThreadX
-are as they are for the other programs. `cortex-m m4-basepri`
+part by the linker's `--wrap`, so `cortex_m.c`, `riscv_virt.c`, `cortex_r.c`
+and ThreadX are as they are for the other programs. `cortex-m m4-basepri`
 (`cortex-m4f-basepri.cmake`) is the M4's leg with ThreadX's port built to
 mask interrupts by priority, `TX_PORT_USE_BASEPRI`, where the handler must
 turn them off by `TX_PORT_BASEPRI`, not `TX_INT_DISABLE`; it has every

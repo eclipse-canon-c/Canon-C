@@ -6,11 +6,11 @@ neither it nor Canon-C does. The adapter is tested against ThreadX itself,
 the release pinned in `tools/threadx/` (v6.5.2.202603, its tag
 `v6.5.2.202603b_rel`), on ThreadX's Linux port at x86_64 and at i386, and
 under QEMU on its ports for the Cortex-M0, M4, M7, M33 and M55, the cores
-Canon-C's own tests run under QEMU, and for 32-bit and 64-bit RISC-V,
-without an FPU and with one. For a board, an STM32
-NUCLEO-F446RE, CI builds the same programs and runs them under QEMU's
-model of an STM32F405, and a script runs them on the board (see "What CI
-checks"). Nothing here is certified or qualified.
+Canon-C's own tests run under QEMU, and for the Cortex-R5, the Cortex-R52
+and 32-bit and 64-bit RISC-V, each without an FPU and with one. For a
+board, an STM32 NUCLEO-F446RE, CI builds the same programs and runs them
+under QEMU's model of an STM32F405, and a script runs them on the board
+(see "What CI checks"). Nothing here is certified or qualified.
 
 ## The adapter
 
@@ -358,6 +358,25 @@ printing what its `.out` file beside it holds:
   checks with contracts on and 145 under `CANON_NO_REQUIRE`, as at i386, at
   64 bits 183 and 144, as at x86_64, and each example's `.out`. Each job
   posts each program's size too (VERIFY-326).
+- **`adapter-cortex-r`, a job a core.** ThreadX's ports for the Cortex-R5
+  and the Cortex-R52, Arm code, built with Ubuntu's `arm-none-eabi-gcc` and
+  picolibc, each without the FPU and with it: `r5` and `r5f`, VFPv3-D16;
+  `r52` and `r52f`, FPv5-D16. The test, both ways, and the examples built for
+  each core at the same warnings, Thumb code, linked as Canon-C's own tests
+  on the two cores are (`tools/cortexr/`), and with
+  `tools/threadx/cortex_r.c` and `cortex_r_irq.S`, what ThreadX's Cortex-R
+  ports take from an application:
+  `_tx_initialize_low_level`, the interrupt entry, and the tick, from the
+  board's timer. A Cortex-R52 starts in Hyp mode, and goes on in Supervisor
+  mode there, where the port's threads run. Each is run on QEMU's
+  `versatilepb` board, which takes either core and has the timer and the
+  interrupt controller that the machine of those tests has not: the test's
+  184 checks with contracts on and 145 under `CANON_NO_REQUIRE`, as at
+  i386, and each example's `.out`. With the FPU, ThreadX keeps its registers
+  for those threads alone that call `tx_thread_vfp_enable()`; every thread
+  of these programs does, by the linker, and an application's threads that
+  use floating point must. Each job posts each program's size too
+  (VERIFY-341).
 - **A check that fails outside a thread, in every one of these jobs.**
   `tools/threadx/outside_test.c`, built five times: its check fails in a
   thread, before `tx_kernel_enter()`, in `tx_application_define()`, in the
