@@ -38,22 +38,32 @@
  * the handler's last line and then stops the program, takes one more line,
  * or an exit, as a failure.
  *
+ * On ThreadX built for several cores each witness has a core of its own, and
+ * there is a fourth, a second thread, which calls ThreadX all the time
+ * (VERIFY-343). Where the check fails outside a thread, on the interrupt's
+ * core or the timer's, the handler takes ThreadX's lock too, and says so:
+ * the second thread stops, and so do the tick and the timer's function,
+ * each at its next call; the first, which calls nothing of ThreadX and runs
+ * on another core, runs on, and must say so. With -DWITHOUT_LOCK the lock is
+ * left out, and the others must be seen to run on: adapter.py's control.
+ *
  * In the last three the check that fails is ThreadX's own, on the usual
  * mistake there: a call that waits, which only a thread may make
  * (TX_WAIT_ERROR). In the first two it is the program's.
  *
  * What the handler calls after the hook is said too: this file puts its own
- * tx_thread_suspend and tx_interrupt_control before the header's, each of
- * which calls ThreadX's and says what it was given, the first time.
+ * tx_thread_suspend and tx_interrupt_control before the header's, and on
+ * several cores its own _tx_thread_smp_protect, each of which calls
+ * ThreadX's and says what it was given, the first time.
  *
  * The tick's interrupt runs its witness by the linker: under
  * --wrap=_tx_timer_interrupt the call that every port's tick makes, the
  * Linux port's, cortex_m.c's and riscv_virt.c's, comes to
  * __wrap__tx_timer_interrupt here, which calls ThreadX's first.
  *
- * Before tx_kernel_enter() the Linux port has not made the lock that stands
- * for its interrupts: the handler's first call to ThreadX after the hook
- * waits for it for good. The program stops there, the hook called, and says
+ * Before tx_kernel_enter() the Linux ports have not made the lock that
+ * stands for their interrupts: the handler's first call to ThreadX after the
+ * hook never comes back. The program stops there, the hook called, and says
  * nothing of its interrupts.
  */
 #define CANON_CONTRACT_IMPL
@@ -134,10 +144,28 @@ static UINT said_thread_suspend(TX_THREAD* thread)
 static UINT said_interrupt_control(UINT posture)
 {
     const UINT before = interrupt_control(posture);
+#ifndef TX_THREAD_SMP_MAX_CORES              /* there, the lock is still to come */
     done = 1;
+#endif
     say(posture == (UINT) OFF ? "handler: interrupts off\n" : "handler: another posture\n");
     return before;
 }
+
+#ifdef TX_THREAD_SMP_MAX_CORES
+static UINT said_smp_protect(void)
+{
+#ifdef WITHOUT_LOCK
+    const UINT before = 0;
+    say("handler: ThreadX's lock left out\n");
+#else
+    const UINT before = _tx_thread_smp_protect();
+    say("handler: ThreadX's lock held\n");
+#endif
+    done = 1;
+    return before;
+}
+#define _tx_thread_smp_protect said_smp_protect
+#endif
 
 #undef tx_thread_suspend
 #undef tx_interrupt_control
@@ -180,26 +208,60 @@ static void fail(void)
 
 /* ---- the witnesses ---- */
 
-enum { THREAD, TIMER, INTERRUPT, WITNESSES };
+enum { THREAD, TIMER, INTERRUPT, CALLER, WITNESSES };
+
+#ifdef TX_THREAD_SMP_MAX_CORES
+#define SEEN WITNESSES
+#else
+#define SEEN CALLER                         /* one thread, which calls nothing */
+#endif
 
 static volatile unsigned ran[WITNESSES];    /* how often, before that */
 static volatile int ran_on[WITNESSES];      /* whether, after it */
 
+/* A witness that began before it, and ends after, has not run on: the call
+ * to ThreadX between is where another core stops. (tx_time_get() is no call
+ * there: it reads a variable.) */
 static void witness(int who)
 {
-    if (!done) {
+    const int after = done;
+    if (who != THREAD) {
+        (void) tx_thread_identify();
+    }
+    if (!after) {
         ran[who]++;
     } else if (!ran_on[who]) {
 #if WHERE != IN_THREAD
         static const char* const says[WITNESSES] = {
             "after: a thread runs on\n", "after: a timer's function runs on\n",
-            "after: an interrupt runs on\n"
+            "after: an interrupt runs on\n", "after: a thread that calls ThreadX runs on\n"
         };
         say(says[who]);
 #endif
         ran_on[who] = 1;
     }
 }
+
+/* Whether each of the others has run, three times. */
+static int all_ran(void)
+{
+    int who = 0;
+    while ((who < SEEN) && ((ran[who] >= 3u) || (who == THREAD))) {
+        who++;
+    }
+    return who == SEEN;
+}
+
+#if WHERE == IN_THREAD
+static int all_ran_on(void)
+{
+    int who = 0;
+    while ((who < SEEN) && ran_on[who]) {
+        who++;
+    }
+    return who == SEEN;
+}
+#endif
 
 VOID __real__tx_timer_interrupt(VOID);      /* ThreadX's, by --wrap */
 VOID __wrap__tx_timer_interrupt(VOID);
@@ -228,9 +290,41 @@ static void timer_function(ULONG input)
 
 #define STACK_BYTES 8192u
 
+/* On several cores, the core each has: the tick's interrupt is core 0's. */
+#define THREAD_CORE 1u
+#define CALLER_CORE 2u
+#define TIMER_CORE  3u
+
 static TX_TIMER timer;
 static TX_THREAD witness_thread;
 static ALIGN_TYPE witness_stack[STACK_BYTES / sizeof(ALIGN_TYPE)];
+
+static void start(TX_THREAD* thread, CHAR* name, VOID (*entry)(ULONG), ALIGN_TYPE* stack,
+                  UINT priority, ULONG core)
+{
+    (void) canon_threadx_success(tx_thread_create(thread, name, entry, 0, stack, STACK_BYTES,
+                                                  priority, priority, TX_NO_TIME_SLICE,
+                                                  TX_DONT_START));
+#ifdef TX_THREAD_SMP_MAX_CORES
+    (void) canon_threadx_success(tx_thread_smp_core_exclude(thread, ~((ULONG) 1u << core)));
+#else
+    (void) core;
+#endif
+    (void) tx_thread_resume(thread);
+}
+
+#ifdef TX_THREAD_SMP_MAX_CORES
+static TX_THREAD caller_thread;
+static ALIGN_TYPE caller_stack[STACK_BYTES / sizeof(ALIGN_TYPE)];
+
+static void caller_entry(ULONG input)
+{
+    (void) input;
+    for (;;) {
+        witness(CALLER);
+    }
+}
+#endif
 
 #if WHERE == IN_THREAD
 static TX_THREAD victim;
@@ -241,6 +335,14 @@ static void victim_entry(ULONG input)
     (void) input;
     fail();
 }
+
+static int suspended(void)
+{
+    UINT state = TX_READY;
+    (void) tx_thread_info_get(&victim, TX_NULL, &state, TX_NULL, TX_NULL, TX_NULL, TX_NULL,
+                              TX_NULL, TX_NULL);
+    return state == TX_SUSPENDED;
+}
 #endif
 
 /* It waits by running: a thread that sleeps needs ThreadX's timer to wake
@@ -250,17 +352,17 @@ static void witness_entry(ULONG input)
     (void) input;
     do {
         witness(THREAD);
-    } while ((ran[TIMER] < 3u) || (ran[INTERRUPT] < 3u));
+    } while (!all_ran());
     say("before: a thread, a timer's function and an interrupt run\n");
     due = 1;
 #if WHERE == IN_THREAD
-    (void) canon_threadx_success(tx_thread_create(&victim, "victim", victim_entry, 0, victim_stack,
-                                                  sizeof victim_stack, 5, 5, TX_NO_TIME_SLICE,
-                                                  TX_AUTO_START));
-    done = 1;                               /* the victim, more urgent, is suspended */
+    start(&victim, "victim", victim_entry, victim_stack, 5, TIMER_CORE);
+    while (!suspended()) {                  /* more urgent, it is already on one core */
+    }
+    done = 1;
     do {
         witness(THREAD);
-    } while (!ran_on[THREAD] || !ran_on[TIMER] || !ran_on[INTERRUPT]);
+    } while (!all_ran_on());
     say("after: a thread, a timer's function and an interrupt run on\n");
     exit(0);
 #else
@@ -282,9 +384,11 @@ void tx_application_define(void* first_unused_memory)
 #endif
     (void) canon_threadx_success(tx_timer_create(&timer, "timer", timer_function, 0, 1, 1,
                                                  TX_AUTO_ACTIVATE));
-    (void) canon_threadx_success(tx_thread_create(&witness_thread, "witness", witness_entry, 0,
-                                                  witness_stack, sizeof witness_stack, 10, 10,
-                                                  TX_NO_TIME_SLICE, TX_AUTO_START));
+#ifdef TX_THREAD_SMP_MAX_CORES
+    (void) canon_threadx_success(tx_timer_smp_core_exclude(&timer, ~((ULONG) 1u << TIMER_CORE)));
+    start(&caller_thread, "caller", caller_entry, caller_stack, 10, CALLER_CORE);
+#endif
+    start(&witness_thread, "witness", witness_entry, witness_stack, 10, THREAD_CORE);
 }
 
 int main(void)

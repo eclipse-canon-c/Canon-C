@@ -5,10 +5,11 @@
 # human contributor has reviewed it.
 #
 # cortex-r.cmake -- what cortex-r5.cmake, cortex-r5f.cmake, cortex-r52.cmake
-# and cortex-r52f.cmake share, each including it once it has set THREADX_ARCH
-# and ARCH_FLAGS, as ThreadX's cmake/cortex_r5.cmake and cortex_r52.cmake
-# include arm-none-eabi.cmake (VERIFY-341). It is that file for the C library
-# of Canon-C's own tests on these cores (tools/cortexr/), picolibc, whose
+# and cortex-r52f.cmake share, and cortex-a9-smp.cmake too (VERIFY-343), each
+# including it once it has set THREADX_ARCH and ARCH_FLAGS, as ThreadX's
+# cmake/cortex_r5.cmake and cortex_r52.cmake include arm-none-eabi.cmake
+# (VERIFY-341). It is that file for the C library of Canon-C's own tests on
+# the Cortex-R cores (tools/cortexr/), picolibc, whose
 # headers GCC finds by picolibc.specs, where ThreadX's takes newlib's
 # nosys.specs. As ThreadX's does, it writes the flags to CMake's cache,
 # forced. Everything else is ThreadX's, for a project in C and assembly,

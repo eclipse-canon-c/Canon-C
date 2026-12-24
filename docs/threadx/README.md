@@ -7,7 +7,9 @@ the release pinned in `tools/threadx/` (v6.5.2.202603, its tag
 `v6.5.2.202603b_rel`), on ThreadX's Linux port at x86_64 and at i386, and
 under QEMU on its ports for the Cortex-M0, M4, M7, M33 and M55, the cores
 Canon-C's own tests run under QEMU, and for the Cortex-R5, the Cortex-R52
-and 32-bit and 64-bit RISC-V, each without an FPU and with one. For a
+and 32-bit and 64-bit RISC-V, each without an FPU and with one. It is tested
+too on ThreadX built for several cores: on its Linux port, and under QEMU on
+its port for the Cortex-A9, with four cores (see "On several cores"). For a
 board, an STM32 NUCLEO-F446RE, CI builds the same programs and runs them
 under QEMU's model of an STM32F405, and a script runs them on the board
 (see "What CI checks"). Nothing here is certified or qualified.
@@ -26,7 +28,10 @@ a status for a wrong call. A build that turns it off, with
 choice of 2026-12-22, VERIFY-332). ThreadX's headers can be included like any
 other: GCC, Clang,
 `arm-none-eabi-gcc` and `riscv64-unknown-elf-gcc` give them no warning at
-`-std=c99 -Wall -Wextra -Wpedantic` (VERIFY-320, VERIFY-326).
+`-std=c99 -Wall -Wextra -Wpedantic` (VERIFY-320, VERIFY-326). Those of its
+Linux port for several cores are the exception: they name one type twice,
+which C11 allows and C99 does not, so give their directories as system ones,
+`-isystem` (VERIFY-343).
 
 It gives four things:
 
@@ -259,11 +264,44 @@ Points to keep in mind:
   the adapter's wrong calls then come back as `Error` values, and nothing
   stops the thread.
 
+## On several cores
+
+ThreadX has ports for several cores, its SMP ports, which its CMake files
+build with `-DTHREADX_SMP=ON`: threads run at the same time, each on any core
+that `tx_thread_smp_core_exclude()` does not keep it from. The adapter needs
+nothing for them. Each service it calls takes ThreadX's own lock, and a
+status says what it says on one core. Three things differ (VERIFY-343):
+
+- **A check that fails in a thread** stops that thread, and those on the
+  other cores run on, as on one core; but they run on at the same time. A
+  thread that the hook wakes can look at the failed one before it is
+  suspended, which comes after the hook: `failed_check.c` waits until it is.
+- **A check that fails anywhere else** stops its own core as on one, ThreadX's
+  interrupts off and an endless loop. For the others, as the author chose on
+  2026-12-24, the handler also takes ThreadX's lock, the one each of its
+  services takes, and never gives it back: another core stops at its next
+  call to ThreadX, and the one that takes the tick at its next tick. A thread
+  that makes no call runs on, and interrupt handlers still run on the other
+  cores until they make one. (`tx_time_get()` is no call on several cores:
+  there it is a macro that reads a variable.) What must stop at once on every
+  core, the hook must stop.
+- **The hook can be called on several cores at the same time**, for threads
+  whose checks fail together. What it writes down, it must keep apart for
+  each core (`tx_thread_smp_core_get()` says which it is on) or behind a lock
+  that a hook may take.
+
+Two habits of one core do not carry over, in the application's own code as in
+its use of Canon-C: turning interrupts off, `tx_interrupt_control()`, stops
+this core alone; and a more urgent thread that runs no longer means that a
+less urgent one does not. A Canon-C object that two threads use needs a
+ThreadX mutex, or one thread that owns it (`docs/thread-safety.md`).
+
 ## Examples
 
 `docs/threadx/examples/` holds two programs, built and run in CI on
-ThreadX's Linux port and, under QEMU, on its Cortex-M and RISC-V ports, each
-printing what its `.out` file beside it holds:
+ThreadX's Linux port and, under QEMU, on its Cortex-M, Cortex-R and RISC-V
+ports, and on both ports for several cores that CI builds, each printing what
+its `.out` file beside it holds:
 
 - **`producer_consumer.c`**: a producer and a consumer thread and a queue
   that holds two messages between them. The producer makes three batches of
@@ -278,8 +316,8 @@ printing what its `.out` file beside it holds:
   ```
 
 - **`failed_check.c`**: a worker thread receives from a queue into `NULL`, a
-  wrong call; the hook reports it, the worker is suspended, and a supervisor
-  of lower priority finds it so:
+  wrong call; the hook reports it and wakes a supervisor, the worker is
+  suspended, and the supervisor finds it so:
 
   ```
   failed_check: a wrong call in one thread
@@ -295,8 +333,8 @@ printing what its `.out` file beside it holds:
 - **Wrap every service.** The adapter wraps those that wait or allocate and
   their counterparts; for the others, read the status with
   `canon_threadx_success()` or `canon_threadx_error()`, as their outcomes
-  are. ThreadX's SMP build, its modules, and FileX, NetX Duo and the other
-  Eclipse ThreadX components are not covered.
+  are. ThreadX's modules, and FileX, NetX Duo and the other Eclipse ThreadX
+  components, are not covered.
 - **Certified MISRA C:2012 compliance.** CI reads the adapter with
   Cppcheck's addon, which knows a part of the rules, and finds nothing in it
   ("What CI checks"). A certified checker, and what the application itself
@@ -377,6 +415,25 @@ printing what its `.out` file beside it holds:
   of these programs does, by the linker, and an application's threads that
   use floating point must. Each job posts each program's size too
   (VERIFY-341).
+- **`adapter-smp`, a job a port.** ThreadX built for several cores by its
+  CMake files' own option, four cores in each: its Linux port, at x86_64 and
+  i386, whose cores are threads of Linux; and its Cortex-A9 port, Arm code,
+  without the FPU, on QEMU's `vexpress-a9` board, whose four cores each run
+  in a thread of the host, at the same time. The Cortex-A9's programs are
+  linked as those of `adapter-cortex-r` are, with
+  `tools/threadx/cortex_a9.c` and `cortex_a9_cores.S`, what the port takes
+  from an application: the four cores' start, `_tx_initialize_low_level`, the
+  interrupt entry, the tick, from core 0's private timer, and `sendSGI`, by
+  which one core interrupts another. The test, both ways, with all its
+  threads kept to core 0, makes the checks it makes on one core: 183 and 144
+  at x86_64, 184 and 145 at i386 and on the Cortex-A9. And
+  `tools/threadx/smp_test.c`, both ways, has a thread on every core, all at
+  the same time: waits that a thread on another core ends, a wait that runs
+  out on each core at once, a mutex, a queue and a pool's arenas that the
+  four share, with nothing lost or done twice, a check that fails on one core
+  while the others run on, and one on each core at the same moment, the hook
+  called on each for its own thread: 57 checks with contracts on and 46 under
+  `CANON_NO_REQUIRE`. Both examples print their `.out` (VERIFY-343).
 - **A check that fails outside a thread, in every one of these jobs.**
   `tools/threadx/outside_test.c`, built five times: its check fails in a
   thread, before `tx_kernel_enter()`, in `tx_application_define()`, in the
@@ -386,7 +443,12 @@ printing what its `.out` file beside it holds:
   turned off, and the program, watched for 2 seconds, 200 ticks, more, runs
   nothing else (VERIFY-327). `adapter-cortex-m`'s `m4-basepri` runs all of
   this and the test on the M4's port built to mask interrupts by priority
-  (`TX_PORT_USE_BASEPRI`), which ThreadX's own builds do not try.
+  (`TX_PORT_USE_BASEPRI`), which ThreadX's own builds do not try. On several
+  cores each witness has a core of its own, and there is a second thread,
+  which calls ThreadX all the time: it stops, with the tick and the timer's
+  function, and the thread that makes no call runs on. On the Cortex-A9 the
+  same program with ThreadX's lock left out shows that all of them run on
+  without it (VERIFY-343).
 - **ThreadX's error checking turned off, in every one of these jobs.** The
   test compiled once more with `TX_DISABLE_ERROR_CHECKING` must not compile,
   stopped by the adapter's own `#error` (VERIFY-332).

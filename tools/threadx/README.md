@@ -96,6 +96,26 @@ first. `20 · ThreadX` fetches and builds it: VERIFY-320's probe,
   board of its own for a Cortex-R52, and gives the Cortex-R5F of its
   `xlnx-zcu102` no interrupt controller.
 
+- `adapter.py smp PORT` builds ThreadX for several cores, by its CMake files'
+  option `THREADX_SMP`, four in each of its ports here (VERIFY-343).
+  `linux-x86_64` and `linux-i386` are its Linux port, `ports_smp/linux`,
+  through the toolchain files of `linux`; its cores are threads of Linux, and
+  a thread of the application runs when one of them has it. `cortex-a9` is
+  its Cortex-A9 port, `ports_smp/cortex_a9_smp`, through
+  `cortex-a9-smp.cmake`, ThreadX's `cmake/cortex_a9.cmake` for picolibc by
+  `cortex-r.cmake`, run on QEMU's `vexpress-a9` with four cores, each in a
+  thread of the host's. Its programs are linked as those of `cortex-r`, in
+  the board's memory, with `cortex_a9.c` and `cortex_a9_cores.S`, what the
+  port takes from an application: the start of the four cores, the program's
+  entry point, where core 0 goes to picolibc's start file and the others wait
+  for it; `_tx_initialize_low_level`; the interrupt entry; the tick, core 0's
+  private timer's; and `sendSGI`, the interrupt one core sends another. The
+  test's threads are kept to core 0 there, by ThreadX's
+  `tx_thread_smp_core_exclude()`, as they count on running one at a time;
+  `smp_test.c`, built and run the same ways, has one on each core. ThreadX's
+  directories are system ones on these legs, as its Linux port names a type
+  twice, which C99 does not allow.
+
 Each builds the test as C++17 too, both ways: the same file, compiled by
 the C++ compiler of its GCC at the same warnings, without exceptions and
 RTTI, linked by the C one, and run (VERIFY-336). ThreadX's directories are
@@ -104,8 +124,8 @@ repository's; `linux` compiles the test with `clang++` as well.
 
 Each builds the guide's examples too, `docs/threadx/examples/*.c`, as the
 test is built, with contracts on, runs each and compares what it prints
-with its `.out` file (VERIFY-322; under QEMU, VERIFY-323, VERIFY-326 and
-VERIFY-341); `cortex-m`, `riscv` and `cortex-r` post each program's size
+with its `.out` file (VERIFY-322; under QEMU, VERIFY-323, VERIFY-326,
+VERIFY-341 and VERIFY-343); the legs under QEMU post each program's size
 too, as `arm-none-eabi-size` and `riscv64-unknown-elf-size` give it.
 
 Each then builds `outside_test.c` five times, once for each place its check
@@ -116,8 +136,14 @@ thread, a timer and the interrupt seen to run on. The other four must stop:
 `adapter.py` watches each for 2 seconds after its last line, the handler
 turning the interrupts off, then ends it, and fails the leg if it printed
 anything more or ended by itself. The tick's interrupt runs the program's
-part by the linker's `--wrap`, so `cortex_m.c`, `riscv_virt.c`, `cortex_r.c`
-and ThreadX are as they are for the other programs. `cortex-m m4-basepri`
+part by the linker's `--wrap`, so `cortex_m.c`, `riscv_virt.c`, `cortex_r.c`,
+`cortex_a9.c` and ThreadX are as they are for the other programs. On `smp`
+the handler takes ThreadX's lock as well, which stops the other cores where
+they call ThreadX: a thread that calls it all the time, on a core of its own,
+must stop too, and the thread that calls nothing must be seen to run on.
+`smp cortex-a9` then builds the program that fails in a timer's function once
+more with the lock left out, `-DWITHOUT_LOCK`, and must see every core run
+on: that is what the lock is there for. `cortex-m m4-basepri`
 (`cortex-m4f-basepri.cmake`) is the M4's leg with ThreadX's port built to
 mask interrupts by priority, `TX_PORT_USE_BASEPRI`, where the handler must
 turn them off by `TX_PORT_BASEPRI`, not `TX_INT_DISABLE`; it has every
@@ -167,3 +193,7 @@ timeout, a wait aborted, an object deleted under a waiting thread), arenas
 on byte pools, and, with contracts on, that a wrong call reaches the
 application's hook and leaves its thread suspended for good; under
 `CANON_NO_REQUIRE`, the `Error` each wrong call returns instead.
+`smp_test.c`, for the legs of `smp`, checks what only several cores show:
+threads that run at the same time, waits ended from another core, a mutex, a
+queue and a byte pool shared by all the cores with nothing lost, and checks
+that fail on one core and on every core at once.

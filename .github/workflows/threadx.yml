@@ -59,8 +59,15 @@ name: "20 · ThreadX"
 # Cortex-R52, each without the FPU and with it, on QEMU's versatilepb board,
 # which takes either core: linked as Canon-C's own Cortex-R tests are
 # (tools/cortexr/), with picolibc, and with what the ports take from an
-# application (tools/threadx/cortex_r.c and cortex_r_irq.S). Map:
-# .github/workflows/README.md.
+# application (tools/threadx/cortex_r.c and cortex_r_irq.S). VERIFY-343:
+# adapter-smp, one job a port, does as much on ThreadX built for several
+# cores, by its CMake files' option THREADX_SMP: its Linux port at x86_64 and
+# at i386, and its Cortex-A9 port on QEMU's vexpress-a9 board, with four
+# cores, started by tools/threadx/cortex_a9_cores.S and with what the port
+# takes from an application (cortex_a9.c); and has smp_test.c, a thread on
+# every core at the same time, beside the test. There a check that fails
+# outside a thread must stop the other cores where they call ThreadX, as the
+# author chose on 2026-12-24. Map: .github/workflows/README.md.
 
 on:
   push:
@@ -69,9 +76,10 @@ on:
     # the pin, the probe, the adapter, its tests and the guide's examples,
     # the headers of Canon-C the adapter includes, what of Canon-C's
     # Cortex-M, RISC-V and Cortex-R tests under QEMU adapter-cortex-m,
-    # adapter-riscv and adapter-cortex-r build and run with (VERIFY-323,
-    # VERIFY-325, VERIFY-326, VERIFY-341), and clang-tidy's configuration and
-    # the sorter of its CERT C findings (VERIFY-332).
+    # adapter-riscv, adapter-cortex-r and adapter-smp build and run with
+    # (VERIFY-323, VERIFY-325, VERIFY-326, VERIFY-341, VERIFY-343), and
+    # clang-tidy's configuration and the sorter of its CERT C findings
+    # (VERIFY-332).
     paths:
       - '.github/workflows/threadx.yml'
       - '.github/actions/apt-install/**'
@@ -345,3 +353,55 @@ jobs:
         env:
           CORE: ${{ matrix.core }}
         run: python3 tools/threadx/adapter.py cortex-r "$CORE"
+
+  adapter-smp:
+    # ThreadX built for several cores (VERIFY-343): its Linux port, whose
+    # cores are threads of Linux, at both widths, and its Cortex-A9 port on
+    # QEMU's vexpress-a9 board, whose four cores each run in a thread of the
+    # runner's.
+    name: "adapter-smp (${{ matrix.port }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        port: [linux-x86_64, linux-i386, cortex-a9]
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install GCC's 32-bit libraries
+        # gcc-multilib, as 3 · Static analysis' compcert-targets job installs
+        # it for x86_32-linux, from the same entry of the Actions cache first
+        # (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        if: ${{ matrix.port == 'linux-i386' }}
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: compcert-x86_32-linux
+          packages: gcc-multilib
+      - name: Install QEMU, and Ubuntu's arm-none-eabi GCC and picolibc
+        # The list 2 · Platforms' cortex-r job installs, so that its entry
+        # of the Actions cache is the one restored (VERIFY-093). The limit
+        # fails a stalled mirror in 30 minutes.
+        if: ${{ matrix.port == 'cortex-a9' }}
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cortex-r
+          packages: qemu-system-arm gcc-arm-none-eabi picolibc-arm-none-eabi
+      - name: Install Cppcheck and clang-tidy
+        # For tools/threadx/analysis.py (VERIFY-332), Ubuntu's: Cppcheck
+        # 2.13.0, the version 3 · Static analysis' misra job is pinned to by
+        # its runner. The adapter jobs share the list, and its entry of the
+        # Actions cache. The limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cppcheck-clang-tidy
+          packages: cppcheck clang-tidy
+      - name: "The adapter against ThreadX's port for several cores, ${{ matrix.port }} (tools/threadx/adapter.py)"
+        timeout-minutes: 20
+        env:
+          PORT: ${{ matrix.port }}
+        run: python3 tools/threadx/adapter.py smp "$PORT"

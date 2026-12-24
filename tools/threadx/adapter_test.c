@@ -26,6 +26,10 @@
  *     message, then suspends that thread: it never returns to its code, and
  *     resumed, it suspends again. With CANON_NO_REQUIRE: the Error each
  *     wrong call returns instead, and the hook never called.
+ *
+ * On ThreadX built for several cores the threads here, which count on the
+ * more urgent one to run while the other waits, are all kept to core 0
+ * (VERIFY-343); smp_test.c has one on each core.
  */
 #define CANON_CONTRACT_IMPL
 #include <stdio.h>
@@ -93,6 +97,13 @@ void canon_threadx_contract_failed(const char* file, int line, const char* func,
     (void) file;
     (void) line;
     (void) expr;
+#ifndef CANON_NO_REQUIRE
+    if (tx_thread_identify() != &victim_thread) {   /* the test's own: it cannot go on */
+        printf("adapter_test: %s: %s\n", func, msg);
+        fflush(stdout);
+        exit(1);
+    }
+#endif
     hook_calls++;
     hook_func = func;
     hook_msg = msg;
@@ -113,6 +124,18 @@ static void check_text(const char* name, const char* got, const char* expected)
     as_expected += (unsigned) ok;
     printf("case %-46s got \"%s\" expected \"%s\" %s\n", name, got != NULL ? got : "(null)",
            expected, ok ? "ok" : "DIFFERS");
+}
+
+/* A thread created and started. */
+static void start(TX_THREAD* thread, VOID (*entry)(ULONG), ALIGN_TYPE* stack, UINT priority)
+{
+    (void) canon_threadx_success(tx_thread_create(thread, "adapter_test", entry, 0, stack,
+                                                  STACK_BYTES, priority, priority,
+                                                  TX_NO_TIME_SLICE, TX_DONT_START));
+#ifdef TX_THREAD_SMP_MAX_CORES
+    (void) canon_threadx_success(tx_thread_smp_core_exclude(thread, ~(ULONG) 1u));
+#endif
+    (void) tx_thread_resume(thread);
 }
 
 /* ---- the helper: a thread of priority 5 that does one task ---- */
@@ -143,8 +166,7 @@ static void helper_run(int task)
 {
     helper_task = task;
     helper_error = ERR_UNKNOWN;
-    (void) tx_thread_create(&helper_thread, "helper", helper_entry, 0, helper_stack,
-                            sizeof helper_stack, 5, 5, TX_NO_TIME_SLICE, TX_AUTO_START);
+    start(&helper_thread, helper_entry, helper_stack, 5);
 }
 
 static void helper_done(void)
@@ -451,8 +473,7 @@ static void contract(int task, const char* name, const char* func, const char* m
 
     victim_task = task;
     victim_returned = 0;
-    (void) tx_thread_create(&victim_thread, "victim", victim_entry, 0, victim_stack,
-                            sizeof victim_stack, 5, 5, TX_NO_TIME_SLICE, TX_AUTO_START);
+    start(&victim_thread, victim_entry, victim_stack, 5);
     (void) snprintf(label, sizeof label, "%s: hook called once", name);
     check(label, (long) (hook_calls - before), 1);
     (void) snprintf(label, sizeof label, "%s: function", name);
@@ -533,9 +554,7 @@ void tx_application_define(void* first_unused_memory)
     (void) canon_threadx_success(tx_semaphore_create(&doomed, "doomed", 0));
     (void) canon_threadx_success(tx_mutex_create(&mutex, "mutex", TX_NO_INHERIT));
     (void) canon_threadx_success(tx_event_flags_create(&events, "events"));
-    (void) canon_threadx_success(tx_thread_create(&test_thread, "test", test_entry, 0, test_stack,
-                                                  sizeof test_stack, 10, 10, TX_NO_TIME_SLICE,
-                                                  TX_AUTO_START));
+    start(&test_thread, test_entry, test_stack, 10);
 }
 
 #ifdef CANON_NO_REQUIRE

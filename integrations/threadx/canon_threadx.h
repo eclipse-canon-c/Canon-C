@@ -35,7 +35,8 @@
  * tests this header on its Linux port, and under QEMU VERIFY-323 and
  * VERIFY-325 on its Cortex-M0, M4, M7, M33 and M55 ports, VERIFY-326 on its
  * RISC-V 32 and RISC-V 64 ports, and VERIFY-341 on its Cortex-R5 and
- * Cortex-R52 ports). On each of them Cppcheck's MISRA C:2012 checks find
+ * Cortex-R52 ports; VERIFY-343 on ThreadX built for several cores, its Linux
+ * and Cortex-A9 SMP ports). On each of them Cppcheck's MISRA C:2012 checks find
  * nothing in it, with the library's deviations of two advisory rules, 15.5
  * and 2.5 (docs/deviations.md: MISRA-DEV-001, MISRA-DEV-002; VERIFY-332).
  *
@@ -106,6 +107,14 @@
  *     tx_application_define(), in an interrupt handler, and in a timer's
  *     expiration function, which ThreadX's own timer thread runs. No thread
  *     is at fault there; a watchdog can reset the system (VERIFY-327).
+ *
+ * On ThreadX built for several cores the first is the same: one thread
+ * stops, those on the other cores run on. The second, by the author's choice
+ * of 2026-12-24, also takes ThreadX's own lock and keeps it: every other core
+ * stops at its next call to ThreadX or its next tick, and one that makes no
+ * such call runs on; what must stop at once, the hook stops. Checks can fail
+ * on several cores at the same time: the hook must then be ready to be called
+ * by each, at once (VERIFY-343).
  *
  * tx_thread_sleep(0) tells the two apart: it returns at once, TX_SUCCESS in
  * a thread of the application and TX_CALLER_ERROR anywhere else. The hook
@@ -499,7 +508,8 @@ static inline Error canon_threadx_arena_release(borrowed(Arena*) arena) {
  * Declared here, defined by the application, in C or in C++, under its C
  * name in both (VERIFY-336). Runs where the check failed:
  * in the thread, or in an interrupt, a timer's expiration function, or
- * start-up, where it must not wait.
+ * start-up, where it must not wait. On several cores it can be called by
+ * more than one at the same time.
  */
 CANON_C_LINKAGE_ void canon_threadx_contract_failed(const char* file, int line, const char* func,
                                                     const char* expr, const char* msg);
@@ -507,8 +517,8 @@ CANON_C_LINKAGE_ void canon_threadx_contract_failed(const char* file, int line, 
 /**
  * @brief Canon-C's contract handler for a ThreadX application: the
  *        integrator's hook; then, in a thread, that thread suspended for
- *        good; anywhere else, ThreadX's interrupts off and an endless loop.
- *        Does not return.
+ *        good; anywhere else, ThreadX's interrupts off, on several cores
+ *        ThreadX's lock taken for good, and an endless loop. Does not return.
  */
 static inline void canon_threadx_contract_handler(const char* file, int line, const char* func,
                                                   const char* expr, const char* msg) {
@@ -520,6 +530,9 @@ static inline void canon_threadx_contract_handler(const char* file, int line, co
         }
     }
     (void)tx_interrupt_control(CANON_THREADX_INTERRUPTS_OFF_);
+#ifdef TX_THREAD_SMP_MAX_CORES          /* ThreadX built for several cores: */
+    (void)_tx_thread_smp_protect();     /* the lock each call to it takes */
+#endif
     for (;;) {
     }
 }

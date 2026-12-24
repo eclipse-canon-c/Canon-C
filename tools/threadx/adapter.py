@@ -6,6 +6,7 @@ against ThreadX itself, at the pin (VERIFY-321).
     python3 tools/threadx/adapter.py cortex-m m0plus|m4|m4-basepri|m7|m33|m55
     python3 tools/threadx/adapter.py riscv rv32imac|rv32imafdc|rv64imac|rv64imafdc
     python3 tools/threadx/adapter.py cortex-r r5|r5f|r52|r52f
+    python3 tools/threadx/adapter.py smp linux-x86_64|linux-i386|cortex-a9
 
 Each leg fetches ThreadX by threadx.py, the pinned commit by its hash,
 checked against its pinned manifest, and builds its library as ThreadX's
@@ -76,6 +77,18 @@ from an application. QEMU's empty machine, which runs those tests, has no
 timer and no interrupt controller: this runs each on its versatilepb board,
 which has both and takes either core, and fails as "linux" does.
 
+"smp PORT" is ThreadX built for several cores, by its CMake files' own
+option THREADX_SMP, four in each of its ports here (VERIFY-343): its Linux
+port, at both widths, as "linux" does it, whose cores are threads of Linux;
+and its Cortex-A9 port, Arm code, soft float, built through
+cortex-a9-smp.cmake as "cortex-r" builds its ports, run on QEMU's
+vexpress-a9, a board with four Cortex-A9 cores, each run by a thread of the
+host's. Its programs are linked as "cortex-r" links them, in the board's
+memory and started by cortex_a9_cores.S, with it and cortex_a9.c: what the
+port takes from an application. Besides the test, whose threads are then all
+kept to core 0, each leg builds smp_test.c, a thread on each core, the same
+ways, and runs it.
+
 Each leg also builds the test as C++17, both ways: the same file, as a C++
 program's own would include canon_threadx.h, by the C++ compiler of the
 leg's GCC at the same warnings, without exceptions and RTTI and with
@@ -94,7 +107,11 @@ five places a check can fail, and runs it (VERIFY-327): in a thread it must
 exit 0, the rest of the program having run on; before tx_kernel_enter(), in
 tx_application_define(), in an interrupt and in a timer's function it must
 stop there, and is stopped here 2 seconds after its last line. A leg fails
-if one prints anything but what outside_text() gives, or ends otherwise.
+if one prints anything but what outside_text() gives, or ends otherwise. On
+"smp" what stops is every core that calls ThreadX: a thread that does, on a
+core of its own, must stop with the tick and the timer, and one that does
+not must run on. On the Cortex-A9 a control has the handler leave ThreadX's
+lock out, in a timer's function: the first must then run on too.
 
 Each leg then compiles the test once more, ThreadX's error checking turned
 off by TX_DISABLE_ERROR_CHECKING, which canon_threadx.h must refuse, and has
@@ -132,6 +149,7 @@ import riscv   # noqa: E402
 OUT = 'threadx_adapter_out'
 TEST = os.path.join(HERE, 'adapter_test.c')
 OUTSIDE_TEST = os.path.join(HERE, 'outside_test.c')
+SMP_TEST = os.path.join(HERE, 'smp_test.c')
 WARN = ['-std=c99', '-Wall', '-Wextra', '-Wpedantic', '-Werror', '-O2']
 # As C++17. ThreadX's services take an object's name as a CHAR*, to which C++
 # converts no string literal; TX_ENABLE_CONST_NAMES, ThreadX's own option for
@@ -203,6 +221,20 @@ VERSATILE_QEMU = ['qemu-system-arm', '-M', 'versatilepb', '-m', '64M', '-nograph
                   'none', '-serial', 'none', '-audio', 'none', '-semihosting-config',
                   'enable=on,target=native', '-cpu']
 VFP_WRAP = '-Wl,--wrap=_tx_thread_shell_entry'      # cortex_r.c's, with an FPU
+# ThreadX for several cores (VERIFY-343): its Linux port at each width, and
+# its Cortex-A9 port on QEMU's vexpress-a9, whose RAM is at 0x60000000, and
+# whose four cores all start at the program's entry point. thread=multi: each
+# in a thread of its own, QEMU's default for them on an x86_64 host.
+SMP = ('linux-x86_64', 'linux-i386', 'cortex-a9')
+A9_FLAGS = ['-mcpu=cortex-a9', '-mthumb', '-mfloat-abi=soft']
+A9 = ('cortex_a9.c', 'cortex_a9_cores.S')
+A9_LINK = ['--oslib=semihost', '--crt0=semihost', '-Wl,-e,cores_start',
+           '-Wl,--defsym=__flash=0x60000000', '-Wl,--defsym=__flash_size=0x1000000',
+           '-Wl,--defsym=__ram=0x61000000', '-Wl,--defsym=__ram_size=0x1000000',
+           '-Wl,--defsym=__stack_size=0x40000']
+A9_QEMU = ['qemu-system-arm', '-M', 'vexpress-a9', '-smp', '4', '-accel', 'tcg,thread=multi',
+           '-m', '128M', '-nographic', '-monitor', 'none', '-serial', 'none', '-audio', 'none',
+           '-nic', 'none', '-semihosting-config', 'enable=on,target=native', '-kernel']
 # The places outside_test.c's check fails: WHERE, as the program says it,
 # whether its witnesses run before it, and what its hook is told.
 OWN = 'fail: outside_test: a check that fails'
@@ -216,6 +248,11 @@ OUTSIDE = (
 )
 WITNESSES = "a thread, a timer's function and an interrupt run"
 WRAP = '-Wl,--wrap=_tx_timer_interrupt'     # outside_test.c's tick
+# On several cores: the control, the handler without ThreadX's lock where a
+# timer's function fails, on core 3, and who else runs on then.
+CONTROL = ('IN_TIMER', ['-DWITHOUT_LOCK'], {'after: a thread that calls ThreadX runs on',
+                                            'after: an interrupt runs on',
+                                            'after: a thread runs on'})
 
 
 def examples():
@@ -296,25 +333,27 @@ def diagnostics(text):
     return len([l for l in text.splitlines() if ': warning: ' in l or ': error: ' in l])
 
 
-def build_threadx(leg, toolchain):
-    """ThreadX's library, built by its CMake files with toolchain: the
-    archive, and its definitions and include directories as the library's
-    own compile of LIBRARY_SOURCE has them."""
+def build_threadx(leg, toolchain, smp=False):
+    """ThreadX's library, built by its CMake files with toolchain, smp for
+    several cores: the archive, and its definitions and include directories
+    as the library's own compile of LIBRARY_SOURCE has them."""
+    source = LIBRARY_SOURCE.replace('common/', 'common_smp/') if smp else LIBRARY_SOURCE
     src = os.path.join(OUT, 'threadx')
     commit, digest, files = threadx.fetch(src)
     build = os.path.join(OUT, f'build-{leg}')
     must(['cmake', '-S', src, '-B', build,
           f'-DCMAKE_TOOLCHAIN_FILE={os.path.abspath(toolchain)}',
-          '-DCMAKE_EXPORT_COMPILE_COMMANDS=ON'], 'CMake does not configure ThreadX')
+          '-DCMAKE_EXPORT_COMPILE_COMMANDS=ON', *(['-DTHREADX_SMP=ON'] if smp else [])],
+         'CMake does not configure ThreadX')
     must(['cmake', '--build', build, '--target', 'threadx'], 'CMake does not build ThreadX')
     with open(os.path.join(build, 'compile_commands.json')) as f:
         entries = json.load(f)
     for entry in entries:
-        if entry['file'].replace('\\', '/').endswith(LIBRARY_SOURCE):
+        if entry['file'].replace('\\', '/').endswith('/' + source):
             args = entry.get('arguments') or shlex.split(entry['command'])
             break
     else:
-        raise RuntimeError(f'{LIBRARY_SOURCE} not in compile_commands.json')
+        raise RuntimeError(f'{source} not in compile_commands.json')
     defines, dirs, i = [], [], 0
     while i < len(args):
         a = args[i]
@@ -333,9 +372,11 @@ def build_threadx(leg, toolchain):
     return os.path.join(build, 'libthreadx.a'), flags, (commit, digest, files)
 
 
-def outside_text(where, place, before, hook, on_linux):
+def outside_text(where, place, before, hook, on_linux, smp):
     """What outside_test.c prints: on Linux, before tx_kernel_enter(), the
-    handler stops at the port's lock, which is not made yet."""
+    handler stops at the port's lock, which is not made yet; on several cores
+    it takes ThreadX's, and the thread that does not call ThreadX runs on,
+    if there is one yet."""
     lines = [f'outside_test: a check that fails {place}']
     if before:
         lines.append(f'before: {WITNESSES}')
@@ -344,32 +385,63 @@ def outside_text(where, place, before, hook, on_linux):
         lines += ['handler: suspends the thread victim', f'after: {WITNESSES} on']
     elif not (on_linux and where == 'BEFORE_KERNEL'):
         lines.append('handler: interrupts off')
+        if smp:
+            lines.append("handler: ThreadX's lock held")
+            if before:
+                lines.append('after: a thread runs on')
     return '\n'.join(lines) + '\n'
 
 
-def outside(title, how, build, on_linux=False):
+def without_lock(build):
+    """The control: outside_test.c with the handler leaving ThreadX's lock
+    out, run as the others are: whether every core that calls ThreadX was
+    seen to run on, which is what the lock is there to stop."""
+    where, extra, runs_on = CONTROL
+    cmd, why = build(where, 'without-lock', extra)
+    if why:
+        raise RuntimeError(f'outside_test.c ({where}, without the lock) does not build: {why}')
+    place, before, hook = next(p[1:] for p in OUTSIDE if p[0] == where)
+    lines = outside_text(where, place, before, hook, False, False) \
+        + "handler: ThreadX's lock left out\n"
+    status, out = watch(cmd, lines + ''.join(line + '\n' for line in runs_on))
+    return status is None and out.startswith(lines) \
+        and sorted(out[len(lines):].splitlines()) == sorted(runs_on)
+
+
+def outside(title, how, build, on_linux=False, smp=False):
     """outside_test.c at its five places, each program built by build(WHERE,
-    its name), which returns the command that runs it, and None or what
-    stopped the build; run, and posted under title, how saying the build."""
+    its name, further options), which returns the command that runs it, and
+    None or what stopped the build; run, and posted under title, how saying
+    the build. smp: on several cores."""
     differ = []
     for where, place, before, hook in OUTSIDE:
-        cmd, why = build(where, where.lower().replace('_', '-'))
+        cmd, why = build(where, where.lower().replace('_', '-'), [])
         if why:
             raise RuntimeError(f'outside_test.c ({where}) does not build: {why}')
-        lines = outside_text(where, place, before, hook, on_linux)
+        lines = outside_text(where, place, before, hook, on_linux, smp)
         status, out = watch(cmd, lines)
         if out != lines or status != (0 if where == 'IN_THREAD' else None):
             differ.append(place)
             ended = 'still ran' if status is None else f'exit {status}'
             print(f'outside_test ({where}): {ended}; expected:\n{lines}', flush=True)
+    stops = "stops everything, nothing printed"
+    if smp:
+        stops = "has the handler hold ThreadX's lock: a thread on another core that calls " \
+                "ThreadX stops, as do the tick and the timer, and one that does not runs on, " \
+                "nothing else printed"
+    control = without_lock(build) if smp and not on_linux else None
     notice(title, f'outside_test.c, {how}: a check that fails in a thread suspends that thread, '
                   f'and {WITNESSES} on; one that fails '
-                  + ', '.join(p[1] for p in OUTSIDE[1:-1]) + f' or {OUTSIDE[-1][1]} stops '
-                  f'everything, nothing printed in the {WATCHED} s after: '
+                  + ', '.join(p[1] for p in OUTSIDE[1:-1]) + f' or {OUTSIDE[-1][1]} {stops} '
+                  f'in the {WATCHED} s after: '
                   f'{len(OUTSIDE) - len(differ)} of {len(OUTSIDE)} as expected'
-                  + (f'; differing: {"; ".join(differ)}' if differ else ''))
+                  + (f'; differing: {"; ".join(differ)}' if differ else '')
+                  + ('' if control is None else '; the control, without the lock: all run on'
+                     if control else '; the control, without the lock, is not as expected'))
     if differ:
         raise RuntimeError(f'outside_test.c is not as expected: {"; ".join(differ)}')
+    if control is False:
+        raise RuntimeError("outside_test.c without ThreadX's lock is not as expected")
 
 
 def refused(title, compilers, flags):
@@ -389,7 +461,9 @@ def refused(title, compilers, flags):
 
 def as_system(flags):
     """ThreadX's flags with its directories as system ones: what a C++
-    compiler finds in its headers is not this repository's."""
+    compiler finds in its headers is not this repository's, nor is what a C
+    one does in those for several cores, where the Linux port names a type
+    twice, as C11 allows and C99 does not."""
     return ['-isystem' if f == '-I' else f for f in flags]
 
 
@@ -410,56 +484,72 @@ def analyzed(title, results):
         raise RuntimeError(fails)
 
 
-def linux(width):
+def linux(width, smp=False):
     if width == 'x86_64':
         toolchain, named, m32 = os.path.join(OUT, 'threadx', 'cmake', 'linux.cmake'), \
             'cmake/linux.cmake', []
     else:
         toolchain, named, m32 = os.path.join(HERE, 'linux-i386.cmake'), 'linux-i386.cmake', ['-m32']
-    lib, flags, (commit, digest, files) = build_threadx(f'linux-{width}', toolchain)
+    title = f'threadx adapter {"smp linux-" if smp else "linux "}{width}'
+    leg = f'smp-{width}' if smp else width
+    tests = (TEST, SMP_TEST) if smp else (TEST,)
+    lib, given, (commit, digest, files) = build_threadx(f'linux-{leg}', toolchain, smp)
+    flags = as_system(given) if smp else given
     gcc, clang = version('gcc'), version('clang')
-    notice(f'threadx adapter linux {width}',
+    notice(title,
            f"ThreadX at {commit[:12]}, its {files} files as pinned, built by its CMake with "
-           f"{named}")
+           f"{named}{' for several cores, THREADX_SMP' if smp else ''}")
     for mode, defines in MODES:
         tag = 'norequire' if defines else 'contracts'
-        program = os.path.join(OUT, f'adapter_test-{width}-{tag}')
-        status, out = run(['gcc', *m32, *WARN, *defines, *CANON, *flags, TEST, lib, '-pthread',
-                           '-o', program])
-        if status != 0:
-            raise RuntimeError(f'adapter_test.c ({mode}) does not build with GCC {gcc}: '
-                               f'{diagnostics(out)} diagnostic(s)')
-        said, wrong = judged(f'adapter_test ({mode}) at {width}',
-                             *run([os.path.abspath(program)], timeout=RUN_LIMIT))
-        cxx = [*m32, *CXX, *defines, *CANON, *as_system(flags), '-c', TEST, '-o']
-        status, out = run(['g++', *cxx, program + '.cxx.o'])
-        if status == 0:
-            status, out = run(['gcc', *m32, program + '.cxx.o', lib, '-pthread', '-o',
-                               program + '-cxx'])
-        if status != 0:
-            raise RuntimeError(f'adapter_test.c ({mode}) does not build as C++17 with g++ {gcc}: '
-                               f'{diagnostics(out)} diagnostic(s)')
-        said_cxx, wrong_cxx = judged(f'adapter_test ({mode}) as C++17 at {width}',
-                                     *run([os.path.abspath(program + '-cxx')], timeout=RUN_LIMIT))
-        notice(f'threadx adapter linux {width}',
+        ran, wrongs, compiled = [], [], []
+        for test in tests:
+            source = os.path.basename(test)
+            name = source[:-2]
+            program = os.path.join(OUT, f'{name}-{leg}-{tag}')
+            status, out = run(['gcc', *m32, *WARN, *defines, *CANON, *flags, test, lib, '-pthread',
+                               '-o', program])
+            if status != 0:
+                raise RuntimeError(f'{source} ({mode}) does not build with GCC {gcc}: '
+                                   f'{diagnostics(out)} diagnostic(s)')
+            said, wrong = judged(f'{name} ({mode}) at {width}',
+                                 *run([os.path.abspath(program)], timeout=RUN_LIMIT))
+            cxx = [*m32, *CXX, *defines, *CANON, *as_system(flags), '-c', test, '-o']
+            status, out = run(['g++', *cxx, program + '.cxx.o'])
+            if status == 0:
+                status, out = run(['gcc', *m32, program + '.cxx.o', lib, '-pthread', '-o',
+                                   program + '-cxx'])
+            if status != 0:
+                raise RuntimeError(f'{source} ({mode}) does not build as C++17 with g++ {gcc}: '
+                                   f'{diagnostics(out)} diagnostic(s)')
+            said_cxx, wrong_cxx = judged(
+                f'{name} ({mode}) as C++17 at {width}',
+                *run([os.path.abspath(program + '-cxx')], timeout=RUN_LIMIT))
+            ran.append(f'built; {said}; as C++17: built; {said_cxx}')
+            wrongs += [w for w in (wrong, wrong_cxx) if w]
+            compiled.append((source, program, cxx))
+        notice(title,
                f'adapter_test.c ({mode}), GCC {gcc} at -std=c99 -Wall -Wextra -Wpedantic -Werror '
-               f'-O2: built; {said}; as C++17: built; {said_cxx}')
-        if wrong or wrong_cxx:
-            raise RuntimeError(wrong or wrong_cxx)
-        status, out = run(['clang', *m32, *WARN, *defines, *CANON, *flags, '-c', TEST, '-o',
-                           program + '.clang.o'])
-        if status == 0:
-            status, out = run(['clang++', *cxx, program + '.clang.cxx.o'])
-        notice(f'threadx adapter linux {width}',
-               f'adapter_test.c ({mode}), Clang {clang} at the same warnings: '
-               + ('compiled, as C++17 too' if status == 0 else
-                  f'exit {status}, {diagnostics(out)} diagnostic(s)'))
-        if status != 0:
-            raise RuntimeError(f'adapter_test.c ({mode}) does not compile with Clang {clang}')
+               f'-O2: ' + '; smp_test.c, the same way: '.join(ran))
+        if wrongs:
+            raise RuntimeError('; '.join(wrongs))
+        clangs = []
+        for (source, program, cxx), test in zip(compiled, tests):
+            status, out = run(['clang', *m32, *WARN, *defines, *CANON, *flags, '-c', test, '-o',
+                               program + '.clang.o'])
+            if status == 0:
+                status, out = run(['clang++', *cxx, program + '.clang.cxx.o'])
+            clangs.append((source, status, diagnostics(out)))
+        bad = [c for c in clangs if c[1] != 0]
+        notice(title,
+               f'{" and ".join(c[0] for c in clangs)} ({mode}), Clang {clang} at the same '
+               f'warnings: ' + ('; '.join(f'{c}: exit {st}, {n} diagnostic(s)' for c, st, n in bad)
+                                or 'compiled, as C++17 too'))
+        if bad:
+            raise RuntimeError(f'{bad[0][0]} ({mode}) does not compile with Clang {clang}')
     names = examples()
     printed = []
     for name in names:
-        program = os.path.join(OUT, f'example-{width}-{name[:-2]}')
+        program = os.path.join(OUT, f'example-{leg}-{name[:-2]}')
         status, out = run(['gcc', *m32, *WARN, *CANON, *flags, os.path.join(EXAMPLES, name), lib,
                            '-pthread', '-o', program])
         if status != 0:
@@ -472,32 +562,32 @@ def linux(width):
             printed.append(name)
         else:
             print(f'{name}: exit {status}; expected:\n{expected}', flush=True)
-    notice(f'threadx adapter linux {width}',
+    notice(title,
            f'examples ({", ".join(names)}), GCC {gcc} at the same warnings, built and run: '
            f'{len(printed)} of {len(names)} exit 0 and print their .out')
     if len(printed) != len(names):
         raise RuntimeError(f'an example does not print its .out at {width}')
 
-    def build(where, name):
-        program = os.path.join(OUT, f'outside_test-{width}-{name}')
-        status, out = run(['gcc', *m32, *WARN, f'-DWHERE={where}', *CANON, *flags, OUTSIDE_TEST,
-                           lib, '-pthread', WRAP, '-o', program])
+    def build(where, name, extra):
+        program = os.path.join(OUT, f'outside_test-{leg}-{name}')
+        status, out = run(['gcc', *m32, *WARN, f'-DWHERE={where}', *extra, *CANON, *flags,
+                           OUTSIDE_TEST, lib, '-pthread', WRAP, '-o', program])
         return [os.path.abspath(program)], \
             None if status == 0 else f'exit {status}, {diagnostics(out)} diagnostic(s)'
 
-    title = f'threadx adapter linux {width}'
-    outside(title, f'GCC {gcc} at the same warnings, built and run', build, on_linux=True)
+    outside(title, f'GCC {gcc} at the same warnings, built and run', build, on_linux=True, smp=smp)
     refused(title, ((f'GCC {gcc}', ['gcc', *m32]), (f'Clang {clang}', ['clang', *m32])), flags)
-    flags = [*m32, *CANON, *flags]
-    analyzed(title, analysis.misra('gcc', flags, f'GCC {gcc}', os.path.join(OUT, 'planted')))
-    analyzed(title, analysis.others([(TEST, defines) for _, defines in MODES]
+    analyzed(title, analysis.misra('gcc', [*m32, *CANON, *given], f'GCC {gcc}',
+                                   os.path.join(OUT, 'planted')))
+    analyzed(title, analysis.others([(test, defines) for test in tests for _, defines in MODES]
                                     + [(OUTSIDE_TEST, [f'-DWHERE={w[0]}']) for w in OUTSIDE]
-                                    + [(os.path.join(EXAMPLES, name), []) for name in names], flags))
+                                    + [(os.path.join(EXAMPLES, name), []) for name in names],
+                                    [*m32, *CANON, *flags]))
 
 
 def counts(out):
     """The test's summary, and the names of its checks that differ."""
-    found = re.search(r'adapter_test: (\d+) checks, (\d+) as expected', out)
+    found = re.search(r'^\w+_test: (\d+) checks, (\d+) as expected$', out, re.M)
     differ = [l.split('  ')[0][5:].strip() for l in out.splitlines() if l.endswith(' DIFFERS')]
     counted = f'{found.group(1)} checks, {found.group(2)} as expected' if found else 'no summary'
     return found, differ, counted
@@ -506,25 +596,27 @@ def counts(out):
 class BareMetal:
     """ThreadX's port for one bare-metal core, built, and the programs
     built for the core, linked with it and run under QEMU: what cortex_m,
-    riscv_virt and cortex_r share."""
+    riscv_virt, cortex_r and cortex_a9 share."""
 
-    def __init__(self, title, core, port, toolchain, tools, flags, floats, linked, qemu, board):
+    def __init__(self, title, core, port, toolchain, tools, flags, floats, linked, qemu, board,
+                 smp=False):
         """core names the leg's files; tools is the toolchain's prefix;
         floats, how the core's floating point is built; linked, what each
         program is linked with besides ThreadX; qemu, the command before an
         ELF, its emulator the first word that begins qemu-; board, what the
-        notices call the machine."""
-        self.title, self.core, self.port = title, core, port
+        notices call the machine; smp, the port for several cores."""
+        self.title, self.core, self.port, self.smp = title, core, port, smp
         self.cc, self.size, self.flags = tools + '-gcc', tools + '-size', flags
         self.cxx = tools + '-g++'
         self.linked, self.qemu, self.board = linked, qemu, board
-        self.lib, self.threadx, (commit, digest, files) = build_threadx(
-            title.split()[-1], os.path.join(HERE, toolchain))
+        self.lib, self.given, (commit, digest, files) = build_threadx(
+            title.split()[-1], os.path.join(HERE, toolchain), smp)
+        self.threadx = as_system(self.given) if smp else self.given
         self.compiler = f'{self.cc} {version(self.cc)} {floats}'
         self.emulator = 'QEMU ' + version(next(w for w in qemu if w.startswith('qemu-')))
         self.sizes = []
         notice(title, f"ThreadX at {commit[:12]}, its {files} files as pinned, built by its "
-                      f"CMake with {toolchain}")
+                      f"CMake with {toolchain}{' for several cores, THREADX_SMP' if smp else ''}")
 
     def compile(self, source, extra, name, cxx=False):
         """The object, and what stopped it if none."""
@@ -560,32 +652,38 @@ class BareMetal:
         done = []
         for mode, defines in MODES:
             tag = 'norequire' if defines else 'contracts'
-            name = f'adapter_test-{self.core}-{tag}'
-            elf = os.path.join(OUT, name + '.elf')
-            obj, why = self.compile(TEST, [*defines, *CANON, *self.threadx], name)
-            why = why or self.link(how, [*support, obj], elf, f'adapter_test ({mode})', self.sizes)
-            if why:
-                notice(self.title, f'adapter_test.c ({mode}), {self.compiler}: {why}')
-                raise RuntimeError(f'adapter_test.c ({mode}) does not build for the '
-                                   f'{self.port} port: {why}')
-            status, out = run([*self.qemu, elf], timeout=RUN_LIMIT)
-            said, wrong = judged(f'adapter_test ({mode}) on the {self.port} port', status, out)
-            done.append((f'adapter_test-{tag}', f'adapter_test ({mode})', obj, out))
-            cxx, why = self.compile(TEST, [*defines, *CANON, *as_system(self.threadx)],
-                                    name + '-cxx', cxx=True)
-            why = why or self.link(how, [*support, cxx], elf[:-4] + '-cxx.elf', name, [])
-            if why:
-                raise RuntimeError(f'adapter_test.c ({mode}) does not build as C++17 for the '
-                                   f'{self.port} port: {why}')
-            said_cxx, wrong_cxx = judged(
-                f'adapter_test ({mode}) as C++17 on the {self.port} port',
-                *run([*self.qemu, elf[:-4] + '-cxx.elf'], timeout=RUN_LIMIT))
+            ran, wrongs = [], []
+            for test in (TEST, SMP_TEST) if self.smp else (TEST,):
+                source = os.path.basename(test)
+                short = source[:-2]
+                name = f'{short}-{self.core}-{tag}'
+                elf = os.path.join(OUT, name + '.elf')
+                obj, why = self.compile(test, [*defines, *CANON, *self.threadx], name)
+                why = why or self.link(how, [*support, obj], elf, f'{short} ({mode})', self.sizes)
+                if why:
+                    notice(self.title, f'{source} ({mode}), {self.compiler}: {why}')
+                    raise RuntimeError(f'{source} ({mode}) does not build for the '
+                                       f'{self.port} port: {why}')
+                status, out = run([*self.qemu, elf], timeout=RUN_LIMIT)
+                said, wrong = judged(f'{short} ({mode}) on the {self.port} port', status, out)
+                done.append((f'{short}-{tag}', f'{short} ({mode})', obj, out))
+                cxx, why = self.compile(test, [*defines, *CANON, *as_system(self.threadx)],
+                                        name + '-cxx', cxx=True)
+                why = why or self.link(how, [*support, cxx], elf[:-4] + '-cxx.elf', name, [])
+                if why:
+                    raise RuntimeError(f'{source} ({mode}) does not build as C++17 for the '
+                                       f'{self.port} port: {why}')
+                said_cxx, wrong_cxx = judged(
+                    f'{short} ({mode}) as C++17 on the {self.port} port',
+                    *run([*self.qemu, elf[:-4] + '-cxx.elf'], timeout=RUN_LIMIT))
+                ran.append(f'{said}; as C++17, by {self.cxx}: {said_cxx}')
+                wrongs += [w for w in (wrong, wrong_cxx) if w]
             notice(self.title, f"adapter_test.c ({mode}), {self.compiler} at -std=c99 -Wall "
                                f"-Wextra -Wpedantic -Werror -O2, linked with ThreadX's "
                                f"{self.port} port, {self.linked}, run on {self.emulator}'s "
-                               f"{self.board}: {said}; as C++17, by {self.cxx}: {said_cxx}")
-            if wrong or wrong_cxx:
-                raise RuntimeError(wrong or wrong_cxx)
+                               f"{self.board}: " + '; smp_test.c, the same way: '.join(ran))
+            if wrongs:
+                raise RuntimeError('; '.join(wrongs))
         names = examples()
         printed = 0
         for name in names:
@@ -615,20 +713,21 @@ class BareMetal:
 
     def outside(self, how, support):
         """outside_test.c at its five places, linked as the programs are."""
-        def build(where, name):
+        def build(where, name, extra):
             name = f'outside_test-{self.core}-{name}'
             elf = os.path.join(OUT, name + '.elf')
-            obj, why = self.compile(OUTSIDE_TEST, [f'-DWHERE={where}', *CANON, *self.threadx], name)
+            obj, why = self.compile(OUTSIDE_TEST,
+                                    [f'-DWHERE={where}', *extra, *CANON, *self.threadx], name)
             return [*self.qemu, elf], \
                 why or self.link([*how, WRAP], [*support, obj], elf, name, [])
 
         outside(self.title, f"{self.compiler} at the same warnings, linked the same way, run on "
-                            f"{self.emulator}'s {self.board}", build)
+                            f"{self.emulator}'s {self.board}", build, smp=self.smp)
 
     def analyses(self):
         """The compile the header must refuse, and what reads the header."""
         refused(self.title, ((self.compiler, [self.cc, *self.flags]),), self.threadx)
-        analyzed(self.title, analysis.misra(self.cc, [*self.flags, *CANON, *self.threadx],
+        analyzed(self.title, analysis.misra(self.cc, [*self.flags, *CANON, *self.given],
                                             self.compiler, os.path.join(OUT, 'planted')))
 
 
@@ -682,6 +781,22 @@ def cortex_r(core):
     leg.analyses()
 
 
+def several_cores(name):
+    if name != 'cortex-a9':
+        linux(name.split('-', 1)[1], smp=True)
+        return
+    leg = BareMetal(title=f'threadx adapter smp {name}', core='smp-a9', port='Cortex-A9 SMP',
+                    toolchain='cortex-a9-smp.cmake', tools='arm-none-eabi', floats='soft float',
+                    flags=[*A9_FLAGS, *cortexr.SPECS],
+                    linked="cortex_a9.c, cortex_a9_cores.S and picolibc's semihosting start file",
+                    qemu=A9_QEMU, board='vexpress-a9, four cores', smp=True)
+    support = [leg.support(os.path.join(HERE, source), leg.threadx,
+                           f'{os.path.splitext(source)[0]}-smp') for source in A9]
+    leg.programs(A9_LINK, support)
+    leg.outside(A9_LINK, support)
+    leg.analyses()
+
+
 def nucleo_f446re(leg, startup, programs):
     """The NUCLEO-F446RE's programs (VERIFY-324): the same objects, linked
     for its memory with cortex_m.c for its clock at reset; each run on
@@ -727,7 +842,8 @@ def nucleo_f446re(leg, startup, programs):
 
 def main(argv):
     legs = {'linux': (linux, ('x86_64', 'i386')), 'cortex-m': (cortex_m, CORES),
-            'riscv': (riscv_virt, RISCV), 'cortex-r': (cortex_r, CORTEX_R)}
+            'riscv': (riscv_virt, RISCV), 'cortex-r': (cortex_r, CORTEX_R),
+            'smp': (several_cores, SMP)}
     if len(argv) != 2 or argv[0] not in legs or argv[1] not in legs[argv[0]][1]:
         print(__doc__)
         return 2
