@@ -80058,6 +80058,7 @@ up, follow with the next record that starts the proofs.
 | **ID**         | VERIFY-345 |
 | **Date**       | 2026-12-24 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, after VERIFY-344 and its change; none has run in CI. |
+| **Status update** | 2026-12-24 — Scored: P1, P2, P4 and P7 to P10 MATCH; P3, P5 and P6 MISS. CLOSED: seven of ten ("Scored", below). ThreadX's three Windows ports build with Visual C++; at x64, for one core and for several, the adapter's test and the examples run as they should, and Visual C++ warns of nothing. At x86 no program linked, and on one core at x64 `outside_test.c` hung in three of its five places: both are the test's build and the test, not the adapter. VERIFY-346 repairs them. The Status above is the record as committed. |
 | **Baseline**   | 9b5fbd45: `20` #14, green at its second attempt, `8` #380 and `17` #104, green. |
 | **Scope**      | `tools/threadx/adapter.py`, its leg `windows`, and `analysis.py`, its `visual_c()`. `adapter_test.c`, `outside_test.c`, `smp_test.c` and the guide's two examples, made to run on Windows too. `20`'s job `adapter-windows`. The guide, `tools/threadx/README.md`, the README, the workflows' map and a line of `docs/misra-campaign.md`. `canon_threadx.h` is not changed. |
 | **Category**   | To-do item '98, by the author's word of 2026-12-23: everything that is software. Nothing of ThreadX, and nothing of Visual C++'s, is built or run in the workspace that wrote this record. |
@@ -80159,3 +80160,53 @@ Read from ThreadX's sources, and from Microsoft's documentation:
 **Not predicted**: each program's size; times; the version of Visual C++. If a
 job fails, its notices say how far each program came, and the next record
 follows from that.
+
+### Scored (2026-12-24)
+
+The push is VERIFY-344's, whose close names its commits and runs; this
+record's are `20` #15, with `8` #381 and `17` #105, each at its first attempt.
+`8` and `17` concluded "success", `20` "failure", for two of its new jobs.
+
+| # | scored |
+|---|--------|
+| P1 | **MATCH.** `20`'s 25 jobs: #14's twenty-two and the three `adapter-windows`. |
+| P2 | **MATCH.** "ThreadX at b2868c3d2849, its 9028 files as pinned, built by its CMake with cmake/win64.cmake and Visual C++ 19.52.37032 for x64", the same with "cmake/win32.cmake" "for x86", and "cmake/win64.cmake for several cores, THREADX_SMP,". |
+| P3 | **MISS.** At `x64` and `smp-x64` as predicted, 183 and 144, as C and as C++17, "built" with no warning. At `x86` "not built": compiled with no warning, and not linked. |
+| P4 | **MATCH.** "57 checks, 57 as expected" and "46 checks, 46 as expected"; the same as C++17. |
+| P5 | **MISS.** "2 of 2 exit 0 and print their .out" at `x64` and `smp-x64`; "0 of 2" at `x86`, not linked. |
+| P6 | **MISS.** "5 of 5 as expected" at `smp-x64`; at `x64` "2 of 5 as expected; differing: in a thread; in an interrupt; in a timer's function"; at `x86` not linked. |
+| P7 | **MATCH.** On each: refused by the header's `#error`, "0 finding(s)" in Canon-C's headers, and the control "found, C6011". |
+| P8 | **MATCH.** The 22 green; 153 of their 166 notices #14's, the other thirteen the sizes and the NUCLEO-F446RE's sums; both probes "not run". |
+| P9 | **MATCH.** Both jobs green, no annotation; the lines as run here, "20704 .github/workflows/threadx.yml" among them. |
+| P10 | **MATCH.** Both notices #104's. |
+
+Seven of ten.
+
+**The misses at `x86`, one cause.** No program linked: "error LNK2019:
+unresolved external symbol". ThreadX's CMake files name no build type, and
+with Visual C++ CMake then builds for Debug: the library is for the debug C
+library in DLLs, `/MDd`. The leg compiled its programs without naming one, and
+`cl`'s own is the release one, linked in, `/MT`. At `x64` both went into each
+program and the linker warned of it, "warning LNK4098: defaultlib 'MSVCRTD'
+conflicts with use of other libs", which the leg did not count; at `x86` the
+debug one's start-up code asks for a function the mixture does not have.
+
+**The miss at `x64`.** Where `outside_test.c` has its witnesses run before the
+check fails, it printed its first line, and nothing more in the 30 seconds it
+has: a timer's function or an interrupt had not run three times, and the check
+that is to fail was not reached. The same program ran on the port for several
+cores, and on the stand-ins. On one core it has two things which the adapter's
+test, which passes there, has not: an interrupt of its own beside the tick,
+made as ThreadX's readme shows, and a thread that runs all the time and calls
+nothing, on a port that puts its scheduler, its tick and every thread on one
+processor and has them hand over to each other by giving it up. Which of the
+two it was is not known. VERIFY-346 has neither.
+
+**Not predicted.** Before `tx_kernel_enter()` the program for one core ends by
+the access violation, "exit 0xc0000005". `/analyze` has one finding in the
+programs' own code, C6387: `outside_test.c` did not ask whether Windows had
+made its interrupt's thread.
+
+**Closed.** The adapter compiles without a warning on all three of ThreadX's
+Windows ports, `/analyze` finds nothing in it, and at x64 its test, and
+`smp_test.c` on several cores, run as on every other port.
