@@ -79951,6 +79951,7 @@ several cores. '97 is done.
 | **ID**         | VERIFY-344 |
 | **Date**       | 2026-12-24 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-342 and VERIFY-343, and VERIFY-345 and its change; none has run in CI. |
+| **Status update** | 2026-12-24 — Scored: N1 to N7 MATCH. CLOSED: seven of seven ("Scored", below). Every index came at the first try in every job, so the second and third are not needed yet, and nothing else changed. The Status above is the record as committed. |
 | **Baseline**   | 9b5fbd45 (the changes of VERIFY-342 and VERIFY-343): `1` #186, `2` #275, `3` #194, `8` #380 and `21` #6, green, and `20` #14, green at its second attempt; `9` #82 and `18` #32, the last runs of theirs, green. |
 | **Scope**      | `.github/actions/apt-install/update.sh`, new, and the action, which runs it. The sixteen steps of `ci.yml`, `platforms.yml` and `analysis.yml` that ran `sudo apt-get update`; `ci.yml`'s paths. The workflows' map. |
 | **Category**   | VERIFY-343's miss, M8: a job that ended at its limit before its tests. |
@@ -80020,6 +80021,33 @@ files, and nothing held those.
 and a job that is green by one is what the change is for. A package server
 other than Ubuntu's, Cygwin's, MSYS2's or a vendor's, can still turn a job
 red. Times, and GitHub's notices of queue times.
+
+### Scored (2026-12-24)
+
+The push of 7e6cf915, a2860b8e, 3b71f2ad, 369f7249, eb7ec56c and 01e3beae,
+this record's change and VERIFY-345's, started `1` #187, `2` #276, `3` #195,
+`8` #381, `9` #83, `17` #105, `18` #33, `20` #15 and `21` #7, each at its
+first attempt; all concluded "success" but `20`, whose new Windows jobs are
+VERIFY-345's.
+
+| # | scored |
+|---|--------|
+| N1 | **MATCH.** The eight, and `17` for VERIFY-345, and no other; in `9`, `align` ran and `satdiag` says "not run: tools/probes/verify-312/steps does not say run". The push's five earlier commits started none. |
+| N2 | **MATCH.** Its 41 jobs green, its ten notices #186's. |
+| N3 | **MATCH.** Its 125 jobs green, all 334 notices #275's. |
+| N4 | **MATCH.** Its 29 jobs green, all 48 notices #194's. |
+| N5 | **MATCH.** Its 22 jobs green, all 39 notices #32's. |
+| N6 | **MATCH.** Thirty jobs green, all 41 notices #6's: 117, 119 and 54 tests. |
+| N7 | **MATCH.** Both jobs green, no annotation; the 207 lines of the checks and the 93 of the coverage report as run here, the four sizes and "workflow lists: 21 workflows, 954 files their jobs read against their paths: 0 problem(s)" among them. |
+
+Seven of seven.
+
+**Not predicted.** Whether a try fails: none did. The script says so where one
+does, and the line is in none of the logs of the nine runs.
+
+**Closed.** An index that stops coming costs a job two minutes now, not
+thirty. The two places left, `10`'s workflow and the action that sets Frama-C
+up, follow with the next record that starts the proofs.
 
 ---
 
