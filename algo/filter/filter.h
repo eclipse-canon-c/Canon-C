@@ -181,15 +181,11 @@
 
 /* 0u, with a diagnostic from the compiler if p does not point to Type: two
  * pointers that must have one type are compared, and neither is evaluated. A
- * void* passes, as anywhere in C (VERIFY-339). Not under Visual C++'s
- * /analyze, which would warn of the operator inside sizeof wherever a macro
- * is used (C6334; VERIFY-340). */
-#ifdef _PREFAST_
-#  define ALGO_FILTER_TYPE_CHECK_(p, Type)  0u
-#else
+ * void* passes, as anywhere in C (VERIFY-339).
+ * In two pairs of parentheses: in one, Visual C++'s /analyze warns of the
+ * operator inside sizeof wherever a macro is used (C6334; VERIFY-342). */
 /* NOLINTNEXTLINE(bugprone-sizeof-expression): it only compares two types */
-#  define ALGO_FILTER_TYPE_CHECK_(p, Type)  (0u * sizeof((p) == (Type*)NULL))
-#endif
+#define ALGO_FILTER_TYPE_CHECK_(p, Type)  (0u * sizeof(((p) == (Type*)NULL)))
 
 /* sizeof(Type), with the check that DEFINE_ALGO_FILTER makes in C++. It is in
  * a lambda: the macro below is an expression, and a static_assert is not. */

@@ -1091,7 +1091,7 @@ what a search returns that found nothing.
 
 | Field          | Value                                                             |
 | -------------- | ----------------------------------------------------------------- |
-| Status         | Shipped (VERIFY-330, VERIFY-339, VERIFY-340)                      |
+| Status         | Shipped (VERIFY-330, VERIFY-339, VERIFY-340, VERIFY-342)          |
 | Scope          | `algo/`'s nine modules                                            |
 | Category       | A — Public API shape. See `docs/decision-families.md`.            |
 | Cross-refs     | API-003, the same review of `util/`; VERIFY-330, the change and its pins; `RELEASES.md`, "Since v1.3.0". |
@@ -1187,10 +1187,12 @@ promise. Three answers of the author's came of it:
   (Type*)NULL)` in it now: 0, with nothing evaluated, and a comparison that
   C++ refuses, and C diagnoses, where the two pointers' types differ. A
   `void*` passes. `1 ? (array) : (Type*)NULL` would do the same, but TI's
-  `cl6x` warns of a constant condition. Visual C++'s `/analyze` warns of the
-  operator inside `sizeof`, wherever a macro is used (C6334), so under it
-  the comparison is left out (VERIFY-340). `test/cpp/cpp_elements.cpp` holds
-  the check for each module, where every compiler refuses.
+  `cl6x` warns of a constant condition. The macros have the comparison in two
+  pairs of parentheses, `sizeof(((array) == (Type*)NULL))`: in one, Visual
+  C++'s `/analyze` warns of the operator inside `sizeof`, wherever a macro
+  is used (C6334, measured by VERIFY-340; VERIFY-342).
+  `test/cpp/cpp_elements.cpp` holds the check for each module, where every
+  compiler refuses.
 - **An element may have any size.** `algo_sort` and `algo_reverse` refused
   one over 256 bytes, the first only where two had to be swapped. They swap
   with `core/memory.h`'s `mem_swap`, a larger element in pieces.

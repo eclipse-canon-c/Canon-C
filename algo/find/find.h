@@ -179,18 +179,13 @@ CANON_OPTION(usize)
 /* 0u, with a diagnostic from the compiler if p does not point to Type, or,
  * for the output, to a pointer to a const Type: two pointers that must have
  * one type are compared, and neither is evaluated. A void* passes, as
- * anywhere in C (VERIFY-339). Not under Visual C++'s /analyze, which would
- * warn of the operator inside sizeof wherever a macro is used (C6334;
- * VERIFY-340). */
-#ifdef _PREFAST_
-#  define ALGO_FIND_TYPE_CHECK_(p, Type)  0u
-#  define ALGO_FIND_OUT_CHECK_(p, Type)   0u
-#else
+ * anywhere in C (VERIFY-339).
+ * In two pairs of parentheses: in one, Visual C++'s /analyze warns of the
+ * operator inside sizeof wherever a macro is used (C6334; VERIFY-342). */
 /* NOLINTBEGIN(bugprone-sizeof-expression): each only compares two types */
-#  define ALGO_FIND_TYPE_CHECK_(p, Type)  (0u * sizeof((p) == (Type*)NULL))
-#  define ALGO_FIND_OUT_CHECK_(p, Type)   (0u * sizeof((p) == (Type const**)NULL))
+#define ALGO_FIND_TYPE_CHECK_(p, Type)  (0u * sizeof(((p) == (Type*)NULL)))
+#define ALGO_FIND_OUT_CHECK_(p, Type)   (0u * sizeof(((p) == (Type const**)NULL)))
 /* NOLINTEND(bugprone-sizeof-expression) */
-#endif
 
 /**
  * @def ALGO_FIND_TYPED(base, len, Type, pred, ctx, out_index, out_elem_ptr)

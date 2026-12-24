@@ -517,57 +517,6 @@ jobs:
           print(line)
           print(f"::notice title=msvc /analyze::{line}")
           PY
-      - name: Which checks of a pointer's type /analyze takes (VERIFY-340, measured once)
-        # algo/'s typed macros compare two pointers inside sizeof, and leave
-        # that out under /analyze, which warns of it at each use (C6334).
-        # Each way of writing the check is compiled here alone, with a right
-        # and a wrong pointer, and the notice names the codes each is given.
-        # Nothing of it fails the job, and the record after VERIFY-340 takes
-        # the step away.
-        continue-on-error: true
-        shell: bash
-        env:
-          CFLAGS: /analyze /analyze:WX-
-        run: |
-          python -I - <<'PY'
-          import os, re, subprocess
-          WAYS = {
-              'one pair': 'take(a, sizeof(int) + (0u * sizeof((a) == (int*)NULL)))',
-              'two pairs': 'take(a, sizeof(int) + (0u * sizeof(((a) == (int*)NULL))))',
-              'an index': 'take(a, sizeof(int) + (0u * sizeof(""[(a) == (int*)NULL])))',
-              'not reached': 'take(a, sizeof(int) + (0 ? (size_t)((a) == (int*)NULL) : 0u))',
-              'a condition': 'take(1 ? (a) : (int*)NULL, sizeof(int))',
-              'a literal': 'take((int*){ (a) }, sizeof(int))',
-              'a pragma': 'take(a, sizeof(int) + (0u * __pragma(warning(suppress: 6334)) '
-                          'sizeof((a) == (int*)NULL)))',
-          }
-          FILE = ('#include <stddef.h>\n'
-                  'size_t take(void* p, size_t n);\n'
-                  'size_t use(%s* a);\n'
-                  'size_t use(%s* a) { return %s; }\n')
-          os.mkdir('ways')
-          names = []
-          for i, way in enumerate(WAYS.values()):
-              for kind, pointer in ('right', 'int'), ('wrong', 'double'):
-                  names.append(f'{kind}{i}')
-                  with open(f'ways/{kind}{i}.c', 'w') as f:
-                      f.write(FILE % (pointer, pointer, way))
-          with open('ways/CMakeLists.txt', 'w') as f:
-              f.write('cmake_minimum_required(VERSION 3.16)\nproject(ways C)\n'
-                      'add_compile_options(/W4)\n'
-                      + ''.join(f'add_library({n} STATIC {n}.c)\n' for n in names))
-          subprocess.run(['cmake', '-S', 'ways', '-B', 'ways/b'], check=True)
-          def codes(target):
-              r = subprocess.run(['cmake', '--build', 'ways/b', '--config', 'Debug',
-                                  '--target', target], capture_output=True, text=True,
-                                 errors='replace')
-              print((r.stdout + r.stderr).encode('ascii', 'replace').decode())
-              c = sorted(set(re.findall(r'\b(?:warning|error) (C\d+)', r.stdout + r.stderr)))
-              return ' '.join(c + ([f'exit {r.returncode}'] if r.returncode else [])) or 'none'
-          line = '; '.join(f'{way}: {codes(f"right{i}")}, wrong pointer {codes(f"wrong{i}")}'
-                           for i, way in enumerate(WAYS))
-          print(f'::notice title=msvc type checks::{line}')
-          PY
       - name: "The findings against their pins (VERIFY-159)"
         # Each finding in the repository is argued in docs/deviations.md, and
         # tools/analyzers/pins.txt holds them by file and code, each with its
