@@ -53,9 +53,10 @@ Canon-C is header-only: there is no binary artifact and no runtime to patch.
 | < v1.2.0          | No        |
 
 Releases before v1.2.0 are historical snapshots documenting the project's
-evolution and are not semantically frozen; see `RELEASES.md`. Fixes are made
-on `master` and carried into the next release rather than backported to
-pre-v1.2.0 tags.
+evolution. Fixes are made on `master` and carried into the next release
+rather than backported to earlier tags. The next release is v2.0.0, with
+which the semantic freeze begins: a program written for v1.3.0 has names to
+change for it (`RELEASES.md`, "Since v1.3.0").
 
 ---
 

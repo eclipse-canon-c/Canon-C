@@ -24,8 +24,8 @@
       design. The change record is the CI history itself: every landed
       commit has an Actions run carrying its verification, coverage and
       MISRA results, and the records in this directory cite those runs by
-      number. `RELEASES.md` carries the versioning policy (only >= v1.2.0
-      is semantically frozen). Cite a CI run or a commit SHA, never a
+      number. `RELEASES.md` carries the versioning policy (the semantic
+      freeze begins with v2.0.0). Cite a CI run or a commit SHA, never a
       CHANGELOG anchor.
     - OWN-002 — Arena/Pool restamp migration; shipped post-v1.3.0 at
       CI #944. See OWN-002 entry below.

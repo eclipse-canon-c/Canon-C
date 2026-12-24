@@ -217,15 +217,21 @@ PRs violating these rules will be returned with feedback.
 
 ---
 
-## Frozen Modules (v1.2.0)
+## The Semantic Freeze (from v2.0.0)
 
-All modules included in v1.2.0 are frozen.
+The library's names, signatures and behaviour are frozen from v2.0.0 on,
+which is not yet released (`RELEASES.md`). Until then a change may break a
+program written for v1.3.0, where its record gives the reason; it adds its
+line to "Since v1.3.0" in `RELEASES.md`, which says what to write instead.
+
+From v2.0.0 on, for every module it contains:
 
 Allowed changes:
 - Comments
 - Documentation
 - Typo fixes
 - Bug fixes that do not alter semantics or signatures
+- Changes inside a function that its caller cannot observe
 
 Disallowed changes:
 - Signature changes

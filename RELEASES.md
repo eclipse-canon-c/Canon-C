@@ -8,10 +8,14 @@ These releases should be read as:
 - Design exploration
 - Progressive narrowing toward a canonical core
 
-Only versions ≥ v1.2.0 are considered semantically frozen.
+The semantic freeze begins with v2.0.0, which is not yet released. From
+that release on, a change that breaks a program written for it needs a new
+major version. Until then, names, signatures and behaviour on `master` may
+still change; "Since v1.3.0" below lists what has. Releases already
+published are never changed.
 
-No released code has been retroactively changed.
-Only documentation and classification have been clarified.
+No released code has been retroactively changed: only documentation and
+classification have been clarified.
 
 ## Release plan: v2.0.0
 
@@ -39,9 +43,10 @@ under MPL-2.0, all but six files of it.
       weeks, and every report on it has an answer.
 - [ ] Every workflow that a push runs passes on the commit released.
 
-**With it:** the tagged sources on GitHub, labelled as incubating, as the
-Foundation asks of a project in that phase; a software bill of materials
-(SBOM); and the state of its checks, `docs/status.md` at that commit.
+**With it:** the semantic freeze begins, as said above; the tagged sources
+on GitHub, labelled as incubating, as the Foundation asks of a project in
+that phase; a software bill of materials (SBOM); and the state of its
+checks, `docs/status.md` at that commit.
 
 **After it:** a CMake target to link, with `find_package` and a pkg-config
 file, then the package managers (`docs/for-future.md`), and the
