@@ -79941,3 +79941,82 @@ version there as 6.5.0.202601, where its headers for one core have
 **Closed.** The adapter runs in CI on nineteen builds of ThreadX: two on
 Linux, six on Cortex-M, four on RISC-V, four on Cortex-R, and three for
 several cores. '97 is done.
+
+---
+
+## VERIFY-344: Pre-registration — an `apt-get update` That Does Not Wait for an Index That Stops Coming: Two Minutes a Try, Three Tries, in the Install Action and in the Sixteen Steps of `1`, `2` and `3` That Install Ubuntu's Packages Themselves
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-344 |
+| **Date**       | 2026-12-24 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-342 and VERIFY-343, and VERIFY-345 and its change; none has run in CI. |
+| **Baseline**   | 9b5fbd45 (the changes of VERIFY-342 and VERIFY-343): `1` #186, `2` #275, `3` #194, `8` #380 and `21` #6, green, and `20` #14, green at its second attempt; `9` #82 and `18` #32, the last runs of theirs, green. |
+| **Scope**      | `.github/actions/apt-install/update.sh`, new, and the action, which runs it. The sixteen steps of `ci.yml`, `platforms.yml` and `analysis.yml` that ran `sudo apt-get update`; `ci.yml`'s paths. The workflows' map. |
+| **Category**   | VERIFY-343's miss, M8: a job that ended at its limit before its tests. |
+
+### What went wrong
+
+In `20` #14 `adapter-cortex-m (m33)` was red. Its first step installs
+packages by our action, whose first command is `apt-get update`. Azure's
+mirror, which GitHub's runners ask first, gave none of Ubuntu's indexes; apt
+went on to Canonical's archive, which sent some and stopped. apt sets no limit
+to an update that still has a connection, and the step waited until GitHub
+ended it, after thirty minutes. The job's second attempt was green, with
+nothing changed.
+
+The action has held a mirror that is slow with files since VERIFY-093, by
+Canonical's archive first and the Actions cache. The indexes come before the
+files, and nothing held those.
+
+### What is decided
+
+- **`update.sh`**, beside the action: `apt-get update` under a limit of two
+  minutes, `timeout`'s, tried three times. It takes one to six seconds as a
+  rule: the limit is for the mirror that will not end, and the next try can
+  meet another.
+- **`--error-on=any`**: apt warns of an index it did not get and exits 0, so
+  that the install after it fails, or takes an older package. With this it
+  fails the try.
+- **Microsoft's package repository goes off apt's list first.** GitHub's
+  images add it to Ubuntu's, no job installs anything from it, and it has
+  failed one: "403 Forbidden", at `10`'s `frama-c-option @ msp430_small`
+  (VERIFY-314's close).
+- **Not in the action alone.** Sixteen steps in `1`, `2` and `3` ran `sudo
+  apt-get update` themselves: they run the script now, and `1` names it among
+  the files that start it. Two remain as they were, in `10`'s workflow and in
+  the action that sets Frama-C up: a change of either starts the proofs, and
+  this one is no reason to. They follow with the next record that starts them.
+
+### Measured here
+
+- **The script, on a stand-in of `apt-get`** that ends, fails, waits, or waits
+  and takes no signal, in seven orders: exit 0 whenever one of the three tries
+  is good, exit 1 and one error annotation when none is, and never longer than
+  its three limits.
+- **Ubuntu's own apt 2.8.4, against a server that never ends an index**, a
+  byte every three seconds: ended at the limit, set to 12 seconds here, and
+  the second try got every index: exit 0 after 14 seconds.
+- **An index that cannot be had**: exit 0 and a warning as apt has it, exit
+  100 with `--error-on=any`.
+- **Each of the seventeen places** has checked the repository out before.
+  shellcheck finds nothing in the script. `which_workflows.py check`: "0
+  problem(s)", twice.
+- `8`'s steps at a commit of this push: 28 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| N1 | **The workflows**: this change starts `1`, `2`, `3`, `8`, `9`, `18`, `20` and `21`, VERIFY-345's `17` besides, and no other; in `9` its probes `align` and `satdiag`, the second of which still says that it does not run. The push's earlier commits start none. | another set | H: `which_workflows.py` |
+| N2 | **`1`**: its 41 jobs green, its ten notices #186's. | a red job, or another notice | H |
+| N3 | **`2`**: its 125 jobs green, its notices #275's; times, the build cost's slowest header, `armhf-native`'s processors, and the warnings of GitHub's cache aside. | a red job, or another notice | H |
+| N4 | **`3`**: its 29 jobs green, its notices #194's; how many functions CompCert's preludes count aside. | a red job, or another notice | H |
+| N5 | **`18`**: its jobs green, its notices #32's; times aside. | a red job, or another notice | H |
+| N6 | **`21`**: its thirty jobs green, 117, 119 and 54 tests as #6's; the compilers' versions aside. | a red job, or another count | H |
+| N7 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; the checks' lines #380's but the bases, "workflow lists: 21 workflows, 954 files their jobs read against their paths: 0 problem(s)", "274784 .github/workflows/analysis.yml", "55027 .github/workflows/ci.yml", "178961 .github/workflows/platforms.yml", and VERIFY-345's. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: whether a try fails, and a second is taken: the logs say,
+and a job that is green by one is what the change is for. A package server
+other than Ubuntu's, Cygwin's, MSYS2's or a vendor's, can still turn a job
+red. Times, and GitHub's notices of queue times.
