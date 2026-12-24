@@ -74,6 +74,15 @@ are `\object_pointer` and `\max`, hashmap's, and the six files memops.h,
 hashmap's `hashmap.h`, `hashmap_impl.h` and `hashmap_mangle.h`, and the
 two new units' drivers. Every check of the self-test passes.
 
+It fell behind again within three weeks: `frama-c-saturating` got its job
+(VERIFY-316), and `util/str/intern.h`, which the out-of-vocabulary program
+included, came to include no other header of `util/` (VERIFY-329). Since
+VERIFY-347 (2026-12-24) `8 · Records` runs the self-test on every push that
+changes a file it reads, as the author chose, so that a change to what a
+proof job's unit is made of carries the catalogue rebuilt, by the command
+above. At ddd6794 it covers 29 jobs and 57 files, with 44 ACSL, 22 C and 9
+family features: saturating.h's unit added no kind.
+
     python3 tools/idioms/extract.py crosscheck
 
 checks that every residual class of §3.2 / Appendix B maps to at least one
@@ -104,7 +113,8 @@ neither a repository file nor found in a system directory. Test 5 checks it.
    the three unverified headers its one planted include pulls in, and a union —
    already used by the substrate — is seen but not counted (negative control);
 3. every verified unit, measured as if it were *P*, has n = 0;
-4. the catalogue rebuilds identically, and the cross-check passes;
+4. the catalogue rebuilds identically, its `meta` aside (the commit, and the
+   clang), and the cross-check passes;
 5. a program copied outside the repository gives what it gives inside it, and
    its own functions, and those of a header of its own, are not counted as
    libc functions.

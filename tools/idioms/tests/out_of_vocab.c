@@ -5,7 +5,7 @@
  * result), so it must NOT be reported. */
 #include <setjmp.h>
 #include "core/arena.h"
-#include "util/str/intern.h"
+#include "util/str/str_split.h"
 
 typedef union { long i; void* p; } Cell;
 typedef struct { unsigned flag : 1; unsigned rest : 31; } Bits;

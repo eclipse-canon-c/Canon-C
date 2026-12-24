@@ -19,7 +19,8 @@ name: "8 · Records"
 # core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions (VERIFY-214 to VERIFY-222, VERIFY-227, VERIFY-228), and those of data/ and semantics/ against their proof jobs' pinned goals (VERIFY-259 to VERIFY-262), CPAchecker's measured
 # harnesses against their units and records (VERIFY-230), the headers' names against the C library's, POSIX's
 # and common platforms' (VERIFY-143), every
-# workflow's list against what its jobs read (VERIFY-168, VERIFY-169) and
+# workflow's list against what its jobs read (VERIFY-168, VERIFY-169), the
+# idioms catalogue against the proof jobs it is built from (VERIFY-347) and
 # the workflow-size guard.
 # Map: .github/workflows/README.md.
 on:
@@ -271,6 +272,25 @@ jobs:
         # and no other, and takes an action of others at a commit, not at a
         # tag, which can be moved (VERIFY-337).
         run: python3 tools/which_workflows.py check
+
+  # -------------------------------------------------------------------------
+  # The idioms catalogue (VERIFY-347). tools/idioms/catalogue.json lists the
+  # kinds of ACSL and C that the proof jobs' units use, by which the project's
+  # paper counts what a program would bring that no proof here has met
+  # (tools/idioms/README.md). Its self-test builds it again from the proof
+  # jobs and their units, and fails if the committed one differs. A push that
+  # changes what a unit is made of brings the catalogue rebuilt, by
+  #     python3 tools/idioms/extract.py catalogue
+  # -------------------------------------------------------------------------
+  idioms:
+    # Pinned, not ubuntu-latest: see the runner note in ci.yml (VERIFY-039,
+    # runner pin). Its clang is 18, which the catalogue was built with.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - name: "The idioms catalogue is the proof jobs' (VERIFY-347)"
+        run: python3 tools/idioms/tests/test_extract.py
 
   # -------------------------------------------------------------------------
   # Workflow size guard (VERIFY-047). GitHub runs no workflow file of 500 KB

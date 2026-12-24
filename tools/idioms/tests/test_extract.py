@@ -31,8 +31,8 @@ check(r["n"] == 0, "in_vocab.c: n = %d %s" % (r["n"], r["outside_catalogue"]))
 
 print("2. an out-of-vocabulary program reports exactly the planted shapes")
 expected = {"acsl-builtin:\\offset", "acsl-clause:decreases", "c:bit-field", "c:goto", "c:recursion",
-            "c:setjmp/longjmp", "unverified header:util/str/intern.h", "unverified header:util/str/str.h",
-            "unverified header:util/str/str_view.h"}
+            "c:setjmp/longjmp", "unverified header:util/str/str.h",
+            "unverified header:util/str/str_split.h", "unverified header:util/str/str_view.h"}
 r = measure(os.path.join(HERE, "out_of_vocab.c"))
 got = set(r["outside_catalogue"])
 check(got == expected, "out_of_vocab.c: missing %s, unexpected %s" % (sorted(expected - got), sorted(got - expected)))
@@ -50,8 +50,11 @@ with tempfile.TemporaryDirectory() as d:
     fresh = os.path.join(d, "c.json")
     run_tool("catalogue", "--out", fresh)
     a, b = json.load(open(fresh)), json.load(open(os.path.join(HERE, "..", "catalogue.json")))
-    check(all(set(a[L]) == set(b[L]) for L in "ABC") and a["verified_closure"] == b["verified_closure"],
-          "rebuilt catalogue equals the committed one")
+    # all but "meta": the commit and the clang it was built with
+    differ = sorted(k for k in set(a) | set(b) if k != "meta" and a.get(k) != b.get(k))
+    check(not differ, "rebuilt catalogue equals the committed one" + (
+        ": it differs in %s; `python3 tools/idioms/extract.py catalogue` rebuilds it, to be committed "
+        "with the change" % ", ".join(differ) if differ else ""))
 x = subprocess.run([sys.executable, TOOL, "crosscheck"], cwd=REPO, capture_output=True, text=True)
 check(x.returncode == 0, "crosscheck passes")
 
