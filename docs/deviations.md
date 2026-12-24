@@ -80994,3 +80994,78 @@ under it.
 **Closed.** The new build brings no finding of its own: what it reads of
 `checked.h`, `bits.h` and the lifetimes' code is clean by CodeQL's 180
 queries.
+
+---
+
+## VERIFY-354: Pre-registration — hashmap_insert at the Load Limit: What Updating a Key the Map Has Does to Its Proof, Measured in a Copy First
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-354 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-352 and VERIFY-353, and VERIFY-355 and its change; none has run in CI. |
+| **Baseline**   | eb9f57f8 (VERIFY-353's change): `22` #2 and `8` #386, green. `9` #57 (VERIFY-186), the last run of `hmframe-probe`; `13` #50, the last of `frama-c-hashmap`'s agreement: no difference from its pins. |
+| **Scope**      | `tools/probes/verify-184/`: `insert.diff`, new, `hmframe_probe.py`, `steps` and `README.md`. No file of the library or the workflows changes. |
+| **Category**   | To-do item '102, by the author's answer of 2026-12-25, before the change itself. |
+
+### What is to change
+
+A map is at its limit at three quarters, 48 of 64 slots. From there on
+`hashmap_insert` refuses every key, one the map has, too, whose new value
+needs no slot: it looks at the limit before it looks for the key.
+VERIFY-352 found it, trying the cheatsheet's cases. Asked, the author chose
+to allow the update, before v2.0.0 freezes what the function does. In
+`insert.diff`, at the limit:
+
+```c
+hm_val_t* held = HM_GET_OR_NULL_(map, key);
+if (held == NULL) { return result__Bool_Error_err(ERR_CAPACITY_EXCEEDED); }
+*held = *val;
+HM_LIFETIME_RESTAMP_(map);
+return result__Bool_Error_ok(false);
+```
+
+`hashmap_get_or_null` moves above `hashmap_insert`, which calls it. The
+contract's `full` says that the map keeps its invariant and its length, and
+that the result is Ok(false) or the error.
+
+### Why a probe first
+
+The change moves pins that WP alone can give: `frama-c-hashmap`'s count of
+goals, and the goals that the agreement lists by name, whose numbers follow
+the function's paths. WP does not run here. A full run of the proofs takes
+an hour and a half, `hmframe-probe` 26 minutes for two trees, each prover
+alone, and it touches nothing: what it finds sets the pins that the change
+then brings with it, as VERIFY-186 did for VERIFY-187.
+
+### Measured here
+
+- **The new function**: `hashmap_test` with a test of the limit at capacities
+  1, 2, 4 and 64, every key updated and a new one refused, under GCC and
+  Clang with ASan and UBSan, with `CANON_LIFETIME_DEBUG` and without
+  contracts: all pass. On the code as it is the same test fails 116 checks.
+- **The probe's new run**, against a stand-in for Frama-C: six runs, C's in
+  the tree and N's in its copy, which is the changed tree byte for byte; a
+  goal that is new, one that is gone and one that moves each listed.
+- **How many goals**, by WP's rules as VERIFY-175 read them: one return more,
+  so a part more for each postcondition, 1 of `invalid` and 3 of `room`, and
+  `full`'s three in eight parts where its two were in seven; 4 checks of the
+  frame on the normal exit and 2 on an exit through a call; 3 calls more
+  checked not to exit; `hashmap_get_or_null`'s two requirements; the read of
+  the value and the write to the slot. 27 in all.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Y1 | **The workflows**: this push starts `9`, in it `hmframe-probe` alone of the probes, `22` and `8`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| Y2 | **`hmframe-probe`** green, three notices; each of its six runs under its 60 minutes. | a failure, or a notice missing | H: as VERIFY-186's |
+| Y3 | **C** is the agreement's pins for the two functions, slow goals aside. | another goal listed | H: `13` #50 found so |
+| Y4 | **N: every goal proved** by one prover at least. | a goal that none proves | M: what `held` points at comes from an existential; the write's place in the frame and its validity rest on it |
+| Y5 | **N has 27 goals more than C.** | another number | L–M: counted by hand |
+| Y6 | **`insert`'s `room_ensures_part5` is `part6` in N**, by Alt-Ergo and CVC5 as before; the loop's goals keep their names and classes, slow ones aside. | another name or class | M: the new return comes before the loop's |
+| Y7 | **`22`** as VERIFY-355's Z2 has it; **`8`**: its three jobs green, no annotation; Record coverage's report as run here, the bases aside; the checks' lines #386's but the bases, "workflow lists: 22 workflows, 961 files", "6005 .github/workflows/codeql.yml" and the line of VERIFY-355's Z3. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: which provers prove the new goals, which is what the
+agreement's pins need; times.
