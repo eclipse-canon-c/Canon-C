@@ -80613,3 +80613,79 @@ warnings and did not say it.
 
 **Closed.** '71 is done. Of '10, Clang on Windows is; CodeQL is
 VERIFY-350's.
+
+---
+
+## VERIFY-350: Pre-registration — CodeQL on the Library, the Workflows and the Scripts, Measured First
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-350 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the close of VERIFY-349, and VERIFY-351 and its change; none has run in CI. |
+| **Baseline**   | 98b5b8ef (VERIFY-349's change): `1` #189 and `8` #384, green. No run of CodeQL before. |
+| **Scope**      | `.github/workflows/codeql.yml` and `tools/codeql/`, new. The README's badge, the workflows' map, `docs/verification.md`, `docs/status.md`, `docs/cert-cwe.md` and `NOTICE.md`, a line or a paragraph in each. No code of the library and no test changes. |
+| **Category**   | To-do item '10, by the author's answer of 2026-12-24: the analyzers that need no account now, those that need one later. |
+
+### What is decided
+
+- **A workflow of its own**, `22 · CodeQL`, with a job for each of three
+  languages: the library in C as the tests compile it, the workflows and
+  actions of `.github/`, and the Python scripts. In `3`, beside the other
+  analyzers, a change of a script or a workflow would start CompCert's builds
+  too.
+- **CodeQL's own program, not GitHub's action for it.** The action sends what
+  it finds to the Security tab, for which the job's token must write there,
+  and where each finding waits for someone to close it by hand. Here the
+  token only reads (VERIFY-337), and what is found is argued in a record, as
+  the other analyzers' findings are.
+- **The version is pinned**, 2.27.7, released on 2026-12-04, each language's
+  bundle by its SHA-256. The runner has a CodeQL of its own, but another one
+  with each new image, and another version has other queries.
+- **The widest standard suite for C and for the workflows**,
+  `security-and-quality`, which takes the queries on reliability and style
+  with those on security; for the scripts, which are tools, security alone,
+  `security-extended`.
+- **A canary in each job**: a file with one known defect, which
+  `tools/codeql/codeql.py` writes into the checkout and CodeQL is to find.
+- **Measured first.** What CodeQL finds here cannot be known before CI runs
+  it: a vendor's program is not run on this side. So no finding fails the job
+  yet, and neither does a canary not found; the next record repairs or argues
+  each finding, pins it, and lets both fail.
+
+### Measured here
+
+- **The three bundles** by their SHA-256, twice each for C's: 165176565,
+  97123504 and 111376644 bytes. Their lists of files name the three suites
+  under the paths that the job gives.
+- **What the C job is to read**: the 65 files that CMake compiles include
+  each of the 117 headers of `core/`, `semantics/`, `data/`, `algo/`, `util/`
+  and `integrations/autosar/`.
+- **The job's steps, by bash, with a stand-in for CodeQL's program**, for each
+  language: the canary written, the tests built inside the database's
+  command, the options as meant, both notices. shellcheck finds nothing.
+- **`codeql.py`** on results of its author's making, in the two shapes CodeQL
+  writes: a finding in the library, in a test, outside the repository, in a
+  file whose name holds a space; two at one line and query, counted once; a
+  run that failed (exit 1), a file cut short and one that is not there (exit
+  2).
+- **CodeQL's queries for C, read, not run**, in the source of 2.27.7's:
+  `cpp/world-writable-file-creation` takes `fopen` with "w" for a file
+  anybody may write, unless the program sets a umask; `util/file.h` opens
+  one so, in `file_write_all`'s part.
+- `8`'s steps at a commit of this push: 29 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| U1 | **The workflows**: this push starts `22`, for the first time, `17` and `8`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| U2 | **`22`'s three jobs** go through: the bundle's sum right, the database made, the queries run, two notices each; green. | a red job | M: CodeQL's program has not been run here |
+| U3 | **What CodeQL read**: "117 of 117 of the library's headers", "28 of 28 of the workflows and actions", "70 of 70 of the scripts". | another number | M: C's headers by the compiler's lists; how the database keeps the two others' files is not known |
+| U4 | **The canaries**: each job's defect found, by the query that its notice names. | one not found | M: the queries were read, not run |
+| U5 | **In the library**: `cpp/world-writable-file-creation` once, in `util/file.h`, and no finding of a query on security in `core/`, `semantics/` or `data/`. | none there or more than one, or one in the three layers | L: some 170 queries, few of them read |
+| U6 | **`17`** green, its notices #105's. | a red job, or another notice | H: only the README's badge changes |
+| U7 | **`8`**: its three jobs green, no annotation; Record coverage's report as run here, the bases aside; the checks' lines #384's but the bases, "5088 .github/workflows/codeql.yml", "workflow lists: 22 workflows, 959 files" and "workflow rights: 25 workflows". | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: how much CodeQL finds and of what, which is what this
+measures; times.
