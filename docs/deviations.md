@@ -80220,6 +80220,7 @@ Windows ports, `/analyze` finds nothing in it, and at x64 its test, and
 | **ID**         | VERIFY-346 |
 | **Date**       | 2026-12-24 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and the closes of VERIFY-344 and VERIFY-345; none has run in CI. |
+| **Status update** | 2026-12-24 — Scored: Q1 to Q9 MATCH. CLOSED: nine of nine ("Scored", below). On all three of ThreadX's Windows ports the adapter's test, the examples and the program whose check fails run as they should, with no warning of the compiler's or the linker's; nothing hangs. '98 is done. The Status above is the record as committed. |
 | **Baseline**   | 01e3beae (the changes of VERIFY-344 and VERIFY-345): `20` #15, `adapter-windows` red at `x64` and at `x86` and all else green, and `8` #381, green. |
 | **Scope**      | `tools/threadx/adapter.py`, its leg `windows`, and `outside_test.c`, what it does on Windows. The guide and `tools/threadx/README.md`. `canon_threadx.h` is not changed, nor is any other test, nor what `outside_test.c` compiles to elsewhere. |
 | **Category**   | VERIFY-345's misses, P3, P5 and P6. |
@@ -80305,3 +80306,31 @@ interrupt of its own there.
 **Not predicted**: times, and the version of Visual C++. If a program for one
 core hangs again, its two lines say where, and the next record follows from
 them.
+
+### Scored (2026-12-24)
+
+The push of bc0e0bed, 6d16d84e, 3f81b485 and ddd67945 started `8` #382 and
+`20` #16, each at its first attempt; both concluded "success".
+
+| # | scored |
+|---|--------|
+| Q1 | **MATCH.** The two, and no other; `20`'s 25 jobs. The push's three earlier commits started none. |
+| Q2 | **MATCH.** Each first notice #15's, the compiler's version too. |
+| Q3 | **MATCH.** "built; exit 0; 183 checks, 183 as expected" and "144 checks, 144 as expected" at `x64` and `smp-x64`, "184 checks, 184 as expected" and "145 checks, 145 as expected" at `x86`; the same as C++17. No `LNK` message in the three logs. |
+| Q4 | **MATCH.** "57 checks, 57 as expected" and "46 checks, 46 as expected"; the same as C++17. |
+| Q5 | **MATCH.** "2 of 2 exit 0 and print their .out" on each. |
+| Q6 | **MATCH.** "5 of 5 as expected" on each; before `tx_kernel_enter()` it "ends, exit 0xc0000005" at `x64` and at `x86`. No line of the watching thread's. |
+| Q7 | **MATCH.** On each: refused by the header's `#error`, "0 finding(s)", and the control "found, C6011". |
+| Q8 | **MATCH.** The 22 green, their 166 notices #15's to the letter. |
+| Q9 | **MATCH.** Both jobs green, no annotation; the 207 lines of the checks and the 93 of the coverage report as run here. |
+
+Nine of nine.
+
+**Not predicted.** `/analyze` finds nothing in the programs' own code either
+now: "0 in the programs' own code". Each of the three jobs took about a
+minute.
+
+**Closed.** '98 is done: ThreadX's Windows simulators, at x64 for one core and
+for several and at x86, are three more builds of ThreadX the adapter is
+tested on, twenty-two in all. Which of the two things taken out had hung the
+program stays open, and is said in the guide.
