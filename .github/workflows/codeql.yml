@@ -1,0 +1,131 @@
+name: "22 · CodeQL"
+# CodeQL, GitHub's analyzer, on this repository (VERIFY-350, to-do item
+# '10): it makes a database of a code base, for C as a build compiles it,
+# and runs queries on that, among them those that follow a value from where
+# it comes in to where it does harm.
+#
+# Three jobs, each with the bundle for its language and the widest of its
+# standard query suites that fits:
+#   cpp      the library in C, as the 63 tests compile it (GCC, Debug), and
+#            the tests: security-and-quality
+#   actions  the workflows and actions of .github/: security-and-quality
+#   python   the scripts of tools/: security-extended; how a script is
+#            written is not asked
+#
+# tools/codeql/codeql.py reads what CodeQL found, lists each finding in the
+# job's log and posts two notices. Each job has a canary, a file with a known
+# defect that the script writes into the checkout, and says whether CodeQL
+# found it. Measured first: a finding does not fail the job, but a run of
+# CodeQL's that fails does.
+#
+# The bundles are the release's own, at one version, each checked by its
+# SHA-256: another version has other queries, so it changes with a record.
+# The results stay here: nothing goes to the repository's Security tab, and
+# the job's token only reads (permissions, below). CodeQL is not free
+# software; its terms allow this use, on open-source code hosted on
+# GitHub.com (NOTICE.md).
+# Map: .github/workflows/README.md.
+
+on:
+  push:
+    branches: [ "master" ]
+    # The files its jobs read (VERIFY-167): what the tests compile, the
+    # workflows and actions, and the scripts.
+    paths:
+      - 'CMakeLists.txt'
+      - 'core/**'
+      - 'semantics/**'
+      - 'data/**'
+      - 'algo/**'
+      - 'util/**'
+      - 'integrations/autosar/**'           # autosar_test's adapter
+      - 'test/**'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '**.py'
+      - '!**.md'
+  pull_request:
+    branches: [ "master" ]
+    paths:   # as push's
+      - 'CMakeLists.txt'
+      - 'core/**'
+      - 'semantics/**'
+      - 'data/**'
+      - 'algo/**'
+      - 'util/**'
+      - 'integrations/autosar/**'           # autosar_test's adapter
+      - 'test/**'
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - '**.py'
+      - '!**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CODEQL_VERSION: "2.27.7"
+
+jobs:
+  codeql:
+    name: codeql (${{ matrix.language }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: cpp
+            suite: security-and-quality
+            sha256: 2488602f8d85350466e1ba7744d58ebde46ea23703ff8945fff2ac59d826a10e
+          - language: actions
+            suite: security-and-quality
+            sha256: c6adcfa0f826514a1540ab4b04a0e0f9ce5a8a202f4de239469e89f1bc1a773e
+          - language: python
+            suite: security-extended
+            sha256: b64de518545115d428d2acce0f500bf9e34e29f29f92c782863cce59e4f290e8
+    env:
+      LANGUAGE: ${{ matrix.language }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install CodeQL, pinned
+        env:
+          SHA256: ${{ matrix.sha256 }}
+        run: |
+          file="codeql-bundle-$LANGUAGE-linux64.tar.zst"
+          url="https://github.com/github/codeql-action/releases/download/codeql-bundle-v$CODEQL_VERSION/$file"
+          curl -fsSL --retry 5 --retry-all-errors --max-time 600 -o "$RUNNER_TEMP/$file" "$url"
+          echo "$SHA256  $RUNNER_TEMP/$file" | sha256sum -c -
+          tar --zstd -xf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP"
+          rm "$RUNNER_TEMP/$file"
+          "$RUNNER_TEMP/codeql/codeql" version
+      - name: Write the canary
+        run: python3 -I tools/codeql/codeql.py canary "$LANGUAGE"
+      - name: Make the database
+        # C: CodeQL reads what the compiler is given, so the tests are built
+        # under it, and the canary after them. The two others need no build.
+        run: |
+          build=()
+          if [ "$LANGUAGE" = cpp ]; then
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+            printf '%s\n' '#!/bin/bash' 'set -e' "cmake --build build --parallel $(nproc)" \
+              'gcc -w -c codeql-canary/canary.c -o build/canary.o' > "$RUNNER_TEMP/build.sh"
+            build=("--command=bash $RUNNER_TEMP/build.sh")
+          fi
+          "$RUNNER_TEMP/codeql/codeql" database create "$RUNNER_TEMP/database" \
+            --language="$LANGUAGE" --source-root=. --threads=0 "${build[@]}"
+      - name: Run the queries
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          "$RUNNER_TEMP/codeql/codeql" database analyze "$RUNNER_TEMP/database" \
+            "codeql/$LANGUAGE-queries:codeql-suites/$LANGUAGE-$SUITE.qls" \
+            --format=sarifv2.1.0 --output="$RUNNER_TEMP/codeql.sarif" --threads=0
+      - name: What it found
+        run: |
+          python3 -I tools/codeql/codeql.py report "$LANGUAGE" "$RUNNER_TEMP/codeql.sarif" "$RUNNER_TEMP/database"

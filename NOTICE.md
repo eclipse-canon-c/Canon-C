@@ -67,10 +67,14 @@ and a program that uses Canon-C needs none of them.
 |----------|-------|
 | compiling and running the tests | GCC, Clang, MSVC, TinyCC, CompCert, and the toolchains, C libraries and emulators (QEMU, simavr, GDB's simulators) that `docs/architectures.md` lists with each target |
 | proofs | Frama-C and its MetAcsl plug-in, Why3, Alt-Ergo, Z3, CVC5, Coq, CBMC, CPAchecker |
-| analysis and coverage | Cppcheck, clang-tidy, Valgrind, Clang's sanitizers and libFuzzer, gcov and LCOV |
+| analysis and coverage | Cppcheck, clang-tidy, CodeQL, Valgrind, Clang's sanitizers and libFuzzer, gcov and LCOV |
 | the ThreadX integration's tests | Eclipse ThreadX |
 | the workflows themselves | GitHub's `checkout`, `cache`, `upload-artifact`, `download-artifact` and `codeql-action`; `cygwin-install-action` and `setup-msys2` |
 
 CompCert's release is for non-commercial use; `docs/compcert-licensing.md`
 records the permission this project uses it under, which does not extend to
 others.
+
+CodeQL is GitHub's, under the GitHub CodeQL Terms and Conditions, not a free
+software licence: they allow the analysis of open-source code, and in CI
+where that code is hosted on GitHub.com.

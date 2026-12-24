@@ -100,8 +100,11 @@ since handled:
 - **The library's code no test reaches**: a macro no test expands, and the
   configurations the step does not build, such as `CANON_LIFETIME_DEBUG`
   and `CANON_NO_REQUIRE`.
-- **Other tools.** CodeQL, Coverity, PVS-Studio and SonarQube are planned
-  (the README's badges): the project plans to run them. None has run.
+- **Other tools.** Coverity, PVS-Studio and SonarQube are planned (the
+  README's badges): the project plans to run them. None has run. CodeQL
+  runs since VERIFY-350 (`22 · CodeQL`, `tools/codeql/`), its queries each
+  marked with the CWE they look for; it is measured first, and no finding
+  of it is held yet.
 
 See also `docs/misra-campaign.md` for MISRA C:2012, which overlaps CERT C in
 places, and `docs/verification.md` for what CI checks overall.
