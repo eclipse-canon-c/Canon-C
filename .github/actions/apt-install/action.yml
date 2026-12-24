@@ -5,8 +5,9 @@
 # 2026-11-19 that mirror sent the embedded job's 380 MB at about 0.1 MB/s
 # for hours, and its install stopped at the step's 30-minute limit twice
 # (2 · Platforms #116), where it takes 20 to 40 seconds. Here:
-#   1. `apt-get update` checks Ubuntu's signed indexes, and apt lists the
-#      files the install needs, each with its SHA-256 from them;
+#   1. update.sh runs `apt-get update`, which checks Ubuntu's signed indexes,
+#      two minutes a try, three tries (VERIFY-344), and apt lists the files
+#      the install needs, each with its SHA-256 from them;
 #   2. the files already fetched are restored from the Actions cache;
 #   3. fetch.sh checks each restored file's SHA-256 against the index's,
 #      and fetches the others, from Canonical's archive first and Azure's
@@ -44,7 +45,7 @@ runs:
         PKGS: ${{ inputs.packages }}
         NAME: ${{ inputs.cache-name }}
       run: |
-        sudo apt-get update
+        bash "$GITHUB_ACTION_PATH/update.sh"
         list="$RUNNER_TEMP/apt-install-$NAME.txt"
         # shellcheck disable=SC2086
         apt-get install --print-uris -qq --no-install-recommends \
