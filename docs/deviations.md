@@ -79788,6 +79788,7 @@ CI, `/analyze` among them.
 | **ID**         | VERIFY-343 |
 | **Date**       | 2026-12-24 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, after VERIFY-342 and its change; none has run in CI. |
+| **Status update** | 2026-12-24 — Scored: M1 to M7, M9 and M10 MATCH; M8 MISS. CLOSED: nine of ten ("Scored", below). ThreadX's Linux and Cortex-A9 ports for several cores built and ran at the first try, every check as predicted. The miss is not the change's: in one of `20`'s other jobs Ubuntu's mirror stalled, and the job ended at its limit before a test was built. The Status above is the record as committed. |
 | **Baseline**   | 586f1538: `20` #13, `8` #379 and `17` #103, all green. |
 | **Scope**      | `integrations/threadx/canon_threadx.h`: three lines of the contract handler, on ThreadX built for several cores alone, and its comments. `tools/threadx/smp_test.c`, `cortex_a9.c`, `cortex_a9_cores.S` and `cortex-a9-smp.cmake`, new; `adapter_test.c`, `outside_test.c`, `adapter.py` and a comment of `cortex-r.cmake`. `docs/threadx/examples/failed_check.c`. `20`'s job `adapter-smp`. The guide, `tools/threadx/README.md`, the README, the workflows' map and `NOTICE.md`. |
 | **Category**   | To-do item '97, by the author's word of 2026-12-23: everything that is software. What the other cores do is the author's choice of 2026-12-24, "Hold ThreadX's lock". Nothing of ThreadX is built or run in the workspace that wrote this record. |
@@ -79904,3 +79905,39 @@ nothing else: the other cores, their threads and the tick would run on.
 **Not predicted**: each program's size; times. If a leg fails, what it prints
 says where: these ports have not run anywhere this project has seen, and the
 Cortex-A9's is one that ThreadX's own CI compiles and does not run.
+
+### Scored (2026-12-24)
+
+The push is VERIFY-342's, whose close names its commits and runs; this
+record's are `20` #14, with `8` #380 and `17` #104, each at its first
+attempt. `8` and `17` concluded "success", `20` "failure", for one job.
+
+| # | scored |
+|---|--------|
+| M1 | **MATCH.** `20`'s 22 jobs: #13's nineteen and the three `adapter-smp`. |
+| M2 | **MATCH.** "ThreadX at b2868c3d2849, its 9028 files as pinned, built by its CMake with cmake/linux.cmake for several cores, THREADX_SMP", and the same with `linux-i386.cmake` and `cortex-a9-smp.cmake`. |
+| M3 | **MATCH.** "183 checks, 183 as expected" and "144 checks, 144 as expected" at `linux-x86_64`, "184 checks, 184 as expected" and "145 checks, 145 as expected" at `linux-i386` and `cortex-a9`; the same as C++17. |
+| M4 | **MATCH.** "57 checks, 57 as expected" and "46 checks, 46 as expected" on each of the three; the same as C++17. |
+| M5 | **MATCH.** "2 of 2 exit 0 and print their .out" on each. |
+| M6 | **MATCH.** "5 of 5 as expected" on each, and at the Cortex-A9 "the control, without the lock: all run on". |
+| M7 | **MATCH.** On each: refused by the header's `#error`, "0 finding(s), rules 15.5 and 2.5 aside", "23, 23 and 23 of 23 found", "Cppcheck's own errors and warnings: 0"; at the two Linux jobs "11 compiles" and 0 of each analyzer. |
+| M8 | **MISS.** `adapter-cortex-m (m33)` red, at the install of its packages: Azure's mirror gave none of Ubuntu's indexes, Canonical's archive stalled in the middle of them, and GitHub ended the step after its thirty minutes, "The action has timed out.". Nothing of ThreadX or of this repository had been built there. The eighteen others green, their 130 notices #13's but for the sizes, and at `m4` the NUCLEO-F446RE's sums. |
+| M9 | **MATCH.** Both jobs green, no annotation; the lines as run here, "19635 .github/workflows/threadx.yml" among them. |
+| M10 | **MATCH.** Both notices #103's. |
+
+Nine of ten.
+
+**The miss, M8.** `apt-get update` has no limit of its own in
+`.github/actions/apt-install`: the action was written for files that come
+slowly (VERIFY-093), and an index that stops coming holds the step until
+GitHub's limit. VERIFY-344 gives it one, and another try.
+
+**Not predicted.** Sizes on the Cortex-A9, text: the adapter's test 77072
+with contracts on, `smp_test.c` 69928, `failed_check.c` 42952,
+`producer_consumer.c` 47704. The two examples and the tests give ThreadX's
+version there as 6.5.0.202601, where its headers for one core have
+6.5.2.202603: its `tx_api.h` for several cores has not been raised.
+
+**Closed.** The adapter runs in CI on nineteen builds of ThreadX: two on
+Linux, six on Cortex-M, four on RISC-V, four on Cortex-R, and three for
+several cores. '97 is done.
