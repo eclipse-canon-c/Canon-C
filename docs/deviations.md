@@ -79106,6 +79106,7 @@ Security tab, as false positives with their reason (his answer of
 | **ID**         | VERIFY-338 |
 | **Date**       | 2026-12-23 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and with the closes of VERIFY-336 and VERIFY-337; none has run in CI. |
+| **Status update** | 2026-12-24 — Scored: G1 to G4 MATCH. CLOSED: four of four ("Scored", below). All six kinds of job of `21 · C++` fail the push now, Visual C++'s among them, and all passed. The Status above is the record as committed. |
 | **Baseline**   | ee9e66e0 (VERIFY-337's change): `8` #376, `17` #100, `21` #2, all green. |
 | **Scope**      | `.github/workflows/cpp.yml`: `msvc` without `--report-only`. The README's line on warnings, which names `/W4` now; the workflows' map; `docs/status.md`, `docs/verification.md` and `docs/architectures.md`. |
 | **Category**   | What VERIFY-336 left: "If `msvc` passes whole, the next record makes it fail the push". |
@@ -79142,3 +79143,20 @@ Nothing of the library or of the tests changes. `--report-only` stays in
 `RELEASES.md` asks for before v2.0.0. One finding is in hand: `algo_sort`
 refuses an element larger than `ALGO_SORT_SWAP_BUF_SIZE` only when it first
 swaps two, so that data already in order hides the mistake.
+
+### Scored (2026-12-24)
+
+The push of 7b0d3573, 5575070e, 0733bf22 and 420f434f started `8` #377, `17`
+#101 and `21` #3, each at its first attempt, all three green.
+
+| # | scored |
+|---|--------|
+| G1 | **MATCH.** The three, and no other; the push's three earlier commits started none. |
+| G2 | **MATCH.** Thirty jobs green, 41 notices: 35 as #2's, and `msvc`'s six the same but for "REPORT-ONLY". "Release: 95 of 95 tests passed; Debug: 95 of 95 tests passed" at C++20 and at the compiler's latest standard, "32 of 32" at C++17, at x64 and at ARM64, by Visual C++ 19.52.37032.0. |
+| G3 | **MATCH.** Both notices #100's. |
+| G4 | **MATCH.** Both jobs green, no annotation; "7347 .github/workflows/cpp.yml", and the other 234 lines of the checks as run here. |
+
+Four of four.
+
+**Closed.** The tests of Canon-C as C++ fail the push on every compiler that
+runs them. `algo/` is read next: VERIFY-339.
