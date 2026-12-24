@@ -80344,6 +80344,7 @@ program stays open, and is said in the guide.
 | **ID**         | VERIFY-347 |
 | **Date**       | 2026-12-24 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the close of VERIFY-346, and VERIFY-348 and its change; none has run in CI. |
+| **Status update** | 2026-12-24 — Scored: R1 to R3 MATCH. CLOSED: three of three ("Scored", below). `8 · Records` has its third job, `idioms`, green in its first run: the catalogue is the proof jobs', and cannot fall behind them unseen again. '64 is done. The Status above is the record as committed. |
 | **Baseline**   | ddd67945 (VERIFY-346's change): `8` #382, green. |
 | **Scope**      | `tools/idioms/`: `catalogue.json`, the self-test and its out-of-vocabulary program, and the README; `8`'s new job `idioms`; the workflows' map. No code of the library, no proof and no pin changes. |
 | **Category**   | To-do item '64, by the author's answer of 2026-12-24: "Check it on every push". |
@@ -80398,6 +80399,22 @@ since. Three of the self-test's checks fail at ddd67945:
 | R3 | **`8`'s other two jobs** green, no job with an annotation; Record coverage's report as run here, the bases aside; the checks' lines #382's but the bases, "workflow lists: 21 workflows, 955 files their jobs read against their paths: 0 problem(s)", "57365 .github/workflows/ci.yml" and "17949 .github/workflows/records.yml". | a failure, an annotation, or another line | H: run here |
 
 **Not predicted**: times.
+
+### Scored (2026-12-24)
+
+The push of f7926b4a, 136d3f1f, 871774d0, d9b9dbf5 and 5d8c681d, this
+record's change and VERIFY-348's, started `1` #188 and `8` #383, each at its
+first attempt. `8` concluded "success", `1` "failure" (VERIFY-348's close).
+
+| # | scored |
+|---|--------|
+| R1 | **MATCH.** The two, and no other; the push's four earlier commits started none. |
+| R2 | **MATCH.** "ALL TESTS PASSED", "rebuilt catalogue equals the committed one", 28 units at "n = 0". |
+| R3 | **MATCH.** Three jobs green, no annotation; every line of the checks and of the coverage report as run here, "workflow lists: 21 workflows, 955 files their jobs read against their paths: 0 problem(s)" among them. |
+
+Three of three.
+
+**Closed.** '64 is done.
 
 ---
 
