@@ -80398,3 +80398,74 @@ since. Three of the self-test's checks fail at ddd67945:
 | R3 | **`8`'s other two jobs** green, no job with an annotation; Record coverage's report as run here, the bases aside; the checks' lines #382's but the bases, "workflow lists: 21 workflows, 955 files their jobs read against their paths: 0 problem(s)", "57365 .github/workflows/ci.yml" and "17949 .github/workflows/records.yml". | a failure, an annotation, or another line | H: run here |
 
 **Not predicted**: times.
+
+---
+
+## VERIFY-348: Pre-registration — '71 and a Part of '10: the Sanitizers at `-m32`, and Clang on Windows in the Jobs That Were Named for It
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-348 |
+| **Date**       | 2026-12-24 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, after VERIFY-347 and its change; none has run in CI. |
+| **Baseline**   | ddd67945: `1` #187, green, at 01e3beae. |
+| **Scope**      | `.github/workflows/ci.yml`: `build-32bit`, and the Windows steps of `build` and `lifetime-debug`. The workflows' map, `docs/architectures.md`, `docs/implementation-defined.md` and `docs/status.md`, a line or two in each. No code of the library and no test changes. |
+| **Category**   | To-do items '71, and '10's "Clang on Windows"; the author's word of 2026-12-24 on '10: the tools that need no account now. |
+
+### What is missing
+
+- **At `-m32` no sanitizer runs.** `build-32bit` builds with GCC for the i386,
+  where `size_t` and `long` have 32 bits, Release and Debug, without them. Its
+  own comment, from the first version, calls them a follow-up. An overflow or
+  a shift that is undefined only at that width would be found nowhere.
+- **Clang does not run on Windows.** `1` has four jobs at `windows-latest`
+  named `clang`, two of `build` and two of `lifetime-debug`. All four build
+  with MSVC: CMake's generator for Visual Studio takes the compiler from its
+  toolset, and never from `CMAKE_C_COMPILER` (VERIFY-074). They repeat the
+  four named `cl`.
+
+### What is decided
+
+- **`build-32bit (Debug)`** builds with ASan and UBSan, as the Linux legs of
+  `build` do, by `ENABLE_SANITIZERS`. `gcc-multilib`, which the job installs,
+  brings both libraries at 32 bits. The suite then has its two tests of the
+  sanitizers themselves, `undefined_canary` and `undefined_canary_quiet`:
+  65 tests, not 63.
+- **The four jobs become what their names say**: Clang, with MSVC's command
+  line and C library, clang-cl, by the toolset Visual Studio has for it,
+  `ClangCL`, which GitHub's image lists among its components. `/W4 /WX` are
+  Clang's `-Wall -Wextra -Werror` there.
+- **Each of the eight Windows jobs checks its compiler**, Clang or MSVC, from
+  what CMake found, and fails if it is another. A job under a wrong name
+  cannot come back unseen. The four of Clang's post its version.
+
+### Measured here
+
+- **`-m32` with both sanitizers**, Debug, GCC 13.3 on Ubuntu's own 32-bit
+  libraries, unpacked in a scratch folder: 65 of 65 tests pass, the canary
+  among them, which must fail.
+- **Every test but one compiled by Clang 18 in clang-cl's mode**, at the
+  options `CMakeLists.txt` gives MSVC, with MinGW's headers in place of
+  Microsoft's, at C99, C11 and C17, with `CANON_LIFETIME_DEBUG` and without:
+  no warning. The one, `lifetime_token_test.c`, is not built on Windows.
+- **Every test built by Clang 18 for Windows**, with MinGW's libraries, and
+  run under Wine: 62 of 63 pass. `file_test` fails there on one check, and
+  fails the same way when GCC builds it: Wine's doing.
+- **The compiler check**, on made-up files of CMake's: it passes Clang as
+  Clang and refuses it as MSVC. shellcheck finds nothing in it.
+- **What cannot be measured here**: clang-cl itself, with Microsoft's headers
+  and linker.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| S1 | **The workflows**: this change starts `1`, with VERIFY-347's `8`, and no other. | another set | H: `which_workflows.py` |
+| S2 | **`build-32bit`**: Debug green with "out of 65", Release with "out of 63", as now. | a red job, or another count | H: run here |
+| S3 | **The four Clang jobs on Windows**: "The C compiler identification is Clang", every test compiled without a warning, "100% tests passed out of 63"; a notice each with the version. | a warning, a test that fails, or MSVC again | M: clang-cl was never tried |
+| S4 | **The four MSVC jobs on Windows**: MSVC, "100% tests passed out of 63", as #187. | another compiler, or a red job | H |
+| S5 | **`1`'s other jobs**: green; its ten notices #187's, and the four of S3 besides. | a red job, or another notice | H |
+
+**Not predicted**: the version of Clang, and times. A finding of a sanitizer's
+at `-m32`, or a warning of clang-cl's in a header, would be the library's to
+repair, in the next record.
