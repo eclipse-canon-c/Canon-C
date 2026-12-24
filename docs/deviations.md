@@ -80534,6 +80534,7 @@ Windows a job of its own.
 | **ID**         | VERIFY-349 |
 | **Date**       | 2026-12-24 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and the closes of VERIFY-347 and VERIFY-348; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: T1, T2 and T4 to T6 MATCH; T3 MISS. CLOSED: five of six ("Scored", below). `1` and `8` green, at the first attempt. Clang builds and runs the 63 tests on Windows, with MSVC's command line and C library, Release and Debug, `CANON_LIFETIME` off and at `debug`; the tests at `-m32` run with both sanitizers, 65 of 65. The miss is one of wording: a warning of CMake's, which every Windows job of `1` has. '71 is done, and Clang on Windows, of '10. The Status above is the record as committed. |
 | **Baseline**   | 5d8c681d (VERIFY-348's change): `1` #188, red, and `8` #383, green; and `1` #187, the last green one, at 01e3beae. |
 | **Scope**      | `.github/workflows/ci.yml`: its new job `clang-cl`, and the Windows steps of `build` and `lifetime-debug`. The workflows' map, `docs/architectures.md`, `docs/implementation-defined.md`, `docs/status.md` and `docs/verification.md`, a line in each. No code of the library and no test changes. |
 | **Category**   | VERIFY-348's misses, S2 to S5; to-do items '71 and '10. |
@@ -80584,3 +80585,31 @@ Windows a job of its own.
 | T6 | **`8`**: its three jobs green, no annotation; Record coverage's report as run here, the bases aside; the checks' lines #383's but the bases and "58765 .github/workflows/ci.yml". | a failure, an annotation, or another line | H: run here |
 
 **Not predicted**: times.
+
+### Scored (2026-12-25)
+
+The author pushed the close of VERIFY-347 (d161d0bb), that of VERIFY-348
+(2b83ce52), this record (275bd053) and its change (98b5b8ef) on 2026-12-24.
+The push started `1` #189 and `8` #384, at 98b5b8ef, each green at its first
+attempt.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** `1` and `8`, by the last commit, and no other; `1`'s 41 jobs. |
+| T2 | **MATCH.** The twenty green; the four on Windows "The C compiler identification is MSVC 19.52.37032.0" and "100% tests passed out of 63". |
+| T3 | **MISS.** The four jobs green, each with its notice, "Clang 22.1.3, MSVC's command line and C library; 63 of 63 tests passed", and not a warning of Clang's, whose warnings are errors there. But each log holds a warning, "CMake Warning (unused-cli):", that `CMAKE_BUILD_TYPE` is not used; T3's column names "a warning", whoever's. |
+| T4 | **MATCH.** Debug "100% tests passed, 0 tests failed out of 65", Release "100% tests passed, 0 tests failed out of 63". |
+| T5 | **MATCH.** The fifteen green; `1`'s ten notices those of #187, GitHub's of its queues aside, and `clang-cl`'s four beside them. |
+| T6 | **MATCH.** `8`'s three jobs green, no annotation; of the 243 lines run here none missing. |
+
+Five of six.
+
+**The miss.** Visual Studio's generator takes Release or Debug when it
+builds, not when it is configured, so CMake says that `CMAKE_BUILD_TYPE` was
+given for nothing. `build`'s, `lifetime-debug`'s, `win32`'s and `win-arm64`'s
+jobs on Windows say so too, and `clang-cl` gives the option as they do. It
+costs nothing and stays. The prediction meant the compiler's
+warnings and did not say it.
+
+**Closed.** '71 is done. Of '10, Clang on Windows is; CodeQL is
+VERIFY-350's.
