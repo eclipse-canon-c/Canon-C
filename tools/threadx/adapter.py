@@ -97,10 +97,14 @@ It is built by Visual C++, whose own vcvarsall.bat sets it up here, and
 Ninja, as ThreadX's scripts for Windows build it; and so is the test, both
 ways, at the options of Canon-C's own tests there, /W4 /WX and what
 CMakeLists.txt leaves out of them, with ThreadX's directories as external
-ones (/external:W0): tx_port.h includes windows.h. What a program prints is
-compared with "\r\n" read as "\n". The first thing to go wrong does not end
-this leg: a program that warns is built once more without /WX and run, the
-rest is run too, and the leg fails at its end.
+ones (/external:W0): tx_port.h includes windows.h. The C library is the one
+ThreadX's own build is for, /MDd, since CMake builds for Debug with Visual C++
+where no build type is named; with cl's own, /MT, a program had two of them at
+x64, and did not link at x86 (VERIFY-345's close). The linker's warnings are
+errors too, then. What a program prints is compared with "\r\n" read as
+"\n". The first thing to go wrong does not end this leg: a program that warns
+is built once more without /WX and run, the rest is run too, and the leg fails
+at its end.
 
 Each leg also builds the test as C++17, both ways: the same file, as a C++
 program's own would include canon_threadx.h, by the C++ compiler of the
@@ -128,7 +132,10 @@ not must run on. On the Cortex-A9 a control has the handler leave ThreadX's
 lock out, in a timer's function: the first must then run on too. On
 "windows", for one core, the program whose check fails before
 tx_kernel_enter() may also end by an access violation, in Windows' critical
-section, which the port has not made yet: the notice says which it did.
+section, which the port has not made yet: the notice says which it did. The
+program's part of the tick's interrupt, which every other leg has the linker
+put in by --wrap, takes ThreadX's name there, and ThreadX's own function is
+compiled once more under another (VERIFY-346).
 
 Each leg then compiles the test once more, ThreadX's error checking turned
 off by TX_DISABLE_ERROR_CHECKING, which canon_threadx.h must refuse, and has
@@ -246,11 +253,12 @@ VFP_WRAP = '-Wl,--wrap=_tx_thread_shell_entry'      # cortex_r.c's, with an FPU
 SMP = ('linux-x86_64', 'linux-i386', 'cortex-a9')
 # ThreadX's Windows ports (VERIFY-345): for each leg, what vcvarsall.bat is
 # asked for, a compiler that runs at x64 and what it builds for; ThreadX's
-# toolchain file; and whether it is for several cores.
+# toolchain file; its directory of the port; and whether it is for several
+# cores.
 WINDOWS = {
-    'x64': ('x64', 'win64.cmake', False),
-    'x86': ('x64_x86', 'win32.cmake', False),
-    'smp-x64': ('x64', 'win64.cmake', True),
+    'x64': ('x64', 'win64.cmake', 'ports/win64/vs_2022', False),
+    'x86': ('x64_x86', 'win32.cmake', 'ports/win32/vs_2019', False),
+    'smp-x64': ('x64', 'win64.cmake', 'ports_smp/win64/vs_2022', True),
 }
 # Visual C++'s options for Canon-C's own tests, CMakeLists.txt's, and those
 # of its tests as C++ (21 · C++).
@@ -258,7 +266,8 @@ CL = ['/nologo', '/W4', '/WX', '/wd4127', '/wd4996', '/wd4146', '/wd4308', '/O2'
 LENIENT = [o for o in CL if o != '/WX']
 CL_CXX = ['/TP', '/std:c++17', '/EHsc', '/wd4611', '/wd4551', '/wd4505',
           '/DTX_ENABLE_CONST_NAMES']
-CL_SAYS = re.compile(r' ?: (?:warning|error|fatal error) C\d{4}: ')
+CL_SAYS = re.compile(r' ?: (?:warning|error|fatal error) (?:C|LNK)\d{4}: ')
+REAL_TICK = '/D_tx_timer_interrupt=__real__tx_timer_interrupt'      # --wrap's name for it
 ACCESS_VIOLATION = 0xC0000005       # a program's exit status, as Windows gives it
 A9_FLAGS = ['-mcpu=cortex-a9', '-mthumb', '-mfloat-abi=soft']
 A9 = ('cortex_a9.c', 'cortex_a9_cores.S')
@@ -371,14 +380,16 @@ def diagnostics(text):
 def cl_flags(command):
     """The definitions and include directories of a compile's command line of
     Visual C++'s, the directories as external ones, whose headers it gives no
-    warning of."""
+    warning of; and the C library it is for, if it names one."""
     args = [a.replace('"', '') for a in re.findall(r'(?:[^\s"]|"[^"]*")+', command)]
+    runtime = [a for a in args if re.fullmatch(r'[-/]M[DT]d?', a)]
     defines, dirs = [], []
     for i, a in enumerate(args):
         found = re.fullmatch(r'[-/](D|I|external:I)(.*)', a)
         if found:
             (defines if found.group(1) == 'D' else dirs).append(found.group(2) or args[i + 1])
-    return [f'/D{d}' for d in defines] + [f'/external:I{d}' for d in dirs] + ['/external:W0']
+    return [f'/D{d}' for d in defines] + [f'/external:I{d}' for d in dirs] \
+        + ['/external:W0'] + runtime[-1:]
 
 
 def build_threadx(leg, toolchain, smp=False, cl=False):
@@ -678,7 +689,7 @@ def visual_c(asked):
 
 
 def windows(port):
-    asked, toolchain, smp = WINDOWS[port]
+    asked, toolchain, directory, smp = WINDOWS[port]
     title = f'threadx adapter windows {port}'
     tests = (TEST, SMP_TEST) if smp else (TEST,)
     compiler = visual_c(asked)
@@ -696,7 +707,8 @@ def windows(port):
         program = os.path.abspath(os.path.join(OUT, f'{name}-{port}'))
         for lenient in False, True:
             status, out = run(['cl', *(LENIENT if lenient else CL), *options, *CANON, *flags,
-                               source, f'/Fo{program}.obj', f'/Fe{program}.exe', '/link', lib])
+                               source, f'/Fo{program}.obj', f'/Fe{program}.exe', '/link',
+                               *([] if lenient else ['/WX']), lib])
             if status == 0:
                 return [program + '.exe'], \
                     'warned of, and built without /WX' if lenient else 'built'
@@ -735,11 +747,16 @@ def windows(port):
     if printed != len(names):
         wrong.append(f'an example does not print its .out at {port}')
 
+    tick = os.path.abspath(os.path.join(OUT, f'tick-{port}.obj'))
+
     def outside_built(where, name, extra):
-        cmd, how = built(OUTSIDE_TEST, [f'/DWHERE={where}', *extra], f'outside_test-{name}')
+        cmd, how = built(OUTSIDE_TEST, [f'/DWHERE={where}', *extra, tick], f'outside_test-{name}')
         return cmd, how if cmd is None else None
 
     try:                # for several cores the port's lock needs no making
+        must(['cl', '/nologo', REAL_TICK, *flags, '/c',
+              os.path.join(OUT, 'threadx', *directory.split('/'), 'src', 'tx_timer_interrupt.c'),
+              f'/Fo{tick}'], "ThreadX's tx_timer_interrupt.c does not compile under another name")
         outside(title, f'{compiler} at the same options, built and run', outside_built, hosted=True,
                 unmade=not smp, smp=smp, early=() if smp else (ACCESS_VIOLATION,))
     except RuntimeError as e:

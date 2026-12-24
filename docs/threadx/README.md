@@ -309,10 +309,19 @@ needs to know this much more (VERIFY-345):
   Canon-C it includes, gives no warning after it at `/W4` ("What CI checks"
   has the options), and uses none of the names `windows.h` makes macros of,
   `min` and `max` among them; define `NOMINMAX` if the application does.
+- **The C library ThreadX was built for.** Its CMake files name no build type,
+  and with Visual C++ CMake then builds for Debug, for the debug C library in
+  DLLs (`/MDd`). `cl` on its own builds a program for the release one, linked
+  in (`/MT`). Give both the same, by that option or by `CMAKE_BUILD_TYPE`:
+  mixed, a program does not link at x86, and at x64 it has both libraries in
+  it, of which the linker warns (`LNK4098`).
 - **An interrupt is a thread of Windows'**, between
   `_tx_thread_context_save()` and `_tx_thread_context_restore()`: the tick
   is one, and an application makes its own so. A check that fails in one is
-  outside any thread of ThreadX's, and stops everything.
+  outside any thread of ThreadX's, and stops everything. CI has it fail in the
+  tick's: a test with an interrupt of its own besides hung on the x64 port for
+  one core, before any check failed, and ran on the one for several cores
+  (VERIFY-345).
 - **Before `tx_kernel_enter()`** the ports for one core have not made the
   lock that stands for their interrupts, a critical section of Windows'. After
   the hook, the handler's first call to ThreadX waits for good on it, or ends
@@ -472,10 +481,11 @@ printing what its `.out` file beside it holds:
   Ninja and the newest Visual C++ of GitHub's runner. The test, both ways, and
   the examples built by it at the options of Canon-C's own tests there, `/W4
   /WX /O2` with `/wd4127`, `/wd4996`, `/wd4146` and `/wd4308`, ThreadX's
-  directories external ones: the test's 183 checks with contracts on and 144
-  under `CANON_NO_REQUIRE` at x64, as at x86_64, and 184 and 145 at x86, as at
-  i386; `smp_test.c`'s 57 and 46 at `smp-x64`; and each example's `.out`
-  (VERIFY-345).
+  directories external ones, for the C library of ThreadX's own build, the
+  linker's warnings errors too (VERIFY-346): the test's 183 checks with
+  contracts on and 144 under `CANON_NO_REQUIRE` at x64, as at x86_64, and 184
+  and 145 at x86, as at i386; `smp_test.c`'s 57 and 46 at `smp-x64`; and each
+  example's `.out` (VERIFY-345).
 - **A check that fails outside a thread, in every one of these jobs.**
   `tools/threadx/outside_test.c`, built five times: its check fails in a
   thread, before `tx_kernel_enter()`, in `tx_application_define()`, in the
@@ -490,8 +500,7 @@ printing what its `.out` file beside it holds:
   which calls ThreadX all the time: it stops, with the tick and the timer's
   function, and the thread that makes no call runs on. On the Cortex-A9 the
   same program with ThreadX's lock left out shows that all of them run on
-  without it (VERIFY-343). On Windows the interrupt is one of the program's
-  own, not the tick's, and the program whose check fails before
+  without it (VERIFY-343). On Windows the program whose check fails before
   `tx_kernel_enter()` may end by an access violation, as said above; the job
   says which it does.
 - **ThreadX's error checking turned off, in every one of these jobs.** The

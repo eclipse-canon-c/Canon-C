@@ -60,8 +60,9 @@
  * --wrap=_tx_timer_interrupt the call that every port's tick makes, the
  * Linux port's, cortex_m.c's and riscv_virt.c's, comes to
  * __wrap__tx_timer_interrupt here, which calls ThreadX's first. Microsoft's
- * linker has no such option: on Windows the interrupt is one of the
- * program's own, made as ThreadX's readme for the port shows (VERIFY-345).
+ * linker has no such option: on Windows the function here has ThreadX's
+ * name, _tx_timer_interrupt, in the library's place, and adapter.py compiles
+ * ThreadX's own once more as __real__tx_timer_interrupt (VERIFY-346).
  *
  * Before tx_kernel_enter() the Linux ports have not made the lock that
  * stands for their interrupts: the handler's first call to ThreadX after the
@@ -75,11 +76,16 @@
 #ifndef _WIN32
 #include <errno.h>
 #include <unistd.h>
+#else
+#include <stdio.h>
 #endif
 #include <stdlib.h>
 #include <string.h>
 
 #include "tx_api.h"                         /* and, on Windows, windows.h */
+#if defined(_WIN32) && !defined(TX_THREAD_SMP_MAX_CORES)
+#include "tx_thread.h"                      /* where ThreadX stands, for hung() */
+#endif
 
 #define IN_THREAD     0
 #define BEFORE_KERNEL 1
@@ -236,13 +242,21 @@ static volatile int ran_on[WITNESSES];      /* whether, after it */
 
 /* A witness that began before it, and ends after, has not run on: the call
  * to ThreadX between is where another core stops. (tx_time_get() is no call
- * there: it reads a variable.) */
+ * there: it reads a variable.) The first thread calls nothing of ThreadX's;
+ * on Windows it calls Windows, to give up its processor: ThreadX's ports for
+ * one core have every thread of theirs on the same one, and do that in each
+ * loop they wait in. */
 static void witness(int who)
 {
     const int after = done;
     if (who != THREAD) {
         (void) tx_thread_identify();
     }
+#ifdef _WIN32
+    else {
+        (void) SwitchToThread();
+    }
+#endif
     if (!after) {
         ran[who]++;
     } else if (!ran_on[who]) {
@@ -289,38 +303,9 @@ static void in_interrupt(void)
 }
 
 #ifdef _WIN32
-/* An interrupt on ThreadX's Windows ports, the tick's among them, is a thread
- * of Windows' between these two calls: one of its own is an application's to
- * make, and to start once ThreadX runs threads (ThreadX's
- * ports/win32/vs_2019/readme_threadx.txt, 7). */
-VOID _tx_thread_context_save(VOID);
-VOID _tx_thread_context_restore(VOID);
-
-static HANDLE interrupt_thread;
-
-static DWORD WINAPI interrupts(LPVOID unused)
-{
-    (void) unused;
-    while (SleepEx(1, FALSE) == 0) {        /* each time the millisecond is over */
-        _tx_thread_context_save();
-        in_interrupt();
-        _tx_thread_context_restore();
-    }
-    return 0;
-}
-
-static void interrupts_made(void)
-{
-    interrupt_thread = CreateThread(NULL, 0, interrupts, NULL, CREATE_SUSPENDED, NULL);
-    (void) SetThreadPriority(interrupt_thread, THREAD_PRIORITY_BELOW_NORMAL);
-}
-
-static void interrupts_started(void)
-{
-    (void) ResumeThread(interrupt_thread);
-}
-#else
-VOID __real__tx_timer_interrupt(VOID);      /* ThreadX's, by --wrap */
+#define __wrap__tx_timer_interrupt _tx_timer_interrupt      /* no --wrap there */
+#endif
+VOID __real__tx_timer_interrupt(VOID);      /* ThreadX's */
 VOID __wrap__tx_timer_interrupt(VOID);
 
 VOID __wrap__tx_timer_interrupt(VOID)
@@ -328,7 +313,6 @@ VOID __wrap__tx_timer_interrupt(VOID)
     __real__tx_timer_interrupt();
     in_interrupt();
 }
-#endif
 
 static void timer_function(ULONG input)
 {
@@ -403,9 +387,6 @@ static int suspended(void)
 static void witness_entry(ULONG input)
 {
     (void) input;
-#ifdef _WIN32
-    interrupts_started();
-#endif
     do {
         witness(THREAD);
     } while (!all_ran());
@@ -429,6 +410,45 @@ static void witness_entry(ULONG input)
 #endif
 }
 
+#if defined(_WIN32) && !defined(TX_THREAD_SMP_MAX_CORES)
+/* On ThreadX's Windows port for one core this program once hung before its
+ * second line, and nothing said why (VERIFY-345). Should it hang again, this
+ * thread of Windows' says how often each witness ran and where ThreadX
+ * stands, twice, a second apart; it only reads, as a call to ThreadX could
+ * hang with it. A program that does as it should has ended long before. */
+static const char* name_of(const TX_THREAD* thread)
+{
+    return (thread != TX_NULL) ? thread->tx_thread_name : "none";
+}
+
+static DWORD WINAPI hung(LPVOID unused)
+{
+    char text[256];
+    int turn = 0;
+    (void) unused;
+    for (turn = 0; turn < 2; turn++) {
+        Sleep((turn == 0) ? 20000u : 1000u);        /* adapter.py waits 30 s */
+        (void) snprintf(text, sizeof text,
+                        "hung: a thread ran %u times, a timer's function %u, an interrupt %u; "
+                        "ThreadX runs %s, has %s to run, interrupts nested %lu, "
+                        "the tick waiting %u\n",
+                        ran[THREAD], ran[TIMER], ran[INTERRUPT],
+                        name_of(_tx_thread_current_ptr), name_of(_tx_thread_execute_ptr),
+                        (unsigned long) _tx_thread_system_state, _tx_win32_timer_waiting);
+        say(text);
+    }
+    return 0;
+}
+
+static void watched(void)
+{
+    const HANDLE thread = CreateThread(NULL, 0, hung, NULL, 0, NULL);
+    if (thread != NULL) {
+        (void) SetThreadPriority(thread, THREAD_PRIORITY_TIME_CRITICAL);
+    }
+}
+#endif
+
 void tx_application_define(void* first_unused_memory)
 {
     (void) first_unused_memory;
@@ -445,8 +465,8 @@ void tx_application_define(void* first_unused_memory)
     (void) canon_threadx_success(tx_timer_smp_core_exclude(&timer, ~((ULONG) 1u << TIMER_CORE)));
     start(&caller_thread, "caller", caller_entry, caller_stack, 10, CALLER_CORE);
 #endif
-#ifdef _WIN32
-    interrupts_made();
+#if defined(_WIN32) && !defined(TX_THREAD_SMP_MAX_CORES)
+    watched();
 #endif
     start(&witness_thread, "witness", witness_entry, witness_stack, 10, THREAD_CORE);
 }

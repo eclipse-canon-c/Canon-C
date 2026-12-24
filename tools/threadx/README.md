@@ -123,11 +123,13 @@ first. `20 · ThreadX` fetches and builds it: VERIFY-320's probe,
   one's `vcvarsall.bat` set it up, and builds ThreadX by CMake and Ninja, as
   ThreadX's own scripts for Windows do. Then `adapter_test.c`, both ways, and
   the other programs, by `cl` at the options `CMakeLists.txt` gives Canon-C's
-  own tests there, with ThreadX's directories as external ones; and
-  `smp_test.c` on `smp-x64`. Unlike the other legs it goes on after something
-  fails, and fails at its end, so that one run says all there is to say.
-  Nothing of it can run where this was written, on Linux: there it was run on
-  stand-ins, GCC for Windows, Wine and a small kernel, not ThreadX.
+  own tests there, with ThreadX's directories as external ones, for the C
+  library ThreadX's own build is for (`/MDd`, CMake's Debug, which it takes
+  from the library's compile command); and `smp_test.c` on `smp-x64`. Unlike
+  the other legs it goes on after something fails, and fails at its end, so
+  that one run says all there is to say. Nothing of it can run where this was
+  written, on Linux: there it was run on stand-ins, GCC for Windows, Wine and a
+  small kernel, not ThreadX.
 
 Each builds the test as C++17 too, both ways: the same file, compiled by
 the C++ compiler of its GCC at the same warnings, without exceptions and
@@ -158,17 +160,22 @@ they call ThreadX: a thread that calls it all the time, on a core of its own,
 must stop too, and the thread that calls nothing must be seen to run on.
 `smp cortex-a9` then builds the program that fails in a timer's function once
 more with the lock left out, `-DWITHOUT_LOCK`, and must see every core run
-on: that is what the lock is there for. On `windows` Microsoft's linker has
-no `--wrap`: the interrupt there is the program's own, a thread of Windows'
-between `_tx_thread_context_save()` and `_tx_thread_context_restore()`, as
-ThreadX's readme for its 32-bit port shows. The program whose check fails
-before `tx_kernel_enter()` stops there, on the ports for one core, at the
-port's critical section, not yet made, and may end by an access violation in
-place of waiting: the leg takes either, and says which. `cortex-m m4-basepri`
-(`cortex-m4f-basepri.cmake`) is the M4's leg with ThreadX's port built to
-mask interrupts by priority, `TX_PORT_USE_BASEPRI`, where the handler must
-turn them off by `TX_PORT_BASEPRI`, not `TX_INT_DISABLE`; it has every
-program but the board's.
+on: that is what the lock is there for. On `windows` Microsoft's linker has no
+`--wrap`: there the program's function has ThreadX's name,
+`_tx_timer_interrupt`, which keeps the library's out, and ThreadX's own file is
+compiled once more with that name made `__real__tx_timer_interrupt`, what
+`--wrap` would call it (VERIFY-346). The thread that calls nothing of ThreadX's
+gives its processor up in its loop there, as the threads of the ports for one
+core do where they wait; and a program for one core that is still there after
+20 seconds says how often each of the three has run and what ThreadX runs: with
+an interrupt of its own beside the tick, and no such pause, it hung
+(VERIFY-345). The program whose check fails before `tx_kernel_enter()` stops
+there, on the ports for one core, at the port's critical section, not yet made,
+and may end by an access violation in place of waiting: the leg takes either,
+and says which. `cortex-m m4-basepri` (`cortex-m4f-basepri.cmake`) is the M4's
+leg with ThreadX's port built to mask interrupts by priority,
+`TX_PORT_USE_BASEPRI`, where the handler must turn them off by
+`TX_PORT_BASEPRI`, not `TX_INT_DISABLE`; it has every program but the board's.
 
 Each then compiles `adapter_test.c` once more with ThreadX's error checking
 turned off, `TX_DISABLE_ERROR_CHECKING`, which `canon_threadx.h` must refuse
