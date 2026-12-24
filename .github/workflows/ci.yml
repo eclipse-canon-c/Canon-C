@@ -97,9 +97,12 @@ jobs:
             c_compiler: clang
           - os: macos-15-intel
             c_compiler: clang
+        # Windows' Clang has a job of its own, clang-cl (VERIFY-349).
         exclude:
           - os: windows-latest
             c_compiler: gcc
+          - os: windows-latest
+            c_compiler: clang
           - os: ubuntu-24.04
             c_compiler: cl
           - os: macos-latest
@@ -132,33 +135,14 @@ jobs:
             -S "${{ github.workspace }}"
       - name: Configure CMake (Windows)
         if: runner.os == 'Windows'
-        # The clang leg is Clang's, clang-cl, by the toolset Visual Studio has
-        # for it, ClangCL (VERIFY-348). Visual Studio's generator takes the
-        # compiler from the toolset and never from CMAKE_C_COMPILER: the leg
-        # was MSVC's a second time until then (VERIFY-074).
         shell: pwsh
         run: |
           $sanitizers = if ("${{ matrix.build_type }}" -eq "Debug") { "ON" } else { "OFF" }
-          $compiler = if ("${{ matrix.c_compiler }}" -eq "clang") { @("-T", "ClangCL") } else { @("-DCMAKE_C_COMPILER=${{ matrix.c_compiler }}") }
-          cmake -B "${{ steps.strings.outputs.build-output-dir }}" @compiler `
+          cmake -B "${{ steps.strings.outputs.build-output-dir }}" `
+            -DCMAKE_C_COMPILER=${{ matrix.c_compiler }} `
             -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} `
             -DENABLE_SANITIZERS="$sanitizers" `
             -S "${{ github.workspace }}"
-      - name: The compiler is the leg's (Windows, VERIFY-348)
-        if: runner.os == 'Windows'
-        shell: bash
-        env:
-          LEG: build (windows-latest, ${{ matrix.build_type }}, ${{ matrix.c_compiler }})
-          WANT: ${{ matrix.c_compiler == 'clang' && 'Clang' || 'MSVC' }}
-        run: |
-          cc=$(ls build/CMakeFiles/*/CMakeCCompiler.cmake)
-          id=$(sed -nE 's/^set\(CMAKE_C_COMPILER_ID "([^"]*)"\)$/\1/p' "$cc")
-          version=$(sed -nE 's/^set\(CMAKE_C_COMPILER_VERSION "([^"]*)"\)$/\1/p' "$cc")
-          echo "$LEG: ${id:-no compiler} $version"
-          [ "$id" = "$WANT" ] || { echo "::error::$LEG: the C compiler is ${id:-not named}, not $WANT"; exit 1; }
-          if [ "$id" = Clang ]; then
-            echo "::notice::$LEG: Clang $version, clang-cl, by Visual Studio's ClangCL toolset"
-          fi
       - name: Build
         run: cmake --build "${{ steps.strings.outputs.build-output-dir }}" --config ${{ matrix.build_type }}
       - name: Test
@@ -843,6 +827,66 @@ jobs:
           exit "$rc"
 
   # -------------------------------------------------------------------------
+  # 1h. Clang on Windows, build + test: clang-cl ('10, VERIFY-349)
+  #
+  #    Clang with MSVC's command line, C library and ABI, by the toolset
+  #    Visual Studio has for it, ClangCL. _MSC_VER is defined there and
+  #    __GNUC__ is not, and Clang's __STDC_VERSION__ is C17's, so a header
+  #    that asks for one of them takes a branch that neither MSVC nor
+  #    Linux's Clang takes. Until VERIFY-348 four jobs of build and
+  #    lifetime-debug had Clang's name on Windows, and MSVC built them:
+  #    Visual Studio's generator takes the compiler from the toolset, never
+  #    from CMAKE_C_COMPILER (VERIFY-074). /W4 /WX, as the MSVC legs: -Wall,
+  #    -Wextra and -Werror. CMakeLists.txt turns off MSVC's C4996, its word
+  #    against strncpy, fopen and tmpfile, by /wd4996, which the toolset does
+  #    not pass on: here the C library's own macro takes the word away. The
+  #    job checks that CMake's compiler is Clang with MSVC's command line; a
+  #    notice per leg gives its version and what CTest passed; CTest stops a
+  #    test after 300 s, its output shown as it runs (VERIFY-180).
+  # -------------------------------------------------------------------------
+  clang-cl:
+    name: "clang-cl (${{ matrix.build_type }}, lifetime ${{ matrix.lifetime }})"
+    needs: build
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        build_type: [Release, Debug]
+        lifetime: ['off', 'debug']
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure CMake (ClangCL), and check the compiler
+        env:
+          CFLAGS: -D_CRT_SECURE_NO_WARNINGS
+        run: |
+          cmake -B build -T ClangCL \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCANON_LIFETIME=${{ matrix.lifetime }} \
+            -DENABLE_SANITIZERS=OFF \
+            -S .
+          cc=$(ls build/CMakeFiles/*/CMakeCCompiler.cmake)
+          grep -E 'CMAKE_C_COMPILER_ID |CMAKE_C_COMPILER_VERSION |CMAKE_C_COMPILER_FRONTEND_VARIANT ' "$cc"
+          grep -q 'set(CMAKE_C_COMPILER_ID "Clang")' "$cc" || { echo "::error::the C compiler is not Clang"; exit 1; }
+          grep -q 'set(CMAKE_C_COMPILER_FRONTEND_VARIANT "MSVC")' "$cc" || { echo "::error::Clang does not take MSVC's command line"; exit 1; }
+          sed -nE 's/^set\(CMAKE_C_COMPILER_VERSION "([^"]*)"\)$/\1/p' "$cc" > compiler.txt
+      - name: Build
+        run: cmake --build build --config ${{ matrix.build_type }}
+      - name: Test
+        run: |
+          rc=0
+          (cd build && ctest --build-config ${{ matrix.build_type }} --output-on-failure --timeout 300) 2>&1 | tee ctest.log || rc=$?
+          # CTest's summary, as win32's step reads it.
+          summary=$(grep -E '^[0-9]+% tests passed(, [0-9]+ tests? failed)? out of [0-9]+' ctest.log | tail -n 1 || true)
+          total=$(printf '%s\n' "$summary" | sed -nE 's/.* out of ([0-9]+).*/\1/p')
+          failed=$(printf '%s\n' "$summary" | sed -nE 's/^[0-9]+% tests passed, ([0-9]+) tests? failed.*/\1/p')
+          passed=$(( ${total:-0} - ${failed:-0} ))
+          echo "::notice::clang-cl ${{ matrix.build_type }}, lifetime ${{ matrix.lifetime }}: Clang $(tr -d '\r' < compiler.txt), MSVC's command line and C library; $passed of ${total:-0} tests passed"
+          exit "$rc"
+
+  # -------------------------------------------------------------------------
   # 3. Valgrind — Linux only
   # -------------------------------------------------------------------------
   valgrind:
@@ -1140,9 +1184,12 @@ jobs:
             c_compiler: clang
           - os: macos-15-intel
             c_compiler: clang
+        # Windows' Clang has a job of its own, clang-cl (VERIFY-349).
         exclude:
           - os: windows-latest
             c_compiler: gcc
+          - os: windows-latest
+            c_compiler: clang
           - os: ubuntu-24.04
             c_compiler: cl
           - os: macos-latest
@@ -1176,31 +1223,15 @@ jobs:
             -S "${{ github.workspace }}"
       - name: Configure CMake (Windows, CANON_LIFETIME=debug)
         if: runner.os == 'Windows'
-        # The clang leg by the ClangCL toolset, as the build job's.
         shell: pwsh
         run: |
           $sanitizers = if ("${{ matrix.build_type }}" -eq "Debug") { "ON" } else { "OFF" }
-          $compiler = if ("${{ matrix.c_compiler }}" -eq "clang") { @("-T", "ClangCL") } else { @("-DCMAKE_C_COMPILER=${{ matrix.c_compiler }}") }
-          cmake -B "${{ steps.strings.outputs.build-output-dir }}" @compiler `
+          cmake -B "${{ steps.strings.outputs.build-output-dir }}" `
+            -DCMAKE_C_COMPILER=${{ matrix.c_compiler }} `
             -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} `
             -DCANON_LIFETIME=debug `
             -DENABLE_SANITIZERS="$sanitizers" `
             -S "${{ github.workspace }}"
-      - name: The compiler is the leg's (Windows, VERIFY-348)
-        if: runner.os == 'Windows'
-        shell: bash
-        env:
-          LEG: lifetime-debug (windows-latest, ${{ matrix.build_type }}, ${{ matrix.c_compiler }})
-          WANT: ${{ matrix.c_compiler == 'clang' && 'Clang' || 'MSVC' }}
-        run: |
-          cc=$(ls build/CMakeFiles/*/CMakeCCompiler.cmake)
-          id=$(sed -nE 's/^set\(CMAKE_C_COMPILER_ID "([^"]*)"\)$/\1/p' "$cc")
-          version=$(sed -nE 's/^set\(CMAKE_C_COMPILER_VERSION "([^"]*)"\)$/\1/p' "$cc")
-          echo "$LEG: ${id:-no compiler} $version"
-          [ "$id" = "$WANT" ] || { echo "::error::$LEG: the C compiler is ${id:-not named}, not $WANT"; exit 1; }
-          if [ "$id" = Clang ]; then
-            echo "::notice::$LEG: Clang $version, clang-cl, by Visual Studio's ClangCL toolset"
-          fi
       - name: Build
         run: cmake --build "${{ steps.strings.outputs.build-output-dir }}" --config ${{ matrix.build_type }}
       - name: Test
