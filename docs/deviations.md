@@ -80783,3 +80783,79 @@ Two of two.
 
 **Closed.** At v2.0.0's release the words "not yet released" go, from
 `RELEASES.md` and `CONTRIBUTING.md`.
+
+---
+
+## VERIFY-352: Pre-registration — The Cheatsheet by Need: "What Do You Need?", Every Public Header in It, and Twenty-Seven New Cases
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-352 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-350 and VERIFY-351, and VERIFY-353 and its change; none has run in CI. |
+| **Baseline**   | dcd875a2 (VERIFY-351's change): `17` #106 and `8` #385, green. |
+| **Scope**      | `CHEATSHEET.md`; `tools/cheatsheet/`, its check, twelve scaffolds and a new one, `c-file.c`; a paragraph of the README and a line each of `docs/verification.md` and the workflows' map. No code of the library and no test changes. |
+| **Category**   | To-do item '100, the author's request of 2026-12-24. |
+
+### What is wrong
+
+The author looked for Option and Result in the cheatsheet and did not find
+them. They are there, as cases of `return`; but its table goes by what one
+writes in C, and C has no word for them. And of the library's 59 public
+headers 34 were named nowhere in it: `pool.h` and `region.h`, `borrow.h` and
+`diag.h`, all the containers but `array.h` and `dynvec.h`, all of `algo/` but
+`find.h` and `search.h`, and six of `util/`.
+
+### What is decided
+
+- **A second table, at the top, "What do you need?"**, goes the other way:
+  from a need, in plain words, to what to use, the header and the case that
+  shows it. It names every public header. A header's parts (`_decl.h`,
+  `_defn.h`, `_impl.h`, `_mangle.h`) and `memops.h`, which is the library's
+  own, are not public.
+- **New cases in the entries that exist**, where a C program has the thing
+  built by hand: a list, a queue, a stack, a sorted array and a table under
+  `Array`, a growing array and a node allocated alone under `malloc`, and so
+  on; and one entry more, for files, which had none. Each new case has its
+  `#include` in its block.
+- **The check holds the new table** (`tools/cheatsheet/examples.py`): each
+  header is there, each name it gives is a word of that header, each case it
+  sends to exists and names the header, and no public header is missing. A
+  new header without a row fails `17`.
+
+### What trying the new cases found
+
+- **The cheatsheet did not say that one file of a program defines
+  `CANON_CONTRACT_IMPL`.** A program made of its forms did not link. It says
+  so now, as the README did.
+- **`hashmap_insert` refuses a map at its limit, three quarters full, a key it
+  has already, too**: 48 of 64 slots taken, and a value cannot be changed so.
+  It is what `hashmap.h` says and WP proves, and the value can be changed
+  through `hashmap_get_or_null`'s pointer, as the case says. Whether it is to
+  stay so is the author's to decide before v2.0.0 ('102).
+
+### Measured here
+
+- `examples.py`: "51 constructs in the table, 51 with an entry, 0 not written
+  yet; 60 needs, 59 headers; 144 SAFE blocks compiled in their scaffolds with
+  gcc and clang at -O0 and -O2: 576 of 576; 0 failed", GCC 13.3 and Clang 18.
+- **The new forms, run**: a program of my own calls each as its case does, up
+  to what it does when full, empty, too short or not found: 231 checks, 0
+  failed, with GCC under ASan and UBSan, with Clang at `-O2`, and with
+  `CANON_LIFETIME_DEBUG`, where the read of a view past its source stops the
+  program.
+- **The check refuses** each of seven changes tried: a header that does not
+  exist, a word its header has not, a case that is not there, one that shows
+  another header, an entry that is not there, a row taken out, and the table
+  gone.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| W1 | **The workflows**: with VERIFY-353's change this push starts `17`, `22` and `8`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| W2 | **`17`** green: its cheatsheet notice the line measured here; its README notice #106's. | a red job, or another notice | H: run here |
+| W3 | **`8`**: its three jobs green, no annotation; Record coverage's report as run here, the bases aside; the checks' lines #385's but the bases, "CodeQL's pins: 11 pair(s), 17 finding(s); 0 problem(s)", "workflow lists: 22 workflows, 960 files", "6048 .github/workflows/codeql.yml" and "18284 .github/workflows/records.yml". | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: times.
