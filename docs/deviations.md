@@ -80689,3 +80689,52 @@ VERIFY-350's.
 
 **Not predicted**: how much CodeQL finds and of what, which is what this
 measures; times.
+
+---
+
+## VERIFY-351: Pre-registration — The Semantic Freeze Begins with v2.0.0, Not with v1.2.0
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-351 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the close of VERIFY-349, and VERIFY-350 and its change; none has run in CI. |
+| **Baseline**   | 98b5b8ef (VERIFY-349's change): `8` #384, green. |
+| **Scope**      | `RELEASES.md`, `CONTRIBUTING.md`, `SECURITY.md` and `docs/design-decisions.md`, what each says of a freeze. No code, no test and no workflow changes. |
+| **Category**   | To-do item '101, the author's request of 2026-12-24. |
+
+### What is wrong
+
+`RELEASES.md` said "Only versions ≥ v1.2.0 are considered semantically
+frozen.", `CONTRIBUTING.md` that all modules in v1.2.0 are frozen, signatures
+and ownership among them, and `SECURITY.md` and `docs/design-decisions.md`
+the same by the way. It is not so. `RELEASES.md` itself lists, under "Since
+v1.3.0", the names and signatures that changed on `master` since; and
+`CONTRIBUTING.md` asked of a contributor what the project does not do.
+
+### What is decided
+
+- **The freeze begins with v2.0.0**, as the author said: from that release
+  on, a change that breaks a program written for it needs a new major
+  version. The release is planned for the first half of 2027.
+- **Until then a change may break a program written for v1.3.0**, where its
+  record gives the reason, and it adds its line to "Since v1.3.0", which says
+  what to write instead. That is what has been done since v1.3.0.
+- **What is frozen is what a program sees**: names, signatures and behaviour.
+  A change inside a function that its caller cannot observe stays allowed.
+- **Which versions get a fix does not change** (`SECURITY.md`).
+
+At the release, the words "not yet released" go.
+
+### Measured here
+
+- No other file outside this one names v1.2.0 as frozen: each place where the
+  repository has "frozen", "freeze" or "1.2.0" was read.
+- `8`'s steps at a commit of this push: 29 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| V1 | **The workflows**: this change starts none that VERIFY-350's does not: `8` alone reads one of its files. | another set | H: `which_workflows.py` |
+| V2 | **`8`** green, as VERIFY-350's U7 has it. | a red job | H: run here |
