@@ -12,34 +12,58 @@ and after CodeQL's own program in each job.
     python3 tools/codeql/codeql.py canary LANGUAGE
         writes one file with a known defect into the checkout, for the
         database to hold
-    python3 tools/codeql/codeql.py report LANGUAGE SARIF DATABASE [TABLE]
+    python3 tools/codeql/codeql.py report BUILD SARIF DATABASE
         reads CodeQL's results and what the database holds: lists every
-        finding, counts them by query, says whether the canary's defect was
-        found and which files CodeQL did not read, and posts two notices.
-        TABLE gets a line for each finding: where it is, its file, its line
-        and its query
+        finding, counts them by query, compares them with their pins, says
+        whether the canary's defect was found and which files CodeQL did
+        not read, and posts three notices
+    python3 tools/codeql/codeql.py check
+        pins.txt is well formed, each file it names exists, and each line
+        names a record of docs/deviations.md; 8 · Records runs it
+
+A BUILD is a language, or "cpp-portable", the library in C built another
+way: codeql.yml says how.
 
 A finding is a file, a line and a query: a query that marks two places of a
 line counts once. Where it is: "lib", the library, or "test", for C;
 "repo", the repository, for the two others; "outside", a file outside it, a
 system's header.
 
+The library's contracts are ACSL, C-like clauses in comments that begin
+with /*@ or //@. CodeQL's query for code that was commented out,
+cpp/commented-out-code, takes hundreds of them for it. Each finding of that
+query on a line that opens an ACSL annotation is counted apart, and neither
+listed nor pinned; one on any other comment is a finding like another.
+
 The canary is not in the repository, but in this script, so that no other
 tool takes it for a defect of the project's. Its findings are not counted.
 
-report fails (exit 1) if CodeQL says that its own run failed, and with exit
-2 where a file cannot be read. What is found, it reports: VERIFY-350
-measures first, and a later record says what is held.
+pins.txt holds the findings in the repository by language, file and query:
+how many, and the record that argues them (VERIFY-353). By query, not by
+line, as tools/analyzers/ pins: an edit that moves a finding keeps its pin.
+
+report fails (exit 1) where the findings are not as pinned, the canary's
+defect is not found, a file was not read, or CodeQL says that its own run
+failed; with exit 2 where a file cannot be read. A build that is not HELD is
+measured: it prints the same, and fails only with CodeQL's run.
 """
 import collections
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.parse
 import zipfile
 
 sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+PINS = os.path.join(HERE, 'pins.txt')
+DEVIATIONS = os.path.join(ROOT, 'docs', 'deviations.md')
+RECORD = re.compile(r'^VERIFY-\d{3}$')
+ACSL = re.compile(r'/\*@|//@')
+ACSL_QUERY = 'cpp/commented-out-code'
 
 C_CANARY = """\
 /* A known defect for CodeQL to find (tools/codeql/codeql.py, VERIFY-350). */
@@ -80,8 +104,7 @@ LIBRARY = ('core/', 'semantics/', 'data/', 'algo/', 'util/', 'integrations/')
 class Language:
     """What one job reads: its canary, and the files of the repository CodeQL is to read."""
 
-    def __init__(self, title, canary, text, query, globs, what):
-        self.title = title      # in the notices
+    def __init__(self, canary, text, query, globs, what):
         self.canary = canary    # the canary's path in the checkout
         self.text = text
         self.query = query      # the query that is to find it
@@ -90,16 +113,24 @@ class Language:
 
 
 LANGUAGES = {
-    'cpp': Language('C', 'codeql-canary/canary.c', C_CANARY, 'cpp/tainted-format-string',
+    'cpp': Language('codeql-canary/canary.c', C_CANARY, 'cpp/tainted-format-string',
                     [p + '*.h' for p in LIBRARY if p != 'integrations/']
                     + ['integrations/autosar/*.h'],
                     "the library's headers"),
-    'actions': Language('the workflows', '.github/workflows/codeql-canary.yml', ACTIONS_CANARY,
+    'actions': Language('.github/workflows/codeql-canary.yml', ACTIONS_CANARY,
                         'actions/code-injection/critical',
                         ['.github/workflows/*.yml', '.github/actions/*/action.yml'],
                         'the workflows and actions'),
-    'python': Language('the scripts', 'codeql-canary/canary.py', PYTHON_CANARY,
+    'python': Language('codeql-canary/canary.py', PYTHON_CANARY,
                        'py/code-injection', ['*.py'], 'the scripts'),
+}
+# Each build: its language, its name in the notices, and whether its findings
+# are held to their pins.
+BUILDS = {
+    'cpp': ('cpp', 'C', True),
+    'cpp-portable': ('cpp', "C, the portable paths and the lifetimes' checks", False),
+    'actions': ('actions', 'the workflows', True),
+    'python': ('python', 'the scripts', True),
 }
 
 
@@ -152,7 +183,69 @@ def files_read(database, root):
         return {n[len(prefix):] for n in z.namelist() if n.startswith(prefix)}
 
 
-def report(language, sarif, database, table):
+def is_acsl(path, line, query):
+    """Whether a finding is an ACSL annotation taken for commented-out code."""
+    if query != ACSL_QUERY or not os.path.isfile(path):
+        return False
+    with open(path, encoding='utf-8', errors='replace') as f:
+        lines = f.read().split('\n')
+    return 0 < line <= len(lines) and ACSL.search(lines[line - 1]) is not None
+
+
+def read_pins():
+    """{(language, file, query): (count, record)}, and the problems reading the file."""
+    pins, problems = {}, []
+    if not os.path.exists(PINS):
+        return pins, ['tools/codeql/pins.txt: missing']
+    with open(PINS, encoding='utf-8') as f:
+        for n, line in enumerate(f, 1):
+            cells = line.split('#', 1)[0].split()
+            if not cells:
+                continue
+            if (len(cells) != 5 or cells[0] not in LANGUAGES
+                    or not cells[3].isdigit() or int(cells[3]) < 1):
+                problems.append(f'pins.txt:{n}: not "language file query count record": {line.strip()}')
+                continue
+            key = tuple(cells[:3])
+            if key in pins:
+                problems.append(f'pins.txt:{n}: {" ".join(key)} pinned twice')
+                continue
+            pins[key] = (int(cells[3]), cells[4])
+    return pins, problems
+
+
+def differences(language, found):
+    """What is not as pinned, a line each; found is {(file, line, query): message}."""
+    every, diffs = read_pins()
+    pins = {(p, q): v for (l, p, q), v in every.items() if l == language}
+    here = collections.Counter((p, q) for p, _, q in found if place(language, p) != 'outside')
+    for key in sorted(set(here) | set(pins)):
+        n, (pinned, record) = here[key], pins.get(key, (0, None))
+        if record is None:
+            diffs.append(f'{key[0]} {key[1]}: {n} finding(s), no pin')
+        elif n != pinned:
+            diffs.append(f'{key[0]} {key[1]}: {n} finding(s), pinned {pinned} ({record})')
+    return diffs
+
+
+def check():
+    pins, problems = read_pins()
+    with open(DEVIATIONS, encoding='utf-8') as f:
+        headings = set(re.findall(r'^## (VERIFY-\d{3}):', f.read(), re.M))
+    for key, (_, record) in sorted(pins.items()):
+        if not RECORD.match(record) or record not in headings:
+            problems.append(f'{" ".join(key)}: {record} is not a heading of docs/deviations.md')
+        if not os.path.exists(os.path.join(ROOT, key[1])):
+            problems.append(f'{" ".join(key)}: no such file')
+    for p in problems:
+        print(p)
+    print(f"CodeQL's pins: {len(pins)} pair(s), {sum(c for c, _ in pins.values())} finding(s); "
+          f'{len(problems)} problem(s)')
+    return 1 if problems else 0
+
+
+def report(build, sarif, database):
+    language, title, held = BUILDS[build]
     lang = LANGUAGES[language]
     root = os.path.realpath(os.getcwd())
     try:
@@ -175,6 +268,8 @@ def report(language, sarif, database, table):
                           + ' '.join(note.get('message', {}).get('text', '').split())[:400])
     canary = {k: v for k, v in found.items() if k[0] == lang.canary}
     found = {k: v for k, v in found.items() if k not in canary}
+    acsl = {k for k in found if is_acsl(*k)}
+    found = {k: v for k, v in found.items() if k not in acsl}
 
     wheres = collections.Counter(place(language, p) for p, _, _ in found)
     by_query = collections.defaultdict(collections.Counter)
@@ -191,10 +286,11 @@ def report(language, sarif, database, table):
         for (path, line, q), text in sorted(found.items()):
             if q == query:
                 print(f'  {path}:{line}: {text[:300]}')
-    if table:
-        with open(table, 'w', encoding='utf-8') as out:
-            for path, line, query in sorted(found):
-                out.write(f'{place(language, path)}\t{path}\t{line}\t{query}\n')
+    if acsl:
+        print(f'{ACSL_QUERY} took {len(acsl)} ACSL annotation(s) for code: counted apart')
+    diffs = differences(language, found)
+    for d in diffs:
+        print(f'not as pinned: {d}')
 
     listed = subprocess.run(['git', 'ls-files', '--'] + lang.globs, capture_output=True,
                             text=True, check=True).stdout.split('\n')
@@ -208,18 +304,23 @@ def report(language, sarif, database, table):
     parts = {'lib': 'in the library', 'test': 'in the tests', 'repo': 'in the repository',
              'outside': 'outside it'}
     order = ('lib', 'test', 'outside') if language == 'cpp' else ('repo', 'outside')
-    line = (f"CodeQL {version}, {lang.title}: {len(found)} finding(s) by {len(by_query)} of "
+    line = (f"CodeQL {version}, {title}: {len(found)} finding(s) by {len(by_query)} of "
             f"{len(rules)} queries: " + ', '.join(f'{wheres[w]} {parts[w]}' for w in order))
     if by_query:
         line += '; ' + ', '.join(f'{q} {sum(n.values())}' for q, n in sorted(
             by_query.items(), key=lambda kv: (-sum(kv[1].values()), kv[0])))
-    print(f'::notice title=codeql {language}::{line}')
-    print(f"::notice title=codeql {language} (files read)::{len(wanted) - len(unread)} of "
+    if acsl:
+        line += f'; and {len(acsl)} ACSL annotations taken for commented-out code'
+    print(f'::notice title=codeql {build}::{line}')
+    print(f"::notice title=codeql {build} (files read)::{len(wanted) - len(unread)} of "
           f"{len(wanted)} of {lang.what}; the canary's defect ({lang.query}) "
           f"{'found' if hit else 'not found'}")
+    said = ('as pinned' if not diffs else
+            f'not as pinned: {len(diffs)} difference(s): ' + '; '.join(diffs))
+    print(f"::notice title=codeql {build} (pins)::{said}{'' if held else '; measured, not held'}")
     if failed:
         print('CodeQL says that its run failed')
-    return 1 if failed else 0
+    return 1 if failed or (held and (diffs or unread or not hit)) else 0
 
 
 def write_canary(language):
@@ -237,8 +338,10 @@ def write_canary(language):
 def main(argv):
     if len(argv) == 3 and argv[1] == 'canary' and argv[2] in LANGUAGES:
         return write_canary(argv[2])
-    if len(argv) in (5, 6) and argv[1] == 'report' and argv[2] in LANGUAGES:
-        return report(argv[2], argv[3], argv[4], argv[5] if len(argv) == 6 else None)
+    if len(argv) == 5 and argv[1] == 'report' and argv[2] in BUILDS:
+        return report(argv[2], argv[3], argv[4])
+    if len(argv) == 2 and argv[1] == 'check':
+        return check()
     print(__doc__)
     return 2
 

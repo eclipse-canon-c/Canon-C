@@ -129,6 +129,12 @@ jobs:
         # record in docs/deviations.md that argues them; the record and the
         # file must exist.
         run: python3 tools/analyzers/pins.py check
+      - name: "CodeQL's pins name their records (VERIFY-353)"
+        # Each line of tools/codeql/pins.txt pins what one of CodeQL's
+        # queries finds in one file, and names the record in
+        # docs/deviations.md that argues it; the record and the file must
+        # exist.
+        run: python3 tools/codeql/codeql.py check
       - name: "The size pins are well formed (VERIFY-070)"
         # tools/size/pins.txt holds each header's code size and build
         # cost; its rows must be size.py's columns, and its headers exist.

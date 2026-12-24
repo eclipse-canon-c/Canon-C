@@ -1,0 +1,18 @@
+# CodeQL's findings in the repository, by language, file and query
+# (VERIFY-353): how many, and the record in docs/deviations.md that argues
+# them. A count changes only with a record that says why. The library's ACSL
+# annotations, which cpp/commented-out-code takes for code in a comment, are
+# told by their first line and are not here (codeql.py).
+#
+# language  file                                    query                             count  record
+cpp         data/hashmap/hashmap_fmt.h              cpp/commented-out-code                1  VERIFY-353
+cpp         data/hashmap/hashmap_range.h            cpp/missing-header-guard              1  VERIFY-353
+cpp         semantics/error.h                       cpp/irregular-enum-init               1  VERIFY-353
+cpp         util/file.h                             cpp/world-writable-file-creation      1  VERIFY-353
+cpp         test/core/scope_test.c                  cpp/world-writable-file-creation      1  VERIFY-353
+cpp         test/data/vec_fmt_test.c                cpp/stack-address-escape              1  VERIFY-353
+cpp         test/integrations/autosar/autosar_test.c  cpp/unused-static-function          1  VERIFY-353
+cpp         test/semantics/borrow_test.c            cpp/unused-static-function            6  VERIFY-353
+cpp         test/util/file_test.c                   cpp/world-writable-file-creation      1  VERIFY-353
+cpp         test/util/random_test.c                 cpp/equality-on-floats                2  VERIFY-353
+python      tools/tricore/tricore.py                py/overly-permissive-file             1  VERIFY-353

@@ -102,9 +102,10 @@ since handled:
   and `CANON_NO_REQUIRE`.
 - **Other tools.** Coverity, PVS-Studio and SonarQube are planned (the
   README's badges): the project plans to run them. None has run. CodeQL
-  runs since VERIFY-350 (`22 · CodeQL`, `tools/codeql/`), its queries each
-  marked with the CWE they look for; it is measured first, and no finding
-  of it is held yet.
+  runs since VERIFY-350 (`22 · CodeQL`, `tools/codeql/`), its queries on
+  security each marked with the CWE they look for: one of them finds
+  something in the library, CWE-732 at `util/file.h`'s `fopen`, whose new
+  file gets the permissions the system gives any (VERIFY-353).
 
 See also `docs/misra-campaign.md` for MISRA C:2012, which overlaps CERT C in
 places, and `docs/verification.md` for what CI checks overall.

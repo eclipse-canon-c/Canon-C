@@ -4,19 +4,25 @@ name: "22 · CodeQL"
 # and runs queries on that, among them those that follow a value from where
 # it comes in to where it does harm.
 #
-# Three jobs, each with the bundle for its language and the widest of its
+# Four jobs, each with the bundle for its language and the widest of its
 # standard query suites that fits:
-#   cpp      the library in C, as the 63 tests compile it (GCC, Debug), and
-#            the tests: security-and-quality
-#   actions  the workflows and actions of .github/: security-and-quality
-#   python   the scripts of tools/: security-extended; how a script is
-#            written is not asked
+#   cpp           the library in C, as the 63 tests compile it (GCC, Debug),
+#                 and the tests: security-and-quality
+#   cpp-portable  the same, built another way: the portable paths of
+#                 checked.h and bits.h, not GCC's builtins, and
+#                 CANON_LIFETIME=debug's checks
+#   actions       the workflows and actions of .github/:
+#                 security-and-quality
+#   python        the scripts of tools/: security-extended; how a script is
+#                 written is not asked
 #
 # tools/codeql/codeql.py reads what CodeQL found, lists each finding in the
-# job's log and posts two notices. Each job has a canary, a file with a known
-# defect that the script writes into the checkout, and says whether CodeQL
-# found it. Measured first: a finding does not fail the job, but a run of
-# CodeQL's that fails does.
+# job's log, compares them with tools/codeql/pins.txt, whose each line names
+# the record that argues them, and posts three notices. Each job has a
+# canary, a file with a known defect that the script writes into the
+# checkout. A finding that is not pinned, a pin with no finding, a canary not
+# found and a file not read each fail the job (VERIFY-353); cpp-portable is
+# measured first, and fails only if a run of CodeQL's does.
 #
 # The bundles are the release's own, at one version, each checked by its
 # SHA-256: another version has other queries, so it changes with a record.
@@ -73,20 +79,29 @@ env:
 
 jobs:
   codeql:
-    name: codeql (${{ matrix.language }})
+    name: codeql (${{ matrix.build }})
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - language: cpp
+          - build: cpp
+            language: cpp
             suite: security-and-quality
             sha256: 2488602f8d85350466e1ba7744d58ebde46ea23703ff8945fff2ac59d826a10e
-          - language: actions
+          - build: cpp-portable
+            language: cpp
+            suite: security-and-quality
+            sha256: 2488602f8d85350466e1ba7744d58ebde46ea23703ff8945fff2ac59d826a10e
+            cflags: -DCANON_CHECKED_FORCE_FALLBACK -DCANON_BITS_FORCE_FALLBACK
+            lifetime: debug
+          - build: actions
+            language: actions
             suite: security-and-quality
             sha256: c6adcfa0f826514a1540ab4b04a0e0f9ce5a8a202f4de239469e89f1bc1a773e
-          - language: python
+          - build: python
+            language: python
             suite: security-extended
             sha256: b64de518545115d428d2acce0f500bf9e34e29f29f92c782863cce59e4f290e8
     env:
@@ -109,10 +124,13 @@ jobs:
       - name: Make the database
         # C: CodeQL reads what the compiler is given, so the tests are built
         # under it, and the canary after them. The two others need no build.
+        env:
+          CFLAGS: ${{ matrix.cflags }}
+          LIFETIME: ${{ matrix.lifetime || 'off' }}
         run: |
           build=()
           if [ "$LANGUAGE" = cpp ]; then
-            cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCANON_LIFETIME="$LIFETIME"
             printf '%s\n' '#!/bin/bash' 'set -e' "cmake --build build --parallel $(nproc)" \
               'gcc -w -c codeql-canary/canary.c -o build/canary.o' > "$RUNNER_TEMP/build.sh"
             build=("--command=bash $RUNNER_TEMP/build.sh")
@@ -126,6 +144,8 @@ jobs:
           "$RUNNER_TEMP/codeql/codeql" database analyze "$RUNNER_TEMP/database" \
             "codeql/$LANGUAGE-queries:codeql-suites/$LANGUAGE-$SUITE.qls" \
             --format=sarifv2.1.0 --output="$RUNNER_TEMP/codeql.sarif" --threads=0
-      - name: What it found
+      - name: What it found, against its pins
+        env:
+          BUILD: ${{ matrix.build }}
         run: |
-          python3 -I tools/codeql/codeql.py report "$LANGUAGE" "$RUNNER_TEMP/codeql.sarif" "$RUNNER_TEMP/database"
+          python3 -I tools/codeql/codeql.py report "$BUILD" "$RUNNER_TEMP/codeql.sarif" "$RUNNER_TEMP/database"
