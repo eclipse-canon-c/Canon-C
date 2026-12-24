@@ -27,7 +27,7 @@
  * ────────────────────────────────────────────────────────────────────────────
  * algo_reverse — maintains a left pointer (starts at element 0) and a right
  *               pointer (starts at element len-1). Swaps the elements at each
- *               pointer using a fixed-size stack buffer, then advances left
+ *               pointer with core/memory.h's mem_swap, then advances left
  *               forward and right backward until they meet. Performs exactly
  *               ⌊n/2⌋ swaps. Empty and single-element inputs are no-ops.
  *
@@ -42,13 +42,10 @@
  *
  * Contract convention:
  * ────────────────────────────────────────────────────────────────────────────
- * Both functions enforce array != NULL via require_msg (consistent with
- * algo_any, algo_all, algo_filter, algo_find, algo_map). The len < 2
- * early return is a separate check AFTER the contract — a NULL array
- * is always a programming error, regardless of len.
- *
- * Internal helpers in this file omit borrowed() annotations — ownership
- * is enforced at the public API boundary only.
+ * Both functions enforce array != NULL, unless len is 0, via require_msg, as
+ * every generic function of algo/ does (API-004): an empty sequence may have
+ * no storage. The len < 2 early return is a separate check AFTER the
+ * contract.
  *
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────
@@ -62,7 +59,7 @@
  *   - core/ownership.h
  *
  * @sa reverse.h        — user-facing entry point (include this)
- * @sa reverse_mangle.h — name conventions and swap buffer size
+ * @sa reverse_mangle.h — name conventions
  * @sa reverse_decl.h   — forward declarations for separate compilation
  * @sa reverse_defn.h   — definitions for separate compilation
  */
@@ -91,24 +88,21 @@
  * @brief Reverses the elements of a flat array in place
  *
  * Uses the two-pointer technique: left starts at element 0, right starts at
- * element len-1. Each iteration swaps the two elements through a fixed-size
- * stack buffer, then advances the pointers toward the center. The loop ends
- * when left meets or passes right.
+ * element len-1. Each iteration swaps the two elements, then advances the
+ * pointers toward the center. The loop ends when left meets or passes right.
  *
- * The swap buffer is allocated on the stack and sized by ALGO_REVERSE_SWAP_BUF_SIZE
- * (default 256 bytes, overridable in reverse_mangle.h). Elements larger than
- * the buffer are caught by contract before any swap is attempted.
+ * An element may have any size: mem_swap takes CANON_MEM_SWAP_MAX bytes at
+ * most, and a larger element is swapped in pieces of that size.
  *
  * Empty input (len == 0) and single-element input (len == 1) are no-ops —
  * the function returns immediately after the contract checks.
  *
  * @param array     Pointer to first element (borrowed, modified in place)
  * @param len       Number of elements (0 and 1 are valid — no-op)
- * @param elem_size Size in bytes of each element (must be > 0)
+ * @param elem_size Size in bytes of each element (any but 0)
  *
  * @pre array     != NULL, unless len == 0 — triggers require_msg
  * @pre elem_size >  0    — triggers require_msg
- * @pre elem_size <= ALGO_REVERSE_SWAP_BUF_SIZE — triggers require_msg
  *
  * @post array[i] and array[len-1-i] are swapped for all i in [0, ⌊len/2⌋)
  * @post Original element order is lost
@@ -116,7 +110,7 @@
  *
  * Performance:
  * - Time:  O(n) — exactly ⌊n/2⌋ swaps, each copying 3 × elem_size bytes
- * - Space: O(1) — fixed-size stack buffer of ALGO_REVERSE_SWAP_BUF_SIZE bytes
+ * - Space: O(1) — mem_swap's stack buffer, CANON_MEM_SWAP_MAX bytes
  */
 ALGO_REVERSE_LINKAGE void algo_reverse(
     borrowed(void*) array,
@@ -127,28 +121,20 @@ ALGO_REVERSE_LINKAGE void algo_reverse(
         "algo_reverse: array cannot be NULL");
     require_msg(elem_size > 0u,
         "algo_reverse: elem_size must be > 0");
-    require_msg(elem_size <= ALGO_REVERSE_SWAP_BUF_SIZE,
-        "algo_reverse: elem_size exceeds ALGO_REVERSE_SWAP_BUF_SIZE");
 
     if (len < 2u) { return; }
 
-    /* Zeroed, not left uninitialised. Since mem_regions_overlap compares
-     * addresses as uintptr_t values (VERIFY-008), GCC at -O2 and -O3 (the
-     * MinGW Release build at CI #1380, and GCC 13 and 14 here) reports
-     * temp as maybe uninitialised at the third copy on the path where
-     * array is NULL: the first copy then returns early and the third does
-     * not. require_msg excludes that path for every admitted call, but GCC
-     * cannot see that the handler, called through canon_contract_handler,
-     * never returns, and under CANON_NO_REQUIRE nothing excludes it. The
-     * zeroing costs one write of the buffer per call, not per swap. */
-    u8  temp[ALGO_REVERSE_SWAP_BUF_SIZE] = {0};
     u8* left  = (u8*)array;
     u8* right = (u8*)array + (len - 1u) * elem_size;
 
     while (left < right) {
-        mem_copy(temp,  left,  elem_size);
-        mem_copy(left,  right, elem_size);
-        mem_copy(right, temp,  elem_size);
+        usize done = 0;
+        while (done < elem_size) {
+            usize rest  = elem_size - done;
+            usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
+            mem_swap(&left[done], &right[done], piece);
+            done += piece;
+        }
         left  += elem_size;
         right -= elem_size;
     }

@@ -60,7 +60,7 @@
  * usize n = ALGO_UNIQUE_TYPED(arr, 5, i32, algo_cmp_i32, NULL);
  * ```
  *
- * Level 3 — Typed slice instantiation (no void*, fully optimizable):
+ * Level 3 — Typed slice instantiation (takes a slice_##type):
  * ```c
  * DEFINE_SLICE(i32)
  * DEFINE_ALGO_UNIQUE(i32)
@@ -139,21 +139,39 @@
 #include "core/ownership.h"
 
 /*
- * Set linkage to static inline before pulling in the implementation.
+ * The functions, static inline. After unique_decl.h they are another
+ * file's, and this header only adds its macros to them.
  */
+#ifndef CANON_ALGO_UNIQUE_DECL_H
 #define ALGO_UNIQUE_LINKAGE static inline
-
 #include "unique_impl.h"   /* implementation logic — NOT unique_defn.h */
-
 #undef ALGO_UNIQUE_LINKAGE
+#endif
 
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macro
+
+   The compiler checks that an array given holds Type, in the size it passes:
+   0u * sizeof((array) == (Type*)NULL) is 0, evaluates nothing, and compares
+   two pointers that must have one type. A void* passes, as anywhere in C.
    ════════════════════════════════════════════════════════════════════════════ */
 
+/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
+
+/* sizeof(Type), with the check that DEFINE_ALGO_UNIQUE makes in C++. It is in
+ * a lambda: the macro below is an expression, and a static_assert is not. */
+#ifdef __cplusplus
+#  define ALGO_UNIQUE_SIZEOF_(Type)  [] { CANON_COPYABLE_(Type) return sizeof(Type); }()
+#else
+#  define ALGO_UNIQUE_SIZEOF_(Type)  sizeof(Type)
+#endif
+
 #define ALGO_UNIQUE_TYPED(array, len, Type, cmp, ctx) \
-    algo_unique((array), (usize)(len), sizeof(Type), \
+    algo_unique((array), (usize)(len), \
+        ALGO_UNIQUE_SIZEOF_(Type) + (0u * sizeof((array) == (Type*)NULL)), \
         (cmp), (ctx))
+
+/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_UNIQUE — typed slice variant per element type

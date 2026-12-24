@@ -23,7 +23,7 @@ every function a header defines, as if a program called each one.
   in their own rows.
 - Four types are shared, each defined by more than one header under a
   guard, so that a program gets it once (MISRA-TOOL-006):
-  `Result<_Bool, Error>`, by eight headers, and since VERIFY-329
+  `Result<_Bool, Error>`, by seven headers, and since VERIFY-329
   `Option<usize>`, `Result<usize, Error>` and `Result<str_t, Error>`, by
   two each, the first by three of `algo/`'s too since VERIFY-330. Each has a
   row of its own.
@@ -191,26 +191,35 @@ to 150 fewer. VERIFY-336, which made `push`, `insert` and `extend` of
 `dynvec.h` `static inline` as its other functions are, put them in its row:
 `-fkeep-inline-functions` keeps what is inline, so that the row had been
 without them, 21 functions of 24. It is 242 to 336 bytes more at `-Os` and
-420 to 662 at `-O2`, and 3 tokens. The figures below are in bytes, at `-Os`
-as shipped unless the column says otherwise.
+420 to 662 at `-O2`, and 3 tokens. VERIFY-339, whose `algo_sort` and
+`algo_reverse` swap elements of any size with `mem_swap`, and whose
+`algo_filter` filters in place, moved those three rows. As shipped,
+`reverse.h` is 28 to 54 bytes fewer at `-Os` and 260 to 536 at `-O2`,
+`sort.h` 32 to 52 fewer and 80 to 92, and `filter.h` 4 more and 36 to 40.
+With the checks off, `reverse.h` is 10 to 18 fewer at `-Os` and 4 to 36 more
+at `-O2`, `sort.h` up to 6 more and 50 to 208, and `filter.h` 4 to 6 more.
+And the tokens: `reverse.h` 15 fewer, `filter.h` 14 and `sort.h` 9 more. The
+figures below are in bytes, at `-Os` as shipped unless the column says
+otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 46,096 | 31,734 | 64,082 | 46,248 |
-| cortex-m4 | 45,532 | 31,702 | 61,182 | 44,642 |
-| rv32imac | 54,428 | 36,716 | 74,782 | 52,522 |
+| cortex-m0plus | 46,034 | 31,732 | 63,674 | 46,338 |
+| cortex-m4 | 45,476 | 31,702 | 60,878 | 44,868 |
+| rv32imac | 54,326 | 36,702 | 74,204 | 52,660 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 13,830 of 45,532 bytes, and about a quarter at `-O2`, 16,540 of
-61,182 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
+Cortex-M4, 13,774 of 45,476 bytes, and about a quarter at `-O2`, 16,010 of
+60,878 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
 VERIFY-311, whose header has no check, 12,364 of 41,498 and 14,498 of
 55,228; before VERIFY-314, of 42,634 and 56,478; before VERIFY-317, of
 42,510 and 56,384; before VERIFY-328, 13,528 of 44,370 and 15,638 of
 59,272; before VERIFY-329, 13,582 of 44,530 and 15,522 of 59,244; before
 VERIFY-330, 13,578 of 44,970 and 15,948 of 60,078; before VERIFY-336,
-13,830 of 45,288 and 16,480 of 60,690).
+13,830 of 45,288 and 16,480 of 60,690; before VERIFY-339, 13,830 of 45,532
+and 16,540 of 61,182).
 `require()` stays on in release builds by design
 (`core/primitives/contract.h`); a program whose contracts are proved can
 turn it off with `CANON_NO_REQUIRE`.
@@ -220,13 +229,13 @@ turn it off with `CANON_NO_REQUIRE`.
 | header | functions | Cortex-M0+ | Cortex-M4 | RV32 | Cortex-M4, checks off | Cortex-M4, -O2 | tokens |
 |--------|----------:|-----------:|----------:|-----:|---------------------:|---------------:|------:|
 | `algo/any_all/any_all.h` | 4 | 480 | 472 | 636 | 188 | 504 | 8,626 |
-| `algo/filter/filter.h` | 2 | 376 | 368 | 486 | 180 | 472 | 10,488 |
+| `algo/filter/filter.h` | 2 | 380 | 372 | 490 | 184 | 508 | 10,502 |
 | `algo/find/find.h` | 3 | 412 | 404 | 540 | 194 | 472 | 11,301 |
 | `algo/fold/fold.h` | 2 | 272 | 268 | 330 | 114 | 284 | 4,586 |
 | `algo/map/map.h` | 4 | 600 | 588 | 786 | 202 | 612 | 7,660 |
-| `algo/reverse/reverse.h` | 4 | 496 | 476 | 642 | 210 | 852 | 10,620 |
+| `algo/reverse/reverse.h` | 4 | 468 | 448 | 588 | 200 | 592 | 10,605 |
 | `algo/search/search.h` | 11 | 1,446 | 1,386 | 1,684 | 530 | 2,022 | 10,911 |
-| `algo/sort/sort.h` | 8 | 1,076 | 1,076 | 1,454 | 776 | 2,332 | 11,322 |
+| `algo/sort/sort.h` | 8 | 1,038 | 1,044 | 1,402 | 782 | 2,252 | 11,331 |
 | `algo/unique/unique.h` | 2 | 280 | 268 | 370 | 130 | 308 | 10,342 |
 | `core/arena.h` | 22 | 1,034 | 978 | 1,238 | 428 | 1,438 | 8,978 |
 | `core/memory.h` | 27 | 1,324 | 1,200 | 1,592 | 660 | 1,388 | 7,291 |

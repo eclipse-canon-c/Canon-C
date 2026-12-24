@@ -21,12 +21,12 @@
  * function at the generic level. This file exists for architectural consistency
  * with the 5-file pattern used across all algo/ modules.
  *
- * It provides the result_bool_Error type declaration needed by any translation
- * unit that references fold operations without including the full fold.h.
+ * It provides result_bool_Error, the type a fallible fold function returns,
+ * and its functions, to any translation unit that names them without including
+ * the full fold.h: a header that declares such a function, for one.
  *
- * For header-only usage, include fold.h directly.
- * For separate compilation of a .c file that uses fold macros, including
- * fold_decl.h provides the necessary type forward declarations.
+ * For the macros and the slice functions, include fold.h, which includes this
+ * file; the two may stand in one file, in either order.
  *
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────
@@ -34,7 +34,7 @@
  *
  * @sa fold.h       — header-only entry point (include this for full API)
  * @sa fold_defn.h  — definitions for separate compilation
- * @sa fold_impl.h  — pure logic (included by defn)
+ * @sa fold_impl.h  — includes this file (for fold.h and defn)
  */
 #ifndef CANON_ALGO_FOLD_DECL_H
 #define CANON_ALGO_FOLD_DECL_H
@@ -58,5 +58,33 @@
 /* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
 CANON_RESULT(_Bool, Error)
 #endif /* CANON_RESULT_BOOL_ERROR_DEFINED */
+
+/*
+ * result_bool_Error, the name the fold's functions use. CANON_RESULT pastes
+ * the word it is given: _Bool in every standard, where bool is a macro for it
+ * in C99 to C17 and a word of its own in C23 (VERIFY-044). util/log/log.h has
+ * the same names, under the same guard.
+ */
+#ifndef CANON_RESULT_BOOL_ERROR_COMPAT
+#define CANON_RESULT_BOOL_ERROR_COMPAT
+typedef result__Bool_Error result_bool_Error;
+#define result_bool_Error_ok         result__Bool_Error_ok
+#define result_bool_Error_err        result__Bool_Error_err
+#define result_bool_Error_is_ok      result__Bool_Error_is_ok
+#define result_bool_Error_is_err     result__Bool_Error_is_err
+#define result_bool_Error_get_ok     result__Bool_Error_get_ok
+#define result_bool_Error_get_err    result__Bool_Error_get_err
+#define result_bool_Error_unwrap     result__Bool_Error_unwrap
+#define result_bool_Error_unwrap_err result__Bool_Error_unwrap_err
+#define result_bool_Error_unwrap_or  result__Bool_Error_unwrap_or
+#define result_bool_Error_expect     result__Bool_Error_expect
+#define result_bool_Error_map        result__Bool_Error_map
+#define result_bool_Error_map_err    result__Bool_Error_map_err
+#define result_bool_Error_and_then   result__Bool_Error_and_then
+#define result_bool_Error_or_else    result__Bool_Error_or_else
+#define result_bool_Error_and        result__Bool_Error_and
+#define result_bool_Error_or         result__Bool_Error_or
+#define result_bool_Error_eq         result__Bool_Error_eq
+#endif /* CANON_RESULT_BOOL_ERROR_COMPAT */
 
 #endif /* CANON_ALGO_FOLD_DECL_H */

@@ -33,23 +33,17 @@
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────
  * reverse_defn.h is included from .c files only. It pulls in reverse_impl.h
- * with ALGO_REVERSE_LINKAGE set to empty (external linkage, no static/inline).
+ * with ALGO_REVERSE_LINKAGE set to external linkage, C's in C++ too.
  *
- * NOTE: This file intentionally has NO include guard.
- * It is consistent with any_all_defn.h and map_defn.h — re-includable so
- * that a single .c file could in principle generate definitions under
- * different linkage configurations. In practice reverse_defn.h is included
- * once per program.
+ * NOTE: This file has no include guard. A second inclusion in one .c file
+ * would define the functions twice, and the compiler says so.
  *
  * @sa reverse_decl.h  — pair this with decl.h in headers
  * @sa reverse.h       — use this instead for header-only static-inline usage
  * @sa reverse_impl.h  — the actual logic (do not include directly)
  */
 
-/*
- * NOTE: No include guard — intentionally re-includable.
- * See file-level comment above.
- */
+#include "reverse_decl.h"   /* the definitions are checked against it */
 
 /*
  * Set linkage to external (no static, no inline) before impl generates code.

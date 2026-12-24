@@ -8542,7 +8542,7 @@ unchanged. Each of the three directives carries
 |----|------|-------|----------|
 | MISRA-DEV-012 | 2026-07-22 | 117 macro definitions across 26 headers (each carries an inline suppression) | Per-site deviation (inline suppressions) |
 
-> **Sites today (2026-11-03):** 119. Two were added at `option_defn.h`'s aggregate variants (98b5283, VERIFY-038). The scope above is the record's as written. Since 2026-12-23 (VERIFY-335) 136: the seventeen `DECLARE_RESULT_*` of `result_decl.h`, which Cppcheck had read past, since that header held macros alone and not one token of a program.
+> **Sites today (2026-11-03):** 119. Two were added at `option_defn.h`'s aggregate variants (98b5283, VERIFY-038). The scope above is the record's as written. Since 2026-12-23 (VERIFY-335) 136: the seventeen `DECLARE_RESULT_*` of `result_decl.h`, which Cppcheck had read past, since that header held macros alone and not one token of a program. Since 2026-12-24 (VERIFY-339) 138: `ALGO_FOLD` and `ALGO_FOLD_RESULT`, cleared in the sweep below, name their `Type` again, in the declaration that has the compiler check it.
 
 **Description**: Rule 20.7 requires macro-parameter expansions to be parenthesized. Canon-C's type-instantiation machinery (`DEFINE_*` / `DECLARE_*` / `IMPL_*` / `MANGLE_*` families and the container `*_defn.h` / `*_decl.h` / `*_impl.h` headers) necessarily uses parameters as type names (`_t v`, `type* ptr`, `typedef struct DequeTag`), as declaration specifiers (`_linkage`), and as operands of `##` token composition — positions where C grammar forbids parenthesization outright (`(_t) v` is a cast or a syntax error, never a declaration).
 
@@ -8716,7 +8716,7 @@ classification is corrected accordingly.
 
 > **Sites today (2026-11-03):** 17. One each was added at `bitset.h` (19febec), `priority_queue.h` (ce9c73b), `range.h` (c9138f4, VERIFY-028) and `fold_impl.h` (21506e4, VERIFY-044). The scope above is the record's as written.
 >
-> **Sites today (2026-12-23):** 24. VERIFY-329 adds four, each under a guard shared with another header: `option_usize` at `str_view.h`, `result_usize_Error` at `str_split.h`, and `result_str_t_Error` at `intern.h` and `file.h`; VERIFY-330 three, `option_usize` at `find.h`, `search_impl.h` and `search_decl.h`, under its guard.
+> **Sites today (2026-12-23):** 24. VERIFY-329 adds four, each under a guard shared with another header: `option_usize` at `str_view.h`, `result_usize_Error` at `str_split.h`, and `result_str_t_Error` at `intern.h` and `file.h`; VERIFY-330 three, `option_usize` at `find.h`, `search_impl.h` and `search_decl.h`, under its guard. Since 2026-12-24 (VERIFY-339) 23: `fold_impl.h` includes `fold_decl.h`, which has the type.
 
 **Description**: Rule 19.2 advises against `union`. Every cited site is an
 instantiation of the library's discriminated-union types — `CANON_RESULT(T, E)`
@@ -9215,6 +9215,8 @@ converts to each other.
 |----|------|-------|----------|
 | MISRA-TOOL-003 | 2026-11-11 | 2 sites: `algo/reverse/reverse_impl.h:152, 153`, `algo_reverse` | cppcheck 2.13 false positive (VERIFY-068) |
 
+> **Sites today (2026-12-24):** the same two, at lines 138 and 139 since VERIFY-339, which has `mem_swap` swap the elements.
+
 **Description**: `left += elem_size;` and `right -= elem_size;` step two
 `u8 *` by an element's size.
 
@@ -9262,7 +9264,7 @@ cppcheck does not report and `CANON_NO_GNU_EXTENSIONS` removes;
 |----|------|-------|----------|
 | MISRA-TOOL-006 | 2026-11-11 | 16 sites: `CANON_RESULT(_Bool, Error)` in 8 headers (`fold_decl.h`, `fold_impl.h`, `deque_impl.h`, `hashmap_decl.h`, `hashmap_impl.h`, `priority_queue.h`, `vec_impl.h`, `log.h`); hashmap's option, result, map and slot types, 4 in `hashmap_decl.h` and 4 in `hashmap_impl.h` | cppcheck 2.13 false positive, argued (VERIFY-068) |
 
-> **Sites today (2026-12-23):** 25. VERIFY-330 adds three, `option_usize` in `find.h`, `search_impl.h` and `search_decl.h` under its guard. VERIFY-329 adds six, three types each made in two headers under one guard: `option_usize` in `bitset.h` and `str_view.h` (`CANON_OPTION_USIZE_DEFINED`), `result_usize_Error` in `file.h` and `str_split.h` (`CANON_RESULT_USIZE_ERROR_DEFINED`), and `result_str_t_Error` in `file.h` and `intern.h` (`CANON_RESULT_STR_T_ERROR_DEFINED`). `header_combination_test.c` includes them all. The scope above is the record's as written.
+> **Sites today (2026-12-23):** 25. VERIFY-330 adds three, `option_usize` in `find.h`, `search_impl.h` and `search_decl.h` under its guard. VERIFY-329 adds six, three types each made in two headers under one guard: `option_usize` in `bitset.h` and `str_view.h` (`CANON_OPTION_USIZE_DEFINED`), `result_usize_Error` in `file.h` and `str_split.h` (`CANON_RESULT_USIZE_ERROR_DEFINED`), and `result_str_t_Error` in `file.h` and `intern.h` (`CANON_RESULT_STR_T_ERROR_DEFINED`). `header_combination_test.c` includes them all. The scope above is the record's as written. Since 2026-12-24 (VERIFY-339) 24: `fold_impl.h` takes `Result<_Bool, Error>` from `fold_decl.h`.
 
 **Description**: each type is defined from one macro in several headers, and
 each definition is guarded so that a translation unit sees exactly one:
@@ -9282,6 +9284,8 @@ fails if two of the headers cannot be included together (Commit 15,
 | ID | Date | Scope | Category |
 |----|------|-------|----------|
 | MISRA-TOOL-007 | 2026-11-11 | 6 sites: 8.7 at `algo/search/search_impl.h:217, 278` and `data/hashmap/hashmap_impl.h:305, 369, 602`; 2.3 at `algo/fold/fold.h:164` | Advisory rules; a library analysed alone (VERIFY-068) |
+
+> **Sites today (2026-12-24):** the same six. The 2.3 is at `algo/fold/fold_decl.h`, where VERIFY-339 put the name `result_bool_Error`, for the header that promised it.
 
 **Description**: in the separate-compilation form (`*_decl.h` with
 `*_defn.h`), the linkage macro is empty and the functions have external

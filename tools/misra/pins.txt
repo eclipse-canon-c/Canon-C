@@ -6,9 +6,8 @@
 #
 # file                        rule     count  record
 algo/find/find.h              5.7          1  MISRA-TOOL-006
-algo/fold/fold.h              2.3          1  MISRA-TOOL-007
+algo/fold/fold_decl.h         2.3          1  MISRA-TOOL-007
 algo/fold/fold_decl.h         5.7          1  MISRA-TOOL-006
-algo/fold/fold_impl.h         5.7          1  MISRA-TOOL-006
 algo/reverse/reverse_impl.h   10.3         2  MISRA-TOOL-003
 algo/search/search_decl.h     5.7          1  MISRA-TOOL-006
 algo/search/search_impl.h     5.7          1  MISRA-TOOL-006

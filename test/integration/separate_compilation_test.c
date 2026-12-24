@@ -31,6 +31,8 @@
  * its function types twice, which C99 does not allow.
  *
  * VERIFY-335: a Result the same way, which no test had built either.
+ *
+ * VERIFY-339: algo/'s macros and slice functions on those declarations.
  */
 #define CANON_CONTRACT_IMPL
 #include "separate_compilation_api.h"
@@ -141,6 +143,41 @@ static void test_algo_elements(void) {
     EXPECT(a[0] == 11 && a[2] == 13);
 }
 
+static bool negative(const void* elem, void* ctx) {
+    (void)ctx;
+    return *(const int*)elem < 0;
+}
+
+static void test_algo_macros(void) {
+    int a[6] = {5, 3, 3, 1, 4, 1};
+    int key = 3;
+    int sum = 0;
+    int* sum_p = &sum;
+    int limit = 2;
+    const int* at = NULL;
+    result_bool_Error (*add_positive)(int*, const int*, void*) = sep_add_positive;
+    result_bool_Error r;
+    slice_int sv = slice_int_from(a, 6);
+
+    ALGO_SORT_TYPED(a, 6, int, cmp_int, NULL);
+    EXPECT(ALGO_IS_SORTED_TYPED(a, 6, int, cmp_int, NULL));
+    EXPECT(ALGO_LOWER_BOUND_TYPED(a, 6, int, &key, cmp_int, NULL) == 2);
+    EXPECT(algo_upper_bound_slice_int(sv, &key, cmp_int, NULL) == 4);
+    EXPECT(ALGO_ANY_TYPED(a, 6, int, above, &limit) && !algo_any_slice_int(sv, negative, NULL));
+    EXPECT(ALGO_FIND_TYPED(a, 6, int, above, &limit, NULL, &at) && at == &a[2]);
+    ALGO_FOLD_RESULT(sum_p, a, 6, int, add_positive, NULL, r);
+    EXPECT(result_bool_Error_is_ok(r) && sum == 17);
+    sv.len = algo_unique_slice_int(sv, cmp_int, NULL);          /* 1 3 4 5 */
+    EXPECT(sv.len == 4 && ALGO_UNIQUE_TYPED(a, 4, int, cmp_int, NULL) == 4);
+    sv.len = algo_filter_slice_int(a, 6, sv, above, &limit);    /* 3 4 5, in place */
+    EXPECT(sv.len == 3 && ALGO_FILTER_TYPED(a, 3, a, 3, int, above, &limit) == 3);
+    ALGO_REVERSE_TYPED(a, 3, int);
+    EXPECT(a[0] == 5 && a[1] == 4 && a[2] == 3);
+    EXPECT(!algo_is_palindrome_slice_int(sv, cmp_int, NULL));
+    ALGO_MAP_INPLACE_TYPED(a, 3, int, add, &limit);
+    EXPECT(a[0] == 7 && a[2] == 5);
+}
+
 static void test_result(void) {
     SepTask t = {7};
     result_SepTask_SepError ok = result_SepTask_SepError_ok(t);
@@ -157,6 +194,7 @@ int main(void) {
     test_queue();
     test_algo_order();
     test_algo_elements();
+    test_algo_macros();
     if (g_failures) { printf("FAIL  separate_compilation_test  (%d failure(s))\n", g_failures); return 1; }
     printf("OK  separate_compilation_test  (all assertions passed)\n");
     return 0;

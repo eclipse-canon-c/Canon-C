@@ -31,21 +31,17 @@
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────
  * filter_defn.h is included from .c files only. It pulls in filter_impl.h
- * with ALGO_FILTER_LINKAGE set to empty (external linkage, no static/inline).
+ * with ALGO_FILTER_LINKAGE set to external linkage, C's in C++ too.
  *
- * NOTE: This file intentionally has NO include guard.
- * Consistent with hashmap_defn.h and any_all_defn.h — re-includable so that
- * a single .c file could generate definitions under different configurations.
+ * NOTE: This file has no include guard. A second inclusion in one .c file
+ * would define the function twice, and the compiler says so.
  *
  * @sa filter_decl.h  — pair this with decl.h in headers
  * @sa filter.h       — use this instead for header-only static-inline usage
  * @sa filter_impl.h  — the actual logic (do not include directly)
  */
 
-/*
- * NOTE: No include guard — intentionally re-includable.
- * See file-level comment above.
- */
+#include "filter_decl.h"   /* the definition is checked against it */
 
 /*
  * Set linkage to external (no static, no inline) before impl generates code.

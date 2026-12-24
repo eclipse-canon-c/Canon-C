@@ -48,7 +48,7 @@
  * bool found = ALGO_FIND_TYPED(arr, 4, int, is_negative, NULL, &idx, &p);
  * ```
  *
- * Level 3 — Typed slice instantiation (no void*, returns option_##type):
+ * Level 3 — Typed slice instantiation (returns option_##type):
  * ```c
  * DEFINE_SLICE(int)
  * CANON_OPTION(int)          // must be called before DEFINE_ALGO_FIND
@@ -110,9 +110,8 @@
  *   Level 2 — Typed macro: sizeof(Type) is a compile-time constant,
  *              eliminating the multiply in optimized builds.
  *   Level 3 — Typed slice (algo_find_slice_##type): returns option_##type
- *              by value — no output pointer, no void* cast, no stride
- *              multiply. Best codegen; preferred when the element value
- *              is needed.
+ *              by value — no output pointer, no stride multiply.
+ *              Preferred when the element value is needed.
  *   Level 3 — Index variant (algo_find_index_slice_##type): returns the
  *              index, an option_usize. Use when position matters more than
  *              the value; no element is copied.
@@ -151,14 +150,14 @@
 #include "semantics/option/option.h"
 
 /*
- * Set linkage to static inline before pulling in the implementation.
- * This is the header-only mode — all functions are inlined at call sites.
+ * The functions, static inline. After find_decl.h they are another
+ * file's, and this header only adds its macros to them.
  */
+#ifndef CANON_ALGO_FIND_DECL_H
 #define ALGO_FIND_LINKAGE static inline
-
 #include "find_impl.h"   /* implementation logic — NOT find_defn.h */
-
 #undef ALGO_FIND_LINKAGE
+#endif
 
 /*
  * option_usize, an index or None (API-004): shared with data/bitset.h and
@@ -173,18 +172,25 @@ CANON_OPTION(usize)
 
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macro — recommended for direct array use
+
+   The compiler checks that an array given holds Type, in the size it passes:
+   0u * sizeof((array) == (Type*)NULL) is 0, evaluates nothing, and compares
+   two pointers that must have one type. A void* passes, as anywhere in C.
    ════════════════════════════════════════════════════════════════════════════ */
+
+/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
 
 /**
  * @def ALGO_FIND_TYPED(base, len, Type, pred, ctx, out_index, out_elem_ptr)
  * @brief Type-safe find over a C array with optional typed output pointer
  *
  * Wraps algo_find() with automatic sizeof(Type) and avoids the
- * void** cast on the output element pointer at the call site.
+ * void** cast on the output element pointer at the call site: the macro has
+ * it, after the check that the pointer is a const Type**.
  *
  * @param base         Input array of Type (borrowed, read-only)
  * @param len          Number of elements
- * @param Type         Element type — used for sizeof only
+ * @param Type         Element type of base
  * @param pred         Predicate: bool (*)(const void*, void*) (borrowed)
  * @param ctx          Optional context (borrowed, may be NULL)
  * @param out_index    Optional usize* — receives index of match (may be NULL)
@@ -194,10 +200,14 @@ CANON_OPTION(usize)
  */
 #define ALGO_FIND_TYPED(base, len, Type, pred, ctx, out_index, out_elem_ptr) \
     algo_find( \
-        (base), (len), sizeof(Type), \
+        (base), (len), \
+        sizeof(Type) + (0u * sizeof((base) == (Type*)NULL)) \
+            + (0u * sizeof((out_elem_ptr) == (Type const**)NULL)), \
         (pred), (ctx), \
         (out_index), \
         (const void**)(out_elem_ptr))
+
+/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_FIND — typed slice + option variants per element type

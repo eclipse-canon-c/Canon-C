@@ -75,7 +75,7 @@
  * ALGO_EQUAL_RANGE_TYPED(arr, 7, i32, &key, algo_cmp_i32, NULL, range);
  * ```
  *
- * Level 3 — Typed slice instantiation (no void*, fully optimizable):
+ * Level 3 — Typed slice instantiation (takes a slice_##type):
  * ```c
  * DEFINE_SLICE(i32)
  * DEFINE_ALGO_SEARCH(i32)
@@ -170,45 +170,64 @@
 #include "core/ownership.h"
 
 /*
- * Set linkage to static inline before pulling in the implementation.
- * This is the header-only mode — all public functions are inlined at call sites.
- * algo_lower_bound_ is always static inline regardless of this setting.
+ * The functions, static inline. After search_decl.h they are another
+ * file's, and this header only adds its macros to them.
  */
+#ifndef CANON_ALGO_SEARCH_DECL_H
 #define ALGO_SEARCH_LINKAGE static inline
-
 #include "search_impl.h"   /* implementation logic — NOT search_defn.h */
-
 #undef ALGO_SEARCH_LINKAGE
+#endif
 
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macros — recommended for direct array use
+
+   The compiler checks that the array and the key are of Type, in the size it
+   passes: 0u * sizeof((key) == (Type*)NULL) is 0, evaluates nothing, and
+   compares two pointers that must have one type. A void* passes, as anywhere
+   in C.
    ════════════════════════════════════════════════════════════════════════════ */
 
+/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
+
 #define ALGO_LOWER_BOUND_TYPED(array, len, Type, key, cmp, ctx) \
-    algo_lower_bound((array), (usize)(len), sizeof(Type), \
+    algo_lower_bound((array), (usize)(len), \
+        sizeof(Type) + (0u * sizeof((array) == (Type*)NULL)) \
+            + (0u * sizeof((key) == (Type*)NULL)), \
         (key), (cmp), (ctx))
 
 #define ALGO_UPPER_BOUND_TYPED(array, len, Type, key, cmp, ctx) \
-    algo_upper_bound((array), (usize)(len), sizeof(Type), \
+    algo_upper_bound((array), (usize)(len), \
+        sizeof(Type) + (0u * sizeof((array) == (Type*)NULL)) \
+            + (0u * sizeof((key) == (Type*)NULL)), \
         (key), (cmp), (ctx))
 
 #define ALGO_FIND_SORTED_TYPED(array, len, Type, key, cmp, ctx) \
-    algo_find_sorted((array), (usize)(len), sizeof(Type), \
+    algo_find_sorted((array), (usize)(len), \
+        sizeof(Type) + (0u * sizeof((array) == (Type*)NULL)) \
+            + (0u * sizeof((key) == (Type*)NULL)), \
         (key), (cmp), (ctx))
 
 #define ALGO_BINARY_SEARCH_TYPED(array, len, Type, key, cmp, ctx) \
-    algo_binary_search((array), (usize)(len), sizeof(Type), \
+    algo_binary_search((array), (usize)(len), \
+        sizeof(Type) + (0u * sizeof((array) == (Type*)NULL)) \
+            + (0u * sizeof((key) == (Type*)NULL)), \
         (key), (cmp), (ctx))
 
 #define ALGO_EQUAL_RANGE_TYPED(array, len, Type, key, cmp, ctx, out_range) \
-    algo_equal_range((array), (usize)(len), sizeof(Type), \
+    algo_equal_range((array), (usize)(len), \
+        sizeof(Type) + (0u * sizeof((array) == (Type*)NULL)) \
+            + (0u * sizeof((key) == (Type*)NULL)), \
         (key), (cmp), (ctx), (out_range))
+
+/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_SEARCH — typed slice variants per element type
    ════════════════════════════════════════════════════════════════════════════
    Requires DEFINE_SLICE(type) to have been called first.
-   Generates fully typed functions accepting slice_##type directly.
+   Generates functions that take a slice_##type and a key of the type; the
+   comparator still receives each as a const void*.
    ════════════════════════════════════════════════════════════════════════════ */
 
 /**

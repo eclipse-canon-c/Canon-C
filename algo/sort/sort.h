@@ -45,7 +45,7 @@
  * bool ok = ALGO_IS_SORTED_TYPED(arr, 7, i32, algo_cmp_i32, NULL);
  * ```
  *
- * Level 3 — Typed slice instantiation (no void*, fully optimizable):
+ * Level 3 — Typed slice instantiation (takes a slice_##type):
  * ```c
  * DEFINE_SLICE(i32)
  * DEFINE_ALGO_SORT(i32)
@@ -81,23 +81,22 @@
  * merge sort. Contents are undefined after the call. The buffer must not
  * overlap with the array being sorted. Pass NULL to force insertion sort.
  *
- * ALGO_SORT_TYPED allocates a stack array of Type[ALGO_SORT_STACK_TEMP_MAX]
- * (default 128). For arrays larger than ALGO_SORT_STACK_TEMP_MAX, call
- * algo_sort() directly with a caller-managed heap or arena buffer.
+ * ALGO_SORT_TYPED's is an array of its own on the stack,
+ * Type[ALGO_SORT_STACK_TEMP_MAX] (default 128) for any len: 512 bytes where
+ * Type has 4, 4 KB where it has 32. A longer array is sorted without a
+ * buffer, by insertion, O(n²): give algo_sort() one of the heap's or an
+ * arena's instead.
+ *
+ * algo_sort_slice_##type sorts by insertion too where its temp is NULL, or
+ * holds fewer elements (temp_cap) than the slice.
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * SWAP BUFFER SIZE
+ * ELEMENT SIZE
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  *
- * algo_sort uses a fixed stack buffer of ALGO_SORT_SWAP_BUF_SIZE bytes
- * (default 256) for swapping individual elements during insertion sort.
- * Elements larger than this buffer trigger a contract failure — consistent
- * with algo_reverse's ALGO_REVERSE_SWAP_BUF_SIZE contract. Override before
- * including this header:
- * ```c
- * #define ALGO_SORT_SWAP_BUF_SIZE ((usize)1024)
- * #include "algo/sort/sort.h"
- * ```
+ * An element may have any size. Two are swapped by core/memory.h's mem_swap,
+ * which has a buffer of CANON_MEM_SWAP_MAX bytes on the stack (default 256):
+ * a larger element is swapped in pieces of that size (VERIFY-339).
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * EMPTY AND SINGLE-ELEMENT BEHAVIOR
@@ -129,11 +128,12 @@
  *   algo_sort_slice_##type(sv, cmp, ctx, temp, temp_cap)    → void
  *   algo_is_sorted_slice_##type(sv, cmp, ctx)               → bool
  *
- * @sa sort_mangle.h — name and size constant customization
+ * @sa sort_mangle.h — name and stack buffer customization
  * @sa sort_decl.h   — forward declarations for separate compilation
  * @sa sort_defn.h   — definitions for separate compilation
  * @sa sort_impl.h   — pure logic (do not include directly)
  * @sa core/slice.h  — slice_##type used by DEFINE_ALGO_SORT
+ * @sa core/memory.h — mem_swap, CANON_MEM_SWAP_MAX
  * @sa core/primitives/compare.h — algo_cmp_fn and built-in comparators
  */
 
@@ -149,35 +149,47 @@
 #include "core/ownership.h"
 
 /*
- * Set linkage to static inline before pulling in the implementation.
+ * The functions, static inline. After sort_decl.h they are another
+ * file's, and this header only adds its macros to them.
  */
+#ifndef CANON_ALGO_SORT_DECL_H
 #define ALGO_SORT_LINKAGE static inline
-
 #include "sort_impl.h"   /* implementation logic — NOT sort_defn.h */
-
 #undef ALGO_SORT_LINKAGE
+#endif
 
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macros — recommended for direct array use
+
+   The compiler checks that an array given holds Type, in the size it passes:
+   0u * sizeof((array) == (Type*)NULL) is 0, evaluates nothing, and compares
+   two pointers that must have one type. A void* passes, as anywhere in C.
    ════════════════════════════════════════════════════════════════════════════ */
+
+/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
 
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define ALGO_SORT_TYPED(base, len, Type, cmp, ctx) \
     do { \
-        usize _asl_len = (usize)(len); \
+        CANON_COPYABLE_(Type) \
+        usize _asl_len  = (usize)(len); \
+        usize _asl_size = sizeof(Type) + (0u * sizeof((base) == (Type*)NULL)); \
         if (_asl_len <= (usize)ALGO_SORT_STACK_TEMP_MAX) { \
             Type _asl_tmp[ALGO_SORT_STACK_TEMP_MAX]; \
-            algo_sort((base), _asl_len, sizeof(Type), \
+            algo_sort((base), _asl_len, _asl_size, \
                       (cmp), (ctx), _asl_tmp); \
         } else { \
-            algo_sort((base), _asl_len, sizeof(Type), \
+            algo_sort((base), _asl_len, _asl_size, \
                       (cmp), (ctx), NULL); \
         } \
     } while (0)
 
 #define ALGO_IS_SORTED_TYPED(base, len, Type, cmp, ctx) \
-    algo_is_sorted((base), (usize)(len), sizeof(Type), \
+    algo_is_sorted((base), (usize)(len), \
+        sizeof(Type) + (0u * sizeof((base) == (Type*)NULL)), \
         (cmp), (ctx))
+
+/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_SORT — typed slice variants per element type
@@ -189,6 +201,13 @@
  * @brief Generates sort and sorted-check functions operating on slice_##type
  *
  * Prerequisites: DEFINE_SLICE(type) must have been called.
+ *
+ * Generated functions:
+ *   algo_sort_slice_##type(sv, cmp, ctx, temp, temp_cap) → void
+ *     Merge sort where temp holds temp_cap elements, sv.len or more;
+ *     insertion sort, O(n²), where it is NULL or holds fewer.
+ *
+ *   algo_is_sorted_slice_##type(sv, cmp, ctx) → bool
  *
  * Slice wrappers enforce contracts (cmp non-NULL, non-empty slice has
  * non-NULL ptr) before delegating, consistent with the contract pattern

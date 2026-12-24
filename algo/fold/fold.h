@@ -44,8 +44,8 @@
  *   - Level 3 (DEFINE_ALGO_FOLD) generates typed slice functions with
  *     void* acc_ptr (to allow arbitrary accumulator types) and typed
  *     element pointers.
- *   - fold_impl.h contains only the CANON_RESULT(_Bool, Error)
- *     instantiation needed for fallible fold — not the core algorithm.
+ *   - fold_decl.h has result_bool_Error, which the fallible fold needs, and
+ *     fold_impl.h only includes it — neither has the core algorithm.
  *
  * This deviation is intentional and documented here for readers who have
  * seen the consistent 3-level pattern in the other eight modules.
@@ -129,6 +129,10 @@
  *   ALGO_FOLD_VEC(acc_ptr, vec, Type, fold_fn, ctx);
  *   ALGO_FOLD_RESULT_VEC(acc_ptr, vec, Type, fold_fn, ctx, out_result);
  *
+ * The compiler checks that array holds Type. array, len, ctx and out_result
+ * are evaluated once, acc_ptr and fold_fn for each element, and vec, by its
+ * two members, twice.
+ *
  * An empty sequence, len == 0, is valid whatever its pointer, NULL too: the
  * accumulator is as it was, and the result Ok(true).
  *
@@ -147,7 +151,7 @@
  * @sa fold_mangle.h — name customization for slice variants
  * @sa fold_decl.h   — type declarations for separate compilation
  * @sa fold_defn.h   — definitions for separate compilation
- * @sa fold_impl.h   — support logic (do not include directly)
+ * @sa fold_impl.h   — includes fold_decl.h (do not include directly)
  * @sa semantics/result/result.h — result_bool_Error
  * @sa semantics/error.h         — ERR_INVALID_ARG and other error codes
  */
@@ -166,43 +170,21 @@
 #include "fold_impl.h"   /* implementation support — NOT fold_defn.h */
 #undef ALGO_FOLD_LINKAGE
 
-/*
- * C99 bool/bool mangling fix.
- */
-#ifndef CANON_RESULT_BOOL_ERROR_COMPAT
-#define CANON_RESULT_BOOL_ERROR_COMPAT
-typedef result__Bool_Error result_bool_Error;
-#define result_bool_Error_ok         result__Bool_Error_ok
-#define result_bool_Error_err        result__Bool_Error_err
-#define result_bool_Error_is_ok      result__Bool_Error_is_ok
-#define result_bool_Error_is_err     result__Bool_Error_is_err
-#define result_bool_Error_get_ok     result__Bool_Error_get_ok
-#define result_bool_Error_get_err    result__Bool_Error_get_err
-#define result_bool_Error_unwrap     result__Bool_Error_unwrap
-#define result_bool_Error_unwrap_err result__Bool_Error_unwrap_err
-#define result_bool_Error_unwrap_or  result__Bool_Error_unwrap_or
-#define result_bool_Error_expect     result__Bool_Error_expect
-#define result_bool_Error_map        result__Bool_Error_map
-#define result_bool_Error_map_err    result__Bool_Error_map_err
-#define result_bool_Error_and_then   result__Bool_Error_and_then
-#define result_bool_Error_or_else    result__Bool_Error_or_else
-#define result_bool_Error_and        result__Bool_Error_and
-#define result_bool_Error_or         result__Bool_Error_or
-#define result_bool_Error_eq         result__Bool_Error_eq
-#endif /* CANON_RESULT_BOOL_ERROR_COMPAT */
-
 /* ════════════════════════════════════════════════════════════════════════════
    ALGO_FOLD — infallible fold over a C array
    ════════════════════════════════════════════════════════════════════════════ */
 
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define ALGO_FOLD(acc_ptr, array, len, Type, fold_fn, ctx) \
     do { \
-        const usize _fold_len = (usize)(len); \
+        Type const* const _fold_items = (array); \
+        const usize       _fold_len   = (usize)(len); \
+        void* const       _fold_ctx   = (ctx); \
         require_msg((acc_ptr) != NULL, "ALGO_FOLD: (acc_ptr) cannot be NULL"); \
-        require_msg(((array) != NULL) || (_fold_len == 0u), "ALGO_FOLD: (array) cannot be NULL"); \
+        require_msg((_fold_items != NULL) || (_fold_len == 0u), "ALGO_FOLD: (array) cannot be NULL"); \
         require_msg((fold_fn) != NULL, "ALGO_FOLD: (fold_fn) cannot be NULL"); \
         for (usize _fold_i = 0; _fold_i < _fold_len; ++_fold_i) { \
-            (fold_fn)((acc_ptr), &(array)[_fold_i], (ctx)); \
+            (fold_fn)((acc_ptr), &_fold_items[_fold_i], _fold_ctx); \
         } \
     } while (0)
 
@@ -210,17 +192,21 @@ typedef result__Bool_Error result_bool_Error;
    ALGO_FOLD_RESULT — fallible fold: the first Err, or Ok(true), in out_result
    ════════════════════════════════════════════════════════════════════════════ */
 
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define ALGO_FOLD_RESULT(acc_ptr, array, len, Type, fold_fn, ctx, out_result) \
     do { \
-        const usize _fr_len = (usize)(len); \
+        Type const* const _fr_items = (array); \
+        const usize       _fr_len   = (usize)(len); \
+        void* const       _fr_ctx   = (ctx); \
+        result_bool_Error _fr_last  = result_bool_Error_ok(true); \
         require_msg((acc_ptr) != NULL, "ALGO_FOLD_RESULT: (acc_ptr) cannot be NULL"); \
-        require_msg(((array) != NULL) || (_fr_len == 0u), "ALGO_FOLD_RESULT: (array) cannot be NULL"); \
+        require_msg((_fr_items != NULL) || (_fr_len == 0u), "ALGO_FOLD_RESULT: (array) cannot be NULL"); \
         require_msg((fold_fn) != NULL, "ALGO_FOLD_RESULT: (fold_fn) cannot be NULL"); \
-        (out_result) = result_bool_Error_ok(true); \
         for (usize _fr_i = 0; _fr_i < _fr_len; ++_fr_i) { \
-            (out_result) = (fold_fn)((acc_ptr), &(array)[_fr_i], (ctx)); \
-            if (result_bool_Error_is_err(out_result)) { break; } \
+            _fr_last = (fold_fn)((acc_ptr), &_fr_items[_fr_i], _fr_ctx); \
+            if (result_bool_Error_is_err(_fr_last)) { break; } \
         } \
+        (out_result) = _fr_last; \
     } while (0)
 
 /* ════════════════════════════════════════════════════════════════════════════

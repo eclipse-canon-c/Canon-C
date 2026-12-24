@@ -33,22 +33,17 @@
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────
  * map_defn.h is included from .c files only. It pulls in map_impl.h with
- * ALGO_MAP_LINKAGE set to empty (external linkage, no static/inline).
+ * ALGO_MAP_LINKAGE set to external linkage, C's in C++ too.
  *
- * NOTE: This file intentionally has NO include guard.
- * It is consistent with any_all_defn.h — re-includable so that a single
- * .c file could in principle generate definitions under different linkage
- * configurations. In practice map_defn.h is included once per program.
+ * NOTE: This file has no include guard. A second inclusion in one .c file
+ * would define the functions twice, and the compiler says so.
  *
  * @sa map_decl.h  — pair this with decl.h in headers
  * @sa map.h       — use this instead for header-only static-inline usage
  * @sa map_impl.h  — the actual logic (do not include directly)
  */
 
-/*
- * NOTE: No include guard — intentionally re-includable.
- * See file-level comment above.
- */
+#include "map_decl.h"   /* the definitions are checked against it */
 
 /*
  * Set linkage to external (no static, no inline) before impl generates code.

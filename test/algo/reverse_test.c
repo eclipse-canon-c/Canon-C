@@ -402,6 +402,38 @@ static void test_point_struct(void)
     EXPECT(algo_is_palindrome_slice_Point(empty, cmp_point_x, NULL) == true);
 }
 
+/* ── test_large_elements ─────────────────────────────────────────────────── */
+/* An element larger than mem_swap's buffer is swapped in pieces, where it was
+ * a failed contract (VERIFY-339). 512 bytes are two whole pieces, 300 one and
+ * a rest, 256 the buffer itself. */
+#define LARGE_MAX 512u
+#define LARGE_LEN 3u
+static u8 g_large[LARGE_LEN * LARGE_MAX];
+
+static void test_large_elements(void)
+{
+    static const usize sizes[] = {256, 257, 300, LARGE_MAX};
+
+    for (usize i = 0; i < sizeof(sizes) / sizeof(sizes[0]); i++) {
+        usize size  = sizes[i];
+        usize wrong = 0;
+        EXPECT(size >= CANON_MEM_SWAP_MAX);      /* else this test is vacuous */
+        for (usize e = 0; e < LARGE_LEN; e++) {
+            for (usize k = 0; k < size; k++) {
+                g_large[e * size + k] = (u8)((e + k) & 0xFFu);
+            }
+        }
+        algo_reverse(g_large, LARGE_LEN, size);
+        for (usize e = 0; e < LARGE_LEN; e++) {
+            for (usize k = 0; k < size; k++) {
+                u8 want = (u8)(((LARGE_LEN - 1u - e) + k) & 0xFFu);
+                if (g_large[e * size + k] != want) { wrong++; }
+            }
+        }
+        EXPECT(wrong == 0);
+    }
+}
+
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 int main(void)
 {
@@ -420,6 +452,7 @@ int main(void)
     test_context_parameter();
     test_dual_relationship();
     test_point_struct();
+    test_large_elements();
 
     if (g_failed == 0) {
         printf("OK  reverse_test  (all assertions passed)\n");

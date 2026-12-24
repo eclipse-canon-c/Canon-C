@@ -17,24 +17,17 @@
  * translation unit, external linkage, as the headers' examples show. It
  * does not include the shared header: the containers' definitions and
  * declarations meet only at link time, which is what the test checks.
- * algo/'s generic functions are declared here too, as a module's own .c file
- * has them through its header, and the compiler compares each definition
- * with its declaration (VERIFY-330). */
-#include "algo/any_all/any_all_decl.h"
+ * algo/'s generic functions need their X_defn.h alone, as its comment says:
+ * each includes its X_decl.h, and the compiler compares the definitions with
+ * the declarations (VERIFY-339). */
 #include "algo/any_all/any_all_defn.h"
-#include "algo/filter/filter_decl.h"
 #include "algo/filter/filter_defn.h"
-#include "algo/find/find_decl.h"
 #include "algo/find/find_defn.h"
-#include "algo/map/map_decl.h"
+#include "algo/fold/fold_defn.h"
 #include "algo/map/map_defn.h"
-#include "algo/reverse/reverse_decl.h"
 #include "algo/reverse/reverse_defn.h"
-#include "algo/search/search_decl.h"
 #include "algo/search/search_defn.h"
-#include "algo/sort/sort_decl.h"
 #include "algo/sort/sort_defn.h"
-#include "algo/unique/unique_decl.h"
 #include "algo/unique/unique_defn.h"
 #include "semantics/option/option_defn.h"
 #include "semantics/result/result_defn.h"
@@ -52,3 +45,12 @@ DEFINE_VEC(, SepTask)
 DEFINE_STACK(, SepTask)
 DEFINE_DEQUE(, SepTask)
 DEFINE_QUEUE(, SepTask)
+
+CANON_C_LINKAGE_ result_bool_Error sep_add_positive(int* acc, const int* elem, void* ctx);
+
+result_bool_Error sep_add_positive(int* acc, const int* elem, void* ctx) {
+    (void)ctx;
+    if (*elem < 0) { return result_bool_Error_err(ERR_INVALID_ARG); }
+    *acc += *elem;
+    return result_bool_Error_ok(true);
+}

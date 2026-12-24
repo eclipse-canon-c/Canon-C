@@ -500,6 +500,31 @@ static void test_always_predicates(void)
     EXPECT(out2[0] == 99);
 }
 
+/* ── test_in_place ───────────────────────────────────────────────────────── */
+/* The output may be the input itself, at each level (VERIFY-339). The generic
+ * function stopped at an element that stayed where it was: it gave mem_copy
+ * one region twice. */
+static void test_in_place(void)
+{
+    int a[] = {5, -1, 2, 3, -4, 6};
+    int b[] = {5, -1, 2, 3, -4, 6};
+    int c[] = {5, -1, 2, 3, -4, 6};
+    slice_int sv = slice_int_from(c, 6);
+
+    EXPECT(algo_filter(a, 6, a, 6, sizeof(int), pred_positive, NULL) == 4);
+    EXPECT(a[0] == 5 && a[1] == 2 && a[2] == 3 && a[3] == 6);
+    EXPECT(ALGO_FILTER_TYPED(b, 6, b, 6, int, pred_positive, NULL) == 4);
+    EXPECT(b[0] == 5 && b[1] == 2 && b[2] == 3 && b[3] == 6);
+    EXPECT(algo_filter_slice_int(c, 6, sv, pred_positive, NULL) == 4);
+    EXPECT(c[0] == 5 && c[1] == 2 && c[2] == 3 && c[3] == 6);
+
+    /* All kept: nothing moves. Room for two: the third stays unread. */
+    EXPECT(algo_filter(a, 4, a, 4, sizeof(int), pred_positive, NULL) == 4);
+    EXPECT(a[0] == 5 && a[1] == 2 && a[2] == 3 && a[3] == 6);
+    EXPECT(algo_filter(a, 2, a, 4, sizeof(int), pred_positive, NULL) == 2);
+    EXPECT(a[0] == 5 && a[1] == 2 && a[2] == 3 && a[3] == 6);
+}
+
 /* ── Suppress unused ─────────────────────────────────────────────────────── */
 static void filter_suppress_unused(void)
 {
@@ -526,6 +551,7 @@ int main(void)
     test_typed_macro();
     test_point_struct();
     test_always_predicates();
+    test_in_place();
 
     if (g_failed == 0) {
         printf("OK  filter_test  (all assertions passed)\n");

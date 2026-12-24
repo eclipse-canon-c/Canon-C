@@ -43,10 +43,10 @@
  *
  * Contract convention:
  * ────────────────────────────────────────────────────────────────────────────
- * algo_unique enforces array != NULL via require_msg (consistent with
- * algo_any, algo_all, algo_filter, algo_find, algo_map, algo_reverse,
- * algo_sort). The len <= 1 early return is a separate check AFTER the
- * contract — a NULL array is always a programming error, regardless of len.
+ * algo_unique enforces array != NULL, unless len is 0, via require_msg, as
+ * every generic function of algo/ does (API-004): an empty sequence may have
+ * no storage. The len <= 1 early return is a separate check AFTER the
+ * contract.
  *
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────

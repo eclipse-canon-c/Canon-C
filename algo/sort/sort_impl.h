@@ -30,7 +30,7 @@
  * They are translation-unit-local implementation details, never externally
  * visible, and not declared in sort_decl.h:
  *
- *   algo_sort_swap_             — swaps two elements via a fixed stack buffer
+ *   algo_sort_swap_             — swaps two elements, of any size
  *   algo_insertion_sort_range_  — insertion sort over index range [left, right)
  *   algo_merge_                 — merges [left, mid) and [mid, right) via temp
  *   algo_merge_sort_range_      — bottom-up merge sort over [left, right)
@@ -64,9 +64,8 @@
  * sequence may have no storage, a dynvec before its first push for one. The
  * len < 2 early return is a separate check AFTER the contract.
  *
- * algo_sort_swap_ enforces elem_size <= ALGO_SORT_SWAP_BUF_SIZE via
- * require_msg (consistent with algo_reverse). Oversized elements are a
- * contract violation, not a silent degradation path.
+ * No size of an element is refused. Until VERIFY-339 one over 256 bytes
+ * was, and only at the first swap: data that came in order hid it.
  *
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────
@@ -108,24 +107,24 @@
 /**
  * @brief Swaps two elements of elem_size bytes
  *
- * Uses a fixed stack buffer of ALGO_SORT_SWAP_BUF_SIZE bytes. Elements
- * larger than the buffer trigger a contract failure — consistent with
- * algo_reverse's ALGO_REVERSE_SWAP_BUF_SIZE contract.
+ * With core/memory.h's mem_swap, which takes CANON_MEM_SWAP_MAX bytes at
+ * most: a larger element is swapped in pieces of that size.
  *
  * @param a         Pointer to first element (borrowed, modified in place)
  * @param b         Pointer to second element (borrowed, modified in place)
- * @param elem_size Size in bytes of each element
- *
- * @pre elem_size <= ALGO_SORT_SWAP_BUF_SIZE — triggers require_msg
+ * @param elem_size Size in bytes of each element (any)
  */
 static inline void algo_sort_swap_(void* a, void* b, usize elem_size) {
-    require_msg(elem_size <= ALGO_SORT_SWAP_BUF_SIZE,
-        "algo_sort_swap_: elem_size exceeds ALGO_SORT_SWAP_BUF_SIZE");
+    u8*   x    = (u8*)a;
+    u8*   y    = (u8*)b;
+    usize done = 0;
 
-    u8 tmp[ALGO_SORT_SWAP_BUF_SIZE];
-    mem_copy(tmp, a, elem_size);
-    mem_copy(a, b, elem_size);
-    mem_copy(b, tmp, elem_size);
+    while (done < elem_size) {
+        usize rest  = elem_size - done;
+        usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
+        mem_swap(&x[done], &y[done], piece);
+        done += piece;
+    }
 }
 
 /**
@@ -298,7 +297,7 @@ static inline void algo_merge_sort_range_(
  *
  * @param base        Pointer to first element (borrowed, modified in place)
  * @param len         Number of elements (0 and 1 are valid — no-op)
- * @param elem_size   Size in bytes of each element (must be > 0)
+ * @param elem_size   Size in bytes of each element (any but 0)
  * @param cmp         Three-way comparator (borrowed)
  * @param ctx         Optional context passed to cmp (borrowed, may be NULL)
  * @param temp_buffer Caller-provided scratch buffer of len * elem_size bytes,
@@ -307,7 +306,6 @@ static inline void algo_merge_sort_range_(
  * @pre base      != NULL, unless len == 0 — triggers require_msg
  * @pre elem_size > 0     — triggers require_msg
  * @pre cmp       != NULL — triggers require_msg
- * @pre elem_size <= ALGO_SORT_SWAP_BUF_SIZE — enforced by algo_sort_swap_
  *
  * @post Array elements are in non-decreasing order according to cmp
  * @post Equal elements preserve their original relative order (stable)
@@ -316,7 +314,8 @@ static inline void algo_merge_sort_range_(
  *
  * Performance:
  * - Time:  O(n log n) with temp_buffer; O(n²) without
- * - Space: O(n) temp_buffer (caller-provided); O(1) stack, no recursion
+ * - Space: O(n) temp_buffer (caller-provided); O(1) stack, the
+ *          CANON_MEM_SWAP_MAX bytes of mem_swap; no recursion
  */
 ALGO_SORT_LINKAGE void algo_sort(
     borrowed(void*)         base,

@@ -661,9 +661,10 @@ Generic and typed reusable algorithms, each implemented as a modular
 
 Eight of the nine modules provide three levels of use:
 - **Generic** — `void*` + function pointer interface, works on any type
-- **Typed macro** — compile-time type safety, wraps the generic level
-- **Typed instantiation** — `DEFINE_ALGO_X(type)` stamps out fully typed
-  slice variants with no `void*`, directly optimizable by the compiler
+- **Typed macro** — the generic level, told the element's type: the compiler
+  checks the arrays given against it
+- **Typed instantiation** — `DEFINE_ALGO_X(type)` makes functions that take a
+  `slice_type`, whose arguments the compiler checks as any function's
 
 `fold/` is the exception: the accumulator type and element type are both
 caller-determined and may differ, so a generic `void*`-based function
@@ -677,7 +678,8 @@ is documented in `fold.h`.
 
 Every function given to `algo/` receives the caller's context, `void* ctx`,
 and none is cast on its way: the compiler checks its type. An empty array may
-be `NULL`. An index that may not be there is an `option_usize`.
+be `NULL`. An index that may not be there is an `option_usize`. An element may
+have any size, and a sequence can be filtered in place.
 
 **Goal:** Apply operations to collections **predictably and generically**,
 with opt-in typed instantiation for cases where full type visibility matters.
@@ -2030,7 +2032,8 @@ What a C++ program should know:
 - **Values are copied byte for byte**, as in C. A container or a Result of
   `std::string`, or of another type whose copies run code of its own, does
   not compile: the message says that the type "must be trivially copyable".
-  An Option may hold one.
+  Nor does a macro or a slice function of `algo/` that moves such elements,
+  `ALGO_SORT_TYPED` for one. An Option may hold one.
 - **The library's macros have no namespace.** `require`, `ensure`, `panic`,
   `owned` and `borrowed` are taken, for a class's own functions too.
   `unreachable()` alone is not defined in C++, whose standard library has a

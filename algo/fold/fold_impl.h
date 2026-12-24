@@ -22,9 +22,9 @@
  * no single linkage-controlled function that covers all types. The typed
  * accumulator and element types are caller-determined at the macro call site.
  *
- * fold_impl.h therefore contains only result_bool_Error's instantiation,
- * which the fallible fold needs. The macro interfaces (ALGO_FOLD,
- * ALGO_FOLD_RESULT, DEFINE_ALGO_FOLD) live entirely in fold.h.
+ * fold_impl.h therefore has nothing of its own: it includes fold_decl.h,
+ * for result_bool_Error, which the fallible fold needs. The macro interfaces
+ * (ALGO_FOLD, ALGO_FOLD_RESULT, DEFINE_ALGO_FOLD) live entirely in fold.h.
  *
  * ALGO_FOLD_RESULT is a do-while macro with an explicit out-result parameter
  * rather than a helper function with unsafe function pointer casts. This
@@ -39,10 +39,9 @@
  * ────────────────────────────────────────────────────────────────────────────
  * fold_impl.h includes only:
  *   - fold_mangle.h
+ *   - fold_decl.h
  *   - core/primitives/types.h
  *   - core/primitives/contract.h
- *   - semantics/error.h
- *   - semantics/result/result.h
  *   - core/ownership.h
  *
  * @sa fold.h       — user-facing entry point (include this)
@@ -59,22 +58,8 @@
 #endif
 
 #include "fold_mangle.h"
+#include "fold_decl.h"
 
 #include "core/primitives/types.h"
 #include "core/primitives/contract.h"
-#include "semantics/error.h"
-#include "semantics/result/result.h"
 #include "core/ownership.h"
-
-/*
- * result_bool_Error is instantiated once here so that fold_impl.h is
- * self-contained when included via fold_defn.h in a separate .c file.
- * Guarded by CANON_RESULT_BOOL_ERROR_DEFINED: CANON_RESULT declares a
- * struct tag, so a second instantiation in the same translation unit is
- * a redefinition error, not a harmless repeat.
- */
-#ifndef CANON_RESULT_BOOL_ERROR_DEFINED
-#define CANON_RESULT_BOOL_ERROR_DEFINED
-/* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
-CANON_RESULT(_Bool, Error)
-#endif /* CANON_RESULT_BOOL_ERROR_DEFINED */

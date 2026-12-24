@@ -511,6 +511,39 @@ static void test_one_statement(void)
     EXPECT(result_bool_Error_is_err(r[1]) && !result_bool_Error_is_ok(r[1]));
 }
 
+/* ── test_evaluated_once ─────────────────────────────────────────────────── */
+/* The array, its length, the context and the result's place are evaluated
+ * once, as a function's arguments are (VERIFY-339): the array was once for
+ * each element, and the place more than once. */
+static int g_evaluated = 0;
+
+static const int* counted_array(const int* array) { g_evaluated++; return array; }
+static usize      counted_len(usize len)          { g_evaluated++; return len; }
+static int*       counted_ctx(int* ctx)           { g_evaluated++; return ctx; }
+
+static void test_evaluated_once(void)
+{
+    const int arr[] = {1, 2, 3, 4, 5};
+    int threshold = 2;
+    int acc = 0;
+    int* acc_p = &acc;
+    result_bool_Error r[2];
+    usize next = 0;
+
+    r[0] = result_bool_Error_err(ERR_INVALID_ARG);
+    r[1] = r[0];
+    ALGO_FOLD(acc_p, counted_array(arr), counted_len(5), int, fn_count_gt_ptr,
+              counted_ctx(&threshold));
+    EXPECT(acc == 3 && g_evaluated == 3);
+
+    acc = 0;
+    g_evaluated = 0;
+    ALGO_FOLD_RESULT(acc_p, counted_array(arr), counted_len(5), int,
+                     fn_sum_positive_ptr, counted_ctx(&threshold), r[next++]);
+    EXPECT(acc == 15 && g_evaluated == 3 && next == 1);
+    EXPECT(result_bool_Error_is_ok(r[0]) && result_bool_Error_is_err(r[1]));
+}
+
 /* ── Suppress unused ─────────────────────────────────────────────────────── */
 static void fold_suppress_unused(void)
 {
@@ -536,6 +569,7 @@ int main(void)
     test_fold_vec();
     test_point_struct();
     test_one_statement();
+    test_evaluated_once();
 
     if (g_failed == 0) {
         printf("OK  fold_test  (all assertions passed)\n");

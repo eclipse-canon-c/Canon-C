@@ -30,9 +30,12 @@ typedef enum { SEP_NONE, SEP_LOST } SepError;
 
 DECLARE_RESULT_ALL(extern, SepTask, SepError)
 
+/* ALGO_SORT_TYPED's buffer, of 8 elements in place of 128 (VERIFY-339). */
+#define ALGO_SORT_STACK_TEMP_MAX 8
 #include "algo/any_all/any_all_decl.h"
 #include "algo/filter/filter_decl.h"
 #include "algo/find/find_decl.h"
+#include "algo/fold/fold_decl.h"
 #include "algo/map/map_decl.h"
 #include "algo/reverse/reverse_decl.h"
 #include "algo/search/search_decl.h"
@@ -49,5 +52,36 @@ DECLARE_VEC(SepTask)
 DECLARE_STACK(SepTask)
 DECLARE_DEQUE(SepTask)
 DECLARE_QUEUE(SepTask)
+
+/* A fallible fold function, which fold_decl.h has the type for (VERIFY-339).
+ * With a C name, as the library's: 21 · C++ compiles its caller as C++, and the
+ * file that defines it as C. */
+CANON_C_LINKAGE_ result_bool_Error sep_add_positive(int* acc, const int* elem, void* ctx);
+
+/* algo/'s macros and slice functions, on the functions declared above: each
+ * entry header made functions of its own after its declarations, and C
+ * refused the file (VERIFY-339). In a header, as Clang wants what a file does
+ * not call. */
+#include "algo/any_all/any_all.h"
+#include "algo/filter/filter.h"
+#include "algo/find/find.h"
+#include "algo/fold/fold.h"
+#include "algo/map/map.h"
+#include "algo/reverse/reverse.h"
+#include "algo/search/search.h"
+#include "algo/sort/sort.h"
+#include "algo/unique/unique.h"
+
+DEFINE_SLICE(int)
+CANON_OPTION(int)
+DEFINE_ALGO_ANY_ALL(int)
+DEFINE_ALGO_FILTER(int)
+DEFINE_ALGO_FIND(int)
+DEFINE_ALGO_FOLD(int)
+DEFINE_ALGO_MAP_INPLACE(int)
+DEFINE_ALGO_REVERSE(int)
+DEFINE_ALGO_SEARCH(int)
+DEFINE_ALGO_SORT(int)
+DEFINE_ALGO_UNIQUE(int)
 
 #endif /* CANON_TEST_SEPARATE_COMPILATION_API_H */

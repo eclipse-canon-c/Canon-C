@@ -27,6 +27,10 @@
  * CMakeLists.txt compiles this file twice for each CASE_: with ELEMENT as
  * Plain it must compile, and as Owner it must not, with the library's
  * message.
+ *
+ * The cases typed_ are algo/'s typed macros on an array of Plain, ELEMENT
+ * being the type they are told (VERIFY-339). As Other it must not compile:
+ * the array holds another type.
  */
 #define CANON_CONTRACT_IMPL
 
@@ -34,6 +38,7 @@
 #include "semantics/option/option.h"
 
 struct Plain { int number; };
+struct Other { long long number; };
 
 class Owner {
 public:
@@ -46,6 +51,10 @@ private:
 };
 
 typedef ELEMENT Element;
+
+/* What the typed_ cases give their macros. */
+#define PREDICATE static bool kept(const void*, void*) { return true; }
+#define COMPARATOR static int order(const void*, const void*, void*) { return 0; }
 
 #if defined(CASE_vec)
 #include "data/vec/vec.h"
@@ -113,6 +122,43 @@ CANON_RESULT(int, Element)
 #elif defined(CASE_result_decl)
 #include "semantics/result/result_decl.h"
 DECLARE_RESULT_ALL(extern, int, Element)
+#elif defined(CASE_typed_any_all)
+#include "algo/any_all/any_all.h"
+PREDICATE
+bool typed(const Plain* in, usize n) {
+    return ALGO_ANY_TYPED(in, n, Element, kept, nullptr) && ALGO_ALL_TYPED(in, n, Element, kept, nullptr);
+}
+#elif defined(CASE_typed_filter)
+#include "algo/filter/filter.h"
+PREDICATE
+usize typed(Plain* in, usize n) { return ALGO_FILTER_TYPED(in, n, in, n, Element, kept, nullptr); }
+#elif defined(CASE_typed_find)
+#include "algo/find/find.h"
+PREDICATE
+bool typed(const Plain* in, usize n) { return ALGO_FIND_TYPED(in, n, Element, kept, nullptr, nullptr, nullptr); }
+#elif defined(CASE_typed_fold)
+#include "algo/fold/fold.h"
+static void add(int* sum, const Plain* elem, void*) { *sum += elem->number; }
+void typed(int* sum, const Plain* in, usize n) { ALGO_FOLD(sum, in, n, Element, add, nullptr); }
+#elif defined(CASE_typed_map)
+#include "algo/map/map.h"
+static void next(void* elem, void*) { static_cast<Plain*>(elem)->number++; }
+void typed(Plain* in, usize n) { ALGO_MAP_INPLACE_TYPED(in, n, Element, next, nullptr); }
+#elif defined(CASE_typed_reverse)
+#include "algo/reverse/reverse.h"
+void typed(Plain* in, usize n) { ALGO_REVERSE_TYPED(in, n, Element); }
+#elif defined(CASE_typed_search)
+#include "algo/search/search.h"
+COMPARATOR
+usize typed(const Plain* in, usize n) { return ALGO_LOWER_BOUND_TYPED(in, n, Element, in, order, nullptr); }
+#elif defined(CASE_typed_sort)
+#include "algo/sort/sort.h"
+COMPARATOR
+void typed(Plain* in, usize n) { ALGO_SORT_TYPED(in, n, Element, order, nullptr); }
+#elif defined(CASE_typed_unique)
+#include "algo/unique/unique.h"
+COMPARATOR
+usize typed(Plain* in, usize n) { return ALGO_UNIQUE_TYPED(in, n, Element, order, nullptr); }
 #else
 #error "no CASE_ defined"
 #endif

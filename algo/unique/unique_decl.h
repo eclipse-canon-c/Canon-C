@@ -33,7 +33,9 @@
  * #include "algo/unique/unique_defn.h"
  * ```
  *
- * For header-only usage with static linkage, use unique.h directly.
+ * For header-only usage with static linkage, use unique.h directly. Included
+ * after this file, unique.h adds its macros to the function declared here
+ * and makes none of its own.
  *
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────

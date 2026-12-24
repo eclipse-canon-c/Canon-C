@@ -33,7 +33,9 @@
  * #include "algo/reverse/reverse_defn.h"
  * ```
  *
- * For header-only usage with static linkage, use reverse.h directly.
+ * For header-only usage with static linkage, use reverse.h directly. Included
+ * after this file, reverse.h adds its macros to the functions declared here
+ * and makes none of its own.
  *
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────

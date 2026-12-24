@@ -33,7 +33,9 @@
  * #include "algo/find/find_defn.h"
  * ```
  *
- * For header-only usage with static linkage, use find.h directly.
+ * For header-only usage with static linkage, use find.h directly. Included
+ * after this file, find.h adds its macros to the function declared here
+ * and makes none of its own.
  *
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────

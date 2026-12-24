@@ -33,7 +33,9 @@
  * #include "algo/map/map_defn.h"
  * ```
  *
- * For header-only usage with static linkage, use map.h directly.
+ * For header-only usage with static linkage, use map.h directly. Included
+ * after this file, map.h adds its macros to the functions declared here
+ * and makes none of its own.
  *
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────

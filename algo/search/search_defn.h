@@ -39,20 +39,17 @@
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────
  * search_defn.h is included from .c files only. It pulls in search_impl.h
- * with ALGO_SEARCH_LINKAGE set to empty (external linkage, no static/inline).
+ * with ALGO_SEARCH_LINKAGE set to external linkage, C's in C++ too.
  *
- * NOTE: This file intentionally has NO include guard.
- * Consistent with any_all_defn.h, map_defn.h, and reverse_defn.h.
+ * NOTE: This file has no include guard. A second inclusion in one .c file
+ * would define the functions twice, and the compiler says so.
  *
  * @sa search_decl.h  — pair this with decl.h in headers
  * @sa search.h       — use this instead for header-only static-inline usage
  * @sa search_impl.h  — the actual logic (do not include directly)
  */
 
-/*
- * NOTE: No include guard — intentionally re-includable.
- * See file-level comment above.
- */
+#include "search_decl.h"   /* the definitions are checked against it */
 
 /*
  * Set linkage to external (no static, no inline) before impl generates code.

@@ -55,7 +55,7 @@
  * ALGO_MAP_INPLACE_TYPED(input, 4, int, increment, NULL);
  * ```
  *
- * Level 3 — Typed slice instantiation (no void* element, fully optimizable):
+ * Level 3 — Typed slice instantiation (slices, and a function on the types):
  * ```c
  * DEFINE_SLICE(int)
  * DEFINE_SLICE(double)
@@ -154,26 +154,37 @@
 #include "core/ownership.h"
 
 /*
- * Set linkage to static inline before pulling in the implementation.
+ * The functions, static inline. After map_decl.h they are another
+ * file's, and this header only adds its macros to them.
  */
+#ifndef CANON_ALGO_MAP_DECL_H
 #define ALGO_MAP_LINKAGE static inline
-
 #include "map_impl.h"   /* implementation logic — NOT map_defn.h */
-
 #undef ALGO_MAP_LINKAGE
+#endif
 
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macros
+
+   The compiler checks that an array given holds Type, in the size it passes:
+   0u * sizeof((array) == (Type*)NULL) is 0, evaluates nothing, and compares
+   two pointers that must have one type. A void* passes, as anywhere in C.
    ════════════════════════════════════════════════════════════════════════════ */
+
+/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
 
 #define ALGO_MAP_TYPED(out, in, len, OutType, InType, fn, ctx) \
     algo_map((out), (in), (len), \
-        sizeof(OutType), sizeof(InType), \
+        sizeof(OutType) + (0u * sizeof((out) == (OutType*)NULL)), \
+        sizeof(InType) + (0u * sizeof((in) == (InType*)NULL)), \
         (fn), (ctx))
 
 #define ALGO_MAP_INPLACE_TYPED(arr, len, Type, fn, ctx) \
-    algo_map_inplace((arr), (len), sizeof(Type), \
+    algo_map_inplace((arr), (len), \
+        sizeof(Type) + (0u * sizeof((arr) == (Type*)NULL)), \
         (fn), (ctx))
+
+/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_MAP — from one slice into another

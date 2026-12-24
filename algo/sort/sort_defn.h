@@ -39,20 +39,17 @@
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────
  * sort_defn.h is included from .c files only. It pulls in sort_impl.h with
- * ALGO_SORT_LINKAGE set to empty (external linkage, no static/inline).
+ * ALGO_SORT_LINKAGE set to external linkage, C's in C++ too.
  *
- * NOTE: This file intentionally has NO include guard.
- * Consistent with any_all_defn.h, map_defn.h, reverse_defn.h, search_defn.h.
+ * NOTE: This file has no include guard. A second inclusion in one .c file
+ * would define the functions twice, and the compiler says so.
  *
  * @sa sort_decl.h  — pair this with decl.h in headers
  * @sa sort.h       — use this instead for header-only static-inline usage
  * @sa sort_impl.h  — the actual logic (do not include directly)
  */
 
-/*
- * NOTE: No include guard — intentionally re-includable.
- * See file-level comment above.
- */
+#include "sort_decl.h"   /* the definitions are checked against it */
 
 /*
  * Set linkage to external (no static, no inline) before impl generates code.

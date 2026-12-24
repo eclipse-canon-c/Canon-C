@@ -51,7 +51,7 @@
  * bool is_pal = ALGO_IS_PALINDROME_TYPED(pal, 5, int, cmp_int, NULL);
  * ```
  *
- * Level 3 — Typed slice instantiation (no void*, fully optimizable):
+ * Level 3 — Typed slice instantiation (takes a slice_##type):
  * ```c
  * DEFINE_SLICE(int)
  * DEFINE_ALGO_REVERSE(int)
@@ -78,16 +78,12 @@
  *                        Vacuous palindrome — no pair exists that could fail.
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- * SWAP BUFFER SIZE
+ * ELEMENT SIZE
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  *
- * algo_reverse uses a fixed stack buffer of ALGO_REVERSE_SWAP_BUF_SIZE bytes
- * (default 256) for swapping. Override before including this header:
- * ```c
- * #define ALGO_REVERSE_SWAP_BUF_SIZE ((usize)1024)
- * #include "algo/reverse/reverse.h"
- * ```
- * Elements larger than the buffer trigger a contract failure before any swap.
+ * An element may have any size. Two are swapped by core/memory.h's mem_swap,
+ * which has a buffer of CANON_MEM_SWAP_MAX bytes on the stack (default 256):
+ * a larger element is swapped in pieces of that size (VERIFY-339).
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * API SUMMARY
@@ -113,10 +109,10 @@
  *   Best case:  O(1) — len == 0 or len == 1 (immediate return, no swaps)
  *   Worst case: O(n) — exactly ⌊n/2⌋ swaps, n = len
  *   Average:    O(n) — always visits every pair; no early exit
- *   Space:      O(1) — ALGO_REVERSE_SWAP_BUF_SIZE bytes on the stack
- *   Swap cost:  3 × elem_size bytes copied per swap (temp ← left, left ← right,
- *               right ← temp); both mem_copy calls are to/from the same fixed
- *               stack buffer, so cache behaviour is excellent for small elements.
+ *   Space:      O(1) — mem_swap's CANON_MEM_SWAP_MAX bytes on the stack
+ *   Swap cost:  3 × elem_size bytes copied per swap: one element into
+ *               mem_swap's buffer, the other into its place, the buffer
+ *               into the other's.
  *
  * algo_is_palindrome / ALGO_IS_PALINDROME_TYPED / algo_is_palindrome_slice_##type:
  *   Best case:  O(1) — len < 2 (immediate true), or first pair mismatches
@@ -127,12 +123,8 @@
  *               cmp is never called with NULL pointers.
  *
  * Level comparison:
- *   Level 1 — Generic: one stride multiply per pointer per iteration.
- *   Level 2 — Typed macro: sizeof is compile-time, eliminating the multiply.
- *   Level 3 — Typed slice: element access through typed pointer arithmetic;
- *             for algo_reverse_slice_##type the impl still delegates to the
- *             generic algo_reverse internally (same cost as level 2 when
- *             sizeof(type) is a compile-time constant visible to the optimizer).
+ *   The three do the same work: a typed macro gives the generic function the
+ *   element's size, and a slice function checks its slice and calls it.
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * COMPARATOR SIGNATURE (algo_is_palindrome)
@@ -145,11 +137,12 @@
  * a and b are never NULL — they always point to valid array elements.
  * ctx is the optional caller context passed through unchanged; may be NULL.
  *
- * @sa reverse_mangle.h — name and swap buffer customization
+ * @sa reverse_mangle.h — name customization for slice variants
  * @sa reverse_decl.h   — forward declarations for separate compilation
  * @sa reverse_defn.h   — definitions for separate compilation
  * @sa reverse_impl.h   — pure logic (do not include directly)
  * @sa core/slice.h     — slice_##type used by DEFINE_ALGO_REVERSE
+ * @sa core/memory.h    — mem_swap, CANON_MEM_SWAP_MAX
  * @sa core/primitives/compare.h — algo_cmp_fn definition
  */
 
@@ -165,40 +158,53 @@
 #include "core/ownership.h"
 
 /*
- * Set linkage to static inline before pulling in the implementation.
- * This is the header-only mode — all functions are inlined at call sites.
+ * The functions, static inline. After reverse_decl.h they are another
+ * file's, and this header only adds its macros to them.
  */
+#ifndef CANON_ALGO_REVERSE_DECL_H
 #define ALGO_REVERSE_LINKAGE static inline
-
 #include "reverse_impl.h"   /* implementation logic — NOT reverse_defn.h */
-
 #undef ALGO_REVERSE_LINKAGE
+#endif
 
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macros — recommended for direct array use
+
+   The compiler checks that an array given holds Type, in the size it passes:
+   0u * sizeof((array) == (Type*)NULL) is 0, evaluates nothing, and compares
+   two pointers that must have one type. A void* passes, as anywhere in C.
    ════════════════════════════════════════════════════════════════════════════ */
+
+/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
 
 /**
  * @def ALGO_REVERSE_TYPED(array, len, Type)
  * @brief Type-safe in-place reversal of a C array
  */
 #define ALGO_REVERSE_TYPED(array, len, Type) \
-    algo_reverse((array), (len), sizeof(Type))
+    do { \
+        CANON_COPYABLE_(Type) \
+        algo_reverse((array), (len), \
+            sizeof(Type) + (0u * sizeof((array) == (Type*)NULL))); \
+    } while (0)
 
 /**
  * @def ALGO_IS_PALINDROME_TYPED(array, len, Type, cmp, ctx)
  * @brief Type-safe palindrome check over a C array
  */
 #define ALGO_IS_PALINDROME_TYPED(array, len, Type, cmp, ctx) \
-    algo_is_palindrome((array), (len), sizeof(Type), \
+    algo_is_palindrome((array), (len), \
+        sizeof(Type) + (0u * sizeof((array) == (Type*)NULL)), \
         (cmp), (ctx))
+
+/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_REVERSE — typed slice variants per element type
    ════════════════════════════════════════════════════════════════════════════
    Requires DEFINE_SLICE(type) to have been called first.
-   Generates fully typed functions accepting slice_##type directly.
-   No void* anywhere — the compiler sees the actual element type.
+   Generates functions that take a slice_##type; the comparator still
+   receives each element as a const void*.
    ════════════════════════════════════════════════════════════════════════════ */
 
 /**
@@ -215,9 +221,8 @@
  *     Returns true when sv.len < 2 (vacuous palindrome).
  *
  * Empty slice safety: sv.ptr may be NULL when sv.len == 0 (valid per
- * slice.h invariants). Both functions guard against len < 2 after
- * contract checks, so a NULL ptr with len == 0 triggers the contract
- * for non-empty slices only.
+ * slice.h invariants). With a length it is a failed contract, as a NULL cmp
+ * is.
  *
  * @param type Element type — must match a prior DEFINE_SLICE(type) call
  *

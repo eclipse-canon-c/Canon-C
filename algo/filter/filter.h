@@ -47,7 +47,7 @@
  * // n == 3, out == {2, 4, 5}
  * ```
  *
- * Level 3 — Typed slice instantiation (no void*, fully optimizable):
+ * Level 3 — Typed slice instantiation (takes a slice_##type):
  * ```c
  * DEFINE_SLICE(int)
  * DEFINE_ALGO_FILTER(int)
@@ -65,6 +65,18 @@
  * (memcpy, algo_map): output buffer and capacity first, then input buffer
  * and length. This is consistent across all Canon-C algo/ functions that
  * produce output into a separate buffer.
+ *
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ * IN PLACE
+ * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+ *
+ * The output may be the input itself, at each level: an element kept moves
+ * towards the front, or stays (VERIFY-339). It may not overlap the input in
+ * any other way.
+ * ```c
+ * usize n = algo_filter(in, 6, in, 6, sizeof(int), is_positive, NULL);
+ * // n == 3, in == {2, 4, 5, ...}: read no element from index n on
+ * ```
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * TRUNCATION BEHAVIOR
@@ -97,7 +109,6 @@
  *   Worst case: O(n) — all elements checked, n = len
  *               Stops scanning as soon as out_cap elements are written,
  *               so fewer than n pred calls when output fills early.
- *   Average:    O(k) where k = position of last written element + 1
  *
  * Space complexity:
  *   O(1) — no heap allocation, no recursion, constant stack frame.
@@ -105,8 +116,8 @@
  *
  * Copies:
  *   At most min(matching_elements, out_cap) element copies.
- *   Each copy is elem_size bytes via mem_copy (typically a single
- *   memmove at the call site for small fixed-size types).
+ *   Each copy is elem_size bytes via mem_copy, or an assignment at
+ *   Level 3; in place, an element that stays where it is is not copied.
  *
  * Pred calls:
  *   0 (empty input or out_cap == 0) to n (all elements checked).
@@ -117,8 +128,8 @@
  *   Level 1 — Generic: one stride multiply per element (ptr_elem_const).
  *   Level 2 — Typed macro: sizeof(Type) is a compile-time constant,
  *              eliminating the multiply in optimized builds.
- *   Level 3 — Typed slice: direct pointer indexing, no stride multiply,
- *              no void* casts. Best codegen; preferred for hot paths.
+ *   Level 3 — Typed slice: a loop of its own, with direct pointer indexing
+ *              and no stride multiply. Preferred for hot paths.
  *
  * Stability:
  *   Relative order of matching elements is always preserved (stable filter).
@@ -153,18 +164,32 @@
 #include "core/ownership.h"
 
 /*
- * Set linkage to static inline before pulling in the implementation.
- * This is the header-only mode — all functions are inlined at call sites.
+ * The functions, static inline. After filter_decl.h they are another
+ * file's, and this header only adds its macros to them.
  */
+#ifndef CANON_ALGO_FILTER_DECL_H
 #define ALGO_FILTER_LINKAGE static inline
-
 #include "filter_impl.h"   /* implementation logic — NOT filter_defn.h */
-
 #undef ALGO_FILTER_LINKAGE
+#endif
 
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macro — recommended for direct array use
+
+   The compiler checks that an array given holds Type, in the size it passes:
+   0u * sizeof((array) == (Type*)NULL) is 0, evaluates nothing, and compares
+   two pointers that must have one type. A void* passes, as anywhere in C.
    ════════════════════════════════════════════════════════════════════════════ */
+
+/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
+
+/* sizeof(Type), with the check that DEFINE_ALGO_FILTER makes in C++. It is in
+ * a lambda: the macro below is an expression, and a static_assert is not. */
+#ifdef __cplusplus
+#  define ALGO_FILTER_SIZEOF_(Type)  [] { CANON_COPYABLE_(Type) return sizeof(Type); }()
+#else
+#  define ALGO_FILTER_SIZEOF_(Type)  sizeof(Type)
+#endif
 
 /**
  * @def ALGO_FILTER_TYPED(out, out_cap, in, in_len, Type, pred, ctx)
@@ -173,11 +198,11 @@
  * Wraps algo_filter() with automatic sizeof(Type). Follows the
  * destination-first parameter convention (same as memcpy, algo_map).
  *
- * @param out     Output array of Type (borrowed, writable)
+ * @param out     Output array of Type (borrowed, writable; may be in)
  * @param out_cap Maximum elements out can hold
  * @param in      Input array of Type (borrowed, read-only)
  * @param in_len  Number of input elements
- * @param Type    Element type — used for sizeof only
+ * @param Type    Element type of both arrays
  * @param pred    Predicate: bool (*)(const void*, void*) (borrowed)
  * @param ctx     Optional context (borrowed, may be NULL)
  *
@@ -186,15 +211,19 @@
 #define ALGO_FILTER_TYPED(out, out_cap, in, in_len, Type, pred, ctx) \
     algo_filter( \
         (out), (out_cap), \
-        (in), (in_len), sizeof(Type), \
+        (in), (in_len), \
+        ALGO_FILTER_SIZEOF_(Type) + (0u * sizeof((out) == (Type*)NULL)) \
+            + (0u * sizeof((in) == (Type*)NULL)), \
         (pred), (ctx))
+
+/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_FILTER — typed slice variants per element type
    ════════════════════════════════════════════════════════════════════════════
    Requires DEFINE_SLICE(type) to have been called first.
-   Generates a fully typed function accepting slice_##type input directly.
-   No void* anywhere — the compiler sees the actual element type.
+   Generates a function that takes a slice_##type; the predicate still
+   receives each element as a const void*.
    ════════════════════════════════════════════════════════════════════════════ */
 
 /**
@@ -210,7 +239,8 @@
  *
  * Empty slice safety: sv.ptr may be NULL when sv.len == 0. The loop
  * never executes when sv.len == 0, so a NULL ptr is safe. out may be NULL
- * when out_cap == 0, and nothing is kept; pred never may.
+ * when out_cap == 0, and nothing is kept; pred never may. out may be sv.ptr,
+ * and may not overlap the slice otherwise.
  *
  * @param type Element type — must match a prior DEFINE_SLICE(type) call
  *
@@ -244,7 +274,7 @@ CANON_COPYABLE_(type) \
  * Copies elements for which pred returns true into out, up to out_cap. \
  * Stops when out_cap elements are written. Relative order is preserved. \
  * \
- * @param out     Output array of type (borrowed, writable) \
+ * @param out     Output array of type (borrowed, writable; may be sv.ptr) \
  * @param out_cap Maximum elements out can hold \
  * @param sv      Input slice (borrowed, read-only) \
  * @param pred    Predicate function (algo_pred_fn) \

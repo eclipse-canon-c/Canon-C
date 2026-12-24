@@ -33,7 +33,9 @@
  * #include "algo/sort/sort_defn.h"
  * ```
  *
- * For header-only usage with static linkage, use sort.h directly.
+ * For header-only usage with static linkage, use sort.h directly. Included
+ * after this file, sort.h adds its macros to the functions declared here
+ * and makes none of its own.
  *
  * Note: the four internal helpers (algo_sort_swap_,
  * algo_insertion_sort_range_, algo_merge_, algo_merge_sort_range_) are

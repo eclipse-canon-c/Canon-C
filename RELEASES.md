@@ -30,8 +30,9 @@ under MPL-2.0, all but six files of it.
       which the project may release for a year, and the licence the
       Foundation records for the project agrees with `LICENSE`.
 - [ ] Every file carries its copyright and licence notice.
-- [ ] `algo/` and `util/`, which are tested but not proved, have been
-      reviewed function by function against what their comments promise.
+- [x] `algo/` and `util/`, which are tested but not proved, have been
+      reviewed function by function against what their comments promise
+      (VERIFY-328, VERIFY-339).
 - [ ] "Since v1.3.0" is complete: each change a program has to follow, and
       what to write instead.
 - [ ] A release candidate, `v2.0.0-rc1`, has been out for at least four
@@ -83,6 +84,8 @@ not changed.
 | `algo_find_index_slice_T(…)`, `algo_find_sorted(…)`, `ALGO_FIND_SORTED_TYPED(…)`, `algo_find_sorted_slice_T(…)`, `CANON_USIZE_MAX` if there is none | an `option_usize`: `option_usize_unwrap_or(…, CANON_USIZE_MAX)` gives the old value (API-004) |
 | `r = ALGO_FOLD_RESULT(acc, a, n, T, fn, ctx);`, `r = ALGO_FOLD_RESULT_VEC(acc, v, T, fn, ctx);` | `ALGO_FOLD_RESULT(acc, a, n, T, fn, ctx, r);`, `ALGO_FOLD_RESULT_VEC(acc, v, T, fn, ctx, r);`, as they were with `CANON_NO_GNU_EXTENSIONS` (API-004) |
 | a function given to one of `algo/`'s `_TYPED` macros with the element's own type, `int cmp(const int*, const int*, void*)` | one of the type the generic function takes, `int cmp(const void*, const void*, void*)`: the macros cast it, and calling it so was undefined (API-004) |
+| an array given to one of `algo/`'s `_TYPED` macros with the name of another type, `ALGO_SORT_TYPED(longs, n, int, cmp, NULL)` | the name of the array's own type: the compiler compares the two, and warns of the call or refuses it. It compiled, and read and wrote by the size of the type named (VERIFY-339) |
+| `ALGO_SORT_SWAP_BUF_SIZE`, `ALGO_REVERSE_SWAP_BUF_SIZE`, defined by the program | nothing: an element may have any size (VERIFY-339) |
 
 What `str_view_t`'s functions are on a `str_t`:
 
@@ -205,6 +208,19 @@ yet (the plan, above).
   no room; each was a failed contract. A slice with a length and a null
   pointer, which `algo_any_slice_T`, `algo_all_slice_T` and map's two
   followed, is one now (API-004, VERIFY-330).
+- **`algo_sort` and `algo_reverse`** take elements of any size. One over 256
+  bytes was a failed contract, in `algo_sort` only where two elements had to
+  be swapped, so that an array already in order hid it. `ALGO_REVERSE_TYPED`
+  is a statement now, as `ALGO_SORT_TYPED` was (VERIFY-339).
+- **`algo_filter`** can filter an array in place, as `algo_filter_slice_T`
+  could: its contract failed at the first element that stays where it is
+  (VERIFY-339).
+- **`ALGO_FOLD` and `ALGO_FOLD_RESULT`** evaluate the array and the context
+  once, and the second its last argument once, where they did for each
+  element (VERIFY-339).
+- **`algo/`'s `X.h` after its `X_decl.h`** in one file, `sort.h` after
+  `sort_decl.h` for one, adds its macros and slice functions to the functions
+  declared. In that order the two did not compile (VERIFY-339).
 - **C++17 and later** can include every public header, by the same names and
   with the same behaviour; there is no C++ library on top (API-005). In
   v1.3.0, `core/memory.h` and what includes it, and `vec`, `deque` and the

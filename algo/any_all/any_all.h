@@ -46,7 +46,7 @@
  * bool all_neg = ALGO_ALL_TYPED(arr, 4, int, is_negative, NULL);
  * ```
  *
- * Level 3 — Typed slice instantiation (no void*, fully optimizable):
+ * Level 3 — Typed slice instantiation (takes a slice_##type):
  * ```c
  * DEFINE_SLICE(int)
  * DEFINE_ALGO_ANY_ALL(int)
@@ -128,10 +128,9 @@
  *     vs. Level 1 in optimized builds.
  *
  *   Level 3 — Typed slice (algo_any_slice_##type / algo_all_slice_##type)
- *     No void* anywhere. The compiler sees the actual element type, enabling
- *     direct pointer indexing (&sv.ptr[i]) with no stride multiply.
- *     Best codegen: eligible for auto-vectorization on modern CPUs.
- *     Recommended for hot paths and large arrays.
+ *     A loop of its own on the element's type. The predicate is the same, and
+ *     receives a const void*: the compiler joins the two where it can inline
+ *     the predicate.
  *
  * Cache behavior:
  *   Linear scan — sequential memory access pattern. Optimal cache locality
@@ -166,18 +165,24 @@
 #include "core/ownership.h"
 
 /*
- * Set linkage to static inline before pulling in the implementation.
- * This is the header-only mode — all functions are inlined at call sites.
+ * The functions, static inline. After any_all_decl.h they are another
+ * file's, and this header only adds its macros to them.
  */
+#ifndef CANON_ALGO_ANY_ALL_DECL_H
 #define ALGO_ANY_ALL_LINKAGE static inline
-
 #include "any_all_impl.h"   /* implementation logic — NOT any_all_defn.h */
-
 #undef ALGO_ANY_ALL_LINKAGE
+#endif
 
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macros — recommended for direct array use
+
+   The compiler checks that an array given holds Type, in the size it passes:
+   0u * sizeof((array) == (Type*)NULL) is 0, evaluates nothing, and compares
+   two pointers that must have one type. A void* passes, as anywhere in C.
    ════════════════════════════════════════════════════════════════════════════ */
+
+/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
 
 /**
  * @def ALGO_ANY_TYPED(items, len, Type, pred, ctx)
@@ -188,14 +193,15 @@
  *
  * @param items C array of Type (borrowed, read-only)
  * @param len   Number of elements (0 is valid — returns false)
- * @param Type  Element type — used for sizeof only
+ * @param Type  Element type of items
  * @param pred  Predicate: bool (*)(const void*, void*) (borrowed)
  * @param ctx   Optional context (borrowed, may be NULL)
  *
  * @return bool — true if any element satisfies pred, false otherwise
  */
 #define ALGO_ANY_TYPED(items, len, Type, pred, ctx) \
-    algo_any((items), (len), sizeof(Type), \
+    algo_any((items), (len), \
+        sizeof(Type) + (0u * sizeof((items) == (Type*)NULL)), \
         (pred), (ctx))
 
 /**
@@ -207,22 +213,25 @@
  *
  * @param items C array of Type (borrowed, read-only)
  * @param len   Number of elements (0 is valid — returns true)
- * @param Type  Element type — used for sizeof only
+ * @param Type  Element type of items
  * @param pred  Predicate: bool (*)(const void*, void*) (borrowed)
  * @param ctx   Optional context (borrowed, may be NULL)
  *
  * @return bool — true if all elements satisfy pred, or len == 0
  */
 #define ALGO_ALL_TYPED(items, len, Type, pred, ctx) \
-    algo_all((items), (len), sizeof(Type), \
+    algo_all((items), (len), \
+        sizeof(Type) + (0u * sizeof((items) == (Type*)NULL)), \
         (pred), (ctx))
+
+/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_ANY_ALL — typed slice variants per element type
    ════════════════════════════════════════════════════════════════════════════
    Requires DEFINE_SLICE(type) to have been called first.
-   Generates fully typed functions accepting slice_##type directly.
-   No void* anywhere — the compiler sees the actual element type.
+   Generates functions that take a slice_##type; the predicate still
+   receives each element as a const void*.
    ════════════════════════════════════════════════════════════════════════════ */
 
 /**

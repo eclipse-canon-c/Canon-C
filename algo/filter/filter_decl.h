@@ -33,7 +33,9 @@
  * #include "algo/filter/filter_defn.h"
  * ```
  *
- * For header-only usage with static linkage, use filter.h directly.
+ * For header-only usage with static linkage, use filter.h directly. Included
+ * after this file, filter.h adds its macros to the function declared here
+ * and makes none of its own.
  *
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────

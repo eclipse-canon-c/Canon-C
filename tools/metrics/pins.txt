@@ -8,7 +8,7 @@ algo/any_all/any_all.h       algo_all                                       7   
 algo/any_all/any_all.h       algo_all_slice_u32                             6         21
 algo/any_all/any_all.h       algo_any                                       7         27
 algo/any_all/any_all.h       algo_any_slice_u32                             6         21
-algo/filter/filter.h         algo_filter                                   12         42
+algo/filter/filter.h         algo_filter                                   13         40
 algo/filter/filter.h         algo_filter_slice_u32                         11         36
 algo/find/find.h             algo_find                                     10         34
 algo/find/find.h             algo_find_index_slice_u32                      6         23
@@ -21,7 +21,7 @@ algo/map/map.h               algo_map_inplace_slice_u32                     5   
 algo/map/map.h               algo_map_slice_u32_u32                         9         26
 algo/reverse/reverse.h       algo_is_palindrome                             8         33
 algo/reverse/reverse.h       algo_is_palindrome_slice_u32                   5         14
-algo/reverse/reverse.h       algo_reverse                                   7         26
+algo/reverse/reverse.h       algo_reverse                                   8         31
 algo/reverse/reverse.h       algo_reverse_slice_u32                         4          9
 algo/search/search.h         algo_binary_search                             1          3
 algo/search/search.h         algo_binary_search_slice_u32                   6         17
@@ -41,7 +41,7 @@ algo/sort/sort.h             algo_merge_                                    6   
 algo/sort/sort.h             algo_merge_sort_range_                         6         30
 algo/sort/sort.h             algo_sort                                      8         20
 algo/sort/sort.h             algo_sort_slice_u32                            7         18
-algo/sort/sort.h             algo_sort_swap_                                2          7
+algo/sort/sort.h             algo_sort_swap_                                3         15
 algo/unique/unique.h         algo_unique                                    9         35
 algo/unique/unique.h         algo_unique_slice_u32                          5         14
 core/arena.h                 arena_alloc                                    6         24

@@ -33,7 +33,9 @@
  * #include "algo/search/search_defn.h"
  * ```
  *
- * For header-only usage with static linkage, use search.h directly.
+ * For header-only usage with static linkage, use search.h directly. Included
+ * after this file, search.h adds its macros to the functions declared here
+ * and makes none of its own.
  *
  * Note: algo_lower_bound_ is an internal helper and is NOT declared
  * here. It is always translation-unit-local and never part of the public API.

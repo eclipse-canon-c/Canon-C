@@ -30,20 +30,17 @@
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────
  * find_defn.h is included from .c files only. It pulls in find_impl.h
- * with ALGO_FIND_LINKAGE set to empty (external linkage, no static/inline).
+ * with ALGO_FIND_LINKAGE set to external linkage, C's in C++ too.
  *
- * NOTE: This file intentionally has NO include guard.
- * Consistent with hashmap_defn.h, any_all_defn.h, and filter_defn.h.
+ * NOTE: This file has no include guard. A second inclusion in one .c file
+ * would define the function twice, and the compiler says so.
  *
  * @sa find_decl.h  — pair this with decl.h in headers
  * @sa find.h       — use this instead for header-only static-inline usage
  * @sa find_impl.h  — the actual logic (do not include directly)
  */
 
-/*
- * NOTE: No include guard — intentionally re-includable.
- * See file-level comment above.
- */
+#include "find_decl.h"   /* the definition is checked against it */
 
 #define ALGO_FIND_LINKAGE CANON_C_LINKAGE_   /* external linkage */
 #include "find_impl.h"

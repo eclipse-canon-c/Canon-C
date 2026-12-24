@@ -33,7 +33,9 @@
  * #include "algo/any_all/any_all_defn.h"
  * ```
  *
- * For header-only usage with static linkage, use any_all.h directly.
+ * For header-only usage with static linkage, use any_all.h directly. Included
+ * after this file, any_all.h adds its macros to the functions declared here
+ * and makes none of its own.
  *
  * Dependency rule:
  * ────────────────────────────────────────────────────────────────────────────

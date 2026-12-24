@@ -968,10 +968,22 @@ if(CANON_TESTS_AS_CXX)
     # that must compile with one type and must not with the other, built by
     # CTest, which reads the library's message (cpp_elements.cpp). Not under a
     # cross compiler, whose runner takes each test for a target's program.
+    # The cases typed_ give algo/'s typed macros an array of one type and the
+    # name of another, which each compiler refuses in words of its own; the
+    # four that copy elements also refuse a type C++ copies with code.
     if(NOT CMAKE_CROSSCOMPILING)
+        set(copying typed_filter typed_reverse typed_sort typed_unique)
         foreach(case IN ITEMS vec deque array priority_queue dynvec smallvec hashmap_key hashmap_value
-                              result_value result_error result_decl sort reverse unique filter)
-            foreach(element IN ITEMS Plain Owner)
+                              result_value result_error result_decl sort reverse unique filter
+                              typed_any_all typed_find typed_fold typed_map typed_search ${copying})
+            set(elements Plain Owner)
+            if(case MATCHES "^typed_")
+                set(elements Plain Other)
+                if(case IN_LIST copying)
+                    list(APPEND elements Owner)
+                endif()
+            endif()
+            foreach(element IN LISTS elements)
                 set(target cpp_${case}_of_${element})
                 add_library(${target} OBJECT EXCLUDE_FROM_ALL test/cpp/cpp_elements.cpp)
                 target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR})
@@ -986,8 +998,13 @@ if(CANON_TESTS_AS_CXX)
                                                 --config $<CONFIG> --target ${target})
                 set_tests_properties(${target} PROPERTIES RUN_SERIAL TRUE)
             endforeach()
-            set_tests_properties(cpp_${case}_of_Owner PROPERTIES
-                PASS_REGULAR_EXPRESSION "must be trivially copyable")
+            if("Owner" IN_LIST elements)
+                set_tests_properties(cpp_${case}_of_Owner PROPERTIES
+                    PASS_REGULAR_EXPRESSION "must be trivially copyable")
+            endif()
+            if("Other" IN_LIST elements)
+                set_tests_properties(cpp_${case}_of_Other PROPERTIES WILL_FAIL TRUE)
+            endif()
         endforeach()
     endif()
 endif()

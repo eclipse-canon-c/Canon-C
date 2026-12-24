@@ -1091,7 +1091,7 @@ what a search returns that found nothing.
 
 | Field          | Value                                                             |
 | -------------- | ----------------------------------------------------------------- |
-| Status         | Shipped (VERIFY-330)                                              |
+| Status         | Shipped (VERIFY-330, VERIFY-339)                                  |
 | Scope          | `algo/`'s nine modules                                            |
 | Category       | A — Public API shape. See `docs/decision-families.md`.            |
 | Cross-refs     | API-003, the same review of `util/`; VERIFY-330, the change and its pins; `RELEASES.md`, "Since v1.3.0". |
@@ -1175,6 +1175,25 @@ and GCC 13 and TinyCC warn. `test/integration/separate_compilation_test.c`
 calls `algo/`'s functions through their declarations alone, for the first
 time, and `header_combination_test.c` includes the nine modules together
 (VERIFY-330).
+
+### Added on 2026-12-24 (VERIFY-339)
+
+The nine modules were read function by function against what their comments
+promise. Three answers of the author's came of it:
+
+- **A typed macro checks the type it is told.** It was only given to
+  `sizeof`: `ALGO_SORT_TYPED(longs, n, int, cmp, NULL)` compiled, and sorted
+  by the size of an `int`. The size it passes has `0u * sizeof((array) ==
+  (Type*)NULL)` in it now: 0, with nothing evaluated, and a comparison that
+  C++ refuses, and C diagnoses, where the two pointers' types differ. A
+  `void*` passes. `1 ? (array) : (Type*)NULL` would do the same, but TI's
+  `cl6x` warns of a constant condition. `test/cpp/cpp_elements.cpp` holds
+  the check for each module, where every compiler refuses.
+- **An element may have any size.** `algo_sort` and `algo_reverse` refused
+  one over 256 bytes, the first only where two had to be swapped. They swap
+  with `core/memory.h`'s `mem_swap`, a larger element in pieces.
+- **A sequence can be filtered in place**, at each level: the generic
+  function's contract failed at the first element that stays where it is.
 
 ---
 

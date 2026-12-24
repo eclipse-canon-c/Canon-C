@@ -31,6 +31,12 @@
  * there is no benefit to continuing once the output is saturated).
  * Relative order of matching elements is always preserved.
  *
+ * In place:
+ * ────────────────────────────────────────────────────────────────────────────
+ * out may be base itself: written is never above i, so that an element is
+ * written where it was read, or before it. Where it was read it is not
+ * copied: mem_copy refuses a region that overlaps itself.
+ *
  * Truncation behavior:
  * ────────────────────────────────────────────────────────────────────────────
  * When the output buffer fills before all input is consumed, the function
@@ -100,7 +106,8 @@
  * Parameter order follows the C standard library destination-first convention
  * (memcpy, algo_map): output buffer first, then input buffer.
  *
- * @param out       Caller-provided output buffer (borrowed, writable)
+ * @param out       Caller-provided output buffer (borrowed, writable; may be
+ *                  base)
  * @param out_cap   Maximum elements out can hold (0 is valid — returns 0)
  * @param base      Pointer to first input element (borrowed, read-only)
  * @param len       Number of input elements (0 is valid — returns 0)
@@ -114,22 +121,22 @@
  * @pre base != NULL, unless len == 0     — triggers require_msg
  * @pre pred != NULL      — triggers require_msg
  * @pre elem_size > 0     — triggers require_msg
+ * @pre out is base, or does not overlap it: another overlap loses elements
+ *      not yet read
  *
  * Performance:
  * - Time best:  O(1) — len == 0 or out_cap == 0 (immediate return before
  *                       any iteration)
- * - Time worst: O(n) — all n elements checked; occurs when no element
- *                       matches (full scan, 0 copies) or when all match
- *                       and out_cap >= n (full scan, n copies)
- * - Time avg:   O(k) where k = position of last written element + 1;
- *                       scanning stops as soon as out_cap matches are found
+ * - Time worst: O(n) — all n elements checked, where the output does not
+ *                       fill before the last; stops where it does
  * - Space:      O(1) — no heap allocation, no recursion, constant stack
  *                       frame regardless of len or out_cap
  * - Pred calls: 0 (len == 0 or out_cap == 0) to n (all elements checked);
  *                       stops calling pred once out_cap matches are written;
  *                       pred is never called with a NULL elem pointer
  * - Copies:     at most min(matching_elements, out_cap) element copies;
- *                       each copy is elem_size bytes via mem_copy
+ *                       each copy is elem_size bytes via mem_copy; none
+ *                       for an element that stays in its place
  * - Stability:  relative order of matching elements is always preserved
  */
 ALGO_FILTER_LINKAGE usize algo_filter(
@@ -152,7 +159,8 @@ ALGO_FILTER_LINKAGE usize algo_filter(
     for (usize i = 0; i < len; i++) {
         const void* elem = ptr_elem_const(base, i, elem_size);
         if (pred(elem, ctx)) {
-            mem_copy(ptr_elem(out, written, elem_size), elem, elem_size);
+            void* slot = ptr_elem(out, written, elem_size);
+            if (slot != elem) { mem_copy(slot, elem, elem_size); }
             written++;
             if (written >= out_cap) { break; } /* output full — stop */
         }

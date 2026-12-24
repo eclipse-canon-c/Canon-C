@@ -445,6 +445,58 @@ static void test_point_struct(void)
     EXPECT(algo_is_sorted_slice_Point(empty, cmp_point_key, NULL) == true);
 }
 
+/* ── test_large_elements ─────────────────────────────────────────────────── */
+/* An element larger than mem_swap's buffer is swapped in pieces. It was a
+ * failed contract, and that only at the first swap: elements that came in
+ * order hid it (VERIFY-339). 512 bytes are two whole pieces, 300 one and a
+ * rest, 256 the buffer itself. */
+#define LARGE_MAX 512u
+#define LARGE_LEN 4u
+static u8 g_large[LARGE_LEN * LARGE_MAX];
+
+static int cmp_first_byte(const void* a, const void* b, void* ctx)
+{
+    (void)ctx;
+    return (int)*(const u8*)a - (int)*(const u8*)b;
+}
+
+/* Byte k of the element with this key: any that did not move shows. */
+static u8 large_byte(u8 key, usize k)
+{
+    return (u8)(((usize)key + k) & 0xFFu);
+}
+
+static bool large_is(usize elem_size, const u8* keys)
+{
+    for (usize e = 0; e < LARGE_LEN; e++) {
+        for (usize k = 0; k < elem_size; k++) {
+            if (g_large[e * elem_size + k] != large_byte(keys[e], k)) { return false; }
+        }
+    }
+    return true;
+}
+
+static void test_large_elements(void)
+{
+    static const usize sizes[]    = {256, 257, 300, LARGE_MAX};
+    static const u8    given[]    = {30, 10, 40, 20};
+    static const u8    in_order[] = {10, 20, 30, 40};
+
+    for (usize i = 0; i < sizeof(sizes) / sizeof(sizes[0]); i++) {
+        usize size = sizes[i];
+        EXPECT(size >= CANON_MEM_SWAP_MAX);      /* else this test is vacuous */
+        for (usize e = 0; e < LARGE_LEN; e++) {
+            for (usize k = 0; k < size; k++) {
+                g_large[e * size + k] = large_byte(given[e], k);
+            }
+        }
+        algo_sort(g_large, LARGE_LEN, size, cmp_first_byte, NULL, NULL);
+        EXPECT(large_is(size, in_order));
+        algo_sort(g_large, LARGE_LEN, size, cmp_first_byte, NULL, NULL);
+        EXPECT(large_is(size, in_order));
+    }
+}
+
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 int main(void)
 {
@@ -465,6 +517,7 @@ int main(void)
     test_typed_slice();
     test_context_parameter();
     test_point_struct();
+    test_large_elements();
 
     if (g_failed == 0) {
         printf("OK  sort_test  (all assertions passed)\n");
