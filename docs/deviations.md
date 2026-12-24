@@ -81069,3 +81069,41 @@ then brings with it, as VERIFY-186 did for VERIFY-187.
 
 **Not predicted**: which provers prove the new goals, which is what the
 agreement's pins need; times.
+
+---
+
+## VERIFY-355: Pre-registration — CodeQL's Second Build of the Library Held to Its Pins
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-355 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-352 and VERIFY-353, and VERIFY-354 and its change; none has run in CI. |
+| **Baseline**   | eb9f57f8 (VERIFY-353's change): `22` #2 and `8` #386, green. |
+| **Scope**      | `tools/codeql/`: `codeql.py`, `pins.txt` and `README.md`; a comment of `.github/workflows/codeql.yml`; a clause each of the workflows' map and `docs/verification.md`. No code of the library and no test changes. |
+| **Category**   | VERIFY-353's miss, X4, and what it measured first. |
+
+### What is decided
+
+- **`cpp-portable` is held** as the three others are. It found what `cpp`
+  finds, but for one place in `borrow_test.c`: there the test calls
+  `borrowed_slice_int_from_lifetime`, which in `cpp`'s build nothing calls.
+  That one finding less is right, and argued so by VERIFY-353's close.
+- **A build may have a pin of its own**: a line of `pins.txt` that names the
+  build stands in place of the language's for its file and query. Two lists
+  would say the other fifteen twice.
+
+### Measured here
+
+- **`codeql.py` on `22` #2's findings**, read back from its logs: all four
+  jobs "as pinned". Each C build with the other's findings fails, on that one
+  line; one finding more in `cpp-portable` fails it.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Z1 | **The workflows**: as VERIFY-354's Y1. | another set | H: `which_workflows.py` |
+| Z2 | **`22`**: its four jobs green, each "as pinned", their findings, files read and canaries #2's. | a red job, or another count | H: the same version on the same C code; one script changes |
+| Z3 | **`8`**: "CodeQL's pins: 11 pair(s), 17 finding(s); 1 line(s) of a build's own; 0 problem(s)"; all else as VERIFY-354's Y7. | another line, or a failure | H: run here |
