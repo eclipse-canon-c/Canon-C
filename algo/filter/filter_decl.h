@@ -55,9 +55,9 @@
 #include "core/primitives/compare.h"
 #include "core/ownership.h"
 
-/* In C++ not after filter.h, whose functions are the file's own: C's linkage
- * would contradict them (VERIFY-335). */
-#if !defined(__cplusplus) || !defined(CANON_ALGO_FILTER_H)
+/* Nothing after filter.h, whose functions are the file's own: C's linkage
+ * would contradict them in C++ (VERIFY-335). */
+#ifndef CANON_ALGO_FILTER_H
 CANON_C_BEGIN_
 
 /**

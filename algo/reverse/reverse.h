@@ -170,12 +170,20 @@
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macros — recommended for direct array use
 
-   The compiler checks that an array given holds Type, in the size it passes:
-   0u * sizeof((array) == (Type*)NULL) is 0, evaluates nothing, and compares
-   two pointers that must have one type. A void* passes, as anywhere in C.
+   The compiler checks that an array given holds Type.
    ════════════════════════════════════════════════════════════════════════════ */
 
-/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
+/* 0u, with a diagnostic from the compiler if p does not point to Type: two
+ * pointers that must have one type are compared, and neither is evaluated. A
+ * void* passes, as anywhere in C (VERIFY-339). Not under Visual C++'s
+ * /analyze, which would warn of the operator inside sizeof wherever a macro
+ * is used (C6334; VERIFY-340). */
+#ifdef _PREFAST_
+#  define ALGO_REVERSE_TYPE_CHECK_(p, Type)  0u
+#else
+/* NOLINTNEXTLINE(bugprone-sizeof-expression): it only compares two types */
+#  define ALGO_REVERSE_TYPE_CHECK_(p, Type)  (0u * sizeof((p) == (Type*)NULL))
+#endif
 
 /**
  * @def ALGO_REVERSE_TYPED(array, len, Type)
@@ -185,7 +193,7 @@
     do { \
         CANON_COPYABLE_(Type) \
         algo_reverse((array), (len), \
-            sizeof(Type) + (0u * sizeof((array) == (Type*)NULL))); \
+            sizeof(Type) + ALGO_REVERSE_TYPE_CHECK_(array, Type)); \
     } while (0)
 
 /**
@@ -194,10 +202,8 @@
  */
 #define ALGO_IS_PALINDROME_TYPED(array, len, Type, cmp, ctx) \
     algo_is_palindrome((array), (len), \
-        sizeof(Type) + (0u * sizeof((array) == (Type*)NULL)), \
+        sizeof(Type) + ALGO_REVERSE_TYPE_CHECK_(array, Type), \
         (cmp), (ctx))
-
-/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_REVERSE — typed slice variants per element type

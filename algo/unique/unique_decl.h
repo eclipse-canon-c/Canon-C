@@ -59,9 +59,9 @@
  * External function declaration
  * ========================================================================= */
 
-/* In C++ not after unique.h, whose functions are the file's own: C's linkage
- * would contradict them (VERIFY-335). */
-#if !defined(__cplusplus) || !defined(CANON_ALGO_UNIQUE_H)
+/* Nothing after unique.h, whose functions are the file's own: C's linkage
+ * would contradict them in C++ (VERIFY-335). */
+#ifndef CANON_ALGO_UNIQUE_H
 CANON_C_BEGIN_
 
 /**

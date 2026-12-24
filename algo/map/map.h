@@ -166,25 +166,31 @@
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macros
 
-   The compiler checks that an array given holds Type, in the size it passes:
-   0u * sizeof((array) == (Type*)NULL) is 0, evaluates nothing, and compares
-   two pointers that must have one type. A void* passes, as anywhere in C.
+   The compiler checks that an array given holds Type.
    ════════════════════════════════════════════════════════════════════════════ */
 
-/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
+/* 0u, with a diagnostic from the compiler if p does not point to Type: two
+ * pointers that must have one type are compared, and neither is evaluated. A
+ * void* passes, as anywhere in C (VERIFY-339). Not under Visual C++'s
+ * /analyze, which would warn of the operator inside sizeof wherever a macro
+ * is used (C6334; VERIFY-340). */
+#ifdef _PREFAST_
+#  define ALGO_MAP_TYPE_CHECK_(p, Type)  0u
+#else
+/* NOLINTNEXTLINE(bugprone-sizeof-expression): it only compares two types */
+#  define ALGO_MAP_TYPE_CHECK_(p, Type)  (0u * sizeof((p) == (Type*)NULL))
+#endif
 
 #define ALGO_MAP_TYPED(out, in, len, OutType, InType, fn, ctx) \
     algo_map((out), (in), (len), \
-        sizeof(OutType) + (0u * sizeof((out) == (OutType*)NULL)), \
-        sizeof(InType) + (0u * sizeof((in) == (InType*)NULL)), \
+        sizeof(OutType) + ALGO_MAP_TYPE_CHECK_(out, OutType), \
+        sizeof(InType) + ALGO_MAP_TYPE_CHECK_(in, InType), \
         (fn), (ctx))
 
 #define ALGO_MAP_INPLACE_TYPED(arr, len, Type, fn, ctx) \
     algo_map_inplace((arr), (len), \
-        sizeof(Type) + (0u * sizeof((arr) == (Type*)NULL)), \
+        sizeof(Type) + ALGO_MAP_TYPE_CHECK_(arr, Type), \
         (fn), (ctx))
-
-/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_MAP — from one slice into another

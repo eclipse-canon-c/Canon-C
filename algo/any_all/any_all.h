@@ -177,12 +177,20 @@
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macros — recommended for direct array use
 
-   The compiler checks that an array given holds Type, in the size it passes:
-   0u * sizeof((array) == (Type*)NULL) is 0, evaluates nothing, and compares
-   two pointers that must have one type. A void* passes, as anywhere in C.
+   The compiler checks that an array given holds Type.
    ════════════════════════════════════════════════════════════════════════════ */
 
-/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
+/* 0u, with a diagnostic from the compiler if p does not point to Type: two
+ * pointers that must have one type are compared, and neither is evaluated. A
+ * void* passes, as anywhere in C (VERIFY-339). Not under Visual C++'s
+ * /analyze, which would warn of the operator inside sizeof wherever a macro
+ * is used (C6334; VERIFY-340). */
+#ifdef _PREFAST_
+#  define ALGO_ANY_ALL_TYPE_CHECK_(p, Type)  0u
+#else
+/* NOLINTNEXTLINE(bugprone-sizeof-expression): it only compares two types */
+#  define ALGO_ANY_ALL_TYPE_CHECK_(p, Type)  (0u * sizeof((p) == (Type*)NULL))
+#endif
 
 /**
  * @def ALGO_ANY_TYPED(items, len, Type, pred, ctx)
@@ -201,7 +209,7 @@
  */
 #define ALGO_ANY_TYPED(items, len, Type, pred, ctx) \
     algo_any((items), (len), \
-        sizeof(Type) + (0u * sizeof((items) == (Type*)NULL)), \
+        sizeof(Type) + ALGO_ANY_ALL_TYPE_CHECK_(items, Type), \
         (pred), (ctx))
 
 /**
@@ -221,10 +229,8 @@
  */
 #define ALGO_ALL_TYPED(items, len, Type, pred, ctx) \
     algo_all((items), (len), \
-        sizeof(Type) + (0u * sizeof((items) == (Type*)NULL)), \
+        sizeof(Type) + ALGO_ANY_ALL_TYPE_CHECK_(items, Type), \
         (pred), (ctx))
-
-/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_ANY_ALL — typed slice variants per element type

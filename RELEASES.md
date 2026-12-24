@@ -84,7 +84,7 @@ not changed.
 | `algo_find_index_slice_T(…)`, `algo_find_sorted(…)`, `ALGO_FIND_SORTED_TYPED(…)`, `algo_find_sorted_slice_T(…)`, `CANON_USIZE_MAX` if there is none | an `option_usize`: `option_usize_unwrap_or(…, CANON_USIZE_MAX)` gives the old value (API-004) |
 | `r = ALGO_FOLD_RESULT(acc, a, n, T, fn, ctx);`, `r = ALGO_FOLD_RESULT_VEC(acc, v, T, fn, ctx);` | `ALGO_FOLD_RESULT(acc, a, n, T, fn, ctx, r);`, `ALGO_FOLD_RESULT_VEC(acc, v, T, fn, ctx, r);`, as they were with `CANON_NO_GNU_EXTENSIONS` (API-004) |
 | a function given to one of `algo/`'s `_TYPED` macros with the element's own type, `int cmp(const int*, const int*, void*)` | one of the type the generic function takes, `int cmp(const void*, const void*, void*)`: the macros cast it, and calling it so was undefined (API-004) |
-| an array given to one of `algo/`'s `_TYPED` macros with the name of another type, `ALGO_SORT_TYPED(longs, n, int, cmp, NULL)` | the name of the array's own type: the compiler compares the two, and warns of the call or refuses it. It compiled, and read and wrote by the size of the type named (VERIFY-339) |
+| an array given to one of `algo/`'s `_TYPED` macros with the name of another type, `ALGO_SORT_TYPED(longs, n, int, cmp, NULL)` | the name of the array's own type: the compiler compares the two, and warns of the call or refuses it, but not under Visual C++'s `/analyze` (VERIFY-340). It compiled, and read and wrote by the size of the type named (VERIFY-339) |
 | `ALGO_SORT_SWAP_BUF_SIZE`, `ALGO_REVERSE_SWAP_BUF_SIZE`, defined by the program | nothing: an element may have any size (VERIFY-339) |
 
 What `str_view_t`'s functions are on a `str_t`:

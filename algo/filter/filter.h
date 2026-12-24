@@ -176,12 +176,20 @@
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macro — recommended for direct array use
 
-   The compiler checks that an array given holds Type, in the size it passes:
-   0u * sizeof((array) == (Type*)NULL) is 0, evaluates nothing, and compares
-   two pointers that must have one type. A void* passes, as anywhere in C.
+   The compiler checks that an array given holds Type.
    ════════════════════════════════════════════════════════════════════════════ */
 
-/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
+/* 0u, with a diagnostic from the compiler if p does not point to Type: two
+ * pointers that must have one type are compared, and neither is evaluated. A
+ * void* passes, as anywhere in C (VERIFY-339). Not under Visual C++'s
+ * /analyze, which would warn of the operator inside sizeof wherever a macro
+ * is used (C6334; VERIFY-340). */
+#ifdef _PREFAST_
+#  define ALGO_FILTER_TYPE_CHECK_(p, Type)  0u
+#else
+/* NOLINTNEXTLINE(bugprone-sizeof-expression): it only compares two types */
+#  define ALGO_FILTER_TYPE_CHECK_(p, Type)  (0u * sizeof((p) == (Type*)NULL))
+#endif
 
 /* sizeof(Type), with the check that DEFINE_ALGO_FILTER makes in C++. It is in
  * a lambda: the macro below is an expression, and a static_assert is not. */
@@ -212,11 +220,9 @@
     algo_filter( \
         (out), (out_cap), \
         (in), (in_len), \
-        ALGO_FILTER_SIZEOF_(Type) + (0u * sizeof((out) == (Type*)NULL)) \
-            + (0u * sizeof((in) == (Type*)NULL)), \
+        ALGO_FILTER_SIZEOF_(Type) + ALGO_FILTER_TYPE_CHECK_(out, Type) \
+            + ALGO_FILTER_TYPE_CHECK_(in, Type), \
         (pred), (ctx))
-
-/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_FILTER — typed slice variants per element type

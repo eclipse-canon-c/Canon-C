@@ -1091,7 +1091,7 @@ what a search returns that found nothing.
 
 | Field          | Value                                                             |
 | -------------- | ----------------------------------------------------------------- |
-| Status         | Shipped (VERIFY-330, VERIFY-339)                                  |
+| Status         | Shipped (VERIFY-330, VERIFY-339, VERIFY-340)                      |
 | Scope          | `algo/`'s nine modules                                            |
 | Category       | A — Public API shape. See `docs/decision-families.md`.            |
 | Cross-refs     | API-003, the same review of `util/`; VERIFY-330, the change and its pins; `RELEASES.md`, "Since v1.3.0". |
@@ -1187,7 +1187,9 @@ promise. Three answers of the author's came of it:
   (Type*)NULL)` in it now: 0, with nothing evaluated, and a comparison that
   C++ refuses, and C diagnoses, where the two pointers' types differ. A
   `void*` passes. `1 ? (array) : (Type*)NULL` would do the same, but TI's
-  `cl6x` warns of a constant condition. `test/cpp/cpp_elements.cpp` holds
+  `cl6x` warns of a constant condition. Visual C++'s `/analyze` warns of the
+  operator inside `sizeof`, wherever a macro is used (C6334), so under it
+  the comparison is left out (VERIFY-340). `test/cpp/cpp_elements.cpp` holds
   the check for each module, where every compiler refuses.
 - **An element may have any size.** `algo_sort` and `algo_reverse` refused
   one over 256 bytes, the first only where two had to be swapped. They swap

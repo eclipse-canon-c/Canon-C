@@ -161,19 +161,27 @@
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macros — recommended for direct array use
 
-   The compiler checks that an array given holds Type, in the size it passes:
-   0u * sizeof((array) == (Type*)NULL) is 0, evaluates nothing, and compares
-   two pointers that must have one type. A void* passes, as anywhere in C.
+   The compiler checks that an array given holds Type.
    ════════════════════════════════════════════════════════════════════════════ */
 
-/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
+/* 0u, with a diagnostic from the compiler if p does not point to Type: two
+ * pointers that must have one type are compared, and neither is evaluated. A
+ * void* passes, as anywhere in C (VERIFY-339). Not under Visual C++'s
+ * /analyze, which would warn of the operator inside sizeof wherever a macro
+ * is used (C6334; VERIFY-340). */
+#ifdef _PREFAST_
+#  define ALGO_SORT_TYPE_CHECK_(p, Type)  0u
+#else
+/* NOLINTNEXTLINE(bugprone-sizeof-expression): it only compares two types */
+#  define ALGO_SORT_TYPE_CHECK_(p, Type)  (0u * sizeof((p) == (Type*)NULL))
+#endif
 
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define ALGO_SORT_TYPED(base, len, Type, cmp, ctx) \
     do { \
         CANON_COPYABLE_(Type) \
         usize _asl_len  = (usize)(len); \
-        usize _asl_size = sizeof(Type) + (0u * sizeof((base) == (Type*)NULL)); \
+        usize _asl_size = sizeof(Type) + ALGO_SORT_TYPE_CHECK_(base, Type); \
         if (_asl_len <= (usize)ALGO_SORT_STACK_TEMP_MAX) { \
             Type _asl_tmp[ALGO_SORT_STACK_TEMP_MAX]; \
             algo_sort((base), _asl_len, _asl_size, \
@@ -186,10 +194,8 @@
 
 #define ALGO_IS_SORTED_TYPED(base, len, Type, cmp, ctx) \
     algo_is_sorted((base), (usize)(len), \
-        sizeof(Type) + (0u * sizeof((base) == (Type*)NULL)), \
+        sizeof(Type) + ALGO_SORT_TYPE_CHECK_(base, Type), \
         (cmp), (ctx))
-
-/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_SORT — typed slice variants per element type

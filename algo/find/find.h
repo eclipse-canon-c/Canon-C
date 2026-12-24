@@ -173,12 +173,24 @@ CANON_OPTION(usize)
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macro — recommended for direct array use
 
-   The compiler checks that an array given holds Type, in the size it passes:
-   0u * sizeof((array) == (Type*)NULL) is 0, evaluates nothing, and compares
-   two pointers that must have one type. A void* passes, as anywhere in C.
+   The compiler checks that an array given holds Type.
    ════════════════════════════════════════════════════════════════════════════ */
 
-/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
+/* 0u, with a diagnostic from the compiler if p does not point to Type, or,
+ * for the output, to a pointer to a const Type: two pointers that must have
+ * one type are compared, and neither is evaluated. A void* passes, as
+ * anywhere in C (VERIFY-339). Not under Visual C++'s /analyze, which would
+ * warn of the operator inside sizeof wherever a macro is used (C6334;
+ * VERIFY-340). */
+#ifdef _PREFAST_
+#  define ALGO_FIND_TYPE_CHECK_(p, Type)  0u
+#  define ALGO_FIND_OUT_CHECK_(p, Type)   0u
+#else
+/* NOLINTBEGIN(bugprone-sizeof-expression): each only compares two types */
+#  define ALGO_FIND_TYPE_CHECK_(p, Type)  (0u * sizeof((p) == (Type*)NULL))
+#  define ALGO_FIND_OUT_CHECK_(p, Type)   (0u * sizeof((p) == (Type const**)NULL))
+/* NOLINTEND(bugprone-sizeof-expression) */
+#endif
 
 /**
  * @def ALGO_FIND_TYPED(base, len, Type, pred, ctx, out_index, out_elem_ptr)
@@ -201,13 +213,11 @@ CANON_OPTION(usize)
 #define ALGO_FIND_TYPED(base, len, Type, pred, ctx, out_index, out_elem_ptr) \
     algo_find( \
         (base), (len), \
-        sizeof(Type) + (0u * sizeof((base) == (Type*)NULL)) \
-            + (0u * sizeof((out_elem_ptr) == (Type const**)NULL)), \
+        sizeof(Type) + ALGO_FIND_TYPE_CHECK_(base, Type) \
+            + ALGO_FIND_OUT_CHECK_(out_elem_ptr, Type), \
         (pred), (ctx), \
         (out_index), \
         (const void**)(out_elem_ptr))
-
-/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_FIND — typed slice + option variants per element type

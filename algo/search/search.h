@@ -182,45 +182,50 @@
 /* ════════════════════════════════════════════════════════════════════════════
    Typed macros — recommended for direct array use
 
-   The compiler checks that the array and the key are of Type, in the size it
-   passes: 0u * sizeof((key) == (Type*)NULL) is 0, evaluates nothing, and
-   compares two pointers that must have one type. A void* passes, as anywhere
-   in C.
+   The compiler checks that the array and the key are of Type.
    ════════════════════════════════════════════════════════════════════════════ */
 
-/* NOLINTBEGIN(bugprone-sizeof-expression): it only compares two types */
+/* 0u, with a diagnostic from the compiler if p does not point to Type: two
+ * pointers that must have one type are compared, and neither is evaluated. A
+ * void* passes, as anywhere in C (VERIFY-339). Not under Visual C++'s
+ * /analyze, which would warn of the operator inside sizeof wherever a macro
+ * is used (C6334; VERIFY-340). */
+#ifdef _PREFAST_
+#  define ALGO_SEARCH_TYPE_CHECK_(p, Type)  0u
+#else
+/* NOLINTNEXTLINE(bugprone-sizeof-expression): it only compares two types */
+#  define ALGO_SEARCH_TYPE_CHECK_(p, Type)  (0u * sizeof((p) == (Type*)NULL))
+#endif
 
 #define ALGO_LOWER_BOUND_TYPED(array, len, Type, key, cmp, ctx) \
     algo_lower_bound((array), (usize)(len), \
-        sizeof(Type) + (0u * sizeof((array) == (Type*)NULL)) \
-            + (0u * sizeof((key) == (Type*)NULL)), \
+        sizeof(Type) + ALGO_SEARCH_TYPE_CHECK_(array, Type) \
+            + ALGO_SEARCH_TYPE_CHECK_(key, Type), \
         (key), (cmp), (ctx))
 
 #define ALGO_UPPER_BOUND_TYPED(array, len, Type, key, cmp, ctx) \
     algo_upper_bound((array), (usize)(len), \
-        sizeof(Type) + (0u * sizeof((array) == (Type*)NULL)) \
-            + (0u * sizeof((key) == (Type*)NULL)), \
+        sizeof(Type) + ALGO_SEARCH_TYPE_CHECK_(array, Type) \
+            + ALGO_SEARCH_TYPE_CHECK_(key, Type), \
         (key), (cmp), (ctx))
 
 #define ALGO_FIND_SORTED_TYPED(array, len, Type, key, cmp, ctx) \
     algo_find_sorted((array), (usize)(len), \
-        sizeof(Type) + (0u * sizeof((array) == (Type*)NULL)) \
-            + (0u * sizeof((key) == (Type*)NULL)), \
+        sizeof(Type) + ALGO_SEARCH_TYPE_CHECK_(array, Type) \
+            + ALGO_SEARCH_TYPE_CHECK_(key, Type), \
         (key), (cmp), (ctx))
 
 #define ALGO_BINARY_SEARCH_TYPED(array, len, Type, key, cmp, ctx) \
     algo_binary_search((array), (usize)(len), \
-        sizeof(Type) + (0u * sizeof((array) == (Type*)NULL)) \
-            + (0u * sizeof((key) == (Type*)NULL)), \
+        sizeof(Type) + ALGO_SEARCH_TYPE_CHECK_(array, Type) \
+            + ALGO_SEARCH_TYPE_CHECK_(key, Type), \
         (key), (cmp), (ctx))
 
 #define ALGO_EQUAL_RANGE_TYPED(array, len, Type, key, cmp, ctx, out_range) \
     algo_equal_range((array), (usize)(len), \
-        sizeof(Type) + (0u * sizeof((array) == (Type*)NULL)) \
-            + (0u * sizeof((key) == (Type*)NULL)), \
+        sizeof(Type) + ALGO_SEARCH_TYPE_CHECK_(array, Type) \
+            + ALGO_SEARCH_TYPE_CHECK_(key, Type), \
         (key), (cmp), (ctx), (out_range))
-
-/* NOLINTEND(bugprone-sizeof-expression) */
 
 /* ════════════════════════════════════════════════════════════════════════════
    DEFINE_ALGO_SEARCH — typed slice variants per element type
