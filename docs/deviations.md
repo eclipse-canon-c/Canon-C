@@ -79679,6 +79679,7 @@ it has not run yet (VERIFY-324's S8).
 | **ID**         | VERIFY-342 |
 | **Date**       | 2026-12-24 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-340 and VERIFY-341, and VERIFY-343 and its change; none has run in CI. |
+| **Status update** | 2026-12-24 — Scored: K1 to K8 MATCH. CLOSED: eight of eight ("Scored", below). Visual C++'s `/analyze` reads the typed macros' check of a type and says nothing of it: its 17 findings are the pinned ones, all in the tests. The Status above is the record as committed. |
 | **Baseline**   | 586f1538 (the changes of VERIFY-340 and VERIFY-341): `1` #185, `2` #274, `3` #193, `8` #379, `17` #103, `20` #13 and `21` #5, all green. |
 | **Scope**      | Eight `X.h` of `algo/`, fold's apart, which has no typed macro. The step "Which checks of a pointer's type /analyze takes" of `3`'s job `msvc-analyze`, removed. API-004 in `docs/design-decisions.md` and one line of `RELEASES.md`. |
 | **Category**   | The end of VERIFY-340: "gives the check to `/analyze` as well if one of the ways is silent there". |
@@ -79749,6 +79750,34 @@ more, and the pointer of another type is still named (C4133).
 
 **Not predicted**: times, and GitHub's notices of queue times; the processor
 that `armhf-native`'s legs meet.
+
+### Scored (2026-12-24)
+
+The push of 443bae8a, 0036db87, 7c7bdb11, 56705a77, 21516cc7 and 9b5fbd45,
+this record's change and VERIFY-343's, started `1` #186, `2` #275, `3` #194,
+`8` #380, `17` #104, `20` #14 and `21` #6, each at its first attempt; all
+concluded "success" but `20`, where Ubuntu's mirror stalled in one job before
+its tests (VERIFY-343's close).
+
+| # | scored |
+|---|--------|
+| K1 | **MATCH.** The seven, `20` for VERIFY-343, and no other; the push's five earlier commits started none. |
+| K2 | **MATCH.** "17 finding(s): 0 in the library's headers, 17 in the tests, 0 outside the repository; C6262 15, C6011 2; build exit 0", "as pinned"; no C6334, and no notice "msvc type checks" any more. |
+| K3 | **MATCH.** The 28 green, their notices #193's. |
+| K4 | **MATCH.** Its 41 jobs green, its ten notices #185's. |
+| K5 | **MATCH.** Its 125 jobs green, 333 of 334 notices #274's; the other is `armhf-native`'s, one of whose legs met a processor with a 32-bit mode this time. |
+| K6 | **MATCH.** Thirty jobs green, all 41 notices #5's. |
+| K7 | **MATCH.** Both jobs green, no annotation; the 207 lines of the checks and the 93 of the coverage report as run here. |
+| K8 | **MATCH.** Both notices #103's. |
+
+Eight of eight.
+
+**A correction.** VERIFY-340's close counts "100 jobs" of `2` #274: it has
+125, all green, as #275 has. The list was read to its first page, which holds
+a hundred. The notices were all read.
+
+**Closed.** The check of `algo/`'s typed macros holds under every compiler of
+CI, `/analyze` among them.
 
 ---
 
