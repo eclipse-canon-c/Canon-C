@@ -80524,3 +80524,63 @@ mistakes on Windows kept 29 jobs from running.
 
 **Closed.** The names were wrong and are not kept: VERIFY-349 gives Clang on
 Windows a job of its own.
+
+---
+
+## VERIFY-349: Pre-registration — The Repair of `1 · Build & test`: Clang on Windows in a Job of Its Own, `clang-cl`, and MSVC's Jobs as They Were
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-349 |
+| **Date**       | 2026-12-24 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and the closes of VERIFY-347 and VERIFY-348; none has run in CI. |
+| **Baseline**   | 5d8c681d (VERIFY-348's change): `1` #188, red, and `8` #383, green; and `1` #187, the last green one, at 01e3beae. |
+| **Scope**      | `.github/workflows/ci.yml`: its new job `clang-cl`, and the Windows steps of `build` and `lifetime-debug`. The workflows' map, `docs/architectures.md`, `docs/implementation-defined.md`, `docs/status.md` and `docs/verification.md`, a line in each. No code of the library and no test changes. |
+| **Category**   | VERIFY-348's misses, S2 to S5; to-do items '71 and '10. |
+
+### What is decided
+
+- **`build` and `lifetime-debug` are MSVC's alone on Windows**, by the steps
+  they had until VERIFY-348, letter for letter. Their four jobs named `clang`
+  there, which MSVC built, go.
+- **`clang-cl`, a job of its own**, takes their place: Release and Debug, with
+  `CANON_LIFETIME` off and at `debug`, four jobs. It is as `win32` and
+  `win-arm64` are: it needs `build`, and no other job needs it, so that what
+  fails there stops nothing else. It checks that CMake's compiler is Clang
+  with MSVC's command line, and posts the version and what CTest passed.
+- **Its script is bash's**, as the other two's: what it does can be tried where
+  it is written, and was.
+- **The C library's word against `strncpy`, `fopen` and `tmpfile`** is taken
+  away by the library's own macro for it, `_CRT_SECURE_NO_WARNINGS`, which
+  Clang's message names. It is the job's, not `CMakeLists.txt`'s: there
+  `/wd4996` says the same already, to a compiler it reaches.
+
+`1` stays at 41 jobs: ten of `build`, ten of `lifetime-debug`, four of
+`clang-cl`, and seventeen others.
+
+### Measured here
+
+- **The Windows steps of `build` and `lifetime-debug`** against those of
+  ddd67945, whose workflow ran green in `1` #187: no difference.
+- **`clang-cl`'s two scripts, by bash, with stand-ins for `cmake` and
+  `ctest`**: the options as meant; the notice with 63 of 63, and with 61 of 63
+  and exit 8 where two tests fail; an error where the compiler is not Clang,
+  and where Clang does not take MSVC's command line. shellcheck finds nothing.
+- **From `1` #188**: every one of the 63 programs compiles there, by Clang
+  22.1.3, but for the 31 errors on the three functions, in Release and in
+  Debug.
+- **`-m32` with both sanitizers**: 65 of 65, as VERIFY-348 has it.
+- `8`'s steps at a commit of this push: 29 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **The workflows**: this push starts `1` and `8`, by its last commit, and no other; `1` has 41 jobs. | another set | H: `which_workflows.py` |
+| T2 | **`build` and `lifetime-debug`**: twenty jobs green; the four on Windows by MSVC, "100% tests passed out of 63", as #187's. | a red job, or another compiler | H: the steps are #187's |
+| T3 | **`clang-cl`**: four jobs green, each notice "Clang 22.1.3, MSVC's command line and C library; 63 of 63 tests passed", the version aside. | a warning, a test that fails, or a job that does not end | M: with lifetime off all but the three functions is known to compile; no test has run |
+| T4 | **`build-32bit`**: Debug green with "out of 65", Release with "out of 63". | a red job, or another count | H: run here |
+| T5 | **`1`'s other fifteen jobs** green, their notices #187's. | a red job, or another notice | H |
+| T6 | **`8`**: its three jobs green, no annotation; Record coverage's report as run here, the bases aside; the checks' lines #383's but the bases and "58765 .github/workflows/ci.yml". | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: times.
