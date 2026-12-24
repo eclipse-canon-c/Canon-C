@@ -79399,6 +79399,7 @@ that ran it. The two objections are repaired in VERIFY-340.
 | **ID**         | VERIFY-340 |
 | **Date**       | 2026-12-24 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, VERIFY-339's close, and VERIFY-341 and its change; none has run in CI. |
+| **Status update** | 2026-12-24 — Scored: I1 to I9 MATCH. CLOSED: nine of nine ("Scored", below). `3` is green, its three red jobs among them, and `/analyze` said which ways of writing the check it takes: with a second pair of parentheses it is silent and still names the wrong type. VERIFY-342 writes the macros so and removes the step that asked. The Status above is the record as committed. |
 | **Baseline**   | 12624a70 (VERIFY-339's change): `1` #184, `2` #273, `8` #378, `17` #102 and `21` #4 green; `3` #192 red in three jobs of 29. ee9e66e0: `3` #191 green. |
 | **Scope**      | Eight `X.h` and eight `X_decl.h` of `algo/`, fold's apart, which has neither the check nor the test. One step more in `3`'s job `msvc /analyze`, for this run only, and what its MISRA step prints of its count. API-004 in `docs/design-decisions.md`, and a line of `RELEASES.md`. |
 | **Category**   | Repair of VERIFY-339, whose H8 missed. |
@@ -79504,6 +79505,36 @@ Neither is a fault in what the library does.
 **Not predicted**: what the new notice says of the other six ways; times, and
 GitHub's notices of queue times; the processor that `armhf-native`'s legs
 meet.
+
+### Scored (2026-12-24)
+
+The push of 51a5b0f1, 073f42a7, 9b6d80c9, dcdfe645 and 586f1538, this record's
+change and VERIFY-341's, started `1` #185, `2` #274, `3` #193, `8` #379, `17`
+#103, `20` #13 and `21` #5, each at its first attempt; all concluded "success".
+
+| # | scored |
+|---|--------|
+| I1 | **MATCH.** The seven, `20` for VERIFY-341, and no other; the push's four earlier commits started none. |
+| I2 | **MATCH.** The three jobs are green. "17 finding(s): 0 in the library's headers, 17 in the tests, 0 outside the repository; C6262 15, C6011 2; build exit 0", "as pinned". |
+| I3 | **MATCH.** It begins "one pair: C6334, wrong pointer C4133 C6334". |
+| I4 | **MATCH.** Green, the notices #192's: "real 68; canary 3; total 71", "real 69; canary 3; total 72", "MC/DC 2342 / 2456". |
+| I5 | **MATCH.** Its 41 jobs green, its ten notices #184's. |
+| I6 | **MATCH.** Its 100 jobs green, 332 of 334 notices #273's; the two others are `armhf-native`'s, whose processor has no 32-bit mode this time in two of the three legs. |
+| I7 | **MATCH.** Thirty jobs green, all 41 notices #4's. |
+| I8 | **MATCH.** Both jobs green, no annotation; the 207 lines of the checks and the 87 of the coverage report as run here. |
+| I9 | **MATCH.** Both notices #102's. |
+
+Nine of nine.
+
+**What the step measured**, on Visual C++'s `/analyze`: six ways of writing the
+comparison are silent for a right pointer and give C4133 for a wrong one. The
+first of them, "two pairs: none, wrong pointer C4133", differs from the way
+the macros were written by one pair of parentheses: `sizeof((p) == q)` has the
+warning, `sizeof(((p) == q))` has not.
+
+**Closed.** The other five need an array, a condition, a literal of C99 or a
+pragma. VERIFY-342 takes the second pair, so that who analyzes a program with
+Visual C++ has the check too, and removes the step.
 
 ---
 
