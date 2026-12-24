@@ -1,7 +1,7 @@
 name: "1 · Build & test"
-# Builds and runs the test suite: Linux, Windows (MSVC, MinGW, Cygwin),
-# FreeBSD and macOS (Apple silicon and Intel), Release and Debug with
-# sanitizers; i386, on Linux and on FreeBSD's 32-bit libraries, and
+# Builds and runs the test suite: Linux, Windows (MSVC, Clang, MinGW,
+# Cygwin), FreeBSD and macOS (Apple silicon and Intel), Release and Debug
+# with sanitizers; i386, on Linux and on FreeBSD's 32-bit libraries, and
 # 32-bit Windows with MSVC; Windows on Arm64 with MSVC (VERIFY-265);
 # Valgrind; libFuzzer; the lifetime token under concurrency and the
 # lifetime-debug build. Start here.
@@ -132,14 +132,33 @@ jobs:
             -S "${{ github.workspace }}"
       - name: Configure CMake (Windows)
         if: runner.os == 'Windows'
+        # The clang leg is Clang's, clang-cl, by the toolset Visual Studio has
+        # for it, ClangCL (VERIFY-348). Visual Studio's generator takes the
+        # compiler from the toolset and never from CMAKE_C_COMPILER: the leg
+        # was MSVC's a second time until then (VERIFY-074).
         shell: pwsh
         run: |
           $sanitizers = if ("${{ matrix.build_type }}" -eq "Debug") { "ON" } else { "OFF" }
-          cmake -B "${{ steps.strings.outputs.build-output-dir }}" `
-            -DCMAKE_C_COMPILER=${{ matrix.c_compiler }} `
+          $compiler = if ("${{ matrix.c_compiler }}" -eq "clang") { @("-T", "ClangCL") } else { @("-DCMAKE_C_COMPILER=${{ matrix.c_compiler }}") }
+          cmake -B "${{ steps.strings.outputs.build-output-dir }}" @compiler `
             -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} `
             -DENABLE_SANITIZERS="$sanitizers" `
             -S "${{ github.workspace }}"
+      - name: The compiler is the leg's (Windows, VERIFY-348)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          LEG: build (windows-latest, ${{ matrix.build_type }}, ${{ matrix.c_compiler }})
+          WANT: ${{ matrix.c_compiler == 'clang' && 'Clang' || 'MSVC' }}
+        run: |
+          cc=$(ls build/CMakeFiles/*/CMakeCCompiler.cmake)
+          id=$(sed -nE 's/^set\(CMAKE_C_COMPILER_ID "([^"]*)"\)$/\1/p' "$cc")
+          version=$(sed -nE 's/^set\(CMAKE_C_COMPILER_VERSION "([^"]*)"\)$/\1/p' "$cc")
+          echo "$LEG: ${id:-no compiler} $version"
+          [ "$id" = "$WANT" ] || { echo "::error::$LEG: the C compiler is ${id:-not named}, not $WANT"; exit 1; }
+          if [ "$id" = Clang ]; then
+            echo "::notice::$LEG: Clang $version, clang-cl, by Visual Studio's ClangCL toolset"
+          fi
       - name: Build
         run: cmake --build "${{ steps.strings.outputs.build-output-dir }}" --config ${{ matrix.build_type }}
       - name: Test
@@ -158,9 +177,10 @@ jobs:
   #    both 32-bit and 64-bit platforms") actually runs, instead of being
   #    asserted from a 64-bit-only matrix.
   #
-  #    Sanitizers OFF: -m32 ASan/UBSan need the 32-bit runtime libs and are
-  #    historically flaky to stand up. Once green, -m32 UBSan (the higher-
-  #    value one for width-dependent overflow/shift UB) can be a follow-up.
+  #    Debug with ASan and UBSan, as the build job's Linux legs, since
+  #    VERIFY-348: an overflow or a shift that is undefined only where
+  #    size_t or long has 32 bits is found where they do. gcc-multilib
+  #    brings both libraries at 32 bits.
   # -------------------------------------------------------------------------
   build-32bit:
     needs: build
@@ -182,7 +202,7 @@ jobs:
             -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
             -DCMAKE_C_FLAGS="-m32" \
             -DCMAKE_EXE_LINKER_FLAGS="-m32" \
-            -DENABLE_SANITIZERS=OFF \
+            -DENABLE_SANITIZERS=${{ matrix.build_type == 'Debug' && 'ON' || 'OFF' }} \
             -S "${{ github.workspace }}"
       - name: Build
         run: cmake --build build --config ${{ matrix.build_type }}
@@ -1156,15 +1176,31 @@ jobs:
             -S "${{ github.workspace }}"
       - name: Configure CMake (Windows, CANON_LIFETIME=debug)
         if: runner.os == 'Windows'
+        # The clang leg by the ClangCL toolset, as the build job's.
         shell: pwsh
         run: |
           $sanitizers = if ("${{ matrix.build_type }}" -eq "Debug") { "ON" } else { "OFF" }
-          cmake -B "${{ steps.strings.outputs.build-output-dir }}" `
-            -DCMAKE_C_COMPILER=${{ matrix.c_compiler }} `
+          $compiler = if ("${{ matrix.c_compiler }}" -eq "clang") { @("-T", "ClangCL") } else { @("-DCMAKE_C_COMPILER=${{ matrix.c_compiler }}") }
+          cmake -B "${{ steps.strings.outputs.build-output-dir }}" @compiler `
             -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} `
             -DCANON_LIFETIME=debug `
             -DENABLE_SANITIZERS="$sanitizers" `
             -S "${{ github.workspace }}"
+      - name: The compiler is the leg's (Windows, VERIFY-348)
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          LEG: lifetime-debug (windows-latest, ${{ matrix.build_type }}, ${{ matrix.c_compiler }})
+          WANT: ${{ matrix.c_compiler == 'clang' && 'Clang' || 'MSVC' }}
+        run: |
+          cc=$(ls build/CMakeFiles/*/CMakeCCompiler.cmake)
+          id=$(sed -nE 's/^set\(CMAKE_C_COMPILER_ID "([^"]*)"\)$/\1/p' "$cc")
+          version=$(sed -nE 's/^set\(CMAKE_C_COMPILER_VERSION "([^"]*)"\)$/\1/p' "$cc")
+          echo "$LEG: ${id:-no compiler} $version"
+          [ "$id" = "$WANT" ] || { echo "::error::$LEG: the C compiler is ${id:-not named}, not $WANT"; exit 1; }
+          if [ "$id" = Clang ]; then
+            echo "::notice::$LEG: Clang $version, clang-cl, by Visual Studio's ClangCL toolset"
+          fi
       - name: Build
         run: cmake --build "${{ steps.strings.outputs.build-output-dir }}" --config ${{ matrix.build_type }}
       - name: Test

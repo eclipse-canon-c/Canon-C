@@ -30,8 +30,9 @@ glibc and with musl; macOS; Windows with MSVC, at x64 and since VERIFY-179
 at x86, and with MinGW-w64's GCC, and under Cygwin with Cygwin's
 (VERIFY-126); FreeBSD with its Clang, at x86-64 (VERIFY-133) and at i386
 on its 32-bit libraries (VERIFY-137);
-with GCC, Clang and CompCert. CI's Windows jobs named `clang` build with MSVC
-(VERIFY-074), so Clang is not run on Windows. On Cortex-M0+, Cortex-M4
+with GCC, Clang and CompCert; and Windows with Clang, clang-cl, since
+VERIFY-348: until then CI's Windows jobs named `clang` built with MSVC
+(VERIFY-074). On Cortex-M0+, Cortex-M4
 and Cortex-M7 it runs under QEMU with newlib, where its five checks of `rename` fail
 through QEMU's semihosting, and is not built with picolibc, which has no
 `rename` (`tools/cortexm/pins.txt`), nor on bare-metal AArch64,
