@@ -79160,3 +79160,181 @@ Four of four.
 
 **Closed.** The tests of Canon-C as C++ fail the push on every compiler that
 runs them. `algo/` is read next: VERIFY-339.
+
+---
+
+## VERIFY-339: Pre-registration — `algo/` Read Function by Function Against Its Comments: Elements of Any Size Sorted and Reversed, Filtering in Place, Typed Macros That Check the Type, Declarations That Go With Their Header; Six Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-339 |
+| **Date**       | 2026-12-24 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it and with VERIFY-338's close; neither has run in CI. |
+| **Baseline**   | 420f434f (VERIFY-338's change): `8` #377, `17` #101 and `21` #3 green. ee9e66e0 (VERIFY-337's change): `1` #183, `2` #272 and `3` #191 green. |
+| **Scope**      | `algo/`'s 45 files: `algo_sort`, `algo_reverse` and `algo_filter`; the 20 typed macros; each `X.h` after its `X_decl.h`, each `X_defn.h` with it; `fold_decl.h`; comments in all nine modules. Five tests, `test/cpp/cpp_elements.cpp` and its cases in `CMakeLists.txt`, and a line of `3`'s list of Cppcheck's false positives. `tools/size/`, `tools/metrics/` and `tools/misra/pins.txt`. The README, `RELEASES.md`, API-004 in `docs/design-decisions.md`, `docs/code-size.md`, `docs/traceability.md`, `docs/misra-campaign.md`, `docs/power-of-ten.md`, and the notes of five MISRA records in this file. Nothing of `core/`, `semantics/`, `data/` or `util/`. |
+| **Category**   | The second half of what `RELEASES.md` asks for before v2.0.0, "reviewed function by function against what their comments promise"; `util/`'s was VERIFY-328. `algo/` is tested, not proved: its verification comes later. |
+
+### What was found
+
+The nine modules, 40 functions and 20 macros, were read on 2026-12-24. The
+logic holds: 9,100 random cases of the sixteen generic functions, compared
+with plain versions written here, at element sizes from 1 to 256 bytes, gave
+no difference. What did not hold:
+
+- **`algo_sort` refused an element over 256 bytes only at its first swap.**
+  An array already in order hid it. With the checks off, the swap wrote past
+  its buffer. Its comment says that the contract is `algo_reverse`'s, which
+  checks at the start.
+- **`algo_filter` could not filter an array in place, and
+  `algo_filter_slice_T` could.** The generic function gave `mem_copy` one
+  region twice at the first element that stays where it is: "regions
+  overlap". No comment spoke of it.
+- **The typed macros were not "type-safe"**, nor "compile-time type safety",
+  as the README has them. The type went to `sizeof` alone:
+  `ALGO_REVERSE_TYPED(a, 4, long long)` on an array of `int` compiled in
+  silence, and wrote past it. Of the 28 pointers that the 20 macros take,
+  four were checked, the folds'.
+- **`ALGO_FOLD` did not use its `Type` at all**, and evaluated the array once
+  for each element. The other macros evaluate each argument once.
+- **In C++ the macros that move elements took any type.** Three
+  `std::string`s given to `ALGO_SORT_TYPED`, or to `ALGO_REVERSE_TYPED`, kept
+  their order, and the program ended with `free(): invalid pointer`.
+  `DEFINE_ALGO_SORT` refuses the type.
+- **`fold_decl.h` did not give `result_bool_Error`**, the name it says it is
+  there for. Nor did `fold_defn.h`.
+- **An `X_decl.h` followed by its `X.h` did not compile**: the second made the
+  functions again, `static`. Whoever included a header that declares
+  `algo_sort`, as `sort_decl.h` tells it to, could not use `sort.h`'s macros.
+- **Comments.** A null array "is always a programming error, regardless of
+  len", which API-004 had changed. "No void*" of the slice functions, whose
+  comparators and predicates receive one, and ten of whose nineteen call the
+  generic function. "Eligible for auto-vectorization", of a loop that calls
+  a predicate. Definitions "intentionally re-includable", which a second
+  inclusion makes twice. And not said: that `ALGO_SORT_TYPED` takes its
+  whole buffer from the stack for any length, and that `algo_sort_slice_T`
+  sorts by insertion, O(n²), where its buffer is shorter than the slice.
+
+### What is decided
+
+By the author, 2026-12-24, asked of the first three: "Sort them too
+(Recommended)", "Allow it (Recommended)" and "Yes, check it (Recommended)".
+
+- **An element may have any size.** `algo_sort` and `algo_reverse` swap with
+  `core/memory.h`'s `mem_swap`, which is proved, a larger element in pieces
+  of `CANON_MEM_SWAP_MAX` bytes. `ALGO_SORT_SWAP_BUF_SIZE` and
+  `ALGO_REVERSE_SWAP_BUF_SIZE` go.
+- **`algo_filter`'s output may be its input**, at each level; no other
+  overlap.
+- **A typed macro has the compiler compare the types.** The size it passes is
+  `sizeof(Type) + (0u * sizeof((array) == (Type*)NULL))`: the same size, with
+  nothing more evaluated, and a comparison that C++ refuses and C diagnoses
+  where the two pointers' types differ. The folds initialize a `Type const*`
+  with the array, which evaluates it once too. A `void*` passes, as anywhere
+  in C. In C++ the four macros that move elements also ask that the type may
+  be copied byte for byte. The first form written, `1 ? (array) :
+  (Type*)NULL`, was given up: TI's `cl6x` warns of a constant condition
+  (#238-D, VERIFY-289), and its leg takes warnings for errors. clang-tidy
+  takes this one for a slip (`bugprone-sizeof-expression`): the eight headers
+  carry its marks, which hold in a user's file too.
+- **After its `X_decl.h`, an `X.h` adds its macros and slice functions to the
+  functions declared**, and makes none. Each `X_defn.h` includes its
+  `X_decl.h`, so that the definitions are compared with the declarations.
+- **`fold_decl.h` has `result_bool_Error`**, and `fold.h` gets it there.
+- **The comments say what the code does.**
+
+### Measured here
+
+- **Against plain versions**, on the change: 13,300 random cases at 19
+  element sizes from 1 to 1000 bytes, 300 elements at most, each buffer
+  allocated exactly, under the address and undefined-behaviour sanitizers,
+  with GCC and Clang, with the checks off, and with `CANON_MEM_SWAP_MAX` 16
+  and 512: no difference, in the results, the number of calls and the bytes
+  touched. A comparator that contradicts itself gives the same elements in
+  some order.
+- **Each documented precondition**, broken: 111 of 111 fail their contract,
+  with the message that names it; at its edge, a null pointer with the
+  length 0, 58 of 58 pass.
+- **The typed macros' check**, by eleven compilers, GCC 13 and 14, Clang 18,
+  TinyCC, MinGW's, and the cross GCCs for Arm, RISC-V and PowerPC, in C99
+  and C23, and `g++`, `clang++` and MinGW's `g++` in C++17: the 20 macros
+  used rightly, no diagnostic at `-Wall -Wextra -Wpedantic`; each of the 28
+  pointers of another type, a diagnostic from each compiler, an error in
+  C++. On the code as it was, 4 of the 28.
+- **The new tests on the old headers**: `sort_test`, `reverse_test` and
+  `filter_test` stop at their contracts, `fold_test` fails, and
+  `separate_compilation_test` does not compile.
+- **The suite**: by GCC 13 and Clang 18 in Release and in Debug with the
+  sanitizers, by GCC 14 at C11, C17 and C23, with lifetime tokens, and by
+  TinyCC: 63 of 63 each, 65 of 65 with the sanitizers.
+- **As C++**: by `21`'s own tool, GCC 13 at C++17, GCC 14 at C++20 and Clang 18
+  at C++23: 117 of 117 in Release, 119 of 119 with the sanitizers. The 22
+  new cases: each module's macros refuse an array of another type, and the
+  four that move elements a type that C++ copies with code.
+- **On bare metal under QEMU**, the whole suite: Cortex-M0+, M4 and M33 with
+  newlib and with picolibc, Cortex-R5 and R52, RV32 and RV64, and Xtensa's
+  lx106, four build types each: each as pinned.
+- **The nine fuzz twins** of `algo/`, 25 s each: no finding.
+- **What the Arm binaries hold**, as `2`'s `armel` and `armhf-v8` count it,
+  by Ubuntu's armel GCC, for the nine tests and the two that include all
+  nine modules: as before, but that `sort_test` holds an Armv6 instruction
+  at the ARM1136JF-S's Release builds.
+- **Size**: `algo_sort` and `algo_reverse` smaller as shipped, `algo_filter`
+  4 bytes more at `-Os`. The totals, `-Os` as shipped and with checks off,
+  then `-O2`: cortex-m0plus 46034, 31732, 63674 and 46338 bytes; cortex-m4
+  45476, 31702, 60878 and 44868; rv32imac 54326, 36702, 74204 and 52660.
+  "424594 tokens". Three rows of 63 change.
+- **Metrics**: "cyclomatic complexity 1: 213; 2 to 5: 583; 6 to 10: 109; 11
+  to 20: 15; over 20: 1; statements 9705 in all"; "up to 10: 615; 11 to 20:
+  183; 21 to 40: 99; 41 to 60: 20; over 60: 4". Three functions change.
+- **Coverage**: MC/DC 2342 of 2456: `filter_impl.h` and `reverse_impl.h` 10
+  of 10 to 12 of 12, `sort_impl.h` 38 of 38 to 40 of 40, and no other row.
+- **MISRA**: the job's whole scan, "real 68; canary 3; total 71", and as a
+  32-bit platform "real 69; canary 3; total 72", as pinned: one 5.7 fewer,
+  `fold_impl.h`'s, and `fold.h`'s 2.3 at `fold_decl.h`. Two marks of
+  MISRA-DEV-012 more, one of MISRA-DEV-014 fewer.
+- **The analyzers**: `gcc -fanalyzer` and `clang --analyze` one finding each,
+  the pinned ones; clang-tidy and its CERT C checks nothing; Cppcheck 2.13.0
+  nothing, `separate_compilation_api.h` now in the list of files whose
+  slices it reads wrongly (`returnDanglingLifetime`).
+- **The tiers**: 88 headers, 76 freestanding and 12 refused, with GCC and
+  Clang; each `X_defn.h` alone at `-Wmissing-prototypes` too, which had
+  warned of it.
+- **CompCert at `aarch64-macos`**, read, not run. A test whose `EXPECT`
+  prints three values stops there where its `main` has a frame over 512
+  bytes. `reverse_test`'s `main` lowers the stack pointer by 552 bytes at
+  #191 and `sort_test`'s by 1528, both among the nineteen that stop, and
+  `mem_swap`'s buffer is as large as the ones it replaces. The new test in
+  `separate_compilation_test` sets `ALGO_SORT_STACK_TEMP_MAX` to 8, so that
+  its `main` stays under.
+- **`which_workflows.py`**: `1`, `2`, `3`, `8`, `17` and `21`.
+- **`8`'s steps**, at a commit of the change: 28 steps, 0 failed; each
+  line of the checks #377's, but the bases and the three that H12 names.
+- **`17`'s two checks**: #101's two lines.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| H1 | **The workflows**: `1`, `2`, `3`, `8`, `17` and `21` run from the push, and no other; its earlier commits start none. | another set | H: `which_workflows.py` |
+| H2 | **`1`**: green; its notices #183's, "63 of 63 tests passed" at `win32`, `win-arm64` and `freebsd` among them; the compilers' versions, MSYS2's cache warnings and GitHub's notices of queue times aside. | a failure, or another notice or annotation | M–H: Visual C++ does not run here, and reads `sizeof` of a comparison in each macro |
+| H3 | **`2`'s test legs**: each of #272's notices "63 tests, N passed, …" again, "as pinned", times aside. The five changed tests pass wherever they are built. | another notice, or a difference from a pin | M–H: run here at Cortex-M, RISC-V and Xtensa |
+| H4 | **`2`'s other counts of the tests**, #272's, but `armel`'s ARM1136JF-S in Release, with and without lifetime tokens: "Armv6 instructions in 13", for 12. | another count | M–H: counted here with the same GCC |
+| H5 | **`2`'s compile and tier checks**: #272's lines; every unit compiles at `c6000`, `c29`, `e200` and the ten bare-metal targets, but `random_test.c` at `e200` as pinned. | another line, or a failure | M–H: TI's and NXP's compilers do not run here |
+| H6 | **`2`'s size and metrics**: as Measured here, "as pinned: 63 rows, 882 figures" and "metrics pins: as pinned, 921 functions, complexity and statements" among them; `algo_filter` sixth of the ten most complex, 13; the build cost's times and slowest header aside. | another figure | M–H: the job's Frama-C is 29, this one's 25 |
+| H7 | **`2`'s other jobs**: green; their notices #272's; times, the processors of `armhf-native`, GitHub's notices of queue times and its cache's warnings aside; no other annotation. | a failure, or another notice or annotation | M–H: GitHub's runners and the vendors' downloads |
+| H8 | **`3`'s analyzers and coverage**: green; "real 68; canary 3; total 71" and "real 69; canary 3; total 72", as pinned; "MC/DC 2342 / 2456; " and #191's eight rows; every other notice of them #191's, MSVC's 17 findings among them. | a failure, or another notice | H for what ran here; M for MSVC's `/analyze` and Cppcheck 2.19 |
+| H9 | **`3`'s CompCert**: green; every leg "as pinned", its notice #191's. | a leg not as pinned, or another notice | M–H: CompCert does not run here |
+| H10 | **The preludes**: at `aarch64-macos`, "19 of N functions store through a stack pointer not 16-aligned, in 19 test(s): " #191's nineteen `main`s; at the two AArch64 Linux legs, "1 of N" and "0", as #191's. N, and how many leave it unaligned between two instructions, are not predicted. | another count of functions that store, or another test named | M: `reverse_test`'s `main` is 40 bytes over the line |
+| H11 | **`21`**: thirty jobs green. The notices #3's, with 117 of 117 tests for 95 of 95, 119 of 119 with the sanitizers for 97 of 97, and 54 of 54 at `msvc`'s C++17 for 32 of 32; `headers`' and `cortex-m`'s as they were; compilers' versions and queue times aside. | a red job, or another count | M–H: Apple's Clang, MinGW and Visual C++ refuse the wrong types too, but were not asked here |
+| H12 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; its checks' lines #377's but the bases and "pins: unix64, 39 pair(s), 68 finding(s); unix32, 40 pair(s), 69 finding(s); 0 problem(s)", "workflow lists: 21 workflows, 946 files their jobs read against their paths: 0 problem(s)" and "274190 .github/workflows/analysis.yml". | a failure, an annotation, or another line | H: run here |
+| H13 | **`17`**: green; its two notices #101's. | another notice, or a failure | H: run here |
+
+**Not predicted**: how many functions CompCert's preludes read; the times;
+the compilers' versions; GitHub's notices of queue times.
+
+### What follows
+
+If they hold, `algo/` and `util/` do what their comments say, as far as two
+readings saw, and `RELEASES.md` has that condition met. Their proofs come
+later. Next, ThreadX in software: its Cortex-R port under an emulator, its
+SMP kernel, and its Windows port with Visual C++.
