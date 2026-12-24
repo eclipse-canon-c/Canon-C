@@ -80020,3 +80020,114 @@ files, and nothing held those.
 and a job that is green by one is what the change is for. A package server
 other than Ubuntu's, Cygwin's, MSYS2's or a vendor's, can still turn a job
 red. Times, and GitHub's notices of queue times.
+
+---
+
+## VERIFY-345: Pre-registration — '98, ThreadX on Windows: the Adapter on ThreadX's Windows Ports, at x64 and x86 and at x64 for Several Cores, Built by Visual C++ and Run in CI, With the Guide's Section on It
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-345 |
+| **Date**       | 2026-12-24 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, after VERIFY-344 and its change; none has run in CI. |
+| **Baseline**   | 9b5fbd45: `20` #14, green at its second attempt, `8` #380 and `17` #104, green. |
+| **Scope**      | `tools/threadx/adapter.py`, its leg `windows`, and `analysis.py`, its `visual_c()`. `adapter_test.c`, `outside_test.c`, `smp_test.c` and the guide's two examples, made to run on Windows too. `20`'s job `adapter-windows`. The guide, `tools/threadx/README.md`, the README, the workflows' map and a line of `docs/misra-campaign.md`. `canon_threadx.h` is not changed. |
+| **Category**   | To-do item '98, by the author's word of 2026-12-23: everything that is software. Nothing of ThreadX, and nothing of Visual C++'s, is built or run in the workspace that wrote this record. |
+
+### What is missing
+
+ThreadX has simulators for a PC, to develop and test an application on before
+there is a board: its Linux port, on which most of `20` runs, and its Windows
+ports, at x64 and x86, and at x64 for several cores. Canon-C's own tests run on
+Windows, with Visual C++, in `1`, `2`, `3` and `21`; its ThreadX adapter has
+not been compiled there. ThreadX's own CI has no job for its Windows ports.
+
+### What is decided
+
+- **A job `adapter-windows`**, a job a port: `x64` (`ports/win64/vs_2022`),
+  `x86` (`ports/win32/vs_2019`) and `smp-x64` (`ports_smp/win64/vs_2022`, four
+  cores), each built by ThreadX's CMake files with ThreadX's own toolchain
+  file and Ninja, by the newest Visual C++ of GitHub's runner. Nothing is
+  installed: the runner has all of it.
+- **The programs are the other legs'**: the test, both ways, as C and as
+  C++17; `smp_test.c` for several cores; the two examples; `outside_test.c`,
+  its five places; the compile the header must refuse. They are built at the
+  options `CMakeLists.txt` gives Canon-C's own tests there, `/W4 /WX` with its
+  four exceptions, and `/O2`, with ThreadX's directories as external ones:
+  its `tx_port.h` includes `windows.h`.
+- **Visual C++'s `/analyze`** reads the header in place of the other
+  analyzers, which these runners do not have; it must also find a null pointer
+  written through in a copy of it.
+- **The leg goes on after a failure** and fails at its end, unlike the others:
+  what Visual C++ says is known only in CI, and one run should say all of it. A
+  program it warns of is built again without `/WX`, and run.
+
+### What Windows asks of the programs
+
+Read from ThreadX's sources, and from Microsoft's documentation:
+
+- **The interrupt.** `outside_test.c` has the tick's interrupt run a witness by
+  the linker's `--wrap`, which Microsoft's has not. ThreadX's readme for the
+  32-bit port shows how an application makes an interrupt of its own: a thread
+  of Windows' between `_tx_thread_context_save()` and
+  `_tx_thread_context_restore()`, as the tick itself is one. The program makes
+  such a one there.
+- **Before `tx_kernel_enter()`** the lock that stands for the interrupts is a
+  critical section of Windows' the ports for one core have not made yet.
+  Entering it waits for good, or ends the program by an access violation,
+  0xC0000005: either way nothing runs on, and the leg takes both and says
+  which. The port for several cores has a lock of its own that needs no
+  making: there the handler goes through to its end.
+- **The end of the program.** The tick stops the thread that runs, for a
+  moment, and lets it go on. On the port for several cores the two are on
+  different processors: a thread that calls `exit()` in that moment is
+  stopped, takes the tick's thread away, and is never let go on. Seen here
+  under Wine, once in 60 runs. Every program now ends with ThreadX's
+  interrupts off, on every port: the tick cannot begin.
+- **The output.** Microsoft's C library ends a program that gives `setvbuf()`
+  a size of 0, and has no buffer by the line: the examples give it `BUFSIZ`,
+  as good everywhere else, and the tests take no buffer there.
+
+### Measured here
+
+- **On stand-ins**: GCC 13 for Windows in place of Visual C++, Wine 9.0 in
+  place of Windows, both Ubuntu's packages, and a small kernel of mine in
+  place of ThreadX, whose threads are Windows' and whose tick stops the one
+  that runs, for one core and for four. `adapter.py windows x64` and `windows
+  smp-x64`, whole, return 0: the test's "183 checks, 183 as expected" and 144,
+  `smp_test.c`'s 57 and 46, each as C and as C++17; both examples' `.out`;
+  `outside_test.c` 5 of 5 on both, x64's with the access violation, and with a
+  wait in its place. With a warning made up, the leg says it, runs the rest,
+  and fails. Every program compiles at x86 too, C and C++17.
+- **The end of the program**: 300 runs of the test for several cores and 420
+  of five others with the interrupts off first: none hangs.
+- **The headers after `windows.h`**: no name of Canon-C's that the adapter
+  includes is a macro of `windows.h`'s, GCC's copy of it.
+- **`adapter.py`'s other legs** on my stand-ins, ten of them, on Linux and
+  under QEMU: their notices as before. `setvbuf()` with `BUFSIZ` by newlib on
+  the Cortex-M0+ and M4 and by picolibc on RISC-V and the Cortex-R5: as with
+  0.
+- **ThreadX's tree on Windows**: none of its 9028 names is one that Windows
+  refuses, no two differ by case alone, and the longest has 119 characters.
+- **What cannot be measured here**: Visual C++'s warnings and `/analyze`, its
+  linker, the runner's `vcvarsall.bat`, and ThreadX's Windows ports themselves.
+- `8`'s steps at a commit of this push: 28 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| P1 | **The workflows**: this change starts `8`, `17` and `20`; `20`'s 25 jobs are #14's twenty-two and `adapter-windows`'s three. | another job, or one missing | H: `which_workflows.py` |
+| P2 | **ThreadX's Windows ports build**, by Visual C++, the first notice of each: "built by its CMake with cmake/win64.cmake", at `x86` "cmake/win32.cmake", and at `smp-x64` "for several cores, THREADX_SMP". | a port that does not configure or build | M: ThreadX says that they build with Visual Studio 2022 and 2019; the runner's is newer |
+| P3 | **The adapter's test** on each, at `/W4 /WX`: "183 checks, 183 as expected" and "144 checks, 144 as expected" at `x64` and `smp-x64`, "184 checks, 184 as expected" and "145 checks, 145 as expected" at `x86`; the same as C++17. | a warning, another count, a check that differs, or a run that does not end | M: Canon-C's headers are clean there, the adapter was never compiled by Visual C++ |
+| P4 | **`smp_test.c`** at `smp-x64`: "57 checks, 57 as expected" and "46 checks, 46 as expected"; the same as C++17. | another count, a check that differs, or a run that does not end | M–L: ThreadX's simulator for several cores on a runner with four processors |
+| P5 | **The examples**: "2 of 2 exit 0 and print their .out" on each. | one that does not | M–H |
+| P6 | **A check that fails outside a thread**: "5 of 5 as expected" on each; which of the two the programs for one core do before `tx_kernel_enter()`, wait or end by the access violation, is Windows' and not predicted. | another count | M: run here on stand-ins |
+| P7 | **What reads the header**: refused by its `#error` on each; `/analyze`: "0 finding(s)" in Canon-C's headers and the control "found, C6011"; what it finds in the programs' own code is not predicted. | a finding, or the control not found | M |
+| P8 | **`20`'s other jobs**: green, their 166 notices #14's but for the sizes, and at `m4` the NUCLEO-F446RE's sizes and SHA-256 sums; the two probes still say that they do not run. | a red job, or another notice | H: the changed programs run here on the stand-ins |
+| P9 | **`8`**: as VERIFY-344's N7 says, "20704 .github/workflows/threadx.yml" among its lines. | a failure, an annotation, or another line | H: run here |
+| P10 | **`17`**: green, its two notices #104's. | another notice, or a failure | H: run here |
+
+**Not predicted**: each program's size; times; the version of Visual C++. If a
+job fails, its notices say how far each program came, and the next record
+follows from that.
