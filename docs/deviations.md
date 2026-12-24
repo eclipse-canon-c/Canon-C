@@ -79504,3 +79504,108 @@ Neither is a fault in what the library does.
 **Not predicted**: what the new notice says of the other six ways; times, and
 GitHub's notices of queue times; the processor that `armhf-native`'s legs
 meet.
+
+---
+
+## VERIFY-341: Pre-registration — '96, ThreadX on Cortex-R: the Adapter's Test and the Guide's Examples on ThreadX's Cortex-R5 and Cortex-R52 Ports under QEMU, Each Without the FPU and With It, a Job a Core in `20 · ThreadX`
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-341 |
+| **Date**       | 2026-12-24 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, after VERIFY-340 and its change; none has run in CI. |
+| **Baseline**   | `20` #12 (ee9e66e0) green, its last run; `8` #378 and `17` #102 (12624a70) green. |
+| **Scope**      | `tools/threadx/cortex_r.c` and `cortex_r_irq.S`, new: what an application gives ThreadX's Cortex-R ports, on QEMU's `versatilepb`. `tools/threadx/cortex-r.cmake`, `cortex-r5.cmake`, `cortex-r5f.cmake`, `cortex-r52.cmake` and `cortex-r52f.cmake`, new. `tools/threadx/adapter.py`: `cortex-r CORE`. `20`'s job `adapter-cortex-r`. A comment of `integrations/threadx/canon_threadx.h`; the guide, `tools/threadx/README.md`, the README, the workflows' map and `NOTICE.md`. |
+| **Category**   | To-do item '96, by the author's word of 2026-12-23: everything that is software. Nothing of ThreadX is built or run in the workspace that wrote this record. |
+
+### What is missing
+
+The adapter runs on ThreadX's Linux port, on five of its Cortex-M ports and
+on its two for RISC-V. Canon-C's own tests run on two real-time cores more,
+the Cortex-R5F and the Cortex-R52 (VERIFY-113), and ThreadX has a port for
+each. The first thing to find out was whether QEMU can run them: Canon-C's
+Cortex-R tests run on its empty machine, which has a core and memory, and
+neither a timer nor an interrupt controller, both of which ThreadX's tick
+needs.
+
+- QEMU 8.2's one board with a Cortex-R5F, `xlnx-zcu102`, connects its
+  interrupt controller to the four Cortex-A53s alone; it has none with a
+  Cortex-R52.
+- Its `versatilepb`, an Arm926 board, takes the core it is given, either of
+  these too, and has a timer, an SP804, and an interrupt controller, a PL190.
+  No real board is like it: it is a core, memory, a timer and an interrupt
+  line, which is what the ports need.
+
+### What is decided
+
+- **The cores**, four, a job each: `r5` and `r52`, the soft-float ABI, as
+  ThreadX's own toolchain files build the two ports; `r5f` and `r52f`, hard
+  float, VFPv3-D16 and FPv5-D16, with `TX_ENABLE_VFP_SUPPORT`, by which the
+  ports keep the FPU's registers. ThreadX's file for the R52 has that as an
+  option; its file for the R5 has not, though the port does.
+- **The toolchain**, that of Canon-C's own tests there: Ubuntu's
+  `arm-none-eabi-gcc` 13.2.1 and picolibc 1.8.6. The library is built as
+  Arm code, as ThreadX builds it, the programs as Thumb code, as those tests
+  are.
+- **What an application gives the ports**, two files, for both cores.
+  `cortex_r.c`: `_tx_initialize_low_level`, in C, after ThreadX's examples:
+  interrupts off, the scheduler's stack, the first byte after `.bss`, and
+  the timer at ThreadX's 100 ticks a second, its interrupt the only one on.
+  `cortex_r_irq.S`: the interrupt taken as the ports ask, and the modes. A
+  Cortex-R52 starts in Hyp mode, where the start file leaves it and the
+  ports cannot run: it goes on in Supervisor mode. IRQ mode gets a stack.
+  The interrupt comes by the vector table of picolibc's start file, whose
+  entry for it a program may define; a fault goes to its handlers, which
+  print the registers and end the run with exit status 1.
+- **With the FPU, every thread calls `tx_thread_vfp_enable()` first**, by the
+  linker's `--wrap`: the ports keep the registers of the threads that have,
+  and of no other. The programs are not changed. The guide says that an
+  application's threads must, where they use floating point. No program here
+  does: what the two legs hold is the ABI and the port as it is built for
+  it, not that a value outlives a switch.
+- **`adapter-cortex-r`**, a job a core, its packages from the cache entry of
+  `2 · Platforms`' `cortex-r` job.
+
+### Measured here
+
+- **The two files**, at Canon-C's warnings, for the four builds, with
+  stand-ins of mine for the port's save, restore and tick, on QEMU 8.2.2:
+  Supervisor mode, IRQ and FIQ off, on return; 200 ticks in 2.01 to 2.03 s
+  of the board's own clock; fourteen registers and the flags unchanged
+  through 20 million rounds under some forty ticks; after 3.5 ticks with
+  interrupts off, one tick at once; an undefined instruction, in the program
+  and in the tick, reported by picolibc's handler with its address and the
+  registers, exit status 1. An address where the board has nothing reads 0:
+  it raises no abort.
+- **The leg, end to end, at the four cores**, with stand-ins for ThreadX's
+  library, for the test and for the examples' kernel: `adapter.py cortex-r`
+  returns 0, eight notices each; `outside_test.c`, the real one, "5 of 5 as
+  expected"; the header refused with error checking off; Cppcheck's MISRA
+  addon, on my stand-in for ThreadX's headers, "0 finding(s)", the planted
+  violations found. The test itself and the examples compile for the four
+  builds, C and C++, without a diagnostic, against that stand-in.
+- **The toolchain files**, on a CMake project of mine: each builds C and
+  assembly for its core, Armv7-R or Armv8-R, at its ABI, the FPU's
+  instructions assembled where there is one, and `TX_ENABLE_VFP_SUPPORT`
+  there for C and for assembly alike, `r52f`'s by the option the port's own
+  `CMakeLists.txt` reads.
+- **ThreadX's sources, read**: what each port takes and gives, its frames,
+  that its `tx_port.h` declares nothing Canon-C's warnings name. Not built.
+- `8`'s steps at a commit of this push: 28 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| J1 | **The workflows**: this change starts `20`, and `8` and `17` with VERIFY-340's; `20`'s nineteen jobs are #12's fifteen and `adapter-cortex-r`'s four. | another job, or one missing | H: `which_workflows.py` |
+| J2 | **ThreadX's two ports build** with the four toolchain files, without the FPU and with it: each leg's first notice, "built by its CMake with cortex-r5.cmake" and the three like it. | a port that does not configure or build | M–H: read, never built here |
+| J3 | **The adapter's test** on each of the four: "184 checks, 184 as expected" with contracts on and "145 checks, 145 as expected" under `CANON_NO_REQUIRE`, as at i386 and on Cortex-M; the same as C++17. | another count, a check that differs, or a run that does not end | M–H: the kernel's own switches run for the first time here |
+| J4 | **The examples**: "2 of 2 exit 0 and print their .out" on each. | one that does not | M–H |
+| J5 | **A check that fails outside a thread**: "5 of 5 as expected" on each. | another count | M–H: run here on a stand-in |
+| J6 | **What reads the header** on each: refused by its `#error`; "0 finding(s), rules 15.5 and 2.5 aside" and "23, 23 and 23 of 23 found"; "Cppcheck's own errors and warnings: 0". | a finding, or a planted one missed | M–H: ThreadX's headers for these ports not read by it before |
+| J7 | **`20`'s other jobs**: green, their 106 notices #12's; the two probes still say that they do not run. | a red job, or another notice | H: nothing they build changed but a comment |
+| J8 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; the checks' lines #378's but the bases, what VERIFY-340 names, and "workflow lists: 21 workflows, 947 files their jobs read against their paths: 0 problem(s)" and "16684 .github/workflows/threadx.yml". | a failure, an annotation, or another line | H: run here |
+| J9 | **`17`**: green, its two notices #102's. | another notice, or a failure | H: run here |
+
+**Not predicted**: each program's size; times. If a leg fails, what it prints
+says where: the ports have not run anywhere this project has seen.
