@@ -80334,3 +80334,67 @@ minute.
 for several and at x86, are three more builds of ThreadX the adapter is
 tested on, twenty-two in all. Which of the two things taken out had hung the
 program stays open, and is said in the guide.
+
+---
+
+## VERIFY-347: Pre-registration — '64: the Idioms Catalogue Rebuilt, Its Self-Test Repaired, and Run by `8 · Records` on Every Push That Changes What It Reads
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-347 |
+| **Date**       | 2026-12-24 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the close of VERIFY-346, and VERIFY-348 and its change; none has run in CI. |
+| **Baseline**   | ddd67945 (VERIFY-346's change): `8` #382, green. |
+| **Scope**      | `tools/idioms/`: `catalogue.json`, the self-test and its out-of-vocabulary program, and the README; `8`'s new job `idioms`; the workflows' map. No code of the library, no proof and no pin changes. |
+| **Category**   | To-do item '64, by the author's answer of 2026-12-24: "Check it on every push". |
+
+### What is wrong
+
+`tools/idioms/catalogue.json` lists the kinds of ACSL and of C that the proof
+jobs' units use. The project's paper counts with it what a program would bring
+that no proof here has met. Nothing in CI ran its self-test, and it has fallen
+behind twice: for about 125 records until VERIFY-183 (2026-12-04), and again
+since. Three of the self-test's checks fail at ddd67945:
+
+- **The catalogue does not rebuild as committed**: the proof job
+  `frama-c-saturating` (VERIFY-316) is not in it, nor is its header.
+- **The out-of-vocabulary program**, inside the repository and copied out of
+  it, does not report two headers the test expects. It includes
+  `util/str/intern.h`, which since VERIFY-329 includes no other header of
+  `util/`.
+
+### What is decided
+
+- **`8 · Records` runs the self-test**, as a job of its own, `idioms`. Its
+  paths already name what the test reads: the library, `vmacros/`, `tools/`
+  and the workflows. The runner has Clang 18, with which the catalogue is
+  built.
+- **What follows from it**: a push that changes what a proof job's unit is
+  made of brings the catalogue rebuilt, by `python3 tools/idioms/extract.py
+  catalogue`, twenty seconds. The test says so where it fails.
+- **The comparison takes the whole catalogue** but its `meta`, the commit and
+  the Clang it was built with. Until now it compared the kinds and the list
+  of files; which jobs use a kind could go stale unseen.
+- **The out-of-vocabulary program includes `util/str/str_split.h`**, which
+  includes `str.h` and `str_view.h`: three headers no proof covers, by one
+  include, as the test was meant.
+
+### Measured here
+
+- **The catalogue at ddd67945**: 29 jobs and 57 files, one more of each,
+  `frama-c-saturating` and `core/primitives/saturating.h`; 44 kinds of ACSL,
+  22 of C and 9 of families, as before.
+- **The self-test**, with Clang 18.1.3: every check passes, in 20 seconds.
+  With one of the catalogue's lists changed by hand it fails, names the list
+  and gives the command.
+- `8`'s steps at a commit of this push: 29 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| R1 | **The workflows**: this change starts `8`, with VERIFY-348's `1`, and no other. The push's earlier commits start none. | another set | H: `which_workflows.py` |
+| R2 | **`idioms`** green: "ALL TESTS PASSED", with "rebuilt catalogue equals the committed one" and 28 units at "n = 0". | a check that fails | H: the runner's Clang is the version used here |
+| R3 | **`8`'s other two jobs** green, no job with an annotation; Record coverage's report as run here, the bases aside; the checks' lines #382's but the bases, "workflow lists: 21 workflows, 955 files their jobs read against their paths: 0 problem(s)", "57365 .github/workflows/ci.yml" and "17949 .github/workflows/records.yml". | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: times.
