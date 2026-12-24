@@ -7,6 +7,7 @@ against ThreadX itself, at the pin (VERIFY-321).
     python3 tools/threadx/adapter.py riscv rv32imac|rv32imafdc|rv64imac|rv64imafdc
     python3 tools/threadx/adapter.py cortex-r r5|r5f|r52|r52f
     python3 tools/threadx/adapter.py smp linux-x86_64|linux-i386|cortex-a9
+    python tools/threadx/adapter.py windows x64|x86|smp-x64
 
 Each leg fetches ThreadX by threadx.py, the pinned commit by its hash,
 checked against its pinned manifest, and builds its library as ThreadX's
@@ -89,12 +90,25 @@ port takes from an application. Besides the test, whose threads are then all
 kept to core 0, each leg builds smp_test.c, a thread on each core, the same
 ways, and runs it.
 
+"windows PORT" is ThreadX's port for Windows, on Windows, as "linux" is its
+port for Linux (VERIFY-345): at x64 with ThreadX's cmake/win64.cmake, at x86
+with its cmake/win32.cmake, and at x64 for several cores, as "smp" has them.
+It is built by Visual C++, whose own vcvarsall.bat sets it up here, and
+Ninja, as ThreadX's scripts for Windows build it; and so is the test, both
+ways, at the options of Canon-C's own tests there, /W4 /WX and what
+CMakeLists.txt leaves out of them, with ThreadX's directories as external
+ones (/external:W0): tx_port.h includes windows.h. What a program prints is
+compared with "\r\n" read as "\n". The first thing to go wrong does not end
+this leg: a program that warns is built once more without /WX and run, the
+rest is run too, and the leg fails at its end.
+
 Each leg also builds the test as C++17, both ways: the same file, as a C++
 program's own would include canon_threadx.h, by the C++ compiler of the
 leg's GCC at the same warnings, without exceptions and RTTI and with
 ThreadX's directories as system ones, linked by the C one, so that the hook
-must have its C name, and run; "linux" compiles it with clang++ too. A leg
-fails as for the C build (VERIFY-336).
+must have its C name, and run; "linux" compiles it with clang++ too. On
+"windows" that is /std:c++17, by the one compiler for both. A leg fails as
+for the C build (VERIFY-336).
 
 Each leg builds the guide's examples too, docs/threadx/examples/*.c, as
 the test is built, with contracts on, runs each, and compares what it
@@ -111,15 +125,19 @@ if one prints anything but what outside_text() gives, or ends otherwise. On
 "smp" what stops is every core that calls ThreadX: a thread that does, on a
 core of its own, must stop with the tick and the timer, and one that does
 not must run on. On the Cortex-A9 a control has the handler leave ThreadX's
-lock out, in a timer's function: the first must then run on too.
+lock out, in a timer's function: the first must then run on too. On
+"windows", for one core, the program whose check fails before
+tx_kernel_enter() may also end by an access violation, in Windows' critical
+section, which the port has not made yet: the notice says which it did.
 
 Each leg then compiles the test once more, ThreadX's error checking turned
 off by TX_DISABLE_ERROR_CHECKING, which canon_threadx.h must refuse, and has
 the static analyzers read the header against the port's own headers, by
 analysis.py: MISRA C:2012 by Cppcheck's addon on every leg, and on "linux"
 GCC's -fanalyzer, clang --analyze, and clang-tidy with .clang-tidy's checks
-and CERT C's (VERIFY-332). A leg fails if the test compiles so, or if an
-analyzer finds anything in the header.
+and CERT C's (VERIFY-332); on "windows" it is Visual C++'s /analyze in their
+place. A leg fails if the test compiles so, or if an analyzer finds anything
+in the header.
 
 Each leg posts its results as notices.
 """
@@ -226,6 +244,22 @@ VFP_WRAP = '-Wl,--wrap=_tx_thread_shell_entry'      # cortex_r.c's, with an FPU
 # whose four cores all start at the program's entry point. thread=multi: each
 # in a thread of its own, QEMU's default for them on an x86_64 host.
 SMP = ('linux-x86_64', 'linux-i386', 'cortex-a9')
+# ThreadX's Windows ports (VERIFY-345): for each leg, what vcvarsall.bat is
+# asked for, a compiler that runs at x64 and what it builds for; ThreadX's
+# toolchain file; and whether it is for several cores.
+WINDOWS = {
+    'x64': ('x64', 'win64.cmake', False),
+    'x86': ('x64_x86', 'win32.cmake', False),
+    'smp-x64': ('x64', 'win64.cmake', True),
+}
+# Visual C++'s options for Canon-C's own tests, CMakeLists.txt's, and those
+# of its tests as C++ (21 · C++).
+CL = ['/nologo', '/W4', '/WX', '/wd4127', '/wd4996', '/wd4146', '/wd4308', '/O2']
+LENIENT = [o for o in CL if o != '/WX']
+CL_CXX = ['/TP', '/std:c++17', '/EHsc', '/wd4611', '/wd4551', '/wd4505',
+          '/DTX_ENABLE_CONST_NAMES']
+CL_SAYS = re.compile(r' ?: (?:warning|error|fatal error) C\d{4}: ')
+ACCESS_VIOLATION = 0xC0000005       # a program's exit status, as Windows gives it
 A9_FLAGS = ['-mcpu=cortex-a9', '-mthumb', '-mfloat-abi=soft']
 A9 = ('cortex_a9.c', 'cortex_a9_cores.S')
 A9_LINK = ['--oslib=semihost', '--crt0=semihost', '-Wl,-e,cores_start',
@@ -280,7 +314,7 @@ def run(cmd, timeout=None, show=True):
         status, out = proc.returncode, proc.stdout
     except subprocess.TimeoutExpired as e:
         status, out = None, e.output or b''
-    out = out.decode(errors='replace')
+    out = out.decode(errors='replace').replace('\r\n', '\n')
     if show:
         print(out, end='' if out.endswith('\n') or not out else '\n', flush=True)
     return status, out
@@ -311,7 +345,7 @@ def watch(cmd, lines):
         proc.kill()
         proc.wait()
     reader.join(10)
-    text = out.decode(errors='replace')
+    text = out.decode(errors='replace').replace('\r\n', '\n')
     print(text, end='' if text.endswith('\n') or not text else '\n', flush=True)
     return status, text
 
@@ -330,19 +364,35 @@ def version(cc):
 
 
 def diagnostics(text):
-    return len([l for l in text.splitlines() if ': warning: ' in l or ': error: ' in l])
+    return len([l for l in text.splitlines()
+                if ': warning: ' in l or ': error: ' in l or CL_SAYS.search(l)])
 
 
-def build_threadx(leg, toolchain, smp=False):
+def cl_flags(command):
+    """The definitions and include directories of a compile's command line of
+    Visual C++'s, the directories as external ones, whose headers it gives no
+    warning of."""
+    args = [a.replace('"', '') for a in re.findall(r'(?:[^\s"]|"[^"]*")+', command)]
+    defines, dirs = [], []
+    for i, a in enumerate(args):
+        found = re.fullmatch(r'[-/](D|I|external:I)(.*)', a)
+        if found:
+            (defines if found.group(1) == 'D' else dirs).append(found.group(2) or args[i + 1])
+    return [f'/D{d}' for d in defines] + [f'/external:I{d}' for d in dirs] + ['/external:W0']
+
+
+def build_threadx(leg, toolchain, smp=False, cl=False):
     """ThreadX's library, built by its CMake files with toolchain, smp for
-    several cores: the archive, and its definitions and include directories
-    as the library's own compile of LIBRARY_SOURCE has them."""
+    several cores, cl by Visual C++: the archive, and its definitions and
+    include directories as the library's own compile of LIBRARY_SOURCE has
+    them."""
     source = LIBRARY_SOURCE.replace('common/', 'common_smp/') if smp else LIBRARY_SOURCE
     src = os.path.join(OUT, 'threadx')
     commit, digest, files = threadx.fetch(src)
     build = os.path.join(OUT, f'build-{leg}')
     must(['cmake', '-S', src, '-B', build,
-          f'-DCMAKE_TOOLCHAIN_FILE={os.path.abspath(toolchain)}',
+          *(['-G', 'Ninja', '-DCMAKE_C_COMPILER=cl'] if cl else []),
+          f"-DCMAKE_TOOLCHAIN_FILE={os.path.abspath(toolchain).replace(os.sep, '/')}",
           '-DCMAKE_EXPORT_COMPILE_COMMANDS=ON', *(['-DTHREADX_SMP=ON'] if smp else [])],
          'CMake does not configure ThreadX')
     must(['cmake', '--build', build, '--target', 'threadx'], 'CMake does not build ThreadX')
@@ -350,10 +400,13 @@ def build_threadx(leg, toolchain, smp=False):
         entries = json.load(f)
     for entry in entries:
         if entry['file'].replace('\\', '/').endswith('/' + source):
-            args = entry.get('arguments') or shlex.split(entry['command'])
             break
     else:
         raise RuntimeError(f'{source} not in compile_commands.json')
+    if cl:
+        return os.path.join(build, 'threadx.lib'), cl_flags(entry['command']), \
+            (commit, digest, files)
+    args = entry.get('arguments') or shlex.split(entry['command'])
     defines, dirs, i = [], [], 0
     while i < len(args):
         a = args[i]
@@ -372,8 +425,8 @@ def build_threadx(leg, toolchain, smp=False):
     return os.path.join(build, 'libthreadx.a'), flags, (commit, digest, files)
 
 
-def outside_text(where, place, before, hook, on_linux, smp):
-    """What outside_test.c prints: on Linux, before tx_kernel_enter(), the
+def outside_text(where, place, before, hook, unmade, smp):
+    """What outside_test.c prints: unmade, before tx_kernel_enter(), the
     handler stops at the port's lock, which is not made yet; on several cores
     it takes ThreadX's, and the thread that does not call ThreadX runs on,
     if there is one yet."""
@@ -383,7 +436,7 @@ def outside_text(where, place, before, hook, on_linux, smp):
     lines.append(f'hook: {hook}')
     if where == 'IN_THREAD':
         lines += ['handler: suspends the thread victim', f'after: {WITNESSES} on']
-    elif not (on_linux and where == 'BEFORE_KERNEL'):
+    elif not (unmade and where == 'BEFORE_KERNEL'):
         lines.append('handler: interrupts off')
         if smp:
             lines.append("handler: ThreadX's lock held")
@@ -408,19 +461,28 @@ def without_lock(build):
         and sorted(out[len(lines):].splitlines()) == sorted(runs_on)
 
 
-def outside(title, how, build, on_linux=False, smp=False):
+def outside(title, how, build, hosted=False, unmade=False, smp=False, early=()):
     """outside_test.c at its five places, each program built by build(WHERE,
     its name, further options), which returns the command that runs it, and
     None or what stopped the build; run, and posted under title, how saying
-    the build. smp: on several cores."""
-    differ = []
+    the build. hosted: on Linux or Windows, whose one lock stands for every
+    interrupt, and stops the other cores without ThreadX's. unmade: that lock
+    is not made before tx_kernel_enter(). smp: on several cores. early: the
+    exit statuses a program that fails before tx_kernel_enter() may also end
+    by."""
+    differ, ended_early = [], ''
     for where, place, before, hook in OUTSIDE:
         cmd, why = build(where, where.lower().replace('_', '-'), [])
         if why:
             raise RuntimeError(f'outside_test.c ({where}) does not build: {why}')
-        lines = outside_text(where, place, before, hook, on_linux, smp)
+        lines = outside_text(where, place, before, hook, unmade, smp)
         status, out = watch(cmd, lines)
-        if out != lines or status != (0 if where == 'IN_THREAD' else None):
+        ends = (0,) if where == 'IN_THREAD' else (None,)
+        if where == 'BEFORE_KERNEL' and early:
+            ends += early
+            ended_early = f'; the one that fails {place} ' \
+                + ('waits for good' if status is None else f'ends, exit {status:#x}')
+        if out != lines or status not in ends:
             differ.append(place)
             ended = 'still ran' if status is None else f'exit {status}'
             print(f'outside_test ({where}): {ended}; expected:\n{lines}', flush=True)
@@ -429,19 +491,29 @@ def outside(title, how, build, on_linux=False, smp=False):
         stops = "has the handler hold ThreadX's lock: a thread on another core that calls " \
                 "ThreadX stops, as do the tick and the timer, and one that does not runs on, " \
                 "nothing else printed"
-    control = without_lock(build) if smp and not on_linux else None
+    control = without_lock(build) if smp and not hosted else None
     notice(title, f'outside_test.c, {how}: a check that fails in a thread suspends that thread, '
                   f'and {WITNESSES} on; one that fails '
                   + ', '.join(p[1] for p in OUTSIDE[1:-1]) + f' or {OUTSIDE[-1][1]} {stops} '
                   f'in the {WATCHED} s after: '
                   f'{len(OUTSIDE) - len(differ)} of {len(OUTSIDE)} as expected'
-                  + (f'; differing: {"; ".join(differ)}' if differ else '')
+                  + (f'; differing: {"; ".join(differ)}' if differ else '') + ended_early
                   + ('' if control is None else '; the control, without the lock: all run on'
                      if control else '; the control, without the lock, is not as expected'))
     if differ:
         raise RuntimeError(f'outside_test.c is not as expected: {"; ".join(differ)}')
     if control is False:
         raise RuntimeError("outside_test.c without ThreadX's lock is not as expected")
+
+
+def printed_out(name, status, out):
+    """Whether an example exits 0 and prints the text of its .out file."""
+    with open(os.path.join(EXAMPLES, name[:-2] + '.out')) as f:
+        expected = f.read()
+    if status != 0 or out != expected:
+        print(f'{name}: exit {status}; expected:\n{expected}', flush=True)
+        return False
+    return True
 
 
 def refused(title, compilers, flags):
@@ -555,13 +627,8 @@ def linux(width, smp=False):
         if status != 0:
             raise RuntimeError(f'{name} does not build with GCC {gcc}: {diagnostics(out)} '
                                f'diagnostic(s)')
-        status, out = run([os.path.abspath(program)], timeout=RUN_LIMIT)
-        with open(os.path.join(EXAMPLES, name[:-2] + '.out')) as f:
-            expected = f.read()
-        if status == 0 and out == expected:
+        if printed_out(name, *run([os.path.abspath(program)], timeout=RUN_LIMIT)):
             printed.append(name)
-        else:
-            print(f'{name}: exit {status}; expected:\n{expected}', flush=True)
     notice(title,
            f'examples ({", ".join(names)}), GCC {gcc} at the same warnings, built and run: '
            f'{len(printed)} of {len(names)} exit 0 and print their .out')
@@ -575,7 +642,8 @@ def linux(width, smp=False):
         return [os.path.abspath(program)], \
             None if status == 0 else f'exit {status}, {diagnostics(out)} diagnostic(s)'
 
-    outside(title, f'GCC {gcc} at the same warnings, built and run', build, on_linux=True, smp=smp)
+    outside(title, f'GCC {gcc} at the same warnings, built and run', build, hosted=True,
+            unmade=True, smp=smp)
     refused(title, ((f'GCC {gcc}', ['gcc', *m32]), (f'Clang {clang}', ['clang', *m32])), flags)
     analyzed(title, analysis.misra('gcc', [*m32, *CANON, *given], f'GCC {gcc}',
                                    os.path.join(OUT, 'planted')))
@@ -583,6 +651,117 @@ def linux(width, smp=False):
                                     + [(OUTSIDE_TEST, [f'-DWHERE={w[0]}']) for w in OUTSIDE]
                                     + [(os.path.join(EXAMPLES, name), []) for name in names],
                                     [*m32, *CANON, *flags]))
+
+
+def visual_c(asked):
+    """Visual C++ set up for this process and those it starts, as the newest
+    installation's own vcvarsall.bat does it for asked; its name."""
+    programs = os.environ.get('ProgramFiles(x86)', r'C:\Program Files (x86)')
+    where = must([os.path.join(programs, 'Microsoft Visual Studio', 'Installer', 'vswhere.exe'),
+                  '-latest', '-products', '*', '-requires',
+                  'Microsoft.VisualStudio.Component.VC.Tools.x86.x64', '-property',
+                  'installationPath'], 'vswhere.exe').strip()
+    script = os.path.join(where, 'VC', 'Auxiliary', 'Build', 'vcvarsall.bat')
+    proc = subprocess.run(f'cmd /d /s /c ""{script}" {asked} && set"', stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT)
+    lines = proc.stdout.decode(errors='replace').splitlines()
+    if proc.returncode != 0:
+        print('\n'.join(lines), flush=True)
+        raise RuntimeError(f'{script} {asked}: exit {proc.returncode}')
+    for name, equals, value in (line.partition('=') for line in lines):
+        if name and equals:
+            os.environ[name] = value
+    found = re.search(r'Version (\S+) for (\w+)', run(['cl'])[1])
+    if not found:
+        raise RuntimeError(f'{script} {asked} gives no cl')
+    return f'Visual C++ {found.group(1)} for {found.group(2)}'
+
+
+def windows(port):
+    asked, toolchain, smp = WINDOWS[port]
+    title = f'threadx adapter windows {port}'
+    tests = (TEST, SMP_TEST) if smp else (TEST,)
+    compiler = visual_c(asked)
+    lib, flags, (commit, digest, files) = build_threadx(
+        f'windows-{port}', os.path.join(OUT, 'threadx', 'cmake', toolchain), smp, cl=True)
+    notice(title, f"ThreadX at {commit[:12]}, its {files} files as pinned, built by its CMake with "
+                  f"cmake/{toolchain}{' for several cores, THREADX_SMP,' if smp else ''} and "
+                  f"{compiler}")
+    wrong = []
+
+    def built(source, options, name):
+        """The command that runs the program, None if there is none, and how its
+        build came out: a warning is wrong, and it is built without /WX
+        then, for what it does."""
+        program = os.path.abspath(os.path.join(OUT, f'{name}-{port}'))
+        for lenient in False, True:
+            status, out = run(['cl', *(LENIENT if lenient else CL), *options, *CANON, *flags,
+                               source, f'/Fo{program}.obj', f'/Fe{program}.exe', '/link', lib])
+            if status == 0:
+                return [program + '.exe'], \
+                    'warned of, and built without /WX' if lenient else 'built'
+            if not lenient:
+                wrong.append(f'{name} does not build at {port}: exit {status}, '
+                             f'{diagnostics(out)} diagnostic(s)')
+        return None, 'not built'
+
+    def tested(source, defines, tag, language):
+        """A test built and run, in words; what is wrong goes to wrong."""
+        name = f'{os.path.basename(source)[:-2]}-{tag}'
+        cmd, how = built(source, [*language, *defines], name)
+        if cmd is None:
+            return how
+        said, differs = judged(f'{name} at {port}', *run(cmd, timeout=RUN_LIMIT))
+        if differs:
+            wrong.append(differs)
+        return f'{how}; {said}'
+
+    for mode, defines in MODES:
+        tag = 'norequire' if defines else 'contracts'
+        ran = [f"{tested(test, defines, tag, [])}; as C++17: "
+               f"{tested(test, defines, tag + '-cxx', CL_CXX)}" for test in tests]
+        notice(title, f'adapter_test.c ({mode}), {compiler} at /W4 /WX /O2: '
+                      + '; smp_test.c, the same way: '.join(ran))
+    names = examples()
+    printed = 0
+    for name in names:
+        cmd, how = built(os.path.join(EXAMPLES, name), [], f'example-{name[:-2]}')
+        if cmd is None:
+            print(f'{name}: {how}', flush=True)
+        else:
+            printed += printed_out(name, *run(cmd, timeout=RUN_LIMIT))
+    notice(title, f"examples ({', '.join(names)}), {compiler} at the same options, built and run: "
+                  f"{printed} of {len(names)} exit 0 and print their .out")
+    if printed != len(names):
+        wrong.append(f'an example does not print its .out at {port}')
+
+    def outside_built(where, name, extra):
+        cmd, how = built(OUTSIDE_TEST, [f'/DWHERE={where}', *extra], f'outside_test-{name}')
+        return cmd, how if cmd is None else None
+
+    try:                # for several cores the port's lock needs no making
+        outside(title, f'{compiler} at the same options, built and run', outside_built, hosted=True,
+                unmade=not smp, smp=smp, early=() if smp else (ACCESS_VIOLATION,))
+    except RuntimeError as e:
+        wrong.append(str(e))
+    status, out = run(['cl', *CL, CHECKING_OFF, *CANON, *flags, '/c', TEST,
+                       f"/Fo{os.path.join(OUT, 'refused.obj')}"])
+    stopped = status != 0 and re.search('error C1189: .*' + re.escape(REFUSED), out)
+    notice(title, f"adapter_test.c with ThreadX's error checking turned off, {CHECKING_OFF[2:]}: "
+                  + (f"refused by canon_threadx.h's #error: {compiler}, {diagnostics(out)} "
+                     f"diagnostic(s)" if stopped else f'not refused: exit {status}'))
+    if not stopped:
+        wrong.append(f'{compiler} does not stop at canon_threadx.h with {CHECKING_OFF}')
+    try:
+        analyzed(title, analysis.visual_c(
+            [(test, defines) for test in tests for _, defines in MODES]
+            + [(OUTSIDE_TEST, [f'/DWHERE={w[0]}']) for w in OUTSIDE]
+            + [(os.path.join(EXAMPLES, name), []) for name in names],
+            [*LENIENT, *CANON, *flags], compiler, OUT))
+    except RuntimeError as e:
+        wrong.append(str(e))
+    if wrong:
+        raise RuntimeError('; '.join(wrong))
 
 
 def counts(out):
@@ -695,13 +874,9 @@ class BareMetal:
                 print(f'{name}: {why}', flush=True)
                 continue
             status, out = run([*self.qemu, elf], timeout=RUN_LIMIT)
-            with open(os.path.join(EXAMPLES, name[:-2] + '.out')) as f:
-                expected = f.read()
-            if status == 0 and out == expected:
+            if printed_out(name, status, out):
                 printed += 1
                 done.append((name[:-2], name[:-2], obj, out))
-            else:
-                print(f'{name}: exit {status}; expected:\n{expected}', flush=True)
         notice(self.title, f"examples ({', '.join(names)}), {self.compiler} at the same warnings, "
                            f"linked the same way, run on {self.emulator}'s {self.board}: "
                            f"{printed} of {len(names)} exit 0 and print their .out")
@@ -843,11 +1018,13 @@ def nucleo_f446re(leg, startup, programs):
 def main(argv):
     legs = {'linux': (linux, ('x86_64', 'i386')), 'cortex-m': (cortex_m, CORES),
             'riscv': (riscv_virt, RISCV), 'cortex-r': (cortex_r, CORTEX_R),
-            'smp': (several_cores, SMP)}
+            'smp': (several_cores, SMP), 'windows': (windows, WINDOWS)}
     if len(argv) != 2 or argv[0] not in legs or argv[1] not in legs[argv[0]][1]:
         print(__doc__)
         return 2
     os.makedirs(OUT, exist_ok=True)
+    if argv[0] == 'windows':        # where a pipe's encoding is not UTF-8
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     try:
         legs[argv[0]][0](argv[1])
     except RuntimeError as e:

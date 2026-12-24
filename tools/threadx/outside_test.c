@@ -59,20 +59,27 @@
  * The tick's interrupt runs its witness by the linker: under
  * --wrap=_tx_timer_interrupt the call that every port's tick makes, the
  * Linux port's, cortex_m.c's and riscv_virt.c's, comes to
- * __wrap__tx_timer_interrupt here, which calls ThreadX's first.
+ * __wrap__tx_timer_interrupt here, which calls ThreadX's first. Microsoft's
+ * linker has no such option: on Windows the interrupt is one of the
+ * program's own, made as ThreadX's readme for the port shows (VERIFY-345).
  *
  * Before tx_kernel_enter() the Linux ports have not made the lock that
  * stands for their interrupts: the handler's first call to ThreadX after the
  * hook never comes back. The program stops there, the hook called, and says
- * nothing of its interrupts.
+ * nothing of its interrupts. ThreadX's Windows ports for one core have not
+ * made theirs either, a critical section of Windows', and entering it can
+ * end the program, by an access violation, in place of waiting for good; the
+ * one for several cores has a lock that needs no making, and goes on.
  */
 #define CANON_CONTRACT_IMPL
+#ifndef _WIN32
 #include <errno.h>
+#include <unistd.h>
+#endif
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
 
-#include "tx_api.h"
+#include "tx_api.h"                         /* and, on Windows, windows.h */
 
 #define IN_THREAD     0
 #define BEFORE_KERNEL 1
@@ -91,6 +98,13 @@ static const char* const places[] = {
 
 /* To the output at once, from a thread or an interrupt alike: no buffer, no
  * lock of the C library's. */
+#ifdef _WIN32
+static void say(const char* text)
+{
+    DWORD written = 0;
+    (void) WriteFile(GetStdHandle(STD_OUTPUT_HANDLE), text, (DWORD) strlen(text), &written, NULL);
+}
+#else
 static void say(const char* text)
 {
     size_t left = strlen(text);
@@ -104,6 +118,7 @@ static void say(const char* text)
         }
     }
 }
+#endif
 
 /* ---- what the handler calls after the hook ---- */
 
@@ -263,12 +278,8 @@ static int all_ran_on(void)
 }
 #endif
 
-VOID __real__tx_timer_interrupt(VOID);      /* ThreadX's, by --wrap */
-VOID __wrap__tx_timer_interrupt(VOID);
-
-VOID __wrap__tx_timer_interrupt(VOID)
+static void in_interrupt(void)
 {
-    __real__tx_timer_interrupt();
     witness(INTERRUPT);
 #if WHERE == IN_INTERRUPT
     if (due && !failed) {
@@ -276,6 +287,48 @@ VOID __wrap__tx_timer_interrupt(VOID)
     }
 #endif
 }
+
+#ifdef _WIN32
+/* An interrupt on ThreadX's Windows ports, the tick's among them, is a thread
+ * of Windows' between these two calls: one of its own is an application's to
+ * make, and to start once ThreadX runs threads (ThreadX's
+ * ports/win32/vs_2019/readme_threadx.txt, 7). */
+VOID _tx_thread_context_save(VOID);
+VOID _tx_thread_context_restore(VOID);
+
+static HANDLE interrupt_thread;
+
+static DWORD WINAPI interrupts(LPVOID unused)
+{
+    (void) unused;
+    while (SleepEx(1, FALSE) == 0) {        /* each time the millisecond is over */
+        _tx_thread_context_save();
+        in_interrupt();
+        _tx_thread_context_restore();
+    }
+    return 0;
+}
+
+static void interrupts_made(void)
+{
+    interrupt_thread = CreateThread(NULL, 0, interrupts, NULL, CREATE_SUSPENDED, NULL);
+    (void) SetThreadPriority(interrupt_thread, THREAD_PRIORITY_BELOW_NORMAL);
+}
+
+static void interrupts_started(void)
+{
+    (void) ResumeThread(interrupt_thread);
+}
+#else
+VOID __real__tx_timer_interrupt(VOID);      /* ThreadX's, by --wrap */
+VOID __wrap__tx_timer_interrupt(VOID);
+
+VOID __wrap__tx_timer_interrupt(VOID)
+{
+    __real__tx_timer_interrupt();
+    in_interrupt();
+}
+#endif
 
 static void timer_function(ULONG input)
 {
@@ -350,6 +403,9 @@ static int suspended(void)
 static void witness_entry(ULONG input)
 {
     (void) input;
+#ifdef _WIN32
+    interrupts_started();
+#endif
     do {
         witness(THREAD);
     } while (!all_ran());
@@ -364,6 +420,7 @@ static void witness_entry(ULONG input)
         witness(THREAD);
     } while (!all_ran_on());
     say("after: a thread, a timer's function and an interrupt run on\n");
+    (void) interrupt_control(OFF);          /* no tick while the program ends */
     exit(0);
 #else
     for (;;) {
@@ -388,11 +445,17 @@ void tx_application_define(void* first_unused_memory)
     (void) canon_threadx_success(tx_timer_smp_core_exclude(&timer, ~((ULONG) 1u << TIMER_CORE)));
     start(&caller_thread, "caller", caller_entry, caller_stack, 10, CALLER_CORE);
 #endif
+#ifdef _WIN32
+    interrupts_made();
+#endif
     start(&witness_thread, "witness", witness_entry, witness_stack, 10, THREAD_CORE);
 }
 
 int main(void)
 {
+#ifdef _WIN32                               /* an access violation ends it at once */
+    (void) SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
+#endif
     say("outside_test: a check that fails ");
     say(places[WHERE]);
     say("\n");

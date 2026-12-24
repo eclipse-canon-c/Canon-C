@@ -67,7 +67,10 @@ name: "20 · ThreadX"
 # takes from an application (cortex_a9.c); and has smp_test.c, a thread on
 # every core at the same time, beside the test. There a check that fails
 # outside a thread must stop the other cores where they call ThreadX, as the
-# author chose on 2026-12-24. Map: .github/workflows/README.md.
+# author chose on 2026-12-24. VERIFY-345: adapter-windows, one job a port,
+# does as much on ThreadX's Windows ports, at x64 and at x86, and at x64 for
+# several cores, on Windows, built by Visual C++; its /analyze stands there
+# for the other analyzers. Map: .github/workflows/README.md.
 
 on:
   push:
@@ -405,3 +408,24 @@ jobs:
         env:
           PORT: ${{ matrix.port }}
         run: python3 tools/threadx/adapter.py smp "$PORT"
+
+  adapter-windows:
+    # ThreadX's Windows ports, simulators as its Linux port is one, at x64 and
+    # at x86, and at x64 for several cores (VERIFY-345): built by the newest
+    # Visual C++ the runner has, which adapter.py sets up by its own
+    # vcvarsall.bat, with the runner's CMake and Ninja. Nothing is installed.
+    name: "adapter-windows (${{ matrix.port }})"
+    strategy:
+      fail-fast: false
+      matrix:
+        port: [x64, x86, smp-x64]
+    runs-on: windows-latest     # as ci.yml's build
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: "The adapter against ThreadX's Windows port, ${{ matrix.port }} (tools/threadx/adapter.py)"
+        timeout-minutes: 25
+        shell: bash
+        env:
+          PORT: ${{ matrix.port }}
+        run: python -I tools/threadx/adapter.py windows "$PORT"

@@ -114,19 +114,34 @@ first. `20 · ThreadX` fetches and builds it: VERIFY-320's probe,
   `tx_thread_smp_core_exclude()`, as they count on running one at a time;
   `smp_test.c`, built and run the same ways, has one on each core. ThreadX's
   directories are system ones on these legs, as its Linux port names a type
-  twice, which C99 does not allow.
+  twice, which C99 does not allow;
+- `adapter.py windows PORT`, on Windows, builds ThreadX's Windows ports
+  (VERIFY-345): `x64` is `ports/win64/vs_2022`, by ThreadX's
+  `cmake/win64.cmake`; `x86` is `ports/win32/vs_2019`, by `win32.cmake`; and
+  `smp-x64` is `ports_smp/win64/vs_2022`, four cores, by `win64.cmake` with
+  `THREADX_SMP`. It asks `vswhere.exe` for the newest Visual C++, has that
+  one's `vcvarsall.bat` set it up, and builds ThreadX by CMake and Ninja, as
+  ThreadX's own scripts for Windows do. Then `adapter_test.c`, both ways, and
+  the other programs, by `cl` at the options `CMakeLists.txt` gives Canon-C's
+  own tests there, with ThreadX's directories as external ones; and
+  `smp_test.c` on `smp-x64`. Unlike the other legs it goes on after something
+  fails, and fails at its end, so that one run says all there is to say.
+  Nothing of it can run where this was written, on Linux: there it was run on
+  stand-ins, GCC for Windows, Wine and a small kernel, not ThreadX.
 
 Each builds the test as C++17 too, both ways: the same file, compiled by
 the C++ compiler of its GCC at the same warnings, without exceptions and
 RTTI, linked by the C one, and run (VERIFY-336). ThreadX's directories are
 system ones there, so that a warning of its headers in C++ is not this
-repository's; `linux` compiles the test with `clang++` as well.
+repository's; `linux` compiles the test with `clang++` as well. On `windows`
+Visual C++ builds it at `/std:c++17`.
 
 Each builds the guide's examples too, `docs/threadx/examples/*.c`, as the
 test is built, with contracts on, runs each and compares what it prints
 with its `.out` file (VERIFY-322; under QEMU, VERIFY-323, VERIFY-326,
-VERIFY-341 and VERIFY-343); the legs under QEMU post each program's size
-too, as `arm-none-eabi-size` and `riscv64-unknown-elf-size` give it.
+VERIFY-341 and VERIFY-343; on Windows, VERIFY-345); the legs under QEMU post
+each program's size too, as `arm-none-eabi-size` and
+`riscv64-unknown-elf-size` give it.
 
 Each then builds `outside_test.c` five times, once for each place its check
 can fail, and runs it (VERIFY-327): in a thread, before `tx_kernel_enter()`,
@@ -143,7 +158,13 @@ they call ThreadX: a thread that calls it all the time, on a core of its own,
 must stop too, and the thread that calls nothing must be seen to run on.
 `smp cortex-a9` then builds the program that fails in a timer's function once
 more with the lock left out, `-DWITHOUT_LOCK`, and must see every core run
-on: that is what the lock is there for. `cortex-m m4-basepri`
+on: that is what the lock is there for. On `windows` Microsoft's linker has
+no `--wrap`: the interrupt there is the program's own, a thread of Windows'
+between `_tx_thread_context_save()` and `_tx_thread_context_restore()`, as
+ThreadX's readme for its 32-bit port shows. The program whose check fails
+before `tx_kernel_enter()` stops there, on the ports for one core, at the
+port's critical section, not yet made, and may end by an access violation in
+place of waiting: the leg takes either, and says which. `cortex-m m4-basepri`
 (`cortex-m4f-basepri.cmake`) is the M4's leg with ThreadX's port built to
 mask interrupts by priority, `TX_PORT_USE_BASEPRI`, where the handler must
 turn them off by `TX_PORT_BASEPRI`, not `TX_INT_DISABLE`; it has every
@@ -154,15 +175,19 @@ turned off, `TX_DISABLE_ERROR_CHECKING`, which `canon_threadx.h` must refuse
 with its own `#error`; and has the static analyzers read `canon_threadx.h`
 against the port's own headers, by `analysis.py` (VERIFY-332). `3 · Static
 analysis & coverage` reads the library's other headers so, but not this one,
-which needs ThreadX's. On every leg that is MISRA C:2012 by Cppcheck's
-addon: Cppcheck is given the leg's include directories, its definitions and
-the macros its GCC predefines, and reads the header with contracts on, under
+which needs ThreadX's. On every leg but `windows` that is MISRA C:2012 by
+Cppcheck's addon: Cppcheck is given the leg's include directories, its
+definitions and the macros its GCC predefines, and reads the header with
+contracts on, under
 `CANON_NO_REQUIRE` and under `CANON_LIFETIME_DEBUG`; it does so again on a
 copy with a violation planted in each of the header's functions, and must
 find every one. On `linux` it is also GCC's `-fanalyzer`,
 `clang --analyze`, and clang-tidy, with the repository's `.clang-tidy` and
 with its CERT C checks, on the test, both ways, on `outside_test.c` at each
-of its places and on the examples. A finding in the header fails the leg.
+of its places and on the examples. On `windows` it is Visual C++'s
+`/analyze`, on the same programs, and on the test with a copy of the header
+that writes through a null pointer, which it must find. A finding in the
+header fails the leg.
 What is found in the headers it includes, and in the programs' own code, is
 printed and not counted.
 

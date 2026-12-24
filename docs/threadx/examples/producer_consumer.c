@@ -96,6 +96,7 @@ static void consumer_entry(ULONG input)
     printf("consumer: %lu values, sum %lu; a wait of 10 ticks more: %s\n",
            (unsigned long) received, (unsigned long) sum, error_message(e));
     fflush(stdout);
+    (void) tx_interrupt_control(TX_INT_DISABLE);    /* no tick while the program ends */
     exit(((received == (BATCHES * PER_BATCH)) && (e == ERR_TIMEOUT)) ? 0 : 1);
 }
 
@@ -117,7 +118,7 @@ void tx_application_define(void* first_unused_memory)
 
 int main(void)
 {
-    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stdout, NULL, _IOLBF, BUFSIZ);
     printf("producer_consumer: %u batches of %u values, a queue of 2, an arena of %u bytes "
            "a batch\n", BATCHES, PER_BATCH, SCRATCH);
     tx_kernel_enter();

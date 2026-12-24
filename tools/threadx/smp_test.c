@@ -94,6 +94,30 @@ static TX_THREAD* volatile hook_thread[TX_THREAD_SMP_MAX_CORES];
 static const char* volatile hook_msg[TX_THREAD_SMP_MAX_CORES];
 static volatile unsigned hook_calls;
 
+/* One more, and how many it is now, for all the cores at the same time:
+ * GCC's and Clang's own functions, and on Windows its own. */
+#ifdef _WIN32
+static void one_more(volatile unsigned* n)
+{
+    (void) InterlockedIncrement((volatile LONG*) n);
+}
+
+static unsigned now(volatile unsigned* n)
+{
+    return (unsigned) InterlockedCompareExchange((volatile LONG*) n, 0, 0);
+}
+#else
+static void one_more(volatile unsigned* n)
+{
+    (void) __atomic_add_fetch(n, 1u, __ATOMIC_SEQ_CST);
+}
+
+static unsigned now(volatile unsigned* n)
+{
+    return __atomic_load_n(n, __ATOMIC_SEQ_CST);
+}
+#endif
+
 typedef void (*Task)(unsigned core);
 
 static volatile Task task;
@@ -102,6 +126,14 @@ static volatile unsigned long counter;      /* the mutex's */
 
 static unsigned checks;
 static unsigned as_expected;
+
+/* As adapter_test.c's: the program's end, with no tick while it ends. */
+static void finish(int status)
+{
+    fflush(stdout);
+    (void) tx_interrupt_control(TX_INT_DISABLE);
+    exit(status);
+}
 
 void canon_threadx_contract_failed(const char* file, int line, const char* func,
                                    const char* expr, const char* msg)
@@ -114,12 +146,11 @@ void canon_threadx_contract_failed(const char* file, int line, const char* func,
     (void) expr;
     if (thread != &workers[core]) {         /* the test's own: it cannot go on */
         printf("smp_test: %s: %s\n", func, msg);
-        fflush(stdout);
-        exit(1);
+        finish(1);
     }
     hook_thread[core] = thread;
     hook_msg[core] = msg;
-    (void) __atomic_add_fetch(&hook_calls, 1u, __ATOMIC_SEQ_CST);
+    one_more(&hook_calls);
 }
 
 static void check(const char* name, long got, long expected)
@@ -145,8 +176,8 @@ static void expect(unsigned core, Error got, Error expected)
  * second: each spins, so all run at once. */
 static void meet(unsigned time)
 {
-    (void) __atomic_add_fetch(&arrived, 1u, __ATOMIC_SEQ_CST);
-    while (__atomic_load_n(&arrived, __ATOMIC_SEQ_CST) < (time * CORES)) {
+    one_more(&arrived);
+    while (now(&arrived) < (time * CORES)) {
     }
 }
 
@@ -604,8 +635,7 @@ static void director_entry(ULONG input)
     shared();
     failures();
     printf("smp_test: %u checks, %u as expected\n", checks, as_expected);
-    fflush(stdout);
-    exit(as_expected == checks ? 0 : 1);
+    finish(as_expected == checks ? 0 : 1);
 }
 
 void tx_application_define(void* first_unused_memory)
@@ -639,7 +669,11 @@ void tx_application_define(void* first_unused_memory)
 
 int main(void)
 {
+#ifdef _WIN32                           /* as adapter_test.c */
+    setvbuf(stdout, NULL, _IONBF, 0);
+#else
     setvbuf(stdout, NULL, _IOLBF, 0);
+#endif
     printf("smp_test: ThreadX %d.%d.%d.%d, %u cores, %s\n", THREADX_MAJOR_VERSION,
            THREADX_MINOR_VERSION, THREADX_PATCH_VERSION, THREADX_BUILD_VERSION, CORES, MODE);
     tx_kernel_enter();

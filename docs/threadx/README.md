@@ -9,7 +9,8 @@ under QEMU on its ports for the Cortex-M0, M4, M7, M33 and M55, the cores
 Canon-C's own tests run under QEMU, and for the Cortex-R5, the Cortex-R52
 and 32-bit and 64-bit RISC-V, each without an FPU and with one. It is tested
 too on ThreadX built for several cores: on its Linux port, and under QEMU on
-its port for the Cortex-A9, with four cores (see "On several cores"). For a
+its port for the Cortex-A9, with four cores (see "On several cores"); and on
+ThreadX's Windows ports, with Visual C++ (see "On Windows"). For a
 board, an STM32 NUCLEO-F446RE, CI builds the same programs and runs them
 under QEMU's model of an STM32F405, and a script runs them on the board
 (see "What CI checks"). Nothing here is certified or qualified.
@@ -296,12 +297,43 @@ this core alone; and a more urgent thread that runs no longer means that a
 less urgent one does not. A Canon-C object that two threads use needs a
 ThreadX mutex, or one thread that owns it (`docs/thread-safety.md`).
 
+## On Windows
+
+ThreadX has ports for Windows, at x64 and x86, and at x64 for several cores:
+simulators to develop and test on, as its Linux port is one. The adapter is
+the same there, and so is all of the above. Built with Visual C++, a program
+needs to know this much more (VERIFY-345):
+
+- **ThreadX's directories as external ones**: `/external:I` for each, and
+  `/external:W0`. `tx_port.h` includes `windows.h`. The adapter, and what of
+  Canon-C it includes, gives no warning after it at `/W4` ("What CI checks"
+  has the options), and uses none of the names `windows.h` makes macros of,
+  `min` and `max` among them; define `NOMINMAX` if the application does.
+- **An interrupt is a thread of Windows'**, between
+  `_tx_thread_context_save()` and `_tx_thread_context_restore()`: the tick
+  is one, and an application makes its own so. A check that fails in one is
+  outside any thread of ThreadX's, and stops everything.
+- **Before `tx_kernel_enter()`** the ports for one core have not made the
+  lock that stands for their interrupts, a critical section of Windows'. After
+  the hook, the handler's first call to ThreadX waits for good on it, or ends
+  the program by an access violation: either way nothing runs on. The port for
+  several cores has a lock that needs no making.
+- **The end of a program**: `exit()` ends it, called from a thread, once that
+  thread has turned ThreadX's interrupts off
+  (`tx_interrupt_control(TX_INT_DISABLE)`), as both examples do. The tick
+  stops the thread that runs, for a moment, each time it comes; if the process
+  ends in that moment, the port for several cores can leave the thread
+  stopped, and the process with it.
+- **`setvbuf(stdout, NULL, _IOLBF, 0)`**, usual elsewhere, ends the program
+  there: Microsoft's C library takes no size below 2, and has no buffer by the
+  line. The examples give it `BUFSIZ`, which every C library takes.
+
 ## Examples
 
 `docs/threadx/examples/` holds two programs, built and run in CI on
-ThreadX's Linux port and, under QEMU, on its Cortex-M, Cortex-R and RISC-V
-ports, and on both ports for several cores that CI builds, each printing what
-its `.out` file beside it holds:
+ThreadX's Linux and Windows ports and, under QEMU, on its Cortex-M, Cortex-R
+and RISC-V ports, and on the ports for several cores that CI builds, each
+printing what its `.out` file beside it holds:
 
 - **`producer_consumer.c`**: a producer and a consumer thread and a queue
   that holds two messages between them. The producer makes three batches of
@@ -351,8 +383,8 @@ its `.out` file beside it holds:
   checks it against the manifest of its 9028 files, a SHA-256 over each
   file's SHA-256 (`tools/threadx/threadx.py`).
 - **C++.** Each job below builds the test as C++17 too, both ways, by its
-  GCC's C++ compiler at the same warnings, links it as the C one and runs
-  it: the same checks (VERIFY-336).
+  GCC's C++ compiler, on Windows by Visual C++, at the same warnings, links it
+  as the C one and runs it: the same checks (VERIFY-336).
 - **`adapter-linux`, at x86_64 and i386.** ThreadX's Linux port built as its
   CMake files build it, at i386 at `-m32` as ThreadX's own regression tests
   build it; `tools/threadx/adapter_test.c` built by GCC at `-std=c99 -Wall
@@ -434,6 +466,16 @@ its `.out` file beside it holds:
   while the others run on, and one on each core at the same moment, the hook
   called on each for its own thread: 57 checks with contracts on and 46 under
   `CANON_NO_REQUIRE`. Both examples print their `.out` (VERIFY-343).
+- **`adapter-windows`, a job a port.** ThreadX's Windows ports, on Windows:
+  at x64, at x86, and at x64 for several cores, four of them (`smp-x64`),
+  built as its CMake files build them (`cmake/win64.cmake`, `win32.cmake`), by
+  Ninja and the newest Visual C++ of GitHub's runner. The test, both ways, and
+  the examples built by it at the options of Canon-C's own tests there, `/W4
+  /WX /O2` with `/wd4127`, `/wd4996`, `/wd4146` and `/wd4308`, ThreadX's
+  directories external ones: the test's 183 checks with contracts on and 144
+  under `CANON_NO_REQUIRE` at x64, as at x86_64, and 184 and 145 at x86, as at
+  i386; `smp_test.c`'s 57 and 46 at `smp-x64`; and each example's `.out`
+  (VERIFY-345).
 - **A check that fails outside a thread, in every one of these jobs.**
   `tools/threadx/outside_test.c`, built five times: its check fails in a
   thread, before `tx_kernel_enter()`, in `tx_application_define()`, in the
@@ -448,23 +490,28 @@ its `.out` file beside it holds:
   which calls ThreadX all the time: it stops, with the tick and the timer's
   function, and the thread that makes no call runs on. On the Cortex-A9 the
   same program with ThreadX's lock left out shows that all of them run on
-  without it (VERIFY-343).
+  without it (VERIFY-343). On Windows the interrupt is one of the program's
+  own, not the tick's, and the program whose check fails before
+  `tx_kernel_enter()` may end by an access violation, as said above; the job
+  says which it does.
 - **ThreadX's error checking turned off, in every one of these jobs.** The
   test compiled once more with `TX_DISABLE_ERROR_CHECKING` must not compile,
   stopped by the adapter's own `#error` (VERIFY-332).
 - **The static analyzers that read the library's other headers, on the
   adapter, in every one of these jobs**, against the port's own headers
-  (`tools/threadx/analysis.py`, VERIFY-332). MISRA C:2012 by Cppcheck's
-  addon: the adapter read as the job's GCC compiles it, with contracts on,
-  under `CANON_NO_REQUIRE` and under `CANON_LIFETIME_DEBUG`, every rule the
-  addon knows but two advisory ones the library deviates from, 15.5 (one
-  exit a function) and 2.5 (macros nothing uses), MISRA-DEV-001 and
-  MISRA-DEV-002 in `docs/deviations.md`. A finding fails the job, and so
-  does a scan that misses one of the violations planted in a copy, one in
-  each of the adapter's functions. `adapter-linux` has four more read it,
-  through the test, `outside_test.c` and the examples: GCC's `-fanalyzer`,
-  `clang --analyze`, and clang-tidy with the repository's checks and with
-  those of CERT C.
+  (`tools/threadx/analysis.py`, VERIFY-332). In `adapter-windows` that is
+  Visual C++'s `/analyze`, through the test and the other programs; it must
+  find the null pointer written through in a copy of the adapter. In the rest
+  it is MISRA C:2012 by Cppcheck's addon: the adapter read as the job's GCC
+  compiles it, with contracts on, under `CANON_NO_REQUIRE` and under
+  `CANON_LIFETIME_DEBUG`, every rule the addon knows but two advisory ones the
+  library deviates from, 15.5 (one exit a function) and 2.5 (macros nothing
+  uses), MISRA-DEV-001 and MISRA-DEV-002 in `docs/deviations.md`. A finding
+  fails the job, and so does a scan that misses one of the violations planted
+  in a copy, one in each of the adapter's functions. `adapter-linux` has four
+  more read it, through the test, `outside_test.c` and the examples: GCC's
+  `-fanalyzer`, `clang --analyze`, and clang-tidy with the repository's checks
+  and with those of CERT C.
 - **The NUCLEO-F446RE's programs**, by the `m4` job. The same objects,
   linked for the board's memory (flash at 0x08000000, RAM at 0x20000000)
   with `cortex_m.c` built for its 16 MHz clock at reset; each run on QEMU's

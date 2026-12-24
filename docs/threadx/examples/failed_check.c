@@ -66,6 +66,7 @@ static void supervisor_entry(ULONG input)
     printf("supervisor: the worker is suspended, %s; the supervisor runs on\n",
            worker_went_on ? "and went on" : "never back in its code");
     fflush(stdout);
+    (void) tx_interrupt_control(TX_INT_DISABLE);    /* no tick while the program ends */
     exit(worker_went_on ? 1 : 0);
 }
 
@@ -86,7 +87,7 @@ void tx_application_define(void* first_unused_memory)
 
 int main(void)
 {
-    setvbuf(stdout, NULL, _IOLBF, 0);
+    setvbuf(stdout, NULL, _IOLBF, BUFSIZ);
     printf("failed_check: a wrong call in one thread\n");
     tx_kernel_enter();
     return 0;

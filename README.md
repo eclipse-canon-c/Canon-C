@@ -300,10 +300,10 @@ For current numbers, see:
   or, where one fails outside a thread, everything; tested against ThreadX
   itself on its Linux port and, under QEMU, on its ports for the Cortex-M0,
   M4, M7, M33 and M55, the Cortex-R5 and R52, and 32-bit and 64-bit RISC-V,
-  and on those for several cores, Linux's and the Cortex-A9's, and read there
-  by the library's static analyzers, MISRA C:2012's among them, with two
-  example programs (VERIFY-320 to VERIFY-327, VERIFY-332, VERIFY-341,
-  VERIFY-343).
+  and on those for several cores, Linux's and the Cortex-A9's, and on its
+  Windows ports with Visual C++, and read there by the library's static
+  analyzers, MISRA C:2012's among them, with two example programs (VERIFY-320
+  to VERIFY-327, VERIFY-332, VERIFY-341, VERIFY-343, VERIFY-345).
 - **`docs/cert-cwe.md`** — CERT C: the 19 clang-tidy checks CI runs on the
   library's code, each mapped to its CERT guideline, ISO/IEC TS 17961 and
   CWE as CERT gives them, what they found, and what is not checked

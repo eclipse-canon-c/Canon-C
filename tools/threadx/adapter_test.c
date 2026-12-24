@@ -3,9 +3,10 @@
  * itself (VERIFY-321).
  *
  * Built and run by tools/threadx/adapter.py on ThreadX's Linux port, at
- * x86_64 and at i386, and under QEMU on its Cortex-M0, M4, M7, M33 and M55
- * ports (VERIFY-323, VERIFY-325) and its RISC-V 32 and 64 ports
- * (VERIFY-326), twice at each: as it is, and with CANON_NO_REQUIRE.
+ * x86_64 and at i386, on its Windows ports at x64 and at x86 (VERIFY-345),
+ * and under QEMU on its Cortex-M0, M4, M7, M33 and M55 ports (VERIFY-323,
+ * VERIFY-325) and its RISC-V 32 and 64 ports (VERIFY-326), twice at each: as
+ * it is, and with CANON_NO_REQUIRE.
  * Each check prints "case NAME got N expected N ok|DIFFERS"; the last line
  * is "adapter_test: N checks, M as expected", and the program exits 0 only
  * if M is N.
@@ -38,7 +39,7 @@
 
 #include "canon_threadx.h"
 
-#if defined(__LP64__)                   /* x86_64 and RISC-V 64 */
+#if defined(__LP64__) || defined(_WIN64)    /* x86_64 and RISC-V 64, and Windows at x64 */
 #define WIDE 1
 #else
 #define WIDE 0
@@ -91,6 +92,16 @@ static volatile int victim_returned;
 static unsigned checks;
 static unsigned as_expected;
 
+/* The program's end, with no tick while it ends. On ThreadX's Windows ports
+ * the tick is a thread that stops this one and lets it go on, and the end of
+ * the program could take it away between the two (VERIFY-345). */
+static void finish(int status)
+{
+    fflush(stdout);
+    (void) tx_interrupt_control(TX_INT_DISABLE);
+    exit(status);
+}
+
 void canon_threadx_contract_failed(const char* file, int line, const char* func,
                                    const char* expr, const char* msg)
 {
@@ -100,8 +111,7 @@ void canon_threadx_contract_failed(const char* file, int line, const char* func,
 #ifndef CANON_NO_REQUIRE
     if (tx_thread_identify() != &victim_thread) {   /* the test's own: it cannot go on */
         printf("adapter_test: %s: %s\n", func, msg);
-        fflush(stdout);
-        exit(1);
+        finish(1);
     }
 #endif
     hook_calls++;
@@ -534,8 +544,7 @@ static void test_entry(ULONG input)
     arenas();
     wrong_calls();
     printf("adapter_test: %u checks, %u as expected\n", checks, as_expected);
-    fflush(stdout);
-    exit(as_expected == checks ? 0 : 1);
+    finish(as_expected == checks ? 0 : 1);
 }
 
 void tx_application_define(void* first_unused_memory)
@@ -567,8 +576,13 @@ int main(void)
 {
     /* Line by line, so that a run stopped by its time limit keeps what it
        printed; the first line, here, before ThreadX starts, has the C
-       library set its buffer up outside any ThreadX thread. */
+       library set its buffer up outside any ThreadX thread. Microsoft's
+       has no buffer by the line: there each printf goes out at once. */
+#ifdef _WIN32
+    setvbuf(stdout, NULL, _IONBF, 0);
+#else
     setvbuf(stdout, NULL, _IOLBF, 0);
+#endif
     printf("adapter_test: ThreadX %d.%d.%d.%d, %s, %s\n", THREADX_MAJOR_VERSION,
            THREADX_MINOR_VERSION, THREADX_PATCH_VERSION, THREADX_BUILD_VERSION,
            WIDE ? "64 bits" : "32 bits", MODE);
