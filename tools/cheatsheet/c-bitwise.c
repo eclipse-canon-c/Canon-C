@@ -33,3 +33,12 @@ void f(const u8* frame, usize len, const u8* data, usize n, const u8* more, usiz
 void f(const u8* frame, usize len, const u8* data, usize n, const u8* more, usize m) {
     /*@BODY@*/
 }
+
+// block: 5
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+void use(usize x);
+void f(usize i);
+void f(usize i) {
+    /*@BODY@*/
+}

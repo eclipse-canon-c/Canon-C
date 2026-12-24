@@ -33,3 +33,28 @@ void f(const char* line);
 void f(const char* line) {
     /*@BODY@*/
 }
+
+// block: 5
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+void f(unsigned id, const char* name);
+void f(unsigned id, const char* name) {
+    /*@BODY@*/
+}
+
+// block: 6
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+void f(const char* const* parts, usize n);
+void f(const char* const* parts, usize n) {
+    /*@BODY@*/
+}
+
+// block: 7
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+bool f(Arena* arena, const char* a, const char* b);
+bool f(Arena* arena, const char* a, const char* b) {
+    /*@BODY@*/
+    return same;
+}

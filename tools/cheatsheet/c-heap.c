@@ -24,3 +24,24 @@ int f(Arena* a, usize count) {
     /*@BODY@*/
     return 0;
 }
+
+// block: 3
+// split: dynvec_Item list = dynvec_Item_init();
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+typedef struct Item { u32 id; } Item;
+/*@FILE@*/
+void f(Item item);
+void f(Item item) {
+    /*@BODY@*/
+}
+
+// block: 4
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+typedef struct Node { i32 value; } Node;
+bool f(Arena* arena);
+bool f(Arena* arena) {
+    /*@BODY@*/
+    return true;
+}

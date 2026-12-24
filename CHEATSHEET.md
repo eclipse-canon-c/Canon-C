@@ -3,6 +3,113 @@
 > Quick reference for translating raw C constructs into their safe,
 > verification-ready Canon-C forms.
 
+Two ways in: by [what you need](#what-do-you-need), or by
+[the C you have](#table-of-c-constructs).
+
+---
+
+<a name="what-do-you-need"></a>
+## What do you need?
+
+By what you want to have, whatever C you have now. The last column is where
+this cheatsheet shows it; a header not shown says how it is used itself.
+Every public header of the library is here.
+
+### Values and errors
+
+| You need | Use | Header | Shown in |
+|---|---|---|---|
+| a value that may be missing | Option: `CANON_OPTION(T)` | `semantics/option/option.h` | [`return`](#c-return), case 1 |
+| a value, or the error that took its place | Result: `CANON_RESULT(T, Error)` | `semantics/result/result.h` | [`return`](#c-return), case 2 |
+| errors with a number and a text | `Error`, `error_message` | `semantics/error.h` | [`setjmp`](#c-setjmp) |
+| an error that says where it came from | `Diag`, `DIAG_PUSH` | `semantics/diag.h` | [`return`](#c-return), case 3 |
+| arithmetic that tells you when it overflows | `checked_add`, `checked_mul`, … | `core/primitives/checked.h` | [Arithmetic](#c-arith), case 1 |
+| arithmetic that stops at the type's limit | `saturating_add_u8`, … | `core/primitives/saturating.h` | [Arithmetic](#c-arith), case 4 |
+| types of a fixed width, and their limits | `u8` … `i64`, `usize`, `CANON_U32_MAX`, … | `core/primitives/types.h` | [Integer types](#c-widths) |
+| a size in KB or MB, an alignment | `CANON_KB`, `CANON_DEFAULT_ALIGN` | `core/primitives/sizes.h` | [`#define`](#c-define), case 5 |
+| the smaller, the larger, the order of two values | `algo_cmp_i32`, … | `core/primitives/compare.h` | [Comparison](#c-compare), case 1 |
+| bits set, tested, counted, rotated | `bits_set`, `bits_popcount`, … | `core/primitives/bits.h` | [Bitwise](#c-bitwise), case 1 |
+
+### Memory
+
+| You need | Use | Header | Shown in |
+|---|---|---|---|
+| memory taken piece by piece, given back all at once | `Arena` | `core/arena.h` | [`malloc`](#c-heap), case 2 |
+| many objects of one size | `Pool` | `core/pool.h` | [`malloc`](#c-heap), case 4 |
+| the heap, its sizes multiplied safely | `mem_alloc_array`, `mem_free` | `core/memory.h` | [`malloc`](#c-heap), case 1 |
+| memory copied, cleared, compared | `mem_copy`, `mem_zero`, `mem_equal` | `core/memory.h` | [`memcpy`](#c-mem), case 1 |
+| a cleanup at the end of a block | `DEFER` | `core/scope.h` | [`goto`](#c-goto), case 1 |
+| several cleanups, decided as the work goes | `Region` | `core/region.h` | [`goto`](#c-goto), case 3 |
+| a pointer that says who frees it | `owned`, `borrowed` | `core/ownership.h` | [`struct`](#c-struct), case 2 |
+| a view that must not outlive its source | `borrowed_str`, `borrowed_bytes` | `semantics/borrow.h` | [Address-of](#c-addrderef), case 3 |
+| to have such views checked as the program runs | CMake's `-DCANON_LIFETIME=debug` | `core/primitives/lifetime.h` | [Address-of](#c-addrderef), case 3 |
+| a pointer tested, or aligned | `ptr_align_up`, … | `core/primitives/ptr.h` | [Pointer](#c-ptr), case 3 |
+
+### Collections
+
+None takes memory of its own but the two that say so.
+
+| You need | Use | Header | Shown in |
+|---|---|---|---|
+| a pointer and its length as one value | slice: `DEFINE_SLICE(T)`, `bytes_t`, `str_t` | `core/slice.h` | [Array](#c-array), case 1 |
+| an array whose length is in its type | `DEFINE_ARRAY(T, N)` | `data/array.h` | [Array](#c-array), case 2 |
+| a list, up to a size you give | `DEFINE_VEC` | `data/vec/vec.h` | [Array](#c-array), case 4 |
+| a list that grows on the heap | `DEFINE_DYNVEC(T)` | `data/convenience/dynvec.h` | [`malloc`](#c-heap), case 3 |
+| a short list that takes the heap only when it grows long | `DEFINE_SMALLVEC(T, N)` | `data/convenience/smallvec.h` | its header |
+| first in, first out | `DEFINE_QUEUE` | `data/queue.h` | [Array](#c-array), case 5 |
+| in and out at both ends | `DEFINE_DEQUE` | `data/deque/deque.h` | [Array](#c-array), case 5 |
+| last in, first out | `DEFINE_STACK` | `data/stack.h` | [Array](#c-array), case 6 |
+| the smallest, or the most urgent, first | `DEFINE_PRIORITY_QUEUE(T)` | `data/priority_queue.h` | [Array](#c-array), case 7 |
+| a value looked up by a key | `hashmap` | `data/hashmap/hashmap.h` | [Array](#c-array), case 8 |
+| a set of flags | `Bitset` | `data/bitset.h` | [Bitwise](#c-bitwise), case 5 |
+| a run of numbers: from, to, by steps | `range`, `RANGE_FOR` | `data/range.h` | [`for`](#c-for), case 8 |
+| a list filled from such a run | `vec_T_extend_from_range` | `data/vec/vec_range.h` | its header |
+| a map's keys or values as a list | `hashmap_collect_keys`, `HASHMAP_FOR_EACH` | `data/hashmap/hashmap_range.h` | its header |
+| a list or a map written out as text | `vec_T_to_stringbuf`, `hashmap_to_stringbuf` | `data/vec/vec_fmt.h`, `data/hashmap/hashmap_fmt.h` | their headers |
+
+### Work on every element
+
+| You need | Use | Header | Shown in |
+|---|---|---|---|
+| the first element that passes a test | `algo_find` | `algo/find/find.h` | [`for`](#c-for), case 3 |
+| each element changed | `algo_map` | `algo/map/map.h` | [`for`](#c-for), case 4 |
+| the elements that pass a test | `algo_filter` | `algo/filter/filter.h` | [`for`](#c-for), case 5 |
+| one value made of all of them | `ALGO_FOLD` | `algo/fold/fold.h` | [`for`](#c-for), case 6 |
+| whether one passes a test, or all do | `algo_any`, `algo_all` | `algo/any_all/any_all.h` | [`for`](#c-for), case 6 |
+| the order turned round | `algo_reverse` | `algo/reverse/reverse.h` | [`for`](#c-for), case 7 |
+| repeats dropped | `algo_unique` | `algo/unique/unique.h` | [`for`](#c-for), case 7 |
+| the elements sorted | `algo_sort` | `algo/sort/sort.h` | [Function pointers](#c-fn-ptr), case 3 |
+| an element found in a sorted array | `algo_binary_search`, `algo_lower_bound` | `algo/search/search.h` | [Function pointers](#c-fn-ptr), case 4 |
+
+### Text, files and the rest
+
+| You need | Use | Header | Shown in |
+|---|---|---|---|
+| a C string copied, joined to another, compared | `cstr_copy_into`, `cstr_equal`, … | `util/str/str.h` | [String functions](#c-str), case 1 |
+| a text with its length: searched, trimmed | `str_find_char`, `str_trim_whitespace`, … | `util/str/str_view.h` | its header |
+| a text cut at a separator | `str_split` | `util/str/str_split.h` | [String functions](#c-str), case 4 |
+| texts joined with one | `cstr_join`, `str_join` | `util/str/str_join.h` | [String functions](#c-str), case 6 |
+| a text built piece by piece, in a buffer of yours | `StringBuf` | `data/stringbuf.h` | [String functions](#c-str), case 5 |
+| the same, growing on the heap | `DynString` | `data/convenience/dynstring.h` | [String functions](#c-str), case 5 |
+| names compared as fast as pointers | `InternPool` | `util/str/intern.h` | [String functions](#c-str), case 7 |
+| a number read from a text | `parse_i64`, `parse_f64`, … | `util/parse.h` | [String functions](#c-str), case 3 |
+| a whole file read or written | `file_read_all_arena`, `file_write_all` | `util/file.h` | [Files](#c-file), case 1 |
+| a line in a log | `LOG_INFO`, `LOG_ERROR_FMT`, … | `util/log/log_macros.h` | [Variadic functions](#c-variadic), case 3 |
+| the same, with whether it was written | `log_msg`, `log_fmt` | `util/log/log.h` | [Variadic functions](#c-variadic), case 3 |
+| how long something took | `Stopwatch` | `util/stopwatch.h` | [Arithmetic](#c-arith), case 5 |
+| random numbers you can repeat | `Random`, `random_range` | `util/random.h` | [Arithmetic](#c-arith), case 6 |
+| a checksum | `crc32_iso_hdlc`, … | `util/crc.h` | [Bitwise](#c-bitwise), case 4 |
+
+### Checks
+
+| You need | Use | Header | Shown in |
+|---|---|---|---|
+| a condition your callers must meet | `require`, `require_msg` | `core/primitives/contract.h` | [`assert`](#c-assert), case 1 |
+| a check on your own logic | `ensure`, `ensure_msg` | `core/primitives/contract.h` | [`assert`](#c-assert), case 2 |
+
+With an RTOS or in a car: `docs/threadx/README.md` (Eclipse ThreadX) and
+`docs/autosar-classic.md` (AUTOSAR Classic).
+
 ---
 
 ## Table of C constructs
@@ -64,6 +171,9 @@
 - [`memcpy` / `memmove` / `memset` / `memcmp`](#c-mem)
 - [`String functions (strcpy, strlen, ...)`](#c-str)
 
+### Files
+- [`Files (fopen, fread, fwrite, ...)`](#c-file)
+
 ### Preprocessor
 - [`#define` macros](#c-define)
 - [`#include`](#c-include)
@@ -81,6 +191,10 @@ This document is organized around the question a porter actually asks: *"I have
 this piece of raw C — what is its safe Canon-C form?"* You read it
 construct-first.
 
+**Or start from what you need.** [What do you need?](#what-do-you-need) goes
+the other way: from "a value that may be missing" or "a queue" to the header
+and to the entry that shows it. It names every public header of the library.
+
 **Start from the Table of C constructs.** Find the construct your code uses —
 a `for` loop, a `malloc`, a pointer dereference, a `switch`. Each entry gives
 you, side by side, the raw C form you likely wrote and the Canon-C form that
@@ -96,6 +210,11 @@ access, allocation — in which case the entry names the header that owns it
 (`checked.h`, `slice.h`, `arena.h`, …) so you can open that header for the exact
 signature, full example, and verification status.
 
+**One `.c` file of your program defines `CANON_CONTRACT_IMPL`** before it
+includes Canon-C: that file holds the contract handler, which the others
+refer to. With none, or with two, the program does not link (the README,
+"Usage").
+
 **Some hazards live inside another construct's entry.** Not every C hazard gets
 its own row. A `void*` cast-and-dereference, for instance, is covered under
 [`Pointer definition`](#c-ptr) (NULL and alignment) and [`Cast`](#c-cast)
@@ -105,7 +224,8 @@ a row would only repeat another, it points there instead of duplicating it.
 **Each entry lists the minimal include set.** An entry names only the
 header(s) you actually need to `#include` for that construct — relying on
 Canon-C's own transitive includes rather than listing the full chain. If
-`ptr.h` already pulls in `types.h`, the entry shows `ptr.h` alone.
+`ptr.h` already pulls in `types.h`, the entry shows `ptr.h` alone. A case that
+needs a header more has its `#include` in its own block.
 
 **A note on include paths.** Headers live at the layer they belong to, so the
 paths differ by design: core primitives are under `core/primitives/`
@@ -160,7 +280,9 @@ declares the names the block leaves to its program and gives no header of
 Canon-C's, so that the headers the entry names are the ones the block
 needs; GCC and Clang build it at `-O0` and `-O2`, with the project's
 warnings as errors, those of unused names aside (VERIFY-318). Each link
-of the table reaches an entry, and each entry is in the table. A RAW
+of the table reaches an entry, and each entry is in the table. "What do
+you need?" names every public header, each at its path, with names the
+header has, and each case it sends you to is there. A RAW
 block is not built: it is the C you have. That a form compiles is what
 is checked, not that it is proved.
 
@@ -379,7 +501,8 @@ void f(void* p) {
 > ```
 
 A raw C array has three failure modes of its own. An index past its end is
-the fourth, and [`Subscript`](#c-subscript)'s.
+the fourth, and [`Subscript`](#c-subscript)'s. Cases 4 to 8 are what C programs
+build on an array by hand: a list, a queue, a stack, a sorted array, a table.
 
 <details>
 <summary><b>1 — The length lost at a function call</b></summary>
@@ -477,6 +600,176 @@ bool smooth(Arena* scratch, usize n) {
 > each allocation, the size's multiplication guarded against overflow.
 > A VLA's limit is the stack's, which the program cannot see. MISRA C:2012
 > rule 18.8 forbids VLAs.
+
+</details>
+
+<details>
+<summary><b>4 — A list: an array and its count, kept by hand</b></summary>
+
+```c
+/* RAW — the count lives apart from the array, and each place that adds an
+   element must test it */
+i32 readings[32];
+usize n = 0;
+readings[n++] = value;                 /* the 33rd is written past the end */
+```
+```c
+/* SAFE — the array, its count and its size in one object */
+#include "data/vec/vec.h"
+CANON_OPTION(i32)                      /* once, at file scope: vec.h names option_i32 */
+DEFINE_VEC(static inline, i32)         /* once: vec_i32 */
+
+i32 storage[32];
+vec_i32 readings = vec_i32_init(storage, 32u);
+if (!vec_i32_try_push(&readings, value)) { /* full: nothing is written */ }
+for (usize i = 0; i < vec_i32_len(&readings); i++) {
+    use(*vec_i32_at(&readings, i));
+}
+```
+> Buys you: a push onto a full list that fails, not a write past the
+> array, and no heap: the storage is yours. `vec_i32_push` returns a
+> Result that says why; `_pop`, `_insert`, `_remove` and `_clear` keep the
+> count right. A list that has to grow is
+> [`malloc`](#c-heap)'s case 3.
+
+</details>
+
+<details>
+<summary><b>5 — A queue: a ring buffer by hand</b></summary>
+
+```c
+/* RAW — when head and tail are equal the ring is empty, or full: the 64th
+   byte makes a full ring an empty one */
+u8 ring[64];
+usize head = 0, tail = 0;
+ring[tail] = byte;
+tail = (tail + 1u) % 64u;
+```
+```c
+/* SAFE — first in, first out; full and empty are told apart */
+#include "data/queue.h"
+CANON_OPTION(u8)                       /* once each, at file scope, in this order */
+DEFINE_DEQUE(static inline, u8)        /* queue.h is built on deque.h */
+DEFINE_QUEUE(static inline, u8)
+
+u8 storage[64];
+queue_u8 waiting;
+queue_u8_init(&waiting, storage, 64u);
+if (!queue_u8_try_enqueue(&waiting, byte)) { /* full: the byte is not taken */ }
+option_u8 next = queue_u8_dequeue_option(&waiting);
+if (option_u8_is_some(next)) { use(option_u8_unwrap(next)); }
+```
+> Buys you: all 64 places used, and a "full" and an "empty" you test.
+> `deque.h` alone puts in and takes out at both ends. A ring between an
+> interrupt or a second thread and this one is shared memory: these forms
+> are for one thread, and need a lock around them there
+> ([How to use this cheatsheet](#how-to-use-this-cheatsheet)).
+
+</details>
+
+<details>
+<summary><b>6 — A stack: an array and its top, kept by hand</b></summary>
+
+```c
+/* RAW — a pop of an empty stack reads levels[-1], a push onto a full one
+   writes past the end */
+i32 levels[16];
+int top = 0;
+levels[top++] = level;
+level = levels[--top];
+```
+```c
+/* SAFE — last in, first out; full and empty are tested for you */
+#include "data/stack.h"
+CANON_OPTION(i32)                      /* once each, at file scope, in this order */
+DEFINE_VEC(static inline, i32)         /* stack.h is built on vec.h */
+DEFINE_STACK(static inline, i32)
+
+i32 storage[16];
+stack_i32 levels;
+stack_i32_init(&levels, storage, 16u);
+if (!stack_i32_try_push(&levels, level)) { /* full: nothing is written */ }
+option_i32 last = stack_i32_pop_option(&levels);
+if (option_i32_is_some(last)) { use(option_i32_unwrap(last)); }
+```
+> Buys you: neither end of the array can be passed. `stack_i32_peek` reads
+> the top and leaves it there.
+
+</details>
+
+<details>
+<summary><b>7 — The smallest first: an array sorted again and again</b></summary>
+
+```c
+/* RAW — the whole array sorted for each new deadline, to take the first */
+due[n++] = deadline;                   /* and nobody asked whether it fits */
+qsort(due, n, sizeof due[0], compare_u32);
+next = due[0];
+```
+```c
+/* SAFE — a priority queue: the smallest is always at hand */
+#include "data/priority_queue.h"
+CANON_OPTION(u32)                      /* once each, at file scope */
+DEFINE_PRIORITY_QUEUE(u32)             /* pq_u32 */
+
+u32 storage[32];
+pq_u32 due;
+pq_u32_init(&due, storage, 32u, algo_cmp_u32, NULL);
+if (!pq_u32_push(&due, deadline)) { /* full: nothing is written */ }
+u32 next = 0;
+if (pq_u32_pop(&due, &next)) { use(next); }   /* false when it is empty */
+```
+> Buys you: a push and a pop of about log2(n) steps each, where a sort
+> visits every element, and no heap. The comparator sets the order: one
+> that swaps its arguments takes the largest first.
+
+</details>
+
+<details>
+<summary><b>8 — A table searched by a key</b></summary>
+
+```c
+/* RAW — each lookup walks the array, and "not found" is a value that a
+   record may hold, too */
+typedef struct { u64 id; i32 score; } Entry;
+i32 score_of(const Entry* table, usize n, u64 id) {
+    for (usize i = 0; i < n; i++) {
+        if (table[i].id == id) { return table[i].score; }
+    }
+    return -1;
+}
+```
+```c
+/* SAFE — hashmap.h, told its key and value before it is included */
+static u64 hash_id(const u64* key, void* ctx) {
+    const u64 h = *key * 11400714819323198485u;
+    (void)ctx;
+    return (h == 0u) ? 1u : h;         /* 0 marks an empty slot */
+}
+static bool same_id(const u64* a, const u64* b, void* ctx) {
+    (void)ctx;
+    return *a == *b;
+}
+#define HASHMAP_KEY_TYPE u64
+#define HASHMAP_VAL_TYPE i32
+#define HASHMAP_HASH_FN  hash_id
+#define HASHMAP_EQ_FN    same_id
+#include "data/hashmap/hashmap.h"
+
+hashmap_slot slots[64];
+hashmap scores;                        /* 64, a power of two: room for 48 */
+result__Bool_Error r = hashmap_init(&scores, bytes_from(slots, sizeof slots), 64u, NULL);
+if (result__Bool_Error_is_err(r)) { return false; }
+r = hashmap_insert(&scores, &id, &score);   /* or replaces the score it had */
+if (result__Bool_Error_is_err(r)) { return false; }   /* full */
+const i32* found = hashmap_get_or_null(&scores, &id);
+if (found != NULL) { use(*found); }
+```
+> Buys you: a lookup that does not walk the table, and a "not found" that
+> is no value. The storage is yours, no heap; a quarter of it stays free,
+> and a map at that limit refuses `hashmap_insert`, for a key it has, too:
+> change that value through the pointer. The pointer holds until the map
+> changes; `hashmap_get` returns a copy, in an Option.
 
 </details>
 
@@ -1606,6 +1899,51 @@ left   = saturating_sub_usize(budget, used); /* never below 0 */
 
 </details>
 
+<details>
+<summary><b>5 — Elapsed time, from two readings of a clock</b></summary>
+
+```c
+/* RAW — clock() counts the time the processor gave this program, not the
+   time that passed; time() jumps when someone sets the clock */
+clock_t t0 = clock();
+work();
+f64 ms = (f64)(clock() - t0) * 1000.0 / CLOCKS_PER_SEC;
+```
+```c
+/* SAFE — a clock that only goes forward */
+#include "util/stopwatch.h"
+Stopwatch sw;
+stopwatch_start(&sw);
+work();
+u64 ms = stopwatch_elapsed_ms(&sw);
+```
+> Buys you: the time that passed, whatever happens to the date. It needs
+> Windows or a POSIX system: on a board without one, the time is your
+> timer's.
+
+</details>
+
+<details>
+<summary><b>6 — A random number in a range, by rand() %</b></summary>
+
+```c
+/* RAW — some numbers come more often than others, RAND_MAX may be 32767,
+   and every caller in the program shares one hidden state */
+u32 roll = (u32)rand() % 6u + 1u;
+```
+```c
+/* SAFE — each number equally often, from a state of your own */
+#include "util/random.h"
+Random rng;
+random_seed(&rng, seed, 1u);           /* the same seed, the same numbers */
+u32 roll = random_range(&rng, 6u) + 1u;   /* 1 to 6 */
+```
+> Buys you: an even die, and a run you can repeat. Not for keys, tokens
+> or anything an attacker must not guess: that is your system's
+> generator's.
+
+</details>
+
 [↑ Back to constructs](#table-of-c-constructs)
 
 ---
@@ -1880,6 +2218,36 @@ z = crc32_iso_hdlc_update(z, more, m); /* the same CRC, continued */
 > each tested against its published check value (VERIFY-317). Computed bit
 > by bit with no table: small, slower on large buffers. Not cryptographic.
 > Precondition: `data` may be `NULL` only when `len` is 0.
+
+</details>
+
+<details>
+<summary><b>5 — A set of flags in an array of words</b></summary>
+
+```c
+/* RAW — word and bit worked out at each use, no index checked, 1 << 31 not
+   defined for an int, and the words never cleared */
+u32 used[8];                           /* 256 flags */
+used[i / 32] |= 1 << (i % 32);
+```
+```c
+/* SAFE — a bitset: the words, and how many flags they hold */
+#include "data/bitset.h"
+u64 words[BITSET_WORD_COUNT(256)];
+Bitset used;
+bitset_init(&used, words, 256u);       /* every flag clear */
+bitset_set(&used, i);                  /* i >= 256 is a contract violation */
+if (bitset_test(&used, i)) { use(bitset_count(&used)); }
+
+/* each flag that is set, from the lowest */
+for (option_usize at = bitset_find_first_option(&used);
+     option_usize_is_some(at);
+     at = bitset_find_next_option(&used, option_usize_unwrap(at))) {
+    use(option_usize_unwrap(at));
+}
+```
+> Buys you: an index past the end stopped, not a word beyond the array
+> changed, and the counting and searching done 64 flags at a time.
 
 </details>
 
@@ -2219,6 +2587,34 @@ if (p != NULL) { p->count++; }         /* now true only while p is owned */
 
 </details>
 
+<details>
+<summary><b>3 — A view kept longer than what it looks at</b></summary>
+
+```c
+/* RAW — title points into the buffer, which is then used for another text:
+   the title changes without a word */
+const char* title = stringbuf_str(&sb);
+stringbuf_init_buffer(&sb, buf, sizeof buf);
+draw(title);
+```
+```c
+/* SAFE — a view that knows its source */
+#include "semantics/borrow.h"
+#include "data/stringbuf.h"
+borrowed_str title = stringbuf_as_borrowed_str(&sb);
+draw(borrowed_str_get(&title));
+stringbuf_close(&sb);                  /* from here on the buffer is free */
+/* borrowed_str_get(&title) here: a contract violation, where the build
+   checks lifetimes */
+```
+> Buys you: a read of a dead view stopped where it happens, in a build
+> with CMake's `-DCANON_LIFETIME=debug` (`CANON_LIFETIME_DEBUG`; its
+> tokens are `lifetime.h`'s). Any other build does not check, and the
+> view is then the pointer and its length, with its source beside them.
+> `bitset.h` gives such a view of its words too.
+
+</details>
+
 [↑ Back to constructs](#table-of-c-constructs)
 
 ---
@@ -2540,8 +2936,153 @@ const void* hit = NULL;
 bool found = algo_find(vals, n, sizeof vals[0], is_negative, NULL, &idx, &hit);
 ```
 > Buys you: a loop written and tested once, not again at each use.
-> `algo/` holds the others: `fold`, `filter`, `map`, `any_all`,
-> `reverse`, `sort`, `search`, `unique`.
+> Cases 4 to 7 show the others of `algo/`; `sort` and `search` are
+> [`Function pointers`](#c-fn-ptr)' cases 3 and 4.
+
+</details>
+
+<details>
+<summary><b>4 — An array filled from another</b></summary>
+
+```c
+/* RAW — nothing says that volts has room for n */
+for (usize i = 0; i < n; i++) {
+    volts[i] = (f32)raw[i] * 0.0048828125f;
+}
+```
+```c
+/* SAFE — map: one function for one element, both lengths compared first */
+#include "algo/map/map.h"
+DEFINE_SLICE(u16)                      /* once each, at file scope */
+DEFINE_SLICE(f32)
+DEFINE_ALGO_MAP(u16, f32)
+static void to_volts(f32* out, const u16* in, void* ctx) {
+    (void)ctx;
+    *out = (f32)*in * 0.0048828125f;
+}
+
+algo_map_slice_u16_f32(volts, raw, to_volts, NULL);
+```
+> Buys you: an output that is too short is a contract violation before the
+> first write. `DEFINE_ALGO_MAP_INPLACE(T)` changes the elements where
+> they are.
+
+</details>
+
+<details>
+<summary><b>5 — The elements that pass a test, copied out</b></summary>
+
+```c
+/* RAW — as many are written as pass, whatever the size of high */
+usize kept = 0;
+for (usize i = 0; i < n; i++) {
+    if (vals[i] > limit) { high[kept++] = vals[i]; }
+}
+```
+```c
+/* SAFE — filter: writes no more than the output holds, says how many */
+#include "algo/filter/filter.h"
+DEFINE_SLICE(i32)                      /* once each, at file scope */
+DEFINE_ALGO_FILTER(i32)
+static bool above(const void* elem, void* ctx) {
+    return *(const i32*)elem > *(const i32*)ctx;
+}
+
+i32 high[64];
+usize kept = algo_filter_slice_i32(high, 64u, vals, above, &limit);
+```
+> Buys you: no write past `high`. When it is full, filter stops: `kept`
+> equal to 64 may mean there were more. An output as long as the input
+> always suffices, and may be the input itself.
+
+</details>
+
+<details>
+<summary><b>6 — One answer from all the elements</b></summary>
+
+```c
+/* RAW — a sum in the elements' own type, which overflows, and a flag that
+   one loop sets and the next forgets to clear */
+i32 total = 0;
+bool found = false;
+for (usize i = 0; i < n; i++) { total += vals[i]; }
+for (usize i = 0; i < n; i++) { if (vals[i] < 0) { found = true; } }
+```
+```c
+/* SAFE — fold makes one value of them; any and all ask one question */
+#include "algo/fold/fold.h"
+#include "algo/any_all/any_all.h"
+DEFINE_SLICE(i32)                      /* once each, at file scope */
+DEFINE_ALGO_FOLD(i32)
+DEFINE_ALGO_ANY_ALL(i32)
+static void add(void* total, const i32* elem, void* ctx) {
+    (void)ctx;
+    *(i64*)total += *elem;
+}
+static bool is_negative(const void* elem, void* ctx) {
+    (void)ctx;
+    return *(const i32*)elem < 0;
+}
+
+i64 total = 0;
+algo_fold_slice_i32(&total, vals, add, NULL);
+bool any_negative = algo_any_slice_i32(vals, is_negative, NULL);
+```
+> Buys you: a total of the type you choose, here one that four billion
+> elements cannot overflow, and `any` stops at the first hit.
+> `algo_fold_result_slice_i32` is a fold that can fail: it stops at the
+> first error and returns it.
+
+</details>
+
+<details>
+<summary><b>7 — Reversing an array, or dropping its repeats</b></summary>
+
+```c
+/* RAW — i < n where i < n / 2 was meant: each pair is swapped twice, and
+   nothing has changed */
+for (usize i = 0; i < n; i++) {
+    i32 t = vals[i]; vals[i] = vals[n - 1u - i]; vals[n - 1u - i] = t;
+}
+```
+```c
+/* SAFE — both work in place */
+#include "algo/reverse/reverse.h"
+#include "algo/unique/unique.h"
+DEFINE_SLICE(i32)                      /* once each, at file scope */
+DEFINE_ALGO_REVERSE(i32)
+DEFINE_ALGO_UNIQUE(i32)
+
+usize left = algo_unique_slice_i32(vals, algo_cmp_i32, NULL);
+algo_reverse_slice_i32(slice_i32_from(vals.ptr, left));
+```
+> Buys you: loops already tested. `unique` drops an element equal to the
+> one before it: sort first
+> ([`Function pointers`](#c-fn-ptr)' case 3) to drop every repeat. It
+> returns how many are left, at the front.
+
+</details>
+
+<details>
+<summary><b>8 — Counting by steps</b></summary>
+
+```c
+/* RAW — after 250 the next is 260, which a u8 holds as 4: the loop never
+   ends */
+for (u8 i = 0; i < 255; i += 10) { use(i); }
+```
+```c
+/* SAFE — a range: where it starts, where it stops, its step */
+#include "data/range.h"
+range steps = range_make(0, 255, 10);
+while (range_has_next(&steps)) {
+    use((u8)range_next(&steps));       /* 0, 10, ... 250 */
+}
+```
+> Buys you: a count that cannot pass its end, up or down
+> (`range_make(250, -1, -10)`). `RANGE_FOR(i, range_make(0, 255, 10))` is
+> the same in one line; without GNU C's or C23's `typeof` its variable is
+> an `isize` you declare (`range.h`).
 
 </details>
 
@@ -2816,6 +3357,47 @@ done:
 
 </details>
 
+<details>
+<summary><b>3 — Cleanups that depend on how far the work came</b></summary>
+
+```c
+/* RAW — a flag for each step, set by hand and tested at the end; the one
+   forgotten leaves the bus locked */
+bool locked = false;
+if (shared) { bus_lock(bus); locked = true; }
+sensor_power(sensor, true);
+/* ... work, with memory from scratch ... */
+sensor_power(sensor, false);
+if (locked) { bus_unlock(bus); }
+arena_reset(scratch);
+```
+```c
+/* SAFE — a region: each step says how it is undone; the end undoes them,
+   the last first, then resets the arena */
+#include "core/region.h"
+static void undo_lock(void* ctx)  { bus_unlock(ctx); }
+static void undo_power(void* ctx) { sensor_power(ctx, false); }
+
+Region job;
+region_begin(&job);
+region_attach_arena(&job, scratch);
+if (shared) {
+    if (!region_register(&job, undo_lock, bus)) { region_end(&job); return false; }
+    bus_lock(bus);
+}
+if (!region_register(&job, undo_power, sensor)) { region_end(&job); return false; }
+sensor_power(sensor, true);
+/* ... work, with memory from scratch ... */
+region_end(&job);
+return true;
+```
+> Buys you: only what was done is undone, in the right order, by one call.
+> Say how a step is undone first, then do it: `region_register` returns
+> `false` when its table is full (`REGION_MAX_CLEANUP`, 8 by default). An
+> early `return` must still pass `region_end`.
+
+</details>
+
 [↑ Back to constructs](#table-of-c-constructs)
 
 ---
@@ -2945,6 +3527,42 @@ result_u16_Error port_from(u32 raw) {
 > and `error_message(e)` to print it; inside a function that returns the
 > same Result, `TRY(u16, Error, port_from(raw));` passes an error up in
 > one line. The README's Usage builds one end to end.
+
+</details>
+
+<details>
+<summary><b>3 — An error that does not say where it came from</b></summary>
+
+```c
+/* RAW — three calls down the port was wrong; all that is left to print is
+   "failed" */
+if (load_config(raw, &cfg) != 0) { fprintf(stderr, "failed\n"); }
+```
+```c
+/* SAFE — each level adds its line; the caller prints them all */
+#include "semantics/diag.h"
+bool read_port(u32 raw, u16* port, Diag* diag) {
+    if (raw == 0u || raw > 65535u) {
+        DIAG_PUSH(diag, ERR_OUT_OF_RANGE, "the port is not in 1 to 65535");
+        return false;
+    }
+    *port = (u16)raw;
+    return true;
+}
+bool load_config(u32 raw, Config* cfg, Diag* diag) {
+    if (!read_port(raw, &cfg->port, diag)) {
+        DIAG_PUSH(diag, ERR_PARSE_FAILED, "the configuration was not loaded");
+        return false;
+    }
+    return true;
+}
+
+Diag diag = diag_init();
+if (!load_config(raw, &cfg, &diag)) { diag_print(&diag, stderr); }
+```
+> Buys you: the first cause and each step up from it, with its file and
+> line, and no heap: a `Diag` holds 8 lines (`DIAG_MAX_FRAMES`).
+> `diag_render` writes the text into a buffer, where there is no `stderr`.
 
 </details>
 
@@ -3193,6 +3811,55 @@ algo_cmp_fn cmp = by_distance;         /* its type checked, no cast */
 
 </details>
 
+<details>
+<summary><b>3 — qsort</b></summary>
+
+```c
+/* RAW — the difference overflows: -2000000000 may come after 2000000000,
+   and equal elements may change places */
+int compare(const void* a, const void* b) {
+    return *(const int*)a - *(const int*)b;
+}
+qsort(vals, n, sizeof vals[0], compare);
+```
+```c
+/* SAFE — sort.h, with compare.h's comparator for the type */
+#include "algo/sort/sort.h"
+DEFINE_SLICE(i32)                      /* once each, at file scope */
+DEFINE_ALGO_SORT(i32)
+
+i32 temp[64];
+algo_sort_slice_i32(vals, algo_cmp_i32, NULL, temp, 64u);   /* temp: as long as vals */
+```
+> Buys you: equal elements stay in their order, on every system the same,
+> no heap, and a context for a comparator that needs one. A slice longer
+> than `temp` is sorted without it, and slower.
+
+</details>
+
+<details>
+<summary><b>4 — bsearch</b></summary>
+
+```c
+/* RAW — a pointer or NULL: where the key would go, bsearch does not say */
+int* hit = bsearch(&key, vals, n, sizeof vals[0], compare);
+```
+```c
+/* SAFE — search.h: the slice is sorted by the same comparator */
+#include "algo/search/search.h"
+DEFINE_SLICE(i32)                      /* once each, at file scope */
+DEFINE_ALGO_SEARCH(i32)
+
+option_usize hit = algo_find_sorted_slice_i32(vals, &key, algo_cmp_i32, NULL);
+if (option_usize_is_some(hit)) { use(option_usize_unwrap(hit)); }
+usize place = algo_lower_bound_slice_i32(vals, &key, algo_cmp_i32, NULL);
+```
+> Buys you: the index of the first match, or none, and with
+> `lower_bound` the place that keeps the order. `algo_is_sorted_slice_i32`
+> (`sort.h`) says whether the slice is sorted at all.
+
+</details>
+
 [↑ Back to constructs](#table-of-c-constructs)
 
 ---
@@ -3202,8 +3869,8 @@ algo_cmp_fn cmp = by_distance;         /* its type checked, no cast */
 
 [↑ Back to constructs](#table-of-c-constructs)
 
-> No Canon-C form. This entry is guidance, not a wrapper. Its forms use
-> `types.h`, so:
+> No Canon-C form but the log's (case 3, `log_macros.h`): cases 1 and 2 are
+> guidance, not a wrapper. The forms use `types.h`, so:
 > ```c
 > #include "core/primitives/types.h"
 > ```
@@ -3251,6 +3918,29 @@ i64 sum(const i32* values, usize count) {
 /* the caller: const i32 v[] = { 1, 2, 3 }; sum(v, 3); */
 ```
 > Buys you: arguments of a type the compiler checks.
+
+</details>
+
+<details>
+<summary><b>3 — printf for a log</b></summary>
+
+```c
+/* RAW — nothing says how bad it is, errors go where the results go, and a
+   line that could not be written is lost without a word */
+printf("disk %s: %u%% full\n", name, percent);
+```
+```c
+/* SAFE — a level on each line; errors on stderr */
+#include "util/log/log_macros.h"
+LOG_WARN_FMT("disk %s: %u%% full", name, percent);
+
+result_bool_Error r = log_fmt(LOG_LEVEL_ERROR, "disk %s is full", name);
+if (result_bool_Error_is_err(r)) { /* the line was not written */ }
+```
+> Buys you: `[WARN]` or `[ERROR]` before each line, its end added, and, by
+> `log.h`'s `log_fmt`, whether it was written. Nothing checks the format
+> against its arguments (case 1): `LOG_WARN(msg)` takes a text that needs
+> none.
 
 </details>
 
@@ -3335,6 +4025,63 @@ if (!arr) return ERROR_ALLOC;
 > variable first (the `checked_min`/`checked_max` rule). For *manual* size
 > computations feeding raw `arena_alloc`, still compute the byte count with
 > `checked_mul` first.
+
+</details>
+
+<details>
+<summary><b>3 — An array that grows by realloc</b></summary>
+
+```c
+/* RAW — realloc's result over the only pointer to the block: when it fails
+   the block is lost, and the next line writes through NULL */
+if (n == cap) {
+    cap *= 2u;
+    arr = realloc(arr, cap * sizeof arr[0]);
+}
+arr[n++] = item;
+```
+```c
+/* SAFE — a list that grows */
+#include "data/convenience/dynvec.h"
+DEFINE_DYNVEC(Item)                    /* once, at file scope: dynvec_Item */
+
+dynvec_Item list = dynvec_Item_init();
+if (!dynvec_Item_push(&list, item)) { /* no memory: the list is as it was */ }
+/* ... */
+dynvec_Item_free(&list);
+```
+> Buys you: the size's multiplication checked, and a failure that keeps
+> what you have. A pointer to an element holds until the next push, which
+> may move them all. `smallvec.h` keeps the first few elements in the
+> object and takes the heap only past them; where there is no heap,
+> `vec.h` ([`Array`](#c-array), case 4).
+
+</details>
+
+<details>
+<summary><b>4 — Many objects of one size</b></summary>
+
+```c
+/* RAW — a malloc for each node: any of them can fail, in the middle of the
+   work, and each must be freed */
+Node* node = malloc(sizeof *node);
+node->value = 1;                       /* and NULL was not tested */
+```
+```c
+/* SAFE — a pool: room for all of them taken once, at the start */
+#include "core/pool.h"
+Pool nodes;
+if (!pool_init_type(&nodes, arena, Node, 128u)) { return false; }
+Node* node = pool_alloc_type_zero(&nodes, Node);   /* NULL when 128 are in use */
+if (node == NULL) { return false; }
+node->value = 1;
+/* ... */
+pool_reset(&nodes);                    /* all 128 are free again */
+```
+> Buys you: memory that runs out at the start or not at all, and every
+> object reached by its index (`pool_get_type(&nodes, i, Node)`). Objects
+> are not freed one by one: where they must be, in any order, a pool is not
+> the form.
 
 </details>
 
@@ -3527,6 +4274,148 @@ if (result_usize_Error_is_err(r)) {
 
 </details>
 
+<details>
+<summary><b>5 — A text built piece by piece</b></summary>
+
+```c
+/* RAW — snprintf returns the length it wanted: once a piece does not fit, n
+   passes the end, sizeof line - n wraps, and the next piece is written
+   outside */
+usize n = 0;
+n += (usize)snprintf(line + n, sizeof line - n, "id=%u", id);
+n += (usize)snprintf(line + n, sizeof line - n, " name=%s", name);
+```
+```c
+/* SAFE — a buffer that knows how full it is */
+#include "data/stringbuf.h"
+char line[64];
+StringBuf sb;
+stringbuf_init_buffer(&sb, line, sizeof line);
+bool whole = stringbuf_append_fmt(&sb, "id=%u", id)
+          && stringbuf_append(&sb, " name=")
+          && stringbuf_append(&sb, name);
+/* line is a terminated string either way; whole says if nothing is missing */
+```
+> Buys you: a piece that does not fit is left out whole, and you are told.
+> The buffer may come from an arena (`stringbuf_init_arena`). A text whose
+> length nobody can bound grows on the heap: `dynstring.h`, the same
+> calls, and `dynstring_free` at the end.
+
+</details>
+
+<details>
+<summary><b>6 — Joining strings with a separator</b></summary>
+
+```c
+/* RAW — a separator after the last one, too, and no end to out */
+for (usize i = 0; i < n; i++) {
+    strcat(out, parts[i]);
+    strcat(out, ", ");
+}
+```
+```c
+/* SAFE */
+#include "util/str/str_join.h"
+char out[80];
+if (!cstr_join(out, sizeof out, parts, n, ", ")) { /* too long: out is "" */ }
+```
+> Buys you: the separator between, never after, and all of the text or
+> none. `str_join` joins `str_t` views, `str_split`'s parts for one.
+
+</details>
+
+<details>
+<summary><b>7 — The same names, compared again and again</b></summary>
+
+```c
+/* RAW — every record has a copy of its name, and every comparison reads
+   both to the end */
+if (strcmp(a->name, b->name) == 0) { match(a, b); }
+```
+```c
+/* SAFE — each name kept once; equal names are one pointer */
+#include "util/str/intern.h"
+InternPool names;
+if (!intern_pool_init(&names, arena, 256u)) { return false; }
+result_str_t_Error first = intern_string(&names, str_from_cstr(a));
+result_str_t_Error second = intern_string(&names, str_from_cstr(b));
+if (result_str_t_Error_is_err(first) || result_str_t_Error_is_err(second)) {
+    return false;                      /* 256 names, or the arena full */
+}
+bool same = intern_equals(result_str_t_Error_unwrap(first),
+                          result_str_t_Error_unwrap(second));
+```
+> Buys you: a comparison of two pointers, once the names are in the pool.
+> They live as long as the arena.
+
+</details>
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+---
+
+<a name="c-file"></a>
+## `Files (fopen, fread, fwrite, ...)`
+
+[↑ Back to constructs](#table-of-c-constructs)
+
+> Header: `file.h` (`file_read_all_arena`, `file_write_all_atomic`), so:
+> ```c
+> #include "util/file.h"
+> ```
+
+It needs `<stdio.h>`'s files: on a board without them there is nothing to
+read or write.
+
+<details>
+<summary><b>1 — Reading a whole file</b></summary>
+
+```c
+/* RAW — the size by fseek and ftell, which C does not promise to count a
+   file's bytes so, and not one call tested */
+FILE* f = fopen(path, "r");
+fseek(f, 0, SEEK_END);
+long n = ftell(f);
+rewind(f);
+char* text = malloc((size_t)n + 1);
+fread(text, 1, (size_t)n, f);
+```
+```c
+/* SAFE — the text with its length, or why there is none */
+result_str_t_Error r = file_read_all_arena(path, arena);
+if (result_str_t_Error_is_err(r)) {
+    Error why = result_str_t_Error_unwrap_err(r);
+    use_message(error_message(why));   /* not found, no permission, too long ... */
+    return false;
+}
+str_t text = result_str_t_Error_unwrap(r);
+```
+> Buys you: one call, the file closed on every path, and an error with a
+> name. A `'\0'` follows the text, which lives as long as the arena.
+
+</details>
+
+<details>
+<summary><b>2 — Writing a file over the old one</b></summary>
+
+```c
+/* RAW — "w" empties the file first: a full disk or a crash leaves neither
+   the old settings nor the new; and only fclose may say so */
+FILE* f = fopen(path, "w");
+fputs(settings, f);
+fclose(f);
+```
+```c
+/* SAFE — written beside the file, then put in its place */
+result_usize_Error r = file_write_all_atomic(path, str_from_cstr(settings));
+if (result_usize_Error_is_err(r)) { return false; }   /* the old file is as it was */
+```
+> Buys you: the old file or the new one, on a POSIX system even while
+> another program reads it. After a power failure the new one may be
+> missing: nothing is forced to the disk. `file_write_all` writes in place.
+
+</details>
+
 [↑ Back to constructs](#table-of-c-constructs)
 
 ---
@@ -3613,6 +4502,26 @@ static const u32 TIMEOUT_MS = 250u;
 > Buys you: a constant with a type and a scope. An `enum` constant is an
 > `int`, usable as an array's size; a `static const` has the type you give
 > it.
+
+</details>
+
+<details>
+<summary><b>5 — A size in kilobytes</b></summary>
+
+```c
+/* RAW — 40 * 1024 is computed in int: on a 16-bit target it overflows */
+#define LOG_BYTES (40 * 1024)
+static u8 log_store[LOG_BYTES];
+```
+```c
+/* SAFE — computed in usize */
+#include "core/primitives/sizes.h"
+#define LOG_BYTES (40u * CANON_KB)
+static u8 log_store[LOG_BYTES];
+```
+> Buys you: a size of the type sizes have. `CANON_MB` and `CANON_GB` are
+> beside it, with the alignment that suits any type
+> (`CANON_DEFAULT_ALIGN`).
 
 </details>
 

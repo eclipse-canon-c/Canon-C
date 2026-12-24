@@ -27,3 +27,8 @@ void f(u32 lo, u32 hi) {
 /*@INCLUDES@*/
 /*@DIRECTIVES@*/
 /*@FILE@*/
+
+// block: 5
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+/*@FILE@*/

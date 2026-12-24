@@ -37,3 +37,22 @@ void f(u8 hits, i16 sample, i16 a, i16 b, usize left, usize budget, usize used);
 void f(u8 hits, i16 sample, i16 a, i16 b, usize left, usize budget, usize used) {
     /*@BODY@*/
 }
+
+// block: 5
+// flags: -D_POSIX_C_SOURCE=200809L
+// (stopwatch.h needs POSIX's clock_gettime, which -std=c99 leaves out)
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+void work(void);
+void f(void);
+void f(void) {
+    /*@BODY@*/
+}
+
+// block: 6
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+void f(u64 seed);
+void f(u64 seed) {
+    /*@BODY@*/
+}

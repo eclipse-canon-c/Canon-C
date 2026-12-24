@@ -31,6 +31,13 @@ names not used: a fragment's names are its program's to use.
 The table: each link names an entry, each entry is linked once, and each
 construct without a link says "not written yet".
 
+The table by need, "What do you need?" (VERIFY-352): each row names a
+header that exists; what it says to use is a word of that header; the case
+it sends to is in the entry, and that case or the entry's own head names the
+header. Every public header of the library is in a row: all of core/,
+semantics/, data/, algo/ and util/ but the parts of another (_decl.h,
+_defn.h, _impl.h, _mangle.h) and those NOT_PUBLIC names.
+
     CANON_CHEATSHEET_CC  the compilers, by name (gcc clang)
 """
 import os
@@ -46,6 +53,9 @@ WARN = ['-std=c99', '-Wall', '-Wextra', '-Wpedantic', '-Werror',
         '-Wno-unused', '-Wno-unused-parameter', '-Wno-unused-but-set-parameter']
 ANCHOR = re.compile(r'<a name="(c-[a-z0-9-]+)"></a>')
 NOT_YET = 'not written yet'
+NEED = '## What do you need?'
+LAYERS = ('core', 'semantics', 'data', 'algo', 'util')
+NOT_PUBLIC = {'core/primitives/memops.h'}   # <string.h>'s functions, for the library's own headers
 
 
 def code_blocks(lines, start, end):
@@ -110,6 +120,77 @@ def table(lines):
         else:
             out.append((i + 1, l[2:].split(' — ')[0], None, l))
     return out
+
+
+def needs(lines, ents):
+    """The table by need: (rows, headers named, what is wrong)."""
+    if NEED not in lines:
+        return 0, 0, [f'FAIL: CHEATSHEET.md has no "{NEED}"']
+    marks = sorted(line for line, _, _ in ents.values()) + [len(lines) + 1]
+    rows, named, bad = 0, set(), []
+    start = lines.index(NEED)
+    for i in range(start + 1, len(lines)):
+        l = lines[i]
+        if l.startswith('## '):
+            break
+        if not l.startswith('| ') or l.startswith('| You need |'):
+            continue
+        rows += 1
+        cells = [c.strip() for c in l.strip().strip('|').split('|')]
+        at = f'FAIL: CHEATSHEET.md:{i + 1}:'
+        if len(cells) != 4:
+            bad.append(f'{at} {len(cells)} cells, not 4')
+            continue
+        paths = re.findall(r'`([^`]+)`', cells[2])
+        texts = []
+        for path in paths:
+            if os.path.isfile(os.path.join(ROOT, path)):
+                named.add(path)
+                texts.append(open(os.path.join(ROOT, path), encoding='utf-8').read())
+            else:
+                bad.append(f'{at} no header {path}')
+        for use in re.findall(r'`([^`]+)`', cells[1]):
+            word = re.match(r'[A-Za-z_][A-Za-z0-9_]*', use)
+            if word is None:
+                continue                    # a compiler's or CMake's option
+            pattern = re.escape(word.group(0)).replace('_T_', '_(?:<T>|##type##|##type|T|int)_')
+            if not any(re.search(r'\b' + pattern + r'\b', t) for t in texts):
+                bad.append(f'{at} {word.group(0)} is not in {" or ".join(paths)}')
+        shown = re.match(r'\[.+?\]\(#(c-[a-z0-9-]+)\)(?:, case (\d+))?$', cells[3])
+        if shown is None:
+            if cells[3] not in ('its header', 'their headers'):
+                bad.append(f'{at} its last cell is neither an entry nor "its header"')
+            continue
+        anchor, case = shown.groups()
+        if anchor not in ents:
+            bad.append(f'{at} no entry {anchor}')
+            continue
+        first = ents[anchor][0] - 1
+        entry = lines[first:next(m for m in marks if m > first + 1) - 1]
+        heads = [k for k, x in enumerate(entry) if x.startswith('<summary><b>')]
+        mine = [k for k in heads if case and entry[k].startswith(f'<summary><b>{case} — ')]
+        if case and not mine:
+            bad.append(f'{at} {anchor} has no case {case}')
+            continue
+        said = entry[:heads[0]] if heads else entry
+        if mine:
+            after = [k for k in heads if k > mine[0]]
+            said = said + entry[mine[0]:after[0] if after else len(entry)]
+        else:
+            said = entry
+        text = '\n'.join(said)
+        for path in paths:
+            if os.path.basename(path) not in text:
+                bad.append(f'{at} {anchor}{", case " + case if case else ""} does not name {path}')
+    public = set()
+    for layer in LAYERS:
+        for folder, _, files in os.walk(os.path.join(ROOT, layer)):
+            public |= {os.path.relpath(os.path.join(folder, f), ROOT).replace(os.sep, '/')
+                       for f in files if f.endswith('.h')
+                       and not re.search(r'_(decl|defn|impl|mangle)\.h$', f)}
+    for path in sorted(public - NOT_PUBLIC - named):
+        bad.append(f'FAIL: CHEATSHEET.md: "What do you need?" does not name {path}')
+    return rows, len(named), bad
 
 
 def scaffold_units(name):
@@ -202,6 +283,13 @@ def main():
             fails += 1
     print(f'  {len(items)} constructs: {written} with an entry, {not_yet} {NOT_YET}')
 
+    print('=== The table by need ===')
+    rows, named_headers, bad = needs(lines, ents)
+    for b in bad:
+        print(b)
+    fails += len(bad)
+    print(f'  {rows} needs, {named_headers} headers')
+
     print('=== Each SAFE block, compiled in its scaffold ===')
     tmp = tempfile.mkdtemp(prefix='canon-cheatsheet-')
     blocks = compiled = compiles = 0
@@ -265,6 +353,7 @@ def main():
 
     names = ' and '.join(ccs)
     summary = (f'{len(items)} constructs in the table, {written} with an entry, {not_yet} {NOT_YET}; '
+               f'{rows} needs, {named_headers} headers; '
                f'{blocks} SAFE blocks compiled in their scaffolds with {names} at -O0 and -O2: '
                f'{compiled} of {compiles}; {fails} failed')
     print(summary)

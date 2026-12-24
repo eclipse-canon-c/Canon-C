@@ -14,3 +14,11 @@ void f(u64 count, usize total) {
 /*@INCLUDES@*/
 /*@DIRECTIVES@*/
 /*@FILE@*/
+
+// block: 3
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+void f(const char* name, unsigned percent);
+void f(const char* name, unsigned percent) {
+    /*@BODY@*/
+}

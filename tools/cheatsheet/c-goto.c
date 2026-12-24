@@ -19,3 +19,16 @@ int read_into(FILE* f, void* buf);
 void use(void* buf);
 int load(const char* path);
 /*@FILE@*/
+
+// block: 3
+// split: Region job;
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+void bus_lock(void* bus);
+void bus_unlock(void* bus);
+void sensor_power(void* sensor, bool on);
+/*@FILE@*/
+bool f(void* bus, void* sensor, Arena* scratch, bool shared);
+bool f(void* bus, void* sensor, Arena* scratch, bool shared) {
+    /*@BODY@*/
+}

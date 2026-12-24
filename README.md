@@ -374,9 +374,11 @@ check and which they do not.
 
 For the construct-by-construct mapping — the raw C you wrote and the safe
 Canon-C form that replaces it — see [`CHEATSHEET.md`](CHEATSHEET.md). It is
-organized by C construct, each of the 50 in its table with an entry, and
-`17 · README examples` compiles each of its SAFE forms with the headers
-its entry names (VERIFY-318, VERIFY-319).
+organized by C construct, each of the 51 in its table with an entry, and
+opens with a table that goes the other way, from what you need to the
+header and the entry that shows it. `17 · README examples` compiles each of
+its SAFE forms with the headers its entry names (VERIFY-318, VERIFY-319),
+and checks that every public header is in the second table (VERIFY-352).
 
 When a construct is written using only these replacements, its
 verification reduces to discharging its specification-specific

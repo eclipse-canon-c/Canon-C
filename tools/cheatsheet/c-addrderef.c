@@ -15,3 +15,13 @@ void f(Counter* p);
 void f(Counter* p) {
     /*@BODY@*/
 }
+
+// block: 3
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+void draw(str_t s);
+void f(StringBuf* p);
+void f(StringBuf* p) {
+    StringBuf sb = *p;
+    /*@BODY@*/
+}
