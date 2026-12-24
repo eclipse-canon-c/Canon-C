@@ -40,7 +40,10 @@ the loop's invariants there at its entry only.
               function's entry;
           B   a copy in which each of the two loops counts its frame at the
               function's entry, map->slots[0 .. \\at(map->capacity, Pre) - 1];
-          BA  a copy with both.
+          BA  a copy with both;
+          N   a copy with the hashmap_insert of insert.diff, next to this
+              script: at the load limit it gives a key the map has the new
+              value, and refuses a new key alone (VERIFY-354).
 
         A copy is of what the unit reads, core/, semantics/, data/ and
         DRIVER, under hmframe_out/<run>/tree, and WP runs from its root with
@@ -107,6 +110,7 @@ NAMES = {'hashmap_insert': ['hashmap_insert_assigns_exit_part10',
                             'hashmap_remove_assigns_normal_part022']}
 CPP = '-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG'
 COPIED = ['core', 'semantics', 'data']
+DIFF = os.path.join(HERE, 'insert.diff')    # N's change, VERIFY-354
 IMPL = 'data/hashmap/hashmap_impl.h'
 # The two loops, by their `loop assigns`, as hashmap_impl.h has them.
 LOOPS = ['    loop assigns i, probe_idx, psl, incoming, map->slots[0 .. map->capacity - 1];\n',
@@ -124,6 +128,8 @@ VARIANTS = {
           'map->slots[0 .. \\at(map->capacity, Pre) - 1]', False, True),
     'BA': ("each loop's frame counted at the entry, and map->capacity and "
            'map->slots at their entry values', True, True),
+    'N': ('hashmap_insert gives a key the map has its new value at the load limit too',
+          False, False),
 }
 PROVERS = ('alt-ergo', 'z3', 'cvc5')
 PNAMES = {'alt-ergo': 'Alt-Ergo', 'z3': 'Z3', 'cvc5': 'CVC5'}
@@ -145,7 +151,7 @@ def shown(line):
 
 def words():
     """The file steps' words, comments aside: "run" for it to run; the runs,
-    among C, A, B and BA (C and A where it names none); "every" for every
+    among C, A, B, BA and N (C and A where it names none); "every" for every
     goal of the two functions."""
     if not os.path.exists(STEPS):
         return ['run']
@@ -197,7 +203,14 @@ def make_copy(run, driver):
     with open(path) as f:
         old = f.read()
     text = old
-    for loop in LOOPS:
+    if run == 'N':
+        p = subprocess.run(['patch', '-p1', '-s', '-d', root, '-i', DIFF],
+                           capture_output=True, text=True)
+        if p.returncode != 0:
+            raise RuntimeError(f'insert.diff does not apply: {(p.stdout + p.stderr).strip()}')
+        with open(path) as f:
+            text = f.read()
+    for loop in LOOPS if run != 'N' else []:
         if text.count(loop) != 1 or loop.count(FRAME[0]) != 1:
             raise RuntimeError(f'{IMPL}: the loop annotation "{loop.strip()}" occurs '
                                f'{text.count(loop)} times, not once')

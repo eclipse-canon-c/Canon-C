@@ -30,6 +30,7 @@ that keeps `map->capacity` changes nothing (run `A`).
 | `A` | a copy in which each of the two loops states too that `map->capacity` and `map->slots` keep their values at the function's entry (`loop invariant map->capacity == \at(map->capacity, Pre);` and the same of `map->slots`) |
 | `B` | a copy in which each of the two loops counts its frame at the function's entry: `map->slots[0 .. \at(map->capacity, Pre) - 1]` |
 | `BA` | a copy with both |
+| `N` | a copy with the `hashmap_insert` of `insert.diff`: at the load limit it gives a key the map has the new value, and refuses a new key alone (VERIFY-354) |
 
 A copy is of what the unit reads, `core/`, `semantics/`, `data/` and the
 driver. WP runs as the unit's job runs it: Typed+Cast, `-wp-rte`,
@@ -44,7 +45,7 @@ the tree's own `data/`. A run is stopped after 60 minutes.
 functions, 823 of 823, the four by Qed alone; so does `BA`, 849 of 849.
 
 **The file `steps`** says whether it runs (`run`), which runs (`C`, `A`,
-`B`, `BA`; `C` and `A` where it names none), and on what: with `every`,
+`B`, `BA`, `N`; `C` and `A` where it names none), and on what: with `every`,
 every goal of the two functions; without it, the frames
 (`-wp-prop=@assigns`), with the loop invariants in `A` and `BA`
 (`-wp-prop=@assigns,@invariant`), and a run whose `-wp-prop` gives an
@@ -87,5 +88,7 @@ the first, the goals whose class changes.
 **Runs.** Run 1, VERIFY-184: `run C A`, the frames. Run 2, VERIFY-185:
 `run C B BA every`. Run 3, VERIFY-186: `run C B alone every`. Closed at
 VERIFY-187, which puts B's term in `hashmap_impl.h`: `steps` names
-nothing, and the copies' edits no longer apply to the tree. The
-predictions and their scores are in `docs/deviations.md`.
+nothing, and the edits of `A`, `B` and `BA` no longer apply to the tree. Run
+4, VERIFY-354: `run C N alone every`, what a change of `hashmap_insert` does
+to its goals, before the change is made ('102). The predictions and their
+scores are in `docs/deviations.md`.

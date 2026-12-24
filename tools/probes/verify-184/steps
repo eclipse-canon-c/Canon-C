@@ -1,5 +1,5 @@
 # What hmframe_probe.py runs. "run" for it to run, or anything else for no;
-# the runs, among C, A, B and BA (C and A where none is named); "every" for
+# the runs, among C, A, B, BA and N (C and A where none is named); "every" for
 # every goal of the two functions, else the frames, with the loop
 # invariants in A and BA; "alone" for each run three times, each prover
 # alone, as the prover agreement runs a unit. A push that changes what the
@@ -10,4 +10,5 @@
 # VERIFY-186 run 3: run C B alone every.
 # VERIFY-187: closed. hashmap_impl.h counts each loop's frame at the entry,
 # as B did, so the copies' edits no longer apply: the probe runs nothing.
-none
+# VERIFY-354 run 4: run C N alone every (insert.diff's hashmap_insert).
+run C N alone every
