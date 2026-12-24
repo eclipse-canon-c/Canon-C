@@ -79749,3 +79749,129 @@ more, and the pointer of another type is still named (C4133).
 
 **Not predicted**: times, and GitHub's notices of queue times; the processor
 that `armhf-native`'s legs meet.
+
+---
+
+## VERIFY-343: Pre-registration — '97, ThreadX on Several Cores: the Adapter on ThreadX's SMP Ports, Its Linux One and the Cortex-A9's on Four Cores Under QEMU; a Check That Fails Outside a Thread Takes ThreadX's Lock, Which Stops the Other Cores
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-343 |
+| **Date**       | 2026-12-24 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, after VERIFY-342 and its change; none has run in CI. |
+| **Baseline**   | 586f1538: `20` #13, `8` #379 and `17` #103, all green. |
+| **Scope**      | `integrations/threadx/canon_threadx.h`: three lines of the contract handler, on ThreadX built for several cores alone, and its comments. `tools/threadx/smp_test.c`, `cortex_a9.c`, `cortex_a9_cores.S` and `cortex-a9-smp.cmake`, new; `adapter_test.c`, `outside_test.c`, `adapter.py` and a comment of `cortex-r.cmake`. `docs/threadx/examples/failed_check.c`. `20`'s job `adapter-smp`. The guide, `tools/threadx/README.md`, the README, the workflows' map and `NOTICE.md`. |
+| **Category**   | To-do item '97, by the author's word of 2026-12-23: everything that is software. What the other cores do is the author's choice of 2026-12-24, "Hold ThreadX's lock". Nothing of ThreadX is built or run in the workspace that wrote this record. |
+
+### What is missing
+
+ThreadX has ports for several cores, 23 of them, most for Arm's Cortex-A and
+one for Linux: threads run at the same time, each on a core of its own. The
+guide said that they were not covered. Reading them found one place where the
+adapter would not do what it promises. Where a check fails outside a thread,
+the author chose on 2026-12-22 that the hook is called and then everything
+stops: the handler turns ThreadX's interrupts off and loops. On several cores
+`tx_interrupt_control()` turns off those of the core that calls it, and
+nothing else: the other cores, their threads and the tick would run on.
+
+### What is decided
+
+- **The handler then takes ThreadX's own lock**, `_tx_thread_smp_protect()`,
+  which each of its services and its tick take, and never gives it back: the
+  author's choice of 2026-12-24, over an interrupt sent to the other cores,
+  which only the application's own code can send, and over the hook alone.
+  Each other core stops at its next call to ThreadX, the one with the tick at
+  its next tick. A thread that makes no call runs on, and the guide says so:
+  what must stop at once on every core, the hook must stop.
+- **Only there**: the lines are for a port that defines
+  `TX_THREAD_SMP_MAX_CORES`, as the `tx_port.h` of all 44 builds of those
+  ports does and none of the other 129's. On one core the handler is what it
+  was.
+- **A check that fails in a thread** needs nothing: the thread is suspended,
+  the others run on. But they do so at the same time, and `failed_check.c`,
+  the guide's example, counted on its supervisor running after the worker had
+  stopped. The hook now wakes the supervisor, which waits until the worker is
+  suspended: right on any number of cores.
+- **Two ports in CI**, both built by ThreadX's CMake files with their option
+  `THREADX_SMP`, in a job `adapter-smp`, a job a port:
+  - its **Linux port**, at x86_64 and i386, four cores that are threads of
+    Linux. There "interrupts off" already holds the one mutex the port has
+    for everything, so this port cannot show what the lock adds;
+  - its **Cortex-A9 port**, on QEMU's `vexpress-a9` with four cores, each in
+    a thread of the host: there each core has its own interrupts, and only
+    ThreadX's lock is common.
+- **What an application gives the Cortex-A9's port**, two files:
+  `cortex_a9_cores.S`, where the four cores start, core 0 going to picolibc's
+  start file and the others waiting for it, and the interrupt entry;
+  `cortex_a9.c`, `_tx_initialize_low_level`, the tick, core 0's private
+  timer's, and `sendSGI`, the interrupt one core sends another. They are
+  written from the port's sources; its example also holds files of Arm
+  Limited's, under Arm's licence, of which nothing is taken.
+- **The adapter's test keeps its threads to core 0** on these ports, by
+  `tx_thread_smp_core_exclude()`: they count on running one at a time.
+  **`smp_test.c` is new**, a thread on each core, all at the same time: waits
+  that a thread on another core ends; a wait that runs out on every core at
+  once; a mutex, a queue and a pool's arenas that the four share, with
+  nothing lost or done twice; a check that fails on one core while the others
+  run on, and one on every core at the same moment.
+- **`outside_test.c`** has, on these ports, a core for each of its witnesses
+  and a fourth, a thread that calls ThreadX all the time. It must stop, with
+  the tick and the timer's function; the thread that calls nothing must be
+  seen to run on. On the Cortex-A9 a control leaves the lock out, and must
+  find them all running on.
+- **ThreadX's directories are system ones** in these compiles. The Linux
+  port's `tx_port.h` names `TX_THREAD`, and `tx_api.h` names it again: C11
+  allows that, C99 does not, and `-Wpedantic -Werror` would stop there. The
+  guide says so.
+
+### Measured here
+
+- **On stand-ins of mine for ThreadX**, a small kernel for four cores, with
+  threads of Linux and on four Cortex-A9s under QEMU, where each core
+  switches on its own, sends the others interrupts, and takes one lock:
+  `adapter.py smp linux-x86_64` and `smp cortex-a9`, whole, return 0. The
+  adapter's test: "183 checks, 183 as expected" and 144, "184 checks, 184 as
+  expected" and 145; `smp_test.c`: "57 checks, 57 as expected" with contracts
+  on, "46 checks, 46 as expected" under `CANON_NO_REQUIRE`, on both, as C and
+  as C++17; the examples; `outside_test.c` 5 of 5, and the control as it must
+  be: without the lock a thread that calls ThreadX, the tick and the other
+  thread run on. The same stand-in with one core: every changed program as
+  before.
+- **The new test finds what it is there for**: with a handler that comes
+  back, or a mutex that keeps nobody out, planted in the adapter, it fails.
+  Where one of the test's own calls is refused, it says which, and ends.
+- **The start of the four cores**: 500 ticks in 5.0 s of the host's clock;
+  thirteen registers unchanged on each core through 850 million rounds under
+  the tick and the other cores' interrupts; an undefined instruction on core
+  0, 2 or 3 reported by picolibc's handler with its address and the
+  registers, exit status 1.
+- **The other legs of `adapter.py`**, seven of them on the stand-ins of
+  VERIFY-341: their notices as before.
+- **The header**, by Cppcheck's MISRA addon on my stand-ins' headers: "0
+  finding(s)", the planted violations found; GCC's `-fanalyzer`, `clang
+  --analyze`, clang-tidy and its CERT C checks, nothing in it.
+- **ThreadX's sources, read**: what the two ports take and give; that
+  `tx_time_get()` is a macro there, which reads a variable and takes no lock,
+  so that the tests call `tx_thread_identify()` where a call must stop; and
+  that `tx_thread_delete()` refuses a thread not quite off its core. Not
+  built.
+- `8`'s steps at a commit of this push: 28 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| M1 | **The workflows**: this change starts `20`, and `8` and `17` with VERIFY-342's; `20`'s 22 jobs are #13's nineteen and `adapter-smp`'s three. | another job, or one missing | H: `which_workflows.py` |
+| M2 | **ThreadX's ports for several cores build**, the first notice of each: "built by its CMake with cmake/linux.cmake for several cores, THREADX_SMP", and the same with `linux-i386.cmake` and `cortex-a9-smp.cmake`. | a port that does not configure or build | M–H: read, never built here; ThreadX builds its Linux one at 32 bits only |
+| M3 | **The adapter's test** on each, its threads on core 0: "183 checks, 183 as expected" and "144 checks, 144 as expected" at `linux-x86_64`, "184 checks, 184 as expected" and "145 checks, 145 as expected" at the other two; the same as C++17. | another count, a check that differs, or a run that does not end | M–H at the Linux port, M at the Cortex-A9 |
+| M4 | **`smp_test.c`** on each: "57 checks, 57 as expected" with contracts on, "46 checks, 46 as expected" under `CANON_NO_REQUIRE`; the same as C++17. | another count, a check that differs, or a run that does not end | M: ThreadX's own scheduling on several cores runs for the first time here |
+| M5 | **The examples**: "2 of 2 exit 0 and print their .out" on each. | one that does not | M–H |
+| M6 | **A check that fails outside a thread**: "5 of 5 as expected" on each; at the Cortex-A9 "the control, without the lock: all run on". | another count, or a control that differs | M: run here on a stand-in |
+| M7 | **What reads the header** on each: refused by its `#error`; "0 finding(s), rules 15.5 and 2.5 aside" and "23, 23 and 23 of 23 found"; "Cppcheck's own errors and warnings: 0"; at the two Linux jobs the four other analyzers, 0 each, over 11 compiles. | a finding, or a planted one missed | M–H: ThreadX's headers for several cores not read by them before |
+| M8 | **`20`'s other jobs**: green, their 138 notices #13's but for the sizes of the adapter's test and of `failed_check.c`, and at `m4` the NUCLEO-F446RE's sizes and SHA-256 sums; the two probes still say that they do not run. | a red job, or another notice | H: the changed programs run here on the stand-ins, on one core |
+| M9 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; the checks' lines #379's but the bases, what VERIFY-342 names, and "19635 .github/workflows/threadx.yml". | a failure, an annotation, or another line | H: run here |
+| M10 | **`17`**: green, its two notices #103's. | another notice, or a failure | H: run here |
+
+**Not predicted**: each program's size; times. If a leg fails, what it prints
+says where: these ports have not run anywhere this project has seen, and the
+Cortex-A9's is one that ThreadX's own CI compiles and does not run.
