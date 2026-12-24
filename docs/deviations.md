@@ -79669,3 +79669,83 @@ FPU; producer_consumer.c 33184 and 32416, 33400 and 32496.
 **Closed.** The adapter now runs in CI on sixteen builds of ThreadX: two on
 Linux, six on Cortex-M, four on RISC-V and four on Cortex-R. On real hardware
 it has not run yet (VERIFY-324's S8).
+
+---
+
+## VERIFY-342: Pre-registration — `algo/`'s Typed Macros Check Their Pointers Under Visual C++'s `/analyze` Too, the Comparison in Two Pairs of Parentheses, and the Step of `3` That Measured It Goes
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-342 |
+| **Date**       | 2026-12-24 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-340 and VERIFY-341, and VERIFY-343 and its change; none has run in CI. |
+| **Baseline**   | 586f1538 (the changes of VERIFY-340 and VERIFY-341): `1` #185, `2` #274, `3` #193, `8` #379, `17` #103, `20` #13 and `21` #5, all green. |
+| **Scope**      | Eight `X.h` of `algo/`, fold's apart, which has no typed macro. The step "Which checks of a pointer's type /analyze takes" of `3`'s job `msvc-analyze`, removed. API-004 in `docs/design-decisions.md` and one line of `RELEASES.md`. |
+| **Category**   | The end of VERIFY-340: "gives the check to `/analyze` as well if one of the ways is silent there". |
+
+### What was measured
+
+VERIFY-339 has the compiler compare the array's type with the one a typed
+macro is given: `0u * sizeof((array) == (Type*)NULL)`. Visual C++'s `/analyze`
+warns there of an operator inside `sizeof` (C6334), at every use of a macro,
+so VERIFY-340 left the comparison out under it, and asked it, in a step of
+`3` #193, about seven ways of writing one. Of the way the macros had it:
+
+    one pair: C6334, wrong pointer C4133 C6334
+
+and of the same with one pair of parentheses more:
+
+    two pairs: none, wrong pointer C4133
+
+The other five came out as the second. Nothing is said of the operator any
+more, and the pointer of another type is still named (C4133).
+
+### What is decided
+
+- **The macros write `sizeof(((p) == (Type*)NULL))`**, everywhere, and the
+  case for `/analyze`, `#ifdef _PREFAST_`, goes: one definition a header, two
+  in `find.h`, whose output has its own. Who analyzes a program with Visual
+  C++ has the check there again.
+- Of the six ways that were silent, this is the one that asks for nothing
+  else: no array, no condition, no literal of C99, no pragma.
+- **The step that measured it goes**, as VERIFY-340 said, and its notice.
+
+### Measured here
+
+- **The code did not move**: each test and each file of definitions, 69 in
+  all, compiled before and after the change in fourteen ways, by GCC and
+  Clang, C99 to C23, `-O0` to `-Os`, contracts on and off, and for Arm, RISC-V
+  and Windows: the same object file, byte for byte.
+- **The check holds as it did**: the 28 pointers of the 20 typed macros, each
+  given one of another type, diagnosed 28 of 28 times by each of twelve
+  compilers, C and C++; the 20 right uses, silent. Arrays of structures, of
+  rows, of pointers and of constants pass, at Clang's `-Weverything` too.
+- **MISRA**: `3`'s step whole: "Real findings 69 (pinned 69); canary 3" as a
+  32-bit target and "real 68; canary 3; total 71" as a 64-bit one, as pinned.
+- **Cppcheck 2.19.0** as `3`'s two steps run it, on the 68 files of `test/`,
+  and 2.13.0: nothing. GCC's `-fanalyzer` and Clang's analyzer: their pinned
+  findings. clang-tidy and its CERT step: nothing.
+- **The suites**, through CMake: C, 63 of 63 in Release with GCC, Clang and
+  TinyCC, 65 of 65 in Debug with the sanitizers, C99 to C23, lifetime tokens
+  among them; C++, 117 of 117 and 119 of 119, as C++17, C++20 and C++23.
+- **`2`'s counts**: "as pinned, 921 functions, complexity and statements" and
+  "as pinned: 63 rows, 882 figures", 424594 tokens; `freestanding.py`, "0
+  check(s) failed".
+- `8`'s steps at a commit of this push: 28 steps, 0 failed; every line of the
+  checks #379's but the bases and what K7 names. `17`'s two checks pass.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| K1 | **The workflows**: `1`, `2`, `3`, `8`, `17` and `21` run from the push, and `20` for VERIFY-343, which is pushed with this; no other; the push's earlier commits start none. | another set | H: `which_workflows.py` |
+| K2 | **`msvc /analyze`**: green, with the macros' check in what it reads: "17 finding(s): 0 in the library's headers, 17 in the tests, 0 outside the repository; C6262 15, C6011 2; build exit 0", "as pinned". No notice "msvc type checks" any more. | a finding more, C6334 above all, or another count | H: the tests' own uses are what the step's second file was; M for the element types that file did not have |
+| K3 | **`3`'s other 28 jobs**: green, their notices #193's; how many functions CompCert's preludes count is not predicted. | a red job, or another notice | H: the same object code |
+| K4 | **`1`**: green, its ten notices #185's. | a failure, or another notice or annotation | H |
+| K5 | **`2`**: green, its notices #274's: every test count, size and metric; times, the build cost's slowest header, `armhf-native`'s processors, and the warnings of GitHub's cache aside. | a failure, or another notice | H |
+| K6 | **`21`**: thirty jobs green, 117, 119 and 54 tests as #5's; the compilers' versions aside. | a red job, or another count | H |
+| K7 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; the other checks' lines #379's but the bases, "274531 .github/workflows/analysis.yml" and what VERIFY-343 names. | a failure, an annotation, or another line | H: run here |
+| K8 | **`17`**: green, its two notices #103's. | another notice, or a failure | H: run here |
+
+**Not predicted**: times, and GitHub's notices of queue times; the processor
+that `armhf-native`'s legs meet.
