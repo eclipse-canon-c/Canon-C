@@ -79389,3 +79389,118 @@ and no other, on this push's tree.
 
 **Closed.** What `algo/` does is as recorded, on every compiler and platform
 that ran it. The two objections are repaired in VERIFY-340.
+
+---
+
+## VERIFY-340: Pre-registration — What `3` Found in VERIFY-339: the Typed Macros' Check Is Left Out Under Visual C++'s `/analyze`, Which Warned at Each Use, and an `X_decl.h` Tests Its `X.h` as an Include Guard Does, Which Cppcheck 2.19 Reads Right; Six Workflows
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-340 |
+| **Date**       | 2026-12-24 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, VERIFY-339's close, and VERIFY-341 and its change; none has run in CI. |
+| **Baseline**   | 12624a70 (VERIFY-339's change): `1` #184, `2` #273, `8` #378, `17` #102 and `21` #4 green; `3` #192 red in three jobs of 29. ee9e66e0: `3` #191 green. |
+| **Scope**      | Eight `X.h` and eight `X_decl.h` of `algo/`, fold's apart, which has neither the check nor the test. One step more in `3`'s job `msvc /analyze`, for this run only, and what its MISRA step prints of its count. API-004 in `docs/design-decisions.md`, and a line of `RELEASES.md`. |
+| **Category**   | Repair of VERIFY-339, whose H8 missed. |
+
+### What was found
+
+`3` #192 failed where two tools ran that VERIFY-339 could not ask:
+
+- **Visual C++'s `/analyze`** warns of an operator inside `sizeof` (C6334):
+  79 times in the tests, once wherever a typed macro is used. The macros
+  compare two pointers there, `0u * sizeof((array) == (Type*)NULL)`, to have
+  the compiler check the array's type. The place named is the caller's, so
+  that a program analyzed with it would be full of them.
+- **Cppcheck 2.19.0**, on macOS and Windows, reports eight unknown macros in
+  `test/integration/separate_compilation_api.h`, the first header to include
+  each `X.h` after its `X_decl.h`. Cppcheck reads a file once for each macro
+  that an `#if` asks for, with that macro defined. `X_decl.h` asks for
+  `X.h`'s include guard, `!defined(CANON_ALGO_SORT_H)` for one, so it reads
+  the file as if `sort.h` had been included, and has none of its macros. A
+  program written in the order that VERIFY-339 made possible would get the
+  same error.
+
+Neither is a fault in what the library does.
+
+### What is decided
+
+- **The check of the type has one word in each header**,
+  `ALGO_SORT_TYPE_CHECK_(p, Type)` for one, in place of the expression at 24
+  places. Under `/analyze`, where Visual C++ defines `_PREFAST_`, the word is
+  `0u` and nothing is compared: the macros are there what they were before
+  VERIFY-339. Every other compilation has the check, Visual C++'s without
+  `/analyze` among them. clang-tidy's mark is at the word, once a header.
+- **An `X_decl.h` tests its `X.h` with `#ifndef`**, the form of an include
+  guard, of which Cppcheck makes no case of its own. In C as in C++ it now
+  declares nothing after `X.h`, whose functions are the file's own. In C it
+  declared them again, which is allowed, and which GCC's
+  `-Wredundant-decls` names.
+- **What `/analyze` accepts is measured in this run**, since it does not run
+  here: one step more compiles seven ways of writing the check, each alone,
+  with a right and with a wrong pointer, and a notice names the codes given.
+  It fails nothing. The record after this one takes the step away, and gives
+  the check to `/analyze` as well if one of the ways is silent there.
+- **Cppcheck 2.19.0 runs here from now on**, beside 2.13.0, before a push, as
+  Ubuntu 26.04's signed package.
+- **What `3`'s MISRA step prints of its own count is brought up to date**: it
+  said 69 and 70 still, VERIFY-339's pins 68 and 69.
+
+### Measured here
+
+- **Cppcheck 2.19.0**, run as the two steps of `3` run it, each with its own
+  list, on the 68 files of `test/`: on the pushed tree CI's eight errors and
+  no other, on the change none, with either list. 2.13.0, `3`'s on Ubuntu:
+  none, as before.
+- **The code did not move.** Each test and each file of definitions, 69 in
+  all, compiled before and after the change in fourteen ways, by GCC and
+  Clang, C99 to C23, `-O0` to `-Os`, contracts on and off, and for Arm,
+  RISC-V and Windows: the same object file, byte for byte, but for one with
+  Clang. `header_combination_test.c` includes `map_decl.h` and
+  `search_decl.h` after their `X.h`. At `-O0` twelve functions that nothing
+  calls are gone from it, which the second declaration had made Clang keep;
+  optimized, a label has another number.
+- **The check holds as it did.** Of the 28 pointers that the 20 typed macros
+  take, each given one of another type: diagnosed 28 of 28 times by each of
+  twelve compilers, C and C++; the 20 right uses, silent. Arrays of
+  structures, of rows, of pointers and of constants pass.
+- **As `/analyze` reads them**, with `_PREFAST_` defined: the nine tests of
+  `algo/` compile at `-Wall -Wextra -Wpedantic -Werror` and pass, and so do
+  four of the macros as C++17.
+- **Each `X.h` followed by its `X_decl.h`**: GCC's `-Wredundant-decls` named
+  all eight before the change, and names none now; in C++ both compile, as
+  before.
+- **The suites**, through CMake: C, 63 of 63 in Release with GCC, Clang and
+  TinyCC, 65 of 65 in Debug with the sanitizers, C99 to C23, lifetime tokens
+  among them; C++, 117 of 117 and 119 of 119, as C++17, C++20 and C++23.
+- **MISRA and the analyzers**: `3`'s MISRA step whole, on the final text:
+  "as pinned: 68 real finding(s) in 39 file and rule pair(s)" as a 64-bit
+  target, 69 in 40 as a 32-bit one; GCC's `-fanalyzer` and Clang's analyzer,
+  their pinned findings and no other; clang-tidy, its CERT step and Cppcheck
+  2.13.0, nothing. The first form of the word was given `Type const*` for
+  find's output, to which rule 20.7 objects: that pointer has a word of its
+  own.
+- **`2`'s counts**: "as pinned, 921 functions, complexity and statements";
+  `freestanding.py` as before, 0 checks failed.
+- The new step, with a stand-in for the compiler: fourteen files built, one
+  notice, no failure.
+- `8`'s steps at a commit of this push: 28 steps, 0 failed; every line of the
+  checks #378's but the bases and what I8 names. `17`'s two checks pass.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| I1 | **The workflows**: `1`, `2`, `3`, `8`, `17` and `21` run from the push, and `20` for VERIFY-341, which is pushed with this; no other; the push's earlier commits start none. | another set | H: `which_workflows.py` |
+| I2 | **`3`'s three red jobs**: green. `msvc /analyze` has "17 finding(s): 0 in the library's headers, 17 in the tests, 0 outside the repository; C6262 15, C6011 2; build exit 0" again, "as pinned". | one of them red, or another finding | H for Cppcheck 2.19.0, run here with both lists; M–H for `/analyze`, given what it was given before VERIFY-339 |
+| I3 | **The new notice**, "msvc type checks", begins "one pair: C6334, wrong pointer ": the way the macros are written. The wrong pointer is given that code and another. | the first way silent, or the wrong pointer given no other code | M–H: the 79 findings; Visual C++ warns of pointers of two types |
+| I4 | **`3`'s other 26 jobs**: green, their notices #192's: "real 68; canary 3; total 71", "real 69; canary 3; total 72" and "MC/DC 2342 / 2456" among them; how many functions CompCert's preludes count is not predicted. | a red job, or another notice | H: the same object code with GCC and Clang |
+| I5 | **`1`**: green, its notices #184's. | a failure, or another notice or annotation | H |
+| I6 | **`2`**: green, its notices #273's: every test count, size and metric; times, the build cost's slowest header, `armhf-native`'s processors, and the warnings of GitHub's cache aside. | a failure, or another notice | H |
+| I7 | **`21`**: thirty jobs green, 117, 119 and 54 tests as #4's; the compilers' versions aside. | a red job, or another count | H |
+| I8 | **`8`**: its two jobs green, neither with an annotation; Record coverage's report as run here, the bases aside; the other checks' lines #378's but the bases and "277508 .github/workflows/analysis.yml" and what VERIFY-341 names. | a failure, an annotation, or another line | H: run here |
+| I9 | **`17`**: green, its two notices #102's. | another notice, or a failure | H: run here |
+
+**Not predicted**: what the new notice says of the other six ways; times, and
+GitHub's notices of queue times; the processor that `armhf-native`'s legs
+meet.
