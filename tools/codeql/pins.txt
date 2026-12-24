@@ -4,6 +4,10 @@
 # annotations, which cpp/commented-out-code takes for code in a comment, are
 # told by their first line and are not here (codeql.py).
 #
+# A line that names a build and not a language, "cpp-portable", is that
+# build's alone, in place of the language's for the same file and query: 0
+# where it finds nothing there (VERIFY-355).
+#
 # language  file                                    query                             count  record
 cpp         data/hashmap/hashmap_fmt.h              cpp/commented-out-code                1  VERIFY-353
 cpp         data/hashmap/hashmap_range.h            cpp/missing-header-guard              1  VERIFY-353
@@ -15,4 +19,5 @@ cpp         test/integrations/autosar/autosar_test.c  cpp/unused-static-function
 cpp         test/semantics/borrow_test.c            cpp/unused-static-function            6  VERIFY-353
 cpp         test/util/file_test.c                   cpp/world-writable-file-creation      1  VERIFY-353
 cpp         test/util/random_test.c                 cpp/equality-on-floats                2  VERIFY-353
+cpp-portable  test/semantics/borrow_test.c          cpp/unused-static-function            5  VERIFY-355
 python      tools/tricore/tricore.py                py/overly-permissive-file             1  VERIFY-353

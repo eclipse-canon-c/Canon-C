@@ -21,8 +21,8 @@ name: "22 · CodeQL"
 # the record that argues them, and posts three notices. Each job has a
 # canary, a file with a known defect that the script writes into the
 # checkout. A finding that is not pinned, a pin with no finding, a canary not
-# found and a file not read each fail the job (VERIFY-353); cpp-portable is
-# measured first, and fails only if a run of CodeQL's does.
+# found and a file not read each fail the job (VERIFY-353; cpp-portable since
+# VERIFY-355).
 #
 # The bundles are the release's own, at one version, each checked by its
 # SHA-256: another version has other queries, so it changes with a record.

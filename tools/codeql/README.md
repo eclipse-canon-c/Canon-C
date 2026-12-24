@@ -26,8 +26,9 @@ pinned.
 many, and the record in `docs/deviations.md` that argues them. A new finding
 is repaired, or argued in a record that its pin names; a finding that is
 gone takes its pin with it. Either way the job fails until the pins say so.
-`8 · Records` runs `check`. `cpp-portable` is compared with the same pins and
-measured first: it does not fail on a difference yet.
+`8 · Records` runs `check`. `cpp-portable` is held to the same pins, but
+where a line names it: that line is its own, in place of the language's
+(VERIFY-355; measured first at VERIFY-353).
 
 **The contracts.** The library's ACSL annotations are clauses with
 semicolons and braces in comments, and CodeQL's query for code that was

@@ -41,6 +41,8 @@ tool takes it for a defect of the project's. Its findings are not counted.
 pins.txt holds the findings in the repository by language, file and query:
 how many, and the record that argues them (VERIFY-353). By query, not by
 line, as tools/analyzers/ pins: an edit that moves a finding keeps its pin.
+A build that finds otherwise than its language's pins say has lines of its
+own, by its name, each in place of the language's (VERIFY-355).
 
 report fails (exit 1) where the findings are not as pinned, the canary's
 defect is not found, a file was not read, or CodeQL says that its own run
@@ -128,7 +130,7 @@ LANGUAGES = {
 # are held to their pins.
 BUILDS = {
     'cpp': ('cpp', 'C', True),
-    'cpp-portable': ('cpp', "C, the portable paths and the lifetimes' checks", False),
+    'cpp-portable': ('cpp', "C, the portable paths and the lifetimes' checks", True),
     'actions': ('actions', 'the workflows', True),
     'python': ('python', 'the scripts', True),
 }
@@ -193,7 +195,7 @@ def is_acsl(path, line, query):
 
 
 def read_pins():
-    """{(language, file, query): (count, record)}, and the problems reading the file."""
+    """{(language or build, file, query): (count, record)}, and the problems reading the file."""
     pins, problems = {}, []
     if not os.path.exists(PINS):
         return pins, ['tools/codeql/pins.txt: missing']
@@ -202,8 +204,9 @@ def read_pins():
             cells = line.split('#', 1)[0].split()
             if not cells:
                 continue
-            if (len(cells) != 5 or cells[0] not in LANGUAGES
-                    or not cells[3].isdigit() or int(cells[3]) < 1):
+            own = cells[0] in BUILDS and cells[0] not in LANGUAGES
+            if (len(cells) != 5 or not (own or cells[0] in LANGUAGES)
+                    or not cells[3].isdigit() or int(cells[3]) < (0 if own else 1)):
                 problems.append(f'pins.txt:{n}: not "language file query count record": {line.strip()}')
                 continue
             key = tuple(cells[:3])
@@ -214,10 +217,11 @@ def read_pins():
     return pins, problems
 
 
-def differences(language, found):
+def differences(build, language, found):
     """What is not as pinned, a line each; found is {(file, line, query): message}."""
     every, diffs = read_pins()
     pins = {(p, q): v for (l, p, q), v in every.items() if l == language}
+    pins.update({(p, q): v for (b, p, q), v in every.items() if b == build})
     here = collections.Counter((p, q) for p, _, q in found if place(language, p) != 'outside')
     for key in sorted(set(here) | set(pins)):
         n, (pinned, record) = here[key], pins.get(key, (0, None))
@@ -239,8 +243,9 @@ def check():
             problems.append(f'{" ".join(key)}: no such file')
     for p in problems:
         print(p)
-    print(f"CodeQL's pins: {len(pins)} pair(s), {sum(c for c, _ in pins.values())} finding(s); "
-          f'{len(problems)} problem(s)')
+    shared = [c for (first, _, _), (c, _) in pins.items() if first in LANGUAGES]
+    print(f"CodeQL's pins: {len(shared)} pair(s), {sum(shared)} finding(s); "
+          f"{len(pins) - len(shared)} line(s) of a build's own; {len(problems)} problem(s)")
     return 1 if problems else 0
 
 
@@ -288,7 +293,7 @@ def report(build, sarif, database):
                 print(f'  {path}:{line}: {text[:300]}')
     if acsl:
         print(f'{ACSL_QUERY} took {len(acsl)} ACSL annotation(s) for code: counted apart')
-    diffs = differences(language, found)
+    diffs = differences(build, language, found)
     for d in diffs:
         print(f'not as pinned: {d}')
 
