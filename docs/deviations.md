@@ -82010,3 +82010,57 @@ The push is VERIFY-362's, whose close names its commits and runs.
 Four of four.
 
 **Closed.**
+
+---
+
+## VERIFY-365: Pre-registration — The Contracts of compare.h's Four Floating-Point Comparators State the Result Exactly
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-365 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-362 to VERIFY-364 and with VERIFY-366 and VERIFY-367; none has run in CI. |
+| **Baseline**   | 51725dfd (VERIFY-364's change), its twenty workflows green: `1` #191, `2` #278, `3` #197, `4` #168, `5` #170, `6` #176, `7` #70, `8` #389, `9` #86, `10` #38, `11` #40, `13` #52, `14` #63, `15` #42, `16` #36, `17` #109, `18` #35, `19` #25, `21` #9, `22` #5. |
+| **Scope**      | `core/primitives/compare.h`'s contracts at `f32` and `f64`, two predicates and comments; the pins of `frama-c-compare` and `frama-c-priority-queue`, by count and by prover; `tools/idioms/catalogue.json`; `tools/probes/change/steps`; `docs/verification.md`, `docs/traceability.md`. |
+| **Category**   | To-do item '74, its last part, measured by VERIFY-362. |
+
+### What changes
+
+`compare-floats`, as VERIFY-362's probe proved it, goes into compare.h:
+
+    predicate cmp_before_f32{L}(void* p, void* q) =
+      !\is_NaN(*(f32 *)p) &&
+      (\is_NaN(*(f32 *)q) || \lt_float(*(f32 *)p, *(f32 *)q));
+
+and its like at `f64`; a result is below 0 exactly where the first value is
+before the second by it, above 0 exactly where the second is before the
+first, the two turned round in the descending ones. No code changes. The six
+goals that Z3 alone does not prove are pinned by name in `13`, two of them
+already. The probe has no case left to run.
+
+### Measured here
+
+- WP of Frama-C 20: 20 goals more in `compare.h`, the probe's number.
+- E-ACSL of Frama-C 25 translates `compare.c` and `compare_order.c`, passing
+  over the clauses with the predicate.
+- Eva of Frama-C 25 on `compare.c`, `compare_order.c` and `pool.c` at
+  `x86_64`, `ppc_32` and `msvc_x86_64`: as pinned.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| J1 | **The workflows**: this push starts twenty, all but `12` and `20`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| J2 | **`frama-c-compare`: 268 / 268**, at x86-64, at the nine models of `11` and at MSP430's. | another figure | H at x86-64, the probe's; M–H at the others |
+| J3 | **`frama-c-priority-queue`: 4742 / 4780**, its 38 unproved the same names, at x86-64 and at Cortex-M4. | another figure or name | H |
+| J4 | **`13`**: no difference from the pins, the six names in each of the two units. | a difference | M–H: the probe's names, in another unit for one |
+| J5 | **`14`**: every program as pinned; `compare` and `compare_order` still run under E-ACSL. | another line | M–H: 29 passed over such predicates in `14` #63 |
+| J6 | **`22`**: as pinned, though with two annotations more taken for code, which `codeql.py` counts apart. | a finding | H |
+| J7 | **All else** as at the baseline but for what VERIFY-366 and VERIFY-367 name; `change-probe` runs nothing. | another outcome | H |
+
+**Not predicted**: times; the runners' processors.
+
+### What follows
+
+'74 is done when these hold. The contracts of `algo/sort` and `algo/search`
+build on the 24.
