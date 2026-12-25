@@ -82171,6 +82171,7 @@ byte order, and named the signed `char` as untried in pool and region.
 | **ID**         | VERIFY-367 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-362 to VERIFY-364 and with VERIFY-365 and VERIFY-366; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: M1 and M2 MATCH. CLOSED: two of two ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-365's. |
 | **Scope**      | `README.md`. |
 | **Category**   | Documentation, by the author's answer of 2026-12-25. |
@@ -82196,3 +82197,16 @@ byte order, and named the signed `char` as untried in pool and region.
 ### What follows
 
 Nothing.
+
+### Scored (2026-12-25)
+
+The push is VERIFY-365's, whose close names its commits and runs.
+
+| # | scored |
+|---|--------|
+| M1 | **MATCH.** Its notices those of #109. |
+| M2 | **MATCH.** Three jobs green, no annotation, and every line run here is in its log. |
+
+Two of two.
+
+**Closed.**
