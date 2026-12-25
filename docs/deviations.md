@@ -81473,3 +81473,105 @@ macros.
 The models that hold are committed with the drift check, and what is proved
 at them, the ten units of `core/` as at the other ILP32 and LP64 models or
 fewer, is decided then.
+
+---
+
+## VERIFY-360: Pre-registration — A Probe for Any Change of a Contract, and Its First Four Questions: pool_init's Untouched Pool, vec's Views, the Priority Queue's Typed Functions, the Comparators' Exact Results
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-360 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with VERIFY-356 to VERIFY-359 and VERIFY-361 and their changes; none has run in CI. |
+| **Baseline**   | VERIFY-356's. `9` #83, the last run of every probe. |
+| **Scope**      | `tools/probes/change/`, new: `probe.py`, `cases.json`, five diffs, `steps`, `README.md`; `probes.yml`, a job more, `change-probe`, once for each case; `docs/vmacros.md`, the author's decision on the macro families; `.github/workflows/README.md`. No file of the library changes. |
+| **Category**   | To-do items '72, '73, '74 and '76, their measure; the tool, for each later change of a contract, `algo/`'s and `util/`'s first proofs among them. |
+
+### Why a tool
+
+A change of a contract moves pins that WP alone can give, and WP does not run
+where the changes are written. Guessed wrong, they fail a run of an hour and a
+half. Twice a probe has given them first, for the hashmap alone (VERIFY-186,
+VERIFY-354). `probe.py` does it for any unit: a case is a diff and a list of
+functions; WP runs on them in the tree and in a copy with the diff, with the
+command of the unit's proof job as `13 · Prover agreement` has it, with the
+three provers and with each alone. It says which goals are new, gone or of
+another class, and prints those that no prover proves. Each case is a job of
+its own, all at the same time.
+
+### The author's answers of 2026-12-25
+
+- **The macro families without a decision** ('73): the priority queue's 17
+  typed functions are to be proved. `ownership.h` stays checked by CBMC and
+  not proved by WP; `RANGE_FOR` and the `DIAG_*` wrappers stay documented and
+  tested.
+- **`contract_fail_` under Frama-C** ('77) is left out. It would move every
+  unit's pins for three lines, and WP cannot know what a program's handler
+  does. CBMC checks the function for any handler and any argument, one that
+  returns among them, in both builds (VERIFY-218), and the `freestanding` job
+  runs it.
+- **A WP check of Aorai's three call-order rules** ('75, VERIFY-085) is left
+  out: it would prove the example programs and nothing of the library. Eva
+  checks the rules on them, and on a program of a user's own.
+
+### The first cases
+
+- **`pool-init-struct` and `pool-init-fields`** ('76). `pool_init` promises in
+  its comment that a call that fails leaves the pool untouched; its code does
+  so since VERIFY-161 and a test holds it. The contract says it of the arena's
+  offset alone. The clause is tried in two forms: the struct whole, `*pool ==
+  \old(*pool)`, and its six fields.
+- **`vec-views`** ('72). `DEFINE_VEC_SLICE` gives a vec three views on
+  `slice.h`'s types, `as_slice`, `as_slice_full` and `as_bytes`, measured by
+  tests and coverage and not proved. The case gives each a contract in the
+  macro's body, as vec's functions have, and makes them at `int` in
+  `frama-c-vec-range`'s unit, with `slice.h`'s fourteen functions at `int`,
+  which the `-CC` workflow proves at `i32`.
+- **`pq-typed`** ('73). `DEFINE_PRIORITY_QUEUE`'s 17 functions pass a typed
+  queue's `PriorityQueue` to the 41 functions that `frama-c-priority-queue`
+  proves, and an element's address or its Option back. The case gives each a
+  contract in the macro's body, and a driver, `pq_typed_verify.h`, that makes
+  them at `int`. WP runs on the 17 alone and takes the contracts of the 41.
+- **`compare-exact` and `compare-exact-pq`** ('74). Each of `compare.h`'s 24
+  comparators says that its result is -1, 0 or 1, and not which: VERIFY-084
+  proved the order they make, but no caller's proof can use it. The case
+  states the result: below 0 where the first value comes before the second,
+  above 0 where the second comes before the first, a NaN after every number.
+  It reads the values through a typed pointer, `*(u8 *)a`, which VERIFY-005's
+  note says stopped every proof under WP's `Typed` model; the unit has
+  `Typed+Cast`. WP runs on the 24, and on `pq_cmp_`, the priority queue's one
+  call to them, through a pointer.
+
+### Measured here
+
+Frama-C 25 reads the copies: each contract parses and is attached. Eva, on
+the two programs that use the comparators, at `x86_64` and `ppc_32`: the 24
+exact contracts hold at each call there, a NaN's and the infinities' among
+them. The probe runs to its end with a stand-in for Frama-C. `probe.py
+check`: six cases, no problem. `8`'s steps at a commit of this push:
+VERIFY-356's.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| E1 | **`change-probe`**: six jobs, green, a notice for each case at least, each of its 40 runs under its 60 minutes. | a failure, or a notice missing | M–H |
+| E2 | **The pool's clause is proved** in both forms, each new goal. | a goal that no prover proves | M: `arena_alloc`'s frame, and the pool apart from the arena |
+| E3 | **The struct's form adds fewer goals** than the fields'. | as many, or more | M |
+| E4 | **`as_slice` and `as_slice_full` are proved whole.** | a goal that no prover proves | M |
+| E5 | **`as_bytes` is not**: the requirement of `bytes_from`, a valid range of bytes from a valid range of ints, stays unproved, as at bitset's three `as_bytes`. | it is proved | M |
+| E6 | **`slice.h`'s fourteen functions at `int`** are proved whole, as at `i32`. | a goal that no prover proves | H: `7`'s family `slice` leaves only `slice.h`'s own eight at `memcmp` |
+| E7 | **The typed queue**: the five queries, the two byte views, `heapify` and the two that remove by index proved whole. | a goal of theirs that no prover proves | M: each is one call |
+| E8 | **The seven of it that pass an element, and `init`**, leave goals unproved. | all proved | L–M: an `int` as a range of bytes, valid and apart from the buffer |
+| E9 | **The comparators**: the exact results of the twenty at the integer types proved, by each of the three provers alone. | a goal that one of them does not prove | M: a value read twice through the same cast |
+| E10 | **The four at `f32` and `f64`** proved too, by one prover at least. | a goal that no prover proves | M: NaN and the infinities |
+| E11 | **`pq_cmp_`**: as many goals as before, and none proved before left to nobody. | another number, or a goal lost | M: 24 contracts more in its hypotheses |
+| E12 | **The other probes** of `9` that this push starts run nothing that they did not at #83. | another outcome | H |
+
+**Not predicted**: how many goals; which provers.
+
+### What follows
+
+'76, '72, '73 and '74 are made with what this measures, in a record each. A
+case that proves less than it should is written again and tried again. '75 and
+'77 are closed.
