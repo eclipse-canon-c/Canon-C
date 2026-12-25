@@ -81386,6 +81386,7 @@ Three of three.
 | **ID**         | VERIFY-358 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with VERIFY-356, VERIFY-357 and VERIFY-359 to VERIFY-361 and their changes; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: C8 MATCH; C1 MISS; C2 to C7 not run. CLOSED: one of eight ("Scored", below). Microchip's server refused MPLAB X to the job; whether it asks again is the author's decision. The Status above is the record as committed. |
 | **Baseline**   | `2` #276, green, its job `dspic`: Tier 0 compiled for the 16-bit dsPIC core with XC-DSC 4.00, nothing linked or run (VERIFY-107, VERIFY-108). |
 | **Scope**      | `platforms.yml`, a job more, `dspic-sim`; `tools/dspic/`: `sim.py`, `sim.c` and `toolchain.cmake`, new, and `README.md`; `.github/workflows/README.md`. No file of the library changes. |
 | **Category**   | To-do item '69, its measure. The author's answer of 2026-12-25 on installing MPLAB X under Microchip's licence for it: yes, if it is free to use. It is free of charge, by Microchip's own brochure of its tools (DS00002555); the job prints the licence, to be read before the job is kept. |
@@ -81454,6 +81455,28 @@ file whose digest has other ends stops the job.
 If it runs: the digest pinned, the archive or what is needed of it cached, and
 the tests held to pins, as every other target's. If it does not, what stopped
 it, in `docs/architectures.md`, and '69 closed.
+
+### Scored (2026-12-25)
+
+The push is VERIFY-356's, whose close names its commits and runs.
+
+| # | scored |
+|---|--------|
+| C1 | **MISS.** No file: the server answered 403 for MPLAB X's address, and `dspic-sim` stopped there, as a job that does not hold `2` up. |
+| C2 | Not run: C1's file. |
+| C3 | Not run. |
+| C4 | Not run. |
+| C5 | Not run. |
+| C6 | Not run. |
+| C7 | Not run. |
+| C8 | **MATCH.** Every other job of `2` green, its figures as VERIFY-356's A7 has them. |
+
+One of eight, six of them not run. The address is the right one, and the
+server is said to give the file only to a request that names Microchip's
+download page as where it comes from. Nothing here does that without the
+author's word: '69 waits for it, and the dsPIC stays compile-only.
+
+**Closed.**
 
 ---
 
