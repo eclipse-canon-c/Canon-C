@@ -46,6 +46,14 @@ which no unit of the library uses. At this model, `sizes.h`'s Tier 1
 (`ptr.h`, `memory.h`, `arena.h`, `pool.h`, `region.h`): `check.sh` lists
 them as refused by design, and does not count them as failed reads.
 
+**Five more, measured** ('70, VERIFY-359). `generate.sh OUTDIR more` makes
+models for bare-metal AArch64 (Cortex-A78AE) and Cortex-R52, with Ubuntu's
+GCC and picolibc, and for SPARC LEON3, TriCore (TC39x) and the PowerPC
+e200z4, with the compilers that `platforms.yml`'s `leon`, `tricore` and
+`e200` jobs build; `machdeps.yml`'s `machdeps-more` generates them, has
+Frama-C read each, and gives each in a line (`line.py`). None is committed
+or compared yet, and nothing is proved at them.
+
 **How these files were made.** The first five were generated in CI by
 `10 · Machine models` #1 (VERIFY-060, phase A) and copied from its log, which
 prints each in full; the job's artifact cannot be downloaded in the session

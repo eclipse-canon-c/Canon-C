@@ -133,6 +133,77 @@ jobs:
           name: machdeps
           path: out/
 
+  machdeps-more:
+    # '70: five more models, for targets whose tests or compiles 2 · Platforms
+    # has, generated as the eight are and read by Frama-C, neither committed
+    # nor compared yet (VERIFY-359, measured; continue-on-error keeps the job
+    # from the workflow's result). Ubuntu has the compilers of two; those of
+    # the other three, sparc-elf-gcc, tricore-elf-gcc and NXP's
+    # powerpc-eabivle-gcc, platforms.yml's leon, tricore and e200 jobs build
+    # and keep in the Actions cache, whose newest entry of each this job
+    # takes. It builds none: a compiler the cache has lost is said, and its
+    # model fails.
+    name: "five more machine models (VERIFY-359, measured)"
+    runs-on: ubuntu-24.04
+    continue-on-error: true
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/framac-setup
+      - name: "Install Ubuntu's GCC and picolibc for AArch64 and Cortex-R"
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: machdeps-more
+          packages: gcc-aarch64-linux-gnu picolibc-aarch64-linux-gnu gcc-arm-none-eabi picolibc-arm-none-eabi
+      - name: "Restore SPARC's GCC, from the leon job's entry"
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/gcc-toolchain/sparc-elf
+          key: gcc-sparc-elf-newest
+          restore-keys: gcc-sparc-elf-
+      - name: "Restore TriCore's GCC, from the tricore job's entry"
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/tricore-toolchain
+          key: tricore-gcc-newest
+          restore-keys: tricore-gcc-
+      - name: "Restore NXP's GCC for the e200, from the e200 job's entry"
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/gcc-toolchain/powerpc-eabivle
+          key: gcc-powerpc-eabivle-newest
+          restore-keys: gcc-powerpc-eabivle-
+      - name: "Put the three on PATH"
+        run: |
+          for d in "$HOME/gcc-toolchain/sparc-elf" "$HOME/tricore-toolchain" "$HOME/gcc-toolchain/powerpc-eabivle"; do
+            if [ -d "$d/bin" ]; then
+              echo "$d/bin" >> "$GITHUB_PATH"
+              "$d"/bin/*-gcc --version | head -1
+            else
+              echo "::notice title=machdeps-more cache::${d##*/}: no entry in the Actions cache"
+            fi
+          done
+      - name: "Generate the five models"
+        continue-on-error: true
+        run: |
+          eval $(opam env --switch=frama-c)
+          tools/machdeps/generate.sh out more
+      - name: "What Frama-C sees at each, and whether each core/ unit parses"
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: |
+          eval $(opam env --switch=frama-c)
+          tools/machdeps/check.sh out/check out/machdep_*.yaml
+      - name: "Each model in a line"
+        if: ${{ !cancelled() }}
+        run: python3 tools/machdeps/line.py out/machdep_*.yaml
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: machdeps-more
+          path: out/
+
   wp-msp430:
     # '18: the units below Tier 1 proved at MSP430X's small model, the
     # committed tools/machdeps/machdep_msp430_small.yaml, whose 16-bit size_t

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tools/machdeps/generate.sh OUTDIR
+# tools/machdeps/generate.sh OUTDIR [more]
 #
 # VERIFY-060, phases A to B: generate the Frama-C machine models
 # ("machdeps") of the seven targets the core/ proofs are to run at, and
@@ -16,6 +16,11 @@
 # MSP430-GCC 9.3.1.11 and the small model's flags of platforms.yml's msp430
 # job: not an Ubuntu package, it is fetched by machdeps.yml as that job
 # fetches it, its SHA-256 pinned, and found on PATH (VERIFY-191, VERIFY-197).
+#
+# With "more", five others in place of the eight ('70, VERIFY-359), measured
+# and not committed yet: bare-metal AArch64 and Cortex-R52, as platforms.yml's
+# aarch64 and cortex-r jobs compile for them; SPARC LEON3, TriCore and the
+# PowerPC e200, with the compilers its leon, tricore and e200 jobs build.
 #
 # make-machdep takes one compiler command; each target's compiler and flags
 # go in a small wrapper named gcc, in a directory of its own put first on
@@ -42,7 +47,7 @@
 # job's log carries it. Exit status: the number of targets that failed.
 
 set -u
-OUT="${1:?usage: generate.sh OUTDIR}"
+OUT="${1:?usage: generate.sh OUTDIR [more]}"
 mkdir -p "$OUT"
 
 # name | compiler | flags | flags added when the macros are read (-dM)
@@ -56,6 +61,18 @@ TARGETS=(
   "ppc32_linux_gnu|powerpc-linux-gnu-gcc||-std=c11"
   "msp430_small|msp430-elf-gcc|-mcpu=msp430x -msmall"
 )
+MORE=(
+  "aarch64_none|aarch64-linux-gnu-gcc|--specs=picolibc.specs -mcpu=cortex-a78ae"
+  "cortex_r52|arm-none-eabi-gcc|--specs=picolibc.specs -mcpu=cortex-r52 -mthumb -mfpu=neon-fp-armv8 -mfloat-abi=hard"
+  "leon3|sparc-elf-gcc|-mcpu=leon3"
+  "tricore_tc39xx|tricore-elf-gcc|-mcpu=tc39xx"
+  "e200z4|powerpc-eabivle-gcc|-mcpu=e200z4"
+)
+case "${2:-}" in
+  "") ;;
+  more) TARGETS=("${MORE[@]}") ;;
+  *) echo "usage: generate.sh OUTDIR [more]"; exit 99 ;;
+esac
 
 FAILS=0
 for t in "${TARGETS[@]}"; do
