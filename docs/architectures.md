@@ -246,6 +246,16 @@ and C++23 (since VERIFY-336), and with MSVC, at x64 and ARM64, at C++20 and
 its latest standard, and at C++17 for the tests written in C++ (since
 VERIFY-338).
 
+**A handler that longjmps, with MinGW's GCC at x86-64** (VERIFY-361):
+Windows stops the program with STATUS_BAD_STACK (0xC0000028) where a longjmp
+leaves a call in a function's cold part for a setjmp in the same function,
+since GCC describes the frame there at another address. A contract that fails
+can be such a call: the headers put it in the function that calls them, and
+GCC 16.2 at `-O2` may hold it for cold, where GCC 13 does not. A program whose
+contract handler longjmps builds the files that call setjmp with
+`-fno-reorder-blocks-and-partition`, as the tests here are built, or defines
+mingw-w64's `__USE_MINGW_SETJMP_NON_SEH` in them. Clang needs neither.
+
 *Planned:*
 
 - On Xtensa, beside ESP8266's LX106 (above, VERIFY-210): ESP32's LX6,

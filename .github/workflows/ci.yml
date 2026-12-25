@@ -45,6 +45,7 @@ on:
       - 'util/**'
       - 'integrations/autosar/**'           # the AUTOSAR adapter; ThreadX's is 20 · ThreadX's (VERIFY-321)
       - 'test/**'
+      - 'tools/mingw/**'                    # the mingw job's last step (VERIFY-361)
       - '.github/workflows/ci.yml'
       - '.github/actions/apt-install/update.sh'
       - '!**.md'
@@ -59,6 +60,7 @@ on:
       - 'util/**'
       - 'integrations/autosar/**'           # the AUTOSAR adapter; ThreadX's is 20 · ThreadX's (VERIFY-321)
       - 'test/**'
+      - 'tools/mingw/**'                    # the mingw job's last step (VERIFY-361)
       - '.github/workflows/ci.yml'
       - '.github/actions/apt-install/update.sh'
       - '!**.md'
@@ -212,11 +214,11 @@ jobs:
   #    Valgrind on Linux.
   #
   #    contract_test, bitset_test and, under CANON_LIFETIME_DEBUG,
-  #    borrow_test longjmp out of their contract handlers: under MinGW
-  #    they are built with mingw-w64's __USE_MINGW_SETJMP_NON_SEH, for
-  #    r757's setjmp at -O0 (VERIFY-152), and again since contract_test
-  #    stops at -O2 under r777 (VERIFY-223, VERIFY-224); CMakeLists.txt
-  #    says why.
+  #    borrow_test longjmp out of their contract handlers: with MinGW's
+  #    GCC they are built with -fno-reorder-blocks-and-partition, for a
+  #    defect of GCC's (VERIFY-361); CMakeLists.txt says which. The
+  #    Release leg's last step shows it in twenty lines of C, and says in
+  #    a notice whether this GCC still has it.
   #
   #    Notes on the invocation:
   #      - Ninja is used (the path of least resistance inside the msys2
@@ -259,6 +261,9 @@ jobs:
       - name: Test
         working-directory: build
         run: ctest --output-on-failure
+      - name: "Whether GCC still needs -fno-reorder-blocks-and-partition here (tools/mingw/cold.sh)"
+        if: matrix.build_type == 'Release'
+        run: bash tools/mingw/cold.sh gcc
 
   # -------------------------------------------------------------------------
   # 1d. Cygwin build + test — Windows, Cygwin's GCC (VERIFY-126)
