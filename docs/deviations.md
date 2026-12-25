@@ -81111,6 +81111,7 @@ VERIFY-360 keeps every run's.
 | **ID**         | VERIFY-355 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-352 and VERIFY-353, and VERIFY-354 and its change; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: Z1 to Z3 MATCH. CLOSED: three of three ("Scored", below). `22`'s four jobs hold what CodeQL finds. The Status above is the record as committed. |
 | **Baseline**   | eb9f57f8 (VERIFY-353's change): `22` #2 and `8` #386, green. |
 | **Scope**      | `tools/codeql/`: `codeql.py`, `pins.txt` and `README.md`; a comment of `.github/workflows/codeql.yml`; a clause each of the workflows' map and `docs/verification.md`. No code of the library and no test changes. |
 | **Category**   | VERIFY-353's miss, X4, and what it measured first. |
@@ -81139,3 +81140,17 @@ VERIFY-360 keeps every run's.
 | Z1 | **The workflows**: as VERIFY-354's Y1. | another set | H: `which_workflows.py` |
 | Z2 | **`22`**: its four jobs green, each "as pinned", their findings, files read and canaries #2's. | a red job, or another count | H: the same version on the same C code; one script changes |
 | Z3 | **`8`**: "CodeQL's pins: 11 pair(s), 17 finding(s); 1 line(s) of a build's own; 0 problem(s)"; all else as VERIFY-354's Y7. | another line, or a failure | H: run here |
+
+### Scored (2026-12-25)
+
+The push is VERIFY-354's, whose close names its commits and runs.
+
+| # | scored |
+|---|--------|
+| Z1 | **MATCH.** As VERIFY-354's Y1. |
+| Z2 | **MATCH.** Four jobs green, each "as pinned": 16 findings in `cpp`, 15 in `cpp-portable`, none in the workflows, one in the scripts; "117 of 117", "28 of 28" and "70 of 70", each canary found. |
+| Z3 | **MATCH.** "CodeQL's pins: 11 pair(s), 17 finding(s); 1 line(s) of a build's own; 0 problem(s)", and none of the lines run here missing. |
+
+Three of three.
+
+**Closed.**
