@@ -81697,6 +81697,7 @@ and it passes none. E12's miss is in the record, not in the probes.
 | **ID**         | VERIFY-361 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with VERIFY-356 to VERIFY-360 and their changes; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: F1 to F6 MATCH. CLOSED: six of six ("Scored", below). '80 is done. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-356's. `1` #161 (VERIFY-223) is the last run of these tests without the switch. |
 | **Scope**      | `CMakeLists.txt`: the flags of the tests that longjmp, under MinGW; `ci.yml`: a step more in the `mingw` job, its comment and its path lists; `tools/mingw/`: `cold.c` and `cold.sh`, new; a paragraph in `docs/architectures.md`. No file of the library and no test changes. |
 | **Category**   | To-do item '80 (the second of that number): VERIFY-223's miss, whose cause was open. |
@@ -81774,3 +81775,20 @@ Windows stops so.
 '80 is done when F2 to F4 hold. A report to GCC is the author's to file; a
 draft goes to his list of them. If F2 fails at Release, the switch comes back,
 and what differs between Windows and the check here is the question.
+
+### Scored (2026-12-25)
+
+The push is VERIFY-356's, whose close names its commits and runs.
+
+| # | scored |
+|---|--------|
+| F1 | **MATCH.** As VERIFY-356's A1. |
+| F2 | **MATCH.** 63 of 63 in both. |
+| F3 | **MATCH.** With GCC 16.2.0: "stops, exit status 127 (1 cold part(s))", and with the flag "runs (0 cold part(s))". |
+| F4 | **MATCH.** Green. |
+| F5 | **MATCH.** The one difference is F3's notice in `1`; `dspic-sim` is VERIFY-358's. |
+| F6 | **MATCH.** As VERIFY-356's A10. |
+
+Six of six.
+
+**Closed.**
