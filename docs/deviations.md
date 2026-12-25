@@ -81905,3 +81905,53 @@ below moves and Eva's pins, which name lines, stay.
 ### What follows
 
 '76 is done when these hold.
+
+---
+
+## VERIFY-364: Pre-registration — The dsPIC Stays Compiled and Not Run; the Cheatsheet Turns a Word's Bits Round and Writes a Varint
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-364 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-356 to VERIFY-361 and with VERIFY-362 and VERIFY-363; none has run in CI. |
+| **Baseline**   | VERIFY-362's. |
+| **Scope**      | `platforms.yml`: the job `dspic-sim` goes, and with it `tools/dspic/sim.py`, `sim.c` and `toolchain.cmake`; `tools/dspic/README.md`, `.github/workflows/README.md`; `CHEATSHEET.md` and `tools/cheatsheet/c-bitwise.c`. |
+| **Category**   | To-do item '69, by the author's answer of 2026-12-25; two examples, by his answer of the same day. |
+
+### What changes
+
+- **`dspic-sim` goes.** Microchip's server answered its download of MPLAB X
+  with HTTP 403 (VERIFY-358). It is said to give the file only to a request
+  that names Microchip's download page as its source, and the author chose
+  not to send that. The job `dspic` stays, which compiles for the dsPIC and
+  PIC24 with XC-DSC.
+- **Two cases more in the cheatsheet's "Bitwise"**: a word's bits in reverse
+  order, from `bits_test` and `bits_set`, and a varint written and read, the
+  reading from `bits_insert` and `bits_test`. Each is built from what the
+  library has, so neither becomes a function of it. Two rows more in "What
+  do you need?".
+
+### Measured here
+
+- The two examples on two million values and at the edges, no failure, with
+  GCC's sanitizers and with Clang: the bits against another way to turn them
+  round; each varint read back; one cut short, one too long and one above a
+  `u32` refused.
+- `17`'s two checks: 146 blocks of the cheatsheet, 584 of 584 compiled, 62
+  needs; the README's as before.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| I1 | **`2`**: 125 jobs, all green, those of #277 but `dspic-sim`. | another number, or a failure | H |
+| I2 | **`17`**: green, with 146 blocks of the cheatsheet and 584 of 584. | another figure | H: run here |
+| I3 | **`22`**: four jobs green, as pinned, 72 of 72 of the scripts read: `sim.py` is gone. | another number or finding | H |
+| I4 | **`8`**: three jobs green, no annotation; its lines those of #388 but the bases, the pins that VERIFY-362 and VERIFY-363 change, and three workflows' sizes: `platforms.yml` 178961, `proofs-core.yml` 161944, `proofs-data.yml` 209251. | another line | H: run here |
+
+**Not predicted**: times.
+
+### What follows
+
+'69 is closed: compiled in CI, not run.
