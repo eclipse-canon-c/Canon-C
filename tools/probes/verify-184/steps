@@ -11,4 +11,6 @@
 # VERIFY-187: closed. hashmap_impl.h counts each loop's frame at the entry,
 # as B did, so the copies' edits no longer apply: the probe runs nothing.
 # VERIFY-354 run 4: run C N alone every (insert.diff's hashmap_insert).
-run C N alone every
+# VERIFY-356: closed again. hashmap_impl.h has insert.diff's hashmap_insert,
+# so the diff no longer applies: the probe runs nothing.
+none

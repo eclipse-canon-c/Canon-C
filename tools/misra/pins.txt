@@ -25,7 +25,7 @@ data/convenience/dynstring.h  17.3         2  MISRA-TOOL-005
 data/deque/deque_impl.h       5.7          1  MISRA-TOOL-006
 data/hashmap/hashmap_decl.h   5.7          5  MISRA-TOOL-006
 data/hashmap/hashmap_impl.h   5.7          5  MISRA-TOOL-006
-data/hashmap/hashmap_impl.h   8.7          3  MISRA-TOOL-007
+data/hashmap/hashmap_impl.h   8.7          4  MISRA-TOOL-007
 data/hashmap/hashmap_impl.h   10.8         1  MISRA-DEV-029  unix32
 data/hashmap/hashmap_impl.h   11.3         1  MISRA-DEV-022
 data/hashmap/hashmap_impl.h   11.4         1  MISRA-DEV-023

@@ -90,5 +90,6 @@ the first, the goals whose class changes.
 VERIFY-187, which puts B's term in `hashmap_impl.h`: `steps` names
 nothing, and the edits of `A`, `B` and `BA` no longer apply to the tree. Run
 4, VERIFY-354: `run C N alone every`, what a change of `hashmap_insert` does
-to its goals, before the change is made ('102). The predictions and their
-scores are in `docs/deviations.md`.
+to its goals, before the change is made ('102). Closed again at VERIFY-356,
+which makes the change: `insert.diff` no longer applies. The predictions and
+their scores are in `docs/deviations.md`.

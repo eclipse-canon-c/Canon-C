@@ -9285,7 +9285,7 @@ fails if two of the headers cannot be included together (Commit 15,
 |----|------|-------|----------|
 | MISRA-TOOL-007 | 2026-11-11 | 6 sites: 8.7 at `algo/search/search_impl.h:217, 278` and `data/hashmap/hashmap_impl.h:305, 369, 602`; 2.3 at `algo/fold/fold.h:164` | Advisory rules; a library analysed alone (VERIFY-068) |
 
-> **Sites today (2026-12-24):** the same six. The 2.3 is at `algo/fold/fold_decl.h`, where VERIFY-339 put the name `result_bool_Error`, for the header that promised it.
+> **Sites today (2026-12-25):** seven. The 2.3 is at `algo/fold/fold_decl.h`, where VERIFY-339 put the name `result_bool_Error`, for the header that promised it. The seventh is a fourth 8.7 in `hashmap_impl.h`, at `hashmap_get_or_null`, which `hashmap_insert` calls since VERIFY-356.
 
 **Description**: in the separate-compilation form (`*_decl.h` with
 `*_defn.h`), the linkage macro is empty and the functions have external

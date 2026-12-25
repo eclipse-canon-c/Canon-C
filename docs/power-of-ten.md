@@ -132,7 +132,7 @@ per declaration", and sets about 60 lines.
 
 - **Measured** by Frama-C's Metrics in `2 · Platforms`' `metrics` job, on
   the code as shipped (`NDEBUG`), for the 921 functions of the 59 headers
-  it measures (first for VERIFY-248; these are VERIFY-339's figures): 615
+  it measures (first for VERIFY-248; these are VERIFY-356's figures): 615
   have up to 10 statements, 183 from 11 to 20, 99 from 21 to 40, 20 from
   41 to 60, and 4 more than 60.
 - **The four over 60 are within it in their source.** Frama-C counts the
@@ -140,9 +140,9 @@ per declaration", and sets about 60 lines.
   a label, and each `return` becomes an assignment and, unless the label
   comes next, a `goto` to it, the two in a block. `semantics/error.h`'s
   `error_message`, 71 statements, is 27 lines, a `switch` that returns 23
-  times. `hashmap_remove`, 71, and `hashmap_insert`, 70
-  (`data/hashmap/hashmap_impl.h`), have 46 and 49 lines of code, among 79
-  and 89 with their comments and loop annotations. `file_read_stream_`
+  times. `hashmap_insert`, 78, and `hashmap_remove`, 71
+  (`data/hashmap/hashmap_impl.h`), have 53 and 46 lines of code, among 93
+  and 79 with their comments and loop annotations. `file_read_stream_`
   (`util/file.h`), 61, has 33 among 47.
 - Not measured: `util/stopwatch.h` and `integrations/`, which the job does
   not build.

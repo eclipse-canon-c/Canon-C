@@ -55,7 +55,7 @@
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
 | **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 8 Shape-B cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover` |
-| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; 2280 / 2426 (94.0%) at VERIFY-311's, measured here, `saturating.h` 190 / 190; 2310 / 2456 (94.1%) at VERIFY-317's, measured here, `crc.h` 30 / 30; 2335 / 2464 (94.8%) at VERIFY-328's, measured here, `file.h` 45 / 54; 2336 / 2450 (95.3%) at VERIFY-329's, measured here, `file.h` 51 / 54, and the same at VERIFY-330's; 2342 / 2456 (95.4%) at VERIFY-339's, measured here, the three rows of the note under it; lines, functions and branches in the results table below, and how they were read in the note under it |
+| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; 2280 / 2426 (94.0%) at VERIFY-311's, measured here, `saturating.h` 190 / 190; 2310 / 2456 (94.1%) at VERIFY-317's, measured here, `crc.h` 30 / 30; 2335 / 2464 (94.8%) at VERIFY-328's, measured here, `file.h` 45 / 54; 2336 / 2450 (95.3%) at VERIFY-329's, measured here, `file.h` 51 / 54, and the same at VERIFY-330's; 2342 / 2456 (95.4%) at VERIFY-339's, measured here, the three rows of the note under it; 2346 / 2460 (95.4%) at VERIFY-356's, measured here, `hashmap_impl.h` 94 / 96; lines, functions and branches in the results table below, and how they were read in the note under it |
 
 > **Note (2026-11-01).** Until today this card described CI #1317
 > (9f7a9d0, 2026-09-29), and the notes below brought it forward one run at
@@ -270,10 +270,18 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 98.7%      | 3316       | 3360       |
-| Functions  | 99.5%      | 844        | 848        |
-| Branches   | 95.4%      | 2088       | 2189       |
-| MC/DC      | 95.4%      | 2342       | 2456       |
+| Lines      | 98.7%      | 3320       | 3364       |
+| Functions  | 99.5%      | 845        | 849        |
+| Branches   | 95.4%      | 2092       | 2193       |
+| MC/DC      | 95.4%      | 2346       | 2460       |
+
+> **Brought up to VERIFY-356's change, 2026-12-25.** At its load limit
+> `hashmap_insert` looks the key up, and gives one the map has its new
+> value. Measured with the job's steps, one row moves, `hashmap_impl.h`
+> 90 / 92 → 94 / 96: the key found and not found, and the two outcomes of
+> its Option's `unwrap_or`, which a test calls now. Four lines and four
+> branches more, and one function, all covered; the two misses are the
+> same. The card above names this change; its next run confirms them.
 
 > **Brought up to VERIFY-339's change, 2026-12-24.** `algo/` read against
 > its comments, and what did not hold changed. Measured with the job's
@@ -946,9 +954,10 @@ by methodology):
   the denominator because `stringbuf_test` never called them. The
   coverage job's eighteenth per-line step prints the file on every run.
 
-- **hashmap_impl.h: 97.8% (90/92)** — the ceiling, measured in place from
+- **hashmap_impl.h: 97.9% (94/96)** — the ceiling, measured in place from
   `hashmap_test`: 91/94 under MCDC-021 (72/94 before it), 90/92 since
-  VERIFY-175. The tests had never made
+  VERIFY-175, 94/96 since VERIFY-356, whose `insert` looks a key up at the
+  load limit. The tests had never made
   two keys meet: a multiplicative hash gave each of their keys a home slot
   of its own, so no probe went past another key, no insert took a slot
   from one, and no lookup stopped early. MCDC-021's tests choose keys by
@@ -1147,8 +1156,15 @@ and after the paragraphs below say where a reading here no longer holds.
 | vec_fmt.h  | 2         |              5308 | 5261 (99.11%) | 47       | VERIFY-042/58/59/62/173 |
 | stack.h    | 14        |              5813 | 5744 (98.81%) | 69       | VERIFY-049/58/59/62/173 |
 | array.h    | 20        |              2878 | 2856 (99.24%) | 22       | VERIFY-052/87 |
-| hashmap    | 19        |              4777 | 4735 (99.12%) | 42       | VERIFY-054/55/56/173/175/176/187 |
-| **Total**  | **513**   | **73995**         | **73317 (99.08%)**| **678**  |              |
+| hashmap    | 19        |              4803 | 4761 (99.13%) | 42       | VERIFY-054/55/56/173/175/176/187/356 |
+| **Total**  | **513**   | **74021**         | **73343 (99.08%)**| **678**  |              |
+
+*Brought to the pins again 2026-12-25 (VERIFY-356, the pins it predicts).*
+One row moves, hashmap, 4777 obligations to 4803, each new one proved:
+`insert` looks a key up at the load limit, and gives one the map has its
+new value (VERIFY-354 counted them in a copy). The total is 74021
+obligations, 73343 proved and 678 unproved, from 73995, 73317 and
+678.
 
 *Brought to the pins again 2026-12-06 (VERIFY-196, the pin VERIFY-195
 measured).* One row moves, diag.h, 3073 obligations to 3077, each proved:

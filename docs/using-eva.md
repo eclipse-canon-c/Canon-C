@@ -64,7 +64,7 @@ run MODEL PROGRAM` runs one, and prints the command it runs.
   (`docs/deviations.md`).
 - **Unknown** means Eva could not decide. It over-approximates: a property
   it cannot decide may hold, and usually does. Canon-C's own programs leave
-  open, at x86_64, 3 alarms, 77 calls whose precondition Eva does not
+  open, at x86_64, 3 alarms, 78 calls whose precondition Eva does not
   decide and 40 checks it does not confirm, each argued in
   `tools/eva/README.md`, "Pins". The usual causes:
   - **a container's invariant**, which relates fields or quantifies over

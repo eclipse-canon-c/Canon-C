@@ -271,6 +271,55 @@ static void test_insert_capacity_exceeded(void)
     EXPECT(hashmap_len(&m) == 3); /* unchanged */
 }
 
+/* At the load limit a key the map has still takes a new value, and only a
+   new key is refused (VERIFY-356; until then both were). At capacities 1
+   and 2, where a map at its limit is full, and at 4 and 64. */
+static void test_insert_update_at_limit(void)
+{
+    static const usize caps[] = { 1u, 2u, 4u, 64u };
+    hashmap_slot buf[64];
+    usize c;
+
+    for (c = 0; c < sizeof caps / sizeof caps[0]; c++) {
+        const usize cap   = caps[c];
+        const usize limit = cap - cap / 4u;
+        hashmap m;
+        u64 k;
+        init_map(&m, buf, cap * sizeof buf[0], cap);
+        for (k = 1u; k <= limit; k++) {
+            const int v = (int)k;
+            EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m, &k, &v)));
+        }
+
+        for (k = 1u; k <= limit; k++) {
+            const int v = (int)k + 1000;
+            result__Bool_Error r = hashmap_insert(&m, &k, &v);
+            EXPECT(result__Bool_Error_is_ok(r) && !result__Bool_Error_unwrap(r));
+        }
+        {
+            const u64 absent = 5000u;
+            const int v = -1;
+            result__Bool_Error r = hashmap_insert(&m, &absent, &v);
+            EXPECT(result__Bool_Error_is_err(r) &&
+                   (result__Bool_Error_unwrap_err(r) == ERR_CAPACITY_EXCEEDED));
+            EXPECT(option_hashmap_val_t_unwrap_or(hashmap_get(&m, &absent), 0) == 0);
+        }
+        EXPECT(hashmap_len(&m) == limit);
+        for (k = 1u; k <= limit; k++) {
+            EXPECT(option_hashmap_val_t_unwrap_or(hashmap_get(&m, &k), 0) == (int)k + 1000);
+        }
+
+        /* the value may be one the map itself holds */
+        {
+            const u64 one = 1u, last = (u64)limit;
+            const int* held = hashmap_get_or_null(&m, &last);
+            EXPECT(held != NULL);
+            EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m, &one, held)));
+            EXPECT(option_hashmap_val_t_unwrap_or(hashmap_get(&m, &one), 0) == (int)limit + 1000);
+        }
+    }
+}
+
 /* ── insert — NULL error paths ───────────────────────────────────────────── */
 
 static void test_insert_null_errors(void)
@@ -1190,6 +1239,7 @@ int main(void)
     test_insert_new_key();
     test_insert_update();
     test_insert_capacity_exceeded();
+    test_insert_update_at_limit();
     test_insert_null_errors();
 
     /* get */

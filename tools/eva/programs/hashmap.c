@@ -52,13 +52,13 @@ int main(void)
         CHECK(result__Bool_Error_is_ok(hashmap_insert(&map, &k, &v)));
     }
     /* Six entries in eight slots is the map's load limit: it refuses a
-       seventh key, and a new value for a key it holds too, since it checks
-       the limit before it looks for the key. */
+       seventh key, and still gives a key it holds a new value, which needs
+       no slot (VERIFY-356). */
     const u64 extra = 77u;
     const int v = 7;
     CHECK(hashmap_len(&map) == 6u && result__Bool_Error_is_err(hashmap_insert(&map, &extra, &v)));
     const u64 one = 1u;
-    CHECK(result__Bool_Error_is_err(hashmap_insert(&map, &one, &v)));
+    CHECK(result__Bool_Error_is_ok(hashmap_insert(&map, &one, &v)));
     hashmap_clear(&map);
     CHECK(hashmap_is_empty(&map));
 

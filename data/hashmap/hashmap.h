@@ -124,9 +124,10 @@
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  *
  * - Capacity must be a power of 2 (checked at init time)
- * - hashmap_insert() returns ERR_CAPACITY_EXCEEDED when
+ * - hashmap_insert() refuses a new key, with ERR_CAPACITY_EXCEEDED, when
  *   len >= capacity - capacity / 4: 75% from capacity 4 on; at capacities 1
- *   and 2 every slot can be filled (VERIFY-054 H2)
+ *   and 2 every slot can be filled (VERIFY-054 H2). A key the map has takes
+ *   its new value there too (VERIFY-356)
  * - Fixed by VERIFY-056 (2026-11-03): when every slot was filled, which only
  *   capacities 1 and 2 allow, hashmap_remove() left its last slot occupied.
  *   The key stayed in the map, len fell below the occupied count, and a
@@ -223,7 +224,8 @@
  *   hashmap_insert(&map, &key, &val)  → result__Bool_Error
  *     Ok(true):  new key inserted
  *     Ok(false): key existed, value overwritten
- *     Err(ERR_CAPACITY_EXCEEDED): len >= capacity - capacity / 4, no insertion
+ *     Err(ERR_CAPACITY_EXCEEDED): a new key, and
+ *                 len >= capacity - capacity / 4: no insertion
  *     Err(ERR_INVALID_ARG): any pointer is NULL
  *
  *   hashmap_remove(&map, &key)        → result_hashmap_val_t_Error

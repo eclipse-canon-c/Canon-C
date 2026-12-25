@@ -83,7 +83,7 @@ or "no pin". A pin changes only with a record that says why; `eva.py pin
 DIR` writes the files from a run's summaries.
 
 Open at x86_64: 3 alarms; one of Canon-C's own assertions; 64 calls the
-programs make, and 13 the library makes, whose precondition Eva cannot
+programs make, and 14 the library makes, whose precondition Eva cannot
 decide; 40 checks it cannot confirm. None is invalid. The other nine models leave the same open, but for
 `borrow.c`'s four calls, open at x86_64 only, and `ptr.c`'s two
 preconditions, whose text names the model's largest `usize`. Each holds,
@@ -113,17 +113,17 @@ the pointers made from them, are ranges.
 
 ### Calls the library makes
 
-Each of the 13 is a call inside one of Canon-C's functions, and WP proves its
+Each of the 14 is a call inside one of Canon-C's functions, and WP proves its
 precondition when it proves that function: in `arena_free_bytes` and
 `arena_free_cbytes` (of `bytes_from` and `cbytes_from`); `pool_alloc_zero`,
 `pool_try_alloc` and `pool_try_alloc_zero` (of `pool_alloc` and
 `pool_alloc_zero`); `pool_reset_secure` (of `pool_reset`);
-`hashmap_contains_key` (of `hashmap_get`); `stringbuf_append` (of
-`stringbuf_append_bytes`); `stringbuf_append_fmt` (of
-`stringbuf_append_fmt_va`); `stringbuf_append_fmt_va` (of `vsnprintf`);
-`vec_int_to_stringbuf` (of `stringbuf_append_fmt`); `diag_render` (of
-`snprintf`); `ptr_align_up` (of `align_up`). None is among the residuals the
-proof jobs pin. Each holds when the calling function's own precondition
+`hashmap_insert` (of `hashmap_get_or_null`); `hashmap_contains_key` (of
+`hashmap_get`); `stringbuf_append` (of `stringbuf_append_bytes`);
+`stringbuf_append_fmt` (of `stringbuf_append_fmt_va`);
+`stringbuf_append_fmt_va` (of `vsnprintf`); `vec_int_to_stringbuf` (of
+`stringbuf_append_fmt`); `diag_render` (of `snprintf`); `ptr_align_up` (of
+`align_up`). None is among the residuals the proof jobs pin. Each holds when the calling function's own precondition
 does, which Eva checks at the program's call: valid, or one of the calls
 above. One reads differently in the two tools: WP proves `diag_render`'s
 call of `snprintf` against `diag.h`'s own specification of it (VERIFY-017's

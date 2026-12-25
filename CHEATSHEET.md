@@ -767,9 +767,9 @@ if (found != NULL) { use(*found); }
 ```
 > Buys you: a lookup that does not walk the table, and a "not found" that
 > is no value. The storage is yours, no heap; a quarter of it stays free,
-> and a map at that limit refuses `hashmap_insert`, for a key it has, too:
-> change that value through the pointer. The pointer holds until the map
-> changes; `hashmap_get` returns a copy, in an Option.
+> and a map at that limit refuses a new key, not a new value for one it
+> has. The pointer holds until the map changes; `hashmap_get` returns a
+> copy, in an Option.
 
 </details>
 

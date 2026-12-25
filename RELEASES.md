@@ -239,3 +239,7 @@ yet (the plan, above).
   and C17, where it needed their GNU modes, C23 or
   `CANON_NO_GNU_EXTENSIONS`; with a C compiler that is neither, it does
   without that macro what it did with it (VERIFY-335).
+- **`data/hashmap/hashmap.h`'s `hashmap_insert`** gives a key the map has
+  its new value, and returns `Ok(false)`, where the map is at its load
+  limit too; there it returned `ERR_CAPACITY_EXCEEDED` and changed
+  nothing. A new key is refused there, as before (VERIFY-356).

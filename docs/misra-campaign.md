@@ -5,12 +5,13 @@ This document exists because the per-record files (`deviations.md`,
 X?"* but not *"what happened here, and what is it worth?"* Sixteen commits
 moved the advisory count from 1672 to 53, and a reader arriving cold cannot
 reconstruct from the records alone what that number means. (The count is
-**68** today, 69 as a 32-bit platform: 54 from VERIFY-031, 55 from
+**69** today, 70 as a 32-bit platform: 54 from VERIFY-031, 55 from
 VERIFY-044, 60 and 66 from VERIFY-054, unmoved by VERIFY-055, 57 from
 VERIFY-068, which fixed ten and classified every other finding, 58 from
 VERIFY-163, 62 from VERIFY-177, 63 from VERIFY-178, 66 from VERIFY-330,
-69 from VERIFY-334, which told Cppcheck the platform, and 68 from
-VERIFY-339; see "Current count" below and the dated notes at the end.
+69 from VERIFY-334, which told Cppcheck the platform, 68 from
+VERIFY-339, and 69 from VERIFY-356; see "Current count" below and the
+dated notes at the end.
 Every "53" below describes the campaign's close.)
 
 It is written to be read by someone deciding whether to trust this work.
@@ -50,7 +51,7 @@ kept in two segments for that reason:
 
 ```
 pre-2026-07-25 surface (114 headers):  1672 → 108
-corrected surface       (86 headers):    98 →  53 → 54 → 55 → 60 → 66 → 57 → 58 → 62 → 63 → 66 → 69 → 68
+corrected surface       (86 headers):    98 →  53 → 54 → 55 → 60 → 66 → 57 → 58 → 62 → 63 → 66 → 69 → 68 → 69
 ```
 
 The steps after 53 are not part of the campaign. The first is VERIFY-031's
@@ -219,24 +220,24 @@ now excluded from the coverage *run*, and untouched files stop moving.
   the rules and is not a qualified checker. For certification, a qualified
   tool (Polyspace, LDRA, PC-lint, Parasoft) is required. The workflow says
   this at the job that produces the number.
-- **Not a defect-free library.** It claims that 68 findings remain, and a
-  69th as a 32-bit platform (53 at the campaign's close; 54 with
+- **Not a defect-free library.** It claims that 69 findings remain, and a
+  70th as a 32-bit platform (53 at the campaign's close; 54 with
   VERIFY-031's axiom declaration; 55 since VERIFY-044; 66 since VERIFY-054;
   57 since VERIFY-068; 58 since VERIFY-163; 62 since VERIFY-177; 63 since
   VERIFY-178; 66 since VERIFY-330; 69 since VERIFY-334; 68 since
-  VERIFY-339, see the note under the next heading), each one
-  classified, and that the instrument producing that number is itself tested
+  VERIFY-339; 69 since VERIFY-356, see the note under the next
+  heading), each one classified, and that the instrument producing that number is itself tested
   — the `canary/misra_canary.h` carries three intentional violations and the
   job fails if they are not detected, because a silently-broken addon
   otherwise reports a fake-green zero.
-- **Not that the remaining 68 are a backlog.** See below.
+- **Not that the remaining 69 are a backlog.** See below.
 
 ---
 
 ## The remaining 53, and why they are not a to-do list
 
-**Current count: 68**, and 69 as a 32-bit platform (since 2026-12-24; the
-`misra` job's annotations read `real 68` and `real 69`). The steps from the
+**Current count: 69**, and 70 as a 32-bit platform (since 2026-12-25; the
+`misra` job's annotations read `real 69` and `real 70`). The steps from the
 53 described here:
 - 54 (2026-10-02, VERIFY-031): one more 21.2, so the `21.2 x2` block below
   is `x3`.
@@ -310,11 +311,16 @@ now excluded from the coverage *run*, and untouched files stop moving.
   includes now: one 5.7 fewer. The 2.3 at that type's other name goes with
   the name from `fold.h` to `fold_decl.h`. The 69 are 23 deviations and 46
   findings that are not violations. Predicted from local scans.
+- 69, and 70 as a 32-bit platform (2026-12-25, VERIFY-356): hashmap's
+  `insert` calls `get_or_null` where the map is at its load limit, so the
+  scan of the library alone sees a public function used, and only in its
+  own file: a fourth 8.7 there (MISRA-TOOL-007). The 70 are 23 deviations
+  and 47 findings that are not violations. Predicted from local scans.
 
 The blocks below, and the rest of this section, describe the 53 at the
 campaign's close; VERIFY-068's table gives each of the 57, VERIFY-163
 the 58th, VERIFY-177 the 59th to the 62nd, and VERIFY-178 the 63rd.
-`tools/misra/pins.txt` has the 69 of today, each with its record.
+`tools/misra/pins.txt` has the 70 of today, each with its record.
 
 The largest blocks, from the CI #1202 report:
 

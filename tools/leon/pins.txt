@@ -45,7 +45,7 @@ impl_defined_test   all        all    all                        fails 6
 # ubuntu's newlib for sparc-elf is built without long long in printf (its
 # default there: _WANT_IO_LONG_LONG undefined), so that %llu takes the
 # first word of its unsigned long long, on SPARC, big-endian, the high one:
-# the key 3 prints as 0 (hashmap_test.c:867, its own %llu). BCC2's newlib
+# the key 3 prints as 0 (hashmap_test.c's own fmt_u64). BCC2's newlib
 # prints it: the test passes with BCC2 (VERIFY-270). And without multibyte
 # support (_MB_CAPABLE undefined), %ls reads a wide string as one of char,
 # whose first byte, big-endian, is 0: stringbuf_append_fmt's "%ls"

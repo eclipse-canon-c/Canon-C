@@ -33,7 +33,7 @@
  * Key properties:
  * - No per-element allocation — all data lives in the caller-owned flat buffer
  * - Capacity must be a power of 2 — bitmask replaces modulo
- * - Load factor capped at 75% — enforced at insert time (ERR_CAPACITY_EXCEEDED)
+ * - Load factor capped at 75% — a new key is refused there (ERR_CAPACITY_EXCEEDED)
  * - Cached hash in each slot — avoids rehashing during Robin Hood swaps
  * - Tombstone-free deletion — backward shift deletion restores contiguity
  *
@@ -478,6 +478,49 @@ HASHMAP_LINKAGE f64 HM_LOAD_FACTOR_(const HASHMAP_TYPE_NAME* map) {
 }
 
 /* ============================================================================
+ * hashmap_get_or_null
+ * ========================================================================= */
+
+/*@ requires HASHMAP_FN(inv_)(map);
+    requires \valid_read(key);
+    assigns \nothing;
+    ensures \result == \null ||
+            (\exists integer j; 0 <= j < map->capacity && \result == &map->slots[j].value); */
+HASHMAP_LINKAGE borrowed(hm_val_t*) HM_GET_OR_NULL_(
+    borrowed(HASHMAP_TYPE_NAME*) map,
+    const hm_key_t*              key
+) {
+    require_msg(map != NULL,        "hashmap_get_or_null: map cannot be NULL");
+    require_msg(map->slots != NULL, "hashmap_get_or_null: map is uninitialized");
+    require_msg(key != NULL,        "hashmap_get_or_null: key cannot be NULL");
+
+    u64   h         = hm_normalize_hash(HASHMAP_HASH_FN(key, map->ctx));
+    usize probe_idx = hm_home(h, map->capacity);
+    u32   psl       = 0;
+
+    /*@ loop invariant 0 <= i <= map->capacity;
+    loop invariant probe_idx < map->capacity;
+    loop invariant psl == i;
+    loop assigns i, probe_idx, psl;
+    loop variant map->capacity - i; */
+    for (usize i = 0; i < map->capacity; i++) {
+        HASHMAP_SLOT_NAME* slot = &map->slots[probe_idx];
+
+        if (!slot->occupied)      { return NULL; }
+        if (slot->psl < psl)      { return NULL; }
+
+        if (slot->hash == h && HASHMAP_EQ_FN(&slot->key, key, map->ctx)) {
+            return &slot->value;
+        }
+
+        psl++;
+        probe_idx = hm_wrap(probe_idx + 1u, map->capacity);
+    }
+
+    return NULL;
+}
+
+/* ============================================================================
  * hashmap_insert — Robin Hood insertion
  * ========================================================================= */
 
@@ -491,8 +534,9 @@ HASHMAP_LINKAGE f64 HM_LOAD_FACTOR_(const HASHMAP_TYPE_NAME* map) {
     behavior full:
       assumes map != \null && key != \null && val != \null &&
               map->len >= map->capacity - map->capacity / 4;
-      ensures !\result.is_ok && \result.val.err == ERR_CAPACITY_EXCEEDED;
+      ensures HASHMAP_FN(inv_)(map);
       ensures map->len == \old(map->len);
+      ensures \result.is_ok ? !\result.val.ok : \result.val.err == ERR_CAPACITY_EXCEEDED;
     behavior room:
       assumes map != \null && key != \null && val != \null &&
               map->len < map->capacity - map->capacity / 4;
@@ -512,9 +556,13 @@ HASHMAP_LINKAGE result__Bool_Error HM_INSERT_(
     if (!val)  { return result__Bool_Error_err(ERR_INVALID_ARG); }
     require_msg(map->slots != NULL, "hashmap_insert: map is uninitialized");
 
-    /* Enforce 75% load cap */
+    /* At the 75% load cap no key is added; one the map has takes the value */
     if (map->len >= (map->capacity - (map->capacity / 4u))) {
-        return result__Bool_Error_err(ERR_CAPACITY_EXCEEDED);
+        hm_val_t* held = HM_GET_OR_NULL_(map, key);
+        if (held == NULL) { return result__Bool_Error_err(ERR_CAPACITY_EXCEEDED); }
+        *held = *val;
+        HM_LIFETIME_RESTAMP_(map);
+        return result__Bool_Error_ok(false);
     }
 
     u64   h         = hm_normalize_hash(HASHMAP_HASH_FN(key, map->ctx));
@@ -631,49 +679,6 @@ HASHMAP_LINKAGE HM_OPT_T_ HM_GET_(
     }
 
     return HM_OPT_FN_(_none)();
-}
-
-/* ============================================================================
- * hashmap_get_or_null
- * ========================================================================= */
-
-/*@ requires HASHMAP_FN(inv_)(map);
-    requires \valid_read(key);
-    assigns \nothing;
-    ensures \result == \null ||
-            (\exists integer j; 0 <= j < map->capacity && \result == &map->slots[j].value); */
-HASHMAP_LINKAGE borrowed(hm_val_t*) HM_GET_OR_NULL_(
-    borrowed(HASHMAP_TYPE_NAME*) map,
-    const hm_key_t*              key
-) {
-    require_msg(map != NULL,        "hashmap_get_or_null: map cannot be NULL");
-    require_msg(map->slots != NULL, "hashmap_get_or_null: map is uninitialized");
-    require_msg(key != NULL,        "hashmap_get_or_null: key cannot be NULL");
-
-    u64   h         = hm_normalize_hash(HASHMAP_HASH_FN(key, map->ctx));
-    usize probe_idx = hm_home(h, map->capacity);
-    u32   psl       = 0;
-
-    /*@ loop invariant 0 <= i <= map->capacity;
-    loop invariant probe_idx < map->capacity;
-    loop invariant psl == i;
-    loop assigns i, probe_idx, psl;
-    loop variant map->capacity - i; */
-    for (usize i = 0; i < map->capacity; i++) {
-        HASHMAP_SLOT_NAME* slot = &map->slots[probe_idx];
-
-        if (!slot->occupied)      { return NULL; }
-        if (slot->psl < psl)      { return NULL; }
-
-        if (slot->hash == h && HASHMAP_EQ_FN(&slot->key, key, map->ctx)) {
-            return &slot->value;
-        }
-
-        psl++;
-        probe_idx = hm_wrap(probe_idx + 1u, map->capacity);
-    }
-
-    return NULL;
 }
 
 /* ============================================================================
