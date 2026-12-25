@@ -3,9 +3,13 @@
 dsPIC33 and PIC24 share a 16-bit core: `int`, `size_t` and pointers of
 16 bits, as on AVR, so Canon-C's Tier 0 only (the README's platform
 tiers). `2 · Platforms`' job `dspic` compiles for them with Microchip's
-XC-DSC 4.00 (VERIFY-107). Nothing is linked or run there: QEMU has no
-model of either, and Microchip's simulator comes with MPLAB X, not with the
-compiler. The job `dspic-sim` measures what that simulator can do (below).
+XC-DSC 4.00 (VERIFY-107). Nothing is linked or run: QEMU has no model of
+either, and Microchip's simulator comes with MPLAB X, not with the
+compiler. A job tried to fetch MPLAB X 6.35 in CI (VERIFY-358), and
+Microchip's server refused it, HTTP 403: it is said to give the file only to
+a request that names its download page as where it comes from. The author
+chose not to do that, on 2026-12-25, and the tests stay compiled and not run
+(VERIFY-364).
 
 **The compiler.** XC-DSC 4.00, of 8 July 2026, is Microchip's compiler
 for dsPIC33, and since that day every MPLAB XC compiler's optimization
@@ -52,27 +56,3 @@ dropped it). `probe.pinned` is run 1's
 output. VERIFY-108 enforces both: a difference fails the job. Since
 VERIFY-141, which took `checked.h` to Tier 0, 33 compile and 47 are
 refused.
-
-## Under MPLAB X's simulator, measured: `dspic-sim`
-
-`dspic-sim` ('69, VERIFY-358) fetches MPLAB X 6.35 from Microchip, checks
-the two ends of its SHA-256 that Microchip's download page shows
-(`4c747363... 6705`), installs it with the parts for 16-bit devices alone,
-and measures with `sim.py`. Three things come with it that the compiler
-lacks: the simulator; MDB, the debugger that runs it from a file of
-commands (Microchip's guide DS-50002102); and the device family packs,
-which hold a real device's linker script and start code. Using MPLAB X
-accepts Microchip's licence for it, as the author chose (VERIFY-358).
-
-    python3 tools/dspic/sim.py look                   what MPLAB X brought
-    python3 tools/dspic/sim.py probe DEVICE...        a program, three ways to end it
-    python3 tools/dspic/sim.py suite DEVICE BUILD...  each test of CMakeLists.txt
-
-The devices are dsPIC33C's and dsPIC33E's, whose core has 16 bits, so that
-Tier 1 refuses them, PIC24E's, which XC-DSC may not take, and dsPIC33A's,
-Microchip's core of 32 bits, whose `size_t` every tier takes. A test is
-linked with `sim.c`: XC-DSC's C library writes `stdout` to UART 1, which
-the simulator puts into a file, and `sim.c` adds the status as a line of
-it, as `tools/avr/support.c` does on AVR. The job scores nothing and
-cannot fail the workflow; what it finds decides whether the tests on
-dsPIC are held to pins, as every other target's.

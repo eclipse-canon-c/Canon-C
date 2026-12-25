@@ -42,3 +42,17 @@ void f(usize i);
 void f(usize i) {
     /*@BODY@*/
 }
+
+// block: 6
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+/*@FILE@*/
+u64 f(u64 v);
+u64 f(u64 v) { return reverse(v); }
+
+// block: 7
+/*@INCLUDES@*/
+/*@DIRECTIVES@*/
+/*@FILE@*/
+usize f(u8 out[5], u32* v);
+usize f(u8 out[5], u32* v) { return varint_get(out, varint_put(out, *v), v); }

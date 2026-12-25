@@ -98,6 +98,8 @@ None takes memory of its own but the two that say so.
 | the same, with whether it was written | `log_msg`, `log_fmt` | `util/log/log.h` | [Variadic functions](#c-variadic), case 3 |
 | how long something took | `Stopwatch` | `util/stopwatch.h` | [Arithmetic](#c-arith), case 5 |
 | random numbers you can repeat | `Random`, `random_range` | `util/random.h` | [Arithmetic](#c-arith), case 6 |
+| the bits of a word in reverse order | `bits_test` and `bits_set`, in a loop | `core/primitives/bits.h` | [Bitwise](#c-bitwise), case 6 |
+| a number in as few bytes as it needs (a varint) | `bits_insert` and `bits_test`, in a loop | `core/primitives/bits.h` | [Bitwise](#c-bitwise), case 7 |
 | a checksum | `crc32_iso_hdlc`, … | `util/crc.h` | [Bitwise](#c-bitwise), case 4 |
 
 ### Checks
@@ -2248,6 +2250,68 @@ for (option_usize at = bitset_find_first_option(&used);
 ```
 > Buys you: an index past the end stopped, not a word beyond the array
 > changed, and the counting and searching done 64 flags at a time.
+
+</details>
+
+<details>
+<summary><b>6 — The order of the bits turned round</b></summary>
+
+```c
+/* RAW — 1 << 31 not defined for an int, and a loop of 32 for 64 bits */
+u64 r = 0;
+for (int i = 0; i < 32; i++) { if (v & (1 << i)) { r |= 1 << (31 - i); } }
+```
+```c
+/* SAFE — bit 0 becomes bit 63, and so on, from bits_test and bits_set */
+static u64 reverse(u64 v) {
+    u64 r = 0u;
+    for (u32 i = 0u; i < 64u; i++) {
+        if (bits_test(v, i)) { r = bits_set(r, 63u - i); }
+    }
+    return r;
+}
+```
+> Buys you: no shift that C leaves undefined. For the lowest `n` bits alone,
+> shift the result right by `64 - n`. Not `bits_bswap64`, which turns the
+> order of the bytes and leaves the bits of each as they are. A loop of 64
+> steps: where it runs millions of times a second, use a table or the
+> processor's own instruction.
+
+</details>
+
+<details>
+<summary><b>7 — A varint: a number in as few bytes as it needs</b></summary>
+
+```c
+/* RAW — reads past the end of a message cut short, and shifts by more
+   than the type has where one goes on too long */
+do { b = *p++; v |= (b & 0x7F) << s; s += 7; } while (b & 0x80);
+```
+```c
+/* SAFE — seven bits a byte, the lowest first, as Protocol Buffers and
+   LEB128 have them: nothing read past len, and no value above a u32 */
+static usize varint_put(u8 out[5], u32 v) {
+    usize n = 0u;
+    while (v >= 0x80u) { out[n++] = (u8)((v & 0x7Fu) | 0x80u); v >>= 7; }
+    out[n++] = (u8)v;
+    return n;
+}
+/* the bytes read, or 0 if the input is cut short or too large */
+static usize varint_get(const u8* in, usize len, u32* v) {
+    u64 r = 0u;
+    for (usize n = 0u; (n < len) && (n < 5u); n++) {
+        r = bits_insert(r, in[n], (u32)n * 7u, 7u);
+        if (!bits_test(in[n], 7u)) {
+            if (r > UINT32_MAX) { return 0u; }
+            *v = (u32)r;
+            return n + 1u;
+        }
+    }
+    return 0u;
+}
+```
+> Buys you: a message cut short, one that goes on too long and one too large
+> for a `u32` each give 0, and leave `*v` as it was.
 
 </details>
 
