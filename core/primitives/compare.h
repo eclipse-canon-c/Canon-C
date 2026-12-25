@@ -68,9 +68,10 @@ to build anyway (VERIFY-110)."
  * Every comparator carries an ACSL contract specifying:
  *   - Memory safety: \valid_read on char-level byte ranges
  *   - The result's range: -1 <= \result <= 1
- *   - The result itself, of the twenty at integer types (VERIFY-362): below
- *     0 exactly where *a comes before *b in the comparator's order, above 0
- *     exactly where *b comes before *a, so 0 where neither does
+ *   - The result itself (VERIFY-362, VERIFY-365): below 0 exactly where *a
+ *     comes before *b in the comparator's order, above 0 exactly where *b
+ *     comes before *a, so 0 where neither does; at f32 and f64 a NaN comes
+ *     after every number, and equals a NaN (cmp_before_f32, cmp_before_f64)
  *   - Side-effect bounding: assigns \nothing (pure functions)
  * The job frama-c-compare proves the 24 against them (VERIFY-005).
  *
@@ -720,6 +721,12 @@ static inline int algo_cmp_isize_desc(const void* a, const void* b, void* ctx) {
    Floating-point comparators
    ════════════════════════════════════════════════════════════════════════════ */
 
+/* *p before *q in the comparators' ascending order: a number before a greater
+   one, and before a NaN */
+/*@ predicate cmp_before_f32{L}(void* p, void* q) =
+      !\is_NaN(*(f32 *)p) &&
+      (\is_NaN(*(f32 *)q) || \lt_float(*(f32 *)p, *(f32 *)q)); */
+
 /**
  * @brief Ascending f32 comparator — NaN sorted last
  *
@@ -752,6 +759,8 @@ static inline int algo_cmp_isize_desc(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(f32) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> cmp_before_f32((void *)a, (void *)b);
+    ensures  \result > 0 <==> cmp_before_f32((void *)b, (void *)a);
  */
 static inline int algo_cmp_f32(const void* a, const void* b, void* ctx) {
     (void)ctx;
@@ -784,10 +793,18 @@ static inline int algo_cmp_f32(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(f32) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> cmp_before_f32((void *)b, (void *)a);
+    ensures  \result > 0 <==> cmp_before_f32((void *)a, (void *)b);
  */
 static inline int algo_cmp_f32_desc(const void* a, const void* b, void* ctx) {
     return algo_cmp_f32(b, a, ctx);
 }
+
+/* *p before *q in the comparators' ascending order: a number before a greater
+   one, and before a NaN */
+/*@ predicate cmp_before_f64{L}(void* p, void* q) =
+      !\is_NaN(*(f64 *)p) &&
+      (\is_NaN(*(f64 *)q) || \lt_double(*(f64 *)p, *(f64 *)q)); */
 
 /**
  * @brief Ascending f64 comparator — NaN sorted last
@@ -821,6 +838,8 @@ static inline int algo_cmp_f32_desc(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(f64) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> cmp_before_f64((void *)a, (void *)b);
+    ensures  \result > 0 <==> cmp_before_f64((void *)b, (void *)a);
  */
 static inline int algo_cmp_f64(const void* a, const void* b, void* ctx) {
     (void)ctx;
@@ -853,6 +872,8 @@ static inline int algo_cmp_f64(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(f64) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> cmp_before_f64((void *)b, (void *)a);
+    ensures  \result > 0 <==> cmp_before_f64((void *)a, (void *)b);
  */
 static inline int algo_cmp_f64_desc(const void* a, const void* b, void* ctx) {
     return algo_cmp_f64(b, a, ctx);

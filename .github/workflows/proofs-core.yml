@@ -467,11 +467,11 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/primitives/compare.h"
-        # compare.h achieved 248/248 (100%) with Typed+Cast model, 208/208
-        # until VERIFY-362, whose clauses state the integers' results exactly.
+        # compare.h achieved 268/268 (100%) with Typed+Cast model, 208/208
+        # until VERIFY-362 and VERIFY-365, whose clauses state each result exactly.
         # All 24 comparators are proved against their contracts: each result
-        # in -1..1, and at the integer types which of below 0, 0 and
-        # above 0 it is, no runtime error, and assigns \nothing. That
+        # in -1..1, and which of below 0, 0 and above 0 it is, no runtime
+        # error, and assigns \nothing. That
         # each is a total order is frama-c-compare-order's (VERIFY-084).
         # See docs/deviations.md, entries VERIFY-005 and VERIFY-084.
         # (2026-07-16 retrofit): Failed gated at zero explicitly (it was
@@ -541,13 +541,13 @@ jobs:
             exit 1
           fi
           PROVED_COUNT=$(echo "${PROVED_LINE}" | grep -oP '\d+ / \d+' | head -1 || true)
-          if [ "${PROVED_COUNT}" != "248 / 248" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 248 / 248)."
+          if [ "${PROVED_COUNT}" != "268 / 268" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 268 / 268)."
             echo "      This indicates added or removed functions — reclassify"
             echo "      in VERIFY-005 and ratchet the pin in one commit."
             exit 1
           fi
-          echo "PASS: compare.h fully verified — 248/248 goals proved,"
+          echo "PASS: compare.h fully verified — 268/268 goals proved,"
           echo "      0 residuals. All 24 comparators proved against their contracts."
           echo "==============================================="
       - name: Upload WP proof output (compare.h)

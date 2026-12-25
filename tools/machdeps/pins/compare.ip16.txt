@@ -2,5 +2,6 @@
 # pointers have 16 bits: the ip16 class ('18, VERIFY-197).
 # What VERIFY-192's, VERIFY-194's and VERIFY-195's runs (10 #13, #14, #15) gave, alike.
 # VERIFY-362: the integer comparators' exact results, 40 goals more, all proved (208 / 208 before).
+# VERIFY-365: the floats' exact results, 20 goals more, all proved (248 / 248 before).
 # The proved line, then each unproved goal (Timeout or Unknown).
-proved 248 / 248
+proved 268 / 268

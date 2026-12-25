@@ -1133,7 +1133,7 @@ and after the paragraphs below say where a reading here no longer holds.
 |------------|-----------|-------------------|-------------------|----------|--------------|
 | checked.h  | 30        |              1755 | 1753 (99.89%) | 2        | VERIFY-002   |
 | bits.h     | 18        |               757 | 745 (98.41%) | 12       | VERIFY-003/4/61 |
-| compare.h  | 28        |               248 | 248 (100.00%) | 0        | VERIFY-005/362 |
+| compare.h  | 28        |               268 | 268 (100.00%) | 0        | VERIFY-005/362/365 |
 | ptr.h      | 21        |              1972 | 1966 (99.70%) | 6        | VERIFY-006/23/58/59 |
 | slice.h    | 22        |               398 | 390 (97.99%) | 8        | VERIFY-007/12 |
 | memory.h   | 27        |              2887 | 2856 (98.93%) | 31       | VERIFY-008/12/23/58/59 |
@@ -1149,7 +1149,7 @@ and after the paragraphs below say where a reading here no longer holds.
 | deque      | 24        |              1667 | 1655 (99.28%) | 12       | VERIFY-019/40/62/173 |
 | bitset     | 32        |              5060 | 4986 (98.54%) | 74       | VERIFY-020/23/40/58/59 |
 | lifetime.h | 1         |                 4 | 4 (100.00%)  | 0        | VERIFY-021   |
-| priority_queue.h | 41  |              4760 | 4722 (99.20%) | 38       | VERIFY-022/40/58/59/173/362 |
+| priority_queue.h | 41  |              4780 | 4742 (99.21%) | 38       | VERIFY-022/40/58/59/173/362/365 |
 | range.h    | 15        |              2652 | 2644 (99.70%) | 8        | VERIFY-028/29/30 |
 | stringbuf.h | 29       |              4846 | 4809 (99.24%) | 37       | VERIFY-031..35, 58, 59 |
 | vec_range.h | 1        |              5230 | 5185 (99.14%) | 45       | VERIFY-041/58/59/62/79/173 |
@@ -1157,7 +1157,12 @@ and after the paragraphs below say where a reading here no longer holds.
 | stack.h    | 14        |              5813 | 5744 (98.81%) | 69       | VERIFY-049/58/59/62/173 |
 | array.h    | 20        |              2878 | 2856 (99.24%) | 22       | VERIFY-052/87 |
 | hashmap    | 19        |              4803 | 4761 (99.13%) | 42       | VERIFY-054/55/56/173/175/176/187/356 |
-| **Total**  | **513**   | **74106**         | **73428 (99.09%)**| **678**  |              |
+| **Total**  | **513**   | **74146**         | **73468 (99.09%)**| **678**  |              |
+
+*Brought to the pins again 2026-12-25 (VERIFY-365, the pins it predicts).*
+compare.h, 248 to 268, and priority_queue.h, 4760 to 4780, the comparators'
+exact results at `f32` and `f64`, each new obligation proved. The total is
+74146 obligations, 73468 proved and 678 unproved, from 74106, 73428 and 678.
 
 *Brought to the pins again 2026-12-25 (VERIFY-362 and VERIFY-363, the pins
 they predict).* Three rows move, each new obligation proved: compare.h, 208
