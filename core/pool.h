@@ -314,8 +314,6 @@ typedef struct {
  *
  * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token on success.
  *
- * ACSL note: predicted contract, pending Frama-C WP verification. The
- * overflow goal on checked_mul is the inherited VERIFY-002 residual class.
  */
 /*@
   requires \valid(pool) && arena_invariant(arena);
@@ -333,6 +331,8 @@ typedef struct {
   ensures  \result == \true ==> pool->used == 0;
   ensures  \result == \true ==> pool->capacity == max_objects;
   ensures  \result == \false ==> arena->offset == \old(arena->offset);
+  // VERIFY-363: a pool_init that fails leaves the pool as it was.
+  ensures  \result == \false ==> *pool == \old(*pool);
 */
 static inline bool pool_init(
     Pool* pool, Arena* arena, usize object_size, usize max_objects)

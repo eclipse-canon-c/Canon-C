@@ -1133,12 +1133,12 @@ and after the paragraphs below say where a reading here no longer holds.
 |------------|-----------|-------------------|-------------------|----------|--------------|
 | checked.h  | 30        |              1755 | 1753 (99.89%) | 2        | VERIFY-002   |
 | bits.h     | 18        |               757 | 745 (98.41%) | 12       | VERIFY-003/4/61 |
-| compare.h  | 28        |               208 | 208 (100.00%) | 0        | VERIFY-005   |
+| compare.h  | 28        |               248 | 248 (100.00%) | 0        | VERIFY-005/362 |
 | ptr.h      | 21        |              1972 | 1966 (99.70%) | 6        | VERIFY-006/23/58/59 |
 | slice.h    | 22        |               398 | 390 (97.99%) | 8        | VERIFY-007/12 |
 | memory.h   | 27        |              2887 | 2856 (98.93%) | 31       | VERIFY-008/12/23/58/59 |
 | arena.h    | 25        |              3570 | 3537 (99.08%) | 33       | VERIFY-009/12/23/33/58/59 |
-| pool.h     | 21        |              4101 | 4067 (99.17%) | 34       | VERIFY-010/12/23/33/58/59 |
+| pool.h     | 21        |              4106 | 4072 (99.17%) | 34       | VERIFY-010/12/23/33/58/59/363 |
 | region.h   | 12        |              3744 | 3705 (98.96%) | 39       | VERIFY-011/12/23/33/58/59 |
 | error.h    | 4         |                67 | 67 (100.00%) | 0        | VERIFY-013/173 |
 | option     | 16        |               228 | 222 (97.37%) | 6        | VERIFY-014   |
@@ -1149,7 +1149,7 @@ and after the paragraphs below say where a reading here no longer holds.
 | deque      | 24        |              1667 | 1655 (99.28%) | 12       | VERIFY-019/40/62/173 |
 | bitset     | 32        |              5060 | 4986 (98.54%) | 74       | VERIFY-020/23/40/58/59 |
 | lifetime.h | 1         |                 4 | 4 (100.00%)  | 0        | VERIFY-021   |
-| priority_queue.h | 41  |              4720 | 4682 (99.19%) | 38       | VERIFY-022/40/58/59/173 |
+| priority_queue.h | 41  |              4760 | 4722 (99.20%) | 38       | VERIFY-022/40/58/59/173/362 |
 | range.h    | 15        |              2652 | 2644 (99.70%) | 8        | VERIFY-028/29/30 |
 | stringbuf.h | 29       |              4846 | 4809 (99.24%) | 37       | VERIFY-031..35, 58, 59 |
 | vec_range.h | 1        |              5230 | 5185 (99.14%) | 45       | VERIFY-041/58/59/62/79/173 |
@@ -1157,7 +1157,15 @@ and after the paragraphs below say where a reading here no longer holds.
 | stack.h    | 14        |              5813 | 5744 (98.81%) | 69       | VERIFY-049/58/59/62/173 |
 | array.h    | 20        |              2878 | 2856 (99.24%) | 22       | VERIFY-052/87 |
 | hashmap    | 19        |              4803 | 4761 (99.13%) | 42       | VERIFY-054/55/56/173/175/176/187/356 |
-| **Total**  | **513**   | **74021**         | **73343 (99.08%)**| **678**  |              |
+| **Total**  | **513**   | **74106**         | **73428 (99.09%)**| **678**  |              |
+
+*Brought to the pins again 2026-12-25 (VERIFY-362 and VERIFY-363, the pins
+they predict).* Three rows move, each new obligation proved: compare.h, 208
+to 248, and priority_queue.h, 4720 to 4760, the integer comparators' exact
+results;
+pool.h, 4101 to 4106, `pool_init`'s pool untouched on failure. The total is
+74106 obligations, 73428 proved and 678 unproved, from 74021, 73343 and
+678.
 
 *Brought to the pins again 2026-12-25 (VERIFY-356, the pins it predicts).*
 One row moves, hashmap, 4777 obligations to 4803, each new one proved:

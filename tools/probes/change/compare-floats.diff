@@ -1,0 +1,63 @@
+diff --git a/core/primitives/compare.h b/core/primitives/compare.h
+--- a/core/primitives/compare.h
++++ b/core/primitives/compare.h
+@@ -720,6 +720,12 @@
+    Floating-point comparators
+    ════════════════════════════════════════════════════════════════════════════ */
+
++/* *p before *q in the comparators' ascending order: a number before a greater
++   one, and before a NaN */
++/*@ predicate cmp_before_f32{L}(void* p, void* q) =
++      !\is_NaN(*(f32 *)p) &&
++      (\is_NaN(*(f32 *)q) || \lt_float(*(f32 *)p, *(f32 *)q)); */
++
+ /**
+  * @brief Ascending f32 comparator — NaN sorted last
+  *
+@@ -752,6 +758,8 @@
+     requires \valid_read((char *)b + (0 .. sizeof(f32) - 1));
+     assigns  \nothing;
+     ensures  -1 <= \result <= 1;
++    ensures  \result < 0 <==> cmp_before_f32((void *)a, (void *)b);
++    ensures  \result > 0 <==> cmp_before_f32((void *)b, (void *)a);
+  */
+ static inline int algo_cmp_f32(const void* a, const void* b, void* ctx) {
+     (void)ctx;
+@@ -784,11 +792,19 @@
+     requires \valid_read((char *)b + (0 .. sizeof(f32) - 1));
+     assigns  \nothing;
+     ensures  -1 <= \result <= 1;
++    ensures  \result < 0 <==> cmp_before_f32((void *)b, (void *)a);
++    ensures  \result > 0 <==> cmp_before_f32((void *)a, (void *)b);
+  */
+ static inline int algo_cmp_f32_desc(const void* a, const void* b, void* ctx) {
+     return algo_cmp_f32(b, a, ctx);
+ }
+
++/* *p before *q in the comparators' ascending order: a number before a greater
++   one, and before a NaN */
++/*@ predicate cmp_before_f64{L}(void* p, void* q) =
++      !\is_NaN(*(f64 *)p) &&
++      (\is_NaN(*(f64 *)q) || \lt_double(*(f64 *)p, *(f64 *)q)); */
++
+ /**
+  * @brief Ascending f64 comparator — NaN sorted last
+  *
+@@ -821,6 +837,8 @@
+     requires \valid_read((char *)b + (0 .. sizeof(f64) - 1));
+     assigns  \nothing;
+     ensures  -1 <= \result <= 1;
++    ensures  \result < 0 <==> cmp_before_f64((void *)a, (void *)b);
++    ensures  \result > 0 <==> cmp_before_f64((void *)b, (void *)a);
+  */
+ static inline int algo_cmp_f64(const void* a, const void* b, void* ctx) {
+     (void)ctx;
+@@ -853,6 +871,8 @@
+     requires \valid_read((char *)b + (0 .. sizeof(f64) - 1));
+     assigns  \nothing;
+     ensures  -1 <= \result <= 1;
++    ensures  \result < 0 <==> cmp_before_f64((void *)b, (void *)a);
++    ensures  \result > 0 <==> cmp_before_f64((void *)a, (void *)b);
+  */
+ static inline int algo_cmp_f64_desc(const void* a, const void* b, void* ctx) {
+     return algo_cmp_f64(b, a, ctx);

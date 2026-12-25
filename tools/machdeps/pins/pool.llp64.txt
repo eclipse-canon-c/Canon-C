@@ -1,7 +1,8 @@
 # frama-c-pool at the LLP64 model: msvc_x86_64.
 # VERIFY-060, phase C: what phase B's runs 1, 2 and 3 gave, alike.
+# VERIFY-363: pool_init's pool untouched on failure, 5 goals more, all proved (4067 / 4101 before).
 # The proved line, then each unproved goal (Timeout or Unknown).
-proved 4067 / 4101
+proved 4072 / 4106
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures

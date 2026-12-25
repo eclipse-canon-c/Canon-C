@@ -68,6 +68,9 @@ to build anyway (VERIFY-110)."
  * Every comparator carries an ACSL contract specifying:
  *   - Memory safety: \valid_read on char-level byte ranges
  *   - The result's range: -1 <= \result <= 1
+ *   - The result itself, of the twenty at integer types (VERIFY-362): below
+ *     0 exactly where *a comes before *b in the comparator's order, above 0
+ *     exactly where *b comes before *a, so 0 where neither does
  *   - Side-effect bounding: assigns \nothing (pure functions)
  * The job frama-c-compare proves the 24 against them (VERIFY-005).
  *
@@ -82,11 +85,9 @@ to build anyway (VERIFY-110)."
  * NaNs included (VERIFY-084).
  *
  * ACSL note on void* parameters: Frama-C WP treats void* as char*
- * (sint8*) internally. Casting void* to a typed pointer (e.g. u32*)
- * in ACSL requires/ensures clauses produces "incompatible pointer cast"
- * warnings that prevent WP from proving any goals. The contracts use
- * char-level \valid_read on the raw bytes, and state the result's range,
- * not the values compared.
+ * (sint8*) internally. The requires clauses use char-level \valid_read on
+ * the raw bytes; the ensures clauses read the two values through a cast, as
+ * the code does, which WP's Typed+Cast model follows.
  *
  * Performance:
  * ────────────────────────────────────────────────────────────────────────────
@@ -190,6 +191,8 @@ typedef bool (*algo_pred_fn)(const void* elem, void* ctx);
     requires \valid_read((char *)b + (0 .. sizeof(u8) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(u8 *)a < *(u8 *)b;
+    ensures  \result > 0 <==> *(u8 *)b < *(u8 *)a;
  */
 static inline int algo_cmp_u8(const void* a, const void* b, void* ctx) {
     (void)ctx;
@@ -216,6 +219,8 @@ static inline int algo_cmp_u8(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(u8) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(u8 *)b < *(u8 *)a;
+    ensures  \result > 0 <==> *(u8 *)a < *(u8 *)b;
  */
 static inline int algo_cmp_u8_desc(const void* a, const void* b, void* ctx) {
     return algo_cmp_u8(b, a, ctx);
@@ -238,6 +243,8 @@ static inline int algo_cmp_u8_desc(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(u16) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(u16 *)a < *(u16 *)b;
+    ensures  \result > 0 <==> *(u16 *)b < *(u16 *)a;
  */
 static inline int algo_cmp_u16(const void* a, const void* b, void* ctx) {
     (void)ctx;
@@ -264,6 +271,8 @@ static inline int algo_cmp_u16(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(u16) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(u16 *)b < *(u16 *)a;
+    ensures  \result > 0 <==> *(u16 *)a < *(u16 *)b;
  */
 static inline int algo_cmp_u16_desc(const void* a, const void* b, void* ctx) {
     return algo_cmp_u16(b, a, ctx);
@@ -287,6 +296,8 @@ static inline int algo_cmp_u16_desc(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(u32) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(u32 *)a < *(u32 *)b;
+    ensures  \result > 0 <==> *(u32 *)b < *(u32 *)a;
  */
 static inline int algo_cmp_u32(const void* a, const void* b, void* ctx) {
     (void)ctx;
@@ -313,6 +324,8 @@ static inline int algo_cmp_u32(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(u32) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(u32 *)b < *(u32 *)a;
+    ensures  \result > 0 <==> *(u32 *)a < *(u32 *)b;
  */
 static inline int algo_cmp_u32_desc(const void* a, const void* b, void* ctx) {
     return algo_cmp_u32(b, a, ctx);
@@ -336,6 +349,8 @@ static inline int algo_cmp_u32_desc(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(u64) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(u64 *)a < *(u64 *)b;
+    ensures  \result > 0 <==> *(u64 *)b < *(u64 *)a;
  */
 static inline int algo_cmp_u64(const void* a, const void* b, void* ctx) {
     (void)ctx;
@@ -362,6 +377,8 @@ static inline int algo_cmp_u64(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(u64) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(u64 *)b < *(u64 *)a;
+    ensures  \result > 0 <==> *(u64 *)a < *(u64 *)b;
  */
 static inline int algo_cmp_u64_desc(const void* a, const void* b, void* ctx) {
     return algo_cmp_u64(b, a, ctx);
@@ -391,6 +408,8 @@ static inline int algo_cmp_u64_desc(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(i8) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(i8 *)a < *(i8 *)b;
+    ensures  \result > 0 <==> *(i8 *)b < *(i8 *)a;
  */
 static inline int algo_cmp_i8(const void* a, const void* b, void* ctx) {
     (void)ctx;
@@ -417,6 +436,8 @@ static inline int algo_cmp_i8(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(i8) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(i8 *)b < *(i8 *)a;
+    ensures  \result > 0 <==> *(i8 *)a < *(i8 *)b;
  */
 static inline int algo_cmp_i8_desc(const void* a, const void* b, void* ctx) {
     return algo_cmp_i8(b, a, ctx);
@@ -440,6 +461,8 @@ static inline int algo_cmp_i8_desc(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(i16) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(i16 *)a < *(i16 *)b;
+    ensures  \result > 0 <==> *(i16 *)b < *(i16 *)a;
  */
 static inline int algo_cmp_i16(const void* a, const void* b, void* ctx) {
     (void)ctx;
@@ -466,6 +489,8 @@ static inline int algo_cmp_i16(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(i16) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(i16 *)b < *(i16 *)a;
+    ensures  \result > 0 <==> *(i16 *)a < *(i16 *)b;
  */
 static inline int algo_cmp_i16_desc(const void* a, const void* b, void* ctx) {
     return algo_cmp_i16(b, a, ctx);
@@ -491,6 +516,8 @@ static inline int algo_cmp_i16_desc(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(i32) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(i32 *)a < *(i32 *)b;
+    ensures  \result > 0 <==> *(i32 *)b < *(i32 *)a;
  */
 static inline int algo_cmp_i32(const void* a, const void* b, void* ctx) {
     (void)ctx;
@@ -517,6 +544,8 @@ static inline int algo_cmp_i32(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(i32) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(i32 *)b < *(i32 *)a;
+    ensures  \result > 0 <==> *(i32 *)a < *(i32 *)b;
  */
 static inline int algo_cmp_i32_desc(const void* a, const void* b, void* ctx) {
     return algo_cmp_i32(b, a, ctx);
@@ -542,6 +571,8 @@ static inline int algo_cmp_i32_desc(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(i64) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(i64 *)a < *(i64 *)b;
+    ensures  \result > 0 <==> *(i64 *)b < *(i64 *)a;
  */
 static inline int algo_cmp_i64(const void* a, const void* b, void* ctx) {
     (void)ctx;
@@ -568,6 +599,8 @@ static inline int algo_cmp_i64(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(i64) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(i64 *)b < *(i64 *)a;
+    ensures  \result > 0 <==> *(i64 *)a < *(i64 *)b;
  */
 static inline int algo_cmp_i64_desc(const void* a, const void* b, void* ctx) {
     return algo_cmp_i64(b, a, ctx);
@@ -595,6 +628,8 @@ static inline int algo_cmp_i64_desc(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(usize) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(usize *)a < *(usize *)b;
+    ensures  \result > 0 <==> *(usize *)b < *(usize *)a;
  */
 static inline int algo_cmp_usize(const void* a, const void* b, void* ctx) {
     (void)ctx;
@@ -621,6 +656,8 @@ static inline int algo_cmp_usize(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(usize) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(usize *)b < *(usize *)a;
+    ensures  \result > 0 <==> *(usize *)a < *(usize *)b;
  */
 static inline int algo_cmp_usize_desc(const void* a, const void* b, void* ctx) {
     return algo_cmp_usize(b, a, ctx);
@@ -644,6 +681,8 @@ static inline int algo_cmp_usize_desc(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(isize) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(isize *)a < *(isize *)b;
+    ensures  \result > 0 <==> *(isize *)b < *(isize *)a;
  */
 static inline int algo_cmp_isize(const void* a, const void* b, void* ctx) {
     (void)ctx;
@@ -670,6 +709,8 @@ static inline int algo_cmp_isize(const void* a, const void* b, void* ctx) {
     requires \valid_read((char *)b + (0 .. sizeof(isize) - 1));
     assigns  \nothing;
     ensures  -1 <= \result <= 1;
+    ensures  \result < 0 <==> *(isize *)b < *(isize *)a;
+    ensures  \result > 0 <==> *(isize *)a < *(isize *)b;
  */
 static inline int algo_cmp_isize_desc(const void* a, const void* b, void* ctx) {
     return algo_cmp_isize(b, a, ctx);

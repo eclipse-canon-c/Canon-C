@@ -467,9 +467,11 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/primitives/compare.h"
-        # compare.h achieved 208/208 (100%) with Typed+Cast model.
-        # All 24 comparators are proved against their contracts: each
-        # result in -1..1, no runtime error, and assigns \nothing. That
+        # compare.h achieved 248/248 (100%) with Typed+Cast model, 208/208
+        # until VERIFY-362, whose clauses state the integers' results exactly.
+        # All 24 comparators are proved against their contracts: each result
+        # in -1..1, and at the integer types which of below 0, 0 and
+        # above 0 it is, no runtime error, and assigns \nothing. That
         # each is a total order is frama-c-compare-order's (VERIFY-084).
         # See docs/deviations.md, entries VERIFY-005 and VERIFY-084.
         # (2026-07-16 retrofit): Failed gated at zero explicitly (it was
@@ -539,13 +541,13 @@ jobs:
             exit 1
           fi
           PROVED_COUNT=$(echo "${PROVED_LINE}" | grep -oP '\d+ / \d+' | head -1 || true)
-          if [ "${PROVED_COUNT}" != "208 / 208" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 208 / 208)."
+          if [ "${PROVED_COUNT}" != "248 / 248" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 248 / 248)."
             echo "      This indicates added or removed functions — reclassify"
             echo "      in VERIFY-005 and ratchet the pin in one commit."
             exit 1
           fi
-          echo "PASS: compare.h fully verified — 208/208 goals proved,"
+          echo "PASS: compare.h fully verified — 248/248 goals proved,"
           echo "      0 residuals. All 24 comparators proved against their contracts."
           echo "==============================================="
       - name: Upload WP proof output (compare.h)
@@ -1502,8 +1504,9 @@ jobs:
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/pool.h"
         # pool.h — Typed+Cast. Expected: the Proved line and
-        # EXPECTED_UNPROVED pinned below: 4067 / 4101 and 34 as VERIFY-059
-        # predicts (12 goals added, all proved); 4055 / 4089 and 34 since
+        # EXPECTED_UNPROVED pinned below: 4072 / 4106 and 34 as VERIFY-363
+        # predicts (5 goals added, all proved); 4067 / 4101 and 34 since
+        # VERIFY-059 (12 goals added); 4055 / 4089 and 34 since
         # VERIFY-058 (19 goals added); 4036 / 4070 and 34 since the
         # VERIFY-008 overlap fix (4042 / 4076 since VERIFY-039 G18)
         # (VERIFY-010): 33 inherited from the substrate
@@ -1603,8 +1606,9 @@ jobs:
           # -> 31, all proved (4042 / 4076 before).
           # VERIFY-058 predicted: +19 goals, ptr.h's two in_object calls, arena.h's six and pool.h's eleven, all proved (4036 / 4070 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (4055 / 4089 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
-          if [ "${PROVED_COUNT}" != "4067 / 4101" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 4067 / 4101)."
+          # VERIFY-363 predicted: +5 goals, pool_init's pool untouched on failure, all proved (4067 / 4101 before), as VERIFY-360's probe measured them.
+          if [ "${PROVED_COUNT}" != "4072 / 4106" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 4072 / 4106)."
             echo "      The goal surface drifted — reclassify in VERIFY-010,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1681,7 +1685,7 @@ jobs:
             echo "      Prover AVAILABILITY is what matters, and it is hard-"
             echo "      gated in .github/actions/framac-setup."
           fi
-          echo "PASS: pool.h verified — 4067/4101 proved, 34 documented"
+          echo "PASS: pool.h verified — 4072/4106 proved, 34 documented"
           echo "      residuals all observed by name (VERIFY-010): 33"
           echo "      inherited from the substrate + 1 pool.h-own (VERIFY-039"
           echo "      G7). Full set equality enforced. Composable"

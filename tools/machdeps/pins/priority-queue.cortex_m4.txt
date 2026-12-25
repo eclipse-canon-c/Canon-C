@@ -1,8 +1,9 @@
 # frama-c-priority-queue at Cortex-M4, cortex_m4, read with -enums gcc-short-enums:
 # the Cortex-M4 class ('18, VERIFY-212).
 # What 10 #17, #18 and #19 gave alike.
+# VERIFY-362: the integer comparators' exact results, 40 goals more, all proved (4682 / 4720 before).
 # The proved line, then each unproved goal (Timeout or Unknown).
-proved 4682 / 4720
+proved 4722 / 4760
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures

@@ -43,5 +43,12 @@
     "unit": "frama-c-priority-queue",
     "base": ["pq_cmp_"],
     "changed": ["pq_cmp_"]
+  },
+  "compare-floats": {
+    "record": "VERIFY-362",
+    "what": "the four comparators at f32 and f64, each contract with the exact result, the order in a predicate that reads the two values ('74)",
+    "unit": "frama-c-compare",
+    "base": ["algo_cmp_f32", "algo_cmp_f32_desc", "algo_cmp_f64", "algo_cmp_f64_desc"],
+    "changed": ["algo_cmp_f32", "algo_cmp_f32_desc", "algo_cmp_f64", "algo_cmp_f64_desc"]
   }
 }
