@@ -81335,3 +81335,81 @@ VERIFY-360; and VERIFY-361, what stopped a test at MinGW's Release build.
 
 '78 is done. A comment in `update.sh` lists the steps that use it and is two
 short now; it is mended when that file next changes.
+
+---
+
+## VERIFY-358: Pre-registration — dsPIC33 under Microchip's Own Simulator: Whether MPLAB X Installs, Runs and Carries the Tests in CI, Measured
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-358 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with VERIFY-356, VERIFY-357 and VERIFY-359 to VERIFY-361 and their changes; none has run in CI. |
+| **Baseline**   | `2` #276, green, its job `dspic`: Tier 0 compiled for the 16-bit dsPIC core with XC-DSC 4.00, nothing linked or run (VERIFY-107, VERIFY-108). |
+| **Scope**      | `platforms.yml`, a job more, `dspic-sim`; `tools/dspic/`: `sim.py`, `sim.c` and `toolchain.cmake`, new, and `README.md`; `.github/workflows/README.md`. No file of the library changes. |
+| **Category**   | To-do item '69, its measure. The author's answer of 2026-12-25 on installing MPLAB X under Microchip's licence for it: yes, if it is free to use. It is free of charge, by Microchip's own brochure of its tools (DS00002555); the job prints the licence, to be read before the job is kept. |
+
+### The question
+
+On dsPIC no test runs: QEMU does not model it, and `docs/architectures.md`
+plans it "if Microchip's simulator (MPLAB X's, through its command-line
+debugger) runs in CI". MPLAB X 6.35 of 24 July 2026 brings three things the
+compiler alone lacks: the simulator, MDB, which runs it from a file of
+commands, and the device family packs, with a real device's linker script and
+start code. Microchip's guide to its CI/CD wizard uses MDB and the simulator
+so, and says that since 6.35 the wizard checks no licence.
+
+With the packs there is a second reason. dsPIC33A, the newer core, has 32
+bits, and so a `size_t` that every tier of the library takes: on it all the
+tests can be built, not Tier 0's alone.
+
+### What the job does
+
+It fetches MPLAB X from Microchip, about 1 GB, and stops unless the file's
+SHA-256 begins and ends as Microchip's download page shows it (`4c747363...
+6705`); the run prints it whole, for the pin. It installs MPLAB X without
+questions, with the parts for 16-bit devices alone, and then `sim.py`:
+
+- `look`: the licence that MPLAB X comes with, MDB's commands, the packs, and
+  where each of five devices has its linker script.
+- `probe`: a program that prints the type sizes, compares a NaN, and counts to
+  a million, at dsPIC33CK256MP508, dsPIC33EP512MU810 and PIC24EP512GU810, of
+  16 bits, and dsPIC33AK128MC106 and dsPIC33AK512MPS512, of 32; ended three
+  ways, by `main`'s return, by a software breakpoint and by a breakpoint of
+  MDB's.
+- `suite`: the 63 tests, each linked with `sim.c`, which adds the status to
+  the output, at dsPIC33CK256MP508 and dsPIC33AK512MPS512 at `-Os` and `-O0`,
+  and at dsPIC33EP512MU810 at `-Os`.
+
+It scores nothing, and `continue-on-error` keeps it from the workflow's
+result.
+
+### Measured here
+
+Nothing of Microchip's: its servers do not answer from here, and its tools
+run in CI alone. The job's steps, run in order with stand-ins for the
+download, the installer, the compiler (GCC) and MDB, go through to the end:
+the options taken from the installer's own help, five devices looked for and
+three found, the probe ended three ways, 63 tests built and run five times. A
+file whose digest has other ends stops the job.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| C1 | **The file is there** and its SHA-256 has the page's two ends. | no file, or other ends | H for the ends, M for the address, which follows 6.15's |
+| C2 | **It installs** without a question, in less than 30 minutes. | a failure | M |
+| C3 | **MDB runs the simulator**, and a program's `printf` arrives in the file at dsPIC33CK256MP508. | no line in the file | M |
+| C4 | **`main`'s return ends the run** there by itself, before MDB's limit of 90 s. | it does not | M: XC16's start code ends with the opcode that halts the simulator |
+| C5 | **At dsPIC33CK256MP508** the tests that build are those that build for MSP430X's small model, Tier 1 refusing the rest, and all of them pass. | another set, or one that fails | L–M |
+| C6 | **At dsPIC33AK512MPS512** `size_t` has 32 bits and more than 50 tests build. | fewer | L–M: 64 KB of RAM |
+| C7 | **PIC24EP512GU810** does not compile: XC-DSC is not for PIC24. | it does | L |
+| C8 | **The other jobs of `2`** as VERIFY-356's A7 has them. | another outcome | H |
+
+**Not predicted**: times; which tests fail at dsPIC33A.
+
+### What follows
+
+If it runs: the digest pinned, the archive or what is needed of it cached, and
+the tests held to pins, as every other target's. If it does not, what stopped
+it, in `docs/architectures.md`, and '69 closed.
