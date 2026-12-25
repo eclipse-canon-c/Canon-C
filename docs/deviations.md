@@ -81792,3 +81792,70 @@ The push is VERIFY-356's, whose close names its commits and runs.
 Six of six.
 
 **Closed.**
+
+---
+
+## VERIFY-362: Pre-registration — The Contracts of compare.h's Twenty Integer Comparators State the Result Exactly
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-362 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-356 to VERIFY-361 and with VERIFY-363 and VERIFY-364; none has run in CI. |
+| **Baseline**   | 8765daec (VERIFY-361's change), its twenty workflows green: `1` #190, `2` #277, `3` #196, `4` #167, `5` #169, `6` #175, `7` #69, `8` #388, `9` #85, `10` #37, `11` #39, `13` #51, `14` #62, `15` #41, `16` #35, `17` #108, `18` #34, `21` #8, `22` #4; and `19` #24. |
+| **Scope**      | `core/primitives/compare.h`'s contracts and comments; the pins of `frama-c-compare` and `frama-c-priority-queue` in `proofs-core.yml`, `proofs-data.yml` and `tools/machdeps/pins/`; `tools/probes/change/`, a case more; `docs/verification.md`, `docs/traceability.md`. |
+| **Category**   | To-do item '74, measured by VERIFY-360. |
+
+### What changes
+
+Each contract said that the result is in -1..1. The twenty at integer types
+now say which:
+
+    ensures  \result < 0 <==> *(i32 *)a < *(i32 *)b;
+    ensures  \result > 0 <==> *(i32 *)b < *(i32 *)a;
+
+the two turned round in the descending ones. A proof of a sort or a search
+can then use the order of two elements, and not only that a comparator
+returns. No code changes.
+
+**The four at `f32` and `f64` wait.** VERIFY-360 proved their exact clauses
+too, 20 goals of its 60, written with `\is_NaN` and `\lt_float` in the
+clause. Frama-C 25's E-ACSL, here, stops at them ("typing was not performed
+on construct a") on `tools/eva/programs/compare.c`, which it translates
+without them. Whether 29's does is not known, and `14` holds that program to
+"runs"; VERIFY-360 did not ask. So a second form is measured first, the case
+`compare-floats`: the order in a predicate that reads the two values. E-ACSL
+says of such a predicate that it is not supported and goes on: 25 does here,
+and 29 did for the 106 predicates with labels that it met in `14` #62.
+
+### Measured here
+
+- WP of Frama-C 20 on `compare.h`: 190 goals before and 230 now, all proved:
+  40 more, two for each of the twenty. With `compare-floats` 20 more, the
+  number that VERIFY-360 leaves for the four; that version cannot decide
+  `\is_NaN`.
+- E-ACSL of Frama-C 25 translates `compare.c` and `compare_order.c` with the
+  change, and with `compare-floats` on top of it.
+- Eva of Frama-C 25 on the two programs, with all 24 clauses, at `x86_64`,
+  `ppc_32` and `msvc_x86_64`: as pinned.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| G1 | **The workflows**: this push starts twenty, all but `12` and `20`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| G2 | **`frama-c-compare`: 248 / 248**, at x86-64, at the nine models of `11` and at MSP430's small model. | another figure | H at x86-64, from the probe's; M–H at the others |
+| G3 | **`frama-c-priority-queue`: 4722 / 4760**, its 38 unproved the same names, at x86-64 and at Cortex-M4. | another figure or name | H |
+| G4 | **`13`**: no difference from the pins of the two units, which do not change: each of the 40 goals is WP's own or all three provers'. | a difference | M–H: the goals that VERIFY-360 names by prover are of `f32` and `f64` |
+| G5 | **`14`**: every program as pinned; `compare` and `compare_order` still run under E-ACSL. | another line | M–H: E-ACSL 25 only here |
+| G6 | **`compare-floats`**: the four comparators proved whole, with 20 goals more, each by two provers at least. | a goal left, or another number | M: a predicate may be unfolded otherwise than a clause |
+| G7 | **`18` and `19`**, which check compare.h's code: as before. | another outcome | H: no code changes |
+| G8 | **All else** that the push starts, `frama-c-compare-order` with it, as at the baseline but for what VERIFY-363 and VERIFY-364 name. | another outcome | H |
+
+**Not predicted**: times; the runners' processors.
+
+### What follows
+
+If G6 holds, the four at `f32` and `f64` are written with the predicate, and
+'74 is done. The contracts of `algo/sort` and `algo/search` build on it.
