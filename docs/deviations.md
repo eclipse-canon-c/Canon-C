@@ -81164,6 +81164,7 @@ Three of three.
 | **ID**         | VERIFY-356 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-354 and VERIFY-355, and VERIFY-357 to VERIFY-361 and their changes; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: A1 to A10 MATCH. CLOSED: ten of ten ("Scored", below). `hashmap_insert` gives a key the map has its new value at the load limit, and '102 is done. The Status above is the record as committed. |
 | **Baseline**   | 547bbf05 (VERIFY-355's change): `22` #3, `8` #387 and `9` #84, green. The last runs of what this push starts beside them, all green: `1` #189, `2` #276, `3` #195, `4` #166, `5` #168, `6` #174, `7` #68, `10` #36, `11` #38, `12` #15, `13` #50, `14` #61, `15` #40, `16` #34, `17` #107, `18` #33, `21` #7. |
 | **Scope**      | `data/hashmap/hashmap_impl.h`, `hashmap.h`; `test/data/hashmap_test.c`; `tools/eva/programs/hashmap.c`, `tools/eva/README.md` and the ten files of `tools/eva/pins/`; the pins of the hashmap's proof: `proofs-data.yml`'s `PIN_PROVED`, `tools/agreement/pins/frama-c-hashmap.txt`, `tools/machdeps/pins/hashmap.cortex_m4.txt` and `hashmap.ip16.txt`; those of its size, complexity and MISRA findings; `tools/probes/verify-184/`, closed; a comment in `analysis.yml` and one in `tools/leon/pins.txt`; the cheatsheet, `RELEASES.md` and eight files of `docs/`. |
 | **Category**   | To-do item '102, by the author's answer of 2026-12-25: allow the update, before v2.0.0 freezes what the function does. |
@@ -81262,6 +81263,31 @@ provers that take a slow goal.
 '102 is done when these hold. With it in this push: VERIFY-357, small things
 that waited for one that starts the proofs; three measures, VERIFY-358 to
 VERIFY-360; and VERIFY-361, what stopped a test at MinGW's Release build.
+
+### Scored (2026-12-25)
+
+The push is fourteen commits, 229da228, the close of VERIFY-354, among them,
+and 8765daec the last. It started twenty workflows, all green, and none at an
+earlier commit: `1` #190, `2` #277, `3` #196, `4` #167, `5` #169, `6` #175,
+`7` #69, `8` #388, `9` #85, `10` #37, `11` #39, `12` #16, `13` #51, `14` #62,
+`15` #41, `16` #35, `17` #108, `18` #34, `21` #8 and `22` #4.
+
+| # | scored |
+|---|--------|
+| A1 | **MATCH.** Twenty, all but `19` and `20`, by the last commit. |
+| A2 | **MATCH.** `1`, `2` and `21` are green, `dspic-sim` of `2` aside, which stopped before it built a test (VERIFY-358). |
+| A3 | **MATCH.** 4761 / 4803 at x86-64 and at Cortex-M4, 4753 / 4794 at MSP430's small model; the unproved as pinned, none Failed, Invalid or Stepout. |
+| A4 | **MATCH.** "Against its pins: 0 difference(s)". |
+| A5 | **MATCH.** The pinned line at the ten models; Aorai's 806, 511 and 359 properties Valid, `hashmap_stale` broken at line 31. |
+| A6 | **MATCH.** Both green: MetAcsl has one check more in the hashmap, proved, and the smoke tests six more, passed; the ten that fail are the pinned ones. |
+| A7 | **MATCH.** 424720 tokens in all and 25238 the most; 921 functions, 9713 statements. |
+| A8 | **MATCH.** 69 and 70, as pinned; 2346 / 2460. |
+| A9 | **MATCH.** Four seconds; no notice. |
+| A10 | **MATCH.** Three jobs green, no annotation, and none of the lines run here missing. |
+
+Ten of ten.
+
+**Closed.**
 
 ---
 
