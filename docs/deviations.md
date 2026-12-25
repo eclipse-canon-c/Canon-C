@@ -82064,3 +82064,56 @@ already. The probe has no case left to run.
 
 '74 is done when these hold. The contracts of `algo/sort` and `algo/search`
 build on the 24.
+
+---
+
+## VERIFY-366: Pre-registration — Four More Machine Models Are Committed, and core/ Is Measured at LEON3 and TriCore
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-366 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-362 to VERIFY-364 and with VERIFY-365 and VERIFY-367; none has run in CI. |
+| **Baseline**   | VERIFY-365's. |
+| **Scope**      | `tools/machdeps/more/`, four models; `tools/machdeps/generate.sh` and its README; `machdeps.yml`'s `machdeps-more`; `proofs-machdeps.yml`, two models more; `docs/architectures.md`, `docs/verification.md`, `.github/workflows/README.md`. |
+| **Category**   | To-do item '70, measured by VERIFY-359. |
+
+### What changes
+
+- **Four models are committed**, copied from the log of `10` #37's
+  `machdeps-more`, unchanged: bare-metal AArch64, Cortex-R52, SPARC LEON3 and
+  TriCore TC39x. They are in `tools/machdeps/more/`, since two of their
+  compilers come from the Actions cache. The job generates them again at each
+  run, and fails where one differs. A compiler that the cache has lost is
+  said in a notice, and its model not compared.
+- **The e200's is left out**: generated with GCC 4.9.4, every alignment came
+  out 1 and `ssize_t` a `char` (VERIFY-359).
+- **`11` proves the ten `core/` units and compare.h's order at LEON3 and
+  TriCore**, 22 jobs more. LEON3 is big-endian with a signed `char`; TriCore
+  aligns `long long` and `double` at 4. No model proved at has either. Each
+  job is compared with the pins of the ILP32 class, and says so where it
+  differs, but does not fail: this is the first measurement.
+- Nothing is proved at the other two: their sizes and alignments are RV64's
+  and Cortex-M4's.
+
+### Measured here
+
+- `machdeps-more`'s step that chooses the models, with one compiler there and
+  one not: the notice, three models left, `compare.py` finds them the same.
+- `proofs-machdeps.yml`'s matrix: 121 jobs.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| K1 | **`machdeps-more`**: green, "4 committed, 0 differ or missing". | a model that differs | M–H: the same compilers from the same cache; an entry the cache has lost is one fewer, with the notice |
+| K2 | **`11`**: 121 jobs, all green; the 99 as pinned. | another number, or a failure | H |
+| K3 | **At LEON3** each of the eleven units gives the ILP32 class's pins. | a unit that differs | M: the class holds at a big-endian model and at Cortex-M4; a signed `char` was tried on arena alone |
+| K4 | **At TriCore** at least eight of the eleven units give the ILP32 class's pins. | fewer | L–M: how the units use `max_align_t` and 8-byte types at an alignment of 4 is not worked out here |
+
+**Not predicted**: times; which goals differ at TriCore, if any.
+
+### What follows
+
+If both hold, the two are held to their pins as the nine are, and '70 is done.
+A unit that differs gets its goals looked at first.
