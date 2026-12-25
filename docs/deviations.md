@@ -82097,6 +82097,7 @@ Seven of seven.
 | **ID**         | VERIFY-366 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-362 to VERIFY-364 and with VERIFY-365 and VERIFY-367; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: K1, K2 and K4 MATCH; K3 MISS. CLOSED: three of four ("Scored", below). At LEON3 and TriCore alike, eight units give the ILP32 class's pins, and arena, pool and region leave two goals more, known from every model with a signed `char`. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-365's. |
 | **Scope**      | `tools/machdeps/more/`, four models; `tools/machdeps/generate.sh` and its README; `machdeps.yml`'s `machdeps-more`; `proofs-machdeps.yml`, two models more; `docs/architectures.md`, `docs/verification.md`, `.github/workflows/README.md`. |
 | **Category**   | To-do item '70, measured by VERIFY-359. |
@@ -82140,6 +82141,26 @@ Seven of seven.
 
 If both hold, the two are held to their pins as the nine are, and '70 is done.
 A unit that differs gets its goals looked at first.
+
+### Scored (2026-12-25)
+
+The push is VERIFY-365's, whose close names its commits and runs.
+
+| # | scored |
+|---|--------|
+| K1 | **MATCH.** Four committed, none differs, both compilers in the cache. |
+| K2 | **MATCH.** 121 jobs green, the 99 as pinned. |
+| K3 | **MISS.** Eight of eleven. In arena, pool and region the same two goals are left beside the class's: `arena_alloc_zero_ensures_3_part1` and `arena_alloc_aligned_zero_ensures_3_part1`. |
+| K4 | **MATCH.** Eight, the same eight as at LEON3, and the same two goals in the other three: the alignment of 4 changes nothing. |
+
+Three of four. The two goals are those that x86-64 and `msvc_x86_64` leave
+and the models with an unsigned `char` do not. The char probe measured it
+(VERIFY-060): `mem_zero` states its zeros as `char` and arena reads them as
+`u8`, which WP's model takes for the same cells only where `char` is
+unsigned. Plain `char` is signed at LEON3 and at TriCore. K3 looked at the
+byte order, and named the signed `char` as untried in pool and region.
+
+**Closed.**
 
 ---
 
