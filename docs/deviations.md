@@ -81893,6 +81893,7 @@ Eight of eight.
 | **ID**         | VERIFY-363 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-356 to VERIFY-361 and with VERIFY-362 and VERIFY-364; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: H1 to H3 MATCH. CLOSED: three of three ("Scored", below). '76 is done. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-362's. |
 | **Scope**      | `core/pool.h`'s contract of `pool_init`; the pins of `frama-c-pool` in `proofs-core.yml` and `tools/machdeps/pins/`; `docs/verification.md`, `docs/traceability.md`. |
 | **Category**   | To-do item '76, measured by VERIFY-360. |
@@ -81929,6 +81930,20 @@ below moves and Eva's pins, which name lines, stay.
 ### What follows
 
 '76 is done when these hold.
+
+### Scored (2026-12-25)
+
+The push is VERIFY-362's, whose close names its commits and runs.
+
+| # | scored |
+|---|--------|
+| H1 | **MATCH.** 4072 / 4106 at x86-64 and LLP64, 4074 / 4106 at the eight others, the unproved as pinned. |
+| H2 | **MATCH.** "Against its pins: 0 difference(s)". |
+| H3 | **MATCH.** As pinned, and "Failure: mkBinOp" under E-ACSL. |
+
+Three of three.
+
+**Closed.**
 
 ---
 
