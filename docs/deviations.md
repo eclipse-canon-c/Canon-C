@@ -82396,3 +82396,78 @@ The push is VERIFY-368's, whose close names its commits and runs.
 Nine of nine.
 
 **Closed.**
+
+---
+
+## VERIFY-370: Pre-registration — algo/'s Functions Have Contracts, Measured, and CBMC Checks Their Results
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-370 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-368 and VERIFY-369 and with none; none has run in CI. |
+| **Baseline**   | ada10c0e (pull request #19, a fuzz target for `util/str/intern.h`, merged): its six workflows green, `1` #197, `2` #284, `3` #203, `8` #395, `21` #15, `22` #11. The rest at 7ec0a4c3, VERIFY-368's close. |
+| **Scope**      | `algo/`'s eight `*_impl.h`; `core/primitives/compare.h`, the words of their contracts; a family of `7 · Proofs: -CC`, `algo`, its driver and an empty pin file; `tools/cbmc/algo.c`, `cbmc.py`, and a job in `18 · CBMC`; the documents that name them. |
+| **Category**   | The author's choice of 2026-12-26, after the to-do list: `algo/`, then `util/`, with every tool the other layers have. |
+
+### What changes
+
+- **Twenty-one functions have contracts**, in the headers. any, all, find,
+  the searches, is_sorted and is_palindrome state their answers; filter,
+  unique, map, reverse and the sorts what they read and write, and not what
+  is in the array after. fold is macros alone.
+- **For which callbacks**, as the author chose: any predicate or comparator
+  that writes nothing and answers the same for the same element, and any
+  mapping that writes one element. `algo_matches` and `algo_order` are those
+  answers in the contracts, and nothing more is known of them.
+- **Small rewrites**, as the author allowed: an element's address gets a name
+  before the callback is called with it, so that a contract can speak of the
+  call, in nine places; `algo_find_sorted`'s two conditions are nested. No
+  function computes another thing.
+- **WP measures them** in a family of its own; its gate reports and does not
+  fail. Its figures become pins with the next record.
+- **CBMC checks the whole result** of each on arrays of up to 5 elements: the
+  sorts' order, that equals stay as they came, and each element there once.
+
+### What stands between this and a proof
+
+- What `algo_order` answers is given by addresses: WP takes it to read
+  nothing. That holds where a function writes nothing before it asks, as
+  the eleven that state answers do. For the others it would be false after a
+  write, so their contracts state no answer.
+- WP does not implement `\valid_function`: a goal stays at each call of a
+  callback, as in option's and result's combinators.
+
+### Measured here
+
+- WP of Frama-C 20, each function: what stays open is the callback's goal at
+  each call, find's copy of a pointer as bytes, a lemma on products, and
+  some twenty goals in `algo_merge_` and `algo_merge_sort_range_`.
+- CBMC 5.95.1: 21 harnesses verified, the control refuted. Six faults planted
+  in copies, `<` for `<=` in merge, insertion sort and upper bound among
+  them, are each caught.
+- CBMC takes the first of two `--unwind`: `cbmc.py` now gives a unit's own
+  bound in the place of the common one.
+- `algo/`'s tests with GCC and Clang, as C99, C++11 and C++17, with the
+  sanitizers: pass. Its MC/DC stays whole, 114 of 114.
+- MISRA's scan at both data models: as pinned.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Q1 | **The workflows**: this push starts twenty workflows, all but `12` and `20`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| Q2 | **`7`, `algo`**: runs whole, no goal refuted, at most 40 left unproved, among them one at each callback's call. | an abort, a refuted goal, or more left | M: WP 29 and newer provers than here, on contracts it has not read |
+| Q3 | **The other proofs**, `4` to `7`, `11` and `13`: as pinned. compare.h's new words are declarations, with no goal. | another figure | H |
+| Q4 | **`18`**: 25 jobs, all green; `algo` with 21 harnesses verified and the control refuted. | a failure, or a harness past its limit | M–H: run here; a solver's time on `algo_merge_` varies |
+| Q5 | **`3`**: MISRA as pinned; MC/DC 2346 / 2460. | another figure | H for MISRA, M–H for MC/DC: the same conditions, nested |
+| Q6 | **`14` and `15`**: as pinned, E-ACSL among them, which reads compare.h's new words in every program that includes it. | another line, or an abort | M: E-ACSL was not run here |
+| Q7 | **All else** that the push starts as at the baseline. | another outcome | H |
+
+**Not predicted**: times; the runners' processors; `algo`'s figures.
+
+### What follows
+
+the pins of `algo`, with each goal left argued; its Eva program; CPAchecker
+on `algo.c`; and what the writing functions leave in the array.
