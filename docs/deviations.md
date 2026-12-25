@@ -81575,3 +81575,90 @@ VERIFY-356's.
 '76, '72, '73 and '74 are made with what this measures, in a record each. A
 case that proves less than it should is written again and tried again. '75 and
 '77 are closed.
+
+---
+
+## VERIFY-361: Pre-registration — Why contract_test Stopped at MinGW's Release Build: GCC Describes a Function's Cold Part with Another Frame; the setjmp Switch Out, One Flag In
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-361 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with VERIFY-356 to VERIFY-360 and their changes; none has run in CI. |
+| **Baseline**   | VERIFY-356's. `1` #161 (VERIFY-223) is the last run of these tests without the switch. |
+| **Scope**      | `CMakeLists.txt`: the flags of the tests that longjmp, under MinGW; `ci.yml`: a step more in the `mingw` job, its comment and its path lists; `tools/mingw/`: `cold.c` and `cold.sh`, new; a paragraph in `docs/architectures.md`. No file of the library and no test changes. |
+| **Category**   | To-do item '80 (the second of that number): VERIFY-223's miss, whose cause was open. |
+
+### The cause
+
+- **What Windows asks.** At x86-64, longjmp unwinds the stack to the frame
+  that setjmp was given. mingw-w64's `setjmp` gives
+  `__builtin_frame_address(0)`. The unwinder walks the frames; where it
+  passes that one unmet, it stops the program: STATUS_BAD_STACK.
+- **What GCC does.** It splits a function into a hot and a cold part, each
+  with unwind information of its own. A function that asks for its frame's
+  address has the frame at the frame pointer (`.seh_setframe %rbp, 0`). Its
+  cold part says `.seh_setframe %rbp, 48`: the same pointer, 48 bytes above
+  the frame it describes. A longjmp out of a call in the cold part, to a
+  setjmp in the same function, looks for an address that no frame has. It is
+  in GCC's `i386_pe_seh_cold_init`, the same in GCC 13.2, in 16.2 and in
+  today's sources.
+- **Why here, and since when.** VERIFY-163 gave every contract
+  `contract_fail_`, which calls the handler and then `abort()`. GCC knows
+  `abort` for cold. Where GCC 16.2 puts `contract_fail_` inline, in
+  `test_require_msg` with `NDEBUG`, the call goes to `test_require_msg.cold`.
+  The handler longjmps from there. Neither the handler's route alone, nor
+  r777's runtime, but GCC on that route.
+
+### What changes
+
+- **The switch goes.** `contract_test`, `borrow_test`, `bitset_test` and the
+  two C++ programs were built with `__USE_MINGW_SETJMP_NON_SEH` since
+  VERIFY-152, with which longjmp unwinds nothing. They have mingw-w64's
+  `setjmp` as any program has it again.
+- **One flag comes**, with GCC alone: `-fno-reorder-blocks-and-partition`, no
+  cold parts. Clang describes the frame rightly, and gets nothing.
+- **The defect is watched.** `tools/mingw/cold.c` is it in twenty lines. The
+  `mingw` job's Release leg builds it with the flag and without and says in a
+  notice what came of both; when GCC runs both, the flag can go.
+- **A note for users**, in `docs/architectures.md`: whose handler longjmps
+  needs the flag, or the switch, where it calls setjmp.
+
+### Measured here
+
+- **GCC 16.2.0 for MinGW**, Ubuntu 26.10's package, whose hash is the one
+  Ubuntu signed; its compiler proper alone, with this machine's assembler and
+  linker. At `-O2` and at `-O3` with `NDEBUG`, `contract_test` has one cold
+  part; at `-O0`, at `-Os`, and at `-O3` without `NDEBUG`, none. GCC 13.2 has
+  none at any.
+- **Run under Wine**, which passes over a frame that is not met, so with a
+  longjmp that walks the frames with `RtlVirtualUnwind` and asks for it, as
+  Windows does: the two builds with the cold part stop in `test_require_msg`,
+  each other passes, and with the flag all do. The same assembly with the
+  cold part's frame described as the hot part's passes too.
+- **Clang 18** for MinGW, five levels, the three tests: all pass that check.
+- **Built for Windows with GCC 13.2**, all tests, Release and Debug, and as
+  C++: as before the change under Wine. Of the compile commands, those of the
+  tests named above differ, by the flag for the switch; with Clang by the
+  switch alone; on Linux none.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **The workflows**: as VERIFY-356's A1. | another set | H: `which_workflows.py` |
+| F2 | **`mingw (Release)` and `mingw (Debug)`**: every test passes, the three that longjmp among them. | a test failing | H at Debug, as at VERIFY-223; M–H at Release: the same version of GCC, but its runtime is Windows' own |
+| F3 | **The new notice** says of `cold.c` that it "stops" without the flag, with one cold part, and "runs" with it, with none. | another outcome | M–H: MSYS2 may have a newer GCC |
+| F4 | **`21`'s `mingw` job**: green at C++17 and C++23. | a failure | M–H |
+| F5 | **All else** in `1`, `2`, `3`, `21` and `22` as VERIFY-356 to VERIFY-358 have it. | another outcome | H: no other command changes |
+| F6 | **`8`**: as VERIFY-356's A10. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: the exit status that MSYS2's shell gives a program that
+Windows stops so.
+
+### What follows
+
+'80 is done when F2 to F4 hold. A report to GCC is the author's to file; a
+draft goes to his list of them. If F2 fails at Release, the switch comes back,
+and what differs between Windows and the check here is the question.
