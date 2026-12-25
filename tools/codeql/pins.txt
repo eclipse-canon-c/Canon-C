@@ -9,7 +9,6 @@
 # where it finds nothing there (VERIFY-355).
 #
 # language  file                                    query                             count  record
-cpp         data/hashmap/hashmap_fmt.h              cpp/commented-out-code                1  VERIFY-353
 cpp         data/hashmap/hashmap_range.h            cpp/missing-header-guard              1  VERIFY-353
 cpp         semantics/error.h                       cpp/irregular-enum-init               1  VERIFY-353
 cpp         util/file.h                             cpp/world-writable-file-creation      1  VERIFY-353

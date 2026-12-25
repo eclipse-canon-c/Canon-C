@@ -407,15 +407,16 @@ jobs:
           done
 
   # -------------------------------------------------------------------------
-  # data/deque via vmacros/vdrivers/deque_verify.h — REPORT-ONLY (VERIFY-019)
+  # data/deque via vmacros/vdrivers/deque_verify.h — VERIFY-019, enforced
+  # since CI #1237
   #
-  # Fourth Shape-B macro-module driver, second data/-layer module. THE ONLY
-  # NON-ENFORCED WP JOB IN THIS WORKFLOW, deliberately, until the three-run
-  # pinning discipline completes: run 1 establishes the surface, run 2 must
-  # reproduce it name-identically, run 3 becomes the baseline and only then
-  # does ENFORCE flip to 1. Do not pin from a single run — vec's run 1 (362
-  # unproved) and run 3 (196) differ by more than half again, and the point
-  # of the discipline is that the first number is not the answer.
+  # Fourth Shape-B macro-module driver, second data/-layer module. It was
+  # report-only until three runs agreed: run 1 establishes the surface, run
+  # 2 must reproduce it name-identically, run 3 becomes the baseline and
+  # only then does ENFORCE flip to 1. One run is not enough to pin from —
+  # vec's run 1 (362 unproved) and run 3 (196) differ by more than half
+  # again, and the point of the discipline is that the first number is not
+  # the answer.
   #
   # MODEL: Typed, NOT vec's Typed+Cast. This is deliberate and must not be
   # "harmonised" with the vec job for consistency's sake. deque's own impl
@@ -487,7 +488,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
-      - name: "WP: vmacros/vdrivers/deque_verify.h (VERIFY-019, report-only)"
+      - name: "WP: vmacros/vdrivers/deque_verify.h (VERIFY-019, enforced)"
         run: |
           eval $(opam env --switch=frama-c)
           # ---- PROMOTED TO ENFORCED at CI #1237 (VERIFY-019) ----
@@ -765,8 +766,8 @@ jobs:
             fi
             if [ "${OWN_SEEN}" -ne "${PREDICT_OWN}" ]; then
               echo "  ARM D count differs from the revised prediction. This is a"
-              echo "  prediction miss to CLASSIFY in VERIFY-019, not a build"
-              echo "  failure — report-only mode is exactly for this."
+              echo "  prediction miss to CLASSIFY in VERIFY-019; the job's pins"
+              echo "  decide whether it fails."
             else
               echo "  ARM D matches the prediction: no own residual. The"
               echo "  swap cluster's five, true clauses whose proving fact"
@@ -955,7 +956,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
       - name: "WP: data/bitset.h"
-        # bitset.h — VERIFY-020, PATCH 1 of N, REPORT-ONLY.
+        # bitset.h — VERIFY-020, enforced since CI #1259.
         #
         # NOT an in-place header, contrary to the original classification.
         # bitset.h uses option_usize but never instantiates it, so frama-c
@@ -967,19 +968,18 @@ jobs:
         # caller). Smallest driver in the project; contracts none of the
         # subject module.
         #
-        # Scope of THIS run: the ACSL logic layer plus Group 1 only — the
-        # ten functions that carry no dependency on bits.h (word_of,
-        # mask_of, clear_padding, init, close, set, clear, toggle, test,
-        # assign) plus the two lifetime helpers. count / find_first /
-        # find_next / find_last and the three _option wrappers are NOT yet
-        # contracted, deliberately: bits_popcount and bits_ctz are
+        # All 32 functions are contracted, since #1259. The first patch
+        # had the ACSL logic layer and Group 1, the ten functions that carry
+        # no dependency on bits.h (word_of, mask_of, clear_padding, init,
+        # close, set, clear, toggle, test, assign), with the two lifetime
+        # helpers. count / find_first / find_next / find_last and the three
+        # _option wrappers came last: bits_popcount and bits_ctz are
         # specified at RANGE strength only, by a written decision in
         # bits.h, so those seven functions are subject to a
-        # SPECIFICATION-STRENGTH CAP that has no precedent in this
+        # SPECIFICATION-STRENGTH CAP that had no precedent in this
         # campaign. Every prior ceiling was PROVER weakness (timeouts, WP
         # feature gaps). This one is upstream SPECIFICATION weakness
-        # propagating downward. It gets its own record in VERIFY-020, and
-        # its own patch.
+        # propagating downward, on record in VERIFY-020.
         #
         # MODEL: Typed+Cast, forced by bitset_as_bytes / bitset_as_cbytes
         # handing bs->words (u64*) to bytes_from / cbytes_from. Goal names
@@ -987,10 +987,8 @@ jobs:
         # A plain-Typed run would be a different unit; do not "simplify"
         # this to Typed without re-deriving the roll-call.
         #
-        # ENFORCE=0 ON PURPOSE. Nothing is pinned until the predictions
-        # below have been checked against a real run and recorded in
-        # VERIFY-020. Do not set ENFORCE=1 in the same commit that first
-        # turns this job green.
+        # It was report-only until its predictions had been checked
+        # against a real run and recorded in VERIFY-020.
         run: |
           eval $(opam env --switch=frama-c)
           # ---- ENFORCED as of VERIFY-020, baseline CI #1259 (95526a9) ----
@@ -1582,8 +1580,8 @@ jobs:
   #          than heap algorithmics; see the commit-2 message.
   #   ARM E  Inherited surface = memory.h's TU. CONFIRMED: 43/43 by name.
   #
-  # ENFORCE=0 ON PURPOSE. Nothing is pinned until run 2 is recorded. Do not
-  # set ENFORCE=1 in the same commit that first turns this job green.
+  # It was report-only until its runs had agreed and were recorded, and is
+  # enforced since CI #1289.
   # -------------------------------------------------------------------------
   frama-c-priority-queue:
     runs-on: ubuntu-24.04
@@ -1621,7 +1619,7 @@ jobs:
             fi
           done
           echo "  contracts present in preprocessed unit (5 probes)."
-      - name: "WP: data/priority_queue.h (VERIFY-022, report-only, Typed+Cast)"
+      - name: "WP: data/priority_queue.h (VERIFY-022, enforced, Typed+Cast)"
         run: |
           eval $(opam env --switch=frama-c)
           ENFORCE=1
@@ -2325,7 +2323,7 @@ jobs:
           echo ""
           echo "==============================================="
           echo "  WP (vec_range.h) exit status: ${WP_EXIT}"
-          echo "  MODE: report-only (ENFORCE=${ENFORCE})  MODEL: Typed+Cast  PREPROCESSING: -CC"
+          echo "  MODE: ENFORCED (ENFORCE=${ENFORCE})  MODEL: Typed+Cast  PREPROCESSING: -CC"
           echo "==============================================="
           PROVED_LINE=$(grep -E "^\[wp\] Proved goals:" ${OUT} || true)
           echo "  ${PROVED_LINE}"
@@ -2542,7 +2540,7 @@ jobs:
           echo ""
           echo "==============================================="
           echo "  WP (vec_fmt.h) exit status: ${WP_EXIT}"
-          echo "  MODE: report-only (ENFORCE=${ENFORCE})  MODEL: Typed+Cast  PREPROCESSING: -CC"
+          echo "  MODE: ENFORCED (ENFORCE=${ENFORCE})  MODEL: Typed+Cast  PREPROCESSING: -CC"
           echo "==============================================="
           PROVED_LINE=$(grep -E "^\[wp\] Proved goals:" ${OUT} || true)
           echo "  ${PROVED_LINE}"
@@ -3161,10 +3159,11 @@ jobs:
   # theirs in macro bodies, so the unit is preprocessed with -CC. Typed+Cast,
   # as the other data/ units.
   #
-  # REPORT-ONLY (run 1): it lists every unproved goal, split own (names
-  # containing hashmap_ or _hm_) and inherited, and any Failed, Invalid or
-  # Stepout goal, and fails only on a missing summary. VERIFY-055 predicts
-  # the own set by class; the run gives the list the pins will come from.
+  # It lists every unproved goal, split own (names containing hashmap_ or
+  # _hm_) and inherited, and any Failed, Invalid or Stepout goal. Runs 1 and
+  # 2 were report-only and gave the list the pins came from; enforced since
+  # VERIFY-056's run 3, it fails on another proved line or another set of
+  # unproved names, and on any Failed, Invalid or Stepout goal.
   # -------------------------------------------------------------------------
   frama-c-hashmap:
     runs-on: ubuntu-24.04

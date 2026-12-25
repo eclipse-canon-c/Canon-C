@@ -293,6 +293,10 @@ static inline result_str_t_Error file_read_all_arena(
  *
  * Creates or truncates file, writes content, closes handle.
  *
+ * A new file's permissions are the system's choice, as fopen has no say in
+ * them: on POSIX, reading and writing for everybody, less the process's
+ * umask. A program that writes a secret sets its umask first.
+ *
  * @param path    Null-terminated file path (must not be NULL — contract)
  * @param content Text to write, zero bytes and all; str_from_cstr() makes one
  *                of a C string
@@ -351,7 +355,8 @@ static inline result_usize_Error file_write_all(
  * delete sharing), or the temporary file cannot be written whole (on a full
  * disk, say), the temporary file is removed and path is as it was.
  * Nothing is flushed to the device: a power failure can lose the new
- * contents.
+ * contents. path then has the temporary file's permissions, a new
+ * file's (file_write_all), and not those it had.
  *
  * @param path    Final file path (must not be NULL — contract)
  * @param content Text to write, as file_write_all's

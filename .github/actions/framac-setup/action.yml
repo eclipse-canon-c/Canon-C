@@ -73,11 +73,15 @@ runs:
       # stalled: setups of 40 to 185 minutes, and frama-c-lifetime cancelled
       # twice inside this step (4 · Proofs: core/ #25 and #26). A cache miss
       # still installs the full list.
+      #
+      # The package indexes by the install action's update.sh, which tries
+      # three times, two minutes each, and does not wait for a mirror that
+      # stops sending (VERIFY-344; here since VERIFY-357).
       shell: bash
       env:
         CACHE_HIT: ${{ steps.cache-opam.outputs.cache-hit }}
       run: |
-        sudo apt-get update
+        bash "$GITHUB_ACTION_PATH/../apt-install/update.sh"
         if [ "${CACHE_HIT}" = "true" ]; then
           sudo apt-get install -y --no-install-recommends opam
         else

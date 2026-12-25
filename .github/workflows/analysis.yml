@@ -4368,6 +4368,10 @@ jobs:
           # own build fails under Cygwin: a rule of rocq-core's needs
           # lib/rocq-runtime/rocqworker.exe, which the installed
           # rocq-runtime did not provide (VERIFY-153's run, VERIFY-154).
+          # Rocq's own source gives the name its .exe under Cygwin too
+          # (topbin/rocqshim.ml); dune, which installs the file, gives
+          # one only where OCaml's Sys.win32 is true, and there it is not
+          # (read in both, 2026-12-24).
           opam pin add --no-action coq 8.16.1
           # zarith first, its build shown. Coq's bytecode link found no
           # dllzarith.so in VERIFY-129's run: Cygwin's OCaml names stub

@@ -34,6 +34,7 @@ on:
       - '.github/workflows/machdeps.yml'
       - 'tools/machdeps/**'
       - '.github/actions/framac-setup/**'
+      - '.github/actions/apt-install/**'
       - 'core/**'
       - 'vmacros/vdrivers/compare_order_verify.h'
       - 'semantics/**'
@@ -77,7 +78,7 @@ jobs:
         # a stalled install in 30 minutes; a re-run usually takes one.
         timeout-minutes: 30
         run: |
-          sudo apt-get update
+          bash .github/actions/apt-install/update.sh
           xargs -a tools/machdeps/packages.txt sudo apt-get install -y --no-install-recommends
           for cc in arm-none-eabi-gcc riscv64-unknown-elf-gcc arm-linux-gnueabihf-gcc \
                     riscv64-linux-gnu-gcc aarch64-linux-gnu-gcc powerpc-linux-gnu-gcc; do

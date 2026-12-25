@@ -14,7 +14,7 @@
 # the Renesas cores, SPARC and MIPS).
 stopwatch_test      all    all     not-built
 #
-# picolibc has no rename, which util/file.h's file_write_all_atomic calls
-# (file.h:359), as on Cortex-M with picolibc (tools/cortexm/pins.txt).
+# picolibc has no rename, which util/file.h's file_write_all_atomic calls,
+# as on Cortex-M with picolibc (tools/cortexm/pins.txt).
 file_test           all    all     not-built
 impl_defined_test   all    all     not-built

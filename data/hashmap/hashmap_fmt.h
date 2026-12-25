@@ -147,7 +147,7 @@ static inline bool HASHMAP_FN(to_stringbuf)(
     require_msg(sb != NULL,  "hashmap_to_stringbuf: sb cannot be NULL");
     require_msg(map != NULL, "hashmap_to_stringbuf: map cannot be NULL");
 
-    /* Header: hashmap { len=N, cap=N, load=0.NNN } { */
+    /* The first line: the length, the capacity and the load factor */
     f64 load = (map->capacity > 0)
         ? (f64)map->len / (f64)map->capacity
         : 0.0;

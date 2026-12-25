@@ -733,8 +733,8 @@ jobs:
   #
   # WHAT CANNOT HAPPEN: Failed or Invalid. (u8*)p + n IS the body.
   #
-  # priority_queue (report-only): own residuals fall from 170. Registered
-  # in that job's banner.
+  # priority_queue (report-only then): own residuals fall from 170.
+  # Registered in that job's banner.
   #
   # NOT included, deliberately: slice, borrow, diag, deque, option, result,
   # error, checked, bits, compare, lifetime -- verified by preprocessing

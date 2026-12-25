@@ -262,7 +262,7 @@ VERIFY-338).
   VERIFY-307 (above); the ARC700, compiled, is not run. RISC-V 32
   and 64 on bare metal run under QEMU since VERIFY-211, and AVR under
   simavr since VERIFY-213 (above).
-- CompCert 3.17 at `ppc-eabi-diab`, which waits for a compiler (below).
+- CompCert 3.18 at `ppc-eabi-diab`, which waits for a compiler (below).
 - Gaisler's own toolchains, fetched from Gaisler and probed by the
   `gaisler` job since VERIFY-270, run the tests (above): BCC2 the LEON3
   tests since VERIFY-271, with `tools/leon/`'s support files, and in its
@@ -399,7 +399,7 @@ CompCert's `ppc-eabi-diab` waits for a compiler too, though its
 architecture does not: PowerPC is tested with GCC, at Linux and on bare
 metal, and with CompCert's `ppc-eabi` (above). It is CompCert configured to use Wind
 River's Diab tools in place of GNU's: `dcc` to preprocess and to link,
-`das` to assemble, `dar` to archive (CompCert 3.17's `configure`). Diab
+`das` to assemble, `dar` to archive (CompCert 3.18's `configure`). Diab
 is Wind River's commercial compiler, which CI cannot fetch or install
 without a licence. What would let it in: a licence for Diab and a runner it
 installs on. What it would check beyond `ppc-eabi`: Diab's preprocessor,

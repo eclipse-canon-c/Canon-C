@@ -236,7 +236,7 @@ jobs:
           JOB="${{ matrix.driver_job }}"
 
           echo "==============================================================="
-          echo "  -CC (${FAM}) — VERIFY-025 — REPORT-ONLY"
+          echo "  -CC (${FAM}) — VERIFY-025 — the diff, reported; the next step holds it"
           echo "  frama-c exit: ${WP_EXIT}   model: ${{ matrix.model }}"
           echo "==============================================================="
           PROVED=$(grep -E '^\[wp\] Proved goals:' "${OUT}" | tail -1)
