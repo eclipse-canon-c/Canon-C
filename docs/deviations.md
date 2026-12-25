@@ -82020,6 +82020,7 @@ Four of four.
 | **ID**         | VERIFY-365 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-362 to VERIFY-364 and with VERIFY-366 and VERIFY-367; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: J1 to J7 MATCH. CLOSED: seven of seven ("Scored", below). '74 is done: each of the 24 comparators states its result exactly. The Status above is the record as committed. |
 | **Baseline**   | 51725dfd (VERIFY-364's change), its twenty workflows green: `1` #191, `2` #278, `3` #197, `4` #168, `5` #170, `6` #176, `7` #70, `8` #389, `9` #86, `10` #38, `11` #40, `13` #52, `14` #63, `15` #42, `16` #36, `17` #109, `18` #35, `19` #25, `21` #9, `22` #5. |
 | **Scope**      | `core/primitives/compare.h`'s contracts at `f32` and `f64`, two predicates and comments; the pins of `frama-c-compare` and `frama-c-priority-queue`, by count and by prover; `tools/idioms/catalogue.json`; `tools/probes/change/steps`; `docs/verification.md`, `docs/traceability.md`. |
 | **Category**   | To-do item '74, its last part, measured by VERIFY-362. |
@@ -82064,6 +82065,28 @@ already. The probe has no case left to run.
 
 '74 is done when these hold. The contracts of `algo/sort` and `algo/search`
 build on the 24.
+
+### Scored (2026-12-25)
+
+The push is nine commits, the close of VERIFY-362 the first and ffd08131 the
+last. It started twenty workflows, all green, and none at an earlier commit:
+`1` #192, `2` #279, `3` #198, `4` #169, `5` #171, `6` #177, `7` #71,
+`8` #390, `9` #87, `10` #39, `11` #41, `13` #53, `14` #64, `15` #43,
+`16` #37, `17` #110, `18` #36, `19` #26, `21` #10 and `22` #6.
+
+| # | scored |
+|---|--------|
+| J1 | **MATCH.** Twenty, all but `12` and `20`, by the last commit. |
+| J2 | **MATCH.** 268 / 268 at each. |
+| J3 | **MATCH.** 4742 / 4780 at both, the 38 as pinned. |
+| J4 | **MATCH.** No difference in any of the units it ran. |
+| J5 | **MATCH.** As pinned; `compare` and `compare_order` instrumented, compiled and run, no annotation failed. |
+| J6 | **MATCH.** Four jobs green, as pinned. |
+| J7 | **MATCH.** Nothing else differs; the probe "not run". |
+
+Seven of seven.
+
+**Closed.**
 
 ---
 
