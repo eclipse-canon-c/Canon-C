@@ -81298,6 +81298,7 @@ Ten of ten.
 | **ID**         | VERIFY-357 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with VERIFY-356 and VERIFY-358 to VERIFY-361 and their changes; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: B1 to B3 MATCH. CLOSED: three of three ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-356's. |
 | **Scope**      | `.github/actions/framac-setup/action.yml` and `.github/workflows/machdeps.yml`; five lines that two proof workflows print, the names of two steps, and comments in `proofs-data.yml`, `proofs-core.yml`, `proofs-cc.yml` and `analysis.yml`; comments in `util/file.h`, `data/hashmap/hashmap_fmt.h` and `tools/xtensa/pins.txt`; one line of `tools/codeql/pins.txt`; two of `docs/architectures.md`. |
 | **Category**   | Small things that waited for a push that starts the proofs, as VERIFY-356 does; to-do item '78. |
@@ -81361,6 +81362,20 @@ Ten of ten.
 
 '78 is done. A comment in `update.sh` lists the steps that use it and is two
 short now; it is mended when that file next changes.
+
+### Scored (2026-12-25)
+
+The push is VERIFY-356's, whose close names its commits and runs.
+
+| # | scored |
+|---|--------|
+| B1 | **MATCH.** No job of the proofs, of `2` or of `22` printed a second try. |
+| B2 | **MATCH.** `4`, `5`, `7`, `11` and `12` green, their notices those of the runs before; the others differ in the hashmap and in what VERIFY-359 and VERIFY-360 add. |
+| B3 | **MATCH.** Four jobs green, as pinned: 15 findings in `cpp` and 14 in `cpp-portable`, `cpp/commented-out-code` no longer among them. |
+
+Three of three.
+
+**Closed.**
 
 ---
 
