@@ -704,7 +704,8 @@ for the `cstr_alloc_*` functions, which take it from the heap and say so.
   `str_t`, `core/slice.h`'s text with its length (`str_view.h`,
   `str_split.h`, `str_join.h`), and interning (`intern.h`)
 - Logging: `log.h`, `log_macros.h`
-- File I/O, parsing, random number generation, timing
+- File I/O, reading numbers from text (`parse.h`), random number generation,
+  timing
 - CRCs: thirteen standard ones, each named as the CRC catalogue names it, AUTOSAR's seven among them, computed bit by bit with no table (`crc.h`)
 
 **Goal:** Extend Canon-C's conventions — explicit ownership, `Result`-based
@@ -801,6 +802,10 @@ For what Canon-C intentionally omits, established C libraries exist:
   is the bottleneck.
 - `mpack` — MessagePack for C. Use when binary serialization is needed over JSON:
   smaller payloads, faster parsing, schema-driven.
+- `EverParse` — generates C parsers and validators for binary formats from a
+  description of the format, each proved in F* to be memory-safe and to accept
+  exactly what the description allows. Use when the input is untrusted: network
+  packets, files, messages between devices.
 - `miniz` — single-file deflate/inflate and ZIP compression. Use for compressing
   serialized data or reading and writing ZIP archives.
 
@@ -853,6 +858,9 @@ For what Canon-C intentionally omits, established C libraries exist:
 - `libsodium` — higher-level cryptographic API, widely known and battle-tested.
   Heavier than monocypher and manages its own initialization, but more familiar
   to most developers.
+- `HACL*` — cryptographic algorithms in portable C, generated from F* code
+  proved memory-safe and correct against its specification. Use when the proof
+  matters more than a small, ready-made API.
 
 **Testing**
 - `Unity` — the most widely used unit testing framework in embedded and C99
