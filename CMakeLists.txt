@@ -773,6 +773,7 @@ canon_c_test(
     NAME intern_test 
     SRC test/util/intern_test.c 
     INCLUDES core/primitives core semantics util .
+    FUZZABLE
 )
 
 canon_c_test(

@@ -53,6 +53,7 @@
 #if defined(__GNUC__) || defined(__clang__)
     #define CANON_MAYBE_UNUSED __attribute__((unused))
 #else
+
     #define CANON_MAYBE_UNUSED
 #endif
 
@@ -488,6 +489,116 @@ TEST(copy_independence) {
  * Entry point
  * ====================================================================== */
 
+#ifdef CANON_FUZZING
+
+/* True if both strings have the same length and the same bytes */
+static bool same_text(str_t a, str_t b) {
+    if (a.len != b.len) return false;
+    if (a.len == 0) return true;
+    return memcmp(a.ptr, b.ptr, a.len) == 0;
+}
+
+int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
+    static u8 backing[8 * sizeof(str_t) + 255];
+    Arena arena;
+    InternPool pool;
+    str_t text[8];      /* strings that went in */
+    str_t view[8];      /* what the pool gave back */
+    usize count = 1;    /* how many we have so far */
+    usize at = 1;       /* where we are in data; byte 0 is the arena size */
+    usize i;
+
+    if (size == 0) return 0;
+
+    /* The first byte picks the arena size, so it sometimes runs out */
+    arena_init(&arena, backing, 8 * sizeof(str_t) + data[0]);
+    if (!intern_pool_init(&pool, &arena, 8)) {
+        /* A failed init must give all its memory back */
+        if (arena_used(&arena) != 0) __builtin_trap();
+        return 0;
+    }
+
+    /* The empty string is already in the pool, so it goes in our list first */
+    text[0] = str_empty();
+    if (!result_str_t_Error_get_ok(intern_string(&pool, text[0]), &view[0])) __builtin_trap();
+    if (view[0].ptr == NULL) __builtin_trap();
+    if (intern_count(&pool) != count) __builtin_trap();
+
+    while (at < size) {
+        str_t s;
+        result_str_t_Error r;
+
+        /* Cut the next string: one length byte, then its letters */
+        usize len = data[at] % 16;
+        at++;
+        if (len > size - at) len = size - at;
+        s = str_from((const char*)data + at, len);
+        at += len;
+
+        /* Look for it in our list; i == count means it is new */
+        for (i = 0; i < count; i++) {
+            if (same_text(text[i], s)) break;
+        }
+
+        r = intern_string(&pool, s);
+
+        if (result_str_t_Error_is_ok(r)) {
+            str_t v = result_str_t_Error_unwrap(r);
+
+            /* Same letters, with a '\0' after them */
+            if (!same_text(v, s)) __builtin_trap();
+            if (v.ptr[v.len] != '\0') __builtin_trap();
+
+            /* That '\0' must be inside the memory the arena gave out */
+            if ((const u8*)v.ptr + v.len >= backing + arena_used(&arena)) __builtin_trap();
+
+            if (i < count) {
+                /* Seen before: must be the same pointer */
+                if (v.ptr != view[i].ptr) __builtin_trap();
+            } else {
+                /* New: there must be a free slot, and a pointer of its own */
+                if (count == 8) __builtin_trap();
+                for (i = 0; i < count; i++) {
+                    if (v.ptr == view[i].ptr) __builtin_trap();
+                }
+                text[count] = s;
+                view[count] = v;
+                count++;
+            }
+        } else {
+            Error why = result_str_t_Error_unwrap_err(r);
+
+            /* Only a new string may fail */
+            if (i < count) __builtin_trap();
+
+            if (count == 8) {
+                if (why != ERR_CAPACITY_EXCEEDED) __builtin_trap();
+            } else {
+                if (why != ERR_OUT_OF_MEMORY) __builtin_trap();
+                /* The arena must really have no room for it */
+                if (arena_alloc(&arena, len + 1) != NULL) __builtin_trap();
+            }
+        }
+
+        /* The pool's count must match ours, and never pass 8 */
+        if (intern_count(&pool) != count) __builtin_trap();
+        if (intern_count(&pool) > 8) __builtin_trap();
+    }
+
+    /* Intern everything again: same pointers, same letters, same count */
+    for (i = 0; i < count; i++) {
+        str_t v;
+        if (!result_str_t_Error_get_ok(intern_string(&pool, text[i]), &v)) __builtin_trap();
+        if (v.ptr != view[i].ptr) __builtin_trap();
+        if (!same_text(v, text[i])) __builtin_trap();
+    }
+    if (intern_count(&pool) != count) __builtin_trap();
+
+    return 0;
+}
+
+#else
+
 int main(void) {
     /* intern_pool_init */
     RUN(init_basic);
@@ -523,3 +634,5 @@ int main(void) {
     printf("\nintern_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;
 }
+
+#endif /* CANON_FUZZING */
