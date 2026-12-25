@@ -64,6 +64,7 @@ on:
       - 'tools/probes/verify-199/**'
       - 'tools/probes/verify-311/**'
       - 'tools/probes/verify-312/**'
+      - 'tools/probes/change/**'
       - 'tools/renesas/**'
       - 'tools/msp430/**'
       - 'tools/cortexm/cortexm.py'
@@ -116,6 +117,8 @@ jobs:
       m4gap: ${{ steps.f.outputs.m4gap }}
       saturating: ${{ steps.f.outputs.saturating }}
       satdiag: ${{ steps.f.outputs.satdiag }}
+      change: ${{ steps.f.outputs.change }}
+      change_cases: ${{ steps.cases.outputs.cases }}
     steps:
       - uses: actions/checkout@v6
         with:
@@ -124,7 +127,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           BEFORE: ${{ github.event.before }}
-          FILTERS: '{"g4": ["tools/probes/verify-039/p_frame_typed.c", ".github/workflows/probes.yml", "core/memory.h", ".github/actions/framac-setup/**", "core/primitives/*"], "g11": ["tools/probes/verify-039/p_combinator_contracts.c", "tools/probes/verify-039/g11_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/*"], "g13": ["tools/probes/verify-039/p_dangling_calls.c", "tools/probes/verify-039/p_dangling_forms.c", "tools/probes/verify-039/g13_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/memory.h", "core/slice.h", "semantics/borrow.h"], "g19": ["tools/probes/verify-039/p_loop_frame_bhv.c", "tools/probes/verify-039/g19_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "count": ["tools/probes/verify-040/count_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "round3": ["tools/probes/verify-040/round3_probe.py", "tools/probes/verify-040/p_padding_lemmas.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "pointer": ["tools/probes/verify-057/pointer_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "char": ["tools/machdeps/flip_char.py", "tools/machdeps/machdep_aarch64_linux_gnu.yaml", "core/arena.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/machdeps/check.c", "core/primitives/*"], "evaerror": ["tools/probes/verify-066/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/arena.h", "tools/eva/eva.py", "tools/eva/programs/arena.c", "tools/eva/programs/eva_program.h", "tools/agreement/agreement.py"], "diagpush": ["tools/probes/verify-073/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/diag.c", "tools/eva/programs/eva_program.h"], "vecrange": ["tools/probes/verify-079/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py"], "order": ["tools/probes/verify-084/**", "vmacros/vdrivers/compare_order_verify.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/compare.h", "core/primitives/types.h", "tools/agreement/agreement.py", ".github/workflows/proofs-machdeps.yml", "tools/machdeps/machdep_cortex_m4.yaml", "tools/machdeps/machdep_rv64_lp64.yaml"], "aorai": ["tools/probes/verify-085/**", "tools/aorai/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/hashmap.c", "tools/eva/programs/stringbuf.c", "tools/eva/programs/bitset.c", "tools/eva/programs/eva_program.h", "core/**", "semantics/**", "data/hashmap/**", "data/stringbuf.h", "data/bitset.h", "vmacros/vdrivers/hashmap_verify.h", "vmacros/vdrivers/bitset_verify.h"], "smoke": ["tools/probes/verify-087/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "hmframe": ["tools/probes/verify-184/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/hashmap_verify.h"], "align": ["tools/probes/verify-188/**", ".github/workflows/probes.yml", ".github/actions/apt-install/**"], "m4gap": ["tools/probes/verify-199/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/machdeps/machdep_cortex_m4.yaml", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/bitset_verify.h", "vmacros/vdrivers/vec_range_verify.h"], "saturating": ["tools/probes/verify-311/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/smoke/smoke.py", "core/primitives/saturating.h", "core/primitives/types.h"], "satdiag": ["tools/probes/verify-312/**", ".github/workflows/probes.yml", ".github/actions/apt-install/**", "tools/renesas/**", "tools/msp430/**", "tools/cortexm/cortexm.py", "test/core/primitives/saturating_test.c", "core/primitives/saturating.h", "core/primitives/types.h"]}'
+          FILTERS: '{"g4": ["tools/probes/verify-039/p_frame_typed.c", ".github/workflows/probes.yml", "core/memory.h", ".github/actions/framac-setup/**", "core/primitives/*"], "g11": ["tools/probes/verify-039/p_combinator_contracts.c", "tools/probes/verify-039/g11_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/*"], "g13": ["tools/probes/verify-039/p_dangling_calls.c", "tools/probes/verify-039/p_dangling_forms.c", "tools/probes/verify-039/g13_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/memory.h", "core/slice.h", "semantics/borrow.h"], "g19": ["tools/probes/verify-039/p_loop_frame_bhv.c", "tools/probes/verify-039/g19_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "count": ["tools/probes/verify-040/count_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "round3": ["tools/probes/verify-040/round3_probe.py", "tools/probes/verify-040/p_padding_lemmas.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"], "pointer": ["tools/probes/verify-057/pointer_probe.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "char": ["tools/machdeps/flip_char.py", "tools/machdeps/machdep_aarch64_linux_gnu.yaml", "core/arena.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/machdeps/check.c", "core/primitives/*"], "evaerror": ["tools/probes/verify-066/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/arena.h", "tools/eva/eva.py", "tools/eva/programs/arena.c", "tools/eva/programs/eva_program.h", "tools/agreement/agreement.py"], "diagpush": ["tools/probes/verify-073/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/diag.c", "tools/eva/programs/eva_program.h"], "vecrange": ["tools/probes/verify-079/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py"], "order": ["tools/probes/verify-084/**", "vmacros/vdrivers/compare_order_verify.h", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/primitives/compare.h", "core/primitives/types.h", "tools/agreement/agreement.py", ".github/workflows/proofs-machdeps.yml", "tools/machdeps/machdep_cortex_m4.yaml", "tools/machdeps/machdep_rv64_lp64.yaml"], "aorai": ["tools/probes/verify-085/**", "tools/aorai/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/eva/eva.py", "tools/eva/programs/hashmap.c", "tools/eva/programs/stringbuf.c", "tools/eva/programs/bitset.c", "tools/eva/programs/eva_program.h", "core/**", "semantics/**", "data/hashmap/**", "data/stringbuf.h", "data/bitset.h", "vmacros/vdrivers/hashmap_verify.h", "vmacros/vdrivers/bitset_verify.h"], "smoke": ["tools/probes/verify-087/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/**"], "hmframe": ["tools/probes/verify-184/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/hashmap_verify.h"], "align": ["tools/probes/verify-188/**", ".github/workflows/probes.yml", ".github/actions/apt-install/**"], "m4gap": ["tools/probes/verify-199/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/machdeps/machdep_cortex_m4.yaml", "core/**", "semantics/**", "data/**", "vmacros/vdrivers/bitset_verify.h", "vmacros/vdrivers/vec_range_verify.h"], "saturating": ["tools/probes/verify-311/**", ".github/workflows/probes.yml", ".github/actions/framac-setup/**", "tools/agreement/agreement.py", "tools/smoke/smoke.py", "core/primitives/saturating.h", "core/primitives/types.h"], "satdiag": ["tools/probes/verify-312/**", ".github/workflows/probes.yml", ".github/actions/apt-install/**", "tools/renesas/**", "tools/msp430/**", "tools/cortexm/cortexm.py", "test/core/primitives/saturating_test.c", "core/primitives/saturating.h", "core/primitives/types.h"], "change": ["tools/probes/change/**", "tools/agreement/agreement.py", ".github/workflows/probes.yml", ".github/actions/framac-setup/**"]}'
         run: |
           python3 - <<'PY'
           import json, os, subprocess, fnmatch
@@ -142,6 +145,9 @@ jobs:
                   out.write(f"{key}={'true' if hit else 'false'}\n")
                   print(f"{key}: {'run' if hit else 'skip'}")
           PY
+      - id: cases
+        name: "The cases of change-probe, a job each (tools/probes/change/steps)"
+        run: python3 tools/probes/change/probe.py cases | tee -a "$GITHUB_OUTPUT"
 
   # -------------------------------------------------------------------------
   # G4 probe (VERIFY-039, frames across byte-level writes)
@@ -1339,6 +1345,62 @@ jobs:
             hmframe_out/A/wp.txt
             hmframe_out/A/goals.json
             hmframe_out/A/tree/data/hashmap/hashmap_impl.h
+          if-no-files-found: warn
+          retention-days: 90
+
+  # -------------------------------------------------------------------------
+  # What a change does to its proofs, measured in a copy (VERIFY-360)
+  #
+  # VERIFY-360: an experiment, not a gate. It runs when the probe, this
+  # file or the toolchain pins change, and on demand.
+  #
+  # QUESTION: a change of a contract, or of a function that has one, moves
+  # pins that WP alone can give: how many goals a unit has, which are
+  # proved, and by which provers. What does this change do to them?
+  #
+  # PROBE: tools/probes/change/probe.py, for each case that its file steps
+  # names, runs WP on the functions the case touches, by the command of
+  # their unit's proof job as the prover agreement has it: on the tree as
+  # committed and on a copy with the case's diff, with the three provers
+  # and then with each alone. Each case is a job, all at the same time.
+  # Notices: the goals the change adds and takes away, those
+  # not proved, and those that one or two provers prove. With no case
+  # named, the one job, none, skips Frama-C's setup and posts that it did
+  # not run. Report-only: a job fails only if a run gives no summary or no
+  # report, or is stopped at its 60 minutes, or the copy cannot be made.
+  # The predictions of a case, and their scores, are its record's, in
+  # docs/deviations.md.
+  # -------------------------------------------------------------------------
+  change-probe:
+    needs: changes
+    if: needs.changes.outputs.change == 'true'
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ${{ fromJSON(needs.changes.outputs.change_cases) }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/framac-setup
+        if: matrix.case != 'none'
+      - name: "The case, the tree and a copy with its change (tools/probes/change/probe.py)"
+        env:
+          CASE: ${{ matrix.case }}
+        run: |
+          if [ "$CASE" != none ]; then
+            eval $(opam env --switch=frama-c)
+            frama-c -version
+          fi
+          python3 tools/probes/change/probe.py run "$CASE"
+      - name: Upload the probe's output (a change's proofs)
+        if: always() && matrix.case != 'none'
+        uses: actions/upload-artifact@v6
+        with:
+          name: change-probe-${{ matrix.case }}
+          path: change_out
           if-no-files-found: warn
           retention-days: 90
 

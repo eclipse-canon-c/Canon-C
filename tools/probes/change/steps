@@ -1,0 +1,6 @@
+# What tools/probes/change/probe.py runs: cases of cases.json, one or more, or
+# none; "alone" for each side three times more, each prover alone, which is
+# what the agreement's pins need. A push that changes the probe, or a file it
+# reads, starts its job; the job sets Frama-C up only if a case is named.
+# VERIFY-360 run 1: all six, alone.
+pool-init-struct pool-init-fields vec-views pq-typed compare-exact compare-exact-pq alone

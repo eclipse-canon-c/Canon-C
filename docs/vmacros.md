@@ -395,12 +395,20 @@ the driver header which arms are expected to be inheritance
 the same write-down-before-the-run discipline the cover TUs already
 use for predicted-uncoverable conditions.
 
-### Single-file macro families — separate disposition (not yet decided)
+### Single-file macro families — their disposition
 
 The following are also macro-templated but live in a **single file** rather than
-the multi-file split, so they are a distinct category and their handling is an
-open decision (annotate in place where a non-macro surface exists, give them
-their own driver, or document-only per the existing macro-disposition rule):
+the multi-file split, so they are a distinct category, and each was decided by
+itself (annotated in place where a non-macro surface exists, given a driver of
+its own, or document-only per the existing macro-disposition rule):
+
+> **Decided (2026-12-25, the author's answer).** Of those still open,
+> `DEFINE_PRIORITY_QUEUE`'s 17 typed functions get contracts in the macro's
+> body and a proof at `int`, as the stack's have; `9 · Probes` tries them
+> first (VERIFY-360). The others stay as they are: `DEFINE_OWNED`,
+> `DEFINE_BORROWED` and `CANON_DROP` are checked by CBMC and not proved by WP;
+> `RANGE_FOR` and the `DIAG_*` wrappers, which expand at their call around
+> verified functions, are documented and tested.
 
 > **Note (2026-11-01).** For four of them the decision has since been made.
 > Three (slice, stack, array) have contracts written in the macro body and
@@ -452,12 +460,10 @@ their own driver, or document-only per the existing macro-disposition rule):
   single-file attribution), which is acceptable here because the
   wrapped logic they add (one `if` each in `DIAG_RETURN_IF` /
   `DIAG_PROPAGATE`) is caller-side control flow, not library
-  computation. Disposition remains open with the rest of this list
+  computation. Document-only (2026-12-25)
 
 These are listed for completeness but are **out of scope for the initial
-`vmacros/` rollout**, which targets the 14 multi-file modules above. Their
-disposition is tracked separately and this document should be updated when
-decided.
+`vmacros/` rollout**, which targets the 14 multi-file modules above.
 
 ---
 
@@ -793,6 +799,6 @@ see the note at the top.) Update each remaining row's WP status as its driver is
 written, and the Cover-TU column as each Shape-B cover TU lands (and as
 provisional Shape classifications are confirmed by the per-module
 attribution debug run); record each module's generated-vs-scaffolding
-attribution split per the attribution-nuance note above. The six
-single-file macro families are tracked separately and are not part of
-this table until their disposition is decided.
+attribution split per the attribution-nuance note above. The
+single-file macro families, whose dispositions are listed above, are not
+part of this table.

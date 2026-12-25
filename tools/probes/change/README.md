@@ -1,0 +1,40 @@
+# What a change does to its proofs, measured before it is made
+
+A change of a contract, or of a function that has one, moves pins that WP
+alone can give: how many goals a unit has, which of them are proved, and
+which provers prove each. A full run of the proofs takes an hour and a half,
+and a change whose pins were guessed wrong fails it. So a change is tried in
+a copy first, on the functions it touches, and then made with its pins, as
+VERIFY-186 did for VERIFY-187 and VERIFY-354 for VERIFY-356. `probe.py` does
+that for any change (VERIFY-360); `9 · Probes`' job `change-probe` runs it.
+
+**A case** is an entry of `cases.json` and a diff beside it:
+
+| in `cases.json` | |
+|---|---|
+| its name | the diff is `<name>.diff`, or the one that `diff` names, applied with `patch -p1` to a copy of `core/`, `semantics/`, `data/` and `vmacros/vdrivers/` |
+| `record`, `what` | the record that predicts it, and what it changes, in a line |
+| `unit` | a unit of `tools/agreement/agreement.py`, whose command the probe takes: the file, the memory model, the preprocessing |
+| `file`, `cpp` | another file or preprocessing in place of the unit's, for functions that no unit holds yet |
+| `base`, `changed` | the functions WP runs on (`-wp-fct`), in the tree and in the copy; `base` is empty where the tree has none of them |
+
+**`steps`** names the cases to run, or `none`; with `alone`, each side runs
+three times more, each prover alone, as the prover agreement runs a unit,
+whose pins need it. A push that changes the probe starts it, each case in a
+job of its own, at the same time as the others.
+
+**What it gives.** For each case a notice: the functions' goals before and
+after, how many are new, gone and of another class, and those not proved.
+The difference is what the change adds to each unit that holds the
+functions: a unit proves again the functions of every header it includes. A
+second notice names the goals one or two provers prove. The log has all of
+it by name, and the text WP prints of each goal not proved.
+
+    python3 tools/probes/change/probe.py check   the cases, and that the diffs named apply
+    python3 tools/probes/change/probe.py run     in CI: it needs Frama-C with WP
+
+**Runs.** Run 1, VERIFY-360: `pool_init`'s "untouched on failure" as a
+clause, in two forms ('76); contracts for vec's three views on `slice.h`'s
+types ('72); for the 17 typed functions of `DEFINE_PRIORITY_QUEUE` ('73);
+and the exact result of `compare.h`'s 24 comparators in their contracts, on
+the 24 and on the queue's call to them ('74).

@@ -1,0 +1,47 @@
+{
+  "pool-init-struct": {
+    "record": "VERIFY-360",
+    "what": "pool_init's contract says that a call that fails leaves the pool as it was, the struct whole ('76)",
+    "unit": "frama-c-pool",
+    "base": ["pool_init"],
+    "changed": ["pool_init"]
+  },
+  "pool-init-fields": {
+    "record": "VERIFY-360",
+    "what": "the same, field by field ('76)",
+    "unit": "frama-c-pool",
+    "base": ["pool_init"],
+    "changed": ["pool_init"]
+  },
+  "vec-views": {
+    "record": "VERIFY-360",
+    "what": "contracts for the three views of DEFINE_VEC_SLICE, and slice.h's slice of int, in the vec_range unit ('72)",
+    "unit": "frama-c-vec-range",
+    "base": [],
+    "changed": ["vec_int_as_slice", "vec_int_as_slice_full", "vec_int_as_bytes", "slice_int_from", "slice_int_empty", "slice_int_len", "slice_int_is_empty", "slice_int_get", "slice_int_get_unchecked", "slice_int_at", "slice_int_first", "slice_int_last", "slice_int_slice", "slice_int_take", "slice_int_skip", "slice_int_as_bytes", "slice_int_as_cbytes"]
+  },
+  "pq-typed": {
+    "record": "VERIFY-360",
+    "what": "contracts in the macro's body for the 17 typed functions of DEFINE_PRIORITY_QUEUE, at int ('73)",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/pq_typed_verify.h",
+    "cpp": "-CC -I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["pq_int_init", "pq_int_heapify", "pq_int_push_result", "pq_int_pop_option", "pq_int_peek_option", "pq_int_remove_at_result", "pq_int_push", "pq_int_pop", "pq_int_peek", "pq_int_remove_at", "pq_int_len", "pq_int_capacity", "pq_int_remaining", "pq_int_is_empty", "pq_int_is_full", "pq_int_as_bytes", "pq_int_as_cbytes"]
+  },
+  "compare-exact": {
+    "record": "VERIFY-360",
+    "what": "compare.h's 24 comparators, each contract with the exact result: below 0 where a comes before b, above 0 where b comes before a ('74)",
+    "unit": "frama-c-compare",
+    "base": ["algo_cmp_u8", "algo_cmp_u8_desc", "algo_cmp_u16", "algo_cmp_u16_desc", "algo_cmp_u32", "algo_cmp_u32_desc", "algo_cmp_u64", "algo_cmp_u64_desc", "algo_cmp_i8", "algo_cmp_i8_desc", "algo_cmp_i16", "algo_cmp_i16_desc", "algo_cmp_i32", "algo_cmp_i32_desc", "algo_cmp_i64", "algo_cmp_i64_desc", "algo_cmp_usize", "algo_cmp_usize_desc", "algo_cmp_isize", "algo_cmp_isize_desc", "algo_cmp_f32", "algo_cmp_f32_desc", "algo_cmp_f64", "algo_cmp_f64_desc"],
+    "changed": ["algo_cmp_u8", "algo_cmp_u8_desc", "algo_cmp_u16", "algo_cmp_u16_desc", "algo_cmp_u32", "algo_cmp_u32_desc", "algo_cmp_u64", "algo_cmp_u64_desc", "algo_cmp_i8", "algo_cmp_i8_desc", "algo_cmp_i16", "algo_cmp_i16_desc", "algo_cmp_i32", "algo_cmp_i32_desc", "algo_cmp_i64", "algo_cmp_i64_desc", "algo_cmp_usize", "algo_cmp_usize_desc", "algo_cmp_isize", "algo_cmp_isize_desc", "algo_cmp_f32", "algo_cmp_f32_desc", "algo_cmp_f64", "algo_cmp_f64_desc"]
+  },
+  "compare-exact-pq": {
+    "record": "VERIFY-360",
+    "what": "the same, where the priority queue calls one of the 24 through its pointer ('74)",
+    "diff": "compare-exact",
+    "unit": "frama-c-priority-queue",
+    "base": ["pq_cmp_"],
+    "changed": ["pq_cmp_"]
+  }
+}

@@ -1,0 +1,72 @@
+diff --git a/data/vec/vec.h b/data/vec/vec.h
+--- a/data/vec/vec.h
++++ b/data/vec/vec.h
+@@ -229,6 +229,17 @@
+  * \
+  * Performance: O(1) \
+  */ \
++/*@ requires v == \null || (\valid_read(v) && v->len <= v->capacity && v->capacity <= CANON_VEC_MAX_CAPACITY / sizeof(*v->items) && (v->items == \null <==> v->capacity == 0) && (v->capacity > 0 ==> \valid(v->items + (0 .. v->capacity - 1)))); \
++    assigns \nothing; \
++    behavior none: \
++      assumes v == \null || v->items == \null; \
++      ensures \result.ptr == \null && \result.len == 0; \
++    behavior view: \
++      assumes v != \null && v->items != \null; \
++      ensures \result.ptr == v->items; \
++      ensures \result.len == v->len; \
++    complete behaviors; \
++    disjoint behaviors; */ \
+ static inline slice_##type vec_##type##_as_slice( \
+     borrowed(const MANGLE_VEC_TYPE(type)*) v) { \
+     if (!v || !v->items) { return slice_##type##_empty(); } \
+@@ -246,6 +257,17 @@ static inline slice_##type vec_##type##_as_slice( \
+  * \
+  * Performance: O(1) \
+  */ \
++/*@ requires v == \null || (\valid_read(v) && v->len <= v->capacity && v->capacity <= CANON_VEC_MAX_CAPACITY / sizeof(*v->items) && (v->items == \null <==> v->capacity == 0) && (v->capacity > 0 ==> \valid(v->items + (0 .. v->capacity - 1)))); \
++    assigns \nothing; \
++    behavior none: \
++      assumes v == \null || v->items == \null; \
++      ensures \result.ptr == \null && \result.len == 0; \
++    behavior view: \
++      assumes v != \null && v->items != \null; \
++      ensures \result.ptr == v->items; \
++      ensures \result.len == v->capacity; \
++    complete behaviors; \
++    disjoint behaviors; */ \
+ static inline slice_##type vec_##type##_as_slice_full( \
+     borrowed(const MANGLE_VEC_TYPE(type)*) v) { \
+     if (!v || !v->items) { return slice_##type##_empty(); } \
+@@ -264,6 +286,17 @@ static inline slice_##type vec_##type##_as_slice_full( \
+  * \
+  * Performance: O(1) \
+  */ \
++/*@ requires v == \null || (\valid_read(v) && v->len <= v->capacity && v->capacity <= CANON_VEC_MAX_CAPACITY / sizeof(*v->items) && (v->items == \null <==> v->capacity == 0) && (v->capacity > 0 ==> \valid(v->items + (0 .. v->capacity - 1)))); \
++    assigns \nothing; \
++    behavior none: \
++      assumes v == \null || v->items == \null; \
++      ensures \result.ptr == \null && \result.len == 0; \
++    behavior view: \
++      assumes v != \null && v->items != \null; \
++      ensures \result.ptr == (u8*)v->items; \
++      ensures \result.len == v->len * sizeof(*v->items); \
++    complete behaviors; \
++    disjoint behaviors; */ \
+ static inline bytes_t vec_##type##_as_bytes( \
+     borrowed(const MANGLE_VEC_TYPE(type)*) v) { \
+     if (!v || !v->items) { return bytes_empty(); } \
+diff --git a/vmacros/vdrivers/vec_range_verify.h b/vmacros/vdrivers/vec_range_verify.h
+--- a/vmacros/vdrivers/vec_range_verify.h
++++ b/vmacros/vdrivers/vec_range_verify.h
+@@ -67,4 +67,11 @@ static inline result__Bool_Error vec_int_extend_from_range(vec_int* v, range r);
+
+ DEFINE_VEC_RANGE(static inline, int)
+
++/* vec.h's three views on slice.h's types, and the slice of int they give. */
++#include "core/slice.h"
++#include "data/vec/vec.h"
++
++DEFINE_SLICE(int)
++DEFINE_VEC_SLICE(int)
++
+ #endif /* CANON_VDRIVER_VEC_RANGE_VERIFY_H */

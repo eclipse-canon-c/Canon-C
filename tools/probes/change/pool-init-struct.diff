@@ -1,0 +1,12 @@
+diff --git a/core/pool.h b/core/pool.h
+--- a/core/pool.h
++++ b/core/pool.h
+@@ -333,6 +333,8 @@ typedef struct {
+   ensures  \result == \true ==> pool->used == 0;
+   ensures  \result == \true ==> pool->capacity == max_objects;
+   ensures  \result == \false ==> arena->offset == \old(arena->offset);
++  // A pool_init that fails leaves the pool as it was, as @post says.
++  ensures  \result == \false ==> *pool == \old(*pool);
+ */
+ static inline bool pool_init(
+     Pool* pool, Arena* arena, usize object_size, usize max_objects)
