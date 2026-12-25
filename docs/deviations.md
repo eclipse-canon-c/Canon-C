@@ -82117,3 +82117,38 @@ build on the 24.
 
 If both hold, the two are held to their pins as the nine are, and '70 is done.
 A unit that differs gets its goals looked at first.
+
+---
+
+## VERIFY-367: Pre-registration — The README Names EverParse and HACL*, and Says What parse.h Reads
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-367 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-362 to VERIFY-364 and with VERIFY-365 and VERIFY-366; none has run in CI. |
+| **Baseline**   | VERIFY-365's. |
+| **Scope**      | `README.md`. |
+| **Category**   | Documentation, by the author's answer of 2026-12-25. |
+
+### What changes
+
+- "Scope" names two projects more, of what Canon-C leaves to others:
+  EverParse under "Serialization", which generates proved parsers of binary
+  formats, and HACL* under "Cryptography", proved cryptographic code.
+- The list of `util/` says "reading numbers from text (`parse.h`)" where it
+  said "parsing": the module reads integers and a `double`, and parses no
+  format.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| M1 | **`17`**: green, its notice as at #109. | another outcome | H: run here |
+| M2 | **`8`**: three jobs green, no annotation; its lines those of #389 but the bases and those of the pins that VERIFY-365 changes, the 982 files of the workflow lists, and the sizes of `machdeps.yml` 25622, `proofs-core.yml` 161928, `proofs-data.yml` 209363 and `proofs-machdeps.yml` 10003. | another line | H: run here |
+
+**Not predicted**: nothing.
+
+### What follows
+
+Nothing.
