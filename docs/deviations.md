@@ -82253,3 +82253,107 @@ models with that workflow's, and leaves the class `ilp32s` out.
 ### What follows
 
 '70 is done when these hold.
+
+---
+
+## VERIFY-369: Pre-registration — The Vector's Views and the Priority Queue's Typed Functions Have Contracts, Proved, and CBMC Checks What WP Leaves
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-369 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-365 to VERIFY-367 and with VERIFY-368; none has run in CI. |
+| **Baseline**   | VERIFY-368's. |
+| **Scope**      | `data/vec/vec.h` and `data/priority_queue.h`, contracts in two macros' bodies and two predicates; two families more of `7 · Proofs: -CC`, `vec_slice` and `pq`, with their drivers and pins; `tools/cbmc/vec_slice.c` and `pq_typed.c`, and a job each in `18 · CBMC`; `tools/probes/change/steps`; the documents that name them. |
+| **Category**   | To-do items '72 and '73, measured by VERIFY-360. |
+
+### What changes
+
+- **`DEFINE_VEC_SLICE`'s three views** state what they give: the pointer and
+  the length, or the empty view for `NULL` and without a buffer.
+- **`DEFINE_PRIORITY_QUEUE`'s 17 typed functions** state what they do to the
+  queue: when each succeeds, its length after, that the queue stays well
+  formed, and what else they write. Not which element is on top: the
+  functions they call do not state it.
+- **Two families prove them at `int`**, their contracts read from the macro's
+  body. WP runs on those functions alone (`-wp-fct`): what they call is
+  proved elsewhere. No code changes.
+- **CBMC checks the seven functions that keep a goal**, against what their
+  headers say, on vectors of up to 8 elements and queues of up to 4. For the
+  queue it says what WP does not: a pop gives the first element, and after a
+  push or a pop no element is before its parent, and each value is there as
+  often as it should be.
+
+### The goals left
+
+Nine, each a precondition of a call that hands an element on as bytes: that
+an `int`'s bytes are valid, or apart from the queue's. An `int` is one cell
+in WP's typed model, not four bytes, so it cannot say so. In C both follow
+from the callers' own preconditions, and CBMC, whose memory is bytes, checks
+each call.
+
+#### An element handed on as bytes (9)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_pq_int_peek_call_pq_peek_some_requires_2` | `cc-pq` |
+| 2 | `typed_cast_pq_int_peek_call_pq_peek_some_requires_3` | `cc-pq` |
+| 3 | `typed_cast_pq_int_peek_option_call_mem_copy_requires` | `cc-pq` |
+| 4 | `typed_cast_pq_int_pop_call_pq_pop_raw_nonempty_out_requires_2` | `cc-pq` |
+| 5 | `typed_cast_pq_int_pop_call_pq_pop_raw_nonempty_out_requires_3` | `cc-pq` |
+| 6 | `typed_cast_pq_int_pop_option_call_pq_pop_raw_nonempty_out_requires_2` | `cc-pq` |
+| 7 | `typed_cast_pq_int_push_call_pq_push_accepted_requires_2` | `cc-pq` |
+| 8 | `typed_cast_pq_int_push_result_call_pq_push_result_accepted_requires_2` | `cc-pq` |
+| 9 | `typed_cast_vec_int_as_bytes_call_bytes_from_requires_2` | `cc-vec_slice` |
+
+**Functions affected**: the queue's `peek`, `peek_option`, `pop`,
+`pop_option`, `push` and `push_result`, and the vector's `as_bytes`, at `int`.
+
+**Root cause**: WP's typed model. An `int` is one cell there, and a clause on
+the `char`s of an `int` speaks of other cells, on which nothing is known.
+
+**Manual proof argument**: goals 1, 3, 4, 6, 7 and 8 ask that the
+`elem_size` bytes at `&elem`, `&val` or `out` can be read or written. The
+size is `sizeof(int)`, which the contracts require of the queue, and the
+object is an `int`: a parameter or a local, or `*out`, which the caller must
+make valid. The bytes of a valid object are valid. Goals 2 and 5 ask that
+the bytes of `*out` lie apart from the queue and from its buffer, and the
+caller must keep `*out` apart from both. Goal 9 asks that the
+`len * sizeof(int)` bytes at `items` are valid: `items[0 .. capacity - 1]`
+is, by the vector's own predicate, and `len` is not above `capacity`.
+Verifier-bound: in C an object is its bytes, and CBMC, whose memory is
+bytes, checks each of the nine calls.
+
+### Measured here
+
+- WP of Frama-C 20: the views leave the one goal above and the queue the
+  same eight, `typed_cast_pq_int_pop_call_pq_pop_raw_nonempty_out_requires_3`
+  in two parts; its counts are its own, 80 / 81 and 210 / 219.
+- CBMC 5.95.1: seven harnesses verified, each control refuted, none over 3
+  seconds. With the check for a full queue off by one in a copy, the two
+  pushes fail and the other four hold.
+- The queue's and the vector's tests with GCC and Clang, as C99, C11, C++11
+  and C++17, with the sanitizers and with the lifetime tokens: pass.
+- MISRA's scan at both data models: as pinned, 70 findings.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| P1 | **The workflows**: this push starts nineteen workflows, all but `12`, `19` and `20`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| P2 | **`7`, `vec_slice`: 83 / 84**, the one left as pinned. | another figure or name | M–H: the probe's 28 goals a view, counted from its run of 17 functions together |
+| P3 | **`7`, `pq`: 215 / 223**, the eight left as pinned. | another figure or name | H: the probe's run, the same functions; the driver differs in its includes' order |
+| P4 | **`7`, the other seven families**, and every job of `6`: as pinned. | another figure | H: under `-C` a macro's comments are gone; `frama-c-priority-queue` reads two predicates more, which no contract of its 41 uses |
+| P5 | **`18`**: 24 jobs, all green; the two new ones with one and six harnesses verified and the control refuted. | a failure | H: run here with the same CBMC |
+| P6 | **`3`**: MISRA, metrics and coverage as pinned. | another figure | H: comments alone |
+| P7 | **`22`**: as pinned. | a finding | M–H: contracts are told by the line they open on |
+| P8 | **`14` to `16`**: as pinned. | another line | H |
+| P9 | **All else** that the push starts as at the baseline. | another outcome | H |
+
+**Not predicted**: times; the runners' processors.
+
+### What follows
+
+'72 and '73 are done when these hold. Then `algo/`'s contracts are next, and
+`util/`'s.
