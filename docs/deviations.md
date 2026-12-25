@@ -81859,3 +81859,49 @@ and 29 did for the 106 predicates with labels that it met in `14` #62.
 
 If G6 holds, the four at `f32` and `f64` are written with the predicate, and
 '74 is done. The contracts of `algo/sort` and `algo/search` build on it.
+
+---
+
+## VERIFY-363: Pre-registration — pool_init's Contract Says that a Call that Fails Leaves the Pool as It Was
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-363 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-356 to VERIFY-361 and with VERIFY-362 and VERIFY-364; none has run in CI. |
+| **Baseline**   | VERIFY-362's. |
+| **Scope**      | `core/pool.h`'s contract of `pool_init`; the pins of `frama-c-pool` in `proofs-core.yml` and `tools/machdeps/pins/`; `docs/verification.md`, `docs/traceability.md`. |
+| **Category**   | To-do item '76, measured by VERIFY-360. |
+
+### What changes
+
+`pool.h` says of `pool_init` "On failure: pool is untouched; arena offset
+unchanged". Its contract said the second and not the first. Now it has a
+clause for the first, the struct whole:
+
+    ensures  \result == \false ==> *pool == \old(*pool);
+
+VERIFY-360 measured it, and the same field by field: five goals each, all
+proved. The struct's form is one line, and takes in the lifetime's field
+where a build has it. The clause and its comment take the place of two lines
+above the contract that called it unverified, long untrue, so that no line
+below moves and Eva's pins, which name lines, stay.
+
+### Measured here
+
+- `pool.h` below `pool_init`'s contract is what it was, byte for byte.
+- Eva of Frama-C 25 on `pool.c`, at three models: as pinned.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| H1 | **`frama-c-pool`: 4072 / 4106**, its 34 unproved the same names; 4074 / 4106 at the five ILP32 models and the three LP64 ones of `11`, 4072 / 4106 at the LLP64 one. | another figure or name | H at x86-64, the probe's; M–H at the others |
+| H2 | **`13`**: `frama-c-pool` with no difference from its pins. | a difference | M–H: the probe named no goal by prover |
+| H3 | **`14`**: `pool` as pinned, and under E-ACSL still "stops: mkBinOp". | another line | M–H: E-ACSL 29 passes over a comparison of two structs |
+
+**Not predicted**: times.
+
+### What follows
+
+'76 is done when these hold.
