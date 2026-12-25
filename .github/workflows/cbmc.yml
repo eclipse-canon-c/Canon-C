@@ -131,6 +131,11 @@ name: "18 · CBMC"
 # equalities; vec_fmt.h's callback formatter at int; and the priority
 # queue's pq_cmp_. A job each, tools/cbmc/hashmap.c, array.c, borrow.c,
 # vec_fmt.c and priority_queue.c.
+# VERIFY-369 ('72, '73): the goals WP leaves in vec.h's views and in the
+# priority queue's typed functions, at int: vec_int_as_bytes
+# (tools/cbmc/vec_slice.c), and pq_int_push, _push_result, _pop, _pop_option,
+# _peek and _peek_option (tools/cbmc/pq_typed.c), on queues of up to 4
+# elements, their order and their elements after each call.
 # VERIFY-311 ('93, the author's choice of 2026-12-19): saturating.h's thirty
 # functions, a header of its own beside checked.h, each result against the
 # exact one, computed twice as wide and clamped to the type's range
@@ -840,6 +845,60 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cbmc-priority-queue
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-vec-slice:
+    name: "cbmc: vec.h, as_bytes, which cc-vec_slice leaves a goal in (VERIFY-369, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "The vector's byte view with a goal WP leaves, under CBMC (VERIFY-369, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/vec_slice.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-vec-slice
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-pq-typed:
+    name: "cbmc: priority_queue.h, the six typed functions cc-pq leaves goals in (VERIFY-369, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "The queue's six typed functions with goals WP leaves, under CBMC (VERIFY-369, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/pq_typed.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-pq-typed
           path: cbmc_out/
           if-no-files-found: warn
           retention-days: 90

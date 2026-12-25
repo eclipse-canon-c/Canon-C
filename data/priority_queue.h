@@ -1670,6 +1670,51 @@ static inline cbytes_t pq_as_cbytes(borrowed(const PriorityQueue*) pq) {
  * token-pastes to result__Bool_Error in every standard: _Bool is pasted
  * as written.
  */
+#ifdef __FRAMAC__
+/*@
+  // For the typed wrappers: pq_cmp_builtin and pq_cmp_fits, above, said of a
+  // comparator that no queue holds yet, and of an element's size.
+  predicate pq_cmp_known(algo_cmp_fn cmp) =
+       cmp == algo_cmp_u8
+    || cmp == algo_cmp_u8_desc
+    || cmp == algo_cmp_u16
+    || cmp == algo_cmp_u16_desc
+    || cmp == algo_cmp_u32
+    || cmp == algo_cmp_u32_desc
+    || cmp == algo_cmp_u64
+    || cmp == algo_cmp_u64_desc
+    || cmp == algo_cmp_i8
+    || cmp == algo_cmp_i8_desc
+    || cmp == algo_cmp_i16
+    || cmp == algo_cmp_i16_desc
+    || cmp == algo_cmp_i32
+    || cmp == algo_cmp_i32_desc
+    || cmp == algo_cmp_i64
+    || cmp == algo_cmp_i64_desc
+    || cmp == algo_cmp_usize
+    || cmp == algo_cmp_usize_desc
+    || cmp == algo_cmp_isize
+    || cmp == algo_cmp_isize_desc
+    || cmp == algo_cmp_f32
+    || cmp == algo_cmp_f32_desc
+    || cmp == algo_cmp_f64
+    || cmp == algo_cmp_f64_desc;
+
+  predicate pq_cmp_takes(algo_cmp_fn cmp, integer size) =
+       ((cmp == algo_cmp_u8 || cmp == algo_cmp_u8_desc) ==> size >= sizeof(u8))
+    && ((cmp == algo_cmp_u16 || cmp == algo_cmp_u16_desc) ==> size >= sizeof(u16))
+    && ((cmp == algo_cmp_u32 || cmp == algo_cmp_u32_desc) ==> size >= sizeof(u32))
+    && ((cmp == algo_cmp_u64 || cmp == algo_cmp_u64_desc) ==> size >= sizeof(u64))
+    && ((cmp == algo_cmp_i8 || cmp == algo_cmp_i8_desc) ==> size >= sizeof(i8))
+    && ((cmp == algo_cmp_i16 || cmp == algo_cmp_i16_desc) ==> size >= sizeof(i16))
+    && ((cmp == algo_cmp_i32 || cmp == algo_cmp_i32_desc) ==> size >= sizeof(i32))
+    && ((cmp == algo_cmp_i64 || cmp == algo_cmp_i64_desc) ==> size >= sizeof(i64))
+    && ((cmp == algo_cmp_usize || cmp == algo_cmp_usize_desc) ==> size >= sizeof(usize))
+    && ((cmp == algo_cmp_isize || cmp == algo_cmp_isize_desc) ==> size >= sizeof(isize))
+    && ((cmp == algo_cmp_f32 || cmp == algo_cmp_f32_desc) ==> size >= sizeof(f32))
+    && ((cmp == algo_cmp_f64 || cmp == algo_cmp_f64_desc) ==> size >= sizeof(f64));
+*/
+#endif
 /* NOLINTBEGIN(bugprone-macro-parentheses): MISRA-DEV-012 */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DEFINE_PRIORITY_QUEUE(type)                                                          \
@@ -1677,6 +1722,14 @@ CANON_COPYABLE_(type)                                                           
 typedef struct { PriorityQueue _pq; } pq_##type;                                            \
                                                                                              \
 /** Initializes a typed priority queue over a caller-owned buffer */                         \
+/*@ requires \valid(h) && buf != \null && cap > 0; \
+    requires pq_cmp_known(cmp) && pq_cmp_takes(cmp, sizeof(*buf)); \
+    requires cap <= (CANON_USIZE_MAX - 2) / 2 && cap <= CANON_USIZE_MAX / sizeof(*buf); \
+    requires \valid((char*)buf + (0 .. cap * sizeof(*buf) - 1)); \
+    requires \separated(h, (char*)buf + (0 .. cap * sizeof(*buf) - 1)); \
+    assigns *h; \
+    ensures h->_pq.len == 0 && h->_pq.capacity == cap && h->_pq.elem_size == sizeof(*buf); \
+    ensures pq_wf(&h->_pq); */ \
 static inline void pq_##type##_init(                                                         \
     borrowed(pq_##type*) h,                                                                  \
     borrowed(type*)      buf,                                                              \
@@ -1688,11 +1741,27 @@ static inline void pq_##type##_init(                                            
 }                                                                                            \
                                                                                              \
 /** Heapifies len pre-existing elements already in the buffer — O(n) */                      \
+/*@ requires \valid(h) && pq_wf_buf(&h->_pq); \
+    assigns h->_pq.len, ((char*)h->_pq.data)[0 .. h->_pq.capacity * h->_pq.elem_size - 1]; \
+    ensures h->_pq.len == (len > h->_pq.capacity ? h->_pq.capacity : len); \
+    ensures pq_wf(&h->_pq); */ \
 static inline void pq_##type##_heapify(borrowed(pq_##type*) h, usize len) {                 \
     pq_heapify(&h->_pq, len);                                                                \
 }                                                                                            \
                                                                                              \
 /** Inserts val — returns result__Bool_Error */                                               \
+/*@ requires \valid(h) && pq_wf(&h->_pq) && h->_pq.elem_size == sizeof(val); \
+    assigns h->_pq.len, ((char*)h->_pq.data)[0 .. h->_pq.capacity * h->_pq.elem_size - 1]; \
+    behavior full: \
+      assumes h->_pq.len >= h->_pq.capacity; \
+      ensures \result.is_ok == \false; \
+    behavior room: \
+      assumes h->_pq.len < h->_pq.capacity; \
+      ensures \result.is_ok == \true; \
+      ensures h->_pq.len == \old(h->_pq.len) + 1; \
+      ensures pq_wf(&h->_pq); \
+    complete behaviors; \
+    disjoint behaviors; */ \
 static inline result__Bool_Error pq_##type##_push_result(                                    \
     borrowed(pq_##type*) h, type val)                                                        \
 {                                                                                            \
@@ -1700,6 +1769,18 @@ static inline result__Bool_Error pq_##type##_push_result(                       
 }                                                                                            \
                                                                                              \
 /** Removes and returns the top element as option_##type */                                   \
+/*@ requires \valid(h) && pq_wf(&h->_pq); \
+    assigns h->_pq.len, ((char*)h->_pq.data)[0 .. h->_pq.capacity * h->_pq.elem_size - 1]; \
+    behavior empty: \
+      assumes h->_pq.len == 0; \
+      ensures \result.has_value == \false; \
+    behavior top: \
+      assumes h->_pq.len > 0; \
+      ensures \result.has_value == \true; \
+      ensures h->_pq.len == \old(h->_pq.len) - 1; \
+      ensures pq_wf(&h->_pq); \
+    complete behaviors; \
+    disjoint behaviors; */ \
 static inline option_##type pq_##type##_pop_option(borrowed(pq_##type*) h) {                \
     type val = CANON_ZERO_INIT_; /* zero-init so val is never uninitialized on any path */  \
     if (!pq_pop_raw(&h->_pq, &val)) { return option_##type##_none(); }                      \
@@ -1707,6 +1788,16 @@ static inline option_##type pq_##type##_pop_option(borrowed(pq_##type*) h) {    
 }                                                                                            \
                                                                                              \
 /** Returns the top element as option_##type without removing it */                           \
+/*@ requires \valid_read(h) && pq_wf_read(&h->_pq); \
+    assigns \nothing; \
+    behavior empty: \
+      assumes h->_pq.len == 0; \
+      ensures \result.has_value == \false; \
+    behavior top: \
+      assumes h->_pq.len > 0; \
+      ensures \result.has_value == \true; \
+    complete behaviors; \
+    disjoint behaviors; */ \
 static inline option_##type pq_##type##_peek_option(borrowed(const pq_##type*) h) {         \
     const void* raw = pq_peek_raw(&h->_pq);                                                  \
     if (!raw) { return option_##type##_none(); }                                             \
@@ -1716,6 +1807,18 @@ static inline option_##type pq_##type##_peek_option(borrowed(const pq_##type*) h
 }                                                                                            \
                                                                                              \
 /** Removes element at heap index i — returns result__Bool_Error */                           \
+/*@ requires \valid(h) && pq_wf(&h->_pq); \
+    assigns h->_pq.len, ((char*)h->_pq.data)[0 .. h->_pq.capacity * h->_pq.elem_size - 1]; \
+    behavior out_of_range: \
+      assumes i >= h->_pq.len; \
+      ensures \result.is_ok == \false; \
+    behavior removed: \
+      assumes i < h->_pq.len; \
+      ensures \result.is_ok == \true; \
+      ensures h->_pq.len == \old(h->_pq.len) - 1; \
+      ensures pq_wf(&h->_pq); \
+    complete behaviors; \
+    disjoint behaviors; */ \
 static inline result__Bool_Error pq_##type##_remove_at_result(                              \
     borrowed(pq_##type*) h, usize i)                                                         \
 {                                                                                            \
@@ -1723,26 +1826,99 @@ static inline result__Bool_Error pq_##type##_remove_at_result(                  
 }                                                                                            \
                                                                                              \
 /* ── Legacy bool wrappers ──────────────────────────────────────────────── */               \
+/*@ requires \valid(h) && pq_wf(&h->_pq) && h->_pq.elem_size == sizeof(val); \
+    assigns h->_pq.len, ((char*)h->_pq.data)[0 .. h->_pq.capacity * h->_pq.elem_size - 1]; \
+    behavior full: \
+      assumes h->_pq.len >= h->_pq.capacity; \
+      ensures \result == \false; \
+    behavior room: \
+      assumes h->_pq.len < h->_pq.capacity; \
+      ensures \result == \true; \
+      ensures h->_pq.len == \old(h->_pq.len) + 1; \
+      ensures pq_wf(&h->_pq); \
+    complete behaviors; \
+    disjoint behaviors; */ \
 static inline bool pq_##type##_push(borrowed(pq_##type*) h, type val) {                     \
     return pq_push(&h->_pq, &val);                                                           \
 }                                                                                            \
+/*@ requires \valid(h) && pq_wf(&h->_pq); \
+    requires out == \null || (\valid(out) && h->_pq.elem_size == sizeof(*out) \
+             && \separated(out, h, (char*)h->_pq.data + (0 .. h->_pq.capacity * h->_pq.elem_size - 1))); \
+    assigns h->_pq.len, ((char*)h->_pq.data)[0 .. h->_pq.capacity * h->_pq.elem_size - 1], ((char*)out)[0 .. h->_pq.elem_size - 1]; \
+    behavior empty: \
+      assumes h->_pq.len == 0; \
+      ensures \result == \false; \
+    behavior top: \
+      assumes h->_pq.len > 0; \
+      ensures \result == \true; \
+      ensures h->_pq.len == \old(h->_pq.len) - 1; \
+      ensures pq_wf(&h->_pq); \
+    complete behaviors; \
+    disjoint behaviors; */ \
 static inline bool pq_##type##_pop(borrowed(pq_##type*) h, type* out) {                   \
     return pq_pop_raw(&h->_pq, out);                                                         \
 }                                                                                            \
+/*@ requires \valid_read(h) && pq_wf_read(&h->_pq); \
+    requires out == \null || (\valid(out) && h->_pq.elem_size == sizeof(*out) \
+             && \separated(out, h, (char*)h->_pq.data + (0 .. h->_pq.capacity * h->_pq.elem_size - 1))); \
+    assigns ((char*)out)[0 .. h->_pq.elem_size - 1]; \
+    behavior none: \
+      assumes h->_pq.len == 0 || out == \null; \
+      ensures \result == \false; \
+    behavior top: \
+      assumes h->_pq.len > 0 && out != \null; \
+      ensures \result == \true; \
+    complete behaviors; \
+    disjoint behaviors; */ \
 static inline bool pq_##type##_peek(borrowed(const pq_##type*) h, type* out) {            \
     return pq_peek(&h->_pq, out);                                                            \
 }                                                                                            \
+/*@ requires \valid(h) && pq_wf(&h->_pq); \
+    assigns h->_pq.len, ((char*)h->_pq.data)[0 .. h->_pq.capacity * h->_pq.elem_size - 1]; \
+    behavior out_of_range: \
+      assumes i >= h->_pq.len; \
+      ensures \result == \false; \
+    behavior removed: \
+      assumes i < h->_pq.len; \
+      ensures \result == \true; \
+      ensures h->_pq.len == \old(h->_pq.len) - 1; \
+      ensures pq_wf(&h->_pq); \
+    complete behaviors; \
+    disjoint behaviors; */ \
 static inline bool pq_##type##_remove_at(borrowed(pq_##type*) h, usize i) {                 \
     return pq_remove_at(&h->_pq, i);                                                         \
 }                                                                                            \
                                                                                              \
 /* ── Queries ────────────────────────────────────────────────────────────── */              \
+/*@ requires \valid_read(h) && pq_wf_read(&h->_pq); \
+    assigns \nothing; \
+    ensures \result == h->_pq.len; */ \
 static inline usize   pq_##type##_len(borrowed(const pq_##type*) h)       { return pq_len(&h->_pq); }      \
+/*@ requires \valid_read(h) && pq_wf_read(&h->_pq); \
+    assigns \nothing; \
+    ensures \result == h->_pq.capacity; */ \
 static inline usize   pq_##type##_capacity(borrowed(const pq_##type*) h)  { return pq_capacity(&h->_pq); } \
+/*@ requires \valid_read(h) && pq_wf_read(&h->_pq); \
+    assigns \nothing; \
+    ensures \result == h->_pq.capacity - h->_pq.len; */ \
 static inline usize   pq_##type##_remaining(borrowed(const pq_##type*) h) { return pq_remaining(&h->_pq); }\
+/*@ requires \valid_read(h) && pq_wf_read(&h->_pq); \
+    assigns \nothing; \
+    ensures \result <==> h->_pq.len == 0; */ \
 static inline bool    pq_##type##_is_empty(borrowed(const pq_##type*) h)  { return pq_is_empty(&h->_pq); } \
+/*@ requires \valid_read(h) && pq_wf_read(&h->_pq); \
+    assigns \nothing; \
+    ensures \result <==> h->_pq.len == h->_pq.capacity; */ \
 static inline bool    pq_##type##_is_full(borrowed(const pq_##type*) h)   { return pq_is_full(&h->_pq); }  \
+/*@ requires \valid(h) && pq_wf(&h->_pq); \
+    assigns \nothing; \
+    ensures \result.len == h->_pq.len * h->_pq.elem_size; \
+    ensures h->_pq.len > 0 ==> \result.ptr == (u8*)h->_pq.data; */ \
 static inline bytes_t  pq_##type##_as_bytes(borrowed(pq_##type*) h)        { return pq_as_bytes(&h->_pq); } \
+/*@ requires \valid_read(h) && pq_wf_read(&h->_pq); \
+    assigns \nothing; \
+    ensures \result.len == h->_pq.len * h->_pq.elem_size; \
+    ensures h->_pq.len > 0 ==> \result.ptr == (const u8*)h->_pq.data; */ \
 static inline cbytes_t pq_##type##_as_cbytes(borrowed(const pq_##type*) h) { return pq_as_cbytes(&h->_pq); }
 /* NOLINTEND(bugprone-macro-parentheses) */
 

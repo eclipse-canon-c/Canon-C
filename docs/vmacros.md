@@ -345,8 +345,10 @@ core decl/impl/defn surface is verified first regardless. **vec's decision
 (VERIFY-018)**: the `_range`/`_fmt` extensions are deferred — the driver
 verifies the core surface only. The three `DEFINE_VEC_SLICE` facade views
 (`as_slice`/`as_slice_full`/`as_bytes`) are **measured** in the cover TU
-(12 of MCDC-010's 158 outcomes) but not yet WP-driven; the facade-widening
-pass is a recorded follow-up.
+(12 of MCDC-010's 158 outcomes), and since VERIFY-369 proved at `int` by a
+`-CC` family of their own, `vec_slice`, their contracts in the macro's body:
+every goal but one, that the elements' bytes are readable in `as_bytes`'s call,
+which CBMC checks (`tools/cbmc/vec_slice.c`).
 
 The deferral has a cost, now demonstrated once: `vec_range.h`'s
 `extend_from_range` had **no tests at all**, and when range.h's `range_len`
@@ -442,7 +444,11 @@ its own, or document-only per the existing macro-disposition rule):
   workflow, family borrow); borrow.h's **non-macro** surface (24
   functions) is WP-verified in place (VERIFY-016)
 - `DEFINE_PRIORITY_QUEUE` in `data/priority_queue.h` — its 17 typed
-  wrappers over the 41 functions verified in place (VERIFY-022)
+  wrappers over the 41 functions verified in place (VERIFY-022); since
+  VERIFY-369 their contracts are in the macro body and proved at `int` under
+  `-CC` (the `-CC` workflow, family pq), every goal but eight, that an `int`'s
+  bytes are valid or apart from the queue's, in six functions CBMC checks
+  (`tools/cbmc/pq_typed.c`)
 - `RANGE_FOR` in `data/range.h` — a call-site loop macro beside the 15
   functions verified in place (VERIFY-028 to VERIFY-030)
 - `DIAG_PUSH` / `DIAG_PUSH_FMT` / `DIAG_RETURN_IF` / `DIAG_PROPAGATE`

@@ -229,6 +229,17 @@
  * \
  * Performance: O(1) \
  */ \
+/*@ requires v == \null || (\valid_read(v) && v->len <= v->capacity && v->capacity <= CANON_VEC_MAX_CAPACITY / sizeof(*v->items) && (v->items == \null <==> v->capacity == 0) && (v->capacity > 0 ==> \valid(v->items + (0 .. v->capacity - 1)))); \
+    assigns \nothing; \
+    behavior none: \
+      assumes v == \null || v->items == \null; \
+      ensures \result.ptr == \null && \result.len == 0; \
+    behavior view: \
+      assumes v != \null && v->items != \null; \
+      ensures \result.ptr == v->items; \
+      ensures \result.len == v->len; \
+    complete behaviors; \
+    disjoint behaviors; */ \
 static inline slice_##type vec_##type##_as_slice( \
     borrowed(const MANGLE_VEC_TYPE(type)*) v) { \
     if (!v || !v->items) { return slice_##type##_empty(); } \
@@ -246,6 +257,17 @@ static inline slice_##type vec_##type##_as_slice( \
  * \
  * Performance: O(1) \
  */ \
+/*@ requires v == \null || (\valid_read(v) && v->len <= v->capacity && v->capacity <= CANON_VEC_MAX_CAPACITY / sizeof(*v->items) && (v->items == \null <==> v->capacity == 0) && (v->capacity > 0 ==> \valid(v->items + (0 .. v->capacity - 1)))); \
+    assigns \nothing; \
+    behavior none: \
+      assumes v == \null || v->items == \null; \
+      ensures \result.ptr == \null && \result.len == 0; \
+    behavior view: \
+      assumes v != \null && v->items != \null; \
+      ensures \result.ptr == v->items; \
+      ensures \result.len == v->capacity; \
+    complete behaviors; \
+    disjoint behaviors; */ \
 static inline slice_##type vec_##type##_as_slice_full( \
     borrowed(const MANGLE_VEC_TYPE(type)*) v) { \
     if (!v || !v->items) { return slice_##type##_empty(); } \
@@ -264,6 +286,17 @@ static inline slice_##type vec_##type##_as_slice_full( \
  * \
  * Performance: O(1) \
  */ \
+/*@ requires v == \null || (\valid_read(v) && v->len <= v->capacity && v->capacity <= CANON_VEC_MAX_CAPACITY / sizeof(*v->items) && (v->items == \null <==> v->capacity == 0) && (v->capacity > 0 ==> \valid(v->items + (0 .. v->capacity - 1)))); \
+    assigns \nothing; \
+    behavior none: \
+      assumes v == \null || v->items == \null; \
+      ensures \result.ptr == \null && \result.len == 0; \
+    behavior view: \
+      assumes v != \null && v->items != \null; \
+      ensures \result.ptr == (u8*)v->items; \
+      ensures \result.len == v->len * sizeof(*v->items); \
+    complete behaviors; \
+    disjoint behaviors; */ \
 static inline bytes_t vec_##type##_as_bytes( \
     borrowed(const MANGLE_VEC_TYPE(type)*) v) { \
     if (!v || !v->items) { return bytes_empty(); } \

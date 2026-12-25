@@ -251,7 +251,9 @@ jobs:
         # tools/cbmc/bitset.c so for frama-c-bitset's, its names the
         # header's own functions (VERIFY-261); and hashmap.c, array.c,
         # borrow.c, vec_fmt.c and priority_queue.c for their jobs', a name
-        # that ends in _ beginning its goals without another (VERIFY-262).
+        # that ends in _ beginning its goals without another (VERIFY-262);
+        # vec_slice.c and pq_typed.c for the -CC families vec_slice and pq
+        # (VERIFY-369).
         run: python3 tools/cbmc/cbmc.py check
       - name: "CPAchecker's measured harnesses are its units' and are named in their records (VERIFY-230)"
         # 19 · CPAchecker holds each harness it takes to TRUE, but one

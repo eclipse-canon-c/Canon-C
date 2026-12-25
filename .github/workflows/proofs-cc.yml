@@ -178,6 +178,14 @@ jobs:
           # VERIFY-062: as cc-vec's, run 2's line (5542 / 5611 before).
           # VERIFY-173: as cc-vec's, +2 (5550 / 5619 before).
           - { family: vec_struct, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "5552 / 5621", unproved: 69  }
+          # vec_slice and pq: VERIFY-369 ('72, '73), predicted from VERIFY-360's
+          # probe: DEFINE_VEC_SLICE's three views and DEFINE_PRIORITY_QUEUE's 17
+          # typed functions, at int. WP runs on those functions alone (fct,
+          # -wp-fct): the others of their units are proved by the vec family
+          # and frama-c-priority-queue, and give their contracts here. No
+          # driver job: these contracts are stated in the macro alone.
+          - { family: vec_slice, model: "Typed+Cast", budget: 120, driver_job: "", proved: "83 / 84", unproved: 1, fct: "vec_int_as_slice,vec_int_as_slice_full,vec_int_as_bytes" }
+          - { family: pq, model: "Typed+Cast", budget: 120, driver_job: "", proved: "215 / 223", unproved: 8, fct: "pq_int_init,pq_int_heapify,pq_int_push_result,pq_int_pop_option,pq_int_peek_option,pq_int_remove_at_result,pq_int_push,pq_int_pop,pq_int_peek,pq_int_remove_at,pq_int_len,pq_int_capacity,pq_int_remaining,pq_int_is_empty,pq_int_is_full,pq_int_as_bytes,pq_int_as_cbytes" }
     steps:
       - uses: actions/checkout@v6
 
@@ -204,6 +212,8 @@ jobs:
 
       - name: "WP under -CC: ${{ matrix.family }} (macro-body contracts, bare driver)"
         shell: bash
+        env:
+          WP_FCT: ${{ matrix.fct }}
         run: |
           eval $(opam env --switch=frama-c)
           set +e
@@ -212,6 +222,7 @@ jobs:
             -wp-prover alt-ergo,z3,cvc5 \
             -wp-timeout 120 \
             -wp-split \
+            ${WP_FCT:+-wp-fct "${WP_FCT}"} \
             -cpp-extra-args=" \
               -CC \
               -I core/primitives \
@@ -227,6 +238,7 @@ jobs:
           set -e
 
       - name: "Report: residual diff against the enforced driver pin (read at run time)"
+        if: ${{ matrix.driver_job != '' }}
         shell: bash
         run: |
           OUT="wp_cc_${{ matrix.family }}_output.txt"

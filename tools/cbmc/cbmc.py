@@ -90,7 +90,9 @@ result.c on one, "default", their combinators making no check that
 CANON_NO_REQUIRE or NDEBUG turns off; bitset.c on vec.c's two, its names
 the header's own functions, it having no file of names (VERIFY-261);
 array.c on the same two, its names its header's at its 'instance';
-hashmap.c, borrow.c, vec_fmt.c and priority_queue.c on one (VERIFY-262).
+hashmap.c, borrow.c, vec_fmt.c and priority_queue.c on one (VERIFY-262);
+vec_slice.c and pq_typed.c on one, their names their header's at their
+'instance' (VERIFY-369).
 Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
@@ -336,6 +338,24 @@ UNITS = {
         'functions': ['pq_cmp_'],
         'goals': ('frama-c-priority-queue', 'pq_'),
         'paths': {'default': []},
+    },
+    'tools/cbmc/vec_slice.c': {
+        'header': 'data/vec/vec.h',
+        'instance': {'type': 'int'},
+        'functions': ['vec_int_as_bytes'],
+        'goals': ('cc-vec_slice', 'vec_int_'),
+        'paths': {'default': []},
+    },
+    'tools/cbmc/pq_typed.c': {
+        'header': 'data/priority_queue.h',
+        'instance': {'type': 'int'},
+        'functions': ['pq_int_push', 'pq_int_push_result', 'pq_int_pop', 'pq_int_pop_option',
+                      'pq_int_peek', 'pq_int_peek_option'],
+        'goals': ('cc-pq', 'pq_int_'),
+        'paths': {'default': []},
+        # The sifts' own loops, deeper than a heap of 4; --unwinding-assertions
+        # checks that they need no more.
+        'flags': ['--unwindset', 'pq_sift_up_.1:4,pq_sift_down_.1:4'],
     },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
