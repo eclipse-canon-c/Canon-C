@@ -81413,3 +81413,63 @@ file whose digest has other ends stops the job.
 If it runs: the digest pinned, the archive or what is needed of it cached, and
 the tests held to pins, as every other target's. If it does not, what stopped
 it, in `docs/architectures.md`, and '69 closed.
+
+---
+
+## VERIFY-359: Pre-registration — Five More Machine Models for Frama-C, Generated and Read, Neither Committed nor Proved at Yet
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-359 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with VERIFY-356 to VERIFY-358, VERIFY-360 and VERIFY-361 and their changes; none has run in CI. |
+| **Baseline**   | `10` #36, green: the eight committed models regenerate the same. |
+| **Scope**      | `machdeps.yml`, a job more, `machdeps-more`; `tools/machdeps/generate.sh`, `line.py`, new, and `README.md`. No file of the library changes, and no committed model. |
+| **Category**   | To-do item '70, its measure. |
+
+### The question
+
+Eva and WP read the library at a machine model: the sizes, alignments,
+types and macros of a target. Eight are generated from their compilers and
+committed, and proofs run at them. `docs/architectures.md` plans five more,
+for targets whose tests or compiles `2 · Platforms` has: AArch64 and
+Cortex-R52 on bare metal, SPARC LEON3, TriCore, and the PowerPC e200. Does
+`make-machdep` generate each from its compiler, the e200's a GCC of 2014
+among them, and does Frama-C read the ten units of `core/` there?
+
+### What the job does
+
+`generate.sh out more` generates the five as it does the eight, each with
+the flags its job of `2` has, and prints each in full. Ubuntu has two of the
+compilers. The other three, `sparc-elf-gcc`, `tricore-elf-gcc` and NXP's
+`powerpc-eabivle-gcc`, the jobs `leon`, `tricore` and `e200` build, up to two
+hours each, and keep in the Actions cache; this job takes the newest entry of
+each and builds none. `check.sh` then has Frama-C read the types and the ten
+units at each model, and `line.py` gives each model in a line, a notice.
+Report-only: `continue-on-error`.
+
+### Measured here
+
+`line.py` on the eight committed models. Frama-C 25, the version here, has
+no `make-machdep`, so the generating is for CI. `8`'s steps at a commit of
+this push: VERIFY-356's.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| D1 | **The three toolchains** come from the cache and run. | one is missing or does not run | M–H: their jobs keep the entries in use |
+| D2 | **AArch64, Cortex-R52, LEON3 and TriCore are generated.** | one is not | M |
+| D3 | **The e200 is generated too.** | it is not | L–M: GCC 4.9.4 |
+| D4 | **The sizes** are those the jobs of `2` print: AArch64 LP64, the others ILP32, `long long` and `double` of 8 bytes; LEON3 and the e200 big-endian, the other three little; plain `char` unsigned at AArch64, Cortex-R52 and the e200, signed at LEON3 and TriCore. | another size, order or sign | M–H |
+| D5 | **The ten units parse** at each model generated. | one does not | M |
+| D6 | **The committed eight** regenerate the same. | a drift | H |
+
+**Not predicted**: the alignments of `long long` and `double` at TriCore; the
+macros.
+
+### What follows
+
+The models that hold are committed with the drift check, and what is proved
+at them, the ten units of `core/` as at the other ILP32 and LP64 models or
+fewer, is decided then.
