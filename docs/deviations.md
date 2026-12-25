@@ -81154,3 +81154,111 @@ The push is VERIFY-354's, whose close names its commits and runs.
 Three of three.
 
 **Closed.**
+
+---
+
+## VERIFY-356: Pre-registration — hashmap_insert Gives a Key the Map Has Its New Value at the Load Limit Too
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-356 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-354 and VERIFY-355, and VERIFY-357 to VERIFY-361 and their changes; none has run in CI. |
+| **Baseline**   | 547bbf05 (VERIFY-355's change): `22` #3, `8` #387 and `9` #84, green. The last runs of what this push starts beside them, all green: `1` #189, `2` #276, `3` #195, `4` #166, `5` #168, `6` #174, `7` #68, `10` #36, `11` #38, `12` #15, `13` #50, `14` #61, `15` #40, `16` #34, `17` #107, `18` #33, `21` #7. |
+| **Scope**      | `data/hashmap/hashmap_impl.h`, `hashmap.h`; `test/data/hashmap_test.c`; `tools/eva/programs/hashmap.c`, `tools/eva/README.md` and the ten files of `tools/eva/pins/`; the pins of the hashmap's proof: `proofs-data.yml`'s `PIN_PROVED`, `tools/agreement/pins/frama-c-hashmap.txt`, `tools/machdeps/pins/hashmap.cortex_m4.txt` and `hashmap.ip16.txt`; those of its size, complexity and MISRA findings; `tools/probes/verify-184/`, closed; a comment in `analysis.yml` and one in `tools/leon/pins.txt`; the cheatsheet, `RELEASES.md` and eight files of `docs/`. |
+| **Category**   | To-do item '102, by the author's answer of 2026-12-25: allow the update, before v2.0.0 freezes what the function does. |
+
+### What changes
+
+A map at its load limit, 48 of 64 slots, refused every key. Now it refuses a
+new one, and gives a key it has the new value, which needs no slot:
+
+```c
+/* At the 75% load cap no key is added; one the map has takes the value */
+if (map->len >= (map->capacity - (map->capacity / 4u))) {
+    hm_val_t* held = HM_GET_OR_NULL_(map, key);
+    if (held == NULL) { return result__Bool_Error_err(ERR_CAPACITY_EXCEEDED); }
+    *held = *val;
+    HM_LIFETIME_RESTAMP_(map);
+    return result__Bool_Error_ok(false);
+}
+```
+
+It is VERIFY-354's `insert.diff`, whose proof the probe measured in a copy.
+`hashmap_get_or_null`, which it calls, is defined before it now, unchanged.
+Below the limit nothing changes: the probe loop finds the key and swaps the
+value in, as it did. A pointer from `hashmap_get_or_null` is stale after this
+update as after any other: the lifetime is stamped again.
+
+The contract's behavior `full` said that the call fails. It says now that the
+map keeps its invariant and its length, and that the result is `Ok(false)` or
+`ERR_CAPACITY_EXCEEDED`. Which of the two, and so that the key's value is the
+new one, is tested and not proved, as what `get` returns is: the contracts do
+not state the Robin Hood order.
+
+### What moves with it
+
+- **The proof**: 26 goals more, all proved, as VERIFY-354's probe
+  measured them: `frama-c-hashmap` from 4735 / 4777 to 4761 / 4803, its 42
+  unproved the same names, at x86-64 and at Cortex-M4; at MSP430's small
+  model from 4727 / 4768 to 4753 / 4794. One goal that two provers alone
+  prove has a new number, `insert`'s `room_ensures` part 6. The card of
+  `docs/verification.md`: 78132 goals, 77454 proved; the table of
+  `docs/traceability.md`: 74021 and 73343.
+- **Eva**, at ten machine models: one library call more whose precondition it
+  leaves unknown, `hashmap_get_or_null`'s in `insert`, the map's invariant,
+  which `insert`'s own precondition is and WP proves; a line number.
+  `tools/eva/programs/hashmap.c` checked that the full map refused a key it
+  held; it checks the update.
+- **MISRA**: one finding more, rule 8.7 at `hashmap_get_or_null`: a scan of
+  the library alone sees it used, in its own file only. It is the fourth of
+  the kind there (MISRA-TOOL-007).
+- **Size**: 8 to 28 bytes more at `-Os` and 110 to 204 at `-O2`, where the
+  compiler puts the look-up into `insert`; 42 tokens. **Complexity**: `insert`
+  11 to 12, 70 statements to 78, 53 lines of code.
+- **Coverage**: `hashmap_impl.h` 90 / 92 to 94 / 96, the two misses the same.
+- **Words**: the header's, the cheatsheet's case, which said that a full map
+  refuses a key it has, `RELEASES.md`'s list of what changed since v1.3.0.
+- **Closed again**: `hmframe-probe`, whose `insert.diff` no longer applies.
+
+### Measured here
+
+- **The test**, `test_insert_update_at_limit`: at capacities 1, 2, 4 and 64,
+  each key of a map at its limit given a new value, one of them from the map's
+  own storage, and a new key refused. The 63 tests in Release, and with the
+  sanitizers in Debug 65: GCC 13, GCC 14 at C11, C17 and C23, Clang 18, GCC
+  with `CANON_LIFETIME=debug`, and TinyCC, all pass. The C++ tests at C++17,
+  C++20 and C++23 with GCC and Clang, and the MinGW compile, as before.
+- **Eva** with Frama-C 25 at `x86_64`, `ppc_32` and `msvc_x86_64`: as the new
+  pins. Aorai's three programs that use a map: `hashmap` and `hashmap_ok`
+  follow the rule, `hashmap_stale` breaks it at line 31, as pinned.
+- **MISRA**, both platforms: the one difference from the old pins. **Size**
+  and **metrics**: the pins are this run's. GCC's and Clang's analyzers, and
+  Cppcheck 2.19 as `3` runs it on Linux and on Windows: as pinned, nothing new.
+- **Coverage**, with the job's own steps: MC/DC 2346 / 2460, lines 3320 / 3364,
+  functions 845 / 849, branches 2092 / 2193.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| A1 | **The workflows**: this push starts twenty workflows, all but `19` and `20`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| A2 | **`hashmap_test`** passes wherever it is built and run, as before, in `1`, `2` and `21`; on LEON with Ubuntu's newlib it fails its one check, as pinned. | another outcome | H: run here natively and with sanitizers |
+| A3 | **`frama-c-hashmap`: 4761 / 4803**, unproved the same 42 names, no goal Failed, Invalid or Stepout; at Cortex-M4 the same; at MSP430's small model 4753 / 4794. | another figure or name | H at x86-64, the probe's figures; M–H at the two others: nothing the function does depends on a size |
+| A4 | **`13`**: `frama-c-hashmap`'s agreement as its pins have it now, no difference. | a difference | M–H: the probe ran each prover alone on `insert` and `remove`, and no other contract changed |
+| A5 | **`14`**: `hashmap` at the ten machine models as pinned: `program calls: 0 invalid, 16 unknown; library calls: 0 invalid, 2 unknown; preconditions 56/18/0`; Aorai's rules as its CASES has them, `hashmap` with 806 properties Valid, `hashmap_ok` 511, `hashmap_stale` 359. | another line | M–H: measured at three models with Frama-C 25 |
+| A6 | **`15` and `16`** as pinned: no function more whose check is not proved, no smoke test more that fails. | a difference | M: the new call and branch can both be reached |
+| A7 | **`2`**: `embedded` 424720 tokens in all and 25238 the most, its figures as pinned; `metrics` 921 functions, 9713 statements, as pinned; every other job as before. | another figure, or a failure | H: measured with the runner's compilers |
+| A8 | **`3`**: `misra` 69 real findings and 70 as a 32-bit platform, as pinned; `coverage` 2346 / 2460; the analyzers as pinned. | another figure | H: run here |
+| A9 | **`9`**: `hmframe-probe` runs nothing. | it runs | H |
+| A10 | **`8`**: its three jobs green, no annotation; Record coverage's report as run here, the bases aside; the checks' lines #387's but the bases, "hashmap.cortex_m4: proved 4761 / 4803", "hashmap.ip16: proved 4753 / 4794", "pins: unix64, 39 pair(s), 69 finding(s); unix32, 40 pair(s), 70 finding(s); 0 problem(s)", "CodeQL's pins: 10 pair(s), 16 finding(s); 1 line(s) of a build's own; 0 problem(s)", "workflow lists: 22 workflows, 976 files" and eight sizes: `analysis.yml` 275071, `ci.yml` 59151, `machdeps.yml` 25662, `platforms.yml` 184868, `probes.yml` 88695, `proofs-cc.yml` 20535, `proofs-core.yml` 161567 and `proofs-data.yml` 209082. | a failure, an annotation, or another line | H: run here |
+
+**Not predicted**: times; how many checks `15` and `16` make in all; the
+provers that take a slow goal.
+
+### What follows
+
+'102 is done when these hold. With it in this push: VERIFY-357, small things
+that waited for one that starts the proofs; three measures, VERIFY-358 to
+VERIFY-360; and VERIFY-361, what stopped a test at MinGW's Release build.
