@@ -17,10 +17,13 @@
 # job: not an Ubuntu package, it is fetched by machdeps.yml as that job
 # fetches it, its SHA-256 pinned, and found on PATH (VERIFY-191, VERIFY-197).
 #
-# With "more", five others in place of the eight ('70, VERIFY-359), measured
-# and not committed yet: bare-metal AArch64 and Cortex-R52, as platforms.yml's
-# aarch64 and cortex-r jobs compile for them; SPARC LEON3, TriCore and the
-# PowerPC e200, with the compilers its leon, tricore and e200 jobs build.
+# With "more", four others in place of the eight ('70, VERIFY-359), committed
+# in tools/machdeps/more/ (VERIFY-366): bare-metal AArch64 and Cortex-R52, as
+# platforms.yml's aarch64 and cortex-r jobs compile for them; SPARC LEON3 and
+# TriCore, with the compilers its leon and tricore jobs build. The PowerPC
+# e200's is left out: with its GCC 4.9.4 make-machdep takes the first type or
+# alignment it tries where it cannot decide, so that every alignment came out
+# 1 and ssize_t a char.
 #
 # make-machdep takes one compiler command; each target's compiler and flags
 # go in a small wrapper named gcc, in a directory of its own put first on
@@ -66,7 +69,6 @@ MORE=(
   "cortex_r52|arm-none-eabi-gcc|--specs=picolibc.specs -mcpu=cortex-r52 -mthumb -mfpu=neon-fp-armv8 -mfloat-abi=hard"
   "leon3|sparc-elf-gcc|-mcpu=leon3"
   "tricore_tc39xx|tricore-elf-gcc|-mcpu=tc39xx"
-  "e200z4|powerpc-eabivle-gcc|-mcpu=e200z4"
 )
 case "${2:-}" in
   "") ;;

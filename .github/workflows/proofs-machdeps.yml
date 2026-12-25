@@ -9,15 +9,18 @@ name: "11 · Proofs: machine models"
 #     gcc-short-enums, arm-none-eabi's enum layout), RV32 and RV64 bare
 #     metal, 32-bit Arm, RV64 and AArch64 Linux, and big-endian 32-bit
 #     PowerPC Linux;
-#   - Frama-C's own ppc_32 (big-endian) and msvc_x86_64 (LLP64).
+#   - Frama-C's own ppc_32 (big-endian) and msvc_x86_64 (LLP64);
+#   - since VERIFY-366, measured and not enforced yet, two of
+#     tools/machdeps/more/: SPARC LEON3 (big-endian, char signed) and TriCore
+#     (long long and double aligned at 4).
 # Each job runs its unit's x86_64 proof command from proofs-core.yml with the
 # model added, reports the proved line and the unproved goals by name, and
 # fails unless both are its pins: tools/machdeps/pins/<unit>.<class>.txt, one
 # file per unit and class of models (ilp32, lp64, llp64), since the models of
 # a class gave the same results at phase B's three runs. Enforced since phase
 # C. Each pinned residual is one the x86_64 job pins too
-# (tools/machdeps/check_pins.py, run by 8 · Records). Ninety-nine jobs, about
-# 24 runner-hours a run, so it runs only when core/, the order driver, the
+# (tools/machdeps/check_pins.py, run by 8 · Records). A hundred and
+# twenty-one jobs, about 29 runner-hours a run, so it runs only when core/, the order driver, the
 # models, this file or the Frama-C setup change, and by hand; at most 30 at
 # once. The char control of phase B's run 2 is a probe now (probes.yml).
 # Map: .github/workflows/README.md.
@@ -54,6 +57,10 @@ jobs:
           - { name: ppc32_linux_gnu,     class: ilp32, args: "-machdep tools/machdeps/machdep_ppc32_linux_gnu.yaml" }
           - { name: ppc_32,              class: ilp32, args: "-machdep ppc_32" }
           - { name: msvc_x86_64,         class: llp64, args: "-machdep msvc_x86_64" }
+          # '70: the two of tools/machdeps/more/ whose data model none above has
+          # (VERIFY-366). Measured first: the gate reports, and does not fail.
+          - { name: leon3,               class: ilp32, args: "-machdep tools/machdeps/more/machdep_leon3.yaml", measured: true }
+          - { name: tricore_tc39xx,      class: ilp32, args: "-machdep tools/machdeps/more/machdep_tricore_tc39xx.yaml", measured: true }
         # Each unit's memory model, extra definitions and extra options are its x86_64 job's
         # (proofs-core.yml). minutes leaves room for a slow setup: run 1 saw
         # one of 47 minutes.
@@ -100,6 +107,7 @@ jobs:
           grep -E "^\[wp\] \[(Timeout|Unknown|Failed|Failure|Invalid|Stepout)\]" wp_output.txt \
             | sed -E 's/^\[wp\] \[([A-Za-z]+)\] (Goal )?([^ ]+).*/UNPROVED \3 \1/' | sort || true
       - name: "Gate: the pins of the model's class (VERIFY-060, enforced)"
+        continue-on-error: ${{ matrix.model.measured == true }}
         env:
           PIN: tools/machdeps/pins/${{ matrix.unit.name }}.${{ matrix.model.class }}.txt
         run: |

@@ -46,13 +46,23 @@ which no unit of the library uses. At this model, `sizes.h`'s Tier 1
 (`ptr.h`, `memory.h`, `arena.h`, `pool.h`, `region.h`): `check.sh` lists
 them as refused by design, and does not count them as failed reads.
 
-**Five more, measured** ('70, VERIFY-359). `generate.sh OUTDIR more` makes
-models for bare-metal AArch64 (Cortex-A78AE) and Cortex-R52, with Ubuntu's
-GCC and picolibc, and for SPARC LEON3, TriCore (TC39x) and the PowerPC
-e200z4, with the compilers that `platforms.yml`'s `leon`, `tricore` and
-`e200` jobs build; `machdeps.yml`'s `machdeps-more` generates them, has
-Frama-C read each, and gives each in a line (`line.py`). None is committed
-or compared yet, and nothing is proved at them.
+**Four more**, in `more/` ('70, VERIFY-359, VERIFY-366). `generate.sh OUTDIR
+more` makes them, `machdeps.yml`'s `machdeps-more` compares them with the
+committed ones, has Frama-C read each, and gives each in a line (`line.py`):
+
+| file | target | compiler and flags |
+|------|--------|--------------------|
+| `more/machdep_aarch64_none.yaml` | AArch64, bare metal (Cortex-A78AE) | `aarch64-linux-gnu-gcc --specs=picolibc.specs -mcpu=cortex-a78ae` |
+| `more/machdep_cortex_r52.yaml` | Cortex-R52, bare metal | `arm-none-eabi-gcc --specs=picolibc.specs -mcpu=cortex-r52 -mthumb -mfpu=neon-fp-armv8 -mfloat-abi=hard` |
+| `more/machdep_leon3.yaml` | SPARC LEON3, big-endian, plain `char` signed | `sparc-elf-gcc -mcpu=leon3`, which `platforms.yml`'s `leon` job builds |
+| `more/machdep_tricore_tc39xx.yaml` | TriCore TC39x, `long long` and `double` aligned at 4 | `tricore-elf-gcc -mcpu=tc39xx`, which its `tricore` job builds |
+
+The last two compilers come from the Actions cache: one the cache has lost is
+said in a notice, and its model is not compared in that run. The proofs run
+at LEON3 and TriCore, the two whose data model no other has; the other two
+are RV64's and Cortex-M4's in every size and alignment the units use, and
+nothing is proved at them. The PowerPC e200's model came out wrong, generated
+with NXP's GCC 4.9.4, and is not kept; `ppc32_linux_gnu` has its data model.
 
 **How these files were made.** The first five were generated in CI by
 `10 · Machine models` #1 (VERIFY-060, phase A) and copied from its log, which

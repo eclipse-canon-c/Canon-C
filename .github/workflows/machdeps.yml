@@ -134,18 +134,16 @@ jobs:
           path: out/
 
   machdeps-more:
-    # '70: five more models, for targets whose tests or compiles 2 · Platforms
-    # has, generated as the eight are and read by Frama-C, neither committed
-    # nor compared yet (VERIFY-359, measured; continue-on-error keeps the job
-    # from the workflow's result). Ubuntu has the compilers of two; those of
-    # the other three, sparc-elf-gcc, tricore-elf-gcc and NXP's
-    # powerpc-eabivle-gcc, platforms.yml's leon, tricore and e200 jobs build
-    # and keep in the Actions cache, whose newest entry of each this job
-    # takes. It builds none: a compiler the cache has lost is said, and its
-    # model fails.
-    name: "five more machine models (VERIFY-359, measured)"
+    # '70: four more models, for targets whose tests 2 · Platforms runs,
+    # committed in tools/machdeps/more/, generated again here, compared and
+    # read by Frama-C as the eight are (VERIFY-359, VERIFY-366). Ubuntu has the
+    # compilers of two; those of the other two, sparc-elf-gcc and
+    # tricore-elf-gcc, platforms.yml's leon and tricore jobs build and keep in
+    # the Actions cache, whose newest entry of each this job takes. It builds
+    # none: a compiler the cache has lost is said, and its model is not
+    # compared.
+    name: "four more machine models (VERIFY-366, drift check enforced)"
     runs-on: ubuntu-24.04
-    continue-on-error: true
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
@@ -168,27 +166,27 @@ jobs:
           path: ~/tricore-toolchain
           key: tricore-gcc-newest
           restore-keys: tricore-gcc-
-      - name: "Restore NXP's GCC for the e200, from the e200 job's entry"
-        uses: actions/cache/restore@v5
-        with:
-          path: ~/gcc-toolchain/powerpc-eabivle
-          key: gcc-powerpc-eabivle-newest
-          restore-keys: gcc-powerpc-eabivle-
-      - name: "Put the three on PATH"
+      - name: "Put the two on PATH; the models to compare"
         run: |
-          for d in "$HOME/gcc-toolchain/sparc-elf" "$HOME/tricore-toolchain" "$HOME/gcc-toolchain/powerpc-eabivle"; do
+          mkdir want
+          cp tools/machdeps/more/machdep_*.yaml want/
+          for m in "leon3 $HOME/gcc-toolchain/sparc-elf" "tricore_tc39xx $HOME/tricore-toolchain"; do
+            d="${m#* }"
             if [ -d "$d/bin" ]; then
               echo "$d/bin" >> "$GITHUB_PATH"
               "$d"/bin/*-gcc --version | head -1
             else
-              echo "::notice title=machdeps-more cache::${d##*/}: no entry in the Actions cache"
+              echo "::notice title=machdeps-more cache::${m%% *}: its compiler has no entry in the Actions cache; not compared"
+              rm "want/machdep_${m%% *}.yaml"
             fi
           done
-      - name: "Generate the five models"
+      - name: "Generate the four models"
         continue-on-error: true
         run: |
           eval $(opam env --switch=frama-c)
           tools/machdeps/generate.sh out more
+      - name: "Drift check: each committed model regenerates the same (enforced)"
+        run: python3 tools/machdeps/compare.py want out
       - name: "What Frama-C sees at each, and whether each core/ unit parses"
         if: ${{ !cancelled() }}
         continue-on-error: true
