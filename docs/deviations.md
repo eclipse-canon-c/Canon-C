@@ -81802,6 +81802,7 @@ Six of six.
 | **ID**         | VERIFY-362 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-356 to VERIFY-361 and with VERIFY-363 and VERIFY-364; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: G1 to G8 MATCH. CLOSED: eight of eight ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | 8765daec (VERIFY-361's change), its twenty workflows green: `1` #190, `2` #277, `3` #196, `4` #167, `5` #169, `6` #175, `7` #69, `8` #388, `9` #85, `10` #37, `11` #39, `13` #51, `14` #62, `15` #41, `16` #35, `17` #108, `18` #34, `21` #8, `22` #4; and `19` #24. |
 | **Scope**      | `core/primitives/compare.h`'s contracts and comments; the pins of `frama-c-compare` and `frama-c-priority-queue` in `proofs-core.yml`, `proofs-data.yml` and `tools/machdeps/pins/`; `tools/probes/change/`, a case more; `docs/verification.md`, `docs/traceability.md`. |
 | **Category**   | To-do item '74, measured by VERIFY-360. |
@@ -81859,6 +81860,29 @@ and 29 did for the 106 predicates with labels that it met in `14` #62.
 
 If G6 holds, the four at `f32` and `f64` are written with the predicate, and
 '74 is done. The contracts of `algo/sort` and `algo/search` build on it.
+
+### Scored (2026-12-25)
+
+The push is eleven commits, the close of VERIFY-356 the first and 51725dfd the
+last. It started twenty workflows, all green, and none at an earlier commit:
+`1` #191, `2` #278, `3` #197, `4` #168, `5` #170, `6` #176, `7` #70,
+`8` #389, `9` #86, `10` #38, `11` #40, `13` #52, `14` #63, `15` #42,
+`16` #36, `17` #109, `18` #35, `19` #25, `21` #9 and `22` #5.
+
+| # | scored |
+|---|--------|
+| G1 | **MATCH.** Twenty, all but `12` and `20`, by the last commit. |
+| G2 | **MATCH.** 248 / 248 at x86-64, at `11`'s nine models and at MSP430's. |
+| G3 | **MATCH.** 4722 / 4760 at x86-64 and at Cortex-M4, the 38 as pinned. |
+| G4 | **MATCH.** "Against its pins: 0 difference(s)" at each. |
+| G5 | **MATCH.** The programs as pinned; `compare` and `compare_order` instrumented, compiled and run, no annotation failed. |
+| G6 | **MATCH.** 68 / 68, and 48 / 48 before: 20 goals new, none left; six of the 68, part 4 of each ascending comparator's three clauses, by Alt-Ergo and CVC5 and not by Z3. |
+| G7 | **MATCH.** `18`'s and `19`'s twenty-four of compare.h as before. |
+| G8 | **MATCH.** Nothing else differs, `frama-c-compare-order` 3156 / 3156 as pinned. |
+
+Eight of eight.
+
+**Closed.**
 
 ---
 
