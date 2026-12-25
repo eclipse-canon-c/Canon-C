@@ -81262,3 +81262,76 @@ provers that take a slow goal.
 '102 is done when these hold. With it in this push: VERIFY-357, small things
 that waited for one that starts the proofs; three measures, VERIFY-358 to
 VERIFY-360; and VERIFY-361, what stopped a test at MinGW's Release build.
+
+---
+
+## VERIFY-357: Pre-registration — The Proofs' Package Index No Longer Waits for a Mirror; the Proof Workflows' Stale Words; and Four More Left for Their Files' Next Change
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-357 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with VERIFY-356 and VERIFY-358 to VERIFY-361 and their changes; none has run in CI. |
+| **Baseline**   | VERIFY-356's. |
+| **Scope**      | `.github/actions/framac-setup/action.yml` and `.github/workflows/machdeps.yml`; five lines that two proof workflows print, the names of two steps, and comments in `proofs-data.yml`, `proofs-core.yml`, `proofs-cc.yml` and `analysis.yml`; comments in `util/file.h`, `data/hashmap/hashmap_fmt.h` and `tools/xtensa/pins.txt`; one line of `tools/codeql/pins.txt`; two of `docs/architectures.md`. |
+| **Category**   | Small things that waited for a push that starts the proofs, as VERIFY-356 does; to-do item '78. |
+
+### What changes
+
+- **The last two plain `apt-get update`.** VERIFY-344 gave the install
+  action, and the steps in `1`, `2` and `3` that install packages themselves,
+  `update.sh`: three tries of two minutes each, where a mirror that stops in
+  the middle of an index had held a job for its whole limit. Two places kept
+  the plain command: `framac-setup`, which every job that runs Frama-C uses,
+  and the step of `10` that installs the cross-compilers. Both run
+  `update.sh` now, and `10`'s path filter names the install action. A change
+  of `update.sh` alone does not start the proofs: the workflows that use the
+  install action try it first.
+- **What the proof workflows still said of runs long past** ('78). The jobs
+  of `deque`, `bitset`, `priority_queue`, `vec_range`, `vec_fmt` and the
+  hashmap are enforced, some for 200 runs, and their comments, the names of
+  two steps and lines of the log called them report-only; bitset's comment
+  described its first patch, when ten of its 32 functions had a contract. Each
+  says what the job does and since which run. `7` printed "REPORT-ONLY" above
+  a table that its next step holds. `docs/architectures.md` planned CompCert
+  3.17 with Diab's tools: the jobs are at 3.18, whose `configure` has that
+  target too. The other notes of the kind, read one by one, are true or
+  dated.
+- **`util/file.h`** says what a new file's permissions are, as VERIFY-353
+  promised where it argued CodeQL's finding there: the system's choice, on
+  POSIX reading and writing for everybody less the process's umask; and that a
+  file replaced by `file_write_all_atomic` has the temporary one's.
+- **`hashmap_fmt.h`'s comment** at line 150 showed the text the next lines
+  write, braces and all, which CodeQL takes for code. It is said in words
+  now, and the finding's pin goes: 16 findings in ten pairs.
+- **Why CompCert's Cygwin job holds Coq at 8.16.1**, beside the pin: Rocq
+  9.2.0 gives a file's name an `.exe` under Cygwin that dune, which installs
+  the file, does not ('40; read in the sources of both).
+- **`tools/xtensa/pins.txt`** named a line of `file.h` that had moved: it
+  names the function.
+
+### Measured here
+
+- The two steps with a stand-in for `apt-get` that fails its first update: a
+  second try, and the step goes on.
+- Of the workflows' steps, five lines that print differ, and no other.
+- `which_workflows.py check`: no problem; without the filter's new line it
+  finds one, the script `10` reads.
+- CodeQL's rule for a comment that looks like code, read in its source: a
+  line that ends with a brace or a semicolon. The new one ends with neither.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| B1 | **Every job that sets Frama-C up** gets its package index from `update.sh`, at the first try. | a job that fails there, or a second try | M–H: the mirrors decide |
+| B2 | **The proofs that VERIFY-356 does not change** give what their pins say: `4`, `5`, `7`, `11` and `12` green, and `6`, `9`, `10`, `13`, `14`, `15` and `16` but for what VERIFY-356, VERIFY-359 and VERIFY-360 name. | another figure | H: nothing they read changed |
+| B3 | **`22`**: four jobs green, as pinned, `hashmap_fmt.h` without a finding. | another finding | H: the rule read |
+
+**Not predicted**: times.
+
+### What follows
+
+'78 is done. A comment in `update.sh` lists the steps that use it and is two
+short now; it is mended when that file next changes.
