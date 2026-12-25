@@ -81487,6 +81487,7 @@ author's word: '69 waits for it, and the dsPIC stays compile-only.
 | **ID**         | VERIFY-359 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with VERIFY-356 to VERIFY-358, VERIFY-360 and VERIFY-361 and their changes; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: D1 to D6 MATCH. CLOSED: six of six ("Scored", below). Four of the five models can be committed; the e200's is wrong and is left out. The Status above is the record as committed. |
 | **Baseline**   | `10` #36, green: the eight committed models regenerate the same. |
 | **Scope**      | `machdeps.yml`, a job more, `machdeps-more`; `tools/machdeps/generate.sh`, `line.py`, new, and `README.md`. No file of the library changes, and no committed model. |
 | **Category**   | To-do item '70, its measure. |
@@ -81537,6 +81538,28 @@ macros.
 The models that hold are committed with the drift check, and what is proved
 at them, the ten units of `core/` as at the other ILP32 and LP64 models or
 fewer, is decided then.
+
+### Scored (2026-12-25)
+
+The push is VERIFY-356's, whose close names its commits and runs.
+
+| # | scored |
+|---|--------|
+| D1 | **MATCH.** All three. |
+| D2 | **MATCH.** All four. |
+| D3 | **MATCH.** Generated, and wrong (below). |
+| D4 | **MATCH.** As predicted at each, the byte orders and plain `char` too. |
+| D5 | **MATCH.** The ten at each of the five. |
+| D6 | **MATCH.** `10`'s drift job green. |
+
+Six of six. No prediction asked whether the e200's model is right, and it is
+not: `make-machdep`, with GCC 4.9.4, took the first candidate where it could
+not decide, so every alignment is 1 and `ssize_t` is a `char`. Its data model
+is the PowerPC's that is committed already, so nothing is lost by leaving it
+out. TriCore's aligns `long long` and `double` at 4, which no committed model
+does.
+
+**Closed.**
 
 ---
 
