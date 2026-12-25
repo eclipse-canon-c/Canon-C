@@ -82210,3 +82210,46 @@ The push is VERIFY-365's, whose close names its commits and runs.
 Two of two.
 
 **Closed.**
+
+---
+
+## VERIFY-368: Pre-registration — The Proofs at LEON3 and TriCore Are Held to Pins
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-368 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-365 to VERIFY-367 and with VERIFY-369; none has run in CI. |
+| **Baseline**   | ffd08131 (VERIFY-367's change), its twenty workflows green: `1` #192, `2` #279, `3` #198, `4` #169, `5` #171, `6` #177, `7` #71, `8` #390, `9` #87, `10` #39, `11` #41, `13` #53, `14` #64, `15` #43, `16` #37, `17` #110, `18` #36, `19` #26, `21` #10, `22` #6. |
+| **Scope**      | `tools/machdeps/pins/`, a class more, `ilp32s`, eleven files; `tools/machdeps/check_pins.py`; `tools/eva/eva.py`, its check; `proofs-machdeps.yml`; `docs/architectures.md`, `docs/verification.md`, three READMEs. |
+| **Category**   | To-do item '70, its last part, from VERIFY-366. |
+
+### What changes
+
+`11 · Proofs: machine models` measured `core/` at LEON3 and TriCore and
+compared it with the ILP32 class's pins without failing. The two gave the
+same result (VERIFY-366): eight units those pins, and arena, pool and region
+two goals more. They are a class now, `ilp32s`, ILP32 with a signed `char`,
+with a pin for each unit, and a job fails where its unit differs, as the
+other 99 do. `check_pins.py` reads the eleven: each goal they leave is one
+that the unit's x86-64 job pins, where `char` is signed too, and so is argued.
+
+Eva runs at x86-64 and the nine models it had. `eva.py check` compares its
+models with that workflow's, and leaves the class `ilp32s` out.
+
+### Measured here
+
+- `check_pins.py`: 72 files, 0 problems; `eva.py check`: 0 problems.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| N1 | **`11`**: 121 jobs, all green, none with an annotation of a step that failed. | a red job, or such an annotation | H: the pins are what #41 gave |
+| N2 | **`8`**: green, the pins' step with "72 files, 1 goal(s) argued, 0 problem(s)". | another line | H: run here |
+
+**Not predicted**: times.
+
+### What follows
+
+'70 is done when these hold.
