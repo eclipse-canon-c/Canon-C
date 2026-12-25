@@ -332,8 +332,8 @@ measured where the list says so:
 | PowerPC 32, Linux | ILP32, big | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
 | PowerPC 32 (Frama-C's `ppc_32`) | ILP32, big | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
 | x86-64, Windows (Frama-C's `msvc_x86_64`) | LLP64, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml`, and `memory.h` and `bits.h` again in `frama-c-win64` |
-| SPARC LEON3, bare metal | ILP32, big, plain `char` signed | measured, not held yet: the ten `core/` units and compare.h's order (VERIFY-366) | `proofs-machdeps.yml` |
-| TriCore TC39x, bare metal | ILP32, little, `long long` and `double` aligned at 4 | measured, not held yet: the ten `core/` units and compare.h's order (VERIFY-366) | `proofs-machdeps.yml` |
+| SPARC LEON3, bare metal | ILP32, big, plain `char` signed | the ten `core/` units and compare.h's order (VERIFY-368) | `proofs-machdeps.yml` |
+| TriCore TC39x, bare metal | ILP32, little, `long long` and `double` aligned at 4 | the ten `core/` units and compare.h's order (VERIFY-368) | `proofs-machdeps.yml` |
 | x86, 32-bit (Frama-C's `gcc_x86_32`) | ILP32, little | `core/arena.h` only | `frama-c-arena-32` (`proofs-core.yml`) |
 | MSP430X, small memory model (TI's GCC) | `int`, `size_t` and pointers of 16 bits, `long` of 32; little | the units below Tier 1, twelve jobs: `checked.h`, `bits.h`, `compare.h` and its order proof, `slice.h`, `lifetime.h`, `error.h`, `option.h`, `result.h`, `borrow.h`, `diag.h`, the hashmap | `wp-msp430` (`machdeps.yml`), weekly and when they change |
 
@@ -341,8 +341,8 @@ The eight models of `tools/machdeps/` are generated from the targets'
 compilers and checked against them for drift (`machdeps.yml`), as are the
 four of `tools/machdeps/more/`: LEON3, TriCore, and bare-metal AArch64 and
 Cortex-R52, at which nothing is proved, their sizes and alignments being
-RV64's and Cortex-M4's (VERIFY-366). At x86-64 and the nine models of
-`proofs-machdeps.yml` that are held to pins, Coq also proves `bits.h`'s
+RV64's and Cortex-M4's (VERIFY-366). At x86-64 and the first nine
+models of `proofs-machdeps.yml`, not LEON3 and TriCore, Coq also proves `bits.h`'s
 twelve goals the provers leave (`coq.yml`), and Eva runs the 28 programs of
 `tools/eva/` (`eva.yml`), each result pinned.
 

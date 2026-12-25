@@ -1,0 +1,11 @@
+# frama-c-ptr at the two ILP32 models with a signed char: leon3, tricore_tc39xx.
+# VERIFY-368: what 11 · Proofs: machine models #41 gave at both, alike.
+# As the ILP32 class's.
+# The proved line, then each unproved goal (Timeout or Unknown).
+proved 1966 / 1972
+typed_cast_align_down_ensures
+typed_cast_align_padding_ensures
+typed_cast_align_up_ensures
+typed_cast_checked_add_overflow_ensures
+typed_cast_checked_add_u64_overflow_ensures
+typed_cast_ptr_align_padding_nonnull_ensures_part2

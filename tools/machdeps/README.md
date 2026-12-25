@@ -91,7 +91,10 @@ targets' C library headers, installed without the packages apt recommends.
 The proofs at these models are `.github/workflows/proofs-machdeps.yml`,
 enforced on `pins/<unit>.<class>.txt`: for each core/ unit and class of
 models (ilp32, lp64, llp64), the proved line and the unproved goals, which
-phase B's three runs gave alike at every model of the class. The proofs at
+phase B's three runs gave alike at every model of the class. LEON3 and
+TriCore are a class of their own, ilp32s, ILP32 with a signed `char`
+(VERIFY-368): arena, pool and region leave two goals more there, as they do
+at x86-64 and at LLP64, where `char` is signed too. The proofs at
 the MSP430 model are `machdeps.yml`'s job `wp-msp430`, enforced on the pins
 of the 16-bit class, `pins/<unit>.ip16.txt`: for each unit below Tier 1,
 `core/`'s six and six of `semantics/` and `data/`, what VERIFY-192, 194 and

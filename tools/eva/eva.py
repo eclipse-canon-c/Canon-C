@@ -54,7 +54,7 @@ call returns (CHECK) and marks its end (END, eva_program.h).
     eva.py check
         For 8 · Records: every unit of agreement.py has a program here and
         every program a unit; each program includes its unit's file; the
-        models are proofs-machdeps.yml's and x86_64, and eva.yml's matrix
+        models are proofs-machdeps.yml's but LEON3 and TriCore, and x86_64, and eva.yml's matrix
         lists them; each model has a pin file, with a block for every
         program and no other.
 
@@ -115,7 +115,8 @@ PROGRAMS = {
 }
 
 # The machine models: x86_64, Frama-C's default, at which the proof jobs
-# prove every unit, and the nine at which proofs-machdeps.yml proves core/.
+# prove every unit, and the nine at which proofs-machdeps.yml proves core/ (it also does so at
+# LEON3 and TriCore, class ilp32s, since VERIFY-368; Eva does not run there).
 MODELS = {
     'x86_64': ['-machdep', 'x86_64'],
     'cortex_m4': ['-machdep', 'tools/machdeps/machdep_cortex_m4.yaml', '-enums', 'gcc-short-enums'],
@@ -590,8 +591,9 @@ def check():
     with open(wf) as f:
         text = f.read()
     theirs = {}
-    for m in re.finditer(r'-\s*\{\s*name:\s*(\w+),\s*class:\s*\w+,\s*args:\s*"([^"]*)"\s*\}', text):
-        theirs[m.group(1)] = m.group(2).split()
+    for m in re.finditer(r'-\s*\{\s*name:\s*(\w+),\s*class:\s*(\w+),\s*args:\s*"([^"]*)"\s*\}', text):
+        if m.group(2) != 'ilp32s':  # LEON3 and TriCore: the proofs' alone
+            theirs[m.group(1)] = m.group(3).split()
     mine = {k: v for k, v in MODELS.items() if k != 'x86_64'}
     if theirs != mine:
         problems.append(f'the models differ from proofs-machdeps.yml\'s: {sorted(theirs)} / {sorted(mine)}')

@@ -40,7 +40,7 @@ the assertions are its checks.
 - **Natively.** Each program is compiled with GCC (`-std=c11 -Wall -Wextra
   -Werror`, AddressSanitizer and UndefinedBehaviorSanitizer) and run. It must
   return 0: every check holds when the program runs.
-- **Under Eva**, at the ten machine models the proofs use: x86_64, and the
+- **Under Eva**, at ten of the machine models the proofs use: x86_64, and the
   nine of `proofs-machdeps.yml` (Cortex-M4, RV32 and RV64 bare metal, 32-bit
   Arm, RV64 and AArch64 Linux, big-endian 32-bit PowerPC Linux, and
   Frama-C's own `ppc_32` and `msvc_x86_64`). For each program and model it
@@ -169,7 +169,8 @@ that does not reach its end, or is not as pinned, fails its model's job.
 
 Frama-C 25 needs `EVA_FRAMAC_ARGS=-c11`, which 29, the CI's, does not.
 `8 · Records` runs `eva.py check`: every unit has a program and every program
-includes its unit's file; the models are the proofs' and the workflow's;
+includes its unit's file; the models are the workflow's, and the proofs'
+but LEON3 and TriCore (class ilp32s), which Eva does not run at;
 every model has a pin file, with a block for every program.
 
 ## Code scanning (VERIFY-082)

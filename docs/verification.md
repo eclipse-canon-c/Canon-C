@@ -1053,7 +1053,9 @@ core/ and core/primitives/ are proved at each of these, by their x86_64
 commands with the model added (`11 · Proofs: machine models`, run when
 core/ or the models change). Since VERIFY-084 so is the order of compare.h's
 comparators (`frama-c-compare-order`, below): 99 jobs; and since VERIFY-366 22
-more, at SPARC LEON3 and TriCore, measured and not held to pins yet.
+more, at SPARC LEON3 and TriCore, held since VERIFY-368 to pins of their own
+class, ILP32 with a signed `char`: the ILP32 class's, and in arena, pool and
+region the two goals that a signed `char` leaves open (below).
 
 | class | models | pins |
 |-------|--------|------|

@@ -4,13 +4,14 @@
 VERIFY-060, phase C. The pins of 11 · Proofs: machine models are
 tools/machdeps/pins/<unit>.<class>.txt: for each core/ unit, and since
 VERIFY-084 the order driver of compare.h's comparators (compare-order), and
-each class of models (ilp32, lp64, llp64), the proved line and the goals
+each class of models (ilp32, ilp32s, ILP32 with a signed char, since
+VERIFY-368, lp64, llp64), the proved line and the goals
 left unproved. Since VERIFY-197 the 16-bit class too, ip16, of
 10 · Machine models' proofs at MSP430X's small model: the units below
 Tier 1, which refuses a size_t below 32 bits, core/'s and six of
 semantics/ and data/. Since VERIFY-212 the Cortex-M4 class too, cortex_m4,
 of its proofs at Cortex-M4 of the sixteen units of semantics/ and data/,
-which 11 does not prove. This checks that the 61 files are there and read,
+which 11 does not prove. This checks that the 72 files are there and read,
 and that each goal they leave unproved is one the unit's x86_64 job pins
 too, as tools/record_coverage.py reads the proof workflows. Each x86_64 residual is
 argued in docs/deviations.md (record coverage checks that), so a model's
@@ -38,7 +39,7 @@ import sys
 
 UNITS = ['checked', 'bits', 'compare', 'ptr', 'slice', 'memory', 'arena',
          'pool', 'region', 'lifetime', 'compare-order']
-CLASSES = ['ilp32', 'lp64', 'llp64']
+CLASSES = ['ilp32', 'ilp32s', 'lp64', 'llp64']
 # The 16-bit class (VERIFY-197): the units below Tier 1.
 UNITS16 = ['checked', 'bits', 'compare', 'slice', 'lifetime', 'compare-order',
            'error', 'option', 'result', 'borrow', 'diag', 'hashmap']
