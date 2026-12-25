@@ -82281,6 +82281,7 @@ Two of two.
 | **ID**         | VERIFY-369 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-365 to VERIFY-367 and with VERIFY-368; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: P1 to P9 MATCH. CLOSED: nine of nine ("Scored", below). '72 and '73 are done: the views and the typed functions are proved but for nine goals, argued above, which CBMC checks. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-368's. |
 | **Scope**      | `data/vec/vec.h` and `data/priority_queue.h`, contracts in two macros' bodies and two predicates; two families more of `7 · Proofs: -CC`, `vec_slice` and `pq`, with their drivers and pins; `tools/cbmc/vec_slice.c` and `pq_typed.c`, and a job each in `18 · CBMC`; `tools/probes/change/steps`; the documents that name them. |
 | **Category**   | To-do items '72 and '73, measured by VERIFY-360. |
@@ -82375,3 +82376,23 @@ bytes, checks each of the nine calls.
 
 '72 and '73 are done when these hold. Then `algo/`'s contracts are next, and
 `util/`'s.
+
+### Scored (2026-12-25)
+
+The push is VERIFY-368's, whose close names its commits and runs.
+
+| # | scored |
+|---|--------|
+| P1 | **MATCH.** Nineteen, all but `12`, `19` and `20`, by the last commit. |
+| P2 | **MATCH.** 83 / 84, the one as pinned. |
+| P3 | **MATCH.** 215 / 223, the eight as pinned. |
+| P4 | **MATCH.** The seven at their pins; `6` too, `frama-c-priority-queue` 4742 / 4780. |
+| P5 | **MATCH.** 24 green; one harness and six verified, each control refuted. |
+| P6 | **MATCH.** MISRA 69 and 70 as pinned; MC/DC 2346 / 2460. |
+| P7 | **MATCH.** As pinned. |
+| P8 | **MATCH.** As pinned; `16` ran its 28 units. |
+| P9 | **MATCH.** Nothing else differs, but that one native 32-bit Arm job of `2` met a processor that starts no such code, and says so: not predicted. |
+
+Nine of nine.
+
+**Closed.**
