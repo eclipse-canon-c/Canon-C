@@ -81004,6 +81004,7 @@ queries.
 | **ID**         | VERIFY-354 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with it, the closes of VERIFY-352 and VERIFY-353, and VERIFY-355 and its change; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: Y1 to Y4, Y6 and Y7 MATCH, Y5 MISS. CLOSED: six of seven ("Scored", below). `hashmap_insert` that gives a key the map has its new value at the load limit too is proved whole in the copy, each goal by one prover at least. It has 26 goals more, not 27. VERIFY-356 makes the change with these figures. The Status above is the record as committed. |
 | **Baseline**   | eb9f57f8 (VERIFY-353's change): `22` #2 and `8` #386, green. `9` #57 (VERIFY-186), the last run of `hmframe-probe`; `13` #50, the last of `frama-c-hashmap`'s agreement: no difference from its pins. |
 | **Scope**      | `tools/probes/verify-184/`: `insert.diff`, new, `hmframe_probe.py`, `steps` and `README.md`. No file of the library or the workflows changes. |
 | **Category**   | To-do item '102, by the author's answer of 2026-12-25, before the change itself. |
@@ -81069,6 +81070,37 @@ then brings with it, as VERIFY-186 did for VERIFY-187.
 
 **Not predicted**: which provers prove the new goals, which is what the
 agreement's pins need; times.
+
+### Scored (2026-12-25)
+
+The push is six commits, bdff3145, the close of VERIFY-353, among them, and
+547bbf05 the last: `22` #3, `8` #387 and `9` #84, all green, and none at an
+earlier commit.
+
+| # | scored |
+|---|--------|
+| Y1 | **MATCH.** `9`, `22` and `8`, by the last commit; in `9`, `hmframe-probe` and no other probe. |
+| Y2 | **MATCH.** Green; three notices, "hmframe probe C alone", "hmframe probe N alone" and "hmframe probe N against C"; the longest of the six runs took 344 s. |
+| Y3 | **MATCH.** C: 823 goals, all proved. By one prover or two: the names in `frama-c-hashmap`'s pins for the two functions, and one of the slow ones with another prover than there. |
+| Y4 | **MATCH.** "proved 849 / 849" by Alt-Ergo alone, 843 by Z3, 848 by CVC5; none is left to nobody. |
+| Y5 | **MISS.** 26 more: 849 against 823. |
+| Y6 | **MATCH.** "hashmap_insert_room_ensures_part6: three -> two:Alt-Ergo+CVC5", and `part5` is WP's own now. No goal of the loop changed its class. |
+| Y7 | **MATCH.** `22` as VERIFY-355's Z2; `8` green, no annotation, none of the lines run here missing. |
+
+Six of seven.
+
+**The miss.** I counted three calls more that must not exit. Two are new,
+`hashmap_get_or_null` and the `Ok(false)`; the third, the error, was at the
+limit before, and moved. The other counts are as they were said: ten goals of
+`full`, three of `room`, one of `invalid`, four and two of the frame, two
+requirements, two checks of memory.
+
+**Seen beside it.** The job has one warning, of the step that keeps the
+probe's files: it looks for the names of an earlier run and finds none. The
+log and the notices have all that is used here, and the general probe of
+VERIFY-360 keeps every run's.
+
+**Closed.**
 
 ---
 
