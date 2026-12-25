@@ -53,7 +53,6 @@
 #if defined(__GNUC__) || defined(__clang__)
     #define CANON_MAYBE_UNUSED __attribute__((unused))
 #else
-
     #define CANON_MAYBE_UNUSED
 #endif
 
