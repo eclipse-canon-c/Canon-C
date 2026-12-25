@@ -82220,6 +82220,7 @@ Two of two.
 | **ID**         | VERIFY-368 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-365 to VERIFY-367 and with VERIFY-369; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: N1 and N2 MATCH. CLOSED: two of two ("Scored", below). '70 is done. The Status above is the record as committed. |
 | **Baseline**   | ffd08131 (VERIFY-367's change), its twenty workflows green: `1` #192, `2` #279, `3` #198, `4` #169, `5` #171, `6` #177, `7` #71, `8` #390, `9` #87, `10` #39, `11` #41, `13` #53, `14` #64, `15` #43, `16` #37, `17` #110, `18` #36, `19` #26, `21` #10, `22` #6. |
 | **Scope**      | `tools/machdeps/pins/`, a class more, `ilp32s`, eleven files; `tools/machdeps/check_pins.py`; `tools/eva/eva.py`, its check; `proofs-machdeps.yml`; `docs/architectures.md`, `docs/verification.md`, three READMEs. |
 | **Category**   | To-do item '70, its last part, from VERIFY-366. |
@@ -82253,6 +82254,23 @@ models with that workflow's, and leaves the class `ilp32s` out.
 ### What follows
 
 '70 is done when these hold.
+
+### Scored (2026-12-25)
+
+The push is seven commits, the close of VERIFY-365 the first and 7ec0a4c3 the
+last. It started nineteen workflows, all green, and none at an earlier
+commit: `1` #193, `2` #280, `3` #199, `4` #170, `5` #172, `6` #178, `7` #72,
+`8` #391, `9` #88, `10` #40, `11` #42, `13` #54, `14` #65, `15` #44,
+`16` #38, `17` #111, `18` #37, `21` #11 and `22` #7.
+
+| # | scored |
+|---|--------|
+| N1 | **MATCH.** 121 green, no step failed; the 22 at LEON3 and TriCore as their own class's pins. |
+| N2 | **MATCH.** The line as predicted. |
+
+Two of two.
+
+**Closed.**
 
 ---
 
