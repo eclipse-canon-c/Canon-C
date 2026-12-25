@@ -136,6 +136,9 @@ name: "18 · CBMC"
 # (tools/cbmc/vec_slice.c), and pq_int_push, _push_result, _pop, _pop_option,
 # _peek and _peek_option (tools/cbmc/pq_typed.c), on queues of up to 4
 # elements, their order and their elements after each call.
+# VERIFY-370: algo/'s twenty-one functions, each against what its header says
+# it does, on arrays of up to 5 elements, the longer sorts of 10 and 16, for
+# any predicate, comparator and mapping (tools/cbmc/algo.c).
 # VERIFY-311 ('93, the author's choice of 2026-12-19): saturating.h's thirty
 # functions, a header of its own beside checked.h, each result against the
 # exact one, computed twice as wide and clamped to the type's range
@@ -159,6 +162,7 @@ on:
       - '.github/workflows/cbmc.yml'
       - '.github/actions/apt-install/**'
       - 'tools/cbmc/**'
+      - 'algo/**'
       - 'core/primitives/bits.h'
       - 'core/primitives/checked.h'
       - 'core/primitives/saturating.h'
@@ -205,6 +209,7 @@ on:
       - '.github/workflows/cbmc.yml'
       - '.github/actions/apt-install/**'
       - 'tools/cbmc/**'
+      - 'algo/**'
       - 'core/primitives/bits.h'
       - 'core/primitives/checked.h'
       - 'core/primitives/saturating.h'
@@ -899,6 +904,33 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cbmc-pq-typed
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-algo:
+    name: "cbmc: algo/, its twenty-one functions (VERIFY-370, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "algo/'s functions under CBMC (VERIFY-370, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/algo.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-algo
           path: cbmc_out/
           if-no-files-found: warn
           retention-days: 90

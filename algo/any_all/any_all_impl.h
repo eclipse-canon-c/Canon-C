@@ -102,6 +102,14 @@
  * - Space:      O(1) — no allocation, no recursion, constant stack frame
  * - Pred calls: 0 (len == 0) to n (no match); never called with NULL elem
  */
+/*@
+    requires algo_span(base, len, elem_size);
+    requires len == 0 || \valid_read((char*)base + (0 .. len * elem_size - 1));
+    requires CANON_WP_PRED_IS_(pred);
+    assigns \nothing;
+    ensures \result <==> \exists integer j; 0 <= j < len &&
+            algo_matches(pred, algo_at(base, j, elem_size), (char*)ctx);
+ */
 ALGO_ANY_ALL_LINKAGE bool algo_any(
     borrowed(const void*) base,
     usize                 len,
@@ -113,8 +121,16 @@ ALGO_ANY_ALL_LINKAGE bool algo_any(
     require_msg(pred      != NULL, "algo_any: pred cannot be NULL");
     require_msg(elem_size >  0u,    "algo_any: elem_size must be > 0");
 
+    /*@ loop invariant 0 <= i <= len;
+        loop invariant \forall integer j; 0 <= j < i ==>
+                       !algo_matches(pred, algo_at(base, j, elem_size), (char*)ctx);
+        loop assigns i;
+        loop variant len - i;
+     */
     for (usize i = 0; i < len; i++) {
-        if (pred(ptr_elem_const(base, i, elem_size), ctx)) { return true; }
+        const void* elem = ptr_elem_const(base, i, elem_size);
+        /*@ calls algo_any_pred; */
+        if (pred(elem, ctx)) { return true; }
     }
     return false;
 }
@@ -154,6 +170,14 @@ ALGO_ANY_ALL_LINKAGE bool algo_any(
  * - Space:      O(1) — no allocation, no recursion, constant stack frame
  * - Pred calls: 0 (len == 0) to n (all pass); never called with NULL elem
  */
+/*@
+    requires algo_span(base, len, elem_size);
+    requires len == 0 || \valid_read((char*)base + (0 .. len * elem_size - 1));
+    requires CANON_WP_PRED_IS_(pred);
+    assigns \nothing;
+    ensures \result <==> \forall integer j; 0 <= j < len ==>
+            algo_matches(pred, algo_at(base, j, elem_size), (char*)ctx);
+ */
 ALGO_ANY_ALL_LINKAGE bool algo_all(
     borrowed(const void*) base,
     usize                 len,
@@ -165,8 +189,16 @@ ALGO_ANY_ALL_LINKAGE bool algo_all(
     require_msg(pred      != NULL, "algo_all: pred cannot be NULL");
     require_msg(elem_size >  0u,    "algo_all: elem_size must be > 0");
 
+    /*@ loop invariant 0 <= i <= len;
+        loop invariant \forall integer j; 0 <= j < i ==>
+                       algo_matches(pred, algo_at(base, j, elem_size), (char*)ctx);
+        loop assigns i;
+        loop variant len - i;
+     */
     for (usize i = 0; i < len; i++) {
-        if (!pred(ptr_elem_const(base, i, elem_size), ctx)) { return false; }
+        const void* elem = ptr_elem_const(base, i, elem_size);
+        /*@ calls algo_any_pred; */
+        if (!pred(elem, ctx)) { return false; }
     }
     return true; /* vacuous truth when len == 0 */
 }

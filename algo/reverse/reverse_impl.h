@@ -112,6 +112,11 @@
  * - Time:  O(n) — exactly ⌊n/2⌋ swaps, each copying 3 × elem_size bytes
  * - Space: O(1) — mem_swap's stack buffer, CANON_MEM_SWAP_MAX bytes
  */
+/*@
+    requires algo_span(array, len, elem_size);
+    requires len == 0 || \valid((char*)array + (0 .. len * elem_size - 1));
+    assigns ((char*)array)[0 .. len * elem_size - 1];
+ */
 ALGO_REVERSE_LINKAGE void algo_reverse(
     borrowed(void*) array,
     usize           len,
@@ -124,11 +129,29 @@ ALGO_REVERSE_LINKAGE void algo_reverse(
 
     if (len < 2u) { return; }
 
+    /*@ assert fits: (len - 1) * elem_size + elem_size <= len * elem_size && len * elem_size <= CANON_USIZE_MAX; */
     u8* left  = (u8*)array;
     u8* right = (u8*)array + (len - 1u) * elem_size;
 
+    /*@ ghost usize lo = 0; */
+    /*@ ghost usize hi = len - 1; */
+    /*@ loop invariant ends: lo + hi == len - 1 && 0 <= lo && 0 <= hi;
+        loop invariant at_left: left == (u8*)array + lo * elem_size;
+        loop invariant at_right: right == (u8*)array + hi * elem_size;
+        loop assigns lo, hi, left, right, ((char*)array)[0 .. len * elem_size - 1];
+        loop variant hi;
+     */
     while (left < right) {
         usize done = 0;
+        /*@ assert order: lo * elem_size < hi * elem_size; */
+        /*@ assert apart: lo < hi; */
+        /*@ assert first: 0 <= lo * elem_size; */
+        /*@ assert slots: lo * elem_size + elem_size <= hi * elem_size; */
+        /*@ assert last: hi * elem_size + elem_size <= len * elem_size; */
+        /*@ loop invariant 0 <= done <= elem_size;
+            loop assigns done, ((char*)array)[0 .. len * elem_size - 1];
+            loop variant elem_size - done;
+         */
         while (done < elem_size) {
             usize rest  = elem_size - done;
             usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
@@ -137,6 +160,8 @@ ALGO_REVERSE_LINKAGE void algo_reverse(
         }
         left  += elem_size;
         right -= elem_size;
+        /*@ ghost lo++; */
+        /*@ ghost hi--; */
     }
 }
 
@@ -172,6 +197,13 @@ ALGO_REVERSE_LINKAGE void algo_reverse(
  * - Time:  O(n/2) comparisons in the worst case; O(1) on first mismatch
  * - Space: O(1) — no allocation
  */
+/*@
+    requires algo_span(array, len, elem_size);
+    requires len == 0 || \valid_read((char*)array + (0 .. len * elem_size - 1));
+    requires CANON_WP_CMP_IS_(cmp);
+    assigns \nothing;
+    ensures \result <==> \forall integer j; 0 <= j < len - 1 - j ==> algo_order(cmp, algo_at(array, j, elem_size), algo_at(array, len - 1 - j, elem_size), (char*)ctx) == 0;
+ */
 ALGO_REVERSE_LINKAGE bool algo_is_palindrome(
     borrowed(const void*)   array,
     usize                   len,
@@ -188,10 +220,17 @@ ALGO_REVERSE_LINKAGE bool algo_is_palindrome(
     usize left_idx  = 0;
     usize right_idx = len - 1u;
 
+    /*@ loop invariant 0 <= left_idx < len && right_idx == len - 1 - left_idx;
+        loop invariant \forall integer j; 0 <= j < left_idx ==> algo_order(cmp, algo_at(array, j, elem_size), algo_at(array, len - 1 - j, elem_size), (char*)ctx) == 0;
+        loop assigns left_idx, right_idx;
+        loop variant right_idx;
+     */
     while (left_idx < right_idx) {
-        if (cmp(ptr_elem_const(array, left_idx,  elem_size),
-                ptr_elem_const(array, right_idx, elem_size),
-                ctx) != 0) {
+        const void* left  = ptr_elem_const(array, left_idx,  elem_size);
+        const void* right = ptr_elem_const(array, right_idx, elem_size);
+        /*@ calls algo_any_cmp; */
+        if (cmp(left, right, ctx) != 0) {
+            /*@ assert differs: 0 <= left_idx < len - 1 - left_idx && algo_order(cmp, algo_at(array, left_idx, elem_size), algo_at(array, len - 1 - left_idx, elem_size), (char*)ctx) != 0; */
             return false;
         }
         ++left_idx;

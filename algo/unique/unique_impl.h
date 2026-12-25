@@ -122,6 +122,14 @@
  * - Time:  O(n) — single pass, at most n-1 comparisons
  * - Space: O(1) — no allocation; at most n-1 element copies
  */
+/*@
+    requires algo_span(array, len, elem_size);
+    requires len == 0 || \valid((char*)array + (0 .. len * elem_size - 1));
+    requires CANON_WP_CMP_IS_(cmp);
+    assigns ((char*)array)[0 .. len * elem_size - 1];
+    ensures len > 0 ==> 1 <= \result <= len;
+    ensures len == 0 ==> \result == 0;
+ */
 ALGO_UNIQUE_LINKAGE usize algo_unique(
     borrowed(void*)         array,
     usize                   len,
@@ -137,14 +145,21 @@ ALGO_UNIQUE_LINKAGE usize algo_unique(
 
     usize write = 1;
 
+    /*@ loop invariant 1 <= write <= read <= len;
+        loop assigns read, write, ((char*)array)[0 .. len * elem_size - 1];
+        loop variant len - read;
+     */
     for (usize read = 1; read < len; ++read) {
         const void* prev = ptr_elem_const(array, write - 1u, elem_size);
         const void* curr = ptr_elem_const(array, read,      elem_size);
 
+        /*@ calls algo_any_cmp; */
         if (cmp(prev, curr, ctx) != 0) {
             /* curr differs from the last unique element — keep it */
             if (write != read) {
                 /* avoid self-copy when no duplicates have been seen yet */
+                /*@ assert slot: 0 <= write * elem_size && write * elem_size + elem_size <= read * elem_size; */
+                /*@ assert last: read * elem_size + elem_size <= len * elem_size; */
                 mem_copy(ptr_elem(array, write, elem_size), curr, elem_size);
             }
             ++write;

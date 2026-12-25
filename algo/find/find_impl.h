@@ -105,6 +105,28 @@
  * - Outputs:    out_index and out_elem are optional (NULL skips the write);
  *                neither is written on no match — always check the bool return
  */
+/*@
+    requires algo_span(base, len, elem_size);
+    requires len == 0 || \valid_read((char*)base + (0 .. len * elem_size - 1));
+    requires CANON_WP_PRED_IS_(pred);
+    requires out_index == \null || \valid(out_index);
+    requires out_elem == \null || \valid(out_elem);
+    requires out_index == \null || out_elem == \null || \separated(out_index, out_elem);
+    assigns *out_index, *out_elem;
+    behavior found:
+      assumes \exists integer j; 0 <= j < len && algo_matches(pred, algo_at(base, j, elem_size), (char*)ctx);
+      ensures \result == \true;
+      ensures out_index != \null ==> 0 <= *out_index < len;
+      ensures out_index != \null ==> algo_matches{Pre}(pred, algo_at(base, *out_index, elem_size), (char*)ctx);
+      ensures out_index != \null ==> \forall integer j; 0 <= j < *out_index ==>
+              !algo_matches{Pre}(pred, algo_at(base, j, elem_size), (char*)ctx);
+    behavior none:
+      assumes \forall integer j; 0 <= j < len ==> !algo_matches(pred, algo_at(base, j, elem_size), (char*)ctx);
+      assigns \nothing;
+      ensures \result == \false;
+    complete behaviors;
+    disjoint behaviors;
+ */
 ALGO_FIND_LINKAGE bool algo_find(
     borrowed(const void*)   base,
     usize                   len,
@@ -120,9 +142,16 @@ ALGO_FIND_LINKAGE bool algo_find(
 
     if (len == 0u) { return false; }
 
+    /*@ loop invariant 0 <= i <= len;
+        loop invariant \forall integer j; 0 <= j < i ==> !algo_matches(pred, algo_at(base, j, elem_size), (char*)ctx);
+        loop assigns i;
+        loop variant len - i;
+     */
     for (usize i = 0; i < len; i++) {
         const void* elem = ptr_elem_const(base, i, elem_size);
+        /*@ calls algo_any_pred; */
         if (pred(elem, ctx)) {
+            /*@ assert hit: 0 <= i < len && algo_matches(pred, algo_at(base, i, elem_size), (char*)ctx); */
             if (out_index != NULL) { *out_index = i; }
             if (out_elem != NULL) {
                 /* Copied, not assigned: ALGO_FIND_TYPED gives the address of

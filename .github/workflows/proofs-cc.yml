@@ -56,6 +56,7 @@ on:
       - 'core/**'
       - 'semantics/**'
       - 'data/**'
+      - 'algo/**'
       - 'vmacros/vdrivers/*_cc_experiment.h'
       - 'vmacros/vdrivers/cc_pins/*.txt'
       - '.github/workflows/proofs-cc.yml'
@@ -186,6 +187,11 @@ jobs:
           # driver job: these contracts are stated in the macro alone.
           - { family: vec_slice, model: "Typed+Cast", budget: 120, driver_job: "", proved: "83 / 84", unproved: 1, fct: "vec_int_as_slice,vec_int_as_slice_full,vec_int_as_bytes" }
           - { family: pq, model: "Typed+Cast", budget: 120, driver_job: "", proved: "215 / 223", unproved: 8, fct: "pq_int_init,pq_int_heapify,pq_int_push_result,pq_int_pop_option,pq_int_peek_option,pq_int_remove_at_result,pq_int_push,pq_int_pop,pq_int_peek,pq_int_remove_at,pq_int_len,pq_int_capacity,pq_int_remaining,pq_int_is_empty,pq_int_is_full,pq_int_as_bytes,pq_int_as_cbytes" }
+          # algo: VERIFY-370, measured first: the gate reports, and does not fail.
+          # algo/'s 21 functions, their contracts in the headers, for any
+          # callback that writes nothing (compare.h) and any mapping that
+          # writes one element (map_impl.h). -CC for option_usize's contracts.
+          - { family: algo, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "algo_any,algo_all,algo_find,algo_filter,algo_unique,algo_map,algo_map_inplace,algo_reverse,algo_is_palindrome,algo_lower_bound_,algo_lower_bound,algo_upper_bound,algo_find_sorted,algo_binary_search,algo_equal_range,algo_sort_swap_,algo_insertion_sort_range_,algo_merge_,algo_merge_sort_range_,algo_sort,algo_is_sorted" }
     steps:
       - uses: actions/checkout@v6
 
@@ -300,6 +306,7 @@ jobs:
           echo "==============================================================="
 
       - name: "Gates 0-3: proved line, zero refutations, exact count, roll-call (ENFORCED)"
+        continue-on-error: ${{ matrix.measured == true }}
         shell: bash
         run: |
           OUT="wp_cc_${{ matrix.family }}_output.txt"

@@ -139,6 +139,16 @@
  *                       for an element that stays in its place
  * - Stability:  relative order of matching elements is always preserved
  */
+/*@
+    requires algo_span(base, len, elem_size) && algo_span(out, out_cap, elem_size);
+    requires len == 0 || \valid_read((char*)base + (0 .. len * elem_size - 1));
+    requires out_cap == 0 || \valid((char*)out + (0 .. out_cap * elem_size - 1));
+    requires out == base ||
+             \separated((char*)out + (0 .. out_cap * elem_size - 1), (char*)base + (0 .. len * elem_size - 1));
+    requires CANON_WP_PRED_IS_(pred);
+    assigns ((char*)out)[0 .. out_cap * elem_size - 1];
+    ensures \result <= len && \result <= out_cap;
+ */
 ALGO_FILTER_LINKAGE usize algo_filter(
     borrowed(void*)        out,
     usize                  out_cap,
@@ -156,10 +166,18 @@ ALGO_FILTER_LINKAGE usize algo_filter(
     if ((len == 0u) || (out_cap == 0u)) { return 0u; }
 
     usize written = 0;
+    /*@ loop invariant 0 <= written <= i <= len && written < out_cap;
+        loop assigns i, written, ((char*)out)[0 .. out_cap * elem_size - 1];
+        loop variant len - i;
+     */
     for (usize i = 0; i < len; i++) {
         const void* elem = ptr_elem_const(base, i, elem_size);
+        /*@ calls algo_any_pred; */
         if (pred(elem, ctx)) {
             void* slot = ptr_elem(out, written, elem_size);
+            /*@ assert in_out: 0 <= written * elem_size && written * elem_size + elem_size <= out_cap * elem_size; */
+            /*@ assert in_base: i * elem_size + elem_size <= len * elem_size; */
+            /*@ assert apart: written < i ==> written * elem_size + elem_size <= i * elem_size; */
             if (slot != elem) { mem_copy(slot, elem, elem_size); }
             written++;
             if (written >= out_cap) { break; } /* output full — stop */

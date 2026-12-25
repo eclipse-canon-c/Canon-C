@@ -92,7 +92,8 @@ the header's own functions, it having no file of names (VERIFY-261);
 array.c on the same two, its names its header's at its 'instance';
 hashmap.c, borrow.c, vec_fmt.c and priority_queue.c on one (VERIFY-262);
 vec_slice.c and pq_typed.c on one, their names their header's at their
-'instance' (VERIFY-369).
+'instance' (VERIFY-369); algo.c on one, for the functions of algo/'s eight
+*_impl.h files (VERIFY-370).
 Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
@@ -357,6 +358,17 @@ UNITS = {
         # checks that they need no more.
         'flags': ['--unwindset', 'pq_sift_up_.1:4,pq_sift_down_.1:4'],
     },
+    # algo/'s twenty-one functions, in eight headers: 'more' are the others
+    # (VERIFY-370).
+    'tools/cbmc/algo.c': {
+        'header': 'algo/any_all/any_all_impl.h',
+        'more': [f'algo/{m}/{m}_impl.h' for m in ('filter', 'find', 'map', 'reverse', 'search',
+                                                  'sort', 'unique')],
+        'title': 'algo',
+        'paths': {'default': []},
+        'unwind': '20',     # no loop here turns more often
+        'flags': ['--object-bits', '12'],
+    },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
          '--undefined-shift-check', '--div-by-zero-check',
@@ -410,8 +422,9 @@ CONTROL = re.compile(r'^void (control_\w+)\(void\)', re.M)
 # A name a macro builds with ## counts as its instance's (UNITS' 'instance').
 # A function defined at a line's start; its return type may be
 # ownership.h's borrowed(T) or owned(T), as array.h's views' are, and then
-# the name is the one after it (VERIFY-262).
-FUNCTION = re.compile(r'^static inline (?:[^(]|\b(?:borrowed|owned)\([^()]*\))*?(?<![\w#])'
+# the name is the one after it (VERIFY-262). algo/'s are of the linkage the
+# file that includes them gives (VERIFY-370).
+FUNCTION = re.compile(r'^(?:static inline|ALGO_[A-Z_]+_LINKAGE) (?:[^(]|\b(?:borrowed|owned)\([^()]*\))*?(?<![\w#])'
                       r'(?!(?:borrowed|owned)\()((?:\w|##)+)\(', re.M)
 # A name macro of a header's file of names, its default: a #define at a
 # line's start, not one a comment shows (VERIFY-260).
@@ -437,6 +450,15 @@ def package(name):
     r = sh(['dpkg-query', '-W', '-f=${Version}', name])
     version = r.stdout.strip() if r.returncode == 0 else ''
     return f'{name} package {version}' if version else f'{name} package: not installed'
+
+
+def flags_of(unit):
+    """FLAGS, the bound of --unwind the unit's own where it has one, for of
+    two CBMC takes the first (VERIFY-370); then the unit's own flags."""
+    flags = list(FLAGS)
+    if 'unwind' in UNITS[unit]:
+        flags[flags.index('--unwind') + 1] = UNITS[unit]['unwind']
+    return flags + UNITS[unit].get('flags', [])
 
 
 def versions(unit):
@@ -494,7 +516,9 @@ def problems_of(unit):
     run whose record does not name its harness, a SET_ASIDE property or an
     ABSENT function whose record does not name it."""
     header, paths = UNITS[unit]['header'], UNITS[unit]['paths']
-    funcs = UNITS[unit].get('functions') or functions(header, UNITS[unit].get('instance'))
+    funcs = UNITS[unit].get('functions') or [
+        fn for h in (header, *UNITS[unit].get('more', []))
+        for fn in functions(h, UNITS[unit].get('instance'))]
     found, _ = harnesses(unit)
     named = [fn for _, fn in found]
     names = [name for name, _ in found]
@@ -534,7 +558,7 @@ def run_one(unit, path, name):
     failing properties, seconds), its output written to OUT. With
     properties set aside, verified when exactly those fail."""
     start = time.time()
-    cmd = [CBMC, *INCLUDES, *UNITS[unit]['paths'][path], *FLAGS, *UNITS[unit].get('flags', []),
+    cmd = [CBMC, *INCLUDES, *UNITS[unit]['paths'][path], *flags_of(unit),
            *SOLVERS.get((unit, path, name), []), '--function', name, os.path.join(ROOT, unit)]
     try:
         r = sh(cmd, timeout=TIMEOUT)
@@ -568,11 +592,11 @@ def run_one(unit, path, name):
 
 
 def run(unit):
-    header = os.path.basename(UNITS[unit]['header'])
+    header = UNITS[unit].get('title') or os.path.basename(UNITS[unit]['header'])
     os.makedirs(OUT, exist_ok=True)
     for v in versions(unit):
         print(v)
-    print('Flags: ' + ' '.join(FLAGS + UNITS[unit].get('flags', [])))
+    print('Flags: ' + ' '.join(flags_of(unit)))
     problems, funcs, found = problems_of(unit)
     _, controls = harnesses(unit)
     if not controls:
@@ -739,7 +763,7 @@ def check():
                          f'{spec["header"]} whose goals {spec["goals"][0]} leaves unproved, '
                          f'{len(found)} harness{"" if len(found) == 1 else "es"}')
             continue
-        lines.append(f'{len(funcs)} functions of {spec["header"]}, {len(found)} harnesses')
+        lines.append(f'{len(funcs)} functions of {spec.get("title") or spec["header"]}, {len(found)} harnesses')
     if not os.path.exists(os.path.join(HERE, 'README.md')):
         problems.append('tools/cbmc/README.md: no such file')
     for p in problems:

@@ -163,6 +163,50 @@ typedef int (*algo_cmp_fn)(const void* a, const void* b, void* ctx);
  */
 typedef bool (*algo_pred_fn)(const void* elem, void* ctx);
 
+/* What a callback answers, for the contracts of algo/: a predicate and a
+ * comparator that write nothing, each a function of the memory it is called
+ * in, and of nothing else. */
+/*@ axiomatic AlgoCallbacks {
+      predicate algo_matches{L}(algo_pred_fn pred, char* elem, char* ctx);
+      logic integer algo_order{L}(algo_cmp_fn cmp, char* a, char* b, char* ctx);
+    }
+    // the i-th of the elements of size bytes at base
+    logic char* algo_at(void* base, integer i, integer size) = (char*)base + i * size;
+    // len elements of size bytes at base, or none
+    predicate algo_span(void* base, integer len, integer size) =
+      size > 0 && (len == 0 || (base != \null && len <= CANON_USIZE_MAX / size));
+    // no element after one that does not come before key comes before it: what a
+    // sorted array gives for every key
+    predicate algo_parted{L}(algo_cmp_fn cmp, void* base, integer len, integer size, void* key, void* ctx) =
+      (\forall integer i, j; 0 <= i <= j < len &&
+         algo_order(cmp, algo_at(base, j, size), (char*)key, (char*)ctx) < 0 ==>
+         algo_order(cmp, algo_at(base, i, size), (char*)key, (char*)ctx) < 0) &&
+      (\forall integer i, j; 0 <= i <= j < len &&
+         algo_order(cmp, algo_at(base, j, size), (char*)key, (char*)ctx) <= 0 ==>
+         algo_order(cmp, algo_at(base, i, size), (char*)key, (char*)ctx) <= 0);
+ */
+
+/* The callbacks the proofs of algo/ are for (vmacros/vdrivers/algo_cc_experiment.h,
+ * VERIFY-370): any that write nothing and answer what algo_matches and
+ * algo_order say. Frama-C alone reads these two declarations; no code calls
+ * them, and nothing defines them. The driver makes them the callbacks passed;
+ * without it a contract asks of a callback only that it is not null. */
+#if defined(__FRAMAC__)
+/*@ assigns \nothing;
+    ensures \result <==> algo_matches{Here}(&algo_any_pred, (char*)elem, (char*)ctx); */
+extern bool algo_any_pred(const void* elem, void* ctx);
+/*@ assigns \nothing;
+    ensures \result == algo_order{Here}(&algo_any_cmp, (char*)a, (char*)b, (char*)ctx); */
+extern int algo_any_cmp(const void* a, const void* b, void* ctx);
+#  if defined(CANON_WP_ALGO)
+#    define CANON_WP_PRED_IS_(p) ((p) == &algo_any_pred)
+#    define CANON_WP_CMP_IS_(c)  ((c) == &algo_any_cmp)
+#  else
+#    define CANON_WP_PRED_IS_(p) ((p) != \null)
+#    define CANON_WP_CMP_IS_(c)  ((c) != \null)
+#  endif
+#endif
+
 /* ════════════════════════════════════════════════════════════════════════════
    Unsigned integer comparators
    ════════════════════════════════════════════════════════════════════════════ */

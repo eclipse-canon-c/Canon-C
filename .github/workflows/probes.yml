@@ -80,6 +80,7 @@ on:
       - 'core/**'
       - 'semantics/**'
       - 'data/**'
+      - 'algo/**'
   workflow_dispatch:
 
 permissions:

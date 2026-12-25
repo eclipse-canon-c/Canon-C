@@ -126,6 +126,20 @@ CANON_OPTION(usize)
  * @return First index in [0, len] where array[i] >= key.
  *         Returns len when all elements are strictly less than key.
  */
+/*@
+    requires algo_span(array, len, elem_size) && key != \null;
+    requires len == 0 || \valid_read((char*)array + (0 .. len * elem_size - 1));
+    requires CANON_WP_CMP_IS_(cmp);
+    requires len > 0;
+    assigns \nothing;
+    ensures 0 <= \result <= len;
+    ensures \result > 0 ==> algo_order(cmp, algo_at(array, \result - 1, elem_size), (char*)key, (char*)ctx) < 0;
+    ensures \result < len ==> algo_order(cmp, algo_at(array, \result, elem_size), (char*)key, (char*)ctx) >= 0;
+    behavior sorted:
+      assumes algo_parted(cmp, array, len, elem_size, key, ctx);
+      ensures \forall integer j; 0 <= j < \result ==> algo_order(cmp, algo_at(array, j, elem_size), (char*)key, (char*)ctx) < 0;
+      ensures \forall integer j; \result <= j < len ==> algo_order(cmp, algo_at(array, j, elem_size), (char*)key, (char*)ctx) >= 0;
+ */
 static inline usize algo_lower_bound_(
     const void*     array,
     usize           len,
@@ -137,9 +151,18 @@ static inline usize algo_lower_bound_(
     usize low  = 0;
     usize high = len;
 
+    /*@ loop invariant 0 <= low <= high <= len;
+        loop invariant low > 0 ==> algo_order(cmp, algo_at(array, low - 1, elem_size), (char*)key, (char*)ctx) < 0;
+        loop invariant high < len ==> algo_order(cmp, algo_at(array, high, elem_size), (char*)key, (char*)ctx) >= 0;
+        loop assigns low, high;
+        loop variant high - low;
+     */
     while (low < high) {
         usize mid = low + (high - low) / 2u;
-        if (cmp(ptr_elem_const(array, mid, elem_size), key, ctx) < 0) {
+        const void* elem = ptr_elem_const(array, mid, elem_size);
+        /*@ calls algo_any_cmp; */
+        if (cmp(elem, key, ctx) < 0) {
+            /*@ assert before: algo_order(cmp, algo_at(array, mid, elem_size), (char*)key, (char*)ctx) < 0; */
             low = mid + 1u;
         } else {
             high = mid;
@@ -178,6 +201,19 @@ static inline usize algo_lower_bound_(
  * Performance:
  * - Time:  O(log n) — at most ⌈log₂(n)⌉ + 1 comparisons
  * - Space: O(1)
+ */
+/*@
+    requires algo_span(array, len, elem_size) && key != \null;
+    requires len == 0 || \valid_read((char*)array + (0 .. len * elem_size - 1));
+    requires CANON_WP_CMP_IS_(cmp);
+    assigns \nothing;
+    ensures 0 <= \result <= len;
+    ensures \result > 0 ==> algo_order(cmp, algo_at(array, \result - 1, elem_size), (char*)key, (char*)ctx) < 0;
+    ensures \result < len ==> algo_order(cmp, algo_at(array, \result, elem_size), (char*)key, (char*)ctx) >= 0;
+    behavior sorted:
+      assumes algo_parted(cmp, array, len, elem_size, key, ctx);
+      ensures \forall integer j; 0 <= j < \result ==> algo_order(cmp, algo_at(array, j, elem_size), (char*)key, (char*)ctx) < 0;
+      ensures \forall integer j; \result <= j < len ==> algo_order(cmp, algo_at(array, j, elem_size), (char*)key, (char*)ctx) >= 0;
  */
 ALGO_SEARCH_LINKAGE usize algo_lower_bound(
     borrowed(const void*)   array,
@@ -227,6 +263,19 @@ ALGO_SEARCH_LINKAGE usize algo_lower_bound(
  * - Time:  O(log n)
  * - Space: O(1)
  */
+/*@
+    requires algo_span(array, len, elem_size) && key != \null;
+    requires len == 0 || \valid_read((char*)array + (0 .. len * elem_size - 1));
+    requires CANON_WP_CMP_IS_(cmp);
+    assigns \nothing;
+    ensures 0 <= \result <= len;
+    ensures \result > 0 ==> algo_order(cmp, algo_at(array, \result - 1, elem_size), (char*)key, (char*)ctx) <= 0;
+    ensures \result < len ==> algo_order(cmp, algo_at(array, \result, elem_size), (char*)key, (char*)ctx) > 0;
+    behavior sorted:
+      assumes algo_parted(cmp, array, len, elem_size, key, ctx);
+      ensures \forall integer j; 0 <= j < \result ==> algo_order(cmp, algo_at(array, j, elem_size), (char*)key, (char*)ctx) <= 0;
+      ensures \forall integer j; \result <= j < len ==> algo_order(cmp, algo_at(array, j, elem_size), (char*)key, (char*)ctx) > 0;
+ */
 ALGO_SEARCH_LINKAGE usize algo_upper_bound(
     borrowed(const void*)   array,
     usize                   len,
@@ -245,9 +294,18 @@ ALGO_SEARCH_LINKAGE usize algo_upper_bound(
     usize low  = 0;
     usize high = len;
 
+    /*@ loop invariant 0 <= low <= high <= len;
+        loop invariant low > 0 ==> algo_order(cmp, algo_at(array, low - 1, elem_size), (char*)key, (char*)ctx) <= 0;
+        loop invariant high < len ==> algo_order(cmp, algo_at(array, high, elem_size), (char*)key, (char*)ctx) > 0;
+        loop assigns low, high;
+        loop variant high - low;
+     */
     while (low < high) {
         usize mid = low + (high - low) / 2u;
-        if (cmp(ptr_elem_const(array, mid, elem_size), key, ctx) <= 0) {
+        const void* elem = ptr_elem_const(array, mid, elem_size);
+        /*@ calls algo_any_cmp; */
+        if (cmp(elem, key, ctx) <= 0) {
+            /*@ assert before: algo_order(cmp, algo_at(array, mid, elem_size), (char*)key, (char*)ctx) <= 0; */
             low = mid + 1u;  /* elem <= key: search right */
         } else {
             high = mid;     /* elem >  key: search left  */
@@ -288,6 +346,17 @@ ALGO_SEARCH_LINKAGE usize algo_upper_bound(
  * - Time:  O(log n)
  * - Space: O(1)
  */
+/*@
+    requires algo_span(array, len, elem_size) && key != \null;
+    requires len == 0 || \valid_read((char*)array + (0 .. len * elem_size - 1));
+    requires CANON_WP_CMP_IS_(cmp);
+    assigns \nothing;
+    ensures \result.has_value ==> 0 <= \result.value < len && algo_order(cmp, algo_at(array, \result.value, elem_size), (char*)key, (char*)ctx) == 0;
+    ensures \result.has_value && \result.value > 0 ==> algo_order(cmp, algo_at(array, \result.value - 1, elem_size), (char*)key, (char*)ctx) < 0;
+    behavior sorted:
+      assumes algo_parted(cmp, array, len, elem_size, key, ctx);
+      ensures \result.has_value <==> \exists integer j; 0 <= j < len && algo_order(cmp, algo_at(array, j, elem_size), (char*)key, (char*)ctx) == 0;
+ */
 ALGO_SEARCH_LINKAGE option_usize algo_find_sorted(
     borrowed(const void*)   array,
     usize                   len,
@@ -305,8 +374,10 @@ ALGO_SEARCH_LINKAGE option_usize algo_find_sorted(
 
     usize pos = algo_lower_bound_(array, len, elem_size, key, cmp, ctx);
 
-    if ((pos < len) && (cmp(ptr_elem_const(array, pos, elem_size), key, ctx) == 0)) {
-        return option_usize_some(pos);
+    if (pos < len) {
+        const void* elem = ptr_elem_const(array, pos, elem_size);
+        /*@ calls algo_any_cmp; */
+        if (cmp(elem, key, ctx) == 0) { return option_usize_some(pos); }
     }
     return option_usize_none();
 }
@@ -335,6 +406,16 @@ ALGO_SEARCH_LINKAGE option_usize algo_find_sorted(
  * Performance:
  * - Time:  O(log n)
  * - Space: O(1)
+ */
+/*@
+    requires algo_span(array, len, elem_size) && key != \null;
+    requires len == 0 || \valid_read((char*)array + (0 .. len * elem_size - 1));
+    requires CANON_WP_CMP_IS_(cmp);
+    assigns \nothing;
+    ensures \result ==> \exists integer j; 0 <= j < len && algo_order(cmp, algo_at(array, j, elem_size), (char*)key, (char*)ctx) == 0;
+    behavior sorted:
+      assumes algo_parted(cmp, array, len, elem_size, key, ctx);
+      ensures \result <==> \exists integer j; 0 <= j < len && algo_order(cmp, algo_at(array, j, elem_size), (char*)key, (char*)ctx) == 0;
  */
 ALGO_SEARCH_LINKAGE bool algo_binary_search(
     borrowed(const void*)   array,
@@ -383,6 +464,19 @@ ALGO_SEARCH_LINKAGE bool algo_binary_search(
  * Performance:
  * - Time:  O(log n) — two independent binary searches
  * - Space: O(1)
+ */
+/*@
+    requires algo_span(array, len, elem_size) && key != \null;
+    requires len == 0 || \valid_read((char*)array + (0 .. len * elem_size - 1));
+    requires CANON_WP_CMP_IS_(cmp);
+    requires \valid(out_range + (0 .. 1));
+    assigns out_range[0 .. 1];
+    ensures out_range[0] <= len && out_range[1] <= len;
+    behavior sorted:
+      assumes algo_parted(cmp, array, len, elem_size, key, ctx);
+      ensures out_range[0] <= out_range[1];
+      ensures \forall integer j; 0 <= j < len ==>
+              (out_range[0] <= j < out_range[1] <==> algo_order{Pre}(cmp, algo_at(array, j, elem_size), (char*)key, (char*)ctx) == 0);
  */
 ALGO_SEARCH_LINKAGE void algo_equal_range(
     borrowed(const void*)   array,

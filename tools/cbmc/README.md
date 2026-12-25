@@ -47,6 +47,7 @@ views and the priority queue's typed functions, which the -CC families
 | `priority_queue.c` | `data/priority_queue.h`, the function whose goal `frama-c-priority-queue` leaves unproved: `pq_cmp_` | the queue's comparator's answer, the comparator called once, through the queue's pointer, with the two elements and the queue's context, for a comparator any of two that record their call (VERIFY-262) |
 | `vec_slice.c` | `data/vec/vec.h`, the view whose goal the `-CC` family `vec_slice` leaves unproved: `vec_int_as_bytes` | what `vec.h` says it does, for `NULL` or any vector of up to 8 elements: the elements' bytes, `len * sizeof(type)`, each read and its element's; empty for `NULL` and without a buffer (VERIFY-369) |
 | `pq_typed.c` | `data/priority_queue.h`, the six typed functions at `int` whose goals the `-CC` family `pq` leaves unproved: `pq_int_push`, `_push_result`, `_pop`, `_pop_option`, `_peek` and `_peek_option` | what `priority_queue.h` says each does, for any ordered queue of up to 4 elements, by `algo_cmp_i32` or `algo_cmp_i32_desc`: a push adds the value, or refuses it at a full queue, left as it was; a pop removes the top and gives it, or drops it for `NULL`; a peek gives it and changes nothing; and after a push or a pop no element is before its parent, and each value is there as often as before, but for the one pushed or removed (VERIFY-369) |
+| `algo.c` | `algo/`'s eight `*_impl.h` files, twenty-one functions | what each header says its function does, for any array of up to 5 elements, `NULL` where it has none, and any predicate, comparator and mapping: any, all, find and the searches answer as a plain scan does and leave the array as it was; filter, unique, map and reverse write the elements they should, in order, and no other; the sorts put the keys in order, equals as they came, each element once, `algo_sort` with 16 elements too, of two keys, through its buffer (VERIFY-370) |
 
 Each harness, `harness_<function>`, takes its arguments as CBMC's
 nondeterministic values and assumes its contract's `requires`; a bit or
@@ -69,7 +70,7 @@ runs on two paths; `compare.h` and `ptr.h` have no builtin, and one path,
 | `default`, `no_require` (`ownership.c`) | `ownership.h` as built, `DEFINE_OWNED` and `DEFINE_BORROWED` at `i32`; and with `-DCANON_NO_REQUIRE`, its `require_msg` checks off, each harness giving only what the contracts ask |
 | `default`, `no_require` (`vec.c`) | the vector as built, `DEFINE_VEC` at `int`; and with `-DCANON_NO_REQUIRE`, the build the proofs make, `mem_copy`'s check that its ranges do not overlap off |
 | `default`, `no_require` (`array.c`) | the array as built; and with `-DCANON_NO_REQUIRE`, the build the proofs make, the views' check that they are not given `NULL` off |
-| `default` (`hashmap.c`, `borrow.c`, `vec_fmt.c`, `priority_queue.c`, `vec_slice.c`, `pq_typed.c`) | as built; the functions make no check that `CANON_NO_REQUIRE` or `NDEBUG` turns off |
+| `default` (`hashmap.c`, `borrow.c`, `vec_fmt.c`, `priority_queue.c`, `vec_slice.c`, `pq_typed.c`, `algo.c`) | as built; the functions make no check that `CANON_NO_REQUIRE` or `NDEBUG` turns off |
 | `default`, `no_require` (`bitset.c`) | the bitset as built; and with `-DCANON_NO_REQUIRE`, the build the proofs make, its checks of `init`'s arguments, an index and `clear_padding`'s `NULL` off |
 | `default` (`option.c`, `result.c`) | Option and Result as built, `CANON_OPTION(int)` and `CANON_RESULT(int, VErr)`; the combinators make no check that `CANON_NO_REQUIRE` or `NDEBUG` turns off, the properties CBMC counts the same with either |
 
@@ -206,6 +207,7 @@ undecided (VERIFY-261 measured).
     python3 tools/cbmc/cbmc.py run tools/cbmc/priority_queue.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/vec_slice.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/pq_typed.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/algo.c
     python3 tools/cbmc/cbmc.py check
 
 `run` writes each harness's output to `cbmc_out/`, run from the

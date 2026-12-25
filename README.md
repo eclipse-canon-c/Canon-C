@@ -1402,7 +1402,8 @@ configuration not listed in these documents is not checked.
   array.h's three, borrow.h's two equalities, vec_fmt.h's callback
   formatter and the priority queue's pq_cmp_ (VERIFY-262), and vec.h's
   as_bytes and six of the priority queue's typed functions, on queues of
-  up to 4 elements (VERIFY-369); CPAchecker, a
+  up to 4 elements (VERIFY-369), and algo/'s functions but fold's, on
+  arrays of up to 5 elements (VERIFY-370); CPAchecker, a
   second model checker, on CBMC's harnesses of core/, by other methods:
   of the 442 runs CBMC verifies there, 288 held true again, and 372 free
   of signed overflow under its own analysis for it; the others left out,

@@ -114,11 +114,21 @@
  * @param b         Pointer to second element (borrowed, modified in place)
  * @param elem_size Size in bytes of each element (any)
  */
+/*@
+    requires elem_size > 0;
+    requires \valid((char*)a + (0 .. elem_size - 1)) && \valid((char*)b + (0 .. elem_size - 1));
+    requires \separated((char*)a + (0 .. elem_size - 1), (char*)b + (0 .. elem_size - 1));
+    assigns ((char*)a)[0 .. elem_size - 1], ((char*)b)[0 .. elem_size - 1];
+ */
 static inline void algo_sort_swap_(void* a, void* b, usize elem_size) {
     u8*   x    = (u8*)a;
     u8*   y    = (u8*)b;
     usize done = 0;
 
+    /*@ loop invariant 0 <= done <= elem_size;
+        loop assigns done, ((char*)a)[0 .. elem_size - 1], ((char*)b)[0 .. elem_size - 1];
+        loop variant elem_size - done;
+     */
     while (done < elem_size) {
         usize rest  = elem_size - done;
         usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
@@ -142,6 +152,12 @@ static inline void algo_sort_swap_(void* a, void* b, usize elem_size) {
  * @param cmp       Comparator (borrowed)
  * @param ctx       Optional context (borrowed, may be NULL)
  */
+/*@
+    requires algo_span(base, right, elem_size) && left < right;
+    requires \valid((char*)base + (left * elem_size .. right * elem_size - 1));
+    requires CANON_WP_CMP_IS_(cmp);
+    assigns ((char*)base)[left * elem_size .. right * elem_size - 1];
+ */
 static inline void algo_insertion_sort_range_(
     void*       base,
     usize       left,
@@ -150,10 +166,22 @@ static inline void algo_insertion_sort_range_(
     algo_cmp_fn cmp,
     void*       ctx)
 {
+    /*@ loop invariant left + 1 <= i <= right;
+        loop assigns i, ((char*)base)[left * elem_size .. right * elem_size - 1];
+        loop variant right - i;
+     */
     for (usize i = left + 1u; i < right; i++) {
+        /*@ loop invariant left <= j <= i;
+            loop assigns j, ((char*)base)[left * elem_size .. right * elem_size - 1];
+            loop variant j;
+         */
         for (usize j = i; j > left; j--) {
             void* a = ptr_elem(base, j - 1u, elem_size);
             void* b = ptr_elem(base, j,     elem_size);
+            /*@ assert first: 0 <= left * elem_size <= (j - 1) * elem_size; */
+            /*@ assert next: (j - 1) * elem_size + elem_size == j * elem_size; */
+            /*@ assert last: j * elem_size + elem_size <= right * elem_size; */
+            /*@ calls algo_any_cmp; */
             if (cmp(a, b, ctx) <= 0) { break; }
             algo_sort_swap_(a, b, elem_size);
         }
@@ -177,6 +205,15 @@ static inline void algo_insertion_sort_range_(
  * @param ctx       Optional context (borrowed, may be NULL)
  * @param temp      Scratch buffer with capacity for at least (right-left) elements
  */
+/*@
+    requires algo_span(base, right, elem_size) && left < right;
+    requires \valid((char*)base + (left * elem_size .. right * elem_size - 1));
+    requires CANON_WP_CMP_IS_(cmp);
+    requires left <= mid <= right;
+    requires \valid((char*)temp + (0 .. (right - left) * elem_size - 1));
+    requires \separated((char*)temp + (0 .. (right - left) * elem_size - 1), (char*)base + (left * elem_size .. right * elem_size - 1));
+    assigns ((char*)temp)[0 .. (right - left) * elem_size - 1], ((char*)base)[left * elem_size .. right * elem_size - 1];
+ */
 static inline void algo_merge_(
     void*       base,
     usize       left,
@@ -191,9 +228,18 @@ static inline void algo_merge_(
     usize j = mid;
     usize k = 0;
 
+    /*@ loop invariant left <= i <= mid && mid <= j <= right;
+        loop invariant k == (i - left) + (j - mid);
+        loop assigns i, j, k, ((char*)temp)[0 .. (right - left) * elem_size - 1];
+        loop variant (mid - i) + (right - j);
+     */
     while ((i < mid) && (j < right)) {
         const void* le = ptr_elem_const(base, i, elem_size);
         const void* re = ptr_elem_const(base, j, elem_size);
+        /*@ assert left_in: left * elem_size <= i * elem_size && i * elem_size + elem_size <= right * elem_size; */
+        /*@ assert right_in: left * elem_size <= j * elem_size && j * elem_size + elem_size <= right * elem_size; */
+        /*@ assert temp_in: 0 <= k * elem_size && k * elem_size + elem_size <= (right - left) * elem_size; */
+        /*@ calls algo_any_cmp; */
         /* <= for stability: equal elements from left half come first */
         if (cmp(le, re, ctx) <= 0) {
             mem_copy(ptr_elem(temp, k, elem_size), le, elem_size);
@@ -204,17 +250,32 @@ static inline void algo_merge_(
         }
         k++;
     }
+    /*@ loop invariant left <= i <= mid && mid <= j <= right;
+        loop invariant k == (i - left) + (j - mid);
+        loop assigns i, k, ((char*)temp)[0 .. (right - left) * elem_size - 1];
+        loop variant mid - i;
+     */
     while (i < mid) {
+        /*@ assert left_rest: left * elem_size <= i * elem_size && i * elem_size + elem_size <= right * elem_size; */
+        /*@ assert temp_left: 0 <= k * elem_size && k * elem_size + elem_size <= (right - left) * elem_size; */
         mem_copy(ptr_elem(temp, k, elem_size),
                  ptr_elem_const(base, i, elem_size), elem_size);
         i++; k++;
     }
+    /*@ loop invariant i == mid && mid <= j <= right;
+        loop invariant k == (i - left) + (j - mid);
+        loop assigns j, k, ((char*)temp)[0 .. (right - left) * elem_size - 1];
+        loop variant right - j;
+     */
     while (j < right) {
+        /*@ assert right_rest: left * elem_size <= j * elem_size && j * elem_size + elem_size <= right * elem_size; */
+        /*@ assert temp_right: 0 <= k * elem_size && k * elem_size + elem_size <= (right - left) * elem_size; */
         mem_copy(ptr_elem(temp, k, elem_size),
                  ptr_elem_const(base, j, elem_size), elem_size);
         j++; k++;
     }
 
+    /*@ assert whole: left * elem_size + (right - left) * elem_size == right * elem_size; */
     mem_copy(ptr_elem(base, left, elem_size), temp, (right - left) * elem_size);
 }
 
@@ -244,6 +305,14 @@ static inline void algo_merge_(
  * @param ctx       Optional context (borrowed, may be NULL)
  * @param temp      Scratch buffer with capacity for at least (right-left) elements
  */
+/*@
+    requires algo_span(base, right, elem_size) && left < right;
+    requires \valid((char*)base + (left * elem_size .. right * elem_size - 1));
+    requires CANON_WP_CMP_IS_(cmp);
+    requires \valid((char*)temp + (0 .. (right - left) * elem_size - 1));
+    requires \separated((char*)temp + (0 .. (right - left) * elem_size - 1), (char*)base + (left * elem_size .. right * elem_size - 1));
+    assigns ((char*)temp)[0 .. (right - left) * elem_size - 1], ((char*)base)[left * elem_size .. right * elem_size - 1];
+ */
 static inline void algo_merge_sort_range_(
     void*       base,
     usize       left,
@@ -258,19 +327,35 @@ static inline void algo_merge_sort_range_(
     usize width = 8u;
 
     /* Runs of 8 elements, sorted by insertion; the last may be shorter. */
+    /*@ loop invariant left <= start < right;
+        loop assigns start, ((char*)base)[left * elem_size .. right * elem_size - 1];
+        loop variant right - start;
+     */
     while ((right - start) > 8u) {
+        /*@ assert run: left * elem_size <= start * elem_size && (start + 8) * elem_size <= right * elem_size; */
         algo_insertion_sort_range_(base, start, start + 8u, elem_size, cmp, ctx);
         start += 8u;
     }
+    /*@ assert last_run: left * elem_size <= start * elem_size; */
     algo_insertion_sort_range_(base, start, right, elem_size, cmp, ctx);
 
     /* Adjacent runs of `width` elements merged in pairs, the width doubling
        each pass. No sum below overflows: each stays below right. */
+    /*@ loop invariant 8 <= width && (width == 8 || width <= n);
+        loop assigns width, ((char*)temp)[0 .. (right - left) * elem_size - 1], ((char*)base)[left * elem_size .. right * elem_size - 1];
+        loop variant n - width;
+     */
     while (width < n) {
         usize lo = left;
+        /*@ loop invariant left <= lo <= right;
+            loop assigns lo, ((char*)temp)[0 .. (right - left) * elem_size - 1], ((char*)base)[left * elem_size .. right * elem_size - 1];
+            loop variant right - lo;
+         */
         while ((right - lo) > width) {
             usize mid = lo + width;
             usize hi  = ((right - mid) > width) ? (mid + width) : right;
+            /*@ assert pair: left * elem_size <= lo * elem_size && hi * elem_size <= right * elem_size; */
+            /*@ assert room: 0 <= (hi - lo) * elem_size <= (right - left) * elem_size; */
             algo_merge_(base, lo, mid, hi, elem_size, cmp, ctx, temp);
             lo = hi;
         }
@@ -316,6 +401,22 @@ static inline void algo_merge_sort_range_(
  * - Time:  O(n log n) with temp_buffer; O(n²) without
  * - Space: O(n) temp_buffer (caller-provided); O(1) stack, the
  *          CANON_MEM_SWAP_MAX bytes of mem_swap; no recursion
+ */
+/*@
+    requires algo_span(base, len, elem_size);
+    requires len == 0 || \valid((char*)base + (0 .. len * elem_size - 1));
+    requires CANON_WP_CMP_IS_(cmp);
+    requires len < 16 || temp_buffer == \null ||
+             (\valid((char*)temp_buffer + (0 .. len * elem_size - 1)) &&
+              \separated((char*)temp_buffer + (0 .. len * elem_size - 1), (char*)base + (0 .. len * elem_size - 1)));
+    behavior buffer:
+      assumes len >= 16 && temp_buffer != \null;
+      assigns ((char*)base)[0 .. len * elem_size - 1], ((char*)temp_buffer)[0 .. len * elem_size - 1];
+    behavior in_place:
+      assumes len < 16 || temp_buffer == \null;
+      assigns ((char*)base)[0 .. len * elem_size - 1];
+    complete behaviors;
+    disjoint behaviors;
  */
 ALGO_SORT_LINKAGE void algo_sort(
     borrowed(void*)         base,
@@ -366,6 +467,13 @@ ALGO_SORT_LINKAGE void algo_sort(
  * - Time:  O(n) worst case; O(1) on first out-of-order pair
  * - Space: O(1)
  */
+/*@
+    requires algo_span(base, len, elem_size);
+    requires len == 0 || \valid_read((char*)base + (0 .. len * elem_size - 1));
+    requires CANON_WP_CMP_IS_(cmp);
+    assigns \nothing;
+    ensures \result <==> \forall integer j; 0 < j < len ==> algo_order(cmp, algo_at(base, j - 1, elem_size), algo_at(base, j, elem_size), (char*)ctx) <= 0;
+ */
 ALGO_SORT_LINKAGE bool algo_is_sorted(
     borrowed(const void*)   base,
     usize                   len,
@@ -379,10 +487,17 @@ ALGO_SORT_LINKAGE bool algo_is_sorted(
 
     if (len < 2u) { return true; }
 
+    /*@ loop invariant 1 <= i <= len;
+        loop invariant \forall integer j; 0 < j < i ==> algo_order(cmp, algo_at(base, j - 1, elem_size), algo_at(base, j, elem_size), (char*)ctx) <= 0;
+        loop assigns i;
+        loop variant len - i;
+     */
     for (usize i = 1; i < len; i++) {
-        if (cmp(ptr_elem_const(base, i - 1u, elem_size),
-                ptr_elem_const(base, i,     elem_size),
-                ctx) > 0) {
+        const void* before = ptr_elem_const(base, i - 1u, elem_size);
+        const void* elem   = ptr_elem_const(base, i,     elem_size);
+        /*@ calls algo_any_cmp; */
+        if (cmp(before, elem, ctx) > 0) {
+            /*@ assert out_of_order: 0 < i < len && !(algo_order(cmp, algo_at(base, i - 1, elem_size), algo_at(base, i, elem_size), (char*)ctx) <= 0); */
             return false;
         }
     }
