@@ -81570,6 +81570,7 @@ does.
 | **ID**         | VERIFY-360 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with VERIFY-356 to VERIFY-359 and VERIFY-361 and their changes; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: E1, E2, E4 to E7 and E9 to E11 MATCH; E3, E8 and E12 MISS. CLOSED: nine of twelve ("Scored", below). '76, '72, '73 and '74 can be made with these figures. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-356's. `9` #83, the last run of every probe. |
 | **Scope**      | `tools/probes/change/`, new: `probe.py`, `cases.json`, five diffs, `steps`, `README.md`; `probes.yml`, a job more, `change-probe`, once for each case; `docs/vmacros.md`, the author's decision on the macro families; `.github/workflows/README.md`. No file of the library changes. |
 | **Category**   | To-do items '72, '73, '74 and '76, their measure; the tool, for each later change of a contract, `algo/`'s and `util/`'s first proofs among them. |
@@ -81662,6 +81663,30 @@ VERIFY-356's.
 '76, '72, '73 and '74 are made with what this measures, in a record each. A
 case that proves less than it should is written again and tried again. '75 and
 '77 are closed.
+
+### Scored (2026-12-25)
+
+The push is VERIFY-356's, whose close names its commits and runs.
+
+| # | scored |
+|---|--------|
+| E1 | **MATCH.** Six jobs green, each case with its notice; the longest job, all its runs together, took 17 minutes. |
+| E2 | **MATCH.** 71 / 72 in both forms, 66 / 67 before: the one open is old. |
+| E3 | **MISS.** As many: five each. |
+| E4 | **MATCH.** Whole. |
+| E5 | **MATCH.** 276 / 277: the requirement of `bytes_from` stays open. |
+| E6 | **MATCH.** Whole. |
+| E7 | **MATCH.** Whole. |
+| E8 | **MISS.** `init` is proved whole; the seven leave eight goals, all of them the bytes of an `int`. |
+| E9 | **MATCH.** By each alone. |
+| E10 | **MATCH.** By Alt-Ergo and CVC5, not by Z3: 208 / 208 becomes 268 / 268. |
+| E11 | **MATCH.** 126 / 127, before and after. |
+| E12 | **MISS.** This record took #83 for the last run of every probe; it was #82. Beside #82 the others run what they ran then, their figures the same, but for the runners' processors and times. |
+
+Nine of twelve. E8 counted `init` among the functions that pass an element,
+and it passes none. E12's miss is in the record, not in the probes.
+
+**Closed.**
 
 ---
 
