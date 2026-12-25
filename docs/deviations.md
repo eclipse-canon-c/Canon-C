@@ -81954,6 +81954,7 @@ Three of three.
 | **ID**         | VERIFY-364 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-356 to VERIFY-361 and with VERIFY-362 and VERIFY-363; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: I1 to I4 MATCH. CLOSED: four of four ("Scored", below). '69 is closed: compiled, not run. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-362's. |
 | **Scope**      | `platforms.yml`: the job `dspic-sim` goes, and with it `tools/dspic/sim.py`, `sim.c` and `toolchain.cmake`; `tools/dspic/README.md`, `.github/workflows/README.md`; `CHEATSHEET.md` and `tools/cheatsheet/c-bitwise.c`. |
 | **Category**   | To-do item '69, by the author's answer of 2026-12-25; two examples, by his answer of the same day. |
@@ -81994,3 +81995,18 @@ Three of three.
 ### What follows
 
 '69 is closed: compiled in CI, not run.
+
+### Scored (2026-12-25)
+
+The push is VERIFY-362's, whose close names its commits and runs.
+
+| # | scored |
+|---|--------|
+| I1 | **MATCH.** 125 jobs, all green. |
+| I2 | **MATCH.** 146 blocks, 584 of 584. |
+| I3 | **MATCH.** Four jobs green, as pinned; 72 of 72 of the scripts. |
+| I4 | **MATCH.** Three jobs green, no annotation, and every line run here is in its log. |
+
+Four of four.
+
+**Closed.**
