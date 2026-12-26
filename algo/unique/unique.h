@@ -207,6 +207,12 @@
  */
 #define DEFINE_ALGO_UNIQUE(type) \
 CANON_COPYABLE_(type) \
+/*@ requires algo_span(sv.ptr, sv.len, sizeof(*sv.ptr)); \
+    requires sv.len == 0 || \valid((char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1)); \
+    requires CANON_WP_CMP_IS_(cmp); \
+    assigns ((char*)sv.ptr)[0 .. sv.len * sizeof(*sv.ptr) - 1]; \
+    ensures sv.len > 0 ==> 1 <= \result <= sv.len; \
+    ensures sv.len == 0 ==> \result == 0; */ \
 static inline usize ALGO_UNIQUE_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_cmp_fn)   cmp, \

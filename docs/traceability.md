@@ -270,10 +270,15 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 98.8%      | 3336       | 3376       |
-| Functions  | 99.5%      | 845        | 849        |
-| Branches   | 95.9%      | 2104       | 2193       |
-| MC/DC      | 95.9%      | 2358       | 2460       |
+| Lines      | 98.8%      | 3431       | 3471       |
+| Functions  | 99.5%      | 875        | 879        |
+| Branches   | 96.0%      | 2152       | 2241       |
+| MC/DC      | 96.0%      | 2428       | 2530       |
+
+> **Brought up to VERIFY-374's change, 2026-12-26.** Two cover TUs more, for
+> `algo/`'s macro-body conditions: `fold_cover.c` 14 / 14 (MCDC-021) and
+> `algo_typed_cover.c` 56 / 56 (MCDC-022). No other row moves. Measured with
+> the job's steps.
 
 > **Brought up to VERIFY-372's change, 2026-12-26.** Tests for what
 > `util/` does when memory or a stream fails. Measured with the job's
@@ -948,6 +953,15 @@ by methodology):
   (MCDC-019, VERIFY-049). The six outcomes are `peek`'s two decisions and
   `peek_option`'s one; the miss is `peek`'s `!last` true, dead (a
   non-empty stack has a top element). The rest of stack.h is calls to vec.
+
+- **fold.h: 100% (14/14)**, measured from `vmacros/coverage/fold_cover.c`
+  (MCDC-021, VERIFY-374): the loops and the stops of `ALGO_FOLD_RESULT` and
+  of the two typed folds.
+
+- **algo/'s other typed functions: 100% (56/56)**, measured from
+  `vmacros/coverage/algo_typed_cover.c` (MCDC-022, VERIFY-374): the seventeen
+  that `DEFINE_ALGO_ANY_ALL` to `DEFINE_ALGO_UNIQUE` make, at `int`. The
+  generic functions they call are at 100% in their own `*_impl.h` rows.
 
 - **array.h: 93.5% (43/46)** since VERIFY-087 (the coverage job's
   annotation at 778a730), measured from `vmacros/coverage/array_cover.c`

@@ -158,6 +158,17 @@
  * file's, and this header only adds its macros to them.
  */
 #ifndef CANON_ALGO_MAP_DECL_H
+/* The callbacks DEFINE_ALGO_MAP's and _INPLACE's contracts are for. They are
+ * of the elements' types, which a comment in a macro's body cannot name: so
+ * the proof's driver (vmacros/vdrivers/map_verify.h) names its own, and
+ * without it a contract asks only that the callback is not null. */
+#if defined(__FRAMAC__) && !defined(CANON_WP_MAP_TYPED_)
+#  define CANON_WP_MAP_TYPED_                algo_any_map
+#  define CANON_WP_MAP_TYPED_IS_(f)          ((f) != \null)
+#  define CANON_WP_MAP_INPLACE_TYPED_        algo_any_map_inplace
+#  define CANON_WP_MAP_INPLACE_TYPED_IS_(f)  ((f) != \null)
+#endif
+
 #define ALGO_MAP_LINKAGE static inline
 #include "map_impl.h"   /* implementation logic — NOT map_defn.h */
 #undef ALGO_MAP_LINKAGE
@@ -212,6 +223,11 @@
 \
 typedef void (*algo_map_fn_##in_type##_##out_type)(out_type*, const in_type*, void*); \
 \
+/*@ requires CANON_WP_MAP_TYPED_IS_(fn); \
+    requires sv_in.len == 0 || (sv_in.ptr != \null && \valid_read(sv_in.ptr + (0 .. sv_in.len - 1))); \
+    requires sv_out.len == 0 || (sv_out.ptr != \null && \valid(sv_out.ptr + (0 .. sv_out.len - 1))); \
+    requires sv_out.len >= sv_in.len; \
+    assigns sv_out.ptr[0 .. sv_in.len - 1]; */ \
 static inline void ALGO_MAP_SLICE_FN(in_type, out_type)( \
     borrowed(slice_##out_type)                          sv_out, \
     borrowed(slice_##in_type)                           sv_in, \
@@ -227,7 +243,11 @@ static inline void ALGO_MAP_SLICE_FN(in_type, out_type)( \
     require_msg(sv_out.len >= sv_in.len, \
         "algo_map_slice_" #in_type "_" #out_type ": sv_out is shorter than sv_in"); \
     if (sv_out.len < sv_in.len) { return; } \
+    /*@ loop invariant 0 <= _i <= sv_in.len; \
+        loop assigns _i, sv_out.ptr[0 .. sv_in.len - 1]; \
+        loop variant sv_in.len - _i; */ \
     for (usize _i = 0; _i < sv_in.len; _i++) { \
+        /*@ calls CANON_WP_MAP_TYPED_; */ \
         fn(&sv_out.ptr[_i], &sv_in.ptr[_i], ctx); \
     } \
 }
@@ -254,6 +274,9 @@ static inline void ALGO_MAP_SLICE_FN(in_type, out_type)( \
 \
 typedef void (*algo_map_inplace_fn_##type)(type*, void*); \
 \
+/*@ requires CANON_WP_MAP_INPLACE_TYPED_IS_(fn); \
+    requires sv.len == 0 || (sv.ptr != \null && \valid(sv.ptr + (0 .. sv.len - 1))); \
+    assigns sv.ptr[0 .. sv.len - 1]; */ \
 static inline void ALGO_MAP_INPLACE_SLICE_FN(type)( \
     borrowed(slice_##type)                      sv, \
     borrowed(algo_map_inplace_fn_##type)        fn, \
@@ -263,7 +286,11 @@ static inline void ALGO_MAP_INPLACE_SLICE_FN(type)( \
         "algo_map_inplace_slice_" #type ": fn cannot be NULL"); \
     require_msg(sv.len == 0 || sv.ptr != NULL, \
         "algo_map_inplace_slice_" #type ": non-empty slice has NULL ptr"); \
+    /*@ loop invariant 0 <= _i <= sv.len; \
+        loop assigns _i, sv.ptr[0 .. sv.len - 1]; \
+        loop variant sv.len - _i; */ \
     for (usize _i = 0; _i < sv.len; _i++) { \
+        /*@ calls CANON_WP_MAP_INPLACE_TYPED_; */ \
         fn(&sv.ptr[_i], ctx); \
     } \
 }

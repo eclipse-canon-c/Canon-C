@@ -249,6 +249,17 @@
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DEFINE_ALGO_SEARCH(type) \
 \
+/*@ requires algo_span(sv.ptr, sv.len, sizeof(*sv.ptr)) && key != \null; \
+    requires sv.len == 0 || \valid_read((char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1)); \
+    requires CANON_WP_CMP_IS_(cmp); \
+    assigns \nothing; \
+    ensures 0 <= \result <= sv.len; \
+    ensures \result > 0 ==> algo_order(cmp, algo_at(sv.ptr, \result - 1, sizeof(*sv.ptr)), (char*)key, (char*)ctx) < 0; \
+    ensures \result < sv.len ==> algo_order(cmp, algo_at(sv.ptr, \result, sizeof(*sv.ptr)), (char*)key, (char*)ctx) >= 0; \
+    behavior sorted: \
+      assumes algo_parted(cmp, sv.ptr, sv.len, sizeof(*sv.ptr), key, ctx); \
+      ensures \forall integer j; 0 <= j < \result ==> algo_order(cmp, algo_at(sv.ptr, j, sizeof(*sv.ptr)), (char*)key, (char*)ctx) < 0; \
+      ensures \forall integer j; \result <= j < sv.len ==> algo_order(cmp, algo_at(sv.ptr, j, sizeof(*sv.ptr)), (char*)key, (char*)ctx) >= 0; */ \
 static inline usize ALGO_LOWER_BOUND_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(const type*)   key, \
@@ -265,6 +276,17 @@ static inline usize ALGO_LOWER_BOUND_SLICE_FN(type)( \
     return algo_lower_bound(sv.ptr, sv.len, sizeof(type), key, cmp, ctx); \
 } \
 \
+/*@ requires algo_span(sv.ptr, sv.len, sizeof(*sv.ptr)) && key != \null; \
+    requires sv.len == 0 || \valid_read((char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1)); \
+    requires CANON_WP_CMP_IS_(cmp); \
+    assigns \nothing; \
+    ensures 0 <= \result <= sv.len; \
+    ensures \result > 0 ==> algo_order(cmp, algo_at(sv.ptr, \result - 1, sizeof(*sv.ptr)), (char*)key, (char*)ctx) <= 0; \
+    ensures \result < sv.len ==> algo_order(cmp, algo_at(sv.ptr, \result, sizeof(*sv.ptr)), (char*)key, (char*)ctx) > 0; \
+    behavior sorted: \
+      assumes algo_parted(cmp, sv.ptr, sv.len, sizeof(*sv.ptr), key, ctx); \
+      ensures \forall integer j; 0 <= j < \result ==> algo_order(cmp, algo_at(sv.ptr, j, sizeof(*sv.ptr)), (char*)key, (char*)ctx) <= 0; \
+      ensures \forall integer j; \result <= j < sv.len ==> algo_order(cmp, algo_at(sv.ptr, j, sizeof(*sv.ptr)), (char*)key, (char*)ctx) > 0; */ \
 static inline usize ALGO_UPPER_BOUND_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(const type*)   key, \
@@ -281,6 +303,15 @@ static inline usize ALGO_UPPER_BOUND_SLICE_FN(type)( \
     return algo_upper_bound(sv.ptr, sv.len, sizeof(type), key, cmp, ctx); \
 } \
 \
+/*@ requires algo_span(sv.ptr, sv.len, sizeof(*sv.ptr)) && key != \null; \
+    requires sv.len == 0 || \valid_read((char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1)); \
+    requires CANON_WP_CMP_IS_(cmp); \
+    assigns \nothing; \
+    ensures \result.has_value ==> 0 <= \result.value < sv.len && algo_order(cmp, algo_at(sv.ptr, \result.value, sizeof(*sv.ptr)), (char*)key, (char*)ctx) == 0; \
+    ensures \result.has_value && \result.value > 0 ==> algo_order(cmp, algo_at(sv.ptr, \result.value - 1, sizeof(*sv.ptr)), (char*)key, (char*)ctx) < 0; \
+    behavior sorted: \
+      assumes algo_parted(cmp, sv.ptr, sv.len, sizeof(*sv.ptr), key, ctx); \
+      ensures \result.has_value <==> \exists integer j; 0 <= j < sv.len && algo_order(cmp, algo_at(sv.ptr, j, sizeof(*sv.ptr)), (char*)key, (char*)ctx) == 0; */ \
 static inline option_usize ALGO_FIND_SORTED_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(const type*)   key, \
@@ -297,6 +328,14 @@ static inline option_usize ALGO_FIND_SORTED_SLICE_FN(type)( \
     return algo_find_sorted(sv.ptr, sv.len, sizeof(type), key, cmp, ctx); \
 } \
 \
+/*@ requires algo_span(sv.ptr, sv.len, sizeof(*sv.ptr)) && key != \null; \
+    requires sv.len == 0 || \valid_read((char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1)); \
+    requires CANON_WP_CMP_IS_(cmp); \
+    assigns \nothing; \
+    ensures \result ==> \exists integer j; 0 <= j < sv.len && algo_order(cmp, algo_at(sv.ptr, j, sizeof(*sv.ptr)), (char*)key, (char*)ctx) == 0; \
+    behavior sorted: \
+      assumes algo_parted(cmp, sv.ptr, sv.len, sizeof(*sv.ptr), key, ctx); \
+      ensures \result <==> \exists integer j; 0 <= j < sv.len && algo_order(cmp, algo_at(sv.ptr, j, sizeof(*sv.ptr)), (char*)key, (char*)ctx) == 0; */ \
 static inline bool ALGO_BINARY_SEARCH_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(const type*)   key, \
@@ -313,6 +352,17 @@ static inline bool ALGO_BINARY_SEARCH_SLICE_FN(type)( \
     return algo_binary_search(sv.ptr, sv.len, sizeof(type), key, cmp, ctx); \
 } \
 \
+/*@ requires algo_span(sv.ptr, sv.len, sizeof(*sv.ptr)) && key != \null; \
+    requires sv.len == 0 || \valid_read((char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1)); \
+    requires CANON_WP_CMP_IS_(cmp); \
+    requires \valid(out_range + (0 .. 1)); \
+    assigns out_range[0 .. 1]; \
+    ensures out_range[0] <= sv.len && out_range[1] <= sv.len; \
+    behavior sorted: \
+      assumes algo_parted(cmp, sv.ptr, sv.len, sizeof(*sv.ptr), key, ctx); \
+      ensures out_range[0] <= out_range[1]; \
+      ensures \forall integer j; 0 <= j < sv.len ==> \
+              (out_range[0] <= j < out_range[1] <==> algo_order{Pre}(cmp, algo_at(sv.ptr, j, sizeof(*sv.ptr)), (char*)key, (char*)ctx) == 0); */ \
 static inline void ALGO_EQUAL_RANGE_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(const type*)   key, \

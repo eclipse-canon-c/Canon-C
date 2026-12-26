@@ -409,14 +409,8 @@ static inline void algo_merge_sort_range_(
     requires len < 16 || temp_buffer == \null ||
              (\valid((char*)temp_buffer + (0 .. len * elem_size - 1)) &&
               \separated((char*)temp_buffer + (0 .. len * elem_size - 1), (char*)base + (0 .. len * elem_size - 1)));
-    behavior buffer:
-      assumes len >= 16 && temp_buffer != \null;
-      assigns ((char*)base)[0 .. len * elem_size - 1], ((char*)temp_buffer)[0 .. len * elem_size - 1];
-    behavior in_place:
-      assumes len < 16 || temp_buffer == \null;
-      assigns ((char*)base)[0 .. len * elem_size - 1];
-    complete behaviors;
-    disjoint behaviors;
+    assigns ((char*)base)[0 .. len * elem_size - 1],
+            ((char*)temp_buffer)[0 .. (len < 16 || temp_buffer == \null ? 0 : len * elem_size) - 1];
  */
 ALGO_SORT_LINKAGE void algo_sort(
     borrowed(void*)         base,

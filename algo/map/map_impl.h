@@ -148,7 +148,7 @@ typedef void (*algo_map_inplace_fn)(void* elem, void* ctx);
  * - Time:  O(n) — exactly n calls to fn
  * - Space: O(1) — no allocation
  */
-/* The callbacks the proofs are for (vmacros/vdrivers/algo_cc_experiment.h): any
+/* The callbacks the proofs are for (vmacros/vdrivers/map_verify.h): any
  * that write one output element, of algo_any_width bytes, and nothing else.
  * Frama-C alone reads the declarations, as compare.h's two. */
 #if defined(__FRAMAC__)

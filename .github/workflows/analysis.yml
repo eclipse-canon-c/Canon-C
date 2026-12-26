@@ -1065,6 +1065,8 @@ jobs:
           ./vec_fmt_cover
           ./stack_cover
           ./array_cover
+          ./fold_cover
+          ./algo_typed_cover
       
       - name: Collect branch coverage data (lcov)
         run: |
@@ -2184,6 +2186,50 @@ jobs:
             cat "$GCOV"
           else
             echo "No vec_fmt_cover.c.gcov file generated"
+          fi
+      - name: "Debug: per-line MC/DC detail for fold.h (cover TU)"
+        # MCDC-021 (VERIFY-374). Measured 14 / 14: a miss is a gap in the
+        # cover TU.
+        # Report-only. Never fails.
+        run: |
+          cd build
+          GCDA=$(find . -name "fold_cover.c.gcda" | head -1)
+          if [ -z "$GCDA" ]; then
+            echo "ERROR: could not locate fold_cover gcda file"
+            exit 0   # report-only -- do not fail the coverage job
+          fi
+          gcov-14 --conditions --all-blocks "$GCDA" > /dev/null 2>&1 || true
+          GCOV=$(find . -name "fold_cover.c.gcov" | head -1)
+          if [ -n "$GCOV" ]; then
+            echo "=== Condition outcomes not fully covered in fold_cover.c ==="
+            grep -n -B 2 -A 8 "not covered" "$GCOV" | head -80 || echo "  (none)"
+            echo ""
+            echo "=== Full contents of $GCOV ==="
+            cat "$GCOV"
+          else
+            echo "No fold_cover.c.gcov file generated"
+          fi
+      - name: "Debug: per-line MC/DC detail for algo/'s typed functions (cover TU)"
+        # MCDC-022 (VERIFY-374). Measured 56 / 56: a miss is a gap in the
+        # cover TU.
+        # Report-only. Never fails.
+        run: |
+          cd build
+          GCDA=$(find . -name "algo_typed_cover.c.gcda" | head -1)
+          if [ -z "$GCDA" ]; then
+            echo "ERROR: could not locate algo_typed_cover gcda file"
+            exit 0   # report-only -- do not fail the coverage job
+          fi
+          gcov-14 --conditions --all-blocks "$GCDA" > /dev/null 2>&1 || true
+          GCOV=$(find . -name "algo_typed_cover.c.gcov" | head -1)
+          if [ -n "$GCOV" ]; then
+            echo "=== Condition outcomes not fully covered in algo_typed_cover.c ==="
+            grep -n -B 2 -A 8 "not covered" "$GCOV" | head -80 || echo "  (none)"
+            echo ""
+            echo "=== Full contents of $GCOV ==="
+            cat "$GCOV"
+          else
+            echo "No algo_typed_cover.c.gcov file generated"
           fi
       - name: "Debug: per-line MC/DC detail for stack.h (cover TU)"
         # MCDC-019 (VERIFY-049). stack.h's conditions are stamped to the cover

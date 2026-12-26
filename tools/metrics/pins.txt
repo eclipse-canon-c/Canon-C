@@ -13,7 +13,7 @@ algo/filter/filter.h         algo_filter_slice_u32                         11   
 algo/find/find.h             algo_find                                     10         34
 algo/find/find.h             algo_find_index_slice_u32                      6         23
 algo/find/find.h             algo_find_slice_u32                            6         23
-algo/fold/fold.h             algo_fold_result_slice_u32                     7         27
+algo/fold/fold.h             algo_fold_result_slice_u32                     7         26
 algo/fold/fold.h             algo_fold_slice_u32                            6         19
 algo/map/map.h               algo_map                                       9         28
 algo/map/map.h               algo_map_inplace                               6         20

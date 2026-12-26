@@ -23,12 +23,11 @@
 > **Note (2026-11-03).** The status above is as of result's landing. Of the
 > 14 multi-file macro modules, five now have verified drivers: option,
 > result, vec, deque and hashmap (VERIFY-055; a defect in its `remove`,
-> found after, repaired by VERIFY-056). The nine algo/ modules
-> are pending: eight have contracts in their headers, 1028 of 1046 goals proved in all
-> (VERIFY-371). Beside them the
+> found after, repaired by VERIFY-056). The nine algo/ modules have theirs
+> since VERIFY-374, measured, and held to pins next. Beside them the
 > tree holds two interposition drivers (bitset, range.h), four drivers for
 > contracts written in place under `-CC` (vec_range.h, vec_fmt.h, stack.h,
-> array.h) and eight cover TUs. The tables under "Which modules get which
+> array.h) and ten cover TUs. The tables under "Which modules get which
 > artifact" list each.
 
 ## Why this exists: macro modules are the exception
@@ -72,8 +71,8 @@ module tree (`core/primitives/ → core/ → semantics/ → data/ → algo/ → 
 One driver exists per multi-file macro module. There are **14** such modules
 across three layers, listed in the tables below — `option` and `result` have
 landed; the other 12 are pending. (As of result's landing. Since VERIFY-055,
-five have landed and the nine algo/ modules are pending: see the note at
-the top.)
+five have landed, and the nine algo/ modules since VERIFY-374: see the note
+at the top.)
 
 ---
 
@@ -268,12 +267,14 @@ and confirmed; the other two Shape-B modules (`deque`, `fold`) still get
 their own confirming run.
 
 **Cover TUs needed (Shape-B): five —** `option` (✅ landed), `result`
-(✅ landed), `vec` (✅ landed), `deque` (✅ landed), `fold`. `bitset` is
+(✅ landed), `vec` (✅ landed), `deque` (✅ landed), `fold` (✅ landed, VERIFY-374). `bitset` is
 verified but needs none: it is a non-macro header measured directly (see
 the interposition note under data/ below). The nine Shape-A modules already surface in the MC/DC table via
 their `_impl.h` bodies and get **no** cover TU. `fold` is the one algo module
 absent from the table (its siblings all appear), which is why it is the only
-Shape-B entry in the algo layer.
+Shape-B entry in the algo layer. Since VERIFY-374 the typed functions that
+the other eight modules' macros make, Shape B too, have a cover TU of their
+own, `algo_typed_cover.c`.
 
 ### semantics/ (2)
 
@@ -329,15 +330,15 @@ had the same answer for the first four drivers and do not here.
 
 | Driver              | Verifies module   | Shape            | Cover TU (MC/DC)          |
 |---------------------|-------------------|------------------|---------------------------|
-| `map_verify.h`      | `algo/map/`       | A (confirmed)    | — via `map_impl.h`        |
-| `filter_verify.h`   | `algo/filter/`    | A (provisional)  | — via `filter_impl.h`     |
-| `fold_verify.h`     | `algo/fold/`      | B (provisional)  | `vmacros/coverage/fold_cover.c` |
-| `find_verify.h`     | `algo/find/`      | A (provisional)  | — via `find_impl.h`       |
-| `any_all_verify.h`  | `algo/any_all/`   | A (provisional)  | — via `any_all_impl.h`    |
-| `sort_verify.h`     | `algo/sort/`      | A (provisional)  | — via `sort_impl.h`       |
-| `search_verify.h`   | `algo/search/`    | A (provisional)  | — via `search_impl.h`     |
-| `unique_verify.h`   | `algo/unique/`    | A (provisional)  | — via `unique_impl.h`     |
-| `reverse_verify.h`  | `algo/reverse/`   | A (provisional)  | — via `reverse_impl.h`    |
+| `map_verify.h`      | `algo/map/`       | A; its typed functions B | via `map_impl.h`; ✅ `vmacros/coverage/algo_typed_cover.c` (MCDC-022) |
+| `filter_verify.h`   | `algo/filter/`    | A; its typed functions B | via `filter_impl.h`; ✅ `vmacros/coverage/algo_typed_cover.c` (MCDC-022) |
+| `fold_verify.h`     | `algo/fold/`      | B                | ✅ `vmacros/coverage/fold_cover.c` (14/14, MCDC-021) |
+| `find_verify.h`     | `algo/find/`      | A; its typed functions B | via `find_impl.h`; ✅ `vmacros/coverage/algo_typed_cover.c` (MCDC-022) |
+| `any_all_verify.h`  | `algo/any_all/`   | A; its typed functions B | via `any_all_impl.h`; ✅ `vmacros/coverage/algo_typed_cover.c` (MCDC-022) |
+| `sort_verify.h`     | `algo/sort/`      | A; its typed functions B | via `sort_impl.h`; ✅ `vmacros/coverage/algo_typed_cover.c` (MCDC-022) |
+| `search_verify.h`   | `algo/search/`    | A; its typed functions B | via `search_impl.h`; ✅ `vmacros/coverage/algo_typed_cover.c` (MCDC-022) |
+| `unique_verify.h`   | `algo/unique/`    | A; its typed functions B | via `unique_impl.h`; ✅ `vmacros/coverage/algo_typed_cover.c` (MCDC-022) |
+| `reverse_verify.h`  | `algo/reverse/`   | A; its typed functions B | via `reverse_impl.h`; ✅ `vmacros/coverage/algo_typed_cover.c` (MCDC-022) |
 
 The `data/vec/` and `data/hashmap/` modules carry optional 6th/7th-file
 extensions (`_range`, `_fmt`) that depend on other modules (range.h,
@@ -781,15 +782,15 @@ routing alone.
 | deque    | `deque_verify.h`   | data/      | ✅ Verified 1655/1667 since VERIFY-173 (`error_message`'s case for `ERR_EMPTY`, two goals, proved); 1653/1665 at CI #1374, since VERIFY-040 round 1; 1656/1673 at CI #1373, since VERIFY-039 G14; 1656/1675 at CI #1365, after G11; 1601/1668 when enforced (VERIFY-019, CI #1238; baseline #1234; name-stable #1237; re-confirmed #1239–#1240) | ✅ `deque_cover.c` — landed, 100% (82/82), MCDC-011 (CI #1234); attribution confirmed (third variant: direct instantiation) | Fourth driver; second data/-layer module; first data/-layer driver on plain Typed; STRUCTS/FUNCTIONS split (F3 checklist) landed first at CI #1225; **zero core-substrate inheritance** — first inherited surface smaller than its predecessor's; class (g) withdrawn (a ring shifts nothing); memory-model invariant (VERIFY-019-M); closed VERIFY-018 F4 by elimination — confirming fix landed in `vec_verify.h`, measured CI #1246 (c427548) and ratcheted CI #1247 (43a46b1), vec 198 → 196; Shape B (confirmed) |
 | bitset   | `bitset_verify.h`  | data/      | ✅ Verified 4986/5060 at afabc7d and db4509d, since VERIFY-059 (the results of ptr.h's two bounds checks, twelve goals, proved); 4974/5048 at a32639e and 6102084, since VERIFY-058 (ptr.h's two `in_object` calls, proved); 4972/5046 at CI #1380, since the VERIFY-008 overlap fix; 4978/5052 at CI #1375, since VERIFY-040 round 2; 4967/5043 at CI #1374, since VERIFY-040 round 1; 4963/5041 at CI #1373, since VERIFY-039 G18; 4953/5049 at CI #1365; earlier 4845/5008 — 4839/5002 before VERIFY-023; gate wired at CI #1285, see VERIFY-020 reading note (VERIFY-020, enforced CI #1260 at 158; ratcheted CI #1265 to 163 after F2/F5; re-confirmed CI #1266; report-only #1249–#1259) | — not a cover TU; `data/bitset.h` measured directly, 97.1% (134/138) since VERIFY-040 round 2, 97.0% (130/134) before, MCDC-012 | Fifth driver, third data/-layer module; **interposition driver, not Shape B** — contracts none of bitset's functions, exists only to supply a contracted `option_usize`; contracts live in `data/bitset.h` in place; 71 own residuals at CI #1266, the most of any driver-verified module, not the fewest (VERIFY-020's note of 2026-10-16); F4 specification-strength inheritance (new residual shape); E1/F5 both instances of a logically-redundant clause being load-bearing for the prover |
 | hashmap  | `hashmap_verify.h` | data/      | ✅ Verified 4761/4803 since VERIFY-356 (`insert` updates a key at the load limit); 4735/4777 at VERIFY-187 (each probe loop's frame counted at the entry; the four frame goals proved); 4731/4777 at VERIFY-176 (VERIFY-175's change, `insert`'s `is_new_key` removed, and the nine parts its dead branch split off, each proved); 4740/4786 at VERIFY-173 (`error_message`'s case for `ERR_EMPTY`, two goals, proved); 4738/4784 (VERIFY-056; runs 1–2 8152928 and 2bad3cd, enforced from run 3); 4585/4640 at VERIFY-055 | — (Shape A; `hashmap_impl.h` measured in place, 94/96 since VERIFY-356, 90/92 at VERIFY-175, 91/94 at MCDC-021) | Contracts in place, under `-CC`; a defect in `remove` at capacities 1 and 2, found after VERIFY-055's enforcement, repaired by VERIFY-056; the driver supplies contracted hash and equality functions at `u64 → int`; 6 own residuals: two masks and four frame goals, each argued |
-| map      | `map_verify.h`     | algo/      | Contracts in the header, `algo_cc_experiment.h` (VERIFY-371)  | — (Shape A; via `_impl.h`)          | Distinct in/out types          |
-| filter   | `filter_verify.h`  | algo/      | Contracts in the header, `algo_cc_experiment.h` (VERIFY-371)  | — (Shape A; via `_impl.h`)          |                                |
-| fold     | `fold_verify.h`    | algo/      | Not started  | `fold_cover.c` — not started (pattern confirmed on option; confirm own attribution)   | Infallible & fallible variants; Shape B (absent from MC/DC table) |
-| find     | `find_verify.h`    | algo/      | Contracts in the header, `algo_cc_experiment.h` (VERIFY-371)  | — (Shape A; via `_impl.h`)          |                                |
-| any_all  | `any_all_verify.h` | algo/      | Contracts in the header, `algo_cc_experiment.h` (VERIFY-371)  | — (Shape A; via `_impl.h`)          |                                |
-| sort     | `sort_verify.h`    | algo/      | Contracts in the header, `algo_cc_experiment.h` (VERIFY-371)  | — (Shape A; via `_impl.h`)          |                                |
-| search   | `search_verify.h`  | algo/      | Contracts in the header, `algo_cc_experiment.h` (VERIFY-371)  | — (Shape A; via `_impl.h`)          |                                |
-| unique   | `unique_verify.h`  | algo/      | Contracts in the header, `algo_cc_experiment.h` (VERIFY-371)  | — (Shape A; via `_impl.h`)          |                                |
-| reverse  | `reverse_verify.h` | algo/      | Contracts in the header, `algo_cc_experiment.h` (VERIFY-371)  | — (Shape A; via `_impl.h`)          |                                |
+| map      | `map_verify.h`     | algo/      | Measured (VERIFY-374)  | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` | Distinct in/out types          |
+| filter   | `filter_verify.h`  | algo/      | Measured (VERIFY-374)  | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
+| fold     | `fold_verify.h`    | algo/      | Measured (VERIFY-374)  | `fold_cover.c`, 14/14 (MCDC-021) | Infallible & fallible variants; Shape B (absent from MC/DC table) |
+| find     | `find_verify.h`    | algo/      | Measured (VERIFY-374)  | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
+| any_all  | `any_all_verify.h` | algo/      | Measured (VERIFY-374)  | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
+| sort     | `sort_verify.h`    | algo/      | Measured (VERIFY-374)  | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
+| search   | `search_verify.h`  | algo/      | Measured (VERIFY-374)  | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
+| unique   | `unique_verify.h`  | algo/      | Measured (VERIFY-374)  | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
+| reverse  | `reverse_verify.h` | algo/      | Measured (VERIFY-374)  | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
 
 > **Correction (2026-10-16, VERIFY-039 batch 3 and G10).** The bitset row's
 > "E1/F5 both instances of a logically-redundant clause being load-bearing

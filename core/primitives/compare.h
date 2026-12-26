@@ -186,7 +186,7 @@ typedef bool (*algo_pred_fn)(const void* elem, void* ctx);
          algo_order(cmp, algo_at(base, i, size), (char*)key, (char*)ctx) <= 0);
  */
 
-/* The callbacks the proofs of algo/ are for (vmacros/vdrivers/algo_cc_experiment.h,
+/* The callbacks the proofs of algo/ are for (the nine drivers of its modules,
  * VERIFY-370): any that write nothing and answer what algo_matches and
  * algo_order say. Frama-C alone reads these two declarations; no code calls
  * them, and nothing defines them. The driver makes them the callbacks passed;

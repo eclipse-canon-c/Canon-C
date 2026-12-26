@@ -220,6 +220,12 @@
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define DEFINE_ALGO_SORT(type) \
 CANON_COPYABLE_(type) \
+/*@ requires algo_span(sv.ptr, sv.len, sizeof(*sv.ptr)); \
+    requires sv.len == 0 || \valid((char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1)); \
+    requires CANON_WP_CMP_IS_(cmp); \
+    requires temp == \null || temp_cap < sv.len || sv.len == 0 || (\valid((char*)temp + (0 .. sv.len * sizeof(*sv.ptr) - 1)) && \separated((char*)temp + (0 .. sv.len * sizeof(*sv.ptr) - 1), (char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1))); \
+    assigns ((char*)sv.ptr)[0 .. sv.len * sizeof(*sv.ptr) - 1], \
+            ((char*)temp)[0 .. (temp == \null || temp_cap < sv.len || sv.len < 16 ? 0 : sv.len * sizeof(*sv.ptr)) - 1]; */ \
 static inline void ALGO_SORT_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_cmp_fn)   cmp, \
@@ -236,6 +242,11 @@ static inline void ALGO_SORT_SLICE_FN(type)( \
     algo_sort(sv.ptr, sv.len, sizeof(type), cmp, ctx, tmp); \
 } \
 \
+/*@ requires algo_span(sv.ptr, sv.len, sizeof(*sv.ptr)); \
+    requires sv.len == 0 || \valid_read((char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1)); \
+    requires CANON_WP_CMP_IS_(cmp); \
+    assigns \nothing; \
+    ensures \result <==> \forall integer j; 0 < j < sv.len ==> algo_order(cmp, algo_at(sv.ptr, j - 1, sizeof(*sv.ptr)), algo_at(sv.ptr, j, sizeof(*sv.ptr)), (char*)ctx) <= 0; */ \
 static inline bool ALGO_IS_SORTED_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_cmp_fn)   cmp, \

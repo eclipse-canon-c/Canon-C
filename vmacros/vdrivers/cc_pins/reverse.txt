@@ -1,0 +1,1 @@
+typed_cast_algo_is_palindrome_assert_rte_function_pointer

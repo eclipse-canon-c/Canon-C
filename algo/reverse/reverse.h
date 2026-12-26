@@ -258,6 +258,9 @@
  */
 #define DEFINE_ALGO_REVERSE(type) \
 CANON_COPYABLE_(type) \
+/*@ requires algo_span(sv.ptr, sv.len, sizeof(*sv.ptr)); \
+    requires sv.len == 0 || \valid((char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1)); \
+    assigns ((char*)sv.ptr)[0 .. sv.len * sizeof(*sv.ptr) - 1]; */ \
 static inline void ALGO_REVERSE_SLICE_FN(type)( \
     borrowed(slice_##type) sv) \
 { \
@@ -267,6 +270,11 @@ static inline void ALGO_REVERSE_SLICE_FN(type)( \
     algo_reverse(sv.ptr, sv.len, sizeof(type)); \
 } \
 \
+/*@ requires algo_span(sv.ptr, sv.len, sizeof(*sv.ptr)); \
+    requires sv.len == 0 || \valid_read((char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1)); \
+    requires CANON_WP_CMP_IS_(cmp); \
+    assigns \nothing; \
+    ensures \result <==> \forall integer j; 0 <= j < sv.len - 1 - j ==> algo_order(cmp, algo_at(sv.ptr, j, sizeof(*sv.ptr)), algo_at(sv.ptr, sv.len - 1 - j, sizeof(*sv.ptr)), (char*)ctx) == 0; */ \
 static inline bool ALGO_IS_PALINDROME_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_cmp_fn)   cmp, \

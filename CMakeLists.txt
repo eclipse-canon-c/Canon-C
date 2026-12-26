@@ -939,7 +939,25 @@ if(ENABLE_COVERAGE_TUS)
     # source, under test/, whose rows the coverage table filters out.
     target_compile_definitions(array_cover PRIVATE CANON_NO_REQUIRE NDEBUG)
 
-    message(STATUS "Canon-C: coverage cover-TUs enabled (option_cover, result_cover, vec_cover, deque_cover, vec_range_cover, vec_fmt_cover, stack_cover, array_cover)")
+    add_executable(fold_cover vmacros/coverage/fold_cover.c)
+    target_include_directories(fold_cover PRIVATE
+        ${CMAKE_SOURCE_DIR}/core/primitives
+        ${CMAKE_SOURCE_DIR}/core
+        ${CMAKE_SOURCE_DIR}/semantics
+        ${CMAKE_SOURCE_DIR})
+    # MCDC-021: fold.h's conditions, stamped to this file's lines.
+    target_compile_definitions(fold_cover PRIVATE CANON_NO_REQUIRE NDEBUG)
+
+    add_executable(algo_typed_cover vmacros/coverage/algo_typed_cover.c)
+    target_include_directories(algo_typed_cover PRIVATE
+        ${CMAKE_SOURCE_DIR}/core/primitives
+        ${CMAKE_SOURCE_DIR}/core
+        ${CMAKE_SOURCE_DIR}/semantics
+        ${CMAKE_SOURCE_DIR})
+    # MCDC-022: those of algo/'s other typed functions.
+    target_compile_definitions(algo_typed_cover PRIVATE CANON_NO_REQUIRE NDEBUG)
+
+    message(STATUS "Canon-C: coverage cover-TUs enabled (option_cover, result_cover, vec_cover, deque_cover, vec_range_cover, vec_fmt_cover, stack_cover, array_cover, fold_cover, algo_typed_cover)")
  
 endif()
 

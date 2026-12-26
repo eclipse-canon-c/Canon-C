@@ -94,6 +94,7 @@ hashmap.c, borrow.c, vec_fmt.c and priority_queue.c on one (VERIFY-262);
 vec_slice.c and pq_typed.c on one, their names their header's at their
 'instance' (VERIFY-369); algo.c on one, for the functions of algo/'s eight
 *_impl.h files (VERIFY-370).
+algo_typed.c on one, for the nineteen algo/'s macros make (VERIFY-374).
 Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
@@ -367,6 +368,19 @@ UNITS = {
         'title': 'algo',
         'paths': {'default': []},
         'unwind': '20',     # no loop here turns more often
+        'flags': ['--object-bits', '12'],
+    },
+    # The nineteen functions algo/'s macros make, at int (VERIFY-374).
+    'tools/cbmc/algo_typed.c': {
+        'header': 'algo/fold/fold.h',
+        'title': 'algo_typed',
+        'functions': [
+            f'algo_{f}_slice_{"int_int" if f == "map" else "int"}'
+            for f in ('any', 'all', 'filter', 'find', 'find_index', 'fold', 'fold_result', 'map',
+                      'map_inplace', 'reverse', 'is_palindrome', 'lower_bound', 'upper_bound',
+                      'find_sorted', 'binary_search', 'equal_range', 'sort', 'is_sorted', 'unique')],
+        'paths': {'default': []},
+        'unwind': '8',      # no loop here turns more often
         'flags': ['--object-bits', '12'],
     },
 }

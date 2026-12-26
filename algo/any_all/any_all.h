@@ -291,6 +291,10 @@
  * @param ctx  Optional context (borrowed, may be NULL) \
  * @return true if any element satisfies pred, false if empty or none match \
  */ \
+/*@ requires sv.len == 0 || (sv.ptr != \null && \valid_read(sv.ptr + (0 .. sv.len - 1))); \
+    requires CANON_WP_PRED_IS_(pred); \
+    assigns \nothing; \
+    ensures \result <==> \exists integer j; 0 <= j < sv.len && algo_matches(pred, (char*)(sv.ptr + j), (char*)ctx); */ \
 static inline bool ALGO_ANY_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_pred_fn)  pred, \
@@ -299,7 +303,12 @@ static inline bool ALGO_ANY_SLICE_FN(type)( \
     require_msg(pred != NULL, "algo_any_slice_" #type ": pred cannot be NULL"); \
     require_msg(sv.len == 0 || sv.ptr != NULL, \
         "algo_any_slice_" #type ": non-empty slice has NULL ptr"); \
+    /*@ loop invariant 0 <= _i <= sv.len; \
+        loop invariant \forall integer j; 0 <= j < _i ==> !algo_matches(pred, (char*)(sv.ptr + j), (char*)ctx); \
+        loop assigns _i; \
+        loop variant sv.len - _i; */ \
     for (usize _i = 0; _i < sv.len; _i++) { \
+        /*@ calls algo_any_pred; */ \
         if (pred(&sv.ptr[_i], ctx)) { return true; } \
     } \
     return false; \
@@ -316,6 +325,10 @@ static inline bool ALGO_ANY_SLICE_FN(type)( \
  * @param ctx  Optional context (borrowed, may be NULL) \
  * @return true if all elements satisfy pred or sv.len == 0, false otherwise \
  */ \
+/*@ requires sv.len == 0 || (sv.ptr != \null && \valid_read(sv.ptr + (0 .. sv.len - 1))); \
+    requires CANON_WP_PRED_IS_(pred); \
+    assigns \nothing; \
+    ensures \result <==> \forall integer j; 0 <= j < sv.len ==> algo_matches(pred, (char*)(sv.ptr + j), (char*)ctx); */ \
 static inline bool ALGO_ALL_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_pred_fn)  pred, \
@@ -324,7 +337,12 @@ static inline bool ALGO_ALL_SLICE_FN(type)( \
     require_msg(pred != NULL, "algo_all_slice_" #type ": pred cannot be NULL"); \
     require_msg(sv.len == 0 || sv.ptr != NULL, \
         "algo_all_slice_" #type ": non-empty slice has NULL ptr"); \
+    /*@ loop invariant 0 <= _i <= sv.len; \
+        loop invariant \forall integer j; 0 <= j < _i ==> algo_matches(pred, (char*)(sv.ptr + j), (char*)ctx); \
+        loop assigns _i; \
+        loop variant sv.len - _i; */ \
     for (usize _i = 0; _i < sv.len; _i++) { \
+        /*@ calls algo_any_pred; */ \
         if (!pred(&sv.ptr[_i], ctx)) { return false; } \
     } \
     return true; /* vacuous truth when sv.len == 0 */ \

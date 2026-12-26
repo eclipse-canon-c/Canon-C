@@ -283,6 +283,12 @@ CANON_COPYABLE_(type) \
  * @param ctx     Optional context (borrowed, may be NULL) \
  * @return usize — number of elements written to out \
  */ \
+/*@ requires sv.len == 0 || (sv.ptr != \null && \valid_read(sv.ptr + (0 .. sv.len - 1))); \
+    requires CANON_WP_PRED_IS_(pred); \
+    requires out_cap == 0 || (out != \null && \valid(out + (0 .. out_cap - 1))); \
+    requires out == sv.ptr || sv.len == 0 || out_cap == 0 || \separated(out + (0 .. out_cap - 1), sv.ptr + (0 .. sv.len - 1)); \
+    assigns out[0 .. out_cap - 1]; \
+    ensures \result <= out_cap && \result <= sv.len; */ \
 static inline usize ALGO_FILTER_SLICE_FN(type)( \
     borrowed(type*)         out, \
     usize                   out_cap, \
@@ -297,7 +303,12 @@ static inline usize ALGO_FILTER_SLICE_FN(type)( \
         "algo_filter_slice_" #type ": non-empty slice has NULL ptr"); \
     if (sv.len == 0 || out_cap == 0) { return 0; } \
     usize _written = 0; \
+    /*@ loop invariant 0 <= _i <= sv.len; \
+        loop invariant 0 <= _written <= _i && _written < out_cap; \
+        loop assigns _i, _written, out[0 .. out_cap - 1]; \
+        loop variant sv.len - _i; */ \
     for (usize _i = 0; _i < sv.len; _i++) { \
+        /*@ calls algo_any_pred; */ \
         if (pred(&sv.ptr[_i], ctx)) { \
             out[_written++] = sv.ptr[_i]; \
             if (_written >= out_cap) { break; } \

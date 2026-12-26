@@ -1,0 +1,2 @@
+typed_cast_algo_filter_assert_rte_function_pointer
+typed_cast_algo_filter_slice_int_assert_rte_function_pointer

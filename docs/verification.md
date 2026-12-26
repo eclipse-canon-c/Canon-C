@@ -6721,12 +6721,18 @@ discipline) recorded for deque.
 
 ### algo/ (longer term)
 
-Proved in part. Since VERIFY-370 the 21 functions of its eight `*_impl.h`
-files have contracts, for any predicate or comparator that writes nothing and
-any mapping that writes one element. The `-CC` workflow's family `algo`
-proves 1028 of their 1046 goals, and the 18 left are argued (VERIFY-371).
+Proved in part. The 21 functions of eight `*_impl.h` files have contracts
+since VERIFY-370, and the 19 typed functions that the modules' macros make
+since VERIFY-374, fold's two among them; for any predicate or comparator that
+writes nothing, any mapping that writes one element and any fold's step that
+writes the accumulator. Each of the nine modules has a driver,
+`vmacros/vdrivers/<module>_verify.h`, and a family of the `-CC` workflow of
+its name. The 21 were proved in one family but for 18 of 1046 goals, argued
+(VERIFY-371); the nine are measured, and held to pins next.
 any, all, find, the searches, is_sorted and is_palindrome state their
-answers; filter, unique, map, reverse and the sorts what they read and write,
-not yet what is in the array after. CBMC checks each function's whole result
-on arrays of up to 5 elements, the longer sorts of 10 and 16
-(`tools/cbmc/algo.c`). fold is macros alone.
+answers; filter, unique, map, reverse, fold and the sorts what they read and
+write, not yet what is there after. CBMC checks each function's whole result:
+the 21 on arrays of up to 5 elements, the longer sorts of 10 and 16
+(`tools/cbmc/algo.c`), and the 19 on slices of up to 4 ints
+(`tools/cbmc/algo_typed.c`). The macros `ALGO_FOLD` and `ALGO_FOLD_RESULT`,
+which make no function, are tested alone.

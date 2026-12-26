@@ -277,6 +277,12 @@ CANON_OPTION(usize)
  * @param ctx  Optional context (borrowed, may be NULL) \
  * @return option_##type — Some(value) on match, None if not found or empty \
  */ \
+/*@ requires sv.len == 0 || (sv.ptr != \null && \valid_read(sv.ptr + (0 .. sv.len - 1))); \
+    requires CANON_WP_PRED_IS_(pred); \
+    assigns \nothing; \
+    ensures \result.has_value <==> \exists integer j; 0 <= j < sv.len && algo_matches(pred, (char*)(sv.ptr + j), (char*)ctx); \
+    ensures \result.has_value ==> \exists integer j; 0 <= j < sv.len && algo_matches(pred, (char*)(sv.ptr + j), (char*)ctx) && \
+            \result.value == sv.ptr[j] && (\forall integer k; 0 <= k < j ==> !algo_matches(pred, (char*)(sv.ptr + k), (char*)ctx)); */ \
 static inline option_##type ALGO_FIND_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_pred_fn)  pred, \
@@ -286,7 +292,12 @@ static inline option_##type ALGO_FIND_SLICE_FN(type)( \
         "algo_find_slice_" #type ": pred cannot be NULL"); \
     require_msg(sv.len == 0 || sv.ptr != NULL, \
         "algo_find_slice_" #type ": non-empty slice has NULL ptr"); \
+    /*@ loop invariant 0 <= _i <= sv.len; \
+        loop invariant \forall integer j; 0 <= j < _i ==> !algo_matches(pred, (char*)(sv.ptr + j), (char*)ctx); \
+        loop assigns _i; \
+        loop variant sv.len - _i; */ \
     for (usize _i = 0; _i < sv.len; _i++) { \
+        /*@ calls algo_any_pred; */ \
         if (pred(&sv.ptr[_i], ctx)) { \
             return option_##type##_some(sv.ptr[_i]); \
         } \
@@ -302,6 +313,12 @@ static inline option_##type ALGO_FIND_SLICE_FN(type)( \
  * @param ctx  Optional context (borrowed, may be NULL) \
  * @return option_usize — Some(index) of the first match, None if not found or empty \
  */ \
+/*@ requires sv.len == 0 || (sv.ptr != \null && \valid_read(sv.ptr + (0 .. sv.len - 1))); \
+    requires CANON_WP_PRED_IS_(pred); \
+    assigns \nothing; \
+    ensures \result.has_value <==> \exists integer j; 0 <= j < sv.len && algo_matches(pred, (char*)(sv.ptr + j), (char*)ctx); \
+    ensures \result.has_value ==> 0 <= \result.value < sv.len && algo_matches(pred, (char*)(sv.ptr + \result.value), (char*)ctx) && \
+            (\forall integer j; 0 <= j < \result.value ==> !algo_matches(pred, (char*)(sv.ptr + j), (char*)ctx)); */ \
 static inline option_usize ALGO_FIND_INDEX_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_pred_fn)  pred, \
@@ -311,7 +328,12 @@ static inline option_usize ALGO_FIND_INDEX_SLICE_FN(type)( \
         "algo_find_index_slice_" #type ": pred cannot be NULL"); \
     require_msg(sv.len == 0 || sv.ptr != NULL, \
         "algo_find_index_slice_" #type ": non-empty slice has NULL ptr"); \
+    /*@ loop invariant 0 <= _i <= sv.len; \
+        loop invariant \forall integer j; 0 <= j < _i ==> !algo_matches(pred, (char*)(sv.ptr + j), (char*)ctx); \
+        loop assigns _i; \
+        loop variant sv.len - _i; */ \
     for (usize _i = 0; _i < sv.len; _i++) { \
+        /*@ calls algo_any_pred; */ \
         if (pred(&sv.ptr[_i], ctx)) { return option_usize_some(_i); } \
     } \
     return option_usize_none(); \
