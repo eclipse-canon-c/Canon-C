@@ -82507,6 +82507,7 @@ to a header's code now runs the two here first.
 | **ID**         | VERIFY-371 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-370 and with none; none has run in CI. |
+| **Status update** | 2026-12-26 — Scored: R1 to R3 and R5 MATCH; R4 MISS. CLOSED: four of five ("Scored", below). `algo/`'s proofs are held; CPAchecker does not parse its harnesses' source. The Status above is the record as committed. |
 | **Baseline**   | 568995c6 (VERIFY-370's change): `2` #285 red in `metrics` and `embedded`, the other nineteen green, as VERIFY-370's close names them. |
 | **Scope**      | `vmacros/vdrivers/cc_pins/algo.txt` and `proofs-cc.yml`; `tools/metrics/pins.txt` and `tools/size/pins.txt`; `tools/cpachecker/cpachecker.py`, `cpachecker.yml` and its README; three documents. |
 | **Category**   | VERIFY-370: its miss repaired, and its following steps. |
@@ -82601,3 +82602,28 @@ bytes, checks the copy.
 
 `algo/`'s Eva program; what filter, unique, map, reverse and the sorts leave
 in the array, under WP; then `util/`.
+
+### Scored (2026-12-26)
+
+The push is three commits, the close of VERIFY-370 the first and b19690c3 the
+last. It started fourteen workflows, all green, and none at an earlier
+commit: `2` #286, `4` #172, `5` #174, `6` #180, `7` #74, `8` #397, `9` #90,
+`13` #56, `14` #67, `15` #46, `16` #40, `19` #28, `21` #17 and `22` #13.
+
+| # | scored |
+|---|--------|
+| R1 | **MATCH.** The fourteen, by the last commit. |
+| R2 | **MATCH.** 125 jobs, none failed; 882 figures and 921 functions as pinned. |
+| R3 | **MATCH.** 1028 / 1046, 18 of 18 by name. |
+| R4 | **MISS.** The job green, and no verdict on any harness: the parser stops at `(option_usize){ 0, (usize){0} }`, "Unexpected initializer list", in every run. |
+| R5 | **MATCH.** Nothing else differs. |
+
+Four of five. `(usize){0}` is C99, a compound literal of a scalar type with
+braces around its one value; CPAchecker 4.3 takes braces for a struct's or an
+array's alone. The macro that writes it, for option's none, has no other form
+for a type it does not know.
+
+The records of VERIFY-370 and VERIFY-371, and the closes of VERIFY-368 to
+VERIFY-370, say 2026-12-25: all were written on 2026-12-26.
+
+**Closed.**
