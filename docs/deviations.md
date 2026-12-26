@@ -82637,6 +82637,7 @@ VERIFY-370, say 2026-12-25: all were written on 2026-12-26.
 | **ID**         | VERIFY-372 |
 | **Date**       | 2026-12-26 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-371 and with none; none has run in CI. |
+| **Status update** | 2026-12-26 — Scored: S1 to S4 and S6 to S8 MATCH; S5 MISS. CLOSED: seven of eight ("Scored", below). Eva reads `algo/` at ten models with no alarm, `util/` reaches 12 condition outcomes more, and one new test had a frame above 16 KB. The Status above is the record as committed. |
 | **Baseline**   | b19690c3 (VERIFY-371's change), its fourteen workflows green, as VERIFY-371's close names them; the others at 568995c6, VERIFY-370's close. |
 | **Scope**      | `tools/eva/programs/algo.c`, `eva.py`, the ten models' pins and E-ACSL's; `core/primitives/compare.h` and four of `algo/`'s `*_impl.h`, their annotations; `tools/cpachecker/cpachecker.py`; four tests of `util/`; six documents. |
 | **Category**   | VERIFY-370's following steps; the author's wish of 2026-12-26, MC/DC looked at line by line for `algo/` and `util/` as for the others. |
@@ -82692,3 +82693,29 @@ VERIFY-370, say 2026-12-25: all were written on 2026-12-26.
 
 `util/`'s contracts, header by header, with CBMC beside them; what `algo/`'s
 writing functions leave in the array, under WP.
+
+### Scored (2026-12-26)
+
+The push is three commits, the close of VERIFY-371 the first and 6ef624e5 the
+last. It started twenty workflows, nineteen green and `3` red, and none at an
+earlier commit: `1` #199, `2` #287, `3` #205, `4` #173, `5` #175, `6` #181,
+`7` #75, `8` #398, `9` #91, `10` #42, `11` #44, `13` #57, `14` #68, `15` #47,
+`16` #41, `17` #113, `18` #39, `19` #29, `21` #18 and `22` #14.
+
+| # | scored |
+|---|--------|
+| S1 | **MATCH.** Twenty, all but `12` and `20`, by the last commit. |
+| S2 | **MATCH.** 29 programs as pinned at each of the ten models. |
+| S3 | **MATCH.** 12 of 29 run; on `algo` its translation overflows the stack. |
+| S4 | **MATCH.** 13 of 21, each UNKNOWN, none TRUE and none FALSE; the other eight stop by an exception. Its signed-overflow analysis: 21 of 21 TRUE, the control FALSE. |
+| S5 | **MISS.** MC/DC 2358 / 2460, MISRA, GCC's and Clang's analyzers as pinned; but `msvc /analyze` has a fifteenth C6262 in `test/util/intern_test.c`, pinned at 14. |
+| S6 | **MATCH.** 1028 / 1046, as pinned. |
+| S7 | **MATCH.** All green. |
+| S8 | **MATCH.** Nothing else differs. |
+
+Seven of eight. C6262 is a function that takes more than 16 KB of stack: the
+test of the hash of 0 keeps the file's fixture, 17 KB, in a local, as fourteen
+before it do. S4 holds by its words, for UNKNOWN is a verdict, and says
+little: CPAchecker's claims analysis decides nothing about `algo/`.
+
+**Closed.**
