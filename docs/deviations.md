@@ -82497,3 +82497,107 @@ and `tools/size/pins.txt` hold both. Neither was run before the push. A change
 to a header's code now runs the two here first.
 
 **Closed.**
+
+---
+
+## VERIFY-371: Pre-registration — algo/'s Proofs Are Held to Pins, Its Sizes and Statements Pinned Anew, and CPAchecker Measures It
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-371 |
+| **Date**       | 2026-12-25 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-370 and with none; none has run in CI. |
+| **Baseline**   | 568995c6 (VERIFY-370's change): `2` #285 red in `metrics` and `embedded`, the other nineteen green, as VERIFY-370's close names them. |
+| **Scope**      | `vmacros/vdrivers/cc_pins/algo.txt` and `proofs-cc.yml`; `tools/metrics/pins.txt` and `tools/size/pins.txt`; `tools/cpachecker/cpachecker.py`, `cpachecker.yml` and its README; three documents. |
+| **Category**   | VERIFY-370: its miss repaired, and its following steps. |
+
+### What changes
+
+- **The family `algo` is held**: 1028 / 1046, and 18 goals by name, argued
+  below.
+- **The figures of VERIFY-370's code are pinned**, as #285 measured them:
+  nine functions' statements, all fewer, and thirteen sizes of five headers.
+- **CPAchecker reads `tools/cbmc/algo.c`** in a job of its own, its claims
+  and its signed-overflow analysis measured, neither held.
+- No C code changes.
+
+### The goals left
+
+#### A callback's pointer, which WP cannot say is a function (14)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_algo_all_assert_rte_function_pointer` | `cc-algo` |
+| 2 | `typed_cast_algo_any_assert_rte_function_pointer` | `cc-algo` |
+| 3 | `typed_cast_algo_filter_assert_rte_function_pointer` | `cc-algo` |
+| 4 | `typed_cast_algo_find_assert_rte_function_pointer` | `cc-algo` |
+| 5 | `typed_cast_algo_find_sorted_assert_rte_function_pointer` | `cc-algo` |
+| 6 | `typed_cast_algo_insertion_sort_range_assert_rte_function_pointer` | `cc-algo` |
+| 7 | `typed_cast_algo_is_palindrome_assert_rte_function_pointer` | `cc-algo` |
+| 8 | `typed_cast_algo_is_sorted_assert_rte_function_pointer` | `cc-algo` |
+| 9 | `typed_cast_algo_lower_bound_assert_rte_function_pointer` | `cc-algo` |
+| 10 | `typed_cast_algo_map_assert_rte_function_pointer` | `cc-algo` |
+| 11 | `typed_cast_algo_map_inplace_assert_rte_function_pointer` | `cc-algo` |
+| 12 | `typed_cast_algo_merge_assert_rte_function_pointer` | `cc-algo` |
+| 13 | `typed_cast_algo_unique_assert_rte_function_pointer` | `cc-algo` |
+| 14 | `typed_cast_algo_upper_bound_assert_rte_function_pointer` | `cc-algo` |
+
+**Functions affected**: each function of `algo/` that calls the predicate,
+the comparator or the mapping it is given, once each.
+
+**Root cause**: before a call through a pointer, the RTE plug-in asks that it
+points to a function of that type, by `\valid_function`, which WP does not
+implement: it reads the clause as false.
+
+**Manual proof argument**: the contract requires the pointer to be one of
+the four functions that compare.h and map_impl.h declare, each of the
+pointer's own type, and no function assigns it. WP proves the first at each
+call, as the `calls` clause there. A caller's own function is of that type
+or the call does not compile without a cast. CBMC runs each of the fourteen
+calls, but with functions of its own.
+
+#### A pointer handed on as bytes (4)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_algo_find_call_mem_copy_requires_2_part1` | `cc-algo` |
+| 2 | `typed_cast_algo_find_call_mem_copy_requires_2_part2` | `cc-algo` |
+| 3 | `typed_cast_algo_find_call_mem_copy_requires_part1` | `cc-algo` |
+| 4 | `typed_cast_algo_find_call_mem_copy_requires_part2` | `cc-algo` |
+
+**Functions affected**: `algo_find`, which copies the element's address into
+`*out_elem` by `mem_copy`; two parts each, for a caller that asks for the
+index too and one that does not.
+
+**Root cause**: as VERIFY-369's nine: a pointer is one cell in WP's typed
+model, not its bytes.
+
+**Manual proof argument**: `mem_copy` asks that `sizeof(const void*)` bytes
+can be written at `out_elem` and read at `&elem`. `out_elem` is not null
+there, and the caller must then make `*out_elem` valid; `elem` is a local,
+set just before. The bytes of a valid object are valid. CBMC, whose memory is
+bytes, checks the copy.
+
+### Measured here
+
+- `size.py run` and `metrics.py run`, the two gates that failed: as pinned, 882
+  figures and 921 functions.
+- `cpachecker.py check` and `cbmc.py check`: 0 problems.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| R1 | **The workflows**: this push starts fourteen, `2`, `4` to `9`, `13` to `16`, `19`, `21` and `22`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| R2 | **`2`**: green, `metrics` and `embedded` as pinned. | a difference left | H: the pins are #285's own figures, and no code changes |
+| R3 | **`7`, `algo`**: 1028 / 1046, the 18 as pinned; the other families as pinned. | another figure or name | H: #73 gave them; a goal near its limit may turn |
+| R4 | **`19`, `algo`**: the job green, for it holds nothing; it gives a verdict on most of the 21 harnesses, and FALSE on none. | an abort, or a FALSE | L–M: CPAchecker has not read this file, whose callbacks are called through pointers |
+| R5 | **All else** that the push starts as at the baseline. | another outcome | H |
+
+**Not predicted**: times; processors; CPAchecker's verdicts by harness.
+
+### What follows
+
+`algo/`'s Eva program; what filter, unique, map, reverse and the sorts leave
+in the array, under WP; then `util/`.
