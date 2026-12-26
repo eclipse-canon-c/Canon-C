@@ -45,7 +45,8 @@ is CPAchecker's entry function in turn:
                           names (VERIFY-241); c11 and gnu measured, where
                           CPAchecker stops with an exception
 
-    tools/cbmc/algo.c     algo/'s eight *_impl.h, measured (VERIFY-371)
+    tools/cbmc/algo.c     algo/'s eight *_impl.h, measured (VERIFY-371);
+                          its overflow check held (VERIFY-373)
 
     tools/cbmc/memory.c, arena.c, pool.c, region.c, slice.c, ownership.c
                           core/memory.h's, core/arena.h's, core/pool.h's,
@@ -406,6 +407,8 @@ OVERFLOW_HELD = {
     ('tools/cbmc/slice.c', 'ndebug'): 'VERIFY-247',
     ('tools/cbmc/slice.c', 'odd'): 'VERIFY-247',
     ('tools/cbmc/memory.c', 'hosted'): 'VERIFY-247',
+    # algo/'s 21, measured TRUE (VERIFY-372).
+    ('tools/cbmc/algo.c', 'default'): 'VERIFY-373',
 }
 # The units held under an analysis ANALYZED names, each with the record
 # that holds it: (unit, analysis) -> record. Each harness run there must

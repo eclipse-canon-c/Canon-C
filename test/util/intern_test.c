@@ -465,7 +465,7 @@ TEST(error_leaves_the_view) {
  * interned as any other. These 8 bytes are the shortest such text. */
 TEST(hash_of_zero) {
     static const char zero[8] = { '\xd5', '\x6b', '\xb9', '\x53', '\x42', '\x87', '\x08', '\x36' };
-    TestFixture f;
+    static TestFixture f;     /* 17 KB: not on the stack */
     str_t one = str_empty();
     str_t two = str_empty();
     fixture_init(&f, 16);
