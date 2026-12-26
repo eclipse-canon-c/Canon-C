@@ -82779,3 +82779,117 @@ last. It started seven workflows, all green, and none at an earlier commit:
 Four of four.
 
 **Closed.**
+
+---
+
+## VERIFY-374: Pre-registration — algo/'s Nine Modules Have a Driver Each, and Their Typed Functions Contracts and Coverage
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-374 |
+| **Date**       | 2026-12-26 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-373 and with none; none has run in CI. |
+| **Baseline**   | b5593c27 (VERIFY-373's change), its seven workflows green, as VERIFY-373's close names them; the others at 6ef624e5, VERIFY-372's close. |
+| **Scope**      | The nine headers of `algo/` with macros, and `sort_impl.h`'s contract; nine drivers, `algo_lemmas.h` and nine pin files in `vmacros/vdrivers/`; `vmacros/coverage/fold_cover.c` and `algo_typed_cover.c`; `tools/cbmc/algo_typed.c`; `proofs-cc.yml`, `cbmc.yml`, `analysis.yml`, `CMakeLists.txt`; two pins; seven documents. |
+| **Category**   | The author's wish of 2026-12-26: MC/DC line by line and a driver for each of `algo/`'s files, as the other layers have. |
+
+### What changes
+
+- **A driver each**, `any_all_verify.h` to `unique_verify.h` and
+  `fold_verify.h`, as `docs/vmacros.md` planned them, and a family of
+  `7 · Proofs: -CC` for each, in the place of the one, `algo`, and its driver.
+- **The nineteen typed functions have contracts**, in the bodies of the
+  macros that make them, proved at `int`. Those that call a generic function
+  say what it says; any, all, filter, find and find_index, which have loops
+  of their own, say it of the slice's elements; map and fold what they write.
+- **fold's callbacks and map's typed ones** are of the element's type, which a
+  comment in a macro cannot name: a driver names its own.
+- **`algo_sort` has one `assigns`** in the place of a behavior's each, its
+  range empty where no buffer is used. A caller cannot use a behavior's.
+- **`algo_fold_result_slice_*` declares its result before the loop's call**
+  sets it, so that a contract can speak of the call: one statement fewer and
+  two tokens more, both pinned. No function computes another thing.
+- **Two cover TUs**: `fold_cover.c` (MCDC-021), for fold's two macros and two
+  functions, and `algo_typed_cover.c` (MCDC-022), for the other seventeen.
+- **CBMC checks the nineteen** on slices of up to 4 ints, each whole result.
+
+The nine families are measured in this push: the gate reports and does not
+fail. The names they are expected to leave are in their pin files.
+
+### The goals expected to be left
+
+#### A callback's pointer, which WP cannot say is a function (9)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_algo_all_slice_int_assert_rte_function_pointer` | `cc-any_all` |
+| 2 | `typed_cast_algo_any_slice_int_assert_rte_function_pointer` | `cc-any_all` |
+| 3 | `typed_cast_algo_filter_slice_int_assert_rte_function_pointer` | `cc-filter` |
+| 4 | `typed_cast_algo_find_index_slice_int_assert_rte_function_pointer` | `cc-find` |
+| 5 | `typed_cast_algo_find_slice_int_assert_rte_function_pointer` | `cc-find` |
+| 6 | `typed_cast_algo_map_inplace_slice_int_assert_rte_function_pointer` | `cc-map` |
+| 7 | `typed_cast_algo_map_slice_int_int_assert_rte_function_pointer` | `cc-map` |
+| 8 | `typed_cast_algo_fold_result_slice_int_assert_rte_function_pointer` | `cc-fold` |
+| 9 | `typed_cast_algo_fold_slice_int_assert_rte_function_pointer` | `cc-fold` |
+
+**Functions affected**: the nine typed functions that call the predicate, the
+mapping or the fold's step they are given, once each.
+
+**Root cause**: as VERIFY-371's: WP does not implement `\valid_function`.
+
+**Manual proof argument**: the contract requires the pointer to be the one
+function the driver declares for it, of the pointer's own type, and no
+function assigns it. WP proves that at each call, as the `calls` clause
+there. A caller's own function is of that type or the call does not compile
+without a cast. CBMC runs each of the nine calls, with functions of
+its own.
+
+#### The eighteen of VERIFY-371 stay as argued there
+
+They are the fourteen calls of a callback in the generic functions and
+`algo_find`'s four of `mem_copy`. The functions are the same; their unit is
+not `cc-algo`, as VERIFY-371's tables say, but the family of their module:
+`cc-any_all` 2, `cc-filter` 1, `cc-find` 5, `cc-map` 2, `cc-reverse` 1,
+`cc-search` 3, `cc-sort` 3 and `cc-unique` 1.
+
+### Measured here
+
+- WP of Frama-C 20 on the nineteen: all proved but the nine calls of a
+  callback, and one lemma on products, which CI's provers prove. `algo_sort`
+  with its new clause: proved.
+- CBMC 5.95.1: 19 harnesses verified, the control refuted, none over 4
+  seconds. Of six faults planted in copies five are caught. The sixth, the
+  test of the buffer's size in the typed sort turned round, is not: a buffer
+  is used from 16 elements, which the harness does not reach, and that test
+  is WP's.
+- The coverage job's steps: MC/DC 2428 / 2530, the two files 14 / 14 and
+  56 / 56, no other row moved; lines 3431 / 3471, functions 875 / 879,
+  branches 2152 / 2241.
+- `algo/`'s tests with GCC and Clang, as C99, C++11 and C++20, with the
+  sanitizers: pass. Eva on `algo.c` at two models: as pinned.
+- `size.py run`, `metrics.py run` and MISRA's scan: as pinned, after the scan
+  had found `fold.h`'s block for WP before an `#include` (20.1), and it moved.
+- GCC's analyzer, `3`'s job: as pinned. A first run, on a scratch copy with one
+  older test, had three findings more, in `hashmap_impl.h` and `checked.h`;
+  they did not come back, there or in twelve runs of those two tests alone.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| U1 | **The workflows**: this push starts twenty, `1` to `11`, `13` to `19`, `21` and `22`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| U2 | **`7`, the nine families**: each runs whole, no goal refuted. | an abort or a refuted goal | M–H: run here with Frama-C 20 |
+| U3 | **`7`, what they leave**: the nine names above, VERIFY-371's eighteen, and no other. | another name | M: the 14 and 4 are CI's own; the nine typed ones are measured here alone |
+| U4 | **`7`, the other families**, and `4` to `6`, `11` and `13`: as pinned. | another figure | H: compare.h's comment alone changes for them |
+| U5 | **`18`**: 26 jobs, all green; `algo_typed` with 19 harnesses verified and the control refuted. | a failure | H: run here |
+| U6 | **`3`**: MC/DC 2428 / 2530; MISRA and the analyzers as pinned. | another figure or finding | H for MC/DC; M–H for the analyzers |
+| U7 | **`2`**: `metrics` and `embedded` as pinned. | another figure | H: run here |
+| U8 | **All else** that the push starts as at the baseline. | another outcome | H |
+
+**Not predicted**: times; processors; the nine families' counts.
+
+### What follows
+
+the nine families held to their pins; what `algo/`'s writing functions leave
+in the array, under WP; then `util/`, in the same way.
