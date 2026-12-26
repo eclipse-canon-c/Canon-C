@@ -82627,3 +82627,68 @@ The records of VERIFY-370 and VERIFY-371, and the closes of VERIFY-368 to
 VERIFY-370, say 2026-12-25: all were written on 2026-12-26.
 
 **Closed.**
+
+---
+
+## VERIFY-372: Pre-registration — Eva and CPAchecker Read algo/, and util/'s Tests Reach What Fails
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-372 |
+| **Date**       | 2026-12-26 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-371 and with none; none has run in CI. |
+| **Baseline**   | b19690c3 (VERIFY-371's change), its fourteen workflows green, as VERIFY-371's close names them; the others at 568995c6, VERIFY-370's close. |
+| **Scope**      | `tools/eva/programs/algo.c`, `eva.py`, the ten models' pins and E-ACSL's; `core/primitives/compare.h` and four of `algo/`'s `*_impl.h`, their annotations; `tools/cpachecker/cpachecker.py`; four tests of `util/`; six documents. |
+| **Category**   | VERIFY-370's following steps; the author's wish of 2026-12-26, MC/DC looked at line by line for `algo/` and `util/` as for the others. |
+
+### What changes
+
+- **Eva has a program for `algo/`**, the 29th: each of the 21 functions
+  called on small arrays with the program's own callbacks, and on an empty
+  array at `NULL`. It is no unit of `13`, so `eva.py` names its file and its
+  flags itself.
+- **What a callback answered is said to WP alone.** Five assertions speak of
+  `algo_matches` or `algo_order`, which Eva has no value for. Through
+  `CANON_WP_SAYS_` they are as before in the proof, and say nothing in a
+  user's own analysis.
+- **CPAchecker's source of `algo.c`** has `((usize)0)` for `(usize){0}`, the
+  same value, in the preprocessed file alone.
+- **Tests of `util/`**: allocation that fails, in `cstr_alloc_copy`,
+  `_concat`, `_sub` and `_join`; a log line that stops at its prefix, its
+  text, its newline or its flush, on Linux's `/dev/full`; the text whose
+  hash is 0; an interner of no slots. Twelve condition outcomes more. The six
+  left cannot be taken, and `docs/traceability.md` says why.
+- No C code of the library changes.
+
+### Measured here
+
+- Eva of Frama-C 25 at x86_64, msvc_x86_64 and ppc_32: the end reached, 0
+  alarms, each check holds, 292 preconditions valid.
+- E-ACSL of Frama-C 25 overflows its stack on the program.
+- The coverage job's steps: MC/DC 2358 / 2460, lines 3336 / 3376, functions
+  845 / 849, branches 2104 / 2193.
+- The four tests with GCC and Clang, as C99, C++11 and C++17, with the
+  sanitizers: pass.
+- WP of Frama-C 20 on five of the functions: the goals left before.
+- `size.py run`, `metrics.py run` and MISRA's scan: as pinned.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| S1 | **The workflows**: this push starts twenty, all but `12` and `20`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| S2 | **`14`**: green; `algo` as pinned at the ten models. | another line | M–H: Frama-C 25's and 29's lines agreed for the programs before it |
+| S3 | **`14`, E-ACSL**: 12 of 29 programs run; `algo` does not finish. | it runs, or stops otherwise | M: 25 overflows; 29 was not tried |
+| S4 | **`19`, `algo`**: a verdict on at least 10 of the 21 harnesses, FALSE on none. | fewer, or a FALSE | L: the parser may stop at another construct |
+| S5 | **`3`**: MC/DC 2358 / 2460; MISRA and the analyzers as pinned. | another figure or finding | H for MC/DC; M–H for the analyzers, on four tests changed |
+| S6 | **`7`, `algo`**: 1028 / 1046 as pinned. | another figure | H: the same clauses under the driver |
+| S7 | **`1`, `2` and `21`**: green, the four tests on every platform. | a failure | M–H: not run here on Windows, macOS or the boards |
+| S8 | **All else** that the push starts as at the baseline. | another outcome | H |
+
+**Not predicted**: times; processors; CPAchecker's verdicts by harness.
+
+### What follows
+
+`util/`'s contracts, header by header, with CBMC beside them; what `algo/`'s
+writing functions leave in the array, under WP.
