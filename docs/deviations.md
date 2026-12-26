@@ -82406,6 +82406,7 @@ Nine of nine.
 | **ID**         | VERIFY-370 |
 | **Date**       | 2026-12-25 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-368 and VERIFY-369 and with none; none has run in CI. |
+| **Status update** | 2026-12-25 — Scored: Q1 to Q6 MATCH; Q7 MISS. CLOSED: six of seven ("Scored", below). WP proves 1028 of 1046 goals, and CBMC all 21 functions. `2` was red: two pin files that hold `algo/`'s code were not changed with it. The Status above is the record as committed. |
 | **Baseline**   | ada10c0e (pull request #19, a fuzz target for `util/str/intern.h`, merged): its six workflows green, `1` #197, `2` #284, `3` #203, `8` #395, `21` #15, `22` #11. The rest at 7ec0a4c3, VERIFY-368's close. |
 | **Scope**      | `algo/`'s eight `*_impl.h`; `core/primitives/compare.h`, the words of their contracts; a family of `7 · Proofs: -CC`, `algo`, its driver and an empty pin file; `tools/cbmc/algo.c`, `cbmc.py`, and a job in `18 · CBMC`; the documents that name them. |
 | **Category**   | The author's choice of 2026-12-26, after the to-do list: `algo/`, then `util/`, with every tool the other layers have. |
@@ -82471,3 +82472,28 @@ Nine of nine.
 
 the pins of `algo`, with each goal left argued; its Eva program; CPAchecker
 on `algo.c`; and what the writing functions leave in the array.
+
+### Scored (2026-12-25)
+
+The push is four commits, the close of VERIFY-368 the first and 568995c6 the
+last. It started twenty workflows, nineteen green and `2` red, and none at an
+earlier commit: `1` #198, `2` #285, `3` #204, `4` #171, `5` #173, `6` #179,
+`7` #73, `8` #396, `9` #89, `10` #41, `11` #43, `13` #55, `14` #66, `15` #45,
+`16` #39, `17` #112, `18` #38, `19` #27, `21` #16 and `22` #12.
+
+| # | scored |
+|---|--------|
+| Q1 | **MATCH.** Twenty, all but `12` and `20`, by the last commit. |
+| Q2 | **MATCH.** 1028 / 1046, none refuted, 18 left: one at each of the 14 calls of a callback, and four of find's copy. The lemmas and the merges are proved. |
+| Q3 | **MATCH.** Each at its pins. |
+| Q4 | **MATCH.** 25 green; 21 of 21, the control refuted, `algo_merge_` 91.4 s. |
+| Q5 | **MATCH.** MISRA as pinned; MC/DC 2346 / 2460. |
+| Q6 | **MATCH.** As pinned; E-ACSL instruments and runs its 12 programs. |
+| Q7 | **MISS.** In `2`, `metrics` and `embedded` failed: nine functions of `algo/` have two or three statements fewer, and five headers other sizes, the most 12 bytes and 21 tokens. The rest as at the baseline. |
+
+Six of seven. The rewrites named an address in a variable, which changes a
+function's statements and, a little, its code, and `tools/metrics/pins.txt`
+and `tools/size/pins.txt` hold both. Neither was run before the push. A change
+to a header's code now runs the two here first.
+
+**Closed.**
