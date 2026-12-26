@@ -22,6 +22,7 @@ runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-247).
 | `tools/cbmc/region.c` | `core/region.h` | `default`; `ndebug`; `strict`: `-DNDEBUG -DCANON_STRICT`; `no_parent`; `debug` and `debug_plain`, as `arena.c`'s | `cpachecker-region`, a job per path (VERIFY-245): its claims check measured (VERIFY-242, VERIFY-243), held but on `debug` (VERIFY-247), what reached 900 s, or a TRUE past 600 s, left out; its overflow check held but on `debug` (VERIFY-245); its `any_hook` chooses a hook with `if`s (VERIFY-244) |
 | `tools/cbmc/slice.c` | `core/slice.h` | `default`; `ndebug`; `odd`: `-DSLICE_ELEM_ODD` | `cpachecker-slice`, measured (VERIFY-242); and under predicate analysis too (VERIFY-244), a job per path (VERIFY-245); held there, but what reached 900 s left out and two set aside on `default` and `ndebug`, and its signed-overflow check held (VERIFY-247) |
 | `tools/cbmc/ownership.c` | `core/ownership.h` | `default`; `no_require`: `-DCANON_NO_REQUIRE` | `cpachecker-ownership`, measured (VERIFY-242), its source read since `harness_owned_elem_drop` chooses its free function with an `if` (VERIFY-243); held (VERIFY-244) |
+| `tools/cbmc/algo.c` | `algo/`'s eight `*_impl.h` | `default` | `cpachecker-algo`, measured (VERIFY-371) |
 
 A path runs the harnesses and the control its preprocessed source
 defines, and the notice names those it leaves out (VERIFY-240). An entry

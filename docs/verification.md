@@ -6721,11 +6721,12 @@ discipline) recorded for deque.
 
 ### algo/ (longer term)
 
-Not proved yet. Since VERIFY-370 the 21 functions of its eight `*_impl.h`
+Proved in part. Since VERIFY-370 the 21 functions of its eight `*_impl.h`
 files have contracts, for any predicate or comparator that writes nothing and
-any mapping that writes one element, and the `-CC` workflow's family `algo`
-measures them, held to no pin. any, all, find, the searches, is_sorted and
-is_palindrome state their answers; filter, unique, map, reverse and the sorts
-what they read and write, not yet what is in the array after. CBMC checks
-each function's whole result on arrays of up to 5 elements, the longer sorts
-of 10 and 16 (`tools/cbmc/algo.c`). fold is macros alone.
+any mapping that writes one element. The `-CC` workflow's family `algo`
+proves 1028 of their 1046 goals, and the 18 left are argued (VERIFY-371).
+any, all, find, the searches, is_sorted and is_palindrome state their
+answers; filter, unique, map, reverse and the sorts what they read and write,
+not yet what is in the array after. CBMC checks each function's whole result
+on arrays of up to 5 elements, the longer sorts of 10 and 16
+(`tools/cbmc/algo.c`). fold is macros alone.

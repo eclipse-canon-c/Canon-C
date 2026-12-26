@@ -4,9 +4,9 @@
 # VERIFY-248). Written by `metrics.py pin` from a run's metrics.csv;
 # compared by `metrics.py run` in 2 · Platforms' metrics job.
 header                       function                              cyclomatic statements
-algo/any_all/any_all.h       algo_all                                       7         27
+algo/any_all/any_all.h       algo_all                                       7         25
 algo/any_all/any_all.h       algo_all_slice_u32                             6         21
-algo/any_all/any_all.h       algo_any                                       7         27
+algo/any_all/any_all.h       algo_any                                       7         25
 algo/any_all/any_all.h       algo_any_slice_u32                             6         21
 algo/filter/filter.h         algo_filter                                   13         40
 algo/filter/filter.h         algo_filter_slice_u32                         11         36
@@ -15,11 +15,11 @@ algo/find/find.h             algo_find_index_slice_u32                      6   
 algo/find/find.h             algo_find_slice_u32                            6         23
 algo/fold/fold.h             algo_fold_result_slice_u32                     7         27
 algo/fold/fold.h             algo_fold_slice_u32                            6         19
-algo/map/map.h               algo_map                                       9         30
-algo/map/map.h               algo_map_inplace                               6         22
+algo/map/map.h               algo_map                                       9         28
+algo/map/map.h               algo_map_inplace                               6         20
 algo/map/map.h               algo_map_inplace_slice_u32                     5         16
 algo/map/map.h               algo_map_slice_u32_u32                         9         26
-algo/reverse/reverse.h       algo_is_palindrome                             8         33
+algo/reverse/reverse.h       algo_is_palindrome                             8         31
 algo/reverse/reverse.h       algo_is_palindrome_slice_u32                   5         14
 algo/reverse/reverse.h       algo_reverse                                   8         31
 algo/reverse/reverse.h       algo_reverse_slice_u32                         4          9
@@ -27,15 +27,15 @@ algo/search/search.h         algo_binary_search                             1   
 algo/search/search.h         algo_binary_search_slice_u32                   6         17
 algo/search/search.h         algo_equal_range                               8         24
 algo/search/search.h         algo_equal_range_slice_u32                     7         20
-algo/search/search.h         algo_find_sorted                               9         33
+algo/search/search.h         algo_find_sorted                               9         30
 algo/search/search.h         algo_find_sorted_slice_u32                     6         18
 algo/search/search.h         algo_lower_bound                               7         20
-algo/search/search.h         algo_lower_bound_                              3         16
+algo/search/search.h         algo_lower_bound_                              3         13
 algo/search/search.h         algo_lower_bound_slice_u32                     6         17
-algo/search/search.h         algo_upper_bound                               9         34
+algo/search/search.h         algo_upper_bound                               9         31
 algo/search/search.h         algo_upper_bound_slice_u32                     6         17
 algo/sort/sort.h             algo_insertion_sort_range_                     4         19
-algo/sort/sort.h             algo_is_sorted                                 8         32
+algo/sort/sort.h             algo_is_sorted                                 8         30
 algo/sort/sort.h             algo_is_sorted_slice_u32                       5         14
 algo/sort/sort.h             algo_merge_                                    6         54
 algo/sort/sort.h             algo_merge_sort_range_                         6         30

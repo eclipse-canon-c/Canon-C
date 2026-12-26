@@ -45,6 +45,8 @@ is CPAchecker's entry function in turn:
                           names (VERIFY-241); c11 and gnu measured, where
                           CPAchecker stops with an exception
 
+    tools/cbmc/algo.c     algo/'s eight *_impl.h, measured (VERIFY-371)
+
     tools/cbmc/memory.c, arena.c, pool.c, region.c, slice.c, ownership.c
                           core/memory.h's, core/arena.h's, core/pool.h's,
                           core/region.h's, core/slice.h's and
@@ -262,6 +264,11 @@ UNITS = {
     'tools/cbmc/ownership.c': {
         'header': 'core/ownership.h',
         'paths': {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']},
+    },
+    'tools/cbmc/algo.c': {
+        'header': 'algo',     # its eight *_impl.h
+        'paths': {'default': []},
+        'measured': 'VERIFY-371',
     },
 }
 # The harnesses given more CPU time than LIMIT, each with its limit and the
