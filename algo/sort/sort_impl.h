@@ -497,7 +497,7 @@ ALGO_SORT_LINKAGE bool algo_is_sorted(
         const void* elem   = ptr_elem_const(base, i,     elem_size);
         /*@ calls algo_any_cmp; */
         if (cmp(before, elem, ctx) > 0) {
-            /*@ assert out_of_order: 0 < i < len && !(algo_order(cmp, algo_at(base, i - 1, elem_size), algo_at(base, i, elem_size), (char*)ctx) <= 0); */
+            /*@ assert out_of_order: 0 < i < len && CANON_WP_SAYS_(!(algo_order(cmp, algo_at(base, i - 1, elem_size), algo_at(base, i, elem_size), (char*)ctx) <= 0)); */
             return false;
         }
     }

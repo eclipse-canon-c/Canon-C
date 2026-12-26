@@ -230,7 +230,7 @@ ALGO_REVERSE_LINKAGE bool algo_is_palindrome(
         const void* right = ptr_elem_const(array, right_idx, elem_size);
         /*@ calls algo_any_cmp; */
         if (cmp(left, right, ctx) != 0) {
-            /*@ assert differs: 0 <= left_idx < len - 1 - left_idx && algo_order(cmp, algo_at(array, left_idx, elem_size), algo_at(array, len - 1 - left_idx, elem_size), (char*)ctx) != 0; */
+            /*@ assert differs: 0 <= left_idx < len - 1 - left_idx && CANON_WP_SAYS_(algo_order(cmp, algo_at(array, left_idx, elem_size), algo_at(array, len - 1 - left_idx, elem_size), (char*)ctx) != 0); */
             return false;
         }
         ++left_idx;

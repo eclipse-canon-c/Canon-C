@@ -25,7 +25,9 @@
  *                        multiple distinct strings, pool full, arena full
  *   intern_equals      — same string, different strings, empty strings
  *   intern_count       — tracks insertions correctly
- *   intern_load_factor — increases with insertions, stays in [0, 1]
+ *   intern_load_factor — increases with insertions, stays in [0, 1], 0 where
+ *                        there are no slots
+ *   intern_hash_       — a hash of 0 becomes 1
  *
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
@@ -445,6 +447,35 @@ TEST(load_factor) {
  * Interned views survive across later intern calls
  * ====================================================================== */
 
+/* A pool of no slots, which intern_pool_init does not make, has no load. */
+TEST(load_factor_no_slots) {
+    InternPool none;
+    memset(&none, 0, sizeof none);
+    EXPECT(!(intern_load_factor(&none) > 0.0));
+}
+
+/* What an error leaves in the caller's view: what it held. */
+TEST(error_leaves_the_view) {
+    str_t v = str_from_cstr("before");
+    EXPECT(!result_str_t_Error_get_ok(result_str_t_Error_err(ERR_CAPACITY_EXCEEDED), &v));
+    EXPECT(str_equal(v, str_from_cstr("before")));
+}
+
+/* A text whose FNV-1a hash is 0, the mark of an empty slot, is given 1, and
+ * interned as any other. These 8 bytes are the shortest such text. */
+TEST(hash_of_zero) {
+    static const char zero[8] = { '\xd5', '\x6b', '\xb9', '\x53', '\x42', '\x87', '\x08', '\x36' };
+    TestFixture f;
+    str_t one = str_empty();
+    str_t two = str_empty();
+    fixture_init(&f, 16);
+    EXPECT(intern_hash_(zero, sizeof zero) == 1u);
+    EXPECT(result_str_t_Error_get_ok(intern_string(&f.pool, str_from(zero, sizeof zero)), &one));
+    EXPECT(result_str_t_Error_get_ok(intern_string(&f.pool, str_from(zero, sizeof zero)), &two));
+    EXPECT(one.ptr == two.ptr && one.len == sizeof zero);
+    EXPECT(intern_count(&f.pool) == 2);
+}
+
 TEST(views_stable) {
     TestFixture f;
     fixture_init(&f, 64);
@@ -625,6 +656,9 @@ int main(void) {
 
     /* intern_load_factor */
     RUN(load_factor);
+    RUN(load_factor_no_slots);
+    RUN(hash_of_zero);
+    RUN(error_leaves_the_view);
 
     /* Stability */
     RUN(views_stable);

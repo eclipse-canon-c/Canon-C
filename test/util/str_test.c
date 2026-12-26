@@ -34,6 +34,7 @@
  *   cstr_alloc_copy   — copy + verify, NULL → None, free
  *   cstr_alloc_concat — two strings, empty+nonempty, free
  *   cstr_alloc_sub    — middle, start, clamped, out-of-range, free
+ *   the three above   — None where malloc fails
  *   cstr_free         — NULL is no-op
  *   cstr_copy_into    — fits, overflow, exact fit, dest_size==0
  *   cstr_concat_into  — fits, overflow, exact fit
@@ -55,9 +56,17 @@
  */
 
 #define CANON_CONTRACT_IMPL
-#include "util/str/str.h"
-#include <stdio.h>
+#include <stdbool.h>
 #include <stdlib.h>
+
+/* The library's malloc fails when a test says so: what a function does without
+ * memory is part of what it says (VERIFY-372). */
+static bool g_no_memory = false;
+static void* malloc_or_not(size_t size) { return g_no_memory ? NULL : malloc(size); }
+#define malloc(size) malloc_or_not(size)
+#include "util/str/str.h"
+#undef malloc
+#include <stdio.h>
 #include <string.h>
 
 /* =========================================================================
@@ -178,6 +187,14 @@ TEST(alloc_copy_valid) {
     EXPECT(cstr_equal(s, "hello"));
     EXPECT(cstr_len(s) == 5);
     cstr_free(s);
+}
+
+TEST(alloc_no_memory) {
+    g_no_memory = true;
+    EXPECT(option_charp_is_none(cstr_alloc_copy("hello")));
+    EXPECT(option_charp_is_none(cstr_alloc_concat("a", "b")));
+    EXPECT(option_charp_is_none(cstr_alloc_sub("hello", 1u, 2u)));
+    g_no_memory = false;
 }
 
 TEST(alloc_copy_empty) {
@@ -590,6 +607,9 @@ int main(void) {
     RUN(concat_into_exact);
     RUN(concat_into_empty);
     RUN(concat_into_zero_size);
+
+    /* no memory */
+    RUN(alloc_no_memory);
 
     /* cstr_equal */
     RUN(equals_same);

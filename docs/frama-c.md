@@ -25,7 +25,7 @@ its own preprocessing flags (`-cpp-extra-args`) at its machine model
 | WP's smoke tests | a goal of `\false` where WP's hypotheses may contradict each other (`-wp-smoke-tests`), the failures pinned | the 28 proof units | `16` (VERIFY-088) |
 | RTE | a goal at each operation that can go wrong, through WP's `-wp-rte` | every unit WP proves | as WP |
 | Variadic | translates the calls of variadic functions; turned off for `diag.h`, whose stdio declarations do not bind otherwise (`-variadic-no-translation`) | all Frama-C parses here | every job; off in `diag.h`'s WP jobs and in MetAcsl's |
-| Eva | analyses a program that uses each unit, from its `main`: the alarms, and the calls whose preconditions it finds invalid or cannot decide | 28 programs, at the ten models of the proofs | `14` (VERIFY-066) |
+| Eva | analyses a program that uses each unit, from its `main`: the alarms, and the calls whose preconditions it finds invalid or cannot decide | 29 programs, at the ten models of the proofs | `14` (VERIFY-066) |
 | MdR | Eva's alarms as SARIF, for code scanning | as Eva | `14`'s total (VERIFY-082) |
 | Report | the statuses of Eva's, Aoraï's and MetAcsl's runs as CSV (`-report-csv`), which the scripts read | as those | `14`, `15` |
 | E-ACSL | instruments each program, which is then compiled and run, checking its annotations as it runs | Eva's programs | `14`'s `e-acsl` job (VERIFY-083) |
@@ -97,10 +97,10 @@ open is pinned, read, and fixed or argued there. It takes
 proves.
 
 **E-ACSL** (`tools/eva/README.md`, "E-ACSL"): the values a program takes,
-not all it could, at x86_64. Of the 28 programs, 12 run to their end, 6
-stop in its translation (`mkBinOp`) and 10 do not finish, its stack
-overflowing or 300 s passing (VERIFY-083, VERIFY-084; `saturating.c`,
-VERIFY-316's, runs). It never checks an
+not all it could, at x86_64. Of the 29 programs, 12 run to their end, 6
+stop in its translation (`mkBinOp`) and 11 do not finish, its stack
+overflowing or 300 s passing (VERIFY-083, VERIFY-084, VERIFY-372;
+`saturating.c`, VERIFY-316's, runs). It never checks an
 `assigns` clause.
 
 **Aoraï** (`docs/verification.md`, "Call-order rules (Aorai)"): an

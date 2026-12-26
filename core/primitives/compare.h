@@ -190,7 +190,9 @@ typedef bool (*algo_pred_fn)(const void* elem, void* ctx);
  * VERIFY-370): any that write nothing and answer what algo_matches and
  * algo_order say. Frama-C alone reads these two declarations; no code calls
  * them, and nothing defines them. The driver makes them the callbacks passed;
- * without it a contract asks of a callback only that it is not null. */
+ * without it a contract asks of a callback only that it is not null, and an
+ * assertion on what one answered, CANON_WP_SAYS_, says nothing: Eva, which
+ * runs the callback, has no value for algo_matches or algo_order. */
 #if defined(__FRAMAC__)
 /*@ assigns \nothing;
     ensures \result <==> algo_matches{Here}(&algo_any_pred, (char*)elem, (char*)ctx); */
@@ -201,9 +203,11 @@ extern int algo_any_cmp(const void* a, const void* b, void* ctx);
 #  if defined(CANON_WP_ALGO)
 #    define CANON_WP_PRED_IS_(p) ((p) == &algo_any_pred)
 #    define CANON_WP_CMP_IS_(c)  ((c) == &algo_any_cmp)
+#    define CANON_WP_SAYS_(...)  (__VA_ARGS__)
 #  else
 #    define CANON_WP_PRED_IS_(p) ((p) != \null)
 #    define CANON_WP_CMP_IS_(c)  ((c) != \null)
+#    define CANON_WP_SAYS_(...)  (0 == 0)
 #  endif
 #endif
 

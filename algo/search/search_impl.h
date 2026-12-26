@@ -162,7 +162,7 @@ static inline usize algo_lower_bound_(
         const void* elem = ptr_elem_const(array, mid, elem_size);
         /*@ calls algo_any_cmp; */
         if (cmp(elem, key, ctx) < 0) {
-            /*@ assert before: algo_order(cmp, algo_at(array, mid, elem_size), (char*)key, (char*)ctx) < 0; */
+            /*@ assert before: CANON_WP_SAYS_(algo_order(cmp, algo_at(array, mid, elem_size), (char*)key, (char*)ctx) < 0); */
             low = mid + 1u;
         } else {
             high = mid;
@@ -305,7 +305,7 @@ ALGO_SEARCH_LINKAGE usize algo_upper_bound(
         const void* elem = ptr_elem_const(array, mid, elem_size);
         /*@ calls algo_any_cmp; */
         if (cmp(elem, key, ctx) <= 0) {
-            /*@ assert before: algo_order(cmp, algo_at(array, mid, elem_size), (char*)key, (char*)ctx) <= 0; */
+            /*@ assert before: CANON_WP_SAYS_(algo_order(cmp, algo_at(array, mid, elem_size), (char*)key, (char*)ctx) <= 0); */
             low = mid + 1u;  /* elem <= key: search right */
         } else {
             high = mid;     /* elem >  key: search left  */

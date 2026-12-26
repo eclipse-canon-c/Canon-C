@@ -42,6 +42,7 @@ on:
       - 'core/**'
       - 'semantics/**'
       - 'data/**'
+      - 'algo/**'
       - 'vmacros/vdrivers/**'
       - 'tools/eva/**'
       - 'tools/aorai/**'

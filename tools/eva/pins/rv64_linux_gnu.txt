@@ -25,6 +25,8 @@
 # CheriABI branch above it in ptr_align_up; the rest of the block as before.
 # saturating.c's block is VERIFY-316's prediction: measured here with Frama-C 25 at
 # x86_64, msvc_x86_64 and ppc_32, and the same at the other seven models.
+# algo.c's block is VERIFY-372's prediction: measured here with Frama-C 25 at
+# x86_64, msvc_x86_64 and ppc_32, and the same at the other seven models.
 
 checked @ rv64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 62/0/0; functions 31/31
 
@@ -159,3 +161,5 @@ hashmap @ rv64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 inv
   library call: Unknown: data/hashmap/hashmap_impl.h:697 hashmap_contains_key: precondition of hashmap_get: hashmap_inv_read_(map)
 
 saturating @ rv64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; functions 31/31
+
+algo @ rv64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 292/0/0; functions 35/167

@@ -21,7 +21,8 @@
  * ───────────────────────────────────────────────────────────────────────────
  *   log_vfmt_to    — NULL stream, NULL fmt, all three levels, formatted output
  *   log_fmt_to     — formatted wrapper, correct prefix + content
- *   log_to         — plain string, NULL msg
+ *   log_to         — plain string, NULL msg, NULL stream
+ *   a full stream  — ERR_IO_FAILED at each write (Linux, /dev/full)
  *   log_msg        — plain string to default stream
  *   log_fmt        — formatted to default stream
  *   macros         — LOG_INFO/WARN/ERROR, _FMT, _CHECKED compile + run
@@ -102,6 +103,36 @@ static bool contains(const char* buf, const char* substr) {
 
 TEST(null_stream) {
     result_bool_Error r = log_fmt_to(NULL, LOG_LEVEL_INFO, "test");
+    EXPECT(result_bool_Error_is_err(r));
+    EXPECT(result_bool_Error_unwrap_err(r) == ERR_INVALID_ARG);
+}
+
+/* A message's line that does not reach its stream is ERR_IO_FAILED, wherever
+ * it stops. Linux's /dev/full refuses each write, but a stream's buffer takes
+ * what it has room for first: so by the text's length it is the text, the
+ * newline or the flush that fails, and with no buffer the prefix. */
+#if defined(__linux__)
+static bool io_failed(result_bool_Error r)
+{
+    return result_bool_Error_is_err(r) && result_bool_Error_unwrap_err(r) == ERR_IO_FAILED;
+}
+
+TEST(stream_full) {
+    static char room[128];
+    for (int width = -1; width <= 160; width++) {
+        FILE* f = fopen("/dev/full", "r+");
+        if (!f) { break; }
+        if (setvbuf(f, (width < 0) ? NULL : room, (width < 0) ? _IONBF : _IOFBF,
+                    (width < 0) ? 0u : sizeof room) == 0) {
+            EXPECT(io_failed(log_fmt_to(f, LOG_LEVEL_INFO, "%*s", (width < 0) ? 1 : width, "")));
+        }
+        (void)fclose(f);
+    }
+}
+#endif
+
+TEST(plain_null_stream) {
+    result_bool_Error r = log_to(NULL, LOG_LEVEL_INFO, "test");
     EXPECT(result_bool_Error_is_err(r));
     EXPECT(result_bool_Error_unwrap_err(r) == ERR_INVALID_ARG);
 }
@@ -314,6 +345,10 @@ TEST(macros_compile) {
 
 int main(void) {
     RUN(null_stream);
+    RUN(plain_null_stream);
+#if defined(__linux__)
+    RUN(stream_full);
+#endif
     RUN(null_fmt);
     RUN(null_msg);
 

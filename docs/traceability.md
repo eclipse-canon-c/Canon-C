@@ -55,7 +55,7 @@
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
 | **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 8 Shape-B cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover` |
-| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; 2280 / 2426 (94.0%) at VERIFY-311's, measured here, `saturating.h` 190 / 190; 2310 / 2456 (94.1%) at VERIFY-317's, measured here, `crc.h` 30 / 30; 2335 / 2464 (94.8%) at VERIFY-328's, measured here, `file.h` 45 / 54; 2336 / 2450 (95.3%) at VERIFY-329's, measured here, `file.h` 51 / 54, and the same at VERIFY-330's; 2342 / 2456 (95.4%) at VERIFY-339's, measured here, the three rows of the note under it; 2346 / 2460 (95.4%) at VERIFY-356's, measured here, `hashmap_impl.h` 94 / 96; lines, functions and branches in the results table below, and how they were read in the note under it |
+| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; 2280 / 2426 (94.0%) at VERIFY-311's, measured here, `saturating.h` 190 / 190; 2310 / 2456 (94.1%) at VERIFY-317's, measured here, `crc.h` 30 / 30; 2335 / 2464 (94.8%) at VERIFY-328's, measured here, `file.h` 45 / 54; 2336 / 2450 (95.3%) at VERIFY-329's, measured here, `file.h` 51 / 54, and the same at VERIFY-330's; 2342 / 2456 (95.4%) at VERIFY-339's, measured here, the three rows of the note under it; 2346 / 2460 (95.4%) at VERIFY-356's, measured here, `hashmap_impl.h` 94 / 96; 2358 / 2460 (95.9%) at VERIFY-372's, measured here, `log.h`, `intern.h` and `str.h` whole; lines, functions and branches in the results table below, and how they were read in the note under it |
 
 > **Note (2026-11-01).** Until today this card described CI #1317
 > (9f7a9d0, 2026-09-29), and the notes below brought it forward one run at
@@ -270,10 +270,19 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 98.7%      | 3320       | 3364       |
+| Lines      | 98.8%      | 3336       | 3376       |
 | Functions  | 99.5%      | 845        | 849        |
-| Branches   | 95.4%      | 2092       | 2193       |
-| MC/DC      | 95.4%      | 2346       | 2460       |
+| Branches   | 95.9%      | 2104       | 2193       |
+| MC/DC      | 95.9%      | 2358       | 2460       |
+
+> **Brought up to VERIFY-372's change, 2026-12-26.** Tests for what
+> `util/` does when memory or a stream fails. Measured with the job's
+> steps, four rows move, by tests alone: `log.h` 15 / 20 → 20 / 20,
+> `intern.h` 21 / 24 → 24 / 24, `str.h` 41 / 44 → 44 / 44 and `str_join.h`
+> 44 / 46 → 45 / 46. The six outcomes `util/` still misses are explained
+> below. Twelve lines more are counted since VERIFY-370, which names an
+> element's address before its callback is called. The card above names this
+> change; its next run confirms them.
 
 > **Brought up to VERIFY-356's change, 2026-12-25.** At its load limit
 > `hashmap_insert` looks the key up, and gives one the map has its new
@@ -663,7 +672,8 @@ Headers at 100% MC/DC:
 `bits.h`, `checked.h`, `saturating.h` (VERIFY-311), `crc.h` (VERIFY-317), `compare.h`, `ptr.h`, `error.h`, `str_view.h`,
 `parse.h` (VERIFY-329),
 `stopwatch.h` (`time.h` until VERIFY-143), `map_impl.h`, `filter_impl.h`, `find_impl.h`, `reverse_impl.h`,
-`search_impl.h`, `any_all_impl.h`, `unique_impl.h`
+`search_impl.h`, `any_all_impl.h`, `unique_impl.h`, `sort_impl.h`,
+`random.h`, `log.h`, `intern.h` and `str.h` (VERIFY-372)
 
 The `checked.h` 100% MC/DC result holds at the new 96/96 condition-outcome
 denominator (up from 64/64) following the addition of 12 division and
@@ -692,6 +702,17 @@ by methodology):
   2026-07-24 note above), because gcov instruments the source rather
   than the proof — the two evidence streams complement each other
   rather than converge.
+
+- **file.h: 94.4% (51/54), str_split.h: 95.8% (46/48), str_join.h: 97.8%
+  (45/46)** (VERIFY-372) — six outcomes no call can take on the runner. In
+  `file_read_stream_` two allocations cannot fail: each asks for what the
+  same arena was just seen to have, after a reset to the same mark. In
+  `file_read_open_` a file's length, a `long`, cannot reach `CANON_USIZE_MAX`
+  where `usize` has 64 bits; it can where it has 16. In the two trims of
+  `str_split.h` the loop that takes characters off the end never meets the
+  start, for the loop before it stopped at one that stays. In
+  `cstr_alloc_join` the buffer has the size computed for it, so the join
+  into it fits.
 
 - **memory.h: 88.3% (113/128)** — the ceiling under the
   `-DCANON_NO_REQUIRE` methodology documented in MCDC-001. The 15

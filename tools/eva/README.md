@@ -11,8 +11,10 @@ program, from `main`: it computes the values the program can take, and
 reports each place where a runtime error may happen (an alarm) and each call
 whose precondition may not hold.
 
-`programs/` holds one small program per verified unit, 28 in all, one for
-each unit of `tools/agreement/agreement.py`. Each:
+`programs/` holds one small program per verified unit, 29 in all: one for
+each unit of `tools/agreement/agreement.py`, and `algo.c`, for `algo/`'s
+twenty-one functions, whose contracts `7 · Proofs: -CC` proves
+(`OWN_UNITS` in `eva.py`, VERIFY-372). Each:
 
 - includes its unit's file, and is preprocessed with the unit's own flags,
   so that Eva reads the code and the contracts WP proves (a program for a
@@ -225,7 +227,7 @@ functions it calls, their assertions and loop invariants. Where Eva leaves a
 call's precondition Unknown for all the values a program could take, E-ACSL
 checks it on the values the program does take.
 
-The `e-acsl` job of `14 · Eva` runs `eacsl.py` on the 28 programs, at
+The `e-acsl` job of `14 · Eva` runs `eacsl.py` on the 29 programs, at
 x86_64, the host's model. Each is instrumented and compiled by
 `e-acsl-gcc.sh` (the segment memory model, `--keep-going`), with Eva's
 preprocessing, C11, and Frama-C's C library (`-L`), whose logic Canon-C's

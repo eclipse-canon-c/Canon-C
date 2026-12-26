@@ -52,8 +52,8 @@ call returns (CHECK) and marks its end (END, eva_program.h).
         each file's header. A pin changes only with a record that says why.
 
     eva.py check
-        For 8 · Records: every unit of agreement.py has a program here and
-        every program a unit; each program includes its unit's file; the
+        For 8 · Records: every unit of agreement.py and OWN_UNITS has a
+        program here and every program a unit; each program includes its unit's file; the
         models are proofs-machdeps.yml's but LEON3 and TriCore, and x86_64, and eva.yml's matrix
         lists them; each model has a pin file, with a block for every
         program and no other.
@@ -112,6 +112,15 @@ PROGRAMS = {
     'array': 'frama-c-array',
     'hashmap': 'frama-c-hashmap',
     'saturating': 'frama-c-saturating',
+    'algo': 'algo',
+}
+
+# The units that no job of 13 · Prover agreement runs, so that agreement.py
+# does not hold them: a file the program includes, a model Eva does not
+# read, and the flags. algo/'s contracts are proved in 7 · Proofs: -CC, whose
+# driver says what its callbacks are; the program brings its own (VERIFY-372).
+OWN_UNITS = {
+    'algo': ('algo/any_all/any_all.h', None, agreement.CORE),
 }
 
 # The machine models: x86_64, Frama-C's default, at which the proof jobs
@@ -180,7 +189,8 @@ def has_mdr():
 
 
 def unit_of(program):
-    return agreement.UNITS[PROGRAMS[program]]
+    unit = PROGRAMS[program]
+    return OWN_UNITS.get(unit) or agreement.UNITS[unit]
 
 
 def cpp_of(program, native=False):
@@ -570,7 +580,7 @@ def report(where):
 
 def check():
     problems = []
-    units = set(agreement.UNITS)
+    units = set(agreement.UNITS) | set(OWN_UNITS)
     have = set(PROGRAMS.values())
     for u in sorted(units - have):
         problems.append(f'unit {u} has no program')

@@ -48,10 +48,18 @@
  */
 
 #define CANON_CONTRACT_IMPL
+#include <stdbool.h>
+#include <stdlib.h>
+
+/* The library's malloc fails when a test says so: what a function does without
+ * memory is part of what it says (VERIFY-372). */
+static bool g_no_memory = false;
+static void* malloc_or_not(size_t size) { return g_no_memory ? NULL : malloc(size); }
+#define malloc(size) malloc_or_not(size)
 #include "util/str/str_join.h"
 #include "util/str/str_split.h"
+#undef malloc
 #include <stdio.h>
-#include <stdlib.h>
 #include <string.h>
 
 /* =========================================================================
@@ -263,6 +271,13 @@ TEST(alloc_join_null_sep) {
 
 #define S(literal) str_from_cstr(literal)
 
+TEST(alloc_no_memory) {
+    const char* parts[2] = { "a", "b" };
+    g_no_memory = true;
+    EXPECT(option_charp_is_none(cstr_alloc_join(parts, 2u, "-")));
+    g_no_memory = false;
+}
+
 TEST(views_basic) {
     char buf[64] = {0};
     str_t parts[3];
@@ -431,6 +446,8 @@ int main(void) {
     RUN(alloc_join_zero);
     RUN(alloc_join_null_element);
     RUN(alloc_join_null_sep);
+
+    RUN(alloc_no_memory);
 
     /* str_join */
     RUN(views_basic);

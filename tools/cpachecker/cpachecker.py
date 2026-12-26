@@ -269,6 +269,9 @@ UNITS = {
         'header': 'algo',     # its eight *_impl.h
         'paths': {'default': []},
         'measured': 'VERIFY-371',
+        # A compound literal of a scalar type, which CPAchecker 4.3's parser
+        # refuses: option_usize's none. The same value as a cast (VERIFY-372).
+        'rewritten': [('(usize){0}', '((usize)0)')],
     },
 }
 # The harnesses given more CPU time than LIMIT, each with its limit and the
@@ -519,6 +522,25 @@ RECORDS = os.path.join(ROOT, 'docs', 'deviations.md')
 PREPROCESS = ['gcc', '-E', '-P', '-std=c99', '-include', SHIM,
               '-I', os.path.join(ROOT, 'core', 'primitives'), '-I', os.path.join(ROOT, 'core'),
               '-I', ROOT]
+
+
+def rewrite(unit, source):
+    """What a unit's 'rewritten' names, changed in its preprocessed source:
+    C that CPAchecker does not parse, by C of the same meaning."""
+    pairs = UNITS[unit].get('rewritten', [])
+    if not pairs:
+        return
+    with open(source, encoding='utf-8') as f:
+        text = f.read()
+    for old, new in pairs:
+        if old not in text:
+            fail(f'{unit}: {old!r}, which its entry rewrites, is not in its source')
+        print(f'{unit}: {text.count(old)} of {old!r} read as {new!r}', flush=True)
+        text = text.replace(old, new)
+    with open(source, 'w', encoding='utf-8') as f:
+        f.write(text)
+
+
 def options(limit=LIMIT):
     return ['--64', '--timelimit', limit, '--heap', HEAP]
 
@@ -908,6 +930,7 @@ def run(unit, tool_dir, report_only, analysis=None):
                            capture_output=True, text=True)
         if r.returncode != 0:
             fail(f'gcc -E {unit} ({path}): {(r.stderr or r.stdout).strip()[:300]}')
+        rewrite(unit, source)
         return source
 
     def run_entry(source, path, name):
@@ -1078,6 +1101,7 @@ def overflow(unit, tool_dir):
                            capture_output=True, text=True)
         if r.returncode != 0:
             fail(f'gcc -E {unit} ({path}): {(r.stderr or r.stdout).strip()[:300]}')
+        rewrite(unit, source)
         here, absent = defined_in(source, names)
         with open(source, encoding='utf-8') as f:
             before = f.read().count('\n')

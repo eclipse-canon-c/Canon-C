@@ -151,7 +151,7 @@ ALGO_FIND_LINKAGE bool algo_find(
         const void* elem = ptr_elem_const(base, i, elem_size);
         /*@ calls algo_any_pred; */
         if (pred(elem, ctx)) {
-            /*@ assert hit: 0 <= i < len && algo_matches(pred, algo_at(base, i, elem_size), (char*)ctx); */
+            /*@ assert hit: 0 <= i < len && CANON_WP_SAYS_(algo_matches(pred, algo_at(base, i, elem_size), (char*)ctx)); */
             if (out_index != NULL) { *out_index = i; }
             if (out_elem != NULL) {
                 /* Copied, not assigned: ALGO_FIND_TYPED gives the address of
