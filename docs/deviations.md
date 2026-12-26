@@ -82729,6 +82729,7 @@ little: CPAchecker's claims analysis decides nothing about `algo/`.
 | **ID**         | VERIFY-373 |
 | **Date**       | 2026-12-26 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-372 and with none; none has run in CI. |
+| **Status update** | 2026-12-26 — Scored: T1 to T4 MATCH. CLOSED: four of four ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | 6ef624e5 (VERIFY-372's change): `3` #205 red in `msvc /analyze`, the other nineteen green, as VERIFY-372's close names them. |
 | **Scope**      | `test/util/intern_test.c`; `tools/cpachecker/cpachecker.py`, `cpachecker.yml` and its README. |
 | **Category**   | VERIFY-372: its miss repaired, and what it measured held. |
@@ -82761,3 +82762,20 @@ little: CPAchecker's claims analysis decides nothing about `algo/`.
 ### What follows
 
 `util/`'s contracts, header by header, with CBMC beside them.
+
+### Scored (2026-12-26)
+
+The push is three commits, the close of VERIFY-372 the first and b5593c27 the
+last. It started seven workflows, all green, and none at an earlier commit:
+`1` #200, `2` #288, `3` #206, `8` #399, `19` #30, `21` #19 and `22` #15.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** The seven, by the last commit. |
+| T2 | **MATCH.** Green; 17 findings as pinned, C6262 15 in all, 14 in `intern_test.c`. |
+| T3 | **MATCH.** 21 of 21 TRUE, held; the control FALSE. |
+| T4 | **MATCH.** Nothing else differs, but which processor the native 32-bit Arm jobs met. |
+
+Four of four.
+
+**Closed.**
