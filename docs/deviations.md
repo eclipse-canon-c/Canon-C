@@ -82719,3 +82719,45 @@ before it do. S4 holds by its words, for UNKNOWN is a verdict, and says
 little: CPAchecker's claims analysis decides nothing about `algo/`.
 
 **Closed.**
+
+---
+
+## VERIFY-373: Pre-registration — A Test's Fixture Leaves the Stack, and algo/'s Overflow Check Is Held
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-373 |
+| **Date**       | 2026-12-26 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-372 and with none; none has run in CI. |
+| **Baseline**   | 6ef624e5 (VERIFY-372's change): `3` #205 red in `msvc /analyze`, the other nineteen green, as VERIFY-372's close names them. |
+| **Scope**      | `test/util/intern_test.c`; `tools/cpachecker/cpachecker.py`, `cpachecker.yml` and its README. |
+| **Category**   | VERIFY-372: its miss repaired, and what it measured held. |
+
+### What changes
+
+- **The fixture of `hash_of_zero` is `static`**, so its frame has 144 bytes.
+  The pin stays at 14: the finding is mended, not counted.
+- **CPAchecker's signed-overflow analysis of `tools/cbmc/algo.c` is held**,
+  as it is for the other units: all 21 harnesses TRUE, its control FALSE.
+  Its claims analysis stays measured.
+
+### Measured here
+
+- GCC's `-fstack-usage` on the test: 14 functions above 16 KB, 15 before.
+- The test as C99 and C++11 with the sanitizers: passes.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **The workflows**: this push starts seven, `1`, `2`, `3`, `8`, `19`, `21` and `22`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| T2 | **`3`**: green, `msvc /analyze` as pinned. | a finding more or fewer | H: the function's frame was the finding |
+| T3 | **`19`, `algo`**: the overflow check 21 of 21 TRUE, held. | another verdict | H: #29's, the slowest 5.6 s |
+| T4 | **All else** that the push starts as at the baseline. | another outcome | H |
+
+**Not predicted**: times; processors; CPAchecker's claims.
+
+### What follows
+
+`util/`'s contracts, header by header, with CBMC beside them.
