@@ -82915,3 +82915,67 @@ last. It started twenty workflows, all green, and none at an earlier commit:
 Seven of eight.
 
 **Closed.**
+
+---
+
+## VERIFY-375: Pre-registration — algo/'s Nine Families Held to Their Pins, and Its Typed Functions under CPAchecker
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-375 |
+| **Date**       | 2026-12-27 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-374 and with none; none has run in CI. |
+| **Baseline**   | cbeb18c8 (VERIFY-374's change), its twenty workflows green, as VERIFY-374's close says. |
+| **Scope**      | `proofs-cc.yml`; `tools/cpachecker/cpachecker.py`, its README and `cpachecker.yml`; three documents. No header, no test and no pin file. |
+| **Category**   | VERIFY-374's follow-up; the author's wish of 2026-12-26 that `algo/` have CBMC, Frama-C, CPAchecker and MC/DC alike. |
+
+### What changes
+
+- **The nine families are held**: each row of `proofs-cc.yml` pins the total
+  VERIFY-374's run proved, as its close lists them, and the step that let the
+  gate report without failing is gone. The names were pinned already.
+- **CPAchecker on the nineteen typed functions**: `cpachecker.py` has
+  `tools/cbmc/algo_typed.c` as a unit, on CBMC's harnesses, and the job
+  `cpachecker-algo` runs its two checks after the generic functions' own.
+  Both are measured: they report, and cannot fail the job.
+- A unit of `cpachecker.py` may have a title of its own, as `cbmc.py`'s may:
+  the two of `algo/` have the same header entry.
+- The three documents say so.
+
+### Tried here, and not part of this change
+
+`filter`, `unique`, `map`, `reverse`, `fold` and the sorts state what they
+write, and not what is there after. The reason is in `core/memory.h`:
+`mem_copy`'s and `mem_swap`'s contracts say where they write and not what. WP
+of Frama-C 20 proves, in a scratch copy, that `mem_copy` leaves the source's
+bytes and that `mem_swap` exchanges them, and refuses a false clause in their
+place. `algo_filter` stays proved with the first. The clauses would be read
+by every unit that includes that header, so whether to add them is the
+author's.
+
+### Checked here
+
+- `cpachecker.py check`: 0 problems but that this record is named, which it
+  now is; the unit's source is preprocessed and `(usize){0}` found in it once.
+  CPAchecker itself does not run here.
+- `which_workflows.py check`: 0 problems, `cpachecker.yml`'s paths with
+  `semantics/result/**` and `semantics/error.h` added.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| V1 | **The workflows**: this push starts four, `7`, `8`, `19` and `22`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| V2 | **`7`**: green; the nine families at their pinned totals and names, the other nine as before. | another total or name | M–H: one run's figures, and a prover's time varies |
+| V3 | **`19`, the nineteen, signed overflow**: 19 TRUE, and the control FALSE at its line. | any other verdict | M–H: algo.c's 21 are, by the same method |
+| V4 | **`19`, the nineteen, the claims**: no harness FALSE; most without a TRUE, as algo.c's 21. | a FALSE, or 10 or more TRUE | M: algo.c's own have none TRUE, but these loops are plainer |
+| V5 | **`19`, the other units**: as pinned. | another figure | H |
+| V6 | **All else** that the push starts as at the baseline, in what a gate holds. | another outcome | H |
+
+**Not predicted**: times; the processors met.
+
+### What follows
+
+the nineteen's overflow check held, if V3 is so; what `algo/`'s writing
+functions leave in the array, by the author's answer; then `util/`.
