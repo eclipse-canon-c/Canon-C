@@ -83246,3 +83246,70 @@ workflows, all green, 29 jobs, and none at an earlier commit: `8` #404, `19`
 Four of four.
 
 **Closed.**
+
+---
+
+## VERIFY-379: Pre-registration — What filter and unique Leave in the Array, under WP
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-379 |
+| **Date**       | 2026-12-27 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-378 and with none; none has run in CI. |
+| **Baseline**   | 93d59faa (VERIFY-378's change), as VERIFY-378's close says; the others at bece4c64 and ee1e263b. |
+| **Scope**      | `algo/filter/` and `algo/unique/`, contracts and annotations of the generic and the typed function each; predicates in `core/primitives/compare.h`; `vmacros/vdrivers/algo_kept_lemmas.h`, new, and two drivers; `proofs-cc.yml`; two documents. No code. |
+| **Category**   | The author's choice of 2026-12-27 to let `mem_copy` say what it leaves, for this (VERIFY-376). |
+
+### What changes
+
+- **`algo_filter` and `algo_unique` ensure `kept`**: each element in the
+  result is a byte-for-byte copy of an element of the input as it was before
+  the call, at the same index or a later one. In place too, where the loop
+  overwrites what it has read.
+- **Their typed functions**: unique's the same; filter's in elements, `out[w]
+  == \old(sv.ptr[j])` for some `j` from `w` on.
+- **`compare.h` has four predicates** for it: `algo_copied`, `algo_unchanged`,
+  `algo_same` and `algo_kept`. Frama-C alone reads them.
+- **Twelve lemmas** in a file of their own, that filter's and unique's
+  drivers include, so that the other modules' goals do not change. Each is
+  a goal, none an axiom.
+- **The steps of the proof are said through `CANON_WP_SAYS_`**, as what a
+  callback answered is: Eva cannot decide them, and has nothing to.
+- **The two families are measured**: their gate reports, and does not fail.
+
+### What the contracts do not say
+
+Which elements are kept, that no element is kept twice, and that the kept
+ones stand in their order. CBMC checks the whole result on small arrays, as
+before.
+
+### Measured here
+
+- WP of Frama-C 20: unique's two functions proved but the callback's pointer
+  goal, and one lemma. filter's: the two callbacks' goals, the same lemma and
+  one step, `moved`, where `mem_copy`'s bytes are named from another pointer.
+  The lemma, `algo_next`, is one line of arithmetic, which Z3 proves alone.
+- Two faults planted in copies, a wrong element written in each module: both
+  leave `kept`'s goals unproved.
+- Eva's `algo` at two models, `size.py`, `metrics.py` and MISRA's scan: as
+  pinned. filter's and unique's tests as C99, C++11 and C++20: pass.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Z1 | **The workflows**: this push starts twenty, `1` to `11`, `13` to `19`, `21` and `22`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| Z2 | **`7`, unique**: one goal left, the callback's. | another name left, or one refuted | M–H: proved here but the lemma |
+| Z3 | **`7`, filter**: two goals left, the callbacks'. | another name left, or one refuted | M: `moved` is not proved here |
+| Z4 | **`7`, the other families, and `4` to `6`, `10`, `11` and `13`**: as pinned. | another figure | H: predicates alone are added for them |
+| Z5 | **`14`**: Eva as pinned. | a difference | H: run here |
+| Z6 | **`2` and `3`**: size, metrics, MISRA and MC/DC as pinned. | another figure | H: run here, but MC/DC |
+| Z7 | **All else** that the push starts as at the baseline, in what a gate holds. | another outcome | H |
+
+**Not predicted**: times; the two families' totals; E-ACSL's and MdR's counts.
+
+### What follows
+
+the two families pinned; `reverse`, `map`, `fold` and the sorts; then
+`util/`.
