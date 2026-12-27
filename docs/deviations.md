@@ -82925,6 +82925,7 @@ Seven of eight.
 | **ID**         | VERIFY-375 |
 | **Date**       | 2026-12-27 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-374 and with none; none has run in CI. |
+| **Status update** | 2026-12-27 — Scored: V1, V2 and V4 to V6 MATCH, V3 a MISS. CLOSED: five of six ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | cbeb18c8 (VERIFY-374's change), its twenty workflows green, as VERIFY-374's close says. |
 | **Scope**      | `proofs-cc.yml`; `tools/cpachecker/cpachecker.py`, its README and `cpachecker.yml`; three documents. No header, no test and no pin file. |
 | **Category**   | VERIFY-374's follow-up; the author's wish of 2026-12-26 that `algo/` have CBMC, Frama-C, CPAchecker and MC/DC alike. |
@@ -82979,3 +82980,22 @@ author's.
 
 the nineteen's overflow check held, if V3 is so; what `algo/`'s writing
 functions leave in the array, by the author's answer; then `util/`.
+
+### Scored (2026-12-27)
+
+The push is three commits, the close of VERIFY-374 the first and f3e11109 the
+last. It started four workflows, all green, 47 jobs, and none at an earlier
+commit: `7` #77, `8` #401, `19` #32 and `22` #17.
+
+| # | scored |
+|---|--------|
+| V1 | **MATCH.** The four, by the last commit. |
+| V2 | **MATCH.** Eighteen families green, the nine of `algo/` at their pinned totals and names, now enforced. |
+| V3 | **MISS.** No verdict on any of the 19, nor on the control. CPAchecker's parser refused the file: `(int){0}`, a compound literal of a scalar type, in `option_int`'s none. VERIFY-372 had met the same at `usize`, and the unit rewrote that one alone. VERIFY-376 rewrites both. |
+| V4 | **MATCH.** No harness FALSE and none TRUE, but for V3's reason: nothing was analyzed, and the match says nothing of the functions. |
+| V5 | **MATCH.** As pinned. |
+| V6 | **MATCH.** As at the baseline. |
+
+Five of six.
+
+**Closed.**
