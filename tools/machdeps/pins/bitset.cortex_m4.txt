@@ -3,7 +3,8 @@
 # What 10 #18 and #19 gave alike, the first two runs with bitset_mask_of's
 # shift count computed in 64 bits (VERIFY-201).
 # The proved line, then each unproved goal (Timeout or Unknown).
-proved 4986 / 5060
+# VERIFY-376 predicts 12 goals more, all proved (4986 / 5060 before).
+proved 4998 / 5072
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures

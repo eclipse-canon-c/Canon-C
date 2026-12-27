@@ -528,6 +528,8 @@ static inline bool mem_is_power_of_two(usize n) {
   behavior copy:
     assumes dest != \null && src != \null && size > 0;
     assigns ((char *)dest)[0 .. size - 1];
+    ensures copied: \forall integer k; 0 <= k < size ==>
+      ((char *)dest)[k] == \old(((char *)src)[k]);
 
   complete behaviors;
   disjoint behaviors;
@@ -842,6 +844,10 @@ static inline bool mem_is_zero(const void* ptr, usize size) {
   behavior swap:
     assumes a != \null && b != \null && size > 0;
     assigns ((char *)a)[0 .. size - 1], ((char *)b)[0 .. size - 1];
+    ensures a_was_b: \forall integer k; 0 <= k < size ==>
+      ((char *)a)[k] == \old(((char *)b)[k]);
+    ensures b_was_a: \forall integer k; 0 <= k < size ==>
+      ((char *)b)[k] == \old(((char *)a)[k]);
 
   complete behaviors;
   disjoint behaviors;

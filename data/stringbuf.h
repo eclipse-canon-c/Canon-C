@@ -295,7 +295,7 @@ typedef struct {
    behaviour for it with the documented result.
 
    Not claimed (VERIFY-031 design item 7): byte content of any append
-   except stringbuf_append_char (mem_copy assigns without a content
+   except stringbuf_append_char (mem_move assigns without a content
    ensures — memory.h's specification-strength cap); strlen(data) == len
    (embedded NULs are legal); arena provenance; anything under
    CANON_LIFETIME_DEBUG; that a formatted append succeeds; the %s half of

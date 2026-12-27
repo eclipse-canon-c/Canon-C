@@ -282,7 +282,8 @@ UNITS = {
         'title': 'algo_typed',
         'paths': {'default': []},
         'measured': 'VERIFY-375',
-        'rewritten': [('(usize){0}', '((usize)0)')],     # as algo.c's
+        # As algo.c's; and option_int's none, the same at int (VERIFY-376).
+        'rewritten': [('(usize){0}', '((usize)0)'), ('(int){0}', '((int)0)')],
     },
 }
 # The harnesses given more CPU time than LIMIT, each with its limit and the

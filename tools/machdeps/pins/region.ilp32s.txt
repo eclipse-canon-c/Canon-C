@@ -3,7 +3,8 @@
 # As the ILP32 class's, and two goals more, as at every model with a signed
 # char: arena's zeroing allocators' third postcondition, part 1.
 # The proved line, then each unproved goal (Timeout or Unknown).
-proved 3705 / 3744
+# VERIFY-376 predicts 12 goals more, all proved (3705 / 3744 before).
+proved 3717 / 3756
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures
