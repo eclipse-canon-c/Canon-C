@@ -148,6 +148,7 @@
     requires CANON_WP_PRED_IS_(pred);
     assigns ((char*)out)[0 .. out_cap * elem_size - 1];
     ensures \result <= len && \result <= out_cap;
+    ensures kept: algo_kept{Pre, Post}((char*)base, len, (char*)out, \result, elem_size);
  */
 ALGO_FILTER_LINKAGE usize algo_filter(
     borrowed(void*)        out,
@@ -167,6 +168,8 @@ ALGO_FILTER_LINKAGE usize algo_filter(
 
     usize written = 0;
     /*@ loop invariant 0 <= written <= i <= len && written < out_cap;
+        loop invariant rest: algo_same{Pre, Here}((char*)base, i, len, elem_size);
+        loop invariant kept: algo_kept{Pre, Here}((char*)base, i, (char*)out, written, elem_size);
         loop assigns i, written, ((char*)out)[0 .. out_cap * elem_size - 1];
         loop variant len - i;
      */
@@ -178,7 +181,22 @@ ALGO_FILTER_LINKAGE usize algo_filter(
             /*@ assert in_out: 0 <= written * elem_size && written * elem_size + elem_size <= out_cap * elem_size; */
             /*@ assert in_base: i * elem_size + elem_size <= len * elem_size; */
             /*@ assert apart: written < i ==> written * elem_size + elem_size <= i * elem_size; */
+            /*@ assert elem_at: (char*)elem == (char*)base + i * elem_size; */
+            /*@ assert slot_at: (char*)slot == (char*)out + written * elem_size; */
+            /*@ assert unread: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)base + i * elem_size, (char*)base + i * elem_size, elem_size)); */
+            /*@ assert past: written * elem_size + elem_size <= (i + 1) * elem_size; */
+            /*@ assert there: slot != \null && elem != \null; */
+            /*@ ghost Copy: ; */
             if (slot != elem) { mem_copy(slot, elem, elem_size); }
+            /*@ assert moved: CANON_WP_SAYS_(algo_copied{Copy, Here}((char*)base + i * elem_size, (char*)out + written * elem_size, elem_size)); */
+            /*@ assert this_one: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)base + i * elem_size, (char*)out + written * elem_size, elem_size)); */
+            /*@ assert low: CANON_WP_SAYS_(algo_unchanged{Copy, Here}((char*)out, 0 * elem_size, written * elem_size)); */
+            /*@ assert high: CANON_WP_SAYS_(algo_unchanged{Copy, Here}((char*)base, (i + 1) * elem_size, len * elem_size)); */
+            /*@ assert before: CANON_WP_SAYS_(algo_same{Copy, Here}((char*)out, 0, written, elem_size)); */
+            /*@ assert after: CANON_WP_SAYS_(algo_same{Copy, Here}((char*)base, i + 1, len, elem_size)); */
+            /*@ assert old: CANON_WP_SAYS_(algo_kept{Pre, Here}((char*)base, i, (char*)out, written, elem_size)); */
+            /*@ assert now: CANON_WP_SAYS_(algo_kept{Pre, Here}((char*)base, i + 1, (char*)out, written + 1, elem_size)); */
+            /*@ assert full: CANON_WP_SAYS_(algo_kept{Pre, Here}((char*)base, len, (char*)out, written + 1, elem_size)); */
             written++;
             if (written >= out_cap) { break; } /* output full — stop */
         }

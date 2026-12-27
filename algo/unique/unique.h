@@ -212,7 +212,8 @@ CANON_COPYABLE_(type) \
     requires CANON_WP_CMP_IS_(cmp); \
     assigns ((char*)sv.ptr)[0 .. sv.len * sizeof(*sv.ptr) - 1]; \
     ensures sv.len > 0 ==> 1 <= \result <= sv.len; \
-    ensures sv.len == 0 ==> \result == 0; */ \
+    ensures sv.len == 0 ==> \result == 0; \
+    ensures kept: algo_kept{Pre, Post}((char*)sv.ptr, sv.len, (char*)sv.ptr, \result, sizeof(*sv.ptr)); */ \
 static inline usize ALGO_UNIQUE_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_cmp_fn)   cmp, \

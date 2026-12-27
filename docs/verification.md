@@ -6739,8 +6739,10 @@ its name. The 21 were proved in one family but for 18 of 1046 goals, argued
 (VERIFY-375): calls of a callback, 23, whose pointer WP cannot say is a
 function, and `algo_find`'s four of `mem_copy`.
 any, all, find, the searches, is_sorted and is_palindrome state their
-answers; filter, unique, map, reverse, fold and the sorts what they read and
-write, not yet what is there after. CBMC checks each function's whole result:
+answers. filter and unique state, since VERIFY-379, that each element they
+keep is a copy of an input element at its own index or a later one, and not
+which elements they keep; map, reverse, fold and the sorts state what they
+read and write, not yet what is there after. CBMC checks each function's whole result:
 the 21 on arrays of up to 5 elements, the longer sorts of 10 and 16
 (`tools/cbmc/algo.c`), and the 19 on slices of up to 4 ints
 (`tools/cbmc/algo_typed.c`). The macros `ALGO_FOLD` and `ALGO_FOLD_RESULT`,

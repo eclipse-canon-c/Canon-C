@@ -172,6 +172,23 @@ typedef bool (*algo_pred_fn)(const void* elem, void* ctx);
     }
     // the i-th of the elements of size bytes at base
     logic char* algo_at(void* base, integer i, integer size) = (char*)base + i * size;
+    // the size bytes at b, in the second state, are those at a in the first
+    predicate algo_copied{L1, L2}(char* a, char* b, integer size) =
+      \forall integer k; 0 <= k < size ==> \at(b[k], L2) == \at(a[k], L1);
+    // bytes from to to - 1 are the same in both states
+    predicate algo_unchanged{L1, L2}(char* base, integer from, integer to) =
+      \forall integer at, size; from <= at && at + size <= to ==>
+        algo_copied{L1, L2}(base + at, base + at, size);
+    // elements lo to hi - 1 are the same in both states
+    predicate algo_same{L1, L2}(char* base, integer lo, integer hi, integer size) =
+      \forall integer j; lo <= j < hi ==>
+        algo_copied{L1, L2}(base + j * size, base + j * size, size);
+    // each of the n elements at out, in the second state, is a copy of one of
+    // the first len at base in the first, at its own index or a later one
+    predicate algo_kept{L1, L2}(char* base, integer len, char* out, integer n, integer size) =
+      \forall integer w; 0 <= w < n ==>
+        \exists integer j; w <= j < len &&
+          algo_copied{L1, L2}(base + j * size, out + w * size, size);
     // len elements of size bytes at base, or none
     predicate algo_span(void* base, integer len, integer size) =
       size > 0 && (len == 0 || (base != \null && len <= CANON_USIZE_MAX / size));
@@ -192,7 +209,9 @@ typedef bool (*algo_pred_fn)(const void* elem, void* ctx);
  * them, and nothing defines them. The driver makes them the callbacks passed;
  * without it a contract asks of a callback only that it is not null, and an
  * assertion on what one answered, CANON_WP_SAYS_, says nothing: Eva, which
- * runs the callback, has no value for algo_matches or algo_order. */
+ * runs the callback, has no value for algo_matches or algo_order. Nor does it
+ * decide the steps of WP's proofs on copied elements (filter, unique), which
+ * are said the same way (VERIFY-379). */
 #if defined(__FRAMAC__)
 /*@ assigns \nothing;
     ensures \result <==> algo_matches{Here}(&algo_any_pred, (char*)elem, (char*)ctx); */

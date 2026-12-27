@@ -129,6 +129,7 @@
     assigns ((char*)array)[0 .. len * elem_size - 1];
     ensures len > 0 ==> 1 <= \result <= len;
     ensures len == 0 ==> \result == 0;
+    ensures kept: algo_kept{Pre, Post}((char*)array, len, (char*)array, \result, elem_size);
  */
 ALGO_UNIQUE_LINKAGE usize algo_unique(
     borrowed(void*)         array,
@@ -146,6 +147,8 @@ ALGO_UNIQUE_LINKAGE usize algo_unique(
     usize write = 1;
 
     /*@ loop invariant 1 <= write <= read <= len;
+        loop invariant rest: algo_same{Pre, Here}((char*)array, read, len, elem_size);
+        loop invariant kept: algo_kept{Pre, Here}((char*)array, read, (char*)array, write, elem_size);
         loop assigns read, write, ((char*)array)[0 .. len * elem_size - 1];
         loop variant len - read;
      */
@@ -156,12 +159,24 @@ ALGO_UNIQUE_LINKAGE usize algo_unique(
         /*@ calls algo_any_cmp; */
         if (cmp(prev, curr, ctx) != 0) {
             /* curr differs from the last unique element — keep it */
+            /*@ assert unread: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)array + read * elem_size, (char*)array + read * elem_size, elem_size)); */
+            /*@ assert past: write * elem_size + elem_size <= (read + 1) * elem_size; */
+            /*@ assert there: curr != \null; */
+            /*@ ghost Copy: ; */
             if (write != read) {
                 /* avoid self-copy when no duplicates have been seen yet */
                 /*@ assert slot: 0 <= write * elem_size && write * elem_size + elem_size <= read * elem_size; */
                 /*@ assert last: read * elem_size + elem_size <= len * elem_size; */
                 mem_copy(ptr_elem(array, write, elem_size), curr, elem_size);
             }
+            /*@ assert moved: CANON_WP_SAYS_(algo_copied{Copy, Here}((char*)array + read * elem_size, (char*)array + write * elem_size, elem_size)); */
+            /*@ assert this_one: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)array + read * elem_size, (char*)array + write * elem_size, elem_size)); */
+            /*@ assert low: CANON_WP_SAYS_(algo_unchanged{Copy, Here}((char*)array, 0 * elem_size, write * elem_size)); */
+            /*@ assert high: CANON_WP_SAYS_(algo_unchanged{Copy, Here}((char*)array, (read + 1) * elem_size, len * elem_size)); */
+            /*@ assert before: CANON_WP_SAYS_(algo_same{Copy, Here}((char*)array, 0, write, elem_size)); */
+            /*@ assert after: CANON_WP_SAYS_(algo_same{Copy, Here}((char*)array, read + 1, len, elem_size)); */
+            /*@ assert old: CANON_WP_SAYS_(algo_kept{Pre, Here}((char*)array, read, (char*)array, write, elem_size)); */
+            /*@ assert now: CANON_WP_SAYS_(algo_kept{Pre, Here}((char*)array, read + 1, (char*)array, write + 1, elem_size)); */
             ++write;
         }
         /* equal: skip curr — do not advance write */

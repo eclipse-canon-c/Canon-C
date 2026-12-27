@@ -288,7 +288,9 @@ CANON_COPYABLE_(type) \
     requires out_cap == 0 || (out != \null && \valid(out + (0 .. out_cap - 1))); \
     requires out == sv.ptr || sv.len == 0 || out_cap == 0 || \separated(out + (0 .. out_cap - 1), sv.ptr + (0 .. sv.len - 1)); \
     assigns out[0 .. out_cap - 1]; \
-    ensures \result <= out_cap && \result <= sv.len; */ \
+    ensures \result <= out_cap && \result <= sv.len; \
+    ensures kept: \forall integer w; 0 <= w < \result ==> \
+      \exists integer j; w <= j < sv.len && out[w] == \old(sv.ptr[j]); */ \
 static inline usize ALGO_FILTER_SLICE_FN(type)( \
     borrowed(type*)         out, \
     usize                   out_cap, \
@@ -305,6 +307,9 @@ static inline usize ALGO_FILTER_SLICE_FN(type)( \
     usize _written = 0; \
     /*@ loop invariant 0 <= _i <= sv.len; \
         loop invariant 0 <= _written <= _i && _written < out_cap; \
+        loop invariant rest: \forall integer j; _i <= j < sv.len ==> sv.ptr[j] == \at(sv.ptr[j], Pre); \
+        loop invariant kept: \forall integer w; 0 <= w < _written ==> \
+          \exists integer j; w <= j < _i && out[w] == \at(sv.ptr[j], Pre); \
         loop assigns _i, _written, out[0 .. out_cap - 1]; \
         loop variant sv.len - _i; */ \
     for (usize _i = 0; _i < sv.len; _i++) { \
