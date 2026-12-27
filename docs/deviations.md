@@ -83108,6 +83108,7 @@ Six of eight.
 | **ID**         | VERIFY-377 |
 | **Date**       | 2026-12-27 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-376 and with none; none has run in CI. |
+| **Status update** | 2026-12-27 — Scored: X1 to X3 and X5 MATCH, X4 a MISS. CLOSED: four of five ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | bece4c64 (VERIFY-376's change), as VERIFY-376's close says. |
 | **Scope**      | Eleven files of `tools/agreement/pins/`; one row of `tools/size/pins.txt`; `tools/cpachecker/cpachecker.py`, its README and `cpachecker.yml`; `docs/vmacros.md`. No header and no test. |
 | **Category**   | VERIFY-376's W4, W7 and W8. |
@@ -83151,3 +83152,21 @@ Six of eight.
 
 what `filter`, `unique`, `reverse`, `map`, `fold` and the sorts leave in the
 array; then `util/`.
+
+### Scored (2026-12-27)
+
+The push is three commits, the close of VERIFY-376 the first and ee1e263b the
+last. It started six workflows and none at an earlier commit: `2` #291, `8`
+#403, `13` #60, `21` #22 and `22` #19 green, `19` #34 red in `pool.h`'s job.
+
+| # | scored |
+|---|--------|
+| X1 | **MATCH.** The six, by the last commit. |
+| X2 | **MATCH.** Green, the eleven units as pinned. |
+| X3 | **MATCH.** Green, `memory.h`'s row as pinned. |
+| X4 | **MISS.** `algo_typed.c`: 19 of 19 held TRUE, the control FALSE. But another unit was not as pinned: `pool.h` on `debug_plain`, `harness_pool_reset_secure`, UNKNOWN at 903.3 s of CPU, its limit being 900. It was TRUE in the 19 runs before, in 398.3 to 897.9 s. The change does not touch it. That job's overflow step did not run. |
+| X5 | **MATCH.** As at the baseline. |
+
+Four of five.
+
+**Closed.**
