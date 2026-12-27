@@ -201,16 +201,17 @@ jobs:
           # generic functions, 21 in all, and the 19 typed ones their macros
           # make, at int; for any callback that writes nothing (compare.h) and
           # any mapping or fold's step that writes one element or the
-          # accumulator. Measured first: the gate reports, and does not fail.
-          - { family: any_all, driver: any_all_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 4, fct: "algo_any,algo_all,algo_any_slice_int,algo_all_slice_int" }
-          - { family: filter, driver: filter_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 2, fct: "algo_filter,algo_filter_slice_int" }
-          - { family: find, driver: find_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 7, fct: "algo_find,algo_find_slice_int,algo_find_index_slice_int" }
-          - { family: map, driver: map_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 4, fct: "algo_map,algo_map_inplace,algo_map_slice_int_int,algo_map_inplace_slice_int" }
-          - { family: reverse, driver: reverse_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 1, fct: "algo_reverse,algo_is_palindrome,algo_reverse_slice_int,algo_is_palindrome_slice_int" }
-          - { family: search, driver: search_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 3, fct: "algo_lower_bound_,algo_lower_bound,algo_upper_bound,algo_find_sorted,algo_binary_search,algo_equal_range,algo_lower_bound_slice_int,algo_upper_bound_slice_int,algo_find_sorted_slice_int,algo_binary_search_slice_int,algo_equal_range_slice_int" }
-          - { family: sort, driver: sort_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 3, fct: "algo_sort_swap_,algo_insertion_sort_range_,algo_merge_,algo_merge_sort_range_,algo_sort,algo_is_sorted,algo_sort_slice_int,algo_is_sorted_slice_int" }
-          - { family: unique, driver: unique_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 1, fct: "algo_unique,algo_unique_slice_int" }
-          - { family: fold, driver: fold_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 2, fct: "algo_fold_slice_int,algo_fold_result_slice_int" }
+          # accumulator. Measured in VERIFY-374's run, pinned as it was
+          # (VERIFY-375).
+          - { family: any_all, driver: any_all_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "96 / 100", unproved: 4, fct: "algo_any,algo_all,algo_any_slice_int,algo_all_slice_int" }
+          - { family: filter, driver: filter_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "100 / 102", unproved: 2, fct: "algo_filter,algo_filter_slice_int" }
+          - { family: find, driver: find_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "152 / 159", unproved: 7, fct: "algo_find,algo_find_slice_int,algo_find_index_slice_int" }
+          - { family: map, driver: map_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "80 / 84", unproved: 4, fct: "algo_map,algo_map_inplace,algo_map_slice_int_int,algo_map_inplace_slice_int" }
+          - { family: reverse, driver: reverse_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "101 / 102", unproved: 1, fct: "algo_reverse,algo_is_palindrome,algo_reverse_slice_int,algo_is_palindrome_slice_int" }
+          - { family: search, driver: search_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "276 / 279", unproved: 3, fct: "algo_lower_bound_,algo_lower_bound,algo_upper_bound,algo_find_sorted,algo_binary_search,algo_equal_range,algo_lower_bound_slice_int,algo_upper_bound_slice_int,algo_find_sorted_slice_int,algo_binary_search_slice_int,algo_equal_range_slice_int" }
+          - { family: sort, driver: sort_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "461 / 464", unproved: 3, fct: "algo_sort_swap_,algo_insertion_sort_range_,algo_merge_,algo_merge_sort_range_,algo_sort,algo_is_sorted,algo_sort_slice_int,algo_is_sorted_slice_int" }
+          - { family: unique, driver: unique_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "75 / 76", unproved: 1, fct: "algo_unique,algo_unique_slice_int" }
+          - { family: fold, driver: fold_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "38 / 40", unproved: 2, fct: "algo_fold_slice_int,algo_fold_result_slice_int" }
     steps:
       - uses: actions/checkout@v6
 
@@ -325,7 +326,6 @@ jobs:
           echo "==============================================================="
 
       - name: "Gates 0-3: proved line, zero refutations, exact count, roll-call (ENFORCED)"
-        continue-on-error: ${{ matrix.measured == true }}
         shell: bash
         run: |
           OUT="wp_cc_${{ matrix.family }}_output.txt"

@@ -6728,7 +6728,9 @@ writes nothing, any mapping that writes one element and any fold's step that
 writes the accumulator. Each of the nine modules has a driver,
 `vmacros/vdrivers/<module>_verify.h`, and a family of the `-CC` workflow of
 its name. The 21 were proved in one family but for 18 of 1046 goals, argued
-(VERIFY-371); the nine are measured, and held to pins next.
+(VERIFY-371); the nine, typed functions with them, but for 27 of 1406
+(VERIFY-375): calls of a callback, 23, whose pointer WP cannot say is a
+function, and `algo_find`'s four of `mem_copy`.
 any, all, find, the searches, is_sorted and is_palindrome state their
 answers; filter, unique, map, reverse, fold and the sorts what they read and
 write, not yet what is there after. CBMC checks each function's whole result:

@@ -23,6 +23,7 @@ runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-247).
 | `tools/cbmc/slice.c` | `core/slice.h` | `default`; `ndebug`; `odd`: `-DSLICE_ELEM_ODD` | `cpachecker-slice`, measured (VERIFY-242); and under predicate analysis too (VERIFY-244), a job per path (VERIFY-245); held there, but what reached 900 s left out and two set aside on `default` and `ndebug`, and its signed-overflow check held (VERIFY-247) |
 | `tools/cbmc/ownership.c` | `core/ownership.h` | `default`; `no_require`: `-DCANON_NO_REQUIRE` | `cpachecker-ownership`, measured (VERIFY-242), its source read since `harness_owned_elem_drop` chooses its free function with an `if` (VERIFY-243); held (VERIFY-244) |
 | `tools/cbmc/algo.c` | `algo/`'s eight `*_impl.h` | `default` | `cpachecker-algo`, measured (VERIFY-371); its source read since `(usize){0}`, a compound literal of a scalar type, is given it as a cast (VERIFY-372): 13 of its 21 harnesses UNKNOWN there, an incomplete analysis, and 8 stopped by an exception in its solver's library; the overflow check held, all 21 TRUE (VERIFY-373) |
+| `tools/cbmc/algo_typed.c` | the nineteen functions `algo/`'s macros make, at `int` | `default` | `cpachecker-algo`, both checks measured (VERIFY-375); `(usize){0}` read as in `algo.c` |
 
 A path runs the harnesses and the control its preprocessed source
 defines, and the notice names those it leaves out (VERIFY-240). An entry

@@ -119,8 +119,11 @@ on:
       - 'tools/cbmc/slice.c'
       - 'tools/cbmc/ownership.c'
       - 'tools/cbmc/algo.c'
+      - 'tools/cbmc/algo_typed.c'
       - 'algo/**'
       - 'semantics/option/**'
+      - 'semantics/result/**'
+      - 'semantics/error.h'
       - 'core/memory.h'
       - 'core/arena.h'
       - 'core/pool.h'
@@ -154,8 +157,11 @@ on:
       - 'tools/cbmc/slice.c'
       - 'tools/cbmc/ownership.c'
       - 'tools/cbmc/algo.c'
+      - 'tools/cbmc/algo_typed.c'
       - 'algo/**'
       - 'semantics/option/**'
+      - 'semantics/result/**'
+      - 'semantics/error.h'
       - 'core/memory.h'
       - 'core/arena.h'
       - 'core/pool.h'
@@ -678,12 +684,12 @@ jobs:
           retention-days: 90
 
   cpachecker-algo:
-    name: "cpachecker: algo/ (VERIFY-371, VERIFY-373, overflow enforced)"
+    name: "cpachecker: algo/ (VERIFY-371, VERIFY-373, VERIFY-375, the 21's overflow enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
     runs-on: ubuntu-24.04
-    timeout-minutes: 150
+    timeout-minutes: 250
     env:
       # CPAchecker 4.3's archive, the one file of Zenodo record 24339049,
       # "CPAchecker Release 4.3 (unix)": 161,729,516 bytes, its MD5 the
@@ -716,6 +722,17 @@ jobs:
         # (VERIFY-373).
         timeout-minutes: 40
         run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/algo.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
+      - name: "algo/'s typed functions under CPAchecker (VERIFY-375, measuring)"
+        # Measured, as the 21's first step: no run starts after its budget.
+        if: always()
+        timeout-minutes: 60
+        continue-on-error: true
+        run: python3 tools/cpachecker/cpachecker.py run tools/cbmc/algo_typed.c --tool "$RUNNER_TEMP/cpachecker" --budget 40
+      - name: "algo/'s typed functions under CPAchecker's signed-overflow analysis (VERIFY-375, measuring)"
+        if: always()
+        timeout-minutes: 40
+        continue-on-error: true
+        run: python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/algo_typed.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6

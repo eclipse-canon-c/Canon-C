@@ -47,6 +47,9 @@ is CPAchecker's entry function in turn:
 
     tools/cbmc/algo.c     algo/'s eight *_impl.h, measured (VERIFY-371);
                           its overflow check held (VERIFY-373)
+    tools/cbmc/algo_typed.c
+                          the nineteen functions algo/'s macros make, at
+                          int, measured (VERIFY-375)
 
     tools/cbmc/memory.c, arena.c, pool.c, region.c, slice.c, ownership.c
                           core/memory.h's, core/arena.h's, core/pool.h's,
@@ -273,6 +276,13 @@ UNITS = {
         # A compound literal of a scalar type, which CPAchecker 4.3's parser
         # refuses: option_usize's none. The same value as a cast (VERIFY-372).
         'rewritten': [('(usize){0}', '((usize)0)')],
+    },
+    'tools/cbmc/algo_typed.c': {
+        'header': 'algo',     # the nineteen its macros make, at int
+        'title': 'algo_typed',
+        'paths': {'default': []},
+        'measured': 'VERIFY-375',
+        'rewritten': [('(usize){0}', '((usize)0)')],     # as algo.c's
     },
 }
 # The harnesses given more CPU time than LIMIT, each with its limit and the
@@ -919,7 +929,7 @@ def run(unit, tool_dir, report_only, analysis=None):
         print(f'Options: {" ".join(options())}, the default configuration and specification', flush=True)
         print(f'::notice title=cpachecker tool::{version}; Java: {jvm} ({java_from})', flush=True)
     stem = os.path.splitext(os.path.basename(unit))[0]
-    short = os.path.basename(header)
+    short = UNITS[unit].get('title', os.path.basename(header))
     # Under another analysis, its title and its runs' directories say so;
     # the tables of the default configuration's verdicts do not apply.
     titled = f', {analysis} analysis' if analysis else ''
@@ -1095,7 +1105,7 @@ def overflow(unit, tool_dir):
     env = java_env()[0]
     print(f'Options: {" ".join(OVERFLOW + options())}, the configuration\'s own specification', flush=True)
     stem = os.path.splitext(os.path.basename(unit))[0]
-    short = os.path.basename(UNITS[unit]['header'])
+    short = UNITS[unit].get('title', os.path.basename(UNITS[unit]['header']))
     os.makedirs(OUT, exist_ok=True)
     failed = 0
     for path, flags in paths_of(unit):
