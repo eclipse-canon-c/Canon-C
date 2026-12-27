@@ -83180,6 +83180,7 @@ Four of five.
 | **ID**         | VERIFY-378 |
 | **Date**       | 2026-12-27 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-377 and with none; none has run in CI. |
+| **Status update** | 2026-12-27 — Scored: Y1 to Y4 MATCH. CLOSED: four of four ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | ee1e263b (VERIFY-377's change), as VERIFY-377's close says. |
 | **Scope**      | `tools/cpachecker/cpachecker.py`'s `LIMITS`, its README, a comment of `cpachecker.yml` and a row of `docs/verification.md`. No header, no test and no claim. |
 | **Category**   | VERIFY-377's X4. |
@@ -83228,3 +83229,20 @@ other held harness is near its limit in the last 14 runs: the next are
 
 what `filter`, `unique`, `reverse`, `map`, `fold` and the sorts leave in the
 array; then `util/`.
+
+### Scored (2026-12-27)
+
+The push is three commits, the close of VERIFY-377 the first. It started three
+workflows, all green, 29 jobs, and none at an earlier commit: `8` #404, `19`
+#35 and `22` #20.
+
+| # | scored |
+|---|--------|
+| Y1 | **MATCH.** The three, by the last commit. |
+| Y2 | **MATCH.** 17 of 17 held TRUE; `harness_pool_reset_secure` TRUE in 756.3 s of its 1800; the overflow step ran, 20 of 20. |
+| Y3 | **MATCH.** As pinned. |
+| Y4 | **MATCH.** As at the baseline. |
+
+Four of four.
+
+**Closed.**
