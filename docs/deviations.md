@@ -82789,6 +82789,7 @@ Four of four.
 | **ID**         | VERIFY-374 |
 | **Date**       | 2026-12-26 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-373 and with none; none has run in CI. |
+| **Status update** | 2026-12-27 — Scored: U1 to U7 MATCH, U8 a MISS. CLOSED: seven of eight ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | b5593c27 (VERIFY-373's change), its seven workflows green, as VERIFY-373's close names them; the others at 6ef624e5, VERIFY-372's close. |
 | **Scope**      | The nine headers of `algo/` with macros, and `sort_impl.h`'s contract; nine drivers, `algo_lemmas.h` and nine pin files in `vmacros/vdrivers/`; `vmacros/coverage/fold_cover.c` and `algo_typed_cover.c`; `tools/cbmc/algo_typed.c`; `proofs-cc.yml`, `cbmc.yml`, `analysis.yml`, `CMakeLists.txt`; two pins; seven documents. |
 | **Category**   | The author's wish of 2026-12-26: MC/DC line by line and a driver for each of `algo/`'s files, as the other layers have. |
@@ -82893,3 +82894,24 @@ not `cc-algo`, as VERIFY-371's tables say, but the family of their module:
 
 the nine families held to their pins; what `algo/`'s writing functions leave
 in the array, under WP; then `util/`, in the same way.
+
+### Scored (2026-12-27)
+
+The push is three commits, the close of VERIFY-373 the first and cbeb18c8 the
+last. It started twenty workflows, all green, and none at an earlier commit:
+730 jobs, 717 of them success and 13 skipped, probes that nothing asked for.
+
+| # | scored |
+|---|--------|
+| U1 | **MATCH.** The twenty, by the last commit. |
+| U2 | **MATCH.** Each whole, none refuted: 1379 of 1406 proved. `any_all` 96 / 100, `filter` 100 / 102, `find` 152 / 159, `map` 80 / 84, `reverse` 101 / 102, `search` 276 / 279, `sort` 461 / 464, `unique` 75 / 76, `fold` 38 / 40. Each gate ended with exit 1 for its total alone, which was not pinned. |
+| U3 | **MATCH.** The 27 names, and no other. |
+| U4 | **MATCH.** As pinned; `13` 77587 / 78265 on 28 of 28 units. |
+| U5 | **MATCH.** 26 jobs; 19 of 19 verified, the control refuted. |
+| U6 | **MATCH.** 2428 / 2530; MISRA and the analyzers as pinned. |
+| U7 | **MATCH.** As pinned. |
+| U8 | **MISS.** Two counts that `14` reports and no gate holds moved: E-ACSL's annotations not translated, 2211 to 2210, by one `assigns` in a behavior, and MdR's results, 329020 to 328950. The likely cause is `algo_sort`'s contract, its two behaviors' `assigns` now one. The record had looked at Eva's pins and not at these. |
+
+Seven of eight.
+
+**Closed.**
