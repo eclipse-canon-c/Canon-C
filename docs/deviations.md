@@ -82999,3 +82999,80 @@ commit: `7` #77, `8` #401, `19` #32 and `22` #17.
 Five of six.
 
 **Closed.**
+
+---
+
+## VERIFY-376: Pre-registration — mem_copy and mem_swap Say What They Leave, Not Only Where
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-376 |
+| **Date**       | 2026-12-27 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-375 and with none; none has run in CI. |
+| **Baseline**   | f3e11109 (VERIFY-375's change), as VERIFY-375's close says; the others at cbeb18c8, VERIFY-374's change. |
+| **Scope**      | `core/memory.h`, two contracts; the totals of thirteen proof jobs, two families of `7`, two legs of the char probe and 23 files of `tools/machdeps/pins/`; a comment of `data/stringbuf.h`; `tools/cpachecker/cpachecker.py`'s entry for `algo_typed.c`; `tools/idioms/catalogue.json`; three documents. |
+| **Category**   | The author's choice of 2026-12-27, asked in VERIFY-375's round: `algo/`'s writing functions call the two, and WP knows of a call only what its contract says. |
+
+### What changes
+
+- `mem_copy`, where it copies, ensures `copied`: each byte of `dest` is the
+  byte of `src` there was. `mem_swap`, where it swaps, ensures `a_was_b` and
+  `b_was_a`. All three through `char *`, as their `assigns` clauses are.
+- No code changes, and no other contract.
+- **Pins.** The units that include `memory.h` prove its functions again. So
+  the eleven of them gain the same goals: memory, arena, pool, region, vec,
+  bitset, the priority queue, vec_range, vec_fmt, stringbuf and stack; and
+  with them `frama-c-arena-32`, memory's leg of `frama-c-win64`, `7`'s
+  families `vec` and `vec_struct`, the char probe's two legs and the models
+  of `10` and `11`. Each total is pinned 12 up, in both its numbers. No
+  unproved name is added, none is expected to close, and no name's
+  argument changes.
+- `data/stringbuf.h` said that `mem_copy` has no such clause. Its appends
+  call `mem_move`, which has none still; the comment names that one.
+
+- **CPAchecker reads `algo_typed.c`.** The entry gives it `(int){0}` as a
+  cast, as it does `(usize){0}`, which VERIFY-375's run was refused for. Its
+  two checks stay measured.
+
+### Why 12, and what they do not reach
+
+`mem_copy` has four paths to its end (`dest` null, `src` null, a size of 0,
+the copy), so its clause is four goals; `mem_swap` has the same four, and its
+two clauses are eight. The split was read here and checked
+against `mem_zero`'s clause, three goals here and three in CI (VERIFY-039
+G3). G3's other finding stands: WP keeps an array of memory for each integer
+kind, so a clause on `char` cells says nothing of the same bytes read as
+`int`. VERIFY-018's three content goals of vec are of that kind, and stay.
+
+### Measured here
+
+- WP of Frama-C 20: the 12 proved, by each of Alt-Ergo, Z3 and CVC4 alone;
+  one clause made false on purpose is refused.
+- The priority queue's four callers, at 3 seconds a goal: 450 goals before
+  and after, 418 and 416 proved, the difference at that limit.
+- Eva at x86_64: `memory`, `algo`, `arena`, `pool`, `region`, `stringbuf`,
+  `vec`, `bitset`, `stack`, `vec_fmt` and `vec_range` as pinned. The
+  priority queue's program is not read by the Frama-C here.
+- `algo_typed.c` as CPAchecker gets it: no compound literal of a scalar type
+  is left, and GCC accepts it. CPAchecker itself does not run here.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| W1 | **The workflows**: this push starts twenty-one, `1` to `11` and `13` to `22`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| W2 | **`4`, `6` and `7`**: each total pinned here, and each unproved name as before. | another total or name | M–H: read with WP 20; a prover's time varies in the callers |
+| W3 | **`10`, `11` and the char probe**: the same, at every model. | another total or name | M–H: the paths do not depend on the model |
+| W4 | **`13`**: each unit at its pins; the 12 proved by each prover alone. | a new name proved by two, one or none | M: `mem_zero`'s clause is not proved by Z3 alone there |
+| W5 | **`14`**: Eva as pinned; E-ACSL's and MdR's reported counts may move, and are not predicted. | a difference from a pin | H |
+| W6 | **`15` and `16`**: as pinned. | another figure | M–H: the behaviors are the same |
+| W7 | **`19`**: `algo_typed.c` is read; the overflow check of the 19 TRUE, its control FALSE; in the claims check none FALSE; the other units as pinned. | a refusal, or another verdict | M: another form its parser refuses may be behind the first |
+| W8 | **All else** that the push starts as at the baseline, in what a gate holds. | another outcome | H |
+
+**Not predicted**: times; processors; E-ACSL's and MdR's counts.
+
+### What follows
+
+what `filter`, `unique`, `reverse`, `map`, `fold` and the sorts leave in the
+array; then `util/`.
