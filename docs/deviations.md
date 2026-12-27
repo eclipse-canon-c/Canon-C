@@ -83098,3 +83098,56 @@ green, `13` #59 red in eleven of its units and `2` #290 in `embedded`.
 Six of eight.
 
 **Closed.**
+
+---
+
+## VERIFY-377: Pre-registration — The Pins VERIFY-376 Missed, and CPAchecker's Overflow Check Held on algo/'s Typed Functions
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-377 |
+| **Date**       | 2026-12-27 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-376 and with none; none has run in CI. |
+| **Baseline**   | bece4c64 (VERIFY-376's change), as VERIFY-376's close says. |
+| **Scope**      | Eleven files of `tools/agreement/pins/`; one row of `tools/size/pins.txt`; `tools/cpachecker/cpachecker.py`, its README and `cpachecker.yml`; `docs/vmacros.md`. No header and no test. |
+| **Category**   | VERIFY-376's W4, W7 and W8. |
+
+### What changes
+
+- **`13`'s pins**: `mem_copy_copy_ensures_copied_part4`,
+  `mem_swap_swap_ensures_a_was_b_part4` and `..._b_was_a_part4` are listed as
+  Alt-Ergo's and CVC5's, in each of the eleven units. The three are proved,
+  by two provers in the place of three.
+- **`2`'s size pin**: `memory.h` at the Cortex-M0+ as shipped, 1328 at `-Os`
+  and 1500 at `-O2`, four bytes more each. The bytes are a line number's.
+- **`19`**: CPAchecker's signed-overflow check of `algo/`'s nineteen typed
+  functions, `tools/cbmc/algo_typed.c`, is held, as the generic functions'
+  is: each TRUE, the control FALSE. The claims check stays measured.
+- **`docs/vmacros.md`**: VERIFY-375 had put seven of the nine totals of
+  `algo/`'s modules in another module's row. Each is in its own now. The pins
+  in `proofs-cc.yml`, which CI holds, were right. vec's row has its new total.
+
+### Checked here
+
+- The three names, and the two provers, are the same in the eleven units'
+  logs of `13` #59, and each log has no other difference.
+- `size.py run`, with the new row: as pinned.
+- `agreement.py check` and `cpachecker.py check`: 0 problems.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| X1 | **The workflows**: this push starts six, `2`, `8`, `13`, `19`, `21` and `22`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| X2 | **`13`**: green, every unit it runs as pinned. | a difference | H: the pins are its own findings |
+| X3 | **`2`**: green, `memory.h`'s row as pinned. | another figure | H: run here |
+| X4 | **`19`**: 19 of 19 held TRUE on `algo_typed.c`, the control FALSE; the other units as pinned. | any other verdict | M–H: one run's verdicts, each in under 4 seconds |
+| X5 | **All else** that the push starts as at the baseline, in what a gate holds. | another outcome | H |
+
+**Not predicted**: times; processors.
+
+### What follows
+
+what `filter`, `unique`, `reverse`, `map`, `fold` and the sorts leave in the
+array; then `util/`.
