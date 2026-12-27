@@ -83170,3 +83170,61 @@ last. It started six workflows and none at an earlier commit: `2` #291, `8`
 Four of five.
 
 **Closed.**
+
+---
+
+## VERIFY-378: Pre-registration — More Time for pool.h's Slowest Harness in CPAchecker
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-378 |
+| **Date**       | 2026-12-27 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-377 and with none; none has run in CI. |
+| **Baseline**   | ee1e263b (VERIFY-377's change), as VERIFY-377's close says. |
+| **Scope**      | `tools/cpachecker/cpachecker.py`'s `LIMITS`, its README, a comment of `cpachecker.yml` and a row of `docs/verification.md`. No header, no test and no claim. |
+| **Category**   | VERIFY-377's X4. |
+
+### What changes
+
+`harness_pool_reset_secure` of `tools/cbmc/pool.c`, on `debug_plain`, has
+1800 s of CPU in the place of 900, as `harness_bits_popcount` has since
+VERIFY-234 and for the same reason. What it must answer does not change:
+TRUE, or the job fails.
+
+### Why
+
+| Run of `19` | CPU of the harness on `debug_plain` | Verdict |
+|---|---|---|
+| #15 to #33, but the two below | 398.3 to 852.6 s | TRUE |
+| #24 | 897.9 s | TRUE |
+| #32 | 894.3 s | TRUE |
+| #34 | 903.3 s | UNKNOWN, at the limit |
+
+The input is the same in all of them, so the spread is the runners'. No
+other held harness is near its limit in the last 14 runs: the next are
+`harness_bits_popcount`, 830.5 of its 1800, and `region.h`'s
+`harness_region_register`, 679.9 of 900. The same harness on `release` used
+577.1 s at the most, and stays at 900.
+
+### Checked here
+
+- `cpachecker.py check`: 0 problems. CPAchecker does not run here.
+- The step's times allow it: 41 minutes in #34, with the harness at its
+  limit, of a budget of 75 and a limit of 100.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Y1 | **The workflows**: this push starts three, `8`, `19` and `22`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| Y2 | **`19`, `pool.h`**: `debug_plain` 17 of 17 held TRUE, `harness_pool_reset_secure` under 1200 s of CPU; its overflow step runs, as pinned. | any other verdict, or a longer time | M–H: 19 of 20 runs were under 900 |
+| Y3 | **`19`, the other units**: as pinned. | another verdict | H |
+| Y4 | **All else** that the push starts as at the baseline. | another outcome | H |
+
+**Not predicted**: times but Y2's.
+
+### What follows
+
+what `filter`, `unique`, `reverse`, `map`, `fold` and the sorts leave in the
+array; then `util/`.
