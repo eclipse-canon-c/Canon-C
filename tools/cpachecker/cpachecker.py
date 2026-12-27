@@ -290,9 +290,12 @@ UNITS = {
 # The harnesses given more CPU time than LIMIT, each with its limit and the
 # record that gives it: (unit, path, harness) -> (limit, record).
 # harness_bits_popcount used 734.8 to 826.6 s of 900 in three runs; the
-# author gave it twice SV-COMP's limit (VERIFY-234).
+# author gave it twice SV-COMP's limit (VERIFY-234). pool.c's
+# harness_pool_reset_secure, on debug_plain, used 398.3 to 897.9 s in 19
+# runs, TRUE in each, and reached 900 in the 20th (VERIFY-378).
 LIMITS = {
     ('tools/cbmc/bits.c', 'fallback', 'harness_bits_popcount'): ('1800s', 'VERIFY-234'),
+    ('tools/cbmc/pool.c', 'debug_plain', 'harness_pool_reset_secure'): ('1800s', 'VERIFY-378'),
 }
 # The harnesses not run, in either check, each with the record that
 # measured it UNKNOWN, at 900 s of CPU or as an incomplete analysis:

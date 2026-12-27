@@ -131,7 +131,9 @@ specification, `--64`, a heap of 6000 MB, and SV-COMP's 900 s of CPU
 time, for all the analyses CPAchecker runs side by side (VERIFY-230, the
 author's choice), but a harness `LIMITS` gives more: `harness_bits_popcount`,
 1800 s, having used 734.8 to 826.6 s of 900 in three runs (VERIFY-234,
-the author's choice). Its verdict is CPAchecker's "Verification result":
+the author's choice), and `harness_pool_reset_secure` on `debug_plain`,
+1800 s, having used 398.3 to 897.9 s in 19 runs and reached 900 in the
+next (VERIFY-378). Its verdict is CPAchecker's "Verification result":
 TRUE, no failed claim reachable; FALSE, one is; UNKNOWN, undecided; or
 none, CPAchecker having stopped without one. Each run's CPU time,
 CPAchecker's and its children's, is reported beside its wall time

@@ -1573,7 +1573,7 @@ not: they are not counted here.
 | loops | unwound 65 times, and checked to need no more (`--unwinding-assertions`): a loop that could run longer on an input the harness gives fails the run, so that "verified" covers every input the harness gives, not a sample of them | taken for any number of iterations; but no loop of these harnesses runs past CBMC's 65 unwindings, as CBMC's checks show: its verdict covers no input CBMC's does not |
 | what | the harness's claims; and on every run, CBMC's checks of out-of-bounds accesses, invalid pointers, signed overflow, undefined shifts and division by zero, for `ptr.h` of pointer arithmetic too | the harness's claims, against its specification "Assertion", in one run; signed overflow, under its own analysis for it, in another; not out-of-bounds accesses, invalid pointers, undefined shifts or division by zero |
 | `lifetime.h`'s counter | any value (`--nondet-static`) | its initializer, 1 |
-| a run's time | 600 s | 900 s of CPU, SV-COMP's; `harness_bits_popcount` 1800 s |
+| a run's time | 600 s | 900 s of CPU, SV-COMP's; `harness_bits_popcount` and `harness_pool_reset_secure` on `debug_plain` 1800 s |
 | what holds | each run verified, and each control refuted, on each path, but as (g) says | each run TRUE, and each control FALSE at its claim, but as the table below says |
 
 **The inputs**, the same for both tools; each harness file says how:
