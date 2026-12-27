@@ -83009,6 +83009,7 @@ Five of six.
 | **ID**         | VERIFY-376 |
 | **Date**       | 2026-12-27 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-375 and with none; none has run in CI. |
+| **Status update** | 2026-12-27 — Scored: W1 to W3 and W5 to W7 MATCH, W4 and W8 a MISS each. CLOSED: six of eight ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | f3e11109 (VERIFY-375's change), as VERIFY-375's close says; the others at cbeb18c8, VERIFY-374's change. |
 | **Scope**      | `core/memory.h`, two contracts; the totals of thirteen proof jobs, two families of `7`, two legs of the char probe and 23 files of `tools/machdeps/pins/`; a comment of `data/stringbuf.h`; `tools/cpachecker/cpachecker.py`'s entry for `algo_typed.c`; `tools/idioms/catalogue.json`; three documents. |
 | **Category**   | The author's choice of 2026-12-27, asked in VERIFY-375's round: `algo/`'s writing functions call the two, and WP knows of a call only what its contract says. |
@@ -83076,3 +83077,24 @@ kind, so a clause on `char` cells says nothing of the same bytes read as
 
 what `filter`, `unique`, `reverse`, `map`, `fold` and the sorts leave in the
 array; then `util/`.
+
+### Scored (2026-12-27)
+
+The push is three commits, the close of VERIFY-375 the first and bece4c64 the
+last. It started twenty-one workflows and none at an earlier commit: nineteen
+green, `13` #59 red in eleven of its units and `2` #290 in `embedded`.
+
+| # | scored |
+|---|--------|
+| W1 | **MATCH.** The twenty-one, by the last commit. |
+| W2 | **MATCH.** Each total and name as pinned; no pin was corrected. |
+| W3 | **MATCH.** The same, at every model, and the char probe's two legs. |
+| W4 | **MISS.** Totals as pinned, but three of the 12 are not Z3's alone: the copying path of `copied`, `a_was_b` and `b_was_a`, by Alt-Ergo and CVC5 each, in all eleven units. `mem_zero`'s was the sign, as the record said; Z3 4.8.6 here proves them. |
+| W5 | **MATCH.** As pinned; E-ACSL 2213 not translated, MdR 329310 results. |
+| W6 | **MATCH.** As pinned. |
+| W7 | **MATCH.** The file is read. Overflow: 19 of 19 TRUE, the control FALSE at its line. Claims: 19 UNKNOWN, none FALSE. |
+| W8 | **MISS.** `embedded`: `memory.h` at the Cortex-M0+, as shipped, 1328 bytes for 1324 at `-Os` and 1500 for 1496 at `-O2`. No code changed. The contracts' new lines moved the checks below them, a check carries its line number, and this core loads some numbers with one instruction more. `size.py` shows it here too, and had not been run, since only comments changed. |
+
+Six of eight.
+
+**Closed.**
