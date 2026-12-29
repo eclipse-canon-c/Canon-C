@@ -83419,3 +83419,98 @@ last. It started twenty workflows, all green, and none at an earlier commit:
 Six of seven.
 
 **Closed.**
+
+---
+
+## VERIFY-381: Pre-registration — The Documents' Figures Held to the Pins, What Was Missing from Them, and reverse's Two Steps
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-381 |
+| **Date**       | 2026-12-29 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-380 and with none; none has run in CI. |
+| **Baseline**   | 245c2455 (VERIFY-380's change), its twenty workflows green, as VERIFY-380's close says. |
+| **Scope**      | `tools/doc_tables.py`, new, and its step in `records.yml`; eighteen documents and the workflows' README; `algo/reverse/reverse_impl.h`, annotations of its inner loop, and a lemma in `vmacros/vdrivers/algo_reversed_lemmas.h`; a record's number in three comments. No C code, and no pin. |
+| **Category**   | The author's question of 2026-12-29, whether text is missing from `docs/`; and VERIFY-380's A2. |
+
+### Why
+
+The author asked why `verification.md` has a table of what is proved for each
+header and none for `algo/`. It was an oversight. The documents were then read
+whole against the pins, the workflows and the code.
+
+### What was missing or wrong
+
+- **Not there.** In `verification.md`: `algo/`, `util/` and the eighteen `-CC`
+  families in the roadmap, and `20 · ThreadX` among the builds. In
+  `traceability.md`'s proof table: saturating.h, the order of compare.h's
+  comparators and the families. In `decision-families.md`: the API- records,
+  and the form that nearly every VERIFY- record has had since the fortieth.
+- **Wrong.** `verification.md`'s first table had 78389 goals and 542 functions
+  for 78393 and 518. diag.h's four goals of VERIFY-196 were not added to it.
+  compare.h's functions were counted as 28 and are 24, arena.h's as 25 and are
+  22, priority_queue.h's as 41 and are 24. A sentence said that no model
+  checker runs above `core/`: CBMC does since VERIFY-259. `SECURITY.md` named
+  a file at its old path.
+- **Behind.** Nine rows of `code-size.md`; the coverage card of
+  `traceability.md`, of 2026-12-03, 2091 / 2238 where `3` measures
+  2428 / 2530; the counts of `power-of-ten.md` and of `misra-campaign.md`'s
+  suppressions, 165 and now 201; `vmacros.md`'s opening, two modules landed of
+  fourteen; and lines of `architectures.md`, `status.md`, `frama-c.md`,
+  `RELEASES.md`, the README and others.
+- **A number given twice.** MCDC-021 is the hashmap's audit of 2026-12-03, and
+  VERIFY-374 gave it to `fold_cover.c`, which is MCDC-023 now, in the pages,
+  `CMakeLists.txt`, `analysis.yml` and the file. VERIFY-374's record keeps
+  what it says.
+
+### What changes
+
+- **The documents** say what CI holds, each correction with its date where a
+  figure had been given.
+- **`tools/doc_tables.py`** compares the documents' figures with the pins, in
+  `8 · Records`: each unit's goals and functions, each family's, each row of
+  `code-size.md`, and the counts that a page gives in a sentence. A push that
+  moves a pin moves its page too. This is the author's choice of 2026-12-29.
+  A family being measured says "measured" in its rows.
+- **`8` starts** on a change to any document, not to the records alone.
+- **`reverse`'s inner loop**: two assertions for each element of the pair, that
+  what lies ahead of the piece just swapped is as it was at the piece's start,
+  and a lemma that joins it to the loop's invariant.
+
+### What the check does not read
+
+What the text beside a figure says; a figure given as history, with its date
+or its record; and the coverage tables, which no pin holds.
+
+### Measured here
+
+- `doc_tables.py` on the documents as they were: 61 differences, 35 rows or
+  tables not there and 26 figures. On these: 208 figures compared, none.
+- Ten faults planted, among them a pin moved, a row lost, a function gone, a
+  size, a proof job renamed: each is found and named.
+- WP of Frama-C 20: reverse, 232 of 234. Left are the callback's goal and the
+  lemma `algo_next`, which CI proves. Two provers alone prove each of the
+  four assertions, and Alt-Ergo the new lemma.
+- Eva's `algo`, `size.py`, `metrics.py` and MISRA's scan: as pinned. reverse's
+  tests as C99 and C++20: pass.
+- `8`'s steps at a commit of this push: 31 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| B1 | **The workflows**: this push starts eighteen, `1` to `9`, `13` to `19`, `21` and `22`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| B2 | **`8`**: green, and its new step prints 0 differences. | a red step | H: run here |
+| B3 | **`7`, reverse**: one goal left, `algo_is_palindrome`'s callback. | another name left, or one refuted | M: VERIFY-380 said the same, on proofs here |
+| B4 | **`7`, the other families, and `4` to `6` and `13`**: as pinned. | another figure | H: nothing they read changes |
+| B5 | **`14`**: Eva as pinned. | a difference | H: run here |
+| B6 | **`2` and `3`**: size, metrics and MISRA as pinned; MC/DC 2428 / 2530. | another figure | H: run here, but MC/DC |
+| B7 | **All else** that the push starts as at the baseline, in what a gate holds. | another outcome | H |
+
+**Not predicted**: times; reverse's total; E-ACSL's and MdR's counts.
+
+### What follows
+
+reverse pinned; `map`, `fold` and the sorts; tests for the conditions of
+`data/convenience/dynstring.h` that no test reaches, 29 of 120, the most of
+any file; then `util/`.
