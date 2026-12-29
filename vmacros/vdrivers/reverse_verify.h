@@ -10,6 +10,8 @@
 #include "core/slice.h"
 DEFINE_SLICE(int)
 
+#include "vmacros/vdrivers/algo_reversed_lemmas.h"
+#include "vmacros/vdrivers/algo_kept_lemmas.h"
 #include "vmacros/vdrivers/algo_lemmas.h"
 
 #include "algo/reverse/reverse.h"

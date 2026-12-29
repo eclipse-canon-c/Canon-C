@@ -189,6 +189,13 @@ typedef bool (*algo_pred_fn)(const void* elem, void* ctx);
       \forall integer w; 0 <= w < n ==>
         \exists integer j; w <= j < len &&
           algo_copied{L1, L2}(base + j * size, out + w * size, size);
+    // q is x bytes on from b
+    predicate algo_place(char* q, char* b, integer x) = q == b + x;
+    // elements lo to hi - 1, in the second state, are those of the first in
+    // the opposite order, counted in the whole of len
+    predicate algo_reversed{L1, L2}(char* base, integer lo, integer hi, integer len, integer size) =
+      \forall integer j; lo <= j < hi ==>
+        algo_copied{L1, L2}(base + (len - 1 - j) * size, base + j * size, size);
     // len elements of size bytes at base, or none
     predicate algo_span(void* base, integer len, integer size) =
       size > 0 && (len == 0 || (base != \null && len <= CANON_USIZE_MAX / size));
@@ -210,8 +217,8 @@ typedef bool (*algo_pred_fn)(const void* elem, void* ctx);
  * without it a contract asks of a callback only that it is not null, and an
  * assertion on what one answered, CANON_WP_SAYS_, says nothing: Eva, which
  * runs the callback, has no value for algo_matches or algo_order. Nor does it
- * decide the steps of WP's proofs on copied elements (filter, unique), which
- * are said the same way (VERIFY-379). */
+ * decide the steps of WP's proofs on copied elements (filter, unique, reverse),
+ * which are said the same way (VERIFY-379). */
 #if defined(__FRAMAC__)
 /*@ assigns \nothing;
     ensures \result <==> algo_matches{Here}(&algo_any_pred, (char*)elem, (char*)ctx); */

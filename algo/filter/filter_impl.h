@@ -181,8 +181,6 @@ ALGO_FILTER_LINKAGE usize algo_filter(
             /*@ assert in_out: 0 <= written * elem_size && written * elem_size + elem_size <= out_cap * elem_size; */
             /*@ assert in_base: i * elem_size + elem_size <= len * elem_size; */
             /*@ assert apart: written < i ==> written * elem_size + elem_size <= i * elem_size; */
-            /*@ assert elem_at: (char*)elem == (char*)base + i * elem_size; */
-            /*@ assert slot_at: (char*)slot == (char*)out + written * elem_size; */
             /*@ assert unread: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)base + i * elem_size, (char*)base + i * elem_size, elem_size)); */
             /*@ assert past: written * elem_size + elem_size <= (i + 1) * elem_size; */
             /*@ assert there: slot != \null && elem != \null; */

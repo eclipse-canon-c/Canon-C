@@ -260,7 +260,8 @@
 CANON_COPYABLE_(type) \
 /*@ requires algo_span(sv.ptr, sv.len, sizeof(*sv.ptr)); \
     requires sv.len == 0 || \valid((char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1)); \
-    assigns ((char*)sv.ptr)[0 .. sv.len * sizeof(*sv.ptr) - 1]; */ \
+    assigns ((char*)sv.ptr)[0 .. sv.len * sizeof(*sv.ptr) - 1]; \
+    ensures turned: algo_reversed{Pre, Post}((char*)sv.ptr, 0, sv.len, sv.len, sizeof(*sv.ptr)); */ \
 static inline void ALGO_REVERSE_SLICE_FN(type)( \
     borrowed(slice_##type) sv) \
 { \
