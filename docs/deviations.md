@@ -83808,6 +83808,7 @@ totals.
 | **ID**         | VERIFY-384 |
 | **Date**       | 2026-12-29 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-382 and VERIFY-383 and with none; none has run in CI. |
+| **Status update** | 2026-12-29 — Scored: E1, E3 and E5 to E8 MATCH; E2, E4 and E9 MISS. CLOSED: six of nine ("Scored", below). An ID is given once; GCC at 64-bit PowerPC warned of the generator, and CPAchecker ran out of its time at a harness the change does not touch. The Status above is the record as committed. |
 | **Baseline**   | 7c9206b8 (VERIFY-383's change), its nineteen workflows green, as the closes of VERIFY-382 and VERIFY-383 say. |
 | **Scope**      | `core/primitives/lifetime.h`, the generator; `core/region.h`, `region_begin`; the call of the generator in eleven headers; eight tests, three of them in comments alone; CBMC's three harnesses that state an ID, CPAchecker's one control, Eva's one program; `docs/design-decisions.md`, OWN-004, and the pages that stated the old formula. And three things that waited: `tools/coverage/`'s pins hold, map's and fold's totals are pinned, and `docs/for-future.md` says what Valex is. |
 | **Category**   | Found from outside: a review of `master` that the author passed on, 2026-12-29. And VERIFY-382's and VERIFY-383's following steps. |
@@ -83923,3 +83924,29 @@ The sorts: that each leaves its array in order, with the elements it had, which
 finishes `algo/`; then `util/`. Whether the released v1.3.0, whose
 `region_begin` is the same, gets an advisory is the author's to decide
 (`SECURITY.md`, Class 1).
+
+### Scored (2026-12-29)
+
+The push is four commits, the close of VERIFY-382 the first and ef901a86 the
+last. It started twenty-one workflows, eighteen of them green and `2`, `11` and
+`19` red, and none at an earlier commit: 747 jobs, 729 of them success, 14
+skipped and 4 failed.
+
+| # | scored |
+|---|--------|
+| E1 | **MATCH.** The twenty-one, by the last commit. |
+| E2 | **MISS.** The changed tests pass on every platform that runs them, but `2`'s big-endian PowerPC job did not compile `borrow_test.c`: at `-O3` GCC says of the generator's variable, inlined before a `setjmp`, that `longjmp` might clobber it (`-Wclobbered`). It cannot: the function has returned by then. And at Apple silicon, in `3`, CompCert's own fault (VERIFY-148) stops `separate_compilation_test` too, for its new checks took `main`'s frame past 512 bytes; that job is informational. |
+| E3 | **MATCH.** `lifetime.c` at three levels, `region.c` on five paths and `pool.c` on two: each harness verified, each control refuted. |
+| E4 | **MISS.** The control is FALSE at its claim, as predicted. But `harness_region_attach_arena` was UNKNOWN on `no_parent`, at its 900 s of CPU, where 15 runs had given TRUE in 335.7 to 465.2 s; on `default` it took 713.1 s, and 334.7 at the most before. |
+| E5 | **MATCH.** `frama-c-lifetime` 4 / 4 and `frama-c-region` as pinned, at each model; `5` and `6` as pinned. |
+| E6 | **MATCH.** 113 / 117 and 49 / 51, held; the other sixteen families as pinned. |
+| E7 | **MATCH.** As pinned at the ten models. |
+| E8 | **MATCH.** MISRA 70 and 71; 2797 / 2870 with the step enforced; the analyzers, the sizes and the metrics as pinned. |
+| E9 | **MISS.** `11` is red: the proof of `pool.h` at `rv64_lp64` is as pinned, 4086 / 4118, and then GitHub could not store its output (`ENOTFOUND`). And the CompCert job of E2. The rest as at the baseline. |
+
+Six of nine. No miss is a fault of the change's own: a compiler's false
+warning, a prover's time and a network. But the first could have been seen
+here, with the PowerPC compiler of Ubuntu's packages: every test now goes
+through ten cross compilers before a push. VERIFY-385 repairs the three.
+
+**Closed.**
