@@ -83535,3 +83535,116 @@ last. It started eighteen workflows, all green, and none at an earlier commit:
 Seven of seven.
 
 **Closed.**
+
+---
+
+## VERIFY-382: Pre-registration — The Conditions That Nothing Measured: Cover TUs for the Macros, dynstring.h's Tests, and Pins for MC/DC
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-382 |
+| **Date**       | 2026-12-29 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-381 and with none; none has run in CI. |
+| **Baseline**   | a3034a5f (VERIFY-381's change), its eighteen workflows green, as VERIFY-381's close says. |
+| **Scope**      | Tests of dynstring.h, smallvec.h and the hashmap; four cover TUs, MCDC-025 to MCDC-028; `tools/coverage/`, new, and its steps in `analysis.yml` and `records.yml`; `data/convenience/smallvec.h`, one check in `extend`; four documents and the workflows' README. It goes with VERIFY-383, in one push. |
+| **Category**   | VERIFY-381: its following steps; and to-do item '24's line, MC/DC file by file. |
+
+### Why
+
+`data/convenience/dynstring.h` had the most condition outcomes that no test
+reaches, 29 of 120. Its tests came first. Then each macro of the library that
+has a condition was looked for in the coverage job's table.
+
+### What was found
+
+- **Macros that nothing measured.** GCC counts a macro's conditions in the file
+  that uses it, and the job's table leaves the tests out. So a macro that tests
+  alone use had no row, and nothing said so: seven that make functions at a
+  type, `DEFINE_DYNVEC` and `DEFINE_SMALLVEC` the longest, 290 outcomes in all;
+  and those that expand where they are used, 50. VERIFY-381's page said "every
+  file that has a condition" above the table, and did not name them.
+- **A public macro that no test had used**: `HASHMAP_FOR_EACH`, the loop over a
+  hashmap that its page shows.
+- **`smallvec.h`'s `extend` could wrap.** With a count that no array has, near
+  the largest `usize`, `len + count` is a small number: the check of the
+  capacity passed, and the copy went past both arrays. Such a call was wrong
+  already, its array not being that long. `dynvec.h` refuses it since
+  VERIFY-053, and `smallvec.h` was not compared with it then.
+
+### What changes
+
+- **MCDC-024: dynstring.h, 91 / 120 to 120 / 120.** The 29 are what each
+  function does without memory, with no string or buffer given, where
+  `vsnprintf` fails at its first pass or its second, where a shrink returns
+  another block, and at a capacity whose double passes `usize`. The test gives
+  the header a `malloc`, a `realloc` and a `vsnprintf` of its own, which fail
+  when it says (`test/support/memory_failures.h`).
+- **MCDC-025, MCDC-026: `dynvec_cover.c`, 118 / 118, and `smallvec_cover.c`,
+  100 / 100.**
+- **MCDC-027: `typed_cover.c`, 72 / 72**: `DEFINE_SLICE`,
+  `DEFINE_BORROWED_SLICE`, `DEFINE_OWNED`, `DEFINE_BORROWED` and
+  `DEFINE_PRIORITY_QUEUE`.
+- **MCDC-028: `callsite_cover.c`, 50 / 50**: the loops over an array, a bitset,
+  a range and a hashmap, `DEFER`, the propagation macros of Option, Result and
+  Diag, the typed arena allocations, `checked_min` and `checked_max`,
+  `CANON_DROP_IF`, `ALGO_SORT_TYPED` and the checked log macros.
+  The four check what each call answers, which the ten before them do not, and
+  exit with the number of expectations that failed.
+- **`smallvec.h`'s `extend`** refuses such a count. One comparison: 10 to 14
+  bytes at the three targets of `code-size.md`.
+- **`HASHMAP_FOR_EACH`** has a test.
+- **`tools/coverage/pins.txt`** holds the outcomes of each of the 57 files that
+  have a condition, and beside each file with one left the record that argues
+  it. `3` compares its table with them. It reports and fails nothing: this run
+  measures. `8` checks the file's form, and `doc_tables.py` that the pages
+  repeat it.
+- **The pages**: the coverage card, the table by file and the notes of
+  `traceability.md`; five MC/DC figures of `verification.md` that earlier
+  records had moved; `vmacros.md`.
+
+### contract.h's three outcomes left
+
+`core/primitives/contract.h` has 1 outcome of 4 and had no record that argues
+it. `contract_set_handler` takes `NULL` for the default handler, which no test
+of the coverage build gives; and the default handler asks whether it has a
+message before it prints and aborts, two outcomes. All three are
+`contract_test.c`'s to test. The coverage build leaves that test out: it breaks
+contracts on purpose, and with `-DCANON_NO_REQUIRE` they are not checked
+(MCDC-001). They are out of this build's reach, and tested in the others.
+
+### Not counted
+
+The conditions of `require` and `ensure`, compiled out here for the same
+reason; those of the alignment macros, which the compiler decides; and a
+macro's copies in the tests.
+
+### Measured here
+
+- The coverage job's steps with this change: MC/DC 2797 / 2870, lines
+  3965 / 3997, functions 1020 / 1024, branches 2290 / 2353. An outcome taken
+  out of a cover TU is reported with its file's name.
+- The three tests that grew, in 138 builds, by GCC 13 and 14 and Clang 18, C99
+  to C23 and C++11 to C++23, with AddressSanitizer and UBSan, and in a 32-bit
+  Arm build under QEMU: pass. GCC's and Clang's analyzers find nothing in them.
+- `size.py` and `metrics.py`: as pinned, with `smallvec.h`'s rows as this
+  change makes them. MISRA's scan: as pinned.
+- `8`'s steps at a commit of this push: 32 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| C1 | **The workflows**: this push, VERIFY-383's change with it, starts nineteen, `1` to `10`, `13` to `19`, `21` and `22`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| C2 | **`3`, coverage**: MC/DC 2797 / 2870, the table as pinned, and the fourteen cover TUs exit 0. | another figure, or a red step | H: the job's steps run here, by the same GCC |
+| C3 | **`3`, the analyzers**: GCC's, Clang's and Visual C++'s findings as pinned. | a finding more | M: Visual C++'s has not read the grown tests |
+| C4 | **`1`, `2`, `16` and `21`**: the grown tests pass wherever they are built and run, and each platform is as pinned. | a test that fails, or no longer fits | M–H: Windows and the simulators have not run them |
+| C5 | **`2`**: size and metrics as pinned; **`3`**: MISRA as pinned. | another figure | H: run here |
+| C6 | **`8`**: green; the coverage's pins with 0 problems, and the pages 327 figures with 0 differences. | a red step | H: run here |
+| C7 | **All else** that the push starts, but what VERIFY-383 predicts, as at the baseline. | another outcome | H |
+
+**Not predicted**: times; lines and branches; E-ACSL's and MdR's counts.
+
+### What follows
+
+Whether a file's MC/DC that falls below its pin fails the run, which the
+author decides when this run has measured it; then the sorts, and `util/`.
