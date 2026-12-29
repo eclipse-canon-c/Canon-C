@@ -83344,6 +83344,7 @@ Six of seven.
 | **ID**         | VERIFY-380 |
 | **Date**       | 2026-12-29 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-379 and with none; none has run in CI. |
+| **Status update** | 2026-12-29 — Scored: A1 and A3 to A7 MATCH, A2 a MISS. CLOSED: six of seven ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | 915e6f14 (VERIFY-379's change), its twenty workflows green, as VERIFY-379's close says. |
 | **Scope**      | `algo/reverse/`, the contract and annotations of the generic function and the contract of the typed one; two assertions of `algo/filter/filter_impl.h`; two predicates and a comment in `core/primitives/compare.h`; `vmacros/vdrivers/algo_reversed_lemmas.h`, new, and reverse's driver; `proofs-cc.yml`; a row of `tools/size/pins.txt`; two documents. No code. |
 | **Category**   | VERIFY-379's Z3, and its follow-up. |
@@ -83398,3 +83399,23 @@ Six of seven.
 ### What follows
 
 reverse pinned; `map`, `fold` and the sorts; then `util/`.
+
+### Scored (2026-12-29)
+
+The push is three commits, the close of VERIFY-379 the first and 245c2455 the
+last. It started twenty workflows, all green, and none at an earlier commit:
+730 jobs, 717 of them success and 13 skipped, probes that nothing asked for.
+
+| # | scored |
+|---|--------|
+| A1 | **MATCH.** The twenty, by the last commit. |
+| A2 | **MISS.** 167 of 170: with the callback's goal, two are left, the inner loop's invariants that the bytes of the left and of the right element which it has not reached are as before. The provers here proved both. VERIFY-381 says a step before each. |
+| A3 | **MATCH.** 144 / 146 and 106 / 107. |
+| A4 | **MATCH.** As pinned. |
+| A5 | **MATCH.** As pinned; E-ACSL 2225 not translated, MdR 330000 results. |
+| A6 | **MATCH.** As pinned; MC/DC 2428 / 2530. |
+| A7 | **MATCH.** As at the baseline. |
+
+Six of seven.
+
+**Closed.**
