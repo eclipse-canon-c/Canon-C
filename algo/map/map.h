@@ -167,6 +167,9 @@
 #  define CANON_WP_MAP_TYPED_IS_(f)          ((f) != \null)
 #  define CANON_WP_MAP_INPLACE_TYPED_        algo_any_map_inplace
 #  define CANON_WP_MAP_INPLACE_TYPED_IS_(f)  ((f) != \null)
+/* to is what the mapping makes of from: the driver says, for its own */
+#  define CANON_WP_MAP_TYPED_MADE_(to, from, ctx)          (0 == 0)
+#  define CANON_WP_MAP_INPLACE_TYPED_MADE_(to, from, ctx)  (0 == 0)
 #endif
 
 #define ALGO_MAP_LINKAGE static inline
@@ -213,7 +216,8 @@
  *
  * Generated function:
  *   algo_map_slice_##in_type##_##out_type(sv_out, sv_in, fn, ctx) → void
- *     sv_out must be at least as long as sv_in (contract).
+ *     sv_out must be at least as long as sv_in (contract), and the two do not
+ *     overlap: for one slice in place, DEFINE_ALGO_MAP_INPLACE.
  *
  * One call for each pair of types; several with one in_type go together.
  */
@@ -227,7 +231,10 @@ typedef void (*algo_map_fn_##in_type##_##out_type)(out_type*, const in_type*, vo
     requires sv_in.len == 0 || (sv_in.ptr != \null && \valid_read(sv_in.ptr + (0 .. sv_in.len - 1))); \
     requires sv_out.len == 0 || (sv_out.ptr != \null && \valid(sv_out.ptr + (0 .. sv_out.len - 1))); \
     requires sv_out.len >= sv_in.len; \
-    assigns sv_out.ptr[0 .. sv_in.len - 1]; */ \
+    requires \separated(sv_out.ptr + (0 .. sv_in.len - 1), sv_in.ptr + (0 .. sv_in.len - 1)); \
+    assigns sv_out.ptr[0 .. sv_in.len - 1]; \
+    ensures mapped: \forall integer j; 0 <= j < sv_in.len ==> \
+      CANON_WP_MAP_TYPED_MADE_(sv_out.ptr[j], \old(sv_in.ptr[j]), ctx); */ \
 static inline void ALGO_MAP_SLICE_FN(in_type, out_type)( \
     borrowed(slice_##out_type)                          sv_out, \
     borrowed(slice_##in_type)                           sv_in, \
@@ -244,6 +251,8 @@ static inline void ALGO_MAP_SLICE_FN(in_type, out_type)( \
         "algo_map_slice_" #in_type "_" #out_type ": sv_out is shorter than sv_in"); \
     if (sv_out.len < sv_in.len) { return; } \
     /*@ loop invariant 0 <= _i <= sv_in.len; \
+        loop invariant mapped: \forall integer j; 0 <= j < _i ==> \
+          CANON_WP_MAP_TYPED_MADE_(sv_out.ptr[j], \at(sv_in.ptr[j], Pre), ctx); \
         loop assigns _i, sv_out.ptr[0 .. sv_in.len - 1]; \
         loop variant sv_in.len - _i; */ \
     for (usize _i = 0; _i < sv_in.len; _i++) { \
@@ -276,7 +285,9 @@ typedef void (*algo_map_inplace_fn_##type)(type*, void*); \
 \
 /*@ requires CANON_WP_MAP_INPLACE_TYPED_IS_(fn); \
     requires sv.len == 0 || (sv.ptr != \null && \valid(sv.ptr + (0 .. sv.len - 1))); \
-    assigns sv.ptr[0 .. sv.len - 1]; */ \
+    assigns sv.ptr[0 .. sv.len - 1]; \
+    ensures mapped: \forall integer j; 0 <= j < sv.len ==> \
+      CANON_WP_MAP_INPLACE_TYPED_MADE_(sv.ptr[j], \old(sv.ptr[j]), ctx); */ \
 static inline void ALGO_MAP_INPLACE_SLICE_FN(type)( \
     borrowed(slice_##type)                      sv, \
     borrowed(algo_map_inplace_fn_##type)        fn, \
@@ -287,6 +298,10 @@ static inline void ALGO_MAP_INPLACE_SLICE_FN(type)( \
     require_msg(sv.len == 0 || sv.ptr != NULL, \
         "algo_map_inplace_slice_" #type ": non-empty slice has NULL ptr"); \
     /*@ loop invariant 0 <= _i <= sv.len; \
+        loop invariant rest: \forall integer j; _i <= j < sv.len ==> \
+          sv.ptr[j] == \at(sv.ptr[j], Pre); \
+        loop invariant mapped: \forall integer j; 0 <= j < _i ==> \
+          CANON_WP_MAP_INPLACE_TYPED_MADE_(sv.ptr[j], \at(sv.ptr[j], Pre), ctx); \
         loop assigns _i, sv.ptr[0 .. sv.len - 1]; \
         loop variant sv.len - _i; */ \
     for (usize _i = 0; _i < sv.len; _i++) { \

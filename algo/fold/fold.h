@@ -136,6 +136,9 @@
  * An empty sequence, len == 0, is valid whatever its pointer, NULL too: the
  * accumulator is as it was, and the result Ok(true).
  *
+ * The accumulator is not one of the elements: the fold would write what it
+ * has still to read.
+ *
  * Typed slice instantiation (call DEFINE_ALGO_FOLD(type) first):
  *   algo_fold_slice_##type(acc_ptr, sv, fn, ctx) → void
  *   algo_fold_result_slice_##type(acc_ptr, sv, fn, ctx) → result_bool_Error
@@ -171,8 +174,13 @@
 #undef ALGO_FOLD_LINKAGE
 
 /* The callbacks DEFINE_ALGO_FOLD's contracts are for: any that write the
- * accumulator, of algo_fold_width bytes, and nothing else. As map.h's, the
- * proof's driver (vmacros/vdrivers/fold_verify.h) names its own. */
+ * accumulator and nothing else. As map.h's, the proof's driver names its own
+ * (vmacros/vdrivers/fold_verify.h), and says for them what a contract cannot,
+ * the accumulator's type being the caller's: that it holds what folding the
+ * first n elements makes of what it held (CANON_WP_FOLDED_), that the step
+ * let each of the first n go on (CANON_WP_FOLD_WENT_ON_), and that at the n-th
+ * it did not (CANON_WP_FOLD_STOPS_). Without a driver they say nothing, and
+ * the accumulator is algo_fold_width bytes. */
 #if defined(__FRAMAC__)
 /*@ axiomatic AlgoFold {
       logic integer algo_fold_width;
@@ -181,10 +189,15 @@
 #  if !defined(CANON_WP_FOLD_)
 /*@ assigns ((char*)acc)[0 .. algo_fold_width - 1]; */
 extern void algo_any_fold(void* acc, const void* elem, void* ctx);
-#    define CANON_WP_FOLD_                algo_any_fold
-#    define CANON_WP_FOLD_IS_(f)          ((f) != \null)
-#    define CANON_WP_FOLD_RESULT_         algo_any_fold
-#    define CANON_WP_FOLD_RESULT_IS_(f)   ((f) != \null)
+#    define CANON_WP_FOLD_                            algo_any_fold
+#    define CANON_WP_FOLD_IS_(f)                      ((f) != \null)
+#    define CANON_WP_FOLD_RESULT_                     algo_any_fold
+#    define CANON_WP_FOLD_RESULT_IS_(f)               ((f) != \null)
+#    define CANON_WP_FOLD_ACC_(acc)                   ((char*)(acc))[0 .. algo_fold_width - 1]
+#    define CANON_WP_FOLD_AT_(acc)                    ((char*)(acc) + (0 .. algo_fold_width - 1))
+#    define CANON_WP_FOLDED_(acc, ptr, n, ctx)        (0 == 0)
+#    define CANON_WP_FOLD_WENT_ON_(acc, ptr, n, ctx)  (0 == 0)
+#    define CANON_WP_FOLD_STOPS_(acc, ptr, n, ctx)    (0 == 0)
 #  endif
 #endif
 
@@ -271,9 +284,11 @@ typedef void (*algo_fold_fn_##type)(void*, const type*, void*); \
 typedef result_bool_Error (*algo_fold_result_fn_##type)(void*, const type*, void*); \
 \
 /*@ requires CANON_WP_FOLD_IS_(fn); \
-    requires \valid((char*)acc_ptr + (0 .. algo_fold_width - 1)); \
+    requires \valid(CANON_WP_FOLD_AT_(acc_ptr)); \
     requires sv.len == 0 || (sv.ptr != \null && \valid_read(sv.ptr + (0 .. sv.len - 1))); \
-    assigns ((char*)acc_ptr)[0 .. algo_fold_width - 1]; */ \
+    requires \separated(CANON_WP_FOLD_AT_(acc_ptr), sv.ptr + (0 .. sv.len - 1)); \
+    assigns CANON_WP_FOLD_ACC_(acc_ptr); \
+    ensures folded: CANON_WP_FOLDED_(acc_ptr, sv.ptr, sv.len, ctx); */ \
 static inline void ALGO_FOLD_SLICE_FN(type)( \
     borrowed(void*)                        acc_ptr, \
     borrowed(slice_##type)                 sv, \
@@ -287,7 +302,8 @@ static inline void ALGO_FOLD_SLICE_FN(type)( \
     require_msg(sv.len == 0 || sv.ptr != NULL, \
         "algo_fold_slice_" #type ": non-empty slice has NULL ptr"); \
     /*@ loop invariant 0 <= _i <= sv.len; \
-        loop assigns _i, ((char*)acc_ptr)[0 .. algo_fold_width - 1]; \
+        loop invariant folded: CANON_WP_FOLDED_(acc_ptr, sv.ptr, _i, ctx); \
+        loop assigns _i, CANON_WP_FOLD_ACC_(acc_ptr); \
         loop variant sv.len - _i; */ \
     for (usize _i = 0; _i < sv.len; ++_i) { \
         /*@ calls CANON_WP_FOLD_; */ \
@@ -296,10 +312,16 @@ static inline void ALGO_FOLD_SLICE_FN(type)( \
 } \
 \
 /*@ requires CANON_WP_FOLD_RESULT_IS_(fn); \
-    requires \valid((char*)acc_ptr + (0 .. algo_fold_width - 1)); \
+    requires \valid(CANON_WP_FOLD_AT_(acc_ptr)); \
     requires sv.len == 0 || (sv.ptr != \null && \valid_read(sv.ptr + (0 .. sv.len - 1))); \
-    assigns ((char*)acc_ptr)[0 .. algo_fold_width - 1]; \
-    ensures sv.len == 0 ==> \result.is_ok; */ \
+    requires \separated(CANON_WP_FOLD_AT_(acc_ptr), sv.ptr + (0 .. sv.len - 1)); \
+    assigns CANON_WP_FOLD_ACC_(acc_ptr); \
+    ensures sv.len == 0 ==> \result.is_ok; \
+    ensures all: \result.is_ok ==> \
+      CANON_WP_FOLDED_(acc_ptr, sv.ptr, sv.len, ctx) && CANON_WP_FOLD_WENT_ON_(acc_ptr, sv.ptr, sv.len, ctx); \
+    ensures stopped: !\result.is_ok ==> \exists integer n; 0 <= n < sv.len && \
+      CANON_WP_FOLD_WENT_ON_(acc_ptr, sv.ptr, n, ctx) && CANON_WP_FOLD_STOPS_(acc_ptr, sv.ptr, n, ctx) && \
+      CANON_WP_FOLDED_(acc_ptr, sv.ptr, n + 1, ctx); */ \
 static inline result_bool_Error ALGO_FOLD_RESULT_SLICE_FN(type)( \
     borrowed(void*)                        acc_ptr, \
     borrowed(slice_##type)                 sv, \
@@ -313,7 +335,9 @@ static inline result_bool_Error ALGO_FOLD_RESULT_SLICE_FN(type)( \
     require_msg(sv.len == 0 || sv.ptr != NULL, \
         "algo_fold_result_slice_" #type ": non-empty slice has NULL ptr"); \
     /*@ loop invariant 0 <= _i <= sv.len; \
-        loop assigns _i, ((char*)acc_ptr)[0 .. algo_fold_width - 1]; \
+        loop invariant folded: CANON_WP_FOLDED_(acc_ptr, sv.ptr, _i, ctx); \
+        loop invariant went_on: CANON_WP_FOLD_WENT_ON_(acc_ptr, sv.ptr, _i, ctx); \
+        loop assigns _i, CANON_WP_FOLD_ACC_(acc_ptr); \
         loop variant sv.len - _i; */ \
     for (usize _i = 0; _i < sv.len; ++_i) { \
         result_bool_Error _r; \

@@ -26,7 +26,9 @@
 # saturating.c's block is VERIFY-316's prediction: measured here with Frama-C 25 at
 # x86_64, msvc_x86_64 and ppc_32, and the same at the other seven models.
 # algo.c's block is VERIFY-372's prediction: measured here with Frama-C 25 at
-# x86_64, msvc_x86_64 and ppc_32, and the same at the other seven models.
+# x86_64, msvc_x86_64 and ppc_32, and the same at the other seven models; with one
+# precondition more since VERIFY-383, that algo_map's two arrays do not overlap,
+# valid at its call: measured so at x86_64 and msvc_x86_64.
 
 checked @ ppc_32: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 62/0/0; functions 31/31
 
@@ -162,4 +164,4 @@ hashmap @ ppc_32: end reached, fails {0}; alarms 0; program calls: 0 invalid, 16
 
 saturating @ ppc_32: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; functions 31/31
 
-algo @ ppc_32: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 292/0/0; functions 35/167
+algo @ ppc_32: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 293/0/0; functions 35/167

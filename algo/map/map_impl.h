@@ -149,24 +149,44 @@ typedef void (*algo_map_inplace_fn)(void* elem, void* ctx);
  * - Space: O(1) — no allocation
  */
 /* The callbacks the proofs are for (vmacros/vdrivers/map_verify.h): any
- * that write one output element, of algo_any_width bytes, and nothing else.
- * Frama-C alone reads the declarations, as compare.h's two. */
+ * that write one output element, of algo_any_width bytes, and nothing else,
+ * each byte a function of the input element's algo_any_reads bytes and of ctx.
+ * Frama-C alone reads the declarations, as compare.h's two. The last axiom
+ * says what the reads clause before it says, which WP does not use. */
 #if defined(__FRAMAC__)
 /*@ axiomatic AlgoAnyMap {
       logic integer algo_any_width;
       axiom algo_any_width_some: algo_any_width > 0;
-    } */
+      logic integer algo_any_reads;
+      axiom algo_any_reads_some: algo_any_reads > 0;
+      // the k-th byte of what the mapping makes of the element at `from`
+      logic char algo_image{L}(char* from, char* ctx, integer k) reads from[0 .. algo_any_reads - 1];
+      axiom algo_image_reads{L1, L2}: \forall char* from, char* ctx, integer k;
+        algo_copied{L1, L2}(from, from, algo_any_reads) ==>
+        algo_image{L1}(from, ctx, k) == algo_image{L2}(from, ctx, k);
+    }
+    // the element at `to`, in the second state, is made of the one at `from` in the first
+    predicate algo_made{L1, L2}(char* from, char* to, char* ctx, integer size) =
+      \forall integer k; 0 <= k < size ==> \at(to[k], L2) == algo_image{L1}(from, ctx, k);
+    // and so the first n of the elements at out, of those at in
+    predicate algo_mapped{L1, L2}(char* in, integer in_size, char* out, integer out_size, char* ctx, integer n) =
+      \forall integer j; 0 <= j < n ==>
+        algo_made{L1, L2}(in + j * in_size, out + j * out_size, ctx, out_size);
+ */
 /*@ requires \valid((char*)out + (0 .. algo_any_width - 1));
-    assigns ((char*)out)[0 .. algo_any_width - 1]; */
+    requires \valid_read((char*)in + (0 .. algo_any_reads - 1));
+    assigns ((char*)out)[0 .. algo_any_width - 1];
+    ensures algo_made{Pre, Post}((char*)in, (char*)out, (char*)ctx, algo_any_width); */
 extern void algo_any_map(void* out, const void* in, void* ctx);
 /*@ requires \valid((char*)elem + (0 .. algo_any_width - 1));
-    assigns ((char*)elem)[0 .. algo_any_width - 1]; */
+    assigns ((char*)elem)[0 .. algo_any_width - 1];
+    ensures algo_made{Pre, Post}((char*)elem, (char*)elem, (char*)ctx, algo_any_width); */
 extern void algo_any_map_inplace(void* elem, void* ctx);
 #  if defined(CANON_WP_ALGO)
-#    define CANON_WP_MAP_IS_(f, n)         ((f) == &algo_any_map && (n) == algo_any_width)
-#    define CANON_WP_MAP_INPLACE_IS_(f, n) ((f) == &algo_any_map_inplace && (n) == algo_any_width)
+#    define CANON_WP_MAP_IS_(f, n, m)      ((f) == &algo_any_map && (n) == algo_any_width && (m) == algo_any_reads)
+#    define CANON_WP_MAP_INPLACE_IS_(f, n) ((f) == &algo_any_map_inplace && (n) == algo_any_width && (n) == algo_any_reads)
 #  else
-#    define CANON_WP_MAP_IS_(f, n)         ((f) != \null)
+#    define CANON_WP_MAP_IS_(f, n, m)      ((f) != \null)
 #    define CANON_WP_MAP_INPLACE_IS_(f, n) ((f) != \null)
 #  endif
 #endif
@@ -175,8 +195,10 @@ extern void algo_any_map_inplace(void* elem, void* ctx);
     requires algo_span(out, len, out_elem_size) && algo_span(in, len, in_elem_size);
     requires len == 0 || \valid((char*)out + (0 .. len * out_elem_size - 1));
     requires len == 0 || \valid_read((char*)in + (0 .. len * in_elem_size - 1));
-    requires CANON_WP_MAP_IS_(fn, out_elem_size);
+    requires \separated((char*)out + (0 .. len * out_elem_size - 1), (char*)in + (0 .. len * in_elem_size - 1));
+    requires CANON_WP_MAP_IS_(fn, out_elem_size, in_elem_size);
     assigns ((char*)out)[0 .. len * out_elem_size - 1];
+    ensures mapped: algo_mapped{Pre, Post}((char*)in, in_elem_size, (char*)out, out_elem_size, (char*)ctx, len);
  */
 ALGO_MAP_LINKAGE void algo_map(
     borrowed(void*)         out,
@@ -194,6 +216,8 @@ ALGO_MAP_LINKAGE void algo_map(
     require_msg(in_elem_size  >  0u,    "algo_map: in_elem_size must be > 0");
 
     /*@ loop invariant 0 <= i <= len;
+        loop invariant unread: algo_unchanged{Pre, Here}((char*)in, 0, len * in_elem_size);
+        loop invariant mapped: algo_mapped{Pre, Here}((char*)in, in_elem_size, (char*)out, out_elem_size, (char*)ctx, i);
         loop assigns i, ((char*)out)[0 .. len * out_elem_size - 1];
         loop variant len - i;
      */
@@ -201,8 +225,15 @@ ALGO_MAP_LINKAGE void algo_map(
         void*       to   = ptr_elem(out, i, out_elem_size);
         const void* from = ptr_elem_const(in, i, in_elem_size);
         /*@ assert slot: 0 <= i * out_elem_size && i * out_elem_size + out_elem_size <= len * out_elem_size; */
+        /*@ assert read: 0 <= i * in_elem_size && i * in_elem_size + in_elem_size <= len * in_elem_size; */
+        /*@ assert as_first: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)in + i * in_elem_size, (char*)in + i * in_elem_size, in_elem_size)); */
+        /*@ ghost Call: ; */
         /*@ calls algo_any_map; */
         fn(to, from, ctx);
+        /*@ assert made: CANON_WP_SAYS_(algo_made{Pre, Here}((char*)in + i * in_elem_size, (char*)out + i * out_elem_size, (char*)ctx, out_elem_size)); */
+        /*@ assert low: CANON_WP_SAYS_(algo_unchanged{Call, Here}((char*)out, 0 * out_elem_size, i * out_elem_size)); */
+        /*@ assert before: CANON_WP_SAYS_(algo_same{Call, Here}((char*)out, 0, i, out_elem_size)); */
+        /*@ assert old: CANON_WP_SAYS_(algo_mapped{Pre, Here}((char*)in, in_elem_size, (char*)out, out_elem_size, (char*)ctx, i)); */
     }
 }
 
@@ -245,6 +276,7 @@ ALGO_MAP_LINKAGE void algo_map(
     requires len == 0 || \valid((char*)base + (0 .. len * elem_size - 1));
     requires CANON_WP_MAP_INPLACE_IS_(fn, elem_size);
     assigns ((char*)base)[0 .. len * elem_size - 1];
+    ensures mapped: algo_mapped{Pre, Post}((char*)base, elem_size, (char*)base, elem_size, (char*)ctx, len);
  */
 ALGO_MAP_LINKAGE void algo_map_inplace(
     borrowed(void*)                 base,
@@ -258,13 +290,23 @@ ALGO_MAP_LINKAGE void algo_map_inplace(
     require_msg(elem_size >  0u,    "algo_map_inplace: elem_size must be > 0");
 
     /*@ loop invariant 0 <= i <= len;
+        loop invariant rest: algo_same{Pre, Here}((char*)base, i, len, elem_size);
+        loop invariant mapped: algo_mapped{Pre, Here}((char*)base, elem_size, (char*)base, elem_size, (char*)ctx, i);
         loop assigns i, ((char*)base)[0 .. len * elem_size - 1];
         loop variant len - i;
      */
     for (usize i = 0; i < len; i++) {
         void* elem = ptr_elem(base, i, elem_size);
         /*@ assert slot: 0 <= i * elem_size && i * elem_size + elem_size <= len * elem_size; */
+        /*@ assert as_first: CANON_WP_SAYS_(algo_copied{Pre, Here}((char*)base + i * elem_size, (char*)base + i * elem_size, elem_size)); */
+        /*@ ghost Call: ; */
         /*@ calls algo_any_map_inplace; */
         fn(elem, ctx);
+        /*@ assert made: CANON_WP_SAYS_(algo_made{Pre, Here}((char*)base + i * elem_size, (char*)base + i * elem_size, (char*)ctx, elem_size)); */
+        /*@ assert low: CANON_WP_SAYS_(algo_unchanged{Call, Here}((char*)base, 0 * elem_size, i * elem_size)); */
+        /*@ assert high: CANON_WP_SAYS_(algo_unchanged{Call, Here}((char*)base, (i + 1) * elem_size, len * elem_size)); */
+        /*@ assert before: CANON_WP_SAYS_(algo_same{Call, Here}((char*)base, 0, i, elem_size)); */
+        /*@ assert after: CANON_WP_SAYS_(algo_same{Call, Here}((char*)base, i + 1, len, elem_size)); */
+        /*@ assert old: CANON_WP_SAYS_(algo_mapped{Pre, Here}((char*)base, elem_size, (char*)base, elem_size, (char*)ctx, i)); */
     }
 }

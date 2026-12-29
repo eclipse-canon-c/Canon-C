@@ -1309,9 +1309,9 @@ takes what they call by its contract. They are not in the total above:
 | -CC, any_all | 4 | 100 | 96 (96.00%) | 4 | VERIFY-370/374 |
 | -CC, filter | 2 | 146 | 144 (98.63%) | 2 | VERIFY-370/374/379/380 |
 | -CC, find | 3 | 159 | 152 (95.60%) | 7 | VERIFY-370/374 |
-| -CC, fold | 2 | 40 | 38 (95.00%) | 2 | VERIFY-374 |
-| -CC, map | 4 | 84 | 80 (95.24%) | 4 | VERIFY-370/374 |
-| -CC, reverse | 4 | measured: 170 at VERIFY-380 | 167 | 3 | VERIFY-370/374/380/381 |
+| -CC, fold | 2 | measured: 40 before VERIFY-383 | 38 | 2 | VERIFY-374/383 |
+| -CC, map | 4 | measured: 84 before VERIFY-383 | 80 | 4 | VERIFY-370/374/383 |
+| -CC, reverse | 4 | 178 | 177 (99.44%) | 1 | VERIFY-370/374/380/381 |
 | -CC, search | 11 | 279 | 276 (98.92%) | 3 | VERIFY-370/374 |
 | -CC, sort | 8 | 464 | 461 (99.35%) | 3 | VERIFY-370/374 |
 | -CC, unique | 2 | 107 | 106 (99.07%) | 1 | VERIFY-370/374/379 |

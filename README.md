@@ -236,8 +236,8 @@ and `data/`, but for `ownership.h`'s, `queue.h`'s, `data/convenience/`'s and
 two of the hashmap's headers, are formally verified using Frama-C WP with
 ACSL contracts, and CI enforces the proof state on every push to master
 that can change it — any drift in the named residual goals fails the build.
-`algo/`'s are too, though some of their contracts do not state the whole
-result yet. `util/` is tested, not proved.
+`algo/`'s are too, though the sorts' contract does not state yet the order
+they leave. `util/` is tested, not proved.
 
 The tools that do the proving (Frama-C, WP, Why3, Alt-Ergo, Z3, CVC5 and,
 for twelve goals, Coq), and CBMC, which checks the functions of

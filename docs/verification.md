@@ -865,7 +865,14 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   - three declarations the project adds for Frama-C only: the trusted
     axioms of diag.h's `snprintf` and `fprintf` (VERIFY-017) and
     stringbuf.h's `vsnprintf` (VERIFY-031), which merges with Frama-C's own
-    specification of it.
+    specification of it;
+  - what the proofs of `algo/` say of a function the caller gives, in
+    declarations for Frama-C only: that it writes nothing, or its result alone
+    (`compare.h`, `map_impl.h`, `fold.h` and the drivers of `algo/`), and that
+    a mapping's result is made of its element's bytes and of the context
+    pointer, an axiom of `map_impl.h` (VERIFY-383), which says what the `reads`
+    clause of the same function says and WP does not use. A function that does
+    otherwise, one that counts its own calls say, is outside these proofs.
 
 None of these tools is itself formally verified. No proof checks Frama-C,
 WP, Why3 or the provers against a semantics of C or of logic. Coq's kernel,
@@ -6788,9 +6795,9 @@ discipline) recorded for deque.
 | any_all | 4 | 96/100 | the answer: whether one element matches, or all | 8/8 |
 | filter | 2 | 144/146 | how many elements it keeps, each a copy of an input element at its own index or a later one; not which | 12/12 |
 | find | 3 | 152/159 | the answer: the first match, or that there is none | 10/10 |
-| fold | 2 | 38/40 | what it reads and writes; not the value it makes | 14/14 |
-| map | 4 | 80/84 | what it reads and writes; not the elements it makes | 4/4 |
-| reverse | 4 | measured: 167/170 at VERIFY-380 | the whole result: element i after is element len - 1 - i before; and whether an array is a palindrome | 12/12 |
+| fold | 2 | measured: 38/40 before VERIFY-383 | the accumulator: what the step makes of each element in turn; and where a fold that can fail stops | 14/14 |
+| map | 4 | measured: 80/84 before VERIFY-383 | the whole result: element i is what the mapping makes of element i | 4/4 |
+| reverse | 4 | 177/178 | the whole result: element i after is element len - 1 - i before; and whether an array is a palindrome | 12/12 |
 | search | 11 | 276/279 | the answers: the bounds, the match, the range of equal elements | 20/20 |
 | sort | 8 | 461/464 | what it reads and writes, not the order it leaves; and whether an array is sorted | 40/40 |
 | unique | 2 | 106/107 | how many elements it keeps, each a copy of an input element at its own index or a later one; not which | 8/8 |
@@ -6798,12 +6805,16 @@ discipline) recorded for deque.
 Forty functions: the 21 generic ones of eight `*_impl.h` files, for elements of
 any size, with contracts since VERIFY-370, and the 19 typed ones that the
 modules' macros make, fold's two among them, proved at `int` since VERIFY-374.
-They hold for any predicate or comparator that writes nothing, any mapping that
-writes one element and any fold's step that writes the accumulator. Each module
-has a driver, `vmacros/vdrivers/<module>_verify.h`, and a family of its name in
+They hold for any predicate or comparator that writes nothing; any mapping that
+writes one element, made of the element it is given and of its context; and any
+fold's step that writes the accumulator, made of what it held, of the element
+and of the context (VERIFY-383). Each module has a driver,
+`vmacros/vdrivers/<module>_verify.h`, and a family of its name in
 `7 · Proofs: -CC`, which holds it to its pin (VERIFY-375). What is left is
 argued there and in VERIFY-371: 23 calls of a callback, whose pointer WP cannot
-say is a function, and `algo_find`'s four of `mem_copy`.
+say is a function, and `algo_find`'s four of `mem_copy`. The contract of
+`algo_sort` does not state yet that it leaves the array in order, with the
+elements it had.
 
 **By the other tools.** CBMC checks each function's whole result, the contents
 that the contracts leave out with it: the generic ones on arrays of up to 5
