@@ -54,13 +54,35 @@
 
 #define CANON_CONTRACT_IMPL
 
-#include "core/primitives/types.h"
-#include "data/convenience/dynstring.h"
-
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+/* The library's malloc, realloc and vsnprintf do as a test says: what a
+ * function does when one of them fails is part of what it says (VERIFY-382). */
+#include "test/support/memory_failures.h"
+
+/* vsnprintf's answer, by the pass: the first measures and has no room. */
+typedef enum { PRINTS, NO_MEASURE, NO_WRITE, SHORT_WRITE } Prints;
+static Prints g_prints = PRINTS;
+static int printed(size_t size, int n)
+{
+    if (size == 0u) { return (g_prints == NO_MEASURE) ? -1 : n; }
+    return (g_prints == NO_WRITE) ? -1 : (g_prints == SHORT_WRITE) ? (n - 1) : n;
+}
+
+#undef malloc
+#undef realloc
+#undef vsnprintf
+#define malloc(size)                    g_malloc(size)
+#define realloc(old, size)              g_realloc(old, size)
+#define vsnprintf(out, size, fmt, args) printed((size), vsnprintf(out, size, fmt, args))
+#include "core/primitives/types.h"
+#include "data/convenience/dynstring.h"
+#undef malloc
+#undef realloc
+#undef vsnprintf
 
 /* ════════════════════════════════════════════════════════════════════════════
    Unit test build
@@ -91,23 +113,6 @@ static int g_failed = 0;
             return;                                                   \
         }                                                             \
     } while (0)
-
-/* ── helper: variadic wrapper for dynstring_append_fmt ──────────────────── */
-static bool fmt_helper(DynString* s, const char* fmt, ...)
-{
-    va_list args;
-    int     needed;
-    bool    ok;
-    va_start(args, fmt);
-    needed = vsnprintf(NULL, 0, fmt, args);
-    va_end(args);
-    (void)needed;
-    /* Use the real API so we get the two-pass behaviour */
-    va_start(args, fmt);
-    ok = dynstring_append_fmt(s, fmt, args);
-    va_end(args);
-    return ok;
-}
 
 /* ── dynstring_init ──────────────────────────────────────────────────────── */
 static void test_init(void)
@@ -285,6 +290,14 @@ static void test_append_n(void)
     EXPECT(dynstring_append_n(&s, NULL, 5));
     EXPECT(s.len == 2);
 
+    /* empty str: no-op */
+    EXPECT(dynstring_append_n(&s, "", 5));
+    EXPECT(s.len == 2);
+    EXPECT(!dynstring_is_empty(&s));
+
+    /* NULL s returns false */
+    EXPECT(!dynstring_append_n(NULL, "x", 1));
+
     dynstring_free(&s);
 }
 
@@ -354,10 +367,8 @@ static void test_reserve(void)
     EXPECT(dynstring_reserve(&s, 256));
     EXPECT(s.cap >= 256);
     EXPECT(s.len == 0);
-    /* dynstring_reserve only ensures capacity — it does not write '\0'.
-     * Append something before calling str() to get a valid string. */
-    EXPECT(dynstring_append(&s, ""));  /* no-op but triggers no UB */
-    /* str() before any real append returns the raw buffer; use len to verify */
+    EXPECT(dynstring_str(&s)[0] == '\0');  /* a first allocation ends the string */
+    EXPECT(dynstring_append(&s, ""));      /* and so does nothing appended */
     EXPECT(dynstring_len(&s) == 0);
 
     /* Reserve less than current — no-op */
@@ -557,7 +568,6 @@ static void test_lifetime_free_closes_token(void)
 static void dynstring_suppress_unused(void)
 {
     (void)dynstring_ensure_capacity;
-    (void)fmt_helper; /* used in test_append_fmt indirectly */
 
     /* Lifetime helpers — exercised under CANON_LIFETIME_DEBUG only.
      * Reference them unconditionally so release builds don't warn
@@ -617,6 +627,129 @@ static void test_append_char_grows(void)
     dynstring_free(&s);
 }
 
+/* ── VERIFY-382: what each function does without memory ─────────────────── */
+/* The string stays as it was, and the answer says that nothing was done. */
+static void test_no_memory(void)
+{
+    DynString s;
+    char*     buffer = NULL;
+
+    /* a first allocation */
+    g_malloc = no_memory;
+    g_realloc = no_block;
+    s = dynstring_with_capacity(16);
+    EXPECT((s.data == NULL) && (s.len == 0u) && (s.cap == 0u));
+    s = dynstring_from("abc");
+    EXPECT((s.data == NULL) && (s.len == 0u) && (s.cap == 0u));
+    EXPECT(!dynstring_append(&s, "x"));
+    EXPECT(!dynstring_append_char(&s, 'x'));
+    EXPECT(!dynstring_append_fmt(&s, "%d", 1));
+    EXPECT(!dynstring_append_n(&s, "xyz", 2));
+    EXPECT(!dynstring_reserve(&s, 8));
+    EXPECT(dynstring_to_cstr(&s) == NULL);
+    EXPECT((s.data == NULL) && (s.len == 0u) && (s.cap == 0u));
+
+    /* a growth: "abc" fills its buffer of 4 */
+    g_malloc = some_memory;
+    g_realloc = any_block;
+    s = dynstring_from("abc");
+    EXPECT_OR_RETURN(dynstring_capacity(&s) == 4u);
+    buffer = s.data;
+    g_malloc = no_memory;
+    g_realloc = no_block;
+    EXPECT(!dynstring_append(&s, "x"));
+    EXPECT(!dynstring_append_char(&s, 'x'));
+    EXPECT(!dynstring_append_fmt(&s, "%d", 1));
+    EXPECT(!dynstring_append_n(&s, "xyz", 2));
+    EXPECT(!dynstring_reserve(&s, 5));
+    EXPECT((s.data == buffer) && (s.len == 3u) && (s.cap == 4u));
+    EXPECT(strcmp(dynstring_str(&s), "abc") == 0);
+
+    /* a shrink */
+    dynstring_truncate(&s, 1);
+    EXPECT(!dynstring_shrink_to_fit(&s));
+    EXPECT((s.data == buffer) && (s.len == 1u) && (s.cap == 4u));
+    EXPECT(strcmp(dynstring_str(&s), "a") == 0);
+    g_malloc = some_memory;
+    g_realloc = any_block;
+    dynstring_free(&s);
+}
+
+/* ── VERIFY-382: a string that never had a buffer ───────────────────────── */
+static void test_no_buffer(void)
+{
+    DynString s    = dynstring_init();
+    char*     copy = NULL;
+
+    dynstring_truncate(&s, 0);
+    EXPECT(dynstring_shrink_to_fit(&s));
+    EXPECT((s.data == NULL) && (s.len == 0u) && (s.cap == 0u));
+    copy = dynstring_to_cstr(&s);
+    EXPECT((copy != NULL) && (strcmp(copy, "") == 0));
+    free(copy);
+    dynstring_free(&s);
+    EXPECT((s.data == NULL) && (s.len == 0u) && (s.cap == 0u));
+    dynstring_free(NULL);
+}
+
+/* ── VERIFY-382: vsnprintf fails, at either of its two passes ───────────── */
+static void test_append_fmt_fails(void)
+{
+    static const Prints ways[] = { NO_MEASURE, NO_WRITE, SHORT_WRITE };
+    usize i = 0;
+
+    for (i = 0; i < 3u; i++) {
+        DynString s = dynstring_with_capacity(16);
+        EXPECT(dynstring_append(&s, "abc"));
+        g_prints = ways[i];
+        EXPECT(!dynstring_append_fmt(&s, "%d", 7));         /* it fits      */
+        EXPECT(strcmp(dynstring_str(&s), "abc") == 0);
+        EXPECT(!dynstring_append_fmt(&s, "%020d", 7));      /* it must grow */
+        EXPECT(strcmp(dynstring_str(&s), "abc") == 0);
+        EXPECT(dynstring_len(&s) == 3u);
+        g_prints = PRINTS;
+        EXPECT(dynstring_append_fmt(&s, "%d", 7));
+        EXPECT(strcmp(dynstring_str(&s), "abc7") == 0);
+        dynstring_free(&s);
+    }
+}
+
+/* ── VERIFY-382: a shrink whose realloc gives another block ─────────────── */
+static void test_shrink_moves(void)
+{
+    DynString s = dynstring_with_capacity(64);
+#ifdef CANON_LIFETIME_DEBUG
+    const region_id_t before = s.lt.id;
+#endif
+    EXPECT(dynstring_append(&s, "abc"));
+    g_realloc = another_block;
+    EXPECT(dynstring_shrink_to_fit(&s));
+    g_realloc = any_block;
+    EXPECT(dynstring_capacity(&s) == 4u);
+    EXPECT(strcmp(dynstring_str(&s), "abc") == 0);
+#ifdef CANON_LIFETIME_DEBUG
+    EXPECT(s.lt.id != before);      /* a borrow of the old block is stale */
+    EXPECT(s.lt.open);
+#endif
+    dynstring_free(&s);
+}
+
+/* ── VERIFY-382: a capacity whose double passes usize ───────────────────── */
+/* No memory holds such a string, so the helper is asked, which reads the
+ * capacity alone; and ensure_capacity refuses NULL where its check is off. */
+static void test_growth_bounds(void)
+{
+    DynString s = dynstring_init();
+    s.cap = (CANON_USIZE_MAX / 2u) + 1u;
+    EXPECT(dynstring_next_cap_(&s, s.cap + 1u) == s.cap + 1u);
+    s.cap = 100u;
+    EXPECT(dynstring_next_cap_(&s, 101u) == 200u);
+    EXPECT(dynstring_next_cap_(&s, 201u) == 201u);
+#if (defined(NDEBUG) || defined(CANON_NO_REQUIRE)) && !defined(CANON_STRICT)
+    EXPECT(!dynstring_ensure_capacity(NULL, 1u));
+#endif
+}
+
 int main(void)
 {
     (void)dynstring_suppress_unused;
@@ -627,6 +760,11 @@ int main(void)
     test_append_from_self();
     test_reserve_then_read();
     test_append_char_grows();
+    test_no_memory();
+    test_no_buffer();
+    test_append_fmt_fails();
+    test_shrink_moves();
+    test_growth_bounds();
     test_queries_null();
     test_append();
     test_growth();

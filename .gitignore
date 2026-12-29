@@ -21,6 +21,9 @@ Testing/
 *.gcov.json.gz
 coverage.info
 coverage/
+# but these two, which are sources: the cover TUs, and the coverage's pins
+!/vmacros/coverage/
+!/tools/coverage/
 html-cov/
 
 # ---------------------------------------------------------------------------

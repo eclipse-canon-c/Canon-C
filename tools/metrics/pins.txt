@@ -377,7 +377,7 @@ data/convenience/smallvec.h  smallvec_u32_buf_                              2   
 data/convenience/smallvec.h  smallvec_u32_capacity                          2          4
 data/convenience/smallvec.h  smallvec_u32_clear                             2          3
 data/convenience/smallvec.h  smallvec_u32_data                              2          4
-data/convenience/smallvec.h  smallvec_u32_extend                            7         29
+data/convenience/smallvec.h  smallvec_u32_extend                            8         33
 data/convenience/smallvec.h  smallvec_u32_first                             3          8
 data/convenience/smallvec.h  smallvec_u32_free                              4          9
 data/convenience/smallvec.h  smallvec_u32_get                               4         14

@@ -210,21 +210,22 @@ on the Cortex-Ms `map.h` 4 bytes more at `-Os` and 8 at `-O2`, `search.h` 4 and
 more. An annotation moves bytes too, though it is no code: a failed check gives
 the number of its line, and a larger number can take one instruction more. So
 `memory.h` is 4 bytes more on the Cortex-M0+ since VERIFY-376, and `reverse.h`
-4 more at `-Os` and 8 at `-O2`, on both Cortex-Ms, since VERIFY-380. The
-figures below are in bytes, at `-Os` as shipped unless the column says
-otherwise.
+4 more at `-Os` and 8 at `-O2`, on both Cortex-Ms, since VERIFY-380. VERIFY-382
+gave `smallvec.h`'s `extend` a check that no count passes what an array can
+have, 10 to 14 bytes in each of its figures. The figures below are in bytes,
+at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 46,058 | 31,748 | 63,830 | 46,466 |
-| cortex-m4 | 45,504 | 31,714 | 61,022 | 44,978 |
-| rv32imac | 54,354 | 36,730 | 74,408 | 52,818 |
+| cortex-m0plus | 46,072 | 31,762 | 63,842 | 46,480 |
+| cortex-m4 | 45,514 | 31,724 | 61,032 | 44,988 |
+| rv32imac | 54,368 | 36,744 | 74,422 | 52,832 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 13,790 of 45,504 bytes, and about a quarter at `-O2`, 16,044 of
-61,022 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
+Cortex-M4, 13,790 of 45,514 bytes, and about a quarter at `-O2`, 16,044 of
+61,032 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
 VERIFY-311, whose header has no check, 12,364 of 41,498 and 14,498 of
 55,228; before VERIFY-314, of 42,634 and 56,478; before VERIFY-317, of
 42,510 and 56,384; before VERIFY-328, 13,528 of 44,370 and 15,638 of
@@ -271,7 +272,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `data/bitset.h` | 32 | 1,568 | 1,724 | 1,978 | 1,360 | 2,548 | 12,285 |
 | `data/convenience/dynstring.h` | 23 | 832 | 800 | 1,182 | 800 | 1,528 | 9,111 |
 | `data/convenience/dynvec.h` | 24 | 720 | 686 | 914 | 686 | 1,020 | 8,926 |
-| `data/convenience/smallvec.h` | 24 | 898 | 840 | 1,064 | 756 | 1,068 | 14,971 |
+| `data/convenience/smallvec.h` | 24 | 912 | 850 | 1,078 | 766 | 1,078 | 14,995 |
 | `data/deque/deque.h` | 24 | 1,126 | 1,102 | 1,196 | 828 | 1,354 | 4,194 |
 | `data/hashmap/hashmap.h` | 52 | 3,084 | 3,222 | 3,342 | 2,240 | 3,804 | 9,705 |
 | `data/hashmap/hashmap_fmt.h` | 1 | 256 | 244 | 344 | 188 | 460 | 18,468 |

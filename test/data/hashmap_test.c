@@ -30,6 +30,7 @@
  *   - hashmap_remove() then re-insert (backward shift deletion)
  *   - hashmap_clear() — len resets, buffer reusable
  *   - hashmap_iter_next() — visits every occupied slot exactly once
+ *   - HASHMAP_FOR_EACH — the same, as a loop; break, continue, nesting
  *   - Robin Hood stress: 75%-load insert + remove + verify survivors
  *   - CANON_LIFETIME_DEBUG: init opens, every mutating op restamps,
  *     read-only ops preserve id. No close test — hashmap has no destructor.
@@ -619,6 +620,50 @@ static void test_iter_after_remove(void)
         EXPECT(*ik != 2); /* removed key must not appear */
     }
     EXPECT(count == 2);
+}
+
+/* HASHMAP_FOR_EACH, which no test had used (VERIFY-382): every pair once, no
+ * pass over an empty map, break and continue, and one loop in another. */
+static void test_for_each(void)
+{
+    hashmap_slot buf[16];
+    hashmap m;
+    const u64* k  = NULL;
+    const int* v  = NULL;
+    const u64* k2 = NULL;
+    const int* v2 = NULL;
+    u64 keys  = 0;
+    int seen  = 0;
+    int pairs = 0;
+    init_map(&m, buf, sizeof(buf), 16);
+
+    HASHMAP_FOR_EACH(&m, k, v) { seen++; }
+    EXPECT(seen == 0);
+
+    for (u64 i = 1; i <= 5; i++) {
+        const int ten = (int)i * 10;
+        hashmap_insert(&m, &i, &ten);
+    }
+    HASHMAP_FOR_EACH(&m, k, v) {
+        EXPECT(*v == (int)*k * 10);
+        keys += *k;
+        seen++;
+    }
+    EXPECT(seen == 5);
+    EXPECT(keys == 15);
+
+    seen = 0;
+    HASHMAP_FOR_EACH(&m, k, v) {
+        if (*k == 3u) { continue; }
+        seen++;
+        if (seen == 4) { break; }
+    }
+    EXPECT(seen == 4);
+
+    HASHMAP_FOR_EACH(&m, k, v) {
+        HASHMAP_FOR_EACH(&m, k2, v2) { pairs++; }
+    }
+    EXPECT(pairs == 25);
 }
 
 /* ── Robin Hood stress ───────────────────────────────────────────────────── */
@@ -1270,6 +1315,7 @@ int main(void)
     test_iter_visits_all();
     test_iter_empty_map();
     test_iter_after_remove();
+    test_for_each();
 
     /* stress */
     test_robin_hood_stress();

@@ -29,6 +29,7 @@ on:
       - 'canary/**'                             # misra
       - '.clang-tidy'                           # static-analysis
       - 'tools/analyzers/**'                    # gcc-analyzer, msvc-analyze, clang-analyzer
+      - 'tools/coverage/**'                     # coverage
       - 'tools/cert/**'                         # static-analysis
       - 'tools/misra/**'                        # misra
       - 'tools/armeb/**'                        # compcert-armeb
@@ -56,6 +57,7 @@ on:
       - 'canary/**'
       - '.clang-tidy'
       - 'tools/analyzers/**'
+      - 'tools/coverage/**'
       - 'tools/cert/**'
       - 'tools/misra/**'
       - 'tools/armeb/**'
@@ -1054,7 +1056,9 @@ jobs:
       - name: Run MC/DC cover TUs (Shape-B modules)
         working-directory: build
         # Cover TUs are not ctests — run them directly so their .gcda is
-        # written. They exit 0; they exist to emit coverage, not to assert.
+        # written. They exist to emit coverage. The first ten assert nothing
+        # and exit 0; the last four (VERIFY-382) exit with the number of
+        # their expectations that failed, which stops this step.
         run: |
           ./option_cover
           ./result_cover
@@ -1067,6 +1071,10 @@ jobs:
           ./array_cover
           ./fold_cover
           ./algo_typed_cover
+          ./dynvec_cover
+          ./smallvec_cover
+          ./typed_cover
+          ./callsite_cover
       
       - name: Collect branch coverage data (lcov)
         run: |
@@ -1146,11 +1154,19 @@ jobs:
           covers = "; ".join(f"{f} {hit}/{total}" for pct, hit, total, missed, f in results
                              if f.startswith("vmacros/coverage/"))
           print(f"::notice title=coverage::MC/DC {total_hit} / {total_all}; {covers}")   # VERIFY-050
+          with open("mcdc_table.tsv", "w") as out:   # VERIFY-382
+              for pct, hit, total, missed, f in results:
+                  out.write(f"{f}\t{hit}\t{total}\n")
           with open("mcdc_summary.txt", "w") as out:
               out.write(f"{overall:.1f}\n")
               out.write(f"{total_hit}\n")
               out.write(f"{total_all}\n")
           PYEOF
+      - name: "Each file's conditions against their pins (VERIFY-382, measured)"
+        # tools/coverage/pins.txt holds the table above: a file's outcomes
+        # covered and in all, and the record that argues each file with one
+        # left. Reported, and held once a record says so (ENFORCE there).
+        run: python3 tools/coverage/coverage.py report build/mcdc_table.tsv
       - name: "Debug: per-line MC/DC detail for checked.h"
         run: |
           cd build

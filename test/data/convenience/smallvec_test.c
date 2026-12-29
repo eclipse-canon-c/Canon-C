@@ -39,7 +39,8 @@
  *   - smallvec_T_first() / _last()— pointer to first/last; NULL when empty
  *   - smallvec_T_insert()         — shifts right; may spill; post-spill full fails
  *   - smallvec_T_remove()         — shifts left; OOB fails
- *   - smallvec_T_extend()         — bulk append; may spill; post-spill overflow fails
+ *   - smallvec_T_extend()         — bulk append; may spill; post-spill overflow fails;
+ *                                     a count that no array has is refused
  *   - smallvec_T_clear()          — resets len; buffer retained; NULL-safe
  *   - smallvec_T_free()           — frees heap spill; reinitializes inline
  *   - smallvec_T_as_vec()         — borrowed vec view; same data pointer
@@ -424,6 +425,24 @@ static void test_extend(void)
     smallvec_int_free(&v);
 }
 
+/* ── VERIFY-382: extend refuses a count that no array has ────────────────── */
+/* len + count, or its bytes, would pass usize and wrap: a small buffer, or
+ * none, for a large count. dynvec's extend refuses it since VERIFY-053. */
+static void test_extend_count_refused(void)
+{
+    const int src[2] = {1, 2};
+    smallvec_int v = smallvec_int_init();
+    int x = 0;
+
+    EXPECT(smallvec_int_push(&v, 7));
+    EXPECT(!smallvec_int_extend(&v, src, CANON_USIZE_MAX));
+    EXPECT(!smallvec_int_extend(&v, src, CANON_USIZE_MAX / sizeof(int)));
+    EXPECT(smallvec_int_using_inline(&v));
+    EXPECT(smallvec_int_len(&v) == 1);
+    EXPECT(smallvec_int_get(&v, 0, &x) && x == 7);
+    smallvec_int_free(&v);
+}
+
 /* ── clear ───────────────────────────────────────────────────────────────── */
 static void test_clear(void)
 {
@@ -741,6 +760,7 @@ int main(void)
     test_insert();
     test_remove();
     test_extend();
+    test_extend_count_refused();
     test_clear();
     test_free();
     test_as_vec();

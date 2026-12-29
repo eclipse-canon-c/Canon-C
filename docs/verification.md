@@ -3120,7 +3120,7 @@ since VERIFY-039 G14 and G17 (`379 / 394` with 15 before them).
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-model Typed+Cast -wp-split -wp-timeout 120` |
 | **CI enforcement**     | Yes — 2829/2872 with 43 named goals expected (2823/2866 before VERIFY-023; set unchanged) |
-| **MC/DC coverage**     | 88.3% (113/128 condition outcomes)              |
+| **MC/DC coverage**     | 88.1% (111/126 condition outcomes; 88.3%, 113/128, at its baseline) |
 | **CI artifact**        | `wp-proof-memory` (full per-goal breakdown)     |
 
 > **Note (2026-10-30, VERIFY-047 W1).** The predicate `is_aligned_addr`,
@@ -4413,7 +4413,7 @@ the 23 own goals split across category 1 (19) / category 2 (4).
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120` (default Typed model) |
 | **CI enforcement**     | Yes — 67/67 required, 0 unproved allowed        |
-| **MC/DC coverage**     | 100% (trivial — no condition outcomes to miss)  |
+| **MC/DC coverage**     | 100% (4/4 condition outcomes)                   |
 | **CI artifact**        | `wp-proof-error` (full per-goal breakdown)      |
 
 > **Note (2026-10-30, VERIFY-046 A1).** `error_in_range` now compares
@@ -5194,7 +5194,7 @@ unproved goals, the pin since VERIFY-039 G14 and G17 (`2439 / 2458` with
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-variadic-no-translation -wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast` |
 | **CI enforcement**     | Yes — 3050/3060 with 10 named goals expected    |
-| **MC/DC coverage**     | 97.67% (84/86 condition outcomes — see MCDC-009) |
+| **MC/DC coverage**     | 97.7% (86/88 condition outcomes since VERIFY-073; 84/86 before — see MCDC-009) |
 | **CI artifact**        | `wp-proof-diag` (full per-goal breakdown)       |
 
 > **Correction (2026-10-20, VERIFY-039 G14).** Since 767a151 the job pins
@@ -5428,7 +5428,7 @@ unproved goal from VERIFY-073; `3050 / 3058` with 8 from VERIFY-039 G14;
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast` |
 | **CI enforcement**     | Yes — pinned `5285 / 5473` (5271 / 5467 before VERIFY-023) + zero-Failed + exact count 188 + by-name roll-call (set equality); ratcheted at CI #1247 (43a46b1) |
-| **MC/DC coverage**     | 98.10% (155/158 condition outcomes — see MCDC-010) |
+| **MC/DC coverage**     | 98.1% (157/160 condition outcomes since VERIFY-062; 155/158 before — see MCDC-010) |
 | **CI artifact**        | `wp-proof-vec` (full per-goal breakdown)        |
 
 > **Correction (2026-10-20, VERIFY-039).** The table and the sections below
@@ -5842,7 +5842,7 @@ it is wired as `.github/workflows/f4-control.yml`
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast` |
 | **CI enforcement**     | Yes — pinned `4845 / 5008` + zero Failed/Invalid/Stepout + exact count 163 + by-name roll-call over all 163 (set equality, both directions). **Gate wired at CI #1285**: until then the step computed the verdict but could not fail the build (VERIFY-020 reading note). |
-| **MC/DC coverage**     | 97.01% (130/134 condition outcomes — see MCDC-012) |
+| **MC/DC coverage**     | 97.1% (134/138 condition outcomes since VERIFY-040 round 2; 130/134 before — see MCDC-012) |
 | **CI artifact**        | `wp-proof-bitset` (full per-goal breakdown)     |
 | **Job runtime**        | ~2h50m                                          |
 
@@ -6779,7 +6779,7 @@ discipline) recorded for deque.
 | convenience/smallvec.h | Reviewed (light), not WP-verified | — | Inline-first vector (VERIFY-053). Fixed: a pointer into `init`'s dead stack frame, which the tests had patched around; the quick start's missing vec requirement; `as_vec`'s empty view. Evidence as dynvec. |
 | convenience/dynstring.h | Reviewed (light), not WP-verified | — | Heap string builder (VERIFY-053). Fixed: appending its own text (use after free) and `reserve` leaving it unterminated. Evidence as dynvec; MC/DC 91/120. |
 | hashmap      | ✅ Verified | 4761/4803 | CBMC checks `hm_home` and `hm_wrap`, its two own goals' functions, the masks (VERIFY-262, `tools/cbmc/hashmap.c`).  VERIFY-356's pin (+26, all proved: `insert` gives a key the map has its new value at the load limit too, found by `get_or_null`); VERIFY-187's before it (+4: each probe loop's frame counted at the entry, `map->slots[0 .. \at(map->capacity, Pre) - 1]`, and the four frame goals it left proved, by Qed); VERIFY-176's before it, VERIFY-175's change as its run measured (−9, `insert`'s `is_new_key`, never false, removed, and with it the parts its dead branch split off, six postconditions', two of the frame's and one of the default exits clause's, each proved); VERIFY-173's before it (+2, `error_message`'s case for `ERR_EMPTY`, proved).  Module 24 (VERIFY-054 fixed it first; VERIFY-055 proved it; VERIFY-056 repaired a defect found after that, `remove` on a full map at capacities 1 and 2): 19 functions contracted in place under `-CC`, a shape invariant per map; enforced from VERIFY-056's run 3; 46 unproved, 40 inherited and 6 own (two masks, VERIFY-039's fixed-width block; four frame goals, VERIFY-056's block). The Robin Hood order, and so what `get` returns, is not claimed; `hashmap_range.h` and `hashmap_fmt.h` are outside the unit. |
-| hashmap_range.h, hashmap_fmt.h | Not WP-verified | — | `hashmap_collect_keys`, `hashmap_collect_values`, `HASHMAP_FOR_EACH` and `hashmap_to_stringbuf` (VERIFY-054): hashmap's driver includes `hashmap.h` alone. Evidence: tests, sanitizers, MC/DC 16/16 and 18/18. |
+| hashmap_range.h, hashmap_fmt.h | Not WP-verified | — | `hashmap_collect_keys`, `hashmap_collect_values`, `HASHMAP_FOR_EACH` and `hashmap_to_stringbuf` (VERIFY-054): hashmap's driver includes `hashmap.h` alone. Evidence: tests (`HASHMAP_FOR_EACH`'s since VERIFY-382), sanitizers, MC/DC 16/16 and 18/18. |
 
 ### algo/ (answers proved, contents in part)
 
@@ -6847,7 +6847,7 @@ come after `algo/`'s.
 | crc.h | 30/30 | yes | each CRC tested against the catalogue's check value and residue, AUTOSAR's seven against its specification's results (VERIFY-317) |
 | file.h | 51/54 | no | the three misses, and those of `str/`, are explained in `docs/traceability.md` |
 | log/log.h | 20/20 | no | |
-| log/log_macros.h | — | no | macros alone, tested with log.h |
+| log/log_macros.h | — | no | macros alone, tested with log.h; the conditions of the checked ones are measured in `vmacros/coverage/callsite_cover.c` (VERIFY-382) |
 | parse.h | 64/64 | yes | |
 | random.h | 28/28 | yes | tested against the numbers PCG's author publishes (VERIFY-328) |
 | stopwatch.h | 2/2 | no | needs an operating system's clock |

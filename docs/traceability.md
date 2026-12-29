@@ -44,8 +44,8 @@
 |--------------------|--------------------------------------------------------------|
 | **Date**           | 2026-12-29                                                   |
 | **Version**        | v1.3.0                                                       |
-| **Commit**         | 245c2455 (VERIFY-380's change)                               |
-| **CI run**         | `3 · Static analysis & coverage` #210, run on 245c2455       |
+| **Commit**         | VERIFY-382's change                                          |
+| **CI run**         | `3 · Static analysis & coverage` on that push, which VERIFY-382's close names; the figures were measured with the job's steps before it |
 | **CI job**         | `coverage` in `.github/workflows/analysis.yml`               |
 | **Branch**         | master                                                       |
 | **Compiler**       | GCC 14.2.0                                                   |
@@ -54,9 +54,20 @@
 | **Tool**           | gcov-14 --conditions (MC/DC) + lcov (branch)                |
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
-| **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 10 Shape-B cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover`, and since VERIFY-374 `fold_cover` and `algo_typed_cover` |
-| **Results**        | MC/DC 2428 / 2530 (96.0%), lines 3431 / 3471, functions 875 / 879, branches 2152 / 2241, from the job's log: the table under "Results", below |
+| **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 14 cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover`, since VERIFY-374 `fold_cover` and `algo_typed_cover`, and since VERIFY-382 `dynvec_cover`, `smallvec_cover`, `typed_cover` and `callsite_cover` |
+| **Results**        | MC/DC 2797 / 2870 (97.5%), lines 3965 / 3997, functions 1020 / 1024, branches 2290 / 2353: the table under "Results", below |
 
+> **Note (2026-12-29, VERIFY-382): what had no measure has one.** Until now the
+> table by file said nothing of the conditions of seven macros that make
+> functions, dynvec.h's and smallvec.h's the longest of them, nor of the macros
+> that expand where they are used: GCC counts a macro's conditions in the file
+> that uses it, and the table leaves the tests out. Four cover TUs more give
+> them rows, 340 outcomes, all covered. And dynstring.h's tests reach the 29
+> outcomes they had missed. `3` #210, run on 245c2455, measured MC/DC 2428 /
+> 2530, lines 3431 / 3471, functions 875 / 879 and branches 2152 / 2241;
+> nothing else moved. Since this record `tools/coverage/pins.txt` holds each
+> file's row.
+>
 > **Note (2026-12-29, VERIFY-381).** Until today this card described `3` #152
 > (df04e9e, 2026-12-03): MC/DC 2091 / 2238, and eight cover TUs. The notes
 > under "Results" say what each change since then measured here and left to its
@@ -275,10 +286,10 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 98.8%      | 3431       | 3471       |
-| Functions  | 99.5%      | 875        | 879        |
-| Branches   | 96.0%      | 2152       | 2241       |
-| MC/DC      | 96.0%      | 2428       | 2530       |
+| Lines      | 99.2%      | 3965       | 3997       |
+| Functions  | 99.6%      | 1020       | 1024       |
+| Branches   | 97.3%      | 2290       | 2353       |
+| MC/DC      | 97.5%      | 2797       | 2870       |
 
 > **Brought up to VERIFY-374's change, 2026-12-26.** Two cover TUs more, for
 > `algo/`'s macro-body conditions: `fold_cover.c` 14 / 14 (MCDC-023) and
@@ -627,9 +638,9 @@ and bswap instead of compiler builtins.
 has already proved unreachable under Frama-C. contract_test is excluded
 from the coverage build for the same reason.
 
-**Shape-B cover TUs** (added 2026-06-27; second TU 2026-07-03): The
-coverage build compiles the Shape-B macro-module cover translation units
-under `vmacros/coverage/` (`option_cover.c`, `result_cover.c`) so the
+**Shape-B cover TUs** (added 2026-06-27; second TU 2026-07-03, the last four
+2026-12-29): The coverage build compiles the macro modules' cover translation
+units under `vmacros/coverage/` (`option_cover.c`, `result_cover.c`) so the
 macro-generated condition outcomes — otherwise attributed to `/test/`
 paths and filtered out — are measured against surviving non-test files.
 When the cover TU takes its instantiation from the driver `#include`
@@ -637,7 +648,9 @@ When the cover TU takes its instantiation from the driver `#include`
 **driver header** (`vmacros/vdrivers/<module>_verify.h`) and only the
 scaffolding to the `.c`; both survive the filter (MCDC-007, finding 2).
 The cover TUs are compiled with the same `-DCANON_NO_REQUIRE -DNDEBUG`
-as the WP run so the measured condition set equals the proof's goal set.
+as the WP run so the measured condition set equals the proof's goal set, but
+`callsite_cover.c`, without `NDEBUG`, for the log macros have their condition
+in a debug build alone; and `typed_cover.c` defines `CANON_LIFETIME_DEBUG` too.
 See `docs/vmacros.md`, MCDC-006, and MCDC-007.
 
 ### Notes on per-test column attribution
@@ -677,15 +690,15 @@ conditions, and should not be read as per-header coverage gaps.
 
 ### MC/DC by file
 
-Every file that has a condition, as `3` #210 measured it at 245c2455: 53 files,
-30 of them with every outcome covered. A macro's conditions are in the file
-that uses it, a cover TU of `vmacros/coverage/` or, for result, its driver.
+Every file that has a condition the coverage build compiles, as
+`tools/coverage/pins.txt` holds them (VERIFY-382): 57 files, 35 of them with
+every outcome covered. A macro's conditions are in the file that uses it, a
+cover TU of `vmacros/coverage/` or, for result, its driver.
 
 | file | covered | outcomes | missed |
 |------|--------:|---------:|-------:|
 | `core/primitives/contract.h` | 1 | 4 | 3 |
 | `core/primitives/lifetime.h` | 1 | 2 | 1 |
-| `data/convenience/dynstring.h` | 91 | 120 | 29 |
 | `vmacros/coverage/stack_cover.c` | 5 | 6 | 1 |
 | `core/pool.h` | 68 | 78 | 10 |
 | `core/memory.h` | 111 | 126 | 15 |
@@ -713,19 +726,22 @@ Covered whole: `algo/any_all/any_all_impl.h` (8), `algo/filter/filter_impl.h`
 `algo/sort/sort_impl.h` (40), `algo/unique/unique_impl.h` (8),
 `core/primitives/bits.h` (52), `core/primitives/checked.h` (96),
 `core/primitives/compare.h` (8), `core/primitives/ptr.h` (42),
-`core/primitives/saturating.h` (190), `data/hashmap/hashmap_fmt.h` (18),
-`data/hashmap/hashmap_range.h` (16), `semantics/error.h` (4), `util/crc.h`
-(30), `util/log/log.h` (20), `util/parse.h` (64), `util/random.h` (28),
-`util/stopwatch.h` (2), `util/str/intern.h` (24), `util/str/str.h` (44),
-`util/str/str_view.h` (22), `vmacros/coverage/algo_typed_cover.c` (56),
-`vmacros/coverage/deque_cover.c` (82), `vmacros/coverage/fold_cover.c` (14),
-`vmacros/coverage/result_cover.c` (6), `vmacros/coverage/vec_fmt_cover.c` (26),
+`core/primitives/saturating.h` (190), `data/convenience/dynstring.h` (120),
+`data/hashmap/hashmap_fmt.h` (18), `data/hashmap/hashmap_range.h` (16),
+`semantics/error.h` (4), `util/crc.h` (30), `util/log/log.h` (20),
+`util/parse.h` (64), `util/random.h` (28), `util/stopwatch.h` (2),
+`util/str/intern.h` (24), `util/str/str.h` (44), `util/str/str_view.h` (22),
+`vmacros/coverage/algo_typed_cover.c` (56), `vmacros/coverage/callsite_cover.c`
+(50), `vmacros/coverage/deque_cover.c` (82), `vmacros/coverage/dynvec_cover.c`
+(118), `vmacros/coverage/fold_cover.c` (14), `vmacros/coverage/result_cover.c`
+(6), `vmacros/coverage/smallvec_cover.c` (100),
+`vmacros/coverage/typed_cover.c` (72), `vmacros/coverage/vec_fmt_cover.c` (26),
 `vmacros/vdrivers/result_verify.h` (22).
 
-Each miss of the table is explained below or in its record but `dynstring.h`'s
-29, which have no audit of their own yet: some need an allocation to fail or a
-length to pass `usize`, and more are calls that no test makes, a null pointer's
-among them.
+Each miss of the table is argued in the record that the pins name beside it,
+and most of them below. Not counted: the checks themselves, `require`'s and
+`ensure`'s, which this build compiles out and `contract_test.c` tests; and the
+alignment macros', which the compiler decides.
 
 ### Notable per-header results
 
@@ -735,7 +751,8 @@ Headers at 100% MC/DC:
 `parse.h` (VERIFY-329),
 `stopwatch.h` (`time.h` until VERIFY-143), `map_impl.h`, `filter_impl.h`, `find_impl.h`, `reverse_impl.h`,
 `search_impl.h`, `any_all_impl.h`, `unique_impl.h`, `sort_impl.h`,
-`random.h`, `log.h`, `intern.h` and `str.h` (VERIFY-372)
+`random.h`, `log.h`, `intern.h` and `str.h` (VERIFY-372), and `dynstring.h`
+(VERIFY-382)
 
 The `checked.h` 100% MC/DC result holds at the new 96/96 condition-outcome
 denominator (up from 64/64) following the addition of 12 division and
@@ -1023,6 +1040,31 @@ by methodology):
   that `DEFINE_ALGO_ANY_ALL` to `DEFINE_ALGO_UNIQUE` make, at `int`. The
   generic functions they call are at 100% in their own `*_impl.h` rows.
 
+- **dynstring.h: 100% (120/120)**, measured in place from
+  `test/data/convenience/dynstring_test.c` (MCDC-024, VERIFY-382; 91/120 before
+  it). The 29 were what each function does without memory, with no string or no
+  buffer, where vsnprintf fails at either of its passes, where a shrink gives
+  another block, and at a capacity whose double passes `usize`. The test gives
+  the header its own malloc, realloc and vsnprintf
+  (`test/support/memory_failures.h`), so that each happens when it says.
+
+- **dynvec.h: 100% (118/118)** and **smallvec.h: 100% (100/100)**, measured
+  from `vmacros/coverage/dynvec_cover.c` and `smallvec_cover.c` (MCDC-025,
+  MCDC-026, VERIFY-382): macro bodies, which had no row before. Their tests
+  reach most of them; the cover TUs reach each, the failed allocations and the
+  wrong counts with it, and check what each call answers.
+
+- **The other macros that make functions at a type: 100% (72/72)**, measured
+  from `vmacros/coverage/typed_cover.c` (MCDC-027, VERIFY-382): `DEFINE_SLICE`,
+  `DEFINE_BORROWED_SLICE`, `DEFINE_OWNED`, `DEFINE_BORROWED` and
+  `DEFINE_PRIORITY_QUEUE`.
+
+- **The macros that expand where they are used: 100% (50/50)**, measured from
+  `vmacros/coverage/callsite_cover.c` (MCDC-028, VERIFY-382): the loops over an
+  array, a bitset, a range and a hashmap, `DEFER`, the propagation macros of
+  Option, Result and Diag, `arena_alloc_array`, `checked_min`, `CANON_DROP_IF`,
+  `ALGO_SORT_TYPED` and the checked log macros among them.
+
 - **array.h: 93.5% (43/46)** since VERIFY-087 (the coverage job's
   annotation at 778a730), measured from `vmacros/coverage/array_cover.c`
   (MCDC-020, VERIFY-052). The three misses are `checked_mul`'s failure at
@@ -1080,11 +1122,14 @@ eleven private copies. It sits inside `CANON_LIFETIME_DEBUG`, which is
 off in the coverage build, so it is not translated and emits no
 instrumented lines, branches or conditions; its absence from the table
 is unchanged, but the reason is now exclusion by configuration rather
-than absence of code. Runtime evidence comes from `types_test.c`,
+than absence of code. (Since MCDC-013 it is in the table, at 1 of 2: some
+tests define the flag for themselves.) Runtime evidence comes from `types_test.c`,
 `sizes_test.c`, `scope_test.c`, and `ownership_test.c` respectively,
 which lock the headers' documented behavior to regression tests. The
 condition outcomes measured by those tests are attributed to the
-calling TU's expansion sites, not to the headers themselves.
+calling TU's expansion sites, not to the headers themselves; since
+VERIFY-382 `callsite_cover.c` and `typed_cover.c` give `DEFER`'s and
+`ownership.h`'s rows of their own.
 
 `lifetime.h` has no dedicated test file by the same logic — its
 default-configuration content (two typedefs and one constant) makes no
@@ -1098,18 +1143,15 @@ deviation in MISRA-DEV-018. Lifetime substrate behavior is exercised through
 under both `CANON_LIFETIME` modes. See verification.md's roadmap
 table for the matching N/A disposition.
 
-`core/primitives/contract.h` reports 0.0% MC/DC (0/2 condition
-outcomes) consistently across every test column in the per-TU gcov
-output. The two condition outcomes are the
-`handler ? handler : contract_default_handler` ternary inside
-`contract_set_handler`, which selects between a caller-supplied
-handler and the default. `contract_set_handler` is exercised only by
-`contract_test.c`, which is excluded from the coverage build because
-its assertions deliberately violate contracts to test the handler —
-and under the coverage build's project-wide `-DCANON_NO_REQUIRE`,
-those assertions compile to `((void)0)` and the test cannot fire
-(see MCDC-001 for the methodology). The 0/2 is therefore unreachable
-under the coverage build's flag set, not a coverage gap.
+`core/primitives/contract.h` has four outcomes and one is covered (0 of 2 until
+the second condition came with VERIFY-163). Two are `contract_set_handler`'s
+`handler ? handler : contract_default_handler`: tests that set a handler of
+their own are in the coverage build, and the one that gives NULL is not. The
+other two are the default handler's `msg != NULL`, before it prints and aborts.
+Both are `contract_test.c`'s to test, which the coverage build leaves out: its
+assertions violate contracts on purpose, and under this build's
+`-DCANON_NO_REQUIRE` they compile to `((void)0)` (MCDC-001). So the three are
+out of this build's reach, and not gaps of the tests.
 
 ## Formal verification status
 

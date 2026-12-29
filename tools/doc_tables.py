@@ -17,19 +17,23 @@ reads both:
 - docs/vmacros.md: the status table's row of each driver;
 - docs/code-size.md: the rows of its two tables, as `size.py table` prints
   them;
+- MC/DC, since VERIFY-382: the table by file of docs/traceability.md, its
+  totals, the row of each unit's Summary in docs/verification.md, algo/'s
+  and util/'s there, and each cover TU's in docs/vmacros.md;
 - counts that other pages give in a sentence (FACTS, below): headers a
   freestanding build can use, tests, Eva's programs, functions measured,
   MISRA's findings and suppressions.
 
 The figures come from where CI holds them: the proved line in each job of
 the three proof workflows, the matrix of proofs-cc.yml, tools/size/pins.txt,
-tools/metrics/pins.txt, which has a row for each function, and the other
-pins files. A family marked `measured` has no pin yet, and its rows say
-"measured". So a change that moves a pin moves the page in the same push.
+tools/metrics/pins.txt, which has a row for each function,
+tools/coverage/pins.txt, and the other pins files. A family marked
+`measured` has no pin yet, and its rows say "measured". So a change that
+moves a pin moves the page in the same push.
 
 Not compared: a figure a page gives as history, with its date or its
-record; the coverage table, which no pin holds; and what the text says
-beside the figures.
+record; the lines and branches covered, which no pin holds; and what the
+text says beside the figures.
 
     python3 tools/doc_tables.py check    compare; exit 1 on a difference
     python3 tools/doc_tables.py show     the figures, as the pins give them
@@ -88,6 +92,21 @@ UNITS = {
 # Goals that no prover of the job proves and Coq does (12 · Coq: bits.h);
 # the roadmap counts them as proved, the other tables do not.
 BY_COQ = {'frama-c-bits': 12}
+# The files that count the conditions of a unit of verification.md whose own
+# header does not: a macro's are in the file that uses it.
+COVERED_IN = {
+    'semantics/option': ('vmacros/coverage/option_cover.c',),
+    'semantics/result': ('vmacros/coverage/result_cover.c', 'vmacros/vdrivers/result_verify.h'),
+    'data/vec': ('vmacros/coverage/vec_cover.c',),
+    'data/deque': ('vmacros/coverage/deque_cover.c',),
+    'data/vec/vec_range.h': ('vmacros/coverage/vec_range_cover.c',),
+    'data/vec/vec_fmt.h': ('vmacros/coverage/vec_fmt_cover.c',),
+    'data/stack.h': ('vmacros/coverage/stack_cover.c',),
+    'data/array.h': ('vmacros/coverage/array_cover.c',),
+    'data/hashmap/': ('data/hashmap/hashmap_impl.h',),
+    'fold': ('vmacros/coverage/fold_cover.c',),
+    'result_cover.c': ('vmacros/coverage/result_cover.c', 'vmacros/vdrivers/result_verify.h'),
+}
 # Not in the top table's sums: see its note.
 APART = ('frama-c-lifetime',)
 NOT_A_HEADER = ('frama-c-compare-order',)
@@ -318,6 +337,57 @@ def code_size():
             problems.append(f'{page}: a row that size.py table does not print: {ln}')
 
 
+def mcdc():
+    """The coverage's pins against the pages that repeat them."""
+    pins = {f: v[:2] for f, v in script('tools/coverage/coverage.py').read_pins()[0].items()}
+
+    def of(name, path):
+        files = COVERED_IN.get(name, (path,))
+        if any(f not in pins for f in files):
+            problems.append(f'{name}: tools/coverage/pins.txt has no {" or ".join(files)}')
+            return None
+        return tuple(sum(pins[f][k] for f in files) for k in (0, 1))
+
+    page = 'docs/traceability.md'
+    text = read(page)
+    i = text.find('### MC/DC by file')
+    part = text[i:text.find('\n### ', i + 1)]
+    rows = {m[0]: (int(m[1]), int(m[2]), int(m[3])) for m in re.findall(
+        r'^\| `([^`]+)` \| (\d+) \| (\d+) \| (\d+) \|$', part, re.M)}
+    whole = {m[0]: int(m[1]) for m in re.findall(r'`([^`]+)`\s+\((\d+)\)', part)}
+    for f, (a, b) in pins.items():
+        if a == b:
+            same(page, f'MC/DC, {f}, covered whole', whole.get(f, 'not in the list'), b)
+        else:
+            same(page, f"MC/DC, {f}'s row", rows.get(f, 'not there'), (a, b, b - a))
+    for f in sorted((set(rows) | set(whole)) - set(pins)):
+        problems.append(f'{page}: MC/DC, {f} has no pin')
+    a, b = (sum(v[k] for v in pins.values()) for k in (0, 1))
+    files = (str(len(pins)), str(sum(1 for v in pins.values() if v[0] == v[1])))
+    for pattern, pin in ((r'MC/DC (\d+) / (\d+) \([\d.]+%\), lines', (str(a), str(b))),
+                         (r'\| MC/DC +\| [\d.]+% +\| (\d+) +\| (\d+) +\|', (str(a), str(b))),
+                         (r'(\d+) files, (\d+) of them with every outcome covered', files)):
+        found = re.findall(pattern, ' '.join(text.split()))
+        same(page, f'MC/DC, the totals ({pattern[:18]}...)', found[0] if found else 'not there', pin)
+
+    page = 'docs/verification.md'
+    for section in re.split(r'^## ', read(page), flags=re.M)[1:]:
+        name = section.split('\n', 1)[0].split(' (')[0].strip()
+        for row in re.findall(r'^\| \*\*MC/DC coverage\*\* +\| (.*?) *\|$', section, re.M):
+            same(page, f"{name}'s MC/DC", pair(row), of(name, name))
+    for r in tables(page, '### algo/', 'Module'):
+        same(page, f"algo/{r[0]}'s MC/DC", pair(r[-1]), of(r[0], f'algo/{r[0]}/{r[0]}_impl.h'))
+    for r in tables(page, '### util/', 'Header'):
+        if r[1] != '—':
+            same(page, f"util/{r[0]}'s MC/DC", pair(r[1]), of(r[0], f'util/{r[0]}'))
+
+    page = 'docs/vmacros.md'
+    for row in re.findall(r'^\|.*$', read(page), re.M):
+        m = re.search(r'`(?:vmacros/coverage/)?(\w+_cover\.c)`[^|`]*?(\d+)/(\d+)', row)
+        if m:
+            same(page, f"{m[1]}'s MC/DC", (int(m[2]), int(m[3])), of(m[1], f'vmacros/coverage/{m[1]}'))
+
+
 def facts(func):
     """What other pages say in a sentence: (page, pattern, its groups)."""
     free = [ln.split() for ln in read('tools/freestanding/pins.txt').split('\n')
@@ -393,6 +463,7 @@ def main(argv):
         traceability(unit, count, fam)
         vmacros(unit, fam)
         code_size()
+        mcdc()
         sentences(func)
     for p in problems:
         print(f'::error title=documents check::{p}')

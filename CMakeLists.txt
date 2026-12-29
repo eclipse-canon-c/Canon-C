@@ -957,7 +957,25 @@ if(ENABLE_COVERAGE_TUS)
     # MCDC-022: those of algo/'s other typed functions.
     target_compile_definitions(algo_typed_cover PRIVATE CANON_NO_REQUIRE NDEBUG)
 
-    message(STATUS "Canon-C: coverage cover-TUs enabled (option_cover, result_cover, vec_cover, deque_cover, vec_range_cover, vec_fmt_cover, stack_cover, array_cover, fold_cover, algo_typed_cover)")
+    # MCDC-025 to MCDC-028 (VERIFY-382): the macros that no cover TU measured,
+    # dynvec.h's, smallvec.h's, those of four headers that make functions at a
+    # type, and those that expand where they are used. Each exits with the
+    # number of its expectations that failed.
+    foreach(name IN ITEMS dynvec_cover smallvec_cover typed_cover callsite_cover)
+        add_executable(${name} vmacros/coverage/${name}.c)
+        target_include_directories(${name} PRIVATE
+            ${CMAKE_SOURCE_DIR}/core/primitives
+            ${CMAKE_SOURCE_DIR}/core
+            ${CMAKE_SOURCE_DIR}/semantics
+            ${CMAKE_SOURCE_DIR}/data
+            ${CMAKE_SOURCE_DIR})
+        target_compile_definitions(${name} PRIVATE CANON_NO_REQUIRE)
+    endforeach()
+    target_compile_definitions(dynvec_cover PRIVATE NDEBUG)
+    target_compile_definitions(smallvec_cover PRIVATE NDEBUG)
+    target_compile_definitions(typed_cover PRIVATE NDEBUG)
+
+    message(STATUS "Canon-C: coverage cover-TUs enabled (option_cover, result_cover, vec_cover, deque_cover, vec_range_cover, vec_fmt_cover, stack_cover, array_cover, fold_cover, algo_typed_cover, dynvec_cover, smallvec_cover, typed_cover, callsite_cover)")
  
 endif()
 

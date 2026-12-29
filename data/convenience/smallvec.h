@@ -688,7 +688,8 @@ static inline bool smallvec_##type##_remove( \
  * @param v smallvec to extend \
  * @param src Source array (must point to at least count elements) \
  * @param count Number of elements to append \
- * @return true on success, false on v == NULL, src == NULL, or spill failure \
+ * @return true on success, false on v == NULL, src == NULL, a count that no \
+ * array has (the bytes of len + count would pass usize), or spill failure \
  * \
  * @note Returns false if already spilled and insufficient remaining capacity. \
  * \
@@ -699,6 +700,7 @@ static inline bool smallvec_##type##_extend( \
     smallvec_##type* v, const type* src, usize count) { \
     if (!v || !src) { return false; } \
     if (count == 0) { return true; } \
+    if (count > (CANON_USIZE_MAX / sizeof(type)) - v->len) { return false; } \
     \
     if (v->len + count > v->cap) { \
         if (!v->using_inline || !smallvec_##type##_spill(v, v->len + count)) { \
