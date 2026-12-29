@@ -39,16 +39,16 @@
  *   region_end(&r);
  *
  * The pointer-based API is intentional: &r is the address of the caller's
- * own Region, which is used as the region's unique ID. A by-value
- * region_begin() would capture the callee's frame address — a different,
- * immediately-dead pointer.
+ * own Region, which hooks, a child's parent field and, without
+ * CANON_LIFETIME_DEBUG, the ID name it by. A by-value region_begin() would
+ * capture the callee's frame address — a different, immediately-dead pointer.
  *
  * Core properties:
  * ────────────────────────────────────────────────────────────────────────────
  * - Meant to be stack-allocated (no clause requires it), never dynamically
  *   sized
- * - ID derived from the Region's own address — no global counter,
- *   no shared state, fully thread-safe
+ * - ID: the Region's own address — no global counter, no shared state,
+ *   fully thread-safe; with CANON_LIFETIME_DEBUG, a new one each time it opens
  * - Optional arena attachment — arena_reset() called on region_end()
  * - Up to REGION_MAX_CLEANUP cleanup hooks per region, called LIFO
  * - Nesting is explicit and caller-managed — no implicit propagation
@@ -93,19 +93,31 @@
  * - Not thread-local (stack-local; don't share across threads)
  * - Not a garbage collector
  *
- * ID design — address-based, no global counter:
+ * ID design — what a borrow of an earlier opening meets:
  * ────────────────────────────────────────────────────────────────────────────
- *   r.id = (region_id_t)(uintptr_t)r   // r is the caller's Region*
+ * region_assert_borrow_valid() passes a borrow whose ID is r->id while r is
+ * open. What it catches is what the ID tells apart (OWN-004).
  *
- * Properties:
- * - Unique across all simultaneously live regions (distinct objects)
- * - Not monotonic — addresses, not sequence numbers
- * - Safe alias across sequential lifetimes: region_assert_borrow_valid()
- *   checks r->open in addition to the ID, so a reused address on a closed
- *   region correctly fails the open check
- * - No race conditions — each thread's stack is independent
- * - No atomic operations — no synchronization needed
- * - Compliant with DO-178C / ISO 26262 (no global state)
+ * Without CANON_LIFETIME_DEBUG the ID is the Region's own address,
+ *   r.id = (region_id_t)(uintptr_t)r   // r is the caller's Region*
+ * - Distinct among all Regions open at one time (distinct objects)
+ * - THE SAME EACH TIME A REGION IS OPENED. A borrow from before region_end()
+ *   fails while the Region is closed, and PASSES AGAIN once it is reopened,
+ *   or once another Region is opened at its address, as a local one of a
+ *   function called twice often is. region_begin() cannot tell: the memory
+ *   it is given may never have been written, so it must not read it.
+ * - So: let no borrow, and no saved region_id(), outlive region_end(); take
+ *   region_id() anew after each region_begin()
+ * - No global state, no atomic operation, no race: each thread's stack is
+ *   its own (DO-178C, ISO 26262)
+ *
+ * With CANON_LIFETIME_DEBUG (CMake: CANON_LIFETIME=debug) region_begin() draws
+ * a new ID, as Arena and the containers do, from the one generator of
+ * core/primitives/lifetime.h, which gives none twice.
+ * - Both borrows above fail, and so does one of any other Region
+ * - The generator counts, in a static of its own: global state, atomic where
+ *   the compiler can (docs/thread-safety.md, section 3)
+ * This is the build to look for stale borrows in.
  *
  * Build flags:
  * ────────────────────────────────────────────────────────────────────────────
@@ -135,12 +147,13 @@
  * Thread safety:
  * ────────────────────────────────────────────────────────────────────────────
  * Regions are meant to be stack-local. region_begin() touches no shared
- * state. Do not share a Region* across threads. A Region must not be
- * accessed after its owner's stack frame exits.
+ * state but, with CANON_LIFETIME_DEBUG, the ID generator's counter. Do not
+ * share a Region* across threads. A Region must not be accessed after its
+ * owner's stack frame exits.
  *
  * Performance:
  * ────────────────────────────────────────────────────────────────────────────
- * - region_begin:        O(1) — memset + address cast
+ * - region_begin:        O(1) — zeroes the struct and sets its ID
  * - region_end:          O(k) — k = registered hooks
  * - region_attach_arena: O(1)
  * - region_register:     O(1)
@@ -364,7 +377,8 @@ typedef struct {
  * @brief A named lifetime token — meant to be stack-allocated
  *
  * Fields (do not access directly — use the provided functions):
- *   id        — address-derived ID, set by region_begin()
+ *   id        — set by region_begin(): the Region's address, or with
+ *               CANON_LIFETIME_DEBUG a new ID ("ID design", above)
  *   open      — true between region_begin() and region_end()
  *   arena     — optional attached arena, reset on region_end() (may be NULL)
  *   parent    — optional parent region (absent with CANON_NO_REGION_PARENT)
@@ -432,21 +446,36 @@ struct Region {
    ════════════════════════════════════════════════════════════════════════════ */
 
 /**
- * @brief Opens a Region and assigns it a unique ID
+ * @brief Opens a Region and assigns it an ID
  *
- * The ID is derived from r's own address — no global counter, no shared
- * state, fully thread-safe. Must be paired with region_end().
+ * The ID is r's own address — no global counter, no shared state, fully
+ * thread-safe — and so the same each time r is opened. With
+ * CANON_LIFETIME_DEBUG it is new each time, and region_assert_borrow_valid()
+ * then catches a borrow of an earlier opening too ("ID design", above).
+ * Must be paired with region_end().
  *
  * @param r  Caller's Region (must not be NULL)
  *
  * @pre  r != NULL
  * @post r->open == true
- * @post r->id   == (region_id_t)(uintptr_t)r  (never REGION_ID_STATIC)
+ * @post r->id   != REGION_ID_STATIC; without CANON_LIFETIME_DEBUG it is
+ *       (region_id_t)(uintptr_t)r
  * @post r->arena     == NULL
  * @post r->num_hooks == 0
  *
  * Complexity: O(1)
  */
+#ifdef CANON_LIFETIME_DEBUG
+/*@
+  // no assigns clause: *r, and the generator's counter, which no clause can name
+  requires \valid(r);
+  ensures  r->open == \true;
+  ensures  r->arena == \null;
+  ensures  r->num_hooks == 0;
+  ensures  r->id != REGION_ID_STATIC;
+  ensures  region_invariant(r);
+*/
+#else
 /*@
   requires \valid(r);
   assigns  *r;
@@ -456,10 +485,15 @@ struct Region {
   ensures  r->id == (region_id_t)(uintptr_t)r;
   ensures  region_invariant(r);
 */
+#endif
 static inline void region_begin(Region* r) {
     require_msg(r != NULL, "region_begin: r cannot be NULL");
     *r      = CANON_ZERO_(Region);
+#ifdef CANON_LIFETIME_DEBUG
+    r->id   = canon_lifetime_next_id_();
+#else
     r->id   = (region_id_t)(uintptr_t)r;
+#endif
     r->open = true;
 }
 
@@ -715,9 +749,10 @@ static inline void region_set_parent(Region* r, Region* parent) {
    ════════════════════════════════════════════════════════════════════════════ */
 
 /**
- * @brief Returns the region's unique ID
+ * @brief Returns the region's ID, for this opening
  *
- * Returns REGION_ID_STATIC (0) if r == NULL.
+ * Returns REGION_ID_STATIC (0) if r == NULL. Take it anew after each
+ * region_begin() ("ID design", above).
  *
  * Complexity: O(1)
  */
@@ -846,6 +881,10 @@ static inline void region_assert_open(const Region* r) {
  *   - borrow_rid == REGION_ID_STATIC (static lifetime — always valid), OR
  *   - the region is open AND r->id == borrow_rid
  *
+ * A borrow of an earlier opening of r has another ID only with
+ * CANON_LIFETIME_DEBUG. Without it, it passes while r is open again ("ID
+ * design", above).
+ *
  * Compiled away under NDEBUG unless CANON_STRICT is defined.
  *
  * @param r          Region that owns the borrowed data (must not be NULL)
@@ -863,7 +902,7 @@ static inline void region_assert_borrow_valid(const Region* r, region_id_t borro
     }
     ensure_msg(r != NULL,           "region_assert_borrow_valid: r cannot be NULL");
     ensure_msg(r->open,             "region_assert_borrow_valid: region is closed");
-    ensure_msg(r->id == borrow_rid, "region_assert_borrow_valid: ID mismatch — wrong region");
+    ensure_msg(r->id == borrow_rid, "region_assert_borrow_valid: ID mismatch — another region, or an earlier opening");
     /* Suppress unused-parameter warning when ensure_msg compiles away (NDEBUG
      * without CANON_STRICT). The parameter is genuinely used in debug builds. */
     (void)r;

@@ -53,13 +53,13 @@
  * Lifetime tracking (define CANON_LIFETIME_DEBUG before including):
  * ────────────────────────────────────────────────────────────────────────────
  *   - Embeds a lifetime_t lt field (id + open) on each generated vec type.
- *   - init / empty / alloc / arena_alloc open a fresh lifetime; the ID is
- *     derived from a per-TU monotonic counter XOR'd with the constructor's
- *     local-variable address. The counter ensures successive constructor
- *     calls produce distinct IDs even though the compiler reuses the same
- *     stack slot for the local variable — vec is returned by value and the
- *     bare local-address derivation would collide across consecutive calls,
- *     breaking the substrate's invalidation check on swap.
+ *   - init / empty / alloc / arena_alloc open a fresh lifetime, with an ID
+ *     that no owner has had (core/primitives/lifetime.h). An address would
+ *     not do: vec is returned by value, and the compiler reuses the same
+ *     stack slot for the constructors' local variable, so two vecs made one
+ *     after the other would have one ID, and the substrate's invalidation
+ *     check would miss a swap of the two. A count, and not an address, is
+ *     what tells them apart.
  *   - free CLOSES the lifetime (lt.open = false). Any borrow that captured
  *     this vec's ID will fire require_msg via lifetime_assert_valid() on
  *     the next read.
@@ -134,7 +134,7 @@
     #define VEC_LIFETIME_FIELD_                                         \
         lifetime_t lt; /**< [debug] Lifetime token: id + open */
 
-    /* Per-TU counter used to derive unique lifetime ids.
+    /* The ids: from lifetime.h's generator, by this named call.
      *
      * Why not just use (uintptr_t)&v?
      *   Vec is a value type — init/empty/alloc/arena_alloc all stamp the
@@ -144,33 +144,33 @@
      *   copy out of the constructor, the caller's vecs end up with identical
      *   ids — defeating the substrate's invalidation check on swap.
      *
-     * The counter is a `static` inside a `static inline` function, so each
-     * translation unit has its own copy and increments are TU-local. Two
-     * vecs constructed in the same TU get different ids; vecs constructed
-     * in different TUs get ids from independent counters but mixed with
-     * the local-variable address, making cross-TU collisions vanishingly
-     * unlikely.
+     * Its counter is a `static` inside a `static inline` function, so each
+     * translation unit has its own copy and increments are TU-local. An id
+     * holds the count, and in its upper half the address of the counter,
+     * which says which TU's it is. So no two vecs get one id, constructed
+     * in the same TU or in different ones (region_id_t in lifetime.h;
+     * OWN-004).
      *
      * Thread safety: the counter is core/primitives/lifetime.h's, atomic
      * where CANON_LIFETIME_ATOMIC_IDS is 1. Its plain fallback (0) can
      * collide under concurrent constructors; callers on that fallback
      * synchronize construction themselves (docs/thread-safety.md, section 3).
      *
-     * REGION_ID_STATIC (0) is reserved; the counter starts at 1 and the
-     * id derivation never produces 0 (the address term is always non-zero
-     * for any valid stack/heap object, but we ensure the result is non-zero
-     * defensively).
+     * REGION_ID_STATIC (0) is reserved, and the generator never gives it:
+     * the one count at which the two halves of an id would cancel is out of
+     * any program's reach, and it is tested for all the same (VERIFY-021
+     * proves so, at its level 4).
      */
     /* Delegates to the single shared generator in
      * core/primitives/lifetime.h — see docs/thread-safety.md for the
      * concurrency contract on token generation. */
-    static inline region_id_t vec_lifetime_next_id_(void* vp) {
-        return canon_lifetime_next_id_(vp);
+    static inline region_id_t vec_lifetime_next_id_(void) {
+        return canon_lifetime_next_id_();
     }
 
     #define VEC_LIFETIME_OPEN_BODY_(vp)                                 \
         do {                                                            \
-            (vp)->lt.id   = vec_lifetime_next_id_((vp));                \
+            (vp)->lt.id   = vec_lifetime_next_id_();                    \
             (vp)->lt.open = true;                                       \
         } while (0);
     #define VEC_LIFETIME_CLOSE_BODY_(vp)                                \

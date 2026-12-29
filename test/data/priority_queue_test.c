@@ -513,8 +513,8 @@ static void test_struct_type(void)
  * tests in borrow_test.c.
  *
  * Contract per the file docblock:
- *   - pq_init opens the lifetime: lt.open == true, lt.id derived from
- *     a per-TU counter XOR'd with pq's address.
+ *   - pq_init opens the lifetime: lt.open == true, lt.id one that no
+ *     owner has had (core/primitives/lifetime.h).
  *   - PQ has NO destructor — no close test. Lifetime stays open for the
  *     life of the struct.
  *   - RESTAMP on every mutating operation: push, pop, remove_at, heapify.

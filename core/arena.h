@@ -57,8 +57,8 @@
  *
  * Lifetime tracking (define CANON_LIFETIME_DEBUG before including):
  *   - Embeds a lifetime_t lt field (id + open) on the Arena.
- *   - arena_init() opens a fresh lifetime; the ID is derived from a
- *     per-TU counter XOR'd with &arena.
+ *   - arena_init() opens a fresh lifetime, with an ID that no owner has
+ *     had (core/primitives/lifetime.h).
  *   - arena_reset() and arena_reset_secure() RE-STAMP the lifetime ID,
  *     invalidating every borrow that captured the previous ID.
  *   - arena_reset_to(mark) does NOT touch the lifetime — borrows
@@ -246,24 +246,24 @@ static inline ArenaStats arena_stats(const Arena* arena) {
     */
 
     /*@
-      assigns \nothing;
+      // no assigns clause: the generator counts, in a static of its own
       ensures \result != REGION_ID_STATIC;
     */
     /* Delegates to the single shared generator in
      * core/primitives/lifetime.h — see docs/thread-safety.md for the
      * concurrency contract on token generation. */
-    static inline region_id_t arena_lifetime_next_id_(void* ap) {
-        return canon_lifetime_next_id_(ap);
+    static inline region_id_t arena_lifetime_next_id_(void) {
+        return canon_lifetime_next_id_();
     }
 
     #define arena_lifetime_open_(a)                                       \
         do {                                                              \
-            (a)->lt.id   = arena_lifetime_next_id_((a));                  \
+            (a)->lt.id   = arena_lifetime_next_id_();                     \
             (a)->lt.open = true;                                          \
         } while (0)
     #define arena_lifetime_restamp_(a)                                    \
         do {                                                              \
-            (a)->lt.id = arena_lifetime_next_id_((a));                    \
+            (a)->lt.id = arena_lifetime_next_id_();                       \
         } while (0)
     #define arena_lifetime_close_(a)                                      \
         do { (a)->lt.open = false; } while (0)

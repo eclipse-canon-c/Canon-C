@@ -71,6 +71,7 @@
 #ifdef CANON_LIFETIME_DEBUG
 #  include "core/arena.h"           /* Arena, arena_init, arena_reset, ... */
 #  include "core/pool.h"            /* Pool, pool_init, pool_reset, ...    */
+#  include "core/region.h"          /* Region, region_assert_borrow_valid   */
 #  include <setjmp.h>               /* setjmp/longjmp for FIRES/SILENT     */
 #endif
 
@@ -1006,7 +1007,7 @@ static void test_lifetime_get_after_reset_to_silent(void)
  * Pre-OWN-002 (XOR-with-`0x9E3779B97F4A7C15ULL` restamp): two resets
  * cycled the id back to its original value (A -> A^K -> A), silently
  * re-validating a borrow captured at the original id. Post-OWN-002
- * (per-TU counter restamp): every reset draws a fresh id, so two
+ * (a counter's restamp): every reset draws a fresh id, so two
  * resets produce two new ids both distinct from the original. A
  * borrow captured before the first reset must continue to fire on
  * every _get after, no matter how many resets have happened.
@@ -1079,6 +1080,38 @@ static void test_lifetime_pool_double_reset_invalidates(void)
     LT_FIRES(borrowed_bytes_get(&b));
     EXPECT(_lt_cap_fired == 1);
     EXPECT(_lt_cap_msg[0] != '\0');
+}
+
+/* ── A Region opened again: OWN-004 ───────────────────────────────────────── *
+ *
+ * Until OWN-004 a Region's id was its address, whatever the build, so an id
+ * kept from before region_end() passed once the Region was opened again, or
+ * another at its address. region_assert_borrow_valid() is an ensure_msg:
+ * NDEBUG takes it out, and CANON_STRICT keeps it.
+ */
+static void test_region_opened_again_fires(void)
+{
+#if defined(CANON_STRICT) || !defined(NDEBUG)
+    Region      r;
+    region_id_t kept;
+    lt_setup_handler_only();
+
+    region_begin(&r);
+    kept = region_id(&r);
+    LT_SILENT(region_assert_borrow_valid(&r, kept));
+    EXPECT(_lt_cap_fired == 0);
+    region_end(&r);
+    LT_FIRES(region_assert_borrow_valid(&r, kept));
+    EXPECT(_lt_cap_fired == 1);
+
+    region_begin(&r);
+    LT_FIRES(region_assert_borrow_valid(&r, kept));
+    EXPECT(_lt_cap_fired == 1);
+    kept = region_id(&r);
+    LT_SILENT(region_assert_borrow_valid(&r, kept));
+    EXPECT(_lt_cap_fired == 0);
+    region_end(&r);
+#endif
 }
 
 /* ── borrowed_str_get: fires after reset ──────────────────────────────────── *
@@ -1981,6 +2014,7 @@ int main(void)
     test_lifetime_get_after_reset_to_silent();
     test_lifetime_arena_double_reset_invalidates();   /* OWN-002 regression guard */
     test_lifetime_pool_double_reset_invalidates();    /* OWN-002 regression guard */
+    test_region_opened_again_fires();
     test_lifetime_str_get_after_reset_fires();
     test_lifetime_ptr_get_after_reset_fires();
     test_lifetime_slice_int_get_after_reset_fires();

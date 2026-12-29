@@ -998,10 +998,11 @@ jobs:
   # CANON_LIFETIME_DEBUG is the single place where the library performs a
   # read-modify-write on state shared between the CALLER's threads.
   #
-  # WHAT IS AT STAKE. A token is `counter ^ owner-address`. Non-atomically,
-  # two concurrent constructions can read the same counter, so two owners can
-  # receive the same token — and the token is exactly what the borrow checks
-  # compare. A stale borrow then validates against a different live owner:
+  # WHAT IS AT STAKE. A token is a count, beside the address of the counter it
+  # is of (OWN-004). Non-atomically, two concurrent constructions can read the
+  # same count, so two owners receive the same token — and the token is exactly
+  # what the borrow checks compare. A stale borrow then validates against a
+  # different live owner:
   # the check PASSES WHEN IT SHOULD FAIL. The debug mode's whole purpose is
   # defeated, silently, in the unsafe direction. Hence a job for one function.
   #

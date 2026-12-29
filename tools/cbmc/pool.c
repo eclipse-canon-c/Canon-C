@@ -30,8 +30,8 @@
  * reserved again, the arena's offset at its end and nothing after it; a
  * secure one zeroes every byte handed out first, and no other. Under
  * CANON_LIFETIME_DEBUG pool_init opens a token and a reset restamps it,
- * each drawing the pool's next id from lifetime.h's generator, the one
- * lifetime.c states (VERIFY-218), never REGION_ID_STATIC.
+ * each drawing the next id of lifetime.h's generator, the one lifetime.c
+ * states (VERIFY-384), never REGION_ID_STATIC.
  *
  * A precondition pool.h checks at run time, by require_msg: a NULL pool or
  * arena, a size or count of 0. Each harness gives those inputs too, and
@@ -182,34 +182,34 @@ static void arena_as_was(void)
 /* ── Lifetime ids, under CANON_LIFETIME_DEBUG ─────────────────────────── */
 
 #ifdef CANON_LIFETIME_DEBUG
-/* The id lifetime.h's generator gives an owner when its counter is c, as
- * lifetime.c states it (VERIFY-218): c XOR the owner's address, or 1 where
- * that is 0. */
-static region_id_t id_of(region_id_t c, const void *owner)
+/* Is id the one lifetime.h's generator gives next after `last`, as
+ * lifetime.c states it (VERIFY-384): the lower half one more, the upper
+ * half the same, but where the count carries; never REGION_ID_STATIC. Of
+ * ~REGION_ID_STATIC, the guard's, it says no more. */
+static _Bool next_id(region_id_t last, region_id_t id)
 {
-    const region_id_t x = c ^ (region_id_t)(uintptr_t)owner;
-    return x == REGION_ID_STATIC ? (region_id_t)1 : x;
+    if (last == ~REGION_ID_STATIC || id == ~REGION_ID_STATIC) {
+        return true;
+    }
+    return id != REGION_ID_STATIC && (u32)id == (u32)(last + 1u) && ((u32)id == 0u || id >> 32 == last >> 32);
 }
 
-static region_id_t first_;
+static region_id_t last_;
 #endif
 
-/* Before a call that draws an id: a call of the generator on NULL, at
- * address 0, which gives its counter, or 1 where that is 0, as in
- * lifetime.c. */
+/* Before a call that draws an id: the last one drawn before it. */
 static void before_draw(void)
 {
 #ifdef CANON_LIFETIME_DEBUG
-    first_ = canon_lifetime_next_id_(NULL);
+    last_ = canon_lifetime_next_id_();
 #endif
 }
 
-/* The pool's id after it: the generator's next for the pool. */
+/* The pool's id after it: the generator's next. */
 static void drawn(void)
 {
 #ifdef CANON_LIFETIME_DEBUG
-    __CPROVER_assert(pool_.lt.id == id_of(first_ + 1u, &pool_) || (first_ == 1u && pool_.lt.id == id_of(1u, &pool_)),
-                     "an id drawn, the generator's next for the pool, never REGION_ID_STATIC");
+    __CPROVER_assert(next_id(last_, pool_.lt.id), "an id drawn, the generator's next, never REGION_ID_STATIC");
 #endif
 }
 

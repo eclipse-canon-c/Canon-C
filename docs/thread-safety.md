@@ -78,10 +78,10 @@ across the platform/compiler matrix with ASan and UBSan enabled.
 
 ### The defect (fixed 2026-08)
 
-Token generation is `counter ^ owner-address`, where `counter` has static
-storage duration. Until 2026-08 each of the **eleven** ownership-bearing
-modules carried its own byte-identical copy of the generator, each doing a
-plain non-atomic read-modify-write:
+Token generation was `counter ^ owner-address` (until OWN-004, below), where
+`counter` has static storage duration. Until 2026-08 each of the **eleven**
+ownership-bearing modules carried its own byte-identical copy of the
+generator, each doing a plain non-atomic read-modify-write:
 
 ```c
 const region_id_t c_ = counter_;
@@ -89,7 +89,7 @@ counter_++;                       /* data race */
 ```
 
 Two threads constructing owners concurrently can read the same `counter_`.
-Because the token is `counter ^ address`, two owners then receive the
+Because the token was `counter ^ address`, two owners then received the
 **same token** whenever the colliding counter values coincide with the
 address term — and the token is exactly the value the borrow checks
 compare. A stale borrow can therefore validate against a different live
@@ -171,16 +171,21 @@ race and can produce duplicate tokens.** Callers in that configuration must
 serialise construction. `CANON_LIFETIME_ATOMIC_IDS` reports which path is in
 effect.
 
-Two further properties hold on **every** level and are not defects:
+Two further properties hold on **every** level, since OWN-004:
 
+- **No token is given twice**, within the bounds that `lifetime.h` states
+  (`region_id_t`): 2^63 draws in one translation unit, 2^32 between two. A
+  token's lower half is a count, and its upper half the address of the counter
+  it was drawn from.
 - The counter has internal linkage in a header, so there is **one instance
-  per translation unit**, not one per program. Owners constructed in
-  different TUs can draw the same counter value. Token distinctness rests
-  principally on the address term, which is sound for simultaneously live
-  owners because distinct live objects have distinct addresses. The counter
-  is a diversifier, not the identity.
-- Tokens are **not** unique across time. An address may be reused after an
-  owner dies; the counter term makes reuse unlikely rather than impossible.
+  per translation unit**, not one per program, and each starts at 1. The upper
+  half is what keeps two units' tokens apart.
+
+Until then the token was the count XOR the owner's address, and this page said
+of two things that they "are not defects": that owners constructed in
+different units can draw the same count, and that tokens are not unique across
+time. They were: each let a stale borrow pass for a live one. OWN-004 in
+`docs/design-decisions.md` says how, and what a `Region` does without the flag.
 
 ### What is machine-checked, and what stays prose (VERIFY-021)
 
@@ -214,13 +219,13 @@ Two things VERIFY-021 does NOT claim:
   hoisting the variable would verify a different program than the one that
   ships. WP therefore assumes `\everything` and emits a
   `[wp:pedantic-assigns]` warning, which is retained rather than suppressed.
-- **Not distinctness.** Token distinctness is a property over a SEQUENCE of
-  calls; a WP contract speaks about one. It is not merely unproved but false
-  in the strict sense — the `REGION_ID_STATIC` guard maps the xor-cancelling
-  case onto 1, which is also produced directly, so two distinct owners can
-  receive id 1. The rate is negligible and this is not a defect, but the two
-  bullets above about per-TU counters and reuse across time are the operative
-  statement, not an aspiration toward uniqueness.
+- **Not distinctness.** That no token comes twice is a property over a
+  SEQUENCE of calls; a WP contract speaks about one. CBMC checks two calls in
+  a row, for every count (`tools/cbmc/lifetime.c`), and `lifetime_test` and
+  `separate_compilation_test` check it by running, in one unit and in two.
+  (Until OWN-004 it was false, in the strict sense too: the
+  `REGION_ID_STATIC` guard mapped the xor-cancelling case onto 1, which is
+  also produced directly.)
 
 ### What CI checks, and what it deliberately does not
 
@@ -247,9 +252,10 @@ path, 2 on the fallback) and is what the job uses for that direction.
 ## 4. Per-module notes
 
 - **`arena.h`, `pool.h`, `region.h`** — no internal state beyond the caller's
-  object. `region_end()` invokes registered hook functions; if a hook
-  touches state shared with other threads, that obligation is the *hook
-  author's*, not the library's.
+  object, but for §3's counter with `CANON_LIFETIME_DEBUG`: these three and the
+  containers then draw their IDs from it. `region_end()` invokes registered
+  hook functions; if a hook touches state shared with other threads, that
+  obligation is the *hook author's*, not the library's.
 - **Containers** (`vec`, `deque`, `hashmap`, `priority_queue`, `bitset`,
   `stringbuf`, `array`, `stack`, `queue`, `range`) — caller-owned buffers,
   no internal locking, single-owner.
@@ -320,3 +326,4 @@ those modules on several threads.
 | 2026-08 | Eleven private lifetime-token generators unified into `canon_lifetime_next_id_()`; false `assigns \nothing` contracts removed; race measured and documented; this file created. |
 | 2026-08 | First fix was C11-only and therefore unreachable in a C99 project — corrected to the four-level ladder (MISRA-DEV-018) so the atomic path reaches the shipped configuration. Added `test/concurrency/lifetime_token_test.c` and the `lifetime-token-concurrency` CI job. |
 | 2026-12 | `algo/`, `data/convenience/` and `util/` read and given their notes in §4, and the ThreadX adapter in §5 (VERIFY-381). |
+| 2026-12 | No token given twice: a count and its counter's address, for `Region` too; §3's "not defects" corrected (OWN-004, VERIFY-384). |

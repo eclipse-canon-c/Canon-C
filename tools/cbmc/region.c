@@ -13,7 +13,8 @@
  * slot; resets the arena attached when it was called, whatever a hook
  * stores, as arena.h says arena_reset does; and leaves the Region closed,
  * with no hook and no arena, its id kept. region_begin opens a Region, its
- * id its address; region_attach_arena, region_register and
+ * id its address, or under CANON_LIFETIME_DEBUG the generator's next
+ * (OWN-004); region_attach_arena, region_register and
  * region_set_parent change what they say and nothing else; the queries
  * give the fields, or what each says for NULL; lifetime_assert_valid and
  * the region_assert_ pair accept exactly the borrows they say are valid.
@@ -26,10 +27,11 @@
  * "strict" (NDEBUG and CANON_STRICT), where they check again; "no_parent"
  * (CANON_NO_REGION_PARENT), where region_set_parent is absent and
  * region_has_parent is false; and "debug" (CANON_ARENA_DEBUG and
- * CANON_LIFETIME_DEBUG), where region_end's reset also clears the arena's
- * counters and draws the arena's next id from lifetime.h's generator, the
- * one lifetime.c states (VERIFY-218). The control: a false claim, which
- * CBMC must refute on each path.
+ * CANON_LIFETIME_DEBUG), where region_begin draws the Region's id from
+ * lifetime.h's generator, and region_end's reset clears the arena's
+ * counters too and draws the arena's, each the next one, as lifetime.c
+ * states it (VERIFY-384). The control: a false claim, which CBMC must
+ * refute on each path.
  */
 
 #include "core/region.h"
@@ -114,25 +116,26 @@ static void arena_unchanged(const Arena *a, const Arena *was)
 }
 
 #ifdef CANON_LIFETIME_DEBUG
-/* The id lifetime.h's generator gives an owner when its counter is c, as
- * lifetime.c states it (VERIFY-218): c XOR the owner's address, or 1 where
- * that is 0. */
-static region_id_t id_of(region_id_t c, const void *owner)
+/* Is id the one lifetime.h's generator gives next after `last`, as
+ * lifetime.c states it (VERIFY-384): the lower half one more, the upper
+ * half the same, but where the count carries; never REGION_ID_STATIC. Of
+ * ~REGION_ID_STATIC, the guard's, it says no more. */
+static _Bool next_id(region_id_t last, region_id_t id)
 {
-    const region_id_t x = c ^ (region_id_t)(uintptr_t)owner;
-    return x == REGION_ID_STATIC ? (region_id_t)1 : x;
+    if (last == ~REGION_ID_STATIC || id == ~REGION_ID_STATIC) {
+        return true;
+    }
+    return id != REGION_ID_STATIC && (u32)id == (u32)(last + 1u) && ((u32)id == 0u || id >> 32 == last >> 32);
 }
 
-static region_id_t first_;
+static region_id_t last_;
 #endif
 
-/* Before a call that may draw an id: a call of the generator on NULL, at
- * address 0, which gives its counter, or 1 where that is 0, as in
- * lifetime.c. */
+/* Before a call that may draw an id: the last one drawn before it. */
 static void before_draw(void)
 {
 #ifdef CANON_LIFETIME_DEBUG
-    first_ = canon_lifetime_next_id_(NULL);
+    last_ = canon_lifetime_next_id_();
 #endif
 }
 
@@ -148,8 +151,7 @@ static void reset(const Arena *a, const Arena *was)
     __CPROVER_assert(a->alloc_count == 0u && a->peak == 0u, "its counters cleared");
 #endif
 #ifdef CANON_LIFETIME_DEBUG
-    __CPROVER_assert(a->lt.open == was->lt.open
-                     && (a->lt.id == id_of(first_ + 1u, a) || (first_ == 1u && a->lt.id == id_of(1u, a))),
+    __CPROVER_assert(a->lt.open == was->lt.open && next_id(last_, a->lt.id),
                      "its next id drawn from the generator, its token as open as it was");
 #endif
 }
@@ -271,11 +273,16 @@ void harness_region_begin(void)
     any_region(&region_);
     Region *r = nondet_bool() ? NULL : &region_;
     expect(r == NULL);
+    before_draw();
     region_begin(r);
     returned();
     __CPROVER_assert(region_.open && region_.arena == NULL && region_.num_hooks == 0u, "open, with no arena and no hook");
+#ifdef CANON_LIFETIME_DEBUG
+    __CPROVER_assert(next_id(last_, region_.id), "its id the generator's next, never REGION_ID_STATIC");
+#else
     __CPROVER_assert(region_.id == (region_id_t)(uintptr_t)&region_ && region_.id != REGION_ID_STATIC,
                      "its id its address, never REGION_ID_STATIC");
+#endif
 }
 
 void harness_region_end(void)

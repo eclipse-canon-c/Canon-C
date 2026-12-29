@@ -15,7 +15,7 @@ runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-247).
 | `tools/cbmc/compare.c` | `core/primitives/compare.h`, twenty-four functions | `portable`: its one path, no builtin | `cpachecker-compare`, held (VERIFY-234) |
 | `tools/cbmc/ptr.c` | `core/primitives/ptr.h`, twenty-one functions | `portable`: its one path | `cpachecker-ptr`, held (VERIFY-241) |
 | `tools/cbmc/contract.c` | `core/primitives/contract.h`, three functions | `hosted`; `freestanding`: `-DCANON_FREESTANDING`, without `contract_default_handler` or its harness | `cpachecker-contract`, held (VERIFY-241), but three overflow runs left out |
-| `tools/cbmc/lifetime.c` | `core/primitives/lifetime.h`, one function | `c11`: C11's atomics, `-std=c11`; `gnu`: GCC's `__atomic_fetch_add`; `plain`: `-DCANON_LIFETIME_NO_ATOMICS`; each `-DCANON_LIFETIME_DEBUG`. Its counter, a static, starts at its initializer, 1, where CBMC's `--nondet-static` starts it anywhere | `cpachecker-lifetime`: `plain` held (VERIFY-241), but its control left out; `c11` and `gnu` measured (VERIFY-240), where CPAchecker stops with an exception |
+| `tools/cbmc/lifetime.c` | `core/primitives/lifetime.h`, one function | `c11`: C11's atomics, `-std=c11`; `gnu`: GCC's `__atomic_fetch_add`; `plain`: `-DCANON_LIFETIME_NO_ATOMICS`; each `-DCANON_LIFETIME_DEBUG`. Its counter, a static, starts at its initializer, 1, where CBMC's `--nondet-static` starts it anywhere | `cpachecker-lifetime`: `plain` held (VERIFY-241), its control too since VERIFY-384; `c11` and `gnu` measured (VERIFY-240), where CPAchecker stops with an exception |
 | `tools/cbmc/memory.c` | `core/memory.h` | `hosted`; CBMC's `--malloc-may-fail` has no counterpart here | `cpachecker-memory`, measured (VERIFY-242); its source read since `shim.h` declares CBMC's own primitives (VERIFY-243); measured under predicate analysis too (VERIFY-244), in a job of its own (VERIFY-245); held there, but what reached 900 s left out and five set aside, and its signed-overflow check held (VERIFY-247) |
 | `tools/cbmc/arena.c` | `core/arena.h` | `release`; `debug`: `-DCANON_ARENA_DEBUG -DCANON_LIFETIME_DEBUG`; `debug_plain`: those and `-DCANON_LIFETIME_NO_ATOMICS`, a path CBMC does not take (VERIFY-243) | `cpachecker-arena`: `release` and `debug_plain` held (VERIFY-243, VERIFY-244), but six undecided on each; `debug` measured (VERIFY-242) |
 | `tools/cbmc/pool.c` | `core/pool.h` | `release`; `debug` and `debug_plain`, as `arena.c`'s | `cpachecker-pool`: `release` and `debug_plain` held (VERIFY-243, VERIFY-244), but four undecided on each; `debug` measured (VERIFY-242) |
@@ -226,11 +226,11 @@ run, with the record that measured it UNKNOWN there: `contract.c`'s
 `harness_contract_default_handler` and `harness_contract_fail_` on
 `hosted`, and `harness_contract_fail_` on `freestanding`, "incomplete
 analysis" in about 2 s (VERIFY-240). `CONTROLS_OUT` names a control a
-path cannot refute here, not run, its notice "the control left out
-(VERIFY-241)": `lifetime.c`'s on `plain`, whose claim is false for a
-counter CBMC's `--nondet-static` gives and holds from the counter's
-initializer, 1, where CPAchecker starts it (VERIFY-241, the author's
-choice). A run without a verdict shows the first line that says why,
+path cannot refute here, not run, its notice "the control left out". It
+names none since VERIFY-384. Until then it had `lifetime.c`'s on `plain`,
+whose claim was false for a counter CBMC's `--nondet-static` gives and held
+from the counter's initializer, 1, where CPAchecker starts it (VERIFY-241,
+the author's choice). A run without a verdict shows the first line that says why,
 CPAchecker's "Error: ..." or a Java exception's (VERIFY-241), and for an
 exception its first two frames, CPAchecker's own first frame and the
 first exception it says caused it; a control not refuted where it should

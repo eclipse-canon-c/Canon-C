@@ -227,24 +227,25 @@ now excluded from the coverage *run*, and untouched files stop moving.
   the rules and is not a qualified checker. For certification, a qualified
   tool (Polyspace, LDRA, PC-lint, Parasoft) is required. The workflow says
   this at the job that produces the number.
-- **Not a defect-free library.** It claims that 69 findings remain, and a
-  70th as a 32-bit platform (53 at the campaign's close; 54 with
+- **Not a defect-free library.** It claims that 70 findings remain, and a
+  71st as a 32-bit platform (53 at the campaign's close; 54 with
   VERIFY-031's axiom declaration; 55 since VERIFY-044; 66 since VERIFY-054;
   57 since VERIFY-068; 58 since VERIFY-163; 62 since VERIFY-177; 63 since
   VERIFY-178; 66 since VERIFY-330; 69 since VERIFY-334; 68 since
-  VERIFY-339; 69 since VERIFY-356, see the note under the next
-  heading), each one classified, and that the instrument producing that number is itself tested
+  VERIFY-339; 69 since VERIFY-356; 70 since VERIFY-384, see the note under
+  the next heading), each one classified, and that the instrument producing
+  that number is itself tested
   — the `canary/misra_canary.h` carries three intentional violations and the
   job fails if they are not detected, because a silently-broken addon
   otherwise reports a fake-green zero.
-- **Not that the remaining 69 are a backlog.** See below.
+- **Not that the remaining 70 are a backlog.** See below.
 
 ---
 
 ## The remaining 53, and why they are not a to-do list
 
-**Current count: 69**, and 70 as a 32-bit platform (since 2026-12-25; the
-`misra` job's annotations read `real 69` and `real 70`). The steps from the
+**Current count: 70**, and 71 as a 32-bit platform (since 2026-12-29; the
+`misra` job's annotations read `real 70` and `real 71`). The steps from the
 53 described here:
 - 54 (2026-10-02, VERIFY-031): one more 21.2, so the `21.2 x2` block below
   is `x3`.
@@ -323,11 +324,18 @@ now excluded from the coverage *run*, and untouched files stop moving.
   scan of the library alone sees a public function used, and only in its
   own file: a fourth 8.7 there (MISRA-TOOL-007). The 70 are 23 deviations
   and 47 findings that are not violations. Predicted from local scans.
+- 70, and 71 as a 32-bit platform (2026-12-29, VERIFY-384): a lifetime id
+  says which counter it was drawn from by that counter's address (OWN-004),
+  an integer made of an object's address in `lifetime.h`: a third 11.4
+  (MISRA-DEV-023). It took the owner's address before, a `const void *`'s,
+  which is rule 11.6's and suppressed for the project (MISRA-DEV-010). The
+  71 are 24 deviations and the same 47 findings that are not violations.
+  Predicted from local scans.
 
 The blocks below, and the rest of this section, describe the 53 at the
 campaign's close; VERIFY-068's table gives each of the 57, VERIFY-163
 the 58th, VERIFY-177 the 59th to the 62nd, and VERIFY-178 the 63rd.
-`tools/misra/pins.txt` has the 70 of today, each with its record.
+`tools/misra/pins.txt` has the 71 of today, each with its record.
 
 The largest blocks, from the CI #1202 report:
 
@@ -430,7 +438,7 @@ each was established after a specific failure:
 | Why is finding X acceptable? | `deviations.md` — MISRA-DEV-001..029, MISRA-TOOL-001..007, MISRA-SCAN-001, MISRA-CFG-001 |
 | What does WP prove, and what does it not? | `verification.md`, and the VERIFY records of `deviations.md` |
 | What is the coverage, and when did it move? | `traceability.md` — including the History table |
-| Why is the API shaped this way? | `design-decisions.md` — API-001..005, OWN-001..003 |
+| Why is the API shaped this way? | `design-decisions.md` — API-001..005, OWN-001..004 |
 | What happened across the campaign? | this file |
 
 There is no CHANGELOG. What a program written for v1.3.0 has to change is in

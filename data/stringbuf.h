@@ -148,8 +148,8 @@ extern int vsnprintf(char *s, size_t n, const char *format, va_list arg);
  * ────────────────────────────────────────────────────────────────────────────
  *   - Embeds a lifetime_t lt field (id + open) on the StringBuf.
  *   - stringbuf_init_arena() and stringbuf_init_buffer() open a fresh
- *     lifetime; the ID is derived from a per-TU monotonic counter XOR'd
- *     with &sb. Borrows constructed via stringbuf_as_borrowed_str(),
+ *     lifetime, with an ID that no owner has had (core/primitives/
+ *     lifetime.h). Borrows constructed via stringbuf_as_borrowed_str(),
  *     stringbuf_as_borrowed_bytes(), or stringbuf_buffer_as_borrowed_bytes()
  *     capture this ID.
  *   - stringbuf_close() CLOSES the lifetime (lt.open = false). Any
@@ -352,8 +352,8 @@ typedef struct {
 
      stringbuf_lifetime_open_(sb)
        Called by stringbuf_init_arena and stringbuf_init_buffer. Draws a
-       fresh id from the per-TU monotonic counter (XOR'd with &sb for
-       cross-TU diversity) and marks the lifetime open.
+       fresh id from lifetime.h's generator, which gives none twice
+       (OWN-004), and marks the lifetime open.
 
      stringbuf_lifetime_close_(sb)
        Called by stringbuf_close. Marks the lifetime closed, which makes
@@ -370,20 +370,20 @@ typedef struct {
    ════════════════════════════════════════════════════════════════════════════ */
 
 #ifdef CANON_LIFETIME_DEBUG
-    /* Per-TU counter used to derive unique lifetime ids.
+    /* The ids: from lifetime.h's generator, by this named call.
      *
-     * The counter is a `static` inside a `static inline` function, so
+     * Its counter is a `static` inside a `static inline` function, so
      * each translation unit has its own copy and increments are TU-local.
-     * Two StringBufs initialized in the same TU get different ids;
-     * StringBufs initialized in different TUs get ids from independent
-     * counters but mixed with the struct address, making cross-TU
-     * collisions vanishingly unlikely. Same pattern as vec / deque /
-     * pq / hashmap / dynvec / smallvec / dynstring / bitset.
+     * An id holds the count, and in its upper half the address of the
+     * counter, which says which TU's it is. So no two StringBufs get one
+     * id, initialized in the same TU or in different ones (OWN-004). The
+     * same ids serve vec / deque / pq / hashmap / dynvec / smallvec /
+     * dynstring / bitset, Arena, Pool and Region.
      *
-     * StringBuf's init functions take the struct by pointer (not by
-     * value), so the caller's StringBuf has a stable address that the
-     * counter mixes with cleanly. The counter still adds essential
-     * diversity: it guarantees that sequential init / close / init
+     * Why the struct's address would not do: StringBuf's init functions
+     * take the struct by pointer (not by value), so a StringBuf
+     * initialized again has the address it had. The count tells the two
+     * apart: it guarantees that sequential init / close / init
      * cycles on the same StringBuf slot produce different ids, so
      * borrows captured before close cannot silently re-validate against
      * the post-init StringBuf.
@@ -392,21 +392,21 @@ typedef struct {
      * CANON_LIFETIME_ATOMIC_IDS is 1. Its plain fallback (0) can collide
      * under concurrent init or close (docs/thread-safety.md, section 3).
      *
-     * REGION_ID_STATIC (0) is reserved; the counter starts at 1 and the
-     * id derivation never produces 0 defensively.
+     * REGION_ID_STATIC (0) is reserved, and the generator never gives it
+     * (VERIFY-021 proves so, at its level 4).
      */
     /* Delegates to the single shared generator in
      * core/primitives/lifetime.h — see docs/thread-safety.md for the
      * concurrency contract on token generation. */
-    static inline region_id_t stringbuf_lifetime_next_id_(void* sbp) {
-        return canon_lifetime_next_id_(sbp);
+    static inline region_id_t stringbuf_lifetime_next_id_(void) {
+        return canon_lifetime_next_id_();
     }
 #endif
 
 /*@ assigns \nothing; */
 static inline void stringbuf_lifetime_open_(StringBuf* sb) {
 #ifdef CANON_LIFETIME_DEBUG
-    sb->lt.id   = stringbuf_lifetime_next_id_(sb);
+    sb->lt.id   = stringbuf_lifetime_next_id_();
     sb->lt.open = true;
 #endif
     (void)sb;
@@ -437,7 +437,7 @@ static inline void stringbuf_lifetime_close_(StringBuf* sb) {
  * @post On success: sb->data[0] == '\0', sb->len == 0, sb->capacity == initial_cap
  *
  * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token on success.
- * The ID is derived from a per-TU counter XOR'd with &sb. Borrows
+ * No owner has had its ID (core/primitives/lifetime.h). Borrows
  * constructed via _as_borrowed_* carry this ID. On allocation failure
  * the lifetime is NOT opened — the StringBuf is left in an uninitialized
  * state and any borrow read against it would fire (captured_id stays 0

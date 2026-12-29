@@ -70,11 +70,11 @@
  * ────────────────────────────────────────────────────────────────────────────
  *   - Embeds a lifetime_t lt field (id + open) on the DynString.
  *   - dynstring_init(), dynstring_with_capacity(), and dynstring_from() open
- *     a fresh lifetime; the ID is derived from a per-TU monotonic counter
- *     XOR'd with &s. The counter is necessary because DynString constructors
+ *     a fresh lifetime, with an ID that no owner has had (core/primitives/
+ *     lifetime.h). An address would not do: DynString constructors
  *     return by value — the compiler reuses the same stack slot for
- *     consecutive constructor calls, and the bare &s derivation would
- *     collide across calls, breaking invalidation on subsequent struct
+ *     consecutive constructor calls, and two DynStrings would have one
+ *     ID, breaking invalidation on subsequent struct
  *     copies or swaps.
  *   - dynstring_ensure_capacity() and dynstring_shrink_to_fit() RESTAMP the
  *     lifetime ID conditionally — only when realloc actually moves the
@@ -206,8 +206,8 @@ typedef struct {
 
      dynstring_lifetime_open_(s)
        Called by init, with_capacity, and from. Draws a fresh id from
-       the per-TU monotonic counter (XOR'd with &s for cross-TU
-       diversity) and marks the lifetime open.
+       lifetime.h's generator, which gives none twice (OWN-004),
+       and marks the lifetime open.
 
      dynstring_lifetime_restamp_(s)
        Called by ensure_capacity and shrink_to_fit when realloc moves
@@ -226,7 +226,7 @@ typedef struct {
    ════════════════════════════════════════════════════════════════════════════ */
 
 #ifdef CANON_LIFETIME_DEBUG
-    /* Per-TU counter used to derive unique lifetime ids.
+    /* The ids: from lifetime.h's generator, by this named call.
      *
      * Why not just use (uintptr_t)s?
      *   dynstring_init() / with_capacity() / from() return by value — the
@@ -235,13 +235,13 @@ typedef struct {
      *   two DynStrings declared back-to-back end up with identical ids —
      *   defeating invalidation on subsequent struct copies or swaps.
      *
-     * The counter is a `static` inside a `static inline` function, so
+     * Its counter is a `static` inside a `static inline` function, so
      * each translation unit has its own copy and increments are TU-local.
-     * Two DynStrings constructed in the same TU get different ids;
-     * DynStrings constructed in different TUs get ids from independent
-     * counters but mixed with the local-variable address, making
-     * cross-TU collisions vanishingly unlikely. Same pattern as vec /
-     * deque / pq / hashmap / dynvec / smallvec.
+     * An id holds the count, and in its upper half the address of the
+     * counter, which says which TU's it is. So no two DynStrings get one
+     * id, constructed in the same TU or in different ones (OWN-004). The
+     * same ids serve vec / deque / pq / hashmap / dynvec / smallvec, and
+     * the others that lifetime.h names.
      *
      * The counter also makes restamp collision-proof: previously the
      * restamp XOR'd a constant into the id, which could cycle
@@ -255,20 +255,20 @@ typedef struct {
      * fallback synchronize construction themselves
      * (docs/thread-safety.md, section 3).
      *
-     * REGION_ID_STATIC (0) is reserved; the counter starts at 1 and the
-     * id derivation never produces 0 defensively.
+     * REGION_ID_STATIC (0) is reserved, and the generator never gives it
+     * (VERIFY-021 proves so, at its level 4).
      */
     /* Delegates to the single shared generator in
      * core/primitives/lifetime.h — see docs/thread-safety.md for the
      * concurrency contract on token generation. */
-    static inline region_id_t dynstring_lifetime_next_id_(void* sp) {
-        return canon_lifetime_next_id_(sp);
+    static inline region_id_t dynstring_lifetime_next_id_(void) {
+        return canon_lifetime_next_id_();
     }
 #endif
 
 static inline void dynstring_lifetime_open_(DynString* s) {
 #ifdef CANON_LIFETIME_DEBUG
-    s->lt.id   = dynstring_lifetime_next_id_(s);
+    s->lt.id   = dynstring_lifetime_next_id_();
     s->lt.open = true;
 #endif
     (void)s;
@@ -279,7 +279,7 @@ static inline void dynstring_lifetime_open_(DynString* s) {
  * approach which could cycle (x ^ K ^ K == x) across grow-then-shrink. */
 static inline void dynstring_lifetime_restamp_(DynString* s) {
 #ifdef CANON_LIFETIME_DEBUG
-    s->lt.id = dynstring_lifetime_next_id_(s);
+    s->lt.id = dynstring_lifetime_next_id_();
 #endif
     (void)s;
 }
@@ -394,9 +394,9 @@ static inline bool dynstring_ensure_capacity(DynString* s, usize min_cap) {
  *
  * @post result.data == NULL, result.len == 0, result.cap == 0
  *
- * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token. The ID
- * is derived from a per-TU counter XOR'd with the returned struct's
- * address — borrows constructed against this DynString carry this ID.
+ * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token, with an
+ * ID that no owner has had (core/primitives/lifetime.h). Borrows
+ * constructed against this DynString carry this ID.
  *
  * Performance:
  * - Time: O(1)

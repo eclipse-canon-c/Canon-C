@@ -113,8 +113,8 @@
  * Lifetime tracking (define CANON_LIFETIME_DEBUG before including):
  * ────────────────────────────────────────────────────────────────────────────
  *   - Embeds a lifetime_t lt field (id + open) on the Bitset.
- *   - bitset_init() opens a fresh lifetime; the ID is derived from a per-TU
- *     monotonic counter XOR'd with &bs. Borrows constructed via
+ *   - bitset_init() opens a fresh lifetime, with an ID that no owner has
+ *     had (core/primitives/lifetime.h). Borrows constructed via
  *     bitset_as_borrowed_bytes() capture this ID.
  *   - bitset_close() CLOSES the lifetime (lt.open = false). Any
  *     borrowed_bytes captured prior to close fires require_msg via
@@ -375,8 +375,8 @@ typedef struct {
    the Bitset lifecycle:
 
      bitset_lifetime_open_(bs)
-       Called by bitset_init. Draws a fresh id from the per-TU monotonic
-       counter (XOR'd with &bs for cross-TU diversity) and marks the
+       Called by bitset_init. Draws a fresh id from lifetime.h's
+       generator, which gives none twice (OWN-004), and marks the
        lifetime open.
 
      bitset_lifetime_close_(bs)
@@ -394,21 +394,21 @@ typedef struct {
    ════════════════════════════════════════════════════════════════════════════ */
 
 #ifdef CANON_LIFETIME_DEBUG
-    /* Per-TU counter used to derive unique lifetime ids.
+    /* The ids: from lifetime.h's generator, by this named call.
      *
-     * The counter is a `static` inside a `static inline` function, so
+     * Its counter is a `static` inside a `static inline` function, so
      * each translation unit has its own copy and increments are TU-local.
-     * Two Bitsets initialized in the same TU get different ids; Bitsets
-     * initialized in different TUs get ids from independent counters but
-     * mixed with the struct address, making cross-TU collisions
-     * vanishingly unlikely. Same pattern as vec / deque / pq / hashmap /
-     * dynvec / smallvec / dynstring.
+     * An id holds the count, and in its upper half the address of the
+     * counter, which says which TU's it is. So no two Bitsets get one id,
+     * initialized in the same TU or in different ones (OWN-004). The same
+     * ids serve vec / deque / pq / hashmap / dynvec / smallvec /
+     * dynstring, Arena, Pool and Region.
      *
-     * Unlike the convenience containers that return by value (and where
-     * the compiler may reuse stack slots across constructor calls), the
-     * Bitset constructor takes the struct by pointer — so the caller's
-     * Bitset has a stable address that the counter mixes with cleanly.
-     * The counter still adds essential diversity: it guarantees that
+     * Why the struct's address would not do: the Bitset constructor takes
+     * the struct by pointer, so a Bitset initialized again, or another
+     * that comes to stand where one stood, a local one in a function
+     * called twice, has the address the first one had.
+     * The count tells them apart: it guarantees that
      * sequential init / close / init cycles on the same Bitset slot
      * produce different ids, so borrows captured before close cannot
      * silently re-validate against the post-init Bitset.
@@ -417,14 +417,14 @@ typedef struct {
      * CANON_LIFETIME_ATOMIC_IDS is 1. Its plain fallback (0) can collide
      * under concurrent init or close (docs/thread-safety.md, section 3).
      *
-     * REGION_ID_STATIC (0) is reserved; the counter starts at 1 and the
-     * id derivation never produces 0 defensively.
+     * REGION_ID_STATIC (0) is reserved, and the generator never gives it
+     * (VERIFY-021 proves so, at its level 4).
      */
     /* Delegates to the single shared generator in
      * core/primitives/lifetime.h — see docs/thread-safety.md for the
      * concurrency contract on token generation. */
-    static inline region_id_t bitset_lifetime_next_id_(void* bsp) {
-        return canon_lifetime_next_id_(bsp);
+    static inline region_id_t bitset_lifetime_next_id_(void) {
+        return canon_lifetime_next_id_();
     }
 #endif
 
@@ -437,7 +437,7 @@ typedef struct {
 */
 static inline void bitset_lifetime_open_(Bitset* bs) {
 #ifdef CANON_LIFETIME_DEBUG
-    bs->lt.id   = bitset_lifetime_next_id_(bs);
+    bs->lt.id   = bitset_lifetime_next_id_();
     bs->lt.open = true;
 #endif
     (void)bs;
@@ -532,8 +532,8 @@ static inline void bitset_clear_padding(borrowed(Bitset*) bs) {
  * @pre capacity > 0
  * @post All bits cleared, bs ready to use
  *
- * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token. The ID
- * is derived from a per-TU counter XOR'd with &bs. Borrows constructed
+ * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token, with an
+ * ID that no owner has had (core/primitives/lifetime.h). Borrows constructed
  * via bitset_as_borrowed_bytes carry this ID.
  *
  * Performance: O(n/64) — clears backing words

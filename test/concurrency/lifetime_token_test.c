@@ -26,15 +26,15 @@
  * add_test(), for the same reason the MC/DC cover TUs are not.
  *
  * ── What is being tested ──────────────────────────────────────────────────
- * A token is `counter ^ owner-address`. Done non-atomically, two threads
- * constructing owners concurrently can read the same counter; two owners can
- * then receive the SAME token, and the token is exactly the value the borrow
- * checks compare. A stale borrow can validate against a different live owner
- * — the check passes when it should fail. See docs/thread-safety.md §3.
+ * A token is a count, beside the address of the counter it is of (OWN-004).
+ * Done non-atomically, two threads constructing owners concurrently can read
+ * the same count; two owners then receive the SAME token, and the token is
+ * exactly the value the borrow checks compare. A stale borrow can validate
+ * against a different live owner — the check passes when it should fail. See
+ * docs/thread-safety.md §3.
  *
- * The owner address is deliberately held FIXED across all threads, so that
- * the address term cannot mask a counter collision. This is a stress test of
- * the counter, not a simulation of realistic construction.
+ * This is a stress test of the counter, not a simulation of realistic
+ * construction.
  *
  * ── What is gated, and what is only reported ──────────────────────────────
  * GATED: on an atomic path (CANON_LIFETIME_ATOMIC_IDS == 1) the duplicate
@@ -74,7 +74,6 @@
 #define TOTAL (THREADS * PER_THREAD)
 
 static region_id_t   tokens[TOTAL];
-static int           shared_owner;      /* fixed address, on purpose */
 static pthread_barrier_t start_gate;
 
 static void* worker(void* arg)
@@ -85,7 +84,7 @@ static void* worker(void* arg)
        than about the library. */
     (void)pthread_barrier_wait(&start_gate);
     for (int i = 0; i < PER_THREAD; i++) {
-        tokens[(k * PER_THREAD) + i] = canon_lifetime_next_id_(&shared_owner);
+        tokens[(k * PER_THREAD) + i] = canon_lifetime_next_id_();
     }
     return NULL;
 }

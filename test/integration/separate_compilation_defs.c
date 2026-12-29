@@ -54,3 +54,15 @@ result_bool_Error sep_add_positive(int* acc, const int* elem, void* ctx) {
     *acc += *elem;
     return result_bool_Error_ok(true);
 }
+
+#include "core/region.h"
+CANON_C_LINKAGE_ void sep_region_ids(region_id_t* ids, int n);
+
+void sep_region_ids(region_id_t* ids, int n) {
+    for (int i = 0; i < n; i++) {
+        Region r;
+        region_begin(&r);
+        ids[i] = region_id(&r);
+        region_end(&r);
+    }
+}

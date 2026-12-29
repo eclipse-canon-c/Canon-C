@@ -244,3 +244,10 @@ yet (the plan, above).
   its new value, and returns `Ok(false)`, where the map is at its load
   limit too; there it returned `ERR_CAPACITY_EXCEEDED` and changed
   nothing. A new key is refused there, as before (VERIFY-356).
+- **`core/region.h`'s `region_begin`**, in a build with
+  `CANON_LIFETIME=debug`, gives the Region another ID each time it opens it,
+  where it gave its address: a borrow from before `region_end` fails
+  `region_assert_borrow_valid` from then on, though the Region be open again.
+  In other builds the ID is the address as before, and the header says what
+  that lets pass. No lifetime ID of a debug build is given twice (OWN-004,
+  VERIFY-384).

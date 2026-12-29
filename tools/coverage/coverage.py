@@ -23,8 +23,8 @@ driver.
 
 8 · Records runs check, and tools/doc_tables.py compares the tables of
 docs/traceability.md with the pins. A count changes with a record that says
-why. Measured first, as every pin here was: the report does not fail the job
-until a record sets ENFORCE.
+why. Measured first (VERIFY-382), as every pin here was, and held since
+VERIFY-384, the author's choice: a file that is not as pinned fails the job.
 """
 import os
 import re
@@ -34,7 +34,7 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 PINS = os.path.join(HERE, 'pins.txt')
-ENFORCE = False    # VERIFY-382 measures
+ENFORCE = True     # VERIFY-384; VERIFY-382 measured
 
 
 def read_pins():

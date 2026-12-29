@@ -33,6 +33,9 @@
  * VERIFY-335: a Result the same way, which no test had built either.
  *
  * VERIFY-339: algo/'s macros and slice functions on those declarations.
+ *
+ * OWN-004: the lifetime ids of two translation units, which have a counter
+ * each. Nothing had compared them.
  */
 #define CANON_CONTRACT_IMPL
 #include "separate_compilation_api.h"
@@ -187,6 +190,31 @@ static void test_result(void) {
     EXPECT(result_SepTask_SepError_unwrap_or(lost, t).id == 7);
 }
 
+/* With CANON_LIFETIME_DEBUG no id is given twice, in one unit or in two. Both
+ * counters start at 1, and a local Region of either unit may stand where one
+ * of the other stood: until OWN-004 such a pair had one id. */
+static void own_region_ids(region_id_t* ids, int n) {
+    for (int i = 0; i < n; i++) {
+        Region r;
+        region_begin(&r);
+        ids[i] = region_id(&r);
+        region_end(&r);
+    }
+}
+
+static void test_ids_of_two_units(void) {
+    enum { N = 32 };
+    region_id_t ids[2 * N];
+    own_region_ids(ids, N);
+    sep_region_ids(ids + N, N);
+    for (int i = 0; i < 2 * N; i++) {
+        EXPECT(ids[i] != REGION_ID_STATIC);
+#ifdef CANON_LIFETIME_DEBUG
+        for (int j = i + 1; j < 2 * N; j++) { EXPECT(ids[i] != ids[j]); }
+#endif
+    }
+}
+
 int main(void) {
     test_result();
     test_vec();
@@ -195,6 +223,7 @@ int main(void) {
     test_algo_order();
     test_algo_elements();
     test_algo_macros();
+    test_ids_of_two_units();
     if (g_failures) { printf("FAIL  separate_compilation_test  (%d failure(s))\n", g_failures); return 1; }
     printf("OK  separate_compilation_test  (all assertions passed)\n");
     return 0;

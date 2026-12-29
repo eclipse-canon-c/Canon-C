@@ -41,8 +41,8 @@ is CPAchecker's entry function in turn:
                           starts at its initializer, 1, here, where
                           CBMC's --nondet-static starts it anywhere;
                           measured (VERIFY-240),
-                          plain held but its control, which CONTROLS_OUT
-                          names (VERIFY-241); c11 and gnu measured, where
+                          plain held (VERIFY-241), its control too
+                          (VERIFY-384); c11 and gnu measured, where
                           CPAchecker stops with an exception
 
     tools/cbmc/algo.c     algo/'s eight *_impl.h, measured (VERIFY-371);
@@ -153,9 +153,9 @@ choice): each harness must be TRUE, and the control FALSE at its line,
 "integer overflow in line N" where N is its a + 1's. It leaves out the
 harnesses OVERFLOW_UNDECIDED names too, contract.c's three it measured
 UNKNOWN (VERIFY-241, the author's choice). A control CONTROLS_OUT names
-is not run, and its notice says "left out": lifetime.c's on plain, whose
-claim holds from the counter's initializer (VERIFY-241, the author's
-choice).
+is not run, and its notice says "left out": none since VERIFY-384.
+Until then lifetime.c's on plain, whose claim held from the counter's
+initializer (VERIFY-241, the author's choice).
 
 "run --analysis NAME" runs a unit ANALYZED names under that configuration
 of ANALYSES, not the default, measured, every harness and the control
@@ -526,13 +526,12 @@ OVERFLOW_UNDECIDED = {
     ('tools/cbmc/contract.c', 'freestanding', 'harness_contract_fail_'): 'VERIFY-240',
 }
 # The controls left out, each with the record that leaves it out: a
-# control a path cannot refute here. lifetime.c's: its claim is false for
-# a counter CBMC's --nondet-static gives, and holds from the counter's
-# initializer, 1, where CPAchecker starts it (VERIFY-240; VERIFY-241, the
-# author's choice).
-CONTROLS_OUT = {
-    ('tools/cbmc/lifetime.c', 'plain', 'control_false_claim'): 'VERIFY-241',
-}
+# control a path cannot refute here. None. lifetime.c's was, on plain
+# (VERIFY-241, the author's choice): its claim was false for a counter
+# CBMC's --nondet-static gives, and held from the counter's initializer,
+# 1, where CPAchecker starts it. The claim it makes since VERIFY-384 is
+# false from there too.
+CONTROLS_OUT = {}
 # The harnesses whose verdict is reported and holds nothing, each with the
 # record that measures it: (unit, path, harness) -> record. bits.c's
 # harness_bits_popcount, measured by VERIFY-230, is held TRUE since

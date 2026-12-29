@@ -931,8 +931,8 @@ static void test_struct_all_functions(void)
  * require_msg via lifetime_assert_valid) is covered in borrow_test.c.
  *
  * Contract per the file docblock:
- *   - init and empty open the lifetime: lt.open == true, lt.id derived
- *     from a per-TU counter so successive constructor calls produce
+ *   - init and empty open the lifetime: lt.open == true, lt.id one that
+ *     no owner has had, so successive constructor calls produce
  *     distinct ids even though empty() returns by value.
  *   - Deque has NO destructor — no close test. Lifetime stays open for
  *     the life of the struct. Callers must ensure all borrows die before
@@ -975,7 +975,7 @@ static void test_lifetime_swap_exchanges_tokens(void)
 
     region_id_t a_id_before = a.lt.id;
     region_id_t b_id_before = b.lt.id;
-    EXPECT(a_id_before != b_id_before); /* per-TU counter guarantees uniqueness */
+    EXPECT(a_id_before != b_id_before); /* no id is given twice */
 
     deque_int_swap(&a, &b);
 

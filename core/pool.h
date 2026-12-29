@@ -101,8 +101,8 @@
  * Lifetime tracking (define CANON_LIFETIME_DEBUG before including):
  * ────────────────────────────────────────────────────────────────────────────
  *   - Embeds a lifetime_t lt field (id + open) on the Pool.
- *   - pool_init() opens a fresh lifetime; the ID is derived from a
- *     per-TU counter XOR'd with &pool. See "Internal: lifetime
+ *   - pool_init() opens a fresh lifetime, with an ID that no owner has
+ *     had (core/primitives/lifetime.h). See "Internal: lifetime
  *     helpers" below.
  *   - pool_reset() and pool_reset_secure() RE-STAMP the pool's lifetime ID,
  *     invalidating every borrow that captured the previous ID. Borrow
@@ -254,31 +254,31 @@ typedef struct {
    XOR-with-`0x9E3779B97F4A7C15ULL` for _restamp_. The XOR-with-constant
    approach cycled after two resets (A -> A^K -> A), silently re-validating
    a borrow captured at the original id. OWN-002 migrated both _open_ and
-   _restamp_ to the per-TU counter pattern used by every Phase 3+ container.
-   See arena.h's matching helper and docs/design-decisions.md OWN-001 §4 /
-   OWN-002.
+   _restamp_ to the counter that every container draws from, and since
+   OWN-004 no id is given twice, in one translation unit or in two. See
+   arena.h's matching helper and docs/design-decisions.md.
    ════════════════════════════════════════════════════════════════════════════ */
 
 #ifdef CANON_LIFETIME_DEBUG
     /*@
-      assigns \nothing;
+      // no assigns clause: the generator counts, in a static of its own
       ensures \result != REGION_ID_STATIC;
     */
     /* Delegates to the single shared generator in
      * core/primitives/lifetime.h — see docs/thread-safety.md for the
      * concurrency contract on token generation. */
-    static inline region_id_t pool_lifetime_next_id_(void* pp) {
-        return canon_lifetime_next_id_(pp);
+    static inline region_id_t pool_lifetime_next_id_(void) {
+        return canon_lifetime_next_id_();
     }
 
     #define pool_lifetime_open_(p)                                        \
         do {                                                              \
-            (p)->lt.id   = pool_lifetime_next_id_((p));                   \
+            (p)->lt.id   = pool_lifetime_next_id_();                      \
             (p)->lt.open = true;                                          \
         } while (0)
     #define pool_lifetime_restamp_(p)                                     \
         do {                                                              \
-            (p)->lt.id = pool_lifetime_next_id_((p));                     \
+            (p)->lt.id = pool_lifetime_next_id_();                        \
         } while (0)
     #define pool_lifetime_close_(p)                                       \
         do { (p)->lt.open = false; } while (0)
@@ -742,7 +742,7 @@ static inline cbytes_t pool_reserved_cbytes(const Pool* pool) {
  * @post All pointers returned by pool_alloc() / pool_get() are invalid
  *
  * Lifetime (CANON_LIFETIME_DEBUG): re-stamps the pool's lifetime ID with a
- * fresh draw from the per-TU counter, invalidating every borrow captured
+ * fresh draw from the generator's counter, invalidating each one captured
  * before this call. Multiple resets produce distinct ids — no cycling.
  */
 /*@

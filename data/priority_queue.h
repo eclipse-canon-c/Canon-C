@@ -253,10 +253,10 @@
  *     is inherited transparently by every DEFINE_PRIORITY_QUEUE(T) typed
  *     wrapper — typed wrappers just contain `PriorityQueue _pq` and read
  *     `h->_pq.lt` exactly like any other field.
- *   - pq_init opens a fresh lifetime. The ID is derived from a per-TU
- *     monotonic counter XOR'd with the constructor's address (same pattern
- *     as vec/deque — defensive against any future shift to a value-return
- *     constructor shape).
+ *   - pq_init opens a fresh lifetime, with an ID that no owner has had
+ *     (core/primitives/lifetime.h), as vec's and deque's are. It does not
+ *     depend on where the struct stands: a queue initialized again at the
+ *     same address gets another.
  *   - PriorityQueue has NO destructor. The buffer is caller-owned and the
  *     struct is caller-allocated; there is no hook on which to call close.
  *     The lifetime stays open for the life of the struct. Use-of-PQ-
@@ -343,25 +343,25 @@
     #define PQ_LIFETIME_FIELD_ \
         lifetime_t lt; /**< [debug] Lifetime token: id + open */
 
-    /* Per-TU counter used to derive unique lifetime ids.
+    /* The ids: from lifetime.h's generator, by this named call.
      *
-     * The counter ensures successive id derivations within a TU produce
-     * distinct values. The XOR with the struct address adds cross-TU
-     * diversity. Used by both open (on pq_init) and restamp (on every
+     * The generator counts its draws, one counter in each TU, and an id
+     * holds the count and which counter it is of, so none comes twice
+     * (OWN-004). Used by both open (on pq_init) and restamp (on every
      * mutating operation).
      *
      * No thread-safety guarantee — concurrent construction or concurrent
      * mutation requires external synchronization, the same constraint
      * that applies to every Canon-C container.
      *
-     * REGION_ID_STATIC (0) is reserved; the counter starts at 1 and the
-     * derivation is defensively guarded against producing 0.
+     * REGION_ID_STATIC (0) is reserved, and the generator never gives it
+     * (VERIFY-021 proves so, at its level 4).
      */
     /* Delegates to the single shared generator in
      * core/primitives/lifetime.h — see docs/thread-safety.md for the
      * concurrency contract on token generation. */
-    static inline region_id_t pq_lifetime_next_id_(void* pqp) {
-        return canon_lifetime_next_id_(pqp);
+    static inline region_id_t pq_lifetime_next_id_(void) {
+        return canon_lifetime_next_id_();
     }
 #else
     #define PQ_LIFETIME_FIELD_  /* empty */
@@ -398,12 +398,12 @@ typedef struct {
 #ifdef CANON_LIFETIME_DEBUG
     /** @brief Opens a fresh lifetime token on the queue (called by pq_init). */
     static inline void pq_lifetime_open_(PriorityQueue* pq) {
-        pq->lt.id   = pq_lifetime_next_id_(pq);
+        pq->lt.id   = pq_lifetime_next_id_();
         pq->lt.open = true;
     }
     /** @brief Derives a new id, invalidating any prior borrows. */
     static inline void pq_lifetime_restamp_(PriorityQueue* pq) {
-        pq->lt.id = pq_lifetime_next_id_(pq);
+        pq->lt.id = pq_lifetime_next_id_();
         /* lt.open stays true — restamp is not destruction */
     }
 #else
@@ -902,8 +902,8 @@ static inline void pq_sift_down_(borrowed(PriorityQueue*) pq, usize i) {
  * @post pq->len == 0
  * @post pq->capacity == capacity
  *
- * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token. The ID is
- * derived from a per-TU counter XOR'd with pq's address — borrows constructed
+ * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token, with an ID
+ * that no owner has had (core/primitives/lifetime.h). Borrows constructed
  * against this queue carry this ID.
  *
  * Performance: O(1)

@@ -109,9 +109,9 @@ J.3.7).
   buffer;
 - check address arithmetic for overflow: `ptr_offset`, `ptr_offset_const`
   and `ptr_retreat`;
-- name a region by its address: `region_begin`, and under
-  `CANON_LIFETIME_DEBUG`, the lifetime token's mixing in
-  `core/primitives/lifetime.h`.
+- name a region by its address: `region_begin`; and under
+  `CANON_LIFETIME_DEBUG`, name the counter that a lifetime ID was drawn from,
+  by the low 32 bits of its address (`core/primitives/lifetime.h`).
 
 It converts integers back to pointers in `ptr_align_up` and
 `ptr_align_down`, which round an address and return the pointer to it.
@@ -121,7 +121,9 @@ space: the bytes of an object have consecutive addresses; an address inside
 an object converts back to the pointer to that byte; two objects' address
 ranges do not overlap; and an object of type `T` sits at a multiple of
 `T`'s alignment. Naming a region needs less: distinct pointers give distinct
-integers, which C guarantees wherever `uintptr_t` exists (7.18.1.4).
+integers, which C guarantees wherever `uintptr_t` exists (7.18.1.4). Naming a
+counter needs the low 32 bits to differ, as they do between two objects less
+than 4 GiB apart in that flat address space.
 
 32-bit MSVC places some objects below their type's alignment: it aligns a
 64-bit member at 8 in a struct, but keeps its stack at 4 bytes and aligns

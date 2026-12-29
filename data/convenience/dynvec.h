@@ -67,11 +67,11 @@
  * ────────────────────────────────────────────────────────────────────────────
  *   - Embeds a lifetime_t lt field (id + open) on each dynvec_##type instance.
  *   - dynvec_##type##_init() and dynvec_##type##_with_capacity() open a fresh
- *     lifetime; the ID is derived from a per-TU monotonic counter XOR'd with
- *     &v. The counter is necessary because dynvec constructors return by
+ *     lifetime, with an ID that no owner has had (core/primitives/
+ *     lifetime.h). An address would not do: dynvec constructors return by
  *     value — the compiler reuses the same stack slot for consecutive
- *     constructor calls, and the bare &v derivation would collide across
- *     calls, breaking invalidation on subsequent struct copies or swaps.
+ *     constructor calls, and two dynvecs would have one ID, breaking
+ *     invalidation on subsequent struct copies or swaps.
  *   - dynvec_##type##_grow() and dynvec_##type##_shrink_to_fit() RESTAMP the
  *     lifetime ID conditionally — only when realloc actually moves the
  *     buffer. Operations that don't trigger reallocation (push when cap is
@@ -230,7 +230,7 @@
    ════════════════════════════════════════════════════════════════════════════ */
 
 #ifdef CANON_LIFETIME_DEBUG
-    /* Per-TU counter used to derive unique lifetime ids.
+    /* The ids: from lifetime.h's generator, by this named call.
      *
      * Why not just use (uintptr_t)vp?
      *   dynvec_##type##_init() and with_capacity() return by value — the
@@ -239,13 +239,13 @@
      *   two dynvecs declared back-to-back end up with identical ids —
      *   defeating invalidation on subsequent struct copies or swaps.
      *
-     * The counter is a `static` inside a `static inline` function, so
+     * Its counter is a `static` inside a `static inline` function, so
      * each translation unit has its own copy and increments are TU-local.
-     * Two dynvecs constructed in the same TU get different ids; dynvecs
-     * constructed in different TUs get ids from independent counters but
-     * mixed with the local-variable address, making cross-TU collisions
-     * vanishingly unlikely. Same pattern as vec / deque / pq / hashmap /
-     * smallvec / dynstring.
+     * An id holds the count, and in its upper half the address of the
+     * counter, which says which TU's it is. So no two dynvecs get one id,
+     * constructed in the same TU or in different ones (OWN-004). The same
+     * ids serve vec / deque / pq / hashmap / smallvec / dynstring, and the
+     * others that lifetime.h names.
      *
      * This helper is shared across every DEFINE_DYNVEC instantiation in
      * a TU. Two dynvec types in the same TU draw from the same counter,
@@ -263,21 +263,21 @@
      * fallback synchronize construction themselves
      * (docs/thread-safety.md, section 3).
      *
-     * REGION_ID_STATIC (0) is reserved; the counter starts at 1 and the
-     * id derivation never produces 0 defensively.
+     * REGION_ID_STATIC (0) is reserved, and the generator never gives it
+     * (VERIFY-021 proves so, at its level 4).
      */
     /* Delegates to the single shared generator in
      * core/primitives/lifetime.h — see docs/thread-safety.md for the
      * concurrency contract on token generation. */
-    static inline region_id_t dynvec_lifetime_next_id_(void* vp) {
-        return canon_lifetime_next_id_(vp);
+    static inline region_id_t dynvec_lifetime_next_id_(void) {
+        return canon_lifetime_next_id_();
     }
 
     #define DYNVEC_LIFETIME_FIELD_                                      \
         lifetime_t lt; /**< [debug] Lifetime token: id + open */
     #define DYNVEC_LIFETIME_OPEN_BODY_(vp)                              \
         do {                                                            \
-            (vp)->lt.id   = dynvec_lifetime_next_id_((vp));            \
+            (vp)->lt.id   = dynvec_lifetime_next_id_();                \
             (vp)->lt.open = true;                                       \
         } while (0);
     /* Restamp draws a fresh id from the per-TU counter — guaranteed
@@ -286,7 +286,7 @@
      * across grow-then-shrink. */
     #define DYNVEC_LIFETIME_RESTAMP_BODY_(vp)                           \
         do {                                                            \
-            (vp)->lt.id = dynvec_lifetime_next_id_((vp));              \
+            (vp)->lt.id = dynvec_lifetime_next_id_();                  \
         } while (0);
     #define DYNVEC_LIFETIME_CLOSE_BODY_(vp)                             \
         do { (vp)->lt.open = false; } while (0);
@@ -340,7 +340,7 @@ CANON_COPYABLE_(type) typedef struct { \
    Internal: lifetime helpers (per-instantiation, compiled away in release) \
    ════════════════════════════════════════════════════════════════════════════ \
    See file docblock for the full contract. Summary: \
-     - _open_:    draws fresh id from the per-TU counter (XOR'd with &v). \
+     - _open_:    draws a fresh id, which no owner has had (OWN-004). \
                   Used by constructors. \
      - _restamp_: draws another fresh id from the same counter. Used by \
                   grow / shrink when realloc moves the buffer. Guaranteed \
@@ -420,9 +420,9 @@ static inline bool dynvec_##type##_grow(dynvec_##type* v, usize min_cap) { \
  * \
  * @post result.data == NULL, result.len == 0, result.cap == 0 \
  * \
- * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token. The ID is \
- * derived from a per-TU counter XOR'd with the returned struct's address — \
- * borrows constructed against this dynvec carry this ID. \
+ * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token, with an \
+ * ID that no owner has had (core/primitives/lifetime.h). Borrows \
+ * constructed against this dynvec carry this ID. \
  * \
  * Performance: \
  * - Time: O(1) \

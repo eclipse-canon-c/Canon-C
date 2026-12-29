@@ -67,6 +67,33 @@ usable on this code today:
 Sources: [its page](https://ropas.snu.ac.kr/sparrowberry) and [Sparrow's
 repository](https://github.com/prosyslab/sparrow).
 
+## Valex: a program's executable against CompCert's assembly
+
+CompCert is proved from C to the assembly code it prints; the assembler and
+the linker come after that, unproved. Valex (AbsInt) checks what they did,
+for one program: it disassembles an executable that CompCert compiled, linked
+statically and in full, and compares it with the assembly CompCert had
+made, each function's instructions, each symbol's address, each global
+variable's size and initial value, and the section each stands in. It has
+versions for PowerPC and for Arm. It is not run here:
+
+- it checks a finished program, and Canon-C is a library of headers. Here it
+  could check the binaries of the tests, which would tell a user nothing of
+  their own program;
+- it reads only what CompCert compiled, and CompCert is one of many compilers
+  that Canon-C is used with;
+- it is a commercial tool.
+
+It is for a project that builds its own program with CompCert, for one of
+those two targets. There it closes the chain: the proofs here are of the C,
+CompCert keeps what the C means down to the assembly, and Valex finds that
+assembly in the executable.
+
+Sources: [CompCert's structure](https://www.absint.com/compcert/structure.htm),
+and Valex's factsheets, [for
+PowerPC](https://www.absint.com/factsheets/factsheet_valex_ppc_web.pdf) and
+[for Arm](https://www.absint.com/factsheets/factsheet_valex_arm_web.pdf).
+
 ## Foundational verification (issue #12)
 
 Foundational verification proves the code in a proof assistant

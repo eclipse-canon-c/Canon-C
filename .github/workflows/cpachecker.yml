@@ -62,6 +62,8 @@ name: "19 · CPAchecker"
 # out; lifetime.h's plain path but its control, which a counter from its
 # initializer cannot refute, left out; lifetime.h's c11 and gnu paths,
 # where CPAchecker stops with an exception, still measured.
+# VERIFY-384 holds that control too: its claim, that two calls give one id,
+# is false from the counter's initializer as well (OWN-004).
 # VERIFY-242: the allocators, as the author chose (2026-12-11): memory.h,
 # arena.h, pool.h, region.h, slice.h and ownership.h on CBMC's paths, both
 # checks, measured in six jobs whose steps cannot fail them, each within a

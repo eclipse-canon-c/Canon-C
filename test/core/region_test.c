@@ -110,11 +110,14 @@ static void test_begin_sets_open(void)
     region_end(&r);
 }
 
-static void test_begin_id_is_address(void)
+/* The Region's address, or with CANON_LIFETIME_DEBUG one of the generator's. */
+static void test_begin_id(void)
 {
     Region r;
     region_begin(&r);
+#ifndef CANON_LIFETIME_DEBUG
     EXPECT(r.id == (region_id_t)(uintptr_t)&r);
+#endif
     EXPECT(r.id != REGION_ID_STATIC);
     region_end(&r);
 }
@@ -473,9 +476,60 @@ static void test_reuse_after_end(void)
 
     region_begin(&r);
     EXPECT(region_is_open(&r));
-    EXPECT(r.id == (region_id_t)(uintptr_t)&r);
+    EXPECT(r.id != REGION_ID_STATIC);
     region_end(&r);
     EXPECT(!region_is_open(&r));
+}
+
+/* An id kept from before region_end(): a borrow has it. With
+ * CANON_LIFETIME_DEBUG no later opening has it, of the same Region or of
+ * another at its address, so region_assert_borrow_valid() fires, as
+ * borrow_test.c shows. Without the flag the id is the address, and each
+ * opening has it: the limit that region.h's "ID design" states (OWN-004). */
+static void test_id_of_an_earlier_opening(void)
+{
+    Region      r;
+    region_id_t first;
+    region_id_t again;
+    region_id_t other;
+
+    region_begin(&r);
+    first = region_id(&r);
+    region_end(&r);
+    region_begin(&r);
+    again = region_id(&r);
+    region_end(&r);
+    memset(&r, 0xA5, sizeof(r));   /* the memory used for something else */
+    region_begin(&r);
+    other = region_id(&r);
+    region_end(&r);
+#ifdef CANON_LIFETIME_DEBUG
+    EXPECT(again != first);
+    EXPECT(other != first);
+    EXPECT(other != again);
+#else
+    EXPECT(again == first);
+    EXPECT(other == first);
+#endif
+}
+
+/* One Region open throughout, and one opened a thousand times beside it: the
+ * two never have one id, so a borrow of the one never passes for the other. */
+static void test_ids_of_regions_open_together(void)
+{
+    Region outer;
+    Region inner;
+    u32    i;
+    int    met = 0;
+
+    region_begin(&outer);
+    for (i = 0; i < 1000u; i++) {
+        region_begin(&inner);
+        if (region_id(&inner) == region_id(&outer)) { met = 1; }
+        region_end(&inner);
+    }
+    region_end(&outer);
+    EXPECT(met == 0);
 }
 
 /* ── REGION_ID_STATIC ────────────────────────────────────────────────────── */
@@ -595,7 +649,7 @@ int main(void)
 {
     /* region_begin */
     test_begin_sets_open();
-    test_begin_id_is_address();
+    test_begin_id();
     test_begin_clears_arena();
     test_begin_clears_hooks();
     test_begin_two_regions_distinct_ids();
@@ -638,6 +692,8 @@ int main(void)
 
     /* reuse */
     test_reuse_after_end();
+    test_id_of_an_earlier_opening();
+    test_ids_of_regions_open_together();
 
     /* REGION_ID_STATIC */
     test_region_id_static_is_zero();

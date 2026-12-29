@@ -46,8 +46,8 @@
  * Lifetime tracking (define CANON_LIFETIME_DEBUG before including):
  * ────────────────────────────────────────────────────────────────────────────
  *   - Embeds a lifetime_t lt field on the hashmap struct.
- *   - hashmap_init opens a fresh lifetime. The ID is derived from a per-TU
- *     counter XOR'd with the struct's address (same pattern as vec/deque/PQ).
+ *   - hashmap_init opens a fresh lifetime, with an ID that no owner has had
+ *     (core/primitives/lifetime.h), as vec's, deque's and PQ's are.
  *   - Hashmap has NO destructor. The buffer is caller-owned and the struct
  *     is caller-allocated; there is no hook on which to call close. The
  *     lifetime stays open for the life of the struct — use-after-out-of-
@@ -267,8 +267,8 @@ typedef struct {
  * No thread-safety guarantee on concurrent construction or mutation —
  * the same constraint that applies to every other Canon-C container.
  *
- * REGION_ID_STATIC (0) is reserved; the counter starts at 1 and the
- * derivation is defensively guarded against producing 0.
+ * REGION_ID_STATIC (0) is reserved, and the generator never gives it
+ * (VERIFY-021 proves so, at its level 4).
  * ========================================================================= */
 
 #ifdef CANON_LIFETIME_DEBUG
@@ -277,8 +277,8 @@ typedef struct {
     /* Delegates to the single shared generator in
      * core/primitives/lifetime.h — see docs/thread-safety.md for the
      * concurrency contract on token generation. */
-    static inline region_id_t hm_lifetime_next_id_(void* mp) {
-        return canon_lifetime_next_id_(mp);
+    static inline region_id_t hm_lifetime_next_id_(void) {
+        return canon_lifetime_next_id_();
     }
 #endif
 #endif
@@ -293,11 +293,11 @@ typedef struct {
 
 #ifdef CANON_LIFETIME_DEBUG
     HASHMAP_LINKAGE void HM_LIFETIME_OPEN_(HASHMAP_TYPE_NAME* map) {
-        map->lt.id   = hm_lifetime_next_id_(map);
+        map->lt.id   = hm_lifetime_next_id_();
         map->lt.open = true;
     }
     HASHMAP_LINKAGE void HM_LIFETIME_RESTAMP_(HASHMAP_TYPE_NAME* map) {
-        map->lt.id = hm_lifetime_next_id_(map);
+        map->lt.id = hm_lifetime_next_id_();
         /* lt.open stays true — restamp is not destruction */
     }
 #else

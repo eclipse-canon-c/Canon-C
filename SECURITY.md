@@ -63,9 +63,10 @@ change for it (`RELEASES.md`, "Since v1.3.0").
 ## What counts as a vulnerability in Canon-C
 
 Canon-C is a header-only library with no runtime, no daemon, no network
-surface, and no global state beyond a single replaceable contract handler. It
-does not process untrusted input on its own — it is linked into programs that
-do. The useful question is therefore not "can Canon-C be attacked" but
+surface, and no global state beyond a single replaceable contract handler (and,
+with `CANON_LIFETIME=debug`, the counters its lifetime IDs come from). It does
+not process untrusted input on its own — it is linked into programs that do.
+The useful question is therefore not "can Canon-C be attacked" but
 **"can a Canon-C safety mechanism fail to hold while appearing to hold."**
 
 Two classes matter.
@@ -83,8 +84,11 @@ delegated the check. Examples:
 - An arena or pool that returns overlapping, misaligned, or out-of-capacity
   regions, or whose reset leaves reachable stale pointers it claims to have
   invalidated.
-- A borrow-validity check (`region_assert_borrow_valid`) that reports a borrow
-  live after its region has closed.
+- A borrow-validity check (`region_assert_borrow_valid`,
+  `lifetime_assert_valid`) that reports a borrow live after its owner's
+  lifetime has ended, beyond the one case `core/region.h` states: without
+  `CANON_LIFETIME=debug`, a borrow from before `region_end` passes again once
+  its region is open again ("ID design").
 - A precondition compiled out under a configuration where the documentation
   says it remains active.
 
@@ -168,7 +172,9 @@ These may help you judge whether something you have found is in scope:
   on caller-supplied buffers and never call `malloc`. Heap use is reached only
   through `mem_alloc()` and `data/convenience/` (dynvec, smallvec, dynstring).
 - **No global mutable state** except the contract handler pointer, which is
-  installed once via `contract_set_handler()`.
+  installed once via `contract_set_handler()`, and with
+  `CANON_LIFETIME=debug` the counters of `core/primitives/lifetime.h`, one a
+  translation unit.
 - **Configuration changes behaviour.** `CANON_NO_REQUIRE`, `NDEBUG`,
   `CANON_STRICT`, `CANON_LIFETIME=debug`, and the `*_FORCE_FALLBACK` macros
   each change which checks are present at runtime. A report is much easier to

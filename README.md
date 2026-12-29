@@ -1899,6 +1899,12 @@ Three enforcement levels — no code changes needed between them:
 The `...` represents real programs where borrowed values travel far
 from their source — exactly where stale borrows become invisible bugs.
 
+The assertion fires while the region is closed. Once the same region is
+open again, it tells an old borrow from a new one only in a build with
+`CANON_LIFETIME=debug`, where each opening has an ID of its own; without
+it, a region's ID is its address. So let no borrow, and no saved
+`region_id()`, outlive `region_end` (`core/region.h`, "ID design").
+
 ---
 
 ## Usage

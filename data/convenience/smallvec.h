@@ -77,11 +77,11 @@
  *   - Embeds a lifetime_t lt field (id + open) on each smallvec_##type
  *     instance.
  *   - smallvec_##type##_init() and smallvec_##type##_init_arena() open a
- *     fresh lifetime; the ID is derived from a per-TU monotonic counter
- *     XOR'd with &v. The counter is necessary because the constructors
+ *     fresh lifetime, with an ID that no owner has had (core/primitives/
+ *     lifetime.h). An address would not do: the constructors
  *     return by value — the compiler reuses the same stack slot for
- *     consecutive constructor calls, so the bare &v derivation would
- *     collide across calls.
+ *     consecutive constructor calls, so two smallvecs would have one
+ *     ID.
  *   - smallvec_##type##_spill() RESTAMPS the lifetime ID unconditionally —
  *     the buffer always moves at spill time (inline_buf address ≠ heap or
  *     arena address), so the old/new pointer comparison that dynvec and
@@ -206,7 +206,7 @@
    ════════════════════════════════════════════════════════════════════════════ */
 
 #ifdef CANON_LIFETIME_DEBUG
-    /* Per-TU counter used to derive unique lifetime ids.
+    /* The ids: from lifetime.h's generator, by this named call.
      *
      * Why not just use (uintptr_t)vp?
      *   smallvec_##type##_init() returns by value, and smallvec_##type##_free()
@@ -217,9 +217,9 @@
      *   The docstring promises "freed-and-reused gets a fresh ID"; the
      *   per-TU counter makes that guaranteed instead of probabilistic.
      *
-     * The counter is a `static` inside a `static inline` function, so each
-     * translation unit has its own copy and increments are TU-local. Same
-     * pattern as vec / deque / pq / hashmap / dynvec / dynstring.
+     * Its counter is a `static` inside a `static inline` function, one in
+     * each translation unit, and an id holds the count and which counter it
+     * is of, so none comes twice, in one TU or in two (OWN-004).
      *
      * This helper is shared across every DEFINE_SMALLVEC instantiation in
      * a TU. Two smallvec types in the same TU draw from the same counter,
@@ -236,21 +236,21 @@
      * fallback synchronize construction themselves
      * (docs/thread-safety.md, section 3).
      *
-     * REGION_ID_STATIC (0) is reserved; the counter starts at 1 and the
-     * id derivation never produces 0 defensively.
+     * REGION_ID_STATIC (0) is reserved, and the generator never gives it
+     * (VERIFY-021 proves so, at its level 4).
      */
     /* Delegates to the single shared generator in
      * core/primitives/lifetime.h — see docs/thread-safety.md for the
      * concurrency contract on token generation. */
-    static inline region_id_t smallvec_lifetime_next_id_(void* vp) {
-        return canon_lifetime_next_id_(vp);
+    static inline region_id_t smallvec_lifetime_next_id_(void) {
+        return canon_lifetime_next_id_();
     }
 
     #define SMALLVEC_LIFETIME_FIELD_                                    \
         lifetime_t lt; /**< [debug] Lifetime token: id + open */
     #define SMALLVEC_LIFETIME_OPEN_BODY_(vp)                            \
         do {                                                            \
-            (vp)->lt.id   = smallvec_lifetime_next_id_((vp));          \
+            (vp)->lt.id   = smallvec_lifetime_next_id_();              \
             (vp)->lt.open = true;                                       \
         } while (0);
     /* Restamp draws a fresh id from the per-TU counter — guaranteed
@@ -259,7 +259,7 @@
      * contract robust to future changes. */
     #define SMALLVEC_LIFETIME_RESTAMP_BODY_(vp)                         \
         do {                                                            \
-            (vp)->lt.id = smallvec_lifetime_next_id_((vp));            \
+            (vp)->lt.id = smallvec_lifetime_next_id_();                \
         } while (0);
     #define SMALLVEC_LIFETIME_CLOSE_BODY_(vp)                           \
         do { (vp)->lt.open = false; } while (0);
@@ -323,7 +323,7 @@ CANON_COPYABLE_(type) typedef struct { \
    Internal: lifetime helpers (per-instantiation, compiled away in release) \
    ════════════════════════════════════════════════════════════════════════════ \
    See file docblock for the full contract. Summary: \
-     - _open_:    draws fresh id from the per-TU counter (XOR'd with &v). \
+     - _open_:    draws a fresh id, which no owner has had (OWN-004). \
                   Used by both constructors. \
      - _restamp_: draws another fresh id from the same counter. Used by \
                   spill. Unconditional — the buffer always moves at spill \
@@ -358,9 +358,9 @@ static inline void smallvec_##type##_lifetime_close_(smallvec_##type* v) { \
  * @post v.data == NULL, v.len == 0, v.cap == (INLINE_CAP) \
  * @post v.using_inline == true, v.arena == NULL \
  * \
- * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token. The ID \
- * is derived from a per-TU counter XOR'd with the returned struct's \
- * address — borrows constructed against this smallvec carry this ID. \
+ * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token, with an \
+ * ID that no owner has had (core/primitives/lifetime.h). Borrows \
+ * constructed against this smallvec carry this ID. \
  * \
  * Performance: O(1), no heap allocation \
  */ \

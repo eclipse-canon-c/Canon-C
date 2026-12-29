@@ -5253,6 +5253,16 @@ when `counter ^ address == 1`. Demonstrated: owner `0x7` at call 7 and owner
 defect**. It is recorded because a reader may otherwise assume uniqueness, and
 because it fixes the boundary of what the contract can say.
 
+> **Note (2026-12-29, OWN-004).** It was one. The id was wrong to rest on the
+> owner's address at all: two owners had one id whenever their counts differed
+> as their addresses did, and of two `Arena`s side by side one came to have the
+> other's after 48 to 80 initializations; and the first owners of two
+> translation units had one id if they stood at one address. An id is now the
+> count and, in its upper half, the address of the counter it is of
+> (VERIFY-384). L1's guard fires at one count alone, 2^32 times the low half of
+> that address, and gives `~REGION_ID_STATIC`: no id comes twice in one unit
+> before 2^63 calls. The contract is the same, and so are its goals.
+
 ### Relation to the composition result
 
 **None, and the entry should not be cited in that argument.** The include
@@ -8516,6 +8526,11 @@ which takes the owner's address into its ID. The misra job's command
 without this suppression finds 11 Rule 11.6 casts at VERIFY-059's
 baseline (ptr.h 7, memory.h 3, lifetime.h 1) and 17 after it, the six
 added in ptr.h.
+
+**Note (2026-12-29, VERIFY-384).** lifetime.h's is gone: a token takes the
+address of its counter now, a pointer to an object, which is rule 11.4's
+(MISRA-DEV-023), and 16 are left.
+
 ## MISRA-DEV-011: Rule 21.1 — _POSIX_C_SOURCE feature-test macro protocol (util/stopwatch.h)
 
 | ID | Date | Scope | Category |
@@ -8905,6 +8920,12 @@ instruments accesses instead of sampling outcomes and gives a deterministic
 two-way signal (0 races atomic, 2 races fallback), so it is what the job
 gates the fallback direction on.
 
+**Note (2026-12-29, OWN-004).** The token is no longer `counter ^
+owner-address`: it is the count and, in its upper half, the counter's own
+address (VERIFY-384). At level 4 two threads that read one count are given
+one token wherever their owners stand; before, two owners at two addresses
+were not. The table's fixed address changes nothing now.
+
 ## MISRA-DEV-017: Rule 2.3 — the C99 static-assertion idiom
 
 | ID | Date | Scope | Category |
@@ -9022,11 +9043,15 @@ its address is aligned for the slot type (VERIFY-054 H1). WP proves
 
 | ID | Date | Scope | Category |
 |----|------|-------|----------|
-| MISRA-DEV-023 | 2026-11-11 | 2 sites: `data/hashmap/hashmap_impl.h:412` (`HM_INIT_`'s alignment test), `core/region.h:462` (`region_begin`'s id) | Advisory rule; design deviation (VERIFY-068) |
+| MISRA-DEV-023 | 2026-11-11 | 3 sites: `data/hashmap/hashmap_impl.h:412` (`HM_INIT_`'s alignment test), `core/region.h:495` (`region_begin`'s id, without `CANON_LIFETIME_DEBUG`) and, since VERIFY-384, `core/primitives/lifetime.h:335` (which counter a lifetime id is of) | Advisory rule; design deviation (VERIFY-068) |
 
 **Description**: `hashmap_init` tests the buffer's alignment by its address
 value, `(uintptr_t)buf.ptr % align`; `region_begin` gives a region its
-address as its id, `(region_id_t)(uintptr_t)r`, as its contract states.
+address as its id, `(region_id_t)(uintptr_t)r`, as its contract states; and
+the generator of lifetime ids puts the address of its own counter in an id's
+upper half, `(region_id_t)(uintptr_t)&counter_ << 32u` (OWN-004), where it
+took the owner's address, a `const void *`, before (rule 11.6,
+MISRA-DEV-010).
 
 **Rationale**: the address as an integer is the test, or the identity. The
 result is implementation-defined (C99 6.3.2.3p6); on every platform Canon-C
@@ -9348,6 +9373,12 @@ only on the machine that measures it.**
 Driving it would require an injectable counter, i.e. reimplementing the
 generator in the test — verifying a copy, which the project does not do. The
 one-source-of-truth rule in `docs/vmacros.md` governs.
+
+> **Note (2026-12-29, OWN-004).** Since VERIFY-384 the guard fires at one count
+> alone, 2^32 times the low half of the counter's own address: past 2^32 calls
+> on every machine. It is no longer live on a low-address target, and the row
+> holds there too. The proof needs the guard as before, its contract being for
+> every count.
 
 **Cross-stream, and now corroborated rather than assumed.** The proof stream
 needs this same branch to be REACHABLE: it is what discharges

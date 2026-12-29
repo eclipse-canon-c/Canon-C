@@ -128,6 +128,12 @@ practice — short, mechanical, grounded in the originating entry's
 Honesty Boundary and pinned by regression tests that fail the build
 if the closure is reverted.
 
+OWN-004 is the second. Nobody had read the limitation out of the earlier
+entry: OWN-001's table said how each ID was made, and a review from outside
+showed what a `Region`'s, its address, lets pass. The entry closes that and
+two more like it where the substrate is on, and has the header state the
+one that stays where it is off.
+
 Category A entries are bounded: the substrate has a finite number of
 seams, and each seam closes at most once. The pattern propagates
 naturally — every OWN- entry that ships with an Honesty Boundary
@@ -498,6 +504,12 @@ disposition, is that the branch is **not dead in the shipped
 configuration**; it is dead only where it is observed. One instance is
 not a family, and this stays a note until a second appears.
 
+> **Note (2026-12-29, OWN-004).** The guard now fires at one count only, 2^32
+> times the low half of the counter's own address: past 2^32 calls on any
+> machine, the low-address embedded target among them. It is dead in execution
+> on all of them, and no longer on the measuring one alone. The proof needs it
+> as before, its contract being for every count.
+
 > **Correction (2026-10-20, VERIFY-039 batch 3 and G10).** Of VERIFY-020's
 > two, only E1 is such a clause. At `bitset_not`, F5's control, the same
 > commit widened the precondition to admit `bs->words == \null`, and the five
@@ -674,7 +686,7 @@ entries.
   will exist at v2.0.0 is unknown; estimating it adds a forecast
   genre that decays. The stable content is the shape, not the count.
   (Where this file names entries — VERIFY-001 through 014, OWN-001
-  through 003, MCDC-001 through 006 — it is recording the ones the
+  through 004, MCDC-001 through 006 — it is recording the ones the
   category descriptions were read from, not forecasting a future total.)
 - **Specific future entries.** OWN-002 and OWN-003 were
   forward-referenced from OWN-001 because each was implied by

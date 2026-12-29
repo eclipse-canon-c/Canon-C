@@ -631,8 +631,9 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   `contract_fail_`, which the proofs build without, calls the handler once
   with the arguments as given, then stops. lifetime.h's ids at the three
   atomic levels a GCC build reaches, where WP proves level 4 alone, for
-  every value of the counter, with one thread. memory.h's on ranges of up
-  to 16 bytes in one object or two, an allocation's size any: what
+  every value of the counter, with one thread: two calls in a row give two
+  ids, neither of them `REGION_ID_STATIC` (VERIFY-384). memory.h's on ranges
+  of up to 16 bytes in one object or two, an allocation's size any: what
   memory.h says each does, and a contract failing exactly where a
   precondition it checks is broken; among them what eleven of the
   seventeen goals of memory.h's own WP leaves unproved state, in another
@@ -658,7 +659,9 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   `region_hook_rule`: `region_end` calls each hook below `num_hooks`, last
   first, with its context, clears its slot and ends, and resets the arena
   attached when it was called, whatever a hook stores, what the six goals
-  of region.h's own WP leaves stand for, for those hooks; and a contract
+  of region.h's own WP leaves stand for, for those hooks; the id
+  `region_begin` gives is the Region's address, or under
+  `CANON_LIFETIME_DEBUG` the generator's next (VERIFY-384); and a contract
   fails exactly where a precondition it checks is broken. slice.h's on
   three paths, its twenty-two functions and the fourteen `DEFINE_SLICE`
   generates, at `i32` and at a struct of three bytes, on views into
@@ -812,10 +815,11 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   `core/primitives/`' three other headers CBMC checks, are measured on
   CBMC's paths, both checks (VERIFY-240), and held (VERIFY-241): all of
   `ptr.h`'s; `contract.h`'s but three overflow runs it leaves UNKNOWN;
-  `lifetime.h`'s on `plain` but its control, whose claim holds from the
-  counter's initializer, where CBMC's `--nondet-static` starts it
-  anywhere; its `c11` and `gnu` paths, where CPAchecker stops with an
-  exception, stay measured. The allocators' harnesses, `core/memory.h`'s,
+  `lifetime.h`'s on `plain`, its control too since VERIFY-384 (until then
+  its claim held from the counter's initializer, where CBMC's
+  `--nondet-static` starts it anywhere); its `c11` and `gnu` paths, where
+  CPAchecker stops with an exception, stay measured. The allocators'
+  harnesses, `core/memory.h`'s,
   `arena.h`'s, `pool.h`'s, `region.h`'s, `slice.h`'s and `ownership.h`'s,
   are measured on CBMC's paths, both checks, but three of `memory.h`'s,
   whose claims use CBMC's own pointer primitives (VERIFY-242). Of those,
@@ -899,6 +903,13 @@ SMT solvers over the years. What the project adds on its own side:
 So "proved" in this record means: proved by Frama-C 29's WP with Alt-Ergo,
 Z3 and CVC5 (and, for bits.h's twelve goals, Coq), in the configuration of
 this section, with the tools above trusted.
+
+It is said of the C source. A compiler, an assembler and a linker come after
+it. No proof here covers them, and what stands for them is that the tests are
+built and run with many. One of those compilers is itself proved, CompCert, from
+C to the assembly it prints; what would check the last step, a program's
+executable against that assembly, is Valex, for a program and not for a
+library of headers (`docs/for-future.md`).
 
 ### What "no run-time error" covers
 
@@ -1628,7 +1639,7 @@ VERIFY-377).
 | `compare.h` | every pair of values, NaNs and -0.0 among them |
 | `ptr.h` | every integer; an alignment 2^s for any s below 64; a pointer `NULL`, or into one object of any size below 2^56 bytes, at any offset its `requires` allow |
 | `contract.h` | every handler and every argument |
-| `lifetime.h` | every owner's address; the counter as above |
+| `lifetime.h` | two calls in a row; the counter as above |
 | `memory.h` | ranges in objects of 16 bytes, at any offsets and of any lengths that fit, in one object or two, `mem_swap_buf`'s in objects of 8; a size `mem_swap` refuses, any; an allocation's size any |
 | `arena.h` | any arena its invariant allows, a capacity from 1 to `CANON_ARENA_MAX_SIZE`, its buffer at any address modulo 16; `arena_reset_secure`'s in an object of 32 bytes |
 | `pool.h` | `pool_init`'s: sizes up to 512 bytes and counts up to 32, and either above `CANON_ARENA_MAX_SIZE`; the others': any pool of up to 32 slots of up to 512 bytes, `pool_reset_secure`'s arena in an object of 80 bytes |
@@ -1683,9 +1694,10 @@ below.
 | **CPAchecker's 3 more** | | **56** | | **35 TRUE** | **53 TRUE** |
 
 Each unit's control, a false claim, CBMC refutes on each path; CPAchecker
-holds it FALSE at its claim on each path it holds, but `lifetime.h`'s on
-`plain` (f). Where it only measures, it gives none, or, under its default
-configuration, TRUE for `slice.h`'s and UNKNOWN for `memory.h`'s (e).
+holds it FALSE at its claim on each path it holds, `lifetime.h`'s on
+`plain` since VERIFY-384 (f). Where it only measures, it gives none, or,
+under its default configuration, TRUE for `slice.h`'s and UNKNOWN for
+`memory.h`'s (e).
 
 So of the 442 runs CBMC verifies on `core/`, CPAchecker holds 288 TRUE
 as well, by its own methods, `lifetime.h`'s on `plain` for the counter at
@@ -1755,8 +1767,9 @@ CBMC's own primitives (d). Its signed-overflow analysis holds 372 of the
   `memmove` and `memset` (VERIFY-244 to VERIFY-247).
 - **(f) The counter's start.** On `plain`, CPAchecker's TRUE is for the
   counter at its initializer, 1, and CBMC's for any value. `lifetime.h`'s
-  control is false for a counter CBMC's start allows and holds from 1: it
-  is left out (VERIFY-241).
+  control was left out there until VERIFY-384: its claim was false for a
+  counter CBMC's start allows and held from 1 (VERIFY-241). The one it makes
+  since, that two calls give one id, is false from 1 too.
 - **(g) What CBMC leaves.** Four runs no solver tried decides within
   minutes, `checked_mul` and `checked_mul_u64` on the fallback and
   `checked_mul_isize` on both paths, are not run (VERIFY-215). One
@@ -6691,7 +6704,7 @@ procedure.
 | types.h      | N/A              |           | Type definitions and their limits  |
 | sizes.h      | N/A              |           | Constant definitions only          |
 | memops.h     | N/A              |           | Declares the five `<string.h>` functions Canon-C calls, for a freestanding build (VERIFY-177), and has no ACSL of its own: under Frama-C, `<string.h>` is Frama-C's, whose specifications WP trusts and holds each call to (the header's "Formal verification"). No row until VERIFY-258 |
-| lifetime.h   | ✅ Verified at level 4 only | 4/4 | **Enforced at CI #1275** (VERIFY-021; name-identical #1271/#1273/#1274, pinned 4/4 with 0 unproved). Layout convention plus one `CANON_LIFETIME_DEBUG`-gated function, `canon_lifetime_next_id_`, the single token generator consolidated from eleven private copies at CI #1243–#1245 (5b45aeb → ca909c7). The former N/A disposition — "one function, excluded from every verified configuration" — was retired on 2026-09-02 not by weakening the argument but by satisfying it: rather than annotate an untranslated block, a configuration that TRANSLATES it was added (`frama-c-lifetime`, `CANON_LIFETIME_DEBUG` + `CANON_LIFETIME_NO_ATOMICS`, ladder level 4). **Levels 1–3 remain excluded permanently** — WP has no concurrency model for `atomic_fetch_add_explicit`, `__atomic_fetch_add` or `_InterlockedIncrement64` — and the contract is `#if`-gated on level 4 so it cannot acquire authority over them. Note the asymmetry: the verified path is the only one that is NOT race-free; verification followed the tool's reach, not the risk. Claim is `ensures \result != REGION_ID_STATIC` only. **No `assigns` clause: it cannot be written.** `counter_` is a function-local static and so is not in scope where a function contract is parsed; `assigns \nothing` would be FALSE (the historical defect, two of the eleven superseded copies) and hoisting the variable would verify a different program, so no frame is claimed and WP assumes `\everything` (VERIFY-021 F1, a specification-strength ceiling in the VERIFY-020 F4 family). Instrument integrity only — says nothing about whether callers obey the borrow discipline (issue #7). Zero inherited residuals (closure is `<stdbool.h>` + types.h), so nothing here bears on the composition result. Atomic-ladder deviation: MISRA-DEV-018; concurrency contract: docs/thread-safety.md. MCDC-013 (1/2 outcomes, one platform-dead justification row). Exercised through `lifetime_test.c`, `lifetime_token_test.c`, borrow_test.c and per-container tests. CBMC checks levels 1, 2 and 4 with one thread, for every value of the counter: never `REGION_ID_STATIC`, and the counter XOR the owner's address (VERIFY-218). |
+| lifetime.h   | ✅ Verified at level 4 only | 4/4 | **Enforced at CI #1275** (VERIFY-021; name-identical #1271/#1273/#1274, pinned 4/4 with 0 unproved). Layout convention plus one `CANON_LIFETIME_DEBUG`-gated function, `canon_lifetime_next_id_`, the single token generator consolidated from eleven private copies at CI #1243–#1245 (5b45aeb → ca909c7). The former N/A disposition — "one function, excluded from every verified configuration" — was retired on 2026-09-02 not by weakening the argument but by satisfying it: rather than annotate an untranslated block, a configuration that TRANSLATES it was added (`frama-c-lifetime`, `CANON_LIFETIME_DEBUG` + `CANON_LIFETIME_NO_ATOMICS`, ladder level 4). **Levels 1–3 remain excluded permanently** — WP has no concurrency model for `atomic_fetch_add_explicit`, `__atomic_fetch_add` or `_InterlockedIncrement64` — and the contract is `#if`-gated on level 4 so it cannot acquire authority over them. Note the asymmetry: the verified path is the only one that is NOT race-free; verification followed the tool's reach, not the risk. Claim is `ensures \result != REGION_ID_STATIC` only. **No `assigns` clause: it cannot be written.** `counter_` is a function-local static and so is not in scope where a function contract is parsed; `assigns \nothing` would be FALSE (the historical defect, two of the eleven superseded copies) and hoisting the variable would verify a different program, so no frame is claimed and WP assumes `\everything` (VERIFY-021 F1, a specification-strength ceiling in the VERIFY-020 F4 family). Instrument integrity only — says nothing about whether callers obey the borrow discipline (issue #7). Zero inherited residuals (closure is `<stdbool.h>` + types.h), so nothing here bears on the composition result. Atomic-ladder deviation: MISRA-DEV-018; concurrency contract: docs/thread-safety.md. MCDC-013 (1/2 outcomes, one platform-dead justification row). Exercised through `lifetime_test.c`, `lifetime_token_test.c`, borrow_test.c and per-container tests. CBMC checks levels 1, 2 and 4 with one thread, for every value of the counter: never `REGION_ID_STATIC` (VERIFY-218), and since OWN-004 two calls in a row give two ids, each a count and the address of its counter (VERIFY-384). |
 | contract.h   | ✅ Annotated      |           | Handler contract used by ptr.h; since VERIFY-039 G14 it states `terminates \false;` and its loop carries no invariant, so no unit pins a handler goal. CBMC checks the three functions as built, hosted and freestanding, the handler's stdio body and `contract_fail_` included (VERIFY-218) |
 
 ### core/ (complete)
@@ -6795,8 +6808,8 @@ discipline) recorded for deque.
 | any_all | 4 | 96/100 | the answer: whether one element matches, or all | 8/8 |
 | filter | 2 | 144/146 | how many elements it keeps, each a copy of an input element at its own index or a later one; not which | 12/12 |
 | find | 3 | 152/159 | the answer: the first match, or that there is none | 10/10 |
-| fold | 2 | measured: 38/40 before VERIFY-383 | the accumulator: what the step makes of each element in turn; and where a fold that can fail stops | 14/14 |
-| map | 4 | measured: 80/84 before VERIFY-383 | the whole result: element i is what the mapping makes of element i | 4/4 |
+| fold | 2 | 49/51 | the accumulator: what the step makes of each element in turn; and where a fold that can fail stops | 14/14 |
+| map | 4 | 113/117 | the whole result: element i is what the mapping makes of element i | 4/4 |
 | reverse | 4 | 177/178 | the whole result: element i after is element len - 1 - i before; and whether an array is a palindrome | 12/12 |
 | search | 11 | 276/279 | the answers: the bounds, the match, the range of equal elements | 20/20 |
 | sort | 8 | 461/464 | what it reads and writes, not the order it leaves; and whether an array is sorted | 40/40 |

@@ -219,7 +219,7 @@ at `-Os` as shipped unless the column says otherwise.
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 46,072 | 31,762 | 63,842 | 46,480 |
+| cortex-m0plus | 46,068 | 31,762 | 63,842 | 46,480 |
 | cortex-m4 | 45,514 | 31,724 | 61,032 | 44,988 |
 | rv32imac | 54,368 | 36,744 | 74,422 | 52,832 |
 
@@ -265,7 +265,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `core/primitives/saturating.h` | 30 | 1,232 | 1,012 | 1,320 | 1,012 | 1,156 | 2,539 |
 | `core/primitives/sizes.h` | 0 | 0 | 0 | 0 | 0 | 0 | 90 |
 | `core/primitives/types.h` | 0 | 0 | 0 | 0 | 0 | 0 | 90 |
-| `core/region.h` | 12 | 692 | 642 | 864 | 162 | 698 | 10,272 |
+| `core/region.h` | 12 | 688 | 642 | 864 | 162 | 698 | 10,272 |
 | `core/scope.h` | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
 | `core/slice.h` | 22 | 668 | 758 | 650 | 624 | 910 | 1,538 |
 | `data/array.h` | 20 | 590 | 570 | 720 | 312 | 654 | 6,422 |

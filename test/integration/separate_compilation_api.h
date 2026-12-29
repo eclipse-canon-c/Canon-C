@@ -58,6 +58,11 @@ DECLARE_QUEUE(SepTask)
  * file that defines it as C. */
 CANON_C_LINKAGE_ result_bool_Error sep_add_positive(int* acc, const int* elem, void* ctx);
 
+/* The ids of N local Regions of the unit that defines it, one after another,
+ * as the test's own function gives those of its (OWN-004). */
+#include "core/region.h"
+CANON_C_LINKAGE_ void sep_region_ids(region_id_t* ids, int n);
+
 /* algo/'s macros and slice functions, on the functions declared above: each
  * entry header made functions of its own after its declarations, and C
  * refused the file (VERIFY-339). In a header, as Clang wants what a file does

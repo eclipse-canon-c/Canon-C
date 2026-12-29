@@ -57,10 +57,10 @@
  * Lifetime tracking (define CANON_LIFETIME_DEBUG before including):
  * ────────────────────────────────────────────────────────────────────────────
  *   - Embeds a lifetime_t lt field (id + open) on each generated deque type.
- *   - init and empty open a fresh lifetime; the ID is derived from a per-TU
- *     monotonic counter XOR'd with the constructor's local address. The
- *     counter is necessary because empty() returns by value — the local's
- *     stack slot is reused across calls and the bare address would collide.
+ *   - init and empty open a fresh lifetime, with an ID that no owner has
+ *     had (core/primitives/lifetime.h). An address would not do: empty()
+ *     returns by value — the local's stack slot is reused across calls, and
+ *     two deques would have one ID.
  *   - Deque has NO destructor. The buffer is caller-owned and the struct
  *     is caller-allocated; the deque module has no hook to call "close" on.
  *     Consequently, the substrate cannot catch use-of-deque-after-the-
@@ -156,30 +156,30 @@
     #define DEQUE_LIFETIME_FIELD_                                       \
         lifetime_t lt; /**< [debug] Lifetime token: id + open */
 
-    /* Per-TU counter used to derive unique lifetime ids.
+    /* The ids: from lifetime.h's generator, by this named call.
      *
      * Same rationale as vec: empty() returns by value, so &local-variable
      * collides across consecutive calls when the compiler reuses the stack
-     * slot. A monotonic counter ensures successive constructor calls within
-     * a TU produce distinct ids. The XOR with the local address adds
-     * cross-TU diversity.
+     * slot. The generator counts its draws, one counter in each TU, and an
+     * id holds the count and which counter it is of, so none comes twice
+     * (OWN-004).
      *
      * No thread-safety guarantee on concurrent construction — same as every
      * other Canon-C container. Callers must externally synchronize.
      *
-     * REGION_ID_STATIC (0) is reserved; the counter starts at 1 and the
-     * derivation is defensively guarded against producing 0.
+     * REGION_ID_STATIC (0) is reserved, and the generator never gives it
+     * (VERIFY-021 proves so, at its level 4).
      */
     /* Delegates to the single shared generator in
      * core/primitives/lifetime.h — see docs/thread-safety.md for the
      * concurrency contract on token generation. */
-    static inline region_id_t deque_lifetime_next_id_(void* dp) {
-        return canon_lifetime_next_id_(dp);
+    static inline region_id_t deque_lifetime_next_id_(void) {
+        return canon_lifetime_next_id_();
     }
 
     #define DEQUE_LIFETIME_OPEN_BODY_(dp)                               \
         do {                                                            \
-            (dp)->lt.id   = deque_lifetime_next_id_((dp));              \
+            (dp)->lt.id   = deque_lifetime_next_id_();                  \
             (dp)->lt.open = true;                                       \
         } while (0);
 #else
@@ -272,8 +272,8 @@ static inline void fn_lt_open(DequeType* d) { \
  * @note Capacity is fixed forever — no growth possible.
  * @note require_msg() panics on precondition violation — never returns on failure.
  *
- * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token. The ID is
- * derived from a per-TU counter XOR'd with d's address — borrows constructed
+ * Lifetime (CANON_LIFETIME_DEBUG): opens a fresh lifetime token, with an ID
+ * that no owner has had (core/primitives/lifetime.h). Borrows constructed
  * against this deque carry this ID.
  *
  * Performance:

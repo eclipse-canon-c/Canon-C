@@ -100,46 +100,34 @@
 /**
  * @brief Unique identifier for a lifetime
  *
- * For Region, derived from the Region's stack address in region_begin().
- * For Arena (and other modules under CANON_LIFETIME_DEBUG), derived from
- * the owner's address and re-stamped on every reset.
+ * With CANON_LIFETIME_DEBUG every owner's ID comes from the one generator below,
+ * canon_lifetime_next_id_: Arena, Pool, Region and each container draw one when
+ * a lifetime opens and at each re-stamp. No ID is given twice (OWN-004):
+ *   - the lower half is a count: that of the counter the ID was drawn from, which
+ *     starts at 1 and counts every draw;
+ *   - the upper half says which counter it was, by the counter's own address. The
+ *     counter has internal linkage in a header, so there is one PER TRANSLATION
+ *     UNIT: without this half the first owners of two units would have one ID.
+ * So a borrow whose ID is not its owner's now is stale, whatever stands at the
+ * owner's address by then, and whichever unit put it there.
  *
- * Intended to be distinct across all simultaneously live owners.
- * Not monotonic — addresses, not sequence numbers.
+ * What bounds this: a counter past 2^32 draws carries into the upper half. Within
+ * its unit still no ID comes twice before 2^63 draws; between two units, none does
+ * before one has drawn 2^32. The upper half is the low 32 bits of an address, which
+ * two counters less than 4 GiB apart never share. And at ladder level 4, below,
+ * the draws must not run at the same time (docs/thread-safety.md).
  *
- * The strength of that distinctness is worth stating precisely, because the
- * derivation is `counter ^ owner-address` and the counter term is weaker
- * than it looks:
- *   - The counter has internal linkage in a header, so there is one instance
- *     PER TRANSLATION UNIT, not one per program. Two owners constructed in
- *     different TUs can draw the same counter value.
- *   - Distinctness therefore rests principally on the address term, which is
- *     sound for simultaneously live owners (distinct live objects have
- *     distinct addresses). The counter is a diversifier, not the identity.
- *   - Tokens are not unique across time: an address may be reused once an
- *     owner dies, and the counter is what makes reuse unlikely rather than
- *     impossible.
- * See docs/thread-safety.md for the concurrency contract.
+ * Until OWN-004 an ID was the count XOR the owner's address. The first owners of
+ * two units had one ID if they stood at one address, as local ones often do; and
+ * so had two live owners whose counts differed as their addresses did.
  *
- * 0 is reserved as REGION_ID_STATIC ("no owner" / static lifetime).
+ * Without CANON_LIFETIME_DEBUG only a Region has an ID, its own address: distinct
+ * among Regions open at one time, and the same each time one is opened
+ * (core/region.h, "ID design").
  *
- * A valid owner never has ADDRESS 0 on any conforming C99 implementation --
- * but that is a fact about the address, and the id is not the address. The
- * id is `counter ^ address`, which is 0 whenever the counter happens to
- * equal the address, and the counter walks 1, 2, 3, ... So the id CAN be 0
- * where the address cannot, and the address argument does not establish
- * what it was previously written here to establish.
- *
- * How reachable that is depends entirely on the address map. On a hosted
- * 64-bit target the counter would have to walk to a stack or heap address
- * (order 1e14 calls) and it is infeasible. On a small target with objects
- * low in RAM it is a few thousand calls and is ordinary. Canon-C targets
- * the second kind of machine.
- *
- * The explicit guard at the end of canon_lifetime_next_id_ is therefore
- * load-bearing, not defensive belt-and-braces, and it is what discharges
- * the `\result != REGION_ID_STATIC` postcondition. Corrected 2026-09; the
- * superseded wording claimed the property followed from addresses alone.
+ * 0 is reserved as REGION_ID_STATIC ("no owner" / static lifetime), and the
+ * generator never gives it: at the one count where the two halves cancel, 2^32
+ * times the low half of the counter's address, it gives ~REGION_ID_STATIC.
  */
 typedef u64 region_id_t;
 
@@ -163,14 +151,13 @@ typedef u64 region_id_t;
    ── Why this is atomic ────────────────────────────────────────────────────
    Generating a token is a read-modify-write of a counter with static storage
    duration. Done non-atomically, two threads constructing owners
-   concurrently can read the same counter value; since the token is
-   `counter ^ address`, two owners can then receive the SAME token — and the
-   token is exactly the value the borrow checks compare. A stale borrow can
+   concurrently can read the same counter value, and the token is that value
+   beside the counter's address, so the two owners then receive the SAME token
+   — exactly the value the borrow checks compare. A stale borrow can
    validate against a different live owner, so the check passes when it
    should fail. The mode fails silently and in the unsafe direction.
 
-   Measured (32 threads, 1.6M tokens, fixed owner address so the address term
-   cannot mask a counter collision, single-core runner):
+   Measured (32 threads, 1.6M tokens, single-core runner):
 
      plain increment, -O0    0 duplicates       <- does NOT reproduce
      plain increment, -O2    150,000 (9.4%)     <- optimiser hoists the counter
@@ -311,20 +298,18 @@ static inline long long canon_lifetime_inc64_cas_(volatile long long* p_) {
  *      makes this hold, and it holds independently of how the memory model
  *      interprets the pointer-to-integer cast.
  *
- *   Distinctness of ids is NOT claimed and is not claimable here: it is a
- *   property over a SEQUENCE of calls, and a WP contract speaks about one.
- *   Injectivity is not merely unproved but FALSE by construction — the
- *   REGION_ID_STATIC guard maps the xor-cancelling case onto 1, which is
- *   also reachable directly, so two distinct owners can receive id 1. The
- *   collision rate is negligible; the fact is recorded because the
- *   instrument's users should not assume a property it does not have.
+ *   That no ID comes twice (region_id_t, above) is NOT claimed here: it is
+ *   a property over a SEQUENCE of calls, and a WP contract speaks about one.
+ *   CBMC checks two calls in a row, whatever the count (tools/cbmc/lifetime.c);
+ *   lifetime_test and separate_compilation_test check it by running, in one
+ *   unit and in two.
  */
 #if defined(__FRAMAC__) && (CANON_LIFETIME_ATOMIC_LEVEL_ == 4)
 /*@
   ensures \result != REGION_ID_STATIC;
 */
 #endif
-static inline region_id_t canon_lifetime_next_id_(const void* owner_) {
+static inline region_id_t canon_lifetime_next_id_(void) {
 #if CANON_LIFETIME_ATOMIC_IDS && (CANON_LIFETIME_ATOMIC_LEVEL_ == 1)
     static _Atomic region_id_t counter_ = 1;
     const region_id_t c_ = atomic_fetch_add_explicit(
@@ -345,12 +330,12 @@ static inline region_id_t canon_lifetime_next_id_(const void* owner_) {
     const region_id_t c_ = counter_;
     counter_++;
 #endif
-    region_id_t id_ = c_ ^ (region_id_t)(uintptr_t)owner_;
-    /* REGION_ID_STATIC (0) is reserved; never hand it out. Reachable when
-       c_ == (uintptr_t)owner_ -- a few thousand calls on a low-address
-       target, infeasible on hosted 64-bit. Discharges the postcondition;
-       breaks injectivity, since 1 is also produced directly. */
-    if (id_ == REGION_ID_STATIC) { id_ = (region_id_t)1; }
+    /* The count, and which counter it is of: its address, in the upper half
+       (region_id_t, above). */
+    region_id_t id_ = c_ ^ ((region_id_t)(uintptr_t)&counter_ << 32u);
+    /* REGION_ID_STATIC (0) is reserved; never hand it out. Discharges the
+       postcondition, which is for every count. */
+    if (id_ == REGION_ID_STATIC) { id_ = ~REGION_ID_STATIC; }
     return id_;
 }
 

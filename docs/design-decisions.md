@@ -182,26 +182,33 @@ description of the current substrate. The historical XOR-with-constant
 mechanism and the cycle issue that motivated the migration are
 preserved in §4 and §5.
 
+The *ID derivation* column reflects the post-OWN-004 state: "the
+generator" is `canon_lifetime_next_id_` in `core/primitives/lifetime.h`,
+which gives no ID twice. Until then every ID but `Region`'s was a per-TU
+counter XOR'd with the owner's address, and `Region`'s was its address in
+every build.
+
 | Type             | Phase | Field embedded?          | Open on                                       | Restamp on                                                                                                       | Close on                              | ID derivation                                                                                              |
 | ---------------- | ----- | ------------------------ | --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `Arena`          | 1     | Yes                      | `arena_init`                                  | `arena_reset`, `arena_reset_secure` — per-TU counter (see OWN-002)                                               | —                                     | Per-TU counter XOR'd with local address (migrated at CI #944; see OWN-002)                                 |
-| `Pool`           | 1     | Yes                      | `pool_init` (on success only)                 | `pool_reset`, `pool_reset_secure` — per-TU counter (see OWN-002)                                                 | —                                     | Per-TU counter XOR'd with local address (migrated at CI #944; see OWN-002)                                 |
-| `Region`         | 1     | No — separate `id`, `open` fields | `region_begin`                                | —                                                                                                                | `region_end`                          | Internal; layout-frozen by `region.h` regression tests                                                     |
-| `vec_T`          | 3a    | Yes                      | `vec_T_init`, `vec_T_alloc`                   | Struct copy / `vec_T_swap` (swap exchanges the `lt` field along with everything else)                            | `vec_T_free` (heap-backed only)       | Per-TU counter XOR'd with local address                                                                    |
-| `deque_T`        | 3a    | Yes                      | `deque_T_init`                                | Struct copy / `deque_T_swap`                                                                                     | —                                     | Per-TU counter XOR'd with local address                                                                    |
-| `pq_T`           | 3b    | Yes (via inner PQ)       | `pq_T_init`                                   | Every successful `push` / `pop` / `remove_at` / `heapify`; error paths preserve `id`; internal helpers don't restamp | —                                 | Per-TU counter XOR'd with local address                                                                    |
-| `hashmap`        | 3b    | Yes                      | `hashmap_init`                                | Every successful `insert` / `remove` / `clear`; error paths preserve `id` (Robin Hood backward-shift may move adjacent slots) | —                          | TU-wide counter shared across `hashmap` instantiations via the `CANON_HM_LIFETIME_NEXT_ID_DEFINED` guard   |
-| `dynvec_T`       | 2     | Yes                      | `dynvec_T_init`, `dynvec_T_with_capacity`     | `realloc` actually relocating the buffer (`new_data != old_data` inside `grow` and `shrink_to_fit`)              | `dynvec_T_free`                       | Per-TU counter XOR'd with local address (retrofitted at CI #933; see §5)                                   |
-| `dynstring`      | 2     | Yes                      | `dynstring_init`, `dynstring_with_capacity`, `dynstring_from` | `realloc` actually relocating the buffer (inside `ensure_capacity` and `shrink_to_fit`); and every growth of `append` / `append_fmt` / `append_n`, which allocate anew and free the old buffer after writing (VERIFY-053)         | `dynstring_free`                      | Per-TU counter XOR'd with local address (retrofitted at CI #935; see §5)                                   |
-| `smallvec_T`     | 2     | Yes                      | `smallvec_T_init`, `smallvec_T_init_arena`    | Spill from inline to heap or arena — unconditional; happens at most once per instance                            | `smallvec_T_free` (close-then-reinit) | Per-TU counter XOR'd with local address (retrofitted at CI #934; see §5)                                   |
-| `Bitset`         | 5     | Yes                      | `bitset_init`                                 | —                                                                                                                | `bitset_close`                        | Per-TU counter XOR'd with local address                                                                    |
-| `StringBuf`      | 5     | Yes                      | `stringbuf_init_arena`, `stringbuf_init_buffer` | —                                                                                                              | `stringbuf_close`                     | Per-TU counter XOR'd with local address                                                                    |
+| `Arena`          | 1     | Yes                      | `arena_init`                                  | `arena_reset`, `arena_reset_secure` — per-TU counter (see OWN-002)                                               | —                                     | The generator (OWN-004); per-TU counter since CI #944 (OWN-002)                                            |
+| `Pool`           | 1     | Yes                      | `pool_init` (on success only)                 | `pool_reset`, `pool_reset_secure` — per-TU counter (see OWN-002)                                                 | —                                     | The generator (OWN-004); per-TU counter since CI #944 (OWN-002)                                            |
+| `Region`         | 1     | No — separate `id`, `open` fields | `region_begin`                                | —                                                                                                                | `region_end`                          | With the flag, the generator; without it, its own address (OWN-004)                                        |
+| `vec_T`          | 3a    | Yes                      | `vec_T_init`, `vec_T_alloc`                   | Struct copy / `vec_T_swap` (swap exchanges the `lt` field along with everything else)                            | `vec_T_free` (heap-backed only)       | The generator (OWN-004)                                                                                    |
+| `deque_T`        | 3a    | Yes                      | `deque_T_init`                                | Struct copy / `deque_T_swap`                                                                                     | —                                     | The generator (OWN-004)                                                                                    |
+| `pq_T`           | 3b    | Yes (via inner PQ)       | `pq_T_init`                                   | Every successful `push` / `pop` / `remove_at` / `heapify`; error paths preserve `id`; internal helpers don't restamp | —                                 | The generator (OWN-004)                                                                                    |
+| `hashmap`        | 3b    | Yes                      | `hashmap_init`                                | Every successful `insert` / `remove` / `clear`; error paths preserve `id` (Robin Hood backward-shift may move adjacent slots) | —                          | The generator (OWN-004), shared across `hashmap` instantiations via the `CANON_HM_LIFETIME_NEXT_ID_DEFINED` guard|
+| `dynvec_T`       | 2     | Yes                      | `dynvec_T_init`, `dynvec_T_with_capacity`     | `realloc` actually relocating the buffer (`new_data != old_data` inside `grow` and `shrink_to_fit`)              | `dynvec_T_free`                       | The generator (OWN-004); per-TU counter since CI #933 (see §5)                                             |
+| `dynstring`      | 2     | Yes                      | `dynstring_init`, `dynstring_with_capacity`, `dynstring_from` | `realloc` actually relocating the buffer (inside `ensure_capacity` and `shrink_to_fit`); and every growth of `append` / `append_fmt` / `append_n`, which allocate anew and free the old buffer after writing (VERIFY-053)         | `dynstring_free`                      | The generator (OWN-004); per-TU counter since CI #935 (see §5)                                             |
+| `smallvec_T`     | 2     | Yes                      | `smallvec_T_init`, `smallvec_T_init_arena`    | Spill from inline to heap or arena — unconditional; happens at most once per instance                            | `smallvec_T_free` (close-then-reinit) | The generator (OWN-004); per-TU counter since CI #934 (see §5)                                             |
+| `Bitset`         | 5     | Yes                      | `bitset_init`                                 | —                                                                                                                | `bitset_close`                        | The generator (OWN-004)                                                                                    |
+| `StringBuf`      | 5     | Yes                      | `stringbuf_init_arena`, `stringbuf_init_buffer` | —                                                                                                              | `stringbuf_close`                     | The generator (OWN-004)                                                                                    |
 
 **Notes on the table:**
 
 - **`Region` does not participate via `lifetime_t`.** `core/region.h`
   keeps separate `id` and `open` fields whose layout is frozen by
-  regression tests. The two are interoperable with `lifetime_assert_valid`
+  regression tests. With the flag its ID comes from the same generator
+  (OWN-004). The two are interoperable with `lifetime_assert_valid`
   at the call site only — the substrate does not redefine `Region`'s
   internal shape. This is the most common misreading of OWN-001 at
   review and is called out here to prevent it.
@@ -297,6 +304,12 @@ Each is documented in the relevant header docblock.
   bullet is preserved for chronological continuity and so future
   readers tracing the substrate's evolution see how the limitation
   was discovered, documented, and resolved.
+- **A `Region` opened again, in a build without the flag.** Its ID is its
+  address there, the same at each opening, so a borrow stamped before
+  `region_end` passes `region_assert_borrow_valid` again once the `Region`,
+  or another at its address, is open. With the flag each opening has an ID
+  of its own. See OWN-004, which found this in every build and closed it in
+  the one that tracks lifetimes.
 
 ### 5. Phase 2 retrofit chronology
 
@@ -341,6 +354,11 @@ migrated to the per-TU counter pattern at CI #944 — see OWN-002 for
 the migration details. The XOR-with-constant restamp comments in
 `arena.h` and `pool.h` were updated at the same time to reflect the
 new mechanism.
+
+> **Note (2026-12-29, OWN-004).** "The XOR with the local address preserves
+> cross-TU diversity" did not hold: each unit's counter starts at 1, so the
+> first owners of two units had one ID wherever they stood at one address.
+> Since OWN-004 no owner's address is in an ID; the counter's own is.
 
 ### 6. Alternatives considered
 
@@ -570,6 +588,11 @@ restamped. The counter gives uniqueness across consecutive restamps of
 the same container (no cycle); the XOR with the local address
 preserves cross-container diversity within a translation unit and
 cross-TU diversity overall.
+
+> **Note (2026-12-29, OWN-004).** The first half of that sentence holds, and
+> the second did not: two containers met whenever their counts differed as
+> their addresses did, and two units' first ones at one address. The counter
+> stayed; the address is the counter's now, not the container's.
 
 The migration touched:
 
@@ -847,6 +870,156 @@ the named-goal enforcement.
 - **`docs/decision-families.md`** — Category D ("Boundary decisions with
   the verification layer"). OWN-003 is the first shipped Category D
   example.
+
+<!--
+  ============================================================================
+  OWN-004 — One ID for each lifetime, and a limit the default build states
+  ----------------------------------------------------------------------------
+  Cross-references to confirm before pushing:
+    - VERIFY-384 (docs/deviations.md) — the record of the change and its runs.
+    - core/primitives/lifetime.h (region_id_t) and core/region.h ("ID
+      design") state what this entry decides.
+    - OWN-001 §3 (the ID derivation column), §4 and §5, OWN-002 §2, and
+      docs/thread-safety.md §3 point here.
+  ============================================================================
+-->
+
+## OWN-004 — One ID for each lifetime, and a limit the default build states
+
+This entry records how the IDs of OWN-001's substrate came to be given once
+each, a `Region`'s among them, in a build with `CANON_LIFETIME=debug`; and
+why a `Region` keeps its address as its ID in every other build, with the
+stale borrow this lets pass stated in its header.
+
+| Field          | Value                                                             |
+| -------------- | ----------------------------------------------------------------- |
+| Status         | Shipped with VERIFY-384                                           |
+| Found          | 2026-12-29: the first of §1's three by an outside review of `master`, which opened one `Region` twice; the other two while its repair was being chosen |
+| Scope          | `core/region.h` (`region_begin`), `core/primitives/lifetime.h` (the generator) and the eleven modules that call it |
+| Build knob     | Inherits `CANON_LIFETIME=off/debug` from OWN-001; no new knob added |
+| Category       | A — Closing a known limitation from an earlier OWN-NNN entry: OWN-001 §3 says how each ID is made, and nothing said what that lets pass. See `docs/decision-families.md`, "Category A — Closing known limitations from earlier entries." |
+| Cross-refs     | OWN-001 §3, §4 and §5; OWN-002 §2; `docs/thread-safety.md` §3; VERIFY-384 |
+
+### 1. Context
+
+A borrow is stale when the lifetime it was stamped with is over. The check
+compares IDs, so it can tell only what the IDs tell apart. Three stale
+borrows could pass:
+
+- **Of a `Region` opened again, in every build.** A `Region`'s ID was its
+  address, the same each time it was opened. A borrow stamped before
+  `region_end` failed `region_assert_borrow_valid` while the `Region` was
+  closed, and passed again once it was open again, or once another stood
+  open at its address, as a local `Region` of a function called twice often
+  does. The header said that "a reused address on a closed region correctly
+  fails the open check", which is true, and says nothing of an open one.
+- **Of an owner in another translation unit, with the flag.** Every other
+  owner's ID was a count XOR the owner's address. Each unit has a counter
+  of its own, and each starts at 1: the first owner of one unit and the
+  first of another had one ID if they stood at one address, as the locals
+  of two functions often do.
+- **Of another owner in the same unit, with the flag.** Two IDs were equal
+  whenever the two counts differed as the two addresses did. Of two `Arena`s
+  side by side, one of them initialized again and again came to have the
+  other's ID after 48 to 80 rounds, both of them live.
+
+Comments in five headers called the second "vanishingly unlikely", and
+`docs/thread-safety.md` said of both that they "are not defects". Neither had
+been tried.
+
+### 2. Decision
+
+**With the flag, every owner, `Region` included, draws its ID from one
+generator, which gives none twice.** `canon_lifetime_next_id_` counts its
+draws. An ID's lower half is the count, and its upper half the address of the
+counter itself, so that two units' counters never give one ID, though each
+starts at 1. No owner's address is in it.
+
+**Without the flag, a `Region`'s ID stays its address**, and `core/region.h`
+says what that cannot catch, and what to do: let no borrow, and no saved
+`region_id()`, outlive `region_end`, and take `region_id()` anew after each
+`region_begin`.
+
+The second half follows the README's "Design Philosophy": no forced global
+state, everything explicit, and behaviour that can be understood from its
+header. A counter in every build would be global state in every program that
+opens a `Region`, for a check it may not use. It would also not be free of
+races where a `Region` is today: a 64-bit atomic increment does not link on a
+Cortex-M0+ or a Cortex-M4 (README, "`CANON_LIFETIME_DEBUG` without 64-bit
+atomics"), and a plain one is a data race between two threads that each open
+a `Region` of their own.
+
+### 3. Honesty boundary
+
+- **Without the flag**, a borrow of an earlier opening passes once the
+  `Region` is open again. No check can tell: `region_begin` may be given
+  memory that was never written, so it cannot count openings there.
+- **With the flag, the count has bounds.** Within a unit no ID comes twice
+  before 2^63 draws, and between two units none does before one of them has
+  drawn 2^32. (CBMC, given the formula alone, finds no repeat within either
+  bound, and one just past each.) The upper half is the low 32 bits of an
+  address, which two counters a multiple of 4 GiB apart would share: not two
+  units of one program, but two shared libraries of a 64-bit process could
+  stand so.
+- **At the generator's level 4**, the plain counter, two threads that draw at
+  the same time can still be given one ID, and now that no owner's address is
+  in it, nothing else tells the two apart. Construction must be serialized
+  there, as before (`docs/thread-safety.md` §3).
+
+### 4. Alternatives considered
+
+**The generator in every build.** It is what the review recommended first,
+with a stated limit as its second choice. Rejected for §2's reasons.
+
+**A count of openings kept in the `Region`.** Rejected: `region_begin`
+initializes, so the count it would read may be indeterminate, and a `Region`
+that another function's frame puts at the same address would start over.
+
+**One counter for the whole program**, defined where
+`CANON_CONTRACT_IMPL` is. Two units would then draw from one count, and an
+ID would need no address. Rejected: the counter's type and its increment
+follow the atomic ladder's level, which each unit chooses for itself, by its
+language version and its compiler. Two units of one program may choose
+differently, and one object incremented atomically in one and plainly in the
+other is a data race again. A counter that a unit has to itself has one level.
+
+### 5. Verification posture
+
+- **Tests**, with the flag and without it, on every platform that runs the
+  suite: `test/core/region_test.c`, an ID kept from an earlier opening of the
+  same `Region`, reopened, and reopened after its memory held something
+  else, and a `Region` open beside a thousand others;
+  `test/semantics/borrow_test.c`, `region_assert_borrow_valid` firing after
+  the reopening; `test/core/primitives/lifetime_test.c`, 64 IDs all
+  different and the first not among 10000 more; and
+  `test/integration/separate_compilation_test.c`, the IDs of two units,
+  which nothing had compared.
+- **CBMC**: `tools/cbmc/lifetime.c`, for every value of the counter, two
+  draws in a row give two IDs, the lower half one more and the upper half
+  the same, but where the count carries; `pool.c` and `region.c`, each ID
+  drawn is the generator's next. CPAchecker reads the same harnesses, and
+  since this change it can refute `lifetime.c`'s false claim too.
+- **WP**: the generator's one postcondition, never `REGION_ID_STATIC`, at
+  level 4, as before. `region_begin`'s contract without the flag is as it
+  was, and so are its goals. With the flag it has another, which no proof
+  job reads; CBMC's `debug` path checks what it says.
+- **MISRA**: one more finding of rule 11.4, the counter's address converted
+  to an integer, argued in MISRA-DEV-023.
+
+### 6. Cross-references
+
+- **`core/primitives/lifetime.h`** — `region_id_t` says what an ID is made
+  of and what bounds it.
+- **`core/region.h`** — "ID design" says what each build catches.
+- **OWN-001 §3, §4, §5** and **OWN-002 §2** — the table's column, the
+  boundary's bullet, and the notes on what the address had not done.
+- **`docs/thread-safety.md` §3** — the generator under threads.
+- **`docs/decision-families.md`** — Category A, and Shape 6, whose guard is
+  the generator's.
+- **`SECURITY.md`** — the limit of the default build, beside the check it
+  belongs to.
+- **VERIFY-384** (`docs/deviations.md`) — the record, with the measurements
+  and the predictions.
 
 ## API-001 — Read-only accessors return read-only views
 

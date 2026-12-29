@@ -10,10 +10,10 @@
 int main(void)
 {
     int fails = 0;
-    static int owner_a;
-    static int owner_b;
-    lifetime_t a = { canon_lifetime_next_id_(&owner_a), true };
-    lifetime_t b = { canon_lifetime_next_id_(&owner_b), true };
+    /* Eva does not confirm the first check: an id holds an address, its
+     * counter's, as an integer, of which Eva knows little. */
+    lifetime_t a = { canon_lifetime_next_id_(), true };
+    lifetime_t b = { canon_lifetime_next_id_(), true };
     CHECK(a.id != REGION_ID_STATIC && b.id != REGION_ID_STATIC);
     b.open = false;
     CHECK(a.open && !b.open);

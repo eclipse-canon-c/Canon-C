@@ -35,8 +35,9 @@ name: "18 · CBMC"
 # place is the one given, and contract_fail_ calls it once with the
 # arguments as given, then stops (tools/cbmc/contract.c). lifetime.h's
 # canon_lifetime_next_id_ at the three atomic levels a GCC build reaches,
-# for every value of its counter (--nondet-static) and every owner's
-# address: never REGION_ID_STATIC, and the counter XOR the address
+# for every value of its counter (--nondet-static): never
+# REGION_ID_STATIC, and since VERIFY-384 two ids for two calls, each a
+# count beside the address of the counter it is of
 # (tools/cbmc/lifetime.c). A function a path leaves out is named, and the
 # runner checks the path's source has none: the default handler in a
 # freestanding build, and MSVC's x86 loop, canon_lifetime_inc64_cas_, on

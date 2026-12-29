@@ -835,7 +835,7 @@ jobs:
           scan unix64
           scan unix32
           echo ""
-          echo "  Expected real count: 68 as unix64, 69 as unix32 (pinned;"
+          echo "  Expected real count: 70 as unix64, 71 as unix32 (pinned;"
           echo "  cppcheck 2.13.0, suppression set MISRA-DEV-001..012 +"
           echo "  014..018)."
           echo "  53 -> 54 at VERIFY-031 run 1 (f6e54ca): one 21.2 at"
@@ -905,6 +905,12 @@ jobs:
           echo "  fold_decl.h, which alone makes Result<_Bool, Error> there."
           echo "  The 69: 23 deviations and 46 findings that are not"
           echo "  violations."
+          echo "  68 -> 69, and 69 -> 70 as unix32, at VERIFY-356: a fourth"
+          echo "  8.7 in hashmap_impl.h, whose insert calls get_or_null."
+          echo "  69 -> 70, and 70 -> 71 as unix32, at VERIFY-384 (predicted"
+          echo "  from a local scan): a third 11.4, the address of lifetime.h's"
+          echo "  counter in an id (MISRA-DEV-023). The 71: 24 deviations and"
+          echo "  47 findings that are not violations."
           echo ""
           echo "  The ledger reads as TWO SEGMENTS joined at Commit 12,"
           echo "  because MISRA-SCAN-001 re-baselined the analysis surface"
@@ -944,7 +950,8 @@ jobs:
           echo "  diff the report artifact against the previous run before"
           echo "  concluding anything."
           echo ""
-          echo "  Advisory only — real violations do not fail the build."
+          echo "  Each finding is held to its pin by this job's last step"
+          echo "  (tools/misra/pins.txt): one that is not pinned fails it."
           echo ""
           echo "  NOTE: Rule category breakdown (Mandatory/Required/Advisory)"
           echo "  requires a MISRA rule lookup table and is not produced by"
@@ -1162,10 +1169,11 @@ jobs:
               out.write(f"{total_hit}\n")
               out.write(f"{total_all}\n")
           PYEOF
-      - name: "Each file's conditions against their pins (VERIFY-382, measured)"
+      - name: "Each file's conditions against their pins (VERIFY-382, VERIFY-384, enforced)"
         # tools/coverage/pins.txt holds the table above: a file's outcomes
         # covered and in all, and the record that argues each file with one
-        # left. Reported, and held once a record says so (ENFORCE there).
+        # left. A file that is not as pinned fails the job (VERIFY-384, the
+        # author's choice).
         run: python3 tools/coverage/coverage.py report build/mcdc_table.tsv
       - name: "Debug: per-line MC/DC detail for checked.h"
         run: |
