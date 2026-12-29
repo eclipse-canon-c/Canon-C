@@ -83429,6 +83429,7 @@ Six of seven.
 | **ID**         | VERIFY-381 |
 | **Date**       | 2026-12-29 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-380 and with none; none has run in CI. |
+| **Status update** | 2026-12-29 — Scored: B1 to B7 MATCH. CLOSED: seven of seven ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | 245c2455 (VERIFY-380's change), its twenty workflows green, as VERIFY-380's close says. |
 | **Scope**      | `tools/doc_tables.py`, new, and its step in `records.yml`; eighteen documents and the workflows' README; `algo/reverse/reverse_impl.h`, annotations of its inner loop, and a lemma in `vmacros/vdrivers/algo_reversed_lemmas.h`; a record's number in three comments. No C code, and no pin. |
 | **Category**   | The author's question of 2026-12-29, whether text is missing from `docs/`; and VERIFY-380's A2. |
@@ -83514,3 +83515,23 @@ or its record; and the coverage tables, which no pin holds.
 reverse pinned; `map`, `fold` and the sorts; tests for the conditions of
 `data/convenience/dynstring.h` that no test reaches, 29 of 120, the most of
 any file; then `util/`.
+
+### Scored (2026-12-29)
+
+The push is three commits, the close of VERIFY-380 the first and a3034a5f the
+last. It started eighteen workflows, all green, and none at an earlier commit:
+566 jobs, 545 of them success and 21 skipped, probes that nothing asked for.
+
+| # | scored |
+|---|--------|
+| B1 | **MATCH.** The eighteen, by the last commit. |
+| B2 | **MATCH.** 208 figures compared, 0 differences. |
+| B3 | **MATCH.** 177 of 178, left the callback of `algo_is_palindrome`. VERIFY-383 pins it. |
+| B4 | **MATCH.** As pinned. |
+| B5 | **MATCH.** As pinned; E-ACSL 2225 not translated, MdR 330040 results. |
+| B6 | **MATCH.** As pinned; MC/DC 2428 / 2530. |
+| B7 | **MATCH.** As at the baseline. |
+
+Seven of seven.
+
+**Closed.**
