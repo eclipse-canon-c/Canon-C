@@ -83648,3 +83648,81 @@ macro's copies in the tests.
 
 Whether a file's MC/DC that falls below its pin fails the run, which the
 author decides when this run has measured it; then the sorts, and `util/`.
+
+---
+
+## VERIFY-383: Pre-registration — algo/: What map and fold Make, under WP, and reverse Pinned
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-383 |
+| **Date**       | 2026-12-29 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-381 and with none; none has run in CI. |
+| **Baseline**   | a3034a5f, as VERIFY-382 says. |
+| **Scope**      | `algo/map/map_impl.h`, `algo/map/map.h` and `algo/fold/fold.h`, contracts, annotations and a sentence of documentation each; the drivers of map and fold, and `vmacros/vdrivers/algo_mapped_lemmas.h`, new; `proofs-cc.yml`, the rows of map, fold and reverse; Eva's ten pins, one precondition more; six documents. No C code. |
+| **Category**   | VERIFY-381: its following steps. The contracts of map and fold said what they write, and not what is in it. |
+
+### What the contracts say
+
+- **map**: element i of the output is what the mapping makes of element i of
+  the input as it was, for each i below the length: `mapped`, of the generic
+  function, of the one in place, and of the two typed ones.
+- **fold**: the accumulator holds what the step makes of it with each element
+  in turn: `folded`. The one that can fail says two things more. `all`: where
+  it answers Ok, no step failed. `stopped`: where it answers Err, the step
+  failed at some element, at none before it, and the accumulator holds what
+  the elements up to that one made.
+- **What a mapping or a step makes** is an unknown function of what it reads: a
+  mapping's, of its element's bytes and the context pointer; a step's, of the
+  accumulator, the element and the context pointer. So the proofs hold for each
+  that is such a function. One that counts its calls, or reads what another
+  call wrote, is outside them, as one that writes more than its result was.
+- **Two requirements that the pages had and the contracts had not**: map's
+  output does not overlap its input, which `algo_map`'s page said and the typed
+  function's says now; and fold's accumulator is none of the elements.
+
+### What is trusted for it
+
+One axiom, for Frama-C alone, in `map_impl.h`, beside those that say that a
+size is above 0: an element whose bytes are the same in two states has the same
+image in both. It says what the `reads` clause of the image's declaration says,
+and WP does not use that clause. A constant function satisfies it, so it
+contradicts nothing. `docs/verification.md` lists it among what the proofs rest
+on. fold's accumulator and elements are ints in its proof, values and not
+bytes, and it needs none.
+
+### Pinned, and measured
+
+- **reverse**: 177 / 178, as VERIFY-381's run gave.
+- **map and fold** are measured in this run and pinned after it.
+
+### Measured here
+
+- WP of Frama-C 20, Z3 mostly without an answer there: map 135 / 142 and fold
+  56 / 58. Left are the callbacks' goals, four and two, and three lemmas of
+  VERIFY-370 and VERIFY-379 that CI proves.
+- Six faults planted, three in each. map: every element made of the first one,
+  in the generic function and in the typed one, and the first element skipped
+  in place. fold: the step given the first element each time, the last one
+  left out, and Ok answered after a failure. Each leaves goals unproved, those
+  that say what is made.
+- Eva's `algo` at x86_64 and msvc_x86_64: 293 preconditions, all valid, 292
+  before; the rest as pinned.
+- map's and fold's tests, in 138 builds: pass.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| D1 | **`7`, map**: the four calls of a callback left, and none refuted. | another name left, or one refuted | M: proved here by an older WP |
+| D2 | **`7`, fold**: the two calls of a callback left, and none refuted. | another name left, or one refuted | M: as D1 |
+| D3 | **`7`, reverse**: 177 / 178, held; and the other fifteen families as pinned. | another figure | H |
+| D4 | **`14`**: Eva as pinned at the ten models, with 293 preconditions of `algo`. | another count at a model | H: two models measured here |
+| D5 | **`4` to `6` and `13`**: as pinned. | another figure | H: nothing they read changes |
+
+**Not predicted**: map's and fold's totals; times.
+
+### What follows
+
+map and fold pinned. Then the sorts: that each leaves its array in order, with
+the elements it had, which finishes `algo/`; then `util/`.
