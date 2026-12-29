@@ -445,7 +445,7 @@
  * Applies f to the contained value if Ok (T → T only).
  * If Err, returns Err unchanged without calling f.
  *
- * Constraint: f must be T → T. For T → U transforms use and_then().
+ * Constraint: f must be T → T. For T → U test, unwrap and construct (result.h).
  *
  * Performance: O(f) runtime
  *
@@ -705,18 +705,19 @@ DEFINE_RESULT_ALL(static inline, int, error)   // typedef + struct + fn bodies
 #endif
 
 // ────────────────────────────────────────────────────────────────────────────
-// Example 3: Opaque pointer / minimal public API
+// Example 3: Minimal public API (selective declaration)
 // ────────────────────────────────────────────────────────────────────────────
 
-// public_api.h — expose only what callers need; hide struct layout entirely
+// public_api.h — expose only the functions that callers need. The struct is
+// there: a caller that is given a Result by value must know its size.
 #include "result_decl.h"
 typedef enum { ERR_NONE } error;
-DECLARE_RESULT_FORWARD(int, error)   // struct result_int_error_s; — forward only
 DECLARE_RESULT_TYPEDEF(int, error)   // typedef -> result_int_error
+DECLARE_RESULT_STRUCT(int, error)    // its layout
 DECLARE_RESULT_OK(extern, int, error)
 DECLARE_RESULT_ERR(extern, int, error)
 DECLARE_RESULT_IS_OK(extern, int, error)
-// Layout, unwrap, map, etc. remain internal — callers cannot access .val directly
+// unwrap, map, etc. are not declared
 
 // ────────────────────────────────────────────────────────────────────────────
 // Example 4: Pointer types require a typedef

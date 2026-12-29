@@ -16,19 +16,23 @@
 #ifndef CANON_UTIL_STOPWATCH_H
 #define CANON_UTIL_STOPWATCH_H
 
-/* clock_gettime and CLOCK_MONOTONIC require _POSIX_C_SOURCE >= 199309L.
- * Under strict -std=c99, glibc hides these symbols unless the feature-test
- * macro is defined. This must appear before any system header inclusion. */
-#ifndef _WIN32
-    #ifndef _POSIX_C_SOURCE
-        /* cppcheck-suppress misra-c2012-21.1 ; MISRA-DEV-011 */
-        #define _POSIX_C_SOURCE 199309L /* NOLINT(cert-dcl37-c): MISRA-DEV-011 */
-    #elif _POSIX_C_SOURCE < 199309L
+/* clock_gettime and CLOCK_MONOTONIC are POSIX's. Under a strict -std=c99 glibc
+ * hides them unless a feature-test macro asks for them before the first system
+ * header: where the mode is strict and nothing has asked, this header asks, so
+ * that it works when it is included first. Elsewhere it does not. The macro is
+ * a limit too: it hid strdup, usleep and M_PI from the rest of a file compiled
+ * with -std=gnu99 (VERIFY-385). */
+#if !defined(_WIN32) && defined(_POSIX_C_SOURCE)
+    #if _POSIX_C_SOURCE < 199309L
         /* cppcheck-suppress misra-c2012-21.1 ; MISRA-DEV-011 */
         #undef  _POSIX_C_SOURCE /* NOLINT(cert-dcl37-c): MISRA-DEV-011 */
         /* cppcheck-suppress misra-c2012-21.1 ; MISRA-DEV-011 */
         #define _POSIX_C_SOURCE 199309L /* NOLINT(cert-dcl37-c): MISRA-DEV-011 */
     #endif
+#elif !defined(_WIN32) && defined(__STRICT_ANSI__) && !defined(__APPLE__) && \
+      !defined(_GNU_SOURCE) && !defined(_DEFAULT_SOURCE) && !defined(_XOPEN_SOURCE)
+    /* cppcheck-suppress misra-c2012-21.1 ; MISRA-DEV-011 */
+    #define _POSIX_C_SOURCE 199309L /* NOLINT(cert-dcl37-c): MISRA-DEV-011 */
 #endif
 
 #include "core/primitives/types.h"
@@ -39,6 +43,9 @@
     #include <windows.h>
 #else
     #include <time.h>
+    #if !defined(CLOCK_MONOTONIC) && !defined(__cppcheck__)
+        #error "util/stopwatch.h needs clock_gettime(): include it first, or compile with -D_POSIX_C_SOURCE=200809L"
+    #endif
 #endif
 
 /**
@@ -62,6 +69,8 @@
  * - Windows:  <windows.h> — QueryPerformanceCounter, QueryPerformanceFrequency
  * - POSIX:    <time.h>    — clock_gettime, CLOCK_MONOTONIC, struct timespec
  * The correct header is selected automatically via _WIN32 preprocessor guard.
+ * Under a strict -std=c99, include this header first, or compile with
+ * -D_POSIX_C_SOURCE=200809L; with -std=gnu99 it may stand anywhere.
  *
  * Thread-safety:
  * ────────────────────────────────────────────────────────────────────────────

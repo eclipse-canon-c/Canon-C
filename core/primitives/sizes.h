@@ -17,10 +17,13 @@
  * @file sizes.h
  * @brief Size literals, alignment, capacity and growth constants for Canon-C
  *
- * The constants that the allocators and the collections size themselves
- * by: the size literals, the alignments, the capacity limits, the small
- * buffer thresholds and the growth factor. Centralizes magic numbers to
- * improve readability and maintainability.
+ * Named constants in place of magic numbers, of two kinds:
+ *   - what the library reads, and an override changes: CANON_DEFAULT_ALIGN,
+ *     CANON_CACHE_LINE, CANON_ARENA_MAX_SIZE and CANON_VEC_MAX_CAPACITY;
+ *   - what it offers your code and does not read itself, so that an override
+ *     changes nothing in it: the size literals, the SIMD, page and atomic
+ *     alignments, CANON_STRING_MAX_SIZE, the small buffer thresholds, the
+ *     growth factor and CANON_MIN_ALLOCATION. Each says so.
  *
  * Until VERIFY-140 these were core/primitives/limits.h's, with the integer
  * type limits, the platform information and the pointer-tagging constants.
@@ -57,8 +60,11 @@
  * ────────────────────────────────────────────────────────────────────────────
  *   #define CANON_PAGE_SIZE          16384   // Android 15+, some ARM64 servers
  *   #define CANON_CACHE_LINE         128     // Apple M-series L2+
- *   #define CANON_VEC_MAX_CAPACITY   (CANON_GB * 4)
+ *   #define CANON_VEC_MAX_CAPACITY   (CANON_MB * 64)
  *   #include "core/primitives/sizes.h"
+ *
+ * A limit must fit size_t: CANON_GB * 4 is 0 where it has 32 bits. A limit of
+ * 0, and an alignment that is no power of two, do not compile (VERIFY-385).
  *
  * @sa types.h — Tier 0 platform contract (8-bit bytes, exact-width types)
  *     and the integer type limits (CANON_U8_MAX .. CANON_ISIZE_MIN)
@@ -153,6 +159,12 @@ bare-metal section."
  * virtually all platforms. Override to 8 for memory-constrained 32-bit
  * embedded targets if needed.
  *
+ * The files of one program need not agree on it. Where _Alignof(max_align_t) is
+ * 8, a file compiled as C11 has 8 here, and one compiled as C99 or as C++ has
+ * 16. Each is enough, and nothing in the library takes one file's value for
+ * another's: what an Arena, a Pool or a container needs of it is in its struct
+ * (until VERIFY-385 pool_reset() asked the file it was called from).
+ *
  * Frama-C handling: Frama-C reports __STDC_VERSION__ >= 201112L (C11) but
  * does NOT support _Alignof. The !defined(__FRAMAC__) guard forces the
  * C99 fallback ((usize)16) under Frama-C so WP can parse memory.h /
@@ -185,25 +197,25 @@ bare-metal section."
 #endif
 
 /**
- * @brief SSE / NEON SIMD alignment — 16 bytes.
+ * @brief SSE / NEON SIMD alignment — 16 bytes. For your code: the library does not read it.
  * Override to 32 for AVX-only builds (see CANON_SIMD_ALIGN_AVX).
  */
 #ifndef CANON_SIMD_ALIGN
 #  define CANON_SIMD_ALIGN ((usize)16)
 #endif
 
-/** @brief AVX (256-bit) SIMD alignment — 32 bytes. */
+/** @brief AVX (256-bit) SIMD alignment — 32 bytes. For your code. */
 #ifndef CANON_SIMD_ALIGN_AVX
 #  define CANON_SIMD_ALIGN_AVX ((usize)32)
 #endif
 
-/** @brief AVX-512 (512-bit) SIMD alignment — 64 bytes. */
+/** @brief AVX-512 (512-bit) SIMD alignment — 64 bytes. For your code. */
 #ifndef CANON_SIMD_ALIGN_AVX512
 #  define CANON_SIMD_ALIGN_AVX512 ((usize)64)
 #endif
 
 /**
- * @brief Typical memory page size — 4,096 bytes.
+ * @brief Typical memory page size — 4,096 bytes. For your code: the library does not read it.
  *
  * Override to 16384 for Android 15+ (API 35+) and ARM64 cloud/server systems
  * that use 16 KiB pages. Mismatching this value causes alignment faults on
@@ -219,7 +231,7 @@ bare-metal section."
 #endif
 
 /**
- * @brief Recommended alignment for lock-free _Atomic objects.
+ * @brief Recommended alignment for lock-free _Atomic objects. For your code.
  *
  * 16 bytes covers pointers and primitive atomics on all supported platforms.
  */
@@ -261,9 +273,11 @@ bare-metal section."
 #endif
 
 /**
- * @brief Soft maximum byte length for dynamic strings — 16 MiB.
+ * @brief A maximum byte length for strings, for your code to check — 16 MiB.
  *
- * Does not include the null terminator byte.
+ * NOT ENFORCED: no part of the library reads it. A DynString grows as far as
+ * the heap allows, a StringBuf as far as its buffer: check the length of
+ * untrusted input before you append it. Without the null terminator byte.
  */
 #ifndef CANON_STRING_MAX_SIZE
 #  define CANON_STRING_MAX_SIZE ((usize)16 * CANON_MB)
@@ -289,7 +303,7 @@ bare-metal section."
  * ========================================================================= */
 
 /**
- * @brief Small String Optimization (SSO) inline capacity — 23 bytes.
+ * @brief Small String Optimization (SSO) inline capacity — 23 bytes. For your code.
  *
  * Strings up to this many bytes (excluding null terminator) can be stored
  * inline in a 24-byte struct: 23 bytes of data + 1 byte of length/tag.
@@ -299,10 +313,11 @@ bare-metal section."
 #endif
 
 /**
- * @brief Small Vector Optimization (SVO) inline element count — 8 elements.
+ * @brief Small Vector Optimization (SVO) inline element count — 8 elements. For your code.
  *
  * Vectors with at most this many elements can use inline stack storage,
- * avoiding a heap allocation for small collections.
+ * avoiding a heap allocation for small collections. DEFINE_SMALLVEC takes its
+ * own inline capacity as an argument.
  */
 #ifndef CANON_SVO_THRESHOLD
 #  define CANON_SVO_THRESHOLD ((usize)8)
@@ -313,7 +328,8 @@ bare-metal section."
  * ========================================================================= */
 
 /**
- * @brief Numerator of the default 1.5× capacity growth factor.
+ * @brief Numerator of a 1.5× capacity growth factor, for your code. DynVec and
+ *        DynString have their own (DYNVEC_GROWTH_FACTOR, DYNSTRING_GROWTH_FACTOR).
  *
  * New capacity = old_capacity * CANON_GROWTH_FACTOR_NUM
  *                             / CANON_GROWTH_FACTOR_DENOM
@@ -330,13 +346,13 @@ bare-metal section."
 #  define CANON_GROWTH_FACTOR_NUM   ((usize)3)
 #endif
 
-/** @brief Denominator of the default 1.5× growth factor. */
+/** @brief Denominator of the 1.5× growth factor, for your code. */
 #ifndef CANON_GROWTH_FACTOR_DENOM
 #  define CANON_GROWTH_FACTOR_DENOM ((usize)2)
 #endif
 
 /**
- * @brief Minimum initial allocation for dynamic containers — 32 bytes.
+ * @brief Minimum initial allocation for a dynamic container of yours — 32 bytes.
  *
  * Avoids a flood of tiny reallocs when pushing into a freshly created
  * container. Holds 4–8 pointers or 8–32 small elements.
@@ -344,5 +360,19 @@ bare-metal section."
 #ifndef CANON_MIN_ALLOCATION
 #  define CANON_MIN_ALLOCATION ((usize)32)
 #endif
+
+/* ============================================================================
+ * What an override must hold (VERIFY-385): a limit wrapped to 0 would refuse
+ * every vector and arena without a word, and an alignment that is no power of
+ * two breaks each address computed from it. As types.h's pins, and not
+ * static_require, for contract.h is not included here.
+ * ========================================================================= */
+/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+typedef char canon_sizes_assert_vec_max_capacity_is_not_0_[(CANON_VEC_MAX_CAPACITY > 0u) ? 1 : -1];
+/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+typedef char canon_sizes_assert_arena_max_size_is_not_0_[(CANON_ARENA_MAX_SIZE > 0u) ? 1 : -1];
+/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+typedef char canon_sizes_assert_default_align_is_a_power_of_two_[
+    ((CANON_DEFAULT_ALIGN > 0u) && ((CANON_DEFAULT_ALIGN & (CANON_DEFAULT_ALIGN - 1u)) == 0u)) ? 1 : -1];
 
 #endif /* CANON_CORE_PRIMITIVES_SIZES_H */

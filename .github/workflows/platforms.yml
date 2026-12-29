@@ -103,6 +103,7 @@ on:
       - 'tools/avr_tier_check.sh'           # embedded
       - 'tools/embedded_compile_check.sh'   # embedded, arc, arm64_32, e200, c6000, c29, cheri
       - 'tools/finite_math_check.py'        # finite-math
+      - 'tools/refused_check.py'            # finite-math
       - 'tools/freestanding/**'             # freestanding; freestanding.py imports tools/size/size.py
       - 'tools/tier_check.sh'               # dspic; avr_tier_check.sh runs it
       - '.github/actions/apt-install/**'
@@ -148,6 +149,7 @@ on:
       - 'tools/avr_tier_check.sh'
       - 'tools/embedded_compile_check.sh'
       - 'tools/finite_math_check.py'
+      - 'tools/refused_check.py'
       - 'tools/freestanding/**'
       - 'tools/tier_check.sh'
       - '.github/actions/apt-install/**'
@@ -2596,6 +2598,11 @@ jobs:
   #    with the macro and without finite math, and every public header,
   #    under -ffinite-math-only, compiling or refused by one of the two,
   #    and compiling with the macro. Compile only.
+  #
+  #    A second step, since VERIFY-385: tools/refused_check.py compiles
+  #    twelve programs that the library's checks at compile time must
+  #    refuse, each for its own reason, and each one's twin, which must
+  #    compile. A check that has stopped checking fails no other test.
   # -------------------------------------------------------------------------
   finite-math:
     runs-on: ubuntu-24.04
@@ -2604,6 +2611,10 @@ jobs:
       - name: Finite math refused, with GCC and Clang
         timeout-minutes: 10
         run: python3 -I tools/finite_math_check.py
+      - name: What must be refused at compile time, with GCC and Clang
+        if: always()
+        timeout-minutes: 10
+        run: python3 -I tools/refused_check.py
 
   # -------------------------------------------------------------------------
   # 1o2. Freestanding — the headers a build without a C library can use

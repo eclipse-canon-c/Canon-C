@@ -31,13 +31,13 @@
  *
  * This file contains the actual behaviour of each Result operation as
  * individual macros. These implementation macros are generic: they take type
- * parameters without any naming conventions applied and can be overridden for
- * custom types by redefining them before including result_defn.h.
+ * parameters without any naming conventions applied. One can be replaced for the
+ * types that are instantiated after it (see "Customization example").
  *
  * Philosophy:
  * ────────────────────────────────────────────────────────────────────────────
  * - Pure logic: No naming conventions, pure behaviour
- * - Overridable: Redefine any IMPL_RESULT_* before including result_defn.h
+ * - Replaceable: #undef and #define an IMPL_RESULT_* after including this header
  * - Composable: Used by result_defn.h to build concrete types
  * - Explicit: All behaviour is visible in macro definitions
  * - Two type parameters: Handles both value type (T) and error type (E)
@@ -96,21 +96,25 @@
  * ────────────────────────────────────────────────────────────────────────────
  * IMPL_RESULT_MAP and IMPL_RESULT_MAP_ERR constrain the transformation
  * function to T → T and E → E respectively. Cross-type mapping (T → U)
- * requires a distinct Result type and must be handled at the call site
- * using and_then / or_else with a function that constructs the target
- * Result type directly.
+ * requires a distinct Result type and must be handled at the call site:
+ * test, unwrap, and construct the target Result type (result.h). and_then and
+ * or_else keep the type too.
  *
  * Customization example:
  * ────────────────────────────────────────────────────────────────────────────
  * // Specialise Result<void_ptr, error> to reject NULL at construction time.
- * // Override before including result_defn.h:
+ * // AFTER the include, which defines every IMPL_RESULT_* without asking whether
+ * // there is one already, and before the types that shall take it:
  *
+ * #include "semantics/result/result.h"
  * #undef  IMPL_RESULT_OK
  * #define IMPL_RESULT_OK(_t, _e, _tres, _param) \
  *     { \
  *         require_msg((_param) != NULL, "result_ok: NULL pointer not allowed"); \
  *         return (_tres){ .is_ok = true, .val.ok = (_param) }; \
  *     }
+ * typedef void* void_ptr;
+ * CANON_RESULT(void_ptr, error)
  *
  * @sa result_mangle.h, result_decl.h, result_defn.h
  */
@@ -429,8 +433,8 @@
  * Applies _f to the success value and wraps the result back into the same
  * Result type. If Err, returns the original Result unchanged.
  *
- * Type constraint: _f must be T → T. For T → U use and_then() with a
- * function returning the target Result type.
+ * Type constraint: _f must be T → T. For T → U test, unwrap and construct
+ * (result.h).
  *
  * _r is captured into a local to prevent double evaluation.
  *

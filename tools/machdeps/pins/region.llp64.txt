@@ -2,6 +2,9 @@
 # VERIFY-060, phase C: what phase B's runs 1, 2 and 3 gave, alike.
 # The proved line, then each unproved goal (Timeout or Unknown).
 # VERIFY-376 predicts 12 goals more, all proved (3705 / 3744 before).
+# VERIFY-385: region_end takes each hook off the list before it calls it:
+# its push measures these goals, and the record after it pins them.
+measured VERIFY-385
 proved 3717 / 3756
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures

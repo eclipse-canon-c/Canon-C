@@ -70,10 +70,10 @@
  * #include "data/hashmap/hashmap_fmt.h"
  *
  * // Later:
- * u8 strbuf_mem[4096];
- * StringBuf sb = stringbuf_from(bytes_from(strbuf_mem, sizeof(strbuf_mem)));
- * bool ok = hashmap_to_stringbuf(&sb, &my_map);
- * if (ok) printf("%.*s\n", (int)sb.len, sb.ptr);
+ * char strbuf_mem[4096];
+ * StringBuf sb;
+ * stringbuf_init_buffer(&sb, strbuf_mem, sizeof(strbuf_mem));
+ * if (hashmap_to_stringbuf(&sb, &my_map)) { printf("%s\n", stringbuf_str(&sb)); }
  * ```
  *
  * Output format:
@@ -88,8 +88,9 @@
  * @sa data/stringbuf.h — required dependency
  */
 
-#ifndef CANON_DATA_HASHMAP_FMT_H
-#define CANON_DATA_HASHMAP_FMT_H
+/* Re-includable, one to_stringbuf per map configuration, like hashmap.h and
+   hashmap_range.h: a guard around the whole file dropped every map's but the
+   first's without a word (VERIFY-385). */
 
 #include "hashmap_mangle.h"
 #include "data/stringbuf.h"
@@ -110,12 +111,14 @@
  * (VERIFY-091), as semantics/diag.h prints a frame's index and line: %lu
  * with a cast to unsigned long where size_t has 32 bits or fewer, %llu
  * with a cast to unsigned long long where it is wider. */
+#ifndef HASHMAP_USIZE_FMT_   /* once a file */
 #if defined(SIZE_MAX) && (SIZE_MAX > 0xFFFFFFFF)
 typedef unsigned long long hashmap_usize_fmt_;
 #define HASHMAP_USIZE_FMT_ "llu"
 #else
 typedef unsigned long hashmap_usize_fmt_;
 #define HASHMAP_USIZE_FMT_ "lu"
+#endif
 #endif
 
 /* ============================================================================
@@ -156,8 +159,9 @@ static inline bool HASHMAP_FN(to_stringbuf)(
             "hashmap { len=%" HASHMAP_USIZE_FMT_ ", cap=%" HASHMAP_USIZE_FMT_
             ", load=%.3f } {\n",
             (hashmap_usize_fmt_)map->len, (hashmap_usize_fmt_)map->capacity,
-            load))
+            load)) {
         return false;
+    }
 
     /* Entries */
     usize iter = 0;
@@ -165,16 +169,16 @@ static inline bool HASHMAP_FN(to_stringbuf)(
     const HASHMAP_VAL_TYPE* v;
 
     while (HASHMAP_FN(iter_next)(map, &iter, &k, &v)) {
-        if (!stringbuf_append(sb, "  ["))   return false;
-        if (!HASHMAP_FMT_KEY_FN(sb, k))     return false;
-        if (!stringbuf_append(sb, "] => ")) return false;
-        if (!HASHMAP_FMT_VAL_FN(sb, v))     return false;
-        if (!stringbuf_append(sb, "\n"))    return false;
+        if (!stringbuf_append(sb, "  ["))   { return false; }
+        if (!HASHMAP_FMT_KEY_FN(sb, k))     { return false; }
+        if (!stringbuf_append(sb, "] => ")) { return false; }
+        if (!HASHMAP_FMT_VAL_FN(sb, v))     { return false; }
+        if (!stringbuf_append(sb, "\n"))    { return false; }
     }
 
-    if (!stringbuf_append(sb, "}\n")) return false;
+    if (!stringbuf_append(sb, "}\n")) { return false; }
 
     return true;
 }
 
-#endif /* CANON_DATA_HASHMAP_FMT_H */
+/* (no include guard: see the top of the file) */

@@ -77,13 +77,9 @@
  *
  * Note on ALIGN_OF()
  * ───────────────────────────────────────────────────────────────────────────
- *   The C99 fallback for ALIGN_OF() uses offsetof(struct { char _c; T _m; }, _m)
- *   which defines an anonymous type inside offsetof(). Clang rejects this as
- *   a non-standard extension (-Wgnu-offsetof-extensions / -Wc23-extensions)
- *   and MSVC raises C4116. Rather than suppress the warning project-wide we
- *   simply avoid ALIGN_OF() in this test file. The macro is tested indirectly
- *   through ptr_is_aligned() and ptr_align_up() which use it internally.
- *   The ALIGN_MAX() macro is tested with concrete constant values instead.
+ *   At C99 with CANON_NO_GNU_EXTENSIONS it is offsetof of a struct defined
+ *   inside, which Clang's -Wpedantic reports (-Wgnu-offsetof-extensions), so
+ *   the test reads it in the other builds alone.
  *
  * Note on buf initialization
  * ───────────────────────────────────────────────────────────────────────────
@@ -111,6 +107,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include <inttypes.h>
+
+#include "test/support/fires.h"
 
 /* =========================================================================
  * Portability: unused-function suppression
@@ -317,6 +315,17 @@ static CANON_MAYBE_UNUSED void test_align_padding(void) {
     EXPECT_EQ(align_padding(13, 8), 3);
     EXPECT_EQ(align_padding(16, 8), 0);
     EXPECT_EQ(align_padding(1,  1), 0);
+
+    /* An align that is no power of two is refused, as by every sibling
+     * (VERIFY-385: align_padding(13, 12) was 3, and (13, 0) near 2^64). */
+    EXPECT_FIRES((void)align_padding(13, 12 + FIRES_ZERO),
+                 "align_padding: align must be a nonzero power of two");
+    EXPECT_FIRES((void)align_padding(13, FIRES_ZERO),
+                 "align_padding: align must be a nonzero power of two");
+    EXPECT_FIRES((void)ptr_align_padding(&g_pass, 12 + FIRES_ZERO),
+                 "ptr_align_padding: align must be a nonzero power of two");
+    EXPECT_FIRES((void)ptr_align_padding(FIRES_NULL(void*), FIRES_ZERO),
+                 "ptr_align_padding: align must be a nonzero power of two");
 
     /* Property: align_up(n, a) == n + align_padding(n, a) */
     {
@@ -820,6 +829,21 @@ static CANON_MAYBE_UNUSED void test_container_of(void) {
  * ALIGN_MAX runtime tests (concrete constants only; no ALIGN_OF())
  * ====================================================================== */
 
+/* The alignment of a type, where the compiler has an operator for it. */
+#if !defined(CANON_NO_GNU_EXTENSIONS) || \
+    (defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L)
+typedef struct { char c; u64 v; } AfterAChar;
+
+static CANON_MAYBE_UNUSED void test_align_of(void) {
+    EXPECT_EQ(ALIGN_OF(char), 1);
+    EXPECT_EQ(ALIGN_OF(u64), offsetof(AfterAChar, v));
+    EXPECT_EQ(ALIGN_OF(AfterAChar), offsetof(AfterAChar, v));
+    EXPECT_EQ(CANON_ALIGN_FOR_(char), CANON_DEFAULT_ALIGN);
+}
+#else
+static CANON_MAYBE_UNUSED void test_align_of(void) { }
+#endif
+
 static CANON_MAYBE_UNUSED void test_align_max(void) {
     EXPECT_EQ(ALIGN_MAX(1,  2),  2);
     EXPECT_EQ(ALIGN_MAX(2,  1),  2);
@@ -1032,6 +1056,7 @@ int main(void) {
     test_ptr_null_safety();
     test_offset_of();
     test_container_of();
+    test_align_of();
     test_align_max();
     test_ptr_tag();
 

@@ -18,7 +18,7 @@
  * @brief Name mangling conventions for Canon-C hashmap
  *
  * Controls how the hashmap type and all associated functions are named.
- * Each symbol can be overridden individually before including hashmap_impl.h,
+ * Each symbol can be overridden individually before including hashmap.h,
  * allowing multiple hashmap instantiations in the same translation unit with
  * different names, key types, or value types.
  *
@@ -27,7 +27,7 @@
  * #define HASHMAP_TYPE_NAME   table_str_u32
  * #define HASHMAP_SLOT_NAME   table_str_u32_slot
  * #define HASHMAP_FN(name)    table_str_u32_##name
- * #include "data/hashmap/hashmap_impl.h"
+ * #include "data/hashmap/hashmap.h"   // with the four HASHMAP_KEY_TYPE.. macros
  * ```
  *
  * Defaults (VERIFY-054): the three names below default per instantiation,
@@ -79,9 +79,10 @@
  * Token pasting after expansion, and the per-map value names
  * ============================================================================
  * The arguments are expanded before pasting (they are not operands of ##
- * in HM_PASTE_), so HM_PASTE_(option_, HASHMAP_FN(val_t)) is
- * option_hashmap_val_t. These macros read HASHMAP_FN when used, so they
- * name the map configured at that point.
+ * in HM_PASTE_), so HM_PASTE_(result_, HASHMAP_FN(val_t)) is
+ * result_hashmap_val_t. The Option's names are option.h's own, made by its
+ * macros (VERIFY-385), so a program may rename them. These macros read
+ * HASHMAP_FN when used, so they name the map configured at that point.
  * ========================================================================= */
 
 #define HM_PASTE2_(a, b)  a##b
@@ -89,8 +90,14 @@
 
 #define HM_KEY_ALIAS_     HASHMAP_FN(key_t)
 #define HM_VAL_ALIAS_     HASHMAP_FN(val_t)
-#define HM_OPT_T_         HM_PASTE_(option_, HM_VAL_ALIAS_)
-#define HM_OPT_FN_(name)  HM_PASTE_(HM_OPT_T_, name)
+#define HM_OPT_T_OF_(t)        MANGLE_OPTION_TYPE(t)
+#define HM_OPT_SOME_OF_(t)     MANGLE_OPTION_SOME(t)
+#define HM_OPT_NONE_OF_(t)     MANGLE_OPTION_NONE(t)
+#define HM_OPT_IS_SOME_OF_(t)  MANGLE_OPTION_IS_SOME(t)
+#define HM_OPT_T_         HM_OPT_T_OF_(HM_VAL_ALIAS_)
+#define HM_OPT_SOME_      HM_OPT_SOME_OF_(HM_VAL_ALIAS_)
+#define HM_OPT_NONE_      HM_OPT_NONE_OF_(HM_VAL_ALIAS_)
+#define HM_OPT_IS_SOME_   HM_OPT_IS_SOME_OF_(HM_VAL_ALIAS_)
 #define HM_RES_T_         HM_PASTE_(HM_PASTE_(result_, HM_VAL_ALIAS_), _Error)
 #define HM_RES_FN_(name)  HM_PASTE_(HM_RES_T_, name)
 

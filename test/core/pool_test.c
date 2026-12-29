@@ -50,6 +50,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Harness ─────────────────────────────────────────────────────────────── */
 
 #ifndef CANON_FUZZING
@@ -569,8 +571,7 @@ static void test_reset_null_safe(void)
 }
 
 /* Reset must preserve base_mark/end_mark even when the pool was created at an
- * unaligned offset — the re-reservation re-pads from an already-aligned
- * base_mark (pad == 0), so the region lands at the same place. */
+ * unaligned offset. */
 static void test_reset_unaligned_base_stable(void)
 {
     void*     throwaway;
@@ -759,6 +760,88 @@ static void test_two_pools_same_arena(void)
            (u8*)va >= (u8*)vb + pool_object_size(&pool_b) * 8);
 }
 
+/* A reset empties its pool and touches nothing else of the arena: neither what
+ * was allocated after the pool, nor another pool (VERIFY-385: it released
+ * both, whose memory the arena then gave out again). */
+static void test_reset_leaves_the_rest_of_the_arena(void)
+{
+    Pool  first;
+    Pool  second;
+    i32*  in_second;
+    i32*  after;
+    i32*  later;
+    usize used;
+    setup();
+    EXPECT(pool_init_type(&first,  &g_arena, i32, 4));
+    EXPECT(pool_init_type(&second, &g_arena, i32, 4));
+    EXPECT_NOT_NULL(pool_alloc(&first));
+    in_second = pool_alloc_type(&second, i32);
+    after     = arena_alloc_type(&g_arena, i32);
+    EXPECT_NOT_NULL(in_second);
+    EXPECT_NOT_NULL(after);
+    *in_second = 99;
+    *after     = 7;
+    used = arena_used(&g_arena);
+
+    pool_reset(&first);
+    EXPECT(pool_is_empty(&first));
+    EXPECT(arena_used(&g_arena) == used);
+    later = arena_alloc_type(&g_arena, i32);
+    EXPECT_NOT_NULL(later);
+    *later = 1;
+    EXPECT(*in_second == 99 && *after == 7);
+    EXPECT(pool_get_type(&second, 0, i32) == in_second);
+
+    pool_reset_secure(&second);              /* the same, and its own bytes */
+    EXPECT(*in_second == 0 && *after == 7 && *later == 1);
+    EXPECT(pool_alloc(&first) != NULL && pool_alloc(&second) == (void*)in_second);
+}
+
+/* A secure reset zeroes the whole region, slots that an earlier plain reset
+ * freed among them (VERIFY-385: those kept their bytes). */
+static void test_reset_secure_after_a_plain_one(void)
+{
+    u8*   slot;
+    usize i;
+    usize left = 0u;
+    setup();
+    EXPECT(pool_init_type(&g_pool, &g_arena, Vec2, 4));
+    slot = (u8*)pool_alloc(&g_pool);
+    EXPECT_NOT_NULL(slot);
+    memset(slot, 0x5A, pool_object_size(&g_pool));
+    pool_reset(&g_pool);
+    EXPECT(slot[0] == 0x5A);
+    pool_reset_secure(&g_pool);
+    for (i = 0; i < pool_memory_reserved(&g_pool); i++) { left += (usize)(slot[i] != 0u); }
+    EXPECT(left == 0u);
+}
+
+/* Once the arena was reset, or rolled back, below the pool's end, its slots may
+ * be someone else's: every call that hands one out says so (VERIFY-385: none
+ * did, and the check that pool_get had could not fail). */
+static void test_arena_reset_below_the_pool_fires(void)
+{
+    static Pool pool;
+    ArenaMark   before;
+    setup();
+    before = arena_mark(&g_arena);
+    EXPECT(pool_init_type(&pool, &g_arena, Vec2, 4));
+    EXPECT_NOT_NULL(pool_alloc(&pool));
+    EXPECT_SILENT((void)pool_get(&pool, 0));
+    arena_reset_to(&g_arena, before);
+    EXPECT_FIRES((void)pool_alloc(&pool),           "pool_alloc: the arena was reset below the pool");
+    EXPECT_FIRES((void)pool_get(&pool, 0),          "pool_get: the arena was reset below the pool");
+    EXPECT_FIRES((void)pool_get_const(&pool, 0),    "pool_get_const: the arena was reset below the pool");
+    EXPECT_FIRES((void)pool_as_bytes(&pool),        "pool_as_bytes: the arena was reset below the pool");
+    EXPECT_FIRES((void)pool_as_cbytes(&pool),       "pool_as_cbytes: the arena was reset below the pool");
+    EXPECT_FIRES((void)pool_reserved_bytes(&pool),  "pool_reserved_bytes: the arena was reset below the pool");
+    EXPECT_FIRES((void)pool_reserved_cbytes(&pool), "pool_reserved_cbytes: the arena was reset below the pool");
+    EXPECT_FIRES(pool_reset(&pool),                 "pool_reset: the arena was reset below the pool");
+    EXPECT_FIRES(pool_reset_secure(&pool),          "pool_reset_secure: the arena was reset below the pool");
+    EXPECT(pool_init_type(&pool, &g_arena, Vec2, 4));       /* made anew */
+    EXPECT_SILENT((void)pool_alloc(&pool));
+}
+
 /* ── type-safe macro round-trip ─────────────────────────────────────────── */
 
 static void test_type_macro_round_trip(void)
@@ -924,6 +1007,10 @@ int main(void)
 
     /* multiple pools */
     test_two_pools_same_arena();
+
+    test_reset_leaves_the_rest_of_the_arena();
+    test_reset_secure_after_a_plain_one();
+    test_arena_reset_below_the_pool_fires();
 
     /* type-safe macros */
     test_type_macro_round_trip();

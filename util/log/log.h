@@ -143,7 +143,7 @@ typedef enum CANON_ENUM_LIKE_(canon_log_level_bits_) {
  * @param args    va_list initialized by caller via va_start()
  * @return Ok(true) on success, Err on failure
  */
-static inline result_bool_Error log_vfmt_to(
+static inline CANON_PRINTF_(3, 0) result_bool_Error log_vfmt_to(
     borrowed(FILE*)       stream,
     log_level             level,
     borrowed(const char*) fmt,
@@ -186,7 +186,7 @@ static inline result_bool_Error log_vfmt_to(
 /**
  * @brief Formatted logging to an explicit stream
  */
-static inline result_bool_Error log_fmt_to(
+static inline CANON_PRINTF_(3, 4) result_bool_Error log_fmt_to(
     borrowed(FILE*)       stream,
     log_level             level,
     borrowed(const char*) fmt,
@@ -215,7 +215,7 @@ static inline result_bool_Error log_to(
 /**
  * @brief Formatted logging to the default stream for the given level
  */
-static inline result_bool_Error log_fmt(
+static inline CANON_PRINTF_(2, 3) result_bool_Error log_fmt(
     log_level             level,
     borrowed(const char*) fmt,
     ...)

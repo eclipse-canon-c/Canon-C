@@ -32,8 +32,10 @@
  * ```c
  * static u64 hash_u64(const u64* key, void* ctx) {
  *     (void)ctx;
- *     // Fibonacci hashing (fast, good distribution)
+ *     // Fibonacci hashing, whose good bits are the high ones; the map takes
+ *     // the low ones, so bring the high ones down
  *     u64 h = *key * 11400714819323198485ULL;
+ *     h ^= h >> 32;
  *     return h == 0 ? 1 : h;  // 0 is reserved as the "empty" sentinel
  * }
  *
@@ -144,7 +146,13 @@
  *   u64 my_hash(const KeyType* key, void* ctx);
  *   - Must return a non-zero value (0 is reserved; the impl normalizes it to 1)
  *   - Must be deterministic: same key always produces same hash
- *   - Should distribute keys uniformly across [1, UINT64_MAX]
+ *   - Should distribute keys uniformly, in its LOW bits above all: a key's home
+ *     slot is hash & (capacity - 1). A multiplication alone leaves the low
+ *     bits of a multiple of 2^k zero: all page addresses had one home slot
+ *     (the recipes below lacked the shift until VERIFY-385)
+ *   - Must return, as the equality function must: one that leaves by longjmp
+ *     (from a contract handler, say) during an insert can leave an entry that
+ *     was in the map outside it
  *   - ctx is the optional context passed to hashmap_init(); may be NULL.
  *     The map never dereferences ctx: it passes it to hash and eq unchanged.
  *     It may be any value, an integer converted to a pointer included, but not
@@ -160,10 +168,11 @@
  *
  * Built-in hash recipes (copy and adapt):
  * ```c
- * // Integer keys — Fibonacci hashing
+ * // Integer keys — Fibonacci hashing, its high bits brought down
  * static u64 hash_u64(const u64* k, void* ctx) {
  *     (void)ctx;
  *     u64 h = *k * 11400714819323198485ULL;
+ *     h ^= h >> 32;
  *     return h ? h : 1;
  * }
  *
@@ -178,10 +187,11 @@
  *     return h ? h : 1;
  * }
  *
- * // Pointer identity
- * static u64 hash_ptr(const void** p, void* ctx) {
+ * // Pointer identity: HASHMAP_KEY_TYPE const void*
+ * static u64 hash_ptr(const void* const* p, void* ctx) {
  *     (void)ctx;
  *     u64 h = (u64)(uintptr_t)*p * 11400714819323198485ULL;
+ *     h ^= h >> 32;
  *     return h ? h : 1;
  * }
  * ```

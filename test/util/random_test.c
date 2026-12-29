@@ -64,6 +64,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* =========================================================================
  * Portability: unused-function suppression
  * ====================================================================== */
@@ -98,6 +100,20 @@ static int g_fail = 0;
 /* =========================================================================
  * Struct layout
  * ====================================================================== */
+
+/* A generator that nobody seeded: all zeros, it gave 0 for ever, and so did
+ * every function that draws from it (VERIFY-385). */
+TEST(unseeded_refused) {
+    static Random zeroed;
+    static Random r;
+    (void)zeroed;                                    /* where nothing is checked */
+    EXPECT_FIRES((void)random_u32(&zeroed),          "random_u32: r was not seeded with random_seed()");
+    EXPECT_FIRES((void)random_range(&zeroed, 6u),    "random_u32: r was not seeded with random_seed()");
+    EXPECT_FIRES((void)random_f64(&zeroed),          "random_u32: r was not seeded with random_seed()");
+    EXPECT_FIRES((void)random_bool(&zeroed),         "random_u32: r was not seeded with random_seed()");
+    random_seed(&r, 0u, 0u);                          /* any seed is one */
+    EXPECT_SILENT((void)random_u32(&r));
+}
 
 TEST(struct_size) {
     EXPECT(sizeof(Random) == 2 * sizeof(u64));
@@ -702,6 +718,7 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
 #else
 
 int main(void) {
+    RUN(unseeded_refused);
     RUN(struct_size);
     RUN(determinism);
     RUN(reseed_restarts);

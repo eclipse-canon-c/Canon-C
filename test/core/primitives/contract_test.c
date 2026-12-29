@@ -508,6 +508,14 @@ static_require(sizeof(u32) == 4, u32_is_four_bytes);
 static_require(sizeof(u16) == 2, u16_is_two_bytes);
 static_require(sizeof(u8)  == 1, u8_is_one_byte);
 
+/* Inside a function too, more than one, and with no warning of an unused type
+ * (tools/refused_check.py has the conditions that must not pass). */
+static CANON_MAYBE_UNUSED int static_require_in_a_function(void) {
+    static_require(sizeof(u64) == 8, u64_is_eight_bytes_here_too);
+    static_require(CANON_U8_MAX == 255u, u8_max_is_255);
+    return 0;
+}
+
 static void test_static_require(void) {
     /* If we reached this function, all the static_require() calls above
      * compiled successfully — that is the entire test. */

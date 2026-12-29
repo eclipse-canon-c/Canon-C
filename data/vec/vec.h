@@ -73,9 +73,11 @@
  *
  * Quick start:
  * ```c
+ * #include "semantics/option/option.h"
  * #include "data/vec/vec.h"
  *
- * // Instantiate a typed vector for int
+ * // Instantiate a typed vector for int; its functions name option_int
+ * CANON_OPTION(int)
  * DEFINE_VEC(static inline, int)
  *
  * // Stack-backed vector
@@ -103,17 +105,24 @@
  *
  * // Pointer types (typedef first)
  * typedef void* voidptr;
+ * CANON_OPTION(voidptr)
  * DEFINE_VEC(static inline, voidptr)
  * ```
  *
  * Separate compilation (large projects):
  * ```c
  * // In tasks.h:
+ * #include "semantics/option/option_decl.h"
  * #include "data/vec/vec_decl.h"
+ * #include "task.h"                  // typedef struct { ... } Task;
+ * DECLARE_OPTION_ALL(extern, Task)
  * DECLARE_VEC(Task)
  *
- * // In tasks.c:
+ * // In tasks.c (which does not include tasks.h):
+ * #include "semantics/option/option_defn.h"
  * #include "data/vec/vec_defn.h"
+ * #include "task.h"
+ * DEFINE_OPTION_ALL(, Task)
  * DEFINE_VEC(, Task)
  * ```
  *

@@ -286,6 +286,19 @@ static void test_loops(void)
     RANGE_FOR(i, range_from_to(1, 5)) { sum += i; }
     EXPECT(sum == 10);
 
+    /* What may count need not be a name: an element, what a pointer points
+       to, a member, a reference (VERIFY-385: refused, a cast to int&) */
+    int   at[2] = { 0, 0 };
+    int*  p     = &at[1];
+    int&  ref   = i;
+    Point point{};
+    sum = 0;
+    RANGE_FOR(at[0], range_from_to(1, 5)) { sum += at[0]; }
+    RANGE_FOR(*p, range_from_to(1, 5)) { sum += at[1]; }
+    RANGE_FOR(point.x, range_from_to(1, 5)) { sum += point.x; }
+    RANGE_FOR(ref, range_from_to(1, 5)) { sum += i; }
+    EXPECT(sum == 40);
+
     u64 words[BITSET_WORD_COUNT(70)] = {};
     Bitset bits;
     bitset_init(&bits, words, 70u);

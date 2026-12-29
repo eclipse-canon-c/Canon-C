@@ -1258,7 +1258,7 @@ For what Canon-C intentionally omits, established C libraries exist:
 > | `data/stringbuf.h`, `data/vec/vec_fmt.h`, `data/hashmap/hashmap_fmt.h` | `<stdio.h>` | `vsnprintf` |
 > | `semantics/diag.h` | `<stdio.h>` | `fprintf`, `snprintf` |
 > | `util/log/log.h`, `util/log/log_macros.h` | `<stdio.h>` | `vfprintf`, `fputs`, `fputc`, `fflush`, `stdout`, `stderr` |
-> | `util/file.h` | `<stdio.h>` | `fopen`, `fclose`, `fread`, `fwrite`, `fseek`, `ftell`, `ferror`, `remove`, `rename`, `errno` |
+> | `util/file.h` | `<stdio.h>` | `fopen`, `fclose`, `fread`, `fwrite`, `ferror`, `remove`, `rename`, `errno` |
 > | `util/parse.h` | `<errno.h>` | `strtod`, `strtoll`, `strtoull`, `errno` |
 > | `util/stopwatch.h` | `<time.h>` | `clock_gettime` |
 >
@@ -1779,7 +1779,13 @@ static bool parse_timeout(
         return false;
     }
 
-    *out = (int)result_i64_Error_unwrap(r);
+    i64 seconds = result_i64_Error_unwrap(r);
+    if (seconds < 0 || seconds > 86400) {
+        DIAG_PUSH(diag, ERR_OUT_OF_RANGE, "timeout is not between 0 and 86400 seconds");
+        return false;
+    }
+
+    *out = (int)seconds;       /* it fits: checked above */
     return true;
 }
 
@@ -1827,7 +1833,9 @@ if (!load_config("config.txt", &timeout, &diag)) {
 
 Without `diag.h`, the caller sees one error code and nothing else.
 With `diag.h`, the full context chain propagates from root cause to
-surface — allocation-free, framework-free, visible at every level.
+surface — allocation-free, framework-free, visible at every level. A chain
+longer than its `DIAG_MAX_FRAMES` (8) keeps the root cause and the newest
+frames.
 
 ---
 
@@ -1997,6 +2005,28 @@ int main(void)
     return EXIT_SUCCESS;
 }
 ```
+
+Some headers make a type themselves, for their own functions return it. A
+program that includes one does not make that type again; one whose own header
+makes it first says so with the type's guard, beside it
+(`#define CANON_RESULT_USIZE_ERROR_DEFINED`):
+
+| type | made by | guard |
+|------|---------|-------|
+| `result__Bool_Error`, by `CANON_RESULT(_Bool, Error)` | `vec`, `smallvec`, `deque`, `stack`, `queue`, `priority_queue`, `hashmap`, `algo/fold/`, `util/log/log.h` | `CANON_RESULT_BOOL_ERROR_DEFINED` |
+| `result_usize_Error` | `util/file.h`, `util/str/str_split.h` | `CANON_RESULT_USIZE_ERROR_DEFINED` |
+| `result_str_t_Error` | `util/file.h`, `util/str/intern.h` | `CANON_RESULT_STR_T_ERROR_DEFINED` |
+| `result_i64_Error`, `result_u64_Error`, `result_f64_Error` | `util/parse.h` | `CANON_RESULT_I64_ERROR_DEFINED`, `…_U64_…`, `…_F64_…` |
+| `option_usize` | `algo/find/`, `algo/search/`, `data/bitset.h`, `util/str/str_view.h` | `CANON_OPTION_USIZE_DEFINED` |
+| `option_isize` | `data/range.h` | `CANON_OPTION_ISIZE_DEFINED` |
+| `option_charp` | `util/str/str.h` | `CANON_OPTION_CHARP_DEFINED` |
+
+Some macros change the layout of a struct: `CANON_ARENA_DEBUG`,
+`CANON_LIFETIME_DEBUG`, `REGION_MAX_CLEANUP`, `CANON_NO_REGION_PARENT`,
+`DIAG_MAX_FRAMES` and `DIAG_MAX_MSG_LEN`. Set them for the whole program, on
+the compiler's command line, never in one file:
+where two files see two layouts, one writes past the other's struct, or a hook
+that one registers the other never finds, and no compiler or linker says so.
 
 `borrowed()` comes from `core/ownership.h`, which `core/arena.h` does not
 include. `main` is the one place where a failure becomes an exit status,

@@ -679,6 +679,39 @@ static void test_alloc_array_macro_zero_count_returns_null(void)
     EXPECT(arena_is_empty(&g_arena));
 }
 
+/* The typed macros align for the type where it asks for more than
+ * CANON_DEFAULT_ALIGN (VERIFY-385: they gave a CACHE_ALIGNED object 16). */
+#if defined(__GNUC__) && !defined(CANON_NO_GNU_EXTENSIONS)
+typedef struct CACHE_ALIGNED { i32 v[16]; } Line;
+
+static void test_typed_macros_align_for_the_type(void)
+{
+    Line* one;
+    Line* many;
+    Line* zeroed;
+    i32*  plain;
+    usize k;
+
+    EXPECT(CANON_ALIGN_FOR_(Line) == CANON_CACHE_LINE);
+    EXPECT(CANON_ALIGN_FOR_(i32)  == CANON_DEFAULT_ALIGN);
+    for (k = 1u; k <= 64u; k += 21u) {      /* from offsets that are no 64 */
+        setup();
+        EXPECT_NOT_NULL(arena_alloc(&g_arena, k));
+        one    = arena_alloc_type(&g_arena, Line);
+        plain  = arena_alloc_type(&g_arena, i32);
+        many   = arena_alloc_array(&g_arena, Line, 2);
+        zeroed = arena_alloc_type_zero(&g_arena, Line);
+        EXPECT(one    != NULL && ((uintptr_t)one    % CANON_CACHE_LINE)    == 0u);
+        EXPECT(plain  != NULL && ((uintptr_t)plain  % CANON_DEFAULT_ALIGN) == 0u);
+        EXPECT(many   != NULL && ((uintptr_t)many   % CANON_CACHE_LINE)    == 0u);
+        EXPECT_NOT_NULL(zeroed);
+        EXPECT(((uintptr_t)zeroed % CANON_CACHE_LINE) == 0u && zeroed->v[15] == 0);
+        zeroed = arena_alloc_array_zero(&g_arena, Line, 1);
+        EXPECT(zeroed != NULL && ((uintptr_t)zeroed % CANON_CACHE_LINE) == 0u);
+    }
+}
+#endif
+
 /* ── CANON_ARENA_DEBUG stats ─────────────────────────────────────────────── */
 
 static void test_debug_alloc_count(void)
@@ -786,6 +819,21 @@ static void test_lifetime_reset_secure_restamps_id(void)
     EXPECT(g_arena.lt.open == true);
 }
 
+/* An arena already empty is re-stamped too: a borrow from before the rollback
+ * to 0, which keeps the ID, is stale (VERIFY-385). */
+static void test_lifetime_reset_secure_after_rollback_to_zero(void)
+{
+    region_id_t before;
+    setup();
+    arena_alloc(&g_arena, 16);
+    before = g_arena.lt.id;
+    arena_reset_to(&g_arena, 0);
+    EXPECT(g_arena.lt.id == before);
+    arena_reset_secure(&g_arena);
+    EXPECT(g_arena.lt.id != before);
+    EXPECT(g_arena.lt.open == true);
+}
+
 static void test_lifetime_reset_to_preserves_id(void)
 {
     /* Rollback contract: borrows allocated before the mark must remain
@@ -888,6 +936,10 @@ int main(void)
     test_alloc_array_macro_guard_boundary();
     test_alloc_array_macro_zero_count_returns_null();
 
+#if defined(__GNUC__) && !defined(CANON_NO_GNU_EXTENSIONS)
+    test_typed_macros_align_for_the_type();
+#endif
+
     test_debug_alloc_count();
     test_debug_peak();
     test_debug_reset_clears_stats();
@@ -898,6 +950,7 @@ int main(void)
     test_lifetime_init_opens_token();
     test_lifetime_reset_restamps_id();
     test_lifetime_reset_secure_restamps_id();
+    test_lifetime_reset_secure_after_rollback_to_zero();
     test_lifetime_reset_to_preserves_id();
 #endif
 

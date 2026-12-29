@@ -783,8 +783,9 @@ static inline bool stringbuf_append_char(
  * On failure the string (data[0 .. len], terminator included) is
  * unchanged; bytes past the terminator may have been overwritten.
  *
- * @pre The same separation as stringbuf_append_fmt(): fmt and any %s
- *      argument must not point into [data + len, data + capacity).
+ * @pre The same separation as stringbuf_append_fmt(): neither fmt nor a %s
+ *      argument may read data[len] or a byte after it. The buffer's own text,
+ *      whose '\0' that is, is no argument for a %s.
  *
  * @param sb   StringBuf to append to
  * @param fmt  Format string
@@ -815,7 +816,7 @@ static inline bool stringbuf_append_char(
   complete behaviors;
   disjoint behaviors;
 */
-static inline bool stringbuf_append_fmt_va(
+static inline CANON_PRINTF_(2, 0) bool stringbuf_append_fmt_va(
         borrowed(StringBuf*)  sb,
         borrowed(const char*) fmt,
         va_list               args)
@@ -874,14 +875,22 @@ static inline bool stringbuf_append_fmt_va(
  * unchanged. Bytes past the terminator may have been overwritten by a
  * failed write pass; they are not part of the string.
  *
- * @pre fmt, and any argument a conversion reads (e.g. a %s string), must
- *      not point into the unused tail [data + len, data + capacity) — the
- *      region this call writes. vsnprintf's buffer and format are
- *      restrict-qualified, and overlapping copies are undefined
- *      (C11 7.21.6.5). Pointing into the CURRENT string [data, data + len)
- *      is fine: stringbuf_append_fmt(&sb, "%s", stringbuf_str(&sb)) is
- *      legal. (VERIFY-031 G5. The fmt half is verified as fmt_sep; the
- *      argument half is invisible to the verifier and is documentation.)
+ * @pre Neither fmt nor what a conversion reads (e.g. a %s string, its '\0'
+ *      included) may reach data[len] or a byte after it — the region this
+ *      call writes. vsnprintf's buffer and format are restrict-qualified,
+ *      and overlapping copies are undefined (C11 7.21.6.5). (VERIFY-031 G5.
+ *      The fmt half is verified as fmt_sep; the argument half is invisible
+ *      to the verifier and is documentation.)
+ *
+ * @warning So the buffer's own text cannot be a %s argument: its '\0' is
+ *      data[len], the first byte written, and with "<%s>" the conversion then
+ *      reads on into what it writes. The result is wrong text, with true or
+ *      with false, and nothing checks it. (This comment called it legal until
+ *      VERIFY-385.) Append the buffer's own text with
+ *        stringbuf_append_str(&sb, stringbuf_as_str(&sb));
+ *      which allows it, or give the conversion a precision that ends inside
+ *      the text ("%.*s"), or format into another buffer. DynString's
+ *      dynstring_append_fmt() accepts its own text.
  *
  * @param sb  StringBuf to append to
  * @param fmt printf-style format string
@@ -912,7 +921,7 @@ static inline bool stringbuf_append_fmt_va(
   complete behaviors;
   disjoint behaviors;
 */
-static inline bool stringbuf_append_fmt(
+static inline CANON_PRINTF_(2, 3) bool stringbuf_append_fmt(
         borrowed(StringBuf*)  sb,
         borrowed(const char*) fmt,
         ...)

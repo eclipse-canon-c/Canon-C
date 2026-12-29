@@ -332,11 +332,12 @@ static inline region_id_t canon_lifetime_next_id_(void) {
 #endif
     /* The count, and which counter it is of: its address, in the upper half
        (region_id_t, above). */
-    region_id_t id_ = c_ ^ ((region_id_t)(uintptr_t)&counter_ << 32u);
-    /* REGION_ID_STATIC (0) is reserved; never hand it out. Discharges the
-       postcondition, which is for every count. */
-    if (id_ == REGION_ID_STATIC) { id_ = ~REGION_ID_STATIC; }
-    return id_;
+    const region_id_t id_ = c_ ^ ((region_id_t)(uintptr_t)&counter_ << 32u);
+    /* REGION_ID_STATIC (0) is reserved; never hand it out: ~0 in its place.
+       Discharges the postcondition, which is for every count. A term added, and
+       not a second value for id_: of that, inlined before a setjmp(), GCC says at
+       PowerPC that longjmp() might clobber it (-Wclobbered, VERIFY-385). */
+    return id_ + ((id_ == REGION_ID_STATIC) ? ~REGION_ID_STATIC : REGION_ID_STATIC);
 }
 
 #endif /* CANON_LIFETIME_DEBUG */

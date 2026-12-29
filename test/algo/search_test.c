@@ -514,6 +514,35 @@ static void search_suppress_unused(void)
 }
 
 /* ── Unit test entry point ───────────────────────────────────────────────── */
+/* The key, or what ctx points to, may lie in out_range: both searches run
+ * before either answer is stored (VERIFY-385: the second one searched for the
+ * first one's answer). */
+static int cmp_plus_offset(const void* a, const void* b, void* ctx)
+{
+    const usize x = *(const usize*)a;
+    const usize y = *(const usize*)b + *(const usize*)ctx;
+    return (x > y) - (x < y);
+}
+
+static void test_equal_range_key_in_out_range(void)
+{
+    static const usize a[7] = { 1u, 2u, 2u, 2u, 5u, 7u, 9u };
+    usize out[2];
+    usize key;
+
+    out[0] = 2u; out[1] = 0u;
+    algo_equal_range(a, 7, sizeof(usize), &out[0], algo_cmp_usize, NULL, out);
+    EXPECT(out[0] == 1u && out[1] == 4u);
+
+    out[0] = 0u; out[1] = 2u;
+    algo_equal_range(a, 7, sizeof(usize), &out[1], algo_cmp_usize, NULL, out);
+    EXPECT(out[0] == 1u && out[1] == 4u);
+
+    key = 1u; out[0] = 1u; out[1] = 0u;           /* looks for key + *ctx, 2 */
+    algo_equal_range(a, 7, sizeof(usize), &key, cmp_plus_offset, &out[0], out);
+    EXPECT(out[0] == 1u && out[1] == 4u);
+}
+
 int main(void)
 {
     (void)search_slice_suppress_unused;
@@ -531,6 +560,8 @@ int main(void)
     test_binary_search_consistency();
     test_context_parameter();
     test_point_struct();
+
+    test_equal_range_key_in_out_range();
 
     if (g_failed == 0) {
         printf("OK  search_test  (all assertions passed)\n");

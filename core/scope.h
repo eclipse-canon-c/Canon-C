@@ -134,14 +134,19 @@
  * | Exit method                      | Cleanup runs? | Mechanism            |
  * |----------------------------------|---------------|----------------------|
  * | Normal fall-through end of body  | YES           | for-increment fires  |
- * | continue (to enclosing loop)     | YES           | jumps to increment   |
- * | break                            | NO            | skips increment      |
+ * | continue                         | YES           | ends the DEFER body  |
+ * | break                            | NO            | ends the DEFER body  |
  * | return                           | NO            | bypasses loop        |
  * | goto to label outside DEFER body | NO            | bypasses loop        |
  * | goto to label inside DEFER body  | YES           | stays in body        |
  * | longjmp                          | NO            | bypasses all C flow  |
  * | exit / abort / _Exit             | NO            | process termination  |
  * | Uncaught signal                  | NO            | async termination    |
+ *
+ * DEFER is a loop itself, of one pass, so `continue` and `break` in its body
+ * are DEFER's: the enclosing loop is neither continued nor left, and goes on
+ * with the statement after the DEFER block. To skip the rest of an iteration,
+ * set a flag in the body and test it after the block.
  *
  * The NO rows are fundamental C99 limitations, not implementation bugs.
  * `break` and `return` in C are defined to skip the for-increment

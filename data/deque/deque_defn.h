@@ -50,6 +50,7 @@
  *
  * Header-only usage:
  * ```c
+ * #include "semantics/option/option.h"
  * #include "data/deque/deque_defn.h"
  *
  * // Option must be instantiated before DEFINE_DEQUE
@@ -65,12 +66,17 @@
  * Separate compilation:
  * ```c
  * // In tasks.h:
+ * #include "semantics/option/option_decl.h"
  * #include "data/deque/deque_decl.h"
+ * #include "task.h"                  // typedef struct { ... } Task;
+ * DECLARE_OPTION_ALL(extern, Task)
  * DECLARE_DEQUE(Task)
  *
- * // In tasks.c:
+ * // In tasks.c (which does not include tasks.h):
+ * #include "semantics/option/option_defn.h"
  * #include "data/deque/deque_defn.h"
- * CANON_OPTION(Task)
+ * #include "task.h"
+ * DEFINE_OPTION_ALL(, Task)
  * DEFINE_DEQUE(, Task)
  * ```
  *
@@ -108,8 +114,8 @@
  * - deque_##type##_is_full(d)                  → bool
  *
  * Push (Result variants — full diagnostics):
- * - deque_##type##_push_front(d, item)         → result_bool_Error
- * - deque_##type##_push_back(d, item)          → result_bool_Error
+ * - deque_##type##_push_front(d, item)         → result__Bool_Error
+ * - deque_##type##_push_back(d, item)          → result__Bool_Error
  *
  * Push (bool variants — no Result overhead):
  * - deque_##type##_try_push_front(d, item)     → bool
@@ -120,8 +126,8 @@
  * - deque_##type##_push_back_unchecked(d, item)  → void
  *
  * Pop (Result variants):
- * - deque_##type##_pop_front(d, out)           → result_bool_Error
- * - deque_##type##_pop_back(d, out)            → result_bool_Error
+ * - deque_##type##_pop_front(d, out)           → result__Bool_Error
+ * - deque_##type##_pop_back(d, out)            → result__Bool_Error
  *
  * Pop (Option variants):
  * - deque_##type##_pop_front_option(d)         → option_##type

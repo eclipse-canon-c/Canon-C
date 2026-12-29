@@ -222,9 +222,11 @@ static int order(const void* a, const void* b, void* ctx) {
 }
 static void sorted(int* items, usize len) { ALGO_SORT_TYPED(items, len, int, order, NULL); }
 
-static void log_info(const char* fmt)  { LOG_INFO_CHECKED(fmt); }
-static void log_warn(const char* fmt)  { LOG_WARN_CHECKED(fmt); }
-static void log_error(const char* fmt) { LOG_ERROR_CHECKED(fmt); }
+/* An argument that no format here reads: with none, GCC takes a format that is
+ * no literal for a mistake (-Wformat-security), as it is in a program. */
+static void log_info(const char* fmt)  { LOG_INFO_CHECKED(fmt, 0); }
+static void log_warn(const char* fmt)  { LOG_WARN_CHECKED(fmt, 0); }
+static void log_error(const char* fmt) { LOG_ERROR_CHECKED(fmt, 0); }
 
 static void others(void) {
     static unsigned char memory[256];

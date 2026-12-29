@@ -22,8 +22,8 @@ runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-247).
 | `tools/cbmc/region.c` | `core/region.h` | `default`; `ndebug`; `strict`: `-DNDEBUG -DCANON_STRICT`; `no_parent`; `debug` and `debug_plain`, as `arena.c`'s | `cpachecker-region`, a job per path (VERIFY-245): its claims check measured (VERIFY-242, VERIFY-243), held but on `debug` (VERIFY-247), what reached 900 s, or a TRUE past 600 s, left out; its overflow check held but on `debug` (VERIFY-245); its `any_hook` chooses a hook with `if`s (VERIFY-244) |
 | `tools/cbmc/slice.c` | `core/slice.h` | `default`; `ndebug`; `odd`: `-DSLICE_ELEM_ODD` | `cpachecker-slice`, measured (VERIFY-242); and under predicate analysis too (VERIFY-244), a job per path (VERIFY-245); held there, but what reached 900 s left out and two set aside on `default` and `ndebug`, and its signed-overflow check held (VERIFY-247) |
 | `tools/cbmc/ownership.c` | `core/ownership.h` | `default`; `no_require`: `-DCANON_NO_REQUIRE` | `cpachecker-ownership`, measured (VERIFY-242), its source read since `harness_owned_elem_drop` chooses its free function with an `if` (VERIFY-243); held (VERIFY-244) |
-| `tools/cbmc/algo.c` | `algo/`'s eight `*_impl.h` | `default` | `cpachecker-algo`, measured (VERIFY-371); its source read since `(usize){0}`, a compound literal of a scalar type, is given it as a cast (VERIFY-372): 13 of its 21 harnesses UNKNOWN there, an incomplete analysis, and 8 stopped by an exception in its solver's library; the overflow check held, all 21 TRUE (VERIFY-373) |
-| `tools/cbmc/algo_typed.c` | the nineteen functions `algo/`'s macros make, at `int` | `default` | `cpachecker-algo`, the claims measured (VERIFY-375), the overflow check held (VERIFY-377); `(usize){0}` read as in `algo.c`, and `(int){0}` so too, which the first run's parser refused (VERIFY-376) |
+| `tools/cbmc/algo.c` | `algo/`'s eight `*_impl.h` | `default` | `cpachecker-algo`, measured (VERIFY-371), its source read since VERIFY-372: 13 of its 21 harnesses UNKNOWN there, an incomplete analysis, and 8 stopped by an exception in its solver's library; the overflow check held, all 21 TRUE (VERIFY-373) |
+| `tools/cbmc/algo_typed.c` | the nineteen functions `algo/`'s macros make, at `int` | `default` | `cpachecker-algo`, the claims measured (VERIFY-375), the overflow check held (VERIFY-377) |
 
 A path runs the harnesses and the control its preprocessed source
 defines, and the notice names those it leaves out (VERIFY-240). An entry
@@ -133,7 +133,12 @@ author's choice), but a harness `LIMITS` gives more: `harness_bits_popcount`,
 1800 s, having used 734.8 to 826.6 s of 900 in three runs (VERIFY-234,
 the author's choice), and `harness_pool_reset_secure` on `debug_plain`,
 1800 s, having used 398.3 to 897.9 s in 19 runs and reached 900 in the
-next (VERIFY-378). Its verdict is CPAchecker's "Verification result":
+next (VERIFY-378); and `harness_region_attach_arena` on the four paths that
+hold it, 1800 s, having used 176.5 to 601.6 s in 15 runs and reached 900 on
+`no_parent` in the next, `harness_region_register` on `strict` and
+`no_parent` and `harness_pool_reset_secure` on `release`, for that record
+changes their units (VERIFY-385). Its verdict is CPAchecker's
+"Verification result":
 TRUE, no failed claim reachable; FALSE, one is; UNKNOWN, undecided; or
 none, CPAchecker having stopped without one. Each run's CPU time,
 CPAchecker's and its children's, is reported beside its wall time

@@ -101,6 +101,8 @@ extern int fprintf(FILE *stream, const char *format, ...);
  * - Fixed max depth (DIAG_MAX_FRAMES, default 8)
  * - Messages are inline char arrays (DIAG_MAX_MSG_LEN, default 128)
  * - Chain reads bottom-up: frame[0] = root cause, last = surface error
+ * - A full chain keeps its root cause and the newest frames: a further push
+ *   drops the oldest frame between them
  *
  * Design philosophy:
  * ────────────────────────────────────────────────────────────────────────────
@@ -175,7 +177,10 @@ extern int fprintf(FILE *stream, const char *format, ...);
  *
  * Default 8 is sufficient for most real-world call chains.
  * Increase for deep propagation paths (but keep stack usage reasonable).
- * Must be >= 1.
+ * Must be >= 1; with 1, a chain holds the newest frame alone.
+ *
+ * It sets sizeof(Diag), as DIAG_MAX_MSG_LEN does: override either for the whole
+ * program, on the compiler's command line, never in one file alone.
  */
 #ifndef DIAG_MAX_FRAMES
     #define DIAG_MAX_FRAMES ((usize)8)
@@ -198,9 +203,9 @@ extern int fprintf(FILE *stream, const char *format, ...);
  * error if either condition is false — it never reaches runtime.
  * The msg argument must be an identifier (no spaces, no quotes).
  */
-/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+/* cppcheck-suppress misra-c2012-2.4 ; MISRA-DEV-017 */
 static_require(DIAG_MAX_FRAMES  >= 1, DIAG_MAX_FRAMES_must_be_at_least_1);
-/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+/* cppcheck-suppress misra-c2012-2.4 ; MISRA-DEV-017 */
 static_require(DIAG_MAX_MSG_LEN >= 1, DIAG_MAX_MSG_LEN_must_be_at_least_1);
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -350,10 +355,12 @@ static inline void diag_clear(Diag *d)
 /**
  * @brief Pushes a new diagnostic frame onto the chain.
  *
- * Overflow behaviour: if the chain is already at DIAG_MAX_FRAMES, the oldest
- * frame (index 0) is discarded and all remaining frames are shifted down by
- * one, preserving the most recent context. The function returns true in this
- * case so the caller can detect information loss if needed.
+ * Overflow behaviour: if the chain is already at DIAG_MAX_FRAMES, the root
+ * cause (index 0) stays, the frame after it is discarded, and the others are
+ * shifted down by one: the root cause and the most recent context remain
+ * (until VERIFY-385 the root cause was what was discarded). The function
+ * returns true in this case so the caller can detect information loss if
+ * needed. With DIAG_MAX_FRAMES 1 the new frame replaces the one there is.
  *
  * `msg` may be NULL — results in an empty message string.
  * Messages longer than DIAG_MAX_MSG_LEN-1 bytes are silently truncated.
@@ -362,7 +369,7 @@ static inline void diag_clear(Diag *d)
  * __FILE__, __LINE__, and __func__ are captured automatically.
  *
  * Time:  O(M) normal (message copy).
- *        O(N × M) on overflow (shifts N-1 frames, each ~M bytes, one by one).
+ *        O(N × M) on overflow (shifts N-2 frames, each ~M bytes, one by one).
  * Space: O(1).
  *
  * The frames before the new one are kept whole, each as it was or, when
@@ -375,8 +382,10 @@ static inline void diag_clear(Diag *d)
  * @param line  Source line number.
  * @param func  Function name (string literal).
  * @param code  Error code for this propagation level.
- * @param msg   Short context message (copied; may be NULL).
- * @return      true if the oldest frame was dropped due to overflow,
+ * @param msg   Short context message (copied; may be NULL). It must not lie in
+ *              *d itself, as an earlier frame's message does: a push that
+ *              drops a frame moves the messages before it copies this one.
+ * @return      true if a frame was dropped due to overflow,
  *              false otherwise (including when d is NULL).
  */
 /*@
@@ -410,9 +419,13 @@ static inline void diag_clear(Diag *d)
         0 <= k < DIAG_MAX_MSG_LEN
         && d->frames[d->depth - 1].message[k] == '\0';
     // VERIFY-073: the earlier frames are kept whole, not only their code.
+    // VERIFY-385: the root cause where it was, the ones past the dropped one down.
+    ensures push_root_kept:
+      \old(d->depth) == DIAG_MAX_FRAMES && DIAG_MAX_FRAMES > 1 ==>
+        d->frames[0] == \old(d->frames[0]);
     ensures push_shift_semantics:
       \old(d->depth) == DIAG_MAX_FRAMES ==>
-        (\forall integer j; 0 <= j < DIAG_MAX_FRAMES - 1 ==>
+        (\forall integer j; 1 <= j < DIAG_MAX_FRAMES - 1 ==>
            d->frames[j] == \old(d->frames[j + 1]));
     ensures push_frames_preserved:
       \old(d->depth) < DIAG_MAX_FRAMES ==>
@@ -445,21 +458,21 @@ static inline bool diag_push(Diag       *d,
     dropped = false;
 
     if (d->depth == DIAG_MAX_FRAMES) {
-        /* Chain full: discard the oldest frame and shift the rest down one
-         * frame at a time, a copy WP follows; a memmove of their bytes it
-         * could not (VERIFY-073). */
+        /* Chain full: keep the root cause, discard the frame after it and
+         * shift the rest down one frame at a time, a copy WP follows; a memmove
+         * of their bytes it could not (VERIFY-073). */
         /*@
-          loop invariant shift_bounds: 0 <= i <= DIAG_MAX_FRAMES - 1;
+          loop invariant shift_bounds: 1 <= i <= DIAG_MAX_FRAMES;
           loop invariant shift_done:
-            \forall integer j; 0 <= j < i ==>
+            \forall integer j; 1 <= j < i ==>
               d->frames[j] == \at(d->frames[j + 1], LoopEntry);
           loop invariant shift_rest:
-            \forall integer j; i <= j < DIAG_MAX_FRAMES ==>
+            \forall integer j; 0 <= j < DIAG_MAX_FRAMES && (j < 1 || i <= j) ==>
               d->frames[j] == \at(d->frames[j], LoopEntry);
-          loop assigns i, d->frames[0 .. DIAG_MAX_FRAMES - 2];
-          loop variant DIAG_MAX_FRAMES - 1 - i;
+          loop assigns i, d->frames[1 .. DIAG_MAX_FRAMES - 2];
+          loop variant DIAG_MAX_FRAMES - i;
         */
-        for (i = 0u; i < (DIAG_MAX_FRAMES - 1u); i++) {
+        for (i = 1u; i < (DIAG_MAX_FRAMES - 1u); i++) {
             d->frames[i] = d->frames[i + 1u];
         }
         d->depth--;
@@ -542,7 +555,7 @@ static inline bool diag_push(Diag       *d,
  *
  * Example:
  *   char tmp[64];
- *   DIAG_PUSH_FMT(&diag, ERR_RANGE, tmp, sizeof(tmp),
+ *   DIAG_PUSH_FMT(&diag, ERR_OUT_OF_RANGE, tmp, sizeof(tmp),
  *                 "index %zu out of range [0, %zu)", idx, len);
  *
  * Portability note:
@@ -631,7 +644,8 @@ static inline const DiagFrame *diag_frame_at(const Diag *d, usize i)
 }
 
 /**
- * @brief Returns a pointer to the root-cause frame (index 0).
+ * @brief Returns a pointer to the root-cause frame (index 0): the first one
+ *        pushed, however many followed (DIAG_MAX_FRAMES 1 keeps the last).
  *
  * Time:  O(1).
  * Space: O(1).

@@ -30,6 +30,11 @@
  * the comparators' NaN order does not hold. The defined() gate leaves
  * compilers that do not define the macro (MSVC, CompCert) and static
  * analyzers an error-free configuration, as sizes.h's does.
+ *
+ * What it cannot see: Clang sets the macro only where it assumes neither a
+ * NaN nor an infinity. Of -fno-honor-nans alone, or of -ffast-math with
+ * -fhonor-infinities, it tells no macro, and folds the test all the same. Do
+ * not build the comparators with either (VERIFY-385).
  * ──────────────────────────────────────────────────────────────────────── */
 #if defined(__FINITE_MATH_ONLY__)
 #  if (__FINITE_MATH_ONLY__ != 0) && !defined(CANON_ALLOW_FINITE_MATH)
@@ -60,8 +65,8 @@ to build anyway (VERIFY-110)."
  * in types.h. Bare C types (int, double) are intentionally omitted —
  * use i32/f64 instead for explicit-width consistency.
  *
- * Each type has both ascending (_asc suffix, also available without suffix)
- * and descending (_desc suffix) variants.
+ * Each type has an ascending comparator, algo_cmp_<type>, and a descending
+ * one, algo_cmp_<type>_desc.
  *
  * Formal verification:
  * ────────────────────────────────────────────────────────────────────────────
@@ -112,14 +117,15 @@ to build anyway (VERIFY-110)."
  *
  * Usage:
  * ────────────────────────────────────────────────────────────────────────────
- * algo/sort.h, algo/find.h, algo/any_all.h, algo/filter.h — include this
- * header instead of redefining their own comparator/predicate typedefs.
+ * algo/sort/sort.h, algo/find/find.h, algo/any_all/any_all.h and
+ * algo/filter/filter.h include this header instead of redefining their own
+ * comparator/predicate typedefs.
  *
  * data/priority_queue.h — includes this to get algo_cmp_fn without
- * depending on algo/sort.h, which would violate the layer rule.
+ * depending on algo/sort/sort.h, which would violate the layer rule.
  *
- * @sa algo/sort.h       — uses algo_cmp_fn for sorting
- * @sa algo/any_all.h    — uses algo_pred_fn for predicate testing
+ * @sa algo/sort/sort.h       — uses algo_cmp_fn for sorting
+ * @sa algo/any_all/any_all.h — uses algo_pred_fn for predicate testing
  */
 
 /* ════════════════════════════════════════════════════════════════════════════

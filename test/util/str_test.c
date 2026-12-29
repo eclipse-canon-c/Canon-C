@@ -69,6 +69,8 @@ static void* malloc_or_not(size_t size) { return g_no_memory ? NULL : malloc(siz
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* =========================================================================
  * Portability: unused-function suppression
  * ====================================================================== */
@@ -479,6 +481,44 @@ TEST(ends_with_empty_suffix) {
 }
 
 /* =========================================================================
+ * cstr_concat_into: where dest, a and b lie (VERIFY-385)
+ * ====================================================================== */
+
+/* a may be dest, as with strcat, and stays as it was where there is no room.
+ * Until VERIFY-385 its own '\0' was copied over, and the end was lost. */
+TEST(concat_into_appends) {
+    char buf[10] = "abc";
+    EXPECT(cstr_concat_into(buf, sizeof(buf), buf, "def"));
+    EXPECT(cstr_equal(buf, "abcdef"));
+    EXPECT(cstr_concat_into(buf, sizeof(buf), buf, ""));
+    EXPECT(cstr_equal(buf, "abcdef"));
+    EXPECT(!cstr_concat_into(buf, sizeof(buf), buf, "ghij"));   /* 11 bytes */
+    EXPECT(cstr_equal(buf, "abcdef"));
+    EXPECT(cstr_concat_into(buf, sizeof(buf), buf, "ghi"));     /* 10 */
+    EXPECT(cstr_equal(buf, "abcdefghi"));
+    EXPECT(!cstr_concat_into(buf, 4, "wxyz", ""));              /* a alone has no room */
+    EXPECT(cstr_equal(buf, "abcdefghi"));
+}
+
+/* Any other overlap with the bytes written is refused by name. */
+TEST(concat_into_overlap_refused) {
+    static char buf[32];
+    memcpy(buf, "abcdef", 7);
+    EXPECT_FIRES((void)cstr_concat_into(buf, sizeof(buf), "x", buf),
+                 "cstr_concat_into: b overlaps the result");
+    EXPECT_FIRES((void)cstr_concat_into(buf, sizeof(buf), buf, &buf[3]),
+                 "cstr_concat_into: b overlaps the result");
+    EXPECT_FIRES((void)cstr_concat_into(buf, sizeof(buf), &buf[1], "xyz"),
+                 "cstr_concat_into: a overlaps the result");
+    EXPECT(cstr_equal(buf, "abcdef"));                          /* nothing written */
+    /* in the same buffer, past what is written: no overlap */
+    EXPECT(cstr_concat_into(&buf[16], 16, buf, &buf[3]));
+    EXPECT(cstr_equal(&buf[16], "abcdefdef"));
+    EXPECT(cstr_concat_into(buf, 16, &buf[16], &buf[22]));
+    EXPECT(cstr_equal(buf, "abcdefdefdef"));
+}
+
+/* =========================================================================
  * Entry points
  * ====================================================================== */
 
@@ -607,6 +647,8 @@ int main(void) {
     RUN(concat_into_exact);
     RUN(concat_into_empty);
     RUN(concat_into_zero_size);
+    RUN(concat_into_appends);
+    RUN(concat_into_overlap_refused);
 
     /* no memory */
     RUN(alloc_no_memory);

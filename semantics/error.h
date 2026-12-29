@@ -53,8 +53,8 @@
  * - Thread-safe pure functions.
  * - Generic enough for cross-domain use.
  * - Brief messages -- add context at call sites.
- * - No result.h dependency in this file. For Result<T, Error> integration,
- *   include "error_result.h" separately (opt-in).
+ * - No result.h dependency in this file. For a Result<T, Error> include
+ *   result.h too and write CANON_RESULT(T, Error).
  *
  * -- Error code ranges --------------------------------------------------------
  *   0:       Success (ERR_OK)
@@ -260,19 +260,14 @@ static inline int error_code(Error e) {
 /*
  * -- Result<T, Error> integration ---------------------------------------------
  *
- * Convenience macros for use with result.h are intentionally NOT included here.
- * Including them would couple this header to result.h and to the token-pasting
- * naming convention used by CANON_RESULT, making this file's behavior depend
- * on a separate abstraction that cannot be understood by reading this header
- * alone.
+ * This file does not include result.h, so that it can be read, and used, alone.
+ * An Error is an error type like any other:
  *
- * To use Error with result.h, include "error_result.h" (opt-in):
+ *   #include "semantics/error.h"
+ *   #include "semantics/result/result.h"
+ *   CANON_RESULT(int, Error)          // result_int_Error
  *
- *   #include "result/result.h"
- *   #include "semantics/error_result.h"
- *
- * error_result.h defines RESULT_OK, RESULT_ERR, and RESULT_ERROR_MSG in terms
- * of both headers, keeping each file's responsibilities clear and separate.
+ *   return result_int_Error_err(ERR_OUT_OF_RANGE);
  */
 
 #endif /* CANON_SEMANTICS_ERROR_H */

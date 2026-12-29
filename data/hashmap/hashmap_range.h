@@ -57,7 +57,10 @@
  *   HASHMAP_VAL_TYPE   — e.g. int
  *   HASHMAP_FN(name)   — function prefix (from hashmap_mangle.h)
  *
- * And ensure the corresponding vec types have been instantiated:
+ * And ensure the corresponding vec types have been instantiated, each after its
+ * option:
+ *   CANON_OPTION(u64)
+ *   CANON_OPTION(int)
  *   DEFINE_VEC(static inline, u64)
  *   DEFINE_VEC(static inline, int)
  *
@@ -70,7 +73,10 @@
  * Usage example:
  * ────────────────────────────────────────────────────────────────────────────
  * ```c
+ * #include "semantics/option/option.h"
  * #include "data/vec/vec.h"
+ * CANON_OPTION(u64)
+ * CANON_OPTION(int)
  * DEFINE_VEC(static inline, u64)
  * DEFINE_VEC(static inline, int)
  *
@@ -243,6 +249,12 @@ static inline result__Bool_Error HASHMAP_FN(collect_values)(
  *
  * The map must not be mutated during iteration.
  *
+ * It loops over the map configured LAST above it in the file: its names are
+ * read where the loop stands. For another map write the loop it stands for,
+ * with that map's own function:
+ *   usize it = 0;
+ *   while (map_u64_int_iter_next(&m, &it, &k, &v)) { ... }
+ *
  * @param map_ptr   Pointer to initialized hashmap
  * @param key_var   Declared variable of type (const HASHMAP_KEY_TYPE*)
  * @param val_var   Declared variable of type (const HASHMAP_VAL_TYPE*)
@@ -261,8 +273,8 @@ static inline result__Bool_Error HASHMAP_FN(collect_values)(
          HASHMAP_FN(iter_next)(                                \
              (map_ptr),                                        \
              &HM_ITER_VAR_(__LINE__),                         \
-             (const HASHMAP_KEY_TYPE**)&(key_var),            \
-             (const HASHMAP_VAL_TYPE**)&(val_var)             \
+             &(key_var),                                      \
+             &(val_var)                                       \
          ); )
 #endif /* HASHMAP_FOR_EACH */
 

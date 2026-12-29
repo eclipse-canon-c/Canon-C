@@ -50,6 +50,8 @@
  * - dest must not be NULL — violated → contract abort
  * - dest_size must be > 0 — violated → contract abort
  * - parts array must not be NULL, unless count is 0 — violated → contract abort
+ * - no part, nor the separator, may lie in dest — violated → contract abort
+ *   (until VERIFY-385 the result was wrong, and could lack its '\0')
  * - NULL element inside cstr_join's parts[] is a data error → returns false/None
  * - NULL separator, or an empty view, is valid → no separator
  * - count == 0 is valid → produces empty string ""
@@ -91,9 +93,10 @@
  *
  * @param dest      Writable destination buffer (must not be NULL — contract)
  * @param dest_size Size of dest buffer in bytes (must be > 0 — contract)
- * @param parts     Array of views (must not be NULL unless count is 0 — contract)
+ * @param parts     Array of views (must not be NULL unless count is 0, and no
+ *                  view may lie in dest — contract)
  * @param count     Number of views in parts (0 → empty string)
- * @param sep       Separator (an empty view → none)
+ * @param sep       Separator (an empty view → none; not in dest — contract)
  * @return true if join succeeded, false if buffer too small
  */
 static inline bool str_join(
@@ -120,10 +123,17 @@ static inline bool str_join(
             return false;
         }
 
-        if (gap > 0u) { mem_copy(dest + pos, sep.ptr, gap); }
-        pos += gap;
-        if (parts[i].len > 0u) { mem_copy(dest + pos, parts[i].ptr, parts[i].len); }
-        pos += parts[i].len;
+        if (gap > 0u) {
+            require_msg(!cstr_overlap_(dest, dest_size, sep.ptr, gap), "str_join: sep lies in dest");
+            mem_copy(dest + pos, sep.ptr, gap);
+            pos += gap;
+        }
+        if (parts[i].len > 0u) {
+            require_msg(!cstr_overlap_(dest, dest_size, parts[i].ptr, parts[i].len),
+                        "str_join: a part lies in dest");
+            mem_copy(dest + pos, parts[i].ptr, parts[i].len);
+            pos += parts[i].len;
+        }
     }
 
     dest[pos] = '\0';
@@ -137,9 +147,11 @@ static inline bool str_join(
  *
  * @param dest      Writable destination buffer (must not be NULL — contract)
  * @param dest_size Size of dest buffer in bytes (must be > 0 — contract)
- * @param parts     Array of null-terminated strings (must not be NULL — contract)
+ * @param parts     Array of null-terminated strings (must not be NULL, and no
+ *                  string may lie in dest — contract)
  * @param count     Number of strings in parts (0 → empty string)
- * @param sep       Separator string (NULL treated as empty "")
+ * @param sep       Separator string (NULL treated as empty ""; not in dest —
+ *                  contract)
  * @return true if join succeeded, false if buffer too small or NULL element
  */
 static inline bool cstr_join(
@@ -167,31 +179,35 @@ static inline bool cstr_join(
     sep_len = cstr_len(sp);
     pos = 0;
 
+    require_msg(!cstr_overlap_(dest, dest_size, sp, sep_len + 1u), "cstr_join: sep lies in dest");
     for (i = 0; i < count; ++i) {
+        require_msg((parts[i] == NULL)
+                    || !cstr_overlap_(dest, dest_size, parts[i], cstr_len(parts[i]) + 1u),
+                    "cstr_join: a part lies in dest");
+    }
+
+    for (i = 0; i < count; ++i) {
+        const usize room = dest_size - pos;                 /* 1 at least, the '\0' */
+        const usize gap  = ((i + 1u) < count) ? sep_len : 0u;
         usize part_len;
-        usize needed;
 
         if (!parts[i]) {
             dest[0] = '\0';
             return false;
         }
 
+        /* Written so that no sum passes usize, as str_join's: a sum that wrapped
+         * on a target of 32 bits let a long part through (VERIFY-385) */
         part_len = cstr_len(parts[i]);
-        needed = part_len + 1u;
-        if (((i + 1u) < count) && (sep_len > 0u)) { needed += sep_len; }
-
-        if ((pos + needed) > dest_size) {
+        if ((part_len >= room) || (gap >= (room - part_len))) {
             dest[0] = '\0';
             return false;
         }
 
         mem_copy(dest + pos, parts[i], part_len);
         pos += part_len;
-
-        if (((i + 1u) < count) && (sep_len > 0u)) {
-            mem_copy(dest + pos, sp, sep_len);
-            pos += sep_len;
-        }
+        mem_copy(dest + pos, sp, gap);
+        pos += gap;
     }
 
     dest[pos] = '\0';
@@ -211,7 +227,8 @@ static inline bool cstr_join(
  * @param count Number of strings to join (0 → allocated empty string)
  * @param sep   Separator string (NULL treated as empty "")
  * @return Some(heap-allocated joined string) on success
- *         None on NULL element in parts, or allocation failure
+ *         None on NULL element in parts, allocation failure, or a length
+ *         beyond usize
  */
 static inline option_charp cstr_alloc_join(
     borrowed(const char* const*)  parts,
@@ -232,9 +249,10 @@ static inline option_charp cstr_alloc_join(
 
     total_len = 1; /* null terminator */
     for (i = 0; i < count; ++i) {
+        const usize gap = ((i + 1u) < count) ? sep_len : 0u;
         if (!parts[i]) { return option_charp_none(); }
-        total_len += cstr_len(parts[i]);
-        if (((i + 1u) < count) && (sep_len > 0u)) { total_len += sep_len; }
+        if (!checked_add(total_len, cstr_len(parts[i]), &total_len) ||
+            !checked_add(total_len, gap, &total_len)) { return option_charp_none(); }
     }
 
     buffer = (char*)mem_alloc(total_len);

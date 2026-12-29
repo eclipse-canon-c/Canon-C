@@ -283,7 +283,7 @@ CANON_OPTION(usize)
     ensures \result.has_value <==> \exists integer j; 0 <= j < sv.len && algo_matches(pred, (char*)(sv.ptr + j), (char*)ctx); \
     ensures \result.has_value ==> \exists integer j; 0 <= j < sv.len && algo_matches(pred, (char*)(sv.ptr + j), (char*)ctx) && \
             \result.value == sv.ptr[j] && (\forall integer k; 0 <= k < j ==> !algo_matches(pred, (char*)(sv.ptr + k), (char*)ctx)); */ \
-static inline option_##type ALGO_FIND_SLICE_FN(type)( \
+static inline MANGLE_OPTION_TYPE(type) ALGO_FIND_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_pred_fn)  pred, \
     borrowed(void*)         ctx) \
@@ -299,10 +299,10 @@ static inline option_##type ALGO_FIND_SLICE_FN(type)( \
     for (usize _i = 0; _i < sv.len; _i++) { \
         /*@ calls algo_any_pred; */ \
         if (pred(&sv.ptr[_i], ctx)) { \
-            return option_##type##_some(sv.ptr[_i]); \
+            return MANGLE_OPTION_SOME(type)(sv.ptr[_i]); \
         } \
     } \
-    return option_##type##_none(); \
+    return MANGLE_OPTION_NONE(type)(); \
 } \
 \
 /** \

@@ -32,10 +32,20 @@
  * - Performance: Compiler builtins compile to single instructions when available
  * - Portability: Fallback implementations work everywhere
  *
+ * The result when an operation fails:
+ * ────────────────────────────────────────────────────────────────────────────
+ * A function that returns false leaves *result UNSPECIFIED. Some keep it as it
+ * was, some store the wrapped value, and one function may do either, by the
+ * compiler: read *result only after a true. To keep the old value, give the
+ * function a variable of its own and copy it on true.
+ *
  * Operations covered:
  * ────────────────────────────────────────────────────────────────────────────
  * - Addition, subtraction, multiplication: overflow detection
  *   (unsigned: usize, u8, u16, u32, u64; signed: isize)
+ * - No signed variant of a fixed width. An i8, i16 or i32 can be computed as
+ *   isize, where that is wider, and its range checked; an i64 cannot where
+ *   isize has 32 bits: the call would cut it before the check
  * - Division, modulo: division-by-zero detection (all unsigned variants);
  *   division-by-zero AND ISIZE_MIN / -1 detection (signed isize variant)
  *
@@ -186,9 +196,8 @@
 /**
  * @brief Add two unsigned values with overflow detection
  *
- * Performs `a + b` and stores the result in `*result` only if the addition
- * does not overflow. On overflow, `*result` is still written (with wrapped
- * value when using builtins), but the function returns false.
+ * Performs `a + b` and stores the result in `*result`. On overflow it returns
+ * false, and `*result` is unspecified.
  *
  * @param a First operand (any value)
  * @param b Second operand (any value)
@@ -477,8 +486,8 @@ static inline bool checked_sub_u64(u64 a, u64 b, u64* result) {
 /**
  * @brief Multiply two unsigned values with overflow detection
  *
- * Performs `a * b` and stores the result in `*result` only if the
- * multiplication does not overflow. Critical for array/buffer size
+ * Performs `a * b` and stores the result in `*result`. On overflow it returns
+ * false, and `*result` is unspecified. Critical for array/buffer size
  * calculations where `count * element_size` could wrap.
  *
  * @param a First operand (multiplicand)
@@ -1237,7 +1246,7 @@ static inline bool checked_mod_isize(isize a, isize b, isize* result) {
 
 /**
  * @brief Clamps x to the inclusive range [lo, hi]
- * @warning Macro — arguments may be evaluated twice. Do not use with side effects.
+ * @warning Macro — x may be evaluated four times, lo and hi twice. Do not use with side effects.
  */
 #define checked_clamp(x, lo, hi) (checked_max((lo), checked_min((x), (hi))))
 

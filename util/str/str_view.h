@@ -46,7 +46,8 @@
  * Contracts:
  * ────────────────────────────────────────────────────────────────────────────
  * - A str_t with a length has a pointer: str_from() checks it
- * - str_to_cstr: dest must not be NULL — violated → contract abort
+ * - str_to_cstr: dest must not be NULL, nor the view lie in the bytes written
+ *   — violated → contract abort
  *
  * Usage pattern:
  * ────────────────────────────────────────────────────────────────────────────
@@ -167,7 +168,7 @@ static inline str_t str_trim_whitespace(str_t s) {
  *
  * @param dest      Writable destination buffer (must not be NULL — contract)
  * @param dest_size Size of buffer in bytes (s.len + 1 are needed)
- * @param s         View to copy
+ * @param s         View to copy; it must not overlap the s.len + 1 bytes written
  * @return true if it fit and was copied, false if the buffer is too small,
  *         dest then as it was
  */

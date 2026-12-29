@@ -55,7 +55,7 @@
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
 | **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 14 cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover`, since VERIFY-374 `fold_cover` and `algo_typed_cover`, and since VERIFY-382 `dynvec_cover`, `smallvec_cover`, `typed_cover` and `callsite_cover` |
-| **Results**        | MC/DC 2797 / 2870 (97.5%), lines 3965 / 3997, functions 1020 / 1024, branches 2290 / 2353: the table under "Results", below |
+| **Results**        | MC/DC 2798 / 2872 (97.4%), lines 3962 / 3992, functions 1022 / 1025, branches 2289 / 2353: the table under "Results", below |
 
 > **Note (2026-12-29, VERIFY-382): what had no measure has one.** Until now the
 > table by file said nothing of the conditions of seven macros that make
@@ -286,10 +286,21 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 99.2%      | 3965       | 3997       |
-| Functions  | 99.6%      | 1020       | 1024       |
-| Branches   | 97.3%      | 2290       | 2353       |
-| MC/DC      | 97.5%      | 2797       | 2870       |
+| Lines      | 99.2%      | 3962       | 3992       |
+| Functions  | 99.7%      | 1022       | 1025       |
+| Branches   | 97.3%      | 2289       | 2353       |
+| MC/DC      | 97.4%      | 2798       | 2872       |
+
+> **Brought up to VERIFY-385's change, 2026-12-29.** What an audit of the
+> library found, repaired. Measured with the job's steps, eight rows move:
+> `file.h` 51 / 54 → 42 / 44, which asks a file for no size any more;
+> `str.h` 44 / 44 → 49 / 50 and `str_join.h` 45 / 46 → 43 / 46, whose
+> allocations refuse a length that passes `usize`, at 64 bits none that a
+> text can have; `pool.h` 68 / 78 → 66 / 76, whose reset allocates no more;
+> `dynstring.h` 120 / 120 → 124 / 124, `dynvec_cover.c` 118 / 118 →
+> 120 / 120 and `typed_cover.c` 72 / 72 → 74 / 74; and `contract.h` 1 / 4 →
+> 2 / 4, since a test calls an Option's `expect` on None. The card above
+> names this change; its next run confirms them.
 
 > **Brought up to VERIFY-374's change, 2026-12-26.** Two cover TUs more, for
 > `algo/`'s macro-body conditions: `fold_cover.c` 14 / 14 (MCDC-023) and
@@ -691,29 +702,30 @@ conditions, and should not be read as per-header coverage gaps.
 ### MC/DC by file
 
 Every file that has a condition the coverage build compiles, as
-`tools/coverage/pins.txt` holds them (VERIFY-382): 57 files, 35 of them with
+`tools/coverage/pins.txt` holds them (VERIFY-382): 57 files, 34 of them with
 every outcome covered. A macro's conditions are in the file that uses it, a
 cover TU of `vmacros/coverage/` or, for result, its driver.
 
 | file | covered | outcomes | missed |
 |------|--------:|---------:|-------:|
-| `core/primitives/contract.h` | 1 | 4 | 3 |
+| `core/primitives/contract.h` | 2 | 4 | 2 |
 | `core/primitives/lifetime.h` | 1 | 2 | 1 |
 | `vmacros/coverage/stack_cover.c` | 5 | 6 | 1 |
-| `core/pool.h` | 68 | 78 | 10 |
+| `core/pool.h` | 66 | 76 | 10 |
 | `core/memory.h` | 111 | 126 | 15 |
 | `core/arena.h` | 59 | 66 | 7 |
 | `vmacros/coverage/vec_range_cover.c` | 38 | 42 | 4 |
 | `core/slice.h` | 54 | 58 | 4 |
 | `vmacros/coverage/array_cover.c` | 43 | 46 | 3 |
-| `util/file.h` | 51 | 54 | 3 |
+| `util/str/str_join.h` | 43 | 46 | 3 |
 | `semantics/borrow.h` | 36 | 38 | 2 |
 | `core/region.h` | 21 | 22 | 1 |
+| `util/file.h` | 42 | 44 | 2 |
 | `util/str/str_split.h` | 46 | 48 | 2 |
 | `vmacros/coverage/option_cover.c` | 29 | 30 | 1 |
 | `data/bitset.h` | 134 | 138 | 4 |
 | `semantics/diag.h` | 86 | 88 | 2 |
-| `util/str/str_join.h` | 45 | 46 | 1 |
+| `util/str/str.h` | 49 | 50 | 1 |
 | `data/hashmap/hashmap_impl.h` | 94 | 96 | 2 |
 | `vmacros/coverage/vec_cover.c` | 157 | 160 | 3 |
 | `data/range.h` | 61 | 62 | 1 |
@@ -726,16 +738,16 @@ Covered whole: `algo/any_all/any_all_impl.h` (8), `algo/filter/filter_impl.h`
 `algo/sort/sort_impl.h` (40), `algo/unique/unique_impl.h` (8),
 `core/primitives/bits.h` (52), `core/primitives/checked.h` (96),
 `core/primitives/compare.h` (8), `core/primitives/ptr.h` (42),
-`core/primitives/saturating.h` (190), `data/convenience/dynstring.h` (120),
+`core/primitives/saturating.h` (190), `data/convenience/dynstring.h` (124),
 `data/hashmap/hashmap_fmt.h` (18), `data/hashmap/hashmap_range.h` (16),
 `semantics/error.h` (4), `util/crc.h` (30), `util/log/log.h` (20),
 `util/parse.h` (64), `util/random.h` (28), `util/stopwatch.h` (2),
-`util/str/intern.h` (24), `util/str/str.h` (44), `util/str/str_view.h` (22),
+`util/str/intern.h` (24), `util/str/str_view.h` (22),
 `vmacros/coverage/algo_typed_cover.c` (56), `vmacros/coverage/callsite_cover.c`
 (50), `vmacros/coverage/deque_cover.c` (82), `vmacros/coverage/dynvec_cover.c`
-(118), `vmacros/coverage/fold_cover.c` (14), `vmacros/coverage/result_cover.c`
+(120), `vmacros/coverage/fold_cover.c` (14), `vmacros/coverage/result_cover.c`
 (6), `vmacros/coverage/smallvec_cover.c` (100),
-`vmacros/coverage/typed_cover.c` (72), `vmacros/coverage/vec_fmt_cover.c` (26),
+`vmacros/coverage/typed_cover.c` (74), `vmacros/coverage/vec_fmt_cover.c` (26),
 `vmacros/vdrivers/result_verify.h` (22).
 
 Each miss of the table is argued in the record that the pins name beside it,
@@ -751,7 +763,7 @@ Headers at 100% MC/DC:
 `parse.h` (VERIFY-329),
 `stopwatch.h` (`time.h` until VERIFY-143), `map_impl.h`, `filter_impl.h`, `find_impl.h`, `reverse_impl.h`,
 `search_impl.h`, `any_all_impl.h`, `unique_impl.h`, `sort_impl.h`,
-`random.h`, `log.h`, `intern.h` and `str.h` (VERIFY-372), and `dynstring.h`
+`random.h`, `log.h` and `intern.h` (VERIFY-372), and `dynstring.h`
 (VERIFY-382)
 
 The `checked.h` 100% MC/DC result holds at the new 96/96 condition-outcome
@@ -782,16 +794,17 @@ by methodology):
   than the proof — the two evidence streams complement each other
   rather than converge.
 
-- **file.h: 94.4% (51/54), str_split.h: 95.8% (46/48), str_join.h: 97.8%
-  (45/46)** (VERIFY-372) — six outcomes no call can take on the runner. In
-  `file_read_stream_` two allocations cannot fail: each asks for what the
-  same arena was just seen to have, after a reset to the same mark. In
-  `file_read_open_` a file's length, a `long`, cannot reach `CANON_USIZE_MAX`
-  where `usize` has 64 bits; it can where it has 16. In the two trims of
-  `str_split.h` the loop that takes characters off the end never meets the
-  start, for the loop before it stopped at one that stays. In
-  `cstr_alloc_join` the buffer has the size computed for it, so the join
-  into it fits.
+- **file.h: 95.5% (42/44), str_split.h: 95.8% (46/48), str_join.h: 93.5%
+  (43/46), str.h: 98.0% (49/50)** (VERIFY-372, VERIFY-385) — eight outcomes
+  no call can take on the runner. In `file_read_stream_` two allocations
+  cannot fail: each asks for what the same arena was just seen to have, after
+  a reset to the same mark. In the two trims of `str_split.h` the loop that
+  takes characters off the end never meets the start, for the loop before it
+  stopped at one that stays. In `cstr_alloc_concat` and `cstr_alloc_join` a
+  sum of lengths cannot pass `usize` where it has 64 bits, for no memory holds
+  such texts; at 32 bits `str_join_test.c` takes both of the second's
+  (`alloc_join_lengths_that_wrap`). In `cstr_alloc_join` the buffer has the
+  size computed for it, so the join into it fits.
 
 - **memory.h: 88.1% (111/126; 88.3%, 113/128, at its baseline)** — the
   ceiling under the
@@ -832,7 +845,8 @@ by methodology):
   baseline; the 6 remaining outcomes are the documented ceiling and
   not counted as a coverage regression.
 
-- **pool.h: 87.2% (68/78 post-API-001; 91.2% (62/68) before)** — the
+- **pool.h: 86.8% (66/76 since VERIFY-385, whose `pool_reset` allocates no
+  more; 87.2% (68/78) post-API-001; 91.2% (62/68) before)** — the
   ceiling under MCDC-004 plus four un-audited new outcomes. The 6
   missed outcomes are all the same shape: the `!pool->arena` middle
   subcondition of the defensive `if (!pool || !pool->arena || ...)`
@@ -1040,7 +1054,7 @@ by methodology):
   that `DEFINE_ALGO_ANY_ALL` to `DEFINE_ALGO_UNIQUE` make, at `int`. The
   generic functions they call are at 100% in their own `*_impl.h` rows.
 
-- **dynstring.h: 100% (120/120)**, measured in place from
+- **dynstring.h: 100% (124/124; 120/120 before VERIFY-385)**, measured in place from
   `test/data/convenience/dynstring_test.c` (MCDC-024, VERIFY-382; 91/120 before
   it). The 29 were what each function does without memory, with no string or no
   buffer, where vsnprintf fails at either of its passes, where a shrink gives
@@ -1312,7 +1326,7 @@ takes what they call by its contract. They are not in the total above:
 | -CC, fold | 2 | 51 | 49 (96.08%) | 2 | VERIFY-374/383 |
 | -CC, map | 4 | 117 | 113 (96.58%) | 4 | VERIFY-370/374/383 |
 | -CC, reverse | 4 | 178 | 177 (99.44%) | 1 | VERIFY-370/374/380/381 |
-| -CC, search | 11 | 279 | 276 (98.92%) | 3 | VERIFY-370/374 |
+| -CC, search | 11 | measured: 279 before VERIFY-385 | 276 | 3 | VERIFY-370/374/385 |
 | -CC, sort | 8 | 464 | 461 (99.35%) | 3 | VERIFY-370/374 |
 | -CC, unique | 2 | 107 | 106 (99.07%) | 1 | VERIFY-370/374/379 |
 

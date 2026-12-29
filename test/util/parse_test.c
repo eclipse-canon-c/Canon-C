@@ -749,6 +749,27 @@ TEST(endptr_on_failure) {
     s = "xyz";
     (void)parse_f64(s, &end);
     EXPECT(end == s);
+
+    /* A number too large is one that failed: end at its start, not behind its
+     * digits, whatever end was (VERIFY-385: only "abc" and "-1" were asked). */
+    s = "99999999999999999999999x";
+    end = NULL;
+    EXPECT(result_i64_Error_is_err(parse_i64(s, &end)));
+    EXPECT(end == s);
+    end = NULL;
+    EXPECT(result_u64_Error_is_err(parse_u64(s, &end)));
+    EXPECT(end == s);
+    s = "0xffffffffffffffffff";
+    end = NULL;
+    EXPECT(result_u64_Error_is_err(parse_u64(s, &end)));
+    EXPECT(end == s);
+    s = "";
+    end = NULL;
+    EXPECT(result_u64_Error_is_err(parse_u64(s, &end)));
+    EXPECT(end == s);
+    end = NULL;
+    EXPECT(result_f64_Error_is_err(parse_f64(s, &end)));
+    EXPECT(end == s);
 }
 
 /* =========================================================================
@@ -769,8 +790,10 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
     /* Skip empty input — contract requires s != NULL, and we always
      * pass buf which is non-NULL, but empty string is a valid data error */
 
-    /* Exercise all three parsers — verify Result invariants */
+    /* Exercise all three parsers — verify Result invariants. end is reset
+     * before each: what one leaves must not stand in for the next's. */
 
+    end = NULL;
     {
         result_i64_Error r = parse_i64(buf, &end);
         if (result_i64_Error_is_ok(r)) {
@@ -782,6 +805,7 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
         }
     }
 
+    end = NULL;
     {
         result_u64_Error r = parse_u64(buf, &end);
         if (result_u64_Error_is_ok(r)) {
@@ -791,6 +815,7 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
         }
     }
 
+    end = NULL;
     {
         result_f64_Error r = parse_f64(buf, &end);
         if (result_f64_Error_is_ok(r)) {

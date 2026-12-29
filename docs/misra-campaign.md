@@ -5,13 +5,13 @@ This document exists because the per-record files (`deviations.md`,
 X?"* but not *"what happened here, and what is it worth?"* Sixteen commits
 moved the advisory count from 1672 to 53, and a reader arriving cold cannot
 reconstruct from the records alone what that number means. (The count is
-**69** today, 70 as a 32-bit platform: 54 from VERIFY-031, 55 from
+**68** today, 69 as a 32-bit platform: 54 from VERIFY-031, 55 from
 VERIFY-044, 60 and 66 from VERIFY-054, unmoved by VERIFY-055, 57 from
 VERIFY-068, which fixed ten and classified every other finding, 58 from
 VERIFY-163, 62 from VERIFY-177, 63 from VERIFY-178, 66 from VERIFY-330,
 69 from VERIFY-334, which told Cppcheck the platform, 68 from
-VERIFY-339, and 69 from VERIFY-356; see "Current count" below and the
-dated notes at the end.
+VERIFY-339, 69 from VERIFY-356, 70 from VERIFY-384, and 68 from
+VERIFY-385; see "Current count" below and the dated notes at the end.
 Every "53" below describes the campaign's close.)
 
 It is written to be read by someone deciding whether to trust this work.
@@ -78,18 +78,19 @@ then-active suppression set.
 ### 3. A large share of the reduction is classification, not change
 
 The current suppression set is 12 project-wide command-line rules
-(`MISRA-DEV-001..010`) plus **201 inline per-site suppressions** (153 at
-the campaign's close; counted 2026-12-29 for VERIFY-381, every
+(`MISRA-DEV-001..010`) plus **207 inline per-site suppressions** (153 at
+the campaign's close; counted 2026-12-29 for VERIFY-385, every
 `cppcheck-suppress misra-c2012-*` comment in the library's headers and
 `integrations/`'s, a count `8 · Records` holds this table to):
 
 | rule | sites | at the close | record | what it is |
 |---|---|---|---|---|
-| 20.7 | 138 | 117 | MISRA-DEV-012 | macro parameter parenthesisation in template machinery |
+| 20.7 | 139 | 117 | MISRA-DEV-012 | macro parameter parenthesisation in template machinery |
 | 19.2 | 23 | 13 | MISRA-DEV-014 | unions — the tagged union *is* the Result type |
-| 21.3 | 13 | 9 | MISRA-DEV-015 | `mem_alloc`/`mem_free` wrappers and dynstring's allocation |
+| 21.3 | 15 | 9 | MISRA-DEV-015 | `mem_alloc`/`mem_free` wrappers and dynstring's allocation |
 | 21.6 | 6 | 6 | MISRA-DEV-016 | `<stdio.h>` at the two documented entry points |
-| 2.3 | 15 | 5 | MISRA-DEV-017 | the C99 static-assertion idiom — being declared *is* the assertion |
+| 2.4 | 13 | 0 | MISRA-DEV-017 | `static_require` at C99, a struct with a tag since VERIFY-385 — being declared *is* the assertion |
+| 2.3 | 5 | 5 | MISRA-DEV-017 | the same with an array type, in the two headers `static_require`'s own includes |
 | 21.1 | 3 | 3 | MISRA-DEV-011 | the `_POSIX_C_SOURCE` feature-test protocol in `util/stopwatch.h` |
 | 1.2 | 3 | 0 | MISRA-DEV-018 | compiler atomic intrinsics for lifetime tokens, under `CANON_LIFETIME_DEBUG` |
 
@@ -113,6 +114,12 @@ the campaign's close; counted 2026-12-29 for VERIFY-381, every
 > adapter, one a type it checks (VERIFY-075); 19.2 ×6, 20.7 ×19 and 1.2 ×1 are
 > new instances of `Option` and `Result`, new macros and one more atomic level.
 > The table said 165 until today.
+
+> **Note (2026-12-29, VERIFY-385): 6 more.** 2.3 ×3, `sizes.h` refusing a limit
+> of 0 and an alignment that is no power of two; and 21.3 ×2, `dynstring.h`
+> asking for less where the heap has no room for the double; and 20.7 ×1, the
+> macro of an Option's None, which names its type alone. `static_require`
+> is a struct at C99 now, no array type, and its 13 sites are rule 2.4's.
 
 None of these changed code. They record *why the code is the way it is*.
 That has real value — it is the difference between an unknown and a known,
@@ -244,8 +251,8 @@ now excluded from the coverage *run*, and untouched files stop moving.
 
 ## The remaining 53, and why they are not a to-do list
 
-**Current count: 70**, and 71 as a 32-bit platform (since 2026-12-29; the
-`misra` job's annotations read `real 70` and `real 71`). The steps from the
+**Current count: 68**, and 69 as a 32-bit platform (since 2026-12-29; the
+`misra` job's annotations read `real 68` and `real 69`). The steps from the
 53 described here:
 - 54 (2026-10-02, VERIFY-031): one more 21.2, so the `21.2 x2` block below
   is `x3`.
@@ -331,11 +338,19 @@ now excluded from the coverage *run*, and untouched files stop moving.
   which is rule 11.6's and suppressed for the project (MISRA-DEV-010). The
   71 are 24 deviations and the same 47 findings that are not violations.
   Predicted from local scans.
+- 68, and 69 as a 32-bit platform (2026-12-29, VERIFY-385): the two 17.3 at
+  `dynstring.h`'s `__builtin_expect` go, for `CANON_NO_GNU_EXTENSIONS` leaves it
+  out now, as this page's record said it did (MISRA-TOOL-005); `file.h`'s 22.8
+  goes with the call it was at. One 17.3 comes at `hashmap_fmt.h`, which a
+  standalone scan reads now that the header can be included once for each map,
+  as it reads `hashmap_range.h` (MISRA-TOOL-004); the seven `if`s it found
+  there without braces have them. The 69 are 23 deviations and 46 findings
+  that are not violations. Predicted from local scans.
 
 The blocks below, and the rest of this section, describe the 53 at the
 campaign's close; VERIFY-068's table gives each of the 57, VERIFY-163
 the 58th, VERIFY-177 the 59th to the 62nd, and VERIFY-178 the 63rd.
-`tools/misra/pins.txt` has the 71 of today, each with its record.
+`tools/misra/pins.txt` has the 69 of today, each with its record.
 
 The largest blocks, from the CI #1202 report:
 

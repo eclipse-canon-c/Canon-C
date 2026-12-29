@@ -3,6 +3,9 @@
 # VERIFY-363: pool_init's pool untouched on failure, 5 goals more, all proved (4067 / 4101 before).
 # The proved line, then each unproved goal (Timeout or Unknown).
 # VERIFY-376 predicts 12 goals more, all proved (4072 / 4106 before).
+# VERIFY-385: pool_reset and pool_reset_secure leave the arena alone, and pool_invariant asks that it still holds the region:
+# its push measures these goals, and the record after it pins them.
+measured VERIFY-385
 proved 4084 / 4118
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures

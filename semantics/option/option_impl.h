@@ -26,13 +26,13 @@
  *
  * This file contains the actual behavior of each Option operation as individual
  * macros. These implementation macros are generic and take type parameters without
- * any naming conventions applied. They can be overridden for custom types by
- * defining type-specific versions before including this header.
+ * any naming conventions applied. One can be replaced for the types that are
+ * instantiated after it (see "Customization example").
  *
  * Philosophy:
  * ────────────────────────────────────────────────────────────────────────────
  * - Pure logic: No naming conventions, pure behavior
- * - Overridable: Define IMPL_OPTION_*_yourtype to specialize
+ * - Replaceable: #undef and #define an IMPL_OPTION_* after including this header
  * - Composable: Used by option_defn.h to build concrete types
  * - Explicit: All behavior is visible in macro definitions
  *
@@ -56,8 +56,9 @@
  * ────────────────────────────────────────────────────────────────────────────
  * - Precondition checks use require_msg() — always-on by default
  * - When CANON_NO_REQUIRE is defined, all require_msg() calls become no-ops.
- *   This removes NULL-pointer and invariant guards from unwrap(), expect(),
- *   replace(), and take(). Only use CANON_NO_REQUIRE when formal verification
+ *   This removes NULL-pointer and invariant guards from unwrap(), get(),
+ *   replace(), and take(), but not from expect(), which does not go through
+ *   require_msg(). Only use CANON_NO_REQUIRE when formal verification
  *   (Frama-C) has proved all call sites safe. See contract.h.
  * - expect() passes its message string directly to the contract handler via
  *   CANON_INVOKE_HANDLER_. This is the only macro that uses the internal
@@ -73,14 +74,18 @@
  *
  * Customization example:
  * ────────────────────────────────────────────────────────────────────────────
- * // Specialize Option<ptr> to assert non-NULL on construction
- * #define IMPL_OPTION_SOME_ptr(t, topt, param) \
+ * // An Option of a pointer whose Some refuses NULL. AFTER the include, which
+ * // defines every IMPL_OPTION_* without asking whether there is one already:
+ * #include "semantics/option/option.h"
+ * #undef  IMPL_OPTION_SOME
+ * #define IMPL_OPTION_SOME(_t, _topt, _param) \
  *     { \
- *         require_msg((param) != NULL, "option_some: NULL pointer not allowed"); \
- *         return (topt){ .has_value = true, .value = (param) }; \
+ *         require_msg((_param) != NULL, "option_some: NULL pointer not allowed"); \
+ *         return (_topt){ .has_value = true, .value = (_param) }; \
  *     }
- * #include "option_defn.h"
- * DEFINE_OPTION_ALL(static inline, void*)
+ * typedef void* void_ptr;
+ * CANON_OPTION(void_ptr)
+ * // Every type instantiated after it, in this file, takes the new one.
  *
  * @sa option_mangle.h, option_decl.h, option_defn.h
  */
@@ -124,18 +129,21 @@
 /**
  * @brief Constructs None — an Option without a value
  *
- * The .value field is zero-initialized ((_t){0}) to avoid indeterminate
+ * The .value field is zero too, to avoid indeterminate
  * memory, which would be flagged by Frama-C WP, ASan, and Valgrind even
  * when correctly guarded by has_value. Zero-initialization costs nothing
- * on all major targets.
+ * on all major targets. The Option is zeroed as a whole, has_value first: a
+ * zero of _t of its own, inside, had GCC warn of missing braces where _t
+ * begins with an array or a struct (VERIFY-385).
  *
  * Performance: O(1) time, O(1) space (stack allocation only)
  *
  * @param _t    The value type
  * @param _topt The Option type name
  */
+/* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define IMPL_OPTION_NONE(_t, _topt) \
-    { return CANON_VALUE_(_topt, false, CANON_ZERO_(_t)); }
+    { _topt const none_ = CANON_ZERO_INIT_; return none_; }
 
 /* ════════════════════════════════════════════════════════════════════════════
    QUERIES

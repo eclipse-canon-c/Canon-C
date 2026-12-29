@@ -40,6 +40,7 @@
  * u64  hash_u64(const u64* k, void* ctx) {
  *     (void)ctx;
  *     u64 h = *k * 11400714819323198485ULL;
+ *     h ^= h >> 32;
  *     return h == 0 ? 1 : h;
  * }
  * bool eq_u64(const u64* a, const u64* b, void* ctx) {

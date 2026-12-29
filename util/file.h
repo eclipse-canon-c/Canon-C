@@ -56,16 +56,12 @@
  *
  * Reading strategy:
  * ────────────────────────────────────────────────────────────────────────────
- * file_read_all_arena() uses a two-phase approach:
- *
- * Phase 1 — seek-based (fast path):
- *   Uses fseek/ftell to determine file size upfront, allocates once,
- *   reads in a single fread call.
- *
- * Phase 2 — streaming fallback (portability path):
- *   If fseek fails (pipes, sockets, exotic filesystems), or ftell does (a
- *   file longer than a long counts), falls back to incremental fread using
- *   all remaining arena space.
+ * file_read_all_arena() reads from the start to the end, into the arena's
+ * remaining space, and then keeps the bytes it read. It asks for no size
+ * first: C promises none of a binary file, and what fseek and ftell answer is
+ * wrong of a pipe, of the files of /proc and /sys, of one that is growing, and
+ * of a directory (until VERIFY-385 they were asked, and /proc/meminfo read as
+ * an empty text).
  *
  * Resource cleanup:
  * ────────────────────────────────────────────────────────────────────────────
@@ -78,7 +74,8 @@
  * ────────────────────────────────────────────────────────────────────────────
  * - File system operations (fopen, fwrite, rename, remove; MoveFileExA on
  *   Windows) modify external state
- * - file_write_all_atomic() creates and removes a temporary ".tmp" file
+ * - file_write_all_atomic() writes a temporary file, path with ".tmp" appended,
+ *   over whatever stands there
  * - file_exists() opens and immediately closes the file (TOCTOU advisory)
  */
 
@@ -201,50 +198,6 @@ static inline result_str_t_Error file_read_stream_(
     return result_str_t_Error_ok(str_from(text, total));
 }
 
-/**
- * @brief Reads an open file from its start to its end into arena
- *
- * @param f     FILE* just opened in binary read mode
- * @param arena Valid initialized arena
- * @return As file_read_all_arena()'s, for an open file
- *
- * @remark Internal — use file_read_all_arena() instead.
- * @remark Does NOT close f — caller is responsible for fclose.
- */
-static inline result_str_t_Error file_read_open_(
-    FILE*  f,
-    Arena* arena)
-{
-    long len = -1L;
-
-    if (fseek(f, 0, SEEK_END) == 0) {
-        len = ftell(f);
-
-        /* Back to the start, where ftell failed too: a file longer than a
-           long can count, 2 GB on Windows, is read as a stream below. */
-        if (fseek(f, 0, SEEK_SET) != 0) { return result_str_t_Error_err(ERR_IO_FAILED); }
-    }
-
-    /* fseek or ftell failed: the streaming fallback */
-    if (len < 0) { return file_read_stream_(f, arena); }
-
-    /* The text and its '\0' in a usize, 16 bits wide on some targets */
-    if ((u64)len >= (u64)CANON_USIZE_MAX) { return result_str_t_Error_err(ERR_OUT_OF_MEMORY); }
-
-    const usize size = (usize)len;
-    ArenaMark   mark = arena_mark(arena);
-    char*       text = (char*)arena_alloc(arena, size + 1u);
-    if (!text) { return result_str_t_Error_err(ERR_OUT_OF_MEMORY); }
-
-    if (fread(text, 1, size, f) != size) {
-        arena_reset_to(arena, mark);
-        return result_str_t_Error_err(ERR_IO_FAILED);
-    }
-
-    text[size] = '\0';
-    return result_str_t_Error_ok(str_from(text, size));
-}
-
 /* ────────────────────────────────────────────────────────────────────────────
    Reading — arena-backed, zero-heap
    ──────────────────────────────────────────────────────────────────────────── */
@@ -262,8 +215,9 @@ static inline result_str_t_Error file_read_open_(
  *         Err(ERR_OUT_OF_MEMORY) if the file and its '\0' do not fit in what
  *         is left of the arena
  *         Err(ERR_IO_FAILED) if it cannot be opened for another reason, or a
- *         read fails.
- *         On Err no space of the arena is used
+ *         read fails, as a directory's does where it can be opened.
+ *         On Err no space of the arena is used, though bytes of its free space
+ *         may have been written
  *
  * @remark The text MUST NOT be freed — valid until arena reset
  * @remark Binary mode ("rb") — no line-ending translation
@@ -279,7 +233,7 @@ static inline result_str_t_Error file_read_all_arena(
     FILE* f = fopen(path, "rb");
     if (!f) { return result_str_t_Error_err(file_error_from_errno_(errno)); }
 
-    result_str_t_Error r = file_read_open_(f, arena);
+    result_str_t_Error r = file_read_stream_(f, arena);
     (void)fclose(f);    /* opened to read: nothing is left to store */
     return r;
 }
@@ -287,6 +241,28 @@ static inline result_str_t_Error file_read_all_arena(
 /* ────────────────────────────────────────────────────────────────────────────
    Writing
    ──────────────────────────────────────────────────────────────────────────── */
+
+/**
+ * @brief Writes a text to a file just opened, and closes it
+ *
+ * @param f       FILE* open for writing in binary mode; closed on return
+ * @param content Text to write, zero bytes and all
+ * @return true if all of it was stored
+ *
+ * @remark Internal — use file_write_all() or file_write_all_atomic() instead.
+ */
+static inline bool file_store_(FILE* f, str_t content) {
+    /* An empty view may have no pointer: nothing is asked of fwrite */
+    bool stored = true;
+    if (content.len > 0u) {
+        stored = (fwrite(content.ptr, 1, content.len, f) == content.len);
+    }
+
+    /* What fwrite left in the stream's buffer is written here at the
+       latest, so a full disk may show only now (VERIFY-328). */
+    if (fclose(f) != 0) { stored = false; }
+    return stored;
+}
 
 /**
  * @brief Writes a text to file (overwrites if exists)
@@ -318,17 +294,7 @@ static inline result_usize_Error file_write_all(
     FILE* f = fopen(path, "wb");
     if (!f) { return result_usize_Error_err(file_error_from_errno_(errno)); }
 
-    /* An empty view may have no pointer: nothing is asked of fwrite */
-    bool stored = true;
-    if (content.len > 0u) {
-        stored = (fwrite(content.ptr, 1, content.len, f) == content.len);
-    }
-
-    /* What fwrite left in the stream's buffer is written here at the
-       latest, so a full disk may show only now (VERIFY-328). */
-    if (fclose(f) != 0) { stored = false; }
-
-    if (!stored) { return result_usize_Error_err(ERR_IO_FAILED); }
+    if (!file_store_(f, content)) { return result_usize_Error_err(ERR_IO_FAILED); }
     return result_usize_Error_ok(content.len);
 }
 
@@ -353,16 +319,25 @@ static inline result_usize_Error file_write_all(
  * so that path names the old file or the new one throughout. If the move
  * fails (on Windows, for one, while another handle has path open without
  * delete sharing), or the temporary file cannot be written whole (on a full
- * disk, say), the temporary file is removed and path is as it was.
+ * disk, say), the temporary file is removed and path is as it was. If it
+ * cannot be opened, nothing is removed: what stands there was not made here
+ * (until VERIFY-385 a read-only file of yours of that name was deleted).
  * Nothing is flushed to the device: a power failure can lose the new
  * contents. path then has the temporary file's permissions, a new
  * file's (file_write_all), and not those it had.
+ *
+ * @warning Path with ".tmp" appended is this function's: a file of that name is
+ *          overwritten and moved, one that an earlier call left when the power
+ *          failed among them, and through a symbolic link of that name the file
+ *          it points to is. So keep nothing of your own there, write path from
+ *          one thread at a time, and use a directory in which nobody untrusted
+ *          can make files.
  *
  * @param path    Final file path (must not be NULL — contract)
  * @param content Text to write, as file_write_all's
  * @return Ok(bytes written), content's length, on success
  *         Err(ERR_BUFFER_TOO_SMALL) if path is too long for temp buffer
- *         file_write_all's error, writing the temporary file
+ *         file_write_all's error, opening or writing the temporary file
  *         Err(ERR_NOT_FOUND) or Err(ERR_PERMISSION) where errno gives the
  *         move's failure so (file_error_from_errno_), else Err(ERR_IO_FAILED);
  *         on Windows, whose MoveFileExA reports through GetLastError and not
@@ -382,10 +357,12 @@ static inline result_usize_Error file_write_all_atomic(
     mem_copy(tmp, path, path_len);
     mem_copy(tmp + path_len, ".tmp", 5);
 
-    result_usize_Error r = file_write_all(tmp, content);
-    if (result_usize_Error_is_err(r)) {
+    errno = 0;  /* read after a failed fopen */
+    FILE* f = fopen(tmp, "wb");
+    if (!f) { return result_usize_Error_err(file_error_from_errno_(errno)); }
+    if (!file_store_(f, content)) {
         (void)remove(tmp);
-        return r;
+        return result_usize_Error_err(ERR_IO_FAILED);
     }
 
 #if defined(_WIN32)
@@ -404,7 +381,7 @@ static inline result_usize_Error file_write_all_atomic(
     }
 #endif
 
-    return r;
+    return result_usize_Error_ok(content.len);
 }
 
 /* ────────────────────────────────────────────────────────────────────────────
@@ -415,7 +392,8 @@ static inline result_usize_Error file_write_all_atomic(
  * @brief Checks if file exists and is readable
  *
  * @param path Null-terminated file path (must not be NULL — contract)
- * @return true if file can be opened for reading, false otherwise
+ * @return true if file can be opened for reading, false otherwise. A directory
+ *         can, on POSIX systems, though nothing can be read from it
  *
  * @remark Advisory only — TOCTOU risk. Do not use as a security gate.
  */

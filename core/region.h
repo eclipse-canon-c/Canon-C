@@ -121,15 +121,19 @@
  *
  * Build flags:
  * ────────────────────────────────────────────────────────────────────────────
+ * These two change the Region struct. Set them for the WHOLE PROGRAM, on the
+ * compiler's command line (-DREGION_MAX_CLEANUP=4), not in one file: where two
+ * files see two layouts, a hook that one registers the other does not find, and
+ * no compiler or linker says so. CANON_LIFETIME_DEBUG and CANON_ARENA_DEBUG
+ * ask the same.
+ *
  * REGION_MAX_CLEANUP (default 8)
  *   Max cleanup hooks per Region. sizeof(Region) grows with this.
- *   #define REGION_MAX_CLEANUP 4  // before including this header
  *
  * CANON_NO_REGION_PARENT
  *   Strips the parent pointer field. Smaller struct, simpler layout.
  *   region_set_parent() and region_has_parent() are removed/stubbed.
  *   Use for certified builds where parent tracking serves no mechanical role.
- *   #define CANON_NO_REGION_PARENT  // before including this header
  *
  * CANON_STRICT (propagated from contract.h)
  *   Promotes ensure_msg() to always-on. region_assert_*() become
@@ -176,9 +180,9 @@
  * each hook it calls to be a valid function and to keep a rule that no
  * clause can state of code behind a pointer (region_hook_rule, below). WP
  * leaves unproved the check that a hook is a valid function
- * (\valid_function is not implemented), and, after a hook, the slot's two
- * stores, which need the rule, and the loop's invariant and variant: WP
- * loses i and h across the call. WP also takes the loop's frame, stated for
+ * (\valid_function is not implemented), and, after a hook, the loop's
+ * invariants and variant, which need the rule: WP does not know what the call
+ * wrote. WP also takes the loop's frame, stated for
  * no_hook, as the loop's effect where a hook is called, so the goals it
  * proves after a hook from that frame, or from a model in which a hook
  * frees nothing, are argued under the rule. See
@@ -194,7 +198,7 @@
  *   // ... work ...
  *   region_end(&r);
  *
- *   // Arena-attached — arena reset on end
+ *   // Arena-attached — arena reset on end, all of it
  *   Region r;
  *   region_begin(&r);
  *   region_attach_arena(&r, &scratch);
@@ -261,8 +265,8 @@
  * @brief Maximum cleanup hooks per Region (default: 8)
  *
  * Each hook is a {fn, ctx} pair called LIFO on region_end().
- * sizeof(Region) grows linearly with this value.
- * Define before including this header to override.
+ * sizeof(Region) grows linearly with this value: override it for the whole
+ * program, on the compiler's command line ("Build flags", above).
  */
 #ifndef REGION_MAX_CLEANUP
     #define REGION_MAX_CLEANUP 8
@@ -361,7 +365,8 @@ static inline void lifetime_assert_valid(
  *       rule (region_hook_rule): it does not call region_end() on its
  *       Region, and it leaves the Region's storage in place, the attached
  *       Arena meeting arena_invariant and the slots below its own as they
- *       were, or with a null fn
+ *       were, or with a null fn. It may register further hooks on the Region
+ *       with region_register()
  * ctx — caller-provided context (may be NULL)
  */
 typedef struct {
@@ -434,9 +439,10 @@ struct Region {
     // code behind a pointer: called by region_end() on r from slot k, it
     // does not call region_end() on r, it leaves r's storage in place, it
     // leaves the Arena attached to r when region_end() was called, if any,
-    // meeting arena_invariant, and it leaves each slot below k as it was,
-    // or with a null fn. No definition and no axiom: WP cannot use it, and
-    // its meaning is this comment.
+    // meeting arena_invariant, it leaves each slot below k as it was, or
+    // with a null fn, and it changes num_hooks by region_register() alone.
+    // No definition and no axiom: WP cannot use it, and its meaning is this
+    // comment.
     predicate region_hook_rule{L}(Region *r, integer k);
   }
 */
@@ -510,10 +516,16 @@ static inline void region_begin(Region* r) {
  * @pre  each hook below num_hooks a valid function that keeps the hook
  *       rule (region_hook_rule)
  * @post r->open == false
- * @post Every slot below num_hooks at the call visited, last first: each
- *       hook found there called and its slot cleared
+ * @post Every hook registered was called once, last first: one that a hook
+ *       registers while it runs is called next, when that hook returns
  * @post r->arena reset and cleared (if was non-NULL)
  * @post r->num_hooks == 0
+ *
+ * A hook's slot is cleared before the hook is called. So a hook that does not
+ * return, but leaves by longjmp (a contract handler's, say), is not called a
+ * second time: the Region is still open, and the next region_end() goes on with
+ * the hooks that are left. A hook that registers itself again each time keeps
+ * region_end() from ever ending.
  *
  * Complexity: O(num_hooks)
  *
@@ -547,9 +559,7 @@ static inline void region_begin(Region* r) {
   disjoint behaviors;
 */
 static inline void region_end(Region* r) {
-    usize          i;
-    RegionCleanup* h;
-    Arena*         saved_arena;
+    Arena* saved_arena;
 
     require_msg(r != NULL, "region_end: r cannot be NULL");
     require_msg(r->open,   "region_end: region is already closed");
@@ -559,8 +569,11 @@ static inline void region_end(Region* r) {
      * memory the opaque hook dispatch below may touch. */
     saved_arena = r->arena;
 
-    /* Hooks — LIFO.
-     * h->fn(h->ctx) is an indirect call through a caller-supplied pointer,
+    /* Hooks — LIFO, each taken off the list before it is called, so that one it
+     * registers comes next and none is called twice (VERIFY-385; a loop over
+     * the slots below the count at the call dropped the first kind without a
+     * word, and cleared a slot only after its call).
+     * h.fn(h.ctx) is an indirect call through a caller-supplied pointer,
      * with no `calls` clause: a hook is any function region_register()
      * took. The loop's frame is stated for no_hook, where the second
      * invariant makes the call unreachable; where a hook is called, no
@@ -569,27 +582,28 @@ static inline void region_end(Region* r) {
      * re-established by the unconditional writes after the loop;
      * region_invariant(r) rests on the rule too (VERIFY-039 G19). */
     /*@
-      loop invariant 0 <= i <= REGION_MAX_CLEANUP;
-      loop invariant region_no_hook{Pre}(\at(r, Pre)) ==>
-        i <= \at(r->num_hooks, Pre) &&
-        \forall integer k; 0 <= k < \at(r->num_hooks, Pre) ==>
-          \at(r, Pre)->cleanups[k].fn == \null;
-      for no_hook: loop assigns i, h, r->cleanups[0 .. REGION_MAX_CLEANUP - 1];
-      loop variant  i;
+      loop invariant 0 <= r->num_hooks <= REGION_MAX_CLEANUP;
+      loop invariant region_no_hook{Pre}(\at(r, Pre)) ==> region_no_hook(r);
+      for no_hook: loop assigns r->num_hooks, r->cleanups[0 .. REGION_MAX_CLEANUP - 1];
+      loop variant  r->num_hooks;
     */
-    for (i = r->num_hooks; i > 0u; i--) {
-        h = &r->cleanups[i - 1u];
-        if (h->fn != NULL) {
+    while (r->num_hooks > 0u) {
+        RegionCleanup h;
+
+        r->num_hooks--;
+        h = r->cleanups[r->num_hooks];
+        r->cleanups[r->num_hooks].fn  = NULL;
+        r->cleanups[r->num_hooks].ctx = NULL;
+        if (h.fn != NULL) {
             /* WP 29 does not implement \valid_function, so the check
-             * that h->fn is one stays unproved; and WP loses i and h
-             * across a call through a pointer with no `calls` clause, so
-             * the two stores below, which need the hook rule too, and the
-             * loop's invariant and variant on this path stay unproved.
-             * Each is true under the preconditions and the hook rule
-             * (docs/deviations.md, VERIFY-011 and VERIFY-039 G19). */
-            h->fn(h->ctx);
-            h->fn  = NULL;
-            h->ctx = NULL;
+             * that h.fn is one stays unproved; and WP knows nothing of
+             * what a call through a pointer with no `calls` clause wrote,
+             * so the loop's invariants and variant on this path stay
+             * unproved. Each is true under the preconditions and the hook
+             * rule, for hooks that register none: with those that do, the
+             * loop ends when they stop (docs/deviations.md, VERIFY-011 and
+             * VERIFY-039 G19). */
+            h.fn(h.ctx);
         }
     }
     r->num_hooks = 0;
@@ -612,6 +626,12 @@ static inline void region_end(Region* r) {
  *
  * Only one arena per region. Attaching a second replaces the first;
  * the first is NOT reset at replacement time.
+ *
+ * The arena is the region's from here on: region_end() empties it COMPLETELY,
+ * what was allocated before the attachment included. So attach one arena to one
+ * open region only: a nested region that shares it frees the outer one's
+ * blocks, which region_assert_borrow_valid() cannot see. For a scope inside an
+ * arena in use, take arena_mark() and roll back with arena_reset_to().
  *
  * @param r      Open Region (must not be NULL)
  * @param arena  Arena to attach (must not be NULL)
@@ -648,7 +668,8 @@ static inline void region_attach_arena(Region* r, Arena* arena) {
  * @brief Registers a cleanup hook — called LIFO on region_end()
  *
  * Returns false if the hook table is full (num_hooks == REGION_MAX_CLEANUP).
- * Increase REGION_MAX_CLEANUP if needed.
+ * Increase REGION_MAX_CLEANUP if needed. A hook may call this while
+ * region_end() runs it: the new hook is called next.
  *
  * @param r    Open Region (must not be NULL)
  * @param fn   Cleanup function — void fn(void* ctx); must not be NULL;

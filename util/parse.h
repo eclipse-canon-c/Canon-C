@@ -163,13 +163,24 @@
  * They are used instead of int64_t/uint64_t/double because CANON_RESULT
  * uses the type name for name mangling — the names must be valid C identifiers
  * with no spaces or special characters.
+ *
+ * Each under a guard: a program that makes one itself defines its guard first.
  */
+#ifndef CANON_RESULT_I64_ERROR_DEFINED
+#define CANON_RESULT_I64_ERROR_DEFINED
 /* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
 CANON_RESULT(i64, Error)
+#endif
+#ifndef CANON_RESULT_U64_ERROR_DEFINED
+#define CANON_RESULT_U64_ERROR_DEFINED
 /* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
 CANON_RESULT(u64, Error)
+#endif
+#ifndef CANON_RESULT_F64_ERROR_DEFINED
+#define CANON_RESULT_F64_ERROR_DEFINED
 /* cppcheck-suppress misra-c2012-19.2 ; MISRA-DEV-014 */
 CANON_RESULT(f64, Error)
+#endif
 
 /* ────────────────────────────────────────────────────────────────────────────
    Internal helper — whitespace check

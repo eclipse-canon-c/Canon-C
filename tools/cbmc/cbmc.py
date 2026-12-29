@@ -438,8 +438,8 @@ CONTROL = re.compile(r'^void (control_\w+)\(void\)', re.M)
 # ownership.h's borrowed(T) or owned(T), as array.h's views' are, and then
 # the name is the one after it (VERIFY-262). algo/'s are of the linkage the
 # file that includes them gives (VERIFY-370).
-FUNCTION = re.compile(r'^(?:static inline|ALGO_[A-Z_]+_LINKAGE) (?:[^(]|\b(?:borrowed|owned)\([^()]*\))*?(?<![\w#])'
-                      r'(?!(?:borrowed|owned)\()((?:\w|##)+)\(', re.M)
+FUNCTION = re.compile(r'^(?:static inline|ALGO_[A-Z_]+_LINKAGE) (?:[^(]|\b(?:borrowed|owned|MANGLE_OPTION_TYPE)\([^()]*\))*?(?<![\w#])'
+                      r'(?!(?:borrowed|owned|MANGLE_OPTION_TYPE)\()((?:\w|##)+)\(', re.M)
 # A name macro of a header's file of names, its default: a #define at a
 # line's start, not one a comment shows (VERIFY-260).
 MANGLE = re.compile(r'^[ \t]*#[ \t]*define[ \t]+(MANGLE_\w+)\(([^)]*)\)[ \t]+([\w#]+)[ \t]*$', re.M)

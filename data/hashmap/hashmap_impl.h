@@ -667,18 +667,18 @@ HASHMAP_LINKAGE HM_OPT_T_ HM_GET_(
     for (usize i = 0; i < map->capacity; i++) {
         const HASHMAP_SLOT_NAME* slot = &map->slots[probe_idx];
 
-        if (!slot->occupied) { return HM_OPT_FN_(_none)(); }
-        if (slot->psl < psl) { return HM_OPT_FN_(_none)(); }
+        if (!slot->occupied) { return HM_OPT_NONE_(); }
+        if (slot->psl < psl) { return HM_OPT_NONE_(); }
 
         if (slot->hash == h && HASHMAP_EQ_FN(&slot->key, key, map->ctx)) {
-            return HM_OPT_FN_(_some)(slot->value);
+            return HM_OPT_SOME_(slot->value);
         }
 
         psl++;
         probe_idx = hm_wrap(probe_idx + 1u, map->capacity);
     }
 
-    return HM_OPT_FN_(_none)();
+    return HM_OPT_NONE_();
 }
 
 /* ============================================================================
@@ -694,7 +694,7 @@ HASHMAP_LINKAGE bool HM_CONTAINS_KEY_(
 ) {
     require_msg(map != NULL, "hashmap_contains_key: map cannot be NULL");
     require_msg(key != NULL, "hashmap_contains_key: key cannot be NULL");
-    return HM_OPT_FN_(_is_some)(HM_GET_(map, key));
+    return HM_OPT_IS_SOME_(HM_GET_(map, key));
 }
 
 /* ============================================================================

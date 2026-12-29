@@ -72,15 +72,15 @@
  *     value — the compiler reuses the same stack slot for consecutive
  *     constructor calls, and two dynvecs would have one ID, breaking
  *     invalidation on subsequent struct copies or swaps.
- *   - dynvec_##type##_grow() and dynvec_##type##_shrink_to_fit() RESTAMP the
- *     lifetime ID conditionally — only when realloc actually moves the
- *     buffer. Operations that don't trigger reallocation (push when cap is
- *     sufficient, pop, clear, get, set, remove) do NOT restamp because the
- *     buffer address is unchanged and existing borrows remain valid.
- *   - Restamp draws a fresh id from the per-TU counter — guaranteed
- *     distinct from any prior id within the TU. Previously the restamp
- *     XOR'd a constant into the id, which could cycle (x ^ K ^ K == x)
- *     across grow-then-shrink and spuriously re-validate a stale borrow.
+ *   - dynvec_##type##_grow() RESTAMPS the lifetime ID only when realloc
+ *     actually moves the buffer. dynvec_##type##_shrink_to_fit() restamps
+ *     whenever it gives elements back, moved or not: the tail it frees may be
+ *     handed to someone else (VERIFY-385). Operations that don't trigger
+ *     reallocation (push when cap is sufficient, pop, clear, get, set, remove)
+ *     do NOT restamp because the buffer address is unchanged and existing
+ *     borrows remain valid.
+ *   - Restamp draws a fresh id, one that no owner has had (core/primitives/
+ *     lifetime.h).
  *   - dynvec_##type##_free() CLOSES the lifetime (lt.open = false). Any
  *     borrow that captured this dynvec's ID will fire require_msg via
  *     lifetime_assert_valid() on the next read.
@@ -165,7 +165,7 @@
    Branch hint helpers
    ════════════════════════════════════════════════════════════════════════════ */
 
-#if defined(__GNUC__) || defined(__clang__)
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(CANON_NO_GNU_EXTENSIONS)
     #define DYNVEC_LIKELY(x) __builtin_expect(!!(x), 1)
     #define DYNVEC_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #else
@@ -381,7 +381,8 @@ static inline void dynvec_##type##_lifetime_close_(dynvec_##type* v) { \
  * \
  * Performance: \
  * - Time: O(n) — realloc copies existing elements \
- * - Space: Allocates up to 2× current cap * sizeof(type) \
+ * - Space: Allocates 2× current cap * sizeof(type), or min_cap elements where \
+ *   that is more, or where the heap has no room for the double \
  */ \
 static inline bool dynvec_##type##_grow(dynvec_##type* v, usize min_cap) { \
     ensure_msg(v != NULL, "dynvec_" #type "_grow: v cannot be NULL"); \
@@ -398,6 +399,10 @@ static inline bool dynvec_##type##_grow(dynvec_##type* v, usize min_cap) { \
     if (!checked_mul(new_cap, sizeof(type), &bytes)) { return false; } \
     type* old_data = v->data; \
     type* new_data = (type*)realloc(v->data, bytes); \
+    if ((new_data == NULL) && (new_cap > min_cap)) { \
+        new_cap  = min_cap; /* not twice the room: what is needed (VERIFY-385) */ \
+        new_data = (type*)realloc(v->data, new_cap * sizeof(type)); \
+    } \
     if (!new_data) { return false; } \
     v->data = new_data; \
     v->cap = new_cap; \
@@ -524,7 +529,7 @@ static inline bool dynvec_##type##_is_empty(const dynvec_##type* v) { \
  * \
  * @param v dynvec to read from (NULL-safe) \
  * @param i Index to read \
- * @param out Pointer to store element value \
+ * @param out Pointer to store element value, outside v's own buffer \
  * @return true on success, false if v == NULL, out == NULL, or i >= v->len \
  * \
  * Performance: \
@@ -661,7 +666,7 @@ static inline DYNVEC_NOINLINE bool dynvec_##type##_push( \
  * @brief Removes and returns the last element \
  * \
  * @param v dynvec to pop from (NULL-safe) \
- * @param out Pointer to store the removed element \
+ * @param out Pointer to store the removed element, outside v's own buffer \
  * @return true on success, false if v == NULL, out == NULL, or v->len == 0 \
  * \
  * Performance: \
@@ -714,7 +719,8 @@ static inline DYNVEC_NOINLINE bool dynvec_##type##_insert( \
  * \
  * @param v dynvec to remove from (NULL-safe) \
  * @param i Index to remove (must be < v->len) \
- * @param out Pointer to store the removed element \
+ * @param out Pointer to store the removed element. Not one inside v's own \
+ *            buffer: it is written first, over an element that then moves \
  * @return true on success, false if v == NULL, out == NULL, or i >= v->len \
  * \
  * Performance: \
@@ -802,7 +808,7 @@ static inline DYNVEC_NOINLINE bool dynvec_##type##_extend( \
         if (!dynvec_##type##_grow(v, need)) { return false; } \
         if (inside_) { src = v->data + off_; } \
     } \
-    mem_copy(&v->data[v->len], src, count * sizeof(type)); \
+    mem_move(&v->data[v->len], src, count * sizeof(type)); /* src may be v's own */ \
     v->len += count; \
     return true; \
 } \
@@ -849,9 +855,10 @@ static inline bool dynvec_##type##_reserve( \
  *   - If len == 0: frees the buffer and RESTAMPS the lifetime ID. The \
  *     container is recycled to an empty state — subsequent operations \
  *     work normally (push will grow from zero). lt.open stays true. \
- *   - If len > 0 and realloc moves the buffer: RESTAMPS. \
- *   - If len > 0 and realloc returns the same address (or cap was already \
- *     equal to len): lifetime ID is preserved. \
+ *   - If len > 0 and the buffer gets smaller: RESTAMPS, moved or not. The \
+ *     tail given back may be handed to someone else, and a borrow may point \
+ *     into it (VERIFY-385: before, only a buffer that moved was restamped). \
+ *   - If cap was already equal to len: lifetime ID is preserved. \
  * \
  * Performance: \
  * - Time: O(n) — realloc \
@@ -866,14 +873,11 @@ static inline bool dynvec_##type##_shrink_to_fit(dynvec_##type* v) { \
         dynvec_##type##_lifetime_restamp_(v); \
         return true; \
     } \
-    type* old_data = v->data; \
     type* new_data = (type*)realloc(v->data, v->len * sizeof(type)); \
     if (!new_data) { return false; } \
     v->data = new_data; \
     v->cap = v->len; \
-    if (new_data != old_data) { \
-        dynvec_##type##_lifetime_restamp_(v); \
-    } \
+    dynvec_##type##_lifetime_restamp_(v); \
     return true; \
 } \
 \

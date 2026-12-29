@@ -238,7 +238,12 @@ void harness_arena_reset_secure(void)
     arena_reset_secure(arena);
     returned();
     if (arena == NULL || before.offset == 0u) {
-        unchanged_but(&a, 0);
+        /* of an empty arena, the lifetime alone is a new one (VERIFY-385) */
+        unchanged_but(&a, arena == NULL ? 0 : TOKEN);
+#ifdef CANON_LIFETIME_DEBUG
+        __CPROVER_assert(arena == NULL || (a.lt.id != REGION_ID_STATIC && a.lt.open == before.lt.open),
+                         "an empty arena's id new, not REGION_ID_STATIC; its token as open as it was");
+#endif
         __CPROVER_assert(a.buffer[i] == was, "no byte written for NULL or an empty arena");
     } else {
         emptied(&a);

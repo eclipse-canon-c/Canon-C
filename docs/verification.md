@@ -1011,9 +1011,8 @@ proof admits.
 - **sizes.h:** `CANON_DEFAULT_ALIGN` is 16, as in a C99 build, because
   Frama-C does not support `_Alignof`. A C11 or later build uses
   `_Alignof(max_align_t)`, which is 16 on x86_64 and need not be elsewhere.
-- **memory.h:** `mem_secure_zero`'s volatile loop. A build whose C library
-  provides `memset_s` (`__STDC_LIB_EXT1__`) calls that instead; glibc does
-  not provide it.
+- **memory.h:** nothing: `mem_secure_zero` is the volatile loop in every
+  build (until VERIFY-385, `memset_s` where the C library had it).
 - **contract.h:** the default handler's body is a loop with no exit in place
   of its `fprintf`, `fflush` and `abort`, so that WP proves its
   `ensures \false` and `exits \false`.
@@ -1358,7 +1357,7 @@ and keeps `ptr_align_up`'s and `ptr_align_down`'s capability there.
 | `compcert-bare` | CompCert 3.18 built for `arm-eabihf` and `arm-eabi` (Cortex-A9), `armv7r-eabihf` (Cortex-R5F; and since VERIFY-203 Cortex-R52, Armv8-R's 32-bit state, for which CompCert has no configuration: its Armv7-R code, built again with the R52's flags for GCC), `armv7m-eabihf` (Cortex-M7) and `armv6-eabihf` (ARM1176), with Ubuntu's `arm-none-eabi` GCC and picolibc; each test built by ccomp and run on QEMU's model of the core through semihosting; `compcert`'s flags, and `errno` through `canon_errno` | the same paths build under CompCert at five of its bare-metal Arm configurations and pass the tests there, on six cores, 57 of 63 at each, the six others kept by what the tests include (`<math.h>`, threads) or picolibc on bare metal does not give; each held to its pin (VERIFY-117), the Cortex-R52 since VERIFY-204, to what VERIFY-203's run measured; informational, as `compcert` |
 | `compcert-ppc` | CompCert 3.18 built for `ppc-eabi`: 32-bit PowerPC, big-endian, the embedded ABI with the FPU, with the `powerpc` job's GCC 13.3 and newlib 4.4, built from Ubuntu's source packages; each test built by ccomp, linked as `powerpc` links its tests at `ppc`, and run under psim, GDB's PowerPC simulator; `compcert`'s flags | the same paths build under CompCert on bare-metal PowerPC and pass the tests there: 58 of 63 run, held to that (VERIFY-120, VERIFY-311, VERIFY-317), each other named with its reason, newlib's `__func__` undone for ccomp by a header given with `-include`; informational, as `compcert` |
 | `compcert-armeb` | CompCert 3.18 built for `armeb-linux`: Armv7-A, its data big-endian, the hard-float ABI, with the `armeb` job's GCC 13.3 and glibc 2.39, built from Ubuntu's source packages; each test compiled by ccomp and run under qemu-user in that toolchain's sysroot; `compcert`'s flags | the same paths compile under CompCert on big-endian 32-bit Arm Linux and pass the tests there: 63 of 63 run, held to that (VERIFY-122, VERIFY-311, VERIFY-317); informational, as `compcert` |
-| `compcert-macos` | CompCert 3.18 built for `aarch64-macos` on `macos-latest` (Apple silicon) and for `x86_64-macos` on `macos-15-intel`, each on its runner, Apple's cc preprocessing, assembling and linking; OCaml and opam from Homebrew; each test compiled by ccomp and run natively; `compcert`'s flags, and a header of the job's own given first (`architectures.md` says why) | the same paths compile under CompCert on macOS and pass the tests there, Apple Clang's run on the same runners the baseline: 62 of 63 at each, held to that (VERIFY-125, VERIFY-311, VERIFY-317), `lifetime_token_test` needing POSIX barriers, which macOS does not have; at `aarch64-macos` under 3.18, 43 of 63, held since VERIFY-149, 19 tests stopping on a bus error, CompCert 3.18's AArch64 prelude storing through a stack pointer 8 mod 16 (its issue #614, fixed on master by #617 after the release, VERIFY-148), a step reading each function's prelude in ccomp's assembly there and at `aarch64-linux`; informational, as `compcert` |
+| `compcert-macos` | CompCert 3.18 built for `aarch64-macos` on `macos-latest` (Apple silicon) and for `x86_64-macos` on `macos-15-intel`, each on its runner, Apple's cc preprocessing, assembling and linking; OCaml and opam from Homebrew; each test compiled by ccomp and run natively; `compcert`'s flags, and a header of the job's own given first (`architectures.md` says why) | the same paths compile under CompCert on macOS and pass the tests there, Apple Clang's run on the same runners the baseline: 62 of 63 at each, held to that (VERIFY-125, VERIFY-311, VERIFY-317), `lifetime_token_test` needing POSIX barriers, which macOS does not have; at `aarch64-macos` under 3.18, 42 of 63 (43 until VERIFY-384), held since VERIFY-149, 20 tests stopping on a bus error, CompCert 3.18's AArch64 prelude storing through a stack pointer 8 mod 16 (its issue #614, fixed on master by #617 after the release, VERIFY-148), a step reading each function's prelude in ccomp's assembly there and at `aarch64-linux`; informational, as `compcert` |
 | `compcert-cygwin` | CompCert 3.18 (since VERIFY-153) built for `x86_64-cygwin` under Cygwin on `windows-latest`, Cygwin's GCC preprocessing, assembling and linking; Cygwin's OCaml, opam 2.6.1 built from its release, Coq at 8.16.1 (pinned since VERIFY-154: Rocq 9.2.0's own build fails under Cygwin) and the rest from opam; each test compiled by ccomp and run natively; `compcert`'s flags, and a header of the job's own given first (`architectures.md` says why) | the same paths compile under CompCert on Windows under Cygwin and pass the tests there, Cygwin's GCC's run (`cygwin`, `ci.yml`) the baseline: 63 of 63, held to that (VERIFY-132, VERIFY-311, VERIFY-317); informational, as `compcert` |
 | `compcert-bsd` | CompCert 3.18 (since VERIFY-155) built for `x86_64-bsd` and, since VERIFY-138, for `x86_32-bsd` on 64-bit FreeBSD's 32-bit libraries, in FreeBSD 15.1, FreeBSD's own image under QEMU and KVM on `ubuntu-24.04`, FreeBSD's cc preprocessing, assembling and linking; opam, GMP, pkgconf and bash from FreeBSD's packages, OCaml, Coq and the rest from opam; each test compiled by ccomp and run in FreeBSD; `compcert`'s flags, a header of the job's own given first (`architectures.md` says why), and `-lpthread` for a test that includes `<pthread.h>` | whether the same paths compile under CompCert on FreeBSD and pass the tests there, FreeBSD's Clang's run (`freebsd`, `ci.yml`, at `-m32` for `x86_32-bsd`) the baseline: 63 of 63 at each, held to that (VERIFY-137, VERIFY-139, VERIFY-311, VERIFY-317); at `x86_64-bsd`, since VERIFY-145, also with none of the three flags, with `CANON_NO_GNU_EXTENSIONS` alone and with the two `FORCE_FALLBACK` flags alone, each test's preprocessing by ccomp compared: 63 of 63 with the two `FORCE_FALLBACK` flags, 23 of 63 without them, held to that since VERIFY-146; informational, as `compcert` |
 | `build` (GCC, Clang, MSVC), sanitizers, `fuzzing`, `valgrind`, `mingw`, `clang-cl`, `cygwin`, `freebsd`, `win32`, `win-arm64` | compiler defaults, `require` on | the shipped configurations, on the tests and fuzz inputs. GCC and Clang run checked.h's and bits.h's builtins, not the proved paths; MSVC runs checked.h's fallback and, at x64, bits.h's intrinsics but popcount's fallback (VERIFY-182); at Win32 (`win32`, VERIFY-179) and ARM64 (`win-arm64`, VERIFY-265), bits.h's fallback, the proved paths. What UndefinedBehaviorSanitizer finds ends the program, and so fails the test, since VERIFY-331: until then it was printed and the test passed. A canary holds it |
@@ -1628,7 +1627,7 @@ VERIFY-377).
 | loops | unwound 65 times, and checked to need no more (`--unwinding-assertions`): a loop that could run longer on an input the harness gives fails the run, so that "verified" covers every input the harness gives, not a sample of them | taken for any number of iterations; but no loop of these harnesses runs past CBMC's 65 unwindings, as CBMC's checks show: its verdict covers no input CBMC's does not |
 | what | the harness's claims; and on every run, CBMC's checks of out-of-bounds accesses, invalid pointers, signed overflow, undefined shifts and division by zero, for `ptr.h` of pointer arithmetic too | the harness's claims, against its specification "Assertion", in one run; signed overflow, under its own analysis for it, in another; not out-of-bounds accesses, invalid pointers, undefined shifts or division by zero |
 | `lifetime.h`'s counter | any value (`--nondet-static`) | its initializer, 1 |
-| a run's time | 600 s | 900 s of CPU, SV-COMP's; `harness_bits_popcount` and `harness_pool_reset_secure` on `debug_plain` 1800 s |
+| a run's time | 600 s | 900 s of CPU, SV-COMP's; `harness_bits_popcount`, `harness_pool_reset_secure`, `harness_region_attach_arena` and, on `strict` and `no_parent`, `harness_region_register` 1800 s |
 | what holds | each run verified, and each control refuted, on each path, but as (g) says | each run TRUE, and each control FALSE at its claim, but as the table below says |
 
 **The inputs**, the same for both tools; each harness file says how:
@@ -1643,7 +1642,7 @@ VERIFY-377).
 | `memory.h` | ranges in objects of 16 bytes, at any offsets and of any lengths that fit, in one object or two, `mem_swap_buf`'s in objects of 8; a size `mem_swap` refuses, any; an allocation's size any |
 | `arena.h` | any arena its invariant allows, a capacity from 1 to `CANON_ARENA_MAX_SIZE`, its buffer at any address modulo 16; `arena_reset_secure`'s in an object of 32 bytes |
 | `pool.h` | `pool_init`'s: sizes up to 512 bytes and counts up to 32, and either above `CANON_ARENA_MAX_SIZE`; the others': any pool of up to 32 slots of up to 512 bytes, `pool_reset_secure`'s arena in an object of 80 bytes |
-| `region.h` | any Region its invariant allows, with up to `REGION_MAX_CLEANUP` hooks, 8, each slot empty or one of two hooks |
+| `region.h` | any Region its invariant allows, with up to `REGION_MAX_CLEANUP` hooks, 8, each slot empty or one of two hooks, and for `region_end` one of them a hook that registers another |
 | `slice.h` | views into objects of 16 bytes or 8 elements, at any offset, of any length that fits; a view a function only computes with, any length its contract allows |
 | `ownership.h` | `NULL`, or a pointer into an object of 8 elements, one past its end included |
 
@@ -3886,7 +3885,7 @@ residuals table); the 48 own goals split across cats 2a (8) / 2b (26)
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-model Typed+Cast -wp-split -wp-timeout 120` |
 | **CI enforcement**     | Yes — 3914/4009 with 95 named goals expected (3884/4003 and 119 before VERIFY-023 closed 24 misattributed residuals; see the reading note in VERIFY-010) |
-| **MC/DC coverage**     | 87.2% (68/78 condition outcomes — see MCDC-004, 2026-07-30 note) |
+| **MC/DC coverage**     | 86.8% (66/76 condition outcomes — see MCDC-004, 2026-07-30 note) |
 | **Line coverage**      | 100% (74/74)                                    |
 | **CI artifact**        | `wp-proof-pool` (full per-goal breakdown)       |
 
@@ -3905,6 +3904,15 @@ residuals table); the 48 own goals split across cats 2a (8) / 2b (26)
 > `pool_try_alloc` and `pool_try_alloc_zero` state `pool_alloc`'s behaviours,
 > the zero variants the slot's bytes, and the 42 goals they add are proved.
 > The job's pin comment gives each step.
+
+> **Note (2026-12-29, VERIFY-385): this unit's goals changed.** `pool_reset` and `pool_reset_secure` leave the arena alone, so their goals
+> about `arena_reset_to` and `arena_alloc` are gone, and `pool_invariant` asks
+> that the arena still hold the region (`end_mark <= arena->offset`). With an
+> older Frama-C, 20, and older provers, every goal of the two resets is proved,
+> 45 of 45, where 78 of 81 were.
+> The push of that record measures the goals at every machine model and with
+> each prover alone; the record after it pins them. Until then the figures here
+> are those of the code before.
 
 ### Function inventory
 
@@ -4246,6 +4254,14 @@ initialization closures: those 14 goals left the inherited surface (126 →
 `-wp-split` fragments near the 120s boundary all reproduce by name. The
 job runs ~1h40m in its own isolated runner with `timeout-minutes: 350`
 headroom. See VERIFY-011 for the full rationale.
+
+> **Note (2026-12-29, VERIFY-385): this unit's goals changed.** `region_end` takes each hook off the list before it calls it, so its loop
+> reads `num_hooks` and not a counter of its own. What it leaves unproved is of
+> the kind it was: the function pointer, which WP cannot check, and what the
+> loop's invariants and variant say after a call that WP knows nothing of.
+> The push of that record measures the goals at every machine model and with
+> each prover alone; the record after it pins them. Until then the figures here
+> are those of the code before.
 
 ### Function inventory
 
@@ -5227,6 +5243,13 @@ unproved goals, the pin since VERIFY-039 G14 and G17 (`2439 / 2458` with
 > goals are gone and the termination is proved. diag.h inherits no residual
 > now; its eight are VERIFY-017's block, unchanged.
 
+> **Note (2026-12-29, VERIFY-385): this unit's goals changed.** `diag_push`
+> on a full chain keeps the root cause and drops the frame after it, and states
+> so, `push_root_kept`; its loop starts one frame later.
+> The push of that record measures the goals at every machine model and with
+> each prover alone; the record after it pins them. Until then the figures here
+> are those of the code before.
+
 > **Note (2026-11-13, VERIFY-073).** Since VERIFY-073's run 2 the job pins
 > 3073 / 3074 with 1 unproved, diag_init's memset goal. diag_push's shift of
 > a full chain was the memmove this section describes; it is now a loop that
@@ -5882,6 +5905,13 @@ it is wired as `.github/workflows/f4-control.yml`
 > identities on the padding word, and on two clauses `bitset_find_next`'s code
 > establishes and its specification omits. The job's pin comment gives each
 > step.
+
+> **Note (2026-12-29, VERIFY-385): this unit's goals changed.** `bitset_or`
+> ends with `bitset_clear_padding`, as `bitset_xor` does, and ensures
+> `bitset_pad`: a larger set's bits past its capacity had stayed.
+> The push of that record measures the goals at every machine model and with
+> each prover alone; the record after it pins them. Until then the figures here
+> are those of the code before.
 
 > **Note (2026-10-20, VERIFY-040 round 1).** Since 62ce2a0, the round's
 > ratchet, the job pins 4967 / 5043 with 76 unproved (first run CI #1374):
@@ -6811,7 +6841,7 @@ discipline) recorded for deque.
 | fold | 2 | 49/51 | the accumulator: what the step makes of each element in turn; and where a fold that can fail stops | 14/14 |
 | map | 4 | 113/117 | the whole result: element i is what the mapping makes of element i | 4/4 |
 | reverse | 4 | 177/178 | the whole result: element i after is element len - 1 - i before; and whether an array is a palindrome | 12/12 |
-| search | 11 | 276/279 | the answers: the bounds, the match, the range of equal elements | 20/20 |
+| search | 11 | measured: 276/279 before VERIFY-385 | the answers: the bounds, the match, the range of equal elements | 20/20 |
 | sort | 8 | 461/464 | what it reads and writes, not the order it leaves; and whether an array is sorted | 40/40 |
 | unique | 2 | 106/107 | how many elements it keeps, each a copy of an input element at its own index or a later one; not which | 8/8 |
 
@@ -6869,15 +6899,15 @@ come after `algo/`'s.
 | Header | MC/DC | Fuzzed | Notes |
 |--------|------:|--------|-------|
 | crc.h | 30/30 | yes | each CRC tested against the catalogue's check value and residue, AUTOSAR's seven against its specification's results (VERIFY-317) |
-| file.h | 51/54 | no | the three misses, and those of `str/`, are explained in `docs/traceability.md` |
+| file.h | 42/44 | no | the two misses, and those of `str/`, are explained in `docs/traceability.md` |
 | log/log.h | 20/20 | no | |
 | log/log_macros.h | — | no | macros alone, tested with log.h; the conditions of the checked ones are measured in `vmacros/coverage/callsite_cover.c` (VERIFY-382) |
 | parse.h | 64/64 | yes | |
 | random.h | 28/28 | yes | tested against the numbers PCG's author publishes (VERIFY-328) |
 | stopwatch.h | 2/2 | no | needs an operating system's clock |
 | str/intern.h | 24/24 | yes | |
-| str/str.h | 44/44 | yes | |
-| str/str_join.h | 45/46 | yes | |
+| str/str.h | 49/50 | yes | |
+| str/str_join.h | 43/46 | yes | |
 | str/str_split.h | 46/48 | yes | |
 | str/str_view.h | 22/22 | yes | |
 

@@ -71,6 +71,11 @@
  * Overrides are per-translation-unit; different TUs may use different naming
  * schemes without conflict.
  *
+ * Library headers that make a Result themselves write its default names: the
+ * containers' push and insert functions (result__Bool_Error), algo/fold, util/file.h,
+ * util/parse.h, util/log and util/str. With MANGLE_RESULT_TYPE renamed they do not
+ * compile: rename Results only in a program that includes none of them.
+ *
  * Rule: if you override MANGLE_RESULT_TYPE you MUST also override
  *       MANGLE_RESULT_STRUCT_TAG so that the struct tag and typedef remain
  *       consistent.  Mismatching the two causes a struct-tag / typedef
@@ -107,14 +112,15 @@
  *   CANON_RESULT(int, error_t)
  *   Either_int_error_t x = Either_int_error_t_Right(42);
  *
- * Customization example — project-scoped prefix:
+ * Customization example — another name for the type alone (each function has a
+ * macro of its own, below, and keeps its name until that is defined too):
  *
  *   #define MANGLE_RESULT_TYPE(t, e)       myproj_res_##t##_##e
  *   #define MANGLE_RESULT_STRUCT_TAG(t, e) myproj_res_##t##_##e##_s
  *   #include "result.h"
  *
  *   CANON_RESULT(int, error_t)
- *   myproj_res_int_error_t x = myproj_res_int_error_t_ok(42);
+ *   myproj_res_int_error_t x = result_int_error_t_ok(42);
  *
  * ────────────────────────────────────────────────────────────────────────────
  * Default naming scheme

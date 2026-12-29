@@ -47,7 +47,7 @@
  * 1. Header-only: Define with static inline in .h files
  * 2. Separate compilation: Define once in .c files (no linkage keyword)
  * 3. Shared libraries: Define with __declspec or __attribute__ for export
- * 4. Custom implementations: Override specific IMPL_* macros before including
+ * 4. Custom implementations: Replace an IMPL_* macro after including (Example 3)
  *
  * Performance:
  * ────────────────────────────────────────────────────────────────────────────
@@ -76,7 +76,7 @@
  *
  * // Separate compilation style
  * // In .h: DECLARE_OPTION_ALL(extern, int)
- * // In .c: DEFINE_OPTION_ALL(, int)  // No linkage keyword for extern
+ * // In .c: DEFINE_OPTION_FUNCTIONS(, int)  // the bodies; the header made the struct
  *
  * @sa option_decl.h, option_mangle.h, option_impl.h
  */
@@ -794,13 +794,9 @@ DEFINE_OPTION_ALL(static inline, float)
 
 #include "option_decl.h"
 
-// Struct + typedef visible to all translation units
-DEFINE_OPTION_STRUCT(int)
-DEFINE_OPTION_STRUCT(float)
-
-// Function declarations only (no definitions)
-DECLARE_OPTION_FUNCTIONS(extern, int)
-DECLARE_OPTION_FUNCTIONS(extern, float)
+// Struct, typedef and function declarations, for all translation units
+DECLARE_OPTION_ALL(extern, int)
+DECLARE_OPTION_ALL(extern, float)
 
 #endif
 
@@ -816,18 +812,19 @@ DEFINE_OPTION_FUNCTIONS(, float)
 // Example 3: Custom implementation for pointer types
 // ────────────────────────────────────────────────────────────────────────────
 
-// Override Some() to assert non-NULL before wrapping.
+// Replace Some() by one that asserts non-NULL before wrapping: after the
+// include, which defines the macro, and before the types that shall take it.
 // require_msg() is provided by contract.h (included transitively via
 // option_impl.h). It takes a condition and a string literal message; on
 // violation it routes through canon_contract_handler (see contract.h).
+#include "option_defn.h"
+
 #undef IMPL_OPTION_SOME
 #define IMPL_OPTION_SOME(_t, _topt, _param) \
     { \
         require_msg((_param) != NULL, "option_some: NULL pointer not allowed"); \
         return (_topt){ .has_value = true, .value = (_param) }; \
     }
-
-#include "option_defn.h"
 
 typedef void* void_ptr;
 DEFINE_OPTION_ALL(static inline, void_ptr)

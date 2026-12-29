@@ -60,14 +60,16 @@
  *
  * Usage — extend a vec_int with values from a range:
  * ```c
+ * #include "semantics/option/option.h"
  * #include "data/vec/vec.h"
  * #include "data/vec/vec_range.h"
  *
+ * CANON_OPTION(int)
  * DEFINE_VEC(static inline, int)
  * DEFINE_VEC_RANGE(static inline, int)
  *
- * int buf[16];
- * vec_int v = vec_int_init(buf, 16);
+ * int buf[32];
+ * vec_int v = vec_int_init(buf, 32);
  *
  * range r = range_make(0, 10, 1);  // 0..9 ascending
  * result__Bool_Error res = vec_int_extend_from_range(&v, r);

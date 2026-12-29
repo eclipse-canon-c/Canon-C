@@ -251,3 +251,84 @@ yet (the plan, above).
   In other builds the ID is the address as before, and the header says what
   that lets pass. No lifetime ID of a debug build is given twice (OWN-004,
   VERIFY-384).
+- **`core/pool.h`'s `pool_reset`** empties the pool and leaves the arena as it
+  is. It rolled the arena back to the pool's start, and so released whatever
+  had been allocated after `pool_init`, another pool too. To give the region
+  back, roll the arena back with `arena_reset_to` to a mark taken before
+  `pool_init`. `pool_reset_secure` zeroes the pool's whole region, where it
+  zeroed the slots then in use (VERIFY-385).
+- **`core/pool.h`'s `pool_alloc`, `pool_get`, the byte views and the resets**
+  check that the arena still holds the pool's region: after an `arena_reset`,
+  or an `arena_reset_to` below the pool's end, each is a failed contract, where
+  they gave out memory that others may have (VERIFY-385).
+- **`core/arena.h`'s `arena_alloc_type`, `arena_alloc_array` and their `_zero`
+  forms** align the block for the type, where a type aligned more strictly than
+  `CANON_DEFAULT_ALIGN` got that. **`pool_init_type`** refuses such a type at
+  compile time (VERIFY-385).
+- **`core/region.h`'s `region_end`** calls a hook that another hook registers
+  while it runs, next, where it was dropped without a word; and a hook that
+  leaves by `longjmp` is not called a second time by the next `region_end`
+  (VERIFY-385).
+- **`semantics/diag.h`'s `diag_push`**, on a full chain, keeps the first frame,
+  the root cause, and drops the one after it, where it dropped the first
+  (VERIFY-385).
+- **`data/bitset.h`'s `bitset_or`** drops the bits of a larger set that have no
+  place in the smaller one. They stayed in its last word, and `bitset_count`,
+  `bitset_is_full`, `bitset_is_empty` and `bitset_find_last` counted them
+  (VERIFY-385).
+- **`data/priority_queue.h`'s `pq_init`** refuses a capacity whose bytes pass
+  `usize`, as `deque_T_init` and `bitset_init` do (VERIFY-385).
+- **`data/convenience/dynstring.h`'s `dynstring_append_fmt`** takes the string's
+  own text as an argument, with room for the result and without; with room it
+  gave wrong text. It keeps one byte more of room than the text needs. The other
+  appends may take text that an earlier `truncate` cut off (VERIFY-385).
+- **`dynstring.h` and `dynvec.h`** grow to what is asked for where the heap has
+  no room for the double, where they failed (VERIFY-385).
+- **`data/convenience/smallvec.h`'s `smallvec_T_free`** leaves the vector its
+  arena. It lost it, and the next spill was a `malloc` that nobody freed
+  (VERIFY-385).
+- **`data/hashmap/hashmap_fmt.h`** can be included once for each map, as
+  `hashmap.h` can; the second time it made nothing (VERIFY-385).
+- **`RANGE_FOR` in C++** counts in any variable, `a[0]` or `*p` too
+  (VERIFY-385).
+- **The Options and Results of `bool`** work in the containers, `algo_find` and
+  the `TRY` macros at C99 to C17, where `bool` is a macro and the names did not
+  meet (VERIFY-385).
+- **A program that renames an Option**, by `option_mangle.h`'s macros, gets it
+  under its new name from the containers and `algo_find` too. They wrote the
+  default names, and did not compile (VERIFY-385).
+- **`algo_equal_range`** may be given a key that lies in its output, and
+  **`ALGO_FOLD_RESULT`** gives `Ok(true)` for a fold that ends, as
+  `algo_fold_result_slice_T` does, where it gave the callback's last `Ok`
+  (VERIFY-385).
+- **`util/file.h`'s `file_read_all_arena`** asks a file for no size first: a file
+  under Linux's `/proc` read as `""`. **`file_write_all_atomic`** removes nothing
+  if it cannot open its temporary file: it deleted whatever had that name
+  (VERIFY-385).
+- **`util/str/str.h`'s `cstr_concat_into`** may be given its output as the first
+  string, to append. Any other overlap is a failed contract there, and in
+  `str_join` and `cstr_join`, where the text came out wrong. `cstr_alloc_concat`
+  and `cstr_alloc_join` return None for a length that passes `usize`
+  (VERIFY-385).
+- **`util/random.h`** refuses a `Random` that `random_seed` never saw: zeroed, it
+  gave 0 for ever (VERIFY-385).
+- **`util/stopwatch.h`** defines `_POSIX_C_SOURCE` only under a strict
+  `-std=c99` in a file that asked for nothing, where it did in each file that
+  included it first, and hid functions of the system from the rest of it. Where
+  `clock_gettime` cannot be had it says so (VERIFY-385).
+- **`core/primitives/ptr.h`'s `align_padding` and `ptr_align_padding`** refuse an
+  alignment that is no power of two, and **`core/primitives/sizes.h`** such a
+  `CANON_DEFAULT_ALIGN`, and a limit of 0, at compile time (VERIFY-385).
+- **Functions that take a format** tell the compiler so, and GCC and Clang warn
+  of an argument that does not fit it: `stringbuf_append_fmt`,
+  `dynstring_append_fmt`, `log_fmt`, `log_fmt_to` and the two that take a
+  `va_list` (VERIFY-385).
+- **`static_require` at C99** refuses a condition that is no constant, inside a
+  function too, where it passed. With MISRA C:2012's checkers it is rule 2.4's
+  now, and not 2.3's (VERIFY-385).
+- **`core/memory.h`'s `mem_secure_zero`** never calls `memset_s`
+  (VERIFY-385).
+- **In a build with `CANON_LIFETIME=debug`** a borrow is checked also by
+  `borrowed_slice_T_at`, `borrowed_str_eq` and `borrowed_bytes_eq`, and is stale
+  after an `arena_reset_secure` of an arena already empty and after a
+  `shrink_to_fit` that gives room back, moved or not (VERIFY-385).

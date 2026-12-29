@@ -69,14 +69,23 @@
  *   embed in your MANGLE_* overrides.  If you write Maybe##Int then you must
  *   write CANON_OPTION(Int), not CANON_OPTION(int).
  *
- *   Example -- project-scoped prefix to avoid link-time collisions:
+ *   Example -- another name for the type alone. Each function has a macro of its
+ *   own, and keeps its name until that is defined too; the functions' names are
+ *   what the linker sees, where they are not static:
  *
  *     #define MANGLE_OPTION_TYPE(T)  myproject_opt_##T
  *     #include "option.h"
  *
  *     CANON_OPTION(int)
  *
- *     myproject_opt_int x = myproject_opt_int_some(42);
+ *     myproject_opt_int x = option_int_some(42);
+ *
+ * What cannot be combined with it
+ * ----------------------------------------------------------------------------
+ *   Library headers that make an Option themselves write its default names:
+ *   data/range.h (option_isize), data/bitset.h, algo/find, algo/search and
+ *   util/str (option_usize, option_charp). With MANGLE_OPTION_TYPE renamed they
+ *   do not compile. The containers, which take your type, do (VERIFY-385).
  *
  * Token constraints
  * ----------------------------------------------------------------------------

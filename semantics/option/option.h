@@ -34,7 +34,7 @@
  * - Type-safe via macros (one concrete struct per type)
  * - Header-only by default, supports separate compilation
  * - Chainable & composable (map, and_then, or_else, filter...)
- * - Panic/unwrap only in debug builds (see "Panic behaviour" below)
+ * - Panic/unwrap in every build, unless CANON_NO_REQUIRE (see "Panic behaviour" below)
  *
  * Portability:
  * ────────────────────────────────────────────────────────────────────────────
@@ -331,16 +331,16 @@
  * @code
  *   result_int_error do_work(void) {
  *       option_int opt = get_optional_value();
- *       int value = TRY_SOME(int, opt, err(error, ERROR_NOT_FOUND));
+ *       int value = TRY_SOME(int, opt, result_int_error_err(ERR_NOT_FOUND));
  *       // value is valid here
  *   }
  * @endcode
  */
 #define TRY_SOME(type, opt_expr, err_code) \
     ({ \
-        option_##type _opt_try_ = (opt_expr); \
-        if (option_##type##_is_none(_opt_try_)) { return (err_code); } \
-        option_##type##_unwrap(_opt_try_); \
+        MANGLE_OPTION_TYPE(type) _opt_try_ = (opt_expr); \
+        if (MANGLE_OPTION_IS_NONE(type)(_opt_try_)) { return (err_code); } \
+        MANGLE_OPTION_UNWRAP(type)(_opt_try_); \
     })
 
 /**
@@ -368,9 +368,9 @@
  */
 #define UNWRAP_OR_DEFAULT(type, opt_expr, default_val) \
     ({ \
-        option_##type _opt_uod_ = (opt_expr); \
-        option_##type##_is_some(_opt_uod_) ? \
-            option_##type##_unwrap(_opt_uod_) : (default_val); \
+        MANGLE_OPTION_TYPE(type) _opt_uod_ = (opt_expr); \
+        MANGLE_OPTION_IS_SOME(type)(_opt_uod_) ? \
+            MANGLE_OPTION_UNWRAP(type)(_opt_uod_) : (default_val); \
     })
 
 #endif /* CANON_NO_GNU_EXTENSIONS */

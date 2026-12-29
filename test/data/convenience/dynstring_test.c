@@ -750,6 +750,121 @@ static void test_growth_bounds(void)
 #endif
 }
 
+/* ── VERIFY-385: s's own text as an argument, with room and without ─────── */
+/* With room, vsnprintf wrote the first byte over the '\0' that "%s" was to
+ * stop at: "<%s>" of "abc" gave "abc<abc<>", or nothing and wrong bytes. */
+static void test_append_fmt_of_its_own_text(void)
+{
+    static const usize caps[] = { 0u, 4u, 5u, 8u, 9u, 10u, 64u };
+    usize i;
+    for (i = 0; i < sizeof caps / sizeof caps[0]; i++) {
+        DynString s = dynstring_with_capacity(caps[i]);
+        EXPECT(dynstring_append(&s, "abc"));
+        EXPECT(dynstring_append_fmt(&s, "<%s>", dynstring_str(&s)));
+        EXPECT(strcmp(dynstring_str(&s), "abc<abc>") == 0);
+        EXPECT(dynstring_append_fmt(&s, "|%10s|%s", dynstring_str(&s), s.data + 3));
+        EXPECT(strcmp(dynstring_str(&s), "abc<abc>|  abc<abc>|<abc>") == 0);
+        EXPECT(dynstring_len(&s) == strlen(dynstring_str(&s)));
+        EXPECT(dynstring_len(&s) < dynstring_capacity(&s));
+        dynstring_free(&s);
+    }
+}
+
+/* ── VERIFY-385: text that a truncate left past the end ─────────────────── */
+static void test_append_of_what_was_cut_off(void)
+{
+    DynString s = dynstring_with_capacity(32);
+    EXPECT(dynstring_append(&s, "abcdefgh"));
+    dynstring_truncate(&s, 2);                       /* "ab", and "defgh" behind */
+    EXPECT(dynstring_append(&s, &s.data[3]));        /* onto the place before it */
+    EXPECT(strcmp(dynstring_str(&s), "abdefgh") == 0);
+    dynstring_truncate(&s, 1);
+    EXPECT(dynstring_append_n(&s, &s.data[2], 3));
+    EXPECT(strcmp(dynstring_str(&s), "adef") == 0);
+    dynstring_free(&s);
+}
+
+/* ── VERIFY-385: memory for what is asked, and none for the double ──────── */
+static size_t g_most = 0u;
+static void* at_most(size_t size)               { return (size <= g_most) ? malloc(size) : NULL; }
+static void* at_most_block(void* old, size_t size) { return (size <= g_most) ? realloc(old, size) : NULL; }
+
+static void test_growth_takes_what_there_is(void)
+{
+    DynString s = dynstring_with_capacity(100);
+    EXPECT(dynstring_append(&s, "abc"));
+    g_malloc  = at_most;
+    g_realloc = at_most_block;
+    g_most = 110u;                                    /* not 200, the double */
+    EXPECT(dynstring_reserve(&s, 110u));
+    EXPECT(dynstring_capacity(&s) == 110u);
+    g_most = 130u;
+    EXPECT(dynstring_append_n(&s,
+        "0123456789012345678901234567890123456789012345678901234567890123456789"
+        "0123456789012345678901234567890123456789012345678901234567890123456789", 120u));
+    EXPECT(dynstring_capacity(&s) == 124u);           /* 3 + 120, and the '\0' */
+    EXPECT(dynstring_len(&s) == 123u);
+    EXPECT(!dynstring_reserve(&s, 131u));             /* and nothing for this */
+    EXPECT(!dynstring_reserve(&s, 300u));             /* more than the double */
+    EXPECT(!dynstring_append_n(&s,
+        "0123456789012345678901234567890123456789012345678901234567890123456789"
+        "0123456789012345678901234567890123456789012345678901234567890123456789", 130u));
+    EXPECT(dynstring_capacity(&s) == 124u);
+    EXPECT(dynstring_len(&s) == 123u);
+    g_malloc  = some_memory;
+    g_realloc = any_block;
+    dynstring_free(&s);
+}
+
+#ifdef CANON_LIFETIME_DEBUG
+/* ── VERIFY-385: the other two ways a buffer moves ──────────────────────── */
+/* A growth of the block of g_old_size bytes, always into another block. */
+static size_t g_old_size = 0u;
+static void* grown_elsewhere(void* old, size_t size)
+{
+    void* moved = malloc(size);
+    if ((moved != NULL) && (old != NULL) && (size >= g_old_size)) {
+        memcpy(moved, old, g_old_size);
+        free(old);
+    }
+    return moved;
+}
+
+static void test_lifetime_reserve_and_append_char_restamp(void)
+{
+    DynString s = dynstring_from("abc");              /* its buffer of 4 is full */
+    region_id_t before = s.lt.id;
+    g_realloc = grown_elsewhere;
+    g_old_size = dynstring_capacity(&s);
+    EXPECT(dynstring_append_char(&s, 'd'));
+    EXPECT(s.lt.id != before && s.lt.open);
+    before = s.lt.id;
+    g_old_size = dynstring_capacity(&s);
+    EXPECT(dynstring_reserve(&s, 100));
+    EXPECT(s.lt.id != before && s.lt.open);
+    g_realloc = any_block;
+    EXPECT(strcmp(dynstring_str(&s), "abcd") == 0);
+    dynstring_free(&s);
+}
+
+/* A shrink gives the tail back: a borrow into it is stale, moved or not. */
+static void test_lifetime_shrink_restamps(void)
+{
+    DynString s = dynstring_with_capacity(64);
+    region_id_t before;
+    EXPECT(dynstring_append(&s, "abc"));
+    before = s.lt.id;
+    g_realloc = same_block;                           /* it stays where it is */
+    EXPECT(dynstring_shrink_to_fit(&s));
+    EXPECT(s.lt.id != before && s.lt.open);
+    before = s.lt.id;
+    EXPECT(dynstring_shrink_to_fit(&s));              /* nothing to give back */
+    EXPECT(s.lt.id == before);
+    g_realloc = any_block;
+    dynstring_free(&s);
+}
+#endif
+
 int main(void)
 {
     (void)dynstring_suppress_unused;
@@ -787,6 +902,14 @@ int main(void)
     test_lifetime_truncate_preserves_id();
     test_lifetime_shrink_to_fit_empty_restamps();
     test_lifetime_free_closes_token();
+#endif
+
+    test_append_fmt_of_its_own_text();
+    test_append_of_what_was_cut_off();
+    test_growth_takes_what_there_is();
+#ifdef CANON_LIFETIME_DEBUG
+    test_lifetime_reserve_and_append_char_restamp();
+    test_lifetime_shrink_restamps();
 #endif
 
     if (g_failed == 0) {

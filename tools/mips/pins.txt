@@ -19,7 +19,7 @@ stopwatch_test      all    all     not-built
 # with ENOSYS, and rename with it. impl_defined_test's rename of a file
 # over another (312, 313, 314) and file_write_all_atomic's, which renames
 # its temporary file (322, 323); and file_test's file_write_all_atomic
-# (273), which then stops on its result unwrapped. A link would not do:
+# (276), which then stops on its result unwrapped. A link would not do:
 # newlib's rename would refuse a name that exists, which POSIX's replaces.
 file_test           all    all     fails 1
 impl_defined_test   all    all     fails 5

@@ -69,10 +69,10 @@
  *
  * Lifetime model (documentation convention):
  * --------------------------------------------------------------------------
- *   borrowed_str s = stringbuf_borrow_str(&sb);
+ *   borrowed_str s = borrowed_str_from(stringbuf_as_str(&sb), &sb);
  *   // s is valid as long as sb is alive and unmodified.
- *   // s becomes invalid after: stringbuf_clear(&sb),
- *   //   arena_reset(sb.arena), free(sb), etc.
+ *   // s becomes invalid after: stringbuf_clear(&sb), a reset of the Arena
+ *   //   or a free() of the buffer that sb writes into, etc.
  *
  * Lifetime tracking (CANON_LIFETIME_DEBUG):
  * --------------------------------------------------------------------------
@@ -84,9 +84,8 @@
  *
  * Use the *_from_lifetime constructors to capture an owner's lifetime:
  *
- *   borrowed_bytes b = borrowed_bytes_from_lifetime(
- *       arena_buffer(&arena), arena_used(&arena),
- *       &arena.lt, &arena);
+ *   void* block = arena_alloc(&arena, 64u);
+ *   borrowed_bytes b = borrowed_bytes_from_lifetime(block, 64u, &arena.lt, &arena);
  *
  *   // ... arena_reset(&arena) re-stamps arena.lt.id ...
  *
@@ -95,13 +94,19 @@
  * The classic *_from constructors remain available for borrows from non-
  * Canon-C sources (string literals, foreign data, anything without a
  * lifetime_t). Borrows constructed via *_from carry source_lt == NULL,
- * which the _get checks treat as "untracked — always valid."
+ * which the checks treat as "untracked — always valid."
+ *
+ * Every function that reads through a borrow, or hands out what it points to,
+ * checks it: the four _get, borrowed_slice_<T>_at, and borrowed_str_eq and
+ * borrowed_bytes_eq, both operands (the last three since VERIFY-385). The
+ * others give a length, a NULL test or a sub-borrow, which is checked when it
+ * is read.
  *
  * In default builds (CANON_LIFETIME_DEBUG undefined) the source_lt and
  * captured_id fields do not exist; the structs are byte-equivalent to
  * today's layout, the *_from_lifetime constructors compile to the same
- * code as *_from with the lifetime arguments ignored, and the _get
- * functions perform no extra work.
+ * code as *_from with the lifetime arguments ignored, and no function
+ * performs extra work.
  *
  * Lifetime propagation through derived views:
  * --------------------------------------------------------------------------
@@ -160,7 +165,8 @@
  * borrowed_str_eq   — content equality via str_equal (same as strcmp-equal).
  * borrowed_bytes_eq — content equality via memcmp (same bytes, same length).
  * These differ because the underlying types have different natural equality.
- * Source tags and lifetime fields are always ignored by all _eq functions.
+ * Source tags and lifetime fields take no part in any equality; with
+ * CANON_LIFETIME_DEBUG the two content equalities check their operands first.
  *
  * Formal verification (Frama-C/WP):
  * --------------------------------------------------------------------------
@@ -202,7 +208,7 @@
  * - Default mode: each type is approximately sizeof(ptr) + sizeof(usize) +
  *   sizeof(void *).
  * - CANON_LIFETIME_DEBUG mode: each type grows by sizeof(const void*) +
- *   sizeof(region_id_t) (typically 16 bytes), and each _get adds two
+ *   sizeof(region_id_t) (typically 16 bytes), and each check adds two
  *   compares + one branch via lifetime_assert_valid.
  * - All functions are static inline — zero call overhead.
  *
@@ -240,6 +246,7 @@
    ============================================================================ */
 
 #ifdef CANON_LIFETIME_DEBUG
+    #define BORROW_LT_SOURCE_ lifetime_t   /* what a _from_lifetime takes the address of */
     #define BORROW_LT_FIELDS_                       \
         const lifetime_t *source_lt;                \
         region_id_t       captured_id;
@@ -269,6 +276,7 @@
             }                                        \
         } while (0)
 #else
+    #define BORROW_LT_SOURCE_ void
     #define BORROW_LT_FIELDS_                       /* no fields */
     #define BORROW_LT_INIT_(b, src_lt)        ((void)0)
     #define BORROW_LT_INIT_NONE_(b)           ((void)0)
@@ -739,6 +747,8 @@ static inline usize borrowed_str_len(const borrowed_str *b)
    and carries the full content-equality postcondition.                  */
 static inline bool borrowed_str_eq(borrowed_str a, borrowed_str b)
 {
+    BORROW_LT_CHECK_(&a, "borrowed_str_eq");
+    BORROW_LT_CHECK_(&b, "borrowed_str_eq");
     return str_equal(a.str, b.str);
 }
 
@@ -1038,6 +1048,8 @@ static inline bool borrowed_bytes_is_valid(const borrowed_bytes *b)
 */
 static inline bool borrowed_bytes_eq(borrowed_bytes a, borrowed_bytes b)
 {
+    BORROW_LT_CHECK_(&a, "borrowed_bytes_eq");
+    BORROW_LT_CHECK_(&b, "borrowed_bytes_eq");
     if (a.bytes.len != b.bytes.len) {
         return false;
     }
@@ -1187,15 +1199,15 @@ borrowed_slice_##type##_from(slice_##type s, const void *source)               \
 static inline borrowed_slice_##type                                            \
 borrowed_slice_##type##_from_lifetime(                                         \
     slice_##type s,                                                            \
-    const void *source_lt_arg,                                                 \
+    const BORROW_LT_SOURCE_ *source_lt_arg,                                    \
     const void *source)                                                        \
 {                                                                              \
     borrowed_slice_##type b;                                                   \
     b.slice  = s;                                                              \
     b.source = source;                                                         \
-    /* In CANON_LIFETIME_DEBUG builds, source_lt_arg is treated as a           \
-       const lifetime_t* and captured. In default builds it is ignored. */     \
-    BORROW_LT_INIT_(b, (const lifetime_t *)source_lt_arg);                     \
+    /* In CANON_LIFETIME_DEBUG builds source_lt_arg is a const lifetime_t*,    \
+       and its ID captured. In default builds it is ignored. */                \
+    BORROW_LT_INIT_(b, source_lt_arg);                                         \
     (void)source_lt_arg;                                                       \
     return b;                                                                  \
 }                                                                              \
@@ -1283,6 +1295,7 @@ borrowed_slice_##type##_at(const borrowed_slice_##type *b, usize i)            \
     if ((b == NULL) || (b->slice.ptr == NULL) || (i >= b->slice.len)) {        \
         return NULL;                                                           \
     }                                                                          \
+    BORROW_LT_CHECK_(b, "borrowed_slice_" #type "_at");                        \
     return &b->slice.ptr[i];                                                   \
 }                                                                              \
                                                                                \

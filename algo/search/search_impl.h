@@ -449,7 +449,9 @@ ALGO_SEARCH_LINKAGE bool algo_binary_search(
  * @param key       Search key (borrowed, read-only)
  * @param cmp       Comparator (borrowed)
  * @param ctx       Optional context (borrowed, may be NULL)
- * @param out_range Output array of exactly 2 usize values (owned by caller)
+ * @param out_range Output array of exactly 2 usize values (owned by caller). It
+ *                  is written after the last comparison, so key may be in it;
+ *                  array may not
  *
  * @pre array     != NULL, unless len == 0 — triggers require_msg
  * @pre key       != NULL — triggers require_msg
@@ -499,6 +501,11 @@ ALGO_SEARCH_LINKAGE void algo_equal_range(
         return;
     }
 
-    out_range[0] = algo_lower_bound_(array, len, elem_size, key, cmp, ctx);
-    out_range[1] = algo_upper_bound(array, len, elem_size, key, cmp, ctx);
+    /* Both before either is written: key, or what ctx points to, may be one of
+     * out_range's, and a search after the store read the answer for the key
+     * (VERIFY-385). */
+    const usize first = algo_lower_bound_(array, len, elem_size, key, cmp, ctx);
+    const usize end   = algo_upper_bound(array, len, elem_size, key, cmp, ctx);
+    out_range[0] = first;
+    out_range[1] = end;
 }

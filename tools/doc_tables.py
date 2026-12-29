@@ -135,7 +135,7 @@ def same(where, what, says, pin):
     compared += 1
     if says != pin:
         says, pin = (f'{x[0]}/{x[1]}' if isinstance(x, tuple) and len(x) == 2 else
-                     ', '.join(x) if isinstance(x, (list, tuple)) else x for x in (says, pin))
+                     ', '.join(map(str, x)) if isinstance(x, (list, tuple)) else x for x in (says, pin))
         problems.append(f'{where}: {what}: {says}, where the pins give {pin}')
 
 

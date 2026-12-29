@@ -36,13 +36,15 @@
  * - Requires C99 or later (token pasting via ##)
  * - No includes required — pure preprocessor
  *
- * Override example — rename vec_int to my_int_vec:
+ * Override example — rename vec_int to my_int_vec (each function has a macro of
+ * its own, and keeps its name until that is defined too):
  * ```c
  * #define MANGLE_VEC_TYPE(type)  my_##type##_vec
- * #include "data/vec/vec_mangle.h"
+ * #include "semantics/option/option.h"
  * #include "data/vec/vec_defn.h"
+ * CANON_OPTION(int)
  * DEFINE_VEC(static inline, int)
- * // my_int_vec v = my_int_vec_init(buf, 64);
+ * // my_int_vec v = vec_int_init(buf, 64);
  * ```
  *
  * Override example — add a project prefix to all vec types:
@@ -125,37 +127,37 @@
 /**
  * @brief Name of the Option type for a given element type
  *
- * Default: option_##type  (matches CANON_OPTION naming from option.h)
+ * Default: the name option.h gives it, MANGLE_OPTION_TYPE(type)
  * Example: MANGLE_VEC_OPTION_TYPE(int) → option_int
  *
  * Used by: IMPL_VEC_GET_OPTION, IMPL_VEC_POP_OPTION, IMPL_VEC_REMOVE_OPTION
  */
 #ifndef MANGLE_VEC_OPTION_TYPE
-    #define MANGLE_VEC_OPTION_TYPE(type)        option_##type
+    #define MANGLE_VEC_OPTION_TYPE(type)        MANGLE_OPTION_TYPE(type)
 #endif
 
 /**
  * @brief Name of the Option Some constructor for a given element type
  *
- * Default: option_##type##_some  (matches CANON_OPTION naming from option.h)
+ * Default: the name option.h gives it, MANGLE_OPTION_SOME(type)
  * Example: MANGLE_VEC_OPTION_SOME(int) → option_int_some
  *
  * Used by: IMPL_VEC_GET_OPTION, IMPL_VEC_POP_OPTION, IMPL_VEC_REMOVE_OPTION
  */
 #ifndef MANGLE_VEC_OPTION_SOME
-    #define MANGLE_VEC_OPTION_SOME(type)        option_##type##_some
+    #define MANGLE_VEC_OPTION_SOME(type)        MANGLE_OPTION_SOME(type)
 #endif
 
 /**
  * @brief Name of the Option None constructor for a given element type
  *
- * Default: option_##type##_none  (matches CANON_OPTION naming from option.h)
+ * Default: the name option.h gives it, MANGLE_OPTION_NONE(type)
  * Example: MANGLE_VEC_OPTION_NONE(int) → option_int_none
  *
  * Used by: IMPL_VEC_GET_OPTION, IMPL_VEC_POP_OPTION, IMPL_VEC_REMOVE_OPTION
  */
 #ifndef MANGLE_VEC_OPTION_NONE
-    #define MANGLE_VEC_OPTION_NONE(type)        option_##type##_none
+    #define MANGLE_VEC_OPTION_NONE(type)        MANGLE_OPTION_NONE(type)
 #endif
 
 /* ════════════════════════════════════════════════════════════════

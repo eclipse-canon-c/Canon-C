@@ -817,9 +817,16 @@ static inline void range_skip(range* r, usize n) {
  * ```
  */
 #if defined(__cplusplus)
+    /* var may be a reference, a[i] or *p: decltype gives a reference there, to
+       which no value can be cast (VERIFY-385). T is the type behind it. */
+    extern "C++" template <class T> inline bool canon_range_assign_(T& var, isize value)
+    {
+        var = static_cast<T>(value);
+        return true;
+    }
     #define RANGE_FOR(var, r_expr) \
         for (range _r = (r_expr), *_rp = &_r; \
-             range_has_next(_rp) && ((var) = (decltype(var))range_next(_rp), true); )
+             range_has_next(_rp) && canon_range_assign_((var), range_next(_rp)); )
 #elif !defined(CANON_NO_GNU_EXTENSIONS) && defined(__GNUC__) && !defined(__COMPCERT__)
     /* __typeof__, which GCC and Clang take at -std=c99 too; typeof they do
        not (VERIFY-335). CompCert has neither, and on FreeBSD __GNUC__, from

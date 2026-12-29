@@ -1045,7 +1045,8 @@ static inline void bitset_not(borrowed(Bitset*) bs) {
  * @brief AND: bs &= other (in-place)
  *
  * NULL bs or other is a no-op.
- * Operates on min(bs->word_count, other->word_count) words.
+ * other's bits past its capacity count as 0: where bs is the larger set, its
+ * words past other's become 0, all of them for an other of capacity 0.
  *
  * Lifetime (CANON_LIFETIME_DEBUG): does NOT restamp. Same rationale as set.
  *
@@ -1150,7 +1151,8 @@ static inline void bitset_and(borrowed(Bitset*) bs, borrowed(const Bitset*) othe
  * @brief OR: bs |= other (in-place)
  *
  * NULL bs or other is a no-op.
- * Operates on min(bs->word_count, other->word_count) words.
+ * Operates on min(bs->word_count, other->word_count) words. A bit that other
+ * has at or past bs's capacity has no place in bs and is dropped.
  *
  * Lifetime (CANON_LIFETIME_DEBUG): does NOT restamp. Same rationale as set.
  *
@@ -1169,6 +1171,7 @@ static inline void bitset_and(borrowed(Bitset*) bs, borrowed(const Bitset*) othe
     behavior live:
       assumes bs != \null && other != \null;
       assigns bs->words[0 .. bs->word_count - 1];
+      ensures bitset_pad(bs);
       ensures bitset_mut(bs);
 
     complete behaviors;
@@ -1186,6 +1189,10 @@ static inline void bitset_or(borrowed(Bitset*) bs, borrowed(const Bitset*) other
     for (usize w = 0; w < n; w++) {
         bs->words[w] |= other->words[w];
     }
+    /* A larger other may share bs's last word, and have bits there above bs's
+     * capacity: count, is_full, is_empty and find_last read whole words, and
+     * took them for bs's (VERIFY-385). */
+    bitset_clear_padding(bs);
 }
 
 /**
@@ -1198,8 +1205,9 @@ static inline void bitset_or(borrowed(Bitset*) bs, borrowed(const Bitset*) other
  *
  * Performance: O(n/64)
  */
-/* xor calls clear_padding, so unlike and/or it can assert bitset_pad on exit
-   -- the same route by which bitset_not proved its pad postcondition. */
+/* xor calls clear_padding, as or does since VERIFY-385, so unlike and it can
+   assert bitset_pad on exit -- the same route by which bitset_not proved its
+   pad postcondition. */
 /*@ requires bs == \null || other == \null || bitset_mut(bs);
     requires bs == \null || other == \null || bitset_view(other);
     requires bs == \null || other == \null ||

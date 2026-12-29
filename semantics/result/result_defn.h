@@ -418,8 +418,8 @@
  * If Err, returns Err unchanged without calling f.
  *
  * Limitation — same-type only: f must have signature _t(*)(_t).
- * For T → U transforms, use and_then() with a function returning the
- * target Result type.
+ * For T → U transforms, test, unwrap and construct the target Result
+ * (result.h).
  *
  * Performance: O(f) time, O(1) space
  *

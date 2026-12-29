@@ -25,9 +25,12 @@
  * ────────────────────────────────────────────────────────────────────────────
  * - Explicitness: Every bit operation is named and self-documenting
  * - Portability: Compiler builtins when available, fallbacks otherwise
- * - Correctness: No undefined behavior from shifts >= width
+ * - Correctness: No undefined behavior from shifts >= width, where a function's
+ *   @pre holds: bits_test, bits_set, bits_clear and bits_toggle take a bit's
+ *   number below 64, and do not check it (this header includes no contract.h)
  * - Performance: Builtins compile to single instructions (popcnt, bsf, etc.)
- * - Type-safe: Separate functions for different integer sizes
+ * - One width: every function works on a u64 but bits_bswap16 and bits_bswap32.
+ *   A narrower value is rotated, or its leading zeros counted, as 64 bits
  *
  * Formal verification:
  * ────────────────────────────────────────────────────────────────────────────
@@ -64,11 +67,11 @@
  * - MSVC intrinsics: at x64 only (_M_X64), from <intrin.h>, but not popcount's; else the fallbacks
  * - Fallback implementations use only standard C bitwise operations
  * - No platform-specific assembly or intrinsics in fallbacks
- * - Undefined behavior avoided (no shifts >= type width)
+ * - Undefined behavior avoided (no shifts >= type width where the @pre holds)
  *
  * Typical use cases:
  * ────────────────────────────────────────────────────────────────────────────
- * - Flags and bitsets: bits_set(flags, FLAG_DIRTY)
+ * - Flags and bitsets: bits_set(flags, DIRTY_BIT), the bit's number, not a mask
  * - Allocator metadata: bits_popcount(free_blocks)
  * - Hash tables: bits_next_power_of_two(capacity)
  * - Alignment checks: bits_is_power_of_two(alignment)
@@ -80,7 +83,8 @@
  * - Cryptographic operations (timing side-channels may exist)
  * - SIMD bit manipulation (use compiler intrinsics directly)
  * - Bit arrays larger than 64 bits (use dedicated bitset library)
- * - Endianness conversion (use dedicated byte-swap functions)
+ * - Endianness conversion of a byte stream (bits_bswap16, bits_bswap32 and
+ *   bits_bswap64 swap a value's bytes; which order the target has, they do not say)
  *
  * @sa types.h
  */
@@ -922,18 +926,14 @@ static inline u64 bits_bswap64(u64 value) {
 
 /*
 // Flags management
-typedef enum {
-    FLAG_DIRTY   = 1 << 0,
-    FLAG_LOADED  = 1 << 1,
-    FLAG_SYNCED  = 1 << 2,
-} CacheFlags;
+enum { DIRTY_BIT = 0, LOADED_BIT = 1, SYNCED_BIT = 2 };   // numbers, not masks
 
 void cache_mark_dirty(Cache* cache) {
-    cache->flags = bits_set(cache->flags, 0);  // Set DIRTY bit
+    cache->flags = bits_set(cache->flags, DIRTY_BIT);
 }
 
 bool cache_is_dirty(Cache* cache) {
-    return bits_test(cache->flags, 0);
+    return bits_test(cache->flags, DIRTY_BIT);
 }
 
 // Allocator metadata

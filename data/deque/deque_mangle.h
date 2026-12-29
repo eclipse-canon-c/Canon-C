@@ -36,12 +36,15 @@
  * - Requires C99 or later (token pasting via ##)
  * - No includes required — pure preprocessor
  *
- * Override example — add a project prefix:
+ * Override example — another name for the type (each function has a macro of its
+ * own, and keeps its name until that is defined too):
  * ```c
  * #define MANGLE_DEQUE_TYPE(type)  myproject_deque_##type
- * #include "data/deque/deque_mangle.h"
+ * #include "semantics/option/option.h"
  * #include "data/deque/deque_defn.h"
+ * CANON_OPTION(int)
  * DEFINE_DEQUE(static inline, int)
+ * // myproject_deque_int d; deque_int_init(&d, buf, 64);
  * ```
  *
  * @sa deque_decl.h, deque_defn.h, deque.h
@@ -77,7 +80,7 @@
 /**
  * @brief Name of the Option type for a given element type
  *
- * Default: option_##type  (matches CANON_OPTION naming from option.h)
+ * Default: the name option.h gives it, MANGLE_OPTION_TYPE(type)
  * Example: MANGLE_DEQUE_OPTION_TYPE(int) → option_int
  *
  * Used by: IMPL_DEQUE_POP_FRONT_OPTION, IMPL_DEQUE_POP_BACK_OPTION,
@@ -85,33 +88,33 @@
  *          and DECLARE_DEQUE extern signatures.
  */
 #ifndef MANGLE_DEQUE_OPTION_TYPE
-    #define MANGLE_DEQUE_OPTION_TYPE(type)          option_##type
+    #define MANGLE_DEQUE_OPTION_TYPE(type)          MANGLE_OPTION_TYPE(type)
 #endif
 
 /**
  * @brief Name of the Option Some constructor for a given element type
  *
- * Default: option_##type##_some  (matches CANON_OPTION naming from option.h)
+ * Default: the name option.h gives it, MANGLE_OPTION_SOME(type)
  * Example: MANGLE_DEQUE_OPTION_SOME(int) → option_int_some
  *
  * Used by: IMPL_DEQUE_POP_FRONT_OPTION, IMPL_DEQUE_POP_BACK_OPTION,
  *          IMPL_DEQUE_PEEK_FRONT_OPTION, IMPL_DEQUE_PEEK_BACK_OPTION
  */
 #ifndef MANGLE_DEQUE_OPTION_SOME
-    #define MANGLE_DEQUE_OPTION_SOME(type)          option_##type##_some
+    #define MANGLE_DEQUE_OPTION_SOME(type)          MANGLE_OPTION_SOME(type)
 #endif
 
 /**
  * @brief Name of the Option None constructor for a given element type
  *
- * Default: option_##type##_none  (matches CANON_OPTION naming from option.h)
+ * Default: the name option.h gives it, MANGLE_OPTION_NONE(type)
  * Example: MANGLE_DEQUE_OPTION_NONE(int) → option_int_none
  *
  * Used by: IMPL_DEQUE_POP_FRONT_OPTION, IMPL_DEQUE_POP_BACK_OPTION,
  *          IMPL_DEQUE_PEEK_FRONT_OPTION, IMPL_DEQUE_PEEK_BACK_OPTION
  */
 #ifndef MANGLE_DEQUE_OPTION_NONE
-    #define MANGLE_DEQUE_OPTION_NONE(type)          option_##type##_none
+    #define MANGLE_DEQUE_OPTION_NONE(type)          MANGLE_OPTION_NONE(type)
 #endif
 
 /* ════════════════════════════════════════════════════════════════

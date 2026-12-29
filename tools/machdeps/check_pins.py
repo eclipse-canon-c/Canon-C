@@ -97,6 +97,8 @@ def read_pin(path):
                 proved = (int(m.group(1)), int(m.group(2)))
             elif re.fullmatch(r'typed[A-Za-z0-9_]*', line):
                 names.append(line)
+            elif re.fullmatch(r'measured VERIFY-\d+', line):
+                pass    # the jobs report, and do not hold, this unit's goals (VERIFY-385)
             else:
                 raise ValueError(f'unreadable line: {line!r}')
     if proved is None:

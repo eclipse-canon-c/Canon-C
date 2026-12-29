@@ -2,4 +2,7 @@
 # the Cortex-M4 class ('18, VERIFY-212).
 # What 10 #17, #18 and #19 gave alike.
 # The proved line, then each unproved goal (Timeout or Unknown).
+# VERIFY-385: diag_push keeps the root cause, and its contract says so:
+# its push measures these goals, and the record after it pins them.
+measured VERIFY-385
 proved 3081 / 3081

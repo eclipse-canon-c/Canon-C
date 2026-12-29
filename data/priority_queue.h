@@ -235,6 +235,8 @@
  * - Query functions return 0, false, or a safe sentinel for NULL input
  * - Invalid arguments on a valid non-NULL PriorityQueue* fire require_msg —
  *   these are programming errors, not recoverable conditions
+ * - The typed pq_##T##_ functions of DEFINE_PRIORITY_QUEUE take no NULL: they
+ *   pass on the address of a member of *h
  *
  * Min-heap vs max-heap:
  * ────────────────────────────────────────────────────────────────────────────
@@ -953,8 +955,8 @@ static inline void pq_sift_down_(borrowed(PriorityQueue*) pq, usize i) {
     && ((cmp == algo_cmp_f64 || cmp == algo_cmp_f64_desc) ==> elem_size >= sizeof(f64));
   requires capacity <= (CANON_USIZE_MAX - 2) / 2;     // F-WRAP, see pq_wf_buf
   requires capacity <= CANON_USIZE_MAX / elem_size; // the product must not wrap;
-                                                    // pq_init does NOT check this
-                                                    // and a caller can overflow it.
+                                                    // pq_init checks this since
+                                                    // VERIFY-385, by require_msg.
                                                     // Stated in ptr_elem's form so
                                                     // pq_wf's bound is established
                                                     // directly, not via a product
@@ -983,6 +985,11 @@ static inline void pq_init(
     require_msg(capacity   > 0u,    "pq_init: capacity must be > 0");
     require_msg(elem_size  > 0u,    "pq_init: elem_size must be > 0");
     require_msg(cmp       != NULL, "pq_init: cmp cannot be NULL");
+    /* As deque's and bitset's: a capacity whose bytes no buffer has came from a
+     * subtraction that wrapped (VERIFY-385). The second bound is the child
+     * index's, 2 * i + 2, for elements of a byte. */
+    require_msg(capacity <= (CANON_USIZE_MAX / elem_size), "pq_init: capacity * elem_size overflows");
+    require_msg(capacity <= ((CANON_USIZE_MAX - 2u) / 2u), "pq_init: capacity is too large");
 
     pq->data      = buffer;
     pq->len       = 0;
@@ -1142,6 +1149,9 @@ static inline result__Bool_Error pq_push_result(
  * NULL pq or empty queue returns false. NULL out is permitted — the element
  * is removed from the heap even if out is NULL (discard semantics).
  *
+ * @pre out does not point into the queue's buffer, the slot this pop frees
+ *      included: *out is written while every element is still in its place
+ *
  * For a type-safe option-returning variant use pq_##T##_pop_option()
  * from DEFINE_PRIORITY_QUEUE(T).
  *
@@ -1245,7 +1255,7 @@ static inline const void* pq_peek_raw(borrowed(const PriorityQueue*) pq) {
  * pq_sift_up_ and pq_sift_down_ to restore the heap invariant regardless
  * of whether the replacement is smaller or larger than its neighbors.
  *
- * NULL pq or out-of-range i returns Err(ERR_OUT_OF_RANGE).
+ * A NULL pq returns Err(ERR_INVALID_ARG), an i not below len Err(ERR_OUT_OF_RANGE).
  *
  * @return result__Bool_Error — Ok(true) on success, Err on failure
  *
@@ -1350,7 +1360,7 @@ static inline bool pq_push(borrowed(PriorityQueue*) pq, borrowed(const void*) el
     return result__Bool_Error_is_ok(pq_push_result(pq, elem));
 }
 
-/** @brief Removes and copies the top element into out. Prefer pq_pop_raw(). */
+/** @brief Removes and copies the top element into out, which lies outside the queue's buffer. Prefer pq_pop_raw(). */
 #ifdef __FRAMAC__
 /*@
   requires pq == \null || \valid_read(pq);   // commit 7: pop_raw requires this
@@ -1390,7 +1400,7 @@ static inline bool pq_pop(borrowed(PriorityQueue*) pq, void* out) {
     return pq_pop_raw(pq, out);
 }
 
-/** @brief Copies the top element into out without removing it. Prefer pq_peek_raw(). */
+/** @brief Copies the top element into out, outside the queue's buffer, without removing it. Prefer pq_peek_raw(). */
 #ifdef __FRAMAC__
 /*@
   requires pq == \null || \valid_read(pq);
@@ -1781,10 +1791,10 @@ static inline result__Bool_Error pq_##type##_push_result(                       
       ensures pq_wf(&h->_pq); \
     complete behaviors; \
     disjoint behaviors; */ \
-static inline option_##type pq_##type##_pop_option(borrowed(pq_##type*) h) {                \
+static inline MANGLE_OPTION_TYPE(type) pq_##type##_pop_option(borrowed(pq_##type*) h) {     \
     type val = CANON_ZERO_INIT_; /* zero-init so val is never uninitialized on any path */  \
-    if (!pq_pop_raw(&h->_pq, &val)) { return option_##type##_none(); }                      \
-    return option_##type##_some(val);                                                        \
+    if (!pq_pop_raw(&h->_pq, &val)) { return MANGLE_OPTION_NONE(type)(); }                  \
+    return MANGLE_OPTION_SOME(type)(val);                                                    \
 }                                                                                            \
                                                                                              \
 /** Returns the top element as option_##type without removing it */                           \
@@ -1798,12 +1808,12 @@ static inline option_##type pq_##type##_pop_option(borrowed(pq_##type*) h) {    
       ensures \result.has_value == \true; \
     complete behaviors; \
     disjoint behaviors; */ \
-static inline option_##type pq_##type##_peek_option(borrowed(const pq_##type*) h) {         \
+static inline MANGLE_OPTION_TYPE(type) pq_##type##_peek_option(borrowed(const pq_##type*) h) { \
     const void* raw = pq_peek_raw(&h->_pq);                                                  \
-    if (!raw) { return option_##type##_none(); }                                             \
+    if (!raw) { return MANGLE_OPTION_NONE(type)(); }                                         \
     type val;                                                                                \
     mem_copy(&val, raw, sizeof(type));                                                       \
-    return option_##type##_some(val);                                                        \
+    return MANGLE_OPTION_SOME(type)(val);                                                    \
 }                                                                                            \
                                                                                              \
 /** Removes element at heap index i — returns result__Bool_Error */                           \

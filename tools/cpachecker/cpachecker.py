@@ -274,17 +274,12 @@ UNITS = {
         'header': 'algo',     # its eight *_impl.h
         'paths': {'default': []},
         'measured': 'VERIFY-371',
-        # A compound literal of a scalar type, which CPAchecker 4.3's parser
-        # refuses: option_usize's none. The same value as a cast (VERIFY-372).
-        'rewritten': [('(usize){0}', '((usize)0)')],
     },
     'tools/cbmc/algo_typed.c': {
         'header': 'algo',     # the nineteen its macros make, at int
         'title': 'algo_typed',
         'paths': {'default': []},
         'measured': 'VERIFY-375',
-        # As algo.c's; and option_int's none, the same at int (VERIFY-376).
-        'rewritten': [('(usize){0}', '((usize)0)'), ('(int){0}', '((int)0)')],
     },
 }
 # The harnesses given more CPU time than LIMIT, each with its limit and the
@@ -292,10 +287,24 @@ UNITS = {
 # harness_bits_popcount used 734.8 to 826.6 s of 900 in three runs; the
 # author gave it twice SV-COMP's limit (VERIFY-234). pool.c's
 # harness_pool_reset_secure, on debug_plain, used 398.3 to 897.9 s in 19
-# runs, TRUE in each, and reached 900 in the 20th (VERIFY-378).
+# runs, TRUE in each, and reached 900 in the 20th (VERIFY-378). region.c's
+# harness_region_attach_arena, TRUE in each of 15 runs, used 176.5 to 334.7
+# s on default, 351.8 to 601.6 on ndebug and 335.7 to 465.2 on no_parent;
+# with VERIFY-384's change to the unit, none of it in that harness, 713.1,
+# 207.2 and 158.0 on strict, and it reached 900 on no_parent (VERIFY-385).
+# That record changes the unit again, and pool_reset_secure, which clears the
+# whole region now: so harness_region_register, which used 403.2 to 599.2 s
+# on strict, and pool.c's harness_pool_reset_secure on release have 1800 s too.
 LIMITS = {
     ('tools/cbmc/bits.c', 'fallback', 'harness_bits_popcount'): ('1800s', 'VERIFY-234'),
     ('tools/cbmc/pool.c', 'debug_plain', 'harness_pool_reset_secure'): ('1800s', 'VERIFY-378'),
+    ('tools/cbmc/region.c', 'default', 'harness_region_attach_arena'): ('1800s', 'VERIFY-385'),
+    ('tools/cbmc/region.c', 'ndebug', 'harness_region_attach_arena'): ('1800s', 'VERIFY-385'),
+    ('tools/cbmc/region.c', 'strict', 'harness_region_attach_arena'): ('1800s', 'VERIFY-385'),
+    ('tools/cbmc/region.c', 'no_parent', 'harness_region_attach_arena'): ('1800s', 'VERIFY-385'),
+    ('tools/cbmc/region.c', 'strict', 'harness_region_register'): ('1800s', 'VERIFY-385'),
+    ('tools/cbmc/region.c', 'no_parent', 'harness_region_register'): ('1800s', 'VERIFY-385'),
+    ('tools/cbmc/pool.c', 'release', 'harness_pool_reset_secure'): ('1800s', 'VERIFY-385'),
 }
 # The harnesses not run, in either check, each with the record that
 # measured it UNKNOWN, at 900 s of CPU or as an incomplete analysis:
@@ -543,21 +552,26 @@ PREPROCESS = ['gcc', '-E', '-P', '-std=c99', '-include', SHIM,
               '-I', ROOT]
 
 
+# contract.h's static_require at C99, as gcc -E -P writes it: a structure whose
+# bit-field has a negative width where the condition is false (VERIFY-385).
+STATIC_REQUIRE = re.compile(r'struct (static_assert_\w+) \{ unsigned int holds_ : ([^;]*) \? 1 : -1; \};')
+
+
 def rewrite(unit, source):
-    """What a unit's 'rewritten' names, changed in its preprocessed source:
-    C that CPAchecker does not parse, by C of the same meaning."""
-    pairs = UNITS[unit].get('rewritten', [])
-    if not pairs:
-        return
+    """static_require in a unit's preprocessed source, as the array that it
+    declared until VERIFY-385, which CPAchecker's parser has read in every run.
+    Whether it reads a bit-field whose width is a conditional is not known, and
+    one line that it refuses costs a unit every verdict. The condition is the
+    same, and the compilers and CBMC check it."""
     with open(source, encoding='utf-8') as f:
         text = f.read()
-    for old, new in pairs:
-        if old not in text:
-            fail(f'{unit}: {old!r}, which its entry rewrites, is not in its source')
-        print(f'{unit}: {text.count(old)} of {old!r} read as {new!r}', flush=True)
-        text = text.replace(old, new)
-    with open(source, 'w', encoding='utf-8') as f:
-        f.write(text)
+    text, n = STATIC_REQUIRE.subn(r'typedef char \1[\2 ? 1 : -1];', text)
+    if 'holds_' in text:
+        fail(f'{unit}: a static_require that this script does not know how to read')
+    if n:
+        print(f'{unit}: {n} static_require read as an array', flush=True)
+        with open(source, 'w', encoding='utf-8') as f:
+            f.write(text)
 
 
 def options(limit=LIMIT):

@@ -92,10 +92,11 @@
  *
  * Quick start:
  * ```c
- * owned(Arena*)         arena_create(owned(u8*) buffer, usize size);
- * owned(void*)          arena_alloc(borrowed(Arena*) arena, usize size);
- * void                  arena_destroy(owned(Arena*) arena);
- * borrowed(const char*) stringbuf_str(borrowed(const StringBuf*) sb);
+ * // Your own functions' signatures say who frees what:
+ * owned(Session*)       session_open(borrowed(const char*) host);
+ * void                  session_send(borrowed(Session*) s, borrowed(const void*) data, usize len);
+ * void                  session_close(owned(Session*) s);
+ * borrowed(const char*) session_host(borrowed(const Session*) s);
  * ```
  *
  * Optional: stronger type safety with wrappers
@@ -124,7 +125,7 @@
    2. RUNTIME LIFETIME TRACKING (CANON_LIFETIME_DEBUG, opt-in)
       An opt-in debug-build mode in which ownership-bearing structs
       (Arena, dynvec, hashmap, stringbuf, ...) embed a lifetime token
-      (lifetime_t = { region_id_t id; bool open; } from core/region.h)
+      (lifetime_t, core/primitives/lifetime.h: { region_id_t id; bool open; })
       and borrow types capture the source's ID at construction. Borrow
       reads then assert that the source is still open and the captured
       ID still matches — catching dangling borrows and use-after-reset
@@ -148,8 +149,8 @@
       NDEBUG. Mixing debug and release Canon-C objects in one binary
       is undefined.
 
-      Mechanism source: core/region.h defines lifetime_t and
-      lifetime_assert_valid; modules opting in embed lifetime_t directly.
+      Mechanism source: core/primitives/lifetime.h defines lifetime_t, and
+      core/region.h lifetime_assert_valid; modules opting in embed lifetime_t.
 
    3. COMPILE-TIME ENFORCEMENT (DEFINE_OWNED / DEFINE_BORROWED, opt-in)
       For compile-time prevention of owned-vs-borrowed type confusion
@@ -267,6 +268,9 @@
  * Calls free_fn(ptr), then sets ptr to NULL to prevent use-after-free.
  * Asserts that both ptr and free_fn are non-NULL before calling.
  *
+ * @warning Macro — ptr is evaluated three times (free_fn twice): give it a
+ *          plain variable or field, never *q++ or a call.
+ *
  * @param ptr     Owned pointer to release (must be a non-NULL lvalue)
  * @param free_fn Cleanup function compatible with void fn(T*); must be non-NULL
  */
@@ -284,6 +288,8 @@
  *
  * Safe variant of CANON_DROP for cases where ptr may legitimately be NULL
  * (e.g., lazily-initialized resources). Asserts free_fn is non-NULL.
+ *
+ * @warning Macro — ptr is evaluated up to three times, as CANON_DROP's.
  *
  * @param ptr     Owned pointer to release (lvalue; may be NULL)
  * @param free_fn Cleanup function compatible with void fn(T*); must be non-NULL
@@ -323,6 +329,11 @@
  *
  * @note owned_T_unwrap asserts the wrapper has not already been consumed.
  *       Calling it twice on the same wrapper is a contract violation.
+ * @note owned_T_drop calls free_fn with a T*. free() and mem_free() take a
+ *       void*, and a call through a pointer of another function's type is
+ *       undefined, so a compiler refuses them there, or warns. Wrap them:
+ *         static void drop_int(int* p) { free(p); }
+ *         owned_int_drop(&o, drop_int);
  */
 /* NOLINTBEGIN(bugprone-macro-parentheses): MISRA-DEV-012 */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */

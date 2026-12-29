@@ -42,6 +42,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Type instantiations ─────────────────────────────────────────────────── */
 
 CANON_OPTION(int)
@@ -52,6 +54,9 @@ CANON_OPTION(int)
 
 typedef struct { int x; int y; } Point;
 CANON_OPTION(Point)
+
+/* Last, for it replaces IMPL_OPTION_SOME: Option<Tag>, Option<text_ptr> */
+#include "test/support/option_types.h"
 
 /* ── Helper functions (visible to both unit test and fuzz builds) ─────────── */
 
@@ -520,6 +525,48 @@ static void test_struct_replace_and_take(void)
 
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 
+static void test_none_of_a_struct_that_begins_with_an_array(void)
+{
+    const Tag tag = { "seven", 7 };
+    option_Tag none = option_Tag_none();
+    option_Tag some = option_Tag_some(tag);
+    usize i;
+    EXPECT(option_Tag_is_none(none));
+    for (i = 0; i < sizeof none.value.name; i++) { EXPECT(none.value.name[i] == '\0'); }
+    EXPECT(none.value.id == 0);
+    EXPECT(option_Tag_is_some(some) && option_Tag_unwrap(some).id == 7);
+}
+
+static void test_some_replaced_by_one_that_refuses_null(void)
+{
+    static const char* text;
+    text = "here";
+    EXPECT_SILENT((void)option_text_ptr_some(text));
+    EXPECT(option_text_ptr_unwrap(option_text_ptr_some(text)) == text);
+    text = NULL;
+    EXPECT_FIRES((void)option_text_ptr_some(text), "option_some: NULL pointer not allowed");
+    EXPECT(option_int_is_some(option_int_some(5)));   /* made before: as it was */
+}
+
+/* What a None and a NULL meet: each contract, by its message. Nothing called
+ * them before VERIFY-385, and a check could be lost without a test failing. */
+static void test_contracts_fire(void)
+{
+    static option_int none;
+    static option_int some;
+    none = option_int_none();
+    some = option_int_some(5);
+    EXPECT_FIRES((void)option_int_unwrap(none),                        "option_unwrap called on None");
+    EXPECT_FIRES((void)option_int_get(some, FIRES_NULL(int*)),         "option_get: out parameter cannot be NULL");
+    EXPECT_FIRES((void)option_int_replace(FIRES_NULL(option_int*), 1), "option_replace: o parameter cannot be NULL");
+    EXPECT_FIRES((void)option_int_take(FIRES_NULL(option_int*)),       "option_take: o parameter cannot be NULL");
+    /* expect() checks in every build, CANON_NO_REQUIRE's too */
+    FIRES_RUN_((void)option_int_expect(none, "a value was expected"), "a value was expected");
+    EXPECT_SILENT((void)option_int_unwrap(some));
+    EXPECT_SILENT((void)option_int_expect(some, "not said"));
+    EXPECT(option_int_unwrap(some) == 5);
+}
+
 int main(void)
 {
     /* constructors */
@@ -586,6 +633,10 @@ int main(void)
     test_struct_round_trip();
     test_struct_replace_and_take();
     test_struct_all_functions();
+
+    test_none_of_a_struct_that_begins_with_an_array();
+    test_some_replaced_by_one_that_refuses_null();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  option_test  (all assertions passed)\n");

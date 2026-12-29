@@ -279,6 +279,7 @@ jobs:
             "--suppress=returnDanglingLifetime:*sort_test.c" \
             "--suppress=returnDanglingLifetime:*unique_test.c" \
             "--suppress=returnDanglingLifetime:*separate_compilation_api.h" \
+            "--suppress=returnDanglingLifetime:*bool_containers.h" \
             "--suppress=literalWithCharPtrCompare:*diag_test.c" \
             "--suppress=arrayIndexOutOfBounds:*diag.h" \
             "--suppress=ctunullpointer:*deque_test.c" \
@@ -323,6 +324,7 @@ jobs:
             "--suppress=returnDanglingLifetime:*search_test.c" `
             "--suppress=returnDanglingLifetime:*sort_test.c" `
             "--suppress=returnDanglingLifetime:*unique_test.c" `
+            "--suppress=returnDanglingLifetime:*bool_containers.h" `
             "--suppress=literalWithCharPtrCompare:*diag_test.c" `
             "--suppress=arrayIndexOutOfBounds:*diag.h" `
             "--suppress=ctunullpointer:*deque_test.c" `
@@ -835,7 +837,7 @@ jobs:
           scan unix64
           scan unix32
           echo ""
-          echo "  Expected real count: 70 as unix64, 71 as unix32 (pinned;"
+          echo "  Expected real count: 68 as unix64, 69 as unix32 (pinned;"
           echo "  cppcheck 2.13.0, suppression set MISRA-DEV-001..012 +"
           echo "  014..018)."
           echo "  53 -> 54 at VERIFY-031 run 1 (f6e54ca): one 21.2 at"
@@ -911,12 +913,17 @@ jobs:
           echo "  from a local scan): a third 11.4, the address of lifetime.h's"
           echo "  counter in an id (MISRA-DEV-023). The 71: 24 deviations and"
           echo "  47 findings that are not violations."
+          echo "  70 -> 68, and 71 -> 69 as unix32, at VERIFY-385 (predicted"
+          echo "  from a local scan): dynstring.h's two 17.3 and file.h's 22.8"
+          echo "  gone, one 17.3 more in hashmap_fmt.h, read since its guard"
+          echo "  went. The 69: 23 deviations and 46 findings that are not"
+          echo "  violations."
           echo ""
           echo "  The ledger reads as TWO SEGMENTS joined at Commit 12,"
           echo "  because MISRA-SCAN-001 re-baselined the analysis surface"
           echo "  itself (template fragments are not translation units):"
           echo "    pre-2026-07-25 surface: 1672 -> 108"
-          echo "    corrected surface:       98 ->  53 -> 54 -> 55 -> 60 -> 66 -> 57 -> 58 -> 62 -> 63 -> 66 -> 69 -> 68"
+          echo "    corrected surface:       98 ->  53 -> 54 -> 55 -> 60 -> 66 -> 57 -> 58 -> 62 -> 63 -> 66 -> 69 -> 68 -> 69 -> 70 -> 68"
           echo "  (53 at the campaign's close; each step after it is listed"
           echo "  above — recorded additions, not regressions.)"
           echo "  -10 of that step is the INSTRUMENT, not the code, and the"
@@ -3957,15 +3964,16 @@ jobs:
           # (VERIFY-123, diagnosed by VERIFY-124), the test step's header
           # answers.
           #
-          # At Apple silicon under CompCert 3.18, all but 20 run, held since
-          # VERIFY-149: 19 stop with a bus error, CompCert 3.18's own. Its
+          # At Apple silicon under CompCert 3.18, all but 21 run (20 until
+          # VERIFY-384), held since VERIFY-149: 20 stop with a bus error,
+          # CompCert 3.18's own. Its
           # AArch64 prelude stores the back link and the return address
           # through a stack pointer 8 mod 16 where the frame's
           # outgoing-argument area is 8 mod 16, as Apple's ABI makes it for
           # a variadic call with one argument on the stack: CompCert's issue
           # #614, fixed on its master by #617 (2026-11-24), in no release
           # (VERIFY-148). The record that moves to a release with the fix
-          # gives this leg the 19 back. The prelude steps below say which
+          # gives this leg the 20 back. The prelude steps below say which
           # functions store so. VERIFY-311 predicts that its saturating_test
           # runs: its main's largest variadic call passes three values, an
           # outgoing-argument area of 24 bytes, but the rest of its frame is
@@ -3975,9 +3983,11 @@ jobs:
           # to either count: each of its calls of fprintf and printf passes
           # two values, an outgoing-argument area of 16 bytes, and no frame
           # of it passes 512 bytes.
+          # separate_compilation_test joined the 20 with VERIFY-384, whose
+          # new checks took its main's frame to 920 bytes, past the 512.
           - target: aarch64-macos
             runner: macos-latest
-            pin: "62 / 63 compiled, 43 ran; not compiled: lifetime_token_test; did not run: reverse_test sort_test memory_test lifetime_test region_test array_test smallvec_test deque_test hashmap_multi_test hashmap_test priority_queue_test stringbuf_test vec_test const_correctness_test impl_defined_test option_test file_test intern_test log_test"
+            pin: "62 / 63 compiled, 42 ran; not compiled: lifetime_token_test; did not run: reverse_test sort_test memory_test lifetime_test region_test array_test smallvec_test deque_test hashmap_multi_test hashmap_test priority_queue_test stringbuf_test vec_test const_correctness_test impl_defined_test separate_compilation_test option_test file_test intern_test log_test"
           - target: x86_64-macos
             runner: macos-15-intel
             pin: "62 / 63 compiled, 62 ran; not compiled: lifetime_token_test"

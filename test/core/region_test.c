@@ -43,6 +43,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Harness ─────────────────────────────────────────────────────────────── */
 
 static int g_failed = 0;
@@ -339,6 +341,69 @@ static void test_hook_can_alloc_from_arena(void)
     EXPECT(g_alloc_hook_ptr_was_valid == 1);       /* arena usable during hook */
     EXPECT(arena_used(&g_alloc_hook_arena) == 0);  /* reset after hooks */
 }
+
+/* A hook may register another while it runs: that one is called next, before
+ * those registered earlier (VERIFY-385: it was taken, and never called). */
+static Region g_late_region;
+
+static void hook_registers_another(void* ctx)
+{
+    hook_record(ctx);
+    EXPECT(region_register(&g_late_region, hook_record, (void*)(uintptr_t)20));
+}
+
+static void test_hook_registered_by_a_hook(void)
+{
+    g_hook_count = 0;
+    region_begin(&g_late_region);
+    EXPECT(region_register(&g_late_region, hook_record, (void*)(uintptr_t)1));
+    EXPECT(region_register(&g_late_region, hook_registers_another, (void*)(uintptr_t)2));
+    EXPECT(region_register(&g_late_region, hook_record, (void*)(uintptr_t)3));
+    region_end(&g_late_region);
+    EXPECT(g_hook_count == 4);
+    EXPECT(g_hook_order[0] == 3 && g_hook_order[1] == 2);
+    EXPECT(g_hook_order[2] == 20 && g_hook_order[3] == 1);
+    EXPECT(!region_is_open(&g_late_region) && region_hook_count(&g_late_region) == 0u);
+}
+
+/* There is room for it in a full table: the running hook's slot is free. */
+static void test_hook_registered_by_a_hook_of_a_full_table(void)
+{
+    usize k;
+    g_hook_count = 0;
+    region_begin(&g_late_region);
+    for (k = 1u; k < REGION_MAX_CLEANUP; k++) {
+        EXPECT(region_register(&g_late_region, hook_null_ctx, NULL));
+    }
+    EXPECT(region_register(&g_late_region, hook_registers_another, (void*)(uintptr_t)2));
+    EXPECT(!region_register(&g_late_region, hook_null_ctx, NULL));
+    region_end(&g_late_region);
+    EXPECT(g_hook_count == 2 && g_hook_order[1] == 20);
+}
+
+#ifndef CANON_NO_REQUIRE
+/* A hook that leaves by longjmp, as a contract handler's does, is not called a
+ * second time; the next region_end() goes on with those left (VERIFY-385). */
+static void hook_breaks_a_contract(void* ctx)
+{
+    hook_record(ctx);
+    require_msg(FIRES_ZERO == 1u, "region_test: the hook's own contract");
+}
+
+static void test_hook_left_by_longjmp(void)
+{
+    g_hook_count = 0;
+    region_begin(&g_late_region);
+    EXPECT(region_register(&g_late_region, hook_record, (void*)(uintptr_t)1));
+    EXPECT(region_register(&g_late_region, hook_breaks_a_contract, (void*)(uintptr_t)2));
+    EXPECT_FIRES(region_end(&g_late_region), "region_test: the hook's own contract");
+    EXPECT(region_is_open(&g_late_region) && g_hook_count == 1);
+    region_end(&g_late_region);
+    EXPECT(g_hook_count == 2);
+    EXPECT(g_hook_order[0] == 2 && g_hook_order[1] == 1);
+    EXPECT(!region_is_open(&g_late_region));
+}
+#endif
 
 /* ── query — NULL safety ─────────────────────────────────────────────────── */
 
@@ -672,6 +737,12 @@ int main(void)
     test_hook_ctx_null_ok();
     test_hooks_run_before_arena_reset();
     test_hook_can_alloc_from_arena();
+
+    test_hook_registered_by_a_hook();
+    test_hook_registered_by_a_hook_of_a_full_table();
+#ifndef CANON_NO_REQUIRE
+    test_hook_left_by_longjmp();
+#endif
 
     /* query — NULL safety */
     test_query_null_safe();

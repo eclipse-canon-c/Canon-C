@@ -551,6 +551,31 @@ static void fold_suppress_unused(void)
 }
 
 /* ── Unit test entry point ───────────────────────────────────────────────── */
+/* A fold that ends gives Ok(true), whatever Ok its callback gave last: the
+ * macro as the slice function (VERIFY-385: the macro gave the last one). */
+static result_bool_Error add_and_say_positive(void* acc, const int* e, void* ctx)
+{
+    (void)ctx;
+    *(int*)acc += *e;
+    return result_bool_Error_ok(*e > 0);
+}
+
+static void test_fold_result_is_ok_true(void)
+{
+    static const int a[3] = { 1, 2, -3 };
+    int  acc = 0;
+    int  acc2 = 0;
+    int  b[3] = { 1, 2, -3 };
+    result_bool_Error by_macro;
+    result_bool_Error by_slice;
+
+    ALGO_FOLD_RESULT(&acc, a, 3, int, add_and_say_positive, NULL, by_macro);
+    by_slice = algo_fold_result_slice_int(&acc2, slice_int_from(b, 3), add_and_say_positive, NULL);
+    EXPECT(result_bool_Error_is_ok(by_macro) && result_bool_Error_unwrap(by_macro));
+    EXPECT(result_bool_Error_is_ok(by_slice) && result_bool_Error_unwrap(by_slice));
+    EXPECT(acc == 0 && acc2 == 0);
+}
+
 int main(void)
 {
     (void)fold_suppress_unused;
@@ -570,6 +595,8 @@ int main(void)
     test_point_struct();
     test_one_statement();
     test_evaluated_once();
+
+    test_fold_result_is_ok_true();
 
     if (g_failed == 0) {
         printf("OK  fold_test  (all assertions passed)\n");

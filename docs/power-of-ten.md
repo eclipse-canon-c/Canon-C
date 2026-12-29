@@ -11,7 +11,7 @@ where the library falls short, what and why.
 It covers the library: the headers of `core/`, `semantics/`, `data/`,
 `algo/`, `util/` and `integrations/`. The tests are not assessed. Written for
 VERIFY-249 (2026-12-13) and revised for VERIFY-250; what CI holds is said with
-each rule, and the rest was counted again for VERIFY-381 (2026-12-29), on the
+each rule, and the rest was counted again for VERIFY-385 (2026-12-29), on the
 code at that record, so a later change can move it. The last section but one
 says how a program held to the rules can use the library.
 
@@ -48,10 +48,10 @@ direct or through other functions.
   or the contract handler, is to the caller's function, which the graph
   does not hold. Merge sort lost its recursion to MISRA C:2012's rule
   17.2 (VERIFY-068).
-- **No `setjmp` or `longjmp` in the library.** Five tests use them
-  (`contract_test.c`, `borrow_test.c`, `bitset_test.c`, `map_test.c` and the
-  C++ program's `cpp_test_c.c`): their contract handler jumps back to the test,
-  to check that a `require` fired.
+- **No `setjmp` or `longjmp` in the library.** Thirteen tests use them, the C++
+  program's `cpp_test_c.c` among them, most through `test/support/fires.h`:
+  their contract handler jumps back to the test, to check that a `require`
+  fired.
 - **No `goto`.** `util/file.h`'s `file_read_all_arena` had the last five,
   forward jumps to one label that closed the file; since VERIFY-329 the
   function that opens a file closes it, and what can fail in between is in
@@ -68,7 +68,7 @@ no finding in the library: one fails the `misra` job.
 The rule asks that a tool can prove an upper bound on each loop's
 iterations, and that a loop meant not to end can be proved not to.
 
-The library's headers have 121 loops, the `do { } while (0)` of macros aside:
+The library's headers have 122 loops, the `do { } while (0)` of macros aside:
 
 - **68 carry a `loop variant`**: every loop of a function that WP proves, in
   `core/memory.h`, `core/region.h`, `semantics/diag.h`, and `data/`'s array,
@@ -88,8 +88,8 @@ The library's headers have 121 loops, the `do { } while (0)` of macros aside:
   `ALGO_FOLD_RESULT`'s, which count up to a length, `DEFER`'s, which runs once,
   and `lifetime.h`'s compare-and-swap retry on MSVC, in a build with
   `CANON_LIFETIME_DEBUG`.
-- **37 are in functions WP does not prove** (`util/`, `data/convenience/`, the
-  hashmap's formatting and ranges): 27 count up to a length, a capacity or a
+- **38 are in functions WP does not prove** (`util/`, `data/convenience/`, the
+  hashmap's formatting and ranges): 28 count up to a length, a capacity or a
   count; 7 scan a string to its terminator, or past the blanks at one of its
   ends (`cstr_len`, `cstr_compare`, the two trims in place, `parse.h`'s skip of
   white space), bounded by the string, not by a count set beforehand; and 3 are
@@ -131,11 +131,11 @@ The rule counts a function on paper, "one line per statement and one line
 per declaration", and sets about 60 lines.
 
 - **Measured** by Frama-C's Metrics in `2 · Platforms`' `metrics` job, on
-  the code as shipped (`NDEBUG`), for the 921 functions of the 52 headers that
+  the code as shipped (`NDEBUG`), for the 922 functions of the 52 headers that
   define any, those of the four types several headers share counted once (first
-  for VERIFY-248; these are the pins'): 615 have up to 10 statements, 184 from
-  11 to 20, 98 from 21 to 40, 20 from 41 to 60, and 4 more than 60.
-- **The four over 60 are within it in their source.** Frama-C counts the
+  for VERIFY-248; these are the pins'): 614 have up to 10 statements, 186 from
+  11 to 20, 98 from 21 to 40, 19 from 41 to 60, and 5 more than 60.
+- **The five over 60 are within it in their source.** Frama-C counts the
   code as it normalizes it: a function with several `return`s gets one, at
   a label, and each `return` becomes an assignment and, unless the label
   comes next, a `goto` to it, the two in a block. `semantics/error.h`'s
@@ -143,7 +143,8 @@ per declaration", and sets about 60 lines.
   times. `hashmap_insert`, 78, and `hashmap_remove`, 71
   (`data/hashmap/hashmap_impl.h`), have 53 and 46 lines of code, among 93
   and 79 with their comments and loop annotations. `file_read_stream_`
-  (`util/file.h`), 61, has 33 among 47.
+  (`util/file.h`), 61, has 33 among 47, and `cstr_join`
+  (`util/str/str_join.h`), 71 since VERIFY-385, 47 among 58.
 - Not measured: `util/stopwatch.h` and `integrations/`, which the job does
   not build.
 
@@ -164,9 +165,9 @@ effects, each with a recovery when it fails.
   `core/`'s and `algo/`'s functions against their harnesses' claims as well.
 - **Checks at run time**: `require` and `require_msg`, on in the code as
   shipped, and `ensure` and `ensure_msg`, on in a debug build. As GCC compiles
-  the 921 functions, they call the contract handler from 429 places as shipped,
-  0.47 a function, and from 488 in a debug build; 669 functions have none, and
-  88 have two or more. The explicit error returns (`ERR_INVALID_ARG` and the
+  the 922 functions, they call the contract handler from 447 places as shipped,
+  0.48 a function, and from 505 in a debug build; 662 functions have none, and
+  90 have two or more. The explicit error returns (`ERR_INVALID_ARG` and the
   like), the recovery Holzmann asks for, are not counted.
 - `util/`, `data/convenience/` and the hashmap's formatting and ranges have no
   contracts: their checks are at run time only.
@@ -217,10 +218,10 @@ The rule keeps the preprocessor to including headers and simple macros:
 no token pasting, no variable arguments, every macro a complete
 syntactic unit, and little conditional compilation.
 
-The library's 116 headers define 929 macros. They depart from the rule in
+The library's 116 headers define 955 macros. They depart from the rule in
 four ways, each for a reason of its own:
 
-- **Token pasting, which C forces**: 169 macros paste tokens (`##`), in 41
+- **Token pasting, which C forces**: 157 macros paste tokens (`##`), in 39
   headers. The generic families (`DEFINE_SLICE`, `Option`, `Result`, the
   vector, deque, hashmap and algorithms, through their `_mangle.h`
   headers) build each instance's names that way: C has no generics, and
@@ -241,9 +242,9 @@ four ways, each for a reason of its own:
   (`bitset_find_first` and `bitset_find_next`, `range_has_next` and
   `range_next`, the hashmap's `iter_next`), and `DEFER`'s cleanup can be
   written out.
-- **Conditional compilation, for configurations and targets**: 546 directives.
-  283 are `#ifndef`/`#define` pairs, include guards and defaults a program can
-  override; 263 choose a configuration (`NDEBUG`, `CANON_FREESTANDING`,
+- **Conditional compilation, for configurations and targets**: 556 directives.
+  285 are `#ifndef`/`#define` pairs, include guards and defaults a program can
+  override; 271 choose a configuration (`NDEBUG`, `CANON_FREESTANDING`,
   `CANON_STRICT`, `CANON_NO_REQUIRE`, `CANON_NO_GNU_EXTENSIONS` and the like),
   a language, a compiler or a platform: the cost of one source for many targets
   and configurations.

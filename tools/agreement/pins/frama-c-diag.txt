@@ -5,6 +5,9 @@
 # slow: a proof seen to take over 30 s in run 1c, or, under the same name with two hypotheses
 # more, in run 1 (9 · Probes #19). A slow goal is left out of the comparison, as is any proof
 # over 30 s in the run being compared.
+# VERIFY-385: diag_push keeps the root cause, and its contract says so:
+# its push measures these goals, and the record after it pins them.
+measured VERIFY-385
 one Alt-Ergo typed_cast_diag_push_loop_invariant_shift_done_preserved
 one Alt-Ergo typed_cast_diag_push_loop_invariant_shift_rest_preserved
 one CVC5 typed_cast_diag_push_assert_rte_mem_access_15_part2

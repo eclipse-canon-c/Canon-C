@@ -27,6 +27,9 @@
  *                            target held open (VERIFY-074)
  *   round-trip, overwrite  — write → read → verify; a second write replaces
  *   failures (VERIFY-328)  — a disk full, a stream longer than the arena; why
+ *   VERIFY-385             — a file with no size to ask, a directory, somebody
+ *                            else's file at the temporary name; every file
+ *                            opened is closed
  *
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
@@ -44,7 +47,7 @@
  */
 
 #define CANON_CONTRACT_IMPL
-#include "test/support/file_failures.h"   /* util/file.h, its fclose, fseek, ftell, ferror and rename to fail */
+#include "test/support/file_failures.h"   /* util/file.h, its fopen, fclose, ferror and rename to fail */
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -544,18 +547,9 @@ TEST(atomic_move_fails) {
 #endif
 
 /* =========================================================================
- * A stream that cannot be positioned, a pipe's: read to its end, whole or
- * not at all (VERIFY-328). It was cut to what the arena had left, and was
- * not read at all where the arena's next allocation needed padding.
+ * A file is read to its end, whole or not at all (VERIFY-328), and is asked
+ * for no size first (VERIFY-385).
  * ====================================================================== */
-
-static result_str_t_Error read_as_stream(Arena* arena) {
-    result_str_t_Error r;
-    g_fseek_fails = true;
-    r = file_read_all_arena(TEST_FILE, arena);
-    g_fseek_fails = false;
-    return r;
-}
 
 TEST(stream_whole_or_none) {
     static u8 buf[64];
@@ -569,7 +563,7 @@ TEST(stream_whole_or_none) {
     for (size = 1; size <= sizeof(buf); size++) {
         result_str_t_Error r;
         arena_init(&arena, buf, size);
-        r = read_as_stream(&arena);
+        r = file_read_all_arena(TEST_FILE, &arena);
         if (result_str_t_Error_is_ok(r)) {
             EXPECT(holds(r, "0123456789"));
             whole++;
@@ -596,7 +590,7 @@ TEST(stream_after_allocation) {
         result_str_t_Error r;
         arena_init(&arena, buf, sizeof(buf));
         EXPECT(arena_alloc(&arena, before) != NULL);
-        r = read_as_stream(&arena);
+        r = file_read_all_arena(TEST_FILE, &arena);
         EXPECT(holds(r, "0123456789"));
     }
 
@@ -612,40 +606,50 @@ TEST(stream_none) {
     (void)file_write_all(TEST_FILE, S("0123456789"));
     arena_init(&arena, buf, sizeof(buf));
     while (arena_alloc(&arena, 1u) != NULL) { }
-    EXPECT(fails(read_as_stream(&arena), ERR_OUT_OF_MEMORY));
+    EXPECT(fails(file_read_all_arena(TEST_FILE, &arena), ERR_OUT_OF_MEMORY));
 
     arena_init(&arena, buf, sizeof(buf));
     g_ferror_set = true;
-    r = read_as_stream(&arena);
+    r = file_read_all_arena(TEST_FILE, &arena);
     g_ferror_set = false;
     EXPECT(fails(r, ERR_IO_FAILED) && (arena_used(&arena) == 0u));
     remove(TEST_FILE);
 }
 
-/* A file whose end is reached, and not its start again: an error, and not
- * read from its end, as "", where ftell fails too (VERIFY-329). */
-TEST(rewind_fails) {
-    static u8 buf[64];
-    Arena arena;
-    result_str_t_Error r;
-
-    (void)file_write_all(TEST_FILE, S("0123456789"));
-    arena_init(&arena, buf, sizeof(buf));
-    g_rewind_fails = true;
-    r = file_read_all_arena(TEST_FILE, &arena);
-    EXPECT(fails(r, ERR_IO_FAILED) && (arena_used(&arena) == 0u));
-
-    g_ftell_fails = true;
-    r = file_read_all_arena(TEST_FILE, &arena);
-    g_ftell_fails = false;
-    g_rewind_fails = false;
-    EXPECT(fails(r, ERR_IO_FAILED) && (arena_used(&arena) == 0u));
-    remove(TEST_FILE);
+/* Files that fseek and ftell answer 0 of, though they hold text: Linux's under
+ * /proc, whose text was "" until VERIFY-385. Where there is one. */
+TEST(read_file_without_a_size) {
+    static u8 buf[8192];
+    FILE* f = fopen("/proc/self/status", "rb");
+    if (f != NULL) {
+        Arena arena;
+        result_str_t_Error r;
+        (void)fclose(f);
+        arena_init(&arena, buf, sizeof(buf));
+        r = file_read_all_arena("/proc/self/status", &arena);
+        EXPECT(result_str_t_Error_is_ok(r) && (result_str_t_Error_unwrap(r).len > 0u));
+        arena_init(&arena, buf, 32);
+        r = file_read_all_arena("/proc/self/status", &arena);
+        EXPECT(fails(r, ERR_OUT_OF_MEMORY) && (arena_used(&arena) == 0u));
+    }
 }
 
-/* More than one piece of FILE_READ_CHUNK_SIZE, and a file longer than a
- * long can count, whose ftell fails: read from its start, where it was read
- * from its end, as "" (VERIFY-328). */
+/* A directory, which some systems open as a file: never an empty text. */
+TEST(read_directory) {
+    static u8 buf[4096];
+    Arena arena;
+    result_str_t_Error r;
+    arena_init(&arena, buf, sizeof(buf));
+    r = file_read_all_arena(".", &arena);
+#if defined(__linux__)
+    EXPECT(fails(r, ERR_IO_FAILED));
+#else
+    EXPECT(result_str_t_Error_is_err(r) || (result_str_t_Error_unwrap(r).len > 0u));
+#endif
+    EXPECT(result_str_t_Error_is_ok(r) || (arena_used(&arena) == 0u));
+}
+
+/* More than one piece of FILE_READ_CHUNK_SIZE. */
 TEST(stream_long) {
     static char content[10240];
     static u8 buf[12288];
@@ -657,37 +661,41 @@ TEST(stream_long) {
     (void)file_write_all(TEST_FILE, S(content));
 
     arena_init(&arena, buf, sizeof(buf));
-    r = read_as_stream(&arena);
-    EXPECT(holds(r, content));
-
-    arena_init(&arena, buf, sizeof(buf));
-    g_ftell_fails = true;
     r = file_read_all_arena(TEST_FILE, &arena);
     EXPECT(holds(r, content));
 
     arena_init(&arena, buf, 1024);
     r = file_read_all_arena(TEST_FILE, &arena);
-    g_ftell_fails = false;
     EXPECT(fails(r, ERR_OUT_OF_MEMORY) && (arena_used(&arena) == 0u));
 
     remove(TEST_FILE);
 }
 
-/* A file shorter than its size said: the arena's space is given back
- * (VERIFY-328). */
-TEST(read_short) {
+/* The temporary file cannot be opened: what stands at its name is not
+ * file.h's, and stays (VERIFY-385: it was removed). */
+TEST(atomic_keeps_what_it_did_not_make) {
     static u8 buf[64];
     Arena arena;
+    result_usize_Error r;
 
-    (void)file_write_all(TEST_FILE, S("0123456789"));
+    (void)file_write_all(TEST_ATOMIC, S("old content"));
+    (void)file_write_all("canon_test_atomic.tmp.tmp", S("somebody else's"));
+#if defined(EACCES)
+    g_fopen_errno = EACCES;
+#endif
+    g_fopen_fails = true;
+    r = file_write_all_atomic(TEST_ATOMIC, S("new"));
+    g_fopen_fails = false;
+    EXPECT(result_usize_Error_is_err(r));
+#if defined(EACCES)
+    EXPECT(result_usize_Error_is_err(r) && (result_usize_Error_unwrap_err(r) == ERR_PERMISSION));
+#endif
     arena_init(&arena, buf, sizeof(buf));
-
-    g_ftell_more = 1;
-    EXPECT(fails(file_read_all_arena(TEST_FILE, &arena), ERR_IO_FAILED));
-    g_ftell_more = 0;
-    EXPECT(arena_used(&arena) == 0u);
-
-    remove(TEST_FILE);
+    EXPECT(holds(file_read_all_arena("canon_test_atomic.tmp.tmp", &arena), "somebody else's"));
+    arena_init(&arena, buf, sizeof(buf));
+    EXPECT(holds(file_read_all_arena(TEST_ATOMIC, &arena), "old content"));
+    remove(TEST_ATOMIC);
+    remove("canon_test_atomic.tmp.tmp");
 }
 
 /* Why a file could not be read (API-003): no such file, where the C library
@@ -770,11 +778,15 @@ int main(void) {
     RUN(stream_whole_or_none);
     RUN(stream_after_allocation);
     RUN(stream_none);
-    RUN(rewind_fails);
+    RUN(read_file_without_a_size);
+    RUN(read_directory);
     RUN(stream_long);
-    RUN(read_short);
+    RUN(atomic_keeps_what_it_did_not_make);
     RUN(read_why);
     RUN(write_empty_view);
+
+    /* Each file that file.h opened, on each path above, it closed */
+    EXPECT(g_files_open == 0);
 
     cleanup_test_files();
 

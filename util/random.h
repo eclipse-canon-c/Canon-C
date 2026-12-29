@@ -29,7 +29,8 @@
  * infinite bound is then taken for a finite one, and the range's loop does
  * not end (VERIFY-102, at RX with its FPU). Refused here, as in compare.h;
  * define CANON_ALLOW_FINITE_MATH to build anyway, knowing that the float
- * ranges' bounds must then be finite numbers.
+ * ranges' bounds must then be finite numbers. As in compare.h, Clang's
+ * -fno-honor-infinities alone is not seen: it defines no macro.
  * ──────────────────────────────────────────────────────────────────────── */
 #if defined(__FINITE_MATH_ONLY__)
 #  if (__FINITE_MATH_ONLY__ != 0) && !defined(CANON_ALLOW_FINITE_MATH)
@@ -83,6 +84,8 @@ CANON_ALLOW_FINITE_MATH to build anyway (VERIFY-110)."
  * Contracts:
  * ────────────────────────────────────────────────────────────────────────────
  * - r (Random pointer) must not be NULL — violated → contract abort
+ * - r must have been seeded with random_seed() — violated → contract abort,
+ *   told by its inc, which is odd from then on
  * - bound == 0 in random_range returns 0 (defined, not a contract violation)
  * - min >= max in random_i32_range returns min (defined, not a contract violation)
  * - !(min < max) in random_f32_range and random_f64_range, NaN included,
@@ -125,8 +128,9 @@ CANON_ALLOW_FINITE_MATH to build anyway (VERIFY-110)."
 /**
  * @brief PCG32 generator state (128 bits / 16 bytes)
  *
- * Each instance is fully independent. Initialize with random_seed() before use.
- * Uninitialized use (state == 0, inc == 0) produces defined but poor output.
+ * Each instance is fully independent. Initialize with random_seed() before use:
+ * a zeroed one draws 0 for ever, and random_range() waited for another number
+ * without end, until VERIFY-385 made it a contract violation.
  */
 typedef struct {
     u64 state;  ///< Current LCG state
@@ -143,11 +147,12 @@ typedef struct {
  * Core PCG32 step: LCG advance + output permutation (xorshift + rotate-right).
  * This is the hot path — all other generation functions build on this.
  *
- * @param r Valid Random pointer (must not be NULL — contract)
+ * @param r Valid Random pointer (must not be NULL, and seeded — contract)
  * @return Uniform u32 in [0, U32_MAX]
  */
 static inline u32 random_u32(borrowed(Random*) r) {
     require_msg(r != NULL, "random_u32: r is NULL");
+    require_msg((r->inc & 1u) != 0u, "random_u32: r was not seeded with random_seed()");
 
     u64 oldstate  = r->state;
     r->state      = (oldstate * 6364136223846793005ULL) + r->inc;

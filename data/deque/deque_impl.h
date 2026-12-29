@@ -700,7 +700,7 @@ linkage bool fn(borrowed(DequeType*) d, type item) { \
  *       Undefined behavior in release builds if violated.
  *
  * @remark O(1) time, O(1) space — zero overhead in release builds
- * @remark Use in ISRs and tight loops where you have already checked is_full
+ * @remark Use in tight loops where you have already checked is_full
  *
  * @sa IMPL_DEQUE_PUSH_FRONT — Result variant with full diagnostics
  * @sa IMPL_DEQUE_TRY_PUSH_FRONT — bool variant with runtime checks
@@ -744,7 +744,7 @@ linkage void fn(borrowed(DequeType*) d, type item) { \
  *       Undefined behavior in release builds if violated.
  *
  * @remark O(1) time, O(1) space — zero overhead in release builds
- * @remark Use in ISRs and tight loops where you have already checked is_full
+ * @remark Use in tight loops where you have already checked is_full
  *
  * @sa IMPL_DEQUE_PUSH_BACK — Result variant with full diagnostics
  * @sa IMPL_DEQUE_TRY_PUSH_BACK — bool variant with runtime checks

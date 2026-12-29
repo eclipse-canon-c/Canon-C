@@ -608,7 +608,7 @@ static void test_null_and_empty_args(void)
 
     stringbuf_init_buffer(&sb, buf, sizeof buf);
     EXPECT(!stringbuf_append_fmt(NULL, "%d", 1));
-    ok = stringbuf_append_fmt(&sb, no_fmt);
+    ok = stringbuf_append_fmt(&sb, no_fmt, 0);
     EXPECT(!ok);
     EXPECT(!stringbuf_append_n(NULL, "a", 1));
     empty_view.ptr = "abc";

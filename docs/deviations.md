@@ -8557,7 +8557,7 @@ unchanged. Each of the three directives carries
 |----|------|-------|----------|
 | MISRA-DEV-012 | 2026-07-22 | 117 macro definitions across 26 headers (each carries an inline suppression) | Per-site deviation (inline suppressions) |
 
-> **Sites today (2026-11-03):** 119. Two were added at `option_defn.h`'s aggregate variants (98b5283, VERIFY-038). The scope above is the record's as written. Since 2026-12-23 (VERIFY-335) 136: the seventeen `DECLARE_RESULT_*` of `result_decl.h`, which Cppcheck had read past, since that header held macros alone and not one token of a program. Since 2026-12-24 (VERIFY-339) 138: `ALGO_FOLD` and `ALGO_FOLD_RESULT`, cleared in the sweep below, name their `Type` again, in the declaration that has the compiler check it.
+> **Sites today (2026-11-03):** 119. Two were added at `option_defn.h`'s aggregate variants (98b5283, VERIFY-038). The scope above is the record's as written. Since 2026-12-23 (VERIFY-335) 136: the seventeen `DECLARE_RESULT_*` of `result_decl.h`, which Cppcheck had read past, since that header held macros alone and not one token of a program. Since 2026-12-24 (VERIFY-339) 138: `ALGO_FOLD` and `ALGO_FOLD_RESULT`, cleared in the sweep below, name their `Type` again, in the declaration that has the compiler check it. Since 2026-12-29 (VERIFY-385) 139: `IMPL_OPTION_NONE`, which declares the None it returns.
 
 **Description**: Rule 20.7 requires macro-parameter expansions to be parenthesized. Canon-C's type-instantiation machinery (`DEFINE_*` / `DECLARE_*` / `IMPL_*` / `MANGLE_*` families and the container `*_defn.h` / `*_decl.h` / `*_impl.h` headers) necessarily uses parameters as type names (`_t v`, `type* ptr`, `typedef struct DequeTag`), as declaration specifiers (`_linkage`), and as operands of `##` token composition — positions where C grammar forbids parenthesization outright (`(_t) v` is a cast or a syntax error, never a declaration).
 
@@ -8765,7 +8765,7 @@ other union in the tree.
 |----|------|-------|----------|
 | MISRA-DEV-015 | 2026-07-26 | 9 sites: `core/memory.h` x2, `data/convenience/dynstring.h` x7 | Design-identity deviation |
 
-> **Sites today (2026-11-03):** 13: `core/memory.h` x2, `data/convenience/dynstring.h` x11. Four were added at dynstring's growth paths (fd9664f, VERIFY-053). The scope above is the record's as written.
+> **Sites today (2026-11-03):** 13: `core/memory.h` x2, `data/convenience/dynstring.h` x11. Four were added at dynstring's growth paths (fd9664f, VERIFY-053). The scope above is the record's as written. Since 2026-12-29 (VERIFY-385) 15: where the heap has no room for the doubled buffer, dynstring asks once more, for what the text needs.
 
 **Description**: Rule 21.3 prohibits the `<stdlib.h>` allocation functions.
 Two sites are the library's allocation boundary itself (`mem_alloc` wrapping
@@ -8961,6 +8961,15 @@ signedness, `float32` and `float64` in size. The same idiom, each with the
 same inline suppression; the misra job reads the adapter since VERIFY-075.
 The Scope above counts the sites as filed.
 
+**Note (2026-12-29, VERIFY-385): rule 2.4, at 13 sites.** Inside a function
+the array type was a warning of its own (`-Wunused-local-typedefs`), so at C99
+`static_require` declares a structure with a tag and one bit-field, whose width
+is negative where the condition is false. A tag that nothing uses is rule
+2.4's, advisory like 2.3: `diag.h` x2, `ptr.h` x1 and the adapter's ten, each
+with its inline suppression. The arrays stay in the two headers that
+`contract.h` includes, which cannot use its macro: `types.h` x2 and, since this
+record, `sizes.h` x3, a limit of 0 and an alignment that is no power of two.
+
 ## MISRA-DEV-019: Rule 15.1 — `goto` to one cleanup label in `file_read_all_arena`
 
 | ID | Date | Scope | Category |
@@ -9151,6 +9160,10 @@ marks them: the test is the caller's.
 
 **Mitigation**: none in the code; pinned, as MISRA-DEV-019.
 
+**Note (2026-12-29, VERIFY-385): one site is left**, `parse_f64`'s.
+`file_read_all_arena` reads to the end of the file and asks for no size, so it
+calls `ftell` no more, and the finding of 22.8 is gone.
+
 ## MISRA-DEV-028: Rule 21.2 — the functions a freestanding build takes from its environment
 
 | ID | Date | Scope | Category |
@@ -9268,6 +9281,11 @@ header compiles it after `hashmap.h`, where calling an undeclared function
 is an error the tests' builds would report (C99 6.5.1p2; `-Wall -Werror`).
 Of the kind of MISRA-CFG-001, whose suppression covers `*_impl.h` only.
 
+**Note (2026-12-29, VERIFY-385): one finding more, of the same kind.**
+`hashmap_fmt.h` has no include guard since that record, so that each map of a
+file gets its formatter, and the scan reads its loop: 17.3 at the call of
+`iter_next`, which `hashmap.h` declares.
+
 ## MISRA-TOOL-005: Rule 17.3 — `__builtin_expect`
 
 | ID | Date | Scope | Category |
@@ -9282,6 +9300,11 @@ cppcheck does not know it, and reports a call to a function with no
 declaration. It is a language extension, rule 1.2's (advisory), which
 cppcheck does not report and `CANON_NO_GNU_EXTENSIONS` removes;
 `dynstring.h` is a convenience, outside the proved units.
+
+**Closed (2026-12-29, VERIFY-385): no finding is left.** The flag did not
+remove the builtin, as the description says: `dynstring.h`'s own test asked for
+the compiler alone. It asks for the flag too now, and the scan no longer reads
+a configuration with the builtin in it.
 
 ## MISRA-TOOL-006: Rule 5.7 — one type, defined in several headers, one definition per translation unit
 

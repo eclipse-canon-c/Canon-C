@@ -55,7 +55,7 @@
  * - enqueue_unchecked(q, item):
  *     Returns void — no checks in release builds.
  *     Preconditions enforced by ensure_msg() in debug builds only.
- *     Use in ISRs and tight loops where you have already verified
+ *     Use in tight loops where you have already verified
  *     the queue is not full via is_full().
  *
  * Note on result__Bool_Error:
@@ -93,6 +93,11 @@
  * ────────────────────────────────────────────────────────────────────────────
  * Each queue instance is independent — no shared state.
  * Concurrent modifications require external synchronization.
+ *
+ * An interrupt handler counts as another thread. It can come between any two
+ * steps of a call, and both ends of a queue write its count: an element is
+ * then lost, or handed out twice. If a handler and the main code share one,
+ * mask that interrupt around EVERY call the main code makes on it.
  *
  * Portability:
  * ────────────────────────────────────────────────────────────────────────────
@@ -136,7 +141,7 @@
  *     // queue is full or NULL — handle gracefully
  * }
  *
- * // Unchecked variant — ISR hot path (caller guarantees not full)
+ * // Unchecked variant — the caller guarantees that it is not full
  * if (!queue_int_is_full(&q)) {
  *     queue_int_enqueue_unchecked(&q, sensor_reading);
  * }
@@ -178,7 +183,8 @@
  * - Message passing between components
  * - Producer-consumer bounded buffers
  * - Rate-limited event queues
- * - ISR data ingestion (enqueue_unchecked in interrupt, dequeue in main loop)
+ * - Data from an interrupt handler, that interrupt masked around the main
+ *   code's calls (see Thread-safety)
  *
  * NOT suitable for:
  * ────────────────────────────────────────────────────────────────────────────
@@ -341,7 +347,7 @@ linkage bool queue_##type##_try_enqueue( \
  *       Undefined behavior in release builds if violated. \
  * \
  * @remark O(1) time, O(1) space — zero overhead in release builds \
- * @remark Use in ISRs and tight loops where you have already checked is_full \
+ * @remark Use in tight loops where you have already checked is_full \
  * \
  * @sa queue_##type##_enqueue — Result variant with full diagnostics \
  * @sa queue_##type##_try_enqueue — bool variant with runtime checks \
@@ -387,7 +393,7 @@ linkage result__Bool_Error queue_##type##_dequeue( \
  * - Time:  O(1) \
  * - Space: O(1) \
  */ \
-linkage option_##type queue_##type##_dequeue_option( \
+linkage MANGLE_OPTION_TYPE(type) queue_##type##_dequeue_option( \
     borrowed(queue_##type*) q) \
 { \
     return MANGLE_DEQUE_POP_FRONT_OPTION(type)(q); \
@@ -438,7 +444,7 @@ linkage bool queue_##type##_peek( \
  * - Time:  O(1) \
  * - Space: O(1) \
  */ \
-linkage option_##type queue_##type##_peek_option( \
+linkage MANGLE_OPTION_TYPE(type) queue_##type##_peek_option( \
     borrowed(const queue_##type*) q) \
 { \
     return MANGLE_DEQUE_PEEK_FRONT_OPTION(type)(q); \
@@ -595,9 +601,9 @@ extern result__Bool_Error  queue_##type##_enqueue(borrowed(queue_##type*) q, typ
 extern bool                queue_##type##_try_enqueue(borrowed(queue_##type*) q, type item); \
 extern void                queue_##type##_enqueue_unchecked(borrowed(queue_##type*) q, type item); \
 extern result__Bool_Error  queue_##type##_dequeue(borrowed(queue_##type*) q, borrowed(type*) out); \
-extern option_##type       queue_##type##_dequeue_option(borrowed(queue_##type*) q); \
+extern MANGLE_OPTION_TYPE(type) queue_##type##_dequeue_option(borrowed(queue_##type*) q); \
 extern bool                queue_##type##_peek(borrowed(const queue_##type*) q, borrowed(type*) out); \
-extern option_##type       queue_##type##_peek_option(borrowed(const queue_##type*) q); \
+extern MANGLE_OPTION_TYPE(type) queue_##type##_peek_option(borrowed(const queue_##type*) q); \
 extern usize               queue_##type##_len(borrowed(const queue_##type*) q); \
 extern usize               queue_##type##_capacity(borrowed(const queue_##type*) q); \
 extern usize               queue_##type##_remaining(borrowed(const queue_##type*) q); \

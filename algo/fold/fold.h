@@ -123,7 +123,7 @@
  *   ALGO_FOLD(acc_ptr, array, len, Type, fold_fn, ctx);
  *   ALGO_FOLD_RESULT(acc_ptr, array, len, Type, fold_fn, ctx, out_result);
  *     out_result, a result_bool_Error variable, receives the first Err, or
- *     Ok(true)
+ *     Ok(true) when every element was folded, whatever Ok fold_fn gave
  *
  * Vec convenience wrappers:
  *   ALGO_FOLD_VEC(acc_ptr, vec, Type, fold_fn, ctx);
@@ -229,15 +229,15 @@ extern void algo_any_fold(void* acc, const void* elem, void* ctx);
         Type const* const _fr_items = (array); \
         const usize       _fr_len   = (usize)(len); \
         void* const       _fr_ctx   = (ctx); \
-        result_bool_Error _fr_last  = result_bool_Error_ok(true); \
+        result_bool_Error _fr_out   = result_bool_Error_ok(true); \
         require_msg((acc_ptr) != NULL, "ALGO_FOLD_RESULT: (acc_ptr) cannot be NULL"); \
         require_msg((_fr_items != NULL) || (_fr_len == 0u), "ALGO_FOLD_RESULT: (array) cannot be NULL"); \
         require_msg((fold_fn) != NULL, "ALGO_FOLD_RESULT: (fold_fn) cannot be NULL"); \
         for (usize _fr_i = 0; _fr_i < _fr_len; ++_fr_i) { \
-            _fr_last = (fold_fn)((acc_ptr), &_fr_items[_fr_i], _fr_ctx); \
-            if (result_bool_Error_is_err(_fr_last)) { break; } \
+            const result_bool_Error _fr_one = (fold_fn)((acc_ptr), &_fr_items[_fr_i], _fr_ctx); \
+            if (result_bool_Error_is_err(_fr_one)) { _fr_out = _fr_one; break; } \
         } \
-        (out_result) = _fr_last; \
+        (out_result) = _fr_out; \
     } while (0)
 
 /* ════════════════════════════════════════════════════════════════════════════

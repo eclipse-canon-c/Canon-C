@@ -29,10 +29,13 @@
  *   padding assumptions
  * - NULL discipline: Every function documents its NULL behavior - null-tolerant
  *   or null-intolerant (see "NULL handling" below)
- * - Overflow safety: Arithmetic is overflow-checked before it happens - no
- *   silent wraparound on offsets (align_padding's 0 - n wraps by design:
- *   the wrap leaves the value modulo align unchanged, and the mask keeps
- *   only that; VERIFY-039 G16)
+ * - Overflow: a sum or product that must not wrap is a @pre of its function.
+ *   ptr_offset, ptr_retreat and ptr_elem, and their const variants, check
+ *   theirs in debug builds and with CANON_STRICT (ensure_msg); align_up and
+ *   ptr_align_up do not: a size that may lie near CANON_USIZE_MAX is rounded
+ *   up with mem_align_to (core/memory.h). align_padding's 0 - n wraps by
+ *   design: the wrap leaves the value modulo align unchanged, and the mask
+ *   keeps only that (VERIFY-039 G16)
  * - Type neutrality: All operations work on void* or u8* - no type puns needed
  *
  * NULL handling:
@@ -146,7 +149,7 @@
  * Every overflow check in this file depends on CANON_USIZE_MAX being
  * the true maximum value representable in usize. If types.h drifts,
  * catch it at compile time rather than at runtime. */
-/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+/* cppcheck-suppress misra-c2012-2.4 ; MISRA-DEV-017 */
 static_require(CANON_USIZE_MAX == SIZE_MAX,
                canon_usize_max_matches_size_max);
 
@@ -198,9 +201,10 @@ static_require(CANON_USIZE_MAX == SIZE_MAX,
  * @return Alignment requirement in bytes (always a power of two)
  *
  * @remark Pure compile-time expression: zero runtime cost, zero code size
- * @remark The C99 fallback triggers -Wgnu-offsetof-extensions on Clang
- *         and C4116 on MSVC. Use only in .h/.c files that can tolerate
- *         the warning, or compile with C11.
+ * @remark At C99, GCC, Clang and Visual C++ have an operator of their own for
+ *         it, used here since VERIFY-385. With CANON_NO_GNU_EXTENSIONS the
+ *         offset is taken, which Clang's -Wpedantic reports
+ *         (-Wgnu-offsetof-extensions).
  *
  * Example:
  * @code
@@ -212,8 +216,12 @@ static_require(CANON_USIZE_MAX == SIZE_MAX,
  */
 #if defined(__cplusplus)
 #   define ALIGN_OF(type)    alignof(type)
-#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(__FRAMAC__)
 #   define ALIGN_OF(type)    _Alignof(type)
+#elif defined(__GNUC__) && !defined(CANON_NO_GNU_EXTENSIONS) && !defined(__FRAMAC__)
+#   define ALIGN_OF(type)    (__extension__ _Alignof(type))
+#elif defined(_MSC_VER)
+#   define ALIGN_OF(type)    __alignof(type)
 #else
 #   define ALIGN_OF(type)    offsetof(struct { char _c; type _m; }, _m)
 #endif
@@ -243,11 +251,23 @@ static_require(CANON_USIZE_MAX == SIZE_MAX,
  */
 #define ALIGN_MAX(a, b)  ((a) > (b) ? (a) : (b))
 
+/* The alignment to allocate an object of a type at: CANON_DEFAULT_ALIGN, or the
+ * type's own where that is stricter, as a CACHE_ALIGNED or a SIMD type's is.
+ * C99 by itself has no such type, and its ALIGN_OF may warn: the default there,
+ * and under Frama-C, which reads no _Alignof. */
+#if !defined(__FRAMAC__) && (defined(__cplusplus) || defined(_MSC_VER) || \
+    (defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L) || \
+    (defined(__GNUC__) && !defined(CANON_NO_GNU_EXTENSIONS)))
+#   define CANON_ALIGN_FOR_(type)  ALIGN_MAX((usize)ALIGN_OF(type), CANON_DEFAULT_ALIGN)
+#else
+#   define CANON_ALIGN_FOR_(type)  CANON_DEFAULT_ALIGN
+#endif
+
 /* ============================================================================
  * Integer Alignment Operations
  *
- * Operate on usize values. All require align to be a nonzero power of two.
- * Violations are caught by require_msg() in debug builds.
+ * Operate on usize values. All require align to be a nonzero power of two,
+ * and check it (require_msg: on in every build but with CANON_NO_REQUIRE).
  * ========================================================================= */
 
 /**
@@ -425,6 +445,7 @@ static inline usize align_down(usize n, usize align) {
     ensures  \result == ((n + align - 1) & ~(align - 1)) - n;
  */
 static inline usize align_padding(usize n, usize align) {
+    require_msg(is_power_of_two(align), "align_padding: align must be a nonzero power of two");
     return (0u - n) & (align - 1u);
 }
 
@@ -642,6 +663,7 @@ static inline bool ptr_is_aligned(const void* p, usize align) {
     disjoint behaviors;
  */
 static inline usize ptr_align_padding(const void* p, usize align) {
+    require_msg(is_power_of_two(align), "ptr_align_padding: align must be a nonzero power of two");
     if (!p) { return 0; }
     return align_padding((usize)(uintptr_t)p, align);
 }
@@ -1059,7 +1081,8 @@ static inline bool ptr_range_in_range(const void*  p,
  * has no meaningful answer, so this is a programmer error, not a case
  * where NULL should propagate.
  *
- * The index * elem_size multiply is overflow-checked before use.
+ * That index * elem_size does not wrap is a @pre, checked in debug builds and
+ * with CANON_STRICT (ensure_msg).
  * ========================================================================= */
 
 /**

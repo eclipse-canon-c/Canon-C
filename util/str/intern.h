@@ -66,6 +66,13 @@
  * Returned str_t values are valid only as long as the arena is alive and has
  * not been reset. Do NOT free individual views — they are not heap-allocated.
  *
+ * The pool keeps pointers to those texts, and does not hear of the arena's
+ * resets. Do not roll the arena back past a text interned (arena_reset_to), nor
+ * reset it, and use the pool afterwards: the next text may take the place of
+ * one the pool still knows, and two different texts then have one handle, equal
+ * by intern_equals(). Give the pool an arena of its own, or make it anew with
+ * intern_pool_init() after a reset.
+ *
  * Usage pattern:
  * ────────────────────────────────────────────────────────────────────────────
  *   InternPool pool;

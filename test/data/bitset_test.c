@@ -708,6 +708,47 @@ static void test_mcdc_residual_legs(void)
     }
 }
 
+/* A larger set that shares the last word may have bits there past the smaller
+ * one's capacity: they are not the smaller one's (VERIFY-385: bitset_or kept
+ * them, and count, is_full, is_empty and find_last counted them). */
+static void test_or_with_a_larger_set(void)
+{
+    static u64 small_words[BITSET_WORD_COUNT(10)];
+    static u64 large_words[BITSET_WORD_COUNT(64)];
+    static u64 longer_words[BITSET_WORD_COUNT(200)];
+    Bitset small;
+    Bitset large;
+    Bitset longer;
+    usize  i;
+
+    bitset_init(&small, small_words, 10);
+    bitset_init(&large, large_words, 64);
+    bitset_set(&large, 40);
+    bitset_or(&small, &large);                    /* nothing of it has a place */
+    EXPECT(bitset_is_empty(&small));
+    EXPECT(bitset_count(&small) == 0u);
+    EXPECT(bitset_find_first(&small) == BITSET_NPOS);
+
+    for (i = 0; i < 9u; i++) { bitset_set(&small, i); }
+    bitset_set(&large, 10);                       /* the first past the end */
+    bitset_or(&small, &large);
+    EXPECT(bitset_count(&small) == 9u);
+    EXPECT(!bitset_is_full(&small));
+    EXPECT(bitset_find_last(&small) == 8u);
+    bitset_set(&large, 9);                        /* the last that has a place */
+    bitset_or(&small, &large);
+    EXPECT(bitset_is_full(&small) && bitset_count(&small) == 10u);
+
+    bitset_init(&longer, longer_words, 200);      /* and one with more words */
+    bitset_set(&longer, 63);
+    bitset_set(&longer, 199);
+    bitset_clear_all(&small);
+    bitset_or(&small, &longer);
+    EXPECT(bitset_is_empty(&small));
+    bitset_or(&longer, &large);                   /* the smaller into the larger */
+    EXPECT(bitset_count(&longer) == 5u && bitset_find_last(&longer) == 199u);
+}
+
 int main(void)
 {
     test_bitset_cbytes_accessor();
@@ -726,6 +767,8 @@ int main(void)
     test_uninitialised_bitset();
     test_mcdc_residual_legs();
     test_f1_capacity_overflow_guard();
+
+    test_or_with_a_larger_set();
 
     if (g_failed == 0) {
         printf("OK  bitset_test  (all assertions passed)\n");

@@ -54,6 +54,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Comparators ─────────────────────────────────────────────────────────── */
 
 /* They return int, as algo_cmp_fn does. They returned i32, which is int on
@@ -954,6 +956,22 @@ static void test_null_arguments(void)
  * one justified outcome, not 82/82.
  */
 
+/* A capacity that no buffer has, from a subtraction that wrapped: refused, as
+ * deque's and bitset's are (VERIFY-385: taken, and pushes ran past the end). */
+static void test_init_refuses_a_wrapped_capacity(void)
+{
+    static PriorityQueue q;
+    static int  ints[4];
+    static u8   bytes[4];
+    (void)bytes;                                      /* where nothing is checked */
+    EXPECT_FIRES(pq_init(&q, ints, FIRES_ZERO - 1u, sizeof(int), algo_cmp_i32, NULL),
+                 "pq_init: capacity * elem_size overflows");
+    EXPECT_FIRES(pq_init(&q, bytes, FIRES_ZERO - 1u, 1u, algo_cmp_u8, NULL),
+                 "pq_init: capacity is too large");
+    EXPECT_SILENT(pq_init(&q, ints, 4u, sizeof(int), algo_cmp_i32, NULL));
+    EXPECT(q.capacity == 4u);
+}
+
 int main(void)
 {
     test_large_elements();
@@ -1005,6 +1023,8 @@ int main(void)
     test_lifetime_heapify_restamps();
     test_lifetime_queries_preserve_id();
 #endif
+
+    test_init_refuses_a_wrapped_capacity();
 
     if (g_failed == 0) {
         printf("OK  priority_queue_test  (all assertions passed)\n");

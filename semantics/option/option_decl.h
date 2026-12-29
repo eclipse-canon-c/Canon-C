@@ -89,7 +89,9 @@
  * // my_types.c - Source file
  * #include "my_types.h"
  * #include "option_defn.h"
- * DEFINE_OPTION_ALL(, int)          // empty linkage = define once, externally visible
+ * DEFINE_OPTION_FUNCTIONS(, int)    // the bodies, once; empty linkage = externally
+ *                                   // visible. Not DEFINE_OPTION_ALL, which would
+ *                                   // make the struct a second time
  *
  * // main.c - Usage
  * #include "my_types.h"
@@ -528,8 +530,8 @@ DECLARE_OPTION_ALL(extern, float)
 #include "my_options.h"
 #include "option_defn.h"
 
-DEFINE_OPTION_ALL(, int)    // empty linkage: externally visible, defined once
-DEFINE_OPTION_ALL(, float)
+DEFINE_OPTION_FUNCTIONS(, int)    // empty linkage: externally visible, defined once
+DEFINE_OPTION_FUNCTIONS(, float)  // not DEFINE_OPTION_ALL: the struct is there already
 
 // main.c
 #include "my_options.h"
@@ -551,11 +553,9 @@ int main(void) {
 #ifndef MY_LIB_H
 #define MY_LIB_H
 
-#include "option_decl.h"
 #include "option_defn.h"
 
-DECLARE_OPTION_ALL(static inline, int)
-DEFINE_OPTION_ALL(static inline, int)
+DEFINE_OPTION_ALL(static inline, int)   // struct, typedef and bodies: nothing to declare
 
 #endif
 

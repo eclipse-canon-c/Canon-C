@@ -8,9 +8,12 @@
  * Region, and up to REGION_MAX_CLEANUP hooks, each slot empty or holding
  * one of two hooks with any context, an integer converted to a pointer:
  * one records its context, the other records it and stores another arena
- * in the Region's, which region_end's note allows. region_end calls each
- * hook found below num_hooks, last first, with its context, and clears its
- * slot; resets the arena attached when it was called, whatever a hook
+ * in the Region's, which region_end's note allows; and, for region_end, one
+ * slot may hold a third, which records its context and registers a hook
+ * more. region_end calls each hook found below num_hooks, last first, with
+ * its context, the one registered meanwhile right after the hook that
+ * registered it (VERIFY-385), and clears each one's slot; resets the arena
+ * attached when it was called, whatever a hook
  * stores, as arena.h says arena_reset does; and leaves the Region closed,
  * with no hook and no arena, its id kept. region_begin opens a Region, its
  * id its address, or under CANON_LIFETIME_DEBUG the generator's next
@@ -158,15 +161,17 @@ static void reset(const Arena *a, const Arena *was)
 
 /* ── Hooks ────────────────────────────────────────────────────────────── */
 
-/* Each hook records its context, in the order called. Both keep
+/* Each hook records its context, in the order called. The first two keep
  * region_hook_rule: neither ends the Region, and neither touches its
- * storage but its arena pointer, which hook_rearm points at other_. */
-static void *called_[REGION_MAX_CLEANUP];
+ * storage but its arena pointer, which hook_rearm points at other_.
+ * hook_adds registers one hook more, as region_end's words allow. */
+#define CALLS_MOST ((usize)REGION_MAX_CLEANUP + 1u)
+static void *called_[CALLS_MOST];
 static usize ncalled_;
 
 static void hook_record(void *ctx)
 {
-    if (ncalled_ < (usize)REGION_MAX_CLEANUP) {
+    if (ncalled_ < CALLS_MOST) {
         called_[ncalled_] = ctx;
     }
     ncalled_++;
@@ -180,7 +185,16 @@ static void hook_rearm(void *ctx)
     region_.arena = &other_;
 }
 
-/* None, or one of the two hooks. */
+/* The context of the hook that hook_adds registers. */
+static u8 added_;
+
+static void hook_adds(void *ctx)
+{
+    hook_record(ctx);
+    (void)region_register(&region_, hook_record, &added_);
+}
+
+/* None, or one of the first two hooks. */
 typedef void (*Hook)(void *ctx);
 
 static Hook any_hook(void)
@@ -289,6 +303,10 @@ void harness_region_end(void)
 {
     any_region(&region_);
     any_arena(&other_);
+    const usize adds = nondet_usize();
+    if (adds < (usize)REGION_MAX_CLEANUP) {
+        region_.cleanups[adds].fn = hook_adds;
+    }
     region_was = region_;
     arena_was = arena_;
     other_was = other_;
@@ -305,12 +323,17 @@ void harness_region_end(void)
     for (usize k = region_was.num_hooks; k > 0u; k--) {
         const RegionCleanup c = region_was.cleanups[k - 1u];
         if (c.fn != NULL) {
-            __CPROVER_assert(n < ncalled_ && n < (usize)REGION_MAX_CLEANUP && called_[n] == c.ctx,
+            __CPROVER_assert(n < ncalled_ && n < CALLS_MOST && called_[n] == c.ctx,
                              "each hook below num_hooks called, last first, with its context");
-            __CPROVER_assert(region_.cleanups[k - 1u].fn == NULL && region_.cleanups[k - 1u].ctx == NULL,
-                             "its slot cleared");
             n++;
         }
+        if (c.fn == hook_adds) {
+            __CPROVER_assert(n < ncalled_ && n < CALLS_MOST && called_[n] == &added_,
+                             "the hook it registered called next");
+            n++;
+        }
+        __CPROVER_assert(region_.cleanups[k - 1u].fn == NULL && region_.cleanups[k - 1u].ctx == NULL,
+                         "its slot cleared");
     }
     __CPROVER_assert(ncalled_ == n, "no other hook called");
     if (region_was.arena != NULL) {

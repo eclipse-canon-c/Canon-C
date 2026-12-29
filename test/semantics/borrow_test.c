@@ -1206,6 +1206,52 @@ static void test_lifetime_slice_int_get_after_reset_fires(void)
     EXPECT(_lt_cap_msg[0] != '\0');
 }
 
+/* What reads through a borrow, or hands out an element, checks it as _get does:
+ * _at, and the two content equalities, each operand (VERIFY-385: none did). */
+static void test_lifetime_at_after_reset_fires(void)
+{
+    lt_setup();
+    int *p = (int *)arena_alloc(&g_lt_arena, 4 * sizeof(int));
+    EXPECT_NOT_NULL(p);
+    p[2] = 3;
+    borrowed_slice_int b = borrowed_slice_int_from_lifetime(
+        slice_int_from(p, 4), &g_lt_arena.lt, &g_lt_arena);
+
+    EXPECT(borrowed_slice_int_at(&b, 2) == &p[2]);
+    LT_SILENT((void)borrowed_slice_int_at(&b, 4));
+    EXPECT(_lt_cap_fired == 0);
+
+    arena_reset(&g_lt_arena);
+    LT_FIRES((void)borrowed_slice_int_at(&b, 2));
+    EXPECT(_lt_cap_fired == 1);
+    EXPECT(strcmp(_lt_cap_msg, "borrowed_slice_int_at") == 0);
+}
+
+static void test_lifetime_eq_after_reset_fires(void)
+{
+    static const u8 same[4] = { 1u, 2u, 3u, 4u };
+    lt_setup();
+    u8 *p = (u8 *)arena_alloc(&g_lt_arena, 4);
+    EXPECT_NOT_NULL(p);
+    memcpy(p, same, 4);
+    borrowed_bytes kept = borrowed_bytes_from(same, 4, NULL);
+    borrowed_bytes b    = borrowed_bytes_from_lifetime(p, 4, &g_lt_arena.lt, &g_lt_arena);
+    borrowed_str   text = borrowed_str_from_lifetime(str_from((const char *)p, 4),
+                                                     &g_lt_arena.lt, &g_lt_arena);
+    borrowed_str   other = borrowed_str_from(str_from((const char *)same, 4), NULL);
+    EXPECT(borrowed_bytes_eq(b, kept) && borrowed_str_eq(other, text));
+
+    arena_reset(&g_lt_arena);
+    LT_FIRES((void)borrowed_bytes_eq(b, kept));
+    EXPECT(_lt_cap_fired == 1 && strcmp(_lt_cap_msg, "borrowed_bytes_eq") == 0);
+    LT_FIRES((void)borrowed_bytes_eq(kept, b));
+    EXPECT(_lt_cap_fired == 1);
+    LT_FIRES((void)borrowed_str_eq(text, other));
+    EXPECT(_lt_cap_fired == 1 && strcmp(_lt_cap_msg, "borrowed_str_eq") == 0);
+    LT_FIRES((void)borrowed_str_eq(other, text));
+    EXPECT(_lt_cap_fired == 1);
+}
+
 /* ── borrowed_slice_int_as_bytes inherits lifetime ────────────────────────── *
  *
  * Substrate contract: lifetime stays attached to the underlying memory
@@ -2019,6 +2065,8 @@ int main(void)
     test_lifetime_ptr_get_after_reset_fires();
     test_lifetime_slice_int_get_after_reset_fires();
     test_lifetime_slice_int_as_bytes_inherits_and_fires();
+    test_lifetime_at_after_reset_fires();
+    test_lifetime_eq_after_reset_fires();
 
     /* Phase 4 — vec end-to-end */
     test_lifetime_vec_borrow_open_is_silent();

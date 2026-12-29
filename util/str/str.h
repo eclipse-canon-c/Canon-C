@@ -53,7 +53,8 @@
  *
  * Contracts:
  * ────────────────────────────────────────────────────────────────────────────
- * Functions that require valid input use require_msg for NULL pointer checks.
+ * Functions that require valid input use require_msg for NULL pointer checks,
+ * and for a source that overlaps what is written.
  * cstr_len is the exception — NULL returns 0 by convention (used as a building
  * block everywhere, including places where NULL is a valid sentinel).
  * cstr_equal also accepts NULL — two NULLs compare equal by design.
@@ -76,8 +77,13 @@
    option_charp — canonical owned string Option type
    ──────────────────────────────────────────────────────────────────────────── */
 
+/* Under a guard: a program that makes option_charp itself defines the typedef
+   and CANON_OPTION_CHARP_DEFINED first. */
+#ifndef CANON_OPTION_CHARP_DEFINED
+#define CANON_OPTION_CHARP_DEFINED
 typedef char* charp;
 CANON_OPTION(charp)
+#endif
 
 /* ────────────────────────────────────────────────────────────────────────────
    Primitive string operations — must be defined before use below
@@ -98,6 +104,14 @@ static inline usize cstr_len(borrowed(const char*) s) {
     usize len = 0;
     while (s[len] != '\0') { len++; }
     return len;
+}
+
+/* Whether the np bytes at p and the nq bytes at q, neither count 0, share one:
+   mem_regions_overlap (core/memory.h) for two lengths. By address, as there. */
+static inline bool cstr_overlap_(const void* p, usize np, const void* q, usize nq) {
+    const usize up = (usize)(uintptr_t)p;
+    const usize uq = (usize)(uintptr_t)q;
+    return (up <= uq) ? ((uq - up) < np) : ((up - uq) < nq);
 }
 
 /**
@@ -175,7 +189,7 @@ static inline option_charp cstr_alloc_copy(borrowed(const char*) s) {
  * @param a First string (must not be NULL — contract)
  * @param b Second string (must not be NULL — contract)
  * @return Some(owned concatenated string) on success
- *         None on allocation failure
+ *         None on allocation failure, or a length beyond usize
  *
  * @remark Caller MUST free with cstr_free()
  */
@@ -187,7 +201,9 @@ static inline option_charp cstr_alloc_concat(
     require_msg(b != NULL, "cstr_alloc_concat: b is NULL");
     const usize len_a = cstr_len(a);
     const usize len_b = cstr_len(b);
-    char* result = (char*)mem_alloc(len_a + len_b + 1u);
+    usize size;
+    if (!checked_add(len_a, len_b + 1u, &size)) { return option_charp_none(); }
+    char* result = (char*)mem_alloc(size);
     if (!result) { return option_charp_none(); }
     mem_copy(result, a, len_a);
     mem_copy(result + len_a, b, len_b + 1u);
@@ -242,7 +258,8 @@ static inline void cstr_free(char* s) {
  *
  * @param dest      Writable destination buffer (must not be NULL — contract)
  * @param dest_size Size of buffer in bytes (must be > 0)
- * @param src       Null-terminated source string (must not be NULL — contract)
+ * @param src       Null-terminated source string (must not be NULL, nor
+ *                  overlap the bytes written — contract)
  * @return true on successful full copy, false if would overflow
  */
 static inline bool cstr_copy_into(
@@ -266,8 +283,11 @@ static inline bool cstr_copy_into(
  *
  * @param dest      Writable destination buffer (must not be NULL — contract)
  * @param dest_size Size of buffer in bytes (must be > 0)
- * @param a         First null-terminated string (must not be NULL — contract)
- * @param b         Second null-terminated string (must not be NULL — contract)
+ * @param a         First null-terminated string (must not be NULL — contract).
+ *                  It may be dest itself: b is then appended to it. Otherwise
+ *                  it does not overlap the bytes written (contract)
+ * @param b         Second null-terminated string (must not be NULL, nor
+ *                  overlap the bytes written — contract)
  * @return true on successful full concatenation, false if would overflow
  */
 static inline bool cstr_concat_into(
@@ -282,8 +302,13 @@ static inline bool cstr_concat_into(
     if (dest_size == 0u) { return false; }
     const usize len_a = cstr_len(a);
     const usize len_b = cstr_len(b);
-    if ((len_a + len_b + 1u) > dest_size) { return false; }
-    mem_copy(dest, a, len_a);
+    /* Written so that no sum passes usize */
+    if ((len_a >= dest_size) || (len_b >= (dest_size - len_a))) { return false; }
+    require_msg((a == dest) || !cstr_overlap_(dest, len_a + len_b + 1u, a, len_a + 1u),
+                "cstr_concat_into: a overlaps the result");
+    require_msg(!cstr_overlap_(dest, len_a + len_b + 1u, b, len_b + 1u),
+                "cstr_concat_into: b overlaps the result");
+    if (a != dest) { mem_copy(dest, a, len_a); }
     mem_copy(dest + len_a, b, len_b + 1u);
     return true;
 }

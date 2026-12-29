@@ -212,6 +212,23 @@ typedef bool _Bool;
 #  define CANON_ENUM_LIKE_(E)
 #endif
 
+/* ── printf's formats ────────────────────────────────────────────────────────
+ * Before a function whose f-th parameter is a printf format, for the arguments
+ * from the a-th on (0: a va_list): GCC and Clang check each call as they check
+ * printf's (-Wformat, in -Wall). MinGW's <stdio.h>, which such a header has
+ * included, says whose printf it is (VERIFY-385).
+ * ──────────────────────────────────────────────────────────────────────── */
+#if defined(__GNUC__) && !defined(CANON_NO_GNU_EXTENSIONS) \
+    && !defined(__FRAMAC__) && !defined(__COMPCERT__)
+#  if defined(__MINGW32__)
+#    define CANON_PRINTF_(f, a)  __attribute__((__format__(__MINGW_PRINTF_FORMAT, f, a)))
+#  else
+#    define CANON_PRINTF_(f, a)  __attribute__((__format__(__printf__, f, a)))
+#  endif
+#else
+#  define CANON_PRINTF_(f, a)
+#endif
+
 /* ── Integer type limits (Tier 0) ────────────────────────────────────────────
  * The limits of the aliases above, from <stdint.h> (C99 7.18.2, 7.18.3),
  * which is never shadowed: width-correct on any target this header

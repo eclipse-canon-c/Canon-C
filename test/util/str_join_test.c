@@ -62,6 +62,8 @@ static void* malloc_or_not(size_t size) { return g_no_memory ? NULL : malloc(siz
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* =========================================================================
  * Portability: unused-function suppression
  * ====================================================================== */
@@ -374,6 +376,76 @@ TEST(split_then_join) {
 }
 
 /* =========================================================================
+ * Separators longer than the room, and what lies in dest (VERIFY-385)
+ * ====================================================================== */
+
+/* A separator that does not fit where a part before it did: refused, and no
+ * byte past the size written. */
+TEST(join_long_separator) {
+    char buf[16];
+    str_t views[2];
+    const char* texts[2];
+    usize size;
+
+    views[0] = S("abcd");  views[1] = S("c");
+    texts[0] = "abcd";     texts[1] = "c";
+    for (size = 1; size <= 12u; size++) {               /* 4 + 6 + 1 and '\0' */
+        memset(buf, '#', sizeof(buf));
+        EXPECT(str_join(buf, size, views, 2, S("<sep->")) == (size == 12u));
+        EXPECT(cstr_equal(buf, (size == 12u) ? "abcd<sep->c" : ""));
+        EXPECT(buf[size] == '#' && buf[15] == '#');
+        memset(buf, '#', sizeof(buf));
+        EXPECT(cstr_join(buf, size, texts, 2, "<sep->") == (size == 12u));
+        EXPECT(cstr_equal(buf, (size == 12u) ? "abcd<sep->c" : ""));
+        EXPECT(buf[size] == '#' && buf[15] == '#');
+    }
+
+    /* with an empty part after it, which needs no room of its own */
+    texts[0] = "ab";  texts[1] = "";
+    memset(buf, '#', sizeof(buf));
+    EXPECT(!cstr_join(buf, 4, texts, 2, "<sep->"));
+    EXPECT(buf[0] == '\0' && buf[4] == '#');
+}
+
+/* A part or a separator in dest would be read after it was written over. */
+TEST(join_from_dest_refused) {
+    static char buf[32];
+    static str_t views[2];
+    static const char* texts[2];
+    memcpy(buf, "abcdef", 7);
+    views[0] = S("x");  views[1] = str_from(&buf[2], 3);
+    texts[0] = "x";     texts[1] = &buf[2];
+    EXPECT_FIRES((void)str_join(buf, sizeof(buf), views, 2, S("-")), "str_join: a part lies in dest");
+    EXPECT_FIRES((void)cstr_join(buf, sizeof(buf), texts, 2, "-"),   "cstr_join: a part lies in dest");
+    views[1] = S("y");  texts[1] = "y";
+    EXPECT_FIRES((void)str_join(buf, sizeof(buf), views, 2, str_from(&buf[4], 2)), "str_join: sep lies in dest");
+    EXPECT_FIRES((void)cstr_join(buf, sizeof(buf), texts, 2, &buf[4]),             "cstr_join: sep lies in dest");
+
+    /* beside dest, in the same array: joined */
+    memcpy(&buf[16], "pq", 3);
+    views[0] = str_from(&buf[16], 2);  texts[0] = &buf[16];
+    EXPECT(str_join(buf, 16, views, 2, S("-")) && cstr_equal(buf, "pq-y"));
+    EXPECT(cstr_join(buf, 16, texts, 2, "-") && cstr_equal(buf, "pq-y"));
+}
+
+/* Lengths whose sum passes usize, where a program can have them, at 32 bits:
+ * one text of 65536 bytes 65536 times is 4 GB, 0 and the '\0' in a u32.
+ * Refused; before VERIFY-385 a block of a few bytes was allocated for it. */
+#if (CANON_USIZE_MAX == 0xFFFFFFFFu) && (defined(__linux__) || defined(_WIN32))
+#define LENGTHS_CAN_WRAP
+TEST(alloc_join_lengths_that_wrap) {
+    static char text[65537];
+    static const char* parts[65537];
+    usize i;
+    memset(text, 'x', 65536);
+    for (i = 0; i < 65537u; i++) { parts[i] = (i < 65536u) ? text : ""; }
+    EXPECT(!option_charp_is_some(cstr_alloc_join(parts, 65537u, NULL)));    /* the parts      */
+    for (i = 0; i < 65537u; i++) { parts[i] = ""; }
+    EXPECT(!option_charp_is_some(cstr_alloc_join(parts, 65537u, text)));    /* the separators */
+}
+#endif
+
+/* =========================================================================
  * Entry points
  * ====================================================================== */
 
@@ -457,6 +529,11 @@ int main(void) {
     RUN(views_zero_byte);
     RUN(views_room);
     RUN(views_no_wrap);
+    RUN(join_long_separator);
+    RUN(join_from_dest_refused);
+#ifdef LENGTHS_CAN_WRAP
+    RUN(alloc_join_lengths_that_wrap);
+#endif
     RUN(split_then_join);
 
     printf("\nstr_join_test: %d passed, %d failed\n", g_pass, g_fail);

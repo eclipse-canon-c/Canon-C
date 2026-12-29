@@ -66,7 +66,7 @@
  * - push_front_unchecked / push_back_unchecked:
  *     Returns void — no checks in release builds.
  *     Preconditions enforced by ensure_msg() in debug builds only.
- *     Use in ISRs and tight loops where you have already verified
+ *     Use in tight loops where you have already verified
  *     the deque is not full via is_full().
  *
  * Performance:
@@ -88,12 +88,18 @@
  * - Concurrent reads on the same instance are safe
  * - Concurrent modifications require external synchronization
  *
+ * An interrupt handler counts as another thread. It can come between any two
+ * steps of a call, and both ends of a deque write its count: an element is
+ * then lost, or handed out twice. If a handler and the main code share one,
+ * mask that interrupt around EVERY call the main code makes on it.
+ *
  * Portability:
  * ────────────────────────────────────────────────────────────────────────────
  * - Requires C99 or later
  *
  * Quick start:
  * ```c
+ * #include "semantics/option/option.h"
  * #include "data/deque/deque.h"
  *
  * // Option must be instantiated before DEFINE_DEQUE
@@ -118,7 +124,7 @@
  *     // deque is full or NULL — handle gracefully
  * }
  *
- * // Unchecked variant — ISR hot path (caller guarantees not full)
+ * // Unchecked variant — the caller guarantees that it is not full
  * if (!deque_int_is_full(&d)) {
  *     deque_int_push_back_unchecked(&d, sensor_reading);
  * }
@@ -145,12 +151,17 @@
  * Separate compilation (large projects):
  * ```c
  * // In tasks.h:
+ * #include "semantics/option/option_decl.h"
  * #include "data/deque/deque_decl.h"
+ * #include "task.h"                  // typedef struct { ... } Task;
+ * DECLARE_OPTION_ALL(extern, Task)
  * DECLARE_DEQUE(Task)
  *
- * // In tasks.c:
+ * // In tasks.c (which does not include tasks.h):
+ * #include "semantics/option/option_defn.h"
  * #include "data/deque/deque_defn.h"
- * CANON_OPTION(Task)
+ * #include "task.h"
+ * DEFINE_OPTION_ALL(, Task)
  * DEFINE_DEQUE(, Task)
  * ```
  *
@@ -161,7 +172,8 @@
  * - Undo/redo stacks (push_back, pop_back to undo, push_back again to redo)
  * - BFS frontier buffers
  * - Rate-limiting / token buckets
- * - ISR data ingestion (push_back_unchecked in interrupt, pop_front in main loop)
+ * - Data from an interrupt handler, that interrupt masked around the main
+ *   code's calls (see Thread-safety)
  *
  * NOT suitable for:
  * ────────────────────────────────────────────────────────────────────────────

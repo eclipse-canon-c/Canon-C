@@ -105,6 +105,7 @@ static void borrows(void) {
     EXPECT(borrowed_slice_int_at(&none, 0) == NULL);
     EXPECT(borrowed_slice_int_at(&lt, 3) == NULL);
     EXPECT(borrowed_slice_int_at(&lt, 2) == &g_three[2]);
+    EXPECT(borrowed_slice_int_at(&no_lt, 2) == &g_three[2]);    /* no token */
     EXPECT(borrowed_slice_int_slice(lt, 1, 3).slice.len == 2u);
     EXPECT(borrowed_slice_int_as_bytes(NULL).bytes.len == 0u);
     EXPECT(borrowed_slice_int_as_bytes(&none).bytes.len == 0u);

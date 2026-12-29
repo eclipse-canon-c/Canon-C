@@ -49,7 +49,8 @@
  * - Operations on NULL pointers are no-ops (copy, move, zero, set, swap)
  * - Comparisons treat NULL == NULL as true, NULL != non-NULL as false
  * - Predicates (mem_is_all, mem_is_zero) on NULL return false, not true
- * - size == 0 with valid pointers is always a no-op / returns 0 or true
+ * - size == 0 with valid pointers is a no-op, and compares as equal (0, true);
+ *   the predicates return false for it, as for NULL: there is no byte to be zero
  *
  * Heap allocation:
  * ────────────────────────────────────────────────────────────────────────────
@@ -81,7 +82,7 @@
  *
  * Verification scope (Round 2 — full surface):
  * ────────────────────────────────────────────────────────────────────────────
- * All 22 user-facing functions in memory.h carry ACSL contracts and are
+ * All 27 user-facing functions in memory.h carry ACSL contracts and are
  * WP-verified, organized in three groups:
  *
  *   Group 1 — alignment and allocation (round 1, 9 functions):
@@ -600,8 +601,10 @@ static inline void mem_zero(void* ptr, usize size) {
 /**
  * @brief Securely zero-fills a memory region (prevents compiler elimination)
  *
- * Uses memset_s (C11 Annex K) when available, otherwise a volatile write loop.
- * No-op if ptr is NULL or size == 0.
+ * Writes each byte through a volatile lvalue, a store no compiler may drop.
+ * No-op if ptr is NULL or size == 0. (C11 Annex K's memset_s, used where the
+ * library had it until VERIFY-385, needs __STDC_WANT_LIB_EXT1__ defined before
+ * <string.h>, and may refuse a size without clearing a byte.)
  *
  * @note Use for clearing cryptographic keys, passwords, and sensitive buffers.
  */
@@ -622,9 +625,6 @@ static inline void mem_zero(void* ptr, usize size) {
 */
 static inline void mem_secure_zero(void* ptr, usize size) {
     if (!ptr || (size == 0u)) { return; }
-#if defined(__STDC_LIB_EXT1__) && __STDC_LIB_EXT1__ && !defined(__FRAMAC__)
-    memset_s(ptr, size, 0, size);
-#else
     volatile u8* p = (volatile u8*)ptr;
     usize i;
     /*@
@@ -633,7 +633,6 @@ static inline void mem_secure_zero(void* ptr, usize size) {
       loop variant size - i;
     */
     for (i = 0; i < size; i++) { p[i] = 0; }
-#endif
 }
 
 /**
@@ -924,8 +923,9 @@ static inline void mem_swap_buf(void* a, void* b, usize size,
 /**
  * @brief Copies src into dest (bounds-checked)
  *
- * @pre dest.len >= src.len
- * @return Bytes copied, or 0 on failure
+ * @pre dest.len >= src.len: a dest too small is a contract violation, and only
+ *      with CANON_NO_REQUIRE a 0 with nothing copied
+ * @return Bytes copied: src.len, or 0 where either view is empty
  */
 /*@
   requires dest.ptr == \null || src.ptr == \null || src.len == 0 ||
@@ -965,8 +965,9 @@ static inline usize mem_copy_bytes(bytes_t dest, cbytes_t src) {
 /**
  * @brief Moves src into dest, handling overlapping regions
  *
- * @pre dest.len >= src.len
- * @return Bytes moved, or 0 on failure
+ * @pre dest.len >= src.len: a dest too small is a contract violation, and only
+ *      with CANON_NO_REQUIRE a 0 with nothing moved
+ * @return Bytes moved: src.len, or 0 where either view is empty
  */
 /*@
   requires dest.ptr == \null || src.ptr == \null || src.len == 0 ||

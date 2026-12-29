@@ -22,8 +22,9 @@
  *   - diag_clear: resets depth to 0, NULL-safe
  *   - diag_push: single frame, field storage, return value (no overflow),
  *                NULL msg, long msg truncation, NULL diag (no-op)
- *   - Overflow behaviour: oldest frame discarded, chain shifted, depth clamped,
- *     each kept frame moved whole, a render after it (VERIFY-073)
+ *   - Overflow behaviour: the root cause kept, the frame after it discarded,
+ *     chain shifted, depth clamped, each kept frame moved whole, a render
+ *     after it (VERIFY-073, VERIFY-385)
  *   - DIAG_PUSH: macro captures __FILE__ / __LINE__ / __func__ correctly
  *   - DIAG_PUSH_FMT: formatted message stored correctly (GNU extension path,
  *                     guarded by #ifndef CANON_NO_GNU_EXTENSIONS)
@@ -272,7 +273,7 @@ static void test_push_msg_exactly_max_minus_one(void)
 }
 
 /* ============================================================================
-   Overflow — oldest frame discarded, chain shifted
+   Overflow — the root cause kept, the frame after it discarded, chain shifted
    ============================================================================ */
 
 static void test_overflow_returns_true(void)
@@ -304,25 +305,28 @@ static void test_overflow_depth_stays_at_max(void)
     EXPECT(d.depth == DIAG_MAX_FRAMES);
 }
 
-static void test_overflow_oldest_frame_discarded(void)
+static void test_overflow_root_cause_kept(void)
 {
+    /* One frame more than there is room for: the first pushed, the root cause,
+     * is still there, and so is the last (VERIFY-385: the root was what the
+     * chain dropped, and diag_root_code() gave a caller's code for it). */
     Diag d = diag_init();
     usize i;
 
-    /* Push DIAG_MAX_FRAMES frames with distinct codes, then one more */
-    for (i = 0; i < DIAG_MAX_FRAMES; i++) {
+    diag_push(&d, "leaf.c", 7u, "leaf", ERR_PERMISSION, "the root cause");
+    for (i = 1; i < DIAG_MAX_FRAMES; i++) {
         diag_push(&d, __FILE__, (usize)__LINE__, __func__,
-                  ERR_INVALID_ARG, "root");
+                  ERR_INVALID_ARG, "a caller");
     }
-    /* This push should drop the oldest (ERR_INVALID_ARG) frame */
-    diag_push(&d, __FILE__, (usize)__LINE__, __func__,
-              ERR_TIMEOUT, "surface");
+    EXPECT(diag_push(&d, __FILE__, (usize)__LINE__, __func__,
+                     ERR_TIMEOUT, "surface"));
 
-    /* Root is now the second frame originally pushed */
-    EXPECT(diag_root(&d) != NULL);
-    EXPECT(diag_root(&d)->code == ERR_INVALID_ARG);
-    /* Latest is the one just pushed */
+    EXPECT(diag_root(&d) == &d.frames[0]);
+    EXPECT(diag_root_code(&d) == ERR_PERMISSION);
+    EXPECT(strcmp(d.frames[0].message, "the root cause") == 0);
+    EXPECT(d.frames[0].line == 7u);
     EXPECT(diag_latest(&d)->code == ERR_TIMEOUT);
+    EXPECT(diag_depth(&d) == DIAG_MAX_FRAMES);
 }
 
 static void test_overflow_chain_shift_preserves_order(void)
@@ -354,8 +358,10 @@ static void test_overflow_chain_shift_preserves_order(void)
 
     EXPECT(d.depth == DIAG_MAX_FRAMES);
 
-    /* Verify the surviving chain is the last DIAG_MAX_FRAMES codes in order */
-    for (i = 0; i < DIAG_MAX_FRAMES; i++) {
+    /* The first code, the root cause, and then the last ones in order */
+    EXPECT(diag_root_code(&d) == codes[0]);
+    EXPECT(diag_latest_code(&d) == codes[n - 1u]);
+    for (i = 1; i < DIAG_MAX_FRAMES; i++) {
         usize src = (n - DIAG_MAX_FRAMES) + i;
         EXPECT(d.frames[i].code == codes[src]);
     }
@@ -385,7 +391,8 @@ static void test_overflow_shift_keeps_frames_whole(void)
 
     EXPECT(d.depth == DIAG_MAX_FRAMES);
     for (k = 0u; k < DIAG_MAX_FRAMES; k++) {
-        usize src = (n - DIAG_MAX_FRAMES) + k;   /* the push frame k is */
+        /* the push frame k is: the first stays the first */
+        usize src = (k == 0u) ? 0u : ((n - DIAG_MAX_FRAMES) + k);
         (void)snprintf(msg, sizeof(msg), "message %u", (unsigned)src);
         EXPECT(d.frames[k].file == files[src % 3u]);
         EXPECT(d.frames[k].func == funcs[src % 5u]);
@@ -422,8 +429,8 @@ static void test_overflow_then_render(void)
         (void)snprintf(want, sizeof(want), "render.c:%u in render_fn()",
                        (unsigned)(200u + k));
         at = strstr(buf, want);
-        if (k < (n - DIAG_MAX_FRAMES)) {
-            EXPECT(at == NULL);              /* dropped */
+        if ((k > 0u) && (k <= (n - DIAG_MAX_FRAMES))) {
+            EXPECT(at == NULL);              /* dropped, after the root cause */
         } else {
             EXPECT(at != NULL && at >= prev);  /* kept, in order */
             if (at != NULL) { prev = at; }
@@ -1276,7 +1283,7 @@ int main(void)
     /* overflow */
     test_overflow_returns_true();
     test_overflow_depth_stays_at_max();
-    test_overflow_oldest_frame_discarded();
+    test_overflow_root_cause_kept();
     test_overflow_chain_shift_preserves_order();
     test_overflow_shift_keeps_frames_whole();
     test_overflow_then_render();

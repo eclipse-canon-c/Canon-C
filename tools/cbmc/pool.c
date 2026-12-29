@@ -17,8 +17,8 @@
  * 512 bytes: its slot size a multiple of CANON_DEFAULT_ALIGN, its region
  * at an aligned address and inside the arena, any number of its slots
  * handed out (an allocation changes nothing else), and the arena's offset
- * anywhere from the region's start up, other allocations after it or a
- * rollback the pool's contracts allow.
+ * anywhere: at the region's end or after it, with other allocations there,
+ * or before it, the arena reset or rolled back and the region gone.
  *
  * What each does is stated here, from pool.h's words, not its code: an
  * allocation hands out the next slot, at the region's start plus the slots
@@ -26,20 +26,21 @@
  * slot is 0 and every other byte as it was; a try with a NULL out still
  * counts its slot; pool_get the slot at an index, NULL past the slots
  * handed out; the queries and views give the fields and the bytes they
- * say. A reset empties the pool and leaves its region
- * reserved again, the arena's offset at its end and nothing after it; a
- * secure one zeroes every byte handed out first, and no other. Under
+ * say. A reset empties the pool and leaves the arena as it was, its
+ * offset and what lies after the region among it; a secure one zeroes
+ * every byte of the region first, and no other (VERIFY-385). Under
  * CANON_LIFETIME_DEBUG pool_init opens a token and a reset restamps it,
  * each drawing the next id of lifetime.h's generator, the one lifetime.c
  * states (VERIFY-384), never REGION_ID_STATIC.
  *
  * A precondition pool.h checks at run time, by require_msg: a NULL pool or
- * arena, a size or count of 0. Each harness gives those inputs too, and
- * the contract handler here checks that a contract fails exactly where one
- * is broken, pool_get's check of its region and pool_reset's of its
- * reservation, ptr.h's and slice.h's among them, and ends the path.
+ * arena, a size or count of 0, and a region that the arena no longer holds,
+ * in each function that would hand out, show or clear its bytes
+ * (VERIFY-385). Each harness gives those inputs too, and the contract
+ * handler here checks that a contract fails exactly where one is broken,
+ * ptr.h's and slice.h's among them, and ends the path.
  * pool_reset_secure's arena is in an object of 80 bytes, a constant, its
- * capacity up to 64: mem_secure_zero runs a loop over the bytes handed out.
+ * capacity up to 64: mem_secure_zero runs a loop over the region's bytes.
  *
  * Two paths: "release", and "debug" (CANON_ARENA_DEBUG,
  * CANON_LIFETIME_DEBUG). control_false_claim states something false of
@@ -122,7 +123,7 @@ static void any_arena(Arena *a, usize most, usize object)
 static usize address(const u8 *p) { return (usize)(uintptr_t)p; }
 
 /* Any pool pool_init makes on any arena, any of its slots handed out, and
- * the arena's offset anywhere from the region's start up. */
+ * the arena's offset anywhere. */
 static void any_pool(usize most, usize object)
 {
     any_arena(&arena_, most, object);
@@ -145,7 +146,13 @@ static void any_pool(usize most, usize object)
     __CPROVER_assume(pool_.lt.id != REGION_ID_STATIC);
 #endif
     arena_.offset = nondet_usize();
-    __CPROVER_assume(arena_.offset >= base && arena_.offset <= arena_.capacity);
+    __CPROVER_assume(arena_.offset <= arena_.capacity);
+}
+
+/* The arena no longer holds the pool's region, or not all of it. */
+static _Bool gone(void)
+{
+    return arena_.offset < pool_.end_mark;
 }
 
 /* The slot at index i. */
@@ -336,7 +343,7 @@ void harness_pool_alloc(void)
         returned();
         return;
     }
-    expect(0);
+    expect(pool_.used < pool_.capacity && gone());
     void *p = pool_alloc(&pool_);
     returned();
     allocated(p);
@@ -351,7 +358,7 @@ void harness_pool_alloc_zero(void)
         returned();
         return;
     }
-    expect(0);
+    expect(pool_.used < pool_.capacity && gone());
     u8 *p = pool_alloc_zero(&pool_);
     returned();
     allocated(p);
@@ -369,7 +376,7 @@ void harness_pool_try_alloc(void)
         returned();
         return;
     }
-    expect(0);
+    expect(pool_.used < pool_.capacity && gone());
     const _Bool r = pool_try_alloc(&pool_, out);
     returned();
     __CPROVER_assert(r == (pool_was.used < pool_was.capacity), "true exactly when a slot was handed out");
@@ -391,7 +398,7 @@ void harness_pool_try_alloc_zero(void)
         returned();
         return;
     }
-    expect(0);
+    expect(pool_.used < pool_.capacity && gone());
     const _Bool r = pool_try_alloc_zero(&pool_, out);
     returned();
     __CPROVER_assert(r == (pool_was.used < pool_was.capacity), "true exactly when a slot was handed out");
@@ -415,6 +422,7 @@ void harness_pool_get(void)
         returned();
         __CPROVER_assert(p == NULL, "NULL for NULL");
     } else {
+        expect(i < pool_.used && gone());
         void *p = pool_get(&pool_, i);
         returned();
         __CPROVER_assert(p == (i < pool_.used ? slot(i) : NULL), "the slot at the index, NULL past the slots handed out");
@@ -437,6 +445,7 @@ void harness_pool_get_const(void)
         returned();
         __CPROVER_assert(p == NULL, "NULL for NULL");
     } else {
+        expect(i < pool_.used && gone());
         const void *p = pool_get_const(&pool_, i);
         returned();
         __CPROVER_assert(p == (i < pool_.used ? slot(i) : NULL), "the slot at the index, NULL past the slots handed out");
@@ -572,8 +581,8 @@ void harness_pool_memory_reserved(void)
 void harness_pool_as_bytes(void)
 {
     any_pool(CANON_ARENA_MAX_SIZE, 0u);
-    expect(0);
     const _Bool none = nondet_bool();
+    expect(!none && pool_.used > 0u && gone());
     const bytes_t r = pool_as_bytes(none ? NULL : &pool_);
     returned();
     if (none || pool_.used == 0u) {
@@ -586,8 +595,8 @@ void harness_pool_as_bytes(void)
 void harness_pool_as_cbytes(void)
 {
     any_pool(CANON_ARENA_MAX_SIZE, 0u);
-    expect(0);
     const _Bool none = nondet_bool();
+    expect(!none && pool_.used > 0u && gone());
     const cbytes_t r = pool_as_cbytes(none ? NULL : &pool_);
     returned();
     if (none || pool_.used == 0u) {
@@ -606,6 +615,7 @@ void harness_pool_reserved_bytes(void)
         returned();
         __CPROVER_assert(r.ptr == NULL && r.len == 0u, "empty for NULL");
     } else {
+        expect(gone());
         const bytes_t r = pool_reserved_bytes(&pool_);
         returned();
         __CPROVER_assert(r.ptr == slot(0u) && r.len == pool_.end_mark - pool_.base_mark, "the region");
@@ -621,6 +631,7 @@ void harness_pool_reserved_cbytes(void)
         returned();
         __CPROVER_assert(r.ptr == NULL && r.len == 0u, "empty for NULL");
     } else {
+        expect(gone());
         const cbytes_t r = pool_reserved_cbytes(&pool_);
         returned();
         __CPROVER_assert(r.ptr == slot(0u) && r.len == pool_.end_mark - pool_.base_mark, "the region");
@@ -629,16 +640,12 @@ void harness_pool_reserved_cbytes(void)
 
 /* ── Reset ────────────────────────────────────────────────────────────── */
 
-/* What a reset must do: no slot handed out, the region reserved again, the
- * arena's offset at its end, the rest of the pool as it was, and an id
- * drawn. */
+/* What a reset must do: no slot handed out, the arena and the rest of the
+ * pool as they were, and an id drawn. */
 static void emptied(void)
 {
     __CPROVER_assert(pool_.used == 0u, "no slot handed out");
-    __CPROVER_assert(arena_.offset == pool_.end_mark, "the region reserved again, the arena's offset at its end");
-    __CPROVER_assert(arena_.buffer == arena_was.buffer && arena_.capacity == arena_was.capacity
-                     && arena_.padding_accum == arena_was.padding_accum,
-                     "the arena's buffer, capacity and padding as they were");
+    arena_as_was();
     pool_as_was();
     drawn();
 }
@@ -653,10 +660,12 @@ void harness_pool_reset(void)
         __CPROVER_assert(pool_.used == pool_was.used, "nothing for NULL");
         arena_as_was();
     } else {
+        expect(gone());
         before_draw();
         pool_reset(&pool_);
         returned();
         emptied();
+        __CPROVER_assert(arena_.buffer[byte_i] == byte_was, "each byte as it was");
     }
 }
 
@@ -676,19 +685,19 @@ void harness_pool_reset_secure(void)
         arena_as_was();
         return;
     }
+    expect(gone());
     before_draw();
     pool_reset_secure(&pool_);
     returned();
     emptied();
-    const usize start = pool_.base_mark, handed = pool_.object_size * pool_was.used;
-    __CPROVER_assert(i >= start && i - start < handed ? arena_.buffer[i] == 0u : arena_.buffer[i] == was,
-                     "each byte handed out zeroed, each other as it was");
+    __CPROVER_assert(i >= pool_.base_mark && i < pool_.end_mark ? arena_.buffer[i] == 0u : arena_.buffer[i] == was,
+                     "each byte of the region zeroed, each other as it was");
 }
 
 void control_false_claim(void)
 {
     any_pool(CANON_ARENA_MAX_SIZE, 0u);
-    expect(0);
+    expect(pool_.used < pool_.capacity && gone());
     void *p = pool_alloc(&pool_);
     returned();
     __CPROVER_assert(p != NULL, "false: a pool always has a slot left");

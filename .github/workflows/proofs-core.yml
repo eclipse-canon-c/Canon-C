@@ -1266,7 +1266,7 @@ jobs:
             echo "      Prover AVAILABILITY is what matters, and it is hard-"
             echo "      gated in .github/actions/framac-setup."
           fi
-          echo "PASS: memory.h verified — 2856/2887 proved, 31 documented"
+          echo "PASS: memory.h verified — ${PROVED_COUNT} proved, ${EXPECTED_UNPROVED} documented"
           echo "      residuals all observed (VERIFY-008): 14 inherited"
           echo "      from ptr.h/slice.h/checked.h substrate + 17"
           echo "      memory.h-own. Composable verification claim holds:"
@@ -1471,7 +1471,7 @@ jobs:
             echo "      Prover AVAILABILITY is what matters, and it is hard-"
             echo "      gated in .github/actions/framac-setup."
           fi
-          echo "PASS: arena.h verified — 3537/3570 proved, 33 documented"
+          echo "PASS: arena.h verified — ${PROVED_COUNT} proved, ${EXPECTED_UNPROVED} documented"
           echo "      residuals all observed (VERIFY-009): 31 inherited +"
           echo "      2 arena.h-own. Composable verification claim holds:"
           echo "      zero new substrate residuals introduced."
@@ -1499,6 +1499,8 @@ jobs:
 
   frama-c-pool:
     runs-on: ubuntu-24.04
+    env:
+      MEASURED: VERIFY-385      # empty, or gone: the pins hold
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
@@ -1607,6 +1609,16 @@ jobs:
           # VERIFY-058 predicted: +19 goals, ptr.h's two in_object calls, arena.h's six and pool.h's eleven, all proved (4036 / 4070 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (4055 / 4089 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
           # VERIFY-363 predicted: +5 goals, pool_init's pool untouched on failure, all proved (4067 / 4101 before), as VERIFY-360's probe measured them.
+          # VERIFY-385 changed this unit's goals: pool_reset and pool_reset_secure leave the arena alone,
+          # and pool_invariant asks that it still holds the region.
+          # This run measures them and holds only what is above, no goal
+          # Failed, Invalid or stepped out; the record after it pins the numbers
+          # and the names, and takes this block away.
+          if [ -n "${MEASURED:-}" ]; then
+            echo "MEASURED, not held (${MEASURED}): proved ${PROVED_COUNT}, unproved ${UNPROVED_COUNT}:"
+            grep -E "^\[wp\] \[(Timeout|Unknown)\]" wp_pool_output.txt || true
+            exit 0
+          fi
           if [ "${PROVED_COUNT}" != "4084 / 4118" ]; then
             echo "FAIL: proved-goal summary changed (pinned: 4084 / 4118)."
             echo "      The goal surface drifted — reclassify in VERIFY-010,"
@@ -1685,7 +1697,7 @@ jobs:
             echo "      Prover AVAILABILITY is what matters, and it is hard-"
             echo "      gated in .github/actions/framac-setup."
           fi
-          echo "PASS: pool.h verified — 4072/4106 proved, 34 documented"
+          echo "PASS: pool.h verified — ${PROVED_COUNT} proved, ${EXPECTED_UNPROVED} documented"
           echo "      residuals all observed by name (VERIFY-010): 33"
           echo "      inherited from the substrate + 1 pool.h-own (VERIFY-039"
           echo "      G7). Full set equality enforced. Composable"
@@ -1740,6 +1752,8 @@ jobs:
   frama-c-region:
     runs-on: ubuntu-24.04
     timeout-minutes: 350          # clean cancel before the 6h platform kill
+    env:
+      MEASURED: VERIFY-385      # empty, or gone: the pins hold
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
@@ -1853,6 +1867,15 @@ jobs:
           # -> 31, all proved (3691 / 3730 before).
           # VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (3685 / 3724 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (3693 / 3732 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
+          # VERIFY-385 changed this unit's goals: region_end takes each hook off the list before it calls it.
+          # This run measures them and holds only what is above, no goal
+          # Failed, Invalid or stepped out; the record after it pins the numbers
+          # and the names, and takes this block away.
+          if [ -n "${MEASURED:-}" ]; then
+            echo "MEASURED, not held (${MEASURED}): proved ${PROVED_COUNT}, unproved ${UNPROVED_COUNT}:"
+            grep -E "^\[wp\] \[(Timeout|Unknown)\]" wp_region_output.txt || true
+            exit 0
+          fi
           if [ "${PROVED_COUNT}" != "3717 / 3756" ]; then
             echo "FAIL: proved-goal summary changed (pinned: 3717 / 3756)."
             echo "      The goal surface drifted — reclassify in VERIFY-011,"
@@ -1936,7 +1959,7 @@ jobs:
             echo "      Prover AVAILABILITY is what matters, and it is hard-"
             echo "      gated in .github/actions/framac-setup."
           fi
-          echo "PASS: region.h verified — 3705/3744 proved, 39 documented"
+          echo "PASS: region.h verified — ${PROVED_COUNT} proved, ${EXPECTED_UNPROVED} documented"
           echo "      residuals all observed by name (VERIFY-011): 33"
           echo "      inherited (arena.h's full surface, verbatim) + 6"
           echo "      region.h-own. Full set equality enforced. Composable"

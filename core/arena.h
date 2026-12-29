@@ -45,8 +45,14 @@
  *   - The Arena struct must live outside the buffer it manages: the zeroing
  *     calls, arena_reset_secure() and callers writing into the blocks it
  *     hands out would overwrite it (VERIFY-039 G4)
- *   - Two reset modes: fast (offset = 0) and secure (memset 0 over full used+pad range)
+ *   - Two reset modes: fast (offset = 0), and secure, which first zeroes what is
+ *     in use, blocks and padding, [0, offset)
  *   - Checkpoint/rollback via ArenaMark
+ *   - What an arena_reset() or an arena_reset_to() gives back is no longer in
+ *     use, and keeps its bytes: a later arena_reset_secure() does not zero it.
+ *     A block that held a secret is wiped before the rollback:
+ *       mem_secure_zero_bytes(bytes_skip(arena_as_bytes(&a), mark));
+ *       arena_reset_to(&a, mark);
  *   - NOT thread-safe — synchronize externally if needed
  *   - Requires C99 or later; no platform-specific code
  *
@@ -54,6 +60,8 @@
  *   - alloc_count: total successful arena_alloc() calls since last reset
  *   - peak: high-watermark of bytes used since last reset
  *   Zero cost in release builds — struct layout is identical without the flag.
+ *   With it the struct is larger, so define it for the whole program, in every
+ *   file or in none: a file that sees another Arena writes past this one's end.
  *
  * Lifetime tracking (define CANON_LIFETIME_DEBUG before including):
  *   - Embeds a lifetime_t lt field (id + open) on the Arena.
@@ -330,6 +338,10 @@ static inline void arena_reset(Arena* arena) {
     arena_lifetime_restamp_(arena);
 }
 
+/* An empty arena has no byte to zero. Its lifetime, where there is one, is
+   re-stamped all the same: a borrow may be left from before an
+   arena_reset_to(arena, 0), which does not touch it (VERIFY-385). The contract
+   says nothing of the lifetime, as none here does. */
 /*@
   requires arena == \null || arena_invariant(arena);
   assigns *arena;
@@ -348,6 +360,9 @@ static inline void arena_reset(Arena* arena) {
   disjoint behaviors;
 */
 static inline void arena_reset_secure(Arena* arena) {
+#ifdef CANON_LIFETIME_DEBUG
+    if (arena && (arena->offset == 0u)) { arena_lifetime_restamp_(arena); }
+#endif
     if (!arena || (arena->offset == 0u)) { return; }
     mem_secure_zero(arena->buffer, arena->offset);
     arena->offset        = 0;
@@ -843,16 +858,23 @@ static inline cbytes_t arena_free_cbytes(const Arena* arena) {
    same rule as checked_min / checked_max / checked_clamp in checked.h.
 
    `arena` and `Type` are evaluated once and are not affected.
+
+   Alignment
+   ─────────────────────────────────────────────────────────────────────────
+   Each block is aligned for Type: to CANON_DEFAULT_ALIGN, or to the type's own
+   alignment where that is stricter, as a CACHE_ALIGNED type's is (until
+   VERIFY-385 to the first alone). arena_alloc() itself knows no type; ask
+   arena_alloc_aligned() for more than CANON_DEFAULT_ALIGN.
    ============================================================================ */
 
 /**
  * @brief Allocate one Type-sized object from the arena
  *
- * Equivalent to (Type*)arena_alloc(arena, sizeof(Type)).
+ * As (Type*)arena_alloc(arena, sizeof(Type)), and aligned for Type.
  * Returns NULL if the object does not fit.
  */
 #define arena_alloc_type(arena, Type) \
-    ((Type*)arena_alloc((arena), sizeof(Type)))
+    ((Type*)arena_alloc_aligned((arena), sizeof(Type), CANON_ALIGN_FOR_(Type)))
 
 /**
  * @brief Allocate an array of `count` Type objects from the arena
@@ -864,17 +886,18 @@ static inline cbytes_t arena_free_cbytes(const Arena* arena) {
  */
 #define arena_alloc_array(arena, Type, count)                    \
     ((Type*)((count) <= CANON_USIZE_MAX / sizeof(Type)           \
-        ? arena_alloc((arena), sizeof(Type) * (count))           \
+        ? arena_alloc_aligned((arena), sizeof(Type) * (count),   \
+                              CANON_ALIGN_FOR_(Type))            \
         : NULL))
 
 /**
  * @brief Allocate one zero-initialized Type-sized object from the arena
  *
- * Equivalent to (Type*)arena_alloc_zero(arena, sizeof(Type)).
+ * As (Type*)arena_alloc_zero(arena, sizeof(Type)), and aligned for Type.
  * Returns NULL if the object does not fit.
  */
 #define arena_alloc_type_zero(arena, Type) \
-    ((Type*)arena_alloc_zero((arena), sizeof(Type)))
+    ((Type*)arena_alloc_aligned_zero((arena), sizeof(Type), CANON_ALIGN_FOR_(Type)))
 
 /**
  * @brief Allocate a zero-initialized array of `count` Type objects
@@ -886,7 +909,8 @@ static inline cbytes_t arena_free_cbytes(const Arena* arena) {
  */
 #define arena_alloc_array_zero(arena, Type, count)               \
     ((Type*)((count) <= CANON_USIZE_MAX / sizeof(Type)           \
-        ? arena_alloc_zero((arena), sizeof(Type) * (count))      \
+        ? arena_alloc_aligned_zero((arena), sizeof(Type) * (count), \
+                                   CANON_ALIGN_FOR_(Type))       \
         : NULL))
 
 #endif /* CANON_CORE_ARENA_H */

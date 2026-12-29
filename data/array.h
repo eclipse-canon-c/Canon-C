@@ -394,10 +394,10 @@ static inline bool array_##type##_##N##_get( \
       ensures \result.has_value == \true && \result.value == a->items[i];                           \
     complete behaviors;                                                                             \
     disjoint behaviors; */                                                                          \
-static inline option_##type array_##type##_##N##_get_option( \
+static inline MANGLE_OPTION_TYPE(type) array_##type##_##N##_get_option( \
     borrowed(const array_##type##_##N *) a, usize i) { \
-    if (!a || i >= (usize)(N)) { return option_##type##_none(); } \
-    return option_##type##_some(a->items[i]); \
+    if (!a || i >= (usize)(N)) { return MANGLE_OPTION_NONE(type)(); } \
+    return MANGLE_OPTION_SOME(type)(a->items[i]); \
 } \
 \
 /** \
@@ -507,10 +507,10 @@ static inline borrowed(type *) array_##type##_##N##_last( \
       ensures \result.has_value == \true && \result.value == a->items[0];                           \
     complete behaviors;                                                                             \
     disjoint behaviors; */                                                                          \
-static inline option_##type array_##type##_##N##_first_option( \
+static inline MANGLE_OPTION_TYPE(type) array_##type##_##N##_first_option( \
     borrowed(const array_##type##_##N *) a) { \
-    if (!a) { return option_##type##_none(); } \
-    return option_##type##_some(a->items[0]); \
+    if (!a) { return MANGLE_OPTION_NONE(type)(); } \
+    return MANGLE_OPTION_SOME(type)(a->items[0]); \
 } \
 \
 /** \
@@ -528,10 +528,10 @@ static inline option_##type array_##type##_##N##_first_option( \
       ensures \result.has_value == \true && \result.value == a->items[(sizeof((*a).items) / sizeof((*a).items[0])) - 1];\
     complete behaviors;                                                                             \
     disjoint behaviors; */                                                                          \
-static inline option_##type array_##type##_##N##_last_option( \
+static inline MANGLE_OPTION_TYPE(type) array_##type##_##N##_last_option( \
     borrowed(const array_##type##_##N *) a) { \
-    if (!a) { return option_##type##_none(); } \
-    return option_##type##_some(a->items[(usize)(N) - 1u]); \
+    if (!a) { return MANGLE_OPTION_NONE(type)(); } \
+    return MANGLE_OPTION_SOME(type)(a->items[(usize)(N) - 1u]); \
 } \
 \
 /* ============================================================================

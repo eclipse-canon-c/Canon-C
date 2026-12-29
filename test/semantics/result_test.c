@@ -28,7 +28,7 @@
  *   - TRY macro — strict C99 early-return propagation
  *   - TRY_REMAP macro — early-return with error substitution
  *   - Union layout: only ok or err is valid at any time
- *   - NULL-safety contracts on get_ok(), get_err() are present (not invoked)
+ *   - Each contract by its message: the wrong variant, a NULL out
  *
  * Fuzz entry point (CANON_FUZZING):
  *   - Feeds random bytes as (is_ok, value, error_code, op) tuples
@@ -44,6 +44,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Type definitions ────────────────────────────────────────────────────── */
 
 typedef enum {
@@ -57,6 +59,10 @@ typedef struct { int x; int y; } Point;
 
 CANON_RESULT(int,   MyError)
 CANON_RESULT(Point, MyError)
+
+/* Last, for it replaces IMPL_RESULT_OK: Result<bool, MyError>, and
+ * Result<text_ptr, MyError> */
+#include "test/support/result_types.h"
 
 /* ── Helper functions (visible to both unit test and fuzz builds) ─────────── */
 
@@ -573,6 +579,58 @@ static void test_point_all_functions(void)
 
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 
+/* TRY and TRY_REMAP at bool: they pasted the word "bool" into a name that
+ * CANON_RESULT(bool, ...) makes with _Bool (VERIFY-385). NAME gives that. */
+#define NAME(mangle, value, error) mangle(value, error)
+static NAME(MANGLE_RESULT_TYPE, bool, MyError) is_even(int n)
+{
+    if (n < 0) { return NAME(MANGLE_RESULT_ERR, bool, MyError)(ERR_INVALID); }
+    return NAME(MANGLE_RESULT_OK, bool, MyError)((n % 2) == 0);
+}
+
+static NAME(MANGLE_RESULT_TYPE, bool, MyError) both_even(int a, int b)
+{
+    TRY(bool, MyError, is_even(a));
+    TRY_REMAP(bool, MyError, is_even(b), ERR_OVERFLOW);
+    return NAME(MANGLE_RESULT_OK, bool, MyError)(((a % 2) == 0) && ((b % 2) == 0));
+}
+
+static void test_try_at_bool(void)
+{
+    EXPECT(NAME(MANGLE_RESULT_UNWRAP_OR, bool, MyError)(both_even(2, 4), false));
+    EXPECT(!NAME(MANGLE_RESULT_UNWRAP_OR, bool, MyError)(both_even(2, 3), true));
+    EXPECT(NAME(MANGLE_RESULT_UNWRAP_ERR, bool, MyError)(both_even(-1, 4)) == ERR_INVALID);
+    EXPECT(NAME(MANGLE_RESULT_UNWRAP_ERR, bool, MyError)(both_even(2, -1)) == ERR_OVERFLOW);
+}
+
+static void test_ok_replaced_by_one_that_refuses_null(void)
+{
+    static const char* text;
+    text = "here";
+    EXPECT_SILENT((void)result_text_ptr_MyError_ok(text));
+    EXPECT(result_text_ptr_MyError_unwrap(result_text_ptr_MyError_ok(text)) == text);
+    text = NULL;
+    EXPECT_FIRES((void)result_text_ptr_MyError_ok(text), "result_ok: NULL pointer not allowed");
+}
+
+/* The wrong variant and a NULL out: each contract, by its message. Nothing
+ * called them before VERIFY-385. */
+static void test_contracts_fire(void)
+{
+    static result_int_MyError ok;
+    static result_int_MyError err;
+    ok  = result_int_MyError_ok(5);
+    err = result_int_MyError_err(ERR_NOT_FOUND);
+    EXPECT_FIRES((void)result_int_MyError_unwrap(err),       "result_unwrap: called on Err value");
+    EXPECT_FIRES((void)result_int_MyError_unwrap_err(ok),    "result_unwrap_err: called on Ok value");
+    EXPECT_FIRES((void)result_int_MyError_expect(err, "a value was expected"), "a value was expected");
+    EXPECT_FIRES((void)result_int_MyError_get_ok(ok, FIRES_NULL(int*)),       "result_get_ok: output pointer must not be NULL");
+    EXPECT_FIRES((void)result_int_MyError_get_err(err, FIRES_NULL(MyError*)), "result_get_err: output pointer must not be NULL");
+    EXPECT_SILENT((void)result_int_MyError_unwrap(ok));
+    EXPECT_SILENT((void)result_int_MyError_unwrap_err(err));
+    EXPECT_SILENT((void)result_int_MyError_expect(ok, "not said"));
+}
+
 int main(void)
 {
     /* constructors */
@@ -641,6 +699,10 @@ int main(void)
     /* Point struct */
     test_point_round_trip();
     test_point_all_functions();
+
+    test_try_at_bool();
+    test_ok_replaced_by_one_that_refuses_null();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  result_test  (all assertions passed)\n");

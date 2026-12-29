@@ -87,11 +87,8 @@
  *     arena address), so the old/new pointer comparison that dynvec and
  *     dynstring perform inside grow() is unnecessary here. spill happens
  *     at most once per smallvec, so this is the only restamp event.
- *   - Restamp draws a fresh id from the per-TU counter — guaranteed
- *     distinct from any prior id within the TU. (Previously the restamp
- *     XOR'd a constant into the id, which could cycle (x ^ K ^ K == x)
- *     given a hypothetical second restamp; smallvec only restamps once
- *     in practice, but the counter contract is robust to future changes.)
+ *   - Restamp draws a fresh id, one that no owner has had (core/primitives/
+ *     lifetime.h).
  *   - Operations that don't trigger spill (push when len < cap, pop,
  *     clear, get, set, remove) do NOT restamp because the buffer address
  *     is unchanged and existing borrows remain valid.
@@ -99,9 +96,10 @@
  *     then re-opens it via the embedded init() call, so a freed-and-reused
  *     smallvec is guaranteed to get a fresh ID — any borrow that captured
  *     the pre-free ID will fire require_msg via lifetime_assert_valid()
- *     on the next read. (Previously the docstring promised this but the
- *     bare-address derivation made it merely probabilistic; the per-TU
- *     counter makes it guaranteed.)
+ *     on the next read.
+ *   - Not caught: a reset of the Arena that a smallvec has spilled into. The
+ *     smallvec does not hear of it, as no container hears of the end of memory
+ *     it was given. A borrow of arena memory takes the Arena's token too.
  *   - smallvec_##type##_clear() does NOT restamp. Clear only sets len = 0;
  *     the buffer is unchanged. Lifetime tracking catches use-after-spill
  *     and use-after-free; it does NOT catch use-of-removed-element,
@@ -128,6 +126,7 @@
  *
  * Quick start:
  * ```c
+ * #include "semantics/option/option.h"
  * #include "data/convenience/smallvec.h"
  *
  * // smallvec_##type##_as_vec names vec_##type, so the vec of the type is
@@ -173,7 +172,7 @@
    Branch hint helpers
    ════════════════════════════════════════════════════════════════════════════ */
 
-#if defined(__GNUC__) || defined(__clang__)
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(CANON_NO_GNU_EXTENSIONS)
     #define SMALLVEC_LIKELY(x) __builtin_expect(!!(x), 1)
     #define SMALLVEC_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #else
@@ -511,7 +510,7 @@ static inline bool smallvec_##type##_using_inline(const smallvec_##type* v) { \
  * \
  * @param v smallvec to read from (NULL-safe) \
  * @param i Index to read \
- * @param out Pointer to store element value \
+ * @param out Pointer to store element value, outside v's own buffer \
  * @return true on success, false if v == NULL, out == NULL, or i >= v->len \
  */ \
 static inline bool smallvec_##type##_get( \
@@ -612,7 +611,7 @@ static inline bool smallvec_##type##_push( \
  * @brief Removes and returns the last element \
  * \
  * @param v smallvec to pop from (NULL-safe) \
- * @param out Pointer to store the removed element \
+ * @param out Pointer to store the removed element, outside v's own buffer \
  * @return true on success, false if v == NULL, out == NULL, or v->len == 0 \
  */ \
 static inline bool smallvec_##type##_pop( \
@@ -663,7 +662,8 @@ static inline bool smallvec_##type##_insert( \
  * \
  * @param v smallvec to remove from (NULL-safe) \
  * @param i Index to remove (must be < v->len) \
- * @param out Pointer to store the removed element \
+ * @param out Pointer to store the removed element. Not one inside v's own \
+ *            buffer: it is written first, over an element that then moves \
  * @return true on success, false if v == NULL, out == NULL, or i >= v->len \
  */ \
 static inline bool smallvec_##type##_remove( \
@@ -739,17 +739,18 @@ static inline void smallvec_##type##_clear(smallvec_##type* v) { \
  * \
  * @param v smallvec to free (NULL-safe) \
  * \
- * @post v is re-initialized to inline storage \
+ * @post v is re-initialized to inline storage, and spills where it did: one \
+ *       made by init_arena() keeps its arena (VERIFY-385: before, it lost it, \
+ *       and the next spill was a malloc() that nobody freed) \
  * \
  * @note If the spill was into an arena, nothing is freed — arena_reset() \
  * handles cleanup. free() is called only if using_inline == false \
  * AND arena == NULL. \
  * \
  * Lifetime (CANON_LIFETIME_DEBUG): CLOSES the lifetime, then re-opens it \
- * via the embedded init() call. Because the open helper draws from the \
- * per-TU monotonic counter, the new id is guaranteed to differ from the \
- * pre-free id — any borrow that captured the pre-free ID fails the \
- * lifetime check on the next read. \
+ * via the embedded init() call, with an ID that no owner has had: any \
+ * borrow that captured the pre-free ID fails the lifetime check on the \
+ * next read. \
  */ \
 static inline void smallvec_##type##_free(smallvec_##type* v) { \
     if (!v) { return; } \
@@ -757,7 +758,9 @@ static inline void smallvec_##type##_free(smallvec_##type* v) { \
         free(v->data); \
     } \
     smallvec_##type##_lifetime_close_(v); \
+    Arena* const arena = v->arena; \
     *v = smallvec_##type##_init(); \
+    v->arena = arena; \
 } \
 \
 /* ════════════════════════════════════════════════════════════════════════════ \
@@ -777,6 +780,11 @@ static inline void smallvec_##type##_free(smallvec_##type* v) { \
  * \
  * @note The view's len is a copy: elements a vec function appends through \
  *       the view are in v's buffer but not counted in v->len. \
+ * \
+ * @note A push, insert or extend that spills moves v's elements, and _free() \
+ *       ends them: take the view anew after each. With CANON_LIFETIME_DEBUG \
+ *       the view has a token of its own, which hears of neither: borrow from \
+ *       v->lt, not from the view's. \
  * \
  * @pre v != NULL — checked via require_msg() \
  * \

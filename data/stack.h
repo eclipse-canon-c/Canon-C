@@ -55,7 +55,7 @@
  * - push_unchecked(s, item):
  *     Returns void — no checks in release builds.
  *     Preconditions enforced by ensure_msg() in debug builds only.
- *     Use in ISRs and tight loops where you have already verified
+ *     Use in tight loops where you have already verified
  *     the stack is not full via is_full().
  *
  * Note on result__Bool_Error:
@@ -93,6 +93,11 @@
  * ────────────────────────────────────────────────────────────────────────────
  * Each stack instance is independent — no shared state.
  * Concurrent modifications require external synchronization.
+ *
+ * An interrupt handler counts as another thread. It can come between any two
+ * steps of a call, and both ends of a stack write its count: an element is
+ * then lost, or handed out twice. If a handler and the main code share one,
+ * mask that interrupt around EVERY call the main code makes on it.
  *
  * Portability:
  * ────────────────────────────────────────────────────────────────────────────
@@ -137,7 +142,7 @@
  *     // stack is full or NULL — handle gracefully
  * }
  *
- * // Unchecked variant — ISR hot path (caller guarantees not full)
+ * // Unchecked variant — the caller guarantees that it is not full
  * if (!stack_int_is_full(&s)) {
  *     stack_int_push_unchecked(&s, frame);
  * }
@@ -179,7 +184,6 @@
  * - Recursive descent parser state
  * - Backtracking algorithms (DFS frontier)
  * - Call stack simulation
- * - ISR context save/restore (push_unchecked in interrupt handler)
  *
  * NOT suitable for:
  * ────────────────────────────────────────────────────────────────────────────
@@ -394,7 +398,7 @@ linkage bool stack_##type##_try_push( \
  *       Undefined behavior in release builds if violated. \
  * \
  * @remark O(1) time, O(1) space — zero overhead in release builds \
- * @remark Use in ISRs and tight loops where you have already checked is_full \
+ * @remark Use in tight loops where you have already checked is_full \
  * \
  * @sa stack_##type##_push — Result variant with full diagnostics \
  * @sa stack_##type##_try_push — bool variant with runtime checks \
@@ -475,7 +479,7 @@ linkage result__Bool_Error stack_##type##_pop( \
     ensures \result.has_value == \false;                                                                                                                                                                                                                                                                                                                                                      \
     complete behaviors;                                                                                                                                                                                                                                                                                                                                                                       \
     disjoint behaviors; */                                                                                                                                                                                                                                                                                                                                                                    \
-linkage option_##type stack_##type##_pop_option( \
+linkage MANGLE_OPTION_TYPE(type) stack_##type##_pop_option( \
     borrowed(stack_##type*) s) \
 { \
     return MANGLE_VEC_POP_OPTION(type)(s); \
@@ -558,14 +562,14 @@ linkage bool stack_##type##_peek( \
     ensures \result.value == s->items[s->len - 1];                                                                                                                                                                                      \
     complete behaviors;                                                                                                                                                                                                                 \
     disjoint behaviors; */                                                                                                                                                                                                              \
-linkage option_##type stack_##type##_peek_option( \
+linkage MANGLE_OPTION_TYPE(type) stack_##type##_peek_option( \
     borrowed(const stack_##type*) s) \
 { \
     type val = CANON_ZERO_INIT_; /* zero-init so val is never uninitialized on any path */ \
     if (stack_##type##_peek(s, &val)) { \
-        return option_##type##_some(val); \
+        return MANGLE_OPTION_SOME(type)(val); \
     } \
-    return option_##type##_none(); \
+    return MANGLE_OPTION_NONE(type)(); \
 } \
 \
 /** \
@@ -723,9 +727,9 @@ extern result__Bool_Error  stack_##type##_push(borrowed(stack_##type*) s, type i
 extern bool                stack_##type##_try_push(borrowed(stack_##type*) s, type item); \
 extern void                stack_##type##_push_unchecked(borrowed(stack_##type*) s, type item); \
 extern result__Bool_Error  stack_##type##_pop(borrowed(stack_##type*) s, borrowed(type*) out); \
-extern option_##type       stack_##type##_pop_option(borrowed(stack_##type*) s); \
+extern MANGLE_OPTION_TYPE(type) stack_##type##_pop_option(borrowed(stack_##type*) s); \
 extern bool                stack_##type##_peek(borrowed(const stack_##type*) s, borrowed(type*) out); \
-extern option_##type       stack_##type##_peek_option(borrowed(const stack_##type*) s); \
+extern MANGLE_OPTION_TYPE(type) stack_##type##_peek_option(borrowed(const stack_##type*) s); \
 extern usize               stack_##type##_len(borrowed(const stack_##type*) s); \
 extern usize               stack_##type##_capacity(borrowed(const stack_##type*) s); \
 extern usize               stack_##type##_remaining(borrowed(const stack_##type*) s); \

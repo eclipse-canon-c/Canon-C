@@ -32,7 +32,9 @@ name: "19 · CPAchecker"
 # to 826.6 s of its 900 s of CPU in three runs, 1800 s of its own
 # (cpachecker.py's LIMITS, the author's choice, 2026-12-11). VERIFY-378
 # gives harness_pool_reset_secure the same on debug_plain, 398 to 898 s in
-# 19 runs and past 900 in the next.
+# 19 runs and past 900 in the next; VERIFY-385 harness_region_attach_arena
+# on the four paths that hold it, 176 to 602 s in 15 runs and past 900 on
+# no_parent in the next, and two harnesses whose units it changes.
 # VERIFY-235: bits.h's and checked.h's harnesses on GCC's builtins too,
 # the path CBMC checks beside the fallback, in the same jobs after it:
 # measured, held by nothing until the next record pins them.

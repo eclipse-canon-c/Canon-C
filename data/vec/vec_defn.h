@@ -49,7 +49,10 @@
  * Header-only usage (no .c file needed):
  * ```c
  * // In any .c or .h file:
+ * #include "semantics/option/option.h"
  * #include "data/vec/vec_defn.h"
+ * CANON_OPTION(int)
+ * CANON_OPTION(float)
  * DEFINE_VEC(static inline, int)
  * DEFINE_VEC(static inline, float)
  *
@@ -62,23 +65,31 @@
  * Separate compilation usage:
  * ```c
  * // In tasks.h:
+ * #include "semantics/option/option_decl.h"
  * #include "data/vec/vec_decl.h"
+ * #include "task.h"                  // typedef struct { ... } Task;
+ * DECLARE_OPTION_ALL(extern, Task)
  * DECLARE_VEC(Task)
  *
- * // In tasks.c:
+ * // In tasks.c (which does not include tasks.h):
+ * #include "semantics/option/option_defn.h"
  * #include "data/vec/vec_defn.h"
+ * #include "task.h"
+ * DEFINE_OPTION_ALL(, Task)
  * DEFINE_VEC(, Task)  // empty linkage = external linkage
  * ```
  *
  * Pointer types (use typedef first):
  * ```c
  * typedef const char* cstr;
+ * CANON_OPTION(cstr)
  * DEFINE_VEC(static inline, cstr)
  * ```
  *
  * voidptr specialization (replaces old vec_voidptr):
  * ```c
  * typedef void* voidptr;
+ * CANON_OPTION(voidptr)
  * DEFINE_VEC(static inline, voidptr)
  * // vec_voidptr v = vec_voidptr_init(buf, 64);
  * ```
@@ -161,7 +172,7 @@
  *       DEFINE_VEC(static inline, int_ptr)
  *
  * @note option_##type must be defined before calling DEFINE_VEC.
- *       Either include semantics/option.h and call CANON_OPTION(type),
+ *       Either include semantics/option/option.h and call CANON_OPTION(type),
  *       or ensure the Option type is already instantiated.
  */
 /**

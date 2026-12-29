@@ -65,38 +65,43 @@
  * You MAY make other arena allocations after pool_init() — they will land
  * beyond the reserved region and will not interfere with the pool.
  *
- * pool_reset() rolls the arena back to base_mark, releasing both the pool
- * objects and everything allocated from the arena after pool_init(). If you
- * need to keep post-pool allocations alive across a pool reset, use a
- * separate arena for the pool.
+ * pool_reset() empties the pool and touches nothing else: its region stays
+ * reserved, and what was allocated from the arena after pool_init() stays too,
+ * another pool included. (Until VERIFY-385 it rolled the arena back to the
+ * pool's start and released all of it.) To give the region back, roll the
+ * arena back with arena_reset_to() to a mark taken before pool_init(): the
+ * pool is then gone, as after arena_reset().
  *
- * pool_get() verifies that the object being accessed lies within the reserved
- * region, detecting use-after-reset bugs. This check is a require_msg, so it
- * is compiled out under -DCANON_NO_REQUIRE (the configuration the WP proofs
- * run under); it is present at default and debug build levels.
+ * pool_alloc(), pool_get(), the byte views and the resets check that the arena
+ * still holds the pool's region: that its offset is not below end_mark. It is,
+ * once a reset or a rollback of the arena has taken the region back, whose
+ * slots may then be handed to someone else. An arena filled up past end_mark
+ * again they cannot tell from one never reset. The check is a require_msg, on
+ * in every build but with CANON_NO_REQUIRE, the one the WP proofs run under.
  *
  * Safe patterns:
  * ✓ Dedicated arena exclusively for the pool
  * ✓ Shared arena — allocate non-pool data after pool_init()
- * ✓ Multiple pools from the same arena (each reserves its own region)
+ * ✓ Multiple pools from the same arena (each reserves its own region), reset
+ *   in any order
  *
  * Unsafe patterns:
- * ✗ Calling pool_reset() when you need post-init arena allocations to survive
  * ✗ Calling arena_reset() / arena_reset_secure() on the pool's backing arena
- *   while the pool is still live — see "Lifetime tracking" below. Since
- *   VERIFY-039 G7 the pool's contracts require the arena's offset to be at
- *   or above the pool's region start, so after this call they admit no pool
- *   call unless the region starts at offset 0.
+ *   while the pool is still live — see "Lifetime tracking" below. The pool's
+ *   contracts require the arena's offset to be at or above the region's end
+ *   (since VERIFY-385; its start before, VERIFY-039 G7), so after this call
+ *   they admit no pool call but pool_init().
  * ✗ Calling arena_reset_to() on the pool's backing arena with a mark below
- *   the pool's end while the pool is still live: later arena allocations
- *   can be handed the pool's slots. A mark at or above the region start
- *   still meets the pool's contracts (VERIFY-039 G7).
+ *   the pool's end while the pool is still live: the same.
  * ✗ Placing the Pool struct in the arena's free tail, where its own slots
  *   will be reserved: pool_reset_secure() zeroes the slots and would zero
  *   the Pool (VERIFY-039 G4)
- * ✗ Placing the Pool struct over its Arena: pool_init() and pool_reset()
- *   store the Pool's fields and call arena functions that store the
- *   Arena's, and each would overwrite the other (VERIFY-039 G5)
+ * ✗ Placing the Pool struct over its Arena: pool_init() stores the Pool's
+ *   fields and calls arena functions that store the Arena's, and each would
+ *   overwrite the other (VERIFY-039 G5)
+ * ✗ pool_alloc_type() of a type aligned more strictly than CANON_DEFAULT_ALIGN,
+ *   the alignment of every slot. pool_init_type() refuses one at compile time;
+ *   take such objects from arena_alloc_array(), or raise CANON_DEFAULT_ALIGN
  *
  * Lifetime tracking (define CANON_LIFETIME_DEBUG before including):
  * ────────────────────────────────────────────────────────────────────────────
@@ -117,18 +122,6 @@
  *     pool's lifetime tracking — same way it would be caller error to
  *     free the arena's backing buffer while the pool is live. Use a
  *     dedicated arena for the pool if this matters.
- *   - Not caught — by design (cross-object boundary): a borrow into an
- *     arena allocation made AFTER pool_init() does not remain valid
- *     memory across pool_reset() — pool_reset rolls the arena back to
- *     base_mark, discarding any post-pool allocations — but the pool's
- *     lt does NOT fire for such a borrow. That borrow captured the
- *     ARENA's lifetime, and pool_reset uses arena_reset_to(), which by
- *     contract does not restamp the arena (borrows allocated before a
- *     mark must survive rollback). The borrow is therefore silently
- *     stale. This is the same Category B cross-object boundary as the
- *     arena-reset case above; the runtime substrate is single-source by
- *     construction. Use a dedicated arena for the pool if post-pool
- *     allocations and their borrows must be tracked across reset.
  *   - There is no pool_destroy(); pools are reset, not destroyed.
  *   Zero cost in release builds — struct layout is identical without the flag.
  *
@@ -199,12 +192,13 @@ typedef struct {
   // `char *`, which WP's typed model cannot see reach the Pool's fields; in
   // C this is what keeps it off them.
   // VERIFY-039 G5: \separated(p, p->arena) keeps the Pool off its Arena.
-  // pool_reset stores into *p and calls functions that assign *p->arena;
+  // pool_init stores into *p and calls functions that assign *p->arena;
   // each would otherwise be free to overwrite the other.
-  // VERIFY-039 G7: p->base_mark <= p->arena->offset keeps the arena's offset
-  // at or above the pool's region start, which pool_reset's
-  // arena_reset_to(arena, base_mark) requires; resetting the arena below
-  // base_mark leaves the pool outside its contract.
+  // VERIFY-385: p->end_mark <= p->arena->offset says that the arena still
+  // holds the pool's region, so that it hands no slot to anyone else;
+  // resetting it below end_mark leaves the pool outside its contract. (Until
+  // then base_mark stood here, VERIFY-039 G7: what pool_reset's rollback to
+  // it required.)
   predicate pool_invariant(Pool *p) =
       \valid(p) &&
       arena_invariant(p->arena) &&
@@ -216,7 +210,7 @@ typedef struct {
       p->end_mark - p->base_mark == p->capacity * p->object_size &&
       \separated(p, p->arena->buffer + (p->base_mark .. p->end_mark - 1)) &&
       \separated(p, p->arena) &&
-      p->base_mark <= p->arena->offset;
+      p->end_mark <= p->arena->offset;
 
   // VERIFY-066: pool_invariant for a Pool read through a pointer to const,
   // as arena_invariant_read is for an Arena: \valid(p) asks that the Pool be
@@ -233,7 +227,7 @@ typedef struct {
       p->end_mark - p->base_mark == p->capacity * p->object_size &&
       \separated(p, p->arena->buffer + (p->base_mark .. p->end_mark - 1)) &&
       \separated(p, p->arena) &&
-      p->base_mark <= p->arena->offset;
+      p->end_mark <= p->arena->offset;
 */
 
 /* ════════════════════════════════════════════════════════════════════════════
@@ -384,9 +378,13 @@ static inline bool pool_init(
     return true;
 }
 
-/** @brief Type-safe pool initialization */
+/* sizeof(Type), and a compile error for a type aligned more strictly than a slot */
+#define POOL_SIZE_OF_(Type) \
+    (sizeof(Type) + (sizeof(char[(CANON_ALIGN_FOR_(Type) == CANON_DEFAULT_ALIGN) ? 1 : -1]) - 1u))
+
+/** @brief Type-safe pool initialization; no type aligned over CANON_DEFAULT_ALIGN */
 #define pool_init_type(pool, arena, Type, max_objects) \
-    pool_init((pool), (arena), sizeof(Type), (max_objects))
+    pool_init((pool), (arena), POOL_SIZE_OF_(Type), (max_objects))
 
 /* ════════════════════════════════════════════════════════════════════════════
    Allocation
@@ -399,6 +397,7 @@ static inline bool pool_init(
  * arena offset (the region was fully committed at pool_init()).
  *
  * @pre  pool != NULL (NULL is a contract violation, as in arena_alloc)
+ * @pre  the arena was not reset, or rolled back, below the pool's end
  * @return Pointer to the object slot, or NULL if the pool is full
  */
 /*@
@@ -423,6 +422,8 @@ static inline void* pool_alloc(Pool* pool) {
 
     require_msg(pool != NULL, "pool_alloc: pool cannot be NULL");
     if (pool->used >= pool->capacity) { return NULL; }
+    require_msg(pool->end_mark <= pool->arena->offset,
+                "pool_alloc: the arena was reset below the pool");
 
     base = ptr_offset(pool->arena->buffer, pool->base_mark);
     slot = ptr_elem(base, pool->used, pool->object_size);
@@ -544,12 +545,14 @@ static inline bool pool_try_alloc_zero(Pool* pool, void** out) {
  * @brief Returns a pointer to the object at index i (bounds-checked)
  *
  * Address is calculated as: arena->buffer + base_mark + i * object_size.
- * Always verifies the returned pointer falls within the reserved region —
- * detects use-after-reset in all build configurations.
  *
  * @param pool  Valid initialized Pool
  * @param i     Index (must be < pool->used)
  * @return Pointer to object at index i, or NULL if out of bounds
+ *
+ * @pre  the arena was not reset, or rolled back, below the pool's end: checked,
+ *       as the file's comment says (until VERIFY-385 the address was compared
+ *       with the region's bounds, in which it always lies)
  */
 /*@
   requires pool == \null || pool_invariant(pool);
@@ -571,15 +574,11 @@ static inline void* pool_get(Pool* pool, usize i) {
 
     if (!pool || !pool->arena || (i >= pool->used)) { return NULL; }
 
+    require_msg(pool->end_mark <= pool->arena->offset,
+                "pool_get: the arena was reset below the pool");
+
     base = ptr_offset(pool->arena->buffer, pool->base_mark);
     p    = ptr_elem(base, i, pool->object_size);
-
-    require_msg(
-        ((u8*)p >= pool->arena->buffer) &&
-        (((u8*)p - pool->arena->buffer) < (isize)pool->end_mark),
-        "pool_get: address outside reserved region — pool may have been reset"
-    );
-
     return p;
 }
 
@@ -601,15 +600,11 @@ static inline const void* pool_get_const(const Pool* pool, usize i) {
 
     if (!pool || !pool->arena || (i >= pool->used)) { return NULL; }
 
+    require_msg(pool->end_mark <= pool->arena->offset,
+                "pool_get_const: the arena was reset below the pool");
+
     base = ptr_offset_const(pool->arena->buffer, pool->base_mark);
     p    = ptr_elem_const(base, i, pool->object_size);
-
-    require_msg(
-        ((const u8*)p >= pool->arena->buffer) &&
-        (((const u8*)p - pool->arena->buffer) < (isize)pool->end_mark),
-        "pool_get_const: address outside reserved region — pool may have been reset"
-    );
-
     return p;
 }
 
@@ -668,7 +663,8 @@ static inline usize pool_memory_reserved(const Pool* pool) { return pool ? (pool
  * @brief Returns a bytes_t view over all currently allocated objects
  *
  * Covers [base_mark, base_mark + used * object_size).
- * Non-owning — becomes invalid after pool_reset().
+ * Non-owning — becomes invalid after pool_reset(). Checks that the arena still
+ * holds the region, as pool_get() does.
  */
 /*@
   requires pool == \null || pool_invariant(pool);
@@ -678,6 +674,8 @@ static inline usize pool_memory_reserved(const Pool* pool) { return pool ? (pool
 static inline bytes_t pool_as_bytes(Pool* pool) {
     void* base;
     if (!pool || !pool->arena || (pool->used == 0u)) { return bytes_empty(); }
+    require_msg(pool->end_mark <= pool->arena->offset,
+                "pool_as_bytes: the arena was reset below the pool");
     base = ptr_offset(pool->arena->buffer, pool->base_mark);
     return bytes_from(base, pool->object_size * pool->used);
 }
@@ -693,6 +691,8 @@ static inline bytes_t pool_as_bytes(Pool* pool) {
 static inline cbytes_t pool_as_cbytes(const Pool* pool) {
     const void* base;
     if (!pool || !pool->arena || (pool->used == 0u)) { return cbytes_empty(); }
+    require_msg(pool->end_mark <= pool->arena->offset,
+                "pool_as_cbytes: the arena was reset below the pool");
     base = ptr_offset_const(pool->arena->buffer, pool->base_mark);
     return cbytes_from(base, pool->object_size * pool->used);
 }
@@ -709,6 +709,8 @@ static inline cbytes_t pool_as_cbytes(const Pool* pool) {
 static inline bytes_t pool_reserved_bytes(Pool* pool) {
     void* base;
     if (!pool || !pool->arena) { return bytes_empty(); }
+    require_msg(pool->end_mark <= pool->arena->offset,
+                "pool_reserved_bytes: the arena was reset below the pool");
     base = ptr_offset(pool->arena->buffer, pool->base_mark);
     return bytes_from(base, pool->object_size * pool->capacity);
 }
@@ -723,6 +725,8 @@ static inline bytes_t pool_reserved_bytes(Pool* pool) {
 static inline cbytes_t pool_reserved_cbytes(const Pool* pool) {
     const void* base;
     if (!pool || !pool->arena) { return cbytes_empty(); }
+    require_msg(pool->end_mark <= pool->arena->offset,
+                "pool_reserved_cbytes: the arena was reset below the pool");
     base = ptr_offset_const(pool->arena->buffer, pool->base_mark);
     return cbytes_from(base, pool->object_size * pool->capacity);
 }
@@ -734,10 +738,11 @@ static inline cbytes_t pool_reserved_cbytes(const Pool* pool) {
 /**
  * @brief Resets the pool to empty — O(1), no zeroing
  *
- * Rolls the arena back to base_mark. This releases both pool objects and
- * any arena allocations made after pool_init(). If post-init arena
- * allocations must survive, use a separate arena for the pool.
+ * Every slot can be allocated again. The region stays reserved, and the arena
+ * is left as it is: what was allocated from it after pool_init() stays.
  *
+ * @pre  the arena was not reset, or rolled back, below the pool's end: the pool
+ *       is then gone, and pool_init() makes it anew
  * @post pool->used == 0
  * @post All pointers returned by pool_alloc() / pool_get() are invalid
  *
@@ -747,7 +752,7 @@ static inline cbytes_t pool_reserved_cbytes(const Pool* pool) {
  */
 /*@
   requires pool == \null || pool_invariant(pool);
-  assigns  pool->used, *(pool->arena);
+  assigns  pool->used;
   behavior null:
     assumes pool == \null || pool->arena == \null;
     assigns \nothing;
@@ -759,48 +764,35 @@ static inline cbytes_t pool_reserved_cbytes(const Pool* pool) {
   disjoint behaviors;
 */
 static inline void pool_reset(Pool* pool) {
-    void* region;
-    usize needed;
-
     if (!pool || !pool->arena) { return; }
-    arena_reset_to(pool->arena, pool->base_mark);
+    require_msg(pool->end_mark <= pool->arena->offset,
+                "pool_reset: the arena was reset below the pool");
     pool->used = 0;
-
-    /* Re-reserve the region so subsequent allocs remain within bounds.
-     *
-     * base_mark is alignment-stable across reset: it was produced by a
-     * previous arena_alloc and is therefore already CANON_DEFAULT_ALIGN
-     * aligned, so arena_alloc inserts zero padding here and the region
-     * lands at exactly base_mark again. The pointer value is not used
-     * directly — the side effect of advancing the arena offset back to
-     * end_mark is what matters. (void) suppresses unused-variable
-     * warnings on strict compilers without affecting correctness. */
-    needed = pool->object_size * pool->capacity;
-    region = arena_alloc(pool->arena, needed);
-    ensure_msg(region != NULL,
-               "pool_reset: failed to re-reserve pool region after rollback");
-    (void)region;
-
     pool_lifetime_restamp_(pool);
 }
 
 /**
- * @brief Resets the pool and securely zeroes all allocated object memory
+ * @brief Resets the pool and securely zeroes its whole region
  *
+ * All of it, not the slots in use alone: an earlier pool_reset() leaves the
+ * bytes of the slots it frees (VERIFY-385). O(capacity * object_size).
+ *
+ * @pre  as pool_reset()'s
  * @post pool->used == 0
- * @post All previously allocated object memory is zeroed
+ * @post every byte of the region, [base_mark, end_mark), is zero
  *
  * Lifetime (CANON_LIFETIME_DEBUG): re-stamps the pool's lifetime ID, same
  * as pool_reset(). Borrows captured before this call are invalidated.
  */
 /*@
   requires pool == \null || pool_invariant(pool);
-  assigns  pool->used, *(pool->arena),
+  assigns  pool->used,
            (pool->arena->buffer)[pool->base_mark .. pool->end_mark - 1];
-  behavior null_or_empty:
-    assumes pool == \null || pool->arena == \null || pool->used == 0;
+  behavior null:
+    assumes pool == \null || pool->arena == \null;
+    assigns \nothing;
   behavior secure:
-    assumes pool != \null && pool->arena != \null && pool->used > 0;
+    assumes pool != \null && pool->arena != \null;
     ensures pool->used == 0;
     ensures pool_invariant(pool);
   complete behaviors;
@@ -809,12 +801,11 @@ static inline void pool_reset(Pool* pool) {
 static inline void pool_reset_secure(Pool* pool) {
     void* base;
 
-    if (!pool || !pool->arena || (pool->used == 0u)) {
-        pool_reset(pool);
-        return;
-    }
+    if (!pool || !pool->arena) { return; }
+    require_msg(pool->end_mark <= pool->arena->offset,
+                "pool_reset_secure: the arena was reset below the pool");
     base = ptr_offset(pool->arena->buffer, pool->base_mark);
-    mem_secure_zero(base, pool->object_size * pool->used);
+    mem_secure_zero(base, pool->object_size * pool->capacity);
     pool_reset(pool);
 }
 

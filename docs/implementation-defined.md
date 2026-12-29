@@ -230,7 +230,9 @@ GCC's RX port with its FPU, whatever the command line (VERIFY-102).
 them, 24 of the 83 it reads (VERIFY-110, `tools/finite_math_check.py`, job
 `finite-math`). Defining `CANON_ALLOW_FINITE_MATH` builds them anyway: the
 float comparators then order a NaN as a number, and the float ranges must
-be given finite bounds. MSVC defines no such macro, and is not checked.
+be given finite bounds. MSVC defines no such macro, and is not checked; nor
+does Clang define it for `-fno-honor-nans` alone, which folds `x != x` all the
+same: do not give it that option (VERIFY-385).
 
 ### 8. `#include "..."` looks beside the including file first
 
@@ -258,10 +260,12 @@ adds only the root, as the README says, was never affected.
 ### 9. `volatile` stores are kept
 
 **C**: what constitutes an access to a `volatile` object is
-implementation-defined (6.7.3p6, J.3.10). **Canon-C**: where C11's
-`memset_s` is not available, `mem_secure_zero` writes zeros through a
-`volatile u8 *`, so that the compiler keeps the stores even when nothing
-reads the buffer again. Under `CANON_LIFETIME_DEBUG` with MSVC, the
+implementation-defined (6.7.3p6, J.3.10). **Canon-C**: `mem_secure_zero`
+writes zeros through a `volatile u8 *`, so that the compiler keeps the stores
+even when nothing reads the buffer again. (Until VERIFY-385 it called C11's
+`memset_s` where the C library said to have one; that needs a macro defined
+before the first `<string.h>`, and its callers' sizes may pass the
+`RSIZE_MAX` that `memset_s` refuses.) Under `CANON_LIFETIME_DEBUG` with MSVC, the
 lifetime token's counter is a `volatile long long` incremented by
 `_InterlockedIncrement64`, or at x86, which has none, by
 `_InterlockedCompareExchange64` in a loop (VERIFY-179). **GCC**'s manual takes a store through a
@@ -326,14 +330,14 @@ them as they are.
   `rename_existing`, which expects `rename` to replace the file on POSIX
   systems and to refuse on Windows, and `file_write_all_atomic` to replace
   it on each. See "Found by the survey".
-- **Binary streams** (7.19.2p3, 7.19.9.2p3): a binary stream need not
-  support `fseek` to `SEEK_END`, and `file_read_all_arena` reads in chunks
-  when it fails; it may carry null characters appended at its end, which
-  POSIX and Windows do not add, and which would be read as part of the
-  file's text. `ftell` gives a `long`, which counts to 2 GB
-  where it has 32 bits, on Windows among others: for a longer file it fails,
-  and `file_read_all_arena` reads that in chunks too, from its start
-  (VERIFY-328).
+- **Binary streams** (7.19.2p3): a binary stream may carry null characters
+  appended at its end, which POSIX and Windows do not add, and which
+  `file_read_all_arena` would take for part of the file's text. It reads to
+  the end and asks for no size first: C does not promise that `fseek` to
+  `SEEK_END` works on a binary stream (7.19.9.2p3), and its answer is wrong
+  of a pipe, of a file that is growing, of a directory, and of Linux's files
+  under `/proc`, whose size reads 0 (until VERIFY-385 it did ask, and gave
+  `""` for the last).
 - **`util/stopwatch.h`'s clocks**: `QueryPerformanceCounter` on Windows,
   `clock_gettime(CLOCK_MONOTONIC)` elsewhere, with the system's resolution
   and origin.

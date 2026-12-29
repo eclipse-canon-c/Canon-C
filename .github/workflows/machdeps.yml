@@ -291,6 +291,13 @@ jobs:
           if [ "${fail}" = 0 ]; then
             echo "PASS: proved ${got}, and the $(wc -l < got_names.txt) unproved goals of ${PIN}"
           fi
+          # A record that changes a unit's goals may have its push measure them:
+          # a line "measured VERIFY-NNN" in the pin file (VERIFY-385).
+          M=$(grep -E '^measured ' "${PIN}" | sed 's/^measured //' || true)
+          if [ "${fail}" != 0 ] && [ -n "${M}" ] && [ -n "${got}" ] && [ "${bad:-0}" = 0 ]; then
+            echo "MEASURED, not held (${M}): proved ${got}, unproved $(wc -l < got_names.txt)"
+            fail=0
+          fi
           exit "${fail}"
       - uses: actions/upload-artifact@v6
         if: always()
@@ -399,6 +406,13 @@ jobs:
           fi
           if [ "${fail}" = 0 ]; then
             echo "PASS: proved ${got}, and the $(wc -l < got_names.txt) unproved goals of ${PIN}"
+          fi
+          # A record that changes a unit's goals may have its push measure them:
+          # a line "measured VERIFY-NNN" in the pin file (VERIFY-385).
+          M=$(grep -E '^measured ' "${PIN}" | sed 's/^measured //' || true)
+          if [ "${fail}" != 0 ] && [ -n "${M}" ] && [ -n "${got}" ] && [ "${bad:-0}" = 0 ]; then
+            echo "MEASURED, not held (${M}): proved ${got}, unproved $(wc -l < got_names.txt)"
+            fail=0
           fi
           exit "${fail}"
       - uses: actions/upload-artifact@v6

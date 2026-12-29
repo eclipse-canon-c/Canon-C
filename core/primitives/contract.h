@@ -430,7 +430,11 @@ static inline CANON_CONTRACT_NORETURN_ void contract_fail_(
 #if !defined(CANON_NO_GNU_EXTENSIONS) && defined(__GNUC__)
     __builtin_trap();
 #else
-    for (;;) { }
+    /* C++ lets a compiler take a loop without a side effect to end, and Clang
+     * then runs on into the code that follows. A volatile access is a side
+     * effect, in C and in C++ (VERIFY-385). */
+    volatile unsigned int stopped_ = 0u;
+    for (;;) { stopped_ = stopped_ + 1u; }
 #endif
 #else
     canon_contract_handler(file, line, func, expr, msg);
@@ -702,7 +706,10 @@ static inline CANON_CONTRACT_NORETURN_ void contract_fail_(
  * or configuration values. Never disabled by any flag.
  *
  * Expands to _Static_assert in C11 and later, to static_assert in C++, and
- * in C99 to a negative-size array typedef, a compile error on failure.
+ * in C99 to a struct whose bit-field has a negative width, a compile error,
+ * where cond is false. Each refuses a cond that is not a constant expression
+ * too; C99's was an array typedef until VERIFY-385, which inside a function took
+ * such a cond for a variable length and passed.
  *
  * @param cond Compile-time constant expression
  * @param msg  Identifier-safe message (no spaces — appears in compiler error)
@@ -717,9 +724,9 @@ static inline CANON_CONTRACT_NORETURN_ void contract_fail_(
     #define static_require(cond, msg) static_assert(cond, #msg)
 #elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L
     #define static_require(cond, msg) _Static_assert(cond, #msg)
-#else /* C99: a negative-size array produces a compile error */
+#else /* C99: a bit-field's width must be a constant, and not negative */
     #define static_require(cond, msg) \
-        typedef char static_assert_##msg[(cond) ? 1 : -1]
+        struct static_assert_##msg { unsigned int holds_ : (cond) ? 1 : -1; }
 #endif
 
 /* ============================================================================

@@ -76,17 +76,17 @@
  *     consecutive constructor calls, and two DynStrings would have one
  *     ID, breaking invalidation on subsequent struct
  *     copies or swaps.
- *   - dynstring_ensure_capacity() and dynstring_shrink_to_fit() RESTAMP the
- *     lifetime ID conditionally — only when realloc actually moves the
- *     buffer. The text appends (append, append_fmt, append_n) restamp
- *     whenever they grow: they allocate anew and free the old buffer after
- *     writing, since their source may lie in it (VERIFY-053). Operations that don't trigger reallocation (append when cap
- *     is sufficient, clear, truncate) do NOT restamp because the buffer
+ *   - dynstring_ensure_capacity() RESTAMPS the lifetime ID only when realloc
+ *     actually moves the buffer. dynstring_shrink_to_fit() restamps whenever
+ *     it gives bytes back, moved or not: the tail it frees may be handed to
+ *     someone else (VERIFY-385). The text appends (append, append_fmt,
+ *     append_n) restamp whenever they grow: they allocate anew and free the
+ *     old buffer after writing, since their source may lie in it
+ *     (VERIFY-053). Operations that don't trigger reallocation (append when
+ *     cap is sufficient, clear, truncate) do NOT restamp because the buffer
  *     address is unchanged and existing borrows remain valid.
- *   - Restamp draws a fresh id from the per-TU counter — guaranteed
- *     distinct from any prior id within the TU. Previously the restamp
- *     XOR'd a constant into the id, which could cycle (x ^ K ^ K == x)
- *     across grow-then-shrink and spuriously re-validate a stale borrow.
+ *   - Restamp draws a fresh id, one that no owner has had (core/primitives/
+ *     lifetime.h).
  *   - dynstring_free() CLOSES the lifetime (lt.open = false). Any borrow
  *     that captured this DynString's ID will fire require_msg via
  *     lifetime_assert_valid() on the next read.
@@ -162,7 +162,7 @@
    Branch hint helpers
    ════════════════════════════════════════════════════════════════════════════ */
 
-#if defined(__GNUC__) || defined(__clang__)
+#if (defined(__GNUC__) || defined(__clang__)) && !defined(CANON_NO_GNU_EXTENSIONS)
     #define DYNSTRING_LIKELY(x) __builtin_expect(!!(x), 1)
     #define DYNSTRING_UNLIKELY(x) __builtin_expect(!!(x), 0)
 #else
@@ -321,6 +321,11 @@ static inline bool dynstring_grow_detached_(DynString* s, usize min_cap,
     usize new_cap = dynstring_next_cap_(s, min_cap);
     /* cppcheck-suppress misra-c2012-21.3 ; MISRA-DEV-015 */
     char* new_data = (char*)malloc(new_cap);
+    if ((new_data == NULL) && (new_cap > min_cap)) {
+        new_cap  = min_cap;   /* not twice the room: what is needed (VERIFY-385) */
+        /* cppcheck-suppress misra-c2012-21.3 ; MISRA-DEV-015 */
+        new_data = (char*)malloc(new_cap);
+    }
     if (!new_data) { return false; }
     if (s->data != NULL) {
         mem_copy(new_data, s->data, s->len + 1u);
@@ -338,8 +343,8 @@ static inline bool dynstring_grow_detached_(DynString* s, usize min_cap,
  * @brief Ensures the buffer has at least min_cap bytes of capacity
  *
  * Uses 2× doubling strategy. If current cap is 0, starts at
- * DYNSTRING_INITIAL_CAPACITY. If doubling is still insufficient,
- * uses min_cap directly.
+ * DYNSTRING_INITIAL_CAPACITY. If doubling is still insufficient, or the
+ * heap has no room for the double, uses min_cap directly.
  *
  * @param s DynString to grow
  * @param min_cap Minimum required capacity (including null terminator)
@@ -368,6 +373,11 @@ static inline bool dynstring_ensure_capacity(DynString* s, usize min_cap) {
     char* old_data = s->data;
     /* cppcheck-suppress misra-c2012-21.3 ; MISRA-DEV-015 */
     char* new_data = (char*)realloc(s->data, new_cap);
+    if ((new_data == NULL) && (new_cap > min_cap)) {
+        new_cap  = min_cap;   /* not twice the room: what is needed (VERIFY-385) */
+        /* cppcheck-suppress misra-c2012-21.3 ; MISRA-DEV-015 */
+        new_data = (char*)realloc(s->data, new_cap);
+    }
     if (!new_data) { return false; }
 
     /* VERIFY-053 C7: a first allocation holds the empty string, so that
@@ -559,8 +569,10 @@ static inline const char* dynstring_str(const DynString* s) {
  *
  * @note May allocate heap memory.
  *
- * str may point into s's own buffer (dynstring_str(s) included): when the
- * append grows, the old buffer is freed only after the copy (VERIFY-053 C6).
+ * str may point into s's own buffer (dynstring_str(s) included, and what an
+ * earlier truncate or clear left past the end): when the append grows, the old
+ * buffer is freed only after the copy (VERIFY-053 C6), and when it does not,
+ * the copy allows an overlap.
  *
  * Lifetime (CANON_LIFETIME_DEBUG): if growth was triggered, the buffer
  * always moves (a new allocation, the old freed after the copy) and the
@@ -583,7 +595,7 @@ static inline bool dynstring_append(DynString* s, const char* str) {
         return false;
     }
 
-    mem_copy(s->data + s->len, str, add_len);
+    mem_move(s->data + s->len, str, add_len);   /* str may lie past the end (VERIFY-385) */
     s->len += add_len;
     s->data[s->len] = '\0';
     /* cppcheck-suppress misra-c2012-21.3 ; MISRA-DEV-015 */
@@ -626,7 +638,10 @@ static inline bool dynstring_append_char(DynString* s, char c) {
 /**
  * @brief Appends formatted text (printf-style), growing if needed
  *
- * Uses vsnprintf internally — two passes (measure then write).
+ * Uses vsnprintf internally — two passes (measure then write). The text is
+ * written one byte past its place and moved down, for the first byte of its
+ * place is the '\0' of s's own text, which an argument may still need: s keeps
+ * room for that one byte more than the text takes.
  *
  * @param s DynString to append to
  * @param fmt printf-style format string
@@ -638,8 +653,12 @@ static inline bool dynstring_append_char(DynString* s, char c) {
  *
  * @note May allocate heap memory.
  *
- * The source may point into s's own buffer: when the append grows, the
- * old buffer is freed only after the write (VERIFY-053 C6).
+ * fmt and the arguments may point into s's own text, dynstring_str(s)
+ * included: when the append grows, the old buffer is freed only after the
+ * write (VERIFY-053 C6), and when it does not, the text and its '\0' stay as
+ * they are until the write is done (VERIFY-385: before, "<%s>" of s's own text
+ * gave wrong text, or none). They must not point past that '\0', at what a
+ * truncate left there.
  *
  * Lifetime (CANON_LIFETIME_DEBUG): same as dynstring_append — restamps
  * when the append grows.
@@ -648,7 +667,7 @@ static inline bool dynstring_append_char(DynString* s, char c) {
  * - Time: O(n) where n = formatted string length — two vsnprintf passes
  * - Space: May allocate up to 2× current capacity
  */
-static inline bool dynstring_append_fmt(DynString* s, const char* fmt, ...) {
+static inline CANON_PRINTF_(2, 3) bool dynstring_append_fmt(DynString* s, const char* fmt, ...) {
     if (!s || !fmt) { return false; }
 
     va_list args;
@@ -658,22 +677,24 @@ static inline bool dynstring_append_fmt(DynString* s, const char* fmt, ...) {
 
     if (needed < 0) { return false; }
 
-    usize required_cap = s->len + (usize)needed + 1u;
+    usize required_cap = s->len + (usize)needed + 2u;
     char* old_ = NULL;
     if (!dynstring_grow_detached_(s, required_cap, &old_)) { return false; }
 
+    /* Behind the '\0' of s's text, which stays readable. The size is the
+     * text's, not the whole room, for vsnprintf may refuse one over INT_MAX
+     * (VERIFY-031 G2). */
+    char* end = s->data + s->len;
     va_start(args, fmt);
-    int written = vsnprintf(s->data + s->len, s->cap - s->len, fmt, args);
+    int written = vsnprintf(end + 1, (usize)needed + 1u, fmt, args);
     va_end(args);
     /* cppcheck-suppress misra-c2012-21.3 ; MISRA-DEV-015 */
     free(old_);   /* after the write: an argument may have pointed into it */
 
-    if ((written < 0) || (written != needed)) {
-        s->data[s->len] = '\0';   /* the string stays as it was */
-        return false;
-    }
+    if (written != needed) { return false; }   /* s's text is as it was */
 
-    s->len += (usize)written;
+    mem_move(end, end + 1, (usize)needed + 1u);
+    s->len += (usize)needed;
     return true;
 }
 
@@ -712,7 +733,7 @@ static inline bool dynstring_append_n(DynString* s, const char* str, usize n) {
     char* old_ = NULL;
     if (!dynstring_grow_detached_(s, required_cap, &old_)) { return false; }
 
-    mem_copy(s->data + s->len, str, actual_len);
+    mem_move(s->data + s->len, str, actual_len);   /* as dynstring_append */
     s->len += actual_len;
     s->data[s->len] = '\0';
     /* cppcheck-suppress misra-c2012-21.3 ; MISRA-DEV-015 */
@@ -820,9 +841,10 @@ static inline bool dynstring_reserve(DynString* s, usize min_cap) {
  *     lifetime ID. The container is recycled to an empty state —
  *     subsequent operations work normally (append will grow from zero).
  *     lt.open stays true.
- *   - If len > 0 and realloc moves the buffer: RESTAMPS.
- *   - If len > 0 and realloc returns the same address (or cap was
- *     already equal to len + 1): lifetime ID is preserved.
+ *   - If len > 0 and the buffer gets smaller: RESTAMPS, moved or not. The
+ *     tail given back may be handed to someone else, and a borrow may cover
+ *     it (VERIFY-385: before, only a buffer that moved was restamped).
+ *   - If cap was already equal to len + 1: lifetime ID is preserved.
  *
  * Performance:
  * - Time: O(len) — realloc
@@ -843,16 +865,13 @@ static inline bool dynstring_shrink_to_fit(DynString* s) {
     if (s->cap == (s->len + 1u)) { return true; }  /* already minimal */
 
     usize new_cap = s->len + 1u;
-    char* old_data = s->data;
     /* cppcheck-suppress misra-c2012-21.3 ; MISRA-DEV-015 */
     char* new_data = (char*)realloc(s->data, new_cap);
     if (!new_data) { return false; }
 
     s->data = new_data;
     s->cap = new_cap;
-    if (new_data != old_data) {
-        dynstring_lifetime_restamp_(s);
-    }
+    dynstring_lifetime_restamp_(s);
     return true;
 }
 

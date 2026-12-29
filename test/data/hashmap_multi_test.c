@@ -34,15 +34,18 @@
 #include "core/primitives/types.h"
 #include "semantics/option/option.h"
 #include "data/vec/vec.h"
+#include "data/stringbuf.h"
 
 #include <stdio.h>
 #include <string.h>
 
 
+/* hashmap.h's recipe */
 static u64 hash_u64(const u64* k, void* ctx)
 {
     (void)ctx;
     u64 h = *k * 11400714819323198485ULL;
+    h ^= h >> 32;
     return h ? h : 1u;
 }
 static bool eq_u64(const u64* a, const u64* b, void* ctx) { (void)ctx; return *a == *b; }
@@ -58,13 +61,22 @@ static bool eq_u32(const u32* a, const u32* b, void* ctx) { (void)ctx; return *a
 /* The vec types the range extension pushes into */
 #include "test/support/hashmap_vecs.h"
 
+static bool fmt_u64(StringBuf* sb, const u64* v) { return stringbuf_append_fmt(sb, "%lu", (unsigned long)*v); }
+static bool fmt_u32(StringBuf* sb, const u32* v) { return stringbuf_append_fmt(sb, "%lu", (unsigned long)*v); }
+static bool fmt_int(StringBuf* sb, const int* v) { return stringbuf_append_fmt(sb, "%d", *v); }
+
 /* First map: u64 -> int, the default names */
 #define HASHMAP_KEY_TYPE u64
 #define HASHMAP_VAL_TYPE int
 #define HASHMAP_HASH_FN  hash_u64
 #define HASHMAP_EQ_FN    eq_u64
+#define HASHMAP_FMT_KEY_FN fmt_u64
+#define HASHMAP_FMT_VAL_FN fmt_int
 #include "data/hashmap/hashmap.h"
 #include "data/hashmap/hashmap_range.h"
+#include "data/hashmap/hashmap_fmt.h"
+#undef HASHMAP_FMT_KEY_FN
+#undef HASHMAP_FMT_VAL_FN
 #undef HASHMAP_KEY_TYPE
 #undef HASHMAP_VAL_TYPE
 #undef HASHMAP_HASH_FN
@@ -80,8 +92,11 @@ static bool eq_u32(const u32* a, const u32* b, void* ctx) { (void)ctx; return *a
 #define HASHMAP_EQ_FN     eq_u32
 #define HASHMAP_TYPE_NAME map_u32_u64
 #define HASHMAP_FN(name)  map_u32_u64_##name
+#define HASHMAP_FMT_KEY_FN fmt_u32
+#define HASHMAP_FMT_VAL_FN fmt_u64
 #include "data/hashmap/hashmap.h"
 #include "data/hashmap/hashmap_range.h"
+#include "data/hashmap/hashmap_fmt.h"
 
 static int g_failed = 0;
 #define EXPECT(cond)                                                  \
@@ -142,10 +157,66 @@ static void test_second_map_range(void)
     EXPECT(vec_u32_len(&keys) == 3);
 }
 
+/* Each map's own to_stringbuf (VERIFY-385: the second include made none). */
+static void test_both_maps_have_a_text(void)
+{
+    static hashmap_slot     b1[4];
+    static map_u32_u64_slot b2[4];
+    hashmap     m1;
+    map_u32_u64 m2;
+    char        text[160];
+    StringBuf   sb;
+    const u64 k1 = 7u;
+    const int v1 = -3;
+    const u32 k2 = 8u;
+    const u64 v2 = 90u;
+    if (!result__Bool_Error_is_ok(hashmap_init(&m1, bytes_from(b1, sizeof b1), 4, NULL)) ||
+        !result__Bool_Error_is_ok(map_u32_u64_init(&m2, bytes_from(b2, sizeof b2), 4, NULL))) {
+        EXPECT(false);   /* init failed */
+        return;
+    }
+    stringbuf_init_buffer(&sb, text, sizeof text);
+    EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m1, &k1, &v1)));
+    EXPECT(result__Bool_Error_is_ok(map_u32_u64_insert(&m2, &k2, &v2)));
+    EXPECT(hashmap_to_stringbuf(&sb, &m1));
+    EXPECT(strstr(stringbuf_str(&sb), "[7] => -3") != NULL);
+    stringbuf_clear(&sb);
+    EXPECT(map_u32_u64_to_stringbuf(&sb, &m2));
+    EXPECT(strstr(stringbuf_str(&sb), "[8] => 90") != NULL);
+}
+
+/* Keys whose low bits are all the same, page addresses: the recipe spreads
+ * them over the map (VERIFY-385: without its shift all had one home slot, and
+ * the last was found after 63 others). */
+static void test_recipe_spreads_multiples(void)
+{
+    static hashmap_slot b[256];
+    hashmap m;
+    u64     k;
+    u32     most = 0u;
+    usize   i;
+    if (!result__Bool_Error_is_ok(hashmap_init(&m, bytes_from(b, sizeof b), 256, NULL))) {
+        EXPECT(false);   /* init failed */
+        return;
+    }
+    for (k = 1u; k <= 64u; k++) {
+        const u64 page  = k * 4096u;
+        const int value = (int)k;
+        EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m, &page, &value)));
+    }
+    for (i = 0; i < 256u; i++) {
+        if (b[i].occupied && (b[i].psl > most)) { most = b[i].psl; }
+    }
+    EXPECT(hashmap_len(&m) == 64u);
+    EXPECT(most <= 8u);
+}
+
 int main(void)
 {
     test_two_maps();
     test_second_map_range();
+    test_both_maps_have_a_text();
+    test_recipe_spreads_multiples();
     if (g_failed == 0) {
         printf("OK  hashmap_multi_test  (all assertions passed)\n");
         return 0;

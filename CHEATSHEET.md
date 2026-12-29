@@ -360,7 +360,9 @@ require_msg(v >= CANON_I8_MIN && v <= CANON_I8_MAX, "level out of i8 range");
 i8 level = (i8)v;      /* provably in range past this point */
 ```
 > Buys you: an out-of-range narrowing is caught at the boundary instead of
-> silently wrapping. Use `require_msg`, **not** `ensure_msg` — this guards an
+> silently wrapping. Of an unsigned `v`, test the upper limit alone: compared
+> with a `u32` or a `u64`, `CANON_I8_MIN` becomes a large number, and the lower
+> test refuses every value. Use `require_msg`, **not** `ensure_msg` — this guards an
 > input and must survive release builds; `ensure_msg` is compiled out under
 > `NDEBUG` unless `CANON_STRICT` is set. `require_msg` is itself compiled out
 > only under `-DCANON_NO_REQUIRE`, once the range is formally proved, so the
@@ -477,11 +479,10 @@ void f(void* p) {
 > `char*`/`u8*` view needs only the NULL guard, since byte access has no
 > alignment requirement.
 >
-> Note: `ALIGN_OF` uses C11 `_Alignof` where available and an `offsetof`
-> fallback on C99, which defines a type inside `offsetof`: Clang's
-> `-Wpedantic` reports it (`-Wgnu-offsetof-extensions`), and MSVC's C4116 —
-> harmless, but expected. Compile as C11 to silence it; the check that
-> builds this block does.
+> Note: `ALIGN_OF` is C11's `_Alignof`, and at C99 the compiler's own operator
+> (GCC, Clang, MSVC). Only with `CANON_NO_GNU_EXTENSIONS` at C99 is it an
+> `offsetof` of a type defined inside it, which Clang's `-Wpedantic` reports
+> (`-Wgnu-offsetof-extensions`) — harmless, but expected.
 
 </details>
 
@@ -744,8 +745,9 @@ i32 score_of(const Entry* table, usize n, u64 id) {
 ```c
 /* SAFE — hashmap.h, told its key and value before it is included */
 static u64 hash_id(const u64* key, void* ctx) {
-    const u64 h = *key * 11400714819323198485u;
+    u64 h = *key * 11400714819323198485u;
     (void)ctx;
+    h ^= h >> 32;                      /* the slot is taken from the low bits */
     return (h == 0u) ? 1u : h;         /* 0 marks an empty slot */
 }
 static bool same_id(const u64* a, const u64* b, void* ctx) {
@@ -1811,9 +1813,11 @@ if (!checked_add_isize(a, b, &sum)) {
 >
 > There is **no fixed-width signed** variant (`_i8` … `_i64`) in `checked.h`
 > (`saturating.h` has them, but it clamps; case 4). To overflow-check
-> narrow signed arithmetic, do the checked op in `isize`, then narrow the
-> result with a range guard (see [`Variable definition`](#c-var) case 3). If you
-> find yourself needing this often, it usually means the value wants to live in
+> signed arithmetic narrower than `isize`, do the checked op in `isize`, then
+> narrow the result with a range guard (see [`Variable definition`](#c-var)
+> case 3). `i64` is wider than `isize` on a target of 32 bits: there, compare
+> before you add (`b > 0 && a > CANON_I64_MAX - b`). If you find yourself
+> needing this often, it usually means the value wants to live in
 > `isize`/`usize` in the first place.
 >
 > **Critical:** on overflow the function still writes `*result` (with the
@@ -3625,7 +3629,8 @@ Diag diag = diag_init();
 if (!load_config(raw, &cfg, &diag)) { diag_print(&diag, stderr); }
 ```
 > Buys you: the first cause and each step up from it, with its file and
-> line, and no heap: a `Diag` holds 8 lines (`DIAG_MAX_FRAMES`).
+> line, and no heap: a `Diag` holds 8 lines (`DIAG_MAX_FRAMES`), and keeps the
+> first cause and the newest where there are more.
 > `diag_render` writes the text into a buffer, where there is no `stderr`.
 
 </details>
@@ -4267,7 +4272,9 @@ if (!cstr_concat_into(path, sizeof path, dir, name)) {
     /* too long: path unchanged */
 }
 ```
-> Buys you: no write past the buffer, and no half-built path.
+> Buys you: no write past the buffer, and no half-built path. To append, as
+> `strcat` does, give the buffer as the first string too:
+> `cstr_concat_into(path, sizeof path, path, ".cfg")`.
 
 </details>
 

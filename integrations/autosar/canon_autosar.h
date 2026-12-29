@@ -101,27 +101,27 @@
    THE PLATFORM'S TYPES AND CANON-C'S: THE SAME WIDTHS AND SIGNEDNESS
    ============================================================================ */
 
-/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+/* cppcheck-suppress misra-c2012-2.4 ; MISRA-DEV-017 */
 static_require((sizeof(uint8)  == sizeof(u8))  && ((uint8)-1  > (uint8)0),  canon_autosar_uint8_is_u8);
-/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+/* cppcheck-suppress misra-c2012-2.4 ; MISRA-DEV-017 */
 static_require((sizeof(uint16) == sizeof(u16)) && ((uint16)-1 > (uint16)0), canon_autosar_uint16_is_u16);
-/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+/* cppcheck-suppress misra-c2012-2.4 ; MISRA-DEV-017 */
 static_require((sizeof(uint32) == sizeof(u32)) && ((uint32)-1 > (uint32)0), canon_autosar_uint32_is_u32);
-/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+/* cppcheck-suppress misra-c2012-2.4 ; MISRA-DEV-017 */
 static_require((sizeof(sint8)  == sizeof(i8))  && ((sint8)-1  < (sint8)0),  canon_autosar_sint8_is_i8);
-/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+/* cppcheck-suppress misra-c2012-2.4 ; MISRA-DEV-017 */
 static_require((sizeof(sint16) == sizeof(i16)) && ((sint16)-1 < (sint16)0), canon_autosar_sint16_is_i16);
-/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+/* cppcheck-suppress misra-c2012-2.4 ; MISRA-DEV-017 */
 static_require((sizeof(sint32) == sizeof(i32)) && ((sint32)-1 < (sint32)0), canon_autosar_sint32_is_i32);
 #ifndef CANON_AUTOSAR_NO_64BIT_TYPES
-/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+/* cppcheck-suppress misra-c2012-2.4 ; MISRA-DEV-017 */
 static_require((sizeof(uint64) == sizeof(u64)) && ((uint64)-1 > (uint64)0), canon_autosar_uint64_is_u64);
-/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+/* cppcheck-suppress misra-c2012-2.4 ; MISRA-DEV-017 */
 static_require((sizeof(sint64) == sizeof(i64)) && ((sint64)-1 < (sint64)0), canon_autosar_sint64_is_i64);
 #endif
-/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+/* cppcheck-suppress misra-c2012-2.4 ; MISRA-DEV-017 */
 static_require(sizeof(float32) == sizeof(f32), canon_autosar_float32_is_f32);
-/* cppcheck-suppress misra-c2012-2.3 ; MISRA-DEV-017 */
+/* cppcheck-suppress misra-c2012-2.4 ; MISRA-DEV-017 */
 static_require(sizeof(float64) == sizeof(f64), canon_autosar_float64_is_f64);
 
 /* ============================================================================
@@ -165,7 +165,7 @@ static inline bool canon_autosar_bool(boolean b) {
  *
  * Declared here, defined by the project.
  */
-void canon_autosar_safe_state(void);
+CANON_C_LINKAGE_ void canon_autosar_safe_state(void);
 
 /**
  * @brief Canon-C's contract handler for an AUTOSAR build.

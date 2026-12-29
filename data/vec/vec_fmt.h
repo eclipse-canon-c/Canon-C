@@ -67,9 +67,11 @@
  *
  * Usage — format a vec_int into a StringBuf:
  * ```c
+ * #include "semantics/option/option.h"
  * #include "data/vec/vec.h"
  * #include "data/vec/vec_fmt.h"
  *
+ * CANON_OPTION(int)
  * DEFINE_VEC(static inline, int)
  * DEFINE_VEC_FMT(static inline, int)
  *

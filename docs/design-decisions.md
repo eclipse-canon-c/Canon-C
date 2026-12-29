@@ -193,13 +193,13 @@ every build.
 | `Arena`          | 1     | Yes                      | `arena_init`                                  | `arena_reset`, `arena_reset_secure` — per-TU counter (see OWN-002)                                               | —                                     | The generator (OWN-004); per-TU counter since CI #944 (OWN-002)                                            |
 | `Pool`           | 1     | Yes                      | `pool_init` (on success only)                 | `pool_reset`, `pool_reset_secure` — per-TU counter (see OWN-002)                                                 | —                                     | The generator (OWN-004); per-TU counter since CI #944 (OWN-002)                                            |
 | `Region`         | 1     | No — separate `id`, `open` fields | `region_begin`                                | —                                                                                                                | `region_end`                          | With the flag, the generator; without it, its own address (OWN-004)                                        |
-| `vec_T`          | 3a    | Yes                      | `vec_T_init`, `vec_T_alloc`                   | Struct copy / `vec_T_swap` (swap exchanges the `lt` field along with everything else)                            | `vec_T_free` (heap-backed only)       | The generator (OWN-004)                                                                                    |
-| `deque_T`        | 3a    | Yes                      | `deque_T_init`                                | Struct copy / `deque_T_swap`                                                                                     | —                                     | The generator (OWN-004)                                                                                    |
+| `vec_T`          | 3a    | Yes                      | `vec_T_init`, `vec_T_alloc`                   | Being overwritten by another struct, as in `vec_T_swap`, which exchanges `lt` along with everything else. A copy made of it restamps neither (§4) | `vec_T_free` (heap-backed only)       | The generator (OWN-004)                                                                                    |
+| `deque_T`        | 3a    | Yes                      | `deque_T_init`                                | As `vec_T`'s, by `deque_T_swap`                                                                                    | —                                     | The generator (OWN-004)                                                                                    |
 | `pq_T`           | 3b    | Yes (via inner PQ)       | `pq_T_init`                                   | Every successful `push` / `pop` / `remove_at` / `heapify`; error paths preserve `id`; internal helpers don't restamp | —                                 | The generator (OWN-004)                                                                                    |
 | `hashmap`        | 3b    | Yes                      | `hashmap_init`                                | Every successful `insert` / `remove` / `clear`; error paths preserve `id` (Robin Hood backward-shift may move adjacent slots) | —                          | The generator (OWN-004), shared across `hashmap` instantiations via the `CANON_HM_LIFETIME_NEXT_ID_DEFINED` guard|
-| `dynvec_T`       | 2     | Yes                      | `dynvec_T_init`, `dynvec_T_with_capacity`     | `realloc` actually relocating the buffer (`new_data != old_data` inside `grow` and `shrink_to_fit`)              | `dynvec_T_free`                       | The generator (OWN-004); per-TU counter since CI #933 (see §5)                                             |
-| `dynstring`      | 2     | Yes                      | `dynstring_init`, `dynstring_with_capacity`, `dynstring_from` | `realloc` actually relocating the buffer (inside `ensure_capacity` and `shrink_to_fit`); and every growth of `append` / `append_fmt` / `append_n`, which allocate anew and free the old buffer after writing (VERIFY-053)         | `dynstring_free`                      | The generator (OWN-004); per-TU counter since CI #935 (see §5)                                             |
-| `smallvec_T`     | 2     | Yes                      | `smallvec_T_init`, `smallvec_T_init_arena`    | Spill from inline to heap or arena — unconditional; happens at most once per instance                            | `smallvec_T_free` (close-then-reinit) | The generator (OWN-004); per-TU counter since CI #934 (see §5)                                             |
+| `dynvec_T`       | 2     | Yes                      | `dynvec_T_init`, `dynvec_T_with_capacity`     | `realloc` actually relocating the buffer (`new_data != old_data` inside `grow`); every `shrink_to_fit` that gives elements back (VERIFY-385) | `dynvec_T_free`                       | The generator (OWN-004); per-TU counter since CI #933 (see §5)                                             |
+| `dynstring`      | 2     | Yes                      | `dynstring_init`, `dynstring_with_capacity`, `dynstring_from` | `realloc` actually relocating the buffer (inside `ensure_capacity`); every `shrink_to_fit` that gives room back (VERIFY-385); and every growth of `append` / `append_fmt` / `append_n`, which allocate anew and free the old buffer after writing (VERIFY-053)         | `dynstring_free`                      | The generator (OWN-004); per-TU counter since CI #935 (see §5)                                             |
+| `smallvec_T`     | 2     | Yes                      | `smallvec_T_init`, `smallvec_T_init_arena`    | Spill from inline to heap or arena — unconditional; at most once between two `smallvec_T_free`                    | `smallvec_T_free` (close-then-reinit) | The generator (OWN-004); per-TU counter since CI #934 (see §5)                                             |
 | `Bitset`         | 5     | Yes                      | `bitset_init`                                 | —                                                                                                                | `bitset_close`                        | The generator (OWN-004)                                                                                    |
 | `StringBuf`      | 5     | Yes                      | `stringbuf_init_arena`, `stringbuf_init_buffer` | —                                                                                                              | `stringbuf_close`                     | The generator (OWN-004)                                                                                    |
 
@@ -217,14 +217,17 @@ every build.
   pool is still live, the pool's reserved region is gone but the pool's
   `lt.id` is unchanged. This is caller error and out of scope for
   pool's lifetime tracking."* Use a dedicated arena for the pool if
-  this matters.
+  this matters. The pool itself notices, in every build with contracts,
+  while the arena's offset is below its region's end, and says "the arena
+  was reset below the pool" (VERIFY-385).
 - **`StringBuf`'s arena variant does not track its arena's lifetime.**
   When initialized via `stringbuf_init_arena`, the StringBuf's `lt`
   catches `stringbuf_close`; the Arena's `lt` catches `arena_reset`.
   Capture both if both bug classes matter.
 - **`arena_reset_to(mark)` does not touch the lifetime ID.** Borrows
   allocated before the mark must remain valid through rollback by the
-  rollback contract. `borrow_test.c` pins this via
+  rollback contract. `arena_reset` and `arena_reset_secure` restamp an
+  arena rolled back to 0 too, though it is empty (VERIFY-385). `borrow_test.c` pins this via
   `test_lifetime_get_after_reset_to_silent`.
 - **Borrows that propagate lifetimes do so explicitly.**
   `BORROW_LT_INHERIT_` (in `semantics/borrow.h`) carries `source_lt`
@@ -286,9 +289,19 @@ Each is documented in the relevant header docblock.
   pool's reserved region but does not change the pool's `lt.id`. See
   `pool.h` note quoted in §3. The recommendation is a dedicated arena
   per pool if this matters.
-- **Arena reset under a `stringbuf_init_arena`-backed StringBuf.** Same
-  pattern: the StringBuf's `lt` is independent of the Arena's `lt`.
-  Capture both if needed.
+- **The end of memory a container was given.** A container's `lt` tells of
+  the container, never of the memory under it: a StringBuf from
+  `stringbuf_init_arena`, a `vec_T` from `vec_T_arena_alloc`, a
+  `smallvec_T` from `smallvec_T_init_arena` that has spilled, and any
+  container over a caller's buffer. After `arena_reset` a borrow stamped
+  with the container's `lt` still passes. Stamp such a borrow with the
+  Arena's `lt`, or keep one of each.
+- **A move by struct copy, then the end of the copy.** `m = v;` copies the
+  token with the rest: both have one ID, and both are open. `vec_T_free(&m)`,
+  or a growth of `m`, closes or restamps `m`'s, and a borrow stamped with
+  `v`'s passes. So it is for `deque_T`, `dynvec_T`, `dynstring` and
+  `smallvec_T`. After a move use `m` alone, and take the borrows anew from
+  it.
 - **Two-reset cycles on `Arena` and `Pool`.** *Historical, closed by
   OWN-002.* The original Phase 1 restamp was XOR with the constant
   `0x9E3779B97F4A7C15ULL`. Two consecutive resets cycled the ID back

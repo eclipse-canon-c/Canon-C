@@ -34,7 +34,7 @@
  * - Type-safe via macros (one concrete struct per (T,E) pair)
  * - Header-only by default, supports separate compilation
  * - Chainable & composable (map, and_then, or_else, and, or, etc.)
- * - Panic/unwrap only in debug builds unless CANON_STRICT is defined
+ * - Panic/unwrap in every build, unless CANON_NO_REQUIRE (see "Panic contract")
  *
  * Portability:
  * ────────────────────────────────────────────────────────────────────────────
@@ -70,10 +70,11 @@
  * unwrap(), unwrap_err(), and expect() call require() from contract.h on
  * violation. The exact behavior is controlled by build flags:
  *
- *   Default:           calls canon_contract_handler → abort()
- *   Custom handler:    contract_set_handler(my_fn) replaces abort()
- *   CANON_STRICT:      require() always-on even in release builds
- *   CANON_NO_REQUIRE:  require() compiled out (only when formally verified)
+ *   Default:           calls canon_contract_handler → abort(), in debug and
+ *                      in release builds
+ *   Custom handler:    contract_set_handler(my_fn), called before abort()
+ *   CANON_NO_REQUIRE:  require() compiled out (only when formally verified):
+ *                      all three then read the other member of the union
  *
  * Install a custom handler before using unwrap/expect in production:
  *
@@ -97,7 +98,7 @@
  * ✓ Use TRY_UNWRAP for inline value extraction with propagation (GNU C / C23)
  * ✓ Prefer get_ok / get_err or unwrap_or over raw unwrap in production
  * ✓ Use expect() with descriptive messages for invariant violations
- * ✓ Use and_then() for type-changing transforms (see map() note below)
+ * ✓ Change the value's type by hand: test, unwrap, construct (see map() note below)
  * ✓ Combine with Option<T> when distinguishing "no value" vs "error"
  *
  * Anti-patterns to avoid:
@@ -107,17 +108,18 @@
  * ✗ Don't use Result<bool, E> when Option<E> would be clearer
  * ✗ Don't pass NULL to get_ok() or get_err()
  *
- * map() same-type restriction:
+ * map() and and_then() keep the type:
  * ────────────────────────────────────────────────────────────────────────────
- * map() only supports same-type transforms: T → T.
- * For type-changing transforms, use and_then() with an explicit constructor:
+ * Both give back the Result type they are given: map()'s function is T → T, and
+ * and_then()'s T → Result<T, E>. To go from one type to another, test and
+ * construct:
  *
- *   result_float_error int_to_float_result(int x) {
- *       return result_float_error_ok((float)x);
+ *   result_float_error to_float(result_int_error r) {
+ *       if (result_int_error_is_err(r)) {
+ *           return result_float_error_err(result_int_error_unwrap_err(r));
+ *       }
+ *       return result_float_error_ok((float)result_int_error_unwrap(r));
  *   }
- *   result_float_error r = result_int_error_and_then(src, int_to_float_result);
- *   // Note: int_to_float_result returns a different Result type, so use
- *   // explicit extraction + construction for cross-type transforms.
  *
  * and() vs and_then(), or() vs or_else():
  * ────────────────────────────────────────────────────────────────────────────
@@ -271,8 +273,8 @@
  */
 #define TRY(type_value, type_error, expr) \
     do { \
-        result_##type_value##_##type_error _try_res_ = (expr); \
-        if (result_##type_value##_##type_error##_is_err(_try_res_)) { \
+        MANGLE_RESULT_TYPE(type_value, type_error) _try_res_ = (expr); \
+        if (MANGLE_RESULT_IS_ERR(type_value, type_error)(_try_res_)) { \
             return _try_res_; \
         } \
     } while (0)
@@ -284,16 +286,16 @@
  * Always available regardless of CANON_NO_GNU_EXTENSIONS.
  *
  * If the Result is Err, returns immediately with new_error instead of the
- * original error. Useful for adding context or converting error types.
- * expr is evaluated exactly once.
+ * original error, in a Result of the SAME type: the enclosing function returns
+ * what expr is. Useful for a more precise code. For another error type, return
+ * by hand (see map() and and_then() above). expr is evaluated exactly once.
  *
  * Performance: O(1) time, O(1) space
  *
  * Example:
  * ```c
  * result_int_error parse_file(const char* path) {
- *     result_int_ioerror io = read_file(path);
- *     TRY_REMAP(int, ioerror, io, ERR_FILE_READ);
+ *     TRY_REMAP(int, error, read_file(path), ERR_IO_FAILED);
  *     return result_int_error_ok(42);
  * }
  * ```
@@ -305,9 +307,9 @@
  */
 #define TRY_REMAP(type_value, type_error, expr, new_error) \
     do { \
-        result_##type_value##_##type_error _try_res_ = (expr); \
-        if (result_##type_value##_##type_error##_is_err(_try_res_)) { \
-            return result_##type_value##_##type_error##_err(new_error); \
+        MANGLE_RESULT_TYPE(type_value, type_error) _try_res_ = (expr); \
+        if (MANGLE_RESULT_IS_ERR(type_value, type_error)(_try_res_)) { \
+            return MANGLE_RESULT_ERR(type_value, type_error)(new_error); \
         } \
     } while (0)
 
@@ -340,9 +342,9 @@
  */
 #define UNWRAP_OR(type_value, type_error, expr, fallback) \
     ({ \
-        result_##type_value##_##type_error _uor_res_ = (expr); \
-        result_##type_value##_##type_error##_is_ok(_uor_res_) \
-            ? result_##type_value##_##type_error##_unwrap(_uor_res_) \
+        MANGLE_RESULT_TYPE(type_value, type_error) _uor_res_ = (expr); \
+        MANGLE_RESULT_IS_OK(type_value, type_error)(_uor_res_) \
+            ? MANGLE_RESULT_UNWRAP(type_value, type_error)(_uor_res_) \
             : (fallback); \
     })
 
@@ -376,11 +378,11 @@
  */
 #define TRY_UNWRAP(type_value, type_error, expr) \
     ({ \
-        result_##type_value##_##type_error _tu_res_ = (expr); \
-        if (result_##type_value##_##type_error##_is_err(_tu_res_)) { \
+        MANGLE_RESULT_TYPE(type_value, type_error) _tu_res_ = (expr); \
+        if (MANGLE_RESULT_IS_ERR(type_value, type_error)(_tu_res_)) { \
             return _tu_res_; \
         } \
-        result_##type_value##_##type_error##_unwrap(_tu_res_); \
+        MANGLE_RESULT_UNWRAP(type_value, type_error)(_tu_res_); \
     })
 
 #endif /* CANON_NO_GNU_EXTENSIONS */

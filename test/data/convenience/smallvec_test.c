@@ -744,6 +744,28 @@ static void smallvec_suppress_unused(void)
 }
 
 /* ── Unit test entry point ───────────────────────────────────────────────── */
+/* ── VERIFY-385: _free() leaves the vector the arena it spills into ─────── */
+/* It was lost, and the next spill was a malloc() that nobody frees. */
+static void test_free_keeps_the_arena(void)
+{
+    static u8 memory[1024];
+    Arena arena;
+    smallvec_int v;
+    usize used;
+    int   i;
+    arena_init(&arena, memory, sizeof memory);
+    v = smallvec_int_init_arena(&arena);
+    for (i = 0; i < 6; i++) { EXPECT(smallvec_int_push(&v, i)); }
+    used = arena.offset;
+    EXPECT(used > 0u);
+    smallvec_int_free(&v);
+    EXPECT(v.arena == &arena);
+    EXPECT(smallvec_int_len(&v) == 0u && smallvec_int_using_inline(&v));
+    for (i = 0; i < 6; i++) { EXPECT(smallvec_int_push(&v, i)); }
+    EXPECT(arena.offset > used);                      /* from the arena again */
+    smallvec_int_free(&v);
+}
+
 int main(void)
 {
     (void)smallvec_suppress_unused;
@@ -774,6 +796,8 @@ int main(void)
     test_lifetime_clear_preserves_id();
     test_lifetime_free_closes_then_reopens();
 #endif
+
+    test_free_keeps_the_arena();
 
     if (g_failed == 0) {
         printf("OK  smallvec_test  (all assertions passed)\n");

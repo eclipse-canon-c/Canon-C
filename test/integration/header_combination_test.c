@@ -35,11 +35,14 @@
 #include "algo/search/search_decl.h"
 #include "algo/sort/sort.h"
 #include "algo/unique/unique.h"
+#include "data/array.h"
 #include "data/bitset.h"
 #include "data/priority_queue.h"
+#include "data/queue.h"
 #include "data/range.h"
 #include "data/vec/vec.h"
 #include "data/deque/deque.h"
+#include "data/stack.h"
 #include "data/stringbuf.h"
 #include "semantics/option/option.h"
 #include "semantics/result/result.h"
@@ -54,7 +57,43 @@
 
 #include <stdio.h>
 
+#include "test/support/bool_containers.h"
+
+/* The name that a macro of the library writes: with _Bool, where bool is one */
+#define NAME(mangle, type) mangle(type)
+
+static bool is_true(const void* b, void* ctx) { (void)ctx; return *(const bool*)b; }
+static int  cmp_bool(const void* a, const void* b, void* ctx) {
+    (void)ctx;
+    return (int)*(const bool*)a - (int)*(const bool*)b;
+}
+
+static bool containers_of_bool(void) {
+    bool room[4][2] = { { false, false }, { false, false }, { false, false }, { false, true } };
+    stack_bool   s;
+    queue_bool   q;
+    pq_bool      p;
+    array_bool_2 a = { { false, false } };
+
+    stack_bool_init(&s, room[0], 2u);
+    queue_bool_init(&q, room[1], 2u);
+    pq_bool_init(&p, room[2], 2u, cmp_bool, NULL);
+    if (!stack_bool_try_push(&s, true) || !queue_bool_try_enqueue(&q, true)) {
+        return false;
+    }
+    return NAME(MANGLE_OPTION_UNWRAP_OR, bool)(stack_bool_pop_option(&s), false) &&
+           NAME(MANGLE_OPTION_IS_NONE, bool)(stack_bool_pop_option(&s)) &&
+           NAME(MANGLE_OPTION_UNWRAP_OR, bool)(queue_bool_dequeue_option(&q), false) &&
+           NAME(MANGLE_OPTION_IS_NONE, bool)(pq_bool_pop_option(&p)) &&
+           NAME(MANGLE_OPTION_IS_NONE, bool)(pq_bool_peek_option(&p)) &&
+           !NAME(MANGLE_OPTION_UNWRAP_OR, bool)(array_bool_2_first_option(&a), true) &&
+           NAME(MANGLE_OPTION_UNWRAP_OR, bool)(
+               NAME(ALGO_FIND_SLICE_FN, bool)(slice_bool_from(room[3], 2u), is_true, NULL), false);
+}
+
 int main(void) {
+    if (!containers_of_bool()) { printf("FAIL: a container of bool\n"); return 1; }
+
     /* The shared instantiation is usable under BOTH spellings: the mangled
        canonical name and log.h's documented alias. */
     result__Bool_Error a = result__Bool_Error_ok(true);

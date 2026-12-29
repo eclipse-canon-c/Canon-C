@@ -462,6 +462,8 @@ def read_pins(unit):
             if not line:
                 continue
             parts = line.split()
+            if parts[0] == 'measured' and len(parts) == 2:
+                continue
             if len(parts) != 3 or parts[0] not in ('one', 'two', 'slow'):
                 raise ValueError(f'{path}:{n}: not "one|two|slow PROVERS NAME": {line}')
             if parts[0] == 'slow':
@@ -469,6 +471,17 @@ def read_pins(unit):
             else:
                 cls[parts[2]] = (parts[0], parts[1])
     return cls, slow
+
+
+def measured(unit):
+    """The record whose push measures the unit's goals and does not hold them,
+    from a line "measured VERIFY-NNN" of its pin file, or '' (VERIFY-385)."""
+    path = os.path.join(PINS, unit + '.txt')
+    if not os.path.exists(path):
+        return ''
+    with open(path) as f:
+        m = re.search(r'(?m)^measured (VERIFY-\d+)$', f.read())
+    return m.group(1) if m else ''
 
 
 def state(o, g):
@@ -542,6 +555,8 @@ def unit_report(unit, where):
             fail.append(f'{len(diffs)} difference(s) from the pins')
     if not ENFORCE:
         msg += '. Report-only (VERIFY-065)'
+    if measured(unit):
+        msg += f'. Measured, not held ({measured(unit)})'
     print(msg)
     notices = [f'::notice title=agreement {unit}::{msg[:CUT]}']
     lists = []
@@ -579,7 +594,7 @@ def unit_report(unit, where):
             print(f'  {name}')
     for d in diffs:
         print(f'DIFFERENCE {d}')
-    if fail and ENFORCE:
+    if fail and ENFORCE and not (measured(unit) and len(have) == 3):
         print(f'::error title=agreement {unit}::' + '; '.join(fail))
         return 1
     return 0

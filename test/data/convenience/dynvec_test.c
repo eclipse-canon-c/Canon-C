@@ -66,12 +66,20 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* The two names a test may make fail, around the macros whose bodies read
+ * them (test/support/memory_failures.h). */
+#include "test/support/memory_failures.h"
+
 /* ── Type instantiations ─────────────────────────────────────────────────── */
 
-DEFINE_DYNVEC(int)
-
 typedef struct { int x; int y; } Point;
+
+#define malloc(size)       g_malloc(size)
+#define realloc(old, size) g_realloc(old, size)
+DEFINE_DYNVEC(int)
 DEFINE_DYNVEC(Point)
+#undef malloc
+#undef realloc
 
 /* ════════════════════════════════════════════════════════════════════════════
    Unit test build
@@ -604,6 +612,65 @@ static void test_extend_from_self(void)
     dynvec_int_free(&v);
 }
 
+/* ── VERIFY-385: memory for what is asked, and none for the double ──────── */
+static size_t g_most = 0u;
+static void* at_most_block(void* old, size_t size) { return (size <= g_most) ? realloc(old, size) : NULL; }
+
+static void test_growth_takes_what_there_is(void)
+{
+    dynvec_int v = dynvec_int_with_capacity(100);
+    int x = -1;
+    EXPECT(v.cap == 100u);
+    EXPECT(dynvec_int_push(&v, 7));
+    g_realloc = at_most_block;
+    g_most = 110u * sizeof(int);                      /* not 200, the double */
+    EXPECT(dynvec_int_reserve(&v, 110u));
+    EXPECT(dynvec_int_capacity(&v) == 110u);
+    EXPECT(!dynvec_int_reserve(&v, 111u));            /* and nothing for this */
+    EXPECT(dynvec_int_capacity(&v) == 110u);
+    EXPECT(dynvec_int_get(&v, 0, &x) && x == 7);
+    g_realloc = any_block;
+    EXPECT(dynvec_int_reserve(&v, 111u));             /* the double again */
+    EXPECT(dynvec_int_capacity(&v) == 220u);
+    dynvec_int_free(&v);
+}
+
+/* ── VERIFY-385: extend from what a clear left behind the last element ──── */
+static void test_extend_from_what_was_cut_off(void)
+{
+    dynvec_int v = dynvec_int_with_capacity(16);
+    int i;
+    for (i = 0; i < 8; i++) { EXPECT(dynvec_int_push(&v, i)); }
+    while (dynvec_int_len(&v) > 2u) { (void)dynvec_int_pop(&v, &i); }
+    EXPECT(dynvec_int_extend(&v, &v.data[3], 5));     /* 3 to 7, onto 2 to 6 */
+    EXPECT(dynvec_int_len(&v) == 7u);
+    for (i = 1; i < 7; i++) {
+        int x = -1;
+        EXPECT(dynvec_int_get(&v, (usize)i, &x) && x == ((i < 2) ? i : (i + 1)));
+    }
+    dynvec_int_free(&v);
+}
+
+#ifdef CANON_LIFETIME_DEBUG
+/* ── VERIFY-385: a shrink restamps, whether the buffer moves or not ─────── */
+static void test_lifetime_shrink_restamps(void)
+{
+    dynvec_int v = dynvec_int_with_capacity(64);
+    region_id_t before;
+    EXPECT(dynvec_int_push(&v, 1));
+    before = v.lt.id;
+    g_realloc = same_block;                           /* it stays where it is */
+    EXPECT(dynvec_int_shrink_to_fit(&v));
+    EXPECT(dynvec_int_capacity(&v) == 1u);
+    EXPECT(v.lt.id != before && v.lt.open);
+    before = v.lt.id;
+    EXPECT(dynvec_int_shrink_to_fit(&v));             /* nothing to give back */
+    EXPECT(v.lt.id == before);
+    g_realloc = any_block;
+    dynvec_int_free(&v);
+}
+#endif
+
 int main(void)
 {
     (void)dynvec_suppress_unused;
@@ -631,6 +698,12 @@ int main(void)
     test_lifetime_clear_preserves_id();
     test_lifetime_shrink_to_fit_empty_restamps();
     test_lifetime_free_closes_token();
+#endif
+
+    test_growth_takes_what_there_is();
+    test_extend_from_what_was_cut_off();
+#ifdef CANON_LIFETIME_DEBUG
+    test_lifetime_shrink_restamps();
 #endif
 
     if (g_failed == 0) {

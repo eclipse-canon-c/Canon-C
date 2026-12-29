@@ -262,8 +262,11 @@ class Walker:
         elif kind == "RecordDecl" and self.in_scope(files):
             if node.get("tagUsed") == "union":
                 self.feats.add("c:union")
+            # static_require's structure at C99 (VERIFY-385), whose bit-field is
+            # the check, is declared and never used: no code for WP to model.
+            asserts = (node.get("name") or "").startswith("static_assert_")
             for c in node.get("inner", []):
-                if c.get("kind") == "FieldDecl" and c.get("isBitfield"):
+                if c.get("kind") == "FieldDecl" and c.get("isBitfield") and not asserts:
                     self.feats.add("c:bit-field")
         if func_scoped:
             self.body_node(node, kind, func, macro)
