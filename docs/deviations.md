@@ -83256,6 +83256,7 @@ Four of four.
 | **ID**         | VERIFY-379 |
 | **Date**       | 2026-12-27 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-378 and with none; none has run in CI. |
+| **Status update** | 2026-12-29 — Scored: Z1, Z2 and Z4 to Z7 MATCH, Z3 a MISS. CLOSED: six of seven ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | 93d59faa (VERIFY-378's change), as VERIFY-378's close says; the others at bece4c64 and ee1e263b. |
 | **Scope**      | `algo/filter/` and `algo/unique/`, contracts and annotations of the generic and the typed function each; predicates in `core/primitives/compare.h`; `vmacros/vdrivers/algo_kept_lemmas.h`, new, and two drivers; `proofs-cc.yml`; two documents. No code. |
 | **Category**   | The author's choice of 2026-12-27 to let `mem_copy` say what it leaves, for this (VERIFY-376). |
@@ -83313,3 +83314,23 @@ before.
 
 the two families pinned; `reverse`, `map`, `fold` and the sorts; then
 `util/`.
+
+### Scored (2026-12-29)
+
+The push is three commits, the close of VERIFY-378 the first and 915e6f14 the
+last. It started twenty workflows, all green, and none at an earlier commit:
+730 jobs, 717 of them success and 13 skipped, probes that nothing asked for.
+
+| # | scored |
+|---|--------|
+| Z1 | **MATCH.** The twenty, by the last commit. |
+| Z2 | **MATCH.** 106 of 107, the callback's goal left; every lemma proved. |
+| Z3 | **MISS.** 145 of 148: with the two callbacks' goals, `moved` is left, which was not proved here either. VERIFY-380 closes it. |
+| Z4 | **MATCH.** As pinned. |
+| Z5 | **MATCH.** As pinned; E-ACSL 2218 not translated, MdR 329620 results. |
+| Z6 | **MATCH.** As pinned. |
+| Z7 | **MATCH.** As at the baseline. |
+
+Six of seven.
+
+**Closed.**
