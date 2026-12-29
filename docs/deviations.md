@@ -83334,3 +83334,67 @@ last. It started twenty workflows, all green, and none at an earlier commit:
 Six of seven.
 
 **Closed.**
+
+---
+
+## VERIFY-380: Pre-registration — What reverse Leaves in the Array, under WP, and filter's Last Step
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-380 |
+| **Date**       | 2026-12-29 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-379 and with none; none has run in CI. |
+| **Baseline**   | 915e6f14 (VERIFY-379's change), its twenty workflows green, as VERIFY-379's close says. |
+| **Scope**      | `algo/reverse/`, the contract and annotations of the generic function and the contract of the typed one; two assertions of `algo/filter/filter_impl.h`; two predicates and a comment in `core/primitives/compare.h`; `vmacros/vdrivers/algo_reversed_lemmas.h`, new, and reverse's driver; `proofs-cc.yml`; a row of `tools/size/pins.txt`; two documents. No code. |
+| **Category**   | VERIFY-379's Z3, and its follow-up. |
+
+### What changes
+
+- **`algo_reverse` ensures `turned`**: element `i` after the call is element
+  `len - 1 - i` before it, byte for byte, for every `i`. This is its whole
+  result. The typed function ensures the same of its slice, on its bytes.
+- **The loop that swaps one pair, piece by piece, assigns the two elements**
+  in the place of the whole array, so that all else is unchanged by its frame.
+- **`compare.h`** has `algo_reversed`, and `algo_place`, which says that one
+  pointer is some bytes on from another. The second is there for the provers:
+  WP names a byte by the pointer it is reached from, and a lemma across the
+  two names is proved with it and not without.
+- **`filter`'s step `moved`**: two assertions before it, each true and each
+  proved, kept the provers from it. They are gone, and it is proved here.
+- **`2`'s size pins of `reverse.h`**: 4 bytes more at `-Os` and 8 at `-O2`,
+  as shipped, on the Cortex-M0+ and the Cortex-M4. The checks lie lower in
+  the file, and a check carries its line number (VERIFY-376's W8).
+- **Pins**: `unique` is held at 106 / 107, what CI proved, and `filter` at
+  144 / 146: the 148 of that run less the two assertions, all proved but the
+  two callbacks' goals. `reverse` is measured: its gate reports, and does not
+  fail.
+
+### Measured here
+
+- WP of Frama-C 20: reverse's four functions, 223 of 225, and filter's two,
+  191 of 194. Left are the callbacks' goals and the lemma `algo_next`, which
+  CI proved in VERIFY-379's run.
+- Two faults planted in copies of `algo_reverse`, a piece swapped with the
+  wrong bytes and a loop that ends after one piece: both leave goals unproved.
+- Eva's `algo` at two models, `size.py` with its new row, `metrics.py` and
+  MISRA's scan: as pinned.
+- filter's and reverse's tests as C99, C++11 and C++20: pass.
+- `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| A1 | **The workflows**: this push starts twenty, `1` to `11`, `13` to `19`, `21` and `22`, by its last commit, and no other. | another set | H: `which_workflows.py` |
+| A2 | **`7`, reverse**: one goal left, `algo_is_palindrome`'s callback. | another name left, or one refuted | M–H: proved here but the lemma |
+| A3 | **`7`, filter and unique**: at their new pins. | another total or name | M–H: filter's total is counted, not measured |
+| A4 | **`7`, the other families, and `4` to `6`, `10`, `11` and `13`**: as pinned. | another figure | H: predicates alone are added for them |
+| A5 | **`14`**: Eva as pinned. | a difference | H: run here |
+| A6 | **`2` and `3`**: size, metrics, MISRA and MC/DC as pinned. | another figure | H: run here, but MC/DC |
+| A7 | **All else** that the push starts as at the baseline, in what a gate holds. | another outcome | H |
+
+**Not predicted**: times; reverse's total; E-ACSL's and MdR's counts.
+
+### What follows
+
+reverse pinned; `map`, `fold` and the sorts; then `util/`.
