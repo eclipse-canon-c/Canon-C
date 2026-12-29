@@ -83767,3 +83767,128 @@ or answer; the sorts say what they read and write. VERIFY-384 pins the two
 totals.
 
 **Closed.**
+
+---
+
+## VERIFY-384: Pre-registration — A Stale Borrow That Passed: One ID for Each Lifetime Where They Are Tracked, and the Limit of the Other Builds Stated
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-384 |
+| **Date**       | 2026-12-29 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-382 and VERIFY-383 and with none; none has run in CI. |
+| **Baseline**   | 7c9206b8 (VERIFY-383's change), its nineteen workflows green, as the closes of VERIFY-382 and VERIFY-383 say. |
+| **Scope**      | `core/primitives/lifetime.h`, the generator; `core/region.h`, `region_begin`; the call of the generator in eleven headers; eight tests, three of them in comments alone; CBMC's three harnesses that state an ID, CPAchecker's one control, Eva's one program; `docs/design-decisions.md`, OWN-004, and the pages that stated the old formula. And three things that waited: `tools/coverage/`'s pins hold, map's and fold's totals are pinned, and `docs/for-future.md` says what Valex is. |
+| **Category**   | Found from outside: a review of `master` that the author passed on, 2026-12-29. And VERIFY-382's and VERIFY-383's following steps. |
+
+### What was found
+
+The review opened one `Region` twice. A borrow stamped before `region_end`
+failed `region_assert_borrow_valid` while the `Region` was closed, as it
+should, and passed again once it was open again: a `Region`'s ID was its
+address, the same each time, in every build. The same happens where another
+`Region` comes to stand at the address, as a local one of a function called
+twice.
+
+The other owners' IDs come from a generator, and the first thought was to give
+it to `Region` as it was. Tried before that, it had two holes of its own, both
+in builds with `CANON_LIFETIME=debug`. An ID was a count XOR the owner's
+address:
+
+- **Two translation units.** Each has its own counter, and each starts at 1.
+  The first `Arena` of one file and the first of another, at one stack address,
+  had one ID. Five headers called this "vanishingly unlikely".
+- **Two owners in one unit**, whose counts differ as their addresses do. Of two
+  `Arena`s side by side, one initialized again and again had the other's ID
+  after 48 to 80 rounds, both live. VERIFY-021 had seen that two IDs can be one
+  (its L2), at the generator's guard alone, and called the rate negligible.
+
+`docs/thread-safety.md` said of both that they "are not defects". Each lets a
+stale borrow pass for a live one, which is what the IDs are there to stop.
+
+### What changes
+
+- **An ID is given once** (`canon_lifetime_next_id_`): its lower half is a
+  count, and its upper half the address of the counter it was drawn from. No
+  owner's address is in it, and the function takes no argument. Within a unit
+  none comes twice before 2^63 draws; between two units, none before one has
+  drawn 2^32. CBMC finds no repeat within either bound, on the formula alone,
+  and one just past each.
+- **`region_begin` draws one**, with the flag. Its contract is in two forms:
+  without the flag the one it had, with it one that says the ID is not
+  `REGION_ID_STATIC`.
+- **Without the flag nothing changes in the code**, and `core/region.h` says
+  what that build cannot catch: let no borrow, and no saved `region_id()`,
+  outlive `region_end`. The author asked that the library's design rules
+  decide; the README's say "no forced global state", and that behaviour can be
+  read from the header. A counter in every build would be a global in each
+  program with a `Region`, and at Cortex-M0+ and Cortex-M4 its atomic increment
+  does not link. OWN-004 has the reasons and the alternatives.
+- **The false `assigns \nothing`** goes from the two helpers of `arena.h` and
+  `pool.h` that still had it under the flag. No proof job reads them there.
+- **The tests**: an ID kept from an earlier opening, with the memory reused in
+  between; the check firing on it; 64 IDs all different; and the IDs of two
+  translation units, which nothing had compared. The control of CBMC's
+  `lifetime.c` is false now from the counter's first value too, so CPAchecker,
+  which starts there, can refute it: `CONTROLS_OUT` is empty.
+- **The pages**: OWN-004; the sentences that the two holes made false, each
+  corrected where it stands or with a dated note; `SECURITY.md`, whose own
+  example of a check that does not check was this one.
+
+### What goes with it
+
+- **`tools/coverage/coverage.py`** fails the job where a file's MC/DC is not
+  its pin (the author's choice, 2026-12-29).
+- **map, 113 / 117, and fold, 49 / 51**, are pinned as VERIFY-383's run gave
+  them.
+- **Valex**, which the author asked about: a paragraph in
+  `docs/for-future.md`, and in `docs/verification.md` what "proved" says of a
+  compiled program: nothing past the C source.
+
+### Measured here
+
+- The review's program and mine, in five builds each: with the flag, every
+  borrow of an earlier opening is caught, and no two of the owners share an
+  ID; without it, the one that the header now states passes.
+- Faults planted: the counter's address left out of the ID (30 failures of
+  `separate_compilation_test`, none in the test of one unit); a `Region`'s
+  address back as its ID (4 in `region_test`, 2 in `borrow_test`); a counter
+  that stands still; and, for CBMC, no guard, and a count that goes by two, at
+  each of the three atomic levels.
+- The changed tests in 138 builds each: pass, but for eight builds of
+  `borrow_test.c` as C++ before C++20, whose designated initializer is older
+  than this change. ThreadSanitizer: no race at the atomic level.
+- CBMC: `lifetime.c` at three levels, `region.c` on five paths and `pool.c` on
+  two, each harness verified and each control refuted.
+- WP of Frama-C 20: the goals of the generator and of `region_begin` are the
+  same as before, one by one. Eva's four programs of these headers at x86_64
+  and msvc_x86_64: as pinned.
+- MISRA: one finding more, rule 11.4 in `lifetime.h` (MISRA-DEV-023), so 70 as
+  `unix64` and 71 as `unix32`. MC/DC 2797 / 2870 as pinned; a figure changed by
+  hand fails the script. Metrics as pinned. Sizes as pinned but one: `region.h`
+  is 4 bytes smaller on the Cortex-M0+ at `-Os`, by the line numbers its
+  checks pass on.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| E1 | **The workflows**: twenty-one start, all but `12`, by the last commit. | another set | H: `which_workflows.py` |
+| E2 | **The tests** in `1`, `2`, `16`, `21` and the emulators' jobs: the changed ones pass, with the flag and without it, on every platform that runs them. | a failure | M–H: 138 builds here, but no 32-bit libc and no big-endian target |
+| E3 | **`18`**: `lifetime.c`, `region.c` and `pool.c` verified on each path, their controls refuted. | another verdict | H: run here |
+| E4 | **`19`**: `lifetime.h`'s control on `plain`, run for the first time, FALSE at its claim; the rest as pinned. | TRUE or UNKNOWN there, or another verdict | M: the claims are new to CPAchecker, which does not run here |
+| E5 | **`4`, `10` and `13`**: `frama-c-lifetime` 4 / 4 and `frama-c-region` as pinned, at each machine model; `5` and `6` as pinned. | another figure | H: the goals are the same here |
+| E6 | **`7`**: map 113 / 117 and fold 49 / 51, held; the other sixteen families as pinned. | another figure | H: #82 gave them |
+| E7 | **`14`**: Eva and E-ACSL as pinned at the ten models. | another count | H: two models measured here |
+| E8 | **`3`**: MISRA 70 and 71, the coverage step green and enforced, the analyzers as pinned; `2`: sizes and metrics as pinned. | another figure | H: measured here |
+| E9 | **All else** that the push starts as at the baseline. | another outcome | H |
+
+**Not predicted**: times; how many test binaries need libatomic at
+`CANON_LIFETIME=debug`, which grows by those that open a `Region`.
+
+### What follows
+
+The sorts: that each leaves its array in order, with the elements it had, which
+finishes `algo/`; then `util/`. Whether the released v1.3.0, whose
+`region_begin` is the same, gets an advisory is the author's to decide
+(`SECURITY.md`, Class 1).
