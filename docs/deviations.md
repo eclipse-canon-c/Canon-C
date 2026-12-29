@@ -83545,6 +83545,7 @@ Seven of seven.
 | **ID**         | VERIFY-382 |
 | **Date**       | 2026-12-29 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-381 and with none; none has run in CI. |
+| **Status update** | 2026-12-29 — Scored: C1 to C7 MATCH. CLOSED: seven of seven ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | a3034a5f (VERIFY-381's change), its eighteen workflows green, as VERIFY-381's close says. |
 | **Scope**      | Tests of dynstring.h, smallvec.h and the hashmap; four cover TUs, MCDC-025 to MCDC-028; `tools/coverage/`, new, and its steps in `analysis.yml` and `records.yml`; `data/convenience/smallvec.h`, one check in `extend`; four documents and the workflows' README. It goes with VERIFY-383, in one push. |
 | **Category**   | VERIFY-381: its following steps; and to-do item '24's line, MC/DC file by file. |
@@ -83648,6 +83649,27 @@ macro's copies in the tests.
 
 Whether a file's MC/DC that falls below its pin fails the run, which the
 author decides when this run has measured it; then the sorts, and `util/`.
+
+### Scored (2026-12-29)
+
+The push is five commits, the close of VERIFY-381 the first and 7c9206b8 the
+last. It started nineteen workflows, all green, and none at an earlier commit:
+597 jobs, 578 of them success and 19 skipped, probes that nothing asked for.
+
+| # | scored |
+|---|--------|
+| C1 | **MATCH.** The nineteen, by the last commit. |
+| C2 | **MATCH.** 2797 / 2870, each of the 57 files as pinned, "measured, not held"; the step that runs the cover TUs green. |
+| C3 | **MATCH.** As pinned: GCC 1, Clang 1, Visual C++ 17, all in the tests. |
+| C4 | **MATCH.** The grown tests pass on every platform that runs them; each platform as pinned. |
+| C5 | **MATCH.** 882 figures and 921 functions as pinned; MISRA 69, and 70 as `unix32`. |
+| C6 | **MATCH.** Green: 0 problems, and 327 figures with 0 differences. |
+| C7 | **MATCH.** As at the baseline. |
+
+Seven of seven. The author has decided what the pins of MC/DC do from now on: a
+file that is not as pinned fails the run (VERIFY-384).
+
+**Closed.**
 
 ---
 
