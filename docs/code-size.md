@@ -202,20 +202,29 @@ And the tokens: `reverse.h` 15 fewer, `filter.h` 14 and `sort.h` 9 more.
 VERIFY-356, whose `hashmap_insert` looks a key up where the map is at its
 load limit, moved `hashmap.h`'s row: 8 to 28 bytes more at `-Os` and 110
 to 204 at `-O2`, where the compiler puts the look-up into `insert`, and
-42 tokens more, as in the two headers that include it. The figures below
-are in bytes, at `-Os` as shipped unless the column says otherwise.
+42 tokens more, as in the two headers that include it. The contracts that
+VERIFY-370 gave `algo/` moved five of its rows, for its code names an element
+before it hands it to a callback: 14 to 21 tokens more in each, and as shipped
+on the Cortex-Ms `map.h` 4 bytes more at `-Os` and 8 at `-O2`, `search.h` 4 and
+8 more at `-Os` and 12 and 8 at `-O2`. VERIFY-374's moved `fold.h`'s tokens, 2
+more. An annotation moves bytes too, though it is no code: a failed check gives
+the number of its line, and a larger number can take one instruction more. So
+`memory.h` is 4 bytes more on the Cortex-M0+ since VERIFY-376, and `reverse.h`
+4 more at `-Os` and 8 at `-O2`, on both Cortex-Ms, since VERIFY-380. The
+figures below are in bytes, at `-Os` as shipped unless the column says
+otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 46,042 | 31,748 | 63,798 | 46,466 |
-| cortex-m4 | 45,488 | 31,714 | 60,998 | 44,978 |
+| cortex-m0plus | 46,058 | 31,748 | 63,830 | 46,466 |
+| cortex-m4 | 45,504 | 31,714 | 61,022 | 44,978 |
 | rv32imac | 54,354 | 36,730 | 74,408 | 52,818 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 13,774 of 45,488 bytes, and about a quarter at `-O2`, 16,020 of
-60,998 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
+Cortex-M4, 13,790 of 45,504 bytes, and about a quarter at `-O2`, 16,044 of
+61,022 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
 VERIFY-311, whose header has no check, 12,364 of 41,498 and 14,498 of
 55,228; before VERIFY-314, of 42,634 and 56,478; before VERIFY-317, of
 42,510 and 56,384; before VERIFY-328, 13,528 of 44,370 and 15,638 of
@@ -223,7 +232,7 @@ VERIFY-311, whose header has no check, 12,364 of 41,498 and 14,498 of
 VERIFY-330, 13,578 of 44,970 and 15,948 of 60,078; before VERIFY-336,
 13,830 of 45,288 and 16,480 of 60,690; before VERIFY-339, 13,830 of 45,532
 and 16,540 of 61,182; before VERIFY-356, 13,774 of 45,476 and 16,010 of
-60,878).
+60,878; before VERIFY-370, 13,774 of 45,488 and 16,020 of 60,998).
 `require()` stays on in release builds by design
 (`core/primitives/contract.h`); a program whose contracts are proved can
 turn it off with `CANON_NO_REQUIRE`.
@@ -232,17 +241,17 @@ turn it off with `CANON_NO_REQUIRE`.
 
 | header | functions | Cortex-M0+ | Cortex-M4 | RV32 | Cortex-M4, checks off | Cortex-M4, -O2 | tokens |
 |--------|----------:|-----------:|----------:|-----:|---------------------:|---------------:|------:|
-| `algo/any_all/any_all.h` | 4 | 480 | 472 | 636 | 188 | 504 | 8,626 |
+| `algo/any_all/any_all.h` | 4 | 480 | 472 | 636 | 188 | 504 | 8,640 |
 | `algo/filter/filter.h` | 2 | 380 | 372 | 490 | 184 | 508 | 10,502 |
 | `algo/find/find.h` | 3 | 412 | 404 | 540 | 194 | 472 | 11,301 |
-| `algo/fold/fold.h` | 2 | 272 | 268 | 330 | 114 | 284 | 4,586 |
-| `algo/map/map.h` | 4 | 600 | 588 | 786 | 202 | 612 | 7,660 |
-| `algo/reverse/reverse.h` | 4 | 468 | 448 | 588 | 200 | 592 | 10,605 |
-| `algo/search/search.h` | 11 | 1,446 | 1,386 | 1,684 | 530 | 2,022 | 10,911 |
-| `algo/sort/sort.h` | 8 | 1,038 | 1,044 | 1,402 | 782 | 2,252 | 11,331 |
+| `algo/fold/fold.h` | 2 | 272 | 268 | 330 | 114 | 284 | 4,588 |
+| `algo/map/map.h` | 4 | 604 | 592 | 786 | 202 | 620 | 7,679 |
+| `algo/reverse/reverse.h` | 4 | 472 | 452 | 588 | 200 | 600 | 10,619 |
+| `algo/search/search.h` | 11 | 1,450 | 1,394 | 1,684 | 530 | 2,030 | 10,932 |
+| `algo/sort/sort.h` | 8 | 1,038 | 1,044 | 1,402 | 782 | 2,252 | 11,345 |
 | `algo/unique/unique.h` | 2 | 280 | 268 | 370 | 130 | 308 | 10,342 |
 | `core/arena.h` | 22 | 1,034 | 978 | 1,238 | 428 | 1,438 | 8,978 |
-| `core/memory.h` | 27 | 1,324 | 1,200 | 1,592 | 660 | 1,388 | 7,291 |
+| `core/memory.h` | 27 | 1,328 | 1,200 | 1,592 | 660 | 1,388 | 7,291 |
 | `core/ownership.h` | 0 | 0 | 0 | 0 | 0 | 0 | 362 |
 | `core/pool.h` | 21 | 1,050 | 936 | 1,214 | 518 | 1,564 | 10,622 |
 | `core/primitives/bits.h` | 18 | 548 | 724 | 860 | 724 | 780 | 719 |
@@ -320,4 +329,5 @@ Every figure is pinned (VERIFY-070's run 2): a change that moves one is
 seen, and is pinned again with the change, from that change's run
 (`size.py pin`), with its reason in the commit. Since VERIFY-070's run 3,
 a figure not as pinned fails the job. `size.py table` prints this page's
-tables from the pins.
+tables from the pins, and since VERIFY-381 `8 · Records` fails where a row
+here is not the one it prints.

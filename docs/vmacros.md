@@ -1,34 +1,22 @@
 # Macro-Module Verification & Coverage (`vmacros/`)
 
-> **Status: in progress — two modules landed.** The `vmacros/` mechanism is
-> **live**. `option` was the first macro module verified through it (WP driver
-> enforced 189/223, VERIFY-014, CI #1067, now 222/228; cover TU 96.7%, 29/30,
-> MCDC-006, CI #1072). `result` is the second: its WP driver
-> (`vmacros/vdrivers/result_verify.h` — enforced 185/215, VERIFY-015,
-> CI #1090, now 207/213; report-only first at #1089) and its MC/DC cover TU
-> (`vmacros/coverage/result_cover.c` — 100%, 28/28, MCDC-007, CI #1089)
-> are shipped and green; result is also the first union-typed module verified
-> and the first clean Shape-B MC/DC audit. The Shape-B attribution question has
-> been answered on both real runs (see "Before building the cover TUs" below):
-> conditions are attributed to the instantiation TU exactly as predicted, so
-> the cover-TU pattern is confirmed and the cheaper filter-narrowing escape
-> hatch does not apply. result's run additionally established *where* the
-> cover-TU's recovered conditions land — the driver header, when the TU takes
-> its instantiation from the driver include (see the attribution-nuance note
-> below). The tree is populated one module at a time; this file remains the
-> single source for *why* the mechanism exists, *how* it works, and *which*
-> modules get which artifact. The remaining 12 multi-file modules are still
-> pending — see the Status table.
-
-> **Note (2026-11-03).** The status above is as of result's landing. Of the
-> 14 multi-file macro modules, five now have verified drivers: option,
-> result, vec, deque and hashmap (VERIFY-055; a defect in its `remove`,
-> found after, repaired by VERIFY-056). The nine algo/ modules have theirs
-> since VERIFY-374, held to pins since VERIFY-375. Beside them the
-> tree holds two interposition drivers (bitset, range.h), four drivers for
-> contracts written in place under `-CC` (vec_range.h, vec_fmt.h, stack.h,
-> array.h) and ten cover TUs. The tables under "Which modules get which
-> artifact" list each.
+> **Status (2026-12-29, VERIFY-381): every multi-file macro module has its
+> driver.** The fourteen, option, result, vec, deque, hashmap and `algo/`'s
+> nine, are each proved through one: the first five by the jobs of `5` and `6`,
+> the nine by a family each of `7 · Proofs: -CC`. Beside them the tree holds
+> two interposition drivers (bitset, range.h), four for contracts written in
+> place under `-CC` (vec_range.h, vec_fmt.h, stack.h, array.h), compare.h's
+> order's, the nine `*_cc_experiment.h` of `7`, and ten cover TUs. The Status
+> table, at the end, gives each module's figures, which `8 · Records` compares
+> with the pins.
+>
+> The mechanism began with `option` (VERIFY-014, 189/223, CI #1067; MCDC-006)
+> and `result` (VERIFY-015, 185/215, CI #1090; MCDC-007), whose attribution
+> runs answered the question this file was first written around: a macro's
+> conditions are the instantiating TU's, so that a cover TU recovers them and a
+> narrower filter would not ("Before building the cover TUs", below). What
+> follows was written as the modules landed, one at a time, and keeps its
+> dates.
 
 ## Why this exists: macro modules are the exception
 
@@ -69,10 +57,9 @@ coverage harness, analogous to a test tree, that lives outside the layered
 module tree (`core/primitives/ → core/ → semantics/ → data/ → algo/ → util/`).
 
 One driver exists per multi-file macro module. There are **14** such modules
-across three layers, listed in the tables below — `option` and `result` have
-landed; the other 12 are pending. (As of result's landing. Since VERIFY-055,
-five have landed, and the nine algo/ modules since VERIFY-374: see the note
-at the top.)
+across three layers, listed in the tables below, all landed: option, result,
+vec, deque and hashmap by VERIFY-055, and the nine algo/ modules with
+VERIFY-374.
 
 ---
 
@@ -263,8 +250,8 @@ runs. For the rest it is **provisional** — inferred from presence/absence in
 the MC/DC table — and is confirmed per-module by the attribution debug run
 (see "Before building the cover TUs" below) before its cover TU is built.
 `option`'s, `result`'s, and `vec`'s attribution runs have all been performed
-and confirmed; the other two Shape-B modules (`deque`, `fold`) still get
-their own confirming run.
+and confirmed; `deque`'s and `fold`'s cover TUs gave the same answer, their
+conditions at the TU's own lines (MCDC-011, MCDC-023).
 
 **Cover TUs needed (Shape-B): five —** `option` (✅ landed), `result`
 (✅ landed), `vec` (✅ landed), `deque` (✅ landed), `fold` (✅ landed, VERIFY-374). `bitset` is
@@ -332,7 +319,7 @@ had the same answer for the first four drivers and do not here.
 |---------------------|-------------------|------------------|---------------------------|
 | `map_verify.h`      | `algo/map/`       | A; its typed functions B | via `map_impl.h`; ✅ `vmacros/coverage/algo_typed_cover.c` (MCDC-022) |
 | `filter_verify.h`   | `algo/filter/`    | A; its typed functions B | via `filter_impl.h`; ✅ `vmacros/coverage/algo_typed_cover.c` (MCDC-022) |
-| `fold_verify.h`     | `algo/fold/`      | B                | ✅ `vmacros/coverage/fold_cover.c` (14/14, MCDC-021) |
+| `fold_verify.h`     | `algo/fold/`      | B                | ✅ `vmacros/coverage/fold_cover.c` (14/14, MCDC-023) |
 | `find_verify.h`     | `algo/find/`      | A; its typed functions B | via `find_impl.h`; ✅ `vmacros/coverage/algo_typed_cover.c` (MCDC-022) |
 | `any_all_verify.h`  | `algo/any_all/`   | A; its typed functions B | via `any_all_impl.h`; ✅ `vmacros/coverage/algo_typed_cover.c` (MCDC-022) |
 | `sort_verify.h`     | `algo/sort/`      | A; its typed functions B | via `sort_impl.h`; ✅ `vmacros/coverage/algo_typed_cover.c` (MCDC-022) |
@@ -780,17 +767,17 @@ routing alone.
 | result   | `result_verify.h`  | semantics/ | ✅ Verified 207/213 at CI #1373, since VERIFY-039 G14; 207/215 at CI #1365, after G11; 185/215 when enforced (VERIFY-015, CI #1090; report-only #1089) | ✅ `result_cover.c` — landed, 100% (28/28), MCDC-007 (CI #1089); attribution confirmed | Second driver; first union-typed module (union-model hypothesis, VERIFY-015); first clean Shape-B audit; Shape B (confirmed) |
 | vec      | `vec_verify.h`     | data/      | ✅ Verified 5517/5610 since VERIFY-376, 5505/5598 since VERIFY-173 (`error_message`'s case for `ERR_EMPTY`, two goals, proved); 5503/5596 at ba39dea and 12ee338, since VERIFY-062 (the pointer NULL exactly when the capacity is 0, eight goals, proved); 5495/5588 at afabc7d and db4509d, since VERIFY-059 (the results of ptr.h's two bounds checks, twelve goals, proved); 5483/5576 at a32639e and 6102084, since VERIFY-058 (ptr.h's and arena.h's `in_object` calls, eight goals, proved); 5475/5568 at CI #1380, since the VERIFY-008 overlap fix; 5481/5574 at CI #1375, since VERIFY-040 round 2; 5475/5569 at CI #1374, since VERIFY-040 round 1; 5474/5569 at CI #1373, since VERIFY-039 G18; 5466/5578 at CI #1365; earlier 5285/5473 — 5271/5467 before VERIFY-023 (VERIFY-018, enforced CI #1154; ratcheted CI #1187 Commit 9/9b, CI #1202 API-001, and CI #1247/43a46b1 for the F4 closure measured at CI #1246/c427548; baseline CI #1152; report-only #1150–#1151) | ✅ `vec_cover.c` — landed, 98.1% (155/158), MCDC-010 (CI #1146); attribution confirmed (third variant: direct instantiation, conditions on the cover TU) | Third driver; first data/-layer module; first Typed+Cast driver; STRUCTS/FUNCTIONS split (F3) landed first; new macro-body-loop residual class (g) forward-flagged for deque; F4 closed by contract at CI #1247 (198 → 196, fresh-result arm 22 → 20); Shape B (confirmed) |
 | deque    | `deque_verify.h`   | data/      | ✅ Verified 1655/1667 since VERIFY-173 (`error_message`'s case for `ERR_EMPTY`, two goals, proved); 1653/1665 at CI #1374, since VERIFY-040 round 1; 1656/1673 at CI #1373, since VERIFY-039 G14; 1656/1675 at CI #1365, after G11; 1601/1668 when enforced (VERIFY-019, CI #1238; baseline #1234; name-stable #1237; re-confirmed #1239–#1240) | ✅ `deque_cover.c` — landed, 100% (82/82), MCDC-011 (CI #1234); attribution confirmed (third variant: direct instantiation) | Fourth driver; second data/-layer module; first data/-layer driver on plain Typed; STRUCTS/FUNCTIONS split (F3 checklist) landed first at CI #1225; **zero core-substrate inheritance** — first inherited surface smaller than its predecessor's; class (g) withdrawn (a ring shifts nothing); memory-model invariant (VERIFY-019-M); closed VERIFY-018 F4 by elimination — confirming fix landed in `vec_verify.h`, measured CI #1246 (c427548) and ratcheted CI #1247 (43a46b1), vec 198 → 196; Shape B (confirmed) |
-| bitset   | `bitset_verify.h`  | data/      | ✅ Verified 4986/5060 at afabc7d and db4509d, since VERIFY-059 (the results of ptr.h's two bounds checks, twelve goals, proved); 4974/5048 at a32639e and 6102084, since VERIFY-058 (ptr.h's two `in_object` calls, proved); 4972/5046 at CI #1380, since the VERIFY-008 overlap fix; 4978/5052 at CI #1375, since VERIFY-040 round 2; 4967/5043 at CI #1374, since VERIFY-040 round 1; 4963/5041 at CI #1373, since VERIFY-039 G18; 4953/5049 at CI #1365; earlier 4845/5008 — 4839/5002 before VERIFY-023; gate wired at CI #1285, see VERIFY-020 reading note (VERIFY-020, enforced CI #1260 at 158; ratcheted CI #1265 to 163 after F2/F5; re-confirmed CI #1266; report-only #1249–#1259) | — not a cover TU; `data/bitset.h` measured directly, 97.1% (134/138) since VERIFY-040 round 2, 97.0% (130/134) before, MCDC-012 | Fifth driver, third data/-layer module; **interposition driver, not Shape B** — contracts none of bitset's functions, exists only to supply a contracted `option_usize`; contracts live in `data/bitset.h` in place; 71 own residuals at CI #1266, the most of any driver-verified module, not the fewest (VERIFY-020's note of 2026-10-16); F4 specification-strength inheritance (new residual shape); E1/F5 both instances of a logically-redundant clause being load-bearing for the prover |
+| bitset   | `bitset_verify.h`  | data/      | ✅ Verified 4998/5072 since VERIFY-376 (`mem_copy`'s and `mem_swap`'s bytes, twelve goals, proved); 4986/5060 at afabc7d and db4509d, since VERIFY-059 (the results of ptr.h's two bounds checks, twelve goals, proved); 4974/5048 at a32639e and 6102084, since VERIFY-058 (ptr.h's two `in_object` calls, proved); 4972/5046 at CI #1380, since the VERIFY-008 overlap fix; 4978/5052 at CI #1375, since VERIFY-040 round 2; 4967/5043 at CI #1374, since VERIFY-040 round 1; 4963/5041 at CI #1373, since VERIFY-039 G18; 4953/5049 at CI #1365; earlier 4845/5008 — 4839/5002 before VERIFY-023; gate wired at CI #1285, see VERIFY-020 reading note (VERIFY-020, enforced CI #1260 at 158; ratcheted CI #1265 to 163 after F2/F5; re-confirmed CI #1266; report-only #1249–#1259) | — not a cover TU; `data/bitset.h` measured directly, 97.1% (134/138) since VERIFY-040 round 2, 97.0% (130/134) before, MCDC-012 | Fifth driver, third data/-layer module; **interposition driver, not Shape B** — contracts none of bitset's functions, exists only to supply a contracted `option_usize`; contracts live in `data/bitset.h` in place; 71 own residuals at CI #1266, the most of any driver-verified module, not the fewest (VERIFY-020's note of 2026-10-16); F4 specification-strength inheritance (new residual shape); E1/F5 both instances of a logically-redundant clause being load-bearing for the prover |
 | hashmap  | `hashmap_verify.h` | data/      | ✅ Verified 4761/4803 since VERIFY-356 (`insert` updates a key at the load limit); 4735/4777 at VERIFY-187 (each probe loop's frame counted at the entry; the four frame goals proved); 4731/4777 at VERIFY-176 (VERIFY-175's change, `insert`'s `is_new_key` removed, and the nine parts its dead branch split off, each proved); 4740/4786 at VERIFY-173 (`error_message`'s case for `ERR_EMPTY`, two goals, proved); 4738/4784 (VERIFY-056; runs 1–2 8152928 and 2bad3cd, enforced from run 3); 4585/4640 at VERIFY-055 | — (Shape A; `hashmap_impl.h` measured in place, 94/96 since VERIFY-356, 90/92 at VERIFY-175, 91/94 at MCDC-021) | Contracts in place, under `-CC`; a defect in `remove` at capacities 1 and 2, found after VERIFY-055's enforcement, repaired by VERIFY-056; the driver supplies contracted hash and equality functions at `u64 → int`; 6 own residuals: two masks and four frame goals, each argued |
 | map      | `map_verify.h`     | algo/      | ✅ landed, 80/84 (VERIFY-375) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` | Distinct in/out types          |
 | filter   | `filter_verify.h`  | algo/      | ✅ landed, 144/146 (VERIFY-380) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
-| fold     | `fold_verify.h`    | algo/      | ✅ landed, 38/40 (VERIFY-375) | `fold_cover.c`, 14/14 (MCDC-021) | Infallible & fallible variants; Shape B (absent from MC/DC table) |
+| fold     | `fold_verify.h`    | algo/      | ✅ landed, 38/40 (VERIFY-375) | `fold_cover.c`, 14/14 (MCDC-023) | Infallible & fallible variants; Shape B (absent from MC/DC table) |
 | find     | `find_verify.h`    | algo/      | ✅ landed, 152/159 (VERIFY-375) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
 | any_all  | `any_all_verify.h` | algo/      | ✅ landed, 96/100 (VERIFY-375) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
 | sort     | `sort_verify.h`    | algo/      | ✅ landed, 461/464 (VERIFY-375) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
 | search   | `search_verify.h`  | algo/      | ✅ landed, 276/279 (VERIFY-375) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
 | unique   | `unique_verify.h`  | algo/      | ✅ landed, 106/107 (VERIFY-380) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
-| reverse  | `reverse_verify.h` | algo/      | ✅ landed, 101/102 (VERIFY-375), measured again (VERIFY-380) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
+| reverse  | `reverse_verify.h` | algo/      | ✅ landed, 101/102 (VERIFY-375); measured again with the elements' order in its contract (VERIFY-380, 167/170; VERIFY-381) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
 
 > **Correction (2026-10-16, VERIFY-039 batch 3 and G10).** The bitset row's
 > "E1/F5 both instances of a logically-redundant clause being load-bearing
@@ -800,14 +787,8 @@ routing alone.
 > correct specification were a requirement the contracts omitted, that
 > `*bs` be readable. G10 (ec56091) stated it, and they closed.
 
-The `vmacros/` tree now holds four driver + cover-TU pairs (`option`,
-`result`, `vec`, `deque`) and one interposition driver with no cover TU
-(`bitset`). (As of bitset's landing. Since then: hashmap's driver, range.h's
-interposition driver, four in-place `-CC` drivers with their cover TUs;
-see the note at the top.) Update each remaining row's WP status as its driver is
-written, and the Cover-TU column as each Shape-B cover TU lands (and as
-provisional Shape classifications are confirmed by the per-module
-attribution debug run); record each module's generated-vs-scaffolding
-attribution split per the attribution-nuance note above. The
-single-file macro families, whose dispositions are listed above, are not
-part of this table.
+A module's row changes with its pin, in the same push: `8 · Records` compares
+the two (`tools/doc_tables.py`, VERIFY-381). When a driver or a cover TU is
+added, record the module's generated-vs-scaffolding attribution split per the
+attribution-nuance note above. The single-file macro families, whose
+dispositions are listed above, are not part of this table.

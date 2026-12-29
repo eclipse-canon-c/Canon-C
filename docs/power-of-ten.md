@@ -9,11 +9,11 @@ marked met, met in spirit, or broken by design, with the evidence, and
 where the library falls short, what and why.
 
 It covers the library: the headers of `core/`, `semantics/`, `data/`,
-`algo/`, `util/` and `integrations/`. The tests are not assessed. Written
-for VERIFY-249 (2026-12-13), from the code at that record, and revised for
-VERIFY-250: what CI holds is said with each rule, and the rest was counted
-once, for VERIFY-249, so a later change can move it. The last section but
-one says how a program held to the rules can use the library.
+`algo/`, `util/` and `integrations/`. The tests are not assessed. Written for
+VERIFY-249 (2026-12-13) and revised for VERIFY-250; what CI holds is said with
+each rule, and the rest was counted again for VERIFY-381 (2026-12-29), on the
+code at that record, so a later change can move it. The last section but one
+says how a program held to the rules can use the library.
 
 ## At a glance
 
@@ -48,9 +48,10 @@ direct or through other functions.
   or the contract handler, is to the caller's function, which the graph
   does not hold. Merge sort lost its recursion to MISRA C:2012's rule
   17.2 (VERIFY-068).
-- **No `setjmp` or `longjmp` in the library.** Three tests use them
-  (`contract_test.c`, `borrow_test.c`, `bitset_test.c`): their contract
-  handler jumps back to the test, to check that a `require` fired.
+- **No `setjmp` or `longjmp` in the library.** Five tests use them
+  (`contract_test.c`, `borrow_test.c`, `bitset_test.c`, `map_test.c` and the
+  C++ program's `cpp_test_c.c`): their contract handler jumps back to the test,
+  to check that a `require` fired.
 - **No `goto`.** `util/file.h`'s `file_read_all_arena` had the last five,
   forward jumps to one label that closed the file; since VERIFY-329 the
   function that opens a file closes it, and what can fail in between is in
@@ -67,48 +68,47 @@ no finding in the library: one fails the `misra` job.
 The rule asks that a tool can prove an upper bound on each loop's
 iterations, and that a loop meant not to end can be proved not to.
 
-The library's headers have 108 loops, the `do { } while (0)` of macros
-aside:
+The library's headers have 121 loops, the `do { } while (0)` of macros aside:
 
-- **37 carry a `loop variant`**: every loop of a function that WP proves,
-  in `core/memory.h`, `core/region.h`, `semantics/diag.h`, and `data/`'s
-  array, bitset, hashmap, priority queue, string buffer and vector
-  (`vec_fmt.h` and `vec_range.h` with it). WP proves 35 of them decrease.
-  The other two call through a pointer in their body, `region_end`'s
-  hooks and `vec_fmt.h`'s callback in `to_stringbuf_cb`, and WP loses the
-  loop's variables across the call (VERIFY-039's G19, VERIFY-042).
-- **3 are meant not to end**: the default handler's body under Frama-C,
-  where it stands for `abort()` and WP proves it does not return
-  (`terminates \false`); `contract_fail_`'s stop in a freestanding build
-  without GNU extensions; and the AUTOSAR adapter's after its safe state.
-- **8 belong to no function of the library**: the iteration macros a
-  caller writes a loop with (`ARRAY_FOR`, `ARRAY_FOR_PTR`,
-  `BITSET_FOR_EACH`, `HASHMAP_FOR_EACH`, and `RANGE_FOR`, defined twice),
-  `DEFER`'s loop, which runs once, and `lifetime.h`'s compare-and-swap
-  retry on MSVC, in a build with `CANON_LIFETIME_DEBUG`.
-- **60 are in functions WP does not prove** (`algo/`, `util/`,
-  `data/convenience/`, the hashmap's formatting and ranges): 45 count up
-  to a length, a capacity or a count, or narrow a range; 12 scan a string
-  to its terminator or a delimiter (`cstr_len`, `cstr_compare`, the trim
-  functions, `parse.h`'s skip of white space and, until VERIFY-329 gave
-  them a text with its length, the split and join functions), bounded by
-  the string, not by a count set beforehand; and 3 are `util/random.h`'s
-  rejection loops (`random_range`, `random_f32_range`,
-  `random_f64_range`), which draw again until a value falls in range and
-  end with probability one, under no bound at all.
+- **68 carry a `loop variant`**: every loop of a function that WP proves, in
+  `core/memory.h`, `core/region.h`, `semantics/diag.h`, and `data/`'s array,
+  bitset, hashmap, priority queue, string buffer and vector (`vec_fmt.h` and
+  `vec_range.h` with it), and since VERIFY-370 31 in `algo/`. WP proves 66 of
+  them decrease. The other two call through a pointer in their body,
+  `region_end`'s hooks and `vec_fmt.h`'s callback in `to_stringbuf_cb`, and WP
+  loses the loop's variables across the call (VERIFY-039's G19, VERIFY-042).
+- **5 are meant not to end**: the default handler's body under Frama-C, where
+  it stands for `abort()` and WP proves it does not return (`terminates
+  \false`); `contract_fail_`'s stop in a freestanding build without GNU
+  extensions; the AUTOSAR adapter's after its safe state; and the ThreadX
+  adapter's two, which hold a thread whose check failed, or everything.
+- **11 belong to no function of the library**: the iteration macros a caller
+  writes a loop with (`ARRAY_FOR`, `ARRAY_FOR_PTR`, `BITSET_FOR_EACH`,
+  `HASHMAP_FOR_EACH`, and `RANGE_FOR`, defined three times), `ALGO_FOLD`'s and
+  `ALGO_FOLD_RESULT`'s, which count up to a length, `DEFER`'s, which runs once,
+  and `lifetime.h`'s compare-and-swap retry on MSVC, in a build with
+  `CANON_LIFETIME_DEBUG`.
+- **37 are in functions WP does not prove** (`util/`, `data/convenience/`, the
+  hashmap's formatting and ranges): 27 count up to a length, a capacity or a
+  count; 7 scan a string to its terminator, or past the blanks at one of its
+  ends (`cstr_len`, `cstr_compare`, the two trims in place, `parse.h`'s skip of
+  white space), bounded by the string, not by a count set beforehand; and 3 are
+  `util/random.h`'s rejection loops (`random_range`, `random_f32_range`,
+  `random_f64_range`), which draw again until a value falls in range and end
+  with probability one, under no bound at all.
 
 The rule holds where WP proves the loops, and every other loop is bounded
 by its data, but for `random.h`'s three and the compare-and-swap retry,
 which break it by design: an unbiased draw, and an atomic increment.
 
-**What CI holds**: WP's proof jobs prove the 35 variants each time they
-run their units; the two left are pinned by name.
+**What CI holds**: WP's proof jobs prove the 66 variants each time they run
+their units, `algo/`'s in `7 · Proofs: -CC`; the two left are pinned by name.
 
 ## 3. No allocation after initialization: broken by design
 
 - **A freestanding build allocates nothing.** `2 · Platforms`'
   `freestanding` job compiles each public header with `CANON_FREESTANDING`:
-  74 of 86 do, and each of them calls only `memops.h`'s five functions,
+  76 of 88 do, and each of them calls only `memops.h`'s five functions,
   the contract handler and the compiler's helpers (item '34, VERIFY-177 and
   VERIFY-178). The arena, the pool and the region allocate from memory the
   caller gives them once.
@@ -131,10 +131,10 @@ The rule counts a function on paper, "one line per statement and one line
 per declaration", and sets about 60 lines.
 
 - **Measured** by Frama-C's Metrics in `2 · Platforms`' `metrics` job, on
-  the code as shipped (`NDEBUG`), for the 921 functions of the 59 headers
-  it measures (first for VERIFY-248; these are VERIFY-356's figures): 615
-  have up to 10 statements, 183 from 11 to 20, 99 from 21 to 40, 20 from
-  41 to 60, and 4 more than 60.
+  the code as shipped (`NDEBUG`), for the 921 functions of the 52 headers that
+  define any, those of the four types several headers share counted once (first
+  for VERIFY-248; these are the pins'): 615 have up to 10 statements, 184 from
+  11 to 20, 98 from 21 to 40, 20 from 41 to 60, and 4 more than 60.
 - **The four over 60 are within it in their source.** Frama-C counts the
   code as it normalizes it: a function with several `return`s gets one, at
   a label, and each `return` becomes an assignment and, unless the label
@@ -156,20 +156,20 @@ fails the `metrics` job until a record pins it again.
 The rule asks for two assertions a function on average, free of side
 effects, each with a recovery when it fails.
 
-- **Contracts**: `core/`, `semantics/` and `data/` carry 535 ACSL
-  contracts, with 820 `requires` and 1358 `ensures` clauses, about four
-  a contract, and 97 loop invariants. WP proves them in its 28 units, but
-  for the goals each unit's pins name; CBMC and CPAchecker check `core/`'s
-  functions against their harnesses' claims as well.
+- **Contracts**: `core/`, `semantics/` and `data/` carry 585 ACSL contracts,
+  with 846 `requires` and 1538 `ensures` clauses, about four a contract, and 97
+  loop invariants; `algo/`, since VERIFY-370, 43, with 133, 71 and 63. WP
+  proves them, `core/`'s to `data/`'s in its 28 units and `algo/`'s in the
+  families of `7`, but for the goals their pins name; CBMC and CPAchecker check
+  `core/`'s and `algo/`'s functions against their harnesses' claims as well.
 - **Checks at run time**: `require` and `require_msg`, on in the code as
-  shipped, and `ensure` and `ensure_msg`, on in a debug build. As GCC
-  compiles the 859 functions, they call the contract handler from 340
-  places as shipped, 0.40 a function, and from 363 in a debug build; 635
-  functions have none, and 63 have two or more. The explicit error
-  returns (`ERR_INVALID_ARG` and the like), the recovery Holzmann asks
-  for, are not counted.
-- `algo/` and `util/` have no contracts: their checks are at run time
-  only.
+  shipped, and `ensure` and `ensure_msg`, on in a debug build. As GCC compiles
+  the 921 functions, they call the contract handler from 429 places as shipped,
+  0.47 a function, and from 488 in a debug build; 669 functions have none, and
+  88 have two or more. The explicit error returns (`ERR_INVALID_ARG` and the
+  like), the recovery Holzmann asks for, are not counted.
+- `util/`, `data/convenience/` and the hashmap's formatting and ranges have no
+  contracts: their checks are at run time only.
 
 Where the contracts are, they state and prove more than two assertions a
 function; the count at run time is below two.
@@ -217,7 +217,7 @@ The rule keeps the preprocessor to including headers and simple macros:
 no token pasting, no variable arguments, every macro a complete
 syntactic unit, and little conditional compilation.
 
-The library's 115 headers define 870 macros. They depart from the rule in
+The library's 116 headers define 929 macros. They depart from the rule in
 four ways, each for a reason of its own:
 
 - **Token pasting, which C forces**: 169 macros paste tokens (`##`), in 41
@@ -225,13 +225,15 @@ four ways, each for a reason of its own:
   vector, deque, hashmap and algorithms, through their `_mangle.h`
   headers) build each instance's names that way: C has no generics, and
   the families are how Canon-C gives typed containers, options and
-  results without `void*` at the user's side. 36 macros stringize (`#`),
+  results without `void*` at the user's side. 37 macros stringize (`#`),
   `require` among them, to name the failed condition in its message.
-- **Variable arguments, for formatting**: ten definitions take them,
-  `diag.h`'s `DIAG_PUSH_FMT` and `log_macros.h`'s formatted macros, which
-  pass a format and its arguments on to `snprintf` or to `log_fmt`, itself
-  a function with variable arguments. The unformatted forms, `DIAG_PUSH`
-  and `LOG_INFO` and the like, take none.
+- **Variable arguments, for formatting**: fourteen definitions, of nine names,
+  take them. `diag.h`'s `DIAG_PUSH_FMT` and `log_macros.h`'s formatted macros
+  pass a format and its arguments on to `snprintf` or to `log_fmt`, itself a
+  function with variable arguments; the unformatted forms, `DIAG_PUSH` and
+  `LOG_INFO` and the like, take none. `CANON_VALUE_` takes a structure's
+  members, for C and for C++ (VERIFY-335), and `CANON_WP_SAYS_` an annotation,
+  which is nothing where WP does not read it.
 - **Half a statement, for convenience**: six expand to a `for` header for
   the caller's block: `ARRAY_FOR`, `ARRAY_FOR_PTR`, `BITSET_FOR_EACH`,
   `HASHMAP_FOR_EACH`, `RANGE_FOR` and `DEFER`. Nothing forces them: each
@@ -239,12 +241,12 @@ four ways, each for a reason of its own:
   (`bitset_find_first` and `bitset_find_next`, `range_has_next` and
   `range_next`, the hashmap's `iter_next`), and `DEFER`'s cleanup can be
   written out.
-- **Conditional compilation, for configurations and targets**: 529
-  directives. 278 are `#ifndef`/`#define` pairs, include guards and
-  defaults a program can override; 251 choose a configuration (`NDEBUG`,
-  `CANON_FREESTANDING`, `CANON_STRICT`, `CANON_NO_REQUIRE`,
-  `CANON_NO_GNU_EXTENSIONS` and the like), a compiler or a platform: the
-  cost of one source for many targets and configurations.
+- **Conditional compilation, for configurations and targets**: 546 directives.
+  283 are `#ifndef`/`#define` pairs, include guards and defaults a program can
+  override; 263 choose a configuration (`NDEBUG`, `CANON_FREESTANDING`,
+  `CANON_STRICT`, `CANON_NO_REQUIRE`, `CANON_NO_GNU_EXTENSIONS` and the like),
+  a language, a compiler or a platform: the cost of one source for many targets
+  and configurations.
 
 **What CI holds**: nothing counts the macros. MISRA's rules 20.10 (`#` and
 `##`, MISRA-DEV-003) and 17.1 (`<stdarg.h>`, MISRA-DEV-009) are set aside
@@ -350,7 +352,8 @@ its deviations to the ones it documents:
 
 ## How the counts were made
 
-For VERIFY-249, on the code at that record:
+For VERIFY-249, and again for VERIFY-381, each on the code at that record, by
+the same rules:
 
 - **The call graph and the checks at run time**: each unit compiled by GCC
   13.3 with `-O0 -fkeep-inline-functions -fkeep-static-functions

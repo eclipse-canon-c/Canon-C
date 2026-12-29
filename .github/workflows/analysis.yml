@@ -2188,7 +2188,7 @@ jobs:
             echo "No vec_fmt_cover.c.gcov file generated"
           fi
       - name: "Debug: per-line MC/DC detail for fold.h (cover TU)"
-        # MCDC-021 (VERIFY-374). Measured 14 / 14: a miss is a gap in the
+        # MCDC-023 (VERIFY-374). Measured 14 / 14: a miss is a gap in the
         # cover TU.
         # Report-only. Never fails.
         run: |

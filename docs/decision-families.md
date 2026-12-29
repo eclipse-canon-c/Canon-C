@@ -1,11 +1,11 @@
 # Canon-C Decision Families
 
 This file is the namespace guide for Canon-C's ID-namespaced documents:
-`docs/design-decisions.md` (OWN-NNN), `docs/verification.md` (VERIFY-NNN),
-`docs/traceability.md` (MCDC-NNN), and `docs/deviations.md` (which
-collects entries from all three plus the MISRA records, MISRA-DEV-NNN,
-MISRA-TOOL-NNN, MISRA-CFG-NNN and MISRA-SCAN-NNN). It records what
-each namespace is for, what shape its entries take, and what
+`docs/design-decisions.md` (OWN-NNN and API-NNN), `docs/verification.md`
+and `docs/traceability.md`, whose tables cite VERIFY-NNN and MCDC-NNN
+records, and `docs/deviations.md`, which holds those records and the MISRA
+ones (MISRA-DEV-NNN, MISRA-TOOL-NNN, MISRA-CFG-NNN and MISRA-SCAN-NNN). It
+records what each namespace is for, what shape its entries take, and what
 categories of decision belong in each.
 
 The guide is descriptive, not prescriptive. It documents patterns
@@ -27,17 +27,18 @@ being implicit in the codebase.
 
 ## How the namespaces compose
 
-Canon-C has four ID-namespaced families. Each has a primary home file
+Canon-C has five ID-namespaced families. Each has a primary home file
 and may produce cross-references in other files:
 
 | Namespace      | Primary home                | What it records                                                       | Cross-references                            |
 | -------------- | --------------------------- | --------------------------------------------------------------------- | ------------------------------------------- |
-| OWN-NNN        | `docs/design-decisions.md`  | Architectural and substrate decisions about ownership and lifetime    | README, CMakeLists.txt, CHANGELOG, VERIFY-* |
-| VERIFY-NNN     | `docs/verification.md`      | Per-header proof obligation accounting and manually discharged goals  | `docs/deviations.md` (unproved goals), CI   |
-| MCDC-NNN       | `docs/traceability.md`      | MC/DC coverage gaps and their dispositions (reachable vs unreachable) | `docs/deviations.md`, VERIFY-* (when WP discharges a gap) |
+| OWN-NNN        | `docs/design-decisions.md`  | Architectural and substrate decisions about ownership and lifetime    | README, CMakeLists.txt, VERIFY-* |
+| API-NNN        | `docs/design-decisions.md`  | What the library's interface promises its callers: names, types, errors, what a view may write, C++ | `RELEASES.md` ("Since v1.3.0"), VERIFY-* |
+| VERIFY-NNN     | `docs/deviations.md`        | Every change to the library, its proofs or its CI, predicted before it runs and scored after; up to VERIFY-038 or so, each unit's proof and its unproved goals | `docs/verification.md` (each unit's figures), CI |
+| MCDC-NNN       | `docs/deviations.md`, summed up in `docs/traceability.md` | MC/DC coverage gaps and their dispositions (reachable vs unreachable) | `docs/deviations.md`, VERIFY-* (when WP discharges a gap) |
 | MISRA-*-NNN    | `docs/deviations.md`        | MISRA C:2012: deviations, and the checker's findings that are not violations, each with its rationale | `tools/misra/pins.txt`, the `misra` job |
 
-The four namespaces compose: a single piece of code can have entries
+The namespaces compose: a single piece of code can have entries
 in multiple files at once. The canonical example, traceable through
 the OWN-001 cross-references, is `core/slice.h`:
 
@@ -289,28 +290,63 @@ single-decision entries above it.
 
 ---
 
-## VERIFY-NNN — Per-header proof obligation accounting
+## API-NNN — What the interface promises
 
-VERIFY-NNN entries live in `docs/verification.md`, with unproved-goal
-details cross-referenced into `docs/deviations.md`. They record what
-WP proves for each verified header, what it leaves unproved, and the
-manual arguments that discharge the residuals.
+API-NNN entries live in `docs/design-decisions.md`, after the OWN- ones.
+They record a decision about the library's public surface that touches
+several headers and that a program has to follow: read-only accessors
+return read-only views (API-001), one error vocabulary (API-002), `util/`'s
+texts with their length and its `Result`s (API-003), `algo/`'s context and
+its Options (API-004), C++ programs on the same headers (API-005). Their
+shape: the question, what was measured or read, the decision and whose it
+was, the compatibility it costs, which `RELEASES.md` repeats line by line,
+and the check that holds it. An entry is due when a change breaks a program
+written for the last release, or sets a rule that later functions follow;
+the change itself, with its predictions, is a VERIFY- record.
 
-Entries to date span the full `core/` stack and the first two
-`semantics/` modules: VERIFY-001 through VERIFY-012 cover `checked.h`,
-`bits.h`, `compare.h`, `ptr.h`, `slice.h`, `memory.h`, `arena.h`,
+---
+
+## VERIFY-NNN — Every change, predicted and scored
+
+VERIFY-NNN records live in `docs/deviations.md`. The number began as one
+for each unit's proof, and the shapes below are of those (VERIFY-001 to
+VERIFY-038 or so). Since then nearly every record is of one form, whatever
+it changes, a proof, a header, a test, a workflow or a document:
+
+1. **Pre-registered.** The record is committed before its change, in the
+   same push: what changes, what was measured beforehand, and what CI is
+   predicted to show, prediction by prediction, each with what would prove
+   it wrong and how sure it is.
+2. **Run.** CI runs the push's last commit.
+3. **Scored.** Each prediction is a MATCH or a MISS against the runs' own
+   logs and notices, a miss as a miss with its cause, and the record is
+   closed, in the next push.
+
+A figure that a record moves is pinned with it: a proof's goals, a
+header's size, a target's exceptions. A record argues each goal it leaves
+unproved in a block that names it, which `tools/record_coverage.py` joins
+to the pins, and `tools/doc_tables.py` holds the documents' tables to the
+same pins (VERIFY-381). A record is not edited once it is closed but for a
+dated correction; what it got wrong stays, beside the correction.
+
+### The first records: per-header proof obligation accounting
+
+These record what WP proves for each verified header, what it leaves
+unproved, and the manual arguments that discharge the residuals.
+
+When this section was written they spanned the full `core/` stack and the
+first two `semantics/` modules: VERIFY-001 through VERIFY-012 cover
+`checked.h`, `bits.h`, `compare.h`, `ptr.h`, `slice.h`, `memory.h`, `arena.h`,
 `pool.h`, and `region.h`, plus the cross-cutting VERIFY-012
-contract-strengthening pass that closed the initialization sub-class
-across five headers at once; VERIFY-013 (`error.h`) and VERIFY-014
-(`option`) extend the namespace into `semantics/`, with VERIFY-014 the
+contract-strengthening pass that closed the initialization sub-class across
+five headers at once; VERIFY-013 (`error.h`) and VERIFY-014 (`option`) extend
+the namespace into `semantics/`, with VERIFY-014 the
 first **driver-verified** entry — a Shape-B macro module proved through
 `vmacros/vdrivers/option_verify.h` rather than an in-place header (see
 `docs/vmacros.md` for the driver mechanism).
 
-With the `core/` layer complete and the `semantics/` layer underway,
-enough VERIFY- entries now exist to describe the namespace's recurring
-shapes. The categories below are descriptive of patterns visible
-across VERIFY-002 through VERIFY-014.
+The categories below are descriptive of patterns visible across VERIFY-002
+through VERIFY-014, and VERIFY-020 and VERIFY-021 for the last two.
 
 ### Recurring shapes of VERIFY- entries
 
@@ -484,8 +520,11 @@ classify each gap by its disposition: reachable-and-untested,
 API-unreachable, WP-discharged-unreachable, or
 defensively-redundant.
 
-Entries to date: MCDC-001 (the coverage-flags methodology) plus
-MCDC-002 through MCDC-006. MCDC-002 through MCDC-005 are one per
+Twenty-three to date: MCDC-001 (the coverage-flags methodology), then one
+for each header or module whose conditions were read, the last two for
+`algo/`'s macros (VERIFY-374). Since MCDC-015 each is written before its
+run, or within the VERIFY- record of its change. The shapes below were seen
+in the first six. MCDC-002 through MCDC-005 are one per
 verified `core/` header that carries an unreachable defensive shape —
 slice.h (`!ptr` branches), arena.h (overflow-guard subconditions),
 pool.h (`!pool->arena` disjunct), and region.h (`!h->fn` hook guard).
@@ -554,15 +593,11 @@ unreachability explicitly — it was a missing test, not a provable
 dead path, and the fix is a test, not a deviation record.
 
 A future header introducing its own public `{ptr, len}` type or
-analogous defensive code (stringbuf.h is the next candidate, listed
-provisionally at 74.3% post-API-001, 74.2% before it, in MCDC-002's pattern note) will need its own
-per-header MCDC- entry; its unreachability shape and number are not
-transferable from the existing entries. Likewise, the remaining
-Shape-B macro modules (`deque`, `fold` — result and vec have since
-landed as MCDC-007 and MCDC-010) will each get their own MCDC- entry
-paired with a driver, following option/MCDC-006's cover-TU pattern;
-their unreachability shapes are not transferable
-either.
+analogous defensive code will need its own per-header MCDC- entry, as
+stringbuf.h did (MCDC-016); its unreachability shape and number are not
+transferable from the existing entries. So did each Shape-B macro module,
+option's pattern followed: result (MCDC-007), vec (MCDC-010), deque
+(MCDC-011) and fold (MCDC-023).
 
 ---
 
@@ -624,10 +659,10 @@ A new section earns its place when:
 
 When in doubt, leave the section pending. A "Pending evidence"
 marker is more honest than a section that invents categories before
-the entries demand them. The OWN-, VERIFY-, and MCDC- sections have
-each crossed the threshold — four sourced OWN- categories, four
-VERIFY- shapes across fourteen entries, three MCDC- shapes across six
-entries. The MISRA records, pending while MISRA-CFG-001 stood alone
+the entries demand them. The OWN-, API-, VERIFY-, and MCDC- sections have
+each crossed the threshold — four sourced OWN- categories, six VERIFY-
+shapes in the first records and one in every record since, three MCDC-
+shapes. The MISRA records, pending while MISRA-CFG-001 stood alone
 here, crossed it with VERIFY-068's sixteen: six shapes across 36
 entries.
 
@@ -638,10 +673,9 @@ entries.
 - **Entry counts or schedules.** How many OWN- or VERIFY- entries
   will exist at v2.0.0 is unknown; estimating it adds a forecast
   genre that decays. The stable content is the shape, not the count.
-  (Where this file names current entries — VERIFY-001 through 014,
-  OWN-001 through 003, MCDC-001 through 006 — it is recording the
-  present state to ground the category descriptions, not forecasting
-  a future total.)
+  (Where this file names entries — VERIFY-001 through 014, OWN-001
+  through 003, MCDC-001 through 006 — it is recording the ones the
+  category descriptions were read from, not forecasting a future total.)
 - **Specific future entries.** OWN-002 and OWN-003 were
   forward-referenced from OWN-001 because each was implied by
   OWN-001's Honesty Boundary or §7 verification posture; they earned
@@ -649,10 +683,10 @@ entries.
   implied by an existing entry's Honesty Boundary or equivalent does
   not belong here — forward references earn their place only when the
   originating entry directly implies them.
-- **Project roadmap.** Roadmap belongs in CHANGELOG (for shipped
-  releases) and in issue tracker / project board (for in-flight
-  work). This file documents the decision-record system, not the
-  project's forward plan.
+- **Project roadmap.** Roadmap belongs in `RELEASES.md` (what a release waits
+  for and what changed since the last), `docs/for-future.md` (what waits, and
+  why) and the issue tracker. This file documents the decision-record system,
+  not the project's forward plan.
 - **Tooling configuration.** What checks run in CI, which provers
   are used, which suppressions are enabled — those live in
   `CMakeLists.txt`, the CI workflow file, and per-tool configuration

@@ -132,19 +132,19 @@ pkg-config file, comes first, checked in CI by a small project that uses
 it. It waits for a stable release, as the managers do (decided with the
 author, 2026-11-11): its names and the installed layout are promises to
 users and to the managers' recipes, best made once the directories are
-settled, and `integrations/`, planned for AUTOSAR, will need an install
-decision of its own. Each manager then points at that release's tag, and
-its recipe is kept up to date there at every release.
+settled, and `integrations/`, the adapters for AUTOSAR and ThreadX, will need
+an install decision of its own. Each manager then points at that release's tag,
+and its recipe is kept up to date there at every release.
 
 What a check for the target found (2026-11-11):
 
 - **The headers need only the repository's root on the include path.** Of
-  the 113 headers in `core/`, `semantics/`, `data/`, `algo/` and `util/`,
-  98 compile alone that way (gcc, `-std=c99 -Wall -Wextra -Wpedantic
-  -Werror`). The other 15 refuse by design, with an `#error`: `algo/`'s
-  nine `_impl.h` and `data/hashmap/hashmap_impl.h`, which only their
-  module's header includes, and five more of `data/hashmap/`'s, which need
-  `HASHMAP_KEY_TYPE` (or, for `hashmap_fmt.h`, `HASHMAP_FMT_KEY_FN`)
+  the 116 headers in `core/`, `semantics/`, `data/`, `algo/` and `util/`,
+  101 compile alone that way (counted again on 2026-12-29; gcc, `-std=c99 -Wall
+  -Wextra -Wpedantic -Werror`). The other 15 refuse by design, with an
+  `#error`: `algo/`'s nine `_impl.h` and `data/hashmap/hashmap_impl.h`, which
+  only their module's header includes, and five more of `data/hashmap/`'s,
+  which need `HASHMAP_KEY_TYPE` (or, for `hashmap_fmt.h`, `HASHMAP_FMT_KEY_FN`)
   defined first.
 - **Those five directories, headers only, are what an install would
   copy.** No header in them includes from `vmacros/` (the proofs' drivers),

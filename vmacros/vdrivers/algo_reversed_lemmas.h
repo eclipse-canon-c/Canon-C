@@ -35,4 +35,8 @@
     lemma algo_reversed_join{L1, L2}: \forall char* base, integer lo, mid, hi, len, size;
       algo_reversed{L1, L2}(base, lo, mid, len, size) && algo_reversed{L1, L2}(base, mid, hi, len, size) ==>
       algo_reversed{L1, L2}(base, lo, hi, len, size);
+    // what a step leaves alone, and the steps before it left alone
+    lemma algo_unchanged_then{L1, L2, L3}: \forall char* base, integer from, m, to;
+      algo_unchanged{L1, L2}(base, from, to) && algo_unchanged{L2, L3}(base, m, to) && from <= m ==>
+      algo_unchanged{L1, L3}(base, m, to);
  */

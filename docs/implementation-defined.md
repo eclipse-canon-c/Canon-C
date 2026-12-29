@@ -13,7 +13,11 @@ against its own compiler and C library (VERIFY-071).
 
 Every implementation-defined behaviour listed in C99's Annex J.3 was read
 against the library's headers, `core/`, `semantics/`, `data/`, `algo/` and
-`util/`, on 2026-11-12. Tests and tools are not part of the library. Each
+`util/`, on 2026-11-12, and against the headers added since,
+`core/primitives/memops.h`, `core/primitives/saturating.h` and `util/crc.h`,
+on 2026-12-29 (VERIFY-381): those rely on nothing more. `saturating.h`
+converts to a signed type only what fits it, and `crc.h` shifts and converts
+unsigned values alone. Tests and tools are not part of the library. Each
 behaviour turned out to be one of three kinds:
 
 - **relied on**: Canon-C's results depend on it, and the section below says
@@ -221,7 +225,7 @@ Clang assume there are no NaNs and infinities and fold `x != x` to false:
 GCC's RX port with its FPU, whatever the command line (VERIFY-102).
 `compare.h` and `random.h` each refuse it with an `#error`, where
 `__FINITE_MATH_ONLY__` is not 0, and so does every header that includes
-them, 24 of the 80 (VERIFY-110, `tools/finite_math_check.py`, job
+them, 24 of the 83 it reads (VERIFY-110, `tools/finite_math_check.py`, job
 `finite-math`). Defining `CANON_ALLOW_FINITE_MATH` builds them anyway: the
 float comparators then order a NaN as a number, and the float ranges must
 be given finite bounds. MSVC defines no such macro, and is not checked.

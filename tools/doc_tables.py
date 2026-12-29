@@ -1,0 +1,405 @@
+#!/usr/bin/env python3
+"""
+doc_tables.py -- the documents' figures are the pins' (VERIFY-381).
+
+CI holds each unit's proved goals, each header's size and each function's
+length to a pin, and a figure that moves fails its job. The documents give
+the same figures again, and nothing compared the two: by VERIFY-380 the
+table at the top of docs/verification.md was 4 goals short and counted 24
+functions too many, nine rows of docs/code-size.md were behind, and
+saturating.h and algo/ were missing from docs/traceability.md. This check
+reads both:
+
+- docs/verification.md: the table at the top; the row of each unit in the
+  roadmap; the row of each -CC family, algo/'s nine among them;
+- docs/traceability.md: the proof table's rows and total, and its rows of
+  the families that prove macros' contracts;
+- docs/vmacros.md: the status table's row of each driver;
+- docs/code-size.md: the rows of its two tables, as `size.py table` prints
+  them;
+- counts that other pages give in a sentence (FACTS, below): headers a
+  freestanding build can use, tests, Eva's programs, functions measured,
+  MISRA's findings and suppressions.
+
+The figures come from where CI holds them: the proved line in each job of
+the three proof workflows, the matrix of proofs-cc.yml, tools/size/pins.txt,
+tools/metrics/pins.txt, which has a row for each function, and the other
+pins files. A family marked `measured` has no pin yet, and its rows say
+"measured". So a change that moves a pin moves the page in the same push.
+
+Not compared: a figure a page gives as history, with its date or its
+record; the coverage table, which no pin holds; and what the text says
+beside the figures.
+
+    python3 tools/doc_tables.py check    compare; exit 1 on a difference
+    python3 tools/doc_tables.py show     the figures, as the pins give them
+"""
+import collections
+import glob
+import importlib.util
+import os
+import re
+import subprocess
+import sys
+
+sys.dont_write_bytecode = True
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+CC_WORKFLOW = '.github/workflows/proofs-cc.yml'
+LIBRARY = ('core', 'semantics', 'data', 'algo', 'util')
+ALGO = ('any_all', 'filter', 'find', 'fold', 'map', 'reverse', 'search', 'sort', 'unique')
+
+# Each unit's name in the documents' tables, and the functions it proves:
+# those of its header's rows in tools/metrics/pins.txt that the pattern
+# matches, where the rows hold others too (a type the header instantiates,
+# or a helper with no contract). frama-c-lifetime's one function is compiled
+# in no unit the metrics measure, and frama-c-compare-order's are its
+# driver's, not the library's.
+UNITS = {
+    'frama-c-checked': ('checked.h', 'core/primitives/checked.h', ''),
+    'frama-c-saturating': ('saturating.h', 'core/primitives/saturating.h', ''),
+    'frama-c-bits': ('bits.h', 'core/primitives/bits.h', ''),
+    'frama-c-compare': ('compare.h', 'core/primitives/compare.h', ''),
+    'frama-c-compare-order': ("compare.h's order", None, 0),
+    'frama-c-ptr': ('ptr.h', 'core/primitives/ptr.h', ''),
+    'frama-c-lifetime': ('lifetime.h', None, 1),
+    'frama-c-slice': ('slice.h', 'core/slice.h', ''),
+    'frama-c-memory': ('memory.h', 'core/memory.h', ''),
+    'frama-c-arena': ('arena.h', 'core/arena.h', ''),
+    'frama-c-pool': ('pool.h', 'core/pool.h', ''),
+    'frama-c-region': ('region.h', 'core/region.h', ''),
+    'frama-c-error': ('error.h', 'semantics/error.h', ''),
+    'frama-c-option': ('option', 'semantics/option/option.h', ''),
+    'frama-c-result': ('result', 'semantics/result/result.h', ''),
+    'frama-c-borrow': ('borrow.h', 'semantics/borrow.h', ''),
+    'frama-c-diag': ('diag.h', 'semantics/diag.h', ''),
+    'frama-c-vec': ('vec', 'data/vec/vec.h', ''),
+    'frama-c-deque': ('deque', 'data/deque/deque.h', ''),
+    'frama-c-bitset': ('bitset', 'data/bitset.h', ''),
+    'frama-c-priority-queue': ('priority_queue.h', 'data/priority_queue.h', r'pq_(?!lifetime_)'),
+    'frama-c-range': ('range.h', 'data/range.h', r'range_'),
+    'frama-c-stringbuf': ('stringbuf.h', 'data/stringbuf.h', ''),
+    'frama-c-vec-range': ('vec_range.h', 'data/vec/vec_range.h', ''),
+    'frama-c-vec-fmt': ('vec_fmt.h', 'data/vec/vec_fmt.h', ''),
+    'frama-c-stack': ('stack.h', 'data/stack.h', ''),
+    'frama-c-array': ('array.h', 'data/array.h', ''),
+    'frama-c-hashmap': ('hashmap', 'data/hashmap/hashmap.h', r'hashmap_|hm_'),
+}
+# Goals that no prover of the job proves and Coq does (12 · Coq: bits.h);
+# the roadmap counts them as proved, the other tables do not.
+BY_COQ = {'frama-c-bits': 12}
+# Not in the top table's sums: see its note.
+APART = ('frama-c-lifetime',)
+NOT_A_HEADER = ('frama-c-compare-order',)
+
+problems = []
+compared = 0
+
+
+def read(path):
+    with open(os.path.join(ROOT, path), encoding='utf-8') as f:
+        return f.read()
+
+
+def script(path):
+    """A script of tools/, as a module."""
+    spec = importlib.util.spec_from_file_location(os.path.basename(path)[:-3],
+                                                  os.path.join(ROOT, path))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def same(where, what, says, pin):
+    """One figure compared."""
+    global compared
+    compared += 1
+    if says != pin:
+        says, pin = (f'{x[0]}/{x[1]}' if isinstance(x, tuple) and len(x) == 2 else
+                     ', '.join(x) if isinstance(x, (list, tuple)) else x for x in (says, pin))
+        problems.append(f'{where}: {what}: {says}, where the pins give {pin}')
+
+
+# ---------------------------------------------------------------- the pins --
+
+def units():
+    """{job: (proved, goals)}, the proved line each proof job pins."""
+    agreement = script('tools/agreement/agreement.py')
+    out = {}
+    for job, lines in agreement.proof_jobs().items():
+        if job in agreement.OTHER_MODELS:
+            continue
+        text = '\n'.join(ln for ln in lines if not ln.lstrip().startswith('#'))
+        found = {(int(a), int(b)) for a, b in re.findall(
+            r'(?:EXPECTED_PROVED="|PIN_PROVED="|"\$\{PROVED_COUNT\}" != "|grep -q "Proved goals: )'
+            r'(\d+) / (\d+)"', text)}
+        if len(found) != 1:
+            problems.append(f'{job}: its pinned total is not read: {sorted(found)}')
+            continue
+        out[job] = found.pop()
+    for job in sorted(set(out) ^ set(UNITS)):
+        problems.append(f'{job}: a proof job without a row in UNITS here, or a row without its job')
+    return {j: v for j, v in out.items() if j in UNITS}
+
+
+def families():
+    """{family: (proved, goals), or None where it is measured; and its
+    functions, where the family names them}, from proofs-cc.yml's matrix."""
+    out = {}
+    for row in re.findall(r'^ *- \{ (family: .*?) \}$', read(CC_WORKFLOW), re.M):
+        name = re.match(r'family: (\w+)', row).group(1)
+        fct = re.search(r'fct: "([^"]*)"', row)
+        line = re.search(r'proved: "(\d+) / (\d+)"', row)
+        measured = 'measured: true' in row
+        if bool(line) == measured:
+            problems.append(f'{CC_WORKFLOW}: {name} is measured and pinned, or neither')
+        out[name] = (None if measured or not line else (int(line.group(1)), int(line.group(2))),
+                     fct.group(1).split(',') if fct else None)
+    return out
+
+
+def functions():
+    """{header: its functions}, from the metrics' pins."""
+    out = collections.defaultdict(list)
+    for ln in read('tools/metrics/pins.txt').split('\n'):
+        p = ln.split()
+        if len(p) == 4 and p[2].isdigit():
+            out[p[0]].append((p[1], int(p[3])))
+    return out
+
+
+# --------------------------------------------------------------- the pages --
+
+def tables(path, section, head):
+    """The rows of each table under the heading SECTION, down to the next
+    heading of its level or above, whose first column is headed HEAD: lists
+    of cells, without their bold and code."""
+    text = read(path)
+    m = re.search('^' + re.escape(section), text, re.M)
+    if not m:
+        problems.append(f'{path}: no heading {section!r}')
+        return []
+    level = len(section) - len(section.lstrip('#'))
+    text = text[m.end():]
+    n = re.search(r'^#{1,%d} ' % level, text, re.M)
+    out, inside = [], None
+    for ln in (text[:n.start()] if n else text).split('\n') + ['']:
+        if not ln.startswith('|'):
+            inside = None
+            continue
+        cells = [c.strip().strip('*').strip().replace('`', '') for c in ln.strip().strip('|').split('|')]
+        if inside is None:
+            inside = cells[0] == head
+        elif inside and not re.match(r'^[-: ]+$', cells[0]):
+            out.append(cells)
+    if not out:
+        problems.append(f'{path}: no table headed {head!r} under {section!r}')
+    return out
+
+
+def pair(cell):
+    """The first A/B or A / B of a cell, as numbers."""
+    m = re.search(r'(\d+) ?/ ?(\d+)', cell)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def percent(a, b):
+    return f'{100.0 * a / b:.2f}%'
+
+
+def one_row(where, table, name):
+    """The one row of TABLE whose first cell is NAME, or NAME and a bracket."""
+    got = [r for r in table if r and (r[0] == name or r[0].startswith(name + ' ('))]
+    if len(got) != 1:
+        problems.append(f'{where}: {len(got)} rows for {name}, not one')
+        return None
+    return got[0]
+
+
+def family_rows(where, table, fam, names):
+    """A table of families: name, functions, proved / goals, the rest free."""
+    for name in names:
+        r = one_row(where, table, name)
+        if r is None:
+            continue
+        pin, fct = fam[name]
+        if fct is not None:
+            same(where, f"{name}'s functions", r[1], str(len(fct)))
+        if pin is None:
+            same(where, f"{name}'s goals", 'measured' if 'measured' in r[2] else r[2], 'measured')
+        else:
+            same(where, f"{name}'s goals", pair(r[2]), pin)
+
+
+def verification(unit, count, fam):
+    page = 'docs/verification.md'
+    top = tables(page, '## Overview', 'Metric')
+    summed = [j for j in unit if j not in APART]
+    a, b = (sum(unit[j][k] for j in summed) for k in (0, 1))
+    for name, pin in (
+            ('Headers verified', str(len([j for j in summed if j not in NOT_A_HEADER]))),
+            ('Functions', str(sum(count[j] for j in summed))),
+            ('Total obligations', str(b)),
+            ('Proved automatic', f'{a} ({percent(a, b)})'),
+            ('Unproved', str(b - a))):
+        r = one_row(page, top, name)
+        if r:
+            says = re.match(r'\d+(?: \([\d.]+%\))?', r[1])
+            same(page, f'the top table, {name}', says.group(0) if says else r[1], pin)
+    road = tables(page, '## Verification roadmap', 'Header')
+    for job, (p, n) in unit.items():
+        r = one_row(page, road, UNITS[job][0])
+        if r:
+            same(page, f"the roadmap, {UNITS[job][0]}'s goals", pair(r[2]),
+                 (p + BY_COQ.get(job, 0), n))
+    family_rows(page, tables(page, '### algo/', 'Module'), fam, ALGO)
+    family_rows(page, tables(page, '### The -CC families', 'Family'), fam,
+                [f for f in fam if f not in ALGO])
+
+
+def traceability(unit, count, fam):
+    page = 'docs/traceability.md'
+    table = tables(page, '## Formal verification status', 'Header')
+    for job, (p, n) in unit.items():
+        name = UNITS[job][0]
+        r = one_row(page, table, name)
+        if r:
+            same(page, f"{name}'s row", r[1:5],
+                 [str(count[job]) if count[job] else '—', str(n), f'{p} ({percent(p, n)})', str(n - p)])
+    p, n = (sum(v[k] for v in unit.values()) for k in (0, 1))
+    r = one_row(page, table, 'Total')
+    if r:
+        same(page, 'the total', r[1:5],
+             [str(sum(count.values())), str(n), f'{p} ({percent(p, n)})', str(n - p)])
+    table = tables(page, '## Formal verification status', 'Family')
+    for name, (pin, fct) in fam.items():
+        if fct is None:        # a macro that a unit of the first table instantiates
+            continue
+        r = one_row(page, table, f'-CC, {name}')
+        if r and pin:
+            p, n = pin
+            same(page, f"-CC, {name}'s row", r[1:5],
+                 [str(len(fct)), str(n), f'{p} ({percent(p, n)})', str(n - p)])
+        elif r:
+            same(page, f"-CC, {name}'s row", [r[1], r[2].split(':')[0]], [str(len(fct)), 'measured'])
+
+
+def vmacros(unit, fam):
+    page = 'docs/vmacros.md'
+    table = tables(page, '## Status', 'Module')
+    drivers = {'option': 'frama-c-option', 'result': 'frama-c-result', 'vec': 'frama-c-vec',
+               'deque': 'frama-c-deque', 'bitset': 'frama-c-bitset', 'hashmap': 'frama-c-hashmap'}
+    for name in list(drivers) + list(ALGO):
+        r = one_row(page, table, name)
+        if not r:
+            continue
+        pin = unit.get(drivers[name]) if name in drivers else fam[name][0]
+        if pin is None:
+            same(page, f"{name}'s status", 'measured' if 'measured' in r[3] else r[3], 'measured')
+        else:
+            same(page, f"{name}'s goals", pair(r[3]), pin)
+
+
+def code_size():
+    page = 'docs/code-size.md'
+    printed = subprocess.run([sys.executable, os.path.join(ROOT, 'tools/size/size.py'), 'table'],
+                             capture_output=True, encoding='utf-8', cwd=ROOT)
+    want = [ln for ln in printed.stdout.split('\n') if ln.startswith('|')]
+    if printed.returncode or not want:
+        problems.append('tools/size/size.py table prints no table')
+        return
+    have = {ln for ln in read(page).split('\n') if ln.startswith('|')}
+    for ln in want:
+        name = '|'.join(ln.split('|')[:2]) + '|'
+        got = [x for x in have if x.startswith(name)]
+        same(page, 'a row', ln if ln in have else got[0] if len(got) == 1 else f'{len(got)} rows{name}', ln)
+    for ln in sorted(have):
+        if '|'.join(ln.split('|')[:2]) not in {'|'.join(x.split('|')[:2]) for x in want}:
+            problems.append(f'{page}: a row that size.py table does not print: {ln}')
+
+
+def facts(func):
+    """What other pages say in a sentence: (page, pattern, its groups)."""
+    free = [ln.split() for ln in read('tools/freestanding/pins.txt').split('\n')
+            if re.match(r'^(?:core|semantics|data|algo|util)/', ln)]
+    can = str(sum(1 for p in free if p[1] == 'freestanding'))
+    headers = str(sum(len(glob.glob(os.path.join(ROOT, d, '**', '*.h'), recursive=True))
+                      for d in LIBRARY))
+    tests = str(len(re.findall(r'^ *canon_c_test\(', read('CMakeLists.txt'), re.M)))
+    programs = str(len(script('tools/eva/eva.py').PROGRAMS))
+    lengths = [s for fs in func.values() for _, s in fs]
+    bands = [str(sum(1 for s in lengths if lo < s <= hi))
+             for lo, hi in ((0, 10), (10, 20), (20, 40), (40, 60), (60, 10 ** 6))]
+    misra = [ln.split() for ln in read('tools/misra/pins.txt').split('\n')
+             if ln and not ln.startswith('#')]
+    quiet = collections.Counter()
+    for d in LIBRARY + ('integrations',):
+        for h in glob.glob(os.path.join(ROOT, d, '**', '*.h'), recursive=True):
+            quiet.update(re.findall(r'cppcheck-suppress misra-c2012-([0-9.]+)',
+                                    read(os.path.relpath(h, ROOT))))
+    n = str(len(free))
+    out = [
+        ('README.md', r'(\d+) of the (\d+) compile: all of', (can, n)),
+        ('docs/status.md', r'(\d+) of (\d+) compile, with no heap', (can, n)),
+        ('docs/architectures.md', r'(\d+) of the (\d+) public headers', (can, n)),
+        ('docs/power-of-ten.md', r'`CANON_FREESTANDING`: (\d+) of (\d+) do', (can, n)),
+        ('docs/verification.md', r'can use, (\d+) of (\d+)', (can, n)),
+        ('docs/status.md', r"Frama-C's Eva, (\d+) programs", (programs,)),
+        ('docs/architectures.md', r'Eva runs the (\d+) programs', (programs,)),
+        ('docs/power-of-ten.md', r"The library's (\d+) headers define", (headers,)),
+        ('docs/power-of-ten.md', r'for the (\d+) functions of the (\d+) headers',
+         (str(len(lengths)), str(len([h for h in func if '/' in h])))),
+        ('docs/power-of-ten.md', r'(\d+) have up to 10 statements, (\d+) from 11 to 20, (\d+) '
+         r'from 21 to 40, (\d+) from 41 to 60, and (\d+) more than 60', tuple(bands)),
+        ('docs/traceability.md', r'ctest registers (\d+) tests', (tests,)),
+        ('docs/misra-campaign.md', r'\*\*Current count: (\d+)\*\*, and (\d+) as a 32-bit platform',
+         (str(sum(int(p[2]) for p in misra if len(p) == 4 or p[4] == 'unix64')),
+          str(sum(int(p[2]) for p in misra if len(p) == 4 or p[4] == 'unix32')))),
+        ('docs/misra-campaign.md', r'plus \*\*(\d+) inline per-site suppressions\*\*',
+         (str(sum(quiet.values())),)),
+    ]
+    out += [('docs/misra-campaign.md', r'\| ' + re.escape(rule) + r' \| (\d+) \|', (str(k),))
+            for rule, k in quiet.items()]
+    return out
+
+
+def sentences(func):
+    for page, pattern, pin in facts(func):
+        found = re.findall(pattern, ' '.join(read(page).split()))
+        if not found:
+            problems.append(f'{page}: no sentence matches {pattern!r}')
+        for got in found:
+            got = got if isinstance(got, tuple) else (got,)
+            same(page, '"' + pattern.replace(r'(\d+)', 'N').replace('\\', '') + '"', got, pin)
+
+
+def main(argv):
+    if len(argv) != 2 or argv[1] not in ('check', 'show'):
+        print(__doc__)
+        return 2
+    os.chdir(ROOT)
+    unit, fam, func = units(), families(), functions()
+    count = {}
+    for job, (_, header, which) in UNITS.items():
+        count[job] = which if header is None else sum(1 for f, _ in func[header] if re.match(which, f))
+    if argv[1] == 'show':
+        for job, (p, n) in unit.items():
+            print(f'{UNITS[job][0]:<20} {count[job]:>3} functions  {p} / {n}  ({percent(p, n)}, {n - p} left)')
+        for name, (pin, fct) in fam.items():
+            print(f'-CC {name:<16} {len(fct) if fct else "":>3}{" functions" if fct else " " * 10}  '
+                  + (f'{pin[0]} / {pin[1]}  ({percent(*pin)}, {pin[1] - pin[0]} left)' if pin else 'measured'))
+    else:
+        verification(unit, count, fam)
+        traceability(unit, count, fam)
+        vmacros(unit, fam)
+        code_size()
+        sentences(func)
+    for p in problems:
+        print(f'::error title=documents check::{p}')
+    print(f'documents check: {compared} figures of {len(unit)} units, {len(fam)} families and the other '
+          f'pins against the pages: {len(problems)} difference(s)')
+    return 1 if problems else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv))

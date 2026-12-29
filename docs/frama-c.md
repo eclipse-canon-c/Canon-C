@@ -21,7 +21,7 @@ its own preprocessing flags (`-cpp-extra-args`) at its machine model
 
 | plugin | what it does here | on what | where |
 |--------|-------------------|---------|-------|
-| WP | proves each function's contract, with the memory model Typed or Typed+Cast, and Alt-Ergo, Z3 and CVC5 through Why3 | the 28 proof units at x86_64; the ten units of `core/` and `compare.h`'s order at nine more models; twelve units below Tier 1 at MSP430X's small model and sixteen at Cortex-M4 | `4` to `7`, `10`, `11`; `13` proves each unit once with each prover alone (VERIFY-065); `12` adds Coq for `bits.h`'s twelve goals the provers leave (VERIFY-061) |
+| WP | proves each function's contract, with the memory model Typed or Typed+Cast, and Alt-Ergo, Z3 and CVC5 through Why3 | the 28 proof units at x86_64; `7`'s eighteen families of contracts in macros' bodies there too, `algo/`'s nine modules among them; the ten units of `core/` and `compare.h`'s order at eleven more models (nine until VERIFY-368); twelve units below Tier 1 at MSP430X's small model and sixteen at Cortex-M4 | `4` to `7`, `10`, `11`; `13` proves each unit once with each prover alone (VERIFY-065); `12` adds Coq for `bits.h`'s twelve goals the provers leave (VERIFY-061) |
 | WP's smoke tests | a goal of `\false` where WP's hypotheses may contradict each other (`-wp-smoke-tests`), the failures pinned | the 28 proof units | `16` (VERIFY-088) |
 | RTE | a goal at each operation that can go wrong, through WP's `-wp-rte` | every unit WP proves | as WP |
 | Variadic | translates the calls of variadic functions; turned off for `diag.h`, whose stdio declarations do not bind otherwise (`-variadic-no-translation`) | all Frama-C parses here | every job; off in `diag.h`'s WP jobs and in MetAcsl's |
@@ -62,11 +62,13 @@ MetAcsl's results to the scripts and to code scanning.
   `CANON_ARENA_DEBUG`, `CANON_NO_REGION_PARENT`,
   `CANON_RESULT_ANON_UNION` and `CANON_NO_GNU_EXTENSIONS` are set by no
   proof job, and overridable bounds are proved at their defaults; every
-  unit is proved at x86_64 and at Cortex-M4, `core/`'s ten at eight more
-  models, and twelve units at MSP430X's small model: at no other.
-- **678 goals unproved,** each named in `docs/deviations.md` with its
-  argument, the goal at a call through a function pointer among them,
-  `\valid_function`, which WP 29 does not implement.
+  unit is proved at x86_64, all but saturating.h's at Cortex-M4 too,
+  `core/`'s ten at ten more models, and twelve units at MSP430X's small
+  model: at no other. `7`'s families are proved at x86_64 alone.
+- **678 goals unproved** in the 28 units, and in `7`'s families those that
+  `vmacros/vdrivers/cc_pins/` names, each argued in `docs/deviations.md`, the
+  goal at a call through a function pointer among them, `\valid_function`,
+  which WP 29 does not implement.
 - **What RTE does not check**: a pointer computed or read outside its
   object or after it ends (no proof job sets `-warn-invalid-pointer`;
   VERIFY-057's probe does); the relational comparison of pointers into
@@ -227,7 +229,9 @@ A disposition says what the proofs do with a part of the library:
 proved, proved elsewhere, documented and tested, not applicable, or
 open. A goal's is checked: `record_coverage.py`, in `8 · Records`, joins
 each goal the records argue to the pins, and fails on one no pin names.
-A header's or a macro family's is prose, which no check reads. These are
+A header's or a macro family's is prose, which no check read until
+VERIFY-381, since when `tools/doc_tables.py` compares the tables' figures
+with the pins there; the words beside them it does not read. These are
 the ones a later record changed while the prose stayed; each is
 corrected here, a record's by a dated note, its text as committed.
 
@@ -235,8 +239,10 @@ corrected here, a record's by a dated note, its text as committed.
 `-CC` keeps a macro body's contracts through expansion, and since
 2026-09-21 `7 · Proofs: -CC` proves six families' contracts so:
 `DEFINE_SLICE`, `DEFINE_RESULT_*`, `DEFINE_OPTION_*`,
-`DEFINE_BORROWED_SLICE`, `IMPL_VEC_*` and `IMPL_DEQUE_*`. It corrected
-the passages it found; these still said otherwise:
+`DEFINE_BORROWED_SLICE`, `IMPL_VEC_*` and `IMPL_DEQUE_*`; and since VERIFY-369
+and VERIFY-374 `DEFINE_VEC_SLICE`'s, `DEFINE_PRIORITY_QUEUE`'s and those of
+`algo/`'s macros. It corrected the passages it found; these still said
+otherwise:
 
 | where | what it said | what holds |
 |-------|--------------|------------|
@@ -257,7 +263,9 @@ the stripping as the reason; and the comments of `5`'s borrow job and
 **Pointers to a list that did not hold them.** `verification.md`'s card
 of range.h parks `RANGE_FOR` "per `docs/vmacros.md`", and `6`'s priority
 queue job parks `DEFINE_PRIORITY_QUEUE`'s 17 typed wrappers there too;
-the list named neither. Both are on it now, open.
+the list named neither. Both are on it now. Since VERIFY-369 the 17 are
+proved, by `7`'s family `pq`, and `RANGE_FOR` is document-only, as the author
+chose on 2026-12-25.
 
 **A header without a row.** `core/primitives/memops.h`, since VERIFY-177
 the declarations of the five `<string.h>` functions a freestanding build

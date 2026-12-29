@@ -225,7 +225,8 @@ Two things VERIFY-021 does NOT claim:
 ### What CI checks, and what it deliberately does not
 
 `test/concurrency/lifetime_token_test.c` is the library's only concurrent
-test — necessarily, since the library owns no threads elsewhere. The
+test — necessarily, since the library owns no threads elsewhere. (The
+ThreadX adapter has its own, §5.) The
 `lifetime-token-concurrency` job runs it across the ladder.
 
 **Gated**: on an atomic path, zero duplicate tokens. Atomicity either holds
@@ -257,10 +258,31 @@ path, 2 on the fallback) and is what the job uses for that direction.
   own.
 - **`option`, `result`, `borrow`** — by-value types with no shared state.
   Their panic paths route through the contract handler (§2).
-- **`util/log`, `util/parse`, `util/file`, `util/stopwatch`, `util/random`** —
-  not verified, and not audited for thread safety here. Treat as
-  single-owner and read the source before sharing across threads. `random.h`
-  in particular carries caller-owned state that is not safe to share.
+- **`algo/`** — no state. A function works on the caller's array for the length
+  of the call, and calls the caller's function on the calling thread, with the
+  caller's `ctx`: what that function shares with other threads is its author's
+  obligation. Two calls that only read an array may run together; one that
+  writes it (map in place, filter, reverse, sort, unique) needs it alone.
+- **`data/convenience/`** — as the containers. The heap is the C library's,
+  whose `malloc`, `realloc` and `free` C11 makes safe to call from threads
+  together.
+- **`util/str/`, `util/crc.h`** — no state: each function works on its
+  arguments. An `intern.h` pool is caller-owned, as a container is.
+- **`util/random.h`** — the generator is caller-owned: one a thread, or one
+  owner.
+- **`util/log/`** — no state of its own, and a line is several writes to the
+  stream (its prefix, its text, its newline): lines that two threads log to one
+  stream can mix.
+- **`util/file.h`** — no state of its own. `file_write_all_atomic` writes first
+  to the path with `.tmp` added: two threads that write one path together use
+  one temporary file, and must take turns.
+- **`util/parse.h`, `util/stopwatch.h`** — no state of their own. The first
+  reads `errno`, which C11 and POSIX keep a thread; the second reads the
+  system's clock into a caller-owned value.
+
+These notes on `algo/` and `util/` were read in the code for VERIFY-381
+(2026-12-29); like the rest of this page they are not proved, and no test runs
+those modules on several threads.
 
 ---
 
@@ -277,6 +299,12 @@ path, 2 on the fallback) and is what the job uses for that direction.
   job runs on its own build, since TSan and ASan cannot share a binary.
   Broader TSan coverage arrives with the concurrency tier, when there is
   something for it to observe.
+- **With an operating system, the lock is the application's.** The adapter for
+  Eclipse ThreadX (`docs/threadx/README.md`) wraps ThreadX's mutexes, queues
+  and pools; it adds no lock to Canon-C's objects, and one that two threads use
+  needs a mutex or one owner there too. Its tests run threads, on one core and
+  on four at the same time (`tools/threadx/adapter_test.c`, `smp_test.c`,
+  VERIFY-343): they test the adapter, not this page's claims about each module.
 - **This is a single-threaded library.** The forthcoming concurrency work
   is a separate tier with its own repository, its own test suite and its
   own evidence stream, scoped so that the deductive story stays honest:
@@ -291,3 +319,4 @@ path, 2 on the fallback) and is what the job uses for that direction.
 |---|---|
 | 2026-08 | Eleven private lifetime-token generators unified into `canon_lifetime_next_id_()`; false `assigns \nothing` contracts removed; race measured and documented; this file created. |
 | 2026-08 | First fix was C11-only and therefore unreachable in a C99 project — corrected to the four-level ladder (MISRA-DEV-018) so the atomic path reaches the shipped configuration. Added `test/concurrency/lifetime_token_test.c` and the `lifetime-token-concurrency` CI job. |
+| 2026-12 | `algo/`, `data/convenience/` and `util/` read and given their notes in §4, and the ThreadX adapter in §5 (VERIFY-381). |

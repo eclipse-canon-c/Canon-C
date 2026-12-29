@@ -172,6 +172,10 @@ ALGO_REVERSE_LINKAGE void algo_reverse(
             /*@ assert right_was: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)(right + done), (char*)(right + done), piece)); */
             /*@ ghost Piece: ; */
             mem_swap(&left[done], &right[done], piece);
+            /*@ assert left_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)left + at, (char*)left + at, n)); */
+            /*@ assert left_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)left, done + piece, elem_size)); */
+            /*@ assert right_ahead: CANON_WP_SAYS_(\forall integer at, n; done + piece <= at && at + n <= elem_size ==> algo_copied{Piece, Here}((char*)right + at, (char*)right + at, n)); */
+            /*@ assert right_kept: CANON_WP_SAYS_(algo_unchanged{Piece, Here}((char*)right, done + piece, elem_size)); */
             /*@ assert left_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(right + done), (char*)(left + done), piece)); */
             /*@ assert right_got: CANON_WP_SAYS_(algo_copied{Piece, Here}((char*)(left + done), (char*)(right + done), piece)); */
             /*@ assert left_new: CANON_WP_SAYS_(algo_copied{Swap, Here}((char*)(right + done), (char*)(left + done), piece)); */

@@ -11,11 +11,21 @@ Combined verification status across all annotated headers:
 
 | Metric               | Value                                                                          |
 |----------------------|--------------------------------------------------------------------------------|
-| **Headers verified** | 26 (checked.h, saturating.h, bits.h, compare.h, ptr.h, slice.h, memory.h, arena.h, pool.h, region.h, error.h, option, result, borrow.h, diag.h, vec, deque, bitset, priority_queue.h, range.h, stringbuf.h, vec_range.h, vec_fmt.h, stack.h, array.h, hashmap) — lifetime.h is a 27th unit of narrower scope, see VERIFY-021 |
-| **Functions**        | 542 annotated and verified (371 + saturating.h's 30 + priority_queue.h's 41 + range.h's 15 + stringbuf.h's 29 + vec_range.h's 1 + vec_fmt.h's 2 + stack.h's 14 + array.h's 20 + hashmap's 19; lifetime.h's 1 counted separately) |
-| **Total obligations**| 78389 (summed over the 26 verification units and the order of compare.h's comparators; substrate goals are re-emitted in each downstream unit, so this counts goal-instances, not distinct obligations) |
-| **Proved automatic** | 77711 (99.14%)                                                                 |
+| **Headers verified** | 26 (checked.h, saturating.h, bits.h, compare.h, ptr.h, slice.h, memory.h, arena.h, pool.h, region.h, error.h, option, result, borrow.h, diag.h, vec, deque, bitset, priority_queue.h, range.h, stringbuf.h, vec_range.h, vec_fmt.h, stack.h, array.h, hashmap) — lifetime.h is a 27th unit of narrower scope, see VERIFY-021; and `algo/`'s nine modules are proved in families of `7`, counted apart (the roadmap's "algo/", at the end) |
+| **Functions**        | 518 annotated and verified: those of `docs/traceability.md`'s proof table, but lifetime.h's 1, counted separately |
+| **Total obligations**| 78393 (summed over the 26 verification units and the order of compare.h's comparators; substrate goals are re-emitted in each downstream unit, so this counts goal-instances, not distinct obligations) |
+| **Proved automatic** | 77715 (99.14%)                                                                 |
 | **Unproved**         | 678 (each filed by name in `docs/deviations.md`; see per-header sections)      |
+
+*Recounted 2026-12-29 (VERIFY-381): no pin moved.* The card was 4 goals short:
+VERIFY-196's pin of diag.h, 3073 to 3077, had not been added to it. And it
+counted 24 functions too many. compare.h's were counted as 28 and arena.h's as
+25: they are 24, and 22 in the build that WP reads. Of priority_queue.h's 41,
+the 17 that its macro makes are not this unit's: the `-CC` family `pq` proves
+them. +4 obligations, +4 proved. The card previously read 26 / 542 / 78389 /
+77711 / 678. Since this record `8 · Records` compares this card, the roadmap
+below and the other pages' tables with the pins, at each push
+(`tools/doc_tables.py`).
 
 *Recomputed 2026-12-27 (VERIFY-376, the pins it predicts).* `mem_copy`'s
 contract says that the copy holds the source's bytes, and `mem_swap`'s that
@@ -552,14 +562,17 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   current release, 33.0, and audits the plugins CI runs, what each leaves
   out, those it does not run, and the dispositions that no longer held
   (VERIFY-255 to VERIFY-258).
-- **Every proof job** runs `-wp -wp-rte -wp-split -wp-prover
-  alt-ergo,z3,cvc5 -wp-timeout 120` on every function of its unit (no job
-  sets `-wp-fct`), with the memory model Typed (checked, bits, lifetime,
-  error, option, result, deque, range) or Typed+Cast (the other units).
-  `frama-c-diag` adds `-variadic-no-translation`, without which diag.h's
-  stdio declarations do not bind. A goal counts as proved if WP's
-  simplifier, Qed, closes it or one prover proves it. No goal needs a second
-  prover to agree, and WP's statistics credit each goal to one prover.
+- **Every proof job** of `4`, `5` and `6` runs `-wp -wp-rte -wp-split
+  -wp-prover alt-ergo,z3,cvc5 -wp-timeout 120` on every function of its unit
+  (none sets `-wp-fct`), with the memory model Typed (checked, saturating,
+  bits, lifetime, error, option, result, deque, range) or Typed+Cast (the other
+  units). `7`'s eighteen families run the same, some with 180 or 300 s a goal,
+  and the eleven of them that prove what no other job does, `vec_slice`, `pq`
+  and `algo/`'s nine, on their own functions alone (`-wp-fct`). `frama-c-diag`
+  adds `-variadic-no-translation`, without which diag.h's stdio declarations do
+  not bind. A goal counts as proved if WP's simplifier, Qed, closes it or one
+  prover proves it. No goal needs a second prover to agree, and WP's statistics
+  credit each goal to one prover.
   VERIFY-064 ran each unit once with each prover alone (at e67b050). Of the
   26 units' 73974 goals, WP counts 3099 without a proof obligation
   ("Terminating" and "Unreachable") and Qed closes 61630. Of the 8553 that
@@ -589,10 +602,12 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   themselves.
 - **core/primitives/'s functions, and core/memory.h's, core/arena.h's,
   core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's,
-  are checked by CBMC, and those of data/ and semantics/ whose goals WP
-  leaves unproved** (VERIFY-214 to VERIFY-222, VERIFY-227, VERIFY-228,
-  VERIFY-259 to VERIFY-262), bits.h's
-  eighteen, checked.h's thirty, compare.h's twenty-four, ptr.h's
+  are checked by CBMC, and `algo/`'s, and those of data/ and semantics/
+  whose goals WP leaves unproved** (VERIFY-214 to VERIFY-222, VERIFY-227,
+  VERIFY-228, VERIFY-259 to VERIFY-262, VERIFY-311, VERIFY-369,
+  VERIFY-370, VERIFY-374), bits.h's eighteen, checked.h's thirty,
+  saturating.h's thirty but four products of 64 bits, which no solver tried
+  decides in minutes, compare.h's twenty-four, ptr.h's
   twenty-one, contract.h's three, lifetime.h's `canon_lifetime_next_id_`,
   memory.h's twenty-seven, arena.h's twenty-three, pool.h's twenty-one,
   region.h's twelve, slice.h's thirty-six, ownership.h's eight, the
@@ -736,6 +751,11 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   views and the priority queue's typed functions: `vec_int_as_bytes`, and six
   of the queue's at `int`, on queues of up to 4 elements, each keeping the
   queue ordered and its elements.
+  `algo/`'s 21 generic functions (VERIFY-370) and the 19 typed ones that its
+  macros make, at `int` (VERIFY-374), whether WP leaves them a goal or not:
+  each function's whole result against what its header says, for any predicate,
+  comparator, mapping and fold's step that keep to their contracts, on arrays
+  of up to 5 elements, the longer sorts of 10 and 16, and on slices of up to 4.
   It shares no code with
   Frama-C, Why3 or the provers: a second method, bit-precise, over the
   same functions. It trusts CBMC, its SAT solver (MiniSat 2.2.1) and its
@@ -824,7 +844,11 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   where CBMC verifies the claim set aside, each held FALSE at its claim;
   their signed-overflow checks are held, every harness TRUE. "CBMC and
   CPAchecker, side by side", below, sets out what each checks, and each
-  run, unit by unit and path by path (VERIFY-253). It trusts
+  run, unit by unit and path by path (VERIFY-253).
+  It reads `algo/`'s harnesses too, since VERIFY-371: under its signed-overflow
+  analysis each of the 40 is held TRUE (VERIFY-373, VERIFY-377), and their
+  claims are measured and held by nothing, UNKNOWN or stopped by an exception
+  in its solver's library (VERIFY-372, VERIFY-375). It trusts
   CPAchecker 4.3 and its SMT solvers, the Java runtime, the preprocessor,
   and the archive from its Zenodo record, held to its pinned SHA-256.
 - **Trusted, not proved:**
@@ -1006,7 +1030,9 @@ is the only proof of deque's, the borrowed slice's and the struct
 instantiations'; and since VERIFY-369 of vec.h's three views (83 / 84) and
 the priority queue's 17 typed functions (215 / 223), whose nine goals left
 say that an element's bytes are valid or apart, and are in functions CBMC
-checks. It runs on pushes to master that change its paths, and on
+checks; and since VERIFY-374 of `algo/`'s nine modules, a family each, their 21
+generic functions and the 19 typed ones ("algo/" in the roadmap, at the end).
+It runs on pushes to master that change its paths, and on
 demand, not on pull requests. In `frama-c-vec` the vec macro's loop
 annotations are stripped (VERIFY-039's block "Loop without annotations in
 a macro body").
@@ -1044,7 +1070,12 @@ A macro-generated type is proved at the types its drivers instantiate:
   types, and the driver's `hash_u64` and `eq_u64`; a hash or equality
   function of the caller's own is outside the proof, as for the queue's
   comparators;
-- vec at a two-field struct of 16 bytes (-CC's vec_struct).
+- vec at a two-field struct of 16 bytes (-CC's vec_struct);
+- vec's three views and the priority queue's typed functions at `int` (-CC's
+  vec_slice and pq);
+- `algo/`'s typed functions at `int`, map's from `int` to `int` and fold's with
+  an `int` accumulator (-CC). Its generic functions take an element's size,
+  and are proved for every size.
 
 An instantiation at another type is not proved separately. The element's
 size and alignment enter the goals, and an aggregate option uses another
@@ -1331,6 +1362,7 @@ and keeps `ptr_align_up`'s and `ptr_align_down`'s capability there.
 | `c-standards` | C11, C17 and C23 with GCC 14 and Clang, Debug, sanitizers on | the tests at those standards, where the C11 arms are compiled (`_Alignof(max_align_t)`, `_Static_assert`) |
 | `21 · C++` (`cpp.yml`) | the tests compiled as C++17, C++20 and C++23 at the C builds' warnings: GCC 13.3, GCC 14 and Clang 18 on Linux, Release, and Debug with sanitizers (`linux`); Ubuntu's GCC 13.2 for the `cortex-m` job's five cores under QEMU, with newlib and picolibc, C++17 and C++23, CMake's four build types, `-fno-exceptions -fno-rtti -nostdlib++` (`cortex-m`); Apple Clang, as on Linux (`macos`), and MSYS2's GCC at C++17 and C++23 (`mingw`), since VERIFY-336; MSVC at x64 and ARM64, C++20 and its latest, and at C++17 `test/cpp/`'s tests alone (`msvc`), since VERIFY-338 | that a C++ program can include each public header, before and after the C++ standard library, and gets from it on the tests' inputs what a C program does; that a C and a C++ file of one program give the types one layout, pass them by value both ways and share one contract handler; that a container and a Result refuse a type whose copies are not bytes; that each header compiles alone, and those a build without a C library can use, 76 of 88, call only what they call as C (`headers`). The proofs are of the C reading: where C++ reads another word, those `core/primitives/types.h` lists ("C++"), `result_impl.h`'s two constructors, `diag_init`, `RANGE_FOR`, `ALIGN_OF` and `static_require`, these tests are the evidence |
 | `22 · CodeQL` (`codeql.yml`) | CodeQL 2.27.7, pinned by SHA-256: `cpp`, each test as CMake compiles it with GCC 13.3 in Debug, the queries of `security-and-quality`; `cpp-portable`, the same with both `FORCE_FALLBACK` flags and `CANON_LIFETIME=debug`; `actions`, the workflows; `python`, the scripts, the queries of `security-extended` | what CodeQL's queries find in the library and its tests, in the workflows and in the scripts, each listed (since VERIFY-350) and pinned by file and query in `tools/codeql/pins.txt` with the record that argues it, a difference failing the job (since VERIFY-353; `cpp-portable` since VERIFY-355); none in the library is a defect; the ACSL annotations its query for commented-out code takes for code are counted apart; each job's canary, a known defect, says whether the queries ran; no claim that it finds all |
+| `20 · ThreadX` (`threadx.yml`) | Canon-C's adapter, `integrations/threadx/canon_threadx.h`, and the guide's two examples, with Eclipse ThreadX v6.5.2.202603's own code, fetched at its tag's commit and checked file by file: on ThreadX's Linux port at x86-64 and i386; under QEMU on its ports for the Cortex-M0, M4, M7, M33 and M55, the Cortex-R5 and R52, and 32-bit and 64-bit RISC-V; on its ports for several cores, Linux's and the Cortex-A9's; and on its Windows ports with Visual C++ | that the adapter does on ThreadX what its guide says (`docs/threadx/README.md`): each status becomes the `Error` named there, a call ThreadX refuses reaches the contract handler, a failed check stops its own thread or, outside one, everything, and an arena fits its byte pool (VERIFY-320 to VERIFY-327, VERIFY-341, VERIFY-343, VERIFY-345); and what the static analyzers find in it, MISRA C:2012's addon among them (VERIFY-332). No proof covers it |
 | `embedded` | Cortex-M, RV32, RV64 and AVR, bare metal | that the headers and tests compile there; nothing runs |
 | `arc` | ARCv2 EM (`em4`), ARCv2 HS (`hs38`) and ARCompact ARC700, bare metal: GCC 13.3 and newlib 4.4 built from Ubuntu's source packages | that the headers and tests compile there; this job runs nothing, since neither GDB nor QEMU simulates ARC |
 | `arc-qemu` | ARCv2 EM (`em4`) and HS (`hs38`), bare metal: the `arc` job's toolchain, on Synopsys's QEMU for ARC, built from its source (VERIFY-305) | the tests at the four build types, through semihosting with newlib's nSIM system calls and `tools/arc/exit.c`'s exit, after a probe that QEMU carries a program's output and exit status and that a halt counts as one (VERIFY-306): held to `tools/arc/pins.txt` since VERIFY-307, 59 of 63 passing at the EM and 60 at the HS |
@@ -1561,8 +1593,13 @@ eleven runs (VERIFY-260), and `tools/cbmc/bitset.c`, the bitset's twelve
 functions whose goals WP leaves unproved, on two paths, 24 runs
 (VERIFY-261), and the nine of VERIFY-262's five units, twelve runs,
 and `tools/cbmc/saturating.c`, `saturating.h`'s thirty functions on one
-path, twenty-six runs and four undecided (VERIFY-311), which `19` does
-not: they are not counted here.
+path, twenty-six runs and four undecided (VERIFY-311), and
+`tools/cbmc/vec_slice.c` and `pq_typed.c`, seven typed functions that the
+`-CC` families leave a goal in (VERIFY-369), which `19` does
+not: they are not counted here. Nor are `algo/`'s 40 functions, which both
+read (`tools/cbmc/algo.c`, `algo_typed.c`): CBMC verifies each, and CPAchecker
+holds each free of signed overflow and decides no claim (VERIFY-370 to
+VERIFY-377).
 
 **What each checks.**
 
@@ -1736,7 +1773,10 @@ CBMC's own primitives (d). Its signed-overflow analysis holds 372 of the
 - **A second check of memory safety, shifts and division by zero**: of
   the two, CBMC alone checks them. WP's run-time-error goals check them in
   the proof configuration ("What "no run-time error" covers", above).
-- **The layers above `core/`**: neither model checker runs there.
+- **Most of the layers above `core/`**. CBMC checks there the functions of
+  `semantics/` and `data/` whose goals WP leaves unproved, and all of
+  `algo/`'s; CPAchecker, for signed overflow, `algo/`'s alone; and neither
+  reads `util/`.
 
 ### Tools that are themselves verified
 
@@ -3819,7 +3859,7 @@ residuals table); the 48 own goals split across cats 2a (8) / 2b (26)
 |------------------------|-------------------------------------------------|
 | **Status**             | Verified (with documented timeouts)             |
 | **Baseline commit**    | b2644ba (Canon-C CI #972)                       |
-| **Functions**          | 19 of 19 non-macro functions annotated          |
+| **Functions**          | 19 of 19 non-macro functions annotated; 21 of 21 since API-001 |
 | **Proof obligations**  | 3914 / 4009 discharged automatically (97.63%) — 3884 / 4003 before VERIFY-023 |
 | **Timeouts**           | 113 (all documented under VERIFY-010)           |
 | **Prover setup**       | Alt-Ergo 2.6.3 + Z3 4.15.2 + CVC5 1.2.1        |
@@ -5854,6 +5894,10 @@ it is wired as `.github/workflows/f4-control.yml`
 > 4986 / 5060 with the same 74 unproved: the results of ptr.h's two bounds
 > checks, twelve goals, all proved.
 
+> **Note (2026-12-29).** Since VERIFY-376 the job pins 4998 / 5072 with the
+> same 74 unproved: what memory.h's contracts say of the bytes that `mem_copy`
+> and `mem_swap` write, 12 goals, all proved.
+
 bitset is the **fifth driver-verified module** and the **third
 data/-layer module**, and it is the first that is not Shape B.
 
@@ -5982,7 +6026,7 @@ coverage-stream record.
 |------------------------|-------------------------------------------------|
 | **Status**             | Verified (with documented residuals)            |
 | **Baseline commit**    | bfd1202 (Canon-C CI #1289, run 7, first measurement at the final contract state) → enforced 63d6705 (CI #1290), name-identical |
-| **Functions**          | 41 contracted and proved in place, including `pq_cmp_`; DEFINE_PRIORITY_QUEUE's 17 typed wrappers parked |
+| **Functions**          | 24 contracted and proved in place, including `pq_cmp_`; `DEFINE_PRIORITY_QUEUE`'s 17 typed functions are proved at `int` by the `-CC` family `pq`, 215 / 223, since VERIFY-369 (this row said 41 in place until VERIFY-381, the 17 counted with them) |
 | **Proof obligations**  | 4513 / 4584 discharged automatically (98.45%)   |
 | **Unproved**           | 71 (43 memory.h substrate + 22 result(bool, Error) + 6 own; VERIFY-022; **0 Failed, 0 Invalid, 0 Stepout**) |
 | **Prover setup**       | Alt-Ergo 2.6.3 + Z3 4.15.2 + CVC5 1.2.1        |
@@ -6039,6 +6083,10 @@ coverage-stream record.
 > **Note (2026-12-25, VERIFY-365).** The job pins 4742 / 4780 with the same
 > 38 unproved: the same of the four at `f32` and `f64`, 20 goals, all proved.
 
+> **Note (2026-12-29).** Since VERIFY-376 the job pins 4754 / 4792 with the
+> same 38 unproved: what memory.h's contracts say of the bytes that `mem_copy`
+> and `mem_swap` write, 12 goals, all proved.
+
 priority_queue.h is the **first in-place (Shape A) data/-layer module**. Its
 central operation calls a **caller-supplied function pointer** from inside
 its loops — region.h and the option/result combinators call function
@@ -6072,6 +6120,11 @@ is assumed.
 built-in comparator of fitting width — preserved by every mutator and required
 by every query. **Heap order is not claimed**: the built-ins ensure only
 `-1 <= \result <= 1`. The runtime suite is the evidence for ordering.
+
+> **Note (2026-12-29, VERIFY-381).** The built-ins state their results exactly
+> since VERIFY-362 and VERIFY-365. Heap order is still not claimed: no contract
+> of the queue states it. Beside the tests, CBMC checks it for the typed
+> functions at `int`, on queues of up to 4 elements (VERIFY-369).
 
 **The six own residuals**: one `\valid_function(pq->cmp)`, unimplemented in
 Frama-C 29; five `!regions_overlap` obligations at four `mem_copy` sites and
@@ -6626,6 +6679,7 @@ procedure.
 | saturating.h | ✅ Fully verified | 963/963   | 100% automatic; pinned by VERIFY-316, at x86_64 alone |
 | bits.h       | ✅ Fully verified | 757/757   | 745 automatic, and the 12 documented residuals, all true (VERIFY-003, VERIFY-039 batch 6), proved in Coq as WP states them, at x86_64 and the nine machine models (VERIFY-061, `12 · Coq: bits.h`); 15 residuals before VERIFY-039 G15 closed three false postconditions |
 | compare.h    | ✅ Fully verified | 268/268   | 100% automatic, 0 timeouts         |
+| compare.h's order | ✅ Fully verified | 3156/3156 | its 24 comparators as total orders, of their code, through a driver (VERIFY-084; "compare.h's comparators as total orders", above) |
 | ptr.h        | ✅ Verified       | 1966/1972 | VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); before it VERIFY-058's 1954/1960, the full run with checked.h's goals: CI #1373's 1952/1958 and ptr_elem's and ptr_elem_const's two `in_object` calls, proved; 6 documented residuals, all true: checked.h's 2 and `align_up`'s and `align_down`'s formulas (VERIFY-039's fixed-width block), and `align_padding`'s formula and `ptr_align_padding`'s bound (VERIFY-008 Category 2); 16 before VERIFY-039 G14 and G16 closed the handler's pair, two calls and six pointer postconditions, none of which held for every admitted call; own baseline 1729/1739 with 10 (VERIFY-006), not re-measured after VERIFY-023 |
 | types.h      | N/A              |           | Type definitions and their limits  |
 | sizes.h      | N/A              |           | Constant definitions only          |
@@ -6725,27 +6779,93 @@ discipline) recorded for deque.
 | convenience/smallvec.h | Reviewed (light), not WP-verified | — | Inline-first vector (VERIFY-053). Fixed: a pointer into `init`'s dead stack frame, which the tests had patched around; the quick start's missing vec requirement; `as_vec`'s empty view. Evidence as dynvec. |
 | convenience/dynstring.h | Reviewed (light), not WP-verified | — | Heap string builder (VERIFY-053). Fixed: appending its own text (use after free) and `reserve` leaving it unterminated. Evidence as dynvec; MC/DC 91/120. |
 | hashmap      | ✅ Verified | 4761/4803 | CBMC checks `hm_home` and `hm_wrap`, its two own goals' functions, the masks (VERIFY-262, `tools/cbmc/hashmap.c`).  VERIFY-356's pin (+26, all proved: `insert` gives a key the map has its new value at the load limit too, found by `get_or_null`); VERIFY-187's before it (+4: each probe loop's frame counted at the entry, `map->slots[0 .. \at(map->capacity, Pre) - 1]`, and the four frame goals it left proved, by Qed); VERIFY-176's before it, VERIFY-175's change as its run measured (−9, `insert`'s `is_new_key`, never false, removed, and with it the parts its dead branch split off, six postconditions', two of the frame's and one of the default exits clause's, each proved); VERIFY-173's before it (+2, `error_message`'s case for `ERR_EMPTY`, proved).  Module 24 (VERIFY-054 fixed it first; VERIFY-055 proved it; VERIFY-056 repaired a defect found after that, `remove` on a full map at capacities 1 and 2): 19 functions contracted in place under `-CC`, a shape invariant per map; enforced from VERIFY-056's run 3; 46 unproved, 40 inherited and 6 own (two masks, VERIFY-039's fixed-width block; four frame goals, VERIFY-056's block). The Robin Hood order, and so what `get` returns, is not claimed; `hashmap_range.h` and `hashmap_fmt.h` are outside the unit. |
+| hashmap_range.h, hashmap_fmt.h | Not WP-verified | — | `hashmap_collect_keys`, `hashmap_collect_values`, `HASHMAP_FOR_EACH` and `hashmap_to_stringbuf` (VERIFY-054): hashmap's driver includes `hashmap.h` alone. Evidence: tests, sanitizers, MC/DC 16/16 and 18/18. |
 
-### algo/ (longer term)
+### algo/ (answers proved, contents in part)
 
-Proved in part. The 21 functions of eight `*_impl.h` files have contracts
-since VERIFY-370, and the 19 typed functions that the modules' macros make
-since VERIFY-374, fold's two among them; for any predicate or comparator that
-writes nothing, any mapping that writes one element and any fold's step that
-writes the accumulator. Each of the nine modules has a driver,
-`vmacros/vdrivers/<module>_verify.h`, and a family of the `-CC` workflow of
-its name. The 21 were proved in one family but for 18 of 1046 goals, argued
-(VERIFY-371); the nine, typed functions with them, but for 27 of 1406
-(VERIFY-375): calls of a callback, 23, whose pointer WP cannot say is a
-function, and `algo_find`'s four of `mem_copy`.
-any, all, find, the searches, is_sorted and is_palindrome state their
-answers. filter and unique state, since VERIFY-379, that each element they
-keep is a copy of an input element at its own index or a later one, and not
-which elements they keep. reverse states, since VERIFY-380, its whole
-result: element i after the call is element len - 1 - i before it, byte for
-byte. map, fold and the sorts state what they read and write, not yet what
-is there after. CBMC checks each function's whole result:
-the 21 on arrays of up to 5 elements, the longer sorts of 10 and 16
-(`tools/cbmc/algo.c`), and the 19 on slices of up to 4 ints
-(`tools/cbmc/algo_typed.c`). The macros `ALGO_FOLD` and `ALGO_FOLD_RESULT`,
-which make no function, are tested alone.
+| Module | Functions | Proved | What its contracts state | MC/DC |
+|--------|----------:|-------:|--------------------------|------:|
+| any_all | 4 | 96/100 | the answer: whether one element matches, or all | 8/8 |
+| filter | 2 | 144/146 | how many elements it keeps, each a copy of an input element at its own index or a later one; not which | 12/12 |
+| find | 3 | 152/159 | the answer: the first match, or that there is none | 10/10 |
+| fold | 2 | 38/40 | what it reads and writes; not the value it makes | 14/14 |
+| map | 4 | 80/84 | what it reads and writes; not the elements it makes | 4/4 |
+| reverse | 4 | measured: 167/170 at VERIFY-380 | the whole result: element i after is element len - 1 - i before; and whether an array is a palindrome | 12/12 |
+| search | 11 | 276/279 | the answers: the bounds, the match, the range of equal elements | 20/20 |
+| sort | 8 | 461/464 | what it reads and writes, not the order it leaves; and whether an array is sorted | 40/40 |
+| unique | 2 | 106/107 | how many elements it keeps, each a copy of an input element at its own index or a later one; not which | 8/8 |
+
+Forty functions: the 21 generic ones of eight `*_impl.h` files, for elements of
+any size, with contracts since VERIFY-370, and the 19 typed ones that the
+modules' macros make, fold's two among them, proved at `int` since VERIFY-374.
+They hold for any predicate or comparator that writes nothing, any mapping that
+writes one element and any fold's step that writes the accumulator. Each module
+has a driver, `vmacros/vdrivers/<module>_verify.h`, and a family of its name in
+`7 · Proofs: -CC`, which holds it to its pin (VERIFY-375). What is left is
+argued there and in VERIFY-371: 23 calls of a callback, whose pointer WP cannot
+say is a function, and `algo_find`'s four of `mem_copy`.
+
+**By the other tools.** CBMC checks each function's whole result, the contents
+that the contracts leave out with it: the generic ones on arrays of up to 5
+elements, the longer sorts of 10 and 16 (`tools/cbmc/algo.c`), the typed ones
+on slices of up to 4 ints (`tools/cbmc/algo_typed.c`). CPAchecker holds each
+free of signed overflow (VERIFY-373, VERIFY-377), and decides none of their
+claims. Eva runs a program that calls them, at the ten machine models
+(`tools/eva/programs/algo.c`, VERIFY-372). The macros `ALGO_FOLD` and
+`ALGO_FOLD_RESULT`, which make no function, are tested and measured.
+
+### The -CC families
+
+What `7 · Proofs: -CC` proves beside `algo/`: the contracts written in the
+bodies of macros, through drivers that use the macro and add no contract
+(VERIFY-025). The first seven prove again, from the macro, what a driver of `4`
+to `6` proves from contracts of its own, or the macro's functions that no other
+job proves; the last two run WP on the functions they name alone. The names
+left unproved are in `vmacros/vdrivers/cc_pins/`.
+
+| Family | Functions | Proved | What it proves |
+|--------|-----------|-------:|----------------|
+| slice | `DEFINE_SLICE`'s 14 | 583/591 | at `i32`, with slice.h's own 22 |
+| result | 17 | 207/213 | `CANON_RESULT(int, VErr)`'s |
+| option | 16 | 222/228 | `CANON_OPTION(int)`'s |
+| borrow | `DEFINE_BORROWED_SLICE`'s 9 | 2789/2803 | at `i32`, with borrow.h's own 24 |
+| vec | 37 | 5566/5635 | `DEFINE_VEC(int)`'s, `fill`'s loop with its annotations |
+| deque | 24 | 1655/1667 | `DEFINE_DEQUE`'s at `int` |
+| vec_struct | 37 | 5564/5633 | the vector and Option at a struct of 16 bytes (VERIFY-037, VERIFY-038) |
+| vec_slice | 3 | 83/84 | `DEFINE_VEC_SLICE`'s views at `int` (VERIFY-369) |
+| pq | 17 | 215/223 | `DEFINE_PRIORITY_QUEUE`'s typed functions at `int` (VERIFY-369) |
+
+### util/ (tested, not proved)
+
+`util/`'s functions have no contract, so WP proves none of them, and CBMC,
+CPAchecker and Eva read none. Each was read against what its comment promises,
+and what did not hold was changed (VERIFY-328, VERIFY-329). Their contracts
+come after `algo/`'s.
+
+| Header | MC/DC | Fuzzed | Notes |
+|--------|------:|--------|-------|
+| crc.h | 30/30 | yes | each CRC tested against the catalogue's check value and residue, AUTOSAR's seven against its specification's results (VERIFY-317) |
+| file.h | 51/54 | no | the three misses, and those of `str/`, are explained in `docs/traceability.md` |
+| log/log.h | 20/20 | no | |
+| log/log_macros.h | — | no | macros alone, tested with log.h |
+| parse.h | 64/64 | yes | |
+| random.h | 28/28 | yes | tested against the numbers PCG's author publishes (VERIFY-328) |
+| stopwatch.h | 2/2 | no | needs an operating system's clock |
+| str/intern.h | 24/24 | yes | |
+| str/str.h | 44/44 | yes | |
+| str/str_join.h | 45/46 | yes | |
+| str/str_split.h | 46/48 | yes | |
+| str/str_view.h | 22/22 | yes | |
+
+Every job that runs the tests runs theirs, those with sanitizers and Valgrind
+among them, but where a target lacks what a header needs; and the library's
+analyzers read each header: MISRA C:2012's addon, CERT C's checks, the three
+compilers' and CodeQL ("The other builds", above).
+
+### integrations/ (tested, not proved)
+
+`integrations/autosar/canon_autosar.h` and
+`integrations/threadx/canon_threadx.h` include AUTOSAR's and ThreadX's headers,
+which are not here. The first is tested against stand-ins for them
+(`docs/autosar-classic.md`), the second against ThreadX itself (`20 · ThreadX`,
+`docs/threadx/README.md`).

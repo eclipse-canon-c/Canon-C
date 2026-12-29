@@ -91,7 +91,7 @@ delegated the check. Examples:
 The modules most likely to touch attacker-influenced bytes in a calling
 program are `util/parse.h`, `util/crc.h`, which reads each byte of a frame
 it is given, the `util/str/*` family, `util/file.h`, and the formatting
-paths in `semantics/diag.h` and `util/log.h`. Reports about those
+paths in `semantics/diag.h` and `util/log/log.h`. Reports about those
 are especially welcome, as are reports about `core/slice.h`,
 `core/primitives/checked.h`, `core/arena.h`, and `core/pool.h`, which
 everything else is built on.

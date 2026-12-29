@@ -78,19 +78,20 @@ then-active suppression set.
 ### 3. A large share of the reduction is classification, not change
 
 The current suppression set is 12 project-wide command-line rules
-(`MISRA-DEV-001..010`) plus **165 inline per-site suppressions** (153 at
-the campaign's close; counted 2026-11-03 at f855a66, every
-`cppcheck-suppress misra-c2012-*` comment outside `canary/`):
+(`MISRA-DEV-001..010`) plus **201 inline per-site suppressions** (153 at
+the campaign's close; counted 2026-12-29 for VERIFY-381, every
+`cppcheck-suppress misra-c2012-*` comment in the library's headers and
+`integrations/`'s, a count `8 · Records` holds this table to):
 
 | rule | sites | at the close | record | what it is |
 |---|---|---|---|---|
-| 20.7 | 119 | 117 | MISRA-DEV-012 | macro parameter parenthesisation in template machinery |
-| 19.2 | 17 | 13 | MISRA-DEV-014 | unions — the tagged union *is* the Result type |
+| 20.7 | 138 | 117 | MISRA-DEV-012 | macro parameter parenthesisation in template machinery |
+| 19.2 | 23 | 13 | MISRA-DEV-014 | unions — the tagged union *is* the Result type |
 | 21.3 | 13 | 9 | MISRA-DEV-015 | `mem_alloc`/`mem_free` wrappers and dynstring's allocation |
 | 21.6 | 6 | 6 | MISRA-DEV-016 | `<stdio.h>` at the two documented entry points |
-| 2.3 | 5 | 5 | MISRA-DEV-017 | the C99 static-assertion idiom — being declared *is* the assertion |
+| 2.3 | 15 | 5 | MISRA-DEV-017 | the C99 static-assertion idiom — being declared *is* the assertion |
 | 21.1 | 3 | 3 | MISRA-DEV-011 | the `_POSIX_C_SOURCE` feature-test protocol in `util/stopwatch.h` |
-| 1.2 | 2 | 0 | MISRA-DEV-018 | compiler atomic intrinsics for lifetime tokens, under `CANON_LIFETIME_DEBUG` |
+| 1.2 | 3 | 0 | MISRA-DEV-018 | compiler atomic intrinsics for lifetime tokens, under `CANON_LIFETIME_DEBUG` |
 
 > **Note (2026-11-03): the table was stale.** Until today it gave the
 > close's 153 as current, and its 21.1 row cited no record. The twelve
@@ -106,6 +107,12 @@ the campaign's close; counted 2026-11-03 at f855a66, every
 > Suppressed findings are not counted, so none of the twelve is among the
 > 66; each is a new site of a kind its record already deviated. The records' own scope lines (MISRA-DEV-012, 014
 > and 015 in `deviations.md`) carry the same note.
+
+> **Note (2026-12-29, VERIFY-381): 36 more since,** each beside a record's name
+> that argues its kind. 2.3 ×10 are the static assertions of the AUTOSAR
+> adapter, one a type it checks (VERIFY-075); 19.2 ×6, 20.7 ×19 and 1.2 ×1 are
+> new instances of `Option` and `Result`, new macros and one more atomic level.
+> The table said 165 until today.
 
 None of these changed code. They record *why the code is the way it is*.
 That has real value — it is the difference between an unknown and a known,
@@ -420,15 +427,16 @@ each was established after a specific failure:
 
 | question | file |
 |---|---|
-| Why is finding X acceptable? | `deviations.md` — MISRA-DEV-001..018, MISRA-SCAN-001, MISRA-CFG-001 |
-| What does WP prove, and what does it not? | `verification.md`, `deviations.md` VERIFY-001..055 |
+| Why is finding X acceptable? | `deviations.md` — MISRA-DEV-001..029, MISRA-TOOL-001..007, MISRA-SCAN-001, MISRA-CFG-001 |
+| What does WP prove, and what does it not? | `verification.md`, and the VERIFY records of `deviations.md` |
 | What is the coverage, and when did it move? | `traceability.md` — including the History table |
 | Why is the API shaped this way? | `design-decisions.md` — API-001..005, OWN-001..003 |
 | What happened across the campaign? | this file |
 
-There is no CHANGELOG. The change record is the CI history: every landed
-commit has an Actions run carrying its verification, coverage and MISRA
-results, and the records above cite those runs by number.
+There is no CHANGELOG. What a program written for v1.3.0 has to change is in
+`RELEASES.md`, "Since v1.3.0". The rest of the change record is the CI history:
+every landed commit has an Actions run carrying its verification, coverage and
+MISRA results, and the records above cite those runs by number.
 
 ---
 

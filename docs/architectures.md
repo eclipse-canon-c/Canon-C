@@ -256,6 +256,13 @@ contract handler longjmps builds the files that call setjmp with
 `-fno-reorder-blocks-and-partition`, as the tests here are built, or defines
 mingw-w64's `__USE_MINGW_SETJMP_NON_SEH` in them. Clang needs neither.
 
+**In an operating system** (`20 · ThreadX`, `threadx.yml`, since VERIFY-321):
+Canon-C's adapter for Eclipse ThreadX and its examples run on ThreadX's own
+ports: Linux at x86-64 and i386; under QEMU the Cortex-M0, M4, M7, M33 and M55,
+the Cortex-R5 and R52, and 32-bit and 64-bit RISC-V; Linux's and the
+Cortex-A9's for several cores; and Windows at x64 and x86 with Visual C++
+(`docs/threadx/README.md`).
+
 *Planned:*
 
 - On Xtensa, beside ESP8266's LX106 (above, VERIFY-210): ESP32's LX6,
@@ -306,12 +313,9 @@ mingw-w64's `__USE_MINGW_SETJMP_NON_SEH` in them. Clang needs neither.
 measured where the list says so:
 
 - Xtensa (ESP32).
-- WebAssembly (wasm32).
 - 8051 and STM8, with SDCC: Tier 0, once `f64` is optional. SDCC has no
   64-bit `double` (it reads `double` as `float`), so `types.h` refuses it
   today.
-- TI C29x (C2000's newer core), if its compiler's type sizes give 8-bit
-  bytes; not yet checked.
 - dsPIC and PIC24, run: compiled for with XC-DSC (above, VERIFY-107);
   run if Microchip's simulator (MPLAB X's, through its command-line
   debugger) runs in CI. QEMU has no model of them. XC16, Microchip's
@@ -322,7 +326,7 @@ measured where the list says so:
 
 | machine model | data model, byte order | what is proved | job |
 |---------------|------------------------|----------------|-----|
-| x86-64 (Frama-C's default) | LP64, little | all 28 units | `proofs-core.yml`, `proofs-semantics.yml`, `proofs-data.yml` |
+| x86-64 (Frama-C's default) | LP64, little | all 28 units, and the eighteen families of contracts in macros' bodies, `algo/`'s nine modules among them (since VERIFY-374) | `proofs-core.yml`, `proofs-semantics.yml`, `proofs-data.yml`, `proofs-cc.yml` |
 | Cortex-M4, short enums | ILP32, little | 27 of the 28 units: the ten `core/` units and compare.h's order, and the sixteen of `semantics/` and `data/`, on their pins since VERIFY-212; not `saturating.h`'s, proved at x86-64 since VERIFY-316 | `proofs-machdeps.yml`; `wp-cortex-m4` (`machdeps.yml`), weekly and when they change |
 | RISC-V 32, bare metal | ILP32, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
 | RISC-V 64, bare metal | LP64, little | the ten `core/` units and compare.h's order | `proofs-machdeps.yml` |
@@ -369,9 +373,9 @@ the Cortex-M4 class, weekly and when what they read changes. They led to
 one change in the library, `bitset_mask_of`'s shift count computed in 64
 bits (VERIFY-201).
 
-*Planned:* models for bare-metal AArch64, Cortex-R52, SPARC LEON3, TriCore and PowerPC e200,
-generated from their compilers as the eight are: TriCore's from the
-community GCC, e200's from NXP's.
+*Planned:* a model for PowerPC e200, generated from NXP's GCC as the twelve
+are. Those for bare-metal AArch64, Cortex-R52, SPARC LEON3 and TriCore were
+made by VERIFY-366.
 
 ## Waiting for a compiler
 

@@ -36,9 +36,10 @@ Canon-C's own runs use:
 - **`-machdep`** is your target's machine model: its type sizes and
   alignments, the signedness of `char`, the byte order. Frama-C has models
   of its own (`x86_64`, `x86_32`, `ppc_32`, `msvc_x86_64` among them);
-  `tools/machdeps/` has seven more, generated from cross-compilers, and its
-  README says how to make one for your target. `-enums gcc-short-enums`
-  goes with the Cortex-M4 model, whose compiler packs enums.
+  `tools/machdeps/` has eight more, generated from cross-compilers, and
+  `tools/machdeps/more/` four, bare-metal AArch64, Cortex-R52, LEON3 and
+  TriCore; its README says how to make one for your target. `-enums
+  gcc-short-enums` goes with the Cortex-M4 model, whose compiler packs enums.
 - **`-eva-precision 3 -eva-split-return full`** ask for more precision than
   Eva's defaults; higher values cost time.
 - **`-eva-use-spec ptr_align_padding`**, when your program includes

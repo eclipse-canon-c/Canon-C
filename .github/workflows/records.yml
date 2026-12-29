@@ -20,20 +20,22 @@ name: "8 · Records"
 # harnesses against their units and records (VERIFY-230), the headers' names against the C library's, POSIX's
 # and common platforms' (VERIFY-143), every
 # workflow's list against what its jobs read (VERIFY-168, VERIFY-169), the
-# idioms catalogue against the proof jobs it is built from (VERIFY-347) and
-# the workflow-size guard.
+# idioms catalogue against the proof jobs it is built from (VERIFY-347), the
+# documents' tables against the pins they repeat (VERIFY-381) and the
+# workflow-size guard.
 # Map: .github/workflows/README.md.
 on:
   push:
     branches: [ "master" ]
-    # What its checks read (VERIFY-169): the records; every workflow; the
+    # What its checks read (VERIFY-169): the documents; every workflow; the
     # tests' list in CMakeLists.txt, which the pins of the platforms'
     # runners name; the files the misra and analyzer pins name, in the
     # library and test/; and what which_workflows.py check reads besides,
     # the scripts and C files the workflows name, canary/'s among them,
     # with what they import and include. pull_request's list is the same.
     paths:
-      - 'docs/deviations.md'
+      - 'docs/**'
+      - 'README.md'
       - '.github/workflows/**'
       - 'CMakeLists.txt'
       - 'core/**'
@@ -49,7 +51,8 @@ on:
   pull_request:
     branches: [ "master" ]
     paths:
-      - 'docs/deviations.md'
+      - 'docs/**'
+      - 'README.md'
       - '.github/workflows/**'
       - 'CMakeLists.txt'
       - 'core/**'
@@ -144,6 +147,11 @@ jobs:
         # and statements (VERIFY-248); its rows must be "header function
         # cyclomatic statements", and its headers exist.
         run: python3 tools/metrics/metrics.py check
+      - name: "The documents' tables are the pins' (VERIFY-381)"
+        # Each unit's goals and functions, each header's size and the counts
+        # that the pages repeat, against the pins that hold them: a change
+        # that moves a pin moves the page in the same push.
+        run: python3 tools/doc_tables.py check
       - name: "The smoke tests' pins are the units' (VERIFY-088)"
         # Every unit of agreement.py has its pin file in tools/smoke/pins/,
         # each line a smoke test's name without its statement number and a

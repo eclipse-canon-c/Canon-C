@@ -945,7 +945,7 @@ if(ENABLE_COVERAGE_TUS)
         ${CMAKE_SOURCE_DIR}/core
         ${CMAKE_SOURCE_DIR}/semantics
         ${CMAKE_SOURCE_DIR})
-    # MCDC-021: fold.h's conditions, stamped to this file's lines.
+    # MCDC-023: fold.h's conditions, stamped to this file's lines.
     target_compile_definitions(fold_cover PRIVATE CANON_NO_REQUIRE NDEBUG)
 
     add_executable(algo_typed_cover vmacros/coverage/algo_typed_cover.c)

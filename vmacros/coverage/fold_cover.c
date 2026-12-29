@@ -13,7 +13,7 @@
  * SPDX-License-Identifier: MIT AND CC0-1.0
  **************************************************************************/
 
-/* vmacros/coverage/fold_cover.c                                  [MCDC-021]
+/* vmacros/coverage/fold_cover.c                                  [MCDC-023]
  *
  * MC/DC for fold.h's own conditions: ALGO_FOLD's and ALGO_FOLD_RESULT's, and
  * those of the two functions DEFINE_ALGO_FOLD makes. They are macro-body

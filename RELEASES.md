@@ -34,9 +34,10 @@ under MPL-2.0, all but six files of it.
       which the project may release for a year, and the licence the
       Foundation records for the project agrees with `LICENSE`.
 - [ ] Every file carries its copyright and licence notice.
-- [x] `algo/` and `util/`, which are tested but not proved, have been
-      reviewed function by function against what their comments promise
-      (VERIFY-328, VERIFY-339).
+- [x] `algo/` and `util/` have been reviewed function by function against
+      what their comments promise (VERIFY-328, VERIFY-339). `algo/`'s
+      contracts are proved since, but for the goals pinned (VERIFY-370 to
+      VERIFY-381); `util/` is tested and not proved.
 - [ ] "Since v1.3.0" is complete: each change a program has to follow, and
       what to write instead.
 - [ ] A release candidate, `v2.0.0-rc1`, has been out for at least four

@@ -200,6 +200,11 @@ CompCert and the embedded checks post their results as annotations on the
 run's page. Keep each workflow file under GitHub's 500 KB limit; the
 `workflow-size` job enforces it.
 
+A figure that CI holds to a pin, a proof's goals or a header's size, stands
+in the documents too. Where a change moves it, the pin and the pages change
+in the same push: `python3 tools/doc_tables.py check` names each figure that
+differs, and `8 · Records` runs it.
+
 ## Submission Process
 
 1. Fork the repository.

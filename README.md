@@ -231,10 +231,13 @@ written once and replayed under new goal names at each layer above.
 
 ### Verification status
 
-The substrate is not hypothetical. Some of the headers are
-formally verified using Frama-C WP with ACSL contracts, and CI enforces
-the proof state on every push to master that can change it — any
-drift in the named residual goals fails the build.
+The substrate is not hypothetical. The functions of `core/`, `semantics/`
+and `data/`, but for `ownership.h`'s, `queue.h`'s, `data/convenience/`'s and
+two of the hashmap's headers, are formally verified using Frama-C WP with
+ACSL contracts, and CI enforces the proof state on every push to master
+that can change it — any drift in the named residual goals fails the build.
+`algo/`'s are too, though some of their contracts do not state the whole
+result yet. `util/` is tested, not proved.
 
 The tools that do the proving (Frama-C, WP, Why3, Alt-Ergo, Z3, CVC5 and,
 for twelve goals, Coq), and CBMC, which checks the functions of
@@ -249,8 +252,9 @@ of up to 8 elements, an allocation's of any capacity, the combinators
 of Option and Result whose goals WP leaves unproved, each a call through
 a callback, the twelve of `data/bitset.h` whose goals WP leaves
 unproved, on bitsets of up to 192 bits, the nine left in `data/` and
-`semantics/` whose goals WP leaves unproved, and vec.h's byte view and six
-of the priority queue's typed functions, and CPAchecker, which checks
+`semantics/` whose goals WP leaves unproved, vec.h's byte view and six
+of the priority queue's typed functions, and `algo/`'s functions on arrays
+of up to 5 elements, and CPAchecker, which checks
 CBMC's harnesses of `core/` again by other methods and holds 288 of the
 442 runs CBMC verifies there true, are trusted, not themselves proved.
 `docs/verification.md` ("The proved configuration") lists what each proof
@@ -270,8 +274,9 @@ For current numbers, see:
 - **`docs/thread-safety.md`** — the concurrency contract. Canon-C is a
   single-threaded library with exactly one global mutable object; this
   states what a caller with threads of their own must do, and is explicit
-  that none of it is machine-checked — WP has no concurrency model, so no
-  gate in CI verifies any claim in it.
+  that none of it is proved — WP has no concurrency model. Two of its
+  statements are tested: the lifetime tokens' uniqueness across threads, and
+  what threads on four cores share through ThreadX (VERIFY-343).
 - **`docs/misra-campaign.md`** — what the MISRA C:2012 findings mean
   and what they do not. Read this one first if you are evaluating the
   evidence rather than looking up a specific finding: it explains why the
@@ -311,8 +316,8 @@ For current numbers, see:
   (VERIFY-077).
 
 All currently unproved goals resist Alt-Ergo, Z3 and CVC5 at a 120-second
-timeout and are pinned in their CI jobs, and each is listed in
-`docs/deviations.md` under a block that argues it holds for every call the
+timeout, or a longer one, and are pinned in their CI jobs, and each is listed
+in `docs/deviations.md` under a block that argues it holds for every call the
 contracts admit. Until VERIFY-040, five clauses whose value C leaves undefined
 at some admitted calls were among them: four stated by pointer order across
 objects, and one about a struct exchange whose operands may overlap.

@@ -42,10 +42,10 @@
 
 | Field              | Value                                                        |
 |--------------------|--------------------------------------------------------------|
-| **Date**           | 2026-12-03                                                   |
+| **Date**           | 2026-12-29                                                   |
 | **Version**        | v1.3.0                                                       |
-| **Commit**         | df04e9e (MCDC-021); VERIFY-175's change, `hashmap_insert`'s `is_new_key` removed, measured here with the job's steps |
-| **CI run**         | `3 · Static analysis & coverage` #152, run on df04e9e        |
+| **Commit**         | 245c2455 (VERIFY-380's change)                               |
+| **CI run**         | `3 · Static analysis & coverage` #210, run on 245c2455       |
 | **CI job**         | `coverage` in `.github/workflows/analysis.yml`               |
 | **Branch**         | master                                                       |
 | **Compiler**       | GCC 14.2.0                                                   |
@@ -54,9 +54,14 @@
 | **Tool**           | gcov-14 --conditions (MC/DC) + lcov (branch)                |
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
-| **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 8 Shape-B cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover` |
-| **Results**        | MC/DC 2091 / 2238 (93.4%) at #152, from the job's annotation; 2090 / 2236 (93.5%) at VERIFY-175's change, measured here; 2280 / 2426 (94.0%) at VERIFY-311's, measured here, `saturating.h` 190 / 190; 2310 / 2456 (94.1%) at VERIFY-317's, measured here, `crc.h` 30 / 30; 2335 / 2464 (94.8%) at VERIFY-328's, measured here, `file.h` 45 / 54; 2336 / 2450 (95.3%) at VERIFY-329's, measured here, `file.h` 51 / 54, and the same at VERIFY-330's; 2342 / 2456 (95.4%) at VERIFY-339's, measured here, the three rows of the note under it; 2346 / 2460 (95.4%) at VERIFY-356's, measured here, `hashmap_impl.h` 94 / 96; 2358 / 2460 (95.9%) at VERIFY-372's, measured here, `log.h`, `intern.h` and `str.h` whole; lines, functions and branches in the results table below, and how they were read in the note under it |
+| **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 10 Shape-B cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover`, and since VERIFY-374 `fold_cover` and `algo_typed_cover` |
+| **Results**        | MC/DC 2428 / 2530 (96.0%), lines 3431 / 3471, functions 875 / 879, branches 2152 / 2241, from the job's log: the table under "Results", below |
 
+> **Note (2026-12-29, VERIFY-381).** Until today this card described `3` #152
+> (df04e9e, 2026-12-03): MC/DC 2091 / 2238, and eight cover TUs. The notes
+> under "Results" say what each change since then measured here and left to its
+> next run. #210 reads their sum.
+>
 > **Note (2026-11-01).** Until today this card described CI #1317
 > (9f7a9d0, 2026-09-29), and the notes below brought it forward one run at
 > a time. It now describes the latest run, and the notes below are history.
@@ -276,7 +281,7 @@
 | MC/DC      | 96.0%      | 2428       | 2530       |
 
 > **Brought up to VERIFY-374's change, 2026-12-26.** Two cover TUs more, for
-> `algo/`'s macro-body conditions: `fold_cover.c` 14 / 14 (MCDC-021) and
+> `algo/`'s macro-body conditions: `fold_cover.c` 14 / 14 (MCDC-023) and
 > `algo_typed_cover.c` 56 / 56 (MCDC-022). No other row moves. Measured with
 > the job's steps.
 
@@ -670,6 +675,58 @@ column figures in the raw gcov output reflect what each test
 reaches in isolation, including transitive inlined-expanded
 conditions, and should not be read as per-header coverage gaps.
 
+### MC/DC by file
+
+Every file that has a condition, as `3` #210 measured it at 245c2455: 53 files,
+30 of them with every outcome covered. A macro's conditions are in the file
+that uses it, a cover TU of `vmacros/coverage/` or, for result, its driver.
+
+| file | covered | outcomes | missed |
+|------|--------:|---------:|-------:|
+| `core/primitives/contract.h` | 1 | 4 | 3 |
+| `core/primitives/lifetime.h` | 1 | 2 | 1 |
+| `data/convenience/dynstring.h` | 91 | 120 | 29 |
+| `vmacros/coverage/stack_cover.c` | 5 | 6 | 1 |
+| `core/pool.h` | 68 | 78 | 10 |
+| `core/memory.h` | 111 | 126 | 15 |
+| `core/arena.h` | 59 | 66 | 7 |
+| `vmacros/coverage/vec_range_cover.c` | 38 | 42 | 4 |
+| `core/slice.h` | 54 | 58 | 4 |
+| `vmacros/coverage/array_cover.c` | 43 | 46 | 3 |
+| `util/file.h` | 51 | 54 | 3 |
+| `semantics/borrow.h` | 36 | 38 | 2 |
+| `core/region.h` | 21 | 22 | 1 |
+| `util/str/str_split.h` | 46 | 48 | 2 |
+| `vmacros/coverage/option_cover.c` | 29 | 30 | 1 |
+| `data/bitset.h` | 134 | 138 | 4 |
+| `semantics/diag.h` | 86 | 88 | 2 |
+| `util/str/str_join.h` | 45 | 46 | 1 |
+| `data/hashmap/hashmap_impl.h` | 94 | 96 | 2 |
+| `vmacros/coverage/vec_cover.c` | 157 | 160 | 3 |
+| `data/range.h` | 61 | 62 | 1 |
+| `data/stringbuf.h` | 136 | 138 | 2 |
+| `data/priority_queue.h` | 81 | 82 | 1 |
+
+Covered whole: `algo/any_all/any_all_impl.h` (8), `algo/filter/filter_impl.h`
+(12), `algo/find/find_impl.h` (10), `algo/map/map_impl.h` (4),
+`algo/reverse/reverse_impl.h` (12), `algo/search/search_impl.h` (20),
+`algo/sort/sort_impl.h` (40), `algo/unique/unique_impl.h` (8),
+`core/primitives/bits.h` (52), `core/primitives/checked.h` (96),
+`core/primitives/compare.h` (8), `core/primitives/ptr.h` (42),
+`core/primitives/saturating.h` (190), `data/hashmap/hashmap_fmt.h` (18),
+`data/hashmap/hashmap_range.h` (16), `semantics/error.h` (4), `util/crc.h`
+(30), `util/log/log.h` (20), `util/parse.h` (64), `util/random.h` (28),
+`util/stopwatch.h` (2), `util/str/intern.h` (24), `util/str/str.h` (44),
+`util/str/str_view.h` (22), `vmacros/coverage/algo_typed_cover.c` (56),
+`vmacros/coverage/deque_cover.c` (82), `vmacros/coverage/fold_cover.c` (14),
+`vmacros/coverage/result_cover.c` (6), `vmacros/coverage/vec_fmt_cover.c` (26),
+`vmacros/vdrivers/result_verify.h` (22).
+
+Each miss of the table is explained below or in its record but `dynstring.h`'s
+29, which have no audit of their own yet: some need an allocation to fail or a
+length to pass `usize`, and more are calls that no test makes, a null pointer's
+among them.
+
 ### Notable per-header results
 
 Headers at 100% MC/DC:
@@ -719,7 +776,8 @@ by methodology):
   `cstr_alloc_join` the buffer has the size computed for it, so the join
   into it fits.
 
-- **memory.h: 88.3% (113/128)** — the ceiling under the
+- **memory.h: 88.1% (111/126; 88.3%, 113/128, at its baseline)** — the
+  ceiling under the
   `-DCANON_NO_REQUIRE` methodology documented in MCDC-001. The 15
   missed outcomes are defensive `require_msg` checks at the entry of
   alignment, allocation, and copy functions; ACSL `requires` clauses
@@ -884,7 +942,8 @@ by methodology):
   `vmacros/coverage/result_cover.c` (scaffolding), all covered. Not a
   ceiling claim: 28/28 is full coverage of the full measured set.
 
-- **vec (via `vec_cover`): 98.1% (155/158)** — the ceiling under
+- **vec (via `vec_cover`): 98.1% (157/160 since VERIFY-062, whose two new
+  outcomes are covered; 155/158 before)** — the ceiling under
   MCDC-010, the third Shape-B entry, and a new disposition mix: no
   panic branch survives into the measured set (vec's
   `require_msg`/`ensure_msg` surface vanishes under
@@ -955,7 +1014,8 @@ by methodology):
   non-empty stack has a top element). The rest of stack.h is calls to vec.
 
 - **fold.h: 100% (14/14)**, measured from `vmacros/coverage/fold_cover.c`
-  (MCDC-021, VERIFY-374): the loops and the stops of `ALGO_FOLD_RESULT` and
+  (MCDC-023, VERIFY-374; numbered 021 until VERIFY-381, a number the
+  hashmap's audit has): the loops and the stops of `ALGO_FOLD_RESULT` and
   of the two typed folds.
 
 - **algo/'s other typed functions: 100% (56/56)**, measured from
@@ -1168,11 +1228,13 @@ and after the paragraphs below say where a reading here no longer holds.
 |------------|-----------|-------------------|-------------------|----------|--------------|
 | checked.h  | 30        |              1755 | 1753 (99.89%) | 2        | VERIFY-002   |
 | bits.h     | 18        |               757 | 745 (98.41%) | 12       | VERIFY-003/4/61 |
-| compare.h  | 28        |               268 | 268 (100.00%) | 0        | VERIFY-005/362/365 |
+| saturating.h | 30      |               963 | 963 (100.00%) | 0        | VERIFY-311/316 |
+| compare.h  | 24        |               268 | 268 (100.00%) | 0        | VERIFY-005/362/365 |
+| compare.h's order | — |            3156 | 3156 (100.00%) | 0       | VERIFY-084   |
 | ptr.h      | 21        |              1972 | 1966 (99.70%) | 6        | VERIFY-006/23/58/59 |
 | slice.h    | 22        |               398 | 390 (97.99%) | 8        | VERIFY-007/12 |
 | memory.h   | 27        |              2899 | 2868 (98.93%) | 31       | VERIFY-008/12/23/58/59/376 |
-| arena.h    | 25        |              3582 | 3549 (99.08%) | 33       | VERIFY-009/12/23/33/58/59/376 |
+| arena.h    | 22        |              3582 | 3549 (99.08%) | 33       | VERIFY-009/12/23/33/58/59/376 |
 | pool.h     | 21        |              4118 | 4084 (99.17%) | 34       | VERIFY-010/12/23/33/58/59/363/376 |
 | region.h   | 12        |              3756 | 3717 (98.96%) | 39       | VERIFY-011/12/23/33/58/59/376 |
 | error.h    | 4         |                67 | 67 (100.00%) | 0        | VERIFY-013/173 |
@@ -1184,7 +1246,7 @@ and after the paragraphs below say where a reading here no longer holds.
 | deque      | 24        |              1667 | 1655 (99.28%) | 12       | VERIFY-019/40/62/173 |
 | bitset     | 32        |              5072 | 4998 (98.54%) | 74       | VERIFY-020/23/40/58/59/376 |
 | lifetime.h | 1         |                 4 | 4 (100.00%)  | 0        | VERIFY-021   |
-| priority_queue.h | 41  |              4792 | 4754 (99.21%) | 38       | VERIFY-022/40/58/59/173/362/365/376 |
+| priority_queue.h | 24  |              4792 | 4754 (99.21%) | 38       | VERIFY-022/40/58/59/173/362/365/376 |
 | range.h    | 15        |              2652 | 2644 (99.70%) | 8        | VERIFY-028/29/30 |
 | stringbuf.h | 29       |              4858 | 4821 (99.24%) | 37       | VERIFY-031..35, 58, 59, 376 |
 | vec_range.h | 1        |              5242 | 5197 (99.14%) | 45       | VERIFY-041/58/59/62/79/173/376 |
@@ -1192,7 +1254,35 @@ and after the paragraphs below say where a reading here no longer holds.
 | stack.h    | 14        |              5825 | 5756 (98.82%) | 69       | VERIFY-049/58/59/62/173/376 |
 | array.h    | 20        |              2878 | 2856 (99.24%) | 22       | VERIFY-052/87 |
 | hashmap    | 19        |              4803 | 4761 (99.13%) | 42       | VERIFY-054/55/56/173/175/176/187/356 |
-| **Total**  | **513**   | **74278**         | **73600 (99.09%)**| **678**  |              |
+| **Total**  | **519**   | **78397**         | **77719 (99.14%)**| **678**  |              |
+
+The functions that `7 · Proofs: -CC` alone proves, `algo/`'s nine modules and
+two macros of `data/`, each in a family of its own that runs WP on them and
+takes what they call by its contract. They are not in the total above:
+
+| Family     | Functions | Proof obligations | Proved (auto)     | Unproved | Deviation    |
+|------------|-----------|-------------------|-------------------|----------|--------------|
+| -CC, vec_slice | 3 | 84 | 83 (98.81%) | 1 | VERIFY-369 |
+| -CC, pq | 17 | 223 | 215 (96.41%) | 8 | VERIFY-369 |
+| -CC, any_all | 4 | 100 | 96 (96.00%) | 4 | VERIFY-370/374 |
+| -CC, filter | 2 | 146 | 144 (98.63%) | 2 | VERIFY-370/374/379/380 |
+| -CC, find | 3 | 159 | 152 (95.60%) | 7 | VERIFY-370/374 |
+| -CC, fold | 2 | 40 | 38 (95.00%) | 2 | VERIFY-374 |
+| -CC, map | 4 | 84 | 80 (95.24%) | 4 | VERIFY-370/374 |
+| -CC, reverse | 4 | measured: 170 at VERIFY-380 | 167 | 3 | VERIFY-370/374/380/381 |
+| -CC, search | 11 | 279 | 276 (98.92%) | 3 | VERIFY-370/374 |
+| -CC, sort | 8 | 464 | 461 (99.35%) | 3 | VERIFY-370/374 |
+| -CC, unique | 2 | 107 | 106 (99.07%) | 1 | VERIFY-370/374/379 |
+
+*Brought to the pins again 2026-12-29 (VERIFY-381).* No pin moved. Two units
+had no row: saturating.h's, 963 obligations, since VERIFY-316, and the order of
+compare.h's comparators, 3156, since VERIFY-084. Three rows' functions were
+wrong: compare.h's, 28 and now 24; arena.h's, 25 and now 22, its count in the
+build that WP reads; and priority_queue.h's, 41 and now 24, the 17 of its macro
+counted with them. The total is 519 functions, lifetime.h's one among them, and
+78397 obligations, 77719 proved and 678 unproved, from 513, 74278, 73600 and
+678. The second table is new. `tools/doc_tables.py` holds both to the pins, in
+`8 · Records`.
 
 *Brought to the pins again 2026-12-27 (VERIFY-376, the pins it predicts).*
 Eleven rows move by 12 obligations each, those of memory.h and of the ten
