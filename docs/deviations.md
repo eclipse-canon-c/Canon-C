@@ -83950,3 +83950,167 @@ here, with the PowerPC compiler of Ubuntu's packages: every test now goes
 through ten cross compilers before a push. VERIFY-385 repairs the three.
 
 **Closed.**
+
+---
+
+## VERIFY-385: Pre-registration — What an Audit of the Library Found: Checks That Let a Wrong Use Pass, Text That Came Out Wrong, Memory Released Too Soon
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-385 |
+| **Date**       | 2026-12-29 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-384 and with none; none has run in CI. |
+| **Baseline**   | ef901a86 (VERIFY-384's change), `2`, `11` and `19` of its twenty-one workflows red, as the close of VERIFY-384 says. |
+| **Scope**      | Sixty-five headers, forty-one of them in code; twenty-five tests and five headers of theirs; CBMC's harnesses of `arena.h`, `pool.h` and `region.h`; CPAchecker's limits and what its script gives it; `tools/refused_check.py`, new; the pins that the code moves, and five proofs measured, not held; `README.md`, `CHEATSHEET.md`, `RELEASES.md` and twelve pages of `docs/`. |
+| **Category**   | Found from outside: an audit of `master` at 7c9206b8 that the author passed on, 2026-12-29. And VERIFY-384's misses, repaired. |
+
+### What was found
+
+The audit, by another AI assistant, reads the whole library and gives 131
+findings, each with a file and a case. What this record repairs was tried here
+first, with a program of its own wherever it is about code, and each was as
+the audit said. `RELEASES.md` lists every change that a program can notice.
+They are of five kinds:
+
+- **A check that a wrong use passes.** A `Pool` whose arena had been reset went
+  on handing out its slots: `pool_get` compared an address with bounds that it
+  always meets. `borrowed_slice_T_at`, `borrowed_str_eq` and
+  `borrowed_bytes_eq` read a stale borrow with `CANON_LIFETIME=debug`, where
+  the other four readers refuse it. After `arena_reset_secure` of an empty
+  arena, and after a `shrink_to_fit` in place, an old borrow was still good.
+  `pq_init` took a capacity that had wrapped, and `random_range` with a zeroed
+  `Random` never came back.
+- **Memory released too soon, or not at all.** `pool_reset` rolled the arena
+  back, and with it whatever lay after the pool. `smallvec_T_free` forgot the
+  vector's arena, and the next spill was a `malloc` that nobody freed.
+  `file_write_all_atomic` deleted a file of the user's that had its temporary
+  name. The typed macros of `arena.h` gave a type of stricter alignment the
+  default one.
+- **A wrong result.** `bitset_or` with a larger set; `diag_push` on a full
+  chain, which dropped the root cause; `region_end`, which dropped a hook that
+  a hook had registered; `dynstring_append_fmt` of the string's own text;
+  `str_join`, `cstr_join` and `cstr_concat_into` where a part lies in the
+  result, and `cstr_join` for lengths whose sum wraps at 32 bits;
+  `algo_equal_range` with its key in its output; a file under `/proc`, read as
+  empty text.
+- **Code that did not compile, or let too much compile.** The containers of
+  `bool` from C99 to C17; `hashmap_fmt.h` for a second map; `RANGE_FOR` over
+  `a[0]` in C++; and at C99 a `static_require` inside a function took a
+  condition that is no constant, and passed.
+- **A comment that promised otherwise**: examples that did not compile, limits
+  that nothing enforces, a use called legal that is not.
+
+VERIFY-370 said of `algo/` that no function writes before it has asked its
+last question. `algo_equal_range` did, and the harnesses, whose key lies
+apart, could not see it. It computes both bounds first now.
+
+### What changes
+
+- **A wrong use that a function can tell is a failed contract**, in every build
+  but `CANON_NO_REQUIRE`. What it cannot tell stands at the function.
+- **`pool_reset` leaves the arena alone**, and `pool_invariant` says that the
+  arena still holds the pool's region, `end_mark <= offset`, where it said that
+  the offset had not gone below the region's start.
+- **No new header and no new public function.** What the audit misses in the
+  library is the author's to decide.
+- **Each repair of code has a test** that fails, or does not compile, with the
+  headers as they were. `test/support/fires.h` runs a call and tells which
+  contract failed, by its message; `file_failures.h` can have `fopen`,
+  `fclose`, `ferror` and `rename` fail.
+- **What a compiler must refuse is checked too**: `tools/refused_check.py`, a
+  step of `2`'s `finite-math` job, compiles twelve wrong uses, which must be
+  refused, each for its own reason, and each one's twin, which must compile.
+  With the headers as they were, seven of the twelve compiled.
+- **The examples in the comments changed here** compile and run as C99, C11,
+  C17 and C23.
+
+### What goes with it
+
+- **`borrow_test.c` at 64-bit PowerPC** (VERIFY-384's E2). The generator adds a
+  term where it assigned a second value, so GCC has no variable to warn of.
+- **CPAchecker's time** (its E4). `harness_region_attach_arena` has 1800 s of
+  CPU on `default`, `ndebug`, `strict` and `no_parent`. This change moves the
+  units of two slow ones, so `harness_region_register` on `strict` and
+  `no_parent` and `harness_pool_reset_secure` on `release` have it too.
+- **CPAchecker's source.** At C99 `static_require` declares a structure now,
+  whose bit-field has a negative width where the condition is false. The script
+  hands CPAchecker the array that it was, which its parser has read in every
+  run. An Option's None is no compound literal of a scalar any more, so what
+  VERIFY-372 and VERIFY-376 rewrote for it is gone.
+- **Five proofs are measured, not held, by this push**: `frama-c-pool`,
+  `frama-c-region`, `frama-c-diag`, `frama-c-bitset` and `7`'s search, and the
+  first four at the machine models of `10` and `11` and in `13`. Their
+  functions or contracts changed, and the Frama-C here is an older one, whose
+  counts are not CI's. The next record pins them. The other units and families
+  have the goals they had.
+- **MISRA**: 68, and 69 as `unix32`. `dynstring.h`'s two 17.3 and `file.h`'s
+  22.8 go, and `hashmap_fmt.h` has one of `hashmap_range.h`'s 17.3 now.
+- **CodeQL**: two findings more, both argued here. `hashmap_fmt.h` has no
+  include guard, on purpose, as `hashmap_range.h` has none: it makes a
+  function for each map. And `file.h` opens a file for writing at two places,
+  not one: C's `fopen` takes no permissions, and the file has those that the
+  process's `umask` leaves.
+- **CompCert at Apple silicon** stops at 20 tests, not 19, since VERIFY-384.
+  The pin and three pages say so.
+
+### The outcomes that no test takes
+
+MC/DC is 2798 of 2872. The outcomes that this change adds to the open ones are
+of one kind: `cstr_alloc_concat` and `cstr_alloc_join` give None where a sum of
+lengths passes `usize`, and no memory of a 64-bit machine holds such texts. At
+32 bits `str_join_test.c` takes both of the second's. In
+`cstr_alloc_join` the buffer has the size computed for it, so the join into it
+fits. In `file.h`'s `file_read_stream_` two allocations ask for what the arena
+was just seen to have. `docs/traceability.md` has them all.
+
+### Measured here
+
+- **The tests**: 63 of 63 by CMake in four builds; the C++ suite at C++17,
+  C++20 and C++23; the changed tests in 138 builds each, C99 to C23 and C++11
+  to C++23, with sanitizers in part, where nothing fails that did not before.
+  Ten cross compilers at `-O2`, `-O3` and `-Os`, 64-bit PowerPC's among them,
+  give no warning. The lengths that wrap: under QEMU, at 32-bit Arm and
+  PowerPC.
+- **The new tests with the old headers**: each that states a repair of code
+  fails there, or does not compile.
+- **CBMC**: `arena.c`, `pool.c` and `algo.c` whole, `region.c` on its five
+  paths, `algo_typed.c`, `bitset.c` and the units of the other changed
+  headers: each harness verified, each control refuted.
+- **WP, of Frama-C 20**: 24 of the 28 units and 17 of the 18 families have the
+  goals they had, by name; `pool.h` has 36 fewer, `region.h` 10 more, `diag.h`
+  13, `bitset.h` 38 and search 2. Of the changed functions it proves
+  `pool_reset` and `pool_reset_secure` 45 / 45, 78 / 81 before; `bitset_or`
+  95 / 95; `algo_equal_range` 30 / 30; and `diag_push` but for 2 of 670, parts
+  of the shift that was CI's slowest goal before. `region_end` it does not
+  settle, as it did not before.
+- **Eva**: its 29 programs as the new pins at x86_64 and msvc_x86_64.
+- **clang-tidy, its CERT checks and Cppcheck** as the job runs them: nothing.
+  GCC's and Clang's analyzers: the finding each has pinned.
+- **MC/DC** 2798 / 2872, lines 3962 / 3992; MISRA 68 and 69; metrics and sizes
+  pinned from the runs here: as shipped, `pool.h` 250 to 268 bytes more at
+  `-Os`, `file.h` 102 to 144 fewer, all headers together about 1,000 more.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **The workflows**: all twenty-two start, by the last commit. | another set | H: `which_workflows.py` |
+| F2 | **The tests** in `1`, `2`, `16`, `21` and the emulators' jobs pass, with the flag and without it, on every platform that runs them; each emulator as pinned. | a failure, or another count | M: 138 builds and ten cross compilers here, but no Visual C++, no BSD and no CompCert |
+| F3 | **The five measured**: no goal Failed or Invalid; about 4082 goals for `pool.h`, 3766 for `region.h`, 3090 for `diag.h`, 5110 for `bitset.h` and 281 for search; open at most three more than now in each, and none of `pool_reset`, `bitset_or` or `algo_equal_range`. | a goal refuted, a total more than 1 % away, or more left open | M–L: the totals from an older WP's differences |
+| F4 | **The other proofs** in `4` to `7`, `10` to `13` and `16` as pinned. | another figure or name | H: the goals are the same here, one by one |
+| F5 | **`18`**: each harness verified and each control refuted, `algo_equal_range`'s two slower than before. | another verdict | H: run here |
+| F6 | **`19`**: green, `harness_region_attach_arena` TRUE on its four paths, `pool.c`'s and `arena.c`'s harnesses as pinned. | UNKNOWN or FALSE where TRUE is held | M: the harnesses changed, and CPAchecker does not run here |
+| F7 | **`14`**: Eva and E-ACSL as the new pins say, at the ten models. | another count | H at two models, M–H at eight |
+| F8 | **`3`**: MISRA 68 and 69; MC/DC 2798 / 2872, each file as pinned; GCC 1, Clang 1 and Visual C++ 17; CompCert's legs as pinned. **`2`**: sizes and metrics as pinned. | another figure | H, but M for Visual C++ and for CompCert at Apple silicon, whose tests grew |
+| F9 | **`22`**: `file.h` 2 and `hashmap_fmt.h` 1, the rest as pinned. | another count | M: CodeQL does not run here |
+| F10 | **All else** that the push starts as at the baseline. | another outcome | H |
+
+**Not predicted**: times; how many test binaries need libatomic at
+`CANON_LIFETIME=debug`; what the five measured units leave open, by name.
+
+### What follows
+
+The five proofs pinned. A test for every contract's message, and a check that
+none is without one; the examples in the headers' comments compiled by CI;
+CBMC's harnesses for the three containers that grow. Then the sorts, which
+finish `algo/`, and `util/`.
