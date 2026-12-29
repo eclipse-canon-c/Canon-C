@@ -83680,6 +83680,7 @@ file that is not as pinned fails the run (VERIFY-384).
 | **ID**         | VERIFY-383 |
 | **Date**       | 2026-12-29 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-381 and with none; none has run in CI. |
+| **Status update** | 2026-12-29 — Scored: D1 to D5 MATCH. CLOSED: five of five ("Scored", below). WP proves what map and fold make, but for the calls of a callback. The Status above is the record as committed. |
 | **Baseline**   | a3034a5f, as VERIFY-382 says. |
 | **Scope**      | `algo/map/map_impl.h`, `algo/map/map.h` and `algo/fold/fold.h`, contracts, annotations and a sentence of documentation each; the drivers of map and fold, and `vmacros/vdrivers/algo_mapped_lemmas.h`, new; `proofs-cc.yml`, the rows of map, fold and reverse; Eva's ten pins, one precondition more; six documents. No C code. |
 | **Category**   | VERIFY-381: its following steps. The contracts of map and fold said what they write, and not what is in it. |
@@ -83748,3 +83749,21 @@ bytes, and it needs none.
 
 map and fold pinned. Then the sorts: that each leaves its array in order, with
 the elements it had, which finishes `algo/`; then `util/`.
+
+### Scored (2026-12-29)
+
+One push with VERIFY-382, whose close names the runs. `7` is #82.
+
+| # | scored |
+|---|--------|
+| D1 | **MATCH.** 113 / 117: the four calls of a callback left, none refuted. |
+| D2 | **MATCH.** 49 / 51: the two calls of a callback left, none refuted. |
+| D3 | **MATCH.** 177 / 178, held; the other fifteen families as pinned. |
+| D4 | **MATCH.** As pinned at the ten models, `algo` with 293 preconditions, all valid. |
+| D5 | **MATCH.** As pinned. |
+
+Five of five. Six of `algo/`'s nine modules now say, under WP, what they leave
+or answer; the sorts say what they read and write. VERIFY-384 pins the two
+totals.
+
+**Closed.**
