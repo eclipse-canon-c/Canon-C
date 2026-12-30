@@ -85662,3 +85662,82 @@ The push is VERIFY-393's, whose close says what it started and gave.
 Four of five.
 
 **Closed.**
+
+---
+
+## VERIFY-398: Pre-registration — `7`'s Gate Where No Goal Is Left, Two Pins of E-ACSL's, and What the Last Push Measured, Held
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-398 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-393 to VERIFY-397 and with VERIFY-399; none has run in CI. |
+| **Baseline**   | 0036f16b (VERIFY-397's change): `7` red in six jobs and `14` in one, the other nineteen workflows green, as VERIFY-393's close names them. |
+| **Scope**      | `7`, its gate and two families; `14`'s pins, `util.c`'s block at ten models and five programs of E-ACSL's; `19`, `random.c`'s and `stopwatch.c`'s claims; VERIFY-011's block above; seven pages of `docs/` and of the tools. |
+| **Category**   | The two red workflows; and VERIFY-393 and VERIFY-394, each of which names these pins as its next step. |
+
+### The two faults
+
+**`7`'s gate.** It lists the goals that WP left, to count them and to compare
+their names with the pinned ones: `grep`, and what it finds goes on through a
+pipe. `grep` ends in failure where it finds nothing, and the step runs with
+`pipefail`, so it stopped there. The list was never empty in a family that was
+held before VERIFY-394. Six of the families held since leave no goal, and each
+was red, with every goal proved. The list may be empty now, at both places.
+
+**E-ACSL's pins.** VERIFY-396 changed the contracts of three headers, and named
+three programs whose instrumentation it would measure. `stringbuf.c` and
+`vec_fmt.c` read the same contracts. E-ACSL had stopped on the one and not
+finished the other. It stops on both now, at a term that it gives no type: a
+character that was in a text when the function began. Their pins say so. The
+three that were measured run, and are held to it.
+
+### Found before a push, from now on
+
+Neither needed a run to be seen. WP's own output is kept from each push, and
+the script of each proof job can be run on it here, with the goals that a
+change predicts added or taken away. That is done for all 211 jobs since this
+record. On the last push's tree it gives the six red jobs and no other, and on
+this one none.
+
+### What is held now
+
+- **`random`**, 128 of 133, and **`lemmas`**, 79 of 81, as the last push gave
+  them. The five goals of the first are argued in VERIFY-394, and the two of
+  the second are false on purpose.
+- **`util.c` under Eva**, at each of the ten models: its end reached, four
+  alarms, nine calls that the library makes whose precondition Eva leaves open,
+  and three checks. `tools/eva/README.md` says why each holds. Most have one
+  cause: a slot's pointer in the table of `intern.h` is for Eva any byte of the
+  arena. And `docs/using-eva.md` says which annotation of a user's own would
+  stop Eva, as VERIFY-393's probe found it.
+- **CPAchecker's claims of `random.c` and `stopwatch.c`**, ten of fifteen, each
+  TRUE. Five are left out: `harness_random_i32_range`,
+  `harness_random_f32_range` and `harness_stopwatch_elapsed_us` are UNKNOWN
+  after 900 seconds, and `harness_random_f64_range` and
+  `harness_stopwatch_elapsed_ms` were not reached in their unit's time. CBMC
+  verifies the five (VERIFY-389). `harness_stopwatch_elapsed_sec` was not
+  reached either; it was TRUE the run before, in seconds, and is held.
+
+### `region_end`'s block
+
+The variant of its loop is proved since VERIFY-394, so VERIFY-011's Category 1
+has one goal where it had two. The block says so.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| S1 | **The workflows**: all twenty-two but `12` start, by the last commit. | another set | H: `which_workflows.py` |
+| S2 | **`7`**: every job is green; `random` 128 of 133 and `lemmas` 79 of 81. | a red job | H: each gate run here on what the last push printed |
+| S3 | **`14`, Eva**: `util.c` as pinned at the ten models, and 300 reports of 300 runs. | another line, or a report missing | H: its own figures, on the same code |
+| S4 | **`14`, E-ACSL**: as pinned, 12 programs run. | another result | H: its own; what the next two records change is in their predictions |
+| S5 | **`19`**: the ten claims TRUE and the five not run. | one that is not TRUE | H: nine of their own verdicts; the tenth in seconds at the run before |
+| S6 | **All else** that the push starts, but for what VERIFY-399 and VERIFY-400 say, as at the baseline. | another outcome | H |
+
+**Not predicted**: the minutes that `19` takes.
+
+### What follows
+
+Contracts for the table of `util/str/intern.h`, the last functions of `util/`
+that WP can prove and does not.
