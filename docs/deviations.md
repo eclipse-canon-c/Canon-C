@@ -84799,6 +84799,7 @@ Three of four.
 | **ID**         | VERIFY-390 |
 | **Date**       | 2026-12-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-386 and with VERIFY-389; none has run in CI. |
+| **Status update** | 2026-12-30 — Scored: K1 to K6 MATCH; K7 MISS. CLOSED: six of seven ("Scored", below). CI proves 2615 of 2634 goals of `util/`'s 77 contracts at the first run, and refutes none. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-389's change, pushed with it. |
 | **Scope**      | The annotations of nine headers of `util/`, no line of their code; `core/memory.h`, one contract; `core/primitives/contract.h`, a macro that Frama-C alone reads; ten drivers, four files of lemmas and a driver for them, new, in `vmacros/vdrivers/`; `7`, eleven families measured; the totals of thirteen proof jobs, two families, two probes and 23 model pins; `tools/doc_tables.py`, `tools/idioms/`; `README.md`, `RELEASES.md` and nine pages of `docs/`. |
 | **Category**   | The author's order: `util/` after `algo/`, with drivers and by all three tools; and "Yes, add them (Recommended)", of what `mem_copy` and `mem_swap` leave (2026-12-27), which `mem_move` lacked still. |
@@ -84898,6 +84899,26 @@ leave there.
 
 The families' pins, each goal left with its argument; a contract for the pool's
 table; then the review of what `util/` still lacks.
+
+### Scored (2026-12-30)
+
+The push is VERIFY-387's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| K1 | **MATCH.** `stopwatch` 59 / 59, `str` 270 / 270, `str_split` 559 / 559, `str_join` 250 / 250 and `intern` 37 / 37; `crc` 327 / 328, `parse` 436 / 439, `str_view` 241 / 245, `cstr_join` 289 / 290 and `random` 147 / 157. None refuted. |
+| K2 | **MATCH.** 13 of 16: the lemmas and the driver's own one, and not the three false claims. |
+| K3 | **MATCH.** Each total four up, each unproved name as before. |
+| K4 | **MATCH.** At every model, and in the char probe's two legs. |
+| K5 | **MATCH.** `typed_cast_mem_move_move_ensures_moved_part4` by Alt-Ergo and CVC5. |
+| K6 | **MATCH.** Each as pinned. |
+| K7 | **MISS.** `14`'s last job is red, for VERIFY-391's new program (its L1 and L5); the rest as at the baseline. |
+
+Six of seven. The nineteen goals left were read after the run, and two of the
+ten of `random` are not true for every call, but false where the difference of
+two bounds overflows, which the code means it to: VERIFY-394.
+
+**Closed.**
 
 ---
 
