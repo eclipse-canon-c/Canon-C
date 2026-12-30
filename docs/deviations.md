@@ -85741,3 +85741,111 @@ has one goal where it had two. The block says so.
 
 Contracts for the table of `util/str/intern.h`, the last functions of `util/`
 that WP can prove and does not.
+
+---
+
+## VERIFY-399: Pre-registration — Checked Arithmetic at `i64`; and the Two Goals That `checked.h` Had Left Open Since VERIFY-002, Proved
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-399 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-393 to VERIFY-397 and with VERIFY-400; none has run in CI. |
+| **Baseline**   | VERIFY-398's change, pushed with it. |
+| **Scope**      | `core/primitives/checked.h`: five functions, and the portable code of five others; its test; the harnesses and pins of `18` and `19`; Eva's program of it; the pins of `4`, `5`, `6`, `7`, `9`, `10`, `11` and `13` in seventeen units; sizes and metrics; `README.md`, `CHEATSHEET.md`, `RELEASES.md` and seven pages of `docs/`. |
+| **Category**   | The author's choice of 2026-12-30, "Checked math for i64"; measured by VERIFY-397. |
+
+### What is new
+
+`checked_add_i64`, `checked_sub_i64`, `checked_mul_i64`, `checked_div_i64` and
+`checked_mod_i64` do for `i64` what the header did for `isize` and every
+unsigned width: the result, where it fits, and `false` where it does not. With
+GCC and Clang the first three are the compiler's own; elsewhere they ask
+whether the result fits before they compute it, by one comparison for each case
+of signs.
+
+One build takes the portable product though it has a builtin: Clang's, where
+pointers have 32 bits. Before its version 14 Clang calls a function there,
+`__mulodi4`, that GCC's library does not have, and the program does not link.
+
+### What changes beside it
+
+- **`checked_add_isize`, `checked_sub_isize` and `checked_mul_isize`** have the
+  same form in their portable code. It asked one question after another, and WP
+  splits each path through them.
+- **`checked_add` and `checked_add_u64`** ask, in one line of their portable
+  code, whether `a` is at most the greatest value less `b`. They asked whether
+  the sum had come out below `a`. The answer is the same for every pair, but
+  nothing in the new question wraps, and WP proves it.
+
+No result changes, in any build. With GCC and Clang none of the five changes at
+all, but at MSP430's large model, whose builtin does not see an overflow of 20
+bits, so that `isize`'s product is the portable one there (VERIFY-141).
+
+### The pins
+
+A unit proves again the functions of every header that it includes. Seventeen
+hold `checked.h`'s, and each has 987 goals fewer: 189 come with the five
+functions, and 1176 go with the cascade of cases. 985 of the 987 were proved.
+The other two WP had left, in each unit, and VERIFY-002 had argued them by
+hand. `checked.h`'s own unit is proved whole, 768 of 768.
+
+In all there are 62231 goals, 61591 of them proved and 640 left, where there
+were 79010, 78336 and 674. Of the families of `7`, `borrow`, `vec` and
+`vec_struct` move by the same; and so do 38 pins at the other machine models
+and the char probe's four.
+
+The products are the hardest goals of the header. The ones that Z3 proves alone
+have new names, and `checked_mul_i64`'s are beside them: 22 names in each
+unit's list of the prover agreement, where there were 10.
+
+### The other tools
+
+- **CBMC and CPAchecker** have five harnesses more. The product's,
+  `harness_checked_mul_i64`, is run on neither path, as
+  `harness_checked_mul_isize` is not (VERIFY-215): neither Z3 nor MiniSat
+  decides it in 11 minutes, on the one or the other. WP proves it for every
+  pair.
+- **The test** has 54 pairs, each with what the five functions give of it, 270
+  answers, computed outside C with integers of any size. The fuzz target
+  compares the five with integers twice as wide.
+- **Eva and E-ACSL** read them in `checked.c`, whose preconditions are 74, each
+  valid. The eighteen programs that include the header without calling the five
+  have five functions more in their line, at each model.
+- **A build without a C library** calls one more of the compiler's helpers at
+  i386: `__moddi3`, for `checked_mod_i64`.
+
+### Measured here
+
+- **The arithmetic** against `__int128`: VERIFY-397's nine million pairs, with
+  the compiler's functions and without, GCC and Clang, under UBSan.
+- **The tests** in nine builds, at ten cross compilers, under QEMU at
+  big-endian and little-endian targets, on the Cortex-Ms, on RISC-V and on
+  Xtensa, whose libgcc lacks half of its 64-bit routines; MC/DC of the
+  header as before, every outcome covered.
+- **Eva** of Frama-C 25 at three models as pinned, and E-ACSL's translation.
+- **Size**, every function kept: `checked.h` is 332 to 416 bytes more
+  at the three cores, both levels, and brings 404 tokens more
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| T1 | **`4`, `5` and `6`**: the seventeen units at their pins, `checked` 768 / 768, and no name left but the pinned ones. | another total or name | H: measured in CI on a copy, as VERIFY-396's were |
+| T2 | **`7`**: `borrow`, `vec` and `vec_struct` 987 goals fewer, 985 of them proved, before what VERIFY-400 adds, whose totals its record gives. | another total | H: as T1 |
+| T3 | **`9`, `10` and `11`**: the same move at every model, and in the char probe's two legs. | another total, or a name left at a model | M–H: measured at x86-64 alone; at 16 and 32 bits `isize` is narrower than `i64` |
+| T4 | **`13`**: each unit at its pins. | another name | M–H: which prover finds a product's proof first can change |
+| T5 | **`14`**: Eva's nineteen programs as pinned at the ten models, and E-ACSL runs `checked.c`. | another line or status, or a check that fails | H for Eva, run here at three; M–H for E-ACSL, translated here and not run |
+| T6 | **`18`**: 35 harnesses, on both paths, but the six runs of `UNDECIDED`; each verified. | one that is not | H: run here |
+| T7 | **`19`**: the four new harnesses that run are TRUE on both paths, both checks. | another verdict | M–H: `isize`'s are, and `isize` has 64 bits there |
+| T8 | **`2`, the tests** on every target pass, or fail as pinned. | another outcome | H, but for two that cannot be run here and have pins of this test: MSP430, and AVR, where it takes 3.8 KB of 16 with an older GCC: M–H |
+| T9 | **`2`, sizes, metrics and freestanding; `3`; `15` and `16`**: as pinned. | another figure | H: run here, but for Visual C++ and CodeQL |
+| T10 | **All else** as VERIFY-398 says. | another outcome | H |
+
+**Not predicted**: the minutes; which provers prove the new goals at the other
+models.
+
+### What follows
+
+VERIFY-002, and the table of VERIFY-039's batch 6 that files its two goals,
+restated: both are proved.
