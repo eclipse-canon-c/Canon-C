@@ -84,6 +84,7 @@ SCRIPT = os.environ.get('EACSL_GCC', 'e-acsl-gcc.sh')
 SECONDS = int(os.environ.get('EACSL_SECONDS', '300'))
 PINS = os.environ.get('EACSL_PINS', os.path.join(HERE, 'eacsl_pins.txt'))
 RESULTS = ('runs', 'stops: mkBinOp', 'stops: does not finish')
+MEASURED = re.compile(r'measured VERIFY-\d+')     # a result reported, and not held yet (VERIFY-391)
 RUN_SECONDS = 120
 MARKERS = os.path.join(HERE, 'eacsl_markers.c')
 
@@ -266,7 +267,7 @@ def read_pins(path=None):
         prog, res = parts[0], ' '.join(parts[1].split())
         if prog in pins:
             problems.append(f'line {n}: {prog} pinned twice')
-        if res not in RESULTS:
+        if res not in RESULTS and not MEASURED.fullmatch(res):
             problems.append(f'line {n}: {prog}: "{res}" is not a result the pins hold')
         pins[prog] = res
     problems += [f'{p}: no pin' for p in sorted(eva.PROGRAMS) if p not in pins]
@@ -317,7 +318,7 @@ def check():
     pins, problems = read_pins()
     counts = collections.Counter(pins.values())
     print(f'e-acsl pins: {len(pins)} programs, ' + ', '.join(f'{r} {counts[r]}' for r in RESULTS)
-          + f'; {len(problems)} problem(s)')
+          + f', measured {sum(1 for r in pins.values() if MEASURED.fullmatch(r))}; {len(problems)} problem(s)')
     for p in problems:
         print('  ' + p)
     return 1 if problems else 0
@@ -386,7 +387,10 @@ def run(programs):
             + [f'{s["program"]}: CHECK at line {x}' for s in results for x in s['checks_failed']])))
     pins, pin_problems = read_pins()
     diffs = [f'{s["program"]}: pinned "{pins[s["program"]]}", gives "{result_of(s)}"'
-             for s in results if s['program'] in pins and result_of(s) != pins[s['program']]]
+             for s in results if s['program'] in pins and result_of(s) != pins[s['program']]
+             and not MEASURED.fullmatch(pins[s['program']])]
+    first = [f'{s["program"]}: {pins[s["program"]]}, gives "{result_of(s)}"' for s in results
+             if MEASURED.fullmatch(pins.get(s['program'], ''))]
     counts = collections.Counter(result_of(s) for s in results)
     if not diffs and not pin_problems:
         pinned = (f'e-acsl pins: as pinned, {n} programs: '
@@ -394,7 +398,7 @@ def run(programs):
     else:
         pinned = (f'e-acsl pins: {len(diffs)} difference(s), {len(pin_problems)} problem(s)'
                   + ('' if ENFORCE else ', report-only') + ': ' + '; '.join(diffs + pin_problems))
-    lines.insert(1, ('e-acsl pins', pinned))
+    lines.insert(1, ('e-acsl pins', pinned + ''.join(f'; {x}' for x in first)))
     with open(NOTICES, 'w', encoding='utf-8') as f:
         for title, msg in lines:
             f.write(f'::notice title={title}::{msg[:CUT]}\n')

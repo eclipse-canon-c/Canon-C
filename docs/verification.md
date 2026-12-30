@@ -1636,9 +1636,10 @@ path, twenty-six runs and four undecided (VERIFY-311), and
 `tools/cbmc/vec_slice.c` and `pq_typed.c`, seven typed functions that the
 `-CC` families leave a goal in (VERIFY-369), and `tools/cbmc/dynvec.c`,
 `smallvec.c` and `dynstring.c`, the 71 functions of the three containers that
-grow in the heap, on three paths, 213 runs (VERIFY-387), and `util/`'s eleven
-units, its 96 functions on two paths, 192 runs (VERIFY-389), which `19` does
-not: they are not counted here. Nor are `algo/`'s 40 functions, which both
+grow in the heap, on three paths, 213 runs (VERIFY-387), which `19` does
+not: they are not counted here. Nor are `util/`'s eleven units, its 96
+functions, which `18` verifies on two paths, 192 runs (VERIFY-389), and `19`
+measures on one (VERIFY-391); nor `algo/`'s 40 functions, which both
 read (`tools/cbmc/algo.c`, `algo_typed.c`): CBMC verifies each, and CPAchecker
 holds each free of signed overflow and decides no claim (VERIFY-370 to
 VERIFY-377).
@@ -1820,7 +1821,8 @@ CBMC's own primitives (d). Its signed-overflow analysis holds 372 of the
   the proof configuration ("What "no run-time error" covers", above).
 - **Most of the layers above `core/`**. CBMC checks there the functions of
   `semantics/` and `data/` whose goals WP leaves unproved, and all of
-  `algo/`'s and `util/`'s; CPAchecker, for signed overflow, `algo/`'s alone.
+  `algo/`'s and `util/`'s; CPAchecker, for signed overflow, `algo/`'s, and
+  `util/`'s are measured.
 
 ### Tools that are themselves verified
 
@@ -6950,8 +6952,9 @@ stream or take a list of arguments, whose effects ACSL cannot say of the C
 library; and the two of `intern.h`'s table. CBMC checks each of the ninety-six
 against what its header says (VERIFY-389): for every text, message and file of a
 few bytes, for any generator and any time, and whatever the C library, the
-system and the heap answer that the standard lets them. Eva and CPAchecker read
-none of them. Each function was read against what its comment promises before,
+system and the heap answer that the standard lets them. A program that uses all
+but `file.h`'s goes through Eva, at the ten machine models, and CPAchecker reads
+CBMC's harnesses, both measured first (VERIFY-391). Each function was read against what its comment promises before,
 and what did not hold was changed (VERIFY-328, VERIFY-329).
 
 Every job that runs the tests runs theirs, those with sanitizers and Valgrind

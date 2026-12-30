@@ -110,6 +110,8 @@ diag @ rv64_lp64: end reached, fails {0; 1; 2}; alarms 0; program calls: 0 inval
   call: Unknown: tools/eva/programs/diag.c:45 main: precondition of diag_print: pr_strings: d ≡ \null ∨ (∀ ℤ j; 0 ≤ j < d->depth ⇒ frame_strings_ok(d->frames[j]))
   library call: Unknown: semantics/diag.h:1055 diag_render: precondition of snprintf_va_2: \valid(buf + (0 .. size - 1)) ∨ \valid(buf + (0 .. format_length(format) - 1))
 
+util @ rv64_lp64: measured VERIFY-391
+
 vec @ rv64_lp64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 121/0/0; functions 55/199
 
 deque @ rv64_lp64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 66/0/0; functions 25/64

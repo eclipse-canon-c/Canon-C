@@ -11,10 +11,11 @@ program, from `main`: it computes the values the program can take, and
 reports each place where a runtime error may happen (an alarm) and each call
 whose precondition may not hold.
 
-`programs/` holds one small program per verified unit, 29 in all: one for
-each unit of `tools/agreement/agreement.py`, and `algo.c`, for `algo/`'s
-twenty-one functions, whose contracts `7 · Proofs: -CC` proves
-(`OWN_UNITS` in `eva.py`, VERIFY-372). Each:
+`programs/` holds one small program per verified unit, 30 in all: one for
+each unit of `tools/agreement/agreement.py`; `algo.c`, for `algo/`'s
+twenty-one functions; and `util.c`, for `util/`'s headers but `file.h`. The
+contracts of these two `7 · Proofs: -CC` proves (`OWN_UNITS` in `eva.py`,
+VERIFY-372, VERIFY-391). Each:
 
 - includes its unit's file, and is preprocessed with the unit's own flags,
   so that Eva reads the code and the contracts WP proves (a program for a
@@ -81,7 +82,9 @@ What it shows, and what it does not:
 program's line, without the time, then each property Eva leaves open, as
 `eva.py` prints them (VERIFY-066 run 2). `eva.py run` compares each program
 with its block and says "as pinned", "not as pinned" (with the difference)
-or "no pin". A pin changes only with a record that says why; `eva.py pin
+or "no pin". A new program is measured first: its block is the line "PROGRAM @
+MODEL: measured VERIFY-NNN", and what Eva gives is reported and not held
+(`util.c`, VERIFY-391). A pin changes only with a record that says why; `eva.py pin
 DIR` writes the files from a run's summaries.
 
 Open at x86_64: 3 alarms; one of Canon-C's own assertions; 64 calls the
@@ -227,7 +230,7 @@ functions it calls, their assertions and loop invariants. Where Eva leaves a
 call's precondition Unknown for all the values a program could take, E-ACSL
 checks it on the values the program does take.
 
-The `e-acsl` job of `14 · Eva` runs `eacsl.py` on the 29 programs, at
+The `e-acsl` job of `14 · Eva` runs `eacsl.py` on the 30 programs, at
 x86_64, the host's model. Each is instrumented and compiled by
 `e-acsl-gcc.sh` (the segment memory model, `--keep-going`), with Eva's
 preprocessing, C11, and Frama-C's C library (`-L`), whose logic Canon-C's

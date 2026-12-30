@@ -24,6 +24,7 @@ runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-247).
 | `tools/cbmc/ownership.c` | `core/ownership.h` | `default`; `no_require`: `-DCANON_NO_REQUIRE` | `cpachecker-ownership`, measured (VERIFY-242), its source read since `harness_owned_elem_drop` chooses its free function with an `if` (VERIFY-243); held (VERIFY-244) |
 | `tools/cbmc/algo.c` | `algo/`'s eight `*_impl.h` | `default` | `cpachecker-algo`, measured (VERIFY-371), its source read since VERIFY-372: 13 of its 21 harnesses UNKNOWN there, an incomplete analysis, and 8 stopped by an exception in its solver's library; the overflow check held, all 21 TRUE (VERIFY-373) |
 | `tools/cbmc/algo_typed.c` | the nineteen functions `algo/`'s macros make, at `int` | `default` | `cpachecker-algo`, the claims measured (VERIFY-375), the overflow check held (VERIFY-377) |
+| `tools/cbmc/crc.c`, `file.c`, `intern.c`, `log.c`, `parse.c`, `random.c`, `stopwatch.c`, `str.c`, `str_join.c`, `str_split.c`, `str_view.c` | `util/`'s eleven headers that have functions | `default` | `cpachecker-util-str` and `cpachecker-util`, both checks measured, each unit within a budget (VERIFY-391) |
 
 A path runs the harnesses and the control its preprocessed source
 defines, and the notice names those it leaves out (VERIFY-240). An entry

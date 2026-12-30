@@ -44,6 +44,7 @@ saturating      runs
 slice           runs
 stack           stops: mkBinOp
 stringbuf       stops: mkBinOp
+util            measured VERIFY-391
 vec             stops: mkBinOp
 vec_fmt         stops: does not finish
 vec_range       stops: does not finish

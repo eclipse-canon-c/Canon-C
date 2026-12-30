@@ -25,7 +25,7 @@ its own preprocessing flags (`-cpp-extra-args`) at its machine model
 | WP's smoke tests | a goal of `\false` where WP's hypotheses may contradict each other (`-wp-smoke-tests`), the failures pinned | the 28 proof units | `16` (VERIFY-088) |
 | RTE | a goal at each operation that can go wrong, through WP's `-wp-rte` | every unit WP proves | as WP |
 | Variadic | translates the calls of variadic functions; turned off for `diag.h`, whose stdio declarations do not bind otherwise (`-variadic-no-translation`) | all Frama-C parses here | every job; off in `diag.h`'s WP jobs and in MetAcsl's |
-| Eva | analyses a program that uses each unit, from its `main`: the alarms, and the calls whose preconditions it finds invalid or cannot decide | 29 programs, at the ten models of the proofs | `14` (VERIFY-066) |
+| Eva | analyses a program that uses each unit, from its `main`: the alarms, and the calls whose preconditions it finds invalid or cannot decide | 30 programs, at the ten models of the proofs | `14` (VERIFY-066) |
 | MdR | Eva's alarms as SARIF, for code scanning | as Eva | `14`'s total (VERIFY-082) |
 | Report | the statuses of Eva's, Aoraï's and MetAcsl's runs as CSV (`-report-csv`), which the scripts read | as those | `14`, `15` |
 | E-ACSL | instruments each program, which is then compiled and run, checking its annotations as it runs | Eva's programs | `14`'s `e-acsl` job (VERIFY-083) |

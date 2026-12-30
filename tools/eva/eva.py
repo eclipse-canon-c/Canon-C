@@ -113,14 +113,18 @@ PROGRAMS = {
     'hashmap': 'frama-c-hashmap',
     'saturating': 'frama-c-saturating',
     'algo': 'algo',
+    'util': 'util',
 }
 
 # The units that no job of 13 · Prover agreement runs, so that agreement.py
 # does not hold them: a file the program includes, a model Eva does not
 # read, and the flags. algo/'s contracts are proved in 7 · Proofs: -CC, whose
 # driver says what its callbacks are; the program brings its own (VERIFY-372).
+# util/'s are proved there too, a family a header; one program uses them
+# (VERIFY-391).
 OWN_UNITS = {
     'algo': ('algo/any_all/any_all.h', None, agreement.CORE),
+    'util': ('util/str/str_split.h', None, agreement.DATA),
 }
 
 # The machine models: x86_64, Frama-C's default, at which the proof jobs
@@ -155,7 +159,9 @@ USE_SPEC = {'core/primitives/ptr.h': ['-eva-use-spec', 'ptr_align_padding']}
 # compare_order.c compares NaNs and infinities: Eva is told that they are
 # values here, not errors (-warn-special-float none).
 OPTIONS = {'compare': ['-warn-special-float', 'none'],
-           'compare_order': ['-warn-special-float', 'none']}
+           'compare_order': ['-warn-special-float', 'none'],
+           # parse_f64 gives a number too large for an f64 as infinity.
+           'util': ['-warn-special-float', 'none']}
 
 # The property kinds of contracts and annotations in Frama-C's Report: every
 # other kind is an alarm, a runtime error Eva could not exclude.
@@ -385,11 +391,20 @@ def read_pins(model):
     return pins
 
 
+# A program that a model measures and does not hold yet has this line for its
+# block, "PROGRAM @ MODEL: measured VERIFY-NNN" (VERIFY-391).
+MEASURED = re.compile(r'\w+ @ \w+: measured (VERIFY-\d+)')
+
+
 def compare_pin(s, pins):
-    """'as pinned', 'not as pinned' or 'no pin', and the difference."""
+    """'as pinned', 'not as pinned', 'no pin' or 'measured, not held', and the
+    difference."""
     if pins is None or s['program'] not in pins:
         return 'no pin', []
     want, got = pins[s['program']], pin_block(s)
+    m = MEASURED.fullmatch(want[0])
+    if m:
+        return f'measured, not held ({m.group(1)})', []
     if want == got:
         return 'as pinned', []
     return 'not as pinned', list(difflib.unified_diff(want, got, 'pinned', 'this run',
@@ -479,11 +494,13 @@ def run(model, programs):
             print('  pin | ' + d)
         results.append(s)
     write_notices([f"{line(s)}; {s['pin']}" for s in results], f'eva {model}')
-    bad = [s for s in results if s.get('aborted') or s.get('functions') is None
+    held = [s for s in results if not s['pin'].startswith('measured')]
+    bad = [s for s in held if s.get('aborted') or s.get('functions') is None
            or not s['reached_end'] or s['exit'] != 0]
-    off = [s['program'] for s in results if s['pin'] != 'as pinned']
-    print(f'pins: {len(results) - len(off)} of {len(results)} programs as pinned at {model}'
-          + (f'; not: {", ".join(off)}' if off else ''))
+    off = [s['program'] for s in held if s['pin'] != 'as pinned']
+    print(f'pins: {len(held) - len(off)} of {len(held)} programs as pinned at {model}'
+          + (f'; not: {", ".join(off)}' if off else '')
+          + (f'; {len(results) - len(held)} measured' if len(held) != len(results) else ''))
     return 1 if (ENFORCE and (bad or off)) else 0
 
 

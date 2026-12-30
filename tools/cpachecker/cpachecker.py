@@ -51,6 +51,10 @@ is CPAchecker's entry function in turn:
                           the nineteen functions algo/'s macros make, at
                           int, measured (VERIFY-375); its overflow
                           check held (VERIFY-377)
+    tools/cbmc/crc.c, file.c, intern.c, log.c, parse.c, random.c,
+    stopwatch.c, str.c, str_join.c, str_split.c, str_view.c
+                          util/'s eleven headers with functions, all
+                          ninety-six, as built, measured (VERIFY-391)
 
     tools/cbmc/memory.c, arena.c, pool.c, region.c, slice.c, ownership.c
                           core/memory.h's, core/arena.h's, core/pool.h's,
@@ -281,6 +285,11 @@ UNITS = {
         'paths': {'default': []},
         'measured': 'VERIFY-375',
     },
+    # util/'s, a unit a header, as built (VERIFY-391).
+    **{f'tools/cbmc/{os.path.basename(h)[:-2]}.c': {'header': f'util/{h}', 'paths': {'default': []},
+                                                    'measured': 'VERIFY-391'}
+       for h in ('crc.h', 'file.h', 'log/log.h', 'parse.h', 'random.h', 'stopwatch.h', 'str/intern.h',
+                 'str/str.h', 'str/str_join.h', 'str/str_split.h', 'str/str_view.h')},
 }
 # The harnesses given more CPU time than LIMIT, each with its limit and the
 # record that gives it: (unit, path, harness) -> (limit, record).
