@@ -84929,6 +84929,7 @@ two bounds overflows, which the code means it to: VERIFY-394.
 | **ID**         | VERIFY-391 |
 | **Date**       | 2026-12-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-386 and with VERIFY-390; none has run in CI. |
+| **Status update** | 2026-12-30 — Scored: L3 MATCH; L1, L2, L4 and L5 MISS. CLOSED: one of five ("Scored", below). Eva of Frama-C 29 stops with an internal error in `util.c`, which Frama-C 25's does not, and `14`'s last job, which wants a report of every run, was red for it. CPAchecker finds no signed overflow, and calls eleven claims false that CBMC verifies. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-390's change, pushed with it. |
 | **Scope**      | `tools/eva/programs/util.c`, new, `eva.py`, `eacsl.py` and their pins; `tools/cpachecker/cpachecker.py`; `19`, two jobs; seven pages of `docs/` and of the tools. |
 | **Category**   | The author's order for `algo/` and `util/`, "line by line like others", with CBMC, Frama-C, CPAchecker and MC/DC (2026-12-25); and "Its fine if its error, we will see it at runner" (2026-12-25). |
@@ -84983,6 +84984,26 @@ leaves open at each model, by name; the minutes.
 
 The pins of what this run gives: Eva's ten, E-ACSL's, and CPAchecker's units
 that answered.
+
+### Scored (2026-12-30)
+
+The push is VERIFY-387's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| L1 | **MISS.** `util.c` does not reach its end at any of the ten models: Eva stops when it has analysed `cstr_join`, at an assertion of its own that fails (VERIFY-393). The 29 others are as pinned. |
+| L2 | **MISS.** It runs natively, returning 0. E-ACSL stops on it, at neither of the two: "typing was not performed on construct trim_ch", a parameter of `cstr_trim_char_inplace` that its contract names. The 29 others are as pinned. |
+| L3 | **MATCH.** Ten of the eleven units read, `log.c` not, whose list of arguments CPAchecker's own error stops at; no harness FALSE. In all 83 of the 96 are TRUE, and seven units whole. |
+| L4 | **MISS.** Eleven harnesses FALSE: five of `random.c`'s, three of `stopwatch.c`'s, two of `file.c`'s and one of `str.c`'s. `parse.c` is TRUE, six of six; most of the others have no verdict. |
+| L5 | **MISS.** `14`'s last job is red: `mdr.py` asks for a report of every run, a measured one too, and a run that stops has none. |
+
+One of five. What was said to the author, that a measured program could fail no
+job, was wrong: it had been tried with programs that Eva finishes. The eleven
+claims are not a fault of the library's: CBMC verifies the same harnesses, bit
+by bit. Eight of the eleven copy a structure that a function has just returned,
+in one declaration, and the harnesses beside them that do not are TRUE.
+
+**Closed.**
 
 ---
 
