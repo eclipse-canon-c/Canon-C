@@ -5,8 +5,8 @@ each against what it computes, for every input (VERIFY-214 to VERIFY-222,
 VERIFY-227, VERIFY-228), and those of data/ and semantics/ whose goals WP
 leaves unproved: the vector's, Option's, Result's, the bitset's, the
 hashmap's, array.h's, borrow.h's, vec_fmt.h's and the priority queue's
-(VERIFY-259 to VERIFY-262); and the three containers that grow in the heap,
-which no proof reads (VERIFY-387).
+(VERIFY-259 to VERIFY-262); and the three containers that grow in the heap
+(VERIFY-387) and util/ (VERIFY-389), which no proof reads.
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -73,6 +73,10 @@ there, not from its `ensures` nor its code (each file says how):
                            (int, 2) (VERIFY-387)
     tools/cbmc/dynstring.c data/convenience/dynstring.h's twenty-three
                            (VERIFY-387)
+    tools/cbmc/crc.c, file.c, intern.c, log.c, parse.c, random.c,
+    stopwatch.c, str.c, str_join.c, str_split.c, str_view.c
+                           util/'s eleven headers that have functions, all
+                           ninety-six (VERIFY-389)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
@@ -105,6 +109,9 @@ algo_typed.c on one, for the nineteen algo/'s macros make (VERIFY-374).
 dynvec.c, smallvec.c and dynstring.c on three, "default", "no_require" and
 "debug" (CANON_LIFETIME_DEBUG, a lifetime in each vector and string), malloc
 and realloc failing as they may (VERIFY-387).
+util/'s eleven on two, "default" and "no_require"; what they call of the C
+library or of the system, a stream, a number read from a text, the clock, is
+the unit's own, and may answer as the standard lets it (VERIFY-389).
 Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
@@ -183,6 +190,7 @@ WP writes pq_cmp_'s (VERIFY-262).
     python3 tools/cbmc/cbmc.py run tools/cbmc/dynvec.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/smallvec.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/dynstring.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/str.c     (and util/'s others)
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
@@ -199,6 +207,7 @@ property, and each ABSENT function's record naming the function.
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -213,6 +222,8 @@ CBMC = 'cbmc'
 # compare.h includes "core/primitives/types.h", from the repository's root.
 INCLUDES = ['-I', os.path.join(ROOT, 'core', 'primitives'), '-I', os.path.join(ROOT, 'core'),
             '-I', ROOT]
+# As built, and without the checks of its contracts (VERIFY-389).
+BOTH = {'default': [], 'no_require': ['-DCANON_NO_REQUIRE']}
 # The paths of the three containers that grow in the heap (VERIFY-387).
 GROWING = {'default': [], 'no_require': ['-DCANON_NO_REQUIRE'], 'debug': ['-DCANON_LIFETIME_DEBUG']}
 # Each unit: the header whose functions it holds, its paths, and its own
@@ -417,6 +428,72 @@ UNITS = {
         'paths': GROWING,
         'flags': ['--malloc-may-fail', '--malloc-fail-null', '--object-bits', '12'],
     },
+    # util/'s eleven headers with functions, each loop turned as often as the
+    # harnesses' texts need (VERIFY-389).
+    'tools/cbmc/crc.c': {
+        'header': 'util/crc.h',
+        'paths': BOTH,
+    },
+    'tools/cbmc/file.c': {
+        'header': 'util/file.h',
+        'paths': BOTH,
+        'unwind': '12',
+        'flags': ['--object-bits', '12'],
+    },
+    'tools/cbmc/intern.c': {
+        'header': 'util/str/intern.h',
+        'paths': BOTH,
+        'unwind': '10',
+        'flags': ['--object-bits', '12'],
+    },
+    'tools/cbmc/log.c': {
+        'header': 'util/log/log.h',
+        'paths': BOTH,
+        'unwind': '12',
+        'flags': ['--object-bits', '12'],
+    },
+    'tools/cbmc/parse.c': {
+        'header': 'util/parse.h',
+        'paths': BOTH,
+        'unwind': '8',
+    },
+    'tools/cbmc/random.c': {
+        'header': 'util/random.h',
+        'paths': BOTH,
+        'unwind': '33',
+        # The harnesses' first draw is one that is kept. The loop that draws is
+        # the function's second where the contract's check, do and while, is one.
+        'flags': ['--unwindset', ','.join(f'random_{f}.{k}:1' for f in (
+            'range', 'f32_range', 'f64_range') for k in (0, 1))],
+    },
+    'tools/cbmc/stopwatch.c': {
+        'header': 'util/stopwatch.h',
+        'paths': {'default': ['-D_POSIX_C_SOURCE=200809L'],
+                  'no_require': ['-D_POSIX_C_SOURCE=200809L', '-DCANON_NO_REQUIRE']},
+        'unwind': '4',
+    },
+    'tools/cbmc/str.c': {
+        'header': 'util/str/str.h',
+        'paths': BOTH,
+        'unwind': '9',
+        'flags': ['--malloc-may-fail', '--malloc-fail-null', '--object-bits', '12'],
+    },
+    'tools/cbmc/str_join.c': {
+        'header': 'util/str/str_join.h',
+        'paths': BOTH,
+        'unwind': '9',
+        'flags': ['--malloc-may-fail', '--malloc-fail-null', '--object-bits', '12'],
+    },
+    'tools/cbmc/str_split.c': {
+        'header': 'util/str/str_split.h',
+        'paths': BOTH,
+        'unwind': '8',
+    },
+    'tools/cbmc/str_view.c': {
+        'header': 'util/str/str_view.h',
+        'paths': BOTH,
+        'unwind': '8',
+    },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
          '--undefined-shift-check', '--div-by-zero-check',
@@ -436,6 +513,12 @@ SOLVERS = {
     ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_i16'): ['--z3'],
     ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_u32'): ['--z3'],
     ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_i32'): ['--z3'],
+    # VERIFY-389: a multiplication or a division of 64 bits, the same on both
+    # sides of a claim: one term to Z3, two circuits to MiniSat.
+    **{('tools/cbmc/random.c', p, f'harness_random_{f}'): ['--z3'] for p in BOTH
+       for f in ('u32', 'seed', 'range', 'i32_range')},
+    **{('tools/cbmc/stopwatch.c', p, f'harness_stopwatch_{f}'): ['--z3'] for p in BOTH
+       for f in ('now_ns_', 'start', 'elapsed_ns', 'elapsed_us', 'elapsed_ms', 'elapsed_sec')},
 }
 # The runs not run, each with the record that measured them (VERIFY-215).
 UNDECIDED = {
@@ -609,13 +692,13 @@ def run_one(unit, path, name):
     start = time.time()
     cmd = [CBMC, *INCLUDES, *UNITS[unit]['paths'][path], *flags_of(unit),
            *SOLVERS.get((unit, path, name), []), '--function', name, os.path.join(ROOT, unit)]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                         errors='replace', start_new_session=True)
     try:
-        r = sh(cmd, timeout=TIMEOUT)
-        text, timed_out = r.stdout + r.stderr, False
-    except subprocess.TimeoutExpired as e:
-        text = ''.join(x.decode('utf-8', 'replace') if isinstance(x, bytes) else (x or '')
-                       for x in (e.stdout, e.stderr))
-        timed_out = True
+        text, timed_out = ''.join(p.communicate(timeout=TIMEOUT)), False
+    except subprocess.TimeoutExpired:
+        os.killpg(p.pid, signal.SIGKILL)    # Z3, which CBMC starts, with it
+        text, timed_out = ''.join(p.communicate()), True
     seconds = round(time.time() - start, 1)
     stem = os.path.splitext(os.path.basename(unit))[0]
     with open(os.path.join(OUT, f'{stem}-{path}-{name}.log'), 'w', encoding='utf-8') as f:

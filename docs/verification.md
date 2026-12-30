@@ -1629,7 +1629,8 @@ path, twenty-six runs and four undecided (VERIFY-311), and
 `tools/cbmc/vec_slice.c` and `pq_typed.c`, seven typed functions that the
 `-CC` families leave a goal in (VERIFY-369), and `tools/cbmc/dynvec.c`,
 `smallvec.c` and `dynstring.c`, the 71 functions of the three containers that
-grow in the heap, on three paths, 213 runs (VERIFY-387), which `19` does
+grow in the heap, on three paths, 213 runs (VERIFY-387), and `util/`'s eleven
+units, its 96 functions on two paths, 192 runs (VERIFY-389), which `19` does
 not: they are not counted here. Nor are `algo/`'s 40 functions, which both
 read (`tools/cbmc/algo.c`, `algo_typed.c`): CBMC verifies each, and CPAchecker
 holds each free of signed overflow and decides no claim (VERIFY-370 to
@@ -1812,8 +1813,7 @@ CBMC's own primitives (d). Its signed-overflow analysis holds 372 of the
   the proof configuration ("What "no run-time error" covers", above).
 - **Most of the layers above `core/`**. CBMC checks there the functions of
   `semantics/` and `data/` whose goals WP leaves unproved, and all of
-  `algo/`'s; CPAchecker, for signed overflow, `algo/`'s alone; and neither
-  reads `util/`.
+  `algo/`'s and `util/`'s; CPAchecker, for signed overflow, `algo/`'s alone.
 
 ### Tools that are themselves verified
 
@@ -6914,12 +6914,15 @@ names left unproved are in `vmacros/vdrivers/cc_pins/`.
 | counted | 1 | measured | that equal elements are counted alike, which the sorts' lemmas take as an axiom: by a loop, in a function that nothing calls (VERIFY-388) |
 | lemmas | none | measured | every lemma that `algo/`'s families use; and that two claims false on purpose are not proved (VERIFY-388) |
 
-### util/ (tested, not proved)
+### util/ (checked by CBMC, not proved)
 
-`util/`'s functions have no contract, so WP proves none of them, and CBMC,
-CPAchecker and Eva read none. Each was read against what its comment promises,
-and what did not hold was changed (VERIFY-328, VERIFY-329). Their contracts
-come after `algo/`'s.
+`util/`'s functions have no contract yet, so WP proves none of them, and
+CPAchecker and Eva read none. CBMC checks each, all ninety-six, against what its
+header says (VERIFY-389): for every text, message and file of a few bytes, for
+any generator and any time, and whatever the C library, the system and the heap
+answer that the standard lets them. Each function was read against what its
+comment promises before, and what did not hold was changed (VERIFY-328,
+VERIFY-329).
 
 | Header | MC/DC | Fuzzed | Notes |
 |--------|------:|--------|-------|

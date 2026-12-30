@@ -23,7 +23,8 @@ views and the priority queue's typed functions, which the -CC families
 
 Since VERIFY-387 it also checks the three containers that grow in the heap,
 which no proof reads, for WP reasons weakly of allocated memory: every function
-of `dynvec.h`, `smallvec.h` and `dynstring.h`.
+of `dynvec.h`, `smallvec.h` and `dynstring.h`; and since VERIFY-389 every
+function of `util/`.
 
 | unit | header | what each harness asserts |
 |------|--------|---------------------------|
@@ -56,6 +57,17 @@ of `dynvec.h`, `smallvec.h` and `dynstring.h`.
 | `dynvec.c` | `data/convenience/dynvec.h` at `int`, twenty-four functions | what `dynvec.h` says each does, for `NULL` or any vector of up to 3 elements: a call that succeeds leaves the elements that were there, in order, and the new ones where it says, the vector's own among them for `extend`; one that fails leaves the vector as it was, and fails only where there was no room; its buffer is a block of its own, of its capacity; after each call the vector is freed, nothing is left allocated, and no block is used or freed after it was freed. On the path `debug` its lifetime too: open until it is freed, with another ID exactly where the elements have moved (VERIFY-387) |
 | `smallvec.c` | `data/convenience/smallvec.h` at `(int, 2)`, twenty-four functions | as `dynvec.c`'s, for a vector of up to 3 elements, inside it or spilled, to the heap or into an arena, one that is full among them: a spill goes where the vector was made to spill, once, and `free` gives a heap block back, and an arena's not (VERIFY-387) |
 | `dynstring.c` | `data/convenience/dynstring.h`, twenty-three functions | as `dynvec.c`'s, for a string of up to 3 characters: the text that was there and the new one after it, with a `'\0'`, where the new one is another's or the string's own from any place on; `append_fmt` with a `vsnprintf` of the harness's, which reads its text as it writes, or fails (VERIFY-387) |
+| `crc.c` | `util/crc.h`, thirty-one functions | the CRC catalogue's model of each, one bit of the message at a time, its parameters written there again: the CRC of a message of up to 2 bytes; an update over a byte from any CRC, and over the rest of a message cut in two; and each of the five loops over a byte from any register, by each polynomial the header gives it (VERIFY-389) |
+| `file.c` | `util/file.h`, seven functions | what `file.h` says each does, on files of the harness's own, of up to 4 bytes, whose `fopen`, `fread`, `fwrite`, `fclose`, `ferror`, `rename` and `remove` may each fail: what is read, written, moved and removed, the error that is given, and each file opened closed, once (VERIFY-389) |
+| `log.c` | `util/log/log.h`, five functions | a line is its level's prefix, the text, a newline and what the stream held, in that order, to `stdout` or `stderr` as the level says; whichever of the four steps fails, `Err`, and nothing after it (VERIFY-389) |
+| `parse.c` | `util/parse.h`, six functions | on texts of up to 4 characters, with a `strtoll`, `strtoull` and `strtod` of the harness's, which read any part of the text and give any value: which text they are given, in which base, `errno` 0 before them, and what is made of each answer (VERIFY-389) |
+| `random.c` | `util/random.h`, eight functions | for any generator that `random_seed` can leave: PCG32's number and its next state, from the paper's definition; a bound's remainder for a draw that is kept, for any bound; and that a float drawn from a range lies in it (VERIFY-389) |
+| `stopwatch.c` | `util/stopwatch.h`, seven functions | with a clock of the harness's, at any time: the time since the start in each unit, 0 for a stopwatch not started; and Windows' ticks in nanoseconds against the exact quotient, for rates of up to 16 a second (VERIFY-389) |
+| `str_view.c` | `util/str/str_view.h`, five functions | what the header says of each, for views of up to 3 bytes, any, a zero among them (VERIFY-389) |
+| `str.c` | `util/str/str.h`, thirteen functions | the same, for strings of up to 3 characters, each in a buffer that its terminator ends; `NULL` where the header takes it; and each allocation succeeding or not (VERIFY-389) |
+| `str_split.c` | `util/str/str_split.h`, five functions | a split of a text of up to 4 characters against a list of its parts made there, a character at a time: how many, where each begins and ends, with room for all of them or fewer; and the trims, in place (VERIFY-389) |
+| `str_join.c` | `util/str/str_join.h`, three functions | the join of up to 2 parts and a separator, each of up to 2 characters, against the text made there: every character, the terminator, nothing written past it, or the empty string where it does not fit (VERIFY-389) |
+| `intern.c` | `util/str/intern.h`, six functions | three texts of up to 2 bytes put one after another into a pool of up to 2 places, in an arena with any room: one view for equal texts, another for each other, its bytes and its terminator, and the errors where the pool or the arena is full; a pool that finds no room leaves the arena as it was (VERIFY-389) |
 
 Each harness, `harness_<function>`, takes its arguments as CBMC's
 nondeterministic values and assumes its contract's `requires`; a bit or
@@ -81,14 +93,16 @@ runs on two paths; `compare.h` and `ptr.h` have no builtin, and one path,
 | `default` (`hashmap.c`, `borrow.c`, `vec_fmt.c`, `priority_queue.c`, `vec_slice.c`, `pq_typed.c`, `algo.c`, `algo_typed.c`) | as built; the functions make no check that `CANON_NO_REQUIRE` or `NDEBUG` turns off |
 | `default`, `no_require` (`bitset.c`) | the bitset as built; and with `-DCANON_NO_REQUIRE`, the build the proofs make, its checks of `init`'s arguments, an index and `clear_padding`'s `NULL` off |
 | `default`, `no_require`, `debug` (`dynvec.c`, `smallvec.c`, `dynstring.c`) | the container as built; with `-DCANON_NO_REQUIRE`; and with `-DCANON_LIFETIME_DEBUG`, a lifetime in each |
+| `default`, `no_require` (`util/`'s eleven) | the header as built; and with `-DCANON_NO_REQUIRE`, its contracts' checks off |
 | `default` (`option.c`, `result.c`) | Option and Result as built, `CANON_OPTION(int)` and `CANON_RESULT(int, VErr)`; the combinators make no check that `CANON_NO_REQUIRE` or `NDEBUG` turns off, the properties CBMC counts the same with either |
 
 CBMC's checks beside the harnesses' claims: `--bounds-check
 --pointer-check --signed-overflow-check --undefined-shift-check
---div-by-zero-check`, every loop unwound 65 times and checked to need no
-more; for `ptr.c`, its pointer arithmetic too, `--pointer-overflow-check
+--div-by-zero-check`, every loop unwound 65 times, or as often as the unit says
+(`unwind` in `cbmc.py`), and checked to need no more; for `ptr.c`, its pointer arithmetic too, `--pointer-overflow-check
 --pointer-primitive-check`; for `lifetime.c`, `--nondet-static`, its
-counter any value; for `memory.c`, `vec.c` and the three that grow, `--malloc-may-fail --malloc-fail-null`,
+counter any value; for `memory.c`, `vec.c`, the three that grow, `str.c` and
+`str_join.c`, `--malloc-may-fail --malloc-fail-null`,
 `malloc` failing as it may and above CBMC's largest allocation, 2^55
 bytes. Not `--conversion-check`, which also reports a
 conversion to an unsigned type, which C defines (modulo), and so reports
@@ -98,14 +112,17 @@ wrapping by C's rule.
 
 **Solvers.** CBMC solves with MiniSat 2.2.1, its own. Multiplication wider
 than 16 bits is hard for a SAT solver: `harness_checked_mul_u32` did not
-finish in ten minutes. Seven runs, `cbmc.py`'s `SOLVERS`, solve with Z3,
+finish in ten minutes. The runs in `cbmc.py`'s `SOLVERS` solve with Z3,
 Ubuntu's `z3` package, which decides each in seconds (VERIFY-215, the
-author's choice): `harness_checked_mul_u32` on both paths, and
+author's choice); of `core/`'s, seven of them: `harness_checked_mul_u32` on both paths, and
 `harness_checked_mul` and `harness_checked_mul_u64` on GCC's builtins;
 `harness_ptr_elem` and `harness_ptr_elem_const`, an index times an
 element size, which MiniSat did not decide in three minutes (VERIFY-217);
 `harness_mem_alloc_array_checked`, a size times a count, which MiniSat did
-not decide in five (VERIFY-219).
+not decide in five (VERIFY-219); and of `util/`'s, four of `random.c`'s and six
+of `stopwatch.c`'s on each path, where a claim has the header's own
+multiplication or division on its other side: one term to Z3, and two circuits
+to MiniSat (VERIFY-389).
 Four runs, `UNDECIDED`, are not run: no solver tried, MiniSat, Z3 or
 CVC5, decides them in minutes (VERIFY-215 says which and how long), and WP
 and the tests hold them: the 64-bit fallback's overflow check by

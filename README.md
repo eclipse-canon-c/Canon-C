@@ -237,7 +237,8 @@ two of the hashmap's headers, are formally verified using Frama-C WP with
 ACSL contracts, and CI enforces the proof state on every push to master
 that can change it — any drift in the named residual goals fails the build.
 `algo/`'s are too; the order that its sorts leave is stated since VERIFY-388,
-and its proof is measured before it is held. `util/` is tested, not proved.
+and its proof is measured before it is held. `util/` is not proved yet: it is
+tested, and checked by CBMC.
 
 The tools that do the proving (Frama-C, WP, Why3, Alt-Ergo, Z3, CVC5 and,
 for twelve goals, Coq), and CBMC, which checks the functions of
@@ -1411,7 +1412,8 @@ configuration not listed in these documents is not checked.
   up to 4 elements (VERIFY-369), algo/'s functions, on
   arrays of up to 5 elements (VERIFY-370, VERIFY-374), and those of
   dynvec, smallvec and dynstring, which grow in the heap, each
-  allocation succeeding or not (VERIFY-387); CPAchecker, a
+  allocation succeeding or not (VERIFY-387), and util/'s, on short
+  texts, messages and files (VERIFY-389); CPAchecker, a
   second model checker, on CBMC's harnesses of core/, by other methods:
   of the 442 runs CBMC verifies there, 285 held true again, and 372 free
   of signed overflow under its own analysis for it; the others left out,
