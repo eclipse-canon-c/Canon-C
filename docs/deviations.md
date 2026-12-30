@@ -84216,6 +84216,7 @@ Cortex-M's: both runs come before a push now. VERIFY-386 repairs them all.
 | **ID**         | VERIFY-386 |
 | **Date**       | 2026-12-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-385 and with none; none has run in CI. |
+| **Status update** | 2026-12-30 — Scored: G1, G3 to G7 and G9 MATCH; G2 and G8 MISS. CLOSED: seven of nine ("Scored", below). The proofs, the examples and the checks were as pinned, the five new pins among them. Nineteen jobs were red, one of its tests and three counts, none for the library's code, and twelve more did not run, for they waited for one of those; VERIFY-387 repairs both. The Status above is the record as committed. |
 | **Baseline**   | e9862d24 (VERIFY-385's change), `1`, `2`, `3`, `19` and `21` of its twenty-two workflows red, as the close of VERIFY-385 says. |
 | **Scope**      | Forty-four tests and two headers of theirs; `tools/contract_tests.py`, new, a step of `8`; the messages of `vec_impl.h` and `deque_impl.h`; words in `slice.h`, `ptr.h` and `region.h`, one line of `file.h`; the pins of five proofs, at x86_64, at the machine models and prover by prover; three runs of CPAchecker's; a job of `1`; `CMakeLists.txt`; `README.md`, `RELEASES.md` and nine pages of `docs/`. |
 | **Category**   | VERIFY-385: its misses repaired, and the first of its following steps. |
@@ -84357,3 +84358,29 @@ CBMC's harnesses for `dynvec.h`, `smallvec.h` and `dynstring.h`, which are
 written and found one weakness; `region.h`'s variant under
 `-wp-variant-with-terminates`; the examples in the headers' comments compiled
 by CI. Then the sorts, which finish `algo/`, and `util/`.
+
+### Scored (2026-12-30)
+
+The push is three commits, the close of VERIFY-385 the first and 4a5f6565 the
+last. It started twenty-two workflows, eighteen of them green and `1`, `2`,
+`21` and `22` red, and none at an earlier commit: 743 jobs, 704 of them
+success, 20 skipped and 19 failed.
+
+| # | scored |
+|---|--------|
+| G1 | **MATCH.** The twenty-two, by the last commit. |
+| G2 | **MISS.** WebAssembly has the three tests not built, as predicted, and `16` and each other emulator are as pinned, but: `diag_test.c` does not compile with Visual C++, whose warning C4130 is of a literal compared with `NULL`, six jobs in `1` and `21`; `option_test` passes at Release as C++ on Cortex-M, where the new pin has it fail, ten jobs of `21`; and `contract_test` fails four checks on the ARC EM at Debug, not five, one job of `2`. Twelve jobs of `1`, the new one among them, did not run: they wait for `build`, two of whose legs are Visual C++'s. |
+| G3 | **MATCH.** Each total and each name as pinned: `pool.h`, `region.h`, `diag.h`, `bitset.h` and search at the figures that this change gave them. |
+| G4 | **MATCH.** Green. The four are TRUE in 763.1, 992.9, 1101.2 and 1633.9 s of CPU. The last is `harness_pool_reset_secure` on `release`, which had used 909.7: 1.80 times as much, on the same source. |
+| G5 | **MATCH.** MISRA 68 and 69, MC/DC 2800 / 2874, GCC 1, Clang 1, Visual C++ 17; CompCert's legs as pinned, 42 of the 63 at Apple silicon. |
+| G6 | **MATCH.** 882 sizes in 63 rows, and 922 functions. |
+| G7 | **MATCH.** 419 contracts in 54 headers, each with its test. |
+| G8 | **MISS.** `14` and `18` are as at the baseline. CodeQL has one finding more in `test/util/file_test.c`, a file made for its own test: two jobs. |
+| G9 | **MATCH.** The rest as at the baseline. |
+
+Seven of nine. Of the four causes one could have been seen here, the Cortex-M
+suite as C++, which this machine can run, and which comes before a push now.
+What the twelve jobs would have said of this change is not known: the next push
+runs them.
+
+**Closed.**
