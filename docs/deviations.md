@@ -85083,3 +85083,76 @@ One of three. The number of goals differs between two versions of WP for the
 same contract, by as much as a fifth: a pin comes from CI's own.
 
 **Closed.**
+
+---
+
+## VERIFY-393: Pre-registration — A Measured Program That Stops Fails No Job; and What Stopped Eva After `cstr_join`, Repaired and Asked Again
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-393 |
+| **Date**       | 2026-12-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-387 to VERIFY-392 and with VERIFY-394; none has run in CI. |
+| **Baseline**   | 0089a11f (VERIFY-392's change). |
+| **Scope**      | `tools/eva/mdr.py` and `eva.py`; two loop invariants of `util/str/str_join.h`, given to WP alone; `tools/probes/verify-393/`, new, a step of `9`; `tools/eva/README.md`. |
+| **Category**   | The red job of VERIFY-391's push; and the author's order for `util/`: "Its fine if its error, we will see it at runner" (2026-12-25). |
+
+### The red job
+
+`14` runs thirty programs at ten machine models, and its last job puts what
+Eva found into one report for GitHub. `util.c` was measured (VERIFY-391): what
+Eva gives of it is told, and fails nothing. The last job did not know of that.
+It wants a report of each run, and a run that stops writes none. Now it leaves
+a measured run out, and its notice says how many it left out. A held run
+without a report fails it as before.
+
+### What stopped Eva
+
+At each model Eva had analysed `cstr_join`, and stopped with
+
+```
+Unexpected error (File "src/plugins/eva/domains/cvalue/builtins_string.ml",
+line 261, characters 12-18: Assertion failed).
+```
+
+Frama-C 25 runs the program to its end. Its file has the same assertion at the
+same line, in the search for a string's end: the memory to search is one that
+Eva knows nothing of. The search is made again when a function is done. Another
+part of Frama-C, Inout, then asks what the function read, and counts what its
+assertions and loop invariants read. Some of them name the state that the
+function began in, and Eva of Frama-C 29 seems to have that state no more at
+that moment. `\at(strlen(s), Pre)` is then a search in nothing known.
+
+Two loop invariants of `cstr_join` say so. No other annotation of the library
+that Eva reads does, and only WP needs these two:
+
+- **They are WP's alone now**, as the other steps of these proofs are
+  (`CANON_WP_STEP_`, VERIFY-390). Eva goes on through a user's program that
+  calls `cstr_join`, if this is the cause.
+- **A probe asks whether it is**: eight small programs, which differ in one
+  annotation, and `util.c` with the two for Eva to read, and without.
+- **A run that stops says why** in its notice, in Frama-C's own words.
+
+### Measured here
+
+Frama-C 25 runs the probe's ten to their end, and each of the eight returns 0
+under GCC. The last job's script, on 300 results of which the ten of `util.c`
+are measured and have no report: nothing to complain of. With one held report
+taken away it fails, and names it.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| N1 | **The workflows**: all twenty-two but `12` start, by the last commit. | another set | H: `which_workflows.py` |
+| N2 | **`14`**: every job is green. `util.c` reaches its end at each of the ten models, its result told and not held; the other twenty-nine as pinned. | a red job, or `util.c` stopped | M–H: the cause is read in the source of an older version |
+| N3 | **`9`, the probe**: Eva stops at the four that ask for `strlen` as the function began, `t0_pre`, `t3_assert`, `t7_library` and `u0_read`, with the error above, and finishes the six others. | one more or one fewer | M: as N2, and each program is a guess of its own |
+| N4 | **`14`, the last job**: 290 reports of 290 runs, and ten runs more measured. | another count | H: tried here |
+| N5 | **All else** that the push starts, but for what VERIFY-394 to VERIFY-397 say, as at the baseline. | another outcome | H |
+
+**Not predicted**: what Eva leaves open in `util.c` at each model.
+
+### What follows
+
+`util.c`'s ten pins; and a line in `docs/using-eva.md`, for those who write
+such an annotation themselves, once the probe has said that it is so.
