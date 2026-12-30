@@ -85358,3 +85358,59 @@ now.
 
 The pins of `random`, of the lemmas and of what CPAchecker answers; contracts
 for the pool's table of `intern.h`.
+
+---
+
+## VERIFY-395: Pre-registration — The String Buffer Without a C Library
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-395 |
+| **Date**       | 2026-12-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-387 to VERIFY-392 and with VERIFY-396; none has run in CI. |
+| **Baseline**   | VERIFY-394's change, pushed with it. |
+| **Scope**      | `data/stringbuf.h`, `data/vec/vec_fmt.h` and `data/hashmap/hashmap_fmt.h`, their preprocessor lines alone; `tools/freestanding/`; Eva's pins, which name three lines of the first; `README.md`, `RELEASES.md` and four pages of `docs/`. |
+| **Category**   | The author's choice of 2026-12-30: "stringbuf on bare metal". One of the features that an audit of the library missed. |
+
+### What was in the way
+
+Two of `stringbuf.h`'s 29 functions format numbers, `stringbuf_append_fmt` and
+`stringbuf_append_fmt_va`, and call the C library's `vsnprintf`. The header
+included `<stdio.h>` for them, so a build without a C library, for bare metal,
+could use none of the other 27, which build a text from strings, views and
+characters and need nothing but `memmove`.
+
+### What changes
+
+With `CANON_FREESTANDING` the two functions are not there, and neither are
+their two headers of the C library. The other 27 are as they are. A header that
+calls one of the two, `vec_fmt.h` or `hashmap_fmt.h`, says so with an `#error`,
+where the compiler said that `<stdio.h>` is missing.
+
+No new function takes their place. Which numbers a program prints on bare
+metal, and how, is its own to choose, and it can append them as characters.
+
+In a build with a C library nothing changes. Preprocessed, each header is the
+same as before but for the line numbers that a failed check gives.
+
+### Measured here
+
+GCC 13 and Clang 18 at x86-64 and i386, with their own headers alone: 77 of the
+88 public headers compile, 76 before, and the other 11 are refused where they
+are expected to be.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| P1 | **`2`, freestanding**: 77 headers, 11 refused, with both compilers at both targets. | another count, or a header refused elsewhere | H: run here |
+| P2 | **`21`, headers**: the same 77 call only what they call as C. | another count | H: the script is the one of `2` |
+| P3 | **`2`, sizes**: as pinned. | another figure | H: run here |
+| P4 | **`14`**: Eva as pinned, the three calls at their new lines. | another line or status | H: run here at three of the models |
+| P5 | **All else** as VERIFY-393 says. | another outcome | H |
+
+**Not predicted**: none.
+
+### What follows
+
+Nothing more is planned for this header.
