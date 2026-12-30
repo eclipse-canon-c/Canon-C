@@ -85014,6 +85014,7 @@ in one declaration, and the harnesses beside them that do not are TRUE.
 | **ID**         | VERIFY-392 |
 | **Date**       | 2026-12-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-386 and with VERIFY-391; none has run in CI. |
+| **Status update** | 2026-12-30 — Scored: M1 MATCH; M2 and M3 MISS. CLOSED: one of three ("Scored", below). The seven comparisons gain 38 goals and the four appends 29, each proved, and no other goal moves. VERIFY-396 makes the change. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-391's change, pushed with it. |
 | **Scope**      | `tools/probes/change/`: two diffs and three cases, `9`. No header changes. |
 | **Category**   | VERIFY-007 left it open that `slice.h`'s comparisons say only a part of what they answer; VERIFY-376 and VERIFY-390, whose contracts of `mem_copy` and `mem_move` the appends can use now. |
@@ -85067,3 +85068,18 @@ prover found that two sums are one address.
 
 The two changes with their pins; then the contract of `intern_string`, which
 asks `str_equal` whether a text is in the table.
+
+### Scored (2026-12-30)
+
+The push is VERIFY-387's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| M1 | **MATCH.** 108 to 128 and 128 to 146, each new goal proved, by each prover alone. |
+| M2 | **MISS.** 29 goals more, not 37: 317 to 346. Each is proved, two of them by Alt-Ergo and CVC5 and not by Z3 alone, and no other goal moves. |
+| M3 | **MISS.** `14`'s last job is red, for VERIFY-391's new program (its L1 and L5); the rest as at the baseline. |
+
+One of three. The number of goals differs between two versions of WP for the
+same contract, by as much as a fifth: a pin comes from CI's own.
+
+**Closed.**
