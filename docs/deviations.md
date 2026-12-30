@@ -84816,3 +84816,67 @@ leave there.
 
 The families' pins, each goal left with its argument; a contract for the pool's
 table; then the review of what `util/` still lacks.
+
+---
+
+## VERIFY-391: Pre-registration — A Program That Uses `util/` Under Eva and E-ACSL, and Its Harnesses Under CPAchecker, Both Measured First
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-391 |
+| **Date**       | 2026-12-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-386 and with VERIFY-390; none has run in CI. |
+| **Baseline**   | VERIFY-390's change, pushed with it. |
+| **Scope**      | `tools/eva/programs/util.c`, new, `eva.py`, `eacsl.py` and their pins; `tools/cpachecker/cpachecker.py`; `19`, two jobs; seven pages of `docs/` and of the tools. |
+| **Category**   | The author's order for `algo/` and `util/`, "line by line like others", with CBMC, Frama-C, CPAchecker and MC/DC (2026-12-25); and "Its fine if its error, we will see it at runner" (2026-12-25). |
+
+### Eva and E-ACSL
+
+`util.c` is the thirtieth program: it calls 53 of `util/`'s functions as a user
+would, all but `file.h`'s among the headers, and some with what they refuse.
+Eva reads it at the ten machine models, with the contracts of VERIFY-390, and
+E-ACSL runs it with them. It returns 0 under GCC's sanitizers.
+
+A new program can be measured first now: its pin says so, and what Eva or
+E-ACSL gives is reported and does not fail. Until now it needed ten pins before
+its first run.
+
+### CPAchecker
+
+It reads the eleven units of VERIFY-389, as built, a harness at a time:
+`tools/cbmc/str_view.c`, `tools/cbmc/str.c`, `tools/cbmc/str_split.c`,
+`tools/cbmc/str_join.c` and `tools/cbmc/intern.c` in one job, and
+`tools/cbmc/crc.c`, `tools/cbmc/parse.c`, `tools/cbmc/random.c`,
+`tools/cbmc/stopwatch.c`, `tools/cbmc/log.c` and `tools/cbmc/file.c` in
+another. Both its checks are measured: the claims, and that no signed operation
+overflows. Each unit has a budget, 12 and 10 minutes, past which no run starts.
+Of `algo/`'s 40 functions CPAchecker decided no claim and held every overflow
+check (VERIFY-373, VERIFY-377). It has not read these files: a unit that it
+refuses gives no verdict, and says why.
+
+### Measured here
+
+Eva of Frama-C 25 at x86_64, msvc_x86_64 and ppc_32: the end reached, no
+precondition of a contract broken, none open where the program calls; five
+alarms, each a comparison of two pointers of which Eva does not know enough;
+nine preconditions open in one call that `intern_string` makes, for Eva knows
+an arena's blocks by ranges only; and three of the program's 43 checks not
+confirmed. CPAchecker and `e-acsl-gcc.sh` do not run here.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| L1 | **`14`, Eva**: `util.c` reaches its end at each of the ten models, no precondition broken; the 29 others as pinned. | an end not reached, or a call found invalid | M–H: Eva of an older Frama-C at three of the models |
+| L2 | **`14`, E-ACSL and the native run**: `util.c` runs natively; E-ACSL does not finish on it, or stops at its GMP integers; the 29 others as pinned. | a check that fails, or an annotation | M: 17 of the 29 end so, the longest contracts among them |
+| L3 | **`19`, overflow**: at least eight of the eleven units read, and no harness of theirs FALSE. | fewer read, or a FALSE | M: `log.c` has a list of arguments, `intern.c` and `stopwatch.c` a union or a structure of the system's |
+| L4 | **`19`, claims**: no harness FALSE; most without a verdict. | a FALSE | M: as `algo/`'s |
+| L5 | **All else** as VERIFY-387 says. | another outcome | H |
+
+**Not predicted**: how many claims CPAchecker decides; which properties Eva
+leaves open at each model, by name; the minutes.
+
+### What follows
+
+The pins of what this run gives: Eva's ten, E-ACSL's, and CPAchecker's units
+that answered.
