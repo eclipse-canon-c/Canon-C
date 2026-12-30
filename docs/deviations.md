@@ -85414,3 +85414,70 @@ are expected to be.
 ### What follows
 
 Nothing more is planned for this header.
+
+---
+
+## VERIFY-396: Pre-registration — What the Comparisons Compare and the String Buffer's Appends Add, in Their Contracts
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-396 |
+| **Date**       | 2026-12-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-387 to VERIFY-392 and with VERIFY-397; none has run in CI. |
+| **Baseline**   | VERIFY-395's change, pushed with it. |
+| **Scope**      | The contracts of `core/slice.h`, `core/memory.h` and `data/stringbuf.h`, and comments of theirs and of `semantics/borrow.h`; the pins of `4`, `5`, `6`, `7`, `9`, `10`, `11` and `13` that they move; E-ACSL's of three programs; four pages of `docs/`. |
+| **Category**   | VERIFY-392, which measured it. VERIFY-007 had left what `true` means to the tests. |
+
+### What the contracts say now
+
+- **The seven comparisons**, `bytes_equal`, `str_equal`, `str_starts_with`,
+  `str_ends_with`, `mem_compare`, `mem_equal` and `mem_equal_bytes`: the answer
+  is yes if and only if the bytes are the same.
+- **The four appends** that take a text, `stringbuf_append_bytes`,
+  `stringbuf_append`, `stringbuf_append_str` and `stringbuf_append_n`: the
+  characters added are the text's, as they were before the call.
+
+No line of code changes, only what the proofs show and what a proof of a
+program can use.
+
+### The pins
+
+A unit proves again the functions of every header that it includes. So the 67
+new goals move fifteen units, each by what VERIFY-392's probe measured:
+
+| units | goals more, each proved |
+|-------|------:|
+| `slice`, `borrow`, `array`, `hashmap` | 20 |
+| `memory`, `arena`, `pool`, `region`, `vec`, `bitset`, `priority_queue`, `vec_range`, `stack` | 38 |
+| `stringbuf`, `vec_fmt` | 67 |
+
+The families `slice` and `borrow` of `7` move by 20, `vec` and `vec_struct` by
+38, and 33 pins at the other machine models by what their units do. In all
+there are 79014 goals, 78340 of them proved and 674 left, each with its
+argument. No name of an unproved goal moves.
+
+### E-ACSL
+
+It compiles contracts into checks that run. Of the programs that call these
+functions `borrow.c`, `memory.c` and `slice.c` ran until now. Whether it takes
+the new clauses cannot be tried here, for Frama-C 25's translates none of the
+three. They are measured in this run, and pinned after it.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Q1 | **`4`, `5` and `6`**: the fifteen units at the totals above, no other name unproved. | another total or name | H: measured in CI, and VERIFY-376's and VERIFY-390's pins came out so |
+| Q2 | **`7`**: `slice` 603 / 611, `borrow` 2809 / 2823, `vec` 5608 / 5677, `vec_struct` 5606 / 5675. | another total | H: as Q1 |
+| Q3 | **`9`, `10` and `11`**: the same at every model, and in the char probe's two legs. | another total or name | M–H: measured where `char` is signed, and at some models it is not |
+| Q4 | **`13`**: each unit at its pins; two names more in `stringbuf` and `vec_fmt`, proved by Alt-Ergo and CVC5 alone. | another name | M–H: measured in `stringbuf` alone |
+| Q5 | **`14`**: Eva as pinned. E-ACSL's `borrow.c`, `memory.c` and `slice.c` run, and no check of theirs fails. | an Eva result that moves; or one of the three that stops or fails | Eva H, run here at three of the models; E-ACSL M |
+| Q6 | **`3` and `16`**: MISRA, the analyzers, coverage and the smoke tests as pinned. | another figure | H: all but Visual C++, CodeQL and the smoke tests run here |
+| Q7 | **All else** as VERIFY-393 says. | another outcome | H |
+
+**Not predicted**: how many checks E-ACSL makes of the new clauses.
+
+### What follows
+
+E-ACSL's three pins; then `borrowed_str_eq` and `str_from_cstr`, whose
+contracts can say more now (VERIFY-397).
