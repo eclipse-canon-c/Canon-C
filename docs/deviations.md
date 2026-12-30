@@ -85485,6 +85485,7 @@ Four of five.
 | **ID**         | VERIFY-396 |
 | **Date**       | 2026-12-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-387 to VERIFY-392 and with VERIFY-397; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: Q1 to Q6 MATCH; Q7 MISS. CLOSED: six of seven ("Scored", below). The comparisons' and the appends' contracts are proved in each of the fifteen units, at every model, as measured before. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-395's change, pushed with it. |
 | **Scope**      | The contracts of `core/slice.h`, `core/memory.h` and `data/stringbuf.h`, and comments of theirs and of `semantics/borrow.h`; the pins of `4`, `5`, `6`, `7`, `9`, `10`, `11` and `13` that they move; E-ACSL's of three programs; four pages of `docs/`. |
 | **Category**   | VERIFY-392, which measured it. VERIFY-007 had left what `true` means to the tests. |
@@ -85542,6 +85543,24 @@ three. They are measured in this run, and pinned after it.
 
 E-ACSL's three pins; then `borrowed_str_eq` and `str_from_cstr`, whose
 contracts can say more now (VERIFY-397).
+
+### Scored (2026-12-31)
+
+The push is VERIFY-393's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| Q1 | **MATCH.** Each unit's total, and no other name. |
+| Q2 | **MATCH.** `slice` 603 / 611, `borrow` 2809 / 2823, `vec` 5608 / 5677, `vec_struct` 5606 / 5675. |
+| Q3 | **MATCH.** Each of the 121 jobs of `11`, those of `10`, and the char probe's two legs. |
+| Q4 | **MATCH.** Each unit at its pins, the two names in both. |
+| Q5 | **MATCH.** Eva as pinned. The three programs run, and none of the 2476 checks of the twelve that run fails. The two that stop are others, which this record did not name (VERIFY-393's N2). |
+| Q6 | **MATCH.** Each as pinned. |
+| Q7 | **MISS.** `7` is red in six of its jobs and `14` in one (VERIFY-393's N2 and N5); the rest as at the baseline. |
+
+Six of seven.
+
+**Closed.**
 
 ---
 
