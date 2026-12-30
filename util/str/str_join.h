@@ -277,8 +277,8 @@ static inline bool cstr_join(
 
     /*@ loop invariant 0 <= i <= count && 0 <= pos < dest_size;
         loop invariant some: \forall integer j; 0 <= j < i ==> parts[j] != \null;
-        loop invariant texts: \forall integer j; 0 <= j < count && parts[j] != \null ==> cstr_kept{Pre, Here}((char*)parts[j]);
-        loop invariant the_sep: cstr_kept{Pre, Here}((char*)sp);
+        loop invariant texts: CANON_WP_STEP_(\forall integer j; 0 <= j < count && parts[j] != \null ==> cstr_kept{Pre, Here}((char*)parts[j]));
+        loop invariant the_sep: CANON_WP_STEP_(cstr_kept{Pre, Here}((char*)sp));
         loop assigns i, pos, dest[0 .. dest_size - 1];
         loop variant count - i;
      */

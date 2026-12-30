@@ -239,6 +239,12 @@ def eva_command(program, model, csv_path, sarif_path=None):
                '-then', '-report-csv', csv_path] + mdr)
 
 
+def stopped_by(text):
+    """Frama-C's own word for what stopped it: its last internal error (VERIFY-393)."""
+    found = re.findall(r'^.*?(Unexpected error \(.*\))\.?\s*$', text, re.M)
+    return found[-1] if found else None
+
+
 def parse_log(text):
     """Eva's summary, and the lines the programs' markers print."""
     s = {}
@@ -304,7 +310,8 @@ def parse_csv(path):
 
 def summarize(program, model, log_text, rows, seconds, code):
     s = parse_log(log_text)
-    s.update({'program': program, 'model': model, 'seconds': round(seconds, 1), 'exit': code})
+    s.update({'program': program, 'model': model, 'seconds': round(seconds, 1), 'exit': code,
+              'error': stopped_by(log_text) if code != 0 else None})
     if rows is None:
         s['csv'] = False
         rows = []
@@ -321,7 +328,8 @@ def summarize(program, model, log_text, rows, seconds, code):
 def line(s):
     """One line for a program at a model."""
     if s.get('aborted') or s.get('functions') is None:
-        return f"{s['program']} @ {s['model']}: Eva did not finish (exit {s['exit']}, {s['seconds']} s)"
+        return (f"{s['program']} @ {s['model']}: Eva did not finish (exit {s['exit']}, {s['seconds']} s)"
+                + (f": {s['error']}" if s.get('error') else ''))
     inv = [r for r in s['program_calls'] if r['status'].startswith('Invalid')]
     unk = [r for r in s['program_calls'] if r['status'].startswith('Unknown')]
     linv = [r for r in s['library_calls'] if r['status'].startswith('Invalid')]

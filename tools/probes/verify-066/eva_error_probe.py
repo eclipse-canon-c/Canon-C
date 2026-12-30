@@ -128,8 +128,11 @@ def outcome(name, what, cmd, cwd, code, text, seconds, summary=None):
     """One line for the variant, and for a run that stopped, why and where."""
     with open(os.path.join(OUT, name + '.log'), 'w') as f:
         f.write(text)
+    error = eva.stopped_by(text)
     if code is not None and 'Reduce_to_bottom' in text:
         head = f'stops: Reduce_to_bottom (exit {code})'
+    elif code not in (None, 0) and error:
+        head = f'stops: {error} (exit {code})'
     elif code == 0:
         if summary is not None:
             head = 'finishes: ' + eva.line(summary).split(': ', 1)[1]
@@ -155,8 +158,8 @@ def outcome(name, what, cmd, cwd, code, text, seconds, summary=None):
     OUTCOMES.append(result)
 
 
-def small(name, what):
-    path = os.path.join('tools', 'probes', 'verify-066', name + '.c')
+def small(name, what, where='verify-066'):
+    path = os.path.join('tools', 'probes', where, name + '.c')
     if not os.path.exists(os.path.join(ROOT, path)):
         raise SystemExit(f'missing: {path}')
     cmd = ['frama-c', '-eva', path]

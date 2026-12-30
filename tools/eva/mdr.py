@@ -207,6 +207,7 @@ def merge(where_dir, out):
         if isinstance(s, dict) and 'program' in s and 'model' in s:
             summaries[(s['model'], s['program'])] = (s, p[:-len('.json')] + '.sarif')
     problems, files = [], 0
+    measured = []                           # the runs no pin holds yet: not read, not uploaded
     kinds = collections.Counter()           # MdR's results, by kind
     levels = collections.Counter()          # and by level
     others = collections.Counter()          # its open results no pin holds, by model
@@ -222,6 +223,9 @@ def merge(where_dir, out):
                 problems.append(f'{program} @ {model}: no summary')
                 continue
             s, sarif = summaries[(model, program)]
+            if str(s.get('pin', '')).startswith('measured'):
+                measured.append(f'{program} @ {model}')
+                continue
             try:
                 doc = load(sarif)
             except FileNotFoundError:
@@ -332,7 +336,7 @@ def merge(where_dir, out):
                      'properties': {'from': f"14 · Eva's runs, {len(eva.PROGRAMS)} programs at "
                                             f"{len(eva.MODELS)} machine models: the alarms from MdR's SARIF, "
                                             f"the rest from Report's table (tools/eva/mdr.py, VERIFY-082)"}}]}
-    expected = len(eva.MODELS) * len(eva.PROGRAMS)
+    expected = len(eva.MODELS) * len(eva.PROGRAMS) - len(measured)
     all_read = files == expected
     if all_read:
         with open(out, 'w', encoding='utf-8') as f:
@@ -357,7 +361,8 @@ def merge(where_dir, out):
         ('mdr', f"mdr: MdR's SARIF for {files} of {expected} runs ({len(eva.PROGRAMS)} programs at "
                 f"{len(eva.MODELS)} machine models): {sum(kinds.values())} results, "
                 + ', '.join(f'{k} {kinds[k]}' for k in sorted(kinds)) + '; levels '
-                + ', '.join(f'{k} {levels[k]}' for k in sorted(levels))),
+                + ', '.join(f'{k} {levels[k]}' for k in sorted(levels))
+                + (f'; {len(measured)} more measured, not read' if measured else '')),
         ('mdr pins', f"mdr pins: the alarms, {alarms_matched} of {alarms}, have MdR's open result at "
                      f"their file and line, under their name; the assertions and preconditions, "
                      f"{specs}, are as Report's table holds them, MdR's SARIF giving an ACSL "

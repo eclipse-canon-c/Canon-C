@@ -84,7 +84,8 @@ program's line, without the time, then each property Eva leaves open, as
 with its block and says "as pinned", "not as pinned" (with the difference)
 or "no pin". A new program is measured first: its block is the line "PROGRAM @
 MODEL: measured VERIFY-NNN", and what Eva gives is reported and not held
-(`util.c`, VERIFY-391). A pin changes only with a record that says why; `eva.py pin
+(`util.c`, VERIFY-391), nor asked for by `mdr.py` below, where a run that stops
+has no SARIF (VERIFY-393). A run that stops says why, in Frama-C's own words. A pin changes only with a record that says why; `eva.py pin
 DIR` writes the files from a run's summaries.
 
 Open at x86_64: 3 alarms; one of Canon-C's own assertions; 64 calls the
