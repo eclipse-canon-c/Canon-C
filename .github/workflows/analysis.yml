@@ -1242,25 +1242,14 @@ jobs:
             done
           fi
       - name: "Debug: per-line MC/DC detail for slice.h"
-        # Identifies which specific conditions in slice.h are uncovered.
-        # As of CI #816, slice.h reached its achievable MC/DC ceiling at
-        # 93.1% (54/58, 4 missed). The 4 remaining outcomes are documented
-        # in docs/deviations.md as MCDC-002 — they are the `!ptr` left-side
-        # of OR in bytes_slice (line 117), bytes_skip (line 130),
-        # str_slice (line 194), and str_skip (line 207). All four are
-        # API-unreachable in MC/DC isolation.
+        # Which conditions of slice.h are uncovered: none, 72 of 72, since
+        # VERIFY-400. Four were left until then, the check of the pointer in
+        # bytes_slice, bytes_skip, str_slice and str_skip, which a view of
+        # nothing reaches (MCDC-002, retired).
         #
         # This step remains in place as a regression detector — if a
-        # new function is added without corresponding tests, or if any
-        # of the previously-closed reachable gaps regress, the output
-        # will show which conditions drop below the documented ceiling.
-        #
-        # When VERIFY-007 confirms WP discharges the four MCDC-002
-        # branches as unreachable, MCDC-002 transitions from "API-
-        # unreachable" to "WP-discharged unreachable" — but the gcov
-        # measurement remains at 93.1% because gcov instruments the
-        # source, not the proof. The two evidence streams complement
-        # each other rather than converge.
+        # new function is added without corresponding tests, the output
+        # shows which conditions it leaves.
         run: |
           cd build
           SLICE_GCDA=$(find . -name "slice_test*.gcda" | head -1)

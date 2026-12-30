@@ -2761,7 +2761,9 @@ if (p) {
 > returns a **raw pointer, not an `Option`** — `slice.h` lives in `core/` and
 > by design does not depend on `semantics/`, so the result is checked with a
 > plain `if (p)`. `bytes_from`/`bytes_at` and the slicing helpers
-> (`bytes_slice`, `bytes_take`, `bytes_skip`) are WP-verified.
+> (`bytes_slice`, `bytes_take`, `bytes_skip`) are WP-verified. A view that is
+> only read, `cbytes_t`, has the same by the same names (`cbytes_at`,
+> `cbytes_slice`, …), and `cbytes_at` gives a `const u8*`.
 
 </details>
 
@@ -3727,8 +3729,9 @@ u32 sum_bytes(cbytes_t data) {
 /* the caller: sum_bytes(cbytes_from(header, sizeof header)) */
 ```
 > Buys you: the length made with its pointer, where the buffer is known.
-> `cbytes_from` refuses a `NULL` with a non-zero length; `bytes_t` is the
-> writable view, `slice_T` the typed one ([`Array`](#c-array), case 1).
+> `cbytes_from` refuses a `NULL` with a non-zero length, and `cbytes_take`,
+> `cbytes_skip` and `cbytes_slice` cut a view without leaving it; `bytes_t` is
+> the writable view, `slice_T` the typed one ([`Array`](#c-array), case 1).
 
 </details>
 

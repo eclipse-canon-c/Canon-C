@@ -346,3 +346,7 @@ yet (the plan, above).
   `checked_mul_i64`, `checked_div_i64` and `checked_mod_i64`: the five
   operations at `i64`, on every target; of the signed types only `isize` had
   them (VERIFY-399, the author's choice of 2026-12-30).
+- **`core/slice.h`** has `cbytes_is_empty`, `cbytes_at`, `cbytes_slice`,
+  `cbytes_take` and `cbytes_skip`: what `bytes_t` has, for the view that is
+  only read (VERIFY-400, the author's choice of 2026-12-30). Two such
+  views are compared with `mem_equal_bytes` (`core/memory.h`), as before.

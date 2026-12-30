@@ -113,7 +113,7 @@ jobs:
           # result 207 / 215 and 8, option 222 / 230 and 8, borrow
           # 2777 / 2798 and 21, vec 5475 / 5587 and 112, deque 1656 / 1675
           # and 19, vec_struct 5473 / 5585 and 112.
-          - { family: slice, driver: slice_cc_experiment.h,  model: "Typed+Cast", budget: 120, driver_job: frama-c-slice,  proved: "603 / 611",   unproved: 8   }
+          - { family: slice, driver: slice_cc_experiment.h,  model: "Typed+Cast", budget: 120, driver_job: frama-c-slice,  proved: "724 / 732",   unproved: 8   }
           # result, option, vec, deque, vec_struct: VERIFY-039 G11 predicted
           # pins. The combinators' macro bodies state the home drivers'
           # contracts: each family's termination, exit and frame goals close
@@ -129,7 +129,7 @@ jobs:
           # address; WP does not implement \dangling, so the two goals at its
           # call for str_equal's no_dangling_a and no_dangling_b are added,
           # unproved. Before: 2777 / 2796 and 19.
-          - { family: borrow, driver: borrow_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: frama-c-borrow, proved: "1824 / 1836", unproved: 12  }
+          - { family: borrow, driver: borrow_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: frama-c-borrow, proved: "1946 / 1958", unproved: 12  }
           # vec: +20 at VERIFY-033/034 (arena_alloc{,_aligned} frame clauses,
           # 2 clauses x 2 functions x 5 split parts; CC #13 measured 5394/5586,
           # 192 unproved, roll-call unchanged). Ratcheted by VERIFY-034 addendum.
@@ -188,6 +188,10 @@ jobs:
           # each, checked.h's at i64 more and at isize fewer, and checked_add's
           # two proved. Before: borrow 2809 / 2823, vec 5608 / 5677, vec_struct
           # 5606 / 5675.
+          # VERIFY-400 predicted pins: slice, vec and vec_struct +121 each,
+          # slice.h's five functions of a read-only view and three lengths, and
+          # borrow one more, all proved. Before: slice 603 / 611, borrow
+          # 1824 / 1836, vec 4623 / 4690, vec_struct 4621 / 4688.
           # VERIFY-396 predicted pins: slice and borrow +20 each, vec and
           # vec_struct +38 each, what slice.h's and memory.h's comparisons say
           # of the bytes, all proved. Before: slice 583 / 591, borrow
@@ -198,7 +202,7 @@ jobs:
           # VERIFY-376 predicted pins: vec and vec_struct +12 each, what
           # mem_copy's and mem_swap's contracts say of the bytes, all proved.
           # Before: vec 5554 / 5623, vec_struct 5552 / 5621.
-          - { family: vec, driver: vec_cc_experiment.h,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "4623 / 4690", unproved: 67  }
+          - { family: vec, driver: vec_cc_experiment.h,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "4744 / 4811", unproved: 67  }
           - { family: deque, driver: deque_cc_experiment.h,  model: "Typed",      budget: 300, driver_job: frama-c-deque,  proved: "1655 / 1667", unproved: 12  }
           # vec_struct: VERIFY-037/038 — vec and option at a struct type (Rec).
           # First pinned as a prediction (38404b9); measured at CC #27; ratcheted
@@ -211,7 +215,7 @@ jobs:
           # 5488 / 5581 and 93.
           # VERIFY-062: as cc-vec's, run 2's line (5542 / 5611 before).
           # VERIFY-173: as cc-vec's, +2 (5550 / 5619 before).
-          - { family: vec_struct, driver: vec_struct_cc_experiment.h, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "4621 / 4688", unproved: 67  }
+          - { family: vec_struct, driver: vec_struct_cc_experiment.h, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "4742 / 4809", unproved: 67  }
           # vec_slice and pq: VERIFY-369 ('72, '73), predicted from VERIFY-360's
           # probe: DEFINE_VEC_SLICE's three views and DEFINE_PRIORITY_QUEUE's 17
           # typed functions, at int. WP runs on those functions alone (fct,

@@ -893,15 +893,15 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/slice.h"
-        # slice.h — Typed+Cast. Expected: 410 / 418 proved, exactly 8
+        # slice.h — Typed+Cast. Expected: 531 / 539 proved, exactly 8
         # unproved (VERIFY-007, VERIFY-039 G13): memcmp's danglingness at
         # its four call sites (8). 379 / 394 and 15 until VERIFY-039 G14
         # to G17 closed the memcmp validity preconditions (4), strlen's
         # string precondition (1) and the contract.h handler pair (2).
         # The 8 initialization preconditions this formerly recorded were
         # closed by explicit \initialized requires (VERIFY-012).
-        # Also enforces the MCDC-002 closure (4/4 !ptr defensive branches
-        # discharged unreachable). Any deviation is a regression.
+        # Also asks that nothing be left of the four functions that MCDC-002
+        # named, which cut a view. Any deviation is a regression.
         # (2026-07-16 retrofit): Failed gated at zero and excluded from
         # the pooled count; Proved-line warning promoted to a hard pin.
         run: |
@@ -979,8 +979,8 @@ jobs:
           PROVED_COUNT=$(echo "${PROVED_LINE}" | grep -oP '\d+ / \d+' | head -1 || true)
           # VERIFY-039 G14 to G17 predicted: 2 goals removed and 6 added
           # (379 / 394 before).
-          if [ "${PROVED_COUNT}" != "410 / 418" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 410 / 418)."
+          if [ "${PROVED_COUNT}" != "531 / 539" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 531 / 539)."
             echo "      The goal surface drifted — reclassify in VERIFY-007,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1012,12 +1012,9 @@ jobs:
           echo "  MCDC-002 functions with WP residuals: ${MCDC002_RESIDUALS}/4 (expected 0/4)"
           if [ "${MCDC002_RESIDUALS}" -ne 0 ]; then
             echo ""
-            echo "FAIL: MCDC-002 closure regressed."
-            echo "      One or more of the four !ptr defensive branches"
+            echo "FAIL: one or more of the four functions that cut a view"
             echo "      (bytes_slice, bytes_skip, str_slice, str_skip)"
-            echo "      now produces a WP residual, breaking the"
-            echo "      'WP-discharged unreachable' status documented"
-            echo "      in docs/deviations.md MCDC-002. Investigate the"
+            echo "      now leaves a goal. Investigate the"
             echo "      type invariant predicates (bytes_invariant,"
             echo "      str_invariant) — they may have been weakened."
             exit 1
@@ -1049,9 +1046,9 @@ jobs:
             echo "      Prover AVAILABILITY is what matters, and it is hard-"
             echo "      gated in .github/actions/framac-setup."
           fi
-          echo "PASS: slice.h verified — 390/398 proved, 8 documented"
-          echo "      residuals all observed (VERIFY-007), MCDC-002"
-          echo "      closure intact (4/4 defensive branches discharged)."
+          echo "PASS: slice.h verified, as pinned: the 8 documented"
+          echo "      residuals all observed (VERIFY-007), and none in the"
+          echo "      four functions that cut a view."
           echo "==============================================="
       - name: Upload WP proof output (slice.h)
         if: always()
@@ -1080,7 +1077,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/memory.h"
-        # memory.h — Typed+Cast. Expected: 1925 / 1954 (2844 / 2875 before VERIFY-059) proved, exactly 29
+        # memory.h — Typed+Cast. Expected: 2046 / 2075 (2844 / 2875 before VERIFY-059) proved, exactly 29
         # unproved (VERIFY-008, VERIFY-039 G14 to G18, VERIFY-399): 12
         # inherited from the substrate (ptr.h 4, slice.h's memcmp
         # danglingness 8) + 17 own: \fresh and \freeable, which WP does
@@ -1176,8 +1173,8 @@ jobs:
           # -> 31, all proved (2848 / 2879 before).
           # VERIFY-058 predicted: +2 goals, ptr.h's two in_object calls, all proved (2842 / 2873 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (2844 / 2875 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
-          if [ "${PROVED_COUNT}" != "1925 / 1954" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 1925 / 1954)."
+          if [ "${PROVED_COUNT}" != "2046 / 2075" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 2046 / 2075)."
             echo "      The goal surface drifted — reclassify in VERIFY-008,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1282,7 +1279,7 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/arena.h"
-        # arena.h — Typed+Cast. Expected: 2606 / 2637 (3525 / 3558 before VERIFY-059) proved, exactly 31
+        # arena.h — Typed+Cast. Expected: 2727 / 2758 (3525 / 3558 before VERIFY-059) proved, exactly 31
         # unproved (VERIFY-009, VERIFY-039 G14 to G18, VERIFY-399): 29 inherited
         # (memory.h's full surface) + 2 own (arena_alloc_zero's and
         # arena_alloc_aligned_zero's third postcondition, VERIFY-039 G4).
@@ -1377,8 +1374,8 @@ jobs:
           # -> 31, all proved (3523 / 3556 before).
           # VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (3517 / 3550 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (3525 / 3558 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
-          if [ "${PROVED_COUNT}" != "2606 / 2637" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 2606 / 2637)."
+          if [ "${PROVED_COUNT}" != "2727 / 2758" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 2727 / 2758)."
             echo "      The goal surface drifted — reclassify in VERIFY-009,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1485,7 +1482,7 @@ jobs:
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/pool.h"
         # pool.h — Typed+Cast. Expected: the Proved line and
-        # EXPECTED_UNPROVED pinned below: 3111 / 3142 and 31, all inherited,
+        # EXPECTED_UNPROVED pinned below: 3232 / 3263 and 31, all inherited,
         # since VERIFY-399 (4096 / 4129 and 33 before it); 4084 / 4118
         # and 34 since VERIFY-376 (12 goals added), 4072 / 4106 since
         # VERIFY-363 (5 goals added, all proved); 4067 / 4101 and 34 since
@@ -1593,8 +1590,8 @@ jobs:
           # VERIFY-385 changed this unit's goals: pool_reset and pool_reset_secure leave the arena alone,
           # and pool_invariant asks that it still holds the region. Its push measured them, and VERIFY-386
           # pins them: 31 goals fewer, and pool_init's division bound proved (4084 / 4118 before).
-          if [ "${PROVED_COUNT}" != "3111 / 3142" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 3111 / 3142)."
+          if [ "${PROVED_COUNT}" != "3232 / 3263" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 3232 / 3263)."
             echo "      The goal surface drifted — reclassify in VERIFY-010,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1728,7 +1725,7 @@ jobs:
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/region.h"
         # region.h — Typed+Cast, 120s / -wp-split, in its own isolated job.
-        # Expected: 2789 / 2823 proved, exactly 34 unproved (VERIFY-011,
+        # Expected: 2910 / 2944 proved, exactly 34 unproved (VERIFY-011,
         # VERIFY-039 G14 to G20, VERIFY-385, VERIFY-399; 3774 / 3810
         # and 36 before): 31 inherited (arena.h's full surface,
         # two-hop transitive) + 3 region.h-own: region_begin's invariant,
@@ -1849,8 +1846,8 @@ jobs:
           # Its push measured them, and VERIFY-386 pins them: 12 goals more, and the two stores to the slot
           # after a hook, which WP left open, are no more (3717 / 3756 before).
           # VERIFY-394 pins what VERIFY-387's probe measured with the option above: one goal more proved (3735 / 3772 before).
-          if [ "${PROVED_COUNT}" != "2789 / 2823" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 2789 / 2823)."
+          if [ "${PROVED_COUNT}" != "2910 / 2944" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 2910 / 2944)."
             echo "      The goal surface drifted — reclassify in VERIFY-011,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -2129,7 +2126,7 @@ jobs:
           echo "==============================================="
           echo "  WP (arena.h, ${MACHDEP}) exit status: ${WP_EXIT}"
           echo "  MODE: ENFORCED — gate is SET EQUALITY with the 64-bit residuals."
-          echo "  64-bit baseline for comparison: 2606 / 2637 proved,"
+          echo "  64-bit baseline for comparison: 2727 / 2758 proved,"
           echo "  31 residuals (VERIFY-009, ratcheted by VERIFY-023, VERIFY-036 F1, F3, F4, F5 and VERIFY-039 G2; G3 added three proved goals; G14 to G17 closed fifteen; G18 two; VERIFY-399 two)."
           echo "==============================================="
 
@@ -2290,8 +2287,8 @@ jobs:
           # -> 31, all proved (3523 / 3556 before).
           # VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (3517 / 3550 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (3525 / 3558 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
-          if [ "${PROVED_COUNT}" != "2606 / 2637" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 2606 / 2637)."
+          if [ "${PROVED_COUNT}" != "2727 / 2758" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 2727 / 2758)."
             echo "      If arena's 64-bit pin also moved, ratchet BOTH jobs"
             echo "      and this job's embedded baseline in one commit."
             FAILURES=$((FAILURES + 1))

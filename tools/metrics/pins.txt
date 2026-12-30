@@ -265,8 +265,13 @@ core/slice.h                 bytes_is_empty                                 1   
 core/slice.h                 bytes_skip                                     3         11
 core/slice.h                 bytes_slice                                    5         20
 core/slice.h                 bytes_take                                     1          2
+core/slice.h                 cbytes_at                                      3          9
 core/slice.h                 cbytes_empty                                   1          2
 core/slice.h                 cbytes_from                                    3          6
+core/slice.h                 cbytes_is_empty                                1          2
+core/slice.h                 cbytes_skip                                    3         11
+core/slice.h                 cbytes_slice                                   5         20
+core/slice.h                 cbytes_take                                    1          2
 core/slice.h                 str_as_bytes                                   1          2
 core/slice.h                 str_empty                                      1          2
 core/slice.h                 str_ends_with                                  4         14

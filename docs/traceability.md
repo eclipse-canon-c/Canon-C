@@ -55,7 +55,7 @@
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
 | **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 14 cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover`, since VERIFY-374 `fold_cover` and `algo_typed_cover`, and since VERIFY-382 `dynvec_cover`, `smallvec_cover`, `typed_cover` and `callsite_cover` |
-| **Results**        | MC/DC 2796 / 2870 (97.4%), lines 3983 / 4013, functions 1027 / 1030, branches 2286 / 2349: the table under "Results", below |
+| **Results**        | MC/DC 2814 / 2884 (97.6%), lines 3998 / 4028, functions 1032 / 1035, branches 2303 / 2363: the table under "Results", below |
 
 > **Note (2026-12-29, VERIFY-382): what had no measure has one.** Until now the
 > table by file said nothing of the conditions of seven macros that make
@@ -286,10 +286,16 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 99.3%      | 3983       | 4013       |
-| Functions  | 99.7%      | 1027       | 1030       |
-| Branches   | 97.3%      | 2286       | 2349       |
-| MC/DC      | 97.4%      | 2796       | 2870       |
+| Lines      | 99.3%      | 3998       | 4028       |
+| Functions  | 99.7%      | 1032       | 1035       |
+| Branches   | 97.5%      | 2303       | 2363       |
+| MC/DC      | 97.6%      | 2814       | 2884       |
+
+> **Brought up to VERIFY-400's change, 2026-12-31.** One row moves, `slice.h`
+> 54 / 58 → 72 / 72: the five functions of a read-only view bring 14 outcomes,
+> all covered, and the four that were left are covered too. They wanted a view of
+> nothing, which a program may well cut, and which no test had cut (MCDC-002,
+> retired). Measured with the job's steps; its next run confirms it.
 
 > **Brought up to VERIFY-399's change, 2026-12-31.** One row moves, `checked.h`
 > 96 / 96 → 92 / 92: the portable code of `isize`'s three functions asks one
@@ -713,7 +719,7 @@ conditions, and should not be read as per-header coverage gaps.
 ### MC/DC by file
 
 Every file that has a condition the coverage build compiles, as
-`tools/coverage/pins.txt` holds them (VERIFY-382): 57 files, 34 of them with
+`tools/coverage/pins.txt` holds them (VERIFY-382): 57 files, 35 of them with
 every outcome covered. A macro's conditions are in the file that uses it, a
 cover TU of `vmacros/coverage/` or, for result, its driver.
 
@@ -726,7 +732,6 @@ cover TU of `vmacros/coverage/` or, for result, its driver.
 | `core/memory.h` | 111 | 126 | 15 |
 | `core/arena.h` | 59 | 66 | 7 |
 | `vmacros/coverage/vec_range_cover.c` | 38 | 42 | 4 |
-| `core/slice.h` | 54 | 58 | 4 |
 | `vmacros/coverage/array_cover.c` | 43 | 46 | 3 |
 | `util/str/str_join.h` | 43 | 46 | 3 |
 | `semantics/borrow.h` | 36 | 38 | 2 |
@@ -749,7 +754,8 @@ Covered whole: `algo/any_all/any_all_impl.h` (8), `algo/filter/filter_impl.h`
 `algo/sort/sort_impl.h` (40), `algo/unique/unique_impl.h` (8),
 `core/primitives/bits.h` (52), `core/primitives/checked.h` (92),
 `core/primitives/compare.h` (8), `core/primitives/ptr.h` (42),
-`core/primitives/saturating.h` (190), `data/convenience/dynstring.h` (124),
+`core/primitives/saturating.h` (190), `core/slice.h` (72),
+`data/convenience/dynstring.h` (124),
 `data/hashmap/hashmap_fmt.h` (18), `data/hashmap/hashmap_range.h` (16),
 `semantics/error.h` (4), `util/crc.h` (30), `util/log/log.h` (20),
 `util/parse.h` (64), `util/random.h` (28), `util/stopwatch.h` (2),
@@ -774,8 +780,8 @@ Headers at 100% MC/DC:
 `parse.h` (VERIFY-329),
 `stopwatch.h` (`time.h` until VERIFY-143), `map_impl.h`, `filter_impl.h`, `find_impl.h`, `reverse_impl.h`,
 `search_impl.h`, `any_all_impl.h`, `unique_impl.h`, `sort_impl.h`,
-`random.h`, `log.h` and `intern.h` (VERIFY-372), and `dynstring.h`
-(VERIFY-382)
+`random.h`, `log.h` and `intern.h` (VERIFY-372), `dynstring.h`
+(VERIFY-382), and `slice.h` (VERIFY-400)
 
 The `checked.h` 100% MC/DC result holds at the new 96/96 condition-outcome
 denominator (up from 64/64) following the addition of 12 division and
@@ -791,21 +797,6 @@ three at `isize` has fewer.
 Headers at their documented MC/DC ceiling (below 100% by design or
 by methodology):
 
-- **slice.h: 93.1% (54/58; 92.6%, 50/54, before VERIFY-039 G17)** — the
-  achievable ceiling under the public-API constraint documented in
-  MCDC-002. The 4 remaining outcomes are the `!ptr` left-side of `||`
-  in `bytes_slice` (line 483), `bytes_skip` (line 533), `str_slice`
-  (line 776), and `str_skip` (line 816), lines 117, 130, 194 and 207
-  when this was written. All four are unreachable in MC/DC isolation
-  through the public API and are formally proved unreachable by
-  Frama-C WP under the `bytes_invariant` / `str_invariant` type
-  predicates (see VERIFY-007 and the MCDC-002 status update). The
-  gcov measurement reads 54/58 since VERIFY-039 G17, whose zero-length
-  returns in `bytes_equal` and `str_equal` add four outcomes, all
-  covered (50/54 on the post-Commit-9 surface before it; see the
-  2026-07-24 note above), because gcov instruments the source rather
-  than the proof — the two evidence streams complement each other
-  rather than converge.
 
 - **file.h: 95.5% (42/44), str_split.h: 95.8% (46/48), str_join.h: 93.5%
   (43/46), str.h: 98.0% (49/50)** (VERIFY-372, VERIFY-385) — eight outcomes
@@ -1301,29 +1292,35 @@ and after the paragraphs below say where a reading here no longer holds.
 | compare.h  | 24        |               268 | 268 (100.00%) | 0        | VERIFY-005/362/365 |
 | compare.h's order | — |            3156 | 3156 (100.00%) | 0       | VERIFY-084   |
 | ptr.h      | 21        |              985 | 981 (99.59%) | 4        | VERIFY-006/23/58/59/399 |
-| slice.h    | 22        |               418 | 410 (98.09%) | 8        | VERIFY-007/12/396 |
-| memory.h   | 27        |              1954 | 1925 (98.52%) | 29       | VERIFY-008/12/23/58/59/376/390/396/399 |
-| arena.h    | 22        |              2637 | 2606 (98.82%) | 31       | VERIFY-009/12/23/33/58/59/376/390/396/399 |
-| pool.h     | 21        |              3142 | 3111 (99.01%) | 31       | VERIFY-010/12/23/33/58/59/363/376/385/386/390/396/399 |
-| region.h   | 12        |              2823 | 2789 (98.80%) | 34       | VERIFY-011/12/23/33/58/59/376/385/386/390/394/396/399 |
+| slice.h    | 27        |               539 | 531 (98.52%) | 8        | VERIFY-007/12/396/400 |
+| memory.h   | 27        |              2075 | 2046 (98.60%) | 29       | VERIFY-008/12/23/58/59/376/390/396/399/400 |
+| arena.h    | 22        |              2758 | 2727 (98.88%) | 31       | VERIFY-009/12/23/33/58/59/376/390/396/399/400 |
+| pool.h     | 21        |              3263 | 3232 (99.05%) | 31       | VERIFY-010/12/23/33/58/59/363/376/385/386/390/396/399/400 |
+| region.h   | 12        |              2944 | 2910 (98.85%) | 34       | VERIFY-011/12/23/33/58/59/376/385/386/390/394/396/399/400 |
 | error.h    | 4         |                67 | 67 (100.00%) | 0        | VERIFY-013/173 |
 | option     | 16        |               228 | 222 (97.37%) | 6        | VERIFY-014   |
 | result     | 17        |               213 | 207 (97.18%) | 6        | VERIFY-015   |
-| borrow.h   | 24        |              1498 | 1486 (99.20%) | 12       | VERIFY-016/396/399 |
+| borrow.h   | 24        |              1620 | 1608 (99.26%) | 12       | VERIFY-016/396/399/400 |
 | diag.h     | 13        |              3090 | 3090 (100.00%) | 0        | VERIFY-017/73/87/173/195/196/385/386 |
-| vec        | 37        |              4665 | 4574 (98.05%) | 91       | VERIFY-018/23/33/40/58/59/62/173/376/390/396/399 |
+| vec        | 37        |              4786 | 4695 (98.10%) | 91       | VERIFY-018/23/33/40/58/59/62/173/376/390/396/399/400 |
 | deque      | 24        |              1667 | 1655 (99.28%) | 12       | VERIFY-019/40/62/173 |
-| bitset     | 32        |              4150 | 4078 (98.27%) | 72       | VERIFY-020/23/40/58/59/376/385/386/390/396/399 |
+| bitset     | 32        |              4272 | 4200 (98.31%) | 72       | VERIFY-020/23/40/58/59/376/385/386/390/396/399/400 |
 | lifetime.h | 1         |                 4 | 4 (100.00%)  | 0        | VERIFY-021   |
-| priority_queue.h | 24  |              3847 | 3811 (99.06%) | 36       | VERIFY-022/40/58/59/173/362/365/376/390/396/399 |
+| priority_queue.h | 24  |              3968 | 3932 (99.09%) | 36       | VERIFY-022/40/58/59/173/362/365/376/390/396/399/400 |
 | range.h    | 15        |              1665 | 1659 (99.64%) | 6        | VERIFY-028/29/30/399 |
-| stringbuf.h | 29       |              3942 | 3907 (99.11%) | 35       | VERIFY-031..35, 58, 59, 376, 390, 396, 399 |
-| vec_range.h | 1        |              4297 | 4254 (99.00%) | 43       | VERIFY-041/58/59/62/79/173/376/390/396/399 |
-| vec_fmt.h  | 2         |              4404 | 4359 (98.98%) | 45       | VERIFY-042/58/59/62/173/376/390/396/399 |
-| stack.h    | 14        |              4880 | 4813 (98.63%) | 67       | VERIFY-049/58/59/62/173/376/390/396/399 |
-| array.h    | 20        |              1911 | 1891 (98.95%) | 20       | VERIFY-052/87/396/399 |
-| hashmap    | 19        |              3836 | 3796 (98.96%) | 40       | VERIFY-054/55/56/173/175/176/187/356/396/399 |
-| **Total**  | **524**   | **62235**         | **61595 (98.97%)**| **640**  |              |
+| stringbuf.h | 29       |              4064 | 4029 (99.14%) | 35       | VERIFY-031..35, 58, 59, 376, 390, 396, 399, 400 |
+| vec_range.h | 1        |              4418 | 4375 (99.03%) | 43       | VERIFY-041/58/59/62/79/173/376/390/396/399/400 |
+| vec_fmt.h  | 2         |              4526 | 4481 (99.01%) | 45       | VERIFY-042/58/59/62/173/376/390/396/399/400 |
+| stack.h    | 14        |              5001 | 4934 (98.66%) | 67       | VERIFY-049/58/59/62/173/376/390/396/399/400 |
+| array.h    | 20        |              2032 | 2012 (99.02%) | 20       | VERIFY-052/87/396/399/400 |
+| hashmap    | 19        |              3957 | 3917 (98.99%) | 40       | VERIFY-054/55/56/173/175/176/187/356/396/399/400 |
+| **Total**  | **529**   | **64054**         | **63414 (99.00%)**| **640**  |              |
+
+*Brought to the pins again 2026-12-31 (VERIFY-400, as VERIFY-397's probe
+measured).* Fifteen rows move, `slice.h`'s and those of the units
+that include it, by 121, and by 122 where `borrow.h` is included too: each new
+obligation is proved. The total is 64054 obligations, 63414
+proved and 640 unproved, from 62235, 61595 and 640.
 
 *Brought to the pins again 2026-12-31 (VERIFY-399, as VERIFY-397's probe
 measured).* Seventeen rows move, `checked.h`'s and those of the units that
@@ -2088,6 +2085,13 @@ Unreachable). The two manually-discharged goals are unchanged from
 the previous baseline.
 
 ### Cross-stream evidence: MCDC-002 through MCDC-008 closures
+
+> **Correction (2026-12-31, VERIFY-400).** The first example below, `slice.h`'s,
+> does not stand. The four checks of the pointer are reached by a view of
+> nothing, `{NULL, 0}`, which the type's invariant admits, and the tests cut one
+> now: `slice.h` is at 72 of 72. WP proves what the four functions give there; it
+> never proved that nothing gets there. MCDC-002 is retired. The examples after
+> it are of outcomes that no value reaches.
 
 slice.h's MC/DC ceiling at 93.1% (54/58 since VERIFY-039 G17; 92.6%,
 50/54, before) and slice.h's WP discharge

@@ -3,7 +3,8 @@
 # As the ILP32 class's.
 # The proved line, then each unproved goal (Timeout or Unknown).
 # VERIFY-396 predicts 20 goals more, all proved (390 / 398 before).
-proved 410 / 418
+# VERIFY-400 predicts 121 goals more, 8 left where 8 were (410 / 418 before).
+proved 531 / 539
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2
 typed_cast_str_ends_with_call_memcmp_requires_danglingness_s1

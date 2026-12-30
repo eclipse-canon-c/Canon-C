@@ -4,7 +4,8 @@
 # The proved line, then each unproved goal (Timeout or Unknown).
 # VERIFY-396 predicts 20 goals more, all proved (2451 / 2465 before).
 # VERIFY-399 predicts 987 goals fewer, 12 left where 14 were (2471 / 2485 before).
-proved 1486 / 1498
+# VERIFY-400 predicts 122 goals more, 12 left where 12 were (1486 / 1498 before).
+proved 1608 / 1620
 typed_cast_borrowed_bytes_eq_call_memcmp_requires_danglingness_s1
 typed_cast_borrowed_bytes_eq_call_memcmp_requires_danglingness_s2
 typed_cast_borrowed_str_eq_call_str_equal_requires_no_dangling_a

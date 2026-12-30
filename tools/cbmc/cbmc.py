@@ -41,8 +41,8 @@ there, not from its `ensures` nor its code (each file says how):
                            (VERIFY-221)
     tools/cbmc/region.c    core/region.h's twelve functions, for any
                            Region its invariant allows (VERIFY-222)
-    tools/cbmc/slice.c     core/slice.h's thirty-six functions, its
-                           twenty-two and DEFINE_SLICE's fourteen, on
+    tools/cbmc/slice.c     core/slice.h's forty-one functions, its
+                           twenty-seven and DEFINE_SLICE's fourteen, on
                            views of up to 16 bytes (VERIFY-227)
     tools/cbmc/ownership.c core/ownership.h's eight functions,
                            DEFINE_OWNED's five and DEFINE_BORROWED's

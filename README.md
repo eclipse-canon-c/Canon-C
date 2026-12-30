@@ -1403,7 +1403,7 @@ configuration not listed in these documents is not checked.
   up to 16 bytes, core/arena.h's twenty-three for any arena,
   core/pool.h's twenty-one for any pool of up to 32 slots of up to 512
   bytes, core/region.h's twelve for any Region, core/slice.h's
-  thirty-six on views of up to 16 bytes, core/ownership.h's eight for
+  forty-one on views of up to 16 bytes, core/ownership.h's eight for
   wrappers of NULL or of a pointer into an object (VERIFY-214 to
   VERIFY-222, VERIFY-227, VERIFY-228), data/vec/vec.h's six whose goals
   WP leaves unproved, on vectors of up to 8 elements, an allocation's of

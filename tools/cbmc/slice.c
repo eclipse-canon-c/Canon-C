@@ -1,9 +1,9 @@
-/* slice.c -- core/slice.h's thirty-six functions under CBMC, each against
+/* slice.c -- core/slice.h's forty-one functions under CBMC, each against
  * what slice.h says it does, on views into objects of up to 16 bytes
  * (tools/cbmc/cbmc.py, VERIFY-227).
  *
  * One harness a function, harness_<function>: bytes_t's, cbytes_t's and
- * str_t's twenty-two, and the fourteen DEFINE_SLICE generates, here for
+ * str_t's twenty-seven, and the fourteen DEFINE_SLICE generates, here for
  * an element type `elem`, slice_elem_from to slice_elem_as_cbytes. A view
  * is any the type's invariant allows: NULL and length 0, or a pointer into
  * an object of OBJ bytes, 16, or of ELEMS elements, 8, at any offset, of
@@ -118,6 +118,13 @@ static bytes_t any_bytes(u8 *obj)
     usize at, n;
     any_range(OBJ, &at, &n);
     return nondet_bool() ? (bytes_t){ NULL, 0u } : (bytes_t){ obj + at, n };
+}
+
+static cbytes_t any_cbytes(const u8 *obj)
+{
+    usize at, n;
+    any_range(OBJ, &at, &n);
+    return nondet_bool() ? (cbytes_t){ NULL, 0u } : (cbytes_t){ obj + at, n };
 }
 
 static str_t any_str(const char *obj)
@@ -285,6 +292,70 @@ void harness_bytes_skip(void)
     const usize n = nondet_usize();
     expect(0);
     const bytes_t r = bytes_skip(b, n);
+    returned();
+    if (n >= b.len) {
+        __CPROVER_assert(r.ptr == NULL && r.len == 0u, "empty when n is not below the length");
+    } else {
+        __CPROVER_assert(r.ptr == b.ptr + n && r.len == b.len - n, "the bytes [n, len)");
+    }
+}
+
+/* ── cbytes_t, its queries and slicing (VERIFY-400) ──────────────────── */
+
+void harness_cbytes_is_empty(void)
+{
+    /* No precondition: any pointer, any length. */
+    const cbytes_t b = { nondet_bool() ? NULL : bytes_object(), nondet_usize() };
+    expect(0);
+    const bool r = cbytes_is_empty(b);
+    returned();
+    __CPROVER_assert(r == (b.len == 0u), "empty exactly when its length is 0");
+}
+
+void harness_cbytes_at(void)
+{
+    const cbytes_t b = any_cbytes(bytes_object());
+    const usize i = nondet_usize();
+    expect(0);
+    const u8 *const r = cbytes_at(b, i);
+    returned();
+    __CPROVER_assert(r == ((b.ptr != NULL && i < b.len) ? b.ptr + i : NULL),
+                     "the byte's address in bounds, NULL out of them or for NULL");
+}
+
+void harness_cbytes_slice(void)
+{
+    const cbytes_t b = any_cbytes(bytes_object());
+    const usize start = nondet_usize();
+    const usize end = nondet_usize();
+    expect(0);
+    const cbytes_t r = cbytes_slice(b, start, end);
+    returned();
+    if (b.ptr == NULL || start >= b.len || start >= end) {
+        __CPROVER_assert(r.ptr == NULL && r.len == 0u, "empty: NULL, start past the view, or start not before end");
+    } else {
+        __CPROVER_assert(r.ptr == b.ptr + start && r.len == min_of(end, b.len) - start,
+                         "[start, end), end clamped to the length");
+    }
+}
+
+void harness_cbytes_take(void)
+{
+    const cbytes_t b = any_cbytes(bytes_object());
+    const usize n = nondet_usize();
+    expect(0);
+    const cbytes_t r = cbytes_take(b, n);
+    returned();
+    __CPROVER_assert(r.len == min_of(n, b.len) && (r.len == 0u || r.ptr == b.ptr) && (r.ptr != NULL || r.len == 0u),
+                     "the first min(n, len) bytes, a view");
+}
+
+void harness_cbytes_skip(void)
+{
+    const cbytes_t b = any_cbytes(bytes_object());
+    const usize n = nondet_usize();
+    expect(0);
+    const cbytes_t r = cbytes_skip(b, n);
     returned();
     if (n >= b.len) {
         __CPROVER_assert(r.ptr == NULL && r.len == 0u, "empty when n is not below the length");

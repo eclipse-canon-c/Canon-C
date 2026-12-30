@@ -77,6 +77,12 @@ Shape-B macro module rather than an in-place header.
 > run-time checks on its callbacks' pointers. The compositions the section
 > describes stand.
 
+> **Correction (2026-12-31, VERIFY-400).** The canonical example has lost one of
+> its three entries: MCDC-002 is retired. A view of nothing reaches its four
+> branches, no test had cut one, and `slice.h` is covered whole. That WP had
+> proved them unreachable was a wrong reading of a proof that says what the
+> functions give there.
+
 ---
 
 ## OWN-NNN — Ownership and lifetime substrate

@@ -739,11 +739,12 @@ static inline usize borrowed_str_len(const borrowed_str *b)
     ensures same_view:
       (a.str.ptr == b.str.ptr && a.str.len == b.str.len) ==>
         \result == \true;
+    ensures content:
+      \result == \true <==>
+        (a.str.len == b.str.len && str_same(a.str.ptr, b.str.ptr, a.str.len));
 */
-/* The structural half of str_equal's contract, which says since VERIFY-396
-   that true means the same characters too. That is not repeated here yet:
-   it is measured first (VERIFY-397). borrowed_bytes_eq below, whose body is
-   its own, has the content in its contract.                             */
+/* str_equal's contract, on the views within: the content among it since
+   VERIFY-400, as borrowed_bytes_eq below has it of its own body.        */
 static inline bool borrowed_str_eq(borrowed_str a, borrowed_str b)
 {
     BORROW_LT_CHECK_(&a, "borrowed_str_eq");

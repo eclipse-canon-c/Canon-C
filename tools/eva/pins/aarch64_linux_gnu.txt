@@ -53,16 +53,16 @@ ptr @ aarch64_linux_gnu: end reached, fails {0; 1; 2}; alarms 2; program calls: 
   call: Unknown: tools/eva/programs/ptr.c:36 main: precondition of ptr_align_up: fits: p ≡ \null ∨ (usize)((uintptr_t)p) ≤ 18446744073709551615UL - (align - 1)
   library call: Unknown: core/primitives/ptr.h:525 ptr_align_up: precondition of align_up: n ≤ 18446744073709551615UL - (align - 1)
 
-slice @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 22,26,47,48,50; preconditions 82/0/0; functions 23/25
+slice @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 22,26,52,53,55; preconditions 89/0/0; functions 28/30
 
-memory @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5; 6; 7}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 20,23,26,27,35,41,46; preconditions 134/0/0; functions 37/108
+memory @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5; 6; 7}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 20,23,26,27,35,41,46; preconditions 134/0/0; functions 37/113
 
-arena @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5; 6; 7; 8}; alarms 0; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 2 unknown; checks not confirmed at lines 27,29,35,40,42,43,45,46; preconditions 80/3/0; functions 29/130
+arena @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5; 6; 7; 8}; alarms 0; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 2 unknown; checks not confirmed at lines 27,29,35,40,42,43,45,46; preconditions 80/3/0; functions 29/135
   call: Unknown: tools/eva/programs/arena.c:39 main: precondition of arena_reset_to: arena ≢ \null ⇒ mark ≤ arena->offset
   library call: Unknown: core/arena.h:804 arena_free_bytes: precondition of bytes_from: len > 0 ⇒ \valid((u8 *)ptr + (0 .. len - 1))
   library call: Unknown: core/arena.h:819 arena_free_cbytes: precondition of cbytes_from: len > 0 ⇒ \valid_read((u8 const *)ptr + (0 .. len - 1))
 
-pool @ aarch64_linux_gnu: end reached, fails {0; 1; 2}; alarms 0; program calls: 0 invalid, 24 unknown; library calls: 0 invalid, 4 unknown; checks not confirmed at lines 26,35; preconditions 72/28/0; functions 37/151
+pool @ aarch64_linux_gnu: end reached, fails {0; 1; 2}; alarms 0; program calls: 0 invalid, 24 unknown; library calls: 0 invalid, 4 unknown; checks not confirmed at lines 26,35; preconditions 72/28/0; functions 37/156
   call: Unknown: tools/eva/programs/pool.c:22 main: precondition of pool_alloc: pool_invariant(pool)
   call: Unknown: tools/eva/programs/pool.c:25 main: precondition of pool_alloc_zero: pool_invariant(pool)
   call: Unknown: tools/eva/programs/pool.c:28 main: precondition of pool_try_alloc: pool_invariant(pool)
@@ -92,7 +92,7 @@ pool @ aarch64_linux_gnu: end reached, fails {0; 1; 2}; alarms 0; program calls:
   library call: Unknown: core/pool.h:535 pool_try_alloc_zero: precondition of pool_alloc_zero: pool_invariant(pool)
   library call: Unknown: core/pool.h:809 pool_reset_secure: precondition of pool_reset: pool ≡ \null ∨ pool_invariant(pool)
 
-region @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 0 unknown; preconditions 57/1/0; functions 20/144
+region @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 0 unknown; preconditions 57/1/0; functions 20/149
   call: Unknown: tools/eva/programs/region.c:41 main: precondition of region_end: ∀ ℤ k; 0 ≤ k < r->num_hooks ∧ r->cleanups[k].fn ≢ \null ⇒ region_hook_rule(r, k)
 
 lifetime @ aarch64_linux_gnu: end reached, fails {0; 1}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 17; functions 2/2
@@ -103,7 +103,7 @@ option @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 i
 
 result @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 23/0/0; functions 24/27
 
-borrow @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 72/0/0; functions 32/84
+borrow @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 72/0/0; functions 32/89
 
 diag @ aarch64_linux_gnu: end reached, fails {0; 1; 2}; alarms 0; program calls: 0 invalid, 3 unknown; library calls: 0 invalid, 1 unknown; checks not confirmed at lines 42,44; preconditions 73/4/0; functions 16/22
   call: Unknown: tools/eva/programs/diag.c:41 main: precondition of diag_render_frame: rf_strings: f ≡ \null ∨ frame_strings_ok(*f)
@@ -111,35 +111,35 @@ diag @ aarch64_linux_gnu: end reached, fails {0; 1; 2}; alarms 0; program calls:
   call: Unknown: tools/eva/programs/diag.c:45 main: precondition of diag_print: pr_strings: d ≡ \null ∨ (∀ ℤ j; 0 ≤ j < d->depth ⇒ frame_strings_ok(d->frames[j]))
   library call: Unknown: semantics/diag.h:1055 diag_render: precondition of snprintf_va_2: \valid(buf + (0 .. size - 1)) ∨ \valid(buf + (0 .. format_length(format) - 1))
 
-util @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3}; alarms 4; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 9 unknown; checks not confirmed at lines 47,76,112; preconditions 231/9/0; functions 100/361
-  alarm: Unknown: core/slice.h:688 str_equal: ptr_comparison: \pointer_comparable((void *)a.ptr, (void *)b.ptr)
-  alarm: Unknown: core/slice.h:691 str_equal: ptr_comparison: \pointer_comparable((void *)0, (void *)a.ptr)
+util @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3}; alarms 4; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 9 unknown; checks not confirmed at lines 47,76,112; preconditions 231/9/0; functions 100/366
+  alarm: Unknown: core/slice.h:795 str_equal: ptr_comparison: \pointer_comparable((void *)a.ptr, (void *)b.ptr)
+  alarm: Unknown: core/slice.h:798 str_equal: ptr_comparison: \pointer_comparable((void *)0, (void *)a.ptr)
   alarm: Unknown: util/str/intern.h:188 intern_string: ptr_comparison: \pointer_comparable((void *)entry->ptr, (void *)0)
   alarm: Unknown: util/str/str.h:431 cstr_equal: ptr_comparison: \pointer_comparable((void *)a, (void *)b)
-  library call: Unknown: core/slice.h:693 str_equal: precondition of memcmp: danglingness: s1: non_escaping(s1, n)
-  library call: Unknown: core/slice.h:693 str_equal: precondition of memcmp: danglingness: s2: non_escaping(s2, n)
-  library call: Unknown: core/slice.h:693 str_equal: precondition of memcmp: initialization: s1: \initialized((char *)s1 + (0 .. n - 1))
-  library call: Unknown: core/slice.h:693 str_equal: precondition of memcmp: initialization: s2: \initialized((char *)s2 + (0 .. n - 1))
-  library call: Unknown: core/slice.h:693 str_equal: precondition of memcmp: valid_s1: valid_read_or_empty(s1, n)
-  library call: Unknown: core/slice.h:693 str_equal: precondition of memcmp: valid_s2: valid_read_or_empty(s2, n)
+  library call: Unknown: core/slice.h:800 str_equal: precondition of memcmp: danglingness: s1: non_escaping(s1, n)
+  library call: Unknown: core/slice.h:800 str_equal: precondition of memcmp: danglingness: s2: non_escaping(s2, n)
+  library call: Unknown: core/slice.h:800 str_equal: precondition of memcmp: initialization: s1: \initialized((char *)s1 + (0 .. n - 1))
+  library call: Unknown: core/slice.h:800 str_equal: precondition of memcmp: initialization: s2: \initialized((char *)s2 + (0 .. n - 1))
+  library call: Unknown: core/slice.h:800 str_equal: precondition of memcmp: valid_s1: valid_read_or_empty(s1, n)
+  library call: Unknown: core/slice.h:800 str_equal: precondition of memcmp: valid_s2: valid_read_or_empty(s2, n)
   library call: Unknown: util/str/intern.h:202 intern_string: precondition of str_equal: init_ab: a.len ≡ b.len ∧ a.ptr ≢ b.ptr ∧ a.ptr ≢ \null ∧ b.ptr ≢ \null ∧ a.len > 0 ⇒ \initialized((char *)a.ptr + (0 .. a.len - 1)) ∧ \initialized((char *)b.ptr + (0 .. b.len - 1))
   library call: Unknown: util/str/intern.h:202 intern_string: precondition of str_equal: no_dangling_a: a.len ≡ b.len ∧ a.ptr ≢ b.ptr ∧ a.ptr ≢ \null ∧ b.ptr ≢ \null ∧ a.len > 0 ⇒ (∀ ℤ i; 0 ≤ i < a.len ⇒ ¬\dangling((char *)a.ptr + i))
   library call: Unknown: util/str/intern.h:202 intern_string: precondition of str_equal: str_valid(a)
 
-vec @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 121/0/0; functions 55/204
+vec @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 121/0/0; functions 55/209
 
 deque @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 66/0/0; functions 25/64
 
-bitset @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 136/0/0; functions 44/198
+bitset @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 136/0/0; functions 44/203
 
-priority_queue @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 247/0/0; functions 40/179
+priority_queue @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 247/0/0; functions 40/184
 
 range @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 38/0/0; functions 16/69
 
-vec_range @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 15/0/0; functions 15/185
+vec_range @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 15/0/0; functions 15/190
   alarm: Unknown: vmacros/vdrivers/vec_range_verify.h:68 vec_int_extend_from_range: user assertion: ∀ ℤ k; 0 ≤ k < i ⇒ *(v->items + (v->len + k)) ≡ \at(*(v->items + (v->len + k)),LoopCurrent)
 
-vec_fmt @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 1; program calls: 0 invalid, 3 unknown; library calls: 0 invalid, 3 unknown; checks not confirmed at lines 28,29,31,32,34; preconditions 37/6/0; functions 14/209
+vec_fmt @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 1; program calls: 0 invalid, 3 unknown; library calls: 0 invalid, 3 unknown; checks not confirmed at lines 28,29,31,32,34; preconditions 37/6/0; functions 14/214
   alarm: Unknown: tools/eva/programs/vec_fmt.c:29 main: dangling_pointer: ¬\dangling(tmp_1 + 0)
   call: Unknown: tools/eva/programs/vec_fmt.c:14 hex: precondition of stringbuf_append_fmt: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
   call: Unknown: tools/eva/programs/vec_fmt.c:29 main: precondition of stringbuf_str: sb ≡ \null ∨ (\valid_read(sb) ∧ (sb->data ≡ \null ∨ stringbuf_wf((StringBuf *)sb)))
@@ -148,7 +148,7 @@ vec_fmt @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 1; pr
   library call: Unknown: data/stringbuf.h:952 stringbuf_append_fmt: precondition of stringbuf_append_fmt_va: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
   library call: Unknown: vmacros/vdrivers/vec_fmt_verify.h:41 vec_int_to_stringbuf: precondition of stringbuf_append_fmt: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
 
-stringbuf @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 0; program calls: 0 invalid, 11 unknown; library calls: 0 invalid, 1 unknown; checks not confirmed at lines 26,27,28,29,34; preconditions 105/12/0; functions 43/183
+stringbuf @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 0; program calls: 0 invalid, 11 unknown; library calls: 0 invalid, 1 unknown; checks not confirmed at lines 26,27,28,29,34; preconditions 105/12/0; functions 43/188
   call: Unknown: tools/eva/programs/stringbuf.c:27 main: precondition of stringbuf_str: sb ≡ \null ∨ (\valid_read(sb) ∧ (sb->data ≡ \null ∨ stringbuf_wf((StringBuf *)sb)))
   call: Unknown: tools/eva/programs/stringbuf.c:28 main: precondition of stringbuf_as_str: sb ≡ \null ∨ (\valid_read(sb) ∧ (sb->data ≡ \null ∨ stringbuf_wf((StringBuf *)sb)))
   call: Unknown: tools/eva/programs/stringbuf.c:28 main: precondition of stringbuf_as_bytes: sb ≡ \null ∨ (\valid_read(sb) ∧ (sb->data ≡ \null ∨ stringbuf_wf((StringBuf *)sb)))
@@ -162,11 +162,11 @@ stringbuf @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 0; 
   call: Unknown: tools/eva/programs/stringbuf.c:49 main: precondition of stringbuf_append: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
   library call: Unknown: data/stringbuf.h:681 stringbuf_append: precondition of stringbuf_append_bytes: wf: stringbuf_wf(sb)
 
-stack @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 60/0/0; functions 37/218
+stack @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 60/0/0; functions 37/223
 
-array @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 29,31,33; preconditions 82/0/0; functions 42/110
+array @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 29,31,33; preconditions 82/0/0; functions 42/115
 
-hashmap @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 16 unknown; library calls: 0 invalid, 2 unknown; preconditions 56/18/0; functions 38/153
+hashmap @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 16 unknown; library calls: 0 invalid, 2 unknown; preconditions 56/18/0; functions 38/158
   call: Unknown: tools/eva/programs/hashmap.c:26 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
   call: Unknown: tools/eva/programs/hashmap.c:28 main: precondition of hashmap_load_factor: hashmap_inv_read_(map)
   call: Unknown: tools/eva/programs/hashmap.c:31 main: precondition of hashmap_get: hashmap_inv_read_(map)
@@ -188,4 +188,4 @@ hashmap @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 
 
 saturating @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; functions 31/31
 
-algo @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 294/0/0; functions 35/172
+algo @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 294/0/0; functions 35/177

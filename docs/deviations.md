@@ -6410,6 +6410,7 @@ update the aggregate with a dated note.
 | **ID**         | MCDC-002 |
 | **Date**       | 2026-04-27 |
 | **Status update** | 2026-05-02 — WP-discharged unreachable (see below) |
+| **Status update** | 2026-12-31 — RETIRED (VERIFY-400): a view of nothing reaches the four, and the tests cut one (the note at the end) |
 | **Scope**      | slice.h — `!ptr` left-side of OR in 4 functions |
 | **Category**   | Coverage measurement methodology |
 
@@ -6627,6 +6628,23 @@ sides in `bytes_slice`, `bytes_skip`, `str_slice` and `str_skip`
 replication here reads the same and misses these four, line by line. This
 record's analysis stands as written, with the ceiling arithmetic at (58 − 4) /
 58 ≈ 93.1%.
+
+**Retired (2026-12-31, VERIFY-400).** The four were never asked with a view of
+nothing. `bytes_empty()` and `str_empty()` give one, `{NULL, 0}`, and a program
+that cuts what it is given has one now and then. The check of the pointer is
+true for it and decides alone, for the condition beside it is not evaluated, so
+GCC counts the outcome as covered, as it does in `bytes_at` ("Notable absences",
+above). `cbytes_slice` and `cbytes_skip`, written for VERIFY-400 with the same
+check, were covered by their first tests, and that is how this was seen. The
+test cuts a view of nothing with each of the functions now, and `slice.h` is at
+72 of 72.
+
+The update of 2026-05-02 was wrong as well. The invariants admit NULL where the
+length is 0, so no proof says that these branches are unreachable. That none of
+the four functions leaves a goal says that each gives there what its contract
+says, a view of nothing. What the invariants do exclude is NULL with a length,
+the one value for which the check changes the answer: it keeps a program that
+made such a view by hand from reading through NULL.
 
 ## MCDC-003: Structurally Unreachable Overflow Guards and Macro Artifacts (arena.h)
 

@@ -19,7 +19,7 @@
  *
  * Covers:
  *   - bytes_t: from, empty, is_empty, at, equal, slice, take, skip
- *   - cbytes_t: from, empty, bytes_as_const
+ *   - cbytes_t: from, empty, bytes_as_const, is_empty, at, slice, take, skip
  *   - str_t: from, from_cstr, empty, is_empty, equal,
  *            starts_with, ends_with, slice, take, skip, as_bytes
  *   - DEFINE_SLICE(T): from, empty, len, is_empty, get, get_unchecked,
@@ -335,6 +335,145 @@ static void test_bytes_as_const(void)
     cbytes_t c      = bytes_as_const(b);
     EXPECT(c.ptr == buf);
     EXPECT(c.len == 4);
+}
+
+/* ── cbytes_t — queries and slicing (VERIFY-400) ─────────────────────────── */
+
+static void test_cbytes_is_empty_true(void)
+{
+    cbytes_t b = cbytes_empty();
+    EXPECT(cbytes_is_empty(b));
+}
+
+static void test_cbytes_is_empty_false(void)
+{
+    const u8     buf[4] = {0};
+    cbytes_t b      = cbytes_from(buf, 4);
+    EXPECT(!cbytes_is_empty(b));
+}
+
+static void test_cbytes_at_valid(void)
+{
+    const u8     buf[4] = {10,20,30,40};
+    cbytes_t b      = cbytes_from(buf, 4);
+    const u8* p    = cbytes_at(b, 2);
+    EXPECT_NOT_NULL(p);
+    EXPECT(*p == 30);
+}
+
+static void test_cbytes_at_oob(void)
+{
+    const u8     buf[4] = {0};
+    cbytes_t b      = cbytes_from(buf, 4);
+    EXPECT(cbytes_at(b, 4)  == NULL);
+    EXPECT(cbytes_at(b, 99) == NULL);
+}
+
+static void test_cbytes_at_empty_slice(void)
+{
+    /* cbytes_empty() has ptr==NULL AND len==0 — both subconditions of
+     * the early return are simultaneously true. The non-NULL OOB case
+     * is independently exercised by test_cbytes_at_oob above. */
+    cbytes_t b = cbytes_empty();
+    EXPECT(cbytes_at(b, 0) == NULL);
+}
+
+static void test_cbytes_slice_basic(void)
+{
+    const u8     buf[8] = {0,1,2,3,4,5,6,7};
+    cbytes_t b      = cbytes_from(buf, 8);
+    cbytes_t s      = cbytes_slice(b, 2, 5);
+    EXPECT(s.len == 3);
+    EXPECT(s.ptr == buf + 2);
+}
+
+static void test_cbytes_slice_clamp_end(void)
+{
+    const u8     buf[4] = {0,1,2,3};
+    cbytes_t b      = cbytes_from(buf, 4);
+    cbytes_t s      = cbytes_slice(b, 1, 100);
+    EXPECT(s.len == 3);
+}
+
+static void test_cbytes_slice_empty_range(void)
+{
+    const u8     buf[4] = {0};
+    cbytes_t b      = cbytes_from(buf, 4);
+    cbytes_t s      = cbytes_slice(b, 2, 2);
+    EXPECT(cbytes_is_empty(s));
+}
+
+static void test_cbytes_slice_oob_start(void)
+{
+    const u8     buf[4] = {0};
+    cbytes_t b      = cbytes_from(buf, 4);
+    cbytes_t s      = cbytes_slice(b, 10, 20);
+    EXPECT(cbytes_is_empty(s));
+}
+
+static void test_cbytes_take(void)
+{
+    const u8     buf[8] = {0,1,2,3,4,5,6,7};
+    cbytes_t b      = cbytes_from(buf, 8);
+    cbytes_t t      = cbytes_take(b, 3);
+    EXPECT(t.len == 3);
+    EXPECT(t.ptr == buf);
+}
+
+static void test_cbytes_skip(void)
+{
+    const u8     buf[8] = {0,1,2,3,4,5,6,7};
+    cbytes_t b      = cbytes_from(buf, 8);
+    cbytes_t s      = cbytes_skip(b, 3);
+    EXPECT(s.len == 5);
+    EXPECT(s.ptr == buf + 3);
+}
+
+static void test_cbytes_skip_all(void)
+{
+    const u8     buf[4] = {0};
+    cbytes_t b      = cbytes_from(buf, 4);
+    cbytes_t s      = cbytes_skip(b, 4);
+    EXPECT(cbytes_is_empty(s));
+}
+
+/* More than there is, nothing, and of a view with no buffer */
+static void test_cbytes_take_limits(void)
+{
+    const u8 buf[4] = {0,1,2,3};
+    cbytes_t b      = cbytes_from(buf, 4);
+    EXPECT(cbytes_take(b, 4).len == 4);
+    EXPECT(cbytes_take(b, 99).len == 4);
+    EXPECT(cbytes_take(b, 99).ptr == buf);
+    EXPECT(cbytes_is_empty(cbytes_take(b, 0)));
+    EXPECT(cbytes_is_empty(cbytes_take(cbytes_empty(), 3)));
+    EXPECT(cbytes_is_empty(cbytes_skip(cbytes_empty(), 0)));
+    EXPECT(cbytes_skip(b, 0).len == 4);
+}
+
+/* A view of a constant, cut in two and put together: no byte lost */
+static void test_cbytes_halves(void)
+{
+    static const char text[] = "header:body";
+    cbytes_t whole = cbytes_from(text, sizeof text - 1u);
+    cbytes_t head  = cbytes_take(whole, 7u);
+    cbytes_t rest  = cbytes_skip(whole, 7u);
+    EXPECT(head.len + rest.len == whole.len);
+    EXPECT(head.ptr + head.len == rest.ptr);
+    EXPECT(memcmp(rest.ptr, "body", rest.len) == 0);
+    EXPECT_NOT_NULL(cbytes_at(rest, 3u));
+    EXPECT(*cbytes_at(rest, 3u) == (u8)'y');
+}
+
+/* A view of nothing, {NULL, 0}, gives a view of nothing however it is cut:
+ * the check of the pointer that MCDC-002 had taken for unreachable */
+static void test_empty_views_cut(void)
+{
+    EXPECT(bytes_is_empty(bytes_slice(bytes_empty(), 0, 1)));
+    EXPECT(bytes_is_empty(bytes_skip(bytes_empty(), 0)));
+    EXPECT(cbytes_is_empty(cbytes_slice(cbytes_empty(), 0, 1)));
+    EXPECT(str_is_empty(str_slice(str_empty(), 0, 1)));
+    EXPECT(str_is_empty(str_skip(str_empty(), 0)));
 }
 
 /* ── str_t — construction ────────────────────────────────────────────────── */
@@ -940,6 +1079,21 @@ int main(void)
     test_cbytes_from_null_zero_len();
     test_cbytes_empty();
     test_bytes_as_const();
+    test_cbytes_is_empty_true();
+    test_cbytes_is_empty_false();
+    test_cbytes_at_valid();
+    test_cbytes_at_oob();
+    test_cbytes_at_empty_slice();
+    test_cbytes_slice_basic();
+    test_cbytes_slice_clamp_end();
+    test_cbytes_slice_empty_range();
+    test_cbytes_slice_oob_start();
+    test_cbytes_take();
+    test_cbytes_skip();
+    test_cbytes_skip_all();
+    test_cbytes_take_limits();
+    test_cbytes_halves();
+    test_empty_views_cut();
 
     /* str_t — construction */
     test_str_from_basic();
@@ -1058,7 +1212,7 @@ int LLVMFuzzerTestOneInput(const u8* data, usize size)
 
     start = (usize)(raw[1] % (u8)(FUZZ_BUF_LEN + 1));
     end   = (usize)(raw[2] % (u8)(FUZZ_BUF_LEN + 1));
-    op    = raw[3] % 10u;
+    op    = raw[3] % 11u;
 
     switch (op) {
         /* ── bytes_t operations ─────────────────────────────────────────── */
@@ -1089,6 +1243,20 @@ int LLVMFuzzerTestOneInput(const u8* data, usize size)
                     __builtin_trap();
                 (void)*p;
             }
+            break;
+        }
+        /* ── cbytes_t operations ────────────────────────────────────────── */
+        case 10: {
+            cbytes_t  b = cbytes_from(byte_buf, FUZZ_BUF_LEN);
+            cbytes_t  v = cbytes_slice(b, start, end);
+            cbytes_t  t = cbytes_take(b, start);
+            cbytes_t  k = cbytes_skip(b, start);
+            const u8* p = cbytes_at(b, start);
+            if (v.len != ((start < end) ? end - start : 0u)) __builtin_trap();
+            if (v.len > 0u && v.ptr != byte_buf + start)     __builtin_trap();
+            if (t.len + k.len != FUZZ_BUF_LEN)               __builtin_trap();
+            if ((p == NULL) != (start >= FUZZ_BUF_LEN))      __builtin_trap();
+            if (p != NULL) (void)*p;
             break;
         }
         /* ── str_t operations ───────────────────────────────────────────── */

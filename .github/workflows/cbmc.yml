@@ -91,6 +91,7 @@ name: "18 · CBMC"
 # wherever they point, a prefix or suffix found exactly when its bytes are
 # there, a C string's characters before its NUL, and a contract failing
 # exactly where a precondition it checks is broken (tools/cbmc/slice.c).
+# VERIFY-400: and the five of a read-only view, cbytes_t's.
 # VERIFY-228 ('42, its eleventh part, core/ownership.h, core/'s last): its
 # eight functions, the five DEFINE_OWNED generates and the three
 # DEFINE_BORROWED generates, on two paths: default, and CANON_NO_REQUIRE,

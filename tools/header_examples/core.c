@@ -261,3 +261,7 @@ static void process(void) { }
 // block: 3
 // with: 1
 // holds: mid.ptr == buf + 4 && mid.len == 4 && tail.ptr == buf + 4 && tail.len == 252
+// block: 4
+// with: 1
+// in: cbytes_t packet = bytes_as_const(view);
+// holds: body.ptr == buf + 4 && body.len == 252

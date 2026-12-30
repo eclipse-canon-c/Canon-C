@@ -37,6 +37,11 @@ int main(void)
     cbytes_t ro2 = cbytes_from(other + 4, 4u);
     CHECK(ro.len == ro2.len && ro.ptr[0] == ro2.ptr[0]);
     CHECK(cbytes_empty().len == 0u);
+    CHECK(!cbytes_is_empty(ro) && cbytes_is_empty(cbytes_empty()));
+    const u8 *second = cbytes_at(ro2, 1u);
+    CHECK(second != NULL && *second == 5u && cbytes_at(ro2, 4u) == NULL);
+    CHECK(cbytes_slice(ro2, 1u, 3u).len == 2u && cbytes_slice(ro2, 3u, 1u).len == 0u);
+    CHECK(cbytes_take(ro2, 3u).len == 3u && cbytes_skip(ro2, 3u).ptr[0] == 7u);
 
     static const char text[] = "canon-c: views";
     str_t s = str_from_cstr(text);

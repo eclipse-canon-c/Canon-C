@@ -147,9 +147,9 @@
  * where a caller constructs a malformed value through direct struct init
  * (e.g. `bytes_t b = {NULL, 5};`), bypassing the bytes_from contract;
  * str_starts_with and str_ends_with have none, and read it.
- * The four in bytes_slice, bytes_skip, str_slice and str_skip
- * are documented in MCDC-002 as API-unreachable in MC/DC
- * isolation. WP discharges them statically under the type invariant.
+ * A view of nothing, {NULL, 0}, is sound and meets the same checks: it
+ * gives a view of nothing however it is cut (MCDC-002, retired; WP
+ * proves it, and the tests cut one).
  * ========================================================================= */
 
 /** Mutable non-owning byte view. Invariant: ptr != NULL || len == 0. */
@@ -168,8 +168,8 @@ typedef struct { const char* ptr; usize len; } str_t;
  * These predicates encode the type invariants stated above as
  * machine-checkable formulas. WP uses them to:
  *   - prove that constructor outputs satisfy the invariant
- *   - discharge defensive `!ptr` checks as unreachable when the
- *     caller's input satisfies the invariant (the MCDC-002 closure)
+ *   - prove what each function gives of a view of nothing, {NULL, 0},
+ *     which the invariant admits and the `!ptr` checks are for
  *
  * The validity predicates carry an `{L}` memory-state label and require
  * that when len > 0 the pointer range [ptr, ptr+len) is allocated and
@@ -511,6 +511,8 @@ static inline bytes_t bytes_slice(bytes_t b, usize start, usize end) {
     ensures  bytes_invariant(\result);
     ensures  \result.len <= b.len;
     ensures  \result.len <= n;
+    ensures  taken: \result.len == (n <= b.len ? n : b.len);
+    ensures  start: \result.len > 0 ==> \result.ptr == b.ptr;
  */
 static inline bytes_t bytes_take(bytes_t b, usize n) {
     return bytes_slice(b, 0, n);
@@ -543,6 +545,113 @@ static inline bytes_t bytes_take(bytes_t b, usize n) {
 static inline bytes_t bytes_skip(bytes_t b, usize n) {
     if (!b.ptr || (n >= b.len)) { return bytes_empty(); }
     return CANON_VALUE_(bytes_t, b.ptr + n, b.len - n);
+}
+
+/* ============================================================================
+ * cbytes_t — queries and slicing (no copy)
+ *
+ * bytes_t's, on bytes that are only read. Whether two such views hold the same
+ * bytes, core/memory.h's mem_equal_bytes() says.
+ * ========================================================================= */
+
+/** @brief Returns true if len == 0, whatever ptr is. O(1) */
+/*@
+    assigns \nothing;
+    ensures \result <==> b.len == 0;
+ */
+static inline bool cbytes_is_empty(cbytes_t b) {
+    return b.len == 0u;
+}
+
+/**
+ * @brief Returns pointer to byte at index i, or NULL if out of bounds. O(1)
+ *
+ * @return Pointer to b.ptr[i], or NULL if b.ptr == NULL or i >= b.len
+ *
+ * @sa bytes_at(), which gives a pointer to write through
+ */
+/*@
+    requires cbytes_valid(b);
+    assigns  \nothing;
+    behavior in_bounds:
+        assumes b.ptr != \null && i < b.len;
+        ensures \result == b.ptr + i;
+    behavior out_of_bounds:
+        assumes b.ptr == \null || i >= b.len;
+        ensures \result == \null;
+    complete behaviors;
+    disjoint behaviors;
+ */
+static inline const u8* cbytes_at(cbytes_t b, usize i) {
+    if (!b.ptr || (i >= b.len)) { return NULL; }
+    return b.ptr + i;
+}
+
+/**
+ * @brief Returns sub-view [start, end). end is clamped to b.len. O(1)
+ *
+ * @return Sub-view, or empty if start >= b.len, start >= end, or b.ptr is NULL
+ *
+ * Example:
+ * ```c
+ * cbytes_t body = cbytes_slice(packet, 4, 999);   // all but the first 4 bytes
+ * ```
+ */
+/*@
+    requires cbytes_valid(b);
+    assigns  \nothing;
+    ensures  cbytes_invariant(\result);
+    ensures  \result.len <= b.len;
+    behavior in_range:
+        assumes b.ptr != \null && start < b.len && start < end;
+        ensures \result.ptr == b.ptr + start;
+        ensures \result.len == (end <= b.len ? end - start : b.len - start);
+    behavior out_of_range:
+        assumes b.ptr == \null || start >= b.len || start >= end;
+        ensures \result.ptr == \null;
+        ensures \result.len == 0;
+    complete behaviors;
+    disjoint behaviors;
+ */
+static inline cbytes_t cbytes_slice(cbytes_t b, usize start, usize end) {
+    if (!b.ptr || (start >= b.len)) { return cbytes_empty(); }
+    const usize e = (end > b.len) ? b.len : end;
+    if (start >= e) { return cbytes_empty(); }
+    return CANON_VALUE_(cbytes_t, b.ptr + start, e - start);
+}
+
+/** @brief Returns first n bytes. n is clamped to b.len. O(1) */
+/*@
+    requires cbytes_valid(b);
+    assigns  \nothing;
+    ensures  cbytes_invariant(\result);
+    ensures  taken: \result.len == (n <= b.len ? n : b.len);
+    ensures  start: \result.len > 0 ==> \result.ptr == b.ptr;
+ */
+static inline cbytes_t cbytes_take(cbytes_t b, usize n) {
+    return cbytes_slice(b, 0, n);
+}
+
+/** @brief Returns bytes after skipping the first n, or empty if n >= b.len. O(1) */
+/*@
+    requires cbytes_valid(b);
+    assigns  \nothing;
+    ensures  cbytes_invariant(\result);
+    ensures  \result.len <= b.len;
+    behavior in_range:
+        assumes b.ptr != \null && n < b.len;
+        ensures \result.ptr == b.ptr + n;
+        ensures \result.len == b.len - n;
+    behavior out_of_range:
+        assumes b.ptr == \null || n >= b.len;
+        ensures \result.ptr == \null;
+        ensures \result.len == 0;
+    complete behaviors;
+    disjoint behaviors;
+ */
+static inline cbytes_t cbytes_skip(cbytes_t b, usize n) {
+    if (!b.ptr || (n >= b.len)) { return cbytes_empty(); }
+    return CANON_VALUE_(cbytes_t, b.ptr + n, b.len - n);
 }
 
 /* ============================================================================
@@ -585,11 +694,8 @@ static inline str_t str_from(const char* ptr, usize len) {
  *      states it as Frama-C's libc predicate valid_read_string, which
  *      strlen requires (VERIFY-039 G17)
  *
- * @remark The contract specifies pointer and length-equality but does
- *         not constrain `\result.len` to `strlen(cstr)` because the
- *         project's WP setup has not validated the strlen logic
- *         function. Full functional spec deferred to testing — see
- *         VERIFY-007.
+ * @remark The contract gives the pointer and the length, strlen's
+ *         (VERIFY-400; VERIFY-007 had left the length to testing).
  */
 /*@
     requires null_or_string: cstr == \null || valid_read_string(cstr);
@@ -602,6 +708,7 @@ static inline str_t str_from(const char* ptr, usize len) {
     behavior valid_input:
         assumes cstr != \null;
         ensures \result.ptr == cstr;
+        ensures length: \result.len == strlen((char *)cstr);
     complete behaviors;
     disjoint behaviors;
  */
@@ -815,6 +922,8 @@ static inline str_t str_slice(str_t s, usize start, usize end) {
     ensures  str_invariant(\result);
     ensures  \result.len <= s.len;
     ensures  \result.len <= n;
+    ensures  taken: \result.len == (n <= s.len ? n : s.len);
+    ensures  start: \result.len > 0 ==> \result.ptr == s.ptr;
  */
 static inline str_t str_take(str_t s, usize n) {
     return str_slice(s, 0, n);
