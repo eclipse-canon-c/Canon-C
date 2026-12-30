@@ -740,11 +740,10 @@ static inline usize borrowed_str_len(const borrowed_str *b)
       (a.str.ptr == b.str.ptr && a.str.len == b.str.len) ==>
         \result == \true;
 */
-/* Partial functional spec by delegation: str_equal's own contract is
-   deliberately partial (see slice.h remark and VERIFY-007), so full
-   content equality is not stated here — it cannot be derived from the
-   callee. Contrast borrowed_bytes_eq below, whose body is self-contained
-   and carries the full content-equality postcondition.                  */
+/* The structural half of str_equal's contract, which says since VERIFY-396
+   that true means the same characters too. That is not repeated here yet:
+   it is measured first (VERIFY-397). borrowed_bytes_eq below, whose body is
+   its own, has the content in its contract.                             */
 static inline bool borrowed_str_eq(borrowed_str a, borrowed_str b)
 {
     BORROW_LT_CHECK_(&a, "borrowed_str_eq");

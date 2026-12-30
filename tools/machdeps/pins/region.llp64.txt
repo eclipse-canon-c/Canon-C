@@ -6,7 +6,8 @@
 # as its push measured, pinned by VERIFY-386 (3717 / 3756 before).
 # VERIFY-390 predicts 4 goals more, all proved (3731 / 3768 before).
 # VERIFY-394 predicts one goal more proved, region_end's variant for the calls that end (3735 / 3772 before).
-proved 3736 / 3772
+# VERIFY-396 predicts 38 goals more, all proved (3736 / 3772 before).
+proved 3774 / 3810
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures

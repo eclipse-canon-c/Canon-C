@@ -707,6 +707,8 @@ static inline void mem_set(void* ptr, int value, usize size) {
       \forall integer i; 0 <= i < size ==> !\dangling((char*)a + i);
     requires no_dangling_b:
       \forall integer i; 0 <= i < size ==> !\dangling((char*)b + i);
+    ensures content: \result == 0 <==>
+      \forall integer i; 0 <= i < size ==> ((char*)a)[i] == ((char*)b)[i];
 
   complete behaviors;
   disjoint behaviors;
@@ -757,6 +759,8 @@ static inline int mem_compare(const void* a, const void* b, usize size) {
       \forall integer i; 0 <= i < size ==> !\dangling((char*)a + i);
     requires no_dangling_b:
       \forall integer i; 0 <= i < size ==> !\dangling((char*)b + i);
+    ensures content: \result == \true <==>
+      \forall integer i; 0 <= i < size ==> ((char*)a)[i] == ((char*)b)[i];
 
   complete behaviors;
   disjoint behaviors;
@@ -1096,6 +1100,8 @@ static inline void mem_set_bytes(bytes_t b, int value) {
       \forall integer i; 0 <= i < a.len ==> !\dangling((char*)a.ptr + i);
     requires no_dangling_b:
       \forall integer i; 0 <= i < b.len ==> !\dangling((char*)b.ptr + i);
+    ensures content: \result == \true <==>
+      \forall integer i; 0 <= i < a.len ==> a.ptr[i] == b.ptr[i];
 
   complete behaviors;
   disjoint behaviors;

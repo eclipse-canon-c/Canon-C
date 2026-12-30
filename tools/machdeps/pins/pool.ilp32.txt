@@ -9,7 +9,8 @@
 # VERIFY-385: pool_reset and pool_reset_secure leave the arena alone, and pool_invariant asks that it still holds the region:
 # as its push measured, pinned by VERIFY-386 (4086 / 4118 before).
 # VERIFY-390 predicts 4 goals more, all proved (4055 / 4087 before).
-proved 4059 / 4091
+# VERIFY-396 predicts 38 goals more, all proved (4059 / 4091 before).
+proved 4097 / 4129
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures

@@ -299,9 +299,9 @@ typedef struct {
    what the NULL-safe functions document as "uninitialised"; each gets a
    behaviour for it with the documented result.
 
-   Not claimed (VERIFY-031 design item 7): byte content of any append
-   except stringbuf_append_char (mem_move says what it leaves since
-   VERIFY-390; the appends do not yet); strlen(data) == len
+   Not claimed (VERIFY-031 design item 7): the characters of a formatted
+   append, which vsnprintf chooses (every other append says which it added:
+   VERIFY-396); strlen(data) == len
    (embedded NULs are legal); arena provenance; anything under
    CANON_LIFETIME_DEBUG; that a formatted append succeeds; the %s half of
    G5.
@@ -602,6 +602,8 @@ static inline void stringbuf_close(borrowed(StringBuf*) sb) {
   assigns sb->len, sb->data[sb->len .. sb->capacity - 1];
   ensures fits:   \result <==> \old(sb->len) + add_len + 1 <= \old(sb->capacity);
   ensures grown:  \result ==> sb->len == \old(sb->len) + add_len;
+  ensures content: \result ==> \forall integer i; 0 <= i < add_len ==>
+                     sb->data[\old(sb->len) + i] == \at(src[i], Pre);
   ensures wf_ok:  \result ==> stringbuf_wf(sb);
   ensures failure_unchanged: !\result ==> stringbuf_unchanged{Pre, Post}(sb);
   ensures prefix: stringbuf_prefix{Pre, Post}(sb, \old(sb->len));
@@ -662,6 +664,8 @@ static inline bool stringbuf_append_bytes(
     ensures fits:   \result <==>
                       \old(sb->len) + \at(strlen(s), Pre) + 1 <= \old(sb->capacity);
     ensures grown:  \result ==> sb->len == \old(sb->len) + \at(strlen(s), Pre);
+    ensures content: \result ==> \forall integer i; 0 <= i < \at(strlen(s), Pre) ==>
+                       sb->data[\old(sb->len) + i] == \at(s[i], Pre);
     ensures wf_ok:  \result ==> stringbuf_wf(sb);
     ensures failure_unchanged: !\result ==> stringbuf_unchanged{Pre, Post}(sb);
     ensures prefix: stringbuf_prefix{Pre, Post}(sb, \old(sb->len));
@@ -709,6 +713,8 @@ static inline bool stringbuf_append(
     assumes sb != \null && sb->data != \null && s.ptr != \null && s.len > 0;
     ensures fits:   \result <==> \old(sb->len) + s.len + 1 <= \old(sb->capacity);
     ensures grown:  \result ==> sb->len == \old(sb->len) + s.len;
+    ensures content: \result ==> \forall integer i; 0 <= i < s.len ==>
+                       sb->data[\old(sb->len) + i] == \at(s.ptr[i], Pre);
     ensures wf_ok:  \result ==> stringbuf_wf(sb);
     ensures failure_unchanged: !\result ==> stringbuf_unchanged{Pre, Post}(sb);
     ensures prefix: stringbuf_prefix{Pre, Post}(sb, \old(sb->len));
@@ -980,6 +986,9 @@ static inline CANON_PRINTF_(2, 3) bool stringbuf_append_fmt(
   behavior append:
     assumes sb != \null && sb->data != \null && s != \null && n > 0;
     ensures grown:  \result ==> \old(sb->len) <= sb->len <= \old(sb->len) + n;
+    ensures content: \result ==> \forall integer i; 0 <= i < sb->len - \old(sb->len) ==>
+                       sb->data[\old(sb->len) + i] == \at(s[i], Pre) && \at(s[i], Pre) != 0;
+    ensures whole:  \result && sb->len < \old(sb->len) + n ==> \at(s[\at(sb->len, Post) - \at(sb->len, Pre)], Pre) == 0;
     ensures wf_ok:  \result ==> stringbuf_wf(sb);
     ensures failure_unchanged: !\result ==> stringbuf_unchanged{Pre, Post}(sb);
     ensures prefix: stringbuf_prefix{Pre, Post}(sb, \old(sb->len));

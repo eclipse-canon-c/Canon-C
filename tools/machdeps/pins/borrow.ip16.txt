@@ -2,7 +2,8 @@
 # pointers have 16 bits: the ip16 class ('18, VERIFY-197).
 # What VERIFY-194's and VERIFY-195's runs (10 #14, #15) gave, alike.
 # The proved line, then each unproved goal (Timeout or Unknown).
-proved 2444 / 2458
+# VERIFY-396 predicts 20 goals more, all proved (2444 / 2458 before).
+proved 2464 / 2478
 typed_cast_borrowed_bytes_eq_call_memcmp_requires_danglingness_s1
 typed_cast_borrowed_bytes_eq_call_memcmp_requires_danglingness_s2
 typed_cast_borrowed_str_eq_call_str_equal_requires_no_dangling_a

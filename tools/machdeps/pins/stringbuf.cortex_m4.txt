@@ -4,7 +4,8 @@
 # The proved line, then each unproved goal (Timeout or Unknown).
 # VERIFY-376 predicts 12 goals more, all proved (4811 / 4846 before).
 # VERIFY-390 predicts 4 goals more, all proved (4823 / 4858 before).
-proved 4827 / 4862
+# VERIFY-396 predicts 67 goals more, all proved (4827 / 4862 before).
+proved 4894 / 4929
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures

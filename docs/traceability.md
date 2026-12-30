@@ -1293,29 +1293,37 @@ and after the paragraphs below say where a reading here no longer holds.
 | compare.h  | 24        |               268 | 268 (100.00%) | 0        | VERIFY-005/362/365 |
 | compare.h's order | — |            3156 | 3156 (100.00%) | 0       | VERIFY-084   |
 | ptr.h      | 21        |              1972 | 1966 (99.70%) | 6        | VERIFY-006/23/58/59 |
-| slice.h    | 22        |               398 | 390 (97.99%) | 8        | VERIFY-007/12 |
-| memory.h   | 27        |              2903 | 2872 (98.93%) | 31       | VERIFY-008/12/23/58/59/376/390 |
-| arena.h    | 22        |              3586 | 3553 (99.08%) | 33       | VERIFY-009/12/23/33/58/59/376/390 |
-| pool.h     | 21        |              4091 | 4058 (99.19%) | 33       | VERIFY-010/12/23/33/58/59/363/376/385/386/390 |
-| region.h   | 12        |              3772 | 3736 (99.05%) | 36       | VERIFY-011/12/23/33/58/59/376/385/386/390/394 |
+| slice.h    | 22        |               418 | 410 (98.09%) | 8        | VERIFY-007/12/396 |
+| memory.h   | 27        |              2941 | 2910 (98.95%) | 31       | VERIFY-008/12/23/58/59/376/390/396 |
+| arena.h    | 22        |              3624 | 3591 (99.09%) | 33       | VERIFY-009/12/23/33/58/59/376/390/396 |
+| pool.h     | 21        |              4129 | 4096 (99.20%) | 33       | VERIFY-010/12/23/33/58/59/363/376/385/386/390/396 |
+| region.h   | 12        |              3810 | 3774 (99.06%) | 36       | VERIFY-011/12/23/33/58/59/376/385/386/390/394/396 |
 | error.h    | 4         |                67 | 67 (100.00%) | 0        | VERIFY-013/173 |
 | option     | 16        |               228 | 222 (97.37%) | 6        | VERIFY-014   |
 | result     | 17        |               213 | 207 (97.18%) | 6        | VERIFY-015   |
-| borrow.h   | 24        |              2465 | 2451 (99.43%) | 14       | VERIFY-016   |
+| borrow.h   | 24        |              2485 | 2471 (99.44%) | 14       | VERIFY-016/396 |
 | diag.h     | 13        |              3090 | 3090 (100.00%) | 0        | VERIFY-017/73/87/173/195/196/385/386 |
-| vec        | 37        |              5614 | 5521 (98.34%) | 93       | VERIFY-018/23/33/40/58/59/62/173/376/390 |
+| vec        | 37        |              5652 | 5559 (98.35%) | 93       | VERIFY-018/23/33/40/58/59/62/173/376/390/396 |
 | deque      | 24        |              1667 | 1655 (99.28%) | 12       | VERIFY-019/40/62/173 |
-| bitset     | 32        |              5099 | 5025 (98.55%) | 74       | VERIFY-020/23/40/58/59/376/385/386/390 |
+| bitset     | 32        |              5137 | 5063 (98.56%) | 74       | VERIFY-020/23/40/58/59/376/385/386/390/396 |
 | lifetime.h | 1         |                 4 | 4 (100.00%)  | 0        | VERIFY-021   |
-| priority_queue.h | 24  |              4796 | 4758 (99.21%) | 38       | VERIFY-022/40/58/59/173/362/365/376/390 |
+| priority_queue.h | 24  |              4834 | 4796 (99.21%) | 38       | VERIFY-022/40/58/59/173/362/365/376/390/396 |
 | range.h    | 15        |              2652 | 2644 (99.70%) | 8        | VERIFY-028/29/30 |
-| stringbuf.h | 29       |              4862 | 4825 (99.24%) | 37       | VERIFY-031..35, 58, 59, 376, 390 |
-| vec_range.h | 1        |              5246 | 5201 (99.14%) | 45       | VERIFY-041/58/59/62/79/173/376/390 |
-| vec_fmt.h  | 2         |              5324 | 5277 (99.12%) | 47       | VERIFY-042/58/59/62/173/376/390 |
-| stack.h    | 14        |              5829 | 5760 (98.82%) | 69       | VERIFY-049/58/59/62/173/376/390 |
-| array.h    | 20        |              2878 | 2856 (99.24%) | 22       | VERIFY-052/87 |
-| hashmap    | 19        |              4803 | 4761 (99.13%) | 42       | VERIFY-054/55/56/173/175/176/187/356 |
-| **Total**  | **519**   | **78458**         | **77784 (99.14%)**| **674**  |              |
+| stringbuf.h | 29       |              4929 | 4892 (99.25%) | 37       | VERIFY-031..35, 58, 59, 376, 390, 396 |
+| vec_range.h | 1        |              5284 | 5239 (99.15%) | 45       | VERIFY-041/58/59/62/79/173/376/390/396 |
+| vec_fmt.h  | 2         |              5391 | 5344 (99.13%) | 47       | VERIFY-042/58/59/62/173/376/390/396 |
+| stack.h    | 14        |              5867 | 5798 (98.82%) | 69       | VERIFY-049/58/59/62/173/376/390/396 |
+| array.h    | 20        |              2898 | 2876 (99.24%) | 22       | VERIFY-052/87/396 |
+| hashmap    | 19        |              4823 | 4781 (99.13%) | 42       | VERIFY-054/55/56/173/175/176/187/356/396 |
+| **Total**  | **519**   | **79014**         | **78340 (99.15%)**| **674**  |              |
+
+*Brought to the pins again 2026-12-30 (VERIFY-396, as VERIFY-392's probe
+measured).* Fifteen rows move, each new obligation proved: slice.h, and the
+units that include it, by 20, what its four comparisons say of the bytes;
+those that include memory.h by 18 more, its three; and stringbuf.h and
+vec_fmt.h by 29 more, the characters that the appends add. The total is 79014
+obligations, 78340 proved and 674 unproved, from 78458, 77784 and
+674.
 
 *Brought to the pins again 2026-12-30 (VERIFY-394, as VERIFY-387's probe
 measured).* One goal of region.h's, `region_end`'s loop variant, is proved: WP is

@@ -60,11 +60,9 @@
  * documented in MCDC-002 (docs/deviations.md).
  *
  * Equality functions (bytes_equal, str_equal, str_starts_with, str_ends_with)
- * carry partial functional specs only. Full equality semantics would require
- * memcmp-axiomatic reasoning that the project's WP setup has not yet
- * validated. The contracts prove range, length-mismatch, same-pointer
- * fast path, and absence of runtime errors. Full equality validated by
- * testing. See VERIFY-007 in docs/deviations.md.
+ * say when their answer is true: when the bytes are the same, by the
+ * predicates bytes_same and str_same. WP proves it, from what Frama-C's
+ * contract of memcmp says (VERIFY-396; VERIFY-007 had left it to testing).
  *
  * Macro-generated functions (DEFINE_SLICE(T) — slice_T_from, slice_T_at,
  * slice_T_first, etc.) are NOT WP-verified in this baseline. The C
@@ -211,6 +209,13 @@ typedef struct { const char* ptr; usize len; } str_t;
     predicate str_valid{L}(str_t s) =
         str_invariant(s) &&
         (s.len > 0 ==> \valid_read(s.ptr + (0 .. s.len - 1)));
+
+    // ----- contents: the n bytes from a on are the n from b on -----
+    predicate bytes_same{L}(u8* a, u8* b, integer n) =
+        \forall integer i; 0 <= i < n ==> a[i] == b[i];
+
+    predicate str_same{L}(char* a, char* b, integer n) =
+        \forall integer i; 0 <= i < n ==> a[i] == b[i];
 */
 
 /* ============================================================================
@@ -399,11 +404,9 @@ static inline u8* bytes_at(bytes_t b, usize i) {
  *         views are equal wherever they point: bytes_empty() equals
  *         bytes_from(buf, 0) (VERIFY-225).
  *
- * @remark The contract proves structural properties (range,
- *         length-mismatch returns false, same-pointer fast path returns
- *         true) and absence of runtime errors. Full equality semantics
- *         require memcmp-axiomatic reasoning deferred to testing.
- *         See VERIFY-007 for scope.
+ * @remark The contract says when the answer is true: the lengths are equal,
+ *         and each byte of a is b's (VERIFY-396). The two clauses before
+ *         that one follow from it, and stay for the provers.
  *
  * @note On the compare path both views must contain initialized bytes
  *       (ACSL \initialized precondition; the Valgrind CI job enforces
@@ -438,6 +441,7 @@ static inline u8* bytes_at(bytes_t b, usize i) {
     ensures  \result == \true || \result == \false;
     ensures  a.len != b.len ==> \result == \false;
     ensures  (a.ptr == b.ptr && a.len == b.len) ==> \result == \true;
+    ensures  content: \result == \true <==> (a.len == b.len && bytes_same(a.ptr, b.ptr, a.len));
  */
 static inline bool bytes_equal(bytes_t a, bytes_t b) {
     if (a.len != b.len) { return false; }
@@ -642,7 +646,8 @@ static inline bool str_is_empty(str_t s) {
  * Two empty views are equal wherever they point: str_empty() equals
  * str_from_cstr("") (VERIFY-225).
  *
- * @remark Partial functional spec — see bytes_equal note and VERIFY-007.
+ * @remark The contract says when the answer is true, as bytes_equal's does
+ *         (VERIFY-396).
  * @note On the compare path both views must contain initialized bytes
  *       (ACSL \initialized precondition; the Valgrind CI job enforces
  *       the same property at runtime).
@@ -676,6 +681,7 @@ static inline bool str_is_empty(str_t s) {
     ensures  \result == \true || \result == \false;
     ensures  a.len != b.len ==> \result == \false;
     ensures  (a.ptr == b.ptr && a.len == b.len) ==> \result == \true;
+    ensures  content: \result == \true <==> (a.len == b.len && str_same(a.ptr, b.ptr, a.len));
  */
 static inline bool str_equal(str_t a, str_t b) {
     if (a.len != b.len) { return false; }
@@ -690,7 +696,8 @@ static inline bool str_equal(str_t a, str_t b) {
 /**
  * @brief Returns true if s begins with prefix. O(prefix.len)
  * @pre   Both are views: {NULL, n} with n > 0 is none, and is not looked for.
- * @remark Partial functional spec — see bytes_equal note and VERIFY-007.
+ * @remark The contract says when the answer is true, as bytes_equal's does
+ *         (VERIFY-396).
  * @note On the compare path the first prefix.len bytes of both views must
  *       contain initialized bytes (ACSL \initialized precondition; the
  *       Valgrind CI job enforces the same property at runtime).
@@ -717,6 +724,8 @@ static inline bool str_equal(str_t a, str_t b) {
     ensures  \result == \true || \result == \false;
     ensures  prefix.len > s.len ==> \result == \false;
     ensures  prefix.len == 0    ==> \result == \true;
+    ensures  content: \result == \true <==>
+               (prefix.len <= s.len && str_same(s.ptr, prefix.ptr, prefix.len));
  */
 static inline bool str_starts_with(str_t s, str_t prefix) {
     if (prefix.len > s.len) { return false; }
@@ -727,7 +736,8 @@ static inline bool str_starts_with(str_t s, str_t prefix) {
 /**
  * @brief Returns true if s ends with suffix. O(suffix.len)
  * @pre   Both are views: {NULL, n} with n > 0 is none, and is not looked for.
- * @remark Partial functional spec — see bytes_equal note and VERIFY-007.
+ * @remark The contract says when the answer is true, as bytes_equal's does
+ *         (VERIFY-396).
  * @note On the compare path the trailing suffix.len bytes of s and all of
  *       suffix must contain initialized bytes (ACSL \initialized
  *       precondition; the Valgrind CI job enforces the same property at
@@ -757,6 +767,8 @@ static inline bool str_starts_with(str_t s, str_t prefix) {
     ensures  \result == \true || \result == \false;
     ensures  suffix.len > s.len ==> \result == \false;
     ensures  suffix.len == 0    ==> \result == \true;
+    ensures  content: \result == \true <==>
+               (suffix.len <= s.len && str_same(s.ptr + (s.len - suffix.len), suffix.ptr, suffix.len));
  */
 static inline bool str_ends_with(str_t s, str_t suffix) {
     if (suffix.len > s.len) { return false; }

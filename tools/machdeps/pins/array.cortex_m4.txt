@@ -2,7 +2,8 @@
 # the Cortex-M4 class ('18, VERIFY-212).
 # What 10 #17, #18 and #19 gave alike.
 # The proved line, then each unproved goal (Timeout or Unknown).
-proved 2856 / 2878
+# VERIFY-396 predicts 20 goals more, all proved (2856 / 2878 before).
+proved 2876 / 2898
 typed_cast_array_int_8_as_bytes_call_bytes_from_requires_2
 typed_cast_array_int_8_as_cbytes_call_cbytes_from_requires_2
 typed_cast_array_int_8_equal_call_memcmp_requires_danglingness_s1

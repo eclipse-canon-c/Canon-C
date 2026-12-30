@@ -5,6 +5,7 @@
 # is left out of the comparison, as is any proof over 30 s in the run being compared.
 # VERIFY-377: three goals of VERIFY-376's contracts, as #59 found them at bece4c6.
 # VERIFY-390: one goal of mem_move's contract, predicted from mem_copy's.
+# VERIFY-396: two parts of what stringbuf_append_n adds, as VERIFY-392's probe found them.
 one CVC5 typed_cast_vec_int_to_stringbuf_loop_invariant_6_preserved
 one CVC5 typed_cast_vec_int_to_stringbuf_loop_invariant_7_preserved
 one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_2_part075
@@ -22,6 +23,8 @@ two Alt-Ergo+CVC5 typed_cast_mem_zero_zero_ensures_zeroed_part3
 two Alt-Ergo+CVC5 typed_cast_str_ends_with_call_memcmp_requires_initialization_s1
 two Alt-Ergo+CVC5 typed_cast_stringbuf_append_fmt_va_format_ensures_failure_unchanged_part06
 two Alt-Ergo+CVC5 typed_cast_stringbuf_append_fmt_va_format_ensures_wf_ok_part08
+two Alt-Ergo+CVC5 typed_cast_stringbuf_append_n_append_ensures_content_part6
+two Alt-Ergo+CVC5 typed_cast_stringbuf_append_n_append_ensures_content_part8
 two Alt-Ergo+CVC5 typed_cast_stringbuf_append_n_assert_rte_mem_access_2
 two Alt-Ergo+CVC5 typed_cast_vec_int_to_stringbuf_call_stringbuf_append_fmt_requires_fmt_ok
 two Alt-Ergo+CVC5 typed_cast_vec_int_to_stringbuf_call_stringbuf_append_fmt_requires_sb_ok
