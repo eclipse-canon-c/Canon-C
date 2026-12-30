@@ -48,3 +48,11 @@ The other two functions of the unit that have a loop are measured with it.
 With it, VERIFY-392: the seven comparisons of `slice.h` and `memory.h`, each
 contract with what its answer means, that the bytes are the same; and the four
 appends of `stringbuf.h` that take a text, each with the characters it added.
+
+Run 4, VERIFY-397: `checked.h`'s five functions at `i64`, and the three at
+`isize` with their portable code in the same form, whose goals are an eighth
+of what they were here, 167 of 1341; with them `checked_add` and
+`checked_add_u64`, whose two goals that WP leaves go with one line of each;
+`slice.h`'s five functions of a read-only byte view, with how much `bytes_take`
+and `str_take` take; that the length `str_from_cstr` finds is `strlen`'s; and
+what `borrowed_str_eq` compares.

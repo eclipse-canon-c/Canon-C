@@ -1,0 +1,24 @@
+diff --git a/core/slice.h b/core/slice.h
+--- a/core/slice.h
++++ b/core/slice.h
+@@ -602,6 +602,7 @@
+     behavior valid_input:
+         assumes cstr != \null;
+         ensures \result.ptr == cstr;
++        ensures length: \result.len == strlen((char *)cstr);
+     complete behaviors;
+     disjoint behaviors;
+  */
+diff --git a/semantics/borrow.h b/semantics/borrow.h
+--- a/semantics/borrow.h
++++ b/semantics/borrow.h
+@@ -739,6 +739,9 @@
+     ensures same_view:
+       (a.str.ptr == b.str.ptr && a.str.len == b.str.len) ==>
+         \result == \true;
++    ensures content:
++      \result == \true <==>
++        (a.str.len == b.str.len && str_same(a.str.ptr, b.str.ptr, a.str.len));
+ */
+ /* The structural half of str_equal's contract, which says since VERIFY-396
+    that true means the same characters too. That is not repeated here yet:

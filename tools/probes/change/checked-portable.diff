@@ -1,0 +1,144 @@
+diff --git a/core/primitives/checked.h b/core/primitives/checked.h
+--- a/core/primitives/checked.h
++++ b/core/primitives/checked.h
+@@ -207,9 +207,9 @@
+  *
+  * @pre result != NULL (asserted in debug builds; UB in release if violated)
+  *
+  * @remark Uses __builtin_add_overflow on GCC/Clang (1 instruction)
+- * @remark Fallback checks: overflow iff (a + b) < a
++ * @remark Fallback checks: a + b fits iff a <= CANON_USIZE_MAX - b
+  *
+  * Example:
+  * ```c
+  * usize arena_offset = 1024;
+@@ -240,10 +240,10 @@
+     CHECKED_ASSERT_RESULT(result);
+ #if CANON_HAS_BUILTIN_OVERFLOW
+     return !__builtin_add_overflow(a, b, result);
+ #else
+-    *result = a + b;
+-    return *result >= a;  /* unsigned wraparound is well-defined; overflow iff result < a */
++    *result = a + b;                      /* unsigned: where it wraps, that is defined */
++    return a <= (CANON_USIZE_MAX - b);
+ #endif
+ }
+
+ /*@
+@@ -335,10 +335,10 @@
+     CHECKED_ASSERT_RESULT(result);
+ #if CANON_HAS_BUILTIN_OVERFLOW
+     return !__builtin_add_overflow(a, b, result);
+ #else
+-    *result = a + b;
+-    return *result >= a;  /* unsigned wraparound is well-defined */
++    *result = a + b;                      /* unsigned: where it wraps, that is defined */
++    return a <= (CANON_U64_MAX - b);
+ #endif
+ }
+
+ /* ============================================================================
+@@ -699,19 +699,13 @@
+     CHECKED_ASSERT_RESULT(result);
+ #if CANON_HAS_BUILTIN_OVERFLOW
+     return !__builtin_add_overflow(a, b, result);
+ #else
+-    /*
+-     * Check BEFORE adding — signed overflow is UB in C.
+-     * Overflow only possible when both operands share the same sign:
+-     *   (+, +): overflow  if b > ISIZE_MAX - a  (both positive, sum too large)
+-     *   (-, -): underflow if b < ISIZE_MIN - a  (both negative, sum too small)
+-     * Mixed signs can never overflow.
+-     */
+-    if ((a > 0) && (b > 0) && (b > (CANON_ISIZE_MAX - a))) { return false; }
+-    if ((a < 0) && (b < 0) && (b < (CANON_ISIZE_MIN - a))) { return false; }
+-    *result = a + b;
+-    return true;
++    /* A b above 0 can pass the top alone, any other the bottom alone: asked
++     * BEFORE the addition, since signed overflow is UB. */
++    const bool fits = (b > 0) ? (a <= (CANON_ISIZE_MAX - b)) : (a >= (CANON_ISIZE_MIN - b));
++    if (fits) { *result = a + b; }
++    return fits;
+ #endif
+ }
+
+ /**
+@@ -748,18 +742,13 @@
+     CHECKED_ASSERT_RESULT(result);
+ #if CANON_HAS_BUILTIN_OVERFLOW
+     return !__builtin_sub_overflow(a, b, result);
+ #else
+-    /*
+-     * Check BEFORE subtracting — signed overflow is UB in C.
+-     * a - b overflows when b and a have opposite signs and a is near a limit:
+-     *   subtracting positive from near-ISIZE_MIN: underflow if a < ISIZE_MIN + b
+-     *   subtracting negative from near-ISIZE_MAX: overflow  if a > ISIZE_MAX + b
+-     */
+-    if ((b > 0) && (a < (CANON_ISIZE_MIN + b))) { return false; }
+-    if ((b < 0) && (a > (CANON_ISIZE_MAX + b))) { return false; }
+-    *result = a - b;
+-    return true;
++    /* A b above 0 can pass the bottom alone, any other the top alone: asked
++     * BEFORE the subtraction, since signed overflow is UB. */
++    const bool fits = (b > 0) ? (a >= (CANON_ISIZE_MIN + b)) : (a <= (CANON_ISIZE_MAX + b));
++    if (fits) { *result = a - b; }
++    return fits;
+ #endif
+ }
+
+ /**
+@@ -816,43 +805,20 @@
+     CHECKED_ASSERT_RESULT(result);
+ #if CANON_HAS_BUILTIN_OVERFLOW && !(defined(PTRDIFF_MAX) && (PTRDIFF_MAX != 0x7FFF) && (PTRDIFF_MAX != 0x7FFFFFFF) && (PTRDIFF_MAX != 0x7FFFFFFFFFFFFFFF))   /* VERIFY-141 */
+     return !__builtin_mul_overflow(a, b, result);
+ #else
+-    if ((a == 0) || (b == 0)) {
+-        *result = 0;
+-        return true;
++    /* Asked BEFORE the multiplication, since signed overflow is UB: a limit
++     * divided by an operand that is not 0, and never ISIZE_MIN by -1. */
++    bool fits;
++    if (a > 0) {
++        fits = (b > 0) ? (b <= (CANON_ISIZE_MAX / a)) : (b >= (CANON_ISIZE_MIN / a));
++    } else if (b > 0) {
++        fits = (a >= (CANON_ISIZE_MIN / b));
++    } else {
++        fits = (b == 0) || (a >= (CANON_ISIZE_MAX / b));
+     }
+-    /*
+-     * Identity cases: multiplying by 1 always succeeds.
+-     * Handled before the ISIZE_MIN guard so that ISIZE_MIN * 1 and
+-     * 1 * ISIZE_MIN succeed without special-casing inside the guard.
+-     * This also eliminates the structurally unreachable branch that
+-     * previously existed when identity checks were nested inside
+-     * the (a == ISIZE_MIN || b == ISIZE_MIN) block.
+-     */
+-    if (a == 1) { *result = b; return true; }
+-    if (b == 1) { *result = a; return true; }
+-    /*
+-     * ISIZE_MIN is a special case: its negation is unrepresentable.
+-     * With identity cases already handled above, the only remaining
+-     * non-zero, non-identity multiplications involving ISIZE_MIN
+-     * all overflow (e.g. ISIZE_MIN * 2, ISIZE_MIN * -1, etc.).
+-     */
+-    if ((a == CANON_ISIZE_MIN) || (b == CANON_ISIZE_MIN)) {
+-        return false;
+-    }
+-    /*
+-     * Check BEFORE multiplying to avoid signed overflow UB.
+-     * All four sign combinations are handled explicitly.
+-     * Division is safe here: both a != 0 and b != 0 are guaranteed above,
+-     * and ISIZE_MIN has been eliminated, so -a and -b are always representable.
+-     */
+-    if ((a > 0) && (b > 0) && (a > (CANON_ISIZE_MAX / b))) { return false; }   /* (+,+) */
+-    if ((a < 0) && (b < 0) && (a < (CANON_ISIZE_MAX / b))) { return false; }   /* (-,-) */
+-    if ((a > 0) && (b < 0) && (b < (CANON_ISIZE_MIN / a))) { return false; }   /* (+,-) */
+-    if ((a < 0) && (b > 0) && (a < (CANON_ISIZE_MIN / b))) { return false; }   /* (-,+) */
+-    *result = a * b;
+-    return true;
++    if (fits) { *result = a * b; }
++    return fits;
+ #endif
+ }
+
+ /* ============================================================================

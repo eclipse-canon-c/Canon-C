@@ -82,5 +82,42 @@
     "unit": "frama-c-stringbuf",
     "base": ["stringbuf_append_bytes", "stringbuf_append", "stringbuf_append_str", "stringbuf_append_n"],
     "changed": ["stringbuf_append_bytes", "stringbuf_append", "stringbuf_append_str", "stringbuf_append_n"]
+  },
+  "checked-i64": {
+    "record": "VERIFY-397",
+    "what": "checked.h's five functions at i64, new: whether a sum, a difference, a product, a quotient or a remainder fits",
+    "unit": "frama-c-checked",
+    "base": [],
+    "changed": ["checked_add_i64", "checked_sub_i64", "checked_mul_i64", "checked_div_i64", "checked_mod_i64"]
+  },
+  "checked-portable": {
+    "record": "VERIFY-397",
+    "what": "the three at isize whose portable code takes the same form, and checked_add and checked_add_u64, which ask whether the sum fits and not whether it wrapped; their contracts as they are",
+    "unit": "frama-c-checked",
+    "base": ["checked_add", "checked_add_u64", "checked_add_isize", "checked_sub_isize", "checked_mul_isize"],
+    "changed": ["checked_add", "checked_add_u64", "checked_add_isize", "checked_sub_isize", "checked_mul_isize"]
+  },
+  "cbytes-views": {
+    "record": "VERIFY-397",
+    "what": "slice.h's five functions of a read-only byte view, new, and how much bytes_take and str_take take",
+    "unit": "frama-c-slice",
+    "base": ["bytes_take", "str_take"],
+    "changed": ["bytes_take", "str_take", "cbytes_is_empty", "cbytes_at", "cbytes_slice", "cbytes_take", "cbytes_skip"]
+  },
+  "str-length": {
+    "record": "VERIFY-397",
+    "what": "str_from_cstr's length, strlen's, in its contract",
+    "diff": "str-lengths",
+    "unit": "frama-c-slice",
+    "base": ["str_from_cstr"],
+    "changed": ["str_from_cstr"]
+  },
+  "borrowed-equal": {
+    "record": "VERIFY-397",
+    "what": "what borrowed_str_eq compares, in its contract, from str_equal's",
+    "diff": "str-lengths",
+    "unit": "frama-c-borrow",
+    "base": ["borrowed_str_eq"],
+    "changed": ["borrowed_str_eq"]
   }
 }
