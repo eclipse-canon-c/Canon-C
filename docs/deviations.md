@@ -84579,6 +84579,7 @@ Seven of eight.
 | **ID**         | VERIFY-388 |
 | **Date**       | 2026-12-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-386 and with VERIFY-387; none has run in CI. |
+| **Status update** | 2026-12-30 — Scored: I1 and I3 to I6 MATCH; I2 and I7 MISS. CLOSED: five of seven ("Scored", below). CI proves that the sorts leave the array in order with the elements it had: 845 of 848 goals, the three left the calls of the comparator. One true lemma of 77 was left by the provers; VERIFY-394 repairs it. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-387's change, pushed with it. |
 | **Scope**      | The annotations of `algo/sort/sort_impl.h`, `sort.h` and `core/primitives/compare.h`, no line of their code; in `vmacros/vdrivers/` two drivers and two files of lemmas, new, and those of `sort` and `reverse`; `7`, three families measured; Eva's pins for `algo.c`; `README.md`, `RELEASES.md` and five pages of `docs/`. |
 | **Category**   | The last of `algo/`'s nine modules whose contract left something out: "Any that writes nothing", "Yes, small rewrites" and "Yes, add them" (the author, 2026-12-26 and 2026-12-27). |
@@ -84671,6 +84672,25 @@ the sorts CI's provers leave.
 
 The three families' pins, each goal left with its argument; then `util/`'s
 contracts, header by header.
+
+### Scored (2026-12-30)
+
+The push is VERIFY-387's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| I1 | **MATCH.** 16 of 16. |
+| I2 | **MISS.** The two false claims are not proved, as they must not be, but neither is `algo_held_bytes`, a lemma that an older Alt-Ergo proves in 17 steps once two smaller ones lead to it: 76 of 79. |
+| I3 | **MATCH.** 845 of 848. Left are the three calls of the comparator, whose pointer WP cannot follow. |
+| I4 | **MATCH.** Each figure and name. |
+| I5 | **MATCH.** Each figure and name, with the four goals more of VERIFY-390. |
+| I6 | **MATCH.** 294 preconditions at each of the ten models, each valid; the 28 others as pinned. |
+| I7 | **MISS.** `14`'s last job is red, for VERIFY-391's new program (its L1 and L5); the rest as at the baseline. |
+
+Five of seven. A lemma that is an axiom for the sorts' proof is without a proof
+in CI until VERIFY-394's push, though it was proved here.
+
+**Closed.**
 
 ---
 
