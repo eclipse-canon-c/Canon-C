@@ -85412,6 +85412,7 @@ Seven of nine.
 | **ID**         | VERIFY-395 |
 | **Date**       | 2026-12-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-387 to VERIFY-392 and with VERIFY-396; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: P1 to P4 MATCH; P5 MISS. CLOSED: four of five ("Scored", below). The string buffer compiles without a C library. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-394's change, pushed with it. |
 | **Scope**      | `data/stringbuf.h`, `data/vec/vec_fmt.h` and `data/hashmap/hashmap_fmt.h`, their preprocessor lines alone; `tools/freestanding/`; Eva's pins, which name three lines of the first; `README.md`, `RELEASES.md` and four pages of `docs/`. |
 | **Category**   | The author's choice of 2026-12-30: "stringbuf on bare metal". One of the features that an audit of the library missed. |
@@ -85458,6 +85459,22 @@ are expected to be.
 ### What follows
 
 Nothing more is planned for this header.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-393's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| P1 | **MATCH.** "88 headers: 77 freestanding, 11 refused, at x86-64 and i386", with GCC and Clang. |
+| P2 | **MATCH.** 77 of 77 call only what they call as C, with both compilers. |
+| P3 | **MATCH.** 882 sizes in 63 rows. |
+| P4 | **MATCH.** At each model, the three calls at their new lines. |
+| P5 | **MISS.** `7` is red in six of its jobs and `14` in one (VERIFY-393's N2 and N5); the rest as at the baseline. |
+
+Four of five.
+
+**Closed.**
 
 ---
 
