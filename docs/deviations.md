@@ -84880,3 +84880,66 @@ leaves open at each model, by name; the minutes.
 
 The pins of what this run gives: Eva's ten, E-ACSL's, and CPAchecker's units
 that answered.
+
+---
+
+## VERIFY-392: Pre-registration — What the Library's Comparisons Compare and the String Buffer's Appends Add, Said in Their Contracts, Measured on a Copy First
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-392 |
+| **Date**       | 2026-12-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-386 and with VERIFY-391; none has run in CI. |
+| **Baseline**   | VERIFY-391's change, pushed with it. |
+| **Scope**      | `tools/probes/change/`: two diffs and three cases, `9`. No header changes. |
+| **Category**   | VERIFY-007 left it open that `slice.h`'s comparisons say only a part of what they answer; VERIFY-376 and VERIFY-390, whose contracts of `mem_copy` and `mem_move` the appends can use now. |
+
+### What is missing
+
+`str_equal`'s contract says that its answer is false for two lengths and true
+for one view with itself. That `true` means the same characters it leaves to
+the tests, and so do six more: `bytes_equal`, `str_starts_with` and
+`str_ends_with` of `slice.h`, and `mem_compare`, `mem_equal` and
+`mem_equal_bytes` of `memory.h`. A proof of a program that asks one of them
+learns nothing of the bytes. `borrow.h`'s and `array.h`'s say it already.
+
+`stringbuf.h`'s appends say how long the text is afterwards and that what stood
+there still stands. Which characters came after it they do not say, but for
+`stringbuf_append_char`.
+
+### What the copy says
+
+- **The seven comparisons**: the answer is yes if and only if the bytes are the
+  same, one by one, over the length compared.
+- **The four appends** that take a text: the characters added are the text's,
+  one by one; and `stringbuf_append_n`'s stop at `n` or at the text's end.
+
+### Why on a copy first
+
+`slice.h` and `memory.h` are proved again in nearly every unit that includes
+them, so each goal more moves the pins of about twenty jobs, and a total
+guessed wrong turns them red. The change probe makes the change in a copy and
+measures its goals, each prover alone too, as it did for VERIFY-362 and
+VERIFY-365. The next record makes the change with the pins that this gives.
+
+### Measured here
+
+WP of Frama-C 20: the goals of the seven grow from 100 to 120 and from 126 to
+144, and those of the appends from 345 to 382, each of the 75 new ones proved.
+`str_ends_with`'s needed its contract said through a predicate: written out, no
+prover found that two sums are one address.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| M1 | **`9`, `equal-slice` and `equal-memory`**: 20 and 18 goals more, each proved; no other goal of the seven moves. | another number, or one not proved | M–H: the same here, by an older WP |
+| M2 | **`9`, `append-contents`**: 37 goals more, each proved; no other goal of the four moves. | another number, or one not proved | M: the same here, but `mem_move`'s contract is new too |
+| M3 | **All else** as VERIFY-387 says. | another outcome | H: no file changes that another job reads |
+
+**Not predicted**: which provers prove each.
+
+### What follows
+
+The two changes with their pins; then the contract of `intern_string`, which
+asks `str_equal` whether a text is in the table.
