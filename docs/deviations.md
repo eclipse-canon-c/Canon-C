@@ -85571,6 +85571,7 @@ Six of seven.
 | **ID**         | VERIFY-397 |
 | **Date**       | 2026-12-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-387 to VERIFY-392 and with VERIFY-396; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: R1 to R4 MATCH; R5 MISS. CLOSED: four of five ("Scored", below). Every new goal is proved, the two that VERIFY-002 left with them; and `isize`'s three functions have an eighth of the goals they had. VERIFY-399 and VERIFY-400 make the changes. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-396's change, pushed with it. |
 | **Scope**      | `tools/probes/change/`: four diffs and five cases, `9`. No header changes. |
 | **Category**   | The author's choices of 2026-12-30: "Checked math for i64" and "Read-only byte views". Two of the features that an audit of the library missed. |
@@ -85645,3 +85646,19 @@ this measures.
 
 The ten functions and the three contracts in the headers, with exact pins,
 tests and harnesses; and the portable code of the five others, if R2 holds.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-393's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| R1 | **MATCH.** 189 of 189. |
+| R2 | **MATCH.** 187 of 187, where the tree has 1361 of 1363. |
+| R3 | **MATCH.** `cbytes-views` 137 of 137, from 18 of 18; `str-length` 20 of 20, from 18 of 18. |
+| R4 | **MATCH.** 12 of 14, from 11 of 13; left are the two of `\dangling`. |
+| R5 | **MISS.** `7` is red in six of its jobs and `14` in one (VERIFY-393's N2 and N5); the rest as at the baseline. |
+
+Four of five.
+
+**Closed.**
