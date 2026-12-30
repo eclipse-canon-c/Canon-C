@@ -132,10 +132,10 @@ The rule counts a function on paper, "one line per statement and one line
 per declaration", and sets about 60 lines.
 
 - **Measured** by Frama-C's Metrics in `2 · Platforms`' `metrics` job, on
-  the code as shipped (`NDEBUG`), for the 922 functions of the 52 headers that
+  the code as shipped (`NDEBUG`), for the 927 functions of the 52 headers that
   define any, those of the four types several headers share counted once (first
-  for VERIFY-248; these are the pins'): 615 have up to 10 statements, 185 from
-  11 to 20, 98 from 21 to 40, 19 from 41 to 60, and 5 more than 60.
+  for VERIFY-248; these are the pins'): 619 have up to 10 statements, 187 from
+  11 to 20, 98 from 21 to 40, 18 from 41 to 60, and 5 more than 60.
 - **The five over 60 are within it in their source.** Frama-C counts the
   code as it normalizes it: a function with several `return`s gets one, at
   a label, and each `return` becomes an assignment and, unless the label
@@ -158,16 +158,16 @@ fails the `metrics` job until a record pins it again.
 The rule asks for two assertions a function on average, free of side
 effects, each with a recovery when it fails.
 
-- **Contracts**: `core/`, `semantics/` and `data/` carry 585 ACSL contracts,
-  with 846 `requires` and 1538 `ensures` clauses, about four a contract, and 97
-  loop invariants; `algo/`, since VERIFY-370, 43, with 133, 71 and 63. WP
+- **Contracts**: `core/`, `semantics/` and `data/` carry 591 ACSL contracts,
+  with 851 `requires` and 1573 `ensures` clauses, about four a contract, and 97
+  loop invariants; `algo/`, since VERIFY-370, 43, with 139, 92 and 108. WP
   proves them, `core/`'s to `data/`'s in its 28 units and `algo/`'s in the
   families of `7`, but for the goals their pins name; CBMC and CPAchecker check
   `core/`'s and `algo/`'s functions against their harnesses' claims as well.
 - **Checks at run time**: `require` and `require_msg`, on in the code as
   shipped, and `ensure` and `ensure_msg`, on in a debug build. As GCC compiles
-  the 922 functions, they call the contract handler from 447 places as shipped,
-  0.48 a function, and from 505 in a debug build; 662 functions have none, and
+  the 927 functions, they call the contract handler from 447 places as shipped,
+  0.48 a function, and from 510 in a debug build; 667 functions have none, and
   90 have two or more. The explicit error returns (`ERR_INVALID_ARG` and the
   like), the recovery Holzmann asks for, are not counted.
 - 77 functions of `util/` have a contract since VERIFY-390, proved but for a few

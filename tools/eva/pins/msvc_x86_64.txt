@@ -39,7 +39,7 @@
 # other eight models.
 # util.c's block is what VERIFY-393's push gave here, the same at the ten models (VERIFY-398).
 
-checked @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 62/0/0; functions 31/31
+checked @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 74/0/0; functions 36/36
 
 bits @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 8/0/0; functions 19/19
 
@@ -47,7 +47,7 @@ compare @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invali
 
 compare_order @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 456/0/0; functions 97/97
 
-ptr @ msvc_x86_64: end reached, fails {0; 1; 2}; alarms 2; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 1 unknown; checks not confirmed at lines 38,39; preconditions 67/2/0; functions 22/55
+ptr @ msvc_x86_64: end reached, fails {0; 1; 2}; alarms 2; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 1 unknown; checks not confirmed at lines 38,39; preconditions 67/2/0; functions 22/60
   alarm: Unknown: tools/eva/programs/ptr.c:38 main: ptr_comparison: \pointer_comparable((void *)up, (void *)0)
   alarm: Unknown: tools/eva/programs/ptr.c:38 main: ptr_comparison: \pointer_comparable((void *)down, (void *)0)
   call: Unknown: tools/eva/programs/ptr.c:36 main: precondition of ptr_align_up: fits: p ≡ \null ∨ (usize)((uintptr_t)p) ≤ 18446744073709551615ULL - (align - 1)
@@ -55,14 +55,14 @@ ptr @ msvc_x86_64: end reached, fails {0; 1; 2}; alarms 2; program calls: 0 inva
 
 slice @ msvc_x86_64: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 22,26,47,48,50; preconditions 82/0/0; functions 23/25
 
-memory @ msvc_x86_64: end reached, fails {0; 1; 2; 3; 4; 5; 6; 7}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 20,23,26,27,35,41,46; preconditions 134/0/0; functions 37/103
+memory @ msvc_x86_64: end reached, fails {0; 1; 2; 3; 4; 5; 6; 7}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 20,23,26,27,35,41,46; preconditions 134/0/0; functions 37/108
 
-arena @ msvc_x86_64: end reached, fails {0; 1; 2; 3; 4; 5; 6; 7; 8}; alarms 0; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 2 unknown; checks not confirmed at lines 27,29,35,40,42,43,45,46; preconditions 80/3/0; functions 29/125
+arena @ msvc_x86_64: end reached, fails {0; 1; 2; 3; 4; 5; 6; 7; 8}; alarms 0; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 2 unknown; checks not confirmed at lines 27,29,35,40,42,43,45,46; preconditions 80/3/0; functions 29/130
   call: Unknown: tools/eva/programs/arena.c:39 main: precondition of arena_reset_to: arena ≢ \null ⇒ mark ≤ arena->offset
   library call: Unknown: core/arena.h:804 arena_free_bytes: precondition of bytes_from: len > 0 ⇒ \valid((u8 *)ptr + (0 .. len - 1))
   library call: Unknown: core/arena.h:819 arena_free_cbytes: precondition of cbytes_from: len > 0 ⇒ \valid_read((u8 const *)ptr + (0 .. len - 1))
 
-pool @ msvc_x86_64: end reached, fails {0; 1; 2}; alarms 0; program calls: 0 invalid, 24 unknown; library calls: 0 invalid, 4 unknown; checks not confirmed at lines 26,35; preconditions 72/28/0; functions 37/146
+pool @ msvc_x86_64: end reached, fails {0; 1; 2}; alarms 0; program calls: 0 invalid, 24 unknown; library calls: 0 invalid, 4 unknown; checks not confirmed at lines 26,35; preconditions 72/28/0; functions 37/151
   call: Unknown: tools/eva/programs/pool.c:22 main: precondition of pool_alloc: pool_invariant(pool)
   call: Unknown: tools/eva/programs/pool.c:25 main: precondition of pool_alloc_zero: pool_invariant(pool)
   call: Unknown: tools/eva/programs/pool.c:28 main: precondition of pool_try_alloc: pool_invariant(pool)
@@ -92,7 +92,7 @@ pool @ msvc_x86_64: end reached, fails {0; 1; 2}; alarms 0; program calls: 0 inv
   library call: Unknown: core/pool.h:535 pool_try_alloc_zero: precondition of pool_alloc_zero: pool_invariant(pool)
   library call: Unknown: core/pool.h:809 pool_reset_secure: precondition of pool_reset: pool ≡ \null ∨ pool_invariant(pool)
 
-region @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 0 unknown; preconditions 57/1/0; functions 20/139
+region @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 0 unknown; preconditions 57/1/0; functions 20/144
   call: Unknown: tools/eva/programs/region.c:41 main: precondition of region_end: ∀ ℤ k; 0 ≤ k < r->num_hooks ∧ r->cleanups[k].fn ≢ \null ⇒ region_hook_rule(r, k)
 
 lifetime @ msvc_x86_64: end reached, fails {0; 1}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 17; functions 2/2
@@ -103,7 +103,7 @@ option @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid
 
 result @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 23/0/0; functions 24/27
 
-borrow @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 72/0/0; functions 32/79
+borrow @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 72/0/0; functions 32/84
 
 diag @ msvc_x86_64: end reached, fails {0; 1; 2}; alarms 0; program calls: 0 invalid, 3 unknown; library calls: 0 invalid, 1 unknown; checks not confirmed at lines 42,44; preconditions 73/4/0; functions 16/22
   call: Unknown: tools/eva/programs/diag.c:41 main: precondition of diag_render_frame: rf_strings: f ≡ \null ∨ frame_strings_ok(*f)
@@ -111,7 +111,7 @@ diag @ msvc_x86_64: end reached, fails {0; 1; 2}; alarms 0; program calls: 0 inv
   call: Unknown: tools/eva/programs/diag.c:45 main: precondition of diag_print: pr_strings: d ≡ \null ∨ (∀ ℤ j; 0 ≤ j < d->depth ⇒ frame_strings_ok(d->frames[j]))
   library call: Unknown: semantics/diag.h:1055 diag_render: precondition of snprintf_va_2: \valid(buf + (0 .. size - 1)) ∨ \valid(buf + (0 .. format_length(format) - 1))
 
-util @ msvc_x86_64: end reached, fails {0; 1; 2; 3}; alarms 4; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 9 unknown; checks not confirmed at lines 47,76,112; preconditions 231/9/0; functions 100/356
+util @ msvc_x86_64: end reached, fails {0; 1; 2; 3}; alarms 4; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 9 unknown; checks not confirmed at lines 47,76,112; preconditions 231/9/0; functions 100/361
   alarm: Unknown: core/slice.h:688 str_equal: ptr_comparison: \pointer_comparable((void *)a.ptr, (void *)b.ptr)
   alarm: Unknown: core/slice.h:691 str_equal: ptr_comparison: \pointer_comparable((void *)0, (void *)a.ptr)
   alarm: Unknown: util/str/intern.h:188 intern_string: ptr_comparison: \pointer_comparable((void *)entry->ptr, (void *)0)
@@ -126,20 +126,20 @@ util @ msvc_x86_64: end reached, fails {0; 1; 2; 3}; alarms 4; program calls: 0 
   library call: Unknown: util/str/intern.h:202 intern_string: precondition of str_equal: no_dangling_a: a.len ≡ b.len ∧ a.ptr ≢ b.ptr ∧ a.ptr ≢ \null ∧ b.ptr ≢ \null ∧ a.len > 0 ⇒ (∀ ℤ i; 0 ≤ i < a.len ⇒ ¬\dangling((char *)a.ptr + i))
   library call: Unknown: util/str/intern.h:202 intern_string: precondition of str_equal: str_valid(a)
 
-vec @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 121/0/0; functions 55/199
+vec @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 121/0/0; functions 55/204
 
 deque @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 66/0/0; functions 25/64
 
-bitset @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 136/0/0; functions 44/193
+bitset @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 136/0/0; functions 44/198
 
-priority_queue @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 247/0/0; functions 40/174
+priority_queue @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 247/0/0; functions 40/179
 
-range @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 38/0/0; functions 16/64
+range @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 38/0/0; functions 16/69
 
-vec_range @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 15/0/0; functions 15/180
+vec_range @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 15/0/0; functions 15/185
   alarm: Unknown: vmacros/vdrivers/vec_range_verify.h:68 vec_int_extend_from_range: user assertion: ∀ ℤ k; 0 ≤ k < i ⇒ *(v->items + (v->len + k)) ≡ \at(*(v->items + (v->len + k)),LoopCurrent)
 
-vec_fmt @ msvc_x86_64: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 1; program calls: 0 invalid, 3 unknown; library calls: 0 invalid, 3 unknown; checks not confirmed at lines 28,29,31,32,34; preconditions 37/6/0; functions 14/204
+vec_fmt @ msvc_x86_64: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 1; program calls: 0 invalid, 3 unknown; library calls: 0 invalid, 3 unknown; checks not confirmed at lines 28,29,31,32,34; preconditions 37/6/0; functions 14/209
   alarm: Unknown: tools/eva/programs/vec_fmt.c:29 main: dangling_pointer: ¬\dangling(tmp_1 + 0)
   call: Unknown: tools/eva/programs/vec_fmt.c:14 hex: precondition of stringbuf_append_fmt: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
   call: Unknown: tools/eva/programs/vec_fmt.c:29 main: precondition of stringbuf_str: sb ≡ \null ∨ (\valid_read(sb) ∧ (sb->data ≡ \null ∨ stringbuf_wf((StringBuf *)sb)))
@@ -148,7 +148,7 @@ vec_fmt @ msvc_x86_64: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 1; program 
   library call: Unknown: data/stringbuf.h:952 stringbuf_append_fmt: precondition of stringbuf_append_fmt_va: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
   library call: Unknown: vmacros/vdrivers/vec_fmt_verify.h:41 vec_int_to_stringbuf: precondition of stringbuf_append_fmt: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
 
-stringbuf @ msvc_x86_64: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 0; program calls: 0 invalid, 11 unknown; library calls: 0 invalid, 1 unknown; checks not confirmed at lines 26,27,28,29,34; preconditions 105/12/0; functions 43/178
+stringbuf @ msvc_x86_64: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 0; program calls: 0 invalid, 11 unknown; library calls: 0 invalid, 1 unknown; checks not confirmed at lines 26,27,28,29,34; preconditions 105/12/0; functions 43/183
   call: Unknown: tools/eva/programs/stringbuf.c:27 main: precondition of stringbuf_str: sb ≡ \null ∨ (\valid_read(sb) ∧ (sb->data ≡ \null ∨ stringbuf_wf((StringBuf *)sb)))
   call: Unknown: tools/eva/programs/stringbuf.c:28 main: precondition of stringbuf_as_str: sb ≡ \null ∨ (\valid_read(sb) ∧ (sb->data ≡ \null ∨ stringbuf_wf((StringBuf *)sb)))
   call: Unknown: tools/eva/programs/stringbuf.c:28 main: precondition of stringbuf_as_bytes: sb ≡ \null ∨ (\valid_read(sb) ∧ (sb->data ≡ \null ∨ stringbuf_wf((StringBuf *)sb)))
@@ -162,11 +162,11 @@ stringbuf @ msvc_x86_64: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 0; progra
   call: Unknown: tools/eva/programs/stringbuf.c:49 main: precondition of stringbuf_append: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
   library call: Unknown: data/stringbuf.h:681 stringbuf_append: precondition of stringbuf_append_bytes: wf: stringbuf_wf(sb)
 
-stack @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 60/0/0; functions 37/213
+stack @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 60/0/0; functions 37/218
 
-array @ msvc_x86_64: end reached, fails {0; 1; 2; 3}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 29,31,33; preconditions 82/0/0; functions 42/105
+array @ msvc_x86_64: end reached, fails {0; 1; 2; 3}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 29,31,33; preconditions 82/0/0; functions 42/110
 
-hashmap @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 16 unknown; library calls: 0 invalid, 2 unknown; preconditions 56/18/0; functions 38/148
+hashmap @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 16 unknown; library calls: 0 invalid, 2 unknown; preconditions 56/18/0; functions 38/153
   call: Unknown: tools/eva/programs/hashmap.c:26 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
   call: Unknown: tools/eva/programs/hashmap.c:28 main: precondition of hashmap_load_factor: hashmap_inv_read_(map)
   call: Unknown: tools/eva/programs/hashmap.c:31 main: precondition of hashmap_get: hashmap_inv_read_(map)
@@ -188,4 +188,4 @@ hashmap @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invali
 
 saturating @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; functions 31/31
 
-algo @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 294/0/0; functions 35/167
+algo @ msvc_x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 294/0/0; functions 35/172

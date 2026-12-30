@@ -1808,17 +1808,13 @@ if (!checked_add_isize(a, b, &sum)) {
 > Buys you: overflow becomes a handleable `false` instead of UB or a silent
 > wrap. `checked_add` / `checked_sub` / `checked_mul` operate on `usize`;
 > typed variants exist for the unsigned widths (`checked_add_u8` / `_u16` /
-> `_u32` / `_u64`, and likewise for sub/mul) and for **signed pointer-width**
-> (`checked_add_isize` / `_sub_isize` / `_mul_isize`).
+> `_u32` / `_u64`, and likewise for sub/mul), and signed for `isize` and `i64`
+> (`checked_add_isize`, `checked_add_i64`, and likewise).
 >
-> There is **no fixed-width signed** variant (`_i8` … `_i64`) in `checked.h`
-> (`saturating.h` has them, but it clamps; case 4). To overflow-check
-> signed arithmetic narrower than `isize`, do the checked op in `isize`, then
-> narrow the result with a range guard (see [`Variable definition`](#c-var)
-> case 3). `i64` is wider than `isize` on a target of 32 bits: there, compare
-> before you add (`b > 0 && a > CANON_I64_MAX - b`). If you find yourself
-> needing this often, it usually means the value wants to live in
-> `isize`/`usize` in the first place.
+> There is none for `i8`, `i16` and `i32` (`saturating.h` has them, but it
+> clamps; case 4), and none is needed: no sum, difference or product of two of
+> them passes `i64`. Compute there (`i64 sum = (i64)a + b;`), then narrow the
+> result with a range guard (see [`Variable definition`](#c-var) case 3).
 >
 > **Critical:** on overflow the function still writes `*result` (with the
 > wrapped value, when compiled with builtins) and returns `false`. Always
@@ -1850,7 +1846,8 @@ if (!checked_div_isize(num, den, &q)) {
 ```
 > Buys you: the divide-by-zero guard, and — for the signed variant — the
 > `ISIZE_MIN / -1` overflow case that a hand-written `if (den == 0)` check
-> misses entirely. `checked_mod` / `checked_mod_isize` do the same for `%`.
+> misses entirely. `checked_mod` / `checked_mod_isize` do the same for `%`,
+> and `checked_div_i64` / `checked_mod_i64` at `i64`.
 > The unsigned `checked_div` / `checked_mod` only fail on a zero divisor; that
 > is simple enough you could inline `if (b == 0)`, but they exist so you keep
 > one idiom across all five operations.

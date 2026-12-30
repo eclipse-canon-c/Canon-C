@@ -29,7 +29,7 @@ function of `util/`.
 | unit | header | what each harness asserts |
 |------|--------|---------------------------|
 | `bits.c` | `core/primitives/bits.h`, eighteen functions | what the function computes, bit by bit or byte by byte, from a statement written there, not from its `ensures` nor its code; for popcount, clz, ctz, ffs and fls, whose contracts give a range, the whole of it (VERIFY-214) |
-| `checked.c` | `core/primitives/checked.h`, thirty functions | addition, subtraction and multiplication: true exactly when the exact result, computed in a type twice as wide, fits the type, and then that result stored; division and modulo: false exactly where C leaves the operation undefined (a zero divisor; for `isize`, `CANON_ISIZE_MIN` by -1), with no division by zero or overflow on any input, the quotient and remainder then C's own (VERIFY-215) |
+| `checked.c` | `core/primitives/checked.h`, thirty-five functions | addition, subtraction and multiplication: true exactly when the exact result, computed in a type twice as wide, fits the type, and then that result stored; division and modulo: false exactly where C leaves the operation undefined (a zero divisor; for `isize` and `i64`, the least value by -1), with no division by zero or overflow on any input, the quotient and remainder then C's own (VERIFY-215; the five at `i64` VERIFY-399) |
 | `saturating.c` | `core/primitives/saturating.h`, thirty functions | addition, subtraction and multiplication: the exact result, computed in a type twice as wide (64 bits for the types of 8 to 32 bits, 128 for the 64-bit ones, `usize` and `isize` among them at x86_64), clamped to the type's range: its maximum above it, its minimum (0 unsigned) below. One path, `portable`: the header has no builtin. The four 64-bit products' harnesses are not run: no solver tried decides them in minutes (`cbmc.py`'s `UNDECIDED`); the tests and WP hold them (VERIFY-311) |
 | `compare.c` | `core/primitives/compare.h`, twenty-four comparators | which of -1, 0 and 1 each returns, for every pair of values, where its contract gives the range: the integers' order, ascending or descending; for `f32` and `f64` a NaN after every number and equal to a NaN, found by CBMC's own test of NaN, not by `x != x`, and -0.0 equal to 0.0, as IEEE 754 compares them; descending, the reverse (VERIFY-216) |
 | `ptr.c` | `core/primitives/ptr.h`, twenty-one functions | an alignment by shifts, not by the masks of its code or contract: the least multiple at least a size or an address, the greatest at most, the least padding to one; an offset, a difference and a range by offsets in one object, not by the addresses its code compares; `NULL` where the function takes it; and that no contract of `ptr.h` fails where its `requires` hold, its handler failing the harness. Its pointers point into an object of any size below 2^56 bytes, the offsets CBMC models (VERIFY-217) |
@@ -123,11 +123,12 @@ not decide in five (VERIFY-219); and of `util/`'s, four of `random.c`'s and six
 of `stopwatch.c`'s on each path, where a claim has the header's own
 multiplication or division on its other side: one term to Z3, and two circuits
 to MiniSat (VERIFY-389).
-Four runs, `UNDECIDED`, are not run: no solver tried, MiniSat, Z3 or
-CVC5, decides them in minutes (VERIFY-215 says which and how long), and WP
+Six runs of `checked.c`, `UNDECIDED`, are not run: no solver tried, MiniSat, Z3
+or CVC5, decides them in minutes (VERIFY-215 says which and how long), and WP
 and the tests hold them: the 64-bit fallback's overflow check by
 division, `harness_checked_mul` and `harness_checked_mul_u64`, and
-`harness_checked_mul_isize` on both paths.
+`harness_checked_mul_isize` and `harness_checked_mul_i64` on both paths
+(VERIFY-399).
 
 **A false report, set aside.** CBMC 5.95.1 reports every negative
 difference of two pointers as a signed overflow: its test of an overflow

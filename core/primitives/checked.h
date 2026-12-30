@@ -42,12 +42,11 @@
  * Operations covered:
  * ────────────────────────────────────────────────────────────────────────────
  * - Addition, subtraction, multiplication: overflow detection
- *   (unsigned: usize, u8, u16, u32, u64; signed: isize)
- * - No signed variant of a fixed width. An i8, i16 or i32 can be computed as
- *   isize, where that is wider, and its range checked; an i64 cannot where
- *   isize has 32 bits: the call would cut it before the check
+ *   (unsigned: usize, u8, u16, u32, u64; signed: isize, i64)
+ * - No signed variant of a narrower width: an i8, i16 or i32 can be computed
+ *   as i64, and its range checked
  * - Division, modulo: division-by-zero detection (all unsigned variants);
- *   division-by-zero AND ISIZE_MIN / -1 detection (signed isize variant)
+ *   division-by-zero AND MIN / -1 detection (isize and i64)
  *
  * Formal verification:
  * ────────────────────────────────────────────────────────────────────────────
@@ -208,7 +207,7 @@
  * @pre result != NULL (asserted in debug builds; UB in release if violated)
  *
  * @remark Uses __builtin_add_overflow on GCC/Clang (1 instruction)
- * @remark Fallback checks: overflow iff (a + b) < a
+ * @remark Fallback checks: a + b fits iff a <= CANON_USIZE_MAX - b
  *
  * Example:
  * ```c
@@ -241,8 +240,8 @@ static inline bool checked_add(usize a, usize b, usize* result) {
 #if CANON_HAS_BUILTIN_OVERFLOW
     return !__builtin_add_overflow(a, b, result);
 #else
-    *result = a + b;
-    return *result >= a;  /* unsigned wraparound is well-defined; overflow iff result < a */
+    *result = a + b;                      /* unsigned: where it wraps, that is defined */
+    return a <= (CANON_USIZE_MAX - b);
 #endif
 }
 
@@ -336,8 +335,8 @@ static inline bool checked_add_u64(u64 a, u64 b, u64* result) {
 #if CANON_HAS_BUILTIN_OVERFLOW
     return !__builtin_add_overflow(a, b, result);
 #else
-    *result = a + b;
-    return *result >= a;  /* unsigned wraparound is well-defined */
+    *result = a + b;                      /* unsigned: where it wraps, that is defined */
+    return a <= (CANON_U64_MAX - b);
 #endif
 }
 
@@ -654,14 +653,11 @@ static inline bool checked_mul_u64(u64 a, u64 b, u64* result) {
 }
 
 /* ============================================================================
- * Signed Arithmetic (add, sub, mul)
+ * Signed Arithmetic (add, sub, mul), at isize and at i64
  *
- * All three signed functions (add, sub, mul) carry full ACSL contracts.
- * checked_mul_isize uses the clean mathematical-integer form to specify
- * overflow as a single mathematical product bound rather than enumerating
- * the four sign quadrants — WP does nonlinear integer reasoning and may
- * need a longer timeout (-wp-timeout 120) or the z3 backend in addition
- * to alt-ergo for this function specifically.
+ * The portable code asks whether a result fits before it computes it, by one
+ * comparison for each case of signs (VERIFY-399). The contracts say what fits
+ * with mathematical integers, a product as one bound on both sides.
  * ========================================================================= */
 
 /**
@@ -700,17 +696,11 @@ static inline bool checked_add_isize(isize a, isize b, isize* result) {
 #if CANON_HAS_BUILTIN_OVERFLOW
     return !__builtin_add_overflow(a, b, result);
 #else
-    /*
-     * Check BEFORE adding — signed overflow is UB in C.
-     * Overflow only possible when both operands share the same sign:
-     *   (+, +): overflow  if b > ISIZE_MAX - a  (both positive, sum too large)
-     *   (-, -): underflow if b < ISIZE_MIN - a  (both negative, sum too small)
-     * Mixed signs can never overflow.
-     */
-    if ((a > 0) && (b > 0) && (b > (CANON_ISIZE_MAX - a))) { return false; }
-    if ((a < 0) && (b < 0) && (b < (CANON_ISIZE_MIN - a))) { return false; }
-    *result = a + b;
-    return true;
+    /* A b above 0 can pass the top alone, any other the bottom alone: asked
+     * BEFORE the addition, since signed overflow is UB. */
+    const bool fits = (b > 0) ? (a <= (CANON_ISIZE_MAX - b)) : (a >= (CANON_ISIZE_MIN - b));
+    if (fits) { *result = a + b; }
+    return fits;
 #endif
 }
 
@@ -749,16 +739,11 @@ static inline bool checked_sub_isize(isize a, isize b, isize* result) {
 #if CANON_HAS_BUILTIN_OVERFLOW
     return !__builtin_sub_overflow(a, b, result);
 #else
-    /*
-     * Check BEFORE subtracting — signed overflow is UB in C.
-     * a - b overflows when b and a have opposite signs and a is near a limit:
-     *   subtracting positive from near-ISIZE_MIN: underflow if a < ISIZE_MIN + b
-     *   subtracting negative from near-ISIZE_MAX: overflow  if a > ISIZE_MAX + b
-     */
-    if ((b > 0) && (a < (CANON_ISIZE_MIN + b))) { return false; }
-    if ((b < 0) && (a > (CANON_ISIZE_MAX + b))) { return false; }
-    *result = a - b;
-    return true;
+    /* A b above 0 can pass the bottom alone, any other the top alone: asked
+     * BEFORE the subtraction, since signed overflow is UB. */
+    const bool fits = (b > 0) ? (a >= (CANON_ISIZE_MIN + b)) : (a <= (CANON_ISIZE_MAX + b));
+    if (fits) { *result = a - b; }
+    return fits;
 #endif
 }
 
@@ -777,19 +762,12 @@ static inline bool checked_sub_isize(isize a, isize b, isize* result) {
  *         Signed integer overflow is undefined behavior in C — `a * b` must
  *         never be evaluated if it would overflow.
  *
- * @note Identity cases (a == 1, b == 1) are handled first so that
- *       ISIZE_MIN * 1 and 1 * ISIZE_MIN succeed without entering the
- *       ISIZE_MIN overflow guard. This also eliminates structurally
- *       unreachable branches in the ISIZE_MIN block, achieving 100%
- *       MC/DC on the fallback path.
+ * @note The fallback compares one operand with a limit divided by the other,
+ *       which is never 0 there; and where both are below 0 it divides the upper
+ *       limit, so that CANON_ISIZE_MIN is never divided by -1.
  *
- * @note The contract uses ACSL's mathematical-integer type `(integer)` to
- *       specify the overflow condition as a single bound on the true product,
- *       independent of the four-quadrant division gymnastics the fallback
- *       performs. This is cleaner to read but asks WP to prove that the
- *       division-based code implements the mathematical bound correctly —
- *       nonlinear reasoning that may require -wp-timeout 120 or
- *       -wp-prover alt-ergo,z3 to close.
+ * @note The contract bounds the product as a mathematical integer. That the
+ *       divisions of the fallback say the same is what WP proves.
  */
 /*@
     requires \valid(result);
@@ -817,41 +795,150 @@ static inline bool checked_mul_isize(isize a, isize b, isize* result) {
 #if CANON_HAS_BUILTIN_OVERFLOW && !(defined(PTRDIFF_MAX) && (PTRDIFF_MAX != 0x7FFF) && (PTRDIFF_MAX != 0x7FFFFFFF) && (PTRDIFF_MAX != 0x7FFFFFFFFFFFFFFF))   /* VERIFY-141 */
     return !__builtin_mul_overflow(a, b, result);
 #else
-    if ((a == 0) || (b == 0)) {
-        *result = 0;
-        return true;
+    /* Asked BEFORE the multiplication, since signed overflow is UB: a limit
+     * divided by an operand that is not 0, and never ISIZE_MIN by -1. */
+    bool fits;
+    if (a > 0) {
+        fits = (b > 0) ? (b <= (CANON_ISIZE_MAX / a)) : (b >= (CANON_ISIZE_MIN / a));
+    } else if (b > 0) {
+        fits = (a >= (CANON_ISIZE_MIN / b));
+    } else {
+        fits = (b == 0) || (a >= (CANON_ISIZE_MAX / b));
     }
-    /*
-     * Identity cases: multiplying by 1 always succeeds.
-     * Handled before the ISIZE_MIN guard so that ISIZE_MIN * 1 and
-     * 1 * ISIZE_MIN succeed without special-casing inside the guard.
-     * This also eliminates the structurally unreachable branch that
-     * previously existed when identity checks were nested inside
-     * the (a == ISIZE_MIN || b == ISIZE_MIN) block.
-     */
-    if (a == 1) { *result = b; return true; }
-    if (b == 1) { *result = a; return true; }
-    /*
-     * ISIZE_MIN is a special case: its negation is unrepresentable.
-     * With identity cases already handled above, the only remaining
-     * non-zero, non-identity multiplications involving ISIZE_MIN
-     * all overflow (e.g. ISIZE_MIN * 2, ISIZE_MIN * -1, etc.).
-     */
-    if ((a == CANON_ISIZE_MIN) || (b == CANON_ISIZE_MIN)) {
-        return false;
+    if (fits) { *result = a * b; }
+    return fits;
+#endif
+}
+
+/* CANON_I64_MIN, for the code of the five at i64: the MISRA checker has an
+ * INT64_MIN of its own, an unsigned constant negated (rule 7.2). */
+#define CHECKED_I64_MIN_ (-CANON_I64_MAX - 1)
+
+/**
+ * @brief Add two signed 64-bit values with overflow detection
+ *
+ * @param a First operand
+ * @param b Second operand
+ * @param result Output parameter for a + b (must not be NULL)
+ *
+ * @return true if a + b fits i64, false otherwise
+ *
+ * @pre result != NULL (asserted in debug builds; UB in release if violated)
+ *
+ * @remark The fallback asks BEFORE it adds, since signed overflow is UB.
+ *
+ * @sa checked_add_isize()
+ */
+/*@
+    requires \valid(result);
+    assigns  *result;
+    behavior fits:
+        assumes CANON_I64_MIN <= (integer)a + (integer)b <= CANON_I64_MAX;
+        ensures \result == \true;
+        ensures *result == a + b;
+    behavior overflow:
+        assumes (integer)a + (integer)b < CANON_I64_MIN || (integer)a + (integer)b > CANON_I64_MAX;
+        ensures \result == \false;
+    complete behaviors;
+    disjoint behaviors;
+ */
+static inline bool checked_add_i64(i64 a, i64 b, i64* result) {
+    CHECKED_ASSERT_RESULT(result);
+#if CANON_HAS_BUILTIN_OVERFLOW
+    return !__builtin_add_overflow(a, b, result);
+#else
+    /* A b above 0 can pass the top alone, any other the bottom alone. */
+    const bool fits = (b > 0) ? (a <= (CANON_I64_MAX - b)) : (a >= (CHECKED_I64_MIN_ - b));
+    if (fits) { *result = a + b; }
+    return fits;
+#endif
+}
+
+/**
+ * @brief Subtract two signed 64-bit values with overflow detection
+ *
+ * @param a First operand
+ * @param b Second operand
+ * @param result Output parameter for a - b (must not be NULL)
+ *
+ * @return true if a - b fits i64, false otherwise
+ *
+ * @pre result != NULL (asserted in debug builds; UB in release if violated)
+ *
+ * @remark The fallback asks BEFORE it subtracts, since signed overflow is UB.
+ *
+ * @sa checked_sub_isize()
+ */
+/*@
+    requires \valid(result);
+    assigns  *result;
+    behavior fits:
+        assumes CANON_I64_MIN <= (integer)a - (integer)b <= CANON_I64_MAX;
+        ensures \result == \true;
+        ensures *result == a - b;
+    behavior overflow:
+        assumes (integer)a - (integer)b < CANON_I64_MIN || (integer)a - (integer)b > CANON_I64_MAX;
+        ensures \result == \false;
+    complete behaviors;
+    disjoint behaviors;
+ */
+static inline bool checked_sub_i64(i64 a, i64 b, i64* result) {
+    CHECKED_ASSERT_RESULT(result);
+#if CANON_HAS_BUILTIN_OVERFLOW
+    return !__builtin_sub_overflow(a, b, result);
+#else
+    /* A b above 0 can pass the bottom alone, any other the top alone. */
+    const bool fits = (b > 0) ? (a >= (CHECKED_I64_MIN_ + b)) : (a <= (CANON_I64_MAX + b));
+    if (fits) { *result = a - b; }
+    return fits;
+#endif
+}
+
+/**
+ * @brief Multiply two signed 64-bit values with overflow detection
+ *
+ * @param a First operand
+ * @param b Second operand
+ * @param result Output parameter for a * b (must not be NULL)
+ *
+ * @return true if a * b fits i64, false otherwise
+ *
+ * @pre result != NULL (asserted in debug builds; UB in release if violated)
+ *
+ * @remark The fallback asks BEFORE it multiplies, since signed overflow is UB.
+ *         It compares with a limit divided by an operand that is not 0, and
+ *         never divides CANON_I64_MIN by -1.
+ *
+ * @sa checked_mul_isize()
+ */
+/*@
+    requires \valid(result);
+    assigns  *result;
+    behavior fits:
+        assumes CANON_I64_MIN <= (integer)a * (integer)b <= CANON_I64_MAX;
+        ensures \result == \true;
+        ensures *result == a * b;
+    behavior overflow:
+        assumes (integer)a * (integer)b < CANON_I64_MIN || (integer)a * (integer)b > CANON_I64_MAX;
+        ensures \result == \false;
+    complete behaviors;
+    disjoint behaviors;
+ */
+static inline bool checked_mul_i64(i64 a, i64 b, i64* result) {
+    CHECKED_ASSERT_RESULT(result);
+#if CANON_HAS_BUILTIN_OVERFLOW && (!defined(__clang__) || (defined(UINTPTR_MAX) && (UINTPTR_MAX > 0xFFFFFFFFU)))   /* where pointers have 32 bits, Clang before 14 calls __mulodi4, which GCC's library lacks */
+    return !__builtin_mul_overflow(a, b, result);
+#else
+    bool fits;
+    if (a > 0) {
+        fits = (b > 0) ? (b <= (CANON_I64_MAX / a)) : (b >= (CHECKED_I64_MIN_ / a));
+    } else if (b > 0) {
+        fits = (a >= (CHECKED_I64_MIN_ / b));
+    } else {
+        fits = (b == 0) || (a >= (CANON_I64_MAX / b));
     }
-    /*
-     * Check BEFORE multiplying to avoid signed overflow UB.
-     * All four sign combinations are handled explicitly.
-     * Division is safe here: both a != 0 and b != 0 are guaranteed above,
-     * and ISIZE_MIN has been eliminated, so -a and -b are always representable.
-     */
-    if ((a > 0) && (b > 0) && (a > (CANON_ISIZE_MAX / b))) { return false; }   /* (+,+) */
-    if ((a < 0) && (b < 0) && (a < (CANON_ISIZE_MAX / b))) { return false; }   /* (-,-) */
-    if ((a > 0) && (b < 0) && (b < (CANON_ISIZE_MIN / a))) { return false; }   /* (+,-) */
-    if ((a < 0) && (b > 0) && (a < (CANON_ISIZE_MIN / b))) { return false; }   /* (-,+) */
-    *result = a * b;
-    return true;
+    if (fits) { *result = a * b; }
+    return fits;
 #endif
 }
 
@@ -1224,6 +1311,80 @@ static inline bool checked_mod_isize(isize a, isize b, isize* result) {
     CHECKED_ASSERT_RESULT(result);
     if (b == 0) { return false; }
     if ((a == CANON_ISIZE_MIN) && (b == -1)) { return false; }
+    *result = a % b;
+    return true;
+}
+
+/**
+ * @brief Divide two signed 64-bit values, truncating toward zero
+ *
+ * @param a Numerator (any value)
+ * @param b Denominator
+ * @param result Output parameter for a / b (must not be NULL)
+ *
+ * @return false if b is 0, or if a is CANON_I64_MIN and b is -1, whose quotient
+ *         does not fit i64; true otherwise
+ *
+ * @pre result != NULL (asserted in debug builds; UB in release if violated)
+ *
+ * @remark No compiler builtin exists for division: one implementation in every build.
+ *
+ * @sa checked_div_isize()
+ */
+/*@
+    requires \valid(result);
+    assigns  *result;
+    behavior refused:
+        assumes b == 0 || (a == CANON_I64_MIN && b == -1);
+        ensures \result == \false;
+    behavior ok:
+        assumes b != 0 && !(a == CANON_I64_MIN && b == -1);
+        ensures \result == \true;
+        ensures *result == a / b;
+    complete behaviors;
+    disjoint behaviors;
+ */
+static inline bool checked_div_i64(i64 a, i64 b, i64* result) {
+    CHECKED_ASSERT_RESULT(result);
+    if (b == 0) { return false; }
+    if ((a == CHECKED_I64_MIN_) && (b == -1)) { return false; }
+    *result = a / b;
+    return true;
+}
+
+/**
+ * @brief Remainder of two signed 64-bit values, with the sign of a
+ *
+ * @param a Numerator (any value)
+ * @param b Denominator
+ * @param result Output parameter for a % b (must not be NULL)
+ *
+ * @return false if b is 0, or if a is CANON_I64_MIN and b is -1, whose quotient
+ *         does not fit i64; true otherwise
+ *
+ * @pre result != NULL (asserted in debug builds; UB in release if violated)
+ *
+ * @remark C99's modulo (6.5.5): (a / b) * b + a % b is a.
+ *
+ * @sa checked_mod_isize()
+ */
+/*@
+    requires \valid(result);
+    assigns  *result;
+    behavior refused:
+        assumes b == 0 || (a == CANON_I64_MIN && b == -1);
+        ensures \result == \false;
+    behavior ok:
+        assumes b != 0 && !(a == CANON_I64_MIN && b == -1);
+        ensures \result == \true;
+        ensures *result == a % b;
+    complete behaviors;
+    disjoint behaviors;
+ */
+static inline bool checked_mod_i64(i64 a, i64 b, i64* result) {
+    CHECKED_ASSERT_RESULT(result);
+    if (b == 0) { return false; }
+    if ((a == CHECKED_I64_MIN_) && (b == -1)) { return false; }
     *result = a % b;
     return true;
 }

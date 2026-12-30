@@ -3,7 +3,8 @@
 # What 10 #17, #18 and #19 gave alike.
 # The proved line, then each unproved goal (Timeout or Unknown).
 # VERIFY-396 predicts 20 goals more, all proved (2856 / 2878 before).
-proved 2876 / 2898
+# VERIFY-399 predicts 987 goals fewer, 20 left where 22 were (2876 / 2898 before).
+proved 1891 / 1911
 typed_cast_array_int_8_as_bytes_call_bytes_from_requires_2
 typed_cast_array_int_8_as_cbytes_call_cbytes_from_requires_2
 typed_cast_array_int_8_equal_call_memcmp_requires_danglingness_s1
@@ -12,8 +13,6 @@ typed_cast_array_int_8_equal_call_memcmp_requires_valid_s1
 typed_cast_array_int_8_equal_call_memcmp_requires_valid_s2
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2
-typed_cast_checked_add_overflow_ensures
-typed_cast_checked_add_u64_overflow_ensures
 typed_cast_option_int_and_then_assert_rte_function_pointer
 typed_cast_option_int_combine_with_assert_rte_function_pointer
 typed_cast_option_int_eq_assert_rte_function_pointer_part2

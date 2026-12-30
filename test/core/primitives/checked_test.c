@@ -33,15 +33,17 @@
  *   checked_mod  / checked_mod_u8  / checked_mod_u16  / checked_mod_u32  / checked_mod_u64
  *   checked_add_isize / checked_sub_isize / checked_mul_isize
  *   checked_div_isize / checked_mod_isize
+ *   checked_add_i64   / checked_sub_i64   / checked_mul_i64
+ *   checked_div_i64   / checked_mod_i64
  *   checked_min  / checked_max     / checked_clamp
  *
  * MC/DC coverage note
  * ───────────────────────────────────────────────────────────────────────────
  *   The CI coverage job compiles this file with -DCANON_CHECKED_FORCE_FALLBACK,
  *   which forces checked.h to use its portable fallback branches instead of
- *   __builtin_*_overflow. The fallback branches in checked_mul_isize contain
- *   short-circuit conditions that need near-miss vs overflow pairs to reach
- *   full MC/DC — see checked_mul_isize_quadrants_op below.
+ *   __builtin_*_overflow. The fallback of the signed ones asks one question
+ *   for each pair of signs, whose two answers need a pair that just fits and
+ *   one that does not — see checked_mul_isize_quadrants below.
  *
  *   Division and modulo have no compiler builtin equivalent, so their code
  *   paths are the same in all builds — CANON_CHECKED_FORCE_FALLBACK has no
@@ -328,13 +330,10 @@ TEST(checked_add_isize_op) {
 /* =========================================================================
  * checked_add_isize — MC/DC short-circuit coverage for fallback path
  *
- * The fallback in checked_add_isize has two short-circuit conditions:
- *   if (a > 0 && b > 0 && b > (CANON_ISIZE_MAX - a)) return false;
- *   if (a < 0 && b < 0 && b < (CANON_ISIZE_MIN - a)) return false;
+ * The fallback asks one question for each sign of b (VERIFY-399):
+ *   b > 0 ? a <= CANON_ISIZE_MAX - b : a >= CANON_ISIZE_MIN - b
  *
- * MC/DC requires each condition to independently affect the outcome.
- * These tests target the "near-miss" case (all three true → overflow)
- * versus "just fits" (third condition false → no overflow).
+ * MC/DC requires both answers of each: a sum that just fits, and the next.
  * ====================================================================== */
 
 TEST(checked_add_isize_mcdc) {
@@ -521,8 +520,8 @@ TEST(checked_mul_isize_quadrants) {
 }
 
 /* =========================================================================
- * checked_mul_isize — MC/DC gap closer for the (a == 1 && b == ISIZE_MIN)
- * special-case guard
+ * checked_mul_isize — by 1 and by -1 at the lower limit, whose negation does
+ * not fit
  * ====================================================================== */
 
 TEST(checked_mul_isize_one_min_guard) {
@@ -941,6 +940,108 @@ TEST(div_mod_isize_identity) {
 }
 
 /* =========================================================================
+ * The five at i64 (VERIFY-399)
+ *
+ * Each pair of operands with what each function gives of it: whether the
+ * result fits, and the result where it does. A quotient that does not is
+ * that of LO and -1, or none, by 0; the remainder is refused with it. The
+ * figures were computed outside C, with integers of any size.
+ *
+ * MC/DC on the portable path: a sum and a difference have one comparison for
+ * each sign of b, a product one for each pair of signs, and each has a pair
+ * that just fits and one that does not.
+ * ====================================================================== */
+
+#define LO CANON_I64_MIN
+#define HI CANON_I64_MAX
+
+typedef struct {
+    i64  a, b;
+    bool adds;       i64 sum;
+    bool subtracts;  i64 difference;
+    bool multiplies; i64 product;
+    bool divides;    i64 quotient, rest;
+} I64Case;
+
+static CANON_MAYBE_UNUSED const I64Case i64_cases[] = {
+    /* small ones, each pair of signs */
+    { 0, 0, true, 0, true, 0, true, 0, false, 0, 0 },
+    { 1, 1, true, 2, true, 0, true, 1, true, 1, 0 },
+    { -1, -1, true, -2, true, 0, true, 1, true, 1, 0 },
+    { 1, -1, true, 0, true, 2, true, -1, true, -1, 0 },
+    { -1, 1, true, 0, true, -2, true, -1, true, -1, 0 },
+    { 7, 2, true, 9, true, 5, true, 14, true, 3, 1 },
+    { -7, 2, true, -5, true, -9, true, -14, true, -3, -1 },
+    { 7, -2, true, 5, true, 9, true, -14, true, -3, 1 },
+    { -7, -2, true, -9, true, -5, true, 14, true, 3, -1 },
+    { 100, -50, true, 50, true, 150, true, -5000, true, -2, 0 },
+    /* a limit with 0 and with 1 */
+    { HI, 0, true, HI, true, HI, true, 0, false, 0, 0 },
+    { 0, HI, true, HI, true, LO + 1, true, 0, true, 0, 0 },
+    { LO, 0, true, LO, true, LO, true, 0, false, 0, 0 },
+    { 0, LO, true, LO, false, 0, true, 0, true, 0, 0 },
+    { HI, 1, false, 0, true, HI - 1, true, HI, true, HI, 0 },
+    { 1, HI, false, 0, true, LO + 2, true, HI, true, 0, 1 },
+    { LO, 1, true, LO + 1, false, 0, true, LO, true, LO, 0 },
+    { 1, LO, true, LO + 1, false, 0, true, LO, true, 0, 1 },
+    { HI, -1, true, HI - 1, false, 0, true, LO + 1, true, LO + 1, 0 },
+    { -1, HI, true, HI - 1, true, LO, true, LO + 1, true, 0, -1 },
+    { LO, -1, false, 0, true, LO + 1, false, 0, false, 0, 0 },
+    { -1, LO, false, 0, true, HI, false, 0, true, 0, -1 },
+    /* one from a limit */
+    { HI - 1, 1, true, HI, true, HI - 2, true, HI - 1, true, HI - 1, 0 },
+    { LO + 1, -1, true, LO, true, LO + 2, true, HI, true, HI, 0 },
+    { LO + 1, 1, true, LO + 2, true, LO, true, LO + 1, true, LO + 1, 0 },
+    { HI - 1, -1, true, HI - 2, true, HI, true, LO + 2, true, LO + 2, 0 },
+    { LO + 1, -2, false, 0, true, LO + 3, false, 0, true, INT64_C(4611686018427387903), -1 },
+    /* two limits */
+    { HI, HI, false, 0, true, 0, false, 0, true, 1, 0 },
+    { LO, LO, false, 0, true, 0, false, 0, true, 1, 0 },
+    { HI, LO, true, -1, false, 0, false, 0, true, 0, HI },
+    { LO, HI, true, -1, false, 0, false, 0, true, -1, -1 },
+    /* a product that just fits, and the next, for each pair of signs */
+    { INT64_C(4611686018427387903), 2, true, INT64_C(4611686018427387905), true, INT64_C(4611686018427387901), true, HI - 1, true, INT64_C(2305843009213693951), 1 },
+    { INT64_C(4611686018427387904), 2, true, INT64_C(4611686018427387906), true, INT64_C(4611686018427387902), false, 0, true, INT64_C(2305843009213693952), 0 },
+    { -INT64_C(4611686018427387903), -2, true, -INT64_C(4611686018427387905), true, -INT64_C(4611686018427387901), true, HI - 1, true, INT64_C(2305843009213693951), -1 },
+    { -INT64_C(4611686018427387904), -2, true, -INT64_C(4611686018427387906), true, -INT64_C(4611686018427387902), false, 0, true, INT64_C(2305843009213693952), 0 },
+    { 2, -INT64_C(4611686018427387904), true, -INT64_C(4611686018427387902), true, INT64_C(4611686018427387906), true, LO, true, 0, 2 },
+    { 2, -INT64_C(4611686018427387905), true, -INT64_C(4611686018427387903), true, INT64_C(4611686018427387907), false, 0, true, 0, 2 },
+    { -INT64_C(4611686018427387904), 2, true, -INT64_C(4611686018427387902), true, -INT64_C(4611686018427387906), true, LO, true, -INT64_C(2305843009213693952), 0 },
+    { -INT64_C(4611686018427387905), 2, true, -INT64_C(4611686018427387903), true, -INT64_C(4611686018427387907), false, 0, true, -INT64_C(2305843009213693952), -1 },
+    { -3, -4, true, -7, true, 1, true, 12, true, 0, -3 },
+    { INT64_C(3037000499), INT64_C(3037000499), true, INT64_C(6074000998), true, 0, true, INT64_C(9223372030926249001), true, 1, 0 },
+    { INT64_C(3037000500), INT64_C(3037000500), true, INT64_C(6074001000), true, 0, false, 0, true, 1, 0 },
+    { -INT64_C(3037000499), -INT64_C(3037000499), true, -INT64_C(6074000998), true, 0, true, INT64_C(9223372030926249001), true, 1, 0 },
+    { -INT64_C(3037000500), INT64_C(3037000500), true, 0, true, -INT64_C(6074001000), false, 0, true, -1, 0 },
+    /* past 32 bits, where isize may end */
+    { INT64_C(4294967296), 1, true, INT64_C(4294967297), true, INT64_C(4294967295), true, INT64_C(4294967296), true, INT64_C(4294967296), 0 },
+    { INT64_C(4294967296), 2, true, INT64_C(4294967298), true, INT64_C(4294967294), true, INT64_C(8589934592), true, INT64_C(2147483648), 0 },
+    { INT64_C(4294967296), INT64_C(2147483647), true, INT64_C(6442450943), true, INT64_C(2147483649), true, INT64_C(9223372032559808512), true, 2, 2 },
+    { INT64_C(4294967296), INT64_C(2147483648), true, INT64_C(6442450944), true, INT64_C(2147483648), false, 0, true, 2, 0 },
+    { -INT64_C(4294967296), INT64_C(2147483648), true, -INT64_C(2147483648), true, -INT64_C(6442450944), true, LO, true, -2, 0 },
+    { -INT64_C(4294967296), INT64_C(2147483649), true, -INT64_C(2147483647), true, -INT64_C(6442450945), false, 0, true, -1, -INT64_C(2147483647) },
+    { INT64_C(4294967296), -INT64_C(4294967296), true, 0, true, INT64_C(8589934592), false, 0, true, -1, 0 },
+    { INT64_C(2147483647), INT64_C(2147483647), true, INT64_C(4294967294), true, 0, true, INT64_C(4611686014132420609), true, 1, 0 },
+    { -INT64_C(2147483648), -1, true, -INT64_C(2147483649), true, -INT64_C(2147483647), true, INT64_C(2147483648), true, INT64_C(2147483648), 0 },
+};
+
+#undef LO
+#undef HI
+
+TEST(checked_i64_table) {
+    usize i;
+    for (i = 0; i < sizeof i64_cases / sizeof i64_cases[0]; i++) {
+        const I64Case* const c = &i64_cases[i];
+        i64 r = 0;
+        EXPECT(checked_add_i64(c->a, c->b, &r) == c->adds && (!c->adds || r == c->sum));
+        EXPECT(checked_sub_i64(c->a, c->b, &r) == c->subtracts && (!c->subtracts || r == c->difference));
+        EXPECT(checked_mul_i64(c->a, c->b, &r) == c->multiplies && (!c->multiplies || r == c->product));
+        EXPECT(checked_div_i64(c->a, c->b, &r) == c->divides && (!c->divides || r == c->quotient));
+        EXPECT(checked_mod_i64(c->a, c->b, &r) == c->divides && (!c->divides || r == c->rest));
+    }
+}
+
+/* =========================================================================
  * checked_min / checked_max / checked_clamp
  * ====================================================================== */
 
@@ -1194,6 +1295,27 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
         }
     }
 
+    /* The five at i64, each against the exact result, twice as wide */
+#if defined(__SIZEOF_INT128__)
+    {
+        __extension__ typedef __int128 wide;
+        const wide lo = CANON_I64_MIN, hi = CANON_I64_MAX;
+        i64 a = 0, b = 0, v = 0;
+        bool whole;
+        memcpy(&a, data,     sizeof a);
+        memcpy(&b, data + 8, sizeof b);
+        if (checked_add_i64(a, b, &v) != ((wide)a + b >= lo && (wide)a + b <= hi)) __builtin_trap();
+        if (checked_add_i64(a, b, &v) && v != (wide)a + b) __builtin_trap();
+        if (checked_sub_i64(a, b, &v) != ((wide)a - b >= lo && (wide)a - b <= hi)) __builtin_trap();
+        if (checked_sub_i64(a, b, &v) && v != (wide)a - b) __builtin_trap();
+        if (checked_mul_i64(a, b, &v) != ((wide)a * b >= lo && (wide)a * b <= hi)) __builtin_trap();
+        if (checked_mul_i64(a, b, &v) && v != (wide)a * b) __builtin_trap();
+        whole = b != 0 && !(a == CANON_I64_MIN && b == -1);
+        if (checked_div_i64(a, b, &v) != whole || (whole && v != a / b)) __builtin_trap();
+        if (checked_mod_i64(a, b, &v) != whole || (whole && v != a % b)) __builtin_trap();
+    }
+#endif
+
     /* min/max/clamp sanity */
     {
         isize lo = checked_min(ia, ib);
@@ -1245,6 +1367,8 @@ int main(void) {
     RUN(checked_mod_isize_mcdc);
 
     RUN(div_mod_isize_identity);
+
+    RUN(checked_i64_table);
 
     RUN(checked_min_op);
     RUN(checked_max_op);

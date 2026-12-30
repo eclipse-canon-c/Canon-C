@@ -10,4 +10,5 @@
 # VERIFY-394 makes region-variant, VERIFY-396 the other three.
 # VERIFY-397: checked.h at i64 and slice.h's read-only views, both new, five of
 # checked.h's in another portable form, and three contracts more, alone.
-checked-i64 checked-portable cbytes-views str-length borrowed-equal alone
+# VERIFY-399 makes checked-i64 and checked-portable.
+cbytes-views str-length borrowed-equal alone

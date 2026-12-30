@@ -16,6 +16,7 @@ int main(void)
     u32 w = 0;
     u64 q = 0;
     isize s = 0;
+    i64 t = 0;
 
     CHECK(checked_add(40u, 2u, &z) && z == 42u);
     CHECK(!checked_add(CANON_USIZE_MAX, 1u, &z));
@@ -57,6 +58,13 @@ int main(void)
     CHECK(checked_mul_isize(-6, 7, &s) && s == -42);
     CHECK(!checked_mul_isize(CANON_ISIZE_MIN, -1, &s));
 
+    CHECK(checked_add_i64(-5, 3, &t) && t == -2);
+    CHECK(!checked_add_i64(CANON_I64_MAX, 1, &t));
+    CHECK(checked_sub_i64(-5, 3, &t) && t == -8);
+    CHECK(!checked_sub_i64(CANON_I64_MIN, 1, &t));
+    CHECK(checked_mul_i64(-6, 7, &t) && t == -42);
+    CHECK(!checked_mul_i64(CANON_I64_MIN, -1, &t));
+
     CHECK(checked_div(42u, 5u, &z) && z == 8u);
     CHECK(!checked_div(42u, 0u, &z));
     CHECK(checked_div_u8(255u, 16u, &b) && b == 15u);
@@ -70,6 +78,9 @@ int main(void)
     CHECK(checked_div_isize(-42, 5, &s) && s == -8);
     CHECK(!checked_div_isize(-42, 0, &s));
     CHECK(!checked_div_isize(CANON_ISIZE_MIN, -1, &s));
+    CHECK(checked_div_i64(-42, 5, &t) && t == -8);
+    CHECK(!checked_div_i64(-42, 0, &t));
+    CHECK(!checked_div_i64(CANON_I64_MIN, -1, &t));
 
     CHECK(checked_mod(42u, 5u, &z) && z == 2u);
     CHECK(!checked_mod(42u, 0u, &z));
@@ -84,6 +95,9 @@ int main(void)
     CHECK(checked_mod_isize(-42, 5, &s) && s == -2);
     CHECK(!checked_mod_isize(-42, 0, &s));
     CHECK(!checked_mod_isize(CANON_ISIZE_MIN, -1, &s));
+    CHECK(checked_mod_i64(-42, 5, &t) && t == -2);
+    CHECK(!checked_mod_i64(-42, 0, &t));
+    CHECK(!checked_mod_i64(CANON_I64_MIN, -1, &t));
 
     END(fails);
     return fails != 0;

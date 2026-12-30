@@ -3,16 +3,29 @@
 # proved by WP itself, by all three provers, or by none (the names its proof job pins).
 # slow: a proof seen to take over 60 s in run 1 or #3, or over 30 s in #4. A slow goal is
 # left out of the comparison, as is any proof over 30 s in the run being compared.
-one Z3 typed_checked_mul_isize_no_overflow_ensures_2_part075
-one Z3 typed_checked_mul_isize_no_overflow_ensures_2_part088
-one Z3 typed_checked_mul_isize_no_overflow_ensures_2_part111
-one Z3 typed_checked_mul_isize_no_overflow_ensures_part075
-one Z3 typed_checked_mul_isize_no_overflow_ensures_part088
-one Z3 typed_checked_mul_isize_no_overflow_ensures_part111
-two CVC5+Z3 typed_checked_mul_isize_assert_rte_signed_overflow_3_part48
-two CVC5+Z3 typed_checked_mul_isize_assert_rte_signed_overflow_4_part62
-two CVC5+Z3 typed_checked_mul_isize_no_overflow_ensures_2_part007
-two CVC5+Z3 typed_checked_mul_isize_no_overflow_ensures_part007
+# VERIFY-399: checked_mul_isize's in its new form, and checked_mul_i64's, as VERIFY-397's probe found them.
+one Z3 typed_checked_mul_i64_fits_ensures_2_part04
+one Z3 typed_checked_mul_i64_fits_ensures_2_part06
+one Z3 typed_checked_mul_i64_fits_ensures_2_part12
+one Z3 typed_checked_mul_i64_fits_ensures_part04
+one Z3 typed_checked_mul_i64_fits_ensures_part06
+one Z3 typed_checked_mul_i64_fits_ensures_part12
+one Z3 typed_checked_mul_isize_no_overflow_ensures_2_part04
+one Z3 typed_checked_mul_isize_no_overflow_ensures_2_part06
+one Z3 typed_checked_mul_isize_no_overflow_ensures_2_part12
+one Z3 typed_checked_mul_isize_no_overflow_ensures_part04
+one Z3 typed_checked_mul_isize_no_overflow_ensures_part06
+one Z3 typed_checked_mul_isize_no_overflow_ensures_part12
+two CVC5+Z3 typed_checked_mul_i64_assert_rte_signed_overflow_3_part2
+two CVC5+Z3 typed_checked_mul_i64_assert_rte_signed_overflow_4_part1
+two CVC5+Z3 typed_checked_mul_i64_assert_rte_signed_overflow_4_part5
+two CVC5+Z3 typed_checked_mul_i64_fits_ensures_2_part02
+two CVC5+Z3 typed_checked_mul_i64_fits_ensures_part02
+two CVC5+Z3 typed_checked_mul_isize_assert_rte_signed_overflow_3_part2
+two CVC5+Z3 typed_checked_mul_isize_assert_rte_signed_overflow_4_part1
+two CVC5+Z3 typed_checked_mul_isize_assert_rte_signed_overflow_4_part5
+two CVC5+Z3 typed_checked_mul_isize_no_overflow_ensures_2_part02
+two CVC5+Z3 typed_checked_mul_isize_no_overflow_ensures_part02
 two CVC5+Z3 typed_checked_mul_no_overflow_ensures_part3
 two CVC5+Z3 typed_checked_mul_overflow_ensures_part3
 two CVC5+Z3 typed_checked_mul_u64_no_overflow_ensures_part3

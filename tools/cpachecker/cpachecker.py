@@ -345,6 +345,9 @@ UNDECIDED = {
     ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_u32'): 'VERIFY-235',
     ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_u64'): 'VERIFY-235',
     ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_isize'): 'VERIFY-235',
+    # The product at i64 is the one at isize where CPAchecker runs, x86-64.
+    ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_i64'): 'VERIFY-399',
+    ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_i64'): 'VERIFY-399',
     ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc_zero'): 'VERIFY-242',
     ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc_aligned_zero'): 'VERIFY-242',
     ('tools/cbmc/pool.c', 'release', 'harness_pool_get_const'): 'VERIFY-242',

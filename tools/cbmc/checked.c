@@ -12,8 +12,8 @@
  * result fits its type, and then stores it.
  *
  * Division and modulo: the function returns false exactly where C leaves
- * the operation undefined, a zero divisor, and for isize the quotient of
- * CANON_ISIZE_MIN by -1 and the remainder of the same, and CBMC's checks
+ * the operation undefined, a zero divisor, and for isize and i64 the quotient
+ * of the least value by -1 and the remainder of the same, and CBMC's checks
  * find no division by zero nor overflow on any input. The quotient and
  * remainder it then stores are C's own operators', which the harnesses do
  * not derive a second time.
@@ -32,6 +32,7 @@ u32 nondet_u32(void);
 u64 nondet_u64(void);
 usize nondet_usize(void);
 isize nondet_isize(void);
+i64 nondet_i64(void);
 
 typedef unsigned __int128 u128;
 typedef __int128 i128;
@@ -95,6 +96,15 @@ void harness_checked_add_isize(void)
     __CPROVER_assert(!ok || (i128)r == e, "the sum, when it fits");
 }
 
+void harness_checked_add_i64(void)
+{
+    i64 a = nondet_i64(), b = nondet_i64(), r = nondet_i64();
+    bool ok = checked_add_i64(a, b, &r);
+    i128 e = (i128)a + (i128)b;
+    __CPROVER_assert(ok == (e >= CANON_I64_MIN && e <= CANON_I64_MAX), "true exactly when the sum fits");
+    __CPROVER_assert(!ok || (i128)r == e, "the sum, when it fits");
+}
+
 /* ---- subtraction ------------------------------------------------------- */
 
 void harness_checked_sub(void)
@@ -148,6 +158,15 @@ void harness_checked_sub_isize(void)
     bool ok = checked_sub_isize(a, b, &r);
     i128 e = (i128)a - (i128)b;
     __CPROVER_assert(ok == (e >= CANON_ISIZE_MIN_W && e <= CANON_ISIZE_MAX_W), "true exactly when the difference fits");
+    __CPROVER_assert(!ok || (i128)r == e, "the difference, when it fits");
+}
+
+void harness_checked_sub_i64(void)
+{
+    i64 a = nondet_i64(), b = nondet_i64(), r = nondet_i64();
+    bool ok = checked_sub_i64(a, b, &r);
+    i128 e = (i128)a - (i128)b;
+    __CPROVER_assert(ok == (e >= CANON_I64_MIN && e <= CANON_I64_MAX), "true exactly when the difference fits");
     __CPROVER_assert(!ok || (i128)r == e, "the difference, when it fits");
 }
 
@@ -207,6 +226,15 @@ void harness_checked_mul_isize(void)
     __CPROVER_assert(!ok || (i128)r == e, "the product, when it fits");
 }
 
+void harness_checked_mul_i64(void)
+{
+    i64 a = nondet_i64(), b = nondet_i64(), r = nondet_i64();
+    bool ok = checked_mul_i64(a, b, &r);
+    i128 e = (i128)a * (i128)b;
+    __CPROVER_assert(ok == (e >= CANON_I64_MIN && e <= CANON_I64_MAX), "true exactly when the product fits");
+    __CPROVER_assert(!ok || (i128)r == e, "the product, when it fits");
+}
+
 /* ---- division and modulo ----------------------------------------------- */
 
 void harness_checked_div(void)
@@ -246,6 +274,13 @@ void harness_checked_div_isize(void)
                      "false exactly when the divisor is 0, or the quotient is -CANON_ISIZE_MIN");
 }
 
+void harness_checked_div_i64(void)
+{
+    i64 a = nondet_i64(), b = nondet_i64(), r = nondet_i64();
+    __CPROVER_assert(checked_div_i64(a, b, &r) == (b != 0 && !(a == CANON_I64_MIN && b == -1)),
+                     "false exactly when the divisor is 0, or the quotient is -CANON_I64_MIN");
+}
+
 void harness_checked_mod(void)
 {
     usize a = nondet_usize(), b = nondet_usize(), r = nondet_usize();
@@ -281,6 +316,13 @@ void harness_checked_mod_isize(void)
     isize a = nondet_isize(), b = nondet_isize(), r = nondet_isize();
     __CPROVER_assert(checked_mod_isize(a, b, &r) == (b != 0 && !(a == CANON_ISIZE_MIN && b == -1)),
                      "false exactly when the divisor is 0, or the quotient is -CANON_ISIZE_MIN");
+}
+
+void harness_checked_mod_i64(void)
+{
+    i64 a = nondet_i64(), b = nondet_i64(), r = nondet_i64();
+    __CPROVER_assert(checked_mod_i64(a, b, &r) == (b != 0 && !(a == CANON_I64_MIN && b == -1)),
+                     "false exactly when the divisor is 0, or the quotient is -CANON_I64_MIN");
 }
 
 /* False: 200 + 100 does not fit a u8. */

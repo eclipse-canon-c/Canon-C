@@ -106,14 +106,12 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/primitives/checked.h"
-        # WP is expected to leave exactly 2 goals unproven:
-        #   typed_checked_add_overflow_ensures
-        #   typed_checked_add_u64_overflow_ensures
-        # Both are 64-bit unsigned add wraparound assertions that the
-        # triple-prover setup (Alt-Ergo 2.6.3 + Z3 4.15.2 + CVC5 1.2.1)
-        # cannot discharge in WP's integer memory model. They are
-        # discharged manually by a modular-arithmetic argument recorded
-        # in docs/verification.md under "Manually discharged goals".
+        # WP is expected to prove every goal, since VERIFY-399. Until then it
+        # left two, typed_checked_add_overflow_ensures and
+        # typed_checked_add_u64_overflow_ensures: the functions asked whether
+        # the sum had wrapped, which WP cannot say of 64 bits (VERIFY-002),
+        # and now ask whether it fits. docs/verification.md has the argument
+        # they had, under "Manually discharged goals".
         # (2026-07-16 retrofit): Unknown is now pooled with Timeout (the
         # documented oscillation class), Failed is gated explicitly at
         # zero, and the Proved line is a hard pin — house style.
@@ -145,7 +143,7 @@ jobs:
           INVALID_COUNT=$(grep -cE "^\\[wp\\] \\[Invalid\\]" wp_output.txt || true)
           STEPOUT_COUNT=$(grep -cE "^\\[wp\\] \\[Stepout\\]" wp_output.txt || true)
           UNPROVED_COUNT=$((TIMEOUT_COUNT + UNKNOWN_COUNT))
-          EXPECTED_UNPROVED=2
+          EXPECTED_UNPROVED=0
           echo "  Timeouts: ${TIMEOUT_COUNT}"
           echo "  Unknown:  ${UNKNOWN_COUNT}"
           echo "  Failed:   ${FAILED_COUNT}"
@@ -178,9 +176,9 @@ jobs:
           fi
           # Gate 0 — pinned goal surface.
           PROVED_COUNT=$(echo "${PROVED_LINE}" | grep -oP '\d+ / \d+' | head -1 || true)
-          if [ "${PROVED_COUNT}" != "1753 / 1755" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 1753 / 1755)."
-            echo "      The goal surface drifted — reclassify in VERIFY-002,"
+          if [ "${PROVED_COUNT}" != "768 / 768" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 768 / 768)."
+            echo "      The goal surface drifted — reclassify in VERIFY-399,"
             echo "      then ratchet this pin and the expected count together"
             echo "      in one acknowledged commit."
             exit 1
@@ -188,23 +186,11 @@ jobs:
           # Gate 2 — exact count.
           if [ "${UNPROVED_COUNT}" -ne "${EXPECTED_UNPROVED}" ]; then
             echo "FAIL: unexpected number of unproved goals."
-            echo "      Expected exactly ${EXPECTED_UNPROVED} (the manually discharged goals)."
-            echo "      See docs/verification.md for details."
+            echo "      Expected none (VERIFY-399):"
+            grep -E "^\[wp\] \[(Timeout|Unknown)\]" wp_output.txt || true
             exit 1
           fi
-          # Gate 3 — by-name roll-call.
-          EXPECTED_GOAL_1="typed_checked_add_overflow_ensures"
-          EXPECTED_GOAL_2="typed_checked_add_u64_overflow_ensures"
-          if ! grep -qE "\[(Timeout|Unknown)\].*${EXPECTED_GOAL_1}" wp_output.txt; then
-            echo "FAIL: expected residual ${EXPECTED_GOAL_1} not observed."
-            exit 1
-          fi
-          if ! grep -qE "\[(Timeout|Unknown)\].*${EXPECTED_GOAL_2}" wp_output.txt; then
-            echo "FAIL: expected residual ${EXPECTED_GOAL_2} not observed."
-            exit 1
-          fi
-          echo "PASS: WP discharged all goals automatically except the 2 manually"
-          echo "      verified obligations documented in docs/verification.md."
+          echo "PASS: WP proved every goal."
           echo "==============================================="
       - name: Upload WP proof output (checked.h)
         if: always()
@@ -749,12 +735,13 @@ jobs:
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/primitives/ptr.h"
         # ptr.h uses Typed+Cast memory model for the same reason as
-        # compare.h. Expected result: 1966 / 1972 (1954 / 1960 before VERIFY-059) proved (VERIFY-039 G14
-        # to G17), exactly 6 unproved, all true: checked.h's overflow
-        # postconditions (2), align_up's and align_down's formulas (2),
-        # align_padding's formula and ptr_align_padding's bound (2). Any
+        # compare.h. Expected result: 981 / 985 (1954 / 1960 before VERIFY-059) proved (VERIFY-039 G14
+        # to G17, VERIFY-399), exactly 4 unproved, all true: align_up's and
+        # align_down's formulas (2), align_padding's formula and
+        # ptr_align_padding's bound (2); checked.h's overflow postconditions
+        # were two more until VERIFY-399. Any
         # deviation is a regression and fails the job. 1959 / 1975 and 16
-        # until then: the handler pair (G14), ptr_align_up's and
+        # until G17: the handler pair (G14), ptr_align_up's and
         # ptr_align_padding's calls (G16) and the six part2s of
         # ptr_align_up's and ptr_align_down's nonnull ensures (VERIFY-026,
         # VERIFY-027, G16) closed.
@@ -799,7 +786,7 @@ jobs:
           INVALID_COUNT=$(grep -cE "^\\[wp\\] \\[Invalid\\]" wp_ptr_output.txt || true)
           STEPOUT_COUNT=$(grep -cE "^\\[wp\\] \\[Stepout\\]" wp_ptr_output.txt || true)
           UNPROVED_COUNT=$((TIMEOUT_COUNT + UNKNOWN_COUNT))
-          EXPECTED_UNPROVED=6   # VERIFY-039 G14 to G17 predicted: 16 -> 6
+          EXPECTED_UNPROVED=4   # VERIFY-399: 6 -> 4, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-039 G14 to G17 predicted: 16 -> 6)
           echo "  Timeouts: ${TIMEOUT_COUNT}"
           echo "  Unknown:  ${UNKNOWN_COUNT}"
           echo "  Failed:   ${FAILED_COUNT}"
@@ -834,8 +821,8 @@ jobs:
           # (1959 / 1975 before).
           # VERIFY-058 predicted: +2 goals, the in_object calls in ptr_elem and ptr_elem_const, all proved (1952 / 1958 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (1954 / 1960 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
-          if [ "${PROVED_COUNT}" != "1966 / 1972" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 1966 / 1972)."
+          if [ "${PROVED_COUNT}" != "981 / 985" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 981 / 985)."
             echo "      The goal surface drifted — reclassify in VERIFY-006"
             echo "      (VERIFY-039 for the alignment parts), then ratchet"
             echo "      this pin, EXPECTED_UNPROVED, and CHECKS together in"
@@ -853,8 +840,6 @@ jobs:
             exit 1
           fi
           CHECKS=(
-            "typed_cast_checked_add_overflow_ensures"
-            "typed_cast_checked_add_u64_overflow_ensures"
             "typed_cast_align_up_ensures"
             "typed_cast_align_down_ensures"
             "typed_cast_align_padding_ensures"
@@ -877,7 +862,7 @@ jobs:
             echo "      Prover AVAILABILITY is what matters, and it is hard-"
             echo "      gated in .github/actions/framac-setup."
           fi
-          echo "PASS: WP discharged all goals automatically except the 6"
+          echo "PASS: WP discharged all goals automatically except the 4"
           echo "      documented unproved goals, all true: VERIFY-006's and"
           echo "      VERIFY-039's batch 6."
           echo "==============================================="
@@ -1095,9 +1080,9 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/memory.h"
-        # memory.h — Typed+Cast. Expected: 2910 / 2941 (2844 / 2875 before VERIFY-059) proved, exactly 31
-        # unproved (VERIFY-008, VERIFY-039 G14 to G18): 14 inherited from
-        # the substrate (checked.h 2, ptr.h 4, slice.h's memcmp
+        # memory.h — Typed+Cast. Expected: 1925 / 1954 (2844 / 2875 before VERIFY-059) proved, exactly 29
+        # unproved (VERIFY-008, VERIFY-039 G14 to G18, VERIFY-399): 12
+        # inherited from the substrate (ptr.h 4, slice.h's memcmp
         # danglingness 8) + 17 own: \fresh and \freeable, which WP does
         # not implement (3); bitwise alignment (6), and mem_is_aligned's
         # two, which need a result ptr_is_aligned's contract omits (2);
@@ -1152,7 +1137,7 @@ jobs:
           INVALID_COUNT=$(grep -cE "^\\[wp\\] \\[Invalid\\]" wp_memory_output.txt || true)
           STEPOUT_COUNT=$(grep -cE "^\\[wp\\] \\[Stepout\\]" wp_memory_output.txt || true)
           UNPROVED_COUNT=$((TIMEOUT_COUNT + UNKNOWN_COUNT))
-          EXPECTED_UNPROVED=31   # VERIFY-039 G18 predicted: 33 -> 31 (G14 to G17 predicted: 48 -> 33; VERIFY-036 F1 ratchet, CI #1326: 48, was 49)
+          EXPECTED_UNPROVED=29   # VERIFY-399: 31 -> 29, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-039 G18 predicted: 33 -> 31 (G14 to G17 predicted: 48 -> 33; VERIFY-036 F1 ratchet, CI #1326: 48, was 49))
           echo "  Timeouts: ${TIMEOUT_COUNT}"
           echo "  Unknown:  ${UNKNOWN_COUNT}"
           echo "  Failed:   ${FAILED_COUNT}"
@@ -1191,8 +1176,8 @@ jobs:
           # -> 31, all proved (2848 / 2879 before).
           # VERIFY-058 predicted: +2 goals, ptr.h's two in_object calls, all proved (2842 / 2873 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (2844 / 2875 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
-          if [ "${PROVED_COUNT}" != "2910 / 2941" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 2910 / 2941)."
+          if [ "${PROVED_COUNT}" != "1925 / 1954" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 1925 / 1954)."
             echo "      The goal surface drifted — reclassify in VERIFY-008,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1210,8 +1195,6 @@ jobs:
             exit 1
           fi
           CHECKS=(
-            "typed_cast_checked_add_overflow_ensures"
-            "typed_cast_checked_add_u64_overflow_ensures"
             "typed_cast_align_up_ensures"
             "typed_cast_align_down_ensures"
             "typed_cast_align_padding_ensures"
@@ -1299,8 +1282,8 @@ jobs:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/arena.h"
-        # arena.h — Typed+Cast. Expected: 3591 / 3624 (3525 / 3558 before VERIFY-059) proved, exactly 33
-        # unproved (VERIFY-009, VERIFY-039 G14 to G18): 31 inherited
+        # arena.h — Typed+Cast. Expected: 2606 / 2637 (3525 / 3558 before VERIFY-059) proved, exactly 31
+        # unproved (VERIFY-009, VERIFY-039 G14 to G18, VERIFY-399): 29 inherited
         # (memory.h's full surface) + 2 own (arena_alloc_zero's and
         # arena_alloc_aligned_zero's third postcondition, VERIFY-039 G4).
         # At VERIFY-009: 3496 / 3575 and 79, 43 inherited + 48 own
@@ -1353,7 +1336,7 @@ jobs:
           INVALID_COUNT=$(grep -cE "^\\[wp\\] \\[Invalid\\]" wp_arena_output.txt || true)
           STEPOUT_COUNT=$(grep -cE "^\\[wp\\] \\[Stepout\\]" wp_arena_output.txt || true)
           UNPROVED_COUNT=$((TIMEOUT_COUNT + UNKNOWN_COUNT))
-          EXPECTED_UNPROVED=33   # VERIFY-039 G18 predicted: 35 -> 33 (G14 to G17 predicted: 50 -> 35; G3 ratchet, CI #1344: 50 as at G2; G3 predicted 48; G2: 56, F4: 72, F3: 76, F5: 78, F1: 79)
+          EXPECTED_UNPROVED=31   # VERIFY-399: 33 -> 31, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-039 G18 predicted: 35 -> 33 (G14 to G17 predicted: 50 -> 35; G3 ratchet, CI #1344: 50 as at G2; G3 predicted 48; G2: 56, F4: 72, F3: 76, F5: 78, F1: 79))
           echo "  Timeouts: ${TIMEOUT_COUNT}"
           echo "  Unknown:  ${UNKNOWN_COUNT}"
           echo "  Failed:   ${FAILED_COUNT}"
@@ -1394,8 +1377,8 @@ jobs:
           # -> 31, all proved (3523 / 3556 before).
           # VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (3517 / 3550 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (3525 / 3558 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
-          if [ "${PROVED_COUNT}" != "3591 / 3624" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 3591 / 3624)."
+          if [ "${PROVED_COUNT}" != "2606 / 2637" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 2606 / 2637)."
             echo "      The goal surface drifted — reclassify in VERIFY-009,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1413,8 +1396,6 @@ jobs:
             exit 1
           fi
           CHECKS=(
-            "typed_cast_checked_add_overflow_ensures"
-            "typed_cast_checked_add_u64_overflow_ensures"
             "typed_cast_align_up_ensures"
             "typed_cast_align_down_ensures"
             "typed_cast_align_padding_ensures"
@@ -1504,14 +1485,14 @@ jobs:
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/pool.h"
         # pool.h — Typed+Cast. Expected: the Proved line and
-        # EXPECTED_UNPROVED pinned below: 4096 / 4129 and 33, all inherited,
-        # as VERIFY-385's push measured (pinned by VERIFY-386); 4084 / 4118
+        # EXPECTED_UNPROVED pinned below: 3111 / 3142 and 31, all inherited,
+        # since VERIFY-399 (4096 / 4129 and 33 before it); 4084 / 4118
         # and 34 since VERIFY-376 (12 goals added), 4072 / 4106 since
         # VERIFY-363 (5 goals added, all proved); 4067 / 4101 and 34 since
         # VERIFY-059 (12 goals added); 4055 / 4089 and 34 since
         # VERIFY-058 (19 goals added); 4036 / 4070 and 34 since the
         # VERIFY-008 overlap fix (4042 / 4076 since VERIFY-039 G18)
-        # (VERIFY-010): 33 inherited from the substrate
+        # (VERIFY-010): 33 inherited from the substrate then
         # + 1 own; G18 added pool_alloc_zero's and the two try wrappers'
         # postconditions, all proved (since G14 to G17: 3998 / 4034 and 36,
         # 35 inherited; since G7: 3994 / 4045 and 51, 50 inherited). Any
@@ -1566,7 +1547,7 @@ jobs:
           INVALID_COUNT=$(grep -cE "^\\[wp\\] \\[Invalid\\]" wp_pool_output.txt || true)
           STEPOUT_COUNT=$(grep -cE "^\\[wp\\] \\[Stepout\\]" wp_pool_output.txt || true)
           UNPROVED_COUNT=$((TIMEOUT_COUNT + UNKNOWN_COUNT))
-          EXPECTED_UNPROVED=33   # VERIFY-385 measured: 34 -> 33, pool_init's division bound proved (VERIFY-039 G18 predicted: 36 -> 34; G14 to G17 predicted: 51 -> 36; G7 predicted: 52 -> 51; G5, CI #1349: 52; G3 ratchet, CI #1344: 59; G3 predicted 57; G2: 65, F4: 81, F3: 85, F6: 87, F5: 89, F2: 90, F1: 91)
+          EXPECTED_UNPROVED=31   # VERIFY-399: 33 -> 31, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-385 measured: 34 -> 33, pool_init's division bound proved (VERIFY-039 G18 predicted: 36 -> 34; G14 to G17 predicted: 51 -> 36; G7 predicted: 52 -> 51; G5, CI #1349: 52; G3 ratchet, CI #1344: 59; G3 predicted 57; G2: 65, F4: 81, F3: 85, F6: 87, F5: 89, F2: 90, F1: 91))
           echo "  Timeouts: ${TIMEOUT_COUNT}"
           echo "  Unknown:  ${UNKNOWN_COUNT}"
           echo "  Failed:   ${FAILED_COUNT}"
@@ -1612,8 +1593,8 @@ jobs:
           # VERIFY-385 changed this unit's goals: pool_reset and pool_reset_secure leave the arena alone,
           # and pool_invariant asks that it still holds the region. Its push measured them, and VERIFY-386
           # pins them: 31 goals fewer, and pool_init's division bound proved (4084 / 4118 before).
-          if [ "${PROVED_COUNT}" != "4096 / 4129" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 4096 / 4129)."
+          if [ "${PROVED_COUNT}" != "3111 / 3142" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 3111 / 3142)."
             echo "      The goal surface drifted — reclassify in VERIFY-010,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1631,8 +1612,6 @@ jobs:
             exit 1
           fi
           CHECKS=(
-            "typed_cast_checked_add_overflow_ensures"
-            "typed_cast_checked_add_u64_overflow_ensures"
             "typed_cast_align_up_ensures"
             "typed_cast_align_down_ensures"
             "typed_cast_align_padding_ensures"
@@ -1749,9 +1728,9 @@ jobs:
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/region.h"
         # region.h — Typed+Cast, 120s / -wp-split, in its own isolated job.
-        # Expected: 3774 / 3810 proved, exactly 36 unproved (VERIFY-011,
-        # VERIFY-039 G14 to G20, VERIFY-385, pinned by VERIFY-386; 3717 / 3756
-        # and 39 before): 33 inherited (arena.h's full surface,
+        # Expected: 2789 / 2823 proved, exactly 34 unproved (VERIFY-011,
+        # VERIFY-039 G14 to G20, VERIFY-385, VERIFY-399; 3774 / 3810
+        # and 36 before): 31 inherited (arena.h's full surface,
         # two-hop transitive) + 3 region.h-own: region_begin's invariant,
         # and in region_end the check that a hook is a valid function and
         # its loop's invariant after a hook, each true for every
@@ -1821,7 +1800,7 @@ jobs:
           INVALID_COUNT=$(grep -cE "^\\[wp\\] \\[Invalid\\]" wp_region_output.txt || true)
           STEPOUT_COUNT=$(grep -cE "^\\[wp\\] \\[Stepout\\]" wp_region_output.txt || true)
           UNPROVED_COUNT=$((TIMEOUT_COUNT + UNKNOWN_COUNT))
-          EXPECTED_UNPROVED=36   # VERIFY-387's probe measured: 37 -> 36, region_end's variant for the calls that end; VERIFY-385 measured: 39 -> 37, no store to a slot after its hook (VERIFY-039 G19 and G20 predicted: 56 -> 39; G18 predicted: 58 -> 56; G14 to G17 predicted: 73 -> 58; G3 ratchet, CI #1344: 73 as at G2; G3 predicted 71; G2: 79, F4: 95, F3: 99, F5: 101, F1: 102)
+          EXPECTED_UNPROVED=34   # VERIFY-399: 36 -> 34, checked.h's at i64 more, at isize fewer, checked_add's two proved (VERIFY-387's probe measured: 37 -> 36, region_end's variant for the calls that end; VERIFY-385 measured: 39 -> 37, no store to a slot after its hook (VERIFY-039 G19 and G20 predicted: 56 -> 39; G18 predicted: 58 -> 56; G14 to G17 predicted: 73 -> 58; G3 ratchet, CI #1344: 73 as at G2; G3 predicted 71; G2: 79, F4: 95, F3: 99, F5: 101, F1: 102))
           echo "  Timeouts: ${TIMEOUT_COUNT}"
           echo "  Unknown:  ${UNKNOWN_COUNT}"
           echo "  Failed:   ${FAILED_COUNT}"
@@ -1870,8 +1849,8 @@ jobs:
           # Its push measured them, and VERIFY-386 pins them: 12 goals more, and the two stores to the slot
           # after a hook, which WP left open, are no more (3717 / 3756 before).
           # VERIFY-394 pins what VERIFY-387's probe measured with the option above: one goal more proved (3735 / 3772 before).
-          if [ "${PROVED_COUNT}" != "3774 / 3810" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 3774 / 3810)."
+          if [ "${PROVED_COUNT}" != "2789 / 2823" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 2789 / 2823)."
             echo "      The goal surface drifted — reclassify in VERIFY-011,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1889,8 +1868,6 @@ jobs:
             exit 1
           fi
           CHECKS=(
-            "typed_cast_checked_add_overflow_ensures"
-            "typed_cast_checked_add_u64_overflow_ensures"
             "typed_cast_align_up_ensures"
             "typed_cast_align_down_ensures"
             "typed_cast_align_padding_ensures"
@@ -2152,8 +2129,8 @@ jobs:
           echo "==============================================="
           echo "  WP (arena.h, ${MACHDEP}) exit status: ${WP_EXIT}"
           echo "  MODE: ENFORCED — gate is SET EQUALITY with the 64-bit residuals."
-          echo "  64-bit baseline for comparison: 3591 / 3624 proved,"
-          echo "  33 residuals (VERIFY-009, ratcheted by VERIFY-023, VERIFY-036 F1, F3, F4, F5 and VERIFY-039 G2; G3 added three proved goals; G14 to G17 closed fifteen; G18 two)."
+          echo "  64-bit baseline for comparison: 2606 / 2637 proved,"
+          echo "  31 residuals (VERIFY-009, ratcheted by VERIFY-023, VERIFY-036 F1, F3, F4, F5 and VERIFY-039 G2; G3 added three proved goals; G14 to G17 closed fifteen; G18 two; VERIFY-399 two)."
           echo "==============================================="
 
           PROVED_LINE=$(grep -E "^\[wp\] Proved goals:" wp_arena32_output.txt || true)
@@ -2191,8 +2168,6 @@ jobs:
           # The 64-bit roll-call is indented to stay inside this YAML block
           # scalar; sed strips the indent so the two files compare cleanly.
           sed 's/^[[:space:]]*//' > res64.txt << 'BASELINE_EOF'
-          typed_cast_checked_add_overflow_ensures
-          typed_cast_checked_add_u64_overflow_ensures
           typed_cast_align_up_ensures
           typed_cast_align_down_ensures
           typed_cast_align_padding_ensures
@@ -2315,8 +2290,8 @@ jobs:
           # -> 31, all proved (3523 / 3556 before).
           # VERIFY-058 predicted: +8 goals, ptr.h's two in_object calls and arena.h's six, all proved (3517 / 3550 before), held at runs 1 and 2 (a32639e, 6102084), enforced from run 3.
           # VERIFY-059 predicted: +12 goals, ptr_in_range's and ptr_range_in_range's result postconditions, all proved (3525 / 3558 before), held at runs 1 and 2 (afabc7d, db4509d), enforced from run 3.
-          if [ "${PROVED_COUNT}" != "3591 / 3624" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 3591 / 3624)."
+          if [ "${PROVED_COUNT}" != "2606 / 2637" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 2606 / 2637)."
             echo "      If arena's 64-bit pin also moved, ratchet BOTH jobs"
             echo "      and this job's embedded baseline in one commit."
             FAILURES=$((FAILURES + 1))
@@ -2336,7 +2311,7 @@ jobs:
 
           if [ "${FAILURES}" -eq 0 ]; then
             echo "PASS: arena.h proves identically at 32-bit and 64-bit —"
-            echo "      3537/3570, 33 residuals, same 33 names, zero delta."
+            echo "      the same proved line and the same residuals by name."
             echo "      Machdep control established. Tier 1's minimum width"
             echo "      is evidenced, not asserted."
           else

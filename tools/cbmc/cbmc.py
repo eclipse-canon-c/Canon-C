@@ -18,7 +18,8 @@ there, not from its `ensures` nor its code (each file says how):
 
     tools/cbmc/bits.c      core/primitives/bits.h's eighteen functions
                            (VERIFY-214)
-    tools/cbmc/checked.c   core/primitives/checked.h's thirty (VERIFY-215)
+    tools/cbmc/checked.c   core/primitives/checked.h's thirty-five (VERIFY-215,
+                           the five at i64 VERIFY-399)
     tools/cbmc/saturating.c
                            core/primitives/saturating.h's thirty
                            (VERIFY-311)
@@ -526,6 +527,9 @@ UNDECIDED = {
     ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_u64'): 'VERIFY-215',
     ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_isize'): 'VERIFY-215',
     ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_isize'): 'VERIFY-215',
+    # At i64 as at isize: neither Z3 nor MiniSat in 11 minutes.
+    ('tools/cbmc/checked.c', 'builtins', 'harness_checked_mul_i64'): 'VERIFY-399',
+    ('tools/cbmc/checked.c', 'fallback', 'harness_checked_mul_i64'): 'VERIFY-399',
     # The 64-bit products: neither MiniSat in 5 minutes nor Z3 in 10.
     ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_u64'): 'VERIFY-311',
     ('tools/cbmc/saturating.c', 'portable', 'harness_saturating_mul_usize'): 'VERIFY-311',

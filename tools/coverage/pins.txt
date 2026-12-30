@@ -18,7 +18,7 @@ core/arena.h                                     59        66  MCDC-003
 core/memory.h                                   111       126  MCDC-001
 core/pool.h                                      66        76  MCDC-004
 core/primitives/bits.h                           52        52  -
-core/primitives/checked.h                        96        96  -
+core/primitives/checked.h                        92        92  -
 core/primitives/compare.h                         8         8  -
 core/primitives/contract.h                        2         4  VERIFY-382
 core/primitives/lifetime.h                        1         2  MCDC-013

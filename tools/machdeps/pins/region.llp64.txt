@@ -7,7 +7,8 @@
 # VERIFY-390 predicts 4 goals more, all proved (3731 / 3768 before).
 # VERIFY-394 predicts one goal more proved, region_end's variant for the calls that end (3735 / 3772 before).
 # VERIFY-396 predicts 38 goals more, all proved (3736 / 3772 before).
-proved 3774 / 3810
+# VERIFY-399 predicts 987 goals fewer, 34 left where 36 were (3774 / 3810 before).
+proved 2789 / 2823
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures
@@ -15,8 +16,6 @@ typed_cast_arena_alloc_aligned_zero_ensures_3_part1
 typed_cast_arena_alloc_zero_ensures_3_part1
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2
-typed_cast_checked_add_overflow_ensures
-typed_cast_checked_add_u64_overflow_ensures
 typed_cast_mem_align_normal_ensures_2_part3
 typed_cast_mem_align_normal_ensures_part3
 typed_cast_mem_align_to_normal_ensures_2_part3

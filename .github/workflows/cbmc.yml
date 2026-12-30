@@ -17,6 +17,8 @@ name: "18 · CBMC"
 # the wider multiplications with Ubuntu's Z3, which decides them in
 # seconds, as the author chose (2026-12-09); four that no solver tried
 # decides in minutes are not run, each named in cbmc.py's UNDECIDED.
+# VERIFY-399: and the five at i64, the product left out on both paths as
+# isize's is.
 # VERIFY-216 ('42, its third part): compare.h's twenty-four comparators,
 # each result against the order it promises, -1, 0 or 1, for every pair of
 # values, the floats' NaN after every number by CBMC's own test of NaN

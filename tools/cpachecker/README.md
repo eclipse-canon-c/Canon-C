@@ -11,7 +11,7 @@ runs it on the harnesses CBMC checks, unchanged (VERIFY-229 to VERIFY-247).
 | unit | header | path | job |
 |------|--------|------|-----|
 | `tools/cbmc/bits.c` | `core/primitives/bits.h`, eighteen functions | `fallback`: `-DCANON_BITS_FORCE_FALLBACK`, the portable code WP proves; `builtins`: GCC's `__builtin_popcountll`, `_clzll`, `_ctzll` and `_bswap16` to `_bswap64` | `cpachecker-bits`: `fallback` held; `builtins` held (VERIFY-236), but seven set aside |
-| `tools/cbmc/checked.c` | `core/primitives/checked.h`, thirty functions | `fallback`: `-DCANON_CHECKED_FORCE_FALLBACK`, the portable code WP proves; `builtins`: GCC's `__builtin_add_overflow`, `_sub_overflow` and `_mul_overflow` | `cpachecker-checked`: `fallback` held (VERIFY-232), but three undecided; `builtins` held (VERIFY-236), but four undecided |
+| `tools/cbmc/checked.c` | `core/primitives/checked.h`, thirty-five functions | `fallback`: `-DCANON_CHECKED_FORCE_FALLBACK`, the portable code WP proves; `builtins`: GCC's `__builtin_add_overflow`, `_sub_overflow` and `_mul_overflow` | `cpachecker-checked`: `fallback` held (VERIFY-232), but four undecided; `builtins` held (VERIFY-236), but five undecided |
 | `tools/cbmc/compare.c` | `core/primitives/compare.h`, twenty-four functions | `portable`: its one path, no builtin | `cpachecker-compare`, held (VERIFY-234) |
 | `tools/cbmc/ptr.c` | `core/primitives/ptr.h`, twenty-one functions | `portable`: its one path | `cpachecker-ptr`, held (VERIFY-241) |
 | `tools/cbmc/contract.c` | `core/primitives/contract.h`, three functions | `hosted`; `freestanding`: `-DCANON_FREESTANDING`, without `contract_default_handler` or its harness | `cpachecker-contract`, held (VERIFY-241), but three overflow runs left out |
@@ -210,7 +210,9 @@ a 128-bit product, the three CBMC leaves undecided too (VERIFY-215,
 VERIFY-231); and on GCC's builtins those three and
 `harness_checked_mul_u32`, through `__builtin_mul_overflow`, UNKNOWN
 there at 900 s (VERIFY-235), of which CBMC leaves
-`harness_checked_mul_isize` undecided (VERIFY-236, the author's choice).
+`harness_checked_mul_isize` undecided (VERIFY-236, the author's choice);
+and `harness_checked_mul_i64` on both paths, the same product as `isize`'s
+where CPAchecker runs, and undecided by CBMC too (VERIFY-399).
 On `release`, `arena.c`'s `harness_arena_alloc_zero` and
 `harness_arena_alloc_aligned_zero` and `pool.c`'s
 `harness_pool_get_const`, "incomplete analysis" within 8 s in both

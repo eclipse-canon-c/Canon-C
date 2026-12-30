@@ -1151,7 +1151,7 @@ static void test_contracts_fire(void)
                  "mem_copy_bytes: regions overlap — use mem_move_bytes");
     EXPECT_FIRES((void)mem_move_bytes(bytes_from(b, 3u), cbytes_from(a, 4u)),
                  "mem_move_bytes: dest smaller than src");
-#ifndef NDEBUG    /* checked.h asks it of its thirty functions, in a debug build */
+#ifndef NDEBUG    /* checked.h asks it in each of its functions, in a debug build */
     EXPECT_FIRES((void)checked_add(1u, 2u, FIRES_NULL(usize*)),
                  "checked: result pointer must not be NULL");
 #endif

@@ -1248,7 +1248,8 @@ For what Canon-C intentionally omits, established C libraries exist:
 > below; and in `util/`, `crc.h`, `random.h` and `util/str/`'s five. They
 > call nothing but those five functions and the compiler's helpers: at
 > i386, `checked_div_u64` and `checked_mod_u64` call `__udivdi3` and
-> `__umoddi3`, and `saturating_mul_u64` and `saturating_mul_i64`
+> `__umoddi3`, `checked_div_i64` and `checked_mod_i64` `__divdi3` and
+> `__moddi3`, and `saturating_mul_u64` and `saturating_mul_i64`
 > `__udivdi3` and `__divdi3`; with GCC, `bits_popcount` calls
 > `__popcountdi2` where the target has no popcount instruction (x86-64's
 > baseline, i386), and at i386 `bits_ctz` calls `__ctzdi2`. Link libgcc,
@@ -1394,7 +1395,7 @@ configuration not listed in these documents is not checked.
   units at ten machine models; each of compare.h's 24 comparators proved a
   total order, of its code (VERIFY-084); Coq for the twelve goals of bits.h
   the provers leave; CBMC on core/primitives/'s functions, bits.h's
-  eighteen, checked.h's thirty, saturating.h's thirty but its four 64-bit
+  eighteen, checked.h's thirty-five, saturating.h's thirty but its four 64-bit
   products, which no solver tried decides in minutes (VERIFY-311),
   compare.h's twenty-four, ptr.h's
   twenty-one, contract.h's three and lifetime.h's ids, each against what

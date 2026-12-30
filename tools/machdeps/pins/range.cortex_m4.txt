@@ -2,9 +2,8 @@
 # the Cortex-M4 class ('18, VERIFY-212).
 # What 10 #17, #18 and #19 gave alike.
 # The proved line, then each unproved goal (Timeout or Unknown).
-proved 2644 / 2652
-typed_checked_add_overflow_ensures
-typed_checked_add_u64_overflow_ensures
+# VERIFY-399 predicts 987 goals fewer, 6 left where 8 were (2644 / 2652 before).
+proved 1659 / 1665
 typed_option_isize_and_then_assert_rte_function_pointer
 typed_option_isize_combine_with_assert_rte_function_pointer
 typed_option_isize_eq_assert_rte_function_pointer_part2

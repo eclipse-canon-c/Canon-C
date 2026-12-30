@@ -342,3 +342,7 @@ yet (the plan, above).
   need `vsnprintf`. `data/vec/vec_fmt.h` and `data/hashmap/hashmap_fmt.h`,
   which call them, say so there with an `#error`, where the compiler named
   `<stdio.h>` missing (VERIFY-395, the author's choice of 2026-12-30).
+- **`core/primitives/checked.h`** has `checked_add_i64`, `checked_sub_i64`,
+  `checked_mul_i64`, `checked_div_i64` and `checked_mod_i64`: the five
+  operations at `i64`, on every target; of the signed types only `isize` had
+  them (VERIFY-399, the author's choice of 2026-12-30).

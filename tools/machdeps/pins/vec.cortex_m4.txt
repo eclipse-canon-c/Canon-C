@@ -5,14 +5,13 @@
 # VERIFY-376 predicts 12 goals more, all proved (5507 / 5598 before).
 # VERIFY-390 predicts 4 goals more, all proved (5519 / 5610 before).
 # VERIFY-396 predicts 38 goals more, all proved (5523 / 5614 before).
-proved 5561 / 5652
+# VERIFY-399 predicts 987 goals fewer, 89 left where 91 were (5561 / 5652 before).
+proved 4576 / 4665
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2
-typed_cast_checked_add_overflow_ensures
-typed_cast_checked_add_u64_overflow_ensures
 typed_cast_mem_align_normal_ensures_2_part3
 typed_cast_mem_align_normal_ensures_part3
 typed_cast_mem_align_to_normal_ensures_2_part3
