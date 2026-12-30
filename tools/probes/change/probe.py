@@ -23,7 +23,8 @@ VERIFY-354's for VERIFY-356.
         one; its functions, in the tree ("base") and in the copy
         ("changed"); and its change, CASE.diff, or another case's where
         "diff" names it, applied with patch -p1 to a copy of core/,
-        semantics/, data/ and vmacros/vdrivers/. "options" are options of
+        semantics/, data/, util/ and vmacros/vdrivers/. "changed" may be
+        "@lemma" alone: the file's lemmas (VERIFY-401). "options" are options of
         WP's that the copy runs with; where "diff" is empty they are the
         whole change (VERIFY-387).
 
@@ -63,10 +64,11 @@ import agreement  # noqa: E402  (the units' commands, and WP's report)
 STEPS = os.path.join(HERE, 'steps')
 CASES = os.path.join(HERE, 'cases.json')
 OUT = os.path.abspath('change_out')
-COPIED = ('core', 'semantics', 'data', 'vmacros/vdrivers')
+COPIED = ('core', 'semantics', 'data', 'util', 'vmacros/vdrivers')
 PROVERS = agreement.PROVERS
 SLOW = agreement.SLOW
 LIMIT = 60 * 60       # seconds a run
+LEMMAS = '@lemma'     # in place of functions: the lemmas that the file holds
 CUT = 3800            # the runner cuts an annotation at 4096 characters
 PRINTED = 60          # lines of an unproved goal's text
 
@@ -122,8 +124,9 @@ def wp(c, functions, root, into, prover=None, options=()):
     os.makedirs(into, exist_ok=True)
     log, report = os.path.join(into, 'wp.txt'), os.path.join(into, 'goals.json')
     cmd = ['frama-c', '-wp', '-wp-rte', '-wp-model', model,
-           '-wp-prover', prover or ','.join(PROVERS), '-wp-timeout', '120', '-wp-split',
-           '-wp-fct', ','.join(functions)]
+           '-wp-prover', prover or ','.join(PROVERS), '-wp-timeout', '120', '-wp-split']
+    # WP proves no lemma where -wp-fct names functions
+    cmd += ['-wp-prop', LEMMAS] if functions == [LEMMAS] else ['-wp-fct', ','.join(functions)]
     cmd += [] if prover else ['-wp-print']
     cmd += ['-wp-report-json', report, *agreement.EXTRA.get(unit, []), *options,
             f'-cpp-extra-args={cpp}', path]
@@ -274,7 +277,7 @@ def run(which):
         print('  another class: ' + (' '.join(f'{g} ({old[g]} to {new[g]})' for g in moved) or 'none'))
         unproved = [g for g, x in sorted(new.items()) if x == 'none']
         notice(f'change {case}',
-               f'{case}, {c["what"]}: in {c["unit"]}, {", ".join(c["changed"])}: proved {p1} / {t1}'
+               f'{case}, {c["what"]}: in {c.get("file", c["unit"])}, {", ".join(c["changed"])}: proved {p1} / {t1}'
                + (f', and {p0} / {t0} before: {p1 - p0:+d} / {t1 - t0:+d}' if base else '')
                + f'; {len(come)} goals new, {len(gone)} gone, {len(moved)} of another class; not proved '
                + (f'{len(unproved)}: ' + ' '.join(unproved) if unproved else 'none')

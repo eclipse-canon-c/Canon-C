@@ -119,5 +119,75 @@
     "unit": "frama-c-borrow",
     "base": ["borrowed_str_eq"],
     "changed": ["borrowed_str_eq"]
+  },
+  "intern-slot": {
+    "record": "VERIFY-401",
+    "what": "intern.h's search for a text's slot, a function of its own",
+    "diff": "intern-pool",
+    "unit": "frama-c-memory",
+    "file": "vmacros/vdrivers/intern_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["intern_slot_"]
+  },
+  "intern-copy": {
+    "record": "VERIFY-401",
+    "what": "the copy of a text in the arena, a function of its own",
+    "diff": "intern-pool",
+    "unit": "frama-c-memory",
+    "file": "vmacros/vdrivers/intern_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["intern_copy_"]
+  },
+  "intern-string": {
+    "record": "VERIFY-401",
+    "what": "intern_string's contract: one pointer for each text, and the pool kept sound",
+    "diff": "intern-pool",
+    "unit": "frama-c-memory",
+    "file": "vmacros/vdrivers/intern_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["intern_string"]
+  },
+  "intern-init": {
+    "record": "VERIFY-401",
+    "what": "intern_pool_init's contract, its table emptied slot by slot",
+    "diff": "intern-pool",
+    "unit": "frama-c-memory",
+    "file": "vmacros/vdrivers/intern_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["intern_pool_init"]
+  },
+  "intern-others": {
+    "record": "VERIFY-401",
+    "what": "the four functions of intern.h that have a contract, their hash's axiom said of a length below 0 too",
+    "diff": "intern-pool",
+    "unit": "frama-c-memory",
+    "file": "vmacros/vdrivers/intern_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["intern_hash_", "intern_equals", "intern_count", "intern_load_factor"],
+    "changed": ["intern_hash_", "intern_equals", "intern_count", "intern_load_factor"]
+  },
+  "intern-lemmas": {
+    "record": "VERIFY-401",
+    "what": "the lemmas that lead those proofs",
+    "diff": "intern-pool",
+    "unit": "frama-c-memory",
+    "file": "vmacros/vdrivers/intern_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["@lemma"]
+  },
+  "intern-alike": {
+    "record": "VERIFY-401",
+    "what": "that texts of the same bytes have the same hash, which the lemmas take as an axiom, by a loop",
+    "diff": "intern-pool",
+    "unit": "frama-c-memory",
+    "file": "vmacros/vdrivers/intern_alike_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["intern_hashed_alike"]
   }
 }

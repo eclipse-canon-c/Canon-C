@@ -12,12 +12,12 @@ that for any change (VERIFY-360); `9 · Probes`' job `change-probe` runs it.
 
 | in `cases.json` | |
 |---|---|
-| its name | the diff is `<name>.diff`, or the one that `diff` names, applied with `patch -p1` to a copy of `core/`, `semantics/`, `data/` and `vmacros/vdrivers/` |
+| its name | the diff is `<name>.diff`, or the one that `diff` names, applied with `patch -p1` to a copy of `core/`, `semantics/`, `data/`, `util/` and `vmacros/vdrivers/` |
 | `record`, `what` | the record that predicts it, and what it changes, in a line |
 | `unit` | a unit of `tools/agreement/agreement.py`, whose command the probe takes: the file, the memory model, the preprocessing |
 | `file`, `cpp` | another file or preprocessing in place of the unit's, for functions that no unit holds yet |
 | `options` | options of WP's that the copy runs with, beside its diff or, where `diff` is empty, in place of one (VERIFY-387) |
-| `base`, `changed` | the functions WP runs on (`-wp-fct`), in the tree and in the copy; `base` is empty where the tree has none of them |
+| `base`, `changed` | the functions WP runs on (`-wp-fct`), in the tree and in the copy; `base` is empty where the tree has none of them; `@lemma` in their place: the lemmas that the file holds |
 
 **`steps`** names the cases to run, or `none`; with `alone`, each side runs
 three times more, each prover alone, as the prover agreement runs a unit,
@@ -56,3 +56,8 @@ line of each: 187 goals of the five in place of 1363, each proved. And
 `slice.h`'s five functions of a read-only byte view, with how much `bytes_take`
 and `str_take` take; that the length `str_from_cstr` finds is `strlen`'s; and
 what `borrowed_str_eq` compares.
+
+Run 5, VERIFY-401: the string pool of `util/str/intern.h`, whose two functions
+had no contract. `intern_string` in three parts, the search for a text's slot,
+its copy, and the two put together, each with its contract; `intern_pool_init`'s;
+the lemmas that lead to them, and the one axiom among them, proved by a loop.

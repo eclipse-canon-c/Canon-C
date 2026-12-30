@@ -11,4 +11,6 @@
 # VERIFY-397: checked.h at i64 and slice.h's read-only views, both new, five of
 # checked.h's in another portable form, and three contracts more, alone.
 # VERIFY-399 makes checked-i64 and checked-portable, VERIFY-400 the other three.
-none
+# VERIFY-401: util/str/intern.h's pool, seven cases; no pin of a prover alone
+# wants them, for no unit of the agreement reads util/.
+intern-slot intern-copy intern-string intern-init intern-others intern-lemmas intern-alike
