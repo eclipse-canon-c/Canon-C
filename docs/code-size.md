@@ -230,9 +230,9 @@ below are in bytes, at `-Os` as shipped unless the column says otherwise.
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 47,094 | 31,948 | 64,964 | 46,502 |
-| cortex-m4 | 46,420 | 31,864 | 61,988 | 44,890 |
-| rv32imac | 55,318 | 36,746 | 75,746 | 52,778 |
+| cortex-m0plus | 47,086 | 31,940 | 64,976 | 46,514 |
+| cortex-m4 | 46,414 | 31,858 | 61,990 | 44,892 |
+| rv32imac | 55,310 | 36,738 | 75,758 | 52,790 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
 Cortex-M4, 14,556 of 46,420 bytes, and about a quarter at `-O2`, 17,098 of
@@ -283,7 +283,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `data/array.h` | 20 | 592 | 570 | 720 | 312 | 652 | 6,531 |
 | `data/bitset.h` | 32 | 1,572 | 1,740 | 1,986 | 1,376 | 2,602 | 12,493 |
 | `data/convenience/dynstring.h` | 23 | 900 | 878 | 1,238 | 878 | 1,668 | 9,369 |
-| `data/convenience/dynvec.h` | 24 | 740 | 702 | 944 | 702 | 1,104 | 9,135 |
+| `data/convenience/dynvec.h` | 24 | 732 | 696 | 936 | 696 | 1,106 | 9,135 |
 | `data/convenience/smallvec.h` | 24 | 912 | 850 | 1,076 | 766 | 1,076 | 15,231 |
 | `data/deque/deque.h` | 24 | 1,150 | 1,110 | 1,196 | 836 | 1,318 | 4,299 |
 | `data/hashmap/hashmap.h` | 52 | 3,100 | 3,230 | 3,342 | 2,248 | 3,814 | 9,701 |

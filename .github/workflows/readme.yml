@@ -18,9 +18,14 @@ name: "17 · README examples"
 # table checked, each link reaching an entry and each construct without
 # one saying "not written yet". tools/cheatsheet/examples.py says how.
 #
+# The examples in the headers' comments too (VERIFY-387): each block of code
+# there made a program with what its setup in tools/header_examples/*.c gives
+# it, built by GCC and Clang and run, and what the header says it gives held;
+# each prototype in vec_impl.h, deque_impl.h and their like, against the
+# function its macro makes. tools/header_examples/examples.py says how.
+#
 # It runs when the README or the cheatsheet changes, which 1 to 6 do not
-# read, and when a header the examples include can change: the library's
-# folders.
+# read, and when a header can change: the library's folders.
 # ---------------------------------------------------------------------------
 
 on:
@@ -34,8 +39,10 @@ on:
       - 'data/**'
       - 'algo/**'
       - 'util/**'
+      - 'integrations/**'
       - 'tools/readme/**'
       - 'tools/cheatsheet/**'
+      - 'tools/header_examples/**'
       - '.github/workflows/readme.yml'
   pull_request:
     branches: [ "master" ]
@@ -47,8 +54,10 @@ on:
       - 'data/**'
       - 'algo/**'
       - 'util/**'
+      - 'integrations/**'
       - 'tools/readme/**'
       - 'tools/cheatsheet/**'
+      - 'tools/header_examples/**'
       - '.github/workflows/readme.yml'
   workflow_dispatch:
 
@@ -71,3 +80,5 @@ jobs:
         run: python3 -I tools/readme/examples.py
       - name: Compile the cheatsheet's SAFE blocks and check its table
         run: python3 -I tools/cheatsheet/examples.py
+      - name: Build the examples in the headers' comments and run them
+        run: python3 -I tools/header_examples/examples.py

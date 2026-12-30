@@ -65,7 +65,11 @@ core, the Cortex-M0 too, which has no VTOR to point at another table.
 **The pins**, `pins.txt`: the tests that do not pass, each with the
 toolchains, CPUs, C libraries and build types it holds for, what the test
 does there (`not-built`, or `fails N`, N the lines of its output that
-begin with `FAIL`), and why. A test the pins do not name must pass. An
+begin with `FAIL`, or `fails N-M`, any count in that range, 0 a pass), and why.
+A range is for a test that a bug of the toolchain's breaks, GCC 13.2's wrong
+code in `option_test`: at which build types it shows moves with what else the
+test holds, and differs between C and C++, which `21 · C++` holds to these pins
+too (VERIFY-387). A test the pins do not name must pass. An
 outcome other than its pin's is a difference; with `ENFORCE` (in the
 script) a difference fails the job, unless the run is `--report-only`.
 

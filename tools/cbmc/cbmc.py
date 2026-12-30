@@ -5,7 +5,8 @@ each against what it computes, for every input (VERIFY-214 to VERIFY-222,
 VERIFY-227, VERIFY-228), and those of data/ and semantics/ whose goals WP
 leaves unproved: the vector's, Option's, Result's, the bitset's, the
 hashmap's, array.h's, borrow.h's, vec_fmt.h's and the priority queue's
-(VERIFY-259 to VERIFY-262).
+(VERIFY-259 to VERIFY-262); and the three containers that grow in the heap,
+which no proof reads (VERIFY-387).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -66,6 +67,12 @@ there, not from its `ensures` nor its code (each file says how):
                            (VERIFY-262)
     tools/cbmc/priority_queue.c
                            data/priority_queue.h's pq_cmp_ (VERIFY-262)
+    tools/cbmc/dynvec.c    data/convenience/dynvec.h's twenty-four
+                           functions at int (VERIFY-387)
+    tools/cbmc/smallvec.c  data/convenience/smallvec.h's twenty-four at
+                           (int, 2) (VERIFY-387)
+    tools/cbmc/dynstring.c data/convenience/dynstring.h's twenty-three
+                           (VERIFY-387)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's
@@ -95,6 +102,9 @@ vec_slice.c and pq_typed.c on one, their names their header's at their
 'instance' (VERIFY-369); algo.c on one, for the functions of algo/'s eight
 *_impl.h files (VERIFY-370).
 algo_typed.c on one, for the nineteen algo/'s macros make (VERIFY-374).
+dynvec.c, smallvec.c and dynstring.c on three, "default", "no_require" and
+"debug" (CANON_LIFETIME_DEBUG, a lifetime in each vector and string), malloc
+and realloc failing as they may (VERIFY-387).
 Each with CBMC's checks of undefined
 behaviour beside the harness's own claims: FLAGS, and a unit's own, ptr.c's
 of pointer arithmetic, lifetime.c's --nondet-static, its counter any
@@ -170,6 +180,9 @@ WP writes pq_cmp_'s (VERIFY-262).
     python3 tools/cbmc/cbmc.py run tools/cbmc/borrow.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/vec_fmt.c
     python3 tools/cbmc/cbmc.py run tools/cbmc/priority_queue.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/dynvec.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/smallvec.c
+    python3 tools/cbmc/cbmc.py run tools/cbmc/dynstring.c
     python3 tools/cbmc/cbmc.py check
 
 "run" writes each harness's output to cbmc_out/, run from the repository's
@@ -200,6 +213,8 @@ CBMC = 'cbmc'
 # compare.h includes "core/primitives/types.h", from the repository's root.
 INCLUDES = ['-I', os.path.join(ROOT, 'core', 'primitives'), '-I', os.path.join(ROOT, 'core'),
             '-I', ROOT]
+# The paths of the three containers that grow in the heap (VERIFY-387).
+GROWING = {'default': [], 'no_require': ['-DCANON_NO_REQUIRE'], 'debug': ['-DCANON_LIFETIME_DEBUG']}
 # Each unit: the header whose functions it holds, its paths, and its own
 # checks beside FLAGS.
 UNITS = {
@@ -383,6 +398,25 @@ UNITS = {
         'unwind': '8',      # no loop here turns more often
         'flags': ['--object-bits', '12'],
     },
+    # The containers that grow in the heap, which no proof reads: each of
+    # their functions, on small ones (VERIFY-387).
+    'tools/cbmc/dynvec.c': {
+        'header': 'data/convenience/dynvec.h',
+        'instance': {'type': 'int'},
+        'paths': GROWING,
+        'flags': ['--malloc-may-fail', '--malloc-fail-null', '--object-bits', '12'],
+    },
+    'tools/cbmc/smallvec.c': {
+        'header': 'data/convenience/smallvec.h',
+        'instance': {'type': 'int'},
+        'paths': GROWING,
+        'flags': ['--malloc-may-fail', '--malloc-fail-null', '--object-bits', '12'],
+    },
+    'tools/cbmc/dynstring.c': {
+        'header': 'data/convenience/dynstring.h',
+        'paths': GROWING,
+        'flags': ['--malloc-may-fail', '--malloc-fail-null', '--object-bits', '12'],
+    },
 }
 FLAGS = ['--bounds-check', '--pointer-check', '--signed-overflow-check',
          '--undefined-shift-check', '--div-by-zero-check',
@@ -436,10 +470,11 @@ CONTROL = re.compile(r'^void (control_\w+)\(void\)', re.M)
 # A name a macro builds with ## counts as its instance's (UNITS' 'instance').
 # A function defined at a line's start; its return type may be
 # ownership.h's borrowed(T) or owned(T), as array.h's views' are, and then
-# the name is the one after it (VERIFY-262). algo/'s are of the linkage the
+# the name is the one after it (VERIFY-262), as after smallvec.h's vec and
+# types.h's CANON_PRINTF_ (VERIFY-387). algo/'s are of the linkage the
 # file that includes them gives (VERIFY-370).
-FUNCTION = re.compile(r'^(?:static inline|ALGO_[A-Z_]+_LINKAGE) (?:[^(]|\b(?:borrowed|owned|MANGLE_OPTION_TYPE)\([^()]*\))*?(?<![\w#])'
-                      r'(?!(?:borrowed|owned|MANGLE_OPTION_TYPE)\()((?:\w|##)+)\(', re.M)
+FUNCTION = re.compile(r'^(?:static inline|ALGO_[A-Z_]+_LINKAGE) (?:[^(]|\b(?:borrowed|owned|MANGLE_(?:OPTION|VEC)_TYPE|CANON_PRINTF_)\([^()]*\))*?(?<![\w#])'
+                      r'(?!(?:borrowed|owned|MANGLE_(?:OPTION|VEC)_TYPE|CANON_PRINTF_)\()((?:\w|##)+)\(', re.M)
 # A name macro of a header's file of names, its default: a #define at a
 # line's start, not one a comment shows (VERIFY-260).
 MANGLE = re.compile(r'^[ \t]*#[ \t]*define[ \t]+(MANGLE_\w+)\(([^)]*)\)[ \t]+([\w#]+)[ \t]*$', re.M)

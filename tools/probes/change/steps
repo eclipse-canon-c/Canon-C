@@ -5,4 +5,5 @@
 # VERIFY-360 run 1: all six, alone.
 # VERIFY-362: VERIFY-360's six are measured; the floats' contracts, alone.
 # VERIFY-365 makes compare-floats, VERIFY-369 vec-views and pq-typed: none.
-none
+# VERIFY-387: region_end's variant under WP's option, alone.
+region-variant alone

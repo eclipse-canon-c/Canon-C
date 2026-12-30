@@ -21,6 +21,10 @@ same macro body. Since VERIFY-369 so is each goal left in vec.h's
 views and the priority queue's typed functions, which the -CC families
 `vec_slice` and `pq` prove: `vec_int_as_bytes`, and six of the queue's 17.
 
+Since VERIFY-387 it also checks the three containers that grow in the heap,
+which no proof reads, for WP reasons weakly of allocated memory: every function
+of `dynvec.h`, `smallvec.h` and `dynstring.h`.
+
 | unit | header | what each harness asserts |
 |------|--------|---------------------------|
 | `bits.c` | `core/primitives/bits.h`, eighteen functions | what the function computes, bit by bit or byte by byte, from a statement written there, not from its `ensures` nor its code; for popcount, clz, ctz, ffs and fls, whose contracts give a range, the whole of it (VERIFY-214) |
@@ -49,6 +53,9 @@ views and the priority queue's typed functions, which the -CC families
 | `pq_typed.c` | `data/priority_queue.h`, the six typed functions at `int` whose goals the `-CC` family `pq` leaves unproved: `pq_int_push`, `_push_result`, `_pop`, `_pop_option`, `_peek` and `_peek_option` | what `priority_queue.h` says each does, for any ordered queue of up to 4 elements, by `algo_cmp_i32` or `algo_cmp_i32_desc`: a push adds the value, or refuses it at a full queue, left as it was; a pop removes the top and gives it, or drops it for `NULL`; a peek gives it and changes nothing; and after a push or a pop no element is before its parent, and each value is there as often as before, but for the one pushed or removed (VERIFY-369) |
 | `algo.c` | `algo/`'s eight `*_impl.h` files, twenty-one functions | what each header says its function does, for any array of up to 5 elements, `NULL` where it has none, and any predicate, comparator and mapping: any, all, find and the searches answer as a plain scan does and leave the array as it was; filter, unique, map and reverse write the elements they should, in order, and no other; the sorts put the keys in order, equals as they came, each element once, `algo_sort` with 16 elements too, of two keys, through its buffer (VERIFY-370) |
 | `algo_typed.c` | the nineteen functions that `algo/`'s macros make, `DEFINE_ALGO_ANY_ALL` to `DEFINE_ALGO_UNIQUE`, at `int`, fold's two among them | what each header says its function does, on slices of 0 to 4 of any ints, for any comparator, a predicate, a mapping and a fold's step: as `algo.c`'s, and a fold visits each element once, from the first, and stops at the first `Err`. `algo_sort` uses a buffer from 16 elements, so none is used here (VERIFY-374) |
+| `dynvec.c` | `data/convenience/dynvec.h` at `int`, twenty-four functions | what `dynvec.h` says each does, for `NULL` or any vector of up to 3 elements: a call that succeeds leaves the elements that were there, in order, and the new ones where it says, the vector's own among them for `extend`; one that fails leaves the vector as it was, and fails only where there was no room; its buffer is a block of its own, of its capacity; after each call the vector is freed, nothing is left allocated, and no block is used or freed after it was freed. On the path `debug` its lifetime too: open until it is freed, with another ID exactly where the elements have moved (VERIFY-387) |
+| `smallvec.c` | `data/convenience/smallvec.h` at `(int, 2)`, twenty-four functions | as `dynvec.c`'s, for a vector of up to 3 elements, inside it or spilled, to the heap or into an arena, one that is full among them: a spill goes where the vector was made to spill, once, and `free` gives a heap block back, and an arena's not (VERIFY-387) |
+| `dynstring.c` | `data/convenience/dynstring.h`, twenty-three functions | as `dynvec.c`'s, for a string of up to 3 characters: the text that was there and the new one after it, with a `'\0'`, where the new one is another's or the string's own from any place on; `append_fmt` with a `vsnprintf` of the harness's, which reads its text as it writes, or fails (VERIFY-387) |
 
 Each harness, `harness_<function>`, takes its arguments as CBMC's
 nondeterministic values and assumes its contract's `requires`; a bit or
@@ -73,6 +80,7 @@ runs on two paths; `compare.h` and `ptr.h` have no builtin, and one path,
 | `default`, `no_require` (`array.c`) | the array as built; and with `-DCANON_NO_REQUIRE`, the build the proofs make, the views' check that they are not given `NULL` off |
 | `default` (`hashmap.c`, `borrow.c`, `vec_fmt.c`, `priority_queue.c`, `vec_slice.c`, `pq_typed.c`, `algo.c`, `algo_typed.c`) | as built; the functions make no check that `CANON_NO_REQUIRE` or `NDEBUG` turns off |
 | `default`, `no_require` (`bitset.c`) | the bitset as built; and with `-DCANON_NO_REQUIRE`, the build the proofs make, its checks of `init`'s arguments, an index and `clear_padding`'s `NULL` off |
+| `default`, `no_require`, `debug` (`dynvec.c`, `smallvec.c`, `dynstring.c`) | the container as built; with `-DCANON_NO_REQUIRE`; and with `-DCANON_LIFETIME_DEBUG`, a lifetime in each |
 | `default` (`option.c`, `result.c`) | Option and Result as built, `CANON_OPTION(int)` and `CANON_RESULT(int, VErr)`; the combinators make no check that `CANON_NO_REQUIRE` or `NDEBUG` turns off, the properties CBMC counts the same with either |
 
 CBMC's checks beside the harnesses' claims: `--bounds-check
@@ -80,7 +88,7 @@ CBMC's checks beside the harnesses' claims: `--bounds-check
 --div-by-zero-check`, every loop unwound 65 times and checked to need no
 more; for `ptr.c`, its pointer arithmetic too, `--pointer-overflow-check
 --pointer-primitive-check`; for `lifetime.c`, `--nondet-static`, its
-counter any value; for `memory.c` and `vec.c`, `--malloc-may-fail --malloc-fail-null`,
+counter any value; for `memory.c`, `vec.c` and the three that grow, `--malloc-may-fail --malloc-fail-null`,
 `malloc` failing as it may and above CBMC's largest allocation, 2^55
 bytes. Not `--conversion-check`, which also reports a
 conversion to an unsigned type, which C defines (modulo), and so reports

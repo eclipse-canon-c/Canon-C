@@ -1408,8 +1408,10 @@ configuration not listed in these documents is not checked.
   array.h's three, borrow.h's two equalities, vec_fmt.h's callback
   formatter and the priority queue's pq_cmp_ (VERIFY-262), and vec.h's
   as_bytes and six of the priority queue's typed functions, on queues of
-  up to 4 elements (VERIFY-369), and algo/'s functions, on
-  arrays of up to 5 elements (VERIFY-370, VERIFY-374); CPAchecker, a
+  up to 4 elements (VERIFY-369), algo/'s functions, on
+  arrays of up to 5 elements (VERIFY-370, VERIFY-374), and those of
+  dynvec, smallvec and dynstring, which grow in the heap, each
+  allocation succeeding or not (VERIFY-387); CPAchecker, a
   second model checker, on CBMC's harnesses of core/, by other methods:
   of the 442 runs CBMC verifies there, 285 held true again, and 372 free
   of signed overflow under its own analysis for it; the others left out,
@@ -1435,7 +1437,8 @@ you will find everywhere in a Canon-C codebase, whether it is 300 lines or
 in a header of your own, as in **Usage** below: `CANON_RESULT(int, Error)`
 gives `result_int_Error`. Each "WITH Canon-C" snippet is compiled as shown,
 with the includes it shows, by `17 · README examples`, which also builds
-and runs Usage (VERIFY-109).
+and runs Usage (VERIFY-109), and every example in the headers' comments
+(VERIFY-387).
 
 ---
 

@@ -16,6 +16,7 @@ that for any change (VERIFY-360); `9 · Probes`' job `change-probe` runs it.
 | `record`, `what` | the record that predicts it, and what it changes, in a line |
 | `unit` | a unit of `tools/agreement/agreement.py`, whose command the probe takes: the file, the memory model, the preprocessing |
 | `file`, `cpp` | another file or preprocessing in place of the unit's, for functions that no unit holds yet |
+| `options` | options of WP's that the copy runs with, beside its diff or, where `diff` is empty, in place of one (VERIFY-387) |
 | `base`, `changed` | the functions WP runs on (`-wp-fct`), in the tree and in the copy; `base` is empty where the tree has none of them |
 
 **`steps`** names the cases to run, or `none`; with `alone`, each side runs
@@ -38,3 +39,8 @@ clause, in two forms ('76); contracts for vec's three views on `slice.h`'s
 types ('72); for the 17 typed functions of `DEFINE_PRIORITY_QUEUE` ('73);
 and the exact result of `compare.h`'s 24 comparators in their contracts, on
 the 24 and on the queue's call to them ('74).
+
+Run 3, VERIFY-387: `region_end`'s loop, whose variant WP proves for every
+call, though the function claims to end only where it calls no hook. With
+`-wp-variant-with-terminates` WP proves it for the calls that the claim is of.
+The other two functions of the unit that have a loop are measured with it.

@@ -71,8 +71,8 @@ type, as with picolibc on Cortex-M and on bare-metal AArch64: `stopwatch_test`
 (picolibc declares `clock_gettime` and `nanosleep` only where
 `_POSIX_TIMERS` is defined, which it is not on bare metal), and
 `file_test` and `impl_defined_test` (picolibc's semihosting has no
-`rename`). `option_test` fails one check at `-O2` and `-Os`, at both
-cores: GCC 13.2's wrong code, which VERIFY-089 found on Cortex-M (the
+`rename`). `option_test` may fail one check with optimization, at both
+cores (`fails 0-1`, a range as in `tools/cortexm/pins.txt`): GCC 13.2's wrong code, which VERIFY-089 found on Cortex-M (the
 README's bare-metal section).
 
     python3 tools/cortexr/cortexr.py run CORE [BUILD...] [--report-only]

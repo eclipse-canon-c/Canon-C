@@ -43,8 +43,10 @@ with status 0.
 The tests that do not pass are pinned, with the reason, in pins.txt: each
 line a test, the toolchains, CPUs, C libraries and build types it holds
 for, and what it does there, "not-built" or "fails N" (N the lines its
-output begins with FAIL). A test the pins do not name must pass. An
-outcome other than its pin's is a difference; with ENFORCE, a difference
+output begins with FAIL), or "fails N-M", any count from N to M, 0 a pass:
+for a test that a bug of the toolchain's breaks, where what shows of it
+moves with what else the test holds (VERIFY-387). A test the pins do not
+name must pass. An outcome other than its pin's is a difference; with ENFORCE, a difference
 fails the run, unless the run is --report-only. A run that cannot
 configure, finds no test, or builds a binary that is not the CPU's (its
 ELF attributes) always fails.
@@ -143,7 +145,7 @@ BUILDS = ('Debug', 'Release', 'RelWithDebInfo', 'MinSizeRel')
 SUPPORT = ('toolchain.cmake', 'startup.c', 'cortexm.ld', 'pins.txt')
 FAIL_LINE = re.compile(r'^FAIL\b')
 PIN = re.compile(r'^(\w+)\s+(\S+)\s+(all|m0plus|m4|m7|m33|m55)\s+(all|newlib|picolibc)\s+(\S+)\s+'
-                 r'(not-built|fails)(?:\s+(\d+))?$')
+                 r'(not-built|fails)(?:\s+(\d+(?:-\d+)?))?$')
 
 
 def sh(cmd, **kw):
@@ -157,6 +159,22 @@ def rel(text):
 def shown(text):
     for line in text.splitlines():
         print('    ' + line)
+
+
+def counted(text):
+    """A pin's count of FAIL lines: N; or, for N-M, the pair of them."""
+    if text is None:
+        return None
+    lo, _, hi = text.partition('-')
+    return (int(lo), int(hi)) if hi else int(lo)
+
+
+def as_pinned(got, want):
+    """Whether an outcome and its count are the pin's; in a range, 0 is a pass."""
+    if not isinstance(want[1], tuple):
+        return got == want
+    count = {'passes': 0, 'fails': got[1]}.get(got[0])
+    return count is not None and want[1][0] <= count <= want[1][1]
 
 
 def read_pins():
@@ -187,7 +205,7 @@ def read_pins():
             pins.append({'line': n, 'test': test, 'toolchain': toolchain, 'cpu': cpu,
                          'libc': libc,
                          'builds': builds, 'outcome': outcome,
-                         'fails': int(fails) if fails is not None else None})
+                         'fails': counted(fails)})
     return pins, problems
 
 
@@ -203,6 +221,8 @@ def expected(pins, test, toolchain, cpu, libc, build):
 
 
 def described(outcome, fails):
+    if isinstance(fails, tuple):
+        fails = '-'.join(map(str, fails))
     return f'fails {fails}' if outcome == 'fails' else outcome
 
 
@@ -391,7 +411,7 @@ def leg(toolchain, cpu, libc, build, out, env, pins):
     diffs = []
     for r in rows:
         got = (r['got']['outcome'], r['got']['fails'])
-        if got != r['want']:
+        if not as_pinned(got, r['want']):
             diffs.append(f'{r["name"]} (pinned {described(*r["want"])}, {described(*got)})')
     for p in pins:
         if p['test'] not in names:

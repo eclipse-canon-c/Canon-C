@@ -297,13 +297,15 @@ UNITS = {
 # on strict, and pool.c's harness_pool_reset_secure on release have 1800 s too.
 # Its run: 674.0 s on no_parent, 1000.2 on ndebug, 805.4 and 909.7 for those
 # two; three others reached 1800, and CLAIMS_UNDECIDED has them (VERIFY-386).
+# The next run of pool.c's on release, the same source, used 1633.9: it has
+# 3000 s (VERIFY-387).
 LIMITS = {
     ('tools/cbmc/bits.c', 'fallback', 'harness_bits_popcount'): ('1800s', 'VERIFY-234'),
     ('tools/cbmc/pool.c', 'debug_plain', 'harness_pool_reset_secure'): ('1800s', 'VERIFY-378'),
     ('tools/cbmc/region.c', 'ndebug', 'harness_region_attach_arena'): ('1800s', 'VERIFY-385'),
     ('tools/cbmc/region.c', 'no_parent', 'harness_region_attach_arena'): ('1800s', 'VERIFY-385'),
     ('tools/cbmc/region.c', 'strict', 'harness_region_register'): ('1800s', 'VERIFY-385'),
-    ('tools/cbmc/pool.c', 'release', 'harness_pool_reset_secure'): ('1800s', 'VERIFY-385'),
+    ('tools/cbmc/pool.c', 'release', 'harness_pool_reset_secure'): ('3000s', 'VERIFY-387'),
 }
 # The harnesses not run, in either check, each with the record that
 # measured it UNKNOWN, at 900 s of CPU or as an incomplete analysis:

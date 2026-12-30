@@ -141,7 +141,7 @@ static void capacity(void) {
     EXPECT(!dynvec_int_grow(NULL, 1));              /* its check is off     */
     EXPECT(!dynvec_int_reserve(NULL, 1));
     EXPECT(!dynvec_int_reserve(&v, CANON_USIZE_MAX));
-    v.cap = CANON_USIZE_MAX;                        /* no memory holds one: */
+    v.cap = CANON_USIZE_MAX - 1u;                   /* no memory holds one: */
     EXPECT(!dynvec_int_grow(&v, CANON_USIZE_MAX));  /* its double passes it */
     v.cap = 0;
 

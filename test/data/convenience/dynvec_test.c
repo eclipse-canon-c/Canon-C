@@ -628,6 +628,7 @@ static void test_growth_takes_what_there_is(void)
     EXPECT(dynvec_int_reserve(&v, 110u));
     EXPECT(dynvec_int_capacity(&v) == 110u);
     EXPECT(!dynvec_int_reserve(&v, 111u));            /* and nothing for this */
+    EXPECT(dynvec_int_grow(&v, 1u));                  /* less than it has    */
     EXPECT(dynvec_int_capacity(&v) == 110u);
     EXPECT(dynvec_int_get(&v, 0, &x) && x == 7);
     g_realloc = any_block;

@@ -1067,13 +1067,13 @@ by methodology):
   the header its own malloc, realloc and vsnprintf
   (`test/support/memory_failures.h`), so that each happens when it says.
 
-- **dynvec.h: 100% (118/118)** and **smallvec.h: 100% (100/100)**, measured
+- **dynvec.h: 100% (120/120)** and **smallvec.h: 100% (100/100)**, measured
   from `vmacros/coverage/dynvec_cover.c` and `smallvec_cover.c` (MCDC-025,
   MCDC-026, VERIFY-382): macro bodies, which had no row before. Their tests
   reach most of them; the cover TUs reach each, the failed allocations and the
   wrong counts with it, and check what each call answers.
 
-- **The other macros that make functions at a type: 100% (72/72)**, measured
+- **The other macros that make functions at a type: 100% (74/74)**, measured
   from `vmacros/coverage/typed_cover.c` (MCDC-027, VERIFY-382): `DEFINE_SLICE`,
   `DEFINE_BORROWED_SLICE`, `DEFINE_OWNED`, `DEFINE_BORROWED` and
   `DEFINE_PRIORITY_QUEUE`.

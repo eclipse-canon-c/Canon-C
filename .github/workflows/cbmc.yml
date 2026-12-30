@@ -142,6 +142,13 @@ name: "18 · CBMC"
 # any predicate, comparator and mapping (tools/cbmc/algo.c).
 # VERIFY-374: the nineteen typed functions algo/'s macros make, at int, on
 # slices of up to 4 (tools/cbmc/algo_typed.c).
+# VERIFY-387: the containers that grow in the heap, dynvec.h, smallvec.h and
+# dynstring.h, which no proof reads, for WP reasons weakly of allocated
+# memory: each function of theirs, 71, on small vectors and strings, each
+# allocation succeeding or not, as built, under CANON_NO_REQUIRE and with
+# lifetimes. What they hold is as each header says, nothing is read or freed
+# after it was freed, and nothing is left allocated (tools/cbmc/dynvec.c,
+# smallvec.c, dynstring.c). A job each.
 # VERIFY-311 ('93, the author's choice of 2026-12-19): saturating.h's thirty
 # functions, a header of its own beside checked.h, each result against the
 # exact one, computed twice as wide and clamped to the type's range
@@ -152,7 +159,8 @@ name: "18 · CBMC"
 # Runs when core/primitives/'s headers with functions, core/memory.h,
 # core/arena.h, core/pool.h, core/region.h, core/slice.h,
 # core/ownership.h, the headers of data/ and semantics/ the units of
-# '87 check, the headers they include, tools/cbmc/ or its own file
+# '87 check, data/convenience/'s three containers, the headers they
+# include, tools/cbmc/ or its own file
 # change, and by hand.
 # Map: .github/workflows/README.md.
 on:
@@ -194,6 +202,9 @@ on:
       - 'data/array.h'
       - 'data/stringbuf.h'
       - 'data/priority_queue.h'
+      - 'data/convenience/dynvec.h'
+      - 'data/convenience/smallvec.h'
+      - 'data/convenience/dynstring.h'
       - 'semantics/borrow.h'
       - 'semantics/error.h'
       - 'semantics/option/option.h'
@@ -241,6 +252,9 @@ on:
       - 'data/array.h'
       - 'data/stringbuf.h'
       - 'data/priority_queue.h'
+      - 'data/convenience/dynvec.h'
+      - 'data/convenience/smallvec.h'
+      - 'data/convenience/dynstring.h'
       - 'semantics/borrow.h'
       - 'semantics/error.h'
       - 'semantics/option/option.h'
@@ -961,6 +975,87 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cbmc-algo-typed
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-dynvec:
+    name: "cbmc: dynvec.h (VERIFY-387, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "The growing vector's functions under CBMC, on three paths (VERIFY-387, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/dynvec.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-dynvec
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-smallvec:
+    name: "cbmc: smallvec.h (VERIFY-387, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "The small vector's functions under CBMC, on three paths (VERIFY-387, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/smallvec.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-smallvec
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-dynstring:
+    name: "cbmc: dynstring.h (VERIFY-387, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "The growing string's functions under CBMC, on three paths (VERIFY-387, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/dynstring.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-dynstring
           path: cbmc_out/
           if-no-files-found: warn
           retention-days: 90

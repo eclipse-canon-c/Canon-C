@@ -109,8 +109,8 @@
  * }
  *
  * // Pre-allocation using exact count
- * range r = range_make(0, 1000, 1);
- * usize count = range_len(&r);
+ * range all = range_make(0, 1000, 1);
+ * usize count = range_len(&all);
  * int* arr = malloc(count * sizeof(int));
  * ```
  *

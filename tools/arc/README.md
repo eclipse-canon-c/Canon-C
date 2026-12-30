@@ -48,7 +48,8 @@ a program that halts the CPU, which must halt, and one that calls
 **The pins**, `pins.txt`: each line a test, the cores (`all`, `em4`,
 `hs38`) and the build types it holds for, and what the test does there
 (`not-built`, `fails N`, N the lines of its output that begin with
-`FAIL`, `halts`, or `times-out`). A test no line names must pass. They
+`FAIL`, or `fails N-M`, any count in that range, 0 a pass, `halts`, or
+`times-out`). A test no line names must pass. They
 are VERIFY-306's outcomes, and since VERIFY-307 an outcome other than
 its pin's fails the run (`arc.py`'s `ENFORCE`): at the EM 59 of 63 pass
 at each build type, contract_test failing, and at the HS 60; at both,

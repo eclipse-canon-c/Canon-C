@@ -90,7 +90,7 @@ LINK = ['--oslib=semihost', '--crt0=semihost', '-Wl,--defsym=__flash=0x0',
 BUILDS = cortexm.BUILDS
 SUPPORT = ('toolchain.cmake', 'qemu.sh', 'pins.txt', 'README.md')
 PIN = re.compile(r'^(\w+)\s+(all|r5|r52)\s+(\S+)\s+(not-built|fails|times-out)'
-                 r'(?:\s+(\d+))?$')
+                 r'(?:\s+(\d+(?:-\d+)?))?$')
 PROBE = r'''#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -178,7 +178,7 @@ def read_pins():
                 continue
             pins.append({'line': n, 'test': test, 'core': core, 'builds': builds,
                          'outcome': outcome,
-                         'fails': int(fails) if fails is not None else None})
+                         'fails': cortexm.counted(fails)})
     return pins, problems
 
 
@@ -322,7 +322,7 @@ def leg(core, build, out, env, pins):
     diffs = []
     for r in rows:
         got = (r['got']['outcome'], r['got']['fails'])
-        if got != r['want']:
+        if not cortexm.as_pinned(got, r['want']):
             diffs.append(f'{r["name"]} (pinned {described(*r["want"])}, {described(*got)})')
     for p in pins:
         if p['test'] not in names:

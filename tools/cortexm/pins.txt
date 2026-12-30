@@ -4,7 +4,8 @@
 # m33, m55), the C libraries (all, newlib, picolibc), the build types (all,
 # or a list of Debug, Release, RelWithDebInfo and MinSizeRel), and what the
 # test does there: "not-built", or "fails N", N the lines of its output
-# that begin with FAIL. A test no line names must pass. The lines are
+# that begin with FAIL, or "fails N-M", any count from N to M, 0 a pass
+# (VERIFY-387). A test no line names must pass. The lines are
 # measures: VERIFY-089's runs 1 and 2 for Ubuntu's toolchain, run 2 for the
 # Arm GNU Toolchain's. VERIFY-091 took out diag_test's and hashmap_test's
 # with Ubuntu's newlib, whose printf has no C99 formats: the library no
@@ -27,5 +28,7 @@ impl_defined_test  all     all  newlib    all                        fails 5
 # wrong code, gone with -fno-ipa-sra, -fno-ipa-cp or -fno-tree-sra.
 # GCC 15.3 (the Arm GNU Toolchain 15.3.Rel2) compiles it right. Which build
 # types show it depends on what else the test holds, for GCC inlines by that:
-# since VERIFY-385's tests, -O3's Release too (VERIFY-386).
-option_test        ubuntu  all  all       Release,RelWithDebInfo,MinSizeRel  fails 1
+# since VERIFY-385's tests, -O3's Release too as C (VERIFY-386), and not as
+# C++, which 21 · C++ holds to these pins as well: so it may show, or not
+# (VERIFY-387).
+option_test        ubuntu  all  all       Release,RelWithDebInfo,MinSizeRel  fails 0-1

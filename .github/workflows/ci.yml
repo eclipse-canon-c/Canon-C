@@ -5,7 +5,8 @@ name: "1 · Build & test"
 # 32-bit Windows with MSVC; Windows on Arm64 with MSVC (VERIFY-265);
 # Valgrind; libFuzzer; the lifetime token under concurrency; the
 # lifetime-debug build and the two other options that change the library's
-# code (VERIFY-386). Start here.
+# code (VERIFY-386). No job waits for another: until VERIFY-387 twelve waited
+# for build, and where one leg of it was red none of them ran. Start here.
 # Map of every workflow: .github/workflows/README.md (VERIFY-050).
 #
 # NOTE — Dr. Memory (Windows memory checker) is intentionally omitted.
@@ -170,7 +171,6 @@ jobs:
   #    brings both libraries at 32 bits.
   # -------------------------------------------------------------------------
   build-32bit:
-    needs: build
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -231,7 +231,6 @@ jobs:
   #        cleanly from the checkout directory.
   # -------------------------------------------------------------------------
   mingw:
-    needs: build
     runs-on: windows-latest
     defaults:
       run:
@@ -293,7 +292,6 @@ jobs:
   #    many test binaries need cygwin1.dll and libatomic's DLL.
   # -------------------------------------------------------------------------
   cygwin:
-    needs: build
     runs-on: windows-latest
     defaults:
       run:
@@ -430,7 +428,6 @@ jobs:
   #    they show these (VERIFY-137).
   # -------------------------------------------------------------------------
   freebsd:
-    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -660,7 +657,6 @@ jobs:
   #    runs (VERIFY-180).
   # -------------------------------------------------------------------------
   win32:
-    needs: build
     runs-on: windows-latest
     defaults:
       run:
@@ -755,7 +751,6 @@ jobs:
   #    runs (VERIFY-180).
   # -------------------------------------------------------------------------
   win-arm64:
-    needs: build
     runs-on: windows-11-arm
     defaults:
       run:
@@ -852,7 +847,6 @@ jobs:
   # -------------------------------------------------------------------------
   clang-cl:
     name: "clang-cl (${{ matrix.build_type }}, lifetime ${{ matrix.lifetime }})"
-    needs: build
     runs-on: windows-latest
     defaults:
       run:
@@ -896,7 +890,6 @@ jobs:
   # 3. Valgrind — Linux only
   # -------------------------------------------------------------------------
   valgrind:
-    needs: build
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -927,7 +920,6 @@ jobs:
   # 4. Fuzzing — Linux only
   # -------------------------------------------------------------------------
   fuzzing:
-    needs: build
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v6
@@ -1027,7 +1019,6 @@ jobs:
   # See MISRA-DEV-018 for the rule 1.2 deviation the atomic intrinsics need.
   # -------------------------------------------------------------------------
   lifetime-token-concurrency:
-    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -1169,7 +1160,6 @@ jobs:
           if-no-files-found: ignore
 
   lifetime-debug:
-    needs: build
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -1257,7 +1247,6 @@ jobs:
   #    Every test by GCC at Release, whose flags define NDEBUG.
   # -------------------------------------------------------------------------
   options:
-    needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:

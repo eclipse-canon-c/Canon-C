@@ -370,6 +370,8 @@ static inline void dynvec_##type##_lifetime_close_(dynvec_##type* v) { \
 /** \
  * @brief Grows buffer to at least min_cap elements \
  * \
+ * Does nothing where it holds that many. \
+ * \
  * @pre v != NULL — checked via ensure_msg() in debug builds \
  * \
  * @note Internal use only. \
@@ -387,6 +389,7 @@ static inline void dynvec_##type##_lifetime_close_(dynvec_##type* v) { \
 static inline bool dynvec_##type##_grow(dynvec_##type* v, usize min_cap) { \
     ensure_msg(v != NULL, "dynvec_" #type "_grow: v cannot be NULL"); \
     if (!v) { return false; } \
+    if (v->cap >= min_cap) { return true; } \
     usize new_cap = DYNVEC_INITIAL_CAPACITY; \
     usize bytes = 0; \
     /* VERIFY-053 C1: neither product may wrap. A wrapped byte count \
@@ -839,7 +842,6 @@ static inline DYNVEC_NOINLINE bool dynvec_##type##_extend( \
 static inline bool dynvec_##type##_reserve( \
     dynvec_##type* v, usize min_cap) { \
     if (!v) { return false; } \
-    if (v->cap >= min_cap) { return true; } \
     return dynvec_##type##_grow(v, min_cap); \
 } \
 \

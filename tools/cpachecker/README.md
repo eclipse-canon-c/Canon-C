@@ -137,7 +137,9 @@ next (VERIFY-378); and, since VERIFY-385 changed their units, 1800 s each,
 `harness_region_attach_arena` on `ndebug` and `no_parent`,
 `harness_region_register` on `strict` and `harness_pool_reset_secure` on
 `release`, which used 674.0 to 1000.2 s in its run. Three others of
-`region.h`'s reached 1800 s there and are not run (VERIFY-386). Its verdict is CPAchecker's
+`region.h`'s reached 1800 s there and are not run (VERIFY-386). The last of
+the four has 3000 s, having used 909.7 s in one run and 1633.9 in the next
+(VERIFY-387). Its verdict is CPAchecker's
 "Verification result":
 TRUE, no failed claim reachable; FALSE, one is; UNKNOWN, undecided; or
 none, CPAchecker having stopped without one. Each run's CPU time,

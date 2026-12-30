@@ -133,7 +133,7 @@ per declaration", and sets about 60 lines.
 - **Measured** by Frama-C's Metrics in `2 · Platforms`' `metrics` job, on
   the code as shipped (`NDEBUG`), for the 922 functions of the 52 headers that
   define any, those of the four types several headers share counted once (first
-  for VERIFY-248; these are the pins'): 614 have up to 10 statements, 186 from
+  for VERIFY-248; these are the pins'): 615 have up to 10 statements, 185 from
   11 to 20, 98 from 21 to 40, 19 from 41 to 60, and 5 more than 60.
 - **The five over 60 are within it in their source.** Frama-C counts the
   code as it normalizes it: a function with several `return`s gets one, at

@@ -50,5 +50,14 @@
     "unit": "frama-c-compare",
     "base": ["algo_cmp_f32", "algo_cmp_f32_desc", "algo_cmp_f64", "algo_cmp_f64_desc"],
     "changed": ["algo_cmp_f32", "algo_cmp_f32_desc", "algo_cmp_f64", "algo_cmp_f64_desc"]
+  },
+  "region-variant": {
+    "record": "VERIFY-387",
+    "what": "region_end's loop variant asked for where its terminates clause holds, by WP's option, and the unit's two other functions with a loop",
+    "diff": "",
+    "options": ["-wp-variant-with-terminates"],
+    "unit": "frama-c-region",
+    "base": ["region_end", "mem_secure_zero", "mem_is_all"],
+    "changed": ["region_end", "mem_secure_zero", "mem_is_all"]
   }
 }

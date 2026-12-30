@@ -282,9 +282,9 @@ static_require(CANON_USIZE_MAX == SIZE_MAX,
  *
  * Example:
  * @code
- *   is_power_of_two(16)
- *   is_power_of_two(15)
- *   is_power_of_two(0)
+ *   is_power_of_two(16)    // → true
+ *   is_power_of_two(15)    // → false
+ *   is_power_of_two(0)     // → false
  * @endcode
  *
  * @sa is_aligned(), align_up(), ptr_is_aligned()
@@ -311,9 +311,9 @@ static inline bool is_power_of_two(usize n) {
  *
  * Example:
  * @code
- *   is_aligned(16, 8)
- *   is_aligned(17, 8)
- *   is_aligned(0,  8)
+ *   is_aligned(16, 8)      // → true
+ *   is_aligned(17, 8)      // → false
+ *   is_aligned(0,  8)      // → true
  * @endcode
  *
  * @sa align_up(), align_down(), ptr_is_aligned()
@@ -352,9 +352,9 @@ static inline bool is_aligned(usize n, usize align) {
  *
  * Example:
  * @code
- *   align_up(13, 8)
- *   align_up(16, 8)
- *   align_up( 0, 8)
+ *   align_up(13, 8)        // → 16
+ *   align_up(16, 8)        // → 16
+ *   align_up( 0, 8)        // → 0
  * @endcode
  *
  * @sa align_down(), align_padding(), ptr_align_up()
@@ -391,9 +391,9 @@ static inline usize align_up(usize n, usize align) {
  *
  * Example:
  * @code
- *   align_down(13, 8)
- *   align_down(16, 8)
- *   align_down( 7, 8)
+ *   align_down(13, 8)      // → 8
+ *   align_down(16, 8)      // → 16
+ *   align_down( 7, 8)      // → 0
  * @endcode
  *
  * @sa align_up(), align_padding(), ptr_align_down()
@@ -431,9 +431,9 @@ static inline usize align_down(usize n, usize align) {
  *
  * Example:
  * @code
- *   align_padding(13, 8)
- *   align_padding(16, 8)
- *   align_padding( 0, 8)
+ *   align_padding(13, 8)   // → 3
+ *   align_padding(16, 8)   // → 0
+ *   align_padding( 0, 8)   // → 0
  * @endcode
  *
  * @sa align_up(), align_down(), ptr_align_padding()

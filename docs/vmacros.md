@@ -465,7 +465,8 @@ its own, or document-only per the existing macro-disposition rule):
 - `DEFINE_DYNVEC` in `data/convenience/dynvec.h` and `DEFINE_SMALLVEC` in
   `data/convenience/smallvec.h` — no contract, reviewed on the light
   treatment (VERIFY-053): vectors that allocate as they grow. Tested, fuzzed,
-  and since VERIFY-382 measured, in `dynvec_cover.c` and `smallvec_cover.c`
+  since VERIFY-382 measured, in `dynvec_cover.c` and `smallvec_cover.c`,
+  and since VERIFY-387 checked by CBMC, each function they make
 
 These are listed for completeness but are **out of scope for the initial
 `vmacros/` rollout**, which targets the 14 multi-file modules above.

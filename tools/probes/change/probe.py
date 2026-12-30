@@ -23,7 +23,9 @@ VERIFY-354's for VERIFY-356.
         one; its functions, in the tree ("base") and in the copy
         ("changed"); and its change, CASE.diff, or another case's where
         "diff" names it, applied with patch -p1 to a copy of core/,
-        semantics/, data/ and vmacros/vdrivers/.
+        semantics/, data/ and vmacros/vdrivers/. "options" are options of
+        WP's that the copy runs with; where "diff" is empty they are the
+        whole change (VERIFY-387).
 
         Each side runs once with the unit's three provers, and with "alone"
         in steps, three times more, each prover alone, as 13 · Prover
@@ -92,14 +94,17 @@ def named():
 
 
 def diff_of(case):
-    """The case's diff: its own, or the one it names."""
-    return os.path.join(HERE, cases()[case].get('diff', case) + '.diff')
+    """The case's diff: its own, or the one it names; None where it has none."""
+    name = cases()[case].get('diff', case)
+    return os.path.join(HERE, name + '.diff') if name else None
 
 
 def copy_with(case, into):
     """The files a unit reads, with the case's diff, under into."""
     for d in COPIED:
         shutil.copytree(os.path.join(ROOT, d), os.path.join(into, d))
+    if diff_of(case) is None:
+        return
     p = subprocess.run(['patch', '-p1', '-s', '-d', into, '-i', diff_of(case)],
                        capture_output=True, text=True)
     if p.returncode != 0:
@@ -107,7 +112,7 @@ def copy_with(case, into):
                            f'{(p.stdout + p.stderr).strip()}')
 
 
-def wp(c, functions, root, into, prover=None):
+def wp(c, functions, root, into, prover=None, options=()):
     """WP on the functions of the case's unit, from root: {summary, categories,
     goals: name -> (passed, provers' times), unproved, printed}, or a
     string that says what went wrong."""
@@ -120,7 +125,7 @@ def wp(c, functions, root, into, prover=None):
            '-wp-prover', prover or ','.join(PROVERS), '-wp-timeout', '120', '-wp-split',
            '-wp-fct', ','.join(functions)]
     cmd += [] if prover else ['-wp-print']
-    cmd += ['-wp-report-json', report, *agreement.EXTRA.get(unit, []),
+    cmd += ['-wp-report-json', report, *agreement.EXTRA.get(unit, []), *options,
             f'-cpp-extra-args={cpp}', path]
     print('    ' + ' '.join(cmd), flush=True)
     start = time.time()
@@ -198,8 +203,9 @@ def classes(alone):
 
 def side(case, what, c, functions, root, alone, problems):
     into = os.path.join(OUT, case, what)
-    print(f'\n=== {case}, {what}: {", ".join(functions)}', flush=True)
-    got = wp(c, functions, root, into)
+    options = c.get('options', []) if what == 'changed' else []
+    print(f'\n=== {case}, {what}: {", ".join(functions)}' + ''.join(f' {o}' for o in options), flush=True)
+    got = wp(c, functions, root, into, options=options)
     if isinstance(got, str):
         problems.append(f'{case}, {what}: {got}')
         return None
@@ -208,7 +214,7 @@ def side(case, what, c, functions, root, alone, problems):
     by = {}
     if alone:
         for prover in PROVERS:
-            one = wp(c, functions, root, os.path.join(into, prover), prover)
+            one = wp(c, functions, root, os.path.join(into, prover), prover, options)
             if isinstance(one, str):
                 problems.append(f'{case}, {what}, {prover} alone: {one}')
                 return got
@@ -289,7 +295,9 @@ def check():
             bad.append(f'{case}: {c.get("unit")} is not a unit of tools/agreement/agreement.py')
         if not c.get('changed') or 'base' not in c or not c.get('what') or not c.get('record'):
             bad.append(f'{case}: record, what, base and changed must be given')
-        if not os.path.exists(diff_of(case)):
+        if diff_of(case) is None and not c.get('options'):
+            bad.append(f'{case}: neither a diff nor an option')
+        elif diff_of(case) is not None and not os.path.exists(diff_of(case)):
             bad.append(f'{case}: no {os.path.basename(diff_of(case))}')
     for w in words():
         if w not in have and w not in ('alone', 'none'):

@@ -22,5 +22,7 @@ impl_defined_test   all    all     not-built
 # wrong code VERIFY-089 found on Cortex-M, at both cores here, gone with
 # -fno-ipa-sra, -fno-ipa-cp, -fno-tree-sra or -fno-early-inlining. GCC
 # 13.3 (Ubuntu's arm-linux-gnueabihf-gcc, for the R5's flags) compiles it
-# right. Since VERIFY-385's tests, at Release too, as there (VERIFY-386).
-option_test         all    Release,RelWithDebInfo,MinSizeRel  fails 1
+# right. Since VERIFY-385's tests, at Release too, as there (VERIFY-386);
+# it may show, or not: "fails 0-1", any count from 0, a pass, to 1
+# (VERIFY-387).
+option_test         all    Release,RelWithDebInfo,MinSizeRel  fails 0-1

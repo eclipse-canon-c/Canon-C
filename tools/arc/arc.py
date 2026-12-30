@@ -102,7 +102,7 @@ EXIT_LINE = 'canon-arc: exit'   # exit.c's line before nSIM's exit system call
 BUILDS = cortexm.BUILDS
 SUPPORT = ('exit.c', 'toolchain.cmake', 'qemu.sh', 'build-qemu.sh', 'pins.txt', 'README.md')
 PIN = re.compile(r'^(\w+)\s+(all|em4|hs38)\s+(\S+)\s+(not-built|fails|halts|times-out)'
-                 r'(?:\s+(\d+))?$')
+                 r'(?:\s+(\d+(?:-\d+)?))?$')
 PROBE = r'''#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -221,7 +221,7 @@ def read_pins():
                                 f'"not-built" and "times-out" none')
                 continue
             pins.append({'line': n, 'test': test, 'core': core, 'builds': builds,
-                         'outcome': outcome, 'fails': int(fails) if fails is not None else None})
+                         'outcome': outcome, 'fails': cortexm.counted(fails)})
     return pins, problems
 
 
@@ -407,7 +407,7 @@ def leg(core, build, out, env, pins):
     diffs = []
     for r in rows:
         got = (r['got']['outcome'], r['got']['fails'])
-        if got != r['want']:
+        if not cortexm.as_pinned(got, r['want']):
             diffs.append(f'{r["name"]} (pinned {described(*r["want"])}, {described(*got)})')
     for p in pins:
         if p['test'] not in names:

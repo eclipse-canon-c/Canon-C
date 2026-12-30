@@ -1268,10 +1268,12 @@ static void test_contracts_fire(void)
         static char  text[8];
         static char* no_text;
         static const char* no_fmt;
+        static const char* fmt;     /* not the literal: MSVC's C4130, as above */
         no_text = FIRES_NULL(char*);
         no_fmt  = FIRES_NULL(const char*);
-        EXPECT_FIRES(DIAG_PUSH_FMT(&d, ERR_INVALID_ARG, no_text, 8u, "%d", 1),       "DIAG_PUSH_FMT: buf must not be NULL");
-        EXPECT_FIRES(DIAG_PUSH_FMT(&d, ERR_INVALID_ARG, text, FIRES_ZERO, "%d", 1),  "DIAG_PUSH_FMT: buf_size must be >= 1");
+        fmt     = "%d";
+        EXPECT_FIRES(DIAG_PUSH_FMT(&d, ERR_INVALID_ARG, no_text, 8u, fmt, 1),       "DIAG_PUSH_FMT: buf must not be NULL");
+        EXPECT_FIRES(DIAG_PUSH_FMT(&d, ERR_INVALID_ARG, text, FIRES_ZERO, fmt, 1),  "DIAG_PUSH_FMT: buf_size must be >= 1");
         EXPECT_FIRES(DIAG_PUSH_FMT(&d, ERR_INVALID_ARG, text, sizeof text, no_fmt, 1), "DIAG_PUSH_FMT: fmt must not be NULL");
     }
 #endif

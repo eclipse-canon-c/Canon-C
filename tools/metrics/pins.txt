@@ -356,7 +356,7 @@ data/convenience/dynvec.h    dynvec_u32_first                               3   
 data/convenience/dynvec.h    dynvec_u32_free                                2          9
 data/convenience/dynvec.h    dynvec_u32_get                                 4         12
 data/convenience/dynvec.h    dynvec_u32_get_unchecked                       1          2
-data/convenience/dynvec.h    dynvec_u32_grow                               10         33
+data/convenience/dynvec.h    dynvec_u32_grow                               11         37
 data/convenience/dynvec.h    dynvec_u32_init                                1          5
 data/convenience/dynvec.h    dynvec_u32_insert                              6         19
 data/convenience/dynvec.h    dynvec_u32_is_empty                            3          7
@@ -368,7 +368,7 @@ data/convenience/dynvec.h    dynvec_u32_lifetime_restamp_                   1   
 data/convenience/dynvec.h    dynvec_u32_pop                                 4         14
 data/convenience/dynvec.h    dynvec_u32_push                                4         16
 data/convenience/dynvec.h    dynvec_u32_remove                              5         15
-data/convenience/dynvec.h    dynvec_u32_reserve                             3         11
+data/convenience/dynvec.h    dynvec_u32_reserve                             2          7
 data/convenience/dynvec.h    dynvec_u32_set                                 3         10
 data/convenience/dynvec.h    dynvec_u32_shrink_to_fit                       5         25
 data/convenience/dynvec.h    dynvec_u32_with_capacity                       4         16
