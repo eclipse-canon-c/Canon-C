@@ -84418,6 +84418,7 @@ runs them.
 | **ID**         | VERIFY-387 |
 | **Date**       | 2026-12-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-386 and with VERIFY-388; none has run in CI. |
+| **Status update** | 2026-12-30 — Scored: H1 to H7 MATCH; H8 MISS. CLOSED: seven of eight ("Scored", below). CBMC holds the three containers that grow, the headers' examples are built on every push, and the twelve jobs that had not run on VERIFY-386's tests are green. One job of `14` was red, for VERIFY-391's program. The Status above is the record as committed. |
 | **Baseline**   | 4a5f6565 (VERIFY-386's change). |
 | **Scope**      | `tools/cbmc/dynvec.c`, `smallvec.c` and `dynstring.c`, new, a job of `18` each; a check of `dynvec.h`, from one function into another, with its test and the size and metrics pins; `tools/header_examples/`, new, a step of `17`; the examples of `ptr.h` and `range.h`; `tools/probes/change/`, a case and an option of its own, `9`; `test/semantics/diag_test.c`; the pins of CodeQL, Cortex-M, Cortex-R and ARC, and `cortexm.py`, `cortexr.py` and `arc.py`; the order of the jobs of `1`; a time limit of `19`; `README.md`, four pages of `docs/` and three of the tools. |
 | **Category**   | VERIFY-386: the three steps that it names next. The first is the last finding of VERIFY-385's audit that asks for no new function. |
@@ -84547,6 +84548,27 @@ prove the variant.
 
 The pins of `region.h`'s proofs with the option, if the probe finds what is
 expected; the sorts (VERIFY-388), which finish `algo/`; then `util/`.
+
+### Scored (2026-12-30)
+
+The push is thirteen commits, the close of VERIFY-386 the first and 0089a11f
+the last. It started twenty-one workflows, twenty of them green and `14` red,
+and none at an earlier commit: 787 jobs, 786 of them success and one failed.
+
+| # | scored |
+|---|--------|
+| H1 | **MATCH.** The twenty-one, by the last commit. |
+| H2 | **MATCH.** The 71 functions on their three paths, the nine controls refuted; the slowest, `harness_dynstring_grow_detached_`, 62.3 s. |
+| H3 | **MATCH.** 239 programs run, 218 statements hold, 2 built only, 61 prototypes, 302 blocks of 82 headers, none failed. |
+| H4 | **MATCH.** `typed_cast_region_end_loop_variant_decrease_part1` is proved with the option, by each prover alone; no goal is new, none gone, and no other moves. |
+| H5 | **MATCH.** MC/DC 2800 / 2874, MISRA 68 and 69, GCC 1, Clang 1, Visual C++ 17, CompCert's legs as pinned. |
+| H6 | **MATCH.** 882 sizes in 63 rows, and 922 functions. |
+| H7 | **MATCH.** Each: the nineteen that were red, and the twelve that had not run, FreeBSD, Cygwin, MinGW and Windows' four among them. |
+| H8 | **MISS.** `14`'s last job is red, for VERIFY-391's new program (its L1 and L5); the rest as at the baseline. |
+
+Seven of eight.
+
+**Closed.**
 
 ---
 
