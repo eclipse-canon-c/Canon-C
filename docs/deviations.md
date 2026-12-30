@@ -85481,3 +85481,87 @@ three. They are measured in this run, and pinned after it.
 
 E-ACSL's three pins; then `borrowed_str_eq` and `str_from_cstr`, whose
 contracts can say more now (VERIFY-397).
+
+---
+
+## VERIFY-397: Pre-registration — Checked Arithmetic at `i64` and a Read-Only View's Own Functions, Written and Measured on a Copy First
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-397 |
+| **Date**       | 2026-12-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-387 to VERIFY-392 and with VERIFY-396; none has run in CI. |
+| **Baseline**   | VERIFY-396's change, pushed with it. |
+| **Scope**      | `tools/probes/change/`: four diffs and five cases, `9`. No header changes. |
+| **Category**   | The author's choices of 2026-12-30: "Checked math for i64" and "Read-only byte views". Two of the features that an audit of the library missed. |
+
+### What is missing
+
+- **`checked.h`** adds, subtracts, multiplies and divides at every unsigned
+  width and at `isize`. At `i64` it cannot, and where a pointer has 32 bits a
+  sum of two `i64` cannot go through `isize` either: it would be cut before the
+  check.
+- **`slice.h`** gives `bytes_t`, the view that can be written through, a test
+  for empty, an access with its bound checked, a slice and its two halves. To
+  `cbytes_t`, the view that can only be read, it gives none of them.
+
+And two goals of `checked.h` have been left open since VERIFY-002, in every
+unit that includes it.
+
+### What the copy has
+
+- **Five functions at `i64`**: `checked_add_i64`, `checked_sub_i64`,
+  `checked_mul_i64`, `checked_div_i64` and `checked_mod_i64`. They ask whether
+  the result fits before they compute it, with one comparison for each case of
+  signs; with GCC and Clang the first three are the compiler's own.
+- **The same form for `isize`'s three**. Their portable code asks one question
+  after another, and WP splits each path: 1341 goals, in each of the seventeen
+  units that include the header. In the new form there are 167 here. Their
+  contracts are the ones they have.
+- **One line in `checked_add` and in `checked_add_u64`**. Their portable code
+  asks whether the sum came out below `a`, so whether it wrapped, which WP
+  cannot say of 64 bits: VERIFY-002's two goals. Whether `a` is at most the
+  greatest value less `b` is the same question, and nothing in it wraps.
+- **Five functions of a read-only view**: `cbytes_is_empty`, `cbytes_at`,
+  `cbytes_slice`, `cbytes_take` and `cbytes_skip`, as those of `bytes_t`. Not a
+  sixth, for equality: `mem_equal_bytes` of `memory.h` compares two such views
+  already, and the author's rule is not to write what the library can express.
+- **Three contracts that can say more**: that the length which `str_from_cstr`
+  finds is `strlen`'s; what `borrowed_str_eq` compares, from `str_equal`'s
+  (VERIFY-396); and how much `bytes_take` and `str_take` take, where they said
+  only what it is at most.
+
+### Why on a copy first
+
+As VERIFY-392's: `checked.h` and `slice.h` are proved again in nearly every
+unit, and a total guessed wrong turns a job red for each. The next push has the
+functions in the headers, with their tests, CBMC's harnesses, and the pins that
+this measures.
+
+### Measured here
+
+- **The arithmetic** against `__int128`, on nine million pairs and every pair
+  of seventeen edge values, with the compiler's own functions and without, GCC
+  and Clang, under UBSan: no difference, and the same for `isize`'s three.
+- **WP** of Frama-C 20: the two of VERIFY-002 proved, which it leaves of the
+  code as it is; the views' 119 goals proved, `str_from_cstr`'s 18, and
+  `borrowed_str_eq`'s but one that this version leaves of the old contract too.
+  Of `checked_mul_i64`'s ten are beyond the older provers, for a product and a
+  quotient of unknowns.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| R1 | **`9`, `checked-i64`**: each goal proved. | one not proved | M–H: `checked_mul_isize`'s, of the same kind, are |
+| R2 | **`9`, `checked-portable`**: fewer than 300 goals after, and more than 1300 before; each proved after, so VERIFY-002's two as well. | another order of size, or one not proved | M–H: 183 and 1359 here |
+| R3 | **`9`, `cbytes-views` and `str-length`**: each goal proved. | one not proved | H: proved here by older provers |
+| R4 | **`9`, `borrowed-equal`**: each new goal proved; the two of `\dangling` left, as before. | another left | M–H: the callee says it |
+| R5 | **All else** as VERIFY-393 says. | another outcome | H: no file changes that another job reads |
+
+**Not predicted**: the numbers of goals; which provers prove each.
+
+### What follows
+
+The ten functions and the three contracts in the headers, with exact pins,
+tests and harnesses; and the portable code of the five others, if R2 holds.
