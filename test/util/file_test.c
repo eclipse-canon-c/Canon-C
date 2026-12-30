@@ -34,8 +34,7 @@
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
  *   NULL input to all file_* functions is a contract violation
- *   (require_msg → abort). This is not tested here — contract violations
- *   are tested separately via fork/signal in contract_test.c patterns.
+ *   (require_msg → abort): contracts_fire.
  *   I/O failures (file not found, arena exhausted) are data errors
  *   returned as Err.
  *
@@ -48,6 +47,7 @@
 
 #define CANON_CONTRACT_IMPL
 #include "test/support/file_failures.h"   /* util/file.h, its fopen, fclose, ferror and rename to fail */
+#include "test/support/fires.h"
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -634,7 +634,8 @@ TEST(read_file_without_a_size) {
     }
 }
 
-/* A directory, which some systems open as a file: never an empty text. */
+/* A directory, which some systems open as a file: never an empty text, where
+ * a read that fails is told so. Semihosting tells it as the file's end. */
 TEST(read_directory) {
     static u8 buf[4096];
     Arena arena;
@@ -643,7 +644,7 @@ TEST(read_directory) {
     r = file_read_all_arena(".", &arena);
 #if defined(__linux__)
     EXPECT(fails(r, ERR_IO_FAILED));
-#else
+#elif defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
     EXPECT(result_str_t_Error_is_err(r) || (result_str_t_Error_unwrap(r).len > 0u));
 #endif
     EXPECT(result_str_t_Error_is_ok(r) || (arena_used(&arena) == 0u));
@@ -735,6 +736,26 @@ TEST(write_empty_view) {
  * Entry point
  * ====================================================================== */
 
+/* A NULL for each function that asks, by its message. */
+TEST(contracts_fire) {
+    static u8          buf[64];
+    static Arena       arena;
+    static const char* no_path;
+    FILE* const        f = fopen(TEST_FILE, "wb");
+    arena_init(&arena, buf, sizeof(buf));
+    no_path = FIRES_NULL(const char*);
+    EXPECT(f != NULL);
+    EXPECT_FIRES((void)file_read_stream_(FIRES_NULL(FILE*), &arena), "file_read_stream_: f is NULL");
+    EXPECT_FIRES((void)file_read_stream_(f, FIRES_NULL(Arena*)),     "file_read_stream_: arena is NULL");
+    if (f != NULL) { (void)fclose(f); }
+    (void)remove(TEST_FILE);
+    EXPECT_FIRES((void)file_read_all_arena(no_path, &arena),         "file_read_all_arena: path is NULL");
+    EXPECT_FIRES((void)file_read_all_arena(TEST_FILE, FIRES_NULL(Arena*)), "file_read_all_arena: arena is NULL");
+    EXPECT_FIRES((void)file_write_all(no_path, S("x")),              "file_write_all: path is NULL");
+    EXPECT_FIRES((void)file_write_all_atomic(no_path, S("x")),       "file_write_all_atomic: path is NULL");
+    EXPECT_FIRES((void)file_exists(no_path),                         "file_exists: path is NULL");
+}
+
 int main(void) {
     cleanup_test_files();
 
@@ -784,6 +805,7 @@ int main(void) {
     RUN(atomic_keeps_what_it_did_not_make);
     RUN(read_why);
     RUN(write_empty_view);
+    RUN(contracts_fire);
 
     /* Each file that file.h opened, on each path above, it closed */
     EXPECT(g_files_open == 0);

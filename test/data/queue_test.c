@@ -53,6 +53,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Type instantiations ─────────────────────────────────────────────────── */
 
 CANON_OPTION(int)
@@ -587,6 +589,12 @@ static void queue_suppress_unused(void)
 
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 
+static void test_contracts_fire(void)
+{
+    static int buf[2];
+    EXPECT_FIRES(queue_int_init(FIRES_NULL(queue_int*), buf, 2u), "queue_int_init: q cannot be NULL");
+}
+
 int main(void)
 {
     (void)queue_suppress_unused;
@@ -614,6 +622,7 @@ int main(void)
     test_queries();
     test_ring_wrap_around();
     test_struct_type();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  queue_test  (all assertions passed)\n");

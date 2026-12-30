@@ -47,8 +47,8 @@
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
  *   NULL input to all random_* functions is a contract violation
- *   (require_msg → abort). This is not tested here — contract violations
- *   are tested separately via fork/signal in contract_test.c patterns.
+ *   (require_msg → abort): contracts_fire; so is an unseeded one:
+ *   unseeded_refused.
  *
  * Portability note
  * ───────────────────────────────────────────────────────────────────────────
@@ -717,6 +717,18 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
 
 #else
 
+/* No generator, for each function that asks, by its message. */
+TEST(contracts_fire) {
+    #define NO_RANDOM FIRES_NULL(Random*)
+    EXPECT_FIRES((void)random_u32(NO_RANDOM),                   "random_u32: r is NULL");
+    EXPECT_FIRES(random_seed(NO_RANDOM, 1u, 1u),                "random_seed: r is NULL");
+    EXPECT_FIRES((void)random_range(NO_RANDOM, 6u),             "random_range: r is NULL");
+    EXPECT_FIRES((void)random_i32_range(NO_RANDOM, 1, 6),       "random_i32_range: r is NULL");
+    EXPECT_FIRES((void)random_f32_range(NO_RANDOM, 0.0f, 1.0f), "random_f32_range: r is NULL");
+    EXPECT_FIRES((void)random_f64_range(NO_RANDOM, 0.0, 1.0),   "random_f64_range: r is NULL");
+    #undef NO_RANDOM
+}
+
 int main(void) {
     RUN(unseeded_refused);
     RUN(struct_size);
@@ -741,6 +753,7 @@ int main(void) {
     RUN(float_ranges_edges);
     RUN(seed_zero);
     RUN(known_values);
+    RUN(contracts_fire);
 
     printf("\nrandom_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

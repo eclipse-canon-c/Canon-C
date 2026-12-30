@@ -45,6 +45,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Generate typed slice for i32 (used by both unit and fuzz builds) ────── */
 
 DEFINE_SLICE(i32)
@@ -884,6 +886,23 @@ static void test_slice_i32_write_through_at(void)
 
 /* ── Entry point ─────────────────────────────────────────────────────────── */
 
+/* A length without a pointer, and an index past the end, by their messages. */
+static void test_contracts_fire(void)
+{
+    static i32       items[2];
+    static slice_i32 two;
+    static slice_i32 none;
+    two  = slice_i32_from(items, 2u);
+    none = slice_i32_empty();
+    EXPECT_FIRES((void)bytes_from(FIRES_NULL(u8*), 1u),          "bytes_from: NULL ptr with non-zero len");
+    EXPECT_FIRES((void)cbytes_from(FIRES_NULL(u8*), 1u),         "cbytes_from: NULL ptr with non-zero len");
+    EXPECT_FIRES((void)str_from(FIRES_NULL(char*), 1u),          "str_from: NULL ptr with non-zero len");
+    EXPECT_FIRES((void)slice_i32_from(FIRES_NULL(i32*), 1u),     "slice_i32_from: NULL ptr with non-zero len");
+    EXPECT_ENSURES((void)slice_i32_get_unchecked(none, 0u),      "slice_i32_get_unchecked: NULL ptr");
+    EXPECT_ENSURES((void)slice_i32_get_unchecked(two, 2u),       "slice_i32_get_unchecked: index out of bounds");
+    EXPECT_SILENT((void)bytes_from(FIRES_NULL(u8*), FIRES_ZERO));
+}
+
 int main(void)
 {
     /* bytes_t — construction */
@@ -991,6 +1010,7 @@ int main(void)
     test_slice_i32_as_bytes_empty();
     test_slice_i32_as_cbytes_empty();
     test_slice_i32_write_through_at();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  slice_test  (all assertions passed)\n");

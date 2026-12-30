@@ -55,7 +55,7 @@
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
 | **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 14 cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover`, since VERIFY-374 `fold_cover` and `algo_typed_cover`, and since VERIFY-382 `dynvec_cover`, `smallvec_cover`, `typed_cover` and `callsite_cover` |
-| **Results**        | MC/DC 2798 / 2872 (97.4%), lines 3962 / 3992, functions 1022 / 1025, branches 2289 / 2353: the table under "Results", below |
+| **Results**        | MC/DC 2800 / 2874 (97.4%), lines 3963 / 3993, functions 1022 / 1025, branches 2290 / 2353: the table under "Results", below |
 
 > **Note (2026-12-29, VERIFY-382): what had no measure has one.** Until now the
 > table by file said nothing of the conditions of seven macros that make
@@ -286,10 +286,15 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 99.2%      | 3962       | 3992       |
+| Lines      | 99.2%      | 3963       | 3993       |
 | Functions  | 99.7%      | 1022       | 1025       |
-| Branches   | 97.3%      | 2289       | 2353       |
-| MC/DC      | 97.4%      | 2798       | 2872       |
+| Branches   | 97.3%      | 2290       | 2353       |
+| MC/DC      | 97.4%      | 2800       | 2874       |
+
+> **Brought up to VERIFY-386's change, 2026-12-30.** One row moves: `region.h`
+> 21 / 22 → 23 / 24. Its test calls `lifetime_assert_valid`, with a static
+> borrow and with a live one; until now only `borrow.h`'s checks did, with
+> `CANON_LIFETIME_DEBUG`, which this build has not.
 
 > **Brought up to VERIFY-385's change, 2026-12-29.** What an audit of the
 > library found, repaired. Measured with the job's steps, eight rows move:
@@ -719,8 +724,8 @@ cover TU of `vmacros/coverage/` or, for result, its driver.
 | `vmacros/coverage/array_cover.c` | 43 | 46 | 3 |
 | `util/str/str_join.h` | 43 | 46 | 3 |
 | `semantics/borrow.h` | 36 | 38 | 2 |
-| `core/region.h` | 21 | 22 | 1 |
 | `util/file.h` | 42 | 44 | 2 |
+| `core/region.h` | 23 | 24 | 1 |
 | `util/str/str_split.h` | 46 | 48 | 2 |
 | `vmacros/coverage/option_cover.c` | 29 | 30 | 1 |
 | `data/bitset.h` | 134 | 138 | 4 |
@@ -870,7 +875,7 @@ by methodology):
   alignment pad), not an unreachability. The 6 remaining outcomes are
   the documented ceiling and not counted as a coverage regression.
 
-- **region.h: 95.5% (21/22)** — the ceiling under MCDC-005. The single
+- **region.h: 95.8% (23/24; 95.5% (21/22) before VERIFY-386)** — the ceiling under MCDC-005. The single
   missed outcome is the `!h->fn` FALSE branch of the hook guard in
   `region_end` (line 496), unreachable because `region_register`
   enforces `fn != NULL` and the dispatch loop visits only filled slots,
@@ -891,7 +896,7 @@ by methodology):
   (`tools/probes/verify-039/p_region_arena.c`, its fifth and sixth cases), and
   both stay within the contracts since G20's repair: 21/22 is the tests'
   ceiling, not the API's. region.h's WP run carries 39 residuals since
-  642ad8a, 6 of them its own, and its 23 own goals before it were not all a
+  642ad8a (37 since VERIFY-385, 4 of them its own), 6 of them its own, and its 23 own goals before it were not all a
   verification boundary: seventeen did not hold for every admitted call,
   fourteen of `region_end`'s 19 and three of category 2's four, as the note on
   region.h's baseline below says.
@@ -1291,16 +1296,16 @@ and after the paragraphs below say where a reading here no longer holds.
 | slice.h    | 22        |               398 | 390 (97.99%) | 8        | VERIFY-007/12 |
 | memory.h   | 27        |              2899 | 2868 (98.93%) | 31       | VERIFY-008/12/23/58/59/376 |
 | arena.h    | 22        |              3582 | 3549 (99.08%) | 33       | VERIFY-009/12/23/33/58/59/376 |
-| pool.h     | 21        |              4118 | 4084 (99.17%) | 34       | VERIFY-010/12/23/33/58/59/363/376 |
-| region.h   | 12        |              3756 | 3717 (98.96%) | 39       | VERIFY-011/12/23/33/58/59/376 |
+| pool.h     | 21        |              4087 | 4054 (99.19%) | 33       | VERIFY-010/12/23/33/58/59/363/376/385/386 |
+| region.h   | 12        |              3768 | 3731 (99.02%) | 37       | VERIFY-011/12/23/33/58/59/376/385/386 |
 | error.h    | 4         |                67 | 67 (100.00%) | 0        | VERIFY-013/173 |
 | option     | 16        |               228 | 222 (97.37%) | 6        | VERIFY-014   |
 | result     | 17        |               213 | 207 (97.18%) | 6        | VERIFY-015   |
 | borrow.h   | 24        |              2465 | 2451 (99.43%) | 14       | VERIFY-016   |
-| diag.h     | 13        |              3077 | 3077 (100.00%) | 0        | VERIFY-017/73/87/173/195/196 |
+| diag.h     | 13        |              3090 | 3090 (100.00%) | 0        | VERIFY-017/73/87/173/195/196/385/386 |
 | vec        | 37        |              5610 | 5517 (98.34%) | 93       | VERIFY-018/23/33/40/58/59/62/173/376 |
 | deque      | 24        |              1667 | 1655 (99.28%) | 12       | VERIFY-019/40/62/173 |
-| bitset     | 32        |              5072 | 4998 (98.54%) | 74       | VERIFY-020/23/40/58/59/376 |
+| bitset     | 32        |              5095 | 5021 (98.55%) | 74       | VERIFY-020/23/40/58/59/376/385/386 |
 | lifetime.h | 1         |                 4 | 4 (100.00%)  | 0        | VERIFY-021   |
 | priority_queue.h | 24  |              4792 | 4754 (99.21%) | 38       | VERIFY-022/40/58/59/173/362/365/376 |
 | range.h    | 15        |              2652 | 2644 (99.70%) | 8        | VERIFY-028/29/30 |
@@ -1310,7 +1315,7 @@ and after the paragraphs below say where a reading here no longer holds.
 | stack.h    | 14        |              5825 | 5756 (98.82%) | 69       | VERIFY-049/58/59/62/173/376 |
 | array.h    | 20        |              2878 | 2856 (99.24%) | 22       | VERIFY-052/87 |
 | hashmap    | 19        |              4803 | 4761 (99.13%) | 42       | VERIFY-054/55/56/173/175/176/187/356 |
-| **Total**  | **519**   | **78397**         | **77719 (99.14%)**| **678**  |              |
+| **Total**  | **519**   | **78414**         | **77739 (99.14%)**| **675**  |              |
 
 The functions that `7 · Proofs: -CC` alone proves, `algo/`'s nine modules and
 two macros of `data/`, each in a family of its own that runs WP on them and
@@ -1326,9 +1331,15 @@ takes what they call by its contract. They are not in the total above:
 | -CC, fold | 2 | 51 | 49 (96.08%) | 2 | VERIFY-374/383 |
 | -CC, map | 4 | 117 | 113 (96.58%) | 4 | VERIFY-370/374/383 |
 | -CC, reverse | 4 | 178 | 177 (99.44%) | 1 | VERIFY-370/374/380/381 |
-| -CC, search | 11 | measured: 279 before VERIFY-385 | 276 | 3 | VERIFY-370/374/385 |
+| -CC, search | 11 | 281 | 278 (98.93%) | 3 | VERIFY-370/374/385/386 |
 | -CC, sort | 8 | 464 | 461 (99.35%) | 3 | VERIFY-370/374 |
 | -CC, unique | 2 | 107 | 106 (99.07%) | 1 | VERIFY-370/374/379 |
+
+*Brought to the pins again 2026-12-29 (VERIFY-386, what VERIFY-385's push
+measured).* Four rows move: pool.h, 4118 obligations to 4087 and 34 unproved to
+33; region.h, 3756 to 3768 and 39 to 37; diag.h, 3077 to 3090, and bitset, 5072
+to 5095, each new goal proved. The total was 78397 obligations, 77719 proved
+and 678 unproved. In the second table search moves, 279 to 281.
 
 *Brought to the pins again 2026-12-29 (VERIFY-381).* No pin moved. Two units
 had no row: saturating.h's, 963 obligations, since VERIFY-316, and the order of

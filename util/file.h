@@ -215,7 +215,8 @@ static inline result_str_t_Error file_read_stream_(
  *         Err(ERR_OUT_OF_MEMORY) if the file and its '\0' do not fit in what
  *         is left of the arena
  *         Err(ERR_IO_FAILED) if it cannot be opened for another reason, or a
- *         read fails, as a directory's does where it can be opened.
+ *         read fails, as a directory's does where it can be opened. Through
+ *         semihosting no read is told to have failed: the text ends there.
  *         On Err no space of the arena is used, though bytes of its free space
  *         may have been written
  *
@@ -356,6 +357,8 @@ static inline result_usize_Error file_write_all_atomic(
 
     mem_copy(tmp, path, path_len);
     mem_copy(tmp + path_len, ".tmp", 5);
+    tmp[FILE_MAX_PATH - 1u] = '\0';     /* the text ends before it, or here: said
+                                           for an analyzer that follows no copy */
 
     errno = 0;  /* read after a failed fopen */
     FILE* f = fopen(tmp, "wb");

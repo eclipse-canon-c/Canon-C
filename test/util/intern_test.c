@@ -33,7 +33,7 @@
  * ───────────────────────────────────────────────────────────────────────────
  *   NULL pool, NULL arena, capacity==0 in intern_pool_init, and NULL pool
  *   in intern_string/intern_count/intern_load_factor are contract violations
- *   (require_msg → abort). Not tested here.
+ *   (require_msg → abort): contracts_fire.
  *
  * Portability note
  * ───────────────────────────────────────────────────────────────────────────
@@ -47,6 +47,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "test/support/fires.h"
 
 /* =========================================================================
  * Portability: unused-function suppression
@@ -629,6 +631,31 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
 
 #else
 
+/* A wrong use of each function: its contract fires, by its message. */
+TEST(contracts_fire) {
+    static u8         buf[512];
+    static Arena      arena;
+    static InternPool pool;
+    static InternPool part;
+    #define NO_POOL FIRES_NULL(InternPool*)
+    arena_init(&arena, buf, sizeof(buf));
+    EXPECT_FIRES((void)intern_pool_init(NO_POOL, &arena, 8u),   "intern_pool_init: pool is NULL");
+    EXPECT_FIRES((void)intern_pool_init(&pool, FIRES_NULL(Arena*), 8u), "intern_pool_init: arena is NULL");
+    EXPECT_FIRES((void)intern_pool_init(&pool, &arena, FIRES_ZERO), "intern_pool_init: capacity is 0");
+    EXPECT(intern_pool_init(&pool, &arena, 8u));
+    EXPECT_FIRES((void)intern_string(NO_POOL, str_from_cstr("x")), "intern_string: pool is NULL");
+    part       = pool;
+    part.arena = NULL;
+    EXPECT_FIRES((void)intern_string(&part, str_from_cstr("x")), "intern_string: pool->arena is NULL");
+    part         = pool;
+    part.entries = NULL;
+    EXPECT_FIRES((void)intern_string(&part, str_from_cstr("x")), "intern_string: pool->entries is NULL");
+    EXPECT_FIRES((void)intern_count(NO_POOL),                   "intern_count: pool is NULL");
+    EXPECT_FIRES((void)intern_load_factor(NO_POOL),             "intern_load_factor: pool is NULL");
+    EXPECT(intern_count(&pool) == 1u);              /* the empty text, there from the start */
+    #undef NO_POOL
+}
+
 int main(void) {
     /* intern_pool_init */
     RUN(init_basic);
@@ -663,6 +690,7 @@ int main(void) {
     /* Stability */
     RUN(views_stable);
     RUN(copy_independence);
+    RUN(contracts_fire);
 
     printf("\nintern_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

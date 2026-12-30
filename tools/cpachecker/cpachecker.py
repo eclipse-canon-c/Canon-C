@@ -295,15 +295,14 @@ UNITS = {
 # That record changes the unit again, and pool_reset_secure, which clears the
 # whole region now: so harness_region_register, which used 403.2 to 599.2 s
 # on strict, and pool.c's harness_pool_reset_secure on release have 1800 s too.
+# Its run: 674.0 s on no_parent, 1000.2 on ndebug, 805.4 and 909.7 for those
+# two; three others reached 1800, and CLAIMS_UNDECIDED has them (VERIFY-386).
 LIMITS = {
     ('tools/cbmc/bits.c', 'fallback', 'harness_bits_popcount'): ('1800s', 'VERIFY-234'),
     ('tools/cbmc/pool.c', 'debug_plain', 'harness_pool_reset_secure'): ('1800s', 'VERIFY-378'),
-    ('tools/cbmc/region.c', 'default', 'harness_region_attach_arena'): ('1800s', 'VERIFY-385'),
     ('tools/cbmc/region.c', 'ndebug', 'harness_region_attach_arena'): ('1800s', 'VERIFY-385'),
-    ('tools/cbmc/region.c', 'strict', 'harness_region_attach_arena'): ('1800s', 'VERIFY-385'),
     ('tools/cbmc/region.c', 'no_parent', 'harness_region_attach_arena'): ('1800s', 'VERIFY-385'),
     ('tools/cbmc/region.c', 'strict', 'harness_region_register'): ('1800s', 'VERIFY-385'),
-    ('tools/cbmc/region.c', 'no_parent', 'harness_region_register'): ('1800s', 'VERIFY-385'),
     ('tools/cbmc/pool.c', 'release', 'harness_pool_reset_secure'): ('1800s', 'VERIFY-385'),
 }
 # The harnesses not run, in either check, each with the record that
@@ -341,7 +340,9 @@ UNDECIDED = {
 # input, left UNKNOWN at 900 s of CPU, or found TRUE past 600 s in one,
 # harness_region_register on ndebug and debug_plain, whose CPU times moved
 # between 0.60 and 1.38 times from run to run (VERIFY-245, VERIFY-246;
-# VERIFY-247, the author's choice).
+# VERIFY-247, the author's choice). Since VERIFY-385's change to the unit three
+# more, UNKNOWN at 1800 s: harness_region_attach_arena on default and strict,
+# and harness_region_register on no_parent (VERIFY-386). CBMC verifies them.
 CLAIMS_UNDECIDED = {
     ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc'): 'VERIFY-242',
     ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc_aligned'): 'VERIFY-242',
@@ -359,6 +360,7 @@ CLAIMS_UNDECIDED = {
     ('tools/cbmc/pool.c', 'debug_plain', 'harness_pool_try_alloc_zero'): 'VERIFY-243',
     ('tools/cbmc/region.c', 'default', 'harness_region_begin'): 'VERIFY-247',
     ('tools/cbmc/region.c', 'default', 'harness_region_end'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'default', 'harness_region_attach_arena'): 'VERIFY-386',
     ('tools/cbmc/region.c', 'default', 'harness_region_register'): 'VERIFY-247',
     ('tools/cbmc/region.c', 'default', 'harness_region_set_parent'): 'VERIFY-247',
     ('tools/cbmc/region.c', 'default', 'harness_region_id'): 'VERIFY-247',
@@ -377,6 +379,7 @@ CLAIMS_UNDECIDED = {
     ('tools/cbmc/region.c', 'ndebug', 'harness_region_hook_count'): 'VERIFY-247',
     ('tools/cbmc/region.c', 'strict', 'harness_region_begin'): 'VERIFY-247',
     ('tools/cbmc/region.c', 'strict', 'harness_region_end'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'strict', 'harness_region_attach_arena'): 'VERIFY-386',
     ('tools/cbmc/region.c', 'strict', 'harness_region_set_parent'): 'VERIFY-247',
     ('tools/cbmc/region.c', 'strict', 'harness_region_id'): 'VERIFY-247',
     ('tools/cbmc/region.c', 'strict', 'harness_region_is_open'): 'VERIFY-247',
@@ -386,6 +389,7 @@ CLAIMS_UNDECIDED = {
     ('tools/cbmc/region.c', 'strict', 'harness_region_assert_borrow_valid'): 'VERIFY-247',
     ('tools/cbmc/region.c', 'no_parent', 'harness_region_begin'): 'VERIFY-247',
     ('tools/cbmc/region.c', 'no_parent', 'harness_region_end'): 'VERIFY-247',
+    ('tools/cbmc/region.c', 'no_parent', 'harness_region_register'): 'VERIFY-386',
     ('tools/cbmc/region.c', 'no_parent', 'harness_region_id'): 'VERIFY-247',
     ('tools/cbmc/region.c', 'no_parent', 'harness_region_is_open'): 'VERIFY-247',
     ('tools/cbmc/region.c', 'no_parent', 'harness_region_hook_count'): 'VERIFY-247',

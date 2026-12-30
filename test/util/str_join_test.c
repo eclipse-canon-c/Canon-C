@@ -38,8 +38,8 @@
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
  *   NULL dest, and NULL parts with a count, are contract violations
- *   (require_msg → abort). Not tested here. NULL element inside cstr_join's
- *   parts[] is a data error (returns false/None) and IS tested.
+ *   (require_msg → abort): contracts_fire. NULL element inside cstr_join's
+ *   parts[] is a data error (returns false/None).
  *
  * Portability note
  * ───────────────────────────────────────────────────────────────────────────
@@ -497,6 +497,24 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
 
 #else
 
+/* No place, no room or no parts, for each function that joins, by message. */
+TEST(contracts_fire) {
+    static char              out[8];
+    static str_t             parts[1];
+    static const char*       texts[1];
+    static const char* const* no_texts;
+    parts[0] = S("a");
+    texts[0] = "a";
+    no_texts = FIRES_NULL(const char* const*);
+    EXPECT_FIRES((void)str_join(FIRES_NULL(char*), 8u, parts, 1u, S("-")), "str_join: dest is NULL");
+    EXPECT_FIRES((void)str_join(out, FIRES_ZERO, parts, 1u, S("-")),       "str_join: dest_size is 0");
+    EXPECT_FIRES((void)str_join(out, sizeof(out), FIRES_NULL(str_t*), 1u, S("-")), "str_join: parts is NULL");
+    EXPECT_FIRES((void)cstr_join(FIRES_NULL(char*), 8u, texts, 1u, "-"),   "cstr_join: dest is NULL");
+    EXPECT_FIRES((void)cstr_join(out, FIRES_ZERO, texts, 1u, "-"),         "cstr_join: dest_size is 0");
+    EXPECT_FIRES((void)cstr_join(out, sizeof(out), no_texts, 1u, "-"),     "cstr_join: parts is NULL");
+    EXPECT_FIRES((void)cstr_alloc_join(no_texts, 1u, "-"),                 "cstr_alloc_join: parts is NULL");
+}
+
 int main(void) {
     /* cstr_join */
     RUN(join_basic);
@@ -535,6 +553,7 @@ int main(void) {
     RUN(alloc_join_lengths_that_wrap);
 #endif
     RUN(split_then_join);
+    RUN(contracts_fire);
 
     printf("\nstr_join_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

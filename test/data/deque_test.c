@@ -49,6 +49,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Type instantiations ─────────────────────────────────────────────────── */
 
 /* Option must be instantiated before DEFINE_DEQUE */
@@ -1070,6 +1072,37 @@ static void deque_suppress_unused_option_fns(void)
 
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 
+/* A wrong use of each function that asks, by its message. */
+static void test_contracts_fire(void)
+{
+    static int       buf[1];
+    static deque_int d;
+    static deque_int none;
+    static int       out;
+    #define NO_DEQUE FIRES_NULL(deque_int*)
+    EXPECT_FIRES(deque_int_init(NO_DEQUE, buf, 1u),              "deque_int_init: d cannot be NULL");
+    EXPECT_FIRES(deque_int_init(&d, FIRES_NULL(int*), 1u),       "deque_int_init: buffer cannot be NULL");
+    EXPECT_FIRES(deque_int_init(&d, buf, FIRES_ZERO),            "deque_int_init: capacity must be > 0");
+    EXPECT_FIRES(deque_int_init(&d, buf, FIRES_ZERO - 1u),       "deque_int_init: capacity exceeds CANON_DEQUE_MAX_CAPACITY");
+    none = deque_int_empty();
+    deque_int_init(&d, buf, 1u);
+    EXPECT(deque_int_try_push_back(&d, 7));
+    EXPECT_ENSURES(deque_int_push_front_unchecked(NO_DEQUE, 1),  "deque_int_push_front_unchecked: d cannot be NULL");
+    EXPECT_ENSURES(deque_int_push_front_unchecked(&none, 1),     "deque_int_push_front_unchecked: d->buffer cannot be NULL");
+    EXPECT_ENSURES(deque_int_push_front_unchecked(&d, 1),        "deque_int_push_front_unchecked: deque is full");
+    EXPECT_ENSURES(deque_int_push_back_unchecked(NO_DEQUE, 1),   "deque_int_push_back_unchecked: d cannot be NULL");
+    EXPECT_ENSURES(deque_int_push_back_unchecked(&none, 1),      "deque_int_push_back_unchecked: d->buffer cannot be NULL");
+    EXPECT_ENSURES(deque_int_push_back_unchecked(&d, 1),         "deque_int_push_back_unchecked: deque is full");
+    EXPECT_FIRES((void)deque_int_peek_front(NO_DEQUE, &out),     "deque_int_peek_front: d cannot be NULL");
+    EXPECT_FIRES((void)deque_int_peek_front(&d, FIRES_NULL(int*)), "deque_int_peek_front: out cannot be NULL");
+    EXPECT_FIRES((void)deque_int_peek_back(NO_DEQUE, &out),      "deque_int_peek_back: d cannot be NULL");
+    EXPECT_FIRES((void)deque_int_peek_back(&d, FIRES_NULL(int*)), "deque_int_peek_back: out cannot be NULL");
+    EXPECT_FIRES(deque_int_swap(NO_DEQUE, &d),                   "deque_int_swap: a cannot be NULL");
+    EXPECT_FIRES(deque_int_swap(&d, NO_DEQUE),                   "deque_int_swap: b cannot be NULL");
+    EXPECT(deque_int_len(&d) == 1u && deque_int_pop_back(&d, &out).is_ok && out == 7);
+    #undef NO_DEQUE
+}
+
 int main(void)
 {
     (void)deque_suppress_unused_option_fns;
@@ -1156,6 +1189,7 @@ int main(void)
     test_lifetime_swap_exchanges_tokens();
     test_lifetime_in_place_mutations_preserve_id();
 #endif
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  deque_test  (all assertions passed)\n");

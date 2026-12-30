@@ -54,6 +54,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Type instantiations ─────────────────────────────────────────────────── */
 
 /* Option must be instantiated before DEFINE_VEC */
@@ -1087,15 +1089,15 @@ static void test_extend_from_range_value_beyond_int_f1(void)
     EXPECT(vec_int_push(&v, 7).is_ok);
     /* up past INT_MAX: the third value is INT_MAX + 1 */
     result__Bool_Error res = vec_int_extend_from_range(&v, range_make(imax - 1, imax + 2, 1));
-    EXPECT(!res.is_ok && res.val.err == ERR_OUT_OF_RANGE);
+    EXPECT(!res.is_ok && result__Bool_Error_unwrap_err(res) == ERR_OUT_OF_RANGE);
     EXPECT(v.len == 1u && buf[0] == 7);
     /* down past INT_MIN */
     res = vec_int_extend_from_range(&v, range_make(imin + 1, imin - 2, -1));
-    EXPECT(!res.is_ok && res.val.err == ERR_OUT_OF_RANGE);
+    EXPECT(!res.is_ok && result__Bool_Error_unwrap_err(res) == ERR_OUT_OF_RANGE);
     EXPECT(v.len == 1u && buf[0] == 7);
     /* the first value already outside */
     res = vec_int_extend_from_range(&v, range_make(imax + 1, imax + 3, 1));
-    EXPECT(!res.is_ok && res.val.err == ERR_OUT_OF_RANGE);
+    EXPECT(!res.is_ok && result__Bool_Error_unwrap_err(res) == ERR_OUT_OF_RANGE);
     EXPECT(v.len == 1u);
     /* the boundary values themselves fit */
     res = vec_int_extend_from_range(&v, range_make(imax - 1, imax + 1, 1));
@@ -1114,10 +1116,10 @@ static void test_extend_from_range_beyond_u8_f1(void)
     u8 b8[4] = { 0 };
     vec_u8 w = { .items = b8, .len = 0, .capacity = 4 };
     result__Bool_Error res = vec_u8_extend_from_range(&w, range_make(254, 257, 1));
-    EXPECT(!res.is_ok && res.val.err == ERR_OUT_OF_RANGE);
+    EXPECT(!res.is_ok && result__Bool_Error_unwrap_err(res) == ERR_OUT_OF_RANGE);
     EXPECT(w.len == 0u);
     res = vec_u8_extend_from_range(&w, range_make(-1, 1, 1));
-    EXPECT(!res.is_ok && res.val.err == ERR_OUT_OF_RANGE);
+    EXPECT(!res.is_ok && result__Bool_Error_unwrap_err(res) == ERR_OUT_OF_RANGE);
     EXPECT(w.len == 0u);
     res = vec_u8_extend_from_range(&w, range_make(253, 256, 1));
     EXPECT(res.is_ok && w.len == 3u);
@@ -1131,7 +1133,7 @@ static void test_extend_from_range_negative_into_u64_f1(void)
     u64 ub[4] = { 0 };
     vec_u64 u = { .items = ub, .len = 0, .capacity = 4 };
     result__Bool_Error res = vec_u64_extend_from_range(&u, range_make(-1, 2, 1));
-    EXPECT(!res.is_ok && res.val.err == ERR_OUT_OF_RANGE);
+    EXPECT(!res.is_ok && result__Bool_Error_unwrap_err(res) == ERR_OUT_OF_RANGE);
     EXPECT(u.len == 0u);
     res = vec_u64_extend_from_range(&u, range_make(0, 3, 1));
     EXPECT(res.is_ok && u.len == 3u);
@@ -1148,7 +1150,7 @@ static void test_extend_from_range_malformed_step_f2(void)
     vec_int v = vec_int_init(buf, 4);
     range bad = { 0, -10, CANON_ISIZE_MIN };
     result__Bool_Error res = vec_int_extend_from_range(&v, bad);
-    EXPECT(!res.is_ok && res.val.err == ERR_INVALID_ARG);
+    EXPECT(!res.is_ok && result__Bool_Error_unwrap_err(res) == ERR_INVALID_ARG);
     EXPECT(v.len == 0u);
     range zero = { 0, 10, 0 };
     res = vec_int_extend_from_range(&v, zero);
@@ -1204,6 +1206,35 @@ static void vec_suppress_unused_option_fns(void)
 }
 
 /* ── Unit test entry point ───────────────────────────────────────────────── */
+
+/* A wrong use of each function that asks, by its message. */
+static void test_contracts_fire(void)
+{
+    static int           buf[1];
+    static vec_int       v;
+    static vec_int       none;
+    static vec_int_slice s;
+    #define NO_VEC FIRES_NULL(vec_int*)
+    EXPECT_FIRES((void)vec_int_init(FIRES_NULL(int*), 1u),    "vec_int_init: buffer cannot be NULL when capacity > 0");
+    none = vec_int_init(NULL, 0u);
+    v    = vec_int_init(buf, 1u);
+    s    = vec_int_slice_init(&v, 0u, 0u);
+    EXPECT_ENSURES((void)vec_int_get_unchecked(NO_VEC, 0u),   "vec_int_get_unchecked: v cannot be NULL");
+    EXPECT_ENSURES((void)vec_int_get_unchecked(&none, 0u),    "vec_int_get_unchecked: v->items cannot be NULL");
+    EXPECT_ENSURES((void)vec_int_get_unchecked(&v, 0u),       "vec_int_get_unchecked: index out of bounds");
+    EXPECT_ENSURES((void)vec_int_at(NO_VEC, 0u),              "vec_int_at: v cannot be NULL");
+    EXPECT_ENSURES((void)vec_int_at(&v, 0u),                  "vec_int_at: index out of bounds");
+    EXPECT_ENSURES(vec_int_push_unchecked(NO_VEC, 1),         "vec_int_push_unchecked: v cannot be NULL");
+    EXPECT_ENSURES(vec_int_push_unchecked(&none, 1),          "vec_int_push_unchecked: v->items cannot be NULL");
+    vec_int_push_unchecked(&v, 7);
+    EXPECT_ENSURES(vec_int_push_unchecked(&v, 1),             "vec_int_push_unchecked: vector is full");
+    EXPECT_FIRES(vec_int_swap(NO_VEC, &v),                    "vec_int_swap: a cannot be NULL");
+    EXPECT_FIRES(vec_int_swap(&v, NO_VEC),                    "vec_int_swap: b cannot be NULL");
+    EXPECT_ENSURES((void)vec_int_slice_get(FIRES_NULL(vec_int_slice*), 0u), "vec_int_slice_get: s cannot be NULL");
+    EXPECT_ENSURES((void)vec_int_slice_get(&s, 0u),           "vec_int_slice_get: index out of bounds");
+    EXPECT(vec_int_len(&v) == 1u && *vec_int_at(&v, 0u) == 7);
+    #undef NO_VEC
+}
 
 int main(void)
 {
@@ -1312,6 +1343,7 @@ int main(void)
     test_lifetime_swap_exchanges_tokens();
     test_lifetime_in_place_mutations_preserve_id();
 #endif
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  vec_test  (all assertions passed)\n");

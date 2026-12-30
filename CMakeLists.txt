@@ -257,6 +257,16 @@ function(canon_c_test)
         target_link_libraries(${T_NAME} PRIVATE ${CANON_C_LIBATOMIC})
     endif()
 
+    # --- MinGW's GCC: a test that longjmps has no cold parts (see below) ----
+    if(MINGW AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
+        list(GET T_SRC 0 canon_test_file_)
+        file(STRINGS ${canon_test_file_} canon_jumps_
+             REGEX "^#include (<setjmp|\"test/support/fires)[.]h")
+        if(canon_jumps_)
+            target_compile_options(${T_NAME} PRIVATE -fno-reorder-blocks-and-partition)
+        endif()
+    endif()
+
     add_test(NAME ${T_NAME} COMMAND ${T_NAME})
 
     # --- Fuzz twin (only when FUZZABLE and ENABLE_FUZZING=ON) ---------------
@@ -464,17 +474,12 @@ canon_c_test(
 # that fails is such a call where GCC puts it inline and holds it for cold,
 # for the abort() after the handler: GCC 16.2 does so once in contract_test
 # at -O2 and -O3 with NDEBUG, GCC 13 never (VERIFY-361). The tests that
-# longjmp out of a contract's handler, contract_test, borrow_test (under
-# CANON_LIFETIME_DEBUG) and bitset_test (its own block, after its target),
-# are built without cold parts there, and else as any program is. From
-# VERIFY-152 to VERIFY-360 they had mingw-w64's switch
-# __USE_MINGW_SETJMP_NON_SEH, with which longjmp unwinds nothing. The mingw
-# job says whether its GCC still needs the flag (tools/mingw/cold.sh).
-if(MINGW AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
-    foreach(t IN ITEMS contract_test borrow_test)
-        target_compile_options(${t} PRIVATE -fno-reorder-blocks-and-partition)
-    endforeach()
-endif()
+# longjmp out of a contract's handler are built without cold parts there, and
+# else as any program is: canon_c_test gives the flag to each that includes
+# <setjmp.h> or test/support/fires.h. From VERIFY-152 to VERIFY-360 they had
+# mingw-w64's switch __USE_MINGW_SETJMP_NON_SEH, with which longjmp unwinds
+# nothing. The mingw job says whether its GCC still needs the flag
+# (tools/mingw/cold.sh).
 
 canon_c_test(
     NAME diag_test
@@ -621,13 +626,6 @@ canon_c_test(
     INCLUDES core/primitives core semantics data .
     FUZZABLE
 )
-
-# bitset_test longjmps out of its contract handler since VERIFY-163, and
-# takes the flag contract_test and borrow_test take with MinGW-w64's GCC
-# (above); here, once its target exists (VERIFY-164).
-if(MINGW AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
-    target_compile_options(bitset_test PRIVATE -fno-reorder-blocks-and-partition)
-endif()
 
 canon_c_test(
     NAME     stringbuf_test

@@ -972,6 +972,33 @@ static void test_init_refuses_a_wrapped_capacity(void)
     EXPECT(q.capacity == 4u);
 }
 
+/* A wrong use of each function that asks, by its message; the internal ones
+ * too, whose checks catch a wrong step of the queue's own. */
+static void test_contracts_fire(void)
+{
+    static int           items[2];
+    static PriorityQueue q;
+    static algo_cmp_fn volatile no_cmp;
+    #define NO_QUEUE FIRES_NULL(PriorityQueue*)
+    EXPECT_FIRES(pq_init(NO_QUEUE, items, 2u, sizeof(int), algo_cmp_i32, NULL),           "pq_init: pq cannot be NULL");
+    EXPECT_FIRES(pq_init(&q, FIRES_NULL(int*), 2u, sizeof(int), algo_cmp_i32, NULL),      "pq_init: buffer cannot be NULL");
+    EXPECT_FIRES(pq_init(&q, items, FIRES_ZERO, sizeof(int), algo_cmp_i32, NULL),         "pq_init: capacity must be > 0");
+    EXPECT_FIRES(pq_init(&q, items, 2u, FIRES_ZERO, algo_cmp_i32, NULL),                  "pq_init: elem_size must be > 0");
+    EXPECT_FIRES(pq_init(&q, items, 2u, sizeof(int), no_cmp, NULL),                       "pq_init: cmp cannot be NULL");
+    pq_init(&q, items, 2u, sizeof(int), algo_cmp_i32, NULL);
+    EXPECT_FIRES((void)pq_parent_(FIRES_ZERO),       "pq_parent_: i must be > 0 (root has no parent)");
+    EXPECT_FIRES(pq_swap_(NO_QUEUE, 0u, 1u),         "pq_swap_: pq cannot be NULL");
+    EXPECT_FIRES(pq_sift_up_(NO_QUEUE, 1u),          "pq_sift_up_: pq cannot be NULL");
+    EXPECT_FIRES(pq_sift_down_(NO_QUEUE, 0u),        "pq_sift_down_: pq cannot be NULL");
+    q.capacity = 0u;
+    EXPECT_FIRES(pq_heapify(&q, 0u),                 "pq_heapify: pq not initialized (capacity is 0)");
+    q.cmp = NULL;
+    EXPECT_FIRES(pq_heapify(&q, 0u),                 "pq_heapify: pq not initialized (cmp is NULL)");
+    q.data = NULL;
+    EXPECT_FIRES(pq_heapify(&q, 0u),                 "pq_heapify: pq not initialized (data is NULL)");
+    #undef NO_QUEUE
+}
+
 int main(void)
 {
     test_large_elements();
@@ -1025,6 +1052,7 @@ int main(void)
 #endif
 
     test_init_refuses_a_wrapped_capacity();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  priority_queue_test  (all assertions passed)\n");

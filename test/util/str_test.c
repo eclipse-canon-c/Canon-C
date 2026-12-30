@@ -46,8 +46,8 @@
  * ───────────────────────────────────────────────────────────────────────────
  *   NULL input to cstr_compare, cstr_ncompare, cstr_alloc_concat,
  *   cstr_alloc_sub, cstr_copy_into, cstr_concat_into, cstr_starts_with,
- *   cstr_ends_with is a contract violation (require_msg → abort).
- *   Not tested here. cstr_len(NULL) → 0 and cstr_equal(NULL, NULL) → true
+ *   cstr_ends_with is a contract violation (require_msg → abort):
+ *   contracts_fire. cstr_len(NULL) → 0 and cstr_equal(NULL, NULL) → true
  *   are intentional by design.
  *
  * Portability note
@@ -591,6 +591,29 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
 
 #else
 
+/* A NULL for each text that must be there, by its message. */
+TEST(contracts_fire) {
+    static char out[8];
+    #define NO_TEXT FIRES_NULL(char*)
+    EXPECT_FIRES((void)cstr_compare(NO_TEXT, "b"),          "cstr_compare: a is NULL");
+    EXPECT_FIRES((void)cstr_compare("a", NO_TEXT),          "cstr_compare: b is NULL");
+    EXPECT_FIRES((void)cstr_ncompare(NO_TEXT, "b", 1u),     "cstr_ncompare: a is NULL");
+    EXPECT_FIRES((void)cstr_ncompare("a", NO_TEXT, 1u),     "cstr_ncompare: b is NULL");
+    EXPECT_FIRES((void)cstr_alloc_concat(NO_TEXT, "b"),     "cstr_alloc_concat: a is NULL");
+    EXPECT_FIRES((void)cstr_alloc_concat("a", NO_TEXT),     "cstr_alloc_concat: b is NULL");
+    EXPECT_FIRES((void)cstr_alloc_sub(NO_TEXT, 0u, 1u),     "cstr_alloc_sub: s is NULL");
+    EXPECT_FIRES((void)cstr_copy_into(NO_TEXT, 8u, "a"),    "cstr_copy_into: dest is NULL");
+    EXPECT_FIRES((void)cstr_copy_into(out, sizeof(out), NO_TEXT), "cstr_copy_into: src is NULL");
+    EXPECT_FIRES((void)cstr_concat_into(NO_TEXT, 8u, "a", "b"), "cstr_concat_into: dest is NULL");
+    EXPECT_FIRES((void)cstr_concat_into(out, sizeof(out), NO_TEXT, "b"), "cstr_concat_into: a is NULL");
+    EXPECT_FIRES((void)cstr_concat_into(out, sizeof(out), "a", NO_TEXT), "cstr_concat_into: b is NULL");
+    EXPECT_FIRES((void)cstr_starts_with(NO_TEXT, "a"),      "cstr_starts_with: s is NULL");
+    EXPECT_FIRES((void)cstr_starts_with("a", NO_TEXT),      "cstr_starts_with: prefix is NULL");
+    EXPECT_FIRES((void)cstr_ends_with(NO_TEXT, "a"),        "cstr_ends_with: s is NULL");
+    EXPECT_FIRES((void)cstr_ends_with("a", NO_TEXT),        "cstr_ends_with: suffix is NULL");
+    #undef NO_TEXT
+}
+
 int main(void) {
     /* cstr_len */
     RUN(len_null);
@@ -673,6 +696,7 @@ int main(void) {
     RUN(ends_with_full_string);
     RUN(ends_with_longer_suffix);
     RUN(ends_with_empty_suffix);
+    RUN(contracts_fire);
 
     printf("\nstr_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

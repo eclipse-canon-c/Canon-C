@@ -42,16 +42,8 @@
  *   - Empty ranges              — start >= end with positive step,
  *                                  start <= end with negative step
  *
- * NOT covered (require death-test framework):
- *   - range_make(_, _, ISIZE_MIN)  — contract violation, fires require_msg
- *   - range_next(NULL)             — contract violation, fires require_msg
- *   - range_next(exhausted_range)  — debug-only ensure_msg violation
- *
- *   These are documented contract violations that the test suite cannot
- *   exercise without installing a custom contract handler. The contract
- *   semantics are tested implicitly via fuzz coverage (which never
- *   generates ISIZE_MIN steps) and explicitly via code review of the
- *   require_msg / ensure_msg call sites.
+ *   - contracts                 — a step of ISIZE_MIN, a NULL range and an
+ *                                  exhausted one, each refused
  *
  * Fuzz entry point (CANON_FUZZING):
  *   - reference model: simple counters tracking expected current/count
@@ -73,6 +65,8 @@
 
 #include <stdio.h>
 #include <string.h>
+
+#include "test/support/fires.h"
 
 /* ════════════════════════════════════════════════════════════════════════════
    Unit test build
@@ -659,6 +653,17 @@ static void range_suppress_unused(void)
 
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 
+/* A wrong use of each function that asks, by its message. */
+static void test_contracts_fire(void)
+{
+    static range r;
+    r = range_make(0, 0, 1);
+    EXPECT_FIRES((void)range_make(0, 10, CANON_ISIZE_MIN),
+                 "range_make: step cannot be ISIZE_MIN (would overflow on negation)");
+    EXPECT_FIRES((void)range_next(FIRES_NULL(range*)), "range_next: r cannot be NULL");
+    EXPECT_FIRES((void)range_next(&r),                 "range_next: called on exhausted range");
+}
+
 int main(void)
 {
     (void)range_suppress_unused;
@@ -682,6 +687,7 @@ int main(void)
     test_mcdc015_gaps();
     test_range_for();
     test_convenience_iteration();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  range_test  (all assertions passed)\n");

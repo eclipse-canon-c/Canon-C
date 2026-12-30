@@ -66,6 +66,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Typed slice instantiations ──────────────────────────────────────────── */
 
 DEFINE_SLICE(int)
@@ -587,6 +589,44 @@ static void test_shorter_output(void)
     EXPECT(g_short_out[0] == 99.0 && g_short_out[2] == 99.0);
 }
 
+/* A wrong use of each function: its contract fires, by its message. */
+static void test_contracts_fire(void)
+{
+    static int          in[2];
+    static double       out[2];
+    static slice_int    all;
+    static slice_int    bad;                         /* a length, and no pointer */
+    static slice_double to;
+    static slice_double nowhere;
+    static algo_map_fn volatile             no_fn;
+    static algo_map_inplace_fn volatile     no_step;
+    static algo_map_fn_int_double volatile  no_typed_fn;
+    static algo_map_inplace_fn_int volatile no_typed_step;
+    #define NO_ARRAY FIRES_NULL(int*)
+    all         = slice_int_from(in, 2u);
+    bad         = slice_int_empty();
+    bad.len     = 1u;
+    to          = slice_double_from(out, 2u);
+    nowhere     = slice_double_empty();
+    nowhere.len = 2u;
+    EXPECT_FIRES(algo_map(NO_ARRAY, in, 2u, sizeof(double), sizeof(int), fn_int_to_double, NULL), "algo_map: out cannot be NULL");
+    EXPECT_FIRES(algo_map(out, NO_ARRAY, 2u, sizeof(double), sizeof(int), fn_int_to_double, NULL), "algo_map: in cannot be NULL");
+    EXPECT_FIRES(algo_map(out, in, 2u, sizeof(double), sizeof(int), no_fn, NULL),           "algo_map: fn cannot be NULL");
+    EXPECT_FIRES(algo_map(out, in, 2u, FIRES_ZERO, sizeof(int), fn_int_to_double, NULL),    "algo_map: out_elem_size must be > 0");
+    EXPECT_FIRES(algo_map(out, in, 2u, sizeof(double), FIRES_ZERO, fn_int_to_double, NULL), "algo_map: in_elem_size must be > 0");
+    EXPECT_FIRES(algo_map_inplace(NO_ARRAY, 2u, sizeof(int), fn_negate, NULL),              "algo_map_inplace: base cannot be NULL");
+    EXPECT_FIRES(algo_map_inplace(in, 2u, sizeof(int), no_step, NULL),                      "algo_map_inplace: fn cannot be NULL");
+    EXPECT_FIRES(algo_map_inplace(in, 2u, FIRES_ZERO, fn_negate, NULL),                     "algo_map_inplace: elem_size must be > 0");
+    EXPECT_FIRES(algo_map_slice_int_double(to, all, no_typed_fn, NULL), "algo_map_slice_int_double: fn cannot be NULL");
+    EXPECT_FIRES(algo_map_slice_int_double(to, bad, fn_typed_int_to_double, NULL), "algo_map_slice_int_double: non-empty sv_in has NULL ptr");
+    EXPECT_FIRES(algo_map_slice_int_double(nowhere, all, fn_typed_int_to_double, NULL), "algo_map_slice_int_double: non-empty sv_out has NULL ptr");
+    EXPECT_FIRES(algo_map_slice_int_double(slice_double_take(to, 1u), all, fn_typed_int_to_double, NULL), "algo_map_slice_int_double: sv_out is shorter than sv_in");
+    EXPECT_FIRES(algo_map_inplace_slice_int(all, no_typed_step, NULL),  "algo_map_inplace_slice_int: fn cannot be NULL");
+    EXPECT_FIRES(algo_map_inplace_slice_int(bad, fn_typed_negate, NULL), "algo_map_inplace_slice_int: non-empty slice has NULL ptr");
+    EXPECT(out[0] == 0.0 && out[1] == 0.0);          /* nothing was written */
+    #undef NO_ARRAY
+}
+
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 int main(void)
 {
@@ -606,6 +646,8 @@ int main(void)
     test_fn_call_count();
     test_input_unchanged();
     test_point_struct();
+    test_contracts_fire();
+
     test_shorter_output();      /* the last: it ends the program */
 
     return summary();

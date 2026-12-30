@@ -154,6 +154,8 @@ DEFINE_PRIORITY_QUEUE(int)
 #include "data/bitset.h"
 #include "data/stringbuf.h"
 
+#include "test/support/fires.h"
+
 #if defined(__GNUC__) || defined(__clang__)
 #  pragma GCC diagnostic pop
 #endif
@@ -1953,6 +1955,15 @@ static void borrow_test_suppress_unused(void)
    Unit test entry point
    ============================================================================ */
 
+/* A NULL for each function that reads a view through a pointer, by message. */
+static void test_contracts_fire(void)
+{
+    EXPECT_FIRES((void)borrowed_ptr_get(FIRES_NULL(borrowed_ptr*)),     "borrowed_ptr_get: b must not be NULL");
+    EXPECT_FIRES((void)borrowed_str_get(FIRES_NULL(borrowed_str*)),     "borrowed_str_get: b must not be NULL");
+    EXPECT_FIRES((void)borrowed_bytes_get(FIRES_NULL(borrowed_bytes*)), "borrowed_bytes_get: b must not be NULL");
+    EXPECT_FIRES((void)borrowed_slice_int_get(FIRES_NULL(borrowed_slice_int*)), "borrowed_slice_int_get: b must not be NULL");
+}
+
 int main(void)
 {
     (void)borrow_test_suppress_unused;
@@ -2105,6 +2116,7 @@ int main(void)
     test_lifetime_stringbuf_close_fires_buffer_bytes();
     test_lifetime_stringbuf_mutation_silent();
 #endif
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  borrow_test  (all assertions passed)\n");

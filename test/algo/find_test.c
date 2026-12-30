@@ -70,6 +70,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Typed slice + option instantiations ─────────────────────────────────── */
 
 DEFINE_SLICE(int)
@@ -554,6 +556,27 @@ static void find_suppress_unused(void)
     (void)algo_find_index_slice_Point;
 }
 
+/* A wrong use of each function: its contract fires, by its message. */
+static void test_contracts_fire(void)
+{
+    static int         a[2];
+    static usize       at;
+    static const void* elem;
+    static slice_int   all;
+    static slice_int   bad;                          /* a length, and no pointer */
+    static algo_pred_fn volatile no_pred;
+    all     = slice_int_from(a, 2u);
+    bad     = slice_int_empty();
+    bad.len = 1u;
+    EXPECT_FIRES((void)algo_find(FIRES_NULL(int*), 2u, sizeof(int), pred_negative, NULL, &at, &elem), "algo_find: base cannot be NULL");
+    EXPECT_FIRES((void)algo_find(a, 2u, sizeof(int), no_pred, NULL, &at, &elem),      "algo_find: pred cannot be NULL");
+    EXPECT_FIRES((void)algo_find(a, 2u, FIRES_ZERO, pred_negative, NULL, &at, &elem), "algo_find: elem_size must be > 0");
+    EXPECT_FIRES((void)algo_find_slice_int(all, no_pred, NULL),       "algo_find_slice_int: pred cannot be NULL");
+    EXPECT_FIRES((void)algo_find_slice_int(bad, pred_negative, NULL), "algo_find_slice_int: non-empty slice has NULL ptr");
+    EXPECT_FIRES((void)algo_find_index_slice_int(all, no_pred, NULL), "algo_find_index_slice_int: pred cannot be NULL");
+    EXPECT_FIRES((void)algo_find_index_slice_int(bad, pred_negative, NULL), "algo_find_index_slice_int: non-empty slice has NULL ptr");
+}
+
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 int main(void)
 {
@@ -575,6 +598,7 @@ int main(void)
     test_index_variant();
     test_point_struct();
     test_short_circuit();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  find_test  (all assertions passed)\n");

@@ -1992,7 +1992,7 @@ recur in pool.h's own surface. pool.h's own cat 2b is a narrower
 `pool_invariant`-establishment arithmetic at pool_init, not a per-allocation
 chain.
 
-#### Category 2a: pool_invariant postcondition arithmetic at pool_init (1 — was 5)
+#### Category 2a: pool_invariant postcondition arithmetic at pool_init (0 — RETIRED at VERIFY-386, proved at x86_64; open at `11`'s seven 32-bit models; was 1, originally 5)
 
 | # | Goal                                                |
 |---|------------------------------------------------------|
@@ -2087,6 +2087,15 @@ argument, which had spelled out only the product equality,
 `arena_invariant(p->arena)` and the `Pool`'s separation from its slots, now
 covers every conjunct, this bound included. That the bound is what WP fails
 on is the reason given, not observed.
+
+**Coverage update (2026-12-29, VERIFY-385 and VERIFY-386).** Goal 1 is proved
+at x86_64, by Alt-Ergo, and at the three LP64 models and the LLP64 one. At the
+seven 32-bit models of `11` it runs out of its 120 s, as it did, and this
+argument covers it there: `tools/machdeps/check_pins.py` names it with this
+record. VERIFY-385 changed one conjunct of `pool_invariant`, `base_mark <=
+arena->offset` to `end_mark <= arena->offset`, which is an equality at the
+return: `end_mark` is what `arena_mark` gave, the arena's offset, and nothing
+writes the arena after it.
 
 #### Category 2b: ptr_elem cascade in pool_alloc / pool_get / pool_get_const (0 — RETIRED at VERIFY-036 F2; was 1, originally 6)
 
@@ -2611,6 +2620,21 @@ hook can write it, and WP loses it across the call through the pointer.
 Verifier-bound. The root cause and the argument above, which read the dispatch
 as an `assigns *r` frame kept under a hook contract no clause stated, are
 superseded. See VERIFY-039 G19 and G20.
+
+**Coverage update (2026-12-29, VERIFY-385 and VERIFY-386).** `region_end` takes
+the last hook off the list, copies and clears its slot, and calls it then, so
+that its loop reads `num_hooks`, a member of `*r`, and has no counter of its
+own. The two goals stay open, and what they rest on is the hook rule now
+(`region_hook_rule`): a hook leaves `*r` in place and changes `num_hooks` by
+`region_register` alone, whose contract keeps it at most `REGION_MAX_CLEANUP`.
+So goal 1, the invariant `0 <= r->num_hooks <= REGION_MAX_CLEANUP` after a
+hook, holds for every admitted call. Goal 2, that `num_hooks` is less after the
+iteration than before it, holds where the hook registers none. One that
+registers another makes it false, and is admitted. `region_end` does not claim
+to end there: its clause is `terminates region_no_hook(r)`. WP proves a loop's
+variant whatever that clause says, unless it is given
+`-wp-variant-with-terminates` (VERIFY-039 G19), so the goal asks for more than
+the contract does. The next record gives it that option.
 
 #### Category 2: region_invariant re-establishment on trivial mutators (1 — was 4: three closed at VERIFY-039 G20)
 
@@ -22452,13 +22476,11 @@ holds a hook, and the rule lets a hook leave a slot below its own with a null
 `fn`. The ceiling of 21/22 stays the tests'. VERIFY-011's cross-references,
 which call that side unreachable, get a note.
 
-#### What a hook keeps, which no clause can state of code behind a pointer (3)
+#### What a hook keeps, which no clause can state of code behind a pointer (1 — was 3: the slot's two stores after the call went with VERIFY-385)
 
 | # | Goal | Units | Reading |
 |---|---|---|---|
 | 1 | `typed_cast_region_end_assert_rte_function_pointer` | `frama-c-region` | `\valid_function(h->fn)` at the call: `h->fn` is the `fn` that slot held at entry, as the rule's fourth part keeps each slot below a hook as it was, or with a null `fn`, and `region_end` requires each hook below the count at entry to be a valid function |
-| 2 | `typed_cast_region_end_assert_rte_mem_access_6` | `frama-c-region` | `h->fn = NULL` after the call: the slot is the `Region`'s storage, which the rule's second part keeps in place |
-| 3 | `typed_cast_region_end_assert_rte_mem_access_7` | `frama-c-region` | `h->ctx = NULL` after the call: the same |
 
 **Functions affected**: `region_end` (`frama-c-region`).
 
@@ -22499,6 +22521,17 @@ block on a call through a pointer to one of the listed comparators,
 verifier-bound. Clearing each slot from locals before its call takes the
 stores out of the rule, as G19's decision recorded; the check stays in it.
 
+**Coverage update (2026-12-29, VERIFY-385 and VERIFY-386).** That is what
+`region_end` does now, and the two goals of the stores are gone, with their
+rows. Goal 1 is of `h.fn`, a copy of the slot that is `region_end`'s own, which
+no hook can write. The slot it was copied from held what it held at entry, or a
+null `fn` (the rule's fourth part), or what `region_register` put there for a
+hook called before, the rule letting a hook write the slots from its own on,
+and the count, by `region_register` alone. The call is made where `h.fn` is not
+null. In the first case the entry's precondition requires it to be a valid
+function, in the last `region_register`'s does. So goal 1 holds for every call
+the contract admits.
+
 #### The proved goals a hook's writes could reach
 
 **Proved-goal argument**: WP 29 takes the loop's frame in `region_end`, stated
@@ -22529,11 +22562,11 @@ is a proof; where one is, the argument is the evidence.
 
 | # | Function | Write, and what WP takes of it | Units | Properties | Read after the write | Kept off by |
 |---|---|---|---|---|---|---|
-| 1 | `region_end` | the call `h->fn(h->ctx)` in an iteration of the loop, a hook's: WP takes its effect, and the loop's to its exit, as the frame stated for `no_hook`, and the call to free nothing | `frama-c-region` | `typed_cast_region_end_assert_rte_mem_access_3`, `typed_cast_region_end_assert_rte_mem_access_5`, `typed_cast_region_end_assert_rte_mem_access_8`, `typed_cast_region_end_assert_rte_mem_access_9`, `typed_cast_region_end_assert_rte_mem_access_10`, `typed_cast_region_end_ensures_4`, `typed_cast_region_end_call_arena_reset_requires` | in the iterations after a hook, the slot `h` points to, read for `fn` at the guard and for `ctx` at the call (`_3` and `_5`); after the loop, the members of `*r` stored (`_8` to `_10`) and `\valid(r)`, in `region_invariant(r)` (`ensures_4`); at the reset's call, the saved `Arena`, in `arena_invariant` | F18 for `*r`, F19 and F20 for the `Arena` |
+| 1 | `region_end` | the call `h.fn(h.ctx)` in an iteration of the loop, a hook's: WP takes its effect, and the loop's to its exit, as the frame stated for `no_hook`, and the call to free nothing | `frama-c-region` | `typed_cast_region_end_assert_rte_mem_access_2`, `typed_cast_region_end_assert_rte_mem_access_3`, `typed_cast_region_end_assert_rte_mem_access_4`, `typed_cast_region_end_assert_rte_mem_access_5`, `typed_cast_region_end_assert_rte_mem_access_6`, `typed_cast_region_end_assert_rte_mem_access_7`, `typed_cast_region_end_assert_rte_mem_access_8`, `typed_cast_region_end_assert_rte_mem_access_9`, `typed_cast_region_end_assert_rte_mem_access_10`, `typed_cast_region_end_assert_rte_mem_access_11`, `typed_cast_region_end_assert_rte_mem_access_12`, `typed_cast_region_end_assert_rte_mem_access_13`, `typed_cast_region_end_ensures_4`, `typed_cast_region_end_call_arena_reset_requires` | in the iterations after a hook, the count and the slot below it, read and written (`_2` to `_10`); after the loop, the members of `*r` stored (`_11` to `_13`) and `\valid(r)`, in `region_invariant(r)` (`ensures_4`); at the reset's call, the saved `Arena`, in `arena_invariant` | F18 for `*r`, F19 and F20 for the `Arena` |
 
 The properties are named as G4's are, by WP's property prefix, their parts
-included: `_9`, `_10` and `ensures_4` have two each, 10 goals in all. No part
-of them is pinned. Filed: 7 properties at 1 write site, kept off by 3 facts.
+included. No part
+of them is pinned. Filed: 14 properties at 1 write site, kept off by 3 facts.
 
 **Not filed.** Of `region_end`'s 61 goals at R, the prediction's account, goal
 by goal, gives why 50 are not filed: 22 are claimed only where no hook is
@@ -22551,6 +22584,14 @@ So is one of the ten that read what the code stores, through a callee's
 contract: the count's postcondition, `ensures_2`, on its part through the call
 to `arena_reset`, where WP keeps the count by the call's frame, which holds
 where the call's precondition, filed here, does.
+
+**Coverage update (2026-12-29, VERIFY-385 and VERIFY-386).** The loop's frame
+names `num_hooks` and the slots now, and what the code reads of `*r` after a
+hook is more: the count at the loop's test and at its decrement, and the slot,
+read and cleared. The row above lists them all by the new numbers, `_2` to
+`_10` in the loop and `_11` to `_13` after it; they rest on F18, as the row
+said, and the slot's index on the loop's first invariant, VERIFY-011's Category
+1's goal 1. The paragraphs around this one tell of the code before.
 
 **What else `_3` and `_5` rest on.** They read the slot at index `i - 1`, in
 bounds by the loop's first invariant at the head. After a hook the invariant's

@@ -332,3 +332,7 @@ yet (the plan, above).
   `borrowed_slice_T_at`, `borrowed_str_eq` and `borrowed_bytes_eq`, and is stale
   after an `arena_reset_secure` of an arena already empty and after a
   `shrink_to_fit` that gives room back, moved or not (VERIFY-385).
+- **A contract of `vec.h` or `deque.h` that fails names its function**, as
+  every other's does: `vec_int_push_unchecked: vector is full`, where the
+  message named the macro that makes the name,
+  `MANGLE_VEC_PUSH_UNCHECKED(int)` (VERIFY-386).

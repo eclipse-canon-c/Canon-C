@@ -55,6 +55,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Harness ─────────────────────────────────────────────────────────────── */
 
 #ifndef CANON_FUZZING
@@ -872,6 +874,32 @@ static void test_arena_cbytes_accessors(void)
     }
 }
 
+/* A wrong use of each function: its contract fires, by its message. */
+static void test_contracts_fire(void)
+{
+    static u8    buf[16];
+    static Arena a;
+    EXPECT_FIRES(arena_init(FIRES_NULL(Arena*), buf, sizeof buf), "arena_init: arena cannot be NULL");
+    EXPECT_FIRES(arena_init(&a, FIRES_NULL(u8*), sizeof buf),     "arena_init: buffer cannot be NULL");
+    EXPECT_FIRES(arena_init(&a, buf, FIRES_ZERO),                 "arena_init: capacity must be > 0");
+    EXPECT_FIRES(arena_init(&a, buf, FIRES_ZERO + CANON_ARENA_MAX_SIZE + 1u),
+                 "arena_init: capacity exceeds CANON_ARENA_MAX_SIZE");
+    arena_init(&a, buf, sizeof buf);
+    EXPECT_FIRES((void)arena_alloc(FIRES_NULL(Arena*), 1u),       "arena_alloc: arena cannot be NULL");
+    EXPECT_FIRES((void)arena_alloc_aligned(FIRES_NULL(Arena*), 1u, 1u),
+                 "arena_alloc_aligned: arena cannot be NULL");
+    EXPECT_FIRES((void)arena_alloc_aligned(&a, 1u, FIRES_ZERO + 3u),
+                 "arena_alloc_aligned: alignment must be a power of 2");
+    EXPECT_FIRES(arena_reset_to(&a, arena_mark(&a) + 1u),         "arena_reset_to: mark is ahead of current offset");
+    EXPECT_FIRES((void)arena_as_bytes(FIRES_NULL(Arena*)),        "arena_as_bytes: arena cannot be NULL");
+    EXPECT_FIRES((void)arena_as_cbytes(FIRES_NULL(Arena*)),       "arena_as_cbytes: arena cannot be NULL");
+    EXPECT_FIRES((void)arena_buffer_bytes(FIRES_NULL(Arena*)),    "arena_buffer_bytes: arena cannot be NULL");
+    EXPECT_FIRES((void)arena_buffer_cbytes(FIRES_NULL(Arena*)),   "arena_buffer_cbytes: arena cannot be NULL");
+    EXPECT_FIRES((void)arena_free_bytes(FIRES_NULL(Arena*)),      "arena_free_bytes: arena cannot be NULL");
+    EXPECT_FIRES((void)arena_free_cbytes(FIRES_NULL(Arena*)),     "arena_free_cbytes: arena cannot be NULL");
+    EXPECT(arena_used(&a) == 0u);                    /* none of them moved it */
+}
+
 int main(void)
 {
     test_init_state();
@@ -953,6 +981,7 @@ int main(void)
     test_lifetime_reset_secure_after_rollback_to_zero();
     test_lifetime_reset_to_preserves_id();
 #endif
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  arena_test  (all assertions passed)\n");

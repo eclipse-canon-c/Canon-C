@@ -941,6 +941,23 @@ static void test_pool_cbytes_accessors(void)
     EXPECT(pool_reserved_cbytes(NULL).len == 0u);
 }
 
+/* A NULL, or a size of none, for each function that asks. */
+static void test_contracts_fire(void)
+{
+    static u8    buf[64];
+    static Arena arena;
+    static Pool  pool;
+    static void* out;
+    arena_init(&arena, buf, sizeof buf);
+    EXPECT_FIRES((void)pool_init(FIRES_NULL(Pool*), &arena, 8u, 2u), "pool_init: pool cannot be NULL");
+    EXPECT_FIRES((void)pool_init(&pool, FIRES_NULL(Arena*), 8u, 2u), "pool_init: arena cannot be NULL");
+    EXPECT_FIRES((void)pool_init(&pool, &arena, FIRES_ZERO, 2u),     "pool_init: object_size must be > 0");
+    EXPECT_FIRES((void)pool_init(&pool, &arena, 8u, FIRES_ZERO),     "pool_init: max_objects must be > 0");
+    EXPECT_FIRES((void)pool_alloc(FIRES_NULL(Pool*)),                "pool_alloc: pool cannot be NULL");
+    EXPECT_FIRES((void)pool_try_alloc(FIRES_NULL(Pool*), &out),      "pool_try_alloc: pool cannot be NULL");
+    EXPECT_FIRES((void)pool_try_alloc_zero(FIRES_NULL(Pool*), &out), "pool_try_alloc_zero: pool cannot be NULL");
+}
+
 int main(void)
 {
     /* API-001 read-only twins */
@@ -1021,6 +1038,7 @@ int main(void)
     test_lifetime_reset_secure_restamps_id();
     test_lifetime_two_resets_no_cycle();
 #endif
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  pool_test  (all assertions passed)\n");

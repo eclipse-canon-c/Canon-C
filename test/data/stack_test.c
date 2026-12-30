@@ -53,6 +53,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Type instantiations ─────────────────────────────────────────────────── */
 
 CANON_OPTION(int)
@@ -590,6 +592,18 @@ static void stack_suppress_unused(void)
 
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 
+/* A NULL for each function that asks, by message. */
+static void test_contracts_fire(void)
+{
+    static int       buf[2];
+    static int       out;
+    static stack_int s;
+    stack_int_init(&s, buf, 2u);
+    EXPECT_FIRES(stack_int_init(FIRES_NULL(stack_int*), buf, 2u),  "stack_int_init: s cannot be NULL");
+    EXPECT_FIRES((void)stack_int_peek(FIRES_NULL(stack_int*), &out), "stack_int_peek: s cannot be NULL");
+    EXPECT_FIRES((void)stack_int_peek(&s, FIRES_NULL(int*)),       "stack_int_peek: out cannot be NULL");
+}
+
 int main(void)
 {
     (void)stack_suppress_unused;
@@ -616,6 +630,7 @@ int main(void)
     test_queries();
     test_lifo_stress();
     test_struct_type();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  stack_test  (all assertions passed)\n");

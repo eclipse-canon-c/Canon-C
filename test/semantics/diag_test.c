@@ -76,6 +76,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Harness ──────────────────────────────────────────────────────────────── */
 
 #ifndef CANON_FUZZING
@@ -1252,6 +1254,30 @@ static void test_diag_propagate_null_diag_no_crash(void)
    Unit test entry point
    ============================================================================ */
 
+/* A chain whose count of frames is not possible, and what DIAG_PUSH_FMT asks. */
+static void test_contracts_fire(void)
+{
+    static Diag d;
+    d = diag_init();
+    d.depth = DIAG_MAX_FRAMES + 1u;
+    EXPECT_FIRES((void)DIAG_PUSH(&d, ERR_INVALID_ARG, "one more"),
+                 "diag_push: depth exceeded DIAG_MAX_FRAMES -- chain is corrupt");
+    d = diag_init();
+#ifndef CANON_NO_GNU_EXTENSIONS
+    {
+        static char  text[8];
+        static char* no_text;
+        static const char* no_fmt;
+        no_text = FIRES_NULL(char*);
+        no_fmt  = FIRES_NULL(const char*);
+        EXPECT_FIRES(DIAG_PUSH_FMT(&d, ERR_INVALID_ARG, no_text, 8u, "%d", 1),       "DIAG_PUSH_FMT: buf must not be NULL");
+        EXPECT_FIRES(DIAG_PUSH_FMT(&d, ERR_INVALID_ARG, text, FIRES_ZERO, "%d", 1),  "DIAG_PUSH_FMT: buf_size must be >= 1");
+        EXPECT_FIRES(DIAG_PUSH_FMT(&d, ERR_INVALID_ARG, text, sizeof text, no_fmt, 1), "DIAG_PUSH_FMT: fmt must not be NULL");
+    }
+#endif
+    EXPECT(d.depth == 0u);
+}
+
 int main(void)
 {
     /* diag_init */
@@ -1377,6 +1403,7 @@ int main(void)
     test_diag_propagate_false_pushes_and_returns();
     test_diag_propagate_true_skips();
     test_diag_propagate_null_diag_no_crash();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  diag_test  (all assertions passed)\n");

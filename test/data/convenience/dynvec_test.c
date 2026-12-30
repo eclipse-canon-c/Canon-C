@@ -69,6 +69,7 @@
 /* The two names a test may make fail, around the macros whose bodies read
  * them (test/support/memory_failures.h). */
 #include "test/support/memory_failures.h"
+#include "test/support/fires.h"
 
 /* ── Type instantiations ─────────────────────────────────────────────────── */
 
@@ -671,6 +672,16 @@ static void test_lifetime_shrink_restamps(void)
 }
 #endif
 
+/* A wrong use of each function that asks, by its message. */
+static void test_contracts_fire(void)
+{
+    static dynvec_int none;
+    none = dynvec_int_init();
+    EXPECT_ENSURES((void)dynvec_int_grow(FIRES_NULL(dynvec_int*), 1u),          "dynvec_int_grow: v cannot be NULL");
+    EXPECT_ENSURES((void)dynvec_int_get_unchecked(FIRES_NULL(dynvec_int*), 0u), "dynvec_int_get_unchecked: v cannot be NULL");
+    EXPECT_ENSURES((void)dynvec_int_get_unchecked(&none, 0u),                   "dynvec_int_get_unchecked: index out of bounds");
+}
+
 int main(void)
 {
     (void)dynvec_suppress_unused;
@@ -705,6 +716,7 @@ int main(void)
 #ifdef CANON_LIFETIME_DEBUG
     test_lifetime_shrink_restamps();
 #endif
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  dynvec_test  (all assertions passed)\n");

@@ -807,7 +807,7 @@ util/file.h                  file_read_all_arena                            4   
 util/file.h                  file_read_stream_                             12         61
 util/file.h                  file_store_                                    3          9
 util/file.h                  file_write_all                                 4         20
-util/file.h                  file_write_all_atomic                          6         39
+util/file.h                  file_write_all_atomic                          6         40
 util/log/log.h               log_fmt                                        2          7
 util/log/log.h               log_fmt_to                                     1          3
 util/log/log.h               log_msg                                        2          6

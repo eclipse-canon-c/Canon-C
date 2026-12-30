@@ -62,6 +62,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Typed slice instantiations ──────────────────────────────────────────── */
 
 DEFINE_SLICE(int)
@@ -497,6 +499,30 @@ static void test_large_elements(void)
     }
 }
 
+/* A wrong use of each function: its contract fires, by its message. */
+static void test_contracts_fire(void)
+{
+    static int       a[2];
+    static slice_int all;
+    static slice_int bad;                            /* a length, and no pointer */
+    static algo_cmp_fn volatile no_cmp;
+    #define NO_ARRAY FIRES_NULL(int*)
+    all     = slice_int_from(a, 2u);
+    bad     = slice_int_empty();
+    bad.len = 1u;
+    EXPECT_FIRES(algo_sort(NO_ARRAY, 2u, sizeof(int), cmp_int, NULL, NULL),      "algo_sort: base cannot be NULL");
+    EXPECT_FIRES(algo_sort(a, 2u, FIRES_ZERO, cmp_int, NULL, NULL),              "algo_sort: elem_size must be > 0");
+    EXPECT_FIRES(algo_sort(a, 2u, sizeof(int), no_cmp, NULL, NULL),              "algo_sort: cmp cannot be NULL");
+    EXPECT_FIRES((void)algo_is_sorted(NO_ARRAY, 2u, sizeof(int), cmp_int, NULL), "algo_is_sorted: base cannot be NULL");
+    EXPECT_FIRES((void)algo_is_sorted(a, 2u, FIRES_ZERO, cmp_int, NULL),         "algo_is_sorted: elem_size must be > 0");
+    EXPECT_FIRES((void)algo_is_sorted(a, 2u, sizeof(int), no_cmp, NULL),         "algo_is_sorted: cmp cannot be NULL");
+    EXPECT_FIRES(algo_sort_slice_int(all, no_cmp, NULL, NULL, 0u),   "algo_sort_slice_int: cmp cannot be NULL");
+    EXPECT_FIRES(algo_sort_slice_int(bad, cmp_int, NULL, NULL, 0u),  "algo_sort_slice_int: non-empty slice has NULL ptr");
+    EXPECT_FIRES((void)algo_is_sorted_slice_int(all, no_cmp, NULL),  "algo_is_sorted_slice_int: cmp cannot be NULL");
+    EXPECT_FIRES((void)algo_is_sorted_slice_int(bad, cmp_int, NULL), "algo_is_sorted_slice_int: non-empty slice has NULL ptr");
+    #undef NO_ARRAY
+}
+
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 int main(void)
 {
@@ -518,6 +544,7 @@ int main(void)
     test_context_parameter();
     test_point_struct();
     test_large_elements();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  sort_test  (all assertions passed)\n");

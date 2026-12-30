@@ -9,10 +9,10 @@
 # TEST              BUILDS  OUTCOME
 #
 # WASI has no setjmp and longjmp without WebAssembly's exception handling,
-# and Ubuntu's wasi-libc has no <setjmp.h>: these two tests longjmp out of
-# a contract's handler.
+# and Ubuntu's wasi-libc has no <setjmp.h>: this test longjmps out of a
+# contract's handler. The others that do have it from test/support/fires.h,
+# which does not run the calls that fail there (VERIFY-386).
 contract_test       all     not-built
-bitset_test         all     not-built
 #
 # WASI has no temporary files: wasi-libc marks tmpfile() unavailable
 # ("tmpfile is not defined on WASI"), which -Werror makes an error.

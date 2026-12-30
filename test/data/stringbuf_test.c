@@ -66,6 +66,8 @@
 #include <string.h>
 #include <wchar.h>
 
+#include "test/support/fires.h"
+
 /* ════════════════════════════════════════════════════════════════════════════
    Unit test build
    ════════════════════════════════════════════════════════════════════════════ */
@@ -718,6 +720,24 @@ static void test_stringbuf_cbytes_accessors(void)
     EXPECT(stringbuf_buffer_cbytes(NULL).len == 0u);
 }
 
+/* A NULL, or no room for a character, for each way to make one, by message. */
+static void test_contracts_fire(void)
+{
+    static char      text[8];
+    static u8        buf[32];
+    static Arena     arena;
+    static StringBuf sb;
+    #define NO_SB FIRES_NULL(StringBuf*)
+    arena_init(&arena, buf, sizeof buf);
+    EXPECT_FIRES((void)stringbuf_init_arena(NO_SB, &arena, 8u),   "stringbuf_init_arena: sb cannot be NULL");
+    EXPECT_FIRES((void)stringbuf_init_arena(&sb, FIRES_NULL(Arena*), 8u), "stringbuf_init_arena: arena cannot be NULL");
+    EXPECT_FIRES((void)stringbuf_init_arena(&sb, &arena, 1u),     "stringbuf_init_arena: initial_cap must be > 1");
+    EXPECT_FIRES(stringbuf_init_buffer(NO_SB, text, sizeof text), "stringbuf_init_buffer: sb cannot be NULL");
+    EXPECT_FIRES(stringbuf_init_buffer(&sb, FIRES_NULL(char*), 8u), "stringbuf_init_buffer: buffer cannot be NULL");
+    EXPECT_FIRES(stringbuf_init_buffer(&sb, text, 1u),            "stringbuf_init_buffer: cap must be > 1");
+    #undef NO_SB
+}
+
 int main(void)
 {
     test_stringbuf_cbytes_accessors();
@@ -744,6 +764,7 @@ int main(void)
     test_null_and_empty_args();
     test_out_of_domain_guards();
     test_borrowed_views_and_close();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  stringbuf_test  (all assertions passed)\n");

@@ -62,6 +62,7 @@
 /* The library's malloc, realloc and vsnprintf do as a test says: what a
  * function does when one of them fails is part of what it says (VERIFY-382). */
 #include "test/support/memory_failures.h"
+#include "test/support/fires.h"
 
 /* vsnprintf's answer, by the pass: the first measures and has no room. */
 typedef enum { PRINTS, NO_MEASURE, NO_WRITE, SHORT_WRITE } Prints;
@@ -865,6 +866,12 @@ static void test_lifetime_shrink_restamps(void)
 }
 #endif
 
+static void test_contracts_fire(void)
+{
+    EXPECT_ENSURES((void)dynstring_ensure_capacity(FIRES_NULL(DynString*), 1u),
+                   "dynstring_ensure_capacity: s cannot be NULL");
+}
+
 int main(void)
 {
     (void)dynstring_suppress_unused;
@@ -911,6 +918,7 @@ int main(void)
     test_lifetime_reserve_and_append_char_restamp();
     test_lifetime_shrink_restamps();
 #endif
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  dynstring_test  (all assertions passed)\n");

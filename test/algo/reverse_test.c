@@ -65,6 +65,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Typed slice instantiations ──────────────────────────────────────────── */
 
 DEFINE_SLICE(int)
@@ -434,6 +436,28 @@ static void test_large_elements(void)
     }
 }
 
+/* A wrong use of each function: its contract fires, by its message. */
+static void test_contracts_fire(void)
+{
+    static int       a[2];
+    static slice_int all;
+    static slice_int bad;                            /* a length, and no pointer */
+    static algo_cmp_fn volatile no_cmp;
+    #define NO_ARRAY FIRES_NULL(int*)
+    all     = slice_int_from(a, 2u);
+    bad     = slice_int_empty();
+    bad.len = 1u;
+    EXPECT_FIRES(algo_reverse(NO_ARRAY, 2u, sizeof(int)),                             "algo_reverse: array cannot be NULL");
+    EXPECT_FIRES(algo_reverse(a, 2u, FIRES_ZERO),                                     "algo_reverse: elem_size must be > 0");
+    EXPECT_FIRES((void)algo_is_palindrome(NO_ARRAY, 2u, sizeof(int), cmp_int, NULL),  "algo_is_palindrome: array cannot be NULL");
+    EXPECT_FIRES((void)algo_is_palindrome(a, 2u, FIRES_ZERO, cmp_int, NULL),          "algo_is_palindrome: elem_size must be > 0");
+    EXPECT_FIRES((void)algo_is_palindrome(a, 2u, sizeof(int), no_cmp, NULL),          "algo_is_palindrome: cmp cannot be NULL");
+    EXPECT_FIRES(algo_reverse_slice_int(bad),                      "algo_reverse_slice_int: non-empty slice has NULL ptr");
+    EXPECT_FIRES((void)algo_is_palindrome_slice_int(all, no_cmp, NULL),  "algo_is_palindrome_slice_int: cmp cannot be NULL");
+    EXPECT_FIRES((void)algo_is_palindrome_slice_int(bad, cmp_int, NULL), "algo_is_palindrome_slice_int: non-empty slice has NULL ptr");
+    #undef NO_ARRAY
+}
+
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 int main(void)
 {
@@ -453,6 +477,7 @@ int main(void)
     test_dual_relationship();
     test_point_struct();
     test_large_elements();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  reverse_test  (all assertions passed)\n");

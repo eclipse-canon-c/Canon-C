@@ -439,10 +439,10 @@ struct Region {
     // code behind a pointer: called by region_end() on r from slot k, it
     // does not call region_end() on r, it leaves r's storage in place, it
     // leaves the Arena attached to r when region_end() was called, if any,
-    // meeting arena_invariant, it leaves each slot below k as it was, or
-    // with a null fn, and it changes num_hooks by region_register() alone.
-    // No definition and no axiom: WP cannot use it, and its meaning is this
-    // comment.
+    // meeting arena_invariant, it leaves each slot below k as it was, or with
+    // a null fn, and it changes num_hooks and the other slots by
+    // region_register() alone. No definition and no axiom: WP cannot use it,
+    // and its meaning is this comment.
     predicate region_hook_rule{L}(Region *r, integer k);
   }
 */
@@ -600,9 +600,9 @@ static inline void region_end(Region* r) {
              * what a call through a pointer with no `calls` clause wrote,
              * so the loop's invariants and variant on this path stay
              * unproved. Each is true under the preconditions and the hook
-             * rule, for hooks that register none: with those that do, the
-             * loop ends when they stop (docs/deviations.md, VERIFY-011 and
-             * VERIFY-039 G19). */
+             * rule, the variant for hooks that register none: with those
+             * that do, the loop ends when they stop (docs/deviations.md,
+             * VERIFY-011 and VERIFY-039 G19). */
             h.fn(h.ctx);
         }
     }

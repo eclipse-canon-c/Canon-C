@@ -62,6 +62,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Type instantiations ─────────────────────────────────────────────────── */
 
 CANON_OPTION(int)
@@ -651,6 +653,24 @@ static void array_suppress_unused(void)
 
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 
+/* A NULL for each function that asks, and an index past the end, by message. */
+static void test_contracts_fire(void)
+{
+    static array_int_8 a;
+    #define NO_ARRAY FIRES_NULL(array_int_8*)
+    a = array_int_8_fill(3);
+    EXPECT_ENSURES((void)array_int_8_get_unchecked(NO_ARRAY, 0u), "array_int_8_get_unchecked: a cannot be NULL");
+    EXPECT_ENSURES((void)array_int_8_get_unchecked(&a, 8u + FIRES_ZERO), "array_int_8_get_unchecked: index out of bounds");
+    EXPECT_FIRES((void)array_int_8_first(NO_ARRAY),        "array_int_8_first: a cannot be NULL");
+    EXPECT_FIRES((void)array_int_8_last(NO_ARRAY),         "array_int_8_last: a cannot be NULL");
+    EXPECT_FIRES(array_int_8_copy_from(NO_ARRAY, &a),      "array_int_8_copy_from: dst cannot be NULL");
+    EXPECT_FIRES(array_int_8_copy_from(&a, NO_ARRAY),      "array_int_8_copy_from: src cannot be NULL");
+    EXPECT_FIRES((void)array_int_8_as_slice(NO_ARRAY),     "array_int_8_as_slice: a cannot be NULL");
+    EXPECT_FIRES((void)array_int_8_as_bytes(NO_ARRAY),     "array_int_8_as_bytes: a cannot be NULL");
+    EXPECT_FIRES((void)array_int_8_as_cbytes(NO_ARRAY),    "array_int_8_as_cbytes: a cannot be NULL");
+    #undef NO_ARRAY
+}
+
 int main(void)
 {
     (void)array_suppress_unused;
@@ -673,6 +693,7 @@ int main(void)
     test_array_for();
     test_array_for_ptr();
     test_struct_type();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  array_test  (all assertions passed)\n");

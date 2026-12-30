@@ -98,6 +98,10 @@ A module may be accepted if it can justify itself as:
   structure is `CANON_VALUE_(T, ...)`, a zero one `CANON_ZERO_(T)` or
   `CANON_ZERO_INIT_`, not a compound literal or `{0}`
   (`core/primitives/types.h`, "C++"); `21 · C++` checks it.
+- A contract, `require_msg` or `ensure_msg`, has a test that breaks it and
+  names its message, with `EXPECT_FIRES` or `EXPECT_ENSURES` of
+  `test/support/fires.h`. `8 · Records` fails on one that has none
+  (`tools/contract_tests.py`).
 
 ---
 

@@ -80,6 +80,7 @@ static bool eq_u64(const u64* a, const u64* b, void* ctx)
 
 /* VERIFY-054: the range and fmt extensions, untested before */
 #include "test/support/hashmap_vecs.h"
+#include "test/support/fires.h"
 #include "data/hashmap/hashmap_range.h"
 #include "data/stringbuf.h"
 static bool fmt_u64(StringBuf* sb, const u64* k) { return stringbuf_append_fmt(sb, "%llu", (unsigned long long)*k); }
@@ -1262,6 +1263,50 @@ static void test_iter_null_outputs(void)
     EXPECT(*kp == 3u);
 }
 
+/* A map that is NULL or was never made, and a key that is not there to read,
+ * for each function that asks, by message. */
+static void test_contracts_fire(void)
+{
+    static hashmap_slot slots[8];
+    static hashmap      m;
+    static hashmap      unmade;
+    static vec_u64      keys;
+    static vec_int      vals;
+    static StringBuf    sb;
+    static u64          k;
+    static int          v;
+    static usize        at;
+    #define NO_MAP FIRES_NULL(hashmap*)
+    #define NO_KEY FIRES_NULL(u64*)
+    init_map(&m, slots, sizeof slots, 8u);
+    EXPECT_FIRES(hashmap_clear(NO_MAP),                       "hashmap_clear: map cannot be NULL");
+    EXPECT_FIRES(hashmap_clear(&unmade),                      "hashmap_clear: map is uninitialized");
+    EXPECT_FIRES((void)hashmap_len(NO_MAP),                   "hashmap_len: map cannot be NULL");
+    EXPECT_FIRES((void)hashmap_capacity(NO_MAP),              "hashmap_capacity: map cannot be NULL");
+    EXPECT_FIRES((void)hashmap_is_empty(NO_MAP),              "hashmap_is_empty: map cannot be NULL");
+    EXPECT_FIRES((void)hashmap_load_factor(NO_MAP),           "hashmap_load_factor: map cannot be NULL");
+    EXPECT_FIRES((void)hashmap_get_or_null(NO_MAP, &k),       "hashmap_get_or_null: map cannot be NULL");
+    EXPECT_FIRES((void)hashmap_get_or_null(&unmade, &k),      "hashmap_get_or_null: map is uninitialized");
+    EXPECT_FIRES((void)hashmap_get_or_null(&m, NO_KEY),       "hashmap_get_or_null: key cannot be NULL");
+    EXPECT_FIRES((void)hashmap_insert(&unmade, &k, &v),       "hashmap_insert: map is uninitialized");
+    EXPECT_FIRES((void)hashmap_get(NO_MAP, &k),               "hashmap_get: map cannot be NULL");
+    EXPECT_FIRES((void)hashmap_get(&unmade, &k),              "hashmap_get: map is uninitialized");
+    EXPECT_FIRES((void)hashmap_get(&m, NO_KEY),               "hashmap_get: key cannot be NULL");
+    EXPECT_FIRES((void)hashmap_contains_key(NO_MAP, &k),      "hashmap_contains_key: map cannot be NULL");
+    EXPECT_FIRES((void)hashmap_contains_key(&m, NO_KEY),      "hashmap_contains_key: key cannot be NULL");
+    EXPECT_FIRES((void)hashmap_remove(&unmade, &k),           "hashmap_remove: map is uninitialized");
+    EXPECT_FIRES((void)hashmap_iter_next(NO_MAP, &at, NULL, NULL),  "hashmap_iter_next: map cannot be NULL");
+    EXPECT_FIRES((void)hashmap_iter_next(&unmade, &at, NULL, NULL), "hashmap_iter_next: map is uninitialized");
+    EXPECT_FIRES((void)hashmap_iter_next(&m, FIRES_NULL(usize*), NULL, NULL), "hashmap_iter_next: iter cannot be NULL");
+    EXPECT_FIRES((void)hashmap_collect_keys(&unmade, &keys),  "hashmap_collect_keys: map is uninitialized");
+    EXPECT_FIRES((void)hashmap_collect_values(&unmade, &vals), "hashmap_collect_values: map is uninitialized");
+    EXPECT_FIRES((void)hashmap_to_stringbuf(FIRES_NULL(StringBuf*), &m), "hashmap_to_stringbuf: sb cannot be NULL");
+    EXPECT_FIRES((void)hashmap_to_stringbuf(&sb, NO_MAP),     "hashmap_to_stringbuf: map cannot be NULL");
+    EXPECT(hashmap_is_empty(&m));
+    #undef NO_MAP
+    #undef NO_KEY
+}
+
 int main(void)
 {
     (void)hashmap_suppress_unused;
@@ -1342,6 +1387,7 @@ int main(void)
     test_lifetime_clear_restamps();
     test_lifetime_read_only_ops_preserve_id();
 #endif
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  hashmap_test  (all assertions passed)\n");

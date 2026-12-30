@@ -65,7 +65,7 @@ MetAcsl's results to the scripts and to code scanning.
   unit is proved at x86_64, all but saturating.h's at Cortex-M4 too,
   `core/`'s ten at ten more models, and twelve units at MSP430X's small
   model: at no other. `7`'s families are proved at x86_64 alone.
-- **678 goals unproved** in the 28 units, and in `7`'s families those that
+- **675 goals unproved** in the 28 units, and in `7`'s families those that
   `vmacros/vdrivers/cc_pins/` names, each argued in `docs/deviations.md`, the
   goal at a call through a function pointer among them, `\valid_function`,
   which WP 29 does not implement.

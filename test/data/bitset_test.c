@@ -63,8 +63,9 @@
 
 #include "data/bitset.h"
 
-#include <setjmp.h>
 #include <string.h>
+
+#include "test/support/fires.h"
 
 /* ════════════════════════════════════════════════════════════════════════════
    Unit test build
@@ -544,47 +545,17 @@ static void test_bitset_cbytes_accessor(void)
  * a weakness peculiar to this one -- but it means the release configuration
  * is still exposed, and that is stated in VERIFY-020 F1 rather than papered
  * over by a green test. */
-#ifndef CANON_NO_REQUIRE
-/* The handler leaves by longjmp: one that returns is stopped by abort()
- * since VERIFY-163, as contract.h says a handler must not return. */
-static jmp_buf g_f1_jmp;
-static volatile int g_f1_fired = 0;
-static void f1_handler(const char* file, int line, const char* func,
-                       const char* expr, const char* msg) {
-    (void)file; (void)line; (void)func; (void)expr; (void)msg;
-    g_f1_fired = 1;
-    longjmp(g_f1_jmp, 1);
-}
-
-static u64    g_f1_words[BITSET_WORD_COUNT(64)];
-static Bitset g_f1_bs;
-/* Read at run time, so that no compiler folds the failing guard and finds
- * the rest of bitset_init unreachable after the call that does not return. */
-static volatile usize g_f1_zero = 0;
-#endif
-
 static void test_f1_capacity_overflow_guard(void)
 {
-#ifdef CANON_NO_REQUIRE
-    /* Guard compiles out; nothing to assert. Documented above. */
-#else
-    contract_set_handler(f1_handler);
-    g_f1_fired = 0;
-    if (setjmp(g_f1_jmp) == 0) {
-        bitset_init(&g_f1_bs, g_f1_words, g_f1_zero - 1u);   /* underflows to USIZE_MAX */
-    }
-    EXPECT(g_f1_fired == 1);
-
-    /* The bound itself: USIZE_MAX - 63 is the first REJECTED capacity, and
+    static u64    words[BITSET_WORD_COUNT(64)];
+    static Bitset bs;
+    EXPECT_FIRES(bitset_init(&bs, words, FIRES_ZERO - 1u),   /* underflows to USIZE_MAX */
+                 "bitset_init: capacity too large (word count would overflow)");
+    /* The bound itself: USIZE_MAX - 62 is the first REJECTED capacity, and
      * the guard must not fire on ordinary sizes. */
-    g_f1_fired = 0;
-    if (setjmp(g_f1_jmp) == 0) {
-        bitset_init(&g_f1_bs, g_f1_words, 64);
-    }
-    EXPECT(g_f1_fired == 0);
-
-    contract_set_handler(NULL);
-#endif
+    EXPECT_FIRES(bitset_init(&bs, words, FIRES_ZERO - 63u),
+                 "bitset_init: capacity too large (word count would overflow)");
+    EXPECT_SILENT(bitset_init(&bs, words, 64));
 }
 
 /* ── MCDC-012: the uninitialised-Bitset battery ──────────────────────────────
@@ -749,6 +720,23 @@ static void test_or_with_a_larger_set(void)
     EXPECT(bitset_count(&longer) == 5u && bitset_find_last(&longer) == 199u);
 }
 
+/* A wrong use of each function: its contract fires, by its message. */
+static void test_contracts_fire(void)
+{
+    static u64    words[1];
+    static Bitset bs;
+    EXPECT_FIRES(bitset_init(FIRES_NULL(Bitset*), words, 10u), "bitset_init: bs cannot be NULL");
+    EXPECT_FIRES(bitset_init(&bs, FIRES_NULL(u64*), 10u),      "bitset_init: words cannot be NULL");
+    EXPECT_FIRES(bitset_init(&bs, words, FIRES_ZERO),          "bitset_init: capacity must be > 0");
+    EXPECT_FIRES(bitset_clear_padding(FIRES_NULL(Bitset*)),    "bitset_clear_padding: bs cannot be NULL");
+    bitset_init(&bs, words, 10u);
+    EXPECT_FIRES(bitset_set(&bs, 10u),                         "bitset_set: index out of range");
+    EXPECT_FIRES(bitset_clear(&bs, 10u),                       "bitset_clear: index out of range");
+    EXPECT_FIRES(bitset_toggle(&bs, 10u),                      "bitset_toggle: index out of range");
+    EXPECT_FIRES((void)bitset_test(&bs, 10u),                  "bitset_test: index out of range");
+    EXPECT(bitset_is_empty(&bs));                        /* none of them set a bit */
+}
+
 int main(void)
 {
     test_bitset_cbytes_accessor();
@@ -769,6 +757,7 @@ int main(void)
     test_f1_capacity_overflow_guard();
 
     test_or_with_a_larger_set();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  bitset_test  (all assertions passed)\n");

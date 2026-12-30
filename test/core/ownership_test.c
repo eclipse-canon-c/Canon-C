@@ -39,6 +39,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Harness ─────────────────────────────────────────────────────────────── */
 
 static int g_failed = 0;
@@ -356,6 +358,29 @@ static void test_multiple_define_borrowed_types(void)
 
 /* ── Entry point ─────────────────────────────────────────────────────────── */
 
+/* A wrong use of each function and macro: its contract fires, by its message. */
+static void test_contracts_fire(void)
+{
+    static Widget       w;
+    static owned_Widget none;
+    static Widget*      p;
+    static Widget*      gone;
+    static void (*volatile no_free)(Widget*);
+    p    = &w;
+    gone = FIRES_NULL(Widget*);
+    EXPECT_FIRES(CANON_DROP(gone, widget_free_fn),                "CANON_DROP: (ptr) cannot be NULL");
+    EXPECT_FIRES(CANON_DROP(p, no_free),                          "CANON_DROP: (free_fn) cannot be NULL");
+    EXPECT_FIRES(CANON_DROP_IF(p, no_free),                       "CANON_DROP_IF: (free_fn) cannot be NULL");
+    EXPECT(p == &w);                                 /* neither took it */
+    none = owned_Widget_wrap(FIRES_NULL(Widget*));
+    EXPECT_FIRES((void)owned_Widget_unwrap(FIRES_NULL(owned_Widget*)), "owned_Widget_unwrap: o cannot be NULL");
+    EXPECT_FIRES((void)owned_Widget_unwrap(&none),                "owned_Widget_unwrap: already consumed");
+    EXPECT_FIRES((void)owned_Widget_borrow(FIRES_NULL(owned_Widget*)), "owned_Widget_borrow: o cannot be NULL");
+    EXPECT_FIRES(owned_Widget_drop(FIRES_NULL(owned_Widget*), widget_free_fn), "owned_Widget_drop: o cannot be NULL");
+    EXPECT_FIRES(owned_Widget_drop(&none, no_free),               "owned_Widget_drop: free_fn cannot be NULL");
+    EXPECT_FIRES((void)borrowed_Widget_get(FIRES_NULL(borrowed_Widget*)), "borrowed_Widget_get: b cannot be NULL");
+}
+
 int main(void)
 {
     /* annotation macros */
@@ -398,6 +423,7 @@ int main(void)
     test_multiple_define_owned_types();
     test_owned_complex_unwrap();
     test_multiple_define_borrowed_types();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  ownership_test  (all assertions passed)\n");

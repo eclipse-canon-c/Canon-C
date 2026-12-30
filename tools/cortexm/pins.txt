@@ -25,5 +25,7 @@ impl_defined_test  all     all  newlib    all                        fails 5
 # GCC 13.2 folds option_Point_combine_with(some({3,4}), some({3,4}),
 # point_add) to Some({3,4}) at -O2 and -Os, where it is Some({6,8}):
 # wrong code, gone with -fno-ipa-sra, -fno-ipa-cp or -fno-tree-sra.
-# GCC 15.3 (the Arm GNU Toolchain 15.3.Rel2) compiles it right.
-option_test        ubuntu  all  all       RelWithDebInfo,MinSizeRel  fails 1
+# GCC 15.3 (the Arm GNU Toolchain 15.3.Rel2) compiles it right. Which build
+# types show it depends on what else the test holds, for GCC inlines by that:
+# since VERIFY-385's tests, -O3's Release too (VERIFY-386).
+option_test        ubuntu  all  all       Release,RelWithDebInfo,MinSizeRel  fails 1

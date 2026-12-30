@@ -56,7 +56,7 @@
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
  *   NULL data with a non-zero length is a contract violation (require_msg
- *   → abort), not tested here, as in random_test.c.
+ *   → abort): contracts_fire.
  *
  * Portability note
  * ───────────────────────────────────────────────────────────────────────────
@@ -78,6 +78,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "test/support/fires.h"
 
 /* =========================================================================
  * Portability: unused-function suppression
@@ -457,6 +459,39 @@ TEST(reference_long) {
  * Main
  * ====================================================================== */
 
+/* A length without its bytes, for each function, by its message. */
+TEST(contracts_fire) {
+    #define NO_DATA FIRES_NULL(const u8*)
+    EXPECT_FIRES((void)crc7_mmc(NO_DATA, 1u),          "crc7_mmc: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc7_mmc_update(0u, NO_DATA, 1u), "crc7_mmc_update: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc8_smbus(NO_DATA, 1u),        "crc8_smbus: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc8_smbus_update(0u, NO_DATA, 1u), "crc8_smbus_update: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc8_sae_j1850(NO_DATA, 1u),    "crc8_sae_j1850: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc8_sae_j1850_update(0u, NO_DATA, 1u), "crc8_sae_j1850_update: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc8_autosar(NO_DATA, 1u),      "crc8_autosar: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc8_autosar_update(0u, NO_DATA, 1u), "crc8_autosar_update: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc16_ibm_3740(NO_DATA, 1u),    "crc16_ibm_3740: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc16_ibm_3740_update(0u, NO_DATA, 1u), "crc16_ibm_3740_update: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc16_xmodem(NO_DATA, 1u),      "crc16_xmodem: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc16_xmodem_update(0u, NO_DATA, 1u), "crc16_xmodem_update: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc16_kermit(NO_DATA, 1u),      "crc16_kermit: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc16_kermit_update(0u, NO_DATA, 1u), "crc16_kermit_update: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc16_modbus(NO_DATA, 1u),      "crc16_modbus: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc16_modbus_update(0u, NO_DATA, 1u), "crc16_modbus_update: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc16_arc(NO_DATA, 1u),         "crc16_arc: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc16_arc_update(0u, NO_DATA, 1u), "crc16_arc_update: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc32_iso_hdlc(NO_DATA, 1u),    "crc32_iso_hdlc: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc32_iso_hdlc_update(0u, NO_DATA, 1u), "crc32_iso_hdlc_update: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc32_iscsi(NO_DATA, 1u),       "crc32_iscsi: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc32_iscsi_update(0u, NO_DATA, 1u), "crc32_iscsi_update: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc32_autosar(NO_DATA, 1u),     "crc32_autosar: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc32_autosar_update(0u, NO_DATA, 1u), "crc32_autosar_update: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc64_xz(NO_DATA, 1u),          "crc64_xz: NULL data with non-zero len");
+    EXPECT_FIRES((void)crc64_xz_update(0u, NO_DATA, 1u), "crc64_xz_update: NULL data with non-zero len");
+    EXPECT_SILENT((void)crc32_iso_hdlc(NO_DATA, FIRES_ZERO));
+    #undef NO_DATA
+}
+
 int main(void) {
     RUN(reference_model);
     RUN(check_values);
@@ -467,6 +502,7 @@ int main(void) {
     RUN(crc7_top_bit);
     RUN(reference_one_byte);
     RUN(reference_long);
+    RUN(contracts_fire);
 
     printf("\ncrc_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

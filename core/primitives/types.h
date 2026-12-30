@@ -212,6 +212,10 @@ typedef bool _Bool;
 #  define CANON_ENUM_LIKE_(E)
 #endif
 
+/** The text of x, with what x is a macro for in its place: a contract in a
+ *  function whose name a macro makes says that name (VERIFY-386). */
+#define CANON_QUOTE_(x) #x
+
 /* ── printf's formats ────────────────────────────────────────────────────────
  * Before a function whose f-th parameter is a printf format, for the arguments
  * from the a-th on (0: a va_list): GCC and Clang check each call as they check

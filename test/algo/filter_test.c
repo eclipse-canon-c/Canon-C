@@ -63,6 +63,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Typed slice instantiations ──────────────────────────────────────────── */
 
 DEFINE_SLICE(int)
@@ -531,6 +533,28 @@ static void filter_suppress_unused(void)
     (void)algo_filter_slice_Point;
 }
 
+/* A wrong use of each function: its contract fires, by its message. */
+static void test_contracts_fire(void)
+{
+    static int       a[2];
+    static int       out[2];
+    static slice_int all;
+    static slice_int bad;                            /* a length, and no pointer */
+    static algo_pred_fn volatile no_pred;
+    #define NO_ARRAY FIRES_NULL(int*)
+    all     = slice_int_from(a, 2u);
+    bad     = slice_int_empty();
+    bad.len = 1u;
+    EXPECT_FIRES((void)algo_filter(NO_ARRAY, 2u, a, 2u, sizeof(int), pred_even, NULL),   "algo_filter: out cannot be NULL");
+    EXPECT_FIRES((void)algo_filter(out, 2u, NO_ARRAY, 2u, sizeof(int), pred_even, NULL), "algo_filter: base cannot be NULL");
+    EXPECT_FIRES((void)algo_filter(out, 2u, a, 2u, sizeof(int), no_pred, NULL),          "algo_filter: pred cannot be NULL");
+    EXPECT_FIRES((void)algo_filter(out, 2u, a, 2u, FIRES_ZERO, pred_even, NULL),         "algo_filter: elem_size must be > 0");
+    EXPECT_FIRES((void)algo_filter_slice_int(out, 2u, all, no_pred, NULL),        "algo_filter_slice_int: pred cannot be NULL");
+    EXPECT_FIRES((void)algo_filter_slice_int(NO_ARRAY, 2u, all, pred_even, NULL), "algo_filter_slice_int: out cannot be NULL");
+    EXPECT_FIRES((void)algo_filter_slice_int(out, 2u, bad, pred_even, NULL),      "algo_filter_slice_int: non-empty slice has NULL ptr");
+    #undef NO_ARRAY
+}
+
 /* ── Unit test entry point ───────────────────────────────────────────────── */
 int main(void)
 {
@@ -552,6 +576,7 @@ int main(void)
     test_point_struct();
     test_always_predicates();
     test_in_place();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  filter_test  (all assertions passed)\n");

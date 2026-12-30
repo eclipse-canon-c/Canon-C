@@ -176,7 +176,10 @@ Where the contracts are, they state and prove more than two assertions a
 function; the count at run time is below two.
 
 **What CI holds**: WP's jobs prove the contracts, CBMC's and CPAchecker's
-check the harnesses' claims. The count at run time is not held.
+check the harnesses' claims. At run time, a test breaks each `require_msg` and
+`ensure_msg` and checks that it is that one that fails, by its message, and
+`8 · Records` fails on one without such a test (VERIFY-386,
+`tools/contract_tests.py`). The count a function has is not held.
 
 ## 6. The smallest scope: met in spirit
 

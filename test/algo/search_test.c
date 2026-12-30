@@ -69,6 +69,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Typed slice instantiations ──────────────────────────────────────────── */
 
 DEFINE_SLICE(int)
@@ -543,6 +545,55 @@ static void test_equal_range_key_in_out_range(void)
     EXPECT(out[0] == 1u && out[1] == 4u);
 }
 
+/* A wrong use of each function: its contract fires, by its message. */
+static void test_contracts_fire(void)
+{
+    static int       a[2];
+    static int       key;
+    static usize     range[2];
+    static slice_int all;
+    static slice_int bad;                            /* a length, and no pointer */
+    static algo_cmp_fn volatile no_cmp;
+    #define NO_INT FIRES_NULL(int*)
+    all     = slice_int_from(a, 2u);
+    bad     = slice_int_empty();
+    bad.len = 1u;
+    EXPECT_FIRES((void)algo_lower_bound(NO_INT, 2u, sizeof(int), &key, cmp_int, NULL),          "algo_lower_bound: array cannot be NULL");
+    EXPECT_FIRES((void)algo_lower_bound(a, 2u, sizeof(int), NO_INT, cmp_int, NULL),             "algo_lower_bound: key cannot be NULL");
+    EXPECT_FIRES((void)algo_lower_bound(a, 2u, sizeof(int), &key, no_cmp, NULL),                "algo_lower_bound: cmp cannot be NULL");
+    EXPECT_FIRES((void)algo_lower_bound(a, 2u, FIRES_ZERO, &key, cmp_int, NULL),                "algo_lower_bound: elem_size must be > 0");
+    EXPECT_FIRES((void)algo_upper_bound(NO_INT, 2u, sizeof(int), &key, cmp_int, NULL),          "algo_upper_bound: array cannot be NULL");
+    EXPECT_FIRES((void)algo_upper_bound(a, 2u, sizeof(int), NO_INT, cmp_int, NULL),             "algo_upper_bound: key cannot be NULL");
+    EXPECT_FIRES((void)algo_upper_bound(a, 2u, sizeof(int), &key, no_cmp, NULL),                "algo_upper_bound: cmp cannot be NULL");
+    EXPECT_FIRES((void)algo_upper_bound(a, 2u, FIRES_ZERO, &key, cmp_int, NULL),                "algo_upper_bound: elem_size must be > 0");
+    EXPECT_FIRES((void)algo_find_sorted(NO_INT, 2u, sizeof(int), &key, cmp_int, NULL),          "algo_find_sorted: array cannot be NULL");
+    EXPECT_FIRES((void)algo_find_sorted(a, 2u, sizeof(int), NO_INT, cmp_int, NULL),             "algo_find_sorted: key cannot be NULL");
+    EXPECT_FIRES((void)algo_find_sorted(a, 2u, sizeof(int), &key, no_cmp, NULL),                "algo_find_sorted: cmp cannot be NULL");
+    EXPECT_FIRES((void)algo_find_sorted(a, 2u, FIRES_ZERO, &key, cmp_int, NULL),                "algo_find_sorted: elem_size must be > 0");
+    EXPECT_FIRES(algo_equal_range(NO_INT, 2u, sizeof(int), &key, cmp_int, NULL, range),         "algo_equal_range: array cannot be NULL");
+    EXPECT_FIRES(algo_equal_range(a, 2u, sizeof(int), NO_INT, cmp_int, NULL, range),            "algo_equal_range: key cannot be NULL");
+    EXPECT_FIRES(algo_equal_range(a, 2u, sizeof(int), &key, no_cmp, NULL, range),               "algo_equal_range: cmp cannot be NULL");
+    EXPECT_FIRES(algo_equal_range(a, 2u, FIRES_ZERO, &key, cmp_int, NULL, range),               "algo_equal_range: elem_size must be > 0");
+    EXPECT_FIRES(algo_equal_range(a, 2u, sizeof(int), &key, cmp_int, NULL, FIRES_NULL(usize*)), "algo_equal_range: out_range cannot be NULL");
+    EXPECT_FIRES((void)algo_lower_bound_slice_int(all, NO_INT, cmp_int, NULL),                  "algo_lower_bound_slice_int: key cannot be NULL");
+    EXPECT_FIRES((void)algo_lower_bound_slice_int(all, &key, no_cmp, NULL),                     "algo_lower_bound_slice_int: cmp cannot be NULL");
+    EXPECT_FIRES((void)algo_lower_bound_slice_int(bad, &key, cmp_int, NULL),                    "algo_lower_bound_slice_int: non-empty slice has NULL ptr");
+    EXPECT_FIRES((void)algo_upper_bound_slice_int(all, NO_INT, cmp_int, NULL),                  "algo_upper_bound_slice_int: key cannot be NULL");
+    EXPECT_FIRES((void)algo_upper_bound_slice_int(all, &key, no_cmp, NULL),                     "algo_upper_bound_slice_int: cmp cannot be NULL");
+    EXPECT_FIRES((void)algo_upper_bound_slice_int(bad, &key, cmp_int, NULL),                    "algo_upper_bound_slice_int: non-empty slice has NULL ptr");
+    EXPECT_FIRES((void)algo_find_sorted_slice_int(all, NO_INT, cmp_int, NULL),                  "algo_find_sorted_slice_int: key cannot be NULL");
+    EXPECT_FIRES((void)algo_find_sorted_slice_int(all, &key, no_cmp, NULL),                     "algo_find_sorted_slice_int: cmp cannot be NULL");
+    EXPECT_FIRES((void)algo_find_sorted_slice_int(bad, &key, cmp_int, NULL),                    "algo_find_sorted_slice_int: non-empty slice has NULL ptr");
+    EXPECT_FIRES((void)algo_binary_search_slice_int(all, NO_INT, cmp_int, NULL),                "algo_binary_search_slice_int: key cannot be NULL");
+    EXPECT_FIRES((void)algo_binary_search_slice_int(all, &key, no_cmp, NULL),                   "algo_binary_search_slice_int: cmp cannot be NULL");
+    EXPECT_FIRES((void)algo_binary_search_slice_int(bad, &key, cmp_int, NULL),                  "algo_binary_search_slice_int: non-empty slice has NULL ptr");
+    EXPECT_FIRES(algo_equal_range_slice_int(all, NO_INT, cmp_int, NULL, range),                 "algo_equal_range_slice_int: key cannot be NULL");
+    EXPECT_FIRES(algo_equal_range_slice_int(all, &key, no_cmp, NULL, range),                    "algo_equal_range_slice_int: cmp cannot be NULL");
+    EXPECT_FIRES(algo_equal_range_slice_int(bad, &key, cmp_int, NULL, range),                   "algo_equal_range_slice_int: non-empty slice has NULL ptr");
+    EXPECT_FIRES(algo_equal_range_slice_int(all, &key, cmp_int, NULL, FIRES_NULL(usize*)),      "algo_equal_range_slice_int: out_range cannot be NULL");
+    #undef NO_INT
+}
+
 int main(void)
 {
     (void)search_slice_suppress_unused;
@@ -562,6 +613,7 @@ int main(void)
     test_point_struct();
 
     test_equal_range_key_in_out_range();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  search_test  (all assertions passed)\n");

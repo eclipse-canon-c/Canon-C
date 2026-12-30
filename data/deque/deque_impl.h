@@ -295,11 +295,11 @@ static inline void fn_lt_open(DequeType* d) { \
     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); */ \
 linkage void fn(borrowed(DequeType*) d, borrowed(type*) buffer, usize capacity) { \
-    require_msg(d != NULL,      #fn ": d cannot be NULL"); \
-    require_msg(buffer != NULL, #fn ": buffer cannot be NULL"); \
-    require_msg(capacity > 0,   #fn ": capacity must be > 0"); \
+    require_msg(d != NULL,      CANON_QUOTE_(fn) ": d cannot be NULL"); \
+    require_msg(buffer != NULL, CANON_QUOTE_(fn) ": buffer cannot be NULL"); \
+    require_msg(capacity > 0,   CANON_QUOTE_(fn) ": capacity must be > 0"); \
     require_msg(capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(type), \
-        #fn ": capacity exceeds CANON_DEQUE_MAX_CAPACITY"); \
+        CANON_QUOTE_(fn) ": capacity exceeds CANON_DEQUE_MAX_CAPACITY"); \
     d->buffer   = buffer; \
     d->capacity = capacity; \
     d->head     = 0; \
@@ -720,9 +720,9 @@ linkage bool fn(borrowed(DequeType*) d, type item) { \
     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); */ \
 linkage void fn(borrowed(DequeType*) d, type item) { \
-    ensure_msg(d != NULL,              #fn ": d cannot be NULL"); \
-    ensure_msg(d->buffer != NULL,      #fn ": d->buffer cannot be NULL"); \
-    ensure_msg(d->size < d->capacity,  #fn ": deque is full"); \
+    ensure_msg(d != NULL,              CANON_QUOTE_(fn) ": d cannot be NULL"); \
+    ensure_msg(d->buffer != NULL,      CANON_QUOTE_(fn) ": d->buffer cannot be NULL"); \
+    ensure_msg(d->size < d->capacity,  CANON_QUOTE_(fn) ": deque is full"); \
     d->head = (d->head == 0) ? d->capacity - 1 : d->head - 1; \
     d->buffer[d->head] = item; \
     d->size++; \
@@ -763,9 +763,9 @@ linkage void fn(borrowed(DequeType*) d, type item) { \
     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); */ \
 linkage void fn(borrowed(DequeType*) d, type item) { \
-    ensure_msg(d != NULL,              #fn ": d cannot be NULL"); \
-    ensure_msg(d->buffer != NULL,      #fn ": d->buffer cannot be NULL"); \
-    ensure_msg(d->size < d->capacity,  #fn ": deque is full"); \
+    ensure_msg(d != NULL,              CANON_QUOTE_(fn) ": d cannot be NULL"); \
+    ensure_msg(d->buffer != NULL,      CANON_QUOTE_(fn) ": d->buffer cannot be NULL"); \
+    ensure_msg(d->size < d->capacity,  CANON_QUOTE_(fn) ": deque is full"); \
     d->buffer[d->tail] = item; \
     d->tail = (d->tail + 1) % d->capacity; \
     d->size++; \
@@ -1036,8 +1036,8 @@ linkage OptionType fn(borrowed(DequeType*) d) { \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage bool fn(borrowed(const DequeType*) d, borrowed(type*) out) { \
-    require_msg(d   != NULL, #fn ": d cannot be NULL"); \
-    require_msg(out != NULL, #fn ": out cannot be NULL"); \
+    require_msg(d   != NULL, CANON_QUOTE_(fn) ": d cannot be NULL"); \
+    require_msg(out != NULL, CANON_QUOTE_(fn) ": out cannot be NULL"); \
     if (d->size == 0) { return false; } \
     *out = d->buffer[d->head]; \
     return true; \
@@ -1087,8 +1087,8 @@ linkage bool fn(borrowed(const DequeType*) d, borrowed(type*) out) { \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage bool fn(borrowed(const DequeType*) d, borrowed(type*) out) { \
-    require_msg(d   != NULL, #fn ": d cannot be NULL"); \
-    require_msg(out != NULL, #fn ": out cannot be NULL"); \
+    require_msg(d   != NULL, CANON_QUOTE_(fn) ": d cannot be NULL"); \
+    require_msg(out != NULL, CANON_QUOTE_(fn) ": out cannot be NULL"); \
     if (d->size == 0) { return false; } \
     usize back_idx = (d->tail == 0) ? d->capacity - 1 : d->tail - 1; \
     *out = d->buffer[back_idx]; \
@@ -1261,8 +1261,8 @@ linkage void fn(borrowed(DequeType*) d) { \
     && b->head == \old(a->head) && b->tail == \old(a->tail)                      \
     && b->size == \old(a->size); */                                              \
 linkage void fn(borrowed(DequeType*) a, borrowed(DequeType*) b) { \
-    require_msg(a != NULL, #fn ": a cannot be NULL"); \
-    require_msg(b != NULL, #fn ": b cannot be NULL"); \
+    require_msg(a != NULL, CANON_QUOTE_(fn) ": a cannot be NULL"); \
+    require_msg(b != NULL, CANON_QUOTE_(fn) ": b cannot be NULL"); \
     DequeType tmp = *a; \
     *a = *b; \
     *b = tmp; \

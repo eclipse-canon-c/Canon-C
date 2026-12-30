@@ -39,7 +39,7 @@
  *     ptr_align_down, ptr_is_aligned, ptr_align_padding, ptr_in_range,
  *     ptr_range_in_range, ptr_or, ptr_or_const, ptr_is_valid
  *
- *   Null-intolerant (NULL is contract violation — NOT tested with NULL):
+ *   Null-intolerant (NULL is a contract violation: test_contracts_fire):
  *     ptr_elem, ptr_elem_const, ptr_span, ptr_diff
  *
  * Coverage
@@ -658,8 +658,8 @@ static CANON_MAYBE_UNUSED void test_ptr_range_past_end(void) {
 /* =========================================================================
  * ptr_elem / ptr_elem_const
  *
- * Null-intolerant: NULL base is a contract violation (not tested here).
- * Tests cover index and elem_size variations with valid base only.
+ * Null-intolerant: NULL base is a contract violation (test_contracts_fire).
+ * Tests here cover index and elem_size variations with valid base only.
  * ====================================================================== */
 
 static CANON_MAYBE_UNUSED void test_ptr_elem(void) {
@@ -836,8 +836,10 @@ typedef struct { char c; u64 v; } AfterAChar;
 
 static CANON_MAYBE_UNUSED void test_align_of(void) {
     EXPECT_EQ(ALIGN_OF(char), 1);
-    EXPECT_EQ(ALIGN_OF(u64), offsetof(AfterAChar, v));
-    EXPECT_EQ(ALIGN_OF(AfterAChar), offsetof(AfterAChar, v));
+    /* What a member has, or more: at C99 FreeBSD's headers make _Alignof the
+     * compiler's own operator, 8 for a u64 on i386, where a member has 4. */
+    EXPECT_TRUE((ALIGN_OF(u64) % offsetof(AfterAChar, v)) == 0u);
+    EXPECT_TRUE((ALIGN_OF(AfterAChar) % offsetof(AfterAChar, v)) == 0u);
     EXPECT_EQ(CANON_ALIGN_FOR_(char), CANON_DEFAULT_ALIGN);
 }
 #else
@@ -1040,6 +1042,34 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
 
 #else
 
+/* A wrong use of each other function: its contract fires, by its message. */
+static void test_contracts_fire(void)
+{
+    static u8   buf[8];
+    const usize six  = 6u + FIRES_ZERO;
+    const usize most = FIRES_ZERO - 1u;
+    EXPECT_FIRES((void)is_aligned(12u, six),              "is_aligned: align must be a nonzero power of two");
+    EXPECT_FIRES((void)align_up(12u, six),                "align_up: align must be a nonzero power of two");
+    EXPECT_FIRES((void)align_down(12u, six),              "align_down: align must be a nonzero power of two");
+    EXPECT_FIRES((void)ptr_align_up(buf, six),            "ptr_align_up: align must be a nonzero power of two");
+    EXPECT_FIRES((void)ptr_align_down(buf, six),          "ptr_align_down: align must be a nonzero power of two");
+    EXPECT_FIRES((void)ptr_is_aligned(buf, six),          "ptr_is_aligned: align must be a nonzero power of two");
+    EXPECT_ENSURES((void)ptr_offset(buf, most),           "ptr_offset: offset would overflow address space");
+    EXPECT_ENSURES((void)ptr_offset_const(buf, most),     "ptr_offset_const: offset would overflow address space");
+    EXPECT_ENSURES((void)ptr_retreat(buf, most),          "ptr_retreat: retreat would underflow address space");
+    EXPECT_FIRES((void)ptr_diff(FIRES_NULL(u8*), buf),    "ptr_diff: 'to' is NULL");
+    EXPECT_FIRES((void)ptr_diff(buf, FIRES_NULL(u8*)),    "ptr_diff: 'from' is NULL");
+    EXPECT_FIRES((void)ptr_span(FIRES_NULL(u8*), buf),    "ptr_span: 'to' is NULL");
+    EXPECT_FIRES((void)ptr_span(buf, FIRES_NULL(u8*)),    "ptr_span: 'from' is NULL");
+    EXPECT_FIRES((void)ptr_span(buf, &buf[1u + FIRES_ZERO]), "ptr_span: 'to' must be >= 'from'");
+    EXPECT_FIRES((void)ptr_elem(FIRES_NULL(u8*), 0u, 1u), "ptr_elem: base cannot be NULL");
+    EXPECT_FIRES((void)ptr_elem(buf, 0u, FIRES_ZERO),     "ptr_elem: elem_size must be > 0");
+    EXPECT_ENSURES((void)ptr_elem(buf, most, 2u),         "ptr_elem: index * elem_size overflows usize");
+    EXPECT_FIRES((void)ptr_elem_const(FIRES_NULL(u8*), 0u, 1u), "ptr_elem_const: base cannot be NULL");
+    EXPECT_FIRES((void)ptr_elem_const(buf, 0u, FIRES_ZERO), "ptr_elem_const: elem_size must be > 0");
+    EXPECT_ENSURES((void)ptr_elem_const(buf, most, 2u),   "ptr_elem_const: index * elem_size overflows usize");
+}
+
 int main(void) {
     test_is_power_of_two();
     test_is_aligned();
@@ -1059,6 +1089,7 @@ int main(void) {
     test_align_of();
     test_align_max();
     test_ptr_tag();
+    test_contracts_fire();
 
     printf("\nptr_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

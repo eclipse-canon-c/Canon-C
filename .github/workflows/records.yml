@@ -18,7 +18,8 @@ name: "8 · Records"
 # tests (VERIFY-213), CBMC's harnesses against core/primitives/'s,
 # core/memory.h's, core/arena.h's, core/pool.h's, core/region.h's, core/slice.h's and core/ownership.h's functions (VERIFY-214 to VERIFY-222, VERIFY-227, VERIFY-228), and those of data/ and semantics/ against their proof jobs' pinned goals (VERIFY-259 to VERIFY-262), CPAchecker's measured
 # harnesses against their units and records (VERIFY-230), the headers' names against the C library's, POSIX's
-# and common platforms' (VERIFY-143), every
+# and common platforms' (VERIFY-143), each contract against the tests that
+# break it (VERIFY-386), every
 # workflow's list against what its jobs read (VERIFY-168, VERIFY-169), the
 # idioms catalogue against the proof jobs it is built from (VERIFY-347), the
 # documents' tables against the pins they repeat (VERIFY-381) and the
@@ -279,6 +280,14 @@ jobs:
         # an entry of that list that no longer clashes: the list only
         # shrinks. It runs on any change to the library's folders.
         run: python3 tools/header_names.py
+      - name: "Each contract has a test that names its message (VERIFY-386)"
+        # A contract that has lost its check fails no test that uses the
+        # library as it should. tools/contract_tests.py reads each
+        # require_msg and ensure_msg of the headers and each call of the
+        # tests that breaks one (test/support/fires.h: it passes only if that
+        # contract fails, and no other), and fails on a message that no test
+        # names. The tests' own runs say that they pass.
+        run: python3 tools/contract_tests.py
       - name: "The workflows' lists name what their jobs read (VERIFY-168)"
         # Each workflow starts on the files its jobs read (VERIFY-167,
         # VERIFY-169). tools/which_workflows.py check fails on a file a job

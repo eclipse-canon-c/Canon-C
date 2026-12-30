@@ -201,10 +201,10 @@ static_require(CANON_USIZE_MAX == SIZE_MAX,
  * @return Alignment requirement in bytes (always a power of two)
  *
  * @remark Pure compile-time expression: zero runtime cost, zero code size
- * @remark At C99, GCC, Clang and Visual C++ have an operator of their own for
- *         it, used here since VERIFY-385. With CANON_NO_GNU_EXTENSIONS the
- *         offset is taken, which Clang's -Wpedantic reports
- *         (-Wgnu-offsetof-extensions).
+ * @remark At C99 GCC's, Clang's and Visual C++'s own operator (VERIFY-385): it
+ *         may give more than a member has, as 8 for a u64 on i386 under
+ *         FreeBSD, not 4. With CANON_NO_GNU_EXTENSIONS the offset, which
+ *         Clang's -Wpedantic reports (-Wgnu-offsetof-extensions).
  *
  * Example:
  * @code

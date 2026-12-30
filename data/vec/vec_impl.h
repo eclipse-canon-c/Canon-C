@@ -331,7 +331,7 @@ static inline void fn_lt_close(VecType* v) { \
     disjoint behaviors; */                                                       \
 linkage VecType fn(borrowed(type*) buffer, usize capacity) { \
     require_msg(buffer != NULL || capacity == 0, \
-        #fn ": buffer cannot be NULL when capacity > 0"); \
+        CANON_QUOTE_(fn) ": buffer cannot be NULL when capacity > 0"); \
     if (capacity > CANON_VEC_MAX_CAPACITY / sizeof(type)) { \
         return CANON_ZERO_(VecType); \
     } \
@@ -785,9 +785,9 @@ linkage OptionType fn(borrowed(const VecType*) v, usize i) { \
     assigns \nothing;                                                            \
     ensures \result == v->items[i]; */                                           \
 linkage type fn(borrowed(const VecType*) v, usize i) { \
-    ensure_msg(v != NULL,        #fn ": v cannot be NULL"); \
-    ensure_msg(v->items != NULL, #fn ": v->items cannot be NULL"); \
-    ensure_msg(i < v->len,       #fn ": index out of bounds"); \
+    ensure_msg(v != NULL,        CANON_QUOTE_(fn) ": v cannot be NULL"); \
+    ensure_msg(v->items != NULL, CANON_QUOTE_(fn) ": v->items cannot be NULL"); \
+    ensure_msg(i < v->len,       CANON_QUOTE_(fn) ": index out of bounds"); \
     return v->items[i]; \
 }
 
@@ -815,8 +815,8 @@ linkage type fn(borrowed(const VecType*) v, usize i) { \
     assigns \nothing;                                                            \
     ensures \result == v->items + i; */                                          \
 linkage borrowed(type*) fn(borrowed(const VecType*) v, usize i) { \
-    ensure_msg(v != NULL,  #fn ": v cannot be NULL"); \
-    ensure_msg(i < v->len, #fn ": index out of bounds"); \
+    ensure_msg(v != NULL,  CANON_QUOTE_(fn) ": v cannot be NULL"); \
+    ensure_msg(i < v->len, CANON_QUOTE_(fn) ": index out of bounds"); \
     return &v->items[i]; \
 }
 
@@ -1056,9 +1056,9 @@ linkage bool fn(borrowed(VecType*) v, type item) { \
     ensures \forall integer k; 0 <= k < \old(v->len)                             \
     ==> v->items[k] == \old(v->items[k]); */                                     \
 linkage void fn(borrowed(VecType*) v, type item) { \
-    ensure_msg(v != NULL,            #fn ": v cannot be NULL"); \
-    ensure_msg(v->items != NULL,     #fn ": v->items cannot be NULL"); \
-    ensure_msg(v->len < v->capacity, #fn ": vector is full"); \
+    ensure_msg(v != NULL,            CANON_QUOTE_(fn) ": v cannot be NULL"); \
+    ensure_msg(v->items != NULL,     CANON_QUOTE_(fn) ": v->items cannot be NULL"); \
+    ensure_msg(v->len < v->capacity, CANON_QUOTE_(fn) ": vector is full"); \
     v->items[v->len++] = item; \
 }
 
@@ -1595,8 +1595,8 @@ linkage void fn(borrowed(VecType*) v, type value, usize count) { \
     ensures b->items == \old(a->items) && b->len == \old(a->len)                 \
     && b->capacity == \old(a->capacity); */                                      \
 linkage void fn(borrowed(VecType*) a, borrowed(VecType*) b) { \
-    require_msg(a != NULL, #fn ": a cannot be NULL"); \
-    require_msg(b != NULL, #fn ": b cannot be NULL"); \
+    require_msg(a != NULL, CANON_QUOTE_(fn) ": a cannot be NULL"); \
+    require_msg(b != NULL, CANON_QUOTE_(fn) ": b cannot be NULL"); \
     VecType tmp = *a; \
     *a = *b; \
     *b = tmp; \
@@ -1752,8 +1752,8 @@ linkage SliceType fn(borrowed(VecType*) v, usize start, usize end) { \
     assigns \nothing;                                                            \
     ensures \result == s->items + i; */                                          \
 linkage borrowed(type*) fn(borrowed(const SliceType*) s, usize i) { \
-    ensure_msg(s != NULL,  #fn ": s cannot be NULL"); \
-    ensure_msg(i < s->len, #fn ": index out of bounds"); \
+    ensure_msg(s != NULL,  CANON_QUOTE_(fn) ": s cannot be NULL"); \
+    ensure_msg(i < s->len, CANON_QUOTE_(fn) ": index out of bounds"); \
     return &s->items[i]; \
 }
 

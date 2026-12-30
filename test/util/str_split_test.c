@@ -43,7 +43,7 @@
  * ───────────────────────────────────────────────────────────────────────────
  *   NULL parts with a max_parts, for str_split and str_split_keep_empty, and
  *   NULL input to cstr_trim_char_inplace and cstr_trim_whitespace_inplace are
- *   contract violations (require_msg → abort). Not tested here.
+ *   contract violations (require_msg → abort): contracts_fire.
  *
  * Portability note
  * ───────────────────────────────────────────────────────────────────────────
@@ -56,6 +56,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "test/support/fires.h"
 
 /* =========================================================================
  * Portability: unused-function suppression
@@ -540,6 +542,14 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
 
 #else
 
+/* No place for the parts, and no text to trim, by message. */
+TEST(contracts_fire) {
+    EXPECT_FIRES((void)str_split(S("a b"), ' ', FIRES_NULL(str_t*), 2u), "str_split: parts is NULL");
+    EXPECT_FIRES((void)str_split_keep_empty(S("a b"), ' ', FIRES_NULL(str_t*), 2u), "str_split_keep_empty: parts is NULL");
+    EXPECT_FIRES((void)cstr_trim_char_inplace(FIRES_NULL(char*), ' '),   "cstr_trim_char_inplace: s is NULL");
+    EXPECT_FIRES((void)cstr_trim_whitespace_inplace(FIRES_NULL(char*)),  "cstr_trim_whitespace_inplace: s is NULL");
+}
+
 int main(void) {
     /* str_split */
     RUN(split_basic);
@@ -584,6 +594,7 @@ int main(void) {
     RUN(trim_ws_tabs_newlines);
     RUN(trim_ws_empty);
     RUN(trim_ws_internal);
+    RUN(contracts_fire);
 
     printf("\nstr_split_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

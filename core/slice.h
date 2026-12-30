@@ -26,8 +26,8 @@
  * ────────────────────────────────────────────────────────────────────────────
  * - Explicitness: Slice = pointer + length. No hidden capacity, no metadata.
  * - Non-ownership: Slices view memory; backing buffer must outlive every slice.
- * - Bounds safety: All operations are bounds-checked and NULL-safe except
- *   the *_unchecked variants (debug-checked via ensure_msg, UB in release).
+ * - Bounds safety: All operations are bounds-checked, and take the empty view,
+ *   NULL or not; the *_unchecked variants check in debug builds only.
  * - Type invariant: ptr != NULL || len == 0 — the empty case allows NULL,
  *   any non-empty slice has a real backing buffer.
  *
@@ -147,10 +147,10 @@
  * permitted and idiomatic — slices are not opaque types. The defensive
  * `!ptr` checks in slice operations exist precisely to handle the case
  * where a caller constructs a malformed value through direct struct init
- * (e.g. `bytes_t b = {NULL, 5};`), bypassing the bytes_from contract.
- *
- * These four defensive branches in bytes_slice, bytes_skip, str_slice,
- * and str_skip are documented in MCDC-002 as API-unreachable in MC/DC
+ * (e.g. `bytes_t b = {NULL, 5};`), bypassing the bytes_from contract;
+ * str_starts_with and str_ends_with have none, and read it.
+ * The four in bytes_slice, bytes_skip, str_slice and str_skip
+ * are documented in MCDC-002 as API-unreachable in MC/DC
  * isolation. WP discharges them statically under the type invariant.
  * ========================================================================= */
 
@@ -689,7 +689,7 @@ static inline bool str_equal(str_t a, str_t b) {
 
 /**
  * @brief Returns true if s begins with prefix. O(prefix.len)
- *
+ * @pre   Both are views: {NULL, n} with n > 0 is none, and is not looked for.
  * @remark Partial functional spec — see bytes_equal note and VERIFY-007.
  * @note On the compare path the first prefix.len bytes of both views must
  *       contain initialized bytes (ACSL \initialized precondition; the
@@ -726,7 +726,7 @@ static inline bool str_starts_with(str_t s, str_t prefix) {
 
 /**
  * @brief Returns true if s ends with suffix. O(suffix.len)
- *
+ * @pre   Both are views: {NULL, n} with n > 0 is none, and is not looked for.
  * @remark Partial functional spec — see bytes_equal note and VERIFY-007.
  * @note On the compare path the trailing suffix.len bytes of s and all of
  *       suffix must contain initialized bytes (ACSL \initialized
@@ -876,9 +876,9 @@ static inline cbytes_t str_as_bytes(str_t s) {
  *   int val;
  *   slice_int_get(sv, 2, &val);   // val == 3
  *
- * For pointer types, typedef first:
- *   typedef void* voidptr;
- *   DEFINE_SLICE(voidptr)
+ * For a pointer type, typedef first; for bool too, which algo/ names _Bool:
+ *   typedef void* voidptr;  typedef bool flag;
+ *   DEFINE_SLICE(voidptr)   DEFINE_SLICE(flag)
  *
  * Verification scope (VERIFY-007, VERIFY-025):
  * ─────────────────────────────────────────────────────────────────────────

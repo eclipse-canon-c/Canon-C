@@ -2155,8 +2155,9 @@ jobs:
   #    Node carries a program's output and exit status, and holds the
   #    outcomes against tools/wasm/pins.txt, enforced from VERIFY-266's run
   #    1: the pins were measured before it with the packages this job
-  #    installs. WASI has no setjmp and no temporary files: four tests are
-  #    pinned not built.
+  #    installs. WASI has no setjmp and no temporary files: three tests are
+  #    pinned not built, and the calls that break a contract are not run
+  #    (test/support/fires.h, VERIFY-386).
   # -------------------------------------------------------------------------
   wasm:
     runs-on: ubuntu-24.04

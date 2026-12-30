@@ -3,8 +3,9 @@ name: "1 · Build & test"
 # Cygwin), FreeBSD and macOS (Apple silicon and Intel), Release and Debug
 # with sanitizers; i386, on Linux and on FreeBSD's 32-bit libraries, and
 # 32-bit Windows with MSVC; Windows on Arm64 with MSVC (VERIFY-265);
-# Valgrind; libFuzzer; the lifetime token under concurrency and the
-# lifetime-debug build. Start here.
+# Valgrind; libFuzzer; the lifetime token under concurrency; the
+# lifetime-debug build and the two other options that change the library's
+# code (VERIFY-386). Start here.
 # Map of every workflow: .github/workflows/README.md (VERIFY-050).
 #
 # NOTE — Dr. Memory (Windows memory checker) is intentionally omitted.
@@ -1245,3 +1246,36 @@ jobs:
         # A test is stopped after 300 s: MSVC's Debug C library reports a
         # failed check's abort() in a dialog no one answers (VERIFY-180).
         run: ctest --build-config ${{ matrix.build_type }} --output-on-failure --timeout 300
+
+  # -------------------------------------------------------------------------
+  # 9. The options that change the library's code and that no other job
+  #    builds the tests with (VERIFY-386):
+  #      - CANON_STRICT, contract.h's "Certified build": ensure() and
+  #        ensure_msg() checked with NDEBUG too, and unreachable() a panic;
+  #      - CANON_RESULT_ANON_UNION, a Result whose value and error are
+  #        members of an anonymous union, which is C11's.
+  #    Every test by GCC at Release, whose flags define NDEBUG.
+  # -------------------------------------------------------------------------
+  options:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - option: CANON_STRICT
+            standard: 99
+          - option: CANON_RESULT_ANON_UNION
+            standard: 11
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and run the tests with ${{ matrix.option }}
+        run: |
+          set -o pipefail
+          cmake -B build -DCMAKE_C_COMPILER=gcc -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_STANDARD=${{ matrix.standard }} \
+            -DCMAKE_C_FLAGS=-D${{ matrix.option }} -S .
+          cmake --build build --parallel "$(nproc)"
+          ctest --test-dir build --output-on-failure --timeout 300 | tee tests.txt
+          echo "::notice title=options ${{ matrix.option }}::C${{ matrix.standard }}, Release: $(grep 'tests passed' tests.txt)"

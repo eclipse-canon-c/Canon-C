@@ -40,8 +40,7 @@
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
  *   NULL input to parse_i64, parse_u64, parse_f64 is a contract violation
- *   (require_msg → abort). This is not tested here — contract violations
- *   are tested separately via fork/signal in contract_test.c patterns.
+ *   (require_msg → abort): contracts_fire.
  *   Empty string is a data error → Err(ERR_PARSE_FAILED).
  *
  * Portability note
@@ -57,6 +56,8 @@
 #include <string.h>
 #include <math.h>
 #include <errno.h>
+
+#include "test/support/fires.h"
 
 /* =========================================================================
  * Portability: unused-function suppression
@@ -838,6 +839,15 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
 
 #else
 
+/* No text, for each function that reads one, by its message. */
+TEST(contracts_fire) {
+    #define NO_TEXT FIRES_NULL(const char*)
+    EXPECT_FIRES((void)parse_i64(NO_TEXT, NULL), "parse_i64: input string is NULL");
+    EXPECT_FIRES((void)parse_u64(NO_TEXT, NULL), "parse_u64: input string is NULL");
+    EXPECT_FIRES((void)parse_f64(NO_TEXT, NULL), "parse_f64: input string is NULL");
+    #undef NO_TEXT
+}
+
 int main(void) {
     /* parse_skip_ws */
     RUN(skip_ws_null);
@@ -885,6 +895,7 @@ int main(void) {
     RUN(full_string_validation);
     RUN(mixed_type_chaining);
     RUN(endptr_on_failure);
+    RUN(contracts_fire);
 
     printf("\nparse_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

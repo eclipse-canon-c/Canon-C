@@ -255,7 +255,7 @@ unproved, on bitsets of up to 192 bits, the nine left in `data/` and
 `semantics/` whose goals WP leaves unproved, vec.h's byte view and six
 of the priority queue's typed functions, and `algo/`'s functions on arrays
 of up to 5 elements, and CPAchecker, which checks
-CBMC's harnesses of `core/` again by other methods and holds 288 of the
+CBMC's harnesses of `core/` again by other methods and holds 285 of the
 442 runs CBMC verifies there true, are trusted, not themselves proved.
 `docs/verification.md` ("The proved configuration") lists what each proof
 rests on, and the tools that are themselves verified, of which CI uses
@@ -1064,12 +1064,13 @@ For what Canon-C intentionally omits, established C libraries exist:
 > VERIFY-310); `tools/tricore/pins.txt` names the one that does not
 > pass.
 >
-> **GCC 13.2 at `-O2` and `-Os`**
+> **GCC 13.2 at `-O2`, `-O3` and `-Os`**
 > On Cortex-M, on Cortex-R5F and Cortex-R52 (VERIFY-113), and on
 > bare-metal RISC-V, 32-bit and 64-bit (VERIFY-211), GCC 13.2 (Ubuntu
 > 24.04's `arm-none-eabi-gcc`, 13.2.rel1, and `riscv64-unknown-elf-gcc`,
 > 13.2.0) compiles one check of
-> `option_test` wrong at `-O2` and `-Os`: `option_Point_combine_with` of `Some({3,4})` and `Some({3,4})`,
+> `option_test` wrong at `-O2` and `-Os`, and on Arm at `-O3` too since the
+> test has more around it: `option_Point_combine_with` of `Some({3,4})` and `Some({3,4})`,
 > with a function that adds two points, gives `Some({3,4})` where it is
 > `Some({6,8})`. In a short program of that call GCC folds it to the
 > wrong constant. With `-fno-ipa-sra` the test passes, and GCC 15.3
@@ -1410,7 +1411,7 @@ configuration not listed in these documents is not checked.
   up to 4 elements (VERIFY-369), and algo/'s functions, on
   arrays of up to 5 elements (VERIFY-370, VERIFY-374); CPAchecker, a
   second model checker, on CBMC's harnesses of core/, by other methods:
-  of the 442 runs CBMC verifies there, 288 held true again, and 372 free
+  of the 442 runs CBMC verifies there, 285 held true again, and 372 free
   of signed overflow under its own analysis for it; the others left out,
   where CPAchecker stops at GCC's atomics or does not decide, or whose
   claims use CBMC's own primitives, or set aside, its false reports: each

@@ -63,6 +63,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Typed slice + result instantiations ─────────────────────────────────── */
 
 DEFINE_SLICE(int)
@@ -560,20 +562,58 @@ static result_bool_Error add_and_say_positive(void* acc, const int* e, void* ctx
     return result_bool_Error_ok(*e > 0);
 }
 
+/* Through pointer variables: the macro compares both with NULL, which GCC
+ * before 7 warns of for &acc and a function's name (VERIFY-285). */
+static algo_fold_result_fn_int add_and_say_positive_ptr = add_and_say_positive;
+
 static void test_fold_result_is_ok_true(void)
 {
     static const int a[3] = { 1, 2, -3 };
     int  acc = 0;
+    int* acc_p = &acc;
     int  acc2 = 0;
     int  b[3] = { 1, 2, -3 };
     result_bool_Error by_macro;
     result_bool_Error by_slice;
 
-    ALGO_FOLD_RESULT(&acc, a, 3, int, add_and_say_positive, NULL, by_macro);
+    ALGO_FOLD_RESULT(acc_p, a, 3, int, add_and_say_positive_ptr, NULL, by_macro);
     by_slice = algo_fold_result_slice_int(&acc2, slice_int_from(b, 3), add_and_say_positive, NULL);
     EXPECT(result_bool_Error_is_ok(by_macro) && result_bool_Error_unwrap(by_macro));
     EXPECT(result_bool_Error_is_ok(by_slice) && result_bool_Error_unwrap(by_slice));
     EXPECT(acc == 0 && acc2 == 0);
+}
+
+/* A wrong use of each function and macro: its contract fires, by its message. */
+static void test_contracts_fire(void)
+{
+    static int               a[2];
+    static int               acc;
+    static int*              to;
+    static int*              nowhere;
+    static slice_int         all;
+    static slice_int         bad;                    /* a length, and no pointer */
+    static result_bool_Error r;
+    static algo_fold_fn_int volatile        no_fn;
+    static algo_fold_result_fn_int volatile no_result_fn;
+    to      = &acc;
+    nowhere = FIRES_NULL(int*);
+    all     = slice_int_from(a, 2u);
+    bad     = slice_int_empty();
+    bad.len = 1u;
+    EXPECT_FIRES(ALGO_FOLD(nowhere, a, 2u, int, fn_sum_ptr, NULL), "ALGO_FOLD: (acc_ptr) cannot be NULL");
+    EXPECT_FIRES(ALGO_FOLD(to, nowhere, 2u, int, fn_sum_ptr, NULL), "ALGO_FOLD: (array) cannot be NULL");
+    EXPECT_FIRES(ALGO_FOLD(to, a, 2u, int, no_fn, NULL),           "ALGO_FOLD: (fold_fn) cannot be NULL");
+    EXPECT_FIRES(ALGO_FOLD_RESULT(nowhere, a, 2u, int, fn_sum_positive_ptr, NULL, r), "ALGO_FOLD_RESULT: (acc_ptr) cannot be NULL");
+    EXPECT_FIRES(ALGO_FOLD_RESULT(to, nowhere, 2u, int, fn_sum_positive_ptr, NULL, r), "ALGO_FOLD_RESULT: (array) cannot be NULL");
+    EXPECT_FIRES(ALGO_FOLD_RESULT(to, a, 2u, int, no_result_fn, NULL, r), "ALGO_FOLD_RESULT: (fold_fn) cannot be NULL");
+    EXPECT_FIRES(algo_fold_slice_int(nowhere, all, fn_sum_ptr, NULL), "algo_fold_slice_int: acc_ptr cannot be NULL");
+    EXPECT_FIRES(algo_fold_slice_int(to, all, no_fn, NULL),        "algo_fold_slice_int: fn cannot be NULL");
+    EXPECT_FIRES(algo_fold_slice_int(to, bad, fn_sum_ptr, NULL),   "algo_fold_slice_int: non-empty slice has NULL ptr");
+    EXPECT_FIRES(r = algo_fold_result_slice_int(nowhere, all, fn_sum_positive_ptr, NULL), "algo_fold_result_slice_int: acc_ptr cannot be NULL");
+    EXPECT_FIRES(r = algo_fold_result_slice_int(to, all, no_result_fn, NULL), "algo_fold_result_slice_int: fn cannot be NULL");
+    EXPECT_FIRES(r = algo_fold_result_slice_int(to, bad, fn_sum_positive_ptr, NULL), "algo_fold_result_slice_int: non-empty slice has NULL ptr");
+    (void)r;
+    EXPECT(acc == 0);                                /* nothing was folded */
 }
 
 int main(void)
@@ -597,6 +637,7 @@ int main(void)
     test_evaluated_once();
 
     test_fold_result_is_ok_true();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  fold_test  (all assertions passed)\n");

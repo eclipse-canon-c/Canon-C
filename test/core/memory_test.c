@@ -52,9 +52,12 @@
 /* Must be defined in exactly one TU before including contract.h (via memory.h) */
 #define CANON_CONTRACT_IMPL
 #include "core/memory.h"
+#include "core/primitives/checked.h"      /* after contract.h, which it then asks with */
 
 #include <stdio.h>
 #include <string.h>
+
+#include "test/support/fires.h"
 
 /* ── Harness ─────────────────────────────────────────────────────────────── */
 
@@ -1122,6 +1125,38 @@ static void test_invariant_copy_bytes_then_equal_bytes(void)
 
 /* ── Entry point ─────────────────────────────────────────────────────────── */
 
+/* A wrong use of each function: its contract fires, by its message. */
+static void test_contracts_fire(void)
+{
+    static u8 a[8];
+    static u8 b[8];
+    static u8 scratch[8];
+    static u8* inside;
+    inside = &a[2u + FIRES_ZERO];
+    EXPECT_FIRES((void)mem_align_to(5u, FIRES_ZERO),        "mem_align_to: alignment must be > 0");
+    EXPECT_FIRES((void)mem_align_to(5u, FIRES_ZERO + 6u),   "mem_align_to: alignment must be a power of 2");
+    EXPECT_FIRES((void)mem_is_aligned(a, FIRES_ZERO),       "mem_is_aligned: alignment must be > 0");
+    EXPECT_FIRES((void)mem_is_aligned(a, FIRES_ZERO + 6u),  "mem_is_aligned: alignment must be a power of 2");
+    EXPECT_FIRES(mem_copy(inside, a, 4u),                   "mem_copy: regions overlap — use mem_move");
+    EXPECT_FIRES(mem_swap(a, b, FIRES_ZERO + CANON_MEM_SWAP_MAX + 1u),
+                 "mem_swap: size exceeds CANON_MEM_SWAP_MAX — use mem_swap_buf");
+    EXPECT_FIRES(mem_swap(a, inside, 4u),                   "mem_swap: regions overlap");
+    EXPECT_FIRES(mem_swap_buf(a, b, 4u, scratch, 3u),       "mem_swap_buf: scratch buffer too small");
+    EXPECT_FIRES(mem_swap_buf(a, inside, 4u, scratch, 4u),  "mem_swap_buf: a and b overlap");
+    EXPECT_FIRES(mem_swap_buf(a, b, 4u, inside, 4u),        "mem_swap_buf: a and scratch overlap");
+    EXPECT_FIRES(mem_swap_buf(b, a, 4u, inside, 4u),        "mem_swap_buf: b and scratch overlap");
+    EXPECT_FIRES((void)mem_copy_bytes(bytes_from(b, 3u), cbytes_from(a, 4u)),
+                 "mem_copy_bytes: dest smaller than src");
+    EXPECT_FIRES((void)mem_copy_bytes(bytes_from(inside, 4u), cbytes_from(a, 4u)),
+                 "mem_copy_bytes: regions overlap — use mem_move_bytes");
+    EXPECT_FIRES((void)mem_move_bytes(bytes_from(b, 3u), cbytes_from(a, 4u)),
+                 "mem_move_bytes: dest smaller than src");
+#ifndef NDEBUG    /* checked.h asks it of its thirty functions, in a debug build */
+    EXPECT_FIRES((void)checked_add(1u, 2u, FIRES_NULL(usize*)),
+                 "checked: result pointer must not be NULL");
+#endif
+}
+
 int main(void)
 {
     /* mem_regions_overlap */
@@ -1256,6 +1291,7 @@ int main(void)
     test_invariant_swap_involution();
     test_invariant_secure_zero_then_is_zero();
     test_invariant_copy_bytes_then_equal_bytes();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  memory_test  (all assertions passed)\n");

@@ -22,9 +22,13 @@ But one: a goal a model leaves that its unit's x86_64 job proves is
 allowed only as ARGUED lists it, with the record that argues it, which
 must name it in backticks; an ARGUED goal the pin no longer leaves, or
 that x86_64 pins too, is a problem, so that the list stays the pins'.
-One is listed: part 3 of the preservation of vec_int_extend_from_range's
+Six are listed: part 3 of the preservation of vec_int_extend_from_range's
 loop invariant 5 at Cortex-M4, which Alt-Ergo alone proves at x86_64
-(VERIFY-198 to VERIFY-201, argued in VERIFY-212).
+(VERIFY-198 to VERIFY-201, argued in VERIFY-212); pool_init's division bound
+at the two classes of 32-bit models, proved at x86_64 since VERIFY-385
+(argued in VERIFY-010); and three parts of what
+diag_push says of the frames it keeps, at MSP430's small model, which take
+Alt-Ergo half a minute and more at x86_64 (VERIFY-385, argued in VERIFY-386).
 
 Every unit is joined by name, to its x86_64 job frama-c-<unit>; the
 stack's at Cortex-M4 to cc-vec's pin, whose names its x86_64 job pins.
@@ -59,6 +63,14 @@ X86_JOB = {('stack', CLASS_M4): 'cc-vec'}
 ARGUED = {
     ('vec-range', CLASS_M4,
      'typed_cast_vec_int_extend_from_range_loop_invariant_5_preserved_part3'): 'VERIFY-212',
+    ('pool', 'ilp32', 'typed_cast_pool_init_ensures_part4'): 'VERIFY-010',
+    ('pool', 'ilp32s', 'typed_cast_pool_init_ensures_part4'): 'VERIFY-010',
+    ('diag', CLASS16,
+     'typed_cast_diag_push_valid_diag_ensures_push_frames_preserved_part11'): 'VERIFY-386',
+    ('diag', CLASS16,
+     'typed_cast_diag_push_valid_diag_ensures_push_frames_preserved_part12'): 'VERIFY-386',
+    ('diag', CLASS16,
+     'typed_cast_diag_push_valid_diag_ensures_push_shift_semantics_part05'): 'VERIFY-386',
 }
 HERE = os.path.dirname(os.path.abspath(__file__))
 RECORDS = os.path.join(HERE, '..', '..', 'docs', 'deviations.md')

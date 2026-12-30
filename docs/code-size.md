@@ -221,20 +221,22 @@ a part lies in the result; `ptr.h` 100 to 156, `priority_queue.h` 56 to 108,
 `dynstring.h` 56 to 78, `random.h` 24 to 44 and `dynvec.h` 16 to 30. `file.h`,
 which reads by one path, is 102 to 144 fewer, and 456 to 472 at `-O2`. No other
 row moves by more than 28 at `-Os`. All headers together are 910 to 1,010 bytes
-more at `-Os` as shipped, and 170 at the most with the checks off. The figures
+more at `-Os` as shipped, and 170 at the most with the checks off. VERIFY-386
+moved `file.h` alone: it stores one `'\0'` more, for an analyzer that does not
+see the first, 16 bytes at the most. The figures
 below are in bytes, at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 47,078 | 31,932 | 64,956 | 46,486 |
-| cortex-m4 | 46,424 | 31,860 | 61,980 | 44,882 |
-| rv32imac | 55,314 | 36,742 | 75,742 | 52,774 |
+| cortex-m0plus | 47,094 | 31,948 | 64,964 | 46,502 |
+| cortex-m4 | 46,420 | 31,864 | 61,988 | 44,890 |
+| rv32imac | 55,318 | 36,746 | 75,746 | 52,778 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 14,564 of 46,424 bytes, and about a quarter at `-O2`, 17,098 of
-61,980 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
+Cortex-M4, 14,556 of 46,420 bytes, and about a quarter at `-O2`, 17,098 of
+61,988 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
 VERIFY-311, whose header has no check, 12,364 of 41,498 and 14,498 of
 55,228; before VERIFY-314, of 42,634 and 56,478; before VERIFY-317, of
 42,510 and 56,384; before VERIFY-328, 13,528 of 44,370 and 15,638 of
@@ -301,7 +303,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `semantics/option/option.h` | 16 | 542 | 608 | 590 | 450 | 644 | 1,136 |
 | `semantics/result/result.h` | 17 | 698 | 760 | 560 | 566 | 804 | 1,527 |
 | `util/crc.h` | 31 | 1,890 | 1,860 | 2,314 | 696 | 2,888 | 2,960 |
-| `util/file.h` | 7 | 984 | 934 | 1,234 | 690 | 1,318 | 12,283 |
+| `util/file.h` | 7 | 1,000 | 930 | 1,238 | 694 | 1,326 | 12,297 |
 | `util/log/log.h` | 5 | 282 | 298 | 346 | 298 | 572 | 1,978 |
 | `util/log/log_macros.h` | 0 | 0 | 0 | 0 | 0 | 0 | 1,978 |
 | `util/parse.h` | 57 | 2,988 | 3,132 | 3,414 | 2,438 | 3,208 | 4,097 |

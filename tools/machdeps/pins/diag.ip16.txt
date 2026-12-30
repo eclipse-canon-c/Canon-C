@@ -3,6 +3,9 @@
 # What VERIFY-195's run (10 #15), after diag_print came to read the depth once gave, alike.
 # The proved line, then each unproved goal (Timeout or Unknown).
 # VERIFY-385: diag_push keeps the root cause, and its contract says so:
-# its push measures these goals, and the record after it pins them.
-measured VERIFY-385
-proved 3081 / 3081
+# as its push measured, pinned by VERIFY-386;
+# three goals of diag_push past the 120 s here, argued in VERIFY-386 (3081 / 3081 before).
+proved 3091 / 3094
+typed_cast_diag_push_valid_diag_ensures_push_frames_preserved_part11
+typed_cast_diag_push_valid_diag_ensures_push_frames_preserved_part12
+typed_cast_diag_push_valid_diag_ensures_push_shift_semantics_part05

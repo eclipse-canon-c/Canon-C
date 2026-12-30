@@ -41,7 +41,7 @@
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
  *   str_to_cstr with NULL dest is a contract violation (require_msg →
- *   abort). Not tested here.
+ *   abort): contracts_fire.
  *
  * Portability note
  * ───────────────────────────────────────────────────────────────────────────
@@ -54,6 +54,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "test/support/fires.h"
 
 /* =========================================================================
  * Portability: unused-function suppression
@@ -308,6 +310,10 @@ int LLVMFuzzerTestOneInput(const unsigned char *data, size_t size) {
 
 #else
 
+TEST(contracts_fire) {
+    EXPECT_FIRES((void)str_to_cstr(FIRES_NULL(char*), 4u, S("a")), "str_to_cstr: dest is NULL");
+}
+
 int main(void) {
     /* str_compare */
     RUN(compare_equal);
@@ -340,6 +346,7 @@ int main(void) {
 
     /* str_t */
     RUN(struct_size);
+    RUN(contracts_fire);
 
     printf("\nstr_view_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

@@ -73,6 +73,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "test/support/fires.h"
+
 /* ── Type instantiations ─────────────────────────────────────────────────── */
 
 /* DEFINE_SMALLVEC unconditionally emits as_vec, which references
@@ -766,6 +768,26 @@ static void test_free_keeps_the_arena(void)
     smallvec_int_free(&v);
 }
 
+/* A wrong use of each function that asks, by its message. */
+static void test_contracts_fire(void)
+{
+    static smallvec_int v;
+    static u8           buf[256];
+    static Arena        arena;
+    #define NO_VEC FIRES_NULL(smallvec_int*)
+    arena_init(&arena, buf, sizeof buf);
+    v = smallvec_int_init_arena(&arena);
+    EXPECT_FIRES((void)smallvec_int_init_arena(FIRES_NULL(Arena*)), "smallvec_int_init_arena: arena cannot be NULL");
+    EXPECT_ENSURES((void)smallvec_int_get_unchecked(NO_VEC, 0u),    "smallvec_int_get_unchecked: v cannot be NULL");
+    EXPECT_ENSURES((void)smallvec_int_get_unchecked(&v, 0u),        "smallvec_int_get_unchecked: index out of bounds");
+    EXPECT_ENSURES((void)smallvec_int_spill(NO_VEC, 8u),            "smallvec_int_spill: v cannot be NULL");
+    EXPECT_FIRES((void)smallvec_int_as_vec(NO_VEC),                 "smallvec_int_as_vec: v cannot be NULL");
+    EXPECT(smallvec_int_spill(&v, 8u));
+    EXPECT_ENSURES((void)smallvec_int_spill(&v, 16u),               "smallvec_int_spill: not using inline buffer");
+    smallvec_int_free(&v);
+    #undef NO_VEC
+}
+
 int main(void)
 {
     (void)smallvec_suppress_unused;
@@ -798,6 +820,7 @@ int main(void)
 #endif
 
     test_free_keeps_the_arena();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  smallvec_test  (all assertions passed)\n");

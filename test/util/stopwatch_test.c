@@ -30,9 +30,7 @@
  * Contract note
  * ───────────────────────────────────────────────────────────────────────────
  *   NULL input to stopwatch_start and stopwatch_elapsed_* is a contract
- *   violation (require_msg → abort). This is not tested here — contract
- *   violations are tested separately via fork/signal in contract_test.c
- *   patterns.
+ *   violation (require_msg → abort): contracts_fire.
  *
  * Timing strategy
  * ───────────────────────────────────────────────────────────────────────────
@@ -52,6 +50,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "test/support/fires.h"
 
 /* =========================================================================
  * Portability: unused-function suppression
@@ -289,6 +289,11 @@ TEST(independent_instances) {
  * Entry point
  * ====================================================================== */
 
+TEST(contracts_fire) {
+    EXPECT_FIRES(stopwatch_start(FIRES_NULL(Stopwatch*)),            "stopwatch_start: sw is NULL");
+    EXPECT_FIRES((void)stopwatch_elapsed_ns(FIRES_NULL(Stopwatch*)), "stopwatch_elapsed_ns: sw is NULL");
+}
+
 int main(void) {
     RUN(unstarted_returns_zero);
     RUN(elapsed_after_start);
@@ -299,6 +304,7 @@ int main(void) {
     RUN(ticks_to_ns);
     RUN(struct_size);
     RUN(independent_instances);
+    RUN(contracts_fire);
 
     printf("\nstopwatch_test: %d passed, %d failed\n", g_pass, g_fail);
     return g_fail > 0 ? EXIT_FAILURE : EXIT_SUCCESS;

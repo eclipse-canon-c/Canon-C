@@ -133,11 +133,11 @@ author's choice), but a harness `LIMITS` gives more: `harness_bits_popcount`,
 1800 s, having used 734.8 to 826.6 s of 900 in three runs (VERIFY-234,
 the author's choice), and `harness_pool_reset_secure` on `debug_plain`,
 1800 s, having used 398.3 to 897.9 s in 19 runs and reached 900 in the
-next (VERIFY-378); and `harness_region_attach_arena` on the four paths that
-hold it, 1800 s, having used 176.5 to 601.6 s in 15 runs and reached 900 on
-`no_parent` in the next, `harness_region_register` on `strict` and
-`no_parent` and `harness_pool_reset_secure` on `release`, for that record
-changes their units (VERIFY-385). Its verdict is CPAchecker's
+next (VERIFY-378); and, since VERIFY-385 changed their units, 1800 s each,
+`harness_region_attach_arena` on `ndebug` and `no_parent`,
+`harness_region_register` on `strict` and `harness_pool_reset_secure` on
+`release`, which used 674.0 to 1000.2 s in its run. Three others of
+`region.h`'s reached 1800 s there and are not run (VERIFY-386). Its verdict is CPAchecker's
 "Verification result":
 TRUE, no failed claim reachable; FALSE, one is; UNKNOWN, undecided; or
 none, CPAchecker having stopped without one. Each run's CPU time,

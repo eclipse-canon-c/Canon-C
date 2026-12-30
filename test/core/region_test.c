@@ -381,7 +381,7 @@ static void test_hook_registered_by_a_hook_of_a_full_table(void)
     EXPECT(g_hook_count == 2 && g_hook_order[1] == 20);
 }
 
-#ifndef CANON_NO_REQUIRE
+#if !defined(CANON_NO_REQUIRE) && defined(FIRES_CAN_JUMP)
 /* A hook that leaves by longjmp, as a contract handler's does, is not called a
  * second time; the next region_end() goes on with those left (VERIFY-385). */
 static void hook_breaks_a_contract(void* ctx)
@@ -710,6 +710,58 @@ static void test_region_scope_removed(void)
 
 /* ── Entry point ─────────────────────────────────────────────────────────── */
 
+static void hook_that_does_nothing(void* ctx) { (void)ctx; }
+
+/* A wrong use of each function: its contract fires, by its message. */
+static void test_contracts_fire(void)
+{
+    static Region r;
+    static Region closed;
+    static Region other;
+    static u8     buf[16];
+    static Arena  arena;
+    static void (*volatile no_hook)(void*);
+    arena_init(&arena, buf, sizeof buf);
+    region_begin(&closed);
+    region_end(&closed);
+    region_begin(&other);
+    region_begin(&r);
+    EXPECT_FIRES(region_begin(FIRES_NULL(Region*)),             "region_begin: r cannot be NULL");
+    EXPECT_FIRES(region_end(FIRES_NULL(Region*)),               "region_end: r cannot be NULL");
+    EXPECT_FIRES(region_end(&closed),                           "region_end: region is already closed");
+    EXPECT_FIRES(region_attach_arena(FIRES_NULL(Region*), &arena), "region_attach_arena: r cannot be NULL");
+    EXPECT_FIRES(region_attach_arena(&closed, &arena),          "region_attach_arena: region is not open");
+    EXPECT_FIRES(region_attach_arena(&r, FIRES_NULL(Arena*)),   "region_attach_arena: arena cannot be NULL");
+    EXPECT_FIRES((void)region_register(FIRES_NULL(Region*), hook_that_does_nothing, NULL),
+                 "region_register: r cannot be NULL");
+    EXPECT_FIRES((void)region_register(&closed, hook_that_does_nothing, NULL),
+                 "region_register: region is not open");
+    EXPECT_FIRES((void)region_register(&r, no_hook, NULL),      "region_register: fn cannot be NULL");
+    EXPECT_FIRES(region_set_parent(FIRES_NULL(Region*), &other), "region_set_parent: r cannot be NULL");
+    EXPECT_FIRES(region_set_parent(&closed, &other),            "region_set_parent: region is not open");
+    EXPECT_FIRES(region_set_parent(&r, FIRES_NULL(Region*)),    "region_set_parent: parent cannot be NULL");
+    EXPECT_FIRES(region_set_parent(&r, &closed),                "region_set_parent: parent is not open");
+    EXPECT_ENSURES(region_assert_open(FIRES_NULL(Region*)),     "region_assert_open: r cannot be NULL");
+    EXPECT_ENSURES(region_assert_open(&closed),
+                   "region_assert_open: region is closed — borrow may be invalid");
+    EXPECT_ENSURES(region_assert_borrow_valid(FIRES_NULL(Region*), region_id(&r)),
+                   "region_assert_borrow_valid: r cannot be NULL");
+    EXPECT_ENSURES(region_assert_borrow_valid(&closed, region_id(&r)),
+                   "region_assert_borrow_valid: region is closed");
+    EXPECT_ENSURES(region_assert_borrow_valid(&r, region_id(&other)),
+                   "region_assert_borrow_valid: ID mismatch — another region, or an earlier opening");
+    /* a borrow's check names the place that asked; a static one and a live one pass */
+    EXPECT_SILENT(lifetime_assert_valid(region_id(&r), false, REGION_ID_STATIC, "a static borrow"));
+    EXPECT_SILENT(lifetime_assert_valid(region_id(&r), true, region_id(&r), "a live borrow"));
+    EXPECT_FIRES(lifetime_assert_valid(region_id(&r), false, region_id(&r), "the source is closed"),
+                 "the source is closed");
+    EXPECT_FIRES(lifetime_assert_valid(region_id(&r), true, region_id(&other), "another source"),
+                 "another source");
+    EXPECT(region_hook_count(&r) == 0u && !region_has_parent(&r));
+    region_end(&r);
+    region_end(&other);
+}
+
 int main(void)
 {
     /* region_begin */
@@ -740,7 +792,7 @@ int main(void)
 
     test_hook_registered_by_a_hook();
     test_hook_registered_by_a_hook_of_a_full_table();
-#ifndef CANON_NO_REQUIRE
+#if !defined(CANON_NO_REQUIRE) && defined(FIRES_CAN_JUMP)
     test_hook_left_by_longjmp();
 #endif
 
@@ -774,6 +826,7 @@ int main(void)
     test_region_end_via_defer();
     test_region_end_via_goto_cleanup();
     test_region_scope_removed();
+    test_contracts_fire();
 
     if (g_failed == 0) {
         printf("OK  region_test  (all assertions passed)\n");
