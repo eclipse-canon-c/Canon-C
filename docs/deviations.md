@@ -85189,6 +85189,7 @@ this push, and no other.
 | **ID**         | VERIFY-394 |
 | **Date**       | 2026-12-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-387 to VERIFY-392 and with VERIFY-395; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: O1 to O6 and O8 MATCH; O7 and O9 MISS. CLOSED: seven of nine ("Scored", below). The twelve families are as pinned, `random` has the five goals left that were predicted, each lemma is proved but the two that are false on purpose, and `region_end`'s loop has its variant. CPAchecker calls no claim false any more, but decides five of the eight. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-393's change, pushed with it. |
 | **Scope**      | `7`, thirteen families; `4`, `11` and `13`, `region.h`'s option; `vmacros/vdrivers/algo_sorted_lemmas.h`; `19`, one job for `util/`; `tools/cbmc/random.c` and `stopwatch.c`; E-ACSL's pin of `util.c`; six pages of `docs/` and of the tools. |
 | **Category**   | VERIFY-387 to VERIFY-391, each of which names these pins as its next step. |
@@ -85381,6 +85382,26 @@ now.
 
 The pins of `random`, of the lemmas and of what CPAchecker answers; contracts
 for the pool's table of `intern.h`.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-393's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| O1 | **MATCH.** Each total and each name. Six of the jobs are red for their gate (VERIFY-393's N5). |
+| O2 | **MATCH.** 128 of 133, and the five names. |
+| O3 | **MATCH.** 79 of 81, the two controls left. |
+| O4 | **MATCH.** 3774 of 3810, and one goal more at each model; the variant by each prover alone. |
+| O5 | **MATCH.** It stops at its typing. |
+| O6 | **MATCH.** 83 harnesses and `parse.c`'s six, the controls refuted. |
+| O7 | **MISS.** None is FALSE. Five of the eight are TRUE: `harness_random_u32`, `harness_random_range`, `harness_random_f64`, `harness_random_bool` and `harness_stopwatch_elapsed_ns`. `harness_random_i32_range` and `harness_stopwatch_elapsed_us` are UNKNOWN, and `harness_stopwatch_elapsed_ms` was not reached in the job's time. |
+| O8 | **MATCH.** Both files, on both paths. |
+| O9 | **MISS.** `7` is red in six of its jobs and `14` in one (VERIFY-393's N2 and N5); the rest as at the baseline. |
+
+Seven of nine.
+
+**Closed.**
 
 ---
 
