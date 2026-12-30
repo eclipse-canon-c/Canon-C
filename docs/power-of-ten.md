@@ -74,9 +74,9 @@ The library's headers have 122 loops, the `do { } while (0)` of macros aside:
   `core/memory.h`, `core/region.h`, `semantics/diag.h`, and `data/`'s array,
   bitset, hashmap, priority queue, string buffer and vector (`vec_fmt.h` and
   `vec_range.h` with it), since VERIFY-370 31 in `algo/`, and since VERIFY-390
-  28 in `util/`, whose proofs are measured first. Of the 68 others WP proves
-  that 66 decrease. The other two call through a pointer in their body,
-  `region_end`'s hooks and `vec_fmt.h`'s callback in `to_stringbuf_cb`, and WP
+  28 in `util/`. WP proves that 95 of them decrease, `region_end`'s since
+  VERIFY-394, which asks for it where the call is claimed to end. The other is
+  `vec_fmt.h`'s in `to_stringbuf_cb`: its body calls through a pointer, and WP
   loses the loop's variables across the call (VERIFY-039's G19, VERIFY-042).
 - **5 are meant not to end**: the default handler's body under Frama-C, where
   it stands for `abort()` and WP proves it does not return (`terminates
@@ -101,9 +101,9 @@ The rule holds where WP proves the loops, and every other loop is bounded
 by its data, but for `random.h`'s three and the compare-and-swap retry,
 which break it by design: an unbiased draw, and an atomic increment.
 
-**What CI holds**: WP's proof jobs prove the 66 variants each time they run
-their units, `algo/`'s in `7 · Proofs: -CC`; the two left are pinned by name.
-`util/`'s 28 are in families of `7` too, measured first.
+**What CI holds**: WP's proof jobs prove the 95 variants each time they run
+their units, `algo/`'s and `util/`'s in `7 · Proofs: -CC`; the one left is
+pinned by name.
 
 ## 3. No allocation after initialization: broken by design
 
@@ -170,8 +170,8 @@ effects, each with a recovery when it fails.
   0.48 a function, and from 505 in a debug build; 662 functions have none, and
   90 have two or more. The explicit error returns (`ERR_INVALID_ARG` and the
   like), the recovery Holzmann asks for, are not counted.
-- 77 functions of `util/` have a contract since VERIFY-390, their proof measured
-  first. Its other 19, `data/convenience/` and the hashmap's formatting and
+- 77 functions of `util/` have a contract since VERIFY-390, proved but for a few
+  goals, each argued (VERIFY-394). Its other 19, `data/convenience/` and the hashmap's formatting and
   ranges have none: their checks are at run time only.
 
 Where the contracts are, they state and prove more than two assertions a

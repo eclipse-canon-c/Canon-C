@@ -99,8 +99,10 @@ name: "19 · CPAchecker"
 # where CBMC verifies the claim set aside strictly; slice.h's and
 # memory.h's signed-overflow checks held, every harness TRUE in every run.
 # VERIFY-391: util/'s eleven units, its ninety-six functions, as built, both
-# checks measured, within a budget for each unit, in two jobs: the strings' five
-# headers and the other six.
+# checks measured. VERIFY-394: held, the overflow check of ten of them, but for
+# eight harnesses, and parse.c's claims; random.c's and stopwatch.c's claims
+# measured again; the other claims, which CPAchecker does not decide, no longer
+# run, nor log.c, whose list of arguments it does not read. One job.
 # Runs when tools/cpachecker/, the harnesses it takes, the headers they
 # check, the headers those include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
@@ -133,7 +135,6 @@ on:
       - 'algo/**'
       - 'tools/cbmc/crc.c'
       - 'tools/cbmc/file.c'
-      - 'tools/cbmc/log.c'
       - 'tools/cbmc/parse.c'
       - 'tools/cbmc/random.c'
       - 'tools/cbmc/stopwatch.c'
@@ -183,7 +184,6 @@ on:
       - 'algo/**'
       - 'tools/cbmc/crc.c'
       - 'tools/cbmc/file.c'
-      - 'tools/cbmc/log.c'
       - 'tools/cbmc/parse.c'
       - 'tools/cbmc/random.c'
       - 'tools/cbmc/stopwatch.c'
@@ -776,72 +776,13 @@ jobs:
           if-no-files-found: warn
           retention-days: 90
 
-  cpachecker-util-str:
-    name: "cpachecker: util/str/ (VERIFY-391, measuring)"
-    # Pinned, not ubuntu-latest: see the runner note in
-    # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
-    # Ubuntu 24.04 or later.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 340
-    env:
-      # CPAchecker 4.3's archive, the one file of Zenodo record 24339049,
-      # "CPAchecker Release 4.3 (unix)": 161,729,516 bytes, its MD5 the
-      # record's (VERIFY-229's run 1), its SHA-256 pinned (VERIFY-230).
-      CPACHECKER_URL: https://zenodo.org/records/24339049/files/CPAchecker-4.3-unix.zip?download=1
-      CPACHECKER_SHA256: f21833c5d5570dee9711ef8412e0512c3b8fede006ffdc76a14649100f2ebe38
-    steps:
-      - uses: actions/checkout@v6
-      - name: Cache CPAchecker 4.3's archive
-        uses: actions/cache@v5
-        with:
-          path: ${{ runner.temp }}/CPAchecker-4.3-unix.zip
-          key: cpachecker-${{ env.CPACHECKER_SHA256 }}
-      - name: Fetch CPAchecker 4.3, its checksum checked
-        timeout-minutes: 15
-        run: |
-          pkg="$RUNNER_TEMP/CPAchecker-4.3-unix.zip"
-          [ -f "$pkg" ] || curl -fsSL --retry 3 -o "$pkg" "$CPACHECKER_URL"
-          echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
-          mkdir -p "$RUNNER_TEMP/cpachecker"
-          unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "Its harnesses under CPAchecker's signed-overflow analysis (VERIFY-391, measuring)"
-        # Measured: its verdicts hold nothing, and the step cannot fail its
-        # job; no run starts after a unit's budget, 10 minutes.
-        timeout-minutes: 150
-        continue-on-error: true
-        run: |
-          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/str_view.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || true
-          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/str.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || true
-          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/str_split.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || true
-          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/str_join.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || true
-          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/intern.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || true
-      - name: "Its harnesses under CPAchecker (VERIFY-391, measuring)"
-        # Measured, as the step before; a unit's budget is 12 minutes.
-        if: always()
-        timeout-minutes: 170
-        continue-on-error: true
-        run: |
-          python3 tools/cpachecker/cpachecker.py run tools/cbmc/str_view.c --tool "$RUNNER_TEMP/cpachecker" --budget 12 || true
-          python3 tools/cpachecker/cpachecker.py run tools/cbmc/str.c --tool "$RUNNER_TEMP/cpachecker" --budget 12 || true
-          python3 tools/cpachecker/cpachecker.py run tools/cbmc/str_split.c --tool "$RUNNER_TEMP/cpachecker" --budget 12 || true
-          python3 tools/cpachecker/cpachecker.py run tools/cbmc/str_join.c --tool "$RUNNER_TEMP/cpachecker" --budget 12 || true
-          python3 tools/cpachecker/cpachecker.py run tools/cbmc/intern.c --tool "$RUNNER_TEMP/cpachecker" --budget 12 || true
-      - name: Upload each harness's output
-        if: always()
-        uses: actions/upload-artifact@v6
-        with:
-          name: cpachecker-util-str
-          path: cpachecker_out/
-          if-no-files-found: warn
-          retention-days: 90
-
   cpachecker-util:
-    name: "cpachecker: util/'s other headers (VERIFY-391, measuring)"
+    name: "cpachecker: util/ (VERIFY-391, VERIFY-394, overflow enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
     runs-on: ubuntu-24.04
-    timeout-minutes: 340
+    timeout-minutes: 200
     env:
       # CPAchecker 4.3's archive, the one file of Zenodo record 24339049,
       # "CPAchecker Release 4.3 (unix)": 161,729,516 bytes, its MD5 the
@@ -863,30 +804,37 @@ jobs:
           echo "$CPACHECKER_SHA256  $pkg" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/cpachecker"
           unzip -q "$pkg" -d "$RUNNER_TEMP/cpachecker"
-      - name: "Its harnesses under CPAchecker's signed-overflow analysis (VERIFY-391, measuring)"
-        # Measured: its verdicts hold nothing, and the step cannot fail its
-        # job; no run starts after a unit's budget, 10 minutes.
-        timeout-minutes: 150
-        continue-on-error: true
+      - name: "Its harnesses under CPAchecker's signed-overflow analysis (VERIFY-391, VERIFY-394, enforced)"
+        # Held: every harness TRUE but the eight left out, and each control
+        # FALSE at its line. Each unit runs, whatever the one before gave.
+        timeout-minutes: 90
         run: |
-          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/crc.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || true
-          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/parse.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || true
-          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/random.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || true
-          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/stopwatch.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || true
-          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/log.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || true
-          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/file.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || true
-      - name: "Its harnesses under CPAchecker (VERIFY-391, measuring)"
-        # Measured, as the step before; a unit's budget is 12 minutes.
+          bad=0
+          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/crc.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || bad=1
+          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/file.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || bad=1
+          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/intern.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || bad=1
+          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/parse.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || bad=1
+          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/random.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || bad=1
+          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/stopwatch.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || bad=1
+          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/str.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || bad=1
+          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/str_join.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || bad=1
+          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/str_split.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || bad=1
+          python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/str_view.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || bad=1
+          exit "$bad"
+      - name: "parse.h's harnesses under CPAchecker (VERIFY-391, VERIFY-394, enforced)"
+        # Held: each of the six TRUE, and the control FALSE at its claim.
         if: always()
-        timeout-minutes: 170
+        timeout-minutes: 30
+        run: |
+          python3 tools/cpachecker/cpachecker.py run tools/cbmc/parse.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
+      - name: "random.h's and stopwatch.h's under CPAchecker (VERIFY-394, measuring)"
+        # Measured: their verdicts hold nothing, and the step cannot fail its job.
+        if: always()
+        timeout-minutes: 70
         continue-on-error: true
         run: |
-          python3 tools/cpachecker/cpachecker.py run tools/cbmc/crc.c --tool "$RUNNER_TEMP/cpachecker" --budget 12 || true
-          python3 tools/cpachecker/cpachecker.py run tools/cbmc/parse.c --tool "$RUNNER_TEMP/cpachecker" --budget 12 || true
-          python3 tools/cpachecker/cpachecker.py run tools/cbmc/random.c --tool "$RUNNER_TEMP/cpachecker" --budget 12 || true
           python3 tools/cpachecker/cpachecker.py run tools/cbmc/stopwatch.c --tool "$RUNNER_TEMP/cpachecker" --budget 12 || true
-          python3 tools/cpachecker/cpachecker.py run tools/cbmc/log.c --tool "$RUNNER_TEMP/cpachecker" --budget 12 || true
-          python3 tools/cpachecker/cpachecker.py run tools/cbmc/file.c --tool "$RUNNER_TEMP/cpachecker" --budget 12 || true
+          python3 tools/cpachecker/cpachecker.py run tools/cbmc/random.c --tool "$RUNNER_TEMP/cpachecker" --budget 30 || true
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6

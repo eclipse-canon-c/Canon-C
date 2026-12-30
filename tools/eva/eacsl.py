@@ -36,7 +36,7 @@ annotation, with --keep-going.
     python3 tools/eva/eacsl.py pin [DIR] [FILE]
         Writes the pins from a run's summaries (DIR, default eacsl_out).
     python3 tools/eva/eacsl.py check
-        The pins are well formed: one result of three for each program.
+        The pins are well formed: one result of four for each program.
 
 Counted besides, not part of the verdict: the annotations E-ACSL does not
 translate ("E-ACSL construct ... is not yet supported"), by construct, and
@@ -53,6 +53,11 @@ Each program's result, as tools/eva/eacsl_pins.txt pins it:
                              EACSL_SECONDS: with no limit on the stack,
                              option.c's instrumentation was not done in 600 s
                              of CPU (VERIFY-083), so the two are one result
+    stops: typing            E-ACSL's translation stops on a term that it gave
+                             no type ("typing was not performed on construct
+                             trim_ch"): util.c's, a parameter that the contract
+                             of cstr_trim_char_inplace() names under \\exists
+                             (VERIFY-391, VERIFY-394)
 
 A program compiled and not as E-ACSL runs it is never pinned. With
 ENFORCE (since VERIFY-083's run 2), a result not as pinned, or pins not
@@ -83,7 +88,7 @@ CUT = 4000        # the runner cuts an annotation at 4096 characters
 SCRIPT = os.environ.get('EACSL_GCC', 'e-acsl-gcc.sh')
 SECONDS = int(os.environ.get('EACSL_SECONDS', '300'))
 PINS = os.environ.get('EACSL_PINS', os.path.join(HERE, 'eacsl_pins.txt'))
-RESULTS = ('runs', 'stops: mkBinOp', 'stops: does not finish')
+RESULTS = ('runs', 'stops: mkBinOp', 'stops: does not finish', 'stops: typing')
 MEASURED = re.compile(r'measured VERIFY-\d+')     # a result reported, and not held yet (VERIFY-391)
 RUN_SECONDS = 120
 MARKERS = os.path.join(HERE, 'eacsl_markers.c')
@@ -244,6 +249,8 @@ def result_of(s):
         return 'stops: mkBinOp'
     if 'Stack overflow' in r or r.startswith('not done in'):
         return 'stops: does not finish'
+    if 'typing was not performed' in r:
+        return 'stops: typing'
     return 'stops: ' + (r or 'unknown')
 
 
@@ -285,6 +292,8 @@ HEADER = """\
 #                            GMP one ("mkBinOp: unsupported operator")
 #   stops: does not finish   E-ACSL's stack overflows, or it is not done in
 #                            EACSL_SECONDS (300)
+#   stops: typing            E-ACSL's translation stops on a term that it gave no
+#                            type ("typing was not performed on construct")
 #
 # A result not as pinned fails the e-acsl job of 14 · Eva. A program compiled
 # and not as E-ACSL runs it is never pinned. eacsl.py pin DIR writes the pins

@@ -1749,15 +1749,19 @@ jobs:
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/region.h"
         # region.h — Typed+Cast, 120s / -wp-split, in its own isolated job.
-        # Expected: 3735 / 3772 proved, exactly 37 unproved (VERIFY-011,
+        # Expected: 3736 / 3772 proved, exactly 36 unproved (VERIFY-011,
         # VERIFY-039 G14 to G20, VERIFY-385, pinned by VERIFY-386; 3717 / 3756
         # and 39 before): 33 inherited (arena.h's full surface,
-        # two-hop transitive) + 4 region.h-own: region_begin's invariant,
+        # two-hop transitive) + 3 region.h-own: region_begin's invariant,
         # and in region_end the check that a hook is a valid function and
-        # its loop's invariant and variant after a hook, each true for every
-        # admitted call, the variant for hooks that register none, region_end
-        # claiming to end only where it calls no hook; the slot's two stores
-        # after a hook went with
+        # its loop's invariant after a hook, each true for every
+        # admitted call. region_end claims to end only where it calls no hook,
+        # and with -wp-variant-with-terminates WP asks its loop's variant to
+        # decrease for the calls of that claim alone, and proves it
+        # (VERIFY-394; without it one goal more was left, true for hooks that
+        # register none). Every other loop of the unit is in a function that
+        # claims to end always, where the option changes nothing. The slot's
+        # two stores after a hook went with
         # VERIFY-385, which takes a hook off the list before the call. Where a
         # hook is called, WP proves some of region_end's other goals from
         # its loop's frame, stated for the executions that call no hook,
@@ -1782,6 +1786,7 @@ jobs:
             -wp-prover alt-ergo,z3,cvc5 \
             -wp-timeout 120 \
             -wp-split \
+            -wp-variant-with-terminates \
             -cpp-extra-args=" \
               -I core/primitives \
               -I core \
@@ -1816,7 +1821,7 @@ jobs:
           INVALID_COUNT=$(grep -cE "^\\[wp\\] \\[Invalid\\]" wp_region_output.txt || true)
           STEPOUT_COUNT=$(grep -cE "^\\[wp\\] \\[Stepout\\]" wp_region_output.txt || true)
           UNPROVED_COUNT=$((TIMEOUT_COUNT + UNKNOWN_COUNT))
-          EXPECTED_UNPROVED=37   # VERIFY-385 measured: 39 -> 37, no store to a slot after its hook (VERIFY-039 G19 and G20 predicted: 56 -> 39; G18 predicted: 58 -> 56; G14 to G17 predicted: 73 -> 58; G3 ratchet, CI #1344: 73 as at G2; G3 predicted 71; G2: 79, F4: 95, F3: 99, F5: 101, F1: 102)
+          EXPECTED_UNPROVED=36   # VERIFY-387's probe measured: 37 -> 36, region_end's variant for the calls that end; VERIFY-385 measured: 39 -> 37, no store to a slot after its hook (VERIFY-039 G19 and G20 predicted: 56 -> 39; G18 predicted: 58 -> 56; G14 to G17 predicted: 73 -> 58; G3 ratchet, CI #1344: 73 as at G2; G3 predicted 71; G2: 79, F4: 95, F3: 99, F5: 101, F1: 102)
           echo "  Timeouts: ${TIMEOUT_COUNT}"
           echo "  Unknown:  ${UNKNOWN_COUNT}"
           echo "  Failed:   ${FAILED_COUNT}"
@@ -1864,8 +1869,9 @@ jobs:
           # VERIFY-385 changed this unit's goals: region_end takes each hook off the list before it calls it.
           # Its push measured them, and VERIFY-386 pins them: 12 goals more, and the two stores to the slot
           # after a hook, which WP left open, are no more (3717 / 3756 before).
-          if [ "${PROVED_COUNT}" != "3735 / 3772" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 3735 / 3772)."
+          # VERIFY-394 pins what VERIFY-387's probe measured with the option above: one goal more proved (3735 / 3772 before).
+          if [ "${PROVED_COUNT}" != "3736 / 3772" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 3736 / 3772)."
             echo "      The goal surface drifted — reclassify in VERIFY-011,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."
@@ -1919,7 +1925,6 @@ jobs:
             "typed_cast_region_begin_ensures_5"
             "typed_cast_region_end_loop_invariant_preserved_part1"
             "typed_cast_region_end_assert_rte_function_pointer"
-            "typed_cast_region_end_loop_variant_decrease_part1"
           )
           MISSING=0
           for goal in "${CHECKS[@]}"; do
@@ -1947,7 +1952,7 @@ jobs:
           fi
           echo "PASS: region.h verified — ${PROVED_COUNT} proved, ${EXPECTED_UNPROVED} documented"
           echo "      residuals all observed by name (VERIFY-011): 33"
-          echo "      inherited (arena.h's full surface, verbatim) + 4"
+          echo "      inherited (arena.h's full surface, verbatim) + 3"
           echo "      region.h-own. Full set equality enforced. Composable"
           echo "      verification holds across a two-hop transitive"
           echo "      include: zero new substrate residuals."

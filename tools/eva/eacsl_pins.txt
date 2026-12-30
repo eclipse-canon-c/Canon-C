@@ -7,6 +7,8 @@
 #                            GMP one ("mkBinOp: unsupported operator")
 #   stops: does not finish   E-ACSL's stack overflows, or it is not done in
 #                            EACSL_SECONDS (300)
+#   stops: typing            E-ACSL's translation stops on a term that it gave no
+#                            type ("typing was not performed on construct")
 #
 # A result not as pinned fails the e-acsl job of 14 · Eva. A program compiled
 # and not as E-ACSL runs it is never pinned. eacsl.py pin DIR writes the pins
@@ -17,6 +19,7 @@
 # program, as it does checked's; its run was not tried (no e-acsl-gcc.sh here).
 # algo's line is VERIFY-372's prediction: here Frama-C 25's E-ACSL overflows its
 # stack on it.
+# util's is what VERIFY-391's push gave (VERIFY-394).
 program         result
 algo            stops: does not finish
 arena           stops: mkBinOp
@@ -44,7 +47,7 @@ saturating      runs
 slice           runs
 stack           stops: mkBinOp
 stringbuf       stops: mkBinOp
-util            measured VERIFY-391
+util            stops: typing
 vec             stops: mkBinOp
 vec_fmt         stops: does not finish
 vec_range       stops: does not finish

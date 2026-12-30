@@ -74,19 +74,22 @@ static u64 passed(Stopwatch sw) { return sw.start == 0u ? 0u : now() - sw.start;
 
 void harness_stopwatch_elapsed_ns(void)
 {
-    Stopwatch sw = any_stopwatch(), was = sw;
+    Stopwatch sw = any_stopwatch();
+    const Stopwatch was = sw;
     __CPROVER_assert(stopwatch_elapsed_ns(&sw) == passed(was), "the time since the start; 0 where there was none");
 }
 
 void harness_stopwatch_elapsed_us(void)
 {
-    Stopwatch sw = any_stopwatch(), was = sw;
+    Stopwatch sw = any_stopwatch();
+    const Stopwatch was = sw;
     __CPROVER_assert(stopwatch_elapsed_us(&sw) == passed(was) / 1000u, "the same in microseconds, cut off");
 }
 
 void harness_stopwatch_elapsed_ms(void)
 {
-    Stopwatch sw = any_stopwatch(), was = sw;
+    Stopwatch sw = any_stopwatch();
+    const Stopwatch was = sw;
     __CPROVER_assert(stopwatch_elapsed_ms(&sw) == passed(was) / 1000000u, "the same in milliseconds, cut off");
 }
 

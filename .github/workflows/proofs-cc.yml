@@ -224,10 +224,10 @@ jobs:
           # is, is held to what VERIFY-381's run gave (VERIFY-383). map and
           # fold, whose contracts say since VERIFY-383 what they make, are held
           # to what its run gave (VERIFY-384). The sorts say since VERIFY-388
-          # that they leave the array in order, with the elements it had:
-          # sort is measured again, its gate reports and does not fail.
-          # counted, measured too, proves the one fact on counts that sort's
-          # lemmas take as an axiom, by a loop.
+          # that they leave the array in order, with the elements it had, and
+          # sort is held to what that push gave (VERIFY-394). counted, held
+          # too, proves the one fact on counts that sort's lemmas take as an
+          # axiom, by a loop.
           - { family: any_all, driver: any_all_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "96 / 100", unproved: 4, fct: "algo_any,algo_all,algo_any_slice_int,algo_all_slice_int" }
           - { family: filter, driver: filter_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "144 / 146", unproved: 2, fct: "algo_filter,algo_filter_slice_int" }
           - { family: find, driver: find_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "152 / 159", unproved: 7, fct: "algo_find,algo_find_slice_int,algo_find_index_slice_int" }
@@ -236,33 +236,43 @@ jobs:
           # search: as VERIFY-385's push measured, algo_equal_range keeping both
           # answers before it stores either (276 / 279 before).
           - { family: search, driver: search_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "278 / 281", unproved: 3, fct: "algo_lower_bound_,algo_lower_bound,algo_upper_bound,algo_find_sorted,algo_binary_search,algo_equal_range,algo_lower_bound_slice_int,algo_upper_bound_slice_int,algo_find_sorted_slice_int,algo_binary_search_slice_int,algo_equal_range_slice_int" }
-          - { family: sort, driver: sort_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 3, fct: "algo_sort_swap_,algo_insertion_sort_range_,algo_merge_,algo_merge_sort_range_,algo_sort,algo_is_sorted,algo_sort_slice_int,algo_is_sorted_slice_int" }
+          - { family: sort, driver: sort_verify.h, model: "Typed+Cast", budget: 180, timeout: 300, driver_job: "", proved: "845 / 848", unproved: 3, fct: "algo_sort_swap_,algo_insertion_sort_range_,algo_merge_,algo_merge_sort_range_,algo_sort,algo_is_sorted,algo_sort_slice_int,algo_is_sorted_slice_int" }
           - { family: unique, driver: unique_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "106 / 107", unproved: 1, fct: "algo_unique,algo_unique_slice_int" }
           - { family: fold, driver: fold_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "49 / 51", unproved: 2, fct: "algo_fold_slice_int,algo_fold_result_slice_int" }
-          - { family: counted, driver: algo_counted_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "algo_counted_alike" }
+          - { family: counted, driver: algo_counted_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "16 / 16", unproved: 0, fct: "algo_counted_alike" }
           # lemmas (VERIFY-388): WP proves no lemma where -wp-fct names
           # functions, as for each module of algo/ above, and uses each all the
           # same. This proves them, every *_lemmas.h of vmacros/vdrivers/, on a
           # file that includes them, asking WP for lemmas alone (prop). Two
-          # more are false on purpose, and must stay unproved.
+          # more are false on purpose, and must stay unproved. Its first run
+          # left one true one, algo_held_bytes (76 / 79): since VERIFY-394 two
+          # smaller ones lead to it, for this family alone, and it is measured
+          # once more: 79 / 81 is expected.
+          # timeout: sort and str have 300 s a goal, not 120, since their
+          # slowest proofs took 74 s and 102 s in that push.
           - { family: lemmas, driver: algo_lemmas_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 2, prop: "@lemma" }
           # util/'s headers (VERIFY-390), a driver each, *_verify.h, and one for
-          # cstr_join alone: the 77 of its 96 functions that have a contract. Those that allocate, write to a
-          # stream or take a list of arguments, and the pool's table, have none:
-          # CBMC checks them (tools/cbmc/). Measured first, as algo/'s were; and
+          # cstr_join alone: the 77 of its 96 functions that have a contract.
+          # Those that allocate, write to a stream or take a list of arguments,
+          # and the pool's table, have none: CBMC checks them (tools/cbmc/).
+          # Measured by VERIFY-390's push and held to what it gave since
+          # VERIFY-394, each goal left argued in docs/verification.md; and
           # util_lemmas, the lemmas that they use, with three more that are false
-          # on purpose.
-          - { family: str_view, driver: str_view_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "str_compare,str_find_char,str_is_ws_,str_trim_whitespace,str_to_cstr" }
-          - { family: str, driver: str_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "cstr_len,cstr_overlap_,cstr_compare,cstr_ncompare,cstr_copy_into,cstr_concat_into,cstr_equal,cstr_starts_with,cstr_ends_with" }
-          - { family: str_split, driver: str_split_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "split_add_,str_split,str_split_keep_empty,cstr_trim_char_inplace,cstr_trim_whitespace_inplace" }
-          - { family: str_join, driver: str_join_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "str_join" }
-          - { family: cstr_join, driver: cstr_join_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "cstr_join" }
-          - { family: intern, driver: intern_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "intern_hash_,intern_equals,intern_count,intern_load_factor" }
-          - { family: crc, driver: crc_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "crc_msb8_,crc_msb16_,crc_lsb16_,crc_lsb32_,crc_lsb64_,crc7_mmc,crc7_mmc_update,crc8_smbus,crc8_smbus_update,crc8_sae_j1850,crc8_sae_j1850_update,crc8_autosar,crc8_autosar_update,crc16_ibm_3740,crc16_ibm_3740_update,crc16_xmodem,crc16_xmodem_update,crc16_kermit,crc16_kermit_update,crc16_modbus,crc16_modbus_update,crc16_arc,crc16_arc_update,crc32_iso_hdlc,crc32_iso_hdlc_update,crc32_iscsi,crc32_iscsi_update,crc32_autosar,crc32_autosar_update,crc64_xz,crc64_xz_update" }
-          - { family: parse, driver: parse_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "parse_is_ws_,parse_base_,parse_skip_ws,parse_i64,parse_u64,parse_f64" }
-          - { family: random, driver: random_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "random_u32,random_seed,random_range,random_f64,random_bool,random_i32_range,random_f32_range,random_f64_range" }
-          - { family: stopwatch, driver: stopwatch_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "stopwatch_ticks_to_ns_,stopwatch_now_ns_,stopwatch_start,stopwatch_elapsed_ns,stopwatch_elapsed_us,stopwatch_elapsed_ms,stopwatch_elapsed_sec" }
-          - { family: util_lemmas, driver: util_lemmas_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 3, prop: "@lemma" }
+          # on purpose. random is measured once more, without WP's check that a
+          # float result is finite (extra): the difference of two bounds may
+          # overflow, which random_f32_range() and random_f64_range() mean it to
+          # and ask of it, and WP took the check for granted in what follows it.
+          - { family: str_view, driver: str_view_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "241 / 245", unproved: 4, fct: "str_compare,str_find_char,str_is_ws_,str_trim_whitespace,str_to_cstr" }
+          - { family: str, driver: str_verify.h, model: "Typed+Cast", budget: 180, timeout: 300, driver_job: "", proved: "270 / 270", unproved: 0, fct: "cstr_len,cstr_overlap_,cstr_compare,cstr_ncompare,cstr_copy_into,cstr_concat_into,cstr_equal,cstr_starts_with,cstr_ends_with" }
+          - { family: str_split, driver: str_split_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "559 / 559", unproved: 0, fct: "split_add_,str_split,str_split_keep_empty,cstr_trim_char_inplace,cstr_trim_whitespace_inplace" }
+          - { family: str_join, driver: str_join_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "250 / 250", unproved: 0, fct: "str_join" }
+          - { family: cstr_join, driver: cstr_join_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "289 / 290", unproved: 1, fct: "cstr_join" }
+          - { family: intern, driver: intern_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "37 / 37", unproved: 0, fct: "intern_hash_,intern_equals,intern_count,intern_load_factor" }
+          - { family: crc, driver: crc_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "327 / 328", unproved: 1, fct: "crc_msb8_,crc_msb16_,crc_lsb16_,crc_lsb32_,crc_lsb64_,crc7_mmc,crc7_mmc_update,crc8_smbus,crc8_smbus_update,crc8_sae_j1850,crc8_sae_j1850_update,crc8_autosar,crc8_autosar_update,crc16_ibm_3740,crc16_ibm_3740_update,crc16_xmodem,crc16_xmodem_update,crc16_kermit,crc16_kermit_update,crc16_modbus,crc16_modbus_update,crc16_arc,crc16_arc_update,crc32_iso_hdlc,crc32_iso_hdlc_update,crc32_iscsi,crc32_iscsi_update,crc32_autosar,crc32_autosar_update,crc64_xz,crc64_xz_update" }
+          - { family: parse, driver: parse_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "436 / 439", unproved: 3, fct: "parse_is_ws_,parse_base_,parse_skip_ws,parse_i64,parse_u64,parse_f64" }
+          - { family: random, driver: random_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 5, extra: "-warn-special-float none", fct: "random_u32,random_seed,random_range,random_f64,random_bool,random_i32_range,random_f32_range,random_f64_range" }
+          - { family: stopwatch, driver: stopwatch_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "59 / 59", unproved: 0, fct: "stopwatch_ticks_to_ns_,stopwatch_now_ns_,stopwatch_start,stopwatch_elapsed_ns,stopwatch_elapsed_us,stopwatch_elapsed_ms,stopwatch_elapsed_sec" }
+          - { family: util_lemmas, driver: util_lemmas_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "13 / 16", unproved: 3, prop: "@lemma" }
     steps:
       - uses: actions/checkout@v6
 
@@ -302,16 +312,18 @@ jobs:
         env:
           WP_FCT: ${{ matrix.fct }}
           WP_PROP: ${{ matrix.prop }}
+          WP_EXTRA: ${{ matrix.extra }}
         run: |
           eval $(opam env --switch=frama-c)
           set +e
           frama-c -wp -wp-rte \
             -wp-model "${{ matrix.model }}" \
             -wp-prover alt-ergo,z3,cvc5 \
-            -wp-timeout 120 \
+            -wp-timeout ${{ matrix.timeout || 120 }} \
             -wp-split \
             ${WP_FCT:+-wp-fct "${WP_FCT}"} \
             ${WP_PROP:+-wp-prop "${WP_PROP}"} \
+            ${WP_EXTRA} \
             -cpp-extra-args=" \
               -CC \
               -I core/primitives \

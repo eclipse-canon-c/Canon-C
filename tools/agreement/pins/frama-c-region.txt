@@ -7,6 +7,8 @@
 # VERIFY-385: region_end takes each hook off the list before it calls it:
 # #66 found no difference at e9862d2 (VERIFY-386).
 # VERIFY-390: one goal of mem_move's contract, predicted from mem_copy's.
+# VERIFY-394: region_end's variant for the calls that end, which each prover alone
+# proves (VERIFY-387's probe), so no line here.
 one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_2_part075
 one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_2_part088
 one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_2_part111

@@ -142,6 +142,7 @@ COMPARATORS = ','.join(f'algo_cmp_{t}{d}'
                                  'usize', 'isize', 'f32', 'f64')
                        for d in ('', '_desc'))
 EXTRA = {'frama-c-diag': ['-variadic-no-translation'],
+         'frama-c-region': ['-wp-variant-with-terminates'],
          'frama-c-compare-order': ['-inline-calls', COMPARATORS, '-remove-inlined', COMPARATORS]}
 # Proof jobs that prove units of these at another machine model: not run here.
 OTHER_MODELS = {'frama-c-arena-32', 'frama-c-win64'}
@@ -780,7 +781,7 @@ def job_command(lines):
                 continue
             if t.startswith('-cpp-extra-args='):
                 cpp = ' '.join(t[len('-cpp-extra-args='):].split())
-            elif t == '-variadic-no-translation':
+            elif t in ('-variadic-no-translation', '-wp-variant-with-terminates'):
                 extra.append(t)
             elif t in ('-inline-calls', '-remove-inlined') and i + 1 < len(toks):
                 extra += [t, toks[i + 1]]

@@ -800,7 +800,7 @@ routing alone.
 | fold     | `fold_verify.h`    | algo/      | ✅ landed, 49/51 (VERIFY-384) | `fold_cover.c`, 14/14 (MCDC-023) | Infallible & fallible variants; Shape B (absent from MC/DC table) |
 | find     | `find_verify.h`    | algo/      | ✅ landed, 152/159 (VERIFY-375) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
 | any_all  | `any_all_verify.h` | algo/      | ✅ landed, 96/100 (VERIFY-375) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
-| sort     | `sort_verify.h`    | algo/      | ✅ landed, 461/464 (VERIFY-375); measured again with the order it leaves, and the elements, in its contract (VERIFY-388) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
+| sort     | `sort_verify.h`    | algo/      | ✅ landed, 845/848 (VERIFY-394), with the order it leaves, and the elements, in its contract (VERIFY-388) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
 | search   | `search_verify.h`  | algo/      | ✅ landed, 278/281 (VERIFY-386); 276/279 until both answers were kept before either is stored (VERIFY-385) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
 | unique   | `unique_verify.h`  | algo/      | ✅ landed, 106/107 (VERIFY-380) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |
 | reverse  | `reverse_verify.h` | algo/      | ✅ landed, 177/178 (VERIFY-383) | Generic: Shape A, via `_impl.h`; typed: `algo_typed_cover.c` |                                |

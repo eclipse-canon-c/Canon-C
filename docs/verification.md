@@ -14,8 +14,13 @@ Combined verification status across all annotated headers:
 | **Headers verified** | 26 (checked.h, saturating.h, bits.h, compare.h, ptr.h, slice.h, memory.h, arena.h, pool.h, region.h, error.h, option, result, borrow.h, diag.h, vec, deque, bitset, priority_queue.h, range.h, stringbuf.h, vec_range.h, vec_fmt.h, stack.h, array.h, hashmap) — lifetime.h is a 27th unit of narrower scope, see VERIFY-021; and `algo/`'s nine modules are proved in families of `7`, counted apart (the roadmap's "algo/", at the end) |
 | **Functions**        | 518 annotated and verified: those of `docs/traceability.md`'s proof table, but lifetime.h's 1, counted separately |
 | **Total obligations**| 78454 (summed over the 26 verification units and the order of compare.h's comparators; substrate goals are re-emitted in each downstream unit, so this counts goal-instances, not distinct obligations) |
-| **Proved automatic** | 77779 (99.14%)                                                                 |
-| **Unproved**         | 675 (each filed by name in `docs/deviations.md`; see per-header sections)      |
+| **Proved automatic** | 77780 (99.14%)                                                                 |
+| **Unproved**         | 674 (each filed by name in `docs/deviations.md`; see per-header sections)      |
+
+*Recomputed 2026-12-30 (VERIFY-394, as VERIFY-387's probe measured).* One goal
+of region.h's is proved, `region_end`'s loop variant, 3735 / 3772 to 3736 / 3772:
+WP is asked for it where the contract claims that the call ends. +1 proved, -1
+unproved. The card previously read 26 / 518 / 78454 / 77779 / 675.
 
 *Recomputed 2026-12-30 (VERIFY-390, the pins it predicts).* `mem_move`'s
 contract says that the bytes it leaves are the source's as they were, as
@@ -1639,7 +1644,7 @@ path, twenty-six runs and four undecided (VERIFY-311), and
 grow in the heap, on three paths, 213 runs (VERIFY-387), which `19` does
 not: they are not counted here. Nor are `util/`'s eleven units, its 96
 functions, which `18` verifies on two paths, 192 runs (VERIFY-389), and `19`
-measures on one (VERIFY-391); nor `algo/`'s 40 functions, which both
+holds on one, 83 for signed overflow and six for their claims (VERIFY-394); nor `algo/`'s 40 functions, which both
 read (`tools/cbmc/algo.c`, `algo_typed.c`): CBMC verifies each, and CPAchecker
 holds each free of signed overflow and decides no claim (VERIFY-370 to
 VERIFY-377).
@@ -1821,8 +1826,8 @@ CBMC's own primitives (d). Its signed-overflow analysis holds 372 of the
   the proof configuration ("What "no run-time error" covers", above).
 - **Most of the layers above `core/`**. CBMC checks there the functions of
   `semantics/` and `data/` whose goals WP leaves unproved, and all of
-  `algo/`'s and `util/`'s; CPAchecker, for signed overflow, `algo/`'s, and
-  `util/`'s are measured.
+  `algo/`'s and `util/`'s; CPAchecker, for signed overflow, `algo/`'s and,
+  but for `log.h`'s and eight more, `util/`'s, and the claims of `parse.h`'s.
 
 ### Tools that are themselves verified
 
@@ -4290,6 +4295,15 @@ headroom. See VERIFY-011 for the full rationale.
 > Its push measured the goals and VERIFY-386 pins them: 3731 / 3768 with 37
 > unproved, 33 inherited and 4 its own. The two that went are the stores into
 > the hook's slot after the call.
+>
+> **Note (2026-12-30, VERIFY-394): the loop's variant is proved.** Its decrease
+> was one of the 4: a hook may register another, and the loop's count is then no
+> less. `region_end` claims to end only where it calls no hook, and WP's option
+> `-wp-variant-with-terminates` asks for the decrease there alone, as ACSL has it
+> of a loop whose function states when it ends. WP proves it, by each prover
+> alone (measured by VERIFY-387's probe): 3736 / 3772 with 36 unproved, 3 its own.
+> The unit's other loops are in functions that claim to end always, for which the
+> option changes nothing.
 
 ### Function inventory
 
@@ -4438,6 +4452,7 @@ frama-c -wp -wp-rte \
   -wp-prover alt-ergo,z3,cvc5 \
   -wp-timeout 120 \
   -wp-split \
+  -wp-variant-with-terminates \
   -cpp-extra-args=" \
     -I core/primitives \
     -I core \
@@ -4447,8 +4462,8 @@ frama-c -wp -wp-rte \
   core/region.h
 ```
 
-Expected output: `Proved goals: 3735 / 3772` with 37 unproved goals, the pin
-since VERIFY-390 (`3731 / 3768` since VERIFY-386; `3717 / 3756` with 39 since VERIFY-376; `3705 / 3744` since VERIFY-059; `3693 / 3732` since VERIFY-058;
+Expected output: `Proved goals: 3736 / 3772` with 36 unproved goals, the pin
+since VERIFY-394 (`3735 / 3772` with 37 since VERIFY-390; `3731 / 3768` since VERIFY-386; `3717 / 3756` with 39 since VERIFY-376; `3705 / 3744` since VERIFY-059; `3693 / 3732` since VERIFY-058;
 `3685 / 3724` since the VERIFY-008 overlap fix, CI #1380;
 `3691 / 3730` since VERIFY-039
 G19 and G20, `3592 / 3698` with 106 at VERIFY-023, `3578 / 3692` and 114
@@ -6774,7 +6789,7 @@ procedure.
 | memory.h     | ✅ Verified       | 2872/2903 | VERIFY-390's pin (+4, `mem_move`'s bytes, proved); VERIFY-376's pin (+12, `mem_copy`'s and `mem_swap`'s bytes, proved); VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+2, ptr.h's in_object calls, proved);  31 documented residuals at CI #1373: 14 inherited (checked.h 2, ptr.h 4, slice.h 8) + 17 own (VERIFY-008 Categories 1 to 3, and `mem_is_aligned`'s two under VERIFY-039's block on a clause the specification omits); 43 at VERIFY-023 (VERIFY-008/-012), each step since in the job's pin comment. CBMC checks the twenty-seven functions on ranges of up to 16 bytes, among them what eleven of the seventeen own residuals state, all but the six of danglingness (VERIFY-219) |
 | arena.h      | ✅ Verified       | 3553/3586 | VERIFY-390's pin (+4, `mem_move`'s bytes, proved); VERIFY-376's pin (+12, `mem_copy`'s and `mem_swap`'s bytes, proved); VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved);  33 documented residuals at CI #1373: memory.h's 31, inherited, + 2 own, the zero-content `ensures` of `arena_alloc_zero` and `arena_alloc_aligned_zero`, filed under VERIFY-017's byte-view block since VERIFY-039's batch 5 retired VERIFY-009 Cat 2c; formerly 50 (CI #1350), 79 (VERIFY-033/034), 83 (VERIFY-009/-012/-023); VERIFY-036 and VERIFY-039 closed the rest, each step in the job's pin comment; MCDC-003. CBMC checks the twenty-three functions for any arena its invariant allows, release and debug (VERIFY-220) |
 | pool.h       | ✅ Verified       | 4058/4091 | VERIFY-390's pin (+4, `mem_move`'s bytes, proved); VERIFY-386's pin (the resets allocate no more, 31 goals fewer, and the division bound proved, so that its 33 residuals are all arena.h's, inherited); VERIFY-376's pin (+12, `mem_copy`'s and `mem_swap`'s bytes, proved); VERIFY-363's pin (+5, `pool_init`'s pool untouched on failure, proved); VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+19, the in_object calls of ptr.h, arena.h and pool.h, proved);  34 documented residuals at CI #1373: arena.h's 33, inherited, + 1 own, VERIFY-010 Cat 2a's division bound; formerly 51 (CI #1350), 91 (VERIFY-033/034), 95 (VERIFY-010/-012/-023); VERIFY-036 and VERIFY-039 closed the rest, each step in the job's pin comment; MCDC-004. CBMC checks the twenty-one functions for any pool of up to 32 slots of up to 512 bytes, release and debug, and the division bound in another form (VERIFY-221) |
-| region.h     | ✅ Verified       | 3735/3772 | VERIFY-390's pin (+4, `mem_move`'s bytes, proved); VERIFY-386's pin (+12: a hook leaves the list before it is called; 37 residuals, 4 own, the two stores after a hook gone); VERIFY-376's pin (+12, `mem_copy`'s and `mem_swap`'s bytes, proved); VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved);  39 documented residuals at CI #1373: arena.h's 33, inherited, + 6 own, each true for every admitted call (VERIFY-011 Categories 1 and 2, and VERIFY-039's block on what a hook keeps); formerly 73 (CI #1350) with 23 own, 17 of which VERIFY-039 G19 and G20 closed, fourteen of them not holding for every admitted call; 102 (VERIFY-033/034), 106 (VERIFY-011/-012/-023); MCDC-005, whose outcome is reachable through the API (VERIFY-039 G20). CBMC checks the twelve functions for any Region, on five paths, `region_end` with two hooks that keep the rule (VERIFY-222) |
+| region.h     | ✅ Verified       | 3736/3772 | VERIFY-394's pin (+1 proved, `region_end`'s variant, asked for where the call is claimed to end; 36 residuals, 3 own); VERIFY-390's pin (+4, `mem_move`'s bytes, proved); VERIFY-386's pin (+12: a hook leaves the list before it is called; 37 residuals, 4 own, the two stores after a hook gone); VERIFY-376's pin (+12, `mem_copy`'s and `mem_swap`'s bytes, proved); VERIFY-059's pin (+12, ptr.h's bounds checks' results, proved); VERIFY-058's (+8, ptr.h's and arena.h's in_object calls, proved);  39 documented residuals at CI #1373: arena.h's 33, inherited, + 6 own, each true for every admitted call (VERIFY-011 Categories 1 and 2, and VERIFY-039's block on what a hook keeps); formerly 73 (CI #1350) with 23 own, 17 of which VERIFY-039 G19 and G20 closed, fourteen of them not holding for every admitted call; 102 (VERIFY-033/034), 106 (VERIFY-011/-012/-023); MCDC-005, whose outcome is reachable through the API (VERIFY-039 G20). CBMC checks the twelve functions for any Region, on five paths, `region_end` with two hooks that keep the rule (VERIFY-222) |
 | scope.h      | N/A              |           | Macro-only header; DEFER expands at call sites, no static inline functions to verify. scope_test.c locks the exit-method table to regression tests. |
 | ownership.h  | Not WP-verified; CBMC | | Annotation macros expand to T (no behavior). DEFINE_OWNED(T) and DEFINE_BORROWED(T) generate eight functions per type, with no contract: no WP unit proves them, and `docs/vmacros.md` lists their disposition as open. Until VERIFY-258 this row read N/A, the eight following "the DEFINE_SLICE(T) disposition", which VERIFY-025 had changed: DEFINE_SLICE's contracts are proved under `-CC`. ownership_test.c covers Widget and Complex instantiations. CBMC checks the eight functions at `i32`, on two paths, as built and under `CANON_NO_REQUIRE` (VERIFY-228) |
 
@@ -6871,7 +6886,7 @@ discipline) recorded for deque.
 | map | 4 | 113/117 | the whole result: element i is what the mapping makes of element i | 4/4 |
 | reverse | 4 | 177/178 | the whole result: element i after is element len - 1 - i before; and whether an array is a palindrome | 12/12 |
 | search | 11 | 278/281 | the answers: the bounds, the match, the range of equal elements | 20/20 |
-| sort | 8 | measured: 461/464 before VERIFY-388 | the array in order, no element after the next, with the elements it had, each as many times; not that equal ones keep their order; and whether an array is sorted | 40/40 |
+| sort | 8 | 845/848 | the array in order, no element after the next, with the elements it had, each as many times; not that equal ones keep their order; and whether an array is sorted | 40/40 |
 | unique | 2 | 106/107 | how many elements it keeps, each a copy of an input element at its own index or a later one; not which | 8/8 |
 
 Forty functions: the 21 generic ones of eight `*_impl.h` files, for elements of
@@ -6886,9 +6901,12 @@ and of the context (VERIFY-383). Each module has a driver,
 argued there and in VERIFY-371: 23 calls of a callback, whose pointer WP cannot
 say is a function, and `algo_find`'s four of `mem_copy`. `algo_sort` states
 since VERIFY-388 that it leaves the array in order, with the elements it had,
-which its run there measures first. The lemmas that these proofs use, WP proves
+and is held to that push's figure since VERIFY-394, the calls of the comparator
+the three goals left. The lemmas that these proofs use, WP proves
 only where it is asked for them, and no job did until VERIFY-388: the family
-`lemmas` below does.
+`lemmas` below does. Its first run left one, that elements whose bytes are what
+they were have the values they had (`algo_held_bytes`): two steps lead to it
+since VERIFY-394, whose push measures them.
 
 **By the other tools.** CBMC checks each function's whole result, the contents
 that the contracts leave out with it: the generic ones on arrays of up to 5
@@ -6921,41 +6939,63 @@ names left unproved are in `vmacros/vdrivers/cc_pins/`.
 | vec_struct | 37 | 5568/5637 | the vector and Option at a struct of 16 bytes (VERIFY-037, VERIFY-038) |
 | vec_slice | 3 | 83/84 | `DEFINE_VEC_SLICE`'s views at `int` (VERIFY-369) |
 | pq | 17 | 215/223 | `DEFINE_PRIORITY_QUEUE`'s typed functions at `int` (VERIFY-369) |
-| counted | 1 | measured | that equal elements are counted alike, which the sorts' lemmas take as an axiom: by a loop, in a function that nothing calls (VERIFY-388) |
+| counted | 1 | 16/16 | that equal elements are counted alike, which the sorts' lemmas take as an axiom: by a loop, in a function that nothing calls (VERIFY-388) |
 | lemmas | none | measured | every lemma that `algo/`'s families use; and that two claims false on purpose are not proved (VERIFY-388) |
-| util_lemmas | none | measured | every lemma that `util/`'s families use; and that three claims false on purpose are not proved (VERIFY-390) |
+| util_lemmas | none | 13/16 | every lemma that `util/`'s families use; and that three claims false on purpose are not proved (VERIFY-390) |
 
-### util/ (contracts measured, all checked by CBMC)
+### util/ (contracts proved, all checked by CBMC)
 
 | Header | Contracts | Proved | MC/DC | Fuzzed | Notes |
 |--------|----------:|-------:|------:|--------|-------|
-| crc.h | 31 | measured | 30/30 | yes | each CRC is its polynomial's division, bit by bit, for data of any length; and tested against the catalogue's check value and residue, AUTOSAR's seven against its specification's results (VERIFY-317) |
+| crc.h | 31 | 327/328 | 30/30 | yes | each CRC is its polynomial's division, bit by bit, for data of any length; and tested against the catalogue's check value and residue, AUTOSAR's seven against its specification's results (VERIFY-317) |
 | file.h | — | — | 42/44 | no | the two misses, and those of `str/`, are explained in `docs/traceability.md` |
 | log/log.h | — | — | 20/20 | no | |
 | log/log_macros.h | — | — | — | no | macros alone, tested with log.h; the conditions of the checked ones are measured in `vmacros/coverage/callsite_cover.c` (VERIFY-382) |
-| parse.h | 6 | measured | 64/64 | yes | which text the C library reads, in which base, where the parser says it came, and that a failure gives no number |
+| parse.h | 6 | 436/439 | 64/64 | yes | which text the C library reads, in which base, where the parser says it came, and that a failure gives no number |
 | random.h | 8 | measured | 28/28 | yes | PCG32's step and its number, and a bound kept; that a float drawn from a range lies in it, CBMC checks; tested against the numbers PCG's author publishes (VERIFY-328) |
-| stopwatch.h | 7 | measured | 2/2 | no | needs an operating system's clock; the ticks' conversion is the exact quotient, for any rate up to 18 GHz |
-| str/intern.h | 4 | measured | 24/24 | yes | the hash is FNV-1a's; the two functions of the pool's table have no contract |
-| str/str.h | 9 | measured | 49/50 | yes | each answer for strings of any length; the four functions that allocate have no contract |
-| str/str_join.h | 2 | measured | 43/46 | yes | `str_join`'s text, character by character; `cstr_join`'s memory and its end, its text CBMC's; `cstr_alloc_join` has no contract |
-| str/str_split.h | 5 | measured | 46/48 | yes | the parts are the text's runs, in order, all of them; and what each trim leaves |
-| str/str_view.h | 5 | measured | 22/22 | yes | each answer for views of any length |
+| stopwatch.h | 7 | 59/59 | 2/2 | no | needs an operating system's clock; the ticks' conversion is the exact quotient, for any rate up to 18 GHz |
+| str/intern.h | 4 | 37/37 | 24/24 | yes | the hash is FNV-1a's; the two functions of the pool's table have no contract |
+| str/str.h | 9 | 270/270 | 49/50 | yes | each answer for strings of any length; the four functions that allocate have no contract |
+| str/str_join.h | 2 | 539/540 | 43/46 | yes | `str_join`'s text, character by character; `cstr_join`'s memory and its end, its text CBMC's; `cstr_alloc_join` has no contract |
+| str/str_split.h | 5 | 559/559 | 46/48 | yes | the parts are the text's runs, in order, all of them; and what each trim leaves |
+| str/str_view.h | 5 | 241/245 | 22/22 | yes | each answer for views of any length |
 
 Of `util/`'s ninety-six functions, 77 have a contract since VERIFY-390, for
 texts and data of any length. Each header has a driver,
 `vmacros/vdrivers/<header>_verify.h`, and a family of its name in
-`7 · Proofs: -CC`, whose first run measures it, but `str_join.h`, whose two
-functions have one each. The other 19 have none: those
+`7 · Proofs: -CC`, but `str_join.h`, whose two functions have one each. Their
+first run proved 2615 of 2634 goals and refuted none; since VERIFY-394 each
+family is held to it but `random`'s, measured once more. The other 19 have none: those
 that allocate from the heap, of which WP reasons weakly; those that write to a
 stream or take a list of arguments, whose effects ACSL cannot say of the C
 library; and the two of `intern.h`'s table. CBMC checks each of the ninety-six
 against what its header says (VERIFY-389): for every text, message and file of a
 few bytes, for any generator and any time, and whatever the C library, the
 system and the heap answer that the standard lets them. A program that uses all
-but `file.h`'s goes through Eva, at the ten machine models, and CPAchecker reads
-CBMC's harnesses, both measured first (VERIFY-391). Each function was read against what its comment promises before,
+but `file.h`'s goes through Eva, at the ten machine models, measured first
+(VERIFY-391, VERIFY-393). CPAchecker reads CBMC's harnesses of all but `log.h`:
+it holds 83 of the 91 free of signed overflow and `parse.h`'s claims true, and
+leaves eight without a verdict (VERIFY-394). Each function was read against what its comment promises before,
 and what did not hold was changed (VERIFY-328, VERIFY-329).
+
+The goals that WP leaves, each true for every call that the contract admits:
+
+| Function | Goals | What is asked | Why it holds |
+|----------|------:|---------------|--------------|
+| `crc_msb16_` | 1 | that `r << 1` fits an `int`, where `int` is wider than the register | `r` is 65535 at most, so the result 131070; WP knows no bound of a shift |
+| `parse_i64`, `parse_u64`, `parse_f64` | 3 | that the end that `strtoll` and its kin give lies in the text | they stop at the terminator at the latest (C99 7.20.1.3, 7.20.1.4); Frama-C's contract of them says that it is the text's start or beyond, by any distance |
+| `str_compare` | 4 | that the bytes given to `memcmp` are not dangling | a view's bytes can be read, by its own contract; WP has no model of `\dangling` ("slice.h", above) |
+| `cstr_join` | 1 | that `""`, taken for a separator of NULL, is a string | its one byte is the terminator; WP does not read a literal's bytes |
+| `random_u32` | 2 | that the rotation is below 32, and its complement | what is left of 64 bits after a shift by 59 is below 32, as is what a mask of 31 leaves; CBMC checks the number against PCG32's own for every state (VERIFY-389) |
+| `random_range`, `random_f32_range`, `random_f64_range` | 3 | that a draw thrown away is drawn again only so often | the generator's period holds every draw, and no more than half of them are thrown away; no loop variant can say so |
+
+`random`'s are those expected of its next run. Its first left five more: WP asked
+that the results of `random_f32_range`'s and `random_f64_range`'s operations be
+finite, which is no rule of C's where the arithmetic is IEEE 754's (C99 Annex F).
+`max - min` may overflow, and the code asks whether it did: two of the five were
+false for such bounds, and WP took them for granted in the branch that follows, so
+that its goals proved nothing there. Since VERIFY-394 that check is off for this
+header, as Eva's is, and CBMC checks both functions' results, in that branch too.
 
 Every job that runs the tests runs theirs, those with sanitizers and Valgrind
 among them, but where a target lacks what a header needs; and the library's

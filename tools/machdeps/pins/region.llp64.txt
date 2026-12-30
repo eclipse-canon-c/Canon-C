@@ -5,7 +5,8 @@
 # VERIFY-385: region_end takes each hook off the list before it calls it:
 # as its push measured, pinned by VERIFY-386 (3717 / 3756 before).
 # VERIFY-390 predicts 4 goals more, all proved (3731 / 3768 before).
-proved 3735 / 3772
+# VERIFY-394 predicts one goal more proved, region_end's variant for the calls that end (3735 / 3772 before).
+proved 3736 / 3772
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures
@@ -36,7 +37,6 @@ typed_cast_ptr_align_padding_nonnull_ensures_part2
 typed_cast_region_begin_ensures_5
 typed_cast_region_end_assert_rte_function_pointer
 typed_cast_region_end_loop_invariant_preserved_part1
-typed_cast_region_end_loop_variant_decrease_part1
 typed_cast_str_ends_with_call_memcmp_requires_danglingness_s1
 typed_cast_str_ends_with_call_memcmp_requires_danglingness_s2
 typed_cast_str_equal_call_memcmp_requires_danglingness_s1

@@ -13,6 +13,10 @@
  * but the generator's period. These harnesses hold them where the first draw will
  * do. A later one is taken from the same loop, in a state that is as any other.
  *
+ * A generator and its copy have a declaration each: CPAchecker, which runs these
+ * harnesses too, takes "Random r = any_generator(), was = r;" for a copy made
+ * before the call (VERIFY-391, VERIFY-394).
+ *
  * control_false_claim states something false of random_bool, and must fail: a run
  * in which CBMC finds nothing wrong there means nothing.
  */
@@ -53,7 +57,8 @@ static bool same(Random a, Random b) { return a.state == b.state && a.inc == b.i
 
 void harness_random_u32(void)
 {
-    Random r = any_generator(), was = r;
+    Random r = any_generator();
+    const Random was = r;
     u32 v = random_u32(&r);
     __CPROVER_assert(v == draw(was), "PCG32's number");
     __CPROVER_assert(same(r, next(was)), "and its next state, the stream the same");
@@ -93,7 +98,8 @@ static u32 left(u32 v, u32 bound)
 
 void harness_random_range(void)
 {
-    Random r = any_generator(), was = r;
+    Random r = any_generator();
+    const Random was = r;
     u32 bound = nondet_u32();
     if (bound == 0u) {
         __CPROVER_assert(random_range(&r, bound) == 0u && same(r, was), "0 where the bound is, without a draw");
@@ -106,7 +112,8 @@ void harness_random_range(void)
 
 void harness_random_f64(void)
 {
-    Random r = any_generator(), was = r;
+    Random r = any_generator();
+    const Random was = r;
     f64 v = random_f64(&r);
     __CPROVER_assert(v >= 0.0 && v < 1.0, "in [0, 1)");
     __CPROVER_assert(v * 4294967296.0 == (f64)draw(was) && r.inc == was.inc, "a draw over 2^32, exactly");
@@ -114,13 +121,15 @@ void harness_random_f64(void)
 
 void harness_random_bool(void)
 {
-    Random r = any_generator(), was = r;
+    Random r = any_generator();
+    const Random was = r;
     __CPROVER_assert(random_bool(&r) == ((draw(was) & 1u) == 1u) && r.inc == was.inc, "a draw's lowest bit");
 }
 
 void harness_random_i32_range(void)
 {
-    Random r = any_generator(), was = r;
+    Random r = any_generator();
+    const Random was = r;
     i32 min = nondet_i32(), max = nondet_i32();
     if (min >= max) {
         __CPROVER_assert(random_i32_range(&r, min, max) == min && same(r, was), "min where there is nothing between, without a draw");
@@ -139,7 +148,8 @@ void harness_random_i32_range(void)
  * round to max, and is drawn again. */
 void harness_random_f32_range(void)
 {
-    Random r = any_generator(), was = r;
+    Random r = any_generator();
+    const Random was = r;
     f32 min = nondet_f32(), max = nondet_f32();
     if (min < max && min >= -FLT_MAX && max <= FLT_MAX) {
         __CPROVER_assume(draw(was) < 0x40000000u);
@@ -153,7 +163,8 @@ void harness_random_f32_range(void)
 
 void harness_random_f64_range(void)
 {
-    Random r = any_generator(), was = r;
+    Random r = any_generator();
+    const Random was = r;
     f64 min = nondet_f64(), max = nondet_f64();
     if (min < max && min >= -DBL_MAX && max <= DBL_MAX) {
         __CPROVER_assume(draw(was) < 0x40000000u);

@@ -32,7 +32,19 @@
     lemma algo_nth_kept{L1, L2}: \forall char* base, integer j, size;
       algo_copied{L1, L2}(algo_at(base, j, size), algo_at(base, j, size), size) ==>
       algo_nth{L2}(base, j, size) == algo_nth{L1}(base, j, size);
-    lemma algo_held_bytes{L1, L2}: \forall char* base, integer lo, hi, size;
+ */
+#ifdef CANON_LEMMA_STEPS
+/* Two steps to the lemma after them, for the family that proves the lemmas
+ * (VERIFY-394). The sorts' does not read them: its provers have enough. */
+/*@ lemma algo_held_in{L1, L2}: \forall char* base, integer lo, hi, j, size;
+      algo_within(lo, j, hi, size) && algo_unchanged{L1, L2}(base, lo * size, hi * size) ==>
+      algo_copied{L1, L2}(algo_at(base, j, size), algo_at(base, j, size), size);
+    lemma algo_held_one{L1, L2}: \forall char* base, integer lo, hi, j, size;
+      0 < size && lo <= j < hi && algo_unchanged{L1, L2}(base, lo * size, hi * size) ==>
+      algo_within(lo, j, hi, size) && algo_nth{L2}(base, j, size) == algo_nth{L1}(base, j, size);
+ */
+#endif
+/*@ lemma algo_held_bytes{L1, L2}: \forall char* base, integer lo, hi, size;
       0 < size && algo_unchanged{L1, L2}(base, lo * size, hi * size) ==>
       algo_held{L1, L2}(base, lo, hi, size);
     lemma algo_count_held{L1, L2}: \forall char* base, integer lo, hi, size, algo_elem v;

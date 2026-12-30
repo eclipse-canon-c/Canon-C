@@ -1297,7 +1297,7 @@ and after the paragraphs below say where a reading here no longer holds.
 | memory.h   | 27        |              2903 | 2872 (98.93%) | 31       | VERIFY-008/12/23/58/59/376/390 |
 | arena.h    | 22        |              3586 | 3553 (99.08%) | 33       | VERIFY-009/12/23/33/58/59/376/390 |
 | pool.h     | 21        |              4091 | 4058 (99.19%) | 33       | VERIFY-010/12/23/33/58/59/363/376/385/386/390 |
-| region.h   | 12        |              3772 | 3735 (99.02%) | 37       | VERIFY-011/12/23/33/58/59/376/385/386/390 |
+| region.h   | 12        |              3772 | 3736 (99.05%) | 36       | VERIFY-011/12/23/33/58/59/376/385/386/390/394 |
 | error.h    | 4         |                67 | 67 (100.00%) | 0        | VERIFY-013/173 |
 | option     | 16        |               228 | 222 (97.37%) | 6        | VERIFY-014   |
 | result     | 17        |               213 | 207 (97.18%) | 6        | VERIFY-015   |
@@ -1315,7 +1315,12 @@ and after the paragraphs below say where a reading here no longer holds.
 | stack.h    | 14        |              5829 | 5760 (98.82%) | 69       | VERIFY-049/58/59/62/173/376/390 |
 | array.h    | 20        |              2878 | 2856 (99.24%) | 22       | VERIFY-052/87 |
 | hashmap    | 19        |              4803 | 4761 (99.13%) | 42       | VERIFY-054/55/56/173/175/176/187/356 |
-| **Total**  | **519**   | **78458**         | **77783 (99.14%)**| **675**  |              |
+| **Total**  | **519**   | **78458**         | **77784 (99.14%)**| **674**  |              |
+
+*Brought to the pins again 2026-12-30 (VERIFY-394, as VERIFY-387's probe
+measured).* One goal of region.h's, `region_end`'s loop variant, is proved: WP is
+asked for it where the contract claims that the call ends. The total is 78458
+obligations, 77784 proved and 674 unproved, from 77783 and 675.
 
 *Brought to the pins again 2026-12-30 (VERIFY-390, the pins it predicts).*
 Eleven rows move by 4 obligations each, those of memory.h and of the ten
@@ -1339,19 +1344,19 @@ takes what they call by its contract. They are not in the total above:
 | -CC, map | 4 | 117 | 113 (96.58%) | 4 | VERIFY-370/374/383 |
 | -CC, reverse | 4 | 178 | 177 (99.44%) | 1 | VERIFY-370/374/380/381 |
 | -CC, search | 11 | 281 | 278 (98.93%) | 3 | VERIFY-370/374/385/386 |
-| -CC, sort | 8 | measured: 464 before VERIFY-388 | 461 | 3 | VERIFY-370/374/388 |
+| -CC, sort | 8 | 848 | 845 (99.65%) | 3 | VERIFY-370/374/388/394 |
 | -CC, unique | 2 | 107 | 106 (99.07%) | 1 | VERIFY-370/374/379 |
-| -CC, counted | 1 | measured: new in VERIFY-388 | — | — | VERIFY-388 |
-| -CC, str_view | 5 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
-| -CC, str | 9 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
-| -CC, str_split | 5 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
-| -CC, str_join | 1 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
-| -CC, cstr_join | 1 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
-| -CC, intern | 4 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
-| -CC, crc | 31 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
-| -CC, parse | 6 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
-| -CC, random | 8 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
-| -CC, stopwatch | 7 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
+| -CC, counted | 1 | 16 | 16 (100.00%) | 0 | VERIFY-388/394 |
+| -CC, str_view | 5 | 245 | 241 (98.37%) | 4 | VERIFY-390/394 |
+| -CC, str | 9 | 270 | 270 (100.00%) | 0 | VERIFY-390/394 |
+| -CC, str_split | 5 | 559 | 559 (100.00%) | 0 | VERIFY-390/394 |
+| -CC, str_join | 1 | 250 | 250 (100.00%) | 0 | VERIFY-390/394 |
+| -CC, cstr_join | 1 | 290 | 289 (99.66%) | 1 | VERIFY-390/394 |
+| -CC, intern | 4 | 37 | 37 (100.00%) | 0 | VERIFY-390/394 |
+| -CC, crc | 31 | 328 | 327 (99.70%) | 1 | VERIFY-390/394 |
+| -CC, parse | 6 | 439 | 436 (99.32%) | 3 | VERIFY-390/394 |
+| -CC, random | 8 | measured: 157 in VERIFY-390 | 147 | 10 | VERIFY-390/394 |
+| -CC, stopwatch | 7 | 59 | 59 (100.00%) | 0 | VERIFY-390/394 |
 
 *Brought to the pins again 2026-12-29 (VERIFY-386, what VERIFY-385's push
 measured).* Four rows move: pool.h, 4118 obligations to 4087 and 34 unproved to

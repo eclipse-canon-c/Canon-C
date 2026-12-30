@@ -51,10 +51,13 @@ is CPAchecker's entry function in turn:
                           the nineteen functions algo/'s macros make, at
                           int, measured (VERIFY-375); its overflow
                           check held (VERIFY-377)
-    tools/cbmc/crc.c, file.c, intern.c, log.c, parse.c, random.c,
-    stopwatch.c, str.c, str_join.c, str_split.c, str_view.c
-                          util/'s eleven headers with functions, all
-                          ninety-six, as built, measured (VERIFY-391)
+    tools/cbmc/crc.c, file.c, intern.c, parse.c, random.c, stopwatch.c,
+    str.c, str_join.c, str_split.c, str_view.c
+                          util/'s headers with functions but log.h, whose
+                          list of arguments CPAchecker does not read, as
+                          built, measured (VERIFY-391); the overflow check
+                          held, eight harnesses left out, and parse.c's
+                          claims (VERIFY-394)
 
     tools/cbmc/memory.c, arena.c, pool.c, region.c, slice.c, ownership.c
                           core/memory.h's, core/arena.h's, core/pool.h's,
@@ -285,11 +288,17 @@ UNITS = {
         'paths': {'default': []},
         'measured': 'VERIFY-375',
     },
-    # util/'s, a unit a header, as built (VERIFY-391).
+    # util/'s, a unit a header, as built (VERIFY-391): parse.c held, both
+    # checks; the others' overflow check (OVERFLOW_HELD). Their claims it does
+    # not decide, but random.c's and stopwatch.c's, asked again since VERIFY-394.
+    # log.c is not here: CPAchecker stops at va_list, an exception of its own.
+    'tools/cbmc/parse.c': {'header': 'util/parse.h', 'paths': {'default': []}},
     **{f'tools/cbmc/{os.path.basename(h)[:-2]}.c': {'header': f'util/{h}', 'paths': {'default': []},
-                                                    'measured': 'VERIFY-391'}
-       for h in ('crc.h', 'file.h', 'log/log.h', 'parse.h', 'random.h', 'stopwatch.h', 'str/intern.h',
-                 'str/str.h', 'str/str_join.h', 'str/str_split.h', 'str/str_view.h')},
+                                                    'measured': rid}
+       for h, rid in (('crc.h', 'VERIFY-391'), ('file.h', 'VERIFY-391'), ('random.h', 'VERIFY-394'),
+                      ('stopwatch.h', 'VERIFY-394'), ('str/intern.h', 'VERIFY-391'), ('str/str.h', 'VERIFY-391'),
+                      ('str/str_join.h', 'VERIFY-391'), ('str/str_split.h', 'VERIFY-391'),
+                      ('str/str_view.h', 'VERIFY-391'))},
 }
 # The harnesses given more CPU time than LIMIT, each with its limit and the
 # record that gives it: (unit, path, harness) -> (limit, record).
@@ -450,6 +459,9 @@ OVERFLOW_HELD = {
     ('tools/cbmc/algo.c', 'default'): 'VERIFY-373',
     # The macros' 19, measured TRUE (VERIFY-376).
     ('tools/cbmc/algo_typed.c', 'default'): 'VERIFY-377',
+    # util/'s, measured TRUE by VERIFY-391's push but where OVERFLOW_UNDECIDED says.
+    **{(f'tools/cbmc/{u}.c', 'default'): 'VERIFY-394'
+       for u in ('crc', 'file', 'intern', 'random', 'stopwatch', 'str', 'str_join', 'str_split', 'str_view')},
 }
 # The units held under an analysis ANALYZED names, each with the record
 # that holds it: (unit, analysis) -> record. Each harness run there must
@@ -543,11 +555,21 @@ SET_ASIDE = {
 # The harnesses the signed-overflow analysis does not run, each with the
 # record that measured it UNKNOWN there: contract.c's that end in the
 # handler or abort(), "incomplete analysis" in about 2 s (VERIFY-240;
-# VERIFY-241, the author's choice).
+# VERIFY-241, the author's choice). Of util/'s, four UNKNOWN as fast, and
+# file.c's four that stop at a type of the C library's it does not know
+# (VERIFY-391; VERIFY-394).
 OVERFLOW_UNDECIDED = {
     ('tools/cbmc/contract.c', 'hosted', 'harness_contract_default_handler'): 'VERIFY-240',
     ('tools/cbmc/contract.c', 'hosted', 'harness_contract_fail_'): 'VERIFY-240',
     ('tools/cbmc/contract.c', 'freestanding', 'harness_contract_fail_'): 'VERIFY-240',
+    ('tools/cbmc/parse.c', 'default', 'harness_parse_i64'): 'VERIFY-394',
+    ('tools/cbmc/parse.c', 'default', 'harness_parse_u64'): 'VERIFY-394',
+    ('tools/cbmc/parse.c', 'default', 'harness_parse_f64'): 'VERIFY-394',
+    ('tools/cbmc/str_view.c', 'default', 'harness_str_trim_whitespace'): 'VERIFY-394',
+    ('tools/cbmc/file.c', 'default', 'harness_file_error_from_errno_'): 'VERIFY-394',
+    ('tools/cbmc/file.c', 'default', 'harness_file_read_all_arena'): 'VERIFY-394',
+    ('tools/cbmc/file.c', 'default', 'harness_file_write_all'): 'VERIFY-394',
+    ('tools/cbmc/file.c', 'default', 'harness_file_write_all_atomic'): 'VERIFY-394',
 }
 # The controls left out, each with the record that leaves it out: a
 # control a path cannot refute here. None. lifetime.c's was, on plain

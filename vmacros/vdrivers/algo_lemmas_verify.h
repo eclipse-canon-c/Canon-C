@@ -7,6 +7,7 @@
  * folder is included here, and the job fails where one is not.
  */
 #define CANON_WP_ALGO
+#define CANON_LEMMA_STEPS
 
 /* The products first, where the provers have nothing else to look at, with five
  * lemmas of this file alone: the one step that they do not find among the rest,
