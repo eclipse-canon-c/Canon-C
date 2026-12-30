@@ -84384,3 +84384,142 @@ What the twelve jobs would have said of this change is not known: the next push
 runs them.
 
 **Closed.**
+
+---
+
+## VERIFY-387: Pre-registration — The Three Containers That Grow in the Heap Under CBMC, the Headers' Examples Built and Run, a Loop's Variant Measured Where Its Function Claims to End, and the Last Push's Red Jobs
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-387 |
+| **Date**       | 2026-12-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-386 and with VERIFY-388; none has run in CI. |
+| **Baseline**   | 4a5f6565 (VERIFY-386's change). |
+| **Scope**      | `tools/cbmc/dynvec.c`, `smallvec.c` and `dynstring.c`, new, a job of `18` each; a check of `dynvec.h`, from one function into another, with its test and the size and metrics pins; `tools/header_examples/`, new, a step of `17`; the examples of `ptr.h` and `range.h`; `tools/probes/change/`, a case and an option of its own, `9`; `test/semantics/diag_test.c`; the pins of CodeQL, Cortex-M, Cortex-R and ARC, and `cortexm.py`, `cortexr.py` and `arc.py`; the order of the jobs of `1`; a time limit of `19`; `README.md`, four pages of `docs/` and three of the tools. |
+| **Category**   | VERIFY-386: the three steps that it names next. The first is the last finding of VERIFY-385's audit that asks for no new function. |
+
+### The three containers under CBMC
+
+`dynvec.h`, `smallvec.h` and `dynstring.h` allocate, free and move their
+memory, where WP's model is weakest, so no proof reads them (VERIFY-053). Now
+CBMC checks each of their 71 functions, one harness each, against what the
+header says:
+
+| unit | functions | on |
+|------|----------:|----|
+| `dynvec.c` | 24 | any vector of up to 3 elements, or `NULL` |
+| `smallvec.c` | 24 | any of up to 3 elements at `(int, 2)`: inside it, spilled to the heap, or into an arena, one that is full among them |
+| `dynstring.c` | 23 | any string of up to 3 characters, and text of its own from any place on |
+
+Each allocation succeeds or not, as it may. A call that fails leaves the
+container as it was, element by element; none reads or frees memory it has
+given back, and none leaves a block behind. The three run as built, with
+`CANON_NO_REQUIRE`, and with a lifetime in each container
+(`CANON_LIFETIME_DEBUG`), where a borrow must die when its buffer moves and
+live when it does not. A false claim beside each unit must be refuted.
+
+### What it found, repaired
+
+`dynvec_int_grow(&v, 1)`, on a vector that holds more than one element and
+whose doubled buffer is refused, asked for 1 element instead (VERIFY-385's
+second try) and cut the buffer below what the vector holds. No function of the
+header asks for less than there is, so no program could reach it but by a call
+of `grow` itself. The test whether there is room stood in `reserve`. It stands
+in `grow` now, which does nothing where there is, as its page already said.
+
+### The headers' examples
+
+The headers' comments hold 302 blocks of code in 82 headers. Nothing built
+them, and VERIFY-385's audit found wrong ones. `tools/header_examples/` makes
+each a program: 239 are built with GCC and Clang and run, and what the header
+says they give is held, 218 statements; two are built only; and 61 are
+prototypes of the vector's and the deque's macros, each compared with the
+function that its macro makes. What a block leaves to the program around it is
+written beside the tool, a few lines each.
+
+They found one that did not compile, `range.h`'s quick start, which declared
+the same name twice, and five of `ptr.h`'s that gave no value. Both are
+repaired. Twelve faults planted, in values, names, prototypes and setups, are
+each caught.
+
+### `region_end`'s variant
+
+WP proves that a loop's variant falls for every call, even where the
+function does not claim to end: `region_end` does only where it calls no hook,
+and with a hook that registers another the variant does not fall (VERIFY-385,
+VERIFY-386). `-wp-variant-with-terminates` asks for it where the claim holds.
+That option changes one goal here, and would move twelve pins with it, so
+the change probe measures it first: `region_end`, and the unit's two other
+functions with a loop, as they are and with the option, each prover alone
+too. A case of the probe can be an option now, not only a diff.
+
+### The red jobs of VERIFY-386's push
+
+Its tests of the contracts turned four kinds of job red. No line of the library
+is concerned.
+
+- **Visual C++**, in `1` and `21`: `diag_test.c` gave `DIAG_PUSH_FMT` a literal
+  format. The macro compares it with `NULL`, and comparing a literal's address
+  is a warning there (C4130), an error in these builds. The test passes the
+  format in a variable now.
+- **CodeQL**, in both builds of `22`: `test/util/file_test.c` makes one file
+  more, and `cpp/world-writable-file-creation` names it. It is a test's own
+  file: its count is pinned at 2.
+- **Cortex-M as C++**, in `21`: `option_test` fails one check with GCC 13.2 and
+  optimization, that compiler's wrong code (VERIFY-089). At which build types
+  it shows moves with what else the test holds. VERIFY-386 pinned it at
+  `Release` too, as C has it, and as C++ it passes there, by the same pins.
+- **ARC EM at Debug**, in `2`: `contract_test` fails four checks where it
+  failed five, of `strcmp` on copies of its messages, a defect of newlib's
+  assembly or of QEMU (VERIFY-306), which moves with where the literals lie.
+- **Twelve jobs of `1` did not run**, for they waited for `build`, two of whose
+  legs are Visual C++'s: i386, Windows at 32 bits, on Arm and with Clang,
+  MinGW, Cygwin, FreeBSD, Valgrind, libFuzzer, the token under threads, the
+  lifetimes' build and the two options. No job waits for another now, so one
+  red leg hides nothing.
+
+A pin can be a range now, "fails 0-1", for a test that a bug of the toolchain's
+breaks. Three pins are: `option_test`'s on Cortex-M and Cortex-R, and
+`contract_test`'s on the ARC EM. Any other test must still do what its pin
+says, and one without a pin must pass.
+
+One job was green by little: CPAchecker's `harness_pool_reset_secure` on
+`release` used 1633.9 s of its 1800, and 909.7 in the run before, on the same
+source. It has 3000 s now.
+
+### Measured here
+
+- **The repairs**: `diag_test` in nine builds; the Cortex-M suite as C and as
+  C++, `option_test` failing in the one and passing in the other, both as
+  pinned. Of the twelve jobs these pass here: i386 with the sanitizers and
+  without, Valgrind, libFuzzer, the token's, the lifetimes' build on Linux and
+  the two options. Visual C++, CodeQL and ARC's tools do not run here.
+- **CBMC** 5.95.1: 71 functions on three paths, 213 runs, each verified, each
+  of the nine controls refuted; the slowest `dynvec_int_extend` and
+  `dynstring_reserve`, 111 s each; 9 minutes for the two vectors, 21 for the
+  string.
+- **The examples** with GCC 13 and 14 and Clang 18: 302 of 302.
+- **MC/DC** 2800 / 2874, as before: the condition moved with its test.
+- **The size** of `dynvec.h`'s functions: 6 to 8 bytes less at `-Os`, 2 to 12
+  more at `-O2`, of 1100 on Cortex-M.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| H1 | **The workflows**: all twenty-two but `12` start, by the last commit. | another set | H: `which_workflows.py` |
+| H2 | **`18`**: `dynvec` 24, `smallvec` 24 and `dynstring` 23 harnesses, each verified on its three paths, and the nine controls refuted; the other jobs as at the baseline. | a harness not verified, a control verified, or a job past its time | M–H: run here with the version that CI has |
+| H3 | **`17`**: the new step with each of its two compilers: 239 programs run, 218 statements hold, 2 built only, 61 prototypes, 302 blocks of 82 headers, none failed. | a failure or another count | H: run here with three compilers |
+| H4 | **`9`, `region-variant`**: with the option one goal moves, `typed_cast_region_end_loop_variant_decrease_part1`, from unproved to proved; none is new, none gone; `region_end` alone as pinned without it. | another goal moves, or this one does not | M–H: read in WP's source, of an older version than CI's |
+| H5 | **`3`**: MC/DC 2800 / 2874, MISRA, the three analyzers and CompCert as at the baseline. | another figure | H: MC/DC, MISRA and two analyzers run here |
+| H6 | **`2`**: sizes and metrics as pinned. | another figure | H: run here |
+| H7 | **The tests** pass in `1`, `2`, `16` and `21`, in the jobs that were red and in the twelve that did not run; `22` is as pinned. | a failure | M: VERIFY-386's tests have not met FreeBSD, Cygwin, MinGW's own GCC or Windows at 32 bits and on Arm |
+| H8 | **All else** that the push starts, but for VERIFY-388's, as at the baseline. | another outcome | H |
+
+**Not predicted**: the minutes of the three jobs; which of the three provers
+prove the variant.
+
+### What follows
+
+The pins of `region.h`'s proofs with the option, if the probe finds what is
+expected; the sorts (VERIFY-388), which finish `algo/`; then `util/`.
