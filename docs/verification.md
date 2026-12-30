@@ -1651,7 +1651,7 @@ path, twenty-six runs and four undecided (VERIFY-311), and
 grow in the heap, on three paths, 213 runs (VERIFY-387), which `19` does
 not: they are not counted here. Nor are `util/`'s eleven units, its 96
 functions, which `18` verifies on two paths, 192 runs (VERIFY-389), and `19`
-holds on one, 83 for signed overflow and six for their claims (VERIFY-394); nor `algo/`'s 40 functions, which both
+holds on one, 83 for signed overflow and sixteen for their claims (VERIFY-394, VERIFY-398); nor `algo/`'s 40 functions, which both
 read (`tools/cbmc/algo.c`, `algo_typed.c`): CBMC verifies each, and CPAchecker
 holds each free of signed overflow and decides no claim (VERIFY-370 to
 VERIFY-377).
@@ -6915,7 +6915,8 @@ the three goals left. The lemmas that these proofs use, WP proves
 only where it is asked for them, and no job did until VERIFY-388: the family
 `lemmas` below does. Its first run left one, that elements whose bytes are what
 they were have the values they had (`algo_held_bytes`): two steps lead to it
-since VERIFY-394, whose push measures them.
+since VERIFY-394, and with them CI proves all 79, and holds them
+(VERIFY-398).
 
 **By the other tools.** CBMC checks each function's whole result, the contents
 that the contracts leave out with it: the generic ones on arrays of up to 5
@@ -6949,7 +6950,7 @@ names left unproved are in `vmacros/vdrivers/cc_pins/`.
 | vec_slice | 3 | 83/84 | `DEFINE_VEC_SLICE`'s views at `int` (VERIFY-369) |
 | pq | 17 | 215/223 | `DEFINE_PRIORITY_QUEUE`'s typed functions at `int` (VERIFY-369) |
 | counted | 1 | 16/16 | that equal elements are counted alike, which the sorts' lemmas take as an axiom: by a loop, in a function that nothing calls (VERIFY-388) |
-| lemmas | none | measured | every lemma that `algo/`'s families use; and that two claims false on purpose are not proved (VERIFY-388) |
+| lemmas | none | 79/81 | every lemma that `algo/`'s families use; and that two claims false on purpose are not proved (VERIFY-388) |
 | util_lemmas | none | 13/16 | every lemma that `util/`'s families use; and that three claims false on purpose are not proved (VERIFY-390) |
 
 ### util/ (contracts proved, all checked by CBMC)
@@ -6961,7 +6962,7 @@ names left unproved are in `vmacros/vdrivers/cc_pins/`.
 | log/log.h | — | — | 20/20 | no | |
 | log/log_macros.h | — | — | — | no | macros alone, tested with log.h; the conditions of the checked ones are measured in `vmacros/coverage/callsite_cover.c` (VERIFY-382) |
 | parse.h | 6 | 436/439 | 64/64 | yes | which text the C library reads, in which base, where the parser says it came, and that a failure gives no number |
-| random.h | 8 | measured | 28/28 | yes | PCG32's step and its number, and a bound kept; that a float drawn from a range lies in it, CBMC checks; tested against the numbers PCG's author publishes (VERIFY-328) |
+| random.h | 8 | 128/133 | 28/28 | yes | PCG32's step and its number, and a bound kept; that a float drawn from a range lies in it, CBMC checks; tested against the numbers PCG's author publishes (VERIFY-328) |
 | stopwatch.h | 7 | 59/59 | 2/2 | no | needs an operating system's clock; the ticks' conversion is the exact quotient, for any rate up to 18 GHz |
 | str/intern.h | 4 | 37/37 | 24/24 | yes | the hash is FNV-1a's; the two functions of the pool's table have no contract |
 | str/str.h | 9 | 270/270 | 49/50 | yes | each answer for strings of any length; the four functions that allocate have no contract |
@@ -6973,18 +6974,22 @@ Of `util/`'s ninety-six functions, 77 have a contract since VERIFY-390, for
 texts and data of any length. Each header has a driver,
 `vmacros/vdrivers/<header>_verify.h`, and a family of its name in
 `7 · Proofs: -CC`, but `str_join.h`, whose two functions have one each. Their
-first run proved 2615 of 2634 goals and refuted none; since VERIFY-394 each
-family is held to it but `random`'s, measured once more. The other 19 have none: those
+first run proved 2615 of 2634 goals and refuted none, and each family is held
+to it since VERIFY-394; `random`'s to a second run, which VERIFY-394 asked for
+(VERIFY-398). The other 19 have none: those
 that allocate from the heap, of which WP reasons weakly; those that write to a
 stream or take a list of arguments, whose effects ACSL cannot say of the C
 library; and the two of `intern.h`'s table. CBMC checks each of the ninety-six
 against what its header says (VERIFY-389): for every text, message and file of a
 few bytes, for any generator and any time, and whatever the C library, the
 system and the heap answer that the standard lets them. A program that uses all
-but `file.h`'s goes through Eva, at the ten machine models, measured first
-(VERIFY-391, VERIFY-393). CPAchecker reads CBMC's harnesses of all but `log.h`:
-it holds 83 of the 91 free of signed overflow and `parse.h`'s claims true, and
-leaves eight without a verdict (VERIFY-394). Each function was read against what its comment promises before,
+but `file.h`'s goes through Eva, at the ten machine models, to its end at each
+(VERIFY-391, VERIFY-393, VERIFY-398; `tools/eva/README.md` says why each thing
+that Eva leaves open there holds). CPAchecker reads CBMC's harnesses of all but `log.h`:
+it holds 83 of the 91 free of signed overflow, and leaves eight without a
+verdict; and it holds the claims of `parse.h`'s six true, of five of
+`random.h`'s eight and of five of `stopwatch.h`'s seven (VERIFY-394,
+VERIFY-398). Each function was read against what its comment promises before,
 and what did not hold was changed (VERIFY-328, VERIFY-329).
 
 The goals that WP leaves, each true for every call that the contract admits:
@@ -6998,7 +7003,7 @@ The goals that WP leaves, each true for every call that the contract admits:
 | `random_u32` | 2 | that the rotation is below 32, and its complement | what is left of 64 bits after a shift by 59 is below 32, as is what a mask of 31 leaves; CBMC checks the number against PCG32's own for every state (VERIFY-389) |
 | `random_range`, `random_f32_range`, `random_f64_range` | 3 | that a draw thrown away is drawn again only so often | the generator's period holds every draw, and no more than half of them are thrown away; no loop variant can say so |
 
-`random`'s are those expected of its next run. Its first left five more: WP asked
+`random`'s first run left five more: WP asked
 that the results of `random_f32_range`'s and `random_f64_range`'s operations be
 finite, which is no rule of C's where the arithmetic is IEEE 754's (C99 Annex F).
 `max - min` may overflow, and the code asks whether it did: two of the five were

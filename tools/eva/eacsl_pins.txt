@@ -20,16 +20,17 @@
 # algo's line is VERIFY-372's prediction: here Frama-C 25's E-ACSL overflows its
 # stack on it.
 # util's is what VERIFY-391's push gave (VERIFY-394).
-# borrow's, memory's and slice's ran until VERIFY-396, whose comparisons say
-# which bytes they compare: measured once, since Frama-C 25 here translates none
-# of the three, before or after.
+# borrow's, memory's and slice's run with VERIFY-396's contracts, whose
+# comparisons say which bytes they compare; and stringbuf and vec_fmt, which
+# stopped before it too, stop now at a character that an append's contract names
+# as it was before the call: as VERIFY-396's push gave them (VERIFY-398).
 program         result
 algo            stops: does not finish
 arena           stops: mkBinOp
 array           stops: does not finish
 bits            runs
 bitset          stops: does not finish
-borrow          measured VERIFY-396
+borrow          runs
 checked         runs
 compare         runs
 compare_order   runs
@@ -38,7 +39,7 @@ diag            runs
 error           runs
 hashmap         stops: does not finish
 lifetime        runs
-memory          measured VERIFY-396
+memory          runs
 option          stops: does not finish
 pool            stops: mkBinOp
 priority_queue  stops: mkBinOp
@@ -47,10 +48,10 @@ range           stops: does not finish
 region          stops: does not finish
 result          stops: does not finish
 saturating      runs
-slice           measured VERIFY-396
+slice           runs
 stack           stops: mkBinOp
-stringbuf       stops: mkBinOp
+stringbuf       stops: typing
 util            stops: typing
 vec             stops: mkBinOp
-vec_fmt         stops: does not finish
+vec_fmt         stops: typing
 vec_range       stops: does not finish

@@ -91,6 +91,13 @@ run MODEL PROGRAM` runs one, and prints the command it runs.
   converted to an integer, in a behaviour's `assumes`. Canon-C's contracts
   avoid it since VERIFY-067; avoid it in your own.
   `tools/probes/verify-066/r5_nobody.c` shows it in 47 lines.
+- **Frama-C 29 stops with an internal error**, an assertion of its own that
+  fails in `builtins_string.ml`, on a loop invariant that asks, for each text
+  of a table, for `strlen` as it was when the function began; the same question
+  about one text does not stop it. Canon-C had two such invariants, in
+  `cstr_join`. They are for WP's proof alone, and `CANON_WP_STEP_`
+  (`core/primitives/contract.h`) keeps them from Eva since VERIFY-393.
+  `tools/probes/verify-393/t7_library.c` shows it in 39 lines.
 - **At Frama-C's own `x86_64` and `x86_32` models**, Eva does not decide
   `\object_pointer` of a pointer read from a structure returned by value;
   the other models decide it. It leaves four calls of

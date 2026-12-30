@@ -2518,18 +2518,17 @@ residual list. The composable-verification claim, now supported at five
 composition layers, holds: region.h's inherited count equals arena.h's
 total, not greater.
 
-### region.h-own residuals (3 — was 23: seventeen closed at VERIFY-039 G19 and G20, three under VERIFY-039's block on what a hook keeps)
+### region.h-own residuals (2 — was 23: seventeen closed at VERIFY-039 G19 and G20, one at VERIFY-394, three under VERIFY-039's block on what a hook keeps)
 
 Two categories. Category 1 (the dominant class) is the region_end
 opaque-hook-dispatch family; category 2 is region_invariant
 re-establishment arithmetic on the trivial mutators.
 
-#### Category 1: region_end opaque-hook-dispatch family (2 — was 19: fourteen closed at VERIFY-039 G19 and G20, three under VERIFY-039's block on what a hook keeps)
+#### Category 1: region_end opaque-hook-dispatch family (1 — was 19: fourteen closed at VERIFY-039 G19 and G20, one at VERIFY-394, three under VERIFY-039's block on what a hook keeps)
 
 | #  | Goal                                                          |
 |----|----------------------------------------------------------------|
 | 1  | `typed_cast_region_end_loop_invariant_preserved_part1`         |
-| 2  | `typed_cast_region_end_loop_variant_decrease_part1`            |
 
 **Functions affected**: `region_end`.
 
@@ -2635,6 +2634,13 @@ to end there: its clause is `terminates region_no_hook(r)`. WP proves a loop's
 variant whatever that clause says, unless it is given
 `-wp-variant-with-terminates` (VERIFY-039 G19), so the goal asks for more than
 the contract does. The next record gives it that option.
+
+**Coverage update (2026-12-31, VERIFY-394 and VERIFY-398).** Goal 2 is proved.
+The unit's proof runs with `-wp-variant-with-terminates` now, which asks for the
+variant where `region_end` claims to end, and WP proves it there, at each
+machine model. Its row is gone from the table. `region.h`'s own residuals are
+three: goal 1, Category 2's one, and one under VERIFY-039's block on what a hook
+keeps.
 
 #### Category 2: region_invariant re-establishment on trivial mutators (1 — was 4: three closed at VERIFY-039 G20)
 

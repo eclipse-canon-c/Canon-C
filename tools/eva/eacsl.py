@@ -57,7 +57,9 @@ Each program's result, as tools/eva/eacsl_pins.txt pins it:
                              no type ("typing was not performed on construct
                              trim_ch"): util.c's, a parameter that the contract
                              of cstr_trim_char_inplace() names under \\exists
-                             (VERIFY-391, VERIFY-394)
+                             (VERIFY-391, VERIFY-394); and stringbuf.c's and
+                             vec_fmt.c's, a character of an append's source as
+                             it was before the call (VERIFY-396, VERIFY-398)
 
 A program compiled and not as E-ACSL runs it is never pinned. With
 ENFORCE (since VERIFY-083's run 2), a result not as pinned, or pins not

@@ -57,7 +57,8 @@ is CPAchecker's entry function in turn:
                           list of arguments CPAchecker does not read, as
                           built, measured (VERIFY-391); the overflow check
                           held, eight harnesses left out, and parse.c's
-                          claims (VERIFY-394)
+                          claims (VERIFY-394); random.c's and stopwatch.c's
+                          claims, five left out (VERIFY-398)
 
     tools/cbmc/memory.c, arena.c, pool.c, region.c, slice.c, ownership.c
                           core/memory.h's, core/arena.h's, core/pool.h's,
@@ -289,16 +290,17 @@ UNITS = {
         'measured': 'VERIFY-375',
     },
     # util/'s, a unit a header, as built (VERIFY-391): parse.c held, both
-    # checks; the others' overflow check (OVERFLOW_HELD). Their claims it does
-    # not decide, but random.c's and stopwatch.c's, asked again since VERIFY-394.
+    # checks (VERIFY-394), and random.c and stopwatch.c, but for five claims
+    # (VERIFY-398); the others' overflow check (OVERFLOW_HELD). Their claims it
+    # does not decide.
     # log.c is not here: CPAchecker stops at va_list, an exception of its own.
     'tools/cbmc/parse.c': {'header': 'util/parse.h', 'paths': {'default': []}},
+    'tools/cbmc/random.c': {'header': 'util/random.h', 'paths': {'default': []}},
+    'tools/cbmc/stopwatch.c': {'header': 'util/stopwatch.h', 'paths': {'default': []}},
     **{f'tools/cbmc/{os.path.basename(h)[:-2]}.c': {'header': f'util/{h}', 'paths': {'default': []},
-                                                    'measured': rid}
-       for h, rid in (('crc.h', 'VERIFY-391'), ('file.h', 'VERIFY-391'), ('random.h', 'VERIFY-394'),
-                      ('stopwatch.h', 'VERIFY-394'), ('str/intern.h', 'VERIFY-391'), ('str/str.h', 'VERIFY-391'),
-                      ('str/str_join.h', 'VERIFY-391'), ('str/str_split.h', 'VERIFY-391'),
-                      ('str/str_view.h', 'VERIFY-391'))},
+                                                    'measured': 'VERIFY-391'}
+       for h in ('crc.h', 'file.h', 'str/intern.h', 'str/str.h', 'str/str_join.h', 'str/str_split.h',
+                 'str/str_view.h')},
 }
 # The harnesses given more CPU time than LIMIT, each with its limit and the
 # record that gives it: (unit, path, harness) -> (limit, record).
@@ -362,8 +364,16 @@ UNDECIDED = {
 # between 0.60 and 1.38 times from run to run (VERIFY-245, VERIFY-246;
 # VERIFY-247, the author's choice). Since VERIFY-385's change to the unit three
 # more, UNKNOWN at 1800 s: harness_region_attach_arena on default and strict,
-# and harness_region_register on no_parent (VERIFY-386). CBMC verifies them.
+# and harness_region_register on no_parent (VERIFY-386). Of random.c, a number
+# drawn from a range, and of stopwatch.c, a time in microseconds or milliseconds:
+# UNKNOWN at 900 s, or not begun when the unit's time was spent on the one before
+# (VERIFY-394, VERIFY-398). CBMC verifies them.
 CLAIMS_UNDECIDED = {
+    ('tools/cbmc/random.c', 'default', 'harness_random_i32_range'): 'VERIFY-398',
+    ('tools/cbmc/random.c', 'default', 'harness_random_f32_range'): 'VERIFY-398',
+    ('tools/cbmc/random.c', 'default', 'harness_random_f64_range'): 'VERIFY-398',
+    ('tools/cbmc/stopwatch.c', 'default', 'harness_stopwatch_elapsed_us'): 'VERIFY-398',
+    ('tools/cbmc/stopwatch.c', 'default', 'harness_stopwatch_elapsed_ms'): 'VERIFY-398',
     ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc'): 'VERIFY-242',
     ('tools/cbmc/arena.c', 'release', 'harness_arena_alloc_aligned'): 'VERIFY-242',
     ('tools/cbmc/arena.c', 'release', 'harness_arena_try_alloc'): 'VERIFY-242',
@@ -461,7 +471,7 @@ OVERFLOW_HELD = {
     ('tools/cbmc/algo_typed.c', 'default'): 'VERIFY-377',
     # util/'s, measured TRUE by VERIFY-391's push but where OVERFLOW_UNDECIDED says.
     **{(f'tools/cbmc/{u}.c', 'default'): 'VERIFY-394'
-       for u in ('crc', 'file', 'intern', 'random', 'stopwatch', 'str', 'str_join', 'str_split', 'str_view')},
+       for u in ('crc', 'file', 'intern', 'str', 'str_join', 'str_split', 'str_view')},
 }
 # The units held under an analysis ANALYZED names, each with the record
 # that holds it: (unit, analysis) -> record. Each harness run there must

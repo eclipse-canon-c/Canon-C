@@ -37,6 +37,7 @@
 # bitset.c's with one precondition more, bitset_or's call of bitset_clear_padding.
 # Measured here with Frama-C 25 at x86_64 and msvc_x86_64, and the same at the
 # other eight models.
+# util.c's block is what VERIFY-393's push gave here, the same at the ten models (VERIFY-398).
 
 checked @ cortex_m4: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 62/0/0; functions 31/31
 
@@ -110,7 +111,20 @@ diag @ cortex_m4: end reached, fails {0; 1; 2}; alarms 0; program calls: 0 inval
   call: Unknown: tools/eva/programs/diag.c:45 main: precondition of diag_print: pr_strings: d ≡ \null ∨ (∀ ℤ j; 0 ≤ j < d->depth ⇒ frame_strings_ok(d->frames[j]))
   library call: Unknown: semantics/diag.h:1055 diag_render: precondition of snprintf_va_2: \valid(buf + (0 .. size - 1)) ∨ \valid(buf + (0 .. format_length(format) - 1))
 
-util @ cortex_m4: measured VERIFY-393
+util @ cortex_m4: end reached, fails {0; 1; 2; 3}; alarms 4; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 9 unknown; checks not confirmed at lines 47,76,112; preconditions 231/9/0; functions 100/356
+  alarm: Unknown: core/slice.h:688 str_equal: ptr_comparison: \pointer_comparable((void *)a.ptr, (void *)b.ptr)
+  alarm: Unknown: core/slice.h:691 str_equal: ptr_comparison: \pointer_comparable((void *)0, (void *)a.ptr)
+  alarm: Unknown: util/str/intern.h:188 intern_string: ptr_comparison: \pointer_comparable((void *)entry->ptr, (void *)0)
+  alarm: Unknown: util/str/str.h:431 cstr_equal: ptr_comparison: \pointer_comparable((void *)a, (void *)b)
+  library call: Unknown: core/slice.h:693 str_equal: precondition of memcmp: danglingness: s1: non_escaping(s1, n)
+  library call: Unknown: core/slice.h:693 str_equal: precondition of memcmp: danglingness: s2: non_escaping(s2, n)
+  library call: Unknown: core/slice.h:693 str_equal: precondition of memcmp: initialization: s1: \initialized((char *)s1 + (0 .. n - 1))
+  library call: Unknown: core/slice.h:693 str_equal: precondition of memcmp: initialization: s2: \initialized((char *)s2 + (0 .. n - 1))
+  library call: Unknown: core/slice.h:693 str_equal: precondition of memcmp: valid_s1: valid_read_or_empty(s1, n)
+  library call: Unknown: core/slice.h:693 str_equal: precondition of memcmp: valid_s2: valid_read_or_empty(s2, n)
+  library call: Unknown: util/str/intern.h:202 intern_string: precondition of str_equal: init_ab: a.len ≡ b.len ∧ a.ptr ≢ b.ptr ∧ a.ptr ≢ \null ∧ b.ptr ≢ \null ∧ a.len > 0 ⇒ \initialized((char *)a.ptr + (0 .. a.len - 1)) ∧ \initialized((char *)b.ptr + (0 .. b.len - 1))
+  library call: Unknown: util/str/intern.h:202 intern_string: precondition of str_equal: no_dangling_a: a.len ≡ b.len ∧ a.ptr ≢ b.ptr ∧ a.ptr ≢ \null ∧ b.ptr ≢ \null ∧ a.len > 0 ⇒ (∀ ℤ i; 0 ≤ i < a.len ⇒ ¬\dangling((char *)a.ptr + i))
+  library call: Unknown: util/str/intern.h:202 intern_string: precondition of str_equal: str_valid(a)
 
 vec @ cortex_m4: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 121/0/0; functions 55/199
 

@@ -1363,7 +1363,7 @@ takes what they call by its contract. They are not in the total above:
 | -CC, intern | 4 | 37 | 37 (100.00%) | 0 | VERIFY-390/394 |
 | -CC, crc | 31 | 328 | 327 (99.70%) | 1 | VERIFY-390/394 |
 | -CC, parse | 6 | 439 | 436 (99.32%) | 3 | VERIFY-390/394 |
-| -CC, random | 8 | measured: 157 in VERIFY-390 | 147 | 10 | VERIFY-390/394 |
+| -CC, random | 8 | 133 | 128 (96.24%) | 5 | VERIFY-390/394/398 |
 | -CC, stopwatch | 7 | 59 | 59 (100.00%) | 0 | VERIFY-390/394 |
 
 *Brought to the pins again 2026-12-29 (VERIFY-386, what VERIFY-385's push

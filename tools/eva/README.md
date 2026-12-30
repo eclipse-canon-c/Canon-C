@@ -84,13 +84,14 @@ program's line, without the time, then each property Eva leaves open, as
 with its block and says "as pinned", "not as pinned" (with the difference)
 or "no pin". A new program is measured first: its block is the line "PROGRAM @
 MODEL: measured VERIFY-NNN", and what Eva gives is reported and not held
-(`util.c`, VERIFY-391), nor asked for by `mdr.py` below, where a run that stops
-has no SARIF (VERIFY-393). A run that stops says why, in Frama-C's own words. A pin changes only with a record that says why; `eva.py pin
+(as `util.c`'s was, from VERIFY-391 to VERIFY-398), nor asked for by `mdr.py`
+below, where a run that stops has no SARIF (VERIFY-393). A run that stops says
+why, in Frama-C's own words. A pin changes only with a record that says why; `eva.py pin
 DIR` writes the files from a run's summaries.
 
-Open at x86_64: 3 alarms; one of Canon-C's own assertions; 64 calls the
-programs make, and 14 the library makes, whose precondition Eva cannot
-decide; 40 checks it cannot confirm. None is invalid. The other nine models leave the same open, but for
+Open at x86_64: 7 alarms; one of Canon-C's own assertions; 64 calls the
+programs make, and 23 the library makes, whose precondition Eva cannot
+decide; 43 checks it cannot confirm. None is invalid. The other nine models leave the same open, but for
 `borrow.c`'s four calls, open at x86_64 only, and `ptr.c`'s two
 preconditions, whose text names the model's largest `usize`. Each holds,
 for the reason given below.
@@ -119,8 +120,8 @@ the pointers made from them, are ranges.
 
 ### Calls the library makes
 
-Each of the 14 is a call inside one of Canon-C's functions, and WP proves its
-precondition when it proves that function: in `arena_free_bytes` and
+Fourteen of the 23 are calls inside one of Canon-C's functions, and WP proves
+the precondition when it proves that function: in `arena_free_bytes` and
 `arena_free_cbytes` (of `bytes_from` and `cbytes_from`); `pool_alloc_zero`,
 `pool_try_alloc` and `pool_try_alloc_zero` (of `pool_alloc` and
 `pool_alloc_zero`); `pool_reset_secure` (of `pool_reset`);
@@ -137,12 +138,23 @@ trusted stdio axioms), which asks `\valid(buf + (0 .. size - 1))`; Eva reads
 Frama-C's, `snprintf_va_2`, whose precondition is that or another
 condition.
 
+The other nine are preconditions of two calls that `util.c` leads to: the three
+of `str_equal` that `intern_string`'s search has, and the six of `memcmp` that
+`str_equal` has there. Each asks that a text can be read: one of them the text
+that the program passes, a literal, the other a slot's of the pool's table. The
+table and its texts lie in the arena, at offsets that Eva keeps as ranges, so a
+slot's pointer is, for Eva, any of the bytes there. It is `NULL`, which the
+search tells apart, or the copy that `intern_string` made, written whole when it
+was stored and there as long as the arena is. CBMC checks both calls for every
+pool of a few slots and every text of a few bytes (VERIFY-389).
+
 ### Alarms
 
 | program | alarm | why no runtime error happens |
 |---------|-------|------------------------------|
 | `ptr.c` | 2, at line 38: `\pointer_comparable` of `up`, then of `down`, with `NULL` | `ptr_align_up` and `ptr_align_down` convert an integer to a pointer (`(void *)(uintptr_t)...`), which C leaves implementation-defined (C11 6.3.2.3, paragraph 5). On the flat address spaces Canon-C supports, the address of a byte of an object, converted back, points at that byte, and compares with `NULL` as any pointer does. Eva does not take a pointer made from an integer to point into an object. |
 | `vec_fmt.c` | 1, at line 29: `\dangling` of the byte `stringbuf_str(&sb)[0]` | The byte is one `vsnprintf` wrote. Frama-C's specification of `vsnprintf` makes the bytes it writes depend on its `va_list`, which holds addresses of locals that end with the call, so Eva cannot rule out that a byte is such an address. A character written for `%d` is not an address; the program reads `'7'`. |
+| `util.c` | 4, `\pointer_comparable`: of a slot's pointer with `NULL`, in `intern_string`'s search; of the two texts that `str_equal` is given there, and of one of them with `NULL`; and of the two that `cstr_equal` is given | The first three are the slot's pointer again (above): it is `NULL` or points at a text in the arena, and C compares two such with `==` whatever they point at (C99 6.5.9, paragraph 6). `cstr_equal` is given two literals. Whether two that are equal are one object C leaves open (C99 6.4.5, paragraph 6), and the answer is the same either way, since the texts are compared next. |
 
 ### Assertions
 
@@ -153,13 +165,13 @@ condition.
 ### Checks Eva cannot confirm
 
 Each holds when the program runs (`native`, under AddressSanitizer and
-UndefinedBehaviorSanitizer). Eva cannot confirm the 40 because:
+UndefinedBehaviorSanitizer). Eva cannot confirm the 43 because:
 
 | cause | checks |
 |-------|--------|
-| A result of a C library function Eva reads by its specification, which does not give it: `memcmp`'s, and `vsnprintf`'s or `snprintf`'s and the lengths that follow from them | `array.c` 29, 31, 33; `memory.c` 26, 27, 41; `slice.c` 22, 26, 47, 48, 50; `stringbuf.c` 26, 27, 28, 29, 34; `vec_fmt.c` 28, 29, 31, 32, 34; `diag.c` 42, 44 |
+| A result of a C library function Eva reads by its specification, which does not give it: `memcmp`'s; `vsnprintf`'s or `snprintf`'s and the lengths that follow from them; and where `strtod` stopped | `array.c` 29, 31, 33; `memory.c` 26, 27, 41; `slice.c` 22, 26, 47, 48, 50; `stringbuf.c` 26, 27, 28, 29, 34; `vec_fmt.c` 28, 29, 31, 32, 34; `diag.c` 42, 44; `util.c` 47, 76 |
 | An address: whether two objects overlap, an address's alignment, a pointer made from an integer, an id mixed with its owner's address (WP proves the id is not 0) | `memory.c` 20, 23; `ptr.c` 38, 39; `lifetime.c` 17 |
-| A relation between values Eva keeps as ranges, an arena's offsets | `arena.c` 35, 40, 42, 43, 45, 46; `pool.c` 35 |
+| A relation between values Eva keeps as ranges, an arena's offsets | `arena.c` 35, 40, 42, 43, 45, 46; `pool.c` 35; `util.c` 112 |
 | Zeros written through a pointer whose offset is a range: Eva keeps the bytes' earlier values among the possible ones. WP leaves the zeroing postconditions too, argued in VERIFY-009's Category 2c (VERIFY-039, G2 and G3) | `arena.c` 27, 29; `pool.c` 26 |
 | Zeros written through a `volatile` pointer, as secure zeroing does so that the compiler keeps the writes: Eva does not keep a value written through `volatile` | `memory.c` 35, 46 |
 
@@ -258,7 +270,10 @@ passing (with no limit on the stack, `option.c`'s instrumentation was not
 done in 600 s of CPU). With Frama-C 29, 10 programs run, all their
 annotations holding, 1624 checks in all; 6 stop on `mkBinOp`; 10 do not
 finish (VERIFY-083's run 1c). VERIFY-084's run 2 adds `compare_order.c`,
-pinned to run. Since VERIFY-083's run 2 a result not as
+pinned to run. Since VERIFY-398 the pins are what VERIFY-396's push gave: 12 of
+the 30 programs run, 2476 checks in all, none failing; 5 stop on `mkBinOp`; 3 on
+a term that E-ACSL gives no type, `stops: typing`; and 10 do not finish. Since
+VERIFY-083's run 2 a result not as
 pinned fails the job, as does a program compiled and not as E-ACSL runs
 it, which is never pinned.
 

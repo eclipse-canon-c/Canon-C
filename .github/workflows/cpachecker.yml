@@ -101,8 +101,9 @@ name: "19 · CPAchecker"
 # VERIFY-391: util/'s eleven units, its ninety-six functions, as built, both
 # checks measured. VERIFY-394: held, the overflow check of ten of them, but for
 # eight harnesses, and parse.c's claims; random.c's and stopwatch.c's claims
-# measured again; the other claims, which CPAchecker does not decide, no longer
-# run, nor log.c, whose list of arguments it does not read. One job.
+# measured again, and held since VERIFY-398 but for five; the other claims, which
+# CPAchecker does not decide, no longer run, nor log.c, whose list of arguments
+# it does not read. One job.
 # Runs when tools/cpachecker/, the harnesses it takes, the headers they
 # check, the headers those include or its own file change, and by hand.
 # Map: .github/workflows/README.md.
@@ -777,7 +778,7 @@ jobs:
           retention-days: 90
 
   cpachecker-util:
-    name: "cpachecker: util/ (VERIFY-391, VERIFY-394, overflow enforced)"
+    name: "cpachecker: util/ (VERIFY-391, VERIFY-394, VERIFY-398, enforced)"
     # Pinned, not ubuntu-latest: see the runner note in
     # ci.yml (VERIFY-039, runner pin). CPAchecker 4.3's solvers need
     # Ubuntu 24.04 or later.
@@ -821,20 +822,17 @@ jobs:
           python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/str_split.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || bad=1
           python3 tools/cpachecker/cpachecker.py overflow tools/cbmc/str_view.c --tool "$RUNNER_TEMP/cpachecker" --budget 10 || bad=1
           exit "$bad"
-      - name: "parse.h's harnesses under CPAchecker (VERIFY-391, VERIFY-394, enforced)"
-        # Held: each of the six TRUE, and the control FALSE at its claim.
+      - name: "parse.h's, stopwatch.h's and random.h's harnesses under CPAchecker (VERIFY-394, VERIFY-398, enforced)"
+        # Held: each TRUE but the five left out, and each control FALSE at its
+        # claim. Each unit runs, whatever the one before gave.
         if: always()
-        timeout-minutes: 30
+        timeout-minutes: 90
         run: |
-          python3 tools/cpachecker/cpachecker.py run tools/cbmc/parse.c --tool "$RUNNER_TEMP/cpachecker" --budget 20
-      - name: "random.h's and stopwatch.h's under CPAchecker (VERIFY-394, measuring)"
-        # Measured: their verdicts hold nothing, and the step cannot fail its job.
-        if: always()
-        timeout-minutes: 70
-        continue-on-error: true
-        run: |
-          python3 tools/cpachecker/cpachecker.py run tools/cbmc/stopwatch.c --tool "$RUNNER_TEMP/cpachecker" --budget 12 || true
-          python3 tools/cpachecker/cpachecker.py run tools/cbmc/random.c --tool "$RUNNER_TEMP/cpachecker" --budget 30 || true
+          bad=0
+          python3 tools/cpachecker/cpachecker.py run tools/cbmc/parse.c --tool "$RUNNER_TEMP/cpachecker" --budget 20 || bad=1
+          python3 tools/cpachecker/cpachecker.py run tools/cbmc/stopwatch.c --tool "$RUNNER_TEMP/cpachecker" --budget 20 || bad=1
+          python3 tools/cpachecker/cpachecker.py run tools/cbmc/random.c --tool "$RUNNER_TEMP/cpachecker" --budget 45 || bad=1
+          exit "$bad"
       - name: Upload each harness's output
         if: always()
         uses: actions/upload-artifact@v6

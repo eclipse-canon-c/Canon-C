@@ -250,11 +250,11 @@ jobs:
           # file that includes them, asking WP for lemmas alone (prop). Two
           # more are false on purpose, and must stay unproved. Its first run
           # left one true one, algo_held_bytes (76 / 79): since VERIFY-394 two
-          # smaller ones lead to it, for this family alone, and it is measured
-          # once more: 79 / 81 is expected.
+          # smaller ones lead to it, for this family alone, and it is held to
+          # what that push gave (VERIFY-398).
           # timeout: sort and str have 300 s a goal, not 120, since their
           # slowest proofs took 74 s and 102 s in that push.
-          - { family: lemmas, driver: algo_lemmas_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 2, prop: "@lemma" }
+          - { family: lemmas, driver: algo_lemmas_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "79 / 81", unproved: 2, prop: "@lemma" }
           # util/'s headers (VERIFY-390), a driver each, *_verify.h, and one for
           # cstr_join alone: the 77 of its 96 functions that have a contract.
           # Those that allocate, write to a stream or take a list of arguments,
@@ -262,10 +262,11 @@ jobs:
           # Measured by VERIFY-390's push and held to what it gave since
           # VERIFY-394, each goal left argued in docs/verification.md; and
           # util_lemmas, the lemmas that they use, with three more that are false
-          # on purpose. random is measured once more, without WP's check that a
-          # float result is finite (extra): the difference of two bounds may
-          # overflow, which random_f32_range() and random_f64_range() mean it to
-          # and ask of it, and WP took the check for granted in what follows it.
+          # on purpose. random is proved without WP's check that a float result
+          # is finite (extra): the difference of two bounds may overflow, which
+          # random_f32_range() and random_f64_range() mean it to and ask of it,
+          # and WP took the check for granted in what follows it. It is held to
+          # what VERIFY-394's push gave (VERIFY-398).
           - { family: str_view, driver: str_view_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "241 / 245", unproved: 4, fct: "str_compare,str_find_char,str_is_ws_,str_trim_whitespace,str_to_cstr" }
           - { family: str, driver: str_verify.h, model: "Typed+Cast", budget: 180, timeout: 300, driver_job: "", proved: "270 / 270", unproved: 0, fct: "cstr_len,cstr_overlap_,cstr_compare,cstr_ncompare,cstr_copy_into,cstr_concat_into,cstr_equal,cstr_starts_with,cstr_ends_with" }
           - { family: str_split, driver: str_split_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "559 / 559", unproved: 0, fct: "split_add_,str_split,str_split_keep_empty,cstr_trim_char_inplace,cstr_trim_whitespace_inplace" }
@@ -274,7 +275,7 @@ jobs:
           - { family: intern, driver: intern_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "37 / 37", unproved: 0, fct: "intern_hash_,intern_equals,intern_count,intern_load_factor" }
           - { family: crc, driver: crc_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "327 / 328", unproved: 1, fct: "crc_msb8_,crc_msb16_,crc_lsb16_,crc_lsb32_,crc_lsb64_,crc7_mmc,crc7_mmc_update,crc8_smbus,crc8_smbus_update,crc8_sae_j1850,crc8_sae_j1850_update,crc8_autosar,crc8_autosar_update,crc16_ibm_3740,crc16_ibm_3740_update,crc16_xmodem,crc16_xmodem_update,crc16_kermit,crc16_kermit_update,crc16_modbus,crc16_modbus_update,crc16_arc,crc16_arc_update,crc32_iso_hdlc,crc32_iso_hdlc_update,crc32_iscsi,crc32_iscsi_update,crc32_autosar,crc32_autosar_update,crc64_xz,crc64_xz_update" }
           - { family: parse, driver: parse_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "436 / 439", unproved: 3, fct: "parse_is_ws_,parse_base_,parse_skip_ws,parse_i64,parse_u64,parse_f64" }
-          - { family: random, driver: random_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 5, extra: "-warn-special-float none", fct: "random_u32,random_seed,random_range,random_f64,random_bool,random_i32_range,random_f32_range,random_f64_range" }
+          - { family: random, driver: random_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "128 / 133", unproved: 5, extra: "-warn-special-float none", fct: "random_u32,random_seed,random_range,random_f64,random_bool,random_i32_range,random_f32_range,random_f64_range" }
           - { family: stopwatch, driver: stopwatch_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "59 / 59", unproved: 0, fct: "stopwatch_ticks_to_ns_,stopwatch_now_ns_,stopwatch_start,stopwatch_elapsed_ns,stopwatch_elapsed_us,stopwatch_elapsed_ms,stopwatch_elapsed_sec" }
           - { family: util_lemmas, driver: util_lemmas_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "13 / 16", unproved: 3, prop: "@lemma" }
     steps:
@@ -361,8 +362,8 @@ jobs:
           FAILED=$(grep -cE '^\[wp\] \[(Failed|Failure|Invalid|Stepout)\]' "${OUT}" || true)
           echo "  Failed/Invalid/Stepout: ${FAILED}   <-- any nonzero here is a REAL finding"
 
-          # observed residuals
-          grep -E '^\[wp\] \[(Timeout|Unknown)\] ' "${OUT}" | awk '{print $3}' | sort -u > /tmp/cc_resid.txt
+          # observed residuals; a family may leave none, and grep then exits 1 (VERIFY-398)
+          { grep -E '^\[wp\] \[(Timeout|Unknown)\] ' "${OUT}" || true; } | awk '{print $3}' | sort -u > /tmp/cc_resid.txt
           echo "  Total unproved (T+U): $(wc -l < /tmp/cc_resid.txt)"
 
           # baseline: every roll-call array in the driver job. Most jobs keep one
@@ -449,8 +450,9 @@ jobs:
             echo "  (1) Failed/Invalid/Stepout: 0  OK"
           fi
 
-          # (2) exact count
-          grep -E '^\[wp\] \[(Timeout|Unknown)\] ' "${OUT}" | awk '{print $3}' | sort -u > /tmp/cc_resid.txt
+          # (2) exact count: a family may leave none, and grep then exits 1,
+          # which stopped the six of VERIFY-394 that do (VERIFY-398)
+          { grep -E '^\[wp\] \[(Timeout|Unknown)\] ' "${OUT}" || true; } | awk '{print $3}' | sort -u > /tmp/cc_resid.txt
           N=$(wc -l < /tmp/cc_resid.txt)
           if [ "${N}" -ne "${{ matrix.unproved }}" ]; then
             echo "FAIL (2): unproved count ${N} != pinned ${{ matrix.unproved }}."
