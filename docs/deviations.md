@@ -84707,3 +84707,112 @@ refuted, in 14 minutes. The slowest are `random_f64_range`, 92 s, and
 ### What follows
 
 `util/`'s contracts (VERIFY-390), pushed with this.
+
+---
+
+## VERIFY-390: Pre-registration — Contracts for 77 of `util/`'s Functions, for Texts and Data of Any Length, Measured First; and `mem_move` Says What It Leaves
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-390 |
+| **Date**       | 2026-12-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-386 and with VERIFY-389; none has run in CI. |
+| **Baseline**   | VERIFY-389's change, pushed with it. |
+| **Scope**      | The annotations of nine headers of `util/`, no line of their code; `core/memory.h`, one contract; `core/primitives/contract.h`, a macro that Frama-C alone reads; ten drivers, four files of lemmas and a driver for them, new, in `vmacros/vdrivers/`; `7`, eleven families measured; the totals of thirteen proof jobs, two families, two probes and 23 model pins; `tools/doc_tables.py`, `tools/idioms/`; `README.md`, `RELEASES.md` and nine pages of `docs/`. |
+| **Category**   | The author's order: `util/` after `algo/`, with drivers and by all three tools; and "Yes, add them (Recommended)", of what `mem_copy` and `mem_swap` leave (2026-12-27), which `mem_move` lacked still. |
+
+### What the contracts say
+
+| header | functions with one | what |
+|--------|-------------------:|------|
+| `crc.h` | 31 | each CRC is its polynomial's division, bit by bit, of data of any length |
+| `parse.h` | 6 | which characters are read, in which base; where the parser says it came; no number where it fails |
+| `random.h` | 8 | PCG32's step and its number; the seeding; a bound kept |
+| `stopwatch.h` | 7 | the ticks' conversion is the exact quotient, for any rate up to 18 GHz |
+| `str/str_view.h` | 5 | the answer of each |
+| `str/str.h` | 9 of 13 | the answer of each, a copy's and a concatenation's characters |
+| `str/str_split.h` | 5 | the parts are the text's runs, in order, all of them; what each trim leaves, in place |
+| `str/str_join.h` | 2 of 3 | `str_join`'s text, character by character; `cstr_join`'s memory, its end, and that no part was `NULL` |
+| `str/intern.h` | 4 of 6 | the hash is FNV-1a's |
+
+The other 19 have none: those that allocate, of which WP reasons weakly; the
+twelve of `file.h` and `log.h`, whose effects are the C library's; and the two
+of `intern.h`'s table. CBMC checks those (VERIFY-389).
+
+No line of code changes.
+
+### How they are proved
+
+Each header has a driver, `vmacros/vdrivers/<header>_verify.h`, and a family in
+`7`, given its functions' names. `cstr_join` has one of its own: the lemma that
+it needs brings the C library's `strlen` with it, and `str_join`'s goals, 319
+of 319 without, lose seven with it.
+
+A step of a proof is said through a macro, `CANON_WP_STEP_`, that is true for
+every reader but WP. Without it a user's program that Eva reads would show 43
+of these steps as open.
+
+Twelve lemmas lead the provers. The family `util_lemmas` has WP prove them,
+which it does not where it is given functions by name (VERIFY-388), and three
+claims that are false on purpose must stay unproved: with axioms that say too
+much they would not.
+
+### mem_move
+
+Its contract says since now that the bytes at `dest` are those that were at
+`src`, as `mem_copy`'s does since VERIFY-376: the two trims move a text within
+itself. The eleven units that include `memory.h` prove its functions again, so
+each gains four goals, one for each of its four paths; and so do the jobs of
+`7`, `9`, `10` and `11` that hold a total of theirs. Each is pinned four up, in
+both its numbers. As with VERIFY-376's twelve, one of the four is predicted to
+be Alt-Ergo's and CVC5's and not Z3's alone.
+
+### Measured first
+
+The ten families of `util/` and `util_lemmas` report and do not fail in this
+run (`measured: true`). The next record pins what they give.
+
+### Measured here
+
+With WP of Frama-C 20 and older provers than CI's, which also have a defect of
+their own on `f32` and `f64` (a type error where a contract or a check reads
+one):
+
+| family | proved | left |
+|--------|-------:|------|
+| `crc` | 290 of 296 | the overflow of a shift of an `int`, six times |
+| `parse` | 431 of 439 | two of `strtoll`'s and `strtoull`'s `errno`, which Frama-C's library does not have them write; six of `f64` |
+| `random` | 128 of 155 | 25 of `f32` and `f64`; two bounds of a rotation's count |
+| `stopwatch` | 48 of 48 | |
+| `str_view` | 278 of 282 | four of `memcmp`'s, that its bytes are initialized, which that WP cannot say |
+| `str` | 297 of 297 | |
+| `str_split` | 738 of 739 | one lemma, by a newer prover |
+| `str_join` | 319 of 319 | |
+| `cstr_join` | 324 of 325 | that the literal `""` is a C string, whose bytes WP does not read |
+| `intern` | 32 of 32 | |
+
+- No contract is vacuous: with `ensures \false` added, each of the 77 leaves a
+  goal open.
+- **Sizes**: 40 bytes more in `crc.h` on the Cortex-M0+ at `-Os` as shipped, 16
+  at the most elsewhere, for a failed check gives its line, and the lines have
+  larger numbers. None with the checks off.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| K1 | **`7`, the ten families of `util/`**: nothing refuted; of `stopwatch`, `str`, `str_join`, `str_split` and `intern` at most three goals left each; of `crc` at most 6, `parse` 8, `str_view` 4, `cstr_join` 4 and `random` 20. | a goal refuted, or more left | M: another WP, other provers, and no run on the floats' goals here |
+| K2 | **`7`, `util_lemmas`**: every lemma proved, and the three false ones not. | a lemma left, or a false one proved | M–H: each proved here by one prover or another |
+| K3 | **`4`, `6` and `7`**: each total four up as pinned, and each unproved name as before. | another total or name | H: VERIFY-376's twelve came out so |
+| K4 | **`9`, `10` and `11`**: the same, at every model, and the char probe's two legs. | another total or name | H: as VERIFY-376's |
+| K5 | **`13`**: each unit at its pins, with one name more proved by two provers, `typed_cast_mem_move_move_ensures_moved_part4`. | another name, or that one by three | M–H: `mem_copy`'s is so |
+| K6 | **`2` and `3`**: sizes, metrics, MISRA, coverage and the analyzers as pinned. | another figure | H: run here, but for Visual C++ and CodeQL |
+| K7 | **All else** as VERIFY-387 says. | another outcome | H: no line of code changes |
+
+**Not predicted**: the totals of the measured families; which goals the provers
+leave there.
+
+### What follows
+
+The families' pins, each goal left with its argument; a contract for the pool's
+table; then the review of what `util/` still lacks.
