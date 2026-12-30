@@ -14,7 +14,7 @@ name: "21 · C++"
 # and Debug with ASan and UBSan. cortex-m: the tests under QEMU on the five
 # cores of 2 · Platforms' job of that name, without exceptions, RTTI and the
 # C++ runtime, and there each must do what it does as C
-# (tools/cortexm/pins.txt). headers: each public header alone, the 76 that
+# (tools/cortexm/pins.txt). headers: each public header alone, the 77 that
 # tools/freestanding/pins.txt says a build without a C library can use built
 # that way. macos: Apple's Clang, as linux. mingw: MSYS2's GCC on Windows,
 # at C++17 and C++23, in one job, as its packages are one cache. msvc:

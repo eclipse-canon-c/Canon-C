@@ -109,7 +109,7 @@ pinned by name.
 
 - **A freestanding build allocates nothing.** `2 · Platforms`'
   `freestanding` job compiles each public header with `CANON_FREESTANDING`:
-  76 of 88 do, and each of them calls only `memops.h`'s five functions,
+  77 of 88 do, and each of them calls only `memops.h`'s five functions,
   the contract handler and the compiler's helpers (item '34, VERIFY-177 and
   VERIFY-178). The arena, the pool and the region allocate from memory the
   caller gives them once.

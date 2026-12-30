@@ -16,6 +16,10 @@
 #ifndef CANON_DATA_VEC_FMT_H
 #define CANON_DATA_VEC_FMT_H
 
+#if defined(CANON_FREESTANDING) && !defined(__FRAMAC__)
+    #error "vec_fmt.h: it formats with stringbuf_append_fmt(), which a build without a C library does not have"
+#endif
+
 #include "data/vec/vec_impl.h"
 #include "data/vec/vec_mangle.h"
 #include "data/stringbuf.h"

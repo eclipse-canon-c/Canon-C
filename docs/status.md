@@ -116,7 +116,7 @@ why, is in the job's pins file or matrix, and in its record.
 | C standards | written to C99; tested at C11, C17 and C23 too | `verification.md` |
 | In an operating system | the adapter for Eclipse ThreadX and its two examples, against ThreadX itself (since VERIFY-321): on Linux, on Windows (since VERIFY-345), under QEMU on Cortex-M, Cortex-R and RISC-V, and on several cores (since VERIFY-343); the adapter for AUTOSAR Classic against stand-ins for its headers (since VERIFY-075) | `threadx/README.md`, `autosar-classic.md` |
 | C++ | the headers in a C++ program, C++17 and later: the tests compiled as C++17, C++20 and C++23 and run, on Linux with GCC and Clang, and on Cortex-M under QEMU without the C++ runtime (since VERIFY-335), on macOS with Apple Clang and on Windows with MinGW (since VERIFY-336) and MSVC (since VERIFY-338). The proofs, MISRA and CompCert read C | `verification.md`; the README, "From C++" |
-| Without a C library | every public header compiled freestanding (`CANON_FREESTANDING`), with GCC and Clang at x86-64 and i386: 76 of 88 compile, with no heap, and what each other needs of a C library is pinned | the README, "Freestanding"; `tools/freestanding/` |
+| Without a C library | every public header compiled freestanding (`CANON_FREESTANDING`), with GCC and Clang at x86-64 and i386: 77 of 88 compile, with no heap, and what each other needs of a C library is pinned | the README, "Freestanding"; `tools/freestanding/` |
 | The README's examples | built and run as shown | `.github/workflows/README.md` |
 | The headers' examples | the 302 blocks of code in their comments, built and run, what they say they give held (since VERIFY-387) | `tools/header_examples/examples.py` |
 

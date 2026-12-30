@@ -92,6 +92,10 @@
    hashmap_range.h: a guard around the whole file dropped every map's but the
    first's without a word (VERIFY-385). */
 
+#if defined(CANON_FREESTANDING) && !defined(__FRAMAC__)
+    #error "hashmap_fmt.h: it formats with stringbuf_append_fmt(), which a build without a C library does not have"
+#endif
+
 #include "hashmap_mangle.h"
 #include "data/stringbuf.h"
 #include "core/primitives/contract.h"

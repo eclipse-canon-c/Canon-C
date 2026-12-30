@@ -2,9 +2,11 @@
 # with the ubuntu-24.04 runner's GCC 13.3 and Clang 18.1. For each public
 # header: "freestanding", when it compiles with -ffreestanding,
 # CANON_FREESTANDING and the compiler's own headers alone, at x86-64 and
-# i386; else "refused", the C library header it is refused at, and the C
+# i386; else "refused", the C library header it is refused at, or
+# own-error, an #error of its own that says what it lacks, and the C
 # library's functions its code calls, compiled hosted, beyond memops.h's
-# five and libgcc's helpers, by glibc's names ("-": none). Then the
+# five and libgcc's helpers, by glibc's names ("-": none, or not asked,
+# where it is refused at its own #error). Then the
 # compiler's helpers the freestanding headers call, by compiler and target
 # ("none": none): at i386, checked_div_u64 and checked_mod_u64 call
 # __udivdi3 and __umoddi3, and since VERIFY-311 saturating_mul_u64 calls
@@ -70,11 +72,11 @@ data/priority_queue.h              freestanding
 data/queue.h                       freestanding
 data/range.h                       freestanding
 data/stack.h                       freestanding
-data/stringbuf.h                   refused       <stdio.h>     vsnprintf
+data/stringbuf.h                   freestanding
 data/vec/vec.h                     freestanding
 data/vec/vec_decl.h                freestanding
 data/vec/vec_defn.h                freestanding
-data/vec/vec_fmt.h                 refused       <stdio.h>     vsnprintf
+data/vec/vec_fmt.h                 refused       own-error     -
 data/vec/vec_range.h               freestanding
 semantics/borrow.h                 freestanding
 semantics/diag.h                   refused       <stdio.h>     fprintf snprintf
@@ -101,7 +103,7 @@ data/hashmap/hashmap.h             freestanding
 data/hashmap/hashmap_decl.h        freestanding
 data/hashmap/hashmap_defn.h        freestanding
 data/hashmap/hashmap_range.h       freestanding
-data/hashmap/hashmap_fmt.h         refused       <stdio.h>     vsnprintf
+data/hashmap/hashmap_fmt.h         refused       own-error     -
 helpers clang i386   __divdi3 __udivdi3 __umoddi3
 helpers clang x86_64 none
 helpers gcc   i386   __ctzdi2 __divdi3 __popcountdi2 __udivdi3 __umoddi3

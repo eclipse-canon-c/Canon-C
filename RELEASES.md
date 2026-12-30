@@ -337,3 +337,8 @@ yet (the plan, above).
   every other's does: `vec_int_push_unchecked: vector is full`, where the
   message named the macro that makes the name,
   `MANGLE_VEC_PUSH_UNCHECKED(int)` (VERIFY-386).
+- **`data/stringbuf.h`** compiles without a C library (`CANON_FREESTANDING`):
+  all of it but `stringbuf_append_fmt` and `stringbuf_append_fmt_va`, which
+  need `vsnprintf`. `data/vec/vec_fmt.h` and `data/hashmap/hashmap_fmt.h`,
+  which call them, say so there with an `#error`, where the compiler named
+  `<stdio.h>` missing (VERIFY-395, the author's choice of 2026-12-30).

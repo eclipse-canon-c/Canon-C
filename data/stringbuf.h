@@ -16,9 +16,11 @@
 #ifndef CANON_DATA_STRINGBUF_H
 #define CANON_DATA_STRINGBUF_H
 
+#if !defined(CANON_FREESTANDING) || defined(__FRAMAC__)
 #include <stdarg.h>
 /* cppcheck-suppress misra-c2012-21.6 ; MISRA-DEV-016 */
 #include <stdio.h>
+#endif
 #include "core/primitives/memops.h"   /* strlen */
 
 #include "core/primitives/types.h"
@@ -116,6 +118,9 @@ extern int vsnprintf(char *s, size_t n, const char *format, va_list arg);
  * - Requires C99 or later (vsnprintf, va_copy, inline)
  * - Uses <stdarg.h>, <stdio.h>, memops.h — no Canon-C replacements exist
  * - No platform-specific code
+ * - With no C library (CANON_FREESTANDING) the two functions that format,
+ *   stringbuf_append_fmt() and stringbuf_append_fmt_va(), are not there, and
+ *   neither header is included; the rest is as it is (VERIFY-395)
  *
  * - <stdarg.h>: va_list/va_start/va_end are compiler ABI intrinsics — not a library concern
  * - <stdio.h>:  vsnprintf is the only way to implement printf-style formatting — no Canon-C substitute
@@ -767,6 +772,7 @@ static inline bool stringbuf_append_char(
     return true;
 }
 
+#if !defined(CANON_FREESTANDING) || defined(__FRAMAC__)   /* vsnprintf is the C library's */
 /**
  * @brief Appends formatted text using an existing va_list
  *
@@ -941,6 +947,7 @@ static inline CANON_PRINTF_(2, 3) bool stringbuf_append_fmt(
     va_end(args);
     return ok;
 }
+#endif
 
 /**
  * @brief Appends at most n characters from string s

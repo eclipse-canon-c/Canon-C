@@ -1235,11 +1235,16 @@ For what Canon-C intentionally omits, established C libraries exist:
 > MISRA C:2012's Directive 4.12, no dynamic memory allocation, would have
 > it.
 >
+> Nor does it format numbers: `data/stringbuf.h` has neither
+> `stringbuf_append_fmt()` nor `stringbuf_append_fmt_va()`, which are
+> `vsnprintf`'s. The rest of it is there, so a text can be built from strings,
+> views and characters (VERIFY-395).
+>
 > The job `freestanding` (`2 · Platforms`) compiles every public header
 > with `-ffreestanding`, `CANON_FREESTANDING` and the compiler's own
 > headers alone, with GCC and Clang, at x86-64 and i386, and holds what
-> it finds (`tools/freestanding/pins.txt`). 76 of the 88 compile: all of
-> `core/` and `algo/`; `semantics/` but `diag.h`; `data/` but the six
+> it finds (`tools/freestanding/pins.txt`). 77 of the 88 compile: all of
+> `core/` and `algo/`; `semantics/` but `diag.h`; `data/` but the five
 > below; and in `util/`, `crc.h`, `random.h` and `util/str/`'s five. They
 > call nothing but those five functions and the compiler's helpers: at
 > i386, `checked_div_u64` and `checked_mod_u64` call `__udivdi3` and
@@ -1248,16 +1253,16 @@ For what Canon-C intentionally omits, established C libraries exist:
 > `__popcountdi2` where the target has no popcount instruction (x86-64's
 > baseline, i386), and at i386 `bits_ctz` calls `__ctzdi2`. Link libgcc,
 > as GCC asks of a freestanding program, or, for `bits.h`, define
-> `CANON_BITS_FORCE_FALLBACK`. The other 12 need a C library: each is
-> refused at the C library header it includes, and its code calls, of
-> the C library, as the job finds it:
+> `CANON_BITS_FORCE_FALLBACK`. The other 11 need a C library: each is
+> refused at the C library header it includes, or at an `#error` that says
+> what it lacks, and its code calls, of the C library, as the job finds it:
 >
 > | headers | refused at | calls |
 > |---------|------------|-------|
 > | `data/convenience/dynvec.h` | `<stdlib.h>` | `malloc`, `realloc`, `free` |
 > | `data/convenience/smallvec.h` | `<stdlib.h>` | `malloc`, `free` |
 > | `data/convenience/dynstring.h` | `<stdlib.h>` | `malloc`, `realloc`, `free`, `vsnprintf` |
-> | `data/stringbuf.h`, `data/vec/vec_fmt.h`, `data/hashmap/hashmap_fmt.h` | `<stdio.h>` | `vsnprintf` |
+> | `data/vec/vec_fmt.h`, `data/hashmap/hashmap_fmt.h` | an `#error` | `vsnprintf`, in `stringbuf_append_fmt()` |
 > | `semantics/diag.h` | `<stdio.h>` | `fprintf`, `snprintf` |
 > | `util/log/log.h`, `util/log/log_macros.h` | `<stdio.h>` | `vfprintf`, `fputs`, `fputc`, `fflush`, `stdout`, `stderr` |
 > | `util/file.h` | `<stdio.h>` | `fopen`, `fclose`, `fread`, `fwrite`, `ferror`, `remove`, `rename`, `errno` |

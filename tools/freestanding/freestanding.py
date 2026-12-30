@@ -21,7 +21,7 @@ each compiler:
           warning flags: each pinned freestanding compiles, and the system
           headers Canon-C's files include are C99's freestanding ones; each
           other is refused, at the C library header pinned for it, which
-          the compiler does not have.
+          the compiler does not have, or at an #error of its own.
   Part 2  each freestanding one, its generic module instantiated as
           tools/size/size.py instantiates it, every function its unit
           defines kept (their addresses taken), at both targets, at -O0 and
@@ -30,7 +30,8 @@ each compiler:
           the compiler's helpers pinned for that compiler and target, and
           nothing else but the unit's own canon_tu_ functions, the hash and
           equality the hashmap's program supplies.
-  Part 3  each other one, compiled likewise but hosted, at x86-64 and -O0:
+  Part 3  each other one that stops at a missing header, compiled likewise
+          but hosted, at x86-64 and -O0:
           the C library's functions it calls, beyond the five and libgcc's
           helpers, are those pinned for it, by glibc's names (errno is
           __errno_location).
@@ -153,9 +154,12 @@ def first_error(err):
 
 
 def refused_at(err):
-    """The header a compile stopped at, missing: GCC's words, or Clang's."""
+    """The header a compile stopped at, missing: GCC's words, or Clang's; or
+    own-error, where a header of Canon-C's says that it needs the C library."""
     m = (re.search(r'fatal error: ([\w/.]+\.h): No such file or directory', err)
          or re.search(r"fatal error: '([\w/.]+\.h)' file not found", err))
+    if not m and re.search(r'error: .*which a build without a C library does not have', err):
+        return 'own-error'
     return f'<{m.group(1)}>' if m else None
 
 
@@ -269,10 +273,10 @@ def check_compiler(comp, gcc, headers, pins, tmp, cache, measured):
     fails = 0
     first = not measured['headers']
 
-    def status(h):
+    def status(h, k=0):
         if pins is not None:
-            return pins[0][h][0] if h in pins[0] else None
-        return measured['headers'][h][0]
+            return pins[0][h][k] if h in pins[0] else None
+        return measured['headers'][h][k]
 
     counts = {}
     for tname, tflags in TARGETS:
@@ -343,7 +347,7 @@ def check_compiler(comp, gcc, headers, pins, tmp, cache, measured):
     print(f'=== {comp.cc} x86_64, Part 3: what the others call of the C library, hosted ===')
     helpers = cache.setdefault('libgcc', libgcc_helpers(gcc))
     for h in headers:
-        if status(h) != 'refused':
+        if status(h) != 'refused' or status(h, 1) == 'own-error':
             continue
         if ('hosted', h) not in cache:
             cache[('hosted', h)] = defined_functions(gcc, h, tmp, False)

@@ -130,8 +130,8 @@ vec_fmt @ rv64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 1; progr
   call: Unknown: tools/eva/programs/vec_fmt.c:14 hex: precondition of stringbuf_append_fmt: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
   call: Unknown: tools/eva/programs/vec_fmt.c:29 main: precondition of stringbuf_str: sb ≡ \null ∨ (\valid_read(sb) ∧ (sb->data ≡ \null ∨ stringbuf_wf((StringBuf *)sb)))
   call: Unknown: tools/eva/programs/vec_fmt.c:30 main: precondition of stringbuf_clear: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
-  library call: Unknown: data/stringbuf.h:851 stringbuf_append_fmt_va: precondition of vsnprintf: valid_buf: \valid(s + (0 .. n - 1))
-  library call: Unknown: data/stringbuf.h:940 stringbuf_append_fmt: precondition of stringbuf_append_fmt_va: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
+  library call: Unknown: data/stringbuf.h:857 stringbuf_append_fmt_va: precondition of vsnprintf: valid_buf: \valid(s + (0 .. n - 1))
+  library call: Unknown: data/stringbuf.h:946 stringbuf_append_fmt: precondition of stringbuf_append_fmt_va: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
   library call: Unknown: vmacros/vdrivers/vec_fmt_verify.h:41 vec_int_to_stringbuf: precondition of stringbuf_append_fmt: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
 
 stringbuf @ rv64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 0; program calls: 0 invalid, 11 unknown; library calls: 0 invalid, 1 unknown; checks not confirmed at lines 26,27,28,29,34; preconditions 105/12/0; functions 43/178
@@ -146,7 +146,7 @@ stringbuf @ rv64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5}; alarms 0; pro
   call: Unknown: tools/eva/programs/stringbuf.c:33 main: precondition of stringbuf_buffer_as_borrowed_bytes: sb ≡ \null ∨ (\valid_read(sb) ∧ (sb->data ≡ \null ∨ stringbuf_wf((StringBuf *)sb)))
   call: Unknown: tools/eva/programs/stringbuf.c:36 main: precondition of stringbuf_truncate: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
   call: Unknown: tools/eva/programs/stringbuf.c:49 main: precondition of stringbuf_append: sb_ok: sb ≡ \null ∨ stringbuf_ok(sb)
-  library call: Unknown: data/stringbuf.h:672 stringbuf_append: precondition of stringbuf_append_bytes: wf: stringbuf_wf(sb)
+  library call: Unknown: data/stringbuf.h:677 stringbuf_append: precondition of stringbuf_append_bytes: wf: stringbuf_wf(sb)
 
 stack @ rv64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 60/0/0; functions 37/213
 
