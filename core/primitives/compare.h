@@ -170,11 +170,13 @@ typedef int (*algo_cmp_fn)(const void* a, const void* b, void* ctx);
 typedef bool (*algo_pred_fn)(const void* elem, void* ctx);
 
 /* What a callback answers, for the contracts of algo/: a predicate and a
- * comparator that write nothing, each a function of the memory it is called
- * in, and of nothing else. */
+ * comparator that write nothing, each a function of the bytes of the elements
+ * it is given and of its context, which nothing here writes. */
 /*@ axiomatic AlgoCallbacks {
-      predicate algo_matches{L}(algo_pred_fn pred, char* elem, char* ctx);
-      logic integer algo_order{L}(algo_cmp_fn cmp, char* a, char* b, char* ctx);
+      // the size of the elements that a callback reads: its answer is of their bytes as they are then
+      logic integer algo_any_size;
+      predicate algo_matches{L}(algo_pred_fn pred, char* elem, char* ctx) reads elem[0 .. algo_any_size - 1];
+      logic integer algo_order{L}(algo_cmp_fn cmp, char* a, char* b, char* ctx) reads a[0 .. algo_any_size - 1], b[0 .. algo_any_size - 1];
     }
     // the i-th of the elements of size bytes at base
     logic char* algo_at(void* base, integer i, integer size) = (char*)base + i * size;

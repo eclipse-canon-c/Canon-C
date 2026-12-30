@@ -222,10 +222,12 @@
 CANON_COPYABLE_(type) \
 /*@ requires algo_span(sv.ptr, sv.len, sizeof(*sv.ptr)); \
     requires sv.len == 0 || \valid((char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1)); \
-    requires CANON_WP_CMP_IS_(cmp); \
+    requires CANON_WP_CMP_IS_(cmp) && CANON_WP_SAYS_(sizeof(*sv.ptr) == algo_any_size); \
     requires temp == \null || temp_cap < sv.len || sv.len == 0 || (\valid((char*)temp + (0 .. sv.len * sizeof(*sv.ptr) - 1)) && \separated((char*)temp + (0 .. sv.len * sizeof(*sv.ptr) - 1), (char*)sv.ptr + (0 .. sv.len * sizeof(*sv.ptr) - 1))); \
     assigns ((char*)sv.ptr)[0 .. sv.len * sizeof(*sv.ptr) - 1], \
-            ((char*)temp)[0 .. (temp == \null || temp_cap < sv.len || sv.len < 16 ? 0 : sv.len * sizeof(*sv.ptr)) - 1]; */ \
+            ((char*)temp)[0 .. (temp == \null || temp_cap < sv.len || sv.len < 16 ? 0 : sv.len * sizeof(*sv.ptr)) - 1]; \
+    ensures ordered: \forall integer j; 0 < j < sv.len ==> algo_order(cmp, algo_at(sv.ptr, j - 1, sizeof(*sv.ptr)), algo_at(sv.ptr, j, sizeof(*sv.ptr)), (char*)ctx) <= 0; \
+    ensures shuffled: CANON_WP_SAYS_(algo_shuffled{Pre, Post}((char*)sv.ptr, 0, sv.len, sizeof(*sv.ptr))); */ \
 static inline void ALGO_SORT_SLICE_FN(type)( \
     borrowed(slice_##type)  sv, \
     borrowed(algo_cmp_fn)   cmp, \

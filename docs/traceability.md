@@ -1332,8 +1332,9 @@ takes what they call by its contract. They are not in the total above:
 | -CC, map | 4 | 117 | 113 (96.58%) | 4 | VERIFY-370/374/383 |
 | -CC, reverse | 4 | 178 | 177 (99.44%) | 1 | VERIFY-370/374/380/381 |
 | -CC, search | 11 | 281 | 278 (98.93%) | 3 | VERIFY-370/374/385/386 |
-| -CC, sort | 8 | 464 | 461 (99.35%) | 3 | VERIFY-370/374 |
+| -CC, sort | 8 | measured: 464 before VERIFY-388 | 461 | 3 | VERIFY-370/374/388 |
 | -CC, unique | 2 | 107 | 106 (99.07%) | 1 | VERIFY-370/374/379 |
+| -CC, counted | 1 | measured: new in VERIFY-388 | — | — | VERIFY-388 |
 
 *Brought to the pins again 2026-12-29 (VERIFY-386, what VERIFY-385's push
 measured).* Four rows move: pool.h, 4118 obligations to 4087 and 34 unproved to

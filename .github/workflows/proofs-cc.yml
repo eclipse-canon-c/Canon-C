@@ -58,10 +58,7 @@ on:
       - 'data/**'
       - 'algo/**'
       - 'vmacros/vdrivers/*_cc_experiment.h'
-      - 'vmacros/vdrivers/algo_kept_lemmas.h'
-      - 'vmacros/vdrivers/algo_lemmas.h'
-      - 'vmacros/vdrivers/algo_mapped_lemmas.h'
-      - 'vmacros/vdrivers/algo_reversed_lemmas.h'
+      - 'vmacros/vdrivers/algo_*.h'
       - 'vmacros/vdrivers/any_all_verify.h'
       - 'vmacros/vdrivers/filter_verify.h'
       - 'vmacros/vdrivers/find_verify.h'
@@ -214,7 +211,11 @@ jobs:
           # reverse, whose contract says since VERIFY-380 where each element
           # is, is held to what VERIFY-381's run gave (VERIFY-383). map and
           # fold, whose contracts say since VERIFY-383 what they make, are held
-          # to what its run gave (VERIFY-384).
+          # to what its run gave (VERIFY-384). The sorts say since VERIFY-388
+          # that they leave the array in order, with the elements it had:
+          # sort is measured again, its gate reports and does not fail.
+          # counted, measured too, proves the one fact on counts that sort's
+          # lemmas take as an axiom, by a loop.
           - { family: any_all, driver: any_all_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "96 / 100", unproved: 4, fct: "algo_any,algo_all,algo_any_slice_int,algo_all_slice_int" }
           - { family: filter, driver: filter_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "144 / 146", unproved: 2, fct: "algo_filter,algo_filter_slice_int" }
           - { family: find, driver: find_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "152 / 159", unproved: 7, fct: "algo_find,algo_find_slice_int,algo_find_index_slice_int" }
@@ -223,9 +224,16 @@ jobs:
           # search: as VERIFY-385's push measured, algo_equal_range keeping both
           # answers before it stores either (276 / 279 before).
           - { family: search, driver: search_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "278 / 281", unproved: 3, fct: "algo_lower_bound_,algo_lower_bound,algo_upper_bound,algo_find_sorted,algo_binary_search,algo_equal_range,algo_lower_bound_slice_int,algo_upper_bound_slice_int,algo_find_sorted_slice_int,algo_binary_search_slice_int,algo_equal_range_slice_int" }
-          - { family: sort, driver: sort_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "461 / 464", unproved: 3, fct: "algo_sort_swap_,algo_insertion_sort_range_,algo_merge_,algo_merge_sort_range_,algo_sort,algo_is_sorted,algo_sort_slice_int,algo_is_sorted_slice_int" }
+          - { family: sort, driver: sort_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 3, fct: "algo_sort_swap_,algo_insertion_sort_range_,algo_merge_,algo_merge_sort_range_,algo_sort,algo_is_sorted,algo_sort_slice_int,algo_is_sorted_slice_int" }
           - { family: unique, driver: unique_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "106 / 107", unproved: 1, fct: "algo_unique,algo_unique_slice_int" }
           - { family: fold, driver: fold_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "49 / 51", unproved: 2, fct: "algo_fold_slice_int,algo_fold_result_slice_int" }
+          - { family: counted, driver: algo_counted_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "algo_counted_alike" }
+          # lemmas (VERIFY-388): WP proves no lemma where -wp-fct names
+          # functions, as for each module of algo/ above, and uses each all the
+          # same. This proves them, every *_lemmas.h of vmacros/vdrivers/, on a
+          # file that includes them, asking WP for lemmas alone (prop). Two
+          # more are false on purpose, and must stay unproved.
+          - { family: lemmas, driver: algo_lemmas_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 2, prop: "@lemma" }
     steps:
       - uses: actions/checkout@v6
 
@@ -248,12 +256,22 @@ jobs:
             echo "      The instrument is not measuring what it claims to; stop."
             exit 1
           fi
+          # The family that asks for lemmas asks for all there are (VERIFY-388).
+          if [ -n "${{ matrix.prop }}" ]; then
+            for F in vmacros/vdrivers/*_lemmas.h; do
+              if ! grep -qF "#include \"${F}\"" "${DRV}"; then
+                echo "FAIL: ${DRV} does not include ${F}, whose lemmas no job proves."
+                exit 1
+              fi
+            done
+          fi
           echo "CONTROL ESTABLISHED — the comparison below is meaningful."
 
       - name: "WP under -CC: ${{ matrix.family }} (macro-body contracts, bare driver)"
         shell: bash
         env:
           WP_FCT: ${{ matrix.fct }}
+          WP_PROP: ${{ matrix.prop }}
         run: |
           eval $(opam env --switch=frama-c)
           set +e
@@ -263,6 +281,7 @@ jobs:
             -wp-timeout 120 \
             -wp-split \
             ${WP_FCT:+-wp-fct "${WP_FCT}"} \
+            ${WP_PROP:+-wp-prop "${WP_PROP}"} \
             -cpp-extra-args=" \
               -CC \
               -I core/primitives \

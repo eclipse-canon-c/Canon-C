@@ -884,8 +884,12 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
     (`compare.h`, `map_impl.h`, `fold.h` and the drivers of `algo/`), and that
     a mapping's result is made of its element's bytes and of the context
     pointer, an axiom of `map_impl.h` (VERIFY-383), which says what the `reads`
-    clause of the same function says and WP does not use. A function that does
-    otherwise, one that counts its own calls say, is outside these proofs.
+    clause of the same function says and WP does not use. The sorts' proof
+    says two things more, axioms of `sort_impl.h` (VERIFY-388): that a
+    comparator's answer is made of the two elements' bytes and of the context
+    pointer, and that one which puts an element after another does not put the
+    other after the one. A function that does otherwise, one that counts its
+    own calls say, is outside these proofs.
 
 None of these tools is itself formally verified. No proof checks Frama-C,
 WP, Why3 or the provers against a semantics of C or of logic. Coq's kernel,
@@ -6858,7 +6862,7 @@ discipline) recorded for deque.
 | map | 4 | 113/117 | the whole result: element i is what the mapping makes of element i | 4/4 |
 | reverse | 4 | 177/178 | the whole result: element i after is element len - 1 - i before; and whether an array is a palindrome | 12/12 |
 | search | 11 | 278/281 | the answers: the bounds, the match, the range of equal elements | 20/20 |
-| sort | 8 | 461/464 | what it reads and writes, not the order it leaves; and whether an array is sorted | 40/40 |
+| sort | 8 | measured: 461/464 before VERIFY-388 | the array in order, no element after the next, with the elements it had, each as many times; not that equal ones keep their order; and whether an array is sorted | 40/40 |
 | unique | 2 | 106/107 | how many elements it keeps, each a copy of an input element at its own index or a later one; not which | 8/8 |
 
 Forty functions: the 21 generic ones of eight `*_impl.h` files, for elements of
@@ -6871,9 +6875,11 @@ and of the context (VERIFY-383). Each module has a driver,
 `vmacros/vdrivers/<module>_verify.h`, and a family of its name in
 `7 · Proofs: -CC`, which holds it to its pin (VERIFY-375). What is left is
 argued there and in VERIFY-371: 23 calls of a callback, whose pointer WP cannot
-say is a function, and `algo_find`'s four of `mem_copy`. The contract of
-`algo_sort` does not state yet that it leaves the array in order, with the
-elements it had.
+say is a function, and `algo_find`'s four of `mem_copy`. `algo_sort` states
+since VERIFY-388 that it leaves the array in order, with the elements it had,
+which its run there measures first. The lemmas that these proofs use, WP proves
+only where it is asked for them, and no job did until VERIFY-388: the family
+`lemmas` below does.
 
 **By the other tools.** CBMC checks each function's whole result, the contents
 that the contracts leave out with it: the generic ones on arrays of up to 5
@@ -6890,8 +6896,9 @@ What `7 · Proofs: -CC` proves beside `algo/`: the contracts written in the
 bodies of macros, through drivers that use the macro and add no contract
 (VERIFY-025). The first seven prove again, from the macro, what a driver of `4`
 to `6` proves from contracts of its own, or the macro's functions that no other
-job proves; the last two run WP on the functions they name alone. The names
-left unproved are in `vmacros/vdrivers/cc_pins/`.
+job proves; `vec_slice` and `pq` run WP on the functions they name alone. The
+last two are of `algo/`'s proofs, no function of the library's in them. The
+names left unproved are in `vmacros/vdrivers/cc_pins/`.
 
 | Family | Functions | Proved | What it proves |
 |--------|-----------|-------:|----------------|
@@ -6904,6 +6911,8 @@ left unproved are in `vmacros/vdrivers/cc_pins/`.
 | vec_struct | 37 | 5564/5633 | the vector and Option at a struct of 16 bytes (VERIFY-037, VERIFY-038) |
 | vec_slice | 3 | 83/84 | `DEFINE_VEC_SLICE`'s views at `int` (VERIFY-369) |
 | pq | 17 | 215/223 | `DEFINE_PRIORITY_QUEUE`'s typed functions at `int` (VERIFY-369) |
+| counted | 1 | measured | that equal elements are counted alike, which the sorts' lemmas take as an axiom: by a loop, in a function that nothing calls (VERIFY-388) |
+| lemmas | none | measured | every lemma that `algo/`'s families use; and that two claims false on purpose are not proved (VERIFY-388) |
 
 ### util/ (tested, not proved)
 

@@ -2,9 +2,7 @@
  * (VERIFY-380). The predicates are compare.h's; every lemma is proved.
  */
 /*@
-    // a run of bytes and the run after it: across the two ways to name a byte
-    lemma algo_place_one{L}: \forall char* b, char* q, integer x, i;
-      algo_place(q, b, x) ==> \at(q[i], L) == \at(b[x + i], L);
+    // a run of bytes and the run after it: across the two ways to name a byte (algo_place_one, algo_place_lemmas.h)
     lemma algo_place_byte{L}: \forall char* b, char* q, integer x, k;
       algo_place(q, b, x) ==> \at(q[k - x], L) == \at(b[k], L);
     lemma algo_copied_byte{L1, L2}: \forall char* a, char* b, char* p, char* q, integer x, n, k;

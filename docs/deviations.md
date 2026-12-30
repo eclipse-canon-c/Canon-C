@@ -82586,6 +82586,10 @@ earlier commit: `1` #198, `2` #285, `3` #204, `4` #171, `5` #173, `6` #179,
 | Q6 | **MATCH.** As pinned; E-ACSL instruments and runs its 12 programs. |
 | Q7 | **MISS.** In `2`, `metrics` and `embedded` failed: nine functions of `algo/` have two or three statements fewer, and five headers other sizes, the most 12 bytes and 21 tokens. The rest as at the baseline. |
 
+> **Correction (2026-12-30, VERIFY-388).** CI does not prove the lemmas: WP
+> proves none where `-wp-fct` names functions, as `7` does for `algo/`, and uses
+> them all the same. The family `lemmas` of `7` asks for each since VERIFY-388.
+
 Six of seven. The rewrites named an address in a variable, which changes a
 function's statements and, a little, its code, and `tools/metrics/pins.txt`
 and `tools/size/pins.txt` hold both. Neither was run before the push. A change
@@ -82969,6 +82973,10 @@ not `cc-algo`, as VERIFY-371's tables say, but the family of their module:
   older test, had three findings more, in `hashmap_impl.h` and `checked.h`;
   they did not come back, there or in twelve runs of those two tests alone.
 - `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+> **Correction (2026-12-30, VERIFY-388).** CI does not prove the lemmas: WP
+> proves none where `-wp-fct` names functions, as `7` does for `algo/`, and uses
+> them all the same. The family `lemmas` of `7` asks for each since VERIFY-388.
 
 ### Predictions
 
@@ -83426,6 +83434,10 @@ last. It started twenty workflows, all green, and none at an earlier commit:
 | Z6 | **MATCH.** As pinned. |
 | Z7 | **MATCH.** As at the baseline. |
 
+> **Correction (2026-12-30, VERIFY-388).** CI does not prove the lemmas: WP
+> proves none where `-wp-fct` names functions, as `7` does for `algo/`, and uses
+> them all the same. The family `lemmas` of `7` asks for each since VERIFY-388.
+
 Six of seven.
 
 **Closed.**
@@ -83476,6 +83488,10 @@ Six of seven.
   MISRA's scan: as pinned.
 - filter's and reverse's tests as C99, C++11 and C++20: pass.
 - `8`'s steps at a commit of this push: 30 steps, 0 failed.
+
+> **Correction (2026-12-30, VERIFY-388).** CI does not prove the lemmas: WP
+> proves none where `-wp-fct` names functions, as `7` does for `algo/`, and uses
+> them all the same. The family `lemmas` of `7` asks for each since VERIFY-388.
 
 ### Predictions
 
@@ -83590,6 +83606,10 @@ or its record; and the coverage tables, which no pin holds.
 - Eva's `algo`, `size.py`, `metrics.py` and MISRA's scan: as pinned. reverse's
   tests as C99 and C++20: pass.
 - `8`'s steps at a commit of this push: 31 steps, 0 failed.
+
+> **Correction (2026-12-30, VERIFY-388).** CI does not prove the lemmas: WP
+> proves none where `-wp-fct` names functions, as `7` does for `algo/`, and uses
+> them all the same. The family `lemmas` of `7` asks for each since VERIFY-388.
 
 ### Predictions
 
@@ -83827,6 +83847,10 @@ bytes, and it needs none.
 - Eva's `algo` at x86_64 and msvc_x86_64: 293 preconditions, all valid, 292
   before; the rest as pinned.
 - map's and fold's tests, in 138 builds: pass.
+
+> **Correction (2026-12-30, VERIFY-388).** CI does not prove the lemmas: WP
+> proves none where `-wp-fct` names functions, as `7` does for `algo/`, and uses
+> them all the same. The family `lemmas` of `7` asks for each since VERIFY-388.
 
 ### Predictions
 

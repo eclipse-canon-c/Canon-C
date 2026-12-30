@@ -13,4 +13,8 @@ DEFINE_SLICE(int)
 #include "vmacros/vdrivers/algo_lemmas.h"
 
 #include "algo/sort/sort.h"
+#include "vmacros/vdrivers/algo_place_lemmas.h"
+#include "vmacros/vdrivers/algo_sorted_lemmas.h"
+#include "vmacros/vdrivers/algo_kept_lemmas.h"
+#include "vmacros/vdrivers/algo_reversed_lemmas.h"
 DEFINE_ALGO_SORT(int)

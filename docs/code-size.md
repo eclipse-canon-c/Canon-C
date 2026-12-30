@@ -230,7 +230,7 @@ below are in bytes, at `-Os` as shipped unless the column says otherwise.
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 47,086 | 31,940 | 64,976 | 46,514 |
+| cortex-m0plus | 47,102 | 31,940 | 64,984 | 46,514 |
 | cortex-m4 | 46,414 | 31,858 | 61,990 | 44,892 |
 | rv32imac | 55,310 | 36,738 | 75,758 | 52,790 |
 
@@ -261,7 +261,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `algo/map/map.h` | 4 | 604 | 592 | 786 | 202 | 620 | 7,854 |
 | `algo/reverse/reverse.h` | 4 | 472 | 452 | 588 | 200 | 600 | 10,794 |
 | `algo/search/search.h` | 11 | 1,454 | 1,390 | 1,688 | 534 | 2,042 | 11,115 |
-| `algo/sort/sort.h` | 8 | 1,038 | 1,044 | 1,402 | 782 | 2,252 | 11,520 |
+| `algo/sort/sort.h` | 8 | 1,054 | 1,044 | 1,402 | 782 | 2,252 | 11,520 |
 | `algo/unique/unique.h` | 2 | 280 | 268 | 370 | 130 | 308 | 10,517 |
 | `core/arena.h` | 22 | 1,034 | 982 | 1,266 | 428 | 1,438 | 9,157 |
 | `core/memory.h` | 27 | 1,332 | 1,200 | 1,592 | 660 | 1,388 | 7,470 |

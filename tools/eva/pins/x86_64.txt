@@ -28,7 +28,9 @@
 # algo.c's block is VERIFY-372's prediction: measured here with Frama-C 25 at
 # x86_64, msvc_x86_64 and ppc_32, and the same at the other seven models; with one
 # precondition more since VERIFY-383, that algo_map's two arrays do not overlap,
-# valid at its call: measured so at x86_64 and msvc_x86_64.
+# valid at its call: measured so at x86_64 and msvc_x86_64; and one more since
+# VERIFY-388, that algo_merge_ is given two runs in order, which is WP's to
+# check and true for Eva: measured so at those two and at ppc_32.
 # VERIFY-385's prediction: ptr.c's, arena.c's, diag.c's and vec_fmt.c's library calls
 # where that record's changes moved their lines; pool.c's too, with three
 # preconditions and a function fewer, for pool_reset leaves the arena alone; and
@@ -174,4 +176,4 @@ hashmap @ x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 16
 
 saturating @ x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; functions 31/31
 
-algo @ x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 293/0/0; functions 35/167
+algo @ x86_64: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 294/0/0; functions 35/167
