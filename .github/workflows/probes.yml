@@ -81,6 +81,7 @@ on:
       - 'semantics/**'
       - 'data/**'
       - 'algo/**'
+      - 'util/**'
   workflow_dispatch:
 
 permissions:
@@ -722,9 +723,9 @@ jobs:
   # each by frama-c-arena's command.
   #
   # PINNED at phase B's runs 2 and 3 (VERIFY-060), with
-  # VERIFY-376's 12 goals more: at x86_64 with char
-  # unsigned, 3551 / 3582, the two goals proved; at AArch64 with char signed,
-  # 3549 / 3582, both unproved. The verdict step prints MATCH or MISS for the
+  # VERIFY-376's 12 goals and VERIFY-390's 4 more: at x86_64 with char
+  # unsigned, 3555 / 3586, the two goals proved; at AArch64 with char signed,
+  # 3553 / 3586, both unproved. The verdict step prints MATCH or MISS for the
   # line and for the two goals, and exits 0 only if both match. A red run
   # means the two goals no longer follow char: read the log and record it.
   # -------------------------------------------------------------------------
@@ -739,8 +740,8 @@ jobs:
       fail-fast: false
       matrix:
         control:
-          - { name: x86_64_unsigned_char, frama_c_model: x86_64, file: "",                                             char: unsigned, proved: "3551 / 3582", two: proved }
-          - { name: aarch64_signed_char,  frama_c_model: "",     file: tools/machdeps/machdep_aarch64_linux_gnu.yaml, char: signed,   proved: "3549 / 3582", two: unproved }
+          - { name: x86_64_unsigned_char, frama_c_model: x86_64, file: "",                                             char: unsigned, proved: "3555 / 3586", two: proved }
+          - { name: aarch64_signed_char,  frama_c_model: "",     file: tools/machdeps/machdep_aarch64_linux_gnu.yaml, char: signed,   proved: "3553 / 3586", two: unproved }
     steps:
       - uses: actions/checkout@v6
       - uses: ./.github/actions/framac-setup

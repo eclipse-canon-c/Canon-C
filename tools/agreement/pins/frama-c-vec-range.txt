@@ -7,6 +7,7 @@
 # measured it (9 · Probes #25): Alt-Ergo alone now proves invariant 5's parts 3 and 4 in
 # under a second, so they are not slow; kept is proved by all three, Alt-Ergo alone in 37 s.
 # VERIFY-377: three goals of VERIFY-376's contracts, as #59 found them at bece4c6.
+# VERIFY-390: one goal of mem_move's contract, predicted from mem_copy's.
 one Alt-Ergo typed_cast_vec_int_extend_from_range_ensures_fits_ok_part10
 one Alt-Ergo typed_cast_vec_int_extend_from_range_loop_invariant_5_preserved_part3
 one Alt-Ergo typed_cast_vec_int_extend_from_range_loop_invariant_5_preserved_part4
@@ -27,6 +28,7 @@ one Z3 typed_cast_range_skip_advance_ensures_skip_count_part12
 one Z3 typed_cast_range_skip_advance_ensures_skip_inside_part04
 two Alt-Ergo+CVC5 typed_cast_mem_is_all_loop_invariant_2_preserved
 two Alt-Ergo+CVC5 typed_cast_mem_copy_copy_ensures_copied_part4
+two Alt-Ergo+CVC5 typed_cast_mem_move_move_ensures_moved_part4
 two Alt-Ergo+CVC5 typed_cast_mem_swap_swap_ensures_a_was_b_part4
 two Alt-Ergo+CVC5 typed_cast_mem_swap_swap_ensures_b_was_a_part4
 two Alt-Ergo+CVC5 typed_cast_mem_zero_zero_ensures_zeroed_part3

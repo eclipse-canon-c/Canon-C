@@ -150,9 +150,10 @@ CLAUSE_RE = re.compile(r"^(?:check\s+|admit\s+)?(" + "|".join(
     c.replace(" ", r"\s+") for c in sorted(ACSL_CLAUSES, key=len, reverse=True)) + r")\b")
 
 def acsl_blocks(text):
-    """ACSL annotation bodies, with comments inside them removed."""
+    """ACSL annotation bodies, with comments inside them removed, and character
+    constants: the '\\n' of one is no word of ACSL's."""
     blocks = re.findall(r"/\*@(.*?)\*/", text, re.S) + re.findall(r"//@([^\n]*)", text)
-    return [re.sub(r"//[^\n]*", "", b) for b in blocks]
+    return [re.sub(r"//[^\n]*|'\\.'", "", b) for b in blocks]
 
 def acsl_features(text):
     feats = set()

@@ -223,15 +223,18 @@ which reads by one path, is 102 to 144 fewer, and 456 to 472 at `-O2`. No other
 row moves by more than 28 at `-Os`. All headers together are 910 to 1,010 bytes
 more at `-Os` as shipped, and 170 at the most with the checks off. VERIFY-386
 moved `file.h` alone: it stores one `'\0'` more, for an analyzer that does not
-see the first, 16 bytes at the most. The figures
+see the first, 16 bytes at the most. VERIFY-390's contracts in `util/` moved four
+rows by their lines alone, as shipped on the two Cortex-Ms: `crc.h` 40 bytes more
+at `-Os` on the Cortex-M0+, whose thirteen checks past line 510 take one
+instruction more, and 16 at the most in every other figure. The figures
 below are in bytes, at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 47,102 | 31,940 | 64,984 | 46,514 |
-| cortex-m4 | 46,414 | 31,858 | 61,990 | 44,892 |
+| cortex-m0plus | 47,158 | 31,940 | 65,016 | 46,514 |
+| cortex-m4 | 46,434 | 31,858 | 62,002 | 44,892 |
 | rv32imac | 55,310 | 36,738 | 75,758 | 52,790 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
@@ -302,16 +305,16 @@ turn it off with `CANON_NO_REQUIRE`.
 | `semantics/error.h` | 4 | 302 | 326 | 390 | 326 | 310 | 373 |
 | `semantics/option/option.h` | 16 | 542 | 608 | 590 | 450 | 644 | 1,136 |
 | `semantics/result/result.h` | 17 | 698 | 760 | 560 | 566 | 804 | 1,527 |
-| `util/crc.h` | 31 | 1,890 | 1,860 | 2,314 | 696 | 2,888 | 2,960 |
+| `util/crc.h` | 31 | 1,930 | 1,864 | 2,314 | 696 | 2,888 | 2,960 |
 | `util/file.h` | 7 | 1,000 | 930 | 1,238 | 694 | 1,326 | 12,297 |
 | `util/log/log.h` | 5 | 282 | 298 | 346 | 298 | 572 | 1,978 |
 | `util/log/log_macros.h` | 0 | 0 | 0 | 0 | 0 | 0 | 1,978 |
 | `util/parse.h` | 57 | 2,988 | 3,132 | 3,414 | 2,438 | 3,208 | 4,097 |
 | `util/random.h` | 8 | 932 | 920 | 1,374 | 680 | 1,820 | 1,276 |
 | `util/str/intern.h` | 6 | 674 | 706 | 892 | 434 | 1,220 | 11,169 |
-| `util/str/str.h` | 29 | 1,690 | 1,728 | 2,134 | 966 | 2,362 | 9,903 |
-| `util/str/str_join.h` | 3 | 872 | 824 | 1,088 | 414 | 1,228 | 11,022 |
-| `util/str/str_split.h` | 5 | 638 | 630 | 804 | 430 | 792 | 12,996 |
+| `util/str/str.h` | 29 | 1,694 | 1,732 | 2,134 | 966 | 2,362 | 9,903 |
+| `util/str/str_join.h` | 3 | 880 | 832 | 1,088 | 414 | 1,236 | 11,022 |
+| `util/str/str_split.h` | 5 | 642 | 634 | 804 | 430 | 796 | 12,996 |
 | `util/str/str_view.h` | 5 | 272 | 272 | 336 | 238 | 424 | 8,627 |
 | Option<usize>, shared | 16 | 542 | 608 | 600 | 450 | 644 | – |
 | Result<_Bool, Error>, shared | 17 | 604 | 608 | 640 | 410 | 640 | – |

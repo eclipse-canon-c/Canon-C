@@ -13,7 +13,7 @@ reads both:
 - docs/verification.md: the table at the top; the row of each unit in the
   roadmap; the row of each -CC family, algo/'s nine among them;
 - docs/traceability.md: the proof table's rows and total, and its rows of
-  the families that prove macros' contracts;
+  the families that prove macros' contracts, and those of util/'s headers;
 - docs/vmacros.md: the status table's row of each driver;
 - docs/code-size.md: the rows of its two tables, as `size.py table` prints
   them;
@@ -250,6 +250,12 @@ def family_rows(where, table, fam, names):
             same(where, f"{name}'s goals", pair(r[2]), pin)
 
 
+# util/'s headers, and the families that prove each (VERIFY-390).
+UTIL = {'str/str_view.h': ['str_view'], 'str/str.h': ['str'], 'str/str_split.h': ['str_split'],
+        'str/str_join.h': ['str_join', 'cstr_join'], 'str/intern.h': ['intern'], 'crc.h': ['crc'],
+        'parse.h': ['parse'], 'random.h': ['random'], 'stopwatch.h': ['stopwatch']}
+
+
 def verification(unit, count, fam):
     page = 'docs/verification.md'
     top = tables(page, '## Overview', 'Metric')
@@ -273,7 +279,12 @@ def verification(unit, count, fam):
                  (p + BY_COQ.get(job, 0), n))
     family_rows(page, tables(page, '### algo/', 'Module'), fam, ALGO)
     family_rows(page, tables(page, '### The -CC families', 'Family'), fam,
-                [f for f in fam if f not in ALGO])
+                [f for f in fam if f not in ALGO and f not in sum(UTIL.values(), [])])
+    # A header of util/ that two families prove has their sum, or is measured.
+    whole = {h: (None if any(fam[f][0] is None for f in fs)
+                 else tuple(sum(fam[f][0][k] for f in fs) for k in (0, 1)),
+                 sum((fam[f][1] for f in fs), [])) for h, fs in UTIL.items()}
+    family_rows(page, tables(page, '### util/', 'Header'), whole, UTIL)
 
 
 def traceability(unit, count, fam):
@@ -378,8 +389,8 @@ def mcdc():
     for r in tables(page, '### algo/', 'Module'):
         same(page, f"algo/{r[0]}'s MC/DC", pair(r[-1]), of(r[0], f'algo/{r[0]}/{r[0]}_impl.h'))
     for r in tables(page, '### util/', 'Header'):
-        if r[1] != '—':
-            same(page, f"util/{r[0]}'s MC/DC", pair(r[1]), of(r[0], f'util/{r[0]}'))
+        if r[3] != '—':
+            same(page, f"util/{r[0]}'s MC/DC", pair(r[3]), of(r[0], f'util/{r[0]}'))
 
     page = 'docs/vmacros.md'
     for row in re.findall(r'^\|.*$', read(page), re.M):

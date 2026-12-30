@@ -560,6 +560,8 @@ static inline void mem_copy(void* dest, const void* src, usize size) {
   behavior move:
     assumes dest != \null && src != \null && size > 0;
     assigns ((char *)dest)[0 .. size - 1];
+    ensures moved: \forall integer k; 0 <= k < size ==>
+      ((char *)dest)[k] == \old(((char *)src)[k]);
 
   complete behaviors;
   disjoint behaviors;

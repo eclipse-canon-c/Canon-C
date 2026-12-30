@@ -1294,31 +1294,38 @@ and after the paragraphs below say where a reading here no longer holds.
 | compare.h's order | — |            3156 | 3156 (100.00%) | 0       | VERIFY-084   |
 | ptr.h      | 21        |              1972 | 1966 (99.70%) | 6        | VERIFY-006/23/58/59 |
 | slice.h    | 22        |               398 | 390 (97.99%) | 8        | VERIFY-007/12 |
-| memory.h   | 27        |              2899 | 2868 (98.93%) | 31       | VERIFY-008/12/23/58/59/376 |
-| arena.h    | 22        |              3582 | 3549 (99.08%) | 33       | VERIFY-009/12/23/33/58/59/376 |
-| pool.h     | 21        |              4087 | 4054 (99.19%) | 33       | VERIFY-010/12/23/33/58/59/363/376/385/386 |
-| region.h   | 12        |              3768 | 3731 (99.02%) | 37       | VERIFY-011/12/23/33/58/59/376/385/386 |
+| memory.h   | 27        |              2903 | 2872 (98.93%) | 31       | VERIFY-008/12/23/58/59/376/390 |
+| arena.h    | 22        |              3586 | 3553 (99.08%) | 33       | VERIFY-009/12/23/33/58/59/376/390 |
+| pool.h     | 21        |              4091 | 4058 (99.19%) | 33       | VERIFY-010/12/23/33/58/59/363/376/385/386/390 |
+| region.h   | 12        |              3772 | 3735 (99.02%) | 37       | VERIFY-011/12/23/33/58/59/376/385/386/390 |
 | error.h    | 4         |                67 | 67 (100.00%) | 0        | VERIFY-013/173 |
 | option     | 16        |               228 | 222 (97.37%) | 6        | VERIFY-014   |
 | result     | 17        |               213 | 207 (97.18%) | 6        | VERIFY-015   |
 | borrow.h   | 24        |              2465 | 2451 (99.43%) | 14       | VERIFY-016   |
 | diag.h     | 13        |              3090 | 3090 (100.00%) | 0        | VERIFY-017/73/87/173/195/196/385/386 |
-| vec        | 37        |              5610 | 5517 (98.34%) | 93       | VERIFY-018/23/33/40/58/59/62/173/376 |
+| vec        | 37        |              5614 | 5521 (98.34%) | 93       | VERIFY-018/23/33/40/58/59/62/173/376/390 |
 | deque      | 24        |              1667 | 1655 (99.28%) | 12       | VERIFY-019/40/62/173 |
-| bitset     | 32        |              5095 | 5021 (98.55%) | 74       | VERIFY-020/23/40/58/59/376/385/386 |
+| bitset     | 32        |              5099 | 5025 (98.55%) | 74       | VERIFY-020/23/40/58/59/376/385/386/390 |
 | lifetime.h | 1         |                 4 | 4 (100.00%)  | 0        | VERIFY-021   |
-| priority_queue.h | 24  |              4792 | 4754 (99.21%) | 38       | VERIFY-022/40/58/59/173/362/365/376 |
+| priority_queue.h | 24  |              4796 | 4758 (99.21%) | 38       | VERIFY-022/40/58/59/173/362/365/376/390 |
 | range.h    | 15        |              2652 | 2644 (99.70%) | 8        | VERIFY-028/29/30 |
-| stringbuf.h | 29       |              4858 | 4821 (99.24%) | 37       | VERIFY-031..35, 58, 59, 376 |
-| vec_range.h | 1        |              5242 | 5197 (99.14%) | 45       | VERIFY-041/58/59/62/79/173/376 |
-| vec_fmt.h  | 2         |              5320 | 5273 (99.12%) | 47       | VERIFY-042/58/59/62/173/376 |
-| stack.h    | 14        |              5825 | 5756 (98.82%) | 69       | VERIFY-049/58/59/62/173/376 |
+| stringbuf.h | 29       |              4862 | 4825 (99.24%) | 37       | VERIFY-031..35, 58, 59, 376, 390 |
+| vec_range.h | 1        |              5246 | 5201 (99.14%) | 45       | VERIFY-041/58/59/62/79/173/376/390 |
+| vec_fmt.h  | 2         |              5324 | 5277 (99.12%) | 47       | VERIFY-042/58/59/62/173/376/390 |
+| stack.h    | 14        |              5829 | 5760 (98.82%) | 69       | VERIFY-049/58/59/62/173/376/390 |
 | array.h    | 20        |              2878 | 2856 (99.24%) | 22       | VERIFY-052/87 |
 | hashmap    | 19        |              4803 | 4761 (99.13%) | 42       | VERIFY-054/55/56/173/175/176/187/356 |
-| **Total**  | **519**   | **78414**         | **77739 (99.14%)**| **675**  |              |
+| **Total**  | **519**   | **78458**         | **77783 (99.14%)**| **675**  |              |
 
-The functions that `7 · Proofs: -CC` alone proves, `algo/`'s nine modules and
-two macros of `data/`, each in a family of its own that runs WP on them and
+*Brought to the pins again 2026-12-30 (VERIFY-390, the pins it predicts).*
+Eleven rows move by 4 obligations each, those of memory.h and of the ten
+units that include it: `mem_move`'s contract now says that the bytes it leaves
+are the source's as they were, as `mem_copy`'s does since VERIFY-376. The total
+is 78458 obligations, 77783 proved and 675 unproved, from 78414, 77739
+and 675.
+
+The functions that `7 · Proofs: -CC` alone proves, `algo/`'s nine modules, nine
+headers of `util/` and two macros of `data/`, each in a family of its own that runs WP on them and
 takes what they call by its contract. They are not in the total above:
 
 | Family     | Functions | Proof obligations | Proved (auto)     | Unproved | Deviation    |
@@ -1335,6 +1342,16 @@ takes what they call by its contract. They are not in the total above:
 | -CC, sort | 8 | measured: 464 before VERIFY-388 | 461 | 3 | VERIFY-370/374/388 |
 | -CC, unique | 2 | 107 | 106 (99.07%) | 1 | VERIFY-370/374/379 |
 | -CC, counted | 1 | measured: new in VERIFY-388 | — | — | VERIFY-388 |
+| -CC, str_view | 5 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
+| -CC, str | 9 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
+| -CC, str_split | 5 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
+| -CC, str_join | 1 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
+| -CC, cstr_join | 1 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
+| -CC, intern | 4 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
+| -CC, crc | 31 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
+| -CC, parse | 6 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
+| -CC, random | 8 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
+| -CC, stopwatch | 7 | measured: new in VERIFY-390 | — | — | VERIFY-390 |
 
 *Brought to the pins again 2026-12-29 (VERIFY-386, what VERIFY-385's push
 measured).* Four rows move: pool.h, 4118 obligations to 4087 and 34 unproved to

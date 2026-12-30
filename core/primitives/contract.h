@@ -750,6 +750,24 @@ static inline CANON_CONTRACT_NORETURN_ void contract_fail_(
 #endif
 
 /* ============================================================================
+ * Steps of a proof
+ * ========================================================================= */
+
+/*
+ * An assertion in a function's body that only leads WP to what the contract
+ * says. A program that Eva analyses, or that E-ACSL runs, is not asked for it:
+ * they do not decide most of them. Read by WP where CANON_WP_STEPS is defined,
+ * as the drivers of util/'s headers do (vmacros/vdrivers/, VERIFY-390).
+ */
+#if defined(__FRAMAC__)
+    #if defined(CANON_WP_STEPS)
+        #define CANON_WP_STEP_(...) (__VA_ARGS__)
+    #else
+        #define CANON_WP_STEP_(...) (0 == 0)
+    #endif
+#endif
+
+/* ============================================================================
  * Usage Examples (documentation only)
  * ========================================================================= */
 

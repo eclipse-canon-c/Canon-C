@@ -70,11 +70,12 @@ iterations, and that a loop meant not to end can be proved not to.
 
 The library's headers have 122 loops, the `do { } while (0)` of macros aside:
 
-- **68 carry a `loop variant`**: every loop of a function that WP proves, in
+- **96 carry a `loop variant`**: every loop of a function that WP proves, in
   `core/memory.h`, `core/region.h`, `semantics/diag.h`, and `data/`'s array,
   bitset, hashmap, priority queue, string buffer and vector (`vec_fmt.h` and
-  `vec_range.h` with it), and since VERIFY-370 31 in `algo/`. WP proves 66 of
-  them decrease. The other two call through a pointer in their body,
+  `vec_range.h` with it), since VERIFY-370 31 in `algo/`, and since VERIFY-390
+  28 in `util/`, whose proofs are measured first. Of the 68 others WP proves
+  that 66 decrease. The other two call through a pointer in their body,
   `region_end`'s hooks and `vec_fmt.h`'s callback in `to_stringbuf_cb`, and WP
   loses the loop's variables across the call (VERIFY-039's G19, VERIFY-042).
 - **5 are meant not to end**: the default handler's body under Frama-C, where
@@ -88,14 +89,13 @@ The library's headers have 122 loops, the `do { } while (0)` of macros aside:
   `ALGO_FOLD_RESULT`'s, which count up to a length, `DEFER`'s, which runs once,
   and `lifetime.h`'s compare-and-swap retry on MSVC, in a build with
   `CANON_LIFETIME_DEBUG`.
-- **38 are in functions WP does not prove** (`util/`, `data/convenience/`, the
-  hashmap's formatting and ranges): 28 count up to a length, a capacity or a
-  count; 7 scan a string to its terminator, or past the blanks at one of its
-  ends (`cstr_len`, `cstr_compare`, the two trims in place, `parse.h`'s skip of
-  white space), bounded by the string, not by a count set beforehand; and 3 are
-  `util/random.h`'s rejection loops (`random_range`, `random_f32_range`,
-  `random_f64_range`), which draw again until a value falls in range and end
-  with probability one, under no bound at all.
+- **10 have none**: 7 in functions without a contract, one each of
+  `util/file.h`, `util/str/intern.h`, `util/str/str_join.h` and `dynstring.h`,
+  and three of the hashmap's formatting and ranges, which count up to a length,
+  a capacity or a count; and 3 are `util/random.h`'s rejection loops
+  (`random_range`, `random_f32_range`, `random_f64_range`), which draw again
+  until a value falls in range and end with probability one, under no bound at
+  all.
 
 The rule holds where WP proves the loops, and every other loop is bounded
 by its data, but for `random.h`'s three and the compare-and-swap retry,
@@ -103,6 +103,7 @@ which break it by design: an unbiased draw, and an atomic increment.
 
 **What CI holds**: WP's proof jobs prove the 66 variants each time they run
 their units, `algo/`'s in `7 · Proofs: -CC`; the two left are pinned by name.
+`util/`'s 28 are in families of `7` too, measured first.
 
 ## 3. No allocation after initialization: broken by design
 
@@ -169,8 +170,9 @@ effects, each with a recovery when it fails.
   0.48 a function, and from 505 in a debug build; 662 functions have none, and
   90 have two or more. The explicit error returns (`ERR_INVALID_ARG` and the
   like), the recovery Holzmann asks for, are not counted.
-- `util/`, `data/convenience/` and the hashmap's formatting and ranges have no
-  contracts: their checks are at run time only.
+- 77 functions of `util/` have a contract since VERIFY-390, their proof measured
+  first. Its other 19, `data/convenience/` and the hashmap's formatting and
+  ranges have none: their checks are at run time only.
 
 Where the contracts are, they state and prove more than two assertions a
 function; the count at run time is below two.

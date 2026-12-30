@@ -134,6 +134,10 @@ typedef struct {
    Internal: read current monotonic time in nanoseconds
    ──────────────────────────────────────────────────────────────────────────── */
 
+/*@ // a whole number of times f, and b over: what the division gives, and what it leaves for b
+    predicate stopwatch_over(integer a, integer b, integer f) = (a * f + b) / f == a + b / f;
+ */
+
 /**
  * @brief Converts a counter's ticks to nanoseconds
  *
@@ -148,9 +152,18 @@ typedef struct {
  *
  * @remark Internal — for stopwatch_now_ns_(), on Windows.
  */
+/*@
+    requires 1 <= freq <= 18000000000;
+    assigns  \nothing;
+    ensures  ticks * 1000000000 / freq <= 0xFFFFFFFFFFFFFFFF ==> \result == ticks * 1000000000 / freq;
+ */
 static inline u64 stopwatch_ticks_to_ns_(u64 ticks, u64 freq) {
     const u64 seconds = ticks / freq;
     const u64 rest    = ticks % freq;
+    /*@ assert parts: CANON_WP_STEP_(ticks == seconds * freq + rest && 0 <= rest < freq); */
+    /*@ assert scaled: CANON_WP_STEP_(ticks * 1000000000 == (seconds * 1000000000) * freq + rest * 1000000000); */
+    /*@ assert whole: CANON_WP_STEP_(stopwatch_over(seconds * 1000000000, rest * 1000000000, freq)); */
+    /*@ assert fits: CANON_WP_STEP_(rest * 1000000000 < 0xFFFFFFFFFFFFFFFF); */
     return (seconds * 1000000000ULL) + ((rest * 1000000000ULL) / freq);
 }
 
@@ -164,6 +177,7 @@ static inline u64 stopwatch_ticks_to_ns_(u64 ticks, u64 freq) {
  *
  * @remark Internal — use stopwatch_start() and stopwatch_elapsed_ns() instead.
  */
+/*@ assigns __fc_time; */
 static inline u64 stopwatch_now_ns_(void) {
 #ifdef _WIN32
     LARGE_INTEGER freq;
@@ -190,6 +204,10 @@ static inline u64 stopwatch_now_ns_(void) {
  *
  * @param sw Valid Stopwatch pointer (must not be NULL — contract)
  */
+/*@
+    requires \valid(sw);
+    assigns  *sw, __fc_time;
+ */
 static inline void stopwatch_start(borrowed(Stopwatch*) sw) {
     require_msg(sw != NULL, "stopwatch_start: sw is NULL");
     sw->start = stopwatch_now_ns_();
@@ -206,6 +224,11 @@ static inline void stopwatch_start(borrowed(Stopwatch*) sw) {
  * @return Nanoseconds elapsed since last stopwatch_start() call,
  *         or 0 if stopwatch has not been started (start == 0)
  */
+/*@
+    requires \valid_read(sw);
+    assigns  __fc_time;
+    ensures  not_started: sw->start == 0 ==> \result == 0;
+ */
 static inline u64 stopwatch_elapsed_ns(borrowed(const Stopwatch*) sw) {
     require_msg(sw != NULL, "stopwatch_elapsed_ns: sw is NULL");
     if (sw->start == 0u) { return 0u; }
@@ -218,6 +241,11 @@ static inline u64 stopwatch_elapsed_ns(borrowed(const Stopwatch*) sw) {
  * @param sw Valid Stopwatch pointer (must not be NULL — contract)
  * @return Microseconds elapsed (truncated, not rounded)
  */
+/*@
+    requires \valid_read(sw);
+    assigns  __fc_time;
+    ensures  not_started: sw->start == 0 ==> \result == 0;
+ */
 static inline u64 stopwatch_elapsed_us(borrowed(const Stopwatch*) sw) {
     return stopwatch_elapsed_ns(sw) / 1000ULL;
 }
@@ -228,6 +256,11 @@ static inline u64 stopwatch_elapsed_us(borrowed(const Stopwatch*) sw) {
  * @param sw Valid Stopwatch pointer (must not be NULL — contract)
  * @return Milliseconds elapsed (truncated, not rounded)
  */
+/*@
+    requires \valid_read(sw);
+    assigns  __fc_time;
+    ensures  not_started: sw->start == 0 ==> \result == 0;
+ */
 static inline u64 stopwatch_elapsed_ms(borrowed(const Stopwatch*) sw) {
     return stopwatch_elapsed_ns(sw) / 1000000ULL;
 }
@@ -237,6 +270,11 @@ static inline u64 stopwatch_elapsed_ms(borrowed(const Stopwatch*) sw) {
  *
  * @param sw Valid Stopwatch pointer (must not be NULL — contract)
  * @return Seconds elapsed with sub-second precision
+ */
+/*@
+    requires \valid_read(sw);
+    assigns  __fc_time;
+    ensures  not_started: sw->start == 0 ==> \result == 0;
  */
 static inline f64 stopwatch_elapsed_sec(borrowed(const Stopwatch*) sw) {
     return (f64)stopwatch_elapsed_ns(sw) / 1e9;

@@ -85,6 +85,15 @@ typedef char* charp;
 CANON_OPTION(charp)
 #endif
 
+/*@ // a C string: its characters and the 0 that ends them, as many bytes as a usize can count
+    predicate cstr_valid{L}(char* s) = valid_read_string(s) && strlen(s) < CANON_USIZE_MAX;
+    // the char that has a byte's value: a comparison is of the bytes, as unsigned char
+    logic integer cstr_char(integer byte) = (char)byte;
+    // the first k characters of two of them are the same, none of them the 0 at the end
+    predicate cstr_alike{L}(char* a, char* b, integer k) =
+        0 <= k <= strlen(a) && k <= strlen(b) && \forall integer j; 0 <= j < k ==> a[j] == b[j];
+ */
+
 /* ────────────────────────────────────────────────────────────────────────────
    Primitive string operations — must be defined before use below
    ──────────────────────────────────────────────────────────────────────────── */
@@ -99,15 +108,26 @@ CANON_OPTION(charp)
  * @param s Null-terminated string (NULL → 0)
  * @return Number of characters before null terminator
  */
+/*@
+    requires s == \null || cstr_valid(s);
+    assigns  \nothing;
+    ensures  null: s == \null ==> \result == 0;
+    ensures  counted: s != \null ==> \result == strlen(s);
+ */
 static inline usize cstr_len(borrowed(const char*) s) {
     if (!s) { return 0; }
     usize len = 0;
+    /*@ loop invariant 0 <= len <= strlen(s);
+        loop assigns len;
+        loop variant strlen(s) - len;
+     */
     while (s[len] != '\0') { len++; }
     return len;
 }
 
 /* Whether the np bytes at p and the nq bytes at q, neither count 0, share one:
    mem_regions_overlap (core/memory.h) for two lengths. By address, as there. */
+/*@ assigns \nothing; */
 static inline bool cstr_overlap_(const void* p, usize np, const void* q, usize nq) {
     const usize up = (usize)(uintptr_t)p;
     const usize uq = (usize)(uintptr_t)q;
@@ -121,6 +141,12 @@ static inline bool cstr_overlap_(const void* p, usize np, const void* q, usize n
  * @param b Second string (must not be NULL — contract)
  * @return <0 if a < b, 0 if equal, >0 if a > b
  */
+/*@
+    requires cstr_valid(a) && cstr_valid(b);
+    assigns  \nothing;
+    ensures  same: \result == 0 <==> strlen(a) == strlen(b) && cstr_alike(a, b, strlen(a));
+    ensures  first_apart: \exists integer k; cstr_alike(a, b, k) && \result == (unsigned char)a[k] - (unsigned char)b[k];
+ */
 static inline int cstr_compare(
     borrowed(const char*) a,
     borrowed(const char*) b)
@@ -129,7 +155,14 @@ static inline int cstr_compare(
     require_msg(b != NULL, "cstr_compare: b is NULL");
     const char* pa = a;
     const char* pb = b;
-    while (*pa && (*pa == *pb)) { pa++; pb++; }
+    /*@ ghost usize k = 0; */
+    /*@ loop invariant at: pa == a + k && pb == b + k;
+        loop invariant alike: cstr_alike(a, b, k);
+        loop assigns pa, pb, k;
+        loop variant strlen(a) - k;
+     */
+    while (*pa && (*pa == *pb)) { pa++; pb++; /*@ ghost k++; */ }
+    /*@ assert bytes: CANON_WP_STEP_(cstr_char((unsigned char)*pa) == *pa && cstr_char((unsigned char)*pb) == *pb); */
     return (int)(unsigned char)*pa - (int)(unsigned char)*pb;
 }
 
@@ -143,6 +176,15 @@ static inline int cstr_compare(
  * @param n Maximum number of characters to compare (0 → always equal)
  * @return <0 if a < b, 0 if equal or n == 0, >0 if a > b
  */
+/*@
+    requires n == 0 || (cstr_valid(a) && cstr_valid(b));
+    assigns  \nothing;
+    ensures  none: n == 0 ==> \result == 0;
+    ensures  same: n > 0 ==> (\result == 0 <==>
+               \forall integer j; 0 <= j < n && j <= strlen(a) && j <= strlen(b) ==> a[j] == b[j]);
+    ensures  first_apart: n > 0 ==>
+               \exists integer k; k < n && cstr_alike(a, b, k) && \result == (unsigned char)a[k] - (unsigned char)b[k];
+ */
 static inline int cstr_ncompare(
     borrowed(const char*) a,
     borrowed(const char*) b,
@@ -154,7 +196,15 @@ static inline int cstr_ncompare(
     const char* pa = a;
     const char* pb = b;
     usize m = n;
-    while ((m > 1u) && *pa && (*pa == *pb)) { pa++; pb++; m--; }
+    /*@ ghost usize k = 0; */
+    /*@ loop invariant at: pa == a + k && pb == b + k && m == n - k;
+        loop invariant 1 <= m <= n;
+        loop invariant alike: cstr_alike(a, b, k);
+        loop assigns pa, pb, m, k;
+        loop variant m;
+     */
+    while ((m > 1u) && *pa && (*pa == *pb)) { pa++; pb++; m--; /*@ ghost k++; */ }
+    /*@ assert bytes: CANON_WP_STEP_(cstr_char((unsigned char)*pa) == *pa && cstr_char((unsigned char)*pb) == *pb); */
     return (int)(unsigned char)*pa - (int)(unsigned char)*pb;
 }
 #ifndef CANON_FREESTANDING   /* no heap in a freestanding build */
@@ -262,6 +312,23 @@ static inline void cstr_free(char* s) {
  *                  overlap the bytes written — contract)
  * @return true on successful full copy, false if would overflow
  */
+/*@
+    requires dest != \null && (dest_size == 0 || \valid(dest + (0 .. dest_size - 1)));
+    requires cstr_valid(src);
+    behavior small:
+        assumes dest_size <= strlen(src);
+        assigns \nothing;
+        ensures \result == \false;
+    behavior fits:
+        assumes strlen(src) < dest_size;
+        requires apart: \separated(dest + (0 .. strlen(src)), src + (0 .. strlen(src)));
+        assigns dest[0 .. strlen(src)];
+        ensures \result == \true;
+        ensures copied: \forall integer k; 0 <= k <= \old(strlen(src)) ==> dest[k] == \old(src[k]);
+        ensures as_long: strlen(dest) == \old(strlen(src));
+    complete behaviors;
+    disjoint behaviors;
+ */
 static inline bool cstr_copy_into(
     char*                 dest,
     usize                 dest_size,
@@ -290,6 +357,25 @@ static inline bool cstr_copy_into(
  *                  overlap the bytes written — contract)
  * @return true on successful full concatenation, false if would overflow
  */
+/*@
+    requires dest != \null && (dest_size == 0 || \valid(dest + (0 .. dest_size - 1)));
+    requires cstr_valid(a) && cstr_valid(b);
+    behavior small:
+        assumes dest_size <= strlen(a) + strlen(b);
+        assigns \nothing;
+        ensures \result == \false;
+    behavior fits:
+        assumes strlen(a) + strlen(b) < dest_size;
+        requires a_apart: a == dest || \separated(dest + (0 .. strlen(a) + strlen(b)), a + (0 .. strlen(a)));
+        requires b_apart: \separated(dest + (0 .. strlen(a) + strlen(b)), b + (0 .. strlen(b)));
+        assigns dest[0 .. strlen(a) + strlen(b)];
+        ensures \result == \true;
+        ensures first: \forall integer k; 0 <= k < \old(strlen(a)) ==> dest[k] == \old(a[k]);
+        ensures second: \forall integer k; 0 <= k <= \old(strlen(b)) ==> dest[\old(strlen(a)) + k] == \old(b[k]);
+        ensures as_long: strlen(dest) == \old(strlen(a) + strlen(b));
+    complete behaviors;
+    disjoint behaviors;
+ */
 static inline bool cstr_concat_into(
     char*                 dest,
     usize                 dest_size,
@@ -309,7 +395,13 @@ static inline bool cstr_concat_into(
     require_msg(!cstr_overlap_(dest, len_a + len_b + 1u, b, len_b + 1u),
                 "cstr_concat_into: b overlaps the result");
     if (a != dest) { mem_copy(dest, a, len_a); }
+    /*@ assert a_in: CANON_WP_STEP_(\forall integer j; 0 <= j < len_a ==> dest[j] == \at(a[j], Pre)); */
+    /*@ assert b_same: CANON_WP_STEP_(\forall integer j; 0 <= j <= len_b ==> b[j] == \at(b[j], Pre)); */
     mem_copy(dest + len_a, b, len_b + 1u);
+    /*@ assert a_still: CANON_WP_STEP_(\forall integer j; 0 <= j < len_a ==> dest[j] == \at(a[j], Pre)); */
+    /*@ assert b_put: CANON_WP_STEP_(\forall integer j; 0 <= j <= len_b ==> (dest + len_a)[j] == \at(b[j], Pre)); */
+    /*@ assert b_in: CANON_WP_STEP_(\forall integer j; len_a <= j <= len_a + len_b ==> dest[j] == \at(b[\at(j - len_a, Here)], Pre)); */
+    /*@ assert ends_there: CANON_WP_STEP_(dest[len_a + len_b] == 0 && \forall integer j; 0 <= j < len_a + len_b ==> dest[j] != 0); */
     return true;
 }
 
@@ -323,6 +415,14 @@ static inline bool cstr_concat_into(
  * NULL-safe by design — two NULLs compare equal, NULL vs non-NULL is false.
  * This is intentional: cstr_equal is frequently used in conditionals where
  * one or both sides may be absent.
+ */
+/*@
+    requires a == b || a == \null || b == \null || (cstr_valid(a) && cstr_valid(b));
+    assigns  \nothing;
+    ensures  itself: a == b ==> \result == \true;
+    ensures  one_null: a != b && (a == \null || b == \null) ==> \result == \false;
+    ensures  same: a != b && a != \null && b != \null ==>
+               (\result <==> strlen(a) == strlen(b) && cstr_alike(a, b, strlen(a)));
  */
 static inline bool cstr_equal(
     borrowed(const char*) a,
@@ -339,6 +439,11 @@ static inline bool cstr_equal(
  * @param s      String to check (must not be NULL — contract)
  * @param prefix Prefix to look for (must not be NULL — contract)
  * @return true if s begins with prefix (empty prefix → always true)
+ */
+/*@
+    requires cstr_valid(s) && cstr_valid(prefix);
+    assigns  \nothing;
+    ensures  begins: \result <==> cstr_alike(s, prefix, strlen(prefix));
  */
 static inline bool cstr_starts_with(
     borrowed(const char*) s,
@@ -357,6 +462,12 @@ static inline bool cstr_starts_with(
  * @param s      String to check (must not be NULL — contract)
  * @param suffix Suffix to look for (must not be NULL — contract)
  * @return true if s ends with suffix
+ */
+/*@
+    requires cstr_valid(s) && cstr_valid(suffix);
+    assigns  \nothing;
+    ensures  ends: \result <==> strlen(suffix) <= strlen(s) &&
+               \forall integer j; 0 <= j < strlen(suffix) ==> s[strlen(s) - strlen(suffix) + j] == suffix[j];
  */
 static inline bool cstr_ends_with(
     borrowed(const char*) s,

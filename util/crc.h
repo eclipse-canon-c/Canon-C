@@ -117,6 +117,66 @@
    The five loops — internal
    ──────────────────────────────────────────────────────────────────────────── */
 
+/*@ // A CRC as its definition has it, bit by bit: one step takes the register's
+    // outgoing bit, and adds the polynomial where that bit was 1; a byte is added to
+    // the register, then eight steps. One set for each of the five registers.
+    logic integer crc_msb8_bit(integer r, integer poly) = (r & 0x80) != 0 ? (u8)((u8)(r << 1) ^ poly) : (u8)(r << 1);
+    axiomatic Crc_msb8 {
+      logic integer crc_msb8_bits(integer r, integer poly, integer k);
+      axiom crc_msb8_bits_none: \forall integer r, poly; crc_msb8_bits(r, poly, 0) == r;
+      axiom crc_msb8_bits_next: \forall integer r, poly, k; 0 <= k ==>
+        crc_msb8_bits(r, poly, k + 1) == crc_msb8_bit(crc_msb8_bits(r, poly, k), poly);
+      logic integer crc_msb8_run{L}(integer reg, integer poly, u8* data, integer n) reads data[0 .. n - 1];
+      axiom crc_msb8_run_none{L}: \forall integer reg, poly, u8* data; crc_msb8_run(reg, poly, data, 0) == reg;
+      axiom crc_msb8_run_next{L}: \forall integer reg, poly, u8* data, integer n; 0 <= n ==>
+        crc_msb8_run(reg, poly, data, n + 1) == crc_msb8_bits((u8)(crc_msb8_run(reg, poly, data, n) ^ data[n]), poly, 8);
+    }
+    logic integer crc_msb16_bit(integer r, integer poly) = (r & 0x8000) != 0 ? (u16)((u16)(r << 1) ^ poly) : (u16)(r << 1);
+    axiomatic Crc_msb16 {
+      logic integer crc_msb16_bits(integer r, integer poly, integer k);
+      axiom crc_msb16_bits_none: \forall integer r, poly; crc_msb16_bits(r, poly, 0) == r;
+      axiom crc_msb16_bits_next: \forall integer r, poly, k; 0 <= k ==>
+        crc_msb16_bits(r, poly, k + 1) == crc_msb16_bit(crc_msb16_bits(r, poly, k), poly);
+      logic integer crc_msb16_run{L}(integer reg, integer poly, u8* data, integer n) reads data[0 .. n - 1];
+      axiom crc_msb16_run_none{L}: \forall integer reg, poly, u8* data; crc_msb16_run(reg, poly, data, 0) == reg;
+      axiom crc_msb16_run_next{L}: \forall integer reg, poly, u8* data, integer n; 0 <= n ==>
+        crc_msb16_run(reg, poly, data, n + 1) == crc_msb16_bits((u16)(crc_msb16_run(reg, poly, data, n) ^ (u16)((u16)data[n] << 8)), poly, 8);
+    }
+    logic integer crc_lsb16_bit(integer r, integer poly) = (r & 1) != 0 ? (u16)((u16)(r >> 1) ^ poly) : (u16)(r >> 1);
+    axiomatic Crc_lsb16 {
+      logic integer crc_lsb16_bits(integer r, integer poly, integer k);
+      axiom crc_lsb16_bits_none: \forall integer r, poly; crc_lsb16_bits(r, poly, 0) == r;
+      axiom crc_lsb16_bits_next: \forall integer r, poly, k; 0 <= k ==>
+        crc_lsb16_bits(r, poly, k + 1) == crc_lsb16_bit(crc_lsb16_bits(r, poly, k), poly);
+      logic integer crc_lsb16_run{L}(integer reg, integer poly, u8* data, integer n) reads data[0 .. n - 1];
+      axiom crc_lsb16_run_none{L}: \forall integer reg, poly, u8* data; crc_lsb16_run(reg, poly, data, 0) == reg;
+      axiom crc_lsb16_run_next{L}: \forall integer reg, poly, u8* data, integer n; 0 <= n ==>
+        crc_lsb16_run(reg, poly, data, n + 1) == crc_lsb16_bits((u16)(crc_lsb16_run(reg, poly, data, n) ^ (u16)data[n]), poly, 8);
+    }
+    logic integer crc_lsb32_bit(integer r, integer poly) = (r & 1) != 0 ? (u32)((u32)(r >> 1) ^ poly) : (u32)(r >> 1);
+    axiomatic Crc_lsb32 {
+      logic integer crc_lsb32_bits(integer r, integer poly, integer k);
+      axiom crc_lsb32_bits_none: \forall integer r, poly; crc_lsb32_bits(r, poly, 0) == r;
+      axiom crc_lsb32_bits_next: \forall integer r, poly, k; 0 <= k ==>
+        crc_lsb32_bits(r, poly, k + 1) == crc_lsb32_bit(crc_lsb32_bits(r, poly, k), poly);
+      logic integer crc_lsb32_run{L}(integer reg, integer poly, u8* data, integer n) reads data[0 .. n - 1];
+      axiom crc_lsb32_run_none{L}: \forall integer reg, poly, u8* data; crc_lsb32_run(reg, poly, data, 0) == reg;
+      axiom crc_lsb32_run_next{L}: \forall integer reg, poly, u8* data, integer n; 0 <= n ==>
+        crc_lsb32_run(reg, poly, data, n + 1) == crc_lsb32_bits((u32)(crc_lsb32_run(reg, poly, data, n) ^ (u32)data[n]), poly, 8);
+    }
+    logic integer crc_lsb64_bit(integer r, integer poly) = (r & 1) != 0 ? (u64)((u64)(r >> 1) ^ poly) : (u64)(r >> 1);
+    axiomatic Crc_lsb64 {
+      logic integer crc_lsb64_bits(integer r, integer poly, integer k);
+      axiom crc_lsb64_bits_none: \forall integer r, poly; crc_lsb64_bits(r, poly, 0) == r;
+      axiom crc_lsb64_bits_next: \forall integer r, poly, k; 0 <= k ==>
+        crc_lsb64_bits(r, poly, k + 1) == crc_lsb64_bit(crc_lsb64_bits(r, poly, k), poly);
+      logic integer crc_lsb64_run{L}(integer reg, integer poly, u8* data, integer n) reads data[0 .. n - 1];
+      axiom crc_lsb64_run_none{L}: \forall integer reg, poly, u8* data; crc_lsb64_run(reg, poly, data, 0) == reg;
+      axiom crc_lsb64_run_next{L}: \forall integer reg, poly, u8* data, integer n; 0 <= n ==>
+        crc_lsb64_run(reg, poly, data, n + 1) == crc_lsb64_bits((u64)(crc_lsb64_run(reg, poly, data, n) ^ (u64)data[n]), poly, 8);
+    }
+ */
+
 /**
  * @brief Runs len bytes through an 8-bit register, most significant bit first
  *
@@ -126,10 +186,26 @@
  * @param len  Their count
  * @return The register after the bytes
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_msb8_run(reg, poly, data, len);
+ */
 static inline u8 crc_msb8_(u8 reg, u8 poly, borrowed(const u8*) data, usize len) {
     u8 r = reg;
+    /*@ loop invariant 0 <= i <= len;
+        loop invariant bytes: r == crc_msb8_run(reg, poly, data, i);
+        loop assigns i, r;
+        loop variant len - i;
+     */
     for (usize i = 0u; i < len; i++) {
         r = (u8)(r ^ data[i]);
+        /*@ ghost u8 start = r; */
+        /*@ loop invariant 0 <= k <= 8;
+            loop invariant bits: r == crc_msb8_bits(start, poly, k);
+            loop assigns k, r;
+            loop variant 8 - k;
+         */
         for (u32 k = 0u; k < 8u; k++) {
             if ((r & 0x80u) != 0u) {
                 r = (u8)((u8)(r << 1u) ^ poly);
@@ -150,10 +226,26 @@ static inline u8 crc_msb8_(u8 reg, u8 poly, borrowed(const u8*) data, usize len)
  * @param len  Their count
  * @return The register after the bytes
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_msb16_run(reg, poly, data, len);
+ */
 static inline u16 crc_msb16_(u16 reg, u16 poly, borrowed(const u8*) data, usize len) {
     u16 r = reg;
+    /*@ loop invariant 0 <= i <= len;
+        loop invariant bytes: r == crc_msb16_run(reg, poly, data, i);
+        loop assigns i, r;
+        loop variant len - i;
+     */
     for (usize i = 0u; i < len; i++) {
         r = (u16)(r ^ (u16)((u16)data[i] << 8u));
+        /*@ ghost u16 start = r; */
+        /*@ loop invariant 0 <= k <= 8;
+            loop invariant bits: r == crc_msb16_bits(start, poly, k);
+            loop assigns k, r;
+            loop variant 8 - k;
+         */
         for (u32 k = 0u; k < 8u; k++) {
             if ((r & 0x8000u) != 0u) {
                 r = (u16)((u16)(r << 1u) ^ poly);
@@ -174,10 +266,26 @@ static inline u16 crc_msb16_(u16 reg, u16 poly, borrowed(const u8*) data, usize 
  * @param len   Their count
  * @return The register after the bytes, reflected
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_lsb16_run(reg, rpoly, data, len);
+ */
 static inline u16 crc_lsb16_(u16 reg, u16 rpoly, borrowed(const u8*) data, usize len) {
     u16 r = reg;
+    /*@ loop invariant 0 <= i <= len;
+        loop invariant bytes: r == crc_lsb16_run(reg, rpoly, data, i);
+        loop assigns i, r;
+        loop variant len - i;
+     */
     for (usize i = 0u; i < len; i++) {
         r = (u16)(r ^ (u16)data[i]);
+        /*@ ghost u16 start = r; */
+        /*@ loop invariant 0 <= k <= 8;
+            loop invariant bits: r == crc_lsb16_bits(start, rpoly, k);
+            loop assigns k, r;
+            loop variant 8 - k;
+         */
         for (u32 k = 0u; k < 8u; k++) {
             if ((r & 1u) != 0u) {
                 r = (u16)((u16)(r >> 1u) ^ rpoly);
@@ -198,10 +306,26 @@ static inline u16 crc_lsb16_(u16 reg, u16 rpoly, borrowed(const u8*) data, usize
  * @param len   Their count
  * @return The register after the bytes, reflected
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_lsb32_run(reg, rpoly, data, len);
+ */
 static inline u32 crc_lsb32_(u32 reg, u32 rpoly, borrowed(const u8*) data, usize len) {
     u32 r = reg;
+    /*@ loop invariant 0 <= i <= len;
+        loop invariant bytes: r == crc_lsb32_run(reg, rpoly, data, i);
+        loop assigns i, r;
+        loop variant len - i;
+     */
     for (usize i = 0u; i < len; i++) {
         r ^= (u32)data[i];
+        /*@ ghost u32 start = r; */
+        /*@ loop invariant 0 <= k <= 8;
+            loop invariant bits: r == crc_lsb32_bits(start, rpoly, k);
+            loop assigns k, r;
+            loop variant 8 - k;
+         */
         for (u32 k = 0u; k < 8u; k++) {
             if ((r & 1u) != 0u) {
                 r = (r >> 1u) ^ rpoly;
@@ -222,10 +346,26 @@ static inline u32 crc_lsb32_(u32 reg, u32 rpoly, borrowed(const u8*) data, usize
  * @param len   Their count
  * @return The register after the bytes, reflected
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_lsb64_run(reg, rpoly, data, len);
+ */
 static inline u64 crc_lsb64_(u64 reg, u64 rpoly, borrowed(const u8*) data, usize len) {
     u64 r = reg;
+    /*@ loop invariant 0 <= i <= len;
+        loop invariant bytes: r == crc_lsb64_run(reg, rpoly, data, i);
+        loop assigns i, r;
+        loop variant len - i;
+     */
     for (usize i = 0u; i < len; i++) {
         r ^= (u64)data[i];
+        /*@ ghost u64 start = r; */
+        /*@ loop invariant 0 <= k <= 8;
+            loop invariant bits: r == crc_lsb64_bits(start, rpoly, k);
+            loop assigns k, r;
+            loop variant 8 - k;
+         */
         for (u32 k = 0u; k < 8u; k++) {
             if ((r & 1u) != 0u) {
                 r = (r >> 1u) ^ rpoly;
@@ -248,6 +388,11 @@ static inline u64 crc_lsb64_(u64 reg, u64 rpoly, borrowed(const u8*) data, usize
  * @param len  Their count
  * @return The CRC, 7 bits, in the low bits of the result (check: 0x75)
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (u8)(crc_msb8_run(0x00, 0x12, data, len) >> 1);
+ */
 static inline u8 crc7_mmc(borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc7_mmc: NULL data with non-zero len");
     return (u8)(crc_msb8_(0x00u, 0x12u, data, len) >> 1u);
@@ -261,6 +406,11 @@ static inline u8 crc7_mmc(borrowed(const u8*) data, usize len) {
  * @param len  Their count
  * @return The CRC-7/MMC of the bytes before followed by these
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (u8)(crc_msb8_run((u8)(crc << 1), 0x12, data, len) >> 1);
+ */
 static inline u8 crc7_mmc_update(u8 crc, borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc7_mmc_update: NULL data with non-zero len");
     return (u8)(crc_msb8_((u8)(crc << 1u), 0x12u, data, len) >> 1u);
@@ -272,6 +422,11 @@ static inline u8 crc7_mmc_update(u8 crc, borrowed(const u8*) data, usize len) {
  * @param data The bytes (NULL only when len is 0 — contract)
  * @param len  Their count
  * @return The CRC (check: 0xF4)
+ */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_msb8_run(0x00, 0x07, data, len);
  */
 static inline u8 crc8_smbus(borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc8_smbus: NULL data with non-zero len");
@@ -286,6 +441,11 @@ static inline u8 crc8_smbus(borrowed(const u8*) data, usize len) {
  * @param len  Their count
  * @return The CRC-8/SMBUS of the bytes before followed by these
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_msb8_run(crc, 0x07, data, len);
+ */
 static inline u8 crc8_smbus_update(u8 crc, borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc8_smbus_update: NULL data with non-zero len");
     return crc_msb8_(crc, 0x07u, data, len);
@@ -297,6 +457,11 @@ static inline u8 crc8_smbus_update(u8 crc, borrowed(const u8*) data, usize len) 
  * @param data The bytes (NULL only when len is 0 — contract)
  * @param len  Their count
  * @return The CRC (check: 0x4B)
+ */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (u8)(crc_msb8_run(0xFF, 0x1D, data, len) ^ 0xFF);
  */
 static inline u8 crc8_sae_j1850(borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc8_sae_j1850: NULL data with non-zero len");
@@ -311,6 +476,11 @@ static inline u8 crc8_sae_j1850(borrowed(const u8*) data, usize len) {
  * @param len  Their count
  * @return The CRC-8/SAE-J1850 of the bytes before followed by these
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (u8)(crc_msb8_run((u8)(crc ^ 0xFF), 0x1D, data, len) ^ 0xFF);
+ */
 static inline u8 crc8_sae_j1850_update(u8 crc, borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc8_sae_j1850_update: NULL data with non-zero len");
     return (u8)(crc_msb8_((u8)(crc ^ 0xFFu), 0x1Du, data, len) ^ 0xFFu);
@@ -322,6 +492,11 @@ static inline u8 crc8_sae_j1850_update(u8 crc, borrowed(const u8*) data, usize l
  * @param data The bytes (NULL only when len is 0 — contract)
  * @param len  Their count
  * @return The CRC (check: 0xDF)
+ */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (u8)(crc_msb8_run(0xFF, 0x2F, data, len) ^ 0xFF);
  */
 static inline u8 crc8_autosar(borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc8_autosar: NULL data with non-zero len");
@@ -335,6 +510,11 @@ static inline u8 crc8_autosar(borrowed(const u8*) data, usize len) {
  * @param data The bytes (NULL only when len is 0 — contract)
  * @param len  Their count
  * @return The CRC-8/AUTOSAR of the bytes before followed by these
+ */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (u8)(crc_msb8_run((u8)(crc ^ 0xFF), 0x2F, data, len) ^ 0xFF);
  */
 static inline u8 crc8_autosar_update(u8 crc, borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc8_autosar_update: NULL data with non-zero len");
@@ -353,6 +533,11 @@ static inline u8 crc8_autosar_update(u8 crc, borrowed(const u8*) data, usize len
  * @param len  Their count
  * @return The CRC (check: 0x29B1)
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_msb16_run(0xFFFF, 0x1021, data, len);
+ */
 static inline u16 crc16_ibm_3740(borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc16_ibm_3740: NULL data with non-zero len");
     return crc_msb16_(0xFFFFu, 0x1021u, data, len);
@@ -366,6 +551,11 @@ static inline u16 crc16_ibm_3740(borrowed(const u8*) data, usize len) {
  * @param len  Their count
  * @return The CRC-16/IBM-3740 of the bytes before followed by these
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_msb16_run(crc, 0x1021, data, len);
+ */
 static inline u16 crc16_ibm_3740_update(u16 crc, borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc16_ibm_3740_update: NULL data with non-zero len");
     return crc_msb16_(crc, 0x1021u, data, len);
@@ -377,6 +567,11 @@ static inline u16 crc16_ibm_3740_update(u16 crc, borrowed(const u8*) data, usize
  * @param data The bytes (NULL only when len is 0 — contract)
  * @param len  Their count
  * @return The CRC (check: 0x31C3)
+ */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_msb16_run(0x0000, 0x1021, data, len);
  */
 static inline u16 crc16_xmodem(borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc16_xmodem: NULL data with non-zero len");
@@ -391,6 +586,11 @@ static inline u16 crc16_xmodem(borrowed(const u8*) data, usize len) {
  * @param len  Their count
  * @return The CRC-16/XMODEM of the bytes before followed by these
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_msb16_run(crc, 0x1021, data, len);
+ */
 static inline u16 crc16_xmodem_update(u16 crc, borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc16_xmodem_update: NULL data with non-zero len");
     return crc_msb16_(crc, 0x1021u, data, len);
@@ -402,6 +602,11 @@ static inline u16 crc16_xmodem_update(u16 crc, borrowed(const u8*) data, usize l
  * @param data The bytes (NULL only when len is 0 — contract)
  * @param len  Their count
  * @return The CRC (check: 0x2189)
+ */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_lsb16_run(0x0000, 0x8408, data, len);
  */
 static inline u16 crc16_kermit(borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc16_kermit: NULL data with non-zero len");
@@ -416,6 +621,11 @@ static inline u16 crc16_kermit(borrowed(const u8*) data, usize len) {
  * @param len  Their count
  * @return The CRC-16/KERMIT of the bytes before followed by these
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_lsb16_run(crc, 0x8408, data, len);
+ */
 static inline u16 crc16_kermit_update(u16 crc, borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc16_kermit_update: NULL data with non-zero len");
     return crc_lsb16_(crc, 0x8408u, data, len);
@@ -427,6 +637,11 @@ static inline u16 crc16_kermit_update(u16 crc, borrowed(const u8*) data, usize l
  * @param data The bytes (NULL only when len is 0 — contract)
  * @param len  Their count
  * @return The CRC (check: 0x4B37)
+ */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_lsb16_run(0xFFFF, 0xA001, data, len);
  */
 static inline u16 crc16_modbus(borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc16_modbus: NULL data with non-zero len");
@@ -441,6 +656,11 @@ static inline u16 crc16_modbus(borrowed(const u8*) data, usize len) {
  * @param len  Their count
  * @return The CRC-16/MODBUS of the bytes before followed by these
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_lsb16_run(crc, 0xA001, data, len);
+ */
 static inline u16 crc16_modbus_update(u16 crc, borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc16_modbus_update: NULL data with non-zero len");
     return crc_lsb16_(crc, 0xA001u, data, len);
@@ -452,6 +672,11 @@ static inline u16 crc16_modbus_update(u16 crc, borrowed(const u8*) data, usize l
  * @param data The bytes (NULL only when len is 0 — contract)
  * @param len  Their count
  * @return The CRC (check: 0xBB3D)
+ */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_lsb16_run(0x0000, 0xA001, data, len);
  */
 static inline u16 crc16_arc(borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc16_arc: NULL data with non-zero len");
@@ -465,6 +690,11 @@ static inline u16 crc16_arc(borrowed(const u8*) data, usize len) {
  * @param data The bytes (NULL only when len is 0 — contract)
  * @param len  Their count
  * @return The CRC-16/ARC of the bytes before followed by these
+ */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == crc_lsb16_run(crc, 0xA001, data, len);
  */
 static inline u16 crc16_arc_update(u16 crc, borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc16_arc_update: NULL data with non-zero len");
@@ -482,6 +712,11 @@ static inline u16 crc16_arc_update(u16 crc, borrowed(const u8*) data, usize len)
  * @param len  Their count
  * @return The CRC (check: 0xCBF43926)
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (crc_lsb32_run(0xFFFFFFFF, 0xEDB88320, data, len) ^ 0xFFFFFFFF);
+ */
 static inline u32 crc32_iso_hdlc(borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc32_iso_hdlc: NULL data with non-zero len");
     return crc_lsb32_(0xFFFFFFFFu, 0xEDB88320u, data, len) ^ 0xFFFFFFFFu;
@@ -495,6 +730,11 @@ static inline u32 crc32_iso_hdlc(borrowed(const u8*) data, usize len) {
  * @param len  Their count
  * @return The CRC-32/ISO-HDLC of the bytes before followed by these
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (crc_lsb32_run(crc ^ 0xFFFFFFFF, 0xEDB88320, data, len) ^ 0xFFFFFFFF);
+ */
 static inline u32 crc32_iso_hdlc_update(u32 crc, borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc32_iso_hdlc_update: NULL data with non-zero len");
     return crc_lsb32_(crc ^ 0xFFFFFFFFu, 0xEDB88320u, data, len) ^ 0xFFFFFFFFu;
@@ -506,6 +746,11 @@ static inline u32 crc32_iso_hdlc_update(u32 crc, borrowed(const u8*) data, usize
  * @param data The bytes (NULL only when len is 0 — contract)
  * @param len  Their count
  * @return The CRC (check: 0xE3069283)
+ */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (crc_lsb32_run(0xFFFFFFFF, 0x82F63B78, data, len) ^ 0xFFFFFFFF);
  */
 static inline u32 crc32_iscsi(borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc32_iscsi: NULL data with non-zero len");
@@ -520,6 +765,11 @@ static inline u32 crc32_iscsi(borrowed(const u8*) data, usize len) {
  * @param len  Their count
  * @return The CRC-32/ISCSI of the bytes before followed by these
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (crc_lsb32_run(crc ^ 0xFFFFFFFF, 0x82F63B78, data, len) ^ 0xFFFFFFFF);
+ */
 static inline u32 crc32_iscsi_update(u32 crc, borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc32_iscsi_update: NULL data with non-zero len");
     return crc_lsb32_(crc ^ 0xFFFFFFFFu, 0x82F63B78u, data, len) ^ 0xFFFFFFFFu;
@@ -531,6 +781,11 @@ static inline u32 crc32_iscsi_update(u32 crc, borrowed(const u8*) data, usize le
  * @param data The bytes (NULL only when len is 0 — contract)
  * @param len  Their count
  * @return The CRC (check: 0x1697D06A)
+ */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (crc_lsb32_run(0xFFFFFFFF, 0xC8DF352F, data, len) ^ 0xFFFFFFFF);
  */
 static inline u32 crc32_autosar(borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc32_autosar: NULL data with non-zero len");
@@ -545,6 +800,11 @@ static inline u32 crc32_autosar(borrowed(const u8*) data, usize len) {
  * @param len  Their count
  * @return The CRC-32/AUTOSAR of the bytes before followed by these
  */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (crc_lsb32_run(crc ^ 0xFFFFFFFF, 0xC8DF352F, data, len) ^ 0xFFFFFFFF);
+ */
 static inline u32 crc32_autosar_update(u32 crc, borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc32_autosar_update: NULL data with non-zero len");
     return crc_lsb32_(crc ^ 0xFFFFFFFFu, 0xC8DF352Fu, data, len) ^ 0xFFFFFFFFu;
@@ -556,6 +816,11 @@ static inline u32 crc32_autosar_update(u32 crc, borrowed(const u8*) data, usize 
  * @param data The bytes (NULL only when len is 0 — contract)
  * @param len  Their count
  * @return The CRC (check: 0x995DC9BBDF1939FA)
+ */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (crc_lsb64_run(0xFFFFFFFFFFFFFFFF, 0xC96C5795D7870F42, data, len) ^ 0xFFFFFFFFFFFFFFFF);
  */
 static inline u64 crc64_xz(borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc64_xz: NULL data with non-zero len");
@@ -570,6 +835,11 @@ static inline u64 crc64_xz(borrowed(const u8*) data, usize len) {
  * @param data The bytes (NULL only when len is 0 — contract)
  * @param len  Their count
  * @return The CRC-64/XZ of the bytes before followed by these
+ */
+/*@
+    requires len == 0 || \valid_read(data + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  \result == (crc_lsb64_run(crc ^ 0xFFFFFFFFFFFFFFFF, 0xC96C5795D7870F42, data, len) ^ 0xFFFFFFFFFFFFFFFF);
  */
 static inline u64 crc64_xz_update(u64 crc, borrowed(const u8*) data, usize len) {
     require_msg((data != NULL) || (len == 0u), "crc64_xz_update: NULL data with non-zero len");

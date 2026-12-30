@@ -6,7 +6,8 @@
 # VERIFY-376 predicts 12 goals more, all proved (4986 / 5060 before).
 # VERIFY-385: bitset_or clears the padding, and its contract says so:
 # as its push measured, pinned by VERIFY-386 (4998 / 5072 before).
-proved 5021 / 5095
+# VERIFY-390 predicts 4 goals more, all proved (5021 / 5095 before).
+proved 5025 / 5099
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures

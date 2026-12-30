@@ -110,6 +110,15 @@ typedef struct {
    Internal: FNV-1a hash over a byte sequence
    ──────────────────────────────────────────────────────────────────────────── */
 
+/*@ axiomatic InternHash {
+      // FNV-1a of the first n bytes: for each, XOR it in and multiply, in 64 bits
+      logic integer intern_fnv{L}(char* s, integer n) reads s[0 .. n - 1];
+      axiom intern_fnv_none{L}: \forall char* s; intern_fnv(s, 0) == 14695981039346656037;
+      axiom intern_fnv_next{L}: \forall char* s, integer n; 0 <= n ==>
+        intern_fnv(s, n + 1) == (u64)((u64)(intern_fnv(s, n) ^ (u64)(unsigned char)s[n]) * 1099511628211);
+    }
+ */
+
 /**
  * @brief Computes FNV-1a hash of a byte sequence
  *
@@ -118,9 +127,20 @@ typedef struct {
  *
  * @remark Internal — do not call directly.
  */
+/*@
+    requires len == 0 || \valid_read(s + (0 .. len - 1));
+    assigns  \nothing;
+    ensures  hashed: \result == (intern_fnv(s, len) == 0 ? 1 : intern_fnv(s, len));
+    ensures  used: \result != 0;
+ */
 static inline u64 intern_hash_(borrowed(const char*) s, usize len) {
     u64 h = 14695981039346656037ULL;
     usize i;
+    /*@ loop invariant 0 <= i <= len;
+        loop invariant so_far: h == intern_fnv(s, i);
+        loop assigns i, h;
+        loop variant len - i;
+     */
     for (i = 0; i < len; i++) {
         h ^= (u64)(unsigned char)s[i];
         h *= 1099511628211ULL;
@@ -257,6 +277,10 @@ static inline bool intern_pool_init(
  * Since interned strings are deduplicated, pointer equality is sufficient
  * and O(1). Only valid for views obtained from the same pool.
  */
+/*@
+    assigns  \nothing;
+    ensures  \result <==> a.ptr == b.ptr;
+ */
 static inline bool intern_equals(str_t a, str_t b) {
     return a.ptr == b.ptr;
 }
@@ -265,6 +289,11 @@ static inline bool intern_equals(str_t a, str_t b) {
  * @brief Returns the number of unique strings currently interned
  *
  * @param pool Pool to query (must not be NULL — contract)
+ */
+/*@
+    requires \valid_read(pool);
+    assigns  \nothing;
+    ensures  \result == pool->count;
  */
 static inline usize intern_count(borrowed(const InternPool*) pool) {
     require_msg(pool != NULL, "intern_count: pool is NULL");
@@ -278,6 +307,11 @@ static inline usize intern_count(borrowed(const InternPool*) pool) {
  *
  * @param pool Pool to query (must not be NULL — contract)
  * @return Load factor in [0.0, 1.0]
+ */
+/*@
+    requires \valid_read(pool);
+    assigns  \nothing;
+    ensures  none: pool->capacity == 0 ==> \result == 0.0;
  */
 static inline f64 intern_load_factor(borrowed(const InternPool*) pool) {
     require_msg(pool != NULL, "intern_load_factor: pool is NULL");

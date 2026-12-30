@@ -137,6 +137,15 @@ typedef struct {
     u64 inc;    ///< Stream/sequence constant (always kept odd)
 } Random;
 
+/*@ // seeded: random_seed leaves inc odd, and nothing else writes it
+    predicate random_seeded{L}(Random* r) = \valid(r) && (r->inc & 1) != 0;
+    // PCG32's step of the state, and the number that it makes of the state before
+    logic integer random_step(integer state, integer inc) = (u64)((u64)(state * 6364136223846793005) + inc);
+    logic integer random_mix(integer state) = (u32)((u64)((state >> 18) ^ state) >> 27);
+    logic integer random_turned(integer x, integer n) = (x >> n) | (u32)(x << ((u32)(-n) & 31));
+    logic integer random_out(integer state) = random_turned(random_mix(state), (u32)(state >> 59));
+ */
+
 /* ────────────────────────────────────────────────────────────────────────────
    Core generation — defined before random_seed (used inside it)
    ──────────────────────────────────────────────────────────────────────────── */
@@ -150,6 +159,12 @@ typedef struct {
  * @param r Valid Random pointer (must not be NULL, and seeded — contract)
  * @return Uniform u32 in [0, U32_MAX]
  */
+/*@
+    requires random_seeded(r);
+    assigns  r->state;
+    ensures  step: r->state == random_step(\old(r->state), r->inc);
+    ensures  out: \result == random_out(\old(r->state));
+ */
 static inline u32 random_u32(borrowed(Random*) r) {
     require_msg(r != NULL, "random_u32: r is NULL");
     require_msg((r->inc & 1u) != 0u, "random_u32: r was not seeded with random_seed()");
@@ -159,6 +174,8 @@ static inline u32 random_u32(borrowed(Random*) r) {
 
     u32 xorshifted = (u32)(((oldstate >> 18u) ^ oldstate) >> 27u);
     u32 rot        = (u32)(oldstate >> 59u);
+    /*@ assert turn: CANON_WP_STEP_(rot == (u32)(oldstate >> 59) && 0 <= rot < 32); */
+    /*@ assert back: CANON_WP_STEP_(0 <= ((u32)(-rot) & 31) < 32); */
 
     /* Branchless rotate-right */
     return (xorshifted >> rot) | (xorshifted << ((-rot) & 31));
@@ -178,6 +195,13 @@ static inline u32 random_u32(borrowed(Random*) r) {
  * @param r    Valid Random pointer (must not be NULL — contract)
  * @param seed 64-bit seed value (starting point in the state space)
  * @param seq  64-bit sequence/stream ID (lowest bit forced to 1 internally)
+ */
+/*@
+    requires \valid(r);
+    assigns  *r;
+    ensures  random_seeded(r);
+    ensures  stream: r->inc == ((u64)(seq << 1) | 1);
+    ensures  start: r->state == random_step((u64)(random_step(0, r->inc) + seed), r->inc);
  */
 static inline void random_seed(borrowed(Random*) r, u64 seed, u64 seq) {
     require_msg(r != NULL, "random_seed: r is NULL");
@@ -202,6 +226,12 @@ static inline void random_seed(borrowed(Random*) r, u64 seed, u64 seq) {
  * @param bound Upper bound (exclusive) — bound == 0 returns 0
  * @return Uniform value in [0, bound-1], or 0 if bound == 0
  */
+/*@
+    requires random_seeded(r);
+    assigns  r->state;
+    ensures  none: bound == 0 ==> \result == 0 && r->state == \old(r->state);
+    ensures  below: bound > 0 ==> \result < bound;
+ */
 static inline u32 random_range(borrowed(Random*) r, u32 bound) {
     require_msg(r != NULL, "random_range: r is NULL");
     if (bound == 0u) { return 0u; }
@@ -209,6 +239,7 @@ static inline u32 random_range(borrowed(Random*) r, u32 bound) {
     /* Rejection threshold eliminates bias from modulo wrap */
     u32 threshold = (u32)(-(u32)bound % bound);
     u32 value;
+    /*@ loop assigns value, r->state; */
     do {
         value = random_u32(r);
     } while (value < threshold);
@@ -225,6 +256,11 @@ static inline u32 random_range(borrowed(Random*) r, u32 bound) {
  * @param r Valid Random pointer (must not be NULL — contract)
  * @return f64 in [0.0, 1.0)
  */
+/*@
+    requires random_seeded(r);
+    assigns  r->state;
+    ensures  unit: 0.0 <= \result < 1.0;
+ */
 static inline f64 random_f64(borrowed(Random*) r) {
     return (f64)random_u32(r) / 4294967296.0;  /* divide by exactly 2^32 */
 }
@@ -237,6 +273,11 @@ static inline f64 random_f64(borrowed(Random*) r) {
  * @brief Random bool — true or false with equal probability
  *
  * @param r Valid Random pointer (must not be NULL — contract)
+ */
+/*@
+    requires random_seeded(r);
+    assigns  r->state;
+    ensures  \result <==> (random_out(\old(r->state)) & 1) != 0;
  */
 static inline bool random_bool(borrowed(Random*) r) {
     return (random_u32(r) & 1u) != 0u;
@@ -255,6 +296,12 @@ static inline bool random_bool(borrowed(Random*) r) {
  * @param min Lower bound (inclusive)
  * @param max Upper bound (inclusive) — if min >= max, returns min
  * @return Uniform i32 in [min, max]
+ */
+/*@
+    requires random_seeded(r);
+    assigns  r->state;
+    ensures  none: min >= max ==> \result == min && r->state == \old(r->state);
+    ensures  between: min < max ==> min <= \result <= max;
  */
 static inline i32 random_i32_range(borrowed(Random*) r, i32 min, i32 max) {
     require_msg(r != NULL, "random_i32_range: r is NULL");
@@ -285,12 +332,17 @@ static inline i32 random_i32_range(borrowed(Random*) r, i32 min, i32 max) {
  *            either bound is infinite, returns min
  * @return f32 in [min, max)
  */
+/*@
+    requires random_seeded(r);
+    assigns  r->state;
+ */
 static inline f32 random_f32_range(borrowed(Random*) r, f32 min, f32 max) {
     f32 v;
     require_msg(r != NULL, "random_f32_range: r is NULL");
     if (!(min < max) || !(min >= -FLT_MAX) || !(max <= FLT_MAX)) {
         return min;                     /* empty, NaN, or an infinite bound */
     }
+    /*@ loop assigns v, r->state; */
     do {
         const f32 x = (f32)random_f64(r);
         if ((max - min) <= FLT_MAX) {
@@ -319,12 +371,17 @@ static inline f32 random_f32_range(borrowed(Random*) r, f32 min, f32 max) {
  *            either bound is infinite, returns min
  * @return f64 in [min, max)
  */
+/*@
+    requires random_seeded(r);
+    assigns  r->state;
+ */
 static inline f64 random_f64_range(borrowed(Random*) r, f64 min, f64 max) {
     f64 v;
     require_msg(r != NULL, "random_f64_range: r is NULL");
     if (!(min < max) || !(min >= -DBL_MAX) || !(max <= DBL_MAX)) {
         return min;                     /* empty, NaN, or an infinite bound */
     }
+    /*@ loop assigns v, r->state; */
     do {
         const f64 x = random_f64(r);
         if ((max - min) <= DBL_MAX) {

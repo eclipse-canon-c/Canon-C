@@ -237,8 +237,9 @@ two of the hashmap's headers, are formally verified using Frama-C WP with
 ACSL contracts, and CI enforces the proof state on every push to master
 that can change it — any drift in the named residual goals fails the build.
 `algo/`'s are too; the order that its sorts leave is stated since VERIFY-388,
-and its proof is measured before it is held. `util/` is not proved yet: it is
-tested, and checked by CBMC.
+and its proof is measured before it is held. So are those of `util/`, whose 96
+functions have contracts since VERIFY-390, but for 19 that allocate, write to a
+stream or keep a table; CBMC checks all of them.
 
 The tools that do the proving (Frama-C, WP, Why3, Alt-Ergo, Z3, CVC5 and,
 for twelve goals, Coq), and CBMC, which checks the functions of

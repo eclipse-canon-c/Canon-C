@@ -182,6 +182,20 @@ CANON_RESULT(u64, Error)
 CANON_RESULT(f64, Error)
 #endif
 
+/*@ // c is one of ASCII's six whitespace characters
+    predicate parse_white(integer c) = c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' || c == '\v';
+    // a C string: its characters and the 0 that ends them, as many bytes as a usize can count
+    predicate parse_text{L}(char* s) = valid_read_string(s) && strlen(s) < CANON_USIZE_MAX;
+    // where the digits begin: after a sign, if there is one
+    logic integer parse_signed{L}(char* s) = s[0] == '+' || s[0] == '-' ? 1 : 0;
+    // what each parser asks: a string, and somewhere to say how far it came, or NULL
+    predicate parse_asks{L}(char* s, char** endptr) =
+        parse_text(s) && (endptr == \null || (\valid(endptr) && \separated(endptr, s + (0 .. strlen(s)))));
+    // and what it leaves there: s where it fails, a place in s where it does not
+    predicate parse_leaves{L}(char* s, char** endptr, integer ok) =
+        endptr == \null || (\base_addr(*endptr) == \base_addr(s) && *endptr - s >= 0 && (ok == 0 ==> *endptr == s));
+ */
+
 /* ────────────────────────────────────────────────────────────────────────────
    Internal helper — whitespace check
    ──────────────────────────────────────────────────────────────────────────── */
@@ -193,6 +207,10 @@ CANON_RESULT(f64, Error)
  * Recognizes: space, tab, newline, carriage return, form feed, vertical tab.
  *
  * @remark Internal — use parse_skip_ws() at call sites.
+ */
+/*@
+    assigns \nothing;
+    ensures \result <==> parse_white(c);
  */
 static inline bool parse_is_ws_(char c) {
     switch (c) {
@@ -216,6 +234,11 @@ static inline bool parse_is_ws_(char c) {
  *
  * @remark Internal — for parse_i64() and parse_u64().
  */
+/*@
+    requires parse_text(s);
+    assigns  \nothing;
+    ensures  \result == (s[parse_signed(s)] == '0' && (s[parse_signed(s) + 1] == 'x' || s[parse_signed(s) + 1] == 'X') ? 16 : 10);
+ */
 static inline int parse_base_(borrowed(const char*) s) {
     const char* p = s;
     if ((*p == '+') || (*p == '-')) { p++; }
@@ -235,10 +258,24 @@ static inline int parse_base_(borrowed(const char*) s) {
  * @param s Input string (may be NULL)
  * @return Pointer to first non-whitespace character, or to '\0' at end
  */
+/*@
+    requires s == \null || parse_text(s);
+    assigns  \nothing;
+    ensures  of_null: s == \null ==> \result == \null;
+    ensures  in_s: s != \null ==> \base_addr(\result) == \base_addr(s) && 0 <= \result - s <= strlen(s) && parse_text(\result);
+    ensures  skipped: s != \null ==> \forall integer k; 0 <= k < \result - s ==> parse_white(s[k]);
+    ensures  stops: s != \null ==> !parse_white(*\result);
+ */
 static inline const char* parse_skip_ws(borrowed(const char*) s) {
     if (!s) { return s; }
     const char* p = s;
-    while (*p && parse_is_ws_(*p)) { ++p; }
+    /*@ ghost usize k = 0; */
+    /*@ loop invariant at: p == s + k && 0 <= k <= strlen(s);
+        loop invariant skipped: \forall integer j; 0 <= j < k ==> parse_white(s[j]);
+        loop assigns p, k;
+        loop variant strlen(s) - k;
+     */
+    while (*p && parse_is_ws_(*p)) { ++p; /*@ ghost k++; */ }
     return p;
 }
 
@@ -259,6 +296,13 @@ static inline const char* parse_skip_ws(borrowed(const char*) s) {
  * @return Ok(i64)              on success
  *         Err(ERR_PARSE_FAILED) on empty input, whitespace, or invalid format
  *         Err(ERR_OVERFLOW)     if the number is outside i64
+ */
+/*@
+    requires parse_asks(s, (char**)endptr);
+    assigns  errno, *endptr;
+    ensures  refused: s[0] == 0 || parse_white(s[0]) ==> !\result.is_ok && \result.val.err == ERR_PARSE_FAILED;
+    ensures  why: !\result.is_ok ==> \result.val.err == ERR_PARSE_FAILED || \result.val.err == ERR_OVERFLOW;
+    ensures  how_far: parse_leaves(s, (char**)endptr, \result.is_ok);
  */
 static inline result_i64_Error parse_i64(
     borrowed(const char*) s,
@@ -303,6 +347,13 @@ static inline result_i64_Error parse_i64(
  *         Err(ERR_PARSE_FAILED) on empty input, whitespace, negative sign, or
  *                               invalid format
  *         Err(ERR_OVERFLOW)     if the number is outside u64
+ */
+/*@
+    requires parse_asks(s, (char**)endptr);
+    assigns  errno, *endptr;
+    ensures  refused: s[0] == 0 || parse_white(s[0]) || s[0] == '-' ==> !\result.is_ok && \result.val.err == ERR_PARSE_FAILED;
+    ensures  why: !\result.is_ok ==> \result.val.err == ERR_PARSE_FAILED || \result.val.err == ERR_OVERFLOW;
+    ensures  how_far: parse_leaves(s, (char**)endptr, \result.is_ok);
  */
 static inline result_u64_Error parse_u64(
     borrowed(const char*) s,
@@ -353,6 +404,13 @@ static inline result_u64_Error parse_u64(
  *                set to s on failure. NULL is valid (remainder not needed).
  * @return Ok(f64)              on success
  *         Err(ERR_PARSE_FAILED) on empty input, whitespace, or no valid prefix
+ */
+/*@
+    requires parse_asks(s, (char**)endptr);
+    assigns  errno, *endptr;
+    ensures  refused: s[0] == 0 || parse_white(s[0]) ==> !\result.is_ok && \result.val.err == ERR_PARSE_FAILED;
+    ensures  why: !\result.is_ok ==> \result.val.err == ERR_PARSE_FAILED;
+    ensures  how_far: parse_leaves(s, (char**)endptr, \result.is_ok);
  */
 static inline result_f64_Error parse_f64(
     borrowed(const char*) s,

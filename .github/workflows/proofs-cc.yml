@@ -57,6 +57,7 @@ on:
       - 'semantics/**'
       - 'data/**'
       - 'algo/**'
+      - 'util/**'
       - 'vmacros/vdrivers/*_cc_experiment.h'
       - 'vmacros/vdrivers/algo_*.h'
       - 'vmacros/vdrivers/any_all_verify.h'
@@ -68,6 +69,14 @@ on:
       - 'vmacros/vdrivers/sort_verify.h'
       - 'vmacros/vdrivers/unique_verify.h'
       - 'vmacros/vdrivers/fold_verify.h'
+      - 'vmacros/vdrivers/crc_verify.h'
+      - 'vmacros/vdrivers/cstr_join_*.h'
+      - 'vmacros/vdrivers/intern_verify.h'
+      - 'vmacros/vdrivers/parse_verify.h'
+      - 'vmacros/vdrivers/random_verify.h'
+      - 'vmacros/vdrivers/stopwatch_*.h'
+      - 'vmacros/vdrivers/str_*.h'
+      - 'vmacros/vdrivers/util_lemmas_verify.h'
       - 'vmacros/vdrivers/cc_pins/*.txt'
       - '.github/workflows/proofs-cc.yml'
       - '.github/actions/framac-setup/**'
@@ -175,10 +184,13 @@ jobs:
           # error_message's case for ERR_EMPTY, a part of its postcondition
           # and one of its frame, both proved. Before: vec 5552 / 5621,
           # deque 1653 / 1665, vec_struct 5550 / 5619.
+          # VERIFY-390 predicted pins: vec and vec_struct +4 each, what
+          # mem_move's contract says of the bytes, all proved. Before:
+          # vec 5566 / 5635, vec_struct 5564 / 5633.
           # VERIFY-376 predicted pins: vec and vec_struct +12 each, what
           # mem_copy's and mem_swap's contracts say of the bytes, all proved.
           # Before: vec 5554 / 5623, vec_struct 5552 / 5621.
-          - { family: vec, driver: vec_cc_experiment.h,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "5566 / 5635", unproved: 69  }
+          - { family: vec, driver: vec_cc_experiment.h,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "5570 / 5639", unproved: 69  }
           - { family: deque, driver: deque_cc_experiment.h,  model: "Typed",      budget: 300, driver_job: frama-c-deque,  proved: "1655 / 1667", unproved: 12  }
           # vec_struct: VERIFY-037/038 — vec and option at a struct type (Rec).
           # First pinned as a prediction (38404b9); measured at CC #27; ratcheted
@@ -191,7 +203,7 @@ jobs:
           # 5488 / 5581 and 93.
           # VERIFY-062: as cc-vec's, run 2's line (5542 / 5611 before).
           # VERIFY-173: as cc-vec's, +2 (5550 / 5619 before).
-          - { family: vec_struct, driver: vec_struct_cc_experiment.h, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "5564 / 5633", unproved: 69  }
+          - { family: vec_struct, driver: vec_struct_cc_experiment.h, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "5568 / 5637", unproved: 69  }
           # vec_slice and pq: VERIFY-369 ('72, '73), predicted from VERIFY-360's
           # probe: DEFINE_VEC_SLICE's three views and DEFINE_PRIORITY_QUEUE's 17
           # typed functions, at int. WP runs on those functions alone (fct,
@@ -234,6 +246,23 @@ jobs:
           # file that includes them, asking WP for lemmas alone (prop). Two
           # more are false on purpose, and must stay unproved.
           - { family: lemmas, driver: algo_lemmas_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 2, prop: "@lemma" }
+          # util/'s headers (VERIFY-390), a driver each, *_verify.h, and one for
+          # cstr_join alone: the 77 of its 96 functions that have a contract. Those that allocate, write to a
+          # stream or take a list of arguments, and the pool's table, have none:
+          # CBMC checks them (tools/cbmc/). Measured first, as algo/'s were; and
+          # util_lemmas, the lemmas that they use, with three more that are false
+          # on purpose.
+          - { family: str_view, driver: str_view_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "str_compare,str_find_char,str_is_ws_,str_trim_whitespace,str_to_cstr" }
+          - { family: str, driver: str_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "cstr_len,cstr_overlap_,cstr_compare,cstr_ncompare,cstr_copy_into,cstr_concat_into,cstr_equal,cstr_starts_with,cstr_ends_with" }
+          - { family: str_split, driver: str_split_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "split_add_,str_split,str_split_keep_empty,cstr_trim_char_inplace,cstr_trim_whitespace_inplace" }
+          - { family: str_join, driver: str_join_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "str_join" }
+          - { family: cstr_join, driver: cstr_join_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "cstr_join" }
+          - { family: intern, driver: intern_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "intern_hash_,intern_equals,intern_count,intern_load_factor" }
+          - { family: crc, driver: crc_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "crc_msb8_,crc_msb16_,crc_lsb16_,crc_lsb32_,crc_lsb64_,crc7_mmc,crc7_mmc_update,crc8_smbus,crc8_smbus_update,crc8_sae_j1850,crc8_sae_j1850_update,crc8_autosar,crc8_autosar_update,crc16_ibm_3740,crc16_ibm_3740_update,crc16_xmodem,crc16_xmodem_update,crc16_kermit,crc16_kermit_update,crc16_modbus,crc16_modbus_update,crc16_arc,crc16_arc_update,crc32_iso_hdlc,crc32_iso_hdlc_update,crc32_iscsi,crc32_iscsi_update,crc32_autosar,crc32_autosar_update,crc64_xz,crc64_xz_update" }
+          - { family: parse, driver: parse_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "parse_is_ws_,parse_base_,parse_skip_ws,parse_i64,parse_u64,parse_f64" }
+          - { family: random, driver: random_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "random_u32,random_seed,random_range,random_f64,random_bool,random_i32_range,random_f32_range,random_f64_range" }
+          - { family: stopwatch, driver: stopwatch_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 0, fct: "stopwatch_ticks_to_ns_,stopwatch_now_ns_,stopwatch_start,stopwatch_elapsed_ns,stopwatch_elapsed_us,stopwatch_elapsed_ms,stopwatch_elapsed_sec" }
+          - { family: util_lemmas, driver: util_lemmas_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", measured: true, proved: "not pinned yet", unproved: 3, prop: "@lemma" }
     steps:
       - uses: actions/checkout@v6
 
@@ -256,11 +285,12 @@ jobs:
             echo "      The instrument is not measuring what it claims to; stop."
             exit 1
           fi
-          # The family that asks for lemmas asks for all there are (VERIFY-388).
+          # The families that ask for lemmas ask for all there are (VERIFY-388,
+          # VERIFY-390).
           if [ -n "${{ matrix.prop }}" ]; then
             for F in vmacros/vdrivers/*_lemmas.h; do
-              if ! grep -qF "#include \"${F}\"" "${DRV}"; then
-                echo "FAIL: ${DRV} does not include ${F}, whose lemmas no job proves."
+              if ! grep -qF "#include \"${F}\"" vmacros/vdrivers/*_lemmas_verify.h; then
+                echo "FAIL: no *_lemmas_verify.h includes ${F}, whose lemmas no job proves."
                 exit 1
               fi
             done
