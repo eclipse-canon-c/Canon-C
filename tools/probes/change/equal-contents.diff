@@ -1,0 +1,81 @@
+diff --git a/core/memory.h b/core/memory.h
+--- a/core/memory.h
++++ b/core/memory.h
+@@ -707,6 +707,8 @@
+       \forall integer i; 0 <= i < size ==> !\dangling((char*)a + i);
+     requires no_dangling_b:
+       \forall integer i; 0 <= i < size ==> !\dangling((char*)b + i);
++    ensures content: \result == 0 <==>
++      \forall integer i; 0 <= i < size ==> ((char*)a)[i] == ((char*)b)[i];
+
+   complete behaviors;
+   disjoint behaviors;
+@@ -757,6 +759,8 @@
+       \forall integer i; 0 <= i < size ==> !\dangling((char*)a + i);
+     requires no_dangling_b:
+       \forall integer i; 0 <= i < size ==> !\dangling((char*)b + i);
++    ensures content: \result == \true <==>
++      \forall integer i; 0 <= i < size ==> ((char*)a)[i] == ((char*)b)[i];
+
+   complete behaviors;
+   disjoint behaviors;
+@@ -1096,6 +1100,8 @@
+       \forall integer i; 0 <= i < a.len ==> !\dangling((char*)a.ptr + i);
+     requires no_dangling_b:
+       \forall integer i; 0 <= i < b.len ==> !\dangling((char*)b.ptr + i);
++    ensures content: \result == \true <==>
++      \forall integer i; 0 <= i < a.len ==> a.ptr[i] == b.ptr[i];
+
+   complete behaviors;
+   disjoint behaviors;
+diff --git a/core/slice.h b/core/slice.h
+--- a/core/slice.h
++++ b/core/slice.h
+@@ -211,6 +211,13 @@
+     predicate str_valid{L}(str_t s) =
+         str_invariant(s) &&
+         (s.len > 0 ==> \valid_read(s.ptr + (0 .. s.len - 1)));
++
++    // ----- contents: the n bytes from a on are the n from b on -----
++    predicate bytes_same{L}(u8* a, u8* b, integer n) =
++        \forall integer i; 0 <= i < n ==> a[i] == b[i];
++
++    predicate str_same{L}(char* a, char* b, integer n) =
++        \forall integer i; 0 <= i < n ==> a[i] == b[i];
+ */
+
+ /* ============================================================================
+@@ -438,6 +445,7 @@
+     ensures  \result == \true || \result == \false;
+     ensures  a.len != b.len ==> \result == \false;
+     ensures  (a.ptr == b.ptr && a.len == b.len) ==> \result == \true;
++    ensures  content: \result == \true <==> (a.len == b.len && bytes_same(a.ptr, b.ptr, a.len));
+  */
+ static inline bool bytes_equal(bytes_t a, bytes_t b) {
+     if (a.len != b.len) { return false; }
+@@ -676,6 +684,7 @@
+     ensures  \result == \true || \result == \false;
+     ensures  a.len != b.len ==> \result == \false;
+     ensures  (a.ptr == b.ptr && a.len == b.len) ==> \result == \true;
++    ensures  content: \result == \true <==> (a.len == b.len && str_same(a.ptr, b.ptr, a.len));
+  */
+ static inline bool str_equal(str_t a, str_t b) {
+     if (a.len != b.len) { return false; }
+@@ -717,6 +726,8 @@
+     ensures  \result == \true || \result == \false;
+     ensures  prefix.len > s.len ==> \result == \false;
+     ensures  prefix.len == 0    ==> \result == \true;
++    ensures  content: \result == \true <==>
++               (prefix.len <= s.len && str_same(s.ptr, prefix.ptr, prefix.len));
+  */
+ static inline bool str_starts_with(str_t s, str_t prefix) {
+     if (prefix.len > s.len) { return false; }
+@@ -757,6 +768,8 @@
+     ensures  \result == \true || \result == \false;
+     ensures  suffix.len > s.len ==> \result == \false;
+     ensures  suffix.len == 0    ==> \result == \true;
++    ensures  content: \result == \true <==>
++               (suffix.len <= s.len && str_same(s.ptr + (s.len - suffix.len), suffix.ptr, suffix.len));
+  */
+ static inline bool str_ends_with(str_t s, str_t suffix) {
+     if (suffix.len > s.len) { return false; }

@@ -44,3 +44,7 @@ Run 3, VERIFY-387: `region_end`'s loop, whose variant WP proves for every
 call, though the function claims to end only where it calls no hook. With
 `-wp-variant-with-terminates` WP proves it for the calls that the claim is of.
 The other two functions of the unit that have a loop are measured with it.
+
+With it, VERIFY-392: the seven comparisons of `slice.h` and `memory.h`, each
+contract with what its answer means, that the bytes are the same; and the four
+appends of `stringbuf.h` that take a text, each with the characters it added.

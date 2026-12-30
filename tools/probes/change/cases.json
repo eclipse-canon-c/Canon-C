@@ -59,5 +59,28 @@
     "unit": "frama-c-region",
     "base": ["region_end", "mem_secure_zero", "mem_is_all"],
     "changed": ["region_end", "mem_secure_zero", "mem_is_all"]
+  },
+  "equal-slice": {
+    "record": "VERIFY-392",
+    "what": "slice.h's four comparisons, each contract with what true means: the bytes are the same",
+    "diff": "equal-contents",
+    "unit": "frama-c-slice",
+    "base": ["bytes_equal", "str_equal", "str_starts_with", "str_ends_with"],
+    "changed": ["bytes_equal", "str_equal", "str_starts_with", "str_ends_with"]
+  },
+  "equal-memory": {
+    "record": "VERIFY-392",
+    "what": "the same for memory.h's three",
+    "diff": "equal-contents",
+    "unit": "frama-c-memory",
+    "base": ["mem_compare", "mem_equal", "mem_equal_bytes"],
+    "changed": ["mem_compare", "mem_equal", "mem_equal_bytes"]
+  },
+  "append-contents": {
+    "record": "VERIFY-392",
+    "what": "stringbuf.h's appends, each contract with the characters it added",
+    "unit": "frama-c-stringbuf",
+    "base": ["stringbuf_append_bytes", "stringbuf_append", "stringbuf_append_str", "stringbuf_append_n"],
+    "changed": ["stringbuf_append_bytes", "stringbuf_append", "stringbuf_append_str", "stringbuf_append_n"]
   }
 }
