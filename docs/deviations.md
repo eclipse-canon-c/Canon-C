@@ -85944,3 +85944,78 @@ each new goal alone.
 
 The outcomes that other files leave, 70 in 22 files, read again with this in
 mind: `core/memory.h`'s fifteen first.
+
+---
+
+## VERIFY-401: Pre-registration — The String Pool's Two Functions, Their Contracts Written and Measured on a Copy First
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-401 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-393 to VERIFY-397 and with VERIFY-400; none has run in CI. |
+| **Baseline**   | VERIFY-400's change, pushed with it. |
+| **Scope**      | `tools/probes/change/`: one diff and seven cases, and the script, which copies `util/` too and can ask for a file's lemmas; `9`. No header changes. |
+| **Category**   | The author's order for `util/` of 2026-12-26, whose proofs VERIFY-390 began: the last two of its functions that WP can prove. |
+
+### What is missing
+
+`util/str/intern.h` keeps each text once, so that two texts can be compared by
+their pointers. Four of its six functions have a contract. The two that make a
+pool and put a text into it, `intern_pool_init` and `intern_string`, have none:
+their proof needs what a hash table needs, that a text is found again wherever
+it was put. CBMC checks both, for pools of a few slots and texts of a few bytes
+(VERIFY-389). A proof is for every pool and every text.
+
+### What the copy has
+
+- **`intern_string` in three parts**: `intern_slot_`, which looks for a text's
+  slot; `intern_copy_`, which copies a text into the arena; and the two put
+  together. What the function does is the same, step for step.
+- **Their contracts**: a text that the pool holds gives the pointer it gave
+  before, and changes nothing; one that it does not hold is copied, and
+  counted; every other text stays where it is, as it is; a call that fails
+  leaves the pool as it was, and says why. The pool stays sound: no text is
+  there twice, and none lies behind an empty slot on its way.
+- **`intern_pool_init`'s**: a pool that is sound and holds the empty text, or
+  the arena as it was. It empties the table slot by slot, where it counted on
+  zero bytes being a null pointer.
+- **Lemmas** that lead to them, in a file of the drivers. One is an axiom
+  there, that texts of the same bytes have the same hash, for it needs an
+  induction. Another file proves it, by a loop.
+
+### Measured here
+
+With WP of Frama-C 20, whose provers date from 2019 and before, at 40 seconds a
+goal:
+
+| what | goals | proved |
+|------|------:|-------:|
+| the lemmas | 33 | 33 |
+| the loop behind their axiom | 15 | 15 |
+| `intern_copy_` | 44 | 44 |
+| `intern_pool_init` | 155 | 155 |
+| `intern_slot_` | 59 | 58 |
+| `intern_string` | 191 | 191 |
+
+The one of `intern_slot_` asks that the bytes which `str_equal` compares are
+initialized, which that WP does not read at all. One of `intern_string`'s was
+proved in a run of its own, at 60 seconds.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| V1 | **`9`**: each of the seven cases gives its summary; no goal Failed, Invalid or Stepout. | one that stops, or a goal refuted | H: run here with the older WP |
+| V2 | **`9`, `intern-copy`, `intern-alike` and `intern-lemmas`**: each goal proved. | one that is not | M–H: proved here |
+| V3 | **`9`, `intern-others`**: 37 of 37 before and after. | another total, or one not proved | H: one axiom says more, of a length that none of them has |
+| V4 | **`9`, `intern-slot`**: what is left are preconditions of `str_equal`, that the bytes compared are initialized and hold no dangling address. | another goal left | M–H: here the first alone, for this WP reads no other |
+| V5 | **`9`, `intern-string` and `intern-init`**: at the most five goals left in each. | more | M–H: each proved here, by older provers |
+| V6 | **All else** as VERIFY-398 says. | another outcome | H: no file changes that another job reads |
+
+**Not predicted**: the numbers of goals; the minutes.
+
+### What follows
+
+The contracts in the header, with exact pins; sizes, metrics and coverage of
+the two new parts; and their harnesses.
