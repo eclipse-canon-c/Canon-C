@@ -84625,3 +84625,85 @@ the sorts CI's provers leave.
 
 The three families' pins, each goal left with its argument; then `util/`'s
 contracts, header by header.
+
+---
+
+## VERIFY-389: Pre-registration — `util/` Under CBMC: Each of Its Ninety-Six Functions Against What Its Header Says
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-389 |
+| **Date**       | 2026-12-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-386 and with VERIFY-388; none has run in CI. |
+| **Baseline**   | VERIFY-388's change, pushed with it. |
+| **Scope**      | Eleven files of `tools/cbmc/`, new, and `cbmc.py`; `18`, two jobs; `README.md`, `docs/status.md`, `docs/verification.md` and the READMEs of `tools/cbmc/` and the workflows. |
+| **Category**   | The author's order: `algo/`, then `util/`, "line by line like others", with CBMC, Frama-C, CPAchecker and MC/DC (2026-12-25, 2026-12-26). MC/DC measures `util/` since VERIFY-385 with the rest. |
+
+### What it checks
+
+No tool that proves or checks for every input read `util/`: it was tested and
+fuzzed. CBMC reads all of it now, eleven headers, a harness for each function:
+
+| unit | functions | on |
+|------|----------:|----|
+| `crc.c` | 31 | messages of up to 2 bytes, and a byte from any CRC, against the CRC catalogue's own model, a bit at a time |
+| `file.c` | 7 | files of up to 4 bytes, each call of the C library failing or not |
+| `intern.c` | 6 | three texts of up to 2 bytes, one after another, into a pool of 1 or 2 places in an arena with any room left |
+| `log.c` | 5 | each of the four steps that write a line failing or not |
+| `parse.c` | 6 | texts of up to 4 characters, whatever `strtoll`, `strtoull` and `strtod` answer |
+| `random.c` | 8 | any generator, and any bound |
+| `stopwatch.c` | 7 | a clock at any time |
+| `str.c` | 13 | strings of up to 3 characters, each allocation succeeding or not |
+| `str_join.c` | 3 | up to 2 parts and a separator, each of up to 2 characters |
+| `str_split.c` | 5 | texts of up to 4 characters, with room for all parts or fewer |
+| `str_view.c` | 5 | views of up to 3 bytes, a zero among them |
+
+Each runs as built and with `CANON_NO_REQUIRE`, and each unit has a false claim
+that must be refuted. What the functions call of the C library or of the system
+is the harness's own, and may answer as the standard lets it. So the claims are
+of what `util/` makes of an answer, not of the C library: that `fopen` opens a
+file, or that `strtod` reads a number right, is the tests'.
+
+It found nothing wrong in the eleven headers.
+
+### Smaller than "any"
+
+- `random_range`, `random_i32_range` and the two that draw a float throw a draw
+  away and draw again. The harnesses hold them where the first draw is kept.
+- `random_u32`'s number is held to PCG's definition by its own harness; those
+  that use it take it from there.
+- `stopwatch_ticks_to_ns_`, two divisions, is held for rates of up to 16 ticks
+  a second and counts below 256. No solver tried decides it for any rate in
+  minutes. Its tests have real counters' rates, and VERIFY-390 proves it for
+  all.
+
+### How a solver is made to decide
+
+Where a claim has the header's own multiplication or division on its other
+side, Z3 sees one term where MiniSat sees two circuits: 20 of the 192 runs are
+its. A CRC's claims took MiniSat minutes, or no end, where the message's length
+is any, and a second where each length is a constant to a claim of its own. A
+unit names now how often its loops turn. And a harness that is stopped at its
+limit takes its solver with it: Z3 went on alone before, on a runner of two
+cores.
+
+### Measured here
+
+With CBMC 5.95.1 and Z3 4.8.12, which CI has: 192 runs verified and 22 controls
+refuted, in 14 minutes. The slowest are `random_f64_range`, 92 s, and
+`intern_string`, 90 s and 3.5 GB.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| J1 | **`18`, `cbmc-util-str` and `cbmc-util`**: 32 and 64 harnesses, each verified on both paths, 22 controls refuted, 20 runs with Z3. | a harness not verified, or a control verified | H: run here with the same versions |
+| J2 | **The other jobs of `18`** as at the baseline, but for VERIFY-387's three. | another verdict | H |
+| J3 | **`8`** counts 96 functions of `util/` and 96 harnesses. | a function without one | H: run here |
+| J4 | **All else** as VERIFY-387 says. | another outcome | H: no header changes |
+
+**Not predicted**: the minutes of the two jobs.
+
+### What follows
+
+`util/`'s contracts (VERIFY-390), pushed with this.
