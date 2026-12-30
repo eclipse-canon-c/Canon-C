@@ -84523,3 +84523,105 @@ prove the variant.
 
 The pins of `region.h`'s proofs with the option, if the probe finds what is
 expected; the sorts (VERIFY-388), which finish `algo/`; then `util/`.
+
+---
+
+## VERIFY-388: Pre-registration — The Sorts' Contract: the Array in Order, with the Elements It Had; and the Lemmas of `algo/`'s Proofs, Which No Job Proved
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-388 |
+| **Date**       | 2026-12-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-386 and with VERIFY-387; none has run in CI. |
+| **Baseline**   | VERIFY-387's change, pushed with it. |
+| **Scope**      | The annotations of `algo/sort/sort_impl.h`, `sort.h` and `core/primitives/compare.h`, no line of their code; in `vmacros/vdrivers/` two drivers and two files of lemmas, new, and those of `sort` and `reverse`; `7`, three families measured; Eva's pins for `algo.c`; `README.md`, `RELEASES.md` and five pages of `docs/`. |
+| **Category**   | The last of `algo/`'s nine modules whose contract left something out: "Any that writes nothing", "Yes, small rewrites" and "Yes, add them" (the author, 2026-12-26 and 2026-12-27). |
+
+### What the contract says
+
+`algo_sort`, its typed form and the four functions under it say now what they
+leave, for any length, any size of element and any comparator that writes
+nothing:
+
+- **in order**: the comparator puts no element after the one that follows it,
+  which is what `algo_is_sorted` asks;
+- **the elements it had**: every value is there as many times as before.
+
+Not said: that equal elements keep their order. CBMC checks that, with the
+rest, on arrays of up to 16 elements (VERIFY-370), and the tests do.
+
+### How it is proved
+
+An element's bytes are one value, and a comparator's answer is a function of
+two values. If it puts one after another it does not put the other after the
+one; `compare.h` asks that, and more, of every comparator. The proof counts the
+elements that have a value: two neighbours exchanged leave each count as it
+was, and so does a merge, which takes each element once. The merge sort's
+passes leave runs in order, each twice as long as those before.
+
+One fact on counts needs an induction, which the provers do not find: equal
+elements are counted alike. The lemmas take it as an axiom, and
+`algo_counted_verify.h` proves it, by a loop in a function that nothing calls.
+
+### Two things that were wrong
+
+**A callback's answer had nothing to do with the elements.** `compare.h`
+declares what a predicate and a comparator answer, and did not say what they
+read. WP took each answer for the same whatever the elements held, so for the
+proof of a sort every array was in order at once, and the first proof of this
+contract succeeded for that reason. Two claims that are false on purpose found
+it. The declarations say now that an answer is of the elements' bytes. The
+eight other modules give the same results here with it and without.
+
+**No job proved the lemmas.** The proofs of filter, map, reverse and unique use
+31 lemmas, and six records, VERIFY-370 to VERIFY-383, say that CI proves them.
+It never tried. WP proves a lemma only where it runs on a whole file, and each
+module of `algo/` is given by its functions' names (`-wp-fct`), where WP uses
+the lemmas all the same. What those records took for a proof was that no lemma
+was among the goals left. Each had been proved here, by WP of Frama-C 20. The
+family `lemmas` of `7` has them all proved now, with the sorts', asks for
+lemmas alone, and fails where a file of lemmas is left out. The two false
+claims are in it, and must stay unproved.
+
+### Measured first
+
+`sort`, `counted` and `lemmas` report and do not fail in this run
+(`measured: true`). The next record pins what they give. The other families of
+`algo/` are held to their pins.
+
+### Measured here
+
+- **WP of Frama-C 20**, with older provers than CI's: of the family's 990 goals
+  all but the three calls of a callback, which stay open as before; most in
+  less than 100 ms, for each bound and each run of bytes that a call leaves
+  alone has a name, and one lemma that gives it. `algo_counted_alike`: 16 of
+  16.
+- **The lemmas**, 76 with the driver's own five: each proved, 75 by those
+  provers and `algo_product_up` by a newer Z3; `algo_order`'s repair changes no
+  result of the eight other modules.
+- **Eva**: `algo.c`'s program at three of the ten models, 294 preconditions,
+  each valid.
+- **The tests** and the statements as before, for no line of code changes. The
+  size does, on Cortex-M0+ with its checks, by 16 bytes at the most: a contract
+  that fails reports its line, and those lie past 510 now, which one Thumb
+  instruction more has to make.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| I1 | **`7`, `counted`**: every goal proved. | one left | M–H: 16 of 16 here, by WP of Frama-C 20 |
+| I2 | **`7`, `lemmas`**: every lemma proved, and the two false ones not. | a lemma left, or a false one proved | M–H: each proved here, by one prover or another |
+| I3 | **`7`, `sort`**: none refuted; left are the three calls of a callback and at most five goals more. | a goal refuted, or more left | M–H: all proved here, but by an older WP and other provers |
+| I4 | **`7`, the eight other families of `algo/`** as pinned. | another figure or name | H: the same here with the repaired declarations and without |
+| I5 | **`4` to `6`, `10`, `11` and `13`** as pinned. | another figure or name | M–H: `compare.h`'s declarations are in the context of each unit that reads it |
+| I6 | **`14`**: `algo.c`'s program with 294 preconditions where it had 293, each valid; the rest as pinned. | another line | H: Eva run here at three of the ten models |
+| I7 | **All else** as VERIFY-387 says. | another outcome | H: no line of code changes |
+
+**Not predicted**: the totals of the three measured families; which goals of
+the sorts CI's provers leave.
+
+### What follows
+
+The three families' pins, each goal left with its argument; then `util/`'s
+contracts, header by header.
