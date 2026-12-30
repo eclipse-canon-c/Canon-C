@@ -85849,3 +85849,98 @@ models.
 
 VERIFY-002, and the table of VERIFY-039's batch 6 that files its two goals,
 restated: both are proved.
+
+---
+
+## VERIFY-400: Pre-registration — A Read-Only Byte View's Own Functions; Four Contracts That Say More; and the Last Four Conditions of `slice.h`
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-400 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-393 to VERIFY-397 and with VERIFY-401; none has run in CI. |
+| **Baseline**   | VERIFY-399's change, pushed with it. |
+| **Scope**      | `core/slice.h`: five functions, three contracts and two comments; `semantics/borrow.h`: one contract; the slices' test; MCDC-002, retired; the harnesses of `18` and `19`; Eva's program of it; the pins of `4`, `5`, `6`, `7`, `9`, `10`, `11` and `13` in fifteen units; sizes and metrics; `README.md`, `CHEATSHEET.md`, `RELEASES.md` and seven pages of `docs/`. |
+| **Category**   | The author's choice of 2026-12-30, "Read-only byte views"; measured by VERIFY-397. |
+
+### What is new
+
+`cbytes_t`, the view of bytes that are only read, had two functions, which make
+one. It has five more, those that `bytes_t` has: `cbytes_is_empty`,
+`cbytes_at`, `cbytes_slice`, `cbytes_take` and `cbytes_skip`. A program that
+parsed a constant message had to cast its `const` away to use `bytes_t`'s, or
+compute with the pointer.
+
+There is no sixth, for equality: `mem_equal_bytes` of `memory.h` compares two
+such views, and the author's rule is not to write what the library can express.
+
+### Contracts
+
+- **`str_from_cstr`** says that the view's length is the string's, `strlen`'s.
+  VERIFY-007 had left that to testing.
+- **`bytes_take` and `str_take`** say how much they take, and from where, as
+  `cbytes_take` does. They said only what it is at most.
+- **`borrowed_str_eq`** says when it is true: where both views are as long and
+  hold the same characters. `str_equal`, which it calls, says so since
+  VERIFY-396.
+
+No line of the code of these four changes.
+
+### Conditions that were said to be out of reach
+
+MCDC-002 has stood since April: four outcomes of `slice.h`, the check of the
+pointer in `bytes_slice`, `bytes_skip`, `str_slice` and `str_skip`, that no
+test could cover, since only a view made by hand has NULL and a length. The new
+functions have the same check, and their first tests covered it, with a view of
+nothing, `{NULL, 0}`. That is a sound view, which `bytes_empty` gives. No test
+had cut one with the four. The test does now, and every outcome of the header
+is covered, 72 of 72.
+
+The record had also said that WP proves these branches unreachable. It does
+not: the invariant admits a view of nothing. WP proves what each function gives
+of one. MCDC-002 says so and is retired, and so do the pages that had it as
+their first example.
+
+### The pins
+
+| units | goals more, each proved |
+|-------|------:|
+| `slice`, `memory`, `arena`, `pool`, `region`, `vec`, `priority_queue`, `vec_range`, `stack`, `array`, `hashmap` | 121 |
+| `borrow`, `bitset`, `stringbuf`, `vec_fmt` | 122 |
+
+With VERIFY-399's, the families of `7` are `slice` 724 / 732, `borrow` 1946 /
+1958, `vec` 4744 / 4811 and `vec_struct` 4742 / 4809; and in all there are
+64050 goals, 63410 of them proved. The 640 left are as VERIFY-399 leaves them.
+The prover agreement's lists do not change: each of the three provers proves
+each new goal alone.
+
+### Measured here
+
+- **The tests** in nine builds, at ten cross compilers, under QEMU, on two
+  Cortex-M cores; MC/DC of the library 2814 of 2884, 97.6 %, from 2800 of 2874.
+- **CBMC**: the five harnesses, each against what the header says, for every
+  view into an object of up to 16 bytes, every index and every pair of bounds.
+- **Eva** of Frama-C 25 at three models as pinned.
+- **Size**, every function kept: `slice.h` is 108 to 204 bytes more
+  at the three cores, both levels, and brings 226 tokens more
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| U1 | **`4`, `5` and `6`**: the fifteen units at their pins, `slice` 531 / 539, and no name left but the pinned ones. | another total or name | H: measured in CI on a copy |
+| U2 | **`7`**: the four families at the totals above. | another total | H: as U1 |
+| U3 | **`9`, `10` and `11`**: the same move at every model, and in the char probe's two legs. | another total, or a name left at a model | M–H: `strlen` is Frama-C's own, and at some models `char` is unsigned |
+| U4 | **`13`**: no name more. | a goal that one or two provers leave | M–H: measured in `slice`'s and `borrow`'s units alone |
+| U5 | **`14`**: Eva's seventeen programs that read `slice.h` as pinned at the ten models, and E-ACSL runs `slice.c`. | another line or status, or a check that fails | H for Eva, run here at three; M for E-ACSL, whose Frama-C 25 stops on this program with or without the change |
+| U6 | **`18`**: 41 harnesses on each path, each verified. | one that is not | H: run here |
+| U7 | **`19`**: the five new harnesses are TRUE on each path, in each of the three checks. | another verdict | M–H: `bytes_t`'s five are |
+| U8 | **`2` and `3`**: tests, sizes, metrics, coverage and MISRA as pinned. | another figure | H: run here, but for Visual C++ and CodeQL |
+| U9 | **All else** as VERIFY-398 says. | another outcome | H |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+The outcomes that other files leave, 70 in 22 files, read again with this in
+mind: `core/memory.h`'s fifteen first.
