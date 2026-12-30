@@ -85156,3 +85156,205 @@ taken away it fails, and names it.
 
 `util.c`'s ten pins; and a line in `docs/using-eva.md`, for those who write
 such an annotation themselves, once the probe has said that it is so.
+
+---
+
+## VERIFY-394: Pre-registration — The Proofs of `util/` and of the Sorts Held to What CI Gave; a Check That Some Calls Break, Taken Out; a Loop's Variant Proved; and What CPAchecker Answered
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-394 |
+| **Date**       | 2026-12-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-387 to VERIFY-392 and with VERIFY-395; none has run in CI. |
+| **Baseline**   | VERIFY-393's change, pushed with it. |
+| **Scope**      | `7`, thirteen families; `4`, `11` and `13`, `region.h`'s option; `vmacros/vdrivers/algo_sorted_lemmas.h`; `19`, one job for `util/`; `tools/cbmc/random.c` and `stopwatch.c`; E-ACSL's pin of `util.c`; six pages of `docs/` and of the tools. |
+| **Category**   | VERIFY-387 to VERIFY-391, each of which names these pins as its next step. |
+
+### Held
+
+What the last push measured in `7` is held now, each goal left by its name and
+each with its argument in `docs/verification.md`:
+
+| family | proved | left |
+|--------|-------:|------|
+| `sort` | 845 of 848 | three calls of the comparator, whose pointer WP cannot follow |
+| `counted` | 16 of 16 | |
+| `str_view` | 241 of 245 | that bytes given to `memcmp` hold no dangling address, which WP has no model of |
+| `str`, `str_split`, `str_join` | 270, 559 and 250, all | |
+| `cstr_join` | 289 of 290 | that the literal `""` is a string |
+| `intern`, `stopwatch` | 37 and 59, all | |
+| `crc` | 327 of 328 | that a register of 16 bits, shifted by one, fits an `int` |
+| `parse` | 436 of 439 | that the C library's parser stops within the text |
+| `util_lemmas` | 13 of 16 | the three that are false on purpose |
+
+`sort` and `str` have 300 seconds a goal, not 120: their slowest proofs took 74
+and 102.
+
+### The goals left
+
+`sort`'s three are filed under VERIFY-371, with the other calls of a callback.
+The rest:
+
+#### Arithmetic of a shift, a mask and a rotation (3)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_crc_msb16_assert_rte_signed_overflow` | `cc-crc` |
+| 2 | `typed_cast_random_u32_assert_back` | `cc-random` |
+| 3 | `typed_cast_random_u32_assert_turn` | `cc-random` |
+
+**Functions affected**: `crc_msb16_`, `random_u32`.
+
+**Root cause**: WP knows single bits of `<<`, `>>` and `&`, and no bound of
+their results.
+
+**Manual proof argument**: the register is a `u16`, 65535 at most, so shifted
+by one it is 131070 at most, which an `int` holds wherever it is wider than the
+register; where it is not, the shift is done in an unsigned type. What is left
+of 64 bits after a shift by 59 is below 32, and so is what a mask of 31 leaves.
+CBMC checks `random_u32`'s number against PCG32's own, computed another way,
+for every state (VERIFY-389).
+
+#### What Frama-C's C library does not say, or WP does not read of it (8)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_cstr_join_call_cstr_len_requires_part1` | `cc-cstr_join` |
+| 2 | `typed_cast_parse_f64_ensures_how_far_part7` | `cc-parse` |
+| 3 | `typed_cast_parse_i64_ensures_how_far_part13` | `cc-parse` |
+| 4 | `typed_cast_parse_u64_ensures_how_far_part15` | `cc-parse` |
+| 5 | `typed_cast_str_compare_call_mem_compare_memcmp_requires_no_dangling_a_part1` | `cc-str_view` |
+| 6 | `typed_cast_str_compare_call_mem_compare_memcmp_requires_no_dangling_a_part2` | `cc-str_view` |
+| 7 | `typed_cast_str_compare_call_mem_compare_memcmp_requires_no_dangling_b_part1` | `cc-str_view` |
+| 8 | `typed_cast_str_compare_call_mem_compare_memcmp_requires_no_dangling_b_part2` | `cc-str_view` |
+
+**Functions affected**: `cstr_join`, `parse_f64`, `parse_i64`, `parse_u64`,
+`str_compare`.
+
+**Root cause**: WP does not read a literal's bytes, and has no model of
+`\dangling` (VERIFY-039, G13). Frama-C's contract of `strtoll` and its kin
+says that they stop at the text's start or beyond, by any distance.
+
+**Manual proof argument**: the literal is `""`, whose one byte ends it. The
+bytes that `str_compare` hands on are those of two views, which its contract
+requires to be readable, and characters hold no address. C99 has the three
+functions take a part of the string they are given (7.20.1.3, 7.20.1.4), so
+they stop at its terminator at the latest.
+
+#### A draw thrown away is drawn again (3)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_random_f32_range_terminates_part2` | `cc-random` |
+| 2 | `typed_cast_random_f64_range_terminates_part2` | `cc-random` |
+| 3 | `typed_cast_random_range_terminates_part2` | `cc-random` |
+
+**Functions affected**: `random_range`, `random_f32_range`, `random_f64_range`.
+
+**Root cause**: their loops end when a draw will do, and no variant can say
+when.
+
+**Manual proof argument**: no more than half of the 2^32 numbers that a draw
+can be are thrown away. PCG32's state runs through all of its 2^64 values
+before one comes again (Hull and Dobell's conditions hold: the increment is
+odd, and the factor is 1 more than a multiple of 4), and in such a run each
+number is drawn 2^32 times. So one that will do is drawn.
+
+#### Claims that are false on purpose (5)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_check_lemma_algo_control_answers` | `cc-lemmas` |
+| 2 | `typed_cast_check_lemma_algo_control_counts` | `cc-lemmas` |
+| 3 | `typed_cast_check_lemma_util_control_crc` | `cc-util_lemmas` |
+| 4 | `typed_cast_check_lemma_util_control_hash` | `cc-util_lemmas` |
+| 5 | `typed_cast_check_lemma_util_control_joined` | `cc-util_lemmas` |
+
+**Functions affected**: none.
+
+**Root cause**: each says something that is not so: that two texts that differ
+have one hash, for one.
+
+**Manual proof argument**: there is none, and must be none. With axioms that
+contradict one another WP would prove them, and the job would fail.
+
+### A check that some calls break
+
+`random` is not in the table. Ten of its goals were left, and I took each for
+one that is true and that WP cannot prove. Two are false.
+
+For each operation on floats WP adds a check that its result is finite. C has
+no such rule where the arithmetic is IEEE 754's. `random_f32_range` and
+`random_f64_range` count on that: `max - min` may overflow, and the code asks
+whether it did. For two such bounds the check is false. WP left it open, and
+then took it for granted, as it does every check, in what comes after: also in
+the branch that is written for those bounds. What it proved there it proved
+from something false.
+
+The check is off for this header now (`-warn-special-float none`), as it is for
+Eva's run of `util.c`. The two results were checked meanwhile by CBMC, for any
+two bounds (VERIFY-389). `random` is measured once more: 133 goals are expected
+in place of 157, and five left, none about a float. No other unit computes with
+floats but `stopwatch.h`, whose one division is proved finite.
+
+### One lemma, in steps
+
+`algo_held_bytes` says that elements whose bytes are what they were have the
+values that they had. CI's provers did not find it, and the sorts' proof uses
+it. Two smaller lemmas lead to it now. Only the family that proves the lemmas
+reads them, so that the sorts' proof stays the one that was measured.
+
+### `region_end`'s loop
+
+`region_end` claims to end only where it calls no hook, and WP asked its loop's
+variant to decrease for every call. With `-wp-variant-with-terminates` it asks
+where the claim is made, and proves it (VERIFY-387's probe). The option is in
+`4`, `11` and `13` now, and one goal of `region.h` fewer is left, 36.
+
+### E-ACSL and CPAchecker
+
+- **E-ACSL** stops on `util.c` at a term that it gave no type, a parameter that
+  the contract of `cstr_trim_char_inplace` names. Its pin says so.
+- **CPAchecker's overflow check** is held for `tools/cbmc/crc.c`,
+  `tools/cbmc/file.c`, `tools/cbmc/intern.c`, `tools/cbmc/random.c`,
+  `tools/cbmc/stopwatch.c`, `tools/cbmc/str.c`, `tools/cbmc/str_join.c`,
+  `tools/cbmc/str_split.c`, `tools/cbmc/str_view.c` and `tools/cbmc/parse.c`:
+  83 harnesses. Eight are left out. It leaves four UNKNOWN,
+  `harness_parse_i64`, `harness_parse_u64`, `harness_parse_f64` and
+  `harness_str_trim_whitespace`, and stops at four with an exception of its
+  own, `harness_file_error_from_errno_`, `harness_file_read_all_arena`,
+  `harness_file_write_all` and `harness_file_write_all_atomic`.
+- **Its claims check** is held for `parse.c`, six of six. Eleven claims of
+  other files it called false, and CBMC verifies each of them. Eight are of
+  harnesses that say `Random r = any_generator(), was = r;`: it seems to make
+  the copy before the call. They say it in two declarations now, and are asked
+  again. The other claims it does not decide, and they run no more, nor does
+  `log.c`, whose list of arguments it does not read.
+
+### Measured here
+
+With WP of Frama-C 20: `random`'s goals fall from 155 to 131, none of those
+left about a float; and of the 80 lemmas three are open, the two false ones and
+one that CI's Z3 proves. CBMC verifies `random.c` and `stopwatch.c` as they are
+now.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| O1 | **`7`**: the twelve families as in the table. | another total or name | H: their own figures, on the same code |
+| O2 | **`7`, `random`**: 128 of 133; left are `random_u32`'s two steps and the three loops' end. | another total, or a goal of a float's | M–H: the count is an older WP's |
+| O3 | **`7`, `lemmas`**: 79 of 81; left are the two that are false on purpose. | a true one left, or a false one proved | M–H: as here, but one was left before that is proved here too |
+| O4 | **`4`, `11` and `13`**: `region.h` 3774 of 3810 with VERIFY-396's goals, and at each model one goal more proved than VERIFY-396's; that goal by each prover alone. | another total, or the variant left at a model | M–H: measured at x86_64 alone |
+| O5 | **`14`, E-ACSL**: `util.c` as pinned. | another result | H: its own |
+| O6 | **`19`**: 83 harnesses free of signed overflow and `parse.c`'s six claims, the controls refuted. | one that is not TRUE | H: their own verdicts, in seconds each |
+| O7 | **`19`, `random.c` and `stopwatch.c`**: the eight claims that were FALSE are TRUE. | one still FALSE | M: what CPAchecker makes of the declaration is a guess |
+| O8 | **`18`**: both files' harnesses verified on both paths, as before. | another verdict | H: run here |
+| O9 | **All else** as VERIFY-393 says. | another outcome | H |
+
+**Not predicted**: which provers prove `random`'s goals; the minutes.
+
+### What follows
+
+The pins of `random`, of the lemmas and of what CPAchecker answers; contracts
+for the pool's table of `intern.h`.
