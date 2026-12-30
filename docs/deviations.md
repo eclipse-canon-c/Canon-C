@@ -83983,6 +83983,7 @@ through ten cross compilers before a push. VERIFY-385 repairs the three.
 | **ID**         | VERIFY-385 |
 | **Date**       | 2026-12-29 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-384 and with none; none has run in CI. |
+| **Status update** | 2026-12-29 — Scored: F1, F3 to F5, F7, F9 and F10 MATCH; F2, F6 and F8 MISS. CLOSED: seven of ten ("Scored", below). The five measured proofs gave what was predicted, none refuted. Twenty-eight jobs were red, for its tests and two tools' limits, none for the library's code; VERIFY-386 repairs them. The Status above is the record as committed. |
 | **Baseline**   | ef901a86 (VERIFY-384's change), `2`, `11` and `19` of its twenty-one workflows red, as the close of VERIFY-384 says. |
 | **Scope**      | Sixty-five headers, forty-one of them in code; twenty-five tests and five headers of theirs; CBMC's harnesses of `arena.h`, `pool.h` and `region.h`; CPAchecker's limits and what its script gives it; `tools/refused_check.py`, new; the pins that the code moves, and five proofs measured, not held; `README.md`, `CHEATSHEET.md`, `RELEASES.md` and twelve pages of `docs/`. |
 | **Category**   | Found from outside: an audit of `master` at 7c9206b8 that the author passed on, 2026-12-29. And VERIFY-384's misses, repaired. |
@@ -84137,3 +84138,30 @@ The five proofs pinned. A test for every contract's message, and a check that
 none is without one; the examples in the headers' comments compiled by CI;
 CBMC's harnesses for the three containers that grow. Then the sorts, which
 finish `algo/`, and `util/`.
+
+### Scored (2026-12-29)
+
+The push is three commits, the close of VERIFY-384 the first and e9862d24 the
+last. It started twenty-two workflows, seventeen of them green and `1`, `2`,
+`3`, `19` and `21` red, and none at an earlier commit: 762 jobs, 730 of them
+success, 4 skipped and 28 failed.
+
+| # | scored |
+|---|--------|
+| F1 | **MATCH.** The twenty-two, by the last commit. |
+| F2 | **MISS.** The tests did not pass everywhere. `21`: `cpp_test.cpp` does not compile with Visual C++, for one name hides another (C4456), six jobs. `2`: nine tests that had passed need `setjmp` now, which WebAssembly's C library has not; `fold_test.c` gives a warning of GCC 4.9, at the e200, and `contract_test.c` one of TI's compiler, at the C6000; `file_test.c` reads a directory through semihosting, on NOEL-V, and is told of no error; and GCC 13.2's wrong code in `option_test.c` (VERIFY-089) shows at Release too, on Cortex-M and Cortex-R, twelve jobs. `1`: at 32 bits FreeBSD's `_Alignof(u64)` is 8, and `ptr_test.c` wanted a member's 4, two jobs. |
+| F3 | **MATCH.** No goal is refuted. `pool.h` 4054 / 4087, `region.h` 3731 / 3768, `diag.h` 3090 / 3090, `bitset.h` 5021 / 5095 and search 278 / 281: open as many as before or fewer, but three of `diag_push`'s at MSP430's small model, where there was none; and none of `pool_reset`, `bitset_or` or `algo_equal_range`. |
+| F4 | **MATCH.** As pinned, each figure and name. |
+| F5 | **MATCH.** Each harness verified, each control refuted; `algo_equal_range` at `int` is the slowest of its unit now, 34.0 s. |
+| F6 | **MISS.** Three runs of `region.h`'s were UNKNOWN at 1800 s of CPU: `harness_region_attach_arena` on `default` and `strict`, and `harness_region_register` on `no_parent`. The rest as pinned. |
+| F7 | **MATCH.** As the new pins say, at the ten models. |
+| F8 | **MISS.** Visual C++'s analyzer gives 18 findings, not 17: it does not follow that the name of `file.h`'s temporary file ends in a `'\0'` (C6054). The rest as pinned, CompCert's legs too. |
+| F9 | **MATCH.** `file.h` 2 and `hashmap_fmt.h` 1, the rest as pinned. |
+| F10 | **MATCH.** The rest as at the baseline. |
+
+Seven of ten. What failed is of the new tests and of two tools' limits: no job
+found a fault in the library's code. Two of the seven kinds could have been
+seen here, for WebAssembly's tests run on this machine, and so do the
+Cortex-M's: both runs come before a push now. VERIFY-386 repairs them all.
+
+**Closed.**
