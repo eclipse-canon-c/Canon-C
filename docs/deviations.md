@@ -84165,3 +84165,154 @@ seen here, for WebAssembly's tests run on this machine, and so do the
 Cortex-M's: both runs come before a push now. VERIFY-386 repairs them all.
 
 **Closed.**
+
+---
+
+## VERIFY-386: Pre-registration — What VERIFY-385's Push Found Repaired, Its Five Proofs Pinned, and a Test for Each Contract's Message
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-386 |
+| **Date**       | 2026-12-30 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-385 and with none; none has run in CI. |
+| **Baseline**   | e9862d24 (VERIFY-385's change), `1`, `2`, `3`, `19` and `21` of its twenty-two workflows red, as the close of VERIFY-385 says. |
+| **Scope**      | Forty-four tests and two headers of theirs; `tools/contract_tests.py`, new, a step of `8`; the messages of `vec_impl.h` and `deque_impl.h`; words in `slice.h`, `ptr.h` and `region.h`, one line of `file.h`; the pins of five proofs, at x86_64, at the machine models and prover by prover; three runs of CPAchecker's; a job of `1`; `CMakeLists.txt`; `README.md`, `RELEASES.md` and nine pages of `docs/`. |
+| **Category**   | VERIFY-385: its misses repaired, and the first of its following steps. |
+
+### What the last push found, repaired
+
+None of the twenty-eight red jobs is a fault of the library's code.
+
+- **`setjmp` where there is none.** `fires.h` leaves a failed contract by
+  `longjmp`, and WebAssembly's C library has no `setjmp.h`. There the header
+  compiles such a call now and does not run it. Of the eleven tests that did
+  not compile, one is left, `contract_test`.
+- **Four compilers.** `cpp_test.cpp` had a name that hides another, an error
+  with Visual C++. `fold_test.c` gave a macro the address of a variable, which
+  it compares with NULL: a warning of GCC 4.9. `contract_test.c` had a function
+  that nothing calls, one of TI's compiler. And Visual C++'s analyzer does not
+  see that the name of `file.h`'s temporary file ends: `file.h` writes the
+  last `'\0'` itself.
+- **Two machines.** Through semihosting no read of a file is said to have
+  failed, so a directory reads as an empty text there. The test asks where an
+  operating system answers, and `file.h` says so. At C99 FreeBSD's headers make
+  `_Alignof` the compiler's own operator, which gives a `u64` 8 on i386, where
+  a member has 4. `ALIGN_OF` may give more than a member has: `ptr.h` says
+  that, and the test asks for no more.
+- **GCC 13.2's wrong code** (VERIFY-089) in `option_test.c` shows at Release
+  too, on Cortex-M and Cortex-R, for GCC inlines by what else the test holds.
+  The pins and the README say so.
+- **CPAchecker.** Three runs of `region.h`'s that reached 1800 s are not run
+  any more (`CLAIMS_UNDECIDED`): `harness_region_attach_arena` on `default` and
+  `strict`, and `harness_region_register` on `no_parent`. CBMC verifies each.
+  The four others with that limit used 674 to 1000 s of it.
+
+### Each contract has a test
+
+The headers ask 419 things by `require_msg` and `ensure_msg`, in 54 of them. Of
+374, no test named the message: one that had lost its check would have gone
+unseen. Now a test breaks each and names its message, and passes only if that
+contract fails and no other, 429 calls in 43 tests. `tools/contract_tests.py`
+compares the two at each push, so that a new contract needs its test.
+
+They found one fault. Twenty-nine messages of the vector's and the deque's
+functions named a macro of the library's own, `MANGLE_VEC_INIT(int): ...`, not
+the function that was called, `vec_int_init: ...`. They name the function now.
+
+### The five proofs pinned
+
+As VERIFY-385's push measured them, at each model and with each prover alone:
+
+| unit | was | is | open |
+|------|----:|---:|------|
+| `pool.h` | 4084 / 4118 | 4054 / 4087 | 33, each inherited |
+| `region.h` | 3717 / 3756 | 3731 / 3768 | 37, 4 of them its own |
+| `diag.h` | 3077 / 3077 | 3090 / 3090 | none |
+| `bitset.h` | 4998 / 5072 | 5021 / 5095 | 74, as before |
+| search, in `7` | 276 / 279 | 278 / 281 | 3, as before |
+
+`pool_init`'s division bound, open since VERIFY-010, is proved at x86_64 and at
+four of the other models; at the seven of 32 bits it runs out of time, as it
+did, and VERIFY-010's argument stands for it there. The two stores that
+`region_end` made after a hook are gone, and two goals with them.
+
+One of `region_end`'s four asks too much. Its loop's variant, the number of
+hooks left, does not fall where a hook registers another. `region_end` does not
+claim to end there (`terminates region_no_hook(r)`), and WP proves the variant
+all the same. VERIFY-011's block says so, and the next record gives WP the
+option that ties the two.
+
+**Three goals of `diag_push` at MSP430's small model**, proved at x86_64 and at
+Cortex-M4, run out of their 120 s:
+
+- `typed_cast_diag_push_valid_diag_ensures_push_frames_preserved_part11`
+- `typed_cast_diag_push_valid_diag_ensures_push_frames_preserved_part12`
+- `typed_cast_diag_push_valid_diag_ensures_push_shift_semantics_part05`
+
+Each says that the frames before the new one are those that were there, or,
+where the chain was full, those past the one that was dropped. What follows the
+shift writes the depth, the new frame's four fields and its message, at most
+`DIAG_MAX_MSG_LEN` bytes, all in that frame, so the others keep what the loop's
+invariants say of them; and those are proved at this model too. The model's 16
+bits change nothing: a `Diag` has about 1,100 bytes there, and no index or
+length passes 128. Alt-Ergo takes 31 to 54 s for the three at x86_64, among its
+slowest there. So they are true, and open for want of time.
+
+### Two options that no job tested
+
+`CANON_STRICT` keeps `ensure_msg`'s checks in a build with `NDEBUG`, and
+`CANON_RESULT_ANON_UNION` gives Result another layout, of C11. Each changes the
+library's code, and no job built the tests with either. The new job `options`
+of `1` does, at Release.
+
+### What else the audit asked
+
+`slice.h` says what a view of `{NULL, n}` is: none, and that two of its
+functions read it. It says how a slice of `bool` is made for `algo/`, and a
+test makes one. Twelve tests say which functions they leave to others, and
+`docs/power-of-ten.md` counts as it should. One finding is left of those that
+ask for no new function: CBMC's harnesses for the containers that grow.
+
+### Measured here
+
+- **The tests**: 63 of 63 by CMake in four builds, and with each of the two
+  options; the C++ suites at C++17, C++20 and C++23, with GCC and Clang; on
+  WebAssembly at four build types, 60 of 63 as the new pins; on Cortex-M0+, M4
+  and M55 and on Cortex-R5F and R52 under QEMU, as the new pins; at 32-bit Arm
+  and PowerPC under QEMU. The changed tests in nine builds each, with
+  sanitizers in part. Ten cross compilers at `-O2`, `-O3` and `-Os` warn of
+  nothing.
+- **What these runs found first**, in the new tests, repaired before the push:
+  three findings of Cppcheck's and one of Clang's analyzer, and a variable that
+  GCC for 32-bit Arm says `longjmp` might clobber.
+- **Static analysis** as the jobs run it: nothing but the two findings that are
+  pinned. MISRA 68, and 69 as `unix32`.
+- **MC/DC** 2800 / 2874: `region.h` 23 of 24, where it had 21 of 22, for its
+  test calls `lifetime_assert_valid` too. **Sizes**: `file.h` 16 bytes more at
+  the most, and one statement. **Eva**: its 29 programs as pinned at x86_64 and
+  msvc_x86_64.
+- `8`'s steps at a commit of this push: 33 steps, 0 failed.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| G1 | **The workflows**: all twenty-two start, by the last commit. | another set | H: `which_workflows.py` |
+| G2 | **The tests** pass in `1`, `2`, `16` and `21`, with the flag and without it, on every platform that runs them, and in the new job; each emulator as pinned, WebAssembly with three tests not built. | a failure, or another count | M: here with fourteen compilers and on emulated Arm, PowerPC and WebAssembly, but with no Visual C++, no BSD, no TI and no NXP compiler |
+| G3 | **The proofs** in `4` to `7`, `10`, `11` and `13` as pinned, the five among them. | another figure or name | H: no goal changes; M for a goal near its limit |
+| G4 | **`19`**: green, the four harnesses with 1800 s TRUE within them. | UNKNOWN or FALSE where TRUE is held | M: the same source as in the last run, whose times moved by up to 1.38 from run to run |
+| G5 | **`3`**: MISRA 68 and 69; MC/DC 2800 / 2874, each file as pinned; GCC 1, Clang 1 and Visual C++ 17; CompCert's legs as pinned, 42 of 63 at Apple silicon. | another figure | H, but M for Visual C++ and for CompCert there, whose tests grew |
+| G6 | **`2`**: sizes and metrics as pinned. | another figure | H: run here |
+| G7 | **`8`**: green, 33 steps, the new one with 419 contracts and no problem. | a step failed | H: run here |
+| G8 | **`14`, `18` and `22`** as at the baseline. | another count | H; M for CodeQL, which reads the tests |
+| G9 | **All else** that the push starts as at the baseline. | another outcome | H |
+
+**Not predicted**: times; how many test binaries need libatomic at
+`CANON_LIFETIME=debug`.
+
+### What follows
+
+CBMC's harnesses for `dynvec.h`, `smallvec.h` and `dynstring.h`, which are
+written and found one weakness; `region.h`'s variant under
+`-wp-variant-with-terminates`; the examples in the headers' comments compiled
+by CI. Then the sorts, which finish `algo/`, and `util/`.
