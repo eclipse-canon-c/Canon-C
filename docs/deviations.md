@@ -84701,6 +84701,7 @@ in CI until VERIFY-394's push, though it was proved here.
 | **ID**         | VERIFY-389 |
 | **Date**       | 2026-12-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the close of VERIFY-386 and with VERIFY-388; none has run in CI. |
+| **Status update** | 2026-12-30 — Scored: J1 to J3 MATCH; J4 MISS. CLOSED: three of four ("Scored", below). CBMC verifies each of `util/`'s 96 functions on both paths. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-388's change, pushed with it. |
 | **Scope**      | Eleven files of `tools/cbmc/`, new, and `cbmc.py`; `18`, two jobs; `README.md`, `docs/status.md`, `docs/verification.md` and the READMEs of `tools/cbmc/` and the workflows. |
 | **Category**   | The author's order: `algo/`, then `util/`, "line by line like others", with CBMC, Frama-C, CPAchecker and MC/DC (2026-12-25, 2026-12-26). MC/DC measures `util/` since VERIFY-385 with the rest. |
@@ -84773,6 +84774,21 @@ refuted, in 14 minutes. The slowest are `random_f64_range`, 92 s, and
 ### What follows
 
 `util/`'s contracts (VERIFY-390), pushed with this.
+
+### Scored (2026-12-30)
+
+The push is VERIFY-387's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| J1 | **MATCH.** 32 and 64 harnesses, each verified on both paths, 22 controls refuted, 20 runs with Z3; the slowest, `harness_intern_string`, 78.7 s. |
+| J2 | **MATCH.** Each as at the baseline. |
+| J3 | **MATCH.** 96 functions and 96 harnesses. |
+| J4 | **MISS.** `14`'s last job is red, for VERIFY-391's new program (its L1 and L5); the rest as at the baseline. |
+
+Three of four.
+
+**Closed.**
 
 ---
 
