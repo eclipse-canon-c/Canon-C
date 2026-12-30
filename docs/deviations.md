@@ -85093,6 +85093,7 @@ same contract, by as much as a fifth: a pin comes from CI's own.
 | **ID**         | VERIFY-393 |
 | **Date**       | 2026-12-30 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-387 to VERIFY-392 and with VERIFY-394; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: N1 and N4 MATCH; N2, N3 and N5 MISS. CLOSED: two of five ("Scored", below). Eva finishes `util.c` at all ten models, and its last job is green. Another job of `14` was red, E-ACSL's, for two programs whose pins VERIFY-396 had to move; and six of `7`, whose gate stopped where no goal was left. VERIFY-398 repairs both. The Status above is the record as committed. |
 | **Baseline**   | 0089a11f (VERIFY-392's change). |
 | **Scope**      | `tools/eva/mdr.py` and `eva.py`; two loop invariants of `util/str/str_join.h`, given to WP alone; `tools/probes/verify-393/`, new, a step of `9`; `tools/eva/README.md`. |
 | **Category**   | The red job of VERIFY-391's push; and the author's order for `util/`: "Its fine if its error, we will see it at runner" (2026-12-25). |
@@ -85156,6 +85157,28 @@ taken away it fails, and names it.
 
 `util.c`'s ten pins; and a line in `docs/using-eva.md`, for those who write
 such an annotation themselves, once the probe has said that it is so.
+
+### Scored (2026-12-31)
+
+The push is sixteen commits, the close of VERIFY-387 the first and 0036f16b the
+last. It started twenty-one workflows, nineteen of them green and `7` and `14`
+red, and none at an earlier commit: 787 jobs, 780 of them success and seven
+failed. Both causes are in the scripts that check; no proof was lost.
+
+| # | scored |
+|---|--------|
+| N1 | **MATCH.** The twenty-one, by the last commit. |
+| N2 | **MISS.** `util.c` reaches its end at each model, with the same result, and the twenty-nine others are as pinned. E-ACSL's job is red: `stringbuf.c` and `vec_fmt.c` stop for another reason than their pins say (VERIFY-396's contracts, whose record named three programs and not these). |
+| N3 | **MISS.** Eva stops at two of the four, `t7_library` and `u0_read`. It finishes `t0_pre` and `t3_assert`, which ask for `strlen` as the function began too, of one text. What stops it is the same question asked of each text of a table, under a quantifier. |
+| N4 | **MATCH.** 290 reports of 290 runs, and "10 more measured, not read". |
+| N5 | **MISS.** Six of `7`'s jobs are red: `counted`, `intern`, `stopwatch`, `str`, `str_join` and `str_split`. Each has its goals all proved. Its gate lists the goals that are left with `grep`, which ends in failure where it finds none, and the step stops there. |
+
+Two of five. Both faults could be found before a push, by running each proof
+job's own script on the text that WP printed, with what a change predicts put
+in. That is done now, for each of the 211 jobs, and gives the six red jobs of
+this push, and no other.
+
+**Closed.**
 
 ---
 
