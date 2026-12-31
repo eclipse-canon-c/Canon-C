@@ -87090,6 +87090,7 @@ VERIFY-415 has `8` run the check.
 | **ID**         | VERIFY-409 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-402 to VERIFY-405 and with VERIFY-408; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: D1 and D2 MATCH. CLOSED: two of two ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-408's change, pushed with it. |
 | **Scope**      | `RELEASES.md`, "Since v1.3.0"; `tools/since/`, new, and its step in `records.yml`; `CONTRIBUTING.md` and the workflows' README. No header changes. |
 | **Category**   | The release plan's box of 2026-12-22: "Since v1.3.0" is complete. It said that the changes made before VERIFY-173 were not all there yet. |
@@ -87149,6 +87150,19 @@ that changes something, as before.
 
 The plan's next boxes: the licence notice in every file, which waits for the
 Foundation's review, and a release candidate.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-406's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| D1 | **MATCH.** That line, word for word. |
+| D2 | **MATCH.** Each passes. |
+
+Two of two.
+
+**Closed.**
 
 ---
 
