@@ -87735,3 +87735,78 @@ that people have.
 
 The repair of a finding that only one compiler gives is a guess until it has
 run there. `CI` has them all, and nobody at hand has Visual C++ or GCC 4.9.
+
+---
+
+## VERIFY-416: Pre-registration — What a Priority Queue Is For, on Every Small One: No Element Comes before the One in Front, Whatever the Order
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-416 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-415; none has run in CI. |
+| **Baseline**   | VERIFY-415's change, pushed with it. |
+| **Scope**      | `tools/cbmc/pq_order.c`, nine harnesses and a false claim; its unit in `tools/cbmc/cbmc.py` and its job in `18`; a comment of `data/priority_queue.h`; a test in `test/data/priority_queue_test.c`; six pages. No line of the library's code. |
+| **Category**   | The last property of `data/` that nothing checked for more than one type; VERIFY-412's question, of the queue. |
+
+### The question
+
+WP proves that the priority queue's functions keep to their memory, that they
+end, and that the count is right. It says nothing of which element is in front,
+for that rests on the comparator, which is the caller's. The tests ask for it,
+and since VERIFY-369 CBMC does for six functions that a type is given, at
+`int`, in rising and in falling order, on up to four elements. `pq_heapify` and
+`pq_remove_at` were left to the tests.
+
+### What is asked
+
+- **Any order.** Of the comparator CBMC knows only that its answers are those
+  of an order: which of two elements comes first, or neither, and what follows
+  for a third. Elements that differ may rank alike. The number that it gives is
+  any with the right sign.
+- **Any queue** of up to seven elements, three full levels, whose heap is in
+  order, in any capacity: not an empty one alone. `pq_heapify` starts from
+  elements in no order.
+- **One call**, and then: no element comes before the one that `pop` and `peek`
+  give; the heap is in order again; and the queue holds what it held, one
+  element more or one less, each counted. So what holds of one call holds of
+  any number.
+
+### Does it see a mistake?
+
+Twenty-four small ones were put into copies of the header, one at a time: a
+parent one place off, a sift that stops after one step, a child that is not
+looked at. The harness of a function that it touches refuses 23 of them, each
+in half a minute or less. The last, a removal that does not look upwards, takes
+six elements to show, and in 25 minutes CBMC had no verdict on it for any
+queue. Told the queue's length and the place, it refuses it in a second.
+
+**The unit test had missed the same one**, and sees the other 23. The last
+element takes the place of the one that goes, and under another branch it may
+come before its new parent: then it must go up. The code does that. No queue of
+the test's had such a place, so nothing would have said so if it did not.
+`priority_queue_test` takes each element out of every queue of up to seven
+zeros and ones now, and refuses all twenty-four.
+
+### Measured here
+
+- **Nine of nine** hold, and the false claim is refuted, in 2.2 minutes, 76
+  seconds of them for `pq_heapify`, with the same CBMC as CI's.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| E1 | **`18`**: `cbmc-pq-order` verifies nine of nine harnesses and refutes the control, in ten minutes at the most. | another verdict, or a harness stopped | H: run here, the same CBMC |
+| E2 | **`8`**: `cbmc check` lists the unit with nine harnesses, and names no problem. | a problem | H: run here |
+| E3 | **`1`, `2`, `3` and `21`**: `priority_queue_test` passes wherever it is built, with the removals added, and no analyzer has a finding in it. | a failure or a finding | H for what runs here, nine builds and two analyzers; M–H for the other compilers |
+| E4 | **All else** as VERIFY-415 says. | another outcome | H: a comment changes, and no line moves |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+The same for a queue of any size, under WP: an order of the heap, stated and
+kept by each call, as VERIFY-414 has it for the hash map's slots. The rank of
+an element is any order of its bytes, as `algo/`'s sorts have it since
+VERIFY-388.
