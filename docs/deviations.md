@@ -85929,6 +85929,7 @@ Seven of ten.
 | **ID**         | VERIFY-400 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-393 to VERIFY-397 and with VERIFY-401; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: U1 to U7 MATCH; U8 and U9 MISS. CLOSED: seven of nine ("Scored", below). The five new functions of the read-only view are proved in each of the fifteen units, checked by CBMC and CPAchecker, and every condition outcome of `slice.h` is covered. The two misses are VERIFY-399's and VERIFY-398's. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-399's change, pushed with it. |
 | **Scope**      | `core/slice.h`: five functions, three contracts and two comments; `semantics/borrow.h`: one contract; the slices' test; MCDC-002, retired; the harnesses of `18` and `19`; Eva's program of it; the pins of `4`, `5`, `6`, `7`, `9`, `10`, `11` and `13` in fifteen units; sizes and metrics; `README.md`, `CHEATSHEET.md`, `RELEASES.md` and seven pages of `docs/`. |
 | **Category**   | The author's choice of 2026-12-30, "Read-only byte views"; measured by VERIFY-397. |
@@ -86014,6 +86015,26 @@ each new goal alone.
 
 The outcomes that other files leave, 70 in 22 files, read again with this in
 mind: `core/memory.h`'s fifteen first.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-398's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| U1 | **MATCH.** Each unit's line, `slice` 531 / 539, and no other name. |
+| U2 | **MATCH.** `slice` 724 / 732, `borrow` 1946 / 1958, `vec` 4744 / 4811, `vec_struct` 4742 / 4809. |
+| U3 | **MATCH.** As T3. |
+| U4 | **MATCH.** No name more; the two fewer are VERIFY-399's. |
+| U5 | **MATCH.** Eva as pinned, and E-ACSL runs `slice.c`, no check failing. |
+| U6 | **MATCH.** 41 of 41 on each of the three paths. |
+| U7 | **MATCH.** The five are TRUE on each path, for signed overflow, by the measured analysis and by predicate analysis. |
+| U8 | **MISS.** Sizes, metrics, coverage, 2814 of 2884, and MISRA as pinned. The tests are not, on MicroBlaze and at MSP430's large model, for VERIFY-399's functions (its T8). |
+| U9 | **MISS.** `10`'s first job is red for a download that took more than thirty minutes (VERIFY-398's S6). |
+
+Seven of nine.
+
+**Closed.**
 
 ---
 
