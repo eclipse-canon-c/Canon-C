@@ -86045,6 +86045,7 @@ Seven of nine.
 | **ID**         | VERIFY-401 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-393 to VERIFY-397 and with VERIFY-400; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: V1 to V5 MATCH; V6 MISS. CLOSED: five of six ("Scored", below). Of the string pool's contracts, 397 goals in seven cases, WP leaves three, preconditions of a comparison that the pool's invariant does not say yet. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-400's change, pushed with it. |
 | **Scope**      | `tools/probes/change/`: one diff and seven cases, and the script, which copies `util/` too and can ask for a file's lemmas; `9`. No header changes. |
 | **Category**   | The author's order for `util/` of 2026-12-26, whose proofs VERIFY-390 began: the last two of its functions that WP can prove. |
@@ -86110,3 +86111,20 @@ proved in a run of its own, at 60 seconds.
 
 The contracts in the header, with exact pins; sizes, metrics and coverage of
 the two new parts; and their harnesses.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-398's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| V1 | **MATCH.** Seven summaries; no goal Failed, Invalid or Stepout. |
+| V2 | **MATCH.** 29 of 29, 15 of 15 and 34 of 34. |
+| V3 | **MATCH.** 37 of 37 before and after. |
+| V4 | **MATCH.** 51 of 54. The three are `str_equal`'s, that the bytes of the text and of the entry are initialized, and that neither holds a dangling address. |
+| V5 | **MATCH.** `intern-string` 123 of 123 and `intern-init` 108 of 108: none is left in either. |
+| V6 | **MISS.** `10`'s first job is red for a download that took more than thirty minutes (VERIFY-398's S6). |
+
+Five of six. The contracts go into the header with their pins next.
+
+**Closed.**
