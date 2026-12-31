@@ -87868,3 +87868,59 @@ last is a lemma of `range.h`'s, which CI's Z3 proves in `6`.
 
 What holds goes into the header, with its pins, and `callers` gets its
 eighteenth. CBMC, which knows masks, checks the fact that WP does not.
+
+---
+
+## VERIFY-418: Pre-registration — The Project's Security Page Shows What Nobody Has Explained Yet, and No More
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-418 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-417; none has run in CI. |
+| **Baseline**   | VERIFY-417's change, pushed with it. |
+| **Scope**      | `tools/eva/mdr.py`; the total job of `14 · Eva`; `tools/eva/README.md` and two pages. No line of the library's. |
+| **Category**   | The author's choice of 2026-12-31, asked after he saw sixteen concerns there. |
+
+### What stood there
+
+GitHub's code scanning has one source here, `14`'s total job (VERIFY-082). It
+sends each property that Eva cannot decide. None is a fault that was found:
+each is pinned, and `tools/eva/README.md` says why it holds. On 2026-12-23 the
+author dismissed the 84 of that day as false positives (VERIFY-337). Then came
+`util.c`, VERIFY-391's program, and a call in the hash map. The page counted
+sixteen concerns by 2026-12-31, and the last push sent 103 results.
+
+A page that always names concerns which are none is not read when it names one.
+
+### What changes
+
+- **Code scanning gets the properties that no pin holds.** While the pins hold,
+  that is none, and GitHub closes what it had. A property that Eva leaves open
+  for the first time stands there until it is explained and pinned, and the run
+  that finds it is red too, as before.
+- **Every one stays in the run**, in `eva_open.sarif`, with a field that says
+  whether a pin holds it.
+- A pin holds a property at its place, in its function, at its model: the same
+  property on another line is new.
+
+### Measured here
+
+On results made up from the pins, which are the 103 that CI sent: none goes to
+code scanning. With one alarm more in one program, one goes; with an invalid
+call at two models, one, as an error; with a pinned alarm that comes twice,
+one.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| G1 | **`14`, `eva total`**: green, with `mdr upload: 0 results for code scanning, which no pin holds; of 110 open properties`. | another number sent, or a red job | M–H: if VERIFY-414's Eva pins hold at the seven models not run here; the second number is the pins' |
+| G2 | **The page**: no open alert of Eva's, once the push has run. The author sees it; it is not readable from here. | one left | M–H: GitHub closes an alert that the next analysis does not have |
+| G3 | **All else** as VERIFY-417 says. | another outcome | H |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+Nothing here waits for it.
