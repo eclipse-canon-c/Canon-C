@@ -88156,3 +88156,104 @@ second build needs no line of its own any more (`tools/codeql/pins.txt`).
 A header that changes: whether its own part of the run, some seconds, should be
 asked of a push. The script can do it, `run data/bitset.h`; the author has
 chosen that it does not, for now.
+
+---
+
+## VERIFY-420: Pre-registration — No Element Comes before the Front of a Priority Queue, of Any Size: the Order Stated and Kept by Each Call, Measured
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-420 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-412 to VERIFY-418 and with VERIFY-419; none has run in CI. |
+| **Baseline**   | VERIFY-419's change, pushed with it. |
+| **Scope**      | `tools/probes/change/`: fifteen cases, a script for the last, `count.py`, and one diff, `heap-order.diff`, that changes `data/priority_queue.h`, moves the predicates on values and counts from `algo/sort/sort_impl.h` to `core/primitives/compare.h`, and brings five files of drivers and lemmas. Nothing of the library changes with this record. |
+| **Category**   | VERIFY-416's last sentence, and the last property of `data/` that no proof has for any size. |
+
+### What the header says today
+
+`data/priority_queue.h` says of its contracts that the heap's order "cannot be
+specified": every swap is decided by the caller's comparator, which WP calls
+through a pointer. So its proof is for `compare.h`'s 24 comparators, of which
+it knows that they write nothing, and no contract says which element is in
+front.
+
+That was the way of saying it, not a limit. `algo/`'s sorts have proved more
+since VERIFY-388: a comparator is any function that writes nothing and answers
+by the bytes of the two elements and its context, and what it answers has a
+name, `algo_order`. The queue can use the same words.
+
+### What the change says
+
+- **The order.** `pq_heap`: no element comes before the one above it. `heapify`
+  makes it so, and `push`, `pop` and `remove_at` leave it so, for any
+  comparator that is an order at all, as `compare.h` asks of every one.
+- **The elements.** Each value is there as many times as before, but for the
+  one that is pushed, popped or removed. This holds for any comparator.
+- **How it is kept.** A sift starts from a heap that is in order but for one
+  place. Two predicates say so, that the others are in order beside it, and
+  that what is above it leads what is below it; each swap moves the place one
+  level. Eight lemmas are the steps.
+- **What a caller gets from it**: two pops one after the other come in order; a
+  pop after a push does not come after what was pushed; the front of a queue
+  made of any elements comes after none of them. Three callers prove it from
+  the contracts alone, with two facts that need an induction and are proved by
+  loops, in functions that nothing calls: no element comes before the front,
+  and a value that is counted is some element's.
+
+One function's code changes: two elements are exchanged in pieces that
+`mem_swap` takes, as the sorts do it, where there was one way for small
+elements and a loop over the bytes for the others.
+
+### Why it is measured first
+
+The change takes the place of the 24 functions' contracts, in a unit that six
+workflows prove. Its counts, and which prover finds what, only CI's Frama-C can
+say.
+
+### And a count, in place of a sum
+
+The change will move the pins of each proof job that reads the queue or
+`compare.h`: sixteen, and four new ones. For VERIFY-412's push such numbers
+were added up by hand from what a probe had measured in one place, and three
+were wrong (VERIFY-421). WP can say them. It makes the goals before it asks a
+prover, so without one it needs minutes. `heap-count` runs each of these jobs
+so, in the tree and with the change. Its control is that the tree's own numbers
+are those that the jobs pin.
+
+### Measured here, with an older Frama-C and older provers
+
+| case | goals | left |
+|------|-------|------|
+| the swap, and a sift up | 44 and 76 | none |
+| a sift down | 426 | none |
+| `heapify`, `push` | 141 and 148 | none |
+| `remove_at` | 163 | 1, which the header of today leaves here too |
+| `pop` | 292 | 9, steps of arithmetic and of memory that it leaves here too, or like them |
+| the lemmas | 50 | 2, the sorts' two products, which CI proves |
+| the facts, the callers | 32 and 50 | none |
+
+CBMC verifies the nine harnesses of VERIFY-416 on the changed header, and
+`priority_queue_test` and `sort_test` pass on it in nine builds.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| I1 | **`9`, `heap-now`**: of the 24 functions one goal is left, `typed_cast_pq_cmp_assert_rte_function_pointer`, as the unit pins it. | another goal left | H: the unit's own pins |
+| I2 | **`9`, `heap-swap`, `heap-up`, `heap-down` and `heap-make`**: each goal is proved but that one. | another goal left | M–H: so here |
+| I3 | **`9`, `heap-pop` and `heap-remove`**: each goal is proved. | one left | M: ten are open here |
+| I4 | **`9`, `heap-rest`**: each goal is proved. | one left | M–H: they pass on what the others give |
+| I5 | **`9`, `heap-lemmas` and `heap-callers-lemmas`**: each lemma is proved. | one left | M–H: all but two here, and those two are proved in `7` today |
+| I6 | **`9`, `heap-facts` and `heap-callers`**: each goal is proved. | one left | M–H: so here |
+| I7 | **`9`, `heap-typed`**: the eight goals that `7` pins stay open, and no other. | another | M–H: so here, one of them in two parts |
+| I8 | **`9`, `heap-sort-lemmas`**: 79 of 81 before and after, the two false ones left. | another line | M–H: the same lemmas, some in a file of their own |
+| I9 | **`9`, `heap-count`**: the tree's own count is the pinned one in each of the 16 jobs; the change moves those of the queue's unit, `sort`, `lemmas`, `pq` and `callers` at the most. | a count that is not the pin, or another job that moves | M: WP has counted so for two functions (VERIFY-040), not for whole units |
+| I10 | **All else** as VERIFY-419 says. | another outcome | H |
+
+**Not predicted**: the number of goals of each case, and the minutes.
+
+### What follows
+
+What holds goes into the header with its pins, in the push after: the unit gets
+a driver of its own, and `7` the facts, the callers and their lemmas.
