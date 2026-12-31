@@ -65,7 +65,9 @@ checked_test               small   Debug   not-built
 # The large model's assembler rejects checked_test.c's code: GCC compares a
 # 20-bit value with PTRDIFF_MIN, -0x80000, as CMPA's immediate, and binutils
 # checks ADDA's, CMPA's and SUBA's immediates against -0x7ffff until 2.45
-# (VERIFY-141's run; VERIFY-142 probes the assembler).
+# (VERIFY-141's run; VERIFY-142 probes the assembler). At -Os it compares so
+# no more since VERIFY-399, whose tests changed what GCC makes of the file:
+# there the test is built, and passes (VERIFY-404).
 # saturating_test.c was not built here either, at -O3, -O2 and -Os, from
 # VERIFY-311's run to VERIFY-313: saturating_mul_isize compared its
 # operands with PTRDIFF_MIN. Since VERIFY-314 it multiplies in i64 at this
@@ -73,7 +75,7 @@ checked_test               small   Debug   not-built
 # run); at -O0 it failed until then, TI's GCC 9.3.1 folding
 # saturating_mul_usize's b <= CANON_USIZE_MAX / a into an overflow check
 # that never fires (VERIFY-313).
-checked_test               large   all     not-built
+checked_test               large   Debug,Release,RelWithDebInfo  not-built
 
 # util/stopwatch.h calls clock_gettime, which newlib declares not under
 # -std=c99 (as Cortex-M's newlib, tools/cortexm/pins.txt).

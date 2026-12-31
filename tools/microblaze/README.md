@@ -79,6 +79,28 @@ MicroBlaze at both byte orders).
 libatomic's 64-bit atomics, a 32-bit MicroBlaze having none of its own,
 `lifetime_test` among them. A notice per leg.
 
+**GCC's 64-bit remainder is wrong on MicroBlaze** (VERIFY-404). `a % b`
+of two `long long` calls libgcc's `__moddi3`, which GCC writes in
+assembly for this processor (`libgcc/config/microblaze/moddi3.S`, the
+same in GCC 13.3 and 14.2):
+
+- it takes the first word of each argument for the high half, as only
+  big-endian has it;
+- the remainder gets no sign, so that `-7 % 2` is not -1;
+- of a negative divisor it turns the low half only;
+- for a dividend of 0 it sets no result, and the caller reads what the
+  registers held before;
+- where the dividend's first word is 0x80000000 and the other 0, which is
+  `INT64_MIN` at big-endian and 2^31 at little-endian, it looks for a bit
+  that it has just shifted out, and never returns.
+
+The remainder of two `unsigned long long` is right: that function is
+GCC's common one, in C. So `checked_mod_i64` divides without the signs
+here, and gives the remainder its sign after. (`a - (a / b) * b` would
+not help: GCC knows it for `a % b`, and calls `__moddi3` again.) A step
+of the job prints two of the compiler's own answers, and fails on the day
+that both are right, when those lines can go.
+
 **Here.** On Ubuntu 24.04, with the job's packages installed (the four
 above; GMP, MPFR and MPC's headers, `libgmp-dev`, `libmpfr-dev` and
 `libmpc-dev`, which GCC's build needs; `flex`, `bison` and `gawk`, the

@@ -1401,6 +1401,31 @@ jobs:
             echo "::error::a barrel shift: exit status $smallest on the smallest MicroBlaze (not 0 expected) and $default on QEMU's default (0 expected)"
             exit 1
           fi
+      - name: GCC's 64-bit remainder, which checked_mod_i64 does without
+        # libgcc's __moddi3 for MicroBlaze is wrong in five ways
+        # (tools/microblaze/README.md): among them, it gives the remainder no
+        # sign, and takes the first word of each argument for the high half,
+        # as only big-endian has it. Two answers are printed: on the day that
+        # both are right, checked.h's lines can go (VERIFY-404).
+        run: |
+          target=${{ matrix.target }}
+          cat > "$RUNNER_TEMP/mod.c" <<'MOD'
+          #include <stdio.h>
+          int main(void)
+          {
+              /* volatile: libgcc divides, when the program runs */
+              volatile long long a = -7, b = 2, c = 4294967296, d = 3;
+              printf("%lld %lld\n", a % b, c % d);
+              return 0;
+          }
+          MOD
+          "$HOME/gcc-toolchain/$target/bin/$target-gcc" -O2 "$RUNNER_TEMP/mod.c" -o "$RUNNER_TEMP/mod"
+          got=$(timeout 60 ${{ matrix.qemu }} -cpu "$SMALLEST" -L "$HOME/gcc-toolchain/$target/$target/libc" "$RUNNER_TEMP/mod")
+          read -r small large <<< "$got"
+          if [ "$small $large" = "-1 1" ]; then
+            echo "::error::GCC's 64-bit remainder is right here now: checked_mod_i64's lines for MicroBlaze (core/primitives/checked.h) can go"; exit 1
+          fi
+          echo "::notice::microblaze ${{ matrix.endian }}-endian ${{ matrix.build_type }} ${{ matrix.lifetime }}: GCC's -7 % 2 is $small and its 4294967296 % 3 is $large; in C they are -1 and 1, and checked_mod_i64 does without them"
       - name: Test
         working-directory: build
         run: ctest --output-on-failure --no-tests=error

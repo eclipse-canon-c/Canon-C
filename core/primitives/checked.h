@@ -948,7 +948,10 @@ static inline bool checked_mul_i64(i64 a, i64 b, i64* result) {
  * Division and modulo have no compiler builtin equivalent — they are
  * implemented directly in C under all build configurations. This means
  * VERIFY-001 (compiler intrinsic path scope deviation) does not apply
- * to these functions. The verified code is the executed code.
+ * to these functions. The verified code is the executed code, but for one
+ * line: on MicroBlaze checked_mod_i64 divides without the signs, for GCC's own
+ * remainder there, libgcc's __moddi3, is wrong, and for one dividend never
+ * returns (VERIFY-404).
  *
  * Failure modes:
  *   - Unsigned: division by zero only (the sole UB in unsigned div/mod)
@@ -1385,7 +1388,18 @@ static inline bool checked_mod_i64(i64 a, i64 b, i64* result) {
     CHECKED_ASSERT_RESULT(result);
     if (b == 0) { return false; }
     if ((a == CHECKED_I64_MIN_) && (b == -1)) { return false; }
+#if defined(__MICROBLAZE__)   /* GCC's own a % b is wrong there, and that of two u64 right (VERIFY-404) */
+    {
+        const u64 over = (a < 0) ? ((u64)(-(a + 1)) + 1u) : (u64)a;
+        const u64 under = (b < 0) ? ((u64)(-(b + 1)) + 1u) : (u64)b;
+        /*@ assert over_is:  over == ((a < 0) ? -a : a); */
+        /*@ assert under_is: under == ((b < 0) ? -b : b); */
+        const i64 rest = (i64)(over % under);       /* less than under, which is at most 2^63 */
+        *result = (a < 0) ? -rest : rest;
+    }
+#else
     *result = a % b;
+#endif
     return true;
 }
 

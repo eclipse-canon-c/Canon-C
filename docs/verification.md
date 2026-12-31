@@ -1940,7 +1940,9 @@ since Clang before 14 calls a function there that GCC's library does not have.
 have no compiler builtin equivalent — `__builtin_div_overflow` does
 not exist. They are implemented directly in C under all build
 configurations and verified directly without the `__FRAMAC__`
-workaround. The verified code is the executed code.
+workaround. The verified code is the executed code, but on MicroBlaze,
+where `checked_mod_i64` divides without the signs: GCC's own remainder of
+two `long long` is wrong there (VERIFY-404).
 
 ### What is proved
 

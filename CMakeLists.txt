@@ -267,7 +267,11 @@ function(canon_c_test)
         endif()
     endif()
 
+    # Stopped after five minutes, wherever ctest runs, and failed: a test that
+    # waited for ever held a job for hours (VERIFY-404). The slowest takes 11 s
+    # under an emulator.
     add_test(NAME ${T_NAME} COMMAND ${T_NAME})
+    set_tests_properties(${T_NAME} PROPERTIES TIMEOUT 300)
 
     # --- Fuzz twin (only when FUZZABLE and ENABLE_FUZZING=ON) ---------------
     if(T_FUZZABLE AND ENABLE_FUZZING)
@@ -999,6 +1003,7 @@ if(CANON_TESTS_AS_CXX)
             target_compile_options(${name} PRIVATE -fno-reorder-blocks-and-partition)
         endif()
         add_test(NAME ${name} COMMAND ${name})
+        set_tests_properties(${name} PROPERTIES TIMEOUT 300)
     endforeach()
     target_compile_definitions(cpp_test_std_first PRIVATE CANON_CPP_STD_FIRST)
 

@@ -80,7 +80,8 @@ probe found, run with `tmpfile.c`'s since VERIFY-098. Since VERIFY-141,
 which took `checked.h` to Tier 0, Tier 1 refuses 40: `checked_test` and
 `hashmap_separate_test` build, `checked_test` but at the small model's
 Debug, whose one region its code does not fit, and at the large model,
-whose assembler rejects its comparisons with `PTRDIFF_MIN` (VERIFY-142).
+whose assembler rejects its comparisons with `PTRDIFF_MIN` (VERIFY-142),
+but for `-Os` since VERIFY-399, where GCC makes none (VERIFY-404).
 `saturating_test` (VERIFY-311) passes at both models and every build
 type since VERIFY-314, whose header multiplies two pointer-width values
 in `u64` and `i64` where they have 32 bits or fewer, 20 here. Until
