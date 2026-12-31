@@ -88065,6 +88065,7 @@ Two of three.
 | **ID**         | VERIFY-419 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-412 to VERIFY-418 and with VERIFY-420; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: H1 to H4 MATCH; H5 MISS. CLOSED: four of five ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | 762df58, VERIFY-412's push: `6`, `7`, `9`, `10`, `13` and `14` red there, as the closes of VERIFY-412 to VERIFY-418 say, and the other fifteen workflows green. |
 | **Scope**      | `tools/mutation/`, new; `.github/workflows/mutation.yml`, new, by hand and when its own files change; nineteen of the 63 test programs; CodeQL's pins; `RELEASES.md`; two pages. No header of the library. |
 | **Category**   | VERIFY-403's question, and the author's answer of 2026-12-31: the script becomes part of the repository, as a check before each release and not on every push. |
@@ -88161,6 +88162,26 @@ second build needs no line of its own any more (`tools/codeql/pins.txt`).
 A header that changes: whether its own part of the run, some seconds, should be
 asked of a push. The script can do it, `run data/bitset.h`; the author has
 chosen that it does not, for now.
+
+### Scored (2026-12-31)
+
+The push is fifteen commits, the close of VERIFY-412 the first and 0af6ac6 the
+last. It started twenty workflows, and none at an earlier commit: 760 jobs, 757
+green. Three are red: one job each of `9`, `10` and `13`, and VERIFY-423 names
+the cause of each. None is a fault in the library.
+
+| # | scored |
+|---|--------|
+| H1 | **MATCH.** That line, word for word, in 27 minutes. |
+| H2 | **MATCH.** The three workflows are green. |
+| H3 | **MATCH.** MC/DC 2852 of 2882; the analyzers as pinned, Visual C++'s 17. |
+| H4 | **MATCH.** Both workflows are green; five in `borrow_test.c`, in both builds. |
+| H5 | **MISS.** `9`'s `round3-probe`, a closed experiment, reads the bitset's header as it stands, and takes the clause that VERIFY-422 added for one of its own four. |
+
+Four of five. Which small mistakes the tests would let pass is known, line by
+line, and asked again before each release.
+
+**Closed.**
 
 ---
 
