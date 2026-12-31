@@ -3,9 +3,10 @@
  * what insert stored, remove takes one key and no other, and a walk meets each
  * element once.
  *
- * WP's unit frama-c-hashmap proves that these functions keep to their memory and
- * keep the map's shape. It says nothing of which element a call finds, for that
- * rests on the order of the slots. This file asks for it, on small maps.
+ * WP's unit frama-c-hashmap proves the same of maps of any size since
+ * VERIFY-414, from the order of the slots, which it states. This is a second
+ * method, bit for bit, on small ones; and it has hashmap_range.h's and
+ * hashmap_fmt.h's functions, which are not in that unit.
  *
  * Each harness starts from any sound map of 1, 2 or 4 slots, not from an empty
  * one: any keys, any values and any hash function, as many elements as the load

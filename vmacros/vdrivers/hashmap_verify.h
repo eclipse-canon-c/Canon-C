@@ -17,38 +17,42 @@
  * WP driver for data/hashmap/, header-only, u64 -> int. hashmap's contracts
  * are in hashmap_impl.h's functions, not in macro bodies, but the option
  * and result types it instantiates carry theirs in macro bodies, so the unit
- * is preprocessed with -CC, as the other data/ units. The hash and equality
- * functions are the quick start's, with contracts: reading the key(s),
- * nothing written, a hash that is not 0, equality as ==. A caller's own
- * functions must meet hashmap's requirements on them in the same way; the
- * unit proves hashmap against these.
+ * is preprocessed with -CC, as the other data/ units.
+ *
+ * The hash and equality functions are declared, with contracts, and not defined:
+ * they read the key or the two, and write nothing. What the hash computes is
+ * u64_hash, of which WP knows nothing but that it is a function of the key; the
+ * equality is ==. So what is proved holds for any hash. HASHMAP_KEY_HASH and
+ * HASHMAP_KEY_SAME give their names to the map's contracts (VERIFY-414). A
+ * caller's own functions must meet hashmap's requirements in the same way.
  */
 #ifndef CANON_VDRIVER_HASHMAP_VERIFY_H
 #define CANON_VDRIVER_HASHMAP_VERIFY_H
 
+#define CANON_WP_STEPS
 #include "core/primitives/types.h"
 
+/*@ axiomatic U64Hash { logic integer u64_hash(integer k); }
+*/
 /*@ requires \valid_read(k);
     assigns \nothing;
-    ensures \result >= 1; */
-static u64 hash_u64(const u64* k, void* ctx) {
-    (void)ctx;
-    u64 h = *k * 11400714819323198485ULL;
-    return h ? h : 1u;
-}
+    ensures \result == u64_hash(*k); */
+extern u64 hash_u64(const u64* k, void* ctx);
 
 /*@ requires \valid_read(a) && \valid_read(b);
     assigns \nothing;
     ensures \result <==> *a == *b; */
-static bool eq_u64(const u64* a, const u64* b, void* ctx) {
-    (void)ctx;
-    return *a == *b;
-}
+extern bool eq_u64(const u64* a, const u64* b, void* ctx);
 
+#define HASHMAP_KEY_HASH(k)    u64_hash(k)
+#define HASHMAP_KEY_SAME(a, b) ((a) == (b))
 #define HASHMAP_KEY_TYPE u64
 #define HASHMAP_VAL_TYPE int
 #define HASHMAP_HASH_FN  hash_u64
 #define HASHMAP_EQ_FN    eq_u64
 #include "data/hashmap/hashmap.h"
+#ifndef CANON_HASHMAP_FACTS
+#include "vmacros/vdrivers/hashmap_lemmas.h"
+#endif
 
 #endif /* CANON_VDRIVER_HASHMAP_VERIFY_H */

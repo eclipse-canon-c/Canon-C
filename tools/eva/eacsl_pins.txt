@@ -26,7 +26,8 @@
 # as it was before the call: as VERIFY-396's push gave them (VERIFY-398).
 # priority_queue, stack and vec stopped at mkBinOp with VERIFY-407's contracts
 # too. What a call that works leaves (VERIFY-413) is new in eleven programs that
-# ran, or stopped at mkBinOp or typing: measured once.
+# ran, or stopped at mkBinOp or typing: measured once. So is the hash map's, whose
+# contracts are new (VERIFY-414).
 program         result
 algo            stops: does not finish
 arena           measured VERIFY-413
@@ -40,7 +41,7 @@ compare_order   runs
 deque           stops: does not finish
 diag            runs
 error           runs
-hashmap         stops: does not finish
+hashmap         measured VERIFY-414
 lifetime        runs
 memory          measured VERIFY-413
 option          stops: does not finish

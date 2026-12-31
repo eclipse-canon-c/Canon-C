@@ -132,20 +132,19 @@ The rule counts a function on paper, "one line per statement and one line
 per declaration", and sets about 60 lines.
 
 - **Measured** by Frama-C's Metrics in `2 · Platforms`' `metrics` job, on
-  the code as shipped (`NDEBUG`), for the 934 functions of the 52 headers that
+  the code as shipped (`NDEBUG`), for the 939 functions of the 52 headers that
   define any, those of the four types several headers share counted once (first
-  for VERIFY-248; these are the pins'): 623 have up to 10 statements, 190 from
-  11 to 20, 99 from 21 to 40, 17 from 41 to 60, and 5 more than 60.
-- **The five over 60 are within it in their source.** Frama-C counts the
+  for VERIFY-248; these are the pins'): 625 have up to 10 statements, 191 from
+  11 to 20, 103 from 21 to 40, 17 from 41 to 60, and 3 more than 60.
+- **The three over 60 are within it in their source.** Frama-C counts the
   code as it normalizes it: a function with several `return`s gets one, at
   a label, and each `return` becomes an assignment and, unless the label
   comes next, a `goto` to it, the two in a block. `semantics/error.h`'s
   `error_message`, 71 statements, is 27 lines, a `switch` that returns 23
-  times. `hashmap_insert`, 78, and `hashmap_remove`, 71
-  (`data/hashmap/hashmap_impl.h`), have 53 and 46 lines of code, among 93
-  and 79 with their comments and loop annotations. `file_read_stream_`
-  (`util/file.h`), 61, has 33 among 47, and `cstr_join`
-  (`util/str/str_join.h`), 71 since VERIFY-385, 47 among 58.
+  times. `file_read_stream_` (`util/file.h`), 61, has 33 lines of code among 47,
+  and `cstr_join` (`util/str/str_join.h`), 71 since VERIFY-385, 47 among 58.
+  `hashmap_insert`, 78, and `hashmap_remove`, 71, were over it until VERIFY-414
+  gave their search and their loops functions of their own.
 - Not measured: `util/stopwatch.h` and `integrations/`, which the job does
   not build.
 
@@ -166,7 +165,7 @@ effects, each with a recovery when it fails.
   `core/`'s and `algo/`'s functions against their harnesses' claims as well.
 - **Checks at run time**: `require` and `require_msg`, on in the code as
   shipped, and `ensure` and `ensure_msg`, on in a debug build. As GCC compiles
-  the 934 functions, they call the contract handler from 447 places as shipped,
+  the 939 functions, they call the contract handler from 447 places as shipped,
   0.48 a function, and from 510 in a debug build; 674 functions have none, and
   90 have two or more. The explicit error returns (`ERR_INVALID_ARG` and the
   like), the recovery Holzmann asks for, are not counted.

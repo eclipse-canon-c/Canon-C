@@ -12,10 +12,18 @@ Combined verification status across all annotated headers:
 | Metric               | Value                                                                          |
 |----------------------|--------------------------------------------------------------------------------|
 | **Headers verified** | 26 (checked.h, saturating.h, bits.h, compare.h, ptr.h, slice.h, memory.h, arena.h, pool.h, region.h, error.h, option, result, borrow.h, diag.h, vec, deque, bitset, priority_queue.h, range.h, stringbuf.h, vec_range.h, vec_fmt.h, stack.h, array.h, hashmap) — lifetime.h is a 27th unit of narrower scope, see VERIFY-021; and `algo/`'s nine modules are proved in families of `7`, counted apart (the roadmap's "algo/", at the end) |
-| **Functions**        | 528 annotated and verified: those of `docs/traceability.md`'s proof table, but lifetime.h's 1, counted separately |
-| **Total obligations**| 65979 (summed over the 26 verification units and the order of compare.h's comparators; substrate goals are re-emitted in each downstream unit, so this counts goal-instances, not distinct obligations) |
-| **Proved automatic** | 65339 (99.03%)                                                                 |
-| **Unproved**         | 640 (each filed by name in `docs/deviations.md`; see per-header sections)      |
+| **Functions**        | 533 annotated and verified: those of `docs/traceability.md`'s proof table, but lifetime.h's 1, counted separately |
+| **Total obligations**| 65570 (summed over the 26 verification units and the order of compare.h's comparators; substrate goals are re-emitted in each downstream unit, so this counts goal-instances, not distinct obligations) |
+| **Proved automatic** | 64931 (99.03%)                                                                 |
+| **Unproved**         | 639 (each filed by name in `docs/deviations.md`; see per-header sections)      |
+
+*Recomputed 2026-12-31 (VERIFY-414, as VERIFY-410's probe measured).* The hash map says which element a call finds. Its slots have
+an order, stated since VERIFY-414 and kept by each call, and from it follows
+that `get` gives what `insert` stored. Its search is one function where it was
+written four times, and so are the way in and the way out. -409 obligations,
+-408 proved, -1 unproved: the mask that wraps an index is a comparison now,
+which WP proves. The card
+previously read 26 / 528 / 65979 / 65339 / 640.
 
 *Recomputed 2026-12-31 (VERIFY-413, as VERIFY-408's probe measured).* Nine headers say more of a call that works, for the caller
 that goes on with what it gave: which bytes and bits it leaves, where a block
@@ -792,9 +800,9 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   `memset` of a size it keeps symbolic leaves a word it writes as it was,
   as measured, the form `vec.c` avoids for `memmove`.
   The last nine (VERIFY-262, '87's last part, the author's choice): the
-  hashmap's masks `hm_home` and `hm_wrap`, whose bound the provers do not
-  take from a bitwise AND, a slot below the capacity for any capacity and
-  for a power of two, the only one `hashmap_init` accepts, the
+  hashmap's masks, `hm_home` and until VERIFY-414 `hm_wrap`, whose bound the
+  provers do not take from a bitwise AND, a slot below the capacity for any
+  capacity and for a power of two, the only one `hashmap_init` accepts, the
   remainder; array.h's `equal`, `as_bytes` and `as_cbytes` at `(int, 8)`,
   on two paths, their goals `memcmp`'s and the byte views' preconditions;
   borrow.h's `borrowed_bytes_eq` and `borrowed_str_eq`, true exactly
@@ -816,7 +824,7 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   comparator, mapping and fold's step that keep to their contracts, on arrays
   of up to 5 elements, the longer sorts of 10 and 16, and on slices of up to 4.
   data/hashmap/'s sixteen (VERIFY-412), on any sound map of up to 4 slots: which
-  element a call finds, which the map's contracts do not say.
+  element a call finds.
   It shares no code with
   Frama-C, Why3 or the provers: a second method, bit-precise, over the
   same functions. It trusts CBMC, its SAT solver (MiniSat 2.2.1) and its
@@ -6252,7 +6260,7 @@ coverage-stream record.
 |------------------------|-------------------------------------------------|
 | **Status**             | Verified (with documented residuals)            |
 | **Baseline commit**    | bfd1202 (Canon-C CI #1289, run 7, first measurement at the final contract state) → enforced 63d6705 (CI #1290), name-identical |
-| **Functions**          | 24 contracted and proved in place, including `pq_cmp_`; `DEFINE_PRIORITY_QUEUE`'s 17 typed functions are proved at `int` by the `-CC` family `pq`, 215 / 223, since VERIFY-369 (this row said 41 in place until VERIFY-381, the 17 counted with them) |
+| **Functions**          | 24 contracted and proved in place, including `pq_cmp_`; `DEFINE_PRIORITY_QUEUE`'s 17 typed functions are proved at `int` by the `-CC` family `pq` since VERIFY-369 (this row said 41 in place until VERIFY-381, the 17 counted with them) |
 | **Proof obligations**  | 4513 / 4584 discharged automatically (98.45%)   |
 | **Unproved**           | 71 (43 memory.h substrate + 22 result(bool, Error) + 6 own; VERIFY-022; **0 Failed, 0 Invalid, 0 Stepout**) |
 | **Prover setup**       | Alt-Ergo 2.6.3 + Z3 4.15.2 + CVC5 1.2.1        |
@@ -6750,18 +6758,18 @@ itself, which WP proves past `memcmp`'s call, so of nothing ("Past
 
 | Property               | Value                                          |
 |------------------------|-------------------------------------------------|
-| **Status**             | Verified (2 own residuals, each filed by name, since VERIFY-187); a defect found after VERIFY-055's enforcement repaired by VERIFY-056 (the note below) |
+| **Status**             | Verified, which element a call finds included, since VERIFY-414; 1 own residual, filed by name. A defect found after VERIFY-055's enforcement was repaired by VERIFY-056 (the note below) |
 | **Baseline commit**    | VERIFY-055: 173b7a2 (run 1) → 978e4de (run 2) → enforced from run 3. VERIFY-056: 8152928 (run 1) → 2bad3cd (run 2, the same line and names) → enforced from run 3 |
-| **Functions**          | 19, at `u64 → int`: 13 public (`buffer_size`, `init`, `clear`, `len`, `capacity`, `is_empty`, `load_factor`, `insert`, `get`, `get_or_null`, `contains_key`, `remove`, `iter_next`), four helpers (`hm_home`, `hm_wrap`, `_hm_normalize_hash`, `empty_slots_`) and the two lifetime no-ops; loop annotations in every loop |
-| **Proof obligations**  | 3917 / 3957 discharged automatically (98.99%) since VERIFY-400, 3796 / 3836 (98.96%) since VERIFY-399, 4781 / 4823 (99.13%) since VERIFY-396, 4761 / 4803 (99.13%) since VERIFY-356 (`insert` updates a key at the load limit); 4735 / 4777 at VERIFY-187 (each probe loop's frame counted at the entry, and the four frame goals it left proved); 4731 / 4777 (99.04%) after VERIFY-175's change (`insert`'s `is_new_key` removed, and the nine parts its dead branch split off), pinned by VERIFY-176; 4740 / 4786 at VERIFY-173; 4738 / 4784 at VERIFY-056; 4585 / 4640 at VERIFY-055 |
-| **Unproved**           | 40: **38 inherited** (bits.h's 12, slice.h's 8 memcmp-danglingness, result's 6 at `(Bool, Error)`, and option's 6 and result's 6 at `hashmap_val_t`) and **2 own**; 0 Failed, 0 Invalid, 0 Stepout |
-| **Own residuals**      | 2 masks (`hm_home`, `hm_wrap`: `x & (capacity - 1u) < capacity`), filed under VERIFY-039's fixed-width block. The 4 frame goals of `insert` and `remove`, filed under VERIFY-056's block on the frames of the probe loops, are proved since VERIFY-187: each loop's frame counted at the entry. The probe distance bound, VERIFY-055's block of 13, retired at VERIFY-056 |
+| **Functions**          | 24, at `u64 → int`: 13 public (`buffer_size`, `init`, `clear`, `len`, `capacity`, `is_empty`, `load_factor`, `insert`, `get`, `get_or_null`, `contains_key`, `remove`, `iter_next`), nine helpers (`hm_home`, `hm_wrap`, `hm_normalize_hash`, `empty_slots_`, and since VERIFY-414 `find_`, `put_`, `take_`, `set_` and `empty_`) and the two lifetime no-ops; loop annotations in every loop |
+| **Proof obligations**  | 3509 / 3548 discharged automatically (98.90%) since VERIFY-414, 3917 / 3957 (98.99%) since VERIFY-400, 3796 / 3836 (98.96%) since VERIFY-399, 4781 / 4823 (99.13%) since VERIFY-396, 4761 / 4803 (99.13%) since VERIFY-356 (`insert` updates a key at the load limit); 4735 / 4777 at VERIFY-187 (each probe loop's frame counted at the entry, and the four frame goals it left proved); 4731 / 4777 (99.04%) after VERIFY-175's change (`insert`'s `is_new_key` removed, and the nine parts its dead branch split off), pinned by VERIFY-176; 4740 / 4786 at VERIFY-173; 4738 / 4784 at VERIFY-056; 4585 / 4640 at VERIFY-055 |
+| **Unproved**           | 39: **38 inherited** (bits.h's 12, slice.h's 8 memcmp-danglingness, result's 6 at `(Bool, Error)`, and option's 6 and result's 6 at `hashmap_val_t`) and **1 own**; 0 Failed, 0 Invalid, 0 Stepout |
+| **Own residuals**      | 1 mask (`hm_home`: `x & (capacity - 1u) < capacity`), filed under VERIFY-039's fixed-width block and checked by CBMC (`tools/cbmc/hashmap.c`). `hm_wrap`'s, the other, is a comparison since VERIFY-414, and proved. The 4 frame goals of `insert` and `remove`, filed under VERIFY-056's block on the frames of the probe loops, are proved since VERIFY-187: each loop's frame counted at the entry. The probe distance bound, VERIFY-055's block of 13, retired at VERIFY-056 |
 | **Prover setup**       | Alt-Ergo 2.6.3 + Z3 4.15.2 + CVC5 1.2.1        |
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast`, preprocessed with `-CC` |
-| **Driver**             | `vmacros/vdrivers/hashmap_verify.h`: `hashmap.h` at `u64 → int`, with the quick start's hash and equality functions, each contracted |
-| **CI enforcement**     | Yes, in `.github/workflows/proofs-data.yml` (job `frama-c-hashmap`): pinned `3917 / 3957` (VERIFY-400) + the 40 unproved names (`PIN_NAMES`, set equality); fails on any Failed, Invalid or Stepout goal |
-| **MC/DC coverage**     | `hashmap_impl.h` 94/96 (97.9%) since VERIFY-356, measured in place from the tests (90/92 at VERIFY-175, 91/94 at MCDC-021, 72/94 before it, 65/92 before VERIFY-056's fix and tests); the two missed outcomes are dead (MCDC-021), and the coverage job's per-line step prints them; VERIFY-175 removed the third, `is_new_key` false, with the variable. `hashmap_range.h` 16/16 and `hashmap_fmt.h` 18/18 (17/18 before MCDC-021), outside the unit |
+| **Driver**             | `vmacros/vdrivers/hashmap_verify.h`: `hashmap.h` at `u64 → int`, with any hash function: WP knows no more of it than that it writes nothing and that equal keys have equal hashes. The lemmas are in `hashmap_lemmas.h`; what they take as axioms `7`'s family `hashmap_facts` proves, by loops |
+| **CI enforcement**     | Yes, in `.github/workflows/proofs-data.yml` (job `frama-c-hashmap`): pinned `3509 / 3548` (VERIFY-414) + the 39 unproved names (`PIN_NAMES`, set equality); fails on any Failed, Invalid or Stepout goal |
+| **MC/DC coverage**     | `hashmap_impl.h` 75/76 (98.7%) since VERIFY-414, whose code asks each question once, measured in place from the tests (94/96 at VERIFY-356, 90/92 at VERIFY-175, 91/94 at MCDC-021, 72/94 before it, 65/92 before VERIFY-056's fix and tests); the one missed outcome is dead (MCDC-021), as WP proves, and the coverage job's per-line step prints it. `hashmap_range.h` 16/16 and `hashmap_fmt.h` 18/18 (17/18 before MCDC-021), outside the unit |
 | **CI artifact**        | `wp-proof-hashmap`                              |
 
 > **Correction (2026-11-03): a defect in `remove`.** Found by an independent
@@ -6782,14 +6790,39 @@ itself, which WP proves past `memcmp`'s call, so of nothing ("Past
 > of their own. A test covers capacities 1 and 2, and the fuzz target draws
 > them.
 
-hashmap is **module 24**. Its contracts state a shape invariant per map,
-`HASHMAP_FN(inv_)`: a capacity from 1 to 2^30, `len` at most the
-capacity, `capacity` valid slots apart from the map struct, each slot's
-probe distance below the capacity, and an occupied slot's hash not 0.
-`init` establishes it and every mutator keeps it. Also claimed: memory
-safety (`-wp-rte`), frames (`insert`, `remove` and `clear` write only `len`
-and the slots; the queries nothing), `len` bookkeeping, the documented
-errors, and termination.
+hashmap is **module 24**. Its contracts state an invariant per map,
+`HASHMAP_FN(inv_)`, which `init` establishes and every call keeps:
+
+- **its shape** (VERIFY-055): a capacity from 1 to 2^30, `capacity` valid slots
+  apart from the map struct, and `len` the number of the slots that are used, at
+  most three quarters of them, or all of one or two;
+- **its order** (VERIFY-414), of each slot that is used: it holds its key's hash,
+  and lies `psl` places after the slot that the hash names, its home (`placed_`);
+  if it is not at home, the slot before it is used too, by an element as far from
+  its own home, less one at the most (`led_`); and no other slot holds the same
+  key (`once_`).
+
+From the order follows what a map is for, and the contracts say it:
+
+| call | what it says |
+|------|--------------|
+| `insert` | after `Ok` the map has the new value for the key, and for each other key what it had; `Ok(true)` if it had no such key; an error if it had none and is at its limit, and then nothing has changed |
+| `get`, `get_or_null`, `contains_key` | the value that the map has for the key; none if and only if it has no such key |
+| `remove` | the value that the map had; the key is gone, and each other key keeps its value |
+| `init`, `clear` | no key at all |
+| `iter_next` | the next slot that is used, and none is passed over |
+
+A program states it with `HASHMAP_FN(maps_)(map, key, value)`, that the map has
+this value for the key, and `HASHMAP_FN(lacks_)(map, key)`, that it has none. Six
+that use a map are proved from this alone in `7`'s family `hashmap_callers`. Also
+claimed: memory safety (`-wp-rte`), frames (`insert`, `remove` and `clear` write
+only `len` and the slots; the queries nothing), the documented errors, and
+termination.
+
+**For keys of your own**: `HASHMAP_KEY_HASH(k)` and `HASHMAP_KEY_SAME(a, b)`,
+defined before the header is included, name the logic functions that the hash and
+the equality compute, for WP and Eva alone. Two keys that are the same must have
+one hash, as `hashmap.h` asks of the C functions.
 
 **Defects found before the prover ran** (VERIFY-054):
 - `hashmap_init` accepted a buffer misaligned for its slots. It now
@@ -6804,22 +6837,24 @@ errors, and termination.
 slots with a typed loop, not `memset`, which WP's typed model does not carry
 to the slots' fields.
 
-**Not claimed by the proof:** the Robin Hood order, so nothing about which value
-`get` returns or that `remove` removes the key asked for; capacities above 2^30;
-`load_factor`'s value; anything at another key or value type. Nor anything about
-`hashmap_range.h` (`collect_keys`, `collect_values`, `HASHMAP_FOR_EACH`) or
-`hashmap_fmt.h` (`to_stringbuf`): the driver includes `hashmap.h` alone.
+**What WP needed of the code** (VERIFY-414). The search for a key was written four
+times, in `get`, `get_or_null`, `insert` and `remove`; it is one function now,
+`find_`, and Robin Hood's way in and the way out are two more, `put_` and `take_`.
+Each has its contract, and the public functions put them together. What a program
+gets is the same.
+
+**Not claimed:** capacities above 2^30; `load_factor`'s value; anything at another
+key or value type. Nor anything about `hashmap_range.h` (`collect_keys`,
+`collect_values`, `HASHMAP_FOR_EACH`) or `hashmap_fmt.h` (`to_stringbuf`): the
+driver includes `hashmap.h` alone.
 
 **Checked by CBMC on small maps** (VERIFY-412, `tools/cbmc/hashmap_typed.c`, `18`):
-what the proof does not claim, at the same types. A map there has 1, 2 or 4 slots
-and is any that is sound: any keys, values and hash function, as many elements as
-the load limit allows, in any order that Robin Hood's rule allows. After one call
-of `insert` or `remove` the key asked for has its new value, or is gone, every
-other key has what it had, and the map is sound again; `get`, `get_or_null` and
-`contains_key` find a key exactly where a slot holds it; and a walk, the two
-collects and the text meet each element once. So it holds of any number of calls,
-on maps of these sizes. Larger ones have the tests and the fuzzer, which before
-VERIFY-056 missed the defect above, as neither removed at capacity 1 or 2.
+the sixteen functions of the three headers, those two among them, and
+`load_factor`'s value. A map there has 1, 2 or 4 slots and is any that is sound:
+any keys, values and hash function, as many elements as the load limit allows, in
+any order that Robin Hood's rule allows. After one call each key has what it
+should have, and the map is sound again. It is a second method, bit for bit, on
+the code as it is built.
 
 ---
 
@@ -7016,7 +7051,7 @@ discipline) recorded for deque.
 | convenience/dynvec.h | Reviewed (light), not WP-verified | — | Heap vector (VERIFY-053). Not WP-verified by design: heap allocation is where WP's reasoning is weakest (VERIFY-008 Category 1). Fixed: unchecked byte-count products (heap overflow) and `extend` from its own buffer (use after free). Evidence: tests, fuzzing, sanitizers, Valgrind; and since VERIFY-387 CBMC on each of its twenty-four functions at `int`, on vectors of up to 3 elements, each allocation succeeding or not: what it holds after each call, nothing used or freed after it was freed, nothing left allocated (`tools/cbmc/dynvec.c`). MC/DC 120/120 of `dynvec_cover.c`. |
 | convenience/smallvec.h | Reviewed (light), not WP-verified | — | Inline-first vector (VERIFY-053). Fixed: a pointer into `init`'s dead stack frame, which the tests had patched around; the quick start's missing vec requirement; `as_vec`'s empty view. Evidence as dynvec, CBMC on its twenty-four functions among it, inside, spilled to the heap and into an arena (VERIFY-387, `tools/cbmc/smallvec.c`). MC/DC 100/100 of `smallvec_cover.c`. |
 | convenience/dynstring.h | Reviewed (light), not WP-verified | — | Heap string builder (VERIFY-053). Fixed: appending its own text (use after free) and `reserve` leaving it unterminated. Evidence as dynvec, CBMC on its twenty-three functions among it, the text given its own from any place on (VERIFY-387, `tools/cbmc/dynstring.c`). MC/DC 124/124. |
-| hashmap      | ✅ Verified | 3917/3957 | VERIFY-400's pin (+121 goals, +121 proved: what a read-only view's five functions do, and three lengths); VERIFY-399's pin (-987 goals, -985 proved: checked.h's at i64 more, at isize fewer, checked_add's two proved); VERIFY-396's pin (+20, what slice.h's comparisons say of the bytes, proved); CBMC checks `hm_home` and `hm_wrap`, its two own goals' functions, the masks (VERIFY-262, `tools/cbmc/hashmap.c`).  VERIFY-356's pin (+26, all proved: `insert` gives a key the map has its new value at the load limit too, found by `get_or_null`); VERIFY-187's before it (+4: each probe loop's frame counted at the entry, `map->slots[0 .. \at(map->capacity, Pre) - 1]`, and the four frame goals it left proved, by Qed); VERIFY-176's before it, VERIFY-175's change as its run measured (−9, `insert`'s `is_new_key`, never false, removed, and with it the parts its dead branch split off, six postconditions', two of the frame's and one of the default exits clause's, each proved); VERIFY-173's before it (+2, `error_message`'s case for `ERR_EMPTY`, proved).  Module 24 (VERIFY-054 fixed it first; VERIFY-055 proved it; VERIFY-056 repaired a defect found after that, `remove` on a full map at capacities 1 and 2): 19 functions contracted in place under `-CC`, a shape invariant per map; enforced from VERIFY-056's run 3; 46 unproved, 40 inherited and 6 own (two masks, VERIFY-039's fixed-width block; four frame goals, VERIFY-056's block). The Robin Hood order, and so what `get` returns, is not claimed; `hashmap_range.h` and `hashmap_fmt.h` are outside the unit. CBMC checks all of these on any sound map of up to 4 slots (VERIFY-412, `tools/cbmc/hashmap_typed.c`). |
+| hashmap      | ✅ Verified | 3509/3548 | VERIFY-414's pin (-409 goals, -408 proved: the order of the slots, and which element a call finds); VERIFY-400's pin (+121 goals, +121 proved: what a read-only view's five functions do, and three lengths); VERIFY-399's pin (-987 goals, -985 proved: checked.h's at i64 more, at isize fewer, checked_add's two proved); VERIFY-396's pin (+20, what slice.h's comparisons say of the bytes, proved); CBMC checks `hm_home`, its one own goal's function, the mask (VERIFY-262, `tools/cbmc/hashmap.c`).  VERIFY-356's pin (+26, all proved: `insert` gives a key the map has its new value at the load limit too, found by `get_or_null`); VERIFY-187's before it (+4: each probe loop's frame counted at the entry, `map->slots[0 .. \at(map->capacity, Pre) - 1]`, and the four frame goals it left proved, by Qed); VERIFY-176's before it, VERIFY-175's change as its run measured (−9, `insert`'s `is_new_key`, never false, removed, and with it the parts its dead branch split off, six postconditions', two of the frame's and one of the default exits clause's, each proved); VERIFY-173's before it (+2, `error_message`'s case for `ERR_EMPTY`, proved).  Module 24 (VERIFY-054 fixed it first; VERIFY-055 proved it; VERIFY-056 repaired a defect found after that, `remove` on a full map at capacities 1 and 2): 19 functions contracted in place under `-CC`, a shape invariant per map; enforced from VERIFY-056's run 3; 46 unproved, 40 inherited and 6 own (two masks, VERIFY-039's fixed-width block; four frame goals, VERIFY-056's block). `hashmap_range.h` and `hashmap_fmt.h` are outside the unit; CBMC checks all sixteen functions on any sound map of up to 4 slots (VERIFY-412, `tools/cbmc/hashmap_typed.c`). |
 | hashmap_range.h, hashmap_fmt.h | Not WP-verified | — | `hashmap_collect_keys`, `hashmap_collect_values`, `HASHMAP_FOR_EACH` and `hashmap_to_stringbuf` (VERIFY-054): hashmap's driver includes `hashmap.h` alone. Evidence: tests (`HASHMAP_FOR_EACH`'s since VERIFY-382), sanitizers, MC/DC 16/16 and 18/18. |
 
 ### algo/ (answers proved, contents in part)
@@ -7069,10 +7104,10 @@ bodies of macros, through drivers that use the macro and add no contract
 (VERIFY-025). The first seven prove again, from the macro, what a driver of `4`
 to `6` proves from contracts of its own, or the macro's functions that no other
 job proves; `vec_slice`, `pq` and `queue` run WP on the functions they name alone. The
-others below `queue` hold no function of the library's: `callers` are 22 that use
-it, `data_lemmas` what the queue's proof stands on, and the rest belongs to
-`algo/`'s proofs and `util/`'s. The names left unproved are in
-`vmacros/vdrivers/cc_pins/`.
+others below `queue` hold no function of the library's: `callers` and
+`hashmap_callers` are 28 that use it, `data_lemmas` and `hashmap_facts` what the
+queue's and the hash map's proofs stand on, and the rest belongs to `algo/`'s
+proofs and `util/`'s. The names left unproved are in `vmacros/vdrivers/cc_pins/`.
 
 | Family | Functions | Proved | What it proves |
 |--------|-----------|-------:|----------------|
@@ -7087,7 +7122,10 @@ it, `data_lemmas` what the queue's proof stands on, and the rest belongs to
 | pq | 17 | 231/239 | `DEFINE_PRIORITY_QUEUE`'s typed functions at `int` (VERIFY-369) |
 | queue | 14 | 179/179 | `DEFINE_QUEUE`'s at `int`: first in, first out, from the deque's contracts (VERIFY-413) |
 | callers | 22 | 307/307 | what a caller can prove from the contracts alone: five go on after a call that a full container refused (VERIFY-407), seventeen with what a call gave them (VERIFY-413) |
-| data_lemmas | none | 6/7 | every lemma that `data/`'s families use; and that one claim false on purpose is not proved (VERIFY-413) |
+| data_lemmas | none | 52/54 | every lemma that `data/`'s families use, and the hash map's; and that two claims false on purpose are not proved (VERIFY-413, VERIFY-414) |
+| hashmap_facts | 5 | 85/85 | what the hash map's lemmas take as axioms, each by a loop, in functions that nothing calls (VERIFY-414) |
+| hashmap_facts_lemmas | none | 4/4 | the three lemmas that `hashmap_facts` uses, in its driver (VERIFY-414) |
+| hashmap_callers | 6 | 96/96 | what a program can prove of a map it uses, from the contracts alone, for any hash function (VERIFY-414) |
 | counted | 1 | 16/16 | that equal elements are counted alike, which the sorts' lemmas take as an axiom: by a loop, in a function that nothing calls (VERIFY-388) |
 | lemmas | none | 79/81 | every lemma that `algo/`'s families use; and that two claims false on purpose are not proved (VERIFY-388) |
 | intern_alike | 1 | 15/15 | that texts of the same bytes have the same hash, which the string pool's lemmas take as an axiom: by a loop, in a function that nothing calls (VERIFY-406) |

@@ -7,7 +7,7 @@ leaves unproved: the vector's, Option's, Result's, the bitset's, the
 hashmap's, array.h's, borrow.h's, vec_fmt.h's and the priority queue's
 (VERIFY-259 to VERIFY-262); and the three containers that grow in the heap
 (VERIFY-387) and util/ (VERIFY-389), which no proof reads; and what a hash map
-is for, which its proof does not say (VERIFY-412).
+is for, on small ones (VERIFY-412).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -61,8 +61,7 @@ there, not from its `ensures` nor its code (each file says how):
                            callback (VERIFY-260)
     tools/cbmc/bitset.c    data/bitset.h's twelve functions whose goals
                            frama-c-bitset leaves unproved (VERIFY-261)
-    tools/cbmc/hashmap.c   the hashmap's two masks, hm_home and hm_wrap
-                           (VERIFY-262)
+    tools/cbmc/hashmap.c   the hashmap's mask, hm_home (VERIFY-262)
     tools/cbmc/hashmap_typed.c
                            every function of data/hashmap/'s three headers,
                            sixteen, at u64 -> int, on any map of up to four
@@ -344,12 +343,12 @@ UNITS = {
     # author's choice (VERIFY-262).
     'tools/cbmc/hashmap.c': {
         'header': 'data/hashmap/hashmap_impl.h',
-        'functions': ['hm_home', 'hm_wrap'],
+        'functions': ['hm_home'],
         'goals': ('frama-c-hashmap', 'hm_'),
         'paths': {'default': []},
     },
     # Every function of data/hashmap/, whether WP leaves it a goal or not, on
-    # small maps: which element a call finds, which no contract says (VERIFY-412).
+    # small maps: which element a call finds (VERIFY-412).
     'tools/cbmc/hashmap_typed.c': {
         'header': 'data/hashmap/hashmap.h',
         'title': 'hashmap_typed',

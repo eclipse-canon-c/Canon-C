@@ -20,5 +20,5 @@
 # alone.
 # VERIFY-413 makes them, and its callers stay, in 7's family callers.
 # VERIFY-410: the hash map's order, ten cases, alone too.
-map-find map-put map-take map-insert map-get map-remove map-rest map-lemmas
-map-facts map-callers
+# VERIFY-414 makes it.
+none

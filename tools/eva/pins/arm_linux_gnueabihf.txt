@@ -171,25 +171,32 @@ stack @ arm_linux_gnueabihf: end reached, fails {0}; alarms 0; program calls: 0 
 
 array @ arm_linux_gnueabihf: end reached, fails {0; 1; 2; 3}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 29,31,33; preconditions 82/0/0; functions 42/115
 
-hashmap @ arm_linux_gnueabihf: end reached, fails {0}; alarms 0; program calls: 0 invalid, 16 unknown; library calls: 0 invalid, 2 unknown; preconditions 56/18/0; functions 38/158
-  call: Unknown: tools/eva/programs/hashmap.c:26 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:28 main: precondition of hashmap_load_factor: hashmap_inv_read_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:31 main: precondition of hashmap_get: hashmap_inv_read_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:32 main: precondition of hashmap_get: hashmap_inv_read_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:33 main: precondition of hashmap_contains_key: hashmap_inv_read_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:33 main: precondition of hashmap_contains_key: hashmap_inv_read_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:34 main: precondition of hashmap_get_or_null: hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:35 main: precondition of hashmap_get_or_null: hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:38 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:45 main: precondition of hashmap_iter_next: hashmap_inv_read_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:48 main: precondition of hashmap_remove: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:49 main: precondition of hashmap_remove: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:52 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:59 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:61 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:62 main: precondition of hashmap_clear: hashmap_inv_(map)
-  library call: Unknown: data/hashmap/hashmap_impl.h:561 hashmap_insert: precondition of hashmap_get_or_null: hashmap_inv_(map)
-  library call: Unknown: data/hashmap/hashmap_impl.h:697 hashmap_contains_key: precondition of hashmap_get: hashmap_inv_read_(map)
+hashmap @ arm_linux_gnueabihf: end reached, fails {0}; alarms 0; program calls: 0 invalid, 16 unknown; library calls: 0 invalid, 9 unknown; preconditions 58/25/0; functions 43/163
+  call: Unknown: tools/eva/programs/hashmap.c:54 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:56 main: precondition of hashmap_load_factor: hashmap_inv_read_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:59 main: precondition of hashmap_get: hashmap_inv_read_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:60 main: precondition of hashmap_get: hashmap_inv_read_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:61 main: precondition of hashmap_contains_key: hashmap_inv_read_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:61 main: precondition of hashmap_contains_key: hashmap_inv_read_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:62 main: precondition of hashmap_get_or_null: hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:63 main: precondition of hashmap_get_or_null: hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:66 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:73 main: precondition of hashmap_iter_next: hashmap_inv_read_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:76 main: precondition of hashmap_remove: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:77 main: precondition of hashmap_remove: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:80 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:87 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:89 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:90 main: precondition of hashmap_clear: hashmap_inv_(map)
+  library call: Unknown: data/hashmap/hashmap_impl.h:806 hashmap_get_or_null: precondition of hashmap_find_: hashmap_inv_read_(map) ∧ \valid_read(key)
+  library call: Unknown: data/hashmap/hashmap_impl.h:844 hashmap_insert: precondition of hashmap_find_: hashmap_inv_read_(map) ∧ \valid_read(key)
+  library call: Unknown: data/hashmap/hashmap_impl.h:861 hashmap_insert: precondition of hashmap_put_: order: hashmap_order_(slots, capacity) ∧ hashmap_none_(slots, capacity, *key)
+  library call: Unknown: data/hashmap/hashmap_impl.h:861 hashmap_insert: precondition of hashmap_put_: room: capacity - psl > 0 ∧ hashmap_ahead_(slots, capacity, hm_home_of(hash, capacity), psl)
+  library call: Unknown: data/hashmap/hashmap_impl.h:887 hashmap_get: precondition of hashmap_find_: hashmap_inv_read_(map) ∧ \valid_read(key)
+  library call: Unknown: data/hashmap/hashmap_impl.h:906 hashmap_contains_key: precondition of hashmap_get: hashmap_inv_read_(map)
+  library call: Unknown: data/hashmap/hashmap_impl.h:938 hashmap_remove: precondition of hashmap_find_: hashmap_inv_read_(map) ∧ \valid_read(key)
+  library call: Unknown: data/hashmap/hashmap_impl.h:942 hashmap_remove: precondition of hashmap_take_: order: hashmap_order_(slots, capacity) ∧ at < capacity ∧ (slots + at)->occupied ≢ 0
+  library call: Unknown: data/hashmap/hashmap_impl.h:942 hashmap_remove: precondition of hashmap_take_: room: capacity ≤ 2 ∨ hashmap_used_(slots, capacity) < capacity
 
 saturating @ arm_linux_gnueabihf: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; functions 31/31
 

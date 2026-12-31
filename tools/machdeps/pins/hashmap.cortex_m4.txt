@@ -7,7 +7,8 @@
 # VERIFY-396 predicts 20 goals more, all proved (4761 / 4803 before).
 # VERIFY-399 predicts 987 goals fewer, 40 left where 42 were (4781 / 4823 before).
 # VERIFY-400 predicts 121 goals more, 40 left where 40 were (3796 / 3836 before).
-proved 3917 / 3957
+# VERIFY-414 predicts 409 goals fewer, 39 left where 40 were (3917 / 3957 before).
+proved 3509 / 3548
 typed_cast_bits_bswap16_assert_rte_signed_overflow
 typed_cast_bits_bswap32_ensures
 typed_cast_bits_bswap64_ensures
@@ -23,7 +24,6 @@ typed_cast_bits_rotr_assert_rte_shift_2
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s1
 typed_cast_bytes_equal_call_memcmp_requires_danglingness_s2
 typed_cast_hm_home_ensures
-typed_cast_hm_wrap_ensures
 typed_cast_option_hashmap_val_t_and_then_assert_rte_function_pointer
 typed_cast_option_hashmap_val_t_combine_with_assert_rte_function
 typed_cast_option_hashmap_val_t_eq_assert_rte_function_pointer_part2

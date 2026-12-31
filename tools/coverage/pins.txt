@@ -29,7 +29,7 @@ core/slice.h                                     72        72  -
 data/bitset.h                                   144       144  -
 data/convenience/dynstring.h                    124       124  -
 data/hashmap/hashmap_fmt.h                       18        18  -
-data/hashmap/hashmap_impl.h                      94        96  MCDC-021
+data/hashmap/hashmap_impl.h                      75        76  MCDC-021
 data/hashmap/hashmap_range.h                     16        16  -
 data/priority_queue.h                            81        82  MCDC-014
 data/range.h                                     62        62  -

@@ -218,9 +218,17 @@ jobs:
           # speak of a queue, first in, first out, proved from the deque's,
           # which the family deque proves; as VERIFY-408 measured.
           - { family: queue, driver: queue_verify.h, model: "Typed", budget: 180, driver_job: "", proved: "179 / 179", unproved: 0, fct: "queue_int_init,queue_int_enqueue,queue_int_try_enqueue,queue_int_enqueue_unchecked,queue_int_dequeue,queue_int_dequeue_option,queue_int_peek,queue_int_peek_option,queue_int_len,queue_int_capacity,queue_int_remaining,queue_int_is_empty,queue_int_is_full,queue_int_clear" }
-          # data_lemmas (VERIFY-413): the lemmas that data/'s drivers use, with
-          # one that is false on purpose.
-          - { family: data_lemmas, driver: data_lemmas_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "6 / 7", unproved: 1, prop: "@lemma" }
+          # data_lemmas (VERIFY-413): the lemmas that data/'s drivers use, the
+          # queue's five and since VERIFY-414 the hash map's, with two that are
+          # false on purpose.
+          - { family: data_lemmas, driver: data_lemmas_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "52 / 54", unproved: 2, prop: "@lemma" }
+          # hashmap_facts (VERIFY-414): what the hash map's lemmas take as axioms,
+          # for each needs an induction, by loops, in five functions that nothing
+          # calls; and the three lemmas that these use. hashmap_callers: six that
+          # use a map, proved from its contracts alone. As VERIFY-410 measured.
+          - { family: hashmap_facts, driver: hashmap_facts_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "85 / 85", unproved: 0, fct: "hashmap_way_by_steps,hashmap_used_by_steps,hashmap_free_by_steps,hashmap_ahead_by_steps,hashmap_skip_by_steps" }
+          - { family: hashmap_facts_lemmas, driver: hashmap_facts_verify.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "4 / 4", unproved: 0, prop: "@lemma" }
+          - { family: hashmap_callers, driver: hashmap_callers_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "96 / 96", unproved: 0, fct: "caller_stores,caller_stores_two,caller_removes,caller_renews,caller_changes,caller_walks" }
           # callers: proved from the contracts of what they call, and from
           # nothing else. Five ask a full container for more and go on
           # (VERIFY-407, as VERIFY-405 measured); seventeen each ask one thing

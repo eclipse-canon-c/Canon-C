@@ -20,7 +20,16 @@
  */
 #include "vmacros/vdrivers/queue_lemmas.h"
 
-/* False on purpose, and pinned as unproved: with a lemma that says too much, WP
- * proves it, and the job fails. The element behind the last one of a full ring
- * lies where the first one does. */
-/*@ check lemma data_control_places: \forall integer h, n, c; 0 <= h < c && 0 <= n <= c ==> (h + n) % c != h || n == 0; */
+/* The hash map's, at the types of its proof. Its driver includes them itself:
+ * what they take as axioms hashmap_facts_verify.h proves without them. */
+#define CANON_HASHMAP_FACTS
+#include "vmacros/vdrivers/hashmap_verify.h"
+#include "vmacros/vdrivers/hashmap_lemmas.h"
+
+/* False on purpose, and pinned as unproved: with a lemma or an axiom that says too
+ * much, WP proves them, and the job fails. The element behind the last one of a
+ * full ring lies where the first one does; and how many slots are used depends on
+ * what is in memory, of which two states need not agree. */
+/*@ check lemma data_control_places: \forall integer h, n, c; 0 <= h < c && 0 <= n <= c ==> (h + n) % c != h || n == 0;
+    check lemma data_control_used{L1, L2}: \forall hashmap_slot* s, integer n; 0 <= n ==> hashmap_used_{L1}(s, n) == hashmap_used_{L2}(s, n);
+ */

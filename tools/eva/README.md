@@ -20,7 +20,9 @@ VERIFY-372, VERIFY-391). Each:
 - includes its unit's file, and is preprocessed with the unit's own flags,
   so that Eva reads the code and the contracts WP proves (a program for a
   generic container includes the driver its proof instantiates, such as
-  `vmacros/vdrivers/vec_verify.h` for `vec_int`);
+  `vmacros/vdrivers/vec_verify.h` for `vec_int`; the hash map's makes the
+  same instance itself, with a hash function that runs, for its proof has one
+  without a body, `OWN_INSTANCES` in `eva.py`, VERIFY-414);
 - calls the unit's functions as a user would, with values the contracts
   allow, and with the values the functions are written to refuse (a full
   container, an index out of range, an overflow);
@@ -122,13 +124,15 @@ the pointers made from them, are ranges.
 
 ### Calls the library makes
 
-Sixteen of the 25 are calls inside one of Canon-C's functions, and WP proves
+Twenty-three of the 32 are calls inside one of Canon-C's functions, and WP proves
 the precondition when it proves that function: in `arena_free_bytes` and
 `arena_free_cbytes` (of `bytes_from` and `cbytes_from`); `pool_alloc_zero`,
 `pool_try_alloc` and `pool_try_alloc_zero` (of `pool_alloc` and
 `pool_alloc_zero`); `pool_reset_secure` (of `pool_reset`);
-`hashmap_insert` (of `hashmap_get_or_null`); `hashmap_contains_key` (of
-`hashmap_get`); `stringbuf_append` (of `stringbuf_append_bytes`);
+`hashmap_get`, `hashmap_get_or_null`, `hashmap_insert` and `hashmap_remove` (of
+`hashmap_find_`), `hashmap_insert` (two of `hashmap_put_`), `hashmap_remove` (two
+of `hashmap_take_`) and `hashmap_contains_key` (of `hashmap_get`), whose order of
+the slots Eva's domains do not keep; `stringbuf_append` (of `stringbuf_append_bytes`);
 `stringbuf_append_fmt` (of `stringbuf_append_fmt_va`);
 `stringbuf_append_fmt_va` (of `vsnprintf`); `vec_int_to_stringbuf` (of
 `stringbuf_append_fmt`); `diag_render` (of `snprintf`); `ptr_align_up` (of

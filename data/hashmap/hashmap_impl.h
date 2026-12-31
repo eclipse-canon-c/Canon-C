@@ -152,6 +152,34 @@ typedef HASHMAP_KEY_TYPE HM_KEY_ALIAS_; CANON_COPYABLE_(HM_KEY_ALIAS_)
 typedef HASHMAP_VAL_TYPE HM_VAL_ALIAS_; CANON_COPYABLE_(HM_VAL_ALIAS_)
 #define hm_val_t HM_VAL_ALIAS_
 
+/* For the contracts: what HASHMAP_HASH_FN gives for a key, and whether
+   HASHMAP_EQ_FN finds two keys the same, as logic functions of the keys. A
+   proof of a program's own map defines the two before it includes the header,
+   and its two functions' contracts say that they compute them:
+     HASHMAP_KEY_HASH(k), HASHMAP_KEY_SAME(a, b).
+   Where it does not, nothing is known of them but that a key is the same as
+   itself, that the relation goes both ways and on, and that two keys that are
+   the same have one hash: what a map needs of any two such functions. */
+#if defined(__FRAMAC__)
+    #if defined(HASHMAP_KEY_HASH) && defined(HASHMAP_KEY_SAME)
+        #define HM_HASH_OF_(k)  HASHMAP_KEY_HASH(k)
+        #define HM_SAME_(a, b)  HASHMAP_KEY_SAME(a, b)
+    #else
+        /*@ axiomatic HASHMAP_FN(Keys_) {
+              logic integer HASHMAP_FN(hash_of_)(hm_key_t k);
+              predicate HASHMAP_FN(same_)(hm_key_t a, hm_key_t b);
+              axiom HASHMAP_FN(same_self_): \forall hm_key_t a; HASHMAP_FN(same_)(a, a);
+              axiom HASHMAP_FN(same_back_): \forall hm_key_t a, hm_key_t b; HASHMAP_FN(same_)(a, b) ==> HASHMAP_FN(same_)(b, a);
+              axiom HASHMAP_FN(same_on_): \forall hm_key_t a, hm_key_t b, hm_key_t c;
+                HASHMAP_FN(same_)(a, b) && HASHMAP_FN(same_)(b, c) ==> HASHMAP_FN(same_)(a, c);
+              axiom HASHMAP_FN(same_hash_): \forall hm_key_t a, hm_key_t b;
+                HASHMAP_FN(same_)(a, b) ==> HASHMAP_FN(hash_of_)(a) == HASHMAP_FN(hash_of_)(b);
+            } */
+        #define HM_HASH_OF_(k)  HASHMAP_FN(hash_of_)(k)
+        #define HM_SAME_(a, b)  HASHMAP_FN(same_)(a, b)
+    #endif
+#endif
+
 /* ============================================================================
  * Result and Option instantiations needed by the API
  *
@@ -210,32 +238,121 @@ typedef struct {
     HM_LIFETIME_FIELD_
 } HASHMAP_TYPE_NAME;
 
-/* VERIFY-055: the map's representation invariant, per map (the name is
-   mangled, so two maps in one translation unit define two predicates).
-   - capacity: at least 1, at most 2^30, so that insert's probe distance,
-     a u32, cannot overflow (a contract limit: the code does not refuse a
-     larger capacity; the verified unit does not admit one). Since
-     VERIFY-056 the loop states the distance at most the step count, so
-     below the capacity;
-   - len: at most capacity;
+/* For the contracts: the places of a ring of cap slots, the first after the
+   last. Once per translation unit, as the helpers below. */
+#ifndef CANON_HM_INTERNAL_HELPERS_DEFINED
+/*@ logic integer hm_next_of(integer j, integer cap) = j + 1 < cap ? j + 1 : 0;
+    logic integer hm_prev_of(integer j, integer cap) = j > 0 ? j - 1 : cap - 1;
+    // the slot d places after h, and the one d places before j
+    logic integer hm_after(integer h, integer d, integer cap) = h + d < cap ? h + d : h + d - cap;
+    logic integer hm_before(integer j, integer d, integer cap) = j - d >= 0 ? j - d : j - d + cap;
+    // a hash as a slot keeps it, never 0, and the slot from which on it is looked for
+    logic integer hm_kept(integer hash) = hash == 0 ? 1 : hash;
+    logic integer hm_home_of(integer hash, integer cap) = hash & (cap - 1);
+*/
+#endif
+
+/* The map's invariant, per map (the names are mangled, so two maps in one
+   translation unit define two of each). What the struct says (VERIFY-055):
+   - capacity: at least 1, at most 2^30, so that a distance, a u32, cannot
+     overflow (a contract limit: the code does not refuse a larger capacity;
+     the verified unit does not admit one). It is a power of 2, of which no
+     more is asked here than that it is not 3: from 4 on, three quarters leave
+     a slot empty;
    - slots: capacity of them, valid, apart from the map struct;
-   - every slot's probe distance is below the capacity, and an occupied
-     slot's cached hash is not 0 (insert normalises 0 to 1).
-   Not stated, and not claimed: the Robin Hood order (that every key lies at
-   its probe distance from its home slot), on which "get finds what insert
-   stored" rests. */
-/*@ predicate HASHMAP_FN(shape_)(HASHMAP_TYPE_NAME* m) =
+   - len: how many of them are used, at most three quarters of the capacity,
+     or all where it is 1 or 2.
+   What the slots say, and what "get finds what insert stored" rests on
+   (VERIFY-410), for each slot that is used:
+   - placed: it holds its key's hash, and lies psl places after the slot that
+     the hash names;
+   - led: where psl is not 0 the slot before it is used too, and its element is
+     as far from home, less one at the most. So nobody who looks for a key, from
+     its home on, meets an empty slot or an element nearer to its own home
+     before the key: there he can stop;
+   - once: no other slot holds the same key. */
+/*@ axiomatic HASHMAP_FN(Used_) {
+      // how many of the first n slots are used
+      logic integer HASHMAP_FN(used_){L}(HASHMAP_SLOT_NAME* s, integer n) reads s[0 .. n - 1].occupied;
+      axiom HASHMAP_FN(used_none_){L}: \forall HASHMAP_SLOT_NAME* s, integer n; n <= 0 ==> HASHMAP_FN(used_)(s, n) == 0;
+      axiom HASHMAP_FN(used_more_){L}: \forall HASHMAP_SLOT_NAME* s, integer n; 0 < n ==>
+        HASHMAP_FN(used_)(s, n) == HASHMAP_FN(used_)(s, n - 1) + (s[n - 1].occupied ? 1 : 0);
+    }
+    predicate HASHMAP_FN(placed_){L}(HASHMAP_SLOT_NAME* s, integer cap) =
+      \forall integer j; 0 <= j < cap && s[j].occupied ==>
+        0 <= s[j].psl < cap && s[j].hash == hm_kept(HM_HASH_OF_(s[j].key)) &&
+        0 <= hm_home_of(s[j].hash, cap) < cap && hm_after(hm_home_of(s[j].hash, cap), s[j].psl, cap) == j;
+    predicate HASHMAP_FN(led_){L}(HASHMAP_SLOT_NAME* s, integer cap) =
+      \forall integer j; 0 <= j < cap && s[j].occupied && s[j].psl > 0 ==>
+        s[hm_prev_of(j, cap)].occupied && s[hm_prev_of(j, cap)].psl + 1 >= s[j].psl;
+    predicate HASHMAP_FN(once_){L}(HASHMAP_SLOT_NAME* s, integer cap) =
+      \forall integer i, integer j; 0 <= i < cap && 0 <= j < cap && i != j && s[i].occupied && s[j].occupied ==> !HM_SAME_(s[i].key, s[j].key);
+    predicate HASHMAP_FN(order_){L}(HASHMAP_SLOT_NAME* s, integer cap) =
+      HASHMAP_FN(placed_)(s, cap) && HASHMAP_FN(led_)(s, cap) && HASHMAP_FN(once_)(s, cap);
+
+    // what the slots hold: slot j the key k; none the key k; one the key k, with the value v
+    predicate HASHMAP_FN(holds_){L}(HASHMAP_SLOT_NAME* s, integer j, hm_key_t k) = s[j].occupied && HM_SAME_(s[j].key, k);
+    predicate HASHMAP_FN(none_){L}(HASHMAP_SLOT_NAME* s, integer cap, hm_key_t k) =
+      \forall integer j; 0 <= j < cap && s[j].occupied ==> !HM_SAME_(s[j].key, k);
+    predicate HASHMAP_FN(some_){L}(HASHMAP_SLOT_NAME* s, integer cap, hm_key_t k, hm_val_t v) =
+      \exists integer j; 0 <= j < cap && HASHMAP_FN(holds_)(s, j, k) && s[j].value == v;
+
+    // an element in the hand, so far from home, may stand at slot at: the slot before it is as led_ asks
+    predicate HASHMAP_FN(hand_){L}(HASHMAP_SLOT_NAME* s, integer cap, integer hash, integer psl, hm_key_t k, integer at) =
+      0 <= psl && hash == hm_kept(HM_HASH_OF_(k)) && 0 <= hm_home_of(hash, cap) < cap && hm_after(hm_home_of(hash, cap), psl, cap) == at &&
+      (psl > 0 ==> s[hm_prev_of(at, cap)].occupied && s[hm_prev_of(at, cap)].psl + 1 >= psl);
+    // what the slots hold, or the hand
+    predicate HASHMAP_FN(here_){L}(HASHMAP_SLOT_NAME* s, integer cap, hm_key_t hk, hm_val_t hv, hm_key_t k, hm_val_t v) =
+      HASHMAP_FN(some_)(s, cap, k, v) || (HM_SAME_(hk, k) && hv == v);
+    // an empty slot is ahead, i places or more from start
+    predicate HASHMAP_FN(ahead_){L}(HASHMAP_SLOT_NAME* s, integer cap, integer start, integer i) =
+      \exists integer e; i <= e < cap && !s[hm_after(start, e, cap)].occupied;
+    // slot p holds an element, and each other what it held
+    predicate HASHMAP_FN(put_at_){L1, L2}(HASHMAP_SLOT_NAME* s, integer cap, integer p, integer hash, integer psl, hm_key_t k, hm_val_t v) =
+      0 <= p < cap && \at(s[p].occupied, L2) && \at(s[p].hash, L2) == hash && \at(s[p].psl, L2) == psl &&
+      \at(s[p].key, L2) == k && \at(s[p].value, L2) == v && \forall integer j; 0 <= j < cap && j != p ==>
+        (\at(s[j].occupied, L2) <==> \at(s[j].occupied, L1)) && \at(s[j].hash, L2) == \at(s[j].hash, L1) &&
+        \at(s[j].psl, L2) == \at(s[j].psl, L1) && \at(s[j].key, L2) == \at(s[j].key, L1) && \at(s[j].value, L2) == \at(s[j].value, L1);
+    // the element of the next slot, one nearer to its home, goes into the hole, and the next slot is the hole
+    predicate HASHMAP_FN(moved_){L1, L2}(HASHMAP_SLOT_NAME* s, integer cap, integer hole) =
+      0 <= hole < cap && \at(s[hm_next_of(hole, cap)].occupied, L1) && \at(s[hm_next_of(hole, cap)].psl, L1) > 0 &&
+      HASHMAP_FN(put_at_){L1, L2}(s, cap, hole, \at(s[hm_next_of(hole, cap)].hash, L1), \at(s[hm_next_of(hole, cap)].psl, L1) - 1,
+                              \at(s[hm_next_of(hole, cap)].key, L1), \at(s[hm_next_of(hole, cap)].value, L1));
+    // the hole is emptied
+    predicate HASHMAP_FN(emptied_){L1, L2}(HASHMAP_SLOT_NAME* s, integer cap, integer hole) =
+      0 <= hole < cap && !\at(s[hole].occupied, L2) && \forall integer j; 0 <= j < cap && j != hole ==>
+        (\at(s[j].occupied, L2) <==> \at(s[j].occupied, L1)) && \at(s[j].hash, L2) == \at(s[j].hash, L1) &&
+        \at(s[j].psl, L2) == \at(s[j].psl, L1) && \at(s[j].key, L2) == \at(s[j].key, L1) && \at(s[j].value, L2) == \at(s[j].value, L1);
+    // every slot is as it was; or but for one element's value
+    predicate HASHMAP_FN(kept_){L1, L2}(HASHMAP_SLOT_NAME* s, integer cap) = \forall integer j; 0 <= j < cap ==>
+        (\at(s[j].occupied, L2) <==> \at(s[j].occupied, L1)) && \at(s[j].hash, L2) == \at(s[j].hash, L1) &&
+        \at(s[j].psl, L2) == \at(s[j].psl, L1) && \at(s[j].key, L2) == \at(s[j].key, L1) && \at(s[j].value, L2) == \at(s[j].value, L1);
+    predicate HASHMAP_FN(renewed_){L1, L2}(HASHMAP_SLOT_NAME* s, integer cap, integer p, hm_val_t v) =
+      0 <= p < cap && \at(s[p].value, L2) == v && \forall integer j; 0 <= j < cap ==>
+        (\at(s[j].occupied, L2) <==> \at(s[j].occupied, L1)) && \at(s[j].hash, L2) == \at(s[j].hash, L1) &&
+        \at(s[j].psl, L2) == \at(s[j].psl, L1) && \at(s[j].key, L2) == \at(s[j].key, L1) && (j != p ==> \at(s[j].value, L2) == \at(s[j].value, L1));
+    // the slots but one, which is a hole: what is in it does not count
+    predicate HASHMAP_FN(once_but_){L}(HASHMAP_SLOT_NAME* s, integer cap, integer hole) =
+      \forall integer i, integer j; 0 <= i < cap && 0 <= j < cap && i != j && i != hole && j != hole && s[i].occupied && s[j].occupied ==>
+        !HM_SAME_(s[i].key, s[j].key);
+    predicate HASHMAP_FN(none_but_){L}(HASHMAP_SLOT_NAME* s, integer cap, integer hole, hm_key_t k) =
+      \forall integer j; 0 <= j < cap && j != hole && s[j].occupied ==> !HM_SAME_(s[j].key, k);
+    predicate HASHMAP_FN(some_but_){L}(HASHMAP_SLOT_NAME* s, integer cap, integer hole, hm_key_t k, hm_val_t v) =
+      \exists integer j; 0 <= j < cap && j != hole && HASHMAP_FN(holds_)(s, j, k) && s[j].value == v;
+
+    // for the callers: what the map gives for a key
+    predicate HASHMAP_FN(maps_){L}(HASHMAP_TYPE_NAME* m, hm_key_t k, hm_val_t v) = HASHMAP_FN(some_)(m->slots, m->capacity, k, v);
+    predicate HASHMAP_FN(lacks_){L}(HASHMAP_TYPE_NAME* m, hm_key_t k) = HASHMAP_FN(none_)(m->slots, m->capacity, k);
+
+    predicate HASHMAP_FN(shape_){L}(HASHMAP_TYPE_NAME* m) =
       \valid(m) &&
-      1 <= m->capacity <= 1073741824 &&
-      m->len <= m->capacity &&
+      1 <= m->capacity <= 1073741824 && (m->capacity <= 2 || 4 <= m->capacity) &&
       \valid(m->slots + (0 .. m->capacity - 1)) &&
       \separated(m, m->slots + (0 .. m->capacity - 1));
-    predicate HASHMAP_FN(dist_)(HASHMAP_TYPE_NAME* m) =
-      \forall integer j; 0 <= j < m->capacity ==>
-        m->slots[j].psl < m->capacity &&
-        (m->slots[j].occupied ==> m->slots[j].hash != 0);
-    predicate HASHMAP_FN(inv_)(HASHMAP_TYPE_NAME* m) =
-      HASHMAP_FN(shape_)(m) && HASHMAP_FN(dist_)(m);
+    predicate HASHMAP_FN(count_){L}(HASHMAP_TYPE_NAME* m) =
+      m->len == HASHMAP_FN(used_)(m->slots, m->capacity) && m->len <= m->capacity - m->capacity / 4;
+    predicate HASHMAP_FN(inv_){L}(HASHMAP_TYPE_NAME* m) =
+      HASHMAP_FN(shape_)(m) && HASHMAP_FN(count_)(m) && HASHMAP_FN(order_)(m->slots, m->capacity);
 
     // VERIFY-066: shape_ and inv_ for a map read through a pointer to
     // const. \valid(m) asks that the map be writable through m, which in
@@ -243,14 +360,13 @@ typedef struct {
     // call of the read-only functions invalid. Those functions only read the
     // map, so they require it readable. The other conjuncts are shape_'s,
     // and must stay so.
-    predicate HASHMAP_FN(shape_read_)(HASHMAP_TYPE_NAME* m) =
+    predicate HASHMAP_FN(shape_read_){L}(HASHMAP_TYPE_NAME* m) =
       \valid_read(m) &&
-      1 <= m->capacity <= 1073741824 &&
-      m->len <= m->capacity &&
+      1 <= m->capacity <= 1073741824 && (m->capacity <= 2 || 4 <= m->capacity) &&
       \valid(m->slots + (0 .. m->capacity - 1)) &&
       \separated(m, m->slots + (0 .. m->capacity - 1));
-    predicate HASHMAP_FN(inv_read_)(HASHMAP_TYPE_NAME* m) =
-      HASHMAP_FN(shape_read_)(m) && HASHMAP_FN(dist_)(m);
+    predicate HASHMAP_FN(inv_read_){L}(HASHMAP_TYPE_NAME* m) =
+      HASHMAP_FN(shape_read_)(m) && HASHMAP_FN(count_)(m) && HASHMAP_FN(order_)(m->slots, m->capacity);
 */
 
 /* ============================================================================
@@ -317,24 +433,34 @@ typedef struct {
 #define CANON_HM_INTERNAL_HELPERS_DEFINED
 /*@ requires capacity >= 1;
     assigns \nothing;
-    ensures \result < capacity; */
+    ensures \result < capacity;
+    ensures home: \result == hm_home_of(hash, capacity); */
 static inline usize hm_home(u64 hash, usize capacity) {
     return (usize)(hash & (u64)(capacity - 1u));
 }
 
+/* The slot that an index one behind another's names: the first after the last. */
 /*@ requires capacity >= 1;
     assigns \nothing;
-    ensures \result < capacity; */
+    ensures \result == (index < capacity ? index : 0); */
 static inline usize hm_wrap(usize index, usize capacity) {
-    return index & (capacity - 1u);
+    return (index < capacity) ? index : 0u;
 }
 
 /*@ assigns \nothing;
-    ensures \result != 0;
-    ensures h != 0 ==> \result == h; */
+    ensures \result == hm_kept(h); */
 static inline u64 hm_normalize_hash(u64 h) {
     return (h == 0u) ? 1u : h;
 }
+
+/* Where the search for a key ended: at a slot, so many places from the key's
+   home. found: the slot holds it. If not, no slot does, and a new key goes
+   there. */
+typedef struct {
+    usize at;
+    u32   psl;
+    bool  found;
+} hm_probe_;
 #endif /* CANON_HM_INTERNAL_HELPERS_DEFINED */
 
 /* ============================================================================
@@ -364,6 +490,184 @@ static inline void HASHMAP_FN(empty_slots_)(HASHMAP_SLOT_NAME* slots, usize capa
     }
 }
 
+/* ============================================================================
+ * Internal: one search, one way in, one way out
+ * ========================================================================= */
+
+/* Looks for a key from its home on, one slot after another, and stops where it
+   is, or where it would have been: at an empty slot, or at an element nearer to
+   its own home than the key would be there. */
+/*@ requires HASHMAP_FN(inv_read_)(map) && \valid_read(key);
+    requires hash:  hash == hm_kept(HM_HASH_OF_(*key));
+    assigns \nothing;
+    ensures in:    \result.at < map->capacity && 0 <= \result.psl <= map->capacity;
+    ensures found: \result.found ==> HASHMAP_FN(holds_)(map->slots, \result.at, *key);
+    ensures not:   !\result.found ==> HASHMAP_FN(none_)(map->slots, map->capacity, *key);
+    ensures way:   !\result.found && \result.psl < map->capacity ==>
+              HASHMAP_FN(hand_)(map->slots, map->capacity, hash, \result.psl, *key, \result.at);
+    ensures room:  !\result.found && HASHMAP_FN(used_)(map->slots, map->capacity) < map->capacity ==>
+              \result.psl < map->capacity && HASHMAP_FN(ahead_)(map->slots, map->capacity, hm_home_of(hash, map->capacity), \result.psl); */
+static inline hm_probe_ HASHMAP_FN(find_)(const HASHMAP_TYPE_NAME* map, const hm_key_t* key, u64 hash) {
+    hm_probe_ p;
+    p.at    = hm_home(hash, map->capacity);
+    p.psl   = 0u;
+    p.found = false;
+    /*@ loop invariant 0 <= i <= map->capacity;
+        loop invariant p.at < map->capacity && p.psl == i && !p.found;
+        loop invariant at:     i < map->capacity ==> p.at == hm_after(hm_home_of(hash, map->capacity), i, map->capacity);
+        loop invariant before: 0 < i < map->capacity ==>
+                         map->slots[hm_prev_of(p.at, map->capacity)].occupied && map->slots[hm_prev_of(p.at, map->capacity)].psl + 1 >= i;
+        loop invariant room:   HASHMAP_FN(used_)(map->slots, map->capacity) < map->capacity ==>
+                         HASHMAP_FN(ahead_)(map->slots, map->capacity, hm_home_of(hash, map->capacity), i);
+        loop invariant walked: \forall integer e; 0 <= e < i ==>
+                         map->slots[hm_after(hm_home_of(hash, map->capacity), e, map->capacity)].occupied &&
+                         !HASHMAP_FN(holds_)(map->slots, hm_after(hm_home_of(hash, map->capacity), e, map->capacity), *key);
+        loop assigns i, p;
+        loop variant map->capacity - i; */
+    for (usize i = 0; i < map->capacity; i++) {
+        const HASHMAP_SLOT_NAME* slot = &map->slots[p.at];
+        if (!slot->occupied || (slot->psl < p.psl)) { return p; }
+        if ((slot->hash == hash) && HASHMAP_EQ_FN(&slot->key, key, map->ctx)) {
+            p.found = true;
+            return p;
+        }
+        p.psl++;
+        p.at = hm_wrap(p.at + 1u, map->capacity);
+    }
+    return p;
+}
+
+/* Puts an element into a slot. */
+/*@ requires at < capacity <= 1073741824 && \valid(slots + (0 .. capacity - 1)) && element.occupied;
+    assigns slots[at];
+    ensures put: HASHMAP_FN(put_at_){Pre, Post}(slots, capacity, at, element.hash, element.psl, element.key, element.value); */
+static inline void HASHMAP_FN(set_)(HASHMAP_SLOT_NAME* slots, usize capacity, usize at, HASHMAP_SLOT_NAME element) {
+    (void)capacity;
+    slots[at] = element;
+}
+
+/* Empties a slot. Its key and value are left as they are: nobody reads them. */
+/*@ requires at < capacity <= 1073741824 && \valid(slots + (0 .. capacity - 1));
+    assigns slots[at];
+    ensures emptied: HASHMAP_FN(emptied_){Pre, Post}(slots, capacity, at); */
+static inline void HASHMAP_FN(empty_)(HASHMAP_SLOT_NAME* slots, usize capacity, usize at) {
+    (void)capacity;
+    slots[at].occupied = false;
+    slots[at].hash     = 0u;
+    slots[at].psl      = 0u;
+}
+
+/* Robin Hood: a new key goes in where the search for it stopped. An element that
+   is nearer to its home than the one in the hand gives it its place, and goes
+   on itself, one slot after another, until one is empty. So the order holds
+   again: each later search still finds what it looks for before it may stop. */
+/*@ requires 1 <= capacity <= 1073741824 && \valid(slots + (0 .. capacity - 1));
+    requires \valid_read(key) && \valid_read(val);
+    requires order: HASHMAP_FN(order_)(slots, capacity) && HASHMAP_FN(none_)(slots, capacity, *key);
+    requires room:  capacity - psl > 0 && HASHMAP_FN(ahead_)(slots, capacity, hm_home_of(hash, capacity), psl);
+    requires place: at < capacity && HASHMAP_FN(hand_)(slots, capacity, hash, psl, *key, at);
+    assigns slots[0 .. capacity - 1];
+    ensures order: HASHMAP_FN(order_)(slots, capacity);
+    ensures there: HASHMAP_FN(some_)(slots, capacity, \old(*key), \old(*val));
+    ensures rest:  \forall hm_key_t k, hm_val_t v; !HM_SAME_(\old(*key), k) ==>
+              (HASHMAP_FN(some_){Post}(slots, capacity, k, v) <==> HASHMAP_FN(some_){Pre}(slots, capacity, k, v));
+    ensures more:  HASHMAP_FN(used_)(slots, capacity) == \old(HASHMAP_FN(used_)(slots, capacity)) + 1; */
+static inline void HASHMAP_FN(put_)(
+    HASHMAP_SLOT_NAME* slots,
+    usize              capacity,
+    const hm_key_t*    key,
+    const hm_val_t*    val,
+    u64                hash,
+    usize              at,
+    u32                psl
+) {
+    usize probe_idx = at;
+    HASHMAP_SLOT_NAME incoming;
+    incoming.hash     = hash;
+    incoming.psl      = psl;
+    incoming.occupied = true;
+    incoming.key      = *key;
+    incoming.value    = *val;
+
+    /*@ loop invariant 0 <= i <= capacity && probe_idx < capacity;
+        loop invariant way:    psl + i < capacity ==> probe_idx == hm_after(hm_home_of(hash, capacity), psl + i, capacity);
+        loop invariant far:    incoming.psl <= psl + i;
+        loop invariant used:   incoming.occupied;
+        loop invariant hand:   HASHMAP_FN(hand_)(slots, capacity, incoming.hash, incoming.psl, incoming.key, probe_idx);
+        loop invariant new:    HASHMAP_FN(none_)(slots, capacity, incoming.key);
+        loop invariant order:  HASHMAP_FN(order_)(slots, capacity);
+        loop invariant ahead:  HASHMAP_FN(ahead_)(slots, capacity, hm_home_of(hash, capacity), psl + i);
+        loop invariant count:  HASHMAP_FN(used_)(slots, capacity) == \at(HASHMAP_FN(used_)(slots, capacity), Pre);
+        loop invariant hold:   \forall hm_key_t k, hm_val_t v; HASHMAP_FN(here_)(slots, capacity, incoming.key, incoming.value, k, v) <==>
+                                 (HASHMAP_FN(some_){Pre}(\at(slots, Pre), \at(capacity, Pre), k, v) || (HM_SAME_(\at(*key, Pre), k) && v == \at(*val, Pre)));
+        loop assigns i, probe_idx, incoming, slots[0 .. capacity - 1];
+        loop variant capacity - i; */
+    for (usize i = 0; i < capacity; i++) {
+        /*@ ghost Before: ; */
+        if (!slots[probe_idx].occupied) {
+            HASHMAP_FN(set_)(slots, capacity, probe_idx, incoming);
+            /*@ assert into: CANON_WP_STEP_(\forall hm_key_t k, hm_val_t v; HASHMAP_FN(some_)(slots, capacity, k, v) <==>
+                  (HASHMAP_FN(some_){Pre}(\at(slots, Pre), \at(capacity, Pre), k, v) || (HM_SAME_(\at(*key, Pre), k) && v == \at(*val, Pre)))); */
+            return;
+        }
+        if (slots[probe_idx].psl < incoming.psl) {
+            const HASHMAP_SLOT_NAME displaced = slots[probe_idx];
+            HASHMAP_FN(set_)(slots, capacity, probe_idx, incoming);
+            /*@ assert swap: CANON_WP_STEP_(\forall hm_key_t k, hm_val_t v; HASHMAP_FN(here_)(slots, capacity, displaced.key, displaced.value, k, v) <==>
+                  (HASHMAP_FN(some_){Pre}(\at(slots, Pre), \at(capacity, Pre), k, v) || (HM_SAME_(\at(*key, Pre), k) && v == \at(*val, Pre)))); */
+            incoming = displaced;
+        }
+        incoming.psl++;
+        probe_idx = hm_wrap(probe_idx + 1u, capacity);
+    }
+    /*@ assert never: \false; */
+}
+
+/* Takes the element out of a slot. Each behind it that is not at home moves one
+   slot nearer, so that no search ends at the slot that is empty then. */
+/*@ requires 1 <= capacity <= 1073741824 && \valid(slots + (0 .. capacity - 1));
+    requires order: HASHMAP_FN(order_)(slots, capacity) && at < capacity && slots[at].occupied;
+    requires room:  capacity <= 2 || HASHMAP_FN(used_)(slots, capacity) < capacity;
+    assigns slots[0 .. capacity - 1];
+    ensures order: HASHMAP_FN(order_)(slots, capacity);
+    ensures gone:  HASHMAP_FN(none_)(slots, capacity, \old(slots[at].key));
+    ensures rest:  \forall hm_key_t k, hm_val_t v; HASHMAP_FN(some_){Post}(slots, capacity, k, v) <==>
+              HASHMAP_FN(some_){Pre}(slots, capacity, k, v) && !HM_SAME_(\old(slots[at].key), k);
+    ensures less:  HASHMAP_FN(used_)(slots, capacity) == \old(HASHMAP_FN(used_)(slots, capacity)) - 1; */
+static inline void HASHMAP_FN(take_)(HASHMAP_SLOT_NAME* slots, usize capacity, usize at) {
+    usize curr = at;
+    /*@ assert here: CANON_WP_STEP_(slots[hm_after(at, 0, capacity)].occupied); */
+    /*@ loop invariant 0 <= i <= capacity - 1 && curr < capacity;
+        loop invariant way:    curr == hm_after(at, i, capacity);
+        loop invariant placed: HASHMAP_FN(placed_)(slots, capacity);
+        loop invariant led:    HASHMAP_FN(led_)(slots, capacity);
+        loop invariant once:   HASHMAP_FN(once_but_)(slots, capacity, curr);
+        loop invariant used:   slots[curr].occupied;
+        loop invariant gone:   HASHMAP_FN(none_but_)(slots, capacity, curr, \at(slots[at].key, Pre));
+        loop invariant hold:   \forall hm_key_t k, hm_val_t v; HASHMAP_FN(some_but_)(slots, capacity, curr, k, v) <==>
+                                 (HASHMAP_FN(some_){Pre}(\at(slots, Pre), \at(capacity, Pre), k, v) && !HM_SAME_(\at(slots[at].key, Pre), k));
+        loop invariant count:  HASHMAP_FN(used_)(slots, capacity) == \at(HASHMAP_FN(used_)(slots, capacity), Pre);
+        loop invariant ahead:  capacity <= 2 || HASHMAP_FN(ahead_)(slots, capacity, at, i + 1);
+        loop invariant first:  i > 0 ==> slots[at].psl + 2 <= capacity;
+        loop assigns i, curr, slots[0 .. capacity - 1];
+        loop variant capacity - 1 - i; */
+    for (usize i = 0; i < (capacity - 1u); i++) {
+        const usize next = hm_wrap(curr + 1u, capacity);
+        if (!slots[next].occupied || (slots[next].psl == 0u)) { break; }
+        HASHMAP_SLOT_NAME nearer = slots[next];
+        nearer.psl -= 1u;
+        /*@ assert from: CANON_WP_STEP_(next == hm_next_of(curr, capacity) && nearer.occupied && nearer.hash == slots[next].hash &&
+              nearer.psl == slots[next].psl - 1 && nearer.key == slots[next].key && nearer.value == slots[next].value); */
+        /*@ ghost Before: ; */
+        HASHMAP_FN(set_)(slots, capacity, curr, nearer);
+        /*@ assert moved: CANON_WP_STEP_(HASHMAP_FN(moved_){Before, Here}(slots, capacity, curr)); */
+        curr = next;
+    }
+    /*@ assert last: CANON_WP_STEP_(hm_next_of(curr, capacity) != curr && slots[hm_next_of(curr, capacity)].occupied ==>
+          slots[hm_next_of(curr, capacity)].psl == 0); */
+    HASHMAP_FN(empty_)(slots, capacity, curr);
+}
+
 /*@ assigns \nothing;
     ensures \result == 0 || \result == capacity * sizeof(HASHMAP_SLOT_NAME); */
 HASHMAP_LINKAGE usize HM_BUFFER_SIZE_(usize capacity) {
@@ -384,6 +688,7 @@ HASHMAP_LINKAGE usize HM_BUFFER_SIZE_(usize capacity) {
     assigns *map, buf.ptr[0 .. buf.len - 1];
     ensures \result.is_ok ==> HASHMAP_FN(inv_)(map) && map->len == 0 &&
             map->capacity == capacity && map->ctx == ctx;
+    ensures empty: \result.is_ok ==> \forall hm_key_t k; HASHMAP_FN(lacks_)(map, k);
     ensures !\result.is_ok ==>
             (\result.val.err == ERR_INVALID_ARG || \result.val.err == ERR_BUFFER_TOO_SMALL); */
 HASHMAP_LINKAGE result__Bool_Error HM_INIT_(
@@ -399,6 +704,7 @@ HASHMAP_LINKAGE result__Bool_Error HM_INIT_(
     if (!bits_is_power_of_two((u64)capacity)) {
         return result__Bool_Error_err(ERR_INVALID_ARG);
     }
+    /*@ assert not_3: CANON_WP_STEP_(capacity != 3); */
 
     usize required = HM_BUFFER_SIZE_(capacity);
     if ((required == 0u) || (buf.len < required)) {
@@ -432,7 +738,8 @@ HASHMAP_LINKAGE result__Bool_Error HM_INIT_(
 /*@ requires HASHMAP_FN(inv_)(map);
     assigns map->len, map->slots[0 .. map->capacity - 1];
     ensures HASHMAP_FN(inv_)(map);
-    ensures map->len == 0; */
+    ensures map->len == 0;
+    ensures empty: \forall hm_key_t k; HASHMAP_FN(lacks_)(map, k); */
 HASHMAP_LINKAGE void HM_CLEAR_(borrowed(HASHMAP_TYPE_NAME*) map) {
     require_msg(map != NULL, "hashmap_clear: map cannot be NULL");
     require_msg(map->slots != NULL, "hashmap_clear: map is uninitialized");
@@ -484,8 +791,10 @@ HASHMAP_LINKAGE f64 HM_LOAD_FACTOR_(const HASHMAP_TYPE_NAME* map) {
 /*@ requires HASHMAP_FN(inv_)(map);
     requires \valid_read(key);
     assigns \nothing;
-    ensures \result == \null ||
-            (\exists integer j; 0 <= j < map->capacity && \result == &map->slots[j].value); */
+    ensures held: \result != \null ==>
+            (\exists integer j; 0 <= j < map->capacity && HASHMAP_FN(holds_)(map->slots, j, *key) && \result == &map->slots[j].value);
+    ensures found: \forall hm_val_t v; HASHMAP_FN(maps_)(map, *key, v) <==> (\result != \null && *\result == v);
+    ensures none: \result == \null <==> HASHMAP_FN(lacks_)(map, *key); */
 HASHMAP_LINKAGE borrowed(hm_val_t*) HM_GET_OR_NULL_(
     borrowed(HASHMAP_TYPE_NAME*) map,
     const hm_key_t*              key
@@ -494,30 +803,8 @@ HASHMAP_LINKAGE borrowed(hm_val_t*) HM_GET_OR_NULL_(
     require_msg(map->slots != NULL, "hashmap_get_or_null: map is uninitialized");
     require_msg(key != NULL,        "hashmap_get_or_null: key cannot be NULL");
 
-    u64   h         = hm_normalize_hash(HASHMAP_HASH_FN(key, map->ctx));
-    usize probe_idx = hm_home(h, map->capacity);
-    u32   psl       = 0;
-
-    /*@ loop invariant 0 <= i <= map->capacity;
-    loop invariant probe_idx < map->capacity;
-    loop invariant psl == i;
-    loop assigns i, probe_idx, psl;
-    loop variant map->capacity - i; */
-    for (usize i = 0; i < map->capacity; i++) {
-        HASHMAP_SLOT_NAME* slot = &map->slots[probe_idx];
-
-        if (!slot->occupied)      { return NULL; }
-        if (slot->psl < psl)      { return NULL; }
-
-        if (slot->hash == h && HASHMAP_EQ_FN(&slot->key, key, map->ctx)) {
-            return &slot->value;
-        }
-
-        psl++;
-        probe_idx = hm_wrap(probe_idx + 1u, map->capacity);
-    }
-
-    return NULL;
+    const hm_probe_ p = HASHMAP_FN(find_)(map, key, hm_normalize_hash(HASHMAP_HASH_FN(key, map->ctx)));
+    return p.found ? &map->slots[p.at].value : NULL;
 }
 
 /* ============================================================================
@@ -531,19 +818,16 @@ HASHMAP_LINKAGE borrowed(hm_val_t*) HM_GET_OR_NULL_(
     behavior invalid:
       assumes map == \null || key == \null || val == \null;
       ensures !\result.is_ok && \result.val.err == ERR_INVALID_ARG;
-    behavior full:
-      assumes map != \null && key != \null && val != \null &&
-              map->len >= map->capacity - map->capacity / 4;
+    behavior valid:
+      assumes map != \null && key != \null && val != \null;
       ensures HASHMAP_FN(inv_)(map);
-      ensures map->len == \old(map->len);
-      ensures \result.is_ok ? !\result.val.ok : \result.val.err == ERR_CAPACITY_EXCEEDED;
-    behavior room:
-      assumes map != \null && key != \null && val != \null &&
-              map->len < map->capacity - map->capacity / 4;
-      ensures HASHMAP_FN(inv_)(map);
-      ensures \result.is_ok ==>
-              (\result.val.ok ? map->len == \old(map->len) + 1 : map->len == \old(map->len));
-      ensures !\result.is_ok ==> \result.val.err == ERR_CAPACITY_EXCEEDED;
+      ensures stored:  \result.is_ok ==> HASHMAP_FN(maps_)(map, \old(*key), \old(*val));
+      ensures rest:    \forall hm_key_t k, hm_val_t v; !HM_SAME_(\old(*key), k) ==> (HASHMAP_FN(maps_){Post}(map, k, v) <==> HASHMAP_FN(maps_){Pre}(map, k, v));
+      ensures fresh:   \result.is_ok ==> (\result.val.ok <==> HASHMAP_FN(lacks_){Pre}(map, \old(*key)));
+      ensures count:   map->len == \old(map->len) + (\result.is_ok && \result.val.ok ? 1 : 0);
+      ensures refused: !\result.is_ok <==> (HASHMAP_FN(lacks_){Pre}(map, \old(*key)) && \old(map->len) >= map->capacity - map->capacity / 4);
+      ensures error:   !\result.is_ok ==> \result.val.err == ERR_CAPACITY_EXCEEDED;
+      ensures as_was:  !\result.is_ok ==> \forall hm_key_t k, hm_val_t v; HASHMAP_FN(maps_){Post}(map, k, v) <==> HASHMAP_FN(maps_){Pre}(map, k, v);
     complete behaviors;
     disjoint behaviors; */
 HASHMAP_LINKAGE result__Bool_Error HM_INSERT_(
@@ -556,88 +840,31 @@ HASHMAP_LINKAGE result__Bool_Error HM_INSERT_(
     if (!val)  { return result__Bool_Error_err(ERR_INVALID_ARG); }
     require_msg(map->slots != NULL, "hashmap_insert: map is uninitialized");
 
-    /* At the 75% load cap no key is added; one the map has takes the value */
-    if (map->len >= (map->capacity - (map->capacity / 4u))) {
-        hm_val_t* held = HM_GET_OR_NULL_(map, key);
-        if (held == NULL) { return result__Bool_Error_err(ERR_CAPACITY_EXCEEDED); }
-        *held = *val;
+    const u64       h = hm_normalize_hash(HASHMAP_HASH_FN(key, map->ctx));
+    const hm_probe_ p = HASHMAP_FN(find_)(map, key, h);
+
+    /* A key that the map has takes the value, at the load limit too */
+    /*@ ghost Before: ; */
+    if (p.found) {
+        map->slots[p.at].value = *val;
+        /*@ assert renewed: CANON_WP_STEP_(map->slots == \at(map->slots, Pre) && map->capacity == \at(map->capacity, Pre) && map->len == \at(map->len, Pre) &&
+              HASHMAP_FN(renewed_){Before, Here}(map->slots, map->capacity, p.at, \at(*val, Pre))); */
         HM_LIFETIME_RESTAMP_(map);
         return result__Bool_Error_ok(false);
     }
 
-    u64   h         = hm_normalize_hash(HASHMAP_HASH_FN(key, map->ctx));
-    usize home      = hm_home(h, map->capacity);
-    usize probe_idx = home;
-    u32   psl       = 0;
-
-    HASHMAP_SLOT_NAME incoming;
-    incoming.hash     = h;
-    incoming.psl      = 0;
-    incoming.occupied = true;
-    incoming.key      = *key;
-    incoming.value    = *val;
-
-    /* An equal key ends the probe first: reaching an empty slot adds a key. */
-
-    /*@ loop invariant 0 <= i <= map->capacity;
-    loop invariant probe_idx < map->capacity;
-    loop invariant psl <= i;
-    loop invariant incoming.psl == psl;
-    loop invariant incoming.hash != 0;
-    loop invariant HASHMAP_FN(shape_)(map);
-        loop invariant HASHMAP_FN(dist_)(map);
-    loop invariant map->len == \at(map->len, Pre);
-    loop assigns i, probe_idx, psl, incoming, map->slots[0 .. \at(map->capacity, Pre) - 1];
-    loop variant map->capacity - i; */
-    for (usize i = 0; i < map->capacity; i++) {
-        HASHMAP_SLOT_NAME* slot = &map->slots[probe_idx];
-
-        if (!slot->occupied) {
-            /* Empty slot — place incoming here */
-            *slot = incoming;
-            map->len++;
-            HM_LIFETIME_RESTAMP_(map);
-            return result__Bool_Error_ok(true);
-        }
-
-        /* Key already present — update value */
-        if (slot->hash == incoming.hash &&
-            HASHMAP_EQ_FN(&slot->key, &incoming.key, map->ctx))
-        {
-            slot->value = incoming.value;
-            HM_LIFETIME_RESTAMP_(map);
-            return result__Bool_Error_ok(false);
-        }
-
-        /*
-         * Robin Hood: steal from the rich (low PSL).
-         *
-         * After the swap, `incoming` is the displaced element whose original
-         * PSL was tmp.psl. Reset `psl` to tmp.psl so the increment below
-         * produces incoming.psl = tmp.psl + 1 — the correct PSL for the
-         * displaced element one slot further along.
-         *
-         * Without this reset, the displaced element would be stored with
-         * PSL = (original_incoming_psl + 1) instead of (tmp.psl + 1).
-         * Since original_incoming_psl > tmp.psl (the steal condition),
-         * the stored PSL would be too large, corrupting the early-exit
-         * invariant (slot->psl < probe_dist → not found) and causing
-         * lookups and duplicate checks to miss existing keys.
-         */
-        if (slot->psl < psl) {
-            HASHMAP_SLOT_NAME tmp = *slot;
-            *slot    = incoming;
-            incoming = tmp;
-            psl      = incoming.psl; /* reset to displaced element's PSL */
-        }
-
-        psl++;
-        incoming.psl = psl;
-        probe_idx = hm_wrap(probe_idx + 1u, map->capacity);
+    /* At the 75% load cap no key is added */
+    if (map->len >= (map->capacity - (map->capacity / 4u))) {
+        return result__Bool_Error_err(ERR_CAPACITY_EXCEEDED);
     }
 
-    /* Should never reach here if load factor is respected */
-    return result__Bool_Error_err(ERR_CAPACITY_EXCEEDED);
+    HASHMAP_FN(put_)(map->slots, map->capacity, key, val, h, p.at, p.psl);
+    /*@ ghost Put: ; */
+    map->len++;
+    /*@ assert kept: CANON_WP_STEP_(map->slots == \at(map->slots, Pre) && map->capacity == \at(map->capacity, Pre) &&
+          HASHMAP_FN(kept_){Put, Here}(map->slots, map->capacity)); */
+    HM_LIFETIME_RESTAMP_(map);
+    return result__Bool_Error_ok(true);
 }
 
 /* ============================================================================
@@ -646,7 +873,9 @@ HASHMAP_LINKAGE result__Bool_Error HM_INSERT_(
 
 /*@ requires HASHMAP_FN(inv_read_)(map);
     requires \valid_read(key);
-    assigns \nothing; */
+    assigns \nothing;
+    ensures found: \forall hm_val_t v; HASHMAP_FN(maps_)(map, *key, v) <==> (\result.has_value && \result.value == v);
+    ensures none:  !\result.has_value <==> HASHMAP_FN(lacks_)(map, *key); */
 HASHMAP_LINKAGE HM_OPT_T_ HM_GET_(
     const HASHMAP_TYPE_NAME* map,
     const hm_key_t*          key
@@ -655,30 +884,9 @@ HASHMAP_LINKAGE HM_OPT_T_ HM_GET_(
     require_msg(map->slots != NULL, "hashmap_get: map is uninitialized");
     require_msg(key != NULL,        "hashmap_get: key cannot be NULL");
 
-    u64   h         = hm_normalize_hash(HASHMAP_HASH_FN(key, map->ctx));
-    usize probe_idx = hm_home(h, map->capacity);
-    u32   psl       = 0;
-
-    /*@ loop invariant 0 <= i <= map->capacity;
-    loop invariant probe_idx < map->capacity;
-    loop invariant psl == i;
-    loop assigns i, probe_idx, psl;
-    loop variant map->capacity - i; */
-    for (usize i = 0; i < map->capacity; i++) {
-        const HASHMAP_SLOT_NAME* slot = &map->slots[probe_idx];
-
-        if (!slot->occupied) { return HM_OPT_NONE_(); }
-        if (slot->psl < psl) { return HM_OPT_NONE_(); }
-
-        if (slot->hash == h && HASHMAP_EQ_FN(&slot->key, key, map->ctx)) {
-            return HM_OPT_SOME_(slot->value);
-        }
-
-        psl++;
-        probe_idx = hm_wrap(probe_idx + 1u, map->capacity);
-    }
-
-    return HM_OPT_NONE_();
+    const hm_probe_ p = HASHMAP_FN(find_)(map, key, hm_normalize_hash(HASHMAP_HASH_FN(key, map->ctx)));
+    if (!p.found) { return HM_OPT_NONE_(); }
+    return HM_OPT_SOME_(map->slots[p.at].value);
 }
 
 /* ============================================================================
@@ -687,7 +895,8 @@ HASHMAP_LINKAGE HM_OPT_T_ HM_GET_(
 
 /*@ requires HASHMAP_FN(inv_read_)(map);
     requires \valid_read(key);
-    assigns \nothing; */
+    assigns \nothing;
+    ensures \result <==> !HASHMAP_FN(lacks_)(map, *key); */
 HASHMAP_LINKAGE bool HM_CONTAINS_KEY_(
     const HASHMAP_TYPE_NAME* map,
     const hm_key_t*          key
@@ -710,9 +919,12 @@ HASHMAP_LINKAGE bool HM_CONTAINS_KEY_(
     behavior valid:
       assumes map != \null && key != \null;
       ensures HASHMAP_FN(inv_)(map);
-      ensures \result.is_ok ==>
-              map->len == (\old(map->len) == 0 ? 0 : \old(map->len) - 1);
-      ensures !\result.is_ok ==> \result.val.err == ERR_NOT_FOUND && map->len == \old(map->len);
+      ensures taken:   \forall hm_val_t v; HASHMAP_FN(maps_){Pre}(map, \old(*key), v) <==> (\result.is_ok && \result.val.ok == v);
+      ensures gone:    HASHMAP_FN(lacks_)(map, \old(*key));
+      ensures rest:    \forall hm_key_t k, hm_val_t v; !HM_SAME_(\old(*key), k) ==> (HASHMAP_FN(maps_){Post}(map, k, v) <==> HASHMAP_FN(maps_){Pre}(map, k, v));
+      ensures count:   map->len == \old(map->len) - (\result.is_ok ? 1 : 0);
+      ensures missing: !\result.is_ok <==> HASHMAP_FN(lacks_){Pre}(map, \old(*key));
+      ensures error:   !\result.is_ok ==> \result.val.err == ERR_NOT_FOUND;
     complete behaviors;
     disjoint behaviors; */
 HASHMAP_LINKAGE HM_RES_T_ HM_REMOVE_(
@@ -723,74 +935,15 @@ HASHMAP_LINKAGE HM_RES_T_ HM_REMOVE_(
     if (!key) { return HM_RES_FN_(_err)(ERR_INVALID_ARG); }
     require_msg(map->slots != NULL, "hashmap_remove: map is uninitialized");
 
-    u64   h         = hm_normalize_hash(HASHMAP_HASH_FN(key, map->ctx));
-    usize probe_idx = hm_home(h, map->capacity);
-    u32   psl       = 0;
-    usize found_idx = map->capacity; /* sentinel: not found */
+    const hm_probe_ p = HASHMAP_FN(find_)(map, key, hm_normalize_hash(HASHMAP_HASH_FN(key, map->ctx)));
+    if (!p.found) { return HM_RES_FN_(_err)(ERR_NOT_FOUND); }
 
-    /* Phase 1: find the slot */
-    /*@ loop invariant 0 <= i <= map->capacity;
-    loop invariant probe_idx < map->capacity;
-    loop invariant psl == i;
-    loop assigns i, probe_idx, psl;
-    loop variant map->capacity - i; */
-    for (usize i = 0; i < map->capacity; i++) {
-        HASHMAP_SLOT_NAME* slot = &map->slots[probe_idx];
-
-        if (!slot->occupied)  { break; }
-        if (slot->psl < psl)  { break; }
-
-        if (slot->hash == h && HASHMAP_EQ_FN(&slot->key, key, map->ctx)) {
-            found_idx = probe_idx;
-            break;
-        }
-
-        psl++;
-        probe_idx = hm_wrap(probe_idx + 1u, map->capacity);
-    }
-
-    if (found_idx == map->capacity) {
-        return HM_RES_FN_(_err)(ERR_NOT_FOUND);
-    }
-
-    hm_val_t old_value = map->slots[found_idx].value;
-
-    /* Phase 2: backward shift deletion */
-    usize curr = found_idx;
-    /*@ loop invariant 0 <= i <= map->capacity - 1;
-    loop invariant curr < map->capacity;
-    loop invariant HASHMAP_FN(shape_)(map);
-        loop invariant HASHMAP_FN(dist_)(map);
-    loop invariant map->len == \at(map->len, Pre);
-    loop assigns i, curr, map->slots[0 .. \at(map->capacity, Pre) - 1];
-    loop variant map->capacity - 1 - i; */
-    for (usize i = 0u; i < (map->capacity - 1u); i++) {
-        usize next = hm_wrap(curr + 1u, map->capacity);
-        HASHMAP_SLOT_NAME* next_slot = &map->slots[next];
-
-        if (!next_slot->occupied || (next_slot->psl == 0u)) {
-            break;
-        }
-
-        map->slots[curr]      = *next_slot;
-        map->slots[curr].psl -= 1u;
-        curr = next;
-    }
-
-    /* VERIFY-056: empty the slot the shift ends at, whether the loop broke
-       or ran out. It ran out when every slot was occupied (capacities 1 and
-       2 allow that), and the emptying used to sit inside the break only: the
-       last slot kept its element, so a removed key stayed in the map. */
-    map->slots[curr].occupied = false;
-    map->slots[curr].hash     = 0;
-    map->slots[curr].psl      = 0;
-
-    /* VERIFY-056: len is not decremented below 0. The invariant does not tie
-       len to the occupied slots, so it admits len 0 with the key present;
-       through the API, once the shift above is right, len is at least 1 here. */
-    if (map->len > 0u) {
-        map->len--;
-    }
+    const hm_val_t old_value = map->slots[p.at].value;
+    HASHMAP_FN(take_)(map->slots, map->capacity, p.at);
+    /*@ ghost Taken: ; */
+    map->len--;
+    /*@ assert kept: CANON_WP_STEP_(map->slots == \at(map->slots, Pre) && map->capacity == \at(map->capacity, Pre) &&
+          HASHMAP_FN(kept_){Taken, Here}(map->slots, map->capacity)); */
     HM_LIFETIME_RESTAMP_(map);
     return HM_RES_FN_(_ok)(old_value);
 }
@@ -807,7 +960,13 @@ HASHMAP_LINKAGE HM_RES_T_ HM_REMOVE_(
     requires \separated(map, iter) &&
              (key_out == \null || \separated(map, key_out)) &&
              (val_out == \null || \separated(map, val_out));
+    requires apart: \separated(iter, map->slots + (0 .. map->capacity - 1)) &&
+             (key_out == \null || \separated(key_out, map->slots + (0 .. map->capacity - 1))) &&
+             (val_out == \null || \separated(val_out, map->slots + (0 .. map->capacity - 1)));
     assigns *iter, *key_out, *val_out;
+    ensures next: \result ==> \old(*iter) < *iter && map->slots[*iter - 1].occupied &&
+             \forall integer j; \old(*iter) <= j < *iter - 1 ==> !map->slots[j].occupied;
+    ensures last: !\result ==> \forall integer j; \old(*iter) <= j < map->capacity ==> !map->slots[j].occupied;
     ensures \result ==> *iter <= map->capacity &&
             (key_out != \null ==> *key_out == &map->slots[*iter - 1].key) &&
             (val_out != \null ==> *val_out == &map->slots[*iter - 1].value);
@@ -824,6 +983,7 @@ HASHMAP_LINKAGE bool HM_ITER_NEXT_(
 
     /*@ loop invariant \at(*iter, Pre) <= *iter;
     loop invariant *iter <= map->capacity || *iter == \at(*iter, Pre);
+    loop invariant passed: \forall integer j; \at(*iter, Pre) <= j < *iter ==> !map->slots[j].occupied;
     loop assigns *iter;
     loop variant map->capacity - *iter; */
     while (*iter < map->capacity) {
@@ -845,4 +1005,6 @@ HASHMAP_LINKAGE bool HM_ITER_NEXT_(
  * ========================================================================= */
 #undef hm_key_t
 #undef hm_val_t
+#undef HM_HASH_OF_
+#undef HM_SAME_
 #undef HM_LIFETIME_FIELD_

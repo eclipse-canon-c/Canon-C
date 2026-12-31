@@ -9128,7 +9128,7 @@ pins them by file and rule from its second run.
 |----|------|-------|----------|
 | MISRA-DEV-020 | 2026-11-11 | 2 loops: `data/hashmap/hashmap_impl.h:732` (`HM_REMOVE_`'s probe), `util/str/str_split.h:123` (`str_split`) | Advisory rule; design deviation (VERIFY-068) |
 
-> **Sites today (2026-12-23):** 1, `HM_REMOVE_`'s. `str_split`'s loop ends at the end of its text, and where its array is full the function returns an error (VERIFY-329). The scope above and the description below are the record's as written.
+> **Sites today (2026-12-31):** none. `str_split`'s loop ends at the end of its text, and where its array is full the function returns an error (VERIFY-329). The hash map's search for a key is a function of its own since VERIFY-414, a loop with one exit. The scope above and the description below are the record's as written.
 
 **Description**: `remove`'s probe stops at an empty slot, at a slot whose
 probe length is shorter than the search's (in a Robin Hood table the key
@@ -9465,7 +9465,7 @@ fails if two of the headers cannot be included together (Commit 15,
 |----|------|-------|----------|
 | MISRA-TOOL-007 | 2026-11-11 | 6 sites: 8.7 at `algo/search/search_impl.h:217, 278` and `data/hashmap/hashmap_impl.h:305, 369, 602`; 2.3 at `algo/fold/fold.h:164` | Advisory rules; a library analysed alone (VERIFY-068) |
 
-> **Sites today (2026-12-25):** seven. The 2.3 is at `algo/fold/fold_decl.h`, where VERIFY-339 put the name `result_bool_Error`, for the header that promised it. The seventh is a fourth 8.7 in `hashmap_impl.h`, at `hashmap_get_or_null`, which `hashmap_insert` calls since VERIFY-356.
+> **Sites today (2026-12-31):** six. The 2.3 is at `algo/fold/fold_decl.h`, where VERIFY-339 put the name `result_bool_Error`, for the header that promised it. A seventh, a fourth 8.7 in `hashmap_impl.h` at `hashmap_get_or_null`, was there from VERIFY-356 to VERIFY-414, while `hashmap_insert` called it.
 
 **Description**: in the separate-compilation form (`*_decl.h` with
 `*_defn.h`), the linkage macro is empty and the functions have external

@@ -236,20 +236,25 @@ count: `intern.h` 68 to 96 bytes more at `-Os` and 128 to 500 at `-O2`, and 156
 tokens. A program that makes a pool and uses it pays 8 bytes more at the most at
 `-Os`, and 64 to 148 fewer at `-O2`. VERIFY-413's contracts moved three rows by
 their lines alone, on the Cortex-M0+: `arena.h`, `pool.h` and `borrow.h`, 4 bytes
-each. The figures
+each. VERIFY-414 gave the hash map's search, its way in and its way out functions
+of their own, a body of each kept for the count: `hashmap.h` 24 to 74 bytes more
+at `-Os` and 392 to 470 at `-O2`, and 67 tokens fewer. A program that makes a map
+and uses it pays 4 bytes fewer on the Cortex-M4 at `-Os`, 60 fewer on the
+Cortex-M0+ and 22 fewer on RV32, and 228 more on the Cortex-M4 at `-O2`, where the
+compiler puts the search into each function that asks for it. The figures
 below are in bytes, at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 47,722 | 32,510 | 65,934 | 47,592 |
-| cortex-m4 | 46,996 | 32,434 | 62,774 | 45,806 |
-| rv32imac | 55,896 | 37,334 | 76,444 | 53,752 |
+| cortex-m0plus | 47,746 | 32,526 | 66,404 | 48,048 |
+| cortex-m4 | 47,020 | 32,458 | 63,196 | 46,270 |
+| rv32imac | 55,970 | 37,410 | 76,836 | 54,202 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 14,562 of 46,996 bytes, and about a quarter at `-O2`, 16,968 of
-62,774 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
+Cortex-M4, 14,562 of 47,020 bytes, and about a quarter at `-O2`, 16,926 of
+63,196 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
 VERIFY-311, whose header has no check, 12,364 of 41,498 and 14,498 of
 55,228; before VERIFY-314, of 42,634 and 56,478; before VERIFY-317, of
 42,510 and 56,384; before VERIFY-328, 13,528 of 44,370 and 15,638 of
@@ -299,9 +304,9 @@ turn it off with `CANON_NO_REQUIRE`.
 | `data/convenience/dynvec.h` | 24 | 732 | 696 | 936 | 696 | 1,106 | 9,765 |
 | `data/convenience/smallvec.h` | 24 | 912 | 850 | 1,076 | 766 | 1,076 | 15,861 |
 | `data/deque/deque.h` | 24 | 1,150 | 1,110 | 1,196 | 836 | 1,318 | 4,299 |
-| `data/hashmap/hashmap.h` | 52 | 3,100 | 3,230 | 3,342 | 2,248 | 3,814 | 10,331 |
-| `data/hashmap/hashmap_fmt.h` | 1 | 256 | 244 | 344 | 188 | 460 | 19,341 |
-| `data/hashmap/hashmap_range.h` | 2 | 268 | 276 | 294 | 198 | 316 | 26,031 |
+| `data/hashmap/hashmap.h` | 57 | 3,124 | 3,254 | 3,416 | 2,272 | 4,236 | 10,264 |
+| `data/hashmap/hashmap_fmt.h` | 1 | 256 | 244 | 344 | 188 | 460 | 19,274 |
+| `data/hashmap/hashmap_range.h` | 2 | 268 | 276 | 294 | 198 | 316 | 25,964 |
 | `data/priority_queue.h` | 26 | 1,512 | 1,412 | 1,864 | 842 | 2,342 | 12,533 |
 | `data/queue.h` | 14 | 156 | 128 | 180 | 94 | 712 | 4,623 |
 | `data/range.h` | 31 | 1,100 | 1,134 | 1,272 | 864 | 1,398 | 4,826 |
@@ -338,7 +343,7 @@ twelve settings, Cortex-M0+ and RV32 at `-O2` and with checks off among
 them, are in the pins.
 
 **Build cost.** Each header alone, with what it needs, brings at most
-26,031 tokens of Canon-C (`data/hashmap/hashmap_range.h`, with the hashmap,
+25,964 tokens of Canon-C (`data/hashmap/hashmap_range.h`, with the hashmap,
 the vectors it needs and Option), and each compiles at `-O2` in a few
 hundredths of a second.
 

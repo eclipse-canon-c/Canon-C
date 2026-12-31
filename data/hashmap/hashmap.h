@@ -310,20 +310,26 @@
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  *
  * hashmap_impl.h's functions carry ACSL contracts, proved by WP at u64 -> int
- * (vmacros/vdrivers/hashmap_verify.h, job frama-c-hashmap). They state the
- * map's shape (capacity 1 to 2^30, len at most capacity, valid slots apart
- * from the struct), memory safety, frames, len bookkeeping and that the
- * probe loops terminate. They do not state the Robin Hood order, so "get
- * finds what insert stored" is not proved: it is tested, and CBMC checks it on
- * any sound map of up to 4 slots (VERIFY-412). The verified contract
- * admits capacities up to 2^30, which the code does not itself refuse.
- * WP left 15 of the unit's own goals unproved at VERIFY-055, and the
- * argument for 13 of them was found wrong after the unit was enforced: six,
- * in remove, were false through the defect above. VERIFY-056 fixed remove
- * and stated insert's loop invariant; since VERIFY-187, which counts each
- * probe loop's frame at the entry, two stay unproved, the bit masks, each
- * argued by hand in docs/deviations.md. hashmap_range.h and hashmap_fmt.h
- * are not in the unit: they are tested, and checked on the same small maps.
+ * for any hash function (vmacros/vdrivers/hashmap_verify.h, job
+ * frama-c-hashmap). They state the map's shape (capacity 1 to 2^30, len the
+ * number of the slots used, valid slots apart from the struct), the order of
+ * its slots, memory safety, frames and that the probe loops terminate.
+ *
+ * From the order follows what a map is for (VERIFY-414): get finds what insert
+ * stored, and none if and only if the map has no such key; an insert or a remove
+ * leaves every other key as it was; a walk meets each element once. A program's
+ * own proof says it with maps_(map, key, value) and lacks_(map, key), whose names
+ * begin as the map's functions do; docs/verification.md has the contracts in a
+ * table, and what to define for keys of another type.
+ *
+ * One goal stays unproved, the bound of hm_home's bit mask, which CBMC checks.
+ * The verified contract admits capacities up to 2^30, which the code does not
+ * itself refuse. hashmap_range.h and hashmap_fmt.h are not in the unit: they are
+ * tested, and CBMC checks them, with the map's own functions, on any sound map
+ * of up to 4 slots (VERIFY-412).
+ *
+ * VERIFY-055 stated the shape alone, and its argument for six goals in remove
+ * was wrong, through the defect above: VERIFY-056 fixed it.
  *
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  * DESIGN NOTES

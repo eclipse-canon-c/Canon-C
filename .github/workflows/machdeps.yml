@@ -42,6 +42,7 @@ on:
       - 'vmacros/vdrivers/option_verify.h'
       - 'vmacros/vdrivers/result_verify.h'
       - 'vmacros/vdrivers/hashmap_verify.h'
+      - 'vmacros/vdrivers/hashmap_lemmas.h'
       - 'vmacros/vdrivers/vec_verify.h'
       - 'vmacros/vdrivers/deque_verify.h'
       - 'vmacros/vdrivers/bitset_verify.h'

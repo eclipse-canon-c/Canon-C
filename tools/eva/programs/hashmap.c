@@ -1,11 +1,39 @@
 /*
- * hashmap.h, instantiated with u64 keys and int values as its proof
- * instantiates it (vmacros/vdrivers/hashmap_verify.h): a map in a buffer
- * of 8 slots, filled, read, updated, iterated, emptied by removal, refused
- * when full, cleared.
+ * hashmap.h, instantiated with u64 keys and int values, as its proof
+ * instantiates it (vmacros/vdrivers/hashmap_verify.h), but with functions of
+ * its own, the quick start's: the proof is for any, and has no body for them.
+ * A map in a buffer of 8 slots, filled, read, updated, iterated, emptied by
+ * removal, refused when full, cleared.
  */
 #define CANON_CONTRACT_IMPL
-#include "vmacros/vdrivers/hashmap_verify.h"
+#include "core/primitives/types.h"
+
+#define HASHMAP_KEY_HASH(k)    (((k) * 11400714819323198485) % 18446744073709551616)
+#define HASHMAP_KEY_SAME(a, b) ((a) == (b))
+
+/*@ requires \valid_read(k);
+    assigns \nothing;
+    ensures \result == HASHMAP_KEY_HASH(*k); */
+static u64 hash_u64(const u64* k, void* ctx)
+{
+    (void)ctx;
+    return *k * 11400714819323198485ULL;
+}
+
+/*@ requires \valid_read(a) && \valid_read(b);
+    assigns \nothing;
+    ensures \result <==> HASHMAP_KEY_SAME(*a, *b); */
+static bool eq_u64(const u64* a, const u64* b, void* ctx)
+{
+    (void)ctx;
+    return *a == *b;
+}
+
+#define HASHMAP_KEY_TYPE u64
+#define HASHMAP_VAL_TYPE int
+#define HASHMAP_HASH_FN  hash_u64
+#define HASHMAP_EQ_FN    eq_u64
+#include "data/hashmap/hashmap.h"
 #include "eva_program.h"
 
 static u64 backing[64];   /* 512 bytes, aligned for the slots */

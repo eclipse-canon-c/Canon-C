@@ -53,7 +53,8 @@ call returns (CHECK) and marks its end (END, eva_program.h).
 
     eva.py check
         For 8 · Records: every unit of agreement.py and OWN_UNITS has a
-        program here and every program a unit; each program includes its unit's file; the
+        program here and every program a unit; each program includes its unit's file,
+        or the header that OWN_INSTANCES names; the
         models are proofs-machdeps.yml's but LEON3 and TriCore, and x86_64, and eva.yml's matrix
         lists them; each model has a pin file, with a block for every
         program and no other.
@@ -126,6 +127,11 @@ OWN_UNITS = {
     'algo': ('algo/any_all/any_all.h', None, agreement.CORE),
     'util': ('util/str/str_split.h', None, agreement.DATA),
 }
+
+# A program that makes its header's instance itself. The hash map's proof leaves
+# the two functions of the key without a body, for any that keep their contracts
+# (VERIFY-414); a program must run them.
+OWN_INSTANCES = {'hashmap': 'data/hashmap/hashmap.h'}
 
 # The machine models: x86_64, Frama-C's default, at which the proof jobs
 # prove every unit, and the nine at which proofs-machdeps.yml proves core/ (it also does so at
@@ -617,7 +623,7 @@ def check():
     for p in sorted(set(PROGRAMS) - files):
         problems.append(f'program {p} has no tools/eva/programs/{p}.c')
     for p in sorted(set(PROGRAMS) & files):
-        path = unit_of(p)[0]
+        path = OWN_INSTANCES.get(p) or unit_of(p)[0]
         with open(os.path.join(ROOT, source(p))) as f:
             text = f.read()
         if f'#include "{path}"' not in text:

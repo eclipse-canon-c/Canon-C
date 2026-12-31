@@ -1411,7 +1411,7 @@ configuration not listed in these documents is not checked.
   whose goals WP leaves unproved, each a call through a callback
   (VERIFY-260), data/bitset.h's twelve whose goals WP leaves unproved,
   on bitsets of up to 192 bits (VERIFY-261), and the nine left in data/
-  and semantics/ whose goals WP leaves unproved, the hashmap's masks,
+  and semantics/ whose goals WP leaves unproved, the hashmap's mask,
   array.h's three, borrow.h's two equalities, vec_fmt.h's callback
   formatter and the priority queue's pq_cmp_ (VERIFY-262), and vec.h's
   as_bytes and six of the priority queue's typed functions, on queues of

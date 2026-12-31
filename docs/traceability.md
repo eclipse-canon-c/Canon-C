@@ -55,7 +55,7 @@
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
 | **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out three, so runs 60: the two integration guards and `hashmap_multi_test`; 14 cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover`, since VERIFY-374 `fold_cover` and `algo_typed_cover`, and since VERIFY-382 `dynvec_cover`, `smallvec_cover`, `typed_cover` and `callsite_cover` |
-| **Results**        | MC/DC 2871 / 2902 (98.9%), lines 4044 / 4052, functions 1046 / 1047, branches 2358 / 2383: the table under "Results", below |
+| **Results**        | MC/DC 2852 / 2882 (99.0%), lines 4027 / 4034, functions 1056 / 1057, branches 2339 / 2363: the table under "Results", below |
 
 > **Note (2026-12-29, VERIFY-382): what had no measure has one.** Until now the
 > table by file said nothing of the conditions of seven macros that make
@@ -286,10 +286,16 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 99.8%      | 4044       | 4052       |
-| Functions  | 99.9%      | 1046       | 1047       |
-| Branches   | 99.0%      | 2358       | 2383       |
-| MC/DC      | 98.9%      | 2871       | 2902       |
+| Lines      | 99.8%      | 4027       | 4034       |
+| Functions  | 99.9%      | 1056       | 1057       |
+| Branches   | 99.0%      | 2339       | 2363       |
+| MC/DC      | 99.0%      | 2852       | 2882       |
+
+> **Brought up to VERIFY-414's change, 2026-12-31.** One row moves,
+> `hashmap_impl.h` 94 / 96 → 75 / 76: the search for a key is one function where it
+> was written four times, so its questions are asked, and counted, once. One of
+> the two outcomes that no test can take went with the guard that had it. Measured
+> with the job's steps; its next run confirms it.
 
 > **Brought up to VERIFY-406's change, 2026-12-31.** One row moves, `intern.h` 24 / 24
 > → 32 / 32: the search and the copy are functions of their own, and the table is
@@ -699,7 +705,7 @@ cover TU of `vmacros/coverage/` or, for result, its driver.
 | `core/arena.h` | 64 | 66 | 2 |
 | `semantics/diag.h` | 86 | 88 | 2 |
 | `util/str/str.h` | 49 | 50 | 1 |
-| `data/hashmap/hashmap_impl.h` | 94 | 96 | 2 |
+| `data/hashmap/hashmap_impl.h` | 75 | 76 | 1 |
 | `vmacros/coverage/vec_cover.c` | 157 | 160 | 3 |
 | `data/stringbuf.h` | 136 | 138 | 2 |
 | `data/priority_queue.h` | 81 | 82 | 1 |
@@ -963,21 +969,21 @@ by methodology):
   the denominator because `stringbuf_test` never called them. The
   coverage job's eighteenth per-line step prints the file on every run.
 
-- **hashmap_impl.h: 97.9% (94/96)** — the ceiling, measured in place from
+- **hashmap_impl.h: 98.7% (75/76)** — the ceiling, measured in place from
   `hashmap_test`: 91/94 under MCDC-021 (72/94 before it), 90/92 since
-  VERIFY-175, 94/96 since VERIFY-356, whose `insert` looks a key up at the
-  load limit. The tests had never made
+  VERIFY-175, 94/96 since VERIFY-356, 75/76 since VERIFY-414, whose search for a
+  key is one function where it was written four times. The tests had never made
   two keys meet: a multiplicative hash gave each of their keys a home slot
   of its own, so no probe went past another key, no insert took a slot
   from one, and no lookup stopped early. MCDC-021's tests choose keys by
   their home slot, give two keys one hash, fill a map of capacity 2 and
   look in it for a missing key, and drive the guards that reject a size
-  or a map the domain excludes. The two misses are dead: `insert`'s
-  probe running out, since an empty slot exists whenever it probes; and
-  `remove`'s `len > 0` false, since through the API a key found means
-  `len` is at least 1 (VERIFY-056). A third, `insert`'s `is_new_key`
-  false, a variable never assigned false, went with the variable
-  (VERIFY-175). `hashmap_fmt.h` is at 18/18 with them.
+  or a map the domain excludes. The one miss is dead: `put_`'s walk running
+  out, since a slot is empty wherever an element goes in, which WP proves
+  (`never`). Two more went with the code that had them: `insert`'s
+  `is_new_key` false (VERIFY-175), and `remove`'s `len > 0` false, a guard
+  that the invariant makes needless (VERIFY-414). `hashmap_fmt.h` is at 18/18
+  with them.
 
 Headers absent from the MC/DC table:
 
@@ -1167,8 +1173,13 @@ and after the paragraphs below say where a reading here no longer holds.
 | vec_fmt.h  | 2         |              4699 | 4654 (99.04%) | 45       | VERIFY-042/58/59/62/173/376/390/396/399/400/407/413 |
 | stack.h    | 14        |              5335 | 5268 (98.74%) | 67       | VERIFY-049/58/59/62/173/376/390/396/399/400/407/413 |
 | array.h    | 20        |              2032 | 2012 (99.02%) | 20       | VERIFY-052/87/396/399/400 |
-| hashmap    | 19        |              3957 | 3917 (98.99%) | 40       | VERIFY-054/55/56/173/175/176/187/356/396/399/400 |
-| **Total**  | **529**   | **65983**         | **65343 (99.03%)**| **640**  |              |
+| hashmap    | 24        |              3548 | 3509 (98.90%) | 39       | VERIFY-054/55/56/173/175/176/187/356/396/399/400/414 |
+| **Total**  | **534**   | **65574**         | **64935 (99.03%)**| **639**  |              |
+
+*Brought to the pins again 2026-12-31 (VERIFY-414, as VERIFY-410's probe
+measured).* One row moves, hashmap: the order of its slots, and what each
+call leaves of it. The total is 65574 obligations, 64935
+proved and 639 unproved, from 65983, 65343 and 640.
 
 *Brought to the pins again 2026-12-31 (VERIFY-413, as VERIFY-408's probe
 measured).* The rows of the headers that say more, and of the units
@@ -1214,7 +1225,7 @@ is 78458 obligations, 77783 proved and 675 unproved, from 78414, 77739
 and 675.
 
 The functions that `7 · Proofs: -CC` alone proves, `algo/`'s nine modules, nine
-headers of `util/`, three macros of `data/` and 22 callers of `data/`'s and
+headers of `util/`, three macros of `data/` and 28 callers of `data/`'s and
 `core/`'s functions, each in a family of its own that runs WP on them and
 takes what they call by its contract. They are not in the total above:
 
@@ -1224,6 +1235,8 @@ takes what they call by its contract. They are not in the total above:
 | -CC, pq | 17 | 239 | 231 (96.65%) | 8 | VERIFY-369/407/413 |
 | -CC, queue | 14 | 179 | 179 (100.00%) | 0 | VERIFY-413 |
 | -CC, callers | 22 | 307 | 307 (100.00%) | 0 | VERIFY-407/413 |
+| -CC, hashmap_callers | 6 | 96 | 96 (100.00%) | 0 | VERIFY-414 |
+| -CC, hashmap_facts | 5 | 85 | 85 (100.00%) | 0 | VERIFY-414 |
 | -CC, any_all | 4 | 100 | 96 (96.00%) | 4 | VERIFY-370/374 |
 | -CC, filter | 2 | 146 | 144 (98.63%) | 2 | VERIFY-370/374/379/380 |
 | -CC, find | 3 | 159 | 152 (95.60%) | 7 | VERIFY-370/374 |
