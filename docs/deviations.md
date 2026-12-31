@@ -86364,3 +86364,119 @@ does not count its conditions. The new tests use ten more functions, so
 
 Whether the script should be a check of the repository, for a header that
 changes: the author decides.
+
+---
+
+## VERIFY-404: Pre-registration — GCC's 64-Bit Remainder on MicroBlaze Is Wrong, and `checked_mod_i64` Does Without It; Two Lists Brought to What the Last Push Measured
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-404 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-398 to VERIFY-401 and with VERIFY-405; none has run in CI. |
+| **Baseline**   | VERIFY-403's change, pushed with it. |
+| **Scope**      | `core/primitives/checked.h`: the division of `checked_mod_i64`, on one processor; `2 · Platforms`' job `microblaze`, a step more; `CMakeLists.txt`, a limit of time for each test; `tools/microblaze/README.md`; the lists of `tools/msp430` and of `tools/agreement` for two units. |
+| **Category**   | The runs of 04540fa2, the push of VERIFY-398 to VERIFY-401. |
+
+### What the runs found
+
+VERIFY-399 gave `checked.h` its functions at `i64`, with a table of 53 pairs of
+numbers, each answer written out. It passed on every processor of `2 ·
+Platforms` but one. In the four little-endian jobs of MicroBlaze
+`checked_mod_i64` gave a wrong remainder for 44 of the 49 pairs that divide.
+The four big-endian jobs gave no answer: the test never ended.
+
+The function is `a % b`, after the two cases that C does not define are sent
+back. On a processor without a 64-bit division the compiler calls a function of
+its own library for it, libgcc's `__moddi3`. GCC writes that one in assembly
+for MicroBlaze (`libgcc/config/microblaze/moddi3.S`), and I read it in Ubuntu's
+source package, from which the job builds its compiler. It has five faults:
+
+- **It has one byte order.** It takes the first word of each argument for the
+  high half. On a little-endian MicroBlaze, AXI's, the first word is the low
+  one: 2^32 by 3 gives 2^32.
+- **It loses the sign.** It works out the sign of the quotient, and gives it to
+  the quotient, which nobody asked for. The remainder keeps none: `-7 % 2` is
+  1, and C has -1 (C99 6.5.5).
+- **It turns half of a negative divisor**, the low one; the high one goes to
+  another register.
+- **It has no answer for a dividend of 0**: it sets its result to 0 in
+  registers that it then gives back, and the caller reads what was in its own.
+- **For one dividend it never returns**: where the first word is 0x80000000 and
+  the other 0. It shifts to find the first bit, shifts that one out, and looks
+  for it for ever. That is `CANON_I64_MIN` on a big-endian MicroBlaze, and 2^31
+  on a little-endian one.
+
+To be sure of the reading I followed the assembly, instruction by instruction,
+in a small program, on the table's pairs. Little-endian it is wrong for 44, as
+the jobs counted; big-endian three never end, the first of them
+`CANON_I64_MIN` by 1, and 24 are wrong.
+
+The same file is in GCC 14.2. The quotient, and the remainder of two unsigned
+numbers, have no such file: there the library's common code in C is taken, and
+their answers were right. So the fault is GCC's. Nothing else in Canon-C asks
+for a signed 64-bit remainder; I looked for `__moddi3` in the code of every
+test as a 32-bit PowerPC has it, and only `checked_test` calls it. But a
+program that asks `checked_mod_i64` for one should get it.
+
+### What changes
+
+- **`checked_mod_i64`**, on MicroBlaze alone, divides without the signs, as
+  `u64`, and gives the remainder the sign of `a` after. Elsewhere the line is
+  `a % b` as before, and that is the line that the proofs read. My first draft
+  was `a - ((a / b) * b)`, and it would have helped nobody: GCC knows that for
+  `a % b`, and calls `__moddi3` again, at `-O0` too.
+- **`2`'s job** asks the compiler itself, in a step more, for `-7 % 2` and
+  `2^32 % 3`, and prints both. On the day that they are -1 and 1 the step
+  fails, and says that the lines can go.
+
+### A test that never ends
+
+The big-endian jobs did not fail: they waited, and `2 · Platforms` gives a test
+no limit; GitHub stops a job after six hours. Each test has a limit now, five
+minutes, in `CMakeLists.txt`, so that `ctest` keeps it wherever it runs. The
+slowest takes eleven seconds, under an emulator.
+
+### Two lists
+
+- **MSP430** (`tools/msp430/pins.txt`). At the large memory model its assembler
+  refuses a comparison that GCC made of `checked_test.c`, and the list says
+  that the test is not built there. With VERIFY-399's tests in it GCC makes
+  none at `-Os`: the test was built, and passed. The list says so.
+- **The prover agreement** (`tools/agreement/pins`). VERIFY-399 had the names
+  for 28 units from a measurement in one. In 26 they held; in `range` and
+  `vec_range` Alt-Ergo proves two goals more that the list left to CVC5 and Z3,
+  each the lower bound of a product that fits. They go from both lists.
+
+And one that no list can hold: `10`'s first job stopped after thirty minutes in
+the download of its compilers, at Ubuntu's mirror. It starts again with this
+push.
+
+### Measured here
+
+- `checked_test` with MicroBlaze's lines switched on: each of its 775 checks
+  passes on this machine, with GCC and with Clang and their sanitizers, and on
+  a 32-bit PowerPC under QEMU, whose program calls `__umoddi3` and no
+  `__moddi3`.
+- The same lines by the function's contract, which says `a % b`: Frama-C 20
+  with its provers proves each of 168 goals. `9`'s change probe asks Frama-C 29
+  (VERIFY-405's steps).
+- The rest needs the processor: `2` measures.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| X1 | **`2`, `microblaze`**: its eight jobs are green, and each prints the compiler's own `-7 % 2` and `2^32 % 3`: 1 and 1 big-endian, 4294967296 twice little-endian. | a red job, or other numbers | M–H: followed in the compiler's source, not run here |
+| X2 | **`2`, `msp430 (large)`**: as pinned, 22 tests at `-Os`. | another outcome | M–H: VERIFY-403 changes the test's text again |
+| X3 | **`13`**: the 28 units as pinned. | a name more or less | H: measured by the last push |
+| X4 | **`10`**: its first job ends, and the machine models are as pinned. | another outcome | H, but for the mirror |
+| X5 | **The proofs of `checked.h`** and of every unit that includes it: as before. | another total or name | H: the line that they read is the same |
+| X6 | **`9`, `mod-microblaze`**: every goal of `checked_mod_i64`, as MicroBlaze compiles it, is proved. | one left | M–H: each is with WP 20 |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+If X6 holds, `4`'s job for `checked.h` can keep those lines proved. The
+compiler's fault can be told to GCC's authors; the author decides.
