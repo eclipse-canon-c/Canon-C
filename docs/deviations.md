@@ -88317,6 +88317,7 @@ not among the pop's hypotheses: a lemma, then. VERIFY-423 measures it so.
 | **ID**         | VERIFY-421 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-412 to VERIFY-418 and with VERIFY-420; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: J3 and J4 MATCH; J1, J2 and J5 MISS. CLOSED: two of five ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-420's change, pushed with it. |
 | **Scope**      | `data/deque/deque_impl.h` and `data/queue.h`, one precondition each, in the contract and in the words above it; `tools/eva/programs/hashmap_instance.h`, new, and the three programs that include it; `tools/probes/verify-040/count_probe.py`; pins of `6`, `7`, `10`, `13` and of Eva and E-ACSL; `tools/machdeps/check_pins.py`, two goals argued, one of them at two models; six pages. No line of the library's code. |
 | **Category**   | Repairs; fifteen jobs of the last push. |
@@ -88415,6 +88416,24 @@ compares since VERIFY-414, where it masked, and the goal is proved.
 Three of the seven causes are one: a count for another unit, added up by hand
 from where it was measured. WP is asked for it from now on, before a pin moves:
 VERIFY-420's `heap-count` is the first case that does.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-419's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| J1 | **MISS.** Each count and name but one, and the deque's `init` is proved. In `vec_range.h` at the Cortex-M4 Z3 found the goal that this record argues, in 75 seconds: 4577, where 4576 were pinned. On the push before it had not, in 120. |
+| J2 | **MISS.** The deque, the region and the hash map are as pinned. In the bitset's list a goal is missing that Z3 no longer finds: VERIFY-422's doing. |
+| J3 | **MATCH.** 196 and 191. |
+| J4 | **MATCH.** The workflow is green: 11 cases of Aorai's, Eva's 30 programs at ten models. |
+| J5 | **MISS.** As VERIFY-419 says. |
+
+Two of five. The condition that the deque lacked is stated and proved. A pin
+that holds one outcome of a proof near the time limit is wrong on every other
+run.
+
+**Closed.**
 
 ---
 
