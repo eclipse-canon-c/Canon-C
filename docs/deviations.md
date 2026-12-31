@@ -86633,6 +86633,7 @@ Six of six.
 | **ID**         | VERIFY-405 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-398 to VERIFY-401 and with VERIFY-404; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: Y1 to Y4 MATCH; Y5 MISS. CLOSED: four of five ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-404's change, pushed with it. |
 | **Scope**      | `tools/probes/change/`: twelve cases, one of them VERIFY-404's, and two diffs, run by `9 · Probes`' job `change-probe`. No header changes with this record. |
 | **Category**   | The author's question of 2026-12-31, on what VERIFY-049 took out of `stack.h`'s contracts. |
@@ -86714,3 +86715,19 @@ the probe takes that now for a change.
 If the measurement holds, the clauses go into the headers, with their pins.
 Then VERIFY-049's caveat is history: `stack.h`'s seven goals are proved, not
 gone, in the form that a caller can use.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-402's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| Y1 | **MATCH.** 39 of 58 proved, 19 open. |
+| Y2 | **MATCH.** 58 of 58. |
+| Y3 | **MATCH.** 946 goals more, each proved, as many in each case as with the older Frama-C: 219 for the vector and the stack, 208 in the vector's driver, 78 for `vec_range.h`, 155 for the deque and 155 in its driver, 58 for the priority queue, 8 for the pool, 12 for the range, 53 for the string buffer. None is lost. |
+| Y4 | **MATCH.** Three of the 946: Alt-Ergo and CVC5 find them and Z3 does not, in the priority queue's functions for a type. WP itself or all three provers prove the others. |
+| Y5 | **MISS.** As VERIFY-402's W4 says. |
+
+Four of five. The clauses go into the headers next.
+
+**Closed.**
