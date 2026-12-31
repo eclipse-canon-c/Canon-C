@@ -241,14 +241,16 @@ of their own, a body of each kept for the count: `hashmap.h` 24 to 74 bytes more
 at `-Os` and 392 to 470 at `-O2`, and 67 tokens fewer. A program that makes a map
 and uses it pays 4 bytes fewer on the Cortex-M4 at `-Os`, 60 fewer on the
 Cortex-M0+ and 22 fewer on RV32, and 228 more on the Cortex-M4 at `-O2`, where the
-compiler puts the search into each function that asks for it. The figures
-below are in bytes, at `-Os` as shipped unless the column says otherwise.
+compiler puts the search into each function that asks for it. VERIFY-422's clauses
+moved `bitset.h` by its lines alone: 4 bytes more on the Cortex-M0+, at both
+levels, as shipped. The figures below are in bytes, at `-Os` as shipped unless the
+column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 47,746 | 32,526 | 66,404 | 48,048 |
+| cortex-m0plus | 47,750 | 32,526 | 66,408 | 48,048 |
 | cortex-m4 | 47,020 | 32,458 | 63,196 | 46,270 |
 | rv32imac | 55,970 | 37,410 | 76,836 | 54,202 |
 
@@ -299,7 +301,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `core/scope.h` | 0 | 0 | 0 | 0 | 0 | 0 | 4 |
 | `core/slice.h` | 27 | 792 | 906 | 758 | 772 | 1,114 | 1,764 |
 | `data/array.h` | 20 | 592 | 570 | 720 | 312 | 652 | 7,161 |
-| `data/bitset.h` | 32 | 1,572 | 1,740 | 1,986 | 1,376 | 2,602 | 13,123 |
+| `data/bitset.h` | 32 | 1,576 | 1,740 | 1,986 | 1,376 | 2,602 | 13,123 |
 | `data/convenience/dynstring.h` | 23 | 900 | 878 | 1,238 | 878 | 1,668 | 9,999 |
 | `data/convenience/dynvec.h` | 24 | 732 | 696 | 936 | 696 | 1,106 | 9,765 |
 | `data/convenience/smallvec.h` | 24 | 912 | 850 | 1,076 | 766 | 1,076 | 15,861 |

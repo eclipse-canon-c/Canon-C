@@ -185,6 +185,8 @@ jobs:
           # VERIFY-421: borrow +6, slice.h's four clauses of VERIFY-413, said of the
           # slices that the driver makes; borrow 1947 / 1959 before. And queue +1,
           # what the deque's init asks since then; queue 179 / 179 before.
+          # VERIFY-422: callers +31, the eighteenth that VERIFY-408 wrote: a program
+          # that joins two bitsets and asks for a bit of each; callers 307 / 307 before.
           # VERIFY-396 predicted pins: slice and borrow +20 each, vec and
           # vec_struct +38 each, what slice.h's and memory.h's comparisons say
           # of the bytes, all proved. Before: slice 583 / 591, borrow
@@ -235,8 +237,9 @@ jobs:
           # callers: proved from the contracts of what they call, and from
           # nothing else. Five ask a full container for more and go on
           # (VERIFY-407, as VERIFY-405 measured); seventeen each ask one thing
-          # that a reader takes for granted (VERIFY-413, as VERIFY-408 did).
-          - { family: callers, driver: callers_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "307 / 307", unproved: 0, fct: "caller_stack,caller_vec,caller_deque,caller_queue,caller_pool,use_stack,use_queue,use_deque,use_vec,use_array,use_priority_queue,use_bitset,use_text,use_pool,use_arena,use_set,use_is_zero,use_copy_bytes,use_slice,use_str,use_range,use_checked" }
+          # that a reader takes for granted (VERIFY-413, as VERIFY-408 did), and
+          # the eighteenth joins two bitsets (VERIFY-422, as VERIFY-417 did).
+          - { family: callers, driver: callers_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "338 / 338", unproved: 0, fct: "caller_stack,caller_vec,caller_deque,caller_queue,caller_pool,use_stack,use_queue,use_deque,use_vec,use_array,use_priority_queue,use_bitset,use_bitset_or,use_text,use_pool,use_arena,use_set,use_is_zero,use_copy_bytes,use_slice,use_str,use_range,use_checked" }
           # algo/'s nine modules (VERIFY-374), a driver each, *_verify.h: the
           # generic functions, 21 in all, and the 19 typed ones their macros
           # make, at int; for any callback that writes nothing (compare.h) and

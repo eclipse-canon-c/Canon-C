@@ -27,13 +27,14 @@
 # as it was before the call: as VERIFY-396's push gave them (VERIFY-398).
 # What a call that works leaves (VERIFY-413) is new in eleven programs, and the
 # hash map's contracts are new (VERIFY-414): the twelve as VERIFY-412's push gave
-# them (VERIFY-421).
+# them (VERIFY-421). The bitset's contracts say more since VERIFY-422: measured
+# once.
 program         result
 algo            stops: does not finish
 arena           stops: mkBinOp
 array           stops: does not finish
 bits            runs
-bitset          stops: does not finish
+bitset          measured VERIFY-422
 borrow          runs
 checked         runs
 compare         runs

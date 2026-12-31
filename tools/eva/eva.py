@@ -410,6 +410,13 @@ def read_pins(model):
 MEASURED = re.compile(r'\w+ @ \w+: measured (VERIFY-\d+)')
 
 
+def bare(text):
+    """An open property's line without its parentheses: Frama-C 25, which
+    measures a pin before a push, and CI's 29 need not put the same ones around
+    the parts of a formula (VERIFY-422)."""
+    return re.sub('[()]', '', text) if text.startswith('  ') else text
+
+
 def compare_pin(s, pins):
     """'as pinned', 'not as pinned', 'no pin' or 'measured, not held', and the
     difference."""
@@ -419,7 +426,7 @@ def compare_pin(s, pins):
     m = MEASURED.fullmatch(want[0])
     if m:
         return f'measured, not held ({m.group(1)})', []
-    if want == got:
+    if [bare(x) for x in want] == [bare(x) for x in got]:
         return 'as pinned', []
     return 'not as pinned', list(difflib.unified_diff(want, got, 'pinned', 'this run',
                                                        lineterm='', n=0))

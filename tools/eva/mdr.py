@@ -210,11 +210,11 @@ def models_text(models):
 def not_pinned(s, pins):
     """The open properties of a run, as eva.py prints them, that its pinned block
     does not have, or has fewer times: each with how many (VERIFY-418)."""
-    held = collections.Counter((pins or {}).get(s['program'], [])[1:])
+    held = collections.Counter(eva.bare(x) for x in (pins or {}).get(s['program'], [])[1:])
     out = collections.Counter()
     for text in eva.details(s):
-        if held[text] > 0:
-            held[text] -= 1
+        if held[eva.bare(text)] > 0:
+            held[eva.bare(text)] -= 1
         else:
             out[text] += 1
     return out

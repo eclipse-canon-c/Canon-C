@@ -91,7 +91,7 @@ below, where a run that stops has no SARIF (VERIFY-393). A run that stops says
 why, in Frama-C's own words. A pin changes only with a record that says why; `eva.py pin
 DIR` writes the files from a run's summaries.
 
-Open at x86_64: 8 alarms; one of Canon-C's own assertions; 66 calls the
+Open at x86_64: 8 alarms; three of Canon-C's own assertions; 66 calls the
 programs make, and 25 the library makes, whose precondition Eva cannot
 decide; 43 checks it cannot confirm. None is invalid. The other nine models leave the same open, but for
 `borrow.c`'s four calls, open at x86_64 only, and `ptr.c`'s two
@@ -168,6 +168,7 @@ pool of a few slots and every text of a few bytes (VERIFY-389).
 | program | assertion | why it holds |
 |---------|-----------|--------------|
 | `vec_range.c` | `kept`, in `vec_int_extend_from_range`'s loop (`data/vec/vec_range.h`, VERIFY-079): each slot before the one just stored holds what it held when the iteration began | WP proves it, every part (`frama-c-vec-range`). It is a property of every element of an array, which Eva's domains do not confirm (above). `eva.py` prints it among the alarms; the program's line does not count it, as Eva does not. |
+| `bitset.c` | 2: `each`, in `bitset_or` and `bitset_xor` after their loops (`data/bitset.h`, VERIFY-422): which bits are set, from those that both bitsets held before the call | WP proves both (`frama-c-bitset`), from what the loop says of each word. They relate each bit to two others, which Eva's domains do not. |
 
 ### Checks Eva cannot confirm
 

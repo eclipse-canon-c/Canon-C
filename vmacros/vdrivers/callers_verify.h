@@ -23,7 +23,7 @@
  * callee what its contract gives as a result; the frame that a behavior states
  * for itself it does not take, only that of the whole function. So the headers
  * say it as a result, `unchanged`, and these prove that a caller can use it.
- * The other seventeen follow them. */
+ * The other eighteen follow them (VERIFY-408, VERIFY-413, VERIFY-422). */
 #ifndef CANON_VDRIVER_CALLERS_VERIFY_H
 #define CANON_VDRIVER_CALLERS_VERIFY_H
 
@@ -278,6 +278,18 @@ static inline isize use_range(void) {
 static inline bool use_checked(void) {
     usize r = 0;
     return checked_add(3u, 4u, &r) && (r == 7u) && checked_mul(r, 6u, &r) && (r == 42u);
+}
+
+/*@ requires \valid(b) && \valid(w + (0 .. 1)) && \valid(c) && \valid(x + (0 .. 1)) && \separated(b, w + (0 .. 1), c, x + (0 .. 1));
+    ensures of_either: \result == \true;
+ */
+static inline bool use_bitset_or(Bitset* b, u64* w, Bitset* c, u64* x) {
+    bitset_init(b, w, 100u);
+    bitset_init(c, x, 100u);
+    bitset_set(b, 3u);
+    bitset_set(c, 70u);
+    bitset_or(b, c);
+    return bitset_test(b, 3u) && bitset_test(b, 70u);
 }
 
 #endif /* CANON_VDRIVER_CALLERS_VERIFY_H */

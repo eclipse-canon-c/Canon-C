@@ -38,6 +38,8 @@
 # Measured here with Frama-C 25 at x86_64 and msvc_x86_64, and the same at the
 # other eight models.
 # util.c's block is what VERIFY-393's push gave here, the same at the ten models (VERIFY-398).
+# bitset.c's block has two assertions more, VERIFY-422's: measured here with Frama-C 25 at
+# x86_64, msvc_x86_64 and ppc_32, and the same at the other seven models.
 
 checked @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 74/0/0; functions 36/36
 
@@ -136,6 +138,8 @@ vec @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 inva
 deque @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 72/0/0; functions 25/64
 
 bitset @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 136/0/0; functions 44/203
+  alarm: Unknown: data/bitset.h:1214 bitset_or: user assertion: ∀ ℤ j; 0 ≤ j < bs->capacity ⇒ (bitset_bit_set(bs, j) ⇔ \at(bitset_bit_set(bs, j),Pre) ∨ (bitset_word_l(j) < \at(other->word_count,Pre) ∧ \at(bitset_bit_set(other, j),Pre)))
+  alarm: Unknown: data/bitset.h:1273 bitset_xor: user assertion: ∀ ℤ j; 0 ≤ j < bs->capacity ⇒ (bitset_bit_set(bs, j) ⇔ \at(bitset_bit_set(bs, j),Pre) ⇔ ¬(bitset_word_l(j) < \at(other->word_count,Pre) ∧ \at(bitset_bit_set(other, j),Pre)))
 
 priority_queue @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 247/0/0; functions 40/184
 

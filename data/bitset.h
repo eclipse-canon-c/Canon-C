@@ -498,6 +498,8 @@ static inline u64 bitset_mask_of(usize i) { return (u64)1 << ((u64)i % BITSET_BI
     ensures bitset_pad(bs);
     ensures \forall integer k;
         0 <= k < bs->word_count - 1 ==> bs->words[k] == \old(bs->words[k]);
+    ensures below: \forall integer j; 0 <= j < bs->capacity ==>
+        (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
     ensures bitset_mut(bs);
     ensures bs->capacity % 64 == 0 ==>
         bs->words[bs->word_count - 1] == \old(bs->words[bs->word_count - 1]);
@@ -1127,6 +1129,9 @@ static inline void bitset_not(borrowed(Bitset*) bs) {
       assumes bs != \null && other != \null;
       assigns bs->words[0 .. bs->word_count - 1];
       ensures bitset_mut(bs);
+      ensures each: \forall integer k; 0 <= k < bs->word_count ==>
+          bs->words[k] == (k < \old(other->word_count)
+              ? \old(bs->words[k] & other->words[k]) : 0);
 
     complete behaviors;
     disjoint behaviors;
@@ -1137,12 +1142,15 @@ static inline void bitset_and(borrowed(Bitset*) bs, borrowed(const Bitset*) othe
     /*@ loop invariant 0 <= w <= n;
         loop invariant \forall integer k;
             w <= k < bs->word_count ==> bs->words[k] == \at(bs->words[k], Pre);
+        loop invariant \forall integer k; 0 <= k < w ==>
+            bs->words[k] == \at(bs->words[k] & other->words[k], Pre);
         loop assigns w, bs->words[0 .. n - 1];
         loop variant n - w;
     */
     for (usize w = 0; w < n; w++) {
         bs->words[w] &= other->words[w];
     }
+    /*@ assert counted: bs->word_count == \at(bs->word_count, Pre); */
     /* words beyond other's range become 0 — AND with implicit 0 */
     /*@ loop invariant n <= w <= bs->word_count;
         loop invariant \forall integer k; n <= k < w ==> bs->words[k] == 0;
@@ -1181,6 +1189,9 @@ static inline void bitset_and(borrowed(Bitset*) bs, borrowed(const Bitset*) othe
       assigns bs->words[0 .. bs->word_count - 1];
       ensures bitset_pad(bs);
       ensures bitset_mut(bs);
+      ensures each: \forall integer j; 0 <= j < bs->capacity ==>
+          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j) ||
+              (bitset_word_l(j) < other->word_count && bitset_bit_set(other, j))));
 
     complete behaviors;
     disjoint behaviors;
@@ -1191,12 +1202,18 @@ static inline void bitset_or(borrowed(Bitset*) bs, borrowed(const Bitset*) other
     /*@ loop invariant 0 <= w <= n;
         loop invariant \forall integer k;
             w <= k < bs->word_count ==> bs->words[k] == \at(bs->words[k], Pre);
+        loop invariant \forall integer k; 0 <= k < w ==>
+            bs->words[k] == \at(bs->words[k] | other->words[k], Pre);
         loop assigns w, bs->words[0 .. n - 1];
         loop variant n - w;
     */
     for (usize w = 0; w < n; w++) {
         bs->words[w] |= other->words[w];
     }
+    /*@ assert counted: bs->word_count == \at(bs->word_count, Pre); */
+    /*@ assert each: \forall integer j; 0 <= j < bs->capacity ==>
+          (bitset_bit_set(bs, j) <==> (\at(bitset_bit_set(bs, j), Pre) ||
+              (bitset_word_l(j) < \at(other->word_count, Pre) && \at(bitset_bit_set(other, j), Pre)))); */
     /* A larger other may share bs's last word, and have bits there above bs's
      * capacity: count, is_full, is_empty and find_last read whole words, and
      * took them for bs's (VERIFY-385). */
@@ -1231,6 +1248,9 @@ static inline void bitset_or(borrowed(Bitset*) bs, borrowed(const Bitset*) other
       assigns bs->words[0 .. bs->word_count - 1];
       ensures bitset_pad(bs);
       ensures bitset_mut(bs);
+      ensures each: \forall integer j; 0 <= j < bs->capacity ==>
+          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j) <==>
+              !(bitset_word_l(j) < other->word_count && bitset_bit_set(other, j))));
 
     complete behaviors;
     disjoint behaviors;
@@ -1241,12 +1261,18 @@ static inline void bitset_xor(borrowed(Bitset*) bs, borrowed(const Bitset*) othe
     /*@ loop invariant 0 <= w <= n;
         loop invariant \forall integer k;
             w <= k < bs->word_count ==> bs->words[k] == \at(bs->words[k], Pre);
+        loop invariant \forall integer k; 0 <= k < w ==>
+            bs->words[k] == \at(bs->words[k] ^ other->words[k], Pre);
         loop assigns w, bs->words[0 .. n - 1];
         loop variant n - w;
     */
     for (usize w = 0; w < n; w++) {
         bs->words[w] ^= other->words[w];
     }
+    /*@ assert counted: bs->word_count == \at(bs->word_count, Pre); */
+    /*@ assert each: \forall integer j; 0 <= j < bs->capacity ==>
+          (bitset_bit_set(bs, j) <==> (\at(bitset_bit_set(bs, j), Pre) <==>
+              !(bitset_word_l(j) < \at(other->word_count, Pre) && \at(bitset_bit_set(other, j), Pre)))); */
     bitset_clear_padding(bs);
 }
 
