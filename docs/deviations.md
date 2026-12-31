@@ -87513,6 +87513,7 @@ sound map of up to four slots.
 | **ID**         | VERIFY-413 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-412; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: B5 MATCH; B1 to B4 and B6 MISS. CLOSED: one of six ("Scored", below). VERIFY-421 repairs what is red. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-412's change, pushed with it. |
 | **Scope**      | Contracts of `core/memory.h`, `core/arena.h`, `core/pool.h`, `core/slice.h`, `semantics/borrow.h`, `data/bitset.h`, `data/deque/deque_impl.h`, `data/priority_queue.h`, `data/queue.h`, `data/stringbuf.h` and `data/vec/vec_impl.h`, and of the two drivers that state the vector's and the deque's again: comments, no line of code. Three families more in `7`, and one with seventeen functions more. The pins of thirteen units and six families, at every model that proves them, and `13`'s and E-ACSL's lists. Six pages. |
 | **Category**   | VERIFY-408's question, and what CI's Frama-C answered. |
@@ -87576,6 +87577,25 @@ lemma in every driver, and so `7` starts when any of them changes.
 What stays unsaid: that the front element of a priority queue is the least,
 which VERIFY-416 has CBMC check on small ones; and how many bits `bitset_count`
 counted.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-412's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| B1 | **MISS.** `4` and `5` are green. In `6` `array.h` has 2018 of 2038 goals, where 2012 of 2032 were pinned: it says `slice.h`'s four new clauses of its own slices, and I had counted those for `7` alone. The deque's `init` leaves a goal: its contract does not ask that the deque lie outside its buffer, which each other call of the deque's asks since this record. The hash map is VERIFY-414's. |
+| B2 | **MISS.** The four are as pinned. `borrow` has 1953 of 1965, where 1947 of 1959 were pinned, for the same four clauses. |
+| B3 | **MISS.** `11` is green, 121 jobs. At the Cortex-M4 `10` is red in the array and the deque, as B1 says, and in `vec_range.h`, where a goal that one prover had proved finds none. |
+| B4 | **MISS.** What `mem_is_zero_bytes` says now takes Z3, alone, too long in two units, the bitset's and the region's; and the deque's goal, as B1 says. |
+| B5 | **MATCH.** Eva as pinned at the ten models. Of the eleven programs three run to their end, seven stop at `mkBinOp` and one at typing; no check of theirs fails. |
+| B6 | **MISS.** `9`'s `count-probe` counts the goals of two of the vector's functions, with the driver as it stands and as it once was: 47 more now, where it expects 5. That is VERIFY-407's doing, whose push did not start it. |
+
+One of six. The clauses hold, each new goal but one proved in every unit. What
+missed is arithmetic: a delta measured in one place and added up for the others
+by hand. Which units state a macro's contract again is a question for a script.
+
+**Closed.**
 
 ---
 
