@@ -87417,6 +87417,7 @@ for a compiler that is not at hand is a guess until it has run there.
 | **ID**         | VERIFY-412 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-413; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: A1, A2 and A3 MATCH. CLOSED: three of three ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | b629960a (VERIFY-411's change): `2`, `3` and `14` red, in four jobs whose causes VERIFY-415 names; the other seventeen workflows green. |
 | **Scope**      | `tools/cbmc/hashmap_typed.c`, sixteen harnesses and a false claim; its unit in `tools/cbmc/cbmc.py` and its job in `18`; nine pages, and the words on its proof in `hashmap.h`. No line of the library's code. |
 | **Category**   | What VERIFY-055 did not claim and VERIFY-408 left unsaid, asked with the tool that can answer now. |
@@ -87482,6 +87483,26 @@ tests and the fuzzer had missed.
 
 VERIFY-414 states the order in the map's contracts, and WP proves for maps of
 any size what this checks on small ones.
+
+### Scored (2026-12-31)
+
+The push is twenty commits, the close of VERIFY-406 the first and 762df58 the
+last. It started twenty-one workflows, and none at an earlier commit: 794 jobs.
+Fifteen workflows are green. `6`, `7`, `9`, `10`, `13` and `14` are red, in
+fifteen jobs: VERIFY-421 names each cause. Two are our own tools', three a
+condition that the deque's contract did not state, ten a count or a name that
+was pinned by arithmetic. None is a fault in the library's code.
+
+| # | scored |
+|---|--------|
+| A1 | **MATCH.** Sixteen of sixteen, the control refuted, in 6.2 minutes. |
+| A2 | **MATCH.** Sixteen functions, sixteen harnesses, no problem. |
+| A3 | **MATCH.** The other 32 jobs of `18` are green. |
+
+Three of three. Which element a call finds is checked on every push, on every
+sound map of up to four slots.
+
+**Closed.**
 
 ---
 
