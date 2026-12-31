@@ -461,5 +461,89 @@
     "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
     "base": [],
     "changed": ["use_stack", "use_queue", "use_deque", "use_vec", "use_array", "use_priority_queue", "use_bitset", "use_bitset_or", "use_text", "use_pool", "use_arena", "use_set", "use_is_zero", "use_copy_bytes", "use_slice", "use_str", "use_range", "use_checked"]
+  },
+  "map-find": {
+    "record": "VERIFY-410",
+    "what": "the hash map's one search for a key: where it is, or that it is nowhere; and a store into a slot",
+    "diff": "hashmap-order",
+    "unit": "frama-c-hashmap",
+    "base": [],
+    "changed": ["hashmap_find_", "hashmap_set_", "hashmap_empty_"]
+  },
+  "map-put": {
+    "record": "VERIFY-410",
+    "what": "Robin Hood's way in: the order holds again, the key is there, the others keep theirs",
+    "diff": "hashmap-order",
+    "unit": "frama-c-hashmap",
+    "base": [],
+    "changed": ["hashmap_put_"]
+  },
+  "map-take": {
+    "record": "VERIFY-410",
+    "what": "the way out, the elements behind it one slot nearer: the order holds again, the key is gone",
+    "diff": "hashmap-order",
+    "unit": "frama-c-hashmap",
+    "base": [],
+    "changed": ["hashmap_take_"]
+  },
+  "map-insert": {
+    "record": "VERIFY-410",
+    "what": "insert's contract: what the map has then, and when it refuses",
+    "diff": "hashmap-order",
+    "unit": "frama-c-hashmap",
+    "base": ["hashmap_insert"],
+    "changed": ["hashmap_insert"]
+  },
+  "map-get": {
+    "record": "VERIFY-410",
+    "what": "the three lookups': the value that was stored, or none because the map has no such key",
+    "diff": "hashmap-order",
+    "unit": "frama-c-hashmap",
+    "base": ["hashmap_get", "hashmap_get_or_null", "hashmap_contains_key"],
+    "changed": ["hashmap_get", "hashmap_get_or_null", "hashmap_contains_key"]
+  },
+  "map-remove": {
+    "record": "VERIFY-410",
+    "what": "remove's: the value that was stored, and the map without it",
+    "diff": "hashmap-order",
+    "unit": "frama-c-hashmap",
+    "base": ["hashmap_remove"],
+    "changed": ["hashmap_remove"]
+  },
+  "map-rest": {
+    "record": "VERIFY-410",
+    "what": "the map's other functions: init and clear leave no key, and a walk meets each element once",
+    "diff": "hashmap-order",
+    "unit": "frama-c-hashmap",
+    "base": ["hashmap_init", "hashmap_clear", "hashmap_empty_slots_", "hashmap_iter_next", "hashmap_len", "hashmap_capacity", "hashmap_is_empty", "hashmap_load_factor", "hashmap_buffer_size", "hm_home", "hm_wrap", "hm_normalize_hash"],
+    "changed": ["hashmap_init", "hashmap_clear", "hashmap_empty_slots_", "hashmap_iter_next", "hashmap_len", "hashmap_capacity", "hashmap_is_empty", "hashmap_load_factor", "hashmap_buffer_size", "hm_home", "hm_wrap", "hm_normalize_hash"]
+  },
+  "map-lemmas": {
+    "record": "VERIFY-410",
+    "what": "the lemmas that lead there: a ring of slots, and what one store changes",
+    "diff": "hashmap-order",
+    "unit": "frama-c-hashmap",
+    "base": [],
+    "changed": ["@lemma"]
+  },
+  "map-facts": {
+    "record": "VERIFY-410",
+    "what": "what the lemmas take as axioms, each by a loop",
+    "diff": "hashmap-order",
+    "unit": "frama-c-hashmap",
+    "file": "vmacros/vdrivers/hashmap_facts_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["hashmap_way_by_steps", "hashmap_used_by_steps", "hashmap_free_by_steps", "hashmap_ahead_by_steps", "hashmap_skip_by_steps"]
+  },
+  "map-callers": {
+    "record": "VERIFY-410",
+    "what": "six callers, proved from the map's contracts alone, for any hash function",
+    "diff": "hashmap-order",
+    "unit": "frama-c-hashmap",
+    "file": "vmacros/vdrivers/hashmap_callers_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["caller_stores", "caller_stores_two", "caller_removes", "caller_renews", "caller_changes", "caller_walks"]
   }
 }

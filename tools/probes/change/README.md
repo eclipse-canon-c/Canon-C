@@ -75,3 +75,9 @@ the contracts as they are and with the change; and the functions whose contracts
 say more with it, in fifteen cases: which bytes and bits a call leaves, where a
 block lies and that it may be written, and the queue's functions, which had no
 contract.
+
+With it, VERIFY-410: the order of the hash map's slots, of which no contract
+spoke, and what rests on it: that `get` finds what `insert` stored. The map's
+code with one search, one way in and one way out, each with its contract; the
+map's functions over them; the lemmas and the facts that lead there; and six
+callers.
