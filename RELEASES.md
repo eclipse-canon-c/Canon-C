@@ -39,8 +39,10 @@ under MPL-2.0, all but six files of it.
       contracts are proved since, and those that 81 of `util/`'s 98 functions
       have, but for the goals pinned (VERIFY-370 to VERIFY-406); CBMC checks
       all 98 (VERIFY-389).
-- [ ] "Since v1.3.0" is complete: each change a program has to follow, and
-      what to write instead.
+- [x] "Since v1.3.0" is complete: each change a program has to follow, and
+      what to write instead (VERIFY-409). `tools/since/since.py` compares the
+      headers with v1.3.0's names on every push, and asks this page for each
+      that is gone or takes other arguments.
 - [ ] A release candidate, `v2.0.0-rc1`, has been out for at least four
       weeks, and every report on it has an answer.
 - [ ] Every workflow that a push runs passes on the commit released.
@@ -69,7 +71,10 @@ not changed.
 | `core/primitives/limits.h` | the types' limits are in `core/primitives/types.h`, the sizes, alignments and capacities in `core/primitives/sizes.h`, the pointer tags' constants in `core/primitives/ptr.h` (VERIFY-140) |
 | `util/time.h` | `util/stopwatch.h` (VERIFY-143) |
 | `canon_vec_T`, `canon_deque_T`, `canon_stack_T`, `canon_queue_T`, and their functions | `vec_T`, `deque_T`, `stack_T`, `queue_T`: `canon_vec_int_push` is `vec_int_push` |
-| `hm_key_t`, `hm_val_t` | `hashmap_key_t`, `hashmap_val_t`, or with the map's own prefix where it has one: `option_hm_val_t` is `option_hashmap_val_t` (VERIFY-054) |
+| `hm_key_t`, `hm_val_t`, and `hashmap_decl.h`'s `hm_decl_key_t`, `hm_decl_val_t` | `hashmap_key_t`, `hashmap_val_t`, or with the map's own prefix where it has one: `option_hm_val_t` is `option_hashmap_val_t` (VERIFY-054) |
+| `u8 buf[hashmap_buffer_size(n)]`, given to `hashmap_init` | `hashmap_slot buf[n]`, given as `bytes_from(buf, sizeof(buf))`: a buffer that is not aligned for its slots is refused with `ERR_INVALID_ARG` (VERIFY-054) |
+| the field `data` of a `smallvec_T` | `smallvec_T_data(&v)`: the field is null while the elements are inline (VERIFY-053) |
+| a function given to `canon_vec_T_to_stringbuf_cb`, `void f(StringBuf*, T)` | `bool f(StringBuf*, T)`, false where its text did not fit, given to `vec_T_to_stringbuf_cb`; this and `vec_T_to_stringbuf` return a `bool` too (VERIFY-042) |
 | `CANON_C_DEFINE_OPTION`, `CANON_C_DEFINE_RESULT` | `CANON_OPTION`, `CANON_RESULT` |
 | `CANON_OPTION(usize)` beside `data/bitset.h`, `util/str/str_view.h`, `algo/find/find.h` or `algo/search/search.h`, `CANON_RESULT(usize, Error)` beside `util/str/str_split.h`, `CANON_RESULT(str_t, Error)` beside `util/file.h` or `util/str/intern.h` | nothing: the header makes it. A program that makes it first defines `CANON_OPTION_USIZE_DEFINED`, `CANON_RESULT_USIZE_ERROR_DEFINED` or `CANON_RESULT_STR_T_ERROR_DEFINED` too |
 | `SCOPE_DEFER { cleanup; }`, `defer { cleanup; }` | `DEFER(cleanup) { body }`. The old form ran the cleanup where it stood; this one runs it after the body, but not if a `break`, a `return` or a `goto` leaves the body (`core/scope.h`) |
@@ -93,6 +98,8 @@ not changed.
 | a function given to one of `algo/`'s `_TYPED` macros with the element's own type, `int cmp(const int*, const int*, void*)` | one of the type the generic function takes, `int cmp(const void*, const void*, void*)`: the macros cast it, and calling it so was undefined (API-004) |
 | an array given to one of `algo/`'s `_TYPED` macros with the name of another type, `ALGO_SORT_TYPED(longs, n, int, cmp, NULL)` | the name of the array's own type: the compiler compares the two, and warns of the call or refuses it. It compiled, and read and wrote by the size of the type named (VERIFY-339) |
 | `ALGO_SORT_SWAP_BUF_SIZE`, `ALGO_REVERSE_SWAP_BUF_SIZE`, defined by the program | nothing: an element may have any size (VERIFY-339) |
+| `CANON_NO_DEFER_ALIAS`, `CANON_RESULT_MANGLE_CHECK`, defined by the program | nothing: no header asks for them |
+| `pq_parent`, `pq_left_child`, `pq_right_child`, `pq_swap`, `pq_sift_up`, `pq_sift_down`, `algo_sort_swap`, `algo_insertion_sort_range`, `algo_merge`, `algo_merge_sort_range`, `algo_lower_bound_impl` | nothing: they were the library's own helpers |
 
 What `str_view_t`'s functions are on a `str_t`:
 
@@ -104,26 +111,108 @@ What `str_view_t`'s functions are on a `str_t`:
 | `str_view_is_empty(v)`, `str_view_has_data(v)` | `str_is_empty(v)`, `!str_is_empty(v)` |
 | `str_view_equals(a, b)`, `str_view_compare(a, b)` | `str_equal(a, b)`, `str_compare(a, b)` |
 | `str_view_starts_with(v, p)`, `str_view_ends_with(v, p)` | `str_starts_with(v, p)`, `str_ends_with(v, p)` |
-| `str_view_equals_cstr(v, s)`, and the other two `_cstr` | `str_equal(v, str_from_cstr(s))`, and the like |
+| `str_view_equals_cstr(v, s)`, `str_view_starts_with_cstr(v, s)`, `str_view_ends_with_cstr(v, s)` | `str_equal(v, str_from_cstr(s))`, and the like |
 | `str_view_sub(v, start, n)`, `str_view_prefix(v, n)` | `str_take(str_skip(v, start), n)`, `str_take(v, n)` |
 | `str_view_suffix(v, n)`, `n` at most `v.len` | `str_skip(v, v.len - n)` |
 | `str_view_find_char(v, c)`, `v.len` if there is none | `str_find_char(v, c)`, an `option_usize`: `option_usize_unwrap_or(…, v.len)` gives the old value |
 | `str_view_contains_char(v, c)` | `option_usize_is_some(str_find_char(v, c))` |
 | `str_view_to_cstr(v, buf, size)` | `str_to_cstr(buf, size, v)` |
 
-Checked on 2026-12-23 with v1.3.0's own 51 test programs, these names
-changed in them (and in one a call of an internal function): 39 pass on
-`master`; eleven fail, each only where it expects a behaviour that these
+Checked on 2026-12-31 with v1.3.0's own 51 test programs, these names
+changed in them (and in one a call of an internal function): 38 pass on
+`master`; twelve fail, each only where it expects a behaviour that these
 tables or the next list say has changed; the last tests `SCOPE_DEFER`
 itself.
 
 ### Behaviour
 
-Each with its record. The changes made before VERIFY-173 are not all here
-yet (the plan, above).
+Each with its record, or with its date if it is older than the records.
 
-- **`smallvec_T_as_vec`** gives a view whose length is the smallvec's, where
+- **`semantics/diag.h`** has `diag_render` and `diag_render_frame`: the
+  chain, or one frame of it, as text in a buffer (2026-04-09).
+- **`deque_T`, `queue_T` and `stack_T`** have the two other ways to add that
+  `vec_T` had: one that returns a `bool`, as `deque_T_try_push_back` and
+  `queue_T_try_enqueue` do, and one whose room is a contract alone,
+  `deque_T_push_back_unchecked` and the like (2026-04-19).
+- **`core/primitives/ptr.h`'s `ptr_diff` and `ptr_span`** refuse a null
+  pointer (2026-04-22).
+- **`core/primitives/checked.h`** has `checked_div` and `checked_mod`, for
+  `usize`, `isize` and `u8` to `u64`: false for a division by zero, and for
+  `CANON_ISIZE_MIN` by -1 (2026-04-27).
+- **`mem_alloc_array`, `arena_alloc_array` and `arena_alloc_array_zero`**
+  return `NULL` for a count whose bytes pass `usize`. They returned a block
+  too small for it (2026-05-08, 2026-07-02).
+- **A build with `CANON_LIFETIME=debug`** is new, and with it
+  `core/primitives/lifetime.h`: arenas, pools, regions and the containers,
+  all but `data/array.h`'s, hold the ID of a lifetime. A borrow made by
+  `borrowed_str_from_lifetime`, or by one of the three like it, holds it
+  too, and reading that borrow after its owner was reset, closed, or has
+  moved what it held is a failed contract. `bitset_close` and
+  `stringbuf_close` end a lifetime. In other builds nothing is held, nor
+  checked (OWN-001 to OWN-004).
+- **`arena_try_alloc` and `arena_try_alloc_aligned`** return false for a
+  null `out`, where they returned true (2026-05-23).
+- **`core/pool.h`'s `pool_init`** counts its slots from where the arena's
+  block begins. It counted them from the arena's mark, before the padding: a
+  pool made after an allocation of one byte gave out slots at odd addresses
+  (2026-05-28).
+- **A platform that the library cannot serve** is refused by the compiler:
+  in `core/primitives/types.h` one without C99's exact-width integers, or
+  whose `float` is not 4 bytes or `double` not 8, as AVR's GCC has it
+  without `-mdouble=64`; and in `core/primitives/sizes.h`, and so in each
+  header that needs it, one whose `size_t` has less than 32 bits
+  (2026-06-11).
+- **`data/bitset.h`'s `bitset_init`** refuses a capacity in the last 63 of
+  `usize`, whose words it counted as none. A `Bitset` without words is
+  empty: `bitset_set`, `bitset_clear`, `bitset_toggle` and `bitset_assign`
+  do nothing to it, and `bitset_test` is false, where each read through the
+  null pointer (VERIFY-020).
+- **`data/range.h`** counts right in every range. `range_len` gave 0 from
+  `-10` to `CANON_ISIZE_MAX`, whose span passes `isize`; `range_skip` by a
+  count that does went backwards, or to the end. `range_make` refuses the
+  step `CANON_ISIZE_MIN`; and `range_next` on a range that has ended is a
+  failed contract in a release build too (VERIFY-028, VERIFY-029).
+- **`vec_T_extend_from_range`** adds nothing and returns `ERR_OUT_OF_RANGE`
+  where a value of the range does not fit in `T`. A `vec_u8` got 256 as 0
+  (VERIFY-041).
+- **`vec_T_to_stringbuf` and `vec_T_to_stringbuf_cb`** stop at the first
+  element that does not fit, and return false. They left it out and went on,
+  so that the text was wrong in the middle (VERIFY-042).
+- **C23** compiles every header. `vec`, `deque`, `stack`, `queue`, the
+  hashmap, `data/priority_queue.h` and `algo/fold` did not compile there,
+  where `bool` is a keyword. `unreachable()` is the standard's own in C23,
+  which checks nothing: `canon_unreachable()` is the library's at every
+  standard (VERIFY-044).
+- **`data/convenience/smallvec.h`**: a smallvec can be returned, copied and
+  moved. Each held a pointer into the frame of the `smallvec_T_init` that
+  had made it, so that using one at all was undefined.
+  **`smallvec_T_as_vec`** gives a view whose length is the smallvec's, where
   it was 0 and showed none of its elements (VERIFY-053).
+- **`data/convenience/dynvec.h`** refuses a count whose bytes pass `usize`,
+  where the next `push` wrote past a block too small; and `extend` may be
+  given the vector's own elements, as **`dynstring.h`**'s appends the
+  string's own text: they read memory already freed. `dynstring_reserve` of
+  an empty string ends it with a zero (VERIFY-053).
+- **`data/hashmap/`** makes several maps in one file, and `hashmap_range.h`,
+  with `HASHMAP_FOR_EACH`, compiles: neither did (VERIFY-054).
+  `hashmap_remove` empties its slot in a full map too, which only the
+  capacities 1 and 2 allow (VERIFY-056).
+- **`ptr_range_in_range`** is false for a range that begins behind
+  `region_end`, where it was true (VERIFY-059).
+- **`algo_sort`** no longer calls itself (VERIFY-068).
+- **`util/random.h`'s ranges** are what their names say. `random_i32_range`
+  over the whole of `i32` gave `INT32_MIN` each time; `random_f32_range` and
+  `random_f64_range` could give `max` itself, and infinity for a span that
+  passes the type. A float range that is empty, or has an infinite end,
+  gives `min`, as an empty one of integers did (VERIFY-072).
+- **`file_write_all_atomic` on Windows** replaces a file that exists, where
+  it returned `ERR_IO_FAILED` (VERIFY-074).
+- **`-ffast-math`**, and any option that promises no NaN and no infinity, is
+  refused by `core/primitives/compare.h`, which orders NaN, and by
+  `util/random.h`. `CANON_ALLOW_FINITE_MATH` builds all the same
+  (VERIFY-110).
+- **A contract's handler that returns** is followed by `abort()`, where the
+  program went on behind the check that had failed (VERIFY-163).
 - **`ERR_EMPTY` (104)** is a new `Error`: a container holds no element to
   take or read. The pops of an empty container return it, where they
   returned `ERR_INVALID_STATE`: `vec`'s `pop` and `remove`, `deque`'s

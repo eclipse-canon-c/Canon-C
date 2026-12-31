@@ -231,7 +231,10 @@ PRs violating these rules will be returned with feedback.
 The library's names, signatures and behaviour are frozen from v2.0.0 on,
 which is not yet released (`RELEASES.md`). Until then a change may break a
 program written for v1.3.0, where its record gives the reason; it adds its
-line to "Since v1.3.0" in `RELEASES.md`, which says what to write instead.
+line to "Since v1.3.0" in `RELEASES.md`, which says what to write instead:
+`python3 tools/since/since.py check` names each function, macro, type or
+setting of v1.3.0 that is gone or changed and is not there yet, and
+`8 · Records` runs it.
 
 From v2.0.0 on, for every module it contains:
 

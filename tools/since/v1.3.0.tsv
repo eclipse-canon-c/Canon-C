@@ -1,0 +1,1436 @@
+field	Arena.alloc_count	core/arena.h
+field	Arena.buffer	core/arena.h
+field	Arena.capacity	core/arena.h
+field	Arena.offset	core/arena.h
+field	Arena.padding_accum	core/arena.h
+field	Arena.peak	core/arena.h
+field	ArenaStats.alloc_count	core/arena.h
+field	ArenaStats.capacity	core/arena.h
+field	ArenaStats.peak	core/arena.h
+field	ArenaStats.remaining	core/arena.h
+field	ArenaStats.used	core/arena.h
+field	Bitset.capacity	data/bitset.h
+field	Bitset.word_count	data/bitset.h
+field	Bitset.words	data/bitset.h
+field	Diag.depth	semantics/diag.h
+field	Diag.frames	semantics/diag.h
+field	DiagFrame.code	semantics/diag.h
+field	DiagFrame.file	semantics/diag.h
+field	DiagFrame.func	semantics/diag.h
+field	DiagFrame.line	semantics/diag.h
+field	DiagFrame.message	semantics/diag.h
+field	DynString.cap	data/convenience/dynstring.h
+field	DynString.data	data/convenience/dynstring.h
+field	DynString.len	data/convenience/dynstring.h
+field	InternPool.arena	util/str/intern.h
+field	InternPool.capacity	util/str/intern.h
+field	InternPool.count	util/str/intern.h
+field	InternPool.entries	util/str/intern.h
+field	Pool.arena	core/pool.h
+field	Pool.base_mark	core/pool.h
+field	Pool.capacity	core/pool.h
+field	Pool.end_mark	core/pool.h
+field	Pool.object_size	core/pool.h
+field	Pool.used	core/pool.h
+field	PriorityQueue.capacity	data/priority_queue.h
+field	PriorityQueue.cmp	data/priority_queue.h
+field	PriorityQueue.ctx	data/priority_queue.h
+field	PriorityQueue.data	data/priority_queue.h
+field	PriorityQueue.elem_size	data/priority_queue.h
+field	PriorityQueue.len	data/priority_queue.h
+field	Random.inc	util/random.h
+field	Random.state	util/random.h
+field	Region.arena	core/region.h
+field	Region.cleanups	core/region.h
+field	Region.id	core/region.h
+field	Region.num_hooks	core/region.h
+field	Region.open	core/region.h
+field	Region.parent	core/region.h
+field	RegionCleanup.ctx	core/region.h
+field	RegionCleanup.fn	core/region.h
+field	Stopwatch.start	util/time.h
+field	StringBuf.arena	data/stringbuf.h
+field	StringBuf.capacity	data/stringbuf.h
+field	StringBuf.data	data/stringbuf.h
+field	StringBuf.len	data/stringbuf.h
+field	array_T_N.items	data/array.h
+field	borrowed_T.ptr	core/ownership.h
+field	borrowed_bytes.bytes	semantics/borrow.h
+field	borrowed_bytes.source	semantics/borrow.h
+field	borrowed_ptr.ptr	semantics/borrow.h
+field	borrowed_ptr.source	semantics/borrow.h
+field	borrowed_slice_T.slice	semantics/borrow.h
+field	borrowed_slice_T.source	semantics/borrow.h
+field	borrowed_str.source	semantics/borrow.h
+field	borrowed_str.str	semantics/borrow.h
+field	bytes_t.len	core/slice.h
+field	bytes_t.ptr	core/slice.h
+field	canon_deque_T.buffer	data/deque/deque_impl.h
+field	canon_deque_T.capacity	data/deque/deque_impl.h
+field	canon_deque_T.head	data/deque/deque_impl.h
+field	canon_deque_T.size	data/deque/deque_impl.h
+field	canon_deque_T.tail	data/deque/deque_impl.h
+field	canon_vec_T.capacity	data/vec/vec_impl.h
+field	canon_vec_T.items	data/vec/vec_impl.h
+field	canon_vec_T.len	data/vec/vec_impl.h
+field	canon_vec_T_iter.index	data/vec/vec_impl.h
+field	canon_vec_T_iter.vec	data/vec/vec_impl.h
+field	canon_vec_T_slice.items	data/vec/vec_impl.h
+field	canon_vec_T_slice.len	data/vec/vec_impl.h
+field	cbytes_t.len	core/slice.h
+field	cbytes_t.ptr	core/slice.h
+field	dynvec_T.cap	data/convenience/dynvec.h
+field	dynvec_T.data	data/convenience/dynvec.h
+field	dynvec_T.len	data/convenience/dynvec.h
+field	hashmap.capacity	data/hashmap/hashmap_decl.h
+field	hashmap.ctx	data/hashmap/hashmap_decl.h
+field	hashmap.len	data/hashmap/hashmap_decl.h
+field	hashmap.slots	data/hashmap/hashmap_decl.h
+field	hashmap_slot.hash	data/hashmap/hashmap_decl.h
+field	hashmap_slot.key	data/hashmap/hashmap_decl.h
+field	hashmap_slot.occupied	data/hashmap/hashmap_decl.h
+field	hashmap_slot.psl	data/hashmap/hashmap_decl.h
+field	hashmap_slot.value	data/hashmap/hashmap_decl.h
+field	owned_T.ptr	core/ownership.h
+field	range.current	data/range.h
+field	range.end	data/range.h
+field	range.step	data/range.h
+field	result_T_E_s.is_ok	semantics/result/result_decl.h
+field	slice_T.len	core/slice.h
+field	slice_T.ptr	core/slice.h
+field	smallvec_T.arena	data/convenience/smallvec.h
+field	smallvec_T.cap	data/convenience/smallvec.h
+field	smallvec_T.data	data/convenience/smallvec.h
+field	smallvec_T.inline_buf	data/convenience/smallvec.h
+field	smallvec_T.len	data/convenience/smallvec.h
+field	smallvec_T.using_inline	data/convenience/smallvec.h
+field	str_t.len	core/slice.h
+field	str_t.ptr	core/slice.h
+field	str_view_t.len	util/str/str_view.h
+field	str_view_t.ptr	util/str/str_view.h
+function	algo_all	algo/any_all/any_all_impl.h	bool (const void*, usize, usize, algo_pred_fn, void*)
+function	algo_any	algo/any_all/any_all_impl.h	bool (const void*, usize, usize, algo_pred_fn, void*)
+function	algo_binary_search	algo/search/search_impl.h	bool (const void*, usize, usize, const void*, algo_cmp_fn, void*)
+function	algo_cmp_f32	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_f32_desc	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_f64	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_f64_desc	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_i16	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_i16_desc	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_i32	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_i32_desc	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_i64	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_i64_desc	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_i8	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_i8_desc	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_isize	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_isize_desc	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_u16	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_u16_desc	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_u32	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_u32_desc	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_u64	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_u64_desc	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_u8	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_u8_desc	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_usize	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_cmp_usize_desc	core/primitives/compare.h	int (const void*, const void*, void*)
+function	algo_equal_range	algo/search/search_impl.h	void (const void*, usize, usize, const void*, algo_cmp_fn, void*, usize[2])
+function	algo_filter	algo/filter/filter_impl.h	usize (void*, usize, const void*, usize, usize, algo_pred_fn, void*)
+function	algo_find	algo/find/find_impl.h	bool (const void*, usize, usize, algo_pred_fn, void*, usize*, const void* *)
+function	algo_find_sorted	algo/search/search_impl.h	usize (const void*, usize, usize, const void*, algo_cmp_fn, void*)
+function	algo_insertion_sort_range	algo/sort/sort_impl.h	void (void*, usize, usize, usize, algo_cmp_fn, void*)
+function	algo_is_palindrome	algo/reverse/reverse_impl.h	bool (const void*, usize, usize, algo_cmp_fn, void*)
+function	algo_is_sorted	algo/sort/sort_impl.h	bool (const void*, usize, usize, algo_cmp_fn, void*)
+function	algo_lower_bound	algo/search/search_impl.h	usize (const void*, usize, usize, const void*, algo_cmp_fn, void*)
+function	algo_lower_bound_impl	algo/search/search_impl.h	usize (const void*, usize, usize, const void*, algo_cmp_fn, void*)
+function	algo_map	algo/map/map_impl.h	void (void*, const void*, usize, usize, usize, algo_map_fn)
+function	algo_map_inplace	algo/map/map_impl.h	void (void*, usize, usize, algo_map_inplace_fn)
+function	algo_merge	algo/sort/sort_impl.h	void (void*, usize, usize, usize, usize, algo_cmp_fn, void*, void*)
+function	algo_merge_sort_range	algo/sort/sort_impl.h	void (void*, usize, usize, usize, algo_cmp_fn, void*, void*)
+function	algo_reverse	algo/reverse/reverse_impl.h	void (void*, usize, usize)
+function	algo_sort	algo/sort/sort_impl.h	void (void*, usize, usize, algo_cmp_fn, void*, void*)
+function	algo_sort_swap	algo/sort/sort_impl.h	void (void*, void*, usize)
+function	algo_unique	algo/unique/unique_impl.h	usize (void*, usize, usize, algo_cmp_fn, void*)
+function	algo_upper_bound	algo/search/search_impl.h	usize (const void*, usize, usize, const void*, algo_cmp_fn, void*)
+function	align_down	core/primitives/ptr.h	usize (usize, usize)
+function	align_padding	core/primitives/ptr.h	usize (usize, usize)
+function	align_up	core/primitives/ptr.h	usize (usize, usize)
+function	arena_alloc	core/arena.h	void* (Arena*, usize)
+function	arena_alloc_aligned	core/arena.h	void* (Arena*, usize, usize)
+function	arena_alloc_aligned_zero	core/arena.h	void* (Arena*, usize, usize)
+function	arena_alloc_zero	core/arena.h	void* (Arena*, usize)
+function	arena_as_bytes	core/arena.h	bytes_t (const Arena*)
+function	arena_buffer_bytes	core/arena.h	bytes_t (const Arena*)
+function	arena_capacity	core/arena.h	usize (const Arena*)
+function	arena_free_bytes	core/arena.h	bytes_t (const Arena*)
+function	arena_init	core/arena.h	void (Arena*, void*, usize)
+function	arena_is_empty	core/arena.h	bool (const Arena*)
+function	arena_is_full	core/arena.h	bool (const Arena*)
+function	arena_mark	core/arena.h	ArenaMark (const Arena*)
+function	arena_remaining	core/arena.h	usize (const Arena*)
+function	arena_reset	core/arena.h	void (Arena*)
+function	arena_reset_secure	core/arena.h	void (Arena*)
+function	arena_reset_to	core/arena.h	void (Arena*, ArenaMark)
+function	arena_stats	core/arena.h	ArenaStats (const Arena*)
+function	arena_try_alloc	core/arena.h	bool (Arena*, usize, void* *)
+function	arena_try_alloc_aligned	core/arena.h	bool (Arena*, usize, usize, void* *)
+function	arena_used	core/arena.h	usize (const Arena*)
+function	array_T_N_as_bytes	data/array.h	bytes_t (array_T_N*)
+function	array_T_N_as_cbytes	data/array.h	cbytes_t (const array_T_N*)
+function	array_T_N_as_slice	data/array.h	slice_T (array_T_N*)
+function	array_T_N_at	data/array.h	T* (array_T_N*, usize)
+function	array_T_N_copy_from	data/array.h	void (array_T_N*, const array_T_N*)
+function	array_T_N_equal	data/array.h	bool (const array_T_N*, const array_T_N*)
+function	array_T_N_fill	data/array.h	array_T_N (T)
+function	array_T_N_fill_all	data/array.h	void (array_T_N*, T)
+function	array_T_N_first	data/array.h	T* (array_T_N*)
+function	array_T_N_first_option	data/array.h	option_T (const array_T_N*)
+function	array_T_N_from_ptr	data/array.h	array_T_N (const T*, usize)
+function	array_T_N_get	data/array.h	bool (const array_T_N*, usize, T*)
+function	array_T_N_get_option	data/array.h	option_T (const array_T_N*, usize)
+function	array_T_N_get_unchecked	data/array.h	T (const array_T_N*, usize)
+function	array_T_N_last	data/array.h	T* (array_T_N*)
+function	array_T_N_last_option	data/array.h	option_T (const array_T_N*)
+function	array_T_N_len	data/array.h	usize (void)
+function	array_T_N_set	data/array.h	bool (array_T_N*, usize, T)
+function	array_T_N_size_bytes	data/array.h	usize (void)
+function	array_T_N_zero	data/array.h	array_T_N (void)
+function	bits_bswap16	core/primitives/bits.h	u16 (u16)
+function	bits_bswap32	core/primitives/bits.h	u32 (u32)
+function	bits_bswap64	core/primitives/bits.h	u64 (u64)
+function	bits_clear	core/primitives/bits.h	u64 (u64, u32)
+function	bits_clz	core/primitives/bits.h	u32 (u64)
+function	bits_ctz	core/primitives/bits.h	u32 (u64)
+function	bits_extract	core/primitives/bits.h	u64 (u64, u32, u32)
+function	bits_ffs	core/primitives/bits.h	u32 (u64)
+function	bits_fls	core/primitives/bits.h	u32 (u64)
+function	bits_insert	core/primitives/bits.h	u64 (u64, u64, u32, u32)
+function	bits_is_power_of_two	core/primitives/bits.h	bool (u64)
+function	bits_next_power_of_two	core/primitives/bits.h	u64 (u64)
+function	bits_popcount	core/primitives/bits.h	u32 (u64)
+function	bits_rotl	core/primitives/bits.h	u64 (u64, u32)
+function	bits_rotr	core/primitives/bits.h	u64 (u64, u32)
+function	bits_set	core/primitives/bits.h	u64 (u64, u32)
+function	bits_test	core/primitives/bits.h	bool (u64, u32)
+function	bits_toggle	core/primitives/bits.h	u64 (u64, u32)
+function	bitset_and	data/bitset.h	void (Bitset*, const Bitset*)
+function	bitset_as_bytes	data/bitset.h	bytes_t (const Bitset*)
+function	bitset_assign	data/bitset.h	void (Bitset*, usize, bool)
+function	bitset_capacity	data/bitset.h	usize (const Bitset*)
+function	bitset_clear	data/bitset.h	void (Bitset*, usize)
+function	bitset_clear_all	data/bitset.h	void (Bitset*)
+function	bitset_clear_padding	data/bitset.h	void (Bitset*)
+function	bitset_count	data/bitset.h	usize (const Bitset*)
+function	bitset_find_first	data/bitset.h	usize (const Bitset*)
+function	bitset_find_first_option	data/bitset.h	option_usize (const Bitset*)
+function	bitset_find_last	data/bitset.h	usize (const Bitset*)
+function	bitset_find_last_option	data/bitset.h	option_usize (const Bitset*)
+function	bitset_find_next	data/bitset.h	usize (const Bitset*, usize)
+function	bitset_find_next_option	data/bitset.h	option_usize (const Bitset*, usize)
+function	bitset_init	data/bitset.h	void (Bitset*, u64*, usize)
+function	bitset_is_disjoint	data/bitset.h	bool (const Bitset*, const Bitset*)
+function	bitset_is_empty	data/bitset.h	bool (const Bitset*)
+function	bitset_is_full	data/bitset.h	bool (const Bitset*)
+function	bitset_mask_of	data/bitset.h	u64 (usize)
+function	bitset_not	data/bitset.h	void (Bitset*)
+function	bitset_or	data/bitset.h	void (Bitset*, const Bitset*)
+function	bitset_set	data/bitset.h	void (Bitset*, usize)
+function	bitset_set_all	data/bitset.h	void (Bitset*)
+function	bitset_test	data/bitset.h	bool (const Bitset*, usize)
+function	bitset_toggle	data/bitset.h	void (Bitset*, usize)
+function	bitset_word_of	data/bitset.h	usize (usize)
+function	bitset_xor	data/bitset.h	void (Bitset*, const Bitset*)
+function	borrowed_T_from	core/ownership.h	borrowed_T (const T*)
+function	borrowed_T_get	core/ownership.h	const T* (const borrowed_T*)
+function	borrowed_T_is_valid	core/ownership.h	bool (const borrowed_T*)
+function	borrowed_bytes_empty	semantics/borrow.h	borrowed_bytes (void)
+function	borrowed_bytes_from	semantics/borrow.h	borrowed_bytes (const void*, usize, const void*)
+function	borrowed_bytes_from_cbytes	semantics/borrow.h	borrowed_bytes (cbytes_t, const void*)
+function	borrowed_bytes_get	semantics/borrow.h	cbytes_t (const borrowed_bytes*)
+function	borrowed_bytes_is_valid	semantics/borrow.h	bool (const borrowed_bytes*)
+function	borrowed_bytes_len	semantics/borrow.h	usize (const borrowed_bytes*)
+function	borrowed_bytes_slice	semantics/borrow.h	borrowed_bytes (borrowed_bytes, usize, usize)
+function	borrowed_ptr_eq	semantics/borrow.h	bool (borrowed_ptr, borrowed_ptr)
+function	borrowed_ptr_from	semantics/borrow.h	borrowed_ptr (const void*, const void*)
+function	borrowed_ptr_get	semantics/borrow.h	const void* (const borrowed_ptr*)
+function	borrowed_ptr_is_valid	semantics/borrow.h	bool (const borrowed_ptr*)
+function	borrowed_ptr_null	semantics/borrow.h	borrowed_ptr (void)
+function	borrowed_slice_T_as_bytes	semantics/borrow.h	borrowed_bytes (const borrowed_slice_T*)
+function	borrowed_slice_T_at	semantics/borrow.h	const T* (const borrowed_slice_T*, usize)
+function	borrowed_slice_T_empty	semantics/borrow.h	borrowed_slice_T (void)
+function	borrowed_slice_T_from	semantics/borrow.h	borrowed_slice_T (slice_T, const void*)
+function	borrowed_slice_T_get	semantics/borrow.h	slice_T (const borrowed_slice_T*)
+function	borrowed_slice_T_is_valid	semantics/borrow.h	bool (const borrowed_slice_T*)
+function	borrowed_slice_T_len	semantics/borrow.h	usize (const borrowed_slice_T*)
+function	borrowed_slice_T_slice	semantics/borrow.h	borrowed_slice_T (borrowed_slice_T, usize, usize)
+function	borrowed_str_empty	semantics/borrow.h	borrowed_str (void)
+function	borrowed_str_eq	semantics/borrow.h	bool (borrowed_str, borrowed_str)
+function	borrowed_str_from	semantics/borrow.h	borrowed_str (str_t, const void*)
+function	borrowed_str_from_cstr	semantics/borrow.h	borrowed_str (const char*, const void*)
+function	borrowed_str_get	semantics/borrow.h	str_t (const borrowed_str*)
+function	borrowed_str_is_valid	semantics/borrow.h	bool (const borrowed_str*)
+function	borrowed_str_len	semantics/borrow.h	usize (const borrowed_str*)
+function	borrowed_str_slice	semantics/borrow.h	borrowed_str (borrowed_str, usize, usize)
+function	bytes_as_const	core/slice.h	cbytes_t (bytes_t)
+function	bytes_at	core/slice.h	u8* (bytes_t, usize)
+function	bytes_empty	core/slice.h	bytes_t (void)
+function	bytes_equal	core/slice.h	bool (bytes_t, bytes_t)
+function	bytes_from	core/slice.h	bytes_t (void*, usize)
+function	bytes_is_empty	core/slice.h	bool (bytes_t)
+function	bytes_skip	core/slice.h	bytes_t (bytes_t, usize)
+function	bytes_slice	core/slice.h	bytes_t (bytes_t, usize, usize)
+function	bytes_take	core/slice.h	bytes_t (bytes_t, usize)
+function	canon_deque_T_capacity	data/deque/deque_impl.h	usize (const canon_deque_T*)
+function	canon_deque_T_clear	data/deque/deque_impl.h	void (canon_deque_T*)
+function	canon_deque_T_empty	data/deque/deque_impl.h	canon_deque_T (void)
+function	canon_deque_T_init	data/deque/deque_impl.h	void (canon_deque_T*, T*, usize)
+function	canon_deque_T_is_empty	data/deque/deque_impl.h	bool (const canon_deque_T*)
+function	canon_deque_T_is_full	data/deque/deque_impl.h	bool (const canon_deque_T*)
+function	canon_deque_T_len	data/deque/deque_impl.h	usize (const canon_deque_T*)
+function	canon_deque_T_peek_back	data/deque/deque_impl.h	bool (const canon_deque_T*, T*)
+function	canon_deque_T_peek_back_option	data/deque/deque_impl.h	OptionType (const canon_deque_T*)
+function	canon_deque_T_peek_front	data/deque/deque_impl.h	bool (const canon_deque_T*, T*)
+function	canon_deque_T_peek_front_option	data/deque/deque_impl.h	OptionType (const canon_deque_T*)
+function	canon_deque_T_pop_back	data/deque/deque_impl.h	result__Bool_Error (canon_deque_T*, T*)
+function	canon_deque_T_pop_back_option	data/deque/deque_impl.h	OptionType (canon_deque_T*)
+function	canon_deque_T_pop_front	data/deque/deque_impl.h	result__Bool_Error (canon_deque_T*, T*)
+function	canon_deque_T_pop_front_option	data/deque/deque_impl.h	OptionType (canon_deque_T*)
+function	canon_deque_T_push_back	data/deque/deque_impl.h	result__Bool_Error (canon_deque_T*, T)
+function	canon_deque_T_push_front	data/deque/deque_impl.h	result__Bool_Error (canon_deque_T*, T)
+function	canon_deque_T_remaining	data/deque/deque_impl.h	usize (const canon_deque_T*)
+function	canon_deque_T_swap	data/deque/deque_impl.h	void (canon_deque_T*, canon_deque_T*)
+function	canon_queue_T_capacity	data/queue.h	usize (const canon_queue_T*)
+function	canon_queue_T_clear	data/queue.h	void (canon_queue_T*)
+function	canon_queue_T_dequeue	data/queue.h	result__Bool_Error (canon_queue_T*, T*)
+function	canon_queue_T_dequeue_option	data/queue.h	option_T (canon_queue_T*)
+function	canon_queue_T_enqueue	data/queue.h	result__Bool_Error (canon_queue_T*, T)
+function	canon_queue_T_init	data/queue.h	void (canon_queue_T*, T*, usize)
+function	canon_queue_T_is_empty	data/queue.h	bool (const canon_queue_T*)
+function	canon_queue_T_is_full	data/queue.h	bool (const canon_queue_T*)
+function	canon_queue_T_len	data/queue.h	usize (const canon_queue_T*)
+function	canon_queue_T_peek	data/queue.h	bool (const canon_queue_T*, T*)
+function	canon_queue_T_peek_option	data/queue.h	option_T (const canon_queue_T*)
+function	canon_queue_T_remaining	data/queue.h	usize (const canon_queue_T*)
+function	canon_stack_T_capacity	data/stack.h	usize (const canon_stack_T*)
+function	canon_stack_T_clear	data/stack.h	void (canon_stack_T*)
+function	canon_stack_T_init	data/stack.h	void (canon_stack_T*, T*, usize)
+function	canon_stack_T_is_empty	data/stack.h	bool (const canon_stack_T*)
+function	canon_stack_T_is_full	data/stack.h	bool (const canon_stack_T*)
+function	canon_stack_T_len	data/stack.h	usize (const canon_stack_T*)
+function	canon_stack_T_peek	data/stack.h	bool (const canon_stack_T*, T*)
+function	canon_stack_T_peek_option	data/stack.h	option_T (const canon_stack_T*)
+function	canon_stack_T_pop	data/stack.h	result__Bool_Error (canon_stack_T*, T*)
+function	canon_stack_T_pop_option	data/stack.h	option_T (canon_stack_T*)
+function	canon_stack_T_push	data/stack.h	result__Bool_Error (canon_stack_T*, T)
+function	canon_stack_T_remaining	data/stack.h	usize (const canon_stack_T*)
+function	canon_vec_T_append_array	data/vec/vec_impl.h	result__Bool_Error (canon_vec_T*, const T*, usize)
+function	canon_vec_T_as_bytes	data/vec/vec.h	bytes_t (const canon_vec_T*)
+function	canon_vec_T_as_slice	data/vec/vec.h	slice_T (const canon_vec_T*)
+function	canon_vec_T_as_slice_full	data/vec/vec.h	slice_T (const canon_vec_T*)
+function	canon_vec_T_at	data/vec/vec_impl.h	T* (const canon_vec_T*, usize)
+function	canon_vec_T_capacity	data/vec/vec_impl.h	usize (const canon_vec_T*)
+function	canon_vec_T_clear	data/vec/vec_impl.h	void (canon_vec_T*)
+function	canon_vec_T_data	data/vec/vec_impl.h	T* (const canon_vec_T*)
+function	canon_vec_T_empty	data/vec/vec_impl.h	canon_vec_T (void)
+function	canon_vec_T_extend	data/vec/vec_impl.h	result__Bool_Error (canon_vec_T*, const T*, usize)
+function	canon_vec_T_extend_from_range	data/vec/vec_range.h	result__Bool_Error (canon_vec_T*, range)
+function	canon_vec_T_fill	data/vec/vec_impl.h	void (canon_vec_T*, T, usize)
+function	canon_vec_T_first	data/vec/vec_impl.h	T* (const canon_vec_T*)
+function	canon_vec_T_free	data/vec/vec_impl.h	void (canon_vec_T*)
+function	canon_vec_T_get	data/vec/vec_impl.h	bool (const canon_vec_T*, usize, T*)
+function	canon_vec_T_get_option	data/vec/vec_impl.h	OptionType (const canon_vec_T*, usize)
+function	canon_vec_T_get_unchecked	data/vec/vec_impl.h	T (const canon_vec_T*, usize)
+function	canon_vec_T_init	data/vec/vec_impl.h	canon_vec_T (T*, usize)
+function	canon_vec_T_insert	data/vec/vec_impl.h	result__Bool_Error (canon_vec_T*, usize, T)
+function	canon_vec_T_is_empty	data/vec/vec_impl.h	bool (const canon_vec_T*)
+function	canon_vec_T_is_full	data/vec/vec_impl.h	bool (const canon_vec_T*)
+function	canon_vec_T_iter_init	data/vec/vec_impl.h	canon_vec_T_iter (canon_vec_T*)
+function	canon_vec_T_iter_next	data/vec/vec_impl.h	bool (canon_vec_T_iter*, T*)
+function	canon_vec_T_last	data/vec/vec_impl.h	T* (const canon_vec_T*)
+function	canon_vec_T_len	data/vec/vec_impl.h	usize (const canon_vec_T*)
+function	canon_vec_T_pop	data/vec/vec_impl.h	result__Bool_Error (canon_vec_T*, T*)
+function	canon_vec_T_pop_option	data/vec/vec_impl.h	OptionType (canon_vec_T*)
+function	canon_vec_T_push	data/vec/vec_impl.h	result__Bool_Error (canon_vec_T*, T)
+function	canon_vec_T_push_unchecked	data/vec/vec_impl.h	void (canon_vec_T*, T)
+function	canon_vec_T_remaining	data/vec/vec_impl.h	usize (const canon_vec_T*)
+function	canon_vec_T_remove	data/vec/vec_impl.h	result__Bool_Error (canon_vec_T*, usize, T*)
+function	canon_vec_T_remove_option	data/vec/vec_impl.h	OptionType (canon_vec_T*, usize)
+function	canon_vec_T_set	data/vec/vec_impl.h	bool (canon_vec_T*, usize, T)
+function	canon_vec_T_slice_get	data/vec/vec_impl.h	T* (const canon_vec_T_slice*, usize)
+function	canon_vec_T_slice_init	data/vec/vec_impl.h	canon_vec_T_slice (canon_vec_T*, usize, usize)
+function	canon_vec_T_swap	data/vec/vec_impl.h	void (canon_vec_T*, canon_vec_T*)
+function	canon_vec_T_to_stringbuf	data/vec/vec_fmt.h	void (const canon_vec_T*, StringBuf*, const char*)
+function	canon_vec_T_to_stringbuf_cb	data/vec/vec_fmt.h	void (const canon_vec_T*, StringBuf*, void (*)( StringBuf* , T))
+function	canon_vec_T_try_push	data/vec/vec_impl.h	bool (canon_vec_T*, T)
+function	cbytes_empty	core/slice.h	cbytes_t (void)
+function	cbytes_from	core/slice.h	cbytes_t (const void*, usize)
+function	checked_add	core/primitives/checked.h	bool (usize, usize, usize*)
+function	checked_add_isize	core/primitives/checked.h	bool (isize, isize, isize*)
+function	checked_add_u16	core/primitives/checked.h	bool (u16, u16, u16*)
+function	checked_add_u32	core/primitives/checked.h	bool (u32, u32, u32*)
+function	checked_add_u64	core/primitives/checked.h	bool (u64, u64, u64*)
+function	checked_add_u8	core/primitives/checked.h	bool (u8, u8, u8*)
+function	checked_mul	core/primitives/checked.h	bool (usize, usize, usize*)
+function	checked_mul_isize	core/primitives/checked.h	bool (isize, isize, isize*)
+function	checked_mul_u16	core/primitives/checked.h	bool (u16, u16, u16*)
+function	checked_mul_u32	core/primitives/checked.h	bool (u32, u32, u32*)
+function	checked_mul_u64	core/primitives/checked.h	bool (u64, u64, u64*)
+function	checked_mul_u8	core/primitives/checked.h	bool (u8, u8, u8*)
+function	checked_sub	core/primitives/checked.h	bool (usize, usize, usize*)
+function	checked_sub_isize	core/primitives/checked.h	bool (isize, isize, isize*)
+function	checked_sub_u16	core/primitives/checked.h	bool (u16, u16, u16*)
+function	checked_sub_u32	core/primitives/checked.h	bool (u32, u32, u32*)
+function	checked_sub_u64	core/primitives/checked.h	bool (u64, u64, u64*)
+function	checked_sub_u8	core/primitives/checked.h	bool (u8, u8, u8*)
+function	contract_default_handler	core/primitives/contract.h	void (const char*, int, const char*, const char*, const char*)
+function	contract_set_handler	core/primitives/contract.h	void (contract_handler_fn)
+function	cstr_ends_with	util/str/str.h	bool (const char*, const char*)
+function	cstr_starts_with	util/str/str.h	bool (const char*, const char*)
+function	diag_clear	semantics/diag.h	void (Diag*)
+function	diag_depth	semantics/diag.h	usize (const Diag*)
+function	diag_frame_at	semantics/diag.h	const DiagFrame* (const Diag*, usize)
+function	diag_has_error	semantics/diag.h	bool (const Diag*)
+function	diag_init	semantics/diag.h	Diag (void)
+function	diag_latest	semantics/diag.h	const DiagFrame* (const Diag*)
+function	diag_latest_code	semantics/diag.h	Error (const Diag*)
+function	diag_print	semantics/diag.h	void (const Diag*, FILE*)
+function	diag_push	semantics/diag.h	bool (Diag*, const char*, usize, const char*, Error, const char*)
+function	diag_root	semantics/diag.h	const DiagFrame* (const Diag*)
+function	diag_root_code	semantics/diag.h	Error (const Diag*)
+function	dynstring_append	data/convenience/dynstring.h	bool (DynString*, const char*)
+function	dynstring_append_char	data/convenience/dynstring.h	bool (DynString*, char)
+function	dynstring_append_fmt	data/convenience/dynstring.h	bool (DynString*, const char*, ...)
+function	dynstring_append_n	data/convenience/dynstring.h	bool (DynString*, const char*, usize)
+function	dynstring_capacity	data/convenience/dynstring.h	usize (const DynString*)
+function	dynstring_clear	data/convenience/dynstring.h	void (DynString*)
+function	dynstring_ensure_capacity	data/convenience/dynstring.h	bool (DynString*, usize)
+function	dynstring_free	data/convenience/dynstring.h	void (DynString*)
+function	dynstring_from	data/convenience/dynstring.h	DynString (const char*)
+function	dynstring_init	data/convenience/dynstring.h	DynString (void)
+function	dynstring_is_empty	data/convenience/dynstring.h	bool (const DynString*)
+function	dynstring_len	data/convenience/dynstring.h	usize (const DynString*)
+function	dynstring_reserve	data/convenience/dynstring.h	bool (DynString*, usize)
+function	dynstring_shrink_to_fit	data/convenience/dynstring.h	bool (DynString*)
+function	dynstring_str	data/convenience/dynstring.h	const char* (const DynString*)
+function	dynstring_to_cstr	data/convenience/dynstring.h	char* (const DynString*)
+function	dynstring_truncate	data/convenience/dynstring.h	void (DynString*, usize)
+function	dynstring_with_capacity	data/convenience/dynstring.h	DynString (usize)
+function	dynvec_T_capacity	data/convenience/dynvec.h	usize (const dynvec_T*)
+function	dynvec_T_clear	data/convenience/dynvec.h	void (dynvec_T*)
+function	dynvec_T_data	data/convenience/dynvec.h	T* (const dynvec_T*)
+function	dynvec_T_extend	data/convenience/dynvec.h	bool (dynvec_T*, const T*, usize)
+function	dynvec_T_first	data/convenience/dynvec.h	T* (const dynvec_T*)
+function	dynvec_T_free	data/convenience/dynvec.h	void (dynvec_T*)
+function	dynvec_T_get	data/convenience/dynvec.h	bool (const dynvec_T*, usize, T*)
+function	dynvec_T_get_unchecked	data/convenience/dynvec.h	T (const dynvec_T*, usize)
+function	dynvec_T_grow	data/convenience/dynvec.h	bool (dynvec_T*, usize)
+function	dynvec_T_init	data/convenience/dynvec.h	dynvec_T (void)
+function	dynvec_T_insert	data/convenience/dynvec.h	bool (dynvec_T*, usize, T)
+function	dynvec_T_is_empty	data/convenience/dynvec.h	bool (const dynvec_T*)
+function	dynvec_T_last	data/convenience/dynvec.h	T* (const dynvec_T*)
+function	dynvec_T_len	data/convenience/dynvec.h	usize (const dynvec_T*)
+function	dynvec_T_pop	data/convenience/dynvec.h	bool (dynvec_T*, T*)
+function	dynvec_T_push	data/convenience/dynvec.h	bool (dynvec_T*, T)
+function	dynvec_T_remove	data/convenience/dynvec.h	bool (dynvec_T*, usize, T*)
+function	dynvec_T_reserve	data/convenience/dynvec.h	bool (dynvec_T*, usize)
+function	dynvec_T_set	data/convenience/dynvec.h	bool (dynvec_T*, usize, T)
+function	dynvec_T_shrink_to_fit	data/convenience/dynvec.h	bool (dynvec_T*)
+function	dynvec_T_with_capacity	data/convenience/dynvec.h	dynvec_T (usize)
+function	error_code	semantics/error.h	int (Error)
+function	error_in_range	semantics/error.h	bool (Error)
+function	error_is_ok	semantics/error.h	bool (Error)
+function	error_message	semantics/error.h	const char* (Error)
+function	file_exists	util/file.h	bool (const char*)
+function	file_read_all	util/file.h	option_charp (const char*, Arena*)
+function	file_read_all_arena	util/file.h	option_charp (const char*, Arena*)
+function	file_write_all	util/file.h	result_usize_Error (const char*, const char*)
+function	file_write_all_atomic	util/file.h	result_usize_Error (const char*, const char*)
+function	fn_alloc	data/vec/vec_impl.h	canon_vec_T (usize)
+function	hashmap_buffer_size	data/hashmap/hashmap_impl.h	usize (usize)
+function	hashmap_capacity	data/hashmap/hashmap_impl.h	usize (const hashmap*)
+function	hashmap_clear	data/hashmap/hashmap_impl.h	void (hashmap*)
+function	hashmap_collect_keys	data/hashmap/hashmap_range.h	result__Bool_Error (const hashmap*, vec_KEY*)
+function	hashmap_collect_values	data/hashmap/hashmap_range.h	result__Bool_Error (const hashmap*, vec_VAL*)
+function	hashmap_contains_key	data/hashmap/hashmap_impl.h	bool (const hashmap*, const hm_key_t*)
+function	hashmap_get	data/hashmap/hashmap_impl.h	option_hm_val_t (const hashmap*, const hm_key_t*)
+function	hashmap_get_or_null	data/hashmap/hashmap_impl.h	hm_val_t* (hashmap*, const hm_key_t*)
+function	hashmap_init	data/hashmap/hashmap_impl.h	result__Bool_Error (hashmap*, bytes_t, usize, void*)
+function	hashmap_insert	data/hashmap/hashmap_impl.h	result__Bool_Error (hashmap*, const hm_key_t*, const hm_val_t*)
+function	hashmap_is_empty	data/hashmap/hashmap_impl.h	bool (const hashmap*)
+function	hashmap_iter_next	data/hashmap/hashmap_impl.h	bool (const hashmap*, usize*, const hm_key_t* *, const hm_val_t* *)
+function	hashmap_len	data/hashmap/hashmap_impl.h	usize (const hashmap*)
+function	hashmap_load_factor	data/hashmap/hashmap_impl.h	f64 (const hashmap*)
+function	hashmap_remove	data/hashmap/hashmap_impl.h	result_hm_val_t_Error (hashmap*, const hm_key_t*)
+function	hashmap_to_stringbuf	data/hashmap/hashmap_fmt.h	bool (StringBuf*, const hashmap*)
+function	intern_count	util/str/intern.h	usize (const InternPool*)
+function	intern_equals	util/str/intern.h	bool (str_view_t, str_view_t)
+function	intern_load_factor	util/str/intern.h	f64 (const InternPool*)
+function	intern_pool_init	util/str/intern.h	bool (InternPool*, Arena*, usize)
+function	intern_string	util/str/intern.h	str_view_t (InternPool*, const char*)
+function	is_aligned	core/primitives/ptr.h	bool (usize, usize)
+function	is_power_of_two	core/primitives/ptr.h	bool (usize)
+function	log_fmt	util/log/log.h	result_bool_Error (log_level, const char*, ...)
+function	log_fmt_to	util/log/log.h	result_bool_Error (FILE*, log_level, const char*, ...)
+function	log_msg	util/log/log.h	result_bool_Error (log_level, const char*)
+function	log_to	util/log/log.h	result_bool_Error (FILE*, log_level, const char*)
+function	log_vfmt_to	util/log/log.h	result_bool_Error (FILE*, log_level, const char*, va_list)
+function	mem_align	core/memory.h	usize (usize)
+function	mem_align_to	core/memory.h	usize (usize, usize)
+function	mem_alloc	core/memory.h	void* (usize)
+function	mem_compare	core/memory.h	int (const void*, const void*, usize)
+function	mem_copy	core/memory.h	void (void*, const void*, usize)
+function	mem_copy_bytes	core/memory.h	usize (bytes_t, cbytes_t)
+function	mem_equal	core/memory.h	bool (const void*, const void*, usize)
+function	mem_equal_bytes	core/memory.h	bool (cbytes_t, cbytes_t)
+function	mem_free	core/memory.h	void (void*)
+function	mem_get_alignment	core/memory.h	usize (const void*)
+function	mem_is_aligned	core/memory.h	bool (const void*, usize)
+function	mem_is_all	core/memory.h	bool (const void*, int, usize)
+function	mem_is_power_of_two	core/memory.h	bool (usize)
+function	mem_is_zero	core/memory.h	bool (const void*, usize)
+function	mem_is_zero_bytes	core/memory.h	bool (cbytes_t)
+function	mem_move	core/memory.h	void (void*, const void*, usize)
+function	mem_move_bytes	core/memory.h	usize (bytes_t, cbytes_t)
+function	mem_regions_overlap	core/memory.h	bool (const void*, const void*, usize)
+function	mem_secure_zero	core/memory.h	void (void*, usize)
+function	mem_secure_zero_bytes	core/memory.h	void (bytes_t)
+function	mem_set	core/memory.h	void (void*, int, usize)
+function	mem_set_bytes	core/memory.h	void (bytes_t, int)
+function	mem_swap	core/memory.h	void (void*, void*, usize)
+function	mem_swap_buf	core/memory.h	void (void*, void*, usize, void*, usize)
+function	mem_zero	core/memory.h	void (void*, usize)
+function	mem_zero_bytes	core/memory.h	void (bytes_t)
+function	owned_T_borrow	core/ownership.h	T* (const owned_T*)
+function	owned_T_drop	core/ownership.h	void (owned_T*, void (*)(T* ))
+function	owned_T_is_valid	core/ownership.h	bool (const owned_T*)
+function	owned_T_unwrap	core/ownership.h	T* (owned_T*)
+function	owned_T_wrap	core/ownership.h	owned_T (T*)
+function	parse_f64	util/parse.h	result_f64_Error (const char*, const char* *)
+function	parse_i64	util/parse.h	result_i64_Error (const char*, const char* *)
+function	parse_skip_ws	util/parse.h	const char* (const char*)
+function	parse_u64	util/parse.h	result_u64_Error (const char*, const char* *)
+function	pool_alloc	core/pool.h	void* (Pool*)
+function	pool_alloc_zero	core/pool.h	void* (Pool*)
+function	pool_as_bytes	core/pool.h	bytes_t (const Pool*)
+function	pool_capacity	core/pool.h	usize (const Pool*)
+function	pool_get	core/pool.h	void* (const Pool*, usize)
+function	pool_get_const	core/pool.h	const void* (const Pool*, usize)
+function	pool_init	core/pool.h	bool (Pool*, Arena*, usize, usize)
+function	pool_is_empty	core/pool.h	bool (const Pool*)
+function	pool_is_full	core/pool.h	bool (const Pool*)
+function	pool_memory_reserved	core/pool.h	usize (const Pool*)
+function	pool_memory_used	core/pool.h	usize (const Pool*)
+function	pool_object_size	core/pool.h	usize (const Pool*)
+function	pool_remaining	core/pool.h	usize (const Pool*)
+function	pool_reserved_bytes	core/pool.h	bytes_t (const Pool*)
+function	pool_reset	core/pool.h	void (Pool*)
+function	pool_reset_secure	core/pool.h	void (Pool*)
+function	pool_try_alloc	core/pool.h	bool (Pool*, void* *)
+function	pool_try_alloc_zero	core/pool.h	bool (Pool*, void* *)
+function	pool_used	core/pool.h	usize (const Pool*)
+function	pq_T_as_bytes	data/priority_queue.h	bytes_t (const pq_T*)
+function	pq_T_capacity	data/priority_queue.h	usize (const pq_T*)
+function	pq_T_heapify	data/priority_queue.h	void (pq_T*, usize)
+function	pq_T_init	data/priority_queue.h	void (pq_T*, T*, usize, algo_cmp_fn, void*)
+function	pq_T_is_empty	data/priority_queue.h	bool (const pq_T*)
+function	pq_T_is_full	data/priority_queue.h	bool (const pq_T*)
+function	pq_T_len	data/priority_queue.h	usize (const pq_T*)
+function	pq_T_peek	data/priority_queue.h	bool (const pq_T*, T*)
+function	pq_T_peek_option	data/priority_queue.h	option_T (const pq_T*)
+function	pq_T_pop	data/priority_queue.h	bool (pq_T*, T*)
+function	pq_T_pop_option	data/priority_queue.h	option_T (pq_T*)
+function	pq_T_push	data/priority_queue.h	bool (pq_T*, T)
+function	pq_T_push_result	data/priority_queue.h	result__Bool_Error (pq_T*, T)
+function	pq_T_remaining	data/priority_queue.h	usize (const pq_T*)
+function	pq_T_remove_at	data/priority_queue.h	bool (pq_T*, usize)
+function	pq_T_remove_at_result	data/priority_queue.h	result__Bool_Error (pq_T*, usize)
+function	pq_as_bytes	data/priority_queue.h	bytes_t (const PriorityQueue*)
+function	pq_capacity	data/priority_queue.h	usize (const PriorityQueue*)
+function	pq_heapify	data/priority_queue.h	void (PriorityQueue*, usize)
+function	pq_init	data/priority_queue.h	void (PriorityQueue*, void*, usize, usize, algo_cmp_fn, void*)
+function	pq_is_empty	data/priority_queue.h	bool (const PriorityQueue*)
+function	pq_is_full	data/priority_queue.h	bool (const PriorityQueue*)
+function	pq_left_child	data/priority_queue.h	usize (usize)
+function	pq_len	data/priority_queue.h	usize (const PriorityQueue*)
+function	pq_parent	data/priority_queue.h	usize (usize)
+function	pq_peek	data/priority_queue.h	bool (const PriorityQueue*, void*)
+function	pq_peek_raw	data/priority_queue.h	const void* (const PriorityQueue*)
+function	pq_pop	data/priority_queue.h	bool (PriorityQueue*, void*)
+function	pq_pop_raw	data/priority_queue.h	bool (PriorityQueue*, void*)
+function	pq_push	data/priority_queue.h	bool (PriorityQueue*, const void*)
+function	pq_push_result	data/priority_queue.h	result__Bool_Error (PriorityQueue*, const void*)
+function	pq_remaining	data/priority_queue.h	usize (const PriorityQueue*)
+function	pq_remove_at	data/priority_queue.h	bool (PriorityQueue*, usize)
+function	pq_remove_at_result	data/priority_queue.h	result__Bool_Error (PriorityQueue*, usize)
+function	pq_right_child	data/priority_queue.h	usize (usize)
+function	pq_sift_down	data/priority_queue.h	void (PriorityQueue*, usize)
+function	pq_sift_up	data/priority_queue.h	void (PriorityQueue*, usize)
+function	pq_swap	data/priority_queue.h	void (PriorityQueue*, usize, usize)
+function	ptr_align_down	core/primitives/ptr.h	void* (void*, usize)
+function	ptr_align_padding	core/primitives/ptr.h	usize (const void*, usize)
+function	ptr_align_up	core/primitives/ptr.h	void* (void*, usize)
+function	ptr_diff	core/primitives/ptr.h	isize (const void*, const void*)
+function	ptr_elem	core/primitives/ptr.h	void* (void*, usize, usize)
+function	ptr_elem_const	core/primitives/ptr.h	const void* (const void*, usize, usize)
+function	ptr_in_range	core/primitives/ptr.h	bool (const void*, const void*, const void*)
+function	ptr_is_aligned	core/primitives/ptr.h	bool (const void*, usize)
+function	ptr_is_valid	core/primitives/ptr.h	bool (const void*)
+function	ptr_offset	core/primitives/ptr.h	void* (void*, usize)
+function	ptr_offset_const	core/primitives/ptr.h	const void* (const void*, usize)
+function	ptr_or	core/primitives/ptr.h	void* (void*, void*)
+function	ptr_or_const	core/primitives/ptr.h	const void* (const void*, const void*)
+function	ptr_range_in_range	core/primitives/ptr.h	bool (const void*, usize, const void*, const void*)
+function	ptr_retreat	core/primitives/ptr.h	void* (void*, usize)
+function	ptr_span	core/primitives/ptr.h	usize (const void*, const void*)
+function	random_bool	util/random.h	bool (Random*)
+function	random_f32_range	util/random.h	f32 (Random*, f32, f32)
+function	random_f64	util/random.h	f64 (Random*)
+function	random_f64_range	util/random.h	f64 (Random*, f64, f64)
+function	random_i32_range	util/random.h	i32 (Random*, i32, i32)
+function	random_range	util/random.h	u32 (Random*, u32)
+function	random_seed	util/random.h	void (Random*, u64, u64)
+function	random_u32	util/random.h	u32 (Random*)
+function	range_downfrom	data/range.h	range (isize)
+function	range_downto	data/range.h	range (isize, isize)
+function	range_from_to	data/range.h	range (isize, isize)
+function	range_has_next	data/range.h	bool (const range*)
+function	range_is_empty	data/range.h	bool (const range*)
+function	range_is_valid	data/range.h	bool (const range*)
+function	range_len	data/range.h	usize (const range*)
+function	range_make	data/range.h	range (isize, isize, isize)
+function	range_next	data/range.h	isize (range*)
+function	range_peek	data/range.h	bool (const range*, isize*)
+function	range_peek_option	data/range.h	option_isize (const range*)
+function	range_remaining	data/range.h	usize (const range*)
+function	range_reset	data/range.h	void (range*, isize)
+function	range_skip	data/range.h	void (range*, usize)
+function	range_upto	data/range.h	range (isize)
+function	region_assert_borrow_valid	core/region.h	void (const Region*, region_id_t)
+function	region_assert_open	core/region.h	void (const Region*)
+function	region_attach_arena	core/region.h	void (Region*, Arena*)
+function	region_begin	core/region.h	void (Region*)
+function	region_end	core/region.h	void (Region*)
+function	region_has_parent	core/region.h	bool (const Region*)
+function	region_hook_count	core/region.h	usize (const Region*)
+function	region_id	core/region.h	region_id_t (const Region*)
+function	region_is_open	core/region.h	bool (const Region*)
+function	region_register	core/region.h	bool (Region*, void (*)(void* ctx), void*)
+function	region_set_parent	core/region.h	void (Region*, Region*)
+function	result_bool_Error_err	util/log/log.h	result_bool_Error (Error)
+function	result_bool_Error_is_err	util/log/log.h	bool (result_bool_Error)
+function	result_bool_Error_is_ok	util/log/log.h	bool (result_bool_Error)
+function	result_bool_Error_ok	util/log/log.h	result_bool_Error (bool)
+function	result_bool_Error_unwrap	util/log/log.h	bool (result_bool_Error)
+function	result_bool_Error_unwrap_err	util/log/log.h	Error (result_bool_Error)
+function	slice_T_as_bytes	core/slice.h	bytes_t (slice_T)
+function	slice_T_as_cbytes	core/slice.h	cbytes_t (slice_T)
+function	slice_T_at	core/slice.h	T* (slice_T, usize)
+function	slice_T_empty	core/slice.h	slice_T (void)
+function	slice_T_first	core/slice.h	T* (slice_T)
+function	slice_T_from	core/slice.h	slice_T (T*, usize)
+function	slice_T_get	core/slice.h	bool (slice_T, usize, T*)
+function	slice_T_get_unchecked	core/slice.h	T (slice_T, usize)
+function	slice_T_is_empty	core/slice.h	bool (slice_T)
+function	slice_T_last	core/slice.h	T* (slice_T)
+function	slice_T_len	core/slice.h	usize (slice_T)
+function	slice_T_skip	core/slice.h	slice_T (slice_T, usize)
+function	slice_T_slice	core/slice.h	slice_T (slice_T, usize, usize)
+function	slice_T_take	core/slice.h	slice_T (slice_T, usize)
+function	smallvec_T_as_vec	data/convenience/smallvec.h	canon_vec_T (smallvec_T*)
+function	smallvec_T_capacity	data/convenience/smallvec.h	usize (const smallvec_T*)
+function	smallvec_T_clear	data/convenience/smallvec.h	void (smallvec_T*)
+function	smallvec_T_data	data/convenience/smallvec.h	T* (const smallvec_T*)
+function	smallvec_T_extend	data/convenience/smallvec.h	bool (smallvec_T*, const T*, usize)
+function	smallvec_T_first	data/convenience/smallvec.h	T* (const smallvec_T*)
+function	smallvec_T_free	data/convenience/smallvec.h	void (smallvec_T*)
+function	smallvec_T_get	data/convenience/smallvec.h	bool (const smallvec_T*, usize, T*)
+function	smallvec_T_get_unchecked	data/convenience/smallvec.h	T (const smallvec_T*, usize)
+function	smallvec_T_init	data/convenience/smallvec.h	smallvec_T (void)
+function	smallvec_T_init_arena	data/convenience/smallvec.h	smallvec_T (Arena*)
+function	smallvec_T_insert	data/convenience/smallvec.h	bool (smallvec_T*, usize, T)
+function	smallvec_T_is_empty	data/convenience/smallvec.h	bool (const smallvec_T*)
+function	smallvec_T_last	data/convenience/smallvec.h	T* (const smallvec_T*)
+function	smallvec_T_len	data/convenience/smallvec.h	usize (const smallvec_T*)
+function	smallvec_T_pop	data/convenience/smallvec.h	bool (smallvec_T*, T*)
+function	smallvec_T_push	data/convenience/smallvec.h	bool (smallvec_T*, T)
+function	smallvec_T_remove	data/convenience/smallvec.h	bool (smallvec_T*, usize, T*)
+function	smallvec_T_spill	data/convenience/smallvec.h	bool (smallvec_T*, usize)
+function	smallvec_T_using_inline	data/convenience/smallvec.h	bool (const smallvec_T*)
+function	stopwatch_elapsed_ms	util/time.h	u64 (const Stopwatch*)
+function	stopwatch_elapsed_ns	util/time.h	u64 (const Stopwatch*)
+function	stopwatch_elapsed_sec	util/time.h	f64 (const Stopwatch*)
+function	stopwatch_elapsed_us	util/time.h	u64 (const Stopwatch*)
+function	stopwatch_start	util/time.h	void (Stopwatch*)
+function	str_alloc_concat	util/str/str.h	option_charp (const char*, const char*)
+function	str_alloc_copy	util/str/str.h	option_charp (const char*)
+function	str_alloc_join	util/str/str_join.h	option_charp (const char* const*, usize, const char*)
+function	str_alloc_sub	util/str/str.h	option_charp (const char*, usize, usize)
+function	str_as_bytes	core/slice.h	cbytes_t (str_t)
+function	str_compare	util/str/str.h	int (const char*, const char*)
+function	str_concat_into	util/str/str.h	bool (char*, usize, const char*, const char*)
+function	str_copy_into	util/str/str.h	bool (char*, usize, const char*)
+function	str_empty	core/slice.h	str_t (void)
+function	str_ends_with	core/slice.h	bool (str_t, str_t)
+function	str_equal	core/slice.h	bool (str_t, str_t)
+function	str_equals	util/str/str.h	bool (const char*, const char*)
+function	str_free	util/str/str.h	void (char*)
+function	str_from	core/slice.h	str_t (const char*, usize)
+function	str_from_cstr	core/slice.h	str_t (const char*)
+function	str_is_empty	core/slice.h	bool (str_t)
+function	str_join	util/str/str_join.h	bool (char*, usize, const char* const*, usize, const char*)
+function	str_len	util/str/str.h	usize (const char*)
+function	str_ncompare	util/str/str.h	int (const char*, const char*, usize)
+function	str_rejoin	util/str/str_join.h	bool (const char*, char, const char* *, usize, char*, usize, char*, usize, const char*)
+function	str_skip	core/slice.h	str_t (str_t, usize)
+function	str_slice	core/slice.h	str_t (str_t, usize, usize)
+function	str_split	util/str/str_split.h	usize (const char*, char, const char* *, usize)
+function	str_split_keep_empty	util/str/str_split.h	usize (const char*, char, const char* *, usize)
+function	str_split_to_parts	util/str/str_join.h	usize (const char*, char, const char* *, usize, char*, usize)
+function	str_starts_with	core/slice.h	bool (str_t, str_t)
+function	str_take	core/slice.h	str_t (str_t, usize)
+function	str_trim_char_inplace	util/str/str_split.h	char* (char*, char)
+function	str_trim_whitespace_inplace	util/str/str_split.h	char* (char*)
+function	str_view_compare	util/str/str_view.h	int (str_view_t, str_view_t)
+function	str_view_contains_char	util/str/str_view.h	bool (str_view_t, char)
+function	str_view_empty	util/str/str_view.h	str_view_t (void)
+function	str_view_ends_with	util/str/str_view.h	bool (str_view_t, str_view_t)
+function	str_view_ends_with_cstr	util/str/str_view.h	bool (str_view_t, const char*)
+function	str_view_equals	util/str/str_view.h	bool (str_view_t, str_view_t)
+function	str_view_equals_cstr	util/str/str_view.h	bool (str_view_t, const char*)
+function	str_view_find_char	util/str/str_view.h	usize (str_view_t, char)
+function	str_view_from	util/str/str_view.h	str_view_t (const char*)
+function	str_view_from_len	util/str/str_view.h	str_view_t (const char*, usize)
+function	str_view_has_data	util/str/str_view.h	bool (str_view_t)
+function	str_view_is_empty	util/str/str_view.h	bool (str_view_t)
+function	str_view_is_null	util/str/str_view.h	bool (str_view_t)
+function	str_view_len	util/str/str_view.h	usize (str_view_t)
+function	str_view_null	util/str/str_view.h	str_view_t (void)
+function	str_view_prefix	util/str/str_view.h	str_view_t (str_view_t, usize)
+function	str_view_starts_with	util/str/str_view.h	bool (str_view_t, str_view_t)
+function	str_view_starts_with_cstr	util/str/str_view.h	bool (str_view_t, const char*)
+function	str_view_sub	util/str/str_view.h	str_view_t (str_view_t, usize, usize)
+function	str_view_suffix	util/str/str_view.h	str_view_t (str_view_t, usize)
+function	str_view_to_cstr	util/str/str_view.h	bool (str_view_t, char*, usize)
+function	stringbuf_append	data/stringbuf.h	bool (StringBuf*, const char*)
+function	stringbuf_append_char	data/stringbuf.h	bool (StringBuf*, char)
+function	stringbuf_append_fmt	data/stringbuf.h	bool (StringBuf*, const char*, ...)
+function	stringbuf_append_fmt_va	data/stringbuf.h	bool (StringBuf*, const char*, va_list)
+function	stringbuf_append_n	data/stringbuf.h	bool (StringBuf*, const char*, usize)
+function	stringbuf_append_str	data/stringbuf.h	bool (StringBuf*, str_t)
+function	stringbuf_as_bytes	data/stringbuf.h	bytes_t (const StringBuf*)
+function	stringbuf_as_str	data/stringbuf.h	str_t (const StringBuf*)
+function	stringbuf_buffer_bytes	data/stringbuf.h	bytes_t (const StringBuf*)
+function	stringbuf_capacity	data/stringbuf.h	usize (const StringBuf*)
+function	stringbuf_clear	data/stringbuf.h	void (StringBuf*)
+function	stringbuf_init_arena	data/stringbuf.h	bool (StringBuf*, Arena*, usize)
+function	stringbuf_init_buffer	data/stringbuf.h	void (StringBuf*, char*, usize)
+function	stringbuf_is_arena_backed	data/stringbuf.h	bool (const StringBuf*)
+function	stringbuf_is_empty	data/stringbuf.h	bool (const StringBuf*)
+function	stringbuf_is_full	data/stringbuf.h	bool (const StringBuf*)
+function	stringbuf_len	data/stringbuf.h	usize (const StringBuf*)
+function	stringbuf_remaining	data/stringbuf.h	usize (const StringBuf*)
+function	stringbuf_str	data/stringbuf.h	const char* (const StringBuf*)
+function	stringbuf_truncate	data/stringbuf.h	void (StringBuf*, usize)
+header	algo/any_all/any_all.h	algo/any_all/any_all.h
+header	algo/any_all/any_all_decl.h	algo/any_all/any_all_decl.h
+header	algo/any_all/any_all_defn.h	algo/any_all/any_all_defn.h
+header	algo/any_all/any_all_impl.h	algo/any_all/any_all_impl.h
+header	algo/any_all/any_all_mangle.h	algo/any_all/any_all_mangle.h
+header	algo/filter/filter.h	algo/filter/filter.h
+header	algo/filter/filter_decl.h	algo/filter/filter_decl.h
+header	algo/filter/filter_defn.h	algo/filter/filter_defn.h
+header	algo/filter/filter_impl.h	algo/filter/filter_impl.h
+header	algo/filter/filter_mangle.h	algo/filter/filter_mangle.h
+header	algo/find/find.h	algo/find/find.h
+header	algo/find/find_decl.h	algo/find/find_decl.h
+header	algo/find/find_defn.h	algo/find/find_defn.h
+header	algo/find/find_impl.h	algo/find/find_impl.h
+header	algo/find/find_mangle.h	algo/find/find_mangle.h
+header	algo/fold/fold.h	algo/fold/fold.h
+header	algo/fold/fold_decl.h	algo/fold/fold_decl.h
+header	algo/fold/fold_defn.h	algo/fold/fold_defn.h
+header	algo/fold/fold_impl.h	algo/fold/fold_impl.h
+header	algo/fold/fold_mangle.h	algo/fold/fold_mangle.h
+header	algo/map/map.h	algo/map/map.h
+header	algo/map/map_decl.h	algo/map/map_decl.h
+header	algo/map/map_defn.h	algo/map/map_defn.h
+header	algo/map/map_impl.h	algo/map/map_impl.h
+header	algo/map/map_mangle.h	algo/map/map_mangle.h
+header	algo/reverse/reverse.h	algo/reverse/reverse.h
+header	algo/reverse/reverse_decl.h	algo/reverse/reverse_decl.h
+header	algo/reverse/reverse_defn.h	algo/reverse/reverse_defn.h
+header	algo/reverse/reverse_impl.h	algo/reverse/reverse_impl.h
+header	algo/reverse/reverse_mangle.h	algo/reverse/reverse_mangle.h
+header	algo/search/search.h	algo/search/search.h
+header	algo/search/search_decl.h	algo/search/search_decl.h
+header	algo/search/search_defn.h	algo/search/search_defn.h
+header	algo/search/search_impl.h	algo/search/search_impl.h
+header	algo/search/search_mangle.h	algo/search/search_mangle.h
+header	algo/sort/sort.h	algo/sort/sort.h
+header	algo/sort/sort_decl.h	algo/sort/sort_decl.h
+header	algo/sort/sort_defn.h	algo/sort/sort_defn.h
+header	algo/sort/sort_impl.h	algo/sort/sort_impl.h
+header	algo/sort/sort_mangle.h	algo/sort/sort_mangle.h
+header	algo/unique/unique.h	algo/unique/unique.h
+header	algo/unique/unique_decl.h	algo/unique/unique_decl.h
+header	algo/unique/unique_defn.h	algo/unique/unique_defn.h
+header	algo/unique/unique_impl.h	algo/unique/unique_impl.h
+header	algo/unique/unique_mangle.h	algo/unique/unique_mangle.h
+header	core/arena.h	core/arena.h
+header	core/memory.h	core/memory.h
+header	core/ownership.h	core/ownership.h
+header	core/pool.h	core/pool.h
+header	core/primitives/bits.h	core/primitives/bits.h
+header	core/primitives/checked.h	core/primitives/checked.h
+header	core/primitives/compare.h	core/primitives/compare.h
+header	core/primitives/contract.h	core/primitives/contract.h
+header	core/primitives/limits.h	core/primitives/limits.h
+header	core/primitives/ptr.h	core/primitives/ptr.h
+header	core/primitives/types.h	core/primitives/types.h
+header	core/region.h	core/region.h
+header	core/scope.h	core/scope.h
+header	core/slice.h	core/slice.h
+header	data/array.h	data/array.h
+header	data/bitset.h	data/bitset.h
+header	data/convenience/dynstring.h	data/convenience/dynstring.h
+header	data/convenience/dynvec.h	data/convenience/dynvec.h
+header	data/convenience/smallvec.h	data/convenience/smallvec.h
+header	data/deque/deque.h	data/deque/deque.h
+header	data/deque/deque_decl.h	data/deque/deque_decl.h
+header	data/deque/deque_defn.h	data/deque/deque_defn.h
+header	data/deque/deque_impl.h	data/deque/deque_impl.h
+header	data/deque/deque_mangle.h	data/deque/deque_mangle.h
+header	data/hashmap/hashmap.h	data/hashmap/hashmap.h
+header	data/hashmap/hashmap_decl.h	data/hashmap/hashmap_decl.h
+header	data/hashmap/hashmap_defn.h	data/hashmap/hashmap_defn.h
+header	data/hashmap/hashmap_fmt.h	data/hashmap/hashmap_fmt.h
+header	data/hashmap/hashmap_impl.h	data/hashmap/hashmap_impl.h
+header	data/hashmap/hashmap_mangle.h	data/hashmap/hashmap_mangle.h
+header	data/hashmap/hashmap_range.h	data/hashmap/hashmap_range.h
+header	data/priority_queue.h	data/priority_queue.h
+header	data/queue.h	data/queue.h
+header	data/range.h	data/range.h
+header	data/stack.h	data/stack.h
+header	data/stringbuf.h	data/stringbuf.h
+header	data/vec/vec.h	data/vec/vec.h
+header	data/vec/vec_decl.h	data/vec/vec_decl.h
+header	data/vec/vec_defn.h	data/vec/vec_defn.h
+header	data/vec/vec_fmt.h	data/vec/vec_fmt.h
+header	data/vec/vec_impl.h	data/vec/vec_impl.h
+header	data/vec/vec_mangle.h	data/vec/vec_mangle.h
+header	data/vec/vec_range.h	data/vec/vec_range.h
+header	semantics/borrow.h	semantics/borrow.h
+header	semantics/diag.h	semantics/diag.h
+header	semantics/error.h	semantics/error.h
+header	semantics/option/option.h	semantics/option/option.h
+header	semantics/option/option_decl.h	semantics/option/option_decl.h
+header	semantics/option/option_defn.h	semantics/option/option_defn.h
+header	semantics/option/option_impl.h	semantics/option/option_impl.h
+header	semantics/option/option_mangle.h	semantics/option/option_mangle.h
+header	semantics/result/result.h	semantics/result/result.h
+header	semantics/result/result_decl.h	semantics/result/result_decl.h
+header	semantics/result/result_defn.h	semantics/result/result_defn.h
+header	semantics/result/result_impl.h	semantics/result/result_impl.h
+header	semantics/result/result_mangle.h	semantics/result/result_mangle.h
+header	util/file.h	util/file.h
+header	util/log/log.h	util/log/log.h
+header	util/log/log_macros.h	util/log/log_macros.h
+header	util/parse.h	util/parse.h
+header	util/random.h	util/random.h
+header	util/str/intern.h	util/str/intern.h
+header	util/str/str.h	util/str/str.h
+header	util/str/str_join.h	util/str/str_join.h
+header	util/str/str_split.h	util/str/str_split.h
+header	util/str/str_view.h	util/str/str_view.h
+header	util/time.h	util/time.h
+macro	ALGO_ALL_SLICE_FN	algo/any_all/any_all_mangle.h	1
+macro	ALGO_ALL_TYPED	algo/any_all/any_all.h	5
+macro	ALGO_ANY_SLICE_FN	algo/any_all/any_all_mangle.h	1
+macro	ALGO_ANY_TYPED	algo/any_all/any_all.h	5
+macro	ALGO_BINARY_SEARCH_SLICE_FN	algo/search/search_mangle.h	1
+macro	ALGO_BINARY_SEARCH_TYPED	algo/search/search.h	6
+macro	ALGO_EQUAL_RANGE_SLICE_FN	algo/search/search_mangle.h	1
+macro	ALGO_EQUAL_RANGE_TYPED	algo/search/search.h	7
+macro	ALGO_FILTER_SLICE_FN	algo/filter/filter_mangle.h	1
+macro	ALGO_FILTER_TYPED	algo/filter/filter.h	7
+macro	ALGO_FIND_INDEX_SLICE_FN	algo/find/find_mangle.h	1
+macro	ALGO_FIND_SLICE_FN	algo/find/find_mangle.h	1
+macro	ALGO_FIND_SORTED_SLICE_FN	algo/search/search_mangle.h	1
+macro	ALGO_FIND_SORTED_TYPED	algo/search/search.h	6
+macro	ALGO_FIND_TYPED	algo/find/find.h	7
+macro	ALGO_FOLD	algo/fold/fold.h	6
+macro	ALGO_FOLD_RESULT	algo/fold/fold.h	6
+macro	ALGO_FOLD_RESULT_SLICE_FN	algo/fold/fold_mangle.h	1
+macro	ALGO_FOLD_RESULT_VEC	algo/fold/fold.h	5
+macro	ALGO_FOLD_SLICE_FN	algo/fold/fold_mangle.h	1
+macro	ALGO_FOLD_VEC	algo/fold/fold.h	5
+macro	ALGO_IS_PALINDROME_SLICE_FN	algo/reverse/reverse_mangle.h	1
+macro	ALGO_IS_PALINDROME_TYPED	algo/reverse/reverse.h	5
+macro	ALGO_IS_SORTED_SLICE_FN	algo/sort/sort_mangle.h	1
+macro	ALGO_IS_SORTED_TYPED	algo/sort/sort.h	5
+macro	ALGO_LOWER_BOUND_SLICE_FN	algo/search/search_mangle.h	1
+macro	ALGO_LOWER_BOUND_TYPED	algo/search/search.h	6
+macro	ALGO_MAP_INPLACE_SLICE_FN	algo/map/map_mangle.h	1
+macro	ALGO_MAP_INPLACE_TYPED	algo/map/map.h	4
+macro	ALGO_MAP_SLICE_FN	algo/map/map_mangle.h	2
+macro	ALGO_MAP_TYPED	algo/map/map.h	6
+macro	ALGO_REVERSE_SLICE_FN	algo/reverse/reverse_mangle.h	1
+macro	ALGO_REVERSE_SWAP_BUF_SIZE	algo/reverse/reverse_mangle.h	256
+macro	ALGO_REVERSE_TYPED	algo/reverse/reverse.h	3
+macro	ALGO_SORT_SLICE_FN	algo/sort/sort_mangle.h	1
+macro	ALGO_SORT_STACK_TEMP_MAX	algo/sort/sort_mangle.h	128
+macro	ALGO_SORT_SWAP_BUF_SIZE	algo/sort/sort_mangle.h	256
+macro	ALGO_SORT_TYPED	algo/sort/sort.h	5
+macro	ALGO_UNIQUE_SLICE_FN	algo/unique/unique_mangle.h	1
+macro	ALGO_UNIQUE_TYPED	algo/unique/unique.h	5
+macro	ALGO_UPPER_BOUND_SLICE_FN	algo/search/search_mangle.h	1
+macro	ALGO_UPPER_BOUND_TYPED	algo/search/search.h	6
+macro	ALIGNAS	core/primitives/ptr.h	1
+macro	ALIGN_MAX	core/primitives/ptr.h	2
+macro	ALIGN_OF	core/primitives/ptr.h	1
+macro	ARRAY_FOR	data/array.h	4
+macro	ARRAY_FOR_PTR	data/array.h	4
+macro	BITSET_BITS_PER_WORD	data/bitset.h	64
+macro	BITSET_FOR_EACH	data/bitset.h	2
+macro	BITSET_NPOS	data/bitset.h
+macro	BITSET_WORD_COUNT	data/bitset.h	1
+macro	CACHE_ALIGNED	core/primitives/ptr.h
+macro	CANON_ALIGN_MAX	core/primitives/limits.h	2
+macro	CANON_ARENA_MAX_SIZE	core/primitives/limits.h
+macro	CANON_ATOMIC_ALIGN	core/primitives/limits.h	16
+macro	CANON_BITS_GNUC	core/primitives/bits.h	0 or 1
+macro	CANON_BITS_MSVC	core/primitives/bits.h	0 or 1
+macro	CANON_BITS_PER_BYTE	core/primitives/limits.h	8
+macro	CANON_CACHE_LINE	core/primitives/limits.h	64
+macro	CANON_C_DEFINE_OPTION	semantics/option/option.h	1
+macro	CANON_C_DEFINE_RESULT	semantics/result/result.h	2
+macro	CANON_DEFAULT_ALIGN	core/primitives/limits.h	16
+macro	CANON_DEQUE_MAX_CAPACITY	data/deque/deque_impl.h
+macro	CANON_DROP	core/ownership.h	2
+macro	CANON_DROP_IF	core/ownership.h	2
+macro	CANON_GB	core/primitives/limits.h
+macro	CANON_GROWTH_FACTOR_DENOM	core/primitives/limits.h	2
+macro	CANON_GROWTH_FACTOR_NUM	core/primitives/limits.h	3
+macro	CANON_HAS_BUILTIN_OVERFLOW	core/primitives/checked.h	0 or 1
+macro	CANON_I16_MAX	core/primitives/limits.h
+macro	CANON_I16_MIN	core/primitives/limits.h
+macro	CANON_I32_MAX	core/primitives/limits.h
+macro	CANON_I32_MIN	core/primitives/limits.h
+macro	CANON_I64_MAX	core/primitives/limits.h
+macro	CANON_I64_MIN	core/primitives/limits.h
+macro	CANON_I8_MAX	core/primitives/limits.h
+macro	CANON_I8_MIN	core/primitives/limits.h
+macro	CANON_ISIZE_MAX	core/primitives/limits.h
+macro	CANON_ISIZE_MIN	core/primitives/limits.h
+macro	CANON_KB	core/primitives/limits.h	1024
+macro	CANON_MB	core/primitives/limits.h
+macro	CANON_MEM_SWAP_MAX	core/memory.h	256
+macro	CANON_MIN_ALLOCATION	core/primitives/limits.h	32
+macro	CANON_OPTION	semantics/option/option.h	1
+macro	CANON_PAGE_SIZE	core/primitives/limits.h	4096
+macro	CANON_PANIC	semantics/option/option.h	1
+macro	CANON_POINTER_BITS	core/primitives/limits.h
+macro	CANON_POINTER_SIZE	core/primitives/limits.h
+macro	CANON_PTR_ADDR_MASK	core/primitives/limits.h
+macro	CANON_PTR_TAG_BITS	core/primitives/limits.h	1 or 2 or 3
+macro	CANON_PTR_TAG_MASK	core/primitives/limits.h
+macro	CANON_RESULT	semantics/result/result.h	2
+macro	CANON_SIMD_ALIGN	core/primitives/limits.h	16
+macro	CANON_SIMD_ALIGN_AVX	core/primitives/limits.h	32
+macro	CANON_SIMD_ALIGN_AVX512	core/primitives/limits.h	64
+macro	CANON_SSO_THRESHOLD	core/primitives/limits.h	23
+macro	CANON_STRING_MAX_SIZE	core/primitives/limits.h
+macro	CANON_SVO_THRESHOLD	core/primitives/limits.h	8
+macro	CANON_U16_MAX	core/primitives/limits.h
+macro	CANON_U32_MAX	core/primitives/limits.h
+macro	CANON_U64_MAX	core/primitives/limits.h
+macro	CANON_U8_MAX	core/primitives/limits.h
+macro	CANON_UNREACHABLE_HINT	core/primitives/contract.h	0
+macro	CANON_USIZE_MAX	core/primitives/limits.h
+macro	CANON_VEC_MAX_CAPACITY	core/primitives/limits.h
+macro	CHECKED_ASSERT_RESULT	core/primitives/checked.h	1
+macro	DECLARE_DEQUE	data/deque/deque_decl.h	1
+macro	DECLARE_OPTION_ALL	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_AND_THEN	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_COMBINE_WITH	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_EQ	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_EXPECT	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_FILTER	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_FUNCTIONS	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_GET	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_IS_NONE	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_IS_SOME	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_MAP	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_NONE	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_OR_ELSE	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_REPLACE	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_SOME	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_STRUCT	semantics/option/option_decl.h	1
+macro	DECLARE_OPTION_TAKE	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_TYPEDEF	semantics/option/option_decl.h	1
+macro	DECLARE_OPTION_UNWRAP	semantics/option/option_decl.h	2
+macro	DECLARE_OPTION_UNWRAP_OR	semantics/option/option_decl.h	2
+macro	DECLARE_QUEUE	data/queue.h	1
+macro	DECLARE_RESULT_ALL	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_AND	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_AND_THEN	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_EQ	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_ERR	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_EXPECT	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_FORWARD	semantics/result/result_decl.h	2
+macro	DECLARE_RESULT_FUNCTIONS	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_GET_ERR	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_GET_OK	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_IS_ERR	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_IS_OK	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_MAP	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_MAP_ERR	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_OK	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_OR	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_OR_ELSE	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_STRUCT	semantics/result/result_decl.h	2
+macro	DECLARE_RESULT_TYPEDEF	semantics/result/result_decl.h	2
+macro	DECLARE_RESULT_UNWRAP	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_UNWRAP_ERR	semantics/result/result_decl.h	3
+macro	DECLARE_RESULT_UNWRAP_OR	semantics/result/result_decl.h	3
+macro	DECLARE_STACK	data/stack.h	1
+macro	DECLARE_VEC	data/vec/vec_decl.h	1
+macro	DEFINE_ALGO_ANY_ALL	algo/any_all/any_all.h	1
+macro	DEFINE_ALGO_FILTER	algo/filter/filter.h	1
+macro	DEFINE_ALGO_FIND	algo/find/find.h	1
+macro	DEFINE_ALGO_FOLD	algo/fold/fold.h	1
+macro	DEFINE_ALGO_MAP	algo/map/map.h	2
+macro	DEFINE_ALGO_MAP_CROSS	algo/map/map.h	2
+macro	DEFINE_ALGO_MAP_INPLACE_ONLY	algo/map/map.h	1
+macro	DEFINE_ALGO_REVERSE	algo/reverse/reverse.h	1
+macro	DEFINE_ALGO_SEARCH	algo/search/search.h	1
+macro	DEFINE_ALGO_SORT	algo/sort/sort.h	1
+macro	DEFINE_ALGO_UNIQUE	algo/unique/unique.h	1
+macro	DEFINE_ARRAY	data/array.h	2
+macro	DEFINE_BORROWED	core/ownership.h	1
+macro	DEFINE_BORROWED_SLICE	semantics/borrow.h	1
+macro	DEFINE_DEQUE	data/deque/deque_defn.h	2
+macro	DEFINE_DYNVEC	data/convenience/dynvec.h	1
+macro	DEFINE_OPTION_ALL	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_AND_THEN	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_COMBINE_WITH	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_EQ	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_EXPECT	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_FILTER	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_FUNCTIONS	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_GET	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_IS_NONE	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_IS_SOME	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_MAP	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_NONE	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_OR_ELSE	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_REPLACE	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_SOME	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_STRUCT	semantics/option/option_defn.h	1
+macro	DEFINE_OPTION_TAKE	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_UNWRAP	semantics/option/option_defn.h	2
+macro	DEFINE_OPTION_UNWRAP_OR	semantics/option/option_defn.h	2
+macro	DEFINE_OWNED	core/ownership.h	1
+macro	DEFINE_PRIORITY_QUEUE	data/priority_queue.h	1
+macro	DEFINE_QUEUE	data/queue.h	2
+macro	DEFINE_RESULT_ALL	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_AND	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_AND_THEN	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_EQ	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_ERR	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_EXPECT	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_FUNCTIONS	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_GET_ERR	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_GET_OK	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_IS_ERR	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_IS_OK	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_MAP	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_MAP_ERR	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_OK	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_OR	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_OR_ELSE	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_STRUCT	semantics/result/result_defn.h	2
+macro	DEFINE_RESULT_TYPEDEF	semantics/result/result_defn.h	2
+macro	DEFINE_RESULT_UNWRAP	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_UNWRAP_ERR	semantics/result/result_defn.h	3
+macro	DEFINE_RESULT_UNWRAP_OR	semantics/result/result_defn.h	3
+macro	DEFINE_SLICE	core/slice.h	1
+macro	DEFINE_SMALLVEC	data/convenience/smallvec.h	2
+macro	DEFINE_STACK	data/stack.h	2
+macro	DEFINE_VEC	data/vec/vec_defn.h	2
+macro	DEFINE_VEC_FMT	data/vec/vec_fmt.h	2
+macro	DEFINE_VEC_RANGE	data/vec/vec_range.h	2
+macro	DEFINE_VEC_SLICE	data/vec/vec.h	1
+macro	DIAG_MAX_FRAMES	semantics/diag.h	8
+macro	DIAG_MAX_MSG_LEN	semantics/diag.h	128
+macro	DIAG_PROPAGATE	semantics/diag.h	5
+macro	DIAG_PUSH	semantics/diag.h	3
+macro	DIAG_PUSH_FMT	semantics/diag.h	6
+macro	DIAG_RETURN_IF	semantics/diag.h	5
+macro	DYNSTRING_GROWTH_FACTOR	data/convenience/dynstring.h	2
+macro	DYNSTRING_INITIAL_CAPACITY	data/convenience/dynstring.h	64
+macro	DYNSTRING_LIKELY	data/convenience/dynstring.h	1
+macro	DYNSTRING_UNLIKELY	data/convenience/dynstring.h	1
+macro	DYNVEC_GROWTH_FACTOR	data/convenience/dynvec.h	2
+macro	DYNVEC_INITIAL_CAPACITY	data/convenience/dynvec.h	8
+macro	DYNVEC_LIKELY	data/convenience/dynvec.h	1
+macro	DYNVEC_UNLIKELY	data/convenience/dynvec.h	1
+macro	FILE_MAX_PATH	util/file.h	512
+macro	FILE_READ_CHUNK_SIZE	util/file.h	4096
+macro	HASHMAP_FN	data/hashmap/hashmap_mangle.h	1
+macro	HASHMAP_FOR_EACH	data/hashmap/hashmap_range.h	3
+macro	HASHMAP_SLOT_NAME	data/hashmap/hashmap_mangle.h
+macro	HASHMAP_TYPE_NAME	data/hashmap/hashmap_mangle.h
+macro	LOG_ERROR	util/log/log_macros.h	1
+macro	LOG_ERROR_CHECKED	util/log/log_macros.h	1
+macro	LOG_ERROR_FMT	util/log/log_macros.h	1
+macro	LOG_ERROR_MSG	util/log/log_macros.h	1
+macro	LOG_INFO	util/log/log_macros.h	1
+macro	LOG_INFO_CHECKED	util/log/log_macros.h	1
+macro	LOG_INFO_FMT	util/log/log_macros.h	1
+macro	LOG_INFO_MSG	util/log/log_macros.h	1
+macro	LOG_WARN	util/log/log_macros.h	1
+macro	LOG_WARN_CHECKED	util/log/log_macros.h	1
+macro	LOG_WARN_FMT	util/log/log_macros.h	1
+macro	LOG_WARN_MSG	util/log/log_macros.h	1
+macro	PACKED	core/primitives/ptr.h
+macro	PTR_CONTAINER_OF	core/primitives/ptr.h	3
+macro	PTR_OFFSET_OF	core/primitives/ptr.h	2
+macro	RANGE_FOR	data/range.h	2
+macro	REGION_ID_STATIC	core/region.h	0
+macro	REGION_MAX_CLEANUP	core/region.h	8
+macro	REGION_SCOPE	core/region.h	1
+macro	SCOPE_DEFER	core/scope.h
+macro	SMALLVEC_LIKELY	data/convenience/smallvec.h	1
+macro	SMALLVEC_UNLIKELY	data/convenience/smallvec.h	1
+macro	TRY	semantics/result/result.h	3
+macro	TRY_REMAP	semantics/result/result.h	4
+macro	TRY_SOME	semantics/option/option.h	3
+macro	TRY_UNWRAP	semantics/result/result.h	3
+macro	UNWRAP_OR	semantics/result/result.h	4
+macro	UNWRAP_OR_DEFAULT	semantics/option/option.h	3
+macro	VEC_ASSERT_TYPE	data/vec/vec.h	1
+macro	VEC_LIKELY	data/vec/vec.h	1
+macro	VEC_UNLIKELY	data/vec/vec.h	1
+macro	arena_alloc_array	core/arena.h	3
+macro	arena_alloc_array_zero	core/arena.h	3
+macro	arena_alloc_type	core/arena.h	2
+macro	arena_alloc_type_zero	core/arena.h	2
+macro	borrowed	core/ownership.h	1
+macro	checked_clamp	core/primitives/checked.h	3
+macro	checked_max	core/primitives/checked.h	2
+macro	checked_min	core/primitives/checked.h	2
+macro	defer	core/scope.h
+macro	dropped	core/ownership.h	1
+macro	ensure	core/primitives/contract.h	1
+macro	ensure_msg	core/primitives/contract.h	2
+macro	mem_alloc_array	core/memory.h	2
+macro	mem_alloc_type	core/memory.h	1
+macro	mem_copy_type	core/memory.h	2
+macro	mem_equal_type	core/memory.h	2
+macro	mem_secure_zero_type	core/memory.h	1
+macro	mem_zero_array	core/memory.h	1
+macro	mem_zero_type	core/memory.h	1
+macro	moved	core/ownership.h	1
+macro	owned	core/ownership.h	1
+macro	panic	core/primitives/contract.h	1
+macro	pool_alloc_type	core/pool.h	2
+macro	pool_alloc_type_zero	core/pool.h	2
+macro	pool_get_type	core/pool.h	3
+macro	pool_get_type_const	core/pool.h	3
+macro	pool_init_type	core/pool.h	4
+macro	range_advance	data/range.h
+macro	range_current_option	data/range.h
+macro	require	core/primitives/contract.h	1
+macro	require_msg	core/primitives/contract.h	2
+macro	result_bool_Error_and	algo/fold/fold.h
+macro	result_bool_Error_and_then	algo/fold/fold.h
+macro	result_bool_Error_eq	algo/fold/fold.h
+macro	result_bool_Error_err	algo/fold/fold.h
+macro	result_bool_Error_expect	algo/fold/fold.h
+macro	result_bool_Error_get_err	algo/fold/fold.h
+macro	result_bool_Error_get_ok	algo/fold/fold.h
+macro	result_bool_Error_is_err	algo/fold/fold.h
+macro	result_bool_Error_is_ok	algo/fold/fold.h
+macro	result_bool_Error_map	algo/fold/fold.h
+macro	result_bool_Error_map_err	algo/fold/fold.h
+macro	result_bool_Error_ok	algo/fold/fold.h
+macro	result_bool_Error_or	algo/fold/fold.h
+macro	result_bool_Error_or_else	algo/fold/fold.h
+macro	result_bool_Error_unwrap	algo/fold/fold.h
+macro	result_bool_Error_unwrap_err	algo/fold/fold.h
+macro	result_bool_Error_unwrap_or	algo/fold/fold.h
+macro	static_require	core/primitives/contract.h	2
+macro	stringbuf_printf	data/stringbuf.h
+macro	unreachable	core/primitives/contract.h	0
+macro	unreachable_msg	core/primitives/contract.h	1
+name	canon_deque_T_s	data/deque/deque_mangle.h
+name	canon_vec_T_alloc	data/vec/vec_mangle.h
+name	canon_vec_T_arena_alloc	data/vec/vec_mangle.h
+name	canon_vec_T_iter_s	data/vec/vec_mangle.h
+name	canon_vec_T_s	data/vec/vec_mangle.h
+name	canon_vec_T_slice_s	data/vec/vec_mangle.h
+name	option_T_and_then	semantics/option/option_mangle.h
+name	option_T_combine_with	semantics/option/option_mangle.h
+name	option_T_eq	semantics/option/option_mangle.h
+name	option_T_expect	semantics/option/option_mangle.h
+name	option_T_filter	semantics/option/option_mangle.h
+name	option_T_get	semantics/option/option_mangle.h
+name	option_T_is_none	semantics/option/option_mangle.h
+name	option_T_is_some	semantics/option/option_mangle.h
+name	option_T_map	semantics/option/option_mangle.h
+name	option_T_none	data/deque/deque_mangle.h
+name	option_T_or_else	semantics/option/option_mangle.h
+name	option_T_replace	semantics/option/option_mangle.h
+name	option_T_s	semantics/option/option_mangle.h
+name	option_T_some	data/deque/deque_mangle.h
+name	option_T_take	semantics/option/option_mangle.h
+name	option_T_unwrap	semantics/option/option_mangle.h
+name	option_T_unwrap_or	semantics/option/option_mangle.h
+name	result_T_E_and	semantics/result/result_mangle.h
+name	result_T_E_and_then	semantics/result/result_mangle.h
+name	result_T_E_eq	semantics/result/result_mangle.h
+name	result_T_E_err	semantics/result/result_mangle.h
+name	result_T_E_expect	semantics/result/result_mangle.h
+name	result_T_E_get_err	semantics/result/result_mangle.h
+name	result_T_E_get_ok	semantics/result/result_mangle.h
+name	result_T_E_is_err	semantics/result/result_mangle.h
+name	result_T_E_is_ok	semantics/result/result_mangle.h
+name	result_T_E_map	semantics/result/result_mangle.h
+name	result_T_E_map_err	semantics/result/result_mangle.h
+name	result_T_E_ok	semantics/result/result_mangle.h
+name	result_T_E_or	semantics/result/result_mangle.h
+name	result_T_E_or_else	semantics/result/result_mangle.h
+name	result_T_E_unwrap	semantics/result/result_mangle.h
+name	result_T_E_unwrap_err	semantics/result/result_mangle.h
+name	result_T_E_unwrap_or	semantics/result/result_mangle.h
+name	result__Bool_Error_is_ok	data/deque/deque_mangle.h
+setting	ALGO_ANY_ALL_LINKAGE	algo/any_all/any_all_impl.h
+setting	ALGO_FILTER_LINKAGE	algo/filter/filter_impl.h
+setting	ALGO_FIND_LINKAGE	algo/find/find_impl.h
+setting	ALGO_FOLD_LINKAGE	algo/fold/fold_impl.h
+setting	ALGO_MAP_LINKAGE	algo/map/map_impl.h
+setting	ALGO_REVERSE_LINKAGE	algo/reverse/reverse_impl.h
+setting	ALGO_SEARCH_LINKAGE	algo/search/search_impl.h
+setting	ALGO_SORT_LINKAGE	algo/sort/sort_impl.h
+setting	ALGO_UNIQUE_LINKAGE	algo/unique/unique_impl.h
+setting	CANON_ARENA_DEBUG	core/arena.h
+setting	CANON_CONTRACT_IMPL	core/primitives/contract.h
+setting	CANON_NO_DEFER_ALIAS	core/scope.h
+setting	CANON_NO_GNU_EXTENSIONS	algo/fold/fold.h
+setting	CANON_NO_REGION_PARENT	core/region.h
+setting	CANON_NO_REQUIRE	core/primitives/contract.h
+setting	CANON_RESULT_ANON_UNION	semantics/result/result_decl.h
+setting	CANON_RESULT_BOOL_ERROR_COMPAT	algo/fold/fold.h
+setting	CANON_RESULT_MANGLE_CHECK	semantics/result/result_mangle.h
+setting	CANON_STRICT	core/primitives/contract.h
+setting	HASHMAP_EQ_FN	data/hashmap/hashmap_impl.h
+setting	HASHMAP_FMT_KEY_FN	data/hashmap/hashmap_fmt.h
+setting	HASHMAP_FMT_VAL_FN	data/hashmap/hashmap_fmt.h
+setting	HASHMAP_HASH_FN	data/hashmap/hashmap_impl.h
+setting	HASHMAP_KEY_TYPE	data/hashmap/hashmap_decl.h
+setting	HASHMAP_LINKAGE	data/hashmap/hashmap_impl.h
+setting	HASHMAP_VAL_TYPE	data/hashmap/hashmap_decl.h
+setting	MANGLE_DEQUE_CAPACITY	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_CLEAR	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_EMPTY	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_INIT	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_IS_EMPTY	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_IS_FULL	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_LEN	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_OPTION_NONE	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_OPTION_SOME	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_OPTION_TYPE	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_PEEK_BACK	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_PEEK_BACK_OPTION	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_PEEK_FRONT	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_PEEK_FRONT_OPTION	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_POP_BACK	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_POP_BACK_OPTION	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_POP_FRONT	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_POP_FRONT_OPTION	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_PUSH_BACK	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_PUSH_FRONT	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_REMAINING	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_RESULT_IS_OK	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_STRUCT_TAG	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_SWAP	data/deque/deque_mangle.h
+setting	MANGLE_DEQUE_TYPE	data/deque/deque_mangle.h
+setting	MANGLE_OPTION_AND_THEN	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_COMBINE_WITH	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_EQ	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_EXPECT	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_FILTER	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_GET	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_IS_NONE	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_IS_SOME	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_MAP	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_NONE	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_OR_ELSE	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_REPLACE	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_SOME	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_STRUCT_TAG	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_TAKE	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_TYPE	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_UNWRAP	semantics/option/option_mangle.h
+setting	MANGLE_OPTION_UNWRAP_OR	semantics/option/option_mangle.h
+setting	MANGLE_RESULT_AND	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_AND_THEN	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_EQ	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_ERR	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_EXPECT	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_GET_ERR	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_GET_OK	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_IS_ERR	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_IS_OK	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_MAP	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_MAP_ERR	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_OK	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_OR	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_OR_ELSE	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_STRUCT_TAG	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_TYPE	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_UNWRAP	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_UNWRAP_ERR	semantics/result/result_mangle.h
+setting	MANGLE_RESULT_UNWRAP_OR	semantics/result/result_mangle.h
+setting	MANGLE_VEC_ALLOC	data/vec/vec_mangle.h
+setting	MANGLE_VEC_APPEND_ARRAY	data/vec/vec_mangle.h
+setting	MANGLE_VEC_ARENA_ALLOC	data/vec/vec_mangle.h
+setting	MANGLE_VEC_AT	data/vec/vec_mangle.h
+setting	MANGLE_VEC_CAPACITY	data/vec/vec_mangle.h
+setting	MANGLE_VEC_CLEAR	data/vec/vec_mangle.h
+setting	MANGLE_VEC_DATA	data/vec/vec_mangle.h
+setting	MANGLE_VEC_EMPTY	data/vec/vec_mangle.h
+setting	MANGLE_VEC_EXTEND	data/vec/vec_mangle.h
+setting	MANGLE_VEC_EXTEND_FROM_RANGE	data/vec/vec_range.h
+setting	MANGLE_VEC_FILL	data/vec/vec_mangle.h
+setting	MANGLE_VEC_FIRST	data/vec/vec_mangle.h
+setting	MANGLE_VEC_FREE	data/vec/vec_mangle.h
+setting	MANGLE_VEC_GET	data/vec/vec_mangle.h
+setting	MANGLE_VEC_GET_OPTION	data/vec/vec_mangle.h
+setting	MANGLE_VEC_GET_UNCHECKED	data/vec/vec_mangle.h
+setting	MANGLE_VEC_INIT	data/vec/vec_mangle.h
+setting	MANGLE_VEC_INSERT	data/vec/vec_mangle.h
+setting	MANGLE_VEC_IS_EMPTY	data/vec/vec_mangle.h
+setting	MANGLE_VEC_IS_FULL	data/vec/vec_mangle.h
+setting	MANGLE_VEC_ITER_INIT	data/vec/vec_mangle.h
+setting	MANGLE_VEC_ITER_NEXT	data/vec/vec_mangle.h
+setting	MANGLE_VEC_ITER_STRUCT_TAG	data/vec/vec_mangle.h
+setting	MANGLE_VEC_ITER_TYPE	data/vec/vec_mangle.h
+setting	MANGLE_VEC_LAST	data/vec/vec_mangle.h
+setting	MANGLE_VEC_LEN	data/vec/vec_mangle.h
+setting	MANGLE_VEC_OPTION_NONE	data/vec/vec_mangle.h
+setting	MANGLE_VEC_OPTION_SOME	data/vec/vec_mangle.h
+setting	MANGLE_VEC_OPTION_TYPE	data/vec/vec_mangle.h
+setting	MANGLE_VEC_POP	data/vec/vec_mangle.h
+setting	MANGLE_VEC_POP_OPTION	data/vec/vec_mangle.h
+setting	MANGLE_VEC_PUSH	data/vec/vec_mangle.h
+setting	MANGLE_VEC_PUSH_UNCHECKED	data/vec/vec_mangle.h
+setting	MANGLE_VEC_REMAINING	data/vec/vec_mangle.h
+setting	MANGLE_VEC_REMOVE	data/vec/vec_mangle.h
+setting	MANGLE_VEC_REMOVE_OPTION	data/vec/vec_mangle.h
+setting	MANGLE_VEC_RESULT_IS_OK	data/vec/vec_mangle.h
+setting	MANGLE_VEC_SET	data/vec/vec_mangle.h
+setting	MANGLE_VEC_SLICE_GET	data/vec/vec_mangle.h
+setting	MANGLE_VEC_SLICE_INIT	data/vec/vec_mangle.h
+setting	MANGLE_VEC_SLICE_STRUCT_TAG	data/vec/vec_mangle.h
+setting	MANGLE_VEC_SLICE_TYPE	data/vec/vec_mangle.h
+setting	MANGLE_VEC_STRUCT_TAG	data/vec/vec_mangle.h
+setting	MANGLE_VEC_SWAP	data/vec/vec_mangle.h
+setting	MANGLE_VEC_TO_STRINGBUF	data/vec/vec_fmt.h
+setting	MANGLE_VEC_TO_STRINGBUF_CB	data/vec/vec_fmt.h
+setting	MANGLE_VEC_TRY_PUSH	data/vec/vec_mangle.h
+setting	MANGLE_VEC_TYPE	data/vec/vec_mangle.h
+type	Arena	core/arena.h
+type	ArenaMark	core/arena.h
+type	ArenaStats	core/arena.h
+type	Bitset	data/bitset.h
+type	Diag	semantics/diag.h
+type	DiagFrame	semantics/diag.h
+type	DynString	data/convenience/dynstring.h
+type	Error	semantics/error.h
+type	InternPool	util/str/intern.h
+type	Pool	core/pool.h
+type	PriorityQueue	data/priority_queue.h
+type	Random	util/random.h
+type	Region	core/region.h
+type	RegionCleanup	core/region.h
+type	Stopwatch	util/time.h
+type	StringBuf	data/stringbuf.h
+type	algo_cmp_fn	core/primitives/compare.h
+type	algo_map_fn	algo/map/map_decl.h
+type	algo_map_inplace_fn	algo/map/map_decl.h
+type	algo_pred_fn	core/primitives/compare.h
+type	array_T_N	data/array.h
+type	borrowed_T	core/ownership.h
+type	borrowed_bytes	semantics/borrow.h
+type	borrowed_ptr	semantics/borrow.h
+type	borrowed_slice_T	semantics/borrow.h
+type	borrowed_str	semantics/borrow.h
+type	bytes_t	core/slice.h
+type	canon_deque_T	data/deque/deque_impl.h
+type	canon_queue_T	data/queue.h
+type	canon_stack_T	data/stack.h
+type	canon_vec_T	data/vec/vec_impl.h
+type	canon_vec_T_iter	data/vec/vec_impl.h
+type	canon_vec_T_slice	data/vec/vec_impl.h
+type	cbytes_t	core/slice.h
+type	charp	util/str/str.h
+type	contract_handler_fn	core/primitives/contract.h
+type	dynvec_T	data/convenience/dynvec.h
+type	f32	core/primitives/types.h
+type	f64	core/primitives/types.h
+type	hashmap	data/hashmap/hashmap_decl.h
+type	hashmap_slot	data/hashmap/hashmap_decl.h
+type	hm_decl_key_t	data/hashmap/hashmap_decl.h
+type	hm_decl_val_t	data/hashmap/hashmap_decl.h
+type	hm_key_t	data/hashmap/hashmap_impl.h
+type	hm_val_t	data/hashmap/hashmap_impl.h
+type	i16	core/primitives/types.h
+type	i32	core/primitives/types.h
+type	i64	core/primitives/types.h
+type	i8	core/primitives/types.h
+type	isize	core/primitives/types.h
+type	log_level	util/log/log.h
+type	option_T	semantics/option/option_decl.h
+type	owned_T	core/ownership.h
+type	pq_T	data/priority_queue.h
+type	range	data/range.h
+type	region_id_t	core/region.h
+type	result_T_E	semantics/result/result_decl.h
+type	result_T_E_s	semantics/result/result_decl.h
+type	result_bool_Error	algo/fold/fold.h
+type	slice_T	core/slice.h
+type	smallvec_T	data/convenience/smallvec.h
+type	str_t	core/slice.h
+type	str_view_t	util/str/str_view.h
+type	u16	core/primitives/types.h
+type	u32	core/primitives/types.h
+type	u64	core/primitives/types.h
+type	u8	core/primitives/types.h
+type	usize	core/primitives/types.h
+value	ERR_ALREADY_EXISTS	semantics/error.h	204
+value	ERR_BUFFER_TOO_SMALL	semantics/error.h	101
+value	ERR_CAPACITY_EXCEEDED	semantics/error.h	102
+value	ERR_COUNT	semantics/error.h	402
+value	ERR_DIVIDE_BY_ZERO	semantics/error.h	302
+value	ERR_INVALID_ARG	semantics/error.h	1
+value	ERR_INVALID_FORMAT	semantics/error.h	4
+value	ERR_INVALID_STATE	semantics/error.h	5
+value	ERR_IO_FAILED	semantics/error.h	200
+value	ERR_NOT_FOUND	semantics/error.h	103
+value	ERR_NOT_IMPLEMENTED	semantics/error.h	401
+value	ERR_NOT_SUPPORTED	semantics/error.h	203
+value	ERR_OK	semantics/error.h	0
+value	ERR_OUT_OF_MEMORY	semantics/error.h	100
+value	ERR_OUT_OF_RANGE	semantics/error.h	2
+value	ERR_OVERFLOW	semantics/error.h	300
+value	ERR_PARSE_FAILED	semantics/error.h	3
+value	ERR_PERMISSION	semantics/error.h	201
+value	ERR_TIMEOUT	semantics/error.h	202
+value	ERR_UNDERFLOW	semantics/error.h	301
+value	ERR_UNKNOWN	semantics/error.h	400
+value	LOG_ERROR	util/log/log.h	2
+value	LOG_INFO	util/log/log.h	0
+value	LOG_WARN	util/log/log.h	1
