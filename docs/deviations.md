@@ -87173,6 +87173,7 @@ Two of two.
 | **ID**         | VERIFY-410 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-402 to VERIFY-405 and with VERIFY-408; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: E1 to E5 MATCH; E6 MISS. CLOSED: five of six ("Scored", below). VERIFY-414 makes it. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-409's change, pushed with it. |
 | **Scope**      | `tools/probes/change/`: ten cases and one diff, run by `9 · Probes`' job `change-probe`. No header changes with this record. |
 | **Category**   | The hash map's full treatment, its last part: what VERIFY-055 did not claim, and VERIFY-408 left unsaid. |
@@ -87266,6 +87267,24 @@ What stays CBMC's: that `hm_home`'s mask is below the capacity.
 If it holds, the copy becomes the header, with its pins, and what the tools
 count of it moves too: CBMC's harness for `hm_wrap`, Eva's program, the sizes,
 MC/DC. VERIFY-055 then leaves nothing unclaimed but the capacities above 2^30.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-406's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| E1 | **MATCH.** 96 of 96, 82 of 82 and 76 of 76. |
+| E2 | **MATCH.** 112 of 112, 60 of 60 and 75 of 75, where the code as it was takes 231, 130 and 618. |
+| E3 | **MATCH.** 209 of 210, `hm_home`'s bound left; `hm_wrap`'s is proved. |
+| E4 | **MATCH.** The 46 lemmas, and 85 of 85. |
+| E5 | **MATCH.** 96 of 96. |
+| E6 | **MISS.** As VERIFY-408's C6: `8` does not run it. |
+
+Five of six. That `get` finds what `insert` stored is proved by CI's own
+Frama-C, for a map of any size.
+
+**Closed.**
 
 ---
 
