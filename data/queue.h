@@ -284,6 +284,7 @@ CANON_C_BEGIN_ \
  * @pre capacity > 0 \
  * @pre capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(type) (deque_init's \
  *      require_msg; under CANON_NO_REQUIRE it is not checked) \
+ * @pre *q does not lie in the buffer \
  * \
  * @post Queue is empty, ready for enqueue/dequeue \
  * @post Capacity is fixed — no growth possible \
@@ -297,6 +298,7 @@ CANON_C_BEGIN_ \
     requires capacity > 0; \
     requires capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*buffer); \
     requires \valid(buffer + (0 .. capacity - 1)); \
+    requires \separated(q, buffer + (0 .. capacity - 1)); \
     assigns *q; \
     ensures q->buffer == buffer && q->capacity == capacity && q->size == 0; \
     ensures ((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1)))); \

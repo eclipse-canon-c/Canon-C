@@ -47,6 +47,8 @@ two Alt-Ergo+CVC5 typed_cast_mem_swap_swap_ensures_b_was_a_part4
 two Alt-Ergo+CVC5 typed_cast_mem_zero_bytes_zero_ensures_zeroed_part3
 two Alt-Ergo+CVC5 typed_cast_mem_zero_zero_ensures_zeroed_part3
 two Alt-Ergo+CVC5 typed_cast_str_ends_with_call_memcmp_requires_initialization_s1
+# VERIFY-421: as VERIFY-412's push gave it, Z3 alone no longer proves it in this unit.
+two Alt-Ergo+CVC5 typed_cast_mem_is_zero_bytes_ensures_content
 two CVC5+Z3 typed_cast_checked_mul_i64_assert_rte_signed_overflow_3_part2
 two CVC5+Z3 typed_cast_checked_mul_i64_assert_rte_signed_overflow_4_part1
 two CVC5+Z3 typed_cast_checked_mul_i64_assert_rte_signed_overflow_4_part5

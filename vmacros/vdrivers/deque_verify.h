@@ -625,6 +625,7 @@ DEFINE_DEQUE_STRUCTS(int)
     requires capacity > 0;
     requires capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(int);
     requires \valid(buffer + (0 .. capacity - 1));
+    requires \separated(d, buffer + (0 .. capacity - 1));
     assigns *d;
     ensures d->buffer == buffer;
     ensures d->capacity == capacity;

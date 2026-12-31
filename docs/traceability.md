@@ -1172,9 +1172,13 @@ and after the paragraphs below say where a reading here no longer holds.
 | vec_range.h | 1        |              4619 | 4576 (99.07%) | 43       | VERIFY-041/58/59/62/79/173/376/390/396/399/400/407/413 |
 | vec_fmt.h  | 2         |              4699 | 4654 (99.04%) | 45       | VERIFY-042/58/59/62/173/376/390/396/399/400/407/413 |
 | stack.h    | 14        |              5335 | 5268 (98.74%) | 67       | VERIFY-049/58/59/62/173/376/390/396/399/400/407/413 |
-| array.h    | 20        |              2032 | 2012 (99.02%) | 20       | VERIFY-052/87/396/399/400 |
-| hashmap    | 24        |              3548 | 3509 (98.90%) | 39       | VERIFY-054/55/56/173/175/176/187/356/396/399/400/414 |
-| **Total**  | **534**   | **65574**         | **64935 (99.03%)**| **639**  |              |
+| array.h    | 20        |              2038 | 2018 (99.02%) | 20       | VERIFY-052/87/396/399/400/421 |
+| hashmap    | 24        |              3535 | 3495 (98.87%) | 40       | VERIFY-054/55/56/173/175/176/187/356/396/399/400/414/421 |
+| **Total**  | **534**   | **65567**         | **64927 (99.02%)**| **640**  |              |
+
+*Brought to the pins again 2026-12-31 (VERIFY-421, as VERIFY-412's push gave it).* Two rows, `array.h` and
+hashmap, are brought to what `6` printed. The total is 65567 obligations, 64927
+proved and 640 unproved, from 65574, 64935 and 639.
 
 *Brought to the pins again 2026-12-31 (VERIFY-414, as VERIFY-410's probe
 measured).* One row moves, hashmap: the order of its slots, and what each
@@ -1233,7 +1237,7 @@ takes what they call by its contract. They are not in the total above:
 |------------|-----------|-------------------|-------------------|----------|--------------|
 | -CC, vec_slice | 3 | 84 | 83 (98.81%) | 1 | VERIFY-369 |
 | -CC, pq | 17 | 239 | 231 (96.65%) | 8 | VERIFY-369/407/413 |
-| -CC, queue | 14 | 179 | 179 (100.00%) | 0 | VERIFY-413 |
+| -CC, queue | 14 | 180 | 180 (100.00%) | 0 | VERIFY-413/421 |
 | -CC, callers | 22 | 307 | 307 (100.00%) | 0 | VERIFY-407/413 |
 | -CC, hashmap_callers | 6 | 96 | 96 (100.00%) | 0 | VERIFY-414 |
 | -CC, hashmap_facts | 5 | 85 | 85 (100.00%) | 0 | VERIFY-414 |

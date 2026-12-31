@@ -264,6 +264,7 @@ static inline void fn_lt_open(DequeType* d) { \
  * @pre buffer != NULL
  * @pre capacity > 0
  * @pre capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(type)
+ * @pre *d does not lie in the buffer
  *
  * @post d->buffer == buffer
  * @post d->capacity == capacity
@@ -286,6 +287,7 @@ static inline void fn_lt_open(DequeType* d) { \
     requires capacity > 0;                                                       \
     requires capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*buffer);             \
     requires \valid(buffer + (0 .. capacity - 1));                               \
+    requires \separated(d, buffer + (0 .. capacity - 1));                        \
     assigns *d;                                                                  \
     ensures d->buffer == buffer;                                                 \
     ensures d->capacity == capacity;                                             \

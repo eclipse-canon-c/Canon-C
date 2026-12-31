@@ -16,9 +16,10 @@ runs WP and reads its output against the prediction.
 
 Run from the repository root, with the repository's history. Exact commands
 are in the file's header. The count probe runs WP, with Qed alone, on
-`vmacros/vdrivers/vec_verify.h`, the driver `frama-c-vec` verifies, as
-committed and as it was at bd9466e, which `git show` writes at the
-repository root as `wp_B_vec_verify.h`. The round 3 probe runs WP on
+`vmacros/vdrivers/vec_verify.h`, the driver `frama-c-vec` verifies, as it
+was at 04540fa2 and at bd9466e, which `git show` writes at the
+repository root as `wp_H_vec_verify.h` and `wp_B_vec_verify.h`. The round 3
+probe runs WP on
 `p_padding_lemmas.h`, which includes bitset's driver and states three lemmas
 after it; its run #1 also ran WP on `fill`'s function in vec's three units,
 as committed and in a copy of the tree with `IMPL_VEC_FILL`'s loop annotated,

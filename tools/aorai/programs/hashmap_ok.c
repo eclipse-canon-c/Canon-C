@@ -4,7 +4,7 @@
  * and the map changed after it. Aorai with Eva: follows.
  */
 #define CANON_CONTRACT_IMPL
-#include "vmacros/vdrivers/hashmap_verify.h"
+#include "hashmap_instance.h"
 #include "eva_program.h"
 
 static u64 backing[64];   /* 512 bytes, aligned for the slots */

@@ -133,7 +133,7 @@ util @ ppc32_linux_gnu: end reached, fails {0; 1; 2; 3}; alarms 5; program calls
 
 vec @ ppc32_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 121/0/0; functions 55/209
 
-deque @ ppc32_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 70/0/0; functions 25/64
+deque @ ppc32_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 72/0/0; functions 25/64
 
 bitset @ ppc32_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 136/0/0; functions 44/203
 
@@ -172,22 +172,22 @@ stack @ ppc32_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 inva
 array @ ppc32_linux_gnu: end reached, fails {0; 1; 2; 3}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; checks not confirmed at lines 29,31,33; preconditions 82/0/0; functions 42/115
 
 hashmap @ ppc32_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 16 unknown; library calls: 0 invalid, 9 unknown; preconditions 58/25/0; functions 43/163
-  call: Unknown: tools/eva/programs/hashmap.c:54 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:56 main: precondition of hashmap_load_factor: hashmap_inv_read_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:59 main: precondition of hashmap_get: hashmap_inv_read_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:60 main: precondition of hashmap_get: hashmap_inv_read_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:61 main: precondition of hashmap_contains_key: hashmap_inv_read_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:61 main: precondition of hashmap_contains_key: hashmap_inv_read_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:62 main: precondition of hashmap_get_or_null: hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:63 main: precondition of hashmap_get_or_null: hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:66 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:73 main: precondition of hashmap_iter_next: hashmap_inv_read_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:76 main: precondition of hashmap_remove: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:77 main: precondition of hashmap_remove: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:80 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:87 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:89 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
-  call: Unknown: tools/eva/programs/hashmap.c:90 main: precondition of hashmap_clear: hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:25 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:27 main: precondition of hashmap_load_factor: hashmap_inv_read_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:30 main: precondition of hashmap_get: hashmap_inv_read_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:31 main: precondition of hashmap_get: hashmap_inv_read_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:32 main: precondition of hashmap_contains_key: hashmap_inv_read_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:32 main: precondition of hashmap_contains_key: hashmap_inv_read_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:33 main: precondition of hashmap_get_or_null: hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:34 main: precondition of hashmap_get_or_null: hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:37 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:44 main: precondition of hashmap_iter_next: hashmap_inv_read_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:47 main: precondition of hashmap_remove: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:48 main: precondition of hashmap_remove: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:51 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:58 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:60 main: precondition of hashmap_insert: map ≡ \null ∨ hashmap_inv_(map)
+  call: Unknown: tools/eva/programs/hashmap.c:61 main: precondition of hashmap_clear: hashmap_inv_(map)
   library call: Unknown: data/hashmap/hashmap_impl.h:806 hashmap_get_or_null: precondition of hashmap_find_: hashmap_inv_read_(map) ∧ \valid_read(key)
   library call: Unknown: data/hashmap/hashmap_impl.h:844 hashmap_insert: precondition of hashmap_find_: hashmap_inv_read_(map) ∧ \valid_read(key)
   library call: Unknown: data/hashmap/hashmap_impl.h:861 hashmap_insert: precondition of hashmap_put_: order: hashmap_order_(slots, capacity) ∧ hashmap_none_(slots, capacity, *key)

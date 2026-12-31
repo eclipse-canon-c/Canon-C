@@ -110,7 +110,7 @@ jobs:
           # address; WP does not implement \dangling, so the two goals at its
           # call for str_equal's no_dangling_a and no_dangling_b are added,
           # unproved. Before: 2777 / 2796 and 19.
-          - { family: borrow, driver: borrow_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: frama-c-borrow, proved: "1947 / 1959", unproved: 12  }
+          - { family: borrow, driver: borrow_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: frama-c-borrow, proved: "1953 / 1965", unproved: 12  }
           # vec: +20 at VERIFY-033/034 (arena_alloc{,_aligned} frame clauses,
           # 2 clauses x 2 functions x 5 split parts; CC #13 measured 5394/5586,
           # 192 unproved, roll-call unchanged). Ratcheted by VERIFY-034 addendum.
@@ -182,6 +182,9 @@ jobs:
           # caller, as VERIFY-408 measured. Before: slice 724 / 732, borrow 1946
           # / 1958, vec 4952 / 5019, deque 1810 / 1822, vec_struct 4950 / 5017,
           # pq 229 / 237.
+          # VERIFY-421: borrow +6, slice.h's four clauses of VERIFY-413, said of the
+          # slices that the driver makes; borrow 1947 / 1959 before. And queue +1,
+          # what the deque's init asks since then; queue 179 / 179 before.
           # VERIFY-396 predicted pins: slice and borrow +20 each, vec and
           # vec_struct +38 each, what slice.h's and memory.h's comparisons say
           # of the bytes, all proved. Before: slice 583 / 591, borrow
@@ -217,7 +220,7 @@ jobs:
           # queue (VERIFY-413): the queue's fourteen functions, whose contracts
           # speak of a queue, first in, first out, proved from the deque's,
           # which the family deque proves; as VERIFY-408 measured.
-          - { family: queue, driver: queue_verify.h, model: "Typed", budget: 180, driver_job: "", proved: "179 / 179", unproved: 0, fct: "queue_int_init,queue_int_enqueue,queue_int_try_enqueue,queue_int_enqueue_unchecked,queue_int_dequeue,queue_int_dequeue_option,queue_int_peek,queue_int_peek_option,queue_int_len,queue_int_capacity,queue_int_remaining,queue_int_is_empty,queue_int_is_full,queue_int_clear" }
+          - { family: queue, driver: queue_verify.h, model: "Typed", budget: 180, driver_job: "", proved: "180 / 180", unproved: 0, fct: "queue_int_init,queue_int_enqueue,queue_int_try_enqueue,queue_int_enqueue_unchecked,queue_int_dequeue,queue_int_dequeue_option,queue_int_peek,queue_int_peek_option,queue_int_len,queue_int_capacity,queue_int_remaining,queue_int_is_empty,queue_int_is_full,queue_int_clear" }
           # data_lemmas (VERIFY-413): the lemmas that data/'s drivers use, the
           # queue's five and since VERIFY-414 the hash map's, with two that are
           # false on purpose.

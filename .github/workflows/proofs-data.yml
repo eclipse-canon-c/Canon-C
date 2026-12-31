@@ -3050,7 +3050,7 @@ jobs:
         run: |
           eval $(opam env --switch=frama-c)
           ENFORCE=1   # VERIFY-087 run 3; report-only at its run 2, which measured the fix of zero and from_ptr (VERIFY-052: enforced from run 3; pins from runs 1 and 2 (23bad5e, 0ae029f), identical)
-          PIN_PROVED="2012 / 2032"   # VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (1891 / 1911 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (2876 / 2898 before); VERIFY-396: +20 goals, what slice.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (2856 / 2878 before); VERIFY-087 run 2 measured (778a730): 9 goals fewer, the 2 memset preconditions among them (2863 / 2887 before, VERIFY-052)
+          PIN_PROVED="2018 / 2038"   # VERIFY-421: +6 goals, +6 proved, slice.h's four clauses, which the unit states of its own slices, as VERIFY-412's push gave it (2012 / 2032 before); VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (1891 / 1911 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (2876 / 2898 before); VERIFY-396: +20 goals, what slice.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (2856 / 2878 before); VERIFY-087 run 2 measured (778a730): 9 goals fewer, the 2 memset preconditions among them (2863 / 2887 before, VERIFY-052)
           # The 20 unproved names, by set equality: 14 inherited (cc-slice's
           # 8, and option's 6, as cc-vec pins them; checked.h's 2 until
           # VERIFY-399) and 6 own,
@@ -3168,12 +3168,13 @@ jobs:
         run: |
           eval $(opam env --switch=frama-c)
           ENFORCE=1   # VERIFY-056: enforced from run 3; pins from runs 1 and 2 (8152928, 2bad3cd), identical
-          PIN_PROVED="3509 / 3548"   # VERIFY-414: -409 goals, -408 proved, the order of the slots, and which element a call finds, as VERIFY-410 measured (3917 / 3957 before); VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (3796 / 3836 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (4781 / 4823 before); VERIFY-396: +20 goals, what slice.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (4761 / 4803 before); VERIFY-356: insert gives a key the map has its new value at the load limit too, 26 goals more, all proved (hmframe-probe run 4, VERIFY-354); 4735 / 4777 before. VERIFY-187: each probe loop's frame counted at the entry, map->slots[0 .. \at(map->capacity, Pre) - 1], where the loop's own havoc no longer defines it; the four frame goals of insert and remove proved, by Qed, and no goal added (hmframe-probe run 2, VERIFY-185; 4731 / 4777 before, VERIFY-176's, after VERIFY-175's -9)
+          PIN_PROVED="3495 / 3535"   # VERIFY-421: -13 goals, -14 proved, as many as CI counted, and one inherited goal more that no prover finds here, as VERIFY-412's push gave it (3509 / 3548 before); VERIFY-414: -409 goals, -408 proved, the order of the slots, and which element a call finds, as VERIFY-410 measured (3917 / 3957 before); VERIFY-400: +121 goals, +121 proved, what a read-only view's five functions do, and three lengths, as VERIFY-397 measured (3796 / 3836 before); VERIFY-399: -987 goals, -985 proved, checked.h's at i64 more, at isize fewer, checked_add's two proved, as VERIFY-397 measured (4781 / 4823 before); VERIFY-396: +20 goals, what slice.h's comparisons say of the bytes, all proved, as VERIFY-392 measured (4761 / 4803 before); VERIFY-356: insert gives a key the map has its new value at the load limit too, 26 goals more, all proved (hmframe-probe run 4, VERIFY-354); 4735 / 4777 before. VERIFY-187: each probe loop's frame counted at the entry, map->slots[0 .. \at(map->capacity, Pre) - 1], where the loop's own havoc no longer defines it; the four frame goals of insert and remove proved, by Qed, and no goal added (hmframe-probe run 2, VERIFY-185; 4731 / 4777 before, VERIFY-176's, after VERIFY-175's -9)
           PIN_NAMES=(
             "typed_cast_bits_bswap16_assert_rte_signed_overflow"
             "typed_cast_bits_bswap32_ensures"
             "typed_cast_bits_bswap64_ensures"
             "typed_cast_bits_clear_ensures"
+            "typed_cast_bits_extract_normal_ensures_part3"
             "typed_cast_bits_insert_normal_ensures_part3"
             "typed_cast_bits_next_power_of_two_normal_ensures_2_part3"
             "typed_cast_bits_next_power_of_two_normal_ensures_3_part3"

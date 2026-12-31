@@ -19693,7 +19693,10 @@ For unsigned operands, every bit set in `a & b` is set in `b`, so
 `a & b <= b`; here `b = capacity - 1u` with no wrap (`capacity >= 1`), so the
 result is at most `capacity - 1`, below `capacity`, which is each
 postcondition. WP writes the result as `land(x, capacity - 1)` and does not
-bound it within 120 s.
+bound it within 120 s. Since VERIFY-414 `hm_wrap` compares in place of the mask,
+and its goal is proved; and `hm_home`'s second clause, that the result is the
+masked hash, asks for the same bound where a `usize` has 32 or 16 bits
+(VERIFY-421).
 
 **Retirement.** ACSL lemmas for the identities, each with a goal of its own, or
 a prover that reasons on bit vectors; neither was tried. A change with its own
@@ -28771,7 +28774,9 @@ block, below: no existing argument covers the probe distance bound.
 | # | Goal | Units | Reading |
 |---|---|---|---|
 | 1 | `typed_cast_hm_home_ensures` | `frama-c-hashmap` | `hash & (capacity - 1u) < capacity`: the block's paragraph added at VERIFY-055 |
-| 2 | `typed_cast_hm_wrap_ensures` | `frama-c-hashmap` | `index & (capacity - 1u) < capacity`: the same |
+
+`hm_wrap`'s goal was row 2. Since VERIFY-414 the function compares where it
+masked, and the goal is proved.
 
 #### The probe distance bound (0 — RETIRED at VERIFY-056; was 13)
 

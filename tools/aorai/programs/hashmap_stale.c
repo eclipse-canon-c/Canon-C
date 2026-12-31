@@ -4,7 +4,7 @@
  * forbids. Aorai with Eva: breaks, at the call marked "refused".
  */
 #define CANON_CONTRACT_IMPL
-#include "vmacros/vdrivers/hashmap_verify.h"
+#include "hashmap_instance.h"
 #include "eva_program.h"
 
 static u64 backing[64];   /* 512 bytes, aligned for the slots */

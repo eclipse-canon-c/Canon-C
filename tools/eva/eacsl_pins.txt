@@ -25,38 +25,37 @@
 # comparisons say which bytes they compare; and stringbuf and vec_fmt, which
 # stopped before it too, stop now at a character that an append's contract names
 # as it was before the call: as VERIFY-396's push gave them (VERIFY-398).
-# priority_queue, stack and vec stopped at mkBinOp with VERIFY-407's contracts
-# too. What a call that works leaves (VERIFY-413) is new in eleven programs that
-# ran, or stopped at mkBinOp or typing: measured once. So is the hash map's, whose
-# contracts are new (VERIFY-414).
+# What a call that works leaves (VERIFY-413) is new in eleven programs, and the
+# hash map's contracts are new (VERIFY-414): the twelve as VERIFY-412's push gave
+# them (VERIFY-421).
 program         result
 algo            stops: does not finish
-arena           measured VERIFY-413
+arena           stops: mkBinOp
 array           stops: does not finish
 bits            runs
 bitset          stops: does not finish
-borrow          measured VERIFY-413
+borrow          runs
 checked         runs
 compare         runs
 compare_order   runs
 deque           stops: does not finish
 diag            runs
 error           runs
-hashmap         measured VERIFY-414
+hashmap         stops: typing
 lifetime        runs
-memory          measured VERIFY-413
+memory          runs
 option          stops: does not finish
-pool            measured VERIFY-413
-priority_queue  measured VERIFY-413
+pool            stops: mkBinOp
+priority_queue  stops: mkBinOp
 ptr             runs
 range           stops: does not finish
 region          stops: does not finish
 result          stops: does not finish
 saturating      runs
-slice           measured VERIFY-413
-stack           measured VERIFY-413
-stringbuf       measured VERIFY-413
-util            measured VERIFY-413
-vec             measured VERIFY-413
-vec_fmt         measured VERIFY-413
+slice           runs
+stack           stops: mkBinOp
+stringbuf       stops: mkBinOp
+util            stops: typing
+vec             stops: mkBinOp
+vec_fmt         stops: mkBinOp
 vec_range       stops: does not finish

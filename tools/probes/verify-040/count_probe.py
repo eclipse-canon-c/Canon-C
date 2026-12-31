@@ -9,13 +9,15 @@ docs/deviations.md, VERIFY-040: "the count probe: committed prediction".
         (Typed+Cast, -wp-rte, -wp-split, the same preprocessing), on its two
         functions that round 2 changed, vec_int_append_array and
         vec_int_extend, with Qed, WP's simplifier, as the only prover
-        (-wp-prover qed) and with -wp-print, twice: on the driver as
-        committed (run H) and on the driver as it was at bd9466e, before
-        round 2 (run B), which git writes at the repository root as
-        wp_B_vec_verify.h. Only the two functions' contracts differ between
-        the runs. Qed alone runs no external prover, and WP still schedules
-        the goals, so that it prints its summary line, "Proved goals: P / T",
-        as the CI's jobs read it. Output, for each run X: wp_X.txt, the log
+        (-wp-prover qed) and with -wp-print, twice: on the driver as it was
+        at 04540fa2, with round 2's contracts (run H; until VERIFY-407 gave
+        the two functions more to say, the driver as committed), and as it
+        was at bd9466e, before round 2 (run B). git writes both at the
+        repository root, as wp_H_vec_verify.h and wp_B_vec_verify.h. Only the
+        two functions' contracts differ between the runs. Qed alone runs no
+        external prover, and WP still schedules the goals, so that it prints
+        its summary line, "Proved goals: P / T", as the CI's jobs read it.
+        Output, for each run X: wp_X.txt, the log
         with the printed goals; wp_X.json, the statistics per function and
         property (WP 29's -wp-deprecated-report-json, which WP 29 writes
         whether or not a prover runs; WP 25's -wp-report-json); and on WP 29
@@ -54,9 +56,11 @@ import sys
 import time
 
 DRIVER = "vmacros/vdrivers/vec_verify.h"
+AFTER = "04540fa2"     # the last push before VERIFY-407's clauses
 BASE = "bd9466e"
-RUNS = {"H": DRIVER, "B": "wp_B_vec_verify.h"}
-LABEL = {"H": "the driver as committed", "B": "the driver at %s, before round 2" % BASE}
+AT = {"H": AFTER, "B": BASE}
+RUNS = {"H": "wp_H_vec_verify.h", "B": "wp_B_vec_verify.h"}
+LABEL = {"H": "the driver at %s, with round 2" % AFTER, "B": "the driver at %s, before round 2" % BASE}
 FUNCS = ["vec_int_append_array", "vec_int_extend"]
 CPP = "-I core/primitives -I core -I semantics -I data -I ."
 DEFS = "-DCANON_NO_REQUIRE -DNDEBUG"
@@ -87,13 +91,14 @@ def run_all():
     else:
         stats_opt, goals_opt = None, None
     print("statistics report: %s; per-goal report: %s" % (stats_opt, goals_opt))
-    old = subprocess.run(["git", "show", "%s:%s" % (BASE, DRIVER)],
-                         capture_output=True, text=True)
-    if old.returncode != 0:
-        print("git show %s:%s failed: %s" % (BASE, DRIVER, old.stderr.strip()))
-        sys.exit(1)
-    with open(RUNS["B"], "w") as fh:
-        fh.write(old.stdout)
+    for run in ("H", "B"):
+        old = subprocess.run(["git", "show", "%s:%s" % (AT[run], DRIVER)],
+                             capture_output=True, text=True)
+        if old.returncode != 0:
+            print("git show %s:%s failed: %s" % (AT[run], DRIVER, old.stderr.strip()))
+            sys.exit(1)
+        with open(RUNS[run], "w") as fh:
+            fh.write(old.stdout)
     failed = []
     for run in ("H", "B"):
         for stale in ("wp_%s.txt" % run, "wp_%s.json" % run, "wp_%s_goals.json" % run):

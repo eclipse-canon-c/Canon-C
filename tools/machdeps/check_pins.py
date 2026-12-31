@@ -63,6 +63,10 @@ X86_JOB = {('stack', CLASS_M4): 'cc-vec'}
 ARGUED = {
     ('vec-range', CLASS_M4,
      'typed_cast_vec_int_extend_from_range_loop_invariant_5_preserved_part3'): 'VERIFY-212',
+    ('vec-range', CLASS_M4,
+     'typed_cast_vec_int_extend_from_range_loop_invariant_5_preserved_part4'): 'VERIFY-421',
+    ('hashmap', CLASS_M4, 'typed_cast_hm_home_ensures_home'): 'VERIFY-421',
+    ('hashmap', CLASS16, 'typed_cast_hm_home_ensures_home'): 'VERIFY-421',
     ('pool', 'ilp32', 'typed_cast_pool_init_ensures_part4'): 'VERIFY-010',
     ('pool', 'ilp32s', 'typed_cast_pool_init_ensures_part4'): 'VERIFY-010',
     ('diag', CLASS16,

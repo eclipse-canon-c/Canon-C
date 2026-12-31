@@ -26,7 +26,7 @@ Ya has no comments, so the automata are described here.
   leaves: the call is refused. An iteration can be left before its end,
   and a new one started from 0, whatever happened in between. The names
   are those of the hashmap instantiated with the prefix `hashmap`
-  (`vmacros/vdrivers/hashmap_verify.h`); another prefix renames the five
+  (`tools/eva/programs/hashmap_instance.h`); another prefix renames the five
   functions.
 - **`stringbuf_views.ya`**, states `open` (the first), `closed`,
   `reopened` and `stale`. `stringbuf_close` leads from `open` to `closed`.
