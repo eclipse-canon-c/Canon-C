@@ -87824,6 +87824,7 @@ Three of five, and every job that VERIFY-411's push left red is green.
 | **ID**         | VERIFY-416 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-415; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: E1, E2 and E3 MATCH; E4 MISS. CLOSED: three of four ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-415's change, pushed with it. |
 | **Scope**      | `tools/cbmc/pq_order.c`, nine harnesses and a false claim; its unit in `tools/cbmc/cbmc.py` and its job in `18`; a comment of `data/priority_queue.h`; a test in `test/data/priority_queue_test.c`; six pages. No line of the library's code. |
 | **Category**   | The last property of `data/` that nothing checked for more than one type; VERIFY-412's question, of the queue. |
@@ -87889,6 +87890,21 @@ The same for a queue of any size, under WP: an order of the heap, stated and
 kept by each call, as VERIFY-414 has it for the hash map's slots. The rank of
 an element is any order of its bytes, as `algo/`'s sorts have it since
 VERIFY-388.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-412's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| E1 | **MATCH.** Nine of nine, the control refuted, in a minute. |
+| E2 | **MATCH.** Nine functions, nine harnesses, no problem. |
+| E3 | **MATCH.** The four workflows are green. |
+| E4 | **MISS.** As VERIFY-414 says. |
+
+Three of four. For a queue of any size VERIFY-420 measures the proof.
+
+**Closed.**
 
 ---
 
