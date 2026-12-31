@@ -87989,6 +87989,7 @@ provable, where the one that did not was not.
 | **ID**         | VERIFY-418 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-417; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: G1 MATCH; G3 MISS; G2 not scored. CLOSED: one of three ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-417's change, pushed with it. |
 | **Scope**      | `tools/eva/mdr.py`; the total job of `14 · Eva`; `tools/eva/README.md` and two pages. No line of the library's. |
 | **Category**   | The author's choice of 2026-12-31, asked after he saw sixteen concerns there. |
@@ -88035,3 +88036,17 @@ one.
 ### What follows
 
 Nothing here waits for it.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-412's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| G1 | **MATCH.** That line, word for word. |
+| G2 | **Not scored.** The author sees that page, and the records cannot. |
+| G3 | **MISS.** As VERIFY-414 says. |
+
+One of three.
+
+**Closed.**
