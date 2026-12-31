@@ -24,7 +24,11 @@ VERIFY-354's for VERIFY-356.
         ("changed"); and its change, CASE.diff, or another case's where
         "diff" names it, applied with patch -p1 to a copy of core/,
         semantics/, data/, algo/, util/ and vmacros/vdrivers/. "changed" may be
-        "@lemma" alone: the file's lemmas (VERIFY-401). "options" are options of
+        "@lemma" alone: the file's lemmas (VERIFY-401); or lemmas by name, each
+        with "@" before it (VERIFY-423). "machdep" is a machine model of
+        tools/machdeps/ in place of x86_64, as 10 · Machine models has it, and
+        "alone": false leaves out the provers' runs alone, which only a unit's
+        pins at x86_64 need (VERIFY-423). "options" are options of
         WP's that the copy runs with; where "diff" is empty they are the
         whole change (VERIFY-387), or the case's own "cpp" is (VERIFY-404).
         A case with "count" is none of this: count.py, here, counts the goals
@@ -73,6 +77,8 @@ PROVERS = agreement.PROVERS
 SLOW = agreement.SLOW
 LIMIT = 60 * 60       # seconds a run
 LEMMAS = '@lemma'     # in place of functions: the lemmas that the file holds
+# what a model's jobs add to its -machdep (machdeps.yml)
+MACHDEP_OPTIONS = {'cortex_m4': ['-enums', 'gcc-short-enums']}
 CUT = 3800            # the runner cuts an annotation at 4096 characters
 PRINTED = 60          # lines of an unproved goal's text
 
@@ -118,6 +124,10 @@ def copy_with(case, into):
                            f'{(p.stdout + p.stderr).strip()}')
 
 
+def machdep(name):
+    return os.path.join(ROOT, 'tools', 'machdeps', f'machdep_{name}.yaml')
+
+
 def wp(c, functions, root, into, prover=None, options=()):
     """WP on the functions of the case's unit, from root: {summary, categories,
     goals: name -> (passed, provers' times), unproved, printed}, or a
@@ -130,7 +140,11 @@ def wp(c, functions, root, into, prover=None, options=()):
     cmd = ['frama-c', '-wp', '-wp-rte', '-wp-model', model,
            '-wp-prover', prover or ','.join(PROVERS), '-wp-timeout', '120', '-wp-split']
     # WP proves no lemma where -wp-fct names functions
-    cmd += ['-wp-prop', LEMMAS] if functions == [LEMMAS] else ['-wp-fct', ','.join(functions)]
+    cmd += ['-wp-prop', LEMMAS] if functions == [LEMMAS] \
+        else ['-wp-prop', ','.join(f[1:] for f in functions)] if functions[0].startswith('@') \
+        else ['-wp-fct', ','.join(functions)]
+    if 'machdep' in c:
+        cmd += ['-machdep', machdep(c['machdep']), *MACHDEP_OPTIONS.get(c['machdep'], [])]
     cmd += [] if prover else ['-wp-print']
     cmd += ['-wp-report-json', report, *agreement.EXTRA.get(unit, []), *options,
             f'-cpp-extra-args={cpp}', path]
@@ -218,6 +232,10 @@ def side(case, what, c, functions, root, alone, problems):
         return None
     if got['bad']:
         print('  Failed, Invalid or Stepout: ' + ' '.join(got['bad']))
+    for g, (ok, times) in sorted(got['goals'].items()):
+        if ok and times and min(times.values()) > SLOW:
+            print(f'  the three together, over {SLOW:.0f} s: {g}: '
+                  + ', '.join(f'{n} {t:.0f} s' for n, t in sorted(times.items())))
     by = {}
     if alone:
         for prover in PROVERS:
@@ -277,8 +295,9 @@ def run(which):
             count_goals(case, c, problems)
             continue
         base = changed = None
+        alone = 'alone' in w and c.get('alone', True)
         if c['base']:
-            base = side(case, 'base', c, c['base'], ROOT, 'alone' in w, problems)
+            base = side(case, 'base', c, c['base'], ROOT, alone, problems)
         with tempfile.TemporaryDirectory() as d:
             root = os.path.join(d, 'tree')
             try:
@@ -286,7 +305,7 @@ def run(which):
             except (OSError, RuntimeError) as e:
                 problems.append(f'{case}: {e}')
                 continue
-            changed = side(case, 'changed', c, c['changed'], root, 'alone' in w, problems)
+            changed = side(case, 'changed', c, c['changed'], root, alone, problems)
         if changed is None or (c['base'] and base is None):
             continue
         p0, t0 = base['summary'] if base else (0, 0)
@@ -327,6 +346,8 @@ def check():
             bad.append(f'{case}: neither a diff nor an option nor flags of its own')
         elif diff_of(case) is not None and not os.path.exists(diff_of(case)):
             bad.append(f'{case}: no {os.path.basename(diff_of(case))}')
+        if 'machdep' in c and not os.path.exists(machdep(c['machdep'])):
+            bad.append(f'{case}: tools/machdeps/ has no model {c["machdep"]}')
     for w in words():
         if w not in have and w not in ('alone', 'none'):
             bad.append(f'steps: {w} is no case')

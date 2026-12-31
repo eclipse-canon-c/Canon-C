@@ -156,7 +156,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
 - * CBMC checks the heap order instead, for any comparator, on up to seven
 - * elements (tools/cbmc/pq_order.c, VERIFY-416); and the tests, that each pop
 - * sequence ascends, also by the byte-wise swap over CANON_MEM_SWAP_MAX.
-+ * ACSL: what the contracts claim (VERIFY-022, VERIFY-420)
++ * ACSL: what the contracts claim (VERIFY-022, VERIFY-424)
 + *
 + * A queue is well-formed when its buffer is valid for capacity*elem_size
 + * bytes, len <= capacity, and elem_size > 0 (pq_wf): every call keeps it so.
@@ -178,7 +178,7 @@ diff --git a/data/priority_queue.h b/data/priority_queue.h
 + *
 + * Both are said to WP alone, by CANON_WP_SAYS_ (compare.h): the driver
 + * vmacros/vdrivers/priority_queue_verify.h defines CANON_WP_ALGO. Eva and the
-+ * others read the rest. Until VERIFY-420 the proof was for compare.h's 24
++ * others read the rest. Until VERIFY-424 the proof was for compare.h's 24
 + * comparators, and this place said that the order cannot be specified: it was
 + * the way of saying it that was missing. What the queue does is the same.
 + *
@@ -1040,7 +1040,7 @@ diff --git a/vmacros/vdrivers/pq_cc_experiment.h b/vmacros/vdrivers/pq_cc_experi
 @@ -1,3 +1,8 @@
 +/* The typed priority queue, at int. The comparator is any that writes nothing
 + * (compare.h), and the heap's order is claimed as the queue's own functions
-+ * claim it (VERIFY-420). */
++ * claim it (VERIFY-424). */
 +#define CANON_WP_ALGO
 +
  #include "semantics/option/option_defn.h"
@@ -1228,12 +1228,14 @@ diff --git a/vmacros/vdrivers/priority_queue_lemmas.h b/vmacros/vdrivers/priorit
 new file mode 100644
 --- /dev/null
 +++ b/vmacros/vdrivers/priority_queue_lemmas.h
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,67 @@
 +/* priority_queue_lemmas.h -- the steps to the priority queue's order, and to its
 + * elements' being kept, for its driver. The predicates are priority_queue.h's;
 + * every lemma is proved.
 + */
 +/*@
++    // an element behind the first begins where the first ends, or later
++    lemma pq_past_first: \forall integer j, size; 0 < j && 0 < size ==> size <= j * size;
 +    // the place above a place lies before it
 +    lemma pq_above_in: \forall integer j; 0 < j ==> 0 <= pq_above(j) < j;
 +    lemma pq_whole{L}: \forall algo_cmp_fn cmp, char* base, integer lo, n, i, size, char* ctx; 0 <= i < n &&
@@ -1277,6 +1279,8 @@ new file mode 100644
 +    lemma pq_count_exchanged{L1, L2}: \forall char* base, integer n, a, b, size, algo_elem v; 0 <= a < b < n &&
 +      pq_count_two{L1}(base, a, b, n, size, v) && pq_count_two{L2}(base, a, b, n, size, v) && pq_exchanged{L1, L2}(base, n, a, b, size) ==>
 +      algo_count{L2}(base, 0, n, size, v) == algo_count{L1}(base, 0, n, size, v);
++    lemma pq_shuffled_less{L1, L2}: \forall char* base, integer n, a, b, size; 0 <= a < b < n &&
++      pq_exchanged{L1, L2}(base, n, a, b, size) ==> algo_shuffled{L1, L2}(base, 0, n, size);
 +    lemma pq_shuffled_exchanged{L1, L2}: \forall char* base, integer n, a, b, size; 0 <= a < n && 0 <= b < n && a != b &&
 +      pq_exchanged{L1, L2}(base, n, a, b, size) ==> algo_shuffled{L1, L2}(base, 0, n, size);
 +    // of m elements the last, by itself
@@ -1299,7 +1303,7 @@ new file mode 100644
 @@ -0,0 +1,16 @@
 +/* priority_queue_verify.h -- data/priority_queue.h under WP: the unit
 + * frama-c-priority-queue (VERIFY-022), for any comparator that writes nothing
-+ * since VERIFY-420. The contracts are the header's own; this file says what the
++ * since VERIFY-424. The contracts are the header's own; this file says what the
 + * comparator is, compare.h's algo_any_cmp, and brings the lemmas.
 + */
 +#define CANON_WP_ALGO

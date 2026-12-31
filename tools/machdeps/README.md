@@ -101,10 +101,13 @@ of the 16-bit class, `pins/<unit>.ip16.txt`: for each unit below Tier 1,
 195's runs gave alike. The proofs at Cortex-M4 of the sixteen units of
 `semantics/` and `data/` are its job `wp-cortex-m4`, enforced since
 VERIFY-212 on the pins of the Cortex-M4 class, `pins/<unit>.cortex_m4.txt`:
-what `10` #18 and #19 gave alike. `check_pins.py` checks that each goal
-any of these pins leaves unproved is one the unit's x86_64 job pins (the
-stack's at Cortex-M4, cc-vec's), but the one it lists with the record that
-argues it: part 3 of the preservation of `vec_int_extend_from_range`'s
-loop invariant 5 at Cortex-M4 (VERIFY-212). The char probe (`.github/workflows/probes.yml`) proves arena at copies
+what `10` #18 and #19 gave alike. `gate.py` asks of a job's output what each
+of the three jobs asks: that its proved line and its unproved names are the
+pin's (VERIFY-423). A goal that a prover finds only in most of its 120 seconds
+is a `slow` line in the pin file: one run has it and another does not, and
+either is as pinned. `check_pins.py` checks that each goal
+any of these pins leaves unproved, a slow one too, is one the unit's x86_64
+job pins (the stack's at Cortex-M4, cc-vec's), but those it lists, each with
+the record that argues it. The char probe (`.github/workflows/probes.yml`) proves arena at copies
 made by `flip_char.py`: a model with only the signedness of `char`
 changed.

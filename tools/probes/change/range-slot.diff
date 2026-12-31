@@ -1,0 +1,25 @@
+diff --git a/data/vec/vec_range.h b/data/vec/vec_range.h
+--- a/data/vec/vec_range.h
++++ b/data/vec/vec_range.h
+@@ -214,7 +214,8 @@
+         loop invariant i < count ==> range_wf(r)                               \
+         && r.current == \at(r.current, Pre) + i * r.step;                      \
+         loop invariant \forall integer k; 0 <= k < i                           \
+-        ==> v->items[v->len + k] == \at(r.current, Pre) + k * r.step;          \
++        ==> v->items[v->len + k] == \at(r.current, Pre)                        \
++            + k * \at(r.step, Pre);                                            \
+         loop assigns i, r.current, v->items[v->len .. v->len + count - 1];     \
+         loop variant count - i; */                                             \
+     for (usize i = 0; i < count; i++) {                                        \
+@@ -223,7 +224,11 @@
+         if (((isize)elem != value) || ((value < 0) && !(elem < (type)1))) {    \
+             return result__Bool_Error_err(ERR_OUT_OF_RANGE);                   \
+         }                                                                      \
++        /*@ assert slot:                                                       \
++            v->len + i < v->capacity <= CANON_USIZE_MAX; */                    \
+         v->items[v->len + i] = elem;                                           \
++        /*@ assert stored: v->items[v->len + i]                                \
++            == \at(r.current, Pre) + i * \at(r.step, Pre); */                  \
+         /*@ assert kept: \forall integer k; 0 <= k < i                         \
+             ==> v->items[v->len + k]                                           \
+                 == \at(v->items[v->len + k], LoopCurrent); */                  \

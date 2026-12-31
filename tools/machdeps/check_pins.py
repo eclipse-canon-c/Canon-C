@@ -12,6 +12,7 @@ Tier 1, which refuses a size_t below 32 bits, core/'s and six of
 semantics/ and data/. Since VERIFY-212 the Cortex-M4 class too, cortex_m4,
 of its proofs at Cortex-M4 of the sixteen units of semantics/ and data/,
 which 11 does not prove. This checks that the 72 files are there and read,
+as gate.py, the jobs' own gate, reads them,
 and that each goal they leave unproved is one the unit's x86_64 job pins
 too, as tools/record_coverage.py reads the proof workflows. Each x86_64 residual is
 argued in docs/deviations.md (record coverage checks that), so a model's
@@ -22,7 +23,7 @@ But one: a goal a model leaves that its unit's x86_64 job proves is
 allowed only as ARGUED lists it, with the record that argues it, which
 must name it in backticks; an ARGUED goal the pin no longer leaves, or
 that x86_64 pins too, is a problem, so that the list stays the pins'.
-Six are listed: part 3 of the preservation of vec_int_extend_from_range's
+Among them are part 3 of the preservation of vec_int_extend_from_range's
 loop invariant 5 at Cortex-M4, which Alt-Ergo alone proves at x86_64
 (VERIFY-198 to VERIFY-201, argued in VERIFY-212); pool_init's division bound
 at the two classes of 32-bit models, proved at x86_64 since VERIFY-385
@@ -40,6 +41,10 @@ import importlib.util
 import os
 import re
 import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import gate  # noqa: E402  (how a pin file is read)
 
 UNITS = ['checked', 'bits', 'compare', 'ptr', 'slice', 'memory', 'arena',
          'pool', 'region', 'lifetime', 'compare-order']
@@ -76,7 +81,6 @@ ARGUED = {
     ('diag', CLASS16,
      'typed_cast_diag_push_valid_diag_ensures_push_shift_semantics_part05'): 'VERIFY-386',
 }
-HERE = os.path.dirname(os.path.abspath(__file__))
 RECORDS = os.path.join(HERE, '..', '..', 'docs', 'deviations.md')
 
 
@@ -97,33 +101,6 @@ def record_coverage():
     return mod
 
 
-def read_pin(path):
-    """(proved, total, names) from one pin file; raises ValueError if bad."""
-    proved = None
-    names = []
-    with open(path, encoding='utf-8') as fh:
-        for line in fh:
-            line = line.strip()
-            if not line or line.startswith('#'):
-                continue
-            m = re.fullmatch(r'proved (\d+) / (\d+)', line)
-            if m:
-                if proved is not None:
-                    raise ValueError('two proved lines')
-                proved = (int(m.group(1)), int(m.group(2)))
-            elif re.fullmatch(r'typed[A-Za-z0-9_]*', line):
-                names.append(line)
-            elif re.fullmatch(r'measured VERIFY-\d+', line):
-                pass    # the jobs report, and do not hold, this unit's goals (VERIFY-385)
-            else:
-                raise ValueError(f'unreadable line: {line!r}')
-    if proved is None:
-        raise ValueError('no proved line')
-    if proved[1] - proved[0] != len(names):
-        raise ValueError(f'proved {proved[0]} / {proved[1]} but {len(names)} names')
-    return proved[0], proved[1], names
-
-
 def main():
     rc = record_coverage()
     pins = rc.pinned_names()
@@ -137,7 +114,7 @@ def main():
             problems += 1
             continue
         try:
-            proved, total, names = read_pin(path)
+            proved, total, names, slow, _ = gate.read_pin(path)
         except ValueError as err:
             print(f'UNREADABLE: {path}: {err}')
             problems += 1
@@ -164,7 +141,7 @@ def main():
                 problems += 1
         print(f'{unit}.{cls}: proved {proved} / {total}, {len(names)} unproved, '
               f'{len(names) - len(stray)} of them pinned by {job}'
-              + (f', {argued} argued' if argued else ''))
+              + (f', {argued} argued' if argued else '') + (f', {len(slow)} slow' if slow else ''))
     print(f'check_pins.py: {len(PAIRS)} files, {argued_seen} goal(s) argued, '
           f'{problems} problem(s)')
     return problems

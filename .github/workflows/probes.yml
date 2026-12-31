@@ -603,6 +603,8 @@ jobs:
   # tools/probes/verify-040/p_padding_lemmas.h, which includes bitset's driver
   # and states the three lemmas: the lemmas, each a goal of its own, and the
   # four functions of block 7's goals, which have the lemmas as hypotheses.
+  # The library is the one of VERIFY-412's push, from git, hence the full
+  # history below: VERIFY-422's clause asks for a lemma more (VERIFY-423).
   #
   # PREDICTED before it ran. The report step prints MATCH or MISS, with its
   # confidence, for each part, or NO DATA where a part has nothing to read. The
@@ -620,6 +622,8 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
       - uses: ./.github/actions/framac-setup
 
       - name: "WP: bitset's three lemmas, and the four functions with them"

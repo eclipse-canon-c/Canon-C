@@ -674,13 +674,13 @@
   },
   "heap-callers-lemmas": {
     "record": "VERIFY-420",
-    "what": "the callers' own three lemmas, with the queue's",
+    "what": "the callers' own three lemmas",
     "diff": "heap-order",
     "unit": "frama-c-priority-queue",
     "file": "vmacros/vdrivers/priority_queue_callers_verify.h",
     "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
     "base": [],
-    "changed": ["@lemma"]
+    "changed": ["@algo_count_of", "@pq_front_first_of", "@pq_front_copied"]
   },
   "heap-typed": {
     "record": "VERIFY-420",
@@ -704,7 +704,7 @@
   },
   "heap-count": {
     "record": "VERIFY-420",
-    "what": "how many goals each proof job has, before the queue's order and with it, the queue's unit with its own driver and four families more",
+    "what": "how many goals each proof job has, before the queue's order and with it, the queue's unit with its own driver and three families more",
     "diff": "heap-order",
     "unit": "frama-c-priority-queue",
     "base": [],
@@ -712,9 +712,66 @@
     "count": {
       "frama-c-priority-queue": {"file": "vmacros/vdrivers/priority_queue_verify.h"},
       "pq_facts": {"file": "vmacros/vdrivers/priority_queue_facts_verify.h", "fct": "pq_front_first_by_steps,algo_count_there_by_steps"},
-      "pq_facts_lemmas": {"file": "vmacros/vdrivers/priority_queue_facts_verify.h", "prop": "@lemma"},
       "pq_callers": {"file": "vmacros/vdrivers/priority_queue_callers_verify.h", "fct": "caller_pops_twice,caller_pushes_and_pops,caller_heapifies"},
-      "pq_callers_lemmas": {"file": "vmacros/vdrivers/priority_queue_callers_verify.h", "prop": "@lemma"}
+      "pq_callers_lemmas": {"file": "vmacros/vdrivers/priority_queue_callers_verify.h", "prop": "algo_count_of,pq_front_first_of,pq_front_copied"}
     }
+  },
+  "range-step": {
+    "record": "VERIFY-423",
+    "what": "the invariant of vec_int_extend_from_range's loop with the range's step as it was at the start, not as it is in memory",
+    "diff": "range-step",
+    "unit": "frama-c-vec-range",
+    "base": ["vec_int_extend_from_range"],
+    "changed": ["vec_int_extend_from_range"]
+  },
+  "range-step-m4": {
+    "record": "VERIFY-423",
+    "what": "the same at the Cortex-M4, where a range's step and the vector's items are of one type",
+    "diff": "range-step",
+    "unit": "frama-c-vec-range",
+    "machdep": "cortex_m4",
+    "base": ["vec_int_extend_from_range"],
+    "changed": ["vec_int_extend_from_range"]
+  },
+  "range-slot": {
+    "record": "VERIFY-423",
+    "what": "that, and two assertions around the store: which item it is, below the capacity, and which value it holds then",
+    "diff": "range-slot",
+    "unit": "frama-c-vec-range",
+    "base": [],
+    "changed": ["vec_int_extend_from_range"]
+  },
+  "range-slot-m4": {
+    "record": "VERIFY-423",
+    "what": "the same at the Cortex-M4",
+    "diff": "range-slot",
+    "unit": "frama-c-vec-range",
+    "machdep": "cortex_m4",
+    "base": [],
+    "changed": ["vec_int_extend_from_range"]
+  },
+  "heap-m4": {
+    "record": "VERIFY-423",
+    "what": "the priority queue's functions with its order, at the Cortex-M4",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["pq_cmp_", "pq_parent_", "pq_left_child_", "pq_right_child_", "pq_swap_", "pq_sift_up_", "pq_sift_down_", "pq_init", "pq_heapify", "pq_push_result", "pq_pop_raw", "pq_peek_raw", "pq_remove_at_result", "pq_push", "pq_pop", "pq_peek", "pq_remove_at", "pq_len", "pq_capacity", "pq_remaining", "pq_is_empty", "pq_is_full", "pq_as_bytes", "pq_as_cbytes", "pq_swap_bytes_"]
+  },
+  "heap-m4-lemmas": {
+    "record": "VERIFY-423",
+    "what": "the lemmas that lead there, at the Cortex-M4",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "machdep": "cortex_m4",
+    "alone": false,
+    "base": [],
+    "changed": ["@lemma"]
   }
 }

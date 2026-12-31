@@ -21,7 +21,10 @@ was at 04540fa2 and at bd9466e, which `git show` writes at the
 repository root as `wp_H_vec_verify.h` and `wp_B_vec_verify.h`. The round 3
 probe runs WP on
 `p_padding_lemmas.h`, which includes bitset's driver and states three lemmas
-after it; its run #1 also ran WP on `fill`'s function in vec's three units,
+after it, in the library of 762df58f, which `git archive` writes into
+`day_tree`: `bitset_clear_padding` has had a clause since VERIFY-422 that
+needs a fourth, and the round asked about these three (VERIFY-423). Its run #1
+also ran WP on `fill`'s function in vec's three units,
 as committed and in a copy of the tree with `IMPL_VEC_FILL`'s loop annotated,
 runs retired when the fix push wrote the annotation into the tree.
 

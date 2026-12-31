@@ -17,7 +17,9 @@ that for any change (VERIFY-360); `9 · Probes`' job `change-probe` runs it.
 | `unit` | a unit of `tools/agreement/agreement.py`, whose command the probe takes: the file, the memory model, the preprocessing |
 | `file`, `cpp` | another file or preprocessing in place of the unit's, for functions that no unit holds yet |
 | `options` | options of WP's that the copy runs with, beside its diff or, where `diff` is empty, in place of one (VERIFY-387) |
-| `base`, `changed` | the functions WP runs on (`-wp-fct`), in the tree and in the copy; `base` is empty where the tree has none of them; `@lemma` in their place: the lemmas that the file holds |
+| `machdep` | a machine model of `tools/machdeps/` in place of x86_64 (VERIFY-423) |
+| `alone` | `false` where only the three provers together are asked, as a job asks them |
+| `base`, `changed` | the functions WP runs on (`-wp-fct`), in the tree and in the copy; `base` is empty where the tree has none of them; `@lemma` in their place: the lemmas that the file holds; or lemmas by name, `@` before each |
 
 **`steps`** names the cases to run, or `none`; with `alone`, each side runs
 three times more, each prover alone, as the prover agreement runs a unit,
@@ -95,3 +97,9 @@ typed functions; and the lemmas of the sorts, whose predicates on values and
 counts move to `compare.h`, where the queue can read them. And `heap-count`, the
 first case that proves nothing and counts: how many goals each proof job has that
 reads what the change touches, in the tree and with the change (`count.py`).
+
+Run 10, VERIFY-423: the queue's cases again, for there are two lemmas more, and
+at the Cortex-M4 too, the first cases at a machine model; and four of
+`vec_extend_from_range`'s loop, whose invariant one prover finds at the Cortex-M4
+in 75 to more than 120 seconds. In each run's log a proof that takes the three
+provers together over 30 seconds is named with its time.

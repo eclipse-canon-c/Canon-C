@@ -17,6 +17,10 @@ for run #1, and "the fix push: committed prediction", for the runs since.
         variant for IMPL_VEC_FILL's loop, written in a copy of the tree; the
         fix push wrote it into data/vec/vec_impl.h, where the -CC units prove
         it, and its six runs were retired with it.
+        The library, its drivers included, is the one of DAY, which git
+        writes into day_tree: VERIFY-422 gave bitset_clear_padding a clause
+        that needs a lemma more, and a closed experiment does not follow the
+        library (VERIFY-423).
         Output, for each run X: wp_X.txt, the log; wp_X.json, the statistics
         per function and property (WP 29's -wp-deprecated-report-json, WP
         25's -wp-report-json); on WP 29 wp_X_goals.json, the per-goal report.
@@ -30,15 +34,18 @@ for run #1, and "the fix push: committed prediction", for the runs since.
         counts and goals not proved as notices on the run page, and
         everything to the step summary. Exits 1 on a MISS, else 2 on NO DATA.
 
-Run from the repository root, with frama-c on PATH.
+Run from the repository root, with frama-c on PATH and the history down to DAY.
 """
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
 
+DAY = "762df58f"     # the last push before VERIFY-422's clauses
+TREE = "day_tree"
 LEMMA_HDR = "tools/probes/verify-040/p_padding_lemmas.h"
 # Run #1 found none of the three proved; the fix push predicts the same.
 LEMMAS = [("bitset_shr_zero_bits", "H"), ("bitset_bits_shr_zero", "H"),
@@ -75,7 +82,18 @@ def esc(s):
 
 # ── run ──────────────────────────────────────────────────────────────────────
 
+def library_of_the_day():
+    shutil.rmtree(TREE, ignore_errors=True)
+    os.makedirs(TREE)
+    old = subprocess.run(["git", "archive", DAY, "core", "semantics", "data", "vmacros/vdrivers"],
+                         capture_output=True)
+    if old.returncode != 0 or subprocess.run(["tar", "-x", "-C", TREE], input=old.stdout).returncode != 0:
+        print("no library of %s: %s" % (DAY, old.stderr.decode(errors="replace").strip()))
+        sys.exit(1)
+
+
 def run_all():
+    library_of_the_day()
     try:
         helptext = subprocess.run(["frama-c", "-wp-help"], capture_output=True,
                                   text=True).stdout
@@ -101,15 +119,15 @@ def run_all():
         cmd = ["frama-c", "-wp", "-wp-rte", "-wp-model", "Typed+Cast",
                "-wp-prover", PROVERS, "-wp-timeout", "120", "-wp-split"] + sel
         if stats_opt:
-            cmd += [stats_opt, out[".json"]]
+            cmd += [stats_opt, os.path.abspath(out[".json"])]
         if goals_opt:
-            cmd += [goals_opt, out["_goals.json"]]
-        cmd += ["-cpp-extra-args=%s" % CPP, LEMMA_HDR]
+            cmd += [goals_opt, os.path.abspath(out["_goals.json"])]
+        cmd += ["-cpp-extra-args=%s" % CPP, os.path.abspath(LEMMA_HDR)]
         print("=== %s: %s" % (run, " ".join(cmd)))
         sys.stdout.flush()
         start = time.time()
         with open(out[".txt"], "w") as fh:
-            status = subprocess.run(cmd, stdout=fh, stderr=subprocess.STDOUT).returncode
+            status = subprocess.run(cmd, cwd=TREE, stdout=fh, stderr=subprocess.STDOUT).returncode
         print("    exit status %d, %d s" % (status, time.time() - start))
         with open(out[".txt"], errors="replace") as fh:
             for line in fh:

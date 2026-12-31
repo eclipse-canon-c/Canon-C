@@ -24,5 +24,8 @@
 # VERIFY-417: which bits and, or and xor leave, two cases, alone.
 # VERIFY-422 makes it, and its caller stays, in 7's family callers.
 # VERIFY-420: the priority queue's order, fourteen cases, alone, and a count.
-alone heap-now heap-swap heap-up heap-down heap-make heap-pop heap-remove heap-rest heap-lemmas
-heap-facts heap-callers heap-callers-lemmas heap-typed heap-sort-lemmas heap-count
+# VERIFY-423: the same again but for what stays as it was, with two lemmas more;
+# at the Cortex-M4 as well; and the vector's range, four cases.
+alone heap-swap heap-up heap-down heap-make heap-pop heap-remove heap-rest heap-lemmas heap-facts
+heap-callers heap-callers-lemmas heap-typed heap-count heap-m4 heap-m4-lemmas
+range-step range-step-m4 range-slot range-slot-m4
