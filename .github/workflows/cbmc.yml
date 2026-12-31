@@ -159,6 +159,9 @@ name: "18 · CBMC"
 # time. Two jobs: the strings' five headers, and the other six
 # (tools/cbmc/str_view.c, str.c, str_split.c, str_join.c, intern.c; crc.c,
 # file.c, log.c, parse.c, random.c, stopwatch.c).
+# VERIFY-412: every function of data/hashmap/, sixteen, on any sound map of up
+# to four slots: which element a call finds, which the map's contracts do not
+# say (tools/cbmc/hashmap_typed.c). A job of its own.
 # VERIFY-311 ('93, the author's choice of 2026-12-19): saturating.h's thirty
 # functions, a header of its own beside checked.h, each result against the
 # exact one, computed twice as wide and clamped to the type's range
@@ -207,8 +210,10 @@ on:
       - 'data/vec/vec_fmt.h'
       - 'data/bitset.h'
       - 'data/hashmap/hashmap.h'
+      - 'data/hashmap/hashmap_fmt.h'
       - 'data/hashmap/hashmap_impl.h'
       - 'data/hashmap/hashmap_mangle.h'
+      - 'data/hashmap/hashmap_range.h'
       - 'data/array.h'
       - 'data/stringbuf.h'
       - 'data/priority_queue.h'
@@ -258,8 +263,10 @@ on:
       - 'data/vec/vec_fmt.h'
       - 'data/bitset.h'
       - 'data/hashmap/hashmap.h'
+      - 'data/hashmap/hashmap_fmt.h'
       - 'data/hashmap/hashmap_impl.h'
       - 'data/hashmap/hashmap_mangle.h'
+      - 'data/hashmap/hashmap_range.h'
       - 'data/array.h'
       - 'data/stringbuf.h'
       - 'data/priority_queue.h'
@@ -771,6 +778,33 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: cbmc-hashmap
+          path: cbmc_out/
+          if-no-files-found: warn
+          retention-days: 90
+
+  cbmc-hashmap-typed:
+    name: "cbmc: data/hashmap/, its sixteen functions on small maps (VERIFY-412, enforced)"
+    # Pinned, not ubuntu-latest: see the runner note in
+    # ci.yml (VERIFY-039, runner pin).
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Ubuntu's CBMC
+        # Without the packages apt recommends, and from the Actions cache
+        # first (VERIFY-093); the limit fails a stalled mirror in 30 minutes.
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: cbmc
+          packages: cbmc
+      - name: "What a hash map is for, on small maps, under CBMC (VERIFY-412, enforced)"
+        run: python3 tools/cbmc/cbmc.py run tools/cbmc/hashmap_typed.c
+      - name: Upload each harness's output
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: cbmc-hashmap-typed
           path: cbmc_out/
           if-no-files-found: warn
           retention-days: 90
