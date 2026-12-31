@@ -86222,6 +86222,7 @@ Five of six. The contracts go into the header with their pins next.
 | **ID**         | VERIFY-402 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-398 to VERIFY-401 and with VERIFY-403; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: W1 and W3 MATCH; W2 and W4 MISS. CLOSED: two of four ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | 04540fa2 (VERIFY-401's change): `2`, `10` and `13` red, the other eighteen workflows green, as VERIFY-398's close names them. |
 | **Scope**      | The tests of `memory.h`, `arena.h`, `pool.h`, `region.h`, `contract.h`, `bitset.h`, `range.h`, `log.h` and `option`'s cover TU; the coverage job of `3`, which runs `contract_test` too; its pins; MCDC-001, MCDC-003 to MCDC-006, MCDC-012 and MCDC-015, each with a note; `docs/traceability.md`, `verification.md`, `vmacros.md` and `decision-families.md`. No header changes. |
 | **Category**   | VERIFY-400's next step: MCDC-002 had called four outcomes unreachable, and a view of nothing took them. |
@@ -86307,6 +86308,27 @@ spot. Their records stand.
 ### What follows
 
 VERIFY-403 asks the arena's question of every header: would the tests notice?
+
+### Scored (2026-12-31)
+
+The push is twelve commits, the close of VERIFY-398 the first and bca8b6d5 the
+last. It started twenty-one workflows, and none at an earlier commit: 726 jobs.
+Seventeen are green. `1`, `2`, `3` and `21` are red, in 16 jobs: tests of this
+push and of VERIFY-403, run for the first time on systems that are not at hand
+here. VERIFY-411 names each cause; none is the library's.
+
+| # | scored |
+|---|--------|
+| W1 | **MATCH.** The eight files as pinned. |
+| W2 | **MISS.** `contract_test` is ended by a signal with musl, in two jobs, and at Hexagon, whose C library is musl too, in four; and at ARC's EM it fails six times, pinned to five at the most. |
+| W3 | **MATCH.** On Windows and on FreeBSD, in every job. |
+| W4 | **MISS.** `3` is red: CompCert's `slice_test` and `diag_test` stop at Apple silicon, and Visual C++'s analyzer has three findings more (VERIFY-403's). `21` is red with VERIFY-403's. |
+
+Two of four. The new test of `contract.h` left the handler of a signal by
+`longjmp`, which works once with musl. VERIFY-411 gives the test an `abort()`
+of its own.
+
+**Closed.**
 
 ---
 
