@@ -87555,3 +87555,98 @@ lemma in every driver, and so `7` starts when any of them changes.
 What stays unsaid: that the front element of a priority queue is the least,
 which VERIFY-416 has CBMC check on small ones; and how many bits `bitset_count`
 counted.
+
+---
+
+## VERIFY-414: Pre-registration — Get Finds What Insert Stored: the Hash Map's Order in Its Header, and What Each Call Makes of It
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-414 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-413; none has run in CI. |
+| **Baseline**   | VERIFY-413's change, pushed with it. |
+| **Scope**      | `data/hashmap/hashmap_impl.h`: one search, one way in and one way out, where the search was written four times, and the contracts of the order; `hm_wrap`. Its driver, the lemmas, their facts and six callers, with three families in `7`. CBMC's unit of its masks; Eva's program, which makes its own instance of the map, with a hash that runs; the idioms catalogue, for the header has ghost code now; and the pins of the proof, the agreement, metrics, sizes, coverage and Eva. Nine pages. |
+| **Category**   | The hash map's full treatment, its last part; measured by VERIFY-410. |
+
+### What changes
+
+VERIFY-055 proved the hash map's memory safety, its frames and its count, and
+said what it does not claim: which value `get` returns. VERIFY-410 stated the
+order of the slots on a copy, and had CI's Frama-C measure what follows from
+it: 938 goals, all proved but one that was open before. The copy becomes the
+header.
+
+- **The order**, of each slot that is used: it holds its key's hash and lies as
+  far from the hash's slot as it says; the slot before it leads there; and no
+  other slot holds the same key.
+- **What each call makes of it**: after `insert` the map has the new value for
+  the key, and for every other key what it had; `get` gives the value that the
+  map has, and none if and only if it has no such key; `remove` takes the one
+  key; `init` and `clear` leave none; a walk meets each element once.
+  `docs/verification.md` has the table, and what a program defines for keys of
+  its own.
+- **`7`** proves six callers from these contracts alone, for any hash function;
+  the five facts that the lemmas take as axioms, each by a loop; and the
+  lemmas.
+
+### What a program gets
+
+The same. The code asks each question once now: the search for a key, the way
+in and the way out are functions of their own, internal, each with its
+contract. `hashmap_remove`'s cyclomatic complexity goes from 14 to 5,
+`hashmap_insert`'s from 12 to 7, and no function of the map is longer than
+sixty statements.
+
+- **Size**: all functions of the map together take 24 to 74 bytes more at
+  `-Os`, of some 3,200, and 392 to 470 more at `-O2`, where the search is put
+  into each function that uses it.
+- **Speed**, at 1024 slots on this machine, in nanoseconds a call: with GCC 13
+  an insert goes from 4.9 to 5.0, a lookup stays at 3.0, a new value for a key
+  goes from 4.2 to 3.1, a remove from 4.6 to 4.9; with Clang 18 an insert goes
+  from 5.9 to 5.6, a lookup from 3.2 to 3.6, a new value from 4.5 to 3.5, a
+  remove from 5.3 to 5.1.
+
+### What came up on the way
+
+- **A capacity of 3.** VERIFY-055's invariant admitted it, and there three
+  quarters of the capacity are 3, a map without an empty slot. `init` refuses
+  every capacity that is not a power of 2, so no map has it. The invariant says
+  so now.
+- **A guard goes.** `remove` took one from `len` only where it was above 0, for
+  the invariant did not say that a key found is counted (VERIFY-056). It does
+  now.
+- **`hm_wrap`** compares where it masked, which WP proves. One goal of the
+  unit's own stays, `hm_home`'s bound, which CBMC checks.
+
+### Measured here
+
+- **CBMC**: the sixteen functions, on any sound map of up to four slots
+  (VERIFY-412), with the new code too.
+- **MC/DC** 75 of 76 in `hashmap_impl.h`, where it was 94 of 96: the outcome
+  that is left is a loop's end that WP proves is never reached.
+- **Eva** at three data models: no alarm; nine calls inside the map whose
+  condition it cannot confirm, each a property of every slot. WP proves them.
+- **MISRA**: two findings fewer, 66 and 67 as a 32-bit platform. `remove`'s
+  loop had three exits, the last site of MISRA-DEV-020, and has one.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| C1 | **`6`**, `frama-c-hashmap` 3509 / 3548, the 39 names pinned, `hm_wrap`'s gone. | another line or name | M–H: the functions and the lemmas are measured case by case, not in one run |
+| C2 | **`7`**: `hashmap_facts`, `hashmap_callers`, `hashmap_facts_lemmas` and `data_lemmas` as pinned; the two false claims unproved. | another total or name | M–H: the first two are measured |
+| C3 | **`6`'s machine models**, the Cortex-M4 and IP16: as pinned. | another line | M: measured at x86_64 alone |
+| C4 | **`13`**: each prover alone leaves what is pinned. | another name | M–H: from VERIFY-410's runs alone; slow proofs there are named |
+| C5 | **`18`**: both units of the map verified; **`14`**: Eva as pinned at the ten models. | another verdict or line | H for the first; H at three models, M–H at the other seven |
+| C6 | **`1`, `2`, `3`, `21`**: every test of the map passes everywhere, and sizes, metrics and coverage are as pinned. | a test that fails, another figure | H for what runs here, M–H for the other compilers |
+| C7 | **`15`** and **`16`**: MetAcsl's four rules hold in the map's new functions, and the smoke tests that fail in its unit are the ten pinned. | a function or a test more | M–H: neither runs here; the new functions write and call as the old ones did, and the one point that WP proves is never reached, `put_`'s last line, holds no statement |
+| C8 | **All else** as VERIFY-413 says. | another outcome | H |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+VERIFY-055 leaves nothing unclaimed but the capacities above 2^30. What a
+priority queue is for, that the front element is the least, is the last such
+property of `data/` that no contract states.
