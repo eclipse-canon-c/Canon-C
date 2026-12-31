@@ -87606,6 +87606,7 @@ by hand. Which units state a macro's contract again is a question for a script.
 | **ID**         | VERIFY-414 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-413; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: C2, C5, C6 and C7 MATCH; C1, C3, C4 and C8 MISS. CLOSED: four of eight ("Scored", below). VERIFY-421 repairs what is red. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-413's change, pushed with it. |
 | **Scope**      | `data/hashmap/hashmap_impl.h`: one search, one way in and one way out, where the search was written four times, and the contracts of the order; `hm_wrap`. Its driver, the lemmas, their facts and six callers, with three families in `7`. CBMC's unit of its masks; Eva's program, which makes its own instance of the map, with a hash that runs; the idioms catalogue, for the header has ghost code now; and the pins of the proof, the agreement, metrics, sizes, coverage and Eva. Nine pages. |
 | **Category**   | The hash map's full treatment, its last part; measured by VERIFY-410. |
@@ -87691,6 +87692,26 @@ sixty statements.
 VERIFY-055 leaves nothing unclaimed but the capacities above 2^30. What a
 priority queue is for, that the front element is the least, is the last such
 property of `data/` that no contract states.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-412's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| C1 | **MISS.** 3495 of 3535: thirteen goals fewer than the probe's cases add up to, for some stood in two of them. The order's are all proved. One of `bits.h`'s, which Z3 alone proves in its own unit, finds no prover beside the map's lemmas. |
+| C2 | **MATCH.** The four as pinned. |
+| C3 | **MISS.** As C1 at both, and one goal more, `hm_home`'s second clause: where `usize` has fewer bits than a hash the code cuts the hash to a `usize`, and that this loses nothing is again the mask's bound. |
+| C4 | **MISS.** The same goal of `bits.h`'s, and one of `bytes_equal`'s that Alt-Ergo no longer proves alone. |
+| C5 | **MATCH.** Both units verified; Eva as pinned at the ten models. |
+| C6 | **MATCH.** The four workflows are green. |
+| C7 | **MATCH.** Both workflows are green. |
+| C8 | **MISS.** `14`'s job for Aorai builds two programs with the map's driver, whose hash function has no body any more. And as VERIFY-413 says. |
+
+Four of eight. That `get` finds what `insert` stored is proved on every push,
+in the header itself.
+
+**Closed.**
 
 ---
 
