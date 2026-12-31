@@ -87650,3 +87650,88 @@ sixty statements.
 VERIFY-055 leaves nothing unclaimed but the capacities above 2^30. What a
 priority queue is for, that the front element is the least, is the last such
 property of `data/` that no contract states.
+
+---
+
+## VERIFY-415: Pre-registration — What VERIFY-411's Push Left Red: a Script That Looked at the Last Eight Lines, Two Tests, and Other Words of E-ACSL's
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-415 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-414; none has run in CI. |
+| **Baseline**   | VERIFY-414's change, pushed with it. |
+| **Scope**      | `tools/arc/arc.py`, its pins and README; `test/data/hashmap_test.c`, `test/util/str_test.c` and `test/util/str_join_test.c`; `tools/eva/eacsl.py` and its pins; `8 · Records`, one step more. Seven pages. No line of the library's. |
+| **Category**   | Repairs of tests and tools; four jobs of the last push. |
+
+### ARC: a test that passes was called halted
+
+On ARC's emulator a fault ends the program with status 0, as success does. So
+each program prints a line of its own before it ends well, and `arc.py` calls
+one that ends without it "halts" (VERIFY-306). It looked for the line in what a
+report of a test shows, the last eight lines: the standard output's, and after
+them the standard error's. Since VERIFY-411 `contract_test` writes three
+contract violations to its standard error, 27 lines, on the boards too. The
+line was printed, and `arc.py` did not see it.
+
+It looks at everything that the program printed now. A third control is a
+program that writes twenty lines on its standard error and ends well: it must
+pass. With VERIFY-411's messages, which it compares without copying them,
+`contract_test` should pass at the EM as well, where five of its checks failed:
+its pin goes.
+
+### Two tests
+
+- **`str_test` and `str_join_test`**: PowerPC e200's GCC 4.9 takes a variable
+  that lives across a `setjmp` to be lost, and says so in four of its builds.
+  It is static now, as the others there. The same was in the log of the push
+  before, behind the failure that VERIFY-411 repaired.
+- **`hashmap_test`**: Visual C++'s analyzer does not see that a remainder stays
+  in the array. The key is picked by a mask now, of 64 keys, not 96, for 32
+  slots.
+
+### E-ACSL's words
+
+It stops in `util.c` at the table of the string pool, whose range it did not
+infer, where before it stopped at a term that it gave no type. Both are one
+fault, that it does not know what a term is, and one result now, `stops:
+typing`. The three programs that VERIFY-407 left to be measured stop where they
+did.
+
+### A check that ran nowhere
+
+VERIFY-408 and VERIFY-410 took `8` to check the change probe's cases. It did
+not. It does now, and so names a diff that does not apply before `9` spends an
+hour.
+
+### And a note
+
+GCC's 64-bit remainder on MicroBlaze (VERIFY-404) is repaired in its
+development version since November 2026: others had found the same five faults.
+MicroBlaze's page says so. `checked_mod_i64` keeps its lines, for the compilers
+that people have.
+
+### Measured here
+
+- **ARC's repair**: with stand-ins for a program's output, one that passes and
+  one that halts, each with twenty lines on its standard error: the script as
+  it was calls both "halts".
+- **The three tests** in nine builds each, and under GCC's and Clang's
+  analyzers.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| D1 | **`2`, `arc-qemu`**: 60 of 63 pass at each core and build type, `contract_test` among them, three are not built; and the three controls: halts, 134, passes. | another outcome | M–H: the exit status was 0 and no check failed, at both cores |
+| D2 | **`2`, `e200`**: every header and test compiles. | a warning | M–H: GCC 4.9 is not here |
+| D3 | **`3`, Visual C++'s analyzer**: 17 findings, as pinned. | another finding | M: the analyzer is not here, and VERIFY-411's guess was wrong |
+| D4 | **`8`**: the new step prints `change probe: 66 case(s), 2 named by steps; 0 problem(s)`. | another line | H: run here |
+| D5 | **All else** as VERIFY-414 says. | another outcome | H |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+The repair of a finding that only one compiler gives is a guess until it has
+run there. `CI` has them all, and nobody at hand has Visual C++ or GCC 4.9.
