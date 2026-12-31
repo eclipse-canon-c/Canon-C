@@ -189,5 +189,109 @@
     "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
     "base": [],
     "changed": ["intern_hashed_alike"]
+  },
+  "mod-microblaze": {
+    "record": "VERIFY-404",
+    "what": "checked_mod_i64 as MicroBlaze compiles it, by the contract that it has everywhere",
+    "diff": "",
+    "unit": "frama-c-checked",
+    "cpp": "-I core/primitives -I core -I . -DCANON_NO_REQUIRE -DNDEBUG -D__MICROBLAZE__",
+    "base": [],
+    "changed": ["checked_mod_i64"]
+  },
+  "refused-vec": {
+    "record": "VERIFY-405",
+    "what": "what a refused call leaves, said as a result: the vector's twelve functions and the stack's four",
+    "diff": "refused-calls",
+    "unit": "frama-c-stack",
+    "base": ["vec_int_push", "vec_int_try_push", "vec_int_pop", "vec_int_pop_option", "vec_int_get", "vec_int_set", "vec_int_insert", "vec_int_remove", "vec_int_remove_option", "vec_int_append_array", "vec_int_extend", "vec_int_iter_next", "stack_int_push", "stack_int_try_push", "stack_int_pop", "stack_int_pop_option"],
+    "changed": ["vec_int_push", "vec_int_try_push", "vec_int_pop", "vec_int_pop_option", "vec_int_get", "vec_int_set", "vec_int_insert", "vec_int_remove", "vec_int_remove_option", "vec_int_append_array", "vec_int_extend", "vec_int_iter_next", "stack_int_push", "stack_int_try_push", "stack_int_pop", "stack_int_pop_option"]
+  },
+  "refused-vec-driver": {
+    "record": "VERIFY-405",
+    "what": "the same of the vector, in its driver's contracts",
+    "diff": "refused-calls",
+    "unit": "frama-c-vec",
+    "base": ["vec_int_push", "vec_int_try_push", "vec_int_pop", "vec_int_pop_option", "vec_int_get", "vec_int_set", "vec_int_insert", "vec_int_remove", "vec_int_remove_option", "vec_int_append_array", "vec_int_extend", "vec_int_iter_next"],
+    "changed": ["vec_int_push", "vec_int_try_push", "vec_int_pop", "vec_int_pop_option", "vec_int_get", "vec_int_set", "vec_int_insert", "vec_int_remove", "vec_int_remove_option", "vec_int_append_array", "vec_int_extend", "vec_int_iter_next"]
+  },
+  "refused-vec-range": {
+    "record": "VERIFY-405",
+    "what": "the same of extend_from_range",
+    "diff": "refused-calls",
+    "unit": "frama-c-vec-range",
+    "base": ["vec_int_extend_from_range"],
+    "changed": ["vec_int_extend_from_range"]
+  },
+  "refused-deque": {
+    "record": "VERIFY-405",
+    "what": "the same of the deque's eight",
+    "diff": "refused-calls",
+    "unit": "frama-c-deque",
+    "file": "vmacros/vdrivers/deque_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["deque_int_push_front", "deque_int_push_back", "deque_int_try_push_front", "deque_int_try_push_back", "deque_int_pop_front", "deque_int_pop_back", "deque_int_pop_front_option", "deque_int_pop_back_option"],
+    "changed": ["deque_int_push_front", "deque_int_push_back", "deque_int_try_push_front", "deque_int_try_push_back", "deque_int_pop_front", "deque_int_pop_back", "deque_int_pop_front_option", "deque_int_pop_back_option"]
+  },
+  "refused-deque-driver": {
+    "record": "VERIFY-405",
+    "what": "the same of the deque, in its driver's contracts",
+    "diff": "refused-calls",
+    "unit": "frama-c-deque",
+    "base": ["deque_int_push_front", "deque_int_push_back", "deque_int_try_push_front", "deque_int_try_push_back", "deque_int_pop_front", "deque_int_pop_back", "deque_int_pop_front_option", "deque_int_pop_back_option"],
+    "changed": ["deque_int_push_front", "deque_int_push_back", "deque_int_try_push_front", "deque_int_try_push_back", "deque_int_pop_front", "deque_int_pop_back", "deque_int_pop_front_option", "deque_int_pop_back_option"]
+  },
+  "refused-queue": {
+    "record": "VERIFY-405",
+    "what": "the same of the priority queue's six, and of the six that a type is given",
+    "diff": "refused-calls",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/pq_cc_experiment.h",
+    "cpp": "-CC -I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["pq_push_result", "pq_pop_raw", "pq_remove_at_result", "pq_push", "pq_pop", "pq_remove_at", "pq_int_push_result", "pq_int_pop_option", "pq_int_remove_at_result", "pq_int_push", "pq_int_pop", "pq_int_remove_at"],
+    "changed": ["pq_push_result", "pq_pop_raw", "pq_remove_at_result", "pq_push", "pq_pop", "pq_remove_at", "pq_int_push_result", "pq_int_pop_option", "pq_int_remove_at_result", "pq_int_push", "pq_int_pop", "pq_int_remove_at"]
+  },
+  "refused-pool": {
+    "record": "VERIFY-405",
+    "what": "the same of the pool's four that allocate",
+    "diff": "refused-calls",
+    "unit": "frama-c-pool",
+    "base": ["pool_alloc", "pool_alloc_zero", "pool_try_alloc", "pool_try_alloc_zero"],
+    "changed": ["pool_alloc", "pool_alloc_zero", "pool_try_alloc", "pool_try_alloc_zero"]
+  },
+  "refused-small": {
+    "record": "VERIFY-405",
+    "what": "the same of range_skip",
+    "diff": "refused-calls",
+    "unit": "frama-c-range",
+    "base": ["range_skip"],
+    "changed": ["range_skip"]
+  },
+  "refused-text": {
+    "record": "VERIFY-405",
+    "what": "the same of the string buffer's six appends",
+    "diff": "refused-calls",
+    "unit": "frama-c-stringbuf",
+    "base": ["stringbuf_append", "stringbuf_append_str", "stringbuf_append_char", "stringbuf_append_n", "stringbuf_append_fmt_va", "stringbuf_append_fmt"],
+    "changed": ["stringbuf_append", "stringbuf_append_str", "stringbuf_append_char", "stringbuf_append_n", "stringbuf_append_fmt_va", "stringbuf_append_fmt"]
+  },
+  "refused-callers-now": {
+    "record": "VERIFY-405",
+    "what": "five callers that go on after a refused call, with the contracts as they are",
+    "unit": "frama-c-stack",
+    "file": "vmacros/vdrivers/refused_callers.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["caller_stack", "caller_vec", "caller_deque", "caller_queue", "caller_pool"]
+  },
+  "refused-callers": {
+    "record": "VERIFY-405",
+    "what": "the same five, with what a refused call leaves said as a result",
+    "diff": "refused-calls",
+    "unit": "frama-c-stack",
+    "file": "vmacros/vdrivers/refused_callers.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["caller_stack", "caller_vec", "caller_deque", "caller_queue", "caller_pool"]
   }
 }

@@ -61,3 +61,10 @@ Run 5, VERIFY-401: the string pool of `util/str/intern.h`, whose two functions
 had no contract. `intern_string` in three parts, the search for a text's slot,
 its copy, and the two put together, each with its contract; `intern_pool_init`'s;
 the lemmas that lead to them, and the one axiom among them, proved by a loop.
+
+Run 6, VERIFY-405: what a call that is refused leaves, said as a result, which
+WP takes from a called function, where the contracts say it as the frame of one
+case, which it does not take. The functions of eight headers that can refuse, in
+nine cases; and five callers that go on after a refused call, with the contracts
+as they are and with the change. And one of VERIFY-404's: checked_mod_i64 as
+MicroBlaze compiles it, whose flag is all that is changed.

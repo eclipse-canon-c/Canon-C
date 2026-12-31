@@ -1,0 +1,1063 @@
+diff --git a/core/pool.h b/core/pool.h
+--- a/core/pool.h
++++ b/core/pool.h
+@@ -407,6 +407,7 @@
+     assumes pool != \null && pool->used >= pool->capacity;
+     assigns \nothing;
+     ensures \result == \null;
++    ensures unchanged: pool->used == \old(pool->used);
+   behavior alloc:
+     assumes pool != \null && pool->used < pool->capacity;
+     ensures pool->used == \old(pool->used) + 1;
+@@ -439,6 +440,7 @@
+   behavior full:
+     assumes pool != \null && pool->used >= pool->capacity;
+     ensures \result == \null;
++    ensures unchanged: pool->used == \old(pool->used);
+   behavior alloc:
+     assumes pool != \null && pool->used < pool->capacity;
+     ensures pool->used == \old(pool->used) + 1;
+@@ -474,6 +476,7 @@
+     assumes pool != \null && pool->used >= pool->capacity;
+     ensures \result == \false;
+     ensures out != \null ==> *out == \null;
++    ensures unchanged: pool->used == \old(pool->used);
+   behavior alloc:
+     assumes pool != \null && pool->used < pool->capacity;
+     ensures \result == \true;
+@@ -515,6 +518,7 @@
+     assumes pool != \null && pool->used >= pool->capacity;
+     ensures \result == \false;
+     ensures out != \null ==> *out == \null;
++    ensures unchanged: pool->used == \old(pool->used);
+   behavior alloc:
+     assumes pool != \null && pool->used < pool->capacity;
+     ensures \result == \true;
+diff --git a/data/deque/deque_impl.h b/data/deque/deque_impl.h
+--- a/data/deque/deque_impl.h
++++ b/data/deque/deque_impl.h
+@@ -495,12 +495,20 @@
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false;                                             \
+     ensures \result.val.err == ERR_INVALID_ARG;                                  \
++    ensures unchanged: d != \null ==> d->head == \old(d->head);                  \
++    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
++    ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity    \
++        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
+                                                                                  \
+     behavior full:                                                               \
+     assumes d != \null && d->buffer != \null && d->size >= d->capacity;          \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false;                                             \
+     ensures \result.val.err == ERR_CAPACITY_EXCEEDED;                            \
++    ensures unchanged: d != \null ==> d->head == \old(d->head);                  \
++    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
++    ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity    \
++        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
+                                                                                  \
+     behavior ok:                                                                 \
+     assumes d != \null && d->buffer != \null && d->size < d->capacity;           \
+@@ -553,12 +561,20 @@
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false;                                             \
+     ensures \result.val.err == ERR_INVALID_ARG;                                  \
++    ensures unchanged: d != \null ==> d->tail == \old(d->tail);                  \
++    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
++    ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity    \
++        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
+                                                                                  \
+     behavior full:                                                               \
+     assumes d != \null && d->buffer != \null && d->size >= d->capacity;          \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false;                                             \
+     ensures \result.val.err == ERR_CAPACITY_EXCEEDED;                            \
++    ensures unchanged: d != \null ==> d->tail == \old(d->tail);                  \
++    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
++    ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity    \
++        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
+                                                                                  \
+     behavior ok:                                                                 \
+     assumes d != \null && d->buffer != \null && d->size < d->capacity;           \
+@@ -612,6 +628,10 @@
+     assumes d == \null || d->buffer == \null || d->size >= d->capacity;          \
+     assigns \nothing;                                                            \
+     ensures \result == \false;                                                   \
++    ensures unchanged: d != \null ==> d->head == \old(d->head);                  \
++    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
++    ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity    \
++        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
+                                                                                  \
+     behavior ok:                                                                 \
+     assumes d != \null && d->buffer != \null && d->size < d->capacity;           \
+@@ -659,6 +679,10 @@
+     assumes d == \null || d->buffer == \null || d->size >= d->capacity;          \
+     assigns \nothing;                                                            \
+     ensures \result == \false;                                                   \
++    ensures unchanged: d != \null ==> d->tail == \old(d->tail);                  \
++    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
++    ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity    \
++        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
+                                                                                  \
+     behavior ok:                                                                 \
+     assumes d != \null && d->buffer != \null && d->size < d->capacity;           \
+@@ -809,6 +833,9 @@
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false;                                             \
+     ensures \result.val.err == ERR_INVALID_ARG;                                  \
++    ensures unchanged: d != \null ==> d->head == \old(d->head);                  \
++    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
++    ensures unchanged: out != \null ==> *out == \old(*out);                      \
+                                                                                  \
+     behavior empty:                                                              \
+     assumes d != \null && out != \null && d->buffer != \null                     \
+@@ -816,6 +843,9 @@
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false;                                             \
+     ensures \result.val.err == ERR_EMPTY;                                        \
++    ensures unchanged: d != \null ==> d->head == \old(d->head);                  \
++    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
++    ensures unchanged: out != \null ==> *out == \old(*out);                      \
+                                                                                  \
+     behavior ok:                                                                 \
+     assumes d != \null && out != \null && d->buffer != \null                     \
+@@ -874,6 +904,9 @@
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false;                                             \
+     ensures \result.val.err == ERR_INVALID_ARG;                                  \
++    ensures unchanged: d != \null ==> d->tail == \old(d->tail);                  \
++    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
++    ensures unchanged: out != \null ==> *out == \old(*out);                      \
+                                                                                  \
+     behavior empty:                                                              \
+     assumes d != \null && out != \null && d->buffer != \null                     \
+@@ -881,6 +914,9 @@
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false;                                             \
+     ensures \result.val.err == ERR_EMPTY;                                        \
++    ensures unchanged: d != \null ==> d->tail == \old(d->tail);                  \
++    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
++    ensures unchanged: out != \null ==> *out == \old(*out);                      \
+                                                                                  \
+     behavior ok:                                                                 \
+     assumes d != \null && out != \null && d->buffer != \null                     \
+@@ -929,6 +965,8 @@
+     behavior none:                                                               \
+     assumes d == \null || d->buffer == \null || d->size == 0;                    \
+     ensures \result.has_value == \false;                                         \
++    ensures unchanged: d != \null ==> d->head == \old(d->head);                  \
++    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
+                                                                                  \
+     behavior some:                                                               \
+     assumes d != \null && d->buffer != \null && d->size > 0;                     \
+@@ -971,6 +1009,8 @@
+     behavior none:                                                               \
+     assumes d == \null || d->buffer == \null || d->size == 0;                    \
+     ensures \result.has_value == \false;                                         \
++    ensures unchanged: d != \null ==> d->tail == \old(d->tail);                  \
++    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
+                                                                                  \
+     behavior some:                                                               \
+     assumes d != \null && d->buffer != \null && d->size > 0;                     \
+diff --git a/data/priority_queue.h b/data/priority_queue.h
+--- a/data/priority_queue.h
++++ b/data/priority_queue.h
+@@ -1091,11 +1091,17 @@
+     assumes pq == \null || elem == \null;
+     assigns \nothing;
+     ensures \result.is_ok == \false;
++    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
++    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
++        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
+   behavior full:
+     assumes pq != \null && elem != \null && pq->len >= pq->capacity;
+     requires \valid_read(pq);
+     assigns \nothing;
+     ensures \result.is_ok == \false;
++    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
++    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
++        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
+   behavior accepted:
+     assumes pq != \null && elem != \null && pq->len < pq->capacity;
+     requires pq_wf(pq);
+@@ -1173,6 +1179,9 @@
+     assumes pq == \null || pq->len == 0;
+     assigns \nothing;
+     ensures \result == \false;
++    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
++    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
++        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
+   behavior nonempty_discard:
+     assumes pq != \null && pq->len > 0 && out == \null;
+     requires pq_wf(pq);
+@@ -1276,6 +1285,9 @@
+     assumes pq != \null && i >= pq->len;
+     assigns \nothing;
+     ensures \result.is_ok == \false;
++    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
++    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
++        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
+   behavior removed:
+     assumes pq != \null && i < pq->len;
+     requires pq_wf(pq);
+@@ -1334,10 +1346,16 @@
+   behavior rejected:
+     assumes pq == \null || elem == \null;
+     ensures \result == \false;
++    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
++    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
++        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
+   behavior full:
+     assumes pq != \null && elem != \null && pq->len >= pq->capacity;
+     requires \valid_read(pq);
+     ensures \result == \false;
++    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
++    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
++        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
+   behavior accepted:
+     assumes pq != \null && elem != \null && pq->len < pq->capacity;
+     requires pq_wf(pq);
+@@ -1371,6 +1389,9 @@
+   behavior empty:
+     assumes pq == \null || pq->len == 0;
+     ensures \result == \false;
++    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
++    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
++        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
+   behavior nonempty_discard:
+     assumes pq != \null && pq->len > 0 && out == \null;
+     requires pq_wf(pq);
+@@ -1440,6 +1461,9 @@
+   behavior rejected:
+     assumes pq == \null || i >= pq->len;
+     ensures \result == \false;
++    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
++    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
++        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
+   behavior removed:
+     assumes pq != \null && i < pq->len;
+     requires pq_wf(pq);
+@@ -1765,6 +1789,9 @@
+     behavior full: \
+       assumes h->_pq.len >= h->_pq.capacity; \
+       ensures \result.is_ok == \false; \
++      ensures unchanged: h->_pq.len == \old(h->_pq.len); \
++      ensures unchanged: \forall integer k; 0 <= k < h->_pq.capacity * h->_pq.elem_size \
++          ==> ((char*)h->_pq.data)[k] == \old(((char*)h->_pq.data)[k]); \
+     behavior room: \
+       assumes h->_pq.len < h->_pq.capacity; \
+       ensures \result.is_ok == \true; \
+@@ -1784,6 +1811,9 @@
+     behavior empty: \
+       assumes h->_pq.len == 0; \
+       ensures \result.has_value == \false; \
++      ensures unchanged: h->_pq.len == \old(h->_pq.len); \
++      ensures unchanged: \forall integer k; 0 <= k < h->_pq.capacity * h->_pq.elem_size \
++          ==> ((char*)h->_pq.data)[k] == \old(((char*)h->_pq.data)[k]); \
+     behavior top: \
+       assumes h->_pq.len > 0; \
+       ensures \result.has_value == \true; \
+@@ -1822,6 +1852,9 @@
+     behavior out_of_range: \
+       assumes i >= h->_pq.len; \
+       ensures \result.is_ok == \false; \
++      ensures unchanged: h->_pq.len == \old(h->_pq.len); \
++      ensures unchanged: \forall integer k; 0 <= k < h->_pq.capacity * h->_pq.elem_size \
++          ==> ((char*)h->_pq.data)[k] == \old(((char*)h->_pq.data)[k]); \
+     behavior removed: \
+       assumes i < h->_pq.len; \
+       ensures \result.is_ok == \true; \
+@@ -1841,6 +1874,9 @@
+     behavior full: \
+       assumes h->_pq.len >= h->_pq.capacity; \
+       ensures \result == \false; \
++      ensures unchanged: h->_pq.len == \old(h->_pq.len); \
++      ensures unchanged: \forall integer k; 0 <= k < h->_pq.capacity * h->_pq.elem_size \
++          ==> ((char*)h->_pq.data)[k] == \old(((char*)h->_pq.data)[k]); \
+     behavior room: \
+       assumes h->_pq.len < h->_pq.capacity; \
+       ensures \result == \true; \
+@@ -1858,6 +1894,9 @@
+     behavior empty: \
+       assumes h->_pq.len == 0; \
+       ensures \result == \false; \
++      ensures unchanged: h->_pq.len == \old(h->_pq.len); \
++      ensures unchanged: \forall integer k; 0 <= k < h->_pq.capacity * h->_pq.elem_size \
++          ==> ((char*)h->_pq.data)[k] == \old(((char*)h->_pq.data)[k]); \
+     behavior top: \
+       assumes h->_pq.len > 0; \
+       ensures \result == \true; \
+@@ -1888,6 +1927,9 @@
+     behavior out_of_range: \
+       assumes i >= h->_pq.len; \
+       ensures \result == \false; \
++      ensures unchanged: h->_pq.len == \old(h->_pq.len); \
++      ensures unchanged: \forall integer k; 0 <= k < h->_pq.capacity * h->_pq.elem_size \
++          ==> ((char*)h->_pq.data)[k] == \old(((char*)h->_pq.data)[k]); \
+     behavior removed: \
+       assumes i < h->_pq.len; \
+       ensures \result == \true; \
+diff --git a/data/range.h b/data/range.h
+--- a/data/range.h
++++ b/data/range.h
+@@ -711,6 +711,7 @@
+   behavior noop:
+     assumes r == \null || n == 0 || range_empty(*r);
+     assigns \nothing;
++    ensures unchanged: r != \null ==> r->current == \old(r->current);
+   behavior advance:
+     assumes r != \null && n != 0 && !range_empty(*r);
+     assigns r->current;
+diff --git a/data/stack.h b/data/stack.h
+--- a/data/stack.h
++++ b/data/stack.h
+@@ -335,9 +335,15 @@
+     behavior invalid:                                                                                                                                                                                                                                                                                                                                                                         \
+     assumes s == \null || (s != \null && s->items == \null);                                                                                                                                                                                                                                                                                                                                  \
+     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;                                                                                                                                                                                                                                                                                                                    \
++    ensures unchanged: s != \null ==> s->len == \old(s->len);                                                                                                                                                                                                                                                                                                                                 \
++    ensures unchanged: s != \null ==> \forall integer k; 0 <= k < s->len                                                                                                                                                                                                                                                                                                                      \
++        ==> s->items[k] == \old(s->items[k]);                                                                                                                                                                                                                                                                                                                                                 \
+     behavior full:                                                                                                                                                                                                                                                                                                                                                                            \
+     assumes s != \null && s->items != \null && s->len >= s->capacity;                                                                                                                                                                                                                                                                                                                         \
+     ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED;                                                                                                                                                                                                                                                                                                              \
++    ensures unchanged: s != \null ==> s->len == \old(s->len);                                                                                                                                                                                                                                                                                                                                 \
++    ensures unchanged: s != \null ==> \forall integer k; 0 <= k < s->len                                                                                                                                                                                                                                                                                                                      \
++        ==> s->items[k] == \old(s->items[k]);                                                                                                                                                                                                                                                                                                                                                 \
+     behavior ok:                                                                                                                                                                                                                                                                                                                                                                              \
+     assumes s != \null && s->items != \null && s->len < s->capacity;                                                                                                                                                                                                                                                                                                                          \
+     ensures \result.is_ok == \true;                                                                                                                                                                                                                                                                                                                                                           \
+@@ -370,6 +376,9 @@
+     behavior refuse:                                                                                                                                                                                                                                                                                                                                                                          \
+     assumes s == \null || (s != \null && (s->items == \null || s->len >= s->capacity));                                                                                                                                                                                                                                                                                                       \
+     ensures \result == \false;                                                                                                                                                                                                                                                                                                                                                                \
++    ensures unchanged: s != \null ==> s->len == \old(s->len);                                                                                                                                                                                                                                                                                                                                 \
++    ensures unchanged: s != \null ==> \forall integer k; 0 <= k < s->len                                                                                                                                                                                                                                                                                                                      \
++        ==> s->items[k] == \old(s->items[k]);                                                                                                                                                                                                                                                                                                                                                 \
+     behavior ok:                                                                                                                                                                                                                                                                                                                                                                              \
+     assumes s != \null && s->items != \null && s->len < s->capacity;                                                                                                                                                                                                                                                                                                                          \
+     ensures \result == \true;                                                                                                                                                                                                                                                                                                                                                                 \
+@@ -439,9 +448,13 @@
+     behavior invalid:                                                                                                                                                                                                                                                                                                                                                                         \
+     assumes s == \null || out == \null || (s != \null && s->items == \null);                                                                                                                                                                                                                                                                                                                  \
+     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;                                                                                                                                                                                                                                                                                                                    \
++    ensures unchanged: s != \null ==> s->len == \old(s->len);                                                                                                                                                                                                                                                                                                                                 \
++    ensures unchanged: out != \null ==> *out == \old(*out);                                                                                                                                                                                                                                                                                                                                   \
+     behavior empty:                                                                                                                                                                                                                                                                                                                                                                           \
+     assumes s != \null && out != \null && s->items != \null && s->len == 0;                                                                                                                                                                                                                                                                                                                   \
+     ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;                                                                                                                                                                                                                                                                                                                          \
++    ensures unchanged: s != \null ==> s->len == \old(s->len);                                                                                                                                                                                                                                                                                                                                 \
++    ensures unchanged: out != \null ==> *out == \old(*out);                                                                                                                                                                                                                                                                                                                                   \
+     behavior ok:                                                                                                                                                                                                                                                                                                                                                                              \
+     assumes s != \null && out != \null && s->items != \null && s->len > 0;                                                                                                                                                                                                                                                                                                                    \
+     ensures \result.is_ok == \true;                                                                                                                                                                                                                                                                                                                                                           \
+@@ -477,6 +490,7 @@
+     behavior none:                                                                                                                                                                                                                                                                                                                                                                            \
+     assumes s == \null || (s != \null && (s->items == \null || s->len == 0));                                                                                                                                                                                                                                                                                                                 \
+     ensures \result.has_value == \false;                                                                                                                                                                                                                                                                                                                                                      \
++    ensures unchanged: s != \null ==> s->len == \old(s->len);                                                                                                                                                                                                                                                                                                                                 \
+     complete behaviors;                                                                                                                                                                                                                                                                                                                                                                       \
+     disjoint behaviors; */                                                                                                                                                                                                                                                                                                                                                                    \
+ linkage MANGLE_OPTION_TYPE(type) stack_##type##_pop_option( \
+diff --git a/data/stringbuf.h b/data/stringbuf.h
+--- a/data/stringbuf.h
++++ b/data/stringbuf.h
+@@ -655,10 +655,12 @@
+     assumes sb == \null || sb->data == \null;
+     assigns \nothing;
+     ensures \result == \false;
++    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
+   behavior no_source:
+     assumes sb != \null && sb->data != \null && s == \null;
+     assigns \nothing;
+     ensures \result == \true;
++    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
+   behavior append:
+     assumes sb != \null && sb->data != \null && s != \null;
+     ensures fits:   \result <==>
+@@ -705,10 +707,12 @@
+     assumes sb == \null || sb->data == \null;
+     assigns \nothing;
+     ensures \result == \false;
++    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
+   behavior no_source:
+     assumes sb != \null && sb->data != \null && (s.ptr == \null || s.len == 0);
+     assigns \nothing;
+     ensures \result == \true;
++    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
+   behavior append:
+     assumes sb != \null && sb->data != \null && s.ptr != \null && s.len > 0;
+     ensures fits:   \result <==> \old(sb->len) + s.len + 1 <= \old(sb->capacity);
+@@ -749,6 +753,7 @@
+     assumes sb == \null || sb->data == \null;
+     assigns \nothing;
+     ensures \result == \false;
++    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
+   behavior append:
+     assumes sb != \null && sb->data != \null;
+     ensures fits:    \result <==> \old(sb->len) + 2 <= \old(sb->capacity);
+@@ -819,6 +824,7 @@
+     assumes sb == \null || fmt == \null || sb->data == \null;
+     assigns \nothing;
+     ensures \result == \false;
++    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
+   behavior format:
+     assumes sb != \null && fmt != \null && sb->data != \null;
+     ensures grown:  \result ==> \old(sb->len) <= sb->len;
+@@ -924,6 +930,7 @@
+     assumes sb == \null || fmt == \null || sb->data == \null;
+     assigns \nothing;
+     ensures \result == \false;
++    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
+   behavior format:
+     assumes sb != \null && fmt != \null && sb->data != \null;
+     ensures grown:  \result ==> \old(sb->len) <= sb->len;
+@@ -979,10 +986,12 @@
+     assumes sb == \null || sb->data == \null;
+     assigns \nothing;
+     ensures \result == \false;
++    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
+   behavior no_source:
+     assumes sb != \null && sb->data != \null && (s == \null || n == 0);
+     assigns \nothing;
+     ensures \result == \true;
++    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
+   behavior append:
+     assumes sb != \null && sb->data != \null && s != \null && n > 0;
+     ensures grown:  \result ==> \old(sb->len) <= sb->len <= \old(sb->len) + n;
+diff --git a/data/vec/vec_impl.h b/data/vec/vec_impl.h
+--- a/data/vec/vec_impl.h
++++ b/data/vec/vec_impl.h
+@@ -721,6 +721,7 @@
+     assumes v == \null || out == \null || (v != \null && i >= v->len);           \
+     assigns \nothing;                                                            \
+     ensures \result == \false;                                                   \
++    ensures unchanged: out != \null ==> *out == \old(*out);                      \
+     complete behaviors;                                                          \
+     disjoint behaviors; */                                                       \
+ linkage bool fn(borrowed(const VecType*) v, usize i, borrowed(type*) out) { \
+@@ -851,6 +852,8 @@
+     assumes v == \null || (v != \null && i >= v->len);                           \
+     assigns \nothing;                                                            \
+     ensures \result == \false;                                                   \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     complete behaviors;                                                          \
+     disjoint behaviors; */                                                       \
+ linkage bool fn(borrowed(VecType*) v, usize i, type val) { \
+@@ -964,10 +967,16 @@
+     assumes v == \null || (v != \null && v->items == \null);                     \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;       \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     behavior full:                                                               \
+     assumes v != \null && v->items != \null && v->len >= v->capacity;            \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED; \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     behavior ok:                                                                 \
+     assumes v != \null && v->items != \null && v->len < v->capacity;             \
+     assigns v->len, v->items[v->len];                                            \
+@@ -1009,6 +1018,9 @@
+     assumes v == \null || (v != \null && (v->items == \null || v->len >= v->capacity)); \
+     assigns \nothing;                                                            \
+     ensures \result == \false;                                                   \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     behavior ok:                                                                 \
+     assumes v != \null && v->items != \null && v->len < v->capacity;             \
+     assigns v->len, v->items[v->len];                                            \
+@@ -1100,10 +1112,14 @@
+     assumes v == \null || out == \null || (v != \null && v->items == \null);     \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;       \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: out != \null ==> *out == \old(*out);                      \
+     behavior empty:                                                              \
+     assumes v != \null && out != \null && v->items != \null && v->len == 0;      \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;             \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: out != \null ==> *out == \old(*out);                      \
+     behavior ok:                                                                 \
+     assumes v != \null && out != \null && v->items != \null && v->len > 0;       \
+     assigns v->len, *out;                                                        \
+@@ -1150,6 +1166,7 @@
+     behavior none:                                                               \
+     assumes v == \null || (v != \null && (v->items == \null || v->len == 0));    \
+     ensures \result.has_value == \false;                                         \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+     complete behaviors;                                                          \
+     disjoint behaviors; */                                                       \
+ linkage OptionType fn(borrowed(VecType*) v) { \
+@@ -1230,14 +1247,23 @@
+     assumes v == \null || (v != \null && v->items == \null);                     \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;       \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     behavior out_of_range:                                                       \
+     assumes v != \null && v->items != \null && i > v->len;                       \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false && \result.val.err == ERR_OUT_OF_RANGE;      \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     behavior full:                                                               \
+     assumes v != \null && v->items != \null && i <= v->len && v->len >= v->capacity; \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED; \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     behavior ok:                                                                 \
+     assumes v != \null && v->items != \null && i <= v->len && v->len < v->capacity; \
+     assigns v->len, v->items[i .. v->len];                                       \
+@@ -1297,15 +1323,27 @@
+     assumes v == \null || out == \null || (v != \null && v->items == \null);     \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;       \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
++    ensures unchanged: out != \null ==> *out == \old(*out);                      \
+     behavior empty:                                                              \
+     assumes v != \null && out != \null && v->items != \null && v->len == 0;      \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;             \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
++    ensures unchanged: out != \null ==> *out == \old(*out);                      \
+     behavior out_of_range:                                                       \
+     assumes v != \null && out != \null && v->items != \null                      \
+     && v->len > 0 && i >= v->len;                                                \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false && \result.val.err == ERR_OUT_OF_RANGE;      \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
++    ensures unchanged: out != \null ==> *out == \old(*out);                      \
+     behavior ok:                                                                 \
+     assumes v != \null && out != \null && v->items != \null && i < v->len;       \
+     assigns v->len, *out, v->items[i .. v->len - 1];                             \
+@@ -1359,6 +1397,9 @@
+     behavior none:                                                               \
+     assumes v == \null || (v != \null && (v->items == \null || i >= v->len));    \
+     ensures \result.has_value == \false;                                         \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     complete behaviors;                                                          \
+     disjoint behaviors; */                                                       \
+ linkage OptionType fn(borrowed(VecType*) v, usize i) { \
+@@ -1412,17 +1453,26 @@
+     assumes v == \null || src == \null || (v != \null && v->items == \null);     \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;       \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     behavior overflow:                                                           \
+     assumes v != \null && v->items != \null && src != \null                      \
+     && v->len + count > CANON_USIZE_MAX;                                         \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false && \result.val.err == ERR_OVERFLOW;          \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     behavior too_big:                                                            \
+     assumes v != \null && v->items != \null && src != \null                      \
+     && v->len + count <= CANON_USIZE_MAX                                         \
+     && v->len + count > v->capacity;                                             \
+     assigns \nothing;                                                            \
+     ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED; \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     behavior ok:                                                                 \
+     assumes v != \null && v->items != \null && src != \null                      \
+     && v->len + count <= v->capacity;                                            \
+@@ -1484,15 +1534,24 @@
+     behavior invalid:                                                            \
+     assumes v == \null || src == \null || (v != \null && v->items == \null);     \
+     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;       \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     behavior overflow:                                                           \
+     assumes v != \null && v->items != \null && src != \null                      \
+     && v->len + count > CANON_USIZE_MAX;                                         \
+     ensures \result.is_ok == \false && \result.val.err == ERR_OVERFLOW;          \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     behavior too_big:                                                            \
+     assumes v != \null && v->items != \null && src != \null                      \
+     && v->len + count <= CANON_USIZE_MAX                                         \
+     && v->len + count > v->capacity;                                             \
+     ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED; \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     behavior ok:                                                                 \
+     assumes v != \null && v->items != \null && src != \null                      \
+     && v->len + count <= v->capacity;                                            \
+@@ -1668,6 +1727,8 @@
+     || (it != \null && it->vec != \null && it->index >= it->vec->len);           \
+     assigns \nothing;                                                            \
+     ensures \result == \false;                                                   \
++    ensures unchanged: it != \null ==> it->index == \old(it->index);             \
++    ensures unchanged: out != \null ==> *out == \old(*out);                      \
+     behavior yield:                                                              \
+     assumes it != \null && out != \null && it->vec != \null                      \
+     && it->index < it->vec->len;                                                 \
+diff --git a/data/vec/vec_range.h b/data/vec/vec_range.h
+--- a/data/vec/vec_range.h
++++ b/data/vec/vec_range.h
+@@ -162,17 +162,26 @@
+     || r.step == CANON_ISIZE_MIN;                                              \
+     assigns \nothing;                                                          \
+     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;     \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                  \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len       \
++        ==> v->items[k] == \old(v->items[k]);                                  \
+     behavior overflow:                                                         \
+     assumes v != \null && v->items != \null && r.step != CANON_ISIZE_MIN       \
+     && v->len + range_count(r) > CANON_USIZE_MAX;                              \
+     assigns \nothing;                                                          \
+     ensures \result.is_ok == \false && \result.val.err == ERR_OVERFLOW;        \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                  \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len       \
++        ==> v->items[k] == \old(v->items[k]);                                  \
+     behavior too_big:                                                          \
+     assumes v != \null && v->items != \null && r.step != CANON_ISIZE_MIN       \
+     && v->len + range_count(r) <= CANON_USIZE_MAX                              \
+     && v->len + range_count(r) > v->capacity;                                  \
+     assigns \nothing;                                                          \
+     ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED; \
++    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
++    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
++        ==> v->items[k] == \old(v->items[k]);                                    \
+     behavior room:                                                             \
+     assumes v != \null && v->items != \null && r.step != CANON_ISIZE_MIN       \
+     && v->len + range_count(r) <= v->capacity;                                 \
+diff --git a/vmacros/vdrivers/deque_verify.h b/vmacros/vdrivers/deque_verify.h
+--- a/vmacros/vdrivers/deque_verify.h
++++ b/vmacros/vdrivers/deque_verify.h
+@@ -696,12 +696,20 @@
+       assigns \nothing;
+       ensures \result.is_ok == \false;
+       ensures \result.val.err == ERR_INVALID_ARG;
++      ensures unchanged: d != \null ==> d->head == \old(d->head);
++      ensures unchanged: d != \null ==> d->size == \old(d->size);
++      ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity
++          ==> d->buffer[k] == \old(d->buffer[k]);
+
+     behavior full:
+       assumes d != \null && d->buffer != \null && d->size >= d->capacity;
+       assigns \nothing;
+       ensures \result.is_ok == \false;
+       ensures \result.val.err == ERR_CAPACITY_EXCEEDED;
++      ensures unchanged: d != \null ==> d->head == \old(d->head);
++      ensures unchanged: d != \null ==> d->size == \old(d->size);
++      ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity
++          ==> d->buffer[k] == \old(d->buffer[k]);
+
+     behavior ok:
+       assumes d != \null && d->buffer != \null && d->size < d->capacity;
+@@ -728,12 +736,20 @@
+       assigns \nothing;
+       ensures \result.is_ok == \false;
+       ensures \result.val.err == ERR_INVALID_ARG;
++      ensures unchanged: d != \null ==> d->tail == \old(d->tail);
++      ensures unchanged: d != \null ==> d->size == \old(d->size);
++      ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity
++          ==> d->buffer[k] == \old(d->buffer[k]);
+
+     behavior full:
+       assumes d != \null && d->buffer != \null && d->size >= d->capacity;
+       assigns \nothing;
+       ensures \result.is_ok == \false;
+       ensures \result.val.err == ERR_CAPACITY_EXCEEDED;
++      ensures unchanged: d != \null ==> d->tail == \old(d->tail);
++      ensures unchanged: d != \null ==> d->size == \old(d->size);
++      ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity
++          ==> d->buffer[k] == \old(d->buffer[k]);
+
+     behavior ok:
+       assumes d != \null && d->buffer != \null && d->size < d->capacity;
+@@ -760,6 +776,10 @@
+       assumes d == \null || d->buffer == \null || d->size >= d->capacity;
+       assigns \nothing;
+       ensures \result == \false;
++      ensures unchanged: d != \null ==> d->head == \old(d->head);
++      ensures unchanged: d != \null ==> d->size == \old(d->size);
++      ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity
++          ==> d->buffer[k] == \old(d->buffer[k]);
+
+     behavior ok:
+       assumes d != \null && d->buffer != \null && d->size < d->capacity;
+@@ -783,6 +803,10 @@
+       assumes d == \null || d->buffer == \null || d->size >= d->capacity;
+       assigns \nothing;
+       ensures \result == \false;
++      ensures unchanged: d != \null ==> d->tail == \old(d->tail);
++      ensures unchanged: d != \null ==> d->size == \old(d->size);
++      ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity
++          ==> d->buffer[k] == \old(d->buffer[k]);
+
+     behavior ok:
+       assumes d != \null && d->buffer != \null && d->size < d->capacity;
+@@ -854,6 +878,9 @@
+       assigns \nothing;
+       ensures \result.is_ok == \false;
+       ensures \result.val.err == ERR_INVALID_ARG;
++      ensures unchanged: d != \null ==> d->head == \old(d->head);
++      ensures unchanged: d != \null ==> d->size == \old(d->size);
++      ensures unchanged: out != \null ==> *out == \old(*out);
+
+     behavior empty:
+       assumes d != \null && out != \null && d->buffer != \null
+@@ -861,6 +888,9 @@
+       assigns \nothing;
+       ensures \result.is_ok == \false;
+       ensures \result.val.err == ERR_EMPTY;
++      ensures unchanged: d != \null ==> d->head == \old(d->head);
++      ensures unchanged: d != \null ==> d->size == \old(d->size);
++      ensures unchanged: out != \null ==> *out == \old(*out);
+
+     behavior ok:
+       assumes d != \null && out != \null && d->buffer != \null
+@@ -889,6 +919,9 @@
+       assigns \nothing;
+       ensures \result.is_ok == \false;
+       ensures \result.val.err == ERR_INVALID_ARG;
++      ensures unchanged: d != \null ==> d->tail == \old(d->tail);
++      ensures unchanged: d != \null ==> d->size == \old(d->size);
++      ensures unchanged: out != \null ==> *out == \old(*out);
+
+     behavior empty:
+       assumes d != \null && out != \null && d->buffer != \null
+@@ -896,6 +929,9 @@
+       assigns \nothing;
+       ensures \result.is_ok == \false;
+       ensures \result.val.err == ERR_EMPTY;
++      ensures unchanged: d != \null ==> d->tail == \old(d->tail);
++      ensures unchanged: d != \null ==> d->size == \old(d->size);
++      ensures unchanged: out != \null ==> *out == \old(*out);
+
+     behavior ok:
+       assumes d != \null && out != \null && d->buffer != \null
+@@ -927,6 +963,8 @@
+     behavior none:
+       assumes d == \null || d->buffer == \null || d->size == 0;
+       ensures \result.has_value == \false;
++      ensures unchanged: d != \null ==> d->head == \old(d->head);
++      ensures unchanged: d != \null ==> d->size == \old(d->size);
+
+     behavior some:
+       assumes d != \null && d->buffer != \null && d->size > 0;
+@@ -949,6 +987,8 @@
+     behavior none:
+       assumes d == \null || d->buffer == \null || d->size == 0;
+       ensures \result.has_value == \false;
++      ensures unchanged: d != \null ==> d->tail == \old(d->tail);
++      ensures unchanged: d != \null ==> d->size == \old(d->size);
+
+     behavior some:
+       assumes d != \null && d->buffer != \null && d->size > 0;
+diff --git a/vmacros/vdrivers/vec_verify.h b/vmacros/vdrivers/vec_verify.h
+--- a/vmacros/vdrivers/vec_verify.h
++++ b/vmacros/vdrivers/vec_verify.h
+@@ -680,6 +680,7 @@
+       assumes v == \null || out == \null || (v != \null && i >= v->len);
+       assigns \nothing;
+       ensures \result == \false;
++      ensures unchanged: out != \null ==> *out == \old(*out);
+     complete behaviors;
+     disjoint behaviors;
+ */
+@@ -730,6 +731,8 @@
+       assumes v == \null || (v != \null && i >= v->len);
+       assigns \nothing;
+       ensures \result == \false;
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     complete behaviors;
+     disjoint behaviors;
+ */
+@@ -765,10 +768,16 @@
+       assumes v == \null || (v != \null && v->items == \null);
+       assigns \nothing;
+       ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     behavior full:
+       assumes v != \null && v->items != \null && v->len >= v->capacity;
+       assigns \nothing;
+       ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     behavior ok:
+       assumes v != \null && v->items != \null && v->len < v->capacity;
+       assigns v->len, v->items[v->len];
+@@ -788,6 +797,9 @@
+       assumes v == \null || (v != \null && (v->items == \null || v->len >= v->capacity));
+       assigns \nothing;
+       ensures \result == \false;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     behavior ok:
+       assumes v != \null && v->items != \null && v->len < v->capacity;
+       assigns v->len, v->items[v->len];
+@@ -825,10 +837,14 @@
+       assumes v == \null || out == \null || (v != \null && v->items == \null);
+       assigns \nothing;
+       ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: out != \null ==> *out == \old(*out);
+     behavior empty:
+       assumes v != \null && out != \null && v->items != \null && v->len == 0;
+       assigns \nothing;
+       ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: out != \null ==> *out == \old(*out);
+     behavior ok:
+       assumes v != \null && out != \null && v->items != \null && v->len > 0;
+       assigns v->len, *out;
+@@ -853,6 +869,7 @@
+     behavior none:
+       assumes v == \null || (v != \null && (v->items == \null || v->len == 0));
+       ensures \result.has_value == \false;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
+     complete behaviors;
+     disjoint behaviors;
+ */
+@@ -881,14 +898,23 @@
+       assumes v == \null || (v != \null && v->items == \null);
+       assigns \nothing;
+       ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     behavior out_of_range:
+       assumes v != \null && v->items != \null && i > v->len;
+       assigns \nothing;
+       ensures \result.is_ok == \false && \result.val.err == ERR_OUT_OF_RANGE;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     behavior full:
+       assumes v != \null && v->items != \null && i <= v->len && v->len >= v->capacity;
+       assigns \nothing;
+       ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     behavior ok:
+       assumes v != \null && v->items != \null && i <= v->len && v->len < v->capacity;
+       assigns v->len, v->items[i .. v->len];
+@@ -914,15 +940,27 @@
+       assumes v == \null || out == \null || (v != \null && v->items == \null);
+       assigns \nothing;
+       ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
++      ensures unchanged: out != \null ==> *out == \old(*out);
+     behavior empty:
+       assumes v != \null && out != \null && v->items != \null && v->len == 0;
+       assigns \nothing;
+       ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
++      ensures unchanged: out != \null ==> *out == \old(*out);
+     behavior out_of_range:
+       assumes v != \null && out != \null && v->items != \null
+            && v->len > 0 && i >= v->len;
+       assigns \nothing;
+       ensures \result.is_ok == \false && \result.val.err == ERR_OUT_OF_RANGE;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
++      ensures unchanged: out != \null ==> *out == \old(*out);
+     behavior ok:
+       assumes v != \null && out != \null && v->items != \null && i < v->len;
+       assigns v->len, *out, v->items[i .. v->len - 1];
+@@ -949,6 +987,9 @@
+     behavior none:
+       assumes v == \null || (v != \null && (v->items == \null || i >= v->len));
+       ensures \result.has_value == \false;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     complete behaviors;
+     disjoint behaviors;
+ */
+@@ -978,17 +1019,26 @@
+       assumes v == \null || src == \null || (v != \null && v->items == \null);
+       assigns \nothing;
+       ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     behavior overflow:
+       assumes v != \null && v->items != \null && src != \null
+            && v->len + count > CANON_USIZE_MAX;
+       assigns \nothing;
+       ensures \result.is_ok == \false && \result.val.err == ERR_OVERFLOW;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     behavior too_big:
+       assumes v != \null && v->items != \null && src != \null
+            && v->len + count <= CANON_USIZE_MAX
+            && v->len + count > v->capacity;
+       assigns \nothing;
+       ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     behavior ok:
+       assumes v != \null && v->items != \null && src != \null
+            && v->len + count <= v->capacity;
+@@ -1029,15 +1079,24 @@
+     behavior invalid:
+       assumes v == \null || src == \null || (v != \null && v->items == \null);
+       ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     behavior overflow:
+       assumes v != \null && v->items != \null && src != \null
+            && v->len + count > CANON_USIZE_MAX;
+       ensures \result.is_ok == \false && \result.val.err == ERR_OVERFLOW;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     behavior too_big:
+       assumes v != \null && v->items != \null && src != \null
+            && v->len + count <= CANON_USIZE_MAX
+            && v->len + count > v->capacity;
+       ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED;
++      ensures unchanged: v != \null ==> v->len == \old(v->len);
++      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
++          ==> v->items[k] == \old(v->items[k]);
+     behavior ok:
+       assumes v != \null && v->items != \null && src != \null
+            && v->len + count <= v->capacity;
+@@ -1113,6 +1172,8 @@
+            || (it != \null && it->vec != \null && it->index >= it->vec->len);
+       assigns \nothing;
+       ensures \result == \false;
++      ensures unchanged: it != \null ==> it->index == \old(it->index);
++      ensures unchanged: out != \null ==> *out == \old(*out);
+     behavior yield:
+       assumes it != \null && out != \null && it->vec != \null
+            && it->index < it->vec->len;
+diff --git a/vmacros/vdrivers/refused_callers.h b/vmacros/vdrivers/refused_callers.h
+new file mode 100644
+--- /dev/null
++++ b/vmacros/vdrivers/refused_callers.h
+@@ -0,0 +1,91 @@
++/***************************************************************************
++ * Copyright (C) 2026 Eclipse Canon-C contributors
++ *
++ * This program and the accompanying materials are made available under the
++ * terms of the MIT License which is available at
++ * https://opensource.org/licenses/MIT.
++ *
++ * AI Disclosure: This file was largely AI-generated.
++ * The AI-generated portions may be considered public domain (CC0-1.0)
++ * and not subject to the project's licence. The human contributor has
++ * reviewed and verified that the code is correct.
++ *
++ * SPDX-License-Identifier: MIT AND CC0-1.0
++ **************************************************************************/
++
++/* Callers that go on after a call that was refused (VERIFY-405). Each fills a
++ * container of one place, asks for more, and then uses it: what WP must know
++ * for the last call is what the refused one left. WP takes from a callee what
++ * its contract gives as a result; the frame that a behavior states for itself
++ * it does not take, only that of the whole function. Read by frama-c -wp only,
++ * with -CC. */
++#ifndef CANON_VDRIVER_REFUSED_CALLERS_H
++#define CANON_VDRIVER_REFUSED_CALLERS_H
++
++#include "vmacros/vdrivers/stack_verify.h"
++
++#include "data/deque/deque_defn.h"
++DEFINE_DEQUE_STRUCTS(int)
++DEFINE_DEQUE_FUNCTIONS(static inline, int)
++
++#include "data/priority_queue.h"
++DEFINE_PRIORITY_QUEUE(int)
++
++#include "core/pool.h"
++
++/*@ // a vector, or a stack, which is one, of one place, and nothing in it
++    predicate one_place(vec_int* v) =
++        \valid(v) && v->items != \null && v->len == 0 && v->capacity == 1 && \valid(v->items) && \separated(v, v->items);
++ */
++
++/*@ requires one_place(s) && \valid(out) && \separated(out, s, s->items);
++    ensures first: \result == \true && *out == 7 && s->len == 0;
++ */
++static inline bool caller_stack(stack_int* s, int* out) {
++    (void)stack_int_push(s, 7);
++    (void)stack_int_push(s, 8);               /* full */
++    if (stack_int_try_push(s, 9)) { return false; }
++    return stack_int_pop(s, out).is_ok;
++}
++
++/*@ requires one_place(v) && \valid(out) && \separated(out, v, v->items);
++    ensures first: \result == \true && *out == 7 && v->len == 1;
++ */
++static inline bool caller_vec(vec_int* v, int* out) {
++    (void)vec_int_push(v, 7);
++    (void)vec_int_insert(v, 5, 8);            /* no such place */
++    (void)vec_int_insert(v, 0, 8);            /* full */
++    (void)vec_int_remove(v, 3, out);          /* no such item */
++    return vec_int_get(v, 0, out);
++}
++
++/*@ requires \valid(d) && d->buffer != \null && d->size == 0 && d->capacity == 1 && d->head == 0 && d->tail == 0;
++    requires \valid(d->buffer) && \separated(d, d->buffer) && \valid(out) && \separated(out, d, d->buffer);
++    ensures first: \result == \true && *out == 7 && d->size == 0;
++ */
++static inline bool caller_deque(deque_int* d, int* out) {
++    (void)deque_int_push_back(d, 7);
++    (void)deque_int_push_back(d, 8);          /* full */
++    if (deque_int_try_push_front(d, 9)) { return false; }
++    return deque_int_pop_front(d, out).is_ok;
++}
++
++/*@ requires \valid(h) && pq_wf(&h->_pq) && h->_pq.elem_size == sizeof(int) && h->_pq.len == h->_pq.capacity;
++    ensures one_less: \result == \true && h->_pq.len == h->_pq.capacity - 1;
++ */
++static inline bool caller_queue(pq_int* h) {
++    if (pq_int_push(h, 8)) { return false; }  /* full */
++    if (pq_int_remove_at(h, pq_int_len(h))) { return false; }     /* no such item */
++    return pq_int_pop(h, NULL);
++}
++
++/*@ requires pool_invariant(p) && p->used == p->capacity && p->capacity > 0;
++    ensures still_full: \result == \null && p->used == p->capacity;
++ */
++static inline void* caller_pool(Pool* p) {
++    if (pool_alloc(p) != NULL) { return p; }                      /* full */
++    if (pool_alloc_zero(p) != NULL) { return p; }
++    return pool_alloc(p);
++}
++
++#endif /* CANON_VDRIVER_REFUSED_CALLERS_H */

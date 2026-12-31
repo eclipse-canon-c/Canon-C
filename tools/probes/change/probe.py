@@ -26,7 +26,7 @@ VERIFY-354's for VERIFY-356.
         semantics/, data/, util/ and vmacros/vdrivers/. "changed" may be
         "@lemma" alone: the file's lemmas (VERIFY-401). "options" are options of
         WP's that the copy runs with; where "diff" is empty they are the
-        whole change (VERIFY-387).
+        whole change (VERIFY-387), or the case's own "cpp" is (VERIFY-404).
 
         Each side runs once with the unit's three provers, and with "alone"
         in steps, three times more, each prover alone, as 13 · Prover
@@ -298,8 +298,8 @@ def check():
             bad.append(f'{case}: {c.get("unit")} is not a unit of tools/agreement/agreement.py')
         if not c.get('changed') or 'base' not in c or not c.get('what') or not c.get('record'):
             bad.append(f'{case}: record, what, base and changed must be given')
-        if diff_of(case) is None and not c.get('options'):
-            bad.append(f'{case}: neither a diff nor an option')
+        if diff_of(case) is None and not c.get('options') and not c.get('cpp'):
+            bad.append(f'{case}: neither a diff nor an option nor flags of its own')
         elif diff_of(case) is not None and not os.path.exists(diff_of(case)):
             bad.append(f'{case}: no {os.path.basename(diff_of(case))}')
     for w in words():
