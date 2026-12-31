@@ -87810,3 +87810,61 @@ The same for a queue of any size, under WP: an order of the heap, stated and
 kept by each call, as VERIFY-414 has it for the hash map's slots. The rank of
 an element is any order of its bytes, as `algo/`'s sorts have it since
 VERIFY-388.
+
+---
+
+## VERIFY-417: Pre-registration — Which Bits And, Or and Xor Leave: a Clause That Speaks of What Both Bitsets Held Before, and the Steps to It, Measured
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-417 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-416; none has run in CI. |
+| **Baseline**   | VERIFY-416's change, pushed with it. |
+| **Scope**      | `tools/probes/change/`: two cases and a diff. No line of the library's. |
+| **Category**   | What VERIFY-408 left open, asked again; a measurement. |
+
+### What was wrong with the clause
+
+VERIFY-408 had `bitset_and`, `bitset_or` and `bitset_xor` say what they make of
+each word or bit, from what the other bitset holds. Two parts of each found no
+prover, where the first bitset is the shorter one. They cannot have one. The
+three functions write words, and their contracts keep these off the other
+bitset's words, but not off the structure that counts them. A caller could lay
+that into the first one's words. The code reads the count before it writes, and
+so is right; the clause read it after.
+
+### What is measured
+
+- **The clauses say what the other bitset was before the call**, by `\old`.
+  They ask nothing more of a caller.
+- **Each loop says the same** of the words that it has done, and one assertion
+  that the first bitset's own count is still what it was.
+- **`bitset_clear_padding` leaves every bit below the capacity.** `or` and
+  `xor` end with it. The clause needs one fact on masks, that a mask of ones
+  has each of its bits set, which WP does not know (VERIFY-410, `hm_home`). One
+  goal will stay open for it, beside the one of the same function that has been
+  open since VERIFY-039.
+- **The eighteenth caller** of VERIFY-408 joins two bitsets and asks for a bit
+  of each.
+
+### Measured here
+
+With an older Frama-C and older provers: `and` 106 of 106, `or` and `xor` 107
+of 107 each, `bitset_clear_padding` 18 of 20. The caller has 34 of 35, and the
+last is a lemma of `range.h`'s, which CI's Z3 proves in `6`.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **`9`, `bits-each`**: each goal of `and`, `or` and `xor` is proved. Of `bitset_clear_padding` two stay open, `ensures_part1`, as before, and `ensures_below_part1`. | another goal left | M–H: so here, with WP 20 and older provers |
+| F2 | **`9`, `bits-each-caller`**: each goal is proved. | one left | M–H: so here |
+| F3 | **All else** as VERIFY-416 says. | another outcome | H |
+
+**Not predicted**: the minutes; which prover finds what alone.
+
+### What follows
+
+What holds goes into the header, with its pins, and `callers` gets its
+eighteenth. CBMC, which knows masks, checks the fact that WP does not.
