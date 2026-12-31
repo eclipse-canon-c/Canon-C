@@ -86731,3 +86731,88 @@ The push is VERIFY-402's, whose close says what it started and gave.
 Four of five. The clauses go into the headers next.
 
 **Closed.**
+
+---
+
+## VERIFY-406: Pre-registration — The String Pool's Contracts in Its Header: Every Function of `util/` That WP Can Prove Is Proved
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-406 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-402 to VERIFY-405 and with VERIFY-407; none has run in CI. |
+| **Baseline**   | bca8b6d5 (VERIFY-405's change): `1`, `2`, `3` and `21` red, in 16 jobs whose causes VERIFY-411 names; the other seventeen workflows green. |
+| **Scope**      | `util/str/intern.h`: two functions made of parts of `intern_string`, four contracts, and the steps that lead WP; its test; two lemma files and their families in `7`; the harnesses of `18` and `19`; the pins of `7`, `14`, coverage, sizes and metrics; nine pages. |
+| **Category**   | The author's order for `util/` of 2026-12-26; measured by VERIFY-401. |
+
+### What changes
+
+VERIFY-401 wrote the contracts of the string pool on a copy and had CI's
+Frama-C measure them: 397 goals, 394 proved, none refuted. They go into the
+header as they were measured.
+
+- **`intern_string`** did three things in one loop: it looked for a text's
+  slot, copied the text, and put the copy into the table. The first two are
+  functions of their own now, `intern_slot_` and `intern_copy_`, internal, each
+  with its contract. What a program gets is the same.
+- **`intern_pool_init`** empties the table slot by slot, where it cleared its
+  bytes: that a pointer of zero bytes is `NULL` C does not say, and WP asked.
+- **What the contracts say.** The pool holds each text once. A text that is in
+  it is found, wherever collisions have put it, and the answer is the same
+  pointer as before; one that is new gets a copy, a terminator after it, and
+  the count goes up by one. Every view that was given stays as it was. A call
+  that fails leaves the pool and the arena as they were, and says which of the
+  two was full.
+- **`7`** proves them in `intern`, 348 of 351 goals, the lemmas that lead there
+  in `util_lemmas`, and in `intern_alike` the one fact that they take as an
+  axiom, that texts of the same bytes have the same hash, by a loop.
+
+Three goals stay open, and say the same of two texts that are compared: that
+their bytes have been written, and are not dangling. The hash has read those of
+the one, and `intern_copy_` wrote those of the other.
+
+With this 81 of `util/`'s 98 functions have a contract. The other 17 allocate
+from the heap, write to a stream, or take a list of arguments, which WP cannot
+follow; CBMC checks each.
+
+### Beside it
+
+- **A test** makes a pool in memory that was used before, and just enough of
+  it: every slot but the empty text's is empty, and nothing is written behind
+  them. Asked VERIFY-403's question, the pool's tests let five of 69 small
+  wrong changes pass, and each gives the same answers.
+- **CBMC** has a harness for each of the two functions, for tables of up to two
+  slots and texts of up to two bytes.
+- **Eva** cannot confirm the pool's rules at four calls: that each text is
+  found from the slot where it is looked for first is a property of every slot,
+  which its domains do not keep. WP proves it.
+
+### Measured here
+
+- **The nine builds** of the pool's test; CBMC, 16 of 16; MC/DC 32 of 32, and
+  2871 of 2902 in all.
+- **Sizes**: a body of each of the two is kept for the count, 68 to 96 bytes at
+  `-Os` and 128 to 500 at `-O2`. A program that makes a pool and uses it pays 8
+  bytes more at the most at `-Os`, and 64 to 148 fewer at `-O2`.
+- **The analyzers** of GCC and Clang, clang-tidy, the CERT rules and Cppcheck
+  find nothing but the pinned, and MISRA's findings are the 69 of before. The
+  pool's test runs under twelve compilers, and Eva's program at three of its
+  ten machine models.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| A1 | **`7`**: `intern` 348 / 351, the three by name; `intern_alike` 15 / 15; `util_lemmas` 46 / 49, the three false ones left. | another total or name | H for the first two, measured by VERIFY-401; M–H for the third, where the pool's lemmas stand beside the others' |
+| A2 | **`18`**: 8 of 8 harnesses of `intern.c` on both paths, the control refuted. | another verdict | H: run here, the same CBMC |
+| A3 | **`19`**: 8 of 8 free of signed overflow. | a verdict other than TRUE | M–H: the six were, in seconds |
+| A4 | **`14`**: `util` as pinned at the ten models. | another line | H at three, run here with an older Frama-C; M–H at the others |
+| A5 | **`3`**: the coverage as pinned, 2871 / 2902, and MISRA's findings; and `2`'s sizes and metrics. | another figure | H: each run here |
+| A6 | **All else** as at the baseline. | another outcome | H |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+`util/` is done but for what WP cannot follow. The to-do item '105 closes with
+this record.
