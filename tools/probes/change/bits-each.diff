@@ -1,0 +1,130 @@
+diff --git a/data/bitset.h b/data/bitset.h
+--- a/data/bitset.h
++++ b/data/bitset.h
+@@ -497,8 +497,10 @@
+
+     ensures bitset_pad(bs);
+     ensures \forall integer k;
+         0 <= k < bs->word_count - 1 ==> bs->words[k] == \old(bs->words[k]);
++    ensures below: \forall integer j; 0 <= j < bs->capacity ==>
++        (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
+     ensures bitset_mut(bs);
+     ensures bs->capacity % 64 == 0 ==>
+         bs->words[bs->word_count - 1] == \old(bs->words[bs->word_count - 1]);
+     ensures bs->capacity % 64 != 0 ==>
+@@ -1126,8 +1128,11 @@
+     behavior live:
+       assumes bs != \null && other != \null;
+       assigns bs->words[0 .. bs->word_count - 1];
+       ensures bitset_mut(bs);
++      ensures each: \forall integer k; 0 <= k < bs->word_count ==>
++          bs->words[k] == (k < \old(other->word_count)
++              ? \old(bs->words[k] & other->words[k]) : 0);
+
+     complete behaviors;
+     disjoint behaviors;
+ */
+@@ -1136,14 +1141,17 @@
+     usize n = (bs->word_count < other->word_count) ? bs->word_count : other->word_count;
+     /*@ loop invariant 0 <= w <= n;
+         loop invariant \forall integer k;
+             w <= k < bs->word_count ==> bs->words[k] == \at(bs->words[k], Pre);
++        loop invariant \forall integer k; 0 <= k < w ==>
++            bs->words[k] == \at(bs->words[k] & other->words[k], Pre);
+         loop assigns w, bs->words[0 .. n - 1];
+         loop variant n - w;
+     */
+     for (usize w = 0; w < n; w++) {
+         bs->words[w] &= other->words[w];
+     }
++    /*@ assert counted: bs->word_count == \at(bs->word_count, Pre); */
+     /* words beyond other's range become 0 — AND with implicit 0 */
+     /*@ loop invariant n <= w <= bs->word_count;
+         loop invariant \forall integer k; n <= k < w ==> bs->words[k] == 0;
+         // VERIFY-039: bounded by the count on entry, as in bitset_not.
+@@ -1180,8 +1188,11 @@
+       assumes bs != \null && other != \null;
+       assigns bs->words[0 .. bs->word_count - 1];
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
++      ensures each: \forall integer j; 0 <= j < bs->capacity ==>
++          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j) ||
++              (bitset_word_l(j) < other->word_count && bitset_bit_set(other, j))));
+
+     complete behaviors;
+     disjoint behaviors;
+ */
+@@ -1190,14 +1201,20 @@
+     usize n = (bs->word_count < other->word_count) ? bs->word_count : other->word_count;
+     /*@ loop invariant 0 <= w <= n;
+         loop invariant \forall integer k;
+             w <= k < bs->word_count ==> bs->words[k] == \at(bs->words[k], Pre);
++        loop invariant \forall integer k; 0 <= k < w ==>
++            bs->words[k] == \at(bs->words[k] | other->words[k], Pre);
+         loop assigns w, bs->words[0 .. n - 1];
+         loop variant n - w;
+     */
+     for (usize w = 0; w < n; w++) {
+         bs->words[w] |= other->words[w];
+     }
++    /*@ assert counted: bs->word_count == \at(bs->word_count, Pre); */
++    /*@ assert each: \forall integer j; 0 <= j < bs->capacity ==>
++          (bitset_bit_set(bs, j) <==> (\at(bitset_bit_set(bs, j), Pre) ||
++              (bitset_word_l(j) < \at(other->word_count, Pre) && \at(bitset_bit_set(other, j), Pre)))); */
+     /* A larger other may share bs's last word, and have bits there above bs's
+      * capacity: count, is_full, is_empty and find_last read whole words, and
+      * took them for bs's (VERIFY-385). */
+     bitset_clear_padding(bs);
+@@ -1230,8 +1247,11 @@
+       assumes bs != \null && other != \null;
+       assigns bs->words[0 .. bs->word_count - 1];
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
++      ensures each: \forall integer j; 0 <= j < bs->capacity ==>
++          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j) <==>
++              !(bitset_word_l(j) < other->word_count && bitset_bit_set(other, j))));
+
+     complete behaviors;
+     disjoint behaviors;
+ */
+@@ -1240,14 +1260,20 @@
+     usize n = (bs->word_count < other->word_count) ? bs->word_count : other->word_count;
+     /*@ loop invariant 0 <= w <= n;
+         loop invariant \forall integer k;
+             w <= k < bs->word_count ==> bs->words[k] == \at(bs->words[k], Pre);
++        loop invariant \forall integer k; 0 <= k < w ==>
++            bs->words[k] == \at(bs->words[k] ^ other->words[k], Pre);
+         loop assigns w, bs->words[0 .. n - 1];
+         loop variant n - w;
+     */
+     for (usize w = 0; w < n; w++) {
+         bs->words[w] ^= other->words[w];
+     }
++    /*@ assert counted: bs->word_count == \at(bs->word_count, Pre); */
++    /*@ assert each: \forall integer j; 0 <= j < bs->capacity ==>
++          (bitset_bit_set(bs, j) <==> (\at(bitset_bit_set(bs, j), Pre) <==>
++              !(bitset_word_l(j) < \at(other->word_count, Pre) && \at(bitset_bit_set(other, j), Pre)))); */
+     bitset_clear_padding(bs);
+ }
+
+ /* ════════════════════════════════════════════════════════════════════════════
+diff --git a/vmacros/vdrivers/callers_verify.h b/vmacros/vdrivers/callers_verify.h
+--- a/vmacros/vdrivers/callers_verify.h
++++ b/vmacros/vdrivers/callers_verify.h
+@@ -280,4 +280,16 @@
+     return checked_add(3u, 4u, &r) && (r == 7u) && checked_mul(r, 6u, &r) && (r == 42u);
+ }
+
++/*@ requires \valid(b) && \valid(w + (0 .. 1)) && \valid(c) && \valid(x + (0 .. 1)) && \separated(b, w + (0 .. 1), c, x + (0 .. 1));
++    ensures of_either: \result == \true;
++ */
++static inline bool use_bitset_or(Bitset* b, u64* w, Bitset* c, u64* x) {
++    bitset_init(b, w, 100u);
++    bitset_init(c, x, 100u);
++    bitset_set(b, 3u);
++    bitset_set(c, 70u);
++    bitset_or(b, c);
++    return bitset_test(b, 3u) && bitset_test(b, 70u);
++}
++
+ #endif /* CANON_VDRIVER_CALLERS_VERIFY_H */

@@ -545,5 +545,22 @@
     "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
     "base": [],
     "changed": ["caller_stores", "caller_stores_two", "caller_removes", "caller_renews", "caller_changes", "caller_walks"]
+  },
+  "bits-each": {
+    "record": "VERIFY-417",
+    "what": "which bits and, or and xor leave, by the words that each step makes, and that clearing the padding leaves every bit below the capacity",
+    "unit": "frama-c-bitset",
+    "base": ["bitset_clear_padding", "bitset_and", "bitset_or", "bitset_xor"],
+    "changed": ["bitset_clear_padding", "bitset_and", "bitset_or", "bitset_xor"]
+  },
+  "bits-each-caller": {
+    "record": "VERIFY-417",
+    "what": "a caller that joins two bitsets and asks for a bit of each",
+    "diff": "bits-each",
+    "unit": "frama-c-stack",
+    "file": "vmacros/vdrivers/callers_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["use_bitset_or"]
   }
 }

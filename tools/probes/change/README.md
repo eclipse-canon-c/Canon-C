@@ -81,3 +81,8 @@ spoke, and what rests on it: that `get` finds what `insert` stored. The map's
 code with one search, one way in and one way out, each with its contract; the
 map's functions over them; the lemmas and the facts that lead there; and six
 callers.
+
+Run 8, VERIFY-417: which bits `bitset_and`, `bitset_or` and `bitset_xor` leave.
+VERIFY-408 asked for it and two parts of each clause found no prover; the clauses
+speak now of what the other bitset held before the call, and the code has the
+steps that lead there. A caller of `bitset_or` goes by the clause.

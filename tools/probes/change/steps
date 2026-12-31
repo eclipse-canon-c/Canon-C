@@ -21,4 +21,5 @@
 # VERIFY-413 makes them, and its callers stay, in 7's family callers.
 # VERIFY-410: the hash map's order, ten cases, alone too.
 # VERIFY-414 makes it.
-none
+# VERIFY-417: which bits and, or and xor leave, two cases, alone.
+alone bits-each bits-each-caller
