@@ -23,10 +23,12 @@ VERIFY-354's for VERIFY-356.
         one; its functions, in the tree ("base") and in the copy
         ("changed"); and its change, CASE.diff, or another case's where
         "diff" names it, applied with patch -p1 to a copy of core/,
-        semantics/, data/, util/ and vmacros/vdrivers/. "changed" may be
+        semantics/, data/, algo/, util/ and vmacros/vdrivers/. "changed" may be
         "@lemma" alone: the file's lemmas (VERIFY-401). "options" are options of
         WP's that the copy runs with; where "diff" is empty they are the
         whole change (VERIFY-387), or the case's own "cpp" is (VERIFY-404).
+        A case with "count" is none of this: count.py, here, counts the goals
+        of each proof job that reads what the diff changes (VERIFY-420).
 
         Each side runs once with the unit's three provers, and with "alone"
         in steps, three times more, each prover alone, as 13 · Prover
@@ -60,11 +62,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'agreement'))
 import agreement  # noqa: E402  (the units' commands, and WP's report)
+sys.path.insert(0, HERE)
+import count as counter  # noqa: E402
 
 STEPS = os.path.join(HERE, 'steps')
 CASES = os.path.join(HERE, 'cases.json')
 OUT = os.path.abspath('change_out')
-COPIED = ('core', 'semantics', 'data', 'util', 'vmacros/vdrivers')
+COPIED = ('core', 'semantics', 'data', 'algo', 'util', 'vmacros/vdrivers')
 PROVERS = agreement.PROVERS
 SLOW = agreement.SLOW
 LIMIT = 60 * 60       # seconds a run
@@ -243,6 +247,24 @@ def side(case, what, c, functions, root, alone, problems):
     return got
 
 
+def count_goals(case, c, problems):
+    sys.path.insert(0, os.path.join(ROOT, 'tools'))
+    import doc_tables
+    print(f'\n=== {case}: {c["what"]}', flush=True)
+    with tempfile.TemporaryDirectory() as d:
+        root = os.path.join(d, 'tree')
+        try:
+            copy_with(case, root)
+            lines, control, bad = counter.run(case, c, diff_of(case), ROOT, root, os.path.join(OUT, case),
+                                              agreement, doc_tables)
+        except (OSError, RuntimeError) as e:
+            problems.append(f'{case}: {e}')
+            return
+    problems += bad
+    print('  ' + control)
+    notice(f'change {case}', f'{case}, {c["what"]}: ' + '; '.join(lines) + '. ' + control)
+
+
 def run(which):
     problems, w = [], words()
     which = which or named() or ['none']
@@ -251,6 +273,9 @@ def run(which):
         return 0
     for case in which:
         c = cases()[case]
+        if 'count' in c:
+            count_goals(case, c, problems)
+            continue
         base = changed = None
         if c['base']:
             base = side(case, 'base', c, c['base'], ROOT, 'alone' in w, problems)
@@ -309,6 +334,9 @@ def check():
         with tempfile.TemporaryDirectory() as d:
             try:
                 copy_with(case, os.path.join(d, 'tree'))
+                for job, own in have[case].get('count', {}).items():
+                    if not os.path.exists(os.path.join(d, 'tree', own.get('file', ''))):
+                        bad.append(f'{case}: {job} has no {own["file"]}')
             except (OSError, RuntimeError) as e:
                 bad.append(f'{case}: {e}')
     for b in bad:

@@ -562,5 +562,159 @@
     "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
     "base": [],
     "changed": ["use_bitset_or"]
+  },
+  "heap-now": {
+    "record": "VERIFY-420",
+    "what": "the priority queue's 24 functions as they are, for compare.h's 24 comparators, to know what the change takes the place of",
+    "diff": "",
+    "unit": "frama-c-priority-queue",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["pq_cmp_", "pq_parent_", "pq_left_child_", "pq_right_child_", "pq_swap_", "pq_sift_up_", "pq_sift_down_", "pq_init", "pq_heapify", "pq_push_result", "pq_pop_raw", "pq_peek_raw", "pq_remove_at_result", "pq_push", "pq_pop", "pq_peek", "pq_remove_at", "pq_len", "pq_capacity", "pq_remaining", "pq_is_empty", "pq_is_full", "pq_as_bytes", "pq_as_cbytes"]
+  },
+  "heap-swap": {
+    "record": "VERIFY-420",
+    "what": "two elements exchanged, in pieces that mem_swap takes, and the call of any comparator that writes nothing",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["pq_cmp_", "pq_parent_", "pq_left_child_", "pq_right_child_", "pq_swap_bytes_", "pq_swap_"]
+  },
+  "heap-up": {
+    "record": "VERIFY-420",
+    "what": "an element that moves up to where it is led",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["pq_sift_up_"]
+  },
+  "heap-down": {
+    "record": "VERIFY-420",
+    "what": "an element that moves down until it leads what is below it",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["pq_sift_down_"]
+  },
+  "heap-make": {
+    "record": "VERIFY-420",
+    "what": "an empty queue, one made of elements in any order, and one more element: a heap, and none lost",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["pq_init", "pq_heapify", "pq_push_result"]
+  },
+  "heap-pop": {
+    "record": "VERIFY-420",
+    "what": "the front taken: a heap of the others",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["pq_pop_raw"]
+  },
+  "heap-remove": {
+    "record": "VERIFY-420",
+    "what": "any element taken: a heap of the others",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["pq_remove_at_result"]
+  },
+  "heap-rest": {
+    "record": "VERIFY-420",
+    "what": "the queue's other functions, which pass the order on or do not touch it",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["pq_peek_raw", "pq_push", "pq_pop", "pq_peek", "pq_remove_at", "pq_len", "pq_capacity", "pq_remaining", "pq_is_empty", "pq_is_full", "pq_as_bytes", "pq_as_cbytes"]
+  },
+  "heap-lemmas": {
+    "record": "VERIFY-420",
+    "what": "the lemmas that lead to the order and to the counts",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["@lemma"]
+  },
+  "heap-facts": {
+    "record": "VERIFY-420",
+    "what": "what a caller goes by and the provers do not find, for it needs an induction, by loops: no element comes before the front, and a value that is counted is some element's",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_facts_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["pq_front_first_by_steps", "algo_count_there_by_steps"]
+  },
+  "heap-callers": {
+    "record": "VERIFY-420",
+    "what": "three callers: two pops in order; a pop after a push; the front of a queue made of any elements",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_callers_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["caller_pops_twice", "caller_pushes_and_pops", "caller_heapifies"]
+  },
+  "heap-callers-lemmas": {
+    "record": "VERIFY-420",
+    "what": "the callers' own three lemmas, with the queue's",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/priority_queue_callers_verify.h",
+    "cpp": "-I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["@lemma"]
+  },
+  "heap-typed": {
+    "record": "VERIFY-420",
+    "what": "DEFINE_PRIORITY_QUEUE's 17 typed functions at int, which pass the order on",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/pq_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["pq_int_init", "pq_int_heapify", "pq_int_push_result", "pq_int_pop_option", "pq_int_peek_option", "pq_int_remove_at_result", "pq_int_push", "pq_int_pop", "pq_int_peek", "pq_int_remove_at", "pq_int_len", "pq_int_capacity", "pq_int_remaining", "pq_int_is_empty", "pq_int_is_full", "pq_int_as_bytes", "pq_int_as_cbytes"],
+    "changed": ["pq_int_init", "pq_int_heapify", "pq_int_push_result", "pq_int_pop_option", "pq_int_peek_option", "pq_int_remove_at_result", "pq_int_push", "pq_int_pop", "pq_int_peek", "pq_int_remove_at", "pq_int_len", "pq_int_capacity", "pq_int_remaining", "pq_int_is_empty", "pq_int_is_full", "pq_int_as_bytes", "pq_int_as_cbytes"]
+  },
+  "heap-sort-lemmas": {
+    "record": "VERIFY-420",
+    "what": "the lemmas of the sorts, whose predicates on values and counts the queue shares now",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/algo_lemmas_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["@lemma"],
+    "changed": ["@lemma"]
+  },
+  "heap-count": {
+    "record": "VERIFY-420",
+    "what": "how many goals each proof job has, before the queue's order and with it, the queue's unit with its own driver and four families more",
+    "diff": "heap-order",
+    "unit": "frama-c-priority-queue",
+    "base": [],
+    "changed": ["@count"],
+    "count": {
+      "frama-c-priority-queue": {"file": "vmacros/vdrivers/priority_queue_verify.h"},
+      "pq_facts": {"file": "vmacros/vdrivers/priority_queue_facts_verify.h", "fct": "pq_front_first_by_steps,algo_count_there_by_steps"},
+      "pq_facts_lemmas": {"file": "vmacros/vdrivers/priority_queue_facts_verify.h", "prop": "@lemma"},
+      "pq_callers": {"file": "vmacros/vdrivers/priority_queue_callers_verify.h", "fct": "caller_pops_twice,caller_pushes_and_pops,caller_heapifies"},
+      "pq_callers_lemmas": {"file": "vmacros/vdrivers/priority_queue_callers_verify.h", "prop": "@lemma"}
+    }
   }
 }

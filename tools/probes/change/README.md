@@ -12,7 +12,7 @@ that for any change (VERIFY-360); `9 · Probes`' job `change-probe` runs it.
 
 | in `cases.json` | |
 |---|---|
-| its name | the diff is `<name>.diff`, or the one that `diff` names, applied with `patch -p1` to a copy of `core/`, `semantics/`, `data/`, `util/` and `vmacros/vdrivers/` |
+| its name | the diff is `<name>.diff`, or the one that `diff` names, applied with `patch -p1` to a copy of `core/`, `semantics/`, `data/`, `algo/`, `util/` and `vmacros/vdrivers/` |
 | `record`, `what` | the record that predicts it, and what it changes, in a line |
 | `unit` | a unit of `tools/agreement/agreement.py`, whose command the probe takes: the file, the memory model, the preprocessing |
 | `file`, `cpp` | another file or preprocessing in place of the unit's, for functions that no unit holds yet |
@@ -86,3 +86,12 @@ Run 8, VERIFY-417: which bits `bitset_and`, `bitset_or` and `bitset_xor` leave.
 VERIFY-408 asked for it and two parts of each clause found no prover; the clauses
 speak now of what the other bitset held before the call, and the code has the
 steps that lead there. A caller of `bitset_or` goes by the clause.
+
+Run 9, VERIFY-420: the priority queue's order, which its header said could not be
+stated, for a queue of any size, elements of any size and any comparator that
+writes nothing. Each function in one of seven cases, and the queue as it is in
+one; the lemmas; two facts that need an induction, by loops; three callers; the
+typed functions; and the lemmas of the sorts, whose predicates on values and
+counts move to `compare.h`, where the queue can read them. And `heap-count`, the
+first case that proves nothing and counts: how many goals each proof job has that
+reads what the change touches, in the tree and with the change (`count.py`).

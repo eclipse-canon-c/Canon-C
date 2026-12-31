@@ -22,4 +22,7 @@
 # VERIFY-410: the hash map's order, ten cases, alone too.
 # VERIFY-414 makes it.
 # VERIFY-417: which bits and, or and xor leave, two cases, alone.
-alone bits-each bits-each-caller
+# VERIFY-422 makes it, and its caller stays, in 7's family callers.
+# VERIFY-420: the priority queue's order, fourteen cases, alone, and a count.
+alone heap-now heap-swap heap-up heap-down heap-make heap-pop heap-remove heap-rest heap-lemmas
+heap-facts heap-callers heap-callers-lemmas heap-typed heap-sort-lemmas heap-count
