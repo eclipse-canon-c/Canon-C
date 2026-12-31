@@ -85799,6 +85799,7 @@ Five of six.
 | **ID**         | VERIFY-399 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-393 to VERIFY-397 and with VERIFY-400; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: T1 to T3, T5 to T7 and T9 MATCH; T4, T8 and T10 MISS. CLOSED: seven of ten ("Scored", below). Every goal of `checked.h` is proved, at every model. Its new test found that GCC's own 64-bit remainder is wrong on MicroBlaze, and for one number never returns. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-398's change, pushed with it. |
 | **Scope**      | `core/primitives/checked.h`: five functions, and the portable code of five others; its test; the harnesses and pins of `18` and `19`; Eva's program of it; the pins of `4`, `5`, `6`, `7`, `9`, `10`, `11` and `13` in seventeen units; sizes and metrics; `README.md`, `CHEATSHEET.md`, `RELEASES.md` and seven pages of `docs/`. |
 | **Category**   | The author's choice of 2026-12-30, "Checked math for i64"; measured by VERIFY-397. |
@@ -85897,6 +85898,27 @@ models.
 
 VERIFY-002, and the table of VERIFY-039's batch 6 that files its two goals,
 restated: both are proved.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-398's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| T1 | **MATCH.** Each unit's line, `checked` 768 / 768, and no other name. |
+| T2 | **MATCH.** The three families at the totals that VERIFY-400 gives. |
+| T3 | **MATCH.** Each of the 121 jobs of `11`, those of `10` that prove, and the char probe's two legs. |
+| T4 | **MISS.** 26 of the 28 units at their pins. In `range` and `vec_range` two goals of a product that fits, the lists' `two CVC5+Z3`, are proved by Alt-Ergo as well. The names had been measured in one unit and written into all. |
+| T5 | **MATCH.** Eva as pinned, and E-ACSL runs `checked.c`, no check failing. |
+| T6 | **MATCH.** 33 on the builtins' path and 31 on the portable one, 64 of the 70 runs, the other six `UNDECIDED`'s. |
+| T7 | **MATCH.** 30 of 30 and 31 of 31 TRUE, in both checks, the four new ones among them. |
+| T8 | **MISS.** On MicroBlaze the test of `checked_mod_i64` fails, little-endian, and waits for ever, big-endian: the fault is the compiler's (VERIFY-404). And at MSP430's large model the test is built at `-Os` and passes, where the list says that it cannot be built. On every other target the tests pass, or fail as pinned. |
+| T9 | **MATCH.** Each as pinned. |
+| T10 | **MISS.** `10`'s first job is red for a download that took more than thirty minutes (VERIFY-398's S6). |
+
+Seven of ten.
+
+**Closed.**
 
 ---
 
