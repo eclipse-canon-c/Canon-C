@@ -7,7 +7,7 @@ leaves unproved: the vector's, Option's, Result's, the bitset's, the
 hashmap's, array.h's, borrow.h's, vec_fmt.h's and the priority queue's
 (VERIFY-259 to VERIFY-262); and the three containers that grow in the heap
 (VERIFY-387) and util/ (VERIFY-389), which no proof reads; and what a hash map
-is for, on small ones (VERIFY-412).
+is for, on small ones (VERIFY-412), and what a priority queue is (VERIFY-416).
 
 Frama-C's WP proves the contracts, and CBMC checks the same functions by
 another method: it turns a claim about C code into a SAT problem, bit for
@@ -66,6 +66,9 @@ there, not from its `ensures` nor its code (each file says how):
                            every function of data/hashmap/'s three headers,
                            sixteen, at u64 -> int, on any map of up to four
                            slots that is sound (VERIFY-412)
+    tools/cbmc/pq_order.c  priority_queue.h's nine functions that keep its
+                           order or give its front element, for any
+                           comparator, on up to seven elements (VERIFY-416)
     tools/cbmc/array.c     data/array.h's three at (int, 8) (VERIFY-262)
     tools/cbmc/borrow.c    semantics/borrow.h's two equalities (VERIFY-262)
     tools/cbmc/vec_fmt.c   data/vec/vec_fmt.h's callback formatter at int
@@ -111,7 +114,8 @@ vec_slice.c and pq_typed.c on one, their names their header's at their
 'instance' (VERIFY-369); algo.c on one, for the functions of algo/'s eight
 *_impl.h files (VERIFY-370).
 algo_typed.c on one, for the nineteen algo/'s macros make (VERIFY-374).
-hashmap_typed.c on one, for the sixteen of data/hashmap/ (VERIFY-412).
+hashmap_typed.c on one, for the sixteen of data/hashmap/ (VERIFY-412);
+pq_order.c on one, for nine of priority_queue.h (VERIFY-416).
 dynvec.c, smallvec.c and dynstring.c on three, "default", "no_require" and
 "debug" (CANON_LIFETIME_DEBUG, a lifetime in each vector and string), malloc
 and realloc failing as they may (VERIFY-387).
@@ -360,6 +364,21 @@ UNITS = {
         'paths': {'default': []},
         'unwind': '9',      # no loop here turns more often
         'flags': ['--object-bits', '12'],
+    },
+    # The priority queue's order, whatever the comparator: which element is in
+    # front, and that no call loses one (VERIFY-416).
+    'tools/cbmc/pq_order.c': {
+        'header': 'data/priority_queue.h',
+        'title': 'pq_order',
+        'functions': [
+            'pq_heapify', 'pq_push_result', 'pq_push', 'pq_pop_raw', 'pq_pop', 'pq_peek_raw',
+            'pq_peek', 'pq_remove_at_result', 'pq_remove_at'],
+        'paths': {'default': []},
+        'unwind': '8',
+        # The loops of the sifts and of heapify, as deep as a heap of seven is and
+        # once more: --unwinding-assertions checks that they need no more.
+        'flags': ['--unwindset', 'pq_sift_up_.1:4,pq_sift_down_.1:4,pq_heapify.3:5',
+                  '--object-bits', '10'],
     },
     'tools/cbmc/array.c': {
         'header': 'data/array.h',

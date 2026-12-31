@@ -1420,7 +1420,8 @@ configuration not listed in these documents is not checked.
   dynvec, smallvec and dynstring, which grow in the heap, each
   allocation succeeding or not (VERIFY-387), and util/'s, on short
   texts, messages and files (VERIFY-389), and data/hashmap/'s sixteen,
-  on any sound map of up to 4 slots (VERIFY-412); CPAchecker, a
+  on any sound map of up to 4 slots (VERIFY-412), and the priority queue's
+  order on up to 7 elements (VERIFY-416); CPAchecker, a
   second model checker, on CBMC's harnesses of core/, by other methods:
   of the 442 runs CBMC verifies there, 285 held true again, and 372 free
   of signed overflow under its own analysis for it; the others left out,

@@ -669,7 +669,7 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   are checked by CBMC, and `algo/`'s, and those of data/ and semantics/
   whose goals WP leaves unproved, and data/hashmap/'s** (VERIFY-214 to
   VERIFY-222, VERIFY-227, VERIFY-228, VERIFY-259 to VERIFY-262, VERIFY-311,
-  VERIFY-369, VERIFY-370, VERIFY-374, VERIFY-412), bits.h's eighteen, checked.h's
+  VERIFY-369, VERIFY-370, VERIFY-374, VERIFY-412, VERIFY-416), bits.h's eighteen, checked.h's
   thirty-five, saturating.h's thirty but four products of 64 bits, which no solver tried
   decides in minutes, compare.h's twenty-four, ptr.h's
   twenty-one, contract.h's three, lifetime.h's `canon_lifetime_next_id_`,
@@ -825,6 +825,8 @@ to a `__FRAMAC__` branch or to the toolchain pins changes it.
   of up to 5 elements, the longer sorts of 10 and 16, and on slices of up to 4.
   data/hashmap/'s sixteen (VERIFY-412), on any sound map of up to 4 slots: which
   element a call finds.
+  Nine of the priority queue's (VERIFY-416), on any queue of up to 7 elements,
+  for any comparator: which element is in front, and that no call loses one.
   It shares no code with
   Frama-C, Why3 or the provers: a second method, bit-precise, over the
   same functions. It trusts CBMC, its SAT solver (MiniSat 2.2.1) and its
@@ -1753,7 +1755,8 @@ holds on one, 85 for signed overflow and sixteen for their claims (VERIFY-394, V
 read (`tools/cbmc/algo.c`, `algo_typed.c`): CBMC verifies each, and CPAchecker
 holds each free of signed overflow and decides no claim (VERIFY-370 to
 VERIFY-377); nor `tools/cbmc/hashmap_typed.c`, the sixteen functions of
-`data/hashmap/` on one path (VERIFY-412), which `19` does not read.
+`data/hashmap/` on one path (VERIFY-412), nor `tools/cbmc/pq_order.c`, nine of
+the priority queue's on one (VERIFY-416), which `19` does not read.
 
 **What each checks.**
 
@@ -6358,7 +6361,10 @@ by every query. **Heap order is not claimed**: the built-ins ensure only
 > **Note (2026-12-29, VERIFY-381).** The built-ins state their results exactly
 > since VERIFY-362 and VERIFY-365. Heap order is still not claimed: no contract
 > of the queue states it. Beside the tests, CBMC checks it for the typed
-> functions at `int`, on queues of up to 4 elements (VERIFY-369).
+> functions at `int`, on queues of up to 4 elements (VERIFY-369); and since
+> VERIFY-416 for the functions behind them, on up to 7 elements, for any
+> comparator whose answers are those of an order: no element comes before the one
+> that `pop` and `peek` give, and no call loses an element or makes one.
 
 **The six own residuals**: one `\valid_function(pq->cmp)`, unimplemented in
 Frama-C 29; five `!regions_overlap` obligations at four `mem_copy` sites and

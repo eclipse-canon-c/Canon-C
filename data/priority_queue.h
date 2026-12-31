@@ -479,9 +479,9 @@ typedef struct {
  * is intact after a comparison; it still knows nothing about which way the
  * comparison went.
  *
- * The heap order is covered instead by the runtime suite: every pop sequence
- * in priority_queue_test.c asserts ascending order, including through the
- * byte-wise swap path for elements over CANON_MEM_SWAP_MAX.
+ * CBMC checks the heap order instead, for any comparator, on up to seven
+ * elements (tools/cbmc/pq_order.c, VERIFY-416); and the tests, that each pop
+ * sequence ascends, also by the byte-wise swap over CANON_MEM_SWAP_MAX.
  * ════════════════════════════════════════════════════════════════════════════ */
 #ifdef __FRAMAC__
 /*@

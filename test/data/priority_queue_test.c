@@ -449,6 +449,30 @@ static void test_remove_each(void)
     }
 }
 
+/* Every queue of up to seven zeros and ones, each item of it taken out: the others
+ * are left, in order. The last one takes the place of the item that goes, and may
+ * have to go up from there: a 0 that comes under a 1, in a queue of six. */
+static void test_remove_from_every_small_queue(void)
+{
+    int    buf[7] = {0};
+    pq_int h;
+    pq_int_init(&h, buf, 7, cmp_int_asc, NULL);
+    for (usize n = 1u; n <= 7u; n++) {
+        for (u32 a = 0u; a < (1u << n); a++) {
+            for (usize at = 0u; at < n; at++) {
+                int ones = 0;
+                for (usize i = 0u; i < n; i++) { buf[i] = (int)((a >> i) & 1u); }
+                pq_int_heapify(&h, n);
+                for (usize i = 0u; i < n; i++) { if (i != at) { ones += buf[i]; } }
+                EXPECT(result__Bool_Error_unwrap(pq_int_remove_at_result(&h, at)));
+                EXPECT(pq_int_len(&h) == (n - 1u) && in_heap_order(&h));
+                for (usize i = 0u; i < (n - 1u); i++) { ones -= buf[i]; }
+                EXPECT(ones == 0);
+            }
+        }
+    }
+}
+
 /* A queue of one place, and the bytes of one with nothing in it. */
 static void test_queue_of_one(void)
 {
@@ -1172,6 +1196,7 @@ int main(void)
     test_remove_at_valid();
     test_order_of_many();
     test_remove_each();
+    test_remove_from_every_small_queue();
     test_queue_of_one();
     test_heapify_every_small_array();
     test_comparisons();
