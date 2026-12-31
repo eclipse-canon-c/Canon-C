@@ -85696,6 +85696,7 @@ Four of five.
 | **ID**         | VERIFY-398 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-393 to VERIFY-397 and with VERIFY-399; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: S1 to S5 MATCH; S6 MISS. CLOSED: five of six ("Scored", below). `7`'s gate takes an empty list of open goals, and every one of its jobs is green; so is `14`, with Eva's and E-ACSL's programs as pinned. The Status above is the record as committed. |
 | **Baseline**   | 0036f16b (VERIFY-397's change): `7` red in six jobs and `14` in one, the other nineteen workflows green, as VERIFY-393's close names them. |
 | **Scope**      | `7`, its gate and two families; `14`'s pins, `util.c`'s block at ten models and five programs of E-ACSL's; `19`, `random.c`'s and `stopwatch.c`'s claims; VERIFY-011's block above; seven pages of `docs/` and of the tools. |
 | **Category**   | The two red workflows; and VERIFY-393 and VERIFY-394, each of which names these pins as its next step. |
@@ -85765,6 +85766,29 @@ has one goal where it had two. The block says so.
 
 Contracts for the table of `util/str/intern.h`, the last functions of `util/`
 that WP can prove and does not.
+
+### Scored (2026-12-31)
+
+The push is thirteen commits, the close of VERIFY-393 the first and 04540fa2
+the last. It started twenty-one workflows, and none at an earlier commit: 739
+jobs. Eighteen workflows are green. `10` is red in one job, for a download;
+`13` in two, for a list; and `2` in five, MSP430's large model for a list and
+the four little-endian jobs of MicroBlaze for a wrong answer. MicroBlaze's four
+big-endian jobs did not end: a test waits there, for the same cause. VERIFY-404
+has it all. 727 jobs are green. No proof was lost.
+
+| # | scored |
+|---|--------|
+| S1 | **MATCH.** The twenty-one, by the last commit. |
+| S2 | **MATCH.** Every job is green, `random` and `lemmas` at their lines. |
+| S3 | **MATCH.** `util` as pinned at each model, and MdR's report for 300 of 300 runs. |
+| S4 | **MATCH.** "as pinned, 30 programs: runs 12", and none of the 2652 checks put into them fails. |
+| S5 | **MATCH.** Ten of ten TRUE, five not run. |
+| S6 | **MISS.** One job more is red, and for nothing of this repository: `10`'s first, which stopped after thirty minutes in the download of its cross compilers from Ubuntu's mirror. The other jobs of `10` are green. |
+
+Five of six.
+
+**Closed.**
 
 ---
 
