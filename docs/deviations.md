@@ -88192,6 +88192,7 @@ line, and asked again before each release.
 | **ID**         | VERIFY-420 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-412 to VERIFY-418 and with VERIFY-419; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: I1, I2, I4 and I6 to I9 MATCH; I3, I5 and I10 MISS. CLOSED: seven of ten ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-419's change, pushed with it. |
 | **Scope**      | `tools/probes/change/`: fifteen cases, a script for the last, `count.py`, and one diff, `heap-order.diff`, that changes `data/priority_queue.h`, moves the predicates on values and counts from `algo/sort/sort_impl.h` to `core/primitives/compare.h`, and brings five files of drivers and lemmas. Nothing of the library changes with this record. |
 | **Category**   | VERIFY-416's last sentence, and the last property of `data/` that no proof has for any size. |
@@ -88283,6 +88284,29 @@ CBMC verifies the nine harnesses of VERIFY-416 on the changed header, and
 
 What holds goes into the header with its pins, in the push after: the unit gets
 a driver of its own, and `7` the facts, the callers and their lemmas.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-419's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| I1 | **MATCH.** 1431 of 1432, and that one. |
+| I2 | **MATCH.** 142 of 143, that one left; 73 of 73, 399 of 399 and 302 of 302. |
+| I3 | **MISS.** `heap-remove` 147 of 147. The pop has 262 of 263: that an element behind the first begins where the first ends, or later, finds no prover among the pop's hypotheses. |
+| I4 | **MATCH.** 293 of 293. |
+| I5 | **MISS.** `heap-lemmas` 51 of 51. In the callers' file, which asks for the same lemmas again beside three of its own, CVC5 does not find one that it alone had found. |
+| I6 | **MATCH.** 31 of 31 and 49 of 49. |
+| I7 | **MATCH.** Those eight, of 246. |
+| I8 | **MATCH.** 79 of 81 before and after. |
+| I9 | **MATCH.** In 16 of 16. The queue's unit has 4295 goals where it had 4057, `pq` 246 where it had 239, and no other job moves. |
+| I10 | **MISS.** As VERIFY-419 says. |
+
+Seven of ten. The order of a priority queue of any size, with any comparator,
+is proved but for one line of arithmetic, which the provers find by itself and
+not among the pop's hypotheses: a lemma, then. VERIFY-423 measures it so.
+
+**Closed.**
 
 ---
 
