@@ -87060,3 +87060,106 @@ that changes something, as before.
 
 The plan's next boxes: the licence notice in every file, which waits for the
 Foundation's review, and a release candidate.
+
+---
+
+## VERIFY-410: Pre-registration — Does Get Find What Insert Stored? The Hash Map's Order, Stated and Proved in a Copy First
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-410 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-402 to VERIFY-405 and with VERIFY-408; none has run in CI. |
+| **Baseline**   | VERIFY-409's change, pushed with it. |
+| **Scope**      | `tools/probes/change/`: ten cases and one diff, run by `9 · Probes`' job `change-probe`. No header changes with this record. |
+| **Category**   | The hash map's full treatment, its last part: what VERIFY-055 did not claim, and VERIFY-408 left unsaid. |
+
+### What was never stated
+
+WP has proved the hash map's memory safety, its frames and its count since
+VERIFY-055, and that record says what it does not claim: which value `get`
+returns. It rests on the order of the slots, "and no contract states it". The
+tests, the fuzzer and Eva are that property's evidence. It is what a map is
+for.
+
+### What it rests on
+
+Three things, of each slot that is used:
+
+- **placed**: it holds its key's hash, and lies `psl` places after the slot
+  that the hash names, its home;
+- **led**: if it is not at home, the slot before it is used too, and the
+  element there is as far from its own home, less one at the most;
+- **once**: no other slot holds the same key.
+
+From the first two follows what the search does: it goes from the key's home,
+slot after slot, and stops at an empty one, or at an element nearer to its home
+than the key would be there. Had the key been behind that slot, it would have
+been led there. So the key is nowhere.
+
+### What the copy says
+
+The map's code has the search four times, in `get`, `get_or_null`, `insert` and
+`remove`. In the copy it is one function, `find_`, and so are Robin Hood's way
+in, `put_`, and the way out, `take_`: each has its contract, and the public
+functions put them together. `hm_wrap` compares where it masked, which WP
+proves.
+
+| function | what its contract says there |
+|----------|-----------|
+| `insert` | after `ok` the map gives the new value for the key, and for each other key what it gave before; `ok(true)` if no slot had the key; an error if none had it and the map is at its limit, and then nothing has changed |
+| `get`, `get_or_null`, `contains_key` | the value that the map has for the key; none if and only if no slot holds it |
+| `remove` | the value that the map had; no slot has the key then, and each other key keeps its value |
+| `init`, `clear` | no key at all |
+| `iter_next` | the next slot that is used, and none is passed over |
+
+And `len` is the number of the slots that are used. All of it for any hash
+function, and for any relation of keys that a program calls the same, if two
+such keys have one hash: the contracts name the two as logic functions, and the
+proof knows no more of them.
+
+Six callers show that this is what a program needs: what is stored is found; a
+second key does not change the first; the one that is removed is gone, and the
+other stays; a key can be given a new value in a full map, or where it stands;
+and a walk meets as many elements as `len` says.
+
+### What came up on the way
+
+**A capacity of 3.** VERIFY-055's invariant admits it, and there three quarters
+of the capacity are 3, a map without an empty slot. `init` refuses every
+capacity that is not a power of 2, so no map has it. The invariant has to say
+so.
+
+### Measured here, with an older Frama-C
+
+1050 goals of 1051 are proved: of the map's functions 789 of 790, the 46
+lemmas, the 101 of the facts that the lemmas rest on, each by a loop, and the
+114 of the six callers. The one is `hm_home`'s mask. Two took this Frama-C more
+than ten seconds, and both ask the same: that one more in `len`, or one less,
+leaves every slot as it was.
+
+What a program gets is the same: the map's tests pass in nine builds, with and
+without the lifetimes; its functions take 1478 bytes on a Cortex-M4 at `-Os`, 4
+fewer than now, and 1940 at `-O2`, 228 more, where the compiler puts the search
+into each function that asks for it.
+
+What stays CBMC's: that `hm_home`'s mask is below the capacity.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| E1 | **`map-find`, `map-put`, `map-take`**: each goal is proved. | one left | M–H: 305 of 305 with WP 20 |
+| E2 | **`map-insert`, `map-get`, `map-remove`**: each goal of the copy's five functions is proved. | one left | M–H: 257 of 257 with WP 20 |
+| E3 | **`map-rest`**: one goal stays open in the copy, `hm_home`'s bound; `hm_wrap`'s, open in the tree, is proved. | another | H for that one, M–H for the rest: 227 of 228 with WP 20 |
+| E4 | **`map-lemmas`** and **`map-facts`**: each is proved. | one left | M–H: 46 and 101 with WP 20 |
+| E5 | **`map-callers`**: each goal of the six is proved. | one left | M–H: 114 of 114 with WP 20 |
+| E6 | **`8`**: the probe's own check counts 64 cases, 29 of them asked for, ten of them this record's. | a problem named | H: run here |
+
+**Not predicted**: the minutes; which prover finds what alone.
+
+### What follows
+
+If it holds, the copy becomes the header, with its pins, and what the tools
+count of it moves too: CBMC's harness for `hm_wrap`, Eva's program, the sizes,
+MC/DC. VERIFY-055 then leaves nothing unclaimed but the capacities above 2^30.
