@@ -86741,6 +86741,7 @@ Four of five. The clauses go into the headers next.
 | **ID**         | VERIFY-406 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-402 to VERIFY-405 and with VERIFY-407; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: A1 to A5 MATCH; A6 MISS. CLOSED: five of six ("Scored", below). Three goals are left, argued below. The Status above is the record as committed. |
 | **Baseline**   | bca8b6d5 (VERIFY-405's change): `1`, `2`, `3` and `21` red, in 16 jobs whose causes VERIFY-411 names; the other seventeen workflows green. |
 | **Scope**      | `util/str/intern.h`: two functions made of parts of `intern_string`, four contracts, and the steps that lead WP; its test; two lemma files and their families in `7`; the harnesses of `18` and `19`; the pins of `7`, `14`, coverage, sizes and metrics; nine pages. |
 | **Category**   | The author's order for `util/` of 2026-12-26; measured by VERIFY-401. |
@@ -86816,6 +86817,53 @@ follow; CBMC checks each.
 
 `util/` is done but for what WP cannot follow. The to-do item '105 closes with
 this record.
+
+### Scored (2026-12-31)
+
+The push is sixteen commits, the close of VERIFY-402 the first and b629960a the
+last. It started twenty workflows, and none at an earlier commit: 774 jobs, 14
+of them skipped. Seventeen are green. `2`, `3` and `14` are red, in four jobs:
+VERIFY-415 names each cause. Two are our own tools', two the tests'; none is
+the library's.
+
+| # | scored |
+|---|--------|
+| A1 | **MATCH.** 348 of 351, 15 of 15 and 46 of 49, each name as pinned. |
+| A2 | **MATCH.** 8 of 8 on both paths, both controls refuted. |
+| A3 | **MATCH.** 8 of 8 free of signed overflow, the slowest in 3.4 seconds. |
+| A4 | **MATCH.** The program's line and its thirteen open conditions at each of the ten. |
+| A5 | **MATCH.** MC/DC 2871 of 2902, 68 findings of MISRA's and 69 as a 32-bit platform, 882 sizes, 934 functions. |
+| A6 | **MISS.** `14` is red: E-ACSL stops in `util.c`, as it did, but at a clause of this record's and with other words, "Interval inference was not performed on construct p->entries", where "typing" was pinned. |
+
+Five of six. Every function of `util/` that WP can prove is proved, and '105
+closes with it.
+
+### The goals left
+
+#### Two texts of the pool compared (3)
+
+| # | Goal | Units |
+|---|---|---|
+| 1 | `typed_cast_intern_slot__call_str_equal_requires_init_ab` | `cc-intern` |
+| 2 | `typed_cast_intern_slot__call_str_equal_requires_no_dangling_a` | `cc-intern` |
+| 3 | `typed_cast_intern_slot__call_str_equal_requires_no_dangling_b` | `cc-intern` |
+
+**Functions affected**: `intern_slot_`.
+
+**Root cause**: `str_equal` asks that the bytes of both its texts have been
+written, and that none is a dangling pointer's. WP has no model of either
+(VERIFY-039, G13), so only a clause that says so could give it, and the pool's
+contracts do not.
+
+**Manual proof argument**: one text is a used slot's. `intern_copy_` wrote it
+into the arena with `mem_copy`, whose bytes are those of the text it was given,
+and nothing writes there afterwards: the arena gives those bytes to no one
+else. The other is the text that is looked for, and `intern_hash_` has read
+each of its bytes before the first comparison. Characters hold no address, so
+none of them dangles. Texts of no bytes are not compared: `str_equal` answers
+before.
+
+**Closed.**
 
 ---
 
