@@ -87915,6 +87915,7 @@ Three of four. For a queue of any size VERIFY-420 measures the proof.
 | **ID**         | VERIFY-417 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-416; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: F1 and F2 MATCH; F3 MISS. CLOSED: two of three ("Scored", below). VERIFY-422 makes it. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-416's change, pushed with it. |
 | **Scope**      | `tools/probes/change/`: two cases and a diff. No line of the library's. |
 | **Category**   | What VERIFY-408 left open, asked again; a measurement. |
@@ -87963,6 +87964,21 @@ last is a lemma of `range.h`'s, which CI's Z3 proves in `6`.
 
 What holds goes into the header, with its pins, and `callers` gets its
 eighteenth. CBMC, which knows masks, checks the fact that WP does not.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-412's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| F1 | **MATCH.** 267 of 269, and those two. |
+| F2 | **MATCH.** 31 of 31. |
+| F3 | **MISS.** As VERIFY-414 says. |
+
+Two of three. The clause that speaks of what both held before the call is
+provable, where the one that did not was not.
+
+**Closed.**
 
 ---
 
