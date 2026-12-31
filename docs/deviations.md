@@ -87722,6 +87722,7 @@ in the header itself.
 | **ID**         | VERIFY-415 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-414; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: D1, D3 and D4 MATCH; D2 and D5 MISS. CLOSED: three of five ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-414's change, pushed with it. |
 | **Scope**      | `tools/arc/arc.py`, its pins and README; `test/data/hashmap_test.c`, `test/util/str_test.c` and `test/util/str_join_test.c`; `tools/eva/eacsl.py` and its pins; `8 · Records`, one step more. Seven pages. No line of the library's. |
 | **Category**   | Repairs of tests and tools; four jobs of the last push. |
@@ -87797,6 +87798,22 @@ that people have.
 
 The repair of a finding that only one compiler gives is a guess until it has
 run there. `CI` has them all, and nobody at hand has Visual C++ or GCC 4.9.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-412's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| D1 | **MATCH.** 60 of 63 at each core and build type, and the three controls as they should. |
+| D2 | **MISS.** No warning is left. But three compiles fail, as pinned since VERIFY-287: GCC 4.9 gives up on `random_test` at `-O2`, which this sentence forgot. |
+| D3 | **MATCH.** 17, as pinned. |
+| D4 | **MATCH.** That line, word for word. |
+| D5 | **MISS.** As VERIFY-414 says. |
+
+Three of five, and every job that VERIFY-411's push left red is green.
+
+**Closed.**
 
 ---
 
