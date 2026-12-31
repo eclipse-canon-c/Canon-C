@@ -86223,3 +86223,144 @@ spot. Their records stand.
 ### What follows
 
 VERIFY-403 asks the arena's question of every header: would the tests notice?
+
+---
+
+## VERIFY-403: Pre-registration — Would the Tests Notice? One Small Wrong Change at a Time, Six Thousand Times; and the Tests That Were Missing
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-403 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-398 to VERIFY-401 and with VERIFY-404; none has run in CI. |
+| **Baseline**   | VERIFY-402's change, pushed with it. |
+| **Scope**      | Forty-one of the 63 test programs; `test/support/file_failures.h`; the coverage pins of two headers and the pages that give them. No header of the library. |
+| **Category**   | VERIFY-402's find: with the arena's question about overflow taken out, every test of the arena passed. |
+
+### The question
+
+The coverage job says that 98.9 % of the conditions are taken both ways in some
+test. It does not say that a test would fail if one of them were wrong.
+VERIFY-402 met a case: `arena_alloc` asks whether a size passes what is left of
+`usize`, a test took the question both ways, and with the question gone every
+test passed.
+
+So I asked it of all the code. A script makes one small wrong change at a time
+in a header: `<` for `<=`, `+` for `-`, a 1 for a 0, a condition that is always
+true or never, a `break` gone. It builds the header's own tests with the
+change, runs them, and writes down whether one failed. A change that no test
+notices is a question to the tests. The script stays out of the repository;
+TinyCC builds a test in a fortieth of a second, which makes it a matter of
+minutes.
+
+57 headers, 6076 changes. With the tests as VERIFY-402 leaves them, 1127 went
+unnoticed in TinyCC's build, and 849 in all of five: TinyCC's, the same with
+the lifetimes' checks and without the contracts, GCC's with the address and
+undefined-behaviour sanitizers, and that on the portable code.
+
+### What had not been asked
+
+The proofs, CBMC and Eva would have told of most of these: they read the code,
+not its tests. But a compiler that gets one wrong, on a processor where only
+the tests run, would not have been found. Some of what no test had asked, in
+none of the five builds:
+
+| where | with this wrong, every test passed |
+|-------|------------------------------------|
+| the default handler | the message of a broken contract was not printed |
+| `random_i32_range` | the greatest number of the range never came |
+| `random_f32_range` | the numbers all lay at the low end |
+| `cstr_copy_into` | the copy had no end, or passed its buffer by one byte |
+| `file_read_all_arena` | a file longer than its arena was read past it |
+| `file_write_all` | a text of one byte was not written |
+| `diag_render` | a chain longer than its buffer was written past it |
+| `stopwatch_elapsed_ns` | the clock's seconds were left out |
+| `log_msg`, `log_fmt` | an error went to `stdout`, the rest to `stderr` |
+| `vec_T_arena_alloc` | the vector was always empty |
+| `vec_T_remove` | the place behind the last item was taken for one |
+| `dynvec_T_insert` | an item put into a full vector was written past it |
+| `pq_remove_at` | an item taken from the middle stayed, and another went |
+| `HASHMAP_FOR_EACH` | the pair in the first slot was left out |
+| `algo/`, all but `fold` | an array of bytes was refused |
+
+None of them was wrong. They could have become so.
+
+### How it is asked now
+
+Most of the new tests are not examples but whole small worlds, and a plain loop
+beside the function says what is right:
+
+- `algo/`: every array of up to five bytes out of three values, with a byte
+  behind it that must stay; the merge at every length from 16 to 70, and in how
+  many comparisons.
+- `range.h`: every range between seven neighbouring numbers, at every step from
+  -4 to 4, around 0 and at both ends of `isize`.
+- The texts, the string buffer, `diag.h`: every size of the buffer, from too
+  small to one more than enough, with what lies behind it looked at.
+- `str.h`, `str_join.h`: a text at every place of a buffer that overlaps the
+  result or touches it, refused or taken.
+- `dynvec`, `smallvec`: a thousand steps in no order, beside an array; and a
+  full one, first with no memory to be had and then with it.
+- The hashmap and the queue: the table's own rules after each step; a queue
+  made of every small array, and how often it asks which of two comes first.
+- `random.h`: the generator turned back, so that a test chooses the number that
+  is drawn, and each function's answer is known: both ends of a range, the
+  number that a fair draw refuses.
+- `file.h`: a C library that fails and gives no reason, as C allows.
+- `contract.h`: what the default handler prints, read back.
+
+### What is left
+
+758 changes go unnoticed in TinyCC's build, and 485 in all of five; 117 more
+are in lines that none of the five compiles. I read each. None makes a
+difference that a program could see, or it cannot be asked here:
+
+- the same answer by another way, `saturating.h`'s 110 the most: where `a` is
+  `MAX - b`, the sum is the greatest number whether it was capped or not. For
+  these I compared each changed function with exact arithmetic, for every pair
+  at 8 bits and for some 200 values each way at the others, and none differs;
+- a copy of no bytes, made or not; a check that a later one makes again;
+- an answer that the header leaves open, as which of two equal items the queue
+  gives first;
+- a bound that a proof shows is never met, or that no object is large enough
+  for; a print that fails where no argument makes it;
+- a mark of a closed lifetime, five of them, which `borrow_test` asks for;
+- a line for another compiler, processor or switch of the library, or for the
+  proofs alone.
+
+### Beside them
+
+A `static inline` function that no test uses is in no test's program, and gcov
+does not count its conditions. The new tests use ten more functions, so
+`bitset.h` has 144 outcomes in place of 138, and `search_impl.h` 22 in place of
+20, each covered.
+
+### Measured here
+
+- **The coverage job's steps**: MC/DC 2863 of 2894, 98.9 %; lines 4034 of 4042,
+  functions 1044 of 1045, branches 2350 of 2375.
+- **The 42 tests that VERIFY-402 and this record change** in nine builds with
+  GCC 14 and Clang 18, the sanitizers, the lifetimes' checks, no contracts and
+  C++17 among them; GCC's and Clang's analyzers, clang-tidy and Cppcheck, as
+  `3` runs them.
+- **The whole suite** with GCC 10, 13 and 14, under Valgrind and with the
+  fuzzers, at i386, on 32-bit Arm and PowerPC under QEMU, as WebAssembly, on
+  Cortex-M4, M0+ and M55, Cortex-R5 and R52, RISC-V at 32 and 64 bits and the
+  Xtensa LX106, and as C++17 and C++23: each as pinned.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Z1 | **`2` and `1`, the tests** on every target pass, or fail as pinned. | another outcome | H for what runs here; M–H for Visual C++, the BSDs and the rest |
+| Z2 | **`3`, coverage**: the two headers as pinned, and the totals above. | another figure | H: the job's own steps, run here |
+| Z3 | **`3`, the analyzers, and `22`**: nothing found in a test but the pinned; at Visual C++ too. | a finding more | H for GCC's and Clang's, run here; M–H for the others |
+| Z4 | **`21`**: the tests compile and pass as C++. | one that does not | H: most run here |
+| Z5 | **All else** as at the baseline. | another outcome | H: no header changes |
+
+**Not predicted**: the minutes; how long the tests take.
+
+### What follows
+
+Whether the script should be a check of the repository, for a header that
+changes: the author decides.
