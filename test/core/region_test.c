@@ -275,6 +275,7 @@ static void test_hooks_cleared_after_end(void)
     region_register(&r, hook_record, (void*)(uintptr_t)1);
     region_end(&r);
     EXPECT(region_hook_count(&r) == 0);
+    EXPECT(r.cleanups[0].fn == NULL && r.cleanups[0].ctx == NULL);
 }
 
 static void test_register_returns_false_when_full(void)

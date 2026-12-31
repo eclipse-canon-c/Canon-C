@@ -1,0 +1,47 @@
+name: "23 · Mutation tests"
+# VERIFY-419 (docs/deviations.md): would the tests notice? One small wrong
+# change at a time in each header of the library, more than seven thousand;
+# the header's own tests built and run with it, in TinyCC's build and, where
+# they do not notice, in four more (tools/mutation/mutation.py). The changes
+# that no test notices are compared with tools/mutation/left.txt, which says
+# why each makes no difference: one that is not there fails the job, and so
+# does one there that is noticed now.
+#
+# By hand, before a release: the author's choice of 2026-12-31. It takes too
+# long, and says too little of one change to the library, to run on each
+# push; it runs on those that change its own files. Map:
+# .github/workflows/README.md.
+on:
+  push:
+    branches: [ "master" ]
+    paths:
+      - '.github/workflows/mutation.yml'
+      - 'tools/mutation/**'
+      - '.github/actions/apt-install/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    name: "One small wrong change at a time (enforced)"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install tcc
+        timeout-minutes: 30
+        uses: ./.github/actions/apt-install
+        with:
+          cache-name: tcc
+          packages: tcc
+      - name: "Make each change, and ask the tests"
+        run: |
+          tcc -v
+          gcc --version | head -1
+          python3 tools/mutation/mutation.py run --jobs "$(nproc)"

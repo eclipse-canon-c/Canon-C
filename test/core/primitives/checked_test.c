@@ -559,6 +559,7 @@ TEST(checked_mul_u64_mcdc) {
     EXPECT(checked_mul_u64(42, 0, &result) == true && result == 0);
     EXPECT(checked_mul_u64(0xFFFFFFFFFFFFFFFFULL, 0, &result) == true && result == 0);
     EXPECT(checked_mul_u64(2, 3, &result) == true && result == 6);
+    EXPECT(checked_mul_u64(0, 42, &result) == true && result == 0);      /* over the 6 */
     EXPECT(checked_mul_u64(1, 7, &result) == true && result == 7);
     EXPECT(checked_mul_u64(7, 1, &result) == true && result == 7);
     EXPECT(checked_mul_u64(0xFFFFFFFFFFFFFFFFULL / 2, 2, &result) == true);

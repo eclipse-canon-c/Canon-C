@@ -138,6 +138,8 @@ static void test_init_arena_too_small(void)
     EXPECT(arena_used(&g_arena) == 0);
 }
 
+typedef struct { u8 bytes[2u * CANON_DEFAULT_ALIGN]; } Full;
+
 static void test_init_type_macro(void)
 {
     bool ok;
@@ -145,6 +147,10 @@ static void test_init_type_macro(void)
     ok = pool_init_type(&g_pool, &g_arena, Vec2, 8);
     EXPECT(ok);
     EXPECT(pool_object_size(&g_pool) >= sizeof(Vec2));
+    /* a type that fills its slots to the last byte has no byte more */
+    ok = pool_init_type(&g_pool, &g_arena, Full, 2);
+    EXPECT(ok);
+    EXPECT(pool_object_size(&g_pool) == sizeof(Full));
 }
 
 static void test_init_post_arena_alloc_safe(void)
@@ -877,10 +883,14 @@ static void test_type_macro_round_trip(void)
 
 static void test_lifetime_init_opens_token(void)
 {
+    region_id_t before;
     setup();
     pool_init_type(&g_pool, &g_arena, Vec2, 4);
     EXPECT(g_pool.lt.open == true);
     EXPECT(g_pool.lt.id != REGION_ID_STATIC);
+    before = g_pool.lt.id;
+    pool_init_type(&g_pool, &g_arena, Vec2, 4);
+    EXPECT(g_pool.lt.id != before);            /* a new one each time it is opened */
 }
 
 static void test_lifetime_reset_restamps_id(void)

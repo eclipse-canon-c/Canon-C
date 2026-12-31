@@ -154,6 +154,9 @@ static void test_clear_allows_reuse(void)
     EXPECT(d.depth == 1);
     EXPECT(d.frames[0].code == ERR_TIMEOUT);
     EXPECT(strcmp(d.frames[0].message, "after clear") == 0);
+    diag_clear(&d);                       /* a shorter one ends where it ends */
+    diag_push(&d, __FILE__, (usize)__LINE__, __func__, ERR_TIMEOUT, "over");
+    EXPECT(strcmp(d.frames[0].message, "over") == 0);
     diag_clear(&d);                       /* and a frame without a message has none */
     diag_push(&d, __FILE__, (usize)__LINE__, __func__, ERR_TIMEOUT, NULL);
     EXPECT(strcmp(d.frames[0].message, "") == 0);
@@ -915,6 +918,13 @@ static void test_render_frame_placeholders_for_null_fields(void)
     EXPECT(strstr(buf, "?")            != NULL);
     EXPECT(strstr(buf, "(no message)") != NULL);
     EXPECT(strstr(buf, "[3]") == buf);         /* caller-supplied index used */
+
+    diag_clear(&d);                            /* a message of one character is one */
+    diag_push(&d, NULL, 0u, NULL, ERR_UNKNOWN, "!");
+    n = diag_render_frame(diag_root(&d), 3u, buf, sizeof(buf));
+    EXPECT(n > 0u);
+    EXPECT(strstr(buf, "!")            != NULL);
+    EXPECT(strstr(buf, "(no message)") == NULL);
 }
 
 static void test_render_frame_null_frame_returns_zero(void)

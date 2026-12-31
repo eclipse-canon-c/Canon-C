@@ -165,12 +165,14 @@ TEST(round_trip_arena) {
     result_usize_Error wr = file_write_all(TEST_FILE, S(content));
     EXPECT(result_usize_Error_is_ok(wr));
 
+    memset(buf, 'x', sizeof(buf));                /* used before */
     arena_init(&arena, buf, sizeof(buf));
     result_str_t_Error rd = file_read_all_arena(TEST_FILE, &arena);
     EXPECT(result_str_t_Error_is_ok(rd));
 
     str_t got = result_str_t_Error_unwrap(rd);
     EXPECT(str_equal(got, S(content)));
+    EXPECT(got.ptr[got.len] == '\0');             /* a C string too */
 
     remove(TEST_FILE);
 }

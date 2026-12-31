@@ -691,6 +691,9 @@ static void test_lifetime_init_opens_token(void)
     pq_int_init(&h, buf, 8, cmp_int_asc, NULL);
     EXPECT(h._pq.lt.open == true);
     EXPECT(h._pq.lt.id != REGION_ID_STATIC);
+    const region_id_t before = h._pq.lt.id;
+    pq_int_init(&h, buf, 8, cmp_int_asc, NULL);
+    EXPECT(h._pq.lt.id != before);             /* a new one each time it is opened */
 }
 
 static void test_lifetime_push_restamps(void)

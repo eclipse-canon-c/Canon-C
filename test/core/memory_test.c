@@ -1025,6 +1025,8 @@ static void test_bytes_of_nothing(void)
     const bytes_t   all     = bytes_from(buf, 4);
     const bytes_t   no_len  = bytes_from(buf, 0);
     const cbytes_t  src     = cbytes_from(four, 4);
+    bytes_t         to      = all;
+    cbytes_t        from    = src;
     EXPECT(mem_copy_bytes(bytes_empty(), src)          == 0u);
     EXPECT(mem_copy_bytes(all, cbytes_empty())         == 0u);
     EXPECT(mem_copy_bytes(all, cbytes_from(four, 0))   == 0u);
@@ -1035,6 +1037,13 @@ static void test_bytes_of_nothing(void)
     mem_zero_bytes(no_len);
     mem_set_bytes(bytes_empty(), 0x5A);
     mem_set_bytes(no_len, 0x5A);
+    /* NULL with a length, which no function of slice.h makes, is nothing too */
+    to.ptr   = NULL;
+    from.ptr = NULL;
+    EXPECT(mem_copy_bytes(all, from)                   == 0u);
+    EXPECT(mem_move_bytes(all, from)                   == 0u);
+    mem_zero_bytes(to);
+    mem_set_bytes(to, 0x5A);
 #ifdef CANON_NO_REQUIRE    /* a contract violation; where none is asked, 0 and nothing written */
     EXPECT(mem_copy_bytes(bytes_from(buf, 3), src)     == 0u);
     EXPECT(mem_move_bytes(bytes_from(buf, 3), src)     == 0u);
@@ -1274,6 +1283,25 @@ static void test_contracts_fire(void)
 #ifndef NDEBUG    /* checked.h asks it in each of its functions, in a debug build */
     EXPECT_FIRES((void)checked_add(1u, 2u, FIRES_NULL(usize*)),
                  "checked: result pointer must not be NULL");
+    #define WANTS_A_PLACE(T, fn) \
+        EXPECT_FIRES((void)fn((T)1, (T)2, FIRES_NULL(T*)), "checked: result pointer must not be NULL")
+    WANTS_A_PLACE(u8, checked_add_u8);        WANTS_A_PLACE(u16, checked_add_u16);
+    WANTS_A_PLACE(u32, checked_add_u32);      WANTS_A_PLACE(u64, checked_add_u64);
+    WANTS_A_PLACE(usize, checked_sub);        WANTS_A_PLACE(u8, checked_sub_u8);
+    WANTS_A_PLACE(u16, checked_sub_u16);      WANTS_A_PLACE(u32, checked_sub_u32);
+    WANTS_A_PLACE(u64, checked_sub_u64);      WANTS_A_PLACE(usize, checked_mul);
+    WANTS_A_PLACE(u8, checked_mul_u8);        WANTS_A_PLACE(u16, checked_mul_u16);
+    WANTS_A_PLACE(u32, checked_mul_u32);      WANTS_A_PLACE(u64, checked_mul_u64);
+    WANTS_A_PLACE(usize, checked_div);        WANTS_A_PLACE(u8, checked_div_u8);
+    WANTS_A_PLACE(u16, checked_div_u16);      WANTS_A_PLACE(u32, checked_div_u32);
+    WANTS_A_PLACE(u64, checked_div_u64);      WANTS_A_PLACE(usize, checked_mod);
+    WANTS_A_PLACE(u8, checked_mod_u8);        WANTS_A_PLACE(u16, checked_mod_u16);
+    WANTS_A_PLACE(u32, checked_mod_u32);      WANTS_A_PLACE(u64, checked_mod_u64);
+    WANTS_A_PLACE(isize, checked_add_isize);  WANTS_A_PLACE(isize, checked_sub_isize);
+    WANTS_A_PLACE(isize, checked_mul_isize);  WANTS_A_PLACE(isize, checked_div_isize);
+    WANTS_A_PLACE(isize, checked_mod_isize);  WANTS_A_PLACE(i64, checked_add_i64);
+    WANTS_A_PLACE(i64, checked_sub_i64);      WANTS_A_PLACE(i64, checked_mul_i64);
+    WANTS_A_PLACE(i64, checked_div_i64);      WANTS_A_PLACE(i64, checked_mod_i64);
 #endif
 }
 

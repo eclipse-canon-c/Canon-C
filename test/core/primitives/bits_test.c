@@ -151,6 +151,8 @@ TEST(bits_extract_op) {
     /* Full width (count >= 64) */
     EXPECT(bits_extract(0xDEADBEEFCAFEBABEULL, 0, 64) ==
            0xDEADBEEFCAFEBABEULL);
+    EXPECT(bits_extract(0xDEADBEEFCAFEBABEULL, 8, 64) ==
+           0x00DEADBEEFCAFEBAULL);
 
     /* Single bit: 0xAA == 0b10101010 */
     EXPECT(bits_extract(0xAAu, 1, 1) == 1u);  /* bit 1 set   */
@@ -195,6 +197,9 @@ TEST(bits_insert_op) {
 
     /* Insert into high bits */
     EXPECT(bits_insert(0ULL, 0xFu, 60, 4) == 0xF000000000000000ULL);
+
+    /* Full width (count >= 64): nothing of dst is left */
+    EXPECT(bits_insert(0xFFFFFFFFFFFFFFFFULL, 0xABu, 8, 64) == 0xAB00ULL);
 }
 
 /* =========================================================================
@@ -369,6 +374,12 @@ TEST(bits_next_power_of_two_op) {
     EXPECT(bits_next_power_of_two(17ULL)   == 32ULL);
     EXPECT(bits_next_power_of_two(32ULL)   == 32ULL);
     EXPECT(bits_next_power_of_two(1000ULL) == 1024ULL);
+
+    /* A power of two is its own, and one more asks for each bit below to be filled */
+    for (i = 1; i < 63; i++) {
+        EXPECT(bits_next_power_of_two(1ULL << i) == (1ULL << i));
+        EXPECT(bits_next_power_of_two((1ULL << i) + 1ULL) == (1ULL << (i + 1)));
+    }
 
     EXPECT(bits_next_power_of_two(1ULL << 63) == (1ULL << 63));
 

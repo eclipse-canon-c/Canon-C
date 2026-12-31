@@ -60,15 +60,16 @@
  * capacity 8 is 5 * key mod 8, and at capacity 2 the key's parity. */
 #define HASH_MULT 11400714819323198485ULL
 
+/* A context, where a map has one, counts the calls of each. */
 static u64 hash_u64(const u64* key, void* ctx)
 {
-    (void)ctx;
+    if (ctx != NULL) { ((int*)ctx)[0]++; }
     return *key * HASH_MULT;
 }
 
 static bool eq_u64(const u64* a, const u64* b, void* ctx)
 {
-    (void)ctx;
+    if (ctx != NULL) { ((int*)ctx)[1]++; }
     return *a == *b;
 }
 
@@ -347,6 +348,21 @@ static void test_insert_null_errors(void)
 }
 
 /* ── hashmap_get — found / not found ────────────────────────────────────── */
+
+/* Both of the key's functions get the context that the map was made with. */
+static void test_context(void)
+{
+    hashmap_slot buf[8];
+    int          calls[2] = {0, 0};
+    hashmap      m = CANON_ZERO_(hashmap);
+    const u64    k = 7;
+    const int    v = 42;
+    EXPECT(result__Bool_Error_is_ok(hashmap_init(&m, bytes_from(buf, sizeof buf), 8, calls)));
+    hashmap_insert(&m, &k, &v);
+    EXPECT(calls[0] == 1 && calls[1] == 0);
+    EXPECT(hashmap_contains_key(&m, &k));
+    EXPECT(calls[0] == 2 && calls[1] == 1);
+}
 
 static void test_get_found(void)
 {
@@ -818,6 +834,14 @@ static void test_first_slot_and_last_byte(void)
     }
     stringbuf_init_buffer(&sb, text, len + 1u);
     EXPECT(hashmap_to_stringbuf(&sb, &m) && strcmp(stringbuf_str(&sb), want) == 0);
+
+    /* and of a map of one slot, which it fills */
+    init_map(&m, buf, sizeof buf, 1);
+    EXPECT(result__Bool_Error_unwrap(hashmap_insert(&m, &k, &v)));
+    (void)snprintf(want, sizeof want, "hashmap { len=1, cap=1, load=%.3f } {\n  [", 1.0);
+    stringbuf_init_buffer(&sb, text, sizeof text);
+    EXPECT(hashmap_to_stringbuf(&sb, &m) && strstr(stringbuf_str(&sb), want) == stringbuf_str(&sb));
+    EXPECT(strstr(stringbuf_str(&sb), "] => 5\n}\n") != NULL);
 }
 
 /* ── CANON_LIFETIME_DEBUG: lifetime token semantics ──────────────────────── *
@@ -1241,6 +1265,7 @@ static void test_domain_guards(void)
     hashmap z = {0};
     const usize top = (usize)1 << (sizeof(usize) * 8u - 1u);
     char text[64];
+    char want[64];
     StringBuf sb;
 
     EXPECT(hashmap_buffer_size(CANON_USIZE_MAX) == 0u);
@@ -1252,7 +1277,8 @@ static void test_domain_guards(void)
     EXPECT(hashmap_load_factor(&z) == 0.0);
     stringbuf_init_buffer(&sb, text, sizeof text);
     EXPECT(hashmap_to_stringbuf(&sb, &z));
-    EXPECT(strstr(stringbuf_str(&sb), "hashmap { len=0, cap=0, load=") != NULL);
+    (void)snprintf(want, sizeof want, "hashmap { len=0, cap=0, load=%.3f } {", 0.0);
+    EXPECT(strstr(stringbuf_str(&sb), want) != NULL);
 }
 
 /* Robin Hood's steal, and each lookup's early stop. At capacity 8, keys 1
@@ -1442,6 +1468,7 @@ int main(void)
     test_insert_null_errors();
 
     /* get */
+    test_context();
     test_get_found();
     test_get_not_found();
     test_get_multiple_keys();

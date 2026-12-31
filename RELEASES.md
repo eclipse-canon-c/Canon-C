@@ -45,7 +45,9 @@ under MPL-2.0, all but six files of it.
       that is gone or takes other arguments.
 - [ ] A release candidate, `v2.0.0-rc1`, has been out for at least four
       weeks, and every report on it has an answer.
-- [ ] Every workflow that a push runs passes on the commit released.
+- [ ] Every workflow that a push runs passes on the commit released, and
+      `23 · Mutation tests`, run by hand on it, finds no change to a header
+      that the tests miss and `tools/mutation/left.txt` does not explain.
 
 **With it:** the semantic freeze begins, as said above; the tagged sources
 on GitHub, labelled as incubating, as the Foundation asks of a project in

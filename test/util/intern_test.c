@@ -146,8 +146,10 @@ TEST(init_arena_exhaustion) {
     InternPool pool;
 
     arena_init(&arena, tiny, sizeof(tiny));
-    /* Capacity * sizeof(str_t) exceeds arena — should fail */
+    /* Capacity * sizeof(str_t) exceeds arena — should fail, and leave no table */
+    memset(&pool, 0xAA, sizeof pool);
     EXPECT(intern_pool_init(&pool, &arena, 1000) == false);
+    EXPECT(pool.entries == NULL && pool.capacity == 0u && intern_count(&pool) == 0u);
 }
 
 /* =========================================================================
@@ -278,10 +280,12 @@ TEST(null_is_empty) {
 TEST(content_correct) {
     TestFixture f;
     fixture_init(&f, 64);
+    memset(f.backing + arena_used(&f.arena), 0xAA, sizeof f.backing - arena_used(&f.arena));  /* used before */
 
     str_t v = interned(&f.pool, "Canon-C");
     EXPECT(str_equal(v, str_from_cstr("Canon-C")));
     EXPECT(v.len == 7);
+    EXPECT(v.ptr != NULL && v.ptr[7] == '\0');    /* a C string too */
 }
 
 /* =========================================================================

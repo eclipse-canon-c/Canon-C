@@ -130,6 +130,7 @@ static void test_with_capacity(void)
     EXPECT(v.len  == 0);
     EXPECT(v.cap  == 16);
     EXPECT(dynvec_int_is_empty(&v));
+    EXPECT(dynvec_int_push(&v, 7) && v.len == 1);
     dynvec_int_free(&v);
     EXPECT(v.data == NULL);
     EXPECT(v.len  == 0 && v.cap == 0);
@@ -145,6 +146,7 @@ static void test_push_basic(void)
     dynvec_int v = dynvec_int_init();
 
     EXPECT(dynvec_int_push(&v, 10));
+    EXPECT(dynvec_int_capacity(&v) == DYNVEC_INITIAL_CAPACITY);
     EXPECT(dynvec_int_push(&v, 20));
     EXPECT(dynvec_int_push(&v, 30));
     EXPECT(v.len == 3);
@@ -535,9 +537,12 @@ static void test_point(void)
 static void test_lifetime_init_opens_token(void)
 {
     dynvec_int v = dynvec_int_init();
+    dynvec_int w = dynvec_int_init();
     EXPECT(v.lt.open == true);
     EXPECT(v.lt.id != REGION_ID_STATIC);
+    EXPECT(v.lt.id != w.lt.id);                /* each has its own */
     dynvec_int_free(&v);
+    dynvec_int_free(&w);
 }
 
 static void test_lifetime_grow_restamps_id_when_relocated(void)

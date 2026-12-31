@@ -1,0 +1,672 @@
+# left.txt: the changes that no test notices, and why (README.md, here).
+#
+# For each header its reasons, then a line for each change:
+#     HOW MANY<tab>CHANGE<tab>THE LINE
+# without the line's comments, and for a statement left out the statement.
+#
+# None of them makes a difference that a program could see, or a test on every
+# machine cannot ask for it. Most are of these kinds:
+#
+#   the same answer    a sum that is the greatest number, whether it was capped
+#                      or came to it; one of two equal numbers
+#   asked again        a check that a later one makes too: the call is refused
+#                      all the same
+#   nothing to do      a copy of no bytes, made or not
+#   left open          an answer that the header does not promise, as which of
+#                      two equal items a queue gives first
+#   never met          a bound that a proof shows, or that no object is large
+#                      enough for; a print that fails, and no argument makes it
+#   another build      a word that chooses between two ways of a function, both
+#                      tested; a macro that is empty
+#
+# mutation.py run --write writes the lists again, and keeps what is said here.
+
+== core/primitives/bits.h
+# The first two choose between the compiler's own functions and the portable
+# ones. With count 0 the mask is 0 already, and no bit is taken or put.
+# bits_fls(0) is 64 less 64 leading zeros. The power of two after 0 is 0 less
+# 1, filled, and 1 more, which is 0; past 2^63 the 1 more gives 0 too.
+1	1 -> 0	#define CANON_BITS_GNUC 1
+1	0 -> 1	#define CANON_BITS_GNUC 0
+1	if never	if (count == 0u) { return 0u; }
+1	if never	if (count == 0u) { return dst; }
+2	if never	if (value == 0u) { return 0u; }
+1	if never	if (value > (1ULL << 63)) { return 0; }
+
+== core/primitives/checked.h
+# The first two choose between the compiler's functions and the portable ones;
+# the next two are a macro that does nothing, and an assert that every pointer
+# but NULL passes. With b at 0 both sides of a question say yes, and with a or
+# b at 1 the other branch says the same. Of two equal numbers either is the
+# lesser, and the greater.
+1	1 -> 0	#define CANON_HAS_BUILTIN_OVERFLOW 1
+1	0 -> 1	#define CANON_HAS_BUILTIN_OVERFLOW 0
+1	0 -> 1	#define CHECKED_ASSERT_RESULT(ptr) ((void)0)
+1	0 -> 1	#define CHECKED_ASSERT_RESULT(ptr) assert((ptr) != (void*)0)
+1	> -> >=	const bool fits = (b > 0) ? (a <= (CANON_ISIZE_MAX - b)) : (a >= (CANON_ISIZE_MIN - b));
+1	> -> >=	const bool fits = (b > 0) ? (a >= (CANON_ISIZE_MIN + b)) : (a <= (CANON_ISIZE_MAX + b));
+2	0 -> 1	if (a > 0) {
+1	0 -> 1	fits = (b > 0) ? (b <= (CANON_ISIZE_MAX / a)) : (b >= (CANON_ISIZE_MIN / a));
+1	> -> >=	fits = (b > 0) ? (b <= (CANON_ISIZE_MAX / a)) : (b >= (CANON_ISIZE_MIN / a));
+1	> -> >=	const bool fits = (b > 0) ? (a <= (CANON_I64_MAX - b)) : (a >= (CHECKED_I64_MIN_ - b));
+1	> -> >=	const bool fits = (b > 0) ? (a >= (CHECKED_I64_MIN_ + b)) : (a <= (CANON_I64_MAX + b));
+1	0 -> 1	fits = (b > 0) ? (b <= (CANON_I64_MAX / a)) : (b >= (CHECKED_I64_MIN_ / a));
+1	> -> >=	fits = (b > 0) ? (b <= (CANON_I64_MAX / a)) : (b >= (CHECKED_I64_MIN_ / a));
+1	< -> <=	#define checked_min(a, b) ((a) < (b) ? (a) : (b))
+1	> -> >=	#define checked_max(a, b) ((a) > (b) ? (a) : (b))
+
+== core/primitives/contract.h
+# Lines of the message's frame, the empty one under it, and the flush of a
+# stream that has no buffer. After the handler, for one that comes back, stands
+# abort(), and what follows it is a hint for the compiler. The others are
+# macros that do nothing, the 0 that ends a do, and a width in C99's static
+# assertion, at which a program does not compile, or as before.
+3	gone	(void)fprintf(stderr, "════════════════════════════════════════════════════════════════\n")
+1	gone	(void)fprintf(stderr, "\n")
+1	gone	(void)fflush(stderr)
+1	0 -> 1	#define CANON_UNREACHABLE_HINT() ((void)0)
+1	0 -> 1	#define require(cond) ((void)0)
+1	0 -> 1	#define require_msg(cond, msg) ((void)0)
+1	0 -> 1	#define ensure(cond) ((void)0)
+1	0 -> 1	#define ensure_msg(cond, msg) ((void)0)
+2	gone	CANON_UNREACHABLE_HINT()
+3	0 -> 1	} while (0)
+1	1 -> 0	struct static_assert_##msg { unsigned int holds_ : (cond) ? 1 : -1; }
+
+== core/primitives/lifetime.h
+# An ID is a number that no owner had before; which one is open. The first is
+# the name of the ID that is none, on both sides of each comparison. The next
+# choose the atomic counter, start it and turn it: the numbers differ all the
+# same. The last two keep an ID off that one name, which one in 2^64 meets.
+1	0 -> 1	#define REGION_ID_STATIC ((region_id_t)0)
+1	1 -> 0	# define CANON_LIFETIME_ATOMIC_IDS 1
+2	1 -> 0	static region_id_t counter_ = 1;
+1	++ -> --	counter_++;
+1	<< -> >>	const region_id_t id_ = c_ ^ ((region_id_t)(uintptr_t)&counter_ << 32u);
+1	^ -> |	const region_id_t id_ = c_ ^ ((region_id_t)(uintptr_t)&counter_ << 32u);
+1	+ -> -	return id_ + ((id_ == REGION_ID_STATIC) ? ~REGION_ID_STATIC : REGION_ID_STATIC);
+1	== -> !=	return id_ + ((id_ == REGION_ID_STATIC) ? ~REGION_ID_STATIC : REGION_ID_STATIC);
+
+== core/primitives/ptr.h
+# Of two equal numbers either is the greater. NULL moved up or down to a
+# multiple is 0 again, and the bytes missing there are 0. The bounds are of the
+# whole address space: no object lies at them.
+1	> -> >=	#define ALIGN_MAX(a, b) ((a) > (b) ? (a) : (b))
+2	if never	if (!p) { return NULL; }
+1	if never	if (!p) { return 0; }
+2	<= -> <	ensure_msg((usize)(uintptr_t)p <= (CANON_USIZE_MAX - n),
+1	>= -> >	ensure_msg((usize)(uintptr_t)p >= n,
+2	<= -> <	ensure_msg(index <= (CANON_USIZE_MAX / elem_size),
+
+== core/primitives/saturating.h
+# Where the result is the greatest number, or the least, it is the same whether
+# it was capped or came to it; and with an operand of 0 or of 1 both ways give
+# the other one. Each changed function was compared with exact arithmetic, for
+# every pair at 8 bits and for some 200 values each way at the others: none
+# differs (VERIFY-403).
+1	<= -> <	if (sum <= 0xFFu) {
+1	<= -> <	if (sum <= 0xFFFFu) {
+1	<= -> <	if (a <= (u32)(0xFFFFFFFFu - b)) {
+1	<= -> <	if (a <= ((u64)CANON_U64_MAX - b)) {
+1	<= -> <	if (a <= (CANON_USIZE_MAX - b)) {
+2	> -> >=	if ((b > 0) && (a > (i8)(CANON_I8_MAX - b))) {
+1	0 -> 1	} else if ((b < 0) && (a < (i8)(CANON_I8_MIN - b))) {
+2	< -> <=	} else if ((b < 0) && (a < (i8)(CANON_I8_MIN - b))) {
+2	> -> >=	if ((b > 0) && (a > (i16)(CANON_I16_MAX - b))) {
+1	0 -> 1	} else if ((b < 0) && (a < (i16)(CANON_I16_MIN - b))) {
+2	< -> <=	} else if ((b < 0) && (a < (i16)(CANON_I16_MIN - b))) {
+2	> -> >=	if ((b > 0) && (a > (CANON_I32_MAX - b))) {
+1	0 -> 1	} else if ((b < 0) && (a < ((-CANON_I32_MAX - 1) - b))) {
+1	1 -> 0	} else if ((b < 0) && (a < ((-CANON_I32_MAX - 1) - b))) {
+2	< -> <=	} else if ((b < 0) && (a < ((-CANON_I32_MAX - 1) - b))) {
+2	> -> >=	if ((b > 0) && (a > (CANON_I64_MAX - b))) {
+1	0 -> 1	} else if ((b < 0) && (a < ((-CANON_I64_MAX - 1) - b))) {
+1	1 -> 0	} else if ((b < 0) && (a < ((-CANON_I64_MAX - 1) - b))) {
+2	< -> <=	} else if ((b < 0) && (a < ((-CANON_I64_MAX - 1) - b))) {
+2	> -> >=	if ((b > 0) && (a > (CANON_ISIZE_MAX - b))) {
+1	0 -> 1	} else if ((b < 0) && (a < (CANON_ISIZE_MIN - b))) {
+2	< -> <=	} else if ((b < 0) && (a < (CANON_ISIZE_MIN - b))) {
+5	>= -> >	if (a >= b) {
+1	0 -> 1	if ((b < 0) && (a > (i8)(CANON_I8_MAX + b))) {
+1	< -> <=	if ((b < 0) && (a > (i8)(CANON_I8_MAX + b))) {
+1	> -> >=	if ((b < 0) && (a > (i8)(CANON_I8_MAX + b))) {
+1	< -> <=	} else if ((b > 0) && (a < (i8)(CANON_I8_MIN + b))) {
+1	> -> >=	} else if ((b > 0) && (a < (i8)(CANON_I8_MIN + b))) {
+1	0 -> 1	if ((b < 0) && (a > (i16)(CANON_I16_MAX + b))) {
+1	< -> <=	if ((b < 0) && (a > (i16)(CANON_I16_MAX + b))) {
+1	> -> >=	if ((b < 0) && (a > (i16)(CANON_I16_MAX + b))) {
+1	< -> <=	} else if ((b > 0) && (a < (i16)(CANON_I16_MIN + b))) {
+1	> -> >=	} else if ((b > 0) && (a < (i16)(CANON_I16_MIN + b))) {
+1	0 -> 1	if ((b < 0) && (a > (CANON_I32_MAX + b))) {
+1	< -> <=	if ((b < 0) && (a > (CANON_I32_MAX + b))) {
+1	> -> >=	if ((b < 0) && (a > (CANON_I32_MAX + b))) {
+1	1 -> 0	} else if ((b > 0) && (a < ((-CANON_I32_MAX - 1) + b))) {
+1	< -> <=	} else if ((b > 0) && (a < ((-CANON_I32_MAX - 1) + b))) {
+1	> -> >=	} else if ((b > 0) && (a < ((-CANON_I32_MAX - 1) + b))) {
+1	0 -> 1	if ((b < 0) && (a > (CANON_I64_MAX + b))) {
+1	< -> <=	if ((b < 0) && (a > (CANON_I64_MAX + b))) {
+1	> -> >=	if ((b < 0) && (a > (CANON_I64_MAX + b))) {
+1	1 -> 0	} else if ((b > 0) && (a < ((-CANON_I64_MAX - 1) + b))) {
+1	< -> <=	} else if ((b > 0) && (a < ((-CANON_I64_MAX - 1) + b))) {
+1	> -> >=	} else if ((b > 0) && (a < ((-CANON_I64_MAX - 1) + b))) {
+1	0 -> 1	if ((b < 0) && (a > (CANON_ISIZE_MAX + b))) {
+1	< -> <=	if ((b < 0) && (a > (CANON_ISIZE_MAX + b))) {
+1	> -> >=	if ((b < 0) && (a > (CANON_ISIZE_MAX + b))) {
+1	< -> <=	} else if ((b > 0) && (a < (CANON_ISIZE_MIN + b))) {
+1	> -> >=	} else if ((b > 0) && (a < (CANON_ISIZE_MIN + b))) {
+1	<= -> <	if (prod <= 0xFFu) {
+1	<= -> <	if (prod <= 0xFFFFu) {
+1	<= -> <	if (prod <= 0xFFFFFFFFu) {
+1	> -> >=	if (prod > CANON_I8_MAX) {
+1	< -> <=	} else if (prod < CANON_I8_MIN) {
+1	> -> >=	if (prod > CANON_I16_MAX) {
+1	< -> <=	} else if (prod < CANON_I16_MIN) {
+1	> -> >=	if (prod > CANON_I32_MAX) {
+1	1 -> 0	} else if (prod < (-CANON_I32_MAX - 1)) {
+1	< -> <=	} else if (prod < (-CANON_I32_MAX - 1)) {
+2	1 -> 0	} else if (a == 1) {
+2	if never	} else if (a == 1) {
+2	1 -> 0	} else if (b == 1) {
+2	if never	} else if (b == 1) {
+4	0 -> 1	if ((a < 0) != (b < 0)) {
+4	< -> <=	if ((a < 0) != (b < 0)) {
+4	0 -> 1	} else if ((a > 0) && (b > 0)) {
+4	> -> >=	} else if ((a > 0) && (b > 0)) {
+4	0 -> 1	} else if ((a < 0) && (b < 0)) {
+4	< -> <=	} else if ((a < 0) && (b < 0)) {
+2	0 -> 1	} else if (a > 0) {
+2	> -> >=	} else if (a > 0) {
+
+== core/arena.h
+# A peak that is not passed is written again as it is. Four macros do nothing.
+# No arena is as large as CANON_ARENA_MAX_SIZE. An offset that comes to the end
+# of usize is refused by the next question, for no arena ends there; and so is
+# an array of as many bytes. mem_zero does nothing at NULL.
+1	> -> >=	if ((a)->offset > (a)->peak) { (a)->peak = (a)->offset; }
+1	0 -> 1	#define arena_debug_update_(a) ((void)0)
+1	0 -> 1	#define arena_debug_reset_(a) ((void)0)
+1	0 -> 1	#define arena_lifetime_open_(a) ((void)0)
+1	0 -> 1	#define arena_lifetime_restamp_(a) ((void)0)
+1	<= -> <	require_msg(capacity <= CANON_ARENA_MAX_SIZE,
+2	> -> >=	if ((arena->offset > (CANON_USIZE_MAX - pad)) ||
+2	> -> >=	((arena->offset + pad) > (CANON_USIZE_MAX - size)) ||
+2	if always	if (p != NULL) { mem_zero(p, size); }
+2	<= -> <	((Type*)((count) <= CANON_USIZE_MAX / sizeof(Type)
+
+== core/memory.h
+# Two regions at the same place overlap by either half of the question. The
+# product of a size and 0 is 0, for which mem_alloc gives NULL. 0 bytes moved
+# up to a multiple are 0, and NULL's lowest bit is 0. The rest are copies,
+# comparisons and fillings of no bytes, and a text compared with itself.
+1	<= -> <	return (ua <= ub) ? ((ub - ua) < size) : ((ua - ub) < size);
+1	if never	if ((element_size == 0u) || (count == 0u)) { return NULL; }
+1	|| -> &&	if ((element_size == 0u) || (count == 0u)) { return NULL; }
+3	if never	if (size == 0u) { return 0u; }
+1	if never	if (!ptr) { return 0; }
+1	if never	if (size == 0u) { return true; }
+1	if never	if (a.ptr == b.ptr) { return true; }
+1	if never	if (a.len == 0u) { return true; }
+
+== core/pool.h
+# Two macros do nothing. A size that wrapped, or that the arena has no room
+# for, is refused by the next question, or by the allocation. POOL_SIZE_OF_
+# adds 1 less 1, or takes it away. mem_zero does nothing at NULL.
+1	0 -> 1	#define pool_lifetime_open_(p) ((void)0)
+1	0 -> 1	#define pool_lifetime_restamp_(p) ((void)0)
+1	if never	if (aligned_size == CANON_USIZE_MAX) {
+1	if never	if (needed > arena_remaining(arena)) {
+1	+ -> -	(sizeof(Type) + (sizeof(char[(CANON_ALIGN_FOR_(Type) == CANON_DEFAULT_ALIGN) ? 1 : -1]) - 1u))
+1	if always	if (p != NULL) { mem_zero(p, pool->object_size); }
+
+== core/region.h
+# num_hooks is 0 after the loop that counts it down. arena_reset does nothing
+# at NULL.
+1	gone	r->num_hooks = 0
+1	if always	if (saved_arena != NULL) {
+
+== core/slice.h
+# A text is equal to itself, and two texts of no bytes are equal, by the
+# comparison too. A part that starts at the end or past it has no bytes, by the
+# next question. The end is cut to the length, or is the length. A view of NULL
+# has no bytes, as an empty one.
+2	if never	if (a.ptr == b.ptr) { return true; }
+2	if never	if (a.len == 0u) { return true; }
+1	>= -> >	if (!b.ptr || (start >= b.len)) { return bytes_empty(); }
+1	if never	if (!b.ptr || (start >= b.len)) { return bytes_empty(); }
+1	|| -> &&	if (!b.ptr || (start >= b.len)) { return bytes_empty(); }
+2	> -> >=	const usize e = (end > b.len) ? b.len : end;
+1	>= -> >	if (!b.ptr || (start >= b.len)) { return cbytes_empty(); }
+1	if never	if (!b.ptr || (start >= b.len)) { return cbytes_empty(); }
+1	|| -> &&	if (!b.ptr || (start >= b.len)) { return cbytes_empty(); }
+1	>= -> >	if (!s.ptr || (start >= s.len)) { return str_empty(); }
+1	if never	if (!s.ptr || (start >= s.len)) { return str_empty(); }
+1	|| -> &&	if (!s.ptr || (start >= s.len)) { return str_empty(); }
+1	> -> >=	const usize e = (end > s.len) ? s.len : end;
+1	>= -> >	if (!s.ptr || start >= s.len) { return slice_##type##_empty(); }
+1	if never	if (!s.ptr || start >= s.len) { return slice_##type##_empty(); }
+1	|| -> &&	if (!s.ptr || start >= s.len) { return slice_##type##_empty(); }
+1	> -> >=	if (end > s.len) { end = s.len; }
+1	if never	if (!s.ptr) { return bytes_empty(); }
+1	if never	if (!s.ptr) { return CANON_VALUE_(cbytes_t, NULL, 0); }
+
+== semantics/borrow.h
+# Four macros do nothing without the lifetimes' checks. The comparison and the
+# part are as slice.h's. A borrow of NULL with bytes is one that no function
+# makes, and the proof shows that the lines which ask for it are not reached
+# (MCDC-008).
+1	0 -> 1	#define BORROW_LT_INIT_(b, src_lt) ((void)0)
+1	0 -> 1	#define BORROW_LT_INIT_NONE_(b) ((void)0)
+1	0 -> 1	#define BORROW_LT_INHERIT_(dst, src) ((void)0)
+1	0 -> 1	#define BORROW_LT_CHECK_(b, site) ((void)0)
+1	if never	if (a.bytes.len == 0u) {
+1	if never	if (a.bytes.ptr == b.bytes.ptr) {
+1	if never	if ((a.bytes.ptr == NULL) || (b.bytes.ptr == NULL)) {
+1	|| -> &&	if ((a.bytes.ptr == NULL) || (b.bytes.ptr == NULL)) {
+1	false -> true	return false;
+1	>= -> >	if ((base == NULL) || (start >= len)) {
+1	if never	if ((base == NULL) || (start >= len)) {
+1	|| -> &&	if ((base == NULL) || (start >= len)) {
+1	> -> >=	const usize e = (end > len) ? len : end;
+
+== semantics/diag.h
+# The first is a name for the start of an array that is empty. A full chain is
+# cut back to its last frame by two lines, each of which does it without the
+# other. A print fails for no argument that a test could give, and one that
+# prints nothing leaves the empty text there. One more pass at the end of the
+# buffer writes no byte, and with no buffer the place to write is not read.
+1	0 -> 1	Diag d = { .frames = { [0] = { .file = NULL } } };
+1	-- -> ++	d->depth--;
+1	gone	d->depth--
+1	>= -> >	if (d->depth >= DIAG_MAX_FRAMES) {
+1	if never	if (d->depth >= DIAG_MAX_FRAMES) {
+1	- -> +	d->depth = DIAG_MAX_FRAMES - 1u;
+1	1u -> 0u	d->depth = DIAG_MAX_FRAMES - 1u;
+1	gone	d->depth = DIAG_MAX_FRAMES - 1u
+1	0 -> 1	if (snprintf((buf), (buf_size), (fmt), ##__VA_ARGS__) < 0) { (buf)[0] = '\0'; }
+1	< -> <=	if (snprintf((buf), (buf_size), (fmt), ##__VA_ARGS__) < 0) { (buf)[0] = '\0'; }
+1	0 -> 1	return (n < 0) ? 0u : (usize)n;
+1	0u -> 1u	return (n < 0) ? 0u : (usize)n;
+1	< -> <=	return (n < 0) ? 0u : (usize)n;
+1	< -> <=	if (total < buf_size) {
+1	gone	dst = buf
+1	0 -> 1	if (n < 0) { continue; }
+1	< -> <=	if (n < 0) { continue; }
+1	continue gone	if (n < 0) { continue; }
+1	if never	if (n < 0) { continue; }
+
+== semantics/result/result_impl.h
+# It names an argument that is not used where the contracts are left out.
+1	gone	(void)(_msg)
+
+== data/array.h
+# As many as the array holds, by either half of the question. An array is equal
+# to itself, by the comparison too.
+1	< -> <=	copy_n = (count < (usize)(N)) ? count : (usize)(N);
+1	if never	if (a == b) { return true; }
+
+== data/bitset.h
+# With the first, no array of words can be declared for 64 bits, and the
+# bitset's test does not compile. No bitset has as many bits as usize counts.
+# What bitset_assign asks is asked by the function that it calls. Of two sets
+# of as many words either's number is taken. After the last bit, or in a set
+# without words, which has no bits, the search finds nothing by the next
+# question.
+1	+ -> -	(((usize)(n) + BITSET_BITS_PER_WORD - 1u) / BITSET_BITS_PER_WORD)
+1	<= -> <	require_msg(capacity <= (CANON_USIZE_MAX - 63u),
+1	if never	if (!bs || !bs->words) { return; }
+4	< -> <=	usize n = (bs->word_count < other->word_count) ? bs->word_count : other->word_count;
+1	>= -> >	if (!bs || !bs->words || (prev >= bs->capacity)) { return BITSET_NPOS; }
+1	|| -> &&	if (!bs || !bs->words || (prev >= bs->capacity)) { return BITSET_NPOS; }
+
+== data/convenience/dynstring.h
+# The first tells a compiler which way is rare. A capacity that wraps when
+# doubled is replaced by the one asked for, by either of two lines. *old_out is
+# written again before it is read. Each caller has asked whether there is room.
+# A second try for the same number of bytes fails as the first. mem_copy does
+# nothing at NULL, on either side, and the caller ends a first text itself.
+# Nothing is appended for no bytes. va_end does nothing on these machines. A
+# cut to the length that is there writes the '\0' that is there.
+1	0 -> 1	#define DYNSTRING_UNLIKELY(x) __builtin_expect(!!(x), 0)
+1	gone	new_cap = min_cap
+1	< -> <=	if (new_cap < min_cap) { new_cap = min_cap; }
+1	gone	*old_out = NULL
+2	>= -> >	if (s->cap >= min_cap) { return true; }
+2	> -> >=	if ((new_data == NULL) && (new_cap > min_cap)) {
+1	if always	if (s->data != NULL) {
+1	0 -> 1	new_data[0] = '\0';
+1	gone	new_data[0] = '\0'
+1	if never	if (add_len == 0u) { return true; }
+2	gone	va_end(args)
+1	if never	if (actual_len == 0u) { return true; }
+1	< -> <=	if (s && s->data && (new_len < s->len)) {
+1	if never	if (!copy) { return NULL; }
+
+== data/convenience/dynvec.h
+# The first tells a compiler which way is rare. The callers have asked for
+# NULL, and for room, before they grow. Three numbers are written before they
+# are read. A capacity that wraps when doubled is replaced by the one asked
+# for, by either of two lines; a second try for the same number of bytes fails
+# as the first. Growing to a room that is there does nothing. Moves of no
+# bytes. A place in the vector's own buffer is read only where the source lies
+# there, and a source at its end has no items.
+1	0 -> 1	#define DYNVEC_UNLIKELY(x) __builtin_expect(!!(x), 0)
+1	false -> true	if (!v) { return false; }
+1	if never	if (!v) { return false; }
+1	>= -> >	if (v->cap >= min_cap) { return true; }
+2	0 -> 1	usize bytes = 0;
+1	gone	new_cap = min_cap
+1	< -> <=	if (new_cap < min_cap) { new_cap = min_cap; }
+1	> -> >=	if ((new_data == NULL) && (new_cap > min_cap)) {
+2	if always	if (DYNVEC_UNLIKELY(v->len >= v->cap)) {
+1	< -> <=	if (i < v->len) {
+1	if always	if (i < v->len) {
+1	- -> +	if (i < v->len - 1) {
+1	1 -> 0	if (i < v->len - 1) {
+1	< -> <=	if (i < v->len - 1) {
+1	if always	if (i < v->len - 1) {
+1	0 -> 1	usize need = 0;
+1	if never	if (count == 0) { return true; }
+1	> -> >=	if (need > v->cap) {
+1	if always	if (need > v->cap) {
+1	< -> <=	((s_ - b_) < (v->cap * sizeof(type)));
+1	0u -> 1u	const usize off_ = inside_ ? ((s_ - b_) / sizeof(type)) : 0u;
+
+== data/convenience/smallvec.h
+# The first tells a compiler which way is rare. A lifetime is closed just
+# before another is opened, with a new ID. The room is made larger only from
+# the inline buffer, to twice it, which is one more than the length at least. A
+# number of bytes that wraps, or that no memory has, is refused either way.
+# Moves of no bytes.
+1	1 -> 0	#define SMALLVEC_LIKELY(x) __builtin_expect(!!(x), 1)
+1	false -> true	do { (vp)->lt.open = false; } while (0);
+1	gone	(vp)->lt.open = false
+1	gone	SMALLVEC_LIFETIME_CLOSE_BODY_(v) (void)v
+1	false -> true	if (!v || !v->using_inline) { return false; }
+1	if never	if (!v || !v->using_inline) { return false; }
+1	|| -> &&	if (!v || !v->using_inline) { return false; }
+1	< -> <=	if (new_cap < min_cap) { new_cap = min_cap; }
+1	+ -> -	if (v->using_inline && !smallvec_##type##_spill(v, v->len + 1)) {
+1	1 -> 0	if (v->using_inline && !smallvec_##type##_spill(v, v->len + 1)) {
+1	+ -> -	if (!v->using_inline || !smallvec_##type##_spill(v, v->len + 1)) {
+1	1 -> 0	if (!v->using_inline || !smallvec_##type##_spill(v, v->len + 1)) {
+1	< -> <=	if (i < v->len) {
+1	if always	if (i < v->len) {
+1	- -> +	if (i < v->len - 1) {
+1	1 -> 0	if (i < v->len - 1) {
+1	< -> <=	if (i < v->len - 1) {
+1	if always	if (i < v->len - 1) {
+1	if never	if (count == 0) { return true; }
+1	> -> >=	if (count > (CANON_USIZE_MAX / sizeof(type)) - v->len) { return false; }
+1	gone	smallvec_##type##_lifetime_close_(v)
+
+== data/hashmap/hashmap_impl.h
+# A slot that is not occupied has a hash and a distance that nothing reads. The
+# pair that comes in without its mark has there what memory held: undefined,
+# which Valgrind tells and none of the five builds does. A walk of one step
+# more ends before it, at a place that is free or at the pair. No item met on
+# the way in is farther from home than the one that comes in, by the table's
+# own order; one as far may change places with it, and which of the two goes on
+# is open. A number is written before it is read. A map of no slots is refused
+# by the next question.
+1	gone	slots[j].hash = 0u
+1	gone	slots[j].psl = 0u
+1	< -> <=	for (usize i = 0; i < map->capacity; i++) {
+1	gone	incoming.occupied = true
+1	< -> <=	for (usize i = 0; i < capacity; i++) {
+1	< -> <=	if (slots[probe_idx].psl < incoming.psl) {
+1	if always	if (slots[probe_idx].psl < incoming.psl) {
+1	- -> +	for (usize i = 0; i < (capacity - 1u); i++) {
+1	1u -> 0u	for (usize i = 0; i < (capacity - 1u); i++) {
+1	< -> <=	for (usize i = 0; i < (capacity - 1u); i++) {
+1	0 -> 1	usize total = 0;
+1	if never	if (capacity == 0u) { return result__Bool_Error_err(ERR_INVALID_ARG); }
+
+== data/priority_queue.h
+# An item exchanged with itself, or whole or in pieces, is the same. Which of
+# two equal items comes first is open (five). A queue of no items is one
+# without the return. As many as there is room for, by either half. The way
+# back starts at places without children, where nothing is done. mem_copy does
+# nothing at NULL.
+1	if never	if (a == b) { return; }
+1	<= -> <	if (es <= CANON_MEM_SWAP_MAX) {
+1	if never	if (es <= CANON_MEM_SWAP_MAX) {
+1	<= -> <	if (pq_cmp_(pq, pe, ie) <= 0) { break; }
+1	0 -> 1	if (pq_cmp_(pq, le, sl) < 0) { smallest = left; }
+1	< -> <=	if (pq_cmp_(pq, le, sl) < 0) { smallest = left; }
+1	0 -> 1	if (pq_cmp_(pq, re, sl) < 0) { smallest = right; }
+1	< -> <=	if (pq_cmp_(pq, re, sl) < 0) { smallest = right; }
+1	if never	if (len == 0u) { pq->len = 0u; pq_lifetime_restamp_(pq); return; }
+1	> -> >=	const usize n = (len > pq->capacity) ? pq->capacity : len;
+1	- -> +	usize i = pq_parent_(n - 1u) + 1u;
+1	1u -> 0u	usize i = pq_parent_(n - 1u) + 1u;
+1	if always	if (out != NULL) { mem_copy(out, ptr_elem(pq->data, 0, pq->elem_size), pq->elem_size); }
+
+== data/range.h
+# A step of 0 is made 1, and so no step is 0: > and >= are one question. The
+# distance from the one end to the other is computed in one way or in two
+# parts, with the same bits. A step that comes to the end is at the end, and
+# with a step of 1 no step passes it. Skipping none moves nothing, nor does it
+# in an empty range. A skip that is cut in two at the greatest number is the
+# same in one.
+1	1 -> 0	return range_make(0, end, 1);
+1	1 -> 0	return range_make(start, end, 1);
+3	> -> >=	if (r->step > 0) {
+1	> -> >=	const isize lo = (r->step > 0) ? r->current : r->end;
+1	> -> >=	const isize hi = (r->step > 0) ? r->end : r->current;
+2	0 -> 1	if ((lo >= 0) || (hi < 0)) {
+1	< -> <=	if ((lo >= 0) || (hi < 0)) {
+1	>= -> >	if ((lo >= 0) || (hi < 0)) {
+1	if never	if ((lo >= 0) || (hi < 0)) {
+1	|| -> &&	if ((lo >= 0) || (hi < 0)) {
+1	0 -> 1	if ((r->step > 0) && (r->current >= r->end)) {
+1	> -> >=	if ((r->step > 0) && (r->current >= r->end)) {
+1	>= -> >	if ((r->step > 0) && (r->current >= r->end)) {
+1	0 -> 1	} else if ((r->step < 0) && (r->current <= r->end)) {
+1	< -> <=	} else if ((r->step < 0) && (r->current <= r->end)) {
+1	<= -> <	} else if ((r->step < 0) && (r->current <= r->end)) {
+1	|| -> &&	if (!r || (n == 0u) || range_is_empty(r)) { return; }
+2	> -> >=	if (offset > half) {
+
+== data/stack.h
+# The vector under the stack refuses an empty one too, and a vector with an
+# item has a last one.
+1	if never	if (MANGLE_VEC_IS_EMPTY(type)(s)) { return false; }
+1	false -> true	if (!last) { return false; }
+1	if never	if (!last) { return false; }
+
+== data/stringbuf.h
+# The first is a parameter in a declaration. Nothing is appended for no bytes,
+# and a view of NULL has none. va_end does nothing on these machines. A print
+# fails for no argument that a test could give, nor does it print another
+# number of bytes than it counted; and the size that the second print is told
+# is what the text needs, or more. stringbuf_printf's question is asked by the
+# function that it calls. A buffer without a place has no room by the
+# subtraction too. A cut to the length that is there writes the '\0' that is
+# there.
+1	gone	borrowed(Arena*) arena
+1	if never	if (!s.ptr || (s.len == 0u)) { return true; }
+1	|| -> &&	if (!s.ptr || (s.len == 0u)) { return true; }
+1	gone	va_end(measure_args)
+1	if never	if (needed_i < 0) { return false; }
+1	- -> +	with_nul - sb->len,
+1	gone	va_end(write_args)
+1	if never	if ((written < 0) || ((usize)written != needed)) {
+1	|| -> &&	if ((written < 0) || ((usize)written != needed)) {
+1	gone	sb->data[sb->len] = '\0'
+1	false -> true	return false;
+1	if never	if (!sb || !fmt || !sb->data) { return false; }
+1	|| -> &&	if (!sb || !fmt || !sb->data) { return false; }
+1	gone	va_end(args)
+1	if never	if (actual_len == 0u) { return true; }
+1	0u -> 1u	if (!sb || (sb->capacity == 0u)) { return 0u; }
+1	< -> <=	if (sb && sb->data && (new_len < sb->len)) {
+
+== data/vec/vec_impl.h
+# A vector of no items is the empty one, by the allocation too; one of too many
+# is refused by the next multiplication, or by the memory. free does nothing at
+# NULL. Moves of no bytes. As many as there is room for, by either half.
+1	if never	if (capacity == 0) { return (fn_empty)(); }
+2	> -> >=	if (capacity > CANON_VEC_MAX_CAPACITY / sizeof(type)) {
+1	if always	if (v->items) { mem_free(v->items); }
+1	/ -> *	if (capacity > CANON_VEC_MAX_CAPACITY / sizeof(type)) {
+1	if never	if (capacity > CANON_VEC_MAX_CAPACITY / sizeof(type)) {
+1	< -> <=	if (i < v->len) {
+1	if always	if (i < v->len) {
+1	- -> +	if (i < v->len - 1) {
+1	1 -> 0	if (i < v->len - 1) {
+1	< -> <=	if (i < v->len - 1) {
+1	if always	if (i < v->len - 1) {
+1	< -> <=	usize to_fill = (count < remaining) ? count : remaining;
+
+== data/vec/vec_fmt.h
+# A buffer without a place is refused by the first text that is appended. The
+# loop over no items passes none.
+1	if never	if (!sb->data) { return false; }
+1	if never	if (n == 0) { return true; }
+
+== data/vec/vec_range.h
+# The second half of the question is for a value below 0 that an unsigned type
+# takes for a great one: 0 and 1 are far from it.
+1	0 -> 1	if (((isize)elem != value) || ((value < 0) && !(elem < (type)1))) {
+1	1 -> 0	if (((isize)elem != value) || ((value < 0) && !(elem < (type)1))) {
+2	< -> <=	if (((isize)elem != value) || ((value < 0) && !(elem < (type)1))) {
+
+== algo/find/find_impl.h
+# The loop over no elements finds none. mem_copy does nothing at NULL.
+1	if never	if (len == 0u) { return false; }
+1	if always	if (out_elem != NULL) {
+
+== algo/reverse/reverse_impl.h
+# One element is its own reverse. A piece as large as the rest, by either half;
+# and an element in the middle exchanged with itself.
+1	2u -> 1u	if (len < 2u) { return; }
+1	< -> <=	usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
+1	2u -> 1u	if (len < 2u) { return true; }
+1	< -> <=	while (left_idx < right_idx) {
+
+== algo/search/search_impl.h
+# The search in no elements ends at 0. The size of a parameter's array is not
+# read by a compiler.
+2	if never	if (len == 0u) { return 0u; }
+1	if never	if (len == 0u) { return option_usize_none(); }
+1	2 -> 1	usize out_range[2])
+1	if never	if (len == 0u) {
+
+== algo/sort/sort_impl.h
+# A piece as large as the rest, by either half. The first element is put where
+# it is. The sort starts at 0, so that adding it is as taking it away. A run of
+# 8 more or less, a pass over what is one run, or a last merge of no elements
+# changes nothing in the result; how often it compares is tested at every
+# length from 16 to 70, and these stay under it. One element, or none, is
+# sorted.
+1	< -> <=	usize piece = (rest < CANON_MEM_SWAP_MAX) ? rest : CANON_MEM_SWAP_MAX;
+1	1u -> 0u	for (usize i = left + 1u; i < right; i++) {
+1	- -> +	usize n = right - left;
+1	> -> >=	while ((right - start) > 8u) {
+1	> -> >=	while ((right - lo) > width) {
+1	> -> >=	usize hi = ((right - mid) > width) ? (mid + width) : right;
+1	/ -> *	width = (width > (n / 2u)) ? n : (2u * width);
+1	2u -> 1u	width = (width > (n / 2u)) ? n : (2u * width);
+1	2u -> 1u	if (len < 2u) { return; }
+1	if never	if (len < 2u) { return; }
+1	2u -> 1u	if (len < 2u) { return true; }
+1	if never	if (len < 2u) { return true; }
+
+== algo/unique/unique_impl.h
+# One element has no other before it, and the loop that follows returns the
+# length. The first, compared with itself, is not put again.
+1	1u -> 0u	if (len <= 1u) { return len; }
+1	<= -> <	if (len <= 1u) { return len; }
+1	1 -> 0	for (usize read = 1; read < len; ++read) {
+
+== util/file.h
+# The room for what is left cannot be refused, nor for less of it. The bytes
+# come in pieces of any size. Once the end is met there is no byte more. The
+# last is a '\0' for an analyzer: snprintf has ended the text before.
+1	if never	if (!base) { return result_str_t_Error_err(ERR_OUT_OF_MEMORY); }
+1	> -> >=	if (chunk > FILE_READ_CHUNK_SIZE) { chunk = FILE_READ_CHUNK_SIZE; }
+1	gone	chunk = FILE_READ_CHUNK_SIZE
+1	if never	if (chunk > FILE_READ_CHUNK_SIZE) { chunk = FILE_READ_CHUNK_SIZE; }
+1	if always	if (total == usable) {
+1	if never	if (!text) { return result_str_t_Error_err(ERR_OUT_OF_MEMORY); }
+1	gone	tmp[FILE_MAX_PATH - 1u] = '\0'
+
+== util/log/log.h
+# The last case of a switch. va_end does nothing on these machines. A stream of
+# NULL is refused by the function that is called next.
+1	break gone	default: prefix = "[????] "; break;
+2	gone	va_end(args)
+1	if never	if (!stream) { return result_bool_Error_err(ERR_INVALID_ARG); }
+
+== util/parse.h
+# errno is made 0 before the call, and asked for ERANGE after it, which 1 is
+# not.
+2	0 -> 1	errno = 0;
+
+== util/random.h
+# A range of one number has that one, by either answer. A width that is the
+# greatest number is taken by either way; and in two halves a number comes out
+# as near as in one.
+1	>= -> >	if (min >= max) { return min; }
+1	<= -> <	if ((max - min) <= FLT_MAX) {
+1	if never	if ((max - min) <= FLT_MAX) {
+1	<= -> <	if ((max - min) <= DBL_MAX) {
+1	if never	if ((max - min) <= DBL_MAX) {
+
+== util/str/intern.h
+# A pool has a free slot by its bound, so the walk ends before. A copy of no
+# bytes. The number is written before it is read, and a length is read where
+# the text is not NULL.
+1	< -> <=	for (probes = 0; probes < pool->capacity; probes++) {
+1	> -> >=	if (s.len > 0u) { mem_copy(copy, s.ptr, s.len); }
+1	if always	if (s.len > 0u) { mem_copy(copy, s.ptr, s.len); }
+1	0 -> 1	usize bytes = 0;
+1	0 -> 1	for (i = 0; i < capacity; i++) { entries[i].ptr = NULL; entries[i].len = 0; }
+1	gone	entries[i].len = 0
+
+== util/str/str.h
+# Two texts at one place overlap by either half. The rest of a text is as long
+# by either half. A destination without a place is too small for every text, by
+# the next question; and so is one that the first text fills. Every text begins
+# with the empty one.
+1	<= -> <	return (up <= uq) ? ((uq - up) < np) : ((up - uq) < nq);
+1	> -> >=	const usize l = (len > rest) ? rest : len;
+2	if never	if (dest_size == 0u) { return false; }
+1	>= -> >	if ((len_a >= dest_size) || (len_b >= (dest_size - len_a))) { return false; }
+1	if never	if (prefix_len == 0u) { return true; }
+
+== util/str/str_join.h
+# A length that is all the room is refused by the next question. Copies of no
+# bytes. In cstr_alloc_join the gap after the last part is asked of the memory
+# too, or in place of another: more bytes than the text needs, which its end
+# does not show. A part of NULL is refused by the join. The buffer is given
+# back on a way that is not taken: the size was counted before.
+1	>= -> >	if ((gap >= room) || (parts[i].len >= (room - gap))) {
+1	> -> >=	if (gap > 0u) {
+1	if always	if (gap > 0u) {
+1	> -> >=	if (parts[i].len > 0u) {
+1	if always	if (parts[i].len > 0u) {
+2	>= -> >	if ((part_len >= room) || (gap >= (room - part_len))) {
+1	+ -> -	const usize gap = ((i + 1u) < count) ? sep_len : 0u;
+1	0u -> 1u	const usize gap = ((i + 1u) < count) ? sep_len : 0u;
+1	1u -> 0u	const usize gap = ((i + 1u) < count) ? sep_len : 0u;
+1	< -> <=	const usize gap = ((i + 1u) < count) ? sep_len : 0u;
+1	if never	if (!parts[i]) { return option_charp_none(); }
+1	gone	mem_free(buffer)
+
+== util/str/str_split.h
+# A text without characters, or of which none stays, comes out empty by the
+# lines that follow. A move of the whole text to where it is. The first
+# character stays, so that neither loop from the end comes past it.
+2	if never	if (!*start) {
+2	> -> >=	if (start > s) {
+2	if always	if (start > s) {
+1	> -> >=	while ((end > s) && (*(end - 1) == trim_ch)) { --end; }
+1	if never	if (!*s) {
+1	> -> >=	while ((end > s) && str_is_ws_(*(end - 1))) { --end; }
+
+== util/str/str_view.h
+# The shorter of two texts, by either half. A copy of no bytes.
+1	< -> <=	const usize min_len = (a.len < b.len) ? a.len : b.len;
+1	> -> >=	if (s.len > 0u) { mem_copy(dest, s.ptr, s.len); }
+1	if always	if (s.len > 0u) { mem_copy(dest, s.ptr, s.len); }

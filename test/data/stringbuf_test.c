@@ -146,10 +146,13 @@ static void test_init_arena(void)
     EXPECT(stringbuf_is_arena_backed(&sb));
     EXPECT(!stringbuf_is_arena_backed(NULL));
 
-    /* "" in memory that an arena has given out before */
+    /* "" in memory that an arena has given out before, whatever the buffer was */
     memset(arena_buf, 'x', sizeof(arena_buf));
+    EXPECT(stringbuf_append(&sb, "before"));
+    const char* const earlier = sb.data;
     EXPECT(stringbuf_init_arena(&sb, &arena, 8));
     EXPECT(strcmp(stringbuf_str(&sb), "") == 0);
+    EXPECT(sb.len == 0u && sb.capacity == 8u && sb.data != earlier);
 
     /* Arena failure: request more than available */
     StringBuf big = {0};
@@ -218,7 +221,10 @@ static void test_append_char(void)
     StringBuf sb;
     stringbuf_init_buffer(&sb, buf, sizeof(buf));
 
+    memset(buf + 1, 'x', sizeof(buf) - 1u);       /* used before: each text ends itself */
+
     EXPECT(stringbuf_append_char(&sb, 'A'));
+    EXPECT(strcmp(sb.data, "A") == 0);
     EXPECT(stringbuf_append_char(&sb, 'B'));
     EXPECT(stringbuf_append_char(&sb, 'C'));
     EXPECT(sb.len == 3);
@@ -738,6 +744,29 @@ static void test_borrowed_views_and_close(void)
     stringbuf_close(&sb);
 }
 
+#ifdef CANON_LIFETIME_DEBUG
+/* Each init opens a lifetime of the buffer's own, and stringbuf_close() ends it. */
+static void test_lifetime(void)
+{
+    char        buf[16];
+    u8          room[64];
+    Arena       arena;
+    StringBuf   sb;
+    region_id_t before;
+
+    memset(&sb, 0, sizeof sb);
+    stringbuf_init_buffer(&sb, buf, sizeof buf);
+    EXPECT(sb.lt.open && sb.lt.id != REGION_ID_STATIC);
+    before = sb.lt.id;
+    stringbuf_close(&sb);
+    EXPECT(!sb.lt.open && sb.lt.id == before);
+
+    arena_init(&arena, room, sizeof room);
+    EXPECT(stringbuf_init_arena(&sb, &arena, 16));
+    EXPECT(sb.lt.open && sb.lt.id != before);
+}
+#endif
+
 /* ── Suppress unused ─────────────────────────────────────────────────────── */
 static void stringbuf_suppress_unused(void)
 {
@@ -806,6 +835,9 @@ int main(void)
     test_null_and_empty_args();
     test_out_of_domain_guards();
     test_borrowed_views_and_close();
+#ifdef CANON_LIFETIME_DEBUG
+    test_lifetime();
+#endif
     test_contracts_fire();
 
     if (g_failed == 0) {

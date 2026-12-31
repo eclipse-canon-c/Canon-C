@@ -212,6 +212,21 @@ static void test_ptr_null_constructor(void)
     EXPECT(b.source == NULL);
 }
 
+/* From an address, and no lifetime to follow: what is given is what is stored. */
+static void test_from_lifetime_stores_what_it_is_given(void)
+{
+    static const char text[] = "text";
+    static int        numbers[3] = {1, 2, 3};
+    const borrowed_ptr       p = borrowed_ptr_from_lifetime(&numbers[1], NULL, text);
+    const borrowed_str       s = borrowed_str_from_lifetime(str_from(text, 4u), NULL, numbers);
+    const borrowed_bytes     b = borrowed_bytes_from_lifetime(text, 5u, NULL, numbers);
+    const borrowed_slice_int v = borrowed_slice_int_from_lifetime(slice_int_from(numbers, 3u), NULL, text);
+    EXPECT(p.ptr == (const void*)&numbers[1] && p.source == (const void*)text);
+    EXPECT(s.str.ptr == text && s.str.len == 4u && s.source == (const void*)numbers);
+    EXPECT(b.bytes.ptr == (const void*)text && b.bytes.len == 5u && b.source == (const void*)numbers);
+    EXPECT(v.slice.ptr == numbers && v.slice.len == 3u && v.source == (const void*)text);
+}
+
 static void test_ptr_get_returns_stored_pointer(void)
 {
     int          owner = 42;
@@ -938,6 +953,45 @@ static void test_lifetime_borrow_captures_id(void)
 
     EXPECT(b.source_lt   == &g_lt_arena.lt);
     EXPECT(b.captured_id == g_lt_arena.lt.id);
+}
+
+/* Leaves marks where the next call has its variables: a field that it leaves out
+ * shows them. */
+static void leave_marks(void)
+{
+    volatile u8 marks[512];
+    for (usize i = 0u; i < sizeof marks; i++) { marks[i] = 0xA5u; }
+    (void)marks[0];
+}
+
+#define FOLLOWS_NONE(b)   ((b).source_lt == NULL && (b).captured_id == REGION_ID_STATIC)
+#define FOLLOWS(b, lt_)   ((b).source_lt == (lt_) && (b).captured_id == (lt_)->id)
+
+/* A borrow that is made without a lifetime follows none, and a part of one that
+ * follows a lifetime follows the same. */
+static void test_lifetime_none_and_inherited(void)
+{
+    static int     numbers[4] = {1, 2, 3, 4};
+    borrowed_ptr   p;
+    borrowed_str   s;
+    borrowed_bytes b;
+    borrowed_slice_int v;
+
+    leave_marks(); p = borrowed_ptr_null();                   EXPECT(FOLLOWS_NONE(p));
+    leave_marks(); s = borrowed_str_from_cstr("text", NULL);  EXPECT(FOLLOWS_NONE(s));
+    leave_marks(); s = borrowed_str_empty();
+    EXPECT(FOLLOWS_NONE(s) && s.str.ptr == NULL && s.str.len == 0u && s.source == NULL);
+    leave_marks(); b = borrowed_bytes_from_cbytes(cbytes_from(numbers, 4u), NULL);
+    EXPECT(FOLLOWS_NONE(b));
+    leave_marks(); v = borrowed_slice_int_empty();            EXPECT(FOLLOWS_NONE(v));
+
+    lt_setup();
+    s = borrowed_str_from_lifetime(str_from("text", 4u), &g_lt_arena.lt, &g_lt_arena);
+    b = borrowed_bytes_from_lifetime(numbers, 4u, &g_lt_arena.lt, &g_lt_arena);
+    v = borrowed_slice_int_from_lifetime(slice_int_from(numbers, 4u), &g_lt_arena.lt, &g_lt_arena);
+    leave_marks(); s = borrowed_str_slice(s, 1u, 3u);         EXPECT(FOLLOWS(s, &g_lt_arena.lt));
+    leave_marks(); b = borrowed_bytes_slice(b, 1u, 3u);       EXPECT(FOLLOWS(b, &g_lt_arena.lt));
+    leave_marks(); v = borrowed_slice_int_slice(v, 1u, 3u);   EXPECT(FOLLOWS(v, &g_lt_arena.lt));
 }
 
 static void test_lifetime_get_open_borrow_silent(void)
@@ -1979,6 +2033,7 @@ int main(void)
     test_ptr_from_stores_ptr_and_source();
     test_ptr_from_null_ptr();
     test_ptr_null_constructor();
+    test_from_lifetime_stores_what_it_is_given();
     test_ptr_get_returns_stored_pointer();
     test_ptr_is_valid_true();
     test_ptr_is_valid_null_ptr();
@@ -2073,6 +2128,7 @@ int main(void)
 #ifdef CANON_LIFETIME_DEBUG
     /* Arena lifetime tests — Phase 1 coverage */
     test_lifetime_borrow_captures_id();
+    test_lifetime_none_and_inherited();
     test_lifetime_get_open_borrow_silent();
     test_lifetime_get_after_reset_fires();
     test_lifetime_untracked_borrow_bypasses_check();

@@ -187,6 +187,7 @@ static void test_append(void)
     /* First append triggers initial allocation */
     EXPECT(dynstring_append(&s, "Hello"));
     EXPECT(s.len  == 5);
+    EXPECT(dynstring_capacity(&s) == DYNSTRING_INITIAL_CAPACITY);
     EXPECT_OR_RETURN(s.data != NULL);
     EXPECT(strcmp(s.data, "Hello") == 0);
     EXPECT(s.data[5] == '\0');

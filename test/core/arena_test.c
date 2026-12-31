@@ -808,6 +808,9 @@ static void test_debug_peak(void)
     EXPECT(arena_alloc(&g_arena, 8) != NULL);              /* below the peak: it stays */
     EXPECT(arena_alloc_aligned(&g_arena, 8, 8) != NULL);
     EXPECT(g_arena.peak == after_second);
+    EXPECT(g_arena.alloc_count == 4);                      /* each counts, an aligned one too */
+    EXPECT(arena_alloc_aligned(&g_arena, 128, 16) != NULL);
+    EXPECT(g_arena.peak == arena_used(&g_arena) && g_arena.peak > after_second);
 }
 
 static void test_debug_reset_clears_stats(void)
@@ -815,6 +818,10 @@ static void test_debug_reset_clears_stats(void)
     setup();
     arena_alloc(&g_arena, 16);
     arena_reset(&g_arena);
+    EXPECT(g_arena.alloc_count == 0);
+    EXPECT(g_arena.peak        == 0);
+    arena_alloc(&g_arena, 16);
+    arena_reset_secure(&g_arena);
     EXPECT(g_arena.alloc_count == 0);
     EXPECT(g_arena.peak        == 0);
 }
@@ -862,7 +869,11 @@ static void test_debug_stats_null_returns_zero(void)
 
 static void test_lifetime_init_opens_token(void)
 {
+    region_id_t before;
     setup();
+    before = g_arena.lt.id;
+    setup();
+    EXPECT(g_arena.lt.id != before);           /* a new one each time it is opened */
     EXPECT(g_arena.lt.open == true);
     /* ID is address-derived, so for a non-NULL arena it is non-zero on
      * any reasonable platform. We don't assert the exact value — just

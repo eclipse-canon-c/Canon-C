@@ -6,7 +6,8 @@
 #
 # A line that names a build and not a language, "cpp-portable", is that
 # build's alone, in place of the language's for the same file and query: 0
-# where it finds nothing there (VERIFY-355).
+# where it finds nothing there (VERIFY-355). None does since VERIFY-419: both
+# builds of borrow_test.c call borrowed_slice_int_from_lifetime.
 #
 # language  file                                    query                             count  record
 cpp         data/hashmap/hashmap_fmt.h              cpp/missing-header-guard              1  VERIFY-385
@@ -16,8 +17,7 @@ cpp         util/file.h                             cpp/world-writable-file-crea
 cpp         test/core/scope_test.c                  cpp/world-writable-file-creation      1  VERIFY-353
 cpp         test/data/vec_fmt_test.c                cpp/stack-address-escape              1  VERIFY-353
 cpp         test/integrations/autosar/autosar_test.c  cpp/unused-static-function          1  VERIFY-353
-cpp         test/semantics/borrow_test.c            cpp/unused-static-function            6  VERIFY-353
+cpp         test/semantics/borrow_test.c            cpp/unused-static-function            5  VERIFY-419
 cpp         test/util/file_test.c                   cpp/world-writable-file-creation      2  VERIFY-387
 cpp         test/util/random_test.c                 cpp/equality-on-floats                2  VERIFY-353
-cpp-portable  test/semantics/borrow_test.c          cpp/unused-static-function            5  VERIFY-355
 python      tools/tricore/tricore.py                py/overly-permissive-file             1  VERIFY-353

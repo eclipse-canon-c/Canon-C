@@ -831,6 +831,45 @@ static void test_or_with_a_larger_set(void)
     EXPECT(bitset_count(&longer) == 5u && bitset_find_last(&longer) == 199u);
 }
 
+/* The same of xor: what lies past the end of the smaller set does not get in. */
+static void test_xor_with_a_larger_set(void)
+{
+    u64    small_words[BITSET_WORD_COUNT(10)];
+    u64    large_words[BITSET_WORD_COUNT(64)];
+    Bitset small;
+    Bitset large;
+
+    bitset_init(&small, small_words, 10);
+    bitset_init(&large, large_words, 64);
+    bitset_set(&small, 3);
+    bitset_set(&large, 3);
+    bitset_set(&large, 9);
+    bitset_set(&large, 10);                       /* the first past the end */
+    bitset_set(&large, 40);
+    bitset_xor(&small, &large);
+    EXPECT(bitset_count(&small) == 1u && bitset_test(&small, 9));
+    EXPECT(bitset_find_last(&small) == 9u && small_words[0] == (1ULL << 9));
+}
+
+#ifdef CANON_LIFETIME_DEBUG
+/* init opens a lifetime of the set's own, and bitset_close() ends it. */
+static void test_lifetime(void)
+{
+    u64         words[BITSET_WORD_COUNT(10)];
+    Bitset      bs;
+    region_id_t before;
+
+    memset(&bs, 0, sizeof bs);
+    bitset_init(&bs, words, 10);
+    EXPECT(bs.lt.open && bs.lt.id != REGION_ID_STATIC);
+    before = bs.lt.id;
+    bitset_close(&bs);
+    EXPECT(!bs.lt.open && bs.lt.id == before);
+    bitset_init(&bs, words, 10);
+    EXPECT(bs.lt.open && bs.lt.id != before);
+}
+#endif
+
 /* A wrong use of each function: its contract fires, by its message. */
 static void test_contracts_fire(void)
 {
@@ -872,6 +911,10 @@ int main(void)
     test_f1_capacity_overflow_guard();
 
     test_or_with_a_larger_set();
+    test_xor_with_a_larger_set();
+#ifdef CANON_LIFETIME_DEBUG
+    test_lifetime();
+#endif
     test_contracts_fire();
 
     if (g_failed == 0) {

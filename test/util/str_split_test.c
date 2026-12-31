@@ -362,6 +362,11 @@ TEST(trim_char_empty) {
     char buf[4] = {0};
     cstr_trim_char_inplace(buf, '*');
     EXPECT(cstr_equal(buf, ""));
+
+    /* '\0' is no character of a text: nothing is taken off, nor looked at behind */
+    char past[4] = {'\0', 'x', '\0', 'y'};
+    EXPECT(cstr_trim_char_inplace(past, '\0') == past);
+    EXPECT(past[0] == '\0' && past[1] == 'x' && past[2] == '\0' && past[3] == 'y');
 }
 
 /* =========================================================================

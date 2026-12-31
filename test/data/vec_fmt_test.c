@@ -164,6 +164,12 @@ static void test_to_stringbuf_cb_basic(void)
     EXPECT(vec_int_to_stringbuf_cb(&v, &sb, fmt_bracket));
     EXPECT(g_calls == 3);
     EXPECT(sb_is(&sb, "[1][2][3]"));
+
+    v.len = 1;                                 /* one item is passed too */
+    stringbuf_init_buffer(&sb, out, sizeof out);
+    EXPECT(vec_int_to_stringbuf_cb(&v, &sb, fmt_bracket));
+    EXPECT(g_calls == 4);
+    EXPECT(sb_is(&sb, "[1]"));
 }
 
 static void test_to_stringbuf_cb_null_and_empty(void)

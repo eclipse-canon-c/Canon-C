@@ -666,6 +666,24 @@ static void test_clear_allows_reuse(void)
     EXPECT(out == 30);
     deque_int_pop_front(&d, &out);
     EXPECT(out == 40);
+
+    /* and so wherever its first item lay, and the first free place */
+    for (int moved = 0; moved < 2; moved++) {
+        for (int held = 0; held <= 2; held++) {
+            for (int i = 0; i < moved; i++) {
+                EXPECT(result__Bool_Error_is_ok(deque_int_push_back(&d, 50)));
+                EXPECT(result__Bool_Error_is_ok(deque_int_pop_front(&d, &out)));
+            }
+            for (int i = 0; i < held; i++) {
+                EXPECT(result__Bool_Error_is_ok(deque_int_push_back(&d, 60)));
+            }
+            deque_int_clear(&d);
+            EXPECT(result__Bool_Error_is_ok(deque_int_push_back(&d, 70)));
+            EXPECT(result__Bool_Error_is_ok(deque_int_push_front(&d, 65)));
+            EXPECT(result__Bool_Error_is_ok(deque_int_pop_front(&d, &out)) && (out == 65));
+            EXPECT(result__Bool_Error_is_ok(deque_int_pop_front(&d, &out)) && (out == 70));
+        }
+    }
 }
 
 static void test_clear_null_safe(void)
