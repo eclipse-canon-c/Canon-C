@@ -88535,3 +88535,101 @@ Four of six. Which bits `bitset_and`, `bitset_or` and `bitset_xor` leave is
 part of their contracts, and proved on every push.
 
 **Closed.**
+
+---
+
+## VERIFY-423: Pre-registration — Three Red Jobs, for What Stood around a Proof; and What Two Proofs Still Need, Measured at the Cortex-M4 Too
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-423 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-419 to VERIFY-422; it has not run in CI. |
+| **Baseline**   | 0af6ac6, VERIFY-419's push: `9`, `10` and `13` red there in one job each, as the closes of VERIFY-419 to VERIFY-422 say, and the other seventeen workflows green. |
+| **Scope**      | `tools/machdeps/gate.py`, new, and the two workflows that run it; `check_pins.py`; `tools/probes/verify-040/round3_probe.py`; one pin of `10` and one of `13`; `tools/probes/change/`, cases, diffs and what the probe can be asked; four pages. No line of the library's. |
+| **Category**   | Repairs, and a measurement before a change. |
+
+### Three red jobs
+
+| job | cause | repair |
+|-----|-------|--------|
+| `frama-c-vec-range` at the Cortex-M4, in `10` | one goal has one prover that finds it, Z3, in 75 seconds or in more than the 120 that it gets: one run has it and the next does not. The pin named one of the two | a `slow` line in the pin: either is as pinned |
+| `round3-probe`, in `9` | an experiment of October, on three lemmas about the bitset. It read the bitset's header as it is today, and that asks for a fourth since VERIFY-422 | it takes the library of its day, from git |
+| the bitset, in `13` | Z3 alone finds one goal less since VERIFY-422's clauses; the other two provers find it, as they alone do for its two siblings | its line in the list |
+
+None of the three is a fault in the library.
+
+### One gate in place of three
+
+Each of the three jobs that prove at a machine model held its run against the
+pin file with the same thirty lines of shell. They are `tools/machdeps/gate.py`
+now, and `check_pins.py`, which reads the pin files on every push, reads them
+with the same code. The questions are the same, and `slow` is what is new. A
+slow goal is argued in a record like any other that a run leaves: this one in
+VERIFY-421.
+
+### What the probe can be asked now
+
+- **A machine model.** Until now a change was measured at x86_64, and its pins
+  at the Cortex-M4 were seen in the push that brought it. `heap-m4` is the
+  first case there.
+- **Lemmas by name**, and a run **without each prover alone**, which only
+  `13`'s lists need.
+
+### The priority queue's order: two lemmas more
+
+Two goals were left in VERIFY-420's measurement that nobody expects to be left.
+Each gets a lemma, a step that the provers are asked for by itself:
+
+- that an element behind the first begins where the first ends, or later;
+- that a value is counted as often as before when two places are exchanged, the
+  lower of them named first. The lemma that says it of any two rests on it.
+
+All cases that the change touches are measured again, and the queue at the
+Cortex-M4.
+
+### The vector's range: is there a faster way?
+
+The slow goal says that the items stored so far are the range's values, one
+after the other. At the Cortex-M4 a range's fields and the items are of one
+type for WP, so a store to an item might have changed the range's step. Two
+forms are measured, there and at x86_64:
+
+- **`range-step`**: the invariant names the step that the range had at the
+  start, not the one in memory;
+- **`range-slot`**: that, and two assertions around the store: which item it
+  is, below the capacity, and which value it holds then.
+
+### Measured here, with an older Frama-C
+
+- **The queue**: both lemmas in less than a second, and the goal of `pop`'s
+  that was left in CI.
+- **The vector**, at 32 bits: as the header stands, and with `range-step`, both
+  parts of the goal are left; with `range-slot` neither is, but three parts of
+  its own two assertions are. This WP keeps all integers of 32 bits in one
+  memory, signed or not, where CI's has two.
+- **The gate**: every proof job of the last push, 219, on what CI printed; and
+  once more with the slow goal left: each passes.
+- **The experiment**: what it hands to Frama-C is that day's header.
+- **`8`'s steps**, all of them.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| L1 | **`10` and `11`**: every job green, through the new gate; `vec_range.h` at the Cortex-M4 with 4577 or 4576 of 4619. | a red job, or another count | H: the gate has read what CI printed for each of them |
+| L2 | **`9`, `round3-probe`**: green, the three lemmas not proved and the four functions 124 of 124, as on VERIFY-412's push. | another line | H: the same library and the same tools |
+| L3 | **`13`, the bitset**: as pinned. | a prover more or fewer | H: nothing that it reads changes |
+| L4 | **`9`, the queue at x86_64**: each goal is proved but `typed_cast_pq_cmp_assert_rte_function_pointer`, in the functions, the lemmas, the facts and the callers; the typed functions leave the eight that `7` pins. | another goal left | M–H: two were left, and each has its lemma |
+| L5 | **`9`, `heap-count`**: 4297 goals in the queue's unit, two more than VERIFY-420 counted; `pq` 246, `pq_facts` 31, `pq_callers` 49, and no other job moves. | another count | H: two lemmas are two goals |
+| L6 | **`9`, `heap-m4` and `heap-m4-lemmas`**: as many goals as at x86_64, and that one left. | another count, or another goal left | M–L: nothing of it has been proved at 32 bits by CI's tools |
+| L7 | **`9`, the vector's range**: at the Cortex-M4 `range-slot` has the invariant's part 4, or what takes its place, in less than 60 seconds; at x86_64 no form leaves a goal that the header does not. | a slower proof, or a goal left at x86_64 | M–L: so here, but for what the note on the older WP says |
+| L8 | **All else** as at the baseline. | another outcome | H |
+
+**Not predicted**: the other forms' times; which prover finds what; the
+minutes.
+
+### What follows
+
+The queue's order goes into the header next, with its pins at both models. The
+vector's form, if one is faster, goes with it.
