@@ -88050,3 +88050,109 @@ The push is VERIFY-412's, whose close says what it started and gave.
 One of three.
 
 **Closed.**
+
+---
+
+## VERIFY-419: Pre-registration — Would the Tests Notice? The Question Kept, in a Script That Runs before a Release; and What It Found This Time
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-419 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-412 to VERIFY-418 and with VERIFY-420; none has run in CI. |
+| **Baseline**   | 762df58, VERIFY-412's push: `6`, `7`, `9`, `10`, `13` and `14` red there, as the closes of VERIFY-412 to VERIFY-418 say, and the other fifteen workflows green. |
+| **Scope**      | `tools/mutation/`, new; `.github/workflows/mutation.yml`, new, by hand and when its own files change; nineteen of the 63 test programs; CodeQL's pins; `RELEASES.md`; two pages. No header of the library. |
+| **Category**   | VERIFY-403's question, and the author's answer of 2026-12-31: the script becomes part of the repository, as a check before each release and not on every push. |
+
+### The script
+
+Coverage says that a test goes through a line, not that it would fail if the
+line were wrong. VERIFY-403 asked that of every header with a script that
+stayed outside the repository: one small wrong change at a time, `<` for `<=`
+or a 1 for a 0, and the header's own tests run with it. The author has decided
+that it stays, and when it runs.
+
+- **`tools/mutation/mutation.py`** makes the changes, and one kind more: a call
+  or an assignment that stands alone is left out, 1096 of them. With the signs,
+  numbers and conditions that is 7153 changes in 57 headers.
+- **`tools/mutation/left.txt`** has each change that no test notices, header by
+  header, with why it makes no difference, or none that can be asked. A run
+  compares what it finds with it, and fails for a change that is not there and
+  for one there that a test notices now.
+- **`23 · Mutation tests`** runs it, by hand before a release (`RELEASES.md`),
+  and on a push that changes its own files, as this one does.
+
+### What it found
+
+With the tests as they were, 118 of the 1096 could be left out, and every test
+passed in all five builds. Some of them:
+
+| left out | what no test asked |
+|----------|--------------------|
+| a loop's end in `bitset_xor` | what becomes of the bits that only the first set has |
+| `d->tail = 0` in the deque's `clear` | what is first after a push, where the deque was not empty |
+| the `'\0'` behind an interned text | whether the text ends, in memory that was used before |
+| each `ensure` of `checked.h`'s | that a place for the result is asked for: 35 functions refuse `NULL` |
+| the lifetime of a borrow taken from another | whose it is |
+
+And VERIFY-403 had read its 485 by their words, "none makes a difference that a
+program could see". That was wrong for fifteen. The same words stand in several
+functions, and what is true of one is not true of the next. Read again, each at
+its place:
+
+- all 64 bits taken from, or put to, a place that is not the first;
+- a pool's slot one or two bytes too large, where the type fills it;
+- `NULL` with a length, which `memory.h`'s four functions on views take for
+  nothing, as their contracts say;
+- a message of one character, a map of one slot and a map of none printed, a
+  vector of one item passed to a callback;
+- the first capacity of a dynamic vector, and of a dynamic string;
+- `'\0'` as the character to trim, from an empty text.
+
+Each has a test now, and so has what was left out above. The library was right
+in each.
+
+### What is left
+
+493: 35 statements and 458 others, each with its reason in `left.txt`. 202 more
+are in lines that none of the five builds has. The most, 110, are
+`saturating.h`'s: the greatest number is the same whether a sum was capped or
+came to it. The others are checks that a later one makes too, copies of no
+bytes, an answer that the header leaves open, a print that no argument makes
+fail.
+
+### One pin that a test moved
+
+CodeQL lists each macro in `borrow_test.c` that makes a function which the test
+never calls: six, and five in its second build, where the lifetimes' tests call
+one more. The new tests call that one in both. So both have five, and the
+second build needs no line of its own any more (`tools/codeql/pins.txt`).
+
+### Measured here
+
+- **The whole run**, twice: 6458 of 7153 noticed, in 35 minutes on two cores.
+- **The nineteen tests**: nine builds each; GCC's and Clang's analyzers,
+  clang-tidy and Cppcheck; and the whole suite with the lifetimes on and off,
+  as C++, with musl, under Valgrind, on 32-bit x86, on WebAssembly, and on
+  RISC-V, Xtensa, Cortex-M and Cortex-R under QEMU.
+- **A print that some libraries cannot make**: the first form of one new check
+  compared a 64-bit key as text, which newlib prints as 0 on SPARC. It compares
+  the value beside the key now, for LEON's pins count each failure.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| H1 | **`23`** runs, for its own files are new, and passes: `57 headers, 7153 changes: 6458 noticed, 493 left, 202 in no build; as left.txt has them`, in less than 150 minutes. | another line, or a run that is stopped | M–H: so here, with the same two compilers; a test that reads memory that nobody wrote may tell another story on another machine |
+| H2 | **`1`, `2` and `21`**: the nineteen tests pass wherever they are built, in C and in C++. | a test that fails | H for what runs here; M–H for Visual C++, the BSDs and the rest |
+| H3 | **`3`**: MC/DC 2852 of 2882, as pinned; the analyzers as pinned, Visual C++'s with its 17 findings. | another figure, or a finding | H for GCC's and Clang's, run here; M for Visual C++'s |
+| H4 | **`8` and `22`**: each check passes, the new workflow and its page among what is checked; CodeQL's findings as pinned, five in `borrow_test.c` in both builds of the C code. | a problem, or another finding | H for `8`, run here; M–H for CodeQL, which is not here |
+| H5 | **All else** as at the baseline, but what VERIFY-420, VERIFY-421 and VERIFY-422 say. | another outcome | H: no header changes |
+
+**Not predicted**: the minutes of each job.
+
+### What follows
+
+A header that changes: whether its own part of the run, some seconds, should be
+asked of a push. The script can do it, `run data/bitset.h`; the author has
+chosen that it does not, for now.
