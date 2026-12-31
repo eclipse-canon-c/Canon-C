@@ -199,6 +199,19 @@ TEST(prefix_error) {
     fclose(f);
 }
 
+/* A level that is none of the three, as a number read from a file may be: the
+ * message is written, and its prefix says so. */
+TEST(prefix_unknown) {
+    char buf[256];
+    FILE* f = tmpfile();
+    if (!f) { EXPECT(false); return; }
+    result_bool_Error r = log_fmt_to(f, (log_level)3, "hello");
+    EXPECT(result_bool_Error_is_ok(r));
+    read_tmpfile(f, buf, sizeof(buf));
+    EXPECT(contains(buf, "[????] hello"));
+    fclose(f);
+}
+
 /* =========================================================================
  * Format string interpolation
  * ====================================================================== */
@@ -355,6 +368,7 @@ int main(void) {
     RUN(prefix_info);
     RUN(prefix_warn);
     RUN(prefix_error);
+    RUN(prefix_unknown);
 
     RUN(formatted_output);
     RUN(newline_termination);

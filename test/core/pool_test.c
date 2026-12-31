@@ -522,9 +522,8 @@ static void test_get_const_returns_correct_slot(void)
 /* Exercises pool_get_const's null-pool (gcov L464 cond 0) and OOB (cond 2)
  * outcomes, mirroring test_get_null_pool_returns_null and
  * test_get_out_of_bounds_returns_null, which previously only covered the
- * non-const pool_get. The cond 1 (!pool->arena) outcome remains uncovered —
- * it is unreachable under pool_invariant (a valid pool has a valid arena)
- * and is documented as a deviation (MCDC-004), not a test gap. */
+ * non-const pool_get. test_pool_never_made has a pool without an arena, the
+ * condition between the two. */
 static void test_get_const_null_and_oob_return_null(void)
 {
     setup();
@@ -724,9 +723,8 @@ static void test_as_bytes_null_safe(void)
 }
 
 /* Exercises pool_reserved_bytes's null-pool outcome (gcov L557 cond 0),
- * mirroring test_as_bytes_null_safe for pool_as_bytes. The cond 1
- * (!pool->arena) outcome stays uncovered — unreachable under pool_invariant,
- * same as pool_as_bytes (MCDC-004). */
+ * mirroring test_as_bytes_null_safe for pool_as_bytes. test_pool_never_made
+ * has a pool without an arena. */
 static void test_reserved_bytes_null_safe(void)
 {
     bytes_t b = pool_reserved_bytes(NULL);
@@ -932,13 +930,40 @@ static void test_lifetime_two_resets_no_cycle(void)
 
 /* ── Entry point ─────────────────────────────────────────────────────────── */
 
+/* The read-only views (API-001) are what the writable ones are: of a pool with
+ * nothing in it, of one in use, and of none. */
 static void test_pool_cbytes_accessors(void)
 {
     const Pool* cp = &g_pool;
-    EXPECT(pool_as_cbytes(cp).len       == pool_as_bytes(&g_pool).len);
+    setup();
+    pool_init_type(&g_pool, &g_arena, Vec2, 4);
+    EXPECT(pool_as_cbytes(cp).ptr       == NULL);
+    EXPECT(pool_as_cbytes(cp).len       == 0u);
+    EXPECT(pool_reserved_cbytes(cp).len == pool_memory_reserved(cp));
+    (void)pool_alloc(&g_pool);
+    (void)pool_alloc(&g_pool);
+    EXPECT(pool_as_cbytes(cp).ptr       == pool_as_bytes(&g_pool).ptr);
+    EXPECT(pool_as_cbytes(cp).len       == pool_memory_used(cp));
+    EXPECT(pool_reserved_cbytes(cp).ptr == pool_reserved_bytes(&g_pool).ptr);
     EXPECT(pool_reserved_cbytes(cp).len == pool_reserved_bytes(&g_pool).len);
     EXPECT(pool_as_cbytes(NULL).len       == 0u);
     EXPECT(pool_reserved_cbytes(NULL).len == 0u);
+}
+
+/* A Pool that pool_init() has not made, all zero bytes and so with no arena: it
+ * gives no object and views of nothing, and there is nothing to reset. */
+static void test_pool_never_made(void)
+{
+    static Pool p;
+    EXPECT(pool_get(&p, 0u)              == NULL);
+    EXPECT(pool_get_const(&p, 0u)        == NULL);
+    EXPECT(pool_as_bytes(&p).ptr         == NULL);
+    EXPECT(pool_as_cbytes(&p).ptr        == NULL);
+    EXPECT(pool_reserved_bytes(&p).ptr   == NULL);
+    EXPECT(pool_reserved_cbytes(&p).ptr  == NULL);
+    pool_reset(&p);
+    pool_reset_secure(&p);
+    EXPECT(pool_used(&p) == 0u && pool_is_empty(&p));
 }
 
 /* A NULL, or a size of none, for each function that asks. */
@@ -962,6 +987,7 @@ int main(void)
 {
     /* API-001 read-only twins */
     test_pool_cbytes_accessors();
+    test_pool_never_made();
 
     /* pool_init */
     test_init_basic();

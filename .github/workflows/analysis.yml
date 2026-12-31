@@ -1043,17 +1043,10 @@ jobs:
         run: cmake --build build
       - name: Run tests
         working-directory: build
-        # contract_test is excluded here: the coverage build defines
-        # CANON_NO_REQUIRE, which compiles require()/require_msg() into
-        # ((void)0). contract_test's entire purpose is to verify that
-        # those macros fire when preconditions are violated, so with
-        # the macros disabled every assertion in the test fails by
-        # design. contract_test still runs (and passes) in every other
-        # CI job — build, valgrind, fuzzing — where CANON_NO_REQUIRE is
-        # not defined. Excluding it here is honest about what the
-        # coverage build measures: the fallback path of the Canon-C
-        # library headers, not the assertion infrastructure itself.
-        # Also excluded: the two test/integration/ guards. They are
+        # contract_test runs here since VERIFY-402: it holds for each row of
+        # contract.h's enforcement matrix, this build's among them, where
+        # CANON_NO_REQUIRE compiles require() and require_msg() out.
+        # Excluded: the two test/integration/ guards. They are
         # COMPILE-TIME assertions — header_combination_test proves public
         # headers can be combined, const_correctness_test proves read-only
         # accessors reject mutable use (API-001). Neither adds behavioural
@@ -1068,7 +1061,7 @@ jobs:
         # hashmap instantiations in one TU. Every hashmap_impl.h function is
         # emitted twice there, so its row has more outcomes than
         # hashmap_test's and would displace it, for the reason above.
-        run: ctest --build-config Debug --output-on-failure --exclude-regex '^(contract_test|header_combination_test|const_correctness_test|hashmap_multi_test)$'
+        run: ctest --build-config Debug --output-on-failure --exclude-regex '^(header_combination_test|const_correctness_test|hashmap_multi_test)$'
       - name: Run MC/DC cover TUs (Shape-B modules)
         working-directory: build
         # Cover TUs are not ctests — run them directly so their .gcda is
@@ -1276,38 +1269,14 @@ jobs:
             done
           fi
       - name: "Debug: per-line MC/DC detail for memory.h"
-        # Identifies which specific conditions in memory.h are uncovered.
-        # As of CI #831, memory.h reached 88.3% MC/DC (113/128, 15 missed).
-        # The 15 remaining outcomes split into three rough categories
-        # (estimated, to be confirmed by reading this debug output and
-        # documented in deviations.md as a memory.h-specific MCDC entry):
+        # Which conditions of memory.h are uncovered: none, 126 of 126, since
+        # VERIFY-402. Fifteen were left until then: a size of 0 with a good
+        # pointer, and a view of nothing on either side of the functions that
+        # take views, which no test had asked.
         #
-        #   1. MCDC-002-pattern (~6 conditions) — the bytes_t variants
-        #      mem_copy_bytes, mem_move_bytes, mem_zero_bytes, mem_set_bytes,
-        #      mem_equal_bytes, mem_secure_zero_bytes contain compound
-        #      `!b.ptr || b.len == 0` early returns. The {ptr, len}
-        #      structure plus cbytes_empty() = {NULL, 0} make some
-        #      subcondition combinations API-unreachable in MC/DC
-        #      isolation, analogous to slice.h's bytes_slice / str_slice
-        #      defensive branches.
-        #
-        #   2. require_msg panic paths (~4-6 conditions) — mem_align_to,
-        #      mem_is_aligned, mem_swap, mem_swap_buf use require_msg to
-        #      enforce preconditions. The failing branches collapse under
-        #      -DCANON_NO_REQUIRE (used by the coverage build), but their
-        #      structural positions still register as conditions in some
-        #      cases. Same pattern as the contract.h 0/2 entry that
-        #      appears in every test row.
-        #
-        #   3. Reachable gaps (~3-5 conditions) — mem_compare's `if (a == b)`
-        #      vs `if (!a || !b)` interaction, and mem_swap_buf's three
-        #      separate overlap require_msg calls, are likely the
-        #      reachable subset that more-careful test design could close.
-        #
-        # This step remains in place as a regression detector. If a new
-        # function is added without corresponding tests, or if any of the
-        # previously-closed reachable gaps regress, the output will show
-        # which conditions drop below the documented baseline.
+        # This step remains in place as a regression detector: if a new
+        # function is added without corresponding tests, the output shows which
+        # conditions it leaves.
         run: |
           cd build
           MEMORY_GCDA=$(find . -name "memory_test*.gcda" | head -1)
@@ -1334,73 +1303,16 @@ jobs:
             done
           fi
       - name: "Debug: per-line MC/DC detail for arena.h"
-        # Identifies which specific conditions in arena.h are uncovered.
-        # As of the CI run that landed test_try_alloc_aligned_failure
-        # (closing the line 510 compound-return gap), arena.h reaches
-        # 90.6% MC/DC (58/64, 6 missed). The 6 remaining outcomes are
-        # documented in docs/deviations.md as MCDC-003 and split into
-        # two categories:
+        # Which conditions of arena.h are uncovered: two, 64 of 66, since
+        # VERIFY-402 (docs/deviations.md, MCDC-003). They are one question, in
+        # arena_alloc and in arena_alloc_aligned:
+        #     arena->offset > (CANON_USIZE_MAX - pad)
+        # An arena has at most CANON_ARENA_MAX_SIZE bytes, 1 GB (sizes.h), and
+        # the padding is below its alignment, so the two never pass usize.
         #
-        #   1. Overflow guard structural unreachability (4 outcomes) —
-        #      the compound `||` in arena_alloc (line 346) and
-        #      arena_alloc_aligned (line 401):
-        #          if ((arena->offset > (CANON_USIZE_MAX - pad)) ||        // cond 0
-        #              ((arena->offset + pad) > (CANON_USIZE_MAX - size)) || // cond 1
-        #              ((arena->offset + pad + size) > arena->capacity)) {   // cond 2
-        #              return NULL;
-        #          }
-        #      gcov reports cond 0 and cond 1 as "not covered (true)" in
-        #      both functions. Both subconditions are structurally
-        #      unreachable under the arena_invariant predicate:
-        #        - arena_invariant requires capacity <= CANON_ARENA_MAX_SIZE
-        #        - CANON_ARENA_MAX_SIZE = CANON_GB = 2^30 (sizes.h)
-        #        - pad <= CANON_DEFAULT_ALIGN - 1 <= 15
-        #        - therefore offset + pad <= 2^30 + 15, well below
-        #          CANON_USIZE_MAX on both 32-bit and 64-bit platforms,
-        #          so cond 0 cannot fire
-        #        - cond 1 firing in MC/DC isolation requires
-        #          offset + pad + size > CANON_USIZE_MAX while cond 2 is
-        #          false (offset + pad + size <= capacity); since
-        #          capacity is a usize, this is mathematically
-        #          impossible regardless of CANON_ARENA_MAX_SIZE
-        #      Same "structurally unreachable under type invariants"
-        #      pattern as slice.h's MCDC-002.
-        #
-        #   2. Release-build macro no-op artifacts (2 outcomes) — the
-        #      `_arena_debug_update(arena)` calls on lines 356 and 411.
-        #      Under release builds (no CANON_ARENA_DEBUG, as in the
-        #      coverage build's compile flags), the macro expands to
-        #      `((void)0)` per arena.h:176. gcov-14 still registers a
-        #      structural "condition" there and counts it as
-        #      "condition 0 not covered (false)". Same artifact pattern
-        #      as the contract.h 0/2 entry that appears in every test
-        #      row across the project — not a real condition, not a
-        #      coverage gap.
-        #
-        # Previously this step described a third category — a real test
-        # gap on arena_try_alloc_aligned line 510 (`p != NULL` not
-        # covered false). That gap was closed by adding
-        # test_try_alloc_aligned_failure to arena_test.c. Line 510 now
-        # reports 4/4, matching line 485 (arena_try_alloc's compound
-        # return).
-        #
-        # Cross-stream evidence (VERIFY-009 + MCDC-003):
-        #   VERIFY-009 separately documents that WP verifies the
-        #   arena_invariant predicate is preserved across all alloc
-        #   paths, and that arena_invariant entails capacity <=
-        #   CANON_ARENA_MAX_SIZE, which is the substrate fact used to
-        #   establish the line 346/401 cond-0 unreachability. The
-        #   line 346/401 cond-1 unreachability is purely mathematical
-        #   (independent of any constant), so WP does not need to
-        #   discharge it specifically — it falls out of usize
-        #   arithmetic alone. This is the same cross-stream evidence
-        #   pattern slice.h's MCDC-002 established (gcov reports
-        #   uncovered, WP proves unreachable, both streams consistent).
-        #
-        # This step remains in place as a regression detector. If a new
-        # function is added without corresponding tests, or if any of
-        # the previously-closed reachable gaps regress, the output will
-        # show which conditions drop below the documented baseline.
+        # This step remains in place as a regression detector: if a new
+        # function is added without corresponding tests, the output shows which
+        # conditions it leaves.
         run: |
           cd build
           ARENA_GCDA=$(find . -name "arena_test*.gcda" | head -1)
@@ -1427,13 +1339,10 @@ jobs:
             done
           fi
       - name: "Debug: per-line MC/DC detail for pool.h"
-        # Surfaces which specific conditions in pool.h are uncovered.
-        # First measured baseline (this run's sibling coverage job):
-        # 73.5% MC/DC (50/68, 18 missed). The 18 missed outcomes are
-        # not yet classified — this dump is what lets us classify them
-        # (defensive-branch-unreachable vs require_msg-panic-artifact
-        # vs genuinely-untested-reachable) before writing a documented
-        # MCDC-NNN deviations entry. Report-only; never fails.
+        # Which conditions of pool.h are uncovered: none, 76 of 76, since
+        # VERIFY-402, whose tests pass a Pool that pool_init has not made, and
+        # ask for the read-only views of one in use (MCDC-004, retired).
+        # Report-only; never fails.
         run: |
           cd build
           POOL_GCDA=$(find . -name "pool_test*.gcda" | head -1)
@@ -1507,24 +1416,9 @@ jobs:
             echo "PASS: Branch coverage ${BRANCH_COV}% meets threshold ${THRESHOLD}%"
           fi
       - name: "Debug: per-line MC/DC detail for region.h"
-        # First measured MC/DC baseline for region.h. Report-only: surfaces
-        # which condition outcomes are uncovered so they can be classified
-        # before an MCDC-NNN deviations entry is written. Never fails.
-        #
-        # Anticipated shapes to look for in the dump (classify, don't assume):
-        #   - ensure_msg artifacts: region_assert_open and
-        #     region_assert_borrow_valid use ensure_msg (NDEBUG-gated), so
-        #     they may show uncovered outcomes — analogous to the
-        #     contract.h 0/2 artifact in every test row (MCDC-001).
-        #   - require_msg artifacts: region_begin/end/attach_arena/register/
-        #     set_parent use require_msg, compiled out under the coverage
-        #     build's -DCANON_NO_REQUIRE — same pattern as other headers.
-        #   - genuinely reachable: region_register table-full branch
-        #     (num_hooks >= MAX) and region_end's `if (h->fn != NULL)` hook guard;
-        #     confirm region_test.c exercises both sides of each.
-        #   - CANON_NO_REGION_PARENT is NOT defined in the coverage build,
-        #     so region_has_parent / region_set_parent compile in; their
-        #     null/open subconditions should be reachable.
+        # Which conditions of region.h are uncovered: none, 24 of 24, since
+        # VERIFY-402, whose test has a hook that takes the one below it off the
+        # list (MCDC-005, retired). Report-only; never fails.
         run: |
           cd build
           REGION_GCDA=$(find . -name "region_test*.gcda" | head -1)
@@ -1552,11 +1446,9 @@ jobs:
           fi
       
       - name: "Debug: per-line MC/DC detail for bitset (in-place header)"
-        # VERIFY-020 / MCDC-012. Measurement half of the bitset arc.
-        # Baseline at CI #1240 and unchanged at #1251: 109/126 (86.5%),
-        # SEVENTEEN outcomes missed. This step enumerates them; nothing
-        # else in the job does, and 17 unexplained outcomes cannot be
-        # dispositioned from a percentage.
+        # VERIFY-020 / MCDC-012. Which conditions of bitset.h are uncovered:
+        # none, 138 of 138, since VERIFY-402. Seventeen were when this step was
+        # written (CI #1251), and four until then.
         #
         # WHY THERE IS NO bitset_cover.c, AND WHY THAT IS NOT AN OVERSIGHT
         # ----------------------------------------------------------------
@@ -1596,19 +1488,10 @@ jobs:
         # flag sets. Don't invite that to cover conditions that are
         # already covered.
         #
-        # WHAT THE 17 ARE NOT: require_msg artifacts. The coverage build
+        # A condition left here is no require_msg's: the coverage build
         # passes -DCANON_NO_REQUIRE (see the configure step), so require_msg
-        # is ((void)0) here exactly as in the WP run — that flag alignment
-        # is deliberate and is why the two streams measure the same surface.
-        # So finding F2's NULL legs in set/clear/toggle/test are NOT in this
-        # denominator, and the 17 must be explained by something else.
-        #
-        # LIKELY CANDIDATES, to be confirmed against the dump rather than
-        # assumed: the `!bs || !bs->words` runtime guards in clear_all /
-        # set_all / not / count / is_empty / is_full / is_disjoint /
-        # find_* (real runtime tests, not require_msg, so they compile in
-        # and both legs need driving); clear_padding's `rem != 0u`; and the
-        # word-index ternaries in find_next / find_last.
+        # is ((void)0) here exactly as in the WP run, and the two streams
+        # measure the same surface.
         #
         # DISPOSITION: same rule deque's MCDC-011 used. An uncovered
         # outcome is first assumed to have a driving input that
@@ -1643,7 +1526,7 @@ jobs:
           BITSET_GCOV=$(find . -name "bitset.h.gcov" | head -1)
           if [ -n "$BITSET_GCOV" ]; then
             echo ""
-            echo "=== The 17 missed outcomes (expected count: 17) ==="
+            echo "=== The missed outcomes (expected count: 0) ==="
             MISSED=$(grep -c "not covered" "$BITSET_GCOV" || true)
             echo "  'not covered' lines found: ${MISSED}"
             echo ""
@@ -1670,12 +1553,9 @@ jobs:
           fi
 
       - name: "Debug: per-line MC/DC detail for option (cover TU)"
-        # First measured MC/DC baseline for the option module: 29/30 (96.7%),
-        # exactly 1 condition outcome missed. Report-only — surfaces which
-        # single outcome is uncovered so it can be classified (defensive-
-        # branch-unreachable vs require_msg/NO_REQUIRE artifact vs genuinely
-        # reachable-and-testable) before an MCDC-NNN deviations entry is
-        # written. Never fails.
+        # Which conditions of the option module are uncovered: none, 32 of 32,
+        # since VERIFY-402, whose handler leaves expect() of None by longjmp
+        # (MCDC-006, retired). Report-only. Never fails.
         #
         # NOTE: option is Shape B. The conditions live in IMPL_OPTION_* macro
         # bodies and are stamped to the cover TU's instantiation site, so the
@@ -1806,7 +1686,7 @@ jobs:
         # cbytes_invariant, at which point MCDC-008 is written with the
         # full cross-stream record. If the dump shows a DIFFERENT open
         # outcome (e.g. in borrowed_bytes_slice's clamping chain), that
-        # is a reachable test gap (MCDC-003 line-510 shape) — fix it with
+        # is a reachable test gap — fix it with
         # an ordinary ungated test, not a deviation entry.
         #
         # NOTE on scope: borrow.h is a hybrid Shape-A/Shape-B header. The
@@ -2374,10 +2254,9 @@ jobs:
         # at run 1; 92.3% (48/52) at run 2 after the F1/F2 regression tests.
         # Run 3 rewrote range_len around the decision (lo >= 0) || (hi < 0)
         # and added test_len_sign_cases so each condition can be shown to
-        # flip it independently (VERIFY-029 Q7). The misses printed here are
-        # the input to range.h's MCDC entry, which will classify each one as
-        # a test gap or a justified dead outcome (e.g. range_is_empty's
-        # step == 0 arm, dead under range_wf — VERIFY-028 design item 5).
+        # flip it independently (VERIFY-029 Q7). None is left, 62 of 62, since
+        # VERIFY-402: the last was range_is_empty's arm for a step of 0
+        # (MCDC-015).
         # range.h is ALSO compiled into vec_test via vec_range.h; that TU
         # sees only the functions extend_from_range calls, so this step reads
         # range_test's data — the unit's own tests, as every step above does.

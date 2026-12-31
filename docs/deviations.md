@@ -85,6 +85,7 @@ job's probe prints what the builtin reports at each model.
 |----------------|-------|
 | **ID**         | VERIFY-002 |
 | **Date**       | 2026-04-17 |
+| **Status update** | 2026-12-31 — RETIRED (VERIFY-399): both goals are proved (the note at the end) |
 | **Scope**      | checked.h — `checked_add`, `checked_add_u64` |
 | **Category**   | Formal verification completeness |
 
@@ -117,6 +118,13 @@ being the type's width, 64, or 32 for `checked_add`'s `usize` in
 below 2^N. The two goals are listed in a counted block of VERIFY-039's batch
 6, "Fixed-width arithmetic stated over unbounded integers", whose argument
 states this proof.
+
+**Retired (2026-12-31, VERIFY-399).** The portable code asks whether `a` is at
+most the greatest value less `b`, where it asked whether the sum had come out
+below `a`. The answer is the same for every pair, but the new question has no
+sum that wraps, and the provers answer it in each of the seventeen units that
+hold the two functions. No goal of `checked.h` is argued by hand any more: 768
+of 768 are proved.
 
 ---
 
@@ -6359,6 +6367,7 @@ predicted per goal before the annotations are written.
 |----------------|-------|
 | **ID**         | MCDC-001 |
 | **Date**       | 2026-04-14 |
+| **Status update** | 2026-12-31 — `contract_test` is in the coverage run, and `contract.h` is covered whole (VERIFY-402: the note at the end) |
 | **Scope**      | Coverage CI job |
 | **Category**   | Coverage measurement methodology |
 
@@ -6402,6 +6411,17 @@ measurement-surface change, not a coverage change; verify with a
 pre/post per-line condition diff (gcov --conditions --json-format)
 that only covered conditions left and the missed-set is stable, then
 update the aggregate with a dated note.
+
+**`contract.h`'s 0/2 was no artifact (2026-12-31, VERIFY-402).** Each test's row
+had two outcomes of `contract.h` that no test took, and this record and others
+put them down to the checks that the build compiles out. They are a question of
+the default handler's own, whether the violation has a message, in a function
+that every program holds and no test had called: it ends in `abort()`.
+`contract_test.c` calls it now, and leaves by the signal that `abort()` raises.
+And it runs in the coverage job, for it holds in each configuration of the
+header's enforcement matrix, where it had failed in the three without
+`require()`. `contract.h` is at 4 of 4. In a test that breaks no contract the
+outcomes stay untaken, as they should.
 
 ## MCDC-002: API-Unreachable Defensive Branches (slice.h)
 
@@ -6652,6 +6672,7 @@ made such a view by hand from reading through NULL.
 |----------------|-------|
 | **ID**         | MCDC-003 |
 | **Date**       | 2026-05-24 |
+| **Status update** | 2026-12-31 — four of the six are covered, and two are left (VERIFY-402: the note at the end) |
 | **Baseline commit** | f53bddb (Canon-C CI #962) |
 | **Scope**      | arena.h — 6 of 64 condition outcomes (4 unreachable + 2 macro artifact) |
 | **Category**   | Coverage measurement methodology |
@@ -6869,6 +6890,26 @@ zero length. Closing it needs an allocation sequence chosen to land exactly
 on the capacity boundary. Recorded here rather than folded into the ceiling
 so that the ceiling keeps meaning "provably unexecutable".
 
+**Four of the six, and the seventh, covered (2026-12-31, VERIFY-402).**
+
+- *Condition 1* was called impossible in isolation, since with it true the
+  request cannot fit, so that condition 2 is true as well. But in a chain of
+  `||` what follows a true condition is not evaluated, and does not count
+  against it: GCC counts the outcome where condition 1 decides, and it decides
+  for every request that passes what is left of `usize`. The tests make three,
+  after a first allocation. It is the outcome that matters most here: without
+  the question the sum wraps, and the arena gives a pointer for a size that it
+  does not have.
+- *The two "no-op artifacts"* were real conditions. `arena_test.c` defines
+  `CANON_ARENA_DEBUG`, so that the macro is the debug counters, and it asks
+  whether the offset has passed the peak. No test had allocated after a
+  rollback, below the peak, which gives the answer no.
+- *The gap of 2026-07-30* is `arena_free_cbytes` of an arena with no byte left.
+  The test that empties one for `arena_free_bytes` asks it too.
+
+`arena.h` is at 64 of 66. What is left is condition 0 in the two functions, for
+the reason above: an arena has at most 1 GB.
+
 
 ## MCDC-004: Type-Invariant-Unreachable Defensive Arena Subconditions (pool.h)
 
@@ -6876,6 +6917,7 @@ so that the ceiling keeps meaning "provably unexecutable".
 |----------------|-------|
 | **ID**         | MCDC-004 |
 | **Date**       | 2026-05-29 |
+| **Status update** | 2026-12-31 — RETIRED (VERIFY-402): a `Pool` that nobody made takes the six (the note at the end) |
 | **Baseline commit** | b2644ba (Canon-C CI #972) |
 | **Scope**      | pool.h — 6 of 68 condition outcomes (6 unreachable under pool_invariant) |
 | **Category**   | Coverage measurement methodology |
@@ -7129,6 +7171,21 @@ until each is confirmed the same way the original six were. Until then the
 "achievable ceiling" for pool.h should be read as the 62/68 analysis plus an
 un-audited remainder, not as a new pinned ceiling.
 
+**Retired (2026-12-31, VERIFY-402).** A `Pool` that `pool_init` has not made, all
+zero bytes as a static one is, has no arena. The invariant excludes it, so WP,
+which takes the invariant for granted, says nothing of what the functions do
+with it; that a branch is dead under a precondition is no reason not to run it
+where the precondition is broken, and to give nothing there is the check's only
+work. VERIFY-031 made that the rule for `stringbuf.h`, and MCDC-012 had already
+passed a zero `Bitset`. The tests pass a zero `Pool` to each of the eight
+functions that ask, and get no object, a view of nothing, and nothing reset.
+
+And the caveat above was in place. Six of the ten outcomes that were missing
+were not the arena's: `pool_as_cbytes` and `pool_reserved_cbytes` had never
+been asked of a pool in use. The test that compares each with its writable twin
+ran on a pool that had not been made, where both give nothing. It makes one
+now. `pool.h` is at 76 of 76.
+
 
 ## MCDC-005: API-Unreachable Hook-Guard Branch (region.h)
 
@@ -7136,6 +7193,7 @@ un-audited remainder, not as a new pinned ceiling.
 |----------------|-------|
 | **ID**         | MCDC-005 |
 | **Date**       | 2026-06-06 |
+| **Status update** | 2026-12-31 — RETIRED (VERIFY-402): a hook that takes another off the list gives the outcome (the note at the end) |
 | **Baseline commit** | c9172fc (Canon-C CI #992) |
 | **Scope**      | region.h — 1 of 22 condition outcomes (1 unreachable) |
 | **Category**   | Coverage measurement methodology |
@@ -7241,6 +7299,13 @@ outcome, not a residual.
   detail for region.h" step in
   `.github/workflows/cmake-multi-platform.yml`.
 
+**Retired (2026-12-31, VERIFY-402).** The rule that `region_end` asks of a hook
+lets it leave a slot below its own with a null `fn`, and a program has a use
+for that: to take back a hook that is no longer wanted. The test has one that
+does, and `region_end` passes over the slot. Of the two routes in the notes
+above the one that re-opened the `Region` ended with VERIFY-385, whose loop
+reads the count again after each hook. `region.h` is at 24 of 24.
+
 ---
 
 ## MCDC-006: Contract-Violation Panic-Branch Unreachable (option, first Shape-B cover TU)
@@ -7249,6 +7314,7 @@ outcome, not a residual.
 |----------------|-------|
 | **ID**         | MCDC-006 |
 | **Date**       | 2026-06-27 |
+| **Status update** | 2026-12-31 — RETIRED (VERIFY-402): a handler that leaves by `longjmp` takes the branch (the note at the end) |
 | **Baseline commit** | 93bb107 (Canon-C CI #1072) |
 | **Scope**      | `vmacros/coverage/option_cover.c` — 1 of 30 condition outcomes (1 unreachable) |
 | **Category**   | Coverage measurement methodology |
@@ -7377,6 +7443,14 @@ outcome.)
 - Per-line gcov dump: CI artifact via the "Debug: per-line MC/DC detail
   for option (cover TU)" step in
   `.github/workflows/cmake-multi-platform.yml`.
+
+**Retired (2026-12-31, VERIFY-402).** A contract handler must not return, but it
+may leave by `longjmp` (VERIFY-163, VERIFY-385), and then `option_int_expect`
+of None is a call like another. The cover TU installs such a handler for that
+call. The branch was never outside the build: `expect` calls the handler
+itself, and not through `require_msg`. WP's message, that the handler's call
+must be unreachable, is about its model of the handler, a loop without end.
+`option_cover.c` is at 32 of 32, two of them the cover TU's own `if`.
 
 ---
 
@@ -8095,6 +8169,7 @@ explicitly to prevent the upgrade being cited from the wrong stream.
 |----------------|-------|
 | **ID**         | MCDC-012 |
 | **Date**       | 2026-08-27 |
+| **Status update** | 2026-12-31 — J1 to J4 are covered (VERIFY-402: the note at the end) |
 | **Baseline commit** | Canon-C CI #1266 (16d0f0b). Enumerated at #1252; 122/126 measured at #1253; ratcheted to 130/134 at #1265 when VERIFY-020 F2 widened the guards |
 | **Scope**      | `data/bitset.h` — 134 condition outcomes, 130 covered (97.01%), 4 justified |
 | **Category**   | Structural coverage completeness |
@@ -8245,6 +8320,15 @@ command and flags.
 - F2's WP-side statement and its five-goal proof cost: VERIFY-020 F2
   and F5.
 - Prior invariant-dead precedent: `semantics/diag.h` line 293.
+
+**J1 to J4, covered (2026-12-31, VERIFY-402).** The contracts of the three
+searches do not ask for clean padding: `bitset_view` says where the words are
+and how many, and `bitset_pad` is no part of it. What they promise is an index
+below the capacity, or none, and the comparison keeps that promise where a word
+has a bit past the end. A program comes to such a set without going behind the
+API: `bitset_as_bytes` gives it the words to fill, from a file, say. The test
+does that, and each search gives none. The four are not dead by the invariant,
+for the functions do not require it, and `data/bitset.h` is at 138 of 138.
 
 ---
 
@@ -10081,6 +10165,7 @@ exactly on the goals those defects falsify (run 1), then confirm the fixes.
 |----------------|-------|
 | **ID**         | MCDC-015 |
 | **Date**       | 2026-09-29 |
+| **Status update** | 2026-12-31 — J1 is covered (VERIFY-402: the note at the end) |
 | **Baseline commit** | Canon-C CI #1312 (`c9138f4`), before any fix or new test. |
 | **Final commit** | Canon-C CI #1317 (`9f7a9d0`). |
 | **Scope**      | `data/range.h` MC/DC (from `range_test`): 49/60 (81.7%) → 48/52 (92.3%) → 58/62 (93.5%) → **61/62 (98.4%)**. Aggregate 1815/2018 → **1827/2020 (90.4%)**. |
@@ -10126,6 +10211,16 @@ regression tests), which exercises only the functions `extend_from_range`
 calls: that TU reports 16/32. The summary table takes the per-file maximum,
 and the per-line step reads `range_test` — the unit's own tests — as every
 other per-line step does.
+
+### J1, covered (2026-12-31, VERIFY-402)
+
+`range_is_empty` requires a range that can be read, and no more, and its
+contract says what it gives of a step of 0, by the arm that `range_empty`
+mirrors. The range's fields are the program's to set. So a test that sets the
+step to 0 breaks no contract; it holds the function to its own: empty, so that
+a loop over such a range ends. J1 was declined as a way to move a number. What
+it moves is the last line of `range_is_empty`, which nothing ran. `range.h` is
+at 62 of 62.
 
 ---
 
@@ -19530,69 +19625,57 @@ and three blocks are written below:
 | 1 | `typed_cast_align_padding_ensures` | `frama-c-ptr`, `frama-c-memory`, `frama-c-arena`, `frama-c-arena-32`, `frama-c-pool`, `frama-c-region`, `frama-c-vec`, `frama-c-bitset`, `frama-c-priority-queue`, `frama-c-stringbuf`, `frama-c-vec-range`, `frama-c-vec-fmt`, `cc-vec`, `cc-vec_struct` | `align_padding` returns `(0 - n) & (align - 1)` since G16, the residue of `-n` modulo `align` for every `n`, and by the identity the formula, the multiple of `align` in `[n, n + align - 1]` less `n`, is that residue (restated at G14 to G17's close; first read for the body before G16, `align_up(n, align) - n`, which does not wrap under `align_up`'s bound, and whose value is the formula's) |
 | 2 | `typed_cast_ptr_align_padding_nonnull_ensures_part2` | `frama-c-ptr`, `frama-c-memory`, `frama-c-arena`, `frama-c-arena-32`, `frama-c-pool`, `frama-c-region`, `frama-c-vec`, `frama-c-bitset`, `frama-c-priority-queue`, `frama-c-stringbuf`, `frama-c-vec-range`, `frama-c-vec-fmt`, `cc-vec`, `cc-vec_struct` | `\result < align`: the value is `align_padding`'s at `p`'s address, the residue, below `align` by the identity; since G16 `align_padding` has no precondition left to break (restated at G14 to G17's close; first read with the bound: at an address that broke it, the wrap in the body cancelled in `usize`, and the value was the same) |
 
-#### Fixed-width arithmetic stated over unbounded integers (10)
+#### Fixed-width arithmetic stated over unbounded integers (8 — was 10: two proved since VERIFY-399)
 
-Rows 1 and 2 name the goals as `frama-c-checked` pins them, and rows 3 to 8 as
-`frama-c-bitset` does; the other units named pin the same goals modulo the
-prefix.
+Rows 1 to 6 name the goals as `frama-c-bitset` pins them; the other units named
+pin the same goals modulo the prefix.
 
 | # | Goal | Units | Reading |
 |---|---|---|---|
-| 1 | `typed_checked_add_overflow_ensures` | `frama-c-checked`, `frama-c-range`; with `typed_cast_`, `frama-c-ptr`, `frama-c-memory`, `frama-c-arena`, `frama-c-arena-32`, `frama-c-pool`, `frama-c-region`, `frama-c-vec`, `frama-c-bitset`, `frama-c-priority-queue`, `frama-c-stringbuf`, `frama-c-borrow`, `cc-borrow`, `cc-vec`, `cc-vec_struct` | `overflow`: `a + b` reaches 2^N, N the width of `usize`, so the stored sum is `a + b - 2^N`, below `a`, and `*result >= a` is false |
-| 2 | `typed_checked_add_u64_overflow_ensures` | as row 1 | the same, at `u64`, N being 64 |
-| 3 | `typed_cast_bits_clear_ensures` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | `~(1ULL << bit)` is `2^64 - 1 - 2^bit`, which is `0xFFFFFFFFFFFFFFFF ^ 2^bit`, the spec's mask |
-| 4 | `typed_cast_bits_rotl_assert_rte_shift_2` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | `64u - sh` past `sh == 0u`, with `sh = shift & 63`: 1 to 63, a valid count |
-| 5 | `typed_cast_bits_rotr_assert_rte_shift_2` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | the same in `bits_rotr` |
-| 6 | `typed_cast_bits_bswap16_assert_rte_signed_overflow` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | `value << 8`, the `u16` promoted to `int`: at most 65535 × 256 = 16776960, below 2^31 |
-| 7 | `typed_cast_bits_bswap32_ensures` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | each term shifts one masked byte to another byte's place and stays below 2^32, so the C terms are the spec's, with disjoint bits |
-| 8 | `typed_cast_bits_bswap64_ensures` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | the same below 2^64 |
-| 9 | `typed_cast_align_up_ensures` | `frama-c-ptr`, `frama-c-memory`, `frama-c-arena`, `frama-c-arena-32`, `frama-c-pool`, `frama-c-region`, `frama-c-vec`, `frama-c-bitset`, `frama-c-priority-queue`, `frama-c-stringbuf`, `cc-vec`, `cc-vec_struct` | `n + align - 1u` is the formula's sum, wrapping twice to it at `n + align = 2^N`, and `~(align - 1u)` keeps the bits of a value below 2^N that ACSL's `~(align - 1)` keeps |
-| 10 | `typed_cast_align_down_ensures` | as row 9 | `~(align - 1u)` as in row 9, on `n` |
+| 1 | `typed_cast_bits_clear_ensures` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | `~(1ULL << bit)` is `2^64 - 1 - 2^bit`, which is `0xFFFFFFFFFFFFFFFF ^ 2^bit`, the spec's mask |
+| 2 | `typed_cast_bits_rotl_assert_rte_shift_2` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | `64u - sh` past `sh == 0u`, with `sh = shift & 63`: 1 to 63, a valid count |
+| 3 | `typed_cast_bits_rotr_assert_rte_shift_2` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | the same in `bits_rotr` |
+| 4 | `typed_cast_bits_bswap16_assert_rte_signed_overflow` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | `value << 8`, the `u16` promoted to `int`: at most 65535 × 256 = 16776960, below 2^31 |
+| 5 | `typed_cast_bits_bswap32_ensures` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | each term shifts one masked byte to another byte's place and stays below 2^32, so the C terms are the spec's, with disjoint bits |
+| 6 | `typed_cast_bits_bswap64_ensures` | `frama-c-bitset`, `frama-c-hashmap`; `frama-c-bits` with `typed_` | the same below 2^64 |
+| 7 | `typed_cast_align_up_ensures` | `frama-c-ptr`, `frama-c-memory`, `frama-c-arena`, `frama-c-arena-32`, `frama-c-pool`, `frama-c-region`, `frama-c-vec`, `frama-c-bitset`, `frama-c-priority-queue`, `frama-c-stringbuf`, `cc-vec`, `cc-vec_struct` | `n + align - 1u` is the formula's sum, wrapping twice to it at `n + align = 2^N`, and `~(align - 1u)` keeps the bits of a value below 2^N that ACSL's `~(align - 1)` keeps |
+| 8 | `typed_cast_align_down_ensures` | as row 7 | `~(align - 1u)` as in row 7, on `n` |
 
-**Functions affected**: `checked_add`, `checked_add_u64` (checked.h);
-`bits_clear`, `bits_rotl`, `bits_rotr`, `bits_bswap16`, `bits_bswap32`,
-`bits_bswap64` (bits.h, the fallback bodies WP verifies); `align_up`,
-`align_down` (ptr.h).
+**Functions affected**: `bits_clear`, `bits_rotl`, `bits_rotr`, `bits_bswap16`,
+`bits_bswap32`, `bits_bswap64` (bits.h, the fallback bodies WP verifies);
+`align_up`, `align_down` (ptr.h).
 
 **Root cause**: C computes these in a fixed width: unsigned arithmetic wraps
 modulo 2^N, N the type's width (C11 6.2.5p9), `~` complements within the
-promoted type, and a left shift of an unsigned value keeps its low N bits. N
-is 64 for `u64`, and for `usize` 64, or 32 in `frama-c-arena-32`, which pins
-the same names at a 32-bit `usize`. ACSL states the same values over unbounded
+promoted type, and a left shift of an unsigned value keeps its low N bits. N is
+64 for `u64`, and for `usize` 64, or 32 in `frama-c-arena-32`, which pins the
+same names at a 32-bit `usize`. ACSL states the same values over unbounded
 integers. WP writes each C operation over integers with `to_uint64`,
-`to_uint32`, `lnot`, `lsl`, `lsr` and `land`, and each goal asks that a
-wrapped term equal an unbounded one, or that a term built from these be
-bounded, as WP 25 prints them for 64 bits: `bits_clear`'s is
-`land(value, to_uint64(lnot(x)))` against
-`land(value, lxor(18446744073709551615, x))`, `checked_add`'s
-`to_uint64(a + b) < a` under `18446744073709551616 <= a + b`, and the rotation
-checks' `to_uint64(64 - x) <= 63` with `x = land(63, shift)`. The provers do
-not take these steps within 120 s. Verifier-bound: every value is the stated
-one.
+`to_uint32`, `lnot`, `lsl`, `lsr` and `land`, and each goal asks that a wrapped
+term equal an unbounded one, or that a term built from these be bounded, as WP
+25 prints them for 64 bits: `bits_clear`'s is `land(value, to_uint64(lnot(x)))`
+against `land(value, lxor(18446744073709551615, x))`, and the rotation checks'
+`to_uint64(64 - x) <= 63` with `x = land(63, shift)`. The provers do not take
+these steps within 120 s. Verifier-bound: every value is the stated one.
 
 **Manual proof argument**: N is the width of the type an operation runs in, as
-above. In `checked_add`'s and `checked_add_u64`'s `overflow`, `a > MAX - b`
-with `MAX = 2^N - 1`, so `a + b` is at least 2^N and, both being below 2^N,
-below 2^(N+1); the store keeps `a + b - 2^N`, which is below `a` because
-`b < 2^N`, so `*result >= a` is false and the function returns false
-(VERIFY-002's proof, in `docs/verification.md`). For an unsigned `x` of width
-N, `~x` is `2^N - 1 - x`, the all-ones value XOR `x`: with `x = 1ULL << bit`,
-`bit < 64`, that is `bits_clear`'s mask, `0xFFFFFFFFFFFFFFFF ^ x`. With
-`x = align - 1u` it is the mask of `align_up` and `align_down`, whose `&` with
-a value below 2^N keeps the bits that ACSL's `~(align - 1)`, the integer
-`-align`, keeps there: in two's complement over unbounded integers `-align`
-has every bit from `log2(align)` up set, and the N-bit mask every such bit
-below N. `align_up`'s sum: its third precondition gives `n + align <= 2^N`;
-below 2^N nothing wraps, and at 2^N the sum `n + align` wraps to 0 and
-`0 - 1u` to `2^N - 1`, which is `n + align - 1`; the masked value is the
-formula's either way. In `bits_rotl` and `bits_rotr`, `sh = shift & 63` lies
-in 0 to 63, and past `sh == 0u` it is not 0, so `64u - sh` lies in 1 to 63, a
-valid count for a 64-bit shift. In `bits_bswap16`, `value` is promoted to
-`int`, and `value << 8` is at most 65535 × 256 = 16776960, below 2^31. In
-`bits_bswap32` and `bits_bswap64`, each term masks one byte and shifts it to
-another byte's place, so no term reaches 2^32, or 2^64: each C term equals the
-spec's, the terms have disjoint bits, and `|` is associative and commutative,
-so the two values are equal.
+above. For an unsigned `x` of width N, `~x` is `2^N - 1 - x`, the all-ones
+value XOR `x`: with `x = 1ULL << bit`, `bit < 64`, that is `bits_clear`'s mask,
+`0xFFFFFFFFFFFFFFFF ^ x`. With `x = align - 1u` it is the mask of `align_up`
+and `align_down`, whose `&` with a value below 2^N keeps the bits that ACSL's
+`~(align - 1)`, the integer `-align`, keeps there: in two's complement over
+unbounded integers `-align` has every bit from `log2(align)` up set, and the
+N-bit mask every such bit below N. `align_up`'s sum: its third precondition
+gives `n + align <= 2^N`; below 2^N nothing wraps, and at 2^N the sum `n +
+align` wraps to 0 and `0 - 1u` to `2^N - 1`, which is `n + align - 1`; the
+masked value is the formula's either way. In `bits_rotl` and `bits_rotr`, `sh =
+shift & 63` lies in 0 to 63, and past `sh == 0u` it is not 0, so `64u - sh`
+lies in 1 to 63, a valid count for a 64-bit shift. In `bits_bswap16`, `value`
+is promoted to `int`, and `value << 8` is at most 65535 × 256 = 16776960, below
+2^31. In `bits_bswap32` and `bits_bswap64`, each term masks one byte and shifts
+it to another byte's place, so no term reaches 2^32, or 2^64: each C term
+equals the spec's, the terms have disjoint bits, and `|` is associative and
+commutative, so the two values are equal.
 
 *Added at G14 to G17's close (2026-10-17), for `bits_insert`'s `normal` part,
 filed by name under this block:* in ACSL a cast `(u64)x` is `x` modulo 2^64,
@@ -19612,15 +19695,16 @@ result is at most `capacity - 1`, below `capacity`, which is each
 postcondition. WP writes the result as `land(x, capacity - 1)` and does not
 bound it within 120 s.
 
-**Retirement.** ACSL lemmas for the identities, each with a goal of its own,
-or a prover that reasons on bit vectors; neither was tried. A change with its
-own prediction.
+**Retirement.** ACSL lemmas for the identities, each with a goal of its own, or
+a prover that reasons on bit vectors; neither was tried. A change with its own
+prediction. `checked.h`'s two, once rows 1 and 2, went another way: the code
+asks a question that does not wrap (VERIFY-399, VERIFY-002).
 
-**Proved in Coq (2026-11-07, VERIFY-061).** Rows 3 to 8, and the insert goal
+**Proved in Coq (2026-11-07, VERIFY-061).** Rows 1 to 6, and the insert goal
 filed under this block, are proved in Coq as `frama-c-bits` states them, at
 x86_64 and at the nine machine models (`12 · Coq: bits.h`, enforced). Their
 `typed_cast_` copies are not proved there, because the proofs are for WP's
-Typed model; nor are rows 1, 2, 9 and 10. Every goal stays pinned where it
+Typed model; nor are rows 7 and 8. Every goal stays pinned where it
 is, and this block argues it for the automatic provers' runs.
 
 #### The SWAR population count's range (1)

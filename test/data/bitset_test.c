@@ -630,21 +630,8 @@ static void test_uninitialised_bitset(void)
  *     unequal capacities, so the loop was never entered — it was also the
  *     file's ONLY uncovered LINE (bitset.h:792, 99.28% of 139).
  *
- * The four outcomes NOT driven here are the `(x < bs->capacity) ? x : NPOS`
- * FALSE legs in find_first / find_next (x2) / find_last. Those fire only if a
- * set bit is found at an index >= capacity, which the PADDING INVARIANT
- * forbids: bits at [capacity, word_count*64) are always zero, so bits_ctz /
- * bits_clz can never report one. They are defensive branches, dead by
- * invariant, and reaching them would require writing bs.words[] directly
- * behind the API to assert behaviour the library does not promise. They take
- * justification rows (MCDC-012 J1-J4), not a test.
- *
- * Note the cross-stream symmetry worth recording in VERIFY-020: the SAME gap
- * appears in the proof stream as the bitset_pad ==> bitset_pad_meaning
- * manual-proof obligation. Coverage cannot reach these branches because the
- * invariant forbids it; WP cannot prove them redundant because pad_meaning is
- * not machine-checked. One fact, two instruments. diag.h line 293 is the
- * existing "invariant-dead" precedent. */
+ * The false legs of `(x < bs->capacity) ? x : NPOS` in the three searches are
+ * test_find_with_bits_past_the_end's. */
 static void test_mcdc_residual_legs(void)
 {
     /* (1) prev >= capacity, first guard */
@@ -677,6 +664,25 @@ static void test_mcdc_residual_legs(void)
         EXPECT(!bitset_test(&wide, 150));     /* tail word zeroed         */
         EXPECT(bitset_count(&wide) == 1);
     }
+}
+
+/* A set's words can come from elsewhere, through bitset_as_bytes(), with bits
+ * set past its capacity, which no function of its own sets. Each search still
+ * gives a bit of the set or none, as its contract says (MCDC-012). */
+static void test_find_with_bits_past_the_end(void)
+{
+    static const u64 past[BITSET_WORD_COUNT(70)] = {0u, (u64)1 << 6u};   /* bit 70 */
+    u64     words[BITSET_WORD_COUNT(70)];
+    Bitset  bs;
+    bytes_t b;
+    bitset_init(&bs, words, 70);
+    b = bitset_as_bytes(&bs);
+    EXPECT(b.len == sizeof past);
+    mem_copy(b.ptr, past, sizeof past);
+    EXPECT(bitset_find_first(&bs)    == BITSET_NPOS);
+    EXPECT(bitset_find_next(&bs, 3)  == BITSET_NPOS);    /* from the word before */
+    EXPECT(bitset_find_next(&bs, 64) == BITSET_NPOS);    /* from the word itself */
+    EXPECT(bitset_find_last(&bs)     == BITSET_NPOS);
 }
 
 /* A larger set that shares the last word may have bits there past the smaller
@@ -754,6 +760,7 @@ int main(void)
     test_word_boundary();
     test_uninitialised_bitset();
     test_mcdc_residual_legs();
+    test_find_with_bits_past_the_end();
     test_f1_capacity_overflow_guard();
 
     test_or_with_a_larger_set();

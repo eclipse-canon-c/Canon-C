@@ -82,6 +82,13 @@ Shape-B macro module rather than an in-place header.
 > branches, no test had cut one, and `slice.h` is covered whole. That WP had
 > proved them unreachable was a wrong reading of a proof that says what the
 > functions give there.
+>
+> **And of the dominant category little is left (2026-12-31, VERIFY-402).** Of the
+> five entries of the "cross-stream complement" above, only MCDC-003 keeps an
+> outcome, two of its six. MCDC-004's, MCDC-005's and MCDC-006's are covered, and
+> so are MCDC-012's four and MCDC-015's one: none was dead. What stands of the
+> shape is an assertion that WP proves false on the path itself, as MCDC-008 and
+> MCDC-009 have; an argument from what a whole proof does not list is not one.
 
 ---
 

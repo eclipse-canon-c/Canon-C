@@ -55,7 +55,8 @@
  *   - eq : (None,None), (Some,Some-equal), (Some,Some-unequal),
  *          (Some,None) AND (None,Some) — covers both guards and the eq call
  *   - replace / take : from Some AND from None
- *   - some / none / is_some / is_none / unwrap / expect-on-Some : trivially
+ *   - expect : Some AND None, whose violation a handler leaves by longjmp
+ *   - some / none / is_some / is_none / unwrap-on-Some : trivially
  *
  * The helper functions and the value choices mirror option_test.c on purpose:
  * the goal is to reproduce the same branch exercise, only stamped to a file
@@ -75,6 +76,8 @@
 
 #include "semantics/option/option.h"
 
+#include <setjmp.h>
+
 CANON_OPTION(int)
 
 /* ── Helpers (mirror option_test.c) ──────────────────────────────────────── */
@@ -82,7 +85,6 @@ CANON_OPTION(int)
 static int  double_it(int x)     { return x * 2; }
 static int  add(int a, int b)    { return a + b; }
 static bool is_even(int x)       { return (x % 2) == 0; }
-static bool is_positive(int x)   { return x > 0; }
 static bool int_eq(int a, int b) { return a == b; }
 
 static option_int half_if_even(int x)
@@ -97,6 +99,14 @@ static option_int always_none(void) { return option_int_none(); }
 /* Sink so the compiler cannot dead-strip the calls under -O / NDEBUG.
  * volatile guarantees every result is observed, keeping all branches live. */
 static volatile int g_sink;
+
+/* expect() on None ends in the contract handler, which may leave by longjmp. */
+static jmp_buf g_back;
+static void leave(const char* file, int line, const char* func, const char* expr, const char* msg)
+{
+    (void)file; (void)line; (void)func; (void)expr; (void)msg;
+    longjmp(g_back, 1);
+}
 
 static void observe_opt(option_int o)
 {
@@ -120,10 +130,13 @@ int main(void)
     observe_opt(some);
     observe_opt(none);
 
-    /* unwrap / expect on Some (None path is a panic; not exercised — it is
-     * the contract-violation branch, not an MC/DC condition under NO_REQUIRE) */
+    /* unwrap / expect on Some; expect on None, which is a contract violation in
+     * every build. unwrap's is require_msg's, compiled out by CANON_NO_REQUIRE */
     g_sink = option_int_unwrap(some);
     g_sink = option_int_expect(some, "cover: must be present");
+    contract_set_handler(leave);
+    if (setjmp(g_back) == 0) { g_sink = option_int_expect(option_int_none(), "cover: none"); }
+    contract_set_handler(NULL);
 
     /* map — Some (calls f) and None (skips f): covers has_value ? : */
     g_sink = (int)option_int_is_some(option_int_map(some, double_it));
@@ -150,7 +163,7 @@ int main(void)
     g_sink = (int)option_int_is_some(option_int_filter(option_int_some(3),
                                                        is_even));      /* T&&F */
     g_sink = (int)option_int_is_some(option_int_filter(none,
-                                                       is_positive));  /* F&&_ */
+                                                       is_even));      /* F&&_ */
 
     /* combine_with — drives BOTH operands of (o1.has_value && o2.has_value)
      * and the both-Some branch that actually calls combine */

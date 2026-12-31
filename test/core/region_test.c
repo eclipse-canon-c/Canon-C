@@ -294,6 +294,27 @@ static void test_register_returns_false_when_full(void)
     region_end(&r);
 }
 
+/* A hook may take one below it off the list, by a null fn, as region.h's rule
+ * of a hook says: region_end() passes over it. */
+static void hook_drops_the_one_below(void* ctx)
+{
+    Region* const r = (Region*)ctx;
+    r->cleanups[r->num_hooks - 1u].fn = NULL;
+}
+
+static void test_hook_drops_the_one_below(void)
+{
+    static Region r;
+    g_hook_count = 0;
+    region_begin(&r);
+    EXPECT(region_register(&r, hook_record, (void*)(uintptr_t)1));
+    EXPECT(region_register(&r, hook_record, (void*)(uintptr_t)2));
+    EXPECT(region_register(&r, hook_drops_the_one_below, &r));
+    region_end(&r);
+    EXPECT(g_hook_count == 1 && g_hook_order[0] == 1);
+    EXPECT(!region_is_open(&r) && region_hook_count(&r) == 0);
+}
+
 static void test_hook_ctx_null_ok(void)
 {
     Region r;
@@ -787,6 +808,7 @@ int main(void)
     test_hooks_cleared_after_end();
     test_register_returns_false_when_full();
     test_hook_ctx_null_ok();
+    test_hook_drops_the_one_below();
     test_hooks_run_before_arena_reset();
     test_hook_can_alloc_from_arena();
 

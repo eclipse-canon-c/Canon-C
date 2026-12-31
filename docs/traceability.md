@@ -54,8 +54,8 @@
 | **Tool**           | gcov-14 --conditions (MC/DC) + lcov (branch)                |
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
-| **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out four, so runs 59: `contract_test`, the two integration guards and `hashmap_multi_test`; 14 cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover`, since VERIFY-374 `fold_cover` and `algo_typed_cover`, and since VERIFY-382 `dynvec_cover`, `smallvec_cover`, `typed_cover` and `callsite_cover` |
-| **Results**        | MC/DC 2814 / 2884 (97.6%), lines 3998 / 4028, functions 1032 / 1035, branches 2303 / 2363: the table under "Results", below |
+| **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out three, so runs 60: the two integration guards and `hashmap_multi_test`; 14 cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover`, since VERIFY-374 `fold_cover` and `algo_typed_cover`, and since VERIFY-382 `dynvec_cover`, `smallvec_cover`, `typed_cover` and `callsite_cover` |
+| **Results**        | MC/DC 2855 / 2886 (98.9%), lines 4024 / 4032, functions 1034 / 1035, branches 2341 / 2365: the table under "Results", below |
 
 > **Note (2026-12-29, VERIFY-382): what had no measure has one.** Until now the
 > table by file said nothing of the conditions of seven macros that make
@@ -286,10 +286,17 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 99.3%      | 3998       | 4028       |
-| Functions  | 99.7%      | 1032       | 1035       |
-| Branches   | 97.5%      | 2303       | 2363       |
-| MC/DC      | 97.6%      | 2814       | 2884       |
+| Lines      | 99.8%      | 4024       | 4032       |
+| Functions  | 99.9%      | 1034       | 1035       |
+| Branches   | 99.0%      | 2341       | 2365       |
+| MC/DC      | 98.9%      | 2855       | 2886       |
+
+> **Brought up to VERIFY-402's change, 2026-12-31.** Eight rows move, and seven of
+> them leave the table below: 39 outcomes that no test had taken, most of them
+> argued here as out of reach. Each is taken now, by a call that keeps its
+> function's contract, or by one that a check exists to refuse. `option_cover.c`
+> has two outcomes more, of its own `if`. Measured with the job's steps; its next
+> run confirms it.
 
 > **Brought up to VERIFY-400's change, 2026-12-31.** One row moves, `slice.h`
 > 54 / 58 → 72 / 72: the five functions of a read-only view bring 14 outcomes,
@@ -517,64 +524,9 @@
 > cover TU adding equally to numerator and denominator) and confirmed exactly;
 > the other three were not derivable that way and are transcribed.
 
-arena.h's MC/DC contribution at 89.4% (59/66 post-API-001; 90.6% (58/64)
-when this was written) is the achievable
-ceiling under the documented MCDC-003 unreachability — see the
-"Headers at their documented MC/DC ceiling" prose below. The
-contribution increased from 57/64 (89.1%) to 58/64 (90.6%) at the
-arena.h baseline because CI #962 closed the previously-missing
-`arena_try_alloc_aligned` line 510 outcome (the compound-return
-`out != NULL && p != NULL` false branch) by adding
-`test_try_alloc_aligned_failure` to `test/core/arena_test.c`,
-mirroring the non-aligned `arena_try_alloc` test that already
-covered line 485. The 6 remaining missed outcomes
-on arena.h are documented in MCDC-003: 4 overflow-guard subconditions
-that are structurally unreachable under `arena_invariant +
-CANON_ARENA_MAX_SIZE = CANON_GB`, plus 2 release-build macro no-op
-artifacts on `arena_debug_update_` calls (the same gcov-14
-instrumentation behavior documented in MCDC-001's `contract.h 0/2`
-pattern).
-
-memory.h's MC/DC contribution rose from 82.0% (105/128) at the
-pre-Phase-1 baseline to 88.3% (113/128) at the Phase-1+ACSL baseline.
-The 8-outcome improvement comes from the `mem_alloc_array_checked`
-refactor — extracting the previously-inlined arithmetic into a
-verified primitive function exposes the overflow-detection branches
-(via `checked_mul`) directly to the test suite, where 3 dedicated
-overflow tests in `test_mem_alloc_array_*` exercise the
-fallback-and-error paths that were previously dead-coded inside the
-macro expansion. The 15 remaining missed outcomes are defensive
-`require_msg` checks under `-DCANON_NO_REQUIRE`, the same coverage
-methodology pattern documented in MCDC-001.
-
-pool.h's MC/DC contribution reached 62/68 (91.2%) at its baseline (68/78 =
-87.2% post-API-001, see the 2026-07-30 note above), the
-achievable ceiling under MCDC-004. The four wave-1 gap-closure tests
-(b2644ba / CI #972) moved pool.h from 55/68 to 61/68, and
-`test_init_arena_alloc_fails_after_guard` (98de378 / CI #974) closed the
-line-309 reachable gap to reach 62/68 — the gcov dump confirms line 309 at
-2/2 condition outcomes. The 6 remaining missed outcomes on pool.h are the
-`!pool->arena` defensive subconditions documented in MCDC-004, unreachable
-under `pool_invariant`.
-
-option_cover.c's MC/DC contribution is 96.7% (29/30) at this baseline, the
-achievable ceiling under MCDC-006 and the first Shape-B (macro-templated)
-module to enter the per-file table. option's combinator conditions live in
-`IMPL_OPTION_*` macro bodies; measured through `option_test.c` they are
-attributed to a `/test/` path and filtered out, so
-`vmacros/coverage/option_cover.c` re-instantiates `CANON_OPTION(int)` outside
-`test/` to give them a surviving home (see `docs/vmacros.md`). Of
-option_cover.c's 30 condition outcomes, 26 are the generated `option_int_*`
-combinator conditions and 4 are the cover driver's own scaffolding
-(`half_if_even`'s even-check and `observe_opt`'s `get`-result branch, both
-covered); the single miss is the FALSE side of `option_int_expect`'s
-`has_value` guard — the panic-on-absent contract-violation branch, not
-exercised under `-DCANON_NO_REQUIRE` and cross-confirmed unreachable by WP
-(VERIFY-014). Adding the cover TU to the coverage build also brings its
-scaffolding functions and lines into the project denominators: function
-coverage moves to 99.5% (546/549) — the one new uncovered function is the
-`is_positive` helper, reachable only via the `filter` F&&_ short-circuit so
-its body never runs — and the project MC/DC aggregate to 86.2% (1443/1674).
+Of `arena.h`, `memory.h`, `pool.h` and `option_cover.c` this page said here, until
+VERIFY-402, that they had reached their ceilings, at 64, 128, 68 and 30
+outcomes. They had not: all but two of `arena.h`'s are covered now.
 
 The result module's MC/DC contribution is 100% (28/28) at this
 baseline — the first Shape-B module with a **clean audit** (MCDC-007;
@@ -663,8 +615,9 @@ and bswap instead of compiler builtins.
 
 **CANON_NO_REQUIRE** (added 2026-04-14): Compiles `require_msg()` to
 `((void)0)`, removing NULL-check branches that ACSL `requires \valid(result)`
-has already proved unreachable under Frama-C. contract_test is excluded
-from the coverage build for the same reason.
+has already proved unreachable under Frama-C. contract_test was left out of
+the coverage run for that until VERIFY-402; it holds in every configuration of
+`contract.h` now, and runs.
 
 **Shape-B cover TUs** (added 2026-06-27; second TU 2026-07-03, the last four
 2026-12-29): The coverage build compiles the macro modules' cover translation
@@ -719,58 +672,56 @@ conditions, and should not be read as per-header coverage gaps.
 ### MC/DC by file
 
 Every file that has a condition the coverage build compiles, as
-`tools/coverage/pins.txt` holds them (VERIFY-382): 57 files, 35 of them with
+`tools/coverage/pins.txt` holds them (VERIFY-382): 57 files, 42 of them with
 every outcome covered. A macro's conditions are in the file that uses it, a
 cover TU of `vmacros/coverage/` or, for result, its driver.
 
 | file | covered | outcomes | missed |
 |------|--------:|---------:|-------:|
-| `core/primitives/contract.h` | 2 | 4 | 2 |
 | `core/primitives/lifetime.h` | 1 | 2 | 1 |
 | `vmacros/coverage/stack_cover.c` | 5 | 6 | 1 |
-| `core/pool.h` | 66 | 76 | 10 |
-| `core/memory.h` | 111 | 126 | 15 |
-| `core/arena.h` | 59 | 66 | 7 |
 | `vmacros/coverage/vec_range_cover.c` | 38 | 42 | 4 |
 | `vmacros/coverage/array_cover.c` | 43 | 46 | 3 |
 | `util/str/str_join.h` | 43 | 46 | 3 |
 | `semantics/borrow.h` | 36 | 38 | 2 |
 | `util/file.h` | 42 | 44 | 2 |
-| `core/region.h` | 23 | 24 | 1 |
 | `util/str/str_split.h` | 46 | 48 | 2 |
-| `vmacros/coverage/option_cover.c` | 29 | 30 | 1 |
-| `data/bitset.h` | 134 | 138 | 4 |
+| `core/arena.h` | 64 | 66 | 2 |
 | `semantics/diag.h` | 86 | 88 | 2 |
 | `util/str/str.h` | 49 | 50 | 1 |
 | `data/hashmap/hashmap_impl.h` | 94 | 96 | 2 |
 | `vmacros/coverage/vec_cover.c` | 157 | 160 | 3 |
-| `data/range.h` | 61 | 62 | 1 |
 | `data/stringbuf.h` | 136 | 138 | 2 |
 | `data/priority_queue.h` | 81 | 82 | 1 |
 
 Covered whole: `algo/any_all/any_all_impl.h` (8), `algo/filter/filter_impl.h`
 (12), `algo/find/find_impl.h` (10), `algo/map/map_impl.h` (4),
 `algo/reverse/reverse_impl.h` (12), `algo/search/search_impl.h` (20),
-`algo/sort/sort_impl.h` (40), `algo/unique/unique_impl.h` (8),
-`core/primitives/bits.h` (52), `core/primitives/checked.h` (92),
-`core/primitives/compare.h` (8), `core/primitives/ptr.h` (42),
-`core/primitives/saturating.h` (190), `core/slice.h` (72),
-`data/convenience/dynstring.h` (124),
+`algo/sort/sort_impl.h` (40), `algo/unique/unique_impl.h` (8), `core/memory.h`
+(126), `core/pool.h` (76), `core/primitives/bits.h` (52),
+`core/primitives/checked.h` (92), `core/primitives/compare.h` (8),
+`core/primitives/contract.h` (4), `core/primitives/ptr.h` (42),
+`core/primitives/saturating.h` (190), `core/region.h` (24), `core/slice.h`
+(72), `data/bitset.h` (138), `data/convenience/dynstring.h` (124),
 `data/hashmap/hashmap_fmt.h` (18), `data/hashmap/hashmap_range.h` (16),
-`semantics/error.h` (4), `util/crc.h` (30), `util/log/log.h` (20),
-`util/parse.h` (64), `util/random.h` (28), `util/stopwatch.h` (2),
-`util/str/intern.h` (24), `util/str/str_view.h` (22),
+`data/range.h` (62), `semantics/error.h` (4), `util/crc.h` (30),
+`util/log/log.h` (20), `util/parse.h` (64), `util/random.h` (28),
+`util/stopwatch.h` (2), `util/str/intern.h` (24), `util/str/str_view.h` (22),
 `vmacros/coverage/algo_typed_cover.c` (56), `vmacros/coverage/callsite_cover.c`
 (50), `vmacros/coverage/deque_cover.c` (82), `vmacros/coverage/dynvec_cover.c`
-(120), `vmacros/coverage/fold_cover.c` (14), `vmacros/coverage/result_cover.c`
-(6), `vmacros/coverage/smallvec_cover.c` (100),
-`vmacros/coverage/typed_cover.c` (74), `vmacros/coverage/vec_fmt_cover.c` (26),
+(120), `vmacros/coverage/fold_cover.c` (14), `vmacros/coverage/option_cover.c`
+(32), `vmacros/coverage/result_cover.c` (6),
+`vmacros/coverage/smallvec_cover.c` (100), `vmacros/coverage/typed_cover.c`
+(74), `vmacros/coverage/vec_fmt_cover.c` (26),
 `vmacros/vdrivers/result_verify.h` (22).
 
 Each miss of the table is argued in the record that the pins name beside it,
-and most of them below. Not counted: the checks themselves, `require`'s and
-`ensure`'s, which this build compiles out and `contract_test.c` tests; and the
-alignment macros', which the compiler decides.
+and most of them below. An outcome is tested where a program's calls can take
+it, each contract kept, and where a check has no other work than to refuse what
+its contract excludes (VERIFY-031); what is left is what neither gives. Not
+counted: the checks themselves, `require`'s and `ensure`'s, which this build
+compiles out and `contract_test.c` tests; and the alignment macros', which the
+compiler decides.
 
 ### Notable per-header results
 
@@ -781,7 +732,8 @@ Headers at 100% MC/DC:
 `stopwatch.h` (`time.h` until VERIFY-143), `map_impl.h`, `filter_impl.h`, `find_impl.h`, `reverse_impl.h`,
 `search_impl.h`, `any_all_impl.h`, `unique_impl.h`, `sort_impl.h`,
 `random.h`, `log.h` and `intern.h` (VERIFY-372), `dynstring.h`
-(VERIFY-382), and `slice.h` (VERIFY-400)
+(VERIFY-382), `slice.h` (VERIFY-400), and `contract.h`, `memory.h`, `pool.h`,
+`region.h`, `bitset.h` and `range.h` (VERIFY-402)
 
 The `checked.h` 100% MC/DC result holds at the new 96/96 condition-outcome
 denominator (up from 64/64) following the addition of 12 division and
@@ -810,95 +762,10 @@ by methodology):
   (`alloc_join_lengths_that_wrap`). In `cstr_alloc_join` the buffer has the
   size computed for it, so the join into it fits.
 
-- **memory.h: 88.1% (111/126; 88.3%, 113/128, at its baseline)** — the
-  ceiling under the
-  `-DCANON_NO_REQUIRE` methodology documented in MCDC-001. The 15
-  missed outcomes are defensive `require_msg` checks at the entry of
-  alignment, allocation, and copy functions; ACSL `requires` clauses
-  provide the static guarantee these checks enforce at runtime, so
-  the coverage build removes them and the WP proof discharges the
-  same precondition obligations statically. memory.h does not add a
-  new MCDC-002-style deviation — its bytes_t/cbytes_t variants
-  inherit slice.h's `bytes_invariant`, so the analogous `!ptr`
-  branches are discharged by the inherited type invariant rather
-  than re-introducing public-API-unreachable code.
-
-- **arena.h: 89.4% (59/66 post-API-001; 90.6% (58/64) before)** — the
-  ceiling under MCDC-003 plus one un-closed new outcome. The 6
-  missed outcomes split into two categories: 4 structurally
-  unreachable overflow-guard subconditions in `arena_alloc` (line
-  346) and `arena_alloc_aligned` (line 401), and 2 release-build
-  macro no-op artifacts on `arena_debug_update_` calls (lines 356
-  and 411). The overflow-guard cond 0 (`offset > CANON_USIZE_MAX -
-  pad`) is unreachable because `arena_invariant` bounds `capacity`
-  by `CANON_ARENA_MAX_SIZE = CANON_GB = 2^30` (from sizes.h) and
-  `pad <= 15`; cond 1 (`offset + pad > CANON_USIZE_MAX - size`) is
-  mathematically unreachable while cond 2 (the only reachable
-  subcondition) is false, regardless of the constant. WP discharges
-  arena_invariant preservation across all alloc paths, providing the
-  substrate fact that establishes cond 0's unreachability — the
-  cross-stream evidence pattern follows MCDC-002. The 2 macro-artifact
-  outcomes are gcov-14 instrumentation behavior on no-op
-  preprocessor expansion (same pattern as the `contract.h 0/2`
-  entry visible in every test row); not real conditions, not closeable
-  by tests. The new `test_try_alloc_aligned_failure` test added at
-  CI #962 closed the previous 7th outcome — a real test gap on
-  `arena_try_alloc_aligned` line 510 — by exercising the compound
-  return when `p == NULL` but `out != NULL`. arena.h's MC/DC
-  contribution moved from 89.1% (57/64) to 90.6% (58/64) at this
-  baseline; the 6 remaining outcomes are the documented ceiling and
-  not counted as a coverage regression.
-
-- **pool.h: 86.8% (66/76 since VERIFY-385, whose `pool_reset` allocates no
-  more; 87.2% (68/78) post-API-001; 91.2% (62/68) before)** — the
-  ceiling under MCDC-004 plus four un-audited new outcomes. The 6
-  missed outcomes are all the same shape: the `!pool->arena` middle
-  subcondition of the defensive `if (!pool || !pool->arena || ...)`
-  early return in `pool_get` (line 435), `pool_get_const` (464),
-  `pool_as_bytes` (541), `pool_reserved_bytes` (557), `pool_reset`
-  (597), and `pool_reset_secure` (644). Each is unreachable under
-  `pool_invariant`, which entails `arena_invariant(pool->arena)` — a
-  valid pool always has a valid arena, and no public path constructs a
-  pool with `pool != \null && pool->arena == \null`, so the
-  `!pool->arena`-true outcome cannot fire. WP discharges these
-  branches as unreachable (placing them in its `Unreachable` count,
-  not the residual list); gcov measures 62/68 because it instruments
-  the source rather than the proof — the two evidence streams
-  complement each other, the same cross-stream pattern as MCDC-002 and
-  MCDC-003. pool.h's contribution rose from 61/68 (89.7%) at the
-  four-test b2644ba baseline to 62/68 (91.2%) at CI #974 (98de378),
-  which added `test_init_arena_alloc_fails_after_guard` to close the
-  line-309 reachable gap — a genuine test gap (arena_alloc can fail
-  after pool_init's coarse `arena_remaining` guard passes, because
-  arena_remaining returns raw `capacity - offset` without the
-  alignment pad), not an unreachability. The 6 remaining outcomes are
-  the documented ceiling and not counted as a coverage regression.
-
-- **region.h: 95.8% (23/24; 95.5% (21/22) before VERIFY-386)** — the ceiling under MCDC-005. The single
-  missed outcome is the `!h->fn` FALSE branch of the hook guard in
-  `region_end` (line 496), unreachable because `region_register`
-  enforces `fn != NULL` and the dispatch loop visits only filled slots,
-  so every dispatched hook has a non-NULL `fn`. WP discharges the
-  no-NULL-hook property; gcov measures 21/22 because it instruments the
-  source rather than the proof — the same cross-stream pattern as
-  MCDC-002/003/004. region.h's WP run (VERIFY-011, enforced) carries
-  112 residuals, 19 of them on `region_end`'s opaque-hook dispatch
-  (the verification boundary documented in OWN-003), distinct from this
-  guard branch. The 1 missed outcome is the documented ceiling and not
-  counted as a coverage regression.
-
-  **Corrected 2026-10-20 (VERIFY-039 G19 and G20).** No clause states that
-  every slot below the count holds a hook, nor the no-NULL-hook property, so
-  WP discharges nothing here, and a hook may leave a slot below its own with a
-  null `fn`, as one that re-opens its own `Region` does. Calls that each meet
-  their contracts reach the guard's false side
-  (`tools/probes/verify-039/p_region_arena.c`, its fifth and sixth cases), and
-  both stay within the contracts since G20's repair: 21/22 is the tests'
-  ceiling, not the API's. region.h's WP run carries 39 residuals since
-  642ad8a (37 since VERIFY-385, 4 of them its own), 6 of them its own, and its 23 own goals before it were not all a
-  verification boundary: seventeen did not hold for every admitted call,
-  fourteen of `region_end`'s 19 and three of category 2's four, as the note on
-  region.h's baseline below says.
+- **arena.h: 97.0% (64/66)** — the ceiling under MCDC-003. The two are one
+  question, in `arena_alloc` and in `arena_alloc_aligned`: whether the offset
+  and the padding after it pass `usize`. An arena has at most
+  `CANON_ARENA_MAX_SIZE` bytes, 1 GB, so they never do.
 
 - **borrow.h: 94.7% (36/38)** — the ceiling under MCDC-008. The 2
   missed outcomes are the NULL-true sides of the one-NULL guard in
@@ -942,25 +809,10 @@ by methodology):
   complementary-evidence pattern, now spanning three kinds of
   unreachability argument.
 
-- **option_cover.c: 96.7% (29/30)** — the ceiling under MCDC-006, and
-  the first Shape-B (macro-templated) module to appear in the per-file
-  table. option's combinator conditions live in `IMPL_OPTION_*` macro
-  bodies; measured through `option_test.c` they are attributed to a
-  `/test/` path and filtered out, so `vmacros/coverage/option_cover.c`
-  re-instantiates `CANON_OPTION(int)` outside `test/` to give them a
-  surviving home (see `docs/vmacros.md`). The 30 outcomes are 26
-  generated `option_int_*` combinator conditions plus 4 cover-driver
-  scaffolding conditions (`half_if_even`'s even-check and `observe_opt`'s
-  `get`-result branch, both covered); the single miss is the FALSE side
-  of `option_int_expect`'s `has_value` guard — the panic-on-absent
-  contract-violation branch, not exercised under `-DCANON_NO_REQUIRE`
-  and cross-confirmed unreachable by WP, which reports `expect`'s handler
-  call as a non-terminating recursive call that "must be unreachable"
-  (VERIFY-014). Unlike MCDC-002/003/004/005, the unreachability source
-  is the panic handler's non-termination, not a type or construction
-  invariant — the same family as the `contract.h 0/2` artifact
-  (MCDC-001). The 1 missed outcome is the documented ceiling and not
-  counted as a coverage regression.
+- **option (via `option_cover`): 100% (32/32 since VERIFY-402; 29/30 before)**
+  — the first Shape-B module in the per-file table (MCDC-006). The outcome that
+  was left is `option_int_expect` of None, which ends in the contract handler:
+  the cover TU has one that leaves by `longjmp` now, as a program's may.
 
 - **result (via `result_cover`): 100% (28/28)** — the first Shape-B
   module with a clean audit (MCDC-007): no unreachable outcome exists.
@@ -1010,13 +862,6 @@ by methodology):
   closure, not a regression). The 3 missed outcomes are the
   documented ceiling and not counted as a coverage regression.
 
-- **bitset.h: 97.1% (134/138)** since VERIFY-040 round 2's early return in
-  `bitset_assign`, whose four outcomes are covered; 97.0% (130/134) before
-  it — the ceiling under MCDC-012. The 4
-  remaining outcomes are the justification rows recorded there; the
-  prover-load-bearing `bitset_pad` disjunct (VERIFY-020) means that file
-  must not be "simplified" to move this figure.
-
 - **lifetime.h: 50.0% (1/2)** — the ceiling under MCDC-013. The single
   uncovered outcome is the `REGION_ID_STATIC` guard's TRUE leg in the token
   generator, platform-dead on the CI runner, and since OWN-004 past 2^32 calls
@@ -1031,12 +876,11 @@ by methodology):
   rename then made one leg unreachable and the measurement followed the
   code.
 
-- **range.h: 98.4% (61/62)** — the ceiling under MCDC-015. The single
-  uncovered outcome is J1, `range_is_empty`'s `step < 0` FALSE leg, i.e.
-  `step == 0`, which `range_make` never produces. The suite that reached
-  81.7% at baseline passed on source with three wide-range defects (F1, F2a,
-  F2b) and a downstream buffer overflow (F5): MC/DC measures outcomes
-  reached, not input regions sampled, and both questions had to be asked.
+- **range.h: 100% (62/62 since VERIFY-402; 61/62 before)** — the suite that
+  reached 81.7% at the baseline passed on source with three wide-range defects
+  (F1, F2a, F2b) and a downstream buffer overflow (F5): MC/DC measures outcomes
+  reached, not input regions sampled, and both questions had to be asked
+  (MCDC-015).
 
 - **vec_fmt.h: 100% (26/26)**, measured from `vmacros/coverage/vec_fmt_cover.c`
   (MCDC-018), as predicted before the TU was written. The tests in
@@ -2090,8 +1934,14 @@ the previous baseline.
 > does not stand. The four checks of the pointer are reached by a view of
 > nothing, `{NULL, 0}`, which the type's invariant admits, and the tests cut one
 > now: `slice.h` is at 72 of 72. WP proves what the four functions give there; it
-> never proved that nothing gets there. MCDC-002 is retired. The examples after
-> it are of outcomes that no value reaches.
+> never proved that nothing gets there. MCDC-002 is retired.
+>
+> **And so with four more (2026-12-31, VERIFY-402).** `pool.h`'s six are taken by a
+> `Pool` that nobody made, `region.h`'s one by a hook that takes another off the
+> list, `option`'s by a handler that leaves by `longjmp`, and four of `arena.h`'s
+> six by a size near `usize`'s greatest and by an allocation after a rollback.
+> None was dead, and what is said below of a second stream that proves them so
+> does not stand. Of `arena.h` two outcomes are left, for the reason given.
 
 slice.h's MC/DC ceiling at 93.1% (54/58 since VERIFY-039 G17; 92.6%,
 50/54, before) and slice.h's WP discharge

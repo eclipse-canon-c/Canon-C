@@ -192,6 +192,12 @@ static void test_empty_ranges(void)
     EXPECT(range_is_empty(&r));
     EXPECT(range_len(&r) == 0);
 
+    /* a step of 0, which range_make() does not give: empty, so that a loop ends */
+    r = range_make(3, 7, 1);
+    r.step = 0;
+    EXPECT(range_is_empty(&r));
+    EXPECT(!range_has_next(&r));
+
     /* NULL */
     EXPECT(range_is_empty(NULL));
     EXPECT(!range_has_next(NULL));

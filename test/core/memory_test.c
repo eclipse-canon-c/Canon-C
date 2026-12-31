@@ -531,6 +531,14 @@ static void test_move_null_safe(void)
     EXPECT(1);
 }
 
+static void test_move_zero_size(void)
+{
+    u8 src[8] = {1,2,3,4,5,6,7,8};
+    u8 dst[8] = {0};
+    mem_move(dst, src, 0);
+    EXPECT(dst[0] == 0);
+}
+
 /* ── mem_zero ────────────────────────────────────────────────────────────── */
 
 static void test_zero_fills(void)
@@ -573,6 +581,13 @@ static void test_set_null_safe(void)
     EXPECT(1);
 }
 
+static void test_set_zero_size(void)
+{
+    u8 buf[8] = {0};
+    mem_set(buf, 0xFF, 0);
+    EXPECT(buf[0] == 0);
+}
+
 /* ── mem_secure_zero ─────────────────────────────────────────────────────── */
 
 static void test_secure_zero_fills(void)
@@ -588,6 +603,13 @@ static void test_secure_zero_null_safe(void)
 {
     mem_secure_zero(NULL, 8);
     EXPECT(1);
+}
+
+static void test_secure_zero_zero_size(void)
+{
+    u8 buf[8] = {0xAB, 0, 0, 0, 0, 0, 0, 0};
+    mem_secure_zero(buf, 0);
+    EXPECT(buf[0] == 0xAB);
 }
 
 /* ── mem_compare ─────────────────────────────────────────────────────────── */
@@ -923,13 +945,40 @@ static void test_equal_bytes_one_null_empty(void)
     EXPECT(mem_equal_bytes(b, a));
 }
 
+/* A view of nothing on either side, {NULL, 0} or a pointer with no length:
+ * nothing is copied, moved or filled, and the count is 0. */
+static void test_bytes_of_nothing(void)
+{
+    static const u8 four[4] = {1, 2, 3, 4};
+    u8              buf[4]  = {9, 9, 9, 9};
+    const bytes_t   all     = bytes_from(buf, 4);
+    const bytes_t   no_len  = bytes_from(buf, 0);
+    const cbytes_t  src     = cbytes_from(four, 4);
+    EXPECT(mem_copy_bytes(bytes_empty(), src)          == 0u);
+    EXPECT(mem_copy_bytes(all, cbytes_empty())         == 0u);
+    EXPECT(mem_copy_bytes(all, cbytes_from(four, 0))   == 0u);
+    EXPECT(mem_move_bytes(bytes_empty(), src)          == 0u);
+    EXPECT(mem_move_bytes(all, cbytes_empty())         == 0u);
+    EXPECT(mem_move_bytes(all, cbytes_from(four, 0))   == 0u);
+    mem_zero_bytes(bytes_empty());
+    mem_zero_bytes(no_len);
+    mem_set_bytes(bytes_empty(), 0x5A);
+    mem_set_bytes(no_len, 0x5A);
+#ifdef CANON_NO_REQUIRE    /* a contract violation; where none is asked, 0 and nothing written */
+    EXPECT(mem_copy_bytes(bytes_from(buf, 3), src)     == 0u);
+    EXPECT(mem_move_bytes(bytes_from(buf, 3), src)     == 0u);
+#endif
+    EXPECT(buf[0] == 9 && buf[1] == 9 && buf[2] == 9 && buf[3] == 9);
+    EXPECT(mem_equal_bytes(cbytes_from(four, 0), cbytes_from(buf, 0)));
+}
+
 /* MC/DC for mem_equal_bytes branches:
  *   (1) a.len != b.len → false
  *   (2) a.ptr == b.ptr → true
  *   (3a) !a.ptr && b.ptr non-NULL: true if the length is 0
  *        (test_equal_bytes_one_null_empty), false otherwise (below)
  *   (3b) !b.ptr && a.ptr non-NULL: the same
- *   (4) both empty (already covered)
+ *   (4) both empty, at two buffers (test_bytes_of_nothing)
  *   (5) memcmp path
  *
  * The (3a) and (3b) cases construct malformed cbytes_t by direct
@@ -1209,6 +1258,7 @@ int main(void)
     test_move_overlapping_forward();
     test_move_overlapping_backward();
     test_move_null_safe();
+    test_move_zero_size();
 
     /* mem_zero */
     test_zero_fills();
@@ -1218,10 +1268,12 @@ int main(void)
     /* mem_set */
     test_set_fills();
     test_set_null_safe();
+    test_set_zero_size();
 
     /* mem_secure_zero */
     test_secure_zero_fills();
     test_secure_zero_null_safe();
+    test_secure_zero_zero_size();
 
     /* mem_compare */
     test_compare_equal();
@@ -1272,6 +1324,7 @@ int main(void)
     test_equal_bytes_different_lengths();
     test_equal_bytes_both_empty();
     test_equal_bytes_one_null_empty();
+    test_bytes_of_nothing();
     test_equal_bytes_mcdc();
     test_is_zero_bytes_true();
     test_is_zero_bytes_false();

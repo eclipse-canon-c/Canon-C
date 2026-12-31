@@ -530,6 +530,20 @@ static void test_arena_buffer_bytes(void)
     EXPECT(b.len == BUF_SIZE);
 }
 
+/* A size that wraps when the offset is added, to one that would fit: refused,
+ * and the arena is as it was. */
+static void test_alloc_size_that_wraps(void)
+{
+    usize used;
+    setup();
+    EXPECT(arena_alloc(&g_arena, 8) != NULL);
+    used = arena_used(&g_arena);
+    EXPECT(arena_alloc(&g_arena, CANON_USIZE_MAX)             == NULL);
+    EXPECT(arena_alloc(&g_arena, CANON_USIZE_MAX - 7u)        == NULL);
+    EXPECT(arena_alloc_aligned(&g_arena, CANON_USIZE_MAX, 8u) == NULL);
+    EXPECT(arena_used(&g_arena) == used);
+}
+
 static void test_arena_free_bytes(void)
 {
     setup();
@@ -565,6 +579,9 @@ static void test_free_bytes_when_exhausted(void)
     bytes_t f = arena_free_bytes(&a);
     EXPECT(f.ptr == NULL);
     EXPECT(f.len == 0);
+    cbytes_t c = arena_free_cbytes(&a);
+    EXPECT(c.ptr == NULL);
+    EXPECT(c.len == 0);
 }
 
 /* ── typed macros ────────────────────────────────────────────────────────── */
@@ -738,6 +755,9 @@ static void test_debug_peak(void)
     EXPECT(after_second >= after_first + 64);
     arena_reset_to(&g_arena, m);
     EXPECT(g_arena.peak == after_second);
+    EXPECT(arena_alloc(&g_arena, 8) != NULL);              /* below the peak: it stays */
+    EXPECT(arena_alloc_aligned(&g_arena, 8, 8) != NULL);
+    EXPECT(g_arena.peak == after_second);
 }
 
 static void test_debug_reset_clears_stats(void)
@@ -862,14 +882,14 @@ static void test_arena_cbytes_accessors(void)
     EXPECT(arena_buffer_cbytes(ca).len == arena_buffer_bytes(&g_arena).len);
     EXPECT(arena_free_cbytes(ca).len   == arena_free_bytes(&g_arena).len);
 
-    /* Exhausted arena drives the offset >= capacity branch. */
+    /* One filled as far as eight bytes at a time go: test_free_bytes_when_exhausted
+     * has one with no byte left. */
     {
         static u8 full_buf[64];
         Arena full;
         arena_init(&full, full_buf, sizeof full_buf);
         while (arena_alloc(&full, 8u) != NULL) { /* fill */ }
-        /* Exact exhaustion is allocator-dependent; assert the read-only twin
-           agrees with the mutable form, which exercises the same branch. */
+        EXPECT(arena_free_cbytes(&full).ptr == arena_free_bytes(&full).ptr);
         EXPECT(arena_free_cbytes(&full).len == arena_free_bytes(&full).len);
     }
 }
@@ -950,6 +970,7 @@ int main(void)
     test_arena_as_bytes();
     test_arena_cbytes_accessors();
     test_arena_buffer_bytes();
+    test_alloc_size_that_wraps();
     test_arena_free_bytes();
     test_arena_free_bytes_when_full();
     test_free_bytes_when_exhausted();

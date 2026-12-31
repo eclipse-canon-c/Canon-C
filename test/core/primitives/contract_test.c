@@ -42,6 +42,7 @@
  *   unreachable_msg()— fires with correct message
  *   panic()          — always fires, correct message
  *   contract_set_handler() — custom handler is called; NULL restores default
+ *   the default handler    — ends in abort(), and so does a handler that returns
  *   static_require() — compile-time; tested via static_require(1 == 1, ...)
  *
  * Portability note
@@ -87,6 +88,25 @@ static int g_fail = 0;
                     __FILE__, __LINE__, #expr);                     \
         }                                                           \
     } while (0)
+
+/* What this build asks: the rows of contract.h's enforcement matrix. Where a
+ * check is compiled out, a condition that does not hold fires nothing. */
+#ifdef CANON_NO_REQUIRE
+    #define REQUIRE_ON 0
+#else
+    #define REQUIRE_ON 1
+#endif
+#if defined(CANON_STRICT)
+    #define ENSURE_ON 1
+#elif defined(NDEBUG)
+    #define ENSURE_ON 0
+#else
+    #define ENSURE_ON REQUIRE_ON
+#endif
+
+/* A check fired where this build has it, and then with this to say. */
+#define EXPECT_FIRED(on)      EXPECT(_cap_fired == (on))
+#define EXPECT_SAID(on, expr) EXPECT(!(on) || (expr))
 
 /* =========================================================================
  * Capture handler
@@ -175,27 +195,27 @@ static void test_require(void) {
 
     /* False condition — must fire */
     FIRES(require(0));
-    EXPECT(_cap_fired == 1);
+    EXPECT_FIRED(REQUIRE_ON);
 
     FIRES(require(1 == 2));
-    EXPECT(_cap_fired == 1);
+    EXPECT_FIRED(REQUIRE_ON);
 
     /* expr string is captured (not NULL) */
     FIRES(require(0 == 1));
-    EXPECT(_cap_fired == 1);
-    EXPECT(_cap_expr[0] != '\0');
+    EXPECT_FIRED(REQUIRE_ON);
+    EXPECT_SAID(REQUIRE_ON, _cap_expr[0] != '\0');
 
     /* msg is NULL for require() (no message variant) */
     FIRES(require(0));
-    EXPECT(_cap_fired == 1);
+    EXPECT_FIRED(REQUIRE_ON);
     EXPECT(_cap_msg[0] == '\0');  /* handler received NULL → stored as "" */
 
     /* file and func are populated */
     FIRES(require(0));
-    EXPECT(_cap_fired == 1);
-    EXPECT(_cap_file[0] != '\0');
-    EXPECT(_cap_func[0] != '\0');
-    EXPECT(_cap_line > 0);
+    EXPECT_FIRED(REQUIRE_ON);
+    EXPECT_SAID(REQUIRE_ON, _cap_file[0] != '\0');
+    EXPECT_SAID(REQUIRE_ON, _cap_func[0] != '\0');
+    EXPECT_SAID(REQUIRE_ON, _cap_line > 0);
 
     contract_set_handler(_capture_handler);  /* ensure still installed */
 }
@@ -213,16 +233,16 @@ static void test_require_msg(void) {
 
     /* False condition — must fire with correct message */
     FIRES(require_msg(0, "sentinel_message"));
-    EXPECT(_cap_fired == 1);
-    EXPECT(strcmp(_cap_msg, "sentinel_message") == 0);
+    EXPECT_FIRED(REQUIRE_ON);
+    EXPECT_SAID(REQUIRE_ON, strcmp(_cap_msg, "sentinel_message") == 0);
 
     FIRES(require_msg(1 == 2, "another message"));
-    EXPECT(_cap_fired == 1);
-    EXPECT(strcmp(_cap_msg, "another message") == 0);
+    EXPECT_FIRED(REQUIRE_ON);
+    EXPECT_SAID(REQUIRE_ON, strcmp(_cap_msg, "another message") == 0);
 
     /* expr string is not empty */
     FIRES(require_msg(0, "check expr"));
-    EXPECT(_cap_expr[0] != '\0');
+    EXPECT_SAID(REQUIRE_ON, _cap_expr[0] != '\0');
 
     contract_set_handler(_capture_handler);
 }
@@ -231,40 +251,21 @@ static void test_require_msg(void) {
  * ensure() tests
  *
  * ensure() is debug-only. In a Release build (NDEBUG defined without
- * CANON_STRICT) it compiles away completely. We test what is observable
- * in the current build configuration.
+ * CANON_STRICT) it compiles away completely, and in a debug build it is
+ * require(): on, but for CANON_NO_REQUIRE.
  * ====================================================================== */
 
 static void test_ensure(void) {
     contract_set_handler(_capture_handler);
 
-#if defined(CANON_STRICT)
-    /* CANON_STRICT: ensure is always-on */
     SILENT(ensure(1 == 1));
     EXPECT(_cap_fired == 0);
 
     FIRES(ensure(0));
-    EXPECT(_cap_fired == 1);
+    EXPECT_FIRED(ENSURE_ON);
 
     FIRES(ensure(1 == 2));
-    EXPECT(_cap_fired == 1);
-
-#elif defined(NDEBUG)
-    /* Release build without CANON_STRICT: ensure compiles to no-op */
-    FIRES(ensure(0));   /* even (0) must NOT fire */
-    EXPECT(_cap_fired == 0);
-
-#else
-    /* Debug build: ensure behaves like require */
-    SILENT(ensure(1 == 1));
-    EXPECT(_cap_fired == 0);
-
-    FIRES(ensure(0));
-    EXPECT(_cap_fired == 1);
-
-    FIRES(ensure(1 == 2));
-    EXPECT(_cap_fired == 1);
-#endif
+    EXPECT_FIRED(ENSURE_ON);
 
     contract_set_handler(_capture_handler);
 }
@@ -276,26 +277,12 @@ static void test_ensure(void) {
 static void test_ensure_msg(void) {
     contract_set_handler(_capture_handler);
 
-#if defined(CANON_STRICT)
     SILENT(ensure_msg(1 == 1, "no fire"));
     EXPECT(_cap_fired == 0);
 
-    FIRES(ensure_msg(0, "strict_ensure_msg"));
-    EXPECT(_cap_fired == 1);
-    EXPECT(strcmp(_cap_msg, "strict_ensure_msg") == 0);
-
-#elif defined(NDEBUG)
-    FIRES(ensure_msg(0, "release_ensure_msg"));
-    EXPECT(_cap_fired == 0);  /* no-op in release */
-
-#else
-    SILENT(ensure_msg(1 == 1, "no fire"));
-    EXPECT(_cap_fired == 0);
-
-    FIRES(ensure_msg(0, "debug_ensure_msg"));
-    EXPECT(_cap_fired == 1);
-    EXPECT(strcmp(_cap_msg, "debug_ensure_msg") == 0);
-#endif
+    FIRES(ensure_msg(0, "ensure_msg_sentinel"));
+    EXPECT_FIRED(ENSURE_ON);
+    EXPECT_SAID(ENSURE_ON, strcmp(_cap_msg, "ensure_msg_sentinel") == 0);
 
     contract_set_handler(_capture_handler);
 }
@@ -426,10 +413,8 @@ static void test_set_handler(void) {
     EXPECT(_custom_called == 1);
     EXPECT(strcmp(_custom_msg, "custom_handler_test") == 0);
 
-    /* Passing NULL restores default handler.
-     * We can't easily test that abort() is called, but we can verify
-     * the handler pointer changes back from our custom one by installing
-     * the capture handler again and confirming it works. */
+    /* Passing NULL restores the default handler, which test_ends_in_abort()
+     * calls; and one installed after it is called again. */
     contract_set_handler(NULL);
     contract_set_handler(_capture_handler);
 
@@ -444,10 +429,64 @@ static void test_set_handler(void) {
     if (setjmp(_cap_jmp) == 0) {
         require(0);
     }
-    EXPECT(_custom_called == 1);
+    EXPECT(_custom_called == REQUIRE_ON);
 
     contract_set_handler(_capture_handler);
 }
+
+/* =========================================================================
+ * What ends the program: the default handler, and abort() behind a handler
+ * that returns
+ *
+ * abort() raises SIGABRT, and a function that signal() set for it may leave by
+ * longjmp, which brings the test back. Not on a board, whose library may have
+ * no signals, nor on Windows, whose debug library stops abort() at a dialog.
+ * ====================================================================== */
+
+#if defined(__unix__) || defined(__APPLE__)
+#include <signal.h>
+
+static volatile sig_atomic_t _aborted = 0;
+
+static void _on_abort(int signum)
+{
+    (void)signum;
+    _aborted = 1;
+    longjmp(_cap_jmp, 1);
+}
+
+static void _returning_handler(
+    const char* file, int line, const char* func,
+    const char* expr, const char* msg)
+{
+    (void)file; (void)line; (void)func; (void)expr; (void)msg;
+}
+
+/* ABORTS(stmt): 1 if stmt ends in abort(). signal() may set a function for one
+ * signal only, so it is called each time. */
+#define ABORTS(stmt)                                            \
+    do {                                                        \
+        _aborted = 0;                                           \
+        (void)signal(SIGABRT, _on_abort);                       \
+        if (setjmp(_cap_jmp) == 0) { stmt; }                    \
+        (void)signal(SIGABRT, SIG_DFL);                         \
+        EXPECT(_aborted == 1);                                  \
+    } while (0)
+
+static void test_ends_in_abort(void) {
+    /* The default handler, with a message and with none: it prints both ways */
+    contract_set_handler(NULL);
+    ABORTS(contract_default_handler("a_file.c", 7, "a_function", "x > 0", "a message"));
+    ABORTS(contract_default_handler("a_file.c", 7, "a_function", "x > 0", NULL));
+    ABORTS(panic("after the default handler"));
+
+    /* A handler must not return; one that does is stopped */
+    contract_set_handler(_returning_handler);
+    ABORTS(panic("after a handler that returns"));
+
+    contract_set_handler(_capture_handler);
+}
+#endif
 
 /* =========================================================================
  * Diagnostic fields — file, line, func correctness
@@ -472,11 +511,10 @@ static void test_diagnostic_fields(void) {
     if (setjmp(_cap_jmp) == 0) {
         line_a = __LINE__; require(0);  /* same line so __LINE__ matches */
     }
-    EXPECT(_cap_fired == 1);
-    EXPECT(_cap_line == line_a);
-    EXPECT(strstr(_cap_file, "contract_test") != NULL ||
-           strstr(_cap_file, "contract_test.c") != NULL);
-    EXPECT(_cap_func[0] != '\0');
+    EXPECT_FIRED(REQUIRE_ON);
+    EXPECT_SAID(REQUIRE_ON, _cap_line == line_a);
+    EXPECT_SAID(REQUIRE_ON, strstr(_cap_file, "contract_test") != NULL);
+    EXPECT_SAID(REQUIRE_ON, _cap_func[0] != '\0');
 
     /* panic() — verify line number is captured */
     _cap_reset();
@@ -529,13 +567,13 @@ static void test_static_require(void) {
 static void test_require_fires_in_release(void) {
     contract_set_handler(_capture_handler);
 
-    /* require() must always fire regardless of NDEBUG */
+    /* require() fires whatever NDEBUG says: only CANON_NO_REQUIRE takes it out */
     FIRES(require(0));
-    EXPECT(_cap_fired == 1);
+    EXPECT_FIRED(REQUIRE_ON);
 
     FIRES(require_msg(0, "require_in_release"));
-    EXPECT(_cap_fired == 1);
-    EXPECT(strcmp(_cap_msg, "require_in_release") == 0);
+    EXPECT_FIRED(REQUIRE_ON);
+    EXPECT_SAID(REQUIRE_ON, strcmp(_cap_msg, "require_in_release") == 0);
 
     contract_set_handler(_capture_handler);
 }
@@ -553,6 +591,9 @@ int main(void) {
     test_unreachable_msg();
     test_panic();
     test_set_handler();
+#if defined(__unix__) || defined(__APPLE__)
+    test_ends_in_abort();
+#endif
     test_diagnostic_fields();
     test_static_require();
     test_require_fires_in_release();

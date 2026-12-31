@@ -3211,7 +3211,7 @@ since VERIFY-400 (`410 / 418` since VERIFY-396; `390 / 398` since VERIFY-039 G14
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-model Typed+Cast -wp-split -wp-timeout 120` |
 | **CI enforcement**     | Yes — 2829/2872 with 43 named goals expected (2823/2866 before VERIFY-023; set unchanged) |
-| **MC/DC coverage**     | 88.1% (111/126 condition outcomes; 88.3%, 113/128, at its baseline) |
+| **MC/DC coverage**     | 100% (126/126 condition outcomes since VERIFY-402; 88.1%, 111/126, before) |
 | **CI artifact**        | `wp-proof-memory` (full per-goal breakdown)     |
 
 > **Note (2026-10-30, VERIFY-047 W1).** The predicate `is_aligned_addr`,
@@ -3504,13 +3504,12 @@ memory.h's bytes_t/cbytes_t variants (`mem_copy_bytes`,
 `mem_move_bytes`, `mem_zero_bytes`, `mem_set_bytes`,
 `mem_equal_bytes`, `mem_is_zero_bytes`, `mem_secure_zero_bytes`)
 inherit slice.h's `bytes_t` invariant rather than introducing new
-public {ptr, len} types. The defensive `!ptr` checks in these
-functions are guarded by `bytes_invariant`, which slice.h already
-discharged under WP. memory.h does not introduce a new MCDC-002-style
-deviation; the analogous defensive branches are discharged by the
-inherited type invariant. memory.h's MC/DC ceiling (88.3%) reflects
-the `-DCANON_NO_REQUIRE` infrastructure removal (same as in
-checked.h, ptr.h, and slice.h), not API-unreachable defensive code.
+public {ptr, len} types. Their checks of the pointer and the length are for
+a view of nothing, `{NULL, 0}` or a pointer with no length, which the
+invariant admits, and the contracts say what each function gives there: this
+section had them out of reach until VERIFY-402. The tests pass such a view on
+either side, and a size of 0, and memory.h is covered whole, with no
+deviation of its own.
 
 ### WP memory model note
 
@@ -3611,7 +3610,7 @@ G18, `2829 / 2872` with 43 at VERIFY-023, `2823 / 2866` before it).
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-model Typed+Cast -wp-split -wp-timeout 120` |
 | **CI enforcement**     | Yes — 3444/3527 with 83 named goals expected (3430/3521 and 91 before VERIFY-023 closed 8 misattributed residuals; see the reading note in VERIFY-009) |
-| **MC/DC coverage**     | 89.4% (59/66 condition outcomes — see MCDC-003, 2026-07-30 note) |
+| **MC/DC coverage**     | 97.0% (64/66 condition outcomes since VERIFY-402; 89.4%, 59/66, before — see MCDC-003) |
 | **Line coverage**      | 100% (97/97)                                    |
 | **CI artifact**        | `wp-proof-arena` (full per-goal breakdown)      |
 
@@ -3702,9 +3701,8 @@ functions carry the 46 own residuals across cats 2a/2b/2c/2d.
 
 - **Invariant preservation**: WP proves `arena_invariant` is preserved
   by every public function that modifies the arena. This is the
-  substrate fact MCDC-003 leans on to establish the structural
-  unreachability of `arena_alloc`'s and `arena_alloc_aligned`'s line
-  346/401 overflow-guard subconditions (cond 0 and cond 1).
+  substrate fact MCDC-003 leans on to argue that the offset and its
+  padding never pass `usize` in `arena_alloc` and `arena_alloc_aligned`.
 
 - **Pointer validity on allocation results**: When `arena_alloc`
   succeeds, the returned pointer satisfies
@@ -3814,6 +3812,11 @@ forward-implication trace from VERIFY-006's empty `nonnull` behaviors
 to arena.h cats 2a/2c/2d: see VERIFY-009 in `docs/deviations.md`.
 
 ### MCDC-003 cross-reference (no closure check in this wrapper)
+
+> **Correction (2026-12-31, VERIFY-402).** Two of the six are out of reach, not
+> six. The second question of the guard is taken by a request for nearly all of
+> `usize`, and the two "macro artifacts" were the debug counter's own question,
+> which an allocation after a rollback answers with no. `arena.h` is at 64 of 66.
 
 MCDC-003 documents 6 of arena.h's 64 condition outcomes as
 unreachable: 4 overflow-guard subconditions in arena_alloc /
@@ -3957,7 +3960,7 @@ residuals table); the 48 own goals split across cats 2a (8) / 2b (26)
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-model Typed+Cast -wp-split -wp-timeout 120` |
 | **CI enforcement**     | Yes — 3914/4009 with 95 named goals expected (3884/4003 and 119 before VERIFY-023 closed 24 misattributed residuals; see the reading note in VERIFY-010) |
-| **MC/DC coverage**     | 86.8% (66/76 condition outcomes — see MCDC-004, 2026-07-30 note) |
+| **MC/DC coverage**     | 100% (76/76 condition outcomes since VERIFY-402; 86.8%, 66/76, before — see MCDC-004) |
 | **Line coverage**      | 100% (74/74)                                    |
 | **CI artifact**        | `wp-proof-pool` (full per-goal breakdown)       |
 
@@ -4161,6 +4164,10 @@ inheritance trace: see VERIFY-010 in `docs/deviations.md`. The CI artifact
 
 ### MCDC-004 cross-reference (no closure check in this wrapper)
 
+> **Correction (2026-12-31, VERIFY-402).** A `Pool` that `pool_init` has not made
+> has no arena, and that is what the check is for. The contracts exclude it, so
+> no proof says anything of it; the tests pass one, and `pool.h` is at 76 of 76.
+
 MCDC-004 documents 6 of pool.h's 68 condition outcomes as unreachable: the
 `!pool->arena` middle subcondition of the defensive `if (!pool || !pool->arena
 || ...)` guard in `pool_get` (435), `pool_get_const` (464), `pool_as_bytes`
@@ -4274,7 +4281,7 @@ inherited-residuals table); the 24 own goals split across cats 2a (5) / 2b (6)
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-model Typed+Cast -wp-split -wp-timeout 120` |
 | **CI enforcement**     | Yes — 3592/3698 with 106 named goals expected (3578/3692 and 114 before VERIFY-023; the 8 closed are arena's, inherited) |
-| **MC/DC coverage**     | 95.8% (23/24 condition outcomes — see MCDC-005) |
+| **MC/DC coverage**     | 100% (24/24 condition outcomes since VERIFY-402; 95.8%, 23/24, before — see MCDC-005) |
 | **Line coverage**      | 100% (45/45)                                    |
 | **CI artifact**        | `wp-proof-region` (full per-goal breakdown)     |
 
@@ -4470,6 +4477,9 @@ filled slots. 95.5% (21/22) is the achievable ceiling. See MCDC-005.
 > (`tools/probes/verify-039/p_region_arena.c`, its fifth and sixth cases), and
 > both stay within the contracts since 642ad8a. No goal states the outcome
 > dead. 21/22 is the tests' ceiling, not the API's.
+>
+> **Covered (2026-12-31, VERIFY-402).** The test has a hook that takes the one below
+> it off the list, and `region.h` is at 24 of 24.
 
 ### WP memory model note
 
@@ -4713,7 +4723,7 @@ before VERIFY-173).
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120` (default Typed model) |
 | **CI enforcement**     | Yes — 189/223 with 34 named goals expected (enforced as of CI #1067) |
-| **MC/DC coverage**     | 96.7% (29/30 condition outcomes — see MCDC-006) |
+| **MC/DC coverage**     | 100% (32/32 condition outcomes since VERIFY-402; 96.7%, 29/30, before — see MCDC-006) |
 | **CI artifact**        | `wp-proof-option` (full per-goal breakdown)     |
 
 > **Correction (2026-10-20, VERIFY-039 G11 and G14).** The table and the
@@ -4846,6 +4856,11 @@ in `docs/deviations.md`.
 
 ### MCDC-006 cross-reference
 
+> **Correction (2026-12-31, VERIFY-402).** The branch is reachable in every build: a
+> contract handler may leave by `longjmp`, and the cover TU has one that does.
+> `option_cover.c` is at 32 of 32. WP's message says what its model of a handler
+> is, a loop without end, not that nothing gets there.
+
 option's single uncovered MC/DC outcome — `option_int_expect`'s
 `has_value` FALSE (panic-on-absent) branch — is cross-confirmed by this
 run: WP reports `Missing decreases clause on recursive function
@@ -4879,7 +4894,7 @@ template; see `docs/vmacros.md`.
 
 - **`-DCANON_NO_REQUIRE`**: compiles `require_msg` runtime checks away;
   ACSL `requires` clauses provide the static guarantees. (The `expect`
-  panic path, removed by this flag, is the MCDC-006 uncovered branch.)
+  panic path is no `require_msg` and stays: MCDC-006.)
 - **`-DNDEBUG`**: standard release-mode flag.
 
 ### Reproduction
@@ -5971,7 +5986,7 @@ it is wired as `.github/workflows/f4-control.yml`
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast` |
 | **CI enforcement**     | Yes — pinned `4845 / 5008` + zero Failed/Invalid/Stepout + exact count 163 + by-name roll-call over all 163 (set equality, both directions). **Gate wired at CI #1285**: until then the step computed the verdict but could not fail the build (VERIFY-020 reading note). |
-| **MC/DC coverage**     | 97.1% (134/138 condition outcomes since VERIFY-040 round 2; 130/134 before — see MCDC-012) |
+| **MC/DC coverage**     | 100% (138/138 condition outcomes since VERIFY-402; 97.1%, 134/138, before — see MCDC-012) |
 | **CI artifact**        | `wp-proof-bitset` (full per-goal breakdown)     |
 | **Job runtime**        | ~2h50m                                          |
 
@@ -6300,7 +6315,7 @@ MCDC-014.
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed` |
 | **CI enforcement**     | Yes — pinned `2611 / 2647` + zero Failed/Invalid + exact count 36 + by-name roll-call (set equality) |
-| **MC/DC coverage**     | 98.39% (61/62 condition outcomes, 1 justified — see MCDC-015) |
+| **MC/DC coverage**     | 100% (62/62 condition outcomes since VERIFY-402; 98.39%, 61/62, before — see MCDC-015) |
 | **CI artifact**        | `wp-proof-range`                                |
 | **Job runtime**        | ~30 min                                          |
 

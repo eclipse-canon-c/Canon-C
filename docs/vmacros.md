@@ -159,7 +159,7 @@ that gives the Shape-B conditions a home gcov keeps. Because it lives under
 attributed to `vmacros/coverage/<module>_cover.c`, which the pipeline's
 exclusions do **not** delete; and because it *runs* the functions, gcov records
 real outcomes instead of `0/N`. `option_cover.c` is the first realized instance:
-it measures 96.7% (29/30) at CI #1072 (MCDC-006).
+it measured 96.7% (29/30) at CI #1072, and all 32 since VERIFY-402 (MCDC-006).
 
 **This is not a second source of truth.** `<module>_cover.c` `#include`s the
 driver, which instantiates the **real shipped macros**. It is a second *caller*
@@ -187,10 +187,9 @@ int main(void) {
 
 (Often derivable by stripping the `EXPECT` harness out of the existing
 `_test.c`. The shipped `option_cover.c` follows exactly this shape, plus a few
-scaffolding helpers — `half_if_even`, `observe_opt`, `is_positive` — to toggle
-the combinator predicates; those helpers contribute 4 of the file's 30 condition
-outcomes and are why the per-file split is 26 generated + 4 scaffolding. See
-MCDC-006.)
+scaffolding helpers — `half_if_even`, `observe_opt`, and a contract handler that
+leaves by `longjmp` — to toggle the combinator predicates; the scaffolding has 6 of
+the file's 32 condition outcomes, and the other 26 are generated. See MCDC-006.)
 
 ### Where the recovered conditions land (attribution nuance)
 
@@ -271,7 +270,7 @@ own, `algo_typed_cover.c`.
 
 | Driver            | Verifies module     | Shape          | Cover TU (MC/DC)                    |
 |-------------------|---------------------|----------------|-------------------------------------|
-| `option_verify.h` | `semantics/option/` | B (confirmed)  | ✅ `vmacros/coverage/option_cover.c` (landed, 96.7%, MCDC-006) |
+| `option_verify.h` | `semantics/option/` | B (confirmed)  | ✅ `vmacros/coverage/option_cover.c` (landed, 100%, 32/32 since VERIFY-402, MCDC-006) |
 | `result_verify.h` | `semantics/result/` | B (confirmed)  | ✅ `vmacros/coverage/result_cover.c` (landed, 100%, 28/28, MCDC-007) |
 
 ### data/ (9)
@@ -280,13 +279,13 @@ own, `algo_typed_cover.c`.
 |---------------------|------------------|------------------|---------------------------------|
 | `vec_verify.h`      | `data/vec/`      | B (confirmed)    | ✅ `vmacros/coverage/vec_cover.c` (landed, 98.1%, 157/160 since VERIFY-062, 155/158 before, MCDC-010) |
 | `deque_verify.h`    | `data/deque/`    | B (confirmed)    | ✅ `vmacros/coverage/deque_cover.c` (landed, 100%, 82/82, MCDC-011) |
-| `bitset_verify.h`   | `data/bitset.h`  | **Interposition** — see below | — not a cover TU; `bitset.h` is measured directly (134/138 since VERIFY-040 round 2, 130/134 before, MCDC-012) |
+| `bitset_verify.h`   | `data/bitset.h`  | **Interposition** — see below | — not a cover TU; `bitset.h` is measured directly (138/138 since VERIFY-402, MCDC-012) |
 | `vec_range_verify.h` | `data/vec/vec_range.h` | B, in-place under `-CC` | ✅ `vmacros/coverage/vec_range_cover.c` (90.5%, 38/42, MCDC-017) |
 | `vec_fmt_verify.h`  | `data/vec/vec_fmt.h` | B, in-place under `-CC` | ✅ `vmacros/coverage/vec_fmt_cover.c` (100%, 26/26, MCDC-018) |
 | `stack_verify.h`    | `data/stack.h`   | B, in-place under `-CC` | ✅ `vmacros/coverage/stack_cover.c` (5/6, MCDC-019; the miss is dead) |
 | `array_verify.h`    | `data/array.h`   | B, in-place under `-CC` | ✅ `vmacros/coverage/array_cover.c` (43/46, MCDC-020; the three misses are dead; 42/46 until VERIFY-087) |
 | `hashmap_verify.h`  | `data/hashmap/`  | A (confirmed)    | — measured in place via `hashmap_test.c` (`hashmap_impl.h` 94/96 since VERIFY-356, MCDC-021; 65/92 at first); since VERIFY-054 the table also has `hashmap_range.h` and `hashmap_fmt.h`, which no test built before, and which the driver does not include |
-| `range_verify.h`    | `data/range.h`   | **Interposition**, as bitset: it supplies a contracted `option_isize` (VERIFY-028 F3) | — not a cover TU; `range.h` is measured directly (61/62, MCDC-015) |
+| `range_verify.h`    | `data/range.h`   | **Interposition**, as bitset: it supplies a contracted `option_isize` (VERIFY-028 F3) | — not a cover TU; `range.h` is measured directly (62/62 since VERIFY-402, MCDC-015) |
 
 #### A third kind of driver: interposition (bitset, VERIFY-020)
 
@@ -698,10 +697,9 @@ conditions are genuinely lost to the `/test/` exclusion, the cheaper one-line
 pattern is the correct fix.
 
 `vmacros/coverage/option_cover.c` was built on that basis and measures **96.7%
-(29/30)** at CI #1072 — MCDC-006. The single miss is `option_int_expect`'s
-panic-on-absent branch, unreachable under `-DCANON_NO_REQUIRE` and
-cross-confirmed by WP (which reports the handler call as a non-terminating
-recursive call that "must be unreachable"). The 30 outcomes split as **26
+(29/30)** at CI #1072 — MCDC-006. The single miss was `option_int_expect`'s
+panic-on-absent branch, which a handler that leaves by `longjmp` takes since
+VERIFY-402. The 30 outcomes split as **26
 generated `option_int_*` conditions + 4 cover-driver scaffolding conditions**
 (`half_if_even`'s even-check and `observe_opt`'s `get`-result branch).
 
@@ -789,7 +787,7 @@ routing alone.
 
 | Module   | Driver             | Layer      | WP status    | Cover TU (MC/DC)                    | Notes                          |
 |----------|--------------------|------------|--------------|-------------------------------------|--------------------------------|
-| option   | `option_verify.h`  | semantics/ | ✅ Verified 222/228 at CI #1373, since VERIFY-039 G14; 222/230 at CI #1365, after G11; 189/223 when enforced (VERIFY-014, CI #1067; report-only #1065) | ✅ `option_cover.c` — landed, 96.7% (29/30), MCDC-006 (CI #1072) | First driver; pattern baseline confirmed; Shape B (confirmed) |
+| option   | `option_verify.h`  | semantics/ | ✅ Verified 222/228 at CI #1373, since VERIFY-039 G14; 222/230 at CI #1365, after G11; 189/223 when enforced (VERIFY-014, CI #1067; report-only #1065) | ✅ `option_cover.c` — landed, 100% (32/32) since VERIFY-402, 96.7% (29/30) before, MCDC-006 (CI #1072) | First driver; pattern baseline confirmed; Shape B (confirmed) |
 | result   | `result_verify.h`  | semantics/ | ✅ Verified 207/213 at CI #1373, since VERIFY-039 G14; 207/215 at CI #1365, after G11; 185/215 when enforced (VERIFY-015, CI #1090; report-only #1089) | ✅ `result_cover.c` — landed, 100% (28/28), MCDC-007 (CI #1089); attribution confirmed | Second driver; first union-typed module (union-model hypothesis, VERIFY-015); first clean Shape-B audit; Shape B (confirmed) |
 | vec      | `vec_verify.h`     | data/      | ✅ Verified 4695/4786 since VERIFY-400 (what a read-only view's five functions do, and three lengths); 4574/4665 since VERIFY-399 (checked.h's at i64 more, at isize fewer, checked_add's two proved); 5559/5652 since VERIFY-396 (what the comparisons say of the bytes, 38 goals, proved); 5521/5614 since VERIFY-390 (`mem_move`'s bytes, four goals, proved); 5517/5610 since VERIFY-376, 5505/5598 since VERIFY-173 (`error_message`'s case for `ERR_EMPTY`, two goals, proved); 5503/5596 at ba39dea and 12ee338, since VERIFY-062 (the pointer NULL exactly when the capacity is 0, eight goals, proved); 5495/5588 at afabc7d and db4509d, since VERIFY-059 (the results of ptr.h's two bounds checks, twelve goals, proved); 5483/5576 at a32639e and 6102084, since VERIFY-058 (ptr.h's and arena.h's `in_object` calls, eight goals, proved); 5475/5568 at CI #1380, since the VERIFY-008 overlap fix; 5481/5574 at CI #1375, since VERIFY-040 round 2; 5475/5569 at CI #1374, since VERIFY-040 round 1; 5474/5569 at CI #1373, since VERIFY-039 G18; 5466/5578 at CI #1365; earlier 5285/5473 — 5271/5467 before VERIFY-023 (VERIFY-018, enforced CI #1154; ratcheted CI #1187 Commit 9/9b, CI #1202 API-001, and CI #1247/43a46b1 for the F4 closure measured at CI #1246/c427548; baseline CI #1152; report-only #1150–#1151) | ✅ `vec_cover.c` — landed, 98.1% (157/160 since VERIFY-062, 155/158 before), MCDC-010 (CI #1146); attribution confirmed (third variant: direct instantiation, conditions on the cover TU) | Third driver; first data/-layer module; first Typed+Cast driver; STRUCTS/FUNCTIONS split (F3) landed first; new macro-body-loop residual class (g) forward-flagged for deque; F4 closed by contract at CI #1247 (198 → 196, fresh-result arm 22 → 20); Shape B (confirmed) |
 | deque    | `deque_verify.h`   | data/      | ✅ Verified 1655/1667 since VERIFY-173 (`error_message`'s case for `ERR_EMPTY`, two goals, proved); 1653/1665 at CI #1374, since VERIFY-040 round 1; 1656/1673 at CI #1373, since VERIFY-039 G14; 1656/1675 at CI #1365, after G11; 1601/1668 when enforced (VERIFY-019, CI #1238; baseline #1234; name-stable #1237; re-confirmed #1239–#1240) | ✅ `deque_cover.c` — landed, 100% (82/82), MCDC-011 (CI #1234); attribution confirmed (third variant: direct instantiation) | Fourth driver; second data/-layer module; first data/-layer driver on plain Typed; STRUCTS/FUNCTIONS split (F3 checklist) landed first at CI #1225; **zero core-substrate inheritance** — first inherited surface smaller than its predecessor's; class (g) withdrawn (a ring shifts nothing); memory-model invariant (VERIFY-019-M); closed VERIFY-018 F4 by elimination — confirming fix landed in `vec_verify.h`, measured CI #1246 (c427548) and ratcheted CI #1247 (43a46b1), vec 198 → 196; Shape B (confirmed) |
