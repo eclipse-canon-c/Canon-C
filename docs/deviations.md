@@ -87482,3 +87482,76 @@ tests and the fuzzer had missed.
 
 VERIFY-414 states the order in the map's contracts, and WP proves for maps of
 any size what this checks on small ones.
+
+---
+
+## VERIFY-413: Pre-registration — What a Caller Can Rely On, in the Contracts of Eleven Headers, and Seventeen Callers That Use It Proved on Every Push
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-413 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-412; none has run in CI. |
+| **Baseline**   | VERIFY-412's change, pushed with it. |
+| **Scope**      | Contracts of `core/memory.h`, `core/arena.h`, `core/pool.h`, `core/slice.h`, `semantics/borrow.h`, `data/bitset.h`, `data/deque/deque_impl.h`, `data/priority_queue.h`, `data/queue.h`, `data/stringbuf.h` and `data/vec/vec_impl.h`, and of the two drivers that state the vector's and the deque's again: comments, no line of code. Three families more in `7`, and one with seventeen functions more. The pins of thirteen units and six families, at every model that proves them, and `13`'s and E-ACSL's lists. Six pages. |
+| **Category**   | VERIFY-408's question, and what CI's Frama-C answered. |
+
+### What changes
+
+VERIFY-408 wrote eighteen small callers, each with one claim that a reader of a
+header takes for granted, and CI's Frama-C could not prove eleven of them: no
+contract said it. It measured the clauses that do say it: 230 goals more in
+thirteen cases, each proved. They go into the headers as they were measured.
+
+- **Eleven headers** say more of a call that works: which bytes and bits it
+  leaves, where a block lies and that it may be written, how long a view is,
+  which element is in front. `docs/verification.md` has the table: "What a call
+  that works leaves".
+- **The queue** has contracts, in a queue's terms: first in, first out. Its
+  fourteen functions were left with the deque's proof (VERIFY-051); `7` proves
+  them from the deque's contracts now, in the family `queue`.
+- **The deque asks more of its caller**: that it does not overlap its own
+  buffer, and that `out` does not lie in it. The comments of four functions
+  said the second, and the vector's contracts ask both since VERIFY-039.
+- **Seventeen of the callers stay**, in `7`'s family `callers`, beside the five
+  of VERIFY-407. They are proved from the contracts alone, on every push, so
+  that a clause that goes again is noticed. The eighteenth joins two bitsets:
+  what `and`, `or` and `xor` make of each bit waits for VERIFY-417, which
+  measures a better clause.
+
+### Beside it: a lemma that no job proved
+
+With `-wp-fct`, which names the functions to prove, WP uses each lemma of the
+file and proves none. So `7` has families that ask for lemmas alone, and a
+control that every `*_lemmas.h` is in one (VERIFY-388). One lemma stood
+elsewhere, in the driver `intern_alike_verify.h`: that two texts whose first
+`n` bytes hash alike do so with one byte more. VERIFY-406's fact on the string
+pool's hash rests on it, and no job proved it. It is true, a step of the hash's
+definition, and `intern_alike_lemma` proves it now. The control looks for a
+lemma in every driver, and so `7` starts when any of them changes.
+
+### Measured here
+
+- **Eva** at three data models: fifteen programs as pinned, but that it finds
+  70 conditions of the deque's valid, where 66 were asked.
+- **The control** names `intern_alike_verify.h` on the tree as it was.
+- **The proof gates**: each step of 219 jobs run on what CI should print.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| B1 | **The units** of `4`, `5` and `6` give the lines pinned: every new goal proved, none lost, the same names left. | another line or name | H for the functions, measured by VERIFY-408; M–H for the rest of each unit, which has more to read |
+| B2 | **`7`**: `queue` 179 / 179, `callers` 307 / 307, `data_lemmas` 52 / 54 with VERIFY-414's lemmas, its two false claims left, and `intern_alike_lemma` 2 / 2; the others as pinned. | another total or name | M–H: the callers and the queue are measured; the lemmas in two families |
+| B3 | **`11`** and `6`'s machine models: as pinned at each. | another line | M–H: measured at x86_64 alone |
+| B4 | **`13`**: each prover alone leaves what is pinned, and no name more. | another name | M–H: from VERIFY-408's runs alone |
+| B5 | **`14`**: Eva as pinned at the ten models; E-ACSL as pinned, and eleven programs whose contracts say more, measured once: each runs as it should or stops in the translation. | an alarm, or a check that fails | H for Eva; M–H for E-ACSL |
+| B6 | **All else** as VERIFY-412 says: no code changes. | another outcome | H |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+What stays unsaid: that the front element of a priority queue is the least,
+which VERIFY-416 has CBMC check on small ones; and how many bits `bitset_count`
+counted.
