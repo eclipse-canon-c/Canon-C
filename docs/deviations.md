@@ -87163,3 +87163,105 @@ What stays CBMC's: that `hm_home`'s mask is below the capacity.
 If it holds, the copy becomes the header, with its pins, and what the tools
 count of it moves too: CBMC's harness for `hm_wrap`, Eva's program, the sizes,
 MC/DC. VERIFY-055 then leaves nothing unclaimed but the capacities above 2^30.
+
+---
+
+## VERIFY-411: Pre-registration — What the New Tests Met in Sixteen Jobs: A Loop That a Compiler Gets Wrong, abort() Twice, and Seven Warnings
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-411 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-402 to VERIFY-405 and with VERIFY-408; none has run in CI. |
+| **Baseline**   | VERIFY-410's change, pushed with it. |
+| **Scope**      | Six tests; the pins of LEON, RH850, CompCert on the Mac and GCC's analyzer; `tools/tricore/`, which asks for the loop; an example in `data/array.h`'s comment. No code of the library changes. |
+| **Category**   | What VERIFY-402 and VERIFY-403 left red: 16 jobs in `1`, `2`, `3` and `21`. |
+
+### Sixteen red jobs, and no fault of the library
+
+VERIFY-402 and VERIFY-403 added tests that ran, before the push, on the
+compilers and the systems at hand. On the others they met this:
+
+| where | what |
+|-------|------|
+| musl, twice; Hexagon, four times | `contract_test` is ended by a signal |
+| MinGW, as C and as C++ | GCC 16.2 warns, and a warning is an error: `dynvec_test` and `smallvec_test` do not compile |
+| TriCore, both cores, `-Os` | `dynvec_test` and `smallvec_test` fail, 3586 times the second |
+| RH850, with an FPU and without, `-O2` | `str_join_test` passes 485 checks, none fails, and it prints 2949240 failures |
+| LEON3 and ERC32 | `hashmap_test` fails twice, where it was pinned to fail once |
+| ARC EM | `contract_test` fails six times, pinned to fail five times at the most |
+| PowerPC e200 | GCC 4.9 warns of `&a != NULL` in `array_test` |
+| CompCert 3.18 at Apple silicon | `slice_test` and `diag_test` stop, as 20 others do |
+| Visual C++'s analyzer | three warnings, two in `hashmap_test` and one in `diag_test` |
+
+### TriCore: the compiler makes another loop of it
+
+A thousand steps on a vector, and on an array beside it, must leave both the
+same. To put an item in, the array was moved one place on, downwards:
+
+    for (usize i = n; i > at; i--) { want[i] = want[i - 1u]; }
+
+Which was wrong, the vector or the array? The job prints the first 25 failures
+of each test, and says how many `smallvec_test` had; `dynvec_test` ran out of
+time. The thousand steps are always the same, so they were run here with one
+fault at a time, in the array or in the vector, until one gave those lines. One
+did: `want[i] = want[i - 2]`. It gives the 25 lines of `smallvec_test` and the
+25 of `dynvec_test`, each in its place, and 3586 failures. Of 1080 ways in
+which such a loop can go wrong, nine give all three, and each of the nine reads
+two places before.
+
+So GCC 13.4.1 for TriCore reads two places before where one was asked for, at
+`-Os`, in the test's own loop; the library's code is right. No header of the
+library has a loop of this form. The two tests move their items upwards now,
+from hand to hand. The job's probe runs the loop at three levels and prints its
+code where it is wrong: that is what a report to the compiler's makers needs.
+
+### The others
+
+- **`abort()` twice.** `contract.h` ends a program with `abort()`, and the new
+  test came back from it by leaving a signal's handler with `longjmp`. The
+  signal stays blocked then. glibc's `abort()` frees it; musl's does not, and
+  the second one ends the program. Hexagon's C library is musl too. Repeated
+  here, with Ubuntu's musl. The test now gives `contract.h` an `abort()` of its
+  own, so it asks its question on boards and on Windows as well.
+- **The number that no array has.** Two tests pass `usize`'s largest value for
+  a count, to see it refused. GCC 16.2 follows it into the `memcpy` behind the
+  check and warns. They read it at run time now.
+- **RH850.** 2949240 is 0x2D0078, the bytes of two strings of the test that lie
+  side by side, "x" and "-": at the end `main` reads the count from another
+  place. No check failed. Pinned; whether the compiler or the C library's
+  `longjmp` is at fault is not measured.
+- **LEON, CompCert.** Known there: newlib's `printf` without `long long`, which
+  the new key prints through; CompCert's issue #614, for frames of more than
+  512 bytes. The pins move by what the new checks add.
+- **ARC.** Its five came from comparing copies that newlib's `strncpy` had
+  made. The test copies nothing any more, it keeps where each text is.
+- **The warnings**: a pointer in place of `&a`, in the header's example too; an
+  index that the analyzer can follow; a text that ends in any case. GCC's
+  analyzer has no finding left in the repository: its last was one of those
+  copies.
+
+### Measured here
+
+The six tests in nine builds each, 54 of 54; `contract_test` with musl, 71
+checks passed, where the old one is ended by the signal; GCC's and Clang's
+analyzers on the six: nothing found.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| F1 | **`1` and `21`, MinGW**: every test compiles and passes. | a warning, or a failure | M–H: GCC 16 is not here |
+| F2 | **`2`, musl and Hexagon**: `contract_test` passes; and everywhere else that has `setjmp`, on Windows and on the boards too. | one that fails | H for musl, M–H for the rest |
+| F3 | **`2`, `tricore`**: 62 of 63 at each build type, at both cores. | another outcome | H for the array, which no longer has the loop |
+| F4 | **`2`, `tricore`'s probe**: the loop is wrong at `-Os`, in the function or in `main`, and right at `-O2` and `-O3`. | right at `-Os`, or wrong elsewhere | L–M: the loop stands in another place than in the tests |
+| F5 | **`2`, `arc-qemu`**: `contract_test` passes at the EM, at each build type. | one that fails | M–H: if newlib's `strncpy` was the cause |
+| F6 | **`2`, `renesas`, `leon`, `e200`**, and **`3`, CompCert at the Mac, Visual C++'s and GCC's analyzers**: as pinned. | another outcome | H |
+| F7 | **All else** that the push starts as at the baseline. | another outcome | H |
+
+**Not predicted**: the minutes; what TriCore's code of the loop looks like.
+
+### What follows
+
+The report on TriCore's GCC, with its code, if the author wants to send it. For
+new tests, musl is one of the systems tried here from now on.
