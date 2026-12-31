@@ -414,6 +414,7 @@ static inline bool pool_init(
     ensures pool_invariant(pool);
     ensures address: (u8*)\result == pool->arena->buffer + pool->base_mark
                                      + \old(pool->used) * pool->object_size;
+    ensures slot: \valid((u8*)\result + (0 .. pool->object_size - 1));
   complete behaviors;
   disjoint behaviors;
 */
@@ -426,6 +427,8 @@ static inline void* pool_alloc(Pool* pool) {
     require_msg(pool->end_mark <= pool->arena->offset,
                 "pool_alloc: the arena was reset below the pool");
 
+    /*@ assert slot_in_region: pool->used * pool->object_size + pool->object_size
+              <= pool->capacity * pool->object_size; */
     base = ptr_offset(pool->arena->buffer, pool->base_mark);
     slot = ptr_elem(base, pool->used, pool->object_size);
     pool->used++;
@@ -447,6 +450,7 @@ static inline void* pool_alloc(Pool* pool) {
     ensures pool_invariant(pool);
     ensures address: (u8*)\result == pool->arena->buffer + pool->base_mark
                                      + \old(pool->used) * pool->object_size;
+    ensures slot: \valid((u8*)\result + (0 .. pool->object_size - 1));
     ensures zeroed: \forall integer i; 0 <= i < pool->object_size ==>
                         ((char *)\result)[i] == 0;
   complete behaviors;
@@ -485,6 +489,7 @@ static inline void* pool_alloc_zero(Pool* pool) {
     ensures address: out != \null ==>
         (u8*)*out == pool->arena->buffer + pool->base_mark
                      + \old(pool->used) * pool->object_size;
+    ensures slot: out != \null ==> \valid((u8*)*out + (0 .. pool->object_size - 1));
   complete behaviors;
   disjoint behaviors;
 */
@@ -527,6 +532,7 @@ static inline bool pool_try_alloc(Pool* pool, void** out) {
     ensures address: out != \null ==>
         (u8*)*out == pool->arena->buffer + pool->base_mark
                      + \old(pool->used) * pool->object_size;
+    ensures slot: out != \null ==> \valid((u8*)*out + (0 .. pool->object_size - 1));
     ensures zeroed: out != \null ==>
         \forall integer i; 0 <= i < pool->object_size ==>
             ((char *)*out)[i] == 0;

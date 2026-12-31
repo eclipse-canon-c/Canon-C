@@ -234,14 +234,16 @@ in its row and in those of the 34 that include it. VERIFY-406 made the search an
 the copy in `intern_string` functions of their own, a body of each kept for the
 count: `intern.h` 68 to 96 bytes more at `-Os` and 128 to 500 at `-O2`, and 156
 tokens. A program that makes a pool and uses it pays 8 bytes more at the most at
-`-Os`, and 64 to 148 fewer at `-O2`. The figures
+`-Os`, and 64 to 148 fewer at `-O2`. VERIFY-413's contracts moved three rows by
+their lines alone, on the Cortex-M0+: `arena.h`, `pool.h` and `borrow.h`, 4 bytes
+each. The figures
 below are in bytes, at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 47,726 | 32,510 | 65,938 | 47,592 |
+| cortex-m0plus | 47,722 | 32,510 | 65,934 | 47,592 |
 | cortex-m4 | 46,996 | 32,434 | 62,774 | 45,806 |
 | rv32imac | 55,896 | 37,334 | 76,444 | 53,752 |
 
@@ -274,10 +276,10 @@ turn it off with `CANON_NO_REQUIRE`.
 | `algo/search/search.h` | 11 | 1,454 | 1,390 | 1,688 | 534 | 2,042 | 11,745 |
 | `algo/sort/sort.h` | 8 | 1,054 | 1,044 | 1,402 | 782 | 2,252 | 12,150 |
 | `algo/unique/unique.h` | 2 | 280 | 268 | 370 | 130 | 308 | 11,147 |
-| `core/arena.h` | 22 | 1,034 | 982 | 1,266 | 428 | 1,438 | 9,787 |
+| `core/arena.h` | 22 | 1,030 | 982 | 1,266 | 428 | 1,438 | 9,787 |
 | `core/memory.h` | 27 | 1,332 | 1,200 | 1,592 | 660 | 1,388 | 8,100 |
 | `core/ownership.h` | 0 | 0 | 0 | 0 | 0 | 0 | 362 |
-| `core/pool.h` | 21 | 1,318 | 1,202 | 1,464 | 500 | 1,796 | 11,546 |
+| `core/pool.h` | 21 | 1,322 | 1,202 | 1,464 | 500 | 1,796 | 11,546 |
 | `core/primitives/bits.h` | 18 | 548 | 724 | 860 | 724 | 780 | 719 |
 | `core/primitives/checked.h` | 35 | 1,432 | 944 | 1,146 | 944 | 1,006 | 2,489 |
 | `core/primitives/compare.h` | 24 | 752 | 690 | 752 | 690 | 856 | 1,295 |
@@ -308,7 +310,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `data/vec/vec.h` | 37 | 1,308 | 1,270 | 1,414 | 1,174 | 1,724 | 14,265 |
 | `data/vec/vec_fmt.h` | 2 | 122 | 108 | 184 | 108 | 136 | 17,741 |
 | `data/vec/vec_range.h` | 1 | 160 | 166 | 168 | 166 | 298 | 16,260 |
-| `semantics/borrow.h` | 24 | 524 | 588 | 620 | 462 | 738 | 5,725 |
+| `semantics/borrow.h` | 24 | 520 | 588 | 620 | 462 | 738 | 5,725 |
 | `semantics/diag.h` | 13 | 734 | 704 | 876 | 684 | 770 | 2,136 |
 | `semantics/error.h` | 4 | 302 | 326 | 390 | 326 | 310 | 373 |
 | `semantics/option/option.h` | 16 | 542 | 608 | 590 | 450 | 644 | 1,136 |

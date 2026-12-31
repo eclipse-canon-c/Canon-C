@@ -18,9 +18,7 @@
 # VERIFY-407 makes refused-calls, and its callers stay, in 7's family callers.
 # VERIFY-408: what a caller asks and the contracts do not say, nineteen cases,
 # alone.
-alone ask-memory ask-arena ask-pool ask-pool-steps ask-slice ask-borrow ask-front ask-front-typed
-ask-bits ask-bits-steps ask-text ask-vec ask-vec-driver ask-deque ask-deque-driver
-ask-queue ask-queue-lemmas ask-callers-now ask-callers
+# VERIFY-413 makes them, and its callers stay, in 7's family callers.
 # VERIFY-410: the hash map's order, ten cases, alone too.
 map-find map-put map-take map-insert map-get map-remove map-rest map-lemmas
 map-facts map-callers

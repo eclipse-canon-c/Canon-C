@@ -58,28 +58,7 @@ on:
       - 'data/**'
       - 'algo/**'
       - 'util/**'
-      - 'vmacros/vdrivers/*_cc_experiment.h'
-      - 'vmacros/vdrivers/algo_*.h'
-      - 'vmacros/vdrivers/any_all_verify.h'
-      - 'vmacros/vdrivers/filter_verify.h'
-      - 'vmacros/vdrivers/find_verify.h'
-      - 'vmacros/vdrivers/map_verify.h'
-      - 'vmacros/vdrivers/reverse_verify.h'
-      - 'vmacros/vdrivers/search_verify.h'
-      - 'vmacros/vdrivers/sort_verify.h'
-      - 'vmacros/vdrivers/unique_verify.h'
-      - 'vmacros/vdrivers/fold_verify.h'
-      - 'vmacros/vdrivers/crc_verify.h'
-      - 'vmacros/vdrivers/cstr_join_*.h'
-      - 'vmacros/vdrivers/intern_*.h'
-      - 'vmacros/vdrivers/parse_verify.h'
-      - 'vmacros/vdrivers/random_verify.h'
-      - 'vmacros/vdrivers/callers_verify.h'
-      - 'vmacros/vdrivers/stack_verify.h'
-      - 'vmacros/vdrivers/stopwatch_*.h'
-      - 'vmacros/vdrivers/str_*.h'
-      - 'vmacros/vdrivers/util_lemmas_verify.h'
-      - 'vmacros/vdrivers/cc_pins/*.txt'
+      - 'vmacros/vdrivers/**'
       - '.github/workflows/proofs-cc.yml'
       - '.github/actions/framac-setup/**'
       # The driver jobs' pins, which frama-c-cc's report reads (VERIFY-169).
@@ -115,7 +94,7 @@ jobs:
           # result 207 / 215 and 8, option 222 / 230 and 8, borrow
           # 2777 / 2798 and 21, vec 5475 / 5587 and 112, deque 1656 / 1675
           # and 19, vec_struct 5473 / 5585 and 112.
-          - { family: slice, driver: slice_cc_experiment.h,  model: "Typed+Cast", budget: 120, driver_job: frama-c-slice,  proved: "724 / 732",   unproved: 8   }
+          - { family: slice, driver: slice_cc_experiment.h,  model: "Typed+Cast", budget: 120, driver_job: frama-c-slice,  proved: "730 / 738",   unproved: 8   }
           # result, option, vec, deque, vec_struct: VERIFY-039 G11 predicted
           # pins. The combinators' macro bodies state the home drivers'
           # contracts: each family's termination, exit and frame goals close
@@ -131,7 +110,7 @@ jobs:
           # address; WP does not implement \dangling, so the two goals at its
           # call for str_equal's no_dangling_a and no_dangling_b are added,
           # unproved. Before: 2777 / 2796 and 19.
-          - { family: borrow, driver: borrow_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: frama-c-borrow, proved: "1946 / 1958", unproved: 12  }
+          - { family: borrow, driver: borrow_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: frama-c-borrow, proved: "1947 / 1959", unproved: 12  }
           # vec: +20 at VERIFY-033/034 (arena_alloc{,_aligned} frame clauses,
           # 2 clauses x 2 functions x 5 split parts; CC #13 measured 5394/5586,
           # 192 unproved, roll-call unchanged). Ratcheted by VERIFY-034 addendum.
@@ -198,6 +177,11 @@ jobs:
           # and pq +14, what a refused call leaves, said as a result, all
           # proved, as VERIFY-405 measured. Before: vec 4744 / 4811, vec_struct
           # 4742 / 4809, deque 1655 / 1667, pq 215 / 223.
+          # VERIFY-413 predicted pins: slice +6, borrow +1, vec +115, deque +28,
+          # vec_struct +115, pq +2, what a call that works leaves, said for its
+          # caller, as VERIFY-408 measured. Before: slice 724 / 732, borrow 1946
+          # / 1958, vec 4952 / 5019, deque 1810 / 1822, vec_struct 4950 / 5017,
+          # pq 229 / 237.
           # VERIFY-396 predicted pins: slice and borrow +20 each, vec and
           # vec_struct +38 each, what slice.h's and memory.h's comparisons say
           # of the bytes, all proved. Before: slice 583 / 591, borrow
@@ -208,8 +192,8 @@ jobs:
           # VERIFY-376 predicted pins: vec and vec_struct +12 each, what
           # mem_copy's and mem_swap's contracts say of the bytes, all proved.
           # Before: vec 5554 / 5623, vec_struct 5552 / 5621.
-          - { family: vec, driver: vec_cc_experiment.h,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "4952 / 5019", unproved: 67  }
-          - { family: deque, driver: deque_cc_experiment.h,  model: "Typed",      budget: 300, driver_job: frama-c-deque,  proved: "1810 / 1822", unproved: 12  }
+          - { family: vec, driver: vec_cc_experiment.h,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "5067 / 5134", unproved: 67  }
+          - { family: deque, driver: deque_cc_experiment.h,  model: "Typed",      budget: 300, driver_job: frama-c-deque,  proved: "1838 / 1850", unproved: 12  }
           # vec_struct: VERIFY-037/038 — vec and option at a struct type (Rec).
           # First pinned as a prediction (38404b9); measured at CC #27; ratcheted
           # with VERIFY-039 G1 at CC #28, which also corrected one
@@ -221,7 +205,7 @@ jobs:
           # 5488 / 5581 and 93.
           # VERIFY-062: as cc-vec's, run 2's line (5542 / 5611 before).
           # VERIFY-173: as cc-vec's, +2 (5550 / 5619 before).
-          - { family: vec_struct, driver: vec_struct_cc_experiment.h, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "4950 / 5017", unproved: 67  }
+          - { family: vec_struct, driver: vec_struct_cc_experiment.h, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "5065 / 5132", unproved: 67  }
           # vec_slice and pq: VERIFY-369 ('72, '73), predicted from VERIFY-360's
           # probe: DEFINE_VEC_SLICE's three views and DEFINE_PRIORITY_QUEUE's 17
           # typed functions, at int. WP runs on those functions alone (fct,
@@ -229,12 +213,19 @@ jobs:
           # and frama-c-priority-queue, and give their contracts here. No
           # driver job: these contracts are stated in the macro alone.
           - { family: vec_slice, driver: vec_slice_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "83 / 84", unproved: 1, fct: "vec_int_as_slice,vec_int_as_slice_full,vec_int_as_bytes" }
-          - { family: pq, driver: pq_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "229 / 237", unproved: 8, fct: "pq_int_init,pq_int_heapify,pq_int_push_result,pq_int_pop_option,pq_int_peek_option,pq_int_remove_at_result,pq_int_push,pq_int_pop,pq_int_peek,pq_int_remove_at,pq_int_len,pq_int_capacity,pq_int_remaining,pq_int_is_empty,pq_int_is_full,pq_int_as_bytes,pq_int_as_cbytes" }
-          # callers (VERIFY-407): five that ask a full container for more and go
-          # on, proved from what a refused call leaves, as VERIFY-405 measured.
-          # They call the vector's, the stack's, the deque's, the priority
-          # queue's and the pool's functions by their contracts.
-          - { family: callers, driver: callers_verify.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "58 / 58", unproved: 0, fct: "caller_stack,caller_vec,caller_deque,caller_queue,caller_pool" }
+          - { family: pq, driver: pq_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "231 / 239", unproved: 8, fct: "pq_int_init,pq_int_heapify,pq_int_push_result,pq_int_pop_option,pq_int_peek_option,pq_int_remove_at_result,pq_int_push,pq_int_pop,pq_int_peek,pq_int_remove_at,pq_int_len,pq_int_capacity,pq_int_remaining,pq_int_is_empty,pq_int_is_full,pq_int_as_bytes,pq_int_as_cbytes" }
+          # queue (VERIFY-413): the queue's fourteen functions, whose contracts
+          # speak of a queue, first in, first out, proved from the deque's,
+          # which the family deque proves; as VERIFY-408 measured.
+          - { family: queue, driver: queue_verify.h, model: "Typed", budget: 180, driver_job: "", proved: "179 / 179", unproved: 0, fct: "queue_int_init,queue_int_enqueue,queue_int_try_enqueue,queue_int_enqueue_unchecked,queue_int_dequeue,queue_int_dequeue_option,queue_int_peek,queue_int_peek_option,queue_int_len,queue_int_capacity,queue_int_remaining,queue_int_is_empty,queue_int_is_full,queue_int_clear" }
+          # data_lemmas (VERIFY-413): the lemmas that data/'s drivers use, with
+          # one that is false on purpose.
+          - { family: data_lemmas, driver: data_lemmas_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "6 / 7", unproved: 1, prop: "@lemma" }
+          # callers: proved from the contracts of what they call, and from
+          # nothing else. Five ask a full container for more and go on
+          # (VERIFY-407, as VERIFY-405 measured); seventeen each ask one thing
+          # that a reader takes for granted (VERIFY-413, as VERIFY-408 did).
+          - { family: callers, driver: callers_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "307 / 307", unproved: 0, fct: "caller_stack,caller_vec,caller_deque,caller_queue,caller_pool,use_stack,use_queue,use_deque,use_vec,use_array,use_priority_queue,use_bitset,use_text,use_pool,use_arena,use_set,use_is_zero,use_copy_bytes,use_slice,use_str,use_range,use_checked" }
           # algo/'s nine modules (VERIFY-374), a driver each, *_verify.h: the
           # generic functions, 21 in all, and the 19 typed ones their macros
           # make, at int; for any callback that writes nothing (compare.h) and
@@ -296,6 +287,10 @@ jobs:
           - { family: cstr_join, driver: cstr_join_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "289 / 290", unproved: 1, fct: "cstr_join" }
           - { family: intern, driver: intern_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "348 / 351", unproved: 3, fct: "intern_hash_,intern_slot_,intern_copy_,intern_string,intern_pool_init,intern_equals,intern_count,intern_load_factor" }
           - { family: intern_alike, driver: intern_alike_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "15 / 15", unproved: 0, fct: "intern_hashed_alike" }
+          # intern_alike_lemma (VERIFY-413): the one lemma that intern_alike's
+          # proof uses, which stands in its driver: with -wp-fct WP proves no
+          # lemma, and until then no job did.
+          - { family: intern_alike_lemma, driver: intern_alike_verify.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "2 / 2", unproved: 0, prop: "@lemma" }
           - { family: crc, driver: crc_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "327 / 328", unproved: 1, fct: "crc_msb8_,crc_msb16_,crc_lsb16_,crc_lsb32_,crc_lsb64_,crc7_mmc,crc7_mmc_update,crc8_smbus,crc8_smbus_update,crc8_sae_j1850,crc8_sae_j1850_update,crc8_autosar,crc8_autosar_update,crc16_ibm_3740,crc16_ibm_3740_update,crc16_xmodem,crc16_xmodem_update,crc16_kermit,crc16_kermit_update,crc16_modbus,crc16_modbus_update,crc16_arc,crc16_arc_update,crc32_iso_hdlc,crc32_iso_hdlc_update,crc32_iscsi,crc32_iscsi_update,crc32_autosar,crc32_autosar_update,crc64_xz,crc64_xz_update" }
           - { family: parse, driver: parse_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "436 / 439", unproved: 3, fct: "parse_is_ws_,parse_base_,parse_skip_ws,parse_i64,parse_u64,parse_f64" }
           - { family: random, driver: random_verify.h, model: "Typed+Cast", budget: 180, driver_job: "", proved: "128 / 133", unproved: 5, extra: "-warn-special-float none", fct: "random_u32,random_seed,random_range,random_f64,random_bool,random_i32_range,random_f32_range,random_f64_range" }
@@ -324,11 +319,13 @@ jobs:
             exit 1
           fi
           # The families that ask for lemmas ask for all there are (VERIFY-388,
-          # VERIFY-390).
+          # VERIFY-390): each file here that states one is included by a
+          # *_lemmas_verify.h, or such a family reads it itself (VERIFY-413).
           if [ -n "${{ matrix.prop }}" ]; then
-            for F in vmacros/vdrivers/*_lemmas.h; do
-              if ! grep -qF "#include \"${F}\"" vmacros/vdrivers/*_lemmas_verify.h; then
-                echo "FAIL: no *_lemmas_verify.h includes ${F}, whose lemmas no job proves."
+            for F in $(grep -lE '\blemma [a-z_0-9]+(\{[^}]*\})?:' vmacros/vdrivers/*.h); do
+              if ! grep -qF "#include \"${F}\"" vmacros/vdrivers/*_lemmas_verify.h \
+                 && ! grep -qE "driver: ${F##*/}, .* prop: \"@lemma\"" .github/workflows/proofs-cc.yml; then
+                echo "FAIL: ${F} states a lemma, and no family that asks for lemmas reads it."
                 exit 1
               fi
             done

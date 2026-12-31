@@ -589,6 +589,8 @@ static inline borrowed_str borrowed_str_from_lifetime(
     ensures source_stored: \result.source == source;
     ensures null_cstr_empty:
       cstr == \null ==> \result.str.ptr == \null && \result.str.len == 0;
+    ensures stored: cstr != \null ==>
+      \result.str.ptr == cstr && \result.str.len == strlen((char *)cstr);
 */
 static inline borrowed_str borrowed_str_from_cstr(const char *cstr,
                                                    const void *source)

@@ -499,6 +499,10 @@ static inline void* arena_alloc_aligned(Arena* arena, usize size, usize alignmen
   requires arena_invariant(arena);
   assigns *arena, ((char *)arena->buffer)[arena->offset .. arena->capacity - 1];
   ensures arena_invariant(arena);
+  ensures frame_buffer:   arena->buffer   == \old(arena->buffer);
+  ensures frame_capacity: arena->capacity == \old(arena->capacity);
+  ensures none:  \result == \null ==> arena->offset == \old(arena->offset);
+  ensures taken: \result != \null ==> arena->offset >= \old(arena->offset) + size;
   ensures \result == \null || \valid((u8*)\result + (0 .. size - 1));
   ensures \result != \null ==>
       \forall integer i; 0 <= i < size ==> ((u8*)\result)[i] == 0;
@@ -516,6 +520,10 @@ static inline void* arena_alloc_zero(Arena* arena, usize size) {
   requires is_power_of_two_logic(alignment);
   assigns *arena, ((char *)arena->buffer)[arena->offset .. arena->capacity - 1];
   ensures arena_invariant(arena);
+  ensures frame_buffer:   arena->buffer   == \old(arena->buffer);
+  ensures frame_capacity: arena->capacity == \old(arena->capacity);
+  ensures none:  \result == \null ==> arena->offset == \old(arena->offset);
+  ensures taken: \result != \null ==> arena->offset >= \old(arena->offset) + size;
   ensures \result == \null || \valid((u8*)\result + (0 .. size - 1));
   ensures \result != \null ==>
       \forall integer i; 0 <= i < size ==> ((u8*)\result)[i] == 0;
@@ -558,6 +566,8 @@ static inline void* arena_alloc_aligned_zero(Arena* arena, usize size, usize ali
   requires out == \null || \valid(out);
   requires out == \null || \separated(out, arena);
   assigns *arena, *out;
+  ensures frame_buffer:   arena->buffer   == \old(arena->buffer);
+  ensures frame_capacity: arena->capacity == \old(arena->capacity);
   behavior null_out:
     assumes out == \null;
     assigns *arena;
@@ -569,6 +579,11 @@ static inline void* arena_alloc_aligned_zero(Arena* arena, usize size, usize ali
     ensures arena_invariant(arena);
     ensures *out == \null || \valid((u8*)*out + (0 .. size - 1));
     ensures \result <==> (*out != \null);
+    ensures none:    *out == \null ==> arena->offset == \old(arena->offset);
+    ensures address: *out != \null ==>
+        (u8*)*out == (u8*)arena->buffer + (arena->offset - size);
+    ensures taken:   *out != \null ==>
+        arena->offset >= \old(arena->offset) + size;
   complete behaviors;
   disjoint behaviors;
 */
@@ -584,6 +599,8 @@ static inline bool arena_try_alloc(Arena* arena, usize size, void** out) {
   requires out == \null || \valid(out);
   requires out == \null || \separated(out, arena);
   assigns *arena, *out;
+  ensures frame_buffer:   arena->buffer   == \old(arena->buffer);
+  ensures frame_capacity: arena->capacity == \old(arena->capacity);
   behavior null_out:
     assumes out == \null;
     assigns *arena;
@@ -595,6 +612,11 @@ static inline bool arena_try_alloc(Arena* arena, usize size, void** out) {
     ensures arena_invariant(arena);
     ensures *out == \null || \valid((u8*)*out + (0 .. size - 1));
     ensures \result <==> (*out != \null);
+    ensures none:    *out == \null ==> arena->offset == \old(arena->offset);
+    ensures address: *out != \null ==>
+        (u8*)*out == (u8*)arena->buffer + (arena->offset - size);
+    ensures taken:   *out != \null ==>
+        arena->offset >= \old(arena->offset) + size;
   complete behaviors;
   disjoint behaviors;
 */

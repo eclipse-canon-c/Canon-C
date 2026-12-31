@@ -488,7 +488,7 @@ linkage bool fn(borrowed(const DequeType*) d) { \
  */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define IMPL_DEQUE_PUSH_FRONT(linkage, DequeType, fn, type) \
-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
                                                                                  \
     behavior unusable:                                                           \
     assumes d == \null || d->buffer == \null;                                    \
@@ -522,6 +522,8 @@ linkage bool fn(borrowed(const DequeType*) d) { \
     ensures d->capacity == \old(d->capacity);                                    \
     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity);  \
+    ensures kept: \forall integer k; 0 <= k < d->capacity && k != d->head        \
+        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
                                                                                  \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
@@ -554,7 +556,7 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, type item) { \
  */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define IMPL_DEQUE_PUSH_BACK(linkage, DequeType, fn, type) \
-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
                                                                                  \
     behavior unusable:                                                           \
     assumes d == \null || d->buffer == \null;                                    \
@@ -587,6 +589,8 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, type item) { \
     ensures d->capacity == \old(d->capacity);                                    \
     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity);  \
+    ensures kept: \forall integer k; 0 <= k < d->capacity && k != \old(d->tail)  \
+        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
                                                                                  \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
@@ -622,7 +626,7 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, type item) { \
  */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define IMPL_DEQUE_TRY_PUSH_FRONT(linkage, DequeType, fn, type) \
-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
                                                                                  \
     behavior rejected:                                                           \
     assumes d == \null || d->buffer == \null || d->size >= d->capacity;          \
@@ -643,6 +647,8 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, type item) { \
     ensures d->size == \old(d->size) + 1;                                        \
     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity);  \
+    ensures kept: \forall integer k; 0 <= k < d->capacity && k != d->head        \
+        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
                                                                                  \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
@@ -673,7 +679,7 @@ linkage bool fn(borrowed(DequeType*) d, type item) { \
  */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define IMPL_DEQUE_TRY_PUSH_BACK(linkage, DequeType, fn, type) \
-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
                                                                                  \
     behavior rejected:                                                           \
     assumes d == \null || d->buffer == \null || d->size >= d->capacity;          \
@@ -693,6 +699,8 @@ linkage bool fn(borrowed(DequeType*) d, type item) { \
     ensures d->size == \old(d->size) + 1;                                        \
     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity);  \
+    ensures kept: \forall integer k; 0 <= k < d->capacity && k != \old(d->tail)  \
+        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
                                                                                  \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
@@ -731,7 +739,7 @@ linkage bool fn(borrowed(DequeType*) d, type item) { \
  */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define IMPL_DEQUE_PUSH_FRONT_UNCHECKED(linkage, DequeType, fn, type) \
-/*@ requires ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
+/*@ requires ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))); \
     requires (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); \
     requires d->buffer != \null;                                                 \
     requires d->size < d->capacity;                                              \
@@ -740,6 +748,8 @@ linkage bool fn(borrowed(DequeType*) d, type item) { \
     : \old(d->head) - 1);                                                        \
     ensures d->buffer[d->head] == item;                                          \
     ensures d->size == \old(d->size) + 1;                                        \
+    ensures kept: \forall integer k; 0 <= k < d->capacity && k != d->head        \
+        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
     ensures d->tail == \old(d->tail);                                            \
     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); */ \
@@ -775,7 +785,7 @@ linkage void fn(borrowed(DequeType*) d, type item) { \
  */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define IMPL_DEQUE_PUSH_BACK_UNCHECKED(linkage, DequeType, fn, type) \
-/*@ requires ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
+/*@ requires ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))); \
     requires (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); \
     requires d->buffer != \null;                                                 \
     requires d->size < d->capacity;                                              \
@@ -783,6 +793,8 @@ linkage void fn(borrowed(DequeType*) d, type item) { \
     ensures d->buffer[\old(d->tail)] == item;                                    \
     ensures d->tail == (\old(d->tail) + 1) % d->capacity;                        \
     ensures d->size == \old(d->size) + 1;                                        \
+    ensures kept: \forall integer k; 0 <= k < d->capacity && k != \old(d->tail)  \
+        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
     ensures d->head == \old(d->head);                                            \
     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); */ \
@@ -808,8 +820,8 @@ linkage void fn(borrowed(DequeType*) d, type item) { \
  * ```
  *
  * @pre out, if non-NULL, does not point into d's buffer: the copy would
- *      write a live element (VERIFY-051, as vec's G1). The contract does not
- *      require it; it claims nothing about the other elements.
+ *      write a live element (VERIFY-051, as vec's G1). The contract requires
+ *      it since VERIFY-413.
  *
  * @post Returns Err(ERR_INVALID_ARG)   if d == NULL, out == NULL, or d->buffer == NULL
  * @post Returns Err(ERR_EMPTY)         if d->size == 0
@@ -823,9 +835,10 @@ linkage void fn(borrowed(DequeType*) d, type item) { \
  */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define IMPL_DEQUE_POP_FRONT(linkage, DequeType, fn, type) \
-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
     requires out == \null || \valid(out);                                        \
-    requires d == \null || out == \null || \separated(d, out);                   \
+    requires d == \null || out == \null || (\separated(d, out)                   \
+        && \separated(out, d->buffer + (0 .. d->capacity - 1)));                 \
     assigns *out, d->head, d->size;                                              \
                                                                                  \
     behavior unusable:                                                           \
@@ -879,8 +892,8 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, borrowed(type*) out) { \
  * ```
  *
  * @pre out, if non-NULL, does not point into d's buffer: the copy would
- *      write a live element (VERIFY-051, as vec's G1). The contract does not
- *      require it; it claims nothing about the other elements.
+ *      write a live element (VERIFY-051, as vec's G1). The contract requires
+ *      it since VERIFY-413.
  *
  * @post Returns Err(ERR_INVALID_ARG)   if d == NULL, out == NULL, or d->buffer == NULL
  * @post Returns Err(ERR_EMPTY)         if d->size == 0
@@ -894,9 +907,10 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, borrowed(type*) out) { \
  */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define IMPL_DEQUE_POP_BACK(linkage, DequeType, fn, type) \
-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
     requires out == \null || \valid(out);                                        \
-    requires d == \null || out == \null || \separated(d, out);                   \
+    requires d == \null || out == \null || (\separated(d, out)                   \
+        && \separated(out, d->buffer + (0 .. d->capacity - 1)));                 \
     assigns *out, d->tail, d->size;                                              \
                                                                                  \
     behavior unusable:                                                           \
@@ -958,7 +972,7 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, borrowed(type*) out) { \
  */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define IMPL_DEQUE_POP_FRONT_OPTION(linkage, DequeType, fn, fn_pop_front, OptionType, fn_some, fn_none, fn_result_is_ok, type) \
-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
                                                                                  \
     assigns d->head, d->size;                                                    \
                                                                                  \
@@ -1002,7 +1016,7 @@ linkage OptionType fn(borrowed(DequeType*) d) { \
  */
 /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
 #define IMPL_DEQUE_POP_BACK_OPTION(linkage, DequeType, fn, fn_pop_back, OptionType, fn_some, fn_none, fn_result_is_ok, type) \
-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
                                                                                  \
     assigns d->tail, d->size;                                                    \
                                                                                  \
@@ -1044,8 +1058,8 @@ linkage OptionType fn(borrowed(DequeType*) d) { \
  * @pre d   != NULL (programming error — triggers require_msg)
  * @pre out != NULL (programming error — triggers require_msg)
  * @pre out, if non-NULL, does not point into d's buffer: the copy would
- *      write a live element (VERIFY-051, as vec's G1). The contract does not
- *      require it; it claims nothing about the other elements.
+ *      write a live element (VERIFY-051, as vec's G1). The contract requires
+ *      it since VERIFY-413.
  *
  * @post Returns false if deque is empty — this is a normal query result
  * @post *out set on true return only
@@ -1060,12 +1074,14 @@ linkage OptionType fn(borrowed(DequeType*) d) { \
     requires (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); \
     requires \valid(out);                                                        \
     requires \separated(d, out);                                                 \
+    requires \separated(out, d->buffer + (0 .. d->capacity - 1));                \
     assigns *out;                                                                \
                                                                                  \
     behavior empty:                                                              \
     assumes d->size == 0;                                                        \
     assigns \nothing;                                                            \
     ensures \result == \false;                                                   \
+    ensures unchanged: *out == \old(*out);                                       \
                                                                                  \
     behavior nonempty:                                                           \
     assumes d->size > 0;                                                         \
@@ -1094,8 +1110,8 @@ linkage bool fn(borrowed(const DequeType*) d, borrowed(type*) out) { \
  * @pre d   != NULL (programming error — triggers require_msg)
  * @pre out != NULL (programming error — triggers require_msg)
  * @pre out, if non-NULL, does not point into d's buffer: the copy would
- *      write a live element (VERIFY-051, as vec's G1). The contract does not
- *      require it; it claims nothing about the other elements.
+ *      write a live element (VERIFY-051, as vec's G1). The contract requires
+ *      it since VERIFY-413.
  *
  * @post Returns false if deque is empty — this is a normal query result
  * @post *out set on true return only
@@ -1110,12 +1126,14 @@ linkage bool fn(borrowed(const DequeType*) d, borrowed(type*) out) { \
     requires (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); \
     requires \valid(out);                                                        \
     requires \separated(d, out);                                                 \
+    requires \separated(out, d->buffer + (0 .. d->capacity - 1));                \
     assigns *out;                                                                \
                                                                                  \
     behavior empty:                                                              \
     assumes d->size == 0;                                                        \
     assigns \nothing;                                                            \
     ensures \result == \false;                                                   \
+    ensures unchanged: *out == \old(*out);                                       \
                                                                                  \
     behavior nonempty:                                                           \
     assumes d->size > 0;                                                         \

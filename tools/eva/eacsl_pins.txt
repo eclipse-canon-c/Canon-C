@@ -24,16 +24,16 @@
 # comparisons say which bytes they compare; and stringbuf and vec_fmt, which
 # stopped before it too, stop now at a character that an append's contract names
 # as it was before the call: as VERIFY-396's push gave them (VERIFY-398).
-# priority_queue, stack and vec stopped at mkBinOp. What a refused call leaves
-# (VERIFY-407) stands before that place in each: measured once, for it may stop
-# there first, and for another reason.
+# priority_queue, stack and vec stopped at mkBinOp with VERIFY-407's contracts
+# too. What a call that works leaves (VERIFY-413) is new in eleven programs that
+# ran, or stopped at mkBinOp or typing: measured once.
 program         result
 algo            stops: does not finish
-arena           stops: mkBinOp
+arena           measured VERIFY-413
 array           stops: does not finish
 bits            runs
 bitset          stops: does not finish
-borrow          runs
+borrow          measured VERIFY-413
 checked         runs
 compare         runs
 compare_order   runs
@@ -42,19 +42,19 @@ diag            runs
 error           runs
 hashmap         stops: does not finish
 lifetime        runs
-memory          runs
+memory          measured VERIFY-413
 option          stops: does not finish
-pool            stops: mkBinOp
-priority_queue  measured VERIFY-407
+pool            measured VERIFY-413
+priority_queue  measured VERIFY-413
 ptr             runs
 range           stops: does not finish
 region          stops: does not finish
 result          stops: does not finish
 saturating      runs
-slice           runs
-stack           measured VERIFY-407
-stringbuf       stops: typing
-util            stops: typing
-vec             measured VERIFY-407
-vec_fmt         stops: typing
+slice           measured VERIFY-413
+stack           measured VERIFY-413
+stringbuf       measured VERIFY-413
+util            measured VERIFY-413
+vec             measured VERIFY-413
+vec_fmt         measured VERIFY-413
 vec_range       stops: does not finish

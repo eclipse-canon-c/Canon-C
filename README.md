@@ -232,7 +232,7 @@ written once and replayed under new goal names at each layer above.
 ### Verification status
 
 The substrate is not hypothetical. The functions of `core/`, `semantics/`
-and `data/`, but for `ownership.h`'s, `queue.h`'s, `data/convenience/`'s and
+and `data/`, but for `ownership.h`'s, `data/convenience/`'s and
 two of the hashmap's headers, are formally verified using Frama-C WP with
 ACSL contracts, and CI enforces the proof state on every push to master
 that can change it — any drift in the named residual goals fails the build.

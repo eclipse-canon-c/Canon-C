@@ -1150,6 +1150,8 @@ static inline slice_##type slice_##type##_slice(                                
     assigns  \nothing;                                                             \
     ensures  \result.ptr != \null || \result.len == 0;                             \
     ensures  \result.len <= s.len;                                                 \
+    ensures  taken: \result.len == (n <= s.len ? n : s.len);                       \
+    ensures  start: \result.len > 0 ==> \result.ptr == s.ptr;                      \
     ensures  \result.len <= n; */                                                  \
 static inline slice_##type slice_##type##_take(slice_##type s, usize n) {          \
     return slice_##type##_slice(s, 0, n);                                           \
@@ -1179,6 +1181,7 @@ static inline slice_##type slice_##type##_skip(slice_##type s, usize n) {       
     requires (integer)s.len * (integer)sizeof(*s.ptr) <= SIZE_MAX;                 \
     assigns  \nothing;                                                             \
     ensures  \result.ptr != \null || \result.len == 0;                             \
+    ensures  start: \result.ptr == (u8 *)s.ptr;                                    \
     ensures  \result.len == s.len * sizeof(*s.ptr); */                             \
 static inline bytes_t slice_##type##_as_bytes(slice_##type s) {                    \
     if (!s.ptr) { return bytes_empty(); }                                           \
@@ -1189,6 +1192,7 @@ static inline bytes_t slice_##type##_as_bytes(slice_##type s) {                 
     requires (integer)s.len * (integer)sizeof(*s.ptr) <= SIZE_MAX;                 \
     assigns  \nothing;                                                             \
     ensures  \result.ptr != \null || \result.len == 0;                             \
+    ensures  start: \result.ptr == (u8 *)s.ptr;                                    \
     ensures  \result.len == s.len * sizeof(*s.ptr); */                             \
 static inline cbytes_t slice_##type##_as_cbytes(slice_##type s) {                  \
     if (!s.ptr) { return CANON_VALUE_(cbytes_t, NULL, 0); }                        \

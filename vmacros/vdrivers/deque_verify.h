@@ -602,7 +602,8 @@ DEFINE_DEQUE_STRUCTS(int)
   predicate deque_int_mut(deque_int * d) =
     deque_int_view(d)
     && \valid(d)
-    && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)));
+    && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))
+    && \separated(d, d->buffer + (0 .. d->capacity - 1));
 
   predicate deque_int_ring(deque_int * d) =
     d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity;
@@ -723,6 +724,8 @@ static inline bool deque_int_is_full(const deque_int* d);
       ensures d->capacity == \old(d->capacity);
       ensures deque_int_mut(d);
       ensures deque_int_ring(d);
+      ensures kept: \forall integer k; 0 <= k < d->capacity && k != d->head
+          ==> d->buffer[k] == \old(d->buffer[k]);
 
     complete behaviors;
     disjoint behaviors;
@@ -762,6 +765,8 @@ static inline result__Bool_Error deque_int_push_front(deque_int* d, int item);
       ensures d->capacity == \old(d->capacity);
       ensures deque_int_mut(d);
       ensures deque_int_ring(d);
+      ensures kept: \forall integer k; 0 <= k < d->capacity && k != \old(d->tail)
+          ==> d->buffer[k] == \old(d->buffer[k]);
 
     complete behaviors;
     disjoint behaviors;
@@ -791,6 +796,8 @@ static inline result__Bool_Error deque_int_push_back(deque_int* d, int item);
       ensures d->size == \old(d->size) + 1;
       ensures deque_int_mut(d);
       ensures deque_int_ring(d);
+      ensures kept: \forall integer k; 0 <= k < d->capacity && k != d->head
+          ==> d->buffer[k] == \old(d->buffer[k]);
 
     complete behaviors;
     disjoint behaviors;
@@ -817,6 +824,8 @@ static inline bool deque_int_try_push_front(deque_int* d, int item);
       ensures d->size == \old(d->size) + 1;
       ensures deque_int_mut(d);
       ensures deque_int_ring(d);
+      ensures kept: \forall integer k; 0 <= k < d->capacity && k != \old(d->tail)
+          ==> d->buffer[k] == \old(d->buffer[k]);
 
     complete behaviors;
     disjoint behaviors;
@@ -837,6 +846,8 @@ static inline bool deque_int_try_push_back(deque_int* d, int item);
                                            : \old(d->head) - 1);
     ensures d->buffer[d->head] == item;
     ensures d->size == \old(d->size) + 1;
+    ensures kept: \forall integer k; 0 <= k < d->capacity && k != d->head
+        ==> d->buffer[k] == \old(d->buffer[k]);
     ensures d->tail == \old(d->tail);
     ensures deque_int_mut(d);
     ensures deque_int_ring(d);
@@ -851,6 +862,8 @@ static inline void deque_int_push_front_unchecked(deque_int* d, int item);
     ensures d->buffer[\old(d->tail)] == item;
     ensures d->tail == (\old(d->tail) + 1) % d->capacity;
     ensures d->size == \old(d->size) + 1;
+    ensures kept: \forall integer k; 0 <= k < d->capacity && k != \old(d->tail)
+        ==> d->buffer[k] == \old(d->buffer[k]);
     ensures d->head == \old(d->head);
     ensures deque_int_mut(d);
     ensures deque_int_ring(d);
@@ -870,7 +883,8 @@ static inline void deque_int_push_back_unchecked(deque_int* d, int item);
  * pop_option assigns residual; this is the known-good pattern, not a guess. */
 /*@ requires d == \null || (deque_int_mut(d) && deque_int_ring(d));
     requires out == \null || \valid(out);
-    requires d == \null || out == \null || \separated(d, out);
+    requires d == \null || out == \null || (\separated(d, out)
+        && \separated(out, d->buffer + (0 .. d->capacity - 1)));
     assigns *out, d->head, d->size;
 
     behavior unusable:
@@ -911,7 +925,8 @@ static inline result__Bool_Error deque_int_pop_front(deque_int* d, int* out);
 
 /*@ requires d == \null || (deque_int_mut(d) && deque_int_ring(d));
     requires out == \null || \valid(out);
-    requires d == \null || out == \null || \separated(d, out);
+    requires d == \null || out == \null || (\separated(d, out)
+        && \separated(out, d->buffer + (0 .. d->capacity - 1)));
     assigns *out, d->tail, d->size;
 
     behavior unusable:
@@ -1013,12 +1028,14 @@ static inline option_int deque_int_pop_back_option(deque_int* d);
     requires deque_int_ring(d);
     requires \valid(out);
     requires \separated(d, out);
+    requires \separated(out, d->buffer + (0 .. d->capacity - 1));
     assigns *out;
 
     behavior empty:
       assumes d->size == 0;
       assigns \nothing;
       ensures \result == \false;
+      ensures unchanged: *out == \old(*out);
 
     behavior nonempty:
       assumes d->size > 0;
@@ -1037,12 +1054,14 @@ static inline bool deque_int_peek_front(const deque_int* d, int* out);
     requires deque_int_ring(d);
     requires \valid(out);
     requires \separated(d, out);
+    requires \separated(out, d->buffer + (0 .. d->capacity - 1));
     assigns *out;
 
     behavior empty:
       assumes d->size == 0;
       assigns \nothing;
       ensures \result == \false;
+      ensures unchanged: *out == \old(*out);
 
     behavior nonempty:
       assumes d->size > 0;

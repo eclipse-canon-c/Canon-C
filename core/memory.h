@@ -653,6 +653,8 @@ static inline void mem_secure_zero(void* ptr, usize size) {
   behavior set:
     assumes ptr != \null && size > 0;
     assigns ((char *)ptr)[0 .. size - 1];
+    ensures filled: -128 <= value <= 127 ==>
+      \forall integer i; 0 <= i < size ==> ((char *)ptr)[i] == (char)value;
 
   complete behaviors;
   disjoint behaviors;
@@ -788,6 +790,8 @@ static inline bool mem_equal(const void* a, const void* b, usize size) {
 
   behavior scan:
     assumes ptr != \null && size > 0;
+    ensures content: \result == \true <==>
+      \forall integer i; 0 <= i < size ==> ((u8 *)ptr)[i] == (u8)value;
 
   complete behaviors;
   disjoint behaviors;
@@ -820,6 +824,8 @@ static inline bool mem_is_all(const void* ptr, int value, usize size) {
   requires ptr == \null || size == 0 ||
            mem_valid_read((void *)ptr, (integer)size);
   assigns  \nothing;
+  ensures content: \result == \true <==> (ptr != \null && size > 0 &&
+    \forall integer i; 0 <= i < size ==> ((u8 *)ptr)[i] == 0);
 */
 static inline bool mem_is_zero(const void* ptr, usize size) {
     return mem_is_all(ptr, 0, size);
@@ -900,6 +906,10 @@ static inline void mem_swap(void* a, void* b, usize size) {
     assigns ((char *)a)[0 .. size - 1],
             ((char *)b)[0 .. size - 1],
             ((char *)scratch)[0 .. size - 1];
+    ensures a_was_b: \forall integer k; 0 <= k < size ==>
+      ((char *)a)[k] == \old(((char *)b)[k]);
+    ensures b_was_a: \forall integer k; 0 <= k < size ==>
+      ((char *)b)[k] == \old(((char *)a)[k]);
 
   complete behaviors;
   disjoint behaviors;
@@ -954,6 +964,8 @@ static inline void mem_swap_buf(void* a, void* b, usize size,
             dest.len >= src.len;
     assigns ((char *)dest.ptr)[0 .. src.len - 1];
     ensures \result == src.len;
+    ensures copied: \forall integer k; 0 <= k < src.len ==>
+      ((char *)dest.ptr)[k] == \old(((char *)src.ptr)[k]);
 
   complete behaviors;
   disjoint behaviors;
@@ -992,6 +1004,8 @@ static inline usize mem_copy_bytes(bytes_t dest, cbytes_t src) {
             dest.len >= src.len;
     assigns ((char *)dest.ptr)[0 .. src.len - 1];
     ensures \result == src.len;
+    ensures moved: \forall integer k; 0 <= k < src.len ==>
+      ((char *)dest.ptr)[k] == \old(((char *)src.ptr)[k]);
 
   complete behaviors;
   disjoint behaviors;
@@ -1018,6 +1032,7 @@ static inline usize mem_move_bytes(bytes_t dest, cbytes_t src) {
   behavior zero:
     assumes b.ptr != \null && b.len > 0;
     assigns ((char *)b.ptr)[0 .. b.len - 1];
+    ensures zeroed: \forall integer i; 0 <= i < b.len ==> ((char *)b.ptr)[i] == 0;
 
   complete behaviors;
   disjoint behaviors;
@@ -1041,6 +1056,8 @@ static inline void mem_zero_bytes(bytes_t b) {
   behavior set:
     assumes b.ptr != \null && b.len > 0;
     assigns ((char *)b.ptr)[0 .. b.len - 1];
+    ensures filled: -128 <= value <= 127 ==>
+      \forall integer i; 0 <= i < b.len ==> ((char *)b.ptr)[i] == (char)value;
 
   complete behaviors;
   disjoint behaviors;
@@ -1125,6 +1142,8 @@ static inline bool mem_equal_bytes(cbytes_t a, cbytes_t b) {
   requires b.ptr == \null || b.len == 0 ||
            mem_valid_read((void *)b.ptr, (integer)b.len);
   assigns  \nothing;
+  ensures content: \result == \true <==> (b.ptr != \null && b.len > 0 &&
+    \forall integer i; 0 <= i < b.len ==> b.ptr[i] == 0);
 */
 static inline bool mem_is_zero_bytes(cbytes_t b) {
     return mem_is_all(b.ptr, 0, b.len);

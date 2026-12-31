@@ -1394,6 +1394,10 @@ linkage result__Bool_Error fn(borrowed(VecType*) v, usize i, borrowed(type*) out
     ensures \result.has_value == \true;                                          \
     ensures \result.value == \old(v->items[i]);                                  \
     ensures v->len == \old(v->len) - 1;                                          \
+    ensures rest: \forall integer k; 0 <= k < i                                  \
+        ==> v->items[k] == \old(v->items[k]);                                    \
+    ensures rest: \forall integer k; i <= k < v->len                             \
+        ==> v->items[k] == \old(v->items[k + 1]);                                \
     behavior none:                                                               \
     assumes v == \null || (v != \null && (v->items == \null || i >= v->len));    \
     ensures \result.has_value == \false;                                         \

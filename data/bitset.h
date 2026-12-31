@@ -702,6 +702,8 @@ static inline void bitset_close(borrowed(Bitset*) bs) {
       ensures \forall integer k;
           0 <= k < bs->word_count && k != bitset_word_l(i)
               ==> bs->words[k] == \old(bs->words[k]);
+      ensures others: \forall integer j; 0 <= j < bs->capacity && j != i ==>
+          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
       ensures bitset_pad(bs);
       ensures bitset_mut(bs);
 
@@ -742,6 +744,8 @@ static inline void bitset_set(borrowed(Bitset*) bs, usize i) {
       ensures \forall integer k;
           0 <= k < bs->word_count && k != bitset_word_l(i)
               ==> bs->words[k] == \old(bs->words[k]);
+      ensures others: \forall integer j; 0 <= j < bs->capacity && j != i ==>
+          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
       ensures bitset_pad(bs);
       ensures bitset_mut(bs);
 
@@ -782,6 +786,8 @@ static inline void bitset_clear(borrowed(Bitset*) bs, usize i) {
       ensures \forall integer k;
           0 <= k < bs->word_count && k != bitset_word_l(i)
               ==> bs->words[k] == \old(bs->words[k]);
+      ensures others: \forall integer j; 0 <= j < bs->capacity && j != i ==>
+          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
       ensures bitset_pad(bs);
       ensures bitset_mut(bs);
 
@@ -855,6 +861,8 @@ static inline bool bitset_test(borrowed(const Bitset*) bs, usize i) {
       ensures \forall integer k;
           0 <= k < bs->word_count && k != bitset_word_l(i)
               ==> bs->words[k] == \old(bs->words[k]);
+      ensures others: \forall integer j; 0 <= j < bs->capacity && j != i ==>
+          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
       ensures bitset_pad(bs);
       ensures bitset_mut(bs);
 
@@ -1343,6 +1351,10 @@ static inline bool bitset_is_full(borrowed(const Bitset*) bs) {
     requires bs == \null || other == \null || bitset_view(other);
     assigns \nothing;
     ensures (bs == \null || other == \null) ==> \result == \true;
+    ensures none_shared: bs != \null && other != \null ==>
+        (\result <==> \forall integer k;
+            0 <= k < bs->word_count && k < other->word_count
+                ==> (bs->words[k] & other->words[k]) == 0);
 */
 static inline bool bitset_is_disjoint(borrowed(const Bitset*) bs,
                                       borrowed(const Bitset*) other) {

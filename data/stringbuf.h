@@ -994,6 +994,7 @@ static inline CANON_PRINTF_(2, 3) bool stringbuf_append_fmt(
     ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
   behavior append:
     assumes sb != \null && sb->data != \null && s != \null && n > 0;
+    ensures room:   \old(sb->len) + n + 1 <= \old(sb->capacity) ==> \result;
     ensures grown:  \result ==> \old(sb->len) <= sb->len <= \old(sb->len) + n;
     ensures content: \result ==> \forall integer i; 0 <= i < sb->len - \old(sb->len) ==>
                        sb->data[\old(sb->len) + i] == \at(s[i], Pre) && \at(s[i], Pre) != 0;

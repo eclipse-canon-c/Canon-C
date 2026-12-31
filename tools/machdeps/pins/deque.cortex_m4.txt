@@ -3,7 +3,8 @@
 # What 10 #17, #18 and #19 gave alike.
 # The proved line, then each unproved goal (Timeout or Unknown).
 # VERIFY-407 predicts 155 goals more, 12 left where 12 were (1655 / 1667 before).
-proved 1810 / 1822
+# VERIFY-413 predicts 28 goals more, 12 left where 12 were (1810 / 1822 before).
+proved 1838 / 1850
 typed_option_int_and_then_assert_rte_function_pointer
 typed_option_int_combine_with_assert_rte_function_pointer
 typed_option_int_eq_assert_rte_function_pointer_part2

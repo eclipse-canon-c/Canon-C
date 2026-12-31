@@ -59,8 +59,8 @@ memory @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5; 6; 7}; alarms 
 
 arena @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3; 4; 5; 6; 7; 8}; alarms 0; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 2 unknown; checks not confirmed at lines 27,29,35,40,42,43,45,46; preconditions 80/3/0; functions 29/135
   call: Unknown: tools/eva/programs/arena.c:39 main: precondition of arena_reset_to: arena ≢ \null ⇒ mark ≤ arena->offset
-  library call: Unknown: core/arena.h:804 arena_free_bytes: precondition of bytes_from: len > 0 ⇒ \valid((u8 *)ptr + (0 .. len - 1))
-  library call: Unknown: core/arena.h:819 arena_free_cbytes: precondition of cbytes_from: len > 0 ⇒ \valid_read((u8 const *)ptr + (0 .. len - 1))
+  library call: Unknown: core/arena.h:826 arena_free_bytes: precondition of bytes_from: len > 0 ⇒ \valid((u8 *)ptr + (0 .. len - 1))
+  library call: Unknown: core/arena.h:841 arena_free_cbytes: precondition of cbytes_from: len > 0 ⇒ \valid_read((u8 const *)ptr + (0 .. len - 1))
 
 pool @ aarch64_linux_gnu: end reached, fails {0; 1; 2}; alarms 0; program calls: 0 invalid, 24 unknown; library calls: 0 invalid, 4 unknown; checks not confirmed at lines 26,35; preconditions 72/28/0; functions 37/156
   call: Unknown: tools/eva/programs/pool.c:22 main: precondition of pool_alloc: pool_invariant(pool)
@@ -87,10 +87,10 @@ pool @ aarch64_linux_gnu: end reached, fails {0; 1; 2}; alarms 0; program calls:
   call: Unknown: tools/eva/programs/pool.c:43 main: precondition of pool_reset: pool ≡ \null ∨ pool_invariant(pool)
   call: Unknown: tools/eva/programs/pool.c:44 main: precondition of pool_alloc: pool_invariant(pool)
   call: Unknown: tools/eva/programs/pool.c:45 main: precondition of pool_reset_secure: pool ≡ \null ∨ pool_invariant(pool)
-  library call: Unknown: core/pool.h:457 pool_alloc_zero: precondition of pool_alloc: pool_invariant(pool)
-  library call: Unknown: core/pool.h:494 pool_try_alloc: precondition of pool_alloc: pool_invariant(pool)
-  library call: Unknown: core/pool.h:539 pool_try_alloc_zero: precondition of pool_alloc_zero: pool_invariant(pool)
-  library call: Unknown: core/pool.h:813 pool_reset_secure: precondition of pool_reset: pool ≡ \null ∨ pool_invariant(pool)
+  library call: Unknown: core/pool.h:461 pool_alloc_zero: precondition of pool_alloc: pool_invariant(pool)
+  library call: Unknown: core/pool.h:499 pool_try_alloc: precondition of pool_alloc: pool_invariant(pool)
+  library call: Unknown: core/pool.h:545 pool_try_alloc_zero: precondition of pool_alloc_zero: pool_invariant(pool)
+  library call: Unknown: core/pool.h:819 pool_reset_secure: precondition of pool_reset: pool ≡ \null ∨ pool_invariant(pool)
 
 region @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 1 unknown; library calls: 0 invalid, 0 unknown; preconditions 57/1/0; functions 20/149
   call: Unknown: tools/eva/programs/region.c:41 main: precondition of region_end: ∀ ℤ k; 0 ≤ k < r->num_hooks ∧ r->cleanups[k].fn ≢ \null ⇒ region_hook_rule(r, k)
@@ -133,7 +133,7 @@ util @ aarch64_linux_gnu: end reached, fails {0; 1; 2; 3}; alarms 5; program cal
 
 vec @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 121/0/0; functions 55/209
 
-deque @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 66/0/0; functions 25/64
+deque @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 70/0/0; functions 25/64
 
 bitset @ aarch64_linux_gnu: end reached, fails {0}; alarms 0; program calls: 0 invalid, 0 unknown; library calls: 0 invalid, 0 unknown; preconditions 136/0/0; functions 44/203
 

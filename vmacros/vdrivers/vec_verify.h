@@ -984,6 +984,10 @@ static inline result__Bool_Error vec_int_remove(borrowed(vec_int*) v, usize i, b
       ensures \result.has_value == \true;
       ensures \result.value == \old(v->items[i]);
       ensures v->len == \old(v->len) - 1;
+      ensures rest: \forall integer k; 0 <= k < i
+          ==> v->items[k] == \old(v->items[k]);
+      ensures rest: \forall integer k; i <= k < v->len
+          ==> v->items[k] == \old(v->items[k + 1]);
     behavior none:
       assumes v == \null || (v != \null && (v->items == \null || i >= v->len));
       ensures \result.has_value == \false;

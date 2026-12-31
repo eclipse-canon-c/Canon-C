@@ -1196,6 +1196,8 @@ static inline result__Bool_Error pq_push_result(
     requires \separated((char*)out + (0 .. pq->elem_size - 1), pq, (char*)pq->data + (0 .. pq->capacity * pq->elem_size - 1));
     assigns pq->len, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1], ((char*)out)[0 .. pq->elem_size - 1];
     ensures \result == \true;
+    ensures front: \forall integer k; 0 <= k < pq->elem_size
+        ==> ((char*)out)[k] == \old(((char*)pq->data)[k]);
     ensures pq->len == \old(pq->len) - 1;
     ensures pq_wf(pq);
   complete behaviors;
@@ -1406,6 +1408,8 @@ static inline bool pq_push(borrowed(PriorityQueue*) pq, borrowed(const void*) el
     requires \separated((char*)out + (0 .. pq->elem_size - 1), pq, (char*)pq->data + (0 .. pq->capacity * pq->elem_size - 1));
     assigns pq->len, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1], ((char*)out)[0 .. pq->elem_size - 1];
     ensures \result == \true;
+    ensures front: \forall integer k; 0 <= k < pq->elem_size
+        ==> ((char*)out)[k] == \old(((char*)pq->data)[k]);
     ensures pq->len == \old(pq->len) - 1;
     ensures pq_wf(pq);
   complete behaviors;
@@ -1442,6 +1446,8 @@ static inline bool pq_pop(borrowed(PriorityQueue*) pq, void* out) {
     requires \separated((char*)out + (0 .. pq->elem_size - 1), (char*)pq->data + (0 .. pq->capacity * pq->elem_size - 1));
     assigns ((char*)out)[0 .. pq->elem_size - 1];
     ensures \result == \true;
+    ensures front: \forall integer k; 0 <= k < pq->elem_size
+        ==> ((char*)out)[k] == ((char*)pq->data)[k];
   complete behaviors;
   disjoint behaviors;
 */
@@ -1900,6 +1906,8 @@ static inline bool pq_##type##_push(borrowed(pq_##type*) h, type val) {         
     behavior top: \
       assumes h->_pq.len > 0; \
       ensures \result == \true; \
+      ensures front: out != \null ==> \forall integer k; 0 <= k < h->_pq.elem_size \
+          ==> ((char*)out)[k] == \old(((char*)h->_pq.data)[k]); \
       ensures h->_pq.len == \old(h->_pq.len) - 1; \
       ensures pq_wf(&h->_pq); \
     complete behaviors; \
@@ -1917,6 +1925,8 @@ static inline bool pq_##type##_pop(borrowed(pq_##type*) h, type* out) {         
     behavior top: \
       assumes h->_pq.len > 0 && out != \null; \
       ensures \result == \true; \
+      ensures front: \forall integer k; 0 <= k < h->_pq.elem_size \
+          ==> ((char*)out)[k] == ((char*)h->_pq.data)[k]; \
     complete behaviors; \
     disjoint behaviors; */ \
 static inline bool pq_##type##_peek(borrowed(const pq_##type*) h, type* out) {            \

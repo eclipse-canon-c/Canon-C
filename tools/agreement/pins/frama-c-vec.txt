@@ -6,6 +6,7 @@
 # VERIFY-377: three goals of VERIFY-376's contracts, as #59 found them at bece4c6.
 # VERIFY-390: one goal of mem_move's contract, predicted from mem_copy's.
 # VERIFY-399: checked_mul_isize's in its new form, and checked_mul_i64's, as VERIFY-397's probe found them.
+# VERIFY-413: what a call that works leaves, as VERIFY-408's cases found it, each prover alone.
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part04
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part06
 one Z3 typed_cast_checked_mul_i64_fits_ensures_2_part12
@@ -18,11 +19,18 @@ one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_2_part12
 one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_part04
 one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_part06
 one Z3 typed_cast_checked_mul_isize_no_overflow_ensures_part12
+two Alt-Ergo+CVC5 typed_cast_mem_copy_bytes_copy_ensures_copied_part5
 two Alt-Ergo+CVC5 typed_cast_mem_is_all_loop_invariant_2_preserved
 two Alt-Ergo+CVC5 typed_cast_mem_copy_copy_ensures_copied_part4
+two Alt-Ergo+CVC5 typed_cast_mem_move_bytes_move_ensures_moved_part5
 two Alt-Ergo+CVC5 typed_cast_mem_move_move_ensures_moved_part4
+two Alt-Ergo+CVC5 typed_cast_mem_set_bytes_set_ensures_filled_part3
+two Alt-Ergo+CVC5 typed_cast_mem_set_set_ensures_filled_part3
+two Alt-Ergo+CVC5 typed_cast_mem_swap_buf_swap_ensures_a_was_b_part5
+two Alt-Ergo+CVC5 typed_cast_mem_swap_buf_swap_ensures_b_was_a_part5
 two Alt-Ergo+CVC5 typed_cast_mem_swap_swap_ensures_a_was_b_part4
 two Alt-Ergo+CVC5 typed_cast_mem_swap_swap_ensures_b_was_a_part4
+two Alt-Ergo+CVC5 typed_cast_mem_zero_bytes_zero_ensures_zeroed_part3
 two Alt-Ergo+CVC5 typed_cast_mem_zero_zero_ensures_zeroed_part3
 two Alt-Ergo+CVC5 typed_cast_str_ends_with_call_memcmp_requires_initialization_s1
 two Alt-Ergo+CVC5 typed_cast_vec_int_extend_ok_ensures_4
