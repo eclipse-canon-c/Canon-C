@@ -88444,6 +88444,7 @@ run.
 | **ID**         | VERIFY-422 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-412 to VERIFY-418 and with VERIFY-421; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: K1, K2, K3 and K5 MATCH; K4 and K6 MISS. CLOSED: four of six ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-421's change, pushed with it. |
 | **Scope**      | `data/bitset.h`, contracts, loop invariants and three assertions; `vmacros/vdrivers/callers_verify.h`, a caller more; the bitset's pins in `6`, `10`, `13` and of Eva's program, `callers` in `7`; `bitset.h`'s size on the Cortex-M0+; `tools/eva/eva.py` and `mdr.py`, how a pinned property is compared; six pages. No line of the library's code. |
 | **Category**   | VERIFY-417's measurement, brought in. |
@@ -88516,3 +88517,21 @@ finish before; the minutes.
 
 What `bitset_count` counts, and that `bitset_set_all` sets each bit: the two
 that `docs/verification.md` still names for the bitset.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-419's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| K1 | **MATCH.** 4290 of 4363, that name among the 73. |
+| K2 | **MATCH.** The same. |
+| K3 | **MATCH.** 338 of 338. |
+| K4 | **MISS.** One goal of `bitset_not_live`'s, which all three provers found, is Alt-Ergo's and CVC5's now, as its two siblings have long been. |
+| K5 | **MATCH.** Those two at the ten models, in the words that were pinned. |
+| K6 | **MISS.** As VERIFY-419 says. |
+
+Four of six. Which bits `bitset_and`, `bitset_or` and `bitset_xor` leave is
+part of their contracts, and proved on every push.
+
+**Closed.**
