@@ -86887,3 +86887,107 @@ these.
 
 The three programs' lines are pinned with the next push. What else the
 contracts leave unsaid is VERIFY-408's question.
+
+---
+
+## VERIFY-408: Pre-registration — Would a Caller's Proof Find What It Needs? Eighteen Small Callers, and the Clauses That They Lack: Measured First
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-408 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-402 to VERIFY-405 and with VERIFY-407; none has run in CI. |
+| **Baseline**   | VERIFY-407's change, pushed with it. |
+| **Scope**      | `tools/probes/change/`: nineteen cases and three diffs, run by `9 · Probes`' job `change-probe`. No header changes with this record. |
+| **Category**   | What VERIFY-405's question leads to: a contract is as good as what its caller can prove from it. |
+
+### The question
+
+A proof says that a function does what its contract says. It does not say that
+the contract is enough. VERIFY-405 found eight headers whose contracts kept
+quiet about a call that is refused. What do they keep quiet about when the call
+does its work?
+
+One way to ask is to be the caller. Eighteen functions of a few lines, each
+with one claim that a reader of the header's comment would take for granted:
+what is pushed last is popped first; a bit that was not named stays; a slot
+that the pool gives can be written. WP sees the contracts of what they call,
+and nothing else.
+
+### The answer
+
+Six of the eighteen are proved with the contracts as they are: the stack, the
+vector, the array, a text that is compared, a range, checked arithmetic. The
+other twelve are not, and 22 goals stay open.
+
+What is missing, header by header:
+
+| header | what no contract said |
+|--------|-----------|
+| `queue.h` | anything: its fourteen functions were left with the deque's proof (VERIFY-051) |
+| `deque_impl.h` | that a push leaves the other elements alone; and that a deque may not overlap its own buffer, nor `out` lie in it, which the comments of four functions said and the vector's contracts ask since VERIFY-039 |
+| `bitset.h` | what happens to the *other* bits of the word that a call changes; what `or`, `xor`, `and` and `set_all` make; what `is_disjoint` found |
+| `pool.h` | that a slot may be written, all of it |
+| `arena.h` | where a block of `arena_try_alloc` lies, and that the arena keeps its buffer |
+| `memory.h` | what `mem_set`, `mem_swap_buf` and the four that take a view leave in the bytes; what `mem_is_all` and `mem_is_zero` found |
+| `slice.h` | how much a typed view's `take` takes |
+| `stringbuf.h` | that `append_n` takes a text that fits |
+| `priority_queue.h` | that `pop` and `peek` give the front element |
+| `vec_impl.h` | what `remove_option` leaves, which `remove` says |
+| `borrow.h` | what `borrowed_str_from_cstr` views |
+
+None is a fault of the code: the tests and CBMC know each of these. They are
+faults of the contracts, which are the part that a program's own proof can use.
+
+The queue's contracts are written in a queue's terms: the element at place `i`
+is `buffer[(head + i) % capacity]`; `enqueue` puts one behind the last and
+keeps the rest in their order; `dequeue` gives the first, and each other moves
+up. Five lemmas on the places of a ring lead WP there.
+
+### Measured here, with an older Frama-C
+
+- **The callers**: with the new clauses each goal of the eighteen is proved,
+  285 of them.
+- **The functions**: 518 goals are new, and all but ten are proved: the queue's
+  258 and the five lemmas, the arena's, the memory functions', the views', the
+  vector's, the deque's and the front element's.
+- **One of the ten is the pool's**: that the end of a slot, a product, lies in
+  the pool's region. With four short lemmas before it the provers find it here
+  too, and `ask-pool-steps` asks it so.
+- **Nine are the bits'**: that each *other* bit of a word stays as it was. This
+  Frama-C gives up on a bit under a quantifier, with a step to go by and
+  without.
+
+CI's Frama-C 29 decides: `change-probe` runs each function as it is and with
+the new clauses, each prover also alone, and the callers with both.
+
+### What stays unsaid
+
+- **The hash map**: that `get` finds what `insert` stored rests on the order of
+  the probes, which no contract states (VERIFY-055). Tests and fuzzing hold it.
+- **The priority queue**: that the front element is the least.
+- **The bitset**: how many bits `count` counted, and that `find_first` gives
+  the first. CBMC checks both on bitsets of up to 192 bits. And that `set_all`
+  sets each: it fills bytes with `mem_set`, which WP does not read as words
+  again.
+- **`mem_secure_zero`**: that it leaves zeros. It writes through a pointer to
+  volatile, whose contents WP does not follow.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| C1 | **`ask-callers-now`**: goals stay open in twelve of the eighteen. | none left open | H: with WP 20, 22 goals |
+| C2 | **`ask-callers`**: with the clauses every goal of the eighteen is proved. | one left | M–H: each is with WP 20, but for a lemma of `range.h`'s that CI proves elsewhere |
+| C3 | **`ask-queue`** and **`ask-queue-lemmas`**: each goal of the queue's fourteen functions and of the five lemmas is proved. | one left | M–H: 258 of 258 and 5 of 5 with WP 20 |
+| C4 | **The functions of the nine other headers**, in thirteen cases: each new goal is proved, and none that was proved is lost. | a goal left, or one lost | M–H: each is here but one product in the pool |
+| C5 | **The bits**, `ask-bits` and `ask-bits-steps`: what stays open is on the other bits of a word, nine parts at the most. | another goal open, or a tenth | M: this Frama-C cannot judge them |
+| C6 | **`8`**: the probe's own check counts 64 cases, 29 of them asked for, ten of them VERIFY-410's. | a problem named | H: run here |
+
+**Not predicted**: the minutes; which provers find the goals on bits.
+
+### What follows
+
+What holds goes into the headers, with its pins. What does not is given a step
+to go by, or stays with CBMC. The hash map's order is a proof of its own,
+VERIFY-410.
