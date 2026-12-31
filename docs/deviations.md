@@ -86480,3 +86480,94 @@ push.
 
 If X6 holds, `4`'s job for `checked.h` can keep those lines proved. The
 compiler's fault can be told to GCC's authors; the author decides.
+
+---
+
+## VERIFY-405: Pre-registration — What a Call That Is Refused Leaves, Said So That a Caller's Proof Can Use It: Measured First
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-405 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-398 to VERIFY-401 and with VERIFY-404; none has run in CI. |
+| **Baseline**   | VERIFY-404's change, pushed with it. |
+| **Scope**      | `tools/probes/change/`: twelve cases, one of them VERIFY-404's, and two diffs, run by `9 · Probes`' job `change-probe`. No header changes with this record. |
+| **Category**   | The author's question of 2026-12-31, on what VERIFY-049 took out of `stack.h`'s contracts. |
+
+### The question
+
+VERIFY-049 left seven goals of `stack.h` unproved, each a clause of the kind "a
+push onto a full stack changes nothing", and took the clauses out. The code
+does what they said. But WP frames a call by what the called function may write
+in any of its cases, and not by what it says that one case writes: the vector's
+push says that a full vector is left alone, and the stack's push, which calls
+it, could not prove it from there. The record named the cost: a caller can no
+longer read, from the contract, that a full stack is left as it was. The author
+asked whether that matters, and whether there is a cheap way back.
+
+### It matters more than the record said
+
+What a caller loses is not only that nothing changed. After a push that was
+refused, WP knows nothing of the stack's length, and so not that it is within
+the capacity, which every later call asks for. The proof of a program that goes
+on stops there. And it is not the stack's alone: the vector's own contract has
+the clause, for a caller to read, and WP does not take it from there either.
+
+Five small callers show it, `vmacros/vdrivers/refused_callers.h`: each fills a
+container of one place, asks for more, and then uses it. With the contracts as
+they are, WP leaves 32 of their 66 goals open, among them in each the condition
+of the call after the refused one.
+
+### The way back
+
+A *result* is what WP takes from a called function. So the clause can be said
+as one: not "writes nothing", but "the length is what it was, and so are the
+items". `stringbuf.h` has said so since VERIFY-031 of an append that does not
+fit (`failure_unchanged`). The case here is the same for the others:
+
+| header | functions | what a refusal leaves |
+|--------|-----------|-----------|
+| `vec_impl.h` | twelve: the pushes, pops, insert, remove, append, extend, get, set, the iterator's step | the length and the items, or `*out` |
+| `vec_range.h` | `extend_from_range` | the length and the items |
+| `stack.h` | the two pushes, the two pops | as the vector's |
+| `deque_impl.h` | the four pushes and the four pops | the size, the end that it moves, the buffer |
+| `priority_queue.h` | six, and the six that a type is given | the length and the queue's bytes |
+| `pool.h` | the four that allocate | how many are in use |
+| `range.h` | `range_skip` by nothing, or of an empty range | where it stands |
+| `stringbuf.h` | the six appends, of nothing or to no buffer | the text |
+
+`arena.h` and the hashmap need none: they say it already.
+
+No line of code changes, and no clause goes.
+
+### Measured here, with an older Frama-C
+
+Frama-C 20 with its WP, Alt-Ergo 2.0, Z3 4.8 and CVC4 1.6: the new clauses give
+946 goals in the nine cases, and each is proved. Of the callers' 66 goals none
+is left open with them.
+
+CI's Frama-C 29 decides, and gives the pins: `change-probe` runs each header's
+functions as they are and with the clauses, each prover also alone, and the
+callers with and without them. The change of the headers comes after it.
+
+The twelfth case is VERIFY-404's: `checked_mod_i64` as MicroBlaze compiles it,
+by the contract that it has everywhere. Its flag is all that is changed, and
+the probe takes that now for a change.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| Y1 | **`refused-callers-now`**: goals of the five callers stay open with the contracts as they are, among them the condition of a call after a refused one. | every goal proved | H: 32 of 66 with WP 20 |
+| Y2 | **`refused-callers`**: with the clauses every goal of the five is proved. | one left | M–H: each is with WP 20 |
+| Y3 | **The nine others of the twelve**: each new goal is proved, and no goal that was proved is lost. | a goal left, or one lost | H for the new ones: each is with WP 20; M–H for the rest |
+| Y4 | **Each prover alone** leaves few of the new goals: they say that memory is what it was. | many that one prover leaves | M |
+| Y5 | **All else** that the push starts is as VERIFY-404 says. | another outcome | H: nothing reads the diffs but the probe |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+If the measurement holds, the clauses go into the headers, with their pins.
+Then VERIFY-049's caveat is history: `stack.h`'s seven goals are proved, not
+gone, in the form that a caller can use.
