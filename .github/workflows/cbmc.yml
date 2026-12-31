@@ -152,7 +152,7 @@ name: "18 · CBMC"
 # lifetimes. What they hold is as each header says, nothing is read or freed
 # after it was freed, and nothing is left allocated (tools/cbmc/dynvec.c,
 # smallvec.c, dynstring.c). A job each.
-# VERIFY-389: util/'s functions, all ninety-six, on short texts, messages and
+# VERIFY-389: util/'s functions, all ninety-eight, on short texts, messages and
 # files, as built and under CANON_NO_REQUIRE. What they call of the C library or
 # of the system is the harness's own, and may answer as the standard lets it: a
 # stream that fails at any step, a number that does not fit, a clock at any

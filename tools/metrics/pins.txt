@@ -888,12 +888,14 @@ util/random.h                random_i32_range                               4   
 util/random.h                random_range                                   4         15
 util/random.h                random_seed                                    2          9
 util/random.h                random_u32                                     3         12
+util/str/intern.h            intern_copy_                                   3          6
 util/str/intern.h            intern_count                                   2          5
 util/str/intern.h            intern_equals                                  1          2
 util/str/intern.h            intern_hash_                                   3         13
 util/str/intern.h            intern_load_factor                             3          9
-util/str/intern.h            intern_pool_init                               7         41
-util/str/intern.h            intern_string                                  9         45
+util/str/intern.h            intern_pool_init                               8         49
+util/str/intern.h            intern_slot_                                   4         20
+util/str/intern.h            intern_string                                  7         29
 util/str/str.h               cstr_alloc_concat                              5         25
 util/str/str.h               cstr_alloc_copy                                3         16
 util/str/str.h               cstr_alloc_sub                                 5         25

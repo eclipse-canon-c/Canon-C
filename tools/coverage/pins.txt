@@ -43,7 +43,7 @@ util/log/log.h                                   20        20  -
 util/parse.h                                     64        64  -
 util/random.h                                    28        28  -
 util/stopwatch.h                                  2         2  -
-util/str/intern.h                                24        24  -
+util/str/intern.h                                32        32  -
 util/str/str.h                                   49        50  VERIFY-385
 util/str/str_join.h                              43        46  VERIFY-385
 util/str/str_split.h                             46        48  VERIFY-372

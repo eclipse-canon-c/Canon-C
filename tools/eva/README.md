@@ -89,8 +89,8 @@ below, where a run that stops has no SARIF (VERIFY-393). A run that stops says
 why, in Frama-C's own words. A pin changes only with a record that says why; `eva.py pin
 DIR` writes the files from a run's summaries.
 
-Open at x86_64: 7 alarms; one of Canon-C's own assertions; 64 calls the
-programs make, and 23 the library makes, whose precondition Eva cannot
+Open at x86_64: 8 alarms; one of Canon-C's own assertions; 66 calls the
+programs make, and 25 the library makes, whose precondition Eva cannot
 decide; 43 checks it cannot confirm. None is invalid. The other nine models leave the same open, but for
 `borrow.c`'s four calls, open at x86_64 only, and `ptr.c`'s two
 preconditions, whose text names the model's largest `usize`. Each holds,
@@ -118,9 +118,11 @@ the pointers made from them, are ranges.
 | `ptr.c` | 1: `ptr_align_up`'s `fits`, at line 36 | `odd` is one byte into `words`, 64 bytes long: its address plus 7 is an address inside `words`, so it does not pass the largest `usize`. |
 | `borrow.c` | 4, at x86_64 only: `source_live`, `\object_pointer(b->ptr)`, at lines 19 and 22 | The pointers are `&value` and `NULL`, both object pointers. At Frama-C's own `x86_64` and `x86_32` models, Eva does not decide `\object_pointer` of a pointer read from a structure returned by value; the other nine models do, and so does x86_64 for the same pointer read directly (a 15-line program, with Frama-C 25 here). |
 
+| `util.c` | 2: `intern_pool_ok`, at lines 110 and 111 | `intern_pool_init` ensures it when it succeeds, and the program returns otherwise; `intern_string` ensures it, whatever it answers. WP proves both (VERIFY-406). That every slot is reached from the one where its text is looked for first is a property of every element of an array, which Eva's domains do not confirm (above). |
+
 ### Calls the library makes
 
-Fourteen of the 23 are calls inside one of Canon-C's functions, and WP proves
+Sixteen of the 25 are calls inside one of Canon-C's functions, and WP proves
 the precondition when it proves that function: in `arena_free_bytes` and
 `arena_free_cbytes` (of `bytes_from` and `cbytes_from`); `pool_alloc_zero`,
 `pool_try_alloc` and `pool_try_alloc_zero` (of `pool_alloc` and
@@ -130,7 +132,8 @@ the precondition when it proves that function: in `arena_free_bytes` and
 `stringbuf_append_fmt` (of `stringbuf_append_fmt_va`);
 `stringbuf_append_fmt_va` (of `vsnprintf`); `vec_int_to_stringbuf` (of
 `stringbuf_append_fmt`); `diag_render` (of `snprintf`); `ptr_align_up` (of
-`align_up`). None is among the residuals the proof jobs pin. Each holds when the calling function's own precondition
+`align_up`); `intern_string` (of `intern_slot_`) and `intern_pool_init` (of
+`intern_string`). None is among the residuals the proof jobs pin. Each holds when the calling function's own precondition
 does, which Eva checks at the program's call: valid, or one of the calls
 above. One reads differently in the two tools: WP proves `diag_render`'s
 call of `snprintf` against `diag.h`'s own specification of it (VERIFY-017's
@@ -139,7 +142,7 @@ Frama-C's, `snprintf_va_2`, whose precondition is that or another
 condition.
 
 The other nine are preconditions of two calls that `util.c` leads to: the three
-of `str_equal` that `intern_string`'s search has, and the six of `memcmp` that
+of `str_equal` that `intern_slot_`'s search has, and the six of `memcmp` that
 `str_equal` has there. Each asks that a text can be read: one of them the text
 that the program passes, a literal, the other a slot's of the pool's table. The
 table and its texts lie in the arena, at offsets that Eva keeps as ranges, so a
@@ -154,7 +157,7 @@ pool of a few slots and every text of a few bytes (VERIFY-389).
 |---------|-------|------------------------------|
 | `ptr.c` | 2, at line 38: `\pointer_comparable` of `up`, then of `down`, with `NULL` | `ptr_align_up` and `ptr_align_down` convert an integer to a pointer (`(void *)(uintptr_t)...`), which C leaves implementation-defined (C11 6.3.2.3, paragraph 5). On the flat address spaces Canon-C supports, the address of a byte of an object, converted back, points at that byte, and compares with `NULL` as any pointer does. Eva does not take a pointer made from an integer to point into an object. |
 | `vec_fmt.c` | 1, at line 29: `\dangling` of the byte `stringbuf_str(&sb)[0]` | The byte is one `vsnprintf` wrote. Frama-C's specification of `vsnprintf` makes the bytes it writes depend on its `va_list`, which holds addresses of locals that end with the call, so Eva cannot rule out that a byte is such an address. A character written for `%d` is not an address; the program reads `'7'`. |
-| `util.c` | 4, `\pointer_comparable`: of a slot's pointer with `NULL`, in `intern_string`'s search; of the two texts that `str_equal` is given there, and of one of them with `NULL`; and of the two that `cstr_equal` is given | The first three are the slot's pointer again (above): it is `NULL` or points at a text in the arena, and C compares two such with `==` whatever they point at (C99 6.5.9, paragraph 6). `cstr_equal` is given two literals. Whether two that are equal are one object C leaves open (C99 6.4.5, paragraph 6), and the answer is the same either way, since the texts are compared next. |
+| `util.c` | 5, `\pointer_comparable`: of a slot's pointer with `NULL`, in `intern_slot_`'s search and in `intern_string` after it; of the two texts that `str_equal` is given there, and of one of them with `NULL`; and of the two that `cstr_equal` is given | The first four are the slot's pointer again (above): it is `NULL` or points at a text in the arena, and C compares two such with `==` whatever they point at (C99 6.5.9, paragraph 6). `cstr_equal` is given two literals. Whether two that are equal are one object C leaves open (C99 6.4.5, paragraph 6), and the answer is the same either way, since the texts are compared next. |
 
 ### Assertions
 

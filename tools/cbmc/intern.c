@@ -91,6 +91,49 @@ void harness_intern_pool_init(void)
     }
 }
 
+/* The slot of a text in a table that intern_string() made: the one that holds it, or
+ * the empty one where it goes, or none in a full table without it. */
+void harness_intern_slot_(void)
+{
+    char x[2][LONG];
+    Arena a;
+    InternPool p;
+    usize places = nondet_bool() ? 1u : SLOTS, there = 0u, empty = 0u;
+    any_arena(&a);
+    if (!intern_pool_init(&p, &a, places)) return;
+    (void)intern_string(&p, any_text(x[0]));
+    str_t s = any_text(x[1]);
+    for (usize i = 0u; i < places; i++) {
+        there += p.entries[i].ptr != NULL && alike(p.entries[i], s);
+        empty += p.entries[i].ptr == NULL;
+    }
+    usize i = intern_slot_(&p, s);
+    if (there > 0u)
+        __CPROVER_assert(i < places && p.entries[i].ptr != NULL && alike(p.entries[i], s), "the slot that holds the text");
+    else if (empty > 0u)
+        __CPROVER_assert(i < places && p.entries[i].ptr == NULL, "an empty slot for one that is new");
+    else
+        __CPROVER_assert(i == places, "the capacity where the table is full");
+}
+
+void harness_intern_copy_(void)
+{
+    char x[LONG];
+    Arena a;
+    any_arena(&a);
+    str_t s = any_text(x);
+    usize used = arena_used(&a), left = arena_remaining(&a);
+    usize pad = ptr_align_padding((u8*)g_memory + used, CANON_DEFAULT_ALIGN);
+    char* copy = intern_copy_(&a, s);
+    __CPROVER_assert((copy != NULL) == (pad + s.len + 1u <= left), "a copy where there is room for it");
+    if (copy != NULL) {
+        __CPROVER_assert(copy == g_memory + used + pad && arena_used(&a) == used + pad + s.len + 1u, "in what the arena had left");
+        __CPROVER_assert(alike(str_from(copy, s.len), s) && copy[s.len] == '\0', "the text's bytes, a terminator after them");
+    } else {
+        __CPROVER_assert(arena_used(&a) == used, "else the arena is as it was");
+    }
+}
+
 /* What the pool answers for s, held to the texts it had: those of had[0..n). */
 static bool intern(InternPool* p, Arena* a, str_t s, str_t* had, usize* n)
 {

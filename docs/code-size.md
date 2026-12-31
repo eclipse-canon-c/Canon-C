@@ -230,20 +230,24 @@ instruction more, and 16 at the most in every other figure. VERIFY-399 gave
 `checked.h` five functions, at `i64`: 332 to 416 bytes in each of its figures,
 and 404 tokens more in the rows of the 35 headers that include it. VERIFY-400
 gave `slice.h` five, for a read-only view: 108 to 204 bytes, and 226 tokens more
-in its row and in those of the 34 that include it. The figures
+in its row and in those of the 34 that include it. VERIFY-406 made the search and
+the copy in `intern_string` functions of their own, a body of each kept for the
+count: `intern.h` 68 to 96 bytes more at `-Os` and 128 to 500 at `-O2`, and 156
+tokens. A program that makes a pool and uses it pays 8 bytes more at the most at
+`-Os`, and 64 to 148 fewer at `-O2`. The figures
 below are in bytes, at `-Os` as shipped unless the column says otherwise.
 
 **All headers together**, every function kept:
 
 | target | -Os, as shipped | -Os, checks off | -O2, as shipped | -O2, checks off |
 |--------|----------------:|----------------:|----------------:|----------------:|
-| cortex-m0plus | 47,658 | 32,440 | 65,594 | 47,092 |
-| cortex-m4 | 46,914 | 32,338 | 62,578 | 45,468 |
-| rv32imac | 55,822 | 37,250 | 76,316 | 53,348 |
+| cortex-m0plus | 47,726 | 32,510 | 65,938 | 47,592 |
+| cortex-m4 | 46,996 | 32,434 | 62,774 | 45,806 |
+| rv32imac | 55,896 | 37,334 | 76,444 | 53,752 |
 
 The run-time checks are about three tenths of the code at `-Os`: on
-Cortex-M4, 14,576 of 46,914 bytes, and about a quarter at `-O2`, 17,110 of
-62,578 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
+Cortex-M4, 14,562 of 46,996 bytes, and about a quarter at `-O2`, 16,968 of
+62,774 (before VERIFY-163, 15,508 of 44,536 and 30,664 of 71,202; before
 VERIFY-311, whose header has no check, 12,364 of 41,498 and 14,498 of
 55,228; before VERIFY-314, of 42,634 and 56,478; before VERIFY-317, of
 42,510 and 56,384; before VERIFY-328, 13,528 of 44,370 and 15,638 of
@@ -315,7 +319,7 @@ turn it off with `CANON_NO_REQUIRE`.
 | `util/log/log_macros.h` | 0 | 0 | 0 | 0 | 0 | 0 | 1,978 |
 | `util/parse.h` | 57 | 2,988 | 3,132 | 3,414 | 2,438 | 3,208 | 4,097 |
 | `util/random.h` | 8 | 932 | 920 | 1,374 | 680 | 1,820 | 1,276 |
-| `util/str/intern.h` | 6 | 674 | 706 | 892 | 434 | 1,220 | 11,799 |
+| `util/str/intern.h` | 8 | 742 | 788 | 966 | 530 | 1,416 | 11,955 |
 | `util/str/str.h` | 29 | 1,694 | 1,732 | 2,134 | 966 | 2,362 | 10,533 |
 | `util/str/str_join.h` | 3 | 880 | 832 | 1,088 | 414 | 1,236 | 11,652 |
 | `util/str/str_split.h` | 5 | 642 | 634 | 804 | 430 | 796 | 13,626 |

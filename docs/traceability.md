@@ -55,7 +55,7 @@
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
 | **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out three, so runs 60: the two integration guards and `hashmap_multi_test`; 14 cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover`, since VERIFY-374 `fold_cover` and `algo_typed_cover`, and since VERIFY-382 `dynvec_cover`, `smallvec_cover`, `typed_cover` and `callsite_cover` |
-| **Results**        | MC/DC 2863 / 2894 (98.9%), lines 4034 / 4042, functions 1044 / 1045, branches 2350 / 2375: the table under "Results", below |
+| **Results**        | MC/DC 2871 / 2902 (98.9%), lines 4044 / 4052, functions 1046 / 1047, branches 2358 / 2383: the table under "Results", below |
 
 > **Note (2026-12-29, VERIFY-382): what had no measure has one.** Until now the
 > table by file said nothing of the conditions of seven macros that make
@@ -286,10 +286,14 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 99.8%      | 4034       | 4042       |
-| Functions  | 99.9%      | 1044       | 1045       |
-| Branches   | 98.9%      | 2350       | 2375       |
-| MC/DC      | 98.9%      | 2863       | 2894       |
+| Lines      | 99.8%      | 4044       | 4052       |
+| Functions  | 99.9%      | 1046       | 1047       |
+| Branches   | 99.0%      | 2358       | 2383       |
+| MC/DC      | 98.9%      | 2871       | 2902       |
+
+> **Brought up to VERIFY-406's change, 2026-12-31.** One row moves, `intern.h` 24 / 24
+> → 32 / 32: the search and the copy are functions of their own, and the table is
+> emptied slot by slot. Measured with the job's steps; its next run confirms it.
 
 > **Brought up to VERIFY-403's change, 2026-12-31.** Two rows move, both whole. A
 > `static inline` function that no test uses is in no test's program, and its
@@ -712,7 +716,7 @@ Covered whole: `algo/any_all/any_all_impl.h` (8), `algo/filter/filter_impl.h`
 `data/hashmap/hashmap_fmt.h` (18), `data/hashmap/hashmap_range.h` (16),
 `data/range.h` (62), `semantics/error.h` (4), `util/crc.h` (30),
 `util/log/log.h` (20), `util/parse.h` (64), `util/random.h` (28),
-`util/stopwatch.h` (2), `util/str/intern.h` (24), `util/str/str_view.h` (22),
+`util/stopwatch.h` (2), `util/str/intern.h` (32), `util/str/str_view.h` (22),
 `vmacros/coverage/algo_typed_cover.c` (56), `vmacros/coverage/callsite_cover.c`
 (50), `vmacros/coverage/deque_cover.c` (82), `vmacros/coverage/dynvec_cover.c`
 (120), `vmacros/coverage/fold_cover.c` (14), `vmacros/coverage/option_cover.c`
@@ -1221,7 +1225,8 @@ takes what they call by its contract. They are not in the total above:
 | -CC, str_split | 5 | 559 | 559 (100.00%) | 0 | VERIFY-390/394 |
 | -CC, str_join | 1 | 250 | 250 (100.00%) | 0 | VERIFY-390/394 |
 | -CC, cstr_join | 1 | 290 | 289 (99.66%) | 1 | VERIFY-390/394 |
-| -CC, intern | 4 | 37 | 37 (100.00%) | 0 | VERIFY-390/394 |
+| -CC, intern | 8 | 351 | 348 (99.15%) | 3 | VERIFY-390/394/406 |
+| -CC, intern_alike | 1 | 15 | 15 (100.00%) | 0 | VERIFY-406 |
 | -CC, crc | 31 | 328 | 327 (99.70%) | 1 | VERIFY-390/394 |
 | -CC, parse | 6 | 439 | 436 (99.32%) | 3 | VERIFY-390/394 |
 | -CC, random | 8 | 133 | 128 (96.24%) | 5 | VERIFY-390/394/398 |

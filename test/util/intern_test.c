@@ -196,6 +196,30 @@ TEST(init_room_for_empty) {
 }
 
 /* =========================================================================
+ * intern_pool_init — in memory that was used before, and just enough of it:
+ * every slot but that of the empty text is empty, and nothing is written
+ * behind them (VERIFY-406)
+ * ====================================================================== */
+
+TEST(init_in_used_memory) {
+    static str_t used[8];
+    u8* const    bytes = (u8*)used + ptr_align_padding(used, CANON_DEFAULT_ALIGN);
+    const usize  room  = (4u * sizeof(str_t)) + 1u;     /* the table, and "" */
+    Arena        arena;
+    InternPool   pool;
+    usize        texts = 0;
+    usize        i;
+    memset(used, 0xAA, sizeof used);
+    arena_init(&arena, bytes, room);
+    if (!intern_pool_init(&pool, &arena, 4u)) { EXPECT(false); return; }
+    EXPECT(intern_count(&pool) == 1u);
+    for (i = 0; i < 4u; i++) { if (pool.entries[i].ptr != NULL) { texts++; } }
+    EXPECT(texts == 1u);
+    for (i = room; i < (room + sizeof(str_t)); i++) { EXPECT(bytes[i] == 0xAAu); }
+    EXPECT(interned(&pool, "").ptr != NULL && interned(&pool, "a").ptr == NULL);
+}
+
+/* =========================================================================
  * intern_string — deduplication (same content → same pointer)
  * ====================================================================== */
 
@@ -696,6 +720,7 @@ int main(void) {
     RUN(init_arena_exhaustion);
     RUN(init_capacity_overflow);
     RUN(init_room_for_empty);
+    RUN(init_in_used_memory);
 
     /* intern_string */
     RUN(dedup_same_content);

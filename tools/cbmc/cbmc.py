@@ -77,7 +77,7 @@ there, not from its `ensures` nor its code (each file says how):
     tools/cbmc/crc.c, file.c, intern.c, log.c, parse.c, random.c,
     stopwatch.c, str.c, str_join.c, str_split.c, str_view.c
                            util/'s eleven headers that have functions, all
-                           ninety-six (VERIFY-389)
+                           ninety-eight (VERIFY-389, VERIFY-406)
 
 Each harness of bits.c and checked.c runs on two paths, the header as GCC
 compiles it, its builtins, which CBMC models, and with the header's

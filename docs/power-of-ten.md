@@ -132,10 +132,10 @@ The rule counts a function on paper, "one line per statement and one line
 per declaration", and sets about 60 lines.
 
 - **Measured** by Frama-C's Metrics in `2 · Platforms`' `metrics` job, on
-  the code as shipped (`NDEBUG`), for the 932 functions of the 52 headers that
+  the code as shipped (`NDEBUG`), for the 934 functions of the 52 headers that
   define any, those of the four types several headers share counted once (first
-  for VERIFY-248; these are the pins'): 622 have up to 10 statements, 189 from
-  11 to 20, 98 from 21 to 40, 18 from 41 to 60, and 5 more than 60.
+  for VERIFY-248; these are the pins'): 623 have up to 10 statements, 190 from
+  11 to 20, 99 from 21 to 40, 17 from 41 to 60, and 5 more than 60.
 - **The five over 60 are within it in their source.** Frama-C counts the
   code as it normalizes it: a function with several `return`s gets one, at
   a label, and each `return` becomes an assignment and, unless the label
@@ -166,12 +166,13 @@ effects, each with a recovery when it fails.
   `core/`'s and `algo/`'s functions against their harnesses' claims as well.
 - **Checks at run time**: `require` and `require_msg`, on in the code as
   shipped, and `ensure` and `ensure_msg`, on in a debug build. As GCC compiles
-  the 932 functions, they call the contract handler from 447 places as shipped,
-  0.48 a function, and from 510 in a debug build; 672 functions have none, and
+  the 934 functions, they call the contract handler from 447 places as shipped,
+  0.48 a function, and from 510 in a debug build; 674 functions have none, and
   90 have two or more. The explicit error returns (`ERR_INVALID_ARG` and the
   like), the recovery Holzmann asks for, are not counted.
-- 77 functions of `util/` have a contract since VERIFY-390, proved but for a few
-  goals, each argued (VERIFY-394). Its other 19, `data/convenience/` and the hashmap's formatting and
+- 81 functions of `util/` have a contract, 77 since VERIFY-390 and four since
+  VERIFY-406, proved but for a few
+  goals, each argued (VERIFY-394). Its other 17, `data/convenience/` and the hashmap's formatting and
   ranges have none: their checks are at run time only.
 
 Where the contracts are, they state and prove more than two assertions a

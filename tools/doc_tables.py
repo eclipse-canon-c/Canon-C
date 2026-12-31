@@ -22,7 +22,8 @@ reads both:
   and util/'s there, and each cover TU's in docs/vmacros.md;
 - counts that other pages give in a sentence (FACTS, below): headers a
   freestanding build can use, tests, Eva's programs, functions measured,
-  MISRA's findings and suppressions.
+  MISRA's findings and suppressions, and, since VERIFY-406, util/'s
+  functions and those of them that have a contract.
 
 The figures come from where CI holds them: the proved line in each job of
 the three proof workflows, the matrix of proofs-cc.yml, tools/size/pins.txt,
@@ -399,7 +400,7 @@ def mcdc():
             same(page, f"{m[1]}'s MC/DC", (int(m[2]), int(m[3])), of(m[1], f'vmacros/coverage/{m[1]}'))
 
 
-def facts(func):
+def facts(func, fam):
     """What other pages say in a sentence: (page, pattern, its groups)."""
     free = [ln.split() for ln in read('tools/freestanding/pins.txt').split('\n')
             if re.match(r'^(?:core|semantics|data|algo|util)/', ln)]
@@ -419,7 +420,27 @@ def facts(func):
             quiet.update(re.findall(r'cppcheck-suppress misra-c2012-([0-9.]+)',
                                     read(os.path.relpath(h, ROOT))))
     n = str(len(free))
+    # util/'s functions: each has a harness, which cbmc.py's own check holds,
+    # and those with a contract stand in a family of the -CC proofs.
+    cbmc = script('tools/cbmc/cbmc.py')
+    util = sum(len(cbmc.harnesses(u)[0]) for u, spec in cbmc.UNITS.items()
+               if spec['header'].startswith('util/'))
+    said = sum(len(fam[f][1]) for fs in UTIL.values() for f in fs)
+    whole, proved, other = str(util), str(said), str(util - said)
     out = [
+        ('README.md', r'those of `util/`, but for (\d+) of its (\d+), which', (other, whole)),
+        ('RELEASES.md', r"those that (\d+) of `util/`'s (\d+) functions have", (proved, whole)),
+        ('RELEASES.md', r'CBMC checks all (\d+) \(', (whole,)),
+        ('docs/status.md', r"Of `util/`'s (\d+) functions, (\d+) have a contract", (whole, proved)),
+        ('docs/status.md', r"Proofs of `util/`'s other (\d+) functions", (other,)),
+        ('docs/status.md', r'every function of `util/`, (\d+), on short texts', (whole,)),
+        ('docs/power-of-ten.md', r'(\d+) functions of `util/` have a contract', (proved,)),
+        ('docs/power-of-ten.md', r'Its other (\d+), `data/convenience/`', (other,)),
+        ('docs/verification.md', r"Of `util/`'s (\d+) functions, (\d+) have a contract", (whole, proved)),
+        ('docs/verification.md', r'The other (\d+) have none: those that allocate', (other,)),
+        ('docs/verification.md', r"Nor are `util/`'s eleven units, its (\d+) functions, which `18` "
+         r'verifies on two paths, (\d+) runs', (whole, str(2 * util))),
+        ('.github/workflows/README.md', r'every function of `util/`, (\d+), on two paths', (whole,)),
         ('README.md', r'(\d+) of the (\d+) compile: all of', (can, n)),
         ('docs/status.md', r'(\d+) of (\d+) compile, with no heap', (can, n)),
         ('docs/architectures.md', r'(\d+) of the (\d+) public headers', (can, n)),
@@ -444,8 +465,8 @@ def facts(func):
     return out
 
 
-def sentences(func):
-    for page, pattern, pin in facts(func):
+def sentences(func, fam):
+    for page, pattern, pin in facts(func, fam):
         found = re.findall(pattern, ' '.join(read(page).split()))
         if not found:
             problems.append(f'{page}: no sentence matches {pattern!r}')
@@ -475,7 +496,7 @@ def main(argv):
         vmacros(unit, fam)
         code_size()
         mcdc()
-        sentences(func)
+        sentences(func, fam)
     for p in problems:
         print(f'::error title=documents check::{p}')
     print(f'documents check: {compared} figures of {len(unit)} units, {len(fam)} families and the other '

@@ -98,7 +98,7 @@ name: "19 · CPAchecker"
 # what reached 900 s, or a TRUE past 600 s, left out, and the seven FALSE
 # where CBMC verifies the claim set aside strictly; slice.h's and
 # memory.h's signed-overflow checks held, every harness TRUE in every run.
-# VERIFY-391: util/'s eleven units, its ninety-six functions, as built, both
+# VERIFY-391: util/'s eleven units, its ninety-eight functions, as built, both
 # checks measured. VERIFY-394: held, the overflow check of ten of them, but for
 # eight harnesses, and parse.c's claims; random.c's and stopwatch.c's claims
 # measured again, and held since VERIFY-398 but for five; the other claims, which

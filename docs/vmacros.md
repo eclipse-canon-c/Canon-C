@@ -335,16 +335,17 @@ lemmas of the `algo_*_lemmas.h` files that these include, which it does not wher
 it is given functions by name; `algo_counted_verify.h` proves the axiom that one
 of them states.
 
-### util/ (10)
+### util/ (11)
 
 Nine headers of `util/` have a driver since VERIFY-390, which includes the header
-and, for three of them, lemmas: `crc_verify.h`, `parse_verify.h`,
+and, for four of them, lemmas: `crc_verify.h`, `parse_verify.h`,
 `random_verify.h`, `stopwatch_verify.h`, `str_view_verify.h`, `str_verify.h`,
 `str_split_verify.h`, `str_join_verify.h` and `intern_verify.h`; and
 `cstr_join_verify.h` is `str_join.h`'s second. They make no function: each of `util/`'s is an ordinary one, whose contract stands above it
 (Shape A), and whose MC/DC its own test measures. `util_lemmas_verify.h` has WP
-prove the lemmas of the `str_*_lemmas.h`, `cstr_join_lemmas.h` and
-`stopwatch_lemmas.h` files.
+prove the lemmas of the `str_*_lemmas.h`, `cstr_join_lemmas.h`,
+`stopwatch_lemmas.h` and `intern_lemmas.h` files; and `intern_alike_verify.h`
+proves the axiom that the last of them states (VERIFY-406).
 
 The `data/vec/` and `data/hashmap/` modules carry optional 6th/7th-file
 extensions (`_range`, `_fmt`) that depend on other modules (range.h,

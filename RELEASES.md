@@ -36,9 +36,9 @@ under MPL-2.0, all but six files of it.
 - [ ] Every file carries its copyright and licence notice.
 - [x] `algo/` and `util/` have been reviewed function by function against
       what their comments promise (VERIFY-328, VERIFY-339). `algo/`'s
-      contracts are proved since, and those that 77 of `util/`'s 96 functions
-      have, but for the goals pinned (VERIFY-370 to VERIFY-394); CBMC checks
-      all 96 (VERIFY-389).
+      contracts are proved since, and those that 81 of `util/`'s 98 functions
+      have, but for the goals pinned (VERIFY-370 to VERIFY-406); CBMC checks
+      all 98 (VERIFY-389).
 - [ ] "Since v1.3.0" is complete: each change a program has to follow, and
       what to write instead.
 - [ ] A release candidate, `v2.0.0-rc1`, has been out for at least four

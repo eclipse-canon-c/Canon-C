@@ -16,6 +16,7 @@
 #include "vmacros/vdrivers/cstr_join_lemmas.h"
 #include "util/crc.h"
 #include "util/str/intern.h"
+#include "vmacros/vdrivers/intern_lemmas.h"
 
 /* False on purpose, and pinned as unproved: with axioms that contradict one
  * another, or say too much, WP proves them, and the job fails. A text's CRC, its

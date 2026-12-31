@@ -237,8 +237,8 @@ two of the hashmap's headers, are formally verified using Frama-C WP with
 ACSL contracts, and CI enforces the proof state on every push to master
 that can change it — any drift in the named residual goals fails the build.
 `algo/`'s are too, the order that its sorts leave among what they state. So are
-those of `util/`, but for 19 of its 96, which allocate, write to a stream or
-keep a table; CBMC checks all of them.
+those of `util/`, but for 17 of its 98, which allocate, write to a stream or
+take a list of arguments; CBMC checks all of them.
 
 The tools that do the proving (Frama-C, WP, Why3, Alt-Ergo, Z3, CVC5 and,
 for twelve goals, Coq), and CBMC, which checks the functions of

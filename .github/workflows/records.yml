@@ -37,6 +37,7 @@ on:
     paths:
       - 'docs/**'
       - 'README.md'
+      - 'RELEASES.md'
       - '.github/workflows/**'
       - 'CMakeLists.txt'
       - 'core/**'
@@ -54,6 +55,7 @@ on:
     paths:
       - 'docs/**'
       - 'README.md'
+      - 'RELEASES.md'
       - '.github/workflows/**'
       - 'CMakeLists.txt'
       - 'core/**'
