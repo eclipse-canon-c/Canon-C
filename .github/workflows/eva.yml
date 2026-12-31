@@ -18,9 +18,11 @@ name: "14 · Eva: programs that use Canon-C"
 # in tools/eva/eva.py).
 #
 # MdR, Frama-C's Markdown Report plug-in, writes each run's statuses as
-# SARIF too. The total job uploads the properties the pins hold open, at
-# every model, as one run, to GitHub's code scanning, category eva: the
-# alarms from MdR's SARIF, the assertion and the preconditions from
+# SARIF too. The total job writes the properties that Eva leaves open, at every
+# model, as one run: every one, which the run keeps, and those that no pin
+# holds, for GitHub's code scanning, category eva: a new one, which
+# tools/eva/README.md does not explain yet (VERIFY-418; until then all of them).
+# The alarms are from MdR's SARIF, the assertion and the preconditions from
 # Report's table, which MdR's SARIF gives the kind pass (tools/eva/mdr.py,
 # VERIFY-082).
 #
@@ -233,8 +235,10 @@ jobs:
           retention-days: 90
           overwrite: true
       # VERIFY-082: eva.sarif is written only when every program has its
-      # SARIF at every model, and uploaded only then.
-      - name: "MdR's SARIF of the properties the pins hold open (VERIFY-082)"
+      # SARIF at every model, and uploaded only then. It has the properties
+      # that no pin holds; with none, code scanning closes what it had
+      # (VERIFY-418).
+      - name: "The properties Eva leaves open, and those no pin holds (VERIFY-082, VERIFY-418)"
         run: python3 tools/eva/mdr.py merge eva_out eva.sarif
       - name: "Notices: MdR"
         if: ${{ !cancelled() }}
@@ -250,7 +254,9 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: eva-sarif
-          path: eva.sarif
+          path: |
+            eva.sarif
+            eva_open.sarif
           if-no-files-found: warn
           retention-days: 90
           overwrite: true

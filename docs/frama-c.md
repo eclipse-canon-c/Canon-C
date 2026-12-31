@@ -26,7 +26,7 @@ its own preprocessing flags (`-cpp-extra-args`) at its machine model
 | RTE | a goal at each operation that can go wrong, through WP's `-wp-rte` | every unit WP proves | as WP |
 | Variadic | translates the calls of variadic functions; turned off for `diag.h`, whose stdio declarations do not bind otherwise (`-variadic-no-translation`) | all Frama-C parses here | every job; off in `diag.h`'s WP jobs and in MetAcsl's |
 | Eva | analyses a program that uses each unit, from its `main`: the alarms, and the calls whose preconditions it finds invalid or cannot decide | 30 programs, at the ten models of the proofs | `14` (VERIFY-066) |
-| MdR | Eva's alarms as SARIF, for code scanning | as Eva | `14`'s total (VERIFY-082) |
+| MdR | Eva's alarms as SARIF; code scanning gets those that no pin holds | as Eva | `14`'s total (VERIFY-082, VERIFY-418) |
 | Report | the statuses of Eva's, Aoraï's and MetAcsl's runs as CSV (`-report-csv`), which the scripts read | as those | `14`, `15` |
 | E-ACSL | instruments each program, which is then compiled and run, checking its annotations as it runs | Eva's programs | `14`'s `e-acsl` job (VERIFY-083) |
 | Aoraï | three of the library's call-order rules as automata, which Eva checks on the programs Aoraï instruments | the programs that use those rules, and programs written to keep or break each | `14`'s `aorai` job (VERIFY-085) |

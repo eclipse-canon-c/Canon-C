@@ -15,8 +15,11 @@ whatever its status, and of the level none unless it is invalid: Frama-C
 results, the 30 alarms open and the others pass, none open at any of the
 pins' 744 preconditions and assertions).
 
-merge uploads, for code scanning, the properties Eva's pins hold open
-(tools/eva/README.md, "Pins", says why each holds):
+merge writes the properties that Eva leaves open, every one to eva_open.sarif,
+which the run keeps, and to OUT, for code scanning, those that no pin holds:
+new ones, which tools/eva/README.md ("Pins") does not explain yet. Until
+VERIFY-418 code scanning had them all, and showed as a security concern what the
+repository says why it holds. The properties are:
 
 - an alarm, as MdR's open result at its file and line under its name: MdR
   and Report's table must agree on it;
@@ -28,6 +31,10 @@ merge uploads, for code scanning, the properties Eva's pins hold open
 Every result has a start line and two columns, as GitHub's smallest
 example: in VERIFY-082's run 2, of 84 results uploaded, the 81 with only a
 start line made no alert.
+
+A pin holds a property if the pinned block of its program at its model has its
+line, as eva.py prints it (eva.py, pin_block). The same property at another
+model, or on another line, is not held.
 
 One property at several models or programs is one result, which names
 them. Each result is at level warning for Unknown, error for Invalid, and
@@ -46,7 +53,9 @@ MdR's other open results are counted, not uploaded.
 
     python3 tools/eva/mdr.py merge [DIR] [OUT]
         DIR (default eva_out): eva.py run's output, a directory per model.
-        OUT (default eva.sarif): one SARIF run for code scanning, written
+        OUT (default eva.sarif): one SARIF run for code scanning, with the
+        properties that no pin holds, so with none while the pins hold;
+        and eva_open.sarif next to it, one with all of them. Both are written
         only when every program has its SARIF at every model. Prints each
         result; the notices go to notices_mdr.txt.
 
@@ -75,6 +84,7 @@ ENFORCE = True    # since VERIFY-082's run 3; runs 1 and 2 reported
 # SARIF's kinds for a status Eva leaves open: Unknown, Invalid, Inconsistent.
 OPEN_KINDS = ('open', 'fail', 'review')
 NOTICES = 'notices_mdr.txt'
+ALL = 'eva_open.sarif'    # every open property, pinned or not (VERIFY-418)
 CUT = 4000        # the runner cuts an annotation at 4096 characters
 
 
@@ -197,6 +207,19 @@ def models_text(models):
     return 'at ' + (ms[0] if len(ms) == 1 else ', '.join(ms[:-1]) + ' and ' + ms[-1])
 
 
+def not_pinned(s, pins):
+    """The open properties of a run, as eva.py prints them, that its pinned block
+    does not have, or has fewer times: each with how many (VERIFY-418)."""
+    held = collections.Counter((pins or {}).get(s['program'], [])[1:])
+    out = collections.Counter()
+    for text in eva.details(s):
+        if held[text] > 0:
+            held[text] -= 1
+        else:
+            out[text] += 1
+    return out
+
+
 def merge(where_dir, out):
     summaries = {}
     for p in sorted(glob.glob(os.path.join(where_dir, '**', '*.json'), recursive=True)):
@@ -218,6 +241,7 @@ def merge(where_dir, out):
     rules_all, driver = {}, {}
     merged = {}
     for model in eva.MODELS:
+        pins = eva.read_pins(model)
         for program in eva.PROGRAMS:
             if (model, program) not in summaries:
                 problems.append(f'{program} @ {model}: no summary')
@@ -258,8 +282,12 @@ def merge(where_dir, out):
                     outside += 1
                     continue
                 pool[pl[:2]].append({'res': res, 'region': pl[2], 'used': False})
-            for item in s.get('alarm_list', []) + s.get('program_calls', []) + s.get('library_calls', []):
+            new = not_pinned(s, pins)
+            items = s.get('alarm_list', []) + s.get('program_calls', []) + s.get('library_calls', [])
+            for item, text in zip(items, eva.details(s)):
                 rule = rule_of(item)
+                is_new = new[text] > 0
+                new[text] -= is_new
                 at = (item['file'], item['line'])
                 if rule == 'user-spec':
                     # Report's table: MdR's SARIF gives an ACSL property the kind pass.
@@ -293,10 +321,11 @@ def merge(where_dir, out):
                 e = merged.setdefault(key, {
                     'region': region, 'function': item['function'], 'models': set(),
                     'programs': set(), 'count': collections.Counter(), 'source': source,
-                    'mdr': mdr_text})
+                    'mdr': mdr_text, 'new': False})
                 e['models'].add(model)
                 e['programs'].add(program)
                 e['count'][(model, program)] += 1
+                e['new'] = e['new'] or is_new
             for cands in pool.values():
                 for c in cands:
                     if not c['used']:
@@ -319,10 +348,11 @@ def merge(where_dir, out):
             'locations': [{'physicalLocation': {'artifactLocation': {'uri': path},
                                                 'region': e['region'] or {'startLine': line}}}],
             'partialFingerprints': {'primaryLocationLineHash': fingerprint(key, seen)},
-            'properties': {'status': status, 'function': e['function'],
+            'properties': {'status': status, 'function': e['function'], 'pinned': not e['new'],
                            'models': [m for m in eva.MODELS if m in e['models']],
                            'programs': programs, 'source': e['source'], 'mdrMessage': e['mdr']},
         })
+    fresh = [r for r in results if not r['properties']['pinned']]
     rule_counts = collections.Counter(r['ruleId'] for r in results)
     sources = collections.Counter(r['properties']['source'] for r in results)
     rules = [{'id': r, 'shortDescription': {'text': (rules_all.get(r) or r).rstrip('.') + '.'},
@@ -331,21 +361,32 @@ def merge(where_dir, out):
            'informationUri': driver.get('informationUri') or 'https://frama-c.com', 'rules': rules}
     if driver.get('version') and 'omitted' not in driver['version']:
         drv['version'] = driver['version']
-    doc = {'$schema': 'https://json.schemastore.org/sarif-2.1.0.json', 'version': '2.1.0',
-           'runs': [{'tool': {'driver': drv}, 'results': results,
-                     'properties': {'from': f"14 · Eva's runs, {len(eva.PROGRAMS)} programs at "
-                                            f"{len(eva.MODELS)} machine models: the alarms from MdR's SARIF, "
-                                            f"the rest from Report's table (tools/eva/mdr.py, VERIFY-082)"}}]}
+    def sarif_run(which, rows):
+        return {'$schema': 'https://json.schemastore.org/sarif-2.1.0.json', 'version': '2.1.0',
+                'runs': [{'tool': {'driver': drv}, 'results': rows,
+                          'properties': {'from': f"14 · Eva's runs, {len(eva.PROGRAMS)} programs at "
+                                                 f"{len(eva.MODELS)} machine models: {which}; the alarms from "
+                                                 f"MdR's SARIF, the rest from Report's table "
+                                                 f"(tools/eva/mdr.py, VERIFY-082, VERIFY-418)"}}]}
+    written = ((out, sarif_run('the open properties that no pin holds', fresh)),
+               (os.path.join(os.path.dirname(out), ALL), sarif_run('every open property', results)))
     expected = len(eva.MODELS) * len(eva.PROGRAMS) - len(measured)
     all_read = files == expected
-    if all_read:
-        with open(out, 'w', encoding='utf-8') as f:
-            json.dump(doc, f, indent=1, ensure_ascii=False)
-            f.write('\n')
-    elif os.path.exists(out):
-        os.remove(out)
+    for path, doc in written:
+        if all_read:
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(doc, f, indent=1, ensure_ascii=False)
+                f.write('\n')
+        elif os.path.exists(path):
+            os.remove(path)
 
     print(f'{"level":<8} {"rule":<18} {"place":<52} {"models":>6}  text')
+    print(f'--- that no pin holds, for code scanning: {len(fresh)}')
+    for r in fresh:
+        loc = r['locations'][0]['physicalLocation']
+        print(f"{r['level']:<8} {r['ruleId']:<18} {loc['artifactLocation']['uri']}:"
+              f"{loc['region'].get('startLine')}  {r['message']['text'][:300]}")
+    print(f'--- every one: {len(results)}')
     for r in results:
         loc = r['locations'][0]['physicalLocation']
         at = f"{loc['artifactLocation']['uri']}:{loc['region'].get('startLine')}"
@@ -368,7 +409,8 @@ def merge(where_dir, out):
                      f"{specs}, are as Report's table holds them, MdR's SARIF giving an ACSL "
                      f"property the kind pass (MdR has a user-spec result at the place of "
                      f"{specs_placed})"),
-        ('mdr upload', f"mdr upload: {len(results)} results for code scanning, {warnings} warning(s), "
+        ('mdr upload', f"mdr upload: {len(fresh)} results for code scanning, which no pin holds; of "
+                       f"{len(results)} open properties, {warnings} warning(s), "
                        f"{len(results) - warnings} error(s); rules "
                        + ', '.join(f'{r} {n}' for r, n in sorted(rule_counts.items()))
                        + '; ' + ', '.join(f'{k} {v}' for k, v in sorted(sources.items()))

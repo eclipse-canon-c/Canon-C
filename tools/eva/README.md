@@ -203,12 +203,20 @@ every model has a pin file, with a block for every program.
 MdR, Frama-C's Markdown Report plug-in, writes the statuses of each run as
 SARIF too: `eva.py run` has it write `eva_out/MODEL/PROGRAM.sarif`, without
 the C library's own properties (`-mdr-no-print-libc`), when the Frama-C has
-it (29 does, 25 does not). The `eva total` job reads them with `mdr.py` and
-uploads one SARIF run to GitHub's code scanning, category `eva`, each time
-the workflow runs.
+it (29 does, 25 does not). The `eva total` job reads them with `mdr.py`, which
+writes the properties that Eva leaves open as one SARIF run: the alarms, the
+assertion, and the calls whose precondition Eva cannot decide.
 
-What it uploads is what the pins hold open: the alarms, the assertion, and
-the calls whose precondition Eva cannot decide.
+**What GitHub's code scanning gets** (category `eva`, each time the workflow
+runs) is those that no pin holds: a new one, which nobody has explained yet. It
+stands on the project's security page until its pin and its reason above are
+written, and the run that finds it is red too. While the pins hold, the page is
+empty (VERIFY-418, the author's choice of 2026-12-31). Until then it got them
+all, 84 at first and 103 at the last, each a warning on that page with its reason
+here; the author dismissed the 84 on 2026-12-23. Every one is in
+`eva_open.sarif`, which the run keeps for 90 days.
+
+Where a result comes from:
 
 - An alarm comes from MdR's SARIF: its open result at the alarm's file and
   line, under the alarm's name, so MdR and Report's table must agree on it.
@@ -229,7 +237,8 @@ Invalid; none is invalid. Code scanning does not show a result of level
 none. Each result has its own fingerprint, from its rule, file, line's text
 and property, so that two properties on one line are two alerts; the
 upload warns, for each, that its own fingerprint, from the line alone,
-differs, and keeps ours. The reasons above are why each holds.
+differs, and keeps ours. The reasons above are why each pinned one holds; its
+field `pinned` says which are.
 
 MdR's other open results are counted and not uploaded: none so far, as it
 leaves only alarms open. So are its results of level error, which it gives
@@ -237,10 +246,10 @@ an invalid property; the log lists them by place.
 
     python3 tools/eva/mdr.py merge [DIR] [OUT]
 
-`eva.sarif` is written, and uploaded, only when every program has its SARIF
-at every model. A program without it, or a pinned alarm with no open
-result in MdR's SARIF, fails the total job, and nothing is uploaded: since
-VERIFY-082's run 3 (`ENFORCE`); runs 1 and 2 reported.
+`eva.sarif` and `eva_open.sarif` are written, and the first uploaded, only when
+every program has its SARIF at every model. A program without it, or a pinned
+alarm with no open result in MdR's SARIF, fails the total job, and nothing is
+uploaded: since VERIFY-082's run 3 (`ENFORCE`); runs 1 and 2 reported.
 
 ## E-ACSL (VERIFY-083)
 
