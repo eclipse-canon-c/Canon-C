@@ -88257,3 +88257,111 @@ CBMC verifies the nine harnesses of VERIFY-416 on the changed header, and
 
 What holds goes into the header with its pins, in the push after: the unit gets
 a driver of its own, and `7` the facts, the callers and their lemmas.
+
+---
+
+## VERIFY-421: Pre-registration — What VERIFY-412's Push Left Red: Fifteen Jobs, and One Condition That a Contract Did Not State
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-421 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-412 to VERIFY-418 and with VERIFY-420; none has run in CI. |
+| **Baseline**   | VERIFY-420's change, pushed with it. |
+| **Scope**      | `data/deque/deque_impl.h` and `data/queue.h`, one precondition each, in the contract and in the words above it; `tools/eva/programs/hashmap_instance.h`, new, and the three programs that include it; `tools/probes/verify-040/count_probe.py`; pins of `6`, `7`, `10`, `13` and of Eva and E-ACSL; `tools/machdeps/check_pins.py`, two goals argued, one of them at two models; six pages. No line of the library's code. |
+| **Category**   | Repairs; fifteen jobs of the last push. |
+
+### What was red, and why
+
+| jobs | cause | repair |
+|------|-------|--------|
+| the deque in `6`, `10` and `13` | `init` promises a deque whose buffer lies elsewhere, and did not ask that it does | it asks now |
+| the array in `6` and `10`, `borrow` in `7` | they state `slice.h`'s contracts again, of their own slices, and I had not counted the four new clauses there: +6 | the pins |
+| the hash map in `6` and `10`, at both models there | thirteen goals had been counted twice, for they stood in two of the probe's cases; two goals that no prover finds, below | the pins |
+| `vec_range.h` in `10` | a goal that Z3 had found in 104 of its 120 seconds | argued, below |
+| the bitset, the region and the hash map in `13` | one goal each that a prover fewer finds | the lists |
+| `count-probe` in `9` | it counted the vector's driver as it stands, which says more since VERIFY-407 | it takes the one of its own day |
+| Aorai in `14` | its two programs with a map took the driver of the proof, whose hash function has no body since VERIFY-414 | an instance for programs, `hashmap_instance.h`, which `hashmap.c` runs under Eva too |
+
+E-ACSL's twelve programs that were measured once are pinned at what they gave.
+
+### The deque that lies in its own buffer
+
+Of all fifteen one says something of the library. Since VERIFY-413 each call of
+the deque's asks that the deque is not inside the memory it manages, and `init`
+says that it leaves one that is not. But a caller could give it such a place,
+and the contract did not forbid it. No proof had asked until then. `deque_init`
+and `queue_init` say it now, in their contracts and to their readers. Nothing
+in the code changes: nobody could have used such a deque, for its first push
+would write over it.
+
+### Three goals argued, by name
+
+`typed_cast_vec_int_extend_from_range_loop_invariant_5_preserved_part4`, at the
+Cortex-M4 alone: the clause whose part 3 VERIFY-212 argues, on another of the
+paths that WP splits it into. That argument holds of each path: the code and
+the claim are those that x86_64 proves; the store to the new item leaves the
+earlier ones and the range alone, for the range is the function's own copy; and
+the new item is the value that the range had, one step after the last. Z3
+needed 104 of its 120 seconds for it then, and `vec_range.h`'s contract says
+more since.
+
+`typed_cast_hm_home_ensures_home`, at the Cortex-M4 and at the MSP430: the slot
+that a hash names is `hash & (capacity - 1)`, and the code gives it as a
+`usize`, of 32 or 16 bits there. A capacity is at least 1, so `capacity - 1`
+does not wrap; what an "and" gives is at most either side of it; so the slot is
+at most `capacity - 1`, which is a `usize`, and the conversion loses nothing.
+At x86_64 a `usize` holds every hash, and the provers have nothing to show. It
+rests on the bound that `typed_cast_hm_home_ensures`, filed since VERIFY-055,
+asks for.
+
+One goal more is filed beside its like. `bits.h`'s own unit proves it, by Z3
+alone; in the hash map's unit, among the map's lemmas, no prover finds it.
+
+**Filed by name**: VERIFY-039, Fixed-width arithmetic stated over unbounded integers
+
+| # | Goal | Units | Reading |
+|---|---|---|---|
+| 1 | `typed_cast_bits_extract_normal_ensures_part3` | `frama-c-hashmap` | `(1ULL << count) - 1u` with `0 < count < 64`: the shift gives 2 to 2^63, so neither it nor the subtraction wraps, and the code's mask is the clause's |
+
+### Two claims that no table named
+
+`7`'s family `data_lemmas` pins two claims that are false on purpose, since
+VERIFY-413, as the families of `algo/` and `util/` do.
+
+**Filed by name**: VERIFY-394, Claims that are false on purpose
+
+| # | Goal | Units | Reading |
+|---|---|---|---|
+| 1 | `typed_cast_check_lemma_data_control_places` | `cc-data_lemmas` | that a step around a ring never comes back to where it began: a whole turn does |
+| 2 | `typed_cast_check_lemma_data_control_used` | `cc-data_lemmas` | that a map's slots count the same whatever memory holds |
+
+And the row of `hm_wrap`'s goal leaves the table that filed it: the function
+compares since VERIFY-414, where it masked, and the goal is proved.
+
+### Measured here
+
+- **The deque**, with an older Frama-C: `init` 33 of 33, the macro's 31 of 31,
+  the queue's `init` 20 of 20; the four callers in `7` that make one, as they
+  were.
+- **Eva** at three models, for the deque's program and the hash map's: as
+  pinned.
+- **`8`'s steps**, all of them.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| J1 | **`6`, `7`, `10`**: each unit above at its pin, `init`'s goal proved in the deque's, and `queue` with 180 of 180. | another count or name | H for the counts that CI printed; M–H for the goal of the deque's `init` and for the queue's one more, both seen here with an older WP |
+| J2 | **`13`**: the deque, the bitset, the region and the hash map as pinned. | a prover more or fewer | M: which prover finds a goal in time is not certain |
+| J3 | **`9`, `count-probe`**: 5 goals more in round 2's driver than in the one before it, as on 30 December. | another number | H: the same two files, the same tool |
+| J4 | **`14`**: Aorai's job, Eva at the ten models and E-ACSL's as pinned. | another outcome | H for Eva's, run here at three models; M–H for Aorai's, which runs in CI alone |
+| J5 | **All else** as VERIFY-420 says. | another outcome | H |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+Three of the seven causes are one: a count for another unit, added up by hand
+from where it was measured. WP is asked for it from now on, before a pin moves:
+VERIFY-420's `heap-count` is the first case that does.
