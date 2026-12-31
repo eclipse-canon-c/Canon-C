@@ -86499,6 +86499,7 @@ wrong loop. VERIFY-411 has the causes, and what changes.
 | **ID**         | VERIFY-404 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-398 to VERIFY-401 and with VERIFY-405; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: X1 to X6 MATCH. CLOSED: six of six ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-403's change, pushed with it. |
 | **Scope**      | `core/primitives/checked.h`: the division of `checked_mod_i64`, on one processor; `2 · Platforms`' job `microblaze`, a step more; `CMakeLists.txt`, a limit of time for each test; `tools/microblaze/README.md`; the lists of `tools/msp430` and of `tools/agreement` for two units. |
 | **Category**   | The runs of 04540fa2, the push of VERIFY-398 to VERIFY-401. |
@@ -86605,6 +86606,23 @@ push.
 
 If X6 holds, `4`'s job for `checked.h` can keep those lines proved. The
 compiler's fault can be told to GCC's authors; the author decides.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-402's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| X1 | **MATCH.** Eight of eight green, and each prints the two numbers that the compiler's source gives: 1 and 1 big-endian, 4294967296 twice little-endian. |
+| X2 | **MATCH.** 22 tests at `-Os`, as pinned. |
+| X3 | **MATCH.** The 28 units as pinned. |
+| X4 | **MATCH.** Its first job ends, and the machine models are as pinned. |
+| X5 | **MATCH.** Each unit's line and names as before. |
+| X6 | **MATCH.** 164 of 164. |
+
+Six of six.
+
+**Closed.**
 
 ---
 
