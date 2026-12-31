@@ -105,9 +105,9 @@ if(MSVC)
                   # Fired by EXPECT(sizeof(...) == N) and similar
                   # compile-time-constant test assertions. Suppressed
                   # globally for test code — not a real defect here.
-        /wd4996   # C4996: 'strncpy' / other "unsafe" CRT functions.
-                  # contract_test.c intentionally tests boundary
-                  # behaviour of standard C string functions.
+        /wd4996   # C4996: functions of C's that Microsoft has others in
+                  # place of: the library and the tests call fopen(),
+                  # strncpy() and tmpfile().
         /wd4146   # C4146: unary minus applied to unsigned type.
                   # types_test.c tests deliberate unsigned negation
                   # to verify wrap-around behaviour.

@@ -70,6 +70,16 @@ impl_defined_test   rx-nofpu,rx-be     all  fails 4
 # its code.
 saturating_test     rx,rx-nofpu,rx-be  Release,RelWithDebInfo  fails 2
 
+# rh850 and rh850-soft at -O2 (RelWithDebInfo): str_join_test passes each of its
+# 485 checks, no line says FAIL, and then it prints the number of failures as
+# 2949240 (VERIFY-403's run). That is 0x2D0078, the bytes of two string
+# literals of the test that lie side by side, "x" and "-": main reads the count
+# from another place, after the last of the longjmps by which a failed contract
+# comes back (test/support/fires.h). -O0, -O3 and -Os read it right. Whether
+# GCC 13.3's code or newlib's longjmp for the V850 is at fault is not measured
+# (VERIFY-411).
+str_join_test       rh850,rh850-soft   RelWithDebInfo          fails 0
+
 # ppc and ppc-soft: libgloss's system calls for psim have no link, which
 # newlib's rename() calls (reent/linkr.c), and their unlink and lseek
 # fail: remove() returns -1, and a file's stream does not rewind (the

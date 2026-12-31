@@ -24,11 +24,13 @@
  * intercepting the handler before it calls abort(). We do this by:
  *
  *   1. Installing a capture handler via contract_set_handler() that records
- *      the violation arguments into static buffers and then longjmp()s back
- *      to the test site instead of calling abort().
+ *      the violation arguments and then longjmp()s back to the test site
+ *      instead of calling abort().
  *   2. Using setjmp() around each "should fire" call to catch the jump.
  *   3. Restoring the capture handler after each test group so subsequent
  *      passing tests still use a safe handler.
+ *   4. Where abort() is what is asked for, giving contract.h one of the
+ *      test's own, which comes back in the same way.
  *
  * This requires CANON_CONTRACT_IMPL in exactly one TU — this file is that TU.
  *
@@ -53,7 +55,10 @@
  *   static helper functions below.
  */
 
+#include <setjmp.h>
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 /* contract.h's stderr, and the tests' own: the C library's, or the stream that a
  * test puts in its place, to see what the default handler prints. */
@@ -62,13 +67,26 @@ static FILE* err_stream(void) { return (g_err != NULL) ? g_err : stderr; }
 #undef stderr
 #define stderr err_stream()
 
+/* contract.h's abort(): back to the test, if one waits for it, and the C
+ * library's if none does. Not by a function that signal() sets for SIGABRT: one
+ * that is left by longjmp leaves the signal blocked, and musl's next abort()
+ * then ends the program (VERIFY-411). */
+static jmp_buf _abort_back;
+static int     _abort_awaited = 0;
+static int     _aborted       = 0;
+static void _abort_here(void)
+{
+    if (_abort_awaited != 0) {
+        _aborted++;
+        longjmp(_abort_back, 1);
+    }
+}
+#define abort() do { _abort_here(); (abort)(); } while (0)
+
 /* Must be defined in exactly one TU before including contract.h */
 #define CANON_CONTRACT_IMPL
 #include "contract.h"
-
-#include <setjmp.h>
-#include <stdlib.h>
-#include <string.h>
+#undef abort
 
 /* =========================================================================
  * Portability
@@ -121,19 +139,17 @@ static int g_fail = 0;
  * Capture handler
  *
  * Installed via contract_set_handler() before any "should fire" test.
- * Records the violation arguments into static buffers, then longjmp()s
- * back to the setjmp() site in the test. Never calls abort().
+ * Records the violation arguments, which are string literals, then
+ * longjmp()s back to the setjmp() site in the test. Never calls abort().
  * ====================================================================== */
-
-#define CAP_BUF 256
 
 static jmp_buf          _cap_jmp;
 static int              _cap_fired  = 0;
 static int              _cap_line   = 0;
-static char             _cap_file[CAP_BUF];
-static char             _cap_func[CAP_BUF];
-static char             _cap_expr[CAP_BUF];
-static char             _cap_msg[CAP_BUF];   /* empty string when msg == NULL */
+static const char*      _cap_file   = "";
+static const char*      _cap_func   = "";
+static const char*      _cap_expr   = "";
+static const char*      _cap_msg    = "";    /* empty string when msg == NULL */
 
 static CANON_MAYBE_UNUSED void _capture_handler(
     const char* file, int line, const char* func,
@@ -141,14 +157,10 @@ static CANON_MAYBE_UNUSED void _capture_handler(
 {
     _cap_fired = 1;
     _cap_line  = line;
-    strncpy(_cap_file, file ? file : "", CAP_BUF - 1);
-    _cap_file[CAP_BUF - 1] = '\0';
-    strncpy(_cap_func, func ? func : "", CAP_BUF - 1);
-    _cap_func[CAP_BUF - 1] = '\0';
-    strncpy(_cap_expr, expr ? expr : "", CAP_BUF - 1);
-    _cap_expr[CAP_BUF - 1] = '\0';
-    strncpy(_cap_msg, msg ? msg : "", CAP_BUF - 1);
-    _cap_msg[CAP_BUF - 1] = '\0';
+    _cap_file  = file ? file : "";
+    _cap_func  = func ? func : "";
+    _cap_expr  = expr ? expr : "";
+    _cap_msg   = msg ? msg : "";
     longjmp(_cap_jmp, 1);
 }
 
@@ -156,10 +168,10 @@ static CANON_MAYBE_UNUSED void _capture_handler(
 static void _cap_reset(void) {
     _cap_fired = 0;
     _cap_line  = 0;
-    _cap_file[0] = '\0';
-    _cap_func[0] = '\0';
-    _cap_expr[0] = '\0';
-    _cap_msg[0]  = '\0';
+    _cap_file  = "";
+    _cap_func  = "";
+    _cap_expr  = "";
+    _cap_msg   = "";
 }
 
 /*
@@ -396,7 +408,7 @@ static void test_panic(void) {
  * ====================================================================== */
 
 static int _custom_called = 0;
-static char _custom_msg[CAP_BUF];
+static const char* _custom_msg = "";
 
 static CANON_MAYBE_UNUSED void _custom_handler(
     const char* file, int line, const char* func,
@@ -404,8 +416,7 @@ static CANON_MAYBE_UNUSED void _custom_handler(
 {
     (void)file; (void)line; (void)func; (void)expr;
     _custom_called = 1;
-    strncpy(_custom_msg, msg ? msg : "", CAP_BUF - 1);
-    _custom_msg[CAP_BUF - 1] = '\0';
+    _custom_msg = msg ? msg : "";
     longjmp(_cap_jmp, 1);
 }
 
@@ -413,7 +424,7 @@ static void test_set_handler(void) {
     /* Install custom handler — panic should call it */
     contract_set_handler(_custom_handler);
     _custom_called = 0;
-    _custom_msg[0] = '\0';
+    _custom_msg = "";
 
     _cap_reset();
     if (setjmp(_cap_jmp) == 0) {
@@ -447,22 +458,8 @@ static void test_set_handler(void) {
  * What ends the program: the default handler, and abort() behind a handler
  * that returns
  *
- * abort() raises SIGABRT, and a function that signal() set for it may leave by
- * longjmp, which brings the test back. Not on a board, whose library may have
- * no signals, nor on Windows, whose debug library stops abort() at a dialog.
+ * Both by contract.h's abort(), which is _abort_here(), above.
  * ====================================================================== */
-
-#if defined(__unix__) || defined(__APPLE__)
-#include <signal.h>
-
-static volatile sig_atomic_t _aborted = 0;
-
-static void _on_abort(int signum)
-{
-    (void)signum;
-    _aborted = 1;
-    longjmp(_cap_jmp, 1);
-}
 
 static void _returning_handler(
     const char* file, int line, const char* func,
@@ -471,14 +468,13 @@ static void _returning_handler(
     (void)file; (void)line; (void)func; (void)expr; (void)msg;
 }
 
-/* ABORTS(stmt): 1 if stmt ends in abort(). signal() may set a function for one
- * signal only, so it is called each time. */
+/* ABORTS(stmt): stmt ends in abort(). */
 #define ABORTS(stmt)                                            \
     do {                                                        \
-        _aborted = 0;                                           \
-        (void)signal(SIGABRT, _on_abort);                       \
-        if (setjmp(_cap_jmp) == 0) { stmt; }                    \
-        (void)signal(SIGABRT, SIG_DFL);                         \
+        _aborted       = 0;                                     \
+        _abort_awaited = 1;                                     \
+        if (setjmp(_abort_back) == 0) { stmt; }                 \
+        _abort_awaited = 0;                                     \
         EXPECT(_aborted == 1);                                  \
     } while (0)
 
@@ -496,14 +492,17 @@ static void test_ends_in_abort(void) {
     contract_set_handler(_capture_handler);
 }
 
-/* What the default handler prints with this message, or with none. The pointer is
- * static: longjmp() comes back here from the handler. */
+/* Not on a board, whose library may have no tmpfile(). */
+#if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
+/* What the default handler prints with this message, or with none; NULL if there
+ * is no file to be had. The pointer is static: longjmp() comes back here from the
+ * handler. */
 static const char* handler_text(const char* const msg) {
     static char  text[2048];
     static FILE* f;
     size_t n;
     f = tmpfile();
-    if (f == NULL) { return "no file"; }
+    if (f == NULL) { return NULL; }
     g_err = f;
     ABORTS(contract_default_handler("a_file.c", 7, "a_function", "x > 0", msg));
     g_err = NULL;
@@ -516,12 +515,14 @@ static const char* handler_text(const char* const msg) {
 
 static void test_default_handler_text(void) {
     const char* said = handler_text("a message");
+    if (said == NULL) { return; }
     EXPECT(strstr(said, "CONTRACT VIOLATION\n") != NULL);
     EXPECT(strstr(said, "Location:   a_file.c:7\n") != NULL);
     EXPECT(strstr(said, "Function:   a_function\n") != NULL);
     EXPECT(strstr(said, "Condition:  x > 0\n") != NULL);
     EXPECT(strstr(said, "Message:    a message\n") != NULL);
     said = handler_text(NULL);
+    if (said == NULL) { return; }
     EXPECT(strstr(said, "Condition:  x > 0\n") != NULL);
     EXPECT(strstr(said, "Message") == NULL);
 }
@@ -630,8 +631,8 @@ int main(void) {
     test_unreachable_msg();
     test_panic();
     test_set_handler();
-#if defined(__unix__) || defined(__APPLE__)
     test_ends_in_abort();
+#if defined(__unix__) || defined(__APPLE__) || defined(_WIN32)
     test_default_handler_text();
 #endif
     test_diagnostic_fields();

@@ -67,6 +67,11 @@ double's division, a 64-bit product, whether the heap gives 1 MB, and
 whether a file is written and read back, renamed and removed; and two
 controls, `abort()`, which must end with
 134, and a word that is no instruction, which must trap, class 2, TIN 1.
+The probe then runs one loop at `-O2`, `-O3` and `-Os`, items moved one place
+on, downwards, `w[i] = w[i - 1]`: at `-Os` GCC 13.4.1 read `w[i - 2]` in two of
+the tests (VERIFY-411), whose own loops go upwards since. No header of the
+library has such a loop. What the probe finds is printed, with the code where
+it is wrong, and not held.
 
 **The pins**, `pins.txt`: each line a test, the cores (`all`, `tc161`,
 `tc162`) and the build types it holds for, and what the test does there

@@ -761,25 +761,27 @@ static void test_table_after_each_step(void)
     for (usize i = 0u; i < KEYS; i++) { held[i] = -1; }
     for (int step = 0; step < 3000; step++) {
         x = (x * 1103515245u) + 12345u;
-        const u64 k = (x >> 16) % KEYS;
+        const usize at = (x >> 16) % KEYS;
+        const u64   k  = at;
         if (((x >> 8) & 3u) != 0u) {
-            const bool room = (held[k] >= 0) || (len < 24u);     /* three quarters of 32 */
+            const bool room = (held[at] >= 0) || (len < 24u);    /* three quarters of 32 */
             EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m, &k, &step)) == room);
-            if (room) { len += (held[k] < 0) ? 1u : 0u; held[k] = step; }
+            if (room) { len += (held[at] < 0) ? 1u : 0u; held[at] = step; }
         } else {
             const result_hashmap_val_t_Error r = hashmap_remove(&m, &k);
-            EXPECT(result_hashmap_val_t_Error_is_ok(r) == (held[k] >= 0));
-            if (held[k] >= 0) {
-                EXPECT(result_hashmap_val_t_Error_unwrap(r) == held[k]);
-                held[k] = -1;
+            EXPECT(result_hashmap_val_t_Error_is_ok(r) == (held[at] >= 0));
+            if (held[at] >= 0) {
+                EXPECT(result_hashmap_val_t_Error_unwrap(r) == held[at]);
+                held[at] = -1;
                 len--;
             }
         }
         EXPECT(hashmap_len(&m) == len && table_is_sound(&m));
-        const u64  other = (x >> 20) % KEYS;
-        const int* got   = hashmap_get_or_null(&m, &other);
-        EXPECT((got == NULL) ? (held[other] < 0) : (*got == held[other]));
-        EXPECT(hashmap_contains_key(&m, &other) == (held[other] >= 0));
+        const usize there = (x >> 20) % KEYS;
+        const u64   other = there;
+        const int*  got   = hashmap_get_or_null(&m, &other);
+        EXPECT((got == NULL) ? (held[there] < 0) : (*got == held[there]));
+        EXPECT(hashmap_contains_key(&m, &other) == (held[there] >= 0));
     }
 }
 

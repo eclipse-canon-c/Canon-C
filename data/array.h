@@ -710,9 +710,9 @@ static inline borrowed(cbytes_t) array_##type##_##N##_as_cbytes( \
  * Example:
  * ```c
  * DEFINE_ARRAY(int, 4)
- * array_int_4 a = array_int_4_zero();
- *
- * ARRAY_FOR(int, 4, &a, i) {
+ * array_int_4  a  = array_int_4_zero();
+ * array_int_4* ap = &a;   // go through a pointer so &a != NULL warning is avoided
+ * ARRAY_FOR(int, 4, ap, i) {
  *     a.items[i] = (int)i * 2;
  * }
  * ```

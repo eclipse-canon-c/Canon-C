@@ -189,9 +189,10 @@ static void test_one_item_and_all(void)
 {
     static const int src[2] = {7, 9};
     array_int_8      a      = array_int_8_from_ptr(src, 1);
+    array_int_8*     ap     = &a;    /* a pointer: GCC 4.9 warns of &a != NULL */
     int              seen   = 0;
     EXPECT(a.items[0] == 7 && a.items[1] == 0);
-    ARRAY_FOR(int, 8, &a, i) { a.items[i] = (int)i + 1; seen++; }
+    ARRAY_FOR(int, 8, ap, i) { a.items[i] = (int)i + 1; seen++; }
     EXPECT(seen == 8 && a.items[0] == 1 && a.items[7] == 8);
 }
 

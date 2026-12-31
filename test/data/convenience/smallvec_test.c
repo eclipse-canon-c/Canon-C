@@ -428,15 +428,18 @@ static void test_extend(void)
 }
 
 /* A thousand steps, items put in at any place, taken out of any, and added by the
- * few, in no order: after each the vector is what an array beside it is. */
+ * few, in no order: after each the vector is what an array beside it is. An item
+ * goes into the array from hand to hand, upwards: GCC 13.4.1 for TriCore makes a
+ * w[i] = w[i - 2] of a downward w[i] = w[i - 1] at -Os (VERIFY-411). */
 static void test_against_an_array(void)
 {
     enum { MOST = 8 };      /* four in the vector itself, and as many again once it has a buffer */
     static const int few[3] = {-1, -2, -3};
     int   want[MOST];
-    int   out = 0;
-    usize n   = 0u;
-    u32   x   = 3u;
+    int   out  = 0;
+    int   hand = 0;
+    usize n    = 0u;
+    u32   x    = 3u;
     smallvec_int v = smallvec_int_init();
     for (int step = 0; step < 1000; step++) {
         x = (x * 1103515245u) + 12345u;
@@ -451,9 +454,9 @@ static void test_against_an_array(void)
         case 1u:
             if (n == MOST) { break; }
             EXPECT(smallvec_int_insert(&v, at, step));
-            for (usize i = n; i > at; i--) { want[i] = want[i - 1u]; }
-            want[at] = step;
-            n++;
+            hand = step;
+            for (usize i = at; i < n; i++) { const int next = want[i]; want[i] = hand; hand = next; }
+            want[n++] = hand;
             break;
         case 2u:
             EXPECT(smallvec_int_remove(&v, at, &out) == (at < n));
@@ -523,12 +526,13 @@ static void test_extend_by_many(void)
 static void test_extend_count_refused(void)
 {
     const int src[2] = {1, 2};
+    volatile usize most = CANON_USIZE_MAX;       /* read at run time: GCC 16 warns of the constant's bytes */
     smallvec_int v = smallvec_int_init();
     int x = 0;
 
     EXPECT(smallvec_int_push(&v, 7));
-    EXPECT(!smallvec_int_extend(&v, src, CANON_USIZE_MAX));
-    EXPECT(!smallvec_int_extend(&v, src, CANON_USIZE_MAX / sizeof(int)));
+    EXPECT(!smallvec_int_extend(&v, src, most));
+    EXPECT(!smallvec_int_extend(&v, src, most / sizeof(int)));
     EXPECT(smallvec_int_using_inline(&v));
     EXPECT(smallvec_int_len(&v) == 1);
     EXPECT(smallvec_int_get(&v, 0, &x) && x == 7);

@@ -26,7 +26,9 @@
 # code and QEMU's running of it is at fault is not measured. Which of the
 # copies moves with where the literals lie, so with any change of the test:
 # four at Debug since VERIFY-386's. So "fails 0-5", any count from 0, a pass,
-# to 5 (VERIFY-387).
+# to 5 (VERIFY-387). Six with VERIFY-402's. Since VERIFY-411 the handler keeps
+# where each message is and copies none: a pass is what that record expects, and
+# then this line goes.
 #
 # TEST              CORES  BUILDS                     OUTCOME
 impl_defined_test   all    all                        not-built

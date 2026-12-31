@@ -108,6 +108,7 @@ SHOWN = 6             # differences named in a notice
 
 GCC = 'tricore-elf-gcc'
 READELF = 'tricore-elf-readelf'
+OBJDUMP = 'tricore-elf-objdump'
 QEMU = 'qemu-system-tricore'
 MACHINE = 'tricore_testboard'
 CORES = {
@@ -224,6 +225,30 @@ int main(void)
 }
 '''
 TRAP_WANTED = f'{TRAP_LINE} class 2, TIN 1, '
+# Items moved one place on, downwards, in a function of its own and in main: at
+# -Os GCC 13.4.1 read w[i - 2] in two of the tests, and wrote what was there
+# (VERIFY-411). Reported, not held.
+LOOP = r'''#include <stdio.h>
+
+__attribute__((noinline)) void one_on(int *w, unsigned n, unsigned at)
+{
+    for (unsigned i = n; i > at; i--) { w[i] = w[i - 1u]; }
+}
+
+int main(void)
+{
+    volatile unsigned n = 5u, at = 1u;
+    int w[6], x[6];
+    for (unsigned i = 0u; i < 6u; i++) { w[i] = 10 + (int)i; x[i] = w[i]; }
+    one_on(w, n, at);
+    const unsigned m = n, to = at;
+    for (unsigned i = m; i > to; i--) { x[i] = x[i - 1u]; }
+    printf("tricore loop: %d %d %d %d %d, %d %d %d %d %d\n",
+           w[1], w[2], w[3], w[4], w[5], x[1], x[2], x[3], x[4], x[5]);
+    return 0;
+}
+'''
+LOOP_WANTED = 'tricore loop: 11 11 12 13 14, 11 11 12 13 14'
 
 sh, rel, shown, described = cortexm.sh, cortexm.rel, cortexm.shown, cortexm.described
 why_not_built = msp430.why_not_built
@@ -634,14 +659,14 @@ def link_flags(objs):
     return ['-T', MEMORY, *WRAPS, *objs]
 
 
-def built(core, name, source, objs, out):
+def built(core, name, source, objs, out, level='-O1'):
     """A probe's or control's program, built for the core; its binary."""
     d = os.path.abspath(os.path.join(out, 'probe-' + core))
     os.makedirs(d, exist_ok=True)
     src, elf = os.path.join(d, name + '.c'), os.path.join(d, name)
     with open(src, 'w', encoding='utf-8') as f:
         f.write(source)
-    r = sh([GCC, *CORES[core]['flags'].split(), '-std=c99', '-O1', src, *link_flags(objs),
+    r = sh([GCC, *CORES[core]['flags'].split(), '-std=c99', level, src, *link_flags(objs),
             '-o', elf])
     if r.returncode != 0:
         shown(r.stdout + r.stderr)
@@ -691,6 +716,27 @@ def probe(core, out, objs):
         last = lines[-1] if name == 'trap' else 'aborts'
         controls.append(f'{name}: exit {status}, {last}')
     return found[0], '; '.join(controls)
+
+
+def loops(core, out, objs):
+    """LOOP at the optimizing levels, and its code where what it gives is
+    wrong: a line that says which level gives what."""
+    said = []
+    for level in ('-O2', '-O3', '-Os'):
+        elf = built(core, 'loop' + level, LOOP, objs, out, level)
+        status, lines = run_program(core, elf)
+        got = next((line for line in lines if line.startswith('tricore loop:')), f'exit {status}')
+        if got == LOOP_WANTED:
+            said.append(f'{level} right')
+            continue
+        said.append(f'{level} wrong ({got.replace("tricore loop: ", "")})')
+        if shutil.which(OBJDUMP):
+            text = sh([OBJDUMP, '-d', '--no-show-raw-insn', elf]).stdout
+            for name in ('one_on', 'main'):
+                code = re.search(r'^[0-9a-f]+ <' + name + r'>:\n(?:.+\n)+', text, re.M)
+                print(f'{name} at {level}:')
+                shown(code[0] if code else 'not found')
+    return 'w[i] = w[i - 1], downwards: ' + ', '.join(said)
 
 
 def environment(core, objs):
@@ -876,7 +922,9 @@ def main(argv):
         line, controls = probe(core, OUT, objs)
         print(line)
         print(f'controls: {controls}')
-        print(f'::notice title={TITLE} {core} probe::{line}; controls: {controls}')
+        found = loops(core, OUT, objs)
+        print(found)
+        print(f'::notice title={TITLE} {core} probe::{line}; controls: {controls}; {found}')
         env = environment(core, objs)
         for build in builds:
             line, diffs, _ = leg(core, build, OUT, env, pins)

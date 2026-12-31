@@ -368,15 +368,18 @@ static void test_extend(void)
 }
 
 /* A thousand steps, items put in at any place, taken out of any, and added by the
- * few, in no order: after each the vector is what an array beside it is. */
+ * few, in no order: after each the vector is what an array beside it is. An item
+ * goes into the array from hand to hand, upwards: GCC 13.4.1 for TriCore makes a
+ * w[i] = w[i - 2] of a downward w[i] = w[i - 1] at -Os (VERIFY-411). */
 static void test_against_an_array(void)
 {
     enum { MOST = 64 };
     static const int few[3] = {-1, -2, -3};
     int   want[MOST];
-    int   out = 0;
-    usize n   = 0u;
-    u32   x   = 3u;
+    int   out  = 0;
+    int   hand = 0;
+    usize n    = 0u;
+    u32   x    = 3u;
     dynvec_int v = dynvec_int_init();
     for (int step = 0; step < 1000; step++) {
         x = (x * 1103515245u) + 12345u;
@@ -391,9 +394,9 @@ static void test_against_an_array(void)
         case 1u:
             if (n == MOST) { break; }
             EXPECT(dynvec_int_insert(&v, at, step));
-            for (usize i = n; i > at; i--) { want[i] = want[i - 1u]; }
-            want[at] = step;
-            n++;
+            hand = step;
+            for (usize i = at; i < n; i++) { const int next = want[i]; want[i] = hand; hand = next; }
+            want[n++] = hand;
             break;
         case 2u:
             EXPECT(dynvec_int_remove(&v, at, &out) == (at < n));
@@ -700,6 +703,7 @@ static void test_growth_takes_what_there_is(void)
 static void test_full(void)
 {
     static const int few[2] = {8, 9};
+    volatile usize   most   = CANON_USIZE_MAX;   /* read at run time: GCC 16 warns of the constant's bytes */
     dynvec_int v;
     for (usize at = 0u; at <= 4u; at++) {
         v = dynvec_int_with_capacity(4);
@@ -731,7 +735,7 @@ static void test_full(void)
 
     /* a count that no array has, and a first buffer that is not to be had */
     v = dynvec_int_init();
-    EXPECT(dynvec_int_push(&v, 7) && !dynvec_int_extend(&v, few, CANON_USIZE_MAX));
+    EXPECT(dynvec_int_push(&v, 7) && !dynvec_int_extend(&v, few, most));
     EXPECT(dynvec_int_len(&v) == 1u);
     dynvec_int_free(&v);
     g_malloc = no_memory;

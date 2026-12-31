@@ -1067,6 +1067,7 @@ static void test_render_each_size(void)
     char       buf[170];
     const Diag d = three_frames(want);
     memcpy(line, want, sizeof(line));
+    line[sizeof(line) - 1u] = '\0';
     *strchr(line, '\n') = '\0';                  /* the first frame's, alone */
     for (usize size = 1u; size <= 160u; size++) {
         memset(buf, '#', sizeof(buf));
