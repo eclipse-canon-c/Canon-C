@@ -86339,6 +86339,7 @@ of its own.
 | **ID**         | VERIFY-403 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-398 to VERIFY-401 and with VERIFY-404; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: Z2 MATCH; Z1, Z3, Z4 and Z5 MISS. CLOSED: one of five ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-402's change, pushed with it. |
 | **Scope**      | Forty-one of the 63 test programs; `test/support/file_failures.h`; the coverage pins of two headers and the pages that give them. No header of the library. |
 | **Category**   | VERIFY-402's find: with the arena's question about overflow taken out, every test of the arena passed. |
@@ -86470,6 +86471,24 @@ does not count its conditions. The new tests use ten more functions, so
 
 Whether the script should be a check of the repository, for a header that
 changes: the author decides.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-402's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| Z1 | **MISS.** `dynvec_test` and `smallvec_test` do not compile with MinGW's GCC 16.2, which warns, and fail at TriCore at `-Os`; `array_test` does not compile with GCC 4.9 at PowerPC e200; `str_join_test` gives a wrong count at RH850 at `-O2`; `hashmap_test` fails twice at LEON, pinned to once. |
+| Z2 | **MATCH.** MC/DC 2863 of 2894, lines 4034 of 4042, functions 1044 of 1045, branches 2350 of 2375. |
+| Z3 | **MISS.** Visual C++'s analyzer: two findings in `hashmap_test` and one in `diag_test`, none of them right. GCC's, Clang's and `22`: the pinned alone. |
+| Z4 | **MISS.** The same two tests do not compile as C++ with MinGW. |
+| Z5 | **MISS.** CompCert at Apple silicon, as VERIFY-402's W4 says. |
+
+One of five. What held on the systems at hand did not hold on all the others,
+and that is what the others are for: one of them showed a compiler that makes a
+wrong loop. VERIFY-411 has the causes, and what changes.
+
+**Closed.**
 
 ---
 
