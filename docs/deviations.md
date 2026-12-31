@@ -86964,6 +86964,7 @@ nine units, and proved in each.
 | **ID**         | VERIFY-408 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-402 to VERIFY-405 and with VERIFY-407; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: C2, C3 and C4 MATCH; C1, C5 and C6 MISS. CLOSED: three of six ("Scored", below). VERIFY-413 makes what was proved. The Status above is the record as committed. |
 | **Baseline**   | VERIFY-407's change, pushed with it. |
 | **Scope**      | `tools/probes/change/`: nineteen cases and three diffs, run by `9 · Probes`' job `change-probe`. No header changes with this record. |
 | **Category**   | What VERIFY-405's question leads to: a contract is as good as what its caller can prove from it. |
@@ -87058,6 +87059,27 @@ the new clauses, each prover also alone, and the callers with both.
 What holds goes into the headers, with its pins. What does not is given a step
 to go by, or stays with CBMC. The hash map's order is a proof of its own,
 VERIFY-410.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-406's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| C1 | **MISS.** In eleven of the eighteen, not twelve: 13 goals. |
+| C2 | **MATCH.** 280 of 280. |
+| C3 | **MATCH.** 179 of 179, and the five lemmas. |
+| C4 | **MATCH.** Each new goal proved and none lost: 35 in `memory.h`, 76 in `arena.h`, 9 in `pool.h`, 28 for the deque, 10 and 2 for the priority queue, 8 in `stringbuf.h`, 6 in `slice.h`, 4 for the vector and 1 in `borrow.h`. The pool's needs no step. |
+| C5 | **MISS.** Nine stay open, but not those that were named. The other bits of a word are proved. What `and`, `or` and `xor` make of each word is not, two parts of each. The three others were open before. |
+| C6 | **MISS.** `8` does not run that check, and never did. Here it counts 64 cases, 29 of them asked for, and names no problem. |
+
+Three of six. Why the six stay open was found after the run: `and`, `or` and
+`xor` write words, and nothing in their contracts keeps those off the bitset
+that they read, so what its fields say after the call need not be what they
+said before. The clauses can speak of before. VERIFY-417 measures them so, and
+VERIFY-415 has `8` run the check.
+
+**Closed.**
 
 ---
 
