@@ -11,7 +11,9 @@ saturating.h and algo/ were missing from docs/traceability.md. This check
 reads both:
 
 - docs/verification.md: the table at the top; the row of each unit in the
-  roadmap; the row of each -CC family, algo/'s nine among them;
+  roadmap; the row of each -CC family, algo/'s nine among them; and, since
+  VERIFY-407, what each unit's own section says to expect, and its Summary
+  where that gives the figures of now;
 - docs/traceability.md: the proof table's rows and total, and its rows of
   the families that prove macros' contracts, and those of util/'s headers;
 - docs/vmacros.md: the status table's row of each driver;
@@ -288,6 +290,43 @@ def verification(unit, count, fam):
     family_rows(page, tables(page, '### util/', 'Header'), whole, UTIL)
 
 
+def sections(unit):
+    """Each unit's section of docs/verification.md: the line it says to expect,
+    and how many goals it says are left. A Summary whose figures are those of
+    the unit's first run says so; one that gives a later record's is held."""
+    page = 'docs/verification.md'
+    parts = re.split(r'^## ', read(page), flags=re.M)[1:]
+    for job, (p, n) in unit.items():
+        name, header, _ = UNITS[job]
+        if job in APART:
+            continue
+        folder = os.path.dirname(header) if header else ''
+        for head in (header or "compare.h's comparators", folder, folder + '/'):
+            mine = [t for t in parts if (t.split('\n')[0] + ' ').startswith(head + ' ')]
+            if mine:
+                break
+        if len(mine) != 1:
+            problems.append(f'{page}: {len(mine)} sections for {name}, not one')
+            continue
+        text = mine[0]
+        m = re.search(r'Expected output: `Proved goals: +(\d+) / (\d+)`,?\s+'
+                      r'(?:with\s+(?:the\s+)?(\d+)\s+(?:documented\s+)?(?:unproved|timeouts))?', text)
+        if m:
+            same(page, f"{name}'s expected output", (int(m[1]), int(m[2])), (p, n))
+            if m[3]:
+                same(page, f"the goals that {name}'s expected output leaves", int(m[3]), n - p)
+        row = dict(re.findall(r'^\| \*\*([^*|]+)\*\* *\| (.*?) *\|$', text, re.M))
+        if 'since VERIFY-' not in row.get('Proof obligations', '').split(',')[0]:
+            continue
+        same(page, f"{name}'s Summary", pair(row['Proof obligations']), (p, n))
+        for cell, pattern in (('Unproved', r'^(\d+)\b'), ('CI enforcement', r'exact count (\d+)'),
+                              ('CI enforcement', r'the (\d+) (?:inherited|unproved) names')):
+            for k in re.findall(pattern, row.get(cell, '')):
+                same(page, f"{name}'s Summary, {cell}", int(k), n - p)
+        for k in re.findall(r'pinned `(\d+ / \d+)`', row.get('CI enforcement', '')):
+            same(page, f"{name}'s Summary, the pin", pair(k), (p, n))
+
+
 def traceability(unit, count, fam):
     page = 'docs/traceability.md'
     table = tables(page, '## Formal verification status', 'Header')
@@ -492,6 +531,7 @@ def main(argv):
                   + (f'{pin[0]} / {pin[1]}  ({percent(*pin)}, {pin[1] - pin[0]} left)' if pin else 'measured'))
     else:
         verification(unit, count, fam)
+        sections(unit)
         traceability(unit, count, fam)
         vmacros(unit, fam)
         code_size()

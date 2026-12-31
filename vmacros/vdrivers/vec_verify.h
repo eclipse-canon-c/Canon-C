@@ -680,6 +680,7 @@ static inline bool vec_int_is_full(borrowed(const vec_int*) v);
       assumes v == \null || out == \null || (v != \null && i >= v->len);
       assigns \nothing;
       ensures \result == \false;
+      ensures unchanged: out != \null ==> *out == \old(*out);
     complete behaviors;
     disjoint behaviors;
 */
@@ -730,6 +731,8 @@ static inline borrowed(int*) vec_int_at(borrowed(const vec_int*) v, usize i);
       assumes v == \null || (v != \null && i >= v->len);
       assigns \nothing;
       ensures \result == \false;
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     complete behaviors;
     disjoint behaviors;
 */
@@ -765,10 +768,16 @@ static inline borrowed(int*) vec_int_data(borrowed(const vec_int*) v);
       assumes v == \null || (v != \null && v->items == \null);
       assigns \nothing;
       ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     behavior full:
       assumes v != \null && v->items != \null && v->len >= v->capacity;
       assigns \nothing;
       ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     behavior ok:
       assumes v != \null && v->items != \null && v->len < v->capacity;
       assigns v->len, v->items[v->len];
@@ -788,6 +797,9 @@ static inline result__Bool_Error vec_int_push(borrowed(vec_int*) v, int item);
       assumes v == \null || (v != \null && (v->items == \null || v->len >= v->capacity));
       assigns \nothing;
       ensures \result == \false;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     behavior ok:
       assumes v != \null && v->items != \null && v->len < v->capacity;
       assigns v->len, v->items[v->len];
@@ -825,10 +837,14 @@ static inline void vec_int_push_unchecked(borrowed(vec_int*) v, int item);
       assumes v == \null || out == \null || (v != \null && v->items == \null);
       assigns \nothing;
       ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: out != \null ==> *out == \old(*out);
     behavior empty:
       assumes v != \null && out != \null && v->items != \null && v->len == 0;
       assigns \nothing;
       ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: out != \null ==> *out == \old(*out);
     behavior ok:
       assumes v != \null && out != \null && v->items != \null && v->len > 0;
       assigns v->len, *out;
@@ -853,6 +869,7 @@ static inline result__Bool_Error vec_int_pop(borrowed(vec_int*) v, borrowed(int*
     behavior none:
       assumes v == \null || (v != \null && (v->items == \null || v->len == 0));
       ensures \result.has_value == \false;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
     complete behaviors;
     disjoint behaviors;
 */
@@ -881,14 +898,23 @@ static inline void vec_int_clear(borrowed(vec_int*) v);
       assumes v == \null || (v != \null && v->items == \null);
       assigns \nothing;
       ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     behavior out_of_range:
       assumes v != \null && v->items != \null && i > v->len;
       assigns \nothing;
       ensures \result.is_ok == \false && \result.val.err == ERR_OUT_OF_RANGE;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     behavior full:
       assumes v != \null && v->items != \null && i <= v->len && v->len >= v->capacity;
       assigns \nothing;
       ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     behavior ok:
       assumes v != \null && v->items != \null && i <= v->len && v->len < v->capacity;
       assigns v->len, v->items[i .. v->len];
@@ -914,15 +940,27 @@ static inline result__Bool_Error vec_int_insert(borrowed(vec_int*) v, usize i, i
       assumes v == \null || out == \null || (v != \null && v->items == \null);
       assigns \nothing;
       ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
+      ensures unchanged: out != \null ==> *out == \old(*out);
     behavior empty:
       assumes v != \null && out != \null && v->items != \null && v->len == 0;
       assigns \nothing;
       ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
+      ensures unchanged: out != \null ==> *out == \old(*out);
     behavior out_of_range:
       assumes v != \null && out != \null && v->items != \null
            && v->len > 0 && i >= v->len;
       assigns \nothing;
       ensures \result.is_ok == \false && \result.val.err == ERR_OUT_OF_RANGE;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
+      ensures unchanged: out != \null ==> *out == \old(*out);
     behavior ok:
       assumes v != \null && out != \null && v->items != \null && i < v->len;
       assigns v->len, *out, v->items[i .. v->len - 1];
@@ -949,6 +987,9 @@ static inline result__Bool_Error vec_int_remove(borrowed(vec_int*) v, usize i, b
     behavior none:
       assumes v == \null || (v != \null && (v->items == \null || i >= v->len));
       ensures \result.has_value == \false;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     complete behaviors;
     disjoint behaviors;
 */
@@ -978,17 +1019,26 @@ static inline option_int vec_int_remove_option(borrowed(vec_int*) v, usize i);
       assumes v == \null || src == \null || (v != \null && v->items == \null);
       assigns \nothing;
       ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     behavior overflow:
       assumes v != \null && v->items != \null && src != \null
            && v->len + count > CANON_USIZE_MAX;
       assigns \nothing;
       ensures \result.is_ok == \false && \result.val.err == ERR_OVERFLOW;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     behavior too_big:
       assumes v != \null && v->items != \null && src != \null
            && v->len + count <= CANON_USIZE_MAX
            && v->len + count > v->capacity;
       assigns \nothing;
       ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     behavior ok:
       assumes v != \null && v->items != \null && src != \null
            && v->len + count <= v->capacity;
@@ -1029,15 +1079,24 @@ static inline result__Bool_Error vec_int_append_array(borrowed(vec_int*) v,
     behavior invalid:
       assumes v == \null || src == \null || (v != \null && v->items == \null);
       ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     behavior overflow:
       assumes v != \null && v->items != \null && src != \null
            && v->len + count > CANON_USIZE_MAX;
       ensures \result.is_ok == \false && \result.val.err == ERR_OVERFLOW;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     behavior too_big:
       assumes v != \null && v->items != \null && src != \null
            && v->len + count <= CANON_USIZE_MAX
            && v->len + count > v->capacity;
       ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED;
+      ensures unchanged: v != \null ==> v->len == \old(v->len);
+      ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len
+          ==> v->items[k] == \old(v->items[k]);
     behavior ok:
       assumes v != \null && v->items != \null && src != \null
            && v->len + count <= v->capacity;
@@ -1113,6 +1172,8 @@ static inline vec_int_iter vec_int_iter_init(borrowed(vec_int*) v);
            || (it != \null && it->vec != \null && it->index >= it->vec->len);
       assigns \nothing;
       ensures \result == \false;
+      ensures unchanged: it != \null ==> it->index == \old(it->index);
+      ensures unchanged: out != \null ==> *out == \old(*out);
     behavior yield:
       assumes it != \null && out != \null && it->vec != \null
            && it->index < it->vec->len;

@@ -1091,11 +1091,17 @@ static inline void pq_heapify(borrowed(PriorityQueue*) pq, usize len) {
     assumes pq == \null || elem == \null;
     assigns \nothing;
     ensures \result.is_ok == \false;
+    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
+    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
+        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
   behavior full:
     assumes pq != \null && elem != \null && pq->len >= pq->capacity;
     requires \valid_read(pq);
     assigns \nothing;
     ensures \result.is_ok == \false;
+    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
+    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
+        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
   behavior accepted:
     assumes pq != \null && elem != \null && pq->len < pq->capacity;
     requires pq_wf(pq);
@@ -1173,6 +1179,9 @@ static inline result__Bool_Error pq_push_result(
     assumes pq == \null || pq->len == 0;
     assigns \nothing;
     ensures \result == \false;
+    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
+    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
+        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
   behavior nonempty_discard:
     assumes pq != \null && pq->len > 0 && out == \null;
     requires pq_wf(pq);
@@ -1276,6 +1285,9 @@ static inline const void* pq_peek_raw(borrowed(const PriorityQueue*) pq) {
     assumes pq != \null && i >= pq->len;
     assigns \nothing;
     ensures \result.is_ok == \false;
+    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
+    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
+        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
   behavior removed:
     assumes pq != \null && i < pq->len;
     requires pq_wf(pq);
@@ -1334,10 +1346,16 @@ static inline result__Bool_Error pq_remove_at_result(
   behavior rejected:
     assumes pq == \null || elem == \null;
     ensures \result == \false;
+    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
+    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
+        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
   behavior full:
     assumes pq != \null && elem != \null && pq->len >= pq->capacity;
     requires \valid_read(pq);
     ensures \result == \false;
+    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
+    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
+        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
   behavior accepted:
     assumes pq != \null && elem != \null && pq->len < pq->capacity;
     requires pq_wf(pq);
@@ -1371,6 +1389,9 @@ static inline bool pq_push(borrowed(PriorityQueue*) pq, borrowed(const void*) el
   behavior empty:
     assumes pq == \null || pq->len == 0;
     ensures \result == \false;
+    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
+    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
+        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
   behavior nonempty_discard:
     assumes pq != \null && pq->len > 0 && out == \null;
     requires pq_wf(pq);
@@ -1440,6 +1461,9 @@ static inline bool pq_peek(borrowed(const PriorityQueue*) pq, void* out) {
   behavior rejected:
     assumes pq == \null || i >= pq->len;
     ensures \result == \false;
+    ensures unchanged: pq != \null ==> pq->len == \old(pq->len);
+    ensures unchanged: pq != \null ==> \forall integer k; 0 <= k < pq->capacity * pq->elem_size
+        ==> ((char*)pq->data)[k] == \old(((char*)pq->data)[k]);
   behavior removed:
     assumes pq != \null && i < pq->len;
     requires pq_wf(pq);
@@ -1765,6 +1789,9 @@ static inline void pq_##type##_heapify(borrowed(pq_##type*) h, usize len) {     
     behavior full: \
       assumes h->_pq.len >= h->_pq.capacity; \
       ensures \result.is_ok == \false; \
+      ensures unchanged: h->_pq.len == \old(h->_pq.len); \
+      ensures unchanged: \forall integer k; 0 <= k < h->_pq.capacity * h->_pq.elem_size \
+          ==> ((char*)h->_pq.data)[k] == \old(((char*)h->_pq.data)[k]); \
     behavior room: \
       assumes h->_pq.len < h->_pq.capacity; \
       ensures \result.is_ok == \true; \
@@ -1784,6 +1811,9 @@ static inline result__Bool_Error pq_##type##_push_result(                       
     behavior empty: \
       assumes h->_pq.len == 0; \
       ensures \result.has_value == \false; \
+      ensures unchanged: h->_pq.len == \old(h->_pq.len); \
+      ensures unchanged: \forall integer k; 0 <= k < h->_pq.capacity * h->_pq.elem_size \
+          ==> ((char*)h->_pq.data)[k] == \old(((char*)h->_pq.data)[k]); \
     behavior top: \
       assumes h->_pq.len > 0; \
       ensures \result.has_value == \true; \
@@ -1822,6 +1852,9 @@ static inline MANGLE_OPTION_TYPE(type) pq_##type##_peek_option(borrowed(const pq
     behavior out_of_range: \
       assumes i >= h->_pq.len; \
       ensures \result.is_ok == \false; \
+      ensures unchanged: h->_pq.len == \old(h->_pq.len); \
+      ensures unchanged: \forall integer k; 0 <= k < h->_pq.capacity * h->_pq.elem_size \
+          ==> ((char*)h->_pq.data)[k] == \old(((char*)h->_pq.data)[k]); \
     behavior removed: \
       assumes i < h->_pq.len; \
       ensures \result.is_ok == \true; \
@@ -1841,6 +1874,9 @@ static inline result__Bool_Error pq_##type##_remove_at_result(                  
     behavior full: \
       assumes h->_pq.len >= h->_pq.capacity; \
       ensures \result == \false; \
+      ensures unchanged: h->_pq.len == \old(h->_pq.len); \
+      ensures unchanged: \forall integer k; 0 <= k < h->_pq.capacity * h->_pq.elem_size \
+          ==> ((char*)h->_pq.data)[k] == \old(((char*)h->_pq.data)[k]); \
     behavior room: \
       assumes h->_pq.len < h->_pq.capacity; \
       ensures \result == \true; \
@@ -1858,6 +1894,9 @@ static inline bool pq_##type##_push(borrowed(pq_##type*) h, type val) {         
     behavior empty: \
       assumes h->_pq.len == 0; \
       ensures \result == \false; \
+      ensures unchanged: h->_pq.len == \old(h->_pq.len); \
+      ensures unchanged: \forall integer k; 0 <= k < h->_pq.capacity * h->_pq.elem_size \
+          ==> ((char*)h->_pq.data)[k] == \old(((char*)h->_pq.data)[k]); \
     behavior top: \
       assumes h->_pq.len > 0; \
       ensures \result == \true; \
@@ -1888,6 +1927,9 @@ static inline bool pq_##type##_peek(borrowed(const pq_##type*) h, type* out) {  
     behavior out_of_range: \
       assumes i >= h->_pq.len; \
       ensures \result == \false; \
+      ensures unchanged: h->_pq.len == \old(h->_pq.len); \
+      ensures unchanged: \forall integer k; 0 <= k < h->_pq.capacity * h->_pq.elem_size \
+          ==> ((char*)h->_pq.data)[k] == \old(((char*)h->_pq.data)[k]); \
     behavior removed: \
       assumes i < h->_pq.len; \
       ensures \result == \true; \

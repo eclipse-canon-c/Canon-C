@@ -162,17 +162,26 @@
     || r.step == CANON_ISIZE_MIN;                                              \
     assigns \nothing;                                                          \
     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;     \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                  \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len       \
+        ==> v->items[k] == \old(v->items[k]);                                  \
     behavior overflow:                                                         \
     assumes v != \null && v->items != \null && r.step != CANON_ISIZE_MIN       \
     && v->len + range_count(r) > CANON_USIZE_MAX;                              \
     assigns \nothing;                                                          \
     ensures \result.is_ok == \false && \result.val.err == ERR_OVERFLOW;        \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                  \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len       \
+        ==> v->items[k] == \old(v->items[k]);                                  \
     behavior too_big:                                                          \
     assumes v != \null && v->items != \null && r.step != CANON_ISIZE_MIN       \
     && v->len + range_count(r) <= CANON_USIZE_MAX                              \
     && v->len + range_count(r) > v->capacity;                                  \
     assigns \nothing;                                                          \
     ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED; \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     behavior room:                                                             \
     assumes v != \null && v->items != \null && r.step != CANON_ISIZE_MIN       \
     && v->len + range_count(r) <= v->capacity;                                 \

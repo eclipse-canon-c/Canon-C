@@ -1149,26 +1149,32 @@ and after the paragraphs below say where a reading here no longer holds.
 | slice.h    | 27        |               539 | 531 (98.52%) | 8        | VERIFY-007/12/396/400 |
 | memory.h   | 27        |              2075 | 2046 (98.60%) | 29       | VERIFY-008/12/23/58/59/376/390/396/399/400 |
 | arena.h    | 22        |              2758 | 2727 (98.88%) | 31       | VERIFY-009/12/23/33/58/59/376/390/396/399/400 |
-| pool.h     | 21        |              3263 | 3232 (99.05%) | 31       | VERIFY-010/12/23/33/58/59/363/376/385/386/390/396/399/400 |
+| pool.h     | 21        |              3271 | 3240 (99.05%) | 31       | VERIFY-010/12/23/33/58/59/363/376/385/386/390/396/399/400/407 |
 | region.h   | 12        |              2944 | 2910 (98.85%) | 34       | VERIFY-011/12/23/33/58/59/376/385/386/390/394/396/399/400 |
 | error.h    | 4         |                67 | 67 (100.00%) | 0        | VERIFY-013/173 |
 | option     | 16        |               228 | 222 (97.37%) | 6        | VERIFY-014   |
 | result     | 17        |               213 | 207 (97.18%) | 6        | VERIFY-015   |
 | borrow.h   | 24        |              1620 | 1608 (99.26%) | 12       | VERIFY-016/396/399/400 |
 | diag.h     | 13        |              3090 | 3090 (100.00%) | 0        | VERIFY-017/73/87/173/195/196/385/386 |
-| vec        | 37        |              4786 | 4695 (98.10%) | 91       | VERIFY-018/23/33/40/58/59/62/173/376/390/396/399/400 |
-| deque      | 24        |              1667 | 1655 (99.28%) | 12       | VERIFY-019/40/62/173 |
+| vec        | 37        |              4994 | 4903 (98.18%) | 91       | VERIFY-018/23/33/40/58/59/62/173/376/390/396/399/400/407 |
+| deque      | 24        |              1822 | 1810 (99.34%) | 12       | VERIFY-019/40/62/173/407 |
 | bitset     | 32        |              4272 | 4200 (98.31%) | 72       | VERIFY-020/23/40/58/59/376/385/386/390/396/399/400 |
 | lifetime.h | 1         |                 4 | 4 (100.00%)  | 0        | VERIFY-021   |
-| priority_queue.h | 24  |              3968 | 3932 (99.09%) | 36       | VERIFY-022/40/58/59/173/362/365/376/390/396/399/400 |
-| range.h    | 15        |              1665 | 1659 (99.64%) | 6        | VERIFY-028/29/30/399 |
-| stringbuf.h | 29       |              4064 | 4029 (99.14%) | 35       | VERIFY-031..35, 58, 59, 376, 390, 396, 399, 400 |
-| vec_range.h | 1        |              4418 | 4375 (99.03%) | 43       | VERIFY-041/58/59/62/79/173/376/390/396/399/400 |
-| vec_fmt.h  | 2         |              4526 | 4481 (99.01%) | 45       | VERIFY-042/58/59/62/173/376/390/396/399/400 |
-| stack.h    | 14        |              5001 | 4934 (98.66%) | 67       | VERIFY-049/58/59/62/173/376/390/396/399/400 |
+| priority_queue.h | 24  |              4012 | 3976 (99.10%) | 36       | VERIFY-022/40/58/59/173/362/365/376/390/396/399/400/407 |
+| range.h    | 15        |              1677 | 1671 (99.64%) | 6        | VERIFY-028/29/30/399/407 |
+| stringbuf.h | 29       |              4117 | 4082 (99.15%) | 35       | VERIFY-031..35, 58, 59, 376, 390, 396, 399, 400, 407 |
+| vec_range.h | 1        |              4508 | 4465 (99.05%) | 43       | VERIFY-041/58/59/62/79/173/376/390/396/399/400/407 |
+| vec_fmt.h  | 2         |              4579 | 4534 (99.02%) | 45       | VERIFY-042/58/59/62/173/376/390/396/399/400/407 |
+| stack.h    | 14        |              5220 | 5153 (98.72%) | 67       | VERIFY-049/58/59/62/173/376/390/396/399/400/407 |
 | array.h    | 20        |              2032 | 2012 (99.02%) | 20       | VERIFY-052/87/396/399/400 |
 | hashmap    | 19        |              3957 | 3917 (98.99%) | 40       | VERIFY-054/55/56/173/175/176/187/356/396/399/400 |
-| **Total**  | **529**   | **64054**         | **63414 (99.00%)**| **640**  |              |
+| **Total**  | **529**   | **64896**         | **64256 (99.01%)**| **640**  |              |
+
+*Brought to the pins again 2026-12-31 (VERIFY-407, as VERIFY-405's probe
+measured).* Nine rows move, those of the containers and of the two headers that
+work on them: what a refused call leaves is said as a result, and each new
+obligation is proved. The total is 64896 obligations, 64256
+proved and 640 unproved, from 64054, 63414 and 640.
 
 *Brought to the pins again 2026-12-31 (VERIFY-400, as VERIFY-397's probe
 measured).* Fifteen rows move, `slice.h`'s and those of the units
@@ -1203,13 +1209,15 @@ is 78458 obligations, 77783 proved and 675 unproved, from 78414, 77739
 and 675.
 
 The functions that `7 · Proofs: -CC` alone proves, `algo/`'s nine modules, nine
-headers of `util/` and two macros of `data/`, each in a family of its own that runs WP on them and
+headers of `util/`, two macros of `data/` and five callers of `data/`'s and
+`core/`'s functions, each in a family of its own that runs WP on them and
 takes what they call by its contract. They are not in the total above:
 
 | Family     | Functions | Proof obligations | Proved (auto)     | Unproved | Deviation    |
 |------------|-----------|-------------------|-------------------|----------|--------------|
 | -CC, vec_slice | 3 | 84 | 83 (98.81%) | 1 | VERIFY-369 |
-| -CC, pq | 17 | 223 | 215 (96.41%) | 8 | VERIFY-369 |
+| -CC, pq | 17 | 237 | 229 (96.62%) | 8 | VERIFY-369/407 |
+| -CC, callers | 5 | 58 | 58 (100.00%) | 0 | VERIFY-407 |
 | -CC, any_all | 4 | 100 | 96 (96.00%) | 4 | VERIFY-370/374 |
 | -CC, filter | 2 | 146 | 144 (98.63%) | 2 | VERIFY-370/374/379/380 |
 | -CC, find | 3 | 159 | 152 (95.60%) | 7 | VERIFY-370/374 |

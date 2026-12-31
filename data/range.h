@@ -711,6 +711,7 @@ static inline void range_reset(range* r, isize new_start) {
   behavior noop:
     assumes r == \null || n == 0 || range_empty(*r);
     assigns \nothing;
+    ensures unchanged: r != \null ==> r->current == \old(r->current);
   behavior advance:
     assumes r != \null && n != 0 && !range_empty(*r);
     assigns r->current;

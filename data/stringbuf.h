@@ -655,10 +655,12 @@ static inline bool stringbuf_append_bytes(
     assumes sb == \null || sb->data == \null;
     assigns \nothing;
     ensures \result == \false;
+    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
   behavior no_source:
     assumes sb != \null && sb->data != \null && s == \null;
     assigns \nothing;
     ensures \result == \true;
+    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
   behavior append:
     assumes sb != \null && sb->data != \null && s != \null;
     ensures fits:   \result <==>
@@ -705,10 +707,12 @@ static inline bool stringbuf_append(
     assumes sb == \null || sb->data == \null;
     assigns \nothing;
     ensures \result == \false;
+    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
   behavior no_source:
     assumes sb != \null && sb->data != \null && (s.ptr == \null || s.len == 0);
     assigns \nothing;
     ensures \result == \true;
+    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
   behavior append:
     assumes sb != \null && sb->data != \null && s.ptr != \null && s.len > 0;
     ensures fits:   \result <==> \old(sb->len) + s.len + 1 <= \old(sb->capacity);
@@ -749,6 +753,7 @@ static inline bool stringbuf_append_str(
     assumes sb == \null || sb->data == \null;
     assigns \nothing;
     ensures \result == \false;
+    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
   behavior append:
     assumes sb != \null && sb->data != \null;
     ensures fits:    \result <==> \old(sb->len) + 2 <= \old(sb->capacity);
@@ -819,6 +824,7 @@ static inline bool stringbuf_append_char(
     assumes sb == \null || fmt == \null || sb->data == \null;
     assigns \nothing;
     ensures \result == \false;
+    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
   behavior format:
     assumes sb != \null && fmt != \null && sb->data != \null;
     ensures grown:  \result ==> \old(sb->len) <= sb->len;
@@ -924,6 +930,7 @@ static inline CANON_PRINTF_(2, 0) bool stringbuf_append_fmt_va(
     assumes sb == \null || fmt == \null || sb->data == \null;
     assigns \nothing;
     ensures \result == \false;
+    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
   behavior format:
     assumes sb != \null && fmt != \null && sb->data != \null;
     ensures grown:  \result ==> \old(sb->len) <= sb->len;
@@ -979,10 +986,12 @@ static inline CANON_PRINTF_(2, 3) bool stringbuf_append_fmt(
     assumes sb == \null || sb->data == \null;
     assigns \nothing;
     ensures \result == \false;
+    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
   behavior no_source:
     assumes sb != \null && sb->data != \null && (s == \null || n == 0);
     assigns \nothing;
     ensures \result == \true;
+    ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
   behavior append:
     assumes sb != \null && sb->data != \null && s != \null && n > 0;
     ensures grown:  \result ==> \old(sb->len) <= sb->len <= \old(sb->len) + n;

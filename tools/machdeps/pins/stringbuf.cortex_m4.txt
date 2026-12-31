@@ -7,7 +7,8 @@
 # VERIFY-396 predicts 67 goals more, all proved (4827 / 4862 before).
 # VERIFY-399 predicts 987 goals fewer, 33 left where 35 were (4894 / 4929 before).
 # VERIFY-400 predicts 122 goals more, 33 left where 33 were (3909 / 3942 before).
-proved 4031 / 4064
+# VERIFY-407 predicts 53 goals more, 33 left where 33 were (4031 / 4064 before).
+proved 4084 / 4117
 typed_cast_align_down_ensures
 typed_cast_align_padding_ensures
 typed_cast_align_up_ensures

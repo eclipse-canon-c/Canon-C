@@ -407,6 +407,7 @@ static inline bool pool_init(
     assumes pool != \null && pool->used >= pool->capacity;
     assigns \nothing;
     ensures \result == \null;
+    ensures unchanged: pool->used == \old(pool->used);
   behavior alloc:
     assumes pool != \null && pool->used < pool->capacity;
     ensures pool->used == \old(pool->used) + 1;
@@ -439,6 +440,7 @@ static inline void* pool_alloc(Pool* pool) {
   behavior full:
     assumes pool != \null && pool->used >= pool->capacity;
     ensures \result == \null;
+    ensures unchanged: pool->used == \old(pool->used);
   behavior alloc:
     assumes pool != \null && pool->used < pool->capacity;
     ensures pool->used == \old(pool->used) + 1;
@@ -474,6 +476,7 @@ static inline void* pool_alloc_zero(Pool* pool) {
     assumes pool != \null && pool->used >= pool->capacity;
     ensures \result == \false;
     ensures out != \null ==> *out == \null;
+    ensures unchanged: pool->used == \old(pool->used);
   behavior alloc:
     assumes pool != \null && pool->used < pool->capacity;
     ensures \result == \true;
@@ -515,6 +518,7 @@ static inline bool pool_try_alloc(Pool* pool, void** out) {
     assumes pool != \null && pool->used >= pool->capacity;
     ensures \result == \false;
     ensures out != \null ==> *out == \null;
+    ensures unchanged: pool->used == \old(pool->used);
   behavior alloc:
     assumes pool != \null && pool->used < pool->capacity;
     ensures \result == \true;

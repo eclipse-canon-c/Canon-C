@@ -721,6 +721,7 @@ linkage bool fn(borrowed(const VecType*) v) { \
     assumes v == \null || out == \null || (v != \null && i >= v->len);           \
     assigns \nothing;                                                            \
     ensures \result == \false;                                                   \
+    ensures unchanged: out != \null ==> *out == \old(*out);                      \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage bool fn(borrowed(const VecType*) v, usize i, borrowed(type*) out) { \
@@ -851,6 +852,8 @@ linkage borrowed(type*) fn(borrowed(const VecType*) v, usize i) { \
     assumes v == \null || (v != \null && i >= v->len);                           \
     assigns \nothing;                                                            \
     ensures \result == \false;                                                   \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage bool fn(borrowed(VecType*) v, usize i, type val) { \
@@ -964,10 +967,16 @@ linkage borrowed(type*) fn(borrowed(const VecType*) v) { \
     assumes v == \null || (v != \null && v->items == \null);                     \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;       \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     behavior full:                                                               \
     assumes v != \null && v->items != \null && v->len >= v->capacity;            \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED; \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     behavior ok:                                                                 \
     assumes v != \null && v->items != \null && v->len < v->capacity;             \
     assigns v->len, v->items[v->len];                                            \
@@ -1009,6 +1018,9 @@ linkage result__Bool_Error fn(borrowed(VecType*) v, type item) { \
     assumes v == \null || (v != \null && (v->items == \null || v->len >= v->capacity)); \
     assigns \nothing;                                                            \
     ensures \result == \false;                                                   \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     behavior ok:                                                                 \
     assumes v != \null && v->items != \null && v->len < v->capacity;             \
     assigns v->len, v->items[v->len];                                            \
@@ -1100,10 +1112,14 @@ linkage void fn(borrowed(VecType*) v, type item) { \
     assumes v == \null || out == \null || (v != \null && v->items == \null);     \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;       \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: out != \null ==> *out == \old(*out);                      \
     behavior empty:                                                              \
     assumes v != \null && out != \null && v->items != \null && v->len == 0;      \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;             \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: out != \null ==> *out == \old(*out);                      \
     behavior ok:                                                                 \
     assumes v != \null && out != \null && v->items != \null && v->len > 0;       \
     assigns v->len, *out;                                                        \
@@ -1150,6 +1166,7 @@ linkage result__Bool_Error fn(borrowed(VecType*) v, borrowed(type*) out) { \
     behavior none:                                                               \
     assumes v == \null || (v != \null && (v->items == \null || v->len == 0));    \
     ensures \result.has_value == \false;                                         \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage OptionType fn(borrowed(VecType*) v) { \
@@ -1230,14 +1247,23 @@ linkage void fn(borrowed(VecType*) v) { \
     assumes v == \null || (v != \null && v->items == \null);                     \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;       \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     behavior out_of_range:                                                       \
     assumes v != \null && v->items != \null && i > v->len;                       \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false && \result.val.err == ERR_OUT_OF_RANGE;      \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     behavior full:                                                               \
     assumes v != \null && v->items != \null && i <= v->len && v->len >= v->capacity; \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED; \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     behavior ok:                                                                 \
     assumes v != \null && v->items != \null && i <= v->len && v->len < v->capacity; \
     assigns v->len, v->items[i .. v->len];                                       \
@@ -1297,15 +1323,27 @@ linkage result__Bool_Error fn(borrowed(VecType*) v, usize i, type item) { \
     assumes v == \null || out == \null || (v != \null && v->items == \null);     \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;       \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
+    ensures unchanged: out != \null ==> *out == \old(*out);                      \
     behavior empty:                                                              \
     assumes v != \null && out != \null && v->items != \null && v->len == 0;      \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY;             \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
+    ensures unchanged: out != \null ==> *out == \old(*out);                      \
     behavior out_of_range:                                                       \
     assumes v != \null && out != \null && v->items != \null                      \
     && v->len > 0 && i >= v->len;                                                \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false && \result.val.err == ERR_OUT_OF_RANGE;      \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
+    ensures unchanged: out != \null ==> *out == \old(*out);                      \
     behavior ok:                                                                 \
     assumes v != \null && out != \null && v->items != \null && i < v->len;       \
     assigns v->len, *out, v->items[i .. v->len - 1];                             \
@@ -1359,6 +1397,9 @@ linkage result__Bool_Error fn(borrowed(VecType*) v, usize i, borrowed(type*) out
     behavior none:                                                               \
     assumes v == \null || (v != \null && (v->items == \null || i >= v->len));    \
     ensures \result.has_value == \false;                                         \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     complete behaviors;                                                          \
     disjoint behaviors; */                                                       \
 linkage OptionType fn(borrowed(VecType*) v, usize i) { \
@@ -1412,17 +1453,26 @@ linkage OptionType fn(borrowed(VecType*) v, usize i) { \
     assumes v == \null || src == \null || (v != \null && v->items == \null);     \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;       \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     behavior overflow:                                                           \
     assumes v != \null && v->items != \null && src != \null                      \
     && v->len + count > CANON_USIZE_MAX;                                         \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false && \result.val.err == ERR_OVERFLOW;          \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     behavior too_big:                                                            \
     assumes v != \null && v->items != \null && src != \null                      \
     && v->len + count <= CANON_USIZE_MAX                                         \
     && v->len + count > v->capacity;                                             \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED; \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     behavior ok:                                                                 \
     assumes v != \null && v->items != \null && src != \null                      \
     && v->len + count <= v->capacity;                                            \
@@ -1484,15 +1534,24 @@ linkage result__Bool_Error fn(borrowed(VecType*) v, borrowed(const type*) src, u
     behavior invalid:                                                            \
     assumes v == \null || src == \null || (v != \null && v->items == \null);     \
     ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG;       \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     behavior overflow:                                                           \
     assumes v != \null && v->items != \null && src != \null                      \
     && v->len + count > CANON_USIZE_MAX;                                         \
     ensures \result.is_ok == \false && \result.val.err == ERR_OVERFLOW;          \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     behavior too_big:                                                            \
     assumes v != \null && v->items != \null && src != \null                      \
     && v->len + count <= CANON_USIZE_MAX                                         \
     && v->len + count > v->capacity;                                             \
     ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED; \
+    ensures unchanged: v != \null ==> v->len == \old(v->len);                    \
+    ensures unchanged: v != \null ==> \forall integer k; 0 <= k < v->len         \
+        ==> v->items[k] == \old(v->items[k]);                                    \
     behavior ok:                                                                 \
     assumes v != \null && v->items != \null && src != \null                      \
     && v->len + count <= v->capacity;                                            \
@@ -1668,6 +1727,8 @@ linkage IterType fn(borrowed(VecType*) v) { \
     || (it != \null && it->vec != \null && it->index >= it->vec->len);           \
     assigns \nothing;                                                            \
     ensures \result == \false;                                                   \
+    ensures unchanged: it != \null ==> it->index == \old(it->index);             \
+    ensures unchanged: out != \null ==> *out == \old(*out);                      \
     behavior yield:                                                              \
     assumes it != \null && out != \null && it->vec != \null                      \
     && it->index < it->vec->len;                                                 \

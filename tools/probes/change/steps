@@ -15,6 +15,5 @@
 # wants them, for no unit of the agreement reads util/.
 # VERIFY-405: what a refused call leaves, as a result, eleven cases, and
 # checked_mod_i64 as MicroBlaze compiles it (VERIFY-404), alone.
-alone mod-microblaze
-refused-vec refused-vec-driver refused-vec-range refused-deque refused-deque-driver refused-queue
-refused-pool refused-small refused-text refused-callers-now refused-callers
+# VERIFY-407 makes refused-calls, and its callers stay, in 7's family callers.
+none

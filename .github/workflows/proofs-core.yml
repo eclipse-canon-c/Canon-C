@@ -1482,7 +1482,7 @@ jobs:
       - uses: ./.github/actions/framac-setup
       - name: "WP: core/pool.h"
         # pool.h — Typed+Cast. Expected: the Proved line and
-        # EXPECTED_UNPROVED pinned below: 3232 / 3263 and 31, all inherited,
+        # EXPECTED_UNPROVED pinned below: 3240 / 3271 and 31, all inherited,
         # since VERIFY-399 (4096 / 4129 and 33 before it); 4084 / 4118
         # and 34 since VERIFY-376 (12 goals added), 4072 / 4106 since
         # VERIFY-363 (5 goals added, all proved); 4067 / 4101 and 34 since
@@ -1590,8 +1590,8 @@ jobs:
           # VERIFY-385 changed this unit's goals: pool_reset and pool_reset_secure leave the arena alone,
           # and pool_invariant asks that it still holds the region. Its push measured them, and VERIFY-386
           # pins them: 31 goals fewer, and pool_init's division bound proved (4084 / 4118 before).
-          if [ "${PROVED_COUNT}" != "3232 / 3263" ]; then
-            echo "FAIL: proved-goal summary changed (pinned: 3232 / 3263)."
+          if [ "${PROVED_COUNT}" != "3240 / 3271" ]; then
+            echo "FAIL: proved-goal summary changed (pinned: 3240 / 3271)."
             echo "      The goal surface drifted — reclassify in VERIFY-010,"
             echo "      then ratchet this pin, EXPECTED_UNPROVED, and CHECKS"
             echo "      together in one acknowledged commit."

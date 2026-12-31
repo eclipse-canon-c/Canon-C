@@ -495,12 +495,20 @@ linkage bool fn(borrowed(const DequeType*) d) { \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false;                                             \
     ensures \result.val.err == ERR_INVALID_ARG;                                  \
+    ensures unchanged: d != \null ==> d->head == \old(d->head);                  \
+    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
+    ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity    \
+        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
                                                                                  \
     behavior full:                                                               \
     assumes d != \null && d->buffer != \null && d->size >= d->capacity;          \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false;                                             \
     ensures \result.val.err == ERR_CAPACITY_EXCEEDED;                            \
+    ensures unchanged: d != \null ==> d->head == \old(d->head);                  \
+    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
+    ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity    \
+        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
                                                                                  \
     behavior ok:                                                                 \
     assumes d != \null && d->buffer != \null && d->size < d->capacity;           \
@@ -553,12 +561,20 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, type item) { \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false;                                             \
     ensures \result.val.err == ERR_INVALID_ARG;                                  \
+    ensures unchanged: d != \null ==> d->tail == \old(d->tail);                  \
+    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
+    ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity    \
+        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
                                                                                  \
     behavior full:                                                               \
     assumes d != \null && d->buffer != \null && d->size >= d->capacity;          \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false;                                             \
     ensures \result.val.err == ERR_CAPACITY_EXCEEDED;                            \
+    ensures unchanged: d != \null ==> d->tail == \old(d->tail);                  \
+    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
+    ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity    \
+        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
                                                                                  \
     behavior ok:                                                                 \
     assumes d != \null && d->buffer != \null && d->size < d->capacity;           \
@@ -612,6 +628,10 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, type item) { \
     assumes d == \null || d->buffer == \null || d->size >= d->capacity;          \
     assigns \nothing;                                                            \
     ensures \result == \false;                                                   \
+    ensures unchanged: d != \null ==> d->head == \old(d->head);                  \
+    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
+    ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity    \
+        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
                                                                                  \
     behavior ok:                                                                 \
     assumes d != \null && d->buffer != \null && d->size < d->capacity;           \
@@ -659,6 +679,10 @@ linkage bool fn(borrowed(DequeType*) d, type item) { \
     assumes d == \null || d->buffer == \null || d->size >= d->capacity;          \
     assigns \nothing;                                                            \
     ensures \result == \false;                                                   \
+    ensures unchanged: d != \null ==> d->tail == \old(d->tail);                  \
+    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
+    ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity    \
+        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
                                                                                  \
     behavior ok:                                                                 \
     assumes d != \null && d->buffer != \null && d->size < d->capacity;           \
@@ -809,6 +833,9 @@ linkage void fn(borrowed(DequeType*) d, type item) { \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false;                                             \
     ensures \result.val.err == ERR_INVALID_ARG;                                  \
+    ensures unchanged: d != \null ==> d->head == \old(d->head);                  \
+    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
+    ensures unchanged: out != \null ==> *out == \old(*out);                      \
                                                                                  \
     behavior empty:                                                              \
     assumes d != \null && out != \null && d->buffer != \null                     \
@@ -816,6 +843,9 @@ linkage void fn(borrowed(DequeType*) d, type item) { \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false;                                             \
     ensures \result.val.err == ERR_EMPTY;                                        \
+    ensures unchanged: d != \null ==> d->head == \old(d->head);                  \
+    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
+    ensures unchanged: out != \null ==> *out == \old(*out);                      \
                                                                                  \
     behavior ok:                                                                 \
     assumes d != \null && out != \null && d->buffer != \null                     \
@@ -874,6 +904,9 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, borrowed(type*) out) { \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false;                                             \
     ensures \result.val.err == ERR_INVALID_ARG;                                  \
+    ensures unchanged: d != \null ==> d->tail == \old(d->tail);                  \
+    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
+    ensures unchanged: out != \null ==> *out == \old(*out);                      \
                                                                                  \
     behavior empty:                                                              \
     assumes d != \null && out != \null && d->buffer != \null                     \
@@ -881,6 +914,9 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, borrowed(type*) out) { \
     assigns \nothing;                                                            \
     ensures \result.is_ok == \false;                                             \
     ensures \result.val.err == ERR_EMPTY;                                        \
+    ensures unchanged: d != \null ==> d->tail == \old(d->tail);                  \
+    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
+    ensures unchanged: out != \null ==> *out == \old(*out);                      \
                                                                                  \
     behavior ok:                                                                 \
     assumes d != \null && out != \null && d->buffer != \null                     \
@@ -929,6 +965,8 @@ linkage result__Bool_Error fn(borrowed(DequeType*) d, borrowed(type*) out) { \
     behavior none:                                                               \
     assumes d == \null || d->buffer == \null || d->size == 0;                    \
     ensures \result.has_value == \false;                                         \
+    ensures unchanged: d != \null ==> d->head == \old(d->head);                  \
+    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
                                                                                  \
     behavior some:                                                               \
     assumes d != \null && d->buffer != \null && d->size > 0;                     \
@@ -971,6 +1009,8 @@ linkage OptionType fn(borrowed(DequeType*) d) { \
     behavior none:                                                               \
     assumes d == \null || d->buffer == \null || d->size == 0;                    \
     ensures \result.has_value == \false;                                         \
+    ensures unchanged: d != \null ==> d->tail == \old(d->tail);                  \
+    ensures unchanged: d != \null ==> d->size == \old(d->size);                  \
                                                                                  \
     behavior some:                                                               \
     assumes d != \null && d->buffer != \null && d->size > 0;                     \

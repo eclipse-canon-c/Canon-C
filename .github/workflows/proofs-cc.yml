@@ -74,6 +74,8 @@ on:
       - 'vmacros/vdrivers/intern_*.h'
       - 'vmacros/vdrivers/parse_verify.h'
       - 'vmacros/vdrivers/random_verify.h'
+      - 'vmacros/vdrivers/callers_verify.h'
+      - 'vmacros/vdrivers/stack_verify.h'
       - 'vmacros/vdrivers/stopwatch_*.h'
       - 'vmacros/vdrivers/str_*.h'
       - 'vmacros/vdrivers/util_lemmas_verify.h'
@@ -192,6 +194,10 @@ jobs:
           # slice.h's five functions of a read-only view and three lengths, and
           # borrow one more, all proved. Before: slice 603 / 611, borrow
           # 1824 / 1836, vec 4623 / 4690, vec_struct 4621 / 4688.
+          # VERIFY-407 predicted pins: vec and vec_struct +208 each, deque +155
+          # and pq +14, what a refused call leaves, said as a result, all
+          # proved, as VERIFY-405 measured. Before: vec 4744 / 4811, vec_struct
+          # 4742 / 4809, deque 1655 / 1667, pq 215 / 223.
           # VERIFY-396 predicted pins: slice and borrow +20 each, vec and
           # vec_struct +38 each, what slice.h's and memory.h's comparisons say
           # of the bytes, all proved. Before: slice 583 / 591, borrow
@@ -202,8 +208,8 @@ jobs:
           # VERIFY-376 predicted pins: vec and vec_struct +12 each, what
           # mem_copy's and mem_swap's contracts say of the bytes, all proved.
           # Before: vec 5554 / 5623, vec_struct 5552 / 5621.
-          - { family: vec, driver: vec_cc_experiment.h,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "4744 / 4811", unproved: 67  }
-          - { family: deque, driver: deque_cc_experiment.h,  model: "Typed",      budget: 300, driver_job: frama-c-deque,  proved: "1655 / 1667", unproved: 12  }
+          - { family: vec, driver: vec_cc_experiment.h,    model: "Typed+Cast", budget: 300, driver_job: frama-c-vec,    proved: "4952 / 5019", unproved: 67  }
+          - { family: deque, driver: deque_cc_experiment.h,  model: "Typed",      budget: 300, driver_job: frama-c-deque,  proved: "1810 / 1822", unproved: 12  }
           # vec_struct: VERIFY-037/038 — vec and option at a struct type (Rec).
           # First pinned as a prediction (38404b9); measured at CC #27; ratcheted
           # with VERIFY-039 G1 at CC #28, which also corrected one
@@ -215,7 +221,7 @@ jobs:
           # 5488 / 5581 and 93.
           # VERIFY-062: as cc-vec's, run 2's line (5542 / 5611 before).
           # VERIFY-173: as cc-vec's, +2 (5550 / 5619 before).
-          - { family: vec_struct, driver: vec_struct_cc_experiment.h, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "4742 / 4809", unproved: 67  }
+          - { family: vec_struct, driver: vec_struct_cc_experiment.h, model: "Typed+Cast", budget: 300, driver_job: frama-c-vec, proved: "4950 / 5017", unproved: 67  }
           # vec_slice and pq: VERIFY-369 ('72, '73), predicted from VERIFY-360's
           # probe: DEFINE_VEC_SLICE's three views and DEFINE_PRIORITY_QUEUE's 17
           # typed functions, at int. WP runs on those functions alone (fct,
@@ -223,7 +229,12 @@ jobs:
           # and frama-c-priority-queue, and give their contracts here. No
           # driver job: these contracts are stated in the macro alone.
           - { family: vec_slice, driver: vec_slice_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "83 / 84", unproved: 1, fct: "vec_int_as_slice,vec_int_as_slice_full,vec_int_as_bytes" }
-          - { family: pq, driver: pq_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "215 / 223", unproved: 8, fct: "pq_int_init,pq_int_heapify,pq_int_push_result,pq_int_pop_option,pq_int_peek_option,pq_int_remove_at_result,pq_int_push,pq_int_pop,pq_int_peek,pq_int_remove_at,pq_int_len,pq_int_capacity,pq_int_remaining,pq_int_is_empty,pq_int_is_full,pq_int_as_bytes,pq_int_as_cbytes" }
+          - { family: pq, driver: pq_cc_experiment.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "229 / 237", unproved: 8, fct: "pq_int_init,pq_int_heapify,pq_int_push_result,pq_int_pop_option,pq_int_peek_option,pq_int_remove_at_result,pq_int_push,pq_int_pop,pq_int_peek,pq_int_remove_at,pq_int_len,pq_int_capacity,pq_int_remaining,pq_int_is_empty,pq_int_is_full,pq_int_as_bytes,pq_int_as_cbytes" }
+          # callers (VERIFY-407): five that ask a full container for more and go
+          # on, proved from what a refused call leaves, as VERIFY-405 measured.
+          # They call the vector's, the stack's, the deque's, the priority
+          # queue's and the pool's functions by their contracts.
+          - { family: callers, driver: callers_verify.h, model: "Typed+Cast", budget: 120, driver_job: "", proved: "58 / 58", unproved: 0, fct: "caller_stack,caller_vec,caller_deque,caller_queue,caller_pool" }
           # algo/'s nine modules (VERIFY-374), a driver each, *_verify.h: the
           # generic functions, 21 in all, and the 19 typed ones their macros
           # make, at int; for any callback that writes nothing (compare.h) and

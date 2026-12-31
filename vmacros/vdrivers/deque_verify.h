@@ -696,12 +696,20 @@ static inline bool deque_int_is_full(const deque_int* d);
       assigns \nothing;
       ensures \result.is_ok == \false;
       ensures \result.val.err == ERR_INVALID_ARG;
+      ensures unchanged: d != \null ==> d->head == \old(d->head);
+      ensures unchanged: d != \null ==> d->size == \old(d->size);
+      ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity
+          ==> d->buffer[k] == \old(d->buffer[k]);
 
     behavior full:
       assumes d != \null && d->buffer != \null && d->size >= d->capacity;
       assigns \nothing;
       ensures \result.is_ok == \false;
       ensures \result.val.err == ERR_CAPACITY_EXCEEDED;
+      ensures unchanged: d != \null ==> d->head == \old(d->head);
+      ensures unchanged: d != \null ==> d->size == \old(d->size);
+      ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity
+          ==> d->buffer[k] == \old(d->buffer[k]);
 
     behavior ok:
       assumes d != \null && d->buffer != \null && d->size < d->capacity;
@@ -728,12 +736,20 @@ static inline result__Bool_Error deque_int_push_front(deque_int* d, int item);
       assigns \nothing;
       ensures \result.is_ok == \false;
       ensures \result.val.err == ERR_INVALID_ARG;
+      ensures unchanged: d != \null ==> d->tail == \old(d->tail);
+      ensures unchanged: d != \null ==> d->size == \old(d->size);
+      ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity
+          ==> d->buffer[k] == \old(d->buffer[k]);
 
     behavior full:
       assumes d != \null && d->buffer != \null && d->size >= d->capacity;
       assigns \nothing;
       ensures \result.is_ok == \false;
       ensures \result.val.err == ERR_CAPACITY_EXCEEDED;
+      ensures unchanged: d != \null ==> d->tail == \old(d->tail);
+      ensures unchanged: d != \null ==> d->size == \old(d->size);
+      ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity
+          ==> d->buffer[k] == \old(d->buffer[k]);
 
     behavior ok:
       assumes d != \null && d->buffer != \null && d->size < d->capacity;
@@ -760,6 +776,10 @@ static inline result__Bool_Error deque_int_push_back(deque_int* d, int item);
       assumes d == \null || d->buffer == \null || d->size >= d->capacity;
       assigns \nothing;
       ensures \result == \false;
+      ensures unchanged: d != \null ==> d->head == \old(d->head);
+      ensures unchanged: d != \null ==> d->size == \old(d->size);
+      ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity
+          ==> d->buffer[k] == \old(d->buffer[k]);
 
     behavior ok:
       assumes d != \null && d->buffer != \null && d->size < d->capacity;
@@ -783,6 +803,10 @@ static inline bool deque_int_try_push_front(deque_int* d, int item);
       assumes d == \null || d->buffer == \null || d->size >= d->capacity;
       assigns \nothing;
       ensures \result == \false;
+      ensures unchanged: d != \null ==> d->tail == \old(d->tail);
+      ensures unchanged: d != \null ==> d->size == \old(d->size);
+      ensures unchanged: d != \null ==> \forall integer k; 0 <= k < d->capacity
+          ==> d->buffer[k] == \old(d->buffer[k]);
 
     behavior ok:
       assumes d != \null && d->buffer != \null && d->size < d->capacity;
@@ -854,6 +878,9 @@ static inline void deque_int_push_back_unchecked(deque_int* d, int item);
       assigns \nothing;
       ensures \result.is_ok == \false;
       ensures \result.val.err == ERR_INVALID_ARG;
+      ensures unchanged: d != \null ==> d->head == \old(d->head);
+      ensures unchanged: d != \null ==> d->size == \old(d->size);
+      ensures unchanged: out != \null ==> *out == \old(*out);
 
     behavior empty:
       assumes d != \null && out != \null && d->buffer != \null
@@ -861,6 +888,9 @@ static inline void deque_int_push_back_unchecked(deque_int* d, int item);
       assigns \nothing;
       ensures \result.is_ok == \false;
       ensures \result.val.err == ERR_EMPTY;
+      ensures unchanged: d != \null ==> d->head == \old(d->head);
+      ensures unchanged: d != \null ==> d->size == \old(d->size);
+      ensures unchanged: out != \null ==> *out == \old(*out);
 
     behavior ok:
       assumes d != \null && out != \null && d->buffer != \null
@@ -889,6 +919,9 @@ static inline result__Bool_Error deque_int_pop_front(deque_int* d, int* out);
       assigns \nothing;
       ensures \result.is_ok == \false;
       ensures \result.val.err == ERR_INVALID_ARG;
+      ensures unchanged: d != \null ==> d->tail == \old(d->tail);
+      ensures unchanged: d != \null ==> d->size == \old(d->size);
+      ensures unchanged: out != \null ==> *out == \old(*out);
 
     behavior empty:
       assumes d != \null && out != \null && d->buffer != \null
@@ -896,6 +929,9 @@ static inline result__Bool_Error deque_int_pop_front(deque_int* d, int* out);
       assigns \nothing;
       ensures \result.is_ok == \false;
       ensures \result.val.err == ERR_EMPTY;
+      ensures unchanged: d != \null ==> d->tail == \old(d->tail);
+      ensures unchanged: d != \null ==> d->size == \old(d->size);
+      ensures unchanged: out != \null ==> *out == \old(*out);
 
     behavior ok:
       assumes d != \null && out != \null && d->buffer != \null
@@ -927,6 +963,8 @@ static inline result__Bool_Error deque_int_pop_back(deque_int* d, int* out);
     behavior none:
       assumes d == \null || d->buffer == \null || d->size == 0;
       ensures \result.has_value == \false;
+      ensures unchanged: d != \null ==> d->head == \old(d->head);
+      ensures unchanged: d != \null ==> d->size == \old(d->size);
 
     behavior some:
       assumes d != \null && d->buffer != \null && d->size > 0;
@@ -949,6 +987,8 @@ static inline option_int deque_int_pop_front_option(deque_int* d);
     behavior none:
       assumes d == \null || d->buffer == \null || d->size == 0;
       ensures \result.has_value == \false;
+      ensures unchanged: d != \null ==> d->tail == \old(d->tail);
+      ensures unchanged: d != \null ==> d->size == \old(d->size);
 
     behavior some:
       assumes d != \null && d->buffer != \null && d->size > 0;
