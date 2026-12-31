@@ -87407,3 +87407,78 @@ Three of seven. Of sixteen red jobs three are left, and one is new. A repair
 for a compiler that is not at hand is a guess until it has run there.
 
 **Closed.**
+
+---
+
+## VERIFY-412: Pre-registration — What a Hash Map Is For, on Every Small Map: the Sixteen Functions of `data/hashmap/` Under CBMC
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-412 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-406 to VERIFY-411 and with VERIFY-413; none has run in CI. |
+| **Baseline**   | b629960a (VERIFY-411's change): `2`, `3` and `14` red, in four jobs whose causes VERIFY-415 names; the other seventeen workflows green. |
+| **Scope**      | `tools/cbmc/hashmap_typed.c`, sixteen harnesses and a false claim; its unit in `tools/cbmc/cbmc.py` and its job in `18`; nine pages, and the words on its proof in `hashmap.h`. No line of the library's code. |
+| **Category**   | What VERIFY-055 did not claim and VERIFY-408 left unsaid, asked with the tool that can answer now. |
+
+### The question
+
+WP proves that the hash map's functions keep to their memory, that they end,
+and that the count is right. It says nothing of which element a call finds, for
+that rests on the order of the slots, which no contract stated. VERIFY-410
+measured that WP can prove it for maps of any size, of code that VERIFY-414
+brings in. CBMC can say it at once, of small maps, and of the code as it is
+built.
+
+### What is asked
+
+Each harness starts from *any* sound map of 1, 2 or 4 slots, not from an empty
+one: any keys, any values, any hash function, as many elements as the load
+limit allows, in any order that Robin Hood's rule allows. It makes one call,
+and asks for its answer, for what every other key has, and that the map is
+sound again. So what holds of one call holds of any number of them.
+
+What a sound map is, and what it holds, the unit says by a look at every slot,
+not as `hashmap_get` finds a key. Of the hash function CBMC knows only that
+equal keys have equal hashes.
+
+- **`insert`** gives the key its value, and refuses a new key only at the
+  limit; **`remove`** takes the key out, and gives its value back.
+- **`get`**, **`get_or_null`** and **`contains_key`** find a key exactly where
+  a slot holds it.
+- **`init`** takes a power of two of slots, in a buffer that holds them and is
+  aligned for them, and nothing else.
+- **A walk** meets each element once, in the slots' order; so do
+  `hashmap_collect_keys`, `hashmap_collect_values` and `hashmap_to_stringbuf`,
+  up to where they find no room. The last three are outside WP's unit.
+
+### Does it see a mistake?
+
+Twenty-four small ones were put into copies of the headers, one at a time: a
+shifted element that keeps its distance, a search that stops one element early,
+an equal hash taken for an equal key, one element more than the limit. The
+harness of its function refuses each. So it does the defect that VERIFY-056
+repaired, a removed key that stays in a full map of one slot or two, which the
+tests and the fuzzer had missed.
+
+### Measured here
+
+- **Sixteen of sixteen** hold, and the false claim is refuted, in 6 minutes,
+  with the same CBMC as CI's.
+- **The code that VERIFY-414 brings in**, with one search where this one has
+  four, passes the same sixteen, in 8 minutes.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| A1 | **`18`**: `cbmc-hashmap-typed` verifies sixteen of sixteen harnesses and refutes the control, in 15 minutes at the most. | another verdict, or a harness stopped | H: run here, the same CBMC |
+| A2 | **`8`**: `cbmc check` lists the unit with sixteen harnesses, and names no problem. | a problem | H: run here |
+| A3 | **All else** of `18` as at the baseline. | another outcome | H |
+
+**Not predicted**: the minutes.
+
+### What follows
+
+VERIFY-414 states the order in the map's contracts, and WP proves for maps of
+any size what this checks on small ones.
