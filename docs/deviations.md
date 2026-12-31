@@ -86816,3 +86816,74 @@ follow; CBMC checks each.
 
 `util/` is done but for what WP cannot follow. The to-do item '105 closes with
 this record.
+
+---
+
+## VERIFY-407: Pre-registration — What a Refused Call Leaves, in the Contracts of Eight Headers, and Five Callers That Use It Proved on Every Push
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-407 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-402 to VERIFY-405 and with VERIFY-406; none has run in CI. |
+| **Baseline**   | VERIFY-406's change, pushed with it. |
+| **Scope**      | Contracts of `data/vec/vec_impl.h`, `data/vec/vec_range.h`, `data/stack.h`, `data/deque/deque_impl.h`, `data/priority_queue.h`, `core/pool.h`, `data/range.h` and `data/stringbuf.h`, and of the two drivers that state the vector's and the deque's again: comments, no line of code. A family of five callers in `7`. The pins of nine units and four families, at every model that proves them. `tools/doc_tables.py`, and six pages. |
+| **Category**   | The author's question of 2026-12-31 on the stack's contracts; measured by VERIFY-405. |
+
+### What changes
+
+VERIFY-049 left seven goals of `stack.h` unproved, each a clause of the kind "a
+push onto a full stack changes nothing", and took the clauses out. VERIFY-405
+found that a caller needs them, that it is not the stack's alone, and that WP
+takes them from a called function when they are said as a *result*. CI's
+Frama-C measured it: 946 goals more in nine cases, each of them proved; and of
+the callers' 58, 19 stay open with the contracts as they were and none with
+these.
+
+- **Eight headers** say it now. Each call that can be refused gives, as a
+  result named `unchanged`, that the length and the elements, or how many are
+  in use, or the caller's `*out`, are what they were. `docs/verification.md`
+  has the table: "What a call that is refused leaves".
+- **Five callers stay** in `7`, the family `callers`: each fills a container of
+  one place, asks for more, and goes on. They are proved from the contracts
+  alone, on every push, so that a clause that goes again is noticed.
+- **VERIFY-049's caveat is history.** Its seven clauses are proved, not gone.
+
+### Beside it
+
+- **Eight sentences were off by two.** Each unit's section of
+  `docs/verification.md` says which line to expect of its job, and how many
+  goals that leaves. VERIFY-399 proved two of `checked.h`'s, and lowered the
+  lines and not those counts. `tools/doc_tables.py` reads them now, and each
+  unit's Summary where it gives the figures of the day.
+- **E-ACSL** stops on three of the programs, `stack`, `vec` and
+  `priority_queue`, at a product that it cannot translate. Where it stops with
+  the new clauses in front is not known here, so the three are measured once.
+
+### Measured here
+
+- **The goals**: 842 more in nine units and 585 in four families, as
+  VERIFY-405's runs counted them function by function. An older Frama-C gives
+  the same numbers, and none is gone.
+- **Eva** at three data models: the nine programs that use these headers are as
+  pinned, but the priority queue's, which the Frama-C here cannot read.
+- **The proof gates**: each step of 213 jobs run on what CI should print.
+- **The tests** of the eight headers, in nine builds.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| B1 | **The nine units** of `4`, `5` and `6` give the lines pinned: every new goal proved, none lost, the same names left. | another line or name | H for the functions, measured by VERIFY-405; M–H for the rest of each unit, which has more to read |
+| B2 | **`7`**: `vec`, `vec_struct`, `deque` and `pq` as pinned; `callers` 58 / 58. | another total or name | H: the same goals |
+| B3 | **`11`** and `6`'s machine models: as pinned at each. | another line | M–H: measured at x86_64 alone |
+| B4 | **`13`**: each prover alone leaves what is pinned, and no name more: WP itself or all three provers prove each new goal of its units. | another name | M–H: from VERIFY-405's runs alone |
+| B5 | **`14`**: Eva as pinned; E-ACSL runs or stops, and each program that it compiles runs as it should. | an alarm, or a check that fails | H for Eva; M–H for E-ACSL |
+| B6 | **All else** as VERIFY-406 says: no code changes. | another outcome | H |
+
+**Not predicted**: where E-ACSL stops in the three programs.
+
+### What follows
+
+The three programs' lines are pinned with the next push. What else the
+contracts leave unsaid is VERIFY-408's question.
