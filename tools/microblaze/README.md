@@ -99,7 +99,9 @@ GCC's common one, in C. So `checked_mod_i64` divides without the signs
 here, and gives the remainder its sign after. (`a - (a / b) * b` would
 not help: GCC knows it for `a % b`, and calls `__moddi3` again.) A step
 of the job prints two of the compiler's own answers, and fails on the day
-that both are right, when those lines can go.
+that both are right, when those lines can go. A patch that names the same
+faults went to GCC in October 2026, and its development version has it since
+November; the compilers released before, 16.2 the last, do not.
 
 **Here.** On Ubuntu 24.04, with the job's packages installed (the four
 above; GMP, MPFR and MPC's headers, `libgmp-dev`, `libmpfr-dev` and

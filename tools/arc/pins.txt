@@ -16,22 +16,12 @@
 # for sparc-elf and mips (tools/leon/, tools/mips/): stopwatch.h does not
 # compile.
 #
-# contract_test, at the EM only: its handler copies each message with
-# strncpy() into a static buffer, and strcmp() finds five of those
-# copies unequal to their literals at Debug (contract_test.c:380, 385,
-# 427, 439, 530), and two at the other build types (221, 386). At the
-# EM, which has no barrel shifter, newlib's strncpy and strcmp are its
-# assembly for cores without one (machine/arc/strncpy.S, strcmp.S); the
-# HS has a barrel shifter, other code, and passes. Which of newlib's
-# code and QEMU's running of it is at fault is not measured. Which of the
-# copies moves with where the literals lie, so with any change of the test:
-# four at Debug since VERIFY-386's. So "fails 0-5", any count from 0, a pass,
-# to 5 (VERIFY-387). Six with VERIFY-402's. Since VERIFY-411 the handler keeps
-# where each message is and copies none: a pass is what that record expects, and
-# then this line goes.
+# contract_test failed at the EM until VERIFY-411, where newlib's strncpy or
+# strcmp, its assembly for a core without a barrel shifter, or QEMU's running
+# of it, made copies of messages that were not equal to them: "fails 0-5" was
+# pinned. Its handler copies none since, and it passes (VERIFY-415).
 #
 # TEST              CORES  BUILDS                     OUTCOME
 impl_defined_test   all    all                        not-built
 file_test           all    all                        not-built
 stopwatch_test      all    all                        not-built
-contract_test       em4    all                        fails 0-5

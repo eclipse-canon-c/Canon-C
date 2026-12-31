@@ -8,7 +8,8 @@
 #   stops: does not finish   E-ACSL's stack overflows, or it is not done in
 #                            EACSL_SECONDS (300)
 #   stops: typing            E-ACSL's translation stops on a term that it gave no
-#                            type ("typing was not performed on construct")
+#                            type or no range ("typing", or "Interval inference",
+#                            "was not performed on construct")
 #
 # A result not as pinned fails the e-acsl job of 14 · Eva. A program compiled
 # and not as E-ACSL runs it is never pinned. eacsl.py pin DIR writes the pins

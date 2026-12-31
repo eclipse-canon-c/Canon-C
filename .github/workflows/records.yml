@@ -164,6 +164,11 @@ jobs:
         # setting and header that is gone or takes other arguments stands in
         # RELEASES.md, "Since v1.3.0".
         run: python3 tools/since/since.py check
+      - name: "The change probe's cases (VERIFY-360, here since VERIFY-415)"
+        # Each case's unit, functions and diff are there, and a diff that
+        # tools/probes/change/steps names applies to the tree, before the
+        # hour that 9 · Probes takes to run it.
+        run: python3 tools/probes/change/probe.py check
       - name: "The smoke tests' pins are the units' (VERIFY-088)"
         # Every unit of agreement.py has its pin file in tools/smoke/pins/,
         # each line a smoke test's name without its statement number and a

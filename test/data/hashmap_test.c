@@ -746,12 +746,13 @@ static bool table_is_sound(const hashmap* m)
     return many == m->len;
 }
 
-/* Three thousand steps, keys put in, changed and taken out in no order, three of
+/* Three thousand steps, keys put in, changed and taken out in no order, two of
  * them for each slot: the table is sound after each, and it says of each key what
- * an array beside it says. */
+ * an array beside it says. A mask picks the key, not a remainder, from which Visual
+ * C++'s analyzer does not see that the index stays in the array (VERIFY-415). */
 static void test_table_after_each_step(void)
 {
-    enum { CAP = 32, KEYS = 96 };
+    enum { CAP = 32, KEYS = 64 };
     static hashmap_slot buf[CAP];
     static int          held[KEYS];          /* the value, or -1 */
     hashmap m;
@@ -761,7 +762,7 @@ static void test_table_after_each_step(void)
     for (usize i = 0u; i < KEYS; i++) { held[i] = -1; }
     for (int step = 0; step < 3000; step++) {
         x = (x * 1103515245u) + 12345u;
-        const usize at = (x >> 16) % KEYS;
+        const usize at = (x >> 16) & (KEYS - 1u);
         const u64   k  = at;
         if (((x >> 8) & 3u) != 0u) {
             const bool room = (held[at] >= 0) || (len < 24u);    /* three quarters of 32 */
@@ -777,7 +778,7 @@ static void test_table_after_each_step(void)
             }
         }
         EXPECT(hashmap_len(&m) == len && table_is_sound(&m));
-        const usize there = (x >> 20) % KEYS;
+        const usize there = (x >> 20) & (KEYS - 1u);
         const u64   other = there;
         const int*  got   = hashmap_get_or_null(&m, &other);
         EXPECT((got == NULL) ? (held[there] < 0) : (*got == held[there]));

@@ -32,8 +32,9 @@ checks that QEMU carries a program's output and its exit status, and
 prints the core's family as the compiler has it, the type sizes, an
 unaligned load's result, a double's division and a 64-bit product, and
 whether a file written through semihosting reads back and is removed;
-then two controls: a program that halts the CPU must halt, not pass, and
-abort() must end with 128 and SIGABRT.
+then three controls: a program that halts the CPU must halt, not pass,
+abort() must end with 128 and SIGABRT, and a program that writes twenty
+lines on its standard error must pass.
 
 The tests that do not pass are pinned, with the reason, in pins.txt: each
 line a test, the cores and build types it holds for, and what the test
@@ -180,6 +181,21 @@ int main(void)
 }
 '''
 ABORT_STATUS = 134
+# A program that writes more than the last lines that a report keeps on its
+# standard error, which comes after its standard output, and so after EXIT_LINE,
+# in what run_test() reads: it must pass (VERIFY-415).
+TALK = r'''#include <stdio.h>
+
+int main(void)
+{
+    int i;
+
+    for (i = 1; i <= 20; i++)
+        fprintf(stderr, "arc control: line %d of 20 on the standard error\n", i);
+    return 0;
+}
+'''
+KEPT = 8              # the last lines that a report of a test shows
 
 sh, rel, shown, described = cortexm.sh, cortexm.rel, cortexm.shown, cortexm.described
 why_not_built = msp430.why_not_built
@@ -187,10 +203,13 @@ why_not_built = msp430.why_not_built
 
 def run_test(t, limit):
     """msp430.py's run_test, and a test that ends with status 0 without
-    EXIT_LINE has halted (exit.c): "halts", not "passes"."""
-    got = msp430.run_test(t, limit)
+    EXIT_LINE has halted (exit.c): "halts", not "passes". The line is looked
+    for in all that the test printed: the standard error, which follows it
+    there, may be longer than what a report keeps (VERIFY-415)."""
+    got = msp430.run_test(t, limit, keep=sys.maxsize)
     if got['outcome'] == 'passes' and EXIT_LINE not in got['tail']:
         got['outcome'] = 'halts'
+    got['tail'] = got['tail'][-KEPT:]
     return got
 
 
@@ -304,7 +323,8 @@ def probe(core, out, obj):
     """Build and run a program that prints the core's facts and exits with
     PROBE_STATUS: QEMU must carry both, or no test's result means anything.
     Then the controls: a halt must halt, abort() must end with
-    ABORT_STATUS. Returns the probe's line and the controls'."""
+    ABORT_STATUS, and a program with much on its standard error must
+    pass. Returns the probe's line and the controls'."""
     elf = built(core, 'probe', PROBE, obj, out)
     got = msp430.run_test({'command': qemu(core) + [elf], 'cwd': os.path.dirname(elf)}, 60)
     lines = [line for line in got['tail'] if line.startswith('arc probe:')]
@@ -320,7 +340,8 @@ def probe(core, out, obj):
                            f'{lines[0]}')
     controls = []
     for name, source, want_outcome, want_rc in (('halt', HALT, 'halts', 0),
-                                                ('abort', ABORT, 'fails', ABORT_STATUS)):
+                                                ('abort', ABORT, 'fails', ABORT_STATUS),
+                                                ('talk', TALK, 'passes', 0)):
         elf = built(core, name, source, obj, out)
         got = run_test({'command': qemu(core) + [elf], 'cwd': os.path.dirname(elf)}, 60)
         if got['outcome'] != want_outcome or got['rc'] != want_rc:

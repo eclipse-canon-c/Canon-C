@@ -490,8 +490,9 @@ TEST(join_anywhere) {
     static const char* sep;
     static usize at;
     static int part;
+    static bool apart;
     for (at = 0; at <= 22u; at++) {
-        const bool apart = (at < 7u) || (at > 11u);
+        apart = (at < 7u) || (at > 11u);
         for (part = 0; part < 3; part++) {                      /* 2: the separator */
             sep = (part == 2) ? &area[at] : "s";
             memset(area, '#', sizeof(area));

@@ -55,9 +55,12 @@ Each program's result, as tools/eva/eacsl_pins.txt pins it:
                              of CPU (VERIFY-083), so the two are one result
     stops: typing            E-ACSL's translation stops on a term that it gave
                              no type ("typing was not performed on construct
-                             trim_ch"): util.c's, a parameter that the contract
+                             trim_ch"), or no range ("Interval inference was
+                             not performed on construct p->entries",
+                             VERIFY-415): util.c's, a parameter that the contract
                              of cstr_trim_char_inplace() names under \\exists
-                             (VERIFY-391, VERIFY-394); and stringbuf.c's and
+                             (VERIFY-391, VERIFY-394), and since VERIFY-406 the
+                             table of an intern pool; and stringbuf.c's and
                              vec_fmt.c's, a character of an append's source as
                              it was before the call (VERIFY-396, VERIFY-398)
 
@@ -251,7 +254,7 @@ def result_of(s):
         return 'stops: mkBinOp'
     if 'Stack overflow' in r or r.startswith('not done in'):
         return 'stops: does not finish'
-    if 'typing was not performed' in r:
+    if 'typing was not performed' in r or 'Interval inference was not performed' in r:
         return 'stops: typing'
     return 'stops: ' + (r or 'unknown')
 
@@ -295,7 +298,8 @@ HEADER = """\
 #   stops: does not finish   E-ACSL's stack overflows, or it is not done in
 #                            EACSL_SECONDS (300)
 #   stops: typing            E-ACSL's translation stops on a term that it gave no
-#                            type ("typing was not performed on construct")
+#                            type or no range ("typing", or "Interval inference",
+#                            "was not performed on construct")
 #
 # A result not as pinned fails the e-acsl job of 14 · Eva. A program compiled
 # and not as E-ACSL runs it is never pinned. eacsl.py pin DIR writes the pins

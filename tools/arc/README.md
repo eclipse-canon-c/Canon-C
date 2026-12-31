@@ -23,7 +23,7 @@ passes when it exits with status 0.
 | `exit.c` | a test's end: nSIM's exit system call after a line of its own, in place of libgloss's `_exit`, which halts the CPU, a halt that QEMU ends with status 0 (VERIFY-306); `abort()` ends with 134 |
 | `toolchain.cmake` | CMake's toolchain file: the core's flags, the link and the emulator, which `arc.py` gives it |
 | `arc.py` | the run: a probe, then the tests at the four build types, each outcome held against `pins.txt` |
-| `pins.txt` | the tests that do not pass, and why: 5 lines, VERIFY-306's outcomes (VERIFY-307) |
+| `pins.txt` | the tests that do not pass, and why: 3 lines (VERIFY-307; contract_test's went with VERIFY-415) |
 
 The link is newlib's system calls for Synopsys's nSIM (`nsim.specs`),
 which the `arc-sim` machine carries through semihosting, 16 MB of heap
@@ -41,9 +41,11 @@ the tests, a probe checks that QEMU carries a program's output and exit
 status, and prints the core's family as the compiler has it, the type
 sizes, an unaligned load's result, a double's division, a 64-bit product,
 and whether a file written through semihosting reads back and is
-removed (QEMU's semihosting has no unlink: it is not); and two controls,
-a program that halts the CPU, which must halt, and one that calls
-`abort()`, which must end with 134.
+removed (QEMU's semihosting has no unlink: it is not); and three controls,
+a program that halts the CPU, which must halt, one that calls
+`abort()`, which must end with 134, and one that writes twenty lines on its
+standard error, which must pass: `exit.c`'s line is looked for in all that a
+test prints, not in the last lines that a report keeps (VERIFY-415).
 
 **The pins**, `pins.txt`: each line a test, the cores (`all`, `em4`,
 `hs38`) and the build types it holds for, and what the test does there
@@ -51,11 +53,10 @@ a program that halts the CPU, which must halt, and one that calls
 `FAIL`, or `fails N-M`, any count in that range, 0 a pass, `halts`, or
 `times-out`). A test no line names must pass. They
 are VERIFY-306's outcomes, and since VERIFY-307 an outcome other than
-its pin's fails the run (`arc.py`'s `ENFORCE`): at the EM 59 of 63 pass
-at each build type, contract_test failing, and at the HS 60; at both,
-impl_defined_test and file_test are not built (libgloss's nSIM system
-calls have no `_link`, of which newlib makes `rename`), nor is
-stopwatch_test (no `clock_gettime`). `8 · Records` checks the pins
+its pin's fails the run (`arc.py`'s `ENFORCE`): 60 of 63 pass at each core
+and build type, and impl_defined_test and file_test are not built
+(libgloss's nSIM system calls have no `_link`, of which newlib makes
+`rename`), nor is stopwatch_test (no `clock_gettime`). `8 · Records` checks the pins
 (`arc.py check`).
 
     python3 tools/arc/arc.py run em4 [BUILD...] [--report-only]

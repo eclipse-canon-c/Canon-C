@@ -576,8 +576,9 @@ TEST(concat_into_each_size) {
 TEST(concat_into_anywhere) {
     static char area[24];
     static usize at;
+    static bool apart;
     for (at = 0; at <= 22u; at++) {
-        const bool apart = (at < 7u) || (at > 11u);
+        apart = (at < 7u) || (at > 11u);
         memset(area, '#', sizeof(area));
         area[at] = 'p';
         area[at + 1u] = '\0';
