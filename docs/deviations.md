@@ -87295,6 +87295,7 @@ Frama-C, for a map of any size.
 | **ID**         | VERIFY-411 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-402 to VERIFY-405 and with VERIFY-408; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: F1, F3 and F4 MATCH; F2, F5, F6 and F7 MISS. CLOSED: three of seven ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-410's change, pushed with it. |
 | **Scope**      | Six tests; the pins of LEON, RH850, CompCert on the Mac and GCC's analyzer; `tools/tricore/`, which asks for the loop; an example in `data/array.h`'s comment. No code of the library changes. |
 | **Category**   | What VERIFY-402 and VERIFY-403 left red: 16 jobs in `1`, `2`, `3` and `21`. |
@@ -87387,3 +87388,22 @@ analyzers on the six: nothing found.
 
 The report on TriCore's GCC, with its code, if the author wants to send it. For
 new tests, musl is one of the systems tried here from now on.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-406's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| F1 | **MATCH.** In each of the jobs, as C and as C++. |
+| F2 | **MISS.** It passes with musl, at Hexagon and on every board but ARC's, where our own script calls it halted. It is not: the script looks for the program's last line among the last eight of its output, and the test writes more than that on its standard error now. |
+| F3 | **MATCH.** 62 of 63 in each of the eight. |
+| F4 | **MATCH.** Wrong at `-Os`, in the function and in `main`: 11 10 11 12 13 for 11 11 12 13 14. Its code loads from twelve bytes below its pointer, moves the pointer by four, and stores there: from two places down, not one. |
+| F5 | **MISS.** As F2 says, at both cores and in all four builds. |
+| F6 | **MISS.** `renesas`, `leon`, CompCert at the Mac and GCC's analyzer are as pinned. At PowerPC e200 GCC 4.9 takes a variable of two tests to be lost in a `longjmp`: the last push's log said it too, behind the other failure, and this record did not see it. Visual C++'s analyzer has its two findings in `hashmap_test` again. |
+| F7 | **MISS.** As VERIFY-406's A6 says. |
+
+Three of seven. Of sixteen red jobs three are left, and one is new. A repair
+for a compiler that is not at hand is a guess until it has run there.
+
+**Closed.**
