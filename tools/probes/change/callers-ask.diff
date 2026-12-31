@@ -1,0 +1,1256 @@
+diff --git a/core/arena.h b/core/arena.h
+--- a/core/arena.h
++++ b/core/arena.h
+@@ -499,6 +499,10 @@
+   requires arena_invariant(arena);
+   assigns *arena, ((char *)arena->buffer)[arena->offset .. arena->capacity - 1];
+   ensures arena_invariant(arena);
++  ensures frame_buffer:   arena->buffer   == \old(arena->buffer);
++  ensures frame_capacity: arena->capacity == \old(arena->capacity);
++  ensures none:  \result == \null ==> arena->offset == \old(arena->offset);
++  ensures taken: \result != \null ==> arena->offset >= \old(arena->offset) + size;
+   ensures \result == \null || \valid((u8*)\result + (0 .. size - 1));
+   ensures \result != \null ==>
+       \forall integer i; 0 <= i < size ==> ((u8*)\result)[i] == 0;
+@@ -516,6 +520,10 @@
+   requires is_power_of_two_logic(alignment);
+   assigns *arena, ((char *)arena->buffer)[arena->offset .. arena->capacity - 1];
+   ensures arena_invariant(arena);
++  ensures frame_buffer:   arena->buffer   == \old(arena->buffer);
++  ensures frame_capacity: arena->capacity == \old(arena->capacity);
++  ensures none:  \result == \null ==> arena->offset == \old(arena->offset);
++  ensures taken: \result != \null ==> arena->offset >= \old(arena->offset) + size;
+   ensures \result == \null || \valid((u8*)\result + (0 .. size - 1));
+   ensures \result != \null ==>
+       \forall integer i; 0 <= i < size ==> ((u8*)\result)[i] == 0;
+@@ -558,6 +566,8 @@
+   requires out == \null || \valid(out);
+   requires out == \null || \separated(out, arena);
+   assigns *arena, *out;
++  ensures frame_buffer:   arena->buffer   == \old(arena->buffer);
++  ensures frame_capacity: arena->capacity == \old(arena->capacity);
+   behavior null_out:
+     assumes out == \null;
+     assigns *arena;
+@@ -569,6 +579,11 @@
+     ensures arena_invariant(arena);
+     ensures *out == \null || \valid((u8*)*out + (0 .. size - 1));
+     ensures \result <==> (*out != \null);
++    ensures none:    *out == \null ==> arena->offset == \old(arena->offset);
++    ensures address: *out != \null ==>
++        (u8*)*out == (u8*)arena->buffer + (arena->offset - size);
++    ensures taken:   *out != \null ==>
++        arena->offset >= \old(arena->offset) + size;
+   complete behaviors;
+   disjoint behaviors;
+ */
+@@ -584,6 +599,8 @@
+   requires out == \null || \valid(out);
+   requires out == \null || \separated(out, arena);
+   assigns *arena, *out;
++  ensures frame_buffer:   arena->buffer   == \old(arena->buffer);
++  ensures frame_capacity: arena->capacity == \old(arena->capacity);
+   behavior null_out:
+     assumes out == \null;
+     assigns *arena;
+@@ -595,6 +612,11 @@
+     ensures arena_invariant(arena);
+     ensures *out == \null || \valid((u8*)*out + (0 .. size - 1));
+     ensures \result <==> (*out != \null);
++    ensures none:    *out == \null ==> arena->offset == \old(arena->offset);
++    ensures address: *out != \null ==>
++        (u8*)*out == (u8*)arena->buffer + (arena->offset - size);
++    ensures taken:   *out != \null ==>
++        arena->offset >= \old(arena->offset) + size;
+   complete behaviors;
+   disjoint behaviors;
+ */
+diff --git a/core/memory.h b/core/memory.h
+--- a/core/memory.h
++++ b/core/memory.h
+@@ -653,6 +653,8 @@
+   behavior set:
+     assumes ptr != \null && size > 0;
+     assigns ((char *)ptr)[0 .. size - 1];
++    ensures filled: -128 <= value <= 127 ==>
++      \forall integer i; 0 <= i < size ==> ((char *)ptr)[i] == (char)value;
+
+   complete behaviors;
+   disjoint behaviors;
+@@ -788,6 +790,8 @@
+
+   behavior scan:
+     assumes ptr != \null && size > 0;
++    ensures content: \result == \true <==>
++      \forall integer i; 0 <= i < size ==> ((u8 *)ptr)[i] == (u8)value;
+
+   complete behaviors;
+   disjoint behaviors;
+@@ -820,6 +824,8 @@
+   requires ptr == \null || size == 0 ||
+            mem_valid_read((void *)ptr, (integer)size);
+   assigns  \nothing;
++  ensures content: \result == \true <==> (ptr != \null && size > 0 &&
++    \forall integer i; 0 <= i < size ==> ((u8 *)ptr)[i] == 0);
+ */
+ static inline bool mem_is_zero(const void* ptr, usize size) {
+     return mem_is_all(ptr, 0, size);
+@@ -900,6 +906,10 @@
+     assigns ((char *)a)[0 .. size - 1],
+             ((char *)b)[0 .. size - 1],
+             ((char *)scratch)[0 .. size - 1];
++    ensures a_was_b: \forall integer k; 0 <= k < size ==>
++      ((char *)a)[k] == \old(((char *)b)[k]);
++    ensures b_was_a: \forall integer k; 0 <= k < size ==>
++      ((char *)b)[k] == \old(((char *)a)[k]);
+
+   complete behaviors;
+   disjoint behaviors;
+@@ -954,6 +964,8 @@
+             dest.len >= src.len;
+     assigns ((char *)dest.ptr)[0 .. src.len - 1];
+     ensures \result == src.len;
++    ensures copied: \forall integer k; 0 <= k < src.len ==>
++      ((char *)dest.ptr)[k] == \old(((char *)src.ptr)[k]);
+
+   complete behaviors;
+   disjoint behaviors;
+@@ -992,6 +1004,8 @@
+             dest.len >= src.len;
+     assigns ((char *)dest.ptr)[0 .. src.len - 1];
+     ensures \result == src.len;
++    ensures moved: \forall integer k; 0 <= k < src.len ==>
++      ((char *)dest.ptr)[k] == \old(((char *)src.ptr)[k]);
+
+   complete behaviors;
+   disjoint behaviors;
+@@ -1018,6 +1032,7 @@
+   behavior zero:
+     assumes b.ptr != \null && b.len > 0;
+     assigns ((char *)b.ptr)[0 .. b.len - 1];
++    ensures zeroed: \forall integer i; 0 <= i < b.len ==> ((char *)b.ptr)[i] == 0;
+
+   complete behaviors;
+   disjoint behaviors;
+@@ -1041,6 +1056,8 @@
+   behavior set:
+     assumes b.ptr != \null && b.len > 0;
+     assigns ((char *)b.ptr)[0 .. b.len - 1];
++    ensures filled: -128 <= value <= 127 ==>
++      \forall integer i; 0 <= i < b.len ==> ((char *)b.ptr)[i] == (char)value;
+
+   complete behaviors;
+   disjoint behaviors;
+@@ -1125,6 +1142,8 @@
+   requires b.ptr == \null || b.len == 0 ||
+            mem_valid_read((void *)b.ptr, (integer)b.len);
+   assigns  \nothing;
++  ensures content: \result == \true <==> (b.ptr != \null && b.len > 0 &&
++    \forall integer i; 0 <= i < b.len ==> b.ptr[i] == 0);
+ */
+ static inline bool mem_is_zero_bytes(cbytes_t b) {
+     return mem_is_all(b.ptr, 0, b.len);
+diff --git a/core/pool.h b/core/pool.h
+--- a/core/pool.h
++++ b/core/pool.h
+@@ -414,6 +414,7 @@
+     ensures pool_invariant(pool);
+     ensures address: (u8*)\result == pool->arena->buffer + pool->base_mark
+                                      + \old(pool->used) * pool->object_size;
++    ensures slot: \valid((u8*)\result + (0 .. pool->object_size - 1));
+   complete behaviors;
+   disjoint behaviors;
+ */
+@@ -426,6 +427,8 @@
+     require_msg(pool->end_mark <= pool->arena->offset,
+                 "pool_alloc: the arena was reset below the pool");
+
++    /*@ assert slot_in_region: pool->used * pool->object_size + pool->object_size
++              <= pool->capacity * pool->object_size; */
+     base = ptr_offset(pool->arena->buffer, pool->base_mark);
+     slot = ptr_elem(base, pool->used, pool->object_size);
+     pool->used++;
+@@ -447,6 +450,7 @@
+     ensures pool_invariant(pool);
+     ensures address: (u8*)\result == pool->arena->buffer + pool->base_mark
+                                      + \old(pool->used) * pool->object_size;
++    ensures slot: \valid((u8*)\result + (0 .. pool->object_size - 1));
+     ensures zeroed: \forall integer i; 0 <= i < pool->object_size ==>
+                         ((char *)\result)[i] == 0;
+   complete behaviors;
+@@ -485,6 +489,7 @@
+     ensures address: out != \null ==>
+         (u8*)*out == pool->arena->buffer + pool->base_mark
+                      + \old(pool->used) * pool->object_size;
++    ensures slot: out != \null ==> \valid((u8*)*out + (0 .. pool->object_size - 1));
+   complete behaviors;
+   disjoint behaviors;
+ */
+@@ -527,6 +532,7 @@
+     ensures address: out != \null ==>
+         (u8*)*out == pool->arena->buffer + pool->base_mark
+                      + \old(pool->used) * pool->object_size;
++    ensures slot: out != \null ==> \valid((u8*)*out + (0 .. pool->object_size - 1));
+     ensures zeroed: out != \null ==>
+         \forall integer i; 0 <= i < pool->object_size ==>
+             ((char *)*out)[i] == 0;
+diff --git a/core/slice.h b/core/slice.h
+--- a/core/slice.h
++++ b/core/slice.h
+@@ -1150,6 +1150,8 @@
+     assigns  \nothing;                                                             \
+     ensures  \result.ptr != \null || \result.len == 0;                             \
+     ensures  \result.len <= s.len;                                                 \
++    ensures  taken: \result.len == (n <= s.len ? n : s.len);                       \
++    ensures  start: \result.len > 0 ==> \result.ptr == s.ptr;                      \
+     ensures  \result.len <= n; */                                                  \
+ static inline slice_##type slice_##type##_take(slice_##type s, usize n) {          \
+     return slice_##type##_slice(s, 0, n);                                           \
+@@ -1179,6 +1181,7 @@
+     requires (integer)s.len * (integer)sizeof(*s.ptr) <= SIZE_MAX;                 \
+     assigns  \nothing;                                                             \
+     ensures  \result.ptr != \null || \result.len == 0;                             \
++    ensures  start: \result.ptr == (u8 *)s.ptr;                                    \
+     ensures  \result.len == s.len * sizeof(*s.ptr); */                             \
+ static inline bytes_t slice_##type##_as_bytes(slice_##type s) {                    \
+     if (!s.ptr) { return bytes_empty(); }                                           \
+@@ -1189,6 +1192,7 @@
+     requires (integer)s.len * (integer)sizeof(*s.ptr) <= SIZE_MAX;                 \
+     assigns  \nothing;                                                             \
+     ensures  \result.ptr != \null || \result.len == 0;                             \
++    ensures  start: \result.ptr == (u8 *)s.ptr;                                    \
+     ensures  \result.len == s.len * sizeof(*s.ptr); */                             \
+ static inline cbytes_t slice_##type##_as_cbytes(slice_##type s) {                  \
+     if (!s.ptr) { return CANON_VALUE_(cbytes_t, NULL, 0); }                        \
+diff --git a/data/bitset.h b/data/bitset.h
+--- a/data/bitset.h
++++ b/data/bitset.h
+@@ -702,6 +702,8 @@
+       ensures \forall integer k;
+           0 <= k < bs->word_count && k != bitset_word_l(i)
+               ==> bs->words[k] == \old(bs->words[k]);
++      ensures others: \forall integer j; 0 <= j < bs->capacity && j != i ==>
++          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
+
+@@ -742,6 +744,8 @@
+       ensures \forall integer k;
+           0 <= k < bs->word_count && k != bitset_word_l(i)
+               ==> bs->words[k] == \old(bs->words[k]);
++      ensures others: \forall integer j; 0 <= j < bs->capacity && j != i ==>
++          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
+
+@@ -782,6 +786,8 @@
+       ensures \forall integer k;
+           0 <= k < bs->word_count && k != bitset_word_l(i)
+               ==> bs->words[k] == \old(bs->words[k]);
++      ensures others: \forall integer j; 0 <= j < bs->capacity && j != i ==>
++          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
+
+@@ -855,6 +861,8 @@
+       ensures \forall integer k;
+           0 <= k < bs->word_count && k != bitset_word_l(i)
+               ==> bs->words[k] == \old(bs->words[k]);
++      ensures others: \forall integer j; 0 <= j < bs->capacity && j != i ==>
++          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
+
+@@ -1119,6 +1127,9 @@
+       assumes bs != \null && other != \null;
+       assigns bs->words[0 .. bs->word_count - 1];
+       ensures bitset_mut(bs);
++      ensures each: \forall integer k; 0 <= k < bs->word_count ==>
++          bs->words[k] == (k < other->word_count
++              ? (\old(bs->words[k]) & other->words[k]) : 0);
+
+     complete behaviors;
+     disjoint behaviors;
+@@ -1129,6 +1140,8 @@
+     /*@ loop invariant 0 <= w <= n;
+         loop invariant \forall integer k;
+             w <= k < bs->word_count ==> bs->words[k] == \at(bs->words[k], Pre);
++        loop invariant \forall integer k; 0 <= k < w ==>
++            bs->words[k] == (\at(bs->words[k], Pre) & other->words[k]);
+         loop assigns w, bs->words[0 .. n - 1];
+         loop variant n - w;
+     */
+@@ -1173,6 +1186,9 @@
+       assigns bs->words[0 .. bs->word_count - 1];
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
++      ensures each: \forall integer j; 0 <= j < bs->capacity ==>
++          (bitset_bit_set(bs, j) <==> (\old(bitset_bit_set(bs, j)) ||
++              (bitset_word_l(j) < other->word_count && bitset_bit_set(other, j))));
+
+     complete behaviors;
+     disjoint behaviors;
+@@ -1183,6 +1199,8 @@
+     /*@ loop invariant 0 <= w <= n;
+         loop invariant \forall integer k;
+             w <= k < bs->word_count ==> bs->words[k] == \at(bs->words[k], Pre);
++        loop invariant \forall integer k; 0 <= k < w ==>
++            bs->words[k] == (\at(bs->words[k], Pre) | other->words[k]);
+         loop assigns w, bs->words[0 .. n - 1];
+         loop variant n - w;
+     */
+@@ -1223,6 +1241,9 @@
+       assigns bs->words[0 .. bs->word_count - 1];
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
++      ensures each: \forall integer j; 0 <= j < bs->capacity ==>
++          (bitset_bit_set(bs, j) <==> (\old(bitset_bit_set(bs, j)) <==>
++              !(bitset_word_l(j) < other->word_count && bitset_bit_set(other, j))));
+
+     complete behaviors;
+     disjoint behaviors;
+@@ -1233,6 +1254,8 @@
+     /*@ loop invariant 0 <= w <= n;
+         loop invariant \forall integer k;
+             w <= k < bs->word_count ==> bs->words[k] == \at(bs->words[k], Pre);
++        loop invariant \forall integer k; 0 <= k < w ==>
++            bs->words[k] == (\at(bs->words[k], Pre) ^ other->words[k]);
+         loop assigns w, bs->words[0 .. n - 1];
+         loop variant n - w;
+     */
+@@ -1343,6 +1366,10 @@
+     requires bs == \null || other == \null || bitset_view(other);
+     assigns \nothing;
+     ensures (bs == \null || other == \null) ==> \result == \true;
++    ensures none_shared: bs != \null && other != \null ==>
++        (\result <==> \forall integer k;
++            0 <= k < bs->word_count && k < other->word_count
++                ==> (bs->words[k] & other->words[k]) == 0);
+ */
+ static inline bool bitset_is_disjoint(borrowed(const Bitset*) bs,
+                                       borrowed(const Bitset*) other) {
+diff --git a/data/deque/deque_impl.h b/data/deque/deque_impl.h
+--- a/data/deque/deque_impl.h
++++ b/data/deque/deque_impl.h
+@@ -488,7 +488,7 @@
+  */
+ /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
+ #define IMPL_DEQUE_PUSH_FRONT(linkage, DequeType, fn, type) \
+-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
++/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+                                                                                  \
+     behavior unusable:                                                           \
+     assumes d == \null || d->buffer == \null;                                    \
+@@ -522,6 +522,8 @@
+     ensures d->capacity == \old(d->capacity);                                    \
+     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
+     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity);  \
++    ensures kept: \forall integer k; 0 <= k < d->capacity && k != d->head        \
++        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
+                                                                                  \
+     complete behaviors;                                                          \
+     disjoint behaviors; */                                                       \
+@@ -554,7 +556,7 @@
+  */
+ /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
+ #define IMPL_DEQUE_PUSH_BACK(linkage, DequeType, fn, type) \
+-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
++/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+                                                                                  \
+     behavior unusable:                                                           \
+     assumes d == \null || d->buffer == \null;                                    \
+@@ -587,6 +589,8 @@
+     ensures d->capacity == \old(d->capacity);                                    \
+     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
+     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity);  \
++    ensures kept: \forall integer k; 0 <= k < d->capacity && k != \old(d->tail)  \
++        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
+                                                                                  \
+     complete behaviors;                                                          \
+     disjoint behaviors; */                                                       \
+@@ -622,7 +626,7 @@
+  */
+ /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
+ #define IMPL_DEQUE_TRY_PUSH_FRONT(linkage, DequeType, fn, type) \
+-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
++/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+                                                                                  \
+     behavior rejected:                                                           \
+     assumes d == \null || d->buffer == \null || d->size >= d->capacity;          \
+@@ -643,6 +647,8 @@
+     ensures d->size == \old(d->size) + 1;                                        \
+     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
+     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity);  \
++    ensures kept: \forall integer k; 0 <= k < d->capacity && k != d->head        \
++        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
+                                                                                  \
+     complete behaviors;                                                          \
+     disjoint behaviors; */                                                       \
+@@ -673,7 +679,7 @@
+  */
+ /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
+ #define IMPL_DEQUE_TRY_PUSH_BACK(linkage, DequeType, fn, type) \
+-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
++/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+                                                                                  \
+     behavior rejected:                                                           \
+     assumes d == \null || d->buffer == \null || d->size >= d->capacity;          \
+@@ -693,6 +699,8 @@
+     ensures d->size == \old(d->size) + 1;                                        \
+     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
+     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity);  \
++    ensures kept: \forall integer k; 0 <= k < d->capacity && k != \old(d->tail)  \
++        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
+                                                                                  \
+     complete behaviors;                                                          \
+     disjoint behaviors; */                                                       \
+@@ -731,7 +739,7 @@
+  */
+ /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
+ #define IMPL_DEQUE_PUSH_FRONT_UNCHECKED(linkage, DequeType, fn, type) \
+-/*@ requires ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
++/*@ requires ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))); \
+     requires (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); \
+     requires d->buffer != \null;                                                 \
+     requires d->size < d->capacity;                                              \
+@@ -740,6 +748,8 @@
+     : \old(d->head) - 1);                                                        \
+     ensures d->buffer[d->head] == item;                                          \
+     ensures d->size == \old(d->size) + 1;                                        \
++    ensures kept: \forall integer k; 0 <= k < d->capacity && k != d->head        \
++        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
+     ensures d->tail == \old(d->tail);                                            \
+     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
+     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); */ \
+@@ -775,7 +785,7 @@
+  */
+ /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
+ #define IMPL_DEQUE_PUSH_BACK_UNCHECKED(linkage, DequeType, fn, type) \
+-/*@ requires ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
++/*@ requires ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))); \
+     requires (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); \
+     requires d->buffer != \null;                                                 \
+     requires d->size < d->capacity;                                              \
+@@ -783,6 +793,8 @@
+     ensures d->buffer[\old(d->tail)] == item;                                    \
+     ensures d->tail == (\old(d->tail) + 1) % d->capacity;                        \
+     ensures d->size == \old(d->size) + 1;                                        \
++    ensures kept: \forall integer k; 0 <= k < d->capacity && k != \old(d->tail)  \
++        ==> d->buffer[k] == \old(d->buffer[k]);                                  \
+     ensures d->head == \old(d->head);                                            \
+     ensures ((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))); \
+     ensures (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); */ \
+@@ -823,9 +835,10 @@
+  */
+ /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
+ #define IMPL_DEQUE_POP_FRONT(linkage, DequeType, fn, type) \
+-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
++/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+     requires out == \null || \valid(out);                                        \
+-    requires d == \null || out == \null || \separated(d, out);                   \
++    requires d == \null || out == \null || (\separated(d, out)                   \
++        && \separated(out, d->buffer + (0 .. d->capacity - 1)));                 \
+     assigns *out, d->head, d->size;                                              \
+                                                                                  \
+     behavior unusable:                                                           \
+@@ -894,9 +907,10 @@
+  */
+ /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
+ #define IMPL_DEQUE_POP_BACK(linkage, DequeType, fn, type) \
+-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
++/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+     requires out == \null || \valid(out);                                        \
+-    requires d == \null || out == \null || \separated(d, out);                   \
++    requires d == \null || out == \null || (\separated(d, out)                   \
++        && \separated(out, d->buffer + (0 .. d->capacity - 1)));                 \
+     assigns *out, d->tail, d->size;                                              \
+                                                                                  \
+     behavior unusable:                                                           \
+@@ -958,7 +972,7 @@
+  */
+ /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
+ #define IMPL_DEQUE_POP_FRONT_OPTION(linkage, DequeType, fn, fn_pop_front, OptionType, fn_some, fn_none, fn_result_is_ok, type) \
+-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
++/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+                                                                                  \
+     assigns d->head, d->size;                                                    \
+                                                                                  \
+@@ -1002,7 +1016,7 @@
+  */
+ /* cppcheck-suppress misra-c2012-20.7 ; MISRA-DEV-012 */
+ #define IMPL_DEQUE_POP_BACK_OPTION(linkage, DequeType, fn, fn_pop_back, OptionType, fn_some, fn_none, fn_result_is_ok, type) \
+-/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
++/*@ requires d == \null || (((\valid_read(d) && d->size <= d->capacity && d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*d->buffer) && (d->buffer == \null <==> d->capacity == 0) && (d->capacity > 0 ==> \valid_read(d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->head < d->capacity && d->tail < d->capacity)) && \valid(d) && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1))) && \separated(d, d->buffer + (0 .. d->capacity - 1))) && (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity)); \
+                                                                                  \
+     assigns d->tail, d->size;                                                    \
+                                                                                  \
+@@ -1060,12 +1074,14 @@
+     requires (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); \
+     requires \valid(out);                                                        \
+     requires \separated(d, out);                                                 \
++    requires \separated(out, d->buffer + (0 .. d->capacity - 1));                \
+     assigns *out;                                                                \
+                                                                                  \
+     behavior empty:                                                              \
+     assumes d->size == 0;                                                        \
+     assigns \nothing;                                                            \
+     ensures \result == \false;                                                   \
++    ensures unchanged: *out == \old(*out);                                       \
+                                                                                  \
+     behavior nonempty:                                                           \
+     assumes d->size > 0;                                                         \
+@@ -1110,12 +1126,14 @@
+     requires (d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity); \
+     requires \valid(out);                                                        \
+     requires \separated(d, out);                                                 \
++    requires \separated(out, d->buffer + (0 .. d->capacity - 1));                \
+     assigns *out;                                                                \
+                                                                                  \
+     behavior empty:                                                              \
+     assumes d->size == 0;                                                        \
+     assigns \nothing;                                                            \
+     ensures \result == \false;                                                   \
++    ensures unchanged: *out == \old(*out);                                       \
+                                                                                  \
+     behavior nonempty:                                                           \
+     assumes d->size > 0;                                                         \
+diff --git a/data/priority_queue.h b/data/priority_queue.h
+--- a/data/priority_queue.h
++++ b/data/priority_queue.h
+@@ -1196,6 +1196,8 @@
+     requires \separated((char*)out + (0 .. pq->elem_size - 1), pq, (char*)pq->data + (0 .. pq->capacity * pq->elem_size - 1));
+     assigns pq->len, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1], ((char*)out)[0 .. pq->elem_size - 1];
+     ensures \result == \true;
++    ensures front: \forall integer k; 0 <= k < pq->elem_size
++        ==> ((char*)out)[k] == \old(((char*)pq->data)[k]);
+     ensures pq->len == \old(pq->len) - 1;
+     ensures pq_wf(pq);
+   complete behaviors;
+@@ -1406,6 +1408,8 @@
+     requires \separated((char*)out + (0 .. pq->elem_size - 1), pq, (char*)pq->data + (0 .. pq->capacity * pq->elem_size - 1));
+     assigns pq->len, ((char*)pq->data)[0 .. pq->capacity * pq->elem_size - 1], ((char*)out)[0 .. pq->elem_size - 1];
+     ensures \result == \true;
++    ensures front: \forall integer k; 0 <= k < pq->elem_size
++        ==> ((char*)out)[k] == \old(((char*)pq->data)[k]);
+     ensures pq->len == \old(pq->len) - 1;
+     ensures pq_wf(pq);
+   complete behaviors;
+@@ -1442,6 +1446,8 @@
+     requires \separated((char*)out + (0 .. pq->elem_size - 1), (char*)pq->data + (0 .. pq->capacity * pq->elem_size - 1));
+     assigns ((char*)out)[0 .. pq->elem_size - 1];
+     ensures \result == \true;
++    ensures front: \forall integer k; 0 <= k < pq->elem_size
++        ==> ((char*)out)[k] == ((char*)pq->data)[k];
+   complete behaviors;
+   disjoint behaviors;
+ */
+@@ -1900,6 +1906,8 @@
+     behavior top: \
+       assumes h->_pq.len > 0; \
+       ensures \result == \true; \
++      ensures front: out != \null ==> \forall integer k; 0 <= k < h->_pq.elem_size \
++          ==> ((char*)out)[k] == \old(((char*)h->_pq.data)[k]); \
+       ensures h->_pq.len == \old(h->_pq.len) - 1; \
+       ensures pq_wf(&h->_pq); \
+     complete behaviors; \
+@@ -1917,6 +1925,8 @@
+     behavior top: \
+       assumes h->_pq.len > 0 && out != \null; \
+       ensures \result == \true; \
++      ensures front: \forall integer k; 0 <= k < h->_pq.elem_size \
++          ==> ((char*)out)[k] == ((char*)h->_pq.data)[k]; \
+     complete behaviors; \
+     disjoint behaviors; */ \
+ static inline bool pq_##type##_peek(borrowed(const pq_##type*) h, type* out) {            \
+diff --git a/data/queue.h b/data/queue.h
+--- a/data/queue.h
++++ b/data/queue.h
+@@ -285,6 +285,15 @@
+  * - Time:  O(1) \
+  * - Space: O(1) — wraps caller-provided buffer \
+  */ \
++/*@ requires \valid(q); \
++    requires buffer != \null; \
++    requires capacity > 0; \
++    requires capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*buffer); \
++    requires \valid(buffer + (0 .. capacity - 1)); \
++    assigns *q; \
++    ensures q->buffer == buffer && q->capacity == capacity && q->size == 0; \
++    ensures ((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1)))); \
++    ensures (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity); */ \
+ linkage void queue_##type##_init( \
+     borrowed(queue_##type*) q, borrowed(type*) buffer, usize capacity) \
+ { \
+@@ -308,6 +317,30 @@
+  * - Time:  O(1) — ring buffer tail advance \
+  * - Space: O(1) — no allocation \
+  */ \
++/*@ requires q == \null || (((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1))) && \separated(q, q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity)); \
++    assigns q->tail, q->size, q->buffer[0 .. q->capacity - 1]; \
++    behavior invalid: \
++      assumes q == \null || q->buffer == \null; \
++      ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG; \
++      ensures unchanged: q != \null ==> q->size == \old(q->size); \
++    behavior full: \
++      assumes q != \null && q->buffer != \null && q->size >= q->capacity; \
++      ensures \result.is_ok == \false && \result.val.err == ERR_CAPACITY_EXCEEDED; \
++      ensures unchanged: q != \null ==> q->size == \old(q->size); \
++      ensures unchanged: q != \null ==> \forall integer i; 0 <= i < q->size \
++          ==> q->buffer[(q->head + i) % q->capacity] == \old(q->buffer[(q->head + i) % q->capacity]); \
++    behavior ok: \
++      assumes q != \null && q->buffer != \null && q->size < q->capacity; \
++      ensures \result.is_ok == \true; \
++      ensures front: q->buffer[q->head] == (\old(q->size) == 0 ? item : \old(q->buffer[q->head])); \
++      ensures last: q->buffer[(q->head + \old(q->size)) % q->capacity] == item; \
++      ensures q->size == \old(q->size) + 1; \
++      ensures kept: \forall integer i; 0 <= i < \old(q->size) \
++          ==> q->buffer[(q->head + i) % q->capacity] == \old(q->buffer[(q->head + i) % q->capacity]); \
++      ensures ((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1)))); \
++      ensures (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity); \
++    complete behaviors; \
++    disjoint behaviors; */ \
+ linkage result__Bool_Error queue_##type##_enqueue( \
+     borrowed(queue_##type*) q, type item) \
+ { \
+@@ -327,6 +360,26 @@
+  * @sa queue_##type##_enqueue — Result variant with specific error codes \
+  * @sa queue_##type##_enqueue_unchecked — unchecked variant for maximum throughput \
+  */ \
++/*@ requires q == \null || (((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1))) && \separated(q, q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity)); \
++    assigns q->tail, q->size, q->buffer[0 .. q->capacity - 1]; \
++    behavior refuse: \
++      assumes q == \null || q->buffer == \null || q->size >= q->capacity; \
++      ensures \result == \false; \
++      ensures unchanged: q != \null ==> q->size == \old(q->size); \
++      ensures unchanged: q != \null ==> \forall integer i; 0 <= i < q->size \
++          ==> q->buffer[(q->head + i) % q->capacity] == \old(q->buffer[(q->head + i) % q->capacity]); \
++    behavior ok: \
++      assumes q != \null && q->buffer != \null && q->size < q->capacity; \
++      ensures \result == \true; \
++      ensures front: q->buffer[q->head] == (\old(q->size) == 0 ? item : \old(q->buffer[q->head])); \
++      ensures last: q->buffer[(q->head + \old(q->size)) % q->capacity] == item; \
++      ensures q->size == \old(q->size) + 1; \
++      ensures kept: \forall integer i; 0 <= i < \old(q->size) \
++          ==> q->buffer[(q->head + i) % q->capacity] == \old(q->buffer[(q->head + i) % q->capacity]); \
++      ensures ((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1)))); \
++      ensures (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity); \
++    complete behaviors; \
++    disjoint behaviors; */ \
+ linkage bool queue_##type##_try_enqueue( \
+     borrowed(queue_##type*) q, type item) \
+ { \
+@@ -352,6 +405,17 @@
+  * @sa queue_##type##_enqueue — Result variant with full diagnostics \
+  * @sa queue_##type##_try_enqueue — bool variant with runtime checks \
+  */ \
++/*@ requires ((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1))) && \separated(q, q->buffer + (0 .. q->capacity - 1))); \
++    requires (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity); \
++    requires q->buffer != \null && q->size < q->capacity; \
++    assigns q->tail, q->size, q->buffer[0 .. q->capacity - 1]; \
++    ensures front: q->buffer[q->head] == (\old(q->size) == 0 ? item : \old(q->buffer[q->head])); \
++    ensures last: q->buffer[(q->head + \old(q->size)) % q->capacity] == item; \
++    ensures q->size == \old(q->size) + 1; \
++    ensures kept: \forall integer i; 0 <= i < \old(q->size) \
++        ==> q->buffer[(q->head + i) % q->capacity] == \old(q->buffer[(q->head + i) % q->capacity]); \
++    ensures ((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1)))); \
++    ensures (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity); */ \
+ linkage void queue_##type##_enqueue_unchecked( \
+     borrowed(queue_##type*) q, type item) \
+ { \
+@@ -377,6 +441,32 @@
+  * - Time:  O(1) — ring buffer head advance \
+  * - Space: O(1) \
+  */ \
++/*@ requires q == \null || (((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1))) && \separated(q, q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity)); \
++    requires out == \null || \valid(out); \
++    requires (q != \null && out != \null) ==> \separated(out, q) && \separated(out, q->buffer + (0 .. q->capacity - 1)); \
++    assigns *out, q->head, q->size; \
++    behavior invalid: \
++      assumes q == \null || out == \null || q->buffer == \null; \
++      ensures \result.is_ok == \false && \result.val.err == ERR_INVALID_ARG; \
++      ensures unchanged: q != \null ==> q->head == \old(q->head) && q->size == \old(q->size); \
++      ensures unchanged: out != \null ==> *out == \old(*out); \
++    behavior empty: \
++      assumes q != \null && out != \null && q->buffer != \null && q->size == 0; \
++      ensures \result.is_ok == \false && \result.val.err == ERR_EMPTY; \
++      ensures unchanged: q != \null ==> q->head == \old(q->head) && q->size == \old(q->size); \
++      ensures unchanged: out != \null ==> *out == \old(*out); \
++    behavior ok: \
++      assumes q != \null && out != \null && q->buffer != \null && q->size > 0; \
++      ensures \result.is_ok == \true; \
++      ensures first: *out == \old(q->buffer[q->head]); \
++      ensures q->size == \old(q->size) - 1; \
++      ensures front: q->size > 0 ==> q->buffer[q->head] == \old(q->buffer[(q->head + 1) % q->capacity]); \
++      ensures next: \forall integer i; 0 <= i < q->size \
++          ==> q->buffer[(q->head + i) % q->capacity] == \old(q->buffer[(q->head + i + 1) % q->capacity]); \
++      ensures ((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1)))); \
++      ensures (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity); \
++    complete behaviors; \
++    disjoint behaviors; */ \
+ linkage result__Bool_Error queue_##type##_dequeue( \
+     borrowed(queue_##type*) q, borrowed(type*) out) \
+ { \
+@@ -393,6 +483,24 @@
+  * - Time:  O(1) \
+  * - Space: O(1) \
+  */ \
++/*@ requires q == \null || (((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1))) && \separated(q, q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity)); \
++    assigns q->head, q->size; \
++    behavior none: \
++      assumes q == \null || q->buffer == \null || q->size == 0; \
++      ensures \result.has_value == \false; \
++      ensures unchanged: q != \null ==> q->head == \old(q->head) && q->size == \old(q->size); \
++    behavior some: \
++      assumes q != \null && q->buffer != \null && q->size > 0; \
++      ensures \result.has_value == \true; \
++      ensures first: \result.value == \old(q->buffer[q->head]); \
++      ensures q->size == \old(q->size) - 1; \
++      ensures front: q->size > 0 ==> q->buffer[q->head] == \old(q->buffer[(q->head + 1) % q->capacity]); \
++      ensures next: \forall integer i; 0 <= i < q->size \
++          ==> q->buffer[(q->head + i) % q->capacity] == \old(q->buffer[(q->head + i + 1) % q->capacity]); \
++      ensures ((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1)))); \
++      ensures (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity); \
++    complete behaviors; \
++    disjoint behaviors; */ \
+ linkage MANGLE_OPTION_TYPE(type) queue_##type##_dequeue_option( \
+     borrowed(queue_##type*) q) \
+ { \
+@@ -420,6 +528,21 @@
+  * - Time:  O(1) \
+  * - Space: O(1) \
+  */ \
++/*@ requires (\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)); \
++    requires (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity); \
++    requires \valid(out); \
++    requires \separated(out, q) && \separated(out, q->buffer + (0 .. q->capacity - 1)); \
++    assigns *out; \
++    behavior empty: \
++      assumes q->size == 0; \
++      ensures \result == \false; \
++      ensures unchanged: *out == \old(*out); \
++    behavior front: \
++      assumes q->size > 0; \
++      ensures \result == \true; \
++      ensures first: *out == q->buffer[q->head]; \
++    complete behaviors; \
++    disjoint behaviors; */ \
+ linkage bool queue_##type##_peek( \
+     borrowed(const queue_##type*) q, borrowed(type*) out) \
+ { \
+@@ -444,6 +567,18 @@
+  * - Time:  O(1) \
+  * - Space: O(1) \
+  */ \
++/*@ requires (\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)); \
++    requires (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity); \
++    assigns \nothing; \
++    behavior empty: \
++      assumes q->size == 0; \
++      ensures \result.has_value == \false; \
++    behavior front: \
++      assumes q->size > 0; \
++      ensures \result.has_value == \true; \
++      ensures first: \result.value == q->buffer[q->head]; \
++    complete behaviors; \
++    disjoint behaviors; */ \
+ linkage MANGLE_OPTION_TYPE(type) queue_##type##_peek_option( \
+     borrowed(const queue_##type*) q) \
+ { \
+@@ -460,6 +595,9 @@
+  * - Time:  O(1) \
+  * - Space: O(1) \
+  */ \
++/*@ requires q == \null || (\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)); \
++    assigns \nothing; \
++    ensures \result == (q == \null ? 0 : q->size); */ \
+ linkage usize queue_##type##_len( \
+     borrowed(const queue_##type*) q) \
+ { \
+@@ -476,6 +614,9 @@
+  * - Time:  O(1) \
+  * - Space: O(1) \
+  */ \
++/*@ requires q == \null || (\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)); \
++    assigns \nothing; \
++    ensures \result == (q == \null ? 0 : q->capacity); */ \
+ linkage usize queue_##type##_capacity( \
+     borrowed(const queue_##type*) q) \
+ { \
+@@ -492,6 +633,10 @@
+  * - Time:  O(1) \
+  * - Space: O(1) \
+  */ \
++/*@ requires q == \null || (\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)); \
++    assigns \nothing; \
++    ensures q == \null ==> \result == 0; \
++    ensures q != \null ==> \result == q->capacity - q->size; */ \
+ linkage usize queue_##type##_remaining( \
+     borrowed(const queue_##type*) q) \
+ { \
+@@ -508,6 +653,9 @@
+  * - Time:  O(1) \
+  * - Space: O(1) \
+  */ \
++/*@ requires q == \null || (\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)); \
++    assigns \nothing; \
++    ensures \result <==> (q == \null || q->size == 0); */ \
+ linkage bool queue_##type##_is_empty( \
+     borrowed(const queue_##type*) q) \
+ { \
+@@ -524,6 +672,9 @@
+  * - Time:  O(1) \
+  * - Space: O(1) \
+  */ \
++/*@ requires q == \null || (\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)); \
++    assigns \nothing; \
++    ensures \result <==> (q == \null || q->size >= q->capacity); */ \
+ linkage bool queue_##type##_is_full( \
+     borrowed(const queue_##type*) q) \
+ { \
+@@ -543,6 +694,18 @@
+  * - Time:  O(1) \
+  * - Space: O(1) \
+  */ \
++/*@ requires q == \null || ((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1)))); \
++    assigns q->size, q->head, q->tail; \
++    behavior null: \
++      assumes q == \null; \
++    behavior live: \
++      assumes q != \null; \
++      ensures q->size == 0; \
++      ensures q->buffer == \old(q->buffer) && q->capacity == \old(q->capacity); \
++      ensures ((\valid_read(q) && q->size <= q->capacity && q->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(*q->buffer) && (q->buffer == \null <==> q->capacity == 0) && (q->capacity > 0 ==> \valid_read(q->buffer + (0 .. q->capacity - 1))) && (q->capacity > 0 ==> q->head < q->capacity && q->tail < q->capacity)) && \valid(q) && (q->capacity > 0 ==> \valid(q->buffer + (0 .. q->capacity - 1)))); \
++      ensures (q->capacity > 0 ==> q->tail == (q->head + q->size) % q->capacity); \
++    complete behaviors; \
++    disjoint behaviors; */ \
+ linkage void queue_##type##_clear(borrowed(queue_##type*) q) { \
+     MANGLE_DEQUE_CLEAR(type)(q); \
+ } \
+diff --git a/data/stringbuf.h b/data/stringbuf.h
+--- a/data/stringbuf.h
++++ b/data/stringbuf.h
+@@ -994,6 +994,7 @@
+     ensures unchanged: sb != \null ==> stringbuf_unchanged{Pre, Post}(sb);
+   behavior append:
+     assumes sb != \null && sb->data != \null && s != \null && n > 0;
++    ensures room:   \old(sb->len) + n + 1 <= \old(sb->capacity) ==> \result;
+     ensures grown:  \result ==> \old(sb->len) <= sb->len <= \old(sb->len) + n;
+     ensures content: \result ==> \forall integer i; 0 <= i < sb->len - \old(sb->len) ==>
+                        sb->data[\old(sb->len) + i] == \at(s[i], Pre) && \at(s[i], Pre) != 0;
+diff --git a/data/vec/vec_impl.h b/data/vec/vec_impl.h
+--- a/data/vec/vec_impl.h
++++ b/data/vec/vec_impl.h
+@@ -1394,6 +1394,10 @@
+     ensures \result.has_value == \true;                                          \
+     ensures \result.value == \old(v->items[i]);                                  \
+     ensures v->len == \old(v->len) - 1;                                          \
++    ensures rest: \forall integer k; 0 <= k < i                                  \
++        ==> v->items[k] == \old(v->items[k]);                                    \
++    ensures rest: \forall integer k; i <= k < v->len                             \
++        ==> v->items[k] == \old(v->items[k + 1]);                                \
+     behavior none:                                                               \
+     assumes v == \null || (v != \null && (v->items == \null || i >= v->len));    \
+     ensures \result.has_value == \false;                                         \
+diff --git a/semantics/borrow.h b/semantics/borrow.h
+--- a/semantics/borrow.h
++++ b/semantics/borrow.h
+@@ -589,6 +589,8 @@
+     ensures source_stored: \result.source == source;
+     ensures null_cstr_empty:
+       cstr == \null ==> \result.str.ptr == \null && \result.str.len == 0;
++    ensures stored: cstr != \null ==>
++      \result.str.ptr == cstr && \result.str.len == strlen((char *)cstr);
+ */
+ static inline borrowed_str borrowed_str_from_cstr(const char *cstr,
+                                                    const void *source)
+diff --git a/vmacros/vdrivers/deque_verify.h b/vmacros/vdrivers/deque_verify.h
+--- a/vmacros/vdrivers/deque_verify.h
++++ b/vmacros/vdrivers/deque_verify.h
+@@ -602,7 +602,8 @@
+   predicate deque_int_mut(deque_int * d) =
+     deque_int_view(d)
+     && \valid(d)
+-    && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)));
++    && (d->capacity > 0 ==> \valid(d->buffer + (0 .. d->capacity - 1)))
++    && \separated(d, d->buffer + (0 .. d->capacity - 1));
+
+   predicate deque_int_ring(deque_int * d) =
+     d->capacity > 0 ==> d->tail == (d->head + d->size) % d->capacity;
+@@ -723,6 +724,8 @@
+       ensures d->capacity == \old(d->capacity);
+       ensures deque_int_mut(d);
+       ensures deque_int_ring(d);
++      ensures kept: \forall integer k; 0 <= k < d->capacity && k != d->head
++          ==> d->buffer[k] == \old(d->buffer[k]);
+
+     complete behaviors;
+     disjoint behaviors;
+@@ -762,6 +765,8 @@
+       ensures d->capacity == \old(d->capacity);
+       ensures deque_int_mut(d);
+       ensures deque_int_ring(d);
++      ensures kept: \forall integer k; 0 <= k < d->capacity && k != \old(d->tail)
++          ==> d->buffer[k] == \old(d->buffer[k]);
+
+     complete behaviors;
+     disjoint behaviors;
+@@ -791,6 +796,8 @@
+       ensures d->size == \old(d->size) + 1;
+       ensures deque_int_mut(d);
+       ensures deque_int_ring(d);
++      ensures kept: \forall integer k; 0 <= k < d->capacity && k != d->head
++          ==> d->buffer[k] == \old(d->buffer[k]);
+
+     complete behaviors;
+     disjoint behaviors;
+@@ -817,6 +824,8 @@
+       ensures d->size == \old(d->size) + 1;
+       ensures deque_int_mut(d);
+       ensures deque_int_ring(d);
++      ensures kept: \forall integer k; 0 <= k < d->capacity && k != \old(d->tail)
++          ==> d->buffer[k] == \old(d->buffer[k]);
+
+     complete behaviors;
+     disjoint behaviors;
+@@ -837,6 +846,8 @@
+                                            : \old(d->head) - 1);
+     ensures d->buffer[d->head] == item;
+     ensures d->size == \old(d->size) + 1;
++    ensures kept: \forall integer k; 0 <= k < d->capacity && k != d->head
++        ==> d->buffer[k] == \old(d->buffer[k]);
+     ensures d->tail == \old(d->tail);
+     ensures deque_int_mut(d);
+     ensures deque_int_ring(d);
+@@ -851,6 +862,8 @@
+     ensures d->buffer[\old(d->tail)] == item;
+     ensures d->tail == (\old(d->tail) + 1) % d->capacity;
+     ensures d->size == \old(d->size) + 1;
++    ensures kept: \forall integer k; 0 <= k < d->capacity && k != \old(d->tail)
++        ==> d->buffer[k] == \old(d->buffer[k]);
+     ensures d->head == \old(d->head);
+     ensures deque_int_mut(d);
+     ensures deque_int_ring(d);
+@@ -870,7 +883,8 @@
+  * pop_option assigns residual; this is the known-good pattern, not a guess. */
+ /*@ requires d == \null || (deque_int_mut(d) && deque_int_ring(d));
+     requires out == \null || \valid(out);
+-    requires d == \null || out == \null || \separated(d, out);
++    requires d == \null || out == \null || (\separated(d, out)
++        && \separated(out, d->buffer + (0 .. d->capacity - 1)));
+     assigns *out, d->head, d->size;
+
+     behavior unusable:
+@@ -911,7 +925,8 @@
+
+ /*@ requires d == \null || (deque_int_mut(d) && deque_int_ring(d));
+     requires out == \null || \valid(out);
+-    requires d == \null || out == \null || \separated(d, out);
++    requires d == \null || out == \null || (\separated(d, out)
++        && \separated(out, d->buffer + (0 .. d->capacity - 1)));
+     assigns *out, d->tail, d->size;
+
+     behavior unusable:
+@@ -1013,12 +1028,14 @@
+     requires deque_int_ring(d);
+     requires \valid(out);
+     requires \separated(d, out);
++    requires \separated(out, d->buffer + (0 .. d->capacity - 1));
+     assigns *out;
+
+     behavior empty:
+       assumes d->size == 0;
+       assigns \nothing;
+       ensures \result == \false;
++      ensures unchanged: *out == \old(*out);
+
+     behavior nonempty:
+       assumes d->size > 0;
+@@ -1037,12 +1054,14 @@
+     requires deque_int_ring(d);
+     requires \valid(out);
+     requires \separated(d, out);
++    requires \separated(out, d->buffer + (0 .. d->capacity - 1));
+     assigns *out;
+
+     behavior empty:
+       assumes d->size == 0;
+       assigns \nothing;
+       ensures \result == \false;
++      ensures unchanged: *out == \old(*out);
+
+     behavior nonempty:
+       assumes d->size > 0;
+diff --git a/vmacros/vdrivers/vec_verify.h b/vmacros/vdrivers/vec_verify.h
+--- a/vmacros/vdrivers/vec_verify.h
++++ b/vmacros/vdrivers/vec_verify.h
+@@ -984,6 +984,10 @@
+       ensures \result.has_value == \true;
+       ensures \result.value == \old(v->items[i]);
+       ensures v->len == \old(v->len) - 1;
++      ensures rest: \forall integer k; 0 <= k < i
++          ==> v->items[k] == \old(v->items[k]);
++      ensures rest: \forall integer k; i <= k < v->len
++          ==> v->items[k] == \old(v->items[k + 1]);
+     behavior none:
+       assumes v == \null || (v != \null && (v->items == \null || i >= v->len));
+       ensures \result.has_value == \false;
+diff --git a/vmacros/vdrivers/queue_lemmas.h b/vmacros/vdrivers/queue_lemmas.h
+new file mode 100644
+--- /dev/null
++++ b/vmacros/vdrivers/queue_lemmas.h
+@@ -0,0 +1,11 @@
++/* queue_lemmas.h -- the places of a ring of c slots, for the queue's driver: the
++ * i-th element from the front h lies at (h + i) % c. Two elements lie at two
++ * places, and the i-th behind a front that has moved on is the one after it.
++ */
++/*@
++    lemma queue_place: \forall integer x, c; 0 < c && 0 <= x ==> 0 <= x % c < c;
++    lemma queue_in:    \forall integer x, c; 0 <= x < c ==> x % c == x;
++    lemma queue_once:  \forall integer x, c; 0 < c <= x < 2 * c ==> x % c == x - c;
++    lemma queue_apart: \forall integer h, i, n, c; 0 <= h < c && 0 <= i < n < c ==> (h + i) % c != (h + n) % c;
++    lemma queue_step:  \forall integer h, i, c; 0 <= h < c && 0 <= i < c ==> ((h + 1) % c + i) % c == (h + i + 1) % c;
++ */
+diff --git a/vmacros/vdrivers/queue_verify.h b/vmacros/vdrivers/queue_verify.h
+new file mode 100644
+--- /dev/null
++++ b/vmacros/vdrivers/queue_verify.h
+@@ -0,0 +1,33 @@
++/***************************************************************************
++ * Copyright (C) 2026 Eclipse Canon-C contributors
++ *
++ * This program and the accompanying materials are made available under the
++ * terms of the MIT License which is available at
++ * https://opensource.org/licenses/MIT.
++ *
++ * AI Disclosure: This file was largely AI-generated.
++ * The AI-generated portions may be considered public domain (CC0-1.0)
++ * and not subject to the project's licence. The human contributor has
++ * reviewed and verified that the code is correct.
++ *
++ * SPDX-License-Identifier: MIT AND CC0-1.0
++ **************************************************************************/
++
++/* vmacros/vdrivers/queue_verify.h                                [VERIFY-408]
++ *
++ * WP driver for data/queue.h, at int. The queue's fourteen functions are the
++ * deque's under the names of a queue, with their contracts in the macro's body
++ * (-CC): in the terms of a queue, first in, first out. The deque's functions
++ * are proved in the family `deque`; the queue's are proved from their contracts
++ * here, with the lemmas on the places of a ring.
++ */
++#ifndef CANON_VDRIVER_QUEUE_VERIFY_H
++#define CANON_VDRIVER_QUEUE_VERIFY_H
++
++#include "vmacros/vdrivers/queue_lemmas.h"
++#include "vmacros/vdrivers/deque_cc_experiment.h"
++
++#include "data/queue.h"
++DEFINE_QUEUE(static inline, int)
++
++#endif /* CANON_VDRIVER_QUEUE_VERIFY_H */
+diff --git a/vmacros/vdrivers/callers_verify.h b/vmacros/vdrivers/callers_verify.h
+--- a/vmacros/vdrivers/callers_verify.h
++++ b/vmacros/vdrivers/callers_verify.h
+@@ -89,4 +89,202 @@
+     return pool_alloc(p);
+ }
+
++/* Callers that go on with what a call gave them (VERIFY-408): each asks one
++ * thing that a reader takes for granted of the functions that it calls. */
++#include "vmacros/vdrivers/queue_lemmas.h"
++
++#include "data/queue.h"
++DEFINE_QUEUE(static inline, int)
++
++#include "core/slice.h"
++DEFINE_SLICE(int)
++
++#include "data/array.h"
++DEFINE_ARRAY(int, 4)
++
++#include "core/primitives/checked.h"
++#include "core/memory.h"
++#include "core/arena.h"
++#include "data/bitset.h"
++#include "data/range.h"
++#include "data/stringbuf.h"
++
++/*@ // a stack or a vector, and a queue or a deque, of n places or more, empty
++    predicate empty_stack(vec_int* v, integer n) =
++        \valid(v) && v->items != \null && v->len == 0 && n <= v->capacity <= CANON_VEC_MAX_CAPACITY / sizeof(int) &&
++        \valid(v->items + (0 .. v->capacity - 1)) && \separated(v, v->items + (0 .. v->capacity - 1));
++    predicate empty_deque(deque_int* d, integer n) =
++        \valid(d) && d->buffer != \null && d->size == 0 && n <= d->capacity <= CANON_DEQUE_MAX_CAPACITY / sizeof(int) &&
++        \valid(d->buffer + (0 .. d->capacity - 1)) && \separated(d, d->buffer + (0 .. d->capacity - 1)) &&
++        0 <= d->head < d->capacity && d->tail == d->head;
++ */
++
++/*@ requires empty_stack(s, 2) && \valid(a) && \valid(b) && \separated(a, b, s, s->items + (0 .. s->capacity - 1));
++    ensures last_in_first_out: *a == 8 && *b == 7 && s->len == 0;
++ */
++static inline void use_stack(stack_int* s, int* a, int* b) {
++    (void)stack_int_push(s, 7);
++    (void)stack_int_push(s, 8);
++    (void)stack_int_pop(s, a);
++    (void)stack_int_pop(s, b);
++}
++
++/*@ requires empty_deque(q, 2) && \valid(a) && \valid(b) && \separated(a, b, q, q->buffer + (0 .. q->capacity - 1));
++    ensures first_in_first_out: *a == 7 && *b == 8 && q->size == 0;
++ */
++static inline void use_queue(queue_int* q, int* a, int* b) {
++    (void)queue_int_enqueue(q, 7);
++    (void)queue_int_enqueue(q, 8);
++    (void)queue_int_dequeue(q, a);
++    (void)queue_int_dequeue(q, b);
++}
++
++/*@ requires empty_deque(d, 2) && \valid(a) && \valid(b) && \separated(a, b, d, d->buffer + (0 .. d->capacity - 1));
++    ensures from_either_end: *a == 5 && *b == 7 && d->size == 0;
++ */
++static inline void use_deque(deque_int* d, int* a, int* b) {
++    (void)deque_int_push_back(d, 7);
++    (void)deque_int_push_front(d, 5);
++    (void)deque_int_pop_front(d, a);
++    (void)deque_int_pop_back(d, b);
++}
++
++/*@ requires empty_stack(v, 3) && \valid(a) && \separated(a, v, v->items + (0 .. v->capacity - 1));
++    ensures in_order: *a == 7 && v->len == 2 && v->items[0] == 5 && v->items[1] == 8;
++ */
++static inline void use_vec(vec_int* v, int* a) {
++    (void)vec_int_push(v, 7);
++    (void)vec_int_push(v, 8);
++    (void)vec_int_insert(v, 0, 5);
++    (void)vec_int_remove(v, 1, a);
++}
++
++/*@ requires \valid(x);
++    assigns  *x;
++    ensures  one_changed: \result == 7 && x->items[2] == 0;
++ */
++static inline int use_array(array_int_4* x) {
++    array_int_4_fill_all(x, 0);
++    (void)array_int_4_set(x, 3u, 7);
++    return array_int_4_get_unchecked(x, 3u);
++}
++
++/*@ requires \valid(q) && pq_wf(q) && q->len == 1 && \valid(top + (0 .. q->elem_size - 1)) && \valid(out + (0 .. q->elem_size - 1));
++    requires \separated(top + (0 .. q->elem_size - 1), out + (0 .. q->elem_size - 1), q, (char*)q->data + (0 .. q->capacity * q->elem_size - 1));
++    ensures same_front: \result == \true && \forall integer k; 0 <= k < q->elem_size ==> out[k] == top[k];
++ */
++static inline bool use_priority_queue(PriorityQueue* q, char* top, char* out) {
++    return pq_peek(q, top) && pq_pop(q, out);
++}
++
++/*@ requires \valid(b) && \valid(w + (0 .. 1)) && \separated(b, w + (0 .. 1));
++    ensures one_bit: \result == \true;
++ */
++static inline bool use_bitset(Bitset* b, u64* w) {
++    bitset_init(b, w, 100u);
++    bitset_set(b, 3u);
++    bitset_set(b, 5u);
++    bitset_set(b, 70u);
++    bitset_clear(b, 3u);
++    return bitset_test(b, 5u) && bitset_test(b, 70u) && !bitset_test(b, 3u) && !bitset_test(b, 4u);
++}
++
++/*@ requires \valid(b) && \valid(w + (0 .. 1)) && \valid(c) && \valid(x + (0 .. 1)) && \separated(b, w + (0 .. 1), c, x + (0 .. 1));
++    ensures of_either: \result == \true;
++ */
++static inline bool use_bitset_or(Bitset* b, u64* w, Bitset* c, u64* x) {
++    bitset_init(b, w, 100u);
++    bitset_init(c, x, 100u);
++    bitset_set(b, 3u);
++    bitset_set(c, 70u);
++    bitset_or(b, c);
++    return bitset_test(b, 3u) && bitset_test(b, 70u);
++}
++
++/*@ requires stringbuf_ok(sb) && stringbuf_wf(sb) && sb->len == 0 && sb->capacity >= 4 && \valid_read(t + (0 .. 1));
++    requires \separated(t + (0 .. 1), sb, sb->data + (0 .. sb->capacity - 1)) && t[0] == 'a' && t[1] == 'b';
++    ensures text: \result == \true && sb->len == 3 && sb->data[0] == 'a' && sb->data[1] == 'b' && sb->data[2] == 'c' && sb->data[3] == 0;
++ */
++static inline bool use_text(StringBuf* sb, const char* t) {
++    return stringbuf_append_n(sb, t, 2u) && stringbuf_append_char(sb, 'c');
++}
++
++/*@ requires pool_invariant(p) && p->used == 0 && p->capacity >= 2 && p->object_size >= 1;
++    ensures two_slots: \result == \true;
++ */
++static inline bool use_pool(Pool* p) {
++    u8* a = (u8*)pool_alloc(p);
++    u8* b = (u8*)pool_alloc(p);
++    if ((a == NULL) || (b == NULL)) { return false; }
++    *a = 1u;
++    *b = 2u;
++    return *a == 1u;
++}
++
++/*@ requires arena_invariant(m) && m->capacity <= 1000000 && \separated(m, (u8*)m->buffer + (0 .. m->capacity - 1));
++    requires \valid(a) && \valid(b) && \separated(a, b, m, (u8*)m->buffer + (0 .. m->capacity - 1));
++    ensures two_blocks: \result == \true ==> (u8*)*b >= (u8*)*a + 8;
++ */
++static inline bool use_arena(Arena* m, void** a, void** b) {
++    return arena_try_alloc(m, 8u, a) && arena_try_alloc(m, 8u, b);
++}
++
++/*@ requires \valid(a + (0 .. n - 1)) && 1 < n < 1000;
++    ensures filled: \result == 5;
++ */
++static inline char use_set(char* a, usize n) {
++    mem_set(a, 5, n);
++    return a[1];
++}
++
++/*@ requires \valid_read(a + (0 .. n - 1)) && 1 < n < 1000 && a[1] == 7;
++    ensures not_zero: \result == \false;
++ */
++static inline bool use_is_zero(const u8* a, usize n) {
++    return mem_is_zero(a, n);
++}
++
++/*@ requires \valid(a + (0 .. n - 1)) && \valid_read(b + (0 .. n - 1)) && \separated(a + (0 .. n - 1), b + (0 .. n - 1)) && 1 < n < 1000 && b[1] == 9;
++    ensures copied: \result == 9;
++ */
++static inline char use_copy_bytes(char* a, const char* b, usize n) {
++    (void)mem_copy_bytes(bytes_from(a, n), cbytes_from(b, n));
++    return a[1];
++}
++
++/*@ requires \valid(x.ptr + (0 .. x.len - 1)) && x.len == 5 && x.ptr != \null;
++    assigns  \nothing;
++    ensures  part: \result.ptr == x.ptr + 1 && \result.len == 2;
++ */
++static inline slice_int use_slice(slice_int x) {
++    return slice_int_take(slice_int_skip(x, 1u), 2u);
++}
++
++/*@ requires \valid_read(t + (0 .. 4)) && t[4] == 0;
++    assigns  \nothing;
++    ensures  part: \result.ptr == t + 2 && \result.len == 1;
++ */
++static inline str_t use_str(const char* t) {
++    return str_take(str_skip(str_from(t, 4u), 2u), 1u);
++}
++
++/*@ assigns \nothing;
++    ensures three_steps: \result == 3;
++ */
++static inline isize use_range(void) {
++    range r = range_upto(3);
++    isize s = range_next(&r);
++    s += range_next(&r);
++    s += range_next(&r);
++    return range_has_next(&r) ? -1 : s;
++}
++
++/*@ assigns \nothing;
++    ensures sum_and_product: \result == \true;
++ */
++static inline bool use_checked(void) {
++    usize r = 0;
++    return checked_add(3u, 4u, &r) && (r == 7u) && checked_mul(r, 6u, &r) && (r == 42u);
++}
++
+ #endif /* CANON_VDRIVER_CALLERS_VERIFY_H */

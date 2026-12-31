@@ -293,5 +293,173 @@
     "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
     "base": [],
     "changed": ["caller_stack", "caller_vec", "caller_deque", "caller_queue", "caller_pool"]
+  },
+  "ask-memory": {
+    "record": "VERIFY-408",
+    "what": "what memory.h's nine that fill, copy, swap or look at bytes leave in them, or find there",
+    "diff": "callers-ask",
+    "unit": "frama-c-memory",
+    "base": ["mem_set", "mem_is_all", "mem_is_zero", "mem_is_zero_bytes", "mem_swap_buf", "mem_copy_bytes", "mem_move_bytes", "mem_zero_bytes", "mem_set_bytes"],
+    "changed": ["mem_set", "mem_is_all", "mem_is_zero", "mem_is_zero_bytes", "mem_swap_buf", "mem_copy_bytes", "mem_move_bytes", "mem_zero_bytes", "mem_set_bytes"]
+  },
+  "ask-arena": {
+    "record": "VERIFY-408",
+    "what": "where the arena's four other allocations lie, and that the arena keeps its buffer",
+    "diff": "callers-ask",
+    "unit": "frama-c-arena",
+    "base": ["arena_alloc_zero", "arena_alloc_aligned_zero", "arena_try_alloc", "arena_try_alloc_aligned"],
+    "changed": ["arena_alloc_zero", "arena_alloc_aligned_zero", "arena_try_alloc", "arena_try_alloc_aligned"]
+  },
+  "ask-pool": {
+    "record": "VERIFY-408",
+    "what": "that a slot of the pool may be written, all of it",
+    "diff": "callers-ask",
+    "unit": "frama-c-pool",
+    "base": ["pool_alloc", "pool_alloc_zero", "pool_try_alloc", "pool_try_alloc_zero"],
+    "changed": ["pool_alloc", "pool_alloc_zero", "pool_try_alloc", "pool_try_alloc_zero"]
+  },
+  "ask-slice": {
+    "record": "VERIFY-408",
+    "what": "how much a typed view's take takes, and where its bytes start",
+    "diff": "callers-ask",
+    "unit": "frama-c-slice",
+    "file": "vmacros/vdrivers/slice_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["slice_i32_take", "slice_i32_as_bytes", "slice_i32_as_cbytes"],
+    "changed": ["slice_i32_take", "slice_i32_as_bytes", "slice_i32_as_cbytes"]
+  },
+  "ask-borrow": {
+    "record": "VERIFY-408",
+    "what": "what borrowed_str_from_cstr views",
+    "diff": "callers-ask",
+    "unit": "frama-c-borrow",
+    "base": ["borrowed_str_from_cstr"],
+    "changed": ["borrowed_str_from_cstr"]
+  },
+  "ask-front": {
+    "record": "VERIFY-408",
+    "what": "that the element which the priority queue gives is the front one",
+    "diff": "callers-ask",
+    "unit": "frama-c-priority-queue",
+    "base": ["pq_pop_raw", "pq_pop", "pq_peek"],
+    "changed": ["pq_pop_raw", "pq_pop", "pq_peek"]
+  },
+  "ask-front-typed": {
+    "record": "VERIFY-408",
+    "what": "the same of the two that a type is given",
+    "diff": "callers-ask",
+    "unit": "frama-c-priority-queue",
+    "file": "vmacros/vdrivers/pq_cc_experiment.h",
+    "cpp": "-CC -I data -I core -I core/primitives -I semantics -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["pq_int_pop", "pq_int_peek"],
+    "changed": ["pq_int_pop", "pq_int_peek"]
+  },
+  "ask-bits": {
+    "record": "VERIFY-408",
+    "what": "what the bitset's functions do to every bit, and not to the one named alone",
+    "diff": "callers-ask",
+    "unit": "frama-c-bitset",
+    "base": ["bitset_set", "bitset_clear", "bitset_toggle", "bitset_assign", "bitset_and", "bitset_or", "bitset_xor", "bitset_is_disjoint"],
+    "changed": ["bitset_set", "bitset_clear", "bitset_toggle", "bitset_assign", "bitset_and", "bitset_or", "bitset_xor", "bitset_is_disjoint"]
+  },
+  "ask-pool-steps": {
+    "record": "VERIFY-408",
+    "what": "the pool's again, with a lemma on the product",
+    "diff": "callers-ask-steps",
+    "unit": "frama-c-pool",
+    "base": ["pool_alloc", "pool_alloc_zero", "pool_try_alloc", "pool_try_alloc_zero"],
+    "changed": ["pool_alloc", "pool_alloc_zero", "pool_try_alloc", "pool_try_alloc_zero"]
+  },
+  "ask-bits-steps": {
+    "record": "VERIFY-408",
+    "what": "the bits' again, with a lemma on their places and an assertion on the word",
+    "diff": "callers-ask-steps",
+    "unit": "frama-c-bitset",
+    "base": ["bitset_set", "bitset_clear", "bitset_toggle", "bitset_assign"],
+    "changed": ["bitset_set", "bitset_clear", "bitset_toggle", "bitset_assign"]
+  },
+  "ask-text": {
+    "record": "VERIFY-408",
+    "what": "when stringbuf_append_n takes the text",
+    "diff": "callers-ask",
+    "unit": "frama-c-stringbuf",
+    "base": ["stringbuf_append_n"],
+    "changed": ["stringbuf_append_n"]
+  },
+  "ask-vec": {
+    "record": "VERIFY-408",
+    "what": "what the vector's remove_option leaves, as remove says it",
+    "diff": "callers-ask",
+    "unit": "frama-c-vec",
+    "file": "vmacros/vdrivers/vec_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["vec_int_remove_option"],
+    "changed": ["vec_int_remove_option"]
+  },
+  "ask-vec-driver": {
+    "record": "VERIFY-408",
+    "what": "the same, in the vector's driver",
+    "diff": "callers-ask",
+    "unit": "frama-c-vec",
+    "base": ["vec_int_remove_option"],
+    "changed": ["vec_int_remove_option"]
+  },
+  "ask-deque": {
+    "record": "VERIFY-408",
+    "what": "a deque apart from its own buffer, out outside it, and what a push keeps, which VERIFY-051 left for later",
+    "diff": "callers-ask",
+    "unit": "frama-c-deque",
+    "file": "vmacros/vdrivers/deque_cc_experiment.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": ["deque_int_push_front", "deque_int_push_back", "deque_int_try_push_front", "deque_int_try_push_back", "deque_int_push_front_unchecked", "deque_int_push_back_unchecked", "deque_int_pop_front", "deque_int_pop_back", "deque_int_pop_front_option", "deque_int_pop_back_option", "deque_int_peek_front", "deque_int_peek_back", "deque_int_peek_front_option", "deque_int_peek_back_option"],
+    "changed": ["deque_int_push_front", "deque_int_push_back", "deque_int_try_push_front", "deque_int_try_push_back", "deque_int_push_front_unchecked", "deque_int_push_back_unchecked", "deque_int_pop_front", "deque_int_pop_back", "deque_int_pop_front_option", "deque_int_pop_back_option", "deque_int_peek_front", "deque_int_peek_back", "deque_int_peek_front_option", "deque_int_peek_back_option"]
+  },
+  "ask-deque-driver": {
+    "record": "VERIFY-408",
+    "what": "the same, in the deque's driver",
+    "diff": "callers-ask",
+    "unit": "frama-c-deque",
+    "base": ["deque_int_push_front", "deque_int_push_back", "deque_int_try_push_front", "deque_int_try_push_back", "deque_int_push_front_unchecked", "deque_int_push_back_unchecked", "deque_int_pop_front", "deque_int_pop_back", "deque_int_pop_front_option", "deque_int_pop_back_option", "deque_int_peek_front", "deque_int_peek_back", "deque_int_peek_front_option", "deque_int_peek_back_option"],
+    "changed": ["deque_int_push_front", "deque_int_push_back", "deque_int_try_push_front", "deque_int_try_push_back", "deque_int_push_front_unchecked", "deque_int_push_back_unchecked", "deque_int_pop_front", "deque_int_pop_back", "deque_int_pop_front_option", "deque_int_pop_back_option", "deque_int_peek_front", "deque_int_peek_back", "deque_int_peek_front_option", "deque_int_peek_back_option"]
+  },
+  "ask-queue": {
+    "record": "VERIFY-408",
+    "what": "the queue's fourteen functions, which had no contract: first in, first out",
+    "diff": "callers-ask",
+    "unit": "frama-c-deque",
+    "file": "vmacros/vdrivers/queue_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["queue_int_init", "queue_int_enqueue", "queue_int_try_enqueue", "queue_int_enqueue_unchecked", "queue_int_dequeue", "queue_int_dequeue_option", "queue_int_peek", "queue_int_peek_option", "queue_int_len", "queue_int_capacity", "queue_int_remaining", "queue_int_is_empty", "queue_int_is_full", "queue_int_clear"]
+  },
+  "ask-queue-lemmas": {
+    "record": "VERIFY-408",
+    "what": "the five lemmas on a ring's places that lead there",
+    "diff": "callers-ask",
+    "unit": "frama-c-deque",
+    "file": "vmacros/vdrivers/queue_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["@lemma"]
+  },
+  "ask-callers-now": {
+    "record": "VERIFY-408",
+    "what": "eighteen callers, each of one thing that a reader takes for granted, with the contracts as they are",
+    "diff": "callers-ask-now",
+    "unit": "frama-c-stack",
+    "file": "vmacros/vdrivers/callers_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["use_stack", "use_queue", "use_deque", "use_vec", "use_array", "use_priority_queue", "use_bitset", "use_bitset_or", "use_text", "use_pool", "use_arena", "use_set", "use_is_zero", "use_copy_bytes", "use_slice", "use_str", "use_range", "use_checked"]
+  },
+  "ask-callers": {
+    "record": "VERIFY-408",
+    "what": "the same eighteen, with the contracts that say it",
+    "diff": "callers-ask",
+    "unit": "frama-c-stack",
+    "file": "vmacros/vdrivers/callers_verify.h",
+    "cpp": "-CC -I core/primitives -I core -I semantics -I data -I . -DCANON_NO_REQUIRE -DNDEBUG",
+    "base": [],
+    "changed": ["use_stack", "use_queue", "use_deque", "use_vec", "use_array", "use_priority_queue", "use_bitset", "use_bitset_or", "use_text", "use_pool", "use_arena", "use_set", "use_is_zero", "use_copy_bytes", "use_slice", "use_str", "use_range", "use_checked"]
   }
 }

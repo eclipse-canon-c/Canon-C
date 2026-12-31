@@ -68,3 +68,10 @@ case, which it does not take. The functions of eight headers that can refuse, in
 nine cases; and five callers that go on after a refused call, with the contracts
 as they are and with the change. And one of VERIFY-404's: checked_mod_i64 as
 MicroBlaze compiles it, whose flag is all that is changed.
+
+Run 7, VERIFY-408: what a caller asks of a call, and the contracts did not say.
+Eighteen small callers, each of one thing that a reader takes for granted, with
+the contracts as they are and with the change; and the functions whose contracts
+say more with it, in fifteen cases: which bytes and bits a call leaves, where a
+block lies and that it may be written, and the queue's functions, which had no
+contract.

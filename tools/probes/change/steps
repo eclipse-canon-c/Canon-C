@@ -16,4 +16,8 @@
 # VERIFY-405: what a refused call leaves, as a result, eleven cases, and
 # checked_mod_i64 as MicroBlaze compiles it (VERIFY-404), alone.
 # VERIFY-407 makes refused-calls, and its callers stay, in 7's family callers.
-none
+# VERIFY-408: what a caller asks and the contracts do not say, nineteen cases,
+# alone.
+alone ask-memory ask-arena ask-pool ask-pool-steps ask-slice ask-borrow ask-front ask-front-typed
+ask-bits ask-bits-steps ask-text ask-vec ask-vec-driver ask-deque ask-deque-driver
+ask-queue ask-queue-lemmas ask-callers-now ask-callers

@@ -1,0 +1,205 @@
+diff --git a/core/pool.h b/core/pool.h
+--- a/core/pool.h
++++ b/core/pool.h
+@@ -187,6 +187,12 @@
+    ════════════════════════════════════════════════════════════════════════════ */
+
+ /*@
++  // VERIFY-408: a slot below the count ends within the pool's region.
++  lemma pool_product:   \forall integer a, b; 0 <= a && 0 <= b ==> 0 <= a * b;
++  lemma pool_slot_room: \forall integer i, n, size; i < n && 0 < size ==> 0 <= (n - i - 1) * size;
++  lemma pool_slot_next: \forall integer i, n, size; i < n && 0 < size ==> i * size + size <= n * size;
++  lemma pool_slot_up:   \forall integer i, n, size; i < n && 0 < size ==> (i + 1) * size <= n * size;
++
+   // VERIFY-039 G4: \separated(p, p->arena->buffer + ...) keeps the Pool
+   // out of its own slots. pool_reset_secure zeroes the slots through
+   // `char *`, which WP's typed model cannot see reach the Pool's fields; in
+@@ -414,6 +420,7 @@
+     ensures pool_invariant(pool);
+     ensures address: (u8*)\result == pool->arena->buffer + pool->base_mark
+                                      + \old(pool->used) * pool->object_size;
++    ensures slot: \valid((u8*)\result + (0 .. pool->object_size - 1));
+   complete behaviors;
+   disjoint behaviors;
+ */
+@@ -426,6 +433,8 @@
+     require_msg(pool->end_mark <= pool->arena->offset,
+                 "pool_alloc: the arena was reset below the pool");
+
++    /*@ assert slot_in_region: pool->used * pool->object_size + pool->object_size
++              <= pool->capacity * pool->object_size; */
+     base = ptr_offset(pool->arena->buffer, pool->base_mark);
+     slot = ptr_elem(base, pool->used, pool->object_size);
+     pool->used++;
+@@ -447,6 +456,7 @@
+     ensures pool_invariant(pool);
+     ensures address: (u8*)\result == pool->arena->buffer + pool->base_mark
+                                      + \old(pool->used) * pool->object_size;
++    ensures slot: \valid((u8*)\result + (0 .. pool->object_size - 1));
+     ensures zeroed: \forall integer i; 0 <= i < pool->object_size ==>
+                         ((char *)\result)[i] == 0;
+   complete behaviors;
+@@ -485,6 +495,7 @@
+     ensures address: out != \null ==>
+         (u8*)*out == pool->arena->buffer + pool->base_mark
+                      + \old(pool->used) * pool->object_size;
++    ensures slot: out != \null ==> \valid((u8*)*out + (0 .. pool->object_size - 1));
+   complete behaviors;
+   disjoint behaviors;
+ */
+@@ -527,6 +538,7 @@
+     ensures address: out != \null ==>
+         (u8*)*out == pool->arena->buffer + pool->base_mark
+                      + \old(pool->used) * pool->object_size;
++    ensures slot: out != \null ==> \valid((u8*)*out + (0 .. pool->object_size - 1));
+     ensures zeroed: out != \null ==>
+         \forall integer i; 0 <= i < pool->object_size ==>
+             ((char *)*out)[i] == 0;
+diff --git a/data/bitset.h b/data/bitset.h
+--- a/data/bitset.h
++++ b/data/bitset.h
+@@ -329,6 +329,10 @@
+   logic integer bitset_bitpos_l(integer i) = i % 64;
+
+   logic integer bitset_words_for(integer n) = (n + 63) / 64;
++
++  // VERIFY-408: two bits of one word at one place are one bit.
++  lemma bitset_one_place: \forall integer i, j;
++      0 <= i && 0 <= j && i / 64 == j / 64 && i % 64 == j % 64 ==> i == j;
+
+   predicate bitset_bit_set{L}(Bitset* bs, integer i) =
+       (bs->words[bitset_word_l(i)] & ((u64)1 << bitset_bitpos_l(i))) != 0;
+@@ -702,6 +706,8 @@
+       ensures \forall integer k;
+           0 <= k < bs->word_count && k != bitset_word_l(i)
+               ==> bs->words[k] == \old(bs->words[k]);
++      ensures others: \forall integer j; 0 <= j < bs->capacity && j != i ==>
++          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
+
+@@ -712,6 +718,9 @@
+     if (!bs || !bs->words) { return; }
+     require_msg(i < bs->capacity, "bitset_set: index out of range");
+     bs->words[bitset_word_of(i)] |= bitset_mask_of(i);
++    /*@ assert word: \forall integer b; 0 <= b < 64 && b != i % 64 ==>
++          ((bs->words[i / 64] & ((u64)1 << b)) != 0 <==>
++           (\at(bs->words[i / 64], Pre) & ((u64)1 << b)) != 0); */
+ }
+
+ /**
+@@ -742,6 +751,8 @@
+       ensures \forall integer k;
+           0 <= k < bs->word_count && k != bitset_word_l(i)
+               ==> bs->words[k] == \old(bs->words[k]);
++      ensures others: \forall integer j; 0 <= j < bs->capacity && j != i ==>
++          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
+
+@@ -752,6 +763,9 @@
+     if (!bs || !bs->words) { return; }
+     require_msg(i < bs->capacity, "bitset_clear: index out of range");
+     bs->words[bitset_word_of(i)] &= ~bitset_mask_of(i);
++    /*@ assert word: \forall integer b; 0 <= b < 64 && b != i % 64 ==>
++          ((bs->words[i / 64] & ((u64)1 << b)) != 0 <==>
++           (\at(bs->words[i / 64], Pre) & ((u64)1 << b)) != 0); */
+ }
+
+ /**
+@@ -782,6 +796,8 @@
+       ensures \forall integer k;
+           0 <= k < bs->word_count && k != bitset_word_l(i)
+               ==> bs->words[k] == \old(bs->words[k]);
++      ensures others: \forall integer j; 0 <= j < bs->capacity && j != i ==>
++          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
+
+@@ -792,6 +808,9 @@
+     if (!bs || !bs->words) { return; }
+     require_msg(i < bs->capacity, "bitset_toggle: index out of range");
+     bs->words[bitset_word_of(i)] ^= bitset_mask_of(i);
++    /*@ assert word: \forall integer b; 0 <= b < 64 && b != i % 64 ==>
++          ((bs->words[i / 64] & ((u64)1 << b)) != 0 <==>
++           (\at(bs->words[i / 64], Pre) & ((u64)1 << b)) != 0); */
+ }
+
+ /**
+@@ -855,6 +874,8 @@
+       ensures \forall integer k;
+           0 <= k < bs->word_count && k != bitset_word_l(i)
+               ==> bs->words[k] == \old(bs->words[k]);
++      ensures others: \forall integer j; 0 <= j < bs->capacity && j != i ==>
++          (bitset_bit_set(bs, j) <==> \old(bitset_bit_set(bs, j)));
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
+
+@@ -1119,6 +1140,9 @@
+       assumes bs != \null && other != \null;
+       assigns bs->words[0 .. bs->word_count - 1];
+       ensures bitset_mut(bs);
++      ensures each: \forall integer k; 0 <= k < bs->word_count ==>
++          bs->words[k] == (k < other->word_count
++              ? (\old(bs->words[k]) & other->words[k]) : 0);
+
+     complete behaviors;
+     disjoint behaviors;
+@@ -1129,6 +1153,8 @@
+     /*@ loop invariant 0 <= w <= n;
+         loop invariant \forall integer k;
+             w <= k < bs->word_count ==> bs->words[k] == \at(bs->words[k], Pre);
++        loop invariant \forall integer k; 0 <= k < w ==>
++            bs->words[k] == (\at(bs->words[k], Pre) & other->words[k]);
+         loop assigns w, bs->words[0 .. n - 1];
+         loop variant n - w;
+     */
+@@ -1173,6 +1199,9 @@
+       assigns bs->words[0 .. bs->word_count - 1];
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
++      ensures each: \forall integer j; 0 <= j < bs->capacity ==>
++          (bitset_bit_set(bs, j) <==> (\old(bitset_bit_set(bs, j)) ||
++              (bitset_word_l(j) < other->word_count && bitset_bit_set(other, j))));
+
+     complete behaviors;
+     disjoint behaviors;
+@@ -1183,6 +1212,8 @@
+     /*@ loop invariant 0 <= w <= n;
+         loop invariant \forall integer k;
+             w <= k < bs->word_count ==> bs->words[k] == \at(bs->words[k], Pre);
++        loop invariant \forall integer k; 0 <= k < w ==>
++            bs->words[k] == (\at(bs->words[k], Pre) | other->words[k]);
+         loop assigns w, bs->words[0 .. n - 1];
+         loop variant n - w;
+     */
+@@ -1223,6 +1254,9 @@
+       assigns bs->words[0 .. bs->word_count - 1];
+       ensures bitset_pad(bs);
+       ensures bitset_mut(bs);
++      ensures each: \forall integer j; 0 <= j < bs->capacity ==>
++          (bitset_bit_set(bs, j) <==> (\old(bitset_bit_set(bs, j)) <==>
++              !(bitset_word_l(j) < other->word_count && bitset_bit_set(other, j))));
+
+     complete behaviors;
+     disjoint behaviors;
+@@ -1233,6 +1267,8 @@
+     /*@ loop invariant 0 <= w <= n;
+         loop invariant \forall integer k;
+             w <= k < bs->word_count ==> bs->words[k] == \at(bs->words[k], Pre);
++        loop invariant \forall integer k; 0 <= k < w ==>
++            bs->words[k] == (\at(bs->words[k], Pre) ^ other->words[k]);
+         loop assigns w, bs->words[0 .. n - 1];
+         loop variant n - w;
+     */
+@@ -1343,6 +1379,10 @@
+     requires bs == \null || other == \null || bitset_view(other);
+     assigns \nothing;
+     ensures (bs == \null || other == \null) ==> \result == \true;
++    ensures none_shared: bs != \null && other != \null ==>
++        (\result <==> \forall integer k;
++            0 <= k < bs->word_count && k < other->word_count
++                ==> (bs->words[k] & other->words[k]) == 0);
+ */
+ static inline bool bitset_is_disjoint(borrowed(const Bitset*) bs,
+                                       borrowed(const Bitset*) other) {
