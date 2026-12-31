@@ -86874,6 +86874,7 @@ before.
 | **ID**         | VERIFY-407 |
 | **Date**       | 2026-12-31 |
 | **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-402 to VERIFY-405 and with VERIFY-406; none has run in CI. |
+| **Status update** | 2026-12-31 — Scored: B1 to B5 MATCH; B6 MISS. CLOSED: five of six ("Scored", below). The Status above is the record as committed. |
 | **Baseline**   | VERIFY-406's change, pushed with it. |
 | **Scope**      | Contracts of `data/vec/vec_impl.h`, `data/vec/vec_range.h`, `data/stack.h`, `data/deque/deque_impl.h`, `data/priority_queue.h`, `core/pool.h`, `data/range.h` and `data/stringbuf.h`, and of the two drivers that state the vector's and the deque's again: comments, no line of code. A family of five callers in `7`. The pins of nine units and four families, at every model that proves them. `tools/doc_tables.py`, and six pages. |
 | **Category**   | The author's question of 2026-12-31 on the stack's contracts; measured by VERIFY-405. |
@@ -86935,6 +86936,24 @@ these.
 
 The three programs' lines are pinned with the next push. What else the
 contracts leave unsaid is VERIFY-408's question.
+
+### Scored (2026-12-31)
+
+The push is VERIFY-406's, whose close says what it started and gave.
+
+| # | scored |
+|---|--------|
+| B1 | **MATCH.** Each line and each name: 4903 of 4994 in the vector's unit, 5153 of 5220 in the stack's, 1810 of 1822 in the deque's, 3976 of 4012 in the priority queue's, and so the other five. |
+| B2 | **MATCH.** The four as pinned, and the callers 58 of 58. |
+| B3 | **MATCH.** Each as pinned. |
+| B4 | **MATCH.** 28 units, each as pinned. |
+| B5 | **MATCH.** Eva as pinned. E-ACSL compiles twelve programs and runs each to its end, no check of theirs failing. It stops in the three, as before, at an integer of C's beside one of its own ("mkBinOp"). |
+| B6 | **MISS.** As VERIFY-406's A6 says, and VERIFY-411's close. |
+
+Five of six. What a refused call leaves is a result now, in the contracts of
+nine units, and proved in each.
+
+**Closed.**
 
 ---
 
