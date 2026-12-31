@@ -88365,3 +88365,85 @@ compares since VERIFY-414, where it masked, and the goal is proved.
 Three of the seven causes are one: a count for another unit, added up by hand
 from where it was measured. WP is asked for it from now on, before a pin moves:
 VERIFY-420's `heap-count` is the first case that does.
+
+---
+
+## VERIFY-422: Pre-registration — Which Bits and, or and xor Leave: the Clauses in the Header
+
+| Field          | Value |
+|----------------|-------|
+| **ID**         | VERIFY-422 |
+| **Date**       | 2026-12-31 |
+| **Status**     | PREDICTED. This record is committed before its change, which is pushed with the closes of VERIFY-412 to VERIFY-418 and with VERIFY-421; none has run in CI. |
+| **Baseline**   | VERIFY-421's change, pushed with it. |
+| **Scope**      | `data/bitset.h`, contracts, loop invariants and three assertions; `vmacros/vdrivers/callers_verify.h`, a caller more; the bitset's pins in `6`, `10`, `13` and of Eva's program, `callers` in `7`; `bitset.h`'s size on the Cortex-M0+; `tools/eva/eva.py` and `mdr.py`, how a pinned property is compared; six pages. No line of the library's code. |
+| **Category**   | VERIFY-417's measurement, brought in. |
+
+### What the header says now
+
+- **`bitset_and`**: each word is what both had, or zero where the other set has
+  no such word.
+- **`bitset_or`** and **`bitset_xor`**: a bit below the capacity is set if
+  either set had it, or if one of them had it and not both.
+- **`bitset_clear_padding`**, which the last two end with: every bit below the
+  capacity stays.
+
+Each speaks of what both sets held before the call, so that it is true of a set
+joined with itself as well. A program that joins two bitsets and asks for a bit
+of each goes by the contracts alone, in `7`: the eighteenth of the callers that
+VERIFY-408 wrote.
+
+### One goal left, by name
+
+WP does not know that a mask of ones has each of its bits set. The bitset's
+unit has left that open since VERIFY-020 in `bitset_clear_padding`'s first
+clause, and the new one asks the same again.
+
+**Filed by name**: VERIFY-039, Bit-level identities on the padding word
+
+| # | Goal | Units | Reading |
+|---|---|---|---|
+| 1 | `typed_cast_bitset_clear_padding_ensures_below_part1` | `frama-c-bitset` | the last word is anded with `(1 << r) - 1`, `r` the capacity modulo 64 and not 0: the ones are at the places below `r`, which are the bits below the capacity in that word, so each keeps its value, and no other word is written |
+
+CBMC checks the same of every bitset of up to 192 bits, on every push
+(`tools/cbmc/bitset.c`).
+
+### What Eva makes of it
+
+The two assertions that hand the clause from the loop to the call after it
+relate one bit to others, which Eva does not follow. It leaves them open, in
+the program that runs `or` and `xor`, at each of the ten models; WP proves
+both. Their pins are the words of Frama-C 25, which runs here. CI's 29 may put
+other parentheses around the parts of a formula, so the pins are compared
+without them from now on, for `14`'s gate and for what goes to the security
+page.
+
+### And four bytes
+
+No code changes, but its lines move, and a check that fails gives the number of
+its line. On the Cortex-M0+ one of `bitset_init`'s takes four bytes more to
+load.
+
+### Measured
+
+VERIFY-417, in CI: 269 goals in the four functions, 267 proved, those two left;
+the caller 31 of 31.
+
+### Predictions
+
+| # | prediction | falsified if | confidence |
+|---|------------|--------------|------------|
+| K1 | **`6`, `frama-c-bitset`**: 4290 of 4363, 73 left, the new name among them. | another count or name | M–H: measured for the four functions, added up for the unit; VERIFY-412's push has shown what adding up is worth |
+| K2 | **`10`, the bitset at the Cortex-M4**: the same. | another | M–H |
+| K3 | **`7`, `callers`**: 338 of 338. | one left | H: measured |
+| K4 | **`13`, the bitset**: as pinned. | a prover more or fewer | M: a new goal's provers are read from one run |
+| K5 | **`14`**: Eva's two open assertions at the ten models, and nothing else new. | another | H at the three models that run here, M–H at the other seven |
+| K6 | **All else** as VERIFY-421 says. | another outcome | H |
+
+**Not predicted**: where E-ACSL's program for the bitset stops, which did not
+finish before; the minutes.
+
+### What follows
+
+What `bitset_count` counts, and that `bitset_set_all` sets each bit: the two
+that `docs/verification.md` still names for the bitset.
