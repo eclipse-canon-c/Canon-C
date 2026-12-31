@@ -279,7 +279,7 @@ own, `algo_typed_cover.c`.
 |---------------------|------------------|------------------|---------------------------------|
 | `vec_verify.h`      | `data/vec/`      | B (confirmed)    | ✅ `vmacros/coverage/vec_cover.c` (landed, 98.1%, 157/160 since VERIFY-062, 155/158 before, MCDC-010) |
 | `deque_verify.h`    | `data/deque/`    | B (confirmed)    | ✅ `vmacros/coverage/deque_cover.c` (landed, 100%, 82/82, MCDC-011) |
-| `bitset_verify.h`   | `data/bitset.h`  | **Interposition** — see below | — not a cover TU; `bitset.h` is measured directly (138/138 since VERIFY-402, MCDC-012) |
+| `bitset_verify.h`   | `data/bitset.h`  | **Interposition** — see below | — not a cover TU; `bitset.h` is measured directly (144/144 since VERIFY-403, MCDC-012) |
 | `vec_range_verify.h` | `data/vec/vec_range.h` | B, in-place under `-CC` | ✅ `vmacros/coverage/vec_range_cover.c` (90.5%, 38/42, MCDC-017) |
 | `vec_fmt_verify.h`  | `data/vec/vec_fmt.h` | B, in-place under `-CC` | ✅ `vmacros/coverage/vec_fmt_cover.c` (100%, 26/26, MCDC-018) |
 | `stack_verify.h`    | `data/stack.h`   | B, in-place under `-CC` | ✅ `vmacros/coverage/stack_cover.c` (5/6, MCDC-019; the miss is dead) |

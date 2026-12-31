@@ -123,6 +123,7 @@ static void test_empty_is_null_state(void)
     EXPECT(deque_int_remaining(&d) == 0);
     EXPECT(deque_int_is_empty(&d));
     EXPECT(deque_int_is_full(&d));  /* NULL guard: is_full returns true on NULL */
+    EXPECT(d.head == 0 && d.tail == 0);
 }
 
 /* ── NULL-safe queries ───────────────────────────────────────────────────── */
@@ -748,6 +749,26 @@ static void test_wraparound_push_back_pop_front(void)
     EXPECT(deque_int_is_empty(&d));
 }
 
+/* The last of a full deque lies at the buffer's end, where the next push goes to
+ * its start; and a push that has room, like a pop, says true. */
+static void test_the_back_at_the_end(void)
+{
+    int       buf[3];
+    int       out = 0;
+    deque_int d;
+    deque_int_init(&d, buf, 3);
+    EXPECT(result__Bool_Error_unwrap(deque_int_push_back(&d, 1)));
+    EXPECT(result__Bool_Error_unwrap(deque_int_push_back(&d, 2)));
+    EXPECT(result__Bool_Error_unwrap(deque_int_push_back(&d, 3)));
+    EXPECT(deque_int_peek_back(&d, &out) && out == 3);
+    EXPECT(result__Bool_Error_unwrap(deque_int_pop_back(&d, &out)) && out == 3);
+    EXPECT(result__Bool_Error_unwrap(deque_int_push_front(&d, 0)));
+    EXPECT(deque_int_peek_front(&d, &out) && out == 0);
+    EXPECT(deque_int_peek_back(&d, &out) && out == 2);
+    EXPECT(result__Bool_Error_unwrap(deque_int_pop_front(&d, &out)) && out == 0);
+    EXPECT(deque_int_peek_front(&d, &out) && out == 1);
+}
+
 static void test_wraparound_push_front_pop_back(void)
 {
     int buf[4];
@@ -1084,6 +1105,10 @@ static void test_contracts_fire(void)
     EXPECT_FIRES(deque_int_init(&d, FIRES_NULL(int*), 1u),       "deque_int_init: buffer cannot be NULL");
     EXPECT_FIRES(deque_int_init(&d, buf, FIRES_ZERO),            "deque_int_init: capacity must be > 0");
     EXPECT_FIRES(deque_int_init(&d, buf, FIRES_ZERO - 1u),       "deque_int_init: capacity exceeds CANON_DEQUE_MAX_CAPACITY");
+    EXPECT_FIRES(deque_int_init(&d, buf, (CANON_DEQUE_MAX_CAPACITY / sizeof(int)) + 1u),
+                 "deque_int_init: capacity exceeds CANON_DEQUE_MAX_CAPACITY");
+    EXPECT_SILENT(deque_int_init(&d, buf, CANON_DEQUE_MAX_CAPACITY / sizeof(int)));      /* the most */
+    EXPECT(deque_int_capacity(&d) == (CANON_DEQUE_MAX_CAPACITY / sizeof(int)));
     none = deque_int_empty();
     deque_int_init(&d, buf, 1u);
     EXPECT(deque_int_try_push_back(&d, 7));
@@ -1172,6 +1197,7 @@ int main(void)
 
     /* ring buffer wrap-around */
     test_wraparound_push_back_pop_front();
+    test_the_back_at_the_end();
     test_wraparound_push_front_pop_back();
 
     /* sliding window pattern */

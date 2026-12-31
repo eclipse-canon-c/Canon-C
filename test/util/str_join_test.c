@@ -446,6 +446,90 @@ TEST(alloc_join_lengths_that_wrap) {
 #endif
 
 /* =========================================================================
+ * Buffers of every size, and texts at every place (VERIFY-403)
+ * ====================================================================== */
+
+TEST(join_each_size) {
+    static const char* const texts[3] = { "ab", "", "c" };
+    str_t views[3];
+    usize i;
+    usize size;
+    for (i = 0; i < 3u; i++) { views[i] = str_from_cstr(texts[i]); }
+    for (size = 1; size <= 12u; size++) {
+        const char* const want = (size > 7u) ? "ab, , c" : "";
+        char one[14];
+        char two[14];
+        memset(one, '#', sizeof(one));
+        memset(two, '#', sizeof(two));
+        EXPECT(cstr_join(one, size, texts, 3, ", ") == (size > 7u));
+        EXPECT(str_join(two, size, views, 3, str_from_cstr(", ")) == (size > 7u));
+        EXPECT(strcmp(one, want) == 0 && strcmp(two, want) == 0);
+        for (i = size; i < sizeof(one); i++) { EXPECT(one[i] == '#' && two[i] == '#'); }
+    }
+}
+
+/* No parts: "", and no array is asked for. */
+TEST(join_no_array) {
+    char buf[4] = "xyz";
+    option_charp made;
+    EXPECT(cstr_join(buf, sizeof(buf), NULL, 0, ",") && buf[0] == '\0');
+    buf[0] = 'x';
+    EXPECT(str_join(buf, sizeof(buf), NULL, 0, str_from_cstr(",")) && buf[0] == '\0');
+    made = cstr_alloc_join(NULL, 0, ",");
+    EXPECT(option_charp_is_some(made) && cstr_equal(option_charp_unwrap_or(made, NULL), ""));
+    cstr_free(option_charp_unwrap_or(made, NULL));
+}
+
+/* A part or the separator, "p", at each place of a buffer whose bytes 8 to 11
+ * are dest: refused where it or its '\0' is one of them, a view where its two
+ * bytes are; anywhere else joined. */
+TEST(join_anywhere) {
+    static char area[24];
+    static const char* texts[2];
+    static str_t views[2];
+    static const char* sep;
+    static usize at;
+    static int part;
+    for (at = 0; at <= 22u; at++) {
+        const bool apart = (at < 7u) || (at > 11u);
+        for (part = 0; part < 3; part++) {                      /* 2: the separator */
+            sep = (part == 2) ? &area[at] : "s";
+            memset(area, '#', sizeof(area));
+            area[at] = 'p';
+            area[at + 1u] = '\0';
+            texts[0] = (part == 0) ? &area[at] : "q";
+            texts[1] = (part == 1) ? &area[at] : "r";
+            if (apart) {
+                EXPECT(cstr_join(&area[8], 4, texts, 2, sep));
+                EXPECT(memcmp(&area[8], (part == 0) ? "psr" : ((part == 1) ? "qsp" : "qpr"), 4) == 0);
+            } else {
+                EXPECT_FIRES((void)cstr_join(&area[8], 4, texts, 2, sep),
+                             (part == 2) ? "cstr_join: sep lies in dest" : "cstr_join: a part lies in dest");
+            }
+        }
+        memset(area, '#', sizeof(area));
+        area[at] = 'p';
+        views[0] = str_from(&area[at], 2);
+        views[1] = str_from_cstr("");
+        if (apart) {
+            EXPECT(str_join(&area[8], 4, views, 1, str_empty()));
+            EXPECT(memcmp(&area[8], "p#", 3) == 0);
+        } else {
+            EXPECT_FIRES((void)str_join(&area[8], 4, views, 1, str_empty()), "str_join: a part lies in dest");
+        }
+        memset(area, '#', sizeof(area));
+        area[at] = 'p';
+        views[0] = str_from_cstr("");
+        if (apart) {
+            EXPECT(str_join(&area[8], 4, views, 2, str_from(&area[at], 2)));
+            EXPECT(memcmp(&area[8], "p#", 3) == 0);
+        } else {
+            EXPECT_FIRES((void)str_join(&area[8], 4, views, 2, str_from(&area[at], 2)), "str_join: sep lies in dest");
+        }
+    }
+}
+
+/* =========================================================================
  * Entry points
  * ====================================================================== */
 
@@ -549,6 +633,9 @@ int main(void) {
     RUN(views_no_wrap);
     RUN(join_long_separator);
     RUN(join_from_dest_refused);
+    RUN(join_each_size);
+    RUN(join_no_array);
+    RUN(join_anywhere);
 #ifdef LENGTHS_CAN_WRAP
     RUN(alloc_join_lengths_that_wrap);
 #endif

@@ -838,6 +838,13 @@ static void test_bytes_get_null_b_returns_empty(void)
     EXPECT(cb.len == 0);
 }
 
+static void test_slice_get_null_b_returns_empty(void)
+{
+    slice_int v = borrowed_slice_int_get(NULL);
+    EXPECT(v.ptr == NULL);
+    EXPECT(v.len == 0);
+}
+
 #endif /* CANON_NO_REQUIRE */
 
 /* ============================================================================
@@ -2060,6 +2067,7 @@ int main(void)
     test_ptr_get_null_b_returns_null();
     test_str_get_null_b_returns_empty();
     test_bytes_get_null_b_returns_empty();
+    test_slice_get_null_b_returns_empty();
 #endif
 
 #ifdef CANON_LIFETIME_DEBUG

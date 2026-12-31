@@ -222,6 +222,31 @@ static void test_single_element(void)
     EXPECT( ALGO_ALL_TYPED(neg, 1, int, pred_negative, NULL));
 }
 
+static bool pred_byte_one(const void* elem, void* ctx)
+{
+    (void)ctx;
+    return *(const u8*)elem == 1u;
+}
+
+/* Every array of one to six bytes, each 0, 1 or 2. The function is given all but
+ * the last, which it must leave alone: its answer is what a plain loop says. */
+static void test_every_small_array(void)
+{
+    usize arrays = 3u;
+    for (usize len = 0u; len <= 5u; len++) {
+        for (usize n = 0u; n < arrays; n++) {
+            u8    a[6] = {0u};
+            usize rest = n;
+            for (usize i = 0u; i <= len; i++) { a[i] = (u8)(rest % 3u); rest /= 3u; }
+            usize ones = 0u;
+            for (usize i = 0u; i < len; i++) { ones += (a[i] == 1u) ? 1u : 0u; }
+            EXPECT(algo_any(a, len, 1u, pred_byte_one, NULL) == (ones > 0u));
+            EXPECT(algo_all(a, len, 1u, pred_byte_one, NULL) == (ones == len));
+        }
+        arrays *= 3u;
+    }
+}
+
 /* ── test_all_match ──────────────────────────────────────────────────────── */
 static void test_all_match(void)
 {
@@ -478,6 +503,7 @@ int main(void)
 
     test_empty_sequence();
     test_single_element();
+    test_every_small_array();
     test_all_match();
     test_none_match();
     test_mixed();

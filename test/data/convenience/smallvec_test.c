@@ -427,6 +427,96 @@ static void test_extend(void)
     smallvec_int_free(&v);
 }
 
+/* A thousand steps, items put in at any place, taken out of any, and added by the
+ * few, in no order: after each the vector is what an array beside it is. */
+static void test_against_an_array(void)
+{
+    enum { MOST = 8 };      /* four in the vector itself, and as many again once it has a buffer */
+    static const int few[3] = {-1, -2, -3};
+    int   want[MOST];
+    int   out = 0;
+    usize n   = 0u;
+    u32   x   = 3u;
+    smallvec_int v = smallvec_int_init();
+    for (int step = 0; step < 1000; step++) {
+        x = (x * 1103515245u) + 12345u;
+        const usize at   = (usize)(x >> 20) % (n + 1u);       /* 0 to n */
+        const usize some = (usize)((x >> 8) & 3u);            /* 0 to 3 */
+        switch ((x >> 16) % 5u) {
+        case 0u:
+            if (n == MOST) { break; }
+            EXPECT(smallvec_int_push(&v, step));
+            want[n++] = step;
+            break;
+        case 1u:
+            if (n == MOST) { break; }
+            EXPECT(smallvec_int_insert(&v, at, step));
+            for (usize i = n; i > at; i--) { want[i] = want[i - 1u]; }
+            want[at] = step;
+            n++;
+            break;
+        case 2u:
+            EXPECT(smallvec_int_remove(&v, at, &out) == (at < n));
+            if (at == n) { break; }
+            EXPECT(out == want[at]);
+            for (usize i = at; (i + 1u) < n; i++) { want[i] = want[i + 1u]; }
+            n--;
+            break;
+        case 3u:
+            if ((n + some) > MOST) { break; }
+            EXPECT(smallvec_int_extend(&v, few, some));
+            for (usize i = 0u; i < some; i++) { want[n++] = few[i]; }
+            break;
+        default:
+            EXPECT(smallvec_int_pop(&v, &out) == (n > 0u));
+            if (n > 0u) { EXPECT(out == want[--n]); }
+            break;
+        }
+        EXPECT(smallvec_int_len(&v) == n);
+        for (usize i = 0u; i < n; i++) { EXPECT(smallvec_int_get(&v, i, &out) && out == want[i]); }
+        const int* const first = smallvec_int_first(&v);
+        const int* const last  = smallvec_int_last(&v);
+        EXPECT((first != NULL) == (n > 0u) && (last != NULL) == (n > 0u));
+        if ((n > 0u) && (first != NULL) && (last != NULL)) {
+            EXPECT(*first == want[0] && *last == want[n - 1u]);
+        }
+    }
+    smallvec_int_free(&v);
+}
+
+/* A buffer that is not to be had: here an arena with no room for one. What does
+ * not fit in the vector itself is refused, and what is in it stays. */
+static void test_no_room_to_spill(void)
+{
+    static const int few[2] = {8, 9};
+    u8    little[4u * sizeof(int)];
+    Arena arena;
+    arena_init(&arena, little, sizeof(little));
+    smallvec_int v = smallvec_int_init_arena(&arena);
+    for (int i = 0; i < 4; i++) { EXPECT(smallvec_int_push(&v, i)); }
+    EXPECT(!smallvec_int_push(&v, 9) && !smallvec_int_insert(&v, 2, 9) && !smallvec_int_extend(&v, few, 2));
+    EXPECT(smallvec_int_len(&v) == 4u && smallvec_int_using_inline(&v));
+    for (usize i = 0u; i < 4u; i++) {
+        int x = -1;
+        EXPECT(smallvec_int_get(&v, i, &x) && x == (int)i);
+    }
+}
+
+/* More at once than twice the room: the buffer is as large as is needed. */
+static void test_extend_by_many(void)
+{
+    int many[20];
+    smallvec_int v = smallvec_int_init();
+    for (int i = 0; i < 20; i++) { many[i] = i + 1; }
+    EXPECT(smallvec_int_push(&v, 0) && smallvec_int_extend(&v, many, 20));
+    EXPECT(smallvec_int_len(&v) == 21u && smallvec_int_capacity(&v) >= 21u);
+    for (usize i = 0u; i < 21u; i++) {
+        int x = -1;
+        EXPECT(smallvec_int_get(&v, i, &x) && x == (int)i);
+    }
+    smallvec_int_free(&v);
+}
+
 /* ── VERIFY-382: extend refuses a count that no array has ────────────────── */
 /* len + count, or its bytes, would pass usize and wrap: a small buffer, or
  * none, for a large count. dynvec's extend refuses it since VERIFY-053. */
@@ -804,6 +894,9 @@ int main(void)
     test_insert();
     test_remove();
     test_extend();
+    test_against_an_array();
+    test_no_room_to_spill();
+    test_extend_by_many();
     test_extend_count_refused();
     test_clear();
     test_free();

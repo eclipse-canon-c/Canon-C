@@ -5986,7 +5986,7 @@ it is wired as `.github/workflows/f4-control.yml`
 | **Frama-C version**    | 29.0 (Copper)                                   |
 | **WP flags**           | `-wp -wp-rte -wp-split -wp-timeout 120 -wp-model Typed+Cast` |
 | **CI enforcement**     | Yes — pinned `4845 / 5008` + zero Failed/Invalid/Stepout + exact count 163 + by-name roll-call over all 163 (set equality, both directions). **Gate wired at CI #1285**: until then the step computed the verdict but could not fail the build (VERIFY-020 reading note). |
-| **MC/DC coverage**     | 100% (138/138 condition outcomes since VERIFY-402; 97.1%, 134/138, before — see MCDC-012) |
+| **MC/DC coverage**     | 100% (144/144 condition outcomes since VERIFY-403; 138/138 with VERIFY-402; 97.1%, 134/138, before — see MCDC-012) |
 | **CI artifact**        | `wp-proof-bitset` (full per-goal breakdown)     |
 | **Job runtime**        | ~2h50m                                          |
 
@@ -6943,7 +6943,7 @@ discipline) recorded for deque.
 | fold | 2 | 49/51 | the accumulator: what the step makes of each element in turn; and where a fold that can fail stops | 14/14 |
 | map | 4 | 113/117 | the whole result: element i is what the mapping makes of element i | 4/4 |
 | reverse | 4 | 177/178 | the whole result: element i after is element len - 1 - i before; and whether an array is a palindrome | 12/12 |
-| search | 11 | 278/281 | the answers: the bounds, the match, the range of equal elements | 20/20 |
+| search | 11 | 278/281 | the answers: the bounds, the match, the range of equal elements | 22/22 |
 | sort | 8 | 845/848 | the array in order, no element after the next, with the elements it had, each as many times; not that equal ones keep their order; and whether an array is sorted | 40/40 |
 | unique | 2 | 106/107 | how many elements it keeps, each a copy of an input element at its own index or a later one; not which | 8/8 |
 

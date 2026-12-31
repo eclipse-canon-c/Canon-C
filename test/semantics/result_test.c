@@ -444,6 +444,25 @@ static void test_eq_reflexive(void)
     EXPECT(result_int_MyError_eq(a, a, int_eq, err_eq));
 }
 
+/* Two values are compared as values and two errors as errors, each by its own
+ * function; and a value is no error's equal, though both be the same number. */
+static bool int_always(int a, int b)         { (void)a; (void)b; return true; }
+static bool int_never(int a, int b)          { (void)a; (void)b; return false; }
+static bool err_always(MyError a, MyError b) { (void)a; (void)b; return true; }
+static bool err_never(MyError a, MyError b)  { (void)a; (void)b; return false; }
+
+static void test_eq_asks_the_right_one(void)
+{
+    const result_int_MyError ok  = result_int_MyError_ok(1);
+    const result_int_MyError err = result_int_MyError_err((MyError)1);
+    EXPECT(result_int_MyError_eq(ok, ok, int_always, err_never));
+    EXPECT(!result_int_MyError_eq(ok, ok, int_never, err_always));
+    EXPECT(result_int_MyError_eq(err, err, int_never, err_always));
+    EXPECT(!result_int_MyError_eq(err, err, int_always, err_never));
+    EXPECT(!result_int_MyError_eq(ok, err, int_always, err_always));
+    EXPECT(!result_int_MyError_eq(err, ok, int_always, err_always));
+}
+
 /* ── TRY macro ───────────────────────────────────────────────────────────── */
 
 static void test_try_both_ok(void)
@@ -686,6 +705,7 @@ int main(void)
     test_eq_both_err_unequal();
     test_eq_ok_vs_err();
     test_eq_reflexive();
+    test_eq_asks_the_right_one();
 
     /* TRY */
     test_try_both_ok();

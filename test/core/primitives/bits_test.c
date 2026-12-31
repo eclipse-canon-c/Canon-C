@@ -370,6 +370,8 @@ TEST(bits_next_power_of_two_op) {
     EXPECT(bits_next_power_of_two(32ULL)   == 32ULL);
     EXPECT(bits_next_power_of_two(1000ULL) == 1024ULL);
 
+    EXPECT(bits_next_power_of_two(1ULL << 63) == (1ULL << 63));
+
     /* Overflow: values > 2^63 -> 0 */
     EXPECT(bits_next_power_of_two((1ULL << 63) + 1ULL) == 0ULL);
     EXPECT(bits_next_power_of_two(~0ULL) == 0ULL);

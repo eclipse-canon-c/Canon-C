@@ -242,6 +242,22 @@ TEST(to_cstr_empty) {
     EXPECT(strcmp(buf, "") == 0);
 }
 
+TEST(to_cstr_each_size) {
+    static const char text[] = "abcd";
+    usize len;
+    usize size;
+    for (len = 0; len <= 4u; len++) {
+        for (size = 0; size <= 6u; size++) {
+            char buf[8] = "#######";
+            const bool fits = len < size;
+            EXPECT(str_to_cstr(buf, size, str_take(S(text), len)) == fits);
+            EXPECT(memcmp(buf, fits ? text : "#######", len) == 0);
+            EXPECT(buf[len] == (fits ? '\0' : '#'));
+            EXPECT(strcmp(&buf[len + 1u], &"#######"[len + 1u]) == 0);
+        }
+    }
+}
+
 /* =========================================================================
  * Struct size
  * ====================================================================== */
@@ -343,6 +359,7 @@ int main(void) {
     RUN(to_cstr_part);
     RUN(to_cstr_too_small);
     RUN(to_cstr_empty);
+    RUN(to_cstr_each_size);
 
     /* str_t */
     RUN(struct_size);

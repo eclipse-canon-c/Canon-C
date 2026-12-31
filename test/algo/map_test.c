@@ -270,6 +270,38 @@ static void test_single_element(void)
     EXPECT(in_arr[0] == 4);
 }
 
+static void fn_byte_up(void* out, const void* in, void* ctx)
+{
+    (void)ctx;
+    *(u8*)out = (u8)(*(const u8*)in + 5u);
+}
+
+static void fn_byte_down(void* elem, void* ctx)
+{
+    (void)ctx;
+    *(u8*)elem = (u8)(*(const u8*)elem - 5u);
+}
+
+/* Every array of one to six bytes, each 0, 1 or 2. The function is given all but
+ * the last, which it must leave alone: its answer is what a plain loop says. */
+static void test_every_small_array(void)
+{
+    usize arrays = 3u;
+    for (usize len = 0u; len <= 5u; len++) {
+        for (usize n = 0u; n < arrays; n++) {
+            u8    a[6] = {0u};
+            usize rest = n;
+            for (usize i = 0u; i <= len; i++) { a[i] = (u8)(rest % 3u); rest /= 3u; }
+            u8 out[6] = {9u, 9u, 9u, 9u, 9u, 9u};
+            algo_map(out, a, len, 1u, 1u, fn_byte_up, NULL);
+            for (usize i = 0u; i < 6u; i++) { EXPECT(out[i] == ((i < len) ? (a[i] + 5u) : 9u)); }
+            algo_map_inplace(out, len, 1u, fn_byte_down, NULL);
+            for (usize i = 0u; i < 6u; i++) { EXPECT(out[i] == ((i < len) ? a[i] : 9u)); }
+        }
+        arrays *= 3u;
+    }
+}
+
 /* ── test_multiple_elements ──────────────────────────────────────────────── */
 static void test_multiple_elements(void)
 {
@@ -634,6 +666,7 @@ int main(void)
 
     test_empty_sequence();
     test_single_element();
+    test_every_small_array();
     test_multiple_elements();
     test_inplace_transform();
     test_typed_macro();

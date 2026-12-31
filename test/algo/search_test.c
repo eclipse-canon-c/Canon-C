@@ -259,6 +259,45 @@ static void test_single_element(void)
     EXPECT(range[0] == 1 && range[1] == 1);
 }
 
+static int cmp_byte(const void* a, const void* b, void* ctx)
+{
+    (void)ctx;
+    return (int)*(const u8*)a - (int)*(const u8*)b;
+}
+
+/* Every array of one to six bytes, each 0, 1 or 2. The function is given all but
+ * the last, which it must leave alone: its answer is what a plain loop says. */
+static void test_every_small_array(void)
+{
+    usize arrays = 3u;
+    for (usize len = 0u; len <= 5u; len++) {
+        for (usize n = 0u; n < arrays; n++) {
+            u8    a[6] = {0u};
+            usize rest = n;
+            for (usize i = 0u; i <= len; i++) { a[i] = (u8)(rest % 3u); rest /= 3u; }
+            bool sorted = true;
+            for (usize i = 1u; i < len; i++) { sorted = sorted && (a[i - 1u] <= a[i]); }
+            for (u8 key = 0u; sorted && (key <= 3u); key++) {
+                usize below    = 0u;
+                usize upto     = 0u;
+                usize range[2] = {99u, 99u};
+                const option_usize at = algo_find_sorted(a, len, 1u, &key, cmp_byte, NULL);
+                for (usize i = 0u; i < len; i++) {
+                    below += (a[i] <  key) ? 1u : 0u;
+                    upto  += (a[i] <= key) ? 1u : 0u;
+                }
+                algo_equal_range(a, len, 1u, &key, cmp_byte, NULL, range);
+                EXPECT(range[0] == below && range[1] == upto);
+                EXPECT(algo_lower_bound(a, len, 1u, &key, cmp_byte, NULL) == below);
+                EXPECT(algo_upper_bound(a, len, 1u, &key, cmp_byte, NULL) == upto);
+                EXPECT(algo_binary_search(a, len, 1u, &key, cmp_byte, NULL) == (below < upto));
+                EXPECT(option_usize_unwrap_or(at, 99u) == ((below < upto) ? below : 99u));
+            }
+        }
+        arrays *= 3u;
+    }
+}
+
 /* ── test_key_present_once ───────────────────────────────────────────────── */
 static void test_key_present_once(void)
 {
@@ -602,6 +641,7 @@ int main(void)
     test_empty();
     test_null_and_empty();
     test_single_element();
+    test_every_small_array();
     test_key_present_once();
     test_key_present_multiple();
     test_key_absent();

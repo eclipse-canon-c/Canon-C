@@ -227,6 +227,37 @@ static void test_zero_cap(void)
     EXPECT(out[0] == 99);
 }
 
+static bool pred_byte_set(const void* elem, void* ctx)
+{
+    (void)ctx;
+    return *(const u8*)elem != 0u;
+}
+
+/* Every array of one to six bytes, each 0, 1 or 2. The function is given all but
+ * the last, which it must leave alone: its answer is what a plain loop says. */
+static void test_every_small_array(void)
+{
+    usize arrays = 3u;
+    for (usize len = 0u; len <= 5u; len++) {
+        for (usize n = 0u; n < arrays; n++) {
+            u8    a[6] = {0u};
+            usize rest = n;
+            for (usize i = 0u; i <= len; i++) { a[i] = (u8)(rest % 3u); rest /= 3u; }
+            for (usize cap = 0u; cap <= len; cap++) {
+                u8    out[6] = {9u, 9u, 9u, 9u, 9u, 9u};
+                usize kept   = 0u;
+                const usize wrote = algo_filter(out, cap, a, len, 1u, pred_byte_set, NULL);
+                for (usize i = 0u; (i < len) && (kept < cap); i++) {
+                    if (a[i] != 0u) { EXPECT(out[kept] == a[i]); kept++; }
+                }
+                EXPECT(wrote == kept);
+                for (usize i = kept; i < 6u; i++) { EXPECT(out[i] == 9u); }
+            }
+        }
+        arrays *= 3u;
+    }
+}
+
 /* ── test_all_match ──────────────────────────────────────────────────────── */
 static void test_all_match(void)
 {
@@ -563,6 +594,7 @@ int main(void)
 
     test_empty_input();
     test_zero_cap();
+    test_every_small_array();
     test_all_match();
     test_none_match();
     test_mixed();

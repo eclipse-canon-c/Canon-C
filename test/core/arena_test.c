@@ -544,6 +544,50 @@ static void test_alloc_size_that_wraps(void)
     EXPECT(arena_used(&g_arena) == used);
 }
 
+/* What an arena has used is what was asked of it and what went to alignment,
+ * which is counted until it is reset; and an aligned block is taken off what is
+ * left as any other. */
+static void test_padding_is_counted(void)
+{
+    const u8* p;
+    const u8* q;
+    setup();
+    EXPECT(g_arena.padding_accum == 0u);
+    EXPECT(arena_alloc(&g_arena, 1) != NULL);
+    EXPECT(arena_alloc(&g_arena, 8) != NULL);
+    EXPECT(g_arena.padding_accum > 0u);
+    EXPECT(arena_used(&g_arena) == 1u + 8u + g_arena.padding_accum);
+    arena_reset(&g_arena);
+    EXPECT(g_arena.padding_accum == 0u);
+
+    EXPECT(arena_alloc_aligned(&g_arena, 1, 8) != NULL);
+    p = (const u8*)arena_alloc_aligned(&g_arena, 8, 8);
+    q = (const u8*)arena_alloc_aligned(&g_arena, 8, 8);
+    EXPECT(p != NULL && q != NULL && q - p >= 8);
+    EXPECT(g_arena.padding_accum > 0u);
+    EXPECT(arena_used(&g_arena) == 1u + 8u + 8u + g_arena.padding_accum);
+    arena_reset_secure(&g_arena);
+    EXPECT(g_arena.padding_accum == 0u);
+}
+
+/* All that is left, to the last byte, and an arena of one byte. */
+static void test_alloc_aligned_the_last_byte(void)
+{
+    static u8 buf[8];
+    Arena     a;
+    arena_init(&a, buf, sizeof buf);
+    EXPECT(arena_alloc_aligned(&a, 9, 1) == NULL);
+    EXPECT(arena_alloc_aligned(&a, 8, 1) == buf);
+    EXPECT(arena_remaining(&a) == 0u);
+    arena_init(&a, buf, 1);
+    EXPECT(arena_alloc_aligned(&a, 1, 1) == buf);
+    buf[0] = 0xFF;
+    arena_reset_secure(&a);                  /* the one byte that was used */
+    EXPECT(buf[0] == 0u && arena_used(&a) == 0u);
+    arena_reset_to(&a, arena_mark(&a));      /* to where it is */
+    EXPECT(arena_used(&a) == 0u);
+}
+
 static void test_arena_free_bytes(void)
 {
     setup();
@@ -653,6 +697,9 @@ static void test_alloc_array_macro_overflow_returns_null(void)
     EXPECT(arr == NULL);
     EXPECT(arena_used(&g_arena) == used_before);   /* guard short-circuited */
     EXPECT(g_arena.alloc_count  == count_before);  /* arena_alloc never ran */
+    arr = arena_alloc_array(&g_arena, i32, big + 1u);      /* 4 bytes, had it wrapped */
+    EXPECT(arr == NULL);
+    EXPECT(arena_used(&g_arena) == used_before);
 }
 
 static void test_alloc_array_zero_macro_overflow_returns_null(void)
@@ -666,6 +713,9 @@ static void test_alloc_array_zero_macro_overflow_returns_null(void)
     EXPECT(arr == NULL);
     EXPECT(arena_used(&g_arena) == used_before);
     EXPECT(g_arena.alloc_count  == count_before);
+    arr = arena_alloc_array_zero(&g_arena, i32, big + 1u);      /* 4 bytes, had it wrapped */
+    EXPECT(arr == NULL);
+    EXPECT(arena_used(&g_arena) == used_before);
 }
 
 /* Boundary: the LARGEST count that passes the guard. The multiply does
@@ -971,6 +1021,8 @@ int main(void)
     test_arena_cbytes_accessors();
     test_arena_buffer_bytes();
     test_alloc_size_that_wraps();
+    test_padding_is_counted();
+    test_alloc_aligned_the_last_byte();
     test_arena_free_bytes();
     test_arena_free_bytes_when_full();
     test_free_bytes_when_exhausted();

@@ -42,7 +42,8 @@
  *   unreachable_msg()— fires with correct message
  *   panic()          — always fires, correct message
  *   contract_set_handler() — custom handler is called; NULL restores default
- *   the default handler    — ends in abort(), and so does a handler that returns
+ *   the default handler    — ends in abort(), and so does a handler that returns;
+ *                      and it prints where, what and why
  *   static_require() — compile-time; tested via static_require(1 == 1, ...)
  *
  * Portability note
@@ -52,12 +53,20 @@
  *   static helper functions below.
  */
 
+#include <stdio.h>
+
+/* contract.h's stderr, and the tests' own: the C library's, or the stream that a
+ * test puts in its place, to see what the default handler prints. */
+static FILE* g_err = NULL;
+static FILE* err_stream(void) { return (g_err != NULL) ? g_err : stderr; }
+#undef stderr
+#define stderr err_stream()
+
 /* Must be defined in exactly one TU before including contract.h */
 #define CANON_CONTRACT_IMPL
 #include "contract.h"
 
 #include <setjmp.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -486,6 +495,36 @@ static void test_ends_in_abort(void) {
 
     contract_set_handler(_capture_handler);
 }
+
+/* What the default handler prints with this message, or with none. The pointer is
+ * static: longjmp() comes back here from the handler. */
+static const char* handler_text(const char* const msg) {
+    static char  text[2048];
+    static FILE* f;
+    size_t n;
+    f = tmpfile();
+    if (f == NULL) { return "no file"; }
+    g_err = f;
+    ABORTS(contract_default_handler("a_file.c", 7, "a_function", "x > 0", msg));
+    g_err = NULL;
+    rewind(f);
+    n = fread(text, 1, sizeof(text) - 1u, f);
+    text[n] = '\0';
+    (void)fclose(f);
+    return text;
+}
+
+static void test_default_handler_text(void) {
+    const char* said = handler_text("a message");
+    EXPECT(strstr(said, "CONTRACT VIOLATION\n") != NULL);
+    EXPECT(strstr(said, "Location:   a_file.c:7\n") != NULL);
+    EXPECT(strstr(said, "Function:   a_function\n") != NULL);
+    EXPECT(strstr(said, "Condition:  x > 0\n") != NULL);
+    EXPECT(strstr(said, "Message:    a message\n") != NULL);
+    said = handler_text(NULL);
+    EXPECT(strstr(said, "Condition:  x > 0\n") != NULL);
+    EXPECT(strstr(said, "Message") == NULL);
+}
 #endif
 
 /* =========================================================================
@@ -593,6 +632,7 @@ int main(void) {
     test_set_handler();
 #if defined(__unix__) || defined(__APPLE__)
     test_ends_in_abort();
+    test_default_handler_text();
 #endif
     test_diagnostic_fields();
     test_static_require();

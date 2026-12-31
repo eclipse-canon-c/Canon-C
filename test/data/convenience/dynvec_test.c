@@ -367,6 +367,63 @@ static void test_extend(void)
     dynvec_int_free(&v);
 }
 
+/* A thousand steps, items put in at any place, taken out of any, and added by the
+ * few, in no order: after each the vector is what an array beside it is. */
+static void test_against_an_array(void)
+{
+    enum { MOST = 64 };
+    static const int few[3] = {-1, -2, -3};
+    int   want[MOST];
+    int   out = 0;
+    usize n   = 0u;
+    u32   x   = 3u;
+    dynvec_int v = dynvec_int_init();
+    for (int step = 0; step < 1000; step++) {
+        x = (x * 1103515245u) + 12345u;
+        const usize at   = (usize)(x >> 20) % (n + 1u);       /* 0 to n */
+        const usize some = (usize)((x >> 8) & 3u);            /* 0 to 3 */
+        switch ((x >> 16) % 5u) {
+        case 0u:
+            if (n == MOST) { break; }
+            EXPECT(dynvec_int_push(&v, step));
+            want[n++] = step;
+            break;
+        case 1u:
+            if (n == MOST) { break; }
+            EXPECT(dynvec_int_insert(&v, at, step));
+            for (usize i = n; i > at; i--) { want[i] = want[i - 1u]; }
+            want[at] = step;
+            n++;
+            break;
+        case 2u:
+            EXPECT(dynvec_int_remove(&v, at, &out) == (at < n));
+            if (at == n) { break; }
+            EXPECT(out == want[at]);
+            for (usize i = at; (i + 1u) < n; i++) { want[i] = want[i + 1u]; }
+            n--;
+            break;
+        case 3u:
+            if ((n + some) > MOST) { break; }
+            EXPECT(dynvec_int_extend(&v, few, some));
+            for (usize i = 0u; i < some; i++) { want[n++] = few[i]; }
+            break;
+        default:
+            EXPECT(dynvec_int_pop(&v, &out) == (n > 0u));
+            if (n > 0u) { EXPECT(out == want[--n]); }
+            break;
+        }
+        EXPECT(dynvec_int_len(&v) == n);
+        for (usize i = 0u; i < n; i++) { EXPECT(dynvec_int_get(&v, i, &out) && out == want[i]); }
+        const int* const first = dynvec_int_first(&v);
+        const int* const last  = dynvec_int_last(&v);
+        EXPECT((first != NULL) == (n > 0u) && (last != NULL) == (n > 0u));
+        if ((n > 0u) && (first != NULL) && (last != NULL)) {
+            EXPECT(*first == want[0] && *last == want[n - 1u]);
+        }
+    }
+    dynvec_int_free(&v);
+}
+
 /* ── reserve ─────────────────────────────────────────────────────────────── */
 static void test_reserve(void)
 {
@@ -637,6 +694,54 @@ static void test_growth_takes_what_there_is(void)
     dynvec_int_free(&v);
 }
 
+/* ── VERIFY-403: a full vector, with no memory and then with it ─────────── */
+/* What does not fit is refused, and nothing is lost by the refusal; with memory
+ * an insert into a full vector makes room first, wherever the item goes. */
+static void test_full(void)
+{
+    static const int few[2] = {8, 9};
+    dynvec_int v;
+    for (usize at = 0u; at <= 4u; at++) {
+        v = dynvec_int_with_capacity(4);
+        for (int i = 0; i < 4; i++) { EXPECT(dynvec_int_push(&v, i)); }
+        EXPECT(dynvec_int_capacity(&v) == 4u);
+        g_realloc = no_block;
+        EXPECT(!dynvec_int_push(&v, 9) && !dynvec_int_insert(&v, at, 9));
+        EXPECT(!dynvec_int_extend(&v, few, 2) && !dynvec_int_reserve(&v, 5));
+        EXPECT(dynvec_int_len(&v) == 4u && dynvec_int_capacity(&v) == 4u);
+        g_realloc = any_block;
+        EXPECT(dynvec_int_insert(&v, at, 9) && dynvec_int_len(&v) == 5u);
+        for (usize i = 0u; i < 5u; i++) {
+            const int want = (i < at) ? (int)i : ((i == at) ? 9 : ((int)i - 1));
+            int       x    = -1;
+            EXPECT(dynvec_int_get(&v, i, &x) && x == want);
+        }
+        dynvec_int_free(&v);
+    }
+
+    /* a shrink that gets no block keeps the one it has */
+    v = dynvec_int_with_capacity(4);
+    EXPECT(dynvec_int_push(&v, 7));
+    g_realloc = no_block;
+    EXPECT(!dynvec_int_shrink_to_fit(&v) && dynvec_int_capacity(&v) == 4u);
+    g_realloc = any_block;
+    EXPECT(dynvec_int_first(&v) != NULL && *dynvec_int_first(&v) == 7);
+    dynvec_int_free(&v);
+    dynvec_int_free(NULL);
+
+    /* a count that no array has, and a first buffer that is not to be had */
+    v = dynvec_int_init();
+    EXPECT(dynvec_int_push(&v, 7) && !dynvec_int_extend(&v, few, CANON_USIZE_MAX));
+    EXPECT(dynvec_int_len(&v) == 1u);
+    dynvec_int_free(&v);
+    g_malloc = no_memory;
+    v = dynvec_int_with_capacity(4);
+    g_malloc = some_memory;
+    EXPECT(dynvec_int_capacity(&v) == 0u && v.data == NULL);
+    EXPECT(dynvec_int_push(&v, 7) && dynvec_int_len(&v) == 1u);
+    dynvec_int_free(&v);
+}
+
 /* ── VERIFY-385: extend from what a clear left behind the last element ──── */
 static void test_extend_from_what_was_cut_off(void)
 {
@@ -671,6 +776,21 @@ static void test_lifetime_shrink_restamps(void)
     g_realloc = any_block;
     dynvec_int_free(&v);
 }
+
+/* A growth that finds room behind the buffer moves nothing: a borrow taken
+ * before it reads what it read (VERIFY-403). */
+static void test_lifetime_growth_in_place(void)
+{
+    dynvec_int v = dynvec_int_init();
+    region_id_t before;
+    g_realloc = same_block;                           /* it stays where it is */
+    EXPECT(dynvec_int_push(&v, 1));
+    before = v.lt.id;
+    EXPECT(dynvec_int_reserve(&v, 100) && dynvec_int_capacity(&v) >= 100u);
+    EXPECT(v.lt.id == before && v.lt.open);
+    g_realloc = any_block;
+    dynvec_int_free(&v);
+}
 #endif
 
 /* A wrong use of each function that asks, by its message. */
@@ -698,6 +818,7 @@ int main(void)
     test_remove();
     test_clear();
     test_extend();
+    test_against_an_array();
     test_reserve();
     test_shrink_to_fit();
     test_point();
@@ -713,9 +834,11 @@ int main(void)
 #endif
 
     test_growth_takes_what_there_is();
+    test_full();
     test_extend_from_what_was_cut_off();
 #ifdef CANON_LIFETIME_DEBUG
     test_lifetime_shrink_restamps();
+    test_lifetime_growth_in_place();
 #endif
     test_contracts_fire();
 

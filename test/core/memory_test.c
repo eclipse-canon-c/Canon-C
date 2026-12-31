@@ -276,6 +276,9 @@ static void test_alloc_array_checked_direct(void)
     p = mem_alloc_array_checked(sizeof(i32), 16);
     EXPECT_NOT_NULL(p);
     mem_free(p);
+    p = mem_alloc_array_checked(1, 1);      /* the least that is not nothing */
+    EXPECT(p != NULL);
+    mem_free(p);
 }
 
 static void test_free_null_safe(void)
@@ -317,6 +320,7 @@ static void test_align_to_power_of_two(void)
     EXPECT(mem_align_to(1,   8) ==  8);
     EXPECT(mem_align_to(8,   8) ==  8);
     EXPECT(mem_align_to(9,   8) == 16);
+    EXPECT(mem_align_to(5,   1) ==  5);
 }
 
 /* Overflow boundary for mem_align: size > USIZE_MAX - (alignment - 1)
@@ -790,6 +794,17 @@ static void test_swap_zero_size(void)
     EXPECT(a[0] == 1 && b[0] == 9);
 }
 
+/* The most that mem_swap() takes, on its own stack. */
+static void test_swap_the_most(void)
+{
+    static u8 a[CANON_MEM_SWAP_MAX];
+    static u8 b[CANON_MEM_SWAP_MAX];
+    mem_set(a, 1, sizeof a);
+    mem_set(b, 2, sizeof b);
+    mem_swap(a, b, sizeof a);
+    EXPECT(mem_is_all(a, 2, sizeof a) && mem_is_all(b, 1, sizeof b));
+}
+
 static void test_swap_single_byte(void)
 {
     u8 a = 0xAA;
@@ -943,6 +958,62 @@ static void test_equal_bytes_one_null_empty(void)
     cbytes_t b      = cbytes_from(buf, 0);     /* {buf,  0} */
     EXPECT(mem_equal_bytes(a, b));
     EXPECT(mem_equal_bytes(b, a));
+}
+
+/* Each function on one byte, the least that is not nothing. */
+static void test_one_byte(void)
+{
+    const u8       one     = 7;
+    u8             b       = 0;
+    u8             c       = 9;
+    u8             scratch = 0;
+    const cbytes_t src     = cbytes_from(&one, 1);
+    const bytes_t  dst     = bytes_from(&b, 1);
+    mem_copy(&b, &one, 1);
+    EXPECT(b == 7);
+    mem_zero(&b, 1);
+    EXPECT(b == 0);
+    mem_move(&b, &one, 1);
+    EXPECT(b == 7);
+    mem_secure_zero(&b, 1);
+    EXPECT(b == 0);
+    mem_set(&b, 5, 1);
+    EXPECT(b == 5);
+    mem_swap_buf(&b, &c, 1, &scratch, 1);
+    EXPECT(b == 9 && c == 5);
+    EXPECT(mem_copy_bytes(dst, src) == 1u && b == 7);
+    mem_zero_bytes(dst);
+    EXPECT(b == 0);
+    EXPECT(mem_move_bytes(dst, src) == 1u && b == 7);
+    mem_set_bytes(dst, 3);
+    EXPECT(b == 3);
+    EXPECT(mem_compare(&one, &b, 1) > 0 && mem_compare(&b, &one, 1) < 0);
+    EXPECT(!mem_equal(&one, &b, 1));
+    EXPECT(!mem_equal_bytes(src, bytes_as_const(dst)));
+    EXPECT(mem_regions_overlap(&b, &b, 1));
+}
+
+/* The first byte counts, and so does the last. */
+static void test_first_and_last_byte(void)
+{
+    u8 buf[4] = {0, 5, 5, 5};
+    EXPECT(!mem_is_all(buf, 5, 4) && mem_is_all(buf + 1, 5, 3));
+    buf[0] = 5;
+    EXPECT(mem_is_all(buf, 5, 4));
+    buf[3] = 0;
+    EXPECT(!mem_is_all(buf, 5, 4));
+}
+
+/* NULL overlaps nothing, whatever the size; and a view is no other's equal for
+ * being the longer one's beginning. */
+static void test_null_overlaps_nothing(void)
+{
+    static const u8 five[5] = {1, 2, 3, 4, 5};
+    u8 b = 0;
+    EXPECT(!mem_regions_overlap(NULL, &b, CANON_USIZE_MAX));
+    EXPECT(!mem_regions_overlap(&b, NULL, CANON_USIZE_MAX));
+    EXPECT(!mem_equal_bytes(cbytes_from(five, 3), cbytes_from(five + 0, 5)));
+    EXPECT(!mem_equal_bytes(cbytes_from(five, 4), cbytes_from(five, 5)));
 }
 
 /* A view of nothing on either side, {NULL, 0} or a pointer with no length:
@@ -1307,6 +1378,7 @@ int main(void)
     test_swap_null_safe();
     test_swap_zero_size();
     test_swap_single_byte();
+    test_swap_the_most();
 
     /* mem_swap_buf */
     test_swap_buf_large();
@@ -1324,6 +1396,9 @@ int main(void)
     test_equal_bytes_different_lengths();
     test_equal_bytes_both_empty();
     test_equal_bytes_one_null_empty();
+    test_one_byte();
+    test_first_and_last_byte();
+    test_null_overlaps_nothing();
     test_bytes_of_nothing();
     test_equal_bytes_mcdc();
     test_is_zero_bytes_true();

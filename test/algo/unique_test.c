@@ -198,6 +198,36 @@ static void test_single_element(void)
     EXPECT(arr[0] == 7);
 }
 
+static int cmp_byte(const void* a, const void* b, void* ctx)
+{
+    (void)ctx;
+    return (int)*(const u8*)a - (int)*(const u8*)b;
+}
+
+/* Every array of one to six bytes, each 0, 1 or 2. The function is given all but
+ * the last, which it must leave alone: its answer is what a plain loop says. */
+static void test_every_small_array(void)
+{
+    usize arrays = 3u;
+    for (usize len = 0u; len <= 5u; len++) {
+        for (usize n = 0u; n < arrays; n++) {
+            u8    a[6] = {0u};
+            usize rest = n;
+            for (usize i = 0u; i <= len; i++) { a[i] = (u8)(rest % 3u); rest /= 3u; }
+            u8    b[6] = {0u};
+            usize kept = 0u;
+            for (usize i = 0u; i <= len; i++) { b[i] = a[i]; }
+            const usize left = algo_unique(b, len, 1u, cmp_byte, NULL);
+            for (usize i = 0u; i < len; i++) {
+                if ((i == 0u) || (a[i] != a[i - 1u])) { EXPECT(b[kept] == a[i]); kept++; }
+            }
+            EXPECT(left == kept);
+            EXPECT(b[len] == a[len]);
+        }
+        arrays *= 3u;
+    }
+}
+
 /* ── test_all_same ───────────────────────────────────────────────────────── */
 static void test_all_same(void)
 {
@@ -448,6 +478,7 @@ int main(void)
 
     test_empty();
     test_single_element();
+    test_every_small_array();
     test_all_same();
     test_no_duplicates();
     test_basic_dedup();

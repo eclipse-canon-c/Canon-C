@@ -766,6 +766,9 @@ TEST(endptr_on_failure) {
     EXPECT(end == s);
     s = "";
     end = NULL;
+    EXPECT(result_i64_Error_is_err(parse_i64(s, &end)));
+    EXPECT(end == s);
+    end = NULL;
     EXPECT(result_u64_Error_is_err(parse_u64(s, &end)));
     EXPECT(end == s);
     end = NULL;

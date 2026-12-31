@@ -154,6 +154,9 @@ static void test_clear_allows_reuse(void)
     EXPECT(d.depth == 1);
     EXPECT(d.frames[0].code == ERR_TIMEOUT);
     EXPECT(strcmp(d.frames[0].message, "after clear") == 0);
+    diag_clear(&d);                       /* and a frame without a message has none */
+    diag_push(&d, __FILE__, (usize)__LINE__, __func__, ERR_TIMEOUT, NULL);
+    EXPECT(strcmp(d.frames[0].message, "") == 0);
 }
 
 /* ============================================================================
@@ -512,6 +515,12 @@ static void test_diag_push_fmt_truncates_long_format(void)
     /* diag_push must have clamped the copy to DIAG_MAX_MSG_LEN-1 bytes */
     EXPECT(d.frames[0].message[DIAG_MAX_MSG_LEN - 1u] == '\0');
     EXPECT(strlen(d.frames[0].message) == DIAG_MAX_MSG_LEN - 1u);
+
+    /* the smallest buffer holds the end of a text, and no more (volatile: GCC
+     * warns of a size that it knows to cut the text) */
+    const volatile usize one = 1u;
+    DIAG_PUSH_FMT(&d, ERR_UNKNOWN, tmp, one, "%d", 7);
+    EXPECT(d.depth == 2 && strcmp(d.frames[1].message, "") == 0);
 }
 
 static void test_diag_push_fmt_null_diag_no_crash(void)
@@ -1019,6 +1028,74 @@ static void test_render_placeholders_for_null_fields(void)
     EXPECT(strstr(buf, "(no message)") != NULL);
 }
 
+/* ============================================================================
+   The three ways to write a chain: the exact text, in buffers of every size
+   ============================================================================ */
+
+/* A frame with everything, one without its names, one without a message; and
+ * in want, which holds 160 characters, the text of the three. */
+static Diag three_frames(char *want)
+{
+    Diag d = diag_init();
+    (void)diag_push(&d, "a.c", 7u, "f",  ERR_IO_FAILED,     "no disk");
+    (void)diag_push(&d, NULL,  8u, NULL, ERR_OUT_OF_MEMORY, "b");
+    (void)diag_push(&d, "c.c", 9u, "h",  ERR_INVALID_ARG,   NULL);
+    (void)snprintf(want, 160u,
+                   "[0] a.c:7 in f() -- error %d: \"no disk\"\n"
+                   "[1] ?:8 in ?() -- error %d: \"b\"\n"
+                   "[2] c.c:9 in h() -- error %d: \"(no message)\"\n",
+                   (int)ERR_IO_FAILED, (int)ERR_OUT_OF_MEMORY, (int)ERR_INVALID_ARG);
+    return d;
+}
+
+/* The size bytes at buf hold the start of text, ended by a '\0', and those
+ * behind them, up to 170, the '#' that was there. */
+static bool cut_to_size(const char *buf, usize size, const char *text)
+{
+    const usize len  = strlen(text);
+    const usize kept = (len < size) ? len : (size - 1u);
+    for (usize i = size; i < 170u; i++) {
+        if (buf[i] != '#') { return false; }
+    }
+    return (memcmp(buf, text, kept) == 0) && (buf[kept] == '\0');
+}
+
+static void test_render_each_size(void)
+{
+    char       want[160];
+    char       line[160];
+    char       buf[170];
+    const Diag d = three_frames(want);
+    memcpy(line, want, sizeof(line));
+    *strchr(line, '\n') = '\0';                  /* the first frame's, alone */
+    for (usize size = 1u; size <= 160u; size++) {
+        memset(buf, '#', sizeof(buf));
+        EXPECT(diag_render(&d, buf, size) == strlen(want));
+        EXPECT(cut_to_size(buf, size, want));
+        memset(buf, '#', sizeof(buf));
+        EXPECT(diag_render_frame(diag_root(&d), 0u, buf, size) == strlen(line));
+        EXPECT(cut_to_size(buf, size, line));
+    }
+    memset(buf, '#', sizeof(buf));                /* nothing to write, in one byte */
+    EXPECT(diag_render(NULL, buf, 1u) == 0u && cut_to_size(buf, 1u, ""));
+    memset(buf, '#', sizeof(buf));
+    EXPECT(diag_render_frame(NULL, 0u, buf, 1u) == 0u && cut_to_size(buf, 1u, ""));
+}
+
+static void test_print_the_same_text(void)
+{
+    char       want[160];
+    char       buf[170];
+    const Diag d = three_frames(want);
+    FILE      *f = tmpfile();
+    if (f == NULL) { EXPECT(1); return; }         /* no temporary files here */
+    diag_print(&d, f);
+    rewind(f);
+    buf[fread(buf, 1u, sizeof(buf) - 1u, f)] = '\0';
+    (void)fclose(f);
+    EXPECT(strcmp(buf, want) == 0);
+}
+
 static void test_render_null_diag_returns_zero(void)
 {
     char buf[64];
@@ -1387,6 +1464,8 @@ int main(void)
     test_render_full_chain_content_and_total();
     test_render_truncated_returns_full_total();
     test_render_placeholders_for_null_fields();
+    test_render_each_size();
+    test_print_the_same_text();
     test_render_null_diag_returns_zero();
     test_render_empty_chain_returns_zero_empty_buf();
     test_render_null_buf_returns_zero();

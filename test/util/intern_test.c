@@ -187,6 +187,7 @@ TEST(init_room_for_empty) {
             ready++;
         } else {
             EXPECT(arena_used(&arena) == 0u);
+            EXPECT(pool.entries == NULL && pool.capacity == 0u && intern_count(&pool) == 0u);
             refused++;
         }
     }
@@ -323,6 +324,38 @@ TEST(pool_full) {
 }
 
 /* =========================================================================
+ * intern_string — forty small pools, each filled to its last slot, wherever
+ * the search for that slot begins; every text is found again, and one more
+ * is refused (VERIFY-403)
+ * ====================================================================== */
+
+TEST(pools_filled_to_the_last_slot) {
+    static TestFixture f;
+    int pool;
+    for (pool = 0; pool < 40; pool++) {
+        const char* first[5] = { NULL, NULL, NULL, NULL, NULL };
+        char text[3] = "..";
+        int i;
+        EXPECT(fixture_init(&f, 5));
+        text[0] = (char)('0' + pool);
+        for (i = 0; i < 4; i++) {
+            text[1] = (char)('a' + i);
+            first[i] = interned(&f.pool, text).ptr;
+            EXPECT(first[i] != NULL);
+        }
+        EXPECT(intern_count(&f.pool) == 5u && intern_load_factor(&f.pool) >= 1.0);
+        for (i = 0; i < 5; i++) {
+            text[1] = (char)('a' + i);                  /* the fifth: no slot */
+            EXPECT(interned(&f.pool, text).ptr == first[i]);
+        }
+        EXPECT(interned(&f.pool, "").ptr != NULL && intern_count(&f.pool) == 5u);
+    }
+    EXPECT(fixture_init(&f, 1));                        /* one slot, for "" */
+    EXPECT(intern_count(&f.pool) == 1u && intern_load_factor(&f.pool) >= 1.0);
+    EXPECT(interned(&f.pool, "").ptr != NULL && interned(&f.pool, "a").ptr == NULL);
+}
+
+/* =========================================================================
  * intern_string — arena full: ERR_OUT_OF_MEMORY, nothing added, and a text
  * that fits still goes in (API-003)
  * ====================================================================== */
@@ -453,7 +486,7 @@ TEST(load_factor) {
 TEST(load_factor_no_slots) {
     InternPool none;
     memset(&none, 0, sizeof none);
-    EXPECT(!(intern_load_factor(&none) > 0.0));
+    EXPECT((intern_load_factor(&none) >= 0.0) && (intern_load_factor(&none) <= 0.0));   /* 0, and no NaN */
 }
 
 /* What an error leaves in the caller's view: what it held. */
@@ -671,6 +704,7 @@ int main(void) {
     RUN(content_correct);
     RUN(many_strings);
     RUN(pool_full);
+    RUN(pools_filled_to_the_last_slot);
     RUN(arena_full);
     RUN(any_view);
 

@@ -476,6 +476,68 @@ static void test_empty_views_cut(void)
     EXPECT(str_is_empty(str_skip(str_empty(), 0)));
 }
 
+/* A cut whose end is before its start, and a skip of more than there is: a view
+ * of nothing, {NULL, 0}, as each contract says, and not one of a length that
+ * wrapped. So does a cut that starts where the view ends. */
+static void test_cut_past_the_end(void)
+{
+    u8              buf[4]  = {0, 1, 2, 3};
+    i32             arr[4]  = {0, 1, 2, 3};
+    const bytes_t   b       = bytes_from(buf, 4);
+    const cbytes_t  c       = cbytes_from(buf, 4);
+    const str_t     s       = str_from("abcd", 4);
+    const slice_i32 v       = slice_i32_from(arr, 4);
+    EXPECT(bytes_slice(b, 3, 1).ptr      == NULL && bytes_slice(b, 3, 1).len      == 0u);
+    EXPECT(bytes_slice(b, 2, 2).ptr      == NULL && bytes_slice(b, 4, 9).ptr      == NULL);
+    EXPECT(bytes_skip(b, 9).ptr          == NULL && bytes_skip(b, 9).len          == 0u);
+    EXPECT(bytes_skip(b, 4).ptr          == NULL);
+    EXPECT(cbytes_slice(c, 3, 1).ptr     == NULL && cbytes_slice(c, 3, 1).len     == 0u);
+    EXPECT(cbytes_slice(c, 2, 2).ptr     == NULL && cbytes_slice(c, 4, 9).ptr     == NULL);
+    EXPECT(cbytes_skip(c, 9).ptr         == NULL && cbytes_skip(c, 9).len         == 0u);
+    EXPECT(cbytes_skip(c, 4).ptr         == NULL);
+    EXPECT(str_slice(s, 3, 1).ptr        == NULL && str_slice(s, 3, 1).len        == 0u);
+    EXPECT(str_slice(s, 2, 2).ptr        == NULL && str_slice(s, 4, 9).ptr        == NULL);
+    EXPECT(str_skip(s, 9).ptr            == NULL && str_skip(s, 9).len            == 0u);
+    EXPECT(str_skip(s, 4).ptr            == NULL);
+    EXPECT(slice_i32_slice(v, 3, 1).ptr  == NULL && slice_i32_slice(v, 3, 1).len  == 0u);
+    EXPECT(slice_i32_slice(v, 2, 2).ptr  == NULL && slice_i32_slice(v, 4, 9).ptr  == NULL);
+    EXPECT(slice_i32_skip(v, 9).ptr      == NULL && slice_i32_skip(v, 9).len      == 0u);
+    EXPECT(slice_i32_skip(v, 4).ptr      == NULL);
+}
+
+/* One byte, or one item, is compared, given and tested as many are. */
+static void test_views_of_one(void)
+{
+    u8              x[1] = {1};
+    u8              y[1] = {2};
+    i32             n[1] = {7};
+    i32             got  = 0;
+    const slice_i32 v    = slice_i32_from(n, 1);
+    EXPECT(!bytes_equal(bytes_from(x, 1), bytes_from(y, 1)));
+    EXPECT(!str_equal(str_from("a", 1), str_from("b", 1)));
+    EXPECT(!str_starts_with(str_from("abc", 3), str_from("b", 1)));
+    EXPECT(!str_ends_with(str_from("abc", 3), str_from("b", 1)));
+    EXPECT(slice_i32_first(v) == n && slice_i32_last(v) == n);
+    EXPECT(slice_i32_get(v, 0, &got) && got == 7);
+    EXPECT(!slice_i32_get(v, 1, &got));
+}
+
+/* A prefix or a suffix longer than the text, which goes on in memory as the
+ * longer one does: the view ends where its length says. The whole text is its
+ * own prefix and suffix, and a text with no address has no byte to compare. */
+static void test_longer_than_the_view(void)
+{
+    static const char hello[] = "hello";
+    const str_t       whole   = str_from(hello, 5);
+    const str_t       nothing = str_from(hello, 0);
+    u8                b       = 0;
+    EXPECT(!str_starts_with(str_from(hello, 3), whole));
+    EXPECT(!str_ends_with(str_from(hello + 2, 3), whole));
+    EXPECT(str_starts_with(whole, whole) && str_ends_with(whole, whole));
+    EXPECT(str_starts_with(str_empty(), nothing) && str_ends_with(str_empty(), nothing));
+    EXPECT(!bytes_equal(bytes_empty(), bytes_from(&b, 1)));
+}
+
 /* ── str_t — construction ────────────────────────────────────────────────── */
 
 static void test_str_from_basic(void)
@@ -1094,6 +1156,9 @@ int main(void)
     test_cbytes_take_limits();
     test_cbytes_halves();
     test_empty_views_cut();
+    test_cut_past_the_end();
+    test_views_of_one();
+    test_longer_than_the_view();
 
     /* str_t — construction */
     test_str_from_basic();

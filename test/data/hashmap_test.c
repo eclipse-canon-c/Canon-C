@@ -134,7 +134,7 @@ static void init_map(hashmap* m, void* buf, usize buf_len, usize cap)
 {
     *m = CANON_ZERO_(hashmap); /* ensure slots is NULL if init fails — prevents garbage reads */
     result__Bool_Error r = hashmap_init(m, bytes_from(buf, buf_len), cap, NULL);
-    if (!result__Bool_Error_is_ok(r)) {
+    if (!result__Bool_Error_is_ok(r) || !result__Bool_Error_unwrap(r)) {
         fprintf(stderr, "FAIL: hashmap_init returned Err in helper\n");
         g_failed++;
     }
@@ -665,6 +665,19 @@ static void test_for_each(void)
         HASHMAP_FOR_EACH(&m, k2, v2) { pairs++; }
     }
     EXPECT(pairs == 25);
+
+    /* a full table, which capacities 1 and 2 allow: the first slot and the last
+       hold a pair too */
+    for (usize all = 1; all <= 2; all++) {
+        init_map(&m, buf, sizeof(buf), all);
+        for (u64 i = 1; i <= all; i++) {
+            const int ten = (int)i * 10;
+            hashmap_insert(&m, &i, &ten);
+        }
+        seen = 0;
+        HASHMAP_FOR_EACH(&m, k, v) { seen++; }
+        EXPECT(seen == (int)all);
+    }
 }
 
 /* ── Robin Hood stress ───────────────────────────────────────────────────── */
@@ -709,6 +722,99 @@ static void test_robin_hood_stress(void)
         u64 k = i * 13 + 7;
         EXPECT(!hashmap_contains_key(&m, &k));
     }
+}
+
+/* Each occupied slot is as far from its key's own place as its count says, with
+ * no empty slot between them; each other is empty in every field; and there are
+ * as many as the map has keys. */
+static bool table_is_sound(const hashmap* m)
+{
+    const usize mask = m->capacity - 1u;
+    usize       many = 0u;
+    for (usize i = 0u; i < m->capacity; i++) {
+        const hashmap_slot* const at = &m->slots[i];
+        if (!at->occupied) {
+            if ((at->hash != 0u) || (at->psl != 0u)) { return false; }
+            continue;
+        }
+        many++;
+        if ((usize)at->psl != ((i - (usize)at->hash) & mask)) { return false; }
+        for (usize k = 1u; k <= (usize)at->psl; k++) {
+            if (!m->slots[(i - k) & mask].occupied) { return false; }
+        }
+    }
+    return many == m->len;
+}
+
+/* Three thousand steps, keys put in, changed and taken out in no order, three of
+ * them for each slot: the table is sound after each, and it says of each key what
+ * an array beside it says. */
+static void test_table_after_each_step(void)
+{
+    enum { CAP = 32, KEYS = 96 };
+    static hashmap_slot buf[CAP];
+    static int          held[KEYS];          /* the value, or -1 */
+    hashmap m;
+    u32     x   = 7u;
+    usize   len = 0u;
+    init_map(&m, buf, sizeof buf, CAP);
+    for (usize i = 0u; i < KEYS; i++) { held[i] = -1; }
+    for (int step = 0; step < 3000; step++) {
+        x = (x * 1103515245u) + 12345u;
+        const u64 k = (x >> 16) % KEYS;
+        if (((x >> 8) & 3u) != 0u) {
+            const bool room = (held[k] >= 0) || (len < 24u);     /* three quarters of 32 */
+            EXPECT(result__Bool_Error_is_ok(hashmap_insert(&m, &k, &step)) == room);
+            if (room) { len += (held[k] < 0) ? 1u : 0u; held[k] = step; }
+        } else {
+            const result_hashmap_val_t_Error r = hashmap_remove(&m, &k);
+            EXPECT(result_hashmap_val_t_Error_is_ok(r) == (held[k] >= 0));
+            if (held[k] >= 0) {
+                EXPECT(result_hashmap_val_t_Error_unwrap(r) == held[k]);
+                held[k] = -1;
+                len--;
+            }
+        }
+        EXPECT(hashmap_len(&m) == len && table_is_sound(&m));
+        const u64  other = (x >> 20) % KEYS;
+        const int* got   = hashmap_get_or_null(&m, &other);
+        EXPECT((got == NULL) ? (held[other] < 0) : (*got == held[other]));
+        EXPECT(hashmap_contains_key(&m, &other) == (held[other] >= 0));
+    }
+}
+
+/* A key in the first slot is counted, collected and printed; and what does not
+ * fit in the text's buffer, by as little as one byte, is refused. */
+static void test_first_slot_and_last_byte(void)
+{
+    hashmap_slot buf[4];
+    u64          kb[2];
+    int          vb[2];
+    vec_u64      keys = vec_u64_init(kb, 2);
+    vec_int      vals = vec_int_init(vb, 2);
+    char         want[80];
+    char         text[80];
+    usize        len;
+    StringBuf    sb;
+    hashmap      m;
+    const u64    k = 4u;                     /* its place is slot 0 */
+    const int    v = 5;
+    init_map(&m, buf, sizeof buf, 4);
+    EXPECT(result__Bool_Error_unwrap(hashmap_insert(&m, &k, &v)));
+    EXPECT(buf[0].occupied);
+    EXPECT(result__Bool_Error_unwrap(hashmap_collect_keys(&m, &keys)));
+    EXPECT(result__Bool_Error_unwrap(hashmap_collect_values(&m, &vals)));
+    EXPECT(vec_u64_len(&keys) == 1u && kb[0] == 4u && vec_int_len(&vals) == 1u && vb[0] == 5);
+    EXPECT(result__Bool_Error_unwrap_err(hashmap_collect_keys(&m, NULL)) == ERR_INVALID_ARG);
+    EXPECT(result__Bool_Error_unwrap_err(hashmap_collect_values(&m, NULL)) == ERR_INVALID_ARG);
+    (void)snprintf(want, sizeof want, "hashmap { len=1, cap=4, load=%.3f } {\n  [4] => 5\n}\n", 0.25);
+    len = strlen(want);
+    for (usize n = 2u; n <= len; n++) {
+        stringbuf_init_buffer(&sb, text, n);
+        EXPECT(!hashmap_to_stringbuf(&sb, &m));
+    }
+    stringbuf_init_buffer(&sb, text, len + 1u);
+    EXPECT(hashmap_to_stringbuf(&sb, &m) && strcmp(stringbuf_str(&sb), want) == 0);
 }
 
 /* ── CANON_LIFETIME_DEBUG: lifetime token semantics ──────────────────────── *
@@ -1364,6 +1470,8 @@ int main(void)
 
     /* stress */
     test_robin_hood_stress();
+    test_table_after_each_step();
+    test_first_slot_and_last_byte();
 
     /* VERIFY-054 */
     test_range_and_fmt();

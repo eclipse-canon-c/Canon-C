@@ -139,7 +139,7 @@ TEST(elapsed_after_start) {
 
 TEST(unit_conversions) {
     Stopwatch sw;
-    u64 ns, us, ms;
+    u64 ns, us, ms, last;
     f64 sec;
 
     stopwatch_start(&sw);
@@ -149,6 +149,7 @@ TEST(unit_conversions) {
     us  = stopwatch_elapsed_us(&sw);
     ms  = stopwatch_elapsed_ms(&sw);
     sec = stopwatch_elapsed_sec(&sw);
+    last = stopwatch_elapsed_ns(&sw);
 
     /*
      * Queries are sequential, so each reads a slightly later time.
@@ -165,10 +166,11 @@ TEST(unit_conversions) {
     EXPECT(ms  >= 10u);
     EXPECT(sec >= 0.01);
 
-    /* Truncation: us == ns/1000 only if read at the same instant.
-     * Since they are sequential reads, just verify us <= ns/1000 + small margin.
-     * The margin accounts for the time between the two reads (< 1 ms typically). */
-    EXPECT(us <= ns / 1000ULL + 1000ULL);
+    /* Read in turn: each is no less than the first reading, and no more than
+     * the last (VERIFY-403: a second counted as 10^18 of them passed). */
+    EXPECT((us  >= (ns / 1000u))       && (us  <= (last / 1000u)));
+    EXPECT((ms  >= (ns / 1000000u))    && (ms  <= (last / 1000000u)));
+    EXPECT((sec >= ((f64)ns / 1e9))    && (sec <= ((f64)last / 1e9)));
 }
 
 /* =========================================================================
@@ -226,6 +228,25 @@ TEST(now_ns_monotonic) {
         prev = curr;
     }
 }
+
+/* =========================================================================
+ * The system's clock, whole seconds and nanoseconds, before and after
+ * (VERIFY-403: the seconds could be left out)
+ * ====================================================================== */
+
+#ifndef _WIN32
+static u64 clock_ns(void) {
+    struct timespec ts;
+    EXPECT(clock_gettime(CLOCK_MONOTONIC, &ts) == 0);
+    return ((u64)ts.tv_sec * 1000000000u) + (u64)ts.tv_nsec;
+}
+
+TEST(now_ns_is_the_clock) {
+    const u64 before = clock_ns();
+    const u64 now    = stopwatch_now_ns_();
+    EXPECT((before <= now) && (now <= clock_ns()));
+}
+#endif
 
 /* =========================================================================
  * A counter's ticks in nanoseconds (VERIFY-328). At Windows' 10 MHz, the
@@ -301,6 +322,9 @@ int main(void) {
     RUN(restart_resets);
     RUN(monotonic_reads);
     RUN(now_ns_monotonic);
+#ifndef _WIN32
+    RUN(now_ns_is_the_clock);
+#endif
     RUN(ticks_to_ns);
     RUN(struct_size);
     RUN(independent_instances);

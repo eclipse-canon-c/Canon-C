@@ -428,6 +428,20 @@ static void test_eq_some_vs_none(void)
     EXPECT(!option_int_eq(b, a, int_eq));
 }
 
+/* An equality is asked of two values, and of none where one or both are absent:
+ * two of None are equal whatever it says, and None is no value's equal, not even
+ * of the 0 that it holds. */
+static bool int_never(int a, int b) { (void)a; (void)b; return false; }
+
+static void test_eq_of_none_asks_nothing(void)
+{
+    option_int zero = option_int_some(1);
+    zero.value = 0;
+    EXPECT(option_int_eq(option_int_none(), option_int_none(), int_never));
+    EXPECT(!option_int_eq(zero, option_int_none(), int_eq));
+    EXPECT(!option_int_eq(option_int_none(), zero, int_eq));
+}
+
 /* ── struct type round-trip ──────────────────────────────────────────────── */
 
 static void test_struct_round_trip(void)
@@ -628,6 +642,7 @@ int main(void)
     test_eq_both_some_equal();
     test_eq_both_some_unequal();
     test_eq_some_vs_none();
+    test_eq_of_none_asks_nothing();
 
     /* struct round-trip */
     test_struct_round_trip();

@@ -654,6 +654,100 @@ TEST(known_values) {
 }
 
 /* =========================================================================
+ * What is made of a given number (VERIFY-403)
+ * ====================================================================== */
+
+/* The state whose next number is n: PCG32's output undone, for no rotation. */
+static Random next_is(u32 n) {
+    const u64 high = (u64)n << 27u;
+    Random r;
+    random_seed(&r, 42, 54);
+    r.state = high ^ ((high >> 18u) & 0x1FFF8000000u);      /* its bits 27 to 40 */
+    return r;
+}
+
+/* The numbers that r has drawn since next_is(n) gave it, up to 9. */
+static int drawn(const Random* r, u32 n) {
+    Random q = next_is(n);
+    int k = 0;
+    while ((q.state != r->state) && (k < 9)) { (void)random_u32(&q); k++; }
+    return k;
+}
+
+TEST(next_is_undoes_the_output) {
+    static const u32 some[6] = { 0u, 1u, 0x3FFFu, 0x40000u, 0xDEADBEEFu, 0xFFFFFFFFu };
+    int i;
+    for (i = 0; i < 6; i++) {
+        Random r = next_is(some[i]);
+        EXPECT(random_u32(&r) == some[i]);
+        EXPECT(drawn(&r, some[i]) == 1);
+    }
+}
+
+/* A bound of 3 leaves one number over, 2^32 being 3 * 1431655765 + 1: 0 is
+ * drawn again, 1 is the first that counts. */
+TEST(range_leaves_out_what_is_over) {
+    Random r = next_is(0);
+    EXPECT(random_range(&r, 3) < 3u && drawn(&r, 0) > 1);
+    r = next_is(1);
+    EXPECT(random_range(&r, 3) == 1u && drawn(&r, 1) == 1);
+    r = next_is(0xFFFFFFFFu);
+    EXPECT(random_range(&r, 3) == 0u && drawn(&r, 0xFFFFFFFFu) == 1);
+}
+
+TEST(bool_is_the_lowest_bit) {
+    u32 n;
+    for (n = 0; n < 4u; n++) {
+        Random r = next_is(n);
+        EXPECT(random_bool(&r) == ((n == 1u) || (n == 3u)));
+    }
+}
+
+/* Both ends of a range are in it, and nothing beyond, whatever its width. */
+TEST(i32_range_has_both_ends) {
+    Random r = next_is(1);
+    EXPECT(random_i32_range(&r, 10, 12) == 11);
+    r = next_is(2);
+    EXPECT(random_i32_range(&r, 10, 12) == 12);
+    r = next_is(3);
+    EXPECT(random_i32_range(&r, 10, 12) == 10);
+    r = next_is(0);
+    EXPECT(random_i32_range(&r, INT32_MIN, INT32_MAX) == INT32_MIN);
+    r = next_is(0xFFFFFFFFu);
+    EXPECT(random_i32_range(&r, INT32_MIN, INT32_MAX) == INT32_MAX);
+    r = next_is(0xFFFFFFFEu);                               /* one value less: */
+    EXPECT(random_i32_range(&r, INT32_MIN, INT32_MAX - 1) == INT32_MAX - 1);
+    r = next_is(0xFFFFFFFFu);                               /* 2^32 - 1 counts as 0 */
+    EXPECT(random_i32_range(&r, INT32_MIN, INT32_MAX - 1) == INT32_MIN);
+}
+
+/* The start of a range, a quarter of the way, half and three quarters: of one
+ * from 2 to 6, and of the widest, where the sum may be rounded once. */
+TEST(float_ranges_in_between) {
+    static const u32 part[4] = { 0u, 0x40000000u, 0x80000000u, 0xC0000000u };
+    static const f32 narrow[4] = { 2.0f, 3.0f, 4.0f, 5.0f };
+    static const f32 wide[4] = { -FLT_MAX, -0.5f * FLT_MAX, 0.0f, 0.5f * FLT_MAX };
+    static const f64 broad[4] = { -DBL_MAX, -0.5 * DBL_MAX, 0.0, 0.5 * DBL_MAX };
+    int i;
+    for (i = 0; i < 4; i++) {
+        f32 v;
+        f64 w;
+        Random r = next_is(part[i]);
+        v = random_f32_range(&r, 2.0f, 6.0f);
+        EXPECT((v >= narrow[i]) && (v <= narrow[i]));
+        r = next_is(part[i]);
+        v = random_f32_range(&r, -FLT_MAX, FLT_MAX);
+        EXPECT(((v - wide[i]) <= (FLT_MAX * FLT_EPSILON)) && ((wide[i] - v) <= (FLT_MAX * FLT_EPSILON)));
+        r = next_is(part[i]);
+        w = random_f64_range(&r, 2.0, 6.0);
+        EXPECT((w >= (f64)narrow[i]) && (w <= (f64)narrow[i]));
+        r = next_is(part[i]);
+        w = random_f64_range(&r, -DBL_MAX, DBL_MAX);
+        EXPECT(((w - broad[i]) <= (DBL_MAX * DBL_EPSILON)) && ((broad[i] - w) <= (DBL_MAX * DBL_EPSILON)));
+    }
+}
+
+/* =========================================================================
  * Entry points
  * ====================================================================== */
 
@@ -753,6 +847,11 @@ int main(void) {
     RUN(float_ranges_edges);
     RUN(seed_zero);
     RUN(known_values);
+    RUN(next_is_undoes_the_output);
+    RUN(range_leaves_out_what_is_over);
+    RUN(bool_is_the_lowest_bit);
+    RUN(i32_range_has_both_ends);
+    RUN(float_ranges_in_between);
     RUN(contracts_fire);
 
     printf("\nrandom_test: %d passed, %d failed\n", g_pass, g_fail);

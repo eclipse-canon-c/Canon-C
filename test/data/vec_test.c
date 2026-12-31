@@ -43,6 +43,11 @@
  */
 
 #define CANON_CONTRACT_IMPL
+/* vec_T_alloc()'s malloc, which has no memory where a test says so. */
+#include "test/support/memory_failures.h"
+#define malloc(size) g_malloc(size)
+#include "core/memory.h"
+#undef malloc
 #include "semantics/option/option.h"
 #include "data/vec/vec.h"
 #include "data/vec/vec_range.h"   /* VERIFY-028 F5 regression */
@@ -184,6 +189,37 @@ static void test_alloc_zero_returns_empty(void)
     /* items may be NULL — do not call free on a zero-alloc */
 }
 
+/* One item is no zero; more than a vector may hold is none at all, and so is a
+ * number of items whose bytes, 4 at an int of 4, are few once they wrapped. */
+static void test_alloc_one_and_too_many(void)
+{
+    vec_int v = vec_int_alloc(1);
+    EXPECT(vec_int_capacity(&v) == 1u && vec_int_try_push(&v, 5) && !vec_int_try_push(&v, 6));
+    vec_int_free(&v);
+    v = vec_int_alloc((CANON_VEC_MAX_CAPACITY / sizeof(int)) + 1u);
+    EXPECT(vec_int_capacity(&v) == 0u && v.items == NULL);
+    v = vec_int_alloc((CANON_USIZE_MAX / sizeof(int)) + 2u);
+    EXPECT(vec_int_capacity(&v) == 0u && v.items == NULL);
+    g_malloc = no_memory;                       /* and one that there is no memory for */
+    v = vec_int_alloc(1);
+    g_malloc = some_memory;
+    EXPECT(vec_int_capacity(&v) == 0u && v.items == NULL);
+    vec_int_free(&v);
+    vec_int_free(NULL);
+    (void)g_realloc;
+}
+
+/* The most items that a vector may have, and one more. The buffer is smaller, for
+ * no object is that large; init() only writes down what it is told. */
+static void test_init_of_the_most(void)
+{
+    int     one[1] = {0};
+    vec_int v      = vec_int_init(one, CANON_VEC_MAX_CAPACITY / sizeof(int));
+    EXPECT(vec_int_capacity(&v) == (CANON_VEC_MAX_CAPACITY / sizeof(int)) && v.items == one);
+    v = vec_int_init(one, (CANON_VEC_MAX_CAPACITY / sizeof(int)) + 1u);
+    EXPECT(vec_int_capacity(&v) == 0u && v.items == NULL);
+}
+
 /* ── NULL-safe queries ───────────────────────────────────────────────────── */
 
 static void test_queries_null_safe(void)
@@ -193,6 +229,11 @@ static void test_queries_null_safe(void)
     EXPECT(vec_int_remaining(NULL) == 0);
     EXPECT(vec_int_is_empty(NULL));
     EXPECT(vec_int_is_full(NULL));
+    int out = 7;
+    EXPECT(!vec_int_get(NULL, 0, &out) && out == 7);
+    EXPECT(!vec_int_try_push(NULL, 1));
+    vec_int_iter it = vec_int_iter_init(NULL);
+    EXPECT(!vec_int_iter_next(&it, &out) && !vec_int_iter_next(NULL, &out) && out == 7);
 }
 
 /* ── push() ──────────────────────────────────────────────────────────────── */
@@ -264,7 +305,7 @@ static void test_pop_removes_last(void)
 
     int out = 0;
     result__Bool_Error r = vec_int_pop(&v, &out);
-    EXPECT(result__Bool_Error_is_ok(r));
+    EXPECT(result__Bool_Error_is_ok(r) && result__Bool_Error_unwrap(r));
     EXPECT(out == 3);
     EXPECT(vec_int_len(&v) == 2);
 
@@ -504,6 +545,26 @@ static void test_remove_out_of_range_returns_err(void)
     EXPECT(result__Bool_Error_unwrap_err(r) == ERR_OUT_OF_RANGE);
 }
 
+/* Each place of a full vector, whose buffer ends with it, and the one behind. */
+static void test_remove_each(void)
+{
+    for (usize at = 0u; at <= 3u; at++) {
+        int     buf[3] = {1, 2, 3};
+        int     out    = 0;
+        vec_int v      = vec_int_init(buf, 3);
+        v.len = 3u;
+        const result__Bool_Error r = vec_int_remove(&v, at, &out);
+        if (at == 3u) {
+            EXPECT(!r.is_ok && result__Bool_Error_unwrap_err(r) == ERR_OUT_OF_RANGE);
+            EXPECT(v.len == 3u && out == 0);
+        } else {
+            EXPECT(r.is_ok && result__Bool_Error_unwrap(r) && out == (int)at + 1);
+            EXPECT(v.len == 2u);
+            EXPECT(buf[0] == ((at == 0u) ? 2 : 1) && buf[1] == ((at == 2u) ? 2 : 3));
+        }
+    }
+}
+
 static void test_remove_empty_returns_err(void)
 {
     int buf[4];
@@ -566,6 +627,83 @@ static void test_append_array_capacity_exceeded(void)
     result__Bool_Error r = vec_int_append_array(&v, src, 3);
     EXPECT(!result__Bool_Error_is_ok(r));
     EXPECT(result__Bool_Error_unwrap_err(r) == ERR_CAPACITY_EXCEEDED);
+}
+
+/* A vector of five in a room of ten: what lies behind it stays as it is whatever
+ * is put in, taken out or moved, at its start, in its middle and at its end. */
+static void test_what_lies_behind_stays(void)
+{
+    static const int six[1] = {6};
+    int     room[10];
+    int     out = 0;
+    vec_int v;
+    for (int i = 0; i < 10; i++) { room[i] = 70 + i; }
+    v = vec_int_init(room, 5);
+    EXPECT(result__Bool_Error_unwrap(vec_int_push(&v, 2)));
+    EXPECT(vec_int_first(&v) == &room[0] && vec_int_last(&v) == &room[0]);
+    EXPECT(result__Bool_Error_unwrap(vec_int_insert(&v, 0, 1)));       /* before the first */
+    EXPECT(result__Bool_Error_unwrap(vec_int_insert(&v, 2, 4)));       /* after the last   */
+    EXPECT(result__Bool_Error_unwrap(vec_int_insert(&v, 2, 3)));       /* between          */
+    EXPECT(result__Bool_Error_unwrap(vec_int_append_array(&v, six, 1)));   /* and it is full */
+    EXPECT(room[0] == 1 && room[1] == 2 && room[2] == 3 && room[3] == 4 && room[4] == 6);
+    EXPECT(result__Bool_Error_unwrap_err(vec_int_append_array(&v, six, 1)) == ERR_CAPACITY_EXCEEDED);
+    EXPECT(result__Bool_Error_unwrap(vec_int_append_array(&v, six, 0)));
+    EXPECT(result__Bool_Error_unwrap(vec_int_remove(&v, 4, &out)) && out == 6);
+    EXPECT(result__Bool_Error_unwrap(vec_int_remove(&v, 0, &out)) && out == 1);
+    EXPECT(result__Bool_Error_unwrap(vec_int_remove(&v, 1, &out)) && out == 3);
+    EXPECT(vec_int_len(&v) == 2u && room[0] == 2 && room[1] == 4);
+    vec_int_fill(&v, 9, 99);
+    EXPECT(vec_int_len(&v) == 5u && room[1] == 4 && room[2] == 9 && room[4] == 9);
+    for (int i = 5; i < 10; i++) { EXPECT(room[i] == 70 + i); }
+}
+
+/* No vector, one without a buffer, or nowhere to write: each function that says
+ * how it went says that the argument is invalid, and the others do nothing. */
+static void test_no_vector_is_an_invalid_argument(void)
+{
+    int          room[2];
+    int          out = 5;
+    vec_int      v    = vec_int_init(room, 2);
+    vec_int      none = vec_int_empty();
+    vec_int_iter it;
+    EXPECT(result__Bool_Error_unwrap_err(vec_int_insert(NULL, 0, 1))         == ERR_INVALID_ARG);
+    EXPECT(result__Bool_Error_unwrap_err(vec_int_insert(&none, 0, 1))        == ERR_INVALID_ARG);
+    EXPECT(result__Bool_Error_unwrap_err(vec_int_remove(NULL, 0, &out))      == ERR_INVALID_ARG);
+    EXPECT(result__Bool_Error_unwrap_err(vec_int_remove(&none, 0, &out))     == ERR_INVALID_ARG);
+    EXPECT(result__Bool_Error_unwrap_err(vec_int_remove(&v, 0, NULL))        == ERR_INVALID_ARG);
+    EXPECT(result__Bool_Error_unwrap_err(vec_int_append_array(NULL, room, 1))  == ERR_INVALID_ARG);
+    EXPECT(result__Bool_Error_unwrap_err(vec_int_append_array(&none, room, 1)) == ERR_INVALID_ARG);
+    EXPECT(result__Bool_Error_unwrap_err(vec_int_append_array(&v, NULL, 1))    == ERR_INVALID_ARG);
+    vec_int_fill(NULL, 1, 1);
+    vec_int_fill(&none, 1, 1);
+    EXPECT(vec_int_is_empty(&none) && vec_int_is_empty(&v));
+    it = vec_int_iter_init(&v);
+    EXPECT(!vec_int_iter_next(NULL, &out) && !vec_int_iter_next(&it, NULL));
+    EXPECT(out == 5);
+}
+
+/* A vector whose buffer comes from an arena; and more than there is, or than any
+ * vector has: a vector without a buffer. */
+static void test_arena_alloc(void)
+{
+    static u8   room[128];
+    const usize most = CANON_VEC_MAX_CAPACITY / sizeof(int);
+    int         one[1] = {0};
+    Arena       arena;
+    vec_int     v;
+    arena_init(&arena, room, sizeof room);
+    v = vec_int_arena_alloc(&arena, 4);
+    EXPECT(v.items != NULL && vec_int_capacity(&v) == 4u && vec_int_is_empty(&v));
+    for (int i = 0; i < 4; i++) { EXPECT(result__Bool_Error_unwrap(vec_int_push(&v, i))); }
+    EXPECT(vec_int_is_full(&v) && v.items[0] == 0 && v.items[3] == 3);
+    v = vec_int_arena_alloc(&arena, 1);
+    EXPECT(v.items != NULL && vec_int_capacity(&v) == 1u);
+    EXPECT(vec_int_arena_alloc(NULL, 4).items       == NULL);
+    EXPECT(vec_int_arena_alloc(&arena, 0).items     == NULL);
+    EXPECT(vec_int_arena_alloc(&arena, 1000).items  == NULL);
+    EXPECT(vec_int_arena_alloc(&arena, most + 1u).items == NULL);
+    v = vec_int_init(one, most + 1u);
+    EXPECT(v.items == NULL && vec_int_capacity(&v) == 0u);
 }
 
 static void test_extend_is_alias_for_append_array(void)
@@ -731,6 +869,8 @@ static void test_slice_init_sub_range(void)
     EXPECT_NOT_NULL(s.items);
     EXPECT(*vec_int_slice_get(&s, 0) == 10);
     EXPECT(*vec_int_slice_get(&s, 1) == 20);
+    s = vec_int_slice_init(&v, 2, 2);          /* of no items, and yet at a place */
+    EXPECT(s.len == 0 && s.items == &buf[2]);
 }
 
 static void test_slice_invalid_range_returns_empty(void)
@@ -1069,6 +1209,23 @@ static void test_extend_from_range_basic(void)
     res = vec_int_extend_from_range(&v, range_make(0, 4, 1));
     EXPECT(!res.is_ok);                /* 5 + 4 > 8: rejected, untouched */
     EXPECT(v.len == 5u);
+    res = vec_int_extend_from_range(&v, range_make(1, 4, 1));
+    EXPECT(res.is_ok && result__Bool_Error_unwrap(res));
+    EXPECT(v.len == 8u && buf[5] == 1 && buf[7] == 3);     /* the last place too */
+    res = vec_int_extend_from_range(&v, range_make(0, 1, 1));
+    EXPECT(!res.is_ok && result__Bool_Error_unwrap_err(res) == ERR_CAPACITY_EXCEEDED);
+    res = vec_int_extend_from_range(&v, range_make(0, 0, 1));
+    EXPECT(res.is_ok && v.len == 8u);  /* nothing fits a full one */
+}
+
+/* No vector, and one without a buffer: both are the caller's mistake. */
+static void test_extend_from_range_no_vector(void)
+{
+    vec_int none = { .items = NULL, .len = 0, .capacity = 0 };
+    result__Bool_Error res = vec_int_extend_from_range(NULL, range_make(0, 1, 1));
+    EXPECT(!res.is_ok && result__Bool_Error_unwrap_err(res) == ERR_INVALID_ARG);
+    res = vec_int_extend_from_range(&none, range_make(0, 0, 1));
+    EXPECT(!res.is_ok && result__Bool_Error_unwrap_err(res) == ERR_INVALID_ARG);
 }
 
 /* ── VERIFY-041 F1: a value the element type cannot hold ───────────────────
@@ -1243,6 +1400,7 @@ int main(void)
     /* VERIFY-028 F5 */
     test_extend_from_range_wide_rejected_f5();
     test_extend_from_range_basic();
+    test_extend_from_range_no_vector();
     test_extend_from_range_value_beyond_int_f1();
     test_extend_from_range_beyond_u8_f1();
     test_extend_from_range_negative_into_u64_f1();
@@ -1254,6 +1412,8 @@ int main(void)
     test_empty_is_null_state();
     test_alloc_and_free();
     test_alloc_zero_returns_empty();
+    test_alloc_one_and_too_many();
+    test_init_of_the_most();
 
     /* null-safe queries */
     test_queries_null_safe();
@@ -1296,6 +1456,7 @@ int main(void)
     test_remove_shifts_left();
     test_remove_last_element();
     test_remove_out_of_range_returns_err();
+    test_remove_each();
     test_remove_empty_returns_err();
 
     /* remove_option */
@@ -1305,6 +1466,9 @@ int main(void)
     /* append_array / extend */
     test_append_array_copies_elements();
     test_append_array_capacity_exceeded();
+    test_what_lies_behind_stays();
+    test_no_vector_is_an_invalid_argument();
+    test_arena_alloc();
     test_extend_is_alias_for_append_array();
 
     /* fill */

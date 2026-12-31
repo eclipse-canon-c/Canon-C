@@ -556,6 +556,10 @@ static void test_f1_capacity_overflow_guard(void)
     EXPECT_FIRES(bitset_init(&bs, words, FIRES_ZERO - 63u),
                  "bitset_init: capacity too large (word count would overflow)");
     EXPECT_SILENT(bitset_init(&bs, words, 64));
+    EXPECT_SILENT(bitset_init(&bs, words, 1));               /* and the least */
+    EXPECT(bs.capacity == 1u && bs.word_count == 1u);
+    bitset_set(&bs, 0);
+    EXPECT(bitset_count(&bs) == 1u && bitset_test(&bs, 0));
 }
 
 /* ── MCDC-012: the uninitialised-Bitset battery ──────────────────────────────
@@ -685,6 +689,107 @@ static void test_find_with_bits_past_the_end(void)
     EXPECT(bitset_find_last(&bs)     == BITSET_NPOS);
 }
 
+/* ── sets of four words ──────────────────────────────────────────────────── */
+
+#define MANY 200u                        /* three words, and eight bits of a fourth */
+#define MANY_GUARD 0xA5A5A5A5A5A5A5A5u   /* the word after them, which is no set's */
+
+/* Whether the set holds the numbers below MANY that divide by m, or by n too
+ * where both is true, or by one of the two alone where it is false, or by either. */
+static bool holds(const Bitset* bs, usize m, usize n, int how)
+{
+    usize many = 0u;
+    for (usize i = 0u; i < MANY; i++) {
+        const bool a    = (i % m) == 0u;
+        const bool b    = (i % n) == 0u;
+        const bool want = (how == '&') ? (a && b) : (how == '|') ? (a || b) : (a != b);
+        if (bitset_test(bs, i) != want) { return false; }
+        if (want) { many++; }
+    }
+    return bitset_count(bs) == many;
+}
+
+static void fill(Bitset* bs, usize m)
+{
+    bitset_clear_all(bs);
+    for (usize i = 0u; i < MANY; i += m) { bitset_set(bs, i); }
+}
+
+/* Each word takes part in each operation, and none after them does. */
+static void test_four_words(void)
+{
+    u64    aw[BITSET_WORD_COUNT(MANY) + 1u];
+    u64    bw[BITSET_WORD_COUNT(MANY) + 1u];
+    Bitset a;
+    Bitset b;
+    aw[BITSET_WORD_COUNT(MANY)] = MANY_GUARD;
+    bw[BITSET_WORD_COUNT(MANY)] = MANY_GUARD;
+    bitset_init(&a, aw, MANY);
+    bitset_init(&b, bw, MANY);
+    fill(&b, 5u);
+    fill(&a, 3u);
+    bitset_and(&a, &b);
+    EXPECT(holds(&a, 3u, 5u, '&'));
+    fill(&a, 3u);
+    bitset_or(&a, &b);
+    EXPECT(holds(&a, 3u, 5u, '|'));
+    fill(&a, 3u);
+    bitset_xor(&a, &b);
+    EXPECT(holds(&a, 3u, 5u, '^'));
+    bitset_clear_all(&a);
+    bitset_not(&a);
+    EXPECT(bitset_is_full(&a) && bitset_count(&a) == MANY);
+    bitset_clear(&a, 70u);
+    EXPECT(!bitset_is_full(&a));
+    EXPECT(aw[BITSET_WORD_COUNT(MANY)] == MANY_GUARD && bw[BITSET_WORD_COUNT(MANY)] == MANY_GUARD);
+}
+
+/* A search goes over words of zeros, and one word is enough to meet or be. */
+static void test_far_apart(void)
+{
+    u64    aw[BITSET_WORD_COUNT(MANY)];
+    u64    bw[BITSET_WORD_COUNT(MANY)];
+    Bitset a;
+    Bitset b;
+    bitset_init(&a, aw, MANY);
+    bitset_init(&b, bw, MANY);
+    bitset_set(&a, 5u);
+    bitset_set(&a, 190u);
+    EXPECT(bitset_find_first(&a)       == 5u);
+    EXPECT(bitset_find_next(&a, 5u)    == 190u);
+    EXPECT(bitset_find_next(&a, 189u)  == 190u);
+    EXPECT(bitset_find_next(&a, 190u)  == BITSET_NPOS);
+    EXPECT(bitset_find_last(&a)        == 190u);
+    bitset_set(&b, 199u);
+    EXPECT(bitset_is_disjoint(&a, &b) && !bitset_is_empty(&b));
+    EXPECT(bitset_find_first(&b)       == 199u && bitset_find_last(&b) == 199u);
+    EXPECT(bitset_find_next(&b, 199u)  == BITSET_NPOS);
+    bitset_set(&a, 199u);
+    EXPECT(!bitset_is_disjoint(&a, &b));
+    bitset_clear(&a, 190u);
+    bitset_clear(&a, 199u);
+    EXPECT(bitset_find_last(&a)        == 5u && bitset_find_next(&a, 5u) == BITSET_NPOS);
+}
+
+/* The set's words as borrowed bytes: all of them, from the first; none of no set. */
+static void test_as_borrowed_bytes(void)
+{
+    u64            words[BITSET_WORD_COUNT(MANY)];
+    Bitset         bs;
+    Bitset         none = {0};
+    borrowed_bytes v;
+    bitset_init(&bs, words, MANY);
+    v = bitset_as_borrowed_bytes(&bs);
+    EXPECT(borrowed_bytes_get(&v).ptr == (const u8*)words);
+    EXPECT(borrowed_bytes_get(&v).len == sizeof words);
+    v = bitset_as_borrowed_bytes(NULL);
+    EXPECT(borrowed_bytes_get(&v).ptr == NULL && borrowed_bytes_get(&v).len == 0u);
+    v = bitset_as_borrowed_bytes(&none);              /* one that nobody made */
+    EXPECT(borrowed_bytes_get(&v).ptr == NULL && borrowed_bytes_get(&v).len == 0u);
+    bitset_close(&bs);
+    bitset_close(NULL);
+}
+
 /* A larger set that shares the last word may have bits there past the smaller
  * one's capacity: they are not the smaller one's (VERIFY-385: bitset_or kept
  * them, and count, is_full, is_empty and find_last counted them). */
@@ -761,6 +866,9 @@ int main(void)
     test_uninitialised_bitset();
     test_mcdc_residual_legs();
     test_find_with_bits_past_the_end();
+    test_four_words();
+    test_far_apart();
+    test_as_borrowed_bytes();
     test_f1_capacity_overflow_guard();
 
     test_or_with_a_larger_set();

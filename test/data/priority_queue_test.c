@@ -328,6 +328,140 @@ static void test_remove_at_valid(void)
     EXPECT(pq_int_is_empty(&h));
 }
 
+/* ── the order of many ───────────────────────────────────────────────────── */
+
+/* No item comes before its parent. */
+static bool in_heap_order(const pq_int* h)
+{
+    const int* const v = (const int*)h->_pq.data;
+    for (usize i = 1u; i < pq_int_len(h); i++) {
+        if (v[(i - 1u) / 2u] > v[i]) { return false; }
+    }
+    return true;
+}
+
+/* Sixty numbers in no order, some of them twice: the queue is a heap after each
+ * push, each removal from its middle and each pop, and gives them in order. */
+static void test_order_of_many(void)
+{
+    static int buf[60];
+    pq_int     h;
+    u32        x    = 1u;
+    int        prev = -1;
+    pq_int_init(&h, buf, 60, cmp_int_asc, NULL);
+    for (usize i = 0u; i < 60u; i++) {
+        x = (x * 1103515245u) + 12345u;
+        EXPECT(result__Bool_Error_unwrap(pq_int_push_result(&h, (int)((x >> 16) % 97u))));
+        EXPECT(in_heap_order(&h));
+    }
+    for (usize i = 0u; i < 20u; i++) {
+        EXPECT(result__Bool_Error_unwrap(pq_int_remove_at_result(&h, (i * 7u) % pq_int_len(&h))));
+        EXPECT(in_heap_order(&h));
+    }
+    EXPECT(pq_int_len(&h) == 40u);
+    while (!pq_int_is_empty(&h)) {
+        const int v = option_int_unwrap(pq_int_pop_option(&h));
+        EXPECT(v >= prev && in_heap_order(&h));
+        prev = v;
+    }
+    EXPECT(option_int_is_none(pq_int_peek_option(&h)));
+
+    for (usize n = 0u; n <= 9u; n++) {          /* and made one, of each length */
+        for (usize i = 0u; i < n; i++) { buf[i] = (int)(n - i); }
+        pq_int_heapify(&h, n);
+        EXPECT(pq_int_len(&h) == n && in_heap_order(&h));
+        EXPECT((n == 0u) || (buf[0] == 1));
+    }
+}
+
+/* Every array of up to five of three numbers made a queue, with a number behind it
+ * that would be the first of all: it stays there. */
+static void test_heapify_every_small_array(void)
+{
+    int    buf[6] = {0};
+    pq_int h;
+    int    arrays = 1;
+    pq_int_init(&h, buf, 6, cmp_int_asc, NULL);
+    for (usize n = 0u; n <= 5u; n++, arrays *= 3) {
+        for (int a = 0; a < arrays; a++) {
+            int had[3] = {0};                                   /* how many of each */
+            int has[3] = {0};
+            int rest   = a;
+            for (usize i = 0u; i < n; i++) { buf[i] = rest % 3; had[rest % 3]++; rest /= 3; }
+            buf[n] = -1;
+            pq_int_heapify(&h, n);
+            EXPECT(buf[n] == -1 && pq_int_len(&h) == n && in_heap_order(&h));
+            for (usize i = 0u; i < n; i++) { if (buf[i] >= 0) { has[buf[i]]++; } }
+            EXPECT(has[0] == had[0] && has[1] == had[1] && has[2] == had[2]);
+        }
+    }
+}
+
+/* How often each asks which of two comes first: a push once for each level above
+ * its item, a pop twice for each, and a queue made of an array less than twice for
+ * each item. */
+static int cmp_int_counted(const void* a, const void* b, void* ctx)
+{
+    ++*(int*)ctx;
+    return cmp_int_asc(a, b, NULL);
+}
+
+static void test_comparisons(void)
+{
+    static int buf[64];
+    pq_int     h;
+    int        asked = 0;
+    pq_int_init(&h, buf, 64, cmp_int_counted, &asked);
+    for (int i = 64; i > 0; i--) {              /* each comes before all that are in */
+        asked = 0;
+        EXPECT(result__Bool_Error_is_ok(pq_int_push_result(&h, i)) && asked <= 6);
+    }
+    for (int i = 1; i <= 64; i++) {
+        asked = 0;
+        EXPECT(option_int_unwrap_or(pq_int_pop_option(&h), 0) == i && asked <= 12);
+    }
+    for (int i = 0; i < 64; i++) { buf[i] = 64 - i; }
+    asked = 0;
+    pq_int_heapify(&h, 64);
+    EXPECT(in_heap_order(&h) && asked < 128);
+}
+
+/* Each item of queues of one to seven taken out from where it lies: the others
+ * are left, in order. */
+static void test_remove_each(void)
+{
+    int    buf[7];
+    pq_int h;
+    for (usize len = 1u; len <= 7u; len++) {
+        for (usize at = 0u; at < len; at++) {
+            pq_int_init(&h, buf, 7, cmp_int_asc, NULL);
+            for (usize i = 0u; i < len; i++) { buf[i] = (int)(len - i); }     /* len to 1 */
+            pq_int_heapify(&h, len);
+            const int gone = buf[at];
+            const result__Bool_Error r = pq_int_remove_at_result(&h, at);
+            EXPECT(result__Bool_Error_is_ok(r) && result__Bool_Error_unwrap(r));
+            EXPECT(pq_int_len(&h) == (len - 1u) && in_heap_order(&h));
+            for (int want = 1; want <= (int)len; want++) {
+                if (want != gone) { EXPECT(option_int_unwrap_or(pq_int_pop_option(&h), 0) == want); }
+            }
+            EXPECT(pq_int_is_empty(&h));
+        }
+    }
+}
+
+/* A queue of one place, and the bytes of one with nothing in it. */
+static void test_queue_of_one(void)
+{
+    int    buf[1] = {7};
+    pq_int h;
+    pq_int_init(&h, buf, 1, cmp_int_asc, NULL);
+    EXPECT(pq_as_bytes(&h._pq).ptr == NULL && pq_as_cbytes(&h._pq).ptr == NULL);
+    pq_int_heapify(&h, 1);
+    EXPECT(pq_int_len(&h) == 1u && pq_as_bytes(&h._pq).len == sizeof(int));
+    EXPECT(result__Bool_Error_is_err(pq_int_push_result(&h, 8)));
+    EXPECT(option_int_unwrap(pq_int_pop_option(&h)) == 7);
+}
+
 /* ── remove_at — out-of-range ────────────────────────────────────────────── */
 
 static void test_remove_at_out_of_range(void)
@@ -968,6 +1102,12 @@ static void test_init_refuses_a_wrapped_capacity(void)
                  "pq_init: capacity * elem_size overflows");
     EXPECT_FIRES(pq_init(&q, bytes, FIRES_ZERO - 1u, 1u, algo_cmp_u8, NULL),
                  "pq_init: capacity is too large");
+    EXPECT_FIRES(pq_init(&q, ints, (CANON_USIZE_MAX / sizeof(int)) + 1u, sizeof(int), algo_cmp_i32, NULL),
+                 "pq_init: capacity * elem_size overflows");     /* by as little as can be */
+    EXPECT_FIRES(pq_init(&q, bytes, CANON_USIZE_MAX / 2u, 1u, algo_cmp_u8, NULL),
+                 "pq_init: capacity is too large");
+    EXPECT_SILENT(pq_init(&q, bytes, (CANON_USIZE_MAX / 2u) - 1u, 1u, algo_cmp_u8, NULL));   /* the most */
+    EXPECT(q.capacity == ((CANON_USIZE_MAX / 2u) - 1u));
     EXPECT_SILENT(pq_init(&q, ints, 4u, sizeof(int), algo_cmp_i32, NULL));
     EXPECT(q.capacity == 4u);
 }
@@ -1030,6 +1170,11 @@ int main(void)
 
     /* remove_at */
     test_remove_at_valid();
+    test_order_of_many();
+    test_remove_each();
+    test_queue_of_one();
+    test_heapify_every_small_array();
+    test_comparisons();
     test_remove_at_out_of_range();
     test_remove_at_null();
 

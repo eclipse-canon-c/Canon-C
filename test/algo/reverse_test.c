@@ -198,6 +198,37 @@ static void test_single_element(void)
     EXPECT(algo_is_palindrome_slice_int(sv, cmp_int, NULL) == true);
 }
 
+static int cmp_byte(const void* a, const void* b, void* ctx)
+{
+    (void)ctx;
+    return (int)*(const u8*)a - (int)*(const u8*)b;
+}
+
+/* Every array of one to six bytes, each 0, 1 or 2. The function is given all but
+ * the last, which it must leave alone: its answer is what a plain loop says. */
+static void test_every_small_array(void)
+{
+    usize arrays = 3u;
+    for (usize len = 0u; len <= 5u; len++) {
+        for (usize n = 0u; n < arrays; n++) {
+            u8    a[6] = {0u};
+            usize rest = n;
+            for (usize i = 0u; i <= len; i++) { a[i] = (u8)(rest % 3u); rest /= 3u; }
+            u8   b[6] = {0u};
+            bool same = true;
+            for (usize i = 0u; i <= len; i++) { b[i] = a[i]; }
+            algo_reverse(b, len, 1u);
+            for (usize i = 0u; i < len; i++) {
+                EXPECT(b[i] == a[(len - 1u) - i]);
+                same = same && (b[i] == a[i]);
+            }
+            EXPECT(b[len] == a[len]);
+            EXPECT(algo_is_palindrome(a, len, 1u, cmp_byte, NULL) == same);
+        }
+        arrays *= 3u;
+    }
+}
+
 /* ── test_even_length ────────────────────────────────────────────────────── */
 static void test_even_length(void)
 {
@@ -465,6 +496,7 @@ int main(void)
 
     test_empty();
     test_single_element();
+    test_every_small_array();
     test_even_length();
     test_odd_length();
     test_double_reverse_identity();

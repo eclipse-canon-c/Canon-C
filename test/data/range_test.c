@@ -197,6 +197,9 @@ static void test_empty_ranges(void)
     r.step = 0;
     EXPECT(range_is_empty(&r));
     EXPECT(!range_has_next(&r));
+    r = range_make(7, 3, -1);
+    r.step = 0;
+    EXPECT(range_is_empty(&r));
 
     /* NULL */
     EXPECT(range_is_empty(NULL));
@@ -326,6 +329,41 @@ static void test_next_stepped(void)
         EXPECT(range_next(&r) == exp2[i]);
     }
     EXPECT(!range_has_next(&r));
+}
+
+/* ── Every small range, around 0 and at both ends of isize ───────────────── */
+
+/* Against a plain loop over small numbers added to a base: how many are left at
+ * each step, each value, where a range that is used up ends, and where each
+ * skip leads. An empty range stays where it is. */
+static void test_every_small_range(void)
+{
+    static const isize bases[3] = {0, CANON_ISIZE_MAX - 3, CANON_ISIZE_MIN + 3};
+    for (int n = 0; n < (3 * 7 * 7 * 8); n++) {
+        const int   nth  = (n / 147) % 8;
+        const int   from = (n % 7) - 3;                          /* -3 to 3 */
+        const int   to   = ((n / 7) % 7) - 3;
+        const int   step = (nth < 4) ? (nth - 4) : (nth - 3);    /* -4 to 4, but for 0 */
+        const isize base = bases[(n / 49) % 3];
+        range       r    = range_make(base + from, base + to, step);
+        usize       left = 0u;
+        for (int x = from; (step > 0) ? (x < to) : (x > to); x += step) { left++; }
+        const isize over = (left > 0u) ? (base + to) : (base + from);
+        for (usize k = 0u; k <= (left + 1u); k++) {
+            range s = r;
+            range_skip(&s, k);
+            EXPECT(s.current == ((k < left) ? ((base + from) + ((isize)k * step)) : over));
+            EXPECT(s.end == r.end && s.step == r.step);
+            EXPECT(range_len(&s) == ((k < left) ? (left - k) : 0u));
+        }
+        for (int x = from; (step > 0) ? (x < to) : (x > to); x += step) {
+            EXPECT(range_has_next(&r) && range_len(&r) == left);
+            EXPECT(range_next(&r) == (base + x));
+            left--;
+        }
+        EXPECT(left == 0u && !range_has_next(&r) && range_len(&r) == 0u);
+        EXPECT(r.current == over);
+    }
 }
 
 /* ── remaining decrements as iterated ───────────────────────────────────── */
@@ -683,6 +721,7 @@ int main(void)
     test_next_ascending();
     test_next_descending();
     test_next_stepped();
+    test_every_small_range();
     test_remaining_decrements();
     test_reset();
     test_skip();

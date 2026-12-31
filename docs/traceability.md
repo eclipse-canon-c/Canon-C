@@ -55,7 +55,7 @@
 | **Runner**         | ubuntu-24.04 (GitHub Actions), pinned since 25133fe          |
 | **Scope**          | Library headers + Shape-B cover TUs — test files excluded    |
 | **Test binaries**  | ctest registers 63 tests, and the coverage run leaves out three, so runs 60: the two integration guards and `hashmap_multi_test`; 14 cover TUs run beside them: `option_cover`, `result_cover`, `vec_cover`, `deque_cover`, `vec_range_cover`, `vec_fmt_cover`, `stack_cover`, `array_cover`, since VERIFY-374 `fold_cover` and `algo_typed_cover`, and since VERIFY-382 `dynvec_cover`, `smallvec_cover`, `typed_cover` and `callsite_cover` |
-| **Results**        | MC/DC 2855 / 2886 (98.9%), lines 4024 / 4032, functions 1034 / 1035, branches 2341 / 2365: the table under "Results", below |
+| **Results**        | MC/DC 2863 / 2894 (98.9%), lines 4034 / 4042, functions 1044 / 1045, branches 2350 / 2375: the table under "Results", below |
 
 > **Note (2026-12-29, VERIFY-382): what had no measure has one.** Until now the
 > table by file said nothing of the conditions of seven macros that make
@@ -286,10 +286,16 @@
 
 | Metric     | Percentage | Covered    | Total      |
 |------------|------------|------------|------------|
-| Lines      | 99.8%      | 4024       | 4032       |
-| Functions  | 99.9%      | 1034       | 1035       |
-| Branches   | 99.0%      | 2341       | 2365       |
-| MC/DC      | 98.9%      | 2855       | 2886       |
+| Lines      | 99.8%      | 4034       | 4042       |
+| Functions  | 99.9%      | 1044       | 1045       |
+| Branches   | 98.9%      | 2350       | 2375       |
+| MC/DC      | 98.9%      | 2863       | 2894       |
+
+> **Brought up to VERIFY-403's change, 2026-12-31.** Two rows move, both whole. A
+> `static inline` function that no test uses is in no test's program, and its
+> conditions are not counted: the new tests use ten more, `bitset.h`'s bytes and
+> its views among them. The 31 outcomes left are those of VERIFY-402. Measured
+> with the job's steps; its next run confirms it.
 
 > **Brought up to VERIFY-402's change, 2026-12-31.** Eight rows move, and seven of
 > them leave the table below: 39 outcomes that no test had taken, most of them
@@ -696,13 +702,13 @@ cover TU of `vmacros/coverage/` or, for result, its driver.
 
 Covered whole: `algo/any_all/any_all_impl.h` (8), `algo/filter/filter_impl.h`
 (12), `algo/find/find_impl.h` (10), `algo/map/map_impl.h` (4),
-`algo/reverse/reverse_impl.h` (12), `algo/search/search_impl.h` (20),
+`algo/reverse/reverse_impl.h` (12), `algo/search/search_impl.h` (22),
 `algo/sort/sort_impl.h` (40), `algo/unique/unique_impl.h` (8), `core/memory.h`
 (126), `core/pool.h` (76), `core/primitives/bits.h` (52),
 `core/primitives/checked.h` (92), `core/primitives/compare.h` (8),
 `core/primitives/contract.h` (4), `core/primitives/ptr.h` (42),
 `core/primitives/saturating.h` (190), `core/region.h` (24), `core/slice.h`
-(72), `data/bitset.h` (138), `data/convenience/dynstring.h` (124),
+(72), `data/bitset.h` (144), `data/convenience/dynstring.h` (124),
 `data/hashmap/hashmap_fmt.h` (18), `data/hashmap/hashmap_range.h` (16),
 `data/range.h` (62), `semantics/error.h` (4), `util/crc.h` (30),
 `util/log/log.h` (20), `util/parse.h` (64), `util/random.h` (28),

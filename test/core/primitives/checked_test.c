@@ -227,11 +227,13 @@ TEST(checked_sub_typed_op) {
     /* u32 */
     EXPECT(checked_sub_u32(0xFFFFFFFFU, 1, &r32) == true && r32 == 0xFFFFFFFEU);
     EXPECT(checked_sub_u32(0, 1, &r32)           == false);
+    EXPECT(checked_sub_u32(5, 5, &r32)           == true && r32 == 0);
 
     /* u64 */
     EXPECT(checked_sub_u64(0xFFFFFFFFFFFFFFFFULL, 1, &r64) == true &&
            r64 == 0xFFFFFFFFFFFFFFFEULL);
     EXPECT(checked_sub_u64(0, 1, &r64) == false);
+    EXPECT(checked_sub_u64(5, 5, &r64) == true && r64 == 0);
 }
 
 /* =========================================================================
@@ -557,6 +559,8 @@ TEST(checked_mul_u64_mcdc) {
     EXPECT(checked_mul_u64(42, 0, &result) == true && result == 0);
     EXPECT(checked_mul_u64(0xFFFFFFFFFFFFFFFFULL, 0, &result) == true && result == 0);
     EXPECT(checked_mul_u64(2, 3, &result) == true && result == 6);
+    EXPECT(checked_mul_u64(1, 7, &result) == true && result == 7);
+    EXPECT(checked_mul_u64(7, 1, &result) == true && result == 7);
     EXPECT(checked_mul_u64(0xFFFFFFFFFFFFFFFFULL / 2, 2, &result) == true);
     EXPECT(checked_mul_u64(0xFFFFFFFFFFFFFFFFULL / 2 + 1, 3, &result) == false);
 }
@@ -691,7 +695,8 @@ TEST(checked_mod_typed_op) {
     EXPECT(checked_mod_u8(255, 0, &r8) == false);
 
     /* u16 */
-    EXPECT(checked_mod_u16(65535, 256, &r16) == true && r16 == 255);
+    EXPECT(checked_mod_u16(65535, 256, &r16) == true && r16 == 255);   /* and so is 65535 / 256 */
+    EXPECT(checked_mod_u16(65535, 7, &r16)   == true && r16 == 1);     /* 65535 = 9362*7 + 1 */
     EXPECT(checked_mod_u16(0, 1, &r16)       == true && r16 == 0);
     EXPECT(checked_mod_u16(0, 0, &r16)       == false);
     EXPECT(checked_mod_u16(1, 0, &r16)       == false);

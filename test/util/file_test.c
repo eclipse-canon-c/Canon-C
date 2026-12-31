@@ -388,6 +388,31 @@ TEST(atomic_path_too_long) {
     EXPECT(result_usize_Error_unwrap_err(r) == ERR_BUFFER_TOO_SMALL);
 }
 
+/* The longest path, whose ".tmp" and '\0' fill the buffer: "./////" and a name.
+ * The system may refuse it, file.h does not; with one more '/', it does. */
+TEST(atomic_longest_path) {
+    static u8 buf[64];
+    char path[FILE_MAX_PATH];
+    const usize name = S(TEST_ATOMIC).len;
+    usize len;
+    for (len = FILE_MAX_PATH - 5u; len < (FILE_MAX_PATH - 3u); len++) {
+        const bool fits = len == (FILE_MAX_PATH - 5u);
+        result_usize_Error r;
+        memset(path, '/', sizeof(path));
+        path[0] = '.';
+        memcpy(&path[len - name], TEST_ATOMIC, name + 1u);
+        r = file_write_all_atomic(path, S("new"));
+        EXPECT((result_usize_Error_is_err(r) &&
+                (result_usize_Error_unwrap_err(r) == ERR_BUFFER_TOO_SMALL)) == !fits);
+        if (result_usize_Error_is_ok(r)) {
+            Arena arena;
+            arena_init(&arena, buf, sizeof(buf));
+            EXPECT(fits && holds(file_read_all_arena(TEST_ATOMIC, &arena), "new"));
+            remove(TEST_ATOMIC);
+        }
+    }
+}
+
 /* =========================================================================
  * Overwrite — writing to existing file replaces content
  * ====================================================================== */
@@ -665,9 +690,19 @@ TEST(stream_long) {
     r = file_read_all_arena(TEST_FILE, &arena);
     EXPECT(holds(r, content));
 
-    arena_init(&arena, buf, 1024);
-    r = file_read_all_arena(TEST_FILE, &arena);
-    EXPECT(fails(r, ERR_OUT_OF_MEMORY) && (arena_used(&arena) == 0u));
+    /* An arena that is part of a buffer: the rest of it is left alone, where
+     * the file is longer than the arena by less than a piece or by more. */
+    for (i = 0; i < 4; i++) {
+        static const usize room[4] = { 100u, 1024u, 5000u, 10000u };
+        usize changed = 0;
+        usize k;
+        memset(buf, '#', sizeof(buf));
+        arena_init(&arena, buf, room[i]);
+        r = file_read_all_arena(TEST_FILE, &arena);
+        EXPECT(fails(r, ERR_OUT_OF_MEMORY) && (arena_used(&arena) == 0u));
+        for (k = room[i]; k < sizeof(buf); k++) { changed += (buf[k] != (u8)'#') ? 1u : 0u; }
+        EXPECT(changed == 0u);
+    }
 
     remove(TEST_FILE);
 }
@@ -723,14 +758,78 @@ TEST(read_why) {
 TEST(write_empty_view) {
     static u8 buf[64];
     Arena arena;
+    result_str_t_Error r_text;
     result_usize_Error r = file_write_all(TEST_FILE, str_empty());
 
     EXPECT(result_usize_Error_is_ok(r) && (result_usize_Error_unwrap(r) == 0u));
     arena_init(&arena, buf, sizeof(buf));
     EXPECT(holds(file_read_all_arena(TEST_FILE, &arena), ""));
 
+    /* and an empty file is read where there is room for a '\0' */
+    {
+        usize size;
+        for (size = 1; size <= 32u; size++) {
+            bool room;
+            arena_init(&arena, buf, size);
+            room = arena_alloc(&arena, 1u) != NULL;
+            arena_init(&arena, buf, size);
+            r_text = file_read_all_arena(TEST_FILE, &arena);
+            EXPECT(room ? holds(r_text, "") : fails(r_text, ERR_OUT_OF_MEMORY));
+        }
+    }
+
     remove(TEST_FILE);
 }
+
+/* Texts of nothing, one character and a few: written both ways, and read. */
+TEST(write_each_length) {
+    static u8 buf[64];
+    static const char text[] = "abcd";
+    usize len;
+    for (len = 0; len <= 4u; len++) {
+        const char* const last = &text[4u - len];
+        Arena arena;
+        result_usize_Error r = file_write_all(TEST_FILE, S(last));
+        EXPECT(result_usize_Error_is_ok(r) && (result_usize_Error_unwrap(r) == len));
+        r = file_write_all_atomic(TEST_ATOMIC, S(last));
+        EXPECT(result_usize_Error_is_ok(r) && (result_usize_Error_unwrap(r) == len));
+        arena_init(&arena, buf, sizeof(buf));
+        EXPECT(holds(file_read_all_arena(TEST_FILE, &arena), last));
+        EXPECT(holds(file_read_all_arena(TEST_ATOMIC, &arena), last));
+    }
+    remove(TEST_FILE);
+    remove(TEST_ATOMIC);
+}
+
+/* A C library whose fopen or rename fails and sets no errno, which C allows:
+ * ERR_IO_FAILED, and not what an earlier call left there. */
+#if defined(EACCES)
+TEST(no_reason_given) {
+    static u8 buf[64];
+    Arena arena;
+    result_str_t_Error rd;
+    result_usize_Error one;
+    result_usize_Error two;
+    arena_init(&arena, buf, sizeof(buf));
+    g_fopen_errno = LEFT_ALONE;
+    g_fopen_fails = true;
+    errno = EACCES;
+    rd = file_read_all_arena(TEST_FILE, &arena);
+    errno = EACCES;
+    one = file_write_all(TEST_FILE, S("x"));
+    errno = EACCES;
+    two = file_write_all_atomic(TEST_ATOMIC, S("x"));
+    g_fopen_fails = false;
+    g_fopen_errno = 0;
+    EXPECT(fails(rd, ERR_IO_FAILED));
+    EXPECT(result_usize_Error_is_err(one) && (result_usize_Error_unwrap_err(one) == ERR_IO_FAILED));
+    EXPECT(result_usize_Error_is_err(two) && (result_usize_Error_unwrap_err(two) == ERR_IO_FAILED));
+#if !defined(_WIN32)
+    errno = EACCES;
+    EXPECT(move_fails(LEFT_ALONE, ERR_IO_FAILED));
+#endif
+}
+#endif
 
 /* =========================================================================
  * Entry point
@@ -780,6 +879,7 @@ int main(void) {
     RUN(atomic_replaces_existing);
     RUN(atomic_target_open);
     RUN(atomic_path_too_long);
+    RUN(atomic_longest_path);
 
     /* Edge cases */
     RUN(overwrite);
@@ -805,6 +905,10 @@ int main(void) {
     RUN(atomic_keeps_what_it_did_not_make);
     RUN(read_why);
     RUN(write_empty_view);
+    RUN(write_each_length);
+#if defined(EACCES)
+    RUN(no_reason_given);
+#endif
     RUN(contracts_fire);
 
     /* Each file that file.h opened, on each path above, it closed */

@@ -1447,7 +1447,7 @@ jobs:
       
       - name: "Debug: per-line MC/DC detail for bitset (in-place header)"
         # VERIFY-020 / MCDC-012. Which conditions of bitset.h are uncovered:
-        # none, 138 of 138, since VERIFY-402. Seventeen were when this step was
+        # none, 144 of 144, since VERIFY-402. Seventeen were when this step was
         # written (CI #1251), and four until then.
         #
         # WHY THERE IS NO bitset_cover.c, AND WHY THAT IS NOT AN OVERSIGHT

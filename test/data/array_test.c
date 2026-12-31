@@ -184,6 +184,17 @@ static void test_from_ptr(void)
     }
 }
 
+/* One item of a source, and a loop from the first item to the last. */
+static void test_one_item_and_all(void)
+{
+    static const int src[2] = {7, 9};
+    array_int_8      a      = array_int_8_from_ptr(src, 1);
+    int              seen   = 0;
+    EXPECT(a.items[0] == 7 && a.items[1] == 0);
+    ARRAY_FOR(int, 8, &a, i) { a.items[i] = (int)i + 1; seen++; }
+    EXPECT(seen == 8 && a.items[0] == 1 && a.items[7] == 8);
+}
+
 /* ── get — bounds checking ───────────────────────────────────────────────── */
 
 static void test_get(void)
@@ -678,6 +689,7 @@ int main(void)
     test_zero();
     test_fill();
     test_from_ptr();
+    test_one_item_and_all();
     test_get();
     test_get_option();
     test_get_unchecked();

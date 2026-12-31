@@ -11,7 +11,7 @@ algo/filter/filter_impl.h                        12        12  -
 algo/find/find_impl.h                            10        10  -
 algo/map/map_impl.h                               4         4  -
 algo/reverse/reverse_impl.h                      12        12  -
-algo/search/search_impl.h                        20        20  -
+algo/search/search_impl.h                        22        22  -
 algo/sort/sort_impl.h                            40        40  -
 algo/unique/unique_impl.h                         8         8  -
 core/arena.h                                     64        66  MCDC-003
@@ -26,7 +26,7 @@ core/primitives/ptr.h                            42        42  -
 core/primitives/saturating.h                    190       190  -
 core/region.h                                    24        24  -
 core/slice.h                                     72        72  -
-data/bitset.h                                   138       138  -
+data/bitset.h                                   144       144  -
 data/convenience/dynstring.h                    124       124  -
 data/hashmap/hashmap_fmt.h                       18        18  -
 data/hashmap/hashmap_impl.h                      94        96  MCDC-021

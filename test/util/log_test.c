@@ -25,6 +25,7 @@
  *   a full stream  — ERR_IO_FAILED at each write (Linux, /dev/full)
  *   log_msg        — plain string to default stream
  *   log_fmt        — formatted to default stream
+ *   which stream   — an error to stderr, the rest to stdout
  *   macros         — LOG_INFO/WARN/ERROR, _FMT, _CHECKED compile + run
  *   after syslog.h — log.h compiles where LOG_INFO is a macro already
  *   error codes    — ERR_INVALID_ARG for NULL, correct error_message()
@@ -37,6 +38,19 @@
 
 #define CANON_CONTRACT_IMPL
 
+#include <stdio.h>
+
+/* log.h's stdout and stderr, and the tests' own: the C library's, or the stream
+ * that a test puts in the place of one, to see what goes there. */
+static FILE* g_out = NULL;
+static FILE* g_err = NULL;
+static FILE* out_stream(void) { return (g_out != NULL) ? g_out : stdout; }
+static FILE* err_stream(void) { return (g_err != NULL) ? g_err : stderr; }
+#undef stdout
+#undef stderr
+#define stdout out_stream()
+#define stderr err_stream()
+
 /* What POSIX's <syslog.h> defines of these names, stood in for so that every
  * platform tests it: log.h compiles after it, and its levels stay its own
  * (API-003). */
@@ -45,7 +59,6 @@
 #undef LOG_INFO
 
 #include "util/log/log_macros.h"
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -268,7 +281,7 @@ TEST(plain_string) {
 
 TEST(log_msg_ok) {
     result_bool_Error r = log_msg(LOG_LEVEL_INFO, "msg test");
-    EXPECT(result_bool_Error_is_ok(r));
+    EXPECT(result_bool_Error_is_ok(r) && result_bool_Error_unwrap(r));
 }
 
 TEST(log_msg_null) {
@@ -284,6 +297,34 @@ TEST(log_msg_null) {
 TEST(log_fmt_ok) {
     result_bool_Error r = log_fmt(LOG_LEVEL_WARN, "value=%d", 7);
     EXPECT(result_bool_Error_is_ok(r));
+}
+
+/* An error goes to stderr, anything else to stdout: what each of the two gets. */
+TEST(which_stream) {
+    char out[128];
+    char err[128];
+    FILE* const to_out = tmpfile();
+    FILE* const to_err = tmpfile();
+    if ((to_out != NULL) && (to_err != NULL)) {
+        g_out = to_out;
+        g_err = to_err;
+        (void)log_msg(LOG_LEVEL_INFO,  "a");
+        (void)log_msg(LOG_LEVEL_WARN,  "b");
+        (void)log_msg(LOG_LEVEL_ERROR, "c");
+        (void)log_fmt(LOG_LEVEL_INFO,  "%d", 1);
+        (void)log_fmt(LOG_LEVEL_WARN,  "%d", 2);
+        (void)log_fmt(LOG_LEVEL_ERROR, "%d", 3);
+        g_out = NULL;
+        g_err = NULL;
+        (void)read_tmpfile(to_out, out, (int)sizeof(out));
+        (void)read_tmpfile(to_err, err, (int)sizeof(err));
+        EXPECT(strcmp(out, "[INFO] a\n[WARN] b\n[INFO] 1\n[WARN] 2\n") == 0);
+        EXPECT(strcmp(err, "[ERROR] c\n[ERROR] 3\n") == 0);
+    } else {
+        EXPECT(false);
+    }
+    if (to_out != NULL) { (void)fclose(to_out); }
+    if (to_err != NULL) { (void)fclose(to_err); }
 }
 
 /* =========================================================================
@@ -377,6 +418,7 @@ int main(void) {
     RUN(log_msg_ok);
     RUN(log_msg_null);
     RUN(log_fmt_ok);
+    RUN(which_stream);
 
     RUN(multiple_lines);
     RUN(empty_message);

@@ -29,7 +29,8 @@
 #include <stdio.h>
 
 static bool g_fopen_fails  = false;
-static int  g_fopen_errno  = 0;       /* what an fopen that fails leaves */
+static int  g_fopen_errno  = 0;       /* what an fopen that fails leaves; LEFT_ALONE: what there was */
+#define LEFT_ALONE (-1)
 static int  g_files_open   = 0;       /* opened by file.h, and not closed */
 static bool g_fclose_fails = false;   /* the file is closed, and EOF returned */
 static bool g_ferror_set   = false;   /* as after a read that failed */
@@ -37,7 +38,7 @@ static bool g_ferror_set   = false;   /* as after a read that failed */
 static FILE* failing_fopen(const char* path, const char* mode) {
     FILE* f = NULL;
     if (g_fopen_fails) {
-        errno = g_fopen_errno;
+        if (g_fopen_errno != LEFT_ALONE) { errno = g_fopen_errno; }
         return NULL;
     }
     f = fopen(path, mode);
@@ -61,7 +62,7 @@ static int  g_rename_errno = 0;       /* what a rename that fails leaves */
 
 static int failing_rename(const char* from, const char* to) {
     if (g_rename_fails) {
-        errno = g_rename_errno;
+        if (g_rename_errno != LEFT_ALONE) { errno = g_rename_errno; }
         return -1;
     }
     return rename(from, to);

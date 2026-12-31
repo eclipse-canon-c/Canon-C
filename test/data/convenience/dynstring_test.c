@@ -430,6 +430,41 @@ static void test_to_cstr(void)
     dynstring_free(&s);
 }
 
+/* Text of each length from nothing to forty, by each way to add it, with room
+ * made for more of it and its own copy: it ends where it should. */
+static void test_each_length(void)
+{
+    char want[41];
+    for (usize n = 0u; n <= 40u; n++) {
+        DynString s    = dynstring_with_capacity(1);
+        DynString t    = dynstring_init();
+        char*     copy;
+        EXPECT(strcmp(dynstring_str(&s), "") == 0);
+        for (usize i = 0u; i < n; i++) { want[i] = (char)('a' + (char)(i % 26u)); }
+        want[n] = '\0';
+        EXPECT(dynstring_append_fmt(&s, "%s", want));
+        EXPECT(dynstring_len(&s) == n && strcmp(dynstring_str(&s), want) == 0);
+        EXPECT(dynstring_reserve(&s, 200) && strcmp(dynstring_str(&s), want) == 0);
+        EXPECT(dynstring_append_n(&t, want, n) && dynstring_len(&t) == n);
+        EXPECT(dynstring_append_n(&t, "xyz", 1) && dynstring_len(&t) == n + 1u);
+        EXPECT(memcmp(dynstring_str(&t), want, n) == 0 && strcmp(dynstring_str(&t) + n, "x") == 0);
+        EXPECT(dynstring_shrink_to_fit(&s) && strcmp(dynstring_str(&s), want) == 0);
+        copy = dynstring_to_cstr(&s);
+        EXPECT(copy != NULL && strcmp(copy, want) == 0);
+        free(copy);
+        dynstring_free(&s);
+        dynstring_free(&t);
+    }
+    {
+        DynString none = dynstring_init();
+        char*     copy = dynstring_to_cstr(&none);
+        EXPECT(copy != NULL && strcmp(copy, "") == 0);
+        free(copy);
+        dynstring_free(&none);
+        dynstring_free(NULL);
+    }
+}
+
 /* ── always null-terminated ──────────────────────────────────────────────── */
 static void test_always_null_terminated(void)
 {
@@ -864,6 +899,30 @@ static void test_lifetime_shrink_restamps(void)
     g_realloc = any_block;
     dynstring_free(&s);
 }
+
+/* A growth that finds room behind the buffer moves nothing: a borrow taken
+ * before it reads what it read (VERIFY-403). */
+static void test_lifetime_growth_in_place(void)
+{
+    DynString s = dynstring_init();
+    region_id_t before;
+    g_realloc = same_block;                           /* it stays where it is */
+    EXPECT(dynstring_reserve(&s, 8));
+    before = s.lt.id;
+    EXPECT(dynstring_reserve(&s, 100) && dynstring_capacity(&s) >= 100u);
+    EXPECT(s.lt.id == before && s.lt.open);
+    g_realloc = any_block;
+    dynstring_free(&s);
+}
+
+/* A string that never had a buffer is closed by its free as any other is. */
+static void test_lifetime_free_without_a_buffer(void)
+{
+    DynString s = dynstring_init();
+    EXPECT(s.lt.open);
+    dynstring_free(&s);
+    EXPECT(!s.lt.open);
+}
 #endif
 
 static void test_contracts_fire(void)
@@ -898,6 +957,7 @@ int main(void)
     test_reserve();
     test_shrink_to_fit();
     test_to_cstr();
+    test_each_length();
     test_always_null_terminated();
 
 #ifdef CANON_LIFETIME_DEBUG
@@ -917,6 +977,8 @@ int main(void)
 #ifdef CANON_LIFETIME_DEBUG
     test_lifetime_reserve_and_append_char_restamp();
     test_lifetime_shrink_restamps();
+    test_lifetime_growth_in_place();
+    test_lifetime_free_without_a_buffer();
 #endif
     test_contracts_fire();
 

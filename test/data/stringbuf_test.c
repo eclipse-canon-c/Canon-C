@@ -146,6 +146,11 @@ static void test_init_arena(void)
     EXPECT(stringbuf_is_arena_backed(&sb));
     EXPECT(!stringbuf_is_arena_backed(NULL));
 
+    /* "" in memory that an arena has given out before */
+    memset(arena_buf, 'x', sizeof(arena_buf));
+    EXPECT(stringbuf_init_arena(&sb, &arena, 8));
+    EXPECT(strcmp(stringbuf_str(&sb), "") == 0);
+
     /* Arena failure: request more than available */
     StringBuf big = {0};
     EXPECT(!stringbuf_init_arena(&big, &arena, 1024)); /* can't fit */
@@ -494,6 +499,42 @@ static void test_failed_append_unchanged(void)
     EXPECT(sb.data[saved_len] == '\0');
 }
 
+/* s, appended in one of the five ways there are. */
+static bool append_by(StringBuf* sb, int how, const char* text)
+{
+    bool ok = true;
+    switch (how) {
+        case 0:  return stringbuf_append(sb, text);
+        case 1:  return stringbuf_append_str(sb, str_from_cstr(text));
+        case 2:  return stringbuf_append_fmt(sb, "%s", text);
+        case 3:  return stringbuf_append_n(sb, text, strlen(text));
+        default: while (ok && (*text != '\0')) { ok = stringbuf_append_char(sb, *text++); }
+                 return ok;
+    }
+}
+
+/* A buffer of eight bytes takes seven characters, and not the eighth, and never
+ * writes behind itself; and one character is as good as many, and none as one. */
+static void test_to_the_last_byte(void)
+{
+    for (int how = 0; how < 5; how++) {
+        char      room[9];
+        StringBuf sb;
+        room[8] = 'G';
+        stringbuf_init_buffer(&sb, room, 8);
+        EXPECT(append_by(&sb, how, "1"));
+        EXPECT(append_by(&sb, how, ""));
+        EXPECT(append_by(&sb, how, "234567"));
+        EXPECT(stringbuf_is_full(&sb) && stringbuf_remaining(&sb) == 0u);
+        EXPECT(!append_by(&sb, how, "8"));
+        EXPECT(strcmp(stringbuf_str(&sb), "1234567") == 0 && room[8] == 'G');
+        stringbuf_clear(&sb);
+        EXPECT(append_by(&sb, how, "1234567") && !append_by(&sb, how, "8"));
+        stringbuf_clear(&sb);
+        EXPECT(((how == 4) || !append_by(&sb, how, "12345678")) && room[8] == 'G');
+    }
+}
+
 /* ════════════════════════════════════════════════════════════════════════════
    VERIFY-031 / MCDC-016 — regressions and coverage
    ════════════════════════════════════════════════════════════════════════════ */
@@ -757,6 +798,7 @@ int main(void)
     test_truncate();
     test_always_null_terminated();
     test_failed_append_unchanged();
+    test_to_the_last_byte();
     test_g1_stale_view_append();
     test_g6_append_empty();
     test_fmt_measure_failure();

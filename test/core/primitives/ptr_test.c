@@ -688,6 +688,7 @@ static CANON_MAYBE_UNUSED void test_ptr_elem(void) {
     {
         const void* cb = (const void*)buf;
         EXPECT_PTR_EQ(ptr_elem_const(cb, 0, 4), cb);
+        EXPECT_PTR_EQ(ptr_elem_const(cb, 3, 1), (const void*)((const u8*)cb + 3));
         EXPECT_PTR_EQ(ptr_elem_const(cb, 3, 4),
                       (const void*)((const u8*)cb + 12));
     }
@@ -1065,9 +1066,11 @@ static void test_contracts_fire(void)
     EXPECT_FIRES((void)ptr_elem(FIRES_NULL(u8*), 0u, 1u), "ptr_elem: base cannot be NULL");
     EXPECT_FIRES((void)ptr_elem(buf, 0u, FIRES_ZERO),     "ptr_elem: elem_size must be > 0");
     EXPECT_ENSURES((void)ptr_elem(buf, most, 2u),         "ptr_elem: index * elem_size overflows usize");
+    EXPECT_ENSURES((void)ptr_elem(buf, (most / 4u) + 1u, 4u), "ptr_elem: index * elem_size overflows usize");
     EXPECT_FIRES((void)ptr_elem_const(FIRES_NULL(u8*), 0u, 1u), "ptr_elem_const: base cannot be NULL");
     EXPECT_FIRES((void)ptr_elem_const(buf, 0u, FIRES_ZERO), "ptr_elem_const: elem_size must be > 0");
     EXPECT_ENSURES((void)ptr_elem_const(buf, most, 2u),   "ptr_elem_const: index * elem_size overflows usize");
+    EXPECT_ENSURES((void)ptr_elem_const(buf, (most / 4u) + 1u, 4u), "ptr_elem_const: index * elem_size overflows usize");
 }
 
 int main(void) {

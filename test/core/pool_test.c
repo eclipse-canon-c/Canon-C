@@ -966,6 +966,22 @@ static void test_pool_never_made(void)
     EXPECT(pool_used(&p) == 0u && pool_is_empty(&p));
 }
 
+/* A pool of all that the arena has left, to the last byte; and one of objects of
+ * a byte each. */
+static void test_pool_of_all_that_is_left(void)
+{
+    static u8 buf[5u * CANON_DEFAULT_ALIGN];
+    Arena     a;
+    Pool      p = {0};
+    arena_init(&a, ptr_align_up(buf, CANON_DEFAULT_ALIGN), 4u * CANON_DEFAULT_ALIGN);
+    EXPECT(!pool_init(&p, &a, CANON_DEFAULT_ALIGN, 5));
+    EXPECT(pool_init(&p, &a, CANON_DEFAULT_ALIGN, 4));
+    EXPECT(arena_remaining(&a) == 0u && pool_remaining(&p) == 4u);
+    arena_reset(&a);
+    EXPECT(pool_init(&p, &a, 1, 3));
+    EXPECT(pool_capacity(&p) == 3u);
+}
+
 /* A NULL, or a size of none, for each function that asks. */
 static void test_contracts_fire(void)
 {
@@ -988,6 +1004,7 @@ int main(void)
     /* API-001 read-only twins */
     test_pool_cbytes_accessors();
     test_pool_never_made();
+    test_pool_of_all_that_is_left();
 
     /* pool_init */
     test_init_basic();

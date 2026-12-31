@@ -519,6 +519,97 @@ TEST(concat_into_overlap_refused) {
 }
 
 /* =========================================================================
+ * Buffers of every size, and what lies behind them (VERIFY-403)
+ * ====================================================================== */
+
+/* '#', which each byte held, still in all the size bytes at a but the first used. */
+static bool rest_untouched(const char* a, usize size, usize used) {
+    usize i;
+    for (i = used; i < size; i++) {
+        if (a[i] != '#') { return false; }
+    }
+    return true;
+}
+
+TEST(copy_into_each_size) {
+    static char text[] = "abcdef";
+    usize len;
+    usize size;
+    for (len = 0; len <= 6u; len++) {
+        const char* const src = &text[6u - len];                /* its last len characters */
+        for (size = 0; size <= 8u; size++) {
+            const bool fits = len < size;
+            char buf[10];
+            memset(buf, '#', sizeof(buf));
+            EXPECT(cstr_copy_into(buf, size, src) == fits);
+            EXPECT(!fits || (strncmp(buf, src, sizeof(buf)) == 0));
+            EXPECT(rest_untouched(buf, sizeof(buf), fits ? (len + 1u) : 0u));
+        }
+    }
+}
+
+TEST(concat_into_each_size) {
+    static const char* const heads[4] = { "", "a", "ab", "abc" };
+    static const char* const tails[4] = { "", "d", "de", "def" };
+    usize len;
+    usize size;
+    for (len = 0; len < 16u; len++) {
+        const char* const head = heads[len % 4u];
+        const char* const tail = tails[len / 4u];
+        const usize one = len % 4u;
+        const usize all = one + (len / 4u);
+        for (size = 0; size <= 8u; size++) {
+            const bool fits = all < size;
+            char buf[10];
+            memset(buf, '#', sizeof(buf));
+            EXPECT(cstr_concat_into(buf, size, head, tail) == fits);
+            EXPECT(!fits || ((strncmp(buf, head, one) == 0) &&
+                             (strncmp(&buf[one], tail, sizeof(buf) - one) == 0)));
+            EXPECT(rest_untouched(buf, sizeof(buf), fits ? (all + 1u) : 0u));
+        }
+    }
+}
+
+/* One of the two texts, "p", at each place of a buffer whose bytes 8 to 11 the
+ * result takes: refused where the text or its '\0' is one of them, or it is the
+ * first text at dest, as with strcat; anywhere else joined. */
+TEST(concat_into_anywhere) {
+    static char area[24];
+    static usize at;
+    for (at = 0; at <= 22u; at++) {
+        const bool apart = (at < 7u) || (at > 11u);
+        memset(area, '#', sizeof(area));
+        area[at] = 'p';
+        area[at + 1u] = '\0';
+        if (apart || (at == 8u)) {
+            EXPECT(cstr_concat_into(&area[8], 8, &area[at], "qr"));
+            EXPECT(memcmp(&area[8], "pqr", 4) == 0);
+        } else {
+            EXPECT_FIRES((void)cstr_concat_into(&area[8], 8, &area[at], "qr"),
+                         "cstr_concat_into: a overlaps the result");
+        }
+        memset(area, '#', sizeof(area));
+        area[at] = 'p';
+        area[at + 1u] = '\0';
+        if (apart) {
+            EXPECT(cstr_concat_into(&area[8], 8, "qr", &area[at]));
+            EXPECT(memcmp(&area[8], "qrp", 4) == 0);
+        } else {
+            EXPECT_FIRES((void)cstr_concat_into(&area[8], 8, "qr", &area[at]),
+                         "cstr_concat_into: b overlaps the result");
+        }
+    }
+}
+
+/* What stands before s is no part of it. */
+TEST(ends_with_no_more_than_it_has) {
+    const char* const text = "xyz";
+    EXPECT(cstr_ends_with(text, "xyz"));
+    EXPECT(cstr_ends_with(&text[1], "yz"));
+    EXPECT(!cstr_ends_with(&text[1], "xyz"));
+}
+
+/* =========================================================================
  * Entry points
  * ====================================================================== */
 
@@ -672,6 +763,10 @@ int main(void) {
     RUN(concat_into_zero_size);
     RUN(concat_into_appends);
     RUN(concat_into_overlap_refused);
+    RUN(copy_into_each_size);
+    RUN(concat_into_each_size);
+    RUN(concat_into_anywhere);
+    RUN(ends_with_no_more_than_it_has);
 
     /* no memory */
     RUN(alloc_no_memory);

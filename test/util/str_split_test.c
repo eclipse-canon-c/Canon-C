@@ -463,6 +463,62 @@ TEST(trim_ws_internal) {
 }
 
 /* =========================================================================
+ * Every small text (VERIFY-403)
+ * ====================================================================== */
+
+/* What a trim leaves of the len characters at t: a plain loop's answer. */
+static bool trims_to(const char* t, usize len, bool space, const char* got) {
+    usize from = 0;
+    usize to = len;
+    while ((from < to) && (t[from] == (space ? ' ' : ','))) { from++; }
+    while ((to > from) && (t[to - 1u] == (space ? ' ' : ','))) { to--; }
+    return (strlen(got) == (to - from)) && (memcmp(got, &t[from], to - from) == 0);
+}
+
+/* Every text of up to five characters, each 'a', ',' or ' ', and a view of it
+ * that leaves out one more: the parts are those that a plain loop finds. */
+TEST(each_small_text) {
+    static const char of[3] = { 'a', ',', ' ' };
+    usize texts = 3;
+    usize len;
+    for (len = 0; len <= 5u; len++) {
+        usize n;
+        for (n = 0; n < texts; n++) {
+            char  t[7] = "";
+            char  b[7] = "";
+            str_t all[8];
+            usize rest = n;
+            usize from = 0;
+            usize some = 0;                                     /* parts with a character */
+            usize each = 0;                                     /* parts */
+            usize i;
+            memset(all, 0, sizeof(all));
+            for (i = 0; i <= len; i++) { t[i] = of[rest % 3u]; rest /= 3u; }
+            t[len + 1u] = '\0';
+            const result_usize_Error a = str_split(str_from(t, len), ',', g_parts, 8);
+            const result_usize_Error e = str_split_keep_empty(str_from(t, len), ',', all, 8);
+            for (i = 0; (len > 0u) && (i <= len); i++) {
+                if ((i < len) && (t[i] != ',')) { continue; }
+                EXPECT(all[each].ptr == &t[from] && all[each].len == (i - from));
+                each++;
+                if (i > from) {
+                    EXPECT(g_parts[some].ptr == &t[from] && g_parts[some].len == (i - from));
+                    some++;
+                }
+                from = i + 1u;
+            }
+            EXPECT(gives(a, some) && gives(e, each));
+            t[len] = '\0';
+            memcpy(b, t, len + 1u);
+            EXPECT(trims_to(t, len, false, cstr_trim_char_inplace(b, ',')));
+            memcpy(b, t, len + 1u);
+            EXPECT(trims_to(t, len, true, cstr_trim_whitespace_inplace(b)));
+        }
+        texts *= 3u;
+    }
+}
+
+/* =========================================================================
  * Entry points
  * ====================================================================== */
 
@@ -594,6 +650,7 @@ int main(void) {
     RUN(trim_ws_tabs_newlines);
     RUN(trim_ws_empty);
     RUN(trim_ws_internal);
+    RUN(each_small_text);
     RUN(contracts_fire);
 
     printf("\nstr_split_test: %d passed, %d failed\n", g_pass, g_fail);

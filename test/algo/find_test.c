@@ -258,6 +258,33 @@ static void test_null_and_empty(void)
     EXPECT(idx == 99);
 }
 
+static bool pred_byte_one(const void* elem, void* ctx)
+{
+    (void)ctx;
+    return *(const u8*)elem == 1u;
+}
+
+/* Every array of one to six bytes, each 0, 1 or 2. The function is given all but
+ * the last, which it must leave alone: its answer is what a plain loop says. */
+static void test_every_small_array(void)
+{
+    usize arrays = 3u;
+    for (usize len = 0u; len <= 5u; len++) {
+        for (usize n = 0u; n < arrays; n++) {
+            u8    a[6] = {0u};
+            usize rest = n;
+            for (usize i = 0u; i <= len; i++) { a[i] = (u8)(rest % 3u); rest /= 3u; }
+            usize       at    = 0u;
+            usize       index = 99u;
+            const void* elem  = NULL;
+            while ((at < len) && (a[at] != 1u)) { at++; }
+            EXPECT(algo_find(a, len, 1u, pred_byte_one, NULL, &index, &elem) == (at < len));
+            EXPECT((at < len) ? (index == at && elem == &a[at]) : (index == 99u && elem == NULL));
+        }
+        arrays *= 3u;
+    }
+}
+
 /* ── test_not_found ──────────────────────────────────────────────────────── */
 static void test_not_found(void)
 {
@@ -586,6 +613,7 @@ int main(void)
 
     test_empty_sequence();
     test_null_and_empty();
+    test_every_small_array();
     test_not_found();
     test_first_element();
     test_last_element();
